@@ -16,6 +16,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
@@ -279,6 +280,7 @@ class LibraryActivity : Activity() {
         box.addView(ScrollView(this).apply { addView(rows) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(6) })
         suggestRows = rows
+        rowsShown = null
 
         //                                       [Find twists] [Find new songs like this]
         // (SYNC is in the status row below, on every tab.)
@@ -314,9 +316,43 @@ class LibraryActivity : Activity() {
             .setNegativeButton("Cancel", null).show()
     }
 
+    /** What the Suggested rows show now: they're only rebuilt when this changes. */
+    private var rowsShown: Any? = null
+    /** A finger is on the screen: rebuilding the rows now would take the row away from under it. */
+    private var fingerDown = false
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> fingerDown = true
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                fingerDown = false
+                // A change that came in while the finger was down shows once the tap is done.
+                main.post { nextState?.let(::showSuggestions) }
+            }
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
     private fun showSuggestions(st: NextSongs.State) {
         nextState = st
         val rows = suggestRows ?: return
+        val c = st.checking
+        suggestBusy?.visibility = if (c != null || st.finding != null) View.VISIBLE else View.GONE
+        suggestBar?.apply {
+            isIndeterminate = c == null
+            if (c != null) { max = c.total; progress = c.done }
+        }
+        findButton?.isEnabled = st.finding == null
+        twistButton?.isEnabled = st.finding == null
+        if (!busy) status.text = suggestStatus(st)
+        // Progress ticks (downloads, "Checking… 3 of 12") come many times a second. Rebuilding the
+        // rows each time replaced the row under a finger between touch-down and lift, so taps on
+        // Load or on a row were lost: only rebuild when the rows themselves change, never mid-tap.
+        val shown = listOf(st.waiting?.let { it.track.id to it.stars }, st.twists.map { it.s.track.id to it.reason },
+            st.list.map { Triple(it.track.id, it.stars, it.track.id in st.found) }, st.list.isEmpty() && st.twists.isEmpty() && c == null,
+            st.librarySize == 0, expanded, rows.childCount == 0 && rowsShown != null)
+        if (shown == rowsShown || fingerDown) return
+        rowsShown = shown
         rows.removeAllViews()
         val seedKey = next?.seedKeyLabel()?.filter { it.isLetterOrDigit() }
         val seedEnergy = next?.seedTrack?.energy ?: Float.NaN
@@ -329,15 +365,6 @@ class LibraryActivity : Activity() {
                 "Tap \"Find twists\" for songs from another style that still mix in."
             else "Every song on your phone was played in the last few hours. Tap \"Find new songs like this\" for fresh ones.",
             "Search YouTube" to { showTab(Tab.YOUTUBE, focus = true) }))
-        val c = st.checking
-        suggestBusy?.visibility = if (c != null || st.finding != null) View.VISIBLE else View.GONE
-        suggestBar?.apply {
-            isIndeterminate = c == null
-            if (c != null) { max = c.total; progress = c.done }
-        }
-        findButton?.isEnabled = st.finding == null
-        twistButton?.isEnabled = st.finding == null
-        if (!busy) status.text = suggestStatus(st)
     }
 
     private fun suggestStatus(st: NextSongs.State): String = st.finding

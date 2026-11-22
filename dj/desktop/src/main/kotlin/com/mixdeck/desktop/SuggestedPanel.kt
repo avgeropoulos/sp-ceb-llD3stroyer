@@ -47,7 +47,7 @@ class SuggestedPanel(
 ) : JPanel(BorderLayout(6, 6)) {
 
     /** One row: a suggestion, the song already waiting on the deck, or a twist ([twist] = why it's one). */
-    private class Item(val s: Suggestion, val onDeck: Boolean, val isNew: Boolean, val twist: String? = null)
+    private data class Item(val s: Suggestion, val onDeck: Boolean, val isNew: Boolean, val twist: String? = null)
 
     private val prefs = Preferences.userRoot().node("mixdeck")
     private val deckName = if (deck == 0) "A" else "B"
@@ -163,13 +163,20 @@ class SuggestedPanel(
 
     private val selected get() = (parent as? JTabbedPane)?.selectedComponent === this
 
+    /** The rows shown now: progress ticks that don't change them leave the list alone (a click mid-update isn't lost). */
+    private var shownItems: List<Item>? = null
+
     private fun show(s: NextSongs.State) {
-        val keep = list.selectedValue?.s?.track?.id
-        model.clear()
-        s.waiting?.let { model.addElement(Item(it, onDeck = true, isNew = false)) }
-        s.twists.forEach { model.addElement(Item(it.s, onDeck = false, isNew = false, twist = it.reason)) }
-        s.list.forEach { model.addElement(Item(it, onDeck = false, isNew = it.track.id in s.found)) }
-        (0 until model.size()).firstOrNull { model[it].s.track.id == keep }?.let { list.selectedIndex = it }
+        val items = listOfNotNull(s.waiting?.let { Item(it, onDeck = true, isNew = false) }) +
+            s.twists.map { Item(it.s, onDeck = false, isNew = false, twist = it.reason) } +
+            s.list.map { Item(it, onDeck = false, isNew = it.track.id in s.found) }
+        if (items != shownItems) {
+            shownItems = items
+            val keep = list.selectedValue?.s?.track?.id
+            model.clear()
+            items.forEach { model.addElement(it) }
+            (0 until model.size()).firstOrNull { model[it].s.track.id == keep }?.let { list.selectedIndex = it }
+        }
         if (model.isEmpty) {
             emptySearch.isVisible = s.checking == null
             emptyText.text = "<html><div style='text-align:center;width:420px'>" + when {
