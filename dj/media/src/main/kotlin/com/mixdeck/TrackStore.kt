@@ -31,7 +31,7 @@ data class Track(
     val timbre: FloatArray? = null,
     /** Which version of the key/energy analysis produced the fields above (0 = never analysed). */
     val featuresVersion: Int = 0,
-    /** Downloaded by "Find new songs like this" rather than picked by the user. */
+    /** Downloaded by the old "Find new songs like this" rather than picked by the user (kept for older libraries). */
     val discovered: Boolean = false,
     /**
      * Saved for a Spotify song: Spotify's length for it (0 otherwise). The YouTube upload matched
@@ -119,7 +119,7 @@ class TrackStore(private val baseDir: File) {
 
     /**
      * Hold this while checking [has], downloading and saving song [id] (see [withLock]), so the same
-     * song picked twice (two decks, a re-pick, the tutorial, "Find new songs") is downloaded once.
+     * song picked twice (two decks, a re-pick, the tutorial) is downloaded once.
      */
     fun lockFor(id: String): ReentrantLock = locks.computeIfAbsent(audioFile(id).absolutePath) { ReentrantLock() }
 

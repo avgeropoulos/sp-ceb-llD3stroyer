@@ -29,7 +29,7 @@ object TwistSearch {
     /** A style whose songs include this many artists from the playing song's scene is that scene: no twist. */
     const val SCENE_OVERLAP = 2
 
-    /** How many "like this" songs make the scene (the same number "Find new songs like this" asks for, so it's usually cached). */
+    /** How many "like this" songs make the scene (a "like this" list; often cached already). */
     const val SCENE_SIZE = 18
 
     /**

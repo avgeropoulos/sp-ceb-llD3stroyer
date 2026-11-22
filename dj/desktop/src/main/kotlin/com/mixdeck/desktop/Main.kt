@@ -110,7 +110,10 @@ class App : Console.Host {
     val mixer = Mixer(DesktopAudioOut.pickSampleRate())
     private val audio = DesktopAudioOut(mixer)
     val store = TrackStore(Places.data)
-    val suggester = com.mixdeck.Suggester(store) { f, p -> Ffmpeg.decode(f, p) }
+    val suggester = com.mixdeck.Suggester(store) { f, p -> Ffmpeg.decode(f, progress = p) }
+    /** Quick looks at YouTube songs for the Suggested tab: pieces and results in a cache folder, three at a time. */
+    val quickLook = com.mixdeck.QuickLook(File(Places.data, "cache/quick"),
+        { f, p -> Ffmpeg.decode(f, com.mixdeck.QuickPiece.SECONDS + 10, p) }, parallel = 3)
     private val recorder = DesktopRecorder(mixer, Places.temp)
     private val prefs = Preferences.userRoot().node("mixdeck")
     private val loading = arrayOfNulls<String>(2)

@@ -125,18 +125,26 @@ object Ffmpeg {
         avutil.av_log_set_level(avutil.AV_LOG_ERROR)
     }
 
-    /** Decodes [file] to 16-bit stereo at its own sample rate. */
-    fun decode(file: File, progress: (Float) -> Unit = {}): ShortArrayPcm {
+    /**
+     * Decodes [file] to 16-bit stereo at its own sample rate. With [maxSec] > 0, only about that
+     * much from the start, and a file that's cut off (a quick look's piece) gives what decoded
+     * before the cut instead of failing.
+     */
+    fun decode(file: File, maxSec: Double = 0.0, progress: (Float) -> Unit = {}): ShortArrayPcm {
         FFmpegFrameGrabber(file).use { g ->
             g.sampleMode = FrameGrabber.SampleMode.SHORT
             g.audioChannels = 2
             g.start()
             val sr = g.sampleRate.takeIf { it > 0 } ?: throw IOException("Not an audio file")
-            val total = g.lengthInTime.takeIf { it > 0 }
+            val limitUs = if (maxSec > 0) (maxSec * 1e6).toLong() else Long.MAX_VALUE
+            val total = g.lengthInTime.takeIf { it > 0 }?.coerceAtMost(limitUs) ?: limitUs.takeIf { maxSec > 0 }
+            val limit = if (maxSec > 0) (maxSec * sr).toLong() * 2 else Long.MAX_VALUE
             var out = ShortArray(((total ?: 300_000_000L) / 1e6 * sr * 2 + sr * 4).toInt().coerceAtLeast(sr * 20))
             var n = 0
-            while (true) {
-                val frame = g.grabSamples() ?: break
+            while (n < limit) {
+                val frame = try { g.grabSamples() } catch (e: FrameGrabber.Exception) {
+                    if (maxSec > 0 && n > 0) break else throw e // a piece ends mid-frame
+                } ?: break
                 val sb = frame.samples?.firstOrNull() as? ShortBuffer ?: continue
                 val count = sb.remaining()
                 if (n + count > out.size) out = out.copyOf(maxOf(out.size * 3 / 2, n + count + sr * 2))
@@ -144,7 +152,7 @@ object Ffmpeg {
                 n += count
                 if (total != null) progress((g.timestamp.toFloat() / total).coerceIn(0f, 1f))
             }
-            g.stop()
+            runCatching { g.stop() }
             if (n == 0) throw IOException("Couldn't decode any audio")
             progress(1f)
             return ShortArrayPcm(out.copyOf(n - n % 2), sr)

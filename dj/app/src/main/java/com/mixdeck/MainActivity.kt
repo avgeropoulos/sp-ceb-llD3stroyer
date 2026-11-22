@@ -89,7 +89,7 @@ class MainActivity : Activity(), Console.Host {
         mixer = Engine.get(this)
         queued = UpNextQueue(mixer)
         store = TrackStore(filesDir)
-        suggester = Suggester(store) { f, p -> Decoder.decode(f, p) }
+        suggester = Suggester(store) { f, p -> Decoder.decode(f, progress = p) }
         recorder = Engine.recorder ?: Recorder(applicationContext, mixer).also { Engine.recorder = it }
         recorder.onFailed = { main.post { recordingFailed() } }
         // A mix still saving counts as recording: installing would close MixDeck in the middle of the save.

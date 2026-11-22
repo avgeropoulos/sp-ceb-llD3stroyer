@@ -450,8 +450,8 @@ class LibraryDialog(
     // Runs after all the properties above exist (Kotlin initialises in source order).
     init {
         suggested = SuggestedPanel(app, deck, after, waiting, setStatus = { setStatus(it) },
-            searchYouTube = { tabs.selectedComponent = youTubePanel; ytField.requestFocusInWindow() }) { id, title ->
-            finishWith(SongPick.Saved(id, title), fromSuggested = true)
+            searchYouTube = { tabs.selectedComponent = youTubePanel; ytField.requestFocusInWindow() }) { pick ->
+            finishWith(pick, fromSuggested = true)
         }
         minePanel = mySongsTab(); youTubePanel = youTubeTab(); spotifyPanel = spotifyTab(); filesPanel = filesTab()
         // Suggested | My songs | YouTube | Spotify | Files

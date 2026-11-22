@@ -22,7 +22,12 @@ class DirectPcm(private val data: ShortBuffer, override val frames: Int, overrid
 
 /** Decodes any audio file Android supports (AAC/m4a, Opus, MP3, FLAC, WAV, ...) with MediaCodec. */
 object Decoder {
-    fun decode(file: File, progress: (Float) -> Unit = {}): DirectPcm {
+    /**
+     * Decodes [file] to 16-bit stereo. With [maxSec] > 0, only about that much from the start, and
+     * a file that's cut off (a quick look's piece) gives what decoded before the cut instead of
+     * failing. (MediaExtractor reports a cut-off sample as the end of the stream.)
+     */
+    fun decode(file: File, maxSec: Double = 0.0, progress: (Float) -> Unit = {}): DirectPcm {
         val ex = MediaExtractor()
         ex.setDataSource(file.path)
         val trackIdx = (0 until ex.trackCount).firstOrNull {
@@ -31,7 +36,9 @@ object Decoder {
         ex.selectTrack(trackIdx)
         val fmt = ex.getTrackFormat(trackIdx)
         val mime = fmt.getString(MediaFormat.KEY_MIME)!!
-        val durationUs = if (fmt.containsKey(MediaFormat.KEY_DURATION)) fmt.getLong(MediaFormat.KEY_DURATION) else 0L
+        val limitUs = if (maxSec > 0) (maxSec * 1e6).toLong() else Long.MAX_VALUE
+        val durationUs = (if (fmt.containsKey(MediaFormat.KEY_DURATION)) fmt.getLong(MediaFormat.KEY_DURATION) else 0L)
+            .let { if (maxSec > 0 && (it <= 0 || it > limitUs)) limitUs else it }
         var sampleRate = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE)
         var channels = fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
         var floatOut = false
@@ -47,13 +54,13 @@ object Decoder {
         var inputDone = false
         var outputDone = false
         try {
-            while (!outputDone) {
+            while (!outputDone) try {
                 if (!inputDone) {
                     val inIdx = codec.dequeueInputBuffer(10_000)
                     if (inIdx >= 0) {
                         val buf = codec.getInputBuffer(inIdx)!!
                         val n = ex.readSampleData(buf, 0)
-                        if (n < 0) {
+                        if (n < 0 || ex.sampleTime > limitUs) {
                             codec.queueInputBuffer(inIdx, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                             inputDone = true
                         } else {
@@ -105,6 +112,9 @@ object Decoder {
                         if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
                     }
                 }
+            } catch (e: IllegalStateException) {
+                // MediaCodec.CodecException is one: a piece cut off mid-frame. Keep what decoded.
+                if (maxSec > 0 && out.position() > 0) outputDone = true else throw e
             }
         } finally {
             runCatching { codec.stop() }

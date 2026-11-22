@@ -98,17 +98,17 @@ object YouTube {
                 (it.audioTrackType == null || it.audioTrackType == AudioTrackType.ORIGINAL)
         }.ifEmpty { info.audioStreams.filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP } }
         val best = pickStream(streams) ?: throw IOException("No downloadable audio for this video")
-        val headers = mutableMapOf<String, String>()
-        if (YoutubeParsingHelper.isVisionOsStreamingUrl(best.content)) {
-            headers["User-Agent"] = YoutubeParsingHelper.getVisionOsUserAgent(Localization("en", "US"))
-        } else {
-            headers["User-Agent"] = Net.BROWSER_UA
-            headers["Origin"] = "https://www.youtube.com"
-            headers["Referer"] = "https://www.youtube.com/"
-        }
-        Net.download(best.content, dest, headers, progress = progress)
+        Net.download(best.content, dest, streamHeaders(best.content), progress = progress)
         return YtResult(url, info.id, info.name ?: "", cleanArtist(info.uploaderName ?: ""), info.duration)
     }
+
+    /** The headers YouTube's audio servers want for [streamUrl]. */
+    fun streamHeaders(streamUrl: String): Map<String, String> =
+        if (YoutubeParsingHelper.isVisionOsStreamingUrl(streamUrl)) {
+            mapOf("User-Agent" to YoutubeParsingHelper.getVisionOsUserAgent(Localization("en", "US")))
+        } else {
+            mapOf("User-Agent" to Net.BROWSER_UA, "Origin" to "https://www.youtube.com", "Referer" to "https://www.youtube.com/")
+        }
 
     private fun pickStream(streams: List<AudioStream>): AudioStream? {
         val m4a = streams.filter { it.format == MediaFormat.M4A }

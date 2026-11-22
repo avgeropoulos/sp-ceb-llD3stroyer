@@ -56,24 +56,6 @@ class NextSongsTest {
         while (System.currentTimeMillis() < until && !done()) Thread.sleep(20)
     }
 
-    @Test fun stopCancelsAFindThatIsWaitingForTheCheck() {
-        val seed = add("seed", 93.0, "8A", 6f)
-        for (i in 1..4) add("old$i", 94.0, null, Float.NaN, features = false)
-        val states = java.util.concurrent.CopyOnWriteArrayList<NextSongs.State>()
-        val n = NextSongs(store, slowSuggester(), seed, 0.0, onDecks = setOf("seed"), waiting = null,
-            direction = Direction.KEEP) { states += it }
-        n.start()
-        waitUntil { states.any { it.checking != null } }
-        n.findNew()          // queued behind the check
-        n.stop()             // ...and stopped before it starts
-        waitUntil { states.lastOrNull()?.let { it.checking == null && it.finding == null } == true && decoded.isNotEmpty() }
-        Thread.sleep(300)
-        n.close()
-        assertTrue(states.none { it.finding?.startsWith("Asking YouTube") == true }, "the stopped find never asked YouTube")
-        assertEquals(null, states.last().finding)
-        assertTrue(decoded.size < 4, "the check stopped early")
-    }
-
     @Test fun directionChangesApplyWhileSongsAreBeingChecked() {
         val seed = add("seed", 93.0, "8A", 6f)
         add("calm", 93.0, "8A", 4f)

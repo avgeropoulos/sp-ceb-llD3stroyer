@@ -1,6 +1,9 @@
 package com.mixdeck.desktop
 
 import com.mixdeck.NextSongs
+import com.mixdeck.QuickBoard
+import com.mixdeck.QuickPiece
+import com.mixdeck.SongPick
 import com.mixdeck.engine.Direction
 import com.mixdeck.engine.Suggestion
 import com.mixdeck.ui.KeyDisplay
@@ -31,10 +34,11 @@ import javax.swing.SwingUtilities
 import kotlin.math.abs
 
 /**
- * The library's "Suggested" tab: songs on this computer that fit after the one on deck [after],
- * best first, with the reasons. [pick] gets the song's id and title (the library asks where it
- * goes if the deck is playing, and adds SYNC). It starts checking songs the first time it's shown
- * ([start]). [searchYouTube] switches to the YouTube tab (from the empty card).
+ * The library's "Suggested" tab: songs that fit after the one on deck [after], best first, with
+ * the reasons. Mainly songs found on YouTube and given a quick listen ([NextSongs]), then a
+ * smaller section of songs already on this computer. [pick] gets the song (the library asks where
+ * it goes if the deck is playing, and adds SYNC; a YouTube song downloads on the deck). It starts
+ * the first time it's shown ([start]). [searchYouTube] switches to the YouTube tab (from the empty card).
  */
 class SuggestedPanel(
     private val app: App,
@@ -43,11 +47,21 @@ class SuggestedPanel(
     waiting: Boolean,
     private val setStatus: (String) -> Unit,
     private val searchYouTube: () -> Unit,
-    private val pick: (id: String, title: String) -> Unit,
+    private val pick: (SongPick) -> Unit,
 ) : JPanel(BorderLayout(6, 6)) {
 
-    /** One row: a suggestion, the song already waiting on the deck, or a twist ([twist] = why it's one). */
-    private data class Item(val s: Suggestion, val onDeck: Boolean, val isNew: Boolean, val twist: String? = null)
+    /**
+     * One row: a YouTube song ([yt]), a song on this computer ([s]; [onDeck] = already waiting on
+     * the deck), or a section heading ([heading]).
+     */
+    private data class Item(
+        val s: Suggestion? = null, val onDeck: Boolean = false,
+        val yt: QuickBoard.Row? = null, val heading: String? = null,
+    ) {
+        val key get() = heading?.let { "h:$it" } ?: yt?.let { "yt:" + it.r.id } ?: "lib:" + s!!.track.id
+        /** How it fits, when that's known. */
+        val fit get() = s ?: yt?.s
+    }
 
     private val prefs = Preferences.userRoot().node("mixdeck")
     private val deckName = if (deck == 0) "A" else "B"
@@ -66,7 +80,7 @@ class SuggestedPanel(
     private val direction = JComboBox(arrayOf("Keep the vibe", "Build up ↑", "Cool down ↓"))
     private val progress = JProgressBar().apply { isVisible = false; isStringPainted = false }
     private val stop = JButton("Stop").apply { isVisible = false }
-    private val find = JButton("Find new songs like this")
+    private val find = JButton("More like this").apply { toolTipText = "Another batch of songs like this one from YouTube." }
     private val twists = JButton("Find twists").apply {
         toolTipText = "Songs from another style or era that still mix in: same tempo (or half/double), a key next door, similar energy."
     }
@@ -85,7 +99,7 @@ class SuggestedPanel(
         songs = seed?.let {
             NextSongs(store, app.suggester, it, app.mixer.decks[after!!].pitch,
                 onDecks = (0..1).mapNotNull(app::trackOn).toSet(), waiting = waitingTrack,
-                direction = Direction.entries[direction.selectedIndex]) { s -> SwingUtilities.invokeLater { show(s) } }
+                direction = Direction.entries[direction.selectedIndex], quick = app.quickLook) { s -> SwingUtilities.invokeLater { show(s) } }
         }
 
         // Top: what the suggestions follow, and the direction.
@@ -107,7 +121,7 @@ class SuggestedPanel(
 
         // Middle: the list (or an empty-state message) and the reasons for the selected song.
         list.selectionMode = ListSelectionModel.SINGLE_SELECTION
-        list.fixedCellHeight = 54
+        list.fixedCellHeight = -1 // headings are shorter than songs
         list.cellRenderer = Cell()
         emptyText.foreground = Color(0xB0, 0xB0, 0xBC)
         center.add(JScrollPane(list), "list")
@@ -117,7 +131,7 @@ class SuggestedPanel(
             add(JScrollPane(details).apply { preferredSize = Dimension(100, 130); border = BorderFactory.createEmptyBorder() }, BorderLayout.SOUTH)
         }, BorderLayout.CENTER)
 
-        // Bottom: find new songs, load. (SYNC is in the library's status row, on every tab.)
+        // Bottom: more like this, twists, load. (SYNC is in the library's status row, on every tab.)
         add(JPanel(BorderLayout()).apply {
             add(JPanel(FlowLayout(FlowLayout.LEFT, 6, 0)).apply { add(find); add(twists) }, BorderLayout.WEST)
             add(JPanel(FlowLayout(FlowLayout.RIGHT, 6, 0)).apply { add(load) }, BorderLayout.EAST)
@@ -136,15 +150,15 @@ class SuggestedPanel(
             prefs.putInt("nextDirection", direction.selectedIndex)
             songs?.setDirection(Direction.entries[direction.selectedIndex])
         }
-        stop.addActionListener { songs?.stop(); setStatus("Stopping after this song…") }
+        stop.addActionListener { songs?.stop(); setStatus("Stopping…") }
         find.isEnabled = songs != null
-        find.addActionListener { songs?.findNew() }
+        find.addActionListener { songs?.moreLikeThis() }
         twists.isEnabled = songs != null
         twists.addActionListener { songs?.findTwists() }
 
         if (songs == null) {
             emptyText.text = "<html><div style='text-align:center;width:420px'>Load a song on a deck first.<br><br>" +
-                "Then this tab suggests what to play after it: songs whose key, tempo and energy fit.</div></html>"
+                "Then this tab finds songs on YouTube to play after it: songs whose key, tempo and energy fit.</div></html>"
             emptySearch.isVisible = false
             cards.show(center, "empty")
             direction.isEnabled = false
@@ -167,64 +181,80 @@ class SuggestedPanel(
     private var shownItems: List<Item>? = null
 
     private fun show(s: NextSongs.State) {
-        val items = listOfNotNull(s.waiting?.let { Item(it, onDeck = true, isNew = false) }) +
-            s.twists.map { Item(it.s, onDeck = false, isNew = false, twist = it.reason) } +
-            s.list.map { Item(it, onDeck = false, isNew = it.track.id in s.found) }
+        val lib = listOfNotNull(s.waiting?.let { Item(it, onDeck = true) }) + s.list.take(LIBRARY_SHOWN).map { Item(it) }
+        val items = (if (s.youtube.isNotEmpty()) listOf(Item(heading = "From YouTube")) + s.youtube.map { Item(yt = it) } else emptyList()) +
+            (if (lib.isNotEmpty()) listOf(Item(heading = "Already on this computer")) + lib else emptyList())
         if (items != shownItems) {
             shownItems = items
-            val keep = list.selectedValue?.s?.track?.id
+            val keep = list.selectedValue?.key
             model.clear()
             items.forEach { model.addElement(it) }
-            (0 until model.size()).firstOrNull { model[it].s.track.id == keep }?.let { list.selectedIndex = it }
+            (0 until model.size()).firstOrNull { model[it].key == keep }?.let { list.selectedIndex = it }
         }
         if (model.isEmpty) {
-            emptySearch.isVisible = s.checking == null
+            emptySearch.isVisible = !s.busy
             emptyText.text = "<html><div style='text-align:center;width:420px'>" + when {
+                s.finding != null -> "Asking YouTube for songs that fit…"
                 s.checking != null -> "Checking your songs…"
-                s.librarySize == 0 -> "No other songs on this computer yet.<br><br>Click <b>Find new songs like this</b> and MixDeck " +
-                    "fetches a few that go with the playing song.<br>Click <b>Find twists</b> for songs from another style that still mix in."
-                else -> "You've played all your songs in the last few hours.<br><br>Click <b>Find new songs like this</b> for fresh ones."
+                s.youtubeOn -> (s.note?.let { LibraryDialog.esc(it) + "<br><br>" } ?: "") +
+                    "Click <b>More like this</b> to ask YouTube again, or <b>Find twists</b> for songs from another style that still mix in."
+                else -> "No other songs on this computer yet."
             } + "</div></html>"
             cards.show(center, "empty")
         } else cards.show(center, "list")
-        if (list.selectedIndex < 0 && !model.isEmpty) list.selectedIndex = 0
+        if (list.selectedIndex < 0 && !model.isEmpty) (0 until model.size()).firstOrNull { model[it].heading == null }?.let { list.selectedIndex = it }
 
-        val busy = s.checking != null || s.finding != null
-        progress.isVisible = busy; stop.isVisible = busy
-        val c = s.checking
-        if (c != null) { progress.isIndeterminate = false; progress.maximum = c.total; progress.value = c.done }
+        progress.isVisible = s.busy; stop.isVisible = s.busy
+        val bar = s.listening ?: s.checking
+        if (bar != null && s.finding == null) { progress.isIndeterminate = false; progress.maximum = bar.total; progress.value = bar.done }
         else progress.isIndeterminate = s.finding != null
         find.isEnabled = s.finding == null
         twists.isEnabled = s.finding == null
         status = s.finding
-            ?: c?.let { "Checking your songs for key and energy… ${it.done + 1} of ${it.total}: ${it.title}" }
+            ?: s.listening?.let { "Listening to songs on YouTube… ${minOf(it.done + 1, it.total)} of ${it.total}" }
+            ?: s.checking?.let { "Checking your songs for key and energy… ${it.done + 1} of ${it.total}: ${it.title}" }
             ?: s.note ?: HINT
         if (selected) setStatus(status)
     }
 
     private fun showDetails(item: Item?) {
-        load.isEnabled = item != null && !item.onDeck
-        if (item == null) { details.text = ""; return }
-        val s = item.s
+        load.isEnabled = item != null && !item.onDeck && item.heading == null
+        if (item == null || item.heading != null) { details.text = ""; return }
         fun hex(c: Int) = "#%06x".format(c and 0xFFFFFF)
         val html = StringBuilder("<html><body style='font-family:sans-serif;font-size:12px;color:#e6e6ec'>")
+        val s = item.fit
+        val yt = item.yt
+        if (s == null) {
+            // A YouTube song not listened to (yet).
+            html.append("<b>${LibraryDialog.esc(yt!!.r.title)}</b> &nbsp;<span style='color:#9a9aa8'>${LibraryDialog.esc(yt.r.artist)}</span><br>")
+            html.append(if (yt.status == QuickBoard.Status.CHECKING) "Listening to the first ${QuickPiece.SECONDS.toInt()} seconds to see how it fits…"
+                else "Couldn't listen to this one. You can still load it.")
+            details.text = html.append("</body></html>").toString()
+            return
+        }
         html.append("<b>${LibraryDialog.esc(s.track.title)}</b> &nbsp;<span style='color:#ffd54f'>${stars(s.stars)}</span>" +
             " &nbsp;<span style='color:#9a9aa8'>fits ${s.score.toInt()}/100</span>")
         if (item.onDeck) html.append(" &nbsp;<span style='color:#9a9aa8'>(already on deck $deckName)</span>")
-        item.twist?.let { html.append("<br><span style='color:$TWIST_HTML'><b>${LibraryDialog.esc(it)}</b></span>" +
+        yt?.twist?.let { html.append("<br><span style='color:$TWIST_HTML'><b>${LibraryDialog.esc(it)}</b></span>" +
             " <span style='color:#9a9aa8'>A different style that still mixes in: try it for a surprise.</span>") }
         for (r in s.reasons) {
             val c = if (r.good) 0x00E676 else 0xFF8A65
             html.append("<br><span style='color:${hex(c)}'>${if (r.good) "✓" else "✗"}</span> ${LibraryDialog.esc(r.text)}")
         }
+        if (yt != null) html.append("<br><span style='color:#77778a'>From a quick listen to the first ${QuickPiece.SECONDS.toInt()} seconds. " +
+            "Loading it downloads the whole song.</span>")
         details.text = html.append("</body></html>").toString()
         details.caretPosition = 0
     }
 
     private fun loadSelected() {
         val item = list.selectedValue ?: return
-        if (item.onDeck) return
-        pick(item.s.track.id, item.s.track.title)
+        if (item.onDeck || item.heading != null) return
+        val r = item.yt?.r
+        if (r == null) return pick(SongPick.Saved(item.s!!.track.id, item.s.track.title))
+        // Downloaded meanwhile (e.g. on the other deck): it loads at once.
+        val id = "yt_" + r.id
+        pick(if (app.store.has(id)) SongPick.Saved(id, app.store.get(id)?.title ?: r.title) else SongPick.YouTube(r.url, r.id, r.title, r.artist, r.durationSec))
     }
 
     /** One suggestion: stars · title, artist, summary · key move, tempo change, energy. */
@@ -245,20 +275,37 @@ class SuggestedPanel(
             add(JPanel(FlowLayout(FlowLayout.RIGHT, 10, 8)).apply { isOpaque = false; add(keyChip); add(tempo); add(energy) }, BorderLayout.EAST)
         }
 
+        private val heading = JLabel().apply { border = BorderFactory.createEmptyBorder(8, 10, 2, 10); foreground = Color(0x9A, 0x9A, 0xA8) }
+
         override fun getListCellRendererComponent(l: JList<out Item>, item: Item, index: Int, selected: Boolean, focus: Boolean): Component {
-            val s = item.s
+            item.heading?.let {
+                heading.text = "<html><b>${LibraryDialog.esc(it.uppercase())}</b></html>"
+                return heading
+            }
+            val s = item.fit
+            val yt = item.yt
             background = if (selected) l.selectionBackground else l.background
-            starsL.text = stars(s.stars)
+            preferredSize = Dimension(10, 54)
+            val title = s?.track?.title ?: yt!!.r.title
+            val artist = yt?.r?.artist ?: s!!.track.artist
             val badge = when {
                 item.onDeck -> "<span style='color:#1de9b6'>ON DECK $deckName NOW</span> &nbsp;"
-                item.twist != null -> "<span style='color:$TWIST_HTML'>TWIST</span> &nbsp;"
-                item.isNew -> "<span style='color:#00e676'>NEW</span> &nbsp;"
+                yt?.twist != null -> "<span style='color:$TWIST_HTML'>TWIST</span> &nbsp;"
                 else -> ""
             }
-            val line2 = item.twist?.let { "<span style='color:$TWIST_HTML'>${LibraryDialog.esc(it)}</span>" }
-                ?: "<span style='color:#c8c8d0'>${LibraryDialog.esc(s.summary)}</span>"
-            text.text = "<html>$badge<b>${LibraryDialog.esc(s.track.title)}</b> &nbsp;<span style='color:#9a9aa8'>" +
-                "${LibraryDialog.esc(s.track.artist)}</span><br>$line2</html>"
+            val length = yt?.r?.durationSec?.let { LibraryDialog.fmt(it) }.orEmpty()
+            val line2 = yt?.twist?.let { "<span style='color:$TWIST_HTML'>${LibraryDialog.esc(it)}</span>" }
+                ?: "<span style='color:#c8c8d0'>${LibraryDialog.esc(listOfNotNull(length.ifEmpty { null }, s?.summary?.ifEmpty { null }).joinToString(" · "))}</span>"
+            text.text = "<html>$badge<b>${LibraryDialog.esc(title)}</b> &nbsp;<span style='color:#9a9aa8'>" +
+                "${LibraryDialog.esc(artist)}</span><br>$line2</html>"
+            if (s == null) {
+                starsL.text = if (yt!!.status == QuickBoard.Status.CHECKING) "analysing…" else "not checked"
+                starsL.foreground = Color(0x9A, 0x9A, 0xA8); starsL.font = starsL.font.deriveFont(12f)
+                keyChip.isVisible = false; tempo.text = ""; energy.text = ""
+                return this
+            }
+            starsL.text = stars(s.stars); starsL.foreground = Color(0xFF, 0xD5, 0x4F); starsL.font = starsL.font.deriveFont(15f)
+            keyChip.isVisible = true
             keyChip.text = KeyDisplay.moveLabel(s, showFrom = songs?.seedKeyLabel() != null)
             keyChip.background = Color(KeyDisplay.moveColor(s) ?: 0xFF5A5A66.toInt())
             val pct = s.pitchToSync * 100
@@ -271,6 +318,9 @@ class SuggestedPanel(
 
     companion object {
         const val HINT = "Best first. Double-click a song to load it. Keys are on the key wheel (Camelot): next-door keys mix smoothly."
+
+        /** Songs on this computer shown under the YouTube ones. */
+        const val LIBRARY_SHOWN = 10
 
         /** The twist badge's colour. */
         const val TWIST_HTML = "#ff80ab"
