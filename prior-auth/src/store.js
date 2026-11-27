@@ -117,7 +117,7 @@ const COLUMNS = {
     email: 'TEXT', display_name: 'TEXT', is_operator: 'INTEGER NOT NULL DEFAULT 0', email_verified_at: 'TEXT', invite_pending: 'INTEGER NOT NULL DEFAULT 0', last_login_at: 'TEXT',
     digest_opt_in: 'INTEGER NOT NULL DEFAULT 0', digest_last_sent: 'TEXT',
   },
-  requests: { clinic_id: 'INTEGER', denial_reason: 'TEXT', appeal_draft: 'TEXT', appeal_source: 'TEXT', appeal_note: 'TEXT' },
+  requests: { clinic_id: 'INTEGER', denial_reason: 'TEXT', appeal_draft: 'TEXT', appeal_source: 'TEXT', appeal_note: 'TEXT', draft_checklist: 'TEXT', appeal_checklist: 'TEXT' },
   // has_prev: the event stored the request's earlier state, so it can be undone. reversed: it was undone.
   status_events: { reason: 'TEXT', kind: "TEXT NOT NULL DEFAULT 'change'", prev_denial_reason: 'TEXT', prev_decided_at: 'TEXT', has_prev: 'INTEGER NOT NULL DEFAULT 0', reversed: 'INTEGER NOT NULL DEFAULT 0' },
   audit_log: { clinic_id: 'INTEGER' },
@@ -492,11 +492,13 @@ export function openStore(file = ':memory:') {
       return counts;
     },
     /** kind: 'letter' (the original request) or 'appeal'. */
-    setDraft(id, { draft, source, note }, kind = 'letter') {
+    /** checklist: the staff-only "before sending" notes; leave undefined to keep the current ones (staff edits). */
+    setDraft(id, { draft, source, note, checklist }, kind = 'letter') {
       const prefix = kind === 'appeal' ? 'appeal' : 'draft';
       const textCol = kind === 'appeal' ? 'appeal_draft' : 'draft';
       db.prepare(`UPDATE requests SET ${textCol} = ?, ${prefix}_source = ?, ${prefix}_note = ?, updated_at = ? WHERE id = ?`)
         .run(draft, source, note || null, now(), id);
+      if (checklist !== undefined) db.prepare(`UPDATE requests SET ${prefix}_checklist = ? WHERE id = ?`).run(checklist, id);
     },
     setStatus(clinicId, id, to, { note = null, reason = null, actor, at = now() }) {
       const row = this.getRequest(clinicId, id);

@@ -62,11 +62,12 @@ export function templateDraft(r) {
     `${r.payer} - Utilization Management`,
     `Re: Prior authorization request (${r.urgency === 'expedited' ? 'EXPEDITED' : 'standard'})`,
     'Patient: [PATIENT NAME]   DOB: [DATE OF BIRTH]   Member ID: [MEMBER ID]',
+    `Plan type: ${r.plan_type}`,
     '',
     'To whom it may concern,',
     '',
     `I am requesting prior authorization for CPT ${r.cpt_code}${r.service ? ` (${r.service})` : ''}` +
-      `${r.icd10 ? ` for diagnosis ${r.icd10}` : ''} under the patient's ${r.plan_type} plan.`,
+      `${r.icd10 ? ` for diagnosis ${r.icd10}` : ''}.`,
     '',
     'Clinical justification:',
     r.justification,
@@ -137,7 +138,9 @@ export function createDrafter(env = process.env) {
         .join('')
         .trim();
       if (!text) return template('The AI returned an empty draft');
-      return { draft: text, source: 'ai', model: res.model };
+      // The checklist after the letter is for staff, not the payer: keep it apart from the letter text.
+      const [letter, checklist = ''] = text.split(/^\s*(?:Before submitting, confirm:|Attach before sending:)\s*$/m);
+      return { draft: letter.trimEnd(), checklist: checklist.trim() || null, source: 'ai', model: res.model };
     } catch (err) {
       let reason = 'The AI service could not be reached';
       if (err instanceof Anthropic.AuthenticationError) reason = 'The AI credentials were rejected';

@@ -82,20 +82,29 @@ let lastPing = Date.now();
 let idleWarning = null;
 const PING_EVERY = 2 * 60_000;
 
+// Activity in any tab counts for every tab, so an idle tracker tab cannot sign out a busy one.
+const sharedActivity = () => {
+  try { return Number(localStorage.getItem('pa.activity')) || 0; } catch { return 0; }
+};
+window.addEventListener('storage', (e) => { if (e.key === 'pa.activity') lastActivity = Math.max(lastActivity, Number(e.newValue) || 0); });
+
 function noteActivity() {
   lastActivity = Date.now();
+  try { localStorage.setItem('pa.activity', String(lastActivity)); } catch { /* storage unavailable */ }
   if (idleWarning) { idleWarning.remove(); idleWarning = null; }
   if (session && Date.now() - lastPing > PING_EVERY) api('POST', '/api/ping').catch(() => {});
 }
 for (const ev of ['keydown', 'pointerdown', 'input', 'wheel', 'touchstart']) window.addEventListener(ev, noteActivity, { capture: true, passive: true });
 
+// Clears this tab. The server ends the session itself once no tab has been active, so another tab
+// that is still in use keeps it alive with its pings.
 async function idleSignOut() {
+  if (idleWarning) { idleWarning.remove(); idleWarning = null; }
   unsaved.clear();
   document.getElementById('print-sheet')?.remove();
   root.replaceChildren();
   const minutes = session?.idleMinutes;
   session = null;
-  await fetch('/api/logout', { method: 'POST', headers: { 'x-requested-with': 'prior-auth-app' } }).catch(() => {});
   history.replaceState(null, '', '#/new');
   renderLogin(`You were signed out after ${minutes} minutes without activity, to protect patient information. Unsaved changes were not kept.`);
 }
@@ -103,7 +112,8 @@ async function idleSignOut() {
 setInterval(() => {
   if (!session) return;
   // Leave a margin before the server's own limit, since pings are only sent every few minutes.
-  const limit = Math.max(60_000, session.idleMinutes * 60_000 - PING_EVERY - 30_000);
+  const limit = Math.max(60_000, session.idleMinutes * 60_000 - Math.min(PING_EVERY, session.idleMinutes * 30_000) - 30_000);
+  lastActivity = Math.max(lastActivity, sharedActivity());
   const quiet = Date.now() - lastActivity;
   if (quiet >= limit) return idleSignOut();
   if (quiet >= limit - 60_000 && !idleWarning) {
@@ -208,7 +218,7 @@ function shell(active, ...content) {
       session.user.isOperator ? h('a', { class: 'btn ghost hide-mobile', href: '#/operator', 'aria-current': active === 'operator' ? 'page' : null }, 'Operator') : null,
       h('a', { class: 'btn ghost icon-btn', href: '#/help', 'aria-current': active === 'help' ? 'page' : null, 'aria-label': 'Help' }, icon('help'), h('span', { class: 'hide-mobile' }, 'Help')),
       h('a', { class: 'btn ghost', href: '#/account', 'aria-current': active === 'account' || active === 'billing' ? 'page' : null }, 'Account')),
-    banner(),
+    banner() ?? '',
     h('main', { id: 'main', tabindex: '-1' }, content));
   // Re-rendering the same page (after a save) keeps your place; moving to a new page starts at the top.
   if (location.hash !== lastShellHash) window.scrollTo(0, 0);
@@ -725,7 +735,8 @@ async function viewTracker() {
       h('button', { type: 'button', 'aria-pressed': String(trackerState.status === value), onclick: () => { trackerState.status = value; load(); } }, `${label} ${n}`)));
 
     if (!items.length) {
-      const message = !all ? 'No requests yet. Create the first one to get started.'
+      const message = trackerState.q ? `No requests match “${trackerState.q}”. Check the spelling, or clear the search.`
+        : !all ? 'No requests yet. Create the first one to get started.'
         : trackerState.status === 'followup' && !trackerState.q ? 'Nothing is overdue for follow-up.' : 'No requests match this filter.';
       return listWrap.replaceChildren(h('div', { class: 'empty' }, message));
     }
@@ -802,6 +813,10 @@ function draftEditor(r, kind) {
     r[k.source] === 'template' && r[k.note] && r[k.note] !== 'Demo data'
       ? h('div', { class: 'notice warn' }, icon('alert'), h('div', {}, `${r[k.note]}, so this is a basic template. Review it carefully or try again.`)) : null,
     h('p', { class: 'small muted' }, `${source}. Review before sending. Keep the [BRACKETED] placeholders here; use “Fill in & print” to complete them on this device only.`),
+    r[`${kind === 'appeal' ? 'appeal' : 'draft'}_checklist`]
+      ? h('div', { class: 'notice checklist-note' }, icon('list'), h('div', {}, h('strong', {}, kind === 'appeal' ? 'Attach before sending (for your team, not printed): ' : 'Before submitting, confirm (for your team, not printed): '),
+          h('div', { class: 'pre' }, r[`${kind === 'appeal' ? 'appeal' : 'draft'}_checklist`])))
+      : null,
     area,
     h('div', { class: 'btn-row fill' }, canWrite() ? save : null,
       h('button', { class: 'btn', type: 'button', onclick: () => openFinalize(area.value, `${k.title} · ${r.ref}`) }, 'Fill in & print'),
@@ -829,7 +844,15 @@ function openFinalize(text, title) {
   const preview = h('div', { class: 'preview letter-preview' });
   const refresh = () => (preview.textContent = merged());
   const set = (t, v) => { if (t in values) { values[t] = v; if (inputs[t]) inputs[t].value = v; } };
-  const titleCase = (t) => (TYPE_LABELS[t] ? `Removed ${TYPE_LABELS[t]} (optional)` : t === 'NPI' ? 'NPI' : (t[0] + t.slice(1).toLowerCase()).replace(/\bid\b/, 'ID'));
+  // Blank placeholders would go to the payer as literal [BRACKETS]; ask first.
+  const readyToSend = () => {
+    const blank = tokens.filter((t) => !values[t]?.trim());
+    if (!blank.length) return true;
+    if (confirm(`These are still blank and will print as [BRACKETS]: ${blank.join(', ')}. Continue anyway?`)) return true;
+    inputs[blank[0]]?.focus();
+    return false;
+  };
+  const titleCase = (t) => (TYPE_LABELS[t] ? `Removed ${TYPE_LABELS[t]}` : t === 'NPI' ? 'NPI' : (t[0] + t.slice(1).toLowerCase()).replace(/\bid\b/, 'ID'));
 
   const fields = tokens.map((t) => {
     const input = (inputs[t] = h('input', { type: 'text', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', maxlength: 120, value: values[t] }));
@@ -856,12 +879,14 @@ function openFinalize(text, title) {
     preview,
     h('div', { class: 'btn-row fill' },
       h('button', { class: 'btn primary', type: 'button', onclick: () => {
+        if (!readyToSend()) return;
         const sheet = h('div', { id: 'print-sheet' }, merged());
         document.body.append(sheet);
         window.addEventListener('afterprint', () => sheet.remove(), { once: true });
         window.print();
       } }, 'Print or save as PDF'),
       h('button', { class: 'btn', type: 'button', onclick: async () => {
+        if (!readyToSend()) return;
         try { await navigator.clipboard.writeText(merged()); toast('Completed letter copied'); } catch { toast('Copy is not available in this browser'); }
       } }, 'Copy completed letter'))));
   slot.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1092,9 +1117,9 @@ async function viewDashboard() {
 
 // ---------- getting started ----------
 const ONBOARDING = [
-  ['providers', 'Add your providers', 'So letters are signed with the right name and NPI.', '#/account'],
-  ['team', 'Invite your team', 'Give each person their own sign-in.', '#/account'],
-  ['mfa', 'Turn on two-factor sign-in', 'Protects your clinic’s account with a code from your phone.', '#/account'],
+  ['providers', 'Add your providers', 'So letters are signed with the right name and NPI.', '#/account/providers'],
+  ['team', 'Invite your team', 'Give each person their own sign-in.', '#/account/staff'],
+  ['mfa', 'Turn on two-factor sign-in', 'Protects your clinic’s account with a code from your phone.', '#/account/twofactor'],
   ['firstRequest', 'Create your first request', 'Enter a CPT code, insurer and short justification.', '#/new'],
   ['plan', 'Choose a plan', 'Keep going after your free trial.', '#/billing'],
 ];
@@ -1161,7 +1186,7 @@ function planSummary() {
   return 'Subscription ended';
 }
 
-async function viewAccount() {
+async function viewAccount(focus) {
   const admin = isAdmin();
 
   // profile
@@ -1226,6 +1251,13 @@ async function viewAccount() {
         h('a', { class: 'btn', href: '/api/requests.csv', download: true }, icon('download'), 'Tracker as spreadsheet (CSV)'),
         h('a', { class: 'btn', href: '/api/audit.csv', download: true }, icon('download'), 'Activity log (CSV)'))) : null,
     admin ? section('audit', 'Activity log', h('span', { class: 'muted small' }, 'Newest first'), auditSlot) : null);
+  const jump = (id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({ block: 'start' });
+    (el.querySelector('input, button, select, textarea') || el).focus({ preventScroll: true });
+  };
+  if (focus === 'twofactor') jump('twofactor');
   if (!admin) return;
 
   function renderClinic() {
@@ -1289,10 +1321,14 @@ async function viewAccount() {
       h('ul', { class: 'people' }, data.users.map((u) => {
         const me = u.username === session.user.username;
         const roleSel = h('select', { 'aria-label': `Role for ${u.name || u.username}` }, h('option', { value: 'staff', selected: u.role === 'staff' }, 'Staff'), h('option', { value: 'admin', selected: u.role === 'admin' }, 'Admin'));
-        roleSel.addEventListener('change', () => act(async () => {
+        roleSel.addEventListener('change', () => {
+          if (roleSel.value === 'admin' && !confirm(`Make ${u.name || u.username} an admin? Admins manage staff, billing and exports, and can read the activity log.`)) { roleSel.value = u.role; return; }
+          if (roleSel.value === 'staff' && !confirm(`Change ${u.name || u.username} to staff?`)) { roleSel.value = u.role; return; }
+          act(async () => {
           try { await api('PUT', path(u, '/role'), { role: roleSel.value }); toast(`${u.name || u.username} is now ${roleSel.value === 'admin' ? 'an admin' : 'staff'}`); if (me) { await refreshSession(); viewAccount(); } }
           catch (err) { roleSel.value = u.role; throw err; }
-        }));
+          });
+        });
         return h('li', {},
           h('div', { class: 'who' }, h('strong', {}, u.name || u.username, me ? ' (you)' : ''),
             h('span', { class: 'muted small' }, u.name ? `${u.email || u.username} · ` : '', statusOf(u), u.mfaEnabled ? ' · two-factor on' : '')),
@@ -1346,8 +1382,9 @@ async function viewAccount() {
       data.more ? h('div', { class: 'btn-row gap-top' }, h('button', { class: 'btn', type: 'button', onclick: (e) => { e.currentTarget.disabled = true; loadAudit(true); } }, 'Show older entries')) : null);
   }
   renderClinic();
-  loadUsers();
+  await loadUsers();
   loadAudit();
+  if (focus === 'providers' || focus === 'staff') jump(focus);
 }
 
 // ---------- billing ----------
@@ -1404,7 +1441,7 @@ async function viewBilling(sub) {
       p.recommended && !current ? h('p', { class: 'badge' }, 'Most popular') : null,
       h('h3', {}, p.name), h('p', { class: 'muted small' }, p.blurb),
       h('p', { class: 'price' }, h('span', {}, `$${p.price}`), ' / month'),
-      h('ul', {}, h('li', {}, icon('check'), `${p.seats} staff accounts`), h('li', {}, icon('check'), `${p.requestsPerMonth.toLocaleString()} requests a month`), h('li', {}, icon('check'), `${p.aiDraftsPerDay.toLocaleString()} AI drafts a day`)),
+      h('ul', {}, h('li', {}, icon('check'), `${p.seats} staff accounts`), h('li', {}, icon('check'), `${p.requestsPerMonth.toLocaleString()} requests a month`), session.ai.enabled ? h('li', {}, icon('check'), `${p.aiDraftsPerDay.toLocaleString()} AI drafts a day`) : null),
       action);
   };
 
@@ -1416,7 +1453,7 @@ async function viewBilling(sub) {
       h('div', { class: 'bars' },
         meter('Staff accounts', b.usage.seats, b.usage.seatLimit),
         meter('Requests this month', b.usage.requestsThisMonth, b.usage.requestLimit),
-        meter('AI drafts today', b.usage.aiToday, b.usage.aiLimit))),
+        session.ai.enabled ? meter('AI drafts today', b.usage.aiToday, b.usage.aiLimit) : null)),
     h('section', { 'aria-labelledby': 'plans-h' },
       h('h2', { id: 'plans-h', class: 'section-title' }, b.hasSubscription ? 'Plans' : 'Choose a plan'),
       !b.billingEnabled ? h('div', { class: 'notice gap' }, icon('card'), h('div', {}, 'Online payment is not set up on this server. ',
@@ -1439,7 +1476,9 @@ function viewHelp() {
         'Before anything is saved or sent for drafting, the server looks for names, dates, phone numbers, ID numbers, addresses and emails and replaces them with labels like [NAME] or [DOB]. The form shows you what will be removed as you type.',
         'Automatic removal can miss unusual names, so please still leave identifiers out.'),
       q('Where do the letters come from?',
-        'An AI drafts the letter from the de-identified request. It is told to use only the facts you entered and to leave placeholders like [PATIENT NAME] for anything identifying. Always read and edit the draft before sending it.'),
+        session.ai.enabled
+          ? 'An AI drafts the letter from the de-identified request. It is told to use only the facts you entered and to leave placeholders like [PATIENT NAME] for anything identifying. Always read and edit the draft before sending it.'
+          : 'Letters start from a standard template filled in from the de-identified request. Always read and edit the draft before sending it.'),
       q('How do I put the patient’s name on the letter?',
         'Open the request and choose “Fill in & print”. Type the patient’s details there; they are merged into the letter in your browser only and are never sent to our servers. Then print it or save it as a PDF.')),
     h('section', { class: 'card stack' },
@@ -1482,15 +1521,18 @@ async function viewOperator() {
   const save = (c, body, message) => act(async () => { await api('PUT', `/api/operator/clinics/${c.id}`, body); toast(message || `${c.name} updated`); viewOperator(); });
   const rows = d.clinics.map((c) => {
     const override = h('select', { 'aria-label': `Free upgrade for ${c.name}` }, h('option', { value: '' }, 'None'), d.plans.map((p) => h('option', { value: p.key, selected: p.key === c.plan_override }, p.name)));
-    override.addEventListener('change', () => save(c, { planOverride: override.value || null }, override.value ? `${c.name} upgraded for free to ${override.value}` : `Free upgrade removed for ${c.name}`));
+    override.addEventListener('change', () => {
+      if (!confirm(override.value ? `Give ${c.name} the ${override.selectedOptions[0].text} plan for free?` : `Remove the free upgrade from ${c.name}?`)) { override.value = c.plan_override ?? ''; return; }
+      save(c, { planOverride: override.value || null }, override.value ? `${c.name} upgraded for free to ${override.value}` : `Free upgrade removed for ${c.name}`);
+    });
     let billingCell;
     if (c.stripeLive) {
       billingCell = h('div', {}, h('strong', {}, d.plans.find((p) => p.key === c.plan)?.name ?? c.plan), h('div', { class: 'muted small' }, `Stripe: ${c.stripe_status}${c.amount_cents ? ` · $${(c.amount_cents / 100).toLocaleString()}/mo` : ''}`));
     } else {
       const plan = h('select', { 'aria-label': `Plan for ${c.name}` }, d.plans.map((p) => h('option', { value: p.key, selected: p.key === c.plan }, p.name)));
       const status = h('select', { 'aria-label': `Status for ${c.name}` }, ['trialing', 'active', 'canceled'].map((st) => h('option', { value: st, selected: st === c.sub_status }, STATUS_LABEL[st])));
-      plan.addEventListener('change', () => save(c, { plan: plan.value }));
-      status.addEventListener('change', () => save(c, { status: status.value }));
+      plan.addEventListener('change', () => { if (!confirm(`Change ${c.name} to the ${plan.selectedOptions[0].text} plan?`)) { plan.value = c.plan; return; } save(c, { plan: plan.value }); });
+      status.addEventListener('change', () => { if (!confirm(`Set ${c.name} to "${status.selectedOptions[0].text}"?`)) { status.value = c.sub_status; return; } save(c, { status: status.value }); });
       billingCell = h('div', { class: 'stack-tight' }, plan, status,
         c.sub_status === 'trialing' ? h('div', { class: 'muted small' }, c.mode === 'full' ? `${c.trialDaysLeft} days left` : 'trial expired') : h('div', { class: 'muted small' }, c.sub_status === 'active' ? 'invoiced outside Stripe' : ''));
     }
@@ -1506,7 +1548,7 @@ async function viewOperator() {
       h('td', { class: 'num' }, c.requests_this_month, h('span', { class: 'muted small' }, ` / ${c.requests}`)),
       h('td', {}, c.last_login_at ? ago(c.last_login_at) : '—'),
       h('td', {}, h('div', { class: 'btn-row end' },
-        !c.stripeLive ? h('button', { class: 'btn ghost', type: 'button', onclick: () => save(c, { extendTrialDays: 14 }) }, '+14 day trial') : null,
+        !c.stripeLive && ['trialing', 'canceled'].includes(c.sub_status) ? h('button', { class: 'btn ghost', type: 'button', onclick: () => confirm(`Give ${c.name} 14 more days of free trial?`) && save(c, { extendTrialDays: 14 }) }, '+14 day trial') : null,
         h('button', { class: 'btn ghost', type: 'button', onclick: () => confirm(c.suspended ? `Restore ${c.name}?` : `Pause ${c.name}? Its staff can still sign in and export, but cannot make or change requests.`) && save(c, { suspended: !c.suspended }, c.suspended ? `${c.name} restored` : `${c.name} paused`) }, c.suspended ? 'Restore' : 'Pause'),
         c.internal ? null : h('button', { class: 'btn ghost danger', type: 'button', onclick: () => {
           const typed = prompt(`This permanently deletes ${c.name} and all of its data${c.stripeLive ? ', and cancels its Stripe subscription' : ''}. Type the clinic name to confirm.`);
@@ -1540,7 +1582,7 @@ function route() {
   if (view === 'tracker') return viewTracker();
   if (view === 'request' && /^\d+$/.test(arg || '')) return viewRequest(arg);
   if (view === 'dashboard') return viewDashboard();
-  if (view === 'account') return viewAccount();
+  if (view === 'account') return viewAccount(arg);
   if (view === 'billing') return viewBilling(arg);
   if (view === 'help') return viewHelp();
   if (view === 'welcome') return viewWelcome();

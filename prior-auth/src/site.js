@@ -50,7 +50,8 @@ ${body}
 </html>`;
 }
 
-export function renderLanding({ plans, trialDays, signupEnabled, supportEmail }) {
+export function renderLanding({ plans, trialDays, signupEnabled, supportEmail, aiEnabled = true }) {
+  const drafted = aiEnabled ? 'AI-drafted' : 'Drafted';
   const cta = signupEnabled
     ? `<a class="btn primary large" href="/app#/signup">Start your ${trialDays}-day free trial</a>`
     : `<a class="btn primary large" href="/app">Sign in</a>`;
@@ -67,7 +68,7 @@ export function renderLanding({ plans, trialDays, signupEnabled, supportEmail })
       <ul>
         <li>${ICON.check}${esc(p.seats)} staff accounts</li>
         <li>${ICON.check}${esc(p.requestsPerMonth.toLocaleString('en-US'))} requests a month</li>
-        <li>${ICON.check}AI-drafted letters and appeals</li>
+        <li>${ICON.check}${drafted} letters and appeals</li>
         <li>${ICON.check}Tracker, dashboard and exports</li>
       </ul>
       ${signupEnabled ? `<a class="btn${p.recommended ? ' primary' : ''}" href="/app#/signup">Start free trial</a>` : ''}
@@ -80,8 +81,8 @@ export function renderLanding({ plans, trialDays, signupEnabled, supportEmail })
   <section class="hero">
     <div class="hero-text">
       <p class="eyebrow">Prior authorization for outpatient clinics</p>
-      <h1>Draft prior auth letters in minutes, without sending patient names anywhere.</h1>
-      <p class="lead">Your staff enter the CPT code, the insurer and a few lines of clinical justification. Prior Auth Desk removes identifiers, drafts the medical-necessity letter, and tracks every request until the payer decides.</p>
+      <h1>Draft prior auth letters in minutes, designed to keep patient names out of it.</h1>
+      <p class="lead">Your staff enter the CPT code, the insurer and a few lines of clinical justification. Prior Auth Desk removes identifiers it detects, drafts the medical-necessity letter, and tracks every request until the payer decides.</p>
       <div class="cta-row">${cta}<a class="btn large" href="#how">See how it works</a></div>
       <p class="small muted">No credit card needed for the trial. Cancel any time, and export everything you stored.</p>
     </div>
@@ -97,8 +98,8 @@ export function renderLanding({ plans, trialDays, signupEnabled, supportEmail })
   <section id="how" class="section">
     <h2>How it works</h2>
     <ol class="steps">
-      <li><span class="step-n">1</span><h3>Enter the request</h3><p>CPT code, insurer and a short justification. There is no field for a name or date of birth, and anything that looks like one is removed automatically.</p></li>
-      <li><span class="step-n">2</span><h3>Review the draft</h3><p>An AI-drafted medical-necessity letter appears in seconds, with a checklist of documents payers usually ask for. Staff edit and approve every word.</p></li>
+      <li><span class="step-n">1</span><h3>Enter the request</h3><p>CPT code, insurer and a short justification. There is no field for a name or date of birth, and identifiers the system detects are removed automatically.</p></li>
+      <li><span class="step-n">2</span><h3>Review the draft</h3><p>${aiEnabled ? 'An AI-drafted medical-necessity letter appears in seconds, with a checklist of documents payers usually ask for.' : 'A medical-necessity letter is drafted from the request in seconds.'} Staff edit and approve every word.</p></li>
       <li><span class="step-n">3</span><h3>Fill in and send</h3><p>Patient details are filled in on your own computer at print time and are never sent to our servers. Track the request through to a decision.</p></li>
     </ol>
   </section>
@@ -106,11 +107,11 @@ export function renderLanding({ plans, trialDays, signupEnabled, supportEmail })
   <section class="section features">
     <h2>Everything your front desk needs</h2>
     <div class="feature-grid">
-      <div class="feature">${ICON.shield}<h3>De-identification built in</h3><p>Names, dates of birth, phone numbers, member IDs and addresses are stripped on the server before anything is stored or sent for drafting.</p></div>
+      <div class="feature">${ICON.shield}<h3>De-identification built in</h3><p>Names, dates of birth, phone numbers, member IDs and addresses that it detects are removed on the server before anything is stored or sent for drafting. Staff should still leave identifiers out.</p></div>
       <div class="feature">${ICON.pen}<h3>Letters and appeals</h3><p>Medical-necessity letters, and appeal letters that answer the payer's stated denial reason.</p></div>
       <div class="feature">${ICON.list}<h3>One tracker for every request</h3><p>Pending, approved, denied and appealed, with automatic follow-up reminders when a payer goes quiet.</p></div>
       <div class="feature">${ICON.chart}<h3>See what is working</h3><p>Approval rates, turnaround time, top denial reasons and volume by insurer and code.</p></div>
-      <div class="feature">${ICON.lock}<h3>Secure by default</h3><p>Two-factor sign-in, automatic sign-out, a complete audit log, and each clinic's data kept separate.</p></div>
+      <div class="feature">${ICON.lock}<h3>Built-in security</h3><p>Two-factor sign-in (optional, or required for everyone), automatic sign-out, an activity log you can download, and each clinic's data kept separate.</p></div>
       <div class="feature">${ICON.redo}<h3>Works on any device</h3><p>Built for phones, tablets and desktops. Nothing to install.</p></div>
     </div>
   </section>

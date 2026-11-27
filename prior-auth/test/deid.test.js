@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scrub } from '../src/deid/rules.js';
 import { createDeidentifier, DeidError } from '../src/deid/index.js';
+import { templateDraft, templateAppeal } from '../src/ai.js';
+import { PAYERS, PLAN_TYPES } from '../src/app.js';
 
 // All examples are invented. No real patient data.
 const redacts = (input, expected) => assert.equal(scrub(input).text, expected);
@@ -141,7 +143,38 @@ test('a clinic can protect phrases it uses that look like names', () => {
   assert.equal(scrub('Patient Grace Hoffa', [], { allow }).text, 'Patient [NAME]');
 });
 
+test('second review: ages after "Patient", Last-First labels, plan durations, protected phrases, speed', () => {
+  gone('Patient 91 yo M with hip fracture', '91');
+  gone('Pt 94 yo F', '94');
+  kept('T 99 F overnight; Temp: 98 F', '99 F', '98 F');
+  gone('Patient name: Okafor, Chinwe', 'Okafor', 'Chinwe');
+  gone('Pt name: Smith, Maria 58F knee', 'Smith', 'Maria');
+  kept('Pt name: Smith, Maria 58F knee', 'knee');
+  kept('Plan: 6-week trial of physical therapy', '6-week');
+  kept('Plan 12 sessions over 6 weeks', '12 sessions');
+  gone('Insurance ID ZGP123A45678', 'ZGP123A45678');
+  gone('Medicare: 1EG4-TE5-MK73', '1EG4');
+  // A protected phrase never releases the identifier beside it.
+  assert.equal(scrub('MRS. Smith reports pain', [], { allow: ['MRS'] }).text.includes('Smith'), false);
+  assert.equal(scrub('Baker, Jennifer here', [], { allow: ['Baker'] }).text.includes('Jennifer'), false);
+  // Long adversarial input finishes quickly.
+  for (const attack of ['Ab'.repeat(6000), 'Aa, '.repeat(3000), '1 '.repeat(6000), 'Patient: '.repeat(1300), 'John '.repeat(2400)]) {
+    const t0 = Date.now();
+    scrub(attack);
+    assert.ok(Date.now() - t0 < 1500, `slow on ${attack.slice(0, 12)}… (${Date.now() - t0} ms)`);
+  }
+});
+
 test('pipeline fails closed when an external provider is unreachable', async () => {
   const deid = createDeidentifier({ DEID_PROVIDER: 'presidio', PRESIDIO_ANALYZER_URL: 'http://127.0.0.1:1' });
   await assert.rejects(() => deid.deidentify('some clinical text here'), DeidError);
+});
+
+test('template letters pass through de-identification unchanged for every plan type and insurer', () => {
+  for (const plan_type of PLAN_TYPES) {
+    for (const payer of PAYERS) {
+      const r = { cpt_code: '72148', service: 'MRI lumbar spine', payer, plan_type, icd10: 'M54.16', urgency: 'standard', justification: 'Synthetic: ten weeks of pain after therapy.', denial_reason: 'Medical necessity not met' };
+      for (const letter of [templateDraft(r), templateAppeal(r)]) assert.equal(scrub(letter).text, letter, `${plan_type} / ${payer}`);
+    }
+  }
 });

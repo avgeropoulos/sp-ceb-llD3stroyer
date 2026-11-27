@@ -102,6 +102,10 @@ function limiter(max, windowMs) {
       return true;
     },
     reset: (key) => hits.delete(key),
+    release(key) {
+      const e = live(key, Date.now());
+      if (e && e.count > 0) e.count--;
+    },
   };
 }
 
@@ -119,7 +123,10 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
   const legal = config.legal ?? {};
   const MAX_SESSION_MS = 12 * HOUR;
   const loginByIp = limiter(5, 15 * 60_000); // per address and account
-  const loginByAccount = limiter(10, 15 * 60_000); // per account, whatever the address
+  const loginByAccount = limiter(50, 15 * 60_000); // per account, whatever the address; high enough that strangers cannot lock someone out
+  const clearAccountLimit = (u) => {
+    for (const k of [u.username, u.email]) if (k) loginByAccount.reset(String(k).trim().toLowerCase());
+  };
   const codesByAccount = limiter(5, 15 * 60_000); // wrong 2FA codes, counted only after a correct password
   const reauthByAccount = limiter(5, 15 * 60_000); // wrong current password on account pages
   // IPv6 clients usually control a whole /64, so count those addresses together.
@@ -381,6 +388,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
 
   app.get('/api/public', (req, res) => {
     res.json({
+      aiEnabled: Boolean(drafter.enabled),
       signupEnabled,
       trialDays: trialLength,
       plans: publicPlans(),
@@ -395,12 +403,13 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     const password = String(req.body?.password ?? '').slice(0, 200);
     const code = String(req.body?.code ?? '').trim();
     const ipKey = `${ipBucket(req.ip)}|${login}`;
-    if (loginByIp.blocked(ipKey) || loginByAccount.blocked(login)) {
+    // Counted before the (slow) password check, so a burst of parallel guesses cannot all slip through.
+    const ipOk = loginByIp.hit(ipKey);
+    const accountOk = loginByAccount.hit(login);
+    if (!ipOk || !accountOk) {
       throw new HttpError(429, 'Too many attempts. Wait 15 minutes, or use "Forgot password".');
     }
     const fail = (message, extra) => {
-      loginByIp.hit(ipKey);
-      loginByAccount.hit(login);
       throw new HttpError(401, message, extra);
     };
 
@@ -412,7 +421,11 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     }
     if (user.totp_enabled) {
       // The password was right; ask for the code without counting it as a failure.
-      if (!code) throw new HttpError(401, 'Enter the 6-digit code from your authenticator app.', { mfaRequired: true });
+      if (!code) {
+        loginByIp.release(ipKey);
+        loginByAccount.release(login);
+        throw new HttpError(401, 'Enter the 6-digit code from your authenticator app.', { mfaRequired: true });
+      }
       if (codesByAccount.blocked(user.username)) {
         throw new HttpError(429, 'Too many wrong codes. Wait 15 minutes, or ask your clinic admin to reset two-factor sign-in.', { mfaRequired: true });
       }
@@ -426,6 +439,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
       codesByAccount.reset(user.username);
     }
     loginByIp.reset(ipKey);
+    clearAccountLimit(user);
     startSession(res, user, { mfaVerified: Boolean(user.totp_enabled) });
     store.audit(user.clinic_id, user.username, 'login');
     res.json({ username: user.username, role: user.role });
@@ -542,6 +556,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     const user = row && store.getUser(row.username);
     if (!user) throw new HttpError(400, 'This link has expired or was already used. Ask for a new one from the sign-in page.');
     store.setPassword(user.username, req.body.password);
+    clearAccountLimit(user);
     store.markEmailVerified(user.username);
     store.deleteUserSessions(user.username);
     store.audit(user.clinic_id, user.username, 'password_reset_by_email');
@@ -554,6 +569,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     const user = row && store.getUser(row.username);
     if (!user || !user.invite_pending) throw new HttpError(400, 'This invitation has expired or was already used. Ask your clinic admin to send a new one.');
     store.acceptInvite(user.username, req.body.password);
+    clearAccountLimit(user);
     store.audit(user.clinic_id, user.username, 'invite_accepted');
     startSession(res, store.getUser(user.username));
     res.json({ ok: true });
@@ -719,7 +735,8 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
         ? template(overLimit ? "Today's AI draft limit for your plan has been reached" : 'AI drafting is busy for free trials right now')
         : (await fallback?.(input)) ?? template('AI is not configured');
       const clean = await deid.deidentify(result.draft, { allow: allowFor(req.clinic) });
-      store.setDraft(request.id, { draft: clean.text, source: result.source, note: result.reason }, kind);
+      const checklist = result.checklist ? (await deid.deidentify(result.checklist, { allow: allowFor(req.clinic) })).text : null;
+      store.setDraft(request.id, { draft: clean.text, source: result.source, note: result.reason, checklist }, kind);
       audit(req, action, request.ref, `source=${result.source}`);
       return store.getRequest(clinicId, request.id);
     }
@@ -728,7 +745,8 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
       const result = kind === 'appeal' ? await drafter.appeal(input) : await drafter.draft(input);
       // Scrub the model's output too, in case it echoed or invented an identifier.
       const clean = await deid.deidentify(result.draft, { allow: allowFor(req.clinic) });
-      store.setDraft(request.id, { draft: clean.text, source: result.source, note: result.reason }, kind);
+      const checklist = result.checklist ? (await deid.deidentify(result.checklist, { allow: allowFor(req.clinic) })).text : null;
+      store.setDraft(request.id, { draft: clean.text, source: result.source, note: result.reason, checklist }, kind);
       // Recorded before the slot is released, so the usage count is never behind.
       audit(req, action, request.ref, `source=${result.source}`);
     } finally {
@@ -777,13 +795,14 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     const status = STATUSES.includes(req.query.status) ? req.query.status : undefined;
     const q = String(req.query.q ?? '').trim().slice(0, 40) || undefined;
     const flag = (r) => ({ ...r, ...waiting(r, thresholds) });
-    if (req.query.followup === '1') {
-      // Only open requests can need follow-up, and that set stays small.
-      const overdue = store.listRequests(clinicId, { q, open: true, limit: 5000 }).map(flag).filter((r) => r.followUp);
-      return { requests: overdue.slice(offset, offset + limit), total: overdue.length };
-    }
     const [createdAt, id] = String(req.query.before ?? '').split('|');
     const before = createdAt && Number.isInteger(Number(id)) ? { createdAt, id: Number(id) } : null;
+    if (req.query.followup === '1') {
+      // Only open requests can need follow-up, and that set stays small. Rows come newest first.
+      const overdue = store.listRequests(clinicId, { q, open: true, limit: 5000 }).map(flag).filter((r) => r.followUp);
+      const rows = before ? overdue.filter((r) => r.created_at < before.createdAt || (r.created_at === before.createdAt && r.id < before.id)) : overdue.slice(offset);
+      return { requests: rows.slice(0, limit), total: overdue.length };
+    }
     return { requests: store.listRequests(clinicId, { status, q, limit, offset, before }).map(flag), total: store.countRequests(clinicId, { status, q }) };
   }
 
@@ -1323,6 +1342,9 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
       if (!['trialing', 'active', 'canceled'].includes(b.status)) throw new HttpError(400, 'Unknown status');
       fields.status = b.status;
     }
+    if (b.extendTrialDays !== undefined && ['active', 'past_due'].includes(clinic.sub_status)) {
+      throw new HttpError(409, 'This clinic is on a paid plan. A trial extension would turn it back into a trial; give a free upgrade instead.');
+    }
     if (b.extendTrialDays !== undefined) {
       const days = Number(b.extendTrialDays);
       if (!Number.isInteger(days) || days < 1 || days > 90) throw new HttpError(400, 'Extend by 1-90 days.');
@@ -1362,7 +1384,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
   // ---------- pages ----------
   const publicDir = path.join(here, '..', 'public');
   const appShell = readFileSync(path.join(publicDir, 'index.html'));
-  const landingHtml = config.landing === false ? null : renderLanding({ plans: publicPlans(), trialDays: trialLength, signupEnabled, supportEmail });
+  const landingHtml = config.landing === false ? null : renderLanding({ plans: publicPlans(), trialDays: trialLength, signupEnabled, supportEmail, aiEnabled: drafter.enabled });
   const sendShell = (req, res) => res.type('html').send(appShell);
 
   app.get('/', (req, res) => (landingHtml ? res.type('html').send(landingHtml) : res.redirect(302, '/app')));

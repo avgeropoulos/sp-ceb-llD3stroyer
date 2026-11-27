@@ -146,9 +146,21 @@ const RULES = [
   // --- Labelled record / plan / account numbers. Strong labels take any value with a digit.
   {
     type: 'ID',
-    re: /(?<![\p{L}])(?:MRN|MR\s*#|medical record|member|subscriber|policy|account|acct|chart|claim|medicare|medicaid|MBI|HICN|insurance|ins\.|health plan|plan|beneficiary|ID|DEA|license|licence|NPI|passport|driver'?s license|DL)\.?\s*(?:#|no\.?|num(?:ber)?|id)?\s*[:#=]?\s*((?=[A-Z0-9-]*\d)[A-Z0-9][A-Z0-9-]{2,})(?![\p{L}\p{N}])/giu,
+    re: /(?<![\p{L}])(?:MRN|MR\s*#|medical record|member|subscriber|policy|account|acct|medicaid|MBI|HICN|ins\.|health plan|beneficiary|ID|DEA|license|licence|NPI|passport|driver'?s license|DL)\.?\s*(?:#|no\.?|num(?:ber)?|id)?\s*[:#=]?\s*((?=[A-Z0-9-]*\d)[A-Z0-9][A-Z0-9-]{2,})(?![\p{L}\p{N}])/giu,
     group: 1,
     keep: (m) => !CLINICAL_CODE.test(m[1].toUpperCase()) && !UNIT_AFTER.test(m.input.slice(m.index + m[0].length)),
+  },
+  // Words that also start ordinary clinical phrases ("Plan: 6-week trial"): the value must be 5+ characters
+  // and not a duration, year or clinical code.
+  {
+    type: 'ID',
+    re: /(?<![\p{L}])(?:plan|insurance|medicare|chart|claim)\.?\s*(?:(?:#|no\.|num(?:ber)?|id)\s*[:=]?|[:=])?\s*((?=[A-Z0-9-]*\d)[A-Z0-9][A-Z0-9-]{4,})(?![\p{L}\p{N}])/giu,
+    group: 1,
+    keep: (m) =>
+      !CLINICAL_CODE.test(m[1].toUpperCase()) &&
+      !/^(?:19|20)\d{2}$/.test(m[1]) &&
+      !/^\d+(?:-\d+)*-?(?:weeks?|wks?|days?|months?|mos?|sessions?|visits?|x|st|nd|rd|th)$/i.test(m[1]) &&
+      !UNIT_AFTER.test(m.input.slice(m.index + m[0].length)),
   },
   // Weak labels need an explicit "#", "no." or "number": "group # 12345", "case number 2201".
   {
@@ -182,13 +194,13 @@ const RULES = [
     ),
   },
   { type: 'ADDRESS', re: /(?<![\p{L}])P\.?\s?O\.?\s+Box\s+\d+(?![\p{N}])/giu },
-  { type: 'ZIP', re: new RegExp(`${CAP},\\s*(?:${US_STATES}),?\\s+(\\d{5}(?:-\\d{4})?)(?![\\p{N}])`, 'gu'), group: 1 },
+  { type: 'ZIP', re: new RegExp(`${B}${CAP},\\s*(?:${US_STATES}),?\\s+(\\d{5}(?:-\\d{4})?)(?![\\p{N}])`, 'gu'), group: 1 },
   { type: 'ZIP', re: /(?<![\p{L}])zip(?:\s*code)?\s*[:#=]?\s*(\d{5}(?:-\d{4})?)(?![\p{N}])/giu, group: 1 },
 
   // --- Ages 90 and over
   {
     type: 'AGE90',
-    re: /(?<![\p{N}.°])(?<!(?:temp|temperature|tmax|T)\s*:?\s*)(?:9\d|1[0-4]\d)(?=\s*-?\s*(?:years?|yrs?|y\/o|y\.o\.?|yo)(?![\p{L}])|\s*(?:yo|y\/o)?\s*[MF](?![\p{L}°]))/giu,
+    re: /(?<![\p{N}.°])(?<!(?<![\p{L}])(?:temp|temperature|tmax|T)\s*:?\s*)(?:9\d|1[0-4]\d)(?=\s*-?\s*(?:years?|yrs?|y\/o|y\.o\.?|yo)(?![\p{L}])|\s*(?:yo|y\/o)?\s*[MF](?![\p{L}°]))/giu,
   },
   { type: 'AGE90', re: /(?<![\p{L}])(?:age|aged|pt is|patient is)\s*[:=]?\s*(9\d|1[0-4]\d)(?![\p{N}]|\.\d)(?!\s*(?:%|mg|kg|lbs?|cm|in|ft|\/|bpm|mmHg))/giu, group: 1 },
   {
@@ -215,6 +227,7 @@ const RULES = [
     ),
     group: 1,
     trim: true,
+    labelled: true,
   },
   // After a softer label with no separator, a capitalised name: "Patient John Smith has", "wife Maria".
   {
@@ -288,7 +301,7 @@ const isCapitalised = (w) => w[0] === w[0].toUpperCase() && w[0] !== w[0].toLowe
  * belong to the name. Words after the first must match its case; after a comma only a given name
  * ("Last, First") or an upper-case word in an upper-case name continues it; lower-case names stop at two words.
  */
-function trimNameSpan(text, start, end) {
+function trimNameSpan(text, start, end, labelled = false) {
   const chunk = text.slice(start, end);
   const words = [...chunk.matchAll(/[^\s,]+/gu)];
   let last = null;
@@ -299,10 +312,17 @@ function trimNameSpan(text, start, end) {
     if (first) {
       const afterComma = /,/.test(chunk.slice(words[i - 1].index + words[i - 1][0].length, w.index));
       if (afterComma) {
-        if (!(FIRST_NAME_SET.has(bare.toLowerCase()) || (isUpper(first) && isUpper(bare)))) break;
+        // After an explicit label, "Okafor, Chinwe" is a name in Last, First order: take one given name.
+        const given = labelled ? isCapitalised(bare) && !looksLikeVerbOrAdjective(bare) : FIRST_NAME_SET.has(bare.toLowerCase()) || (isUpper(first) && isUpper(bare));
+        if (!given) break;
+        last = w;
+        const next = words[i + 1];
+        if (next && /^\p{L}\.$/u.test(next[0])) last = next; // middle initial
+        break;
       } else {
         if (/^\p{L}\.$/u.test(w[0])) { last = w; continue; } // middle initial
-        if (isUpper(first) ? !isUpper(bare) : isCapitalised(first) ? !isCapitalised(bare) : i >= 2 || isCapitalised(bare)) break;
+        const caseBreak = isUpper(first) ? !isUpper(bare) : isCapitalised(first) ? !isCapitalised(bare) : i >= 2 || isCapitalised(bare);
+        if (caseBreak && !(labelled && i === 1)) break;
         if (looksLikeVerbOrAdjective(bare)) break;
       }
     } else {
@@ -329,7 +349,7 @@ export function findSpans(text) {
       if (rule.keep && !rule.keep(m)) continue;
       let [start, end] = rule.group ? m.indices[rule.group] : m.indices[0];
       if (rule.trim) {
-        const trimmed = trimNameSpan(text, start, end);
+        const trimmed = trimNameSpan(text, start, end, rule.labelled);
         if (!trimmed) continue;
         [start, end] = trimmed;
       }
@@ -400,6 +420,18 @@ export function scrub(text, extraSpans = [], options = {}) {
   const keep = protectedRanges(input, options.allow);
   let spans = widenToWords(input, resolveSpans([...extraSpans, ...findSpans(input)]));
   spans = resolveSpans(spans.map((s, i) => ({ ...s, priority: i })));
-  if (keep.length) spans = spans.filter((s) => !keep.some(([a, b]) => s.start < b && a < s.end));
+  if (keep.length) {
+    // Cut the protected phrase out of any span that touches it, and keep the rest redacted, so protecting
+    // "MRS" can never release the name after it.
+    const pieces = [];
+    for (const s of spans) {
+      let parts = [[s.start, s.end]];
+      for (const [a, b] of keep) {
+        parts = parts.flatMap(([x, y]) => (b <= x || y <= a ? [[x, y]] : [[x, Math.min(y, a)], [Math.max(x, b), y]].filter(([p, q]) => q > p)));
+      }
+      for (const [x, y] of parts) if (/[\p{L}\p{N}]/u.test(input.slice(x, y))) pieces.push({ ...s, start: x, end: y });
+    }
+    spans = pieces.sort((a, b) => a.start - b.start);
+  }
   return { ...applySpans(input, spans), spans };
 }

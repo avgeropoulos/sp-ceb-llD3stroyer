@@ -239,7 +239,9 @@ clinic's own terminology is still mistaken for a name, an admin can list the phr
 Clinic settings, and it is never removed for that clinic.
 
 Matches become tokens like `[NAME]`. Only counts by type are recorded, never the removed values.
-`test/deid.test.js` holds every case found in review, plus checks that ordinary clinical text is untouched.
+`test/deid.test.js` holds every case found in review, checks that ordinary clinical text and the letter
+templates are untouched, and checks that long adversarial input is handled in well under two seconds.
+A protected phrase only ever un-redacts the words it covers, never a name or date next to it.
 
 Regex rules cannot recognise every name (an unusual surname with no title or label will get through).
 For production, add a named-entity model on top. The rules always run as well, and a provider can only

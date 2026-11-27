@@ -423,3 +423,6 @@ h2[tabindex="-1"]:focus { outline: none; }
 .stack-tight { display: grid; gap: 4px; }
 .warn-tag { background: var(--warning-soft); color: var(--text); }
 tr.alert-row td { background: var(--critical-soft); }
+
+.checklist-note .pre { white-space: pre-wrap; margin-top: 4px; }
+section.card[id] { scroll-margin-top: 72px; }
