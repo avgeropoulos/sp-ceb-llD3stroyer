@@ -309,7 +309,7 @@ test('operator console: hidden from customers, needs 2FA, shows metadata only', 
   store.setOperator('ops@vendor.test', true);
   assert.equal((await ops('GET', '/api/operator/clinics')).status, 403, 'needs two-factor');
 
-  const setup = await ops('POST', '/api/mfa/setup');
+  const setup = await ops('POST', '/api/mfa/setup', { password: PASSWORD });
   await ops('POST', '/api/mfa/enable', { code: codeAt(setup.body.secret, Math.floor(Date.now() / 30_000)) });
   const list = await ops('GET', '/api/operator/clinics');
   assert.equal(list.status, 200);

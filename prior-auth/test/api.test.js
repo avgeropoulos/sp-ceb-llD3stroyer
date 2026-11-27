@@ -311,7 +311,7 @@ test('two-factor sign-in, clinic-wide requirement, and reset', async () => {
   // An admin cannot require 2FA for everyone before setting up their own.
   assert.equal((await admin('PUT', '/api/clinic', { name: 'Clinic A', requireMfa: true })).status, 400);
 
-  const setup = await admin('POST', '/api/mfa/setup');
+  const setup = await admin('POST', '/api/mfa/setup', { password: PASSWORD });
   assert.match(setup.body.qr, /^data:image\/png;base64,/);
   const secret = setup.body.secret;
   const step = Math.floor(Date.now() / 30_000);
@@ -341,6 +341,8 @@ test('two-factor sign-in, clinic-wide requirement, and reset', async () => {
 
   // Lost phone: an admin resets it and the user is gated again.
   assert.equal((await admin('POST', '/api/users/nurse/mfa-reset')).status, 200);
+  assert.equal((await nurse('GET', '/api/session')).status, 401, 'signed out everywhere');
+  await nurse.login('nurse');
   assert.equal((await nurse('GET', '/api/session')).body.gate, 'mfa');
 });
 

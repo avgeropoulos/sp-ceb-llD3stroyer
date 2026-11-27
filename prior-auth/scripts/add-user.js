@@ -22,6 +22,10 @@ mkdirSync(path.dirname(dbPath), { recursive: true });
 const args = process.argv.slice(2);
 const clinicFlag = args.indexOf('--clinic');
 const clinicArg = clinicFlag >= 0 ? Number(args.splice(clinicFlag, 2)[1]) : null;
+if (clinicFlag >= 0 && !(Number.isInteger(clinicArg) && clinicArg > 0)) {
+  console.error('--clinic needs a clinic number. See: npm run add-clinic -- --list');
+  process.exit(1);
+}
 const login = args.find((a) => !a.startsWith('--'))?.trim().toLowerCase();
 const resetPassword = args.includes('--reset-password');
 const resetMfa = args.includes('--reset-mfa');

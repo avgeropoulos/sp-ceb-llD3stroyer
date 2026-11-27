@@ -118,6 +118,21 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
   const MAX_SESSION_MS = 12 * HOUR;
   const loginByIp = limiter(5, 15 * 60_000); // per address and account
   const loginByAccount = limiter(10, 15 * 60_000); // per account, whatever the address
+  const codesByAccount = limiter(5, 15 * 60_000); // wrong 2FA codes, counted only after a correct password
+  const reauthByAccount = limiter(5, 15 * 60_000); // wrong current password on account pages
+  // IPv6 clients usually control a whole /64, so count those addresses together.
+  const ipBucket = (ip = '') => (ip.includes(':') && !ip.startsWith('::ffff:') ? ip.split(':').slice(0, 4).join(':') : ip);
+  /** Confirms the signed-in person's password before a sensitive change. */
+  async function confirmPassword(req, password) {
+    const key = req.user.username;
+    if (!password) throw new HttpError(400, 'Enter your password to continue.');
+    if (reauthByAccount.blocked(key)) throw new HttpError(429, 'Too many wrong passwords. Wait 15 minutes and try again.');
+    if (!(await verifyPassword(String(password ?? ''), req.userRecord.pw_hash))) {
+      reauthByAccount.hit(key);
+      throw new HttpError(400, 'Your password is incorrect.');
+    }
+    reauthByAccount.reset(key);
+  }
   const signupLimit = limiter(5, HOUR);
   const emailLimit = limiter(5, HOUR);
   const aiInFlight = new Map(); // clinicId -> drafts being generated right now
@@ -330,7 +345,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     const login = String(req.body?.username ?? '').trim().toLowerCase().slice(0, 254);
     const password = String(req.body?.password ?? '').slice(0, 200);
     const code = String(req.body?.code ?? '').trim();
-    const ipKey = `${req.ip}|${login}`;
+    const ipKey = `${ipBucket(req.ip)}|${login}`;
     if (loginByIp.blocked(ipKey) || loginByAccount.blocked(login)) {
       throw new HttpError(429, 'Too many attempts. Wait 15 minutes, or use "Forgot password".');
     }
@@ -349,12 +364,17 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     if (user.totp_enabled) {
       // The password was right; ask for the code without counting it as a failure.
       if (!code) throw new HttpError(401, 'Enter the 6-digit code from your authenticator app.', { mfaRequired: true });
+      if (codesByAccount.blocked(user.username)) {
+        throw new HttpError(429, 'Too many wrong codes. Wait 15 minutes, or ask your clinic admin to reset two-factor sign-in.', { mfaRequired: true });
+      }
       const step = verifyCode(user.totp_secret, code, { lastStep: user.totp_last_step });
       if (!step) {
+        codesByAccount.hit(user.username);
         store.audit(user.clinic_id, user.username, 'login_failed', null, 'bad_code');
         fail('That code did not work. Codes change every 30 seconds; enter the one showing now.', { mfaRequired: true });
       }
       store.setTotp(user.username, { secret: user.totp_secret, enabled: true, lastStep: step });
+      codesByAccount.reset(user.username);
     }
     loginByIp.reset(ipKey);
     startSession(res, user);
@@ -565,7 +585,9 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     const urgency = str(body.urgency, 10) || 'standard';
     if (!['standard', 'expedited'].includes(urgency)) errors.urgency = 'Choose standard or expedited.';
 
-    const codes = str(body.icd10, 80).toUpperCase().split(/[\s,;]+/).filter(Boolean);
+    // Accept codes typed without the dot (M5416 -> M54.16).
+    const codes = str(body.icd10, 80).toUpperCase().split(/[\s,;]+/).filter(Boolean)
+      .map((c) => (!c.includes('.') && c.length > 3 ? `${c.slice(0, 3)}.${c.slice(3)}` : c));
     if (codes.length > 4 || codes.some((c) => !ICD10_RE.test(c))) {
       errors.icd10 = 'Enter up to 4 ICD-10 codes separated by commas, for example M54.16.';
     }
@@ -807,7 +829,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
   app.post('/api/password', requireSession, async (req, res) => {
     const current = String(req.body?.current ?? '');
     const next = String(req.body?.next ?? '');
-    if (!(await verifyPassword(current, req.userRecord.pw_hash))) throw new HttpError(400, 'Your current password is incorrect.');
+    await confirmPassword(req, current);
     if (!validPassword(next)) throw new HttpError(400, PASSWORD_RULE);
     if (next === current) throw new HttpError(400, 'Choose a password different from your current one.');
     store.setPassword(req.user.username, next);
@@ -825,8 +847,11 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     res.json({ ok: true });
   });
 
+  // From the Account page this needs your password, so someone at an unattended computer cannot put
+  // their own phone on your account. The first-sign-in setup (gate 'mfa') follows a fresh sign-in.
   app.post('/api/mfa/setup', requireSession, async (req, res) => {
     if (req.userRecord.totp_enabled) throw new HttpError(409, 'Two-factor sign-in is already on.');
+    if (req.gate !== 'mfa') await confirmPassword(req, req.body?.password);
     const secret = generateSecret();
     store.setTotp(req.user.username, { secret, enabled: false });
     const uri = otpauthUri(secret, req.userRecord.email || req.user.username);
@@ -846,7 +871,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
 
   app.post('/api/mfa/disable', requireAuth, async (req, res) => {
     if (req.clinic.require_mfa) throw new HttpError(403, 'Your clinic requires two-factor sign-in.');
-    if (!(await verifyPassword(String(req.body?.password ?? ''), req.userRecord.pw_hash))) throw new HttpError(400, 'Your password is incorrect.');
+    await confirmPassword(req, req.body?.password);
     store.setTotp(req.user.username, { secret: null, enabled: false });
     audit(req, 'mfa_disabled');
     res.json({ ok: true });
@@ -999,6 +1024,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     const user = loadClinicUser(req);
     notYourself(req, user);
     store.setTotp(user.username, { secret: null, enabled: false });
+    store.deleteUserSessions(user.username);
     audit(req, 'mfa_reset', null, user.username);
     res.json({ ok: true });
   });

@@ -450,12 +450,19 @@ function passwordForm({ currentLabel, onDone }) {
     error, h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', type: 'submit' }, 'Change password')));
 }
 
-function mfaSetupPanel(onDone) {
+function mfaSetupPanel(onDone, { askPassword = false } = {}) {
   const panel = h('div', { class: 'stack' });
+  const pw = askPassword ? passwordField('Your password', 'current-password') : null;
   const begin = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
     begin.disabled = true;
+    if (pw) pw.error.textContent = '';
     let setup;
-    try { setup = await api('POST', '/api/mfa/setup'); } catch (err) { begin.disabled = false; if (err.status !== 401) toast(err.message); return; }
+    try { setup = await api('POST', '/api/mfa/setup', pw ? { password: pw.input.value } : undefined); } catch (err) {
+      begin.disabled = false;
+      if (err.status === 401) return;
+      if (pw) pw.error.textContent = err.message; else toast(err.message);
+      return;
+    }
     const code = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, placeholder: '6-digit code', 'aria-label': 'Authenticator code' });
     const error = h('p', { class: 'field-error', role: 'alert' });
     panel.replaceChildren(
@@ -472,6 +479,7 @@ function mfaSetupPanel(onDone) {
       error);
     code.focus();
   } }, 'Set up two-factor sign-in');
+  if (pw) panel.append(h('p', { class: 'muted small' }, 'To start, confirm your password.'), pw.wrap);
   panel.append(begin);
   return panel;
 }
@@ -1165,7 +1173,7 @@ async function viewAccount() {
   } else {
     mfaBody = h('div', { class: 'stack' },
       h('p', { class: 'muted' }, 'Add a second step at sign-in. Even if someone learns your password, they cannot get in without your phone.'),
-      mfaSetupPanel(async () => { await refreshSession(); toast('Two-factor sign-in is on'); viewAccount(); }));
+      mfaSetupPanel(async () => { await refreshSession(); toast('Two-factor sign-in is on'); viewAccount(); }, { askPassword: true }));
   }
 
   const clinicSlot = h('div', {});

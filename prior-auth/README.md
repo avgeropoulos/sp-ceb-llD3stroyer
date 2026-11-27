@@ -246,8 +246,9 @@ the real services here.
 - Status changes are checked at the moment they are saved, so two people clicking at once cannot record an
   impossible change, and parallel requests cannot exceed a clinic's daily AI limit.
 - Sessions live in the database (only a hash of the cookie token is stored), so they survive restarts.
-- Clinic isolation is enforced in the data layer and covered by tests: another clinic's request or user
-  is indistinguishable from one that does not exist.
+- Clinic isolation is enforced in the data layer and covered by tests: another clinic's requests cannot be
+  read, changed or exported, and admin actions on another clinic's user fail as "not found". (Adding a
+  user whose email is registered elsewhere does say it is taken; see Known limitations.)
 - `HttpOnly`, `SameSite=Strict` session cookie; state-changing calls need a custom header; strict
   Content-Security-Policy with no inline script or third-party assets.
 - Audit log of sign-ins, views, creations, edits, exports, status and user changes (metadata only),

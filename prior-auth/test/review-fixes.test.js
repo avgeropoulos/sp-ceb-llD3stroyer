@@ -139,3 +139,45 @@ test('search also finds the service description, and counts follow the search', 
   assert.equal(res.total, 1);
   assert.equal(Object.values(res.counts).reduce((a, b) => a + b, 0), 1);
 });
+
+test('turning on two-factor from the account page needs the password', async () => {
+  assert.equal((await admin('POST', '/api/mfa/setup')).status, 400);
+  assert.equal((await admin('POST', '/api/mfa/setup', { password: 'wrong password here' })).status, 400);
+  const ok = await admin('POST', '/api/mfa/setup', { password: PASSWORD });
+  assert.equal(ok.status, 200);
+  assert.match(ok.body.qr, /^data:image\/png/);
+});
+
+test('wrong two-factor codes are limited per account', async () => {
+  const { codeAt } = await import('../src/totp.js');
+  store.addUser(clinicId, 'coder', PASSWORD, 'staff');
+  const c = client();
+  await c.login('coder');
+  const setup = await c('POST', '/api/mfa/setup', { password: PASSWORD });
+  await c('POST', '/api/mfa/enable', { code: codeAt(setup.body.secret, Math.floor(Date.now() / 30_000)) });
+  const attempt = () => fetch(base + '/api/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-requested-with': 'prior-auth-app' },
+    body: JSON.stringify({ username: 'coder', password: PASSWORD, code: '000000' }),
+  }).then((r) => r.status);
+  const statuses = [];
+  for (let i = 0; i < 6; i++) statuses.push(await attempt());
+  assert.deepEqual(statuses, [401, 401, 401, 401, 401, 429]);
+});
+
+test('resetting someone’s two-factor signs them out everywhere', async () => {
+  const { codeAt } = await import('../src/totp.js');
+  store.addUser(clinicId, 'phoneless', PASSWORD, 'staff');
+  const c = client();
+  await c.login('phoneless');
+  const setup = await c('POST', '/api/mfa/setup', { password: PASSWORD });
+  await c('POST', '/api/mfa/enable', { code: codeAt(setup.body.secret, Math.floor(Date.now() / 30_000)) });
+  assert.equal((await admin('POST', '/api/users/phoneless/mfa-reset')).status, 200);
+  assert.equal((await c('GET', '/api/session')).status, 401);
+});
+
+test('ICD-10 codes typed without the dot are accepted', async () => {
+  const created = await admin('POST', '/api/requests', { ...intake, icd10: 'm5416, G4733' });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.icd10, 'M54.16, G47.33');
+});
