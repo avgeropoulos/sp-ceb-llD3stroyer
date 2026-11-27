@@ -13,6 +13,7 @@ import { generateSecret, otpauthUri, verifyCode } from './totp.js';
 import { PLAN_KEYS, STATUSES as SUB_STATUSES, TRIAL_PLAN, accessFor, loadPlans, trialDays } from './plans.js';
 import { templates as mail } from './mailer.js';
 import { renderLanding, renderLegal } from './site.js';
+import { sendDigests } from './digest.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -488,6 +489,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
         role: u.role,
         mfaEnabled: Boolean(u.totp_enabled),
         isOperator: Boolean(u.is_operator),
+        digest: Boolean(u.digest_opt_in),
       },
       clinic: clinicView(req.clinic),
       access,
@@ -815,8 +817,11 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
   });
 
   app.put('/api/profile', requireSession, (req, res) => {
-    const name = String(req.body?.name ?? '').trim().slice(0, 80);
-    store.setDisplayName(req.user.username, name || null);
+    if (req.body?.name !== undefined) store.setDisplayName(req.user.username, String(req.body.name ?? '').trim().slice(0, 80) || null);
+    if (req.body?.digest !== undefined) {
+      if (req.body.digest && !req.userRecord.email) throw new HttpError(400, 'Add an email address to your account to get the daily email.');
+      store.setDigest(req.user.username, Boolean(req.body.digest));
+    }
     res.json({ ok: true });
   });
 
@@ -1009,6 +1014,19 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
 
   app.get('/api/audit', requireAdmin, (req, res) => res.json({ entries: store.auditLog(req.user.clinicId) }));
 
+  // The full activity log, for a compliance review. Metadata only, like the log itself.
+  app.get('/api/audit.csv', requireAdmin, (req, res) => {
+    const rows = store.auditLog(req.user.clinicId, 1_000_000);
+    const cell = (v) => {
+      let s = v === null || v === undefined ? '' : String(v);
+      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    audit(req, 'export_audit', null, `rows=${rows.length}`);
+    res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="activity-log-${new Date().toISOString().slice(0, 10)}.csv"` });
+    res.send(['time_utc,user,action,request,detail', ...rows.map((e) => [e.at, e.actor, e.action, e.ref, e.detail].map(cell).join(','))].join('\r\n') + '\r\n');
+  });
+
   // ---------- billing ----------
   app.get('/api/billing', requireAdmin, (req, res) => {
     const { limits, ...access } = req.access;
@@ -1149,6 +1167,9 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     console.error(`[error] ${req.method} ${req.path}: ${err?.constructor?.name}`);
     res.status(500).json({ error: 'Something went wrong on our side.' });
   });
+
+  // Exposed for the server's scheduler and for tests.
+  app.locals.sendDigests = (now) => sendDigests({ store, mailer, appUrl, thresholdsFor, now });
 
   return app;
 }

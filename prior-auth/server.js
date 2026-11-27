@@ -69,6 +69,14 @@ const purge = setInterval(() => {
 }, 10 * 60_000);
 purge.unref();
 
+// Daily follow-up emails go out once a day after DIGEST_HOUR_UTC (default 13:00 UTC, morning in the US).
+const digestHour = Number(process.env.DIGEST_HOUR_UTC ?? 13);
+const digests = setInterval(() => {
+  if (new Date().getUTCHours() < digestHour) return;
+  app.locals.sendDigests().catch((err) => console.error(`[digest] failed: ${err?.constructor?.name}`));
+}, 5 * 60_000);
+digests.unref();
+
 // Finish in-flight requests before exiting, so deploys and restarts do not drop work.
 function shutdown(signal) {
   console.log(`${signal} received, shutting down`);

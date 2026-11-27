@@ -54,7 +54,10 @@ Clinics sign themselves up for a free trial, pay through Stripe, and invite thei
 19. **Operator console** – for your company: every customer clinic with plan, status, seats, request
     counts, last sign-in and revenue, plus plan changes, trial extensions and clinic deletion. Operators
     never see request content, and every change appears in the customer's own activity log.
-20. **Full data export** – admins download everything their clinic stored as JSON, at any time.
+20. **Full data export** – admins download everything their clinic stored as JSON, and the full activity
+    log as CSV, at any time.
+21. **Daily follow-up email** – opt-in per person: each morning, the requests that have waited too long,
+    listed by reference number, insurer and days waiting (no clinical text).
 
 ## Run it
 
@@ -113,6 +116,7 @@ environment this was developed in, so build and smoke-test them before relying o
 | `STRIPE_PRICE_STARTER` / `_PRACTICE` / `_GROUP` | unset | Stripe Price IDs for each plan. |
 | `SMTP_URL`, `MAIL_FROM` | unset | Turn on email. `SMTP_URL=console` prints emails to the log (development only). |
 | `SUPPORT_EMAIL` | unset | Shown to customers for help and plan changes. |
+| `DIGEST_HOUR_UTC` | `13` | Hour (UTC) after which the daily follow-up emails go out. |
 | `TERMS_URL`, `PRIVACY_URL`, `BAA_URL` | built-in placeholders | Your legal documents. |
 | `OPERATOR_MFA_OPTIONAL` | `0` | `1` lets operators open the console without two-factor (development only). |
 | `FOLLOWUP_DAYS_STANDARD` / `_EXPEDITED` / `_APPEAL` | `7` / `3` / `30` | Days an open request waits before it is flagged for follow-up. |

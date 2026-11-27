@@ -1121,8 +1121,9 @@ async function viewAccount() {
 
   // profile
   const displayName = h('input', { type: 'text', maxlength: 80, autocomplete: 'name', value: session.user.displayName || '' });
+  const digest = h('input', { type: 'checkbox', checked: session.user.digest });
   const profile = h('form', { class: 'stack', onsubmit: (e) => { e.preventDefault(); act(async () => {
-    await api('PUT', '/api/profile', { name: displayName.value });
+    await api('PUT', '/api/profile', { name: displayName.value, ...(session.features.mail && session.user.email ? { digest: digest.checked } : {}) });
     await refreshSession(); toast('Saved');
   }); } },
     h('div', { class: 'form-grid' },
@@ -1130,6 +1131,9 @@ async function viewAccount() {
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Signs in as'),
         h('p', { class: 'static' }, session.user.email || session.user.username,
           session.user.email ? h('span', { class: 'muted small' }, session.user.emailVerified ? ' · confirmed' : ' · not confirmed yet') : null))),
+    session.features.mail && session.user.email
+      ? h('label', { class: 'check' }, digest, h('span', {}, h('strong', {}, 'Email me each morning '), h('span', { class: 'muted' }, 'when requests need follow-up. It lists reference numbers and insurers only.')))
+      : null,
     h('div', { class: 'btn-row' }, h('button', { class: 'btn', type: 'submit' }, 'Save')));
 
   // two-factor
@@ -1174,7 +1178,8 @@ async function viewAccount() {
       h('p', { class: 'muted' }, 'Download everything your clinic has stored here, at any time, including after a subscription ends.'),
       h('div', { class: 'btn-row' },
         h('a', { class: 'btn', href: '/api/export.json', download: true }, icon('download'), 'Download all data (JSON)'),
-        h('a', { class: 'btn', href: '/api/requests.csv', download: true }, icon('download'), 'Tracker as spreadsheet (CSV)'))) : null,
+        h('a', { class: 'btn', href: '/api/requests.csv', download: true }, icon('download'), 'Tracker as spreadsheet (CSV)'),
+        h('a', { class: 'btn', href: '/api/audit.csv', download: true }, icon('download'), 'Activity log (CSV)'))) : null,
     admin ? section('audit', 'Activity log', h('span', { class: 'muted small' }, 'Most recent 200 actions'), auditSlot) : null);
   if (!admin) return;
 

@@ -103,6 +103,7 @@ const COLUMNS = {
   users: {
     clinic_id: 'INTEGER', must_change_password: 'INTEGER NOT NULL DEFAULT 0', totp_secret: 'TEXT', totp_enabled: 'INTEGER NOT NULL DEFAULT 0', totp_last_step: 'INTEGER NOT NULL DEFAULT 0',
     email: 'TEXT', display_name: 'TEXT', is_operator: 'INTEGER NOT NULL DEFAULT 0', email_verified_at: 'TEXT', invite_pending: 'INTEGER NOT NULL DEFAULT 0', last_login_at: 'TEXT',
+    digest_opt_in: 'INTEGER NOT NULL DEFAULT 0', digest_last_sent: 'TEXT',
   },
   requests: { clinic_id: 'INTEGER', denial_reason: 'TEXT', appeal_draft: 'TEXT', appeal_source: 'TEXT', appeal_note: 'TEXT' },
   // has_prev: the event stored the request's earlier state, so it can be undone. reversed: it was undone.
@@ -303,6 +304,18 @@ export function openStore(file = ':memory:') {
       db.prepare('UPDATE users SET pw_hash = ?, invite_pending = 0, must_change_password = 0, email_verified_at = COALESCE(email_verified_at, ?) WHERE username = ?')
         .run(hashPassword(password), now(), username);
     },
+    setDigest(username, on) {
+      db.prepare('UPDATE users SET digest_opt_in = ? WHERE username = ?').run(on ? 1 : 0, username);
+    },
+    /** People who want the daily follow-up email and have not had today's. */
+    digestRecipients(today) {
+      return db.prepare(`SELECT username, email, clinic_id FROM users
+                         WHERE digest_opt_in = 1 AND email IS NOT NULL AND invite_pending = 0
+                           AND (digest_last_sent IS NULL OR digest_last_sent < ?)`).all(today);
+    },
+    markDigestSent(username, today) {
+      db.prepare('UPDATE users SET digest_last_sent = ? WHERE username = ?').run(today, username);
+    },
     setDisplayName(username, name) {
       db.prepare('UPDATE users SET display_name = ? WHERE username = ?').run(name, username);
     },
@@ -483,6 +496,7 @@ export function openStore(file = ':memory:') {
       db.prepare('INSERT INTO audit_log (clinic_id, at, actor, action, ref, detail) VALUES (?, ?, ?, ?, ?, ?)').run(clinicId, now(), actor, action, ref, detail);
     },
     auditLog(clinicId, limit = 200) {
+      limit = Math.min(limit, 1_000_000);
       return db.prepare('SELECT at, actor, action, ref, detail FROM audit_log WHERE clinic_id = ? ORDER BY id DESC LIMIT ?').all(clinicId, limit);
     },
     aiDraftsSince(clinicId, sinceIso) {
