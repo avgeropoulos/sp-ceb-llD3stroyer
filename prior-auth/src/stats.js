@@ -25,12 +25,12 @@ function top(rows, key, n = 5) {
   return [...map.values()].sort((a, b) => b.total - a.total || a.label.localeCompare(b.label)).slice(0, n);
 }
 
-export function computeStats(store, rangeDays, thresholds, nowDate = new Date()) {
+export function computeStats(store, clinicId, rangeDays, thresholds, nowDate = new Date()) {
   const today = startOfDay(nowDate);
   const bucketDays = rangeDays <= 31 ? 1 : 7;
   const bucketCount = Math.ceil(rangeDays / bucketDays);
   const start = today - (bucketCount * bucketDays - 1) * DAY;
-  const rows = store.requestsSince(new Date(start).toISOString());
+  const rows = store.requestsSince(clinicId, new Date(start).toISOString());
 
   const series = Array.from({ length: bucketCount }, (_, i) => ({
     start: new Date(start + i * bucketDays * DAY).toISOString().slice(0, 10),
@@ -47,7 +47,7 @@ export function computeStats(store, rangeDays, thresholds, nowDate = new Date())
   }
 
   const decided = byStatus.approved + byStatus.denied;
-  const all = store.statusCounts();
+  const all = store.statusCounts(clinicId);
   return {
     rangeDays,
     bucket: bucketDays === 1 ? 'day' : 'week',
@@ -57,7 +57,7 @@ export function computeStats(store, rangeDays, thresholds, nowDate = new Date())
     decided,
     medianDaysToDecision: median(turnaround),
     openNow: all.pending + all.appealed,
-    needFollowUp: store.openRequests().filter((r) => waiting(r, thresholds, nowDate.getTime()).followUp).length,
+    needFollowUp: store.openRequests(clinicId).filter((r) => waiting(r, thresholds, nowDate.getTime()).followUp).length,
     denialReasons: top(rows.filter((r) => r.denial_reason), 'denial_reason', 7),
     series,
     topPayers: top(rows, 'payer'),

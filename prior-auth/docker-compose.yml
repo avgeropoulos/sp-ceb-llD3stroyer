@@ -1,0 +1,16 @@
+# Run behind an HTTPS reverse proxy (Caddy, nginx, a cloud load balancer). Do not expose port 3000 directly.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      TRUST_PROXY: "1"
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DEID_PROVIDER: ${DEID_PROVIDER:-rules}
+      PRESIDIO_ANALYZER_URL: ${PRESIDIO_ANALYZER_URL:-}
+    volumes:
+      - prior-auth-data:/data   # put this volume on encrypted storage
+volumes:
+  prior-auth-data:

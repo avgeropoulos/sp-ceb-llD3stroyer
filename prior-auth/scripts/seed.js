@@ -66,13 +66,16 @@ const DAY = 86_400_000;
 const iso = (ms) => new Date(ms).toISOString();
 const now = Date.now();
 
-if (!store.getUser('demo')) {
+let clinicId = store.getUser('demo')?.clinic_id;
+if (!clinicId) {
+  clinicId = store.createClinic('Demo Family Practice');
+  store.addProvider(clinicId, 'Dr. Sample Provider', '1234567893');
   const password = process.env.SEED_PASSWORD || randomBytes(9).toString('base64url');
-  store.addUser('demo', password, 'admin');
+  store.addUser(clinicId, 'demo', password, 'admin');
   console.log(`Created user "demo"${process.env.SEED_PASSWORD ? '' : ` with password: ${password}`}`);
 }
 
-if (store.db.prepare('SELECT COUNT(*) AS n FROM requests').get().n > 0) {
+if (store.countRequests(clinicId) > 0) {
   console.log('Requests already exist; not adding demo data again.');
   process.exit(0);
 }
@@ -93,24 +96,24 @@ for (let daysAgo = 150; daysAgo >= 0; daysAgo--) {
       cpt_code: c.cpt, service: c.service, payer, plan_type, icd10: c.icd,
       urgency: rand() < 0.12 ? 'expedited' : 'standard', justification: clean.text, redactions: clean.counts,
     };
-    const r = store.createRequest(intake, 'demo', iso(at));
+    const r = store.createRequest(clinicId, intake, 'demo', iso(at));
     store.setDraft(r.id, { draft: templateDraft(intake), source: 'template', note: 'Demo data' });
 
     const decideAfter = (2 + rand() * 7) * DAY;
     if (at + decideAfter < now) {
       const approveP = payer === 'Medicare' ? 0.85 : payer === 'Cigna' ? 0.58 : 0.72;
       if (rand() < approveP) {
-        store.setStatus(r.id, 'approved', null, 'demo', iso(at + decideAfter));
+        store.setStatus(clinicId, r.id, 'approved', { actor: 'demo', at: iso(at + decideAfter) });
       } else {
         const [reason, note] = weighted(DENIALS.map(([d, n, w]) => [[d, n], w]));
-        store.setStatus(r.id, 'denied', note, 'demo', iso(at + decideAfter), reason);
+        store.setStatus(clinicId, r.id, 'denied', { note, reason, actor: 'demo', at: iso(at + decideAfter) });
         const appealAt = at + decideAfter + (1 + rand() * 4) * DAY;
         if (rand() < 0.6 && appealAt < now) {
-          store.setStatus(r.id, 'appealed', pick(APPEAL_NOTES), 'demo', iso(appealAt));
+          store.setStatus(clinicId, r.id, 'appealed', { note: pick(APPEAL_NOTES), actor: 'demo', at: iso(appealAt) });
           const finalAt = appealAt + (5 + rand() * 12) * DAY;
           if (finalAt < now) {
-            if (rand() < 0.55) store.setStatus(r.id, 'approved', null, 'demo', iso(finalAt));
-            else store.setStatus(r.id, 'denied', 'Appeal upheld the original decision.', 'demo', iso(finalAt), 'Medical necessity not met');
+            if (rand() < 0.55) store.setStatus(clinicId, r.id, 'approved', { actor: 'demo', at: iso(finalAt) });
+            else store.setStatus(clinicId, r.id, 'denied', { note: 'Appeal upheld the original decision.', reason: 'Medical necessity not met', actor: 'demo', at: iso(finalAt) });
           }
         }
       }

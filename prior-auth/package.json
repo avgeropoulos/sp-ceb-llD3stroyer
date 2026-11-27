@@ -11,10 +11,13 @@
     "start": "node server.js",
     "seed": "node scripts/seed.js",
     "add-user": "node scripts/add-user.js",
+    "add-clinic": "node scripts/add-clinic.js",
+    "backup": "node scripts/backup.js",
     "test": "node --test"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "qrcode": "^1.5.4"
   }
 }

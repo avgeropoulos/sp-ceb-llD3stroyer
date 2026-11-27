@@ -33,6 +33,12 @@ and tracks each request through to a decision.
 9. **Account and admin** – change password; admins add or remove staff, reset passwords and read the
    audit log.
 10. **CSV export** – the tracker's current filter as a de-identified spreadsheet (no justification text).
+11. **Multiple clinics** – one deployment serves many clinics. Every user, request, provider and audit
+    entry belongs to one clinic, and every query is scoped to the signed-in user's clinic.
+12. **Two-factor sign-in** – authenticator-app codes (TOTP). A clinic admin can require it for everyone
+    and reset it for a lost phone.
+13. **Corrections** – the last status change can be undone with a reason; the original stays in the history.
+14. **Clinic profile** – clinic name and a provider list (name, NPI) that prefill letters.
 
 ## Run it
 
@@ -46,7 +52,25 @@ npm start             # http://127.0.0.1:3000
 npm test
 ```
 
-Without demo data, create a user with `npm run add-user -- <username> [--admin]`.
+Without demo data, onboard a clinic and its first admin:
+
+```bash
+npm run add-clinic -- "Riverside Family Practice" jsmith   # prints a temporary password once
+npm run add-clinic -- --list
+npm run add-user -- <username> [--admin] [--clinic <id>]   # usually done in the app instead
+npm run backup -- /path/to/encrypted/backups              # consistent snapshot, safe while running
+```
+
+### Docker
+
+```bash
+docker compose up -d --build
+docker compose exec app node scripts/add-clinic.js "Riverside Family Practice" jsmith
+```
+
+The container listens on port 3000, stores its database in the `/data` volume and exposes `GET /healthz`.
+Put it behind an HTTPS reverse proxy. The Dockerfile and compose file were written but not built in the
+environment this was developed in, so build and smoke-test them before relying on them.
 
 ### Configuration
 
@@ -61,6 +85,7 @@ Without demo data, create a user with `npm run add-user -- <username> [--admin]`
 | `DB_PATH` | `data/prior-auth.db` | SQLite file. |
 | `PORT` / `HOST` | `3000` / `127.0.0.1` | Listen address. |
 | `SESSION_IDLE_MINUTES` | `15` | Automatic sign-out after inactivity. |
+| `AI_DAILY_LIMIT_PER_CLINIC` | `200` | AI drafts per clinic per day; beyond it, drafts use the template. |
 | `FOLLOWUP_DAYS_STANDARD` / `_EXPEDITED` / `_APPEAL` | `7` / `3` / `30` | Days an open request waits before it is flagged for follow-up. |
 | `NODE_ENV=production` | – | Secure cookies and HSTS. Serve behind HTTPS; set `TRUST_PROXY=1` behind a reverse proxy. |
 
@@ -97,7 +122,12 @@ the real services here.
 
 ## Other safeguards
 
-- Sign-in required; passwords hashed with scrypt; login throttling; 15-minute idle sign-out.
+- Sign-in required; passwords hashed with scrypt; login throttling; 15-minute idle sign-out; optional or
+  clinic-required two-factor; temporary passwords must be replaced at first sign-in; changing a password
+  signs out other devices.
+- Sessions live in the database (only a hash of the cookie token is stored), so they survive restarts.
+- Clinic isolation is enforced in the data layer and covered by tests: another clinic's request or user
+  is indistinguishable from one that does not exist.
 - `HttpOnly`, `SameSite=Strict` session cookie; state-changing calls need a custom header; strict
   Content-Security-Policy with no inline script or third-party assets.
 - Audit log of sign-ins, views, creations, edits, exports, status and user changes (metadata only),
@@ -109,10 +139,27 @@ the real services here.
 - Sign a BAA with every vendor that could touch PHI (hosting, Anthropic, AWS if used). De-identification
   lowers the risk of a leak; it does not replace a BAA.
 - Deploy behind HTTPS on an encrypted disk, with backups and a retention policy.
-- Sessions are held in memory (single process; sign-ins reset on restart). Move them to a shared store to
-  run more than one instance, and consider SSO/MFA.
+- Turn on "Require two-factor sign-in" for each clinic.
+- Schedule `npm run backup` (for example nightly) to encrypted storage and test a restore.
 - Have your privacy officer review the de-identification rules against sample notes from your own clinic.
-- A request cannot be un-approved in the tracker; add a correction flow if your process needs one.
+
+## Scaling
+
+What is in place: per-clinic data isolation, database-backed sessions, indexed and paged queries, a daily
+AI cap per clinic, a health check and graceful shutdown.
+
+What a single node with SQLite handles: hundreds of small clinics. Writes are serialized, but each is a
+few milliseconds and a clinic makes tens of requests a day. The slow step, AI drafting, runs outside the
+database.
+
+When to move on, and to what:
+
+- **More than one app server, or managed backups/failover** – move the store to Postgres. All SQL lives in
+  `src/store.js` behind a small interface, so that is the only file to port (its methods would become
+  async). The login throttle is in memory per process and would move to the database at the same time.
+- **Onboarding without the command line** – add a platform-operator console for creating clinics; today
+  that is `npm run add-clinic`.
+- **Larger organisations** – SSO (SAML/OIDC), and billing or plan limits per clinic.
 
 ## Layout
 
@@ -124,7 +171,9 @@ src/ai.js            Claude drafting + template fallback
 src/store.js         SQLite schema and queries
 src/stats.js         dashboard aggregation
 src/followup.js      follow-up thresholds
+src/totp.js          two-factor codes (RFC 6238)
 public/              front end (vanilla JS, no build step)
-scripts/             seed data, add-user
+scripts/             seed data, add-clinic, add-user, backup
+Dockerfile, docker-compose.yml
 test/                node:test suites
 ```

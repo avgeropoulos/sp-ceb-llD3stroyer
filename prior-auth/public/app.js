@@ -72,6 +72,7 @@ class ApiError extends Error {
     super(body?.error || 'Request failed');
     this.status = status;
     this.fields = body?.fields;
+    this.data = body;
   }
 }
 async function api(method, path, body) {
@@ -92,6 +93,10 @@ async function api(method, path, body) {
     renderLogin('Your session ended. Please sign in again.');
     throw new ApiError(401, { error: 'Signed out' });
   }
+  if (res.status === 403 && data.gate && session) {
+    session.gate = data.gate;
+    renderGate();
+  }
   if (!res.ok) throw new ApiError(res.status, data);
   return data;
 }
@@ -102,7 +107,8 @@ function shell(active, ...content) {
     h('a', { href, 'aria-current': active === key ? 'page' : null }, icon(ic), label);
   root.replaceChildren(
     h('header', { class: 'topbar' },
-      h('div', { class: 'brand' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, 'PA'), 'Prior Auth Desk'),
+      brand(),
+      h('span', { class: 'muted small clinic-name' }, session.clinic.name),
       h('span', { class: 'spacer' }),
       h('nav', { class: 'nav', 'aria-label': 'Main' },
         link('#/new', 'new', 'New request', 'plus'),
@@ -117,34 +123,103 @@ const loading = (text = 'Loading…') => h('div', { class: 'loading' }, h('span'
 async function logout() {
   await api('POST', '/api/logout').catch(() => {});
   session = null;
+  history.replaceState(null, '', '#/new');
   renderLogin();
 }
 
 // ---------- login ----------
+const brand = () => h('div', { class: 'brand' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, 'PA'), 'Prior Auth Desk');
+
 function renderLogin(message) {
+  let needCode = false;
   const error = h('p', { class: 'field-error', role: 'alert' }, message || '');
   const user = h('input', { type: 'text', name: 'username', autocomplete: 'username', autocapitalize: 'none', required: true });
   const pass = h('input', { type: 'password', name: 'password', autocomplete: 'current-password', required: true });
+  const code = h('input', { type: 'text', name: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, placeholder: '6-digit code' });
+  const codeWrap = h('label', { class: 'field', hidden: true }, h('span', {}, 'Authenticator code'), code);
   const button = h('button', { class: 'btn primary', type: 'submit' }, 'Sign in');
   const form = h('form', { class: 'stack', onsubmit: async (e) => {
     e.preventDefault();
     button.disabled = true;
     error.textContent = '';
     try {
-      await api('POST', '/api/login', { username: user.value, password: pass.value });
+      await api('POST', '/api/login', { username: user.value, password: pass.value, code: needCode ? code.value : undefined });
       await start();
     } catch (err) {
-      error.textContent = err.message;
       button.disabled = false;
+      if (err.data?.mfaRequired && !needCode) {
+        needCode = true;
+        codeWrap.hidden = false;
+        return code.focus();
+      }
+      error.textContent = err.message;
+      if (needCode) { code.value = ''; code.focus(); }
     }
   } },
     h('label', { class: 'field' }, h('span', {}, 'Username'), user),
     h('label', { class: 'field' }, h('span', {}, 'Password'), pass),
-    error, button);
-  root.replaceChildren(h('div', { class: 'login' }, h('div', { class: 'card' },
-    h('div', { class: 'brand' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, 'PA'), 'Prior Auth Desk'),
-    form)));
+    codeWrap, error, button);
+  root.replaceChildren(h('div', { class: 'login' }, h('div', { class: 'card' }, brand(), form)));
   user.focus();
+}
+
+function passwordForm({ currentLabel, onDone }) {
+  const current = h('input', { type: 'password', autocomplete: 'current-password', required: true });
+  const next = h('input', { type: 'password', autocomplete: 'new-password', required: true, minlength: 12 });
+  const error = h('p', { class: 'field-error', role: 'alert' });
+  return h('form', { class: 'stack', onsubmit: async (e) => {
+    e.preventDefault();
+    error.textContent = '';
+    try {
+      await api('POST', '/api/password', { current: current.value, next: next.value });
+      current.value = next.value = '';
+      onDone();
+    } catch (err) {
+      if (err.status !== 401) error.textContent = err.message;
+    }
+  } },
+    h('div', { class: 'form-grid' },
+      h('label', { class: 'field' }, h('span', {}, currentLabel), current),
+      h('label', { class: 'field' }, h('span', {}, 'New password ', h('span', { class: 'hint' }, '(12+ characters)')), next)),
+    error, h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', type: 'submit' }, 'Change password')));
+}
+
+function mfaSetupPanel(onDone) {
+  const panel = h('div', { class: 'stack' });
+  const begin = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
+    begin.disabled = true;
+    let setup;
+    try { setup = await api('POST', '/api/mfa/setup'); } catch (err) { begin.disabled = false; if (err.status !== 401) toast(err.message); return; }
+    const code = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, placeholder: '6-digit code', 'aria-label': 'Authenticator code' });
+    const error = h('p', { class: 'field-error', role: 'alert' });
+    panel.replaceChildren(
+      h('p', {}, '1. Scan this code with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy).'),
+      h('img', { class: 'qr', src: setup.qr, width: 220, height: 220, alt: 'QR code for your authenticator app' }),
+      h('p', { class: 'small muted' }, 'Can’t scan? Enter this key by hand: ', h('span', { class: 'mono wrap' }, setup.secret.match(/.{1,4}/g).join(' '))),
+      h('p', {}, '2. Enter the 6-digit code the app shows.'),
+      h('form', { class: 'toolbar', onsubmit: async (e) => {
+        e.preventDefault();
+        error.textContent = '';
+        try { await api('POST', '/api/mfa/enable', { code: code.value }); onDone(); }
+        catch (err) { if (err.status !== 401) error.textContent = err.message; }
+      } }, code, h('button', { class: 'btn primary', type: 'submit' }, 'Turn on')),
+      error);
+    code.focus();
+  } }, 'Set up two-factor sign-in');
+  panel.append(begin);
+  return panel;
+}
+
+// Shown instead of the app until the user has replaced a temporary password or set up required two-factor.
+function renderGate() {
+  const done = (message) => async () => { toast(message); await start(); };
+  const body = session.gate === 'password'
+    ? [h('h1', {}, 'Choose your own password'), h('p', { class: 'muted' }, 'You signed in with a temporary password. Replace it to continue.'),
+       passwordForm({ currentLabel: 'Temporary password', onDone: done('Password changed') })]
+    : [h('h1', {}, 'Set up two-factor sign-in'), h('p', { class: 'muted' }, `${session.clinic.name} requires a second step at sign-in to protect its records.`),
+       mfaSetupPanel(done('Two-factor sign-in is on'))];
+  root.replaceChildren(h('div', { class: 'login' }, h('div', { class: 'card wide stack' }, brand(), body,
+    h('div', {}, h('button', { class: 'btn ghost', type: 'button', onclick: logout }, 'Sign out')))));
 }
 
 // ---------- new request ----------
@@ -252,12 +327,14 @@ function viewNew() {
 
 // ---------- tracker ----------
 const trackerState = { status: '', q: '' };
+const PAGE = 50;
 async function viewTracker() {
   const listWrap = h('div', {}, loading());
   const filterRow = h('div', { class: 'segmented', role: 'group', 'aria-label': 'Filter requests' });
   const search = h('input', { type: 'search', placeholder: 'Search reference, CPT or insurer', value: trackerState.q, 'aria-label': 'Search requests' });
   const exportLink = h('a', { class: 'btn', download: true }, 'Export CSV');
   let debounce;
+  let items = [];
   search.addEventListener('input', () => { clearTimeout(debounce); debounce = setTimeout(() => { trackerState.q = search.value; load(); }, 250); });
 
   shell('tracker',
@@ -266,12 +343,20 @@ async function viewTracker() {
       h('div', { class: 'btn-row' }, exportLink, h('a', { class: 'btn primary hide-mobile', href: '#/new' }, icon('plus'), 'New request'))),
     h('div', { class: 'card' }, h('div', { class: 'toolbar' }, filterRow, search), listWrap));
 
-  async function load() {
+  const row = (r) => h('li', {}, h('a', { class: 'req-row', href: `#/request/${r.id}` },
+    h('span', { class: 'title' }, `CPT ${r.cpt_code}`, r.service ? ` · ${r.service}` : ''),
+    pill(r.status),
+    h('span', { class: 'meta' }, h('span', { class: 'mono' }, r.ref), ` · ${r.payer} · ${ago(r.created_at)}`, r.urgency === 'expedited' ? ' · Expedited' : ''),
+    r.followUp ? h('span', { class: 'flag' }, icon('alert'), `Follow up · waiting ${r.daysWaiting} days`) : null));
+
+  async function load(more = false) {
     const params = new URLSearchParams();
     if (trackerState.status === 'followup') params.set('followup', '1');
     else if (trackerState.status) params.set('status', trackerState.status);
     if (trackerState.q) params.set('q', trackerState.q);
     exportLink.href = `/api/requests.csv?${params}`;
+    params.set('limit', PAGE);
+    params.set('offset', more ? items.length : 0);
     let data;
     try {
       data = await api('GET', `/api/requests?${params}`);
@@ -279,22 +364,23 @@ async function viewTracker() {
       if (err.status !== 401) listWrap.replaceChildren(h('div', { class: 'notice error' }, err.message));
       return;
     }
-    const total = Object.values(data.counts).reduce((a, b) => a + b, 0);
-    const filters = [['', 'All', total], ['followup', 'Needs follow-up', data.followUpCount], ...session.statuses.map((st) => [st, STATUS[st].label, data.counts[st]])];
+    items = more ? [...items, ...data.requests] : data.requests;
+    const all = Object.values(data.counts).reduce((a, b) => a + b, 0);
+    const filters = [['', 'All', all], ['followup', 'Needs follow-up', data.followUpCount], ...session.statuses.map((st) => [st, STATUS[st].label, data.counts[st]])];
     filterRow.replaceChildren(...filters.map(([value, label, n]) =>
       h('button', { type: 'button', 'aria-pressed': String(trackerState.status === value), onclick: () => { trackerState.status = value; load(); } }, `${label} ${n}`)));
 
-    if (!data.requests.length) {
-      const message = !total ? 'No requests yet. Create the first one to get started.'
+    if (!items.length) {
+      const message = !all ? 'No requests yet. Create the first one to get started.'
         : trackerState.status === 'followup' && !trackerState.q ? 'Nothing is overdue for follow-up.' : 'No requests match this filter.';
       return listWrap.replaceChildren(h('div', { class: 'empty' }, message));
     }
-    listWrap.replaceChildren(h('ul', { class: 'req-list' }, data.requests.map((r) =>
-      h('li', {}, h('a', { class: 'req-row', href: `#/request/${r.id}` },
-        h('span', { class: 'title' }, `CPT ${r.cpt_code}`, r.service ? ` · ${r.service}` : ''),
-        pill(r.status),
-        h('span', { class: 'meta' }, h('span', { class: 'mono' }, r.ref), ` · ${r.payer} · ${ago(r.created_at)}`, r.urgency === 'expedited' ? ' · Expedited' : ''),
-        r.followUp ? h('span', { class: 'flag' }, icon('alert'), `Follow up · waiting ${r.daysWaiting} days`) : null)))));
+    listWrap.replaceChildren(
+      h('ul', { class: 'req-list' }, items.map(row)),
+      items.length < data.total
+        ? h('div', { class: 'more' }, h('span', { class: 'muted small' }, `Showing ${items.length} of ${data.total}`),
+            h('button', { class: 'btn', type: 'button', onclick: (e) => { e.currentTarget.disabled = true; load(true); } }, 'Load more'))
+        : null);
   }
   load();
 }
@@ -361,35 +447,44 @@ function draftEditor(r, kind) {
 }
 
 // Fill-in happens entirely in this browser tab: nothing typed here is saved or sent anywhere.
-const REMEMBERED = ['PROVIDER NAME', 'NPI', 'CLINIC NAME']; // clinic details, not patient details
 function openFinalize(text, title) {
   const slot = document.getElementById('finalize-slot');
-  const tokens = [...new Set([...text.matchAll(/\[([A-Z][A-Z0-9 +]{1,40})\]/g)].map((m) => m[1]))];
-  const values = {};
-  for (const t of tokens) {
-    values[t] = '';
-    if (REMEMBERED.includes(t)) try { values[t] = localStorage.getItem(`pa.fill.${t}`) || ''; } catch { /* storage unavailable */ }
-  }
+  const TOKEN = /\[([A-Z][A-Z0-9 +]{1,40})\]/g;
+  const tokens = [...new Set([...text.matchAll(TOKEN)].map((m) => m[1]))];
+  const values = Object.fromEntries(tokens.map((t) => [t, '']));
+  const inputs = {};
+  // Clinic and provider details come from the clinic profile; they are not patient information.
+  const providers = session.clinic.providers;
+  if (tokens.includes('CLINIC NAME')) values['CLINIC NAME'] = session.clinic.name;
   if (tokens.includes('LETTER DATE')) values['LETTER DATE'] = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
-  const merged = () => text.replace(/\[([A-Z][A-Z0-9 +]{1,40})\]/g, (whole, t) => values[t]?.trim() || whole);
-  const preview = h('div', { class: 'preview letter-preview' }, merged());
+  const merged = () => text.replace(TOKEN, (whole, t) => values[t]?.trim() || whole);
+  const preview = h('div', { class: 'preview letter-preview' });
+  const refresh = () => (preview.textContent = merged());
+  const set = (t, v) => { if (t in values) { values[t] = v; if (inputs[t]) inputs[t].value = v; } };
   const titleCase = (t) => (TYPE_LABELS[t] ? `Removed ${TYPE_LABELS[t]} (optional)` : t === 'NPI' ? 'NPI' : (t[0] + t.slice(1).toLowerCase()).replace(/\bid\b/, 'ID'));
+
   const fields = tokens.map((t) => {
-    const input = h('input', { type: 'text', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', maxlength: 120, value: values[t] });
-    input.addEventListener('input', () => {
-      values[t] = input.value;
-      preview.textContent = merged();
-      if (REMEMBERED.includes(t)) try { localStorage.setItem(`pa.fill.${t}`, input.value); } catch { /* storage unavailable */ }
-    });
+    const input = (inputs[t] = h('input', { type: 'text', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', maxlength: 120, value: values[t] }));
+    input.addEventListener('input', () => { values[t] = input.value; refresh(); });
     return h('label', { class: 'field' }, h('span', {}, titleCase(t)), input);
   });
+
+  let providerPicker = null;
+  if (providers.length && (tokens.includes('PROVIDER NAME') || tokens.includes('NPI'))) {
+    const pick = (p) => { set('PROVIDER NAME', p.name); set('NPI', p.npi); refresh(); };
+    const select = h('select', {}, providers.map((p) => h('option', { value: p.id }, `${p.name} · NPI ${p.npi}`)));
+    select.addEventListener('change', () => pick(providers.find((p) => String(p.id) === select.value)));
+    providerPicker = h('label', { class: 'field wide' }, h('span', {}, 'Signing provider'), select);
+    pick(providers[0]);
+  }
+  refresh();
   const close = () => slot.replaceChildren();
 
   slot.replaceChildren(h('div', { class: 'card stack' },
     h('div', { class: 'card-head' }, h('h2', {}, `Fill in & print · ${title}`), h('button', { class: 'btn ghost', type: 'button', onclick: close }, 'Close')),
     h('div', { class: 'notice ok' }, icon('shield'), h('div', {}, h('strong', {}, 'These details stay on this device. '),
       'They are merged into the letter in your browser only. Nothing typed here is saved or sent, and it is cleared when you close this panel or leave the page.')),
-    tokens.length ? h('div', { class: 'form-grid' }, fields) : h('p', { class: 'muted' }, 'This letter has no placeholders to fill in.'),
+    tokens.length ? h('div', { class: 'form-grid' }, providerPicker, fields) : h('p', { class: 'muted' }, 'This letter has no placeholders to fill in.'),
     preview,
     h('div', { class: 'btn-row fill' },
       h('button', { class: 'btn primary', type: 'button', onclick: () => {
@@ -402,7 +497,8 @@ function openFinalize(text, title) {
         try { await navigator.clipboard.writeText(merged()); toast('Completed letter copied'); } catch { toast('Copy is not available in this browser'); }
       } }, 'Copy completed letter'))));
   slot.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  fields[0]?.querySelector('input').focus({ preventScroll: true });
+  const firstEmpty = tokens.find((t) => !values[t]);
+  if (firstEmpty) inputs[firstEmpty].focus({ preventScroll: true });
 }
 
 function renderRequest(r) {
@@ -438,6 +534,21 @@ function renderRequest(r) {
           h('button', { class: `btn ${to === 'approved' ? 'primary' : ''}`, type: 'button', onclick: (e) => changeStatus(to, e.currentTarget) }, ACTION[to]))))
     : h('p', { class: 'muted small' }, 'This request is approved. No further status changes.');
 
+  // correcting a status set by mistake
+  const undoNote = h('input', { type: 'text', maxlength: 300, placeholder: 'Why is this being corrected?', 'aria-label': 'Reason for correction' });
+  const undoForm = h('form', { class: 'toolbar', hidden: true, onsubmit: async (e) => {
+    e.preventDefault();
+    try {
+      renderRequest(await api('POST', `/api/requests/${r.id}/status/undo`, { note: undoNote.value }));
+      toast('Status corrected');
+    } catch (err) {
+      if (err.status !== 401) toast(err.message);
+    }
+  } }, undoNote, h('button', { class: 'btn', type: 'submit' }, 'Undo last change'));
+  const undo = r.canUndo ? h('div', {},
+    h('button', { class: 'btn ghost', type: 'button', onclick: (e) => { e.currentTarget.hidden = true; undoForm.hidden = false; undoNote.focus(); } }, 'Made a mistake? Correct the last change'),
+    undoForm) : null;
+
   const limit = r.status === 'appealed' ? session.followUpDays.appealed : r.urgency === 'expedited' ? session.followUpDays.expedited : session.followUpDays.standard;
 
   shell('tracker',
@@ -464,10 +575,12 @@ function renderRequest(r) {
         h('div', { class: 'card-head' }, h('h2', {}, 'Status')),
         h('div', { class: 'stack' },
           h('ol', { class: 'timeline' }, r.events.map((e) =>
-            h('li', {}, h('strong', {}, e.from_status ? STATUS[e.to_status].label : 'Submitted as pending'),
+            h('li', {}, h('strong', {}, !e.from_status ? 'Submitted as pending'
+                : e.kind === 'correction' ? `Corrected back to ${STATUS[e.to_status].label.toLowerCase()}` : STATUS[e.to_status].label),
               h('span', { class: 'muted' }, ` · ${fmtDateTime(e.at)} · ${e.actor}`),
+              e.reason ? h('div', {}, e.reason) : null,
               e.note ? h('div', { class: 'muted' }, e.note) : null))),
-          actions))),
+          actions, undo))),
     r.canAppeal || r.appeal_draft ? h('div', { class: 'card' },
       h('div', { class: 'card-head' }, h('h2', {}, KINDS.appeal.title)),
       h('div', { class: 'stack', id: 'appeal-slot' }, r.appeal_draft
@@ -605,62 +718,105 @@ async function viewDashboard() {
 }
 
 // ---------- account & admin ----------
+async function refreshSession() {
+  session = await api('GET', '/api/session');
+}
+
 async function viewAccount() {
   const isAdmin = session.user.role === 'admin';
-  const current = h('input', { type: 'password', autocomplete: 'current-password', required: true });
-  const next = h('input', { type: 'password', autocomplete: 'new-password', required: true, minlength: 12 });
-  const pwError = h('p', { class: 'field-error', role: 'alert' });
-  const pwForm = h('form', { class: 'stack', onsubmit: async (e) => {
-    e.preventDefault();
-    pwError.textContent = '';
-    try {
-      await api('POST', '/api/password', { current: current.value, next: next.value });
-      current.value = next.value = '';
-      toast('Password changed');
-    } catch (err) {
-      if (err.status !== 401) pwError.textContent = err.message;
-    }
-  } },
-    h('div', { class: 'form-grid' },
-      h('label', { class: 'field' }, h('span', {}, 'Current password'), current),
-      h('label', { class: 'field' }, h('span', {}, 'New password ', h('span', { class: 'hint' }, '(12+ characters)')), next)),
-    pwError, h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', type: 'submit' }, 'Change password')));
+  const act = async (fn) => { try { await fn(); } catch (err) { if (err.status !== 401) toast(err.message); } };
 
+  // two-factor
+  let mfaBody;
+  if (session.user.mfaEnabled) {
+    const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Your password', 'aria-label': 'Your password' });
+    mfaBody = h('div', { class: 'stack' },
+      h('div', { class: 'notice ok' }, icon('check'), h('div', {}, 'Two-factor sign-in is on. You enter a code from your authenticator app each time you sign in.')),
+      session.clinic.requireMfa
+        ? h('p', { class: 'muted small' }, 'Your clinic requires two-factor sign-in, so it cannot be turned off. If you replace your phone, ask an admin to reset it.')
+        : h('form', { class: 'toolbar', onsubmit: (e) => { e.preventDefault(); act(async () => {
+            await api('POST', '/api/mfa/disable', { password: pw.value });
+            await refreshSession(); toast('Two-factor sign-in is off'); viewAccount();
+          }); } }, pw, h('button', { class: 'btn', type: 'submit' }, 'Turn off')));
+  } else {
+    mfaBody = h('div', { class: 'stack' },
+      h('p', { class: 'muted' }, 'Add a second step at sign-in. Even if someone learns your password, they cannot get in without your phone.'),
+      mfaSetupPanel(async () => { await refreshSession(); toast('Two-factor sign-in is on'); viewAccount(); }));
+  }
+
+  const clinicSlot = h('div', {});
   const usersSlot = h('div', {}, loading());
   const auditSlot = h('div', {}, loading());
   const secret = h('div', {});
 
   shell('account',
     h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Account'),
-      h('p', { class: 'muted' }, `Signed in as ${session.user.username} (${session.user.role}). You are signed out after ${session.idleMinutes} minutes of inactivity.`)),
+      h('p', { class: 'muted' }, `${session.user.username} · ${session.user.role} at ${session.clinic.name}. You are signed out after ${session.idleMinutes} minutes of inactivity.`)),
       h('button', { class: 'btn', type: 'button', onclick: logout }, 'Sign out')),
-    h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', {}, 'Password')), pwForm),
+    h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', {}, 'Password')),
+      passwordForm({ currentLabel: 'Current password', onDone: () => toast('Password changed. Other devices were signed out.') })),
+    h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', {}, 'Two-factor sign-in')), mfaBody),
+    isAdmin ? h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', {}, 'Clinic')), clinicSlot) : null,
     isAdmin ? h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', {}, 'Staff accounts')), h('div', { class: 'stack' }, secret, usersSlot)) : null,
     isAdmin ? h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', {}, 'Audit log'), h('span', { class: 'muted small' }, 'Most recent 200 actions')), auditSlot) : null);
   if (!isAdmin) return;
 
+  function renderClinic() {
+    const c = session.clinic;
+    const name = h('input', { type: 'text', maxlength: 80, value: c.name });
+    const requireMfa = h('input', { type: 'checkbox', checked: c.requireMfa });
+    const pName = h('input', { type: 'text', maxlength: 80, placeholder: 'Provider name, e.g. Dr. A. Rivera', 'aria-label': 'Provider name' });
+    const pNpi = h('input', { type: 'text', inputmode: 'numeric', maxlength: 10, placeholder: '10-digit NPI', 'aria-label': 'NPI' });
+    clinicSlot.replaceChildren(h('div', { class: 'stack' },
+      h('form', { class: 'stack', onsubmit: (e) => { e.preventDefault(); act(async () => {
+        session.clinic = await api('PUT', '/api/clinic', { name: name.value, requireMfa: requireMfa.checked });
+        toast('Clinic settings saved'); viewAccount();
+      }); } },
+        h('label', { class: 'field' }, h('span', {}, 'Clinic name ', h('span', { class: 'hint' }, '(appears on letters)')), name),
+        h('label', { class: 'check' }, requireMfa, h('span', {}, h('strong', {}, 'Require two-factor sign-in for everyone. '),
+          h('span', { class: 'muted' }, 'Staff without it are asked to set it up the next time they open the app.'))),
+        h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', type: 'submit' }, 'Save clinic settings'))),
+      h('div', {},
+        h('p', { class: 'label' }, 'Providers ', h('span', { class: 'hint' }, '(used to sign letters)')),
+        c.providers.length
+          ? h('ul', { class: 'plain-list' }, c.providers.map((p) => h('li', {}, h('span', {}, p.name, h('span', { class: 'muted' }, ` · NPI ${p.npi}`)),
+              h('button', { class: 'btn ghost', type: 'button', onclick: () => act(async () => { session.clinic = await api('DELETE', `/api/providers/${p.id}`); renderClinic(); }) }, 'Remove'))))
+          : h('p', { class: 'muted small' }, 'No providers yet. Add one so letters can be signed without retyping.'),
+        h('form', { class: 'toolbar gap', onsubmit: (e) => { e.preventDefault(); act(async () => {
+          session.clinic = await api('POST', '/api/providers', { name: pName.value, npi: pNpi.value }); renderClinic();
+        }); } }, pName, pNpi, h('button', { class: 'btn', type: 'submit' }, 'Add provider')))));
+  }
+
   const showSecret = (username, password) => secret.replaceChildren(h('div', { class: 'notice warn' }, icon('alert'),
     h('div', {}, h('strong', {}, `Temporary password for ${username}: `), h('span', { class: 'mono' }, password),
-      h('div', { class: 'small' }, 'It is shown once. Pass it on in person and ask them to change it after signing in.'))));
+      h('div', { class: 'small' }, 'It is shown once. Pass it on in person. They will be asked to choose their own at first sign-in.'))));
 
   async function loadUsers() {
     let data;
     try { data = await api('GET', '/api/users'); } catch (err) { if (err.status !== 401) usersSlot.replaceChildren(h('div', { class: 'notice error' }, err.message)); return; }
     const name = h('input', { type: 'text', placeholder: 'username', autocapitalize: 'none', autocomplete: 'off', maxlength: 32, 'aria-label': 'New username' });
     const role = h('select', { 'aria-label': 'Role' }, h('option', { value: 'staff' }, 'Staff'), h('option', { value: 'admin' }, 'Admin'));
-    const act = async (fn) => { try { await fn(); } catch (err) { if (err.status !== 401) toast(err.message); } };
+    const path = (u, tail = '') => `/api/users/${encodeURIComponent(u.username)}${tail}`;
     usersSlot.replaceChildren(
       h('div', { class: 'table-scroll' }, h('table', { class: 'data plain' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'User'), h('th', {}, 'Role'), h('th', {}, 'Added'), h('th', {}, h('span', { class: 'sr-only' }, 'Actions')))),
+        h('thead', {}, h('tr', {}, h('th', {}, 'User'), h('th', {}, 'Role'), h('th', {}, 'Two-factor'), h('th', {}, h('span', { class: 'sr-only' }, 'Actions')))),
         h('tbody', {}, data.users.map((u) => h('tr', {},
-          h('td', {}, u.username), h('td', {}, u.role), h('td', {}, fmtDate(u.created_at)),
+          h('td', {}, u.username, u.temporaryPassword ? h('span', { class: 'muted' }, ' · temporary password') : null),
+          h('td', {}, u.role), h('td', {}, u.mfaEnabled ? 'On' : 'Off'),
           h('td', {}, h('div', { class: 'btn-row end' },
             h('button', { class: 'btn ghost', type: 'button', onclick: () => confirm(`Reset the password for ${u.username}? They will be signed out.`) && act(async () => {
-              const out = await api('POST', `/api/users/${encodeURIComponent(u.username)}/reset`);
+              const out = await api('POST', path(u, '/reset'));
               showSecret(out.username, out.password);
+              loadUsers();
             }) }, 'Reset password'),
+            u.mfaEnabled ? h('button', { class: 'btn ghost', type: 'button', onclick: () => confirm(`Reset two-factor for ${u.username}? Use this when they have lost or replaced their phone.`) && act(async () => {
+              await api('POST', path(u, '/mfa-reset'));
+              if (u.username === session.user.username) await refreshSession();
+              toast(`Two-factor reset for ${u.username}`);
+              loadUsers();
+            }) }, 'Reset two-factor') : null,
             u.username === session.user.username ? null : h('button', { class: 'btn ghost', type: 'button', onclick: () => confirm(`Remove ${u.username}? They will lose access immediately.`) && act(async () => {
-              await api('DELETE', `/api/users/${encodeURIComponent(u.username)}`);
+              await api('DELETE', path(u));
               toast(`${u.username} removed`);
               loadUsers();
             }) }, 'Remove')))))))),
@@ -679,13 +835,14 @@ async function viewAccount() {
         h('td', {}, fmtDateTime(e.at)), h('td', {}, e.actor), h('td', {}, e.action.replace(/_/g, ' ')),
         h('td', { class: 'mono' }, e.ref || ''), h('td', {}, e.detail || '')))))));
   }
+  renderClinic();
   loadUsers();
   loadAudit();
 }
 
 // ---------- router ----------
 function route() {
-  if (!session) return;
+  if (!session || session.gate) return;
   const [, view, arg] = location.hash.split('/');
   if (view === 'tracker') return viewTracker();
   if (view === 'request' && /^\d+$/.test(arg || '')) return viewRequest(arg);
@@ -701,6 +858,7 @@ async function start() {
     const res = await fetch('/api/session', { credentials: 'same-origin' });
     if (!res.ok) return renderLogin();
     session = await res.json();
+    if (session.gate) return renderGate();
     route();
   } catch {
     renderLogin('Could not reach the server.');
