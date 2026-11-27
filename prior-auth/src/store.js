@@ -2,7 +2,10 @@
 // Every request, user and audit row belongs to one clinic; all queries are scoped by clinic id.
 
 import { DatabaseSync } from 'node:sqlite';
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, scrypt, scryptSync, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
+
+const scryptAsync = promisify(scrypt);
 
 export const STATUSES = ['pending', 'approved', 'denied', 'appealed'];
 export const TRANSITIONS = {
@@ -95,13 +98,15 @@ const COLUMNS = {
     stripe_customer_id: 'TEXT', stripe_subscription_id: 'TEXT',
     terms_accepted_at: 'TEXT', terms_accepted_by: 'TEXT',
     followup_standard: 'INTEGER', followup_expedited: 'INTEGER', followup_appeal: 'INTEGER',
+    deid_allow: "TEXT NOT NULL DEFAULT '[]'",
   },
   users: {
     clinic_id: 'INTEGER', must_change_password: 'INTEGER NOT NULL DEFAULT 0', totp_secret: 'TEXT', totp_enabled: 'INTEGER NOT NULL DEFAULT 0', totp_last_step: 'INTEGER NOT NULL DEFAULT 0',
     email: 'TEXT', display_name: 'TEXT', is_operator: 'INTEGER NOT NULL DEFAULT 0', email_verified_at: 'TEXT', invite_pending: 'INTEGER NOT NULL DEFAULT 0', last_login_at: 'TEXT',
   },
   requests: { clinic_id: 'INTEGER', denial_reason: 'TEXT', appeal_draft: 'TEXT', appeal_source: 'TEXT', appeal_note: 'TEXT' },
-  status_events: { reason: 'TEXT', kind: "TEXT NOT NULL DEFAULT 'change'", prev_denial_reason: 'TEXT', prev_decided_at: 'TEXT' },
+  // has_prev: the event stored the request's earlier state, so it can be undone. reversed: it was undone.
+  status_events: { reason: 'TEXT', kind: "TEXT NOT NULL DEFAULT 'change'", prev_denial_reason: 'TEXT', prev_decided_at: 'TEXT', has_prev: 'INTEGER NOT NULL DEFAULT 0', reversed: 'INTEGER NOT NULL DEFAULT 0' },
   audit_log: { clinic_id: 'INTEGER' },
 };
 
@@ -125,13 +130,18 @@ export function hashPassword(password) {
   return `scrypt$${salt.toString('hex')}$${hash.toString('hex')}`;
 }
 
-export function verifyPassword(password, stored) {
+// Async so that checking a password never blocks other requests.
+export async function verifyPassword(password, stored) {
   const [scheme, saltHex, hashHex] = String(stored).split('$');
   if (scheme !== 'scrypt' || !saltHex || !hashHex) return false;
   const expected = Buffer.from(hashHex, 'hex');
-  const actual = scryptSync(password, Buffer.from(saltHex, 'hex'), expected.length);
+  const actual = await scryptAsync(String(password), Buffer.from(saltHex, 'hex'), expected.length);
   return timingSafeEqual(actual, expected);
 }
+
+// Used when there is no such account, so a wrong username takes as long as a wrong password.
+const DUMMY_HASH = hashPassword(randomBytes(16).toString('hex'));
+export const verifyAgainstNothing = (password) => verifyPassword(password, DUMMY_HASH).then(() => false);
 
 export const hashToken = (token) => createHash('sha256').update(token).digest('hex');
 
@@ -163,7 +173,8 @@ export function openStore(file = ':memory:') {
   // Clinics from before subscriptions keep working as paying customers on the middle plan.
   db.exec("UPDATE clinics SET sub_status = 'active', plan = COALESCE(plan, 'practice') WHERE sub_status IS NULL");
 
-  const STATUS_AT = '(SELECT MAX(at) FROM status_events WHERE request_id = requests.id) AS status_at';
+  // When the current status began: the latest change that was not itself undone (corrections do not restart the clock).
+  const STATUS_AT = "(SELECT MAX(at) FROM status_events WHERE request_id = requests.id AND kind != 'correction' AND reversed = 0) AS status_at";
   const parse = (row) => row && { ...row, redactions: JSON.parse(row.redactions || '{}') };
 
   function newRef() {
@@ -182,9 +193,9 @@ export function openStore(file = ':memory:') {
     }
     if (open) where.push("status IN ('pending', 'appealed')");
     if (q) {
-      where.push('(ref LIKE ? OR cpt_code LIKE ? OR payer LIKE ?)');
+      where.push('(ref LIKE ? OR cpt_code LIKE ? OR payer LIKE ? OR service LIKE ? OR icd10 LIKE ?)');
       const like = `%${q.replace(/[%_]/g, '')}%`;
-      args.push(like, like, like);
+      args.push(like, like, like, like, like);
     }
     return { sql: where.join(' AND '), args };
   }
@@ -233,9 +244,10 @@ export function openStore(file = ':memory:') {
           (SELECT MAX(last_login_at) FROM users WHERE clinic_id = c.id) AS last_login_at
         FROM clinics c ORDER BY c.id`).all(monthStartIso);
     },
-    updateClinic(id, { name, requireMfa, followUp }) {
+    updateClinic(id, { name, requireMfa, followUp, deidAllow }) {
       db.prepare('UPDATE clinics SET name = ?, require_mfa = ?, followup_standard = ?, followup_expedited = ?, followup_appeal = ? WHERE id = ?')
         .run(name, requireMfa ? 1 : 0, followUp?.standard ?? null, followUp?.expedited ?? null, followUp?.appealed ?? null, id);
+      if (deidAllow) db.prepare('UPDATE clinics SET deid_allow = ? WHERE id = ?').run(JSON.stringify(deidAllow), id);
     },
     /** Removes a clinic and everything that belongs to it. */
     deleteClinic(id) {
@@ -390,23 +402,27 @@ export function openStore(file = ':memory:') {
       return parse(db.prepare(`SELECT *, ${STATUS_AT} FROM requests WHERE clinic_id = ? AND id = ?`).get(clinicId, id));
     },
     getEvents(id) {
-      return db.prepare('SELECT from_status, to_status, reason, note, kind, actor, at FROM status_events WHERE request_id = ? ORDER BY id').all(id);
+      return db.prepare('SELECT from_status, to_status, reason, note, kind, has_prev, reversed, actor, at FROM status_events WHERE request_id = ? ORDER BY id').all(id);
     },
-    listRequests(clinicId, { status, q, open, limit = 50, offset = 0 } = {}) {
+    /** before: { createdAt, id } of the last row already shown, so new requests never shift the pages. */
+    listRequests(clinicId, { status, q, open, limit = 50, offset = 0, before = null } = {}) {
       const { sql, args } = listWhere(clinicId, { status, q, open });
+      const cursor = before ? ' AND (created_at < ? OR (created_at = ? AND id < ?))' : '';
+      const cursorArgs = before ? [before.createdAt, before.createdAt, before.id] : [];
       return db.prepare(
         `SELECT id, ref, cpt_code, service, payer, plan_type, icd10, urgency, status, denial_reason,
                 created_at, updated_at, decided_at, ${STATUS_AT}
-         FROM requests WHERE ${sql} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`
-      ).all(...args, limit, offset);
+         FROM requests WHERE ${sql}${cursor} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`
+      ).all(...args, ...cursorArgs, limit, before ? 0 : offset);
     },
     countRequests(clinicId, filter = {}) {
       const { sql, args } = listWhere(clinicId, filter);
       return db.prepare(`SELECT COUNT(*) AS n FROM requests WHERE ${sql}`).get(...args).n;
     },
-    statusCounts(clinicId) {
+    statusCounts(clinicId, { q } = {}) {
       const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
-      for (const row of db.prepare('SELECT status, COUNT(*) AS n FROM requests WHERE clinic_id = ? GROUP BY status').all(clinicId)) counts[row.status] = row.n;
+      const { sql, args } = listWhere(clinicId, { q });
+      for (const row of db.prepare(`SELECT status, COUNT(*) AS n FROM requests WHERE ${sql} GROUP BY status`).all(...args)) counts[row.status] = row.n;
       return counts;
     },
     /** kind: 'letter' (the original request) or 'appeal'. */
@@ -418,12 +434,14 @@ export function openStore(file = ':memory:') {
     },
     setStatus(clinicId, id, to, { note = null, reason = null, actor, at = now() }) {
       const row = this.getRequest(clinicId, id);
+      // Checked here, synchronously, so two people clicking at once cannot record an impossible change.
+      if (!row || !TRANSITIONS[row.status].includes(to)) throw new StoreError(`A ${row?.status ?? 'missing'} request cannot be marked ${to}.`);
       const decided = to === 'approved' || to === 'denied' ? at : null;
       db.prepare('UPDATE requests SET status = ?, decided_at = ?, denial_reason = ?, updated_at = ? WHERE id = ?')
         .run(to, decided, to === 'denied' ? reason : row.denial_reason, at, id);
       db.prepare(
-        `INSERT INTO status_events (request_id, from_status, to_status, reason, note, kind, prev_denial_reason, prev_decided_at, actor, at)
-         VALUES (?, ?, ?, ?, ?, 'change', ?, ?, ?, ?)`
+        `INSERT INTO status_events (request_id, from_status, to_status, reason, note, kind, prev_denial_reason, prev_decided_at, has_prev, actor, at)
+         VALUES (?, ?, ?, ?, ?, 'change', ?, ?, 1, ?, ?)`
       ).run(id, row.status, to, to === 'denied' ? reason : null, note, row.denial_reason, row.decided_at, actor, at);
     },
     /** Reverses the most recent status change. History is kept: a correction event is appended. */
@@ -432,8 +450,10 @@ export function openStore(file = ':memory:') {
       const last = db.prepare('SELECT * FROM status_events WHERE request_id = ? ORDER BY id DESC LIMIT 1').get(id);
       if (!last?.from_status) throw new StoreError('There is no status change to correct.');
       if (last.kind === 'correction') throw new StoreError('The last change was already a correction. Set the right status instead.');
+      if (!last.has_prev) throw new StoreError('This change was made before corrections were available, so it cannot be undone. Set the right status instead.');
       db.prepare('UPDATE requests SET status = ?, decided_at = ?, denial_reason = ?, updated_at = ? WHERE id = ?')
         .run(last.from_status, last.prev_decided_at, last.prev_denial_reason, at, id);
+      db.prepare('UPDATE status_events SET reversed = 1 WHERE id = ?').run(last.id);
       db.prepare(
         `INSERT INTO status_events (request_id, from_status, to_status, note, kind, prev_denial_reason, prev_decided_at, actor, at)
          VALUES (?, ?, ?, ?, 'correction', ?, ?, ?, ?)`

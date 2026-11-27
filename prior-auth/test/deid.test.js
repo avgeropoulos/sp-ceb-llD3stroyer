@@ -65,6 +65,82 @@ test('is idempotent', () => {
   assert.equal(scrub(once).text, once);
 });
 
+// Regression cases from the security review. All synthetic.
+const gone = (input, ...pieces) => {
+  const out = scrub(input).text;
+  for (const p of pieces) assert.ok(!out.includes(p), `${JSON.stringify(input)} -> ${JSON.stringify(out)} still contains ${p}`);
+};
+const kept = (input, ...pieces) => {
+  const out = scrub(input).text;
+  for (const p of pieces) assert.ok(out.includes(p), `${JSON.stringify(input)} -> ${JSON.stringify(out)} lost ${p}`);
+};
+
+test('EHR date formats, including labelled dates of birth', () => {
+  gone('DOB: 14-Mar-1950, knee OA', '14-Mar', '1950');
+  gone('DOB 14MAR1950', '14MAR1950');
+  gone('Seen MARCH 14, 2026 for follow-up', 'MARCH 14');
+  gone('Admit date 14 MAR 2026', '14 MAR');
+  gone('Imaging 2026/03/14 reviewed', '2026/03/14');
+  gone('DOB 1950-3-14', '-3-14');
+  gone('MRI 3/14 showed L4-5 herniation', '3/14');
+  gone('born in 1931', '1931');
+});
+
+test('names in capitals, lower case, Last-First order, and with apostrophes, hyphens or accents', () => {
+  gone('PATIENT NAME: JOHN SMITH', 'JOHN', 'SMITH');
+  gone('Patient: SMITH, JOHN', 'SMITH', 'JOHN');
+  gone('Mrs. SMITH reports pain', 'SMITH');
+  gone('seen by dr. smith', 'smith');
+  gone('patient john smith has knee pain', 'john', 'smith');
+  gone('Re: Doe, Jane - lumbar MRI', 'Doe', 'Jane');
+  gone("Pt name: O'Brien, knee pain", 'Brien');
+  kept("Pt name: O'Brien, knee pain", 'knee pain');
+  gone('Patient: Maria Garcia-Lopez with OA', 'Garcia', 'Lopez');
+  gone('Patient: Sean McDonald with OA', 'McDonald');
+  gone('Patient: José Núñez, knee pain', 'José', 'Núñez');
+  kept('Name: John Smith presents with knee pain', 'presents with knee pain');
+});
+
+test('insurance, Medicare and Medicaid numbers, short MRNs and spaced SSNs', () => {
+  gone('Medicare ID: 1EG4-TE5-MK73', '1EG4');
+  gone('Medicare ID 1EG4TE5MK73', '1EG4TE5MK73');
+  gone('Medicaid ID: AB12345C', 'AB12345C');
+  gone('Insurance ID: ZGP123A45678', 'ZGP123A45678');
+  gone('MR# 123456', '123456');
+  gone('MRN 4471', '4471');
+  gone('SSN 123 45 6789', '6789');
+  gone('call 555-0101', '0101');
+});
+
+test('ages over 89 in clinical shorthand', () => {
+  gone('92yoM with hip fracture', '92');
+  gone('92M presenting with CHF', '92');
+  gone('Pt is 94.', '94');
+  gone('ninety-two year old with hip fracture', 'ninety');
+  kept('temp 99 F overnight', '99 F');
+});
+
+test('clinical terms, codes and values are not mistaken for identifiers', () => {
+  kept('Exercise treadmill test using the Bruce protocol', 'Bruce protocol');
+  kept('Hodgkin lymphoma, Ann Arbor stage IIIB', 'Ann Arbor stage');
+  kept('requesting Tommy John surgery', 'Tommy John surgery');
+  kept('Russell-Silver syndrome; Kelly clamp; Marcus Gunn pupil', 'Russell-Silver', 'Kelly clamp', 'Marcus Gunn');
+  kept('Patient Specific Functional Scale score 3/10', 'Specific Functional Scale');
+  kept('Pt Ambulates 50 ft; Patient Tolerated PT poorly', 'Ambulates', 'Tolerated');
+  kept('Failed brand name Synthroid', 'Synthroid');
+  kept('Failed prednisone taper 40-30-20-10 mg', '40-30-20-10 mg');
+  kept('Requesting CT 74177. Completed PT 97110.', 'CT 74177', 'PT 97110');
+  kept('CPAP device E0601; authorization 72148 requested; Patient L4-L5 stenosis', 'E0601', '72148', 'L4-L5');
+  kept('HCV RNA 2450000 IU/mL; NDC 0074379902', '2450000', '0074379902');
+  kept('MS patient; ALI after sepsis', 'MS patient', 'ALI');
+});
+
+test('a clinic can protect phrases it uses that look like names', () => {
+  const allow = ['Hoffa fat pad', 'Grace Score'];
+  assert.equal(scrub('Grace Score 120 and Hoffa fat pad edema', [], { allow }).text, 'Grace Score 120 and Hoffa fat pad edema');
+  assert.equal(scrub('Patient Grace Hoffa', [], { allow }).text, 'Patient [NAME]');
+});
+
 test('pipeline fails closed when an external provider is unreachable', async () => {
   const deid = createDeidentifier({ DEID_PROVIDER: 'presidio', PRESIDIO_ANALYZER_URL: 'http://127.0.0.1:1' });
   await assert.rejects(() => deid.deidentify('some clinical text here'), DeidError);

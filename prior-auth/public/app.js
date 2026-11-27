@@ -69,8 +69,51 @@ function toast(message) {
   toastEl.textContent = message;
   toastEl.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (toastEl.hidden = true), 3500);
+  // Long messages (usually errors) stay up long enough to read.
+  toastTimer = setTimeout(() => (toastEl.hidden = true), Math.min(9000, Math.max(3500, message.length * 70)));
 }
+
+// ---------- activity: stay signed in while working; sign out cleanly when idle ----------
+// The server signs a session out after a period without requests. Typing a long justification makes no
+// requests, so activity here sends a light ping every few minutes. When nobody has touched the page for
+// the idle period, the screen is cleared (it may show patient details typed into "Fill in & print").
+let lastActivity = Date.now();
+let lastPing = Date.now();
+let idleWarning = null;
+const PING_EVERY = 2 * 60_000;
+
+function noteActivity() {
+  lastActivity = Date.now();
+  if (idleWarning) { idleWarning.remove(); idleWarning = null; }
+  if (session && Date.now() - lastPing > PING_EVERY) api('POST', '/api/ping').catch(() => {});
+}
+for (const ev of ['keydown', 'pointerdown', 'input', 'wheel', 'touchstart']) window.addEventListener(ev, noteActivity, { capture: true, passive: true });
+
+async function idleSignOut() {
+  unsaved.clear();
+  document.getElementById('print-sheet')?.remove();
+  root.replaceChildren();
+  const minutes = session?.idleMinutes;
+  session = null;
+  await fetch('/api/logout', { method: 'POST', headers: { 'x-requested-with': 'prior-auth-app' } }).catch(() => {});
+  history.replaceState(null, '', '#/new');
+  renderLogin(`You were signed out after ${minutes} minutes without activity, to protect patient information. Unsaved changes were not kept.`);
+}
+
+setInterval(() => {
+  if (!session) return;
+  // Leave a margin before the server's own limit, since pings are only sent every few minutes.
+  const limit = Math.max(60_000, session.idleMinutes * 60_000 - PING_EVERY - 30_000);
+  const quiet = Date.now() - lastActivity;
+  if (quiet >= limit) return idleSignOut();
+  if (quiet >= limit - 60_000 && !idleWarning) {
+    const stay = h('button', { class: 'btn primary', type: 'button', onclick: noteActivity }, 'Stay signed in');
+    idleWarning = h('div', { class: 'idle-warning', role: 'alertdialog', 'aria-labelledby': 'idle-msg' },
+      h('p', { id: 'idle-msg' }, h('strong', {}, 'Still there? '), 'You will be signed out in about a minute to protect patient information.'), stay);
+    document.body.append(idleWarning);
+    stay.focus();
+  }
+}, 5000);
 
 // ---------- API ----------
 class ApiError extends Error {
@@ -82,6 +125,7 @@ class ApiError extends Error {
   }
 }
 async function api(method, path, body) {
+  lastPing = Date.now();
   let res;
   try {
     res = await fetch(path, {
@@ -161,8 +205,11 @@ function shell(active, ...content) {
       h('a', { class: 'btn ghost', href: '#/account', 'aria-current': active === 'account' || active === 'billing' ? 'page' : null }, 'Account')),
     banner(),
     h('main', { id: 'main', tabindex: '-1' }, content));
-  window.scrollTo(0, 0);
+  // Re-rendering the same page (after a save) keeps your place; moving to a new page starts at the top.
+  if (location.hash !== lastShellHash) window.scrollTo(0, 0);
+  lastShellHash = location.hash;
 }
+let lastShellHash = null;
 const loading = (text = 'Loading…') => h('div', { class: 'loading' }, h('span', { class: 'spinner' }), text);
 
 async function logout() {
@@ -473,11 +520,11 @@ async function viewNew(fromId) {
   const payerOther = h('input', { type: 'text', name: 'payer_other', maxlength: 60, placeholder: 'Insurer name', autocomplete: 'off' });
   const payerOtherWrap = h('label', { class: 'field', hidden: true }, h('span', {}, 'Insurer name'), payerOther);
   payer.addEventListener('change', () => (payerOtherWrap.hidden = payer.value !== 'Other'));
-  const plan = h('select', { name: 'plan_type', required: true }, session.planTypes.map((p) => h('option', { value: p }, p)));
+  const plan = h('select', { name: 'plan_type', required: true }, h('option', { value: '' }, 'Select plan type'), session.planTypes.map((p) => h('option', { value: p }, p)));
   const icd = h('input', { type: 'text', name: 'icd10', maxlength: 80, placeholder: 'e.g. M54.16', autocapitalize: 'characters', autocomplete: 'off' });
   const service = h('input', { type: 'text', name: 'service', maxlength: 80, placeholder: 'e.g. MRI lumbar spine without contrast', autocomplete: 'off' });
-  const text = h('textarea', { name: 'justification', maxlength: 2000, required: true, placeholder: 'Symptoms and duration, treatments already tried, relevant findings, and why this service is needed now.' });
-  const counter = h('div', { class: 'counter' }, '0 / 2000');
+  const text = h('textarea', { name: 'justification', required: true, 'aria-describedby': 'just-count', placeholder: 'Symptoms and duration, treatments already tried, relevant findings, and why this service is needed now.' });
+  const counter = h('div', { class: 'counter', id: 'just-count', 'aria-live': 'polite' }, '0 / 2,000');
 
   let urgency = 'standard';
   const urgencyBtns = ['standard', 'expedited'].map((u) =>
@@ -488,9 +535,11 @@ async function viewNew(fromId) {
 
   const check = h('div', {});
   function updateCheck() {
-    counter.textContent = `${text.value.length} / 2000`;
+    const over = text.value.length - 2000;
+    counter.textContent = over > 0 ? `${text.value.length.toLocaleString()} / 2,000 · ${over.toLocaleString()} too many, please shorten` : `${text.value.length.toLocaleString()} / 2,000`;
+    counter.classList.toggle('over', over > 0);
     const combined = [text.value, service.value, payer.value === 'Other' ? payerOther.value : ''];
-    const results = combined.map((v) => scrub(v));
+    const results = combined.map((v) => scrub(v, [], { allow: session.clinic.deidAllow }));
     const total = results.reduce((a, r) => a + r.total, 0);
     if (!text.value.trim()) return check.replaceChildren();
     if (total === 0) {
@@ -572,24 +621,36 @@ async function viewNew(fromId) {
 }
 
 // ---------- tracker ----------
-const trackerState = { status: '', q: '' };
+const trackerState = { status: '', q: '', restore: null };
 const PAGE = 50;
+// Search is for references, codes, insurers and services. Anything that looks like an identifier is
+// dropped before it is sent, so it never reaches the server or its access logs.
+const searchSafe = (value) => scrub(value).text.replace(/\[[A-Z0-9]+\]/g, ' ').replace(/\s+/g, ' ').trim();
 async function viewTracker() {
   const listWrap = h('div', {}, loading());
   const filterRow = h('div', { class: 'segmented', role: 'group', 'aria-label': 'Filter requests' });
-  const search = h('input', { type: 'search', placeholder: 'Search reference, CPT or insurer', value: trackerState.q, 'aria-label': 'Search requests' });
+  const search = h('input', { type: 'search', placeholder: 'Search reference, code, insurer or service', value: trackerState.q, 'aria-label': 'Search requests', 'aria-describedby': 'search-note' });
+  const searchNote = h('p', { class: 'muted small', id: 'search-note', hidden: true }, 'Names and other identifiers are not searchable, so they were left out of the search.');
   const exportLink = h('a', { class: 'btn', download: true }, 'Export CSV');
   let debounce;
   let items = [];
-  search.addEventListener('input', () => { clearTimeout(debounce); debounce = setTimeout(() => { trackerState.q = search.value; load(); }, 250); });
+  search.addEventListener('input', () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => {
+      trackerState.q = searchSafe(search.value);
+      searchNote.hidden = trackerState.q === search.value.trim().replace(/\s+/g, ' ');
+      load();
+    }, 250);
+  });
 
   shell('tracker',
     h('div', { class: 'page-head' },
       h('div', {}, h('h1', {}, 'Request tracker'), h('p', { class: 'muted' }, 'Every request and where it stands with the payer.')),
       h('div', { class: 'btn-row' }, exportLink, h('a', { class: 'btn primary hide-mobile', href: '#/new' }, icon('plus'), 'New request'))),
-    h('div', { class: 'card' }, h('div', { class: 'toolbar' }, filterRow, search), listWrap));
+    h('div', { class: 'card' }, h('div', { class: 'toolbar' }, filterRow, search), searchNote, listWrap));
 
-  const row = (r) => h('li', {}, h('a', { class: 'req-row', href: `#/request/${r.id}` },
+  const remember = () => { trackerState.restore = { count: items.length, scrollY: window.scrollY }; };
+  const row = (r) => h('li', {}, h('a', { class: 'req-row', href: `#/request/${r.id}`, onclick: remember },
     h('span', { class: 'title' }, `CPT ${r.cpt_code}`, r.service ? ` · ${r.service}` : ''),
     pill(r.status),
     h('span', { class: 'meta' }, h('span', { class: 'mono' }, r.ref), ` · ${r.payer} · ${ago(r.created_at)}`, r.urgency === 'expedited' ? ' · Expedited' : ''),
@@ -601,8 +662,10 @@ async function viewTracker() {
     else if (trackerState.status) params.set('status', trackerState.status);
     if (trackerState.q) params.set('q', trackerState.q);
     exportLink.href = `/api/requests.csv?${params}`;
-    params.set('limit', PAGE);
-    params.set('offset', more ? items.length : 0);
+    const restore = !more && trackerState.restore;
+    trackerState.restore = null;
+    params.set('limit', restore ? Math.min(200, Math.max(PAGE, restore.count)) : PAGE);
+    if (more && items.length) params.set('before', `${items.at(-1).created_at}|${items.at(-1).id}`);
     let data;
     try {
       data = await api('GET', `/api/requests?${params}`);
@@ -627,6 +690,7 @@ async function viewTracker() {
         ? h('div', { class: 'more' }, h('span', { class: 'muted small' }, `Showing ${items.length} of ${data.total}`),
             h('button', { class: 'btn', type: 'button', onclick: (e) => { e.currentTarget.disabled = true; load(true); } }, 'Load more'))
         : null);
+    if (restore) window.scrollTo(0, restore.scrollY);
   }
   load();
 }
@@ -662,13 +726,25 @@ async function generateDraft(r, kind) {
   }
 }
 
+// Letter edits that have not been saved yet, kept across re-renders (a status change redraws the page).
+const unsaved = new Map();
+const unsavedKey = (r, kind) => `${r.id}:${kind}`;
+
 function draftEditor(r, kind) {
   const k = KINDS[kind];
-  const area = h('textarea', { class: 'draft', maxlength: 12000, 'aria-label': `${k.title} draft`, value: r[k.text], readonly: !canWrite() });
+  const key = unsavedKey(r, kind);
+  const area = h('textarea', { class: 'draft', 'aria-label': `${k.title} draft`, value: unsaved.get(key) ?? r[k.text], readonly: !canWrite() });
+  const dirtyNote = h('span', { class: 'dirty', 'aria-live': 'polite' }, unsaved.has(key) ? 'Unsaved changes' : '');
+  area.addEventListener('input', () => {
+    if (area.value === r[k.text]) unsaved.delete(key);
+    else unsaved.set(key, area.value);
+    dirtyNote.textContent = unsaved.has(key) ? 'Unsaved changes' : '';
+  });
   const save = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
     save.disabled = true;
     try {
       const updated = await api('PUT', `/api/requests/${r.id}/${k.path}`, { draft: area.value });
+      unsaved.delete(key);
       renderRequest(updated);
       toast(updated.removedFromEdit ? `Saved. ${updated.removedFromEdit} identifier(s) were removed from your edit.` : 'Draft saved');
     } catch (err) {
@@ -688,7 +764,8 @@ function draftEditor(r, kind) {
         try { await navigator.clipboard.writeText(area.value); toast('Copied to clipboard'); }
         catch { area.select(); toast('Press Ctrl/Cmd+C to copy'); }
       } }, 'Copy'),
-      canWrite() ? h('button', { class: 'btn', type: 'button', onclick: () => { if (confirm('Replace the current draft with a new one? Your edits will be lost.')) generateDraft(r, kind); } }, 'Regenerate') : null),
+      canWrite() ? h('button', { class: 'btn', type: 'button', onclick: () => { if (confirm('Replace the current draft with a new one? Your edits will be lost.')) { unsaved.delete(key); generateDraft(r, kind); } } }, 'Regenerate') : null,
+      dirtyNote),
   ];
 }
 
@@ -767,6 +844,7 @@ function renderRequest(r) {
     try {
       renderRequest(await api('POST', `/api/requests/${r.id}/status`, { status: to, note: note.value, reason: reason.value }));
       toast(`Marked ${STATUS[to].label.toLowerCase()}`);
+      document.getElementById('status-h')?.focus();
     } catch (err) {
       button.disabled = false;
       if (err.status !== 401) toast(err.message);
@@ -821,7 +899,7 @@ function renderRequest(r) {
         h('p', { class: 'justification' }, renderScrubbed(r.justification)),
         removed ? h('p', { class: 'small muted' }, `${removed} identifier${removed > 1 ? 's were' : ' was'} removed at intake: ${describeCounts(r.redactions)}.`) : null),
       h('div', { class: 'card' },
-        h('div', { class: 'card-head' }, h('h2', {}, 'Status')),
+        h('div', { class: 'card-head' }, h('h2', { id: 'status-h', tabindex: '-1' }, 'Status')),
         h('div', { class: 'stack' },
           h('ol', { class: 'timeline' }, r.events.map((e) =>
             h('li', {}, h('strong', {}, !e.from_status ? 'Submitted as pending'
@@ -873,7 +951,7 @@ function volumeChart(stats) {
       const cx = m.left + band * i + band / 2;
       if ((n - 1 - i) % every === 0) svg.append(s('text', { class: 'axis-text', x: cx, y: H - 6, 'text-anchor': 'middle' }, fmtShort(b.start)));
       const top = y(b.count), base = y(0), r = Math.min(4, bw / 2, base - top);
-      const hit = s('rect', { class: 'band', x: m.left + band * i, y: m.top, width: band, height: ph, tabindex: 0, 'aria-label': `${label(b)}: ${b.count} requests` });
+      const hit = s('rect', { class: 'band', x: m.left + band * i, y: m.top, width: band, height: ph });
       const show = () => {
         tip.replaceChildren(h('strong', {}, b.count), ` request${b.count === 1 ? '' : 's'} · ${label(b)}`);
         tip.hidden = false;
@@ -918,7 +996,7 @@ async function viewDashboard() {
       h('button', { type: 'button', 'aria-pressed': String(dashRange === Number(days)), onclick: () => { dashRange = Number(days); load(); } }, label)));
     let st;
     try {
-      st = await api('GET', `/api/stats?range=${dashRange}`);
+      st = await api('GET', `/api/stats?range=${dashRange}&tz=${-new Date().getTimezoneOffset()}`);
     } catch (err) {
       if (err.status !== 401) body.replaceChildren(h('div', { class: 'notice error' }, err.message));
       return;
@@ -1023,6 +1101,11 @@ async function refreshSession() {
 }
 
 const act = async (fn) => { try { await fn(); } catch (err) { if (err.status !== 401) toast(err.message); } };
+/** Like act(), but shows the error next to the form, where the person is looking. */
+const inlineAct = async (errorEl, fn) => {
+  errorEl.textContent = '';
+  try { await fn(); } catch (err) { if (err.status !== 401) errorEl.textContent = err.message; }
+};
 
 function planSummary() {
   const a = session.access;
@@ -1104,12 +1187,14 @@ async function viewAccount() {
       return { input, wrap: h('label', { class: 'field' }, h('span', {}, label), h('div', { class: 'suffix' }, input, h('span', { class: 'muted' }, 'days'))) };
     };
     const fu = { standard: days('standard', 'Standard requests'), expedited: days('expedited', 'Expedited requests'), appealed: days('appealed', 'Appeals') };
+    const allow = h('textarea', { rows: 3, 'aria-describedby': 'allow-help', placeholder: 'Bruce protocol\nHoffa fat pad', value: (c.deidAllow || []).join('\n') });
     const pName = h('input', { type: 'text', maxlength: 80, placeholder: 'e.g. Dr. A. Rivera', 'aria-label': 'Provider name' });
     const pNpi = h('input', { type: 'text', inputmode: 'numeric', maxlength: 10, placeholder: '10-digit NPI', 'aria-label': 'NPI' });
+    const providerError = h('p', { class: 'field-error', role: 'alert' });
     clinicSlot.replaceChildren(h('div', { class: 'stack' },
       h('form', { class: 'stack', onsubmit: (e) => { e.preventDefault(); act(async () => {
         session.clinic = await api('PUT', '/api/clinic', {
-          name: name.value, requireMfa: requireMfa.checked,
+          name: name.value, requireMfa: requireMfa.checked, deidAllow: allow.value.split('\n'),
           followUp: { standard: Number(fu.standard.input.value), expedited: Number(fu.expedited.input.value), appealed: Number(fu.appealed.input.value) },
         });
         await refreshSession(); toast('Clinic settings saved'); viewAccount();
@@ -1118,6 +1203,8 @@ async function viewAccount() {
         h('fieldset', { class: 'plain' }, h('legend', { class: 'label' }, 'Follow-up reminders'),
           h('p', { class: 'muted small', id: 'followup-help' }, 'Flag a request for follow-up when the payer has not answered after this many days.'),
           h('div', { class: 'form-grid three' }, fu.standard.wrap, fu.expedited.wrap, fu.appealed.wrap)),
+        h('label', { class: 'field' }, h('span', {}, 'Clinical terms that are never removed ', h('span', { class: 'hint' }, '(one per line, optional)')), allow,
+          h('p', { class: 'muted small', id: 'allow-help' }, 'If a term your clinic uses is mistaken for a name, such as an eponymous test or protocol, add the whole phrase here. Never add a patient’s name.')),
         h('label', { class: 'check' }, requireMfa, h('span', {}, h('strong', {}, 'Require two-factor sign-in for everyone. '),
           h('span', { class: 'muted' }, 'Staff without it are asked to set it up the next time they open the app.'))),
         h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', type: 'submit' }, 'Save clinic settings'))),
@@ -1127,10 +1214,10 @@ async function viewAccount() {
           ? h('ul', { class: 'plain-list' }, c.providers.map((p) => h('li', {}, h('span', {}, p.name, h('span', { class: 'muted' }, ` · NPI ${p.npi}`)),
               h('button', { class: 'btn ghost', type: 'button', onclick: () => confirm(`Remove ${p.name}?`) && act(async () => { session.clinic = await api('DELETE', `/api/providers/${p.id}`); await refreshSession(); renderClinic(); }) }, 'Remove'))))
           : h('p', { class: 'muted small' }, 'No providers yet. Add one so letters can be signed without retyping.'),
-        h('form', { class: 'toolbar gap', onsubmit: (e) => { e.preventDefault(); act(async () => {
+        h('form', { class: 'toolbar gap', onsubmit: (e) => { e.preventDefault(); inlineAct(providerError, async () => {
           session.clinic = await api('POST', '/api/providers', { name: pName.value, npi: pNpi.value });
           await refreshSession(); toast('Provider added'); renderClinic();
-        }); } }, pName, pNpi, h('button', { class: 'btn', type: 'submit' }, 'Add provider')))));
+        }); } }, pName, pNpi, h('button', { class: 'btn', type: 'submit' }, 'Add provider')), providerError)));
   }
 
   const showSecret = (username, password) => secret.replaceChildren(h('div', { class: 'notice warn' }, icon('alert'),
@@ -1143,6 +1230,7 @@ async function viewAccount() {
     const who = h('input', { type: 'text', inputmode: 'email', placeholder: 'name@yourclinic.com', autocapitalize: 'none', autocomplete: 'off', spellcheck: 'false', maxlength: 254, 'aria-label': 'Email address', 'aria-describedby': 'invite-help' });
     const name = h('input', { type: 'text', placeholder: 'Their name (optional)', maxlength: 80, 'aria-label': 'Their name' });
     const role = h('select', { 'aria-label': 'Role' }, h('option', { value: 'staff' }, 'Staff'), h('option', { value: 'admin' }, 'Admin'));
+    const inviteError = h('p', { class: 'field-error', role: 'alert' });
     const path = (u, tail = '') => `/api/users/${encodeURIComponent(u.username)}${tail}`;
     const full = data.seats >= data.seatLimit;
     const statusOf = (u) => u.invitePending ? 'Invited' : u.temporaryPassword ? 'Temporary password' : u.lastLoginAt ? `Last signed in ${ago(u.lastLoginAt)}` : 'Not signed in yet';
@@ -1161,12 +1249,12 @@ async function viewAccount() {
           roleSel,
           h('div', { class: 'btn-row end' },
             u.invitePending && session.features.mail ? h('button', { class: 'btn ghost', type: 'button', onclick: () => act(async () => { await api('POST', path(u, '/invite')); toast(`Invitation sent again to ${u.email}`); }) }, 'Resend invite') : null,
-            u.invitePending ? null : h('button', { class: 'btn ghost', type: 'button', onclick: () => confirm(`Give ${u.name || u.username} a temporary password? They will be signed out and choose a new password at next sign-in.`) && act(async () => {
+            u.invitePending || me ? null : h('button', { class: 'btn ghost', type: 'button', onclick: () => confirm(`Give ${u.name || u.username} a temporary password? They will be signed out and choose a new password at next sign-in.`) && act(async () => {
               const out = await api('POST', path(u, '/reset'));
               showSecret(out.username, out.password);
               loadUsers();
             }) }, 'Reset password'),
-            u.mfaEnabled ? h('button', { class: 'btn ghost', type: 'button', onclick: () => confirm(`Reset two-factor for ${u.name || u.username}? Use this when they have lost or replaced their phone.`) && act(async () => {
+            u.mfaEnabled && !me ? h('button', { class: 'btn ghost', type: 'button', onclick: () => confirm(`Reset two-factor for ${u.name || u.username}? Use this when they have lost or replaced their phone.`) && act(async () => {
               await api('POST', path(u, '/mfa-reset'));
               if (me) await refreshSession();
               toast(`Two-factor reset for ${u.name || u.username}`);
@@ -1180,7 +1268,7 @@ async function viewAccount() {
       })),
       full
         ? h('div', { class: 'notice' }, icon('user'), h('div', {}, `All ${data.seatLimit} seats on your plan are in use. `, h('a', { href: '#/billing' }, 'Upgrade your plan'), ' to add more people.'))
-        : h('form', { class: 'stack invite', onsubmit: (e) => { e.preventDefault(); act(async () => {
+        : h('form', { class: 'stack invite', onsubmit: (e) => { e.preventDefault(); inlineAct(inviteError, async () => {
             const out = await api('POST', '/api/users', { username: who.value, name: name.value, role: role.value });
             if (out.invited) {
               secret.replaceChildren(h('div', { class: 'notice ok' }, icon('mail'), h('div', {}, out.sent ? `Invitation sent to ${out.username}. The link works for 7 days.` : `${out.username} was added, but the email could not be sent. Use “Resend invite” to try again.`)));
@@ -1189,6 +1277,7 @@ async function viewAccount() {
           }); } },
             h('p', { class: 'label' }, 'Add someone'),
             h('div', { class: 'toolbar' }, who, name, role, h('button', { class: 'btn primary', type: 'submit' }, session.features.mail ? 'Send invite' : 'Add')),
+            inviteError,
             h('p', { class: 'muted small', id: 'invite-help' }, session.features.mail
               ? 'We email them a link to choose their own password. For someone without email, enter a short username instead and you will get a temporary password to give them.'
               : 'You will get a temporary password to give them in person. They choose their own when they first sign in.')));
@@ -1392,7 +1481,22 @@ function route() {
   if (view !== 'new') history.replaceState(null, '', '#/new');
   viewNew();
 }
-window.addEventListener('hashchange', route);
+let routedHash = location.hash;
+window.addEventListener('hashchange', () => {
+  const leavingRequest = /^#\/request\/(\d+)/.exec(routedHash)?.[1];
+  const stillThere = leavingRequest && location.hash.startsWith(`#/request/${leavingRequest}`);
+  const pending = leavingRequest && !stillThere && [...unsaved.keys()].some((k) => k.startsWith(`${leavingRequest}:`));
+  if (pending && !confirm('You have unsaved changes to a letter. Leave without saving them?')) {
+    history.replaceState(null, '', routedHash);
+    return;
+  }
+  if (leavingRequest && !stillThere) for (const k of [...unsaved.keys()]) if (k.startsWith(`${leavingRequest}:`)) unsaved.delete(k);
+  routedHash = location.hash;
+  route();
+});
+window.addEventListener('beforeunload', (e) => {
+  if (unsaved.size) e.preventDefault();
+});
 
 async function start() {
   try {

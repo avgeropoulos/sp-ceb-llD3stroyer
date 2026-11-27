@@ -16,6 +16,10 @@ mkdirSync(path.dirname(dbPath), { recursive: true });
 
 const production = process.env.NODE_ENV === 'production';
 const idleMinutes = Number(process.env.SESSION_IDLE_MINUTES || 15);
+if (!Number.isFinite(idleMinutes) || idleMinutes < 1 || idleMinutes > 240) {
+  console.error(`SESSION_IDLE_MINUTES must be a number of minutes between 1 and 240 (got "${process.env.SESSION_IDLE_MINUTES}").`);
+  process.exit(1);
+}
 const store = openStore(dbPath);
 const deid = createDeidentifier();
 const drafter = createDrafter();

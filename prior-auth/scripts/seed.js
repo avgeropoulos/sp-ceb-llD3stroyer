@@ -66,7 +66,17 @@ const DAY = 86_400_000;
 const iso = (ms) => new Date(ms).toISOString();
 const now = Date.now();
 
-let clinicId = store.getUser('demo')?.clinic_id;
+// Demo data only ever goes into the demo clinic, and never into a production database.
+if (process.env.NODE_ENV === 'production' && !process.argv.includes('--force')) {
+  console.error('Refusing to add demo data with NODE_ENV=production.');
+  process.exit(1);
+}
+const existingDemo = store.getUser('demo');
+if (existingDemo && store.getClinic(existingDemo.clinic_id)?.name !== 'Demo Family Practice') {
+  console.error('A real account named "demo" already exists, so demo data was not added.');
+  process.exit(1);
+}
+let clinicId = existingDemo?.clinic_id;
 if (!clinicId) {
   clinicId = store.createClinic('Demo Family Practice');
   store.addProvider(clinicId, 'Dr. Sample Provider', '1234567893');

@@ -74,6 +74,7 @@ Without demo data, onboard a clinic and its first admin:
 npm run add-clinic -- "Riverside Family Practice" admin@riverside.example   # prints a temporary password once
 npm run add-clinic -- --list
 npm run add-user -- <email-or-username> [--admin] [--clinic <id>]  # usually done in the app instead
+npm run add-user -- <email> --reset-password [--reset-mfa]          # support: recover a locked-out admin
 npm run backup -- /path/to/encrypted/backups              # consistent snapshot, safe while running
 ```
 
@@ -191,11 +192,26 @@ browser form ──► server ──► de-identify ──► SQLite (de-identif
                                  └──► Claude ──► de-identify again ──► draft
 ```
 
-The built-in rules (`src/deid/rules.js`) follow the HIPAA Safe Harbor identifier list: names (titles,
-labelled names, common given names), dates of birth, full dates (years and durations are kept), ages 90+,
-phone/fax, email, SSN, labelled record/plan/account numbers, long bare numbers, street addresses, ZIP
-codes, URLs and IP addresses. Matches become tokens like `[NAME]`. Only counts by type are recorded,
-never the removed values.
+The built-in rules (`src/deid/rules.js`) follow the HIPAA Safe Harbor identifier list:
+
+- **Names:** after titles (Dr., MRS.), after labels ("Patient name: SMITH, JOHN", "Pt: jane doe"),
+  "Last, First" order, and common given names. Capitals, lower case, accents, apostrophes and hyphens are
+  handled (José Núñez, O'Brien, McDonald, Garcia-Lopez).
+- **Dates:** dates of birth and full dates in written and EHR forms (14-MAR-1950, 2026/03/14,
+  March 14, 2026, 3/14 after "seen on" or "MRI"). Years and durations are kept.
+- **Numbers:** Medicare Beneficiary Identifiers, labelled member/insurance/Medicaid/plan/MRN/account
+  numbers, SSNs (with dashes or spaces), phone and fax numbers, long bare numbers, and mixed letter-digit
+  IDs.
+- **Other:** ages over 89 (including "92yoM"), street addresses, ZIP codes after a city and state, emails,
+  URLs and IP addresses.
+
+The rules deliberately leave clinical content alone: eponyms (Bruce protocol, Ann Arbor stage, Tommy John
+surgery), CPT and HCPCS codes, spinal levels, doses and taper schedules, lab values and viral loads. If a
+clinic's own terminology is still mistaken for a name, an admin can list the phrase under Account ›
+Clinic settings, and it is never removed for that clinic.
+
+Matches become tokens like `[NAME]`. Only counts by type are recorded, never the removed values.
+`test/deid.test.js` holds every case found in review, plus checks that ordinary clinical text is untouched.
 
 Regex rules cannot recognise every name (an unusual surname with no title or label will get through).
 For production, add a named-entity model on top. The rules always run as well, and a provider can only
@@ -216,9 +232,15 @@ the real services here.
 
 ## Other safeguards
 
-- Sign-in required; passwords hashed with scrypt; login throttling; 15-minute idle sign-out; optional or
-  clinic-required two-factor; temporary passwords must be replaced at first sign-in; changing a password
-  signs out other devices.
+- Sign-in required; passwords hashed with scrypt (checked asynchronously, so sign-in attempts cannot stall
+  the server); attempts limited per address and per account; optional or clinic-required two-factor;
+  temporary passwords must be replaced at first sign-in; changing or resetting a password signs out other
+  devices; admins cannot use the admin reset tools on their own account.
+- Sessions end after 15 minutes without activity and after 12 hours regardless. Typing keeps a session
+  alive; a warning appears before idle sign-out, and sign-out clears the screen, including any patient
+  details typed into "Fill in & print".
+- Status changes are checked at the moment they are saved, so two people clicking at once cannot record an
+  impossible change, and parallel requests cannot exceed a clinic's daily AI limit.
 - Sessions live in the database (only a hash of the cookie token is stored), so they survive restarts.
 - Clinic isolation is enforced in the data layer and covered by tests: another clinic's request or user
   is indistinguishable from one that does not exist.
@@ -227,6 +249,13 @@ the real services here.
 - Audit log of sign-ins, views, creations, edits, exports, status and user changes (metadata only),
   readable by admins on the Account page.
 - Request bodies are never written to logs.
+
+## Known limitations
+
+- Usernames and emails are unique across the whole service, so an admin adding someone can learn that an
+  email is already registered elsewhere.
+- CSV dates are in UTC. The dashboard uses the viewer's time zone; the daily AI limit resets at midnight UTC.
+- Regex de-identification cannot recognise every name. Use Presidio or Comprehend Medical in production.
 
 ## Before real use
 

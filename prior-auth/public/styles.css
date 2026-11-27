@@ -403,3 +403,19 @@ table.data td.num { text-align: right; font-variant-numeric: tabular-nums; }
 fieldset.plain { margin-top: 4px; }
 fieldset.plain legend { margin-bottom: 2px; }
 .ops .internal-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--surface-2); font-size: 0.75rem; font-weight: 600; color: var(--text-2); }
+
+/* ---------- review fixes ---------- */
+#toast { pointer-events: none; text-align: center; }
+.counter.over { color: var(--danger-text); font-weight: 600; }
+.dirty { align-self: center; color: var(--text-2); font-size: 0.875rem; font-style: italic; }
+.idle-warning {
+  position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 30; width: min(480px, calc(100vw - 32px));
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--surface); border: 2px solid var(--warning); border-radius: 12px; padding: 14px 16px; box-shadow: 0 10px 30px rgb(0 0 0 / 20%);
+}
+.idle-warning p { margin: 0; flex: 1 1 220px; }
+h2[tabindex="-1"]:focus { outline: none; }
+@media (max-width: 719px) {
+  .req-row .meta { white-space: normal; overflow: visible; }
+  .req-row .title { white-space: normal; }
+}

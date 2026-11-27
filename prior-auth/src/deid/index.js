@@ -89,7 +89,8 @@ export function createDeidentifier(env = process.env) {
   }
 
   /** @returns {Promise<{text: string, counts: Record<string, number>, total: number}>} */
-  async function deidentify(text) {
+  /** options.allow: phrases this clinic has said must never be removed. */
+  async function deidentify(text, options = {}) {
     const input = String(text ?? '');
     if (!input.trim()) return { text: input, counts: {}, total: 0 };
     let extra = [];
@@ -100,7 +101,7 @@ export function createDeidentifier(env = process.env) {
       // Never include the input text in the error.
       throw new DeidError(`De-identification provider "${provider}" failed: ${err.message}`);
     }
-    const { text: clean, counts, total } = scrub(input, extra);
+    const { text: clean, counts, total } = scrub(input, extra, { allow: options.allow });
     return { text: clean, counts, total };
   }
 

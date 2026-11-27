@@ -205,6 +205,18 @@ test('list, paging and dashboard stats', async () => {
   assert.deepEqual(stats.denialReasons.map((d) => [d.label, d.total]), [['Medical necessity not met', 1]]);
 });
 
+test('dashboard days follow the viewer’s time zone', async () => {
+  const { computeStats } = await import('../src/stats.js');
+  const fake = { requestsSince: () => [{ created_at: '2026-03-10T02:30:00.000Z', status: 'pending', payer: 'X', cpt_code: '72148' }], statusCounts: () => ({ pending: 1, approved: 0, denied: 0, appealed: 0 }), openRequests: () => [] };
+  const now = new Date('2026-03-12T15:00:00.000Z');
+  const thresholds = { standard: 7, expedited: 3, appealed: 30 };
+  // 02:30 UTC on the 10th is 9:30pm on the 9th in New York (UTC-5).
+  const ny = computeStats(fake, 1, 30, thresholds, now, -300);
+  assert.equal(ny.series.find((b) => b.count === 1).start, '2026-03-09');
+  const utc = computeStats(fake, 1, 30, thresholds, now, 0);
+  assert.equal(utc.series.find((b) => b.count === 1).start, '2026-03-10');
+});
+
 test('follow-up flags overdue open requests', async () => {
   const old = new Date(Date.now() - 9 * 86_400_000).toISOString();
   store.db.prepare("UPDATE status_events SET at = ? WHERE request_id = (SELECT id FROM requests WHERE cpt_code = '73721')").run(old);

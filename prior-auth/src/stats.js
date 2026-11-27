@@ -25,15 +25,20 @@ function top(rows, key, n = 5) {
   return [...map.values()].sort((a, b) => b.total - a.total || a.label.localeCompare(b.label)).slice(0, n);
 }
 
-export function computeStats(store, clinicId, rangeDays, thresholds, nowDate = new Date()) {
-  const today = startOfDay(nowDate);
+/**
+ * tzOffsetMinutes: the viewer's offset from UTC (e.g. -300 for US Eastern in winter), so days
+ * start at local midnight and a request made at 9pm counts on the day the clinic made it.
+ */
+export function computeStats(store, clinicId, rangeDays, thresholds, nowDate = new Date(), tzOffsetMinutes = 0) {
+  const shift = tzOffsetMinutes * 60_000;
+  const today = startOfDay(new Date(nowDate.getTime() + shift)) - shift;
   const bucketDays = rangeDays <= 31 ? 1 : 7;
   const bucketCount = Math.ceil(rangeDays / bucketDays);
   const start = today - (bucketCount * bucketDays - 1) * DAY;
   const rows = store.requestsSince(clinicId, new Date(start).toISOString());
 
   const series = Array.from({ length: bucketCount }, (_, i) => ({
-    start: new Date(start + i * bucketDays * DAY).toISOString().slice(0, 10),
+    start: new Date(start + i * bucketDays * DAY + shift).toISOString().slice(0, 10),
     count: 0,
   }));
   const byStatus = { pending: 0, approved: 0, denied: 0, appealed: 0 };
