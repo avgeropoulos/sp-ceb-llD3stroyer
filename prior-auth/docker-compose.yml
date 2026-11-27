@@ -10,6 +10,18 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       DEID_PROVIDER: ${DEID_PROVIDER:-rules}
       PRESIDIO_ANALYZER_URL: ${PRESIDIO_ANALYZER_URL:-}
+      APP_URL: ${APP_URL:?set APP_URL to the public https address}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PRICE_STARTER: ${STRIPE_PRICE_STARTER:-}
+      STRIPE_PRICE_PRACTICE: ${STRIPE_PRICE_PRACTICE:-}
+      STRIPE_PRICE_GROUP: ${STRIPE_PRICE_GROUP:-}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      TERMS_URL: ${TERMS_URL:-}
+      PRIVACY_URL: ${PRIVACY_URL:-}
+      BAA_URL: ${BAA_URL:-}
     volumes:
       - prior-auth-data:/data   # put this volume on encrypted storage
 volumes:

@@ -1,8 +1,9 @@
 # Prior Auth Desk
 
-A HIPAA-conscious prior authorization workspace for small outpatient clinics. Staff enter a CPT code, the
-insurer and a short clinical justification; the app strips identifiers, drafts a medical-necessity letter,
-and tracks each request through to a decision.
+A HIPAA-conscious prior authorization workspace for small outpatient clinics, built to be sold as a
+monthly subscription. Staff enter a CPT code, the insurer and a short clinical justification; the app
+strips identifiers, drafts a medical-necessity letter, and tracks each request through to a decision.
+Clinics sign themselves up for a free trial, pay through Stripe, and invite their own staff.
 
 > **Demo data only.** `npm run seed` creates synthetic requests. Do not load real patient data until the
 > items under [Before real use](#before-real-use) are done. This software supports a compliance programme;
@@ -29,7 +30,7 @@ and tracks each request through to a decision.
    counted on the dashboard.
 8. **Fill in & print** – staff complete the `[PLACEHOLDERS]` (patient name, date of birth, member ID) in
    the browser and print or save as PDF. Those values are merged client-side only and are never sent to
-   the server. Provider name, NPI and clinic name are remembered in that browser for convenience.
+   the server. Provider name, NPI and clinic name come from the clinic profile.
 9. **Account and admin** – change password; admins add or remove staff, reset passwords and read the
    audit log.
 10. **CSV export** – the tracker's current filter as a de-identified spreadsheet (no justification text).
@@ -38,7 +39,22 @@ and tracks each request through to a decision.
 12. **Two-factor sign-in** – authenticator-app codes (TOTP). A clinic admin can require it for everyone
     and reset it for a lost phone.
 13. **Corrections** – the last status change can be undone with a reason; the original stays in the history.
-14. **Clinic profile** – clinic name and a provider list (name, NPI) that prefill letters.
+14. **Clinic profile** – clinic name, provider list (name, NPI) that prefills letters, and the clinic's own
+    follow-up reminder days.
+15. **Self-serve signup** – a public landing page with live pricing; a clinic signs up, accepts the terms
+    and Business Associate Agreement, and starts a free trial with no card.
+16. **Plans and billing** – Starter, Practice and Group plans with seat, monthly-request and daily-AI
+    limits; Stripe Checkout to subscribe and the Stripe Customer Portal to change plan, update a card or
+    cancel. When a trial ends or a subscription lapses the clinic becomes read-only: it can still sign in,
+    view, print and export everything.
+17. **Email** – staff invitations, password reset and email confirmation. No request content or patient
+    details are ever put in an email.
+18. **Getting started** – a checklist for new clinic admins, trial and payment banners, an in-app help
+    page, and "Start a similar request" for repeat services.
+19. **Operator console** – for your company: every customer clinic with plan, status, seats, request
+    counts, last sign-in and revenue, plus plan changes, trial extensions and clinic deletion. Operators
+    never see request content, and every change appears in the customer's own activity log.
+20. **Full data export** – admins download everything their clinic stored as JSON, at any time.
 
 ## Run it
 
@@ -55,9 +71,9 @@ npm test
 Without demo data, onboard a clinic and its first admin:
 
 ```bash
-npm run add-clinic -- "Riverside Family Practice" jsmith   # prints a temporary password once
+npm run add-clinic -- "Riverside Family Practice" admin@riverside.example   # prints a temporary password once
 npm run add-clinic -- --list
-npm run add-user -- <username> [--admin] [--clinic <id>]   # usually done in the app instead
+npm run add-user -- <email-or-username> [--admin] [--clinic <id>]  # usually done in the app instead
 npm run backup -- /path/to/encrypted/backups              # consistent snapshot, safe while running
 ```
 
@@ -65,7 +81,8 @@ npm run backup -- /path/to/encrypted/backups              # consistent snapshot,
 
 ```bash
 docker compose up -d --build
-docker compose exec app node scripts/add-clinic.js "Riverside Family Practice" jsmith
+docker compose exec app node scripts/add-clinic.js "Your Company" you@yourcompany.example
+docker compose exec app node scripts/add-operator.js you@yourcompany.example
 ```
 
 The container listens on port 3000, stores its database in the `/data` volume and exposes `GET /healthz`.
@@ -85,9 +102,86 @@ environment this was developed in, so build and smoke-test them before relying o
 | `DB_PATH` | `data/prior-auth.db` | SQLite file. |
 | `PORT` / `HOST` | `3000` / `127.0.0.1` | Listen address. |
 | `SESSION_IDLE_MINUTES` | `15` | Automatic sign-out after inactivity. |
-| `AI_DAILY_LIMIT_PER_CLINIC` | `200` | AI drafts per clinic per day; beyond it, drafts use the template. |
+| `AI_DAILY_LIMIT_PER_CLINIC` | plan limit | Overrides every plan's AI drafts per day; beyond it, drafts use the template. |
+| `APP_URL` | `http://localhost:PORT` | Public address of the app, used in email links and Stripe redirects. Required in production. |
+| `SIGNUP_ENABLED` | `1` | `0` turns off self-serve signup (clinics are then created with `add-clinic`). |
+| `LANDING_PAGE` | `1` | `0` sends `/` straight to the app instead of the marketing page. |
+| `TRIAL_DAYS` | `14` | Length of the free trial. |
+| `PRICE_STARTER` / `_PRACTICE` / `_GROUP` | `99` / `249` / `599` | Monthly prices shown on the landing and billing pages (dollars). |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | unset | Turn on online billing. |
+| `STRIPE_PRICE_STARTER` / `_PRACTICE` / `_GROUP` | unset | Stripe Price IDs for each plan. |
+| `SMTP_URL`, `MAIL_FROM` | unset | Turn on email. `SMTP_URL=console` prints emails to the log (development only). |
+| `SUPPORT_EMAIL` | unset | Shown to customers for help and plan changes. |
+| `TERMS_URL`, `PRIVACY_URL`, `BAA_URL` | built-in placeholders | Your legal documents. |
+| `OPERATOR_MFA_OPTIONAL` | `0` | `1` lets operators open the console without two-factor (development only). |
 | `FOLLOWUP_DAYS_STANDARD` / `_EXPEDITED` / `_APPEAL` | `7` / `3` / `30` | Days an open request waits before it is flagged for follow-up. |
 | `NODE_ENV=production` | – | Secure cookies and HSTS. Serve behind HTTPS; set `TRUST_PROXY=1` behind a reverse proxy. |
+
+## Running it as a subscription business
+
+### Plans
+
+Plans live in `src/plans.js`. The defaults are a starting point, not a pricing recommendation:
+
+| Plan | Price shown | Staff accounts | Requests a month | AI drafts a day |
+|---|---|---|---|---|
+| Starter | $99 | 3 | 100 | 50 |
+| Practice | $249 | 10 | 500 | 200 |
+| Group | $599 | 40 | 2,500 | 1,000 |
+
+Trials get the Practice limits. Change the numbers in `src/plans.js`; change the displayed prices with
+`PRICE_<PLAN>`. What customers are actually charged is whatever the Stripe Price says, so keep the two in
+step.
+
+### Stripe
+
+1. In Stripe, create one product per plan with a monthly recurring price. Put the price IDs in
+   `STRIPE_PRICE_STARTER`, `STRIPE_PRICE_PRACTICE` and `STRIPE_PRICE_GROUP`.
+2. Add a webhook endpoint at `https://<your domain>/webhooks/stripe` for the events
+   `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated` and
+   `customer.subscription.deleted`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+3. Turn on the Customer Portal (Settings › Billing › Customer portal) and allow plan switching between
+   your three prices, card updates and cancellation.
+4. Set `STRIPE_SECRET_KEY` and `APP_URL`.
+
+Only the clinic's name and the admin's email go to Stripe. Each webhook is verified, applied once, and
+recorded in the clinic's activity log. Without Stripe configured, the billing page tells customers to
+email `SUPPORT_EMAIL`, and you set their plan from the operator console.
+
+**Tested:** checkout and portal requests are tested against a stub; webhook handling is tested with
+Stripe-signed payloads. Nothing here has talked to a live Stripe account, so run a test-mode purchase,
+plan change, failed payment and cancellation before launch.
+
+### Email
+
+Set `SMTP_URL` (any SMTP provider, for example `smtps://user:pass@smtp.example.com:465`) and
+`MAIL_FROM`. Without email, staff are added with a temporary password shown once, and "Forgot password"
+tells people to ask their clinic admin.
+
+### Operators
+
+Operators are people at your company. Create a clinic for your company, then grant operator access:
+
+```bash
+npm run add-clinic -- "Your Company" you@yourcompany.example
+npm run add-operator -- you@yourcompany.example
+```
+
+Sign in, turn on two-factor sign-in (required), and open Account › Operator console. Clinics containing an
+operator are labelled as your company and left out of revenue figures.
+
+### Before you sell it
+
+- **Legal documents.** `/legal/terms`, `/legal/privacy` and `/legal/baa` are placeholders that say so.
+  Have counsel draft your Terms of Service, Privacy Policy and Business Associate Agreement, and point
+  `TERMS_URL`, `PRIVACY_URL` and `BAA_URL` at them. Signup records who accepted and when.
+- **Your own BAAs.** You will be a business associate of every clinic. You need BAAs with each
+  subprocessor that could touch their data: hosting, backups, and the AI provider. Confirm with Anthropic
+  that your API account is covered by a BAA before real requests are sent for drafting; until then, run with
+  `AI_DISABLED=1` or leave `ANTHROPIC_API_KEY` unset.
+- **Marketing copy.** The landing page avoids claiming "HIPAA compliant" or any certification. Keep it
+  that way unless you have something specific to point to.
+- **Prices and limits.** Review `src/plans.js` against your costs, especially AI usage per plan.
 
 ## How de-identification works
 
@@ -157,9 +251,8 @@ When to move on, and to what:
 - **More than one app server, or managed backups/failover** – move the store to Postgres. All SQL lives in
   `src/store.js` behind a small interface, so that is the only file to port (its methods would become
   async). The login throttle is in memory per process and would move to the database at the same time.
-- **Onboarding without the command line** – add a platform-operator console for creating clinics; today
-  that is `npm run add-clinic`.
-- **Larger organisations** – SSO (SAML/OIDC), and billing or plan limits per clinic.
+- **Larger organisations** – SSO (SAML/OIDC), multiple locations per account, and annual billing.
+- **Usage-based pricing** – the monthly request and AI counts are already tracked per clinic.
 
 ## Layout
 
@@ -172,8 +265,12 @@ src/store.js         SQLite schema and queries
 src/stats.js         dashboard aggregation
 src/followup.js      follow-up thresholds
 src/totp.js          two-factor codes (RFC 6238)
+src/plans.js         plans, limits and what a clinic may do right now
+src/billing.js       Stripe checkout, portal and webhooks
+src/mailer.js        email and message templates
+src/site.js          landing page and legal pages
 public/              front end (vanilla JS, no build step)
-scripts/             seed data, add-clinic, add-user, backup
+scripts/             seed data, add-clinic, add-user, add-operator, backup
 Dockerfile, docker-compose.yml
 test/                node:test suites
 ```

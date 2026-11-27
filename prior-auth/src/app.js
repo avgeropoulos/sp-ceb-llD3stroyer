@@ -1,5 +1,6 @@
 import express from 'express';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import QRCode from 'qrcode';
@@ -9,6 +10,9 @@ import { computeStats } from './stats.js';
 import { followUpThresholds, waiting } from './followup.js';
 import { templateAppeal, templateDraft } from './ai.js';
 import { generateSecret, otpauthUri, verifyCode } from './totp.js';
+import { PLAN_KEYS, STATUSES as SUB_STATUSES, TRIAL_PLAN, accessFor, loadPlans, trialDays } from './plans.js';
+import { templates as mail } from './mailer.js';
+import { renderLanding, renderLegal } from './site.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -28,6 +32,8 @@ export const DENIAL_REASONS = [
 ];
 const RANGES = [30, 90, 180, 365];
 const USERNAME_RE = /^[a-z0-9._-]{3,32}$/;
+const EMAIL_RE = /^[^\s@]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24}$/;
+const isEmail = (s) => s.length <= 254 && EMAIL_RE.test(s);
 
 // CPT Category I (5 digits), Category II/III (4 digits + F/T), PLA (4 digits + U), HCPCS Level II (letter + 4 digits)
 const CPT_RE = /^(?:\d{5}|\d{4}[FTU]|[A-V]\d{4})$/;
@@ -35,6 +41,7 @@ const ICD10_RE = /^[A-TV-Z]\d[0-9A-Z](?:\.[0-9A-Z]{1,4})?$/;
 
 const SESSION_COOKIE = 'pa_session';
 const DAY = 86_400_000;
+const HOUR = 3_600_000;
 
 class HttpError extends Error {
   constructor(status, message, extra) {
@@ -53,12 +60,39 @@ function parseCookies(header = '') {
   return out;
 }
 
-export function createApp({ store, deid, drafter, config = {} }) {
+const disabledBilling = { enabled: false, availablePlans: [] };
+const disabledMailer = { enabled: false, send: async () => false };
+
+/** Simple fixed-window limiter, per key. */
+function limiter(max, windowMs) {
+  const hits = new Map();
+  return (key) => {
+    const now = Date.now();
+    const entry = hits.get(key);
+    if (!entry || entry.resetAt <= now) {
+      hits.set(key, { count: 1, resetAt: now + windowMs });
+      if (hits.size > 10_000) for (const [k, v] of hits) if (v.resetAt <= now) hits.delete(k);
+      return true;
+    }
+    entry.count++;
+    return entry.count <= max;
+  };
+}
+
+export function createApp({ store, deid, drafter, billing = disabledBilling, mailer = disabledMailer, config = {} }) {
   const idleMs = (config.sessionIdleMinutes ?? 15) * 60_000;
   const secureCookies = config.secureCookies ?? false;
-  const thresholds = config.followUp ?? followUpThresholds({});
-  const aiDailyLimit = config.aiDailyLimit ?? 200;
+  const defaultThresholds = config.followUp ?? followUpThresholds({});
+  const plans = config.plans ?? loadPlans({});
+  const trialLength = config.trialDays ?? trialDays({});
+  const appUrl = (config.appUrl || 'http://localhost:3000').replace(/\/$/, '');
+  const signupEnabled = config.signupEnabled ?? true;
+  const supportEmail = config.supportEmail || null;
+  const operatorMfaRequired = config.operatorMfaRequired ?? true;
+  const legal = config.legal ?? {};
   const loginAttempts = new Map(); // key -> { count, resetAt }
+  const signupLimit = limiter(5, HOUR);
+  const emailLimit = limiter(5, HOUR);
 
   const app = express();
   app.disable('x-powered-by');
@@ -86,6 +120,43 @@ export function createApp({ store, deid, drafter, config = {} }) {
     }
   });
 
+  // ---------- Stripe webhooks (raw body for signature verification; must precede the JSON parser) ----------
+  app.post('/webhooks/stripe', express.raw({ type: '*/*', limit: '1mb' }), (req, res) => {
+    if (!billing.enabled) return res.status(404).json({ error: 'Not found' });
+    let change;
+    try {
+      change = billing.parseWebhook(req.body, req.get('stripe-signature'));
+    } catch {
+      return res.status(400).json({ error: 'Invalid signature' });
+    }
+    if (!change) return res.json({ received: true });
+    if (!store.recordWebhook(change.eventId)) return res.json({ received: true, duplicate: true });
+
+    const clinic = (change.clinicId && store.getClinic(change.clinicId)) || store.findClinicByCustomer(change.customerId);
+    if (!clinic) {
+      console.error(`[billing] webhook ${change.eventId} matched no clinic`);
+      return res.json({ received: true });
+    }
+    if (change.kind === 'checkout') {
+      store.updateSubscription(clinic.id, { customerId: change.customerId, subscriptionId: change.subscriptionId, status: 'active' });
+      store.audit(clinic.id, 'billing', 'subscription_started');
+    } else {
+      // A late event about an older, replaced subscription must not cancel the current one.
+      const stale = clinic.stripe_subscription_id && clinic.stripe_subscription_id !== change.subscriptionId;
+      if (!stale) {
+        store.updateSubscription(clinic.id, {
+          customerId: change.customerId,
+          subscriptionId: change.subscriptionId,
+          status: change.status ?? undefined,
+          plan: change.plan ?? undefined,
+          currentPeriodEnd: change.currentPeriodEnd ?? undefined,
+        });
+        store.audit(clinic.id, 'billing', 'subscription_updated', null, `${change.status ?? 'unchanged'} ${change.plan ?? ''}`.trim());
+      }
+    }
+    res.json({ received: true });
+  });
+
   app.use(express.json({ limit: '32kb' }));
 
   // State-changing API calls must come from our own front end (SameSite=Strict cookie + custom header).
@@ -103,8 +174,21 @@ export function createApp({ store, deid, drafter, config = {} }) {
     res.append('Set-Cookie', attrs.join('; '));
   }
 
+  function startSession(res, user) {
+    const token = randomBytes(32).toString('hex');
+    store.createSession(token, user.username);
+    store.markLogin(user.username);
+    setSessionCookie(res, token, 12 * 3600);
+  }
+
   /** What the user must do before using the app: change a temporary password, or set up two-factor. */
   const gateFor = (user, clinic) => (user.must_change_password ? 'password' : clinic.require_mfa && !user.totp_enabled ? 'mfa' : null);
+
+  const thresholdsFor = (clinic) => ({
+    standard: clinic.followup_standard ?? defaultThresholds.standard,
+    expedited: clinic.followup_expedited ?? defaultThresholds.expedited,
+    appealed: clinic.followup_appeal ?? defaultThresholds.appealed,
+  });
 
   function loadSession(req) {
     const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
@@ -112,20 +196,27 @@ export function createApp({ store, deid, drafter, config = {} }) {
     const session = store.getSession(token);
     if (!session) return null;
     const user = Date.now() - session.last_seen > idleMs ? null : store.getUser(session.username);
-    if (!user) {
+    const clinic = user && store.getClinic(user.clinic_id);
+    if (!user || !clinic) {
       store.deleteSession(token);
       return null;
     }
     if (Date.now() - session.last_seen > 30_000) store.touchSession(token);
-    const clinic = store.getClinic(user.clinic_id);
-    return { token, record: user, clinic, user: { username: user.username, role: user.role, clinicId: user.clinic_id }, gate: gateFor(user, clinic) };
+    return {
+      token,
+      record: user,
+      clinic,
+      access: accessFor(clinic, plans),
+      user: { username: user.username, role: user.role, clinicId: user.clinic_id },
+      gate: gateFor(user, clinic),
+    };
   }
 
   // requireSession: signed in. requireAuth: signed in AND nothing outstanding (password change / 2FA setup).
   function requireSession(req, res, next) {
     const s = loadSession(req);
     if (!s) return next(new HttpError(401, 'Sign in required'));
-    Object.assign(req, { user: s.user, userRecord: s.record, clinic: s.clinic, gate: s.gate, sessionToken: s.token });
+    Object.assign(req, { user: s.user, userRecord: s.record, clinic: s.clinic, access: s.access, gate: s.gate, sessionToken: s.token });
     next();
   }
   function requireAuth(req, res, next) {
@@ -142,16 +233,78 @@ export function createApp({ store, deid, drafter, config = {} }) {
       next();
     });
   }
+  const READONLY_MESSAGES = {
+    trial_ended: 'Your free trial has ended. Choose a plan to keep creating requests. You can still view and export everything.',
+    canceled: 'Your subscription has ended. Choose a plan to keep creating requests. You can still view and export everything.',
+    suspended: 'This account is paused. Contact support to restore it. You can still view and export everything.',
+  };
+  // Changes to requests need an active trial or subscription. Viewing and exporting never do.
+  function requireWritable(req, res, next) {
+    requireAuth(req, res, (err) => {
+      if (err) return next(err);
+      if (req.access.mode !== 'full') {
+        return next(new HttpError(402, READONLY_MESSAGES[req.access.reason] || READONLY_MESSAGES.canceled, { readonly: req.access.reason }));
+      }
+      next();
+    });
+  }
+  function requireOperator(req, res, next) {
+    requireAuth(req, res, (err) => {
+      if (err) return next(err);
+      if (!req.userRecord.is_operator) return next(new HttpError(404, 'Not found'));
+      if (operatorMfaRequired && !req.userRecord.totp_enabled) {
+        return next(new HttpError(403, 'Turn on two-factor sign-in on your account to use the operator console.'));
+      }
+      next();
+    });
+  }
   const audit = (req, action, ref = null, detail = null) => store.audit(req.user.clinicId, req.user.username, action, ref, detail);
+  const monthStart = () => {
+    const d = new Date();
+    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString();
+  };
+  const dayStart = () => new Date(Math.floor(Date.now() / DAY) * DAY).toISOString();
+  const aiLimitFor = (access) => config.aiDailyLimit ?? access.limits.aiDraftsPerDay;
+
+  function usageFor(clinic, access) {
+    return {
+      seats: store.seatCount(clinic.id),
+      seatLimit: access.limits.seats,
+      requestsThisMonth: store.countCreatedSince(clinic.id, monthStart()),
+      requestLimit: access.limits.requestsPerMonth,
+      aiToday: store.aiDraftsSince(clinic.id, dayStart()),
+      aiLimit: aiLimitFor(access),
+    };
+  }
+
+  const validPassword = (pw) => typeof pw === 'string' && pw.length >= 12 && pw.length <= 200;
+  const PASSWORD_RULE = 'Use a password of at least 12 characters. A short phrase is easiest to remember.';
+
+  // ---------- public ----------
+  const publicPlans = () => PLAN_KEYS.map((k) => {
+    const p = plans[k];
+    return { key: k, name: p.name, blurb: p.blurb, price: p.price, seats: p.seats, requestsPerMonth: p.requestsPerMonth, recommended: Boolean(p.recommended) };
+  });
+
+  app.get('/api/public', (req, res) => {
+    res.json({
+      signupEnabled,
+      trialDays: trialLength,
+      plans: publicPlans(),
+      mailEnabled: mailer.enabled,
+      supportEmail,
+      legal: { terms: '/legal/terms', privacy: '/legal/privacy', baa: '/legal/baa' },
+    });
+  });
 
   app.post('/api/login', (req, res) => {
-    const username = String(req.body?.username ?? '').trim().toLowerCase();
+    const login = String(req.body?.username ?? '').trim().toLowerCase().slice(0, 254);
     const password = String(req.body?.password ?? '');
     const code = String(req.body?.code ?? '').trim();
-    const key = `${req.ip}|${username}`;
+    const key = `${req.ip}|${login}`;
     const attempt = loginAttempts.get(key);
     if (attempt && attempt.resetAt > Date.now() && attempt.count >= 5) {
-      throw new HttpError(429, 'Too many attempts. Try again in a few minutes.');
+      throw new HttpError(429, 'Too many attempts. Wait 15 minutes, or use "Forgot password".');
     }
     const fail = (message, extra) => {
       const fresh = !attempt || attempt.resetAt <= Date.now();
@@ -160,10 +313,10 @@ export function createApp({ store, deid, drafter, config = {} }) {
       throw new HttpError(401, message, extra);
     };
 
-    const user = username ? store.getUser(username) : null;
-    if (!user || !verifyPassword(password, user.pw_hash)) {
+    const user = login ? store.getUserByLogin(login) : null;
+    if (!user || user.invite_pending || !verifyPassword(password, user.pw_hash)) {
       if (user) store.audit(user.clinic_id, user.username, 'login_failed');
-      fail('Incorrect username or password');
+      fail('That email or password is not right. Check for typos, or use "Forgot password".');
     }
     if (user.totp_enabled) {
       // The password was right; ask for the code without counting it as a failure.
@@ -171,14 +324,12 @@ export function createApp({ store, deid, drafter, config = {} }) {
       const step = verifyCode(user.totp_secret, code, { lastStep: user.totp_last_step });
       if (!step) {
         store.audit(user.clinic_id, user.username, 'login_failed', null, 'bad_code');
-        fail('That code is not valid. Check your authenticator app and try again.', { mfaRequired: true });
+        fail('That code did not work. Codes change every 30 seconds; enter the one showing now.', { mfaRequired: true });
       }
       store.setTotp(user.username, { secret: user.totp_secret, enabled: true, lastStep: step });
     }
     loginAttempts.delete(key);
-    const token = randomBytes(32).toString('hex');
-    store.createSession(token, user.username);
-    setSessionCookie(res, token, 12 * 3600);
+    startSession(res, user);
     store.audit(user.clinic_id, user.username, 'login');
     res.json({ username: user.username, role: user.role });
   });
@@ -193,12 +344,129 @@ export function createApp({ store, deid, drafter, config = {} }) {
     res.json({ ok: true });
   });
 
-  const clinicView = (clinic) => ({ name: clinic.name, requireMfa: Boolean(clinic.require_mfa), providers: store.listProviders(clinic.id) });
+  // Self-serve signup: a new clinic on a free trial, with its first admin signed in.
+  app.post('/api/signup', (req, res) => {
+    if (!signupEnabled) throw new HttpError(404, 'Not found');
+    if (!signupLimit(req.ip)) throw new HttpError(429, 'Too many sign-ups from this network. Try again later.');
+    const clinicName = String(req.body?.clinicName ?? '').trim().slice(0, 80);
+    const name = String(req.body?.name ?? '').trim().slice(0, 80);
+    const email = String(req.body?.email ?? '').trim().toLowerCase();
+    const password = req.body?.password;
+    const errors = {};
+    if (clinicName.length < 2) errors.clinicName = 'Enter your clinic or practice name.';
+    if (name.length < 2) errors.name = 'Enter your name.';
+    if (!isEmail(email)) errors.email = 'Enter a valid work email address.';
+    if (!validPassword(password)) errors.password = PASSWORD_RULE;
+    if (req.body?.acceptTerms !== true) errors.acceptTerms = 'Please accept the terms to continue.';
+    if (Object.keys(errors).length) throw new HttpError(400, 'Please fix the highlighted fields.', { fields: errors });
+    if (store.emailInUse(email)) {
+      throw new HttpError(409, 'An account with this email already exists. Sign in, or use "Forgot password".', { fields: { email: 'Already registered.' } });
+    }
+
+    const clinicId = store.createClinic(clinicName, {
+      plan: TRIAL_PLAN,
+      status: 'trialing',
+      trialEndsAt: new Date(Date.now() + trialLength * DAY).toISOString(),
+      termsAcceptedBy: email,
+    });
+    store.addUser(clinicId, email, password, 'admin', { email, displayName: name });
+    const user = store.getUser(email);
+    store.audit(clinicId, email, 'clinic_signup', null, 'terms_and_baa_accepted');
+    if (mailer.enabled) {
+      const token = store.createToken('verify', email, 3 * DAY);
+      mailer.send({ to: email, ...mail.verify({ clinicName, link: `${appUrl}/app#/verify/${token}` }) });
+    }
+    startSession(res, user);
+    res.status(201).json({ ok: true });
+  });
+
+  // Checking a link before showing its form. POST keeps the token out of URLs and logs.
+  app.post('/api/tokens/check', (req, res) => {
+    const kind = String(req.body?.kind ?? '');
+    if (!['invite', 'reset', 'verify'].includes(kind)) throw new HttpError(400, 'Unknown link');
+    const row = store.peekToken(req.body?.token, kind);
+    const user = row && store.getUser(row.username);
+    if (!user) return res.json({ valid: false });
+    res.json({ valid: true, username: user.username, clinicName: store.getClinic(user.clinic_id)?.name });
+  });
+
+  app.post('/api/password/forgot', (req, res) => {
+    if (!mailer.enabled) return res.json({ ok: true, mailEnabled: false });
+    if (!emailLimit(req.ip)) throw new HttpError(429, 'Too many requests. Try again later.');
+    const user = store.getUserByLogin(String(req.body?.email ?? '').slice(0, 254));
+    if (user?.email && !user.invite_pending) {
+      const token = store.createToken('reset', user.username, HOUR);
+      mailer.send({ to: user.email, ...mail.reset({ link: `${appUrl}/app#/reset/${token}` }) });
+      store.audit(user.clinic_id, user.username, 'password_reset_requested');
+    }
+    // Same answer whether or not the account exists.
+    res.json({ ok: true, mailEnabled: true });
+  });
+
+  app.post('/api/password/reset', (req, res) => {
+    if (!validPassword(req.body?.password)) throw new HttpError(400, PASSWORD_RULE);
+    const row = store.useToken(req.body?.token, 'reset');
+    const user = row && store.getUser(row.username);
+    if (!user) throw new HttpError(400, 'This link has expired or was already used. Ask for a new one from the sign-in page.');
+    store.setPassword(user.username, req.body.password);
+    store.markEmailVerified(user.username);
+    store.deleteUserSessions(user.username);
+    store.audit(user.clinic_id, user.username, 'password_reset_by_email');
+    res.json({ ok: true });
+  });
+
+  app.post('/api/invite/accept', (req, res) => {
+    if (!validPassword(req.body?.password)) throw new HttpError(400, PASSWORD_RULE);
+    const row = store.useToken(req.body?.token, 'invite');
+    const user = row && store.getUser(row.username);
+    if (!user || !user.invite_pending) throw new HttpError(400, 'This invitation has expired or was already used. Ask your clinic admin to send a new one.');
+    store.acceptInvite(user.username, req.body.password);
+    store.audit(user.clinic_id, user.username, 'invite_accepted');
+    startSession(res, store.getUser(user.username));
+    res.json({ ok: true });
+  });
+
+  app.post('/api/email/verify', (req, res) => {
+    const row = store.useToken(req.body?.token, 'verify');
+    if (!row) throw new HttpError(400, 'This link has expired or was already used.');
+    store.markEmailVerified(row.username);
+    res.json({ ok: true });
+  });
+
+  const clinicView = (clinic) => ({
+    name: clinic.name,
+    requireMfa: Boolean(clinic.require_mfa),
+    providers: store.listProviders(clinic.id),
+    followUp: thresholdsFor(clinic),
+  });
 
   app.get('/api/session', requireSession, (req, res) => {
+    const u = req.userRecord;
+    const isAdmin = u.role === 'admin';
+    const { limits, ...access } = req.access;
     res.json({
-      user: { username: req.user.username, role: req.user.role, mfaEnabled: Boolean(req.userRecord.totp_enabled) },
+      user: {
+        username: u.username,
+        displayName: u.display_name,
+        email: u.email,
+        emailVerified: Boolean(u.email_verified_at),
+        role: u.role,
+        mfaEnabled: Boolean(u.totp_enabled),
+        isOperator: Boolean(u.is_operator),
+      },
       clinic: clinicView(req.clinic),
+      access,
+      onboarding: isAdmin
+        ? {
+            providers: store.listProviders(req.clinic.id).length > 0,
+            team: store.seatCount(req.clinic.id) > 1,
+            mfa: Boolean(u.totp_enabled),
+            firstRequest: store.countRequests(req.clinic.id) > 0,
+            plan: req.clinic.sub_status !== 'trialing',
+          }
+        : null,
+      features: { billing: billing.enabled, mail: mailer.enabled },
+      supportEmail,
       gate: req.gate,
       idleMinutes: idleMs / 60_000,
       payers: PAYERS,
@@ -206,10 +474,20 @@ export function createApp({ store, deid, drafter, config = {} }) {
       statuses: STATUSES,
       transitions: TRANSITIONS,
       denialReasons: DENIAL_REASONS,
-      followUpDays: thresholds,
+      followUpDays: thresholdsFor(req.clinic),
       ai: { enabled: drafter.enabled },
       deidProvider: deid.provider,
     });
+  });
+
+  app.post('/api/email/verify/resend', requireSession, (req, res) => {
+    const u = req.userRecord;
+    if (!mailer.enabled || !u.email) throw new HttpError(400, 'Email is not set up on this server.');
+    if (u.email_verified_at) return res.json({ ok: true });
+    if (!emailLimit(`verify|${u.username}`)) throw new HttpError(429, 'Please wait before asking again.');
+    const token = store.createToken('verify', u.username, 3 * DAY);
+    mailer.send({ to: u.email, ...mail.verify({ clinicName: req.clinic.name, link: `${appUrl}/app#/verify/${token}` }) });
+    res.json({ ok: true });
   });
 
   // ---------- intake ----------
@@ -218,7 +496,7 @@ export function createApp({ store, deid, drafter, config = {} }) {
     const str = (v, max) => String(v ?? '').trim().slice(0, max);
 
     const cpt_code = str(body.cpt_code, 8).toUpperCase();
-    if (!CPT_RE.test(cpt_code)) errors.cpt_code = 'Enter a valid CPT or HCPCS code, for example 72148.';
+    if (!CPT_RE.test(cpt_code)) errors.cpt_code = 'Enter a 5-character CPT or HCPCS code, for example 72148 or E0601.';
 
     const payerChoice = str(body.payer, 60);
     let payer = payerChoice;
@@ -268,17 +546,17 @@ export function createApp({ store, deid, drafter, config = {} }) {
     return { cpt_code, payer, plan_type, urgency, icd10: codes.join(', '), service, justification, redactions };
   }
 
-  async function generateDraft(clinicId, request, kind = 'letter') {
+  async function generateDraft(req, request, kind = 'letter') {
+    const clinicId = req.user.clinicId;
     let input = request;
     if (kind === 'appeal') {
       const denial = store.getEvents(request.id).findLast((e) => e.to_status === 'denied' && e.kind === 'change');
       input = { ...request, denial_note: denial?.note || null };
     }
     let result;
-    const startOfDay = new Date(Math.floor(Date.now() / DAY) * DAY).toISOString();
-    if (drafter.enabled && store.aiDraftsSince(clinicId, startOfDay) >= aiDailyLimit) {
+    if (drafter.enabled && store.aiDraftsSince(clinicId, dayStart()) >= aiLimitFor(req.access)) {
       // Cost guard: one clinic cannot run up unbounded AI usage.
-      result = { draft: kind === 'appeal' ? templateAppeal(input) : templateDraft(input), source: 'template', reason: "Today's AI draft limit has been reached" };
+      result = { draft: kind === 'appeal' ? templateAppeal(input) : templateDraft(input), source: 'template', reason: "Today's AI draft limit for your plan has been reached" };
     } else {
       result = kind === 'appeal' ? await drafter.appeal(input) : await drafter.draft(input);
     }
@@ -288,12 +566,12 @@ export function createApp({ store, deid, drafter, config = {} }) {
     return store.getRequest(clinicId, request.id);
   }
 
-  function detail(r) {
+  function detail(r, clinic) {
     const events = store.getEvents(r.id);
     const { clinic_id, ...rest } = r;
     return {
       ...rest,
-      ...waiting(r, thresholds),
+      ...waiting(r, thresholdsFor(clinic)),
       events,
       nextStatuses: TRANSITIONS[r.status],
       canAppeal: r.status === 'denied' || r.status === 'appealed',
@@ -316,11 +594,12 @@ export function createApp({ store, deid, drafter, config = {} }) {
     const clean = await deid.deidentify(text);
     store.setDraft(r.id, { draft: clean.text, source: 'edited', note: null }, kind);
     audit(req, `${kind}_edited`, r.ref, `identifiers_removed=${clean.total}`);
-    return { ...detail(store.getRequest(req.user.clinicId, r.id)), removedFromEdit: clean.total };
+    return { ...detail(store.getRequest(req.user.clinicId, r.id), req.clinic), removedFromEdit: clean.total };
   }
 
   function listPage(req, { limit, offset }) {
     const clinicId = req.user.clinicId;
+    const thresholds = thresholdsFor(req.clinic);
     const status = STATUSES.includes(req.query.status) ? req.query.status : undefined;
     const q = String(req.query.q ?? '').trim().slice(0, 40) || undefined;
     const flag = (r) => ({ ...r, ...waiting(r, thresholds) });
@@ -332,18 +611,23 @@ export function createApp({ store, deid, drafter, config = {} }) {
     return { requests: store.listRequests(clinicId, { status, q, limit, offset }).map(flag), total: store.countRequests(clinicId, { status, q }) };
   }
 
-  app.post('/api/requests', requireAuth, async (req, res) => {
+  app.post('/api/requests', requireWritable, async (req, res) => {
+    const used = store.countCreatedSince(req.user.clinicId, monthStart());
+    if (used >= req.access.limits.requestsPerMonth) {
+      throw new HttpError(402, `Your ${req.access.planName} plan includes ${req.access.limits.requestsPerMonth} requests a month, and this month's are used. An admin can upgrade on the Billing page.`, { limit: 'requests' });
+    }
     const intake = await validateIntake(req.body ?? {});
     const created = store.createRequest(req.user.clinicId, intake, req.user.username);
     const removed = Object.values(intake.redactions).reduce((a, b) => a + b, 0);
     audit(req, 'request_created', created.ref, `identifiers_removed=${removed}`);
-    res.status(201).json(detail(created));
+    res.status(201).json(detail(created, req.clinic));
   });
 
   app.get('/api/requests', requireAuth, (req, res) => {
     const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
     const offset = Math.max(0, Number(req.query.offset) || 0);
     const page = listPage(req, { limit, offset });
+    const thresholds = thresholdsFor(req.clinic);
     const followUpCount = store.openRequests(req.user.clinicId).filter((r) => waiting(r, thresholds).followUp).length;
     res.json({ ...page, offset, counts: store.statusCounts(req.user.clinicId), followUpCount });
   });
@@ -367,34 +651,43 @@ export function createApp({ store, deid, drafter, config = {} }) {
     res.send([header.join(','), ...lines].join('\r\n') + '\r\n');
   });
 
+  // Everything the clinic has stored, as JSON. Always available, including after a subscription ends.
+  app.get('/api/export.json', requireAdmin, (req, res) => {
+    const data = store.exportClinic(req.user.clinicId);
+    const users = store.listUsers(req.user.clinicId).map((u) => ({ username: u.username, email: u.email, name: u.display_name, role: u.role, created_at: u.created_at }));
+    audit(req, 'export_full', null, `requests=${data.requests.length}`);
+    res.set({ 'Content-Disposition': `attachment; filename="prior-auth-export-${new Date().toISOString().slice(0, 10)}.json"` });
+    res.json({ exportedAt: new Date().toISOString(), clinic: { name: req.clinic.name }, users, ...data });
+  });
+
   app.get('/api/requests/:id', requireAuth, (req, res) => {
     const r = loadRequest(req);
     audit(req, 'request_viewed', r.ref);
-    res.json(detail(r));
+    res.json(detail(r, req.clinic));
   });
 
-  app.post('/api/requests/:id/draft', requireAuth, async (req, res) => {
+  app.post('/api/requests/:id/draft', requireWritable, async (req, res) => {
     const r = loadRequest(req);
-    const updated = await generateDraft(req.user.clinicId, r);
+    const updated = await generateDraft(req, r);
     audit(req, 'draft_generated', r.ref, `source=${updated.draft_source}`);
-    res.json(detail(updated));
+    res.json(detail(updated, req.clinic));
   });
 
-  app.put('/api/requests/:id/draft', requireAuth, async (req, res) => {
+  app.put('/api/requests/:id/draft', requireWritable, async (req, res) => {
     res.json(await saveEditedDraft(req, 'letter'));
   });
 
-  app.post('/api/requests/:id/appeal-draft', requireAuth, async (req, res) => {
+  app.post('/api/requests/:id/appeal-draft', requireWritable, async (req, res) => {
     const r = loadRequest(req);
     if (r.status !== 'denied' && r.status !== 'appealed') {
       throw new HttpError(409, 'An appeal letter can only be drafted for a denied or appealed request.');
     }
-    const updated = await generateDraft(req.user.clinicId, r, 'appeal');
+    const updated = await generateDraft(req, r, 'appeal');
     audit(req, 'appeal_generated', r.ref, `source=${updated.appeal_source}`);
-    res.json(detail(updated));
+    res.json(detail(updated, req.clinic));
   });
 
-  app.put('/api/requests/:id/appeal-draft', requireAuth, async (req, res) => {
+  app.put('/api/requests/:id/appeal-draft', requireWritable, async (req, res) => {
     res.json(await saveEditedDraft(req, 'appeal'));
   });
 
@@ -403,7 +696,7 @@ export function createApp({ store, deid, drafter, config = {} }) {
     return note ? (await deid.deidentify(note)).text : null;
   };
 
-  app.post('/api/requests/:id/status', requireAuth, async (req, res) => {
+  app.post('/api/requests/:id/status', requireWritable, async (req, res) => {
     const r = loadRequest(req);
     const to = String(req.body?.status ?? '');
     if (!TRANSITIONS[r.status].includes(to)) {
@@ -416,11 +709,11 @@ export function createApp({ store, deid, drafter, config = {} }) {
     }
     store.setStatus(req.user.clinicId, r.id, to, { note: await cleanNote(req.body?.note), reason, actor: req.user.username });
     audit(req, 'status_changed', r.ref, `${r.status}->${to}`);
-    res.json(detail(store.getRequest(req.user.clinicId, r.id)));
+    res.json(detail(store.getRequest(req.user.clinicId, r.id), req.clinic));
   });
 
   // Undo a status set by mistake. The original change stays in the history.
-  app.post('/api/requests/:id/status/undo', requireAuth, async (req, res) => {
+  app.post('/api/requests/:id/status/undo', requireWritable, async (req, res) => {
     const r = loadRequest(req);
     const note = await cleanNote(req.body?.note);
     if (!note) throw new HttpError(400, 'Say briefly why this is being corrected.');
@@ -432,13 +725,13 @@ export function createApp({ store, deid, drafter, config = {} }) {
     }
     const updated = store.getRequest(req.user.clinicId, r.id);
     audit(req, 'status_corrected', r.ref, `${r.status}->${updated.status}`);
-    res.json(detail(updated));
+    res.json(detail(updated, req.clinic));
   });
 
   // ---------- dashboard ----------
   app.get('/api/stats', requireAuth, (req, res) => {
     const range = RANGES.includes(Number(req.query.range)) ? Number(req.query.range) : 90;
-    res.json(computeStats(store, req.user.clinicId, range, thresholds));
+    res.json(computeStats(store, req.user.clinicId, range, thresholdsFor(req.clinic)));
   });
 
   // ---------- account ----------
@@ -448,7 +741,7 @@ export function createApp({ store, deid, drafter, config = {} }) {
     const current = String(req.body?.current ?? '');
     const next = String(req.body?.next ?? '');
     if (!verifyPassword(current, req.userRecord.pw_hash)) throw new HttpError(400, 'Your current password is incorrect.');
-    if (next.length < 12 || next.length > 200) throw new HttpError(400, 'Use a new password of at least 12 characters.');
+    if (!validPassword(next)) throw new HttpError(400, PASSWORD_RULE);
     if (next === current) throw new HttpError(400, 'Choose a password different from your current one.');
     store.setPassword(req.user.username, next);
     store.deleteUserSessions(req.user.username, req.sessionToken); // sign out everywhere else
@@ -456,11 +749,17 @@ export function createApp({ store, deid, drafter, config = {} }) {
     res.json({ ok: true });
   });
 
+  app.put('/api/profile', requireSession, (req, res) => {
+    const name = String(req.body?.name ?? '').trim().slice(0, 80);
+    store.setDisplayName(req.user.username, name || null);
+    res.json({ ok: true });
+  });
+
   app.post('/api/mfa/setup', requireSession, async (req, res) => {
     if (req.userRecord.totp_enabled) throw new HttpError(409, 'Two-factor sign-in is already on.');
     const secret = generateSecret();
     store.setTotp(req.user.username, { secret, enabled: false });
-    const uri = otpauthUri(secret, req.user.username);
+    const uri = otpauthUri(secret, req.userRecord.email || req.user.username);
     res.json({ secret, qr: await QRCode.toDataURL(uri, { margin: 1, width: 220 }) });
   });
 
@@ -469,7 +768,7 @@ export function createApp({ store, deid, drafter, config = {} }) {
     if (user.totp_enabled) throw new HttpError(409, 'Two-factor sign-in is already on.');
     if (!user.totp_secret) throw new HttpError(400, 'Start setup first.');
     const step = verifyCode(user.totp_secret, req.body?.code);
-    if (!step) throw new HttpError(400, 'That code is not valid. Check the time on your phone and try the next code.');
+    if (!step) throw new HttpError(400, 'That code did not work. Check the time on your phone is set automatically, then enter the code showing now.');
     store.setTotp(user.username, { secret: user.totp_secret, enabled: true, lastStep: step });
     audit(req, 'mfa_enabled');
     res.json({ ok: true });
@@ -491,7 +790,19 @@ export function createApp({ store, deid, drafter, config = {} }) {
     if (requireMfa && !req.userRecord.totp_enabled) {
       throw new HttpError(400, 'Turn on two-factor sign-in for your own account before requiring it for everyone.');
     }
-    store.updateClinic(req.user.clinicId, { name, requireMfa });
+    let followUp = null;
+    if (req.body?.followUp) {
+      followUp = {};
+      for (const key of ['standard', 'expedited', 'appealed']) {
+        const n = Number(req.body.followUp[key]);
+        if (!Number.isInteger(n) || n < 1 || n > 120) throw new HttpError(400, 'Follow-up reminders must be between 1 and 120 days.');
+        followUp[key] = n;
+      }
+    } else {
+      const current = thresholdsFor(req.clinic);
+      followUp = req.clinic.followup_standard === null && req.clinic.followup_expedited === null && req.clinic.followup_appeal === null ? null : current;
+    }
+    store.updateClinic(req.user.clinicId, { name, requireMfa, followUp });
     audit(req, 'clinic_updated', null, `require_mfa=${requireMfa}`);
     res.json(clinicView(store.getClinic(req.user.clinicId)));
   });
@@ -516,29 +827,78 @@ export function createApp({ store, deid, drafter, config = {} }) {
   app.get('/api/users', requireAdmin, (req, res) => {
     res.json({
       users: store.listUsers(req.user.clinicId).map((u) => ({
-        username: u.username, role: u.role, created_at: u.created_at,
-        mfaEnabled: Boolean(u.totp_enabled), temporaryPassword: Boolean(u.must_change_password),
+        username: u.username,
+        email: u.email,
+        name: u.display_name,
+        role: u.role,
+        created_at: u.created_at,
+        lastLoginAt: u.last_login_at,
+        mfaEnabled: Boolean(u.totp_enabled),
+        temporaryPassword: Boolean(u.must_change_password),
+        invitePending: Boolean(u.invite_pending),
       })),
+      seats: store.seatCount(req.user.clinicId),
+      seatLimit: req.access.limits.seats,
     });
   });
 
-  app.post('/api/users', requireAdmin, (req, res) => {
-    const username = String(req.body?.username ?? '').trim().toLowerCase();
+  function sendInvite(req, username, email) {
+    const token = store.createToken('invite', username, 7 * DAY);
+    const inviter = req.userRecord.display_name || req.user.username;
+    return mailer.send({ to: email, ...mail.invite({ clinicName: req.clinic.name, inviter, link: `${appUrl}/app#/invite/${token}` }) });
+  }
+
+  // Add a staff member: by email (sends an invitation when email is set up) or by username (temporary password).
+  app.post('/api/users', requireAdmin, async (req, res) => {
+    const value = String(req.body?.username ?? '').trim().toLowerCase();
     const role = req.body?.role === 'admin' ? 'admin' : 'staff';
-    if (!USERNAME_RE.test(username)) throw new HttpError(400, 'Usernames are 3-32 characters: letters, numbers, dot, dash or underscore.');
-    if (store.getUser(username)) throw new HttpError(409, 'That username is already taken.');
+    const name = String(req.body?.name ?? '').trim().slice(0, 80) || null;
+    const email = isEmail(value) ? value : null;
+    if (!email && !USERNAME_RE.test(value)) {
+      throw new HttpError(400, 'Enter their work email address. For someone without email, use a username of 3-32 letters, numbers, dots or dashes.');
+    }
+    if (store.getUser(value) || (email && store.emailInUse(email))) throw new HttpError(409, 'Someone with that email or username already has an account.');
+    if (store.seatCount(req.user.clinicId) >= req.access.limits.seats) {
+      throw new HttpError(402, `Your ${req.access.planName} plan includes ${req.access.limits.seats} staff accounts. Upgrade on the Billing page to add more.`, { limit: 'seats' });
+    }
+    if (email && mailer.enabled) {
+      store.addUser(req.user.clinicId, value, randomBytes(32).toString('hex'), role, { email, invitePending: true, displayName: name });
+      const sent = await sendInvite(req, value, email);
+      audit(req, 'user_invited', null, `${value} (${role})`);
+      return res.status(201).json({ username: value, role, invited: true, sent });
+    }
     const password = newPassword();
-    store.addUser(req.user.clinicId, username, password, role, { mustChange: true });
-    audit(req, 'user_created', null, `${username} (${role})`);
-    res.status(201).json({ username, role, password });
+    store.addUser(req.user.clinicId, value, password, role, { mustChange: true, email, displayName: name });
+    audit(req, 'user_created', null, `${value} (${role})`);
+    res.status(201).json({ username: value, role, password });
   });
 
   // A user in another clinic is indistinguishable from one that does not exist.
   function loadClinicUser(req) {
-    const user = store.getUser(String(req.params.username));
+    const user = store.getUser(String(req.params.username).toLowerCase());
     if (!user || user.clinic_id !== req.user.clinicId) throw new HttpError(404, 'User not found');
     return user;
   }
+
+  app.post('/api/users/:username/invite', requireAdmin, async (req, res) => {
+    const user = loadClinicUser(req);
+    if (!user.invite_pending || !user.email) throw new HttpError(409, 'This person has already joined.');
+    if (!mailer.enabled) throw new HttpError(400, 'Email is not set up on this server.');
+    const sent = await sendInvite(req, user.username, user.email);
+    audit(req, 'invite_resent', null, user.username);
+    res.json({ ok: true, sent });
+  });
+
+  app.put('/api/users/:username/role', requireAdmin, (req, res) => {
+    const user = loadClinicUser(req);
+    const role = req.body?.role === 'admin' ? 'admin' : 'staff';
+    if (user.role === 'admin' && role === 'staff' && store.adminCount(req.user.clinicId) <= 1) {
+      throw new HttpError(400, 'A clinic needs at least one admin. Make someone else an admin first.');
+    }
+    store.setRole(req.user.clinicId, user.username, role);
+    audit(req, 'role_changed', null, `${user.username} -> ${role}`);
+    res.json({ ok: true });
+  });
 
   app.post('/api/users/:username/reset', requireAdmin, (req, res) => {
     const user = loadClinicUser(req);
@@ -568,11 +928,132 @@ export function createApp({ store, deid, drafter, config = {} }) {
 
   app.get('/api/audit', requireAdmin, (req, res) => res.json({ entries: store.auditLog(req.user.clinicId) }));
 
+  // ---------- billing ----------
+  app.get('/api/billing', requireAdmin, (req, res) => {
+    const { limits, ...access } = req.access;
+    res.json({
+      access,
+      usage: usageFor(req.clinic, req.access),
+      plans: publicPlans().map((p) => ({ ...p, aiDraftsPerDay: plans[p.key].aiDraftsPerDay, available: billing.availablePlans.includes(p.key) })),
+      billingEnabled: billing.enabled,
+      hasSubscription: Boolean(req.clinic.stripe_subscription_id),
+      canManage: Boolean(req.clinic.stripe_customer_id),
+      currentPeriodEnd: req.clinic.current_period_end,
+      supportEmail,
+    });
+  });
+
+  app.post('/api/billing/checkout', requireAdmin, async (req, res) => {
+    if (!billing.enabled) throw new HttpError(400, supportEmail ? `Online billing is not set up. Email ${supportEmail} to choose a plan.` : 'Online billing is not set up on this server.');
+    const plan = String(req.body?.plan ?? '');
+    if (!billing.availablePlans.includes(plan)) throw new HttpError(400, 'Choose one of the plans shown.');
+    if (req.clinic.stripe_subscription_id && ['active', 'past_due'].includes(req.clinic.sub_status)) {
+      throw new HttpError(409, 'You already have a subscription. Use "Manage billing" to change plans or update your card.');
+    }
+    let url;
+    try {
+      url = await billing.createCheckout({ clinic: req.clinic, plan, email: req.userRecord.email, appUrl });
+    } catch (err) {
+      console.error(`[billing] checkout failed: ${err?.type || err?.constructor?.name}`);
+      throw new HttpError(502, 'Billing is temporarily unavailable. Please try again in a few minutes.');
+    }
+    audit(req, 'checkout_started', null, plan);
+    res.json({ url });
+  });
+
+  app.post('/api/billing/portal', requireAdmin, async (req, res) => {
+    if (!billing.enabled || !req.clinic.stripe_customer_id) throw new HttpError(400, 'There is no billing account to manage yet. Choose a plan first.');
+    let url;
+    try {
+      url = await billing.createPortal({ clinic: req.clinic, appUrl });
+    } catch (err) {
+      console.error(`[billing] portal failed: ${err?.type || err?.constructor?.name}`);
+      throw new HttpError(502, 'Billing is temporarily unavailable. Please try again in a few minutes.');
+    }
+    res.json({ url });
+  });
+
+  // ---------- operator console (your company, not your customers) ----------
+  // Metadata only: operators never see request content.
+  app.get('/api/operator/clinics', requireOperator, (req, res) => {
+    const since30 = Date.now() - 30 * DAY;
+    const clinics = store.listClinics(monthStart()).map((c) => {
+      const access = accessFor(c, plans);
+      return { ...c, has_billing: Boolean(c.has_billing), require_mfa: Boolean(c.require_mfa), internal: Boolean(c.internal), mode: access.mode, trialDaysLeft: access.trialDaysLeft ?? null, planName: access.planName };
+    });
+    // Your own company's clinic (where operators sit) is not a customer: leave it out of the business numbers.
+    const customers = clinics.filter((c) => !c.internal);
+    const paying = customers.filter((c) => c.sub_status === 'active' || c.sub_status === 'past_due');
+    res.json({
+      clinics,
+      plans: publicPlans(),
+      statuses: SUB_STATUSES,
+      totals: {
+        clinics: customers.length,
+        trialing: customers.filter((c) => c.sub_status === 'trialing' && c.mode === 'full').length,
+        paying: paying.length,
+        pastDue: customers.filter((c) => c.sub_status === 'past_due').length,
+        readonly: customers.filter((c) => c.mode === 'readonly').length,
+        mrr: paying.reduce((sum, c) => sum + (plans[c.plan]?.price ?? 0), 0),
+        signups30d: customers.filter((c) => Date.parse(c.created_at) >= since30).length,
+      },
+    });
+  });
+
+  app.put('/api/operator/clinics/:id', requireOperator, (req, res) => {
+    const clinic = store.getClinic(Number(req.params.id));
+    if (!clinic) throw new HttpError(404, 'Clinic not found');
+    const fields = {};
+    if (req.body?.plan !== undefined) {
+      if (!PLAN_KEYS.includes(req.body.plan)) throw new HttpError(400, 'Unknown plan');
+      fields.plan = req.body.plan;
+    }
+    if (req.body?.status !== undefined) {
+      if (!SUB_STATUSES.includes(req.body.status)) throw new HttpError(400, 'Unknown status');
+      fields.status = req.body.status;
+    }
+    if (req.body?.extendTrialDays !== undefined) {
+      const days = Number(req.body.extendTrialDays);
+      if (!Number.isInteger(days) || days < 1 || days > 90) throw new HttpError(400, 'Extend by 1-90 days.');
+      const from = Math.max(Date.now(), Date.parse(clinic.trial_ends_at) || 0);
+      fields.trialEndsAt = new Date(from + days * DAY).toISOString();
+      fields.status = 'trialing';
+    }
+    if (!Object.keys(fields).length) throw new HttpError(400, 'Nothing to change');
+    store.updateSubscription(clinic.id, fields);
+    // Recorded in the customer's own audit log, so clinics can see what the vendor changed.
+    store.audit(clinic.id, `operator:${req.user.username}`, 'subscription_changed_by_operator', null, JSON.stringify(fields));
+    res.json({ ok: true });
+  });
+
+  app.delete('/api/operator/clinics/:id', requireOperator, (req, res) => {
+    const clinic = store.getClinic(Number(req.params.id));
+    if (!clinic) throw new HttpError(404, 'Clinic not found');
+    if (clinic.id === req.user.clinicId) throw new HttpError(400, 'You cannot delete your own clinic from here.');
+    if (String(req.body?.confirmName ?? '') !== clinic.name) throw new HttpError(400, 'Type the clinic name exactly to confirm.');
+    store.deleteClinic(clinic.id);
+    audit(req, 'clinic_deleted', null, `clinic ${clinic.id}`);
+    res.json({ ok: true });
+  });
+
   app.use('/api', (req, res, next) => next(new HttpError(404, 'Not found')));
 
-  // ---------- static front end ----------
+  // ---------- pages ----------
+  const publicDir = path.join(here, '..', 'public');
+  const appShell = readFileSync(path.join(publicDir, 'index.html'));
+  const landingHtml = config.landing === false ? null : renderLanding({ plans: publicPlans(), trialDays: trialLength, signupEnabled, supportEmail });
+  const sendShell = (req, res) => res.type('html').send(appShell);
+
+  app.get('/', (req, res) => (landingHtml ? res.type('html').send(landingHtml) : res.redirect(302, '/app')));
+  app.get(['/app', '/app/'], sendShell);
+  app.get('/legal/:doc', (req, res, next) => {
+    const doc = req.params.doc;
+    if (!['terms', 'privacy', 'baa'].includes(doc)) return next();
+    if (legal[doc]) return res.redirect(302, legal[doc]);
+    res.type('html').send(renderLegal(doc, { supportEmail }));
+  });
   app.get('/deid-rules.js', (req, res) => res.sendFile(path.join(here, 'deid', 'rules.js')));
-  app.use(express.static(path.join(here, '..', 'public'), { index: 'index.html' }));
+  app.use(express.static(publicDir, { index: false }));
 
   // ---------- errors (never log request bodies) ----------
   // eslint-disable-next-line no-unused-vars

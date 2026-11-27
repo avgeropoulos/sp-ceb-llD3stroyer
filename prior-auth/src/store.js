@@ -67,6 +67,17 @@ CREATE TABLE IF NOT EXISTS status_events (
   actor TEXT NOT NULL,
   at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS tokens (
+  token_hash TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,              -- 'invite' | 'reset' | 'verify'
+  username TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  used_at INTEGER
+);
+CREATE TABLE IF NOT EXISTS webhook_events (
+  event_id TEXT PRIMARY KEY,
+  at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS audit_log (
   id INTEGER PRIMARY KEY,
   at TEXT NOT NULL,
@@ -79,7 +90,16 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 // Columns added after the first release. Applied to new and existing databases alike.
 const COLUMNS = {
-  users: { clinic_id: 'INTEGER', must_change_password: 'INTEGER NOT NULL DEFAULT 0', totp_secret: 'TEXT', totp_enabled: 'INTEGER NOT NULL DEFAULT 0', totp_last_step: 'INTEGER NOT NULL DEFAULT 0' },
+  clinics: {
+    plan: 'TEXT', sub_status: 'TEXT', trial_ends_at: 'TEXT', current_period_end: 'TEXT',
+    stripe_customer_id: 'TEXT', stripe_subscription_id: 'TEXT',
+    terms_accepted_at: 'TEXT', terms_accepted_by: 'TEXT',
+    followup_standard: 'INTEGER', followup_expedited: 'INTEGER', followup_appeal: 'INTEGER',
+  },
+  users: {
+    clinic_id: 'INTEGER', must_change_password: 'INTEGER NOT NULL DEFAULT 0', totp_secret: 'TEXT', totp_enabled: 'INTEGER NOT NULL DEFAULT 0', totp_last_step: 'INTEGER NOT NULL DEFAULT 0',
+    email: 'TEXT', display_name: 'TEXT', is_operator: 'INTEGER NOT NULL DEFAULT 0', email_verified_at: 'TEXT', invite_pending: 'INTEGER NOT NULL DEFAULT 0', last_login_at: 'TEXT',
+  },
   requests: { clinic_id: 'INTEGER', denial_reason: 'TEXT', appeal_draft: 'TEXT', appeal_source: 'TEXT', appeal_note: 'TEXT' },
   status_events: { reason: 'TEXT', kind: "TEXT NOT NULL DEFAULT 'change'", prev_denial_reason: 'TEXT', prev_decided_at: 'TEXT' },
   audit_log: { clinic_id: 'INTEGER' },
@@ -92,6 +112,9 @@ CREATE INDEX IF NOT EXISTS idx_events_request ON status_events(request_id);
 CREATE INDEX IF NOT EXISTS idx_audit_clinic ON audit_log(clinic_id, id);
 CREATE INDEX IF NOT EXISTS idx_users_clinic ON users(clinic_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(username);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_clinics_customer ON clinics(stripe_customer_id);
+CREATE INDEX IF NOT EXISTS idx_tokens_user ON tokens(username, kind);
 `;
 
 const REF_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
@@ -137,6 +160,8 @@ export function openStore(file = ':memory:') {
     if (!clinic) clinic = { id: Number(db.prepare('INSERT INTO clinics (name, created_at) VALUES (?, ?)').run('My Clinic', now()).lastInsertRowid) };
     for (const table of ['users', 'requests', 'audit_log']) db.prepare(`UPDATE ${table} SET clinic_id = ? WHERE clinic_id IS NULL`).run(clinic.id);
   }
+  // Clinics from before subscriptions keep working as paying customers on the middle plan.
+  db.exec("UPDATE clinics SET sub_status = 'active', plan = COALESCE(plan, 'practice') WHERE sub_status IS NULL");
 
   const STATUS_AT = '(SELECT MAX(at) FROM status_events WHERE request_id = requests.id) AS status_at';
   const parse = (row) => row && { ...row, redactions: JSON.parse(row.redactions || '{}') };
@@ -170,19 +195,65 @@ export function openStore(file = ':memory:') {
     ping: () => db.prepare('SELECT 1 AS ok').get().ok === 1,
 
     // --- clinics
-    createClinic(name) {
-      return Number(db.prepare('INSERT INTO clinics (name, created_at) VALUES (?, ?)').run(name, now()).lastInsertRowid);
+    /** status 'trialing' needs trialEndsAt. Operator-created clinics default to an active Practice plan. */
+    createClinic(name, { plan = 'practice', status = 'active', trialEndsAt = null, termsAcceptedBy = null } = {}) {
+      const at = now();
+      return Number(
+        db.prepare(`INSERT INTO clinics (name, plan, sub_status, trial_ends_at, terms_accepted_at, terms_accepted_by, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)`)
+          .run(name, plan, status, trialEndsAt, termsAcceptedBy ? at : null, termsAcceptedBy, at).lastInsertRowid
+      );
+    },
+    findClinicByCustomer(customerId) {
+      return customerId ? db.prepare('SELECT * FROM clinics WHERE stripe_customer_id = ?').get(customerId) : undefined;
+    },
+    /** Only the fields given are changed. */
+    updateSubscription(id, fields) {
+      const cols = { plan: 'plan', status: 'sub_status', trialEndsAt: 'trial_ends_at', currentPeriodEnd: 'current_period_end',
+        customerId: 'stripe_customer_id', subscriptionId: 'stripe_subscription_id' };
+      const sets = Object.keys(fields).filter((k) => cols[k] && fields[k] !== undefined);
+      if (!sets.length) return;
+      db.prepare(`UPDATE clinics SET ${sets.map((k) => `${cols[k]} = ?`).join(', ')} WHERE id = ?`).run(...sets.map((k) => fields[k]), id);
+    },
+    /** Returns false if this webhook event was already processed. */
+    recordWebhook(eventId) {
+      return db.prepare('INSERT OR IGNORE INTO webhook_events (event_id, at) VALUES (?, ?)').run(eventId, now()).changes === 1;
     },
     getClinic(id) {
       return db.prepare('SELECT * FROM clinics WHERE id = ?').get(id);
     },
-    listClinics() {
-      return db.prepare(`SELECT c.id, c.name, c.created_at,
-        (SELECT COUNT(*) FROM users WHERE clinic_id = c.id) AS users,
-        (SELECT COUNT(*) FROM requests WHERE clinic_id = c.id) AS requests FROM clinics c ORDER BY c.id`).all();
+    /** Metadata only, for the operator console. Never request content. */
+    listClinics(monthStartIso = new Date(0).toISOString()) {
+      return db.prepare(`SELECT c.id, c.name, c.created_at, c.plan, c.sub_status, c.trial_ends_at, c.current_period_end,
+          c.stripe_customer_id IS NOT NULL AS has_billing, c.require_mfa,
+          EXISTS (SELECT 1 FROM users WHERE clinic_id = c.id AND is_operator = 1) AS internal,
+          (SELECT COUNT(*) FROM users WHERE clinic_id = c.id) AS users,
+          (SELECT COUNT(*) FROM requests WHERE clinic_id = c.id) AS requests,
+          (SELECT COUNT(*) FROM requests WHERE clinic_id = c.id AND created_at >= ?) AS requests_this_month,
+          (SELECT MAX(last_login_at) FROM users WHERE clinic_id = c.id) AS last_login_at
+        FROM clinics c ORDER BY c.id`).all(monthStartIso);
     },
-    updateClinic(id, { name, requireMfa }) {
-      db.prepare('UPDATE clinics SET name = ?, require_mfa = ? WHERE id = ?').run(name, requireMfa ? 1 : 0, id);
+    updateClinic(id, { name, requireMfa, followUp }) {
+      db.prepare('UPDATE clinics SET name = ?, require_mfa = ?, followup_standard = ?, followup_expedited = ?, followup_appeal = ? WHERE id = ?')
+        .run(name, requireMfa ? 1 : 0, followUp?.standard ?? null, followUp?.expedited ?? null, followUp?.appealed ?? null, id);
+    },
+    /** Removes a clinic and everything that belongs to it. */
+    deleteClinic(id) {
+      db.exec('BEGIN');
+      try {
+        const users = db.prepare('SELECT username FROM users WHERE clinic_id = ?').all(id).map((u) => u.username);
+        for (const u of users) {
+          db.prepare('DELETE FROM sessions WHERE username = ?').run(u);
+          db.prepare('DELETE FROM tokens WHERE username = ?').run(u);
+        }
+        db.prepare('DELETE FROM status_events WHERE request_id IN (SELECT id FROM requests WHERE clinic_id = ?)').run(id);
+        for (const table of ['requests', 'users', 'providers', 'audit_log']) db.prepare(`DELETE FROM ${table} WHERE clinic_id = ?`).run(id);
+        db.prepare('DELETE FROM clinics WHERE id = ?').run(id);
+        db.exec('COMMIT');
+      } catch (err) {
+        db.exec('ROLLBACK');
+        throw err;
+      }
     },
     listProviders(clinicId) {
       return db.prepare('SELECT id, name, npi FROM providers WHERE clinic_id = ? ORDER BY name').all(clinicId);
@@ -195,12 +266,65 @@ export function openStore(file = ':memory:') {
     },
 
     // --- users
-    addUser(clinicId, username, password, role = 'staff', { mustChange = false } = {}) {
-      db.prepare('INSERT INTO users (clinic_id, username, pw_hash, role, must_change_password, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(clinicId, username, hashPassword(password), role, mustChange ? 1 : 0, now());
+    addUser(clinicId, username, password, role = 'staff', { mustChange = false, email = null, invitePending = false, emailVerified = false, displayName = null } = {}) {
+      db.prepare(`INSERT INTO users (clinic_id, username, pw_hash, role, must_change_password, email, invite_pending, email_verified_at, display_name, created_at)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(clinicId, username, hashPassword(password), role, mustChange ? 1 : 0, email, invitePending ? 1 : 0, emailVerified ? now() : null, displayName, now());
+    },
+    /** Sign-in accepts a username or an email address. */
+    getUserByLogin(identifier) {
+      const id = String(identifier ?? '').trim().toLowerCase();
+      if (!id) return undefined;
+      return db.prepare('SELECT * FROM users WHERE username = ?').get(id) || db.prepare('SELECT * FROM users WHERE email = ?').get(id);
+    },
+    emailInUse(email) {
+      return Boolean(db.prepare('SELECT 1 FROM users WHERE email = ? OR username = ?').get(email, email));
+    },
+    markLogin(username) {
+      db.prepare('UPDATE users SET last_login_at = ? WHERE username = ?').run(now(), username);
+    },
+    markEmailVerified(username) {
+      db.prepare('UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?) WHERE username = ?').run(now(), username);
+    },
+    /** Sets the password chosen from an invitation link, which also proves the email address. */
+    acceptInvite(username, password) {
+      db.prepare('UPDATE users SET pw_hash = ?, invite_pending = 0, must_change_password = 0, email_verified_at = COALESCE(email_verified_at, ?) WHERE username = ?')
+        .run(hashPassword(password), now(), username);
+    },
+    setDisplayName(username, name) {
+      db.prepare('UPDATE users SET display_name = ? WHERE username = ?').run(name, username);
+    },
+    setRole(clinicId, username, role) {
+      return db.prepare('UPDATE users SET role = ? WHERE clinic_id = ? AND username = ?').run(role, clinicId, username).changes;
+    },
+    setOperator(username, on) {
+      return db.prepare('UPDATE users SET is_operator = ? WHERE username = ?').run(on ? 1 : 0, username).changes;
+    },
+    seatCount(clinicId) {
+      return db.prepare('SELECT COUNT(*) AS n FROM users WHERE clinic_id = ?').get(clinicId).n;
+    },
+
+    // --- single-use links (invite, password reset, email confirmation); only a hash is stored
+    createToken(kind, username, ttlMs) {
+      const token = randomBytes(32).toString('base64url');
+      db.prepare('DELETE FROM tokens WHERE username = ? AND kind = ?').run(username, kind);
+      db.prepare('INSERT INTO tokens (token_hash, kind, username, expires_at) VALUES (?, ?, ?, ?)').run(hashToken(token), kind, username, Date.now() + ttlMs);
+      return token;
+    },
+    /** Returns the token's row if it is valid for this kind, without using it up. */
+    peekToken(token, kind) {
+      const row = db.prepare('SELECT * FROM tokens WHERE token_hash = ?').get(hashToken(String(token ?? '')));
+      return row && row.kind === kind && !row.used_at && row.expires_at > Date.now() ? row : null;
+    },
+    /** Marks the token used. Returns its row, or null if it was invalid, expired or already used. */
+    useToken(token, kind) {
+      const row = this.peekToken(token, kind);
+      if (!row) return null;
+      const used = db.prepare('UPDATE tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL').run(Date.now(), row.token_hash).changes;
+      return used ? row : null;
     },
     setPassword(username, password, { mustChange = false } = {}) {
-      return db.prepare('UPDATE users SET pw_hash = ?, must_change_password = ? WHERE username = ?')
+      return db.prepare('UPDATE users SET pw_hash = ?, must_change_password = ?, invite_pending = 0 WHERE username = ?')
         .run(hashPassword(password), mustChange ? 1 : 0, username).changes;
     },
     setTotp(username, { secret, enabled, lastStep = 0 }) {
@@ -211,7 +335,8 @@ export function openStore(file = ':memory:') {
       return db.prepare('SELECT * FROM users WHERE username = ?').get(username);
     },
     listUsers(clinicId) {
-      return db.prepare('SELECT username, role, created_at, totp_enabled, must_change_password FROM users WHERE clinic_id = ? ORDER BY username').all(clinicId);
+      return db.prepare(`SELECT username, email, display_name, role, created_at, totp_enabled, must_change_password, invite_pending, last_login_at
+                         FROM users WHERE clinic_id = ? ORDER BY username`).all(clinicId);
     },
     deleteUser(clinicId, username) {
       return db.prepare('DELETE FROM users WHERE clinic_id = ? AND username = ?').run(clinicId, username).changes;
@@ -235,6 +360,9 @@ export function openStore(file = ':memory:') {
     },
     deleteSession(token) {
       db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
+    },
+    purgeTokens() {
+      return db.prepare('DELETE FROM tokens WHERE expires_at < ?').run(Date.now() - 86_400_000).changes;
     },
     deleteUserSessions(username, exceptToken = null) {
       db.prepare('DELETE FROM sessions WHERE username = ? AND token_hash != ?').run(username, exceptToken ? hashToken(exceptToken) : '');
@@ -310,6 +438,17 @@ export function openStore(file = ':memory:') {
         `INSERT INTO status_events (request_id, from_status, to_status, note, kind, prev_denial_reason, prev_decided_at, actor, at)
          VALUES (?, ?, ?, ?, 'correction', ?, ?, ?, ?)`
       ).run(id, row.status, last.from_status, note, row.denial_reason, row.decided_at, actor, at);
+    },
+    countCreatedSince(clinicId, sinceIso) {
+      return db.prepare('SELECT COUNT(*) AS n FROM requests WHERE clinic_id = ? AND created_at >= ?').get(clinicId, sinceIso).n;
+    },
+    /** Everything a clinic has stored, for its own records or when it leaves. */
+    exportClinic(clinicId) {
+      const requests = db.prepare('SELECT * FROM requests WHERE clinic_id = ? ORDER BY created_at').all(clinicId).map((r) => {
+        const { clinic_id, ...rest } = parse(r);
+        return { ...rest, events: this.getEvents(r.id) };
+      });
+      return { requests, providers: this.listProviders(clinicId) };
     },
     requestsSince(clinicId, sinceIso) {
       return db.prepare('SELECT cpt_code, payer, status, denial_reason, created_at, decided_at FROM requests WHERE clinic_id = ? AND created_at >= ?')
