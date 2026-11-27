@@ -77,6 +77,12 @@ CREATE TABLE IF NOT EXISTS tokens (
   expires_at INTEGER NOT NULL,
   used_at INTEGER
 );
+CREATE TABLE IF NOT EXISTS pending_signups (
+  token_hash TEXT PRIMARY KEY,
+  email TEXT NOT NULL,
+  data TEXT NOT NULL,              -- clinic name, person's name, password hash (never the password)
+  expires_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS webhook_events (
   event_id TEXT PRIMARY KEY,
   at TEXT NOT NULL
@@ -99,7 +105,13 @@ const COLUMNS = {
     terms_accepted_at: 'TEXT', terms_accepted_by: 'TEXT',
     followup_standard: 'INTEGER', followup_expedited: 'INTEGER', followup_appeal: 'INTEGER',
     deid_allow: "TEXT NOT NULL DEFAULT '[]'",
+    // Operator decisions, kept apart from Stripe's state so webhooks never overwrite them.
+    suspended: 'INTEGER NOT NULL DEFAULT 0', plan_override: 'TEXT',
+    // What Stripe says: its own status, the subscription's real monthly amount, and a checkout in progress.
+    stripe_status: 'TEXT', amount_cents: 'INTEGER', checkout_session_id: 'TEXT', billing_alert: 'TEXT',
+    deleted_at: 'TEXT',
   },
+  sessions: { mfa_verified: 'INTEGER NOT NULL DEFAULT 0' },
   users: {
     clinic_id: 'INTEGER', must_change_password: 'INTEGER NOT NULL DEFAULT 0', totp_secret: 'TEXT', totp_enabled: 'INTEGER NOT NULL DEFAULT 0', totp_last_step: 'INTEGER NOT NULL DEFAULT 0',
     email: 'TEXT', display_name: 'TEXT', is_operator: 'INTEGER NOT NULL DEFAULT 0', email_verified_at: 'TEXT', invite_pending: 'INTEGER NOT NULL DEFAULT 0', last_login_at: 'TEXT',
@@ -121,6 +133,7 @@ CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(username);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_clinics_customer ON clinics(stripe_customer_id);
 CREATE INDEX IF NOT EXISTS idx_tokens_user ON tokens(username, kind);
+CREATE INDEX IF NOT EXISTS idx_audit_action_at ON audit_log(action, at);
 `;
 
 const REF_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
@@ -173,6 +186,8 @@ export function openStore(file = ':memory:') {
   }
   // Clinics from before subscriptions keep working as paying customers on the middle plan.
   db.exec("UPDATE clinics SET sub_status = 'active', plan = COALESCE(plan, 'practice') WHERE sub_status IS NULL");
+  // Suspension used to be a subscription status; it is now a separate operator flag.
+  db.exec("UPDATE clinics SET suspended = 1, sub_status = 'active' WHERE sub_status = 'suspended'");
 
   // When the current status began: the latest change that was not itself undone (corrections do not restart the clock).
   const STATUS_AT = "(SELECT MAX(at) FROM status_events WHERE request_id = requests.id AND kind != 'correction' AND reversed = 0) AS status_at";
@@ -222,28 +237,33 @@ export function openStore(file = ':memory:') {
     /** Only the fields given are changed. */
     updateSubscription(id, fields) {
       const cols = { plan: 'plan', status: 'sub_status', trialEndsAt: 'trial_ends_at', currentPeriodEnd: 'current_period_end',
-        customerId: 'stripe_customer_id', subscriptionId: 'stripe_subscription_id' };
+        customerId: 'stripe_customer_id', subscriptionId: 'stripe_subscription_id', stripeStatus: 'stripe_status', amountCents: 'amount_cents',
+        checkoutSessionId: 'checkout_session_id', billingAlert: 'billing_alert', suspended: 'suspended', planOverride: 'plan_override' };
       const sets = Object.keys(fields).filter((k) => cols[k] && fields[k] !== undefined);
       if (!sets.length) return;
       db.prepare(`UPDATE clinics SET ${sets.map((k) => `${cols[k]} = ?`).join(', ')} WHERE id = ?`).run(...sets.map((k) => fields[k]), id);
+    },
+    webhookSeen(eventId) {
+      return Boolean(db.prepare('SELECT 1 FROM webhook_events WHERE event_id = ?').get(eventId));
     },
     /** Returns false if this webhook event was already processed. */
     recordWebhook(eventId) {
       return db.prepare('INSERT OR IGNORE INTO webhook_events (event_id, at) VALUES (?, ?)').run(eventId, now()).changes === 1;
     },
     getClinic(id) {
-      return db.prepare('SELECT * FROM clinics WHERE id = ?').get(id);
+      return db.prepare('SELECT * FROM clinics WHERE id = ? AND deleted_at IS NULL').get(id);
     },
     /** Metadata only, for the operator console. Never request content. */
     listClinics(monthStartIso = new Date(0).toISOString()) {
       return db.prepare(`SELECT c.id, c.name, c.created_at, c.plan, c.sub_status, c.trial_ends_at, c.current_period_end,
           c.stripe_customer_id IS NOT NULL AS has_billing, c.require_mfa,
           EXISTS (SELECT 1 FROM users WHERE clinic_id = c.id AND is_operator = 1) AS internal,
+          c.suspended, c.plan_override, c.stripe_status, c.amount_cents, c.billing_alert, c.stripe_subscription_id IS NOT NULL AS has_subscription,
           (SELECT COUNT(*) FROM users WHERE clinic_id = c.id) AS users,
           (SELECT COUNT(*) FROM requests WHERE clinic_id = c.id) AS requests,
           (SELECT COUNT(*) FROM requests WHERE clinic_id = c.id AND created_at >= ?) AS requests_this_month,
           (SELECT MAX(last_login_at) FROM users WHERE clinic_id = c.id) AS last_login_at
-        FROM clinics c ORDER BY c.id`).all(monthStartIso);
+        FROM clinics c WHERE c.deleted_at IS NULL ORDER BY c.id`).all(monthStartIso);
     },
     updateClinic(id, { name, requireMfa, followUp, deidAllow }) {
       db.prepare('UPDATE clinics SET name = ?, require_mfa = ?, followup_standard = ?, followup_expedited = ?, followup_appeal = ? WHERE id = ?')
@@ -261,7 +281,10 @@ export function openStore(file = ':memory:') {
         }
         db.prepare('DELETE FROM status_events WHERE request_id IN (SELECT id FROM requests WHERE clinic_id = ?)').run(id);
         for (const table of ['requests', 'users', 'providers', 'audit_log']) db.prepare(`DELETE FROM ${table} WHERE clinic_id = ?`).run(id);
-        db.prepare('DELETE FROM clinics WHERE id = ?').run(id);
+        // A placeholder row stays so the id is never given to a new clinic (a late Stripe event for the
+        // departed clinic must never land on someone else).
+        db.prepare(`UPDATE clinics SET name = '(deleted)', deleted_at = ?, stripe_customer_id = NULL, stripe_subscription_id = NULL,
+                    checkout_session_id = NULL, deid_allow = '[]', sub_status = 'canceled' WHERE id = ?`).run(now(), id);
         db.exec('COMMIT');
       } catch (err) {
         db.exec('ROLLBACK');
@@ -279,10 +302,10 @@ export function openStore(file = ':memory:') {
     },
 
     // --- users
-    addUser(clinicId, username, password, role = 'staff', { mustChange = false, email = null, invitePending = false, emailVerified = false, displayName = null } = {}) {
+    addUser(clinicId, username, password, role = 'staff', { mustChange = false, email = null, invitePending = false, emailVerified = false, displayName = null, pwHash = null } = {}) {
       db.prepare(`INSERT INTO users (clinic_id, username, pw_hash, role, must_change_password, email, invite_pending, email_verified_at, display_name, created_at)
                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(clinicId, username, hashPassword(password), role, mustChange ? 1 : 0, email, invitePending ? 1 : 0, emailVerified ? now() : null, displayName, now());
+        .run(clinicId, username, pwHash ?? hashPassword(password), role, mustChange ? 1 : 0, email, invitePending ? 1 : 0, emailVerified ? now() : null, displayName, now());
     },
     /** Sign-in accepts a username or an email address. */
     getUserByLogin(identifier) {
@@ -374,17 +397,47 @@ export function openStore(file = ':memory:') {
     },
 
     // --- sessions (only a hash of the cookie token is stored)
-    createSession(token, username, at = Date.now()) {
-      db.prepare('INSERT INTO sessions (token_hash, username, created_at, last_seen) VALUES (?, ?, ?, ?)').run(hashToken(token), username, at, at);
+    createSession(token, username, at = Date.now(), { mfaVerified = false } = {}) {
+      db.prepare('INSERT INTO sessions (token_hash, username, created_at, last_seen, mfa_verified) VALUES (?, ?, ?, ?, ?)')
+        .run(hashToken(token), username, at, at, mfaVerified ? 1 : 0);
     },
     getSession(token) {
-      return db.prepare('SELECT username, created_at, last_seen FROM sessions WHERE token_hash = ?').get(hashToken(token));
+      return db.prepare('SELECT username, created_at, last_seen, mfa_verified FROM sessions WHERE token_hash = ?').get(hashToken(token));
+    },
+    markSessionMfa(token) {
+      db.prepare('UPDATE sessions SET mfa_verified = 1 WHERE token_hash = ?').run(hashToken(token));
+    },
+
+    // --- signups waiting for the email link (double opt-in)
+    createPendingSignup(email, data, ttlMs) {
+      const token = randomBytes(32).toString('base64url');
+      db.prepare('DELETE FROM pending_signups WHERE email = ? OR expires_at < ?').run(email, Date.now());
+      db.prepare('INSERT INTO pending_signups (token_hash, email, data, expires_at) VALUES (?, ?, ?, ?)')
+        .run(hashToken(token), email, JSON.stringify(data), Date.now() + ttlMs);
+      return token;
+    },
+    /** Returns and removes a pending signup, or null if the link is invalid or expired. */
+    takePendingSignup(token) {
+      const h = hashToken(String(token ?? ''));
+      const row = db.prepare('SELECT * FROM pending_signups WHERE token_hash = ?').get(h);
+      if (!row) return null;
+      db.prepare('DELETE FROM pending_signups WHERE token_hash = ?').run(h);
+      return row.expires_at > Date.now() ? { email: row.email, ...JSON.parse(row.data) } : null;
     },
     touchSession(token, at = Date.now()) {
       db.prepare('UPDATE sessions SET last_seen = ? WHERE token_hash = ?').run(at, hashToken(token));
     },
     deleteSession(token) {
       db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
+    },
+    /** Invitations never accepted within 14 days are removed, so the email can be used elsewhere. */
+    purgeStaleInvites() {
+      const cutoff = new Date(Date.now() - 14 * 86_400_000).toISOString();
+      return db.prepare('DELETE FROM users WHERE invite_pending = 1 AND created_at < ?').run(cutoff).changes;
+    },
+    countAuditSince(clinicId, actions, sinceIso) {
+      return db.prepare(`SELECT COUNT(*) AS n FROM audit_log WHERE clinic_id = ? AND at >= ? AND action IN (${actions.map(() => '?').join(',')})`)
+        .get(clinicId, sinceIso, ...actions).n;
     },
     purgeTokens() {
       return db.prepare('DELETE FROM tokens WHERE expires_at < ?').run(Date.now() - 86_400_000).changes;
@@ -481,7 +534,19 @@ export function openStore(file = ':memory:') {
         const { clinic_id, ...rest } = parse(r);
         return { ...rest, events: this.getEvents(r.id) };
       });
-      return { requests, providers: this.listProviders(clinicId) };
+      const clinic = db.prepare('SELECT * FROM clinics WHERE id = ?').get(clinicId);
+      return {
+        settings: {
+          requireTwoFactor: Boolean(clinic.require_mfa),
+          followUpDays: { standard: clinic.followup_standard, expedited: clinic.followup_expedited, appealed: clinic.followup_appeal },
+          protectedPhrases: JSON.parse(clinic.deid_allow || '[]'),
+          termsAcceptedAt: clinic.terms_accepted_at,
+          termsAcceptedBy: clinic.terms_accepted_by,
+        },
+        requests,
+        providers: this.listProviders(clinicId),
+        activityLog: db.prepare('SELECT at, actor, action, ref, detail FROM audit_log WHERE clinic_id = ? ORDER BY id').all(clinicId),
+      };
     },
     requestsSince(clinicId, sinceIso) {
       return db.prepare('SELECT cpt_code, payer, status, denial_reason, created_at, decided_at FROM requests WHERE clinic_id = ? AND created_at >= ?')
@@ -495,9 +560,18 @@ export function openStore(file = ':memory:') {
     audit(clinicId, actor, action, ref = null, detail = null) {
       db.prepare('INSERT INTO audit_log (clinic_id, at, actor, action, ref, detail) VALUES (?, ?, ?, ?, ?, ?)').run(clinicId, now(), actor, action, ref, detail);
     },
-    auditLog(clinicId, limit = 200) {
+    /** Newest first. beforeId pages back through older entries. */
+    auditLog(clinicId, limit = 200, beforeId = null) {
       limit = Math.min(limit, 1_000_000);
-      return db.prepare('SELECT at, actor, action, ref, detail FROM audit_log WHERE clinic_id = ? ORDER BY id DESC LIMIT ?').all(clinicId, limit);
+      return db.prepare(`SELECT id, at, actor, action, ref, detail FROM audit_log WHERE clinic_id = ?${beforeId ? ' AND id < ?' : ''} ORDER BY id DESC LIMIT ?`)
+        .all(clinicId, ...(beforeId ? [beforeId] : []), limit);
+    },
+    /** AI drafts made today by every clinic on a free trial, for the trial-wide cap. */
+    aiDraftsForTrialsSince(sinceIso) {
+      return db.prepare(
+        `SELECT COUNT(*) AS n FROM audit_log WHERE action IN ('draft_generated', 'appeal_generated') AND at >= ? AND detail = 'source=ai'
+           AND clinic_id IN (SELECT id FROM clinics WHERE sub_status = 'trialing')`
+      ).get(sinceIso).n;
     },
     aiDraftsSince(clinicId, sinceIso) {
       return db.prepare(

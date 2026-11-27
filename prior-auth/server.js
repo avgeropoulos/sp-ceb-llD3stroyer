@@ -27,6 +27,7 @@ const billing = createBilling();
 const mailer = createMailer();
 const port = Number(process.env.PORT || 3000);
 const appUrl = process.env.APP_URL || `http://localhost:${port}`;
+if (production && process.env.OPERATOR_MFA_OPTIONAL === '1') console.warn('  OPERATOR_MFA_OPTIONAL is ignored in production; operators need two-factor sign-in.');
 if (production && !process.env.APP_URL) console.warn('  APP_URL is not set; links in emails and billing redirects will point at localhost.');
 
 const app = createApp({
@@ -43,7 +44,9 @@ const app = createApp({
     landing: process.env.LANDING_PAGE !== '0',
     supportEmail: process.env.SUPPORT_EMAIL || null,
     legal: { terms: process.env.TERMS_URL, privacy: process.env.PRIVACY_URL, baa: process.env.BAA_URL },
-    operatorMfaRequired: process.env.OPERATOR_MFA_OPTIONAL !== '1',
+    // Development convenience only: never honoured in production.
+    operatorMfaRequired: production || process.env.OPERATOR_MFA_OPTIONAL !== '1',
+    ...(process.env.TRIAL_AI_DAILY_CAP ? { trialAiDailyCap: Number(process.env.TRIAL_AI_DAILY_CAP) } : {}),
     secureCookies: production,
     trustProxy: process.env.TRUST_PROXY === '1',
     followUp: followUpThresholds(),
@@ -66,6 +69,7 @@ const server = app.listen(port, host, () => {
 const purge = setInterval(() => {
   store.purgeSessions(Date.now() - idleMinutes * 60_000);
   store.purgeTokens();
+  store.purgeStaleInvites();
 }, 10 * 60_000);
 purge.unref();
 

@@ -23,4 +23,10 @@ if (!user) {
 }
 const on = !args.includes('--remove');
 store.setOperator(user.username, on);
+// Your own company's clinic is not a customer: it never runs on a trial clock.
+const clinic = store.getClinic(user.clinic_id);
+if (on && clinic && clinic.sub_status !== 'active') {
+  store.updateSubscription(clinic.id, { status: 'active' });
+  console.log(`"${clinic.name}" is now active (your company's clinic does not need a trial or a subscription).`);
+}
 console.log(on ? `"${user.username}" is now an operator. They need two-factor sign-in on to open the console.` : `"${user.username}" is no longer an operator.`);

@@ -74,7 +74,8 @@ npm test
 Without demo data, onboard a clinic and its first admin:
 
 ```bash
-npm run add-clinic -- "Riverside Family Practice" admin@riverside.example   # prints a temporary password once
+npm run add-clinic -- "Riverside Family Practice" admin@riverside.example   # a free trial; prints a temporary password once
+npm run add-clinic -- "Riverside Family Practice" admin@riverside.example --active group   # a clinic you invoice yourself
 npm run add-clinic -- --list
 npm run add-user -- <email-or-username> [--admin] [--clinic <id>]  # usually done in the app instead
 npm run add-user -- <email> --reset-password [--reset-mfa]          # support: recover a locked-out admin

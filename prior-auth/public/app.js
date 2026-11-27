@@ -169,6 +169,11 @@ function banner() {
       : admin ? [link('#/billing', 'Choose a plan'), ' to keep creating requests.'] : 'Ask your clinic admin to choose a plan.';
     return h('div', { class: 'banner warn', role: 'status' }, icon('alert'), h('span', {}, h('strong', {}, what), ' You can still view and export everything. ', next));
   }
+  if (session.seatsOver) {
+    const { seats, limit } = session.seatsOver;
+    return h('div', { class: 'banner warn', role: 'status' }, icon('user'), h('span', {}, h('strong', {}, `Your plan includes ${limit} staff accounts and your clinic has ${seats}. `),
+      admin ? ['New requests are paused until ', link('#/account', `${seats - limit} ${seats - limit === 1 ? 'person is' : 'people are'} removed`), ' or you ', link('#/billing', 'upgrade'), '.'] : 'New requests are paused until your clinic admin removes someone or upgrades.'));
+  }
   if (a.warning === 'past_due' && admin) {
     return h('div', { class: 'banner warn', role: 'status' }, icon('card'), h('span', {}, h('strong', {}, 'We could not take your last payment. '), link('#/billing', 'Update your card'), ' to avoid any interruption.'));
   }
@@ -316,10 +321,16 @@ function viewSignup() {
       button.disabled = true;
       formError.textContent = '';
       try {
-        await api('POST', '/api/signup', {
+        const out = await api('POST', '/api/signup', {
           clinicName: fields.clinicName.input.value, name: fields.name.input.value, email: fields.email.input.value,
           password: fields.password.input.value, acceptTerms: accept.checked,
         });
+        if (out.pending) {
+          return publicCard(h('h1', { class: 'h2' }, 'Check your email'),
+            h('p', {}, 'We sent a link to ', h('strong', {}, out.email), '. Open it to create your clinic and start your free trial. It works for 24 hours.'),
+            h('p', { class: 'small muted' }, 'Nothing arrived after a few minutes? Check your spam folder, or sign up again to get a new link.'),
+            h('p', { class: 'small center divider' }, h('a', { href: '#/new' }, 'Back to sign in')));
+        }
         history.replaceState(null, '', '#/welcome');
         await start();
       } catch (err) {
@@ -416,6 +427,18 @@ async function viewInvite(token) {
       }
     } }, pw.wrap, button));
   pw.input.focus();
+}
+
+async function viewConfirmSignup(token) {
+  publicCard(loading('Creating your clinic…'));
+  try {
+    await api('POST', '/api/signup/confirm', { token });
+    history.replaceState(null, '', '#/welcome');
+    await start();
+  } catch (err) {
+    publicCard(h('h1', { class: 'h2' }, 'This link has expired'), h('p', {}, err.message),
+      h('a', { class: 'btn primary', href: '#/signup' }, 'Sign up again'), h('a', { class: 'btn', href: '#/new' }, 'Sign in'));
+  }
 }
 
 async function viewVerify(token) {
@@ -1202,7 +1225,7 @@ async function viewAccount() {
         h('a', { class: 'btn', href: '/api/export.json', download: true }, icon('download'), 'Download all data (JSON)'),
         h('a', { class: 'btn', href: '/api/requests.csv', download: true }, icon('download'), 'Tracker as spreadsheet (CSV)'),
         h('a', { class: 'btn', href: '/api/audit.csv', download: true }, icon('download'), 'Activity log (CSV)'))) : null,
-    admin ? section('audit', 'Activity log', h('span', { class: 'muted small' }, 'Most recent 200 actions'), auditSlot) : null);
+    admin ? section('audit', 'Activity log', h('span', { class: 'muted small' }, 'Newest first'), auditSlot) : null);
   if (!admin) return;
 
   function renderClinic() {
@@ -1309,14 +1332,18 @@ async function viewAccount() {
               ? 'We email them a link to choose their own password. For someone without email, enter a short username instead and you will get a temporary password to give them.'
               : 'You will get a temporary password to give them in person. They choose their own when they first sign in.')));
   }
-  async function loadAudit() {
+  const auditRows = [];
+  async function loadAudit(older = false) {
     let data;
-    try { data = await api('GET', '/api/audit'); } catch (err) { if (err.status !== 401) auditSlot.replaceChildren(h('div', { class: 'notice error' }, err.message)); return; }
+    const before = older && auditRows.length ? `?before=${auditRows.at(-1).id}` : '';
+    try { data = await api('GET', `/api/audit${before}`); } catch (err) { if (err.status !== 401) auditSlot.replaceChildren(h('div', { class: 'notice error' }, err.message)); return; }
+    auditRows.push(...data.entries);
     auditSlot.replaceChildren(h('div', { class: 'table-scroll tall' }, h('table', { class: 'data plain' },
       h('thead', {}, h('tr', {}, h('th', {}, 'When'), h('th', {}, 'Who'), h('th', {}, 'What'), h('th', {}, 'Request'), h('th', {}, 'Detail'))),
-      h('tbody', {}, data.entries.map((e) => h('tr', {},
+      h('tbody', {}, auditRows.map((e) => h('tr', {},
         h('td', {}, fmtDateTime(e.at)), h('td', {}, e.actor), h('td', {}, e.action.replace(/_/g, ' ')),
-        h('td', { class: 'mono' }, e.ref || ''), h('td', {}, e.detail || '')))))));
+        h('td', { class: 'mono' }, e.ref || ''), h('td', {}, e.detail || '')))))),
+      data.more ? h('div', { class: 'btn-row gap-top' }, h('button', { class: 'btn', type: 'button', onclick: (e) => { e.currentTarget.disabled = true; loadAudit(true); } }, 'Show older entries')) : null);
   }
   renderClinic();
   loadUsers();
@@ -1351,12 +1378,11 @@ async function viewBilling(sub) {
   await refreshSession().catch(() => {});
 
   const a = b.access;
-  const statusLine = {
+  const statusLine = b.stripeTrialing ? `${a.planName} plan · your card is saved and first charged on ${fmtDate(b.currentPeriodEnd)}, when the free trial ends` : {
     trialing: a.mode === 'full' ? `Free trial of the ${a.planName} plan · ${a.trialDaysLeft} day${a.trialDaysLeft === 1 ? '' : 's'} left` : 'Your free trial has ended',
     active: `${a.planName} plan${b.currentPeriodEnd ? ` · renews ${fmtDate(b.currentPeriodEnd)}` : ''}`,
     past_due: `${a.planName} plan · we could not take the last payment`,
     canceled: 'Your subscription has ended',
-    suspended: 'This account is paused',
   }[a.status];
 
   const go = async (button, path, body) => {
@@ -1368,10 +1394,10 @@ async function viewBilling(sub) {
     : null;
 
   const planCard = (p) => {
-    const current = (a.status === 'active' || a.status === 'past_due') && a.plan === p.key;
+    const current = b.hasSubscription && a.plan === p.key;
     let action;
     if (current) action = h('span', { class: 'badge-inline' }, 'Your plan');
-    else if (b.hasSubscription && b.billingEnabled && ['active', 'past_due'].includes(a.status)) action = h('button', { class: 'btn', type: 'button', onclick: (e) => go(e.currentTarget, '/api/billing/portal') }, `Switch to ${p.name}`);
+    else if (b.hasSubscription && b.billingEnabled) action = h('button', { class: 'btn', type: 'button', onclick: (e) => go(e.currentTarget, '/api/billing/portal') }, `Switch to ${p.name}`);
     else if (b.billingEnabled && p.available) action = h('button', { class: `btn ${p.recommended ? 'primary' : ''}`, type: 'button', onclick: (e) => go(e.currentTarget, '/api/billing/checkout', { plan: p.key }) }, `Choose ${p.name}`);
     else action = b.supportEmail ? h('a', { class: 'btn', href: `mailto:${b.supportEmail}?subject=${encodeURIComponent(`${p.name} plan for ${session.clinic.name}`)}` }, 'Contact us') : null;
     return h('article', { class: `plan-card${p.recommended ? ' recommended' : ''}${current ? ' current' : ''}` },
@@ -1452,44 +1478,59 @@ async function viewOperator() {
   try { d = await api('GET', '/api/operator/clinics'); } catch (err) { if (err.status !== 401) shell('operator', h('h1', {}, 'Operator console'), h('div', { class: 'notice warn' }, icon('alert'), h('div', {}, err.message))); return; }
   const t = d.totals;
   const tile = (label, value, sub) => h('div', { class: 'tile' }, h('p', { class: 'label small' }, label), h('div', { class: 'value' }, value), sub ? h('div', { class: 'sub' }, sub) : null);
-  const STATUS_LABEL = { trialing: 'Trial', active: 'Active', past_due: 'Past due', canceled: 'Ended', suspended: 'Paused' };
+  const STATUS_LABEL = { trialing: 'Trial', active: 'Active', past_due: 'Past due', canceled: 'Ended' };
+  const save = (c, body, message) => act(async () => { await api('PUT', `/api/operator/clinics/${c.id}`, body); toast(message || `${c.name} updated`); viewOperator(); });
   const rows = d.clinics.map((c) => {
-    const plan = h('select', { 'aria-label': `Plan for ${c.name}` }, d.plans.map((p) => h('option', { value: p.key, selected: p.key === c.plan }, p.name)));
-    const status = h('select', { 'aria-label': `Status for ${c.name}` }, d.statuses.map((st) => h('option', { value: st, selected: st === c.sub_status }, STATUS_LABEL[st])));
-    const save = (body) => act(async () => { await api('PUT', `/api/operator/clinics/${c.id}`, body); toast(`${c.name} updated`); viewOperator(); });
-    plan.addEventListener('change', () => save({ plan: plan.value }));
-    status.addEventListener('change', () => save({ status: status.value }));
-    return h('tr', {},
-      h('td', {}, h('strong', {}, c.name), c.internal ? h('span', { class: 'internal-tag' }, 'Your company') : null, h('div', { class: 'muted small' }, `#${c.id} · since ${fmtDate(c.created_at)}${c.has_billing ? ' · Stripe' : ''}`)),
-      h('td', {}, plan),
-      h('td', {}, status, c.sub_status === 'trialing' ? h('div', { class: 'muted small' }, c.mode === 'full' ? `${c.trialDaysLeft} days left` : 'expired') : null),
+    const override = h('select', { 'aria-label': `Free upgrade for ${c.name}` }, h('option', { value: '' }, 'None'), d.plans.map((p) => h('option', { value: p.key, selected: p.key === c.plan_override }, p.name)));
+    override.addEventListener('change', () => save(c, { planOverride: override.value || null }, override.value ? `${c.name} upgraded for free to ${override.value}` : `Free upgrade removed for ${c.name}`));
+    let billingCell;
+    if (c.stripeLive) {
+      billingCell = h('div', {}, h('strong', {}, d.plans.find((p) => p.key === c.plan)?.name ?? c.plan), h('div', { class: 'muted small' }, `Stripe: ${c.stripe_status}${c.amount_cents ? ` · $${(c.amount_cents / 100).toLocaleString()}/mo` : ''}`));
+    } else {
+      const plan = h('select', { 'aria-label': `Plan for ${c.name}` }, d.plans.map((p) => h('option', { value: p.key, selected: p.key === c.plan }, p.name)));
+      const status = h('select', { 'aria-label': `Status for ${c.name}` }, ['trialing', 'active', 'canceled'].map((st) => h('option', { value: st, selected: st === c.sub_status }, STATUS_LABEL[st])));
+      plan.addEventListener('change', () => save(c, { plan: plan.value }));
+      status.addEventListener('change', () => save(c, { status: status.value }));
+      billingCell = h('div', { class: 'stack-tight' }, plan, status,
+        c.sub_status === 'trialing' ? h('div', { class: 'muted small' }, c.mode === 'full' ? `${c.trialDaysLeft} days left` : 'trial expired') : h('div', { class: 'muted small' }, c.sub_status === 'active' ? 'invoiced outside Stripe' : ''));
+    }
+    return h('tr', { class: c.billing_alert ? 'alert-row' : null },
+      h('td', {}, h('strong', {}, c.name), c.internal ? h('span', { class: 'internal-tag' }, 'Your company') : null,
+        c.suspended ? h('span', { class: 'internal-tag warn-tag' }, 'Paused') : null,
+        h('div', { class: 'muted small' }, `#${c.id} · since ${fmtDate(c.created_at)}`),
+        c.billing_alert ? h('div', { class: 'field-error' }, `Two live Stripe subscriptions (${c.billing_alert}). Cancel one in Stripe and refund.`,
+          ' ', h('button', { class: 'linklike', type: 'button', onclick: () => save(c, { clearAlert: true }, 'Alert cleared') }, 'Clear')) : null),
+      h('td', {}, billingCell),
+      h('td', {}, override),
       h('td', { class: 'num' }, c.users),
       h('td', { class: 'num' }, c.requests_this_month, h('span', { class: 'muted small' }, ` / ${c.requests}`)),
       h('td', {}, c.last_login_at ? ago(c.last_login_at) : '—'),
       h('td', {}, h('div', { class: 'btn-row end' },
-        h('button', { class: 'btn ghost', type: 'button', onclick: () => save({ extendTrialDays: 14 }) }, '+14 day trial'),
-        h('button', { class: 'btn ghost danger', type: 'button', onclick: () => {
-          const typed = prompt(`This permanently deletes ${c.name} and all of its data. Type the clinic name to confirm.`);
+        !c.stripeLive ? h('button', { class: 'btn ghost', type: 'button', onclick: () => save(c, { extendTrialDays: 14 }) }, '+14 day trial') : null,
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => confirm(c.suspended ? `Restore ${c.name}?` : `Pause ${c.name}? Its staff can still sign in and export, but cannot make or change requests.`) && save(c, { suspended: !c.suspended }, c.suspended ? `${c.name} restored` : `${c.name} paused`) }, c.suspended ? 'Restore' : 'Pause'),
+        c.internal ? null : h('button', { class: 'btn ghost danger', type: 'button', onclick: () => {
+          const typed = prompt(`This permanently deletes ${c.name} and all of its data${c.stripeLive ? ', and cancels its Stripe subscription' : ''}. Type the clinic name to confirm.`);
           if (typed !== null) act(async () => { await api('DELETE', `/api/operator/clinics/${c.id}`, { confirmName: typed }); toast(`${c.name} deleted`); viewOperator(); });
         } }, 'Delete'))));
   });
   shell('operator',
     h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Operator console'), h('p', { class: 'muted' }, 'Every customer clinic. Counts only; request content is never shown here.'))),
+    t.alerts ? h('div', { class: 'notice warn gap' }, icon('alert'), h('div', {}, h('strong', {}, `${t.alerts} clinic${t.alerts === 1 ? ' has' : 's have'} two live Stripe subscriptions. `), 'They are being charged twice; see the rows marked below.')) : null,
     h('div', { class: 'tiles' },
-      tile('Monthly revenue', `$${t.mrr.toLocaleString()}`, `${t.paying} paying clinic${t.paying === 1 ? '' : 's'}`),
-      tile('In trial', t.trialing, `${t.signups30d} sign-ups in 30 days`),
-      tile('Past due', t.pastDue, 'payment failing'),
-      tile('Read-only', t.readonly, 'trial ended or canceled')),
+      tile('Monthly revenue', `$${t.mrr.toLocaleString()}`, `${t.paying} paying through Stripe`),
+      tile('In free trial', t.trialing, `${t.cardOnFileTrials} with a card saved · ${t.signups30d} sign-ups in 30 days`),
+      tile('Past due', t.pastDue, 'card payment failing'),
+      tile('Read-only', t.readonly, `trial ended, canceled or paused · ${t.manual} invoiced outside Stripe`)),
     h('section', { class: 'card' },
       h('div', { class: 'card-head' }, h('h2', {}, 'Clinics'), h('span', { class: 'muted small' }, `${t.clinics} customer${t.clinics === 1 ? '' : 's'}`)),
       h('div', { class: 'table-scroll' }, h('table', { class: 'data plain ops' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'Clinic'), h('th', {}, 'Plan'), h('th', {}, 'Status'), h('th', {}, 'Users'), h('th', {}, 'Requests (month / all)'), h('th', {}, 'Last sign-in'), h('th', {}, h('span', { class: 'sr-only' }, 'Actions')))),
+        h('thead', {}, h('tr', {}, h('th', {}, 'Clinic'), h('th', {}, 'Plan and billing'), h('th', {}, 'Free upgrade'), h('th', {}, 'Users'), h('th', {}, 'Requests (month / all)'), h('th', {}, 'Last sign-in'), h('th', {}, h('span', { class: 'sr-only' }, 'Actions')))),
         h('tbody', {}, rows)))),
-    h('p', { class: 'small muted' }, 'Changes here are recorded in the customer’s own activity log.'));
+    h('p', { class: 'small muted' }, 'Clinics billed through Stripe follow Stripe for plan and status; change those in Stripe. Pausing and free upgrades are kept here and are never undone by Stripe. Every change appears in the customer’s own activity log.'));
 }
 
 // ---------- router ----------
-const PUBLIC_VIEWS = { signup: viewSignup, forgot: viewForgot, reset: viewReset, invite: viewInvite, verify: viewVerify };
+const PUBLIC_VIEWS = { signup: viewSignup, forgot: viewForgot, reset: viewReset, invite: viewInvite, verify: viewVerify, confirm: viewConfirmSignup };
 
 function route() {
   const [, view, arg, arg2] = location.hash.split('/');

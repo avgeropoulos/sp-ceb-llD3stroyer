@@ -4,13 +4,14 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import QRCode from 'qrcode';
-import { STATUSES, TRANSITIONS, StoreError, verifyAgainstNothing, verifyPassword } from './store.js';
+import { STATUSES, TRANSITIONS, StoreError, hashPassword, verifyAgainstNothing, verifyPassword } from './store.js';
+import { isLiveStripeStatus } from './billing.js';
 import { DeidError } from './deid/index.js';
 import { computeStats } from './stats.js';
 import { followUpThresholds, waiting } from './followup.js';
 import { templateAppeal, templateDraft } from './ai.js';
 import { generateSecret, otpauthUri, verifyCode } from './totp.js';
-import { PLAN_KEYS, STATUSES as SUB_STATUSES, TRIAL_PLAN, accessFor, loadPlans, trialDays } from './plans.js';
+import { PLAN_KEYS, TRIAL_PLAN, accessFor, fromStripeStatus, loadPlans, trialDays } from './plans.js';
 import { templates as mail } from './mailer.js';
 import { renderLanding, renderLegal } from './site.js';
 import { sendDigests } from './digest.js';
@@ -114,6 +115,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
   const signupEnabled = config.signupEnabled ?? true;
   const supportEmail = config.supportEmail || null;
   const operatorMfaRequired = config.operatorMfaRequired ?? true;
+  const trialAiDailyCap = config.trialAiDailyCap ?? 2000;
   const legal = config.legal ?? {};
   const MAX_SESSION_MS = 12 * HOUR;
   const loginByIp = limiter(5, 15 * 60_000); // per address and account
@@ -133,7 +135,12 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     }
     reauthByAccount.reset(key);
   }
-  const signupLimit = limiter(5, HOUR);
+  const signupLimit = limiter(5, HOUR); // successful sign-ups per address
+  const signupFailures = limiter(30, HOUR); // mistakes are allowed, but not endless probing
+  const resendLimit = limiter(1, 10 * 60_000); // invitation re-sends per person
+  const resendDaily = limiter(5, DAY);
+  const requestsInFlight = new Map(); // clinicId -> requests being created right now
+  const checkoutBusy = new Set(); // clinics preparing a checkout right now
   const emailLimit = limiter(5, HOUR);
   const aiInFlight = new Map(); // clinicId -> drafts being generated right now
 
@@ -163,40 +170,71 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     }
   });
 
-  // ---------- Stripe webhooks (raw body for signature verification; must precede the JSON parser) ----------
-  app.post('/webhooks/stripe', express.raw({ type: '*/*', limit: '1mb' }), (req, res) => {
+  // ---------- Stripe ----------
+  /**
+   * Brings a clinic in line with one Stripe subscription's CURRENT state (fetched from Stripe, never taken
+   * from an event payload), so retried or out-of-order events cannot apply stale data.
+   */
+  async function applySubscription(sub, hint = {}) {
+    let clinic = store.getClinic(sub.clinicId || hint.clinicId);
+    // The subscription must belong to this clinic's Stripe customer, and must not predate the clinic.
+    if (clinic && clinic.stripe_customer_id && clinic.stripe_customer_id !== sub.customerId) clinic = null;
+    if (clinic && sub.created && sub.created < clinic.created_at) clinic = null;
+    clinic ??= store.findClinicByCustomer(sub.customerId);
+    if (!clinic) {
+      console.error(`[billing] subscription ${sub.id} matched no clinic`);
+      return;
+    }
+    const current = clinic.stripe_subscription_id;
+    if (current && current !== sub.id) {
+      if (!isLiveStripeStatus(sub.status)) return; // an old or abandoned subscription
+      const stored = await billing.fetchSubscription(current).catch(() => null);
+      if (stored && isLiveStripeStatus(stored.status)) {
+        // Two live subscriptions: the clinic is being charged twice. Keep the first and alert the operator.
+        if (clinic.billing_alert !== sub.id) {
+          store.updateSubscription(clinic.id, { billingAlert: sub.id });
+          store.audit(clinic.id, 'billing', 'duplicate_subscription', null, `${current} and ${sub.id}`);
+          console.error(`[billing] clinic ${clinic.id} has two live subscriptions: ${current} and ${sub.id}`);
+        }
+        return;
+      }
+    } else if (!current && !isLiveStripeStatus(sub.status)) {
+      return; // never adopt a subscription that is not live (e.g. an abandoned first payment)
+    }
+    const status = fromStripeStatus(sub.status);
+    const before = `${clinic.stripe_status ?? ''} ${clinic.plan}`;
+    store.updateSubscription(clinic.id, {
+      customerId: sub.customerId,
+      subscriptionId: sub.id,
+      stripeStatus: sub.status,
+      status: status ?? undefined,
+      plan: sub.plan ?? undefined,
+      currentPeriodEnd: sub.currentPeriodEnd ?? undefined,
+      amountCents: sub.amountCents,
+      ...(isLiveStripeStatus(sub.status) ? { checkoutSessionId: null } : {}),
+    });
+    const after = `${sub.status} ${sub.plan ?? clinic.plan}`;
+    if (before !== after) store.audit(clinic.id, 'billing', 'subscription_updated', null, after);
+  }
+
+  // Raw body for signature verification; must come before the JSON parser.
+  app.post('/webhooks/stripe', express.raw({ type: '*/*', limit: '1mb' }), async (req, res) => {
     if (!billing.enabled) return res.status(404).json({ error: 'Not found' });
-    let change;
+    let ref;
     try {
-      change = billing.parseWebhook(req.body, req.get('stripe-signature'));
+      ref = billing.parseWebhook(req.body, req.get('stripe-signature'));
     } catch {
       return res.status(400).json({ error: 'Invalid signature' });
     }
-    if (!change) return res.json({ received: true });
-    if (!store.recordWebhook(change.eventId)) return res.json({ received: true, duplicate: true });
-
-    const clinic = (change.clinicId && store.getClinic(change.clinicId)) || store.findClinicByCustomer(change.customerId);
-    if (!clinic) {
-      console.error(`[billing] webhook ${change.eventId} matched no clinic`);
-      return res.json({ received: true });
+    if (!ref) return res.json({ received: true });
+    if (store.webhookSeen(ref.eventId)) return res.json({ received: true, duplicate: true });
+    try {
+      await applySubscription(await billing.fetchSubscription(ref.subscriptionId), ref);
+    } catch (err) {
+      console.error(`[billing] webhook ${ref.eventId} failed: ${err?.type || err?.constructor?.name}`);
+      return res.status(500).json({ error: 'Try again' }); // Stripe retries
     }
-    if (change.kind === 'checkout') {
-      store.updateSubscription(clinic.id, { customerId: change.customerId, subscriptionId: change.subscriptionId, status: 'active' });
-      store.audit(clinic.id, 'billing', 'subscription_started');
-    } else {
-      // A late event about an older, replaced subscription must not cancel the current one.
-      const stale = clinic.stripe_subscription_id && clinic.stripe_subscription_id !== change.subscriptionId;
-      if (!stale) {
-        store.updateSubscription(clinic.id, {
-          customerId: change.customerId,
-          subscriptionId: change.subscriptionId,
-          status: change.status ?? undefined,
-          plan: change.plan ?? undefined,
-          currentPeriodEnd: change.currentPeriodEnd ?? undefined,
-        });
-        store.audit(clinic.id, 'billing', 'subscription_updated', null, `${change.status ?? 'unchanged'} ${change.plan ?? ''}`.trim());
-      }
-    }
+    store.recordWebhook(ref.eventId);
     res.json({ received: true });
   });
 
@@ -217,9 +255,9 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     res.append('Set-Cookie', attrs.join('; '));
   }
 
-  function startSession(res, user) {
+  function startSession(res, user, { mfaVerified = false } = {}) {
     const token = randomBytes(32).toString('hex');
-    store.createSession(token, user.username);
+    store.createSession(token, user.username, Date.now(), { mfaVerified });
     store.markLogin(user.username);
     setSessionCookie(res, token, 12 * 3600);
   }
@@ -253,6 +291,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
       access: accessFor(clinic, plans),
       user: { username: user.username, role: user.role, clinicId: user.clinic_id },
       gate: gateFor(user, clinic),
+      mfaVerified: Boolean(session.mfa_verified),
     };
   }
 
@@ -260,7 +299,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
   function requireSession(req, res, next) {
     const s = loadSession(req);
     if (!s) return next(new HttpError(401, 'Sign in required'));
-    Object.assign(req, { user: s.user, userRecord: s.record, clinic: s.clinic, access: s.access, gate: s.gate, sessionToken: s.token });
+    Object.assign(req, { user: s.user, userRecord: s.record, clinic: s.clinic, access: s.access, gate: s.gate, sessionToken: s.token, mfaVerified: s.mfaVerified });
     next();
   }
   function requireAuth(req, res, next) {
@@ -282,12 +321,21 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     canceled: 'Your subscription has ended. Choose a plan to keep creating requests. You can still view and export everything.',
     suspended: 'This account is paused. Contact support to restore it. You can still view and export everything.',
   };
+  const overSeats = (clinic, access) => {
+    const seats = store.seatCount(clinic.id);
+    return seats > access.limits.seats ? { seats, limit: access.limits.seats } : null;
+  };
   // Changes to requests need an active trial or subscription. Viewing and exporting never do.
   function requireWritable(req, res, next) {
     requireAuth(req, res, (err) => {
       if (err) return next(err);
       if (req.access.mode !== 'full') {
         return next(new HttpError(402, READONLY_MESSAGES[req.access.reason] || READONLY_MESSAGES.canceled, { readonly: req.access.reason }));
+      }
+      // A clinic that moved to a smaller plan keeps working once it is back within its staff accounts.
+      const over = overSeats(req.clinic, req.access);
+      if (over) {
+        return next(new HttpError(402, `Your ${req.access.planName} plan includes ${over.limit} staff accounts and your clinic has ${over.seats}. An admin can remove ${over.seats - over.limit} on the Account page, or upgrade on the Billing page.`, { limit: 'seats_over' }));
       }
       next();
     });
@@ -296,8 +344,9 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     requireAuth(req, res, (err) => {
       if (err) return next(err);
       if (!req.userRecord.is_operator) return next(new HttpError(404, 'Not found'));
-      if (operatorMfaRequired && !req.userRecord.totp_enabled) {
-        return next(new HttpError(403, 'Turn on two-factor sign-in on your account to use the operator console.'));
+      // Two-factor must be on AND this session must have been opened with a code.
+      if (operatorMfaRequired && (!req.userRecord.totp_enabled || !req.mfaVerified)) {
+        return next(new HttpError(403, 'The operator console needs two-factor sign-in. Turn it on in Account, then sign out and back in with a code.'));
       }
       next();
     });
@@ -377,7 +426,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
       codesByAccount.reset(user.username);
     }
     loginByIp.reset(ipKey);
-    startSession(res, user);
+    startSession(res, user, { mfaVerified: Boolean(user.totp_enabled) });
     store.audit(user.clinic_id, user.username, 'login');
     res.json({ username: user.username, role: user.role });
   });
@@ -392,39 +441,69 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     res.json({ ok: true });
   });
 
-  // Self-serve signup: a new clinic on a free trial, with its first admin signed in.
-  app.post('/api/signup', (req, res) => {
-    if (!signupEnabled) throw new HttpError(404, 'Not found');
-    if (!signupLimit.hit(req.ip)) throw new HttpError(429, 'Too many sign-ups from this network. Try again later.');
-    const clinicName = String(req.body?.clinicName ?? '').trim().slice(0, 80);
-    const name = String(req.body?.name ?? '').trim().slice(0, 80);
-    const email = String(req.body?.email ?? '').trim().toLowerCase();
-    const password = req.body?.password;
-    const errors = {};
-    if (clinicName.length < 2) errors.clinicName = 'Enter your clinic or practice name.';
-    if (name.length < 2) errors.name = 'Enter your name.';
-    if (!isEmail(email)) errors.email = 'Enter a valid work email address.';
-    if (!validPassword(password)) errors.password = PASSWORD_RULE;
-    if (req.body?.acceptTerms !== true) errors.acceptTerms = 'Please accept the terms to continue.';
-    if (Object.keys(errors).length) throw new HttpError(400, 'Please fix the highlighted fields.', { fields: errors });
-    if (store.emailInUse(email)) {
-      throw new HttpError(409, 'An account with this email already exists. Sign in, or use "Forgot password".', { fields: { email: 'Already registered.' } });
-    }
+  // Names appear in emails we send; web addresses in them would turn our invitations into phishing.
+  const NO_LINKS = /(?:https?:|www\.|[a-z0-9-]\.(?:com|net|org|io|co|info|biz|xyz|app|link|me)\b)/i;
+  function checkName(value, label) {
+    if (NO_LINKS.test(value)) throw new HttpError(400, `${label} cannot contain a web address.`, { fields: { [label === 'Clinic name' ? 'clinicName' : 'name']: 'Remove the web address.' } });
+  }
 
+  function createTrialClinic({ clinicName, name, email, pwHash }) {
     const clinicId = store.createClinic(clinicName, {
       plan: TRIAL_PLAN,
       status: 'trialing',
       trialEndsAt: new Date(Date.now() + trialLength * DAY).toISOString(),
       termsAcceptedBy: email,
     });
-    store.addUser(clinicId, email, password, 'admin', { email, displayName: name });
-    const user = store.getUser(email);
+    store.addUser(clinicId, email, null, 'admin', { email, displayName: name, pwHash, emailVerified: mailer.enabled });
     store.audit(clinicId, email, 'clinic_signup', null, 'terms_and_baa_accepted');
-    if (mailer.enabled) {
-      const token = store.createToken('verify', email, 3 * DAY);
-      mailer.send({ to: email, ...mail.verify({ clinicName, link: `${appUrl}/app#/verify/${token}` }) });
+    return store.getUser(email);
+  }
+
+  // Self-serve signup. With email on, nothing is created until the person confirms the address
+  // (double opt-in), so nobody can claim someone else's email or accept the BAA in their name.
+  app.post('/api/signup', (req, res) => {
+    if (!signupEnabled) throw new HttpError(404, 'Not found');
+    if (signupLimit.blocked(req.ip) || signupFailures.blocked(req.ip)) throw new HttpError(429, 'Too many sign-ups from this network. Try again later.');
+    const failed = (status, message, extra) => {
+      signupFailures.hit(req.ip);
+      throw new HttpError(status, message, extra);
+    };
+    const clinicName = String(req.body?.clinicName ?? '').trim().slice(0, 80);
+    const name = String(req.body?.name ?? '').trim().slice(0, 80);
+    const email = String(req.body?.email ?? '').trim().toLowerCase();
+    const password = req.body?.password;
+    const errors = {};
+    if (clinicName.length < 2) errors.clinicName = 'Enter your clinic or practice name.';
+    else if (NO_LINKS.test(clinicName)) errors.clinicName = 'Remove the web address.';
+    if (name.length < 2) errors.name = 'Enter your name.';
+    else if (NO_LINKS.test(name)) errors.name = 'Remove the web address.';
+    if (!isEmail(email)) errors.email = 'Enter a valid work email address.';
+    if (!validPassword(password)) errors.password = PASSWORD_RULE;
+    if (req.body?.acceptTerms !== true) errors.acceptTerms = 'Please accept the terms to continue.';
+    if (Object.keys(errors).length) failed(400, 'Please fix the highlighted fields.', { fields: errors });
+    const existing = store.getUserByLogin(email);
+    if (existing?.invite_pending) {
+      failed(409, 'This email has a pending invitation to join a clinic. Use the link in that email, or use "Forgot password" and we will send it again.', { fields: { email: 'Invited already.' } });
     }
-    startSession(res, user);
+    if (existing || store.emailInUse(email)) {
+      failed(409, 'An account with this email already exists. Sign in, or use "Forgot password".', { fields: { email: 'Already registered.' } });
+    }
+    signupLimit.hit(req.ip);
+    const pwHash = hashPassword(password);
+    if (mailer.enabled) {
+      const token = store.createPendingSignup(email, { clinicName, name, pwHash }, DAY);
+      mailer.send({ to: email, ...mail.confirmSignup({ clinicName, link: `${appUrl}/app#/confirm/${token}` }) });
+      return res.status(202).json({ pending: true, email });
+    }
+    startSession(res, createTrialClinic({ clinicName, name, email, pwHash }));
+    res.status(201).json({ ok: true });
+  });
+
+  app.post('/api/signup/confirm', (req, res) => {
+    const pending = store.takePendingSignup(req.body?.token);
+    if (!pending) throw new HttpError(400, 'This link has expired or was already used. Sign up again to get a new one.');
+    if (store.emailInUse(pending.email)) throw new HttpError(409, 'This email already has an account. Sign in, or use "Forgot password".');
+    startSession(res, createTrialClinic(pending));
     res.status(201).json({ ok: true });
   });
 
@@ -446,6 +525,12 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
       const token = store.createToken('reset', user.username, HOUR);
       mailer.send({ to: user.email, ...mail.reset({ link: `${appUrl}/app#/reset/${token}` }) });
       store.audit(user.clinic_id, user.username, 'password_reset_requested');
+    } else if (user?.email && user.invite_pending && resendLimit.hit(`invite|${user.username}`)) {
+      // Never accepted the invitation: send it again rather than a reset link.
+      const token = store.createToken('invite', user.username, 7 * DAY);
+      const clinic = store.getClinic(user.clinic_id);
+      mailer.send({ to: user.email, ...mail.invite({ clinicName: clinic?.name ?? 'your clinic', inviter: 'Your clinic admin', link: `${appUrl}/app#/invite/${token}` }) });
+      store.audit(user.clinic_id, user.username, 'invite_resent', null, 'via forgot password');
     }
     // Same answer whether or not the account exists.
     res.json({ ok: true, mailEnabled: true });
@@ -513,6 +598,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
       },
       clinic: clinicView(req.clinic),
       access,
+      seatsOver: overSeats(req.clinic, req.access),
       onboarding: isAdmin
         ? {
             providers: store.listProviders(req.clinic.id).length > 0,
@@ -620,25 +706,36 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
       const denial = store.getEvents(request.id).findLast((e) => e.to_status === 'denied' && e.kind === 'change');
       input = { ...request, denial_note: denial?.note || null };
     }
-    let result;
-    // Cost guard: one clinic cannot run up unbounded AI usage. Drafts still being generated count too,
-    // so a burst of parallel clicks cannot slip past the limit.
+    const action = kind === 'appeal' ? 'appeal_generated' : 'draft_generated';
+    const template = (reason) => ({ draft: kind === 'appeal' ? templateAppeal(input) : templateDraft(input), source: 'template', reason });
+    // Cost guards: a clinic's daily allowance (drafts still in progress count), and a cap across all free
+    // trials together, so throwaway trials cannot run up the AI bill.
     const busy = aiInFlight.get(clinicId) ?? 0;
-    if (drafter.enabled && store.aiDraftsSince(clinicId, dayStart()) + busy >= aiLimitFor(req.access)) {
-      result = { draft: kind === 'appeal' ? templateAppeal(input) : templateDraft(input), source: 'template', reason: "Today's AI draft limit for your plan has been reached" };
-    } else {
-      aiInFlight.set(clinicId, busy + 1);
-      try {
-        result = kind === 'appeal' ? await drafter.appeal(input) : await drafter.draft(input);
-      } finally {
-        const n = (aiInFlight.get(clinicId) ?? 1) - 1;
-        if (n > 0) aiInFlight.set(clinicId, n);
-        else aiInFlight.delete(clinicId);
-      }
+    const trialCapHit = req.clinic.sub_status === 'trialing' && store.aiDraftsForTrialsSince(dayStart()) >= trialAiDailyCap;
+    const overLimit = store.aiDraftsSince(clinicId, dayStart()) + busy >= aiLimitFor(req.access);
+    if (!drafter.enabled || overLimit || trialCapHit) {
+      const fallback = kind === 'appeal' ? drafter.appeal : drafter.draft;
+      const result = drafter.enabled
+        ? template(overLimit ? "Today's AI draft limit for your plan has been reached" : 'AI drafting is busy for free trials right now')
+        : (await fallback?.(input)) ?? template('AI is not configured');
+      const clean = await deid.deidentify(result.draft, { allow: allowFor(req.clinic) });
+      store.setDraft(request.id, { draft: clean.text, source: result.source, note: result.reason }, kind);
+      audit(req, action, request.ref, `source=${result.source}`);
+      return store.getRequest(clinicId, request.id);
     }
-    // Scrub the model's output too, in case it echoed or invented an identifier.
-    const clean = await deid.deidentify(result.draft, { allow: allowFor(req.clinic) });
-    store.setDraft(request.id, { draft: clean.text, source: result.source, note: result.reason }, kind);
+    aiInFlight.set(clinicId, busy + 1);
+    try {
+      const result = kind === 'appeal' ? await drafter.appeal(input) : await drafter.draft(input);
+      // Scrub the model's output too, in case it echoed or invented an identifier.
+      const clean = await deid.deidentify(result.draft, { allow: allowFor(req.clinic) });
+      store.setDraft(request.id, { draft: clean.text, source: result.source, note: result.reason }, kind);
+      // Recorded before the slot is released, so the usage count is never behind.
+      audit(req, action, request.ref, `source=${result.source}`);
+    } finally {
+      const n = (aiInFlight.get(clinicId) ?? 1) - 1;
+      if (n > 0) aiInFlight.set(clinicId, n);
+      else aiInFlight.delete(clinicId);
+    }
     return store.getRequest(clinicId, request.id);
   }
 
@@ -691,12 +788,22 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
   }
 
   app.post('/api/requests', requireWritable, async (req, res) => {
-    const used = store.countCreatedSince(req.user.clinicId, monthStart());
-    if (used >= req.access.limits.requestsPerMonth) {
-      throw new HttpError(402, `Your ${req.access.planName} plan includes ${req.access.limits.requestsPerMonth} requests a month, and this month's are used. An admin can upgrade on the Billing page.`, { limit: 'requests' });
+    const clinicId = req.user.clinicId;
+    // Requests being created right now count, so parallel submissions cannot pass the monthly allowance.
+    const inFlight = requestsInFlight.get(clinicId) ?? 0;
+    if (store.countCreatedSince(clinicId, monthStart()) + inFlight >= req.access.limits.requestsPerMonth) {
+      throw new HttpError(402, `Your ${req.access.planName}${req.clinic.sub_status === 'trialing' ? ' trial' : ' plan'} includes ${req.access.limits.requestsPerMonth} requests a month, and this month's are used. An admin can upgrade on the Billing page.`, { limit: 'requests' });
     }
-    const intake = await validateIntake(req.body ?? {}, allowFor(req.clinic));
-    const created = store.createRequest(req.user.clinicId, intake, req.user.username);
+    requestsInFlight.set(clinicId, inFlight + 1);
+    let created, intake;
+    try {
+      intake = await validateIntake(req.body ?? {}, allowFor(req.clinic));
+      created = store.createRequest(clinicId, intake, req.user.username);
+    } finally {
+      const n = (requestsInFlight.get(clinicId) ?? 1) - 1;
+      if (n > 0) requestsInFlight.set(clinicId, n);
+      else requestsInFlight.delete(clinicId);
+    }
     const removed = Object.values(intake.redactions).reduce((a, b) => a + b, 0);
     audit(req, 'request_created', created.ref, `identifiers_removed=${removed}`);
     res.status(201).json(detail(created, req.clinic));
@@ -749,7 +856,6 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
   app.post('/api/requests/:id/draft', requireWritable, async (req, res) => {
     const r = loadRequest(req);
     const updated = await generateDraft(req, r);
-    audit(req, 'draft_generated', r.ref, `source=${updated.draft_source}`);
     res.json(detail(updated, req.clinic));
   });
 
@@ -763,7 +869,6 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
       throw new HttpError(409, 'An appeal letter can only be drafted for a denied or appealed request.');
     }
     const updated = await generateDraft(req, r, 'appeal');
-    audit(req, 'appeal_generated', r.ref, `source=${updated.appeal_source}`);
     res.json(detail(updated, req.clinic));
   });
 
@@ -839,7 +944,11 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
   });
 
   app.put('/api/profile', requireSession, (req, res) => {
-    if (req.body?.name !== undefined) store.setDisplayName(req.user.username, String(req.body.name ?? '').trim().slice(0, 80) || null);
+    if (req.body?.name !== undefined) {
+      const name = String(req.body.name ?? '').trim().slice(0, 80);
+      if (name) checkName(name, 'Name');
+      store.setDisplayName(req.user.username, name || null);
+    }
     if (req.body?.digest !== undefined) {
       if (req.body.digest && !req.userRecord.email) throw new HttpError(400, 'Add an email address to your account to get the daily email.');
       store.setDigest(req.user.username, Boolean(req.body.digest));
@@ -865,6 +974,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     const step = verifyCode(user.totp_secret, req.body?.code);
     if (!step) throw new HttpError(400, 'That code did not work. Check the time on your phone is set automatically, then enter the code showing now.');
     store.setTotp(user.username, { secret: user.totp_secret, enabled: true, lastStep: step });
+    store.markSessionMfa(req.sessionToken);
     audit(req, 'mfa_enabled');
     res.json({ ok: true });
   });
@@ -881,6 +991,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
   app.put('/api/clinic', requireAdmin, (req, res) => {
     const name = String(req.body?.name ?? '').trim().slice(0, 80);
     if (name.length < 2) throw new HttpError(400, 'Enter the clinic name.');
+    checkName(name, 'Clinic name');
     const requireMfa = Boolean(req.body?.requireMfa);
     if (requireMfa && !req.userRecord.totp_enabled) {
       throw new HttpError(400, 'Turn on two-factor sign-in for your own account before requiring it for everyone.');
@@ -945,6 +1056,20 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     });
   });
 
+  // Invitations go out from our domain, so they are limited: per clinic per day, and per person.
+  function checkInviteAllowance(req, username) {
+    if (req.userRecord.email && !req.userRecord.email_verified_at) {
+      throw new HttpError(403, 'Confirm your own email address first (use the link we sent you), then invite your team.');
+    }
+    const perDay = req.clinic.sub_status === 'trialing' ? 20 : 100;
+    if (store.countAuditSince(req.user.clinicId, ['user_invited', 'invite_resent'], dayStart()) >= perDay) {
+      throw new HttpError(429, `You can send up to ${perDay} invitations a day. Try again tomorrow.`);
+    }
+    if (username && (!resendLimit.hit(`invite|${username}`) || !resendDaily.hit(`invite|${username}`))) {
+      throw new HttpError(429, 'An invitation was just sent to this person. Wait a few minutes before sending another.');
+    }
+  }
+
   function sendInvite(req, username, email) {
     const token = store.createToken('invite', username, 7 * DAY);
     const inviter = req.userRecord.display_name || req.user.username;
@@ -956,6 +1081,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     const value = String(req.body?.username ?? '').trim().toLowerCase();
     const role = req.body?.role === 'admin' ? 'admin' : 'staff';
     const name = String(req.body?.name ?? '').trim().slice(0, 80) || null;
+    if (name) checkName(name, 'Name');
     const email = isEmail(value) ? value : null;
     if (!email && !USERNAME_RE.test(value)) {
       throw new HttpError(400, 'Enter their work email address. For someone without email, use a username of 3-32 letters, numbers, dots or dashes.');
@@ -965,6 +1091,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
       throw new HttpError(402, `Your ${req.access.planName} plan includes ${req.access.limits.seats} staff accounts. Upgrade on the Billing page to add more.`, { limit: 'seats' });
     }
     if (email && mailer.enabled) {
+      checkInviteAllowance(req, value);
       store.addUser(req.user.clinicId, value, randomBytes(32).toString('hex'), role, { email, invitePending: true, displayName: name });
       const sent = await sendInvite(req, value, email);
       audit(req, 'user_invited', null, `${value} (${role})`);
@@ -976,10 +1103,14 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     res.status(201).json({ username: value, role, password });
   });
 
-  // A user in another clinic is indistinguishable from one that does not exist.
+  // Admin actions on a user in another clinic fail as "not found". Operator accounts (your company's
+  // staff) can only be changed by another operator or by support on the command line.
   function loadClinicUser(req) {
     const user = store.getUser(String(req.params.username).toLowerCase());
     if (!user || user.clinic_id !== req.user.clinicId) throw new HttpError(404, 'User not found');
+    if (user.is_operator && !req.userRecord.is_operator && req.method !== 'GET') {
+      throw new HttpError(403, 'This is an operator account. It can only be changed by another operator or by support.');
+    }
     return user;
   }
 
@@ -987,6 +1118,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     const user = loadClinicUser(req);
     if (!user.invite_pending || !user.email) throw new HttpError(409, 'This person has already joined.');
     if (!mailer.enabled) throw new HttpError(400, 'Email is not set up on this server.');
+    checkInviteAllowance(req, user.username);
     const sent = await sendInvite(req, user.username, user.email);
     audit(req, 'invite_resent', null, user.username);
     res.json({ ok: true, sent });
@@ -1038,7 +1170,11 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     res.json({ ok: true });
   });
 
-  app.get('/api/audit', requireAdmin, (req, res) => res.json({ entries: store.auditLog(req.user.clinicId) }));
+  app.get('/api/audit', requireAdmin, (req, res) => {
+    const before = Number(req.query.before) || null;
+    const entries = store.auditLog(req.user.clinicId, 201, before);
+    res.json({ entries: entries.slice(0, 200), more: entries.length > 200 });
+  });
 
   // The full activity log, for a compliance review. Metadata only, like the log itself.
   app.get('/api/audit.csv', requireAdmin, (req, res) => {
@@ -1054,6 +1190,8 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
   });
 
   // ---------- billing ----------
+  const hasLiveSubscription = (clinic) => Boolean(clinic.stripe_subscription_id) && isLiveStripeStatus(clinic.stripe_status);
+
   app.get('/api/billing', requireAdmin, (req, res) => {
     const { limits, ...access } = req.access;
     res.json({
@@ -1061,7 +1199,8 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
       usage: usageFor(req.clinic, req.access),
       plans: publicPlans().map((p) => ({ ...p, aiDraftsPerDay: plans[p.key].aiDraftsPerDay, available: billing.availablePlans.includes(p.key) })),
       billingEnabled: billing.enabled,
-      hasSubscription: Boolean(req.clinic.stripe_subscription_id),
+      hasSubscription: hasLiveSubscription(req.clinic),
+      stripeTrialing: req.clinic.stripe_status === 'trialing',
       canManage: Boolean(req.clinic.stripe_customer_id),
       currentPeriodEnd: req.clinic.current_period_end,
       supportEmail,
@@ -1072,25 +1211,45 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     if (!billing.enabled) throw new HttpError(400, supportEmail ? `Online billing is not set up. Email ${supportEmail} to choose a plan.` : 'Online billing is not set up on this server.');
     const plan = String(req.body?.plan ?? '');
     if (!billing.availablePlans.includes(plan)) throw new HttpError(400, 'Choose one of the plans shown.');
-    if (req.clinic.stripe_subscription_id && ['active', 'past_due'].includes(req.clinic.sub_status)) {
+    if (hasLiveSubscription(req.clinic)) {
       throw new HttpError(409, 'You already have a subscription. Use "Manage billing" to change plans or update your card.');
     }
-    let url;
+    // One checkout at a time per clinic, on one Stripe customer, and never while a subscription is live.
+    if (checkoutBusy.has(req.clinic.id)) throw new HttpError(409, 'A checkout is already being prepared. Please wait a moment.');
+    checkoutBusy.add(req.clinic.id);
     try {
-      url = await billing.createCheckout({ clinic: req.clinic, plan, email: req.userRecord.email, appUrl });
+      const customerId = await billing.ensureCustomer({ clinic: req.clinic, email: req.userRecord.email });
+      if (!req.clinic.stripe_customer_id) store.updateSubscription(req.clinic.id, { customerId });
+      const live = await billing.liveSubscriptions(customerId);
+      if (live.length) {
+        await applySubscription(live[0], { clinicId: req.clinic.id }); // the webhook may simply be late
+        throw new HttpError(409, 'You already have a subscription. Use "Manage billing" to change plans or update your card.');
+      }
+      const trialLeft = req.clinic.sub_status === 'trialing' ? Date.parse(req.clinic.trial_ends_at) - Date.now() : 0;
+      const session = await billing.createCheckout({
+        clinic: store.getClinic(req.clinic.id),
+        customerId,
+        plan,
+        appUrl,
+        trialEnd: trialLeft > 2 * DAY ? req.clinic.trial_ends_at : null,
+      });
+      store.updateSubscription(req.clinic.id, { checkoutSessionId: session.id });
+      audit(req, 'checkout_started', null, plan);
+      res.json({ url: session.url });
     } catch (err) {
+      if (err instanceof HttpError) throw err;
       console.error(`[billing] checkout failed: ${err?.type || err?.constructor?.name}`);
       throw new HttpError(502, 'Billing is temporarily unavailable. Please try again in a few minutes.');
+    } finally {
+      checkoutBusy.delete(req.clinic.id);
     }
-    audit(req, 'checkout_started', null, plan);
-    res.json({ url });
   });
 
   app.post('/api/billing/portal', requireAdmin, async (req, res) => {
     if (!billing.enabled || !req.clinic.stripe_customer_id) throw new HttpError(400, 'There is no billing account to manage yet. Choose a plan first.');
     let url;
     try {
-      url = await billing.createPortal({ clinic: req.clinic, appUrl });
+      url = await billing.createPortal({ customerId: req.clinic.stripe_customer_id, appUrl });
     } catch (err) {
       console.error(`[billing] portal failed: ${err?.type || err?.constructor?.name}`);
       throw new HttpError(502, 'Billing is temporarily unavailable. Please try again in a few minutes.');
@@ -1104,41 +1263,68 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     const since30 = Date.now() - 30 * DAY;
     const clinics = store.listClinics(monthStart()).map((c) => {
       const access = accessFor(c, plans);
-      return { ...c, has_billing: Boolean(c.has_billing), require_mfa: Boolean(c.require_mfa), internal: Boolean(c.internal), mode: access.mode, trialDaysLeft: access.trialDaysLeft ?? null, planName: access.planName };
+      return {
+        ...c,
+        has_billing: Boolean(c.has_billing),
+        has_subscription: Boolean(c.has_subscription),
+        stripeLive: Boolean(c.has_subscription) && isLiveStripeStatus(c.stripe_status),
+        require_mfa: Boolean(c.require_mfa),
+        internal: Boolean(c.internal),
+        suspended: Boolean(c.suspended),
+        mode: access.mode,
+        trialDaysLeft: access.trialDaysLeft ?? null,
+        planName: access.planName,
+      };
     });
     // Your own company's clinic (where operators sit) is not a customer: leave it out of the business numbers.
     const customers = clinics.filter((c) => !c.internal);
-    const paying = customers.filter((c) => c.sub_status === 'active' || c.sub_status === 'past_due');
+    // Revenue counts only subscriptions Stripe is actually charging (not in a Stripe trial), at their real price.
+    const charging = customers.filter((c) => c.stripeLive && c.stripe_status !== 'trialing');
     res.json({
       clinics,
       plans: publicPlans(),
-      statuses: SUB_STATUSES,
       totals: {
         clinics: customers.length,
         trialing: customers.filter((c) => c.sub_status === 'trialing' && c.mode === 'full').length,
-        paying: paying.length,
+        paying: charging.length,
+        cardOnFileTrials: customers.filter((c) => c.stripeLive && c.stripe_status === 'trialing').length,
+        manual: customers.filter((c) => c.sub_status === 'active' && !c.stripeLive).length,
         pastDue: customers.filter((c) => c.sub_status === 'past_due').length,
         readonly: customers.filter((c) => c.mode === 'readonly').length,
-        mrr: paying.reduce((sum, c) => sum + (plans[c.plan]?.price ?? 0), 0),
+        mrr: Math.round(charging.reduce((sum, c) => sum + (c.amount_cents ?? 0), 0) / 100),
         signups30d: customers.filter((c) => Date.parse(c.created_at) >= since30).length,
+        alerts: customers.filter((c) => c.billing_alert).length,
       },
     });
   });
 
+  // Clinics billed through Stripe keep their plan and status in Stripe. Operators can still pause a clinic
+  // or give it a free upgrade; those are stored separately, so Stripe events never undo them.
   app.put('/api/operator/clinics/:id', requireOperator, (req, res) => {
     const clinic = store.getClinic(Number(req.params.id));
     if (!clinic) throw new HttpError(404, 'Clinic not found');
     const fields = {};
-    if (req.body?.plan !== undefined) {
-      if (!PLAN_KEYS.includes(req.body.plan)) throw new HttpError(400, 'Unknown plan');
-      fields.plan = req.body.plan;
+    const b = req.body ?? {};
+    if (b.suspended !== undefined) fields.suspended = b.suspended ? 1 : 0;
+    if (b.planOverride !== undefined) {
+      if (b.planOverride !== null && !PLAN_KEYS.includes(b.planOverride)) throw new HttpError(400, 'Unknown plan');
+      fields.planOverride = b.planOverride;
     }
-    if (req.body?.status !== undefined) {
-      if (!SUB_STATUSES.includes(req.body.status)) throw new HttpError(400, 'Unknown status');
-      fields.status = req.body.status;
+    if (b.clearAlert) fields.billingAlert = null;
+    const billingChange = b.plan !== undefined || b.status !== undefined || b.extendTrialDays !== undefined;
+    if (billingChange && hasLiveSubscription(clinic)) {
+      throw new HttpError(409, 'This clinic is billed through Stripe, so its plan and status follow Stripe. Change the subscription in Stripe, or use "Free upgrade" or "Pause" here.');
     }
-    if (req.body?.extendTrialDays !== undefined) {
-      const days = Number(req.body.extendTrialDays);
+    if (b.plan !== undefined) {
+      if (!PLAN_KEYS.includes(b.plan)) throw new HttpError(400, 'Unknown plan');
+      fields.plan = b.plan;
+    }
+    if (b.status !== undefined) {
+      if (!['trialing', 'active', 'canceled'].includes(b.status)) throw new HttpError(400, 'Unknown status');
+      fields.status = b.status;
+    }
+    if (b.extendTrialDays !== undefined) {
+      const days = Number(b.extendTrialDays);
       if (!Number.isInteger(days) || days < 1 || days > 90) throw new HttpError(400, 'Extend by 1-90 days.');
       const from = Math.max(Date.now(), Date.parse(clinic.trial_ends_at) || 0);
       fields.trialEndsAt = new Date(from + days * DAY).toISOString();
@@ -1151,13 +1337,23 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     res.json({ ok: true });
   });
 
-  app.delete('/api/operator/clinics/:id', requireOperator, (req, res) => {
+  // Deleting a clinic cancels its Stripe subscription first, so nobody keeps paying for a closed account.
+  app.delete('/api/operator/clinics/:id', requireOperator, async (req, res) => {
     const clinic = store.getClinic(Number(req.params.id));
     if (!clinic) throw new HttpError(404, 'Clinic not found');
     if (clinic.id === req.user.clinicId) throw new HttpError(400, 'You cannot delete your own clinic from here.');
     if (String(req.body?.confirmName ?? '') !== clinic.name) throw new HttpError(400, 'Type the clinic name exactly to confirm.');
+    if (hasLiveSubscription(clinic)) {
+      if (!billing.enabled) throw new HttpError(409, 'This clinic has a live Stripe subscription. Cancel it in Stripe first.');
+      try {
+        await billing.cancelSubscription(clinic.stripe_subscription_id);
+      } catch (err) {
+        console.error(`[billing] cancel failed: ${err?.type || err?.constructor?.name}`);
+        throw new HttpError(502, 'Could not cancel the Stripe subscription, so nothing was deleted. Try again, or cancel it in Stripe first.');
+      }
+    }
     store.deleteClinic(clinic.id);
-    audit(req, 'clinic_deleted', null, `clinic ${clinic.id}`);
+    audit(req, 'clinic_deleted', null, `clinic ${clinic.id}${clinic.stripe_subscription_id ? ', subscription cancelled' : ''}`);
     res.json({ ok: true });
   });
 

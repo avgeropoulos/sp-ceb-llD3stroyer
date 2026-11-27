@@ -419,3 +419,7 @@ h2[tabindex="-1"]:focus { outline: none; }
   .req-row .meta { white-space: normal; overflow: visible; }
   .req-row .title { white-space: normal; }
 }
+
+.stack-tight { display: grid; gap: 4px; }
+.warn-tag { background: var(--warning-soft); color: var(--text); }
+tr.alert-row td { background: var(--critical-soft); }

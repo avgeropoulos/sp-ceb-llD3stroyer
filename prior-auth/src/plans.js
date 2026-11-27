@@ -35,8 +35,9 @@ const BASE_PLANS = {
 };
 
 export const PLAN_KEYS = Object.keys(BASE_PLANS);
-export const STATUSES = ['trialing', 'active', 'past_due', 'canceled', 'suspended'];
-// Trials get the middle plan's limits so clinics can try everything that matters.
+export const STATUSES = ['trialing', 'active', 'past_due', 'canceled'];
+// Trials get the Practice plan's features and seats, with smaller AI and request allowances so a free
+// trial cannot run up large AI costs (TRIAL_AI_PER_DAY, TRIAL_REQUESTS_PER_MONTH).
 export const TRIAL_PLAN = 'practice';
 
 export function loadPlans(env = process.env) {
@@ -45,6 +46,13 @@ export function loadPlans(env = process.env) {
     const override = Number(env[`PRICE_${key.toUpperCase()}`]);
     plans[key] = { key, ...plan, price: Number.isFinite(override) && override > 0 ? override : plan.price };
   }
+  const num = (v, d) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : d);
+  plans.trial = {
+    ...plans[TRIAL_PLAN],
+    key: TRIAL_PLAN,
+    aiDraftsPerDay: num(env.TRIAL_AI_PER_DAY, 30),
+    requestsPerMonth: num(env.TRIAL_REQUESTS_PER_MONTH, 150),
+  };
   return plans;
 }
 
@@ -56,8 +64,12 @@ export const trialDays = (env = process.env) => Math.max(1, Number(env.TRIAL_DAY
  * mode 'readonly' - sign in, view, export, manage billing and staff; no new or changed requests
  */
 export function accessFor(clinic, plans, now = Date.now()) {
-  const plan = plans[clinic.plan] || plans[TRIAL_PLAN];
-  const base = { plan: plan.key, planName: plan.name, status: clinic.sub_status, limits: plan };
+  // An operator's free upgrade (plan_override) wins over the plan Stripe bills.
+  const effective = clinic.plan_override && plans[clinic.plan_override] ? clinic.plan_override : clinic.plan;
+  const plan = plans[effective] || plans[TRIAL_PLAN];
+  const limits = clinic.sub_status === 'trialing' ? (plans.trial ?? plan) : plan;
+  const base = { plan: plan.key, planName: plan.name, status: clinic.sub_status, limits, comped: Boolean(clinic.plan_override) };
+  if (clinic.suspended || clinic.sub_status === 'suspended') return { ...base, mode: 'readonly', reason: 'suspended' };
   switch (clinic.sub_status) {
     case 'trialing': {
       const ends = Date.parse(clinic.trial_ends_at);
@@ -70,8 +82,6 @@ export function accessFor(clinic, plans, now = Date.now()) {
     case 'past_due':
       // Stripe keeps retrying the card; keep the clinic working and warn the admins.
       return { ...base, mode: 'full', warning: 'past_due' };
-    case 'suspended':
-      return { ...base, mode: 'readonly', reason: 'suspended' };
     case 'canceled':
     default:
       return { ...base, mode: 'readonly', reason: 'canceled' };

@@ -40,18 +40,23 @@ export function createMailer(env = process.env) {
 const SIGN_OFF = '\n\nIf you did not expect this email, you can ignore it.\n\nPrior Auth Desk';
 
 export const templates = {
+  // Names typed by customers are quoted, so they read as names and not as our own words.
   invite: ({ clinicName, inviter, link }) => ({
-    subject: `You've been invited to ${clinicName} on Prior Auth Desk`,
+    subject: `Invitation to join “${clinicName}” on Prior Auth Desk`,
     text:
-      `${inviter} has invited you to join ${clinicName} on Prior Auth Desk, where your team prepares prior authorization requests.\n\n` +
+      `“${inviter}” has invited you to join the clinic “${clinicName}” on Prior Auth Desk, where clinic staff prepare prior authorization requests.\n\n` +
       `Set your password and sign in here (this link works for 7 days):\n${link}${SIGN_OFF}`,
   }),
   reset: ({ link }) => ({
     subject: 'Reset your Prior Auth Desk password',
     text: `Someone asked to reset the password for this account.\n\nChoose a new password here (this link works for 1 hour):\n${link}${SIGN_OFF}`,
   }),
+  confirmSignup: ({ clinicName, link }) => ({
+    subject: 'Confirm your email to start your Prior Auth Desk trial',
+    text: `Thanks for signing up “${clinicName}” for a free trial of Prior Auth Desk.\n\nConfirm your email address to create your account (this link works for 24 hours):\n${link}${SIGN_OFF}`,
+  }),
   verify: ({ clinicName, link }) => ({
     subject: 'Confirm your email for Prior Auth Desk',
-    text: `Welcome to Prior Auth Desk. Please confirm this is your email address for ${clinicName}:\n${link}${SIGN_OFF}`,
+    text: `Please confirm this is your email address for “${clinicName}” on Prior Auth Desk:\n${link}${SIGN_OFF}`,
   }),
 };
