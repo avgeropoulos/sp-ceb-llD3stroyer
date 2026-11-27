@@ -5,6 +5,7 @@ import { createApp } from './src/app.js';
 import { openStore } from './src/store.js';
 import { createDeidentifier } from './src/deid/index.js';
 import { createDrafter } from './src/ai.js';
+import { followUpThresholds } from './src/followup.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dbPath = process.env.DB_PATH || path.join(here, 'data', 'prior-auth.db');
@@ -22,6 +23,7 @@ const app = createApp({
   config: {
     secureCookies: production,
     trustProxy: process.env.TRUST_PROXY === '1',
+    followUp: followUpThresholds(),
     sessionIdleMinutes: Number(process.env.SESSION_IDLE_MINUTES || 15),
   },
 });

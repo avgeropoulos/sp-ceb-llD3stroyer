@@ -1,5 +1,7 @@
 // Dashboard aggregation. Clinic-scale data, so this is computed in memory.
 
+import { waiting } from './followup.js';
+
 const DAY = 86_400_000;
 
 const startOfDay = (d) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
@@ -23,7 +25,7 @@ function top(rows, key, n = 5) {
   return [...map.values()].sort((a, b) => b.total - a.total || a.label.localeCompare(b.label)).slice(0, n);
 }
 
-export function computeStats(store, rangeDays, nowDate = new Date()) {
+export function computeStats(store, rangeDays, thresholds, nowDate = new Date()) {
   const today = startOfDay(nowDate);
   const bucketDays = rangeDays <= 31 ? 1 : 7;
   const bucketCount = Math.ceil(rangeDays / bucketDays);
@@ -55,6 +57,8 @@ export function computeStats(store, rangeDays, nowDate = new Date()) {
     decided,
     medianDaysToDecision: median(turnaround),
     openNow: all.pending + all.appealed,
+    needFollowUp: store.openRequests().filter((r) => waiting(r, thresholds, nowDate.getTime()).followUp).length,
+    denialReasons: top(rows.filter((r) => r.denial_reason), 'denial_reason', 7),
     series,
     topPayers: top(rows, 'payer'),
     topCpt: top(rows, 'cpt_code'),

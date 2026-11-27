@@ -13,6 +13,7 @@ test('removes names', () => {
   redacts('Referred by Dr. Patel for imaging', 'Referred by [NAME] for imaging');
   redacts('Sarah completed 6 weeks of PT', '[NAME] completed 6 weeks of PT');
   redacts('pt name: Okonkwo Adeyemi, knee pain', 'pt name: [NAME], knee pain');
+  redacts('Appeal for Jane Doe, see notes', 'Appeal for [NAME], see notes');
 });
 
 test('removes dates of birth and full dates but keeps years and durations', () => {

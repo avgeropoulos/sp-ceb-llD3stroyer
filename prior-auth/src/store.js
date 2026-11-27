@@ -82,6 +82,15 @@ export function openStore(file = ':memory:') {
   if (file !== ':memory:') db.exec('PRAGMA journal_mode = WAL;');
   db.exec(SCHEMA);
 
+  // Additive migrations for databases created by earlier versions.
+  const addColumn = (table, column, type) => {
+    const existing = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+    if (!existing.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  };
+  for (const col of ['denial_reason', 'appeal_draft', 'appeal_source', 'appeal_note']) addColumn('requests', col, 'TEXT');
+
+  const STATUS_AT = '(SELECT MAX(at) FROM status_events WHERE request_id = requests.id) AS status_at';
+
   const now = () => new Date().toISOString();
 
   function newRef() {
@@ -112,6 +121,12 @@ export function openStore(file = ':memory:') {
     getUser(username) {
       return db.prepare('SELECT * FROM users WHERE username = ?').get(username);
     },
+    listUsers() {
+      return db.prepare('SELECT username, role, created_at FROM users ORDER BY username').all();
+    },
+    deleteUser(username) {
+      return db.prepare('DELETE FROM users WHERE username = ?').run(username).changes;
+    },
     userCount() {
       return db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
     },
@@ -133,7 +148,7 @@ export function openStore(file = ':memory:') {
       return this.getRequest(id);
     },
     getRequest(id) {
-      return parse(db.prepare('SELECT * FROM requests WHERE id = ?').get(id));
+      return parse(db.prepare(`SELECT *, ${STATUS_AT} FROM requests WHERE id = ?`).get(id));
     },
     getEvents(id) {
       return db.prepare('SELECT from_status, to_status, note, actor, at FROM status_events WHERE request_id = ? ORDER BY id').all(id);
@@ -150,9 +165,10 @@ export function openStore(file = ':memory:') {
         const like = `%${q.replace(/[%_]/g, '')}%`;
         args.push(like, like, like);
       }
-      const sql = `SELECT id, ref, cpt_code, service, payer, plan_type, urgency, status, created_at, updated_at, decided_at
+      const sql = `SELECT id, ref, cpt_code, service, payer, plan_type, icd10, urgency, status, denial_reason,
+                          created_at, updated_at, decided_at, ${STATUS_AT}
                    FROM requests ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
-                   ORDER BY created_at DESC LIMIT 300`;
+                   ORDER BY created_at DESC LIMIT 2000`;
       return db.prepare(sql).all(...args);
     },
     statusCounts() {
@@ -160,19 +176,27 @@ export function openStore(file = ':memory:') {
       for (const row of db.prepare('SELECT status, COUNT(*) AS n FROM requests GROUP BY status').all()) counts[row.status] = row.n;
       return counts;
     },
-    setDraft(id, { draft, source, note }) {
-      db.prepare('UPDATE requests SET draft = ?, draft_source = ?, draft_note = ?, updated_at = ? WHERE id = ?')
+    /** kind: 'letter' (the original request) or 'appeal'. */
+    setDraft(id, { draft, source, note }, kind = 'letter') {
+      const prefix = kind === 'appeal' ? 'appeal' : 'draft';
+      const textCol = kind === 'appeal' ? 'appeal_draft' : 'draft';
+      db.prepare(`UPDATE requests SET ${textCol} = ?, ${prefix}_source = ?, ${prefix}_note = ?, updated_at = ? WHERE id = ?`)
         .run(draft, source, note || null, now(), id);
     },
-    setStatus(id, to, note, actor, at = now()) {
+    setStatus(id, to, note, actor, at = now(), reason = null) {
       const row = this.getRequest(id);
       const decided = to === 'approved' || to === 'denied' ? at : null;
       db.prepare('UPDATE requests SET status = ?, decided_at = ?, updated_at = ? WHERE id = ?').run(to, decided, at, id);
+      if (to === 'denied') db.prepare('UPDATE requests SET denial_reason = ? WHERE id = ?').run(reason, id);
+      const eventNote = [to === 'denied' ? reason : null, note].filter(Boolean).join(' - ') || null;
       db.prepare('INSERT INTO status_events (request_id, from_status, to_status, note, actor, at) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(id, row.status, to, note || null, actor, at);
+        .run(id, row.status, to, eventNote, actor, at);
     },
     requestsSince(sinceIso) {
-      return db.prepare('SELECT cpt_code, payer, status, created_at, decided_at FROM requests WHERE created_at >= ?').all(sinceIso);
+      return db.prepare('SELECT cpt_code, payer, status, denial_reason, created_at, decided_at FROM requests WHERE created_at >= ?').all(sinceIso);
+    },
+    openRequests() {
+      return db.prepare(`SELECT status, urgency, created_at, ${STATUS_AT} FROM requests WHERE status IN ('pending', 'appealed')`).all();
     },
 
     // --- audit (metadata only; never request content)

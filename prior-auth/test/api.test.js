@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createApp } from '../src/app.js';
 import { openStore } from '../src/store.js';
 import { createDeidentifier } from '../src/deid/index.js';
-import { templateDraft } from '../src/ai.js';
+import { templateDraft, templateAppeal } from '../src/ai.js';
 
 let server, base, cookie, store;
 const sentToAi = [];
@@ -14,6 +14,10 @@ const drafter = {
   async draft(request) {
     sentToAi.push(JSON.stringify(request));
     return { draft: templateDraft(request) + '\nContact Dr. Rivera at 555-010-2020.', source: 'ai' };
+  },
+  async appeal(request) {
+    sentToAi.push(JSON.stringify(request));
+    return { draft: templateAppeal(request), source: 'ai' };
   },
 };
 
@@ -102,9 +106,20 @@ test('identifiers are stripped before storage and before the AI call', async () 
 
 test('status tracker enforces the workflow', async () => {
   assert.equal((await api('POST', `/api/requests/${id}/status`, { status: 'appealed' })).status, 409);
-  const denied = await api('POST', `/api/requests/${id}/status`, { status: 'denied', note: 'Spoke with Mr. Lee at payer' });
+  assert.equal((await api('POST', `/api/requests/${id}/status`, { status: 'denied' })).status, 400);
+  assert.equal((await api('POST', `/api/requests/${id}/appeal-draft`)).status, 409);
+  const denied = await api('POST', `/api/requests/${id}/status`, { status: 'denied', reason: 'Medical necessity not met', note: 'Spoke with Mr. Lee at payer' });
   assert.equal(denied.body.status, 'denied');
-  assert.equal(denied.body.events.at(-1).note, 'Spoke with [NAME] at payer');
+  assert.equal(denied.body.events.at(-1).note, 'Medical necessity not met - Spoke with [NAME] at payer');
+  assert.equal(denied.body.denial_reason, 'Medical necessity not met');
+
+  const appeal = await api('POST', `/api/requests/${id}/appeal-draft`);
+  assert.match(appeal.body.appeal_draft, /Appeals Department/);
+  assert.match(appeal.body.appeal_draft, /Medical necessity not met/);
+  assert.match(sentToAi.at(-1), /Spoke with \[NAME\] at payer/);
+  const edited = await api('PUT', `/api/requests/${id}/appeal-draft`, { draft: 'Appeal for Jane Doe, see notes.' });
+  assert.equal(edited.body.appeal_draft, 'Appeal for [NAME], see notes.');
+  assert.equal(edited.body.removedFromEdit, 1);
   assert.ok(denied.body.decided_at);
   const appealed = await api('POST', `/api/requests/${id}/status`, { status: 'appealed' });
   assert.equal(appealed.body.status, 'appealed');
@@ -135,4 +150,55 @@ test('audit log records actions without content', async () => {
   const audit = (await api('GET', '/api/audit')).body.entries;
   assert.ok(audit.some((e) => e.action === 'request_created' && e.detail === 'identifiers_removed=3'));
   assert.ok(!JSON.stringify(audit).includes('lumbar'));
+});
+
+test('follow-up flags overdue open requests', async () => {
+  const old = new Date(Date.now() - 9 * 86_400_000).toISOString();
+  store.db.prepare("UPDATE status_events SET at = ? WHERE request_id = (SELECT id FROM requests WHERE cpt_code = '73721')").run(old);
+  const list = await api('GET', '/api/requests?followup=1');
+  assert.equal(list.body.followUpCount, 1);
+  assert.equal(list.body.requests.length, 1);
+  assert.equal(list.body.requests[0].daysWaiting, 9);
+  const stats = (await api('GET', '/api/stats?range=30')).body;
+  assert.equal(stats.needFollowUp, 1);
+  assert.deepEqual(stats.denialReasons.map((d) => [d.label, d.total]), [['Medical necessity not met', 1]]);
+});
+
+test('CSV export is de-identified and guarded against formula injection', async () => {
+  store.db.prepare("UPDATE requests SET service = '=HYPERLINK(1)' WHERE cpt_code = '73721'").run();
+  const res = await fetch(base + '/api/requests.csv', { headers: { cookie } });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /text\/csv/);
+  const csv = await res.text();
+  const lines = csv.trim().split('\r\n');
+  assert.equal(lines.length, 3);
+  assert.match(lines[0], /^reference,cpt_code/);
+  assert.ok(csv.includes("'=HYPERLINK(1)"));
+  assert.ok(!csv.includes('lumbar'), 'export must not include justification text');
+});
+
+test('account and user administration', async () => {
+  const made = await api('POST', '/api/users', { username: 'Front.Desk', role: 'staff' });
+  assert.equal(made.status, 201);
+  assert.equal(made.body.username, 'front.desk');
+  assert.equal((await api('POST', '/api/users', { username: 'front.desk' })).status, 409);
+  assert.equal((await api('DELETE', '/api/users/tester')).status, 400);
+
+  // The new staff user can sign in but cannot reach admin endpoints.
+  const adminCookie = cookie;
+  cookie = null;
+  const login = await api('POST', '/api/login', { username: 'front.desk', password: made.body.password });
+  cookie = login.headers.get('set-cookie').split(';')[0];
+  assert.equal((await api('GET', '/api/users')).status, 403);
+  assert.equal((await api('GET', '/api/audit')).status, 403);
+  assert.equal((await api('POST', '/api/password', { current: made.body.password, next: 'short' })).status, 400);
+  assert.equal((await api('POST', '/api/password', { current: made.body.password, next: 'a much longer passphrase' })).status, 200);
+
+  // Removing the user ends their session immediately.
+  const staffCookie = cookie;
+  cookie = adminCookie;
+  assert.equal((await api('DELETE', '/api/users/front.desk')).status, 200);
+  cookie = staffCookie;
+  assert.equal((await api('GET', '/api/requests')).status, 401);
+  cookie = adminCookie;
 });

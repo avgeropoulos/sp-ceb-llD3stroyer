@@ -54,7 +54,12 @@ const PAYERS = [
   ['UnitedHealthcare', 'Commercial', 24], ['Aetna', 'Commercial', 18], ['Anthem Blue Cross Blue Shield', 'Commercial', 17],
   ['Cigna', 'Commercial', 12], ['Humana', 'Medicare Advantage', 12], ['Medicare', 'Medicare', 9], ['Medicaid', 'Medicaid', 8],
 ];
-const DENIAL_NOTES = ['Payer requested additional conservative-care documentation.', 'Denied as not meeting medical policy criteria.', 'Missing recent imaging report.'];
+const DENIALS = [
+  ['Medical necessity not met', 'Payer cited its medical policy criteria.', 5],
+  ['Missing or insufficient documentation', 'Payer asked for recent therapy notes.', 4],
+  ['Conservative treatment or step therapy required', 'Payer wants a longer trial of conservative care.', 3],
+  ['Coding or eligibility issue', null, 1],
+];
 const APPEAL_NOTES = ['Appeal filed with updated therapy notes.', 'Peer-to-peer review requested.'];
 
 const DAY = 86_400_000;
@@ -97,12 +102,16 @@ for (let daysAgo = 150; daysAgo >= 0; daysAgo--) {
       if (rand() < approveP) {
         store.setStatus(r.id, 'approved', null, 'demo', iso(at + decideAfter));
       } else {
-        store.setStatus(r.id, 'denied', pick(DENIAL_NOTES), 'demo', iso(at + decideAfter));
+        const [reason, note] = weighted(DENIALS.map(([d, n, w]) => [[d, n], w]));
+        store.setStatus(r.id, 'denied', note, 'demo', iso(at + decideAfter), reason);
         const appealAt = at + decideAfter + (1 + rand() * 4) * DAY;
         if (rand() < 0.6 && appealAt < now) {
           store.setStatus(r.id, 'appealed', pick(APPEAL_NOTES), 'demo', iso(appealAt));
           const finalAt = appealAt + (5 + rand() * 12) * DAY;
-          if (finalAt < now) store.setStatus(r.id, rand() < 0.55 ? 'approved' : 'denied', null, 'demo', iso(finalAt));
+          if (finalAt < now) {
+            if (rand() < 0.55) store.setStatus(r.id, 'approved', null, 'demo', iso(finalAt));
+            else store.setStatus(r.id, 'denied', 'Appeal upheld the original decision.', 'demo', iso(finalAt), 'Medical necessity not met');
+          }
         }
       }
     }

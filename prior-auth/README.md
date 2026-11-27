@@ -20,9 +20,19 @@ and tracks each request through to a decision.
    placeholders such as `[PATIENT NAME]`. The response is scrubbed again on the server, and staff can edit
    it (edits are scrubbed too).
 4. **Status tracker** – pending → approved / denied → appealed → approved / denied, with a timestamped
-   history and optional notes.
+   history and optional notes. A denial records the payer's reason.
 5. **Dashboard** – request volume over time, approval rate, open requests, median decision time, and
-   breakdowns by status, insurer and code.
+   breakdowns by status, insurer, code and denial reason.
+6. **Appeal letters** – for a denied request, Claude drafts an appeal that answers the recorded denial
+   reason, with the same de-identification on the way in and out.
+7. **Follow-up flags** – open requests that have waited past a threshold are flagged in the tracker and
+   counted on the dashboard.
+8. **Fill in & print** – staff complete the `[PLACEHOLDERS]` (patient name, date of birth, member ID) in
+   the browser and print or save as PDF. Those values are merged client-side only and are never sent to
+   the server. Provider name, NPI and clinic name are remembered in that browser for convenience.
+9. **Account and admin** – change password; admins add or remove staff, reset passwords and read the
+   audit log.
+10. **CSV export** – the tracker's current filter as a de-identified spreadsheet (no justification text).
 
 ## Run it
 
@@ -51,6 +61,7 @@ Without demo data, create a user with `npm run add-user -- <username> [--admin]`
 | `DB_PATH` | `data/prior-auth.db` | SQLite file. |
 | `PORT` / `HOST` | `3000` / `127.0.0.1` | Listen address. |
 | `SESSION_IDLE_MINUTES` | `15` | Automatic sign-out after inactivity. |
+| `FOLLOWUP_DAYS_STANDARD` / `_EXPEDITED` / `_APPEAL` | `7` / `3` / `30` | Days an open request waits before it is flagged for follow-up. |
 | `NODE_ENV=production` | – | Secure cookies and HSTS. Serve behind HTTPS; set `TRUST_PROXY=1` behind a reverse proxy. |
 
 ## How de-identification works
@@ -89,8 +100,8 @@ the real services here.
 - Sign-in required; passwords hashed with scrypt; login throttling; 15-minute idle sign-out.
 - `HttpOnly`, `SameSite=Strict` session cookie; state-changing calls need a custom header; strict
   Content-Security-Policy with no inline script or third-party assets.
-- Audit log of sign-ins, views, creations, edits and status changes (metadata only), readable by admins
-  at `GET /api/audit`.
+- Audit log of sign-ins, views, creations, edits, exports, status and user changes (metadata only),
+  readable by admins on the Account page.
 - Request bodies are never written to logs.
 
 ## Before real use
@@ -112,6 +123,7 @@ src/deid/            rules + provider pipeline
 src/ai.js            Claude drafting + template fallback
 src/store.js         SQLite schema and queries
 src/stats.js         dashboard aggregation
+src/followup.js      follow-up thresholds
 public/              front end (vanilla JS, no build step)
 scripts/             seed data, add-user
 test/                node:test suites

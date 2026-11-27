@@ -270,4 +270,25 @@ details summary { cursor: pointer; color: var(--text-2); font-size: 0.875rem; ma
 .grid-2 > .card + .card { margin-top: 0; }
 .grid-2 + .card, .card + .grid-2 { margin-top: 16px; }
 .kv + .label { margin-top: 16px; }
-@media (max-width: 719px) { .page-head .btn.primary { display: none; } }
+@media (max-width: 719px) { .hide-mobile { display: none; } }
+
+/* ---------- follow-up, account, print ---------- */
+.flag { grid-column: 1; justify-self: start; margin-top: 4px; display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; border-radius: 6px; background: var(--warning-soft); color: var(--text); font-weight: 600; font-size: 0.8125rem; }
+.flag svg { width: 13px; height: 13px; }
+.gap { margin-bottom: 16px; }
+.toolbar.gap { margin: 12px 0 0; }
+.toolbar.gap input, .toolbar.gap select { flex: 1 1 140px; width: auto; }
+.btn-row.end { justify-content: flex-end; flex-wrap: nowrap; }
+.table-scroll { overflow-x: auto; }
+.table-scroll.tall { max-height: 420px; overflow-y: auto; }
+table.data.plain td:last-child, table.data.plain th:last-child { text-align: left; }
+table.data.plain td { white-space: nowrap; vertical-align: middle; }
+.letter-preview { max-height: 420px; overflow-y: auto; margin-top: 0; }
+.topbar a.btn.ghost[aria-current="page"] { color: var(--accent); }
+#finalize-slot:not(:empty) { margin-top: 16px; scroll-margin-top: 72px; }
+#print-sheet { display: none; }
+@media print {
+  #app, #toast { display: none !important; }
+  body { background: #fff; }
+  #print-sheet { display: block; white-space: pre-wrap; overflow-wrap: anywhere; color: #000; font: 12pt/1.5 Georgia, "Times New Roman", serif; margin: 0.5in; }
+}

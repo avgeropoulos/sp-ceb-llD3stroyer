@@ -33,6 +33,15 @@ const FIRST_NAMES = [
   'Joan', 'Evelyn', 'Judith', 'Megan', 'Cheryl', 'Andrea', 'Hannah', 'Martha', 'Jacqueline', 'Frances',
   'Gloria', 'Teresa', 'Kathryn', 'Sara', 'Janice', 'Julia', 'Sophia', 'Isabella', 'Mia', 'Charlotte',
   'Aisha', 'Fatima', 'Mohammed', 'Muhammad', 'Ahmed', 'Wei', 'Priya', 'Raj', 'Sofia', 'Diego',
+  'Jane', 'Joe', 'Mike', 'Bob', 'Tom', 'Jim', 'Dave', 'Steve', 'Chris', 'Matt', 'Tony', 'Kate', 'Katie',
+  'Anne', 'Ann', 'Ellen', 'Alice', 'Abigail', 'Amelia', 'Ava', 'Chloe', 'Claire', 'Diana', 'Elena', 'Emilia',
+  'Erin', 'Gabriela', 'Irene', 'Jasmine', 'Leah', 'Lucia', 'Lucy', 'Madison', 'Natalie', 'Naomi', 'Nora',
+  'Paula', 'Rosa', 'Sophie', 'Tiffany', 'Vanessa', 'Wendy', 'Yolanda', 'Zoe', 'Alan', 'Albert', 'Arthur',
+  'Bruce', 'Bryan', 'Caleb', 'Connor', 'Craig', 'Derek', 'Dylan', 'Eugene', 'Evan', 'Fernando', 'Francisco',
+  'Gabriel', 'Isaac', 'Ivan', 'Javier', 'Jesse', 'Joel', 'Jorge', 'Julian', 'Liam', 'Logan', 'Lucas', 'Manuel',
+  'Marcus', 'Mario', 'Martin', 'Noah', 'Oscar', 'Pedro', 'Philip', 'Phillip', 'Ralph', 'Ricardo', 'Roberto',
+  'Russell', 'Sean', 'Shawn', 'Vincent', 'Wayne', 'Omar', 'Ali', 'Hassan', 'Ibrahim', 'Yusuf', 'Mei', 'Hiroshi',
+  'Anjali', 'Deepak', 'Sanjay', 'Sunita', 'Nguyen', 'Minh', 'Oluwaseun', 'Chidi', 'Kwame', 'Amara',
 ];
 
 const NAME_STOP = new Set([

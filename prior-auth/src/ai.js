@@ -2,39 +2,62 @@
 
 import Anthropic from '@anthropic-ai/sdk';
 
-const SYSTEM = `You draft prior authorization medical-necessity letters for small outpatient clinics. Clinic staff review and edit every draft before it is sent to a payer.
+const SHARED_RULES = `The request you receive has been de-identified. Tokens such as [NAME], [DATE], [DOB] or [ID] mark where an identifier was removed; treat them as unknown and never try to reconstruct them.
 
-The request you receive has been de-identified. Tokens such as [NAME], [DATE], [DOB] or [ID] mark where an identifier was removed; treat them as unknown and never try to reconstruct them.
-
-How to write the draft:
 - Use only the clinical facts in the request. Do not invent exam findings, test results, durations, prior treatments, dates, guideline citations or payer policy numbers. A letter with a fabricated detail can get a claim denied or the clinic audited.
-- Wherever the finished letter needs something identifying or clinic-specific, write a bracketed placeholder for staff to fill in outside this system: [PATIENT NAME], [DATE OF BIRTH], [MEMBER ID], [PROVIDER NAME], [NPI], [CLINIC NAME], [DATE].
+- Wherever the finished letter needs something identifying or clinic-specific, write a bracketed placeholder for staff to fill in outside this system: [PATIENT NAME], [DATE OF BIRTH], [MEMBER ID], [PROVIDER NAME], [NPI], [CLINIC NAME], and [LETTER DATE] for the date the letter is sent.
+- Output plain text only, with no markdown formatting.`;
+
+const LETTER_SYSTEM = `You draft prior authorization medical-necessity letters for small outpatient clinics. Clinic staff review and edit every draft before it is sent to a payer.
+
+${SHARED_RULES}
 - Address it to the payer's utilization management department, state the requested service with its CPT code and any diagnosis codes given, then make the medical-necessity case from the supplied justification in clear, specific clinical prose. For an expedited request, say why delay would be harmful only if the request gives a reason.
 - Keep the letter to roughly 250-350 words.
-- After the letter, add a section headed "Before submitting, confirm:" listing the documentation a payer commonly asks for with this kind of service that the request did not mention. Keep it to the few items that matter most.
+- After the letter, add a section headed "Before submitting, confirm:" listing the documentation a payer commonly asks for with this kind of service that the request did not mention. Keep it to the few items that matter most.`;
 
-Output plain text only, with no markdown formatting.`;
+const APPEAL_SYSTEM = `You draft appeal letters for denied prior authorization requests at small outpatient clinics. Clinic staff review and edit every draft before it is sent to a payer.
 
-function userContent(r) {
+${SHARED_RULES}
+- Also use [DENIAL REFERENCE NUMBER] and [DENIAL DATE] as placeholders for the payer's denial details.
+- Address it to the payer's appeals department. State that this is a formal appeal of the denial for the named service, then answer the stated denial reason directly, using the clinical facts supplied. If the facts supplied do not answer the denial reason, say what the clinic is providing in general terms and leave the specifics for staff; do not fill the gap with invented detail.
+- Do not state that a document is enclosed. Close by requesting reconsideration and, where it fits the denial reason, a peer-to-peer review with the treating provider.
+- Keep the letter to roughly 250-350 words.
+- After the letter, add a section headed "Attach before sending:" listing the few documents most likely to overturn this kind of denial.`;
+
+const tag = (name, value) => (value ? `<${name}>${value}</${name}>` : null);
+
+function requestFields(r) {
   return [
-    'Draft a prior authorization letter for this request.',
+    tag('cpt_code', r.cpt_code),
+    tag('service_description', r.service),
+    tag('payer', r.payer),
+    tag('plan_type', r.plan_type),
+    tag('icd10_codes', r.icd10),
+    tag('urgency', r.urgency),
+    tag('clinical_justification', r.justification),
+  ];
+}
+
+const letterContent = (r) =>
+  ['Draft a prior authorization letter for this request.', '', ...requestFields(r)].filter((l) => l !== null).join('\n');
+
+const appealContent = (r) =>
+  [
+    'Draft an appeal letter for this denied prior authorization request.',
     '',
-    `<cpt_code>${r.cpt_code}</cpt_code>`,
-    r.service ? `<service_description>${r.service}</service_description>` : null,
-    `<payer>${r.payer}</payer>`,
-    `<plan_type>${r.plan_type}</plan_type>`,
-    r.icd10 ? `<icd10_codes>${r.icd10}</icd10_codes>` : null,
-    `<urgency>${r.urgency}</urgency>`,
-    `<clinical_justification>${r.justification}</clinical_justification>`,
+    ...requestFields(r),
+    tag('denial_reason', r.denial_reason || 'Not recorded'),
+    tag('staff_note_on_denial', r.denial_note),
   ]
     .filter((l) => l !== null)
     .join('\n');
-}
 
-/** Deterministic fallback so the workflow still works with no AI configured. */
+const SIGN_OFF = ['Sincerely,', '[PROVIDER NAME], NPI [NPI]', '[CLINIC NAME]'];
+
+/** Deterministic fallbacks so the workflow still works with no AI configured. */
 export function templateDraft(r) {
   return [
-    '[DATE]',
+    '[LETTER DATE]',
     '',
     `${r.payer} - Utilization Management`,
     `Re: Prior authorization request (${r.urgency === 'expedited' ? 'EXPEDITED' : 'standard'})`,
@@ -50,9 +73,30 @@ export function templateDraft(r) {
     '',
     'Based on the above, this service is medically necessary. Supporting chart notes are available on request.',
     '',
-    'Sincerely,',
-    '[PROVIDER NAME], NPI [NPI]',
-    '[CLINIC NAME]',
+    ...SIGN_OFF,
+  ].join('\n');
+}
+
+export function templateAppeal(r) {
+  return [
+    '[LETTER DATE]',
+    '',
+    `${r.payer} - Appeals Department`,
+    `Re: Appeal of prior authorization denial, reference [DENIAL REFERENCE NUMBER], dated [DENIAL DATE]`,
+    'Patient: [PATIENT NAME]   DOB: [DATE OF BIRTH]   Member ID: [MEMBER ID]',
+    '',
+    'To whom it may concern,',
+    '',
+    `I am writing to appeal the denial of CPT ${r.cpt_code}${r.service ? ` (${r.service})` : ''}` +
+      `${r.icd10 ? ` for diagnosis ${r.icd10}` : ''}.` +
+      (r.denial_reason ? ` The stated reason for denial was: ${r.denial_reason}.` : ''),
+    '',
+    'Clinical summary:',
+    r.justification,
+    '',
+    'I ask that this decision be reconsidered. I am available for a peer-to-peer review at your earliest convenience.',
+    '',
+    ...SIGN_OFF,
   ].join('\n');
 }
 
@@ -66,16 +110,17 @@ export function createDrafter(env = process.env) {
   const client = enabled ? new Anthropic() : null;
 
   /** @returns {Promise<{draft: string, source: 'ai'|'template', model?: string, reason?: string}>} */
-  async function draft(request) {
-    if (!client) return { draft: templateDraft(request), source: 'template', reason: 'AI is not configured' };
+  async function run(system, content, fallbackText) {
+    const template = (reason) => ({ draft: fallbackText, source: 'template', reason });
+    if (!client) return template('AI is not configured');
 
     const params = {
       model,
       max_tokens: 16000,
       thinking: { type: 'adaptive' },
       output_config: { effort: 'medium' },
-      system: SYSTEM,
-      messages: [{ role: 'user', content: userContent(request) }],
+      system,
+      messages: [{ role: 'user', content }],
     };
     try {
       const res = useFallback
@@ -85,15 +130,13 @@ export function createDrafter(env = process.env) {
           )
         : await client.messages.create(params, { timeout: 120_000 });
 
-      if (res.stop_reason === 'refusal') {
-        return { draft: templateDraft(request), source: 'template', reason: 'The AI declined this request' };
-      }
+      if (res.stop_reason === 'refusal') return template('The AI declined this request');
       const text = res.content
         .filter((b) => b.type === 'text')
         .map((b) => b.text)
         .join('')
         .trim();
-      if (!text) return { draft: templateDraft(request), source: 'template', reason: 'The AI returned an empty draft' };
+      if (!text) return template('The AI returned an empty draft');
       return { draft: text, source: 'ai', model: res.model };
     } catch (err) {
       let reason = 'The AI service could not be reached';
@@ -103,9 +146,14 @@ export function createDrafter(env = process.env) {
       else if (err instanceof Anthropic.APIError) reason = `The AI service returned an error (${err.status})`;
       // Log status only - never the request body.
       console.error(`[ai] draft failed: ${err?.constructor?.name} ${err?.status ?? ''}`);
-      return { draft: templateDraft(request), source: 'template', reason };
+      return template(reason);
     }
   }
 
-  return { enabled, model, draft };
+  return {
+    enabled,
+    model,
+    draft: (request) => run(LETTER_SYSTEM, letterContent(request), templateDraft(request)),
+    appeal: (request) => run(APPEAL_SYSTEM, appealContent(request), templateAppeal(request)),
+  };
 }

@@ -108,8 +108,7 @@ function shell(active, ...content) {
         link('#/new', 'new', 'New request', 'plus'),
         link('#/tracker', 'tracker', 'Tracker', 'list'),
         link('#/dashboard', 'dashboard', 'Dashboard', 'chart')),
-      h('span', { class: 'muted small user-name' }, session.user.username),
-      h('button', { class: 'btn ghost', type: 'button', onclick: logout }, 'Sign out')),
+      h('a', { class: 'btn ghost', href: '#/account', 'aria-current': active === 'account' ? 'page' : null }, 'Account')),
     h('main', {}, content));
   window.scrollTo(0, 0);
 }
@@ -255,40 +254,47 @@ function viewNew() {
 const trackerState = { status: '', q: '' };
 async function viewTracker() {
   const listWrap = h('div', {}, loading());
-  const filterRow = h('div', { class: 'segmented', role: 'group', 'aria-label': 'Filter by status' });
+  const filterRow = h('div', { class: 'segmented', role: 'group', 'aria-label': 'Filter requests' });
   const search = h('input', { type: 'search', placeholder: 'Search reference, CPT or insurer', value: trackerState.q, 'aria-label': 'Search requests' });
+  const exportLink = h('a', { class: 'btn', download: true }, 'Export CSV');
   let debounce;
   search.addEventListener('input', () => { clearTimeout(debounce); debounce = setTimeout(() => { trackerState.q = search.value; load(); }, 250); });
 
   shell('tracker',
     h('div', { class: 'page-head' },
       h('div', {}, h('h1', {}, 'Request tracker'), h('p', { class: 'muted' }, 'Every request and where it stands with the payer.')),
-      h('a', { class: 'btn primary', href: '#/new' }, icon('plus'), 'New request')),
+      h('div', { class: 'btn-row' }, exportLink, h('a', { class: 'btn primary hide-mobile', href: '#/new' }, icon('plus'), 'New request'))),
     h('div', { class: 'card' }, h('div', { class: 'toolbar' }, filterRow, search), listWrap));
 
   async function load() {
+    const params = new URLSearchParams();
+    if (trackerState.status === 'followup') params.set('followup', '1');
+    else if (trackerState.status) params.set('status', trackerState.status);
+    if (trackerState.q) params.set('q', trackerState.q);
+    exportLink.href = `/api/requests.csv?${params}`;
     let data;
     try {
-      const params = new URLSearchParams();
-      if (trackerState.status) params.set('status', trackerState.status);
-      if (trackerState.q) params.set('q', trackerState.q);
       data = await api('GET', `/api/requests?${params}`);
     } catch (err) {
       if (err.status !== 401) listWrap.replaceChildren(h('div', { class: 'notice error' }, err.message));
       return;
     }
     const total = Object.values(data.counts).reduce((a, b) => a + b, 0);
-    filterRow.replaceChildren(...[['', 'All', total], ...session.statuses.map((st) => [st, STATUS[st].label, data.counts[st]])].map(([value, label, n]) =>
+    const filters = [['', 'All', total], ['followup', 'Needs follow-up', data.followUpCount], ...session.statuses.map((st) => [st, STATUS[st].label, data.counts[st]])];
+    filterRow.replaceChildren(...filters.map(([value, label, n]) =>
       h('button', { type: 'button', 'aria-pressed': String(trackerState.status === value), onclick: () => { trackerState.status = value; load(); } }, `${label} ${n}`)));
 
     if (!data.requests.length) {
-      return listWrap.replaceChildren(h('div', { class: 'empty' }, total ? 'No requests match this filter.' : 'No requests yet. Create the first one to get started.'));
+      const message = !total ? 'No requests yet. Create the first one to get started.'
+        : trackerState.status === 'followup' && !trackerState.q ? 'Nothing is overdue for follow-up.' : 'No requests match this filter.';
+      return listWrap.replaceChildren(h('div', { class: 'empty' }, message));
     }
     listWrap.replaceChildren(h('ul', { class: 'req-list' }, data.requests.map((r) =>
       h('li', {}, h('a', { class: 'req-row', href: `#/request/${r.id}` },
         h('span', { class: 'title' }, `CPT ${r.cpt_code}`, r.service ? ` · ${r.service}` : ''),
         pill(r.status),
-        h('span', { class: 'meta' }, h('span', { class: 'mono' }, r.ref), ` · ${r.payer} · ${ago(r.created_at)}`, r.urgency === 'expedited' ? ' · Expedited' : ''))))));
+        h('span', { class: 'meta' }, h('span', { class: 'mono' }, r.ref), ` · ${r.payer} · ${ago(r.created_at)}`, r.urgency === 'expedited' ? ' · Expedited' : ''),
+        r.followUp ? h('span', { class: 'flag' }, icon('alert'), `Follow up · waiting ${r.daysWaiting} days`) : null)))));
   }
   load();
 }
@@ -304,18 +310,99 @@ async function viewRequest(id) {
     return;
   }
   renderRequest(r);
-  if (r.draft === null) generateDraft(r);
+  if (r.draft === null) generateDraft(r, 'letter');
 }
 
-async function generateDraft(r) {
-  const slot = document.getElementById('draft-slot');
-  slot?.replaceChildren(loading(session.ai.enabled ? 'Drafting the letter from the de-identified request…' : 'Preparing a template draft…'));
+const KINDS = {
+  letter: { path: 'draft', slot: 'draft-slot', text: 'draft', source: 'draft_source', note: 'draft_note', title: 'Medical necessity letter', noun: 'letter' },
+  appeal: { path: 'appeal-draft', slot: 'appeal-slot', text: 'appeal_draft', source: 'appeal_source', note: 'appeal_note', title: 'Appeal letter', noun: 'appeal' },
+};
+
+async function generateDraft(r, kind) {
+  const k = KINDS[kind];
+  const slot = document.getElementById(k.slot);
+  slot?.replaceChildren(loading(session.ai.enabled ? `Drafting the ${k.noun} from the de-identified request…` : 'Preparing a template draft…'));
   try {
-    renderRequest(await api('POST', `/api/requests/${r.id}/draft`));
+    renderRequest(await api('POST', `/api/requests/${r.id}/${k.path}`));
   } catch (err) {
     if (err.status !== 401) slot?.replaceChildren(h('div', { class: 'notice error' }, err.message),
-      h('div', { class: 'btn-row' }, h('button', { class: 'btn', type: 'button', onclick: () => generateDraft(r) }, 'Try again')));
+      h('div', { class: 'btn-row' }, h('button', { class: 'btn', type: 'button', onclick: () => generateDraft(r, kind) }, 'Try again')));
   }
+}
+
+function draftEditor(r, kind) {
+  const k = KINDS[kind];
+  const area = h('textarea', { class: 'draft', maxlength: 12000, 'aria-label': `${k.title} draft`, value: r[k.text] });
+  const save = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
+    save.disabled = true;
+    try {
+      const updated = await api('PUT', `/api/requests/${r.id}/${k.path}`, { draft: area.value });
+      renderRequest(updated);
+      toast(updated.removedFromEdit ? `Saved. ${updated.removedFromEdit} identifier(s) were removed from your edit.` : 'Draft saved');
+    } catch (err) {
+      save.disabled = false;
+      if (err.status !== 401) toast(err.message);
+    }
+  } }, 'Save edits');
+  const source = r[k.source] === 'ai' ? 'AI draft' : r[k.source] === 'edited' ? 'Edited by staff' : 'Template draft';
+  return [
+    r[k.source] === 'template' && r[k.note] && r[k.note] !== 'Demo data'
+      ? h('div', { class: 'notice warn' }, icon('alert'), h('div', {}, `${r[k.note]}, so this is a basic template. Review it carefully or try again.`)) : null,
+    h('p', { class: 'small muted' }, `${source}. Review before sending. Keep the [BRACKETED] placeholders here; use “Fill in & print” to complete them on this device only.`),
+    area,
+    h('div', { class: 'btn-row fill' }, save,
+      h('button', { class: 'btn', type: 'button', onclick: () => openFinalize(area.value, `${k.title} · ${r.ref}`) }, 'Fill in & print'),
+      h('button', { class: 'btn', type: 'button', onclick: async () => {
+        try { await navigator.clipboard.writeText(area.value); toast('Copied to clipboard'); }
+        catch { area.select(); toast('Press Ctrl/Cmd+C to copy'); }
+      } }, 'Copy'),
+      h('button', { class: 'btn', type: 'button', onclick: () => { if (confirm('Replace the current draft with a new one?')) generateDraft(r, kind); } }, 'Regenerate')),
+  ];
+}
+
+// Fill-in happens entirely in this browser tab: nothing typed here is saved or sent anywhere.
+const REMEMBERED = ['PROVIDER NAME', 'NPI', 'CLINIC NAME']; // clinic details, not patient details
+function openFinalize(text, title) {
+  const slot = document.getElementById('finalize-slot');
+  const tokens = [...new Set([...text.matchAll(/\[([A-Z][A-Z0-9 +]{1,40})\]/g)].map((m) => m[1]))];
+  const values = {};
+  for (const t of tokens) {
+    values[t] = '';
+    if (REMEMBERED.includes(t)) try { values[t] = localStorage.getItem(`pa.fill.${t}`) || ''; } catch { /* storage unavailable */ }
+  }
+  if (tokens.includes('LETTER DATE')) values['LETTER DATE'] = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  const merged = () => text.replace(/\[([A-Z][A-Z0-9 +]{1,40})\]/g, (whole, t) => values[t]?.trim() || whole);
+  const preview = h('div', { class: 'preview letter-preview' }, merged());
+  const titleCase = (t) => (TYPE_LABELS[t] ? `Removed ${TYPE_LABELS[t]} (optional)` : t === 'NPI' ? 'NPI' : (t[0] + t.slice(1).toLowerCase()).replace(/\bid\b/, 'ID'));
+  const fields = tokens.map((t) => {
+    const input = h('input', { type: 'text', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', maxlength: 120, value: values[t] });
+    input.addEventListener('input', () => {
+      values[t] = input.value;
+      preview.textContent = merged();
+      if (REMEMBERED.includes(t)) try { localStorage.setItem(`pa.fill.${t}`, input.value); } catch { /* storage unavailable */ }
+    });
+    return h('label', { class: 'field' }, h('span', {}, titleCase(t)), input);
+  });
+  const close = () => slot.replaceChildren();
+
+  slot.replaceChildren(h('div', { class: 'card stack' },
+    h('div', { class: 'card-head' }, h('h2', {}, `Fill in & print · ${title}`), h('button', { class: 'btn ghost', type: 'button', onclick: close }, 'Close')),
+    h('div', { class: 'notice ok' }, icon('shield'), h('div', {}, h('strong', {}, 'These details stay on this device. '),
+      'They are merged into the letter in your browser only. Nothing typed here is saved or sent, and it is cleared when you close this panel or leave the page.')),
+    tokens.length ? h('div', { class: 'form-grid' }, fields) : h('p', { class: 'muted' }, 'This letter has no placeholders to fill in.'),
+    preview,
+    h('div', { class: 'btn-row fill' },
+      h('button', { class: 'btn primary', type: 'button', onclick: () => {
+        const sheet = h('div', { id: 'print-sheet' }, merged());
+        document.body.append(sheet);
+        window.addEventListener('afterprint', () => sheet.remove(), { once: true });
+        window.print();
+      } }, 'Print or save as PDF'),
+      h('button', { class: 'btn', type: 'button', onclick: async () => {
+        try { await navigator.clipboard.writeText(merged()); toast('Completed letter copied'); } catch { toast('Copy is not available in this browser'); }
+      } }, 'Copy completed letter'))));
+  slot.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  fields[0]?.querySelector('input').focus({ preventScroll: true });
 }
 
 function renderRequest(r) {
@@ -323,53 +410,35 @@ function renderRequest(r) {
 
   // status actions
   const note = h('input', { type: 'text', maxlength: 300, placeholder: 'Optional note, e.g. payer asked for therapy notes', 'aria-label': 'Status note' });
+  const reason = h('select', { 'aria-label': 'Denial reason' }, h('option', { value: '' }, 'Reason given by the payer'), session.denialReasons.map((d) => h('option', { value: d }, d)));
+  const reasonWrap = h('label', { class: 'field', hidden: true }, h('span', {}, 'Denial reason'), reason, h('p', { class: 'field-error', role: 'alert' }));
   const ACTION = { approved: 'Mark approved', denied: 'Mark denied', appealed: 'Mark appealed' };
+  async function changeStatus(to, button) {
+    if (to === 'denied' && !reason.value) {
+      reasonWrap.hidden = false;
+      reasonWrap.querySelector('.field-error').textContent = reasonWrap.dataset.asked ? 'Choose a reason to record the denial.' : '';
+      reasonWrap.dataset.asked = '1';
+      button.textContent = 'Confirm denial';
+      return reason.focus();
+    }
+    button.disabled = true;
+    try {
+      renderRequest(await api('POST', `/api/requests/${r.id}/status`, { status: to, note: note.value, reason: reason.value }));
+      toast(`Marked ${STATUS[to].label.toLowerCase()}`);
+    } catch (err) {
+      button.disabled = false;
+      if (err.status !== 401) toast(err.message);
+    }
+  }
   const actions = r.nextStatuses.length
     ? h('div', { class: 'stack' },
         h('label', { class: 'field' }, h('span', {}, 'Update status ', h('span', { class: 'hint' }, '(do not include patient identifiers in notes)')), note),
+        reasonWrap,
         h('div', { class: 'btn-row fill' }, r.nextStatuses.map((to) =>
-          h('button', { class: `btn ${to === 'approved' ? 'primary' : ''}`, type: 'button', onclick: async (e) => {
-            e.target.disabled = true;
-            try {
-              renderRequest(await api('POST', `/api/requests/${r.id}/status`, { status: to, note: note.value }));
-              toast(`Marked ${STATUS[to].label.toLowerCase()}`);
-            } catch (err) {
-              e.target.disabled = false;
-              if (err.status !== 401) toast(err.message);
-            }
-          } }, ACTION[to]))))
+          h('button', { class: `btn ${to === 'approved' ? 'primary' : ''}`, type: 'button', onclick: (e) => changeStatus(to, e.currentTarget) }, ACTION[to]))))
     : h('p', { class: 'muted small' }, 'This request is approved. No further status changes.');
 
-  // draft
-  let draftBody;
-  if (r.draft === null) draftBody = loading();
-  else {
-    const area = h('textarea', { class: 'draft', maxlength: 12000, 'aria-label': 'Letter draft', value: r.draft });
-    const save = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
-      save.disabled = true;
-      try {
-        const updated = await api('PUT', `/api/requests/${r.id}/draft`, { draft: area.value });
-        renderRequest(updated);
-        toast(updated.removedFromEdit ? `Saved. ${updated.removedFromEdit} identifier(s) were removed from your edit.` : 'Draft saved');
-      } catch (err) {
-        save.disabled = false;
-        if (err.status !== 401) toast(err.message);
-      }
-    } }, 'Save edits');
-    const source = r.draft_source === 'ai' ? 'AI draft' : r.draft_source === 'edited' ? 'Edited by staff' : 'Template draft';
-    draftBody = [
-      r.draft_source === 'template' && r.draft_note && r.draft_note !== 'Demo data'
-        ? h('div', { class: 'notice warn' }, icon('alert'), h('div', {}, `${r.draft_note}, so this is a basic template. Review it carefully or try again.`)) : null,
-      h('p', { class: 'small muted' }, `${source}. Review before sending. Fill in the [BRACKETED] placeholders when you send the letter from your own system; keep them as placeholders here.`),
-      area,
-      h('div', { class: 'btn-row fill' }, save,
-        h('button', { class: 'btn', type: 'button', onclick: async () => {
-          try { await navigator.clipboard.writeText(area.value); toast('Copied to clipboard'); }
-          catch { area.select(); toast('Press Ctrl/Cmd+C to copy'); }
-        } }, 'Copy'),
-        h('button', { class: 'btn', type: 'button', onclick: () => { if (confirm('Replace the current draft with a new one?')) generateDraft(r); } }, 'Regenerate')),
-    ];
-  }
+  const limit = r.status === 'appealed' ? session.followUpDays.appealed : r.urgency === 'expedited' ? session.followUpDays.expedited : session.followUpDays.standard;
 
   shell('tracker',
     h('a', { class: 'back', href: '#/tracker' }, icon('back'), 'Tracker'),
@@ -377,6 +446,8 @@ function renderRequest(r) {
       h('div', {}, h('h1', {}, `CPT ${r.cpt_code}`, r.service ? ` · ${r.service}` : ''),
         h('p', { class: 'muted' }, 'Reference ', h('span', { class: 'mono' }, r.ref), ' · note this in the patient’s chart')),
       pill(r.status)),
+    r.followUp ? h('div', { class: 'notice warn gap' }, icon('alert'), h('div', {}, h('strong', {}, `Follow up with ${r.payer}. `),
+      `This request has been ${r.status === 'appealed' ? 'under appeal' : 'pending'} for ${r.daysWaiting} days (your threshold is ${limit}).`)) : null,
     h('div', { class: 'grid-2' },
       h('div', { class: 'card' },
         h('div', { class: 'card-head' }, h('h2', {}, 'Request')),
@@ -384,7 +455,8 @@ function renderRequest(r) {
           h('dt', {}, 'Insurer'), h('dd', {}, `${r.payer} (${r.plan_type})`),
           h('dt', {}, 'Diagnosis'), h('dd', {}, r.icd10 || '—'),
           h('dt', {}, 'Review'), h('dd', {}, r.urgency === 'expedited' ? 'Expedited' : 'Standard'),
-          h('dt', {}, 'Created'), h('dd', {}, `${fmtDateTime(r.created_at)} by ${r.created_by}`)),
+          h('dt', {}, 'Created'), h('dd', {}, `${fmtDateTime(r.created_at)} by ${r.created_by}`),
+          r.denial_reason ? [h('dt', {}, r.status === 'approved' ? 'Earlier denial' : 'Denial reason'), h('dd', {}, r.denial_reason)] : null),
         h('p', { class: 'label' }, 'Clinical justification (de-identified)'),
         h('p', { class: 'justification' }, renderScrubbed(r.justification)),
         removed ? h('p', { class: 'small muted' }, `${removed} identifier${removed > 1 ? 's were' : ' was'} removed at intake: ${describeCounts(r.redactions)}.`) : null),
@@ -396,9 +468,16 @@ function renderRequest(r) {
               h('span', { class: 'muted' }, ` · ${fmtDateTime(e.at)} · ${e.actor}`),
               e.note ? h('div', { class: 'muted' }, e.note) : null))),
           actions))),
+    r.canAppeal || r.appeal_draft ? h('div', { class: 'card' },
+      h('div', { class: 'card-head' }, h('h2', {}, KINDS.appeal.title)),
+      h('div', { class: 'stack', id: 'appeal-slot' }, r.appeal_draft
+        ? draftEditor(r, 'appeal')
+        : [h('p', { class: 'muted' }, `Draft an appeal that answers the denial reason${r.denial_reason ? ` (“${r.denial_reason}”)` : ''} using the de-identified request.`),
+           h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', type: 'button', onclick: () => generateDraft(r, 'appeal') }, 'Draft appeal letter'))])) : null,
     h('div', { class: 'card' },
-      h('div', { class: 'card-head' }, h('h2', {}, 'Medical necessity letter')),
-      h('div', { class: 'stack', id: 'draft-slot' }, draftBody)));
+      h('div', { class: 'card-head' }, h('h2', {}, KINDS.letter.title)),
+      h('div', { class: 'stack', id: 'draft-slot' }, r.draft === null ? loading() : draftEditor(r, 'letter'))),
+    h('div', { id: 'finalize-slot' }));
 }
 
 // ---------- dashboard ----------
@@ -489,12 +568,13 @@ async function viewDashboard() {
     };
     const maxPayer = Math.max(1, ...st.topPayers.map((p) => p.total));
     const maxCpt = Math.max(1, ...st.topCpt.map((p) => p.total));
+    const maxDenial = Math.max(1, ...st.denialReasons.map((p) => p.total));
 
     body.replaceChildren(
       h('div', { class: 'tiles' },
         tile('Requests', st.total, `last ${RANGE_LABELS[st.rangeDays]}`),
         tile('Approval rate', st.approvalRate === null ? '—' : `${Math.round(st.approvalRate * 100)}%`, `of ${st.decided} decided`),
-        tile('Open now', st.openNow, 'pending or under appeal'),
+        tile('Open now', st.openNow, st.needFollowUp ? `${st.needFollowUp} need follow-up` : 'none overdue for follow-up'),
         tile('Median decision time', st.medianDaysToDecision === null ? '—' : `${st.medianDaysToDecision.toFixed(1)} d`, 'submission to decision')),
       h('div', { class: 'card' },
         h('div', { class: 'card-head' }, h('h2', {}, `Requests per ${st.bucket}`), h('span', { class: 'muted small' }, `${st.total} total`)),
@@ -511,11 +591,96 @@ async function viewDashboard() {
         h('div', { class: 'card' },
           h('div', { class: 'card-head' }, h('h2', {}, 'Top insurers')),
           st.topPayers.length ? h('div', { class: 'bars' }, st.topPayers.map((p) => barRow({ name: p.label, value: p.total, max: maxPayer, sub: outcome(p) }))) : h('div', { class: 'empty' }, 'Nothing yet.'))),
-      h('div', { class: 'card' },
-        h('div', { class: 'card-head' }, h('h2', {}, 'Most requested codes')),
-        st.topCpt.length ? h('div', { class: 'bars' }, st.topCpt.map((p) => barRow({ name: `CPT ${p.label}`, value: p.total, max: maxCpt, sub: outcome(p) }))) : h('div', { class: 'empty' }, 'Nothing yet.')));
+      h('div', { class: 'grid-2' },
+        h('div', { class: 'card' },
+          h('div', { class: 'card-head' }, h('h2', {}, 'Most requested codes')),
+          st.topCpt.length ? h('div', { class: 'bars' }, st.topCpt.map((p) => barRow({ name: `CPT ${p.label}`, value: p.total, max: maxCpt, sub: outcome(p) }))) : h('div', { class: 'empty' }, 'Nothing yet.')),
+        h('div', { class: 'card' },
+          h('div', { class: 'card-head' }, h('h2', {}, 'Denial reasons'), h('span', { class: 'muted small' }, 'requests ever denied')),
+          st.denialReasons.length
+            ? h('div', { class: 'bars' }, st.denialReasons.map((p) => barRow({ name: p.label, value: p.total, max: maxDenial, sub: p.approved ? `${p.approved} later approved on appeal` : null })))
+            : h('div', { class: 'empty' }, 'No denials in this period.'))));
   }
   load();
+}
+
+// ---------- account & admin ----------
+async function viewAccount() {
+  const isAdmin = session.user.role === 'admin';
+  const current = h('input', { type: 'password', autocomplete: 'current-password', required: true });
+  const next = h('input', { type: 'password', autocomplete: 'new-password', required: true, minlength: 12 });
+  const pwError = h('p', { class: 'field-error', role: 'alert' });
+  const pwForm = h('form', { class: 'stack', onsubmit: async (e) => {
+    e.preventDefault();
+    pwError.textContent = '';
+    try {
+      await api('POST', '/api/password', { current: current.value, next: next.value });
+      current.value = next.value = '';
+      toast('Password changed');
+    } catch (err) {
+      if (err.status !== 401) pwError.textContent = err.message;
+    }
+  } },
+    h('div', { class: 'form-grid' },
+      h('label', { class: 'field' }, h('span', {}, 'Current password'), current),
+      h('label', { class: 'field' }, h('span', {}, 'New password ', h('span', { class: 'hint' }, '(12+ characters)')), next)),
+    pwError, h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', type: 'submit' }, 'Change password')));
+
+  const usersSlot = h('div', {}, loading());
+  const auditSlot = h('div', {}, loading());
+  const secret = h('div', {});
+
+  shell('account',
+    h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Account'),
+      h('p', { class: 'muted' }, `Signed in as ${session.user.username} (${session.user.role}). You are signed out after ${session.idleMinutes} minutes of inactivity.`)),
+      h('button', { class: 'btn', type: 'button', onclick: logout }, 'Sign out')),
+    h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', {}, 'Password')), pwForm),
+    isAdmin ? h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', {}, 'Staff accounts')), h('div', { class: 'stack' }, secret, usersSlot)) : null,
+    isAdmin ? h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', {}, 'Audit log'), h('span', { class: 'muted small' }, 'Most recent 200 actions')), auditSlot) : null);
+  if (!isAdmin) return;
+
+  const showSecret = (username, password) => secret.replaceChildren(h('div', { class: 'notice warn' }, icon('alert'),
+    h('div', {}, h('strong', {}, `Temporary password for ${username}: `), h('span', { class: 'mono' }, password),
+      h('div', { class: 'small' }, 'It is shown once. Pass it on in person and ask them to change it after signing in.'))));
+
+  async function loadUsers() {
+    let data;
+    try { data = await api('GET', '/api/users'); } catch (err) { if (err.status !== 401) usersSlot.replaceChildren(h('div', { class: 'notice error' }, err.message)); return; }
+    const name = h('input', { type: 'text', placeholder: 'username', autocapitalize: 'none', autocomplete: 'off', maxlength: 32, 'aria-label': 'New username' });
+    const role = h('select', { 'aria-label': 'Role' }, h('option', { value: 'staff' }, 'Staff'), h('option', { value: 'admin' }, 'Admin'));
+    const act = async (fn) => { try { await fn(); } catch (err) { if (err.status !== 401) toast(err.message); } };
+    usersSlot.replaceChildren(
+      h('div', { class: 'table-scroll' }, h('table', { class: 'data plain' },
+        h('thead', {}, h('tr', {}, h('th', {}, 'User'), h('th', {}, 'Role'), h('th', {}, 'Added'), h('th', {}, h('span', { class: 'sr-only' }, 'Actions')))),
+        h('tbody', {}, data.users.map((u) => h('tr', {},
+          h('td', {}, u.username), h('td', {}, u.role), h('td', {}, fmtDate(u.created_at)),
+          h('td', {}, h('div', { class: 'btn-row end' },
+            h('button', { class: 'btn ghost', type: 'button', onclick: () => confirm(`Reset the password for ${u.username}? They will be signed out.`) && act(async () => {
+              const out = await api('POST', `/api/users/${encodeURIComponent(u.username)}/reset`);
+              showSecret(out.username, out.password);
+            }) }, 'Reset password'),
+            u.username === session.user.username ? null : h('button', { class: 'btn ghost', type: 'button', onclick: () => confirm(`Remove ${u.username}? They will lose access immediately.`) && act(async () => {
+              await api('DELETE', `/api/users/${encodeURIComponent(u.username)}`);
+              toast(`${u.username} removed`);
+              loadUsers();
+            }) }, 'Remove')))))))),
+      h('form', { class: 'toolbar gap', onsubmit: (e) => { e.preventDefault(); act(async () => {
+        const out = await api('POST', '/api/users', { username: name.value, role: role.value });
+        showSecret(out.username, out.password);
+        loadUsers();
+      }); } }, name, role, h('button', { class: 'btn', type: 'submit' }, 'Add user')));
+  }
+  async function loadAudit() {
+    let data;
+    try { data = await api('GET', '/api/audit'); } catch (err) { if (err.status !== 401) auditSlot.replaceChildren(h('div', { class: 'notice error' }, err.message)); return; }
+    auditSlot.replaceChildren(h('div', { class: 'table-scroll tall' }, h('table', { class: 'data plain' },
+      h('thead', {}, h('tr', {}, h('th', {}, 'When'), h('th', {}, 'User'), h('th', {}, 'Action'), h('th', {}, 'Request'), h('th', {}, 'Detail'))),
+      h('tbody', {}, data.entries.map((e) => h('tr', {},
+        h('td', {}, fmtDateTime(e.at)), h('td', {}, e.actor), h('td', {}, e.action.replace(/_/g, ' ')),
+        h('td', { class: 'mono' }, e.ref || ''), h('td', {}, e.detail || '')))))));
+  }
+  loadUsers();
+  loadAudit();
 }
 
 // ---------- router ----------
@@ -525,6 +690,7 @@ function route() {
   if (view === 'tracker') return viewTracker();
   if (view === 'request' && /^\d+$/.test(arg || '')) return viewRequest(arg);
   if (view === 'dashboard') return viewDashboard();
+  if (view === 'account') return viewAccount();
   if (view !== 'new') history.replaceState(null, '', '#/new');
   viewNew();
 }
