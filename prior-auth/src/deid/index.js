@@ -8,7 +8,7 @@
 // The pipeline fails closed: if a configured provider errors, the caller gets an
 // exception and nothing is stored or sent to the AI.
 
-import { scrub } from './rules.js';
+import { isEponymAt, scrub } from './rules.js';
 
 export class DeidError extends Error {}
 
@@ -33,6 +33,40 @@ const PRESIDIO_TYPES = {
   // ("6 weeks") as DATE_TIME. Real dates are handled by the built-in rules.
 };
 
+// Clinical eponyms that are very rare as people's names, and set phrases. Named-entity models tag them as
+// people or places, which would blank ordinary clinical language ("Romberg negative", "Dix-Hallpike
+// positive"). Eponyms that are also common surnames (Thomas, Finkelstein, McMurray) are deliberately not
+// here: they are kept only where the next word shows a clinical term ("Finkelstein test"). A real person
+// with a listed name is still caught by the built-in rules wherever a title or label marks them
+// ("Mr. Romberg", "Patient: Tinel"); this list only stops the model's guess from counting on its own.
+const CLINICAL_EPONYMS = [
+  'Romberg', 'Tinel', 'Phalen', 'Lachman', 'Babinski', 'Spurling', 'Epley', 'Apley', 'Homans', 'McBurney', 'Trendelenburg',
+  'Kernig', 'Brudzinski', 'Rovsing', 'Dupuytren', 'Raynaud', 'Crohn', 'Alzheimer', 'Sjogren', 'Sjögren', 'Guillain-Barre',
+  'Guillain-Barré', 'Meniere', 'Ménière', 'Epworth', 'Mallampati', 'Apgar', 'Lhermitte', 'Tinetti', 'Yergason', 'Charcot',
+  'Peyronie', 'Dix-Hallpike', 'Hoehn and Yahr', 'Hunt and Hess', 'Kellgren-Lawrence', 'Child-Pugh', 'Osgood-Schlatter',
+  'Salter-Harris', 'Tanner stage', 'Ann Arbor stage', 'Fitzpatrick skin type', "Parkinson's", 'Parkinson’s',
+];
+const EPONYM_PHRASES = new RegExp(`(?<![\\p{L}])(?:${CLINICAL_EPONYMS.join('|')})(?![\\p{L}])`, 'giu');
+const NER_GUESSES = new Set(['NAME', 'ADDRESS']);
+
+/**
+ * Drops a model's person/place guess where the text shows it is a clinical term: a listed eponym, or a
+ * word followed by "test", "sign", "score" and the like ("Thomas test", "Ottawa ankle rules"), including
+ * the first half of a pair ("Tinel and Phalen sign"). Other kinds of span are never dropped.
+ */
+export function dropClinicalEponyms(text, spans) {
+  const phrases = [...text.matchAll(EPONYM_PHRASES)].map((m) => [m.index, m.index + m[0].length]);
+  const guesses = spans.filter((s) => NER_GUESSES.has(s.type)).sort((a, b) => a.start - b.start);
+  const drop = new Set();
+  for (let i = guesses.length - 1; i >= 0; i--) {
+    const s = guesses[i];
+    const next = guesses[i + 1];
+    if (phrases.some(([a, b]) => a <= s.start && s.end <= b) || isEponymAt(text, s.end)) drop.add(s);
+    else if (next && drop.has(next) && /^\s*(?:and|&|\/|-)\s*$/i.test(text.slice(s.end, next.start))) drop.add(s);
+  }
+  return spans.filter((s) => !drop.has(s));
+}
+
 async function presidioSpans(text, { url, minScore }) {
   const res = await fetch(`${url.replace(/\/$/, '')}/analyze`, {
     method: 'POST',
@@ -42,9 +76,10 @@ async function presidioSpans(text, { url, minScore }) {
   });
   if (!res.ok) throw new Error(`Presidio analyzer returned ${res.status}`);
   const entities = await res.json();
-  return entities
+  const spans = entities
     .filter((e) => PRESIDIO_TYPES[e.entity_type] && e.score >= minScore)
     .map((e) => ({ type: PRESIDIO_TYPES[e.entity_type], start: e.start, end: e.end, priority: EXTERNAL_PRIORITY }));
+  return dropClinicalEponyms(text, spans);
 }
 
 const COMPREHEND_TYPES = {

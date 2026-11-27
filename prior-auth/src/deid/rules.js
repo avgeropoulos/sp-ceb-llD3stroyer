@@ -90,6 +90,21 @@ const EPONYM_NEXT =
   'reflex|phenomenon|rule|rules|incision|retractor|forceps|needle|tube|catheter|brace|boot|cast|graft|flap|approach|ratio|index|' +
   'grade|grading|type|line|lines|body|bodies|cell|cells|disorder|tumor|tumour|ulcer|cyst|block|exercises|regimen|formula|equation';
 const EPONYM_AFTER = new RegExp(`^(?:['’]s)?(?:-\\p{L}+)*\\s+(?:\\p{Lu}[\\p{L}'’-]*\\s+)?(?:${EPONYM_NEXT})(?![\\p{L}])`, 'iu');
+// A stricter test for guesses made by a named-entity model, which tags eponyms as people and places. Only
+// nouns that all but guarantee a clinical term count ("Thomas test", "Epworth score", "Parkinson's disease"),
+// optionally after one or two set modifiers ("Ottawa ankle rules", "Glasgow Coma Scale", "Beck Depression
+// Inventory"). Everyday words such as "stage", "type", "cast" or "brace" do not count here, because a real
+// name can sit right before them ("Okafor stage 3 CKD", "Okafor knee brace").
+const EPONYM_STRICT =
+  'test|tests|sign|signs|maneuver|manoeuvre|score|scale|criteria|classification|syndrome|disease|phenomenon|palsy|reflex|' +
+  'contracture|fracture|procedure|protocol|index|rules|staging|grading|thyroiditis|neuroma|cyst|lymphoma|sarcoma|tumor|tumour|nodes';
+const EPONYM_MODIFIER = 'ankle|knee|coma|cognitive|depression|anxiety|disability|balance|sleepiness|naming|rating|mental';
+const EPONYM_STRICT_AFTER = new RegExp(
+  `^(?:['’]s)?(?:-\\p{L}+)*\\s+(?:(?:(?:${EPONYM_MODIFIER})\\s+){0,2}(?:${EPONYM_STRICT})|(?:(?:${EPONYM_MODIFIER})\\s+){1,2}(?:inventory|assessment|questionnaire))(?![\\p{L}])`,
+  'iu'
+);
+/** True when the text after position `end` shows that the word before it names a clinical term, not a person or place. */
+export const isEponymAt = (text, end) => EPONYM_STRICT_AFTER.test(text.slice(end));
 
 // Words that follow "Patient" or "Pt" but are not names.
 const NAME_STOP = new Set(

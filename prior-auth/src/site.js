@@ -50,8 +50,11 @@ ${body}
 </html>`;
 }
 
-export function renderLanding({ plans, trialDays, signupEnabled, supportEmail, aiEnabled = true }) {
+export function renderLanding({ plans, trialDays, signupEnabled, supportEmail, aiEnabled = true, aiInput = 'codes' }) {
   const drafted = aiEnabled ? 'AI-drafted' : 'Drafted';
+  // What the page may promise depends on what the AI is actually given.
+  const codesOnly = aiEnabled && aiInput === 'codes';
+  const sentForDrafting = aiEnabled && !codesOnly;
   const cta = signupEnabled
     ? `<a class="btn primary large" href="/app#/signup">Start your ${trialDays}-day free trial</a>`
     : `<a class="btn primary large" href="/app">Sign in</a>`;
@@ -99,7 +102,7 @@ export function renderLanding({ plans, trialDays, signupEnabled, supportEmail, a
     <h2>How it works</h2>
     <ol class="steps">
       <li><span class="step-n">1</span><h3>Enter the request</h3><p>CPT code, insurer and a short justification. There is no field for a name or date of birth, and identifiers the system detects are removed automatically.</p></li>
-      <li><span class="step-n">2</span><h3>Review the draft</h3><p>${aiEnabled ? 'An AI-drafted medical-necessity letter appears in seconds, with a checklist of documents payers usually ask for.' : 'A medical-necessity letter is drafted from the request in seconds.'} Staff edit and approve every word.</p></li>
+      <li><span class="step-n">2</span><h3>Review the draft</h3><p>${aiEnabled ? 'An AI-drafted medical-necessity letter appears in seconds, with a checklist of documents payers usually ask for.' : 'A medical-necessity letter is drafted from the request in seconds.'}${codesOnly ? ' The AI is given only the billing codes and your menu choices, never anything your staff typed.' : ''} Staff edit and approve every word.</p></li>
       <li><span class="step-n">3</span><h3>Fill in and send</h3><p>Patient details are filled in on your own computer at print time and are never sent to our servers. Track the request through to a decision.</p></li>
     </ol>
   </section>
@@ -107,7 +110,7 @@ export function renderLanding({ plans, trialDays, signupEnabled, supportEmail, a
   <section class="section features">
     <h2>Everything your front desk needs</h2>
     <div class="feature-grid">
-      <div class="feature">${ICON.shield}<h3>De-identification built in</h3><p>Names, dates of birth, phone numbers, member IDs and addresses that it detects are removed on the server before anything is stored or sent for drafting. Staff should still leave identifiers out.</p></div>
+      <div class="feature">${ICON.shield}<h3>De-identification built in</h3><p>Names, dates of birth, phone numbers, member IDs and addresses that it detects are removed on the server before anything is stored${sentForDrafting ? ' or sent for drafting' : ''}. Staff should still leave identifiers out.</p></div>
       <div class="feature">${ICON.pen}<h3>Letters and appeals</h3><p>Medical-necessity letters, and appeal letters that answer the payer's stated denial reason.</p></div>
       <div class="feature">${ICON.list}<h3>One tracker for every request</h3><p>Pending, approved, denied and appealed, with automatic follow-up reminders when a payer goes quiet.</p></div>
       <div class="feature">${ICON.chart}<h3>See what is working</h3><p>Approval rates, turnaround time, top denial reasons and volume by insurer and code.</p></div>
@@ -125,9 +128,10 @@ export function renderLanding({ plans, trialDays, signupEnabled, supportEmail, a
 
   <section id="faq" class="section faq">
     <h2>Questions clinics ask</h2>
-    <details><summary>What patient information do you store?</summary><p>None that staff are asked to enter. The intake form has no field for a patient's name, date of birth or member ID, and the server removes anything that looks like an identifier from free text before saving it or sending it for drafting. Each request gets a reference number you note in your own chart. Automated de-identification can miss things, so staff should still leave identifiers out.</p></details>
+    <details><summary>What patient information do you store?</summary><p>None that staff are asked to enter. The intake form has no field for a patient's name, date of birth or member ID, and the server removes anything that looks like an identifier from free text before saving it${sentForDrafting ? ' or sending it for drafting' : ''}. Each request gets a reference number you note in your own chart. Automated de-identification can miss things, so staff should still leave identifiers out.</p></details>
     <details><summary>How do patient details get onto the letter?</summary><p>When you print, you type the patient's details into a panel that merges them into the letter in your browser only. They are not sent to or stored on our servers.</p></details>
-    <details><summary>Does the AI make decisions?</summary><p>No. It drafts letters from the clinical facts your staff enter. A person at your clinic reviews and edits every letter before it goes to a payer.</p></details>
+    ${codesOnly ? `<details><summary>What does the AI see?</summary><p>Only the CPT and ICD-10 codes, the insurer and plan type you pick from a list, and whether the request is expedited. Nothing your staff type is sent to the AI provider. Your clinical summary is added to the letter on our own server.</p></details>` : ''}
+    <details><summary>Does the AI make decisions?</summary><p>No. ${codesOnly ? 'It writes the framework of the letter from the billing codes, and your own clinical summary is added to it.' : aiEnabled ? 'It drafts letters from the clinical facts your staff enter.' : 'Letters start from a standard template.'} A person at your clinic reviews and edits every letter before it goes to a payer.</p></details>
     <details><summary>Will you sign a Business Associate Agreement?</summary><p>Our Business Associate Agreement is part of sign-up. You can read it before you start.</p></details>
     <details><summary>What happens if we cancel?</summary><p>Your account becomes read-only. You can still sign in, view everything and export all of your data. Nothing is held hostage.</p></details>
     <details><summary>Can we try it first?</summary><p>Yes. Every plan starts with a ${trialDays}-day free trial with no card required.</p></details>
@@ -148,16 +152,74 @@ export function renderLanding({ plans, trialDays, signupEnabled, supportEmail, a
 
 const LEGAL_TITLES = { terms: 'Terms of Service', privacy: 'Privacy Policy', baa: 'Business Associate Agreement' };
 
-export function renderLegal(doc, { supportEmail }) {
+/**
+ * A small, safe subset of Markdown for the operator's own legal documents: headings, paragraphs,
+ * bullet and numbered lists, and **bold**. Everything is escaped; no HTML or links pass through.
+ */
+export function renderMarkdown(src) {
+  const out = [];
+  let list = null;
+  let para = [];
+  const inline = (text) => esc(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  const endPara = () => {
+    if (para.length) out.push(`<p>${inline(para.join(' '))}</p>`);
+    para = [];
+  };
+  const endList = () => {
+    if (list) out.push(`</${list}>`);
+    list = null;
+  };
+  const item = (kind, text) => {
+    endPara();
+    if (list !== kind) {
+      endList();
+      out.push(`<${kind}>`);
+      list = kind;
+    }
+    out.push(`<li>${inline(text)}</li>`);
+  };
+  for (const raw of String(src).split(/\r?\n/)) {
+    const line = raw.trim();
+    let m;
+    if (!line) {
+      endPara();
+      endList();
+    } else if ((m = /^(#{1,3})\s+(.*)$/.exec(line))) {
+      endPara();
+      endList();
+      const level = m[1].length + 1; // the page title is the only h1
+      out.push(`<h${level}>${inline(m[2])}</h${level}>`);
+    } else if ((m = /^[-*]\s+(.*)$/.exec(line))) {
+      item('ul', m[1]);
+    } else if ((m = /^\d+[.)]\s+(.*)$/.exec(line))) {
+      item('ol', m[1]);
+    } else {
+      endList();
+      para.push(line);
+    }
+  }
+  endPara();
+  endList();
+  return out.join('\n');
+}
+
+/** A blank the operator has not filled in yet, written {{LIKE THIS}} in the templates. */
+export const hasBlanks = (text) => /\{\{[^}]*\}\}/.test(text);
+
+/** @param markdown the operator's own document, or null to show the placeholder */
+export function renderLegal(doc, { supportEmail, markdown = null }) {
   const title = LEGAL_TITLES[doc];
+  const content = markdown
+    ? renderMarkdown(markdown)
+    : `<div class="notice-box" role="note">
+    <strong>This is a placeholder.</strong> The operator of this service has not published this document yet.
+    To publish it, copy <code>legal/templates/${doc}.md</code> to <code>legal/${doc}.md</code> and fill in the blanks,
+    or set <code>${doc.toUpperCase()}_URL</code> to a page of your own.
+  </div>`;
   const body = `
 <main class="legal">
   <h1>${esc(title)}</h1>
-  <div class="notice-box" role="note">
-    <strong>This is a placeholder.</strong> The operator of this service must replace it with a document approved by
-    their own legal counsel before accepting customers, by setting <code>${doc.toUpperCase()}_URL</code> or editing
-    <code>src/site.js</code>.
-  </div>
+  ${content}
   ${supportEmail ? `<p>Questions: <a href="mailto:${esc(supportEmail)}">${esc(supportEmail)}</a></p>` : ''}
 </main>`;
   return page({ title: `${title} · Prior Auth Desk`, description: title, body });

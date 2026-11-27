@@ -281,7 +281,7 @@ details summary { cursor: pointer; color: var(--text-2); font-size: 0.875rem; ma
 .toolbar.gap { margin: 12px 0 0; }
 .toolbar.gap input, .toolbar.gap select { flex: 1 1 140px; width: auto; }
 .btn-row.end { justify-content: flex-end; flex-wrap: nowrap; }
-.table-scroll { overflow-x: auto; }
+.table-scroll { overflow-x: auto; position: relative; }
 .table-scroll.tall { max-height: 420px; overflow-y: auto; }
 table.data.plain td:last-child, table.data.plain th:last-child { text-align: left; }
 table.data.plain td { white-space: nowrap; vertical-align: middle; }
@@ -426,3 +426,24 @@ tr.alert-row td { background: var(--critical-soft); }
 
 .checklist-note .pre { white-space: pre-wrap; margin-top: 4px; }
 section.card[id] { scroll-margin-top: 72px; }
+
+/* ---------- operator readiness checklist ---------- */
+.ready-summary { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ready-summary progress { flex: 1 1 200px; height: 10px; accent-color: var(--good); }
+.ready-group { border-top: 1px solid var(--border); padding-top: 12px; }
+.ready-group > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.ready-group > p { margin-top: 8px; }
+.ready-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.ready-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--border); }
+.ready-item:first-child { border-top: 0; }
+.ready-body { flex: 1 1 240px; min-width: 0; display: grid; gap: 2px; }
+.ready-body a { white-space: nowrap; }
+.ready-mark { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--neutral-soft); color: var(--text-2); }
+.ready-mark svg { width: 16px; height: 16px; }
+.ready-item.ok .ready-mark { background: var(--good-soft); color: var(--good); }
+.ready-item.todo .ready-mark { background: var(--warning-soft); color: var(--text); }
+.ready-item .btn-row { flex: none; }
+@media (max-width: 719px) {
+  .ready-item { flex-wrap: wrap; }
+  .ready-item .btn-row { margin-left: 40px; }
+}

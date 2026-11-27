@@ -7,6 +7,7 @@ COPY server.js ./
 COPY src ./src
 COPY public ./public
 COPY scripts ./scripts
+COPY legal ./legal
 RUN mkdir /data && chown node:node /data
 USER node
 VOLUME /data

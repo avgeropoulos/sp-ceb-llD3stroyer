@@ -1,17 +1,27 @@
-# Run behind an HTTPS reverse proxy (Caddy, nginx, a cloud load balancer). Do not expose port 3000 directly.
+# The whole service on one small server.
+#
+#   docker compose up -d      the app, with automatic HTTPS (Caddy gets a free certificate)
+#
+# Put your settings in a file named .env next to this one; .env.example lists them. Only DOMAIN is required.
+# To add the free Presidio identifier detector, set COMPOSE_PROFILES=presidio and DEID_PROVIDER=presidio
+# in .env (it needs about 750 MB more memory).
 services:
   app:
     build: .
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:3000:3000"
+    expose:
+      - "3000"
     environment:
       TRUST_PROXY: "1"
+      APP_URL: https://${DOMAIN:?set DOMAIN in .env to your site address, for example app.yourcompany.com}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_INPUT: ${AI_INPUT:-codes}
       DEID_PROVIDER: ${DEID_PROVIDER:-rules}
-      PRESIDIO_ANALYZER_URL: ${PRESIDIO_ANALYZER_URL:-}
-      APP_URL: ${APP_URL:?set APP_URL to the public https address}
+      PRESIDIO_ANALYZER_URL: ${PRESIDIO_ANALYZER_URL:-http://presidio:3000}
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:-}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
       SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+      SIGNUP_ENABLED: ${SIGNUP_ENABLED:-1}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       STRIPE_PRICE_STARTER: ${STRIPE_PRICE_STARTER:-}
@@ -23,6 +33,45 @@ services:
       PRIVACY_URL: ${PRIVACY_URL:-}
       BAA_URL: ${BAA_URL:-}
     volumes:
-      - prior-auth-data:/data   # put this volume on encrypted storage
+      - prior-auth-data:/data      # the database and its encrypted backups; keep this on an encrypted disk
+      - ./legal:/app/legal:ro      # your Terms, Privacy Policy and BAA (see legal/README.md)
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env to your site address}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  # Optional second identifier detector (open source, runs on your own server, no data leaves it).
+  presidio:
+    image: mcr.microsoft.com/presidio-analyzer:latest
+    profiles: ["presidio"]
+    restart: unless-stopped
+    stop_grace_period: 3s
+    expose:
+      - "3000"
+    # A watchdog: if the analyzer ever stops answering, the container exits and Docker starts a fresh one.
+    # While it is down the app refuses to save anything, rather than save text nobody checked.
+    command:
+      - sh
+      - -c
+      - |
+        ./entrypoint.sh &
+        sleep 45
+        while curl -fs -m 10 -o /dev/null http://localhost:3000/health; do sleep 20; done
+        echo "The analyzer stopped answering; exiting so Docker restarts it."
+        exit 1
+
 volumes:
   prior-auth-data:
+  caddy-data:
+  caddy-config:

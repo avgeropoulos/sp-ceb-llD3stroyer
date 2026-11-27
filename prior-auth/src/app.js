@@ -13,33 +13,18 @@ import { templateAppeal, templateDraft } from './ai.js';
 import { generateSecret, otpauthUri, verifyCode } from './totp.js';
 import { PLAN_KEYS, TRIAL_PLAN, accessFor, fromStripeStatus, loadPlans, trialDays } from './plans.js';
 import { templates as mail } from './mailer.js';
-import { renderLanding, renderLegal } from './site.js';
+import { hasBlanks, renderLanding, renderLegal } from './site.js';
 import { sendDigests } from './digest.js';
+import { CPT_RE, DENIAL_REASONS, ICD10_RE, MAX_ICD10_CODES, PAYERS, PLAN_TYPES, URGENCIES } from './lists.js';
+import { ATTESTATIONS, BUILT_IN, attestationList, automaticChecks } from './readiness.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-export const PAYERS = [
-  'Aetna', 'Anthem Blue Cross Blue Shield', 'Cigna', 'Humana', 'Kaiser Permanente',
-  'Medicaid', 'Medicare', 'Tricare', 'UnitedHealthcare', 'Other',
-];
-export const PLAN_TYPES = ['Commercial', 'Medicare Advantage', 'Medicare', 'Medicaid', 'Other'];
-export const DENIAL_REASONS = [
-  'Medical necessity not met',
-  'Missing or insufficient documentation',
-  'Conservative treatment or step therapy required',
-  'Not a covered benefit',
-  'Out of network',
-  'Coding or eligibility issue',
-  'Other',
-];
+export { PAYERS, PLAN_TYPES, DENIAL_REASONS };
 const RANGES = [30, 90, 180, 365];
 const USERNAME_RE = /^[a-z0-9._-]{3,32}$/;
 const EMAIL_RE = /^[^\s@]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24}$/;
 const isEmail = (s) => s.length <= 254 && EMAIL_RE.test(s);
-
-// CPT Category I (5 digits), Category II/III (4 digits + F/T), PLA (4 digits + U), HCPCS Level II (letter + 4 digits)
-const CPT_RE = /^(?:\d{5}|\d{4}[FTU]|[A-V]\d{4})$/;
-const ICD10_RE = /^[A-TV-Z]\d[0-9A-Z](?:\.[0-9A-Z]{1,4})?$/;
 
 const SESSION_COOKIE = 'pa_session';
 const DAY = 86_400_000;
@@ -121,6 +106,20 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
   const operatorMfaRequired = config.operatorMfaRequired ?? true;
   const trialAiDailyCap = config.trialAiDailyCap ?? 2000;
   const legal = config.legal ?? {};
+  const LEGAL_DOCS = ['terms', 'privacy', 'baa'];
+  const legalDir = config.legalDir ?? path.join(here, '..', 'legal');
+  /** The operator's own document from the legal folder, once every blank in it has been filled in. */
+  function legalFile(doc) {
+    try {
+      const text = readFileSync(path.join(legalDir, `${doc}.md`), 'utf8');
+      return text.trim() && !hasBlanks(text) ? text : null;
+    } catch {
+      return null;
+    }
+  }
+  const legalState = (doc) => (legal[doc] ? 'custom' : legalFile(doc) ? 'file' : 'placeholder');
+  // Only a drafter that says it sends codes alone is described that way to users.
+  const aiInput = drafter.input === 'codes' ? 'codes' : 'deidentified';
   const MAX_SESSION_MS = 12 * HOUR;
   const loginByIp = limiter(5, 15 * 60_000); // per address and account
   const loginByAccount = limiter(50, 15 * 60_000); // per account, whatever the address; high enough that strangers cannot lock someone out
@@ -389,6 +388,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
   app.get('/api/public', (req, res) => {
     res.json({
       aiEnabled: Boolean(drafter.enabled),
+      aiInput,
       signupEnabled,
       trialDays: trialLength,
       plans: publicPlans(),
@@ -634,7 +634,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
       transitions: TRANSITIONS,
       denialReasons: DENIAL_REASONS,
       followUpDays: thresholdsFor(req.clinic),
-      ai: { enabled: drafter.enabled },
+      ai: { enabled: Boolean(drafter.enabled), input: aiInput },
       deidProvider: deid.provider,
     });
   });
@@ -685,12 +685,12 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     if (!PLAN_TYPES.includes(plan_type)) errors.plan_type = 'Choose a plan type.';
 
     const urgency = str(body.urgency, 10) || 'standard';
-    if (!['standard', 'expedited'].includes(urgency)) errors.urgency = 'Choose standard or expedited.';
+    if (!URGENCIES.includes(urgency)) errors.urgency = 'Choose standard or expedited.';
 
     // Accept codes typed without the dot (M5416 -> M54.16).
     const codes = str(body.icd10, 80).toUpperCase().split(/[\s,;]+/).filter(Boolean)
       .map((c) => (!c.includes('.') && c.length > 3 ? `${c.slice(0, 3)}.${c.slice(3)}` : c));
-    if (codes.length > 4 || codes.some((c) => !ICD10_RE.test(c))) {
+    if (codes.length > MAX_ICD10_CODES || codes.some((c) => !ICD10_RE.test(c))) {
       errors.icd10 = 'Enter up to 4 ICD-10 codes separated by commas, for example M54.16.';
     }
 
@@ -1382,21 +1382,61 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     res.json({ ok: true });
   });
 
+  // ---------- operator: HIPAA readiness checklist ----------
+  const readinessSettings = () => ({
+    production: Boolean(config.production),
+    appUrl,
+    ai: { enabled: Boolean(drafter.enabled), input: aiInput },
+    deidProvider: deid.provider,
+    backups: config.backups
+      ? { enabled: Boolean(config.backups.enabled), keep: config.backups.keep, lastAt: config.backups.last?.()?.at ?? null }
+      : { enabled: false },
+    legal: Object.fromEntries(LEGAL_DOCS.map((doc) => [doc, legalState(doc)])),
+    mail: mailer.enabled,
+    supportEmail,
+    operatorMfaRequired,
+    idleMinutes: idleMs / 60_000,
+  });
+  const readiness = () => ({
+    checks: automaticChecks(readinessSettings()),
+    attestations: attestationList(store.listAttestations()),
+    builtIn: BUILT_IN,
+  });
+
+  app.get('/api/operator/readiness', requireOperator, (req, res) => res.json(readiness()));
+
+  // The operator records what only a person can confirm (an agreement signed, a risk assessment done).
+  app.put('/api/operator/readiness/:key', requireOperator, (req, res) => {
+    const item = ATTESTATIONS.find((a) => a.key === req.params.key);
+    if (!item) throw new HttpError(404, 'Not found');
+    if (req.body?.done === true) {
+      const note = String(req.body?.note ?? '').trim().slice(0, 300) || null;
+      store.setAttestation(item.key, req.user.username, note);
+      audit(req, 'readiness_confirmed', null, item.key);
+    } else if (req.body?.done === false) {
+      store.clearAttestation(item.key);
+      audit(req, 'readiness_cleared', null, item.key);
+    } else {
+      throw new HttpError(400, 'Say whether this is done.');
+    }
+    res.json(readiness());
+  });
+
   app.use('/api', (req, res, next) => next(new HttpError(404, 'Not found')));
 
   // ---------- pages ----------
   const publicDir = path.join(here, '..', 'public');
   const appShell = readFileSync(path.join(publicDir, 'index.html'));
-  const landingHtml = config.landing === false ? null : renderLanding({ plans: publicPlans(), trialDays: trialLength, signupEnabled, supportEmail, aiEnabled: drafter.enabled });
+  const landingHtml = config.landing === false ? null : renderLanding({ plans: publicPlans(), trialDays: trialLength, signupEnabled, supportEmail, aiEnabled: drafter.enabled, aiInput });
   const sendShell = (req, res) => res.type('html').send(appShell);
 
   app.get('/', (req, res) => (landingHtml ? res.type('html').send(landingHtml) : res.redirect(302, '/app')));
   app.get(['/app', '/app/'], sendShell);
   app.get('/legal/:doc', (req, res, next) => {
     const doc = req.params.doc;
-    if (!['terms', 'privacy', 'baa'].includes(doc)) return next();
+    if (!LEGAL_DOCS.includes(doc)) return next();
     if (legal[doc]) return res.redirect(302, legal[doc]);
-    res.type('html').send(renderLegal(doc, { supportEmail }));
+    res.type('html').send(renderLegal(doc, { supportEmail, markdown: legalFile(doc) }));
   });
   app.get('/deid-rules.js', (req, res) => res.sendFile(path.join(here, 'deid', 'rules.js')));
   app.use(express.static(publicDir, { index: false }));
@@ -1417,6 +1457,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
 
   // Exposed for the server's scheduler and for tests.
   app.locals.sendDigests = (now) => sendDigests({ store, mailer, appUrl, thresholdsFor, now });
+  app.locals.readiness = readiness;
 
   return app;
 }

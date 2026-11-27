@@ -95,6 +95,12 @@ CREATE TABLE IF NOT EXISTS audit_log (
   ref TEXT,
   detail TEXT
 );
+CREATE TABLE IF NOT EXISTS attestations (
+  key TEXT PRIMARY KEY,            -- an item on the operator's readiness checklist
+  done_at TEXT NOT NULL,
+  done_by TEXT NOT NULL,
+  note TEXT
+);
 `;
 
 // Columns added after the first release. Applied to new and existing databases alike.
@@ -579,6 +585,20 @@ export function openStore(file = ':memory:') {
       return db.prepare(
         "SELECT COUNT(*) AS n FROM audit_log WHERE clinic_id = ? AND at >= ? AND action IN ('draft_generated', 'appeal_generated') AND detail = 'source=ai'"
       ).get(clinicId, sinceIso).n;
+    },
+
+    // --- operator readiness checklist: what the people running the service have confirmed, and when
+    listAttestations() {
+      return db.prepare('SELECT key, done_at, done_by, note FROM attestations').all();
+    },
+    setAttestation(key, by, note = null) {
+      db.prepare(
+        `INSERT INTO attestations (key, done_at, done_by, note) VALUES (?, ?, ?, ?)
+         ON CONFLICT(key) DO UPDATE SET done_at = excluded.done_at, done_by = excluded.done_by, note = excluded.note`
+      ).run(key, now(), by, note);
+    },
+    clearAttestation(key) {
+      db.prepare('DELETE FROM attestations WHERE key = ?').run(key);
     },
   };
 }

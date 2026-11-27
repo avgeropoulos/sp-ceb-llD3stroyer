@@ -225,6 +225,9 @@ function shell(active, ...content) {
   lastShellHash = location.hash;
 }
 let lastShellHash = null;
+// What the AI is given decides what the page may say about it.
+const codesOnly = () => Boolean(session?.ai.enabled) && session.ai.input === 'codes';
+const textSentToAi = () => Boolean(session?.ai.enabled) && session.ai.input !== 'codes';
 const loading = (text = 'Loading…') => h('div', { class: 'loading' }, h('span', { class: 'spinner' }), text);
 
 async function logout() {
@@ -584,14 +587,14 @@ async function viewNew(fromId) {
     const total = results.reduce((a, r) => a + r.total, 0);
     if (!text.value.trim()) return check.replaceChildren();
     if (total === 0) {
-      return check.replaceChildren(h('div', { class: 'notice ok' }, icon('check'), h('div', {}, 'No identifiers detected. This check runs again on the server before anything is saved or sent.')));
+      return check.replaceChildren(h('div', { class: 'notice ok' }, icon('check'), h('div', {}, `No identifiers detected. This check runs again on the server before anything is saved${textSentToAi() ? ' or sent' : ''}.`)));
     }
     const counts = {};
     for (const r of results) for (const [k, v] of Object.entries(r.counts)) counts[k] = (counts[k] || 0) + v;
     check.replaceChildren(h('div', { class: 'notice warn' }, icon('alert'),
       h('div', {},
         h('strong', {}, `${total} identifier${total > 1 ? 's' : ''} will be removed: `), describeCounts(counts), '.',
-        h('div', { class: 'small muted' }, 'This is what will be saved and sent for drafting:'),
+        h('div', { class: 'small muted' }, textSentToAi() ? 'This is what will be saved and sent for drafting:' : 'This is what will be saved:'),
         h('div', { class: 'preview' }, renderScrubbed(results[0].text)))));
   }
   let debounce;
@@ -628,7 +631,8 @@ async function viewNew(fromId) {
   } },
     h('div', { class: 'notice' }, icon('shield'),
       h('div', {}, h('strong', {}, 'Do not enter the patient’s name, date of birth, or member ID. '),
-        'Each request gets a reference number to note in the chart. Anything that looks like an identifier is removed automatically before the request is saved or sent for drafting.')),
+        `Each request gets a reference number to note in the chart. Anything that looks like an identifier is removed automatically before the request is saved${textSentToAi() ? ' or sent for drafting' : ''}.`,
+        codesOnly() ? ' The AI that drafts the letter is given only the codes and the choices you pick from lists, never what you type.' : null)),
     h('div', { class: 'form-grid' },
       h('label', { class: 'field' }, h('span', {}, 'CPT / HCPCS code'), cpt, errEl('cpt_code')),
       h('label', { class: 'field' }, h('span', {}, 'ICD-10 codes ', h('span', { class: 'hint' }, '(optional)')), icd, errEl('icd10')),
@@ -778,7 +782,8 @@ const KINDS = {
 async function generateDraft(r, kind) {
   const k = KINDS[kind];
   const slot = document.getElementById(k.slot);
-  slot?.replaceChildren(loading(session.ai.enabled ? `Drafting the ${k.noun} from the de-identified request…` : 'Preparing a template draft…'));
+  slot?.replaceChildren(loading(codesOnly() ? `Drafting the ${k.noun}. The AI is given the codes only; your summary is added afterwards…`
+    : session.ai.enabled ? `Drafting the ${k.noun} from the de-identified request…` : 'Preparing a template draft…'));
   try {
     renderRequest(await api('POST', `/api/requests/${r.id}/${k.path}`));
   } catch (err) {
@@ -987,7 +992,7 @@ function renderRequest(r) {
       h('div', { class: 'card-head' }, h('h2', {}, KINDS.appeal.title)),
       h('div', { class: 'stack', id: 'appeal-slot' }, r.appeal_draft
         ? draftEditor(r, 'appeal')
-        : [h('p', { class: 'muted' }, `Draft an appeal that answers the denial reason${r.denial_reason ? ` (“${r.denial_reason}”)` : ''} using the de-identified request.`),
+        : [h('p', { class: 'muted' }, `Draft an appeal that answers the denial reason${r.denial_reason ? ` (“${r.denial_reason}”)` : ''}${codesOnly() ? '. The AI is given the codes and the denial reason only; your clinical summary is added afterwards.' : ' using the de-identified request.'}`),
            canWrite() ? h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', type: 'button', onclick: () => generateDraft(r, 'appeal') }, 'Draft appeal letter')) : null])) : null,
     h('div', { class: 'card' },
       h('div', { class: 'card-head' }, h('h2', {}, KINDS.letter.title)),
@@ -1243,7 +1248,7 @@ async function viewAccount(focus) {
     admin ? h('a', { class: 'card plan-link', href: '#/billing' },
       h('div', {}, h('p', { class: 'label' }, 'Plan and billing'), h('p', {}, planSummary())),
       h('span', { class: 'btn' }, 'Manage')) : null,
-    session.user.isOperator ? h('a', { class: 'card plan-link', href: '#/operator' }, h('div', {}, h('p', { class: 'label' }, 'Operator console'), h('p', { class: 'muted' }, 'All customer clinics, plans and usage.')), h('span', { class: 'btn' }, 'Open')) : null,
+    session.user.isOperator ? h('a', { class: 'card plan-link', href: '#/operator' }, h('div', {}, h('p', { class: 'label' }, 'Operator console'), h('p', { class: 'muted' }, 'All customer clinics, plans and usage, and your HIPAA readiness checklist.')), h('span', { class: 'btn' }, 'Open')) : null,
     section('profile', 'Your profile', null, profile),
     section('password', 'Password', null, passwordForm({ currentLabel: 'Current password', onDone: () => toast('Password changed. Other devices were signed out.') })),
     section('twofactor', 'Two-factor sign-in', null, mfaBody),
@@ -1478,12 +1483,14 @@ function viewHelp() {
         'The CPT or HCPCS code, the insurer, the plan type, and a short clinical justification: symptoms and how long they have lasted, treatments already tried, relevant findings, and why the service is needed now.',
         'Do not type the patient’s name, date of birth, phone number, member ID or address. The request gets a reference number (like PA-7F3K2Q) that you write in the patient’s chart instead.'),
       q('What happens if someone types a name or date of birth by mistake?',
-        'Before anything is saved or sent for drafting, the server looks for names, dates, phone numbers, ID numbers, addresses and emails and replaces them with labels like [NAME] or [DOB]. The form shows you what will be removed as you type.',
+        `Before anything is saved${textSentToAi() ? ' or sent for drafting' : ''}, the server looks for names, dates, phone numbers, ID numbers, addresses and emails and replaces them with labels like [NAME] or [DOB]. The form shows you what will be removed as you type.`,
         'Automatic removal can miss unusual names, so please still leave identifiers out.'),
       q('Where do the letters come from?',
-        session.ai.enabled
-          ? 'An AI drafts the letter from the de-identified request. It is told to use only the facts you entered and to leave placeholders like [PATIENT NAME] for anything identifying. Always read and edit the draft before sending it.'
-          : 'Letters start from a standard template filled in from the de-identified request. Always read and edit the draft before sending it.'),
+        codesOnly()
+          ? 'An AI writes the framework of the letter from the billing codes and the choices you pick from lists (insurer, plan type, review type). It is never given anything you type. Your clinical summary is then added to the letter on our own server, and placeholders like [PATIENT NAME] are left for you to fill in when you print. Always read and edit the draft before sending it.'
+          : session.ai.enabled
+            ? 'An AI drafts the letter from the de-identified request. It is told to use only the facts you entered and to leave placeholders like [PATIENT NAME] for anything identifying. Always read and edit the draft before sending it.'
+            : 'Letters start from a standard template filled in from the de-identified request. Always read and edit the draft before sending it.'),
       q('How do I put the patient’s name on the letter?',
         'Open the request and choose “Fill in & print”. Type the patient’s details there; they are merged into the letter in your browser only and are never sent to our servers. Then print it or save it as a PDF.')),
     h('section', { class: 'card stack' },
@@ -1515,11 +1522,87 @@ function viewHelp() {
 }
 
 // ---------- operator console ----------
+const READY_STATE = { ok: { icon: 'check', label: 'In place' }, todo: { icon: 'alert', label: 'To do' }, info: { icon: 'help', label: 'Optional' } };
+
+function printReadiness(ready) {
+  const mark = { ok: '[in place]', todo: '[TO DO]', info: '[optional]' };
+  const lines = [
+    'HIPAA readiness checklist',
+    `Printed ${fmtDate(new Date().toISOString())} by ${session.user.email || session.user.username}`,
+    'A working record of safeguards. It is not a certification and not legal advice.',
+    '',
+    'CHECKED AUTOMATICALLY',
+    ...ready.checks.map((c) => `${mark[c.state]} ${c.title}: ${c.detail}${c.fix ? ` To fix: ${c.fix}` : ''}`),
+    '',
+    'CONFIRMED BY THE OPERATOR',
+    ...ready.attestations.map((a) => (a.doneAt
+      ? `[${a.due ? 'DUE AGAIN' : 'done'}] ${a.title} (confirmed ${fmtDate(a.doneAt)} by ${a.doneBy}${a.note ? `; ${a.note}` : ''})`
+      : `[TO DO] ${a.title}`)),
+    '',
+    'ALWAYS ON IN THE SOFTWARE',
+    ...ready.builtIn.map((b) => `- ${b}`),
+  ];
+  document.getElementById('print-sheet')?.remove();
+  const sheet = h('div', { id: 'print-sheet' }, lines.join('\n'));
+  document.body.append(sheet);
+  window.addEventListener('afterprint', () => sheet.remove(), { once: true });
+  window.print();
+}
+
+/** What the server can check for itself, what only a person can confirm, and what is always on. */
+function readinessCard(ready) {
+  const counted = ready.checks.filter((c) => c.state !== 'info');
+  const total = counted.length + ready.attestations.length;
+  const open = counted.filter((c) => c.state === 'todo').length + ready.attestations.filter((a) => !a.doneAt || a.due).length;
+  const record = (a, done) => act(async () => {
+    let note = null;
+    if (done) {
+      note = prompt('Add a note for your records (optional), for example where the signed copy is kept. Do not include patient information.', a.note ?? '');
+      if (note === null) return;
+    } else if (!confirm(`Clear “${a.title}”?`)) return;
+    await api('PUT', `/api/operator/readiness/${a.key}`, { done, note });
+    toast(done ? 'Recorded' : 'Cleared');
+    viewOperator();
+  });
+  const mark = (state) => h('span', { class: 'ready-mark' }, icon(READY_STATE[state].icon), h('span', { class: 'sr-only' }, `${READY_STATE[state].label}: `));
+  const auto = ready.checks.map((c) => h('li', { class: `ready-item ${c.state}` }, mark(c.state),
+    h('div', { class: 'ready-body' }, h('strong', {}, c.title), h('div', { class: 'muted small' }, c.detail),
+      c.fix ? h('div', { class: 'small' }, h('strong', {}, 'To fix: '), c.fix) : null)));
+  const manual = ready.attestations.map((a) => {
+    const done = Boolean(a.doneAt) && !a.due;
+    const repeatBy = a.doneAt && a.renewDays ? fmtDate(new Date(Date.parse(a.doneAt) + a.renewDays * 86_400_000).toISOString()) : null;
+    return h('li', { class: `ready-item ${done ? 'ok' : 'todo'}` }, mark(done ? 'ok' : 'todo'),
+      h('div', { class: 'ready-body' }, h('strong', {}, a.title),
+        h('div', { class: 'muted small' }, a.help, a.link ? [' ', h('a', { href: a.link, target: '_blank', rel: 'noopener noreferrer' }, a.linkText)] : null),
+        a.doneAt ? h('div', { class: 'small' }, `Confirmed ${fmtDate(a.doneAt)} by ${a.doneBy}`, a.note ? ` · ${a.note}` : '',
+          a.due ? h('strong', {}, ' · Due again: repeat it, then confirm.') : repeatBy ? ` · repeat by ${repeatBy}` : '') : null),
+      h('div', { class: 'btn-row' }, done
+        ? h('button', { class: 'btn ghost', type: 'button', onclick: () => record(a, false) }, 'Undo')
+        : h('button', { class: 'btn', type: 'button', onclick: () => record(a, true) }, a.due ? 'Confirm again' : 'Mark as done')));
+  });
+  return h('section', { class: 'card stack', id: 'readiness' },
+    h('div', { class: 'card-head' }, h('h2', {}, 'HIPAA readiness'),
+      h('button', { class: 'btn ghost', type: 'button', onclick: () => printReadiness(ready) }, 'Print for your records')),
+    h('p', { class: 'muted' }, 'A working checklist for running this service. It is not a certification (none exists for HIPAA) and not legal advice.'),
+    h('div', { class: 'ready-summary' },
+      h('progress', { value: total - open, max: total, 'aria-label': 'Readiness items in place' }),
+      h('strong', {}, open ? `${total - open} of ${total} in place · ${open} to do` : `All ${total} in place`)),
+    h('details', { class: 'ready-group', open: counted.some((c) => c.state === 'todo') },
+      h('summary', {}, 'Checked automatically'), h('ul', { class: 'ready-list' }, auto)),
+    h('details', { class: 'ready-group', open: ready.attestations.some((a) => !a.doneAt || a.due) },
+      h('summary', {}, 'For you to confirm'), h('ul', { class: 'ready-list' }, manual)),
+    h('details', { class: 'ready-group' },
+      h('summary', {}, 'Always on in the software'),
+      h('p', { class: 'muted small' }, 'Useful when filling in a risk assessment or a clinic’s security questionnaire.'),
+      h('ul', { class: 'plain-bullets' }, ready.builtIn.map((b) => h('li', {}, b)))));
+}
+
 async function viewOperator() {
   if (!session.user.isOperator) return viewNew();
   shell('operator', loading());
   let d;
-  try { d = await api('GET', '/api/operator/clinics'); } catch (err) { if (err.status !== 401) shell('operator', h('h1', {}, 'Operator console'), h('div', { class: 'notice warn' }, icon('alert'), h('div', {}, err.message))); return; }
+  let ready;
+  try { [d, ready] = await Promise.all([api('GET', '/api/operator/clinics'), api('GET', '/api/operator/readiness')]); } catch (err) { if (err.status !== 401) shell('operator', h('h1', {}, 'Operator console'), h('div', { class: 'notice warn' }, icon('alert'), h('div', {}, err.message))); return; }
   const t = d.totals;
   const tile = (label, value, sub) => h('div', { class: 'tile' }, h('p', { class: 'label small' }, label), h('div', { class: 'value' }, value), sub ? h('div', { class: 'sub' }, sub) : null);
   const STATUS_LABEL = { trialing: 'Trial', active: 'Active', past_due: 'Past due', canceled: 'Ended' };
@@ -1568,6 +1651,7 @@ async function viewOperator() {
       tile('In free trial', t.trialing, `${t.cardOnFileTrials} with a card saved · ${t.signups30d} sign-ups in 30 days`),
       tile('Past due', t.pastDue, 'card payment failing'),
       tile('Read-only', t.readonly, `trial ended, canceled or paused · ${t.manual} invoiced outside Stripe`)),
+    readinessCard(ready),
     h('section', { class: 'card' },
       h('div', { class: 'card-head' }, h('h2', {}, 'Clinics'), h('span', { class: 'muted small' }, `${t.clinics} customer${t.clinics === 1 ? '' : 's'}`)),
       h('div', { class: 'table-scroll' }, h('table', { class: 'data plain ops' },
