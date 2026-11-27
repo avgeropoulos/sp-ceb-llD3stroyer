@@ -613,9 +613,23 @@ async function viewNew(fromId) {
     text.value = from.justification;
     updateCheck();
   }
+  // A made-up example, so someone trying the product can see a whole draft without inventing clinical text.
+  const fillExample = () => {
+    cpt.value = '72148';
+    service.value = 'MRI lumbar spine without contrast';
+    payer.value = 'Aetna';
+    payerOtherWrap.hidden = true;
+    plan.value = 'Commercial';
+    icd.value = 'M54.16';
+    text.value = 'Adult with 10 weeks of low back pain radiating down the left leg. Completed 6 weeks of physical therapy and a course of NSAIDs without improvement. Positive straight leg raise and reduced ankle reflex on exam. MRI needed to evaluate for nerve root compression before considering an epidural injection.';
+    updateCheck();
+    text.focus();
+    toast('Example filled in. It is made up; replace it with your real request.');
+  };
   shell('new',
     h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, 'New prior authorization'),
-      h('p', { class: 'muted' }, from ? ['Copied from ', h('a', { class: 'mono', href: `#/request/${from.id}` }, from.ref), '. Change anything that differs for this patient.'] : 'Enter the service, the insurer and why it is needed.'))),
+      h('p', { class: 'muted' }, from ? ['Copied from ', h('a', { class: 'mono', href: `#/request/${from.id}` }, from.ref), '. Change anything that differs for this patient.'] : 'Enter the service, the insurer and why it is needed.')),
+      from ? null : h('button', { class: 'btn ghost', type: 'button', onclick: fillExample }, 'Fill in an example')),
     form);
   (from ? text : cpt).focus();
 }
