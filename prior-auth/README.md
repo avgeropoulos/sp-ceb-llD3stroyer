@@ -135,8 +135,10 @@ Plans live in `src/plans.js`. The defaults are a starting point, not a pricing r
 | Practice | $249 | 10 | 500 | 200 |
 | Group | $599 | 40 | 2,500 | 1,000 |
 
-Trials get the Practice limits. Change the numbers in `src/plans.js`; change the displayed prices with
-`PRICE_<PLAN>`. What customers are actually charged is whatever the Stripe Price says, so keep the two in
+Trials get the Practice plan's features and staff accounts, with smaller allowances (30 AI drafts a day,
+150 requests a month; `TRIAL_AI_PER_DAY`, `TRIAL_REQUESTS_PER_MONTH`), and all trials together share a
+daily AI cap (`TRIAL_AI_DAILY_CAP`, default 2,000) so free sign-ups cannot run up the AI bill. Change the
+paid numbers in `src/plans.js`; change the displayed prices with `PRICE_<PLAN>`. What customers are actually charged is whatever the Stripe Price says, so keep the two in
 step.
 
 ### Stripe
@@ -150,8 +152,23 @@ step.
    your three prices, card updates and cancellation.
 4. Set `STRIPE_SECRET_KEY` and `APP_URL`.
 
-Only the clinic's name and the admin's email go to Stripe. Each webhook is verified, applied once, and
-recorded in the clinic's activity log. Without Stripe configured, the billing page tells customers to
+How it stays in sync:
+
+- Each clinic gets one Stripe customer. A new checkout is refused while the clinic has a live subscription
+  or another checkout is being prepared, so a clinic cannot be charged twice by double-clicking.
+- Subscribing during the free trial keeps the remaining trial days: the card is saved and first charged
+  when the trial ends.
+- Webhooks are only a signal. The app fetches the subscription's current state from Stripe, so retried or
+  out-of-order events cannot revive a canceled subscription or set the wrong plan. If a clinic somehow has
+  two live subscriptions, the operator console flags it.
+- Operator actions are kept apart from Stripe: pausing a clinic and free upgrades are never undone by a
+  webhook. A Stripe-billed clinic's plan and status follow Stripe; change those in Stripe.
+- Deleting a clinic cancels its subscription first. Clinic ids are never reused.
+- Moving to a smaller plan with more staff than it allows pauses new requests until the clinic removes
+  people or upgrades.
+
+Only the clinic's name and the admin's email go to Stripe. Each change is recorded in the clinic's
+activity log. Without Stripe configured, the billing page tells customers to
 email `SUPPORT_EMAIL`, and you set their plan from the operator console.
 
 **Tested:** checkout and portal requests are tested against a stub; webhook handling is tested with
@@ -161,8 +178,11 @@ plan change, failed payment and cancellation before launch.
 ### Email
 
 Set `SMTP_URL` (any SMTP provider, for example `smtps://user:pass@smtp.example.com:465`) and
-`MAIL_FROM`. Without email, staff are added with a temporary password shown once, and "Forgot password"
-tells people to ask their clinic admin.
+`MAIL_FROM`. With email on, self-serve signup is confirmed by email before the clinic exists, so nobody can sign
+up with someone else's address or accept the BAA in their name. Invitations need the inviting admin's
+email to be confirmed and are limited per clinic and per person. Without email, signup creates the clinic
+immediately, staff are added with a temporary password shown once, and "Forgot password" tells people to
+ask their clinic admin.
 
 ### Operators
 
@@ -173,8 +193,11 @@ npm run add-clinic -- "Your Company" you@yourcompany.example
 npm run add-operator -- you@yourcompany.example
 ```
 
-Sign in, turn on two-factor sign-in (required), and open Account › Operator console. Clinics containing an
-operator are labelled as your company and left out of revenue figures.
+Sign in, turn on two-factor sign-in, sign out and back in with a code (the console needs a session opened
+with a code), and open Account › Operator console. Clinics containing an operator are labelled as your
+company and left out of revenue figures, and `add-operator` makes that clinic active so it never runs on a
+trial. Only another operator or support (`add-user --reset-password --reset-mfa`) can recover an operator
+account. Revenue counts subscriptions Stripe is actually charging, at their real price.
 
 ### Before you sell it
 
