@@ -36,7 +36,7 @@ function client() {
   call.cookie = () => cookie;
   return call;
 }
-const intake = { cpt_code: '72148', payer: 'Aetna', plan_type: 'Commercial', urgency: 'standard', justification: 'Synthetic: ten weeks of radicular pain after failed therapy.' };
+const intake = { confirmNoIdentifiers: true, cpt_code: '72148', payer: 'Aetna', plan_type: 'Commercial', urgency: 'standard', justification: 'Synthetic: ten weeks of radicular pain after failed therapy.' };
 
 before(async () => {
   store = openStore(':memory:');

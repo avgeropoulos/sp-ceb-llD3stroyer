@@ -599,7 +599,8 @@ async function viewNew(fromId) {
 
   const formError = h('p', { class: 'field-error', role: 'alert' });
   const submit = h('button', { class: 'btn primary', type: 'submit' }, 'Create request');
-  const inputs = { cpt_code: cpt, payer, plan_type: plan, icd10: icd, justification: text };
+  const confirmBox = h('input', { type: 'checkbox', name: 'confirmNoIdentifiers', required: true });
+  const inputs = { cpt_code: cpt, payer, plan_type: plan, icd10: icd, justification: text, confirmNoIdentifiers: confirmBox };
 
   const form = h('form', { class: 'card stack', novalidate: true, onsubmit: async (e) => {
     e.preventDefault();
@@ -609,7 +610,7 @@ async function viewNew(fromId) {
     try {
       const created = await api('POST', '/api/requests', {
         cpt_code: cpt.value, payer: payer.value, payer_other: payerOther.value, plan_type: plan.value,
-        icd10: icd.value, service: service.value, urgency, justification: text.value,
+        icd10: icd.value, service: service.value, urgency, justification: text.value, confirmNoIdentifiers: confirmBox.checked,
       });
       location.hash = `#/request/${created.id}`;
     } catch (err) {
@@ -638,7 +639,11 @@ async function viewNew(fromId) {
       h('div', { class: 'field wide' }, h('span', { class: 'label', id: 'urgency-label' }, 'Review type'),
         h('div', { class: 'segmented', role: 'group', 'aria-labelledby': 'urgency-label' }, urgencyBtns)),
       h('label', { class: 'field wide' }, h('span', {}, 'Clinical justification'), text, counter, errEl('justification')),
-      h('div', { class: 'wide' }, check)),
+      h('div', { class: 'wide' }, check),
+      h('div', { class: 'wide' },
+        h('label', { class: 'check' }, confirmBox, h('span', {}, h('strong', {}, 'This request contains no patient names, dates of birth, ID numbers or contact details. '),
+          h('span', { class: 'muted' }, 'Automatic removal is a safety net. Patient details are added only when you print.'))),
+        errEl('confirmNoIdentifiers'))),
     formError,
     h('div', { class: 'btn-row fill' }, submit));
 

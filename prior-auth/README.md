@@ -119,6 +119,7 @@ environment this was developed in, so build and smoke-test them before relying o
 | `SUPPORT_EMAIL` | unset | Shown to customers for help and plan changes. |
 | `DIGEST_HOUR_UTC` | `13` | Hour (UTC) after which the daily follow-up emails go out. |
 | `TERMS_URL`, `PRIVACY_URL`, `BAA_URL` | built-in placeholders | Your legal documents. |
+| `AI_REQUIRE_NER` | `1` in production | AI drafting needs a second de-identification detector (Presidio or Comprehend). `0` allows the built-in rules alone. |
 | `OPERATOR_MFA_OPTIONAL` | `0` | `1` lets operators open the console without two-factor (development only). |
 | `FOLLOWUP_DAYS_STANDARD` / `_EXPEDITED` / `_APPEAL` | `7` / `3` / `30` | Days an open request waits before it is flagged for follow-up. |
 | `NODE_ENV=production` | – | Secure cookies and HSTS. Serve behind HTTPS; set `TRUST_PROXY=1` behind a reverse proxy. |
@@ -204,10 +205,15 @@ account. Revenue counts subscriptions Stripe is actually charging, at their real
 - **Legal documents.** `/legal/terms`, `/legal/privacy` and `/legal/baa` are placeholders that say so.
   Have counsel draft your Terms of Service, Privacy Policy and Business Associate Agreement, and point
   `TERMS_URL`, `PRIVACY_URL` and `BAA_URL` at them. Signup records who accepted and when.
-- **Your own BAAs.** You will be a business associate of every clinic. You need BAAs with each
-  subprocessor that could touch their data: hosting, backups, and the AI provider. Confirm with Anthropic
-  that your API account is covered by a BAA before real requests are sent for drafting; until then, run with
-  `AI_DISABLED=1` or leave `ANTHROPIC_API_KEY` unset.
+- **No patient data goes to the AI provider.** The design assumes there is no BAA with the AI provider, so
+  only de-identified text is ever sent: there are no identifier fields, staff confirm each request has
+  none, two independent checks remove anything that slips in, and patient details are added in the
+  browser only at print time. In production, AI drafting stays off unless a second detector runs alongside
+  the built-in rules (`DEID_PROVIDER=presidio`, self-hosted, needs no BAA; or `comprehend`, under an AWS
+  BAA). `AI_REQUIRE_NER=0` overrides this. Have counsel confirm your de-identification approach
+  (HIPAA Safe Harbor), since free text is where an identifier could slip through.
+- **Your other BAAs.** You will be a business associate of every clinic, so you need BAAs with your
+  hosting and backup providers.
 - **Marketing copy.** The landing page avoids claiming "HIPAA compliant" or any certification. Keep it
   that way unless you have something specific to point to.
 - **Prices and limits.** Review `src/plans.js` against your costs, especially AI usage per plan.

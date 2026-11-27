@@ -42,7 +42,7 @@ before(async () => {
 after(() => server.close());
 
 test('people choose the daily follow-up email; it lists only references, insurers and days waiting', async () => {
-  const intake = { cpt_code: '72148', payer: 'Aetna', plan_type: 'Commercial', urgency: 'standard', justification: 'Synthetic: radicular pain for ten weeks despite therapy.' };
+  const intake = { confirmNoIdentifiers: true, cpt_code: '72148', payer: 'Aetna', plan_type: 'Commercial', urgency: 'standard', justification: 'Synthetic: radicular pain for ten weeks despite therapy.' };
   const overdue = (await call('POST', '/api/requests', intake)).body;
   await call('POST', '/api/requests', { ...intake, payer: 'Cigna' }); // recent, not overdue
   store.db.prepare('UPDATE status_events SET at = ? WHERE request_id = ?').run(new Date(Date.now() - 9 * 86_400_000).toISOString(), overdue.id);

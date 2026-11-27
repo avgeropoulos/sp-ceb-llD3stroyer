@@ -52,6 +52,7 @@ function client() {
 }
 
 const intake = {
+  confirmNoIdentifiers: true,
   cpt_code: '72148',
   payer: 'Aetna',
   plan_type: 'Commercial',
@@ -110,8 +111,9 @@ test('state-changing calls need the app header', async () => {
 });
 
 test('intake validates structured fields', async () => {
-  const res = await admin('POST', '/api/requests', { ...intake, cpt_code: '12', icd10: 'nope' });
+  const res = await admin('POST', '/api/requests', { ...intake, cpt_code: '12', icd10: 'nope', confirmNoIdentifiers: false });
   assert.equal(res.status, 400);
+  assert.ok(res.body.fields.confirmNoIdentifiers, 'staff must confirm there are no identifiers');
   assert.ok(res.body.fields.cpt_code);
   assert.ok(res.body.fields.icd10);
 });
@@ -269,7 +271,7 @@ test('clinics are isolated from each other', async () => {
 
 test('audit log records actions without content', async () => {
   const audit = (await admin('GET', '/api/audit')).body.entries;
-  assert.ok(audit.some((e) => e.action === 'request_created' && e.detail === 'identifiers_removed=3'));
+  assert.ok(audit.some((e) => e.action === 'request_created' && e.detail === 'identifiers_removed=3 staff_confirmed_no_identifiers'));
   assert.ok(audit.some((e) => e.action === 'status_corrected'));
   assert.ok(!JSON.stringify(audit).includes('lumbar'));
 });

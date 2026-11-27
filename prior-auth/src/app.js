@@ -711,6 +711,9 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
       add(d.counts);
     }
 
+    // Staff confirm every request: automatic removal is a safety net, not a replacement for leaving identifiers out.
+    if (body.confirmNoIdentifiers !== true) errors.confirmNoIdentifiers = 'Confirm that this request contains no patient names, dates of birth, ID numbers or contact details.';
+
     if (Object.keys(errors).length) throw new HttpError(400, 'Please fix the highlighted fields.', { fields: errors });
     return { cpt_code, payer, plan_type, urgency, icd10: codes.join(', '), service, justification, redactions };
   }
@@ -824,7 +827,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
       else requestsInFlight.delete(clinicId);
     }
     const removed = Object.values(intake.redactions).reduce((a, b) => a + b, 0);
-    audit(req, 'request_created', created.ref, `identifiers_removed=${removed}`);
+    audit(req, 'request_created', created.ref, `identifiers_removed=${removed} staff_confirmed_no_identifiers`);
     res.status(201).json(detail(created, req.clinic));
   });
 

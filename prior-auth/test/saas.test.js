@@ -94,7 +94,7 @@ function client() {
 }
 
 const linkToken = (mail) => mail.text.match(/#\/(?:invite|reset|verify|confirm)\/([A-Za-z0-9_-]+)/)[1];
-const intake = { cpt_code: '72148', payer: 'Aetna', plan_type: 'Commercial', urgency: 'standard', icd10: 'M54.16', justification: 'Synthetic: 10 weeks of radicular pain after failed physical therapy.' };
+const intake = { confirmNoIdentifiers: true, cpt_code: '72148', payer: 'Aetna', plan_type: 'Commercial', urgency: 'standard', icd10: 'M54.16', justification: 'Synthetic: 10 weeks of radicular pain after failed physical therapy.' };
 
 /** Signs a clinic up through the email-confirmed flow and returns its signed-in admin. */
 async function signUp(clinicName, email) {

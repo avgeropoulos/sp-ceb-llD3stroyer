@@ -22,7 +22,14 @@ if (!Number.isFinite(idleMinutes) || idleMinutes < 1 || idleMinutes > 240) {
 }
 const store = openStore(dbPath);
 const deid = createDeidentifier();
-const drafter = createDrafter();
+// The AI provider is not covered by a BAA, so in production AI drafting only runs when a second, stronger
+// detector (self-hosted Presidio, or AWS Comprehend Medical under an AWS BAA) checks text alongside the
+// built-in rules. AI_REQUIRE_NER=0 turns this off; without it, letters are drafted from templates.
+const needsNer = production && process.env.AI_REQUIRE_NER !== '0' && deid.provider === 'rules';
+const drafter = createDrafter(needsNer ? { ...process.env, AI_DISABLED: '1' } : process.env);
+if (needsNer && process.env.ANTHROPIC_API_KEY) {
+  console.warn('  AI drafting is off: in production it needs DEID_PROVIDER=presidio or comprehend (or AI_REQUIRE_NER=0).');
+}
 const billing = createBilling();
 const mailer = createMailer();
 const port = Number(process.env.PORT || 3000);
@@ -59,7 +66,7 @@ const host = process.env.HOST || '127.0.0.1';
 const server = app.listen(port, host, () => {
   console.log(`Prior auth platform listening on http://${host}:${port}`);
   console.log(`  de-identification: ${deid.provider}`);
-  console.log(`  AI drafting: ${drafter.enabled ? drafter.model : 'off (template drafts) - set ANTHROPIC_API_KEY to enable'}`);
+  console.log(`  AI drafting: ${drafter.enabled ? drafter.model : needsNer ? 'off (template drafts) - needs a second de-identification detector' : 'off (template drafts) - set ANTHROPIC_API_KEY to enable'}`);
   console.log(`  billing: ${billing.enabled ? `Stripe (${billing.availablePlans.join(', ')})` : 'off - set STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and STRIPE_PRICE_<PLAN>'}`);
   console.log(`  email: ${mailer.enabled ? 'on' : 'off - set SMTP_URL and MAIL_FROM'}`);
   if (store.userCount() === 0) console.log('  No clinics yet. Sign up at /app#/signup, run npm run add-clinic, or npm run seed for demo data.');
