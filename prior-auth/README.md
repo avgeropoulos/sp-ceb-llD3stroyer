@@ -95,12 +95,25 @@ BACKUP_PASSPHRASE='five random words like these' npm run restore -- data/backups
 
 ### Docker (the simplest way to run it for real)
 
-Point a domain at the server, copy `.env.example` to `.env`, set `DOMAIN`, `BACKUP_PASSPHRASE` and
+On a fresh Debian or Ubuntu server, point a domain at it and run:
+
+```bash
+sudo bash scripts/server-setup.sh     # installs Docker, asks for your site address, starts everything
+sudo bash scripts/server-update.sh    # later: back up, download the newest version, restart
+```
+
+The setup script installs Docker if needed, adds swap space on a very small server, asks for your site
+address and support email (and optionally an Anthropic API key), writes `.env` with a generated backup
+passphrase, starts the service, creates your own operator account and tells you whether the site is
+reachable. It keeps self-service sign-up closed (`SIGNUP_ENABLED=0`) until you open it. Run it again at
+any time to change an answer; it keeps everything else.
+
+By hand, the same thing is: copy `.env.example` to `.env`, set `DOMAIN`, `BACKUP_PASSPHRASE` and
 `SUPPORT_EMAIL`, then:
 
 ```bash
 docker compose up -d --build
-docker compose exec app node scripts/add-clinic.js "Your Company" you@yourcompany.example
+docker compose exec app node scripts/add-clinic.js "Your Company" you@yourcompany.example --active
 docker compose exec app node scripts/add-operator.js you@yourcompany.example
 ```
 
@@ -114,6 +127,8 @@ for `DOMAIN` and redirects plain HTTP. The database and its encrypted backups li
 automatic encrypted backup and a restore, and requests passing through the Presidio container (and being
 refused when it was stopped). The build here needed this environment's proxy certificate added, and a real
 domain with a public certificate was not available, so run it once on your own server before relying on it.
+The setup script was run here from a clean state, both with typed answers and without a keyboard, and its
+Docker installer in a clean Ubuntu 24.04 container. It has not run on a real cloud server or on Debian.
 
 ### Configuration
 
@@ -384,7 +399,7 @@ src/billing.js       Stripe checkout, portal and webhooks
 src/mailer.js        email and message templates
 src/site.js          landing page and legal pages
 public/              front end (vanilla JS, no build step)
-scripts/             seed data, add-clinic, add-user, add-operator, backup, restore
+scripts/             seed data, add-clinic, add-user, add-operator, backup, restore, server-setup, server-update
 legal/               your Terms, Privacy Policy and BAA (starter drafts in legal/templates)
 Dockerfile, docker-compose.yml, Caddyfile
 HIPAA.md             plain-language guide to running this under HIPAA

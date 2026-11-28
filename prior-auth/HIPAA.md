@@ -74,15 +74,12 @@ Most of this is one afternoon. Tick each item off in **Operator console › HIPA
 2. **Turn on disk encryption** for the server's disk and snapshots. It is a free setting.
 3. **Get a domain name** and point it at the server. This is the one cost you cannot avoid
    (typically a few dollars a year).
-4. **Start the service.** Put three lines in a file named `.env` and run `docker compose up -d --build`:
-   ```
-   DOMAIN=app.yourcompany.com
-   BACKUP_PASSPHRASE=<five or six random words>
-   SUPPORT_EMAIL=support@yourcompany.com
-   ```
-   Add `ANTHROPIC_API_KEY=` if you want AI drafting. Keep a copy of the backup passphrase in a
-   password manager: without it the backups cannot be opened, by anyone.
-5. **Create your own account** and turn on two-factor sign-in (see "Operators" in the README).
+4. **Start the service.** On the server, run `sudo bash scripts/server-setup.sh`. It installs what
+   is needed, asks for your site address and support email, starts everything with HTTPS, and
+   creates your own account. It shows a backup passphrase once: keep it in a password manager,
+   because without it the backups cannot be opened, by anyone.
+5. **Sign in** with the temporary password it shows, choose your own, and turn on two-factor
+   sign-in under Account. New clinics cannot sign themselves up until you open sign-up.
 6. **Publish your agreements.** Copy the three starters from `legal/templates/` into `legal/`, fill in
    the blanks, and read every line. The BAA starter is built around what the HIPAA rules say such a
    contract must contain; compare it with the free sample wording HHS publishes. A page is only
