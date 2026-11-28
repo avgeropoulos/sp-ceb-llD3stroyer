@@ -44,7 +44,7 @@ export const ATTESTATIONS = [
   {
     key: 'breach_plan',
     title: 'Breach response plan: who decides, and how clinics are told',
-    help: 'If patient information is ever exposed, you must tell the affected clinic without unreasonable delay, and no later than 60 days after you discover it. Many agreements promise much sooner. Write down who does what.',
+    help: 'If patient information is ever exposed, you must tell the affected clinic without unreasonable delay. HIPAA allows up to 60 days after you discover it, but Florida gives a vendor no more than 10 days, and the clinic then has 30 days to tell the people affected. Write down who does what, and promise 10 days or fewer in your agreement.',
   },
   {
     key: 'training',
@@ -63,12 +63,12 @@ export const ATTESTATIONS = [
   {
     key: 'offsite_backup',
     title: 'Backups are also kept somewhere other than the server itself',
-    help: 'Turn on your host\'s automatic disk snapshots, or copy the encrypted backup files to storage at the same host, so they are covered by the agreement you already signed.',
+    help: 'Turn on your host\'s automatic disk snapshots, or copy the encrypted backup files to storage at the same host, so they are covered by the agreement you already signed. Keep the copies in the United States: Florida\'s data-location rule covers backups too.',
   },
   {
     key: 'access_review',
     title: 'Access reviewed: only the people who need it can reach the server and the operator console',
-    help: 'Remove accounts and keys for anyone who has left. Check that every operator uses two-factor sign-in.',
+    help: 'Remove accounts and keys for anyone who has left. Check that every operator uses two-factor sign-in. Keep administration inside the United States as well: some lawyers read Florida\'s data-location rule as covering access from abroad, not only storage.',
     renewDays: 180,
   },
 ];
@@ -95,6 +95,21 @@ function ago(iso, now) {
 }
 
 const DETECTOR_NAMES = { presidio: 'Microsoft Presidio', comprehend: 'AWS Comprehend Medical' };
+
+// Cloud regions by where they physically are. Florida (s. 408.051(3)) requires clinics' patient information
+// kept off-site, including with a cloud company, to stay in the continental United States, a US territory
+// or Canada. Google and Amazon region names both start with the area they are in.
+const US_REGION = /^us-/i;
+const CANADA_REGION = /^(?:northamerica-northeast\d|ca-(?:central|west)-\d)/i;
+const OTHER_REGION = /^(?:(?:europe|asia|australia|southamerica|me|africa|eu|ap|sa|af|il|mx|cn)-|northamerica-south)/i;
+
+/** The country a recorded server location is in, when it is a cloud region name we recognise. */
+export function locationCountry(location) {
+  const value = String(location ?? '').trim();
+  if (US_REGION.test(value)) return 'the United States';
+  if (CANADA_REGION.test(value)) return 'Canada';
+  return null;
+}
 const LEGAL_NAMES = { terms: 'Terms', privacy: 'Privacy Policy', baa: 'Business Associate Agreement' };
 
 /**
@@ -132,6 +147,18 @@ export function automaticChecks(s, now = Date.now()) {
     add('backups', 'Encrypted daily backups', 'todo', `The newest backup is from ${ago(b.lastAt, now)}.`, 'Check the server log for "[backup]" messages and that the disk is not full.');
   } else {
     add('backups', 'Encrypted daily backups', 'ok', `Newest backup ${ago(b.lastAt, now)}; the newest ${b.keep} are kept.`);
+  }
+
+  const location = String(s.dataLocation ?? '').trim();
+  const FLORIDA_RULE = 'Florida requires clinics\' patient information, backups included, to be kept in the continental United States, a US territory or Canada.';
+  if (!location) {
+    add('data_location', 'Where the data is kept', 'todo', `Not recorded. ${FLORIDA_RULE}`, 'Run scripts/server-setup.sh on the server (it detects the location), or set DATA_LOCATION to the region your hosting company shows.');
+  } else if (locationCountry(location)) {
+    add('data_location', 'Where the data is kept', 'ok', `${location}, in ${locationCountry(location)}. ${FLORIDA_RULE}`);
+  } else if (OTHER_REGION.test(location)) {
+    add('data_location', 'Where the data is kept', 'todo', `${location} is outside the United States and Canada. ${FLORIDA_RULE}`, 'Move the server to a United States region before a Florida clinic uses it.');
+  } else {
+    add('data_location', 'Where the data is kept', 'info', `Recorded as "${location}". ${FLORIDA_RULE}`);
   }
 
   add('operator_mfa', 'Two-factor sign-in for operators', s.operatorMfaRequired ? 'ok' : 'todo',

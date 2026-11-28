@@ -27,6 +27,10 @@ Only companies that help us run the service, under contracts that limit what the
 
 We may also disclose information when the law requires it.
 
+# Where it is kept
+
+On servers in {{COUNTRY, FOR EXAMPLE: the United States}}, backups included.
+
 # How long we keep it
 
 For as long as the account is open. After an account is closed we delete its data within {{NUMBER}} days, including copies in backups as they expire. Administrators can export their clinic's data at any time.

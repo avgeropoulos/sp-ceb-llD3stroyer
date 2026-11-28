@@ -39,7 +39,7 @@ If an individual asks us directly for access, an amendment or an accounting, we 
 
 # 5. Reporting incidents and breaches
 
-We will tell you about a breach of unsecured PHI without unreasonable delay, and no later than {{NUMBER}} business days after we discover it. (The HIPAA Rules allow up to 60 calendar days; this Agreement promises less.)
+We will tell you about a breach of unsecured PHI without unreasonable delay, and no later than {{NUMBER OF DAYS: 10 OR FEWER IF YOU SERVE FLORIDA CLINICS}} calendar days after we discover it. (The HIPAA Rules allow up to 60 calendar days; this Agreement promises less.)
 
 Our notice will include what we know at the time: what happened and when, the kinds of information involved, which of your requests or records are affected, what we have done to investigate and limit the harm, and who you can contact. We will add to it as we learn more. We generally do not hold patient names, so we will identify affected records by their reference numbers.
 
@@ -63,7 +63,11 @@ These subcontractors may maintain PHI on our behalf, each under a written agreem
 
 We will tell you before we add a subcontractor that will maintain PHI.
 
-# 8. Term and ending
+# 8. Where PHI is kept
+
+We keep PHI, including backup copies, only on servers physically located in {{WHERE YOUR SERVER AND BACKUPS ARE, FOR EXAMPLE: the continental United States}}. We will tell you before that changes.
+
+# 9. Term and ending
 
 This Agreement starts when you accept it and lasts until your account is closed and all PHI has been returned or destroyed.
 
@@ -73,9 +77,10 @@ When this Agreement ends, you can export your data. Within {{NUMBER}} days after
 
 Our obligations under this Agreement continue for as long as we hold any PHI.
 
-# 9. General
+# 10. General
 
 - A reference to a section of the HIPAA Rules means that section as currently in force.
+- If a state law that applies to you sets a stricter rule or a shorter deadline than this Agreement, for example the Florida Information Protection Act's deadline for telling you about a breach, we will meet it.
 - We will both take the steps needed to amend this Agreement when a change in the HIPAA Rules requires it.
 - Anything unclear in this Agreement is to be read in the way that allows both of us to comply with the HIPAA Rules.
 - This Agreement gives no rights to anyone other than you and us.

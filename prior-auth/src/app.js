@@ -16,7 +16,7 @@ import { templates as mail } from './mailer.js';
 import { hasBlanks, renderLanding, renderLegal } from './site.js';
 import { sendDigests } from './digest.js';
 import { CPT_RE, DENIAL_REASONS, ICD10_RE, MAX_ICD10_CODES, PAYERS, PLAN_TYPES, URGENCIES } from './lists.js';
-import { ATTESTATIONS, BUILT_IN, attestationList, automaticChecks } from './readiness.js';
+import { ATTESTATIONS, BUILT_IN, attestationList, automaticChecks, locationCountry } from './readiness.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -1388,6 +1388,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
     appUrl,
     ai: { enabled: Boolean(drafter.enabled), input: aiInput },
     deidProvider: deid.provider,
+    dataLocation: config.dataLocation ?? null,
     backups: config.backups
       ? { enabled: Boolean(config.backups.enabled), keep: config.backups.keep, lastAt: config.backups.last?.()?.at ?? null }
       : { enabled: false },
@@ -1427,7 +1428,7 @@ export function createApp({ store, deid, drafter, billing = disabledBilling, mai
   // ---------- pages ----------
   const publicDir = path.join(here, '..', 'public');
   const appShell = readFileSync(path.join(publicDir, 'index.html'));
-  const landingHtml = config.landing === false ? null : renderLanding({ plans: publicPlans(), trialDays: trialLength, signupEnabled, supportEmail, aiEnabled: drafter.enabled, aiInput });
+  const landingHtml = config.landing === false ? null : renderLanding({ plans: publicPlans(), trialDays: trialLength, signupEnabled, supportEmail, aiEnabled: drafter.enabled, aiInput, dataCountry: locationCountry(config.dataLocation) });
   const sendShell = (req, res) => res.type('html').send(appShell);
 
   app.get('/', (req, res) => (landingHtml ? res.type('html').send(landingHtml) : res.redirect(302, '/app')));

@@ -87,6 +87,8 @@ const app = createApp({
     legal: { terms: process.env.TERMS_URL, privacy: process.env.PRIVACY_URL, baa: process.env.BAA_URL },
     ...(process.env.LEGAL_DIR ? { legalDir: path.resolve(process.env.LEGAL_DIR) } : {}),
     backups: { enabled: backupsOn, keep: backupKeep, last: lastBackup },
+    // Where the server physically is (a cloud region name, recorded by scripts/server-setup.sh).
+    dataLocation: process.env.DATA_LOCATION || null,
     // Development convenience only: never honoured in production.
     operatorMfaRequired: production || process.env.OPERATOR_MFA_OPTIONAL !== '1',
     ...(process.env.TRIAL_AI_DAILY_CAP ? { trialAiDailyCap: Number(process.env.TRIAL_AI_DAILY_CAP) } : {}),

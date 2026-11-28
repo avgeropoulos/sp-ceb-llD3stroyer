@@ -36,3 +36,13 @@ They are starting drafts written in plain English, not legal advice.
 
 Having a healthcare lawyer read all three is worth the money when you can afford it, and some larger
 clinics will ask you to sign their own BAA instead of yours.
+
+## If you serve clinics in Florida
+
+Two blanks matter more there (see "Starting in Florida" in `HIPAA.md`):
+
+- **Breach notice (BAA section 5):** Florida gives a vendor no more than 10 days to tell the clinic,
+  so write 10 or fewer.
+- **Where PHI is kept (BAA section 8, and the Privacy Policy):** Florida requires clinics' patient
+  information, backups included, to stay in the continental United States, a US territory or Canada.
+  Write where your server really is; the operator console shows what was detected at setup.

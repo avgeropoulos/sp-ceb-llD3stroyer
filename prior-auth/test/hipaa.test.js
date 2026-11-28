@@ -13,7 +13,7 @@ import { openStore } from '../src/store.js';
 import { DeidError, createDeidentifier } from '../src/deid/index.js';
 import { SLOTS, buildPrompt, codedFields, createDrafter, fillSlots } from '../src/ai.js';
 import { BackupError, createBackup, listBackups, pruneBackups, restoreBackup } from '../src/backup.js';
-import { ATTESTATIONS, attestationList, automaticChecks } from '../src/readiness.js';
+import { ATTESTATIONS, attestationList, automaticChecks, locationCountry } from '../src/readiness.js';
 import { renderLanding } from '../src/site.js';
 
 const PASSWORD = 'a long enough passphrase';
@@ -257,6 +257,9 @@ test('the landing page only promises what the AI mode delivers', () => {
   assert.ok(!text.includes('What does the AI see?'));
   assert.match(text, /or sent for drafting/);
   assert.ok(!renderLanding({ ...args, aiEnabled: false }).includes('What does the AI see?'));
+  // The page says where data is kept only when the server's location is known.
+  assert.ok(!codes.includes('Where is our data kept?'));
+  assert.match(renderLanding({ ...args, dataCountry: 'the United States' }), /Where is our data kept\?<\/summary><p>On servers in the United States\.<\/p>/);
 });
 
 // ---------- readiness checklist ----------
@@ -318,13 +321,26 @@ test('yearly items come due again, and risky settings are flagged', () => {
   const settings = {
     production: true, appUrl: 'https://app.example.test', ai: { enabled: true, input: 'codes' }, deidProvider: 'rules',
     backups: { enabled: false }, legal: { terms: 'file', privacy: 'custom', baa: 'file' }, mail: false, supportEmail: null,
-    operatorMfaRequired: true, idleMinutes: 15,
+    operatorMfaRequired: true, idleMinutes: 15, dataLocation: 'us-central1',
   };
   const states = (s) => Object.fromEntries(automaticChecks(s, now).map((c) => [c.key, c.state]));
   assert.deepEqual(states(settings), {
-    https: 'ok', ai_input: 'ok', second_detector: 'info', backups: 'todo', operator_mfa: 'ok', auto_signout: 'ok',
+    https: 'ok', ai_input: 'ok', second_detector: 'info', backups: 'todo', data_location: 'ok', operator_mfa: 'ok', auto_signout: 'ok',
     email: 'todo', support_contact: 'todo', legal_pages: 'ok',
   });
+  // Florida: clinics' patient information has to stay in the continental United States, a US territory or Canada.
+  assert.equal(states({ ...settings, dataLocation: 'us-east-1' }).data_location, 'ok');
+  assert.equal(states({ ...settings, dataLocation: 'northamerica-northeast1' }).data_location, 'ok');
+  assert.equal(states({ ...settings, dataLocation: 'ca-central-1' }).data_location, 'ok');
+  assert.equal(states({ ...settings, dataLocation: 'europe-west1' }).data_location, 'todo');
+  assert.equal(states({ ...settings, dataLocation: 'northamerica-south1' }).data_location, 'todo', 'Mexico is not Canada');
+  assert.equal(states({ ...settings, dataLocation: 'ap-southeast-2' }).data_location, 'todo');
+  assert.equal(states({ ...settings, dataLocation: null }).data_location, 'todo', 'not recorded yet');
+  assert.equal(states({ ...settings, dataLocation: 'a rack in our Tampa office' }).data_location, 'info', 'free text cannot be judged');
+  assert.equal(locationCountry('us-west1'), 'the United States');
+  assert.equal(locationCountry('ca-west-1'), 'Canada');
+  assert.equal(locationCountry('used-to-be-somewhere'), null);
+  assert.equal(locationCountry('europe-west1'), null);
   assert.equal(states({ ...settings, appUrl: 'http://app.example.test' }).https, 'todo');
   assert.equal(states({ ...settings, production: false }).https, 'todo');
   assert.equal(states({ ...settings, ai: { enabled: true, input: 'deidentified' } }).ai_input, 'todo', 'typed text sent with only the built-in rules');

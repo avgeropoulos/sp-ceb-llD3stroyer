@@ -119,7 +119,62 @@ and no later than 60 days after you discover it. Your BAA will usually promise m
   AI, BAA at sign-up.
 - **Larger clinics** may ask you to sign their BAA instead of yours, or to fill in a security
   questionnaire. The "Always on in the software" list in the readiness checklist is written for that.
-- State privacy laws can add requirements on top of HIPAA.
+- Each state adds rules of its own. Florida's are in the next section; check each new state before
+  you expand into it.
+
+## Starting in Florida
+
+Florida adds three things on top of HIPAA. None of them costs money, and none of them is a reason
+not to start there.
+
+**1. Patient information has to stay in the United States (or Canada).** Under section 408.051(3) of
+the Florida Statutes, a provider that uses certified electronic health record software must make sure
+patient information kept off-site, including with a cloud company or any vendor, is physically kept
+in the continental United States, a US territory or Canada. Licensed providers sign an affidavit
+saying so, which is why clinics will ask you to confirm it in writing.
+
+- What to do: keep the server and every backup copy in a United States region. The three free-tier
+  Google regions (Iowa, Oregon, South Carolina) all qualify.
+- What the software does: the setup script detects the server's region and stops with a warning if it
+  is outside the United States and Canada; the readiness checklist shows "Where the data is kept";
+  the BAA starter has a clause for it; the public page says where data is kept once it is known.
+- The AI: in the default codes-only mode no patient information leaves your server at all, so this
+  rule is not triggered by AI drafting. Keep that mode for Florida.
+- Lawyers disagree about whether the rule also covers people *accessing* the data from abroad. The
+  simple answer is to keep administration of the server inside the United States too.
+
+**2. A faster breach deadline.** Under the Florida Information Protection Act (section 501.171), a
+company that holds personal information for a clinic must tell the clinic no later than 10 days after
+it determines, or has reason to believe, there was a breach. The clinic then has 30 days to tell the
+people affected, and must tell the Florida Attorney General's office if 500 or more Floridians are
+involved. HIPAA alone would give you 60 days.
+
+- What to do: promise 10 days or fewer in your BAA (the blank says so) and write down who does what.
+- Why the design helps: Florida's law covers a person's name together with medical or insurance
+  details. This product is built not to hold patient names, which keeps most of what you store
+  outside that definition. Your customers' sign-in details still count, so the plan is still needed.
+
+**3. Patient records are strictly confidential.** Section 456.057 lets a Florida practitioner share
+patient records only with the patient's written authorization, apart from listed exceptions, and
+bans using patient information for marketing without specific written permission. Those duties sit
+with the clinic. Your part is to act only on the clinic's behalf and never use what it enters for
+marketing; the BAA starter already says both.
+
+**Not a problem for you:**
+
+- The Florida Digital Bill of Rights applies to companies with more than $1 billion in revenue and
+  exempts organisations covered by HIPAA.
+- Recent Florida bills on artificial intelligence in claim decisions are aimed at insurers that deny
+  claims, not at clinics drafting letters. Whether any has become law was not confirmed here.
+
+**Worth knowing for the product:** Florida insurers that have no electronic prior-authorization
+process must accept the state's standard prior-authorization form (section 627.42392). The letters
+this app drafts are the medical-necessity justification that goes with that form or a payer's
+portal. Bills to require electronic prior authorization were filed in 2026; their outcome was not
+confirmed here.
+
+Before you take your first paying Florida clinic, have a Florida healthcare lawyer spend an hour on
+your BAA and this list. It is the one place where paying a little is worth it.
 
 ## Richer AI letters (optional, later)
 
@@ -169,6 +224,14 @@ on your own server before relying on it.
   <https://aws.amazon.com/compliance/hipaa-compliance/>
 - Anthropic, BAAs for commercial customers:
   <https://privacy.claude.com/en/articles/8114513-business-associate-agreements-baa-for-commercial-customers>
+- Florida Statutes 408.051 (where patient information may be stored):
+  <https://www.flsenate.gov/laws/statutes/2024/408.051>, with a law-firm summary for providers and
+  vendors: <https://www.jdsupra.com/legalnews/a-reminder-about-florida-s-ban-on-2600798/>
+- Florida Statutes 501.171 (Florida Information Protection Act):
+  <https://www.flsenate.gov/Laws/Statutes/2025/501.171>
+- Florida Statutes 456.057 (patient records): <https://flsenate.gov/Laws/Statutes/2025/456.057>
+- Florida Statutes 627.42392 (prior authorization form): <https://m.flsenate.gov/Statutes/627.42392>
+- Florida Digital Bill of Rights, summary: <https://www.carltonfields.com/insights/publications/florida-passes-privacy-law-senate-bill-262>
 
 The government and vendor pages above were read through web search summaries, not opened directly,
 so check the current wording before you rely on a detail, especially prices and free-tier terms.

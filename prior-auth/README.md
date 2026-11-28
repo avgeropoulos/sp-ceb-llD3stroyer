@@ -105,7 +105,8 @@ sudo bash scripts/server-update.sh    # later: back up, download the newest vers
 The setup script installs Docker if needed, adds swap space on a very small server, asks for your site
 address and support email (and optionally an Anthropic API key), writes `.env` with a generated backup
 passphrase, starts the service, creates your own operator account and tells you whether the site is
-reachable. It keeps self-service sign-up closed (`SIGNUP_ENABLED=0`) until you open it. Run it again at
+reachable. On Google Cloud and AWS it also detects which region the server is in, and stops to warn you
+if that is outside the United States and Canada. It keeps self-service sign-up closed (`SIGNUP_ENABLED=0`) until you open it. Run it again at
 any time to change an answer; it keeps everything else.
 
 By hand, the same thing is: copy `.env.example` to `.env`, set `DOMAIN`, `BACKUP_PASSPHRASE` and
@@ -161,6 +162,7 @@ Docker installer in a clean Ubuntu 24.04 container. It has not run on a real clo
 | `BACKUP_PASSPHRASE` | unset | 16+ characters. Turns on encrypted daily backups; required for `npm run backup` in production. |
 | `BACKUP_KEEP` / `BACKUP_DIR` / `BACKUP_AUTO` | `14` / `data/backups` / `1` | How many backups to keep, where, and whether the server writes one daily. |
 | `DOMAIN` | – | Docker setup only: the site address Caddy serves over HTTPS. Sets `APP_URL`. |
+| `DATA_LOCATION` | unset | Where the server physically is, as a cloud region name (`us-central1`, `us-east-1`). Recorded by `server-setup.sh`, shown in the readiness checklist, and checked against Florida's rule that patient information stays in the continental US, a US territory or Canada. |
 | `OPERATOR_MFA_OPTIONAL` | `0` | `1` lets operators open the console without two-factor (development only). |
 | `FOLLOWUP_DAYS_STANDARD` / `_EXPEDITED` / `_APPEAL` | `7` / `3` / `30` | Days an open request waits before it is flagged for follow-up. |
 | `NODE_ENV=production` | – | Secure cookies and HSTS. Serve behind HTTPS; set `TRUST_PROXY=1` behind a reverse proxy. |

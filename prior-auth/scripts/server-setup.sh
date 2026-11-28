@@ -8,7 +8,8 @@
 #   sudo bash scripts/server-setup.sh
 #
 # To run it without questions, set SETUP_DOMAIN, SETUP_SUPPORT_EMAIL, SETUP_COMPANY and SETUP_EMAIL
-# (and optionally SETUP_API_KEY) first. SETUP_PUBLIC_IP overrides the detected address of this server.
+# (and optionally SETUP_API_KEY) first. SETUP_PUBLIC_IP and SETUP_REGION override what is detected
+# about this server.
 
 set -euo pipefail
 
@@ -100,7 +101,36 @@ if [ "$memory_kb" -lt 1800000 ] && [ -z "$(swapon --show --noheadings 2>/dev/nul
   fi
 fi
 
-# ---------- 3. A few questions ----------
+# ---------- 3. Where is this server? ----------
+# Florida requires clinics' patient information, backups included, to be kept in the continental
+# United States, a US territory or Canada. Google and Amazon say which region a server is in.
+detect_region() {
+  local zone token
+  if zone=$(curl -fsS -m 3 -H 'Metadata-Flavor: Google' http://metadata.google.internal/computeMetadata/v1/instance/zone 2>/dev/null); then
+    printf '%s' "${zone##*/}" | sed 's/-[a-z]$//'
+    return 0
+  fi
+  token=$(curl -fsS -m 3 -X PUT -H 'X-aws-ec2-metadata-token-ttl-seconds: 60' http://169.254.169.254/latest/api/token 2>/dev/null) &&
+    curl -fsS -m 3 -H "X-aws-ec2-metadata-token: $token" http://169.254.169.254/latest/meta-data/placement/region 2>/dev/null
+}
+region=${SETUP_REGION:-$(detect_region || true)}
+[ -n "$region" ] || region=$(get_env DATA_LOCATION)
+[ -n "$region" ] || region=$(ask "Where is this server? Type the region or place your hosting company shows (for example us-central1, or Iowa)" "")
+region=$(printf '%s' "$region" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+case "$region" in
+  us-* | northamerica-northeast* | ca-central-* | ca-west-*) note "This server is in $region. Good: that is inside the United States or Canada." ;;
+  europe-* | asia-* | australia-* | southamerica-* | northamerica-south* | me-* | africa-* | eu-* | ap-* | sa-* | af-* | il-* | mx-* | cn-*)
+    say "Warning: this server is in $region, which is outside the United States and Canada."
+    note "Florida law requires clinics' patient information to be kept in the continental United States,"
+    note "a US territory or Canada. Create the server in a United States region before a Florida clinic uses it."
+    if [ "$interactive" -eq 1 ]; then
+      read -r -p "Type yes to carry on anyway, or press Enter to stop: " carry_on || true
+      [ "${carry_on:-}" = yes ] || die "nothing was changed. Create the server in a United States region and run this again."
+    fi
+    ;;
+esac
+
+# ---------- 4. A few questions ----------
 say "A few questions. Press Enter to keep an answer shown in [brackets]."
 
 domain=${SETUP_DOMAIN:-$(ask "Your site address, for example app.yourcompany.com" "$(get_env DOMAIN)")}
@@ -138,10 +168,11 @@ set_env DOMAIN "$domain"
 set_env SUPPORT_EMAIL "$support"
 set_env BACKUP_PASSPHRASE "$passphrase"
 set_env ANTHROPIC_API_KEY "$api_key"
+set_env DATA_LOCATION "$region"
 # Self-service sign-up stays closed until you open it (after your agreements and email are in place).
 [ -n "$(get_env SIGNUP_ENABLED)" ] || set_env SIGNUP_ENABLED 0
 
-# ---------- 4. Does the site address point at this server? ----------
+# ---------- 5. Does the site address point at this server? ----------
 public_ip() {
   local token
   curl -fsS -m 3 -H 'Metadata-Flavor: Google' \
@@ -163,7 +194,7 @@ if [ "$domain" != localhost ]; then
   fi
 fi
 
-# ---------- 5. Start everything ----------
+# ---------- 6. Start everything ----------
 say "Starting the service. The first time takes a few minutes; dots mean it is still working."
 # shellcheck disable=SC2086
 docker compose up -d $UP_ARGS </dev/null >"$LOG" 2>&1 &
@@ -191,7 +222,7 @@ if [ "$healthy" -ne 1 ]; then
   die "the app started but is not answering. The lines above are its last messages."
 fi
 
-# ---------- 6. Your first sign-in ----------
+# ---------- 7. Your first sign-in ----------
 temporary_password=""
 owner_email=""
 clinics=$(docker compose exec -T app node scripts/add-clinic.js --list </dev/null 2>/dev/null | grep -c . || true)
@@ -207,7 +238,7 @@ if [ "${clinics:-0}" -eq 0 ]; then
   docker compose exec -T app node scripts/add-operator.js "$owner_email" </dev/null >/dev/null 2>&1 || note "Could not mark $owner_email as an operator. Run:  sudo docker compose exec app node scripts/add-operator.js $owner_email"
 fi
 
-# ---------- 7. Is it reachable from the internet? ----------
+# ---------- 8. Is it reachable from the internet? ----------
 live=0
 if [ "$domain" = localhost ]; then
   live=1

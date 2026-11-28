@@ -50,7 +50,7 @@ ${body}
 </html>`;
 }
 
-export function renderLanding({ plans, trialDays, signupEnabled, supportEmail, aiEnabled = true, aiInput = 'codes' }) {
+export function renderLanding({ plans, trialDays, signupEnabled, supportEmail, aiEnabled = true, aiInput = 'codes', dataCountry = null }) {
   const drafted = aiEnabled ? 'AI-drafted' : 'Drafted';
   // What the page may promise depends on what the AI is actually given.
   const codesOnly = aiEnabled && aiInput === 'codes';
@@ -132,7 +132,8 @@ export function renderLanding({ plans, trialDays, signupEnabled, supportEmail, a
     <details><summary>How do patient details get onto the letter?</summary><p>When you print, you type the patient's details into a panel that merges them into the letter in your browser only. They are not sent to or stored on our servers.</p></details>
     ${codesOnly ? `<details><summary>What does the AI see?</summary><p>Only the CPT and ICD-10 codes, the insurer and plan type you pick from a list, and whether the request is expedited. Nothing your staff type is sent to the AI provider. Your clinical summary is added to the letter on our own server.</p></details>` : ''}
     <details><summary>Does the AI make decisions?</summary><p>No. ${codesOnly ? 'It writes the framework of the letter from the billing codes, and your own clinical summary is added to it.' : aiEnabled ? 'It drafts letters from the clinical facts your staff enter.' : 'Letters start from a standard template.'} A person at your clinic reviews and edits every letter before it goes to a payer.</p></details>
-    <details><summary>Will you sign a Business Associate Agreement?</summary><p>Our Business Associate Agreement is part of sign-up. You can read it before you start.</p></details>
+${dataCountry ? `<details><summary>Where is our data kept?</summary><p>On servers in ${esc(dataCountry)}.</p></details>
+    ` : ''}<details><summary>Will you sign a Business Associate Agreement?</summary><p>Our Business Associate Agreement is part of sign-up. You can read it before you start.</p></details>
     <details><summary>What happens if we cancel?</summary><p>Your account becomes read-only. You can still sign in, view everything and export all of your data. Nothing is held hostage.</p></details>
     <details><summary>Can we try it first?</summary><p>Yes. Every plan starts with a ${trialDays}-day free trial with no card required.</p></details>
   </section>
