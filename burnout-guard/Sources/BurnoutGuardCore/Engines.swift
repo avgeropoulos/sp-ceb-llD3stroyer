@@ -52,12 +52,21 @@ enum EngineMath {
 public extension CheckIn {
     /// The score without the downtime item (0 to 85).
     var coreScore: Double {
-        Double(625 * (5 - sleep) + 500 * (5 - energy) + 625 * (5 - mood) + 500 * min(bodySignals.count, 3)) / 100.0
+        let sleepPart: Int = 625 * (5 - sleep)
+        return Double(sleepPart + restHundredths) / 100.0
     }
 
     /// The score without the sleep and downtime items (0 to 60).
     var restScore: Double {
-        Double(500 * (5 - energy) + 625 * (5 - mood) + 500 * min(bodySignals.count, 3)) / 100.0
+        Double(restHundredths) / 100.0
+    }
+
+    /// Energy, mood and body signals in hundredths of a point (exact integers).
+    private var restHundredths: Int {
+        let energyPart: Int = 500 * (5 - energy)
+        let moodPart: Int = 625 * (5 - mood)
+        let signalPart: Int = 500 * min(bodySignals.count, 3)
+        return energyPart + moodPart + signalPart
     }
 }
 
