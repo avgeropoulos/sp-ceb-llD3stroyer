@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Touchline – soccer coaching scenarios</title>
+<style>
+:root{
+  --bg:#10151c; --panel:#18202b; --panel2:#1f2936; --line:#2c3848;
+  --text:#e9eef4; --muted:#93a1b3; --accent:#c8f04a; --accent-ink:#1a2204;
+  --home:#2563eb; --away:#dc2626; --good:#4ade80; --bad:#f87171;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:16px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.brand{font-weight:800;letter-spacing:.02em;font-size:18px;display:flex;align-items:center;gap:8px}
+.brand i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--accent)}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px;margin-left:auto}
+.seg button{border:0;background:none;padding:6px 16px;border-radius:999px;cursor:pointer;color:var(--muted);font-weight:600}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+
+main{display:grid;grid-template-columns:240px minmax(0,1fr) 320px;grid-template-areas:"list stage panel";
+  gap:14px;padding:14px;max-width:1500px;margin:0 auto;align-items:start}
+body.quiz main{grid-template-columns:minmax(0,1fr) 360px;grid-template-areas:"stage panel"}
+body.quiz #list, body.quiz #timeline, body.quiz #inspector{display:none}
+body:not(.quiz) #quizcard{display:none}
+#list{grid-area:list} #stage{grid-area:stage} #side{grid-area:panel}
+@media (max-width:980px){
+  main,body.quiz main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "panel" "list";padding:10px}
+}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.card + .card{margin-top:12px}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 8px;font-weight:700}
+label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
+input[type=text],textarea,select{width:100%;background:var(--panel2);border:1px solid var(--line);
+  border-radius:7px;padding:7px 9px}
+textarea{resize:vertical;min-height:54px}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:700}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.row.nowrap{flex-wrap:nowrap}
+.grow{flex:1;min-width:0}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+
+/* scenario list */
+#scenarios{list-style:none;margin:0 0 10px;padding:0}
+#scenarios li{padding:8px 10px;border-radius:7px;cursor:pointer;border:1px solid transparent;display:flex;gap:6px;align-items:center}
+#scenarios li:hover{background:var(--panel2)}
+#scenarios li.on{background:var(--panel2);border-color:var(--accent)}
+#scenarios .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{font-size:11px;font-weight:700;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:0 6px}
+
+/* pitch */
+#pitchwrap{border-radius:var(--r);overflow:hidden;background:#256b35;line-height:0}
+#pitch{width:100%;max-height:calc(100vh - 215px);display:block;user-select:none;-webkit-user-select:none}
+.mk{fill:none;stroke:rgba(255,255,255,.85);stroke-width:.35}
+.tok{cursor:grab;touch-action:none}
+body.quiz .tok, #pitch.playing .tok{cursor:default}
+.tok text{font-size:2.5px;font-weight:700;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.tok .hit{fill:transparent}
+.tok .sel{fill:none;stroke:var(--accent);stroke-width:.5}
+.trail{stroke-width:.5;fill:none}
+.trail.home{stroke:#9cc0ff;stroke-dasharray:1.4 1}
+.trail.away{stroke:#ffb0b0;stroke-dasharray:1.4 1}
+.trail.ball{stroke:#fff}
+.ghost{fill:none;stroke:rgba(255,255,255,.45);stroke-width:.3;stroke-dasharray:.8 .6}
+#caption{min-height:42px;padding:9px 12px;background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--r);margin-top:10px}
+#caption:empty::before{content:"No caption for this step";color:var(--muted);font-style:italic}
+
+/* timeline */
+#timeline{margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#steps{display:flex;gap:5px;flex-wrap:wrap;flex:1}
+.step{min-width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel);
+  cursor:pointer;font-weight:700;position:relative}
+.step.on{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.step.q::after{content:"?";position:absolute;top:-7px;right:-5px;width:16px;height:16px;border-radius:50%;
+  background:#fff;color:#111;font-size:11px;line-height:16px}
+
+/* quiz */
+.opt{display:block;width:100%;text-align:left;margin-top:8px;padding:10px 12px;border-radius:8px;
+  background:var(--panel2);border:1px solid var(--line);cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--good);background:rgba(74,222,128,.14)}
+.opt.wrong{border-color:var(--bad);background:rgba(248,113,113,.14)}
+.verdict{font-weight:800;margin:12px 0 4px}
+.verdict.ok{color:var(--good)} .verdict.no{color:var(--bad)}
+.qprompt{font-size:17px;font-weight:650;margin:6px 0 2px}
+.score{font-size:44px;font-weight:800;line-height:1.1}
+.res{list-style:none;padding:0;margin:10px 0}
+.res li{padding:5px 0;border-top:1px solid var(--line)}
+.qopt-row{display:flex;gap:6px;align-items:center;margin-top:6px}
+.qopt-row input[type=radio]{accent-color:var(--accent);width:18px;height:18px;flex:none}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#fff;color:#111;
+  padding:8px 14px;border-radius:999px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><i></i>Touchline</div>
+  <div class="seg" role="tablist">
+    <button id="mode-board" class="on">Board</button>
+    <button id="mode-quiz">Quiz</button>
+  </div>
+</header>
+
+<main>
+  <aside id="list" class="card">
+    <h2>Scenarios</h2>
+    <ul id="scenarios"></ul>
+    <div class="row">
+      <button class="btn primary" id="new">+ New</button>
+      <button class="btn" id="dup">Duplicate</button>
+      <button class="btn danger" id="del">Delete</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn" id="export">Export all</button>
+      <button class="btn" id="import">Import</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+  </aside>
+
+  <section id="stage">
+    <div id="pitchwrap">
+      <svg id="pitch" viewBox="-4 -4 113 76" aria-label="Soccer pitch">
+        <defs>
+          <marker id="ar-home" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9cc0ff"/></marker>
+          <marker id="ar-away" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#ffb0b0"/></marker>
+          <marker id="ar-ball" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#fff"/></marker>
+        </defs>
+        <rect x="-4" y="-4" width="113" height="76" fill="#256b35"/>
+        <g id="stripes"></g>
+        <g class="mk">
+          <rect x="0" y="0" width="105" height="68"/>
+          <line x1="52.5" y1="0" x2="52.5" y2="68"/>
+          <circle cx="52.5" cy="34" r="9.15"/>
+          <rect x="0" y="13.84" width="16.5" height="40.32"/>
+          <rect x="0" y="24.84" width="5.5" height="18.32"/>
+          <path d="M16.5,26.69A9.15,9.15 0 0 1 16.5,41.31"/>
+          <rect x="88.5" y="13.84" width="16.5" height="40.32"/>
+          <rect x="99.5" y="24.84" width="5.5" height="18.32"/>
+          <path d="M88.5,26.69A9.15,9.15 0 0 0 88.5,41.31"/>
+          <rect x="-2" y="30.34" width="2" height="7.32"/>
+          <rect x="105" y="30.34" width="2" height="7.32"/>
+        </g>
+        <g fill="rgba(255,255,255,.85)"><circle cx="52.5" cy="34" r=".5"/><circle cx="11" cy="34" r=".5"/><circle cx="94" cy="34" r=".5"/></g>
+        <g id="trails"></g>
+        <g id="tokens"></g>
+      </svg>
+    </div>
+    <div id="caption"></div>
+    <div id="timeline">
+      <button class="btn primary" id="play">▶ Play</button>
+      <div id="steps"></div>
+      <button class="btn" id="addstep" title="Copy this step and add it after">+ Step</button>
+      <button class="btn danger" id="delstep">Delete step</button>
+      <select id="speed" style="width:auto" aria-label="Playback speed">
+        <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option>
+      </select>
+    </div>
+  </section>
+
+  <aside id="side">
+    <div id="inspector"></div>
+    <div id="quizcard" class="card"></div>
+  </aside>
+</main>
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+const PW=105, PH=68, LS_KEY='touchline.v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const r1=n=>Math.round(n*10)/10;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const KINDS=['home','away','ball','cone'];
+
+/* ---------- formations (team defending the left goal) ---------- */
+const GK=[5,34], B4=[[20,10],[18,26],[18,42],[20,58]];
+const FORMS={
+  '4-4-2':[GK,...B4,[36,10],[34,26],[34,42],[36,58],[48,26],[48,42]],
+  '4-3-3':[GK,...B4,[32,20],[30,34],[32,48],[46,10],[48,34],[46,58]],
+  '4-2-3-1':[GK,...B4,[29,26],[29,42],[40,10],[41,34],[40,58],[49,34]],
+  '3-5-2':[GK,[18,18],[17,34],[18,50],[32,6],[32,22],[30,34],[32,46],[32,62],[47,26],[47,42]],
+  '7-a-side 2-3-1':[GK,[18,22],[18,46],[32,10],[31,34],[32,58],[45,34]],
+  '5-a-side 1-2-1':[GK,[16,34],[30,16],[30,52],[44,34]],
+};
+
+/* ---------- sample scenarios ---------- */
+function mk(name,notes,tokens,steps,quiz){
+  const frames=[]; let pos={};
+  steps.forEach(st=>{pos=Object.assign({},pos,st.move); frames.push({note:st.note||'',pos:clone(pos)});});
+  return {id:uid(),name,notes,tokens:tokens.map(t=>({id:t[0],kind:t[1],label:t[2]||''})),frames,quiz};
+}
+function samples(){return [
+  mk('2v1 overlap on the wing','Blue attacks left to right. Winger and full-back combine to beat one defender.',
+    [['h7','home','7'],['h2','home','2'],['h9','home','9'],['a3','away','3'],['a5','away','5'],['ag','away','1'],['b','ball']],
+    [{note:'7 receives wide, facing the full-back. 2 is behind in support.',
+      move:{h7:[70,52],b:[71.5,52],h2:[58,58],h9:[85,32],a3:[80,50],a5:[90,32],ag:[102,34]}},
+     {note:'7 drives inside to commit the defender. 2 starts the overlap outside.',
+      move:{h7:[76,47],b:[77.5,47],a3:[81,46],h2:[74,61]}},
+     {note:'7 slides the ball into the space behind the defender and 2 runs onto it.',
+      move:{b:[88,61.5],h2:[86.5,61],h9:[91,31],a5:[94,32],a3:[83,50]}},
+     {note:'2 crosses early. 9 attacks the six-yard box, 7 arrives late at the edge.',
+      move:{b:[95.5,29.5],h9:[94,29],h7:[89,42],a5:[97,38]}}],
+    {on:true,after:1,prompt:'You are the 7. The defender has stepped inside with you and 2 is overlapping. What now?',
+     options:['Pass into the space down the line for 2','Keep dribbling at the defender','Turn and play back to the centre-back'],
+     correct:0,explain:'You have done the hard part by pulling the defender inside. The space is now outside, so release the ball early into the path of 2 before the defender can recover.'}),
+  mk('Playing out against a two-player press','Goal kick routine. The idea is to find the free player, not force the first pass.',
+    [['h1','home','1'],['h4','home','4'],['h5','home','5'],['h6','home','6'],['h2','home','2'],['h3','home','3'],
+     ['a9','away','9'],['a10','away','10'],['a8','away','8'],['b','ball']],
+    [{note:'Goal kick. Centre-backs split, full-backs go high and wide, 6 shows in the middle.',
+      move:{h1:[5,34],b:[6.5,34],h4:[14,20],h5:[14,48],h6:[26,34],h3:[24,5],h2:[24,63],a9:[24,26],a10:[24,42],a8:[38,34]}},
+     {note:'Keeper plays to 4. Red 9 presses from the outside and cuts off 3. Red 10 marks 6.',
+      move:{b:[15.5,20.5],a9:[19,15],a10:[24,35],h6:[25,32]}},
+     {note:'4 goes back to the keeper, who has time. 5 drops off to open the angle.',
+      move:{b:[6.5,34.5],h5:[12,52],a9:[13,24],a10:[20,40]}},
+     {note:'Keeper switches to 5, away from the press.',
+      move:{b:[13.5,52],a10:[16,46],a9:[12,30]}},
+     {note:'5 drives into the space and 2 pushes on. The press is beaten.',
+      move:{h5:[28,52],b:[29.5,52],h2:[40,63],h6:[36,38],a8:[38,44]}}],
+    {on:true,after:1,prompt:'You are the 4 and you are being pressed. 3 is blocked and 6 is marked. Where is the free player?',
+     options:['Force the pass into 6','Back to the keeper, then switch to 5','Hit it long and hope'],
+     correct:1,explain:'Two pressers cannot cover three players at the back. The keeper is your spare player. Go back, switch quickly to 5, and the press is on the wrong side.'}),
+  mk('Last defender facing a 2v1','Red is countering toward the left goal. Blue 4 is alone until 6 gets back.',
+    [['h1','home','1'],['h4','home','4'],['h6','home','6'],['a9','away','9'],['a11','away','11'],['b','ball']],
+    [{note:'Red break with two attackers. Blue 6 is chasing back.',
+      move:{h1:[4,34],h4:[38,38],h6:[66,30],a9:[55,34],b:[53.5,34],a11:[57,49]}},
+     {note:'9 runs at you with 11 in support.',
+      move:{a9:[45,34],b:[43.5,34],a11:[46,50],h4:[32,39],h6:[56,31]}},
+     {note:'4 backs off slowly, stays in the passing lane and shows 9 away from goal.',
+      move:{a9:[36,30],b:[34.5,30],a11:[37,50],h4:[25,36],h6:[44,30]}},
+     {note:'6 gets back and wins the ball. The delay turned a 2v1 into a 2v2.',
+      move:{h6:[35.5,29],a9:[36.5,30],b:[34,28.5],h4:[23,37],a11:[31,48]}}],
+    {on:true,after:1,prompt:'You are the 4 and you are the last defender. What do you do?',
+     options:['Dive in and try to win the ball','Go and mark 11 tightly','Back off, stay between them and buy time'],
+     correct:2,explain:'If you dive in, one pass takes you out of the game. If you mark 11, the 9 runs straight through. Slow them down and block the pass. Every second helps your team-mates recover.'}),
+];}
+
+/* ---------- storage ---------- */
+function norm(s){ // make untrusted scenario data safe and complete
+  if(!s||!Array.isArray(s.tokens)||!Array.isArray(s.frames)||!s.frames.length) return null;
+  const tokens=s.tokens.filter(t=>t&&KINDS.includes(t.kind)).slice(0,60)
+    .map(t=>({id:String(t.id).replace(/[^\w-]/g,'').slice(0,12)||uid(),kind:t.kind,label:String(t.label||'').slice(0,3)}));
+  const frames=s.frames.slice(0,40).map(f=>{
+    const pos={};
+    tokens.forEach(t=>{const p=f&&f.pos&&f.pos[t.id];
+      pos[t.id]=(Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1]))?[r1(+p[0]),r1(+p[1])]:[52.5,34];});
+    return {note:String((f&&f.note)||'').slice(0,400),pos};
+  });
+  let quiz=null;
+  if(s.quiz&&typeof s.quiz==='object'){
+    const q=s.quiz, options=(Array.isArray(q.options)?q.options:[]).slice(0,4).map(o=>String(o).slice(0,200));
+    quiz={on:!!q.on,after:Math.max(0,Math.min(frames.length-1,q.after|0)),prompt:String(q.prompt||'').slice(0,400),
+      options,correct:Math.max(0,Math.min(options.length-1,q.correct|0)),explain:String(q.explain||'').slice(0,800)};
+  }
+  return {id:String(s.id||uid()).replace(/[^\w-]/g,'').slice(0,12)||uid(),name:String(s.name||'Untitled').slice(0,80),
+    notes:String(s.notes||'').slice(0,800),tokens,frames,quiz};
+}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem(LS_KEY));
+    const list=(d.scenarios||[]).map(norm).filter(Boolean);
+    if(list.length) return {scenarios:list,currentId:d.currentId};
+  }catch(e){}
+  return {scenarios:samples(),currentId:null,fresh:true};
+}
+function save(){ delete db.fresh; try{localStorage.setItem(LS_KEY,JSON.stringify(db));}catch(e){} }
+
+let db=load();
+const ui={mode:'board',frame:0,selected:null,speed:1};
+let anim=null, drag=null, quiz=null;
+
+function cur(){
+  let s=db.scenarios.find(x=>x.id===db.currentId);
+  if(!s){ if(!db.scenarios.length) db.scenarios.push(blank()); s=db.scenarios[0]; db.currentId=s.id; }
+  if(ui.frame>=s.frames.length) ui.frame=s.frames.length-1;
+  return s;
+}
+function blank(){
+  const s={id:uid(),name:'New scenario',notes:'',tokens:[{id:'b',kind:'ball',label:''}],frames:[{note:'',pos:{b:[52.5,34]}}],quiz:null};
+  setTeam(s,'home','4-3-3'); setTeam(s,'away','4-4-2');
+  return s;
+}
+function setTeam(s,team,key){
+  const gone=s.tokens.filter(t=>t.kind===team).map(t=>t.id);
+  s.tokens=s.tokens.filter(t=>t.kind!==team);
+  s.frames.forEach(f=>gone.forEach(id=>delete f.pos[id]));
+  (FORMS[key]||[]).forEach((p,i)=>{
+    const id=uid(), xy=team==='home'?p:[PW-p[0],PH-p[1]];
+    s.tokens.push({id,kind:team,label:String(i+1)});
+    s.frames.forEach(f=>f.pos[id]=xy.slice());
+  });
+}
+function quizReady(s){
+  const q=s.quiz; if(!q||!q.on||!q.prompt.trim()) return false;
+  return q.options.filter(o=>o.trim()).length>=2 && !!(q.options[q.correct]||'').trim();
+}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),1800);}
+
+/* ---------- pitch ---------- */
+const svg=$('#pitch');
+(function(){let h='';for(let i=0;i<10;i+=2)h+=`<rect x="${i*10.5}" y="0" width="10.5" height="68" fill="rgba(255,255,255,.045)"/>`;$('#stripes').innerHTML=h;})();
+
+function drawPitch(pos,trail,ghosts){
+  const s=cur(); let th='', h='';
+  const order=s.tokens.slice().sort((a,b)=>(a.kind==='ball')-(b.kind==='ball'));
+  if(trail) order.forEach(t=>{
+    if(t.kind==='cone') return;
+    const p=trail.a[t.id], q=trail.b[t.id]; if(!p||!q) return;
+    const dx=q[0]-p[0], dy=q[1]-p[1], d=Math.hypot(dx,dy); if(d<1.5) return;
+    const gap=t.kind==='ball'?1.6:2.9, ex=q[0]-dx/d*gap, ey=q[1]-dy/d*gap;
+    th+=`<line class="trail ${t.kind}" x1="${p[0]}" y1="${p[1]}" x2="${ex}" y2="${ey}" marker-end="url(#ar-${t.kind})"/>`;
+    if(ghosts) th+=`<circle class="ghost" cx="${p[0]}" cy="${p[1]}" r="${t.kind==='ball'?1.1:2.2}"/>`;
+  });
+  order.forEach(t=>{
+    const p=pos[t.id]; if(!p) return;
+    let body;
+    if(t.kind==='ball') body='<circle r="1.25" fill="#fff" stroke="#111" stroke-width=".3"/>';
+    else if(t.kind==='cone') body='<path d="M0,-1.9L1.8,1.4H-1.8Z" fill="#fb923c" stroke="#7c2d12" stroke-width=".25"/>';
+    else body=`<circle r="2.4" fill="var(--${t.kind})" stroke="#fff" stroke-width=".3"/><text>${esc(t.label)}</text>`;
+    h+=`<g class="tok" data-id="${esc(t.id)}" transform="translate(${p[0]} ${p[1]})"><circle class="hit" r="${t.kind==='ball'?2:3.6}"/>${body}`+
+       (ui.selected===t.id&&ui.mode==='board'?'<circle class="sel" r="3.3"/>':'')+'</g>';
+  });
+  $('#trails').innerHTML=th; $('#tokens').innerHTML=h;
+}
+function drawStatic(){
+  const s=cur(), f=s.frames[ui.frame];
+  drawPitch(f.pos, ui.frame>0?{a:s.frames[ui.frame-1].pos,b:f.pos}:null, ui.mode==='board');
+  $('#caption').textContent=f.note;
+}
+function toSvg(e){
+  const pt=svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY;
+  const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+  return [r1(Math.max(-2,Math.min(PW+2,p.x))), r1(Math.max(-2,Math.min(PH+2,p.y)))];
+}
+svg.addEventListener('pointerdown',e=>{
+  if(ui.mode!=='board'||anim) return;
+  const g=e.target.closest('.tok');
+  if(!g){ select(null); return; }
+  const id=g.dataset.id, s=cur(), old=s.frames[ui.frame].pos[id];
+  // later steps where the piece has not moved yet follow along
+  const follow=[];
+  for(let j=ui.frame+1;j<s.frames.length;j++){const p=s.frames[j].pos[id]; if(p[0]===old[0]&&p[1]===old[1]) follow.push(j); else break;}
+  drag={id,follow}; svg.setPointerCapture(e.pointerId); e.preventDefault(); select(id);
+});
+svg.addEventListener('pointermove',e=>{
+  if(!drag) return;
+  const s=cur(), p=toSvg(e);
+  s.frames[ui.frame].pos[drag.id]=p; drag.follow.forEach(j=>s.frames[j].pos[drag.id]=p.slice());
+  drawStatic();
+});
+const endDrag=()=>{ if(drag){drag=null; save();} };
+svg.addEventListener('pointerup',endDrag); svg.addEventListener('pointercancel',endDrag);
+function select(id){ if(ui.selected===id) return; ui.selected=id; drawStatic(); renderInspector(); }
+
+/* ---------- playback ---------- */
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function stop(){ if(anim){cancelAnimationFrame(anim.raf);anim=null;} afterAnim(); }
+function afterAnim(){ svg.classList.remove('playing'); $('#play').textContent='▶ Play'; drawStatic(); renderTimeline(); }
+function playRange(a,b,done){
+  stop();
+  if(b<=a){ ui.frame=a; drawStatic(); done&&done(); return; }
+  ui.frame=a; anim={i:a,b,t0:null,done}; svg.classList.add('playing'); $('#play').textContent='■ Stop';
+  renderTimeline(); anim.raf=requestAnimationFrame(tick);
+}
+function tick(now){
+  if(!anim) return;
+  if(anim.t0==null) anim.t0=now;
+  const s=cur(), dur=1500/ui.speed, hold=450/ui.speed, el=now-anim.t0;
+  const A=s.frames[anim.i].pos, B=s.frames[anim.i+1].pos, k=ease(Math.min(1,el/dur)), pos={};
+  s.tokens.forEach(t=>{const p=A[t.id],q=B[t.id]; pos[t.id]=[p[0]+(q[0]-p[0])*k, p[1]+(q[1]-p[1])*k];});
+  drawPitch(pos,{a:A,b:B},false);
+  $('#caption').textContent=s.frames[anim.i+1].note;
+  if(el>=dur+hold){
+    anim.i++; anim.t0=now; ui.frame=anim.i; renderTimeline();
+    if(anim.i>=anim.b){ const d=anim.done; anim=null; afterAnim(); d&&d(); return; }
+  }
+  anim.raf=requestAnimationFrame(tick);
+}
+
+/* ---------- board UI ---------- */
+function renderList(){
+  $('#scenarios').innerHTML=db.scenarios.map(s=>
+    `<li data-id="${esc(s.id)}" class="${s.id===db.currentId?'on':''}"><span class="nm">${esc(s.name)||'Untitled'}</span>${quizReady(s)?'<span class="badge" title="Has a quiz question">?</span>':''}</li>`).join('');
+}
+function renderTimeline(){
+  const s=cur(), qa=s.quiz&&s.quiz.on?s.quiz.after:-1;
+  $('#steps').innerHTML=s.frames.map((f,i)=>`<button class="step${i===ui.frame?' on':''}${i===qa?' q':''}" data-i="${i}" title="Step ${i+1}">${i+1}</button>`).join('');
+  $('#delstep').disabled=s.frames.length<2;
+}
+function renderInspector(){
+  const s=cur(), q=s.quiz, sel=s.tokens.find(t=>t.id===ui.selected);
+  const formSel=team=>`<select data-form="${team}"><option value="">Set formation…</option>${Object.keys(FORMS).map(k=>`<option>${k}</option>`).join('')}<option value="none">Remove team</option></select>`;
+  let h=`<div class="card"><h2>Scenario</h2>
+    <label class="f" for="f-name">Name</label><input type="text" id="f-name" maxlength="80" value="${esc(s.name)}">
+    <label class="f" for="f-notes">Coaching notes</label><textarea id="f-notes" maxlength="800">${esc(s.notes)}</textarea></div>
+  <div class="card"><h2>Step ${ui.frame+1} caption</h2>
+    <textarea id="f-cap" maxlength="400" placeholder="What happens in this step?">${esc(s.frames[ui.frame].note)}</textarea>
+    <p class="hint">Drag pieces to where they should be at the end of this step. Arrows show the movement from the step before.</p></div>
+  <div class="card"><h2>Pieces</h2>
+    <div class="row"><button class="btn" data-add="home">+ Blue</button><button class="btn" data-add="away">+ Red</button><button class="btn" data-add="cone">+ Cone</button></div>
+    <label class="f">Blue team</label>${formSel('home')}
+    <label class="f">Red team</label>${formSel('away')}`;
+  if(sel) h+=`<label class="f">Selected ${sel.kind==='home'?'blue player':sel.kind==='away'?'red player':sel.kind}</label>
+    <div class="row nowrap">${sel.kind==='home'||sel.kind==='away'?`<input type="text" id="f-label" maxlength="3" value="${esc(sel.label)}" aria-label="Shirt number" style="width:70px">`:''}
+    ${sel.kind==='ball'?'<span class="hint">The ball cannot be removed.</span>':'<button class="btn danger" id="rm-tok">Remove</button>'}</div>`;
+  else h+='<p class="hint">Tap a piece to rename or remove it.</p>';
+  h+=`</div><div class="card"><h2>Quiz question</h2>
+    <label class="row nowrap"><input type="checkbox" id="q-on" ${q&&q.on?'checked':''}> <span>Ask players a question about this scenario</span></label>`;
+  if(q&&q.on){
+    h+=`<label class="f" for="q-after">Pause and ask after step</label><select id="q-after">${s.frames.map((f,i)=>`<option value="${i}" ${i===q.after?'selected':''}>${i+1}</option>`).join('')}</select>
+    <label class="f" for="q-prompt">Question</label><textarea id="q-prompt" maxlength="400" placeholder="What would you do here?">${esc(q.prompt)}</textarea>
+    <label class="f">Answers (select the correct one)</label>
+    ${q.options.map((o,i)=>`<div class="qopt-row"><input type="radio" name="q-correct" value="${i}" ${i===q.correct?'checked':''} aria-label="Correct answer"><input type="text" class="grow" data-opt="${i}" maxlength="200" value="${esc(o)}" placeholder="Answer ${i+1}">${q.options.length>2?`<button class="btn" data-rmopt="${i}" aria-label="Remove answer">×</button>`:''}</div>`).join('')}
+    ${q.options.length<4?'<button class="btn" id="q-add" style="margin-top:8px">+ Answer</button>':''}
+    <label class="f" for="q-explain">Explanation shown after answering</label><textarea id="q-explain" maxlength="800">${esc(q.explain)}</textarea>
+    <p class="hint">Players see the steps up to the pause, answer, then watch the rest as the solution.</p>
+    <button class="btn primary" id="q-link" style="margin-top:8px">Copy player link</button>`;
+  }
+  h+='</div>';
+  $('#inspector').innerHTML=h;
+}
+const insp=$('#inspector');
+insp.addEventListener('input',e=>{
+  const s=cur(), t=e.target, q=s.quiz;
+  if(t.id==='f-name'){ s.name=t.value; renderList(); }
+  else if(t.id==='f-notes') s.notes=t.value;
+  else if(t.id==='f-cap'){ s.frames[ui.frame].note=t.value; $('#caption').textContent=t.value; }
+  else if(t.id==='f-label'){ const k=s.tokens.find(x=>x.id===ui.selected); if(k){k.label=t.value; drawStatic();} }
+  else if(t.id==='q-prompt'){ q.prompt=t.value; renderList(); }
+  else if(t.id==='q-explain') q.explain=t.value;
+  else if(t.dataset.opt!=null){ q.options[+t.dataset.opt]=t.value; renderList(); }
+  else return;
+  save();
+});
+insp.addEventListener('change',e=>{
+  const s=cur(), t=e.target;
+  if(t.id==='q-on'){
+    if(!s.quiz) s.quiz={on:true,after:Math.max(0,s.frames.length-2),prompt:'',options:['',''],correct:0,explain:''};
+    else s.quiz.on=t.checked;
+  }
+  else if(t.id==='q-after') s.quiz.after=+t.value;
+  else if(t.name==='q-correct') s.quiz.correct=+t.value;
+  else if(t.dataset.form){
+    const team=t.dataset.form, key=t.value; if(!key) return;
+    const has=s.tokens.some(x=>x.kind===team);
+    if(has&&s.frames.length>1&&!confirm(`This replaces the ${team==='home'?'blue':'red'} team and resets its positions in every step. Continue?`)){ t.value=''; return; }
+    setTeam(s,team,key); ui.selected=null;
+  }
+  else return;
+  save(); renderAll();
+});
+insp.addEventListener('click',e=>{
+  const s=cur(), t=e.target.closest('button'); if(!t) return;
+  if(t.dataset.add){
+    const kind=t.dataset.add, id=uid(), n=s.tokens.filter(x=>x.kind===kind).length;
+    s.tokens.push({id,kind,label:kind==='cone'?'':String(n+1)});
+    const xy=[kind==='away'?60:kind==='home'?45:52.5, 6+(n%8)*4];
+    s.frames.forEach(f=>f.pos[id]=xy.slice()); ui.selected=id;
+  }
+  else if(t.id==='rm-tok'){
+    s.tokens=s.tokens.filter(x=>x.id!==ui.selected); s.frames.forEach(f=>delete f.pos[ui.selected]); ui.selected=null;
+  }
+  else if(t.id==='q-add') s.quiz.options.push('');
+  else if(t.dataset.rmopt!=null){
+    const i=+t.dataset.rmopt, q=s.quiz; q.options.splice(i,1);
+    if(q.correct>i) q.correct--; else if(q.correct>=q.options.length) q.correct=0;
+  }
+  else if(t.id==='q-link'){
+    if(!quizReady(s)){ toast('Add a question, two answers and a correct one first'); return; }
+    copy(location.href.split('#')[0]+'#quiz='+encode(s),'Player link copied'); return;
+  }
+  else return;
+  save(); renderAll();
+});
+
+$('#scenarios').addEventListener('click',e=>{
+  const li=e.target.closest('li'); if(!li) return;
+  stop(); db.currentId=li.dataset.id; ui.frame=0; ui.selected=null; save(); renderAll();
+});
+$('#new').onclick=()=>{ stop(); const s=blank(); db.scenarios.push(s); db.currentId=s.id; ui.frame=0; ui.selected=null; save(); renderAll(); $('#f-name').select(); };
+$('#dup').onclick=()=>{ stop(); const s=clone(cur()); s.id=uid(); s.name+=' (copy)'; db.scenarios.push(s); db.currentId=s.id; save(); renderAll(); };
+$('#del').onclick=()=>{
+  const s=cur(); if(!confirm(`Delete "${s.name}"? This cannot be undone.`)) return;
+  stop(); db.scenarios=db.scenarios.filter(x=>x!==s); db.currentId=null; ui.frame=0; ui.selected=null; cur(); save(); renderAll();
+};
+$('#steps').addEventListener('click',e=>{
+  const b=e.target.closest('.step'); if(!b) return;
+  stop(); ui.frame=+b.dataset.i; renderAll();
+});
+$('#addstep').onclick=()=>{
+  stop(); const s=cur(), at=ui.frame+1;
+  s.frames.splice(at,0,{note:'',pos:clone(s.frames[ui.frame].pos)});
+  if(s.quiz&&at<=s.quiz.after) s.quiz.after++;
+  ui.frame=at; save(); renderAll();
+};
+$('#delstep').onclick=()=>{
+  const s=cur(); if(s.frames.length<2) return; stop();
+  s.frames.splice(ui.frame,1);
+  if(s.quiz){ if(ui.frame<=s.quiz.after&&s.quiz.after>0) s.quiz.after--; s.quiz.after=Math.min(s.quiz.after,s.frames.length-1); }
+  ui.frame=Math.min(ui.frame,s.frames.length-1); save(); renderAll();
+};
+$('#play').onclick=()=>{
+  if(anim){ stop(); return; }
+  const s=cur(), last=s.frames.length-1;
+  if(last<1){ toast('Add a second step to animate'); return; }
+  playRange(ui.frame>=last?0:ui.frame,last);
+};
+$('#speed').onchange=e=>ui.speed=+e.target.value;
+
+/* ---------- share ---------- */
+function encode(s){ return btoa(unescape(encodeURIComponent(JSON.stringify(s)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function decode(str){ return JSON.parse(decodeURIComponent(escape(atob(str.replace(/-/g,'+').replace(/_/g,'/'))))); }
+function copy(text,msg){
+  const fallback=()=>prompt('Copy this link:',text);
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(()=>toast(msg),fallback); else fallback();
+}
+function adopt(raw){ // add an imported scenario, returns its id
+  const s=norm(raw); if(!s) return null;
+  const same=db.scenarios.find(x=>x.id===s.id);
+  if(same){ if(JSON.stringify(same)===JSON.stringify(s)) return same.id; s.id=uid(); }
+  db.scenarios.push(s); return s.id;
+}
+$('#export').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'touchline',scenarios:db.scenarios},null,1)],{type:'application/json'}));
+  a.download='touchline-scenarios.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('#import').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const d=JSON.parse(rd.result), ids=(Array.isArray(d.scenarios)?d.scenarios:[d]).map(adopt).filter(Boolean);
+      if(!ids.length) throw 0;
+      db.currentId=ids[0]; ui.frame=0; save(); renderAll(); toast(`Imported ${ids.length} scenario${ids.length>1?'s':''}`);
+    }catch(err){ toast('That file is not a Touchline export'); }
+    e.target.value='';
+  };
+  rd.readAsText(f);
+};
+
+/* ---------- quiz mode ---------- */
+function startQuiz(ids){
+  stop();
+  quiz={queue:ids||db.scenarios.filter(quizReady).map(s=>s.id),idx:0,results:[],phase:'watch',choice:-1};
+  if(!quiz.queue.length){ quiz.phase='empty'; renderQuiz(); return; }
+  loadQuestion();
+}
+function loadQuestion(){
+  db.currentId=quiz.queue[quiz.idx]; ui.frame=0; quiz.phase='watch'; quiz.choice=-1;
+  const s=cur(); drawStatic(); renderQuiz();
+  setTimeout(()=>{ if(quiz&&quiz.phase==='watch'&&cur()===s) playRange(0,s.quiz.after,()=>{ if(quiz){quiz.phase='ask'; renderQuiz();} }); },600);
+}
+function renderQuiz(){
+  const el=$('#quizcard'); if(!quiz){ el.innerHTML=''; return; }
+  if(quiz.phase==='empty'){
+    el.innerHTML='<h2>Quiz</h2><p>No scenario has a quiz question yet.</p><p class="hint">Switch to Board, open a scenario and turn on “Ask players a question”.</p>'; return;
+  }
+  if(quiz.phase==='done'){
+    const ok=quiz.results.filter(r=>r.ok).length, n=quiz.results.length;
+    el.innerHTML=`<h2>Result</h2><div class="score">${ok} / ${n}</div>
+      <ul class="res">${quiz.results.map(r=>`<li>${r.ok?'✅':'❌'} ${esc(r.name)}</li>`).join('')}</ul>
+      <button class="btn primary" id="qz-again">Try again</button>`; return;
+  }
+  const s=cur(), q=s.quiz;
+  let h=`<h2>Question ${quiz.idx+1} of ${quiz.queue.length}</h2><div style="font-weight:700">${esc(s.name)}</div>
+    ${s.notes?`<p class="hint">${esc(s.notes)}</p>`:''}`;
+  if(quiz.phase==='watch') h+='<p class="hint">Watch the play…</p>';
+  else{
+    h+=`<div class="qprompt">${esc(q.prompt)}</div>`;
+    q.options.forEach((o,i)=>{
+      if(!o.trim()) return;
+      let c=''; if(quiz.phase==='answered'){ if(i===q.correct) c=' right'; else if(i===quiz.choice) c=' wrong'; }
+      h+=`<button class="opt${c}" data-choice="${i}" ${quiz.phase==='answered'?'disabled':''}>${esc(o)}</button>`;
+    });
+    if(quiz.phase==='answered'){
+      const ok=quiz.choice===q.correct;
+      h+=`<div class="verdict ${ok?'ok':'no'}">${ok?'Correct':'Not quite'}</div>${q.explain?`<p style="margin:0">${esc(q.explain)}</p>`:''}`;
+    }
+    h+=`<div class="row" style="margin-top:14px"><button class="btn" id="qz-replay">↺ Replay</button>
+      ${quiz.phase==='answered'?`<button class="btn primary" id="qz-next">${quiz.idx+1<quiz.queue.length?'Next question':'See result'}</button>`:''}</div>`;
+  }
+  el.innerHTML=h;
+}
+$('#quizcard').addEventListener('click',e=>{
+  const t=e.target.closest('button'); if(!t||!quiz) return;
+  const s=cur(), q=s.quiz;
+  if(t.dataset.choice!=null&&quiz.phase==='ask'){
+    quiz.choice=+t.dataset.choice; quiz.phase='answered';
+    quiz.results.push({name:s.name,ok:quiz.choice===q.correct});
+    renderQuiz(); playRange(q.after,s.frames.length-1);
+  }
+  else if(t.id==='qz-replay') playRange(0,quiz.phase==='answered'?s.frames.length-1:q.after);
+  else if(t.id==='qz-next'){ stop(); quiz.idx++; if(quiz.idx>=quiz.queue.length){quiz.phase='done';renderQuiz();} else loadQuestion(); }
+  else if(t.id==='qz-again') startQuiz(quiz.queue);
+});
+
+function setMode(m,ids){
+  stop(); ui.mode=m; ui.selected=null;
+  document.body.classList.toggle('quiz',m==='quiz');
+  $('#mode-board').classList.toggle('on',m==='board'); $('#mode-quiz').classList.toggle('on',m==='quiz');
+  if(m==='quiz') startQuiz(ids); else { quiz=null; ui.frame=0; renderAll(); }
+}
+$('#mode-board').onclick=()=>setMode('board');
+$('#mode-quiz').onclick=()=>setMode('quiz');
+
+function renderAll(){ cur(); renderList(); renderTimeline(); renderInspector(); drawStatic(); }
+
+/* ---------- boot ---------- */
+(function boot(){
+  const m=location.hash.match(/^#quiz=([\w-]+)$/);
+  if(m){
+    try{
+      const raw=decode(m[1]);
+      if(db.fresh&&norm(raw)) db.scenarios=[]; // players opening a link only get that scenario
+      const id=adopt(raw);
+      history.replaceState(null,'',location.pathname+location.search);
+      if(id){ save(); db.currentId=id; renderAll(); setMode('quiz',[id]); return; }
+    }catch(e){}
+    toast('That link could not be opened');
+  }
+  renderAll();
+})();
+})();
+</script>
+</body>
+</html>
