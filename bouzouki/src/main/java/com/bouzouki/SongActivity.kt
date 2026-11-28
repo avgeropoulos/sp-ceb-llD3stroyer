@@ -50,6 +50,7 @@ import com.bouzouki.core.song.ParsedTab
 import com.bouzouki.core.song.PdfTab
 import com.bouzouki.core.song.SongAnalysis
 import com.bouzouki.core.song.TabParser
+import com.bouzoukihero.core.DisplayLead
 import java.io.File
 import java.io.IOException
 import java.lang.ref.WeakReference
@@ -180,6 +181,15 @@ class SongActivity : Activity() {
     private var lastFrameMedia = Double.NaN
     /** Seconds added to the playback time when looking up notes (per song, see [nudgeSync]). */
     private var syncOffset = 0.0
+
+    /**
+     * Seconds between drawing a frame and seeing it, on this phone's screen. The same figure as
+     * Bouzouki Hero draws by, since both show a song under the same sync.
+     */
+    private var displayLead = DisplayLead.OLD
+    /** While a frame is being drawn: seconds since its vsync, already used up of [displayLead]. */
+    private var frameAge = 0.0
+    private var leadReadNanos = 0L
     /** After a seek the player still reports the old time for a moment: ignore it until then. */
     private var pendingSeek = Double.NaN
     private var pendingSeekNanos = 0L
@@ -203,6 +213,8 @@ class SongActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ScreenTiming.restateSyncs(this) // before any song's sync is read
+        displayLead = ScreenTiming.lead(this)
         // Opened straight from a share or a notification: the Terms of Use come first here too.
         if (!Legal.accepted(this)) Legal.requireTerms(this)
         FingeringPrefs.apply(this)
@@ -371,6 +383,8 @@ class SongActivity : Activity() {
             addView(dromosText, ui.weighted(3f))
             addView(useDromosButton, wrapped())
             addView(tabButton, wrapped())
+            // Play this song's tab in Bouzouki Hero.
+            addView(ui.chip("🎮") { playHero() }.apply { contentDescription = "Play in Bouzouki Hero" }, wrapped())
         })
         // How far the record is tuned from A = 440 Hz, only when that's clearly off (old records often are).
         tuningText = TextView(this).apply {
@@ -640,6 +654,21 @@ class SongActivity : Activity() {
 
     // --- loading a song ---
 
+    /** Opens Bouzouki Hero with the song shown here, once it's prepared (YouTube songs: the game plays the video). */
+    private fun playHero() {
+        val id = currentId
+        when {
+            id == null || song == null -> status.text = "Prepare a YouTube song first: then 🎮 plays its tab in Bouzouki Hero."
+            !isYouTube(id) -> status.text = "Bouzouki Hero plays YouTube songs (it shows the video while you play)."
+            else -> {
+                val d = getSharedPreferences("hero", MODE_PRIVATE).getString("difficulty", null)
+                    ?.let { n -> com.bouzoukihero.core.Difficulty.entries.firstOrNull { it.name == n } }
+                    ?: com.bouzoukihero.core.Difficulty.EASY
+                startActivity(com.bouzouki.hero.HeroActivity.intent(this, com.bouzouki.hero.HeroActivity.KIND_SONG, id, d))
+            }
+        }
+    }
+
     private fun openYouTube(id: String, startJob: Boolean) {
         stopFile()
         fileUri = null
@@ -834,6 +863,8 @@ class SongActivity : Activity() {
         score.show(s)
         resetMarks()
         if (s != null) render(clock.now(SystemClock.elapsedRealtimeNanos()))
+        // Bouzouki Hero plays the same notes as shown here (YouTube songs only: it shows the video).
+        if (s != null && s.notes.isNotEmpty() && isYouTube(s.id)) com.bouzouki.hero.HeroActivity.saveShownLine(this, s)
     }
 
     /**
@@ -856,16 +887,11 @@ class SongActivity : Activity() {
     /**
      * The line chosen for song [id]: a tab just pasted or opened for it while it's tried ([pendingTab]); else
      * its tab's if one is kept and chosen (lined up for the bouzouki played now; a PDF is only read then, in
-     * the background); else the detected one with its detail (null for normal: the prepared line).
+     * the background); else the detected one with its detail (null for normal: the prepared line). What is
+     * kept for the song decides the same for Bouzouki Hero ([SongLines.chosen]).
      */
-    private fun lineSpecFor(id: String): SongLines.Spec? {
-        pendingTab?.takeIf { it.id == id }?.let { return it }
-        if (settings.usesTab(id)) {
-            SongJobs.tab(this, id)?.let { return SongLines.Spec.FromTab(id, it, settings.instrument) }
-        }
-        val d = settings.detail(id)
-        return if (d == Detail.NORMAL) null else SongLines.Spec.Detected(id, d)
-    }
+    private fun lineSpecFor(id: String): SongLines.Spec? =
+        pendingTab?.takeIf { it.id == id } ?: SongLines.chosen(this, settings, id)
 
     /** Shows the line chosen for the song open (see [showSpec]). */
     private fun chooseLine(announce: Boolean) {
@@ -1764,7 +1790,8 @@ class SongActivity : Activity() {
     // --- sync between the notes and the sound ---
 
     private fun loadSync(id: String) {
-        syncOffset = prefs.getFloat(PREF_SYNC + id, 0f).toDouble()
+        // A song not tuned yet starts from how late its notes are stored, if that is known (as in Bouzouki Hero).
+        syncOffset = if (prefs.contains(PREF_SYNC + id)) prefs.getFloat(PREF_SYNC + id, 0f).toDouble() else SongJobs.storedLate(this, id)
         showSync()
     }
 
@@ -2141,11 +2168,18 @@ class SongActivity : Activity() {
         if (clock.playing && song != null) scheduleFrame() else render(clock.now(nanos))
     }
 
-    private val frameCallback = Choreographer.FrameCallback {
+    private val frameCallback = Choreographer.FrameCallback { vsyncNanos ->
         frameScheduled = false
         if (clock.playing && song != null) {
+            if (vsyncNanos - leadReadNanos > 1_000_000_000L) {
+                leadReadNanos = vsyncNanos
+                displayLead = ScreenTiming.lead(this) // the screen can change its refresh rate as it goes
+            }
+            // The lead counts from the frame's vsync; what has gone by since is no longer ahead.
+            frameAge = ((System.nanoTime() - vsyncNanos) / 1e9).coerceIn(0.0, displayLead)
             val t = clock.now(SystemClock.elapsedRealtimeNanos())
             if (t != lastFrameMedia) render(t) // the clock stands still while a seek lands or the player stalls
+            frameAge = 0.0
             scheduleFrame()
         }
     }
@@ -2166,7 +2200,7 @@ class SongActivity : Activity() {
         }
         // What's drawn now is on screen a frame or two later.
         val s = song ?: return whole.status(null, media, false)
-        val t = media + syncOffset + if (clock.playing) DISPLAY_LEAD * clock.rate else 0.0
+        val t = media + syncOffset + if (clock.playing) (displayLead - frameAge) * clock.rate else 0.0
         tab.time = t
         sheet.time = t
         pluck(s, media + syncOffset)
@@ -2387,6 +2421,12 @@ class SongActivity : Activity() {
     override fun onStart() {
         super.onStart()
         visible = true
+        // Bouzouki Hero keeps this song's sync under the same key and may have moved it meanwhile.
+        currentId?.let { id ->
+            val was = syncOffset
+            loadSync(id)
+            if (syncOffset != was) pluckReset = true
+        }
         if (clock.playing) scheduleFrame()
     }
 
@@ -2507,8 +2547,6 @@ class SongActivity : Activity() {
         private const val STATE_OFFER_TEXT = "tab_offer_text"
         private const val SYNC_STEP = 0.025
         private const val MAX_SYNC = 1.0
-        /** Seconds between drawing a frame and seeing it. */
-        private const val DISPLAY_LEAD = 0.025
         /** Seconds between plucking the synth and hearing it. */
         private const val PLUCK_LEAD = 0.06
         /** Strokes per second of the bouzouki sound's tremolo. */

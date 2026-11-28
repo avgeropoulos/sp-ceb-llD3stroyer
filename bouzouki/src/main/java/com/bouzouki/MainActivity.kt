@@ -147,6 +147,16 @@ class MainActivity : Activity() {
             topMargin = px(10)
         })
 
+        // Bouzouki Hero: play a prepared song's tab as a game.
+        controls.addView(ui.chip("🎮  Bouzouki Hero") {
+            startActivity(Intent(this, com.bouzouki.hero.HeroMenuActivity::class.java))
+        }.apply {
+            textSize = 16f
+            minHeight = px(56)
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = px(10)
+        })
+
         // Update straight from GitHub, no browser needed.
         updateButton = ui.chip("Checking for updates…") { onUpdateClicked() }
         controls.addView(updateButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -167,6 +177,7 @@ class MainActivity : Activity() {
 
         setContentView(root)
         fitSystemBars(this, root)
+        updateNow = intent.getBooleanExtra(EXTRA_UPDATE_NOW, false)
         SongJobs.sweep(this) // temporary audio a crash may have left behind
         FingeringPrefs.apply(this)
         Legal.requireTerms(this) { checkForUpdate() }
@@ -174,12 +185,19 @@ class MainActivity : Activity() {
         refresh()
     }
 
+    /** Set when Bouzouki Hero's "Update" was tapped: start updating once the check is done. */
+    private var updateNow = false
+
     private fun checkForUpdate() {
         updateButton.text = "Checking for updates…"
         ui.style(updateButton, false)
         updater.checkLatest { latest ->
             latestBuild = latest
             if (!updating) showUpdateState()
+            if (updateNow) {
+                updateNow = false
+                onUpdateClicked()
+            }
         }
     }
 
@@ -214,6 +232,10 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleInstallStatus(intent)
+        if (intent.getBooleanExtra(EXTRA_UPDATE_NOW, false)) {
+            updateNow = true
+            checkForUpdate()
+        }
     }
 
     override fun onResume() {
@@ -309,5 +331,10 @@ class MainActivity : Activity() {
     private fun selected(onSelect: (Int) -> Unit) = object : AdapterView.OnItemSelectedListener {
         override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) = onSelect(position)
         override fun onNothingSelected(parent: AdapterView<*>?) {}
+    }
+
+    companion object {
+        /** Start updating straight away (from Bouzouki Hero's update banner). */
+        const val EXTRA_UPDATE_NOW = "update_now"
     }
 }

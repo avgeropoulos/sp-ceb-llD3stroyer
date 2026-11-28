@@ -15,6 +15,7 @@ import android.os.IBinder
 import android.os.Looper
 import com.bouzouki.core.Instrument
 import com.bouzouki.core.song.AnalysisData
+import com.bouzouki.core.song.Detail
 import com.bouzouki.core.song.SongAnalysis
 import com.bouzouki.core.song.SongAnalyzer
 import java.io.BufferedOutputStream
@@ -77,7 +78,43 @@ object SongJobs {
             File(dir, "$name.tmp").delete()
         }
         Settings(context).forgetSong(id)
+        File(context.filesDir, "hero-lines/$id.json").delete() // the line Bouzouki Hero plays
+        startPrefs(context).edit().remove(id).apply()
     }
+
+    // --- where a song's audio starts ---
+
+    private fun startPrefs(context: Context) = context.getSharedPreferences("song_start", Context.MODE_PRIVATE)
+
+    /**
+     * Keeps what the decoder found about the start of song [id]'s audio, and, from a YouTube song, what that says
+     * about this phone: whether the songs it prepared before the start was looked at have all their notes late.
+     */
+    private fun rememberStart(context: Context, id: String, start: String, lateBefore: Double?, youTube: Boolean) {
+        try {
+            val e = startPrefs(context).edit().putString(id, start)
+            if (youTube && lateBefore != null) e.putFloat(PHONE_LATE, lateBefore.toFloat())
+            e.apply()
+        } catch (_: Exception) {}
+    }
+
+    /** What was found about the start of song [id]'s audio when it was prepared; null for a song prepared before that was looked at. */
+    fun audioStart(context: Context, id: String): String? = startPrefs(context).getString(id, null)
+
+    /**
+     * How many seconds late the notes of song [id] are stored: 0 for a song whose audio start was looked at when it
+     * was prepared (and for one read from a file). A YouTube song prepared before that, on a phone whose decoder is
+     * since known to hand over the lead-in of YouTube's audio, has every note that lead-in late; showing its notes
+     * that much earlier puts them right without preparing the song again.
+     */
+    fun storedLate(context: Context, id: String): Double = try {
+        val p = startPrefs(context)
+        val late = if (id.startsWith("file-") || p.contains(id)) 0.0 else p.getFloat(PHONE_LATE, 0f).toDouble()
+        if (late.isNaN()) 0.0 else Math.round(late.coerceIn(0.0, 0.2) * 1000) / 1000.0 // to the millisecond, as syncs are kept
+    } catch (_: Exception) { 0.0 }
+
+    /** Key that can't be a song's id. */
+    private const val PHONE_LATE = " phone late"
 
     /**
      * Saves a prepared song: what its line was derived from first, so a song file never comes
@@ -134,6 +171,11 @@ object SongJobs {
     fun withCurrentLine(context: Context, song: SongAnalysis): SongAnalysis? {
         if (!SongAnalysis.isLineOld(song)) return null
         val data = data(context, song.id) ?: return null
+        return synchronized(lineLock) { derivedAgain(context, song, data) }
+    }
+
+    /** [song]'s line derived again from [data] and saved in its place (see [withCurrentLine]); null if that fails. Under [lineLock]. */
+    private fun derivedAgain(context: Context, song: SongAnalysis, data: AnalysisData): SongAnalysis? {
         val fresh = try { SongAnalyzer.rebuild(song, data) } catch (_: Exception) { return null }
         try {
             writeAtomically(File(songsDir(context), "${song.id}.json")) { it.write(fresh.toJson().toByteArray(Charsets.UTF_8)) }
@@ -141,6 +183,33 @@ object SongJobs {
             // shown all the same; derived again next time
         }
         return fresh
+    }
+
+    /**
+     * One at a time for the songs whose line is derived again: the song screen and Bouzouki Hero may both ask for the
+     * same song's, and two at once would write its file over each other.
+     */
+    private val lineLock = Any()
+
+    /**
+     * The line found in song [id]'s recording as the analysis derives it now, with [detail] notes: what the song
+     * screen shows for it when it isn't its tab's line. The saved song's line is derived again first if an older
+     * analysis derived it (and saved in its place, as [withCurrentLine] does), then [detail]'s line from the same data.
+     * Null when there is nothing newer to have: the song isn't saved, was changed by hand, or has no data to derive
+     * its line from. Reads the data and follows the line again (a second or so), and may throw what that throws:
+     * call it off the main thread.
+     */
+    fun currentLine(context: Context, id: String, detail: Detail): SongAnalysis? {
+        synchronized(lineLock) {
+            // (Read under the lock: the song screen may just have derived and saved it.)
+            val saved = cached(context, id) ?: return null
+            if (saved.edited) return null
+            val old = SongAnalysis.isLineOld(saved)
+            if (!old && detail == Detail.NORMAL) return saved
+            val data = data(context, id) ?: return null
+            val base = if (old) derivedAgain(context, saved, data) ?: return null else saved
+            return if (detail == Detail.NORMAL) base else SongAnalyzer.rebuild(base, data, detail)
+        }
     }
 
     /** Whether song [id] has its [data] file: songs prepared before it was kept need preparing again for tabs and detail levels. */
@@ -278,13 +347,14 @@ object SongJobs {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) app.startForegroundService(service) else app.startService(service)
         worker = thread(name = "song-prep") {
             try {
-                val (song, data) = try {
+                val (song, data, audio) = try {
                     prepare(app, id, source, instrument) { step, f -> publish(State.Working(id, step, f)) }
                 } finally {
                     (source as? Source.Clip)?.release() // the clip's audio is gone once its tab is made
                 }
                 publish(State.Working(id, "Saving", 1f))
                 save(app, song, data)
+                rememberStart(app, id, audio.first, audio.second, youTube = source is Source.YouTube) // once the song kept is this one
                 publish(State.Done(song))
             } catch (_: InterruptedException) {
                 publish(State.Idle)
@@ -309,7 +379,7 @@ object SongJobs {
 
     private fun prepare(
         context: Context, id: String, source: Source, instrument: Instrument, report: (String, Float) -> Unit,
-    ): Pair<SongAnalysis, AnalysisData> {
+    ): Triple<SongAnalysis, AnalysisData, Pair<String, Double?>> {
         val cancelled = { cancel }
         val title: String
         val audio: AudioDecoder.Stereo
@@ -336,11 +406,13 @@ object SongJobs {
         // A band's song is separated first (the bouzouki's instruments from the rest); the bouzouki alone needs nothing.
         return Separation.open(context, if (source.solo) Separation.Kind.NONE else Separation.chosen(context), report, cancelled).use { sep ->
             PitchEngines.open(context).use { bp ->
-                SongAnalyzer(sep.separator, bp.pitch, CalibrationStore.post(context, source.solo)).analyzeWithData(
+                val start = audio.start to audio.lateBefore // what the decoder found about where the audio starts
+                val (song, data) = SongAnalyzer(sep.separator, bp.pitch, CalibrationStore.post(context, source.solo)).analyzeWithData(
                     id, title, audio.left, audio.right, instrument,
                     progress = { stage, f -> report(if (stage == SongAnalyzer.Stage.SEPARATING) sep.label else stage.label, f) },
                     cancelled = cancelled,
                 )
+                Triple(song, data, start)
             }
         }
     }

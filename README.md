@@ -1,3 +1,89 @@
+# Rocco's Quest, Μπουζούκι and Sitar Sitara
+
+This repository has three Android apps:
+
+* **[Μπουζούκι](#μπουζούκι-the-greek-bouzouki-app)**: a playable Greek bouzouki that prepares the
+  bouzouki tab of YouTube songs on the phone, with the **Bouzouki Hero** game inside.
+* **[Sitar Sitara](#sitar-sitara-सितार-सितारा)**: the same for the sitar. It writes any song's sitar line as
+  sargam on the taal, with the **Sitar Superstar** game inside.
+* **[Rocco's Quest](#roccos-quest)**: a retro side-scrolling platformer.
+
+## Sitar Sitara (सितार सितारा)
+
+<img src="docs/sitar-superstar.png" width="300" alt="Sitar Superstar gameplay">
+
+*Sitara* is Hindi for star. Search YouTube (or share a video from the YouTube app, or pick an audio file), and
+the app prepares the song on the phone: it downloads the audio, removes the singer, listens for the sitar, and
+writes the line the way a sitar player reads it:
+
+* **Sargam, not fret numbers**: S R G m P D N, komal as small letters (r g d n), tivra Ma as M, a dot above or
+  below for the upper or lower octave. One tap switches to Devanagari (सा रे ग म प ध नि, komal with a line
+  below, tivra Ma with a stroke above).
+* **Sa is worked out from the notes**, or you set it (most sitars are tuned to C# or D).
+* **The scale**: the thaat it fits (Kalyan, Bhairavi, Kafi...) and ragas that use it, or a five-note raga
+  (Bhupali, Malkauns...). A best guess: ragas sharing a scale differ in their phrases, which the app doesn't judge.
+* **On the taal**: Teentaal, Keherwa, Dadra, Rupak, Jhaptaal, Ektaal or Deepchandi, one box per matra, with
+  vibhags marked X, 2, 0, 3. The beat tracker can't hear where sam is, so the count starts at the first note.
+* **Meend**: a note reached by pulling the string, without a new stroke, is marked ~, and the pitches the glide
+  passes through aren't written as notes. Fast repeated strokes (diri) are marked *.
+* The video plays above the notation, the matra being played lit; tap a matra to play from there. Share the
+  sargam as text.
+
+**Sitar Superstar** is Bouzouki Hero played on a song's sitar line: the notes come down a teak neck named as
+sargam, lower swaras on the left, and the boost meter shouts *Wah!* instead of *Opa!*
+
+**Install**: download **SitarSitara.apk** from the
+[Sitar Sitara release](https://github.com/avgeropoulos/sp-ceb-llD3stroyer/releases/tag/sitar-sitara) on your
+phone. After that the app updates itself: **⬆ Update** on its first screen installs the newest build. It is its
+own app (`com.sitarsitara`, its own signing key and update channel), so it installs next to Μπουζούκι and
+never touches its updates.
+
+**How the notes are found**: Μπουζούκι's song analysis (the voice-removal model, Spotify's Basic Pitch, and
+Μπουζούκι's line following), asked for a line in a sitar's range. `sitar-core` then folds a meend's passing
+pitches into one note and reads the line as sargam. Its tests run the real pitch model on a synthesised sitar
+(a Yaman run, and meends between strokes). **It has not been tried on real sitar recordings yet**: a real
+sitar's sympathetic strings and chikari will be harder than the synthesiser, so treat the sargam as a first
+draft to correct by ear.
+
+| Module | Does |
+|---|---|
+| `sitar-core` | Sargam (both scripts), Sa and thaat detection, the taal grid, meend folding. Plain Kotlin, tested on the JVM |
+| `sitar` | The Android app: song screen, Sitar Superstar, background song preparation, in-app updates |
+| `sitar-web` | The first version: a Python web app that does the same on a computer (see its README) |
+
+## Bouzouki Hero (in Μπουζούκι)
+
+<img src="docs/hero.png" width="300" alt="Bouzouki Hero gameplay">
+
+A rhythm game like Guitar Hero, for bouzouki. Open it from **🎮 Bouzouki Hero** on Μπουζούκι's first
+screen, or tap **🎮** on the song screen to play the song you're looking at.
+
+**Songs come from Μπουζούκι's own analysis.** Prepare a song in **🎵 Play along with a YouTube song**
+(search or paste a link). Μπουζούκι reads its audio, removes the singer, transcribes it with Basic Pitch
+and fingers the bouzouki line. Every prepared YouTube song then appears in Bouzouki Hero, and its notes
+are that tab, fingered for the bouzouki you chose (trichordo or tetrachordo). The video plays at the top
+while you play. Four original built-in songs are there too.
+
+**The buttons follow the tab.** Each note shows its course and fret (`D7` is the D course, fret 7;
+trichordo courses are `d A D`). The buttons are your fingers: the left one is the open string, then
+fingers 1 to 4 at the hand's current position, and each button shows which fret it is right now
+(e.g. `0 5 6 7 8`). When the tab moves up or down the neck, the numbers move with it.
+
+| | Buttons | Notes |
+|---|---|---|
+| Easy | 3 (some cover two frets) | Only the main notes, falling slowly, with a wide timing window |
+| Medium | 4 | More of the line |
+| Hard | 5 | Fast runs included |
+| Expert | 5 | Every note, falling fast, with tight timing |
+
+In a prepared song the analysis says how sure it is of each note. The easier the level, the surer a note
+must be to become a button, so that Easy and Medium rarely ask for a note the bouzouki doesn't play;
+Expert leaves out only the most doubtful ones.
+
+Long notes and tremolo are hold notes. Hitting notes in a row raises a multiplier up to x4, and the
+**OPA!** meter, once half full, gives double points for a while. Each song and difficulty keeps a best
+score and a 1 to 5 star rating.
+
 # Rocco's Quest
 
 A retro side-scrolling platformer for Android.
@@ -109,19 +195,26 @@ waves, a triangle bass and noise drums, so there are no audio files. Tap the **�
 
 Every push builds an APK with GitHub Actions (see `.github/workflows/android.yml`):
 
-1. On your phone, open
-   **https://github.com/avgeropoulos/sp-ceb-llD3stroyer/releases/latest/download/RoccosQuest.apk**
-   in Chrome. It's also the latest release on the repository page.
-2. Download `RoccosQuest.apk` and open it. If Android asks, allow your browser to install unknown apps.
+1. On your phone, open one of these links in Chrome. Both APKs are also in the latest release
+   on the repository page.
+   * **https://github.com/avgeropoulos/sp-ceb-llD3stroyer/releases/latest/download/Bouzouki.apk** (Μπουζούκι, with Bouzouki Hero)
+   * **https://github.com/avgeropoulos/sp-ceb-llD3stroyer/releases/latest/download/RoccosQuest.apk**
+2. Download the APK and open it. If Android asks, allow your browser to install unknown apps.
+3. To update, download the newest APK and open it. It installs over the old version and keeps
+   your songs, recordings and scores. Every build is signed with the same key
+   (`keystore/debug.keystore`) and has a higher version number. Builds made before this change
+   used a random key, so if you have one of those installed, uninstall it once first.
 
 ## Building it yourself
 
 You need JDK 17 and the Android SDK (Android Studio installs both).
 
 ```sh
-./gradlew :app:assembleDebug     # APK at app/build/outputs/apk/debug/app-debug.apk
-./gradlew :core:test             # game-logic tests; also renders screenshots to core/build/screens
-                                 # and the music to core/build/music/*.wav
+./gradlew :app:assembleDebug       # Rocco's Quest: app/build/outputs/apk/debug/app-debug.apk
+./gradlew :bouzouki:assembleDebug  # Μπουζούκι with Bouzouki Hero: bouzouki/build/outputs/apk/debug/bouzouki-debug.apk
+./gradlew :core:test               # game-logic tests; also renders screenshots to core/build/screens
+                                   # and the music to core/build/music/*.wav
+./gradlew :hero-core:test          # the same for Bouzouki Hero (hero-core/build/screens and /music)
 ```
 
 You can also open the folder in Android Studio and press Run.
@@ -136,6 +229,10 @@ You can also open the folder in Android Studio and press Run.
   renderer, sound effects that are synthesized at startup, and a streaming music player.
 
 Levels are built in `core/.../Level.kt` with a small builder, so adding a new one is a few lines.
+
+The Bouzouki Hero game lives in `hero-core/`, in plain Kotlin: `Chart.kt` turns a bouzouki line into notes
+and buttons for each difficulty, `Session.kt` is the gameplay and drawing, `Tunes.kt` holds the built-in
+songs, and `Synth.kt` plays them. The Μπουζούκι app (below) hosts it.
 
 ## Μπουζούκι: the Greek bouzouki app
 

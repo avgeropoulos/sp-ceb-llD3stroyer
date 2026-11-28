@@ -19,5 +19,8 @@ dependencyResolutionManagement {
 rootProject.name = "RoccosQuest"
 include(":core")
 include(":app")
+include(":hero-core")
 include(":bouzouki-core")
 include(":bouzouki")
+include(":sitar-core")
+include(":sitar")
