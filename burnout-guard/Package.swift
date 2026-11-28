@@ -6,6 +6,7 @@ import PackageDescription
 // The iOS app target in BurnoutGuard.xcodeproj compiles these same files.
 let package = Package(
     name: "BurnoutGuardCore",
+    platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         .library(name: "BurnoutGuardCore", targets: ["BurnoutGuardCore"])
     ],
