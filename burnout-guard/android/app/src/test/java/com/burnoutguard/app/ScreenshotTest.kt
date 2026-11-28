@@ -15,6 +15,7 @@ import com.burnoutguard.app.ui.screens.OutlookScreen
 import com.burnoutguard.app.ui.screens.PaywallScreen
 import com.burnoutguard.app.ui.screens.SettingsScreen
 import com.burnoutguard.app.ui.screens.TodayScreen
+import com.burnoutguard.app.updates.UpdateBanner
 import com.burnoutguard.app.ui.screens.TrendsScreen
 import com.burnoutguard.app.ui.screens.WhatIfScreen
 import com.burnoutguard.app.ui.theme.BurnoutGuardTheme
@@ -82,7 +83,7 @@ class ScreenshotTest {
     }
 
     @Composable
-    private fun Today() {
+    private fun Today(banner: UpdateBanner = UpdateBanner.None) {
         val report = TrendAnalyzer.report(checkIns, today)
         TodayScreen(
             today = today,
@@ -95,6 +96,7 @@ class ScreenshotTest {
             onStartCheckIn = {},
             onStartBreathing = {},
             onScheduleLunch = { true },
+            updateBanner = banner,
         )
     }
 
@@ -134,6 +136,8 @@ class ScreenshotTest {
 
     @Test fun todayLight() = shoot("today-light") { Today() }
     @Test fun todayDark() = shoot("today-dark", dark = true) { Today() }
+    @Test fun todayUpdateBanner() = shoot("today-update-banner") { Today(UpdateBanner.PlayAvailable) }
+    @Test fun todayUpdateReady() = shoot("today-update-ready-dark", dark = true) { Today(UpdateBanner.ReadyToRestart) }
     @Test fun todayLargeText() = shoot("today-200pct", fontScale = 2f) { Today() }
     @Test fun trendsLight() = shoot("trends-light") { TrendsScreen(checkIns, today, TrendAnalyzer.report(checkIns, today)) }
     @Test fun trendsDark() = shoot("trends-dark", dark = true) { TrendsScreen(checkIns, today, TrendAnalyzer.report(checkIns, today)) }

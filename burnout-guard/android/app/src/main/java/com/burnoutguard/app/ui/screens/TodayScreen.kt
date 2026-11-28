@@ -45,8 +45,10 @@ import com.burnoutguard.app.ui.components.LinkButton
 import com.burnoutguard.app.ui.components.PrimaryButton
 import com.burnoutguard.app.ui.components.SecondaryText
 import com.burnoutguard.app.ui.components.SupportResources
+import com.burnoutguard.app.ui.components.UpdateBannerCard
 import com.burnoutguard.app.ui.components.WellnessDisclaimer
 import com.burnoutguard.app.ui.longHeading
+import com.burnoutguard.app.updates.UpdateBanner
 import com.burnoutguard.app.ui.theme.Burnout
 import com.burnoutguard.core.BodySignal
 import com.burnoutguard.core.CheckIn
@@ -88,8 +90,12 @@ fun TodayScreen(
     onStartCheckIn: () -> Unit,
     onStartBreathing: () -> Unit,
     onScheduleLunch: () -> Boolean,
+    updateBanner: UpdateBanner = UpdateBanner.None,
+    onUpdate: (UpdateBanner) -> Unit = {},
+    onRestartForUpdate: () -> Unit = {},
 ) {
     AppScreen(title = stringResource(R.string.tab_today)) {
+        UpdateBannerCard(updateBanner, onUpdate, onRestartForUpdate)
         SecondaryText(today.longHeading())
 
         if (checkIn != null) {

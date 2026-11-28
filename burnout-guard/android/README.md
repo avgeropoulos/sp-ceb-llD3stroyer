@@ -35,6 +35,12 @@ does not diagnose, treat, cure, or prevent any medical condition.
 - **Privacy.** Everything is stored only on the phone and is left out of
   Android backups. No account, no analytics, no ads, no crash reporting. The
   user can export everything as a JSON file or delete it all.
+- **Updates.** At most once a day the app downloads the public, signed content
+  file (research findings, articles, the founder story, links, newest app
+  versions) and uses it only if its signature checks out. Google Play's in-app
+  update API offers new app versions with a banner on Today. Settings > About
+  shows the content version and has "Check for updates" and "Check for app
+  update".
 
 ## Open and run it in Android Studio
 
@@ -100,22 +106,31 @@ These answers match what the app does today. If you add a server (for example
 for anonymous insights), update them.
 
 - **Does your app collect or share any of the required user data types?**
-  No. Check-ins, nudges, the breathing log and settings are stored only on the
-  phone and are never sent to you or anyone else.
+  No. The app sends no user data. Check-ins, nudges, the breathing log and
+  settings are stored only on the phone and are never sent to you or anyone
+  else.
 - **Is all of the user data collected by your app encrypted in transit?**
-  Not applicable (nothing is sent).
+  Not applicable (no user data is sent).
 - **Do you provide a way for users to request that their data is deleted?**
   Yes: Settings > Privacy > "Delete all my data" deletes everything on the phone.
 - Purchases are handled entirely by Google Play. The app never sees payment
   details.
 
-Two things to know when answering:
+Things to know when answering:
 
+- **Content downloads.** The app itself has the INTERNET permission only to
+  download one public file and its signature (`ContentConfig.URL` in `:core`)
+  over HTTPS, at most once a day. The request carries no account, identifier,
+  query parameters, cookies or check-in data; the server sees only what any
+  HTTPS request shows (the IP address and Android's default User-Agent). If you
+  host the file somewhere that keeps access logs, say so in your privacy policy.
+- **Google Play.** Play Billing and Play's in-app update service talk to Google
+  directly, as part of Google Play.
 - The Play Billing library (version 9.1.0) brings Google's own
   `datatransport` component, which adds the INTERNET permission to the app and
   can send Google diagnostic information about the billing library itself.
-  This is Google's SDK, not the app; the app's own code never connects to the
-  internet. Check Google's current guidance on how to declare Play Billing in the
+  This is Google's SDK, not the app; the app's own code connects only to
+  download the public content file described above. Check Google's current guidance on how to declare Play Billing in the
   Data safety form when you fill it in.
 - The "Share anonymous insights" switch is off by default and currently sends
   nothing, because there is no server (`AppLinks.insightsEndpoint` is empty).
@@ -126,14 +141,16 @@ Fill these in as usual. The privacy policy URL must be the real one (see below).
 
 ## Things only you can do
 
-1. **Founder name and story.** `core/src/main/kotlin/com/burnoutguard/core/FounderProfile.kt`
-   has a placeholder name ("Dr. Founder Name") and story. Replace them (and the
-   same text in the iOS app's `FounderProfile.swift`).
-2. **Physician review.** The articles in `core/.../Articles.kt` carry the
+1. **Founder name and story.** `content/founder.json` (at the top of the
+   project) has a placeholder name ("Dr. Founder Name") and story. Replace them
+   there; both apps use that file.
+2. **Physician review.** The articles in `content/articles.json` carry the
    founder's byline. The physician must read, correct and approve each one.
-3. **Terms and Privacy pages.** `app/src/main/java/com/burnoutguard/app/AppLinks.kt`
-   points at example.com. Put the real URLs there (marked EDIT ME).
-4. **Teams email.** `TEAMS_EMAIL` in the same file is a placeholder.
+3. **Terms and Privacy pages.** The links come from the content file
+   (`content/links.json` at the top of the project, built by
+   `tools/build_content.py`) and point at example.com. Put the real URLs there.
+   `AppLinks.kt` reads them from `ContentLibrary.current`.
+4. **Teams email.** `teamsEmail` in the same file is a placeholder.
 5. **Play Console.** The subscription, offers, declarations and forms above.
 6. **Signing.** Create an upload key when you make your first release
    (**Build > Generate Signed App Bundle**) and keep it safe.
@@ -150,7 +167,12 @@ Or in Android Studio, right-click `app/src/test` and choose **Run Tests**.
 The app tests run on your computer (Robolectric); no phone is needed. They cover
 the storage rules (one check-in and one nudge per day, the breathing log,
 delete all, export), reminder times across daylight-saving changes, the lunch
-reminder cut-off, and the check-in screens.
+reminder cut-off, the check-in screens, signed content downloads (with the TEST
+key in `../evidence/golden/content`), the once-a-day check limit, and the
+fallback update banner.
+
+In-app updates can only be tried for real with a build installed from Google
+Play (Play Console's internal app sharing or an internal testing track).
 
 To check everything the way it was checked before handover:
 
@@ -166,6 +188,8 @@ To check everything the way it was checked before handover:
 | `app/src/main/java/com/burnoutguard/app/data/` | The on-phone database (Room) and settings (DataStore). |
 | `app/src/main/java/com/burnoutguard/app/reminders/` | Notifications and their schedule (WorkManager). |
 | `app/src/main/java/com/burnoutguard/app/billing/` | Google Play subscriptions. |
+| `app/src/main/java/com/burnoutguard/app/content/` | Signed content downloads (`ContentUpdater`) and the daily check (`ContentUpdateWorker`). |
+| `app/src/main/java/com/burnoutguard/app/updates/` | Google Play in-app updates, with the content file's version info as a fallback. |
 | `app/src/main/java/com/burnoutguard/app/ui/` | The screens (Jetpack Compose). |
 | `app/src/main/res/values/strings.xml` | Every piece of text shown in the app. |
 | `app/schemas/` | Database schema history. Keep these files; they are needed for future updates. |

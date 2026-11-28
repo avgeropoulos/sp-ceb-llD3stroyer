@@ -17,6 +17,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +44,7 @@ import com.burnoutguard.app.BuildConfig
 import com.burnoutguard.app.DayChoice
 import com.burnoutguard.app.R
 import com.burnoutguard.app.billing.SubscriptionManager
+import com.burnoutguard.app.content.ContentUpdater
 import com.burnoutguard.app.ui.screens.ArticleScreen
 import com.burnoutguard.app.ui.screens.BreathingScreen
 import com.burnoutguard.app.ui.screens.CheckInAnswers
@@ -55,9 +60,12 @@ import com.burnoutguard.app.ui.screens.SettingsScreen
 import com.burnoutguard.app.ui.screens.SourcesScreen
 import com.burnoutguard.app.ui.screens.TodayScreen
 import com.burnoutguard.app.ui.screens.TrendsScreen
+import com.burnoutguard.app.ui.screens.UpdatesUiState
 import com.burnoutguard.app.ui.screens.WhatIfScreen
 import com.burnoutguard.app.ui.screens.openUrl
 import com.burnoutguard.app.ui.theme.Burnout
+import com.burnoutguard.app.updates.AppUpdateController
+import com.burnoutguard.app.updates.UpdateBanner
 import com.burnoutguard.core.WhatIfKind
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -99,7 +107,14 @@ private val TABS = listOf(
  * goes to the tabs.
  */
 @Composable
-fun BurnoutGuardApp(viewModel: AppViewModel, subscriptions: SubscriptionManager, openRequests: StateFlow<String?>, onOpenHandled: () -> Unit) {
+fun BurnoutGuardApp(
+    viewModel: AppViewModel,
+    subscriptions: SubscriptionManager,
+    contentUpdater: ContentUpdater,
+    appUpdates: AppUpdateController,
+    openRequests: StateFlow<String?>,
+    onOpenHandled: () -> Unit,
+) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val checkIns by viewModel.loadedCheckIns.collectAsStateWithLifecycle()
     val hasAccess by subscriptions.hasAccess.collectAsStateWithLifecycle()
@@ -114,7 +129,7 @@ fun BurnoutGuardApp(viewModel: AppViewModel, subscriptions: SubscriptionManager,
             viewModel.completeOnboarding(wants && allowed, hour, minute)
         }
         isLoading -> Loading()
-        hasAccess || grace -> MainTabs(viewModel, subscriptions, openRequests, onOpenHandled, firstSession = !hasAccess)
+        hasAccess || grace -> MainTabs(viewModel, subscriptions, contentUpdater, appUpdates, openRequests, onOpenHandled, firstSession = !hasAccess)
         loaded.isEmpty() -> CheckInFlowScreen(existing = null, canCancel = false, onCancel = {}) { answers ->
             viewModel.save(answers, firstCheckIn = true)
         }
@@ -167,6 +182,8 @@ private fun Paywall(subscriptions: SubscriptionManager, onBack: (() -> Unit)?) {
 private fun MainTabs(
     viewModel: AppViewModel,
     subscriptions: SubscriptionManager,
+    contentUpdater: ContentUpdater,
+    appUpdates: AppUpdateController,
     openRequests: StateFlow<String?>,
     onOpenHandled: () -> Unit,
     firstSession: Boolean,
@@ -176,6 +193,15 @@ private fun MainTabs(
     val route = backStack?.destination?.route
     val showBar = TABS.any { it.route == route }
     val openRequest by openRequests.collectAsStateWithLifecycle()
+    val updateBanner by appUpdates.banner.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val onUpdate: (UpdateBanner) -> Unit = { banner ->
+        when (banner) {
+            UpdateBanner.PlayAvailable -> appUpdates.startFlexibleUpdate()
+            is UpdateBanner.Store -> openUrl(context, banner.storeUrl)
+            else -> Unit
+        }
+    }
 
     LaunchedEffect(openRequest) {
         if (openRequest == Routes.TRENDS) {
@@ -238,6 +264,9 @@ private fun MainTabs(
                     onStartCheckIn = { nav.navigate(Routes.CHECK_IN) },
                     onStartBreathing = { nav.navigate(Routes.BREATHING) },
                     onScheduleLunch = viewModel::scheduleLunchReminder,
+                    updateBanner = updateBanner,
+                    onUpdate = onUpdate,
+                    onRestartForUpdate = appUpdates::completeUpdate,
                 )
             }
             composable(Routes.CHECK_IN) {
@@ -304,7 +333,12 @@ private fun MainTabs(
                 val settings by viewModel.settings.collectAsStateWithLifecycle()
                 val subscriptionError by subscriptions.errorMessage.collectAsStateWithLifecycle()
                 val scope = rememberCoroutineScope()
-                val context = LocalContext.current
+                val contentVersion by contentUpdater.contentVersion.collectAsStateWithLifecycle()
+                val contentChecked by contentUpdater.lastChecked.collectAsStateWithLifecycle()
+                var checkingContent by remember { mutableStateOf(false) }
+                var contentResult by rememberSaveable { mutableStateOf<ContentUpdater.Result?>(null) }
+                var checkingApp by remember { mutableStateOf(false) }
+                var appChecked by rememberSaveable { mutableStateOf(false) }
                 settings?.let { saved ->
                     SettingsScreen(
                         settings = saved,
@@ -320,6 +354,32 @@ private fun MainTabs(
                         onDismissSubscriptionError = subscriptions::clearError,
                         onOpenStory = { nav.navigate(Routes.STORY) },
                         onOpenSources = { nav.navigate(Routes.sources()) },
+                        updates = UpdatesUiState(
+                            contentVersion = contentVersion,
+                            contentChecked = contentChecked,
+                            checkingContent = checkingContent,
+                            contentResult = contentResult,
+                            appBanner = updateBanner,
+                            checkingApp = checkingApp,
+                            appChecked = appChecked,
+                        ),
+                        onCheckContent = {
+                            scope.launch {
+                                checkingContent = true
+                                contentResult = contentUpdater.checkNow()
+                                checkingContent = false
+                            }
+                        },
+                        onCheckApp = {
+                            scope.launch {
+                                checkingApp = true
+                                appUpdates.check()
+                                checkingApp = false
+                                appChecked = true
+                            }
+                        },
+                        onUpdate = onUpdate,
+                        onRestartForUpdate = appUpdates::completeUpdate,
                     )
                 }
             }

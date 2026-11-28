@@ -91,6 +91,7 @@ fun OnboardingScreen(onFinish: (wantsReminder: Boolean, allowed: Boolean, hour: 
                 3 -> OnboardingPage(R.drawable.ic_lock, stringResource(R.string.onboarding_privacy_title)) {
                     IconLine(R.drawable.ic_phone, stringResource(R.string.onboarding_privacy_device))
                     IconLine(R.drawable.ic_hand, stringResource(R.string.onboarding_privacy_optional))
+                    IconLine(R.drawable.ic_shield, stringResource(R.string.privacy_downloads))
                     IconLine(R.drawable.ic_trash, stringResource(R.string.onboarding_privacy_delete))
                     WellnessDisclaimer(Modifier.padding(top = 8.dp))
                 }

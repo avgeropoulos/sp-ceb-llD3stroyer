@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import android.text.format.DateUtils
 import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -43,6 +44,7 @@ import com.burnoutguard.app.AppLinks
 import com.burnoutguard.app.BuildConfig
 import com.burnoutguard.app.R
 import com.burnoutguard.app.billing.SubscriptionManager
+import com.burnoutguard.app.content.ContentUpdater
 import com.burnoutguard.app.data.AppSettings
 import com.burnoutguard.app.ui.components.AppScreen
 import com.burnoutguard.app.ui.components.BgCard
@@ -53,9 +55,12 @@ import com.burnoutguard.app.ui.components.SecondaryText
 import com.burnoutguard.app.ui.components.SectionTitle
 import com.burnoutguard.app.ui.components.SupportResources
 import com.burnoutguard.app.ui.components.SwitchRow
+import com.burnoutguard.app.ui.components.UpdateBannerCard
 import com.burnoutguard.app.ui.components.ValueRow
 import com.burnoutguard.app.ui.theme.Burnout
+import com.burnoutguard.app.updates.UpdateBanner
 import com.burnoutguard.core.AnonymousWeeklyInsight
+import com.burnoutguard.core.ContentLibrary
 import com.burnoutguard.core.FounderProfile
 import com.burnoutguard.core.ProfessionalField
 import java.time.LocalTime
@@ -130,6 +135,11 @@ fun SettingsScreen(
     onDismissSubscriptionError: () -> Unit,
     onOpenStory: () -> Unit,
     onOpenSources: () -> Unit,
+    updates: UpdatesUiState = UpdatesUiState(),
+    onCheckContent: () -> Unit = {},
+    onCheckApp: () -> Unit = {},
+    onUpdate: (UpdateBanner) -> Unit = {},
+    onRestartForUpdate: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var notificationsDenied by rememberSaveable { mutableStateOf(false) }
@@ -168,6 +178,7 @@ fun SettingsScreen(
         SectionTitle(stringResource(R.string.settings_privacy))
         BgCard(spacing = 4) {
             SecondaryText(stringResource(R.string.settings_privacy_storage), small = true)
+            SecondaryText(stringResource(R.string.privacy_downloads), small = true)
             SwitchRow(stringResource(R.string.settings_share_insights), settings.shareAnonymousInsights, onCheckedChange = onSetShareInsights)
             NavRow(stringResource(R.string.settings_what_would_be_shared), onOpenInsights)
             NavRow(stringResource(R.string.settings_export), { exporter.launch("burnout-guard-export.json") })
@@ -201,7 +212,10 @@ fun SettingsScreen(
             SecondaryText(stringResource(R.string.store_disclaimer), small = true)
             SecondaryText(stringResource(R.string.consult_professional), small = true)
             SupportResources()
-            SecondaryText(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), small = true)
+        }
+
+        BgCard(spacing = 4) {
+            UpdateRows(updates, onCheckContent, onCheckApp, onUpdate, onRestartForUpdate)
         }
     }
 
@@ -225,6 +239,65 @@ fun SettingsScreen(
             text = { Text(subscriptionError) },
             confirmButton = { TextButton(onClick = onDismissSubscriptionError) { Text(stringResource(R.string.ok)) } },
         )
+    }
+}
+
+/** What Settings > About shows about content and app updates. */
+data class UpdatesUiState(
+    val contentVersion: Long = ContentLibrary.current.version,
+    /** Epoch millis of the last completed check, or null. */
+    val contentChecked: Long? = null,
+    val checkingContent: Boolean = false,
+    val contentResult: ContentUpdater.Result? = null,
+    val appVersion: String = BuildConfig.VERSION_NAME,
+    val appBanner: UpdateBanner = UpdateBanner.None,
+    val checkingApp: Boolean = false,
+    val appChecked: Boolean = false,
+)
+
+@Composable
+private fun UpdateRows(
+    state: UpdatesUiState,
+    onCheckContent: () -> Unit,
+    onCheckApp: () -> Unit,
+    onUpdate: (UpdateBanner) -> Unit,
+    onRestartForUpdate: () -> Unit,
+) {
+    ValueRow(stringResource(R.string.settings_content_version), state.contentVersion.toString())
+    val checked = state.contentChecked
+    SecondaryText(
+        if (checked == null) {
+            stringResource(R.string.settings_content_never_checked)
+        } else {
+            val shown = DateUtils.getRelativeTimeSpanString(checked, System.currentTimeMillis(), 0L).toString()
+            stringResource(R.string.settings_content_checked, shown)
+        },
+        small = true,
+    )
+    if (state.checkingContent) {
+        SecondaryText(stringResource(R.string.settings_checking), Modifier.padding(vertical = 12.dp), small = true)
+    } else {
+        LinkButton(stringResource(R.string.settings_check_updates), onCheckContent)
+    }
+    val message = when (state.contentResult) {
+        ContentUpdater.Result.UPDATED -> R.string.settings_content_updated
+        ContentUpdater.Result.UP_TO_DATE -> R.string.settings_content_latest
+        ContentUpdater.Result.FAILED -> R.string.settings_content_failed
+        null -> null
+    }
+    if (message != null && !state.checkingContent) SecondaryText(stringResource(message), small = true)
+
+    CardDivider()
+    Text(stringResource(R.string.settings_app_version, state.appVersion), style = MaterialTheme.typography.bodyMedium)
+    if (state.checkingApp) {
+        SecondaryText(stringResource(R.string.settings_checking), Modifier.padding(vertical = 12.dp), small = true)
+    } else {
+        LinkButton(stringResource(R.string.settings_check_app_update), onCheckApp)
+    }
+    if (state.appBanner != UpdateBanner.None) {
+        UpdateBannerCard(state.appBanner, onUpdate, onRestartForUpdate)
+    } else if (state.appChecked && !state.checkingApp) {
+        SecondaryText(stringResource(R.string.settings_app_latest), small = true)
     }
 }
 

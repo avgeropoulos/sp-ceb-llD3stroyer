@@ -57,6 +57,9 @@ android {
                     "screenshotDir",
                     rootProject.layout.projectDirectory.dir("screenshots").asFile.absolutePath,
                 )
+                // Signed content fixtures shared with :core and the iOS tests (tools/make_content_fixtures.py).
+                it.systemProperty("contentFixtures", rootProject.file("../evidence/golden/content").absolutePath)
+                it.inputs.dir(rootProject.file("../evidence/golden/content"))
             }
         }
     }
@@ -105,6 +108,8 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.billing.ktx)
+    implementation(libs.play.app.update.ktx)
+    implementation(libs.androidx.fragment)
 
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)

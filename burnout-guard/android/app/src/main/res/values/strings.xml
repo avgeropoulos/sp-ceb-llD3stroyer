@@ -327,7 +327,27 @@
     <string name="settings_our_story">Our story</string>
     <string name="settings_sources">Sources</string>
     <string name="settings_no_app">There\'s no app on this phone that can open this.</string>
-    <string name="settings_version">Version %1$s</string>
+    <string name="settings_content_version">Content version</string>
+    <string name="settings_content_checked">Checked %1$s</string>
+    <string name="settings_content_never_checked">Not checked yet</string>
+    <string name="settings_check_updates">Check for updates</string>
+    <string name="settings_checking">Checking…</string>
+    <string name="settings_content_updated">Updated to the latest research and articles.</string>
+    <string name="settings_content_latest">You have the latest content.</string>
+    <string name="settings_content_failed">Couldn\'t check right now. Try again later.</string>
+    <string name="settings_app_version">App version %1$s</string>
+    <string name="settings_check_app_update">Check for app update</string>
+    <string name="settings_app_latest">You have the latest version.</string>
+
+    <!-- App updates (banner at the top of Today) -->
+    <string name="update_available">A new version of Burnout Guard is available.</string>
+    <string name="update_button">Update</string>
+    <string name="update_downloading">Downloading the new version…</string>
+    <string name="update_ready">Update ready. Restart to finish.</string>
+    <string name="update_restart">Restart</string>
+
+    <!-- Shown wherever privacy is explained. -->
+    <string name="privacy_downloads">The app downloads updates to its research and articles. It never sends your check-ins or anything about you.</string>
 
     <!-- Anonymous insights -->
     <string name="insights_title">Anonymous insights</string>
@@ -341,7 +361,7 @@
     <string name="insights_check_ins">Check-ins</string>
     <string name="insights_nothing_yet">Nothing would be shared yet. A week needs at least 4 check-ins.</string>
     <string name="insights_on">Sharing is on.</string>
-    <string name="insights_off">Sharing is off. Nothing leaves this phone.</string>
+    <string name="insights_off">Sharing is off. Nothing about you leaves this phone.</string>
 
     <!-- Notifications -->
     <string name="notification_channel_name">Reminders</string>

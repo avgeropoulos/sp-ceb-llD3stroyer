@@ -1,15 +1,18 @@
 package com.burnoutguard.app
 
+import com.burnoutguard.core.ContentLibrary
+
 /**
- * EDIT ME before publishing on Google Play: these must point at real pages and
- * a real inbox. The same placeholders are in the iOS app's AppLinks.swift.
+ * Terms, privacy and the teams inbox come from the content file
+ * (content/links.json, built into :core and updatable by a signed download),
+ * so they follow [ContentLibrary.current]. EDIT ME there before publishing.
  */
 object AppLinks {
-    const val TERMS = "https://example.com/burnout-guard/terms"
-    const val PRIVACY = "https://example.com/burnout-guard/privacy"
+    val TERMS: String get() = ContentLibrary.current.termsUrl
+    val PRIVACY: String get() = ContentLibrary.current.privacyUrl
 
-    /** Where "Bring Burnout Guard to your team" emails go. EDIT ME. */
-    const val TEAMS_EMAIL = "teams@example.com"
+    /** Where "Bring Burnout Guard to your team" emails go. */
+    val TEAMS_EMAIL: String get() = ContentLibrary.current.teamsEmail
 
     /** Google Play's page for entering a promo code. */
     const val REDEEM = "https://play.google.com/redeem"
@@ -20,8 +23,9 @@ object AppLinks {
 
     /**
      * Where opted-in anonymous weekly summaries would be sent. While this is
-     * null nothing is ever uploaded, whatever the user's setting. The Android
-     * app has no INTERNET permission, so setting this alone is not enough.
+     * null nothing is ever uploaded, whatever the user's setting. The app's
+     * INTERNET permission is used only to download public content updates
+     * (and by Google Play); no code sends check-ins anywhere.
      */
     val insightsEndpoint: String? = null
 }
