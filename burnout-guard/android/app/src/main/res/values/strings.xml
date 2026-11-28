@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Burnout Guard</string>
+
+    <!-- Shared -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <string name="next">Next</string>
+    <string name="done">Done</string>
+    <string name="something_went_wrong">Something went wrong</string>
+    <string name="loading">Loading</string>
+    <string name="wellness_disclaimer">Burnout Guard offers general wellness education. It is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. For medical advice, diagnosis, or treatment, talk with a healthcare professional.</string>
+    <string name="store_disclaimer">Burnout Guard is not a medical device and does not diagnose, treat, cure, or prevent any medical condition.</string>
+    <string name="consult_professional">For medical advice, diagnosis, or treatment, talk with a healthcare professional.</string>
+    <string name="support_title">Need more support?</string>
+    <string name="support_body">If things feel like more than a rough patch, consider talking with your own clinician or your workplace\'s employee assistance program. If you are in crisis or thinking about harming yourself, call or text 988 in the US, or contact your local emergency number.</string>
+    <string name="error_load">Your saved check-ins couldn\'t be read.</string>
+    <string name="error_save">Your check-in couldn\'t be saved. Please try again.</string>
+    <string name="error_delete">Your data couldn\'t be deleted. Please try again.</string>
+    <string name="error_export">Your data couldn\'t be exported. Please try again.</string>
+    <string name="source_line">%1$s (%2$s)</string>
+
+    <!-- Tabs -->
+    <string name="tab_today">Today</string>
+    <string name="tab_trends">Trends</string>
+    <string name="tab_outlook">Outlook</string>
+    <string name="tab_library">Library</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome_line1">A one-minute morning check-in for people with demanding jobs.</string>
+    <string name="onboarding_welcome_line2">Five quick questions each morning. Over time, the app notices patterns in your own answers and offers one gentle nudge a day.</string>
+    <string name="onboarding_privacy_title">Private by design</string>
+    <string name="onboarding_privacy_device">Your check-ins stay on this phone. No account, no cloud sync.</string>
+    <string name="onboarding_privacy_optional">Anonymous, aggregated insights are optional and off unless you turn them on.</string>
+    <string name="onboarding_privacy_delete">You can export or delete everything at any time.</string>
+    <string name="onboarding_reminder_title">A morning reminder?</string>
+    <string name="onboarding_reminder_body">Check-ins work best at the same time each morning.</string>
+    <string name="onboarding_reminder_toggle">Remind me each morning</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_get_started">Get started</string>
+    <string name="onboarding_page">Page %1$d of %2$d</string>
+    <string name="time_label">Time</string>
+    <string name="change_time">Change time, currently %1$s</string>
+    <string name="choose_time">Choose a time</string>
+
+    <!-- Today -->
+    <string name="today_good_morning">Good morning</string>
+    <string name="today_prompt_body">Five quick questions about sleep, energy, mood, your body, and yesterday\'s downtime.</string>
+    <string name="today_start_check_in">Start today\'s check-in</string>
+    <string name="today_this_morning">This morning</string>
+    <string name="today_edit">Edit</string>
+    <string name="today_edit_cd">Edit this morning\'s check-in</string>
+    <string name="today_sleep">Sleep</string>
+    <string name="today_energy">Energy</string>
+    <string name="today_mood">Mood</string>
+    <string name="today_score_cd">%1$s %2$d out of 5</string>
+    <string name="today_had_downtime">Had downtime yesterday</string>
+    <string name="today_no_downtime">No real downtime yesterday</string>
+    <plurals name="today_streak">
+        <item quantity="one">%d morning in a row</item>
+        <item quantity="other">%d mornings in a row</item>
+    </plurals>
+    <plurals name="today_outlook_remaining">
+        <item quantity="one">Your outlook appears after %d more check-in.</item>
+        <item quantity="other">Your outlook appears after %d more check-ins.</item>
+    </plurals>
+    <string name="nudge_label">Today\'s nudge</string>
+    <string name="nudge_start_breathing">Start breathing exercise</string>
+    <string name="nudge_remind_lunch">Remind me at 12:30</string>
+    <string name="nudge_lunch_set">Reminder set for 12:30.</string>
+    <string name="nudge_lunch_failed">Couldn\'t set a reminder. It may be past 12:30, or notifications are turned off.</string>
+    <string name="nudge_time_off">Next step: check your time-off balance and pick a date.</string>
+
+    <!-- Check-in -->
+    <string name="checkin_progress">Question %1$d of %2$d</string>
+    <string name="checkin_save">Save check-in</string>
+    <string name="checkin_sleep_title">How did you sleep?</string>
+    <string name="checkin_sleep_1">Very poorly</string>
+    <string name="checkin_sleep_2">Poorly</string>
+    <string name="checkin_sleep_3">Okay</string>
+    <string name="checkin_sleep_4">Well</string>
+    <string name="checkin_sleep_5">Very well</string>
+    <string name="checkin_energy_title">How is your energy this morning?</string>
+    <string name="checkin_energy_1">Drained</string>
+    <string name="checkin_energy_2">Low</string>
+    <string name="checkin_energy_3">Okay</string>
+    <string name="checkin_energy_4">Good</string>
+    <string name="checkin_energy_5">Full</string>
+    <string name="checkin_mood_title">How is your mood?</string>
+    <string name="checkin_mood_1">Very low</string>
+    <string name="checkin_mood_2">Low</string>
+    <string name="checkin_mood_3">Okay</string>
+    <string name="checkin_mood_4">Good</string>
+    <string name="checkin_mood_5">Great</string>
+    <string name="checkin_signals_title">Anything you notice in your body?</string>
+    <string name="checkin_signals_body">Select any that apply, or none. This is a note for yourself, not a symptom check.</string>
+    <string name="checkin_recovery_title">Yesterday\'s recovery</string>
+    <string name="checkin_downtime_question">Did you get real downtime yesterday?</string>
+    <string name="checkin_downtime_helper">Time that felt like your own, with work properly switched off.</string>
+    <string name="checkin_yes">Yes</string>
+    <string name="checkin_not_really">Not really</string>
+    <string name="checkin_lunch_question">And a real lunch break, away from work?</string>
+    <string name="checkin_lunch_helper">Optional. It helps the What if tool learn from your own days.</string>
+    <string name="checkin_no">No</string>
+    <string name="checkin_didnt_work">Didn\'t work yesterday</string>
+
+    <!-- Breathing -->
+    <string name="breathing_get_comfortable">Get comfortable</string>
+    <string name="breathing_in">Breathe in</string>
+    <string name="breathing_out">Breathe out slowly</string>
+    <string name="breathing_done_prompt">Nicely done</string>
+    <string name="breathing_end_early">End early</string>
+    <string name="breathing_progress">Breath %1$d of %2$d</string>
+
+    <!-- Trends -->
+    <string name="trends_7_days">7 days</string>
+    <string name="trends_30_days">30 days</string>
+    <string name="trends_strain">Strain</string>
+    <string name="trends_empty_title">No check-ins yet</string>
+    <string name="trends_empty_body">Your trends appear here after your first few mornings.</string>
+    <string name="trends_strain_explained">Strain is a 0 to 100 summary of your own five answers (higher means a tougher morning). It is a wellness summary, not a medical measure.</string>
+    <plurals name="trends_last_days">
+        <item quantity="one">Last %d day</item>
+        <item quantity="other">Last %d days</item>
+    </plurals>
+    <string name="trends_check_ins">Check-ins</string>
+    <string name="trends_x_of_y">%1$d of %2$d</string>
+    <string name="trends_average_sleep">Average sleep</string>
+    <string name="trends_average_energy">Average energy</string>
+    <string name="trends_average_mood">Average mood</string>
+    <string name="trends_downtime_days">Days with downtime</string>
+    <string name="trends_out_of_5">%1$s / 5</string>
+    <string name="trends_none">None yet</string>
+    <string name="trends_noticed">What your check-ins show</string>
+    <string name="trends_chart_cd">%1$s over the last %2$d days. %3$s</string>
+    <plurals name="pattern_poor_sleep">
+        <item quantity="one">%d rough night of sleep in a row.</item>
+        <item quantity="other">%d rough nights of sleep in a row.</item>
+    </plurals>
+    <plurals name="pattern_low_mood">
+        <item quantity="one">Mood on the low side for %d of the last 7 days.</item>
+        <item quantity="other">Mood on the low side for %d of the last 7 days.</item>
+    </plurals>
+    <string name="pattern_rising">Mornings have been getting tougher across the week.</string>
+    <plurals name="pattern_recovery">
+        <item quantity="one">Real downtime on %1$d of your last %2$d check-ins.</item>
+        <item quantity="other">Real downtime on %1$d of your last %2$d check-ins.</item>
+    </plurals>
+    <string name="pattern_above_baseline">This week has been heavier than your past month.</string>
+    <plurals name="pattern_low_energy">
+        <item quantity="one">Low energy for %d day in a row.</item>
+        <item quantity="other">Low energy for %d days in a row.</item>
+    </plurals>
+    <string name="pattern_improving">Mornings have been getting lighter this week.</string>
+    <string name="pattern_steady">Nothing stands out. Things look steady.</string>
+
+    <!-- Outlook -->
+    <string name="outlook_week_ahead">Your week ahead</string>
+    <string name="outlook_on_its_way">Your outlook is on its way</string>
+    <string name="outlook_progress_cd">%1$d of %2$d check-ins</string>
+    <plurals name="outlook_need_more">
+        <item quantity="one">It appears once there are 14 check-ins from the last 90 days, so it is based on enough of your own mornings. %d to go.</item>
+        <item quantity="other">It appears once there are 14 check-ins from the last 90 days, so it is based on enough of your own mornings. %d to go.</item>
+    </plurals>
+    <plurals name="outlook_need_recent">
+        <item quantity="one">Check in on %d more morning to bring your outlook up to date.</item>
+        <item quantity="other">Check in on %d more mornings to bring your outlook up to date.</item>
+    </plurals>
+    <string name="outlook_stale">Check in today to bring your outlook up to date.</string>
+    <string name="outlook_steady">A steady week ahead</string>
+    <string name="outlook_building">Strain may be building</string>
+    <string name="outlook_heavy">A heavier stretch may be ahead</string>
+    <string name="outlook_rising">Trending up from your recent average.</string>
+    <string name="outlook_flat">Close to your recent average.</string>
+    <string name="outlook_easing">Trending down from your recent average.</string>
+    <string name="outlook_threshold_label">Heavier than usual</string>
+    <string name="outlook_day_cd">%1$s: about %2$d, likely between %3$d and %4$d.</string>
+    <string name="outlook_about">about %1$d</string>
+    <string name="outlook_range">%1$d to %2$d</string>
+    <string name="outlook_likely_heavier">Likely heavier</string>
+    <string name="outlook_could_be_heavier">Could be heavier</string>
+    <string name="outlook_heavier_none">None of the next 7 days look heavier than usual.</string>
+    <plurals name="outlook_heavier_some">
+        <item quantity="one">About %d of the next 7 days may be heavier than usual.</item>
+        <item quantity="other">About %d of the next 7 days may be heavier than usual.</item>
+    </plurals>
+    <string name="outlook_typical_week">A typical week for you has about %1$d.</string>
+    <plurals name="outlook_accuracy">
+        <item quantity="one">Tested on your last %1$d check-in, this outlook was typically off by about %2$d points, and within 10 points %3$d%% of the time.</item>
+        <item quantity="other">Tested on your last %1$d check-ins, this outlook was typically off by about %2$d points, and within 10 points %3$d%% of the time.</item>
+    </plurals>
+    <string name="outlook_accuracy_none">There isn\'t enough history yet to test how accurate this is for you.</string>
+    <string name="outlook_footnote">The outlook extends the trend in your own check-ins. It is a general wellness estimate, not a diagnosis or a prediction of any medical condition.</string>
+    <string name="outlook_how_it_works">How this works</string>
+    <string name="how_1">What goes in: only your own daily strain scores, the 0 to 100 summary of your morning answers.</string>
+    <string name="how_2">How it projects: it compares two simple methods on your own history, a gently fading trend and your average for the last week, and uses whichever has predicted your past days better.</string>
+    <string name="how_3">How accuracy is measured: it hides each recent day, predicts it from the days before, and compares. That is the accuracy figure you see.</string>
+    <string name="how_4">What the range means: about 8 in 10 days should land inside it. \'Heavier than usual\' means your own top quarter of days, and never below 40.</string>
+    <string name="how_5">What it can\'t know: a schedule change, a bad night on call, or anything else that hasn\'t happened yet. It is a wellness estimate, not a forecast of your health.</string>
+
+    <!-- What if -->
+    <string name="whatif_title">What if</string>
+    <string name="whatif_lunch">Take a real lunch break</string>
+    <string name="whatif_downtime">Get real downtime more evenings</string>
+    <string name="whatif_sleep">Sleep a little better</string>
+    <string name="whatif_breathing">A minute of slow breathing</string>
+    <string name="whatif_lunch_description">Step away from work for a real lunch break.</string>
+    <string name="whatif_downtime_description">Have an evening with work properly switched off.</string>
+    <string name="whatif_sleep_one_point">Rate your sleep one point better on the 1 to 5 scale.</string>
+    <string name="whatif_sleep_little">Rate your sleep a little better on the 1 to 5 scale.</string>
+    <string name="whatif_breathing_description">Finish the one-minute breathing exercise.</string>
+    <string name="whatif_days_now">Days a week now</string>
+    <string name="whatif_days_aim">Days a week you\'d aim for</string>
+    <string name="whatif_decrease">Fewer: %1$s</string>
+    <string name="whatif_increase">More: %1$s</string>
+    <string name="whatif_average_now">Your average strain over your last 30 days of check-ins: %1$d.</string>
+    <string name="whatif_average_after">With this change: about %1$d (likely between %2$d and %3$d).</string>
+    <string name="whatif_heavier">Heavier-than-usual days in a month: about %1$d now, about %2$d with this change.</string>
+    <string name="whatif_source_research">Based on published research. Your own check-ins will sharpen this.</string>
+    <plurals name="whatif_source_research_plus_yours">
+        <item quantity="one">Based on published research and %d of your own days.</item>
+        <item quantity="other">Based on published research and %d of your own days.</item>
+    </plurals>
+    <string name="whatif_source_yours">Based on the pattern in your own check-ins.</string>
+    <string name="whatif_research_note">Studies measured short breaks or breathing practice against fatigue or stress, not this score, so the estimate assumes the effect on you is somewhere between none and the size seen in studies, most likely about half.</string>
+    <string name="whatif_direct_share">About %1$s points of this comes straight from how the score is built; the rest is how your other answers tend to differ.</string>
+    <string name="whatif_estimate_note">An estimate, not a promise. Patterns in your own check-ins are not proof of cause.</string>
+    <string name="whatif_need_more_data">This needs 10 check-ins from your last 30 days. You have %1$d.</string>
+    <string name="whatif_stale">Check in today to bring this up to date.</string>
+    <string name="whatif_need_each">This needs at least 5 days with downtime and 5 without. You have %1$d and %2$d.</string>
+    <string name="whatif_need_history">This needs 14 check-ins from the last 90 days. You have %1$d.</string>
+    <string name="whatif_need_variety">This needs at least 3 different sleep ratings. You have %1$d.</string>
+    <string name="whatif_every_day">You already do this every day. Nice.</string>
+    <string name="whatif_at_top">Your sleep ratings are already at the top of the scale.</string>
+    <string name="whatif_no_pattern">Your own check-ins don\'t show a clear pattern for this yet. Here is what research found.</string>
+    <string name="whatif_research_found">What research found</string>
+
+    <!-- Careers -->
+    <string name="careers_title">Careers and burnout: what studies found</string>
+    <string name="careers_intro">These are findings about groups of people in published studies. They are not a forecast for you.</string>
+
+    <!-- Library -->
+    <string name="library_by_numbers">By the numbers</string>
+    <string name="library_articles">Articles</string>
+    <string name="topic_definition">What burnout is</string>
+    <string name="topic_prevalence">How common it is</string>
+    <string name="topic_sleep">Sleep</string>
+    <string name="topic_breaks">Breaks</string>
+    <string name="topic_recovery">Time off and recovery</string>
+    <string name="topic_helps">What helps</string>
+    <plurals name="article_minutes">
+        <item quantity="one">%d min read</item>
+        <item quantity="other">%d min read</item>
+    </plurals>
+    <string name="article_byline">By %1$s · %2$s</string>
+
+    <!-- Sources -->
+    <string name="sources_title">Sources</string>
+    <string name="sources_header">Every number in this app comes from a published source that was read and checked on %1$s.</string>
+    <string name="sources_studied">Who was studied: %1$s</string>
+    <string name="sources_design">Type of study: %1$s</string>
+    <string name="sources_read_in">Read in: %1$s</string>
+    <string name="sources_open">Open the source</string>
+    <string name="sources_open_cd">Open the source for %1$s in your browser</string>
+
+    <!-- Paywall -->
+    <string name="paywall_title_trial">Try Burnout Guard free for 7 days</string>
+    <string name="paywall_title">Subscribe to Burnout Guard</string>
+    <string name="paywall_benefit_checkin">One-minute morning check-in</string>
+    <string name="paywall_benefit_trends">7- and 30-day trends from your own answers</string>
+    <string name="paywall_benefit_nudge">One gentle nudge a day</string>
+    <string name="paywall_benefit_outlook">A 7-day outlook from your own check-ins</string>
+    <string name="paywall_benefit_whatif">What if estimates backed by published research</string>
+    <string name="paywall_benefit_articles">Physician-written articles on stress and recovery</string>
+    <string name="paywall_benefit_private">Your data stays on your phone</string>
+    <string name="paywall_yearly">Yearly</string>
+    <string name="paywall_monthly">Monthly</string>
+    <string name="paywall_per_year">per year</string>
+    <string name="paywall_per_month">per month</string>
+    <string name="paywall_two_months_free">About two months free</string>
+    <string name="paywall_per_month_billed_yearly">%1$s a month, billed yearly</string>
+    <string name="paywall_start_trial">Start 7-day free trial</string>
+    <string name="paywall_subscribe">Subscribe</string>
+    <string name="paywall_retry">Try loading plans again</string>
+    <string name="paywall_timeline_today">Today: full access, free.</string>
+    <string name="paywall_timeline_day5">Day 5: we remind you the trial is ending.</string>
+    <string name="paywall_timeline_day7">Day 7: your plan starts unless you cancel before then.</string>
+    <string name="paywall_terms_trial">Free for 7 days, then %1$s %2$s. Renews automatically until cancelled. Cancel any time in Google Play before the trial ends and you won\'t be charged.</string>
+    <string name="paywall_terms">Renews automatically until cancelled. Cancel any time in Google Play.</string>
+    <string name="paywall_restore">Restore purchases</string>
+    <string name="paywall_terms_link">Terms</string>
+    <string name="paywall_privacy_link">Privacy</string>
+    <string name="paywall_debug_bypass">Continue without subscribing (debug builds only)</string>
+    <string name="subscription_alert_title">Subscription</string>
+    <string name="subscription_error_load">Subscription options couldn\'t be loaded. Check your connection and try again.</string>
+    <string name="subscription_error_pending">Your purchase is waiting for approval.</string>
+    <string name="subscription_error_purchase">The purchase didn\'t go through. You have not been charged.</string>
+    <string name="subscription_error_restore">Purchases couldn\'t be restored right now.</string>
+    <string name="subscription_error_none_found">No active subscription was found for this Google account.</string>
+
+    <!-- Settings -->
+    <string name="settings_reminders">Reminders</string>
+    <string name="settings_daily_reminder">Daily reminder</string>
+    <string name="settings_weekly_recap">Sunday week in review</string>
+    <string name="settings_weekly_recap_footer">A note on Sundays at 18:00 to look back at your week in Trends.</string>
+    <string name="settings_notifications_off">Notifications are turned off for Burnout Guard. You can allow them in your phone\'s settings.</string>
+    <string name="settings_open_notification_settings">Open notification settings</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_privacy_storage">Check-ins are stored only on this phone, in the app\'s private storage, and are left out of device backups.</string>
+    <string name="settings_share_insights">Share anonymous insights</string>
+    <string name="settings_what_would_be_shared">What would be shared</string>
+    <string name="settings_export">Export my data</string>
+    <string name="settings_delete">Delete all my data</string>
+    <string name="settings_privacy_footer">Anonymous insights are optional and off by default. They never include your name, your device, or individual check-ins.</string>
+    <string name="settings_delete_confirm">Delete every check-in from this phone? This can\'t be undone.</string>
+    <string name="settings_subscription">Subscription</string>
+    <string name="settings_manage_subscription">Manage subscription</string>
+    <string name="settings_redeem">Redeem a code</string>
+    <string name="settings_terms">Terms of use</string>
+    <string name="settings_privacy_policy">Privacy policy</string>
+    <string name="settings_team">Bring Burnout Guard to your team</string>
+    <string name="settings_team_subject">Burnout Guard for our team</string>
+    <string name="settings_team_footer">Team plans are being set up. Employers would only ever see group summaries from people who opt in, never anyone\'s own check-ins.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_our_story">Our story</string>
+    <string name="settings_sources">Sources</string>
+    <string name="settings_no_app">There\'s no app on this phone that can open this.</string>
+    <string name="settings_version">Version %1$s</string>
+
+    <!-- Anonymous insights -->
+    <string name="insights_title">Anonymous insights</string>
+    <string name="insights_intro">If you opt in, at most one summary like this is shared per week. It has no name, account, device identifier, location, or individual check-ins. Averages are rounded and counts are given as ranges.</string>
+    <string name="insights_field_title">Optional: your field</string>
+    <string name="insights_prefer_not">Prefer not to say</string>
+    <string name="insights_summary_title">This week\'s summary</string>
+    <string name="insights_week">Week</string>
+    <string name="insights_field">Field</string>
+    <string name="insights_not_shared">Not shared</string>
+    <string name="insights_check_ins">Check-ins</string>
+    <string name="insights_nothing_yet">Nothing would be shared yet. A week needs at least 4 check-ins.</string>
+    <string name="insights_on">Sharing is on.</string>
+    <string name="insights_off">Sharing is off. Nothing leaves this phone.</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_name">Reminders</string>
+    <string name="notification_channel_description">Your morning check-in, lunch break and weekly reminders.</string>
+    <string name="notification_morning_title">Morning check-in</string>
+    <string name="notification_morning_body">Five quick questions. About a minute.</string>
+    <string name="notification_lunch_title">Lunch break</string>
+    <string name="notification_lunch_body">Time to step away for a few minutes.</string>
+    <string name="notification_recap_title">Your week in review</string>
+    <string name="notification_recap_body">See how your week went in Trends.</string>
+    <string name="notification_trial_title">Your free trial ends in 2 days</string>
+    <string name="notification_trial_body">You can keep going or cancel in your subscription settings.</string>
+</resources>

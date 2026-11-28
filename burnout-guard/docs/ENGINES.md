@@ -101,7 +101,8 @@ Fit the chosen model on all of W (M1: fitM1(W); M0: m0(W), and alpha = beta = 0)
   M0 `sigma * sqrt(1 + (h - 1)*0.0625)`.
 - `expected = clamp(raw, 0, 100)`, `low = clamp(raw - Z80*sigmaH, 0, 100)`, `high = clamp(raw + Z80*sigmaH, 0, 100)`.
 - `pHeavier = 1 - Phi((T - raw) / sigma)` (one-step sigma, so distance in time alone never raises it).
-- `tag`: `likelyHeavier` if pHeavier >= 0.5; `possiblyHeavier` if 0.3 <= pHeavier < 0.5; else none.
+- `tag`: `likelyHeavier` if pHeavier >= 0.6; `possiblyHeavier` if 0.4 <= pHeavier < 0.6; else none.
+  (An ordinary day is about 0.25, so a tag means clearly above usual.)
 
 ### 1.6 Week
 - `expectedHeavierDays = sum of pHeavier` over the 7 targets (in order).

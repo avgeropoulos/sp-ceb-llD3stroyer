@@ -1,0 +1,20 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1536"
+    android:viewportHeight="1536">
+    <!-- The iOS icon (1024 x 1024) centred in the adaptive icon's 108dp canvas. -->
+    <group
+        android:translateX="256"
+        android:translateY="256">
+        <path
+            android:fillColor="#FFF6F6F1"
+            android:pathData="M512,180L772,260L772,520L692,710L512,850L332,710L252,520L252,260Z" />
+        <path
+            android:strokeColor="#FF29736B"
+            android:strokeWidth="34"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000"
+            android:pathData="M330,503C380,555 400,563 422,563C480,563 540,445 600,445C625,445 650,465 692,508" />
+    </group>
+</vector>

@@ -222,8 +222,8 @@ object OutlookEngine {
             }
             val p = 1.0 - EngineMath.phi((threshold - raw) / sigma)
             val tag = when {
-                p >= 0.5 -> DayTag.LIKELY_HEAVIER
-                p >= 0.3 -> DayTag.POSSIBLY_HEAVIER
+                p >= 0.6 -> DayTag.LIKELY_HEAVIER
+                p >= 0.4 -> DayTag.POSSIBLY_HEAVIER
                 else -> DayTag.NONE
             }
             OutlookDay(

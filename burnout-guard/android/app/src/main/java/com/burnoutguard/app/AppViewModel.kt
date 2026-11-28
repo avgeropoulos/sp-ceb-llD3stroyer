@@ -1,0 +1,287 @@
+package com.burnoutguard.app
+
+import android.content.ContentResolver
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.burnoutguard.app.data.AppSettings
+import com.burnoutguard.core.AnonymousWeeklyInsight
+import com.burnoutguard.core.BodySignal
+import com.burnoutguard.core.CheckIn
+import com.burnoutguard.core.DayKey
+import com.burnoutguard.core.Nudge
+import com.burnoutguard.core.Outlook
+import com.burnoutguard.core.OutlookEngine
+import com.burnoutguard.core.TrendAnalyzer
+import com.burnoutguard.core.TrendReport
+import com.burnoutguard.core.WhatIf
+import com.burnoutguard.core.WhatIfEngine
+import com.burnoutguard.core.WhatIfKind
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Days a week chosen on a What if screen. Null means "use the default". */
+data class DayChoice(val current: Int? = null, val target: Int? = null)
+
+/**
+ * App-wide state. All of it lives on this device: check-ins, nudges and the
+ * breathing log in Room, preferences in DataStore.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class AppViewModel(
+    private val container: AppContainer,
+    private val clock: () -> DayKey = { DayKey.today() },
+) : ViewModel() {
+
+    private val repository = container.checkInRepository
+    private val settingsRepository = container.settingsRepository
+
+    /** Null until the saved settings have been read. */
+    val settings: StateFlow<AppSettings?> = settingsRepository.settings
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+
+    /** Null until the saved check-ins have been read. */
+    val loadedCheckIns: StateFlow<List<CheckIn>?> = repository.observeCheckIns()
+        .catch {
+            _errorMessage.value = container.string(R.string.error_load)
+            emit(emptyList())
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val checkIns: StateFlow<List<CheckIn>> = loadedCheckIns.map { it.orEmpty() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val _today = MutableStateFlow(clock())
+    val today: StateFlow<DayKey> = _today.asStateFlow()
+
+    val report: StateFlow<TrendReport> = combine(checkIns, today) { list, day -> TrendAnalyzer.report(list, day) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, TrendAnalyzer.report(emptyList(), clock()))
+
+    val todaysCheckIn: StateFlow<CheckIn?> = combine(checkIns, today) { list, day -> list.lastOrNull { it.day == day } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val todaysNudge: StateFlow<Nudge?> = today.flatMapLatest { repository.observeNudge(it) }
+        .catch { emit(null) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val breathingDays: StateFlow<List<DayKey>> = repository.observeBreathingDays()
+        .catch { emit(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val outlook: StateFlow<Outlook> = combine(checkIns, today) { list, day -> OutlookEngine.outlook(list, day) }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, Outlook.NeedMoreData(0, 14, 14))
+
+    private val _whatIfChoices = MutableStateFlow<Map<WhatIfKind, DayChoice>>(emptyMap())
+    val whatIfChoices: StateFlow<Map<WhatIfKind, DayChoice>> = _whatIfChoices.asStateFlow()
+
+    /** The four What if results, keyed by kind. */
+    val whatIf: StateFlow<Map<WhatIfKind, WhatIf>> =
+        combine(checkIns, today, breathingDays, whatIfChoices) { list, day, breathing, choices ->
+            WhatIfKind.entries.associateWith { kind ->
+                val choice = choices[kind] ?: DayChoice()
+                when (kind) {
+                    WhatIfKind.LUNCH, WhatIfKind.BREATHING ->
+                        WhatIfEngine.habit(kind, list, day, breathing, choice.current, choice.target)
+                    WhatIfKind.DOWNTIME -> WhatIfEngine.downtime(list, day, choice.current, choice.target)
+                    WhatIfKind.SLEEP -> WhatIfEngine.sleep(list, day)
+                }
+            }
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** The exact summary that would be shared this week if the user opted in. */
+    val insightPreview: StateFlow<AnonymousWeeklyInsight?> =
+        combine(checkIns, today, settings) { list, day, saved ->
+            val field = saved?.professionalField.orEmpty()
+            AnonymousWeeklyInsight.build(list, day, field.ifEmpty { null })
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /**
+     * After onboarding, a user without a subscription does their first check-in
+     * and then sees Today with its nudge for the rest of this session. The
+     * paywall comes on the next launch or when they leave Today.
+     */
+    private val _firstCheckInGrace = MutableStateFlow(false)
+    val firstCheckInGrace: StateFlow<Boolean> = _firstCheckInGrace.asStateFlow()
+
+    fun endFirstCheckInGrace() {
+        _firstCheckInGrace.value = false
+    }
+
+    fun clearError() {
+        _errorMessage.value = null
+    }
+
+    fun refreshForNewDay() {
+        val now = clock()
+        if (now != _today.value) _today.value = now
+    }
+
+    fun saveCheckIn(
+        sleep: Int,
+        energy: Int,
+        mood: Int,
+        bodySignals: Set<BodySignal>,
+        hadDowntime: Boolean,
+        tookLunchBreak: Boolean?,
+        firstCheckIn: Boolean = false,
+    ) {
+        refreshForNewDay()
+        val day = _today.value
+        val checkIn = CheckIn(
+            day = day, sleep = sleep, energy = energy, mood = mood,
+            bodySignals = bodySignals, hadDowntime = hadDowntime, tookLunchBreak = tookLunchBreak,
+        )
+        if (firstCheckIn) _firstCheckInGrace.value = true
+        viewModelScope.launch {
+            try {
+                // One nudge per day: editing today's answers keeps the nudge already shown.
+                repository.saveCheckInAndPickNudge(checkIn, day)
+            } catch (_: Exception) {
+                _errorMessage.value = container.string(R.string.error_save)
+            }
+        }
+    }
+
+    /** The user finished all six breaths. */
+    fun recordBreathingSession() {
+        val day = clock()
+        viewModelScope.launch {
+            try {
+                repository.recordBreathingSession(day)
+            } catch (_: Exception) {
+                // The breathing log is a nice-to-have; nothing to tell the user.
+            }
+        }
+    }
+
+    fun deleteAllData() {
+        viewModelScope.launch {
+            try {
+                repository.deleteAll()
+            } catch (_: Exception) {
+                _errorMessage.value = container.string(R.string.error_delete)
+            }
+        }
+    }
+
+    /** Writes the JSON export to a file the user picked. */
+    fun exportData(resolver: ContentResolver, uri: Uri) {
+        viewModelScope.launch {
+            try {
+                val json = repository.exportJson()
+                withContext(Dispatchers.IO) {
+                    resolver.openOutputStream(uri, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                        ?: throw IOException("No output stream")
+                }
+            } catch (_: Exception) {
+                _errorMessage.value = container.string(R.string.error_export)
+            }
+        }
+    }
+
+    fun setWhatIfCurrent(kind: WhatIfKind, value: Int) {
+        _whatIfChoices.value = _whatIfChoices.value.toMutableMap().apply {
+            val old = this[kind] ?: DayChoice()
+            val current = value.coerceIn(0, 7)
+            // The aim is never below where you are now.
+            put(kind, DayChoice(current = current, target = old.target?.coerceAtLeast(current)))
+        }
+    }
+
+    fun setWhatIfTarget(kind: WhatIfKind, value: Int, currentShown: Int) {
+        _whatIfChoices.value = _whatIfChoices.value.toMutableMap().apply {
+            val old = this[kind] ?: DayChoice()
+            val current = old.current ?: currentShown
+            put(kind, DayChoice(current = current, target = value.coerceIn(0, 7).coerceAtLeast(current)))
+        }
+    }
+
+    // Settings
+
+    fun setShareAnonymousInsights(value: Boolean) = viewModelScope.launch { settingsRepository.setShareAnonymousInsights(value) }
+    fun setProfessionalField(value: String) = viewModelScope.launch { settingsRepository.setProfessionalField(value) }
+
+    fun completeOnboarding(wantsReminder: Boolean, hour: Int, minute: Int) {
+        viewModelScope.launch {
+            settingsRepository.setReminderTime(hour, minute)
+            val allowed = wantsReminder && container.reminderScheduler.canPostNotifications()
+            settingsRepository.setReminderEnabled(allowed)
+            if (allowed) container.reminderScheduler.scheduleMorningReminder(hour, minute)
+            settingsRepository.setHasOnboarded(true)
+        }
+    }
+
+    /** Returns false (and leaves the reminder off) when notifications aren't allowed. */
+    fun setReminderEnabled(enabled: Boolean): Boolean {
+        val scheduler = container.reminderScheduler
+        val allowed = !enabled || scheduler.canPostNotifications()
+        viewModelScope.launch {
+            settingsRepository.setReminderEnabled(enabled && allowed)
+            val saved = settingsRepository.current()
+            if (enabled && allowed) scheduler.scheduleMorningReminder(saved.reminderHour, saved.reminderMinute)
+            else scheduler.cancelMorningReminder()
+        }
+        return allowed
+    }
+
+    fun setReminderTime(hour: Int, minute: Int) {
+        viewModelScope.launch {
+            settingsRepository.setReminderTime(hour, minute)
+            if (settingsRepository.current().reminderEnabled) {
+                container.reminderScheduler.scheduleMorningReminder(hour, minute)
+            }
+        }
+    }
+
+    fun setWeeklyRecapEnabled(enabled: Boolean): Boolean {
+        val scheduler = container.reminderScheduler
+        val allowed = !enabled || scheduler.canPostNotifications()
+        viewModelScope.launch {
+            settingsRepository.setWeeklyRecapEnabled(enabled && allowed)
+            if (enabled && allowed) scheduler.scheduleWeeklyRecap() else scheduler.cancelWeeklyRecap()
+        }
+        return allowed
+    }
+
+    /** Re-creates any reminder jobs that are missing (for example after the app was updated). */
+    fun syncReminders() {
+        viewModelScope.launch {
+            try {
+                container.reminderScheduler.sync(settingsRepository.current())
+            } catch (_: IllegalStateException) {
+                // WorkManager isn't available (only in some test setups).
+            }
+        }
+    }
+
+    /** One reminder at 12:30 today. False if it's past 12:30 or notifications are off. */
+    fun scheduleLunchReminder(): Boolean = container.reminderScheduler.scheduleLunchReminder()
+
+    companion object {
+        fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
+            initializer { AppViewModel(container) }
+        }
+    }
+}

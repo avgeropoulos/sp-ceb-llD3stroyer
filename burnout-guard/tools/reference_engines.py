@@ -268,7 +268,7 @@ def outlook(checkins, today):
             raw = avg
             sigma_h = sigma * math.sqrt(1.0 + (h - 1) * 0.0625)
         p = 1.0 - Phi((T - raw) / sigma)
-        tag = 'likelyHeavier' if p >= 0.5 else ('possiblyHeavier' if p >= 0.3 else 'none')
+        tag = 'likelyHeavier' if p >= 0.6 else ('possiblyHeavier' if p >= 0.4 else 'none')
         days_out.append({
             'day': target.isoformat(), 'h': h,
             'expected': clamp(raw, 0.0, 100.0),

@@ -228,7 +228,7 @@ public enum OutlookEngine {
                 sigmaH = sigma * (1.0 + Double(h - 1) * 0.0625).squareRoot()
             }
             let p = 1.0 - EngineMath.normalCDF((threshold - raw) / sigma)
-            let tag: DayTag = p >= 0.5 ? .likelyHeavier : (p >= 0.3 ? .possiblyHeavier : .none)
+            let tag: DayTag = p >= 0.6 ? .likelyHeavier : (p >= 0.4 ? .possiblyHeavier : .none)
             return OutlookDay(
                 day: target, horizon: h,
                 expected: EngineMath.clamp(raw, 0, 100),

@@ -1,0 +1,349 @@
+package com.burnoutguard.app.ui
+
+import android.app.Activity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.burnoutguard.app.AppLinks
+import com.burnoutguard.app.AppViewModel
+import com.burnoutguard.app.BuildConfig
+import com.burnoutguard.app.DayChoice
+import com.burnoutguard.app.R
+import com.burnoutguard.app.billing.SubscriptionManager
+import com.burnoutguard.app.ui.screens.ArticleScreen
+import com.burnoutguard.app.ui.screens.BreathingScreen
+import com.burnoutguard.app.ui.screens.CheckInAnswers
+import com.burnoutguard.app.ui.screens.CheckInFlowScreen
+import com.burnoutguard.app.ui.screens.FounderStoryScreen
+import com.burnoutguard.app.ui.screens.HowItWorksScreen
+import com.burnoutguard.app.ui.screens.InsightsPreviewScreen
+import com.burnoutguard.app.ui.screens.LibraryScreen
+import com.burnoutguard.app.ui.screens.OnboardingScreen
+import com.burnoutguard.app.ui.screens.OutlookScreen
+import com.burnoutguard.app.ui.screens.PaywallScreen
+import com.burnoutguard.app.ui.screens.SettingsScreen
+import com.burnoutguard.app.ui.screens.SourcesScreen
+import com.burnoutguard.app.ui.screens.TodayScreen
+import com.burnoutguard.app.ui.screens.TrendsScreen
+import com.burnoutguard.app.ui.screens.WhatIfScreen
+import com.burnoutguard.app.ui.screens.openUrl
+import com.burnoutguard.app.ui.theme.Burnout
+import com.burnoutguard.core.WhatIfKind
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+object Routes {
+    const val TODAY = "today"
+    const val TRENDS = "trends"
+    const val OUTLOOK = "outlook"
+    const val LIBRARY = "library"
+    const val SETTINGS = "settings"
+    const val CHECK_IN = "checkin"
+    const val BREATHING = "breathing"
+    const val ARTICLE = "article/{id}"
+    const val SOURCES = "sources?entry={entry}"
+    const val HOW_IT_WORKS = "how-it-works"
+    const val WHAT_IF = "whatif/{kind}"
+    const val INSIGHTS = "insights"
+    const val STORY = "story"
+
+    fun article(id: String) = "article/$id"
+    fun sources(entry: String? = null) = if (entry == null) "sources" else "sources?entry=$entry"
+    fun whatIf(kind: WhatIfKind) = "whatif/${kind.name}"
+}
+
+private data class Tab(val route: String, val label: Int, val icon: Int)
+
+private val TABS = listOf(
+    Tab(Routes.TODAY, R.string.tab_today, R.drawable.ic_today),
+    Tab(Routes.TRENDS, R.string.tab_trends, R.drawable.ic_trends),
+    Tab(Routes.OUTLOOK, R.string.tab_outlook, R.drawable.ic_outlook),
+    Tab(Routes.LIBRARY, R.string.tab_library, R.drawable.ic_library),
+    Tab(Routes.SETTINGS, R.string.tab_settings, R.drawable.ic_settings),
+)
+
+/**
+ * Root routing (PRODUCT-v2 "Revenue and retention" 1): not onboarded goes to
+ * onboarding; no access and no check-ins goes to the first check-in, then
+ * Today for that session; no access otherwise goes to the paywall; access
+ * goes to the tabs.
+ */
+@Composable
+fun BurnoutGuardApp(viewModel: AppViewModel, subscriptions: SubscriptionManager, openRequests: StateFlow<String?>, onOpenHandled: () -> Unit) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val checkIns by viewModel.loadedCheckIns.collectAsStateWithLifecycle()
+    val hasAccess by subscriptions.hasAccess.collectAsStateWithLifecycle()
+    val isLoading by subscriptions.isLoading.collectAsStateWithLifecycle()
+    val grace by viewModel.firstCheckInGrace.collectAsStateWithLifecycle()
+
+    val saved = settings
+    val loaded = checkIns
+    when {
+        saved == null || loaded == null -> Loading()
+        !saved.hasOnboarded -> OnboardingScreen { wants, allowed, hour, minute ->
+            viewModel.completeOnboarding(wants && allowed, hour, minute)
+        }
+        isLoading -> Loading()
+        hasAccess || grace -> MainTabs(viewModel, subscriptions, openRequests, onOpenHandled, firstSession = !hasAccess)
+        loaded.isEmpty() -> CheckInFlowScreen(existing = null, canCancel = false, onCancel = {}) { answers ->
+            viewModel.save(answers, firstCheckIn = true)
+        }
+        else -> Paywall(subscriptions, onBack = null)
+    }
+}
+
+fun AppViewModel.save(answers: CheckInAnswers, firstCheckIn: Boolean = false) = saveCheckIn(
+    sleep = answers.sleep,
+    energy = answers.energy,
+    mood = answers.mood,
+    bodySignals = answers.bodySignals,
+    hadDowntime = answers.hadDowntime,
+    tookLunchBreak = answers.tookLunchBreak,
+    firstCheckIn = firstCheckIn,
+)
+
+@Composable
+private fun Loading() {
+    val description = stringResource(R.string.loading)
+    Box(Modifier.fillMaxSize().background(Burnout.colors.background), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(Modifier.semantics { contentDescription = description }, color = Burnout.colors.accent)
+    }
+}
+
+@Composable
+private fun Paywall(subscriptions: SubscriptionManager, onBack: (() -> Unit)?) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val plans by subscriptions.plans.collectAsStateWithLifecycle()
+    val purchasing by subscriptions.isPurchasing.collectAsStateWithLifecycle()
+    val error by subscriptions.errorMessage.collectAsStateWithLifecycle()
+    PaywallScreen(
+        plans = plans,
+        isPurchasing = purchasing,
+        errorMessage = error,
+        showDebugBypass = BuildConfig.DEBUG,
+        onPurchase = { id -> (context as? Activity)?.let { subscriptions.purchase(it, id) } },
+        onReload = { scope.launch { subscriptions.loadProducts() } },
+        onRestore = { scope.launch { subscriptions.restore() } },
+        onOpenTerms = { openUrl(context, AppLinks.TERMS) },
+        onOpenPrivacy = { openUrl(context, AppLinks.PRIVACY) },
+        onDebugBypass = { subscriptions.setDebugBypass(true) },
+        onDismissError = subscriptions::clearError,
+        onBack = onBack,
+    )
+}
+
+@Composable
+private fun MainTabs(
+    viewModel: AppViewModel,
+    subscriptions: SubscriptionManager,
+    openRequests: StateFlow<String?>,
+    onOpenHandled: () -> Unit,
+    firstSession: Boolean,
+) {
+    val nav = rememberNavController()
+    val backStack by nav.currentBackStackEntryAsState()
+    val route = backStack?.destination?.route
+    val showBar = TABS.any { it.route == route }
+    val openRequest by openRequests.collectAsStateWithLifecycle()
+
+    LaunchedEffect(openRequest) {
+        if (openRequest == Routes.TRENDS) {
+            nav.selectTab(Routes.TRENDS)
+            onOpenHandled()
+        }
+    }
+    // First session without a subscription: leaving Today ends the free look.
+    LaunchedEffect(route, firstSession) {
+        if (firstSession && route != null && route != Routes.TODAY && route != Routes.CHECK_IN && route != Routes.BREATHING) {
+            viewModel.endFirstCheckInGrace()
+        }
+    }
+
+    Scaffold(
+        containerColor = Burnout.colors.background,
+        contentWindowInsets = WindowInsets(0),
+        bottomBar = {
+            if (showBar) {
+                NavigationBar(containerColor = Burnout.colors.card) {
+                    TABS.forEach { tab ->
+                        NavigationBarItem(
+                            selected = route == tab.route,
+                            onClick = { nav.selectTab(tab.route) },
+                            icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                            label = { Text(stringResource(tab.label), maxLines = 1) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Burnout.colors.accent,
+                                selectedTextColor = Burnout.colors.accent,
+                                indicatorColor = Burnout.colors.accent.copy(alpha = 0.15f),
+                                unselectedIconColor = Burnout.colors.secondaryText,
+                                unselectedTextColor = Burnout.colors.secondaryText,
+                            ),
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = nav,
+            startDestination = Routes.TODAY,
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+        ) {
+            composable(Routes.TODAY) {
+                val today by viewModel.today.collectAsStateWithLifecycle()
+                val checkIn by viewModel.todaysCheckIn.collectAsStateWithLifecycle()
+                val nudge by viewModel.todaysNudge.collectAsStateWithLifecycle()
+                val report by viewModel.report.collectAsStateWithLifecycle()
+                val outlook by viewModel.outlook.collectAsStateWithLifecycle()
+                val error by viewModel.errorMessage.collectAsStateWithLifecycle()
+                TodayScreen(
+                    today = today,
+                    checkIn = checkIn,
+                    nudge = nudge,
+                    streak = report.checkInStreak,
+                    outlook = outlook,
+                    errorMessage = error,
+                    onDismissError = viewModel::clearError,
+                    onStartCheckIn = { nav.navigate(Routes.CHECK_IN) },
+                    onStartBreathing = { nav.navigate(Routes.BREATHING) },
+                    onScheduleLunch = viewModel::scheduleLunchReminder,
+                )
+            }
+            composable(Routes.CHECK_IN) {
+                val existing by viewModel.todaysCheckIn.collectAsStateWithLifecycle()
+                CheckInFlowScreen(existing = existing, canCancel = true, onCancel = { nav.popBackStack() }) { answers ->
+                    viewModel.save(answers)
+                    nav.popBackStack()
+                }
+            }
+            composable(Routes.BREATHING) {
+                BreathingScreen(
+                    onFinishedAllBreaths = viewModel::recordBreathingSession,
+                    onClose = { nav.popBackStack() },
+                )
+            }
+            composable(Routes.TRENDS) {
+                val checkIns by viewModel.checkIns.collectAsStateWithLifecycle()
+                val today by viewModel.today.collectAsStateWithLifecycle()
+                val report by viewModel.report.collectAsStateWithLifecycle()
+                TrendsScreen(checkIns, today, report)
+            }
+            composable(Routes.OUTLOOK) {
+                val outlook by viewModel.outlook.collectAsStateWithLifecycle()
+                val settings by viewModel.settings.collectAsStateWithLifecycle()
+                OutlookScreen(
+                    outlook = outlook,
+                    savedField = settings?.professionalField.orEmpty(),
+                    onHowItWorks = { nav.navigate(Routes.HOW_IT_WORKS) },
+                    onOpenWhatIf = { nav.navigate(Routes.whatIf(it)) },
+                    onOpenSource = { nav.navigate(Routes.sources(it)) },
+                )
+            }
+            composable(Routes.HOW_IT_WORKS) { HowItWorksScreen(onBack = { nav.popBackStack() }) }
+            composable(Routes.WHAT_IF, arguments = listOf(navArgument("kind") { type = NavType.StringType })) { entry ->
+                val kind = WhatIfKind.entries.firstOrNull { it.name == entry.arguments?.getString("kind") } ?: WhatIfKind.LUNCH
+                val results by viewModel.whatIf.collectAsStateWithLifecycle()
+                val choices by viewModel.whatIfChoices.collectAsStateWithLifecycle()
+                WhatIfScreen(
+                    kind = kind,
+                    result = results[kind],
+                    choice = choices[kind] ?: DayChoice(),
+                    onCurrentChange = { viewModel.setWhatIfCurrent(kind, it) },
+                    onTargetChange = { value, current -> viewModel.setWhatIfTarget(kind, value, current) },
+                    onOpenSource = { nav.navigate(Routes.sources(it)) },
+                    onBack = { nav.popBackStack() },
+                )
+            }
+            composable(Routes.LIBRARY) {
+                LibraryScreen(
+                    onOpenArticle = { nav.navigate(Routes.article(it)) },
+                    onOpenSource = { nav.navigate(Routes.sources(it)) },
+                )
+            }
+            composable(Routes.ARTICLE, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
+                ArticleScreen(entry.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() })
+            }
+            composable(
+                Routes.SOURCES,
+                arguments = listOf(navArgument("entry") { type = NavType.StringType; nullable = true; defaultValue = null }),
+            ) { entry ->
+                SourcesScreen(entry.arguments?.getString("entry"), onBack = { nav.popBackStack() })
+            }
+            composable(Routes.SETTINGS) {
+                val settings by viewModel.settings.collectAsStateWithLifecycle()
+                val subscriptionError by subscriptions.errorMessage.collectAsStateWithLifecycle()
+                val scope = rememberCoroutineScope()
+                val context = LocalContext.current
+                settings?.let { saved ->
+                    SettingsScreen(
+                        settings = saved,
+                        onSetReminderEnabled = viewModel::setReminderEnabled,
+                        onSetReminderTime = viewModel::setReminderTime,
+                        onSetWeeklyRecap = viewModel::setWeeklyRecapEnabled,
+                        onSetShareInsights = { viewModel.setShareAnonymousInsights(it) },
+                        onOpenInsights = { nav.navigate(Routes.INSIGHTS) },
+                        onExport = { uri -> viewModel.exportData(context.contentResolver, uri) },
+                        onDeleteAll = viewModel::deleteAllData,
+                        onRestore = { scope.launch { subscriptions.restore() } },
+                        subscriptionError = subscriptionError,
+                        onDismissSubscriptionError = subscriptions::clearError,
+                        onOpenStory = { nav.navigate(Routes.STORY) },
+                        onOpenSources = { nav.navigate(Routes.sources()) },
+                    )
+                }
+            }
+            composable(Routes.INSIGHTS) {
+                val settings by viewModel.settings.collectAsStateWithLifecycle()
+                val insight by viewModel.insightPreview.collectAsStateWithLifecycle()
+                settings?.let { saved ->
+                    InsightsPreviewScreen(
+                        settings = saved,
+                        insight = insight,
+                        onSetField = { viewModel.setProfessionalField(it) },
+                        onBack = { nav.popBackStack() },
+                    )
+                }
+            }
+            composable(Routes.STORY) { FounderStoryScreen(onBack = { nav.popBackStack() }) }
+        }
+    }
+}
+
+private fun NavHostController.selectTab(route: String) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
