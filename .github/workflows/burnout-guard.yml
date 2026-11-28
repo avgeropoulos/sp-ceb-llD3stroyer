@@ -28,18 +28,28 @@ jobs:
         run: swift test
 
   evidence:
-    name: Evidence and shared test cases are up to date
+    name: Content and shared test cases are up to date
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Generated evidence files match evidence.json
+      - run: pip install cryptography
+      - name: Built-in content matches content/ and evidence/
         working-directory: burnout-guard
-        run: python3 tools/generate_evidence.py --check
+        run: python3 tools/build_content.py --check
       - name: Shared engine cases match the reference
         working-directory: burnout-guard
         run: |
           python3 tools/reference_engines.py --write-golden
           git diff --exit-code evidence/golden/engine_cases.json
+
+  core-tests-macos:
+    name: Core logic tests (macOS, with signature checks)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run tests
+        working-directory: burnout-guard
+        run: swift test
 
   ios-build:
     name: Build iOS app

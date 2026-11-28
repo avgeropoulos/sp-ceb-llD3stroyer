@@ -24,6 +24,7 @@ struct BurnoutGuardApp: App {
     private let notificationRouter = NotificationRouter()
     @State private var model = AppModel()
     @State private var subscriptions = SubscriptionManager()
+    @State private var content = ContentUpdater()
 
     init() {
         UNUserNotificationCenter.current().delegate = notificationRouter
@@ -34,6 +35,7 @@ struct BurnoutGuardApp: App {
             RootView()
                 .environment(model)
                 .environment(subscriptions)
+                .environment(content)
                 .tint(Theme.accent)
         }
     }
@@ -42,6 +44,7 @@ struct BurnoutGuardApp: App {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(SubscriptionManager.self) private var subscriptions
+    @Environment(ContentUpdater.self) private var content
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -59,11 +62,14 @@ struct RootView: View {
                 PaywallView()
             }
         }
+        // Rebuild the screens when newer content arrives, so they show it at once.
+        .id(content.version)
         .animation(.default, value: model.hasOnboarded)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 model.refreshForNewDay()
                 Task { await subscriptions.refreshEntitlement() }
+                Task { await content.checkIfDue() }
             }
         }
     }

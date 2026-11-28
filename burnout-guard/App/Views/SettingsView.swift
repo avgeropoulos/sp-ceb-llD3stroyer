@@ -12,6 +12,9 @@ struct SettingsView: View {
     @State private var showingManage = false
     @State private var reminderDenied = false
     @State private var showingRedeem = false
+    @Environment(ContentUpdater.self) private var content
+    @State private var contentMessage: String?
+    @State private var checkingContent = false
 
     var body: some View {
         @Bindable var model = model
@@ -31,7 +34,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Label("Check-ins are stored only on this phone, in a file that is encrypted while the phone is locked and left out of iCloud backups.", systemImage: "lock.shield")
+                    Label("Check-ins are stored only on this phone, in a file that is encrypted while the phone is locked and left out of iCloud backups. The app downloads updates to its research and articles. It never sends your check-ins or anything about you.", systemImage: "lock.shield")
                         .font(.footnote)
                     Toggle("Share anonymous insights", isOn: $model.shareAnonymousInsights)
                     NavigationLink("What would be shared") { InsightsPreviewView() }
@@ -65,6 +68,37 @@ struct SettingsView: View {
                 Section("About") {
                     NavigationLink("Our story") { FounderStoryView() }
                     NavigationLink("Sources") { SourcesView() }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Content version \(content.version)")
+                        if let checked = content.lastChecked {
+                            Text("Checked \(checked.formatted(.relative(presentation: .named)))")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        if let contentMessage {
+                            Text(contentMessage)
+                                .font(.footnote)
+                                .foregroundStyle(Theme.accent)
+                        }
+                    }
+                    Button(checkingContent ? "Checking..." : "Check for updates") {
+                        checkingContent = true
+                        Task {
+                            switch await content.check() {
+                            case .updated: contentMessage = "Updated to the latest research and articles."
+                            case .alreadyLatest: contentMessage = "You have the latest content."
+                            case .failed: contentMessage = "Couldn't check right now. Try again later."
+                            }
+                            checkingContent = false
+                        }
+                    }
+                    .disabled(checkingContent)
+                    if let update = content.appUpdate {
+                        Link("\(update.message) Update in the App Store", destination: update.storeURL)
+                    } else {
+                        Text("App version \(ContentUpdater.installedVersion)")
+                            .foregroundStyle(.secondary)
+                    }
                     WellnessDisclaimer()
                     SupportResources()
                 }

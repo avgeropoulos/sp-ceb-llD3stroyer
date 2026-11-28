@@ -2,12 +2,24 @@ import SwiftUI
 
 struct HomeView: View {
     @Environment(AppModel.self) private var model
+    @Environment(ContentUpdater.self) private var content
     @State private var showingCheckIn = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    if let update = content.appUpdate {
+                        HStack {
+                            Text(update.message)
+                                .font(.subheadline)
+                            Spacer()
+                            Link("Update", destination: update.storeURL)
+                                .font(.subheadline.weight(.semibold))
+                        }
+                        .card()
+                    }
+
                     Text(model.today.date().formatted(.dateTime.weekday(.wide).month().day()))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)

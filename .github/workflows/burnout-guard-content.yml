@@ -1,0 +1,55 @@
+name: Burnout Guard (publish content)
+
+# Signs content.json and publishes it to GitHub Pages, where both apps look for
+# updates (ContentConfig.url). Runs when content changes on the default branch,
+# or by hand from the Actions tab.
+#
+# One-time setup (see burnout-guard/docs/CONTENT-UPDATES.md):
+#   1. Add the repository secret CONTENT_SIGNING_KEY (the private key, PEM text).
+#   2. Settings > Pages > Build and deployment > Source: GitHub Actions.
+
+on:
+  push:
+    branches: [master, main]
+    paths:
+      - "burnout-guard/content/**"
+      - "burnout-guard/evidence/evidence.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: burnout-guard-content
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install cryptography
+      - name: Check the content and the copies built into the apps
+        working-directory: burnout-guard
+        run: python3 tools/build_content.py --check
+      - name: Sign
+        working-directory: burnout-guard
+        env:
+          CONTENT_SIGNING_KEY: ${{ secrets.CONTENT_SIGNING_KEY }}
+        run: |
+          if [ -z "$CONTENT_SIGNING_KEY" ]; then
+            echo "::error::Add the CONTENT_SIGNING_KEY secret first (see docs/CONTENT-UPDATES.md)."
+            exit 1
+          fi
+          python3 tools/build_content.py --publish ../site/content/v1
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

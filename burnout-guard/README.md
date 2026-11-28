@@ -41,30 +41,36 @@ no diagnosis, and has no symptom checker.
 
 ## Before you ship: things only you can do
 
-1. **Founder details.** `Sources/BurnoutGuardCore/FounderProfile.swift` holds a
+1. **Founder details.** `content/founder.json` holds a
    placeholder name ("Dr. Founder Name") and a placeholder founder story.
    Replace both with the real ones.
-2. **Article review.** The articles in `Sources/BurnoutGuardCore/Articles.swift`
+2. **Article review.** The articles in `content/articles.json`
    are drafts. The physician whose name goes on them needs to read, correct and
    approve each one.
-3. **Terms and privacy links.** `App/AppLinks.swift` points at example.com.
+3. **Terms and privacy links.** `content/links.json` points at example.com.
    Apple requires real pages for a subscription app.
 4. **App Store Connect.** Create the two subscriptions with these exact IDs, in
    one subscription group, each with a 1-week free introductory offer:
    `com.burnoutguard.app.monthly` ($9.99) and `com.burnoutguard.app.yearly` ($99).
    Change the bundle ID `com.burnoutguard.app` if you register a different one.
-5. **Team plans email.** `teamsEmail` in `App/AppLinks.swift` is a placeholder.
+5. **Team plans email.** `teamsEmail` in `content/links.json` is a placeholder.
 6. **Anonymous insights server.** There is no server yet, so nothing is ever
    uploaded, even for users who opt in. To switch it on, set
    `insightsEndpoint` in `App/AppLinks.swift` to a URL that accepts the JSON
    shown on the app's "What would be shared" screen.
 
+## Updating without a store release
+
+Research, articles, the founder's story, links and the "new version" message
+can be updated without shipping a new app. See `docs/CONTENT-UPDATES.md` for the
+one-time setup (a signing key secret and GitHub Pages) and how to publish.
+
 ## Where the numbers come from
 
 - `evidence/evidence.json` lists every published finding the app can show, with
   its citation, who was studied, the type of study, and whether the study can
-  support cause-and-effect wording. Run `python3 tools/generate_evidence.py`
-  after editing it; that rewrites the Swift and Kotlin tables and refuses
+  support cause-and-effect wording. Run `python3 tools/build_content.py --bump`
+  after editing it; that rebuilds the content file both apps carry and refuses
   wording that overclaims.
 - `docs/ENGINES.md` is the exact math for the Outlook and What if.
   `tools/reference_engines.py` implements it, and

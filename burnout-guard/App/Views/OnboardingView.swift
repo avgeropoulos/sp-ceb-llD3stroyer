@@ -53,6 +53,7 @@ struct OnboardingView: View {
     private var privacy: some View {
         OnboardingPage(symbol: "lock.shield", title: "Private by design") {
             Label("Your check-ins stay on this phone. No account, no cloud sync.", systemImage: "iphone")
+            Label("The app downloads updates to its research and articles, and never sends anything about you.", systemImage: "arrow.down.circle")
             Label("Anonymous, aggregated insights are optional and off unless you turn them on.", systemImage: "hand.raised")
             Label("You can export or delete everything at any time.", systemImage: "trash")
             WellnessDisclaimer()
