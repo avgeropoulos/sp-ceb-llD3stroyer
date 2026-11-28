@@ -1,0 +1,14 @@
+{
+ "note": "Newest app versions in the stores. The iOS app shows an update banner when it is older than latest; Android uses Google Play in-app updates.",
+ "ios": {
+  "latest": "1.0",
+  "minimum": "1.0",
+  "storeUrl": "https://apps.apple.com/app/idEDIT_ME"
+ },
+ "android": {
+  "latest": "1.0",
+  "minimum": "1.0",
+  "storeUrl": "https://play.google.com/store/apps/details?id=com.burnoutguard.app"
+ },
+ "message": "A new version of Burnout Guard is available."
+}

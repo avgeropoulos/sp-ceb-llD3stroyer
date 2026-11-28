@@ -1,0 +1,21 @@
+{
+ "note": "EDIT ME: placeholder founder name and story. Replace before shipping.",
+ "name": "Dr. Founder Name",
+ "credentials": "MD, Internal Medicine",
+ "story": [
+  {
+   "title": "Built by a physician who has been there",
+   "paragraphs": [
+    "I'm an internal medicine physician. For years I told patients to rest, while running on four hours of sleep and skipped lunches myself.",
+    "I didn't notice how depleted I was until it had been building for months. Looking back, the signs were small and daily, and easy to explain away one at a time."
+   ]
+  },
+  {
+   "title": "Why Burnout Guard exists",
+   "paragraphs": [
+    "I wanted something simple: a one-minute morning check-in that notices the slow drift I couldn't see in myself, and says so kindly.",
+    "Burnout Guard doesn't diagnose or treat anything. It helps you see your own patterns and nudges you toward a pause before you need one badly."
+   ]
+  }
+ ]
+}
