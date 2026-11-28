@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - "burnout-guard/**"
+      - "!burnout-guard/android/**"
       - ".github/workflows/burnout-guard.yml"
   pull_request:
     paths:
       - "burnout-guard/**"
+      - "!burnout-guard/android/**"
       - ".github/workflows/burnout-guard.yml"
   workflow_dispatch:
 

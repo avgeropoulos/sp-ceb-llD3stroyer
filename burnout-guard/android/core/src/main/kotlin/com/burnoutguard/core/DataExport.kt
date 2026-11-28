@@ -1,0 +1,88 @@
+package com.burnoutguard.core
+
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+
+/** The one nudge that was shown on a given day. */
+data class DailyNudge(val day: DayKey, val nudge: Nudge)
+
+/**
+ * Everything the app keeps about a user: their check-ins and the nudge shown
+ * each day. This is a plain value held in memory. Saving it on the phone is
+ * the app's job, not core's.
+ *
+ * The functions below spell out the rules the iOS app's store follows, so the
+ * Android store can follow the same ones: one check-in per day, one nudge per
+ * day, both kept oldest first.
+ */
+data class StoredData(
+    val version: Int = 1,
+    val checkIns: List<CheckIn> = emptyList(),
+    val nudges: List<DailyNudge> = emptyList(),
+) {
+    /** Adds the check-in, replacing any existing one for the same day. */
+    fun saving(checkIn: CheckIn): StoredData =
+        copy(checkIns = (checkIns.filter { it.day != checkIn.day } + checkIn).sortedBy { it.day })
+
+    /** Records [nudge] as the one shown on [day], replacing any earlier one for that day. */
+    fun settingNudge(nudge: Nudge, day: DayKey): StoredData =
+        copy(nudges = (nudges.filter { it.day != day } + DailyNudge(day, nudge)).sortedBy { it.day })
+
+    /** The nudge shown on [day], if there was one. */
+    fun nudgeOn(day: DayKey): Nudge? = nudges.firstOrNull { it.day == day }?.nudge
+
+    /** IDs of nudges shown in the [days] days before [day]. [day] itself is not included. */
+    fun recentNudgeIds(before: DayKey, days: Int = 3): List<String> =
+        nudges.filter { before.daysSince(it.day) in 1..days }.map { it.nudge.id }
+}
+
+/** The user's full data as JSON, for the "Export my data" option. */
+object DataExport {
+
+    /**
+     * Same shape as the iOS export:
+     *
+     *     {"version":1,"checkIns":[...],"nudges":[...]}
+     *
+     * Each check-in has `bodySignals`, `day` ("yyyy-MM-dd"), `energy`,
+     * `hadDowntime`, `mood`, `recordedAt` (ISO-8601, UTC, whole seconds) and
+     * `sleep`. Each nudge entry has `day` and `nudge`, and the nudge has
+     * `action`, `body`, `id`, `reason`, `showsSupport` and `title`.
+     *
+     * Check-ins and nudges are written oldest first and keys in alphabetical
+     * order, so the same data always gives the same text. An empty list is
+     * written as `[]`.
+     */
+    fun toJson(data: StoredData): String = Json.pretty(
+        mapOf(
+            "version" to data.version,
+            "checkIns" to data.checkIns.sortedBy { it.day }.map(::checkInValue),
+            "nudges" to data.nudges.sortedBy { it.day }.map(::dailyNudgeValue),
+        )
+    )
+
+    fun toJson(checkIns: List<CheckIn>, nudges: List<DailyNudge>): String =
+        toJson(StoredData(checkIns = checkIns, nudges = nudges))
+
+    private fun checkInValue(checkIn: CheckIn): Map<String, Any> = mapOf(
+        "day" to checkIn.day.toString(),
+        "sleep" to checkIn.sleep,
+        "energy" to checkIn.energy,
+        "mood" to checkIn.mood,
+        "bodySignals" to checkIn.bodySignals.sorted().map { it.rawValue },
+        "hadDowntime" to checkIn.hadDowntime,
+        "recordedAt" to DateTimeFormatter.ISO_INSTANT.format(checkIn.recordedAt.truncatedTo(ChronoUnit.SECONDS)),
+    )
+
+    private fun dailyNudgeValue(entry: DailyNudge): Map<String, Any> = mapOf(
+        "day" to entry.day.toString(),
+        "nudge" to mapOf(
+            "id" to entry.nudge.id,
+            "title" to entry.nudge.title,
+            "body" to entry.nudge.body,
+            "reason" to entry.nudge.reason,
+            "action" to entry.nudge.action.rawValue,
+            "showsSupport" to entry.nudge.showsSupport,
+        ),
+    )
+}
