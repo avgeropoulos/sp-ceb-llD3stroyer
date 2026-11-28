@@ -16,6 +16,9 @@ import android.widget.ScrollView
 import com.bouzouki.core.NoteNames
 import com.bouzouki.core.song.Articulation
 import com.bouzouki.core.song.Beats
+import com.bouzouki.core.song.Meter
+import com.bouzouki.core.song.ScoreGrid
+import com.bouzouki.core.song.Stroke
 import com.bouzouki.core.song.SongAnalysis
 import com.bouzouki.core.song.SongNote
 import kotlin.math.abs
@@ -37,6 +40,8 @@ import kotlin.math.roundToInt
  * the reader has just scrolled it. Tap a note to play it, or anywhere else to go there.
  * Stretches without bouzouki fold into one short row. A pasted tab's notes that weren't heard
  * in the recording show faint, and those heard at another pitch marked ([unheard], [offPitch]).
+ * Each course's numbers are in its own colour ([ScoreLook], [coloured]), with the tuning's legend in the header,
+ * and the pick's direction is under each picked note ([showStrokes]: ⊓ down, V up, by the song's [meter]).
  */
 class TabSheetView(context: Context) : View(context) {
     var song: SongAnalysis? = null
@@ -57,6 +62,15 @@ class TabSheetView(context: Context) : View(context) {
         set(v) { if (v != field) { field = v; relayout() } }
     /** Notes of the song (by index) marked "?": a pasted tab's notes heard only at another pitch (a wrong fret?). Set before [song]. */
     var offPitch: Set<Int> = emptySet()
+        set(v) { if (v != field) { field = v; relayout() } }
+    /** The song's metre: where the pick goes down (each bar starts down). */
+    var meter = Meter.FOUR_FOUR
+        set(v) { if (v != field) { field = v; relayout() } }
+    /** The pick's direction under each picked note. */
+    var showStrokes = true
+        set(v) { if (v != field) { field = v; relayout() } }
+    /** Each course in its own colour. */
+    var coloured = true
         set(v) { if (v != field) { field = v; relayout() } }
     /** Called with a note's index when it's tapped. */
     var onNoteTap: ((Int) -> Unit)? = null
@@ -83,6 +97,9 @@ class TabSheetView(context: Context) : View(context) {
     private var titleShown = ""
     private var subtitle = ""
     private var legend = ""                  // the articulation marks the song uses, explained
+    private var strokes: List<Stroke?> = emptyList()
+    private var numPaints = arrayOf<Paint>()  // each course's fret numbers (its colour, or ink)
+    private var namePaints = arrayOf<Paint>() // and its name in front of the staff
     private var headerHeight = 0f
     private var totalHeight = 0f
     private var layoutWidth = -1
@@ -157,6 +174,10 @@ class TabSheetView(context: Context) : View(context) {
     }
     private val slidePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink(0xE0); strokeWidth = 1.6f * dp; strokeCap = Paint.Cap.ROUND }
     private val slideLitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GOLD_DARK; strokeWidth = 2f * dp; strokeCap = Paint.Cap.ROUND }
+    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ink(0xB0); style = Paint.Style.STROKE; strokeWidth = 1.2f * dp; strokeJoin = Paint.Join.MITER
+    }
+    private val strokeLitPaint = Paint(strokePaint).apply { color = GOLD_DARK; strokeWidth = 1.6f * dp }
     private val tremoloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; strokeWidth = 1.5f * dp; strokeCap = Paint.Cap.ROUND }
     private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = GREEK_RED; textSize = 10.5f * dp; textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC)
@@ -217,6 +238,9 @@ class TabSheetView(context: Context) : View(context) {
         courses = s.instrument.courses.size
         courseNames = Array(courses) { names.name(s.instrument.courses[it].openMidi) }
         labelWidth = courseNames.maxOf { coursePaint.measureText(it) }
+        numPaints = Array(courses) { c -> Paint(numPaint).apply { if (coloured) color = ScoreLook.courseColor(c) } }
+        namePaints = Array(courses) { c -> Paint(coursePaint).apply { if (coloured) color = ScoreLook.courseColor(c) } }
+        strokes = if (showStrokes) ScoreGrid.strokes(s, meter) else emptyList()
         val notes = s.notes
         val first = notes.firstOrNull()?.start ?: 0.0
         val end = max(notes.maxOfOrNull { it.end } ?: 0.0, first + 1.0)
@@ -225,8 +249,8 @@ class TabSheetView(context: Context) : View(context) {
         legend = legendFor(s)
         fitTitle()
         val bpm = Beats.period(beats)?.let { (60.0 / it).roundToInt() }
-        subtitle = (if (bpm != null && hasBeats) "♩ ≈ $bpm  ·  " else "") +
-            courseNames.joinToString(" ") + "  ·  " + s.instrument.greekName
+        subtitle = (if (bpm != null && hasBeats) "♩ ≈ $bpm  ·  " else "") + (if (meter != Meter.FOUR_FOUR) "${meter.num}/${meter.den}  ·  " else "") +
+            s.instrument.greekName + "  ·  TUNING"
         buildRows(s, width)
         requestLayout()
         invalidate()
@@ -377,6 +401,7 @@ class TabSheetView(context: Context) : View(context) {
         if (used[Articulation.TREMOLO.ordinal]) parts += "/// tremolo"
         if (unheard.isNotEmpty()) parts += "faint: in the tab, not heard"
         if (offPitch.isNotEmpty()) parts += "$OFF_PITCH_MARK heard at another pitch"
+        if (showStrokes && s.notes.isNotEmpty()) parts += "⊓ down  V up"
         return parts.joinToString("    ")
     }
 
@@ -494,6 +519,15 @@ class TabSheetView(context: Context) : View(context) {
     private fun drawHeader(canvas: Canvas) {
         canvas.drawText(titleShown, margin, 24 * dp, titlePaint)
         canvas.drawText(subtitle, margin, 42 * dp, subtitlePaint)
+        // The tuning, highest course first as the staff has them, each with its colour: "● D ● A ● D".
+        var x = margin + subtitlePaint.measureText(subtitle) + 6 * dp
+        for (c in courses - 1 downTo 0) {
+            val p = namePaints.getOrNull(c) ?: break
+            canvas.drawCircle(x + 3.5f * dp, 38 * dp, 3.5f * dp, p)
+            x += 10 * dp
+            canvas.drawText(courseNames[c], x, 42 * dp, p)
+            x += p.measureText(courseNames[c]) + 7 * dp
+        }
         if (legendShown.isNotEmpty()) canvas.drawText(legendShown, margin, 57 * dp, legendPaint)
         val y = headerHeight - 8 * dp
         canvas.drawLine(margin, y, width - margin, y, rulePaint)
@@ -538,7 +572,7 @@ class TabSheetView(context: Context) : View(context) {
         for (c in 0 until courses) {
             val y = courseY(r, c)
             canvas.drawLine(staffLeft, y, right, y, staffPaint)
-            canvas.drawText(courseNames[c], margin, y + 4.2f * dp, coursePaint)
+            canvas.drawText(courseNames[c], margin, y + 4.2f * dp, namePaints[c])
         }
         // Beats, and a bar line every four (rows start on a bar); without beats, a tick every
         // second, all alike, since bars would only be made up.
@@ -587,7 +621,7 @@ class TabSheetView(context: Context) : View(context) {
             canvas.drawRoundRect(x - half, y - boxHeight / 2, x + half, y + boxHeight / 2, 3 * dp, 3 * dp, if (on) litPaint else boxPaint)
             canvas.drawRoundRect(x - half, y - boxHeight / 2, x + half, y + boxHeight / 2, 3 * dp, 3 * dp,
                 if (on) litEdge else if (faint) ghostEdge else boxEdge)
-            canvas.drawText(fretText(n.fret), x, y + 4.6f * dp, if (faint) ghostPaint else numPaint)
+            canvas.drawText(fretText(n.fret), x, y + 4.6f * dp, if (faint) ghostPaint else numPaints[n.course])
             if (i in offPitch) canvas.drawText(OFF_PITCH_MARK, x + half + 1 * dp, y - boxHeight / 2 + 2 * dp, markPaint)
         }
         for (i in firstNote until end) {
@@ -600,6 +634,7 @@ class TabSheetView(context: Context) : View(context) {
                 else -> {}
             }
             if (n.articulation == Articulation.TREMOLO && !slashed) smallTremolo(canvas, boxX[i], courseY(r, n.course))
+            strokes.getOrNull(i)?.let { drawStroke(canvas, boxX[i], yBottom + 6 * dp, it, i == lit) }
         }
         // A hammer-on or pull-off at the start of the next row: its slur leaves from here (unless
         // the note is tied over to its fret in brackets there, which the slur then leaves from).
@@ -609,6 +644,17 @@ class TabSheetView(context: Context) : View(context) {
             val y = courseY(r, n.course) - boxHeight / 2 - 1.5f * dp
             arc(canvas, boxX[end - 1], y, right + 5 * dp, y, up = true, paint = if (end == lit) slurLitPaint else slurPaint)
         }
+    }
+
+    /** The pick's direction under a note, its top at [top]: ⊓ (down) or V (up), as violinists and bouzouki teachers mark it. */
+    private fun drawStroke(canvas: Canvas, x: Float, top: Float, s: Stroke, on: Boolean) {
+        val w = 3.2f * dp
+        val h = 6f * dp
+        val paint = if (on) strokeLitPaint else strokePaint
+        path.reset()
+        if (s == Stroke.DOWN) { path.moveTo(x - w, top + h); path.lineTo(x - w, top); path.lineTo(x + w, top); path.lineTo(x + w, top + h) }
+        else { path.moveTo(x - w, top); path.lineTo(x, top + h); path.lineTo(x + w, top) }
+        canvas.drawPath(path, paint)
     }
 
     /** Whether note [n] (starting in the row from grid[g]) gets a bar for its length: held long enough, or tremolo. */

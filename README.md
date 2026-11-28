@@ -226,7 +226,10 @@ input and nothing is downloaded from YouTube.
 - **Fingering** on courses, for any tuning (tetrachordo C3/C4 F3/F4 A3 D4 by default, trichordo D3/D4 A3 D4, or your
   own, up to 30 frets). Two engines: the bouzouki HMM, or a port of tuttut. Every weight can be edited (🔧 → 🎚 Fingering).
 - **Tab**: the neck, a tab strip and the whole tablature in sync with the recording; 🎼 Score draws and plays it with
-  alphaTab; ✏️ Edit notes changes any note (place, pitch, articulation, add, delete, undo).
+  alphaTab, as standard notation over the tab (key signature from the dromos: D minore one ♭, D hitzaz two), in the
+  song's metre (4/4, 2/4, 3/4, 9/4 zeibekiko, 9/8, 7/8; chosen per song); both mark the pick's direction (⊓ down,
+  V up: down on the beat, up between, legato notes unpicked) and colour each course, with the tuning's legend;
+  ✏️ Edit notes changes any note (place, pitch, articulation, add, delete, undo).
 - **🎯 Calibrate**: pluck each open course to measure your tuning, the octave strings' loudness and the room's noise.
 
 **For developers**

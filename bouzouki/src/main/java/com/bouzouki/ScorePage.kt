@@ -11,20 +11,27 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.bouzouki.core.song.AlphaTex
+import com.bouzouki.core.song.KeySignature
+import com.bouzouki.core.song.Meter
 import com.bouzouki.core.song.SongAnalysis
 
 /**
- * 🎼 Score: the song's tab as alphaTab draws it (a tab staff, a string per course, bars at the song's tempo), with
- * alphaTab's own player (its built-in sound font) and cursor. Made when it's first shown; [show] gives it a song (the
- * line on screen, as edited).
+ * 🎼 Score: the song as alphaTab draws it: standard notation (in the dromos's key signature) over a tab staff with a
+ * string per course, bars of the song's metre (chosen here, kept per song) at its tempo, the pick's direction over
+ * each note (⊓ down, V up) and each course's notes in its colour ([ScoreLook]), with alphaTab's own player (its
+ * built-in sound font) and cursor. Made when it's first shown; [show] gives it a song (the line on screen, as edited).
+ * [onLook] is told when the metre or the strokes change, so 📜 Tablature follows.
  */
-class ScorePage(private val activity: Activity, private val ui: Ui) : LinearLayout(activity) {
+class ScorePage(private val activity: Activity, private val ui: Ui, private val onLook: () -> Unit = {}) : LinearLayout(activity) {
     private var view: AlphaTabView? = null
     private var shown: SongAnalysis? = null
     private var pending: SongAnalysis? = null
     private val playButton: Button
     private val speedButton: Button
     private val info: TextView
+    private val meterButton: Button
+    private val notationButton: Button
+    private val strokesButton: Button
     private val speeds = listOf(0.5, 0.75, 1.0)
     private var speed = 2
 
@@ -33,12 +40,40 @@ class ScorePage(private val activity: Activity, private val ui: Ui) : LinearLayo
         playButton = ui.chip("▶ Play the tab") { togglePlay() }
         speedButton = ui.chip("Speed 1×") { cycleSpeed() }
         info = TextView(activity).apply { textSize = 12f; setTextColor(0xFF9FB4CC.toInt()); setPadding(ui.px(6), 0, ui.px(6), 0) }
+        meterButton = ui.chip("Metre 4/4") { cycleMeter() }
+        notationButton = ui.chip("") { ScoreLook.setNotation(activity, !ScoreLook.notation(activity)); refreshChips(); reload() }
+        strokesButton = ui.chip("") { ScoreLook.setStrokes(activity, !ScoreLook.strokes(activity)); refreshChips(); reload(); onLook() }
         addView(ui.row().apply {
             addView(playButton, ui.weighted(1.4f))
             addView(speedButton, ui.weighted(1f))
         })
+        addView(ui.row().apply {
+            addView(meterButton, ui.weighted(1.2f))
+            addView(notationButton, ui.weighted(1f))
+            addView(strokesButton, ui.weighted(1f))
+        })
         addView(info)
+        refreshChips()
     }
+
+    private fun refreshChips() {
+        meterButton.text = "Metre ${(pending ?: shown)?.let { ScoreLook.meter(activity, it.id) }?.let { "${it.num}/${it.den}" } ?: "4/4"}"
+        notationButton.text = if (ScoreLook.notation(activity)) "🎼 Notes + tab" else "Tab only"
+        strokesButton.text = if (ScoreLook.strokes(activity)) "⊓V Strokes" else "No strokes"
+    }
+
+    /** The next metre for the song shown (4/4, 2/4, 3/4, 9/4, 9/8, 7/8), kept for it. */
+    private fun cycleMeter() {
+        val s = pending ?: return
+        val m = Meter.entries[(ScoreLook.meter(activity, s.id).ordinal + 1) % Meter.entries.size]
+        ScoreLook.setMeter(activity, s.id, m)
+        refreshChips()
+        reload()
+        onLook()
+    }
+
+    /** Draws the song again (its look changed). */
+    private fun reload() { shown = null; if (isShown) load() }
 
     private fun cycleSpeed() {
         speed = (speed + 1) % speeds.size
@@ -56,7 +91,7 @@ class ScorePage(private val activity: Activity, private val ui: Ui) : LinearLayo
     fun visible() {
         if (view == null) {
             view = AlphaTabView(activity, null).apply {
-                settings.display.staveProfile = StaveProfile.Tab
+                settings.display.staveProfile = StaveProfile.Default // as the alphaTex says: notation and tab, or tab
                 settings.display.layoutMode = LayoutMode.Page
                 settings.player.playerMode = PlayerMode.EnabledSynthesizer
                 settings.player.enableCursor = true
@@ -76,14 +111,49 @@ class ScorePage(private val activity: Activity, private val ui: Ui) : LinearLayo
         val s = pending
         if (s === shown) return
         shown = s
+        refreshChips()
         if (s == null || s.notes.isEmpty()) { info.text = "Open a song to see its tab here."; return }
         val bpm = AlphaTex.bpm(s)
-        info.text = "${s.notes.size} notes, bars of 4/4 at ${bpm.toInt()} BPM (the song's beat). Tap a note to play from there."
+        val meter = ScoreLook.meter(activity, s.id)
+        val options = AlphaTex.Options(meter, notation = ScoreLook.notation(activity), strokes = ScoreLook.strokes(activity))
+        val key = s.dromos?.takeIf { options.notation }?.let { d ->
+            val k = KeySignature.accidentals(d, s.rootPc)
+            "  ·  key: " + when { k > 0 -> "$k♯"; k < 0 -> "${-k}♭"; else -> "no ♯/♭" }
+        } ?: ""
+        info.text = "${s.notes.size} notes, ${meter.label} at ♩ = ${AlphaTex.quarterTempo(bpm, meter).toInt()}$key. " +
+            "Each course in its colour: ${legend(s)}. Tap a note to play from there."
         try {
-            v.api.tex(AlphaTex.of(s, bpm))
+            render(v, AlphaTex.of(s, bpm, options))
         } catch (t: Throwable) {
             info.text = "alphaTab couldn't show this tab (${t.message})."
         }
+    }
+
+    /** "D (blue), A (red), D (green)": the tuning, highest course first, with each course's colour. */
+    private fun legend(s: SongAnalysis): String {
+        return s.instrument.courses.indices.reversed().joinToString(", ") { c ->
+            com.bouzouki.core.Instrument.pitchName(s.instrument.courses[c].openMidi).dropLastWhile { it.isDigit() } + " (" + ScoreLook.courseColorName(c) + ")"
+        }
+    }
+
+    /** Reads [tex] with alphaTab, colours each note by its course (on the staff and the tab), and draws it. */
+    private fun render(v: AlphaTabView, tex: String) {
+        val importer = alphaTab.importer.AlphaTexImporter()
+        importer.initFromString(tex, v.api.settings)
+        val score = importer.readScore()
+        if (ScoreLook.colors(activity)) {
+            for (track in score.tracks) for (staff in track.staves) for (bar in staff.bars) for (voice in bar.voices)
+                for (beat in voice.beats) for (note in beat.notes) {
+                    // alphaTab's string 1 is the lowest course, as the song's course 0.
+                    val c = ScoreLook.courseColor(note.string.toInt() - 1)
+                    val color = alphaTab.model.Color(((c shr 16) and 0xFF).toDouble(), ((c shr 8) and 0xFF).toDouble(), (c and 0xFF).toDouble(), 255.0)
+                    note.style = alphaTab.model.NoteStyle().apply {
+                        colors.set(alphaTab.model.NoteSubElement.StandardNotationNoteHead, color)
+                        colors.set(alphaTab.model.NoteSubElement.GuitarTabFretNumber, color)
+                    }
+                }
+        }
+        v.api.renderScore(score)
     }
 
     private fun togglePlay() {

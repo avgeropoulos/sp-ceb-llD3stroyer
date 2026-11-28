@@ -451,7 +451,7 @@ class SongActivity : Activity() {
             })
             addView(sheetScroller, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         }
-        score = ScorePage(this, ui)
+        score = ScorePage(this, ui) { lookOfSheet(song); sheet.song = song }
         root.addView(FrameLayout(this).apply {
             addView(neckPage, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             addView(sheetPage, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -721,6 +721,7 @@ class SongActivity : Activity() {
         tab.song = s
         sheet.unheard = r?.unheard ?: emptySet()
         sheet.offPitch = r?.offPitch ?: emptySet()
+        lookOfSheet(s)
         sheet.song = s
         score.show(s)
         resetMarks()
@@ -1472,6 +1473,13 @@ class SongActivity : Activity() {
      * (no clear pulse) means rows of 4 seconds.
      */
     private fun beatsFor(song: SongAnalysis): List<Double> = song.beats
+
+    /** The tablature in the look chosen on 🎼 Score: the song's metre, the pick strokes, the courses' colours. */
+    private fun lookOfSheet(s: SongAnalysis?) {
+        if (s != null) sheet.meter = ScoreLook.meter(this, s.id)
+        sheet.showStrokes = ScoreLook.strokes(this)
+        sheet.coloured = ScoreLook.colors(this)
+    }
 
     /** Shows the neck (with the tab strip), the whole song's tablature or alphaTab's score, and remembers which. */
     private fun showPage(page: Int) {

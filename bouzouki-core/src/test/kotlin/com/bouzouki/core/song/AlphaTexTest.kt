@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class AlphaTexTest {
-    private fun song(inst: Instrument, seed: Long, notes: Int = 60): SongAnalysis {
+    private fun song(inst: Instrument, seed: Long, notes: Int = 60, dromos: com.bouzouki.core.Dromos? = null): SongAnalysis {
         val rnd = java.util.Random(seed)
         var t = 0.37
         val list = ArrayList<SongNote>()
@@ -22,7 +22,7 @@ class AlphaTexTest {
             list += SongNote(t, t + len * 0.9, inst.midiAt(c, f), c, f, a)
             t += len + if (rnd.nextDouble() < 0.1) 0.6 else 0.0
         }
-        return SongAnalysis("id", "Song \"$seed\"", inst, list, null, 2, beats = (0 until 200).map { 0.37 + it * 0.5 })
+        return SongAnalysis("id", "Song \"$seed\"", inst, list, dromos, 2, beats = (0 until 200).map { 0.37 + it * 0.5 })
     }
 
     @Test
@@ -33,22 +33,41 @@ class AlphaTexTest {
         assertEquals(60, Regex("(?<![-\\d])\\d+\\.\\d").findAll(tex).count(), "notes struck")
     }
 
+    @Test
+    fun writesTheMetreTheKeyAndThePickStrokes() {
+        val s = song(Instrument.TRICHORDO, 3, dromos = com.bouzouki.core.Dromos.MINORE)
+        val tex = AlphaTex.of(s, options = AlphaTex.Options(Meter.NINE_FOUR, notation = true))
+        assertTrue("\\staff {score tabs}" in tex && "\\ts 9 4" in tex && "\\ks Dminor" in tex, tex.take(200))
+        assertTrue("{sd}" in tex && "{su}" in tex, "pick strokes")
+        val plain = AlphaTex.of(s, options = AlphaTex.Options(strokes = false))
+        assertTrue("\\staff {tabs}" in plain && "\\ks" !in plain && "{sd}" !in plain && "{su}" !in plain, plain.take(200))
+        // An 8th-note metre is counted in eighths: alphaTab's (quarter-note) tempo is half the beats'.
+        assertTrue("\\tempo 60\n" in AlphaTex.of(s, options = AlphaTex.Options(Meter.NINE_EIGHT)))
+    }
+
     /** With ALPHATAB_NODE (a folder with @coderline/alphatab installed and check.mjs), alphaTab itself reads it back. */
     @Test
     fun alphaTabReadsItBack() {
         val dir = System.getenv("ALPHATAB_NODE")?.let { File(it) } ?: return
-        for ((k, inst) in listOf(Instrument.TETRACHORDO, Instrument.TRICHORDO, Instrument.parseTuning("C3/C4 G3/G4 D4 A4 E5", 20)!!).withIndex()) {
-            val s = song(inst, 10L + k)
-            val f = Files.createTempFile("song", ".tex").toFile().apply { writeText(AlphaTex.of(s)) }
+        val instruments = listOf(Instrument.TETRACHORDO, Instrument.TRICHORDO, Instrument.parseTuning("C3/C4 G3/G4 D4 A4 E5", 20)!!)
+        for ((k, meter) in Meter.entries.withIndex()) {
+            val inst = instruments[k % instruments.size]
+            val s = song(inst, 10L + k, dromos = com.bouzouki.core.Dromos.entries[k])
+            val options = AlphaTex.Options(meter, notation = k % 2 == 0)
+            val f = Files.createTempFile("song", ".tex").toFile().apply { writeText(AlphaTex.of(s, options = options)) }
             val p = ProcessBuilder("node", "check.mjs", f.path).directory(dir).redirectErrorStream(true).start()
             val out = p.inputStream.bufferedReader().readText()
             assertEquals(0, p.waitFor(), out)
             @Suppress("UNCHECKED_CAST")
             val r = MiniJson(out.trim()).parse() as Map<String, Any?>
             assertEquals(inst.courses.reversed().map { it.openMidi }, (r["tuning"] as List<*>).map { (it as Number).toInt() })
-            for (b in r["bars"] as List<*>) assertTrue(abs((b as Number).toDouble() - 1.0) < 1e-9, "a bar of ${b}: not 4/4")
+            assertEquals(listOf(meter.num, meter.den), (r["ts"] as List<*>).map { (it as Number).toInt() })
+            assertEquals(if (options.notation) KeySignature.accidentals(s.dromos!!, s.rootPc) else 0, (r["ks"] as Number).toInt(), "key signature")
+            assertEquals(if (options.notation) 1 else 0, (r["std"] as Number).toInt(), "standard notation")
+            for (b in r["bars"] as List<*>) assertTrue(abs((b as Number).toDouble() - meter.num.toDouble() / meter.den) < 1e-9, "a bar of ${b}: not ${meter.label}")
             val notes = (r["notes"] as List<*>).map { (it as List<*>).map { v -> (v as Number).toInt() } }
             assertEquals(s.notes.size, notes.size)
+            val strokes = ScoreGrid.strokes(s, meter)
             for ((i, n) in s.notes.withIndex()) {
                 val (string, fret, hammer, slide, tremolo) = notes[i]
                 // (alphaTex numbers strings from the top, alphaTab's model from the bottom: string 1 is the lowest course.)
@@ -58,6 +77,7 @@ class AlphaTexTest {
                 assertEquals(if (next == Articulation.HAMMER || next == Articulation.PULL) 1 else 0, hammer, "note $i hammer/pull")
                 assertEquals(next == Articulation.SLIDE, slide != 0, "note $i slide")
                 assertEquals(n.articulation == Articulation.TREMOLO, tremolo == 1, "note $i tremolo")
+                assertEquals(when (strokes[i]) { Stroke.DOWN -> 2; Stroke.UP -> 1; null -> 0 }, notes[i][5], "note $i pick stroke")
             }
             f.delete()
         }
