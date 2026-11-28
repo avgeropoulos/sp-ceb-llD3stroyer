@@ -35,6 +35,7 @@ object LabTools {
             "🧩 Separation: which kind, and get its model" to { chooseSeparation(activity) },
             "⚖ Compare two songs (solo take vs heard in a mix)" to { compareSongs(activity) },
             "🎚 Fingering: engine and weights" to { FingeringPrefs.edit(activity, Settings(activity).instrument) },
+            "🎓 Learn my fingering from my tabs" to { learnFingering(activity) },
         )
         val engine = PitchEngines.chosen(activity).label
         AlertDialog.Builder(activity)
@@ -168,6 +169,61 @@ object LabTools {
             }.show()
         }.show()
     }
+
+    /**
+     * 🎓: the fingering learnt from the tabs kept with the player's songs (pasted or opened for them): the weights under
+     * which the app, given only their pitches, plays the most of their notes where the tabs do ([FingeringFit]). Shown
+     * before and after; kept as the player's own weights only if they say so.
+     */
+    private fun learnFingering(activity: Activity) {
+        val inst = Settings(activity).instrument
+        @Suppress("DEPRECATION")
+        val wait = ProgressDialog.show(activity, "🎓 Learning from your tabs", "Reading the tabs kept with your songs…", true, false)
+        thread(name = "learn-fingering") {
+            val outcome = try {
+                FingeringPrefs.apply(activity)
+                val tabs = SongJobs.recent(activity).mapNotNull { s -> SongJobs.tab(activity, s.id)?.let { s.title to it } }.mapNotNull { (title, src) ->
+                    val tab = when (src) {
+                        is SongLines.TabSource.Text -> SongLines.readTab(src.text, inst)
+                        is SongLines.TabSource.Pdf -> SongLines.readPdf(src.file, inst)
+                    }
+                    tab?.takeIf { it.instrument.courses.size == inst.courses.size && it.notes.size >= MIN_TAB_NOTES }?.let { title to it }
+                }
+                if (tabs.isEmpty()) Result.success(null)
+                else {
+                    val examples = tabs.map { com.bouzouki.core.song.FingeringFit.example(it.second) }
+                    Result.success(tabs.map { it.first } to com.bouzouki.core.song.FingeringFit.fit(examples, com.bouzouki.core.song.Fingering.weights(inst)))
+                }
+            } catch (t: Throwable) { Result.failure(t) }
+            activity.runOnUiThread {
+                wait.dismiss()
+                if (activity.isFinishing) return@runOnUiThread
+                val r = outcome.getOrElse { report(activity, "🎓 Learning from your tabs", "Failed: ${it.message}"); return@runOnUiThread }
+                if (r == null) {
+                    report(activity, "🎓 Learning from your tabs", "No tabs for a ${inst.courses.size}-course bouzouki are kept with your songs yet. " +
+                        "Open a song, then 📝 Tab → Paste tab (or open a tab file): a tab you trust, with $MIN_TAB_NOTES notes or more.")
+                    return@runOnUiThread
+                }
+                val (titles, fit) = r
+                fun pct(n: Int) = String.format(java.util.Locale.US, "%.0f%%", 100.0 * n / fit.notes)
+                val changes = if (fit.changed.isEmpty()) "none" else fit.changed.entries.joinToString("\n") { (k, v) -> "  $k: ${v.first} → ${v.second}" }
+                AlertDialog.Builder(activity)
+                    .setTitle("🎓 Fingering learnt from ${titles.size} tab${if (titles.size == 1) "" else "s"}")
+                    .setMessage("${fit.notes} notes from: ${titles.joinToString(", ")}.\n\nPlaced as your tabs play them: ${pct(fit.before)} with the " +
+                        "weights now, ${pct(fit.after)} with the weights learnt.\n\nWeights changed:\n$changes\n\nKept, they finger every song from " +
+                        "now on (🎚 Fingering shows them, and Defaults goes back).")
+                    .setPositiveButton("Use these") { _, _ ->
+                        FingeringPrefs.save(activity, inst.courses.size, fit.weights)
+                        Toast.makeText(activity, "Your fingering is used from now on", Toast.LENGTH_SHORT).show()
+                    }
+                    .setNegativeButton("Keep mine", null)
+                    .show()
+            }
+        }
+    }
+
+    /** The fewest notes a tab needs to be learnt from. */
+    private const val MIN_TAB_NOTES = 8
 
     fun report(activity: Activity, title: String, text: String) {
         val ui = Ui(activity)

@@ -403,7 +403,7 @@ class SongAnalyzer(private val separator: Separator, private val pitch: BasicPit
             val high = instrument.courses.last().openMidi + instrument.frets
             // In range, above the noise floor, each octave-paired course's pluck one note ([PostProcess]).
             fun inRange(list: List<NoteEvent>) = PostProcess.aboveNoise(
-                PostProcess.mergeOctaves(list.filter { it.midi in low..high + 12 }, instrument, act, post), post,
+                PostProcess.mergeOctaves(PostProcess.dropRinging(list.filter { it.midi in low..high + 12 }, act, post), instrument, act, post), post,
             ).filter { it.midi in low..high }.sortedBy { it.start }
             fun joined(c: List<NoteEvent>) =
                 if (attacks != null) joinRedetections(if (act != null) splitRepicks(c, act, attacks) else c, act, attacks) else c

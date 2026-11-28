@@ -54,6 +54,16 @@ data class PostConfig(
      * whose own tuning can't be measured (too few steady notes); null: such a recording is taken as in tune.
      */
     val tuningHint: Double? = null,
+    /**
+     * A string still ringing when another is plucked: Basic Pitch often fires a weak onset on it too. A candidate that
+     * starts within [ringWindow] s of another, with an onset weaker by [ringOnsetGap] or more and no louder than it, and
+     * whose pitch already sounded just before (note activation [ringLevel] or more), is that ringing string, not a note:
+     * left out. (A string plucked again while it rings, beside a faint ghost of its harmonics, stays.)
+     */
+    val ringing: Boolean = true,
+    val ringWindow: Double = 0.03,
+    val ringOnsetGap: Double = 0.2,
+    val ringLevel: Double = 0.5,
 ) {
     /**
      * These settings with what calibration measured: the octave strings' loudness against their courses' (the merge
@@ -140,6 +150,36 @@ object PostProcess {
             out[i] = u.copy(midi = u.midi - 12)
         }
         return notes.indices.filter { !gone[it] }.map { out[it]!! }.sortedBy { it.start }
+    }
+
+    /** Candidates without the ringing strings' onsets ([PostConfig.ringing]); notes made by hand are kept. */
+    fun dropRinging(c: List<NoteEvent>, act: BasicPitch.Activations?, post: PostConfig): List<NoteEvent> {
+        if (!post.ringing || act == null) return c
+        val notes = c.sortedBy { it.start }
+        val frames = act.frames
+        fun before(n: NoteEvent): Float {
+            val k = n.midi - BasicPitch.MIDI_OFFSET
+            if (n.frame < 1 || k !in 0 until BasicPitch.N_KEYS) return 0f
+            var m = 0f
+            for (f in max(0, n.frame - 4) until min(frames.size, n.frame)) m = max(m, frames[f][k])
+            return m
+        }
+        val gone = BooleanArray(notes.size)
+        for ((i, b) in notes.withIndex()) {
+            if (b.onset.isNaN() || b.frame < 0 || before(b) < post.ringLevel) continue
+            // A fresh note plucked with it, clearly stronger at its onset, and not an octave of it (that's a pair's).
+            var k = i - 1
+            while (k >= 0 && b.start - notes[k].start <= post.ringWindow) k--
+            k++
+            while (k < notes.size && notes[k].start - b.start <= post.ringWindow) {
+                val a = notes[k]
+                if (k != i && a.midi != b.midi && Math.floorMod(a.midi - b.midi, 12) != 0 && !a.onset.isNaN() &&
+                    a.onset - b.onset >= post.ringOnsetGap && a.salience >= b.salience && before(a) < post.ringLevel
+                ) { gone[i] = true; break }
+                k++
+            }
+        }
+        return notes.filterIndexed { i, _ -> !gone[i] }
     }
 
     /** Candidates louder than the noise floor (calibration's); notes made by hand are kept. */

@@ -201,6 +201,8 @@ object TabParser {
         val f = folded(s)
         val tail = REPEAT_PAREN.find(f) ?: REPEAT_BARE.find(f) ?: REPEAT_GLUED.find(f)
         if (tail != null && tail.range.first > 0) { times = count(tail); end = tail.range.first }
+        // A brace closing the tab, with the part's letter ("} A", "}"): how some sites group a part's lines; left out.
+        BRACE.find(s.substring(0, end))?.let { if (it.range.first > 0) end = it.range.first }
         // Words after the tab ("let ring", a chord name, the string's name again after its last bar): left out.
         var note: String? = null
         val last = (end - 1 downTo 0).firstOrNull { s[it] == '|' || s[it] == '-' || s[it] == '~' || s[it].isDigit() }
@@ -238,13 +240,25 @@ object TabParser {
             else -> return null // a letter or sign tabs don't use: lyrics, chord names, a heading
         }
         val bars = body.count { it == '|' }
-        // Spaces may stand for the dashes on a named line with bars: D|  5  7  8  |
-        if (dashes < 2 && !(label != null && bars > 0 && (digits > 0 || body.all { it == ' ' || it == '|' }))) return null
+        // Spaces may stand for the dashes on a named line with bars: D|  5  7  8  |; and a named line may be just a
+        // quick group of notes in brackets: a-(9,5,9,5/5/)
+        if (dashes < 2 && !(label != null && bars > 0 && (digits > 0 || body.all { it == ' ' || it == '|' })) &&
+            !(label != null && GROUP.containsMatchIn(body))
+        ) return null
         if (label == null && bars == 0 && dashes < 4) return null
         val weak = digits == 0 && label == null && bars == 0
         val rule = weak && raw.any { it == '=' || it == '_' } && raw.none { it == '-' }
         return TabLine(number, label, start, body, times, weak, bars, rule, note)
     }
+
+    /** A brace closing a part's lines, with the part's name after it: "} A", "}" (kithara.to writes parts so). */
+    private val BRACE = Regex("""\s*[{}]\s*[\p{L}\d]{0,3}\s*$""")
+
+    /** A quick group of notes in brackets: (10,11,10), (6,5,4,-), (555), (9,5,9,5/5/). */
+    private val GROUP = Regex("""\(\s*(?:\d{3,}|\d+(?:\s*[,/\\hp]\s*[\d-]+)+)""")
+
+    /** A course's notes written inside a line of chords or words: "G d-(56545) Ab". */
+    private val FRAGMENT = Regex("""(?<![\p{L}\d])([a-gA-G])-(\((?:\d{3,}|\d+(?:\s*[,/\\hp]\s*[\d-]+)+)\s*\))""")
 
     /** Lines that look like tab (dashes and frets) but couldn't be read, to warn about. */
     private fun looksLikeTab(s: String) = s.count { it == '-' } >= 6 && s.any { it.isDigit() } && HEADER.find(plain(s)) == null
@@ -273,6 +287,18 @@ object TabParser {
                 block += t
                 if (t.note != null) warn += "Left out \"${t.note.take(30)}\" written after the tab on line ${n + 1}"
                 continue
+            }
+            // Notes for one course written among chords or words: read as a line of tab of their own.
+            val frag = FRAGMENT.find(s)
+            if (frag != null) {
+                val f = tabLine(" ".repeat(frag.range.first) + frag.value, raw[n], n + 1)
+                if (f != null) {
+                    flush()
+                    block += f
+                    flush()
+                    warn += "Read the tab \"${frag.value}\" written among the chords on line ${n + 1}"
+                    continue
+                }
             }
             flush()
             items += Text(n + 1, s)

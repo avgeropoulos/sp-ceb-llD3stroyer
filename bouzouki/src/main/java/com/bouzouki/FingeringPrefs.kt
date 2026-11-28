@@ -35,6 +35,12 @@ object FingeringPrefs {
         Fingering.tuttut = tut
     }
 
+    /** Keeps [w] as the player's own weights for [n] courses (the bouzouki HMM engine, chosen too), and uses them. */
+    fun save(context: Context, n: Int, w: Fingering.Weights) {
+        prefs(context).edit().putString(PREF_ENGINE, Fingering.Engine.HMM.name).putString("$PREF_HMM$n", w.text()).apply()
+        apply(context)
+    }
+
     /** The built-in weights for [n] courses (what [Fingering.weights] gives without the player's). */
     private fun defaults(n: Int) = when (n) { 4 -> Fingering.TETRACHORDO; 3 -> Fingering.TRICHORDO; else -> Fingering.forCourses(n) }
 
