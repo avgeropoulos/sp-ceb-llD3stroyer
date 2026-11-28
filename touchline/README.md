@@ -15,12 +15,19 @@ build step and no server, and it works on phones, tablets and laptops.
 
 ## Quiz (for the players)
 
-* Turn on **Ask players a question** for a scenario, pick the step to pause after, and write the
-  question, up to four answers and an explanation.
-* In Quiz mode the play runs to the pause, the player answers, and the remaining steps play as
-  the solution. A score is shown at the end.
-* **Copy player link** puts one scenario and its question into a link. Opening it goes straight
-  to that question. The scenario travels inside the link, so the page must be hosted somewhere
+* Add one or more multiple-choice questions to a scenario. Each has a step to pause after, up
+  to four answers (A to D), one correct answer and an explanation.
+* The ⌖ button next to an answer puts it on the pitch as a lettered spot. Drag the spot to where
+  that choice happens, such as the space to pass into.
+* In Quiz mode the play runs to the first pause and the player answers by tapping an answer or
+  its letter on the pitch. The play then carries on to the next question, or to the end. A score
+  is shown when all questions are done.
+* **Copy player link** puts one scenario and its questions into a link. Opening it goes
+  straight to the quiz. The scenario travels inside the link, so the page must be hosted somewhere
   the players can reach (for example GitHub Pages) for the link to work for them.
 
 Three example scenarios are included on first run.
+
+![Board](docs/board.png)
+
+![Quiz](docs/quiz.png)
