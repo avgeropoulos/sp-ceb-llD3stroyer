@@ -3,6 +3,7 @@ import SwiftUI
 /// One minute of paced breathing: in for 4 seconds, out for 6.
 struct BreathingView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var expanded = false
@@ -54,5 +55,6 @@ struct BreathingView: View {
         if Task.isCancelled { return }
         prompt = "Nicely done"
         finished = true
+        model.recordBreathing()
     }
 }

@@ -5,6 +5,8 @@ import UserNotifications
 enum ReminderScheduler {
     private static let morningID = "morning-check-in"
     private static let lunchID = "lunch-break"
+    private static let recapID = "weekly-recap"
+    private static let trialID = "trial-ending"
 
     static func requestPermission() async -> Bool {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
@@ -48,5 +50,41 @@ enum ReminderScheduler {
         } catch {
             return false
         }
+    }
+
+    /// Sundays at 18:00: "Your week in review". Opens the Trends tab.
+    static func scheduleWeeklyRecap() async {
+        let content = UNMutableNotificationContent()
+        content.title = "Your week in review"
+        content.body = "See how your week went in Trends."
+        content.sound = .default
+        content.userInfo = ["open": "trends"]
+        let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: 18, minute: 0, weekday: 1), repeats: true)
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [recapID])
+        try? await center.add(UNNotificationRequest(identifier: recapID, content: content, trigger: trigger))
+    }
+
+    static func cancelWeeklyRecap() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [recapID])
+    }
+
+    /// Two days before a 7-day free trial ends (5 days after it starts).
+    static func scheduleTrialReminder(trialStart: Date) async {
+        let fireDate = trialStart.addingTimeInterval(5 * 86_400)
+        guard fireDate > Date() else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Your free trial ends in 2 days"
+        content.body = "You can keep going or cancel in your subscription settings."
+        content.sound = .default
+        let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [trialID])
+        try? await center.add(UNNotificationRequest(identifier: trialID, content: content, trigger: trigger))
+    }
+
+    static func cancelTrialReminder() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [trialID])
     }
 }

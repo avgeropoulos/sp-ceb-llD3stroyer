@@ -1,11 +1,14 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// TEMPORARY proof build: every catalog entry applied at once.
+// The Burnout Guard Android app. Shared logic (models, engines, articles,
+// evidence) lives in :core; this module is the Android UI, storage,
+// reminders and Google Play subscriptions.
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
 
 android {
@@ -20,6 +23,14 @@ android {
         versionName = "1.0"
     }
 
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -27,13 +38,40 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    // English only for now. Keeps library translations out of the APK.
+    androidResources {
+        localeFilters += listOf("en")
     }
 
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            all {
+                it.maxHeapSize = "2g"
+                it.systemProperty("robolectric.logging.enabled", "false")
+                it.systemProperty("roborazzi.test.record", "true")
+                it.systemProperty(
+                    "screenshotDir",
+                    rootProject.layout.projectDirectory.dir("screenshots").asFile.absolutePath,
+                )
+            }
         }
     }
+
+    lint {
+        abortOnError = true
+        checkDependencies = false
+        // Newer library versions need compileSdk 37 / AGP 9 (see libs.versions.toml).
+        disable += listOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
+    }
+}
+
+room {
+    // Commit these: they are the record of every database version that shipped.
+    schemaDirectory("$projectDir/schemas")
 }
 
 kotlin {
@@ -43,6 +81,8 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":core"))
+
     implementation(libs.androidx.core.ktx)
 
     implementation(platform(libs.androidx.compose.bom))

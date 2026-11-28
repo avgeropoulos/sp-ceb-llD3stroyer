@@ -11,6 +11,8 @@ struct CheckInFlowView: View {
     @State private var mood: Int?
     @State private var signals: Set<BodySignal> = []
     @State private var downtime: Bool?
+    /// 0 = yes, 1 = no, 2 = didn't work yesterday (stored as not answered).
+    @State private var lunchChoice: Int?
 
     private let stepCount = 5
 
@@ -73,14 +75,29 @@ struct CheckInFlowView: View {
     }
 
     private var downtimeQuestion: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Did you get real downtime yesterday?")
-                .font(.title2.weight(.semibold))
-            Text("Time that felt like your own, with work properly switched off.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            OptionRow(title: "Yes", isSelected: downtime == true) { downtime = true }
-            OptionRow(title: "Not really", isSelected: downtime == false) { downtime = false }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Yesterday's recovery")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Text("Did you get real downtime yesterday?")
+                    .font(.title2.weight(.semibold))
+                Text("Time that felt like your own, with work properly switched off.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                OptionRow(title: "Yes", isSelected: downtime == true) { downtime = true }
+                OptionRow(title: "Not really", isSelected: downtime == false) { downtime = false }
+
+                Text("And a real lunch break, away from work?")
+                    .font(.headline)
+                    .padding(.top, 10)
+                Text("Optional. It helps the What if tool learn from your own days.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                OptionRow(title: "Yes", isSelected: lunchChoice == 0) { lunchChoice = lunchChoice == 0 ? nil : 0 }
+                OptionRow(title: "No", isSelected: lunchChoice == 1) { lunchChoice = lunchChoice == 1 ? nil : 1 }
+                OptionRow(title: "Didn't work yesterday", isSelected: lunchChoice == 2) { lunchChoice = lunchChoice == 2 ? nil : 2 }
+            }
         }
     }
 
@@ -98,7 +115,9 @@ struct CheckInFlowView: View {
         if step < stepCount - 1 {
             withAnimation { step += 1 }
         } else if let sleep, let energy, let mood, let downtime {
-            model.saveCheckIn(sleep: sleep, energy: energy, mood: mood, bodySignals: signals, hadDowntime: downtime)
+            let lunch: Bool? = lunchChoice == 0 ? true : (lunchChoice == 1 ? false : nil)
+            model.saveCheckIn(sleep: sleep, energy: energy, mood: mood, bodySignals: signals,
+                              hadDowntime: downtime, tookLunchBreak: lunch)
             dismiss()
         }
     }
@@ -111,6 +130,7 @@ struct CheckInFlowView: View {
         mood = existing.mood
         signals = existing.bodySignals
         downtime = existing.hadDowntime
+        lunchChoice = existing.tookLunchBreak.map { $0 ? 0 : 1 }
     }
 }
 

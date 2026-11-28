@@ -4,6 +4,8 @@ import Foundation
 enum AppLinks {
     static let terms = URL(string: "https://example.com/burnout-guard/terms")!
     static let privacy = URL(string: "https://example.com/burnout-guard/privacy")!
+    /// Where "Bring Burnout Guard to your team" emails go.
+    static let teamsEmail = "teams@example.com"
 
     /// Where opted-in anonymous weekly summaries are sent. While this is nil,
     /// nothing is ever uploaded, whatever the user's setting.

@@ -27,6 +27,15 @@ struct HomeView: View {
                             .foregroundStyle(.secondary)
                     }
 
+                    if case .needMoreData = model.outlook.status, model.outlook.remaining > 0 {
+                        Label(model.outlook.remaining == 1
+                              ? "Your outlook appears after 1 more check-in."
+                              : "Your outlook appears after \(model.outlook.remaining) more check-ins.",
+                              systemImage: "chart.line.uptrend.xyaxis")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+
                     WellnessDisclaimer()
                         .padding(.top, 8)
                 }

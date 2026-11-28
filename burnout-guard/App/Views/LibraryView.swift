@@ -3,25 +3,39 @@ import SwiftUI
 struct LibraryView: View {
     var body: some View {
         NavigationStack {
-            List(ArticleLibrary.all) { article in
-                NavigationLink(value: article.id) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(article.title)
-                            .font(.headline)
-                        Text(article.summary)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        Text("\(article.minutes) min read")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 4)
+            List {
+                Section {
+                    Text("Short findings from published research. Tap one to see the source.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .listRowBackground(Color.clear)
+                } header: {
+                    Text("By the numbers")
                 }
-                .listRowBackground(Theme.card)
+                ByTheNumbersSection()
+                Section("Articles") {
+                    ForEach(ArticleLibrary.all) { article in
+                        NavigationLink(value: article.id) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(article.title)
+                                    .font(.headline)
+                                Text(article.summary)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                Text("\(article.minutes) min read")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.vertical, 4)
+                        }
+                        .listRowBackground(Theme.card)
+                    }
+                }
             }
             .scrollContentBackground(.hidden)
             .screenBackground()
             .navigationTitle("Library")
+            .navigationDestination(for: EvidenceLink.self) { SourceDetailView(entryID: $0.id) }
             .navigationDestination(for: String.self) { id in
                 if let article = ArticleLibrary.all.first(where: { $0.id == id }) {
                     ArticleView(article: article)

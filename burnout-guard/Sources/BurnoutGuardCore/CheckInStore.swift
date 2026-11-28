@@ -9,8 +9,23 @@ public struct StoredData: Codable, Equatable, Sendable {
     public var version = 1
     public var checkIns: [CheckIn] = []
     public var nudges: [DailyNudge] = []
+    /// Days on which the user finished the breathing exercise.
+    public var breathingDays: [DayKey] = []
 
     public init() {}
+
+    private enum CodingKeys: String, CodingKey {
+        case version, checkIns, nudges, breathingDays
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
+        checkIns = try c.decodeIfPresent([CheckIn].self, forKey: .checkIns) ?? []
+        nudges = try c.decodeIfPresent([DailyNudge].self, forKey: .nudges) ?? []
+        // Files written before v2 have no breathing log.
+        breathingDays = try c.decodeIfPresent([DayKey].self, forKey: .breathingDays) ?? []
+    }
 }
 
 /// Keeps everything in one JSON file inside the app's own container.
@@ -75,6 +90,15 @@ public final class CheckInStore {
         next.nudges.removeAll { $0.day == day }
         next.nudges.append(DailyNudge(day: day, nudge: nudge))
         next.nudges.sort { $0.day < $1.day }
+        try persist(next)
+    }
+
+    /// Records that the breathing exercise was finished on `day` (once per day).
+    public func recordBreathing(on day: DayKey) throws {
+        guard !data.breathingDays.contains(day) else { return }
+        var next = data
+        next.breathingDays.append(day)
+        next.breathingDays.sort()
         try persist(next)
     }
 

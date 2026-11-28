@@ -206,6 +206,56 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(reopened.nudge(on: today))
     }
 
+    func testBreathingLogLunchAnswerAndOldFiles() throws {
+        let store = temporaryStore()
+        try store.load()
+        var checkIn = entry(0)
+        checkIn.tookLunchBreak = true
+        try store.save(checkIn)
+        try store.save(entry(1))
+        try store.recordBreathing(on: today)
+        try store.recordBreathing(on: today)            // once per day
+        try store.recordBreathing(on: today.adding(days: -2))
+
+        let reopened = CheckInStore(fileURL: store.fileURL)
+        try reopened.load()
+        XCTAssertEqual(reopened.data.breathingDays, [today.adding(days: -2), today])
+        XCTAssertEqual(reopened.data.checkIns.last?.tookLunchBreak, true)
+        XCTAssertNil(reopened.data.checkIns.first?.tookLunchBreak)
+        let exported = try XCTUnwrap(String(data: reopened.exportJSON(), encoding: .utf8))
+        XCTAssertTrue(exported.contains("\"breathingDays\""))
+        XCTAssertTrue(exported.contains("\"tookLunchBreak\" : true"))
+
+        // A file written by version 1, before the breathing log and lunch answer existed.
+        let old = #"{"version":1,"checkIns":[{"day":"2026-11-27","sleep":3,"energy":3,"mood":3,"bodySignals":[],"hadDowntime":true,"recordedAt":"2026-11-27T08:00:00Z"}],"nudges":[]}"#
+        try Data(old.utf8).write(to: store.fileURL)
+        try reopened.load()
+        XCTAssertEqual(reopened.data.checkIns.count, 1)
+        XCTAssertNil(reopened.data.checkIns[0].tookLunchBreak)
+        XCTAssertEqual(reopened.data.breathingDays, [])
+
+        try reopened.deleteAll()
+        XCTAssertEqual(reopened.data.breathingDays, [])
+    }
+
+    func testEvidenceLibraryIsWellFormed() {
+        XCTAssertGreaterThanOrEqual(EvidenceLibrary.all.count, 30)
+        XCTAssertEqual(Set(EvidenceLibrary.all.map(\.id)).count, EvidenceLibrary.all.count)
+        XCTAssertFalse(EvidenceLibrary.tagged("career").isEmpty)
+        for kind in ["lunch", "breathing", "downtime", "sleep"] {
+            XCTAssertFalse(EvidenceLibrary.tagged("whatif:\(kind)").isEmpty, kind)
+        }
+        XCTAssertEqual(EvidenceLibrary.entry("microbreaks-fatigue")?.shortSource, "Albulescu et al., 2022")
+        XCTAssertEqual(EvidenceLibrary.entry("who-definition")?.shortSource, "World Health Organization, 2019")
+        XCTAssertEqual(EvidenceLibrary.entry("short-sleep-predicts-burnout")?.shortSource, "Söderström et al., 2012")
+        let nursing = EvidenceLibrary.forField("Nursing", tag: "career")
+        XCTAssertEqual(nursing.first?.fields.contains("Nursing"), true)
+        for e in EvidenceLibrary.all {
+            XCTAssertTrue(e.url.hasPrefix("https://"), e.id)
+            XCTAssertFalse(e.wording.contains("\u{2014}"), e.id)
+        }
+    }
+
     // MARK: Anonymous insights
 
     func testInsightIsCoarseAndNeedsEnoughData() throws {

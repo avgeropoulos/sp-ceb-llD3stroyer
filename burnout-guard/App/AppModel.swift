@@ -13,6 +13,7 @@ final class AppModel {
         static let reminderEnabled = "reminderEnabled"
         static let reminderHour = "reminderHour"
         static let reminderMinute = "reminderMinute"
+        static let weeklyRecap = "weeklyRecapEnabled"
     }
 
     @ObservationIgnored private let store: CheckInStore
@@ -22,6 +23,10 @@ final class AppModel {
     private(set) var report: TrendReport
     private(set) var todaysNudge: Nudge?
     private(set) var today: DayKey
+    private(set) var breathingDays: [DayKey] = []
+    private(set) var outlook = Outlook(status: .needMoreData(have: 0, need: 14), remaining: 14)
+    /// Days a week the user chose on each What if screen (nil = the engine's default).
+    var whatIfDays: [WhatIfKind: (current: Int, target: Int)] = [:]
     var errorMessage: String?
 
     var hasOnboarded: Bool { didSet { defaults.set(hasOnboarded, forKey: Keys.onboarded) } }
@@ -31,6 +36,8 @@ final class AppModel {
     var reminderEnabled: Bool { didSet { defaults.set(reminderEnabled, forKey: Keys.reminderEnabled) } }
     var reminderHour: Int { didSet { defaults.set(reminderHour, forKey: Keys.reminderHour) } }
     var reminderMinute: Int { didSet { defaults.set(reminderMinute, forKey: Keys.reminderMinute) } }
+    /// Optional Sunday evening notification. Off unless the user turns it on.
+    var weeklyRecapEnabled: Bool { didSet { defaults.set(weeklyRecapEnabled, forKey: Keys.weeklyRecap) } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -46,6 +53,7 @@ final class AppModel {
         reminderEnabled = defaults.bool(forKey: Keys.reminderEnabled)
         reminderHour = defaults.object(forKey: Keys.reminderHour) as? Int ?? 7
         reminderMinute = defaults.object(forKey: Keys.reminderMinute) as? Int ?? 30
+        weeklyRecapEnabled = defaults.bool(forKey: Keys.weeklyRecap)
 
         do {
             try store.load()
@@ -84,9 +92,10 @@ final class AppModel {
         }
     }
 
-    func saveCheckIn(sleep: Int, energy: Int, mood: Int, bodySignals: Set<BodySignal>, hadDowntime: Bool) {
+    func saveCheckIn(sleep: Int, energy: Int, mood: Int, bodySignals: Set<BodySignal>, hadDowntime: Bool,
+                     tookLunchBreak: Bool? = nil) {
         let checkIn = CheckIn(day: today, sleep: sleep, energy: energy, mood: mood,
-                              bodySignals: bodySignals, hadDowntime: hadDowntime)
+                              bodySignals: bodySignals, hadDowntime: hadDowntime, tookLunchBreak: tookLunchBreak)
         do {
             try store.save(checkIn)
             let fresh = TrendAnalyzer.report(checkIns: store.data.checkIns, today: today)
@@ -101,6 +110,30 @@ final class AppModel {
         reload()
         if shareAnonymousInsights, let insight = insightPreview {
             Task { await InsightsUploader.sendIfNeeded(insight) }
+        }
+    }
+
+    /// Called when the user finishes all six breaths.
+    func recordBreathing() {
+        do {
+            try store.recordBreathing(on: today)
+        } catch {
+            errorMessage = "Your breathing session couldn't be saved."
+        }
+        reload()
+    }
+
+    func whatIf(_ kind: WhatIfKind) -> WhatIf {
+        let chosen = whatIfDays[kind]
+        switch kind {
+        case .lunch, .breathing:
+            return WhatIfEngine.habit(kind, checkIns: checkIns, today: today, breathingDays: breathingDays,
+                                      currentDays: chosen?.current, targetDays: chosen?.target)
+        case .downtime:
+            return WhatIfEngine.downtime(checkIns: checkIns, today: today,
+                                         currentDays: chosen?.current, targetDays: chosen?.target)
+        case .sleep:
+            return WhatIfEngine.sleep(checkIns: checkIns, today: today)
         }
     }
 
@@ -119,7 +152,9 @@ final class AppModel {
 
     private func reload() {
         checkIns = store.data.checkIns
+        breathingDays = store.data.breathingDays
         report = TrendAnalyzer.report(checkIns: checkIns, today: today)
+        outlook = OutlookEngine.outlook(checkIns: checkIns, today: today)
         todaysNudge = store.nudge(on: today)
     }
 }

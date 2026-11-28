@@ -1,0 +1,98 @@
+package com.burnoutguard.app.reminders
+
+import android.content.Context
+import androidx.work.Data
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import com.burnoutguard.app.data.AppSettings
+import java.time.Instant
+import java.time.ZonedDateTime
+import java.util.concurrent.TimeUnit
+
+enum class ReminderKind(val workName: String, val notificationId: Int) {
+    MORNING("morning-check-in", 1),
+    LUNCH("lunch-break", 2),
+    WEEKLY_RECAP("weekly-recap", 3),
+    TRIAL_ENDING("trial-ending", 4),
+}
+
+/**
+ * Schedules the app's local reminders with WorkManager. Each repeating
+ * reminder is a one-off job for its next local time that, when it runs,
+ * schedules the following one. That keeps it at the same clock time across
+ * daylight-saving changes. WorkManager keeps the jobs across reboots, and
+ * [TimeChangeReceiver] recalculates them when the time or time zone changes.
+ */
+class ReminderScheduler(
+    private val context: Context,
+    /** Reads the zone each time, so a time-zone change is picked up. */
+    private val clock: () -> ZonedDateTime = { ZonedDateTime.now() },
+) {
+    private val workManager: WorkManager get() = WorkManager.getInstance(context)
+
+    private fun now(): ZonedDateTime = clock()
+
+    fun canPostNotifications(): Boolean = Notifications.canPost(context)
+
+    fun scheduleMorningReminder(hour: Int, minute: Int, policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
+        val now = now()
+        enqueue(ReminderKind.MORNING, now, ReminderTimes.nextDaily(now, hour, minute), policy)
+    }
+
+    fun cancelMorningReminder() = workManager.cancelUniqueWork(ReminderKind.MORNING.workName)
+
+    /**
+     * One reminder at 12:30 today. Returns false if it's already 12:30 or
+     * later, or notifications aren't allowed.
+     */
+    fun scheduleLunchReminder(): Boolean {
+        val now = now()
+        val lunch = ReminderTimes.lunchToday(now) ?: return false
+        if (!canPostNotifications()) return false
+        enqueue(ReminderKind.LUNCH, now, lunch, ExistingWorkPolicy.REPLACE)
+        return true
+    }
+
+    fun scheduleWeeklyRecap(policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
+        val now = now()
+        enqueue(ReminderKind.WEEKLY_RECAP, now, ReminderTimes.nextWeekly(now), policy)
+    }
+
+    fun cancelWeeklyRecap() = workManager.cancelUniqueWork(ReminderKind.WEEKLY_RECAP.workName)
+
+    /** "Your free trial ends in 2 days", five days after [trialStart]. */
+    fun scheduleTrialReminder(trialStart: Instant) {
+        val now = now()
+        val target = trialStart.plus(java.time.Duration.ofDays(ReminderTimes.TRIAL_REMINDER_DAYS)).atZone(now.zone)
+        if (!target.isAfter(now)) return
+        enqueue(ReminderKind.TRIAL_ENDING, now, target, ExistingWorkPolicy.KEEP)
+    }
+
+    fun cancelTrialReminder() = workManager.cancelUniqueWork(ReminderKind.TRIAL_ENDING.workName)
+
+    /** Brings the repeating reminders in line with [settings]. */
+    fun sync(settings: AppSettings, policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP) {
+        if (settings.reminderEnabled) {
+            scheduleMorningReminder(settings.reminderHour, settings.reminderMinute, policy)
+        } else {
+            cancelMorningReminder()
+        }
+        if (settings.weeklyRecapEnabled) scheduleWeeklyRecap(policy) else cancelWeeklyRecap()
+    }
+
+    internal fun enqueue(kind: ReminderKind, now: ZonedDateTime, target: ZonedDateTime, policy: ExistingWorkPolicy) {
+        val delay = ReminderTimes.delayUntil(now, target)
+        val request = OneTimeWorkRequestBuilder<ReminderWorker>()
+            .setInitialDelay(delay.toMillis(), TimeUnit.MILLISECONDS)
+            .setInputData(
+                Data.Builder()
+                    .putString(ReminderWorker.KEY_KIND, kind.name)
+                    .putLong(ReminderWorker.KEY_TARGET, target.toInstant().toEpochMilli())
+                    .build()
+            )
+            .addTag(kind.workName)
+            .build()
+        workManager.enqueueUniqueWork(kind.workName, policy, request)
+    }
+}

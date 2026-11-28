@@ -1,9 +1,33 @@
 import SwiftUI
+import UserNotifications
+
+extension Notification.Name {
+    static let openTrends = Notification.Name("BurnoutGuardOpenTrends")
+}
+
+/// Opens Trends when the weekly recap notification is tapped.
+final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        if response.notification.request.content.userInfo["open"] as? String == "trends" {
+            await MainActor.run { NotificationCenter.default.post(name: .openTrends, object: nil) }
+        }
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .sound]
+    }
+}
 
 @main
 struct BurnoutGuardApp: App {
+    private let notificationRouter = NotificationRouter()
     @State private var model = AppModel()
     @State private var subscriptions = SubscriptionManager()
+
+    init() {
+        UNUserNotificationCenter.current().delegate = notificationRouter
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -28,6 +52,9 @@ struct RootView: View {
                 ProgressView()
             } else if subscriptions.hasAccess {
                 MainTabView()
+            } else if model.checkIns.isEmpty {
+                // Try one check-in before being asked to subscribe.
+                FirstCheckInView()
             } else {
                 PaywallView()
             }
@@ -42,17 +69,56 @@ struct RootView: View {
     }
 }
 
-struct MainTabView: View {
+/// Shown once, before the paywall: the first morning check-in, free.
+struct FirstCheckInView: View {
+    @State private var showingCheckIn = false
+
     var body: some View {
-        TabView {
+        VStack(alignment: .leading, spacing: 16) {
+            Spacer()
+            Image(systemName: "sun.max")
+                .font(.system(size: 44, weight: .light))
+                .foregroundStyle(Theme.accent)
+                .accessibilityHidden(true)
+            Text("Try your first check-in")
+                .font(.largeTitle.weight(.semibold))
+            Text("Five quick questions about last night and yesterday. It takes about a minute, and it's free.")
+                .foregroundStyle(.secondary)
+            Spacer()
+            Button("Start") { showingCheckIn = true }
+                .buttonStyle(PrimaryButtonStyle())
+        }
+        .padding(24)
+        .screenBackground()
+        .sheet(isPresented: $showingCheckIn) {
+            CheckInFlowView()
+        }
+    }
+}
+
+enum MainTab: Hashable { case today, trends, outlook, library, settings }
+
+struct MainTabView: View {
+    @State private var tab: MainTab = .today
+
+    var body: some View {
+        TabView(selection: $tab) {
             HomeView()
                 .tabItem { Label("Today", systemImage: "sun.max") }
+                .tag(MainTab.today)
             TrendsView()
                 .tabItem { Label("Trends", systemImage: "chart.xyaxis.line") }
+                .tag(MainTab.trends)
+            OutlookView()
+                .tabItem { Label("Outlook", systemImage: "binoculars") }
+                .tag(MainTab.outlook)
             LibraryView()
                 .tabItem { Label("Library", systemImage: "book") }
+                .tag(MainTab.library)
             SettingsView()
                 .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tag(MainTab.settings)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .openTrends)) { _ in tab = .trends }
     }
 }

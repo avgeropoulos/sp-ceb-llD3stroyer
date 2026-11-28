@@ -11,6 +11,7 @@ struct SettingsView: View {
     @State private var confirmingDelete = false
     @State private var showingManage = false
     @State private var reminderDenied = false
+    @State private var showingRedeem = false
 
     var body: some View {
         @Bindable var model = model
@@ -21,6 +22,7 @@ struct SettingsView: View {
                     if model.reminderEnabled {
                         DatePicker("Time", selection: $model.reminderTime, displayedComponents: .hourAndMinute)
                     }
+                    Toggle("Sunday week in review", isOn: $model.weeklyRecapEnabled)
                     if reminderDenied {
                         Text("Notifications are turned off for Burnout Guard. You can allow them in the Settings app.")
                             .font(.footnote)
@@ -47,12 +49,22 @@ struct SettingsView: View {
                 Section("Subscription") {
                     Button("Manage subscription") { showingManage = true }
                     Button("Restore purchases") { Task { await subscriptions.restore() } }
+                    Button("Redeem a code") { showingRedeem = true }
                     Link("Terms of use", destination: AppLinks.terms)
                     Link("Privacy policy", destination: AppLinks.privacy)
                 }
 
+                Section {
+                    if let mail = URL(string: "mailto:\(AppLinks.teamsEmail)?subject=Burnout%20Guard%20for%20our%20team") {
+                        Link("Bring Burnout Guard to your team", destination: mail)
+                    }
+                } footer: {
+                    Text("Team plans are being set up. Employers would only ever see group summaries from people who opt in, never anyone's own check-ins.")
+                }
+
                 Section("About") {
                     NavigationLink("Our story") { FounderStoryView() }
+                    NavigationLink("Sources") { SourcesView() }
                     WellnessDisclaimer()
                     SupportResources()
                 }
@@ -61,6 +73,9 @@ struct SettingsView: View {
             .onChange(of: model.reminderEnabled) { _, enabled in updateReminder(enabled: enabled) }
             .onChange(of: model.reminderTime) { _, _ in updateReminder(enabled: model.reminderEnabled) }
             .manageSubscriptionsSheet(isPresented: $showingManage)
+            .offerCodeRedemption(isPresented: $showingRedeem)
+            .navigationDestination(for: EvidenceLink.self) { SourceDetailView(entryID: $0.id) }
+            .onChange(of: model.weeklyRecapEnabled) { _, enabled in updateRecap(enabled: enabled) }
             .fileExporter(isPresented: $showingExporter, document: exportDocument,
                           contentType: .json, defaultFilename: "burnout-guard-export") { _ in
                 exportDocument = nil
@@ -68,6 +83,22 @@ struct SettingsView: View {
             .confirmationDialog("Delete every check-in from this phone? This can't be undone.",
                                 isPresented: $confirmingDelete, titleVisibility: .visible) {
                 Button("Delete all my data", role: .destructive) { model.deleteAllData() }
+            }
+        }
+    }
+
+    private func updateRecap(enabled: Bool) {
+        Task {
+            guard enabled else {
+                ReminderScheduler.cancelWeeklyRecap()
+                return
+            }
+            if await ReminderScheduler.requestPermission() {
+                reminderDenied = false
+                await ReminderScheduler.scheduleWeeklyRecap()
+            } else {
+                reminderDenied = true
+                model.weeklyRecapEnabled = false
             }
         }
     }

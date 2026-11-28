@@ -37,17 +37,21 @@ public struct CheckIn: Codable, Equatable, Identifiable, Sendable {
     /// Did the user get real downtime yesterday?
     public var hadDowntime: Bool
     public var recordedAt: Date
+    /// Did the user take a real lunch break yesterday? nil when not answered. Optional.
+    public var tookLunchBreak: Bool?
 
     public var id: DayKey { day }
 
     public init(day: DayKey, sleep: Int, energy: Int, mood: Int,
-                bodySignals: Set<BodySignal> = [], hadDowntime: Bool, recordedAt: Date = Date()) {
+                bodySignals: Set<BodySignal> = [], hadDowntime: Bool, recordedAt: Date = Date(),
+                tookLunchBreak: Bool? = nil) {
         self.day = day
         self.sleep = Self.clamp(sleep)
         self.energy = Self.clamp(energy)
         self.mood = Self.clamp(mood)
         self.bodySignals = bodySignals
         self.hadDowntime = hadDowntime
+        self.tookLunchBreak = tookLunchBreak
         self.recordedAt = recordedAt
     }
 

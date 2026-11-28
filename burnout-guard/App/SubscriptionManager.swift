@@ -65,6 +65,15 @@ final class SubscriptionManager {
             }
         }
         isSubscribed = active
+        if !active { ReminderScheduler.cancelTrialReminder() }
+    }
+
+    private static func startedFreeTrial(_ transaction: Transaction) -> Bool {
+        if #available(iOS 17.2, *) {
+            return transaction.offer?.type == .introductory
+        } else {
+            return transaction.offerType == .introductory
+        }
     }
 
     func purchase(_ product: Product) async {
@@ -75,6 +84,9 @@ final class SubscriptionManager {
             case .success(let verification):
                 if case .verified(let transaction) = verification {
                     await transaction.finish()
+                    if Self.startedFreeTrial(transaction), await ReminderScheduler.requestPermission() {
+                        await ReminderScheduler.scheduleTrialReminder(trialStart: transaction.purchaseDate)
+                    }
                     await refreshEntitlement()
                 } else {
                     errorMessage = "The purchase couldn't be verified."

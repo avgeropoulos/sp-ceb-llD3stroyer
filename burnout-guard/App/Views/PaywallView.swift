@@ -24,12 +24,18 @@ struct PaywallView: View {
                     Label("One-minute morning check-in", systemImage: "sun.max")
                     Label("7- and 30-day trends from your own answers", systemImage: "chart.xyaxis.line")
                     Label("One gentle nudge a day", systemImage: "sparkle")
+                    Label("A 7-day outlook from your own check-ins", systemImage: "binoculars")
+                    Label("What if estimates backed by published research", systemImage: "questionmark.circle")
                     Label("Physician-written articles on stress and recovery", systemImage: "book")
                     Label("Your data stays on your phone", systemImage: "lock")
                 }
 
+                if subscriptions.trialEligible {
+                    TrialTimeline()
+                }
+
                 PlanRow(title: "Yearly", price: price(SubscriptionManager.yearlyID, fallback: "$99.00"), period: "per year",
-                        note: "About two months free", isSelected: selectedID == SubscriptionManager.yearlyID) {
+                        note: yearlyNote, isSelected: selectedID == SubscriptionManager.yearlyID) {
                     selectedID = SubscriptionManager.yearlyID
                 }
                 PlanRow(title: "Monthly", price: price(SubscriptionManager.monthlyID, fallback: "$9.99"), period: "per month",
@@ -91,6 +97,15 @@ struct PaywallView: View {
         }
     }
 
+    /// "About two months free" plus the per-month price, from the store's own price.
+    private var yearlyNote: String {
+        guard let yearly = subscriptions.products.first(where: { $0.id == SubscriptionManager.yearlyID }) else {
+            return "About two months free · $8.25 a month, billed yearly"
+        }
+        let monthly = (yearly.price / 12).formatted(yearly.priceFormatStyle)
+        return "About two months free · \(monthly) a month, billed yearly"
+    }
+
     private func price(_ id: String, fallback: String) -> String {
         subscriptions.products.first { $0.id == id }?.displayPrice ?? fallback
     }
@@ -132,5 +147,23 @@ private struct PlanRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+private struct TrialTimeline: View {
+    private let steps = [
+        ("lock.open", "Today: full access, free."),
+        ("bell", "Day 5: we remind you the trial is ending."),
+        ("calendar", "Day 7: your plan starts unless you cancel before then."),
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(steps, id: \.1) { symbol, text in
+                Label(text, systemImage: symbol)
+                    .font(.subheadline)
+            }
+        }
+        .card()
     }
 }

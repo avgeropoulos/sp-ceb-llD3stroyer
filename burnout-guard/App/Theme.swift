@@ -49,7 +49,7 @@ struct PrimaryButtonStyle: ButtonStyle {
 /// Standing reminder that the app is education, not care.
 struct WellnessDisclaimer: View {
     var body: some View {
-        Text("Burnout Guard offers general wellness education. It does not provide medical advice, diagnosis, or treatment.")
+        Text("Burnout Guard offers general wellness education. It is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. For medical advice, diagnosis, or treatment, talk with a healthcare professional.")
             .font(.footnote)
             .foregroundStyle(.secondary)
     }
