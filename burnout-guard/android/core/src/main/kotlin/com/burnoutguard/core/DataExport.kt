@@ -19,6 +19,8 @@ data class StoredData(
     val version: Int = 1,
     val checkIns: List<CheckIn> = emptyList(),
     val nudges: List<DailyNudge> = emptyList(),
+    /** Days on which the user finished the breathing exercise. */
+    val breathingDays: List<DayKey> = emptyList(),
 ) {
     /** Adds the check-in, replacing any existing one for the same day. */
     fun saving(checkIn: CheckIn): StoredData =
@@ -42,11 +44,11 @@ object DataExport {
     /**
      * Same shape as the iOS export:
      *
-     *     {"version":1,"checkIns":[...],"nudges":[...]}
+     *     {"version":1,"checkIns":[...],"nudges":[...],"breathingDays":[...]}
      *
      * Each check-in has `bodySignals`, `day` ("yyyy-MM-dd"), `energy`,
      * `hadDowntime`, `mood`, `recordedAt` (ISO-8601, UTC, whole seconds) and
-     * `sleep`. Each nudge entry has `day` and `nudge`, and the nudge has
+     * `sleep`, plus `tookLunchBreak` when the user answered it. Each nudge entry has `day` and `nudge`, and the nudge has
      * `action`, `body`, `id`, `reason`, `showsSupport` and `title`.
      *
      * Check-ins and nudges are written oldest first and keys in alphabetical
@@ -58,13 +60,19 @@ object DataExport {
             "version" to data.version,
             "checkIns" to data.checkIns.sortedBy { it.day }.map(::checkInValue),
             "nudges" to data.nudges.sortedBy { it.day }.map(::dailyNudgeValue),
+            "breathingDays" to data.breathingDays.distinct().sorted().map { it.toString() },
         )
     )
 
-    fun toJson(checkIns: List<CheckIn>, nudges: List<DailyNudge>): String =
-        toJson(StoredData(checkIns = checkIns, nudges = nudges))
+    fun toJson(checkIns: List<CheckIn>, nudges: List<DailyNudge>, breathingDays: List<DayKey> = emptyList()): String =
+        toJson(StoredData(checkIns = checkIns, nudges = nudges, breathingDays = breathingDays))
 
-    private fun checkInValue(checkIn: CheckIn): Map<String, Any> = mapOf(
+    private fun checkInValue(checkIn: CheckIn): Map<String, Any> = buildMap {
+        putAll(baseCheckInValue(checkIn))
+        checkIn.tookLunchBreak?.let { put("tookLunchBreak", it) }
+    }
+
+    private fun baseCheckInValue(checkIn: CheckIn): Map<String, Any> = mapOf(
         "day" to checkIn.day.toString(),
         "sleep" to checkIn.sleep,
         "energy" to checkIn.energy,

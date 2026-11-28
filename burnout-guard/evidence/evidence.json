@@ -1,0 +1,610 @@
+{
+ "about": "Every published number Burnout Guard shows. Each entry was read in the original source on checkedOn. Edit here, then run: python3 tools/generate_evidence.py",
+ "checkedOn": "2026-11-28",
+ "entries": [
+  {
+   "id": "who-definition",
+   "topic": "definition",
+   "fields": [
+    "all"
+   ],
+   "tags": [
+    "context"
+   ],
+   "wording": "The World Health Organization describes burnout as an occupational phenomenon, not a medical condition: exhaustion, mental distance from your job, and a lower sense of effectiveness at work.",
+   "figure": "Occupational phenomenon in ICD-11",
+   "studied": "International classification",
+   "design": "Official definition",
+   "citation": "World Health Organization. Burn-out an \"occupational phenomenon\": International Classification of Diseases. 2019.",
+   "url": "https://www.who.int/news-room/detail/28-05-2019-burn-out-an-occupational-phenomenon-international-classification-of-diseases",
+   "source": "official page",
+   "causal": false
+  },
+  {
+   "id": "microbreaks-fatigue",
+   "topic": "breaks",
+   "fields": [
+    "all"
+   ],
+   "tags": [
+    "context",
+    "whatif:lunch"
+   ],
+   "wording": "In a review of 9 studies, short breaks of up to 10 minutes reduced fatigue by a small amount.",
+   "figure": "d = 0.35 (95% CI 0.19 to 0.50)",
+   "studied": "803 people in 9 experimental and quasi-experimental studies",
+   "design": "Meta-analysis of experiments",
+   "citation": "Albulescu P, Macsinga I, Rusu A, et al. \"Give me a break!\" A systematic review and meta-analysis on the efficacy of micro-breaks for increasing well-being and performance. PLOS ONE. 2022;17(8):e0272460.",
+   "url": "https://doi.org/10.1371/journal.pone.0272460",
+   "source": "full text (Europe PMC)",
+   "causal": true,
+   "d": 0.35,
+   "dLow": 0.19,
+   "dHigh": 0.5
+  },
+  {
+   "id": "microbreaks-vigor",
+   "topic": "breaks",
+   "fields": [
+    "all"
+   ],
+   "tags": [
+    "context",
+    "whatif:lunch"
+   ],
+   "wording": "The same review found short breaks gave a small boost in energy, but no clear change in overall performance.",
+   "figure": "Vigor d = 0.36 (95% CI 0.16 to 0.55); performance d = 0.16, not significant",
+   "studied": "913 people in 9 studies (vigor); 1,132 in 15 studies (performance)",
+   "design": "Meta-analysis of experiments",
+   "citation": "Albulescu P, Macsinga I, Rusu A, et al. \"Give me a break!\" A systematic review and meta-analysis on the efficacy of micro-breaks for increasing well-being and performance. PLOS ONE. 2022;17(8):e0272460.",
+   "url": "https://doi.org/10.1371/journal.pone.0272460",
+   "source": "full text (Europe PMC)",
+   "causal": true
+  },
+  {
+   "id": "lunch-park-relaxation",
+   "topic": "breaks",
+   "fields": [
+    "all"
+   ],
+   "tags": [
+    "context",
+    "whatif:lunch"
+   ],
+   "wording": "In a study of office workers, 15 minutes of relaxation during lunch was linked with less strain and fatigue at the end of the workday.",
+   "figure": "Within-person effects over 10 working days",
+   "studied": "97 employees",
+   "design": "Intervention study with daily surveys",
+   "citation": "Sianoja M, Syrek CJ, de Bloom J, Korpela K, Kinnunen U. Enhancing daily well-being at work through lunchtime park walks and relaxation exercises: Recovery experiences as mediators. J Occup Health Psychol. 2018;23(3):428-442.",
+   "url": "https://doi.org/10.1037/ocp0000083",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "nurses-breaks-exhaustion",
+   "topic": "breaks",
+   "fields": [
+    "Nursing",
+    "all"
+   ],
+   "tags": [
+    "context",
+    "whatif:lunch"
+   ],
+   "wording": "In a survey of nurses, those who rarely or never took breaks had higher odds of exhaustion.",
+   "figure": "Odds ratio 1.61 (95% CI 1.05 to 2.52)",
+   "studied": "873 nurses in the UK and Ireland",
+   "design": "One-time survey (shows a link, not cause)",
+   "citation": "Dall'Ora C, Ejebu OZ, Ball J, Griffiths P. Shift work characteristics and burnout among nurses: cross-sectional survey. Occup Med (Lond). 2023;73(4):199-204.",
+   "url": "https://doi.org/10.1093/occmed/kqad046",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "breathwork-stress",
+   "topic": "helps",
+   "fields": [
+    "all"
+   ],
+   "tags": [
+    "context",
+    "whatif:breathing"
+   ],
+   "wording": "Across 12 randomized trials, breathing practices were linked with a small-to-moderate drop in self-reported stress.",
+   "figure": "g = -0.35 (95% CI -0.55 to -0.14)",
+   "studied": "785 adults in 12 randomized trials",
+   "design": "Meta-analysis of randomized trials",
+   "citation": "Fincham GW, Strauss C, Montero-Marin J, Cavanagh K. Effect of breathwork on stress and mental health: A meta-analysis of randomised-controlled trials. Sci Rep. 2023;13(1):432.",
+   "url": "https://doi.org/10.1038/s41598-022-27247-y",
+   "source": "PubMed abstract",
+   "causal": true,
+   "d": 0.35,
+   "dLow": 0.14,
+   "dHigh": 0.55
+  },
+  {
+   "id": "cyclic-sighing",
+   "topic": "helps",
+   "fields": [
+    "all"
+   ],
+   "tags": [
+    "context",
+    "whatif:breathing"
+   ],
+   "wording": "In a month-long randomized study, 5 minutes a day of breathing with long exhales improved mood more than the same time spent on mindfulness meditation.",
+   "figure": "Greater mood improvement (p < 0.05)",
+   "studied": "Adults in a remote randomized study",
+   "design": "Randomized trial",
+   "citation": "Balban MY, Neri E, Kogon MM, et al. Brief structured respiration practices enhance mood and reduce physiological arousal. Cell Rep Med. 2023;4(1):100895.",
+   "url": "https://doi.org/10.1016/j.xcrm.2022.100895",
+   "source": "PubMed abstract",
+   "causal": true
+  },
+  {
+   "id": "org-vs-individual",
+   "topic": "helps",
+   "fields": [
+    "Medicine",
+    "all"
+   ],
+   "tags": [
+    "context"
+   ],
+   "wording": "Programs that changed how work was organized reduced physician burnout more than programs aimed only at individual physicians.",
+   "figure": "SMD -0.45 (organization-directed) vs -0.18 (physician-directed)",
+   "studied": "1,550 physicians in 19 studies",
+   "design": "Meta-analysis of controlled studies",
+   "citation": "Panagioti M, Panagopoulou E, Bower P, et al. Controlled Interventions to Reduce Burnout in Physicians: A Systematic Review and Meta-analysis. JAMA Intern Med. 2017;177(2):195-205.",
+   "url": "https://doi.org/10.1001/jamainternmed.2016.7674",
+   "source": "PubMed abstract",
+   "causal": true
+  },
+  {
+   "id": "interventions-physicians",
+   "topic": "helps",
+   "fields": [
+    "Medicine",
+    "all"
+   ],
+   "tags": [
+    "context"
+   ],
+   "wording": "Across studies of programs for physicians, the share with burnout fell from 54% to 44%.",
+   "figure": "Difference 10% (95% CI 5 to 14)",
+   "studied": "15 randomized trials and 37 cohort studies of physicians",
+   "design": "Meta-analysis",
+   "citation": "West CP, Dyrbye LN, Erwin PJ, Shanafelt TD. Interventions to prevent and reduce physician burnout: a systematic review and meta-analysis. Lancet. 2016;388(10057):2272-2281.",
+   "url": "https://doi.org/10.1016/S0140-6736(16)31279-X",
+   "source": "PubMed abstract",
+   "causal": true
+  },
+  {
+   "id": "sleep-loss-mood",
+   "topic": "sleep",
+   "fields": [
+    "all"
+   ],
+   "tags": [
+    "context",
+    "whatif:sleep"
+   ],
+   "wording": "In experiments, losing sleep had a large effect on positive mood and a moderate effect on negative mood.",
+   "figure": "Positive mood g = -0.94; negative mood g = 0.45",
+   "studied": "64 studies",
+   "design": "Meta-analysis of sleep-loss experiments",
+   "citation": "Tomaso CC, Johnson AB, Nelson TD. The effect of sleep deprivation and restriction on mood, emotion, and emotion regulation: three meta-analyses in one. Sleep. 2021;44(6):zsaa289.",
+   "url": "https://doi.org/10.1093/sleep/zsaa289",
+   "source": "PubMed abstract",
+   "causal": true
+  },
+  {
+   "id": "consecutive-sleep-loss",
+   "topic": "sleep",
+   "fields": [
+    "all"
+   ],
+   "tags": [
+    "context",
+    "whatif:sleep"
+   ],
+   "wording": "In a daily diary study, negative mood and physical symptoms rose as nights of short sleep ran on in a row.",
+   "figure": "Curvilinear rise with consecutive nights",
+   "studied": "1,958 US adults (Midlife in the United States Study), 8 days each",
+   "design": "Daily diary study",
+   "citation": "Lee S. Naturally Occurring Consecutive Sleep Loss and Day-to-Day Trajectories of Affective and Physical Well-Being. Ann Behav Med. 2022;56(4):393-404.",
+   "url": "https://doi.org/10.1093/abm/kaab055",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "sleep-burnout-nurses",
+   "topic": "sleep",
+   "fields": [
+    "Nursing"
+   ],
+   "tags": [
+    "context"
+   ],
+   "wording": "Across 12 studies of nurses, more burnout went with more sleep problems.",
+   "figure": "r = 0.39 (95% CI 0.29 to 0.48)",
+   "studied": "1,127 nurses in 12 studies",
+   "design": "Meta-analysis of surveys (shows a link, not cause)",
+   "citation": "Membrive-Jimenez MJ, Gomez-Urquiza JL, Suleiman-Martos N, et al. Relation between Burnout and Sleep Problems in Nurses: A Systematic Review with Meta-Analysis. Healthcare (Basel). 2022;10(5):954.",
+   "url": "https://doi.org/10.3390/healthcare10050954",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "sleep-burnout-physicians",
+   "topic": "sleep",
+   "fields": [
+    "Medicine"
+   ],
+   "tags": [
+    "context"
+   ],
+   "wording": "Among physicians, sleep-related impairment was strongly linked with burnout.",
+   "figure": "Spearman r = 0.59",
+   "studied": "11,395 US physicians",
+   "design": "Survey (shows a link, not cause)",
+   "citation": "Trockel MT, Menon NK, Rowe SG, et al. Assessment of Physician Sleep and Wellness, Burnout, and Clinically Significant Medical Errors. JAMA Netw Open. 2020;3(12):e2028111.",
+   "url": "https://doi.org/10.1001/jamanetworkopen.2020.28111",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "short-sleep-predicts-burnout",
+   "topic": "sleep",
+   "fields": [
+    "all"
+   ],
+   "tags": [
+    "context",
+    "whatif:sleep"
+   ],
+   "wording": "In a 2-year study of working adults, regularly sleeping under 6 hours was the main factor linked with later clinical burnout.",
+   "figure": "Main risk factor in the adjusted model",
+   "studied": "388 working adults, of whom 15 developed clinical burnout",
+   "design": "Prospective study (small number of cases)",
+   "citation": "Söderström M, Jeding K, Ekstedt M, Perski A, Akerstedt T. Insufficient sleep predicts clinical burnout. J Occup Health Psychol. 2012;17(2):175-83.",
+   "url": "https://doi.org/10.1037/a0027518",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "vacation-physicians",
+   "topic": "recovery",
+   "fields": [
+    "Medicine",
+    "all"
+   ],
+   "tags": [
+    "context",
+    "whatif:downtime"
+   ],
+   "wording": "Physicians who took more than 20 vacation days a year had lower odds of burnout than those who took none.",
+   "figure": "Odds ratio 0.59 (95% CI 0.40 to 0.86)",
+   "studied": "3,024 US physicians",
+   "design": "Survey (shows a link, not cause)",
+   "citation": "Sinsky CA, Trockel MT, Dyrbye LN, et al. Vacation Days Taken, Work During Vacation, and Burnout Among US Physicians. JAMA Netw Open. 2024;7(1):e2351635.",
+   "url": "https://doi.org/10.1001/jamanetworkopen.2023.51635",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "vacation-inbox-coverage",
+   "topic": "recovery",
+   "fields": [
+    "Medicine"
+   ],
+   "tags": [
+    "context",
+    "whatif:downtime"
+   ],
+   "wording": "Physicians whose inbox was fully covered while they were away had lower odds of burnout.",
+   "figure": "Odds ratio 0.74 (95% CI 0.63 to 0.88)",
+   "studied": "3,024 US physicians",
+   "design": "Survey (shows a link, not cause)",
+   "citation": "Sinsky CA, Trockel MT, Dyrbye LN, et al. Vacation Days Taken, Work During Vacation, and Burnout Among US Physicians. JAMA Netw Open. 2024;7(1):e2351635.",
+   "url": "https://doi.org/10.1001/jamanetworkopen.2023.51635",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "vacation-uptake-physicians",
+   "topic": "recovery",
+   "fields": [
+    "Medicine"
+   ],
+   "tags": [
+    "context"
+   ],
+   "wording": "Most physicians in a national survey took 15 or fewer vacation days in the past year.",
+   "figure": "59.6% took 15 days or fewer; 19.9% took 5 or fewer",
+   "studied": "3,004 US physicians",
+   "design": "National survey",
+   "citation": "Sinsky CA, Trockel MT, Dyrbye LN, et al. Vacation Days Taken, Work During Vacation, and Burnout Among US Physicians. JAMA Netw Open. 2024;7(1):e2351635.",
+   "url": "https://doi.org/10.1001/jamanetworkopen.2023.51635",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "vacation-fadeout",
+   "topic": "recovery",
+   "fields": [
+    "all"
+   ],
+   "tags": [
+    "context",
+    "whatif:downtime"
+   ],
+   "wording": "Well-being tends to rise during a vacation, but the gain fades soon after people return to work, which is one reason regular downtime matters.",
+   "figure": "d = +0.43 during, d = -0.38 fade after return",
+   "studied": "7 studies of vacation and well-being",
+   "design": "Meta-analysis",
+   "citation": "de Bloom J, Kompier M, Geurts S, de Weerth C, Taris T, Sonnentag S. Do we recover from vacation? Meta-analysis of vacation effects on health and well-being. J Occup Health. 2009;51(1):13-25.",
+   "url": "https://doi.org/10.1539/joh.k8004",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "detachment",
+   "topic": "recovery",
+   "fields": [
+    "all"
+   ],
+   "tags": [
+    "context",
+    "whatif:downtime"
+   ],
+   "wording": "Across 91 groups of workers, mentally switching off from work in time off went with less exhaustion and better sleep.",
+   "figure": "Small to medium average correlations",
+   "studied": "38,124 employees in 91 samples",
+   "design": "Meta-analysis (shows a link, not cause)",
+   "citation": "Wendsche J, Lohmann-Haislah A. A Meta-Analysis on Antecedents and Outcomes of Detachment from Work. Front Psychol. 2017;7:2072.",
+   "url": "https://doi.org/10.3389/fpsyg.2016.02072",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "unused-pto",
+   "topic": "recovery",
+   "fields": [
+    "all"
+   ],
+   "tags": [
+    "context"
+   ],
+   "wording": "Nearly half of US workers with paid time off take less than they are offered; worry about falling behind is a common reason.",
+   "figure": "46% take less than offered; 49% of them worry about falling behind",
+   "studied": "US workers with paid time off",
+   "design": "National survey (Pew Research Center, February 2023)",
+   "citation": "Pew Research Center. More than 4 in 10 U.S. workers don't take all their paid time off. August 10, 2023.",
+   "url": "https://www.pewresearch.org/short-reads/2023/08/10/more-than-4-in-10-u-s-workers-dont-take-all-their-paid-time-off/",
+   "source": "official page (via search excerpt)",
+   "causal": false
+  },
+  {
+   "id": "prevalence-physicians",
+   "topic": "prevalence",
+   "fields": [
+    "Medicine"
+   ],
+   "tags": [
+    "context"
+   ],
+   "wording": "In 2023, 45% of US physicians reported at least one symptom of burnout, down from 63% in 2021.",
+   "figure": "45.2% (2023); 62.8% (2021); 38.2% (2020); 45.5% (2011)",
+   "studied": "7,643 US physicians",
+   "design": "National survey",
+   "citation": "Shanafelt TD, West CP, Sinsky C, et al. Changes in Burnout and Satisfaction With Work-Life Integration in Physicians and the General US Working Population Between 2011 and 2023. Mayo Clin Proc. 2025;100(7):1142-1158.",
+   "url": "https://doi.org/10.1016/j.mayocp.2024.11.031",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "nurses-left-burnout",
+   "topic": "prevalence",
+   "fields": [
+    "Nursing"
+   ],
+   "tags": [
+    "context",
+    "career"
+   ],
+   "wording": "Among US nurses who left a job in 2017, about 1 in 3 named burnout as a reason.",
+   "figure": "31.5% of nurses who left",
+   "studied": "Weighted national sample of 50,273 nurses",
+   "design": "National survey",
+   "citation": "Shah MK, Gandrakota N, Cimiotti JP, Ghose N, Moore M, Ali MK. Prevalence of and Factors Associated With Nurse Burnout in the US. JAMA Netw Open. 2021;4(2):e2036469.",
+   "url": "https://doi.org/10.1001/jamanetworkopen.2020.36469",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "lawyers-considered-leaving",
+   "topic": "prevalence",
+   "fields": [
+    "Law"
+   ],
+   "tags": [
+    "context",
+    "career"
+   ],
+   "wording": "In a survey of practicing lawyers, about 1 in 4 women and 1 in 6 men had considered leaving law because of stress or mental health.",
+   "figure": "25% of women, 17% of men",
+   "studied": "2,863 lawyers in California and Washington, DC",
+   "design": "Survey",
+   "citation": "Anker J, Krill PR. Stress, drink, leave: An examination of gender-specific risk factors for mental health problems and attrition among licensed attorneys. PLOS ONE. 2021;16(5):e0250563.",
+   "url": "https://doi.org/10.1371/journal.pone.0250563",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "attorneys-stress",
+   "topic": "prevalence",
+   "fields": [
+    "Law"
+   ],
+   "tags": [
+    "context"
+   ],
+   "wording": "In a national study of US attorneys, about 1 in 4 reported symptoms of stress.",
+   "figure": "23% stress symptoms",
+   "studied": "US attorneys in a national survey",
+   "design": "Survey",
+   "citation": "Krill PR, Johnson R, Albert L. The Prevalence of Substance Use and Other Mental Health Concerns Among American Attorneys. J Addict Med. 2016;10(1):46-52.",
+   "url": "https://doi.org/10.1097/ADM.0000000000000182",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "ems-burnout",
+   "topic": "prevalence",
+   "fields": [
+    "First response"
+   ],
+   "tags": [
+    "context"
+   ],
+   "wording": "In a national survey of emergency medical services clinicians, about half reported work-related burnout.",
+   "figure": "Work-related 49%; personal 52%",
+   "studied": "1,838 US EMS clinicians",
+   "design": "National survey (9% response rate)",
+   "citation": "Powell JR, Gage CB, Crowe RP, et al. National Evaluation of Emergency Medical Services Clinician Burnout and Workforce-Reducing Factors. J Am Coll Emerg Physicians Open. 2025;6(1):100024.",
+   "url": "https://doi.org/10.1016/j.acepjo.2024.100024",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "ems-leave",
+   "topic": "careers",
+   "fields": [
+    "First response"
+   ],
+   "tags": [
+    "career"
+   ],
+   "wording": "EMS clinicians reporting work-related burnout had about three times the odds of saying they were likely to leave the profession.",
+   "figure": "Odds ratio 3.34 (95% CI 2.35 to 4.74)",
+   "studied": "1,838 US EMS clinicians",
+   "design": "Survey of intentions (not actual departures)",
+   "citation": "Powell JR, Gage CB, Crowe RP, et al. National Evaluation of Emergency Medical Services Clinician Burnout and Workforce-Reducing Factors. J Am Coll Emerg Physicians Open. 2025;6(1):100024.",
+   "url": "https://doi.org/10.1016/j.acepjo.2024.100024",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "physicians-actual-turnover",
+   "topic": "careers",
+   "fields": [
+    "Medicine",
+    "all"
+   ],
+   "tags": [
+    "career"
+   ],
+   "wording": "At one academic medical center, physicians who reported burnout were about twice as likely to have actually left within 2 years.",
+   "figure": "Relative risk 2.1 (95% CI 1.3 to 3.3)",
+   "studied": "Physicians at Stanford, 2013 to 2015",
+   "design": "Survey linked to actual departures",
+   "citation": "Hamidi MS, Bohman B, Sandborg C, et al. Estimating institutional physician turnover attributable to self-reported burnout and associated financial burden: a case study. BMC Health Serv Res. 2018;18(1):851.",
+   "url": "https://doi.org/10.1186/s12913-018-3663-z",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "physicians-reduced-hours",
+   "topic": "careers",
+   "fields": [
+    "Medicine",
+    "all"
+   ],
+   "tags": [
+    "career"
+   ],
+   "wording": "In a study using payroll records, each 1-point rise in physicians' emotional exhaustion went with higher odds of cutting their work hours over the next 2 years.",
+   "figure": "Odds ratio 1.43 per point (95% CI 1.23 to 1.67)",
+   "studied": "About 1,850 physicians at one organization",
+   "design": "Prospective study with payroll records",
+   "citation": "Shanafelt TD, Mungo M, Schmitgen J, et al. Longitudinal Study Evaluating the Association Between Physician Burnout and Changes in Professional Work Effort. Mayo Clin Proc. 2016;91(4):422-31.",
+   "url": "https://doi.org/10.1016/j.mayocp.2016.02.001",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "physicians-career-plans",
+   "topic": "careers",
+   "fields": [
+    "Medicine"
+   ],
+   "tags": [
+    "career"
+   ],
+   "wording": "In a national survey, 1 in 4 physicians said they were likely to leave their current practice within 2 years, and burnout was linked with those plans.",
+   "figure": "26.6% likely to leave; burnout odds ratio 1.81 (95% CI 1.49 to 2.19)",
+   "studied": "6,695 US physicians in practice",
+   "design": "National survey of intentions",
+   "citation": "Sinsky CA, Dyrbye LN, West CP, Satele D, Tutty M, Shanafelt TD. Professional Satisfaction and the Career Plans of US Physicians. Mayo Clin Proc. 2017;92(11):1625-1635.",
+   "url": "https://doi.org/10.1016/j.mayocp.2017.08.017",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "primary-care-turnover",
+   "topic": "careers",
+   "fields": [
+    "Medicine",
+    "Nursing"
+   ],
+   "tags": [
+    "career"
+   ],
+   "wording": "In primary care clinics, clinicians reporting burnout were more likely to have left 2 to 3 years later.",
+   "figure": "Adjusted odds ratio 1.57 (95% CI 1.02 to 2.40)",
+   "studied": "Clinicians and staff in primary care clinics",
+   "design": "Survey linked to later departures",
+   "citation": "Willard-Grace R, Knox M, Huang B, et al. Burnout and Health Care Workforce Turnover. Ann Fam Med. 2019;17(1):36-41.",
+   "url": "https://doi.org/10.1370/afm.2338",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "burnout-disability-pension",
+   "topic": "careers",
+   "fields": [
+    "all"
+   ],
+   "tags": [
+    "career"
+   ],
+   "wording": "In a Finnish population study, people with higher burnout scores were more likely to leave work early on a disability pension in the following years.",
+   "figure": "49% higher odds per point of burnout score",
+   "studied": "Finnish working-age population sample",
+   "design": "Population cohort linked to pension records",
+   "citation": "Ahola K, Gould R, Virtanen M, et al. Occupational burnout as a predictor of disability pension: a population-based cohort study. Occup Environ Med. 2009;66(5):284-90.",
+   "url": "https://doi.org/10.1136/oem.2008.038935",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "cost-physician-burnout",
+   "topic": "careers",
+   "fields": [
+    "Medicine"
+   ],
+   "tags": [
+    "career"
+   ],
+   "wording": "Researchers estimated that physician turnover and fewer clinical hours linked to burnout cost the US about $4.6 billion a year.",
+   "figure": "$4.6 billion a year (range $2.6 to $6.3 billion); about $7,600 per employed physician",
+   "studied": "US health system model",
+   "design": "Economic model",
+   "citation": "Han S, Shanafelt TD, Sinsky CA, et al. Estimating the Attributable Cost of Physician Burnout in the United States. Ann Intern Med. 2019;170(11):784-790.",
+   "url": "https://doi.org/10.7326/M18-1422",
+   "source": "PubMed abstract",
+   "causal": false
+  }
+ ]
+}

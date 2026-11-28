@@ -36,6 +36,8 @@ class CheckIn(
     /** Did the user get real downtime yesterday? */
     val hadDowntime: Boolean,
     val recordedAt: Instant = Instant.now(),
+    /** Did the user take a real lunch break yesterday? Null when not answered. Optional. */
+    val tookLunchBreak: Boolean? = null,
 ) {
     /** 1 (very poor) ... 5 (great) */
     val sleep: Int = clamp(sleep)
@@ -80,7 +82,8 @@ class CheckIn(
         bodySignals: Set<BodySignal> = this.bodySignals,
         hadDowntime: Boolean = this.hadDowntime,
         recordedAt: Instant = this.recordedAt,
-    ): CheckIn = CheckIn(day, sleep, energy, mood, bodySignals, hadDowntime, recordedAt)
+        tookLunchBreak: Boolean? = this.tookLunchBreak,
+    ): CheckIn = CheckIn(day, sleep, energy, mood, bodySignals, hadDowntime, recordedAt, tookLunchBreak)
 
     override fun equals(other: Any?): Boolean =
         other is CheckIn &&
@@ -90,7 +93,8 @@ class CheckIn(
             mood == other.mood &&
             bodySignals == other.bodySignals &&
             hadDowntime == other.hadDowntime &&
-            recordedAt == other.recordedAt
+            recordedAt == other.recordedAt &&
+            tookLunchBreak == other.tookLunchBreak
 
     override fun hashCode(): Int {
         var result = day.hashCode()
@@ -100,12 +104,13 @@ class CheckIn(
         result = 31 * result + bodySignals.hashCode()
         result = 31 * result + hadDowntime.hashCode()
         result = 31 * result + recordedAt.hashCode()
+        result = 31 * result + tookLunchBreak.hashCode()
         return result
     }
 
     override fun toString(): String =
         "CheckIn(day=$day, sleep=$sleep, energy=$energy, mood=$mood, bodySignals=$bodySignals, " +
-            "hadDowntime=$hadDowntime, recordedAt=$recordedAt)"
+            "hadDowntime=$hadDowntime, recordedAt=$recordedAt, tookLunchBreak=$tookLunchBreak)"
 
     companion object {
         /** The range of every 1 to 5 answer. */

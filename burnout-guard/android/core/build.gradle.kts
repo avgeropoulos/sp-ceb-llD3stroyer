@@ -24,6 +24,9 @@ dependencies {
 
 tasks.test {
     useJUnit()
+    // Shared with the iOS tests; written by tools/reference_engines.py.
+    systemProperty("goldenFile", rootProject.file("../evidence/golden/engine_cases.json").absolutePath)
+    inputs.file(rootProject.file("../evidence/golden/engine_cases.json"))
     testLogging {
         events("failed", "skipped")
         showStandardStreams = false
