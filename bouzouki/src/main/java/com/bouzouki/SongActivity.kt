@@ -2335,6 +2335,12 @@ class SongActivity : Activity() {
     override fun onStart() {
         super.onStart()
         visible = true
+        // Bouzouki Hero keeps this song's sync under the same key and may have moved it meanwhile.
+        currentId?.let { id ->
+            val was = syncOffset
+            loadSync(id)
+            if (syncOffset != was) pluckReset = true
+        }
         if (clock.playing) scheduleFrame()
     }
 
@@ -2351,7 +2357,7 @@ class SongActivity : Activity() {
         Listen.unlisten(listenListener)
         soundOn = false
         audio.stop()
-        if (playing) toggleFilePlayback()
+        if (playing && !youTubeOpen) toggleFilePlayback() // a video plays on while the screen is still seen
         score.stop()
         super.onPause()
     }
@@ -2416,42 +2422,6 @@ class SongActivity : Activity() {
                 else -> "YouTube couldn't play this here (error $code)."
             }
         }
-    }
-
-    override fun onStart() {
-        super.onStart()
-        visible = true
-        // Bouzouki Hero keeps this song's sync under the same key and may have moved it meanwhile.
-        currentId?.let { id ->
-            val was = syncOffset
-            loadSync(id)
-            if (syncOffset != was) pluckReset = true
-        }
-        if (clock.playing) scheduleFrame()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        audio.start()
-        soundOn = true
-        SongJobs.listen(jobListener)
-    }
-
-    override fun onPause() {
-        SongJobs.unlisten(jobListener)
-        soundOn = false
-        audio.stop()
-        if (playing && fileUri != null) toggleFilePlayback()
-        super.onPause()
-    }
-
-    // Drawing stops when the screen is hidden, not on pause: paused but still visible (split screen,
-    // a dialog on top), the video plays on and so does the drawing.
-    override fun onStop() {
-        visible = false
-        Choreographer.getInstance().removeFrameCallback(frameCallback)
-        frameScheduled = false
-        super.onStop()
     }
 
     /**
