@@ -42,6 +42,25 @@ does not diagnose, treat, cure, or prevent any medical condition.
   shows the content version and has "Check for updates" and "Check for app
   update".
 
+
+## Test builds that update themselves
+
+Every push builds a test version and publishes it on the GitHub release
+"burnout-guard-android-test" (in the repository's Releases list). Install
+`BurnoutGuard-test.apk` from there once. After that:
+
+- When a newer test build is published, Today shows "Test build N is ready to
+  install." Tap **Update**. The app downloads it, checks it, and opens Android's
+  installer. Your check-ins and settings are kept.
+- The first time, Android asks you to allow Burnout Guard to install apps. Turn
+  the switch on, come back, and tap Update again.
+- Settings > About shows the test build number and has "Check for app update".
+
+This works because every test build is signed with the same test key
+(`app/test-builds.keystore`, committed on purpose; it is not secret and must
+never be used for Google Play). The Google Play version has none of this. It
+updates through Google Play, as Google requires.
+
 ## Open and run it in Android Studio
 
 1. Install Android Studio (the current stable version).

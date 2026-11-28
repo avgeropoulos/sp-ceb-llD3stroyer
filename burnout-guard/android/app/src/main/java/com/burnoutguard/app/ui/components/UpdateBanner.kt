@@ -21,6 +21,10 @@ fun UpdateBannerCard(banner: UpdateBanner, onUpdate: (UpdateBanner) -> Unit, onR
         is UpdateBanner.Store -> banner.message to stringResource(R.string.update_button)
         UpdateBanner.Downloading -> stringResource(R.string.update_downloading) to null
         UpdateBanner.ReadyToRestart -> stringResource(R.string.update_ready) to stringResource(R.string.update_restart)
+        is UpdateBanner.TestBuild -> stringResource(R.string.test_update_available, banner.info.versionCode) to stringResource(R.string.update_button)
+        is UpdateBanner.TestBuildDownloading -> stringResource(R.string.test_update_downloading, banner.percent) to null
+        is UpdateBanner.TestBuildNeedsPermission -> stringResource(R.string.test_update_permission) to stringResource(R.string.update_button)
+        is UpdateBanner.TestBuildFailed -> stringResource(R.string.test_update_failed) to stringResource(R.string.test_update_retry)
     }
     BgCard(modifier = modifier, spacing = 4) {
         Row(verticalAlignment = Alignment.CenterVertically) {

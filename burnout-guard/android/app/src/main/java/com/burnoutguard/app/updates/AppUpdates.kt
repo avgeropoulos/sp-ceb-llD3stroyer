@@ -37,6 +37,18 @@ sealed interface UpdateBanner {
 
     /** Play said nothing (for example a sideloaded build), but the content file lists a newer version. */
     data class Store(val message: String, val storeUrl: String) : UpdateBanner
+
+    /** Test builds only: a newer test build is published; "Update" downloads and installs it. */
+    data class TestBuild(val info: TestBuildInfo) : UpdateBanner
+
+    /** Test builds only: downloading the new test build. */
+    data class TestBuildDownloading(val percent: Int) : UpdateBanner
+
+    /** Test builds only: Android needs "Install unknown apps" allowed for Burnout Guard first. */
+    data class TestBuildNeedsPermission(val info: TestBuildInfo) : UpdateBanner
+
+    /** Test builds only: the download or install could not start; "Try again". */
+    data class TestBuildFailed(val info: TestBuildInfo) : UpdateBanner
 }
 
 /** The decisions that do not need Google Play. Pure, so they can be unit-tested. */
@@ -64,6 +76,8 @@ class AppUpdateController(
     context: Context,
     private val installedVersion: String,
     private val defaultMessage: String,
+    /** Test builds only (null or disabled in store builds). */
+    private val testBuilds: TestBuildUpdater? = null,
 ) {
     private val manager: AppUpdateManager by lazy { AppUpdateManagerFactory.create(context.applicationContext) }
     private var launcherRef: WeakReference<ActivityResultLauncher<IntentSenderRequest>>? = null
@@ -104,6 +118,14 @@ class AppUpdateController(
 
     /** Asks Google Play whether an update is available, and updates [banner]. Never throws. */
     suspend fun check() {
+        // Test builds update themselves from GitHub; Google Play can't update them.
+        if (testBuilds?.enabled == true) {
+            val current = _banner.value
+            if (current is UpdateBanner.TestBuildDownloading) return
+            val newer = testBuilds.check()
+            _banner.value = if (newer != null) UpdateBanner.TestBuild(newer) else UpdateBanner.None
+            return
+        }
         val minimumInfo = ContentLibrary.current.appVersions["android"]
         val info = try {
             if (!listening) {
@@ -141,6 +163,18 @@ class AppUpdateController(
         // Play reported nothing we can use: fall back to the content file.
         val message = ContentLibrary.current.updateMessage.ifBlank { defaultMessage }
         _banner.value = AppUpdatePolicy.fallback(installedVersion, minimumInfo, message)
+    }
+
+    /** "Update" on a test-build banner: downloads the new build and opens Android's installer. */
+    suspend fun startTestBuildUpdate(info: TestBuildInfo) {
+        val updater = testBuilds ?: return
+        _banner.value = UpdateBanner.TestBuildDownloading(0)
+        val result = updater.downloadAndInstall(info) { percent -> _banner.value = UpdateBanner.TestBuildDownloading(percent) }
+        _banner.value = when (result) {
+            TestBuildUpdater.Result.InstallerOpened -> UpdateBanner.TestBuild(info)
+            TestBuildUpdater.Result.NeedsPermission -> UpdateBanner.TestBuildNeedsPermission(info)
+            TestBuildUpdater.Result.Failed -> UpdateBanner.TestBuildFailed(info)
+        }
     }
 
     /** "Update" on a Play banner: starts the flexible download. */

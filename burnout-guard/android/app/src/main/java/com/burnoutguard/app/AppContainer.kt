@@ -11,6 +11,7 @@ import com.burnoutguard.app.data.CheckInRepository
 import com.burnoutguard.app.data.SettingsRepository
 import com.burnoutguard.app.reminders.ReminderScheduler
 import com.burnoutguard.app.updates.AppUpdateController
+import com.burnoutguard.app.updates.TestBuildUpdater
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +40,10 @@ class AppContainer(context: Context) {
 
     /** Google Play in-app updates, with the content file's version info as a fallback. */
     val appUpdates: AppUpdateController by lazy {
-        AppUpdateController(appContext, BuildConfig.VERSION_NAME, appContext.getString(R.string.update_available))
+        AppUpdateController(
+            appContext, BuildConfig.VERSION_NAME, appContext.getString(R.string.update_available),
+            testBuilds = TestBuildUpdater(appContext, BuildConfig.TEST_UPDATES_URL, BuildConfig.VERSION_CODE),
+        )
     }
 
     fun string(id: Int): String = appContext.getString(id)

@@ -195,10 +195,14 @@ private fun MainTabs(
     val openRequest by openRequests.collectAsStateWithLifecycle()
     val updateBanner by appUpdates.banner.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val updateScope = rememberCoroutineScope()
     val onUpdate: (UpdateBanner) -> Unit = { banner ->
         when (banner) {
             UpdateBanner.PlayAvailable -> appUpdates.startFlexibleUpdate()
             is UpdateBanner.Store -> openUrl(context, banner.storeUrl)
+            is UpdateBanner.TestBuild -> updateScope.launch { appUpdates.startTestBuildUpdate(banner.info) }
+            is UpdateBanner.TestBuildNeedsPermission -> updateScope.launch { appUpdates.startTestBuildUpdate(banner.info) }
+            is UpdateBanner.TestBuildFailed -> updateScope.launch { appUpdates.startTestBuildUpdate(banner.info) }
             else -> Unit
         }
     }

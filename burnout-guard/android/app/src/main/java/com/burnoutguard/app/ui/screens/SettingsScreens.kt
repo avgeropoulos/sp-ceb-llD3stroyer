@@ -289,6 +289,9 @@ private fun UpdateRows(
 
     CardDivider()
     Text(stringResource(R.string.settings_app_version, state.appVersion), style = MaterialTheme.typography.bodyMedium)
+    if (BuildConfig.TEST_UPDATES_URL.isNotBlank()) {
+        Text(stringResource(R.string.settings_test_build, BuildConfig.VERSION_CODE), style = MaterialTheme.typography.bodySmall)
+    }
     if (state.checkingApp) {
         SecondaryText(stringResource(R.string.settings_checking), Modifier.padding(vertical = 12.dp), small = true)
     } else {

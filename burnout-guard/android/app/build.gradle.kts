@@ -19,12 +19,33 @@ android {
         applicationId = "com.burnoutguard.app"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
+        // CI sets BG_VERSION_CODE so every published test build has a higher number.
+        versionCode = (System.getenv("BG_VERSION_CODE") ?: "1").toInt()
         versionName = "1.0"
     }
 
+    signingConfigs {
+        // Test builds are all signed with this one committed TEST key, so a newer
+        // test build installs over the old one and keeps the user's data. It is
+        // for test builds only; Google Play releases use your own upload key.
+        getByName("debug") {
+            storeFile = file("test-builds.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
+        debug {
+            // Where test builds look for newer test builds (published by CI).
+            buildConfigField(
+                "String", "TEST_UPDATES_URL",
+                "\"https://github.com/avgeropoulos/sp-ceb-llD3stroyer/releases/download/burnout-guard-android-test/update.json\"",
+            )
+        }
         release {
+            buildConfigField("String", "TEST_UPDATES_URL", "\"\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

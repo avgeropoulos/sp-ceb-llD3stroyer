@@ -5,20 +5,27 @@ on:
     paths:
       - "burnout-guard/android/**"
       - "burnout-guard/evidence/**"
+      - "burnout-guard/content/**"
       - ".github/workflows/burnout-guard-android.yml"
   pull_request:
     paths:
       - "burnout-guard/android/**"
       - "burnout-guard/evidence/**"
+      - "burnout-guard/content/**"
       - ".github/workflows/burnout-guard-android.yml"
   workflow_dispatch:
 
-permissions:
-  contents: read
+# Test builds are published one at a time, oldest first, so a newer build is
+# never replaced by an older one.
+concurrency:
+  group: burnout-guard-android-${{ github.event_name }}
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: burnout-guard/android
@@ -29,9 +36,45 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Give this build a higher number than the last one
+        run: echo "BG_VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))" >> "$GITHUB_ENV"
       - name: Tests, build and lint
         run: ./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --console=plain
+      - name: Prepare the test build and its update notice
+        run: |
+          mkdir -p ../../out
+          cp app/build/outputs/apk/debug/app-debug.apk ../../out/BurnoutGuard-test.apk
+          SHA=$(sha256sum ../../out/BurnoutGuard-test.apk | cut -d' ' -f1)
+          NOTES=$(git log -1 --format=%s | head -c 200)
+          python3 - "$SHA" "$NOTES" <<'PY'
+          import json, os, sys
+          base = "https://github.com/" + os.environ["GITHUB_REPOSITORY"] + "/releases/download/burnout-guard-android-test/"
+          json.dump({
+              "versionCode": int(os.environ["BG_VERSION_CODE"]),
+              "versionName": "1.0",
+              "apkUrl": base + "BurnoutGuard-test.apk",
+              "sha256": sys.argv[1],
+              "notes": sys.argv[2],
+          }, open("../../out/update.json", "w"), indent=1)
+          PY
+          cat ../../out/update.json
       - uses: actions/upload-artifact@v4
         with:
-          name: BurnoutGuard-debug-apk
-          path: burnout-guard/android/app/build/outputs/apk/debug/*.apk
+          name: BurnoutGuard-test-apk
+          path: out/BurnoutGuard-test.apk
+      - name: Publish the test build (installed test apps update from here)
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: burnout-guard-android-test
+          name: "Burnout Guard - Android test build"
+          prerelease: true
+          make_latest: false
+          body: |
+            Test build of Burnout Guard for Android. Install BurnoutGuard-test.apk once;
+            after that the app updates itself (Today shows "Test build N is ready to install").
+
+            Built from ${{ github.sha }} on ${{ github.ref_name }}.
+          files: |
+            out/BurnoutGuard-test.apk
+            out/update.json
