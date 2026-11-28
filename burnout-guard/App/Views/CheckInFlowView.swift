@@ -1,0 +1,157 @@
+import SwiftUI
+
+/// The five morning questions, one per screen.
+struct CheckInFlowView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var step = 0
+    @State private var sleep: Int?
+    @State private var energy: Int?
+    @State private var mood: Int?
+    @State private var signals: Set<BodySignal> = []
+    @State private var downtime: Bool?
+
+    private let stepCount = 5
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 24) {
+                ProgressView(value: Double(step + 1), total: Double(stepCount))
+                    .accessibilityLabel("Question \(step + 1) of \(stepCount)")
+
+                Group {
+                    switch step {
+                    case 0:
+                        ScaleQuestion(title: "How did you sleep?", value: $sleep,
+                                      labels: ["Very poorly", "Poorly", "Okay", "Well", "Very well"])
+                    case 1:
+                        ScaleQuestion(title: "How is your energy this morning?", value: $energy,
+                                      labels: ["Drained", "Low", "Okay", "Good", "Full"])
+                    case 2:
+                        ScaleQuestion(title: "How is your mood?", value: $mood,
+                                      labels: ["Very low", "Low", "Okay", "Good", "Great"])
+                    case 3:
+                        signalsQuestion
+                    default:
+                        downtimeQuestion
+                    }
+                }
+                .frame(maxHeight: .infinity, alignment: .top)
+
+                Button(step == stepCount - 1 ? "Save check-in" : "Next") { advance() }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(!canAdvance)
+            }
+            .padding(24)
+            .screenBackground()
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(step == 0 ? "Cancel" : "Back") {
+                        if step == 0 { dismiss() } else { withAnimation { step -= 1 } }
+                    }
+                }
+            }
+        }
+        .onAppear(perform: prefill)
+    }
+
+    private var signalsQuestion: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Anything you notice in your body?")
+                .font(.title2.weight(.semibold))
+            Text("Select any that apply, or none. This is a note for yourself, not a symptom check.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            ForEach(BodySignal.allCases, id: \.self) { signal in
+                OptionRow(title: signal.label, isSelected: signals.contains(signal)) {
+                    if signals.contains(signal) { signals.remove(signal) } else { signals.insert(signal) }
+                }
+            }
+        }
+    }
+
+    private var downtimeQuestion: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Did you get real downtime yesterday?")
+                .font(.title2.weight(.semibold))
+            Text("Time that felt like your own, with work properly switched off.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            OptionRow(title: "Yes", isSelected: downtime == true) { downtime = true }
+            OptionRow(title: "Not really", isSelected: downtime == false) { downtime = false }
+        }
+    }
+
+    private var canAdvance: Bool {
+        switch step {
+        case 0: return sleep != nil
+        case 1: return energy != nil
+        case 2: return mood != nil
+        case 3: return true
+        default: return downtime != nil
+        }
+    }
+
+    private func advance() {
+        if step < stepCount - 1 {
+            withAnimation { step += 1 }
+        } else if let sleep, let energy, let mood, let downtime {
+            model.saveCheckIn(sleep: sleep, energy: energy, mood: mood, bodySignals: signals, hadDowntime: downtime)
+            dismiss()
+        }
+    }
+
+    /// When editing today's check-in, start from the saved answers.
+    private func prefill() {
+        guard sleep == nil, let existing = model.todaysCheckIn else { return }
+        sleep = existing.sleep
+        energy = existing.energy
+        mood = existing.mood
+        signals = existing.bodySignals
+        downtime = existing.hadDowntime
+    }
+}
+
+private struct ScaleQuestion: View {
+    let title: String
+    @Binding var value: Int?
+    let labels: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(title)
+                .font(.title2.weight(.semibold))
+            ForEach(Array(labels.enumerated()).reversed(), id: \.offset) { index, label in
+                OptionRow(title: label, isSelected: value == index + 1) { value = index + 1 }
+            }
+        }
+    }
+}
+
+private struct OptionRow: View {
+    let title: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack {
+                Text(title)
+                Spacer()
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(isSelected ? Theme.accent : Color.secondary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(isSelected ? Theme.accent : Color.clear, lineWidth: 1.5)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}

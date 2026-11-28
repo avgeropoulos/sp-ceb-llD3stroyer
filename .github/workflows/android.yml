@@ -2,7 +2,13 @@ name: Build Android APK
 
 on:
   push:
+    paths-ignore:
+      - "burnout-guard/**"
+      - ".github/workflows/burnout-guard.yml"
   pull_request:
+    paths-ignore:
+      - "burnout-guard/**"
+      - ".github/workflows/burnout-guard.yml"
   workflow_dispatch:
 
 permissions:

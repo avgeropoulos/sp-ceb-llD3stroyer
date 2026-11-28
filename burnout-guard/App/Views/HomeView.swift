@@ -1,0 +1,167 @@
+import SwiftUI
+
+struct HomeView: View {
+    @Environment(AppModel.self) private var model
+    @State private var showingCheckIn = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(model.today.date().formatted(.dateTime.weekday(.wide).month().day()))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+
+                    if let checkIn = model.todaysCheckIn {
+                        if let nudge = model.todaysNudge {
+                            NudgeCard(nudge: nudge)
+                        }
+                        todaySummary(checkIn)
+                    } else {
+                        checkInPrompt
+                    }
+
+                    if model.report.checkInStreak > 1 {
+                        Label("\(model.report.checkInStreak) mornings in a row", systemImage: "calendar")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    WellnessDisclaimer()
+                        .padding(.top, 8)
+                }
+                .padding(20)
+            }
+            .screenBackground()
+            .navigationTitle("Today")
+            .sheet(isPresented: $showingCheckIn) {
+                CheckInFlowView()
+            }
+            .alert("Something went wrong", isPresented: Binding(
+                get: { model.errorMessage != nil },
+                set: { if !$0 { model.errorMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(model.errorMessage ?? "")
+            }
+        }
+    }
+
+    private var checkInPrompt: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Good morning")
+                .font(.title2.weight(.semibold))
+            Text("Five quick questions about sleep, energy, mood, your body, and yesterday's downtime.")
+                .foregroundStyle(.secondary)
+            Button("Start today's check-in") { showingCheckIn = true }
+                .buttonStyle(PrimaryButtonStyle())
+        }
+        .card()
+    }
+
+    private func todaySummary(_ checkIn: CheckIn) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("This morning")
+                    .font(.headline)
+                Spacer()
+                Button("Edit") { showingCheckIn = true }
+                    .font(.subheadline)
+            }
+            HStack(spacing: 12) {
+                ScoreTile(label: "Sleep", value: checkIn.sleep)
+                ScoreTile(label: "Energy", value: checkIn.energy)
+                ScoreTile(label: "Mood", value: checkIn.mood)
+            }
+            Label(checkIn.hadDowntime ? "Had downtime yesterday" : "No real downtime yesterday",
+                  systemImage: checkIn.hadDowntime ? "leaf" : "leaf.circle")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            if !checkIn.bodySignals.isEmpty {
+                Text(BodySignal.allCases.filter(checkIn.bodySignals.contains).map(\.label).joined(separator: " · "))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .card()
+    }
+}
+
+private struct ScoreTile: View {
+    let label: String
+    let value: Int
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Text("\(value)")
+                .font(.title2.weight(.semibold))
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .background(Theme.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label) \(value) out of 5")
+    }
+}
+
+/// The day's single nudge.
+struct NudgeCard: View {
+    let nudge: Nudge
+    @State private var showingBreathing = false
+    @State private var lunchStatus: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Today's nudge", systemImage: "sparkle")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.warm)
+            Text(nudge.title)
+                .font(.title3.weight(.semibold))
+            Text(nudge.body)
+            Text(nudge.reason)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+
+            switch nudge.action {
+            case .breathing:
+                Button("Start breathing exercise") { showingBreathing = true }
+                    .buttonStyle(PrimaryButtonStyle())
+            case .lunchReminder:
+                if let lunchStatus {
+                    Text(lunchStatus)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.accent)
+                } else {
+                    Button("Remind me at 12:30") {
+                        Task {
+                            let scheduled = await ReminderScheduler.scheduleLunchReminder()
+                            lunchStatus = scheduled
+                                ? "Reminder set for 12:30."
+                                : "Couldn't set a reminder. It may be past 12:30, or notifications are turned off."
+                        }
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                }
+            case .planTimeOff:
+                Text("Next step: check your time-off balance and pick a date.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.accent)
+            case .none:
+                EmptyView()
+            }
+
+            if nudge.showsSupport {
+                Divider()
+                SupportResources()
+            }
+        }
+        .card()
+        .sheet(isPresented: $showingBreathing) {
+            BreathingView()
+        }
+    }
+}

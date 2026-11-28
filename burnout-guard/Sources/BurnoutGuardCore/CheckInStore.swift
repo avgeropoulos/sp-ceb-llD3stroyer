@@ -1,0 +1,113 @@
+import Foundation
+
+public struct DailyNudge: Codable, Equatable, Sendable {
+    public var day: DayKey
+    public var nudge: Nudge
+}
+
+public struct StoredData: Codable, Equatable, Sendable {
+    public var version = 1
+    public var checkIns: [CheckIn] = []
+    public var nudges: [DailyNudge] = []
+
+    public init() {}
+}
+
+/// Keeps everything in one JSON file inside the app's own container.
+/// Nothing in this type talks to the network.
+public final class CheckInStore {
+    public let fileURL: URL
+    public private(set) var data = StoredData()
+
+    public init(fileURL: URL) {
+        self.fileURL = fileURL
+    }
+
+    /// Application Support/BurnoutGuard/checkins.json
+    public static func defaultFileURL() throws -> URL {
+        let support = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                  appropriateFor: nil, create: true)
+        return support.appendingPathComponent("BurnoutGuard", isDirectory: true)
+            .appendingPathComponent("checkins.json")
+    }
+
+    private static var encoder: JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return encoder
+    }
+
+    private static var decoder: JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }
+
+    public func load() throws {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else {
+            data = StoredData()
+            return
+        }
+        data = try Self.decoder.decode(StoredData.self, from: Data(contentsOf: fileURL))
+    }
+
+    /// Adds the check-in, replacing any existing one for the same day.
+    public func save(_ checkIn: CheckIn) throws {
+        var next = data
+        next.checkIns.removeAll { $0.day == checkIn.day }
+        next.checkIns.append(checkIn)
+        next.checkIns.sort { $0.day < $1.day }
+        try persist(next)
+    }
+
+    public func nudge(on day: DayKey) -> Nudge? {
+        data.nudges.first { $0.day == day }?.nudge
+    }
+
+    /// IDs of nudges shown in the `days` days before `day`.
+    public func recentNudgeIDs(before day: DayKey, days: Int = 3) -> [String] {
+        data.nudges.filter { (1...days).contains(day.days(since: $0.day)) }.map(\.nudge.id)
+    }
+
+    public func setNudge(_ nudge: Nudge, on day: DayKey) throws {
+        var next = data
+        next.nudges.removeAll { $0.day == day }
+        next.nudges.append(DailyNudge(day: day, nudge: nudge))
+        next.nudges.sort { $0.day < $1.day }
+        try persist(next)
+    }
+
+    /// Permanently removes every check-in and nudge from the device.
+    public func deleteAll() throws {
+        if FileManager.default.fileExists(atPath: fileURL.path) {
+            try FileManager.default.removeItem(at: fileURL)
+        }
+        data = StoredData()
+    }
+
+    /// The user's full data as JSON, for the "Export my data" option.
+    public func exportJSON() throws -> Data {
+        try Self.encoder.encode(data)
+    }
+
+    private func persist(_ next: StoredData) throws {
+        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(),
+                                                withIntermediateDirectories: true)
+        let encoded = try Self.encoder.encode(next)
+        #if os(iOS)
+        // Encrypted on disk whenever the phone is locked.
+        try encoded.write(to: fileURL, options: [.atomic, .completeFileProtection])
+        #else
+        try encoded.write(to: fileURL, options: [.atomic])
+        #endif
+        #if canImport(Darwin)
+        // Keep the file out of iCloud and computer backups: on-device only.
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var url = fileURL
+        try? url.setResourceValues(values)
+        #endif
+        data = next
+    }
+}

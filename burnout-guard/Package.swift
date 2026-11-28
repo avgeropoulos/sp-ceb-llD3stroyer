@@ -1,0 +1,16 @@
+// swift-tools-version:5.9
+import PackageDescription
+
+// The core logic (models, trend analysis, nudges, storage, articles) is plain
+// Foundation so it can be unit-tested on any machine with `swift test`.
+// The iOS app target in BurnoutGuard.xcodeproj compiles these same files.
+let package = Package(
+    name: "BurnoutGuardCore",
+    products: [
+        .library(name: "BurnoutGuardCore", targets: ["BurnoutGuardCore"])
+    ],
+    targets: [
+        .target(name: "BurnoutGuardCore"),
+        .testTarget(name: "BurnoutGuardCoreTests", dependencies: ["BurnoutGuardCore"])
+    ]
+)
