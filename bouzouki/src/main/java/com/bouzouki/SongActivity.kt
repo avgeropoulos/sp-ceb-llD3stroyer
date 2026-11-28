@@ -1,5 +1,11 @@
 package com.bouzouki
 
+import android.widget.EditText
+import android.webkit.WebView
+import android.webkit.WebChromeClient
+import android.webkit.JavascriptInterface
+import android.view.inputmethod.EditorInfo
+import android.text.InputType
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -53,7 +59,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * Play along with a song: give it an audio file of yours (or a clip heard with 🎧 Listen), it
+ * Play along with a song: give it a YouTube link (or search), an audio file of yours or a clip heard with 🎧 Listen; it
  * prepares the song once on the phone — separating the instruments and transcribing the bouzouki
  * line — and then plays it with that line marked on the neck (with a moving tab strip) or on the
  * whole song's tablature. A song whose audio isn't on the phone (a clip, which is deleted once its
@@ -67,7 +73,7 @@ import kotlin.math.roundToInt
  * up with the recording; both are worked out in the background by [SongLines] and remembered per
  * song. A record tuned clearly away from A = 440 Hz says so, to tune the bouzouki to it. Turned
  * sideways (or with 🪕) it shows the whole bouzouki ([SongLandscape]), following the same clock.
- * Songs and tabs are kept only in the app's own storage on this phone; nothing is shared or uploaded.
+ * A YouTube song plays its video, with the same marks ([openYouTube]).
  */
 class SongActivity : Activity() {
     private val ui by lazy { Ui(this) }
@@ -79,8 +85,11 @@ class SongActivity : Activity() {
     private lateinit var scroller: ScrollView
     private lateinit var titleText: TextView
     private lateinit var extraRow: LinearLayout
-    /** Where a video would go on the sideways screen: there is none, so it stays hidden (the title and ▶ show). */
-    private lateinit var video: View
+    /** The YouTube link or search box, and its row. */
+    private lateinit var link: EditText
+    private lateinit var linkRow: LinearLayout
+    /** A YouTube song's video (its IFrame player); hidden for other songs, where the title and ▶ show. */
+    private lateinit var web: WebView
     /** The screen turned sideways: the whole bouzouki. */
     private lateinit var whole: SongLandscape
     private lateinit var fileRow: LinearLayout
@@ -191,6 +200,7 @@ class SongActivity : Activity() {
     private var listenRequest: Listen.Request? = null
     private val lineListener: (SongLines.Outcome) -> Unit = { onLine(it) }
 
+    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Opened straight from a share or a notification: the Terms of Use come first here too.
@@ -256,7 +266,31 @@ class SongActivity : Activity() {
         }
         root.addView(controls)
 
-        // A clip heard on the phone, an audio file, or a saved song.
+        // A YouTube link or search, a clip heard on the phone, an audio file, or a saved song.
+        link = EditText(this).apply {
+            hint = "Search YouTube or paste a link"
+            setHintTextColor(0xFF7F93AB.toInt())
+            setTextColor(WHITE)
+            textSize = 14f
+            isSingleLine = true
+            inputType = InputType.TYPE_CLASS_TEXT
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            background = ui.rounded()
+            setPadding(px(10), 0, px(10), 0)
+            setOnEditorActionListener { _, _, _ -> loadLink(); true }
+        }
+        linkRow = ui.row()
+        controls.addView(linkRow.apply {
+            addView(link, ui.weighted(3f).apply { height = px(44) })
+            addView(ui.chip("Paste") { pasteAndLoad() }, ui.weighted(1.1f))
+            addView(ui.chip("🔎") { loadLink() }.apply { contentDescription = "Search YouTube, or load the link" }, ui.weighted(1f))
+        })
+        extraRow = ui.row().apply {
+            addView(ui.chip("📁 Audio file") { pickFile() }, ui.weighted())
+            addView(ui.chip("🕘 My songs") { showSaved() }, ui.weighted())
+        }
+        controls.addView(extraRow)
+
         extraRow = ui.row().apply {
             addView(ui.chip("🎧 Listen") { listen() }, ui.weighted())
             addView(ui.chip("📁 Audio file") { pickFile() }, ui.weighted())
@@ -264,10 +298,19 @@ class SongActivity : Activity() {
         }
         controls.addView(extraRow)
 
-        video = View(this).apply { visibility = View.GONE }
-        controls.addView(Dock(this).apply { addView(video, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0)) },
+        web = WebView(this).apply {
+            setBackgroundColor(0xFF000000.toInt())
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            webChromeClient = WebChromeClient()
+            addJavascriptInterface(YouTubeBridge(), "Android")
+            visibility = View.GONE
+        }
+        // In a Dock, so it can move into the sideways screen and back without stopping.
+        controls.addView(Dock(this).apply { addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(170))) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        whole = SongLandscape(this, audio.synth, settings, video, { titleText.text }, { status.text }, { source != null || fileUri != null }, { playing }) { toggleFilePlayback() }
+        whole = SongLandscape(this, audio.synth, settings, web, { titleText.text }, { status.text }, { !youTubeOpen && (source != null || fileUri != null) }, { playing }) { toggleFilePlayback() }
         fileRow = ui.row().apply { visibility = View.GONE }
         filePlayButton = ui.chip("▶ Play") { toggleFilePlayback() }
         fileTimeText = TextView(this).apply { setTextColor(WHITE); textSize = 14f; gravity = Gravity.CENTER }
@@ -466,8 +509,9 @@ class SongActivity : Activity() {
         showDromos()
         refreshLineControls()
         SongLines.listen(lineListener)
-        status.text = "🎧 Listen to a song playing on the phone, or open 📁 an audio file of yours. Preparing it takes a minute or " +
-            "two, on the phone; after that it opens instantly from 🕘 My songs."
+        status.text = "Search YouTube or paste a link (or Share → Μπουζούκι in the YouTube app), 🎧 Listen to a song playing on " +
+            "the phone, or open 📁 an audio file of yours. The first time, a song takes a few minutes to prepare; after that it " +
+            "opens instantly from 🕘 My songs."
 
         live = WeakReference(this)
         // Back to a song that's being prepared (e.g. from the notification).
@@ -499,7 +543,7 @@ class SongActivity : Activity() {
     }
 
     /**
-     * What another app shared with this screen (or opened with it): a tab of yours, as a PDF, text file or
+     * What another app shared with this screen (or opened with it): a YouTube link, or a tab, as a PDF, text file or
      * picture, or as a tab's text (several lines that look like tab). A tab is offered for a song.
      */
     private fun handleShare(intent: Intent?, fresh: Boolean) {
@@ -514,9 +558,17 @@ class SongActivity : Activity() {
         }
         if (intent.action != Intent.ACTION_SEND) return
         val shared = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
-        if (again) return
-        if (isTab(shared)) offerTab(TabFiles.Incoming.Text("", shared)) // no file name
-        else status.text = "That isn't a tab: share a tab's lines (like D|--5-7--|), a tab PDF or a picture of a tab."
+        if (isTab(shared)) {
+            if (!again) offerTab(TabFiles.Incoming.Text("", shared)) // no file name
+            return
+        }
+        if (again || (!fresh && currentId != null)) return // the song came back with the screen
+        if (youTubeId(shared) == null) {
+            status.text = "That isn't a YouTube link or a tab: share a video, a tab's lines (like D|--5-7--|), a tab PDF or a picture of a tab."
+            return
+        }
+        link.setText(shared)
+        loadLink()
     }
 
     /**
@@ -543,7 +595,9 @@ class SongActivity : Activity() {
      * Opens saved song [id] (or the one being prepared): with its audio file when the phone still lets the app read it
      * ([PREF_URI]), else on the bouzouki sound alone, playing its tab.
      */
-    private fun openSaved(id: String) {
+    private fun openSaved(id: String, startJob: Boolean = false) {
+        if (isYouTube(id)) { link.setText("https://youtu.be/$id"); openYouTube(id, startJob); return }
+        hideVideo()
         val uri = prefs.getString(PREF_URI + id, null)?.let { Uri.parse(it) }
         if (uri != null && readable(uri)) {
             openFile(uri, prefs.getString(PREF_NAME + id, null) ?: "Audio file", startJob = false)
@@ -561,12 +615,66 @@ class SongActivity : Activity() {
         prepareOrShow(id, null, startJob = false)
     }
 
+    private fun pasteAndLoad() {
+        val clip = (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip
+        val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()
+        if (text.isNullOrBlank()) { status.text = "The clipboard is empty. In YouTube: Share → Copy link."; return }
+        link.setText(text)
+        loadLink()
+    }
+
+    /** The box holds a YouTube link (load it) or words (search YouTube for them, as Chordify does). */
+    private fun loadLink() {
+        val text = link.text.toString().trim()
+        if (text.isEmpty()) { status.text = "Type a song or an artist to search YouTube, or paste a YouTube link."; return }
+        val id = youTubeId(text)
+        if (id != null) { openYouTube(id, startJob = true); return }
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(link.windowToken, 0)
+        val saved = SongJobs.recent(this).associate { it.id to it.current }
+        SongSearch(this, ui, { saved[it] == true }) { hit ->
+            link.setText("https://youtu.be/${hit.id}")
+            // A song prepared with this version opens at once; any other is prepared now.
+            openYouTube(hit.id, startJob = saved[hit.id] != true)
+        }.show(text) { msg -> status.text = msg }
+    }
+
+    // --- loading a song ---
+
+    private fun openYouTube(id: String, startJob: Boolean) {
+        stopFile()
+        fileUri = null
+        if (id != currentId) dropPendingTab()
+        currentId = id
+        currentSource = SongJobs.Source.YouTube(id)
+        prefs.edit().putString(PREF_LAST_SONG, id).apply() // offered first for a tab shared later
+        loadSync(id)
+        showLinkRows(false) // more room for the neck; ➕ brings them back
+        web.visibility = View.VISIBLE
+        fileRow.visibility = View.GONE
+        // YouTube wants to know which app is embedding it (an origin), or it refuses with error 152/153.
+        web.loadDataWithBaseURL(ORIGIN, playerHtml(id), "text/html", "utf-8", null)
+        prepareOrShow(id, SongJobs.Source.YouTube(id), startJob)
+    }
+
+    /** Whether a YouTube song is open (its video plays the song). */
+    private val youTubeOpen get() = currentSource is SongJobs.Source.YouTube
+
+    /** A saved song's id that is a YouTube video's (not an audio file's or a clip's). */
+    private fun isYouTube(id: String) = !id.startsWith("file-") && !id.startsWith("clip-") && YT_ID.matches(id)
+
+    /** The video stopped and hidden (another kind of song is opening). */
+    private fun hideVideo() {
+        web.loadUrl("about:blank")
+        web.visibility = View.GONE
+    }
+
     /** Whether the app may still read [uri] (a file picked before; the phone can take that back). */
     private fun readable(uri: Uri) = try {
         contentResolver.openFileDescriptor(uri, "r")?.use { true } ?: false
     } catch (_: Exception) { false }
 
     private fun openFile(uri: Uri, name: String, startJob: Boolean = true, solo: Boolean = prefs.getBoolean(PREF_SOLO + songId(uri), false)) {
+        hideVideo()
         stopFile()
         fileUri = uri
         val id = songId(uri)
@@ -1022,7 +1130,7 @@ class SongActivity : Activity() {
 
     /**
      * 📝 Tab: paste one or open a tab file of yours (PDF, text or picture), choose between its notes and
-     * the detected ones, or remove it. The tab stays on this phone, with its song.
+     * the detected ones, find one online, send the song's data, or remove it.
      */
     private fun showTabMenu() {
         val id = currentId
@@ -1033,6 +1141,9 @@ class SongActivity : Activity() {
         val items = ArrayList<Pair<String, () -> Unit>>()
         items += (if (hasTab) "📋 Paste another tab" else "📋 Paste tab") to { pasteTab() }
         items += "📄 Open a tab file (PDF, text, picture or sheet music)" to { openTabFile() }
+        items += "🔎 Find a tab online" to { findTabOnline(greek = false) }
+        items += "🔎 Βρες ταμπλατούρα (Greek search)" to { findTabOnline(greek = true) }
+        if (source != null) items += "📤 Send song data (to improve its notes)" to { sendSongData() }
         if (source?.edited == true) items += "↩ Undo all edits (the detected notes again)" to { revertEdits() }
         if (hasTab) {
             val kind = if (kept is SongLines.TabSource.Pdf) " (PDF)" else ""
@@ -1065,6 +1176,66 @@ class SongActivity : Activity() {
                 showSong(fresh)
                 status.text = "The detected notes again: your edits are gone."
             }
+        }
+    }
+
+    /**
+     * Shares the song's data (its notes and what the note detector heard, never audio) with the
+     * playback time and a note from the player, so wrong or missing notes can be looked into.
+     */
+    private fun sendSongData() {
+        val id = currentId ?: return
+        val src = source ?: return
+        val time = clock.now(SystemClock.elapsedRealtimeNanos())
+        val note = EditText(this).apply {
+            hint = "What's wrong? e.g. notes missing at ${SongExport.clock(time)}"
+            setText("Around ${SongExport.clock(time)}: ")
+            setSelection(text.length)
+            setTextColor(WHITE)
+            setHintTextColor(0xFF9FB4CC.toInt())
+            minLines = 2
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        }
+        val box = FrameLayout(this).apply { setPadding(ui.px(20), 0, ui.px(20), 0); addView(note) }
+        AlertDialog.Builder(this)
+            .setTitle("📤 Send song data")
+            .setMessage("Makes a PDF with this song's notes and what the app heard (no audio), its link, any tab you added, " +
+                "and the playback time (${SongExport.clock(time)}). Play to the part that's wrong first; then save or send " +
+                "the PDF and upload it to the chat.")
+            .setView(box)
+            .setPositiveButton("Send") { _, _ ->
+                val yt = currentSource as? SongJobs.Source.YouTube
+                val info = SongExport.Info(
+                    id = id,
+                    title = src.title.ifBlank { titleText.text.toString() },
+                    link = yt?.let { "https://youtu.be/${it.videoId}" },
+                    instrument = settings.instrument.greekName,
+                    detail = settings.detail(id).name.lowercase(Locale.ROOT),
+                    lineFrom = if (lineSpec is SongLines.Spec.FromTab) "tab" else "detected",
+                    sync = syncOffset,
+                    time = time,
+                    note = note.text.toString(),
+                    notes = song?.notes ?: emptyList(),
+                )
+                status.text = "Packing the song's data…"
+                SongExport.share(this, info) { error -> status.text = error ?: "Pick where to save or send the PDF, then upload it to the chat." }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    /** Opens a web search for the song's tab (in English or Greek) in the browser; the player copies it from there. */
+    private fun findTabOnline(greek: Boolean) {
+        val known = source?.title?.takeIf { it.isNotBlank() } ?: if (fileUri != null) titleText.text.toString() else null
+        val title = known?.let { searchTitle(it) }?.takeIf { it.isNotBlank() }
+        if (title == null) { status.text = "The song's title is known once it's prepared; search for its tab then."; return }
+        val query = if (greek) "$title ταμπλατούρα μπουζούκι" else "$title bouzouki tab"
+        val uri = Uri.parse("https://www.google.com/search").buildUpon().appendQueryParameter("q", query).build()
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+            status.text = "Found one? Select the tab's lines, copy them, come back, and 📝 Tab → Paste tab."
+        } catch (_: ActivityNotFoundException) {
+            status.text = "No web browser found to search with."
         }
     }
 
@@ -1239,7 +1410,7 @@ class SongActivity : Activity() {
             .setItems(songs.map { if (it.current) it.title else "${it.title}  ·  prepare again" }.toTypedArray()) { _, i ->
                 answered = true
                 val s = songs[i]
-                openSaved(s.id)
+                openSaved(s.id, startJob = !s.current)
                 when (tab) {
                     is TabFiles.Incoming.Text -> offerTabText(s.id, tab.text, "Use this tab for “${s.title}”?", incoming = tab)
                     is TabFiles.Incoming.Pdf -> { useTab(s.id, SongLines.TabSource.Pdf(tab.file)); settle(tab) }
@@ -1573,9 +1744,10 @@ class SongActivity : Activity() {
         status.text = "Edited: ${edited.notes.size} notes, kept on the phone. ↩ Undo takes the last change back."
     }
 
-    /** The row to open a song (a file, a saved song), folded away while a song is open. */
+    /** The rows to open a song (a YouTube link, a file, a saved song), folded away while a song is open. */
     private fun showLinkRows(show: Boolean) {
         val v = if (show) View.VISIBLE else View.GONE
+        linkRow.visibility = v
         extraRow.visibility = v
     }
 
@@ -1677,7 +1849,7 @@ class SongActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("My songs")
             .setItems(songs.map { if (it.current) it.title else "${it.title}  ·  prepare again" }.toTypedArray()) { _, i ->
-                openSaved(songs[i].id)
+                openSaved(songs[i].id, startJob = !songs[i].current)
             }
             .setNeutralButton("🗑 Delete…") { _, _ -> deleteSongs(songs) }
             .setNegativeButton("Close", null)
@@ -1837,6 +2009,10 @@ class SongActivity : Activity() {
     }
 
     private fun toggleFilePlayback() {
+        if (youTubeOpen) {
+            web.evaluateJavascript("player && (player.getPlayerState() == 1 ? player.pauseVideo() : player.playVideo())", null)
+            return
+        }
         val p = player ?: return toggleVirtual()
         if (!filePrepared) { status.text = "The file is still loading…"; return }
         try {
@@ -1880,7 +2056,7 @@ class SongActivity : Activity() {
         main.removeCallbacks(fileTicker)
         val p = player
         if (p == null) {
-            if (fileUri != null || currentId == null) return
+            if (fileUri != null || currentId == null || youTubeOpen) return
             val nanos = SystemClock.elapsedRealtimeNanos()
             val s = song
             if (playing && (s == null || virtualTime(nanos) >= virtualEnd(s))) {
@@ -1919,6 +2095,12 @@ class SongActivity : Activity() {
 
     private fun setSpeed(r: Float) {
         val nanos = SystemClock.elapsedRealtimeNanos()
+        if (youTubeOpen) {
+            speed = r
+            web.evaluateJavascript("player && player.setPlaybackRate($r)", null)
+            refreshButtons()
+            return
+        }
         if (player == null) { virtualBase = virtualTime(nanos); virtualStart = nanos } // the tab alone goes on from here
         speed = r
         player?.let { p -> try { p.playbackParams = PlaybackParams().setSpeed(r) } catch (_: Exception) {} }
@@ -1939,12 +2121,13 @@ class SongActivity : Activity() {
         val s = song
         if (s != null && clock.playing) { restartSound(s, target + syncOffset); pluckReset = false } else pluckReset = true
         val p = player
-        if (p != null) p.takeIf { filePrepared }?.let { try { it.seekTo((target * 1000).toInt()) } catch (_: Exception) {} }
+        if (youTubeOpen) web.evaluateJavascript("player && player.seekTo($target, true)", null)
+        else if (p != null) p.takeIf { filePrepared }?.let { try { it.seekTo((target * 1000).toInt()) } catch (_: Exception) {} }
         else { virtualBase = target; virtualStart = nanos; pendingSeek = Double.NaN; tickFile() }
         render(target)
     }
 
-    /** A time report from the player (the file, or the tab played alone), taken at [nanos]. */
+    /** A time report from the player (YouTube, the file, or the tab played alone), taken at [nanos]. */
     private fun onReport(t: Double, isPlaying: Boolean, rate: Double, nanos: Long) {
         if (!pendingSeek.isNaN()) {
             // Near the target, whether it has played on since or is still loading: the seek has landed.
@@ -1977,7 +2160,7 @@ class SongActivity : Activity() {
     /** Shows the song at media time [media]: the neck, the note, the tab strip and the tablature. */
     private fun render(media: Double) {
         lastFrameMedia = media
-        if (currentId != null) {
+        if (currentId != null && !youTubeOpen) {
             val sec = media.toInt()
             if (sec != shownSecond) { shownSecond = sec; fileTimeText.text = "%d:%02d".format(sec / 60, sec % 60) }
         }
@@ -2148,6 +2331,89 @@ class SongActivity : Activity() {
         super.onStop()
     }
 
+    private fun playerHtml(id: String) = """
+        <!DOCTYPE html><html><head>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="referrer" content="strict-origin-when-cross-origin">
+        <style>html,body{margin:0;height:100%;background:#000}#p{width:100%;height:100%}</style>
+        </head><body><div id="p"></div>
+        <script src="https://www.youtube.com/iframe_api"></script>
+        <script>
+          var player = null, lastT = -1, lastS = -9, lastR = -1, lastSent = 0;
+          // Polled often but passed on only when something changed (or every 250 ms), so the app
+          // sees each new time soon after the player has it.
+          function report(force) {
+            if (!player || !player.getCurrentTime) return;
+            var t = player.getCurrentTime(), s = player.getPlayerState();
+            var r = player.getPlaybackRate ? player.getPlaybackRate() : 1;
+            var now = Date.now();
+            if (force || t !== lastT || s !== lastS || r !== lastR || now - lastSent > 250) {
+              lastT = t; lastS = s; lastR = r; lastSent = now;
+              Android.onTime(t, s, r);
+            }
+          }
+          function onYouTubeIframeAPIReady() {
+            player = new YT.Player('p', {
+              width: '100%', height: '100%', videoId: '$id',
+              playerVars: { playsinline: 1, rel: 0, origin: '$ORIGIN' },
+              events: {
+                onReady: function () { setInterval(report, 20); },
+                onStateChange: function () { report(true); },
+                onPlaybackRateChange: function () { report(true); },
+                onError: function (e) { Android.onError(e.data); }
+              }
+            });
+          }
+        </script></body></html>
+    """.trimIndent()
+
+    private inner class YouTubeBridge {
+        @JavascriptInterface
+        fun onTime(t: Double, state: Int, rate: Double) {
+            val nanos = SystemClock.elapsedRealtimeNanos() // when the page read it, not when the UI thread gets to it
+            main.post { if (youTubeOpen) onReport(t, state == YT_PLAYING, rate, nanos) }
+        }
+
+        @JavascriptInterface
+        fun onError(code: Int) = main.post {
+            status.text = when (code) {
+                101, 150 -> "The owner of this video doesn't allow it to play inside other apps. The song can still be prepared; play it from 📁 Audio file if you have it."
+                100 -> "That video was not found (removed or private)."
+                else -> "YouTube couldn't play this here (error $code)."
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        visible = true
+        if (clock.playing) scheduleFrame()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        audio.start()
+        soundOn = true
+        SongJobs.listen(jobListener)
+    }
+
+    override fun onPause() {
+        SongJobs.unlisten(jobListener)
+        soundOn = false
+        audio.stop()
+        if (playing && fileUri != null) toggleFilePlayback()
+        super.onPause()
+    }
+
+    // Drawing stops when the screen is hidden, not on pause: paused but still visible (split screen,
+    // a dialog on top), the video plays on and so does the drawing.
+    override fun onStop() {
+        visible = false
+        Choreographer.getInstance().removeFrameCallback(frameCallback)
+        frameScheduled = false
+        super.onStop()
+    }
+
     /**
      * Kept when the screen may be recreated (dark mode, font size, or the app closed in the background): the song open,
      * a tab that came in and is being tried for it, and one being offered.
@@ -2203,6 +2469,7 @@ class SongActivity : Activity() {
             offered?.let { TabFiles.release(this, it) }
         }
         stopFile()
+        web.destroy()
         super.onDestroy()
     }
 
@@ -2211,6 +2478,9 @@ class SongActivity : Activity() {
         private var live: WeakReference<SongActivity>? = null
         private const val REQ_FILE = 3
         private const val REQ_TAB = 4
+        private const val ORIGIN = "https://com.bouzouki"
+        private const val YT_PLAYING = 1
+        private val YT_ID = Regex("[A-Za-z0-9_-]{11}")
         private const val REQ_CAPTURE = 5
         private const val REQ_MIC = 6
         /** Opens the song screen to run the capture test (🔧 Lab tools). */
@@ -2283,6 +2553,27 @@ class SongActivity : Activity() {
             val flat = cents < 0
             return "Record tuned $off cents ${if (flat) "flat" else "sharp"}: tune ${if (flat) "down" else "up"}" +
                 (if (off < 30) " a little" else "") + " to play along"
+        }
+
+        private val ID = Regex("""(?:v=|youtu\.be/|shorts/|embed/|live/)([A-Za-z0-9_-]{11})""")
+        private val BRACKETS = Regex("""[(\[{【][^)\]}】]*[)\]}】]""")
+        private val NOISE = Regex("""(?<![\p{L}\p{N}])(official|video|videoclip|clip|lyrics?|audio|hd|hq|4k|remaster(ed)?|στίχοι|βίντεο)(?![\p{L}\p{N}])""",
+            RegexOption.IGNORE_CASE) // Greek capitals too: Kotlin's Regex makes it Unicode-aware
+
+        /** A video title as a search for its tab wants it: without "(Official Video)", "[HD]", "| Lyrics" and the like. */
+        fun searchTitle(title: String): String = title
+            .replace(BRACKETS, " ")
+            .replace(NOISE, " ")
+            .replace(Regex("""[|_•·"«»“”]+"""), " ")
+            .replace(Regex("""\s+"""), " ")
+            .trim(' ', '-', '–', '—', ':')
+
+        /** The 11-character video id from any kind of YouTube link (or a bare id). */
+        fun youTubeId(text: String): String? {
+            val t = text.trim()
+            ID.find(t)?.let { return it.groupValues[1] }
+            // A bare video id: 11 characters with a digit, - or _ (a plain 11-letter word is a search).
+            return t.takeIf { Regex("[A-Za-z0-9_-]{11}").matches(it) && it.any { c -> c.isDigit() || c == '-' || c == '_' } }
         }
     }
 }

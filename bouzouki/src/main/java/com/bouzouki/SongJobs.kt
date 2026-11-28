@@ -25,14 +25,13 @@ import java.io.OutputStream
 import kotlin.concurrent.thread
 
 /**
- * Prepares songs in the background, all on the phone: reads the audio (a file of the player's), separates
- * the instruments, transcribes the bouzouki line and saves it, so it opens instantly the next time.
+ * Prepares songs in the background (like Chordify): downloads the audio, removes the voice,
+ * transcribes the bouzouki line and saves it, so it opens instantly the next time.
  * One song at a time; the song screen watches [state].
  * A song is kept in filesDir/songs as <id>.json (its line), <id>.data (what the line was derived
  * from: [AnalysisData], for more or fewer notes or lining up a tab, see [SongLines]) and, once a
  * tab is pasted or opened for it, the tab as it came: <id>.tab.txt (pasted, or a text file) or
- * <id>.tab.pdf (one or the other). Only the notes stay on the phone, never the audio, and nothing is uploaded:
- * any temporary audio lives in the app's cache only while a song is prepared ([sweep] clears what a crash left).
+ * <id>.tab.pdf (one or the other). Only the notes stay on the phone, never the audio.
  */
 object SongJobs {
     sealed interface State {
@@ -232,6 +231,7 @@ object SongJobs {
     /** What a song is prepared from; [solo]: the bouzouki alone (a practice take), so nothing is separated. */
     sealed interface Source {
         val solo: Boolean
+        data class YouTube(val videoId: String) : Source { override val solo get() = false }
         data class AudioFile(val uri: Uri, val name: String, override val solo: Boolean = false) : Source
         /**
          * A clip heard with 🎧 Listen: its audio (44.1 kHz stereo) in memory only, let go of as soon as the song is
@@ -246,6 +246,7 @@ object SongJobs {
 
     /** The song id for [source]. */
     fun idFor(source: Source): String = when (source) {
+        is Source.YouTube -> source.videoId
         is Source.AudioFile -> "file-" + Integer.toHexString(source.uri.toString().hashCode())
         is Source.Clip -> source.id
     }
@@ -299,6 +300,9 @@ object SongJobs {
 
     private fun friendly(e: Throwable): String = when {
         e is OutOfMemoryError -> "The song is too long for the phone's memory."
+        e.javaClass.name.contains("ContentNotAvailable") || e.javaClass.name.contains("AgeRestricted") ->
+            "YouTube won't let this video be read (private, age-restricted or blocked)."
+        e.javaClass.name.contains("ReCaptcha") -> "YouTube is asking for a captcha. Try again later, or pick the song as an audio file."
         e is IOException -> e.message ?: "Network problem"
         else -> e.message ?: e.javaClass.simpleName
     }
@@ -310,6 +314,16 @@ object SongJobs {
         val title: String
         val audio: AudioDecoder.Stereo
         when (source) {
+            is Source.YouTube -> {
+                report("Downloading the song's audio", 0f)
+                val song = YouTubeAudio.download(source.videoId, context.cacheDir, { report("Downloading the song's audio", it) }, cancelled)
+                title = song.title
+                try {
+                    audio = AudioDecoder.decode(song.file, { report("Reading the audio", it) }, cancelled)
+                } finally {
+                    song.file.delete() // only the notes are kept
+                }
+            }
             is Source.AudioFile -> {
                 title = source.name
                 audio = AudioDecoder.decode(context, source.uri, { report("Reading the audio", it) }, cancelled)

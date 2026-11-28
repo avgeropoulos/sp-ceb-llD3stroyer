@@ -11,8 +11,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        // The Lab version: its own app on the phone, installed beside the original Μπουζούκι (com.bouzouki).
-        applicationId = "com.bouzouki.lab"
+        applicationId = "com.bouzouki"
         // alphaTab (the tab sheet and its player) needs Android 8.0.
         minSdk = 26
         targetSdk = 35
@@ -49,6 +48,8 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // NewPipe Extractor uses newer Java APIs than Android 7-12 have.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     packaging {
@@ -79,4 +80,6 @@ dependencies {
     implementation("com.google.ai.edge.litert:litert:1.4.0")
     // alphaTab (MPL-2.0): tablature display and playback; with alphaSkia (BSD-3-Clause) and AndroidX (Apache-2.0).
     implementation("net.alphatab:alphaTab:1.8.4")
+    implementation("com.github.teamnewpipe:NewPipeExtractor:v0.26.5")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
 }

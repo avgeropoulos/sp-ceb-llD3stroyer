@@ -369,13 +369,15 @@ class PdfTabTest {
     }
 
     @Test
-    fun leavesProtectedFilesAlone() {
-        // Protection is never removed, even an empty-password "no copying" lock: nothing is read, and it says why.
+    fun readsEncryptedFilesWithoutAPassword() {
         for (kind in TestEncryption.Kind.values()) {
-            val tab = PdfTab.read(tabPdf(pages, Style(encryption = TestEncryption(kind))).bytes, Instrument.TETRACHORDO)
-            assertEquals(emptyList(), tab.notes)
-            assertTrue(tab.warnings.first().contains("encryption"), tab.warnings.toString())
+            assertTab(PdfTab.read(tabPdf(pages, Style(encryption = TestEncryption(kind))).bytes, Instrument.TETRACHORDO))
         }
+        val b = Style(flip = false, type0 = true, objectStreams = true, form = true, encryption = TestEncryption(TestEncryption.Kind.AES_128))
+        assertTab(PdfTab.read(tabPdf(pages, b).bytes, Instrument.TETRACHORDO))
+        // AES-128 without the optional top-level /Length: the key length comes from the crypt filter.
+        val noLength = TestEncryption(TestEncryption.Kind.AES_128, topLength = false)
+        assertTab(PdfTab.read(tabPdf(pages, Style(encryption = noLength)).bytes, Instrument.TETRACHORDO))
     }
 
     @Test

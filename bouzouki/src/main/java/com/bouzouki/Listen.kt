@@ -284,7 +284,7 @@ class ListenService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, SongActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
-            .setContentTitle("Μπουζούκι Lab · listening (on the phone only)")
+            .setContentTitle("Μπουζούκι · listening (on the phone only)")
             .setContentText(text)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setProgress(100, percent, false)
