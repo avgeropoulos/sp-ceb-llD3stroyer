@@ -27,6 +27,20 @@ jobs:
         working-directory: burnout-guard
         run: swift test
 
+  evidence:
+    name: Evidence and shared test cases are up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generated evidence files match evidence.json
+        working-directory: burnout-guard
+        run: python3 tools/generate_evidence.py --check
+      - name: Shared engine cases match the reference
+        working-directory: burnout-guard
+        run: |
+          python3 tools/reference_engines.py --write-golden
+          git diff --exit-code evidence/golden/engine_cases.json
+
   ios-build:
     name: Build iOS app
     runs-on: macos-latest
