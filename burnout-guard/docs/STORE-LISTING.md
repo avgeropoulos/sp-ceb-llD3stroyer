@@ -1,0 +1,110 @@
+# Store listings: text to paste, and answers to the forms
+
+Character counts were checked against each store's limit. Graphics are in
+`store/` (Play icon and feature graphic) and `android/store/screenshots/`.
+
+## Shared description (both stores, up to 4,000 characters)
+
+```
+Burnout Guard is a one-minute morning check-in for people with demanding jobs: doctors, nurses, lawyers, first responders and tech workers.
+
+Each morning, answer five quick questions about your sleep, energy, mood, how your body feels, and whether yesterday had real downtime. Over time, Burnout Guard notices patterns in your own answers and offers one gentle nudge a day: a minute of slow breathing, a reminder to take a real lunch break, or a suggestion to plan time off.
+
+WHAT YOU GET
+• A one-minute morning check-in, with an optional reminder
+• Trends across 7 and 30 days, and a calm weekly review
+• A 7-day outlook from your own check-ins, with an honest range and a measure of how accurate it has been for you
+• "What if" estimates: see how a real lunch break, more downtime, better sleep or a minute of breathing might shift your week, based on published research and your own days
+• Short, plain-language articles on the physiology of stress, written by a physician
+• Research you can check: every number links to the study it came from
+
+PRIVATE BY DESIGN
+• No account and no sign-up
+• Your check-ins are stored only on your phone and left out of backups
+• No ads, no analytics, no tracking
+• Export or delete everything at any time
+
+SUBSCRIPTION
+Burnout Guard is $9.99 a month or $99 a year (US prices), with a 7-day free trial for new subscribers. Subscriptions renew automatically until cancelled in your App Store or Google Play account settings, at least 24 hours before the end of the current period.
+
+Terms of Use: https://avgeropoulos.github.io/sp-ceb-llD3stroyer/terms.html
+Privacy Policy: https://avgeropoulos.github.io/sp-ceb-llD3stroyer/privacy.html
+
+Burnout Guard is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. It offers general wellness education. Please consult a healthcare professional for medical advice, diagnosis, or treatment. If you are in crisis, call or text 988 in the US or your local emergency number.
+```
+
+The last paragraph contains the sentence Google Play requires for health apps
+that are not medical devices. Keep it.
+
+## Apple App Store Connect
+
+| Field | Text |
+| --- | --- |
+| Name (30) | Burnout Guard |
+| Subtitle (30) | Daily check-in for busy pros |
+| Promotional text (170) | A one-minute morning check-in, one gentle nudge a day, and a 7-day outlook from your own answers. Private by design: your check-ins never leave your phone. |
+| Keywords (100) | burnout,stress,wellness,check-in,doctor,nurse,lawyer,sleep,mood,breathing,recovery,resilience |
+| Category | Health & Fitness (secondary: Lifestyle) |
+| Support URL | https://avgeropoulos.github.io/sp-ceb-llD3stroyer/support.html |
+| Marketing URL | https://avgeropoulos.github.io/sp-ceb-llD3stroyer/ |
+| Privacy Policy URL | https://avgeropoulos.github.io/sp-ceb-llD3stroyer/privacy.html |
+
+**App Privacy ("nutrition label"):** the app stores check-ins on the device and
+sends nothing about the user to you, so the likely answer is **Data Not
+Collected**. Feedback emails count as optional and user-initiated, which Apple
+lets you leave out. Purchases are handled by Apple. Confirm this yourself
+before submitting; you are the one attesting to it.
+
+**Age rating:** answer the questionnaire honestly. The app mentions a crisis
+line and gives general health information, so "Medical/Treatment Information:
+Infrequent/Mild" applies. The Terms say users must be 18 or older.
+
+**App Review notes (paste into "Notes"):**
+
+```
+Burnout Guard is a general wellness app (FDA general wellness category: stress and sleep management). It does not diagnose or treat any condition and makes no medical claims.
+
+All data stays on the device; there is no account or login.
+
+Subscription: monthly ($9.99) and yearly ($99) auto-renewing subscriptions in one group, each with a 7-day free introductory offer. The paywall appears after onboarding and one free check-in.
+
+The 7-day "Outlook" appears once 14 daily check-ins exist (it projects the user's own data), so a fresh install shows a progress card on the Outlook tab instead. The What if screens, Sources, Library and Week in review are visible right away.
+
+Research figures shown in the app link to their published sources (Settings > About > Sources).
+```
+
+**Subscription display names:** "Burnout Guard Monthly" and "Burnout Guard
+Yearly". Description: "Full access to check-ins, trends, outlook, what-if
+estimates and articles."
+
+**Screenshots:** Apple needs 6.9-inch iPhone screenshots (1320 x 2868). These
+have to come from the iOS app running in Xcode's simulator. Take them on a Mac
+(Simulator > File > Save Screen), on the same screens as the Android set.
+
+## Google Play Console
+
+| Field | Text |
+| --- | --- |
+| App name (30) | Burnout Guard: Daily Check-in |
+| Short description (80) | A one-minute morning check-in for people with demanding jobs. |
+| Full description | the shared description above |
+| App category | Health & Fitness |
+| Email | your support email |
+| Website | https://avgeropoulos.github.io/sp-ceb-llD3stroyer/ |
+| Privacy policy | https://avgeropoulos.github.io/sp-ceb-llD3stroyer/privacy.html |
+| App icon | `store/play-icon-512.png` |
+| Feature graphic | `store/play-feature-graphic-1024x500.png` |
+| Phone screenshots | `android/store/screenshots/*.png` (1080 x 1920) |
+
+**Forms:**
+- **Health apps declaration:** a wellness app, not a medical device.
+- **Data safety:** see "Data safety" in `android/README.md`. It reflects what
+  the code actually does, including what the Google Play libraries send.
+- **Content rating:** fill in the IARC questionnaire honestly.
+- **Target audience:** 18 and over.
+- **Ads:** none.
+
+**Subscription:** product id `burnout_guard_premium`, base plans `monthly` and
+`yearly`, each with a 7-day free trial offer. Google doesn't allow subscription
+benefits to mention the trial or price, so use benefits like "Daily check-in and
+trends", "7-day outlook" and "Research-backed what-if estimates".

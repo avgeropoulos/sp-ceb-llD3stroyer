@@ -1,0 +1,67 @@
+name: Burnout Guard (Android release for Google Play)
+
+# Builds the signed Android App Bundle (.aab) to upload to Google Play.
+# Run it by hand: Actions > "Burnout Guard (Android release for Google Play)" > Run workflow.
+# Needs two repository secrets (see burnout-guard/docs/RELEASING.md):
+#   ANDROID_UPLOAD_KEYSTORE_BASE64  the upload key file, base64 text
+#   ANDROID_UPLOAD_KEYSTORE_PASSWORD
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Version shown to users, e.g. 1.0 or 1.1"
+        required: true
+        default: "1.0"
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: burnout-guard/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unpack the upload key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Add the ANDROID_UPLOAD_KEYSTORE_BASE64 and ANDROID_UPLOAD_KEYSTORE_PASSWORD secrets first (docs/RELEASING.md)."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.p12"
+          {
+            echo "BG_UPLOAD_KEYSTORE_FILE=$RUNNER_TEMP/upload.p12"
+            echo "BG_UPLOAD_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "BG_UPLOAD_KEY_ALIAS=upload"
+            echo "BG_UPLOAD_KEY_PASSWORD=$KEYSTORE_PASSWORD"
+            # Google Play needs every upload to have a higher number than the last.
+            echo "BG_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))"
+          } >> "$GITHUB_ENV"
+      - name: Set the version name
+        env:
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          case "$VERSION_NAME" in
+            *[!0-9.]*|"") echo "::error::Version must look like 1.0 or 1.2.3"; exit 1;;
+          esac
+          sed -i "s/versionName = \"[0-9.]*\"/versionName = \"$VERSION_NAME\"/" app/build.gradle.kts
+          grep -n "versionName = " app/build.gradle.kts
+      - name: Tests and signed bundle
+        run: ./gradlew :core:test :app:testDebugUnitTest :app:bundleRelease --console=plain
+      - name: Check the signature
+        run: jarsigner -verify app/build/outputs/bundle/release/app-release.aab | tail -1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BurnoutGuard-${{ inputs.version_name }}-play-bundle
+          path: burnout-guard/android/app/build/outputs/bundle/release/app-release.aab
