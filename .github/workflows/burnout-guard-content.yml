@@ -1,12 +1,13 @@
-name: Burnout Guard (publish content)
+name: Burnout Guard (website and content)
 
-# Signs content.json and publishes it to GitHub Pages, where both apps look for
-# updates (ContentConfig.url). Runs when content changes on the default branch,
-# or by hand from the Actions tab.
+# Publishes the website (site/: home, privacy, terms, support, research) and the
+# signed content file the apps check for updates (ContentConfig.url) to GitHub
+# Pages. Runs when they change on the default branch, or by hand from Actions.
 #
-# One-time setup (see burnout-guard/docs/CONTENT-UPDATES.md):
-#   1. Add the repository secret CONTENT_SIGNING_KEY (the private key, PEM text).
-#   2. Settings > Pages > Build and deployment > Source: GitHub Actions.
+# One-time setup (see burnout-guard/docs/WEBSITE.md):
+#   1. Settings > Pages > Build and deployment > Source: GitHub Actions.
+#   2. For content updates: the repository secret CONTENT_SIGNING_KEY (PEM text).
+#      Without it the website is still published; content updates are skipped.
 
 on:
   push:
@@ -14,6 +15,9 @@ on:
     paths:
       - "burnout-guard/content/**"
       - "burnout-guard/evidence/evidence.json"
+      - "burnout-guard/site/**"
+      - "burnout-guard/tools/build_site.py"
+      - ".github/workflows/burnout-guard-content.yml"
   workflow_dispatch:
 
 permissions:
@@ -33,20 +37,23 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: pip install cryptography
+      - run: pip install cryptography pillow
       - name: Check the content and the copies built into the apps
         working-directory: burnout-guard
         run: python3 tools/build_content.py --check
-      - name: Sign
+      - name: Build the website
+        working-directory: burnout-guard
+        run: python3 tools/build_site.py ../site
+      - name: Sign the content file
         working-directory: burnout-guard
         env:
           CONTENT_SIGNING_KEY: ${{ secrets.CONTENT_SIGNING_KEY }}
         run: |
           if [ -z "$CONTENT_SIGNING_KEY" ]; then
-            echo "::error::Add the CONTENT_SIGNING_KEY secret first (see docs/CONTENT-UPDATES.md)."
-            exit 1
+            echo "::warning::No CONTENT_SIGNING_KEY secret: the website is published, content updates are not (see docs/CONTENT-UPDATES.md)."
+          else
+            python3 tools/build_content.py --publish ../site/content/v1
           fi
-          python3 tools/build_content.py --publish ../site/content/v1
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

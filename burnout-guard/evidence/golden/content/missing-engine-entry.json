@@ -721,11 +721,11 @@
   ]
  },
  "links": {
-  "privacy": "https://example.com/burnout-guard/privacy",
+  "privacy": "https://avgeropoulos.github.io/sp-ceb-llD3stroyer/privacy.html",
   "supportEmail": "support@example.com",
   "teamsEmail": "updated@example.com",
-  "terms": "https://example.com/burnout-guard/terms"
+  "terms": "https://avgeropoulos.github.io/sp-ceb-llD3stroyer/terms.html"
  },
  "updateMessage": "A new version of Burnout Guard is available.",
- "version": 202611290258
+ "version": 202611290304
 }

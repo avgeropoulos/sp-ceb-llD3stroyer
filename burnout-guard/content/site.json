@@ -1,0 +1,7 @@
+{
+ "note": "Website-only settings (not sent to the apps). EDIT ME before the site goes public: legalName and governingLaw appear in the Terms and Privacy Policy; set launched to true once each store listing is live.",
+ "legalName": "[Your company name]",
+ "governingLaw": "[your state]",
+ "policyDate": "November 29, 2026",
+ "launched": {"ios": false, "android": false}
+}

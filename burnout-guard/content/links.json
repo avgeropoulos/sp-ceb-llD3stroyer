@@ -1,7 +1,7 @@
 {
- "note": "EDIT ME: placeholders. Apple and Google require real Terms and Privacy pages and a support contact. Once the website is live, terms and privacy can point at it (see docs/WEBSITE.md).",
- "terms": "https://example.com/burnout-guard/terms",
- "privacy": "https://example.com/burnout-guard/privacy",
+ "note": "Terms and privacy point at the website built from site/ (docs/WEBSITE.md). EDIT ME: supportEmail and teamsEmail are placeholders.",
+ "terms": "https://avgeropoulos.github.io/sp-ceb-llD3stroyer/terms.html",
+ "privacy": "https://avgeropoulos.github.io/sp-ceb-llD3stroyer/privacy.html",
  "teamsEmail": "teams@example.com",
  "supportEmail": "support@example.com"
 }
