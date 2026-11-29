@@ -61,6 +61,7 @@ import com.burnoutguard.app.ui.screens.SourcesScreen
 import com.burnoutguard.app.ui.screens.TodayScreen
 import com.burnoutguard.app.ui.screens.TrendsScreen
 import com.burnoutguard.app.ui.screens.UpdatesUiState
+import com.burnoutguard.app.ui.screens.WeekReviewScreen
 import com.burnoutguard.app.ui.screens.WhatIfScreen
 import com.burnoutguard.app.ui.screens.openUrl
 import com.burnoutguard.app.ui.theme.Burnout
@@ -84,6 +85,7 @@ object Routes {
     const val WHAT_IF = "whatif/{kind}"
     const val INSIGHTS = "insights"
     const val STORY = "story"
+    const val WEEK_REVIEW = "week-review"
 
     fun article(id: String) = "article/$id"
     fun sources(entry: String? = null) = if (entry == null) "sources" else "sources?entry=$entry"
@@ -208,9 +210,17 @@ private fun MainTabs(
     }
 
     LaunchedEffect(openRequest) {
-        if (openRequest == Routes.TRENDS) {
-            nav.selectTab(Routes.TRENDS)
-            onOpenHandled()
+        when (openRequest) {
+            Routes.TRENDS -> {
+                nav.selectTab(Routes.TRENDS)
+                onOpenHandled()
+            }
+            // The widget's "Check in" button: straight into the check-in flow, over Today.
+            Routes.CHECK_IN -> {
+                nav.selectTab(Routes.TODAY)
+                nav.navigate(Routes.CHECK_IN) { launchSingleTop = true }
+                onOpenHandled()
+            }
         }
     }
     // First session without a subscription: leaving Today ends the free look.
@@ -290,7 +300,12 @@ private fun MainTabs(
                 val checkIns by viewModel.checkIns.collectAsStateWithLifecycle()
                 val today by viewModel.today.collectAsStateWithLifecycle()
                 val report by viewModel.report.collectAsStateWithLifecycle()
-                TrendsScreen(checkIns, today, report)
+                val weekReview by viewModel.weekReview.collectAsStateWithLifecycle()
+                TrendsScreen(checkIns, today, report, weekReview, onOpenWeekReview = { nav.navigate(Routes.WEEK_REVIEW) })
+            }
+            composable(Routes.WEEK_REVIEW) {
+                val weekReview by viewModel.weekReview.collectAsStateWithLifecycle()
+                WeekReviewScreen(weekReview, onBack = { nav.popBackStack() })
             }
             composable(Routes.OUTLOOK) {
                 val outlook by viewModel.outlook.collectAsStateWithLifecycle()

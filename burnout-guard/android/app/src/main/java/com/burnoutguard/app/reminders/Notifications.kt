@@ -19,6 +19,8 @@ object Notifications {
     private const val CHANNEL_ID = "reminders"
     const val EXTRA_OPEN = "com.burnoutguard.app.OPEN"
     const val OPEN_TRENDS = "trends"
+    /** The home-screen widget's "Check in" button. */
+    const val OPEN_CHECK_IN = "checkin"
 
     /** True when the app may show notifications right now. */
     fun canPost(context: Context): Boolean {

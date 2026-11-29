@@ -215,7 +215,10 @@ object EvidenceLibrary {
         if (citation.startsWith("Pew Research Center")) return "Pew Research Center, 2023"
         val first = citation.substringBefore(" ")
         val authors = citation.substringBefore(". ")
-        val year = Regex("(19|20)\\d\\d").find(citation)?.value ?: ""
+        // The publication year: the one before a journal volume (";"), else before "." or "(",
+        // else the first year. Titles can mention other years.
+        val year = listOf("(19|20)\\d\\d(?=;)", "(19|20)\\d\\d(?=[.(])", "(19|20)\\d\\d")
+            .firstNotNullOfOrNull { Regex(it).find(citation) }?.value ?: ""
         return if ("," in authors) "$first et al., $year" else "$first, $year"
     }
 }

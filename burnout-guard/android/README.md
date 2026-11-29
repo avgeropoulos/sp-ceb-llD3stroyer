@@ -43,6 +43,39 @@ does not diagnose, treat, cure, or prevent any medical condition.
   update".
 
 
+## Widget, feedback and store screenshots
+
+- **Home-screen widget.** Long-press the home screen, choose Widgets, and add
+  "Burnout Guard" (2x1 or wider). Before today's check-in it shows "Good
+  morning" and a **Check in** button that opens the app straight into the
+  check-in. Afterwards it shows "Checked in today" and, from 2 mornings on,
+  "N mornings in a row". It never shows scores, moods or nudges. It redraws when
+  a check-in is saved, after "Delete all my data", and just after midnight.
+  The code is in `app/src/main/java/com/burnoutguard/app/widget/` (Jetpack Glance).
+- **Send feedback.** Settings > About > "Send feedback" opens the phone's email
+  app with a message to `supportEmail` from the content file
+  (`content/links.json`; it falls back to `teamsEmail`). The message holds only
+  the app version, build number and Android version, nothing about the user or
+  their check-ins. `support@example.com` is a placeholder: put the real address
+  there. If the phone has no email app, the app shows the address instead.
+- **Week in review.** The card at the top of Trends (the Sunday recap opens
+  Trends) leads to "Your week in review": the last 7 days against the 7 before.
+- **Google Play screenshots** are in `store/screenshots/` (1080 x 1920 PNG,
+  light theme, made-up sample data): `1-today.png`, `2-outlook.png`,
+  `3-what-if-lunch.png`, `4-trends.png`, `5-library.png`, `6-week-review.png`.
+  They are drawn by `StoreScreenshotTest` every time the app tests run, so they
+  follow the current screens. Upload them as phone screenshots on the main
+  store listing in Play Console. (`store/widget-preview-light.png` and
+  `-dark.png` show the widget as the widget picker does; they are not store
+  screenshots.)
+- **Release signing.** When the environment variables
+  `BG_UPLOAD_KEYSTORE_FILE`, `BG_UPLOAD_KEYSTORE_PASSWORD`,
+  `BG_UPLOAD_KEY_ALIAS` and `BG_UPLOAD_KEY_PASSWORD` are all set,
+  `./gradlew :app:bundleRelease` signs
+  `app/build/outputs/bundle/release/app-release.aab` with your upload key.
+  Without them the release bundle is built unsigned, as before. Test builds keep
+  using the committed test key.
+
 ## Test builds that update themselves
 
 Every push builds a test version and publishes it on the GitHub release
@@ -172,7 +205,10 @@ Fill these in as usual. The privacy policy URL must be the real one (see below).
 4. **Teams email.** `teamsEmail` in the same file is a placeholder.
 5. **Play Console.** The subscription, offers, declarations and forms above.
 6. **Signing.** Create an upload key when you make your first release
-   (**Build > Generate Signed App Bundle**) and keep it safe.
+   (**Build > Generate Signed App Bundle**) and keep it safe. To sign from the
+   command line or CI, set the four `BG_UPLOAD_*` variables described under
+   "Widget, feedback and store screenshots".
+7. **Support email.** `supportEmail` in `content/links.json` is a placeholder.
 
 ## Run the tests
 
@@ -196,7 +232,7 @@ Play (Play Console's internal app sharing or an internal testing track).
 To check everything the way it was checked before handover:
 
 ```
-./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug :app:bundleRelease :app:lintDebug
 ```
 
 ## Where things are
@@ -210,5 +246,7 @@ To check everything the way it was checked before handover:
 | `app/src/main/java/com/burnoutguard/app/content/` | Signed content downloads (`ContentUpdater`) and the daily check (`ContentUpdateWorker`). |
 | `app/src/main/java/com/burnoutguard/app/updates/` | Google Play in-app updates, with the content file's version info as a fallback. |
 | `app/src/main/java/com/burnoutguard/app/ui/` | The screens (Jetpack Compose). |
+| `app/src/main/java/com/burnoutguard/app/widget/` | The home-screen widget (Jetpack Glance) and its after-midnight redraw. |
+| `store/screenshots/` | Google Play phone screenshots, drawn by `StoreScreenshotTest`. |
 | `app/src/main/res/values/strings.xml` | Every piece of text shown in the app. |
 | `app/schemas/` | Database schema history. Keep these files; they are needed for future updates. |

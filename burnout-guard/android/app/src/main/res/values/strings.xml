@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Burnout Guard</string>
 
     <!-- Shared -->
@@ -155,6 +155,32 @@
     </plurals>
     <string name="pattern_improving">Mornings have been getting lighter this week.</string>
     <string name="pattern_steady">Nothing stands out. Things look steady.</string>
+
+    <!-- Week in review (PRODUCT-v3) -->
+    <string name="week_review_title">Your week in review</string>
+    <string name="week_review_range">%1$s to %2$s</string>
+    <string name="week_review_open_cd">Open your week in review</string>
+    <string name="week_review_no_check_ins">No check-ins this week yet.</string>
+    <string name="week_review_first_week">Your first week of check-ins.</string>
+    <string name="week_review_lighter">A lighter week than the one before.</string>
+    <string name="week_review_similar">Much like the week before.</string>
+    <string name="week_review_heavier">A heavier week than the one before.</string>
+    <string name="week_review_check_ins">Check-ins: %1$d of 7</string>
+    <string name="week_review_strain">Average strain: %1$d</string>
+    <string name="week_review_strain_previous">Average strain: %1$d (the week before: %2$d)</string>
+    <string name="week_review_scores">Sleep %1$s · Energy %2$s · Mood %3$s (out of 5)</string>
+    <string name="week_review_downtime">Days with real downtime: %1$d of %2$d</string>
+    <!-- PRODUCT-v3 wording, the same on iOS: always "days answered". -->
+    <string name="week_review_lunch" tools:ignore="PluralsCandidate">Lunch breaks: %1$d of %2$d days answered</string>
+    <string name="week_review_breathing">Breathing sessions: %1$d</string>
+    <string name="week_review_lightest">Lightest day: %1$s</string>
+    <string name="week_review_toughest">Toughest day: %1$s</string>
+    <string name="week_review_next_week">One thing for next week</string>
+    <string name="week_review_focus_check_in">Check in on a few mornings so next week has something to show.</string>
+    <string name="week_review_focus_downtime">Plan one evening with work properly switched off.</string>
+    <string name="week_review_focus_sleep">Protect a wind-down time before bed on a few nights.</string>
+    <string name="week_review_focus_lunch">Take a real lunch break on two more days.</string>
+    <string name="week_review_focus_keep_going">Keep doing what\'s working, and notice what that is.</string>
 
     <!-- Outlook -->
     <string name="outlook_week_ahead">Your week ahead</string>
@@ -326,6 +352,8 @@
     <string name="settings_about">About</string>
     <string name="settings_our_story">Our story</string>
     <string name="settings_sources">Sources</string>
+    <string name="settings_feedback">Send feedback</string>
+    <string name="feedback_no_email_app">There\'s no email app on this phone. You can write to %1$s.</string>
     <string name="settings_no_app">There\'s no app on this phone that can open this.</string>
     <string name="settings_content_version">Content version</string>
     <string name="settings_content_checked">Checked %1$s</string>
@@ -368,6 +396,12 @@
     <string name="insights_nothing_yet">Nothing would be shared yet. A week needs at least 4 check-ins.</string>
     <string name="insights_on">Sharing is on.</string>
     <string name="insights_off">Sharing is off. Nothing about you leaves this phone.</string>
+
+    <!-- Home-screen widget. Private by design: never scores, moods or nudges. -->
+    <string name="widget_description">Check in from your home screen. It never shows your scores, moods or nudges.</string>
+    <string name="widget_good_morning">Good morning</string>
+    <string name="widget_check_in">Check in</string>
+    <string name="widget_checked_in">Checked in today</string>
 
     <!-- Notifications -->
     <string name="notification_channel_name">Reminders</string>

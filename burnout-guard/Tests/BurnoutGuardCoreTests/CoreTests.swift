@@ -248,6 +248,8 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(EvidenceLibrary.entry("microbreaks-fatigue")?.shortSource, "Albulescu et al., 2022")
         XCTAssertEqual(EvidenceLibrary.entry("who-definition")?.shortSource, "World Health Organization, 2019")
         XCTAssertEqual(EvidenceLibrary.entry("short-sleep-predicts-burnout")?.shortSource, "Söderström et al., 2012")
+        // The title mentions 2011; the paper is from 2025.
+        XCTAssertEqual(EvidenceLibrary.entry("prevalence-physicians")?.shortSource, "Shanafelt et al., 2025")
         let nursing = EvidenceLibrary.forField("Nursing", tag: "career")
         XCTAssertEqual(nursing.first?.fields.contains("Nursing"), true)
         for e in EvidenceLibrary.all {

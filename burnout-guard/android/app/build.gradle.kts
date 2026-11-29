@@ -11,6 +11,13 @@ plugins {
     alias(libs.plugins.room)
 }
 
+// Google Play upload key. Set all four environment variables (CI reads them from
+// repository secrets) to sign the release build with it; without them the release
+// build stays unsigned, exactly as before. Debug and test builds are not affected.
+val uploadKey: Map<String, String>? = listOf(
+    "BG_UPLOAD_KEYSTORE_FILE", "BG_UPLOAD_KEYSTORE_PASSWORD", "BG_UPLOAD_KEY_ALIAS", "BG_UPLOAD_KEY_PASSWORD",
+).associateWith { System.getenv(it).orEmpty() }.takeIf { values -> values.values.all { it.isNotBlank() } }
+
 android {
     namespace = "com.burnoutguard.app"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -34,6 +41,14 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        if (uploadKey != null) {
+            create("upload") {
+                storeFile = file(uploadKey.getValue("BG_UPLOAD_KEYSTORE_FILE"))
+                storePassword = uploadKey.getValue("BG_UPLOAD_KEYSTORE_PASSWORD")
+                keyAlias = uploadKey.getValue("BG_UPLOAD_KEY_ALIAS")
+                keyPassword = uploadKey.getValue("BG_UPLOAD_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -46,6 +61,7 @@ android {
         }
         release {
             buildConfigField("String", "TEST_UPDATES_URL", "\"\"")
+            if (uploadKey != null) signingConfig = signingConfigs.getByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -77,6 +93,11 @@ android {
                 it.systemProperty(
                     "screenshotDir",
                     rootProject.layout.projectDirectory.dir("screenshots").asFile.absolutePath,
+                )
+                // Google Play screenshots (StoreScreenshotTest), 1080 x 1920.
+                it.systemProperty(
+                    "storeScreenshotDir",
+                    rootProject.layout.projectDirectory.dir("store/screenshots").asFile.absolutePath,
                 )
                 // Signed content fixtures shared with :core and the iOS tests (tools/make_content_fixtures.py).
                 it.systemProperty("contentFixtures", rootProject.file("../evidence/golden/content").absolutePath)
@@ -128,6 +149,7 @@ dependencies {
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.glance.appwidget)
     implementation(libs.billing.ktx)
     implementation(libs.play.app.update.ktx)
     implementation(libs.androidx.fragment)

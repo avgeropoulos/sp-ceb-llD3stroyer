@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.work.ExistingWorkPolicy
 import com.burnoutguard.app.billing.SubscriptionManager
 import com.burnoutguard.app.content.ContentUpdater
 import com.burnoutguard.app.data.BurnoutGuardDatabase
@@ -12,10 +13,13 @@ import com.burnoutguard.app.data.SettingsRepository
 import com.burnoutguard.app.reminders.ReminderScheduler
 import com.burnoutguard.app.updates.AppUpdateController
 import com.burnoutguard.app.updates.TestBuildUpdater
+import com.burnoutguard.app.widget.BurnoutGuardWidget
+import com.burnoutguard.app.widget.WidgetRefreshWorker
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
@@ -47,4 +51,26 @@ class AppContainer(context: Context) {
     }
 
     fun string(id: Int): String = appContext.getString(id)
+
+    /** Redraws the home-screen widget (after a check-in is saved or everything is deleted). */
+    fun refreshWidget() {
+        applicationScope.launch {
+            try {
+                BurnoutGuardWidget.refresh(appContext)
+            } catch (_: Exception) {
+                // No widget host, or WorkManager isn't available (some test setups).
+            }
+        }
+    }
+
+    /** Makes sure the after-midnight redraw is queued while a widget is placed. */
+    fun ensureWidgetMidnightRefresh(policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP) {
+        applicationScope.launch {
+            try {
+                if (BurnoutGuardWidget.hasAny(appContext)) WidgetRefreshWorker.scheduleAfterMidnight(appContext, policy)
+            } catch (_: Exception) {
+                // WorkManager isn't available (only in some test setups).
+            }
+        }
+    }
 }

@@ -211,7 +211,12 @@ public enum EvidenceLibrary {
         if citation.hasPrefix("Pew Research Center") { return "Pew Research Center, 2023" }
         let first = citation.split(separator: " ").first.map(String.init) ?? citation
         let authors = citation.components(separatedBy: ". ").first ?? ""
-        let year = citation.range(of: #"(19|20)\d\d"#, options: .regularExpression).map { String(citation[$0]) } ?? ""
+        // The publication year: the one before a journal volume (";"), else before "." or "(",
+        // else the first year. Titles can mention other years.
+        let yearRange = citation.range(of: #"(19|20)\d\d(?=;)"#, options: .regularExpression)
+            ?? citation.range(of: #"(19|20)\d\d(?=[.(])"#, options: .regularExpression)
+            ?? citation.range(of: #"(19|20)\d\d"#, options: .regularExpression)
+        let year = yearRange.map { String(citation[$0]) } ?? ""
         return authors.contains(",") ? "\(first) et al., \(year)" : "\(first), \(year)"
     }
 }

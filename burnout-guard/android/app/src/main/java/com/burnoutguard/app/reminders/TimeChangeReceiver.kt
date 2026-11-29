@@ -21,6 +21,9 @@ class TimeChangeReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 container.reminderScheduler.sync(container.settingsRepository.current(), ExistingWorkPolicy.REPLACE)
+                // The widget's "today" may have changed, and its midnight redraw moves with the clock.
+                container.refreshWidget()
+                container.ensureWidgetMidnightRefresh(ExistingWorkPolicy.REPLACE)
             } finally {
                 pending.finish()
             }

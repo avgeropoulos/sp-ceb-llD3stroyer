@@ -64,6 +64,13 @@ class ContentTest {
     }
 
     @Test
+    fun shortSourceUsesThePublicationYear() {
+        assertEquals("Shanafelt et al., 2025", EvidenceLibrary.entry("prevalence-physicians")!!.shortSource)
+        assertEquals("Albulescu et al., 2022", EvidenceLibrary.entry("microbreaks-fatigue")!!.shortSource)
+        assertEquals("Pew Research Center, 2023", EvidenceLibrary.entry("unused-pto")!!.shortSource)
+    }
+
+    @Test
     fun versionComparison() {
         assertTrue(ContentUpdate.isOlder("1.0", "1.1"))
         assertTrue(ContentUpdate.isOlder("1.9", "1.10"))

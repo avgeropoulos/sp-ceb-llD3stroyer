@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
     private val container: AppContainer get() = (application as BurnoutGuardApplication).container
     private val viewModel: AppViewModel by viewModels { AppViewModel.factory(container) }
 
-    /** A screen a notification asked to open (the weekly recap opens Trends). */
+    /** A screen a notification or the widget asked to open (the weekly recap opens Trends, the widget the check-in). */
     private val openRequests = MutableStateFlow<String?>(null)
 
     /** Google Play's update screens report back here. */
@@ -51,6 +51,7 @@ class MainActivity : ComponentActivity() {
         } catch (_: IllegalStateException) {
             // WorkManager isn't available (only in some test setups).
         }
+        container.ensureWidgetMidnightRefresh()
 
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onResume(owner: LifecycleOwner) {
@@ -91,9 +92,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        if (intent?.getStringExtra(Notifications.EXTRA_OPEN) == Notifications.OPEN_TRENDS) {
-            openRequests.value = Routes.TRENDS
-            intent.removeExtra(Notifications.EXTRA_OPEN)
+        val route = routeFor(intent?.getStringExtra(Notifications.EXTRA_OPEN)) ?: return
+        openRequests.value = route
+        intent?.removeExtra(Notifications.EXTRA_OPEN)
+    }
+
+    companion object {
+        /** The screen an EXTRA_OPEN value asks for: the weekly recap opens Trends, the widget the check-in. */
+        fun routeFor(open: String?): String? = when (open) {
+            Notifications.OPEN_TRENDS -> Routes.TRENDS
+            Notifications.OPEN_CHECK_IN -> Routes.CHECK_IN
+            else -> null
         }
     }
 }

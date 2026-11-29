@@ -31,6 +31,20 @@
             </intent-filter>
         </activity>
 
+        <!-- The home-screen widget. It shows only whether today has a check-in and
+             the streak, never scores, moods or nudges. -->
+        <receiver
+            android:name=".widget.BurnoutGuardWidgetReceiver"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/burnout_guard_widget_info" />
+        </receiver>
+
         <!-- Keeps reminders at the chosen local time after a time or time-zone change. -->
         <receiver
             android:name=".reminders.TimeChangeReceiver"

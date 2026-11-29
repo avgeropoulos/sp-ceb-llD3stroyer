@@ -45,6 +45,7 @@ import com.burnoutguard.core.CheckIn
 import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.TrendPattern
 import com.burnoutguard.core.TrendReport
+import com.burnoutguard.core.WeekReview
 
 enum class Metric(val label: Int, val min: Double, val max: Double) {
     STRAIN(R.string.trends_strain, 0.0, 100.0),
@@ -61,13 +62,22 @@ enum class Metric(val label: Int, val min: Double, val max: Double) {
 }
 
 @Composable
-fun TrendsScreen(checkIns: List<CheckIn>, today: DayKey, report: TrendReport) {
+fun TrendsScreen(
+    checkIns: List<CheckIn>,
+    today: DayKey,
+    report: TrendReport,
+    weekReview: WeekReview? = null,
+    onOpenWeekReview: () -> Unit = {},
+) {
     var windowDays by rememberSaveable { mutableIntStateOf(7) }
     var metric by rememberSaveable { mutableStateOf(Metric.STRAIN) }
     val summary = if (windowDays == 7) report.week else report.month
     val entries = checkIns.filter { today.daysSince(it.day) in 0 until windowDays }
 
     AppScreen(title = stringResource(R.string.tab_trends)) {
+        // PRODUCT-v3: the Sunday recap opens Trends, so this is the first thing seen.
+        if (weekReview != null) WeekReviewCard(weekReview, onOpenWeekReview)
+
         Segmented(
             options = listOf(7 to stringResource(R.string.trends_7_days), 30 to stringResource(R.string.trends_30_days)),
             selected = windowDays,

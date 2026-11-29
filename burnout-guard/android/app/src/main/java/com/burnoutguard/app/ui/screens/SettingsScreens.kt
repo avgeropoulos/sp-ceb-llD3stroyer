@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.burnoutguard.app.AppLinks
 import com.burnoutguard.app.BuildConfig
+import com.burnoutguard.app.Feedback
 import com.burnoutguard.app.R
 import com.burnoutguard.app.billing.SubscriptionManager
 import com.burnoutguard.app.content.ContentUpdater
@@ -144,6 +146,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     var notificationsDenied by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    var noEmailAppFor by rememberSaveable { mutableStateOf<String?>(null) }
 
     val requestForReminder = rememberNotificationPermissionRequest { allowed ->
         notificationsDenied = !(allowed && onSetReminderEnabled(true))
@@ -208,6 +211,7 @@ fun SettingsScreen(
             Column {
                 NavRow(stringResource(R.string.settings_our_story), onOpenStory)
                 NavRow(stringResource(R.string.settings_sources), onOpenSources)
+                NavRow(stringResource(R.string.settings_feedback), { if (!sendFeedback(context)) noEmailAppFor = Feedback.address })
             }
             SecondaryText(stringResource(R.string.store_disclaimer), small = true)
             SecondaryText(stringResource(R.string.consult_professional), small = true)
@@ -230,6 +234,13 @@ fun SettingsScreen(
                 }) { Text(stringResource(R.string.settings_delete), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    noEmailAppFor?.let { address ->
+        AlertDialog(
+            onDismissRequest = { noEmailAppFor = null },
+            text = { SelectionContainer { Text(stringResource(R.string.feedback_no_email_app, address)) } },
+            confirmButton = { TextButton(onClick = { noEmailAppFor = null }) { Text(stringResource(R.string.ok)) } },
         )
     }
     if (subscriptionError != null) {
@@ -302,6 +313,14 @@ private fun UpdateRows(
     } else if (state.appChecked && !state.checkingApp) {
         SecondaryText(stringResource(R.string.settings_app_latest), small = true)
     }
+}
+
+/** Opens an email app with the feedback email. False when the phone has none. */
+private fun sendFeedback(context: Context): Boolean = try {
+    context.startActivity(Feedback.intent())
+    true
+} catch (_: ActivityNotFoundException) {
+    false
 }
 
 private fun emailTeam(context: Context, subject: String) {

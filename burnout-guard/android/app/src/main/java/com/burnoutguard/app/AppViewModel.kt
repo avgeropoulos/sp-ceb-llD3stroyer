@@ -17,6 +17,7 @@ import com.burnoutguard.core.Outlook
 import com.burnoutguard.core.OutlookEngine
 import com.burnoutguard.core.TrendAnalyzer
 import com.burnoutguard.core.TrendReport
+import com.burnoutguard.core.WeekReview
 import com.burnoutguard.core.WhatIf
 import com.burnoutguard.core.WhatIfEngine
 import com.burnoutguard.core.WhatIfKind
@@ -86,6 +87,11 @@ class AppViewModel(
     val breathingDays: StateFlow<List<DayKey>> = repository.observeBreathingDays()
         .catch { emit(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** PRODUCT-v3 "Week in review": the last 7 days against the 7 before. */
+    val weekReview: StateFlow<WeekReview> =
+        combine(checkIns, breathingDays, today) { list, breathing, day -> WeekReview.make(list, breathing, day) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, WeekReview.make(emptyList(), emptyList(), clock()))
 
     val outlook: StateFlow<Outlook> = combine(checkIns, today) { list, day -> OutlookEngine.outlook(list, day) }
         .flowOn(Dispatchers.Default)
@@ -158,6 +164,7 @@ class AppViewModel(
             try {
                 // One nudge per day: editing today's answers keeps the nudge already shown.
                 repository.saveCheckInAndPickNudge(checkIn, day)
+                container.refreshWidget()
             } catch (_: Exception) {
                 _errorMessage.value = container.string(R.string.error_save)
             }
@@ -180,6 +187,7 @@ class AppViewModel(
         viewModelScope.launch {
             try {
                 repository.deleteAll()
+                container.refreshWidget()
             } catch (_: Exception) {
                 _errorMessage.value = container.string(R.string.error_delete)
             }
