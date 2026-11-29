@@ -64,6 +64,8 @@ data class ContentPack(
     val termsUrl: String,
     val privacyUrl: String,
     val teamsEmail: String,
+    /** Where "Send feedback" goes. Older content files have none; teamsEmail is used then. */
+    val supportEmail: String,
     val appVersions: Map<String, AppVersionInfo>,
     val updateMessage: String,
 ) {
@@ -121,6 +123,7 @@ data class ContentPack(
                 termsUrl = links.str("terms"),
                 privacyUrl = links.str("privacy"),
                 teamsEmail = links.str("teamsEmail"),
+                supportEmail = (links["supportEmail"] as String?) ?: links.str("teamsEmail"),
                 appVersions = root.obj("appVersions").mapValues { (_, v) ->
                     val m = v as Map<String, Any?>
                     AppVersionInfo(m.str("latest"), m.str("minimum"), m.str("storeUrl"))

@@ -79,6 +79,8 @@ public struct ContentPack: Equatable, Codable, Sendable {
         public let terms: String
         public let privacy: String
         public let teamsEmail: String
+        /// Added in content version 2026-11-29; older files fall back to teamsEmail.
+        public let supportEmail: String?
     }
     public struct AppVersion: Equatable, Codable, Sendable {
         public let latest: String

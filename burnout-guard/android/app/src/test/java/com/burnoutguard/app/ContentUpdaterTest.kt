@@ -70,8 +70,8 @@ class ContentUpdaterTest {
         assertEquals(bundledVersion, updater.contentVersion.value)
 
         assertEquals(ContentUpdater.Result.UPDATED, updater.checkNow())
-        assertEquals(202611280002L, ContentLibrary.current.version)
-        assertEquals(202611280002L, updater.contentVersion.value)
+        assertEquals(ContentLibrary.bundled.version + 1, ContentLibrary.current.version)
+        assertEquals(ContentLibrary.bundled.version + 1, updater.contentVersion.value)
         assertEquals("Dr. Updated Name", FounderProfile.NAME)
         assertEquals(now, updater.lastChecked.value)
         assertTrue(data("valid-newer").contentEquals(File(dir, "content.json").readBytes()))
@@ -130,8 +130,8 @@ class ContentUpdaterTest {
 
         val next = updater(FakeFetcher(null, fixtures))
         next.loadSaved()
-        assertEquals(202611280002L, ContentLibrary.current.version)
-        assertEquals(202611280002L, next.contentVersion.value)
+        assertEquals(ContentLibrary.bundled.version + 1, ContentLibrary.current.version)
+        assertEquals(ContentLibrary.bundled.version + 1, next.contentVersion.value)
         assertEquals(now, next.lastChecked.value)
     }
 

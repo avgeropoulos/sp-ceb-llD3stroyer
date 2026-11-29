@@ -722,9 +722,10 @@
  },
  "links": {
   "privacy": "https://example.com/burnout-guard/privacy",
+  "supportEmail": "support@example.com",
   "teamsEmail": "updated@example.com",
   "terms": "https://example.com/burnout-guard/terms"
  },
  "updateMessage": "A new version of Burnout Guard is available.",
- "version": 202611280003
+ "version": 202611290258
 }

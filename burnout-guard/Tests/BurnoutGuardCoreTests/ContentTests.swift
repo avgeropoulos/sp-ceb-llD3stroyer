@@ -69,6 +69,17 @@ final class ContentTests: XCTestCase {
         XCTAssertNil(ContentUpdate.accept(Data("not json".utf8), signature: "AAAA", currentVersion: 0, publicKey: testKey))
     }
 
+    func testOlderContentWithoutSupportEmailStillLoads() throws {
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: fixture("valid-newer").0) as? [String: Any])
+        var links = try XCTUnwrap(json["links"] as? [String: Any])
+        XCTAssertNotNil(links.removeValue(forKey: "supportEmail"))
+        json["links"] = links
+        let pack = try ContentPack.decode(JSONSerialization.data(withJSONObject: json))
+        XCTAssertNil(pack.links.supportEmail)
+        XCTAssertTrue(pack.isUsable)
+        XCTAssertNotNil(ContentLibrary.bundled.links.supportEmail)
+    }
+
     func testVersionComparison() {
         XCTAssertTrue(ContentUpdate.isOlder("1.0", than: "1.1"))
         XCTAssertTrue(ContentUpdate.isOlder("1.9", than: "1.10"))

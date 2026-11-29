@@ -56,6 +56,14 @@ class ContentTest {
     }
 
     @Test
+    fun olderContentWithoutSupportEmailFallsBackToTeamsEmail() {
+        val text = String(data("valid-newer")).replace(Regex("\\s*\"supportEmail\": \"[^\"]*\",?"), "")
+        val pack = ContentPack.decode(text.toByteArray())
+        assertEquals(pack.teamsEmail, pack.supportEmail)
+        assertTrue(pack.isUsable)
+    }
+
+    @Test
     fun versionComparison() {
         assertTrue(ContentUpdate.isOlder("1.0", "1.1"))
         assertTrue(ContentUpdate.isOlder("1.9", "1.10"))

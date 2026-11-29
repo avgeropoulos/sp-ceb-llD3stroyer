@@ -106,8 +106,9 @@ def validate_rest(articles, founder, links, versions):
     for k in ('terms', 'privacy'):
         if not links.get(k, '').startswith('https://'):
             fail('links.%s must be an https address' % k)
-    if '@' not in links.get('teamsEmail', ''):
-        fail('links.teamsEmail must be an email address')
+    for k in ('teamsEmail', 'supportEmail'):
+        if '@' not in links.get(k, ''):
+            fail('links.%s must be an email address' % k)
     for p in ('ios', 'android'):
         v = versions.get(p, {})
         if not v.get('latest') or not v.get('minimum') or not v.get('storeUrl', '').startswith('https://'):
@@ -126,7 +127,7 @@ def build():
         'evidence': {'checkedOn': evidence['checkedOn'], 'entries': evidence['entries']},
         'articles': {'disclaimer': articles['disclaimer'], 'items': articles['articles']},
         'founder': {'name': founder['name'], 'credentials': founder['credentials'], 'story': founder['story']},
-        'links': {k: links[k] for k in ('terms', 'privacy', 'teamsEmail')},
+        'links': {k: links[k] for k in ('terms', 'privacy', 'teamsEmail', 'supportEmail')},
         'appVersions': {p: {k: versions[p][k] for k in ('latest', 'minimum', 'storeUrl')} for p in ('ios', 'android')},
         'updateMessage': versions['message'],
     }
