@@ -1,5 +1,6 @@
 import StoreKit
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 struct SettingsView: View {
@@ -68,6 +69,9 @@ struct SettingsView: View {
                 Section("About") {
                     NavigationLink("Our story") { FounderStoryView() }
                     NavigationLink("Sources") { SourcesView() }
+                    if let feedback = feedbackURL {
+                        Link("Send feedback", destination: feedback)
+                    }
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Content version \(content.version)")
                         if let checked = content.lastChecked {
@@ -119,6 +123,21 @@ struct SettingsView: View {
                 Button("Delete all my data", role: .destructive) { model.deleteAllData() }
             }
         }
+    }
+
+    /// An email to the support address with the app and iOS version only, nothing about the user.
+    private var feedbackURL: URL? {
+        let links = ContentLibrary.current.links
+        let address = links.supportEmail ?? links.teamsEmail
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
+        let os = UIDevice.current.systemVersion
+        let body = "\n\nApp: iOS \(ContentUpdater.installedVersion) (build \(build)), iOS \(os)"
+        var parts = URLComponents()
+        parts.scheme = "mailto"
+        parts.path = address
+        parts.queryItems = [URLQueryItem(name: "subject", value: "Burnout Guard feedback"),
+                            URLQueryItem(name: "body", value: body)]
+        return parts.url
     }
 
     private func updateRecap(enabled: Bool) {

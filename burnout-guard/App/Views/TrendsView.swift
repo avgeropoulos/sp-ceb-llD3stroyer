@@ -38,6 +38,10 @@ struct TrendsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    WeekReviewCard(review: WeekReview.make(checkIns: model.checkIns,
+                                                           breathingDays: model.breathingDays,
+                                                           today: model.today))
+
                     Picker("Window", selection: $windowDays) {
                         Text("7 days").tag(7)
                         Text("30 days").tag(30)
