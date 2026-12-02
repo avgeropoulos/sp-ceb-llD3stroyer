@@ -5,13 +5,19 @@ build step and no server, and it works on phones, tablets and laptops.
 
 ## Board (for the coach)
 
-* Drag players, the ball and cones around a full pitch.
+* Drag players, the ball and cones around the pitch. Tap a piece to renumber or remove it.
 * Build a scenario as a series of **steps**. Each step stores where everything ends up, and the
   app draws the runs and passes between steps and animates them with **Play**.
-* Give each step a caption so the coaching point shows during playback.
+* Type a caption under the pitch for each step so the coaching point shows during playback.
+* Show the full pitch or zoom in on either half, which makes pieces much easier to drag on a
+  phone.
 * Set either team to a formation (4-4-2, 4-3-3, 4-2-3-1, 3-5-2, 7-a-side, 5-a-side), or add and
-  remove pieces one at a time.
-* Scenarios are saved in the browser. **Export all** and **Import** move them between devices.
+  remove pieces one at a time, in the **Pieces** tab.
+* **Undo and redo** cover every change, including deleted scenarios.
+* Keys: `←` `→` change step, `Space` plays, `Del` removes the selected piece, `Ctrl+Z` and
+  `Ctrl+Shift+Z` undo and redo. In the quiz, `A`–`D` answer and `Enter` moves on.
+* Scenarios are saved in the browser. **Export all** and **Import** move them between devices,
+  and **+ Examples** adds the example scenarios again.
 
 ## Quiz (for the players)
 

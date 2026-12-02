@@ -18,7 +18,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 header{display:flex;align-items:center;gap:16px;padding:10px 16px;border-bottom:1px solid var(--line)}
 .brand{font-weight:800;letter-spacing:.02em;font-size:18px;display:flex;align-items:center;gap:8px}
 .brand i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--accent)}
-.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px;margin-left:auto}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
 .seg button{border:0;background:none;padding:6px 16px;border-radius:999px;cursor:pointer;color:var(--muted);font-weight:600}
 .seg button.on{background:var(--accent);color:var(--accent-ink)}
 
@@ -29,8 +29,32 @@ body.quiz #list, body.quiz #timeline, body.quiz #inspector{display:none}
 body:not(.quiz) #quizcard{display:none}
 #list{grid-area:list} #stage{grid-area:stage} #side{grid-area:panel}
 @media (max-width:980px){
-  main,body.quiz main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "panel" "list";padding:10px}
+  main,body.quiz main{grid-template-columns:minmax(0,1fr);grid-template-areas:"list" "stage" "panel";padding:10px;gap:10px}
+  body.quiz main{grid-template-areas:"stage" "panel"}
+  header{padding:8px 10px;gap:8px}
+  #list h2{display:none}
+  #scenarios{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+  #scenarios li{flex:none;max-width:72vw;background:var(--panel2)}
+  #pitch{max-height:70vh}
+  .seg button{padding:6px 11px} .tools .btn{padding:6px 9px} .brand{font-size:16px}
+  #timeline #steps{order:-1;flex:1 0 100%}
 }
+.tools{margin-left:auto;display:flex;gap:6px}
+body.quiz .tools{display:none}
+body.quiz .seg{margin-left:auto}
+.tabs{display:flex;gap:4px;margin-bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
+.tabs button{flex:1;border:0;background:none;padding:6px 4px;border-radius:999px;cursor:pointer;color:var(--muted);font-weight:600}
+.tabs button.on{background:var(--panel2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+#help{margin-bottom:10px;border-color:var(--accent)}
+#help ol{margin:4px 0 10px;padding-left:20px}
+#help li{margin:3px 0}
+body.quiz #help, body.quiz #capedit, body.quiz #selbar, body:not(.quiz) #caption, body.quiz #caption:empty{display:none}
+#capedit{margin-top:10px;min-height:0;display:block}
+#selbar{margin-top:10px}
+#selbar:empty{display:none}
+.prog{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;margin:0 0 10px}
+.prog i{display:block;height:100%;background:var(--accent);transition:width .3s}
+kbd{font:inherit;font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px}
 
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px}
 .card + .card{margin-top:12px}
@@ -60,7 +84,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid v
 
 /* pitch */
 #pitchwrap{border-radius:var(--r);overflow:hidden;background:#256b35;line-height:0}
-#pitch{width:100%;max-height:calc(100vh - 215px);display:block;user-select:none;-webkit-user-select:none}
+#pitch{width:100%;max-height:calc(100vh - 250px);display:block;user-select:none;-webkit-user-select:none}
 .mk{fill:none;stroke:rgba(255,255,255,.85);stroke-width:.35}
 .tok{cursor:grab;touch-action:none}
 body.quiz .tok, #pitch.playing .tok{cursor:default}
@@ -116,6 +140,11 @@ body.quiz .tok, #pitch.playing .tok{cursor:default}
 <body>
 <header>
   <div class="brand"><i></i>Touchline</div>
+  <div class="tools">
+    <button class="btn" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
+    <button class="btn" id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>↷</button>
+    <button class="btn" id="help-btn" title="How it works" aria-label="How it works">?</button>
+  </div>
   <div class="seg" role="tablist">
     <button id="mode-board" class="on">Board</button>
     <button id="mode-quiz">Quiz</button>
@@ -134,11 +163,22 @@ body.quiz .tok, #pitch.playing .tok{cursor:default}
     <div class="row" style="margin-top:8px">
       <button class="btn" id="export">Export all</button>
       <button class="btn" id="import">Import</button>
+      <button class="btn" id="examples" title="Add the three example scenarios again">+ Examples</button>
       <input type="file" id="file" accept=".json,application/json" hidden>
     </div>
   </aside>
 
   <section id="stage">
+    <div id="help" class="card" hidden>
+      <h2>How it works</h2>
+      <ol>
+        <li><b>Set up.</b> Drag the players and the ball to where the play starts.</li>
+        <li><b>Add a step.</b> Press “+ Step”, then drag everything to where it ends up. Arrows show each run and pass, and Play animates them.</li>
+        <li><b>Ask a question.</b> In the Quiz tab on the right, add a multiple-choice question and copy the player link.</li>
+      </ol>
+      <p class="hint" style="margin:0 0 10px">Keys: <kbd>←</kbd> <kbd>→</kbd> change step, <kbd>Space</kbd> play, <kbd>Del</kbd> remove the selected piece, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo.</p>
+      <button class="btn primary" id="help-ok">Got it</button>
+    </div>
     <div id="pitchwrap">
       <svg id="pitch" viewBox="-4 -4 113 76" aria-label="Soccer pitch">
         <defs>
@@ -167,6 +207,7 @@ body.quiz .tok, #pitch.playing .tok{cursor:default}
       </svg>
     </div>
     <div id="caption"></div>
+    <textarea id="capedit" rows="2" maxlength="400" aria-label="Caption for this step"></textarea>
     <div id="timeline">
       <button class="btn primary" id="play">▶ Play</button>
       <div id="steps"></div>
@@ -176,6 +217,7 @@ body.quiz .tok, #pitch.playing .tok{cursor:default}
         <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option>
       </select>
     </div>
+    <div id="selbar" class="row"></div>
   </section>
 
   <aside id="side">
@@ -195,6 +237,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const r1=n=>Math.round(n*10)/10;
 const clone=o=>JSON.parse(JSON.stringify(o));
 const KINDS=['home','away','ball','cone'];
+const VIEWS={full:'-4 -4 113 76',left:'-4 -4 60.5 76',right:'48.5 -4 60.5 76'};
 
 /* ---------- formations (team defending the left goal) ---------- */
 const GK=[5,34], B4=[[20,10],[18,26],[18,42],[20,58]];
@@ -208,10 +251,10 @@ const FORMS={
 };
 
 /* ---------- sample scenarios ---------- */
-function mk(name,notes,tokens,steps,quiz){
+function mk(name,notes,tokens,steps,quiz,view){
   const frames=[]; let pos={};
   steps.forEach(st=>{pos=Object.assign({},pos,st.move); frames.push({note:st.note||'',pos:clone(pos)});});
-  return {id:uid(),name,notes,tokens:tokens.map(t=>({id:t[0],kind:t[1],label:t[2]||''})),frames,
+  return {id:uid(),name,notes,view:view||'full',tokens:tokens.map(t=>({id:t[0],kind:t[1],label:t[2]||''})),frames,
     questions:quiz.map(q=>({after:q.after,prompt:q.prompt,options:q.options.map(o=>({text:o[0],spot:o[1]||null})),correct:q.correct,explain:q.explain}))};
 }
 function samples(){return [
@@ -230,7 +273,7 @@ function samples(){return [
       correct:0,explain:'You have done the hard part by pulling the defender inside. The space is now outside, so release the ball early into the path of 2 before the defender can recover.'},
      {after:2,prompt:'Now you are the 2. You have the ball in space and 9 is running in. What is the best delivery?',
       options:[['Take it to the corner and wait for support',[101,64]],['Cross early, in front of the keeper',[96,29]],['Shoot from here',[104,39]]],
-      correct:1,explain:'The defenders are still running toward their own goal, which is the hardest moment to defend a cross. Deliver early into the space between them and the keeper.'}]),
+      correct:1,explain:'The defenders are still running toward their own goal, which is the hardest moment to defend a cross. Deliver early into the space between them and the keeper.'}],'right'),
   mk('Playing out against a two-player press','Goal kick routine. The idea is to find the free player, not force the first pass.',
     [['h1','home','1'],['h4','home','4'],['h5','home','5'],['h6','home','6'],['h2','home','2'],['h3','home','3'],
      ['a9','away','9'],['a10','away','10'],['a8','away','8'],['b','ball']],
@@ -245,8 +288,8 @@ function samples(){return [
      {note:'5 drives into the space and 2 pushes on. The press is beaten.',
       move:{h5:[28,52],b:[29.5,52],h2:[40,63],h6:[36,38],a8:[38,44]}}],
     [{after:1,prompt:'You are the 4 and you are being pressed. 3 is blocked and 6 is marked. Where is the free player?',
-     options:[['Force the pass into 6',[29,29]],['Back to the keeper, then switch to 5',[5,40]],['Hit it long and hope',[62,18]]],
-     correct:1,explain:'Two pressers cannot cover three players at the back. The keeper is your spare player. Go back, switch quickly to 5, and the press is on the wrong side.'}]),
+     options:[['Force the pass into 6',[29,29]],['Back to the keeper, then switch to 5',[5,40]],['Hit it long and hope',[52,18]]],
+     correct:1,explain:'Two pressers cannot cover three players at the back. The keeper is your spare player. Go back, switch quickly to 5, and the press is on the wrong side.'}],'left'),
   mk('Last defender facing a 2v1','Red is countering toward the left goal. Blue 4 is alone until 6 gets back.',
     [['h1','home','1'],['h4','home','4'],['h6','home','6'],['a9','away','9'],['a11','away','11'],['b','ball']],
     [{note:'Red break with two attackers. Blue 6 is chasing back.',
@@ -285,7 +328,7 @@ function norm(s){ // make untrusted scenario data safe and complete
       options,correct:Math.max(0,Math.min(options.length-1,q.correct|0)),explain:String(q.explain||'').slice(0,800)};
   });
   return {id:String(s.id||uid()).replace(/[^\w-]/g,'').slice(0,12)||uid(),name:String(s.name||'Untitled').slice(0,80),
-    notes:String(s.notes||'').slice(0,800),tokens,frames,questions};
+    notes:String(s.notes||'').slice(0,800),view:VIEWS[s.view]?String(s.view):'full',tokens,frames,questions};
 }
 function load(){
   try{
@@ -295,10 +338,27 @@ function load(){
   }catch(e){}
   return {scenarios:samples(),currentId:null,fresh:true};
 }
-function save(){ delete db.fresh; try{localStorage.setItem(LS_KEY,JSON.stringify(db));}catch(e){} }
-
 let db=load();
-const ui={mode:'board',frame:0,selected:null,speed:1,q:0};
+const hist=[], fut=[]; let lastSnap=JSON.stringify(db.scenarios), lastCur=db.currentId, lastTyped=0;
+function persist(){
+  delete db.fresh; try{localStorage.setItem(LS_KEY,JSON.stringify(db));}catch(e){}
+  $('#undo').disabled=!hist.length; $('#redo').disabled=!fut.length;
+}
+function save(typing){ // typing: a burst of keystrokes counts as one undo step
+  const snap=JSON.stringify(db.scenarios), now=Date.now();
+  if(snap!==lastSnap){
+    if(!(typing&&now-lastTyped<1500)){ hist.push({snap:lastSnap,cur:lastCur}); if(hist.length>80) hist.shift(); }
+    fut.length=0; lastSnap=snap; lastTyped=typing?now:0;
+  }
+  lastCur=db.currentId; persist();
+}
+function timeTravel(from,to){
+  if(ui.mode!=='board'||!from.length) return;
+  stop(); to.push({snap:lastSnap,cur:db.currentId}); const h=from.pop();
+  db.scenarios=JSON.parse(h.snap); db.currentId=h.cur; lastSnap=h.snap; lastCur=h.cur; lastTyped=0; ui.selected=null;
+  persist(); renderAll();
+}
+const ui={mode:'board',frame:0,selected:null,speed:1,q:0,tab:'scenario'};
 let anim=null, drag=null, quiz=null;
 
 function cur(){
@@ -309,7 +369,7 @@ function cur(){
   return s;
 }
 function blank(){
-  const s={id:uid(),name:'New scenario',notes:'',tokens:[{id:'b',kind:'ball',label:''}],frames:[{note:'',pos:{b:[52.5,34]}}],questions:[]};
+  const s={id:uid(),name:'New scenario',notes:'',view:'full',tokens:[{id:'b',kind:'ball',label:''}],frames:[{note:'',pos:{b:[52.5,34]}}],questions:[]};
   setTeam(s,'home','4-3-3'); setTeam(s,'away','4-4-2');
   return s;
 }
@@ -357,16 +417,22 @@ function drawPitch(pos,trail,ghosts){
 }
 function spots(){ // lettered answer markers for the question being edited or asked
   const s=cur(), pick=(q,cls)=>q.options.map((o,i)=>o.spot&&o.text.trim()?{i,p:o.spot,c:cls(i)}:null).filter(Boolean);
-  if(ui.mode==='board'){ const q=s.questions[ui.q]; return q&&!anim&&ui.frame===q.after?q.options.map((o,i)=>o.spot?{i,p:o.spot,c:''}:null).filter(Boolean):[]; }
+  if(ui.mode==='board'){ const q=s.questions[ui.q]; return q&&!anim&&ui.tab==='quiz'&&ui.frame===q.after?q.options.map((o,i)=>o.spot?{i,p:o.spot,c:''}:null).filter(Boolean):[]; }
   const it=quiz&&quiz.items&&quiz.items[quiz.idx]; if(!it) return [];
   if(quiz.phase==='ask'&&!anim) return pick(it.q,()=>'');
   if(quiz.phase==='answered') return pick(it.q,i=>i===it.q.correct?' right':i===quiz.choice?' wrong':' dim');
   return [];
 }
+function setCap(text){
+  const ed=$('#capedit'); $('#caption').textContent=text;
+  if(ed.value!==text) ed.value=text;
+  ed.readOnly=!!anim; ed.placeholder=`Caption for step ${ui.frame+1}: what happens here? Shown during playback.`;
+}
 function drawStatic(){
   const s=cur(), f=s.frames[ui.frame];
+  svg.setAttribute('viewBox',VIEWS[s.view]);
   drawPitch(f.pos, ui.frame>0?{a:s.frames[ui.frame-1].pos,b:f.pos}:null, ui.mode==='board');
-  $('#caption').textContent=f.note;
+  setCap(f.note);
 }
 function toSvg(e){
   const pt=svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY;
@@ -395,7 +461,28 @@ svg.addEventListener('pointermove',e=>{
 const endDrag=()=>{ if(drag){drag=null; save();} };
 svg.addEventListener('click',e=>{ const sp=e.target.closest('.spot'); if(sp&&ui.mode==='quiz') answer(+sp.dataset.spot); });
 svg.addEventListener('pointerup',endDrag); svg.addEventListener('pointercancel',endDrag);
-function select(id){ if(ui.selected===id) return; ui.selected=id; drawStatic(); renderInspector(); }
+function select(id){ if(ui.selected===id) return; ui.selected=id; drawStatic(); renderSel(); }
+function renderSel(){
+  const s=cur(), t=s.tokens.find(x=>x.id===ui.selected), el=$('#selbar');
+  if(!t||ui.mode!=='board'){ el.innerHTML=''; return; }
+  const player=t.kind==='home'||t.kind==='away';
+  el.innerHTML=`<b>${t.kind==='home'?'Blue player':t.kind==='away'?'Red player':t.kind==='ball'?'Ball':'Cone'}</b>`+
+    (player?`<label for="f-label" class="hint" style="margin:0">Number</label><input type="text" id="f-label" maxlength="3" value="${esc(t.label)}" style="width:64px">`:'')+
+    (t.kind==='ball'?'<span class="hint" style="margin:0">Drag it to move it. The ball cannot be removed.</span>':'<button class="btn danger" id="rm-tok">Remove</button>');
+}
+function removeSelected(){
+  const s=cur(), t=s.tokens.find(x=>x.id===ui.selected); if(!t||t.kind==='ball'||anim) return;
+  s.tokens=s.tokens.filter(x=>x!==t); s.frames.forEach(f=>delete f.pos[t.id]); ui.selected=null; save(); renderAll();
+}
+$('#selbar').addEventListener('input',e=>{
+  if(e.target.id!=='f-label') return;
+  const k=cur().tokens.find(x=>x.id===ui.selected); if(k){ k.label=e.target.value; drawStatic(); save(true); }
+});
+$('#selbar').addEventListener('click',e=>{ if(e.target.id==='rm-tok') removeSelected(); });
+$('#capedit').addEventListener('input',e=>{
+  if(anim) return;
+  cur().frames[ui.frame].note=e.target.value; $('#caption').textContent=e.target.value; save(true);
+});
 
 /* ---------- playback ---------- */
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
@@ -414,7 +501,7 @@ function tick(now){
   const A=s.frames[anim.i].pos, B=s.frames[anim.i+1].pos, k=ease(Math.min(1,el/dur)), pos={};
   s.tokens.forEach(t=>{const p=A[t.id],q=B[t.id]; pos[t.id]=[p[0]+(q[0]-p[0])*k, p[1]+(q[1]-p[1])*k];});
   drawPitch(pos,{a:A,b:B},false);
-  $('#caption').textContent=s.frames[anim.i+1].note;
+  setCap(s.frames[anim.i+1].note);
   if(el>=dur+hold){
     anim.i++; anim.t0=now; ui.frame=anim.i; renderTimeline();
     if(anim.i>=anim.b){ const d=anim.done; anim=null; afterAnim(); d&&d(); return; }
@@ -433,23 +520,22 @@ function renderTimeline(){
   $('#delstep').disabled=s.frames.length<2;
 }
 function renderInspector(){
-  const s=cur(), q=s.questions[ui.q], sel=s.tokens.find(t=>t.id===ui.selected);
+  const s=cur(), q=s.questions[ui.q];
   const formSel=team=>`<select data-form="${team}"><option value="">Set formation…</option>${Object.keys(FORMS).map(k=>`<option>${k}</option>`).join('')}<option value="none">Remove team</option></select>`;
-  let h=`<div class="card"><h2>Scenario</h2>
-    <label class="f" for="f-name">Name</label><input type="text" id="f-name" maxlength="80" value="${esc(s.name)}">
-    <label class="f" for="f-notes">Coaching notes</label><textarea id="f-notes" maxlength="800">${esc(s.notes)}</textarea></div>
-  <div class="card"><h2>Step ${ui.frame+1} caption</h2>
-    <textarea id="f-cap" maxlength="400" placeholder="What happens in this step?">${esc(s.frames[ui.frame].note)}</textarea>
-    <p class="hint">Drag pieces to where they should be at the end of this step. Arrows show the movement from the step before.</p></div>
-  <div class="card"><h2>Pieces</h2>
+  const nq=s.questions.length;
+  let h=`<div class="tabs">${[['scenario','Scenario'],['pieces','Pieces'],['quiz','Quiz'+(nq?` (${nq})`:'')]].map(t=>`<button data-tab="${t[0]}" class="${ui.tab===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>`;
+  if(ui.tab==='scenario') h+=`<div class="card">
+    <label class="f" for="f-name" style="margin-top:0">Name</label><input type="text" id="f-name" maxlength="80" value="${esc(s.name)}">
+    <label class="f" for="f-notes">Coaching notes</label><textarea id="f-notes" maxlength="800" placeholder="The idea behind this scenario">${esc(s.notes)}</textarea>
+    <label class="f" for="f-view">Pitch view</label><select id="f-view">${[['full','Full pitch'],['left','Left half (zoomed in)'],['right','Right half (zoomed in)']].map(v=>`<option value="${v[0]}" ${s.view===v[0]?'selected':''}>${v[1]}</option>`).join('')}</select>
+    <p class="hint">Drag pieces to where they should be at the end of each step. Arrows show the movement from the step before.</p></div>`;
+  if(ui.tab==='pieces') h+=`<div class="card">
     <div class="row"><button class="btn" data-add="home">+ Blue</button><button class="btn" data-add="away">+ Red</button><button class="btn" data-add="cone">+ Cone</button></div>
     <label class="f">Blue team</label>${formSel('home')}
-    <label class="f">Red team</label>${formSel('away')}`;
-  if(sel) h+=`<label class="f">Selected ${sel.kind==='home'?'blue player':sel.kind==='away'?'red player':sel.kind}</label>
-    <div class="row nowrap">${sel.kind==='home'||sel.kind==='away'?`<input type="text" id="f-label" maxlength="3" value="${esc(sel.label)}" aria-label="Shirt number" style="width:70px">`:''}
-    ${sel.kind==='ball'?'<span class="hint">The ball cannot be removed.</span>':'<button class="btn danger" id="rm-tok">Remove</button>'}</div>`;
-  else h+='<p class="hint">Tap a piece to rename or remove it.</p>';
-  h+=`</div><div class="card"><h2>Quiz questions</h2>
+    <label class="f">Red team</label>${formSel('away')}
+    <p class="hint">Tap a piece on the pitch to renumber or remove it.</p></div>`;
+  if(ui.tab==='quiz'){
+  h+=`<div class="card"><h2>Quiz questions</h2>
     <div class="row">${s.questions.map((x,i)=>`<button class="btn${i===ui.q?' on':''}" data-q="${i}">Q${i+1}</button>`).join('')}
     ${s.questions.length<8?'<button class="btn" id="q-new">+ Question</button>':''}</div>`;
   if(q){
@@ -465,6 +551,7 @@ function renderInspector(){
   }
   else h+='<p class="hint">Add a multiple-choice question about this scenario. It is asked after the step you are on.</p>';
   h+='</div>';
+  }
   $('#inspector').innerHTML=h;
 }
 const insp=$('#inspector');
@@ -472,17 +559,16 @@ insp.addEventListener('input',e=>{
   const s=cur(), t=e.target, q=s.questions[ui.q];
   if(t.id==='f-name'){ s.name=t.value; renderList(); }
   else if(t.id==='f-notes') s.notes=t.value;
-  else if(t.id==='f-cap'){ s.frames[ui.frame].note=t.value; $('#caption').textContent=t.value; }
-  else if(t.id==='f-label'){ const k=s.tokens.find(x=>x.id===ui.selected); if(k){k.label=t.value; drawStatic();} }
   else if(t.id==='q-prompt'){ q.prompt=t.value; renderList(); }
   else if(t.id==='q-explain') q.explain=t.value;
   else if(t.dataset.opt!=null){ q.options[+t.dataset.opt].text=t.value; renderList(); }
   else return;
-  save();
+  save(true);
 });
 insp.addEventListener('change',e=>{
   const s=cur(), t=e.target, q=s.questions[ui.q];
   if(t.id==='q-after'){ q.after=+t.value; ui.frame=q.after; }
+  else if(t.id==='f-view') s.view=t.value;
   else if(t.name==='q-correct') q.correct=+t.value;
   else if(t.dataset.form){
     const team=t.dataset.form, key=t.value; if(!key) return;
@@ -495,14 +581,12 @@ insp.addEventListener('change',e=>{
 });
 insp.addEventListener('click',e=>{
   const s=cur(), t=e.target.closest('button'), q=s.questions[ui.q]; if(!t) return;
+  if(t.dataset.tab){ ui.tab=t.dataset.tab; renderInspector(); drawStatic(); return; }
   if(t.dataset.add){
     const kind=t.dataset.add, id=uid(), n=s.tokens.filter(x=>x.kind===kind).length;
     s.tokens.push({id,kind,label:kind==='cone'?'':String(n+1)});
-    const xy=[kind==='away'?60:kind==='home'?45:52.5, 6+(n%8)*4];
+    const xy=[(kind==='away'?60:kind==='home'?45:52.5)+(s.view==='left'?-18:s.view==='right'?18:0), 6+(n%8)*4];
     s.frames.forEach(f=>f.pos[id]=xy.slice()); ui.selected=id;
-  }
-  else if(t.id==='rm-tok'){
-    s.tokens=s.tokens.filter(x=>x.id!==ui.selected); s.frames.forEach(f=>delete f.pos[ui.selected]); ui.selected=null;
   }
   else if(t.dataset.q!=null){ stop(); ui.q=+t.dataset.q; ui.frame=s.questions[ui.q].after; }
   else if(t.id==='q-new'){
@@ -539,7 +623,7 @@ $('#scenarios').addEventListener('click',e=>{
   const li=e.target.closest('li'); if(!li) return;
   stop(); db.currentId=li.dataset.id; ui.frame=0; ui.q=0; ui.selected=null; save(); renderAll();
 });
-$('#new').onclick=()=>{ stop(); const s=blank(); db.scenarios.push(s); db.currentId=s.id; ui.frame=0; ui.q=0; ui.selected=null; save(); renderAll(); $('#f-name').select(); };
+$('#new').onclick=()=>{ stop(); const s=blank(); db.scenarios.push(s); db.currentId=s.id; ui.frame=0; ui.q=0; ui.selected=null; ui.tab='scenario'; save(); renderAll(); $('#f-name').select(); };
 $('#dup').onclick=()=>{ stop(); const s=clone(cur()); s.id=uid(); s.name+=' (copy)'; ui.q=0; db.scenarios.push(s); db.currentId=s.id; save(); renderAll(); };
 $('#del').onclick=()=>{
   const s=cur(); if(!confirm(`Delete "${s.name}"? This cannot be undone.`)) return;
@@ -640,7 +724,7 @@ function renderQuiz(){
       <button class="btn primary" id="qz-again">Try again</button>`; return;
   }
   const s=cur(), q=quiz.items[quiz.idx].q;
-  let h=`<h2>Question ${quiz.idx+1} of ${quiz.items.length}</h2><div style="font-weight:700">${esc(s.name)}</div>
+  let h=`<div class="prog"><i style="width:${(quiz.idx+(quiz.phase==='answered'?1:0))/quiz.items.length*100}%"></i></div><h2>Question ${quiz.idx+1} of ${quiz.items.length}</h2><div style="font-weight:700">${esc(s.name)}</div>
     ${s.notes?`<p class="hint">${esc(s.notes)}</p>`:''}`;
   if(quiz.phase==='watch') h+='<p class="hint">Watch the play…</p>';
   else{
@@ -672,12 +756,43 @@ function setMode(m,ids){
   stop(); ui.mode=m; ui.selected=null;
   document.body.classList.toggle('quiz',m==='quiz');
   $('#mode-board').classList.toggle('on',m==='board'); $('#mode-quiz').classList.toggle('on',m==='quiz');
+  renderSel();
   if(m==='quiz') startQuiz(ids); else { quiz=null; ui.frame=0; renderAll(); }
 }
 $('#mode-board').onclick=()=>setMode('board');
 $('#mode-quiz').onclick=()=>setMode('quiz');
 
-function renderAll(){ cur(); renderList(); renderTimeline(); renderInspector(); drawStatic(); }
+function renderAll(){ cur(); renderList(); renderTimeline(); renderInspector(); renderSel(); drawStatic(); }
+
+$('#undo').onclick=()=>timeTravel(hist,fut);
+$('#redo').onclick=()=>timeTravel(fut,hist);
+$('#examples').onclick=()=>{ stop(); const ex=samples(); db.scenarios.push(...ex); db.currentId=ex[0].id; ui.frame=0; ui.q=0; ui.selected=null; save(); renderAll(); toast('Examples added'); };
+const HELP_KEY='touchline.help';
+function showHelp(on){ $('#help').hidden=!on; if(!on) try{localStorage.setItem(HELP_KEY,'1');}catch(e){} }
+$('#help-btn').onclick=()=>showHelp($('#help').hidden);
+$('#help-ok').onclick=()=>showHelp(false);
+try{ if(!localStorage.getItem(HELP_KEY)) $('#help').hidden=false; }catch(e){}
+
+document.addEventListener('keydown',e=>{
+  const tag=e.target.tagName||'', k=e.key;
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
+  if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='z'){ e.preventDefault(); if(e.shiftKey) timeTravel(fut,hist); else timeTravel(hist,fut); return; }
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(ui.mode==='quiz'){
+    if(!quiz) return;
+    const i='abcd'.indexOf(k.toLowerCase()), j=i>=0?i:'1234'.indexOf(k);
+    if(j>=0&&k.length===1) answer(j);
+    else if(k==='Enter'&&tag!=='BUTTON'&&quiz.phase==='answered') $('#qz-next').click();
+    return;
+  }
+  if(k==='ArrowRight'||k==='ArrowLeft'){
+    const n=ui.frame+(k==='ArrowRight'?1:-1);
+    if(n>=0&&n<cur().frames.length){ stop(); ui.frame=n; renderAll(); }
+    e.preventDefault();
+  }
+  else if(k===' '&&tag!=='BUTTON'){ e.preventDefault(); $('#play').click(); }
+  else if(k==='Delete'||k==='Backspace') removeSelected();
+});
 
 /* ---------- boot ---------- */
 (function boot(){
