@@ -213,7 +213,9 @@ copy in `teamapp/` and `teamup3d/android/`, keep them the same) is the Android s
 * Music: 42 songs in `Songs.kt` (new ones go at the END of `Music`; World 14 added METRO and FEAST); the title song rotates (`titleSong`, global key `titleSong`) (`Music` enum in `Gfx.kt`); `Tunes.tunes(place)` lists 3-4 per place.
 * `Fun.kt`: `Spotty` (the Toad look-alike, `Voice.TOAD`; `planSpotty`/`updateSpotty`, 40% of non-boss levels) and
   `Scenes` (10 five-second funny scenes, `State.SCENE`, after the sticker on odd level indexes; `funnyScenes` flag).
-* `thinCrowds()` spreads out bunched-up bad guys at level start (32px gap in World 1, 48px later).
+* `thinCrowds()` spreads out bunched-up bad guys at level start (`CROWD_GAP_W1` 48px in World 1, `CROWD_GAP` 64px later,
+  at most `CROWD_MAX` per `CROWD_WINDOW` px), and `unpileFoes()` (every frame, after the foe updates) makes on-screen
+  ground walkers bump off each other like Goombas (turn round + nudge apart) instead of piling up. Tests: `CrowdTest`.
 * `Weapons.kt`: `Bow` (Blocky; key `bow`; fired with the long-jump button as SHOOT), `HeroArrow`, `CrazyMushroom`
   (spawned in `onBossEngaged`) and `CrazyBall`. `Foe.frozenT` freezes a foe (no update, no touch damage).
 * `Spooky.kt`: `Witch` (`2`), `Potion`, and the World 6 bosses `KingBooHoo` (`3`), `WitchBoss` (`4`); the Warden Twins are

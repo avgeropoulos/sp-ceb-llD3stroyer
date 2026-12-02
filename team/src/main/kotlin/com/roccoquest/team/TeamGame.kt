@@ -80,6 +80,11 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         const val POSEIDON_LINE = "Είμαι ο Ποσειδώνας! Είμαι ο πιο δυνατός της θάλασσας!"
         const val SCORE_MULT = 3
         const val MAX_PARTICLES = 240
+        /** Level start: the smallest gap between two bad guys (World 1, then later), and at most [CROWD_MAX] per [CROWD_WINDOW]. */
+        const val CROWD_GAP_W1 = 48f
+        const val CROWD_GAP = 64f
+        const val CROWD_WINDOW = 320f
+        const val CROWD_MAX = 3
         const val MAX_FLOAT_TEXTS = 12
         /** Levels to beat before Cappy can be made. */
         const val CAPPY_LEVELS = 15
@@ -1978,6 +1983,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
             if (f.danceT > 0f && !f.dying) { f.danceT -= dt; if (f.flash > 0f) f.flash -= dt; continue }
             if (f.active) f.update(this, dt)
         }
+        unpileFoes()
         for (t in things) if (t.active || (t.x < camX + viewW + 32)) { t.active = true; t.update(this, dt) }
         foes.removeAll { it.removed }
         things.removeAll { it.removed }
@@ -4377,14 +4383,49 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
      * stand closer than a little gap (bosses always stay). From World 2 on, the gap is a bit bigger.
      */
     private fun thinCrowds() {
-        val gap = if (levelIndex < WORLD_SIZE) 32f else 48f
-        var lastX = -1000f
+        // Bad guys too close together (a pile you can't jump over), and never more than a few on one screen,
+        // so running through a level is a fun dodge-and-stomp instead of a big jumble.
+        val gap = if (levelIndex < WORLD_SIZE) CROWD_GAP_W1 else CROWD_GAP
+        val kept = ArrayList<Float>()
         val gone = HashSet<Foe>()
         for (f in foes.filter { !it.boss }.sortedBy { it.x }) {
-            if (f.x - lastX < gap) gone += f else lastX = f.x
+            val last = kept.lastOrNull()
+            val onScreen = kept.count { f.x - it < CROWD_WINDOW }
+            if ((last != null && f.x - last < gap) || onScreen >= CROWD_MAX) gone += f else kept += f.x
         }
         foes.removeAll(gone)
     }
+
+    /**
+     * Bad guys walking along the ground bump off each other (like in the Mario games) instead of walking into one
+     * another and piling up into a big bunch. Only ones on screen, not bosses or things they shoot. No allocation.
+     */
+    private fun unpileFoes() {
+        val n = foes.size
+        for (i in 0 until n) {
+            val a = foes[i]
+            if (!bumps(a)) continue
+            for (j in i + 1 until n) {
+                val b = foes[j]
+                if (!bumps(b)) continue
+                if (abs(a.bottom - b.bottom) > 6f) continue
+                val overlap = minOf(a.x + a.w, b.x + b.w) - maxOf(a.x, b.x)
+                if (overlap <= 0f) continue
+                val (left, right) = if (a.cx <= b.cx) a to b else b to a
+                // Walking into each other: both turn round. Following too close: the one behind turns round.
+                if (left.vx > 0f && right.vx < 0f) { left.vx = -left.vx; right.vx = -right.vx }
+                else if (left.vx > 0f && right.vx >= 0f) left.vx = -left.vx
+                else if (right.vx < 0f && left.vx <= 0f) right.vx = -right.vx
+                // ...and they're nudged apart, so even ones that chase you queue up instead of stacking.
+                val push = minOf(overlap / 2f + 0.5f, 3f)
+                level.moveX(left, -push)
+                level.moveX(right, push)
+            }
+        }
+    }
+
+    private fun bumps(f: Foe) = f.active && !f.dying && !f.boss && f.onGround && f !is Projectile &&
+        f.frozenT <= 0f && f.danceT <= 0f && f.x + f.w > camX - 16f && f.x < camX + viewW + 16f
 
     fun hurt(from: Body? = null) {
         if (hurtBy === lugo) { hurtLugo(from); return }

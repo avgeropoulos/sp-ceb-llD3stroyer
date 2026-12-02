@@ -665,7 +665,8 @@ never count as a second controller, so in 1 PLAYER LUGO never pops in by himself
 * **14 new songs**: Park, Cozy (home), Adventure (world map), Heroic, Funky, Space, Crystal, Tropical,
   Fanfare, Dreamy, Spooky, Witchy, Silly (funny scenes) and Race. Each kind of level takes turns between 3 to
   5 tunes, and the **title song changes** every time you come back to the title.
-* **Calmer levels**: bad guys standing in a big bunch get spread out, so no two are right on top of each other.
+* **Calmer levels**: bad guys standing in a big bunch get spread out (never more than 3 on one screen when a level
+  starts), and bad guys walking into each other bump and turn round like Goombas instead of piling up into a jumble.
 * **Spotty** (a little mushroom guy with a red-spotted cap) pops up in random levels, runs up to Rocco and
   yells things like **"OH ROCCO, YOU'RE CRAZY!!!"** in a squeaky voice.
 * **Blocky's bows** (crafting table, BOWS tab): BOW, CROSSBOW (fast bolts), ENCHANTED BOW (3 magic arrows that go
