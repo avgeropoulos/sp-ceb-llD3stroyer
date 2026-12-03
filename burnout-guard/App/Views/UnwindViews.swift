@@ -170,7 +170,7 @@ struct BubblePopView: View {
                         HStack {
                             Text("Popped: \(round.popped)")
                             Spacer()
-                            Text("\(Int(round.remaining(at: now).rounded(.up))) s")
+                            Text(secondsLeft(now))
                                 .monospacedDigit()
                         }
                         .font(.headline)
@@ -188,13 +188,21 @@ struct BubblePopView: View {
     }
 
     private func position(_ b: Bubble, now: TimeInterval, in size: CGSize) -> CGPoint {
+        let width: CGFloat = size.width
+        let height: CGFloat = size.height
+        let left: CGFloat = b.x * width
         if reduceMotion {
-            return CGPoint(x: b.x * size.width, y: 80 + b.y * (size.height - 160))
+            let top: CGFloat = 80
+            let span: CGFloat = height - 160
+            return CGPoint(x: left, y: top + b.y * span)
         }
-        let p = (now - b.born) / b.duration
-        let y = size.height + b.size - CGFloat(p) * (size.height + 2 * b.size)
-        let sway = sin(p * 6 + b.phase) * 14
-        return CGPoint(x: b.x * size.width + sway, y: y)
+        let progress: Double = (now - b.born) / b.duration
+        let travel: CGFloat = height + 2 * b.size
+        let risen: CGFloat = CGFloat(progress) * travel
+        let y: CGFloat = height + b.size - risen
+        let angle: Double = progress * 6 + b.phase
+        let sway: CGFloat = CGFloat(sin(angle) * 14)
+        return CGPoint(x: left + sway, y: y)
     }
 
     private func tick(_ now: TimeInterval, size: CGSize) {
@@ -205,10 +213,19 @@ struct BubblePopView: View {
         bubbles.removeAll { now - $0.born > (reduceMotion ? 4 : $0.duration) }
         if now - lastSpawn > 0.7 {
             lastSpawn = now
-            bubbles.append(Bubble(x: .random(in: 0.12...0.88), y: .random(in: 0...1), size: .random(in: 50...90),
-                                  born: now, duration: .random(in: 6...9), color: colors.randomElement()!,
-                                  phase: .random(in: 0...6)))
+            let x = CGFloat.random(in: 0.12...0.88)
+            let y = CGFloat.random(in: 0...1)
+            let size = CGFloat.random(in: 50...90)
+            let duration = Double.random(in: 6...9)
+            let phase = Double.random(in: 0...6)
+            let color: Color = colors.randomElement() ?? Theme.accent
+            bubbles.append(Bubble(x: x, y: y, size: size, born: now, duration: duration, color: color, phase: phase))
         }
+    }
+
+    private func secondsLeft(_ now: TimeInterval) -> String {
+        let seconds: Int = Int(round.remaining(at: now).rounded(.up))
+        return "\(seconds) s"
     }
 
     private func pop(_ bubble: Bubble) {
@@ -275,13 +292,25 @@ struct CalmMatchView: View {
                 }
             }
             .aspectRatio(0.8, contentMode: .fit)
-            .rotation3DEffect(.degrees(reduceMotion ? 0 : (showing ? 0 : 180)), axis: (x: 0, y: 1, z: 0))
+            .rotation3DEffect(.degrees(flipAngle(showing)), axis: (x: 0, y: 1, z: 0))
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: state)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(state == .faceDown ? "Card \(i + 1), face down"
-                            : state == .matched ? "\(Self.names[symbol]), matched"
-                            : "Card \(i + 1), \(Self.names[symbol])")
+        .accessibilityLabel(cardLabel(i))
+    }
+
+    private func flipAngle(_ showing: Bool) -> Double {
+        if reduceMotion || showing { return 0 }
+        return 180
+    }
+
+    private func cardLabel(_ i: Int) -> String {
+        let name: String = Self.names[game.symbols[i]]
+        switch game.cards[i] {
+        case .faceDown: return "Card \(i + 1), face down"
+        case .matched: return "\(name), matched"
+        case .faceUp: return "Card \(i + 1), \(name)"
+        }
     }
 
     private func tap(_ i: Int) {
@@ -331,8 +360,8 @@ struct BreathingGardenView: View {
                     Circle()
                         .fill(Theme.accent.opacity(0.55))
                         .frame(width: 220, height: 220)
-                        .scaleEffect(reduceMotion ? 1 : (garden.isHolding ? 1.15 : 0.7))
-                        .animation(reduceMotion ? nil : .easeInOut(duration: garden.isHolding ? 4 : 5), value: garden.isHolding)
+                        .scaleEffect(circleScale)
+                        .animation(circleAnimation, value: garden.isHolding)
                         .gesture(
                             DragGesture(minimumDistance: 0)
                                 .onChanged { _ in
@@ -351,6 +380,17 @@ struct BreathingGardenView: View {
             }
             .padding(24)
         }
+    }
+
+    private var circleScale: CGFloat {
+        if reduceMotion { return 1 }
+        return garden.isHolding ? 1.15 : 0.7
+    }
+
+    private var circleAnimation: Animation? {
+        if reduceMotion { return nil }
+        let seconds: Double = garden.isHolding ? 4 : 5
+        return .easeInOut(duration: seconds)
     }
 
     private func release() {
