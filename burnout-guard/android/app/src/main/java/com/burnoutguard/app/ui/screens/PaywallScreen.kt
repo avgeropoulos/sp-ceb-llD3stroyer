@@ -34,9 +34,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.burnoutguard.app.AppEdition
 import com.burnoutguard.app.R
 import com.burnoutguard.app.billing.Plan
 import com.burnoutguard.app.billing.SubscriptionManager
+import com.burnoutguard.app.billing.yearlySavingsPercent
 import com.burnoutguard.app.ui.components.AppScreen
 import com.burnoutguard.app.ui.components.DecorativeIcon
 import com.burnoutguard.app.ui.components.LinkButton
@@ -45,9 +47,14 @@ import com.burnoutguard.app.ui.components.SecondaryText
 import com.burnoutguard.app.ui.components.WellnessDisclaimer
 import com.burnoutguard.app.ui.theme.Burnout
 
-private const val FALLBACK_YEARLY = "$99.00"
-private const val FALLBACK_MONTHLY = "$9.99"
-private const val FALLBACK_PER_MONTH = "$8.25"
+// Shown only until Google Play's prices load. Nurse Burnout Guard has its own prices
+// (docs/PRODUCT-nurse.md "Nurse pricing on the paywall").
+private val FALLBACK_YEARLY get() = if (AppEdition.isNurse) "$59.99" else "$99.00"
+private val FALLBACK_MONTHLY get() = if (AppEdition.isNurse) "$6.99" else "$9.99"
+private val FALLBACK_PER_MONTH get() = if (AppEdition.isNurse) "$5.00" else "$8.25"
+
+/** Nurse Burnout Guard's saving with the fallback prices: $59.99 against 12 x $6.99. */
+private const val NURSE_FALLBACK_SAVINGS = 28
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -95,7 +102,7 @@ fun PaywallScreen(
             title = stringResource(R.string.paywall_yearly),
             price = yearly?.formattedPrice ?: FALLBACK_YEARLY,
             period = stringResource(R.string.paywall_per_year),
-            note = stringResource(R.string.paywall_two_months_free),
+            note = yearlyNote(plans, monthly, yearly),
             subNote = stringResource(R.string.paywall_per_month_billed_yearly, yearly?.perMonthPrice ?: FALLBACK_PER_MONTH),
             selected = selectedId == SubscriptionManager.YEARLY,
         ) { selectedId = SubscriptionManager.YEARLY }
@@ -166,6 +173,23 @@ fun PaywallScreen(
             confirmButton = { TextButton(onClick = onDismissError) { Text(stringResource(R.string.ok)) } },
         )
     }
+}
+
+/**
+ * The yearly row's note. Burnout Guard: "About two months free". Nurse Burnout Guard:
+ * "Save {p}%" worked out from the store prices, or 28% before they load. The line
+ * under it is "{yearly/12} a month, billed yearly" in both apps.
+ */
+@Composable
+private fun yearlyNote(plans: List<Plan>, monthly: Plan?, yearly: Plan?): String? {
+    if (!AppEdition.isNurse) return stringResource(R.string.paywall_two_months_free)
+    val savings = when {
+        monthly != null && yearly != null -> yearlySavingsPercent(monthly, yearly)
+        plans.isEmpty() -> NURSE_FALLBACK_SAVINGS
+        else -> null
+    }
+    // A yearly plan that costs as much as 12 months, or more, saves nothing worth a note.
+    return savings?.takeIf { it > 0 }?.let { stringResource(R.string.paywall_save_percent_nurse, it) }
 }
 
 @Composable

@@ -3,6 +3,13 @@ package com.burnoutguard.app.nurse
 import com.burnoutguard.app.StoreSamples
 import com.burnoutguard.app.StoreScreenshotTest
 import com.burnoutguard.app.WidgetPreviewScreenshotTest
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import com.burnoutguard.app.ui.screens.CalmMatchScreen
+import com.burnoutguard.app.ui.screens.TodayScreen
+import com.burnoutguard.core.MatchGame
 import com.burnoutguard.core.BodySignal
 import com.burnoutguard.core.CheckIn
 import com.burnoutguard.core.DayKey
@@ -44,6 +51,49 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
         assertEquals(NudgeAction.BREAK_REMINDER, data.nudge.action)
         assertTrue(data.outlook is Outlook.Ready)
         assertTrue(data.lunch is WhatIf.Ready)
+    }
+
+    /** Today, scrolled to the "Unwind for a minute" card. */
+    @Test
+    fun unwind() = shoot(
+        "7-unwind",
+        tab = 0,
+        prepare = { compose.onNodeWithText("in a row", substring = true).performScrollTo() },
+    ) {
+        val data = this.data
+        TodayScreen(
+            today = data.today,
+            checkIn = data.checkIns.last(),
+            nudge = data.nudge,
+            streak = data.report.checkInStreak,
+            outlook = data.outlook,
+            errorMessage = null,
+            onDismissError = {},
+            onStartCheckIn = {},
+            onStartBreathing = {},
+            onScheduleLunch = { true },
+            onScheduleBreak = { null },
+        )
+    }
+
+    /** Calm match mid-game: two pairs found and one card turned over. */
+    @Test
+    fun calmMatch() {
+        val deck = MatchGame(CALM_MATCH_SEED).symbols
+        fun flip(index: Int) = compose.onNodeWithContentDescription("Card ${index + 1}, face down").performClick()
+        shoot(
+            "8-calm-match",
+            prepare = {
+                for (pair in listOf(1, 4)) deck.indices.filter { deck[it] == pair }.forEach(::flip)
+                flip(deck.indexOfFirst { it == 2 })
+            },
+        ) {
+            CalmMatchScreen(onClose = {}, newSeed = { CALM_MATCH_SEED }, reduceMotion = true)
+        }
+    }
+
+    private companion object {
+        const val CALM_MATCH_SEED = 20261129L
     }
 }
 

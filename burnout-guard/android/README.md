@@ -61,8 +61,20 @@ suffix.
   12:30 lunch reminder, an optional "Sunday week in review" at 18:00, and a
   reminder 5 days into a free trial.
 - **Subscription.** $9.99 a month or $99 a year through Google Play, each with a
-  7-day free trial. The very first check-in is free; after that the paywall
-  shows until the user subscribes.
+  7-day free trial (Nurse Burnout Guard: $6.99 a month or $59.99 a year). The
+  very first check-in is free; after that the paywall shows until the user
+  subscribes. Under the yearly plan, Burnout Guard says "About two months
+  free"; Nurse Burnout Guard says "Save {p}%", worked out from the two Google
+  Play prices (in micros, rounded half away from zero; 28% at US prices, and
+  28% before the prices load).
+- **Unwind (Nurse Burnout Guard only).** A card on Today, "Unwind for a
+  minute", opens three light full-screen games: Bubble pop (a 60-second round),
+  Calm match (six pairs) and Breathing garden (six slow held breaths; finishing
+  it is noted in the breathing log, like the breathing exercise). No scores are
+  kept. With "Remove animations" on, bubbles sit still and cards and the
+  breathing circle don't animate. The screens are in
+  `app/src/main/java/com/burnoutguard/app/ui/screens/UnwindScreens.kt`; the
+  rules are in `:core` (`Games.kt`).
 - **Privacy.** Everything is stored only on the phone and is left out of
   Android backups. No account, no analytics, no ads, no crash reporting. The
   user can export everything as a JSON file or delete it all.
@@ -96,10 +108,11 @@ suffix.
   `3-what-if-lunch.png`, `4-trends.png`, `5-library.png`, `6-week-review.png`.
   They are drawn by `StoreScreenshotTest` every time the app tests run, so they
   follow the current screens. Upload them as phone screenshots on the main
-  store listing in Play Console. Nurse Burnout Guard's six are in
-  `store/screenshots/nurse/` (same names, nurse sample data with shift answers),
-  drawn by `NurseStoreScreenshotTest` when the nurse tests run; upload those to
-  the Nurse Burnout Guard listing. (`store/widget-preview-light.png` and
+  store listing in Play Console. Nurse Burnout Guard's are in
+  `store/screenshots/nurse/` (the same six names, nurse sample data with shift
+  answers, plus `7-unwind.png`, the Unwind card on Today, and
+  `8-calm-match.png`, Calm match mid-game), drawn by `NurseStoreScreenshotTest`
+  when the nurse tests run; upload those to the Nurse Burnout Guard listing. (`store/widget-preview-light.png` and
   `-dark.png`, and `widget-preview-nurse-*.png` for the nurse app, show the widget
   as the widget picker does; they are not store screenshots.)
 - **Release signing.** When the environment variables
@@ -198,9 +211,10 @@ reviews and subscribers. Set it up the same way:
    to an internal testing track. You can use the same upload key as Burnout
    Guard; Play App Signing gives each app its own app signing key.
 3. **The subscription:** exactly as in step 1 above, in this app: product ID
-   `burnout_guard_premium`, base plans `monthly` ($9.99) and `yearly` ($99.00),
+   `burnout_guard_premium`, base plans `monthly` ($6.99) and `yearly` ($59.99),
    each with a 7-day free trial offer for new customers. Product IDs belong to
-   one app, so the same ID is fine.
+   one app, so the same ID is fine. The paywall works out "Save {p}%" from
+   the prices you set here.
 4. **Store listing:** use `store/screenshots/nurse/`, and put this sentence in
    the full description:
 

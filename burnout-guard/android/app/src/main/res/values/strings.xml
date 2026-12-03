@@ -135,6 +135,41 @@
     <string name="breathing_end_early">End early</string>
     <string name="breathing_progress">Breath %1$d of %2$d</string>
 
+    <!-- Unwind: three light games on Today (Nurse Burnout Guard only, docs/PRODUCT-nurse.md "Unwind"). -->
+    <string name="unwind_title">Unwind for a minute</string>
+    <string name="unwind_subtitle">Three light games for a short break. No scores to beat.</string>
+    <string name="unwind_close">Close</string>
+    <string name="unwind_again">Again</string>
+    <string name="unwind_bubbles_title">Bubble pop</string>
+    <string name="unwind_bubbles_subtitle">Pop drifting bubbles for a minute.</string>
+    <string name="unwind_bubbles_popped">Popped: %1$d</string>
+    <string name="unwind_bubbles_seconds_left">%1$d s left</string>
+    <string name="unwind_bubbles_seconds_left_cd">%1$d seconds left</string>
+    <string name="unwind_bubble_cd">Bubble</string>
+    <string name="unwind_bubble_pop">Pop</string>
+    <string name="unwind_bubbles_end">Nice break. You popped %1$d bubbles.</string>
+    <string name="unwind_match_title">Calm match</string>
+    <string name="unwind_match_subtitle">Find the six pairs.</string>
+    <string name="unwind_match_moves">Moves: %1$d</string>
+    <string name="unwind_match_end">All six pairs in %1$d moves.</string>
+    <string name="unwind_match_card_down">Card %1$d, face down</string>
+    <string name="unwind_match_card_up">Card %1$d, %2$s</string>
+    <string name="unwind_match_card_matched">%1$s, matched</string>
+    <string name="unwind_symbol_leaf">leaf</string>
+    <string name="unwind_symbol_moon">moon</string>
+    <string name="unwind_symbol_sun">sun</string>
+    <string name="unwind_symbol_drop">water drop</string>
+    <string name="unwind_symbol_star">star</string>
+    <string name="unwind_symbol_cloud">cloud</string>
+    <string name="unwind_garden_title">Breathing garden</string>
+    <string name="unwind_garden_subtitle">Hold to breathe in, let go to breathe out. Each breath grows a flower.</string>
+    <string name="unwind_garden_circle_cd">Hold to breathe in, let go to breathe out</string>
+    <string name="unwind_garden_in">Breathe in...</string>
+    <string name="unwind_garden_out">Breathe out...</string>
+    <string name="unwind_garden_longer">Try holding a little longer.</string>
+    <string name="unwind_garden_flowers_cd">%1$d of %2$d flowers</string>
+    <string name="unwind_garden_end">Six slow breaths. Nicely done.</string>
+
     <!-- Trends -->
     <string name="trends_7_days">7 days</string>
     <string name="trends_30_days">30 days</string>
@@ -351,6 +386,8 @@
     <string name="paywall_per_month">per month</string>
     <string name="paywall_two_months_free">About two months free</string>
     <string name="paywall_per_month_billed_yearly">%1$s a month, billed yearly</string>
+    <!-- Nurse Burnout Guard's yearly note, worked out from the store prices (docs/PRODUCT-nurse.md). -->
+    <string name="paywall_save_percent_nurse">Save %1$d%%</string>
     <string name="paywall_start_trial">Start 7-day free trial</string>
     <string name="paywall_subscribe">Subscribe</string>
     <string name="paywall_retry">Try loading plans again</string>

@@ -46,6 +46,10 @@ data class Plan(
     val perMonthPrice: String?,
     /** True when Google Play offers this user the free trial on this plan. */
     val hasFreeTrial: Boolean,
+    /** The recurring price in micros (1,000,000 = one unit of [priceCurrencyCode]), as Google Play gives it. */
+    val priceAmountMicros: Long,
+    /** ISO 4217 code of [priceAmountMicros], for example "USD". */
+    val priceCurrencyCode: String,
     internal val offerToken: String,
     internal val details: ProductDetails,
 )
@@ -305,6 +309,8 @@ class SubscriptionManager(
                     null
                 },
                 hasFreeTrial = trial != null,
+                priceAmountMicros = recurring.priceAmountMicros,
+                priceCurrencyCode = recurring.priceCurrencyCode,
                 offerToken = chosen.offerToken,
                 details = details,
             )
@@ -324,3 +330,23 @@ internal fun perMonth(yearlyMicros: Long, currencyCode: String, locale: Locale =
 } catch (_: IllegalArgumentException) {
     null
 }
+
+/**
+ * Nurse Burnout Guard's "Save {p}%" on the yearly plan (docs/PRODUCT-nurse.md):
+ * p = roundHalfAway(100 * (1 - yearly / (12 * monthly))), from Google Play's prices
+ * in micros. Worked out exactly with BigDecimal; RoundingMode.HALF_UP rounds halves
+ * away from zero (2.5 to 3, -2.5 to -3). Null when a price is missing or not positive.
+ */
+internal fun yearlySavingsPercent(monthlyMicros: Long, yearlyMicros: Long): Int? {
+    if (monthlyMicros <= 0L || yearlyMicros <= 0L) return null
+    val twelveMonths = BigDecimal.valueOf(monthlyMicros).multiply(BigDecimal.valueOf(12L))
+    return BigDecimal.valueOf(100L)
+        .multiply(twelveMonths.subtract(BigDecimal.valueOf(yearlyMicros)))
+        .divide(twelveMonths, 0, RoundingMode.HALF_UP)
+        .intValueExact()
+}
+
+/** The yearly plan's saving against twelve months of the monthly plan, or null when the two can't be compared. */
+internal fun yearlySavingsPercent(monthly: Plan, yearly: Plan): Int? =
+    if (monthly.priceCurrencyCode != yearly.priceCurrencyCode) null
+    else yearlySavingsPercent(monthly.priceAmountMicros, yearly.priceAmountMicros)

@@ -38,6 +38,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.burnoutguard.app.AppEdition
 import com.burnoutguard.app.AppLinks
 import com.burnoutguard.app.AppViewModel
 import com.burnoutguard.app.BuildConfig
@@ -46,7 +47,10 @@ import com.burnoutguard.app.R
 import com.burnoutguard.app.billing.SubscriptionManager
 import com.burnoutguard.app.content.ContentUpdater
 import com.burnoutguard.app.ui.screens.ArticleScreen
+import com.burnoutguard.app.ui.screens.BreathingGardenScreen
 import com.burnoutguard.app.ui.screens.BreathingScreen
+import com.burnoutguard.app.ui.screens.BubblePopScreen
+import com.burnoutguard.app.ui.screens.CalmMatchScreen
 import com.burnoutguard.app.ui.screens.CheckInAnswers
 import com.burnoutguard.app.ui.screens.CheckInFlowScreen
 import com.burnoutguard.app.ui.screens.FounderStoryScreen
@@ -60,6 +64,7 @@ import com.burnoutguard.app.ui.screens.SettingsScreen
 import com.burnoutguard.app.ui.screens.SourcesScreen
 import com.burnoutguard.app.ui.screens.TodayScreen
 import com.burnoutguard.app.ui.screens.TrendsScreen
+import com.burnoutguard.app.ui.screens.UnwindGame
 import com.burnoutguard.app.ui.screens.UpdatesUiState
 import com.burnoutguard.app.ui.screens.WeekReviewScreen
 import com.burnoutguard.app.ui.screens.WhatIfScreen
@@ -228,7 +233,9 @@ private fun MainTabs(
     }
     // First session without a subscription: leaving Today ends the free look.
     LaunchedEffect(route, firstSession) {
-        if (firstSession && route != null && route != Routes.TODAY && route != Routes.CHECK_IN && route != Routes.BREATHING) {
+        if (firstSession && route != null && route != Routes.TODAY && route != Routes.CHECK_IN && route != Routes.BREATHING &&
+            UnwindGame.entries.none { it.route == route }
+        ) {
             viewModel.endFirstCheckInGrace()
         }
     }
@@ -285,7 +292,20 @@ private fun MainTabs(
                     updateBanner = updateBanner,
                     onUpdate = onUpdate,
                     onRestartForUpdate = appUpdates::completeUpdate,
+                    onOpenUnwind = { nav.navigate(it.route) },
                 )
+            }
+            // Nurse Burnout Guard's Unwind games (docs/PRODUCT-nurse.md). Burnout Guard has no such screens.
+            if (AppEdition.isNurse) {
+                composable(UnwindGame.BUBBLES.route) { BubblePopScreen(onClose = { nav.popBackStack() }) }
+                composable(UnwindGame.MATCH.route) { CalmMatchScreen(onClose = { nav.popBackStack() }) }
+                composable(UnwindGame.GARDEN.route) {
+                    BreathingGardenScreen(
+                        // The same breathing-log call as the breathing exercise, so it counts for What if.
+                        onComplete = viewModel::recordBreathingSession,
+                        onClose = { nav.popBackStack() },
+                    )
+                }
             }
             composable(Routes.CHECK_IN) {
                 val existing by viewModel.todaysCheckIn.collectAsStateWithLifecycle()

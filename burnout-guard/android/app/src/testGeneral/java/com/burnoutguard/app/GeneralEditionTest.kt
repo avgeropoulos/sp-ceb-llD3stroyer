@@ -6,12 +6,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.burnoutguard.app.ui.screens.PaywallScreen
 import com.burnoutguard.app.ui.screens.SourcesScreen
+import com.burnoutguard.app.ui.screens.TodayScreen
 import com.burnoutguard.app.ui.theme.BurnoutGuardTheme
 import com.burnoutguard.core.ContentConfig
 import com.burnoutguard.core.ContentLibrary
+import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.Edition
 import com.burnoutguard.core.EvidenceLibrary
+import com.burnoutguard.core.Outlook
 import java.util.Locale
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -57,5 +61,42 @@ class GeneralEditionTest {
         ).assertExists()
         val first = EvidenceLibrary.all.first()
         compose.onNodeWithText("Read in: ${first.source}.").performScrollTo().assertExists()
+    }
+
+    @Test
+    fun todayHasNoUnwindCard() {
+        Locale.setDefault(Locale.US)
+        compose.setContent {
+            BurnoutGuardTheme(darkTheme = false) {
+                TodayScreen(
+                    today = DayKey(2026, 11, 29), checkIn = null, nudge = null, streak = 3,
+                    outlook = Outlook.NeedMoreData(3, 14, 11), errorMessage = null, onDismissError = {},
+                    onStartCheckIn = {}, onStartBreathing = {}, onScheduleLunch = { false },
+                )
+            }
+        }
+        compose.onNodeWithText("Good morning").assertExists()
+        compose.onNodeWithText("Unwind for a minute").assertDoesNotExist()
+        compose.onNodeWithText("Bubble pop").assertDoesNotExist()
+        compose.onNodeWithText("Calm match").assertDoesNotExist()
+        compose.onNodeWithText("Breathing garden").assertDoesNotExist()
+    }
+
+    @Test
+    fun paywallKeepsBurnoutGuardPricesAndNote() {
+        compose.setContent {
+            BurnoutGuardTheme(darkTheme = false) {
+                PaywallScreen(
+                    plans = emptyList(), isPurchasing = false, errorMessage = null, showDebugBypass = false,
+                    onPurchase = {}, onReload = {}, onRestore = {}, onOpenTerms = {}, onOpenPrivacy = {},
+                    onDebugBypass = {}, onDismissError = {},
+                )
+            }
+        }
+        compose.onNodeWithText("$99.00").performScrollTo().assertExists()
+        compose.onNodeWithText("$9.99").performScrollTo().assertExists()
+        compose.onNodeWithText("About two months free").performScrollTo().assertExists()
+        compose.onNodeWithText("$8.25 a month, billed yearly").performScrollTo().assertExists()
+        compose.onNodeWithText("Save", substring = true).assertDoesNotExist()
     }
 }

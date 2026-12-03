@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.burnoutguard.app.AppEdition
 import com.burnoutguard.app.R
 import com.burnoutguard.app.reminders.Notifications
 import com.burnoutguard.app.ui.components.AppScreen
@@ -99,6 +100,10 @@ fun TodayScreen(
     updateBanner: UpdateBanner = UpdateBanner.None,
     onUpdate: (UpdateBanner) -> Unit = {},
     onRestartForUpdate: () -> Unit = {},
+    /** Opens one of the Unwind games. */
+    onOpenUnwind: (UnwindGame) -> Unit = {},
+    /** The "Unwind for a minute" card: Nurse Burnout Guard only (docs/PRODUCT-nurse.md "Unwind"). */
+    showUnwind: Boolean = AppEdition.isNurse,
 ) {
     AppScreen(title = stringResource(R.string.tab_today)) {
         UpdateBannerCard(updateBanner, onUpdate, onRestartForUpdate)
@@ -110,6 +115,9 @@ fun TodayScreen(
         } else {
             CheckInPrompt(onStartCheckIn)
         }
+
+        // Below the nudge or the check-in prompt, above the streak line.
+        if (showUnwind) UnwindCard(onOpenUnwind)
 
         if (streak > 1) {
             Row(verticalAlignment = Alignment.CenterVertically) {

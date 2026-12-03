@@ -85,13 +85,16 @@ open class StoreScreenshotTest {
         Locale.setDefault(Locale.US)
     }
 
-    private fun shoot(name: String, tab: Int? = null, content: @Composable () -> Unit) {
+    /** Draws [content] into $name.png. [prepare] runs once it is on screen (to scroll, or to play a few moves). */
+    protected fun shoot(name: String, tab: Int? = null, prepare: () -> Unit = {}, content: @Composable () -> Unit) {
         assumeTrue(dir != null)
         compose.setContent {
             BurnoutGuardTheme(darkTheme = false) {
                 if (tab == null) FadedEdge(content) else WithTabBar(tab) { FadedEdge(content) }
             }
         }
+        compose.waitForIdle()
+        prepare()
         compose.waitForIdle()
         // Draw the window ourselves: captureToImage waits for a frame that Robolectric never sends.
         val view = compose.activity.window.decorView
