@@ -21,7 +21,7 @@ import zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, 'site')
 CONTENT = os.path.join(ROOT, 'content')
-PAGES = ['index', 'privacy', 'terms', 'support']
+PAGES = ['index', 'nurse', 'privacy', 'terms', 'support']
 TOPIC_HEADINGS = [
     ('definition', 'What burnout is'), ('prevalence', 'How common it is'), ('shifts', 'Shifts and staffing'),
     ('sleep', 'Sleep'),
@@ -39,11 +39,12 @@ def esc(s):
     return html.escape(s, quote=True)
 
 
-def download_buttons(site, versions):
+def download_buttons(site, versions, prefix=''):
     out = []
     for key, label in (('ios', 'App Store'), ('android', 'Google Play')):
         url = versions[key]['storeUrl']
-        if site['launched'].get(key) and 'EDIT' not in url:
+        flag = prefix + key[0].upper() + key[1:] if prefix else key
+        if site['launched'].get(flag) and 'EDIT' not in url:
             out.append('<a class="btn primary" href="%s">Get it on %s</a>' % (esc(url), label))
         else:
             out.append('<span class="btn soon">Coming soon to %s</span>' % label)
@@ -117,6 +118,7 @@ def main():
         'founderByline': esc('%s, %s' % (founder['name'], founder['credentials'])),
         'founderQuote': esc(' '.join(story[0]['paragraphs'] + story[1]['paragraphs'][:1])),
         'downloadButtons': download_buttons(site, versions),
+        'nurseDownloadButtons': download_buttons(site, load('nurse/app-version.json'), 'nurse'),
         'year': str(datetime.date.today().year),
     }
     layout = open(os.path.join(SITE, '_layout.html')).read()

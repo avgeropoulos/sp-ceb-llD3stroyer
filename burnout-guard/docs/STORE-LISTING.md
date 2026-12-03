@@ -108,3 +108,78 @@ have to come from the iOS app running in Xcode's simulator. Take them on a Mac
 `yearly`, each with a 7-day free trial offer. Google doesn't allow subscription
 benefits to mention the trial or price, so use benefits like "Daily check-in and
 trends", "7-day outlook" and "Research-backed what-if estimates".
+
+---
+
+# Nurse Burnout Guard
+
+A separate app in each store (its own listing, subscription and reviews), built from
+the same code. Graphics: `store/nurse-play-icon-512.png`, screenshots in
+`android/store/screenshots/nurse/`. Use the general feature graphic as a template,
+or ask for a nurse version.
+
+## Description (both stores)
+
+```
+Nurse Burnout Guard is a one-minute check-in made for nurses, built to fit around any shift: days, evenings or nights.
+
+Whenever you wake up, answer a few quick questions about your sleep, energy, mood, how your body feels, and yesterday's shift: how long it was, whether you got a real meal break, and whether you stayed late. Over time, the app notices patterns in your own answers, like a run of night shifts, several 12-hour shifts in a week, or missed meal breaks, and offers one gentle nudge a day.
+
+WHAT YOU GET
+• A one-minute check-in that works after any shift, with an optional reminder
+• Nudges for daytime sleep after nights, recovery between long shifts, and a "remind me in 4 hours" break reminder
+• Trends across 7 and 30 days, and a weekly review of shifts, nights and breaks
+• A 7-day outlook from your own check-ins, with an honest range and a measure of how accurate it has been for you
+• "What if" estimates: see how a real meal break, more downtime or better sleep might shift your week
+• Short articles on night shifts, 12-hour shifts, breaks on shift and recovering between shifts, written by a physician
+• Research you can check, including studies of nurse staffing and shift length: every number links to its source
+
+IT'S NOT JUST YOU
+Research links nurse burnout with staffing, long shifts and missed breaks. Nurse Burnout Guard helps you look after yourself, and is honest that individual habits are only part of the picture.
+
+PRIVATE BY DESIGN
+• No account and no sign-up
+• Your check-ins are stored only on your phone and left out of backups. Your employer never sees them.
+• No ads, no analytics, no tracking
+• Export or delete everything at any time
+
+SUBSCRIPTION
+Nurse Burnout Guard is $9.99 a month or $99 a year (US prices), with a 7-day free trial for new subscribers. Subscriptions renew automatically until cancelled in your App Store or Google Play account settings, at least 24 hours before the end of the current period.
+
+Terms of Use: https://avgeropoulos.github.io/sp-ceb-llD3stroyer/terms.html
+Privacy Policy: https://avgeropoulos.github.io/sp-ceb-llD3stroyer/privacy.html
+
+Nurse Burnout Guard is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. It offers general wellness education. Please consult a healthcare professional for medical advice, diagnosis, or treatment. If you are in crisis, call or text 988 in the US or your local emergency number.
+```
+
+## Apple App Store Connect
+
+| Field | Text |
+| --- | --- |
+| Name (30) | Nurse Burnout Guard |
+| Subtitle (30) | Shift-friendly daily check-in |
+| Promotional text (170) | A one-minute check-in that fits around any shift. Notices runs of nights, long shifts and missed breaks. Private: your check-ins never leave your phone. |
+| Keywords (100) | nurse,nursing,burnout,shift,night shift,12 hour,RN,stress,sleep,wellness,check-in,recovery |
+| Bundle ID | com.burnoutguard.nurse |
+| Subscriptions | com.burnoutguard.nurse.monthly ($9.99), com.burnoutguard.nurse.yearly ($99), one group, 7-day free introductory offer each |
+| Marketing URL | https://avgeropoulos.github.io/sp-ceb-llD3stroyer/nurse.html |
+| Support, privacy | same as Burnout Guard |
+
+Privacy label, age rating and review notes: as for Burnout Guard. Add to the review
+notes: "Nurse Burnout Guard is a separate edition of Burnout Guard for nurses, with
+shift questions, nurse-specific research and articles."
+
+Apple guideline 4.3 (spam) discourages near-duplicate apps. The nurse app has its own
+audience, questions, nudges, research and articles. If review pushes back, the
+alternative is to offer the nurse edition inside Burnout Guard instead (the code
+supports both).
+
+## Google Play Console
+
+| Field | Text |
+| --- | --- |
+| App name (30) | Nurse Burnout Guard |
+| Short description (80) | A one-minute check-in for nurses that fits around any shift. |
+| Package | com.burnoutguard.nurse |
+| Subscription | product `burnout_guard_premium`, base plans `monthly` and `yearly` with 7-day free trials (its own, in this app's listing) |
+| Website | https://avgeropoulos.github.io/sp-ceb-llD3stroyer/nurse.html |
