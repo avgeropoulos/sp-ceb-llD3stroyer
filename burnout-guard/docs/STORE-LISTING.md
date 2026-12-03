@@ -133,6 +133,7 @@ WHAT YOU GET
 • "What if" estimates: see how a real meal break, more downtime or better sleep might shift your week
 • Short articles on night shifts, 12-hour shifts, breaks on shift and recovering between shifts, written by a physician
 • Research you can check, including studies of nurse staffing and shift length: every number links to its source
+• Unwind for a minute: three light games for a short break (bubble pop, calm match, breathing garden)
 
 IT'S NOT JUST YOU
 Research links nurse burnout with staffing, long shifts and missed breaks. Nurse Burnout Guard helps you look after yourself, and is honest that individual habits are only part of the picture.
@@ -144,7 +145,7 @@ PRIVATE BY DESIGN
 • Export or delete everything at any time
 
 SUBSCRIPTION
-Nurse Burnout Guard is $9.99 a month or $99 a year (US prices), with a 7-day free trial for new subscribers. Subscriptions renew automatically until cancelled in your App Store or Google Play account settings, at least 24 hours before the end of the current period.
+Nurse Burnout Guard is $6.99 a month or $59.99 a year (US prices), with a 7-day free trial for new subscribers. Subscriptions renew automatically until cancelled in your App Store or Google Play account settings, at least 24 hours before the end of the current period.
 
 Terms of Use: https://avgeropoulos.github.io/sp-ceb-llD3stroyer/terms.html
 Privacy Policy: https://avgeropoulos.github.io/sp-ceb-llD3stroyer/privacy.html
@@ -161,7 +162,7 @@ Nurse Burnout Guard is not a medical device and does not diagnose, treat, cure, 
 | Promotional text (170) | A one-minute check-in that fits around any shift. Notices runs of nights, long shifts and missed breaks. Private: your check-ins never leave your phone. |
 | Keywords (100) | nurse,nursing,burnout,shift,night shift,12 hour,RN,stress,sleep,wellness,check-in,recovery |
 | Bundle ID | com.burnoutguard.nurse |
-| Subscriptions | com.burnoutguard.nurse.monthly ($9.99), com.burnoutguard.nurse.yearly ($99), one group, 7-day free introductory offer each |
+| Subscriptions | com.burnoutguard.nurse.monthly ($6.99), com.burnoutguard.nurse.yearly ($59.99), one group, 7-day free introductory offer each |
 | Marketing URL | https://avgeropoulos.github.io/sp-ceb-llD3stroyer/nurse.html |
 | Support, privacy | same as Burnout Guard |
 
@@ -181,5 +182,5 @@ supports both).
 | App name (30) | Nurse Burnout Guard |
 | Short description (80) | A one-minute check-in for nurses that fits around any shift. |
 | Package | com.burnoutguard.nurse |
-| Subscription | product `burnout_guard_premium`, base plans `monthly` and `yearly` with 7-day free trials (its own, in this app's listing) |
+| Subscription | product `burnout_guard_premium`, base plans `monthly` ($6.99) and `yearly` ($59.99) with 7-day free trials (its own, in this app's listing) |
 | Website | https://avgeropoulos.github.io/sp-ceb-llD3stroyer/nurse.html |
