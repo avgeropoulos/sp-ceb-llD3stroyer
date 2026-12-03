@@ -35,7 +35,7 @@ struct SourcesView: View {
     var body: some View {
         List {
             Section {
-                Text("Every number in this app comes from a published source that was read and checked on \(checkedDate()).")
+                Text("Every number in this app comes from a published source that was read and checked. Last checked \(checkedDate()).")
                     .font(.subheadline)
             }
             ForEach(EvidenceTopic.allCases, id: \.self) { topic in
@@ -79,7 +79,7 @@ struct SourceDetailView: View {
                     if let url = URL(string: entry.url) {
                         Link("Open the source", destination: url)
                     }
-                    Text("Read in: \(entry.source), checked on \(checkedDate()).")
+                    Text("Read in: \(entry.source).")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -101,10 +101,12 @@ struct CareersView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text("These are findings about groups of people in published studies. They are not a forecast for you.")
                     .font(.subheadline)
-                Picker("Field", selection: $field) {
-                    ForEach(ProfessionalField.allCases, id: \.rawValue) { Text($0.rawValue).tag($0.rawValue) }
+                if !AppInfo.isNurse {
+                    Picker("Field", selection: $field) {
+                        ForEach(ProfessionalField.allCases, id: \.rawValue) { Text($0.rawValue).tag($0.rawValue) }
+                    }
+                    .pickerStyle(.menu)
                 }
-                .pickerStyle(.menu)
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(EvidenceLibrary.forField(field, tag: "career")) { EvidenceRow(entry: $0) }
                 }
@@ -117,7 +119,9 @@ struct CareersView: View {
         .navigationTitle("Careers and burnout")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
-            if field.isEmpty {
+            if AppInfo.isNurse {
+                field = ProfessionalField.nursing.rawValue
+            } else if field.isEmpty {
                 field = model.professionalField.isEmpty ? ProfessionalField.medicine.rawValue : model.professionalField
             }
         }
@@ -152,6 +156,7 @@ extension EvidenceTopic {
         switch self {
         case .definition: return "What burnout is"
         case .prevalence: return "How common it is"
+        case .shifts: return "Shifts and staffing"
         case .sleep: return "Sleep"
         case .breaks: return "Breaks"
         case .recovery: return "Time off and recovery"

@@ -17,7 +17,7 @@ struct PaywallView: View {
                     .foregroundStyle(Theme.accent)
                     .padding(.top, 32)
                     .accessibilityHidden(true)
-                Text(subscriptions.trialEligible ? "Try Burnout Guard free for 7 days" : "Subscribe to Burnout Guard")
+                Text(subscriptions.trialEligible ? "Try \(AppInfo.name) free for 7 days" : "Subscribe to \(AppInfo.name)")
                     .font(.largeTitle.weight(.semibold))
 
                 VStack(alignment: .leading, spacing: 10) {

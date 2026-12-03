@@ -15,7 +15,9 @@ struct WhatIfDetailView: View {
 
     private var description: String {
         switch kind {
-        case .lunch: return "Step away from work for a real lunch break."
+        case .lunch:
+            return AppInfo.isNurse ? "Step away from the unit for a real meal break on shift."
+                                   : "Step away from work for a real lunch break."
         case .downtime: return "Have an evening with work properly switched off."
         case .breathing: return "Finish the one-minute breathing exercise."
         case .sleep:
@@ -26,6 +28,14 @@ struct WhatIfDetailView: View {
         }
     }
 
+    private var nowLabel: String {
+        AppInfo.isNurse && kind == .lunch ? "Shifts a week with a break now" : "Days a week now"
+    }
+
+    private var aimLabel: String {
+        AppInfo.isNurse && kind == .lunch ? "Shifts a week you'd aim for" : "Days a week you'd aim for"
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -34,11 +44,11 @@ struct WhatIfDetailView: View {
 
                 if kind != .sleep, let days {
                     VStack(spacing: 10) {
-                        Stepper("Days a week now: \(days.current)", value: Binding(
+                        Stepper("\(nowLabel): \(days.current)", value: Binding(
                             get: { days.current },
                             set: { model.whatIfDays[kind] = ($0, max(days.target, $0)) }
                         ), in: 0...7)
-                        Stepper("Days a week you'd aim for: \(days.target)", value: Binding(
+                        Stepper("\(aimLabel): \(days.target)", value: Binding(
                             get: { days.target },
                             set: { model.whatIfDays[kind] = (days.current, max($0, days.current)) }
                         ), in: days.current...7)

@@ -5,8 +5,9 @@ and newest app versions, from the sources in content/ and evidence/.
     python3 tools/build_content.py            # write the copies built into both apps
     python3 tools/build_content.py --check    # fail if those copies are out of date
     python3 tools/build_content.py --bump     # raise the content version, then write
-    python3 tools/build_content.py --publish OUT_DIR
-        # write OUT_DIR/content.json and OUT_DIR/content.json.sig, signed with the
+    python3 tools/build_content.py --publish SITE_DIR
+        # write SITE_DIR/content/v1/ and SITE_DIR/content/nurse/v1/ (content.json
+        # and content.json.sig for each app), signed with the
         # private key in the CONTENT_SIGNING_KEY environment variable (PEM text)
         # or the file named by CONTENT_SIGNING_KEY_FILE.
     python3 tools/build_content.py --keygen KEY_FILE
@@ -24,13 +25,23 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTENT = os.path.join(ROOT, 'content')
 EVIDENCE = os.path.join(ROOT, 'evidence', 'evidence.json')
-BUNDLED = [
-    os.path.join(ROOT, 'Sources', 'BurnoutGuardCore', 'Resources', 'content.json'),
-    os.path.join(ROOT, 'android', 'core', 'src', 'main', 'resources', 'content', 'content.json'),
-]
+EDITIONS = ['general', 'nurse']
+# Where each edition's built-in copy goes (both apps carry both files; the edition picks one).
+BUNDLED = {
+    'general': [
+        os.path.join(ROOT, 'Sources', 'BurnoutGuardCore', 'Resources', 'content.json'),
+        os.path.join(ROOT, 'android', 'core', 'src', 'main', 'resources', 'content', 'content.json'),
+    ],
+    'nurse': [
+        os.path.join(ROOT, 'Sources', 'BurnoutGuardCore', 'Resources', 'content-nurse.json'),
+        os.path.join(ROOT, 'android', 'core', 'src', 'main', 'resources', 'content', 'content-nurse.json'),
+    ],
+}
+# Where the publish step puts each edition, under the website folder (matches ContentConfig in both apps).
+PUBLISHED = {'general': os.path.join('content', 'v1'), 'nurse': os.path.join('content', 'nurse', 'v1')}
 FORMAT = 1
 
-TOPICS = ['definition', 'prevalence', 'sleep', 'breaks', 'recovery', 'helps', 'careers']
+TOPICS = ['definition', 'prevalence', 'shifts', 'sleep', 'breaks', 'recovery', 'helps', 'careers']
 FIELDS = ['all', 'Medicine', 'Nursing', 'Law', 'First response', 'Technology', 'Other']
 TAGS = ['context', 'career', 'whatif:lunch', 'whatif:breathing', 'whatif:downtime', 'whatif:sleep']
 REQUIRED = ['id', 'topic', 'fields', 'tags', 'wording', 'figure', 'studied', 'design', 'citation', 'url', 'source', 'causal']
@@ -44,9 +55,27 @@ def fail(msg):
     sys.exit('content: ' + msg)
 
 
-def load(name):
+def load(name, edition='general'):
+    """content/<name>, or content/nurse/<name> when the nurse edition has its own copy."""
+    if edition != 'general':
+        own = os.path.join(CONTENT, edition, name)
+        if os.path.exists(own):
+            with open(own) as f:
+                return json.load(f)
     with open(os.path.join(CONTENT, name)) as f:
         return json.load(f)
+
+
+def edition_articles(edition):
+    data = load('articles.json', edition)
+    if 'reuse' not in data:
+        return data
+    general = {a['id']: a for a in load('articles.json')['articles']}
+    for i in data['reuse']:
+        if i not in general:
+            fail('nurse articles reuse unknown article ' + i)
+    return {'disclaimer': data.get('disclaimer') or load('articles.json')['disclaimer'],
+            'articles': data['articles'] + [general[i] for i in data['reuse']]}
 
 
 def validate_evidence(data):
@@ -115,16 +144,21 @@ def validate_rest(articles, founder, links, versions):
             fail('app-version.%s needs latest, minimum and an https storeUrl' % p)
 
 
-def build():
+def build(edition='general'):
     evidence = json.load(open(EVIDENCE))
-    articles, founder, links = load('articles.json'), load('founder.json'), load('links.json')
-    versions, manifest = load('app-version.json'), load('manifest.json')
+    articles, founder, links = edition_articles(edition), load('founder.json', edition), load('links.json', edition)
+    versions, manifest = load('app-version.json', edition), load('manifest.json', edition)
     validate_evidence(evidence)
     validate_rest(articles, founder, links, versions)
+    entries = evidence['entries']
+    if edition == 'nurse':
+        # Only research that applies to nurses (or to everyone).
+        entries = [e for e in entries if 'Nursing' in e['fields'] or 'all' in e['fields']]
     pack = {
         'format': FORMAT,
+        'edition': edition,
         'version': manifest['version'],
-        'evidence': {'checkedOn': evidence['checkedOn'], 'entries': evidence['entries']},
+        'evidence': {'checkedOn': evidence['checkedOn'], 'entries': entries},
         'articles': {'disclaimer': articles['disclaimer'], 'items': articles['articles']},
         'founder': {'name': founder['name'], 'credentials': founder['credentials'], 'story': founder['story']},
         'links': {k: links[k] for k in ('terms', 'privacy', 'teamsEmail', 'supportEmail')},
@@ -135,14 +169,14 @@ def build():
 
 
 def bump():
-    path = os.path.join(CONTENT, 'manifest.json')
-    m = json.load(open(path))
     stamp = int(datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d%H%M'))
-    m['version'] = max(m['version'] + 1, stamp)
-    with open(path, 'w') as f:
-        json.dump(m, f, indent=1)
-        f.write('\n')
-    print('content version is now', m['version'])
+    for path in (os.path.join(CONTENT, 'manifest.json'), os.path.join(CONTENT, 'nurse', 'manifest.json')):
+        m = json.load(open(path))
+        m['version'] = max(m['version'] + 1, stamp)
+        with open(path, 'w') as f:
+            json.dump(m, f, indent=1)
+            f.write('\n')
+        print(os.path.relpath(path, ROOT), 'version is now', m['version'])
 
 
 def private_key():
@@ -182,27 +216,30 @@ def main():
         return
     if '--bump' in args:
         bump()
-    data = build()
+    built = {e: build(e) for e in EDITIONS}
     if '--check' in args:
-        stale = [p for p in BUNDLED if not os.path.exists(p) or open(p, 'rb').read() != data]
+        stale = [p for e in EDITIONS for p in BUNDLED[e] if not os.path.exists(p) or open(p, 'rb').read() != built[e]]
         if stale:
             sys.exit('Out of date, run tools/build_content.py: ' + ', '.join(stale))
         print('built-in content is up to date')
         return
     if args[:1] == ['--publish']:
-        out = args[1]
-        os.makedirs(out, exist_ok=True)
-        with open(os.path.join(out, 'content.json'), 'wb') as f:
-            f.write(data)
-        with open(os.path.join(out, 'content.json.sig'), 'w') as f:
-            f.write(sign(data, private_key()))
-        print('published version', json.loads(data)['version'], 'to', out)
+        key = private_key()
+        for e in EDITIONS:
+            out = os.path.join(args[1], PUBLISHED[e])
+            os.makedirs(out, exist_ok=True)
+            with open(os.path.join(out, 'content.json'), 'wb') as f:
+                f.write(built[e])
+            with open(os.path.join(out, 'content.json.sig'), 'w') as f:
+                f.write(sign(built[e], key))
+            print('published', e, 'version', json.loads(built[e])['version'], 'to', out)
         return
-    for p in BUNDLED:
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, 'wb') as f:
-            f.write(data)
-        print('wrote', p)
+    for e in EDITIONS:
+        for p in BUNDLED[e]:
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, 'wb') as f:
+                f.write(built[e])
+            print('wrote', os.path.relpath(p, ROOT))
 
 
 if __name__ == '__main__':

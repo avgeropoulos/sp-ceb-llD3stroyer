@@ -22,11 +22,16 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
 @main
 struct BurnoutGuardApp: App {
     private let notificationRouter = NotificationRouter()
-    @State private var model = AppModel()
-    @State private var subscriptions = SubscriptionManager()
-    @State private var content = ContentUpdater()
+    @State private var model: AppModel
+    @State private var subscriptions: SubscriptionManager
+    @State private var content: ContentUpdater
 
     init() {
+        // The edition decides which content is built in, so it must be set before anything else.
+        AppInfo.configureEdition()
+        _model = State(initialValue: AppModel())
+        _subscriptions = State(initialValue: SubscriptionManager())
+        _content = State(initialValue: ContentUpdater())
         UNUserNotificationCenter.current().delegate = notificationRouter
     }
 

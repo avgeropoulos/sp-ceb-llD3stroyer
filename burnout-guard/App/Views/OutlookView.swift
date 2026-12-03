@@ -255,7 +255,7 @@ struct HowOutlookWorksView: View {
 extension WhatIfKind {
     var title: String {
         switch self {
-        case .lunch: return "Take a real lunch break"
+        case .lunch: return AppInfo.isNurse ? "Take a real meal break" : "Take a real lunch break"
         case .downtime: return "Get real downtime more evenings"
         case .sleep: return "Sleep a little better"
         case .breathing: return "A minute of slow breathing"

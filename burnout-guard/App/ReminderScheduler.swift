@@ -84,6 +84,23 @@ enum ReminderScheduler {
         try? await center.add(UNNotificationRequest(identifier: trialID, content: content, trigger: trigger))
     }
 
+    /// Nurse edition: one reminder a few hours from now to take a break on shift. Returns when it will fire.
+    static func scheduleBreakReminder(inHours hours: Double = 4) async -> Date? {
+        guard await requestPermission() else { return nil }
+        let content = UNMutableNotificationContent()
+        content.title = "Time for a break"
+        content.body = "If you can, step away for a few minutes: food, water, a breath."
+        content.sound = .default
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: hours * 3600, repeats: false)
+        do {
+            try await UNUserNotificationCenter.current().add(
+                UNNotificationRequest(identifier: "break-reminder", content: content, trigger: trigger))
+            return Date().addingTimeInterval(hours * 3600)
+        } catch {
+            return nil
+        }
+    }
+
     static func cancelTrialReminder() {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [trialID])
     }

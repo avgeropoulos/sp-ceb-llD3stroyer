@@ -167,6 +167,23 @@ struct NudgeCard: View {
                     }
                     .buttonStyle(PrimaryButtonStyle())
                 }
+            case .breakReminder:
+                if let lunchStatus {
+                    Text(lunchStatus)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.accent)
+                } else {
+                    Button("Remind me in 4 hours") {
+                        Task {
+                            if let when = await ReminderScheduler.scheduleBreakReminder() {
+                                lunchStatus = "Reminder set for \(when.formatted(date: .omitted, time: .shortened))."
+                            } else {
+                                lunchStatus = "Couldn't set a reminder. Notifications may be turned off."
+                            }
+                        }
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                }
             case .planTimeOff:
                 Text("Next step: check your time-off balance and pick a date.")
                     .font(.subheadline)

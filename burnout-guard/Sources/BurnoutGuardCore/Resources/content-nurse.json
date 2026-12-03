@@ -1,0 +1,770 @@
+{
+ "appVersions": {
+  "android": {
+   "latest": "1.0",
+   "minimum": "1.0",
+   "storeUrl": "https://play.google.com/store/apps/details?id=com.burnoutguard.nurse"
+  },
+  "ios": {
+   "latest": "1.0",
+   "minimum": "1.0",
+   "storeUrl": "https://apps.apple.com/app/idEDIT_ME"
+  }
+ },
+ "articles": {
+  "disclaimer": "This article is general wellness education. It is not medical advice and is not a substitute for care from your own clinician.",
+  "items": [
+   {
+    "id": "night-shifts",
+    "minutes": 2,
+    "paragraphs": [
+     "Your body runs on a roughly 24-hour clock that is set mostly by light. It pushes you toward sleep at night and alertness in the day. A night shift asks you to do the opposite, so after nights you are trying to sleep while your body clock is telling you to be awake.",
+     "That is why daytime sleep after a night shift is often shorter and lighter, even when you are exhausted. It is not a lack of discipline. It is physiology working against the schedule.",
+     "A few things tend to help. Make the room as dark, cool and quiet as you can, with blackout curtains or an eye mask and earplugs. Keep bright light low on the way home; sunglasses on the drive can help. Keep your phone out of reach for the first few hours. Caffeine is most useful early in a shift and least helpful in its last hours.",
+     "Switching back to days takes time too. A short sleep after your last night and an earlier bedtime the following evening can make the change easier. If your sleep stays poor for weeks, talk with a healthcare professional."
+    ],
+    "summary": "Why sleeping in the daytime is hard, and what helps.",
+    "title": "Night shifts and your body clock"
+   },
+   {
+    "id": "long-shifts",
+    "minutes": 2,
+    "paragraphs": [
+     "Many nurses like 12-hour shifts: fewer commutes and more days off. Research suggests they also come with a cost when they stack up.",
+     "In a survey of more than 31,000 nurses across 12 European countries, those working shifts of 12 hours or more were more likely to report emotional exhaustion and to plan to leave their job than nurses on 8-hour shifts. A US study found that nurses on shifts of 10 hours or longer were up to two and a half times as likely to report burnout. These studies show links, not proof of cause, but the pattern is consistent.",
+     "Fatigue also builds across consecutive long shifts, and recovery time between them matters. Returning to work with 11 hours or less between shifts has been linked with shorter sleep and more fatigue.",
+     "If you have any say in your schedule, it can help to avoid long runs of 12-hour shifts back to back, to protect the gaps between them, and to keep at least some days off fully off. Burnout Guard can show you how your own weeks look when long shifts pile up."
+    ],
+    "summary": "Fewer days at work, but the hours add up.",
+    "title": "Twelve-hour shifts: what the research says"
+   },
+   {
+    "id": "breaks-on-shift",
+    "minutes": 2,
+    "paragraphs": [
+     "On a busy unit, the meal break is often the first thing to go. It can feel like the responsible choice. Over time, it adds up.",
+     "In a survey of 873 nurses in the UK and Ireland, those who rarely or never took breaks had higher odds of emotional exhaustion. Experiments on short breaks during work, across many kinds of jobs, found that even breaks of 10 minutes or less reduced fatigue by a small amount.",
+     "A break works best when you actually step away: off the floor if you can, with food, water and a few minutes without alarms. Breaks are also easier when the whole team takes them, with colleagues covering for each other on a plan rather than when there happens to be a gap.",
+     "If breaks are routinely impossible on your unit, that is a staffing problem, not a personal failing. Raising it with your manager or a staffing committee is part of looking after yourself too."
+    ],
+    "summary": "Missed breaks add up across a shift and a week.",
+    "title": "Why a real break on shift matters"
+   },
+   {
+    "id": "staffing-not-you",
+    "minutes": 2,
+    "paragraphs": [
+     "The World Health Organization describes burnout as an occupational phenomenon: it comes from chronic workplace stress that has not been managed. In nursing, a large part of that stress is staffing.",
+     "In a landmark study of more than 10,000 hospital nurses, each additional patient per nurse was linked with 23% higher odds of burnout. A 2026 study found staffing still ranged from 3 to 9 patients per nurse, and worse staffing still went with more burnout and more nurses planning to leave.",
+     "Programs aimed at individuals help a little. In randomized trials with nurses, mindfulness programs gave a small boost in resilience, but their effect on emotional exhaustion was not clear. In physicians, programs that changed how work was organized did better than programs aimed only at individuals.",
+     "So look after yourself, and also know that feeling worn down by unsafe workloads is a reasonable response to the work, not a weakness. Speaking up, documenting staffing concerns, and joining safe staffing efforts are forms of self-care too."
+    ],
+    "summary": "Burnout is about the work as much as the person.",
+    "title": "It's not just you: staffing and burnout"
+   },
+   {
+    "id": "between-shifts",
+    "minutes": 2,
+    "paragraphs": [
+     "Recovery is what lets the systems you leaned on all shift return to baseline. It happens between shifts, not during them, so the time between matters.",
+     "Research on recovery from work points to psychological detachment, mentally switching off from work, as one of the most important parts. Across thousands of workers, switching off in time off went with less exhaustion and better sleep.",
+     "A small ritual can help mark the end of a shift: a song in the car, a change of clothes, a short walk, or a minute of slow breathing before you go in the door. Some nurses jot down anything still on their mind before leaving, so it can wait until the next shift.",
+     "On days off, try to keep at least one fully off: no extra shift, no work messages. Burnout Guard's morning question about real downtime is there to help you notice how often that is happening."
+    ],
+    "summary": "How to actually switch off when you're not at work.",
+    "title": "Recovering between shifts"
+   },
+   {
+    "id": "stress-response",
+    "minutes": 2,
+    "paragraphs": [
+     "When your brain decides something needs your full attention, it sets off two waves. The first is fast: the sympathetic nervous system releases adrenaline, your heart rate and blood pressure rise, and blood flow shifts toward your muscles. This takes seconds.",
+     "The second wave is slower. A chain of signals running from the hypothalamus to the pituitary gland to the adrenal glands, often called the HPA axis, releases cortisol. Cortisol helps free up stored energy and keeps you alert over the following minutes to hours.",
+     "This response is useful. It is the reason you can think clearly during a code, a deposition, or a production outage. It was shaped for short bursts followed by a return to baseline.",
+     "The trouble with high-pressure work is rarely one intense moment. It is that the moments arrive back to back, and the return to baseline keeps getting skipped. Much of what people describe as feeling worn down is a system that has been asked to sprint for months."
+    ],
+    "summary": "Adrenaline, cortisol, and why the system was built for sprints.",
+    "title": "What your stress response is actually doing"
+   },
+   {
+    "id": "slow-breathing",
+    "minutes": 2,
+    "paragraphs": [
+     "Most of the stress response runs automatically. Breathing is unusual because it is automatic and also under your control, which makes it one of the few levers you can pull on purpose.",
+     "Your heart rate naturally speeds up a little as you breathe in and slows as you breathe out. The slowing is driven largely by the vagus nerve, the main nerve of the parasympathetic nervous system, sometimes described as the body's rest-and-digest side.",
+     "When you breathe slowly, and especially when you let the exhale run longer than the inhale, you spend more of each breath in that slowing phase. Studies of slow-paced breathing, at roughly six breaths per minute, have found increases in heart rate variability, a commonly used marker of parasympathetic activity, and many people report feeling calmer afterwards.",
+     "It is not a cure for a difficult job. It is a small, reliable way to give your body a signal that the urgent moment has passed. A minute or two is enough to try it."
+    ],
+    "summary": "A direct line to the body's braking system.",
+    "title": "Why slow breathing works"
+   },
+   {
+    "id": "body-signals",
+    "minutes": 2,
+    "paragraphs": [
+     "The stress response prepares the body to act. Muscles brace, particularly in the neck, shoulders, and jaw. When that bracing lasts for hours, it is commonly felt as tightness, and for some people as a tension-type headache.",
+     "Digestion is also affected. The gut has its own dense network of nerves and is in constant conversation with the brain. During stress, the body turns its attention away from digestion, which is one reason a hard week can come with an unsettled stomach or a changed appetite.",
+     "These sensations are common and usually ordinary. Noticing them is still useful, because the body often registers a heavy stretch before the mind admits it.",
+     "This app lets you note everyday body signals so you can see your own patterns over time. It does not interpret them, and it cannot tell you what is causing them. Anything that is severe, new, persistent, or worrying deserves a conversation with your own clinician."
+    ],
+    "summary": "Tight shoulders and an uneasy stomach have an explanation.",
+    "title": "How stress shows up in the body"
+   },
+   {
+    "id": "burnout",
+    "minutes": 2,
+    "paragraphs": [
+     "The World Health Organization describes burnout in its International Classification of Diseases as an occupational phenomenon, resulting from chronic workplace stress that has not been successfully managed. It is specifically not classified as a medical condition.",
+     "The description has three parts: feelings of energy depletion or exhaustion, increased mental distance from your job or feelings of negativity or cynicism about it, and a reduced sense of professional effectiveness.",
+     "Two things follow from that definition. First, burnout is about the fit between a person and their work, so it is not a personal failing, and individual habits are only part of the picture. Workload, control, and support matter a great deal.",
+     "Second, feeling exhausted or low can have many causes, and an app cannot sort them out. Burnout Guard is a tool for noticing patterns in your own check-ins. If you have been feeling persistently down, hopeless, or unlike yourself, please talk with a clinician or someone you trust."
+    ],
+    "summary": "A workplace phenomenon with three recognizable parts.",
+    "title": "What burnout is, and what it is not"
+   }
+  ]
+ },
+ "edition": "nurse",
+ "evidence": {
+  "checkedOn": "2026-12-03",
+  "entries": [
+   {
+    "causal": false,
+    "citation": "World Health Organization. Burn-out an \"occupational phenomenon\": International Classification of Diseases. 2019.",
+    "design": "Official definition",
+    "fields": [
+     "all"
+    ],
+    "figure": "Occupational phenomenon in ICD-11",
+    "id": "who-definition",
+    "source": "official page",
+    "studied": "International classification",
+    "tags": [
+     "context"
+    ],
+    "topic": "definition",
+    "url": "https://www.who.int/news-room/detail/28-05-2019-burn-out-an-occupational-phenomenon-international-classification-of-diseases",
+    "wording": "The World Health Organization describes burnout as an occupational phenomenon, not a medical condition: exhaustion, mental distance from your job, and a lower sense of effectiveness at work."
+   },
+   {
+    "causal": true,
+    "citation": "Albulescu P, Macsinga I, Rusu A, et al. \"Give me a break!\" A systematic review and meta-analysis on the efficacy of micro-breaks for increasing well-being and performance. PLOS ONE. 2022;17(8):e0272460.",
+    "d": 0.35,
+    "dHigh": 0.5,
+    "dLow": 0.19,
+    "design": "Meta-analysis of experiments",
+    "fields": [
+     "all"
+    ],
+    "figure": "d = 0.35 (95% CI 0.19 to 0.50)",
+    "id": "microbreaks-fatigue",
+    "source": "full text (Europe PMC)",
+    "studied": "803 people in 9 experimental and quasi-experimental studies",
+    "tags": [
+     "context",
+     "whatif:lunch"
+    ],
+    "topic": "breaks",
+    "url": "https://doi.org/10.1371/journal.pone.0272460",
+    "wording": "In a review of 9 studies, short breaks of up to 10 minutes reduced fatigue by a small amount."
+   },
+   {
+    "causal": true,
+    "citation": "Albulescu P, Macsinga I, Rusu A, et al. \"Give me a break!\" A systematic review and meta-analysis on the efficacy of micro-breaks for increasing well-being and performance. PLOS ONE. 2022;17(8):e0272460.",
+    "design": "Meta-analysis of experiments",
+    "fields": [
+     "all"
+    ],
+    "figure": "Vigor d = 0.36 (95% CI 0.16 to 0.55); performance d = 0.16, not significant",
+    "id": "microbreaks-vigor",
+    "source": "full text (Europe PMC)",
+    "studied": "913 people in 9 studies (vigor); 1,132 in 15 studies (performance)",
+    "tags": [
+     "context",
+     "whatif:lunch"
+    ],
+    "topic": "breaks",
+    "url": "https://doi.org/10.1371/journal.pone.0272460",
+    "wording": "The same review found short breaks gave a small boost in energy, but no clear change in overall performance."
+   },
+   {
+    "causal": false,
+    "citation": "Sianoja M, Syrek CJ, de Bloom J, Korpela K, Kinnunen U. Enhancing daily well-being at work through lunchtime park walks and relaxation exercises: Recovery experiences as mediators. J Occup Health Psychol. 2018;23(3):428-442.",
+    "design": "Intervention study with daily surveys",
+    "fields": [
+     "all"
+    ],
+    "figure": "Within-person effects over 10 working days",
+    "id": "lunch-park-relaxation",
+    "source": "PubMed abstract",
+    "studied": "97 employees",
+    "tags": [
+     "context",
+     "whatif:lunch"
+    ],
+    "topic": "breaks",
+    "url": "https://doi.org/10.1037/ocp0000083",
+    "wording": "In a study of office workers, 15 minutes of relaxation during lunch was linked with less strain and fatigue at the end of the workday."
+   },
+   {
+    "causal": false,
+    "citation": "Dall'Ora C, Ejebu OZ, Ball J, Griffiths P. Shift work characteristics and burnout among nurses: cross-sectional survey. Occup Med (Lond). 2023;73(4):199-204.",
+    "design": "One-time survey (shows a link, not cause)",
+    "fields": [
+     "Nursing",
+     "all"
+    ],
+    "figure": "Odds ratio 1.61 (95% CI 1.05 to 2.52)",
+    "id": "nurses-breaks-exhaustion",
+    "source": "PubMed abstract",
+    "studied": "873 nurses in the UK and Ireland",
+    "tags": [
+     "context",
+     "whatif:lunch"
+    ],
+    "topic": "breaks",
+    "url": "https://doi.org/10.1093/occmed/kqad046",
+    "wording": "In a survey of nurses, those who rarely or never took breaks had higher odds of exhaustion."
+   },
+   {
+    "causal": true,
+    "citation": "Fincham GW, Strauss C, Montero-Marin J, Cavanagh K. Effect of breathwork on stress and mental health: A meta-analysis of randomised-controlled trials. Sci Rep. 2023;13(1):432.",
+    "d": 0.35,
+    "dHigh": 0.55,
+    "dLow": 0.14,
+    "design": "Meta-analysis of randomized trials",
+    "fields": [
+     "all"
+    ],
+    "figure": "g = -0.35 (95% CI -0.55 to -0.14)",
+    "id": "breathwork-stress",
+    "source": "PubMed abstract",
+    "studied": "785 adults in 12 randomized trials",
+    "tags": [
+     "context",
+     "whatif:breathing"
+    ],
+    "topic": "helps",
+    "url": "https://doi.org/10.1038/s41598-022-27247-y",
+    "wording": "Across 12 randomized trials, breathing practices were linked with a small-to-moderate drop in self-reported stress."
+   },
+   {
+    "causal": true,
+    "citation": "Balban MY, Neri E, Kogon MM, et al. Brief structured respiration practices enhance mood and reduce physiological arousal. Cell Rep Med. 2023;4(1):100895.",
+    "design": "Randomized trial",
+    "fields": [
+     "all"
+    ],
+    "figure": "Greater mood improvement (p < 0.05)",
+    "id": "cyclic-sighing",
+    "source": "PubMed abstract",
+    "studied": "Adults in a remote randomized study",
+    "tags": [
+     "context",
+     "whatif:breathing"
+    ],
+    "topic": "helps",
+    "url": "https://doi.org/10.1016/j.xcrm.2022.100895",
+    "wording": "In a month-long randomized study, 5 minutes a day of breathing with long exhales improved mood more than the same time spent on mindfulness meditation."
+   },
+   {
+    "causal": true,
+    "citation": "Panagioti M, Panagopoulou E, Bower P, et al. Controlled Interventions to Reduce Burnout in Physicians: A Systematic Review and Meta-analysis. JAMA Intern Med. 2017;177(2):195-205.",
+    "design": "Meta-analysis of controlled studies",
+    "fields": [
+     "Medicine",
+     "all"
+    ],
+    "figure": "SMD -0.45 (organization-directed) vs -0.18 (physician-directed)",
+    "id": "org-vs-individual",
+    "source": "PubMed abstract",
+    "studied": "1,550 physicians in 19 studies",
+    "tags": [
+     "context"
+    ],
+    "topic": "helps",
+    "url": "https://doi.org/10.1001/jamainternmed.2016.7674",
+    "wording": "Programs that changed how work was organized reduced physician burnout more than programs aimed only at individual physicians."
+   },
+   {
+    "causal": true,
+    "citation": "West CP, Dyrbye LN, Erwin PJ, Shanafelt TD. Interventions to prevent and reduce physician burnout: a systematic review and meta-analysis. Lancet. 2016;388(10057):2272-2281.",
+    "design": "Meta-analysis",
+    "fields": [
+     "Medicine",
+     "all"
+    ],
+    "figure": "Difference 10% (95% CI 5 to 14)",
+    "id": "interventions-physicians",
+    "source": "PubMed abstract",
+    "studied": "15 randomized trials and 37 cohort studies of physicians",
+    "tags": [
+     "context"
+    ],
+    "topic": "helps",
+    "url": "https://doi.org/10.1016/S0140-6736(16)31279-X",
+    "wording": "Across studies of programs for physicians, the share with burnout fell from 54% to 44%."
+   },
+   {
+    "causal": true,
+    "citation": "Tomaso CC, Johnson AB, Nelson TD. The effect of sleep deprivation and restriction on mood, emotion, and emotion regulation: three meta-analyses in one. Sleep. 2021;44(6):zsaa289.",
+    "design": "Meta-analysis of sleep-loss experiments",
+    "fields": [
+     "all"
+    ],
+    "figure": "Positive mood g = -0.94; negative mood g = 0.45",
+    "id": "sleep-loss-mood",
+    "source": "PubMed abstract",
+    "studied": "64 studies",
+    "tags": [
+     "context",
+     "whatif:sleep"
+    ],
+    "topic": "sleep",
+    "url": "https://doi.org/10.1093/sleep/zsaa289",
+    "wording": "In experiments, losing sleep had a large effect on positive mood and a moderate effect on negative mood."
+   },
+   {
+    "causal": false,
+    "citation": "Lee S. Naturally Occurring Consecutive Sleep Loss and Day-to-Day Trajectories of Affective and Physical Well-Being. Ann Behav Med. 2022;56(4):393-404.",
+    "design": "Daily diary study",
+    "fields": [
+     "all"
+    ],
+    "figure": "Curvilinear rise with consecutive nights",
+    "id": "consecutive-sleep-loss",
+    "source": "PubMed abstract",
+    "studied": "1,958 US adults (Midlife in the United States Study), 8 days each",
+    "tags": [
+     "context",
+     "whatif:sleep"
+    ],
+    "topic": "sleep",
+    "url": "https://doi.org/10.1093/abm/kaab055",
+    "wording": "In a daily diary study, negative mood and physical symptoms rose as nights of short sleep ran on in a row."
+   },
+   {
+    "causal": false,
+    "citation": "Membrive-Jimenez MJ, Gomez-Urquiza JL, Suleiman-Martos N, et al. Relation between Burnout and Sleep Problems in Nurses: A Systematic Review with Meta-Analysis. Healthcare (Basel). 2022;10(5):954.",
+    "design": "Meta-analysis of surveys (shows a link, not cause)",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "r = 0.39 (95% CI 0.29 to 0.48)",
+    "id": "sleep-burnout-nurses",
+    "source": "PubMed abstract",
+    "studied": "1,127 nurses in 12 studies",
+    "tags": [
+     "context"
+    ],
+    "topic": "sleep",
+    "url": "https://doi.org/10.3390/healthcare10050954",
+    "wording": "Across 12 studies of nurses, more burnout went with more sleep problems."
+   },
+   {
+    "causal": false,
+    "citation": "Söderström M, Jeding K, Ekstedt M, Perski A, Akerstedt T. Insufficient sleep predicts clinical burnout. J Occup Health Psychol. 2012;17(2):175-83.",
+    "design": "Prospective study (small number of cases)",
+    "fields": [
+     "all"
+    ],
+    "figure": "Main risk factor in the adjusted model",
+    "id": "short-sleep-predicts-burnout",
+    "source": "PubMed abstract",
+    "studied": "388 working adults, of whom 15 developed clinical burnout",
+    "tags": [
+     "context",
+     "whatif:sleep"
+    ],
+    "topic": "sleep",
+    "url": "https://doi.org/10.1037/a0027518",
+    "wording": "In a 2-year study of working adults, regularly sleeping under 6 hours was the main factor linked with later clinical burnout."
+   },
+   {
+    "causal": false,
+    "citation": "Sinsky CA, Trockel MT, Dyrbye LN, et al. Vacation Days Taken, Work During Vacation, and Burnout Among US Physicians. JAMA Netw Open. 2024;7(1):e2351635.",
+    "design": "Survey (shows a link, not cause)",
+    "fields": [
+     "Medicine",
+     "all"
+    ],
+    "figure": "Odds ratio 0.59 (95% CI 0.40 to 0.86)",
+    "id": "vacation-physicians",
+    "source": "PubMed abstract",
+    "studied": "3,024 US physicians",
+    "tags": [
+     "context",
+     "whatif:downtime"
+    ],
+    "topic": "recovery",
+    "url": "https://doi.org/10.1001/jamanetworkopen.2023.51635",
+    "wording": "Physicians who took more than 20 vacation days a year had lower odds of burnout than those who took none."
+   },
+   {
+    "causal": false,
+    "citation": "de Bloom J, Kompier M, Geurts S, de Weerth C, Taris T, Sonnentag S. Do we recover from vacation? Meta-analysis of vacation effects on health and well-being. J Occup Health. 2009;51(1):13-25.",
+    "design": "Meta-analysis",
+    "fields": [
+     "all"
+    ],
+    "figure": "d = +0.43 during, d = -0.38 fade after return",
+    "id": "vacation-fadeout",
+    "source": "PubMed abstract",
+    "studied": "7 studies of vacation and well-being",
+    "tags": [
+     "context",
+     "whatif:downtime"
+    ],
+    "topic": "recovery",
+    "url": "https://doi.org/10.1539/joh.k8004",
+    "wording": "Well-being tends to rise during a vacation, but the gain fades soon after people return to work, which is one reason regular downtime matters."
+   },
+   {
+    "causal": false,
+    "citation": "Wendsche J, Lohmann-Haislah A. A Meta-Analysis on Antecedents and Outcomes of Detachment from Work. Front Psychol. 2017;7:2072.",
+    "design": "Meta-analysis (shows a link, not cause)",
+    "fields": [
+     "all"
+    ],
+    "figure": "Small to medium average correlations",
+    "id": "detachment",
+    "source": "PubMed abstract",
+    "studied": "38,124 employees in 91 samples",
+    "tags": [
+     "context",
+     "whatif:downtime"
+    ],
+    "topic": "recovery",
+    "url": "https://doi.org/10.3389/fpsyg.2016.02072",
+    "wording": "Across 91 groups of workers, mentally switching off from work in time off went with less exhaustion and better sleep."
+   },
+   {
+    "causal": false,
+    "citation": "Pew Research Center. More than 4 in 10 U.S. workers don't take all their paid time off. August 10, 2023.",
+    "design": "National survey (Pew Research Center, February 2023)",
+    "fields": [
+     "all"
+    ],
+    "figure": "46% take less than offered; 49% of them worry about falling behind",
+    "id": "unused-pto",
+    "source": "official page (via search excerpt)",
+    "studied": "US workers with paid time off",
+    "tags": [
+     "context"
+    ],
+    "topic": "recovery",
+    "url": "https://www.pewresearch.org/short-reads/2023/08/10/more-than-4-in-10-u-s-workers-dont-take-all-their-paid-time-off/",
+    "wording": "Nearly half of US workers with paid time off take less than they are offered; worry about falling behind is a common reason."
+   },
+   {
+    "causal": false,
+    "citation": "Shah MK, Gandrakota N, Cimiotti JP, Ghose N, Moore M, Ali MK. Prevalence of and Factors Associated With Nurse Burnout in the US. JAMA Netw Open. 2021;4(2):e2036469.",
+    "design": "National survey",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "31.5% of nurses who left",
+    "id": "nurses-left-burnout",
+    "source": "PubMed abstract",
+    "studied": "Weighted national sample of 50,273 nurses",
+    "tags": [
+     "context",
+     "career"
+    ],
+    "topic": "prevalence",
+    "url": "https://doi.org/10.1001/jamanetworkopen.2020.36469",
+    "wording": "Among US nurses who left a job in 2017, about 1 in 3 named burnout as a reason."
+   },
+   {
+    "causal": false,
+    "citation": "Hamidi MS, Bohman B, Sandborg C, et al. Estimating institutional physician turnover attributable to self-reported burnout and associated financial burden: a case study. BMC Health Serv Res. 2018;18(1):851.",
+    "design": "Survey linked to actual departures",
+    "fields": [
+     "Medicine",
+     "all"
+    ],
+    "figure": "Relative risk 2.1 (95% CI 1.3 to 3.3)",
+    "id": "physicians-actual-turnover",
+    "source": "PubMed abstract",
+    "studied": "Physicians at Stanford, 2013 to 2015",
+    "tags": [
+     "career"
+    ],
+    "topic": "careers",
+    "url": "https://doi.org/10.1186/s12913-018-3663-z",
+    "wording": "At one academic medical center, physicians who reported burnout were about twice as likely to have actually left within 2 years."
+   },
+   {
+    "causal": false,
+    "citation": "Shanafelt TD, Mungo M, Schmitgen J, et al. Longitudinal Study Evaluating the Association Between Physician Burnout and Changes in Professional Work Effort. Mayo Clin Proc. 2016;91(4):422-31.",
+    "design": "Prospective study with payroll records",
+    "fields": [
+     "Medicine",
+     "all"
+    ],
+    "figure": "Odds ratio 1.43 per point (95% CI 1.23 to 1.67)",
+    "id": "physicians-reduced-hours",
+    "source": "PubMed abstract",
+    "studied": "About 1,850 physicians at one organization",
+    "tags": [
+     "career"
+    ],
+    "topic": "careers",
+    "url": "https://doi.org/10.1016/j.mayocp.2016.02.001",
+    "wording": "In a study using payroll records, each 1-point rise in physicians' emotional exhaustion went with higher odds of cutting their work hours over the next 2 years."
+   },
+   {
+    "causal": false,
+    "citation": "Willard-Grace R, Knox M, Huang B, et al. Burnout and Health Care Workforce Turnover. Ann Fam Med. 2019;17(1):36-41.",
+    "design": "Survey linked to later departures",
+    "fields": [
+     "Medicine",
+     "Nursing"
+    ],
+    "figure": "Adjusted odds ratio 1.57 (95% CI 1.02 to 2.40)",
+    "id": "primary-care-turnover",
+    "source": "PubMed abstract",
+    "studied": "Clinicians and staff in primary care clinics",
+    "tags": [
+     "career"
+    ],
+    "topic": "careers",
+    "url": "https://doi.org/10.1370/afm.2338",
+    "wording": "In primary care clinics, clinicians reporting burnout were more likely to have left 2 to 3 years later."
+   },
+   {
+    "causal": false,
+    "citation": "Ahola K, Gould R, Virtanen M, et al. Occupational burnout as a predictor of disability pension: a population-based cohort study. Occup Environ Med. 2009;66(5):284-90.",
+    "design": "Population cohort linked to pension records",
+    "fields": [
+     "all"
+    ],
+    "figure": "49% higher odds per point of burnout score",
+    "id": "burnout-disability-pension",
+    "source": "PubMed abstract",
+    "studied": "Finnish working-age population sample",
+    "tags": [
+     "career"
+    ],
+    "topic": "careers",
+    "url": "https://doi.org/10.1136/oem.2008.038935",
+    "wording": "In a Finnish population study, people with higher burnout scores were more likely to leave work early on a disability pension in the following years."
+   },
+   {
+    "causal": false,
+    "citation": "Aiken LH, Clarke SP, Sloane DM, Sochalski J, Silber JH. Hospital nurse staffing and patient mortality, nurse burnout, and job dissatisfaction. JAMA. 2002;288(16):1987-93.",
+    "design": "Survey linked to hospital data (shows a link, not cause)",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "Odds ratio 1.23 per patient (95% CI 1.13 to 1.34)",
+    "id": "nurse-staffing-burnout",
+    "source": "PubMed abstract",
+    "studied": "10,184 staff nurses in 168 Pennsylvania hospitals",
+    "tags": [
+     "context",
+     "career"
+    ],
+    "topic": "shifts",
+    "url": "https://doi.org/10.1001/jama.288.16.1987",
+    "wording": "In a study of hospital nurses, each additional patient per nurse was linked with 23% higher odds of burnout."
+   },
+   {
+    "causal": false,
+    "citation": "Muir KJ, Aiken LH, Brom H, Hovsepian V, Lasater KB, McHugh MD. Safe Minimum Nurse Staffing Requirements for Hospitals: Evidence From Pennsylvania. Med Care. 2026;64(7):447-455.",
+    "design": "Observational study (shows a link, not cause)",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "3 to 9 patients per nurse (average 5.9)",
+    "id": "nurse-staffing-2026",
+    "source": "PubMed abstract",
+    "studied": "2,782 direct care nurses in 132 Pennsylvania hospitals",
+    "tags": [
+     "context",
+     "career"
+    ],
+    "topic": "shifts",
+    "url": "https://doi.org/10.1097/MLR.0000000000002332",
+    "wording": "A 2026 study found staffing still ranged from 3 to 9 patients per nurse, and worse staffing went with more burnout and intent to leave."
+   },
+   {
+    "causal": false,
+    "citation": "Dall'Ora C, Griffiths P, Ball J, Simon M, Aiken LH. Association of 12 h shifts and nurses' job satisfaction, burnout and intention to leave: findings from a cross-sectional study of 12 European countries. BMJ Open. 2015;5(9):e008331.",
+    "design": "Survey (shows a link, not cause)",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "Exhaustion aOR 1.26 (95% CI 1.09 to 1.46); intention to leave aOR 1.29 (1.12 to 1.48)",
+    "id": "twelve-hour-shifts",
+    "source": "PubMed abstract",
+    "studied": "31,627 registered nurses in 488 hospitals",
+    "tags": [
+     "context",
+     "career"
+    ],
+    "topic": "shifts",
+    "url": "https://doi.org/10.1136/bmjopen-2015-008331",
+    "wording": "Across 12 European countries, nurses on shifts of 12 hours or more were more likely to feel emotionally exhausted and to plan to leave than nurses on 8-hour shifts."
+   },
+   {
+    "causal": false,
+    "citation": "Stimpfel AW, Sloane DM, Aiken LH. The longer the shifts for hospital nurses, the higher the levels of burnout and patient dissatisfaction. Health Aff (Millwood). 2012;31(11):2501-9.",
+    "design": "Survey (shows a link, not cause)",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "Up to 2.5 times the odds",
+    "id": "longer-shifts-us",
+    "source": "PubMed abstract",
+    "studied": "Hospital nurses in four US states",
+    "tags": [
+     "context"
+    ],
+    "topic": "shifts",
+    "url": "https://doi.org/10.1377/hlthaff.2011.1377",
+    "wording": "In a US study, nurses working shifts of 10 hours or longer were up to two and a half times as likely to report burnout as nurses on shorter shifts."
+   },
+   {
+    "causal": false,
+    "citation": "Vedaa O, Harris A, Bjorvatn B, et al. Systematic review of the relationship between quick returns in rotating shift work and health-related outcomes. Ergonomics. 2016;59(1):1-14.",
+    "design": "Systematic review",
+    "fields": [
+     "Nursing",
+     "all"
+    ],
+    "figure": "Short-term effects on sleep and fatigue; long-term effects unclear",
+    "id": "quick-returns",
+    "source": "PubMed abstract",
+    "studied": "Studies of rotating shift workers",
+    "tags": [
+     "context",
+     "whatif:downtime"
+    ],
+    "topic": "shifts",
+    "url": "https://doi.org/10.1080/00140139.2015.1052020",
+    "wording": "A review of shift work studies found that returning to work with 11 hours or less between shifts was linked with shorter sleep, sleepiness and fatigue."
+   },
+   {
+    "causal": false,
+    "citation": "Dall'Ora C, Ball J, Reinius M, Griffiths P. Burnout in nursing: a theoretical review. Hum Resour Health. 2020;18(1):41.",
+    "design": "Review (shows links, not cause)",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "91 studies, mostly surveys",
+    "id": "nurse-burnout-predictors",
+    "source": "PubMed abstract",
+    "studied": "Nursing workforce studies",
+    "tags": [
+     "context"
+    ],
+    "topic": "shifts",
+    "url": "https://doi.org/10.1186/s12960-020-00469-9",
+    "wording": "A review of 91 studies of nurses linked burnout with heavy workload, low staffing, shifts of 12 hours or more, little control over schedules and poor support."
+   },
+   {
+    "causal": false,
+    "citation": "Martin B, Kaminski-Ozturk N, O'Hara C, Smiley R. Examining the Impact of the COVID-19 Pandemic on Burnout and Stress Among U.S. Nurses. J Nurs Regul. 2023;14(1):4-12.",
+    "design": "National survey",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "45.1% burned out; 50.8% emotionally drained; 29.4% at the end of their rope",
+    "id": "nurses-burned-out-us",
+    "source": "PubMed abstract",
+    "studied": "29,472 registered nurses and 24,061 licensed practical or vocational nurses in 45 states",
+    "tags": [
+     "context"
+    ],
+    "topic": "prevalence",
+    "url": "https://doi.org/10.1016/S2155-8256(23)00063-7",
+    "wording": "In a national survey of US nurses in 2022, 45% said they felt burned out a few times a week or every day."
+   },
+   {
+    "causal": false,
+    "citation": "Woo T, Ho R, Tang A, Tam W. Global prevalence of burnout symptoms among nurses: A systematic review and meta-analysis. J Psychiatr Res. 2020;123:9-20.",
+    "design": "Meta-analysis",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "Pooled prevalence 11.23%",
+    "id": "nurses-burnout-global",
+    "source": "PubMed abstract",
+    "studied": "45,539 nurses in 61 studies",
+    "tags": [
+     "context"
+    ],
+    "topic": "prevalence",
+    "url": "https://doi.org/10.1016/j.jpsychires.2019.12.015",
+    "wording": "Across 49 countries, about 1 in 9 nurses had burnout symptoms by the measures studies used, with rates varying widely by country and specialty."
+   },
+   {
+    "causal": false,
+    "citation": "Li B, Li W, Zhou Q, et al. Factors Associated With Burnout in Psychiatric Nurses: A Systematic Review and Meta-Analysis. J Nurs Manag. 2026;2026(1):6995424.",
+    "design": "Meta-analysis of mostly observational studies (shows links, not cause)",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "Day shifts SMD -0.58; workplace violence r = 0.55",
+    "id": "psychiatric-nurses-factors",
+    "source": "PubMed abstract",
+    "studied": "4,735 psychiatric nurses in 22 studies",
+    "tags": [
+     "context"
+    ],
+    "topic": "shifts",
+    "url": "https://doi.org/10.1155/jonm/6995424",
+    "wording": "Among psychiatric nurses, working day shifts went with lower burnout, and experiencing workplace violence went with higher burnout."
+   },
+   {
+    "causal": true,
+    "citation": "Lin YC, Wu CH, Tseng TA, et al. The effectiveness of mindfulness-based interventions in enhancing resilience and mitigating occupational burnout among nurses: A meta-analysis of randomized controlled trials. Appl Nurs Res. 2026;91:152125.",
+    "design": "Meta-analysis of randomized trials",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "Resilience SMD 0.27; exhaustion SMD -0.38, not significant",
+    "id": "mindfulness-nurses",
+    "source": "PubMed abstract",
+    "studied": "835 nurses in 10 randomized trials",
+    "tags": [
+     "context",
+     "whatif:breathing"
+    ],
+    "topic": "helps",
+    "url": "https://doi.org/10.1016/j.apnr.2026.152125",
+    "wording": "In randomized trials with nurses, mindfulness programs gave a small boost in resilience, but their effect on emotional exhaustion was not clear, a reminder that individual habits are only part of the picture."
+   }
+  ]
+ },
+ "format": 1,
+ "founder": {
+  "credentials": "MD, Internal Medicine",
+  "name": "Dr. Founder Name",
+  "story": [
+   {
+    "paragraphs": [
+     "I'm an internal medicine physician. For years I have watched nurses hold the hospital together through twelve-hour shifts, nights and short staffing, often skipping their own breaks to cover someone else.",
+     "The signs of burnout are small and daily, and easy to explain away one shift at a time. By the time they are obvious, they have usually been building for months."
+    ],
+    "title": "Built by a physician who works alongside nurses"
+   },
+   {
+    "paragraphs": [
+     "I wanted something simple for nurses: a one-minute check-in that fits around any shift, notices the slow drift, and says so kindly.",
+     "Nurse Burnout Guard doesn't diagnose or treat anything, and it isn't a fix for unsafe staffing. It helps you see your own patterns and nudges you toward recovery between shifts."
+    ],
+    "title": "Why Nurse Burnout Guard exists"
+   }
+  ]
+ },
+ "links": {
+  "privacy": "https://avgeropoulos.github.io/sp-ceb-llD3stroyer/privacy.html",
+  "supportEmail": "support@example.com",
+  "teamsEmail": "teams@example.com",
+  "terms": "https://avgeropoulos.github.io/sp-ceb-llD3stroyer/terms.html"
+ },
+ "updateMessage": "A new version of Nurse Burnout Guard is available.",
+ "version": 202612031739
+}

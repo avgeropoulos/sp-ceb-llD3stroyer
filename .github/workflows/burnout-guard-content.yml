@@ -52,7 +52,7 @@ jobs:
           if [ -z "$CONTENT_SIGNING_KEY" ]; then
             echo "::warning::No CONTENT_SIGNING_KEY secret: the website is published, content updates are not (see docs/CONTENT-UPDATES.md)."
           else
-            python3 tools/build_content.py --publish ../site/content/v1
+            python3 tools/build_content.py --publish ../site
           fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

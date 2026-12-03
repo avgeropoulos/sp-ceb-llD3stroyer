@@ -1,0 +1,4 @@
+{
+ "version": 202612031739,
+ "note": "Raise version with: python3 tools/build_content.py --bump"
+}

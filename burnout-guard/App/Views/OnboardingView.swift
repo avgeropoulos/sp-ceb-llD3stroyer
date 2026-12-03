@@ -35,9 +35,14 @@ struct OnboardingView: View {
     }
 
     private var welcome: some View {
-        OnboardingPage(symbol: "shield.lefthalf.filled", title: "Burnout Guard") {
-            Text("A one-minute morning check-in for people with demanding jobs.")
-            Text("Five quick questions each morning. Over time, the app notices patterns in your own answers and offers one gentle nudge a day.")
+        OnboardingPage(symbol: "shield.lefthalf.filled", title: AppInfo.name) {
+            if AppInfo.isNurse {
+                Text("A one-minute check-in for nurses, made to fit around any shift.")
+                Text("Five quick questions each day, whenever you wake up. Over time, the app notices patterns in your own answers and offers one gentle nudge a day.")
+            } else {
+                Text("A one-minute morning check-in for people with demanding jobs.")
+                Text("Five quick questions each morning. Over time, the app notices patterns in your own answers and offers one gentle nudge a day.")
+            }
         }
     }
 

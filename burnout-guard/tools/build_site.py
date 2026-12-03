@@ -23,7 +23,8 @@ SITE = os.path.join(ROOT, 'site')
 CONTENT = os.path.join(ROOT, 'content')
 PAGES = ['index', 'privacy', 'terms', 'support']
 TOPIC_HEADINGS = [
-    ('definition', 'What burnout is'), ('prevalence', 'How common it is'), ('sleep', 'Sleep'),
+    ('definition', 'What burnout is'), ('prevalence', 'How common it is'), ('shifts', 'Shifts and staffing'),
+    ('sleep', 'Sleep'),
     ('breaks', 'Breaks'), ('recovery', 'Time off and recovery'), ('helps', 'What helps'),
     ('careers', 'Careers and burnout'),
 ]
@@ -52,7 +53,7 @@ def download_buttons(site, versions):
 def research_body(evidence):
     checked = datetime.date.fromisoformat(evidence['checkedOn'])
     parts = ['<h1>The research behind Burnout Guard</h1>',
-             '<p>Every number in the app comes from a published source that was read and checked on %s. '
+             '<p>Every number in the app comes from a published source that was read and checked. Last checked %s. '
              'These are findings about groups of people in studies. They are not a forecast for any one person.</p>'
              % checked.strftime('%B %-d, %Y')]
     for topic, heading in TOPIC_HEADINGS:

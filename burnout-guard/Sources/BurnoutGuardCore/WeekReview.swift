@@ -20,6 +20,11 @@ public struct WeekReview: Equatable, Sendable {
     public let lunchAnswered: Int
     public let lunchBreakDays: Int
     public let breathingSessions: Int
+    /// Nurse edition: shifts worked this week, and how many were nights or 12+ hours.
+    public let shiftsWorked: Int
+    public let nightShifts: Int
+    public let longShifts: Int
+    public let stayedLateShifts: Int
     /// Only when there are at least 2 check-ins and they differ. Ties go to the earlier day.
     public let lightestDay: DayKey?
     public let heaviestDay: DayKey?
@@ -77,6 +82,10 @@ public struct WeekReview: Equatable, Sendable {
             averageMood: mean(this.map { Double($0.mood) }),
             downtimeDays: downtime, lunchAnswered: lunchAnswered, lunchBreakDays: lunchDays,
             breathingSessions: Set(breathingDays).filter { (0...6).contains(today.days(since: $0)) }.count,
+            shiftsWorked: this.filter(\.workedShift).count,
+            nightShifts: this.filter { $0.shift == .night }.count,
+            longShifts: this.filter { $0.workedShift && $0.shiftLength == .twelvePlus }.count,
+            stayedLateShifts: this.filter { $0.workedShift && $0.stayedLate == true }.count,
             lightestDay: lightest, heaviestDay: heaviest,
             headline: headline, focus: focus
         )

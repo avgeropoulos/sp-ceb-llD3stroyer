@@ -156,7 +156,7 @@ final class CoreTests: XCTestCase {
         let patterns: [TrendPattern] = [.poorSleepStreak(nights: 3), .lowMoodWeek(days: 4), .risingStrain(pointsPerDay: 4),
                                         .decliningRecovery(downtimeDays: 1, checkIns: 7), .strainAboveBaseline(points: 12),
                                         .lowEnergyStreak(days: 3), .improving, .steady]
-        let nudges = patterns.flatMap(NudgeEngine.candidates(for:))
+        let nudges = patterns.flatMap { NudgeEngine.candidates(for: $0) }
         XCTAssertEqual(Set(nudges.map(\.id)).count, nudges.count)
         let banned = ["diagnos", "disorder", "depress", "anxiety", "insomnia", "treat", "symptom", "you have", "you should see"]
         for nudge in nudges {

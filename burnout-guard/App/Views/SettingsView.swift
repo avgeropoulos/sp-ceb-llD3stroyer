@@ -59,8 +59,8 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    if let mail = URL(string: "mailto:\(AppLinks.teamsEmail)?subject=Burnout%20Guard%20for%20our%20team") {
-                        Link("Bring Burnout Guard to your team", destination: mail)
+                    if let mail = URL(string: "mailto:\(AppLinks.teamsEmail)?subject=\(AppInfo.name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "Burnout%20Guard")%20for%20our%20team") {
+                        Link("Bring \(AppInfo.name) to your team", destination: mail)
                     }
                 } footer: {
                     Text("Team plans are being set up. Employers would only ever see group summaries from people who opt in, never anyone's own check-ins.")
@@ -135,7 +135,7 @@ struct SettingsView: View {
         var parts = URLComponents()
         parts.scheme = "mailto"
         parts.path = address
-        parts.queryItems = [URLQueryItem(name: "subject", value: "Burnout Guard feedback"),
+        parts.queryItems = [URLQueryItem(name: "subject", value: "\(AppInfo.name) feedback"),
                             URLQueryItem(name: "body", value: body)]
         return parts.url
     }

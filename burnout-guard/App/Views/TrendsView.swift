@@ -142,6 +142,9 @@ struct TrendsView: View {
         case .strainAboveBaseline: return "This week has been heavier than your past month."
         case .lowEnergyStreak(let days): return "Low energy for \(days) days in a row."
         case .improving: return "Mornings have been getting lighter this week."
+        case .nightShiftRun(let nights): return "\(nights) night shifts in a row."
+        case .missedBreaks(let missed, let shifts): return "Meal break missed on \(missed) of your last \(shifts) shifts."
+        case .longShiftRun(let shifts): return "\(shifts) shifts of 12 hours or more this week."
         case .steady: return "Nothing stands out. Things look steady."
         }
     }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The five morning questions, one per screen.
+/// The morning questions, one per screen: five in Burnout Guard, six in Nurse Burnout Guard.
 struct CheckInFlowView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -13,8 +13,13 @@ struct CheckInFlowView: View {
     @State private var downtime: Bool?
     /// 0 = yes, 1 = no, 2 = didn't work yesterday (stored as not answered).
     @State private var lunchChoice: Int?
+    // Nurse edition: yesterday's shift.
+    @State private var shift: ShiftType?
+    @State private var shiftLength: ShiftLength?
+    @State private var mealBreak: Bool?
+    @State private var stayedLate: Bool?
 
-    private let stepCount = 5
+    private var stepCount: Int { AppInfo.isNurse ? 6 : 5 }
 
     var body: some View {
         NavigationStack {
@@ -35,6 +40,8 @@ struct CheckInFlowView: View {
                                       labels: ["Very low", "Low", "Okay", "Good", "Great"])
                     case 3:
                         signalsQuestion
+                    case 4 where AppInfo.isNurse:
+                        shiftQuestion
                     default:
                         downtimeQuestion
                     }
@@ -88,6 +95,15 @@ struct CheckInFlowView: View {
                 OptionRow(title: "Yes", isSelected: downtime == true) { downtime = true }
                 OptionRow(title: "Not really", isSelected: downtime == false) { downtime = false }
 
+                if !AppInfo.isNurse {
+                    lunchQuestion
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var lunchQuestion: some View {
                 Text("And a real lunch break, away from work?")
                     .font(.headline)
                     .padding(.top, 10)
@@ -97,6 +113,52 @@ struct CheckInFlowView: View {
                 OptionRow(title: "Yes", isSelected: lunchChoice == 0) { lunchChoice = lunchChoice == 0 ? nil : 0 }
                 OptionRow(title: "No", isSelected: lunchChoice == 1) { lunchChoice = lunchChoice == 1 ? nil : 1 }
                 OptionRow(title: "Didn't work yesterday", isSelected: lunchChoice == 2) { lunchChoice = lunchChoice == 2 ? nil : 2 }
+    }
+
+    /// Nurse edition, step 5.
+    private var shiftQuestion: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Yesterday's shift")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Text("Did you work a shift yesterday?")
+                    .font(.title2.weight(.semibold))
+                ForEach([(ShiftType.off, "Day off"), (.day, "Day shift"), (.evening, "Evening shift"), (.night, "Night shift")],
+                        id: \.0) { value, label in
+                    OptionRow(title: label, isSelected: shift == value) {
+                        shift = value
+                        if value == .off {
+                            shiftLength = nil
+                            mealBreak = nil
+                            stayedLate = nil
+                        }
+                    }
+                }
+                if let shift, shift != .off {
+                    Text("How long was it?")
+                        .font(.headline)
+                        .padding(.top, 10)
+                    Text("Optional. They help the app notice runs of long shifts and missed breaks.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    ForEach([(ShiftLength.upTo8, "8 hours or less"), (.about10, "About 10 hours"), (.twelvePlus, "12 hours or more")],
+                            id: \.0) { value, label in
+                        OptionRow(title: label, isSelected: shiftLength == value) {
+                            shiftLength = shiftLength == value ? nil : value
+                        }
+                    }
+                    Text("Did you get a real meal break?")
+                        .font(.headline)
+                        .padding(.top, 10)
+                    OptionRow(title: "Yes", isSelected: mealBreak == true) { mealBreak = mealBreak == true ? nil : true }
+                    OptionRow(title: "No", isSelected: mealBreak == false) { mealBreak = mealBreak == false ? nil : false }
+                    Text("Did you stay late?")
+                        .font(.headline)
+                        .padding(.top, 10)
+                    OptionRow(title: "Yes", isSelected: stayedLate == true) { stayedLate = stayedLate == true ? nil : true }
+                    OptionRow(title: "No", isSelected: stayedLate == false) { stayedLate = stayedLate == false ? nil : false }
+                }
             }
         }
     }
@@ -107,6 +169,7 @@ struct CheckInFlowView: View {
         case 1: return energy != nil
         case 2: return mood != nil
         case 3: return true
+        case 4 where AppInfo.isNurse: return shift != nil
         default: return downtime != nil
         }
     }
@@ -115,9 +178,17 @@ struct CheckInFlowView: View {
         if step < stepCount - 1 {
             withAnimation { step += 1 }
         } else if let sleep, let energy, let mood, let downtime {
-            let lunch: Bool? = lunchChoice == 0 ? true : (lunchChoice == 1 ? false : nil)
-            model.saveCheckIn(sleep: sleep, energy: energy, mood: mood, bodySignals: signals,
-                              hadDowntime: downtime, tookLunchBreak: lunch)
+            if AppInfo.isNurse {
+                let worked = shift != nil && shift != .off
+                model.saveCheckIn(sleep: sleep, energy: energy, mood: mood, bodySignals: signals,
+                                  hadDowntime: downtime, tookLunchBreak: worked ? mealBreak : nil,
+                                  shift: shift, shiftLength: worked ? shiftLength : nil,
+                                  stayedLate: worked ? stayedLate : nil)
+            } else {
+                let lunch: Bool? = lunchChoice == 0 ? true : (lunchChoice == 1 ? false : nil)
+                model.saveCheckIn(sleep: sleep, energy: energy, mood: mood, bodySignals: signals,
+                                  hadDowntime: downtime, tookLunchBreak: lunch)
+            }
             dismiss()
         }
     }
@@ -131,6 +202,10 @@ struct CheckInFlowView: View {
         signals = existing.bodySignals
         downtime = existing.hadDowntime
         lunchChoice = existing.tookLunchBreak.map { $0 ? 0 : 1 }
+        shift = existing.shift
+        shiftLength = existing.shiftLength
+        mealBreak = existing.tookLunchBreak
+        stayedLate = existing.stayedLate
     }
 }
 

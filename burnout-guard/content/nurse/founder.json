@@ -1,0 +1,21 @@
+{
+ "note": "EDIT ME: placeholder founder story for Nurse Burnout Guard. Replace with the real founder's words before shipping.",
+ "name": "Dr. Founder Name",
+ "credentials": "MD, Internal Medicine",
+ "story": [
+  {
+   "title": "Built by a physician who works alongside nurses",
+   "paragraphs": [
+    "I'm an internal medicine physician. For years I have watched nurses hold the hospital together through twelve-hour shifts, nights and short staffing, often skipping their own breaks to cover someone else.",
+    "The signs of burnout are small and daily, and easy to explain away one shift at a time. By the time they are obvious, they have usually been building for months."
+   ]
+  },
+  {
+   "title": "Why Nurse Burnout Guard exists",
+   "paragraphs": [
+    "I wanted something simple for nurses: a one-minute check-in that fits around any shift, notices the slow drift, and says so kindly.",
+    "Nurse Burnout Guard doesn't diagnose or treat anything, and it isn't a fix for unsafe staffing. It helps you see your own patterns and nudges you toward recovery between shifts."
+   ]
+  }
+ ]
+}

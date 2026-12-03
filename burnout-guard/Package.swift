@@ -11,7 +11,7 @@ let package = Package(
         .library(name: "BurnoutGuardCore", targets: ["BurnoutGuardCore"])
     ],
     targets: [
-        .target(name: "BurnoutGuardCore", resources: [.copy("Resources/content.json")]),
+        .target(name: "BurnoutGuardCore", resources: [.copy("Resources/content.json"), .copy("Resources/content-nurse.json")]),
         .testTarget(name: "BurnoutGuardCoreTests", dependencies: ["BurnoutGuardCore"])
     ]
 )

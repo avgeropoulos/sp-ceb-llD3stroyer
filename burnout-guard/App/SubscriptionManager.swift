@@ -8,9 +8,10 @@ import StoreKit
 @MainActor
 @Observable
 final class SubscriptionManager {
-    static let monthlyID = "com.burnoutguard.app.monthly"
-    static let yearlyID = "com.burnoutguard.app.yearly"
-    static let productIDs: Set<String> = [monthlyID, yearlyID]
+    /// Each app has its own products in App Store Connect.
+    static var monthlyID: String { AppInfo.isNurse ? "com.burnoutguard.nurse.monthly" : "com.burnoutguard.app.monthly" }
+    static var yearlyID: String { AppInfo.isNurse ? "com.burnoutguard.nurse.yearly" : "com.burnoutguard.app.yearly" }
+    static var productIDs: Set<String> { [monthlyID, yearlyID] }
 
     private(set) var products: [Product] = []
     private(set) var trialEligible = true

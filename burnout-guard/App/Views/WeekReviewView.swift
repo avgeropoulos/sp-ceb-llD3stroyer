@@ -21,7 +21,8 @@ extension WeekReview {
         case .checkIn: return "Check in on a few mornings so next week has something to show."
         case .downtime: return "Plan one evening with work properly switched off."
         case .sleep: return "Protect a wind-down time before bed on a few nights."
-        case .lunch: return "Take a real lunch break on two more days."
+        case .lunch: return AppInfo.isNurse ? "Take a real meal break on two more shifts."
+                                            : "Take a real lunch break on two more days."
         case .keepGoing: return "Keep doing what's working, and notice what that is."
         }
     }
@@ -83,6 +84,10 @@ struct WeekReviewView: View {
 
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Check-ins: \(review.checkIns) of 7")
+                    if AppInfo.isNurse && review.shiftsWorked > 0 {
+                        Text("Shifts worked: \(review.shiftsWorked) (nights: \(review.nightShifts), 12 hours or more: \(review.longShifts))")
+                        Text("Stayed late: \(review.stayedLateShifts) of \(review.shiftsWorked) shifts")
+                    }
                     if let strain = review.averageStrain {
                         if let previous = review.previousAverageStrain {
                             Text("Average strain: \(whole(strain)) (the week before: \(whole(previous)))")
@@ -98,7 +103,9 @@ struct WeekReviewView: View {
                         Text("Days with real downtime: \(review.downtimeDays) of \(review.checkIns)")
                     }
                     if review.lunchAnswered > 0 {
-                        Text("Lunch breaks: \(review.lunchBreakDays) of \(review.lunchAnswered) days answered")
+                        Text(AppInfo.isNurse
+                             ? "Meal breaks: \(review.lunchBreakDays) of \(review.lunchAnswered) shifts answered"
+                             : "Lunch breaks: \(review.lunchBreakDays) of \(review.lunchAnswered) days answered")
                     }
                     Text("Breathing sessions: \(review.breathingSessions)")
                     if let lightest = review.lightestDay {

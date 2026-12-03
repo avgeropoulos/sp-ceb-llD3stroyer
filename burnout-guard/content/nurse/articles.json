@@ -1,0 +1,71 @@
+{
+ "note": "Nurse Burnout Guard articles. 'reuse' lists articles taken from ../articles.json (shown after these). The physician whose name is on them must review and approve every one.",
+ "reuse": [
+  "stress-response",
+  "slow-breathing",
+  "body-signals",
+  "burnout"
+ ],
+ "articles": [
+  {
+   "id": "night-shifts",
+   "title": "Night shifts and your body clock",
+   "summary": "Why sleeping in the daytime is hard, and what helps.",
+   "minutes": 2,
+   "paragraphs": [
+    "Your body runs on a roughly 24-hour clock that is set mostly by light. It pushes you toward sleep at night and alertness in the day. A night shift asks you to do the opposite, so after nights you are trying to sleep while your body clock is telling you to be awake.",
+    "That is why daytime sleep after a night shift is often shorter and lighter, even when you are exhausted. It is not a lack of discipline. It is physiology working against the schedule.",
+    "A few things tend to help. Make the room as dark, cool and quiet as you can, with blackout curtains or an eye mask and earplugs. Keep bright light low on the way home; sunglasses on the drive can help. Keep your phone out of reach for the first few hours. Caffeine is most useful early in a shift and least helpful in its last hours.",
+    "Switching back to days takes time too. A short sleep after your last night and an earlier bedtime the following evening can make the change easier. If your sleep stays poor for weeks, talk with a healthcare professional."
+   ]
+  },
+  {
+   "id": "long-shifts",
+   "title": "Twelve-hour shifts: what the research says",
+   "summary": "Fewer days at work, but the hours add up.",
+   "minutes": 2,
+   "paragraphs": [
+    "Many nurses like 12-hour shifts: fewer commutes and more days off. Research suggests they also come with a cost when they stack up.",
+    "In a survey of more than 31,000 nurses across 12 European countries, those working shifts of 12 hours or more were more likely to report emotional exhaustion and to plan to leave their job than nurses on 8-hour shifts. A US study found that nurses on shifts of 10 hours or longer were up to two and a half times as likely to report burnout. These studies show links, not proof of cause, but the pattern is consistent.",
+    "Fatigue also builds across consecutive long shifts, and recovery time between them matters. Returning to work with 11 hours or less between shifts has been linked with shorter sleep and more fatigue.",
+    "If you have any say in your schedule, it can help to avoid long runs of 12-hour shifts back to back, to protect the gaps between them, and to keep at least some days off fully off. Burnout Guard can show you how your own weeks look when long shifts pile up."
+   ]
+  },
+  {
+   "id": "breaks-on-shift",
+   "title": "Why a real break on shift matters",
+   "summary": "Missed breaks add up across a shift and a week.",
+   "minutes": 2,
+   "paragraphs": [
+    "On a busy unit, the meal break is often the first thing to go. It can feel like the responsible choice. Over time, it adds up.",
+    "In a survey of 873 nurses in the UK and Ireland, those who rarely or never took breaks had higher odds of emotional exhaustion. Experiments on short breaks during work, across many kinds of jobs, found that even breaks of 10 minutes or less reduced fatigue by a small amount.",
+    "A break works best when you actually step away: off the floor if you can, with food, water and a few minutes without alarms. Breaks are also easier when the whole team takes them, with colleagues covering for each other on a plan rather than when there happens to be a gap.",
+    "If breaks are routinely impossible on your unit, that is a staffing problem, not a personal failing. Raising it with your manager or a staffing committee is part of looking after yourself too."
+   ]
+  },
+  {
+   "id": "staffing-not-you",
+   "title": "It's not just you: staffing and burnout",
+   "summary": "Burnout is about the work as much as the person.",
+   "minutes": 2,
+   "paragraphs": [
+    "The World Health Organization describes burnout as an occupational phenomenon: it comes from chronic workplace stress that has not been managed. In nursing, a large part of that stress is staffing.",
+    "In a landmark study of more than 10,000 hospital nurses, each additional patient per nurse was linked with 23% higher odds of burnout. A 2026 study found staffing still ranged from 3 to 9 patients per nurse, and worse staffing still went with more burnout and more nurses planning to leave.",
+    "Programs aimed at individuals help a little. In randomized trials with nurses, mindfulness programs gave a small boost in resilience, but their effect on emotional exhaustion was not clear. In physicians, programs that changed how work was organized did better than programs aimed only at individuals.",
+    "So look after yourself, and also know that feeling worn down by unsafe workloads is a reasonable response to the work, not a weakness. Speaking up, documenting staffing concerns, and joining safe staffing efforts are forms of self-care too."
+   ]
+  },
+  {
+   "id": "between-shifts",
+   "title": "Recovering between shifts",
+   "summary": "How to actually switch off when you're not at work.",
+   "minutes": 2,
+   "paragraphs": [
+    "Recovery is what lets the systems you leaned on all shift return to baseline. It happens between shifts, not during them, so the time between matters.",
+    "Research on recovery from work points to psychological detachment, mentally switching off from work, as one of the most important parts. Across thousands of workers, switching off in time off went with less exhaustion and better sleep.",
+    "A small ritual can help mark the end of a shift: a song in the car, a change of clothes, a short walk, or a minute of slow breathing before you go in the door. Some nurses jot down anything still on their mind before leaving, so it can wait until the next shift.",
+    "On days off, try to keep at least one fully off: no extra shift, no work messages. Burnout Guard's morning question about real downtime is there to help you notice how often that is happening."
+   ]
+  }
+ ]
+}

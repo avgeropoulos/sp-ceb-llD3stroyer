@@ -54,6 +54,9 @@ final class AppModel {
         reminderHour = defaults.object(forKey: Keys.reminderHour) as? Int ?? 7
         reminderMinute = defaults.object(forKey: Keys.reminderMinute) as? Int ?? 30
         weeklyRecapEnabled = defaults.bool(forKey: Keys.weeklyRecap)
+        if AppInfo.isNurse && professionalField.isEmpty {
+            professionalField = ProfessionalField.nursing.rawValue
+        }
 
         do {
             try store.load()
@@ -93,9 +96,11 @@ final class AppModel {
     }
 
     func saveCheckIn(sleep: Int, energy: Int, mood: Int, bodySignals: Set<BodySignal>, hadDowntime: Bool,
-                     tookLunchBreak: Bool? = nil) {
+                     tookLunchBreak: Bool? = nil, shift: ShiftType? = nil, shiftLength: ShiftLength? = nil,
+                     stayedLate: Bool? = nil) {
         let checkIn = CheckIn(day: today, sleep: sleep, energy: energy, mood: mood,
-                              bodySignals: bodySignals, hadDowntime: hadDowntime, tookLunchBreak: tookLunchBreak)
+                              bodySignals: bodySignals, hadDowntime: hadDowntime, tookLunchBreak: tookLunchBreak,
+                              shift: shift, shiftLength: shiftLength, stayedLate: stayedLate)
         do {
             try store.save(checkIn)
             let fresh = TrendAnalyzer.report(checkIns: store.data.checkIns, today: today)

@@ -22,6 +22,15 @@ public enum BodySignal: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// Yesterday's shift (Nurse Burnout Guard asks; Burnout Guard leaves it empty).
+public enum ShiftType: String, Codable, CaseIterable, Sendable {
+    case off, day, evening, night
+}
+
+public enum ShiftLength: String, Codable, CaseIterable, Sendable {
+    case upTo8, about10, twelvePlus
+}
+
 /// One morning check-in: five quick answers.
 public struct CheckIn: Codable, Equatable, Identifiable, Sendable {
     public static let scale = 1...5
@@ -39,12 +48,21 @@ public struct CheckIn: Codable, Equatable, Identifiable, Sendable {
     public var recordedAt: Date
     /// Did the user take a real lunch break yesterday? nil when not answered. Optional.
     public var tookLunchBreak: Bool?
+    /// Yesterday's shift, if the user worked one (nurse edition). nil when not asked.
+    public var shift: ShiftType?
+    public var shiftLength: ShiftLength?
+    /// Did the user stay past the end of the shift? nil when not answered.
+    public var stayedLate: Bool?
+
+    /// True when yesterday was a working shift (not a day off, and answered).
+    public var workedShift: Bool { shift != nil && shift != .off }
 
     public var id: DayKey { day }
 
     public init(day: DayKey, sleep: Int, energy: Int, mood: Int,
                 bodySignals: Set<BodySignal> = [], hadDowntime: Bool, recordedAt: Date = Date(),
-                tookLunchBreak: Bool? = nil) {
+                tookLunchBreak: Bool? = nil, shift: ShiftType? = nil, shiftLength: ShiftLength? = nil,
+                stayedLate: Bool? = nil) {
         self.day = day
         self.sleep = Self.clamp(sleep)
         self.energy = Self.clamp(energy)
@@ -52,6 +70,9 @@ public struct CheckIn: Codable, Equatable, Identifiable, Sendable {
         self.bodySignals = bodySignals
         self.hadDowntime = hadDowntime
         self.tookLunchBreak = tookLunchBreak
+        self.shift = shift
+        self.shiftLength = shiftLength
+        self.stayedLate = stayedLate
         self.recordedAt = recordedAt
     }
 

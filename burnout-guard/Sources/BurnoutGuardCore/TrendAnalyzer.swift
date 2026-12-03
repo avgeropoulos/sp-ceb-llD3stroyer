@@ -8,6 +8,12 @@ public enum TrendPattern: Equatable, Sendable {
     case decliningRecovery(downtimeDays: Int, checkIns: Int)
     case strainAboveBaseline(points: Double)
     case lowEnergyStreak(days: Int)
+    /// Nurse edition: night shifts on consecutive days, ending yesterday or the day before.
+    case nightShiftRun(nights: Int)
+    /// Nurse edition: meal breaks missed on most recent shifts.
+    case missedBreaks(missed: Int, shifts: Int)
+    /// Nurse edition: shifts of 12 hours or more in the last 7 days.
+    case longShiftRun(shifts: Int)
     case improving
     case steady
 }
@@ -53,6 +59,9 @@ public enum TrendAnalyzer {
     static let lowDowntimeDays = 2
     static let downtimeRateDrop = 0.3
     static let lowMoodDays = 4
+    static let nightRun = 2               // night shifts in a row
+    static let missedBreaks = 2           // at least this many, and at least half of answered shifts
+    static let longShifts = 3             // 12+ hour shifts in 7 days
 
     public static func report(checkIns: [CheckIn], today: DayKey) -> TrendReport {
         let sorted = checkIns.filter { $0.day <= today }.sorted { $0.day < $1.day }
@@ -70,6 +79,22 @@ public enum TrendAnalyzer {
         let lowMood = week.filter(\.isLowMood).count
         if lowMood >= lowMoodDays {
             patterns.append(.lowMoodWeek(days: lowMood))
+        }
+
+        let nightStreak = trailingStreak(sorted, today: today, where: { $0.shift == .night })
+        if nightStreak >= nightRun {
+            patterns.append(.nightShiftRun(nights: nightStreak))
+        }
+
+        let answeredShifts = week.filter { $0.workedShift && $0.tookLunchBreak != nil }
+        let missed = answeredShifts.filter { $0.tookLunchBreak == false }.count
+        if missed >= missedBreaks && missed * 2 >= answeredShifts.count {
+            patterns.append(.missedBreaks(missed: missed, shifts: answeredShifts.count))
+        }
+
+        let long = week.filter { $0.workedShift && $0.shiftLength == .twelvePlus }.count
+        if long >= longShifts {
+            patterns.append(.longShiftRun(shifts: long))
         }
 
         let weekSlope = week.count >= minimumWeekEntries ? slope(week, today: today) : nil

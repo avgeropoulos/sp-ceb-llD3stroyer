@@ -11,8 +11,12 @@ import CryptoKit
 
 /// Where updates come from. EDIT ME if you host the content somewhere else.
 public enum ContentConfig {
-    /// The signed content file. Its signature is at the same address plus ".sig".
-    public static let url = URL(string: "https://avgeropoulos.github.io/sp-ceb-llD3stroyer/content/v1/content.json")!
+    /// The signed content file for this app. Its signature is at the same address plus ".sig".
+    public static var url: URL {
+        Edition.current == .nurse
+            ? URL(string: "https://avgeropoulos.github.io/sp-ceb-llD3stroyer/content/nurse/v1/content.json")!
+            : URL(string: "https://avgeropoulos.github.io/sp-ceb-llD3stroyer/content/v1/content.json")!
+    }
     /// Public half of the signing key (P-256, DER, base64). The private half is
     /// the CONTENT_SIGNING_KEY secret used by the publishing workflow.
     public static let publicKey = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE/Z8vomxx5l8ob9yHxbfvZHwdn9k0KhMlUbsGZHG9SRt9jMOE4tFx/gKg4K/VBetnZBEqlDh9FQCXZEawHCMWWw=="
@@ -21,7 +25,7 @@ public enum ContentConfig {
 }
 
 public enum EvidenceTopic: String, CaseIterable, Codable, Sendable {
-    case definition, prevalence, sleep, breaks, recovery, helps, careers
+    case definition, prevalence, shifts, sleep, breaks, recovery, helps, careers
 }
 
 public struct EvidenceEntry: Identifiable, Equatable, Codable, Sendable {
@@ -89,6 +93,8 @@ public struct ContentPack: Equatable, Codable, Sendable {
     }
 
     public let format: Int
+    /// "general" or "nurse"; older files have none and count as general.
+    public let edition: String?
     public let version: Int
     public let evidence: Evidence
     public let articles: Articles
@@ -103,6 +109,8 @@ public struct ContentPack: Equatable, Codable, Sendable {
 
     /// True when the app can safely use this content.
     public var isUsable: Bool {
+        // A download must be for this app: never show nurse content in Burnout Guard, or the reverse.
+        guard (edition ?? "general") == Edition.current.rawValue else { return false }
         guard format == ContentConfig.supportedFormat, !articles.items.isEmpty, founder.story.count == 2,
               links.terms.hasPrefix("https://"), links.privacy.hasPrefix("https://") else { return false }
         for id in ["microbreaks-fatigue", "breathwork-stress"] {
@@ -119,19 +127,25 @@ public enum ContentLibrary {
     private static let lock = NSLock()
     private static var override: ContentPack?
 
-    public static let bundled: ContentPack = {
+    private static let generalPack = load("content")
+    private static let nursePack = load("content-nurse")
+
+    /// The copy built into this app (it depends on Edition.current).
+    public static var bundled: ContentPack { Edition.current == .nurse ? nursePack : generalPack }
+
+    private static func load(_ name: String) -> ContentPack {
         #if SWIFT_PACKAGE
         let bundle = Bundle.module
         #else
         let bundle = Bundle.main
         #endif
-        guard let url = bundle.url(forResource: "content", withExtension: "json"),
+        guard let url = bundle.url(forResource: name, withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let pack = try? ContentPack.decode(data) else {
-            fatalError("content.json is missing from the app; run tools/build_content.py")
+            fatalError("\(name).json is missing from the app; run tools/build_content.py")
         }
         return pack
-    }()
+    }
 
     public static var current: ContentPack {
         lock.lock(); defer { lock.unlock() }

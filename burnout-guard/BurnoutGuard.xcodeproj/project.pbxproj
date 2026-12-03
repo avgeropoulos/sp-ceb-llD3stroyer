@@ -9,6 +9,8 @@
 /* Begin PBXFileReference section */
 		B60000000000000000000001 /* BurnoutGuard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BurnoutGuard.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B60000000000000000000002 /* Products.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; name = Products.storekit; path = Config/Products.storekit; sourceTree = "<group>"; };
+		B60000000000000000000081 /* NurseBurnoutGuard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NurseBurnoutGuard.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B60000000000000000000082 /* ProductsNurse.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; name = ProductsNurse.storekit; path = Config/ProductsNurse.storekit; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -32,6 +34,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B60000000000000000000083 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -41,6 +50,7 @@
 				B60000000000000000000010 /* App */,
 				B60000000000000000000011 /* Sources */,
 				B60000000000000000000002 /* Products.storekit */,
+				B60000000000000000000082 /* ProductsNurse.storekit */,
 				B60000000000000000000031 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -49,6 +59,7 @@
 			isa = PBXGroup;
 			children = (
 				B60000000000000000000001 /* BurnoutGuard.app */,
+				B60000000000000000000081 /* NurseBurnoutGuard.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -79,6 +90,29 @@
 			productReference = B60000000000000000000001 /* BurnoutGuard.app */;
 			productType = "com.apple.product-type.application";
 		};
+		B60000000000000000000086 /* NurseBurnoutGuard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B60000000000000000000089 /* Build configuration list for PBXNativeTarget "NurseBurnoutGuard" */;
+			buildPhases = (
+				B60000000000000000000084 /* Sources */,
+				B60000000000000000000083 /* Frameworks */,
+				B60000000000000000000085 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B60000000000000000000010 /* App */,
+				B60000000000000000000011 /* Sources */,
+			);
+			name = NurseBurnoutGuard;
+			packageProductDependencies = (
+			);
+			productName = NurseBurnoutGuard;
+			productReference = B60000000000000000000081 /* NurseBurnoutGuard.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -90,6 +124,9 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					B60000000000000000000040 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					B60000000000000000000086 = {
 						CreatedOnToolsVersion = 16.0;
 					};
 				};
@@ -109,6 +146,7 @@
 			projectRoot = "";
 			targets = (
 				B60000000000000000000040 /* BurnoutGuard */,
+				B60000000000000000000086 /* NurseBurnoutGuard */,
 			);
 		};
 /* End PBXProject section */
@@ -121,10 +159,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B60000000000000000000085 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		B60000000000000000000021 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B60000000000000000000084 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -223,6 +275,64 @@
 			};
 			name = Release;
 		};
+		B60000000000000000000087 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconNurse;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Nurse Burnout Guard";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.burnoutguard.nurse;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "NURSE $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		B60000000000000000000088 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconNurse;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Nurse Burnout Guard";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.burnoutguard.nurse;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "NURSE $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -240,6 +350,15 @@
 			buildConfigurations = (
 				B60000000000000000000062 /* Debug */,
 				B60000000000000000000063 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B60000000000000000000089 /* Build configuration list for PBXNativeTarget "NurseBurnoutGuard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B60000000000000000000087 /* Debug */,
+				B60000000000000000000088 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
