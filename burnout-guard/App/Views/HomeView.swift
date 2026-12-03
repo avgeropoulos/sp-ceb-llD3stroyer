@@ -33,6 +33,10 @@ struct HomeView: View {
                         checkInPrompt
                     }
 
+                    if AppInfo.isNurse {
+                        UnwindCard()
+                    }
+
                     if model.report.checkInStreak > 1 {
                         Label("\(model.report.checkInStreak) \(AppInfo.isNurse ? "days" : "mornings") in a row", systemImage: "calendar")
                             .font(.subheadline)

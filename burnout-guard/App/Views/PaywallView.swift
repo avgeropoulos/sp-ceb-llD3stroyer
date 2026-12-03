@@ -34,11 +34,11 @@ struct PaywallView: View {
                     TrialTimeline()
                 }
 
-                PlanRow(title: "Yearly", price: price(SubscriptionManager.yearlyID, fallback: "$99.00"), period: "per year",
+                PlanRow(title: "Yearly", price: price(SubscriptionManager.yearlyID, fallback: Self.yearlyFallback), period: "per year",
                         note: yearlyNote, isSelected: selectedID == SubscriptionManager.yearlyID) {
                     selectedID = SubscriptionManager.yearlyID
                 }
-                PlanRow(title: "Monthly", price: price(SubscriptionManager.monthlyID, fallback: "$9.99"), period: "per month",
+                PlanRow(title: "Monthly", price: price(SubscriptionManager.monthlyID, fallback: Self.monthlyFallback), period: "per month",
                         note: nil, isSelected: selectedID == SubscriptionManager.monthlyID) {
                     selectedID = SubscriptionManager.monthlyID
                 }
@@ -62,7 +62,7 @@ struct PaywallView: View {
                 .disabled(subscriptions.isPurchasing)
 
                 Text(subscriptions.trialEligible
-                     ? "Free for 7 days, then \(price(selectedID, fallback: selectedID == SubscriptionManager.yearlyID ? "$99.00" : "$9.99")) \(selectedID == SubscriptionManager.yearlyID ? "per year" : "per month"). Renews automatically until cancelled. Cancel any time in your Apple ID settings, at least 24 hours before the trial or period ends."
+                     ? "Free for 7 days, then \(price(selectedID, fallback: selectedID == SubscriptionManager.yearlyID ? Self.yearlyFallback : Self.monthlyFallback)) \(selectedID == SubscriptionManager.yearlyID ? "per year" : "per month"). Renews automatically until cancelled. Cancel any time in your Apple ID settings, at least 24 hours before the trial or period ends."
                      : "Renews automatically until cancelled. Cancel any time in your Apple ID settings.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -97,13 +97,30 @@ struct PaywallView: View {
         }
     }
 
-    /// "About two months free" plus the per-month price, from the store's own price.
+    /// Shown only until the store's prices load.
+    static var monthlyFallback: String { AppInfo.isNurse ? "$6.99" : "$9.99" }
+    static var yearlyFallback: String { AppInfo.isNurse ? "$59.99" : "$99.00" }
+
+    /// The yearly saving and per-month price, from the store's own prices.
+    /// Burnout Guard: "About two months free · ..."; Nurse Burnout Guard: "Save 28% · ...".
     private var yearlyNote: String {
-        guard let yearly = subscriptions.products.first(where: { $0.id == SubscriptionManager.yearlyID }) else {
-            return "About two months free · $8.25 a month, billed yearly"
+        let yearly = subscriptions.products.first { $0.id == SubscriptionManager.yearlyID }
+        let monthly = subscriptions.products.first { $0.id == SubscriptionManager.monthlyID }
+        guard let yearly else {
+            return AppInfo.isNurse ? "Save 28% · $5.00 a month, billed yearly"
+                                   : "About two months free · $8.25 a month, billed yearly"
         }
-        let monthly = (yearly.price / 12).formatted(yearly.priceFormatStyle)
-        return "About two months free · \(monthly) a month, billed yearly"
+        let perMonth = (yearly.price / 12).formatted(yearly.priceFormatStyle)
+        guard AppInfo.isNurse else { return "About two months free · \(perMonth) a month, billed yearly" }
+        let saving = monthly.map { Self.savingPercent(yearly: yearly.price, monthly: $0.price) } ?? 28
+        return "Save \(saving)% · \(perMonth) a month, billed yearly"
+    }
+
+    /// Percent saved by paying yearly instead of 12 monthly payments, rounded half away from zero.
+    static func savingPercent(yearly: Decimal, monthly: Decimal) -> Int {
+        let fullYear = NSDecimalNumber(decimal: monthly * 12).doubleValue
+        guard fullYear > 0 else { return 0 }
+        return Int((100 * (1 - NSDecimalNumber(decimal: yearly).doubleValue / fullYear)).rounded())
     }
 
     private func price(_ id: String, fallback: String) -> String {
