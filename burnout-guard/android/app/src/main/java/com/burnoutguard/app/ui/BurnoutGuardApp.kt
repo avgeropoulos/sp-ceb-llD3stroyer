@@ -147,6 +147,9 @@ fun AppViewModel.save(answers: CheckInAnswers, firstCheckIn: Boolean = false) = 
     hadDowntime = answers.hadDowntime,
     tookLunchBreak = answers.tookLunchBreak,
     firstCheckIn = firstCheckIn,
+    shift = answers.shift,
+    shiftLength = answers.shiftLength,
+    stayedLate = answers.stayedLate,
 )
 
 @Composable
@@ -278,6 +281,7 @@ private fun MainTabs(
                     onStartCheckIn = { nav.navigate(Routes.CHECK_IN) },
                     onStartBreathing = { nav.navigate(Routes.BREATHING) },
                     onScheduleLunch = viewModel::scheduleLunchReminder,
+                    onScheduleBreak = viewModel::scheduleBreakReminder,
                     updateBanner = updateBanner,
                     onUpdate = onUpdate,
                     onRestartForUpdate = appUpdates::completeUpdate,

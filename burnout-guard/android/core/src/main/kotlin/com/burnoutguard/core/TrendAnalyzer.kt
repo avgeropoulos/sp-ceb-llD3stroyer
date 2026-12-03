@@ -8,6 +8,15 @@ sealed interface TrendPattern {
     data class DecliningRecovery(val downtimeDays: Int, val checkIns: Int) : TrendPattern
     data class StrainAboveBaseline(val points: Double) : TrendPattern
     data class LowEnergyStreak(val days: Int) : TrendPattern
+
+    /** Nurse edition: night shifts on consecutive days, ending yesterday or the day before. */
+    data class NightShiftRun(val nights: Int) : TrendPattern
+
+    /** Nurse edition: meal breaks missed on most recent shifts. */
+    data class MissedBreaks(val missed: Int, val shifts: Int) : TrendPattern
+
+    /** Nurse edition: shifts of 12 hours or more in the last 7 days. */
+    data class LongShiftRun(val shifts: Int) : TrendPattern
     data object Improving : TrendPattern
     data object Steady : TrendPattern
 }
@@ -58,6 +67,9 @@ object TrendAnalyzer {
     internal const val LOW_DOWNTIME_DAYS = 2
     internal const val DOWNTIME_RATE_DROP = 0.3
     internal const val LOW_MOOD_DAYS = 4
+    internal const val NIGHT_RUN = 2               // night shifts in a row
+    internal const val MISSED_BREAKS = 2           // at least this many, and at least half of answered shifts
+    internal const val LONG_SHIFTS = 3             // 12+ hour shifts in 7 days
 
     fun report(checkIns: List<CheckIn>, today: DayKey): TrendReport {
         val sorted = checkIns.filter { it.day <= today }.sortedBy { it.day }
@@ -75,6 +87,22 @@ object TrendAnalyzer {
         val lowMood = week.count { it.isLowMood }
         if (lowMood >= LOW_MOOD_DAYS) {
             patterns += TrendPattern.LowMoodWeek(days = lowMood)
+        }
+
+        val nightRun = trailingStreak(sorted, today) { it.shift == ShiftType.NIGHT }
+        if (nightRun >= NIGHT_RUN) {
+            patterns += TrendPattern.NightShiftRun(nights = nightRun)
+        }
+
+        val answeredShifts = week.filter { it.workedShift && it.tookLunchBreak != null }
+        val missed = answeredShifts.count { it.tookLunchBreak == false }
+        if (missed >= MISSED_BREAKS && missed * 2 >= answeredShifts.size) {
+            patterns += TrendPattern.MissedBreaks(missed = missed, shifts = answeredShifts.size)
+        }
+
+        val longShifts = week.count { it.workedShift && it.shiftLength == ShiftLength.TWELVE_PLUS }
+        if (longShifts >= LONG_SHIFTS) {
+            patterns += TrendPattern.LongShiftRun(shifts = longShifts)
         }
 
         val weekSlope = if (week.size >= MINIMUM_WEEK_ENTRIES) slope(week, today) else null

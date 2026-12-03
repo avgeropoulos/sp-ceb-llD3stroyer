@@ -16,8 +16,13 @@ import java.util.Base64
 
 /** Where updates come from. EDIT ME if you host the content somewhere else. */
 object ContentConfig {
-    /** The signed content file. Its signature is at the same address plus ".sig". */
-    const val URL = "https://avgeropoulos.github.io/sp-ceb-llD3stroyer/content/v1/content.json"
+    /** The signed content file for this app. Its signature is at the same address plus ".sig". */
+    val URL: String
+        get() = if (Edition.current == Edition.NURSE) {
+            "https://avgeropoulos.github.io/sp-ceb-llD3stroyer/content/nurse/v1/content.json"
+        } else {
+            "https://avgeropoulos.github.io/sp-ceb-llD3stroyer/content/v1/content.json"
+        }
 
     /** Public half of the signing key (P-256, DER, base64). */
     const val PUBLIC_KEY = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE/Z8vomxx5l8ob9yHxbfvZHwdn9k0KhMlUbsGZHG9SRt9jMOE4tFx/gKg4K/VBetnZBEqlDh9FQCXZEawHCMWWw=="
@@ -26,7 +31,7 @@ object ContentConfig {
     const val SUPPORTED_FORMAT = 1
 }
 
-enum class EvidenceTopic { DEFINITION, PREVALENCE, SLEEP, BREAKS, RECOVERY, HELPS, CAREERS }
+enum class EvidenceTopic { DEFINITION, PREVALENCE, SHIFTS, SLEEP, BREAKS, RECOVERY, HELPS, CAREERS }
 
 data class EvidenceEntry(
     val id: String, val topic: EvidenceTopic, val fields: List<String>, val tags: List<String>,
@@ -54,6 +59,8 @@ data class AppVersionInfo(val latest: String, val minimum: String, val storeUrl:
 data class ContentPack(
     val format: Int,
     val version: Long,
+    /** "general" or "nurse"; older files have none and count as general. */
+    val edition: String,
     val checkedOn: String,
     val evidence: List<EvidenceEntry>,
     val articlesDisclaimer: String,
@@ -73,6 +80,8 @@ data class ContentPack(
     val isUsable: Boolean
         get() {
             if (format != ContentConfig.SUPPORTED_FORMAT || articles.isEmpty() || founderStory.size != 2) return false
+            // A download must be for this app: never show nurse content in Burnout Guard, or the reverse.
+            if (edition != Edition.current.key) return false
             if (!termsUrl.startsWith("https://") || !privacyUrl.startsWith("https://")) return false
             for (id in listOf("microbreaks-fatigue", "breathwork-stress")) {
                 val e = evidence.firstOrNull { it.id == id } ?: return false
@@ -102,6 +111,7 @@ data class ContentPack(
             return ContentPack(
                 format = root.num("format").toInt(),
                 version = root.num("version").toLong(),
+                edition = (root["edition"] as String?) ?: "general",
                 checkedOn = ev.str("checkedOn"),
                 evidence = ev.list("entries").map { e ->
                     EvidenceEntry(
@@ -138,10 +148,16 @@ data class ContentPack(
 object ContentLibrary {
     @Volatile private var override: ContentPack? = null
 
-    val bundled: ContentPack by lazy {
-        val stream = ContentLibrary::class.java.getResourceAsStream("/content/content.json")
-            ?: error("content.json is missing from the app; run tools/build_content.py")
-        stream.use { ContentPack.decode(it.readBytes()) }
+    private val generalPack: ContentPack by lazy { load("/content/content.json") }
+    private val nursePack: ContentPack by lazy { load("/content/content-nurse.json") }
+
+    /** The copy built into this app (it depends on [Edition.current]). */
+    val bundled: ContentPack get() = if (Edition.current == Edition.NURSE) nursePack else generalPack
+
+    private fun load(path: String): ContentPack {
+        val stream = ContentLibrary::class.java.getResourceAsStream(path)
+            ?: error("$path is missing from the app; run tools/build_content.py")
+        return stream.use { ContentPack.decode(it.readBytes()) }
     }
 
     val current: ContentPack get() = override ?: bundled

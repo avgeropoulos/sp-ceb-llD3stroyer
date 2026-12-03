@@ -70,6 +70,9 @@ object DataExport {
     private fun checkInValue(checkIn: CheckIn): Map<String, Any> = buildMap {
         putAll(baseCheckInValue(checkIn))
         checkIn.tookLunchBreak?.let { put("tookLunchBreak", it) }
+        checkIn.shift?.let { put("shift", it.rawValue) }
+        checkIn.shiftLength?.let { put("shiftLength", it.rawValue) }
+        checkIn.stayedLate?.let { put("stayedLate", it) }
     }
 
     private fun baseCheckInValue(checkIn: CheckIn): Map<String, Any> = mapOf(

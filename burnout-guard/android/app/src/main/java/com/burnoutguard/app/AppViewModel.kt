@@ -15,6 +15,8 @@ import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.Nudge
 import com.burnoutguard.core.Outlook
 import com.burnoutguard.core.OutlookEngine
+import com.burnoutguard.core.ShiftLength
+import com.burnoutguard.core.ShiftType
 import com.burnoutguard.core.TrendAnalyzer
 import com.burnoutguard.core.TrendReport
 import com.burnoutguard.core.WeekReview
@@ -22,6 +24,7 @@ import com.burnoutguard.core.WhatIf
 import com.burnoutguard.core.WhatIfEngine
 import com.burnoutguard.core.WhatIfKind
 import java.io.IOException
+import java.time.ZonedDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -152,12 +155,16 @@ class AppViewModel(
         hadDowntime: Boolean,
         tookLunchBreak: Boolean?,
         firstCheckIn: Boolean = false,
+        shift: ShiftType? = null,
+        shiftLength: ShiftLength? = null,
+        stayedLate: Boolean? = null,
     ) {
         refreshForNewDay()
         val day = _today.value
         val checkIn = CheckIn(
             day = day, sleep = sleep, energy = energy, mood = mood,
             bodySignals = bodySignals, hadDowntime = hadDowntime, tookLunchBreak = tookLunchBreak,
+            shift = shift, shiftLength = shiftLength, stayedLate = stayedLate,
         )
         if (firstCheckIn) _firstCheckInGrace.value = true
         viewModelScope.launch {
@@ -286,6 +293,9 @@ class AppViewModel(
 
     /** One reminder at 12:30 today. False if it's past 12:30 or notifications are off. */
     fun scheduleLunchReminder(): Boolean = container.reminderScheduler.scheduleLunchReminder()
+
+    /** Nurse Burnout Guard: one reminder 4 hours from now. Its time, or null if notifications are off. */
+    fun scheduleBreakReminder(): ZonedDateTime? = container.reminderScheduler.scheduleBreakReminder()
 
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {

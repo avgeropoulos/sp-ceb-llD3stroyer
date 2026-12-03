@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.burnoutguard.app.AppEdition
 import com.burnoutguard.app.R
 import com.burnoutguard.app.ui.components.DecorativeIcon
 import com.burnoutguard.app.ui.components.PrimaryButton
@@ -73,8 +74,16 @@ fun OnboardingScreen(onFinish: (wantsReminder: Boolean, allowed: Boolean, hour: 
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
             when (page) {
                 0 -> OnboardingPage(R.drawable.ic_shield, stringResource(R.string.app_name)) {
-                    Text(stringResource(R.string.onboarding_welcome_line1), style = MaterialTheme.typography.bodyLarge)
-                    Text(stringResource(R.string.onboarding_welcome_line2), style = MaterialTheme.typography.bodyLarge)
+                    // Nurse Burnout Guard has its own welcome; the title is each app's own name.
+                    val nurse = AppEdition.isNurse
+                    Text(
+                        stringResource(if (nurse) R.string.onboarding_welcome_line1_nurse else R.string.onboarding_welcome_line1),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        stringResource(if (nurse) R.string.onboarding_welcome_line2_nurse else R.string.onboarding_welcome_line2),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
                 }
                 1, 2 -> {
                     val screen = FounderProfile.story[page - 1]

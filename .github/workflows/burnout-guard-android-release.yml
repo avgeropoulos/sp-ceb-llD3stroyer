@@ -1,4 +1,4 @@
-name: Burnout Guard (Android release for Google Play)
+name: Burnout Guard and Nurse Burnout Guard (Android release for Google Play)
 
 # Builds the signed Android App Bundle (.aab) to upload to Google Play.
 # Run it by hand: Actions > "Burnout Guard (Android release for Google Play)" > Run workflow.
@@ -13,6 +13,12 @@ on:
         description: "Version shown to users, e.g. 1.0 or 1.1"
         required: true
         default: "1.0"
+      app:
+        description: "Which app to build"
+        required: true
+        default: "both"
+        type: choice
+        options: [both, general, nurse]
 
 permissions:
   contents: read
@@ -57,11 +63,24 @@ jobs:
           esac
           sed -i "s/versionName = \"[0-9.]*\"/versionName = \"$VERSION_NAME\"/" app/build.gradle.kts
           grep -n "versionName = " app/build.gradle.kts
-      - name: Tests and signed bundle
-        run: ./gradlew :core:test :app:testDebugUnitTest :app:bundleRelease --console=plain
-      - name: Check the signature
-        run: jarsigner -verify app/build/outputs/bundle/release/app-release.aab | tail -1
+      - name: Tests and signed bundles
+        env:
+          APP: ${{ inputs.app }}
+        run: |
+          tasks=":core:test"
+          if [ "$APP" != "nurse" ]; then tasks="$tasks :app:testGeneralDebugUnitTest :app:bundleGeneralRelease"; fi
+          if [ "$APP" != "general" ]; then tasks="$tasks :app:testNurseDebugUnitTest :app:bundleNurseRelease"; fi
+          ./gradlew $tasks --console=plain
+      - name: Check the signatures
+        run: |
+          for f in app/build/outputs/bundle/*Release/*.aab; do echo "$f"; jarsigner -verify "$f" | tail -1; done
       - uses: actions/upload-artifact@v4
+        if: inputs.app != 'nurse'
         with:
           name: BurnoutGuard-${{ inputs.version_name }}-play-bundle
-          path: burnout-guard/android/app/build/outputs/bundle/release/app-release.aab
+          path: burnout-guard/android/app/build/outputs/bundle/generalRelease/app-general-release.aab
+      - uses: actions/upload-artifact@v4
+        if: inputs.app != 'general'
+        with:
+          name: NurseBurnoutGuard-${{ inputs.version_name }}-play-bundle
+          path: burnout-guard/android/app/build/outputs/bundle/nurseRelease/app-nurse-release.aab

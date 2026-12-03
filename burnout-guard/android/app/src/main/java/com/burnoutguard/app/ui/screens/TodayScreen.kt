@@ -1,6 +1,7 @@
 package com.burnoutguard.app.ui.screens
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -56,6 +57,9 @@ import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.Nudge
 import com.burnoutguard.core.NudgeAction
 import com.burnoutguard.core.Outlook
+import java.time.ZonedDateTime
+import java.util.Date
+import java.util.TimeZone
 
 /**
  * Returns a function that asks for the notification permission when Android
@@ -90,6 +94,8 @@ fun TodayScreen(
     onStartCheckIn: () -> Unit,
     onStartBreathing: () -> Unit,
     onScheduleLunch: () -> Boolean,
+    /** Nurse Burnout Guard's "Remind me in 4 hours": when it will fire, or null if it couldn't be set. */
+    onScheduleBreak: () -> ZonedDateTime? = { null },
     updateBanner: UpdateBanner = UpdateBanner.None,
     onUpdate: (UpdateBanner) -> Unit = {},
     onRestartForUpdate: () -> Unit = {},
@@ -99,7 +105,7 @@ fun TodayScreen(
         SecondaryText(today.longHeading())
 
         if (checkIn != null) {
-            if (nudge != null) NudgeCard(nudge, onStartBreathing, onScheduleLunch)
+            if (nudge != null) NudgeCard(nudge, onStartBreathing, onScheduleLunch, onScheduleBreak)
             TodaySummary(checkIn, onEdit = onStartCheckIn)
         } else {
             CheckInPrompt(onStartCheckIn)
@@ -201,13 +207,25 @@ private fun ScoreTile(label: String, value: Int, modifier: Modifier = Modifier) 
 
 /** The day's single nudge. */
 @Composable
-fun NudgeCard(nudge: Nudge, onStartBreathing: () -> Unit, onScheduleLunch: () -> Boolean) {
+fun NudgeCard(
+    nudge: Nudge,
+    onStartBreathing: () -> Unit,
+    onScheduleLunch: () -> Boolean,
+    onScheduleBreak: () -> ZonedDateTime? = { null },
+) {
+    val context = LocalContext.current
     var lunchStatus by rememberSaveable(nudge.id) { mutableStateOfNullableString() }
     val setStatus: (Boolean) -> Unit = { scheduled ->
         lunchStatus = if (scheduled) LUNCH_SET else LUNCH_FAILED
     }
     val requestPermission = rememberNotificationPermissionRequest { allowed ->
         setStatus(allowed && onScheduleLunch())
+    }
+    // The break reminder's time as shown ("3:45 PM"), or BREAK_FAILED.
+    var breakStatus by rememberSaveable(nudge.id) { mutableStateOfNullableString() }
+    val requestBreakPermission = rememberNotificationPermissionRequest { allowed ->
+        val time = if (allowed) onScheduleBreak() else null
+        breakStatus = time?.let { reminderTimeText(context, it) } ?: BREAK_FAILED
     }
 
     BgCard {
@@ -249,6 +267,20 @@ fun NudgeCard(nudge: Nudge, onStartBreathing: () -> Unit, onScheduleLunch: () ->
                 color = Burnout.colors.accent,
                 style = MaterialTheme.typography.bodyMedium,
             )
+            // Nurse Burnout Guard: shifts aren't 9 to 5, so the reminder is 4 hours from now.
+            NudgeAction.BREAK_REMINDER -> {
+                val status = breakStatus
+                if (status != null) {
+                    Text(
+                        if (status == BREAK_FAILED) stringResource(R.string.nudge_break_failed)
+                        else stringResource(R.string.nudge_break_set, status),
+                        color = Burnout.colors.accent,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                } else {
+                    PrimaryButton(stringResource(R.string.nudge_remind_break), requestBreakPermission)
+                }
+            }
             NudgeAction.NONE -> Unit
         }
 
@@ -261,5 +293,11 @@ fun NudgeCard(nudge: Nudge, onStartBreathing: () -> Unit, onScheduleLunch: () ->
 
 private const val LUNCH_SET = "set"
 private const val LUNCH_FAILED = "failed"
+private const val BREAK_FAILED = "failed"
+
+/** A reminder time in the phone's own 12- or 24-hour style, for example "3:45 PM" or "15:45". */
+fun reminderTimeText(context: Context, time: ZonedDateTime): String =
+    android.text.format.DateFormat.getTimeFormat(context).apply { timeZone = TimeZone.getTimeZone(time.zone) }
+        .format(Date.from(time.toInstant()))
 
 private fun mutableStateOfNullableString() = androidx.compose.runtime.mutableStateOf<String?>(null)

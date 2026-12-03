@@ -20,6 +20,8 @@ object ReminderTimes {
     val RECAP_DAY: DayOfWeek = DayOfWeek.SUNDAY
     val RECAP_TIME: LocalTime = LocalTime.of(18, 0)
     const val TRIAL_REMINDER_DAYS = 5L
+    /** Nurse Burnout Guard's break reminder: shifts aren't 9 to 5, so it is relative to now. */
+    val BREAK_DELAY: Duration = Duration.ofHours(4)
 
     /** The next time the clock reads [hour]:[minute], strictly after [now]. */
     fun nextDaily(now: ZonedDateTime, hour: Int, minute: Int): ZonedDateTime {
@@ -44,6 +46,9 @@ object ReminderTimes {
         val lunch = ZonedDateTime.of(now.toLocalDate(), LUNCH_TIME, now.zone)
         return if (lunch.isAfter(now)) lunch else null
     }
+
+    /** The break reminder's time: exactly [BREAK_DELAY] from [now], whatever the clock does in between. */
+    fun breakReminder(now: ZonedDateTime): ZonedDateTime = now.plus(BREAK_DELAY)
 
     /** How long to wait from [now] until [target] (never negative). */
     fun delayUntil(now: ZonedDateTime, target: ZonedDateTime): Duration {

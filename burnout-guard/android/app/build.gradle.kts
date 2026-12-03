@@ -31,6 +31,32 @@ android {
         versionName = "1.0"
     }
 
+    // Two apps from one codebase (docs/PRODUCT-nurse.md). Each flavor has its own
+    // application id, name, launcher icon and widget preview (src/general, src/nurse)
+    // and sets Edition.current at start-up from BuildConfig.EDITION.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("general") {
+            dimension = "edition"
+            applicationId = "com.burnoutguard.app"
+            buildConfigField("com.burnoutguard.core.Edition", "EDITION", "com.burnoutguard.core.Edition.GENERAL")
+            // Where test builds look for newer test builds (published by CI). Release builds clear it below.
+            buildConfigField(
+                "String", "TEST_UPDATES_URL",
+                "\"https://github.com/avgeropoulos/sp-ceb-llD3stroyer/releases/download/burnout-guard-android-test/update.json\"",
+            )
+        }
+        create("nurse") {
+            dimension = "edition"
+            applicationId = "com.burnoutguard.nurse"
+            buildConfigField("com.burnoutguard.core.Edition", "EDITION", "com.burnoutguard.core.Edition.NURSE")
+            buildConfigField(
+                "String", "TEST_UPDATES_URL",
+                "\"https://github.com/avgeropoulos/sp-ceb-llD3stroyer/releases/download/nurse-burnout-guard-android-test/update.json\"",
+            )
+        }
+    }
+
     signingConfigs {
         // Test builds are all signed with this one committed TEST key, so a newer
         // test build installs over the old one and keeps the user's data. It is
@@ -53,13 +79,10 @@ android {
 
     buildTypes {
         debug {
-            // Where test builds look for newer test builds (published by CI).
-            buildConfigField(
-                "String", "TEST_UPDATES_URL",
-                "\"https://github.com/avgeropoulos/sp-ceb-llD3stroyer/releases/download/burnout-guard-android-test/update.json\"",
-            )
+            // TEST_UPDATES_URL comes from the flavor (each app has its own test-build release).
         }
         release {
+            // A build type's field wins over the flavor's: store builds never look for test builds.
             buildConfigField("String", "TEST_UPDATES_URL", "\"\"")
             if (uploadKey != null) signingConfig = signingConfigs.getByName("upload")
             isMinifyEnabled = true
@@ -90,15 +113,27 @@ android {
                 it.maxHeapSize = "2g"
                 it.systemProperty("robolectric.logging.enabled", "false")
                 it.systemProperty("roborazzi.test.record", "true")
-                it.systemProperty(
-                    "screenshotDir",
-                    rootProject.layout.projectDirectory.dir("screenshots").asFile.absolutePath,
-                )
-                // Google Play screenshots (StoreScreenshotTest), 1080 x 1920.
-                it.systemProperty(
-                    "storeScreenshotDir",
-                    rootProject.layout.projectDirectory.dir("store/screenshots").asFile.absolutePath,
-                )
+                val store = rootProject.layout.projectDirectory.dir("store").asFile
+                if (it.name.contains("Nurse")) {
+                    // The nurse app runs only its own tests (src/testNurse, package
+                    // com.burnoutguard.app.nurse). Everything in src/test runs with the
+                    // general app, whose wording those tests check.
+                    it.filter.includeTestsMatching("com.burnoutguard.app.nurse.*")
+                    // Google Play screenshots for Nurse Burnout Guard, 1080 x 1920.
+                    it.systemProperty("storeScreenshotDir", File(store, "screenshots/nurse").absolutePath)
+                } else {
+                    it.systemProperty(
+                        "screenshotDir",
+                        rootProject.layout.projectDirectory.dir("screenshots").asFile.absolutePath,
+                    )
+                    // Google Play screenshots (StoreScreenshotTest), 1080 x 1920.
+                    it.systemProperty("storeScreenshotDir", File(store, "screenshots").absolutePath)
+                }
+                // The widget picker previews (widget-preview-*.png), next to the store screenshots.
+                it.systemProperty("widgetPreviewDir", store.absolutePath)
+                // The version 1 database schema, for the migration test.
+                it.systemProperty("roomSchemaDir", file("schemas").absolutePath)
+                it.inputs.dir(file("schemas"))
                 // Signed content fixtures shared with :core and the iOS tests (tools/make_content_fixtures.py).
                 it.systemProperty("contentFixtures", rootProject.file("../evidence/golden/content").absolutePath)
                 it.inputs.dir(rootProject.file("../evidence/golden/content"))

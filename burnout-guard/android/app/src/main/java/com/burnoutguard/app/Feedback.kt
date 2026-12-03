@@ -12,7 +12,8 @@ import com.burnoutguard.core.ContentLibrary
  * nothing about the user or their check-ins.
  */
 object Feedback {
-    const val SUBJECT = "Burnout Guard feedback"
+    /** "Burnout Guard feedback" or "Nurse Burnout Guard feedback". */
+    val SUBJECT: String get() = "${AppEdition.name} feedback"
     const val PLATFORM = "Android"
 
     /** links.supportEmail from the content file (the content loader falls back to teamsEmail). */

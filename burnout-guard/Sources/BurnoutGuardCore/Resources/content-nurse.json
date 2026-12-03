@@ -33,7 +33,7 @@
      "Many nurses like 12-hour shifts: fewer commutes and more days off. Research suggests they also come with a cost when they stack up.",
      "In a survey of more than 31,000 nurses across 12 European countries, those working shifts of 12 hours or more were more likely to report emotional exhaustion and to plan to leave their job than nurses on 8-hour shifts. A US study found that nurses on shifts of 10 hours or longer were up to two and a half times as likely to report burnout. These studies show links, not proof of cause, but the pattern is consistent.",
      "Fatigue also builds across consecutive long shifts, and recovery time between them matters. Returning to work with 11 hours or less between shifts has been linked with shorter sleep and more fatigue.",
-     "If you have any say in your schedule, it can help to avoid long runs of 12-hour shifts back to back, to protect the gaps between them, and to keep at least some days off fully off. Burnout Guard can show you how your own weeks look when long shifts pile up."
+     "If you have any say in your schedule, it can help to avoid long runs of 12-hour shifts back to back, to protect the gaps between them, and to keep at least some days off fully off. Nurse Burnout Guard can show you how your own weeks look when long shifts pile up."
     ],
     "summary": "Fewer days at work, but the hours add up.",
     "title": "Twelve-hour shifts: what the research says"
@@ -69,7 +69,7 @@
      "Recovery is what lets the systems you leaned on all shift return to baseline. It happens between shifts, not during them, so the time between matters.",
      "Research on recovery from work points to psychological detachment, mentally switching off from work, as one of the most important parts. Across thousands of workers, switching off in time off went with less exhaustion and better sleep.",
      "A small ritual can help mark the end of a shift: a song in the car, a change of clothes, a short walk, or a minute of slow breathing before you go in the door. Some nurses jot down anything still on their mind before leaving, so it can wait until the next shift.",
-     "On days off, try to keep at least one fully off: no extra shift, no work messages. Burnout Guard's morning question about real downtime is there to help you notice how often that is happening."
+     "On days off, try to keep at least one fully off: no extra shift, no work messages. Nurse Burnout Guard's daily question about real downtime is there to help you notice how often that is happening."
     ],
     "summary": "How to actually switch off when you're not at work.",
     "title": "Recovering between shifts"
@@ -766,5 +766,5 @@
   "terms": "https://avgeropoulos.github.io/sp-ceb-llD3stroyer/terms.html"
  },
  "updateMessage": "A new version of Nurse Burnout Guard is available.",
- "version": 202612031739
+ "version": 202612031758
 }

@@ -11,6 +11,8 @@ import com.burnoutguard.core.CheckIn
 import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.Nudge
 import com.burnoutguard.core.NudgeAction
+import com.burnoutguard.core.ShiftLength
+import com.burnoutguard.core.ShiftType
 import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -140,5 +142,43 @@ class CheckInRepositoryTest {
         val breathing = json.getJSONArray("breathingDays")
         assertEquals(listOf("2026-11-25", "2026-11-28"), (0 until breathing.length()).map { breathing.getString(it) })
         assertEquals(2, json.getJSONArray("nudges").length())
+    }
+
+    @Test
+    fun shiftAnswersRoundTripAndAreExported() = runTest {
+        val nightShift = checkIn(today, lunch = false).copy(
+            shift = ShiftType.NIGHT, shiftLength = ShiftLength.TWELVE_PLUS, stayedLate = true,
+        )
+        val dayOff = checkIn(today.adding(-1)).copy(shift = ShiftType.OFF)
+        repository.saveCheckIn(nightShift)
+        repository.saveCheckIn(dayOff)
+
+        val saved = repository.checkIns()
+        assertEquals(listOf(dayOff, nightShift), saved)
+
+        val checkIns = JSONObject(repository.exportJson()).getJSONArray("checkIns")
+        val off = checkIns.getJSONObject(0)
+        assertEquals("off", off.getString("shift"))
+        assertFalse(off.has("shiftLength"))
+        assertFalse(off.has("stayedLate"))
+        val night = checkIns.getJSONObject(1)
+        assertEquals("night", night.getString("shift"))
+        assertEquals("twelvePlus", night.getString("shiftLength"))
+        assertTrue(night.getBoolean("stayedLate"))
+        assertFalse(night.getBoolean("tookLunchBreak"))
+
+        repository.deleteAll()
+        assertTrue(repository.checkIns().isEmpty())
+    }
+
+    @Test
+    fun checkInsWithoutShiftAnswersStayEmpty() = runTest {
+        repository.saveCheckIn(checkIn(today, lunch = true))
+        val saved = repository.checkIns().single()
+        assertNull(saved.shift)
+        assertNull(saved.shiftLength)
+        assertNull(saved.stayedLate)
+        val exported = JSONObject(repository.exportJson()).getJSONArray("checkIns").getJSONObject(0)
+        assertFalse(exported.has("shift"))
     }
 }

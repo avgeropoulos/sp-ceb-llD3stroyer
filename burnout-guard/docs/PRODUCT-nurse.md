@@ -25,7 +25,7 @@ paywall headline ("Try Nurse Burnout Guard free for 7 days" / "Subscribe to Nurs
 disclaimer ("Nurse Burnout Guard offers general wellness education. ..."), notifications, About.
 
 Onboarding welcome text (nurse): "A one-minute check-in for nurses, made to fit around any shift."
-second line unchanged ("Five quick questions each morning..." becomes "Five quick questions each day,
+second line unchanged ("Five quick questions each morning..." becomes "A few quick questions each day,
 whenever you wake up. Over time, the app notices patterns in your own answers and offers one gentle
 nudge a day.").
 
@@ -88,3 +88,11 @@ because sources were checked on different days.
 New optional check-in fields `shift`, `shiftLength`, `stayedLate` (core). They are exported with the
 rest and deleted with the rest. Android: Room schema version 2 with an automatic migration from 1
 (test builds with real data are installed), never destructive.
+
+## Shift-neutral wording (nurse)
+
+Nurses check in whenever they wake up, so the nurse app avoids "morning": reminder
+"A daily reminder?" / "Remind me each day", notification "Time for your check-in" /
+"A few quick questions. About a minute.", Today "Hello" and "Today's check-in", streak
+"{n} days in a row", energy question "How is your energy right now?", paywall benefit
+"One-minute check-in that fits around any shift".

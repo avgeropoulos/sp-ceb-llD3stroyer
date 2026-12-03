@@ -51,6 +51,7 @@ object Notifications {
             ReminderKind.LUNCH -> R.string.notification_lunch_title to R.string.notification_lunch_body
             ReminderKind.WEEKLY_RECAP -> R.string.notification_recap_title to R.string.notification_recap_body
             ReminderKind.TRIAL_ENDING -> R.string.notification_trial_title to R.string.notification_trial_body
+            ReminderKind.BREAK -> R.string.notification_break_title to R.string.notification_break_body
         }
         val open = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP

@@ -21,7 +21,7 @@ struct PaywallView: View {
                     .font(.largeTitle.weight(.semibold))
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Label("One-minute morning check-in", systemImage: "sun.max")
+                    Label(AppInfo.isNurse ? "One-minute check-in that fits around any shift" : "One-minute morning check-in", systemImage: "sun.max")
                     Label("7- and 30-day trends from your own answers", systemImage: "chart.xyaxis.line")
                     Label("One gentle nudge a day", systemImage: "sparkle")
                     Label("A 7-day outlook from your own check-ins", systemImage: "binoculars")

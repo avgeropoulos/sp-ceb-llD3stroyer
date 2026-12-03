@@ -140,6 +140,9 @@ fun describe(pattern: TrendPattern): String = when (pattern) {
         pluralStringResource(R.plurals.pattern_recovery, pattern.checkIns, pattern.downtimeDays, pattern.checkIns)
     is TrendPattern.StrainAboveBaseline -> stringResource(R.string.pattern_above_baseline)
     is TrendPattern.LowEnergyStreak -> pluralStringResource(R.plurals.pattern_low_energy, pattern.days, pattern.days)
+    is TrendPattern.NightShiftRun -> pluralStringResource(R.plurals.pattern_night_run, pattern.nights, pattern.nights)
+    is TrendPattern.MissedBreaks -> pluralStringResource(R.plurals.pattern_missed_breaks, pattern.shifts, pattern.missed, pattern.shifts)
+    is TrendPattern.LongShiftRun -> pluralStringResource(R.plurals.pattern_long_shifts, pattern.shifts, pattern.shifts)
     TrendPattern.Improving -> stringResource(R.string.pattern_improving)
     TrendPattern.Steady -> stringResource(R.string.pattern_steady)
 }

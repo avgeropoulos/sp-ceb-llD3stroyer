@@ -31,6 +31,9 @@
     <!-- Onboarding -->
     <string name="onboarding_welcome_line1">A one-minute morning check-in for people with demanding jobs.</string>
     <string name="onboarding_welcome_line2">Five quick questions each morning. Over time, the app notices patterns in your own answers and offers one gentle nudge a day.</string>
+    <!-- Nurse Burnout Guard (docs/PRODUCT-nurse.md). -->
+    <string name="onboarding_welcome_line1_nurse">A one-minute check-in for nurses, made to fit around any shift.</string>
+    <string name="onboarding_welcome_line2_nurse">A few quick questions each day, whenever you wake up. Over time, the app notices patterns in your own answers and offers one gentle nudge a day.</string>
     <string name="onboarding_privacy_title">Private by design</string>
     <string name="onboarding_privacy_device">Your check-ins stay on this phone. No account, no cloud sync.</string>
     <string name="onboarding_privacy_optional">Anonymous, aggregated insights are optional and off unless you turn them on.</string>
@@ -71,6 +74,10 @@
     <string name="nudge_remind_lunch">Remind me at 12:30</string>
     <string name="nudge_lunch_set">Reminder set for 12:30.</string>
     <string name="nudge_lunch_failed">Couldn\'t set a reminder. It may be past 12:30, or notifications are turned off.</string>
+    <!-- Nurse Burnout Guard: a break reminder a few hours from now. %1$s is a time such as 3:45 PM. -->
+    <string name="nudge_remind_break">Remind me in 4 hours</string>
+    <string name="nudge_break_set">Reminder set for %1$s.</string>
+    <string name="nudge_break_failed">Couldn\'t set a reminder. Notifications may be turned off.</string>
     <string name="nudge_time_off">Next step: check your time-off balance and pick a date.</string>
 
     <!-- Check-in -->
@@ -105,6 +112,20 @@
     <string name="checkin_lunch_helper">Optional. It helps the What if tool learn from your own days.</string>
     <string name="checkin_no">No</string>
     <string name="checkin_didnt_work">Didn\'t work yesterday</string>
+    <!-- Nurse Burnout Guard: step 5 of 6. -->
+    <string name="checkin_shift_title">Yesterday\'s shift</string>
+    <string name="checkin_shift_question">Did you work a shift yesterday?</string>
+    <string name="checkin_shift_off">Day off</string>
+    <string name="checkin_shift_day">Day shift</string>
+    <string name="checkin_shift_evening">Evening shift</string>
+    <string name="checkin_shift_night">Night shift</string>
+    <string name="checkin_shift_length_question">How long was it?</string>
+    <string name="checkin_shift_helper">Optional. They help the app notice runs of long shifts and missed breaks.</string>
+    <string name="checkin_shift_length_8">8 hours or less</string>
+    <string name="checkin_shift_length_10">About 10 hours</string>
+    <string name="checkin_shift_length_12">12 hours or more</string>
+    <string name="checkin_meal_break_question">Did you get a real meal break?</string>
+    <string name="checkin_stayed_late_question">Did you stay late?</string>
 
     <!-- Breathing -->
     <string name="breathing_get_comfortable">Get comfortable</string>
@@ -153,6 +174,18 @@
         <item quantity="one">Low energy for %d day in a row.</item>
         <item quantity="other">Low energy for %d days in a row.</item>
     </plurals>
+    <plurals name="pattern_night_run">
+        <item quantity="one">%d night shift in a row.</item>
+        <item quantity="other">%d night shifts in a row.</item>
+    </plurals>
+    <plurals name="pattern_missed_breaks">
+        <item quantity="one">Meal break missed on %1$d of your last %2$d shift.</item>
+        <item quantity="other">Meal break missed on %1$d of your last %2$d shifts.</item>
+    </plurals>
+    <plurals name="pattern_long_shifts">
+        <item quantity="one">%d shift of 12 hours or more this week.</item>
+        <item quantity="other">%d shifts of 12 hours or more this week.</item>
+    </plurals>
     <string name="pattern_improving">Mornings have been getting lighter this week.</string>
     <string name="pattern_steady">Nothing stands out. Things look steady.</string>
 
@@ -172,6 +205,10 @@
     <string name="week_review_downtime">Days with real downtime: %1$d of %2$d</string>
     <!-- PRODUCT-v3 wording, the same on iOS: always "days answered". -->
     <string name="week_review_lunch" tools:ignore="PluralsCandidate">Lunch breaks: %1$d of %2$d days answered</string>
+    <!-- Nurse Burnout Guard. The same wording on iOS. -->
+    <string name="week_review_shifts_nurse">Shifts worked: %1$d (nights: %2$d, 12 hours or more: %3$d)</string>
+    <string name="week_review_stayed_late_nurse" tools:ignore="PluralsCandidate">Stayed late: %1$d of %2$d shifts</string>
+    <string name="week_review_lunch_nurse" tools:ignore="PluralsCandidate">Meal breaks: %1$d of %2$d shifts answered</string>
     <string name="week_review_breathing">Breathing sessions: %1$d</string>
     <string name="week_review_lightest">Lightest day: %1$s</string>
     <string name="week_review_toughest">Toughest day: %1$s</string>
@@ -180,6 +217,7 @@
     <string name="week_review_focus_downtime">Plan one evening with work properly switched off.</string>
     <string name="week_review_focus_sleep">Protect a wind-down time before bed on a few nights.</string>
     <string name="week_review_focus_lunch">Take a real lunch break on two more days.</string>
+    <string name="week_review_focus_lunch_nurse">Take a real meal break on two more shifts.</string>
     <string name="week_review_focus_keep_going">Keep doing what\'s working, and notice what that is.</string>
 
     <!-- Outlook -->
@@ -229,16 +267,20 @@
     <!-- What if -->
     <string name="whatif_title">What if</string>
     <string name="whatif_lunch">Take a real lunch break</string>
+    <string name="whatif_lunch_nurse">Take a real meal break</string>
     <string name="whatif_downtime">Get real downtime more evenings</string>
     <string name="whatif_sleep">Sleep a little better</string>
     <string name="whatif_breathing">A minute of slow breathing</string>
     <string name="whatif_lunch_description">Step away from work for a real lunch break.</string>
+    <string name="whatif_lunch_description_nurse">Step away from the unit for a real meal break on shift.</string>
     <string name="whatif_downtime_description">Have an evening with work properly switched off.</string>
     <string name="whatif_sleep_one_point">Rate your sleep one point better on the 1 to 5 scale.</string>
     <string name="whatif_sleep_little">Rate your sleep a little better on the 1 to 5 scale.</string>
     <string name="whatif_breathing_description">Finish the one-minute breathing exercise.</string>
     <string name="whatif_days_now">Days a week now</string>
     <string name="whatif_days_aim">Days a week you\'d aim for</string>
+    <string name="whatif_shifts_now_nurse">Shifts a week with a break now</string>
+    <string name="whatif_shifts_aim_nurse">Shifts a week you\'d aim for</string>
     <string name="whatif_decrease">Fewer: %1$s</string>
     <string name="whatif_increase">More: %1$s</string>
     <string name="whatif_average_now">Your average strain over your last 30 days of check-ins: %1$d.</string>
@@ -272,6 +314,7 @@
     <string name="library_articles">Articles</string>
     <string name="topic_definition">What burnout is</string>
     <string name="topic_prevalence">How common it is</string>
+    <string name="topic_shifts">Shifts and staffing</string>
     <string name="topic_sleep">Sleep</string>
     <string name="topic_breaks">Breaks</string>
     <string name="topic_recovery">Time off and recovery</string>
@@ -284,10 +327,11 @@
 
     <!-- Sources -->
     <string name="sources_title">Sources</string>
-    <string name="sources_header">Every number in this app comes from a published source that was read and checked on %1$s.</string>
+    <!-- Sources were checked on different days, so each entry names where it was read and the header gives the latest check. -->
+    <string name="sources_header">Every number in this app comes from a published source that was read and checked. Last checked %1$s.</string>
     <string name="sources_studied">Who was studied: %1$s</string>
     <string name="sources_design">Type of study: %1$s</string>
-    <string name="sources_read_in">Read in: %1$s</string>
+    <string name="sources_read_in">Read in: %1$s.</string>
     <string name="sources_open">Open the source</string>
     <string name="sources_open_cd">Open the source for %1$s in your browser</string>
 
@@ -410,6 +454,8 @@
     <string name="notification_morning_body">Five quick questions. About a minute.</string>
     <string name="notification_lunch_title">Lunch break</string>
     <string name="notification_lunch_body">Time to step away for a few minutes.</string>
+    <string name="notification_break_title">Time for a break</string>
+    <string name="notification_break_body">If you can, step away for a few minutes: food, water, a breath.</string>
     <string name="notification_recap_title">Your week in review</string>
     <string name="notification_recap_body">See how your week went in Trends.</string>
     <string name="notification_trial_title">Your free trial ends in 2 days</string>

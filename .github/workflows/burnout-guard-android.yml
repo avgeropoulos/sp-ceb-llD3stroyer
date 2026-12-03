@@ -38,31 +38,50 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Give this build a higher number than the last one
         run: echo "BG_VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))" >> "$GITHUB_ENV"
-      - name: Tests, build and lint
-        run: ./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --console=plain
-      - name: Prepare the test build and its update notice
+      # Two apps from one codebase: Burnout Guard (general flavor) and Nurse Burnout
+      # Guard (nurse flavor). The general flavor runs every app test; the nurse
+      # flavor runs its own tests (app/src/testNurse), which the build limits it to.
+      - name: Tests, build and lint (both apps)
+        run: >-
+          ./gradlew :core:test
+          :app:testGeneralDebugUnitTest :app:testNurseDebugUnitTest
+          :app:assembleGeneralDebug :app:assembleNurseDebug
+          :app:lintGeneralDebug :app:lintNurseDebug
+          --console=plain
+      - name: Prepare the test builds and their update notices
         run: |
-          mkdir -p ../../out
-          cp app/build/outputs/apk/debug/app-debug.apk ../../out/BurnoutGuard-test.apk
-          SHA=$(sha256sum ../../out/BurnoutGuard-test.apk | cut -d' ' -f1)
+          mkdir -p ../../out/general ../../out/nurse
+          cp app/build/outputs/apk/general/debug/app-general-debug.apk ../../out/general/BurnoutGuard-test.apk
+          cp app/build/outputs/apk/nurse/debug/app-nurse-debug.apk ../../out/nurse/NurseBurnoutGuard-test.apk
           NOTES=$(git log -1 --format=%s | head -c 200)
-          python3 - "$SHA" "$NOTES" <<'PY'
-          import json, os, sys
-          base = "https://github.com/" + os.environ["GITHUB_REPOSITORY"] + "/releases/download/burnout-guard-android-test/"
-          json.dump({
-              "versionCode": int(os.environ["BG_VERSION_CODE"]),
-              "versionName": "1.0",
-              "apkUrl": base + "BurnoutGuard-test.apk",
-              "sha256": sys.argv[1],
-              "notes": sys.argv[2],
-          }, open("../../out/update.json", "w"), indent=1)
+          # Each app's update.json points at the APK on its own release.
+          python3 - "$NOTES" <<'PY'
+          import hashlib, json, os, sys
+          for folder, tag, apk in [
+              ("general", "burnout-guard-android-test", "BurnoutGuard-test.apk"),
+              ("nurse", "nurse-burnout-guard-android-test", "NurseBurnoutGuard-test.apk"),
+          ]:
+              path = os.path.join("../../out", folder)
+              sha = hashlib.sha256(open(os.path.join(path, apk), "rb").read()).hexdigest()
+              base = "https://github.com/" + os.environ["GITHUB_REPOSITORY"] + "/releases/download/" + tag + "/"
+              json.dump({
+                  "versionCode": int(os.environ["BG_VERSION_CODE"]),
+                  "versionName": "1.0",
+                  "apkUrl": base + apk,
+                  "sha256": sha,
+                  "notes": sys.argv[1],
+              }, open(os.path.join(path, "update.json"), "w"), indent=1)
           PY
-          cat ../../out/update.json
+          cat ../../out/general/update.json ../../out/nurse/update.json
       - uses: actions/upload-artifact@v4
         with:
           name: BurnoutGuard-test-apk
-          path: out/BurnoutGuard-test.apk
-      - name: Publish the test build (installed test apps update from here)
+          path: out/general/BurnoutGuard-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NurseBurnoutGuard-test-apk
+          path: out/nurse/NurseBurnoutGuard-test.apk
+      - name: Publish the Burnout Guard test build (installed test apps update from here)
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
@@ -76,5 +95,21 @@ jobs:
 
             Built from ${{ github.sha }} on ${{ github.ref_name }}.
           files: |
-            out/BurnoutGuard-test.apk
-            out/update.json
+            out/general/BurnoutGuard-test.apk
+            out/general/update.json
+      - name: Publish the Nurse Burnout Guard test build (installed test apps update from here)
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: nurse-burnout-guard-android-test
+          name: "Nurse Burnout Guard - Android test build"
+          prerelease: true
+          make_latest: false
+          body: |
+            Test build of Nurse Burnout Guard for Android. Install NurseBurnoutGuard-test.apk once;
+            after that the app updates itself (Today shows "Test build N is ready to install").
+
+            Built from ${{ github.sha }} on ${{ github.ref_name }}.
+          files: |
+            out/nurse/NurseBurnoutGuard-test.apk
+            out/nurse/update.json

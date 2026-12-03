@@ -21,6 +21,23 @@ enum class BodySignal(val rawValue: String, val label: String) {
     }
 }
 
+/** Yesterday's shift (Nurse Burnout Guard asks; Burnout Guard leaves it empty). */
+enum class ShiftType(val rawValue: String) {
+    OFF("off"), DAY("day"), EVENING("evening"), NIGHT("night");
+
+    companion object {
+        fun fromRawValue(raw: String?): ShiftType? = entries.firstOrNull { it.rawValue == raw }
+    }
+}
+
+enum class ShiftLength(val rawValue: String) {
+    UP_TO_8("upTo8"), ABOUT_10("about10"), TWELVE_PLUS("twelvePlus");
+
+    companion object {
+        fun fromRawValue(raw: String?): ShiftLength? = entries.firstOrNull { it.rawValue == raw }
+    }
+}
+
 /**
  * One morning check-in: five quick answers.
  *
@@ -38,7 +55,15 @@ class CheckIn(
     val recordedAt: Instant = Instant.now(),
     /** Did the user take a real lunch break yesterday? Null when not answered. Optional. */
     val tookLunchBreak: Boolean? = null,
+    /** Yesterday's shift, if the user worked one (nurse edition). Null when not asked. */
+    val shift: ShiftType? = null,
+    val shiftLength: ShiftLength? = null,
+    /** Did the user stay past the end of the shift? Null when not answered. */
+    val stayedLate: Boolean? = null,
 ) {
+    /** True when yesterday was a working shift (not a day off, and answered). */
+    val workedShift: Boolean get() = shift != null && shift != ShiftType.OFF
+
     /** 1 (very poor) ... 5 (great) */
     val sleep: Int = clamp(sleep)
 
@@ -83,7 +108,10 @@ class CheckIn(
         hadDowntime: Boolean = this.hadDowntime,
         recordedAt: Instant = this.recordedAt,
         tookLunchBreak: Boolean? = this.tookLunchBreak,
-    ): CheckIn = CheckIn(day, sleep, energy, mood, bodySignals, hadDowntime, recordedAt, tookLunchBreak)
+        shift: ShiftType? = this.shift,
+        shiftLength: ShiftLength? = this.shiftLength,
+        stayedLate: Boolean? = this.stayedLate,
+    ): CheckIn = CheckIn(day, sleep, energy, mood, bodySignals, hadDowntime, recordedAt, tookLunchBreak, shift, shiftLength, stayedLate)
 
     override fun equals(other: Any?): Boolean =
         other is CheckIn &&
@@ -94,7 +122,10 @@ class CheckIn(
             bodySignals == other.bodySignals &&
             hadDowntime == other.hadDowntime &&
             recordedAt == other.recordedAt &&
-            tookLunchBreak == other.tookLunchBreak
+            tookLunchBreak == other.tookLunchBreak &&
+            shift == other.shift &&
+            shiftLength == other.shiftLength &&
+            stayedLate == other.stayedLate
 
     override fun hashCode(): Int {
         var result = day.hashCode()
@@ -105,12 +136,16 @@ class CheckIn(
         result = 31 * result + hadDowntime.hashCode()
         result = 31 * result + recordedAt.hashCode()
         result = 31 * result + tookLunchBreak.hashCode()
+        result = 31 * result + shift.hashCode()
+        result = 31 * result + shiftLength.hashCode()
+        result = 31 * result + stayedLate.hashCode()
         return result
     }
 
     override fun toString(): String =
         "CheckIn(day=$day, sleep=$sleep, energy=$energy, mood=$mood, bodySignals=$bodySignals, " +
-            "hadDowntime=$hadDowntime, recordedAt=$recordedAt, tookLunchBreak=$tookLunchBreak)"
+            "hadDowntime=$hadDowntime, recordedAt=$recordedAt, tookLunchBreak=$tookLunchBreak, shift=$shift, " +
+            "shiftLength=$shiftLength, stayedLate=$stayedLate)"
 
     companion object {
         /** The range of every 1 to 5 answer. */

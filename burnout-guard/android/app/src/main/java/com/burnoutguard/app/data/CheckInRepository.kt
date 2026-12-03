@@ -9,6 +9,8 @@ import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.Nudge
 import com.burnoutguard.core.NudgeAction
 import com.burnoutguard.core.NudgeEngine
+import com.burnoutguard.core.ShiftLength
+import com.burnoutguard.core.ShiftType
 import com.burnoutguard.core.StoredData
 import com.burnoutguard.core.TrendAnalyzer
 import java.time.Instant
@@ -102,6 +104,9 @@ internal fun CheckIn.toEntity(): CheckInEntity = CheckInEntity(
     hadDowntime = hadDowntime,
     recordedAt = recordedAt.toEpochMilli(),
     tookLunchBreak = tookLunchBreak,
+    shift = shift?.rawValue,
+    shiftLength = shiftLength?.rawValue,
+    stayedLate = stayedLate,
 )
 
 internal fun CheckInEntity.toCore(): CheckIn? {
@@ -115,6 +120,9 @@ internal fun CheckInEntity.toCore(): CheckIn? {
         hadDowntime = hadDowntime,
         recordedAt = Instant.ofEpochMilli(recordedAt),
         tookLunchBreak = tookLunchBreak,
+        shift = ShiftType.fromRawValue(shift),
+        shiftLength = ShiftLength.fromRawValue(shiftLength),
+        stayedLate = stayedLate,
     )
 }
 

@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.burnoutguard.app.AppEdition
 import com.burnoutguard.app.R
 import com.burnoutguard.app.ui.components.LinkButton
 import com.burnoutguard.app.ui.components.OptionRow
@@ -38,6 +39,8 @@ import com.burnoutguard.app.ui.components.SecondaryText
 import com.burnoutguard.app.ui.theme.Burnout
 import com.burnoutguard.core.BodySignal
 import com.burnoutguard.core.CheckIn
+import com.burnoutguard.core.ShiftLength
+import com.burnoutguard.core.ShiftType
 
 /** The answer to "And a real lunch break, away from work?". */
 enum class LunchAnswer { UNANSWERED, YES, NO, DIDNT_WORK }
@@ -49,20 +52,32 @@ data class CheckInAnswers(
     val mood: Int,
     val bodySignals: Set<BodySignal>,
     val hadDowntime: Boolean,
-    /** Null for "Didn't work yesterday" or no answer. */
+    /** Null for "Didn't work yesterday" or no answer. In Nurse Burnout Guard: the meal break on yesterday's shift. */
     val tookLunchBreak: Boolean?,
+    /** Nurse Burnout Guard only; null in Burnout Guard. */
+    val shift: ShiftType? = null,
+    /** Null for a day off or no answer. */
+    val shiftLength: ShiftLength? = null,
+    /** Null for a day off or no answer. */
+    val stayedLate: Boolean? = null,
 )
 
-private const val STEP_COUNT = 5
-
-/** The five morning questions, one per screen. Editing today's check-in starts from the saved answers. */
+/**
+ * The morning questions, one per screen. Editing today's check-in starts from the saved answers.
+ *
+ * Burnout Guard: five steps, the last with downtime and the optional lunch question.
+ * Nurse Burnout Guard ([nurse]): six steps. Step 5 is "Yesterday's shift"; step 6 asks
+ * only about downtime, because the meal break was asked on step 5 (docs/PRODUCT-nurse.md).
+ */
 @Composable
 fun CheckInFlowScreen(
     existing: CheckIn?,
     canCancel: Boolean,
     onCancel: () -> Unit,
+    nurse: Boolean = AppEdition.isNurse,
     onSave: (CheckInAnswers) -> Unit,
 ) {
+    val stepCount = if (nurse) 6 else 5
     var step by rememberSaveable { mutableIntStateOf(0) }
     var sleep by rememberSaveable { mutableStateOf(existing?.sleep) }
     var energy by rememberSaveable { mutableStateOf(existing?.energy) }
@@ -80,12 +95,18 @@ fun CheckInFlowScreen(
             }
         )
     }
+    // Nurse Burnout Guard: yesterday's shift. Raw values, so they survive a rotation.
+    var shift by rememberSaveable { mutableStateOf(existing?.shift?.rawValue) }
+    var shiftLength by rememberSaveable { mutableStateOf(existing?.shiftLength?.rawValue) }
+    var mealBreak by rememberSaveable { mutableStateOf(existing?.tookLunchBreak) }
+    var stayedLate by rememberSaveable { mutableStateOf(existing?.stayedLate) }
 
     val canAdvance = when (step) {
         0 -> sleep != null
         1 -> energy != null
         2 -> mood != null
         3 -> true
+        4 -> if (nurse) shift != null else downtime != null
         else -> downtime != null
     }
 
@@ -106,9 +127,9 @@ fun CheckInFlowScreen(
         if (step > 0 || canCancel) {
             LinkButton(stringResource(if (step == 0) R.string.cancel else R.string.back), ::goBack)
         }
-        val progressDescription = stringResource(R.string.checkin_progress, step + 1, STEP_COUNT)
+        val progressDescription = stringResource(R.string.checkin_progress, step + 1, stepCount)
         LinearProgressIndicator(
-            progress = { (step + 1).toFloat() / STEP_COUNT },
+            progress = { (step + 1).toFloat() / stepCount },
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = progressDescription },
             color = Burnout.colors.accent,
             trackColor = Burnout.colors.divider,
@@ -148,19 +169,47 @@ fun CheckInFlowScreen(
                         }
                     }
                 }
+                4 -> if (nurse) {
+                    ShiftStep(
+                        shift = ShiftType.fromRawValue(shift),
+                        onShift = { chosen ->
+                            shift = chosen.rawValue
+                            // A day off has no length, meal break or staying late.
+                            if (chosen == ShiftType.OFF) {
+                                shiftLength = null
+                                mealBreak = null
+                                stayedLate = null
+                            }
+                        },
+                        length = ShiftLength.fromRawValue(shiftLength),
+                        onLength = { shiftLength = it?.rawValue },
+                        mealBreak = mealBreak,
+                        onMealBreak = { mealBreak = it },
+                        stayedLate = stayedLate,
+                        onStayedLate = { stayedLate = it },
+                    )
+                } else {
+                    RecoveryStep(
+                        downtime = downtime,
+                        onDowntime = { downtime = it },
+                        lunch = lunch,
+                        onLunch = { lunch = it },
+                    )
+                }
                 else -> RecoveryStep(
                     downtime = downtime,
                     onDowntime = { downtime = it },
                     lunch = lunch,
                     onLunch = { lunch = it },
+                    showLunch = !nurse,
                 )
             }
         }
 
         PrimaryButton(
-            stringResource(if (step == STEP_COUNT - 1) R.string.checkin_save else R.string.next),
+            stringResource(if (step == stepCount - 1) R.string.checkin_save else R.string.next),
             onClick = {
-                if (step < STEP_COUNT - 1) {
+                if (step < stepCount - 1) {
                     step += 1
                 } else {
                     val s = sleep
@@ -168,17 +217,32 @@ fun CheckInFlowScreen(
                     val m = mood
                     val d = downtime
                     if (s != null && e != null && m != null && d != null) {
+                        val bodySignals = signals.mapNotNull(BodySignal::fromRawValue).toSet()
                         onSave(
-                            CheckInAnswers(
-                                sleep = s, energy = e, mood = m,
-                                bodySignals = signals.mapNotNull(BodySignal::fromRawValue).toSet(),
-                                hadDowntime = d,
-                                tookLunchBreak = when (lunch) {
-                                    LunchAnswer.YES -> true
-                                    LunchAnswer.NO -> false
-                                    LunchAnswer.DIDNT_WORK, LunchAnswer.UNANSWERED -> null
-                                },
-                            )
+                            if (nurse) {
+                                val worked = ShiftType.fromRawValue(shift)
+                                val onShift = worked != null && worked != ShiftType.OFF
+                                CheckInAnswers(
+                                    sleep = s, energy = e, mood = m,
+                                    bodySignals = bodySignals,
+                                    hadDowntime = d,
+                                    tookLunchBreak = if (onShift) mealBreak else null,
+                                    shift = worked,
+                                    shiftLength = if (onShift) ShiftLength.fromRawValue(shiftLength) else null,
+                                    stayedLate = if (onShift) stayedLate else null,
+                                )
+                            } else {
+                                CheckInAnswers(
+                                    sleep = s, energy = e, mood = m,
+                                    bodySignals = bodySignals,
+                                    hadDowntime = d,
+                                    tookLunchBreak = when (lunch) {
+                                        LunchAnswer.YES -> true
+                                        LunchAnswer.NO -> false
+                                        LunchAnswer.DIDNT_WORK, LunchAnswer.UNANSWERED -> null
+                                    },
+                                )
+                            }
                         )
                     }
                 }
@@ -208,13 +272,17 @@ private fun ColumnScope.ScaleQuestion(title: String, value: Int?, labels: List<I
     }
 }
 
-/** Screen 5: yesterday's downtime (required) and lunch break (optional). */
+/**
+ * The last screen: yesterday's downtime (required) and lunch break (optional).
+ * Nurse Burnout Guard leaves the lunch question out ([showLunch] false).
+ */
 @Composable
 private fun ColumnScope.RecoveryStep(
     downtime: Boolean?,
     onDowntime: (Boolean) -> Unit,
     lunch: LunchAnswer,
     onLunch: (LunchAnswer) -> Unit,
+    showLunch: Boolean = true,
 ) {
     QuestionTitle(stringResource(R.string.checkin_recovery_title))
     Text(
@@ -225,6 +293,7 @@ private fun ColumnScope.RecoveryStep(
     SecondaryText(stringResource(R.string.checkin_downtime_helper))
     OptionRow(stringResource(R.string.checkin_yes), downtime == true) { onDowntime(true) }
     OptionRow(stringResource(R.string.checkin_not_really), downtime == false) { onDowntime(false) }
+    if (!showLunch) return
 
     Text(
         stringResource(R.string.checkin_lunch_question),
@@ -238,4 +307,66 @@ private fun ColumnScope.RecoveryStep(
     OptionRow(stringResource(R.string.checkin_yes), lunch == LunchAnswer.YES) { toggle(LunchAnswer.YES) }
     OptionRow(stringResource(R.string.checkin_no), lunch == LunchAnswer.NO) { toggle(LunchAnswer.NO) }
     OptionRow(stringResource(R.string.checkin_didnt_work), lunch == LunchAnswer.DIDNT_WORK) { toggle(LunchAnswer.DIDNT_WORK) }
+}
+
+/**
+ * Nurse Burnout Guard, screen 5: "Yesterday's shift". The shift is required; once a
+ * shift was worked, three optional questions follow. Tapping a selected optional
+ * answer again clears it.
+ */
+@Composable
+private fun ColumnScope.ShiftStep(
+    shift: ShiftType?,
+    onShift: (ShiftType) -> Unit,
+    length: ShiftLength?,
+    onLength: (ShiftLength?) -> Unit,
+    mealBreak: Boolean?,
+    onMealBreak: (Boolean?) -> Unit,
+    stayedLate: Boolean?,
+    onStayedLate: (Boolean?) -> Unit,
+) {
+    QuestionTitle(stringResource(R.string.checkin_shift_title))
+    SubQuestion(stringResource(R.string.checkin_shift_question), first = true)
+    listOf(
+        ShiftType.OFF to R.string.checkin_shift_off,
+        ShiftType.DAY to R.string.checkin_shift_day,
+        ShiftType.EVENING to R.string.checkin_shift_evening,
+        ShiftType.NIGHT to R.string.checkin_shift_night,
+    ).forEach { (type, label) ->
+        OptionRow(stringResource(label), shift == type) { onShift(type) }
+    }
+    if (shift == null || shift == ShiftType.OFF) return
+
+    SubQuestion(stringResource(R.string.checkin_shift_length_question))
+    SecondaryText(stringResource(R.string.checkin_shift_helper))
+    listOf(
+        ShiftLength.UP_TO_8 to R.string.checkin_shift_length_8,
+        ShiftLength.ABOUT_10 to R.string.checkin_shift_length_10,
+        ShiftLength.TWELVE_PLUS to R.string.checkin_shift_length_12,
+    ).forEach { (value, label) ->
+        OptionRow(stringResource(label), length == value) { onLength(if (length == value) null else value) }
+    }
+
+    SubQuestion(stringResource(R.string.checkin_meal_break_question))
+    YesNo(mealBreak, onMealBreak)
+
+    SubQuestion(stringResource(R.string.checkin_stayed_late_question))
+    YesNo(stayedLate, onStayedLate)
+}
+
+@Composable
+private fun SubQuestion(text: String, first: Boolean = false) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        modifier = (if (first) Modifier else Modifier.padding(top = 12.dp)).heightIn(min = 24.dp),
+    )
+}
+
+/** An optional Yes / No: tapping the selected answer again clears it. */
+@Composable
+private fun YesNo(value: Boolean?, onChange: (Boolean?) -> Unit) {
+    OptionRow(stringResource(R.string.checkin_yes), value == true) { onChange(if (value == true) null else true) }
+    OptionRow(stringResource(R.string.checkin_no), value == false) { onChange(if (value == false) null else false) }
 }

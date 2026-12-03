@@ -8,11 +8,42 @@ same words and colours.
 Burnout Guard is general wellness education. It is not a medical device and
 does not diagnose, treat, cure, or prevent any medical condition.
 
+## Two apps from one codebase
+
+This folder builds two separate apps (Android "product flavors", dimension
+`edition`). Everything is shared except what `docs/PRODUCT-nurse.md` lists.
+
+| | Burnout Guard | Nurse Burnout Guard |
+| --- | --- | --- |
+| Flavor | `general` | `nurse` |
+| Application id (Play package name) | `com.burnoutguard.app` | `com.burnoutguard.nurse` |
+| Name on screen | Burnout Guard | Nurse Burnout Guard |
+| Launcher icon | shield and wave on teal | the same shield and wave on deep blue (`#2B5C8A`) |
+| Check-in | five steps | six steps (adds "Yesterday's shift") |
+| Content file | `content.json` | `content-nurse.json`, and its own update address |
+| Test builds release | `burnout-guard-android-test` | `nurse-burnout-guard-android-test` |
+
+The two can be installed side by side on one phone; they keep separate data.
+
+How it works: `BuildConfig.EDITION` (set per flavor in `app/build.gradle.kts`)
+is copied into `Edition.current` as the very first thing when the app process
+starts (`BurnoutGuardApplication`), before anything reads the content. That one
+switch picks the built-in content, the content update address and the nudge
+wording in `:core`. The app layer then shows the nurse screens where
+`AppEdition.isNurse` is true. Strings that contain the app's name are flavor
+resources in `app/src/nurse/res/values/strings.xml` (they replace the ones in
+`src/main`); the nurse launcher icon and widget preview are in `app/src/nurse/res`
+too. Nurse wording that is not about the name sits in `src/main` with a `_nurse`
+suffix.
+
 ## What the app does
 
 - **Morning check-in.** Five short screens: sleep, energy, mood, everyday body
   signals, and "Yesterday's recovery" (real downtime, plus an optional question
-  about a real lunch break).
+  about a real lunch break). Nurse Burnout Guard has six: the same first four,
+  then "Yesterday's shift" (day off, day, evening or night shift; if a shift was
+  worked, optional questions on its length, a real meal break and staying late),
+  then "Yesterday's recovery" with only the downtime question.
 - **Today.** The day's one gentle nudge (a breathing exercise, a 12:30 lunch
   reminder, a suggestion to plan time off), a summary of this morning's answers,
   the check-in streak, and how many more check-ins until the Outlook appears.
@@ -65,27 +96,42 @@ does not diagnose, treat, cure, or prevent any medical condition.
   `3-what-if-lunch.png`, `4-trends.png`, `5-library.png`, `6-week-review.png`.
   They are drawn by `StoreScreenshotTest` every time the app tests run, so they
   follow the current screens. Upload them as phone screenshots on the main
-  store listing in Play Console. (`store/widget-preview-light.png` and
-  `-dark.png` show the widget as the widget picker does; they are not store
-  screenshots.)
+  store listing in Play Console. Nurse Burnout Guard's six are in
+  `store/screenshots/nurse/` (same names, nurse sample data with shift answers),
+  drawn by `NurseStoreScreenshotTest` when the nurse tests run; upload those to
+  the Nurse Burnout Guard listing. (`store/widget-preview-light.png` and
+  `-dark.png`, and `widget-preview-nurse-*.png` for the nurse app, show the widget
+  as the widget picker does; they are not store screenshots.)
 - **Release signing.** When the environment variables
   `BG_UPLOAD_KEYSTORE_FILE`, `BG_UPLOAD_KEYSTORE_PASSWORD`,
   `BG_UPLOAD_KEY_ALIAS` and `BG_UPLOAD_KEY_PASSWORD` are all set,
-  `./gradlew :app:bundleRelease` signs
-  `app/build/outputs/bundle/release/app-release.aab` with your upload key.
-  Without them the release bundle is built unsigned, as before. Test builds keep
+  `./gradlew :app:bundleGeneralRelease :app:bundleNurseRelease` signs
+  `app/build/outputs/bundle/generalRelease/app-general-release.aab` (Burnout
+  Guard) and `app/build/outputs/bundle/nurseRelease/app-nurse-release.aab`
+  (Nurse Burnout Guard) with your upload key. Without them the release bundles
+  are built unsigned, as before. Both apps use the same four variables; Google
+  Play accepts the same upload key for more than one app. Test builds keep
   using the committed test key.
 
 ## Test builds that update themselves
 
-Every push builds a test version and publishes it on the GitHub release
-"burnout-guard-android-test" (in the repository's Releases list). Install
-`BurnoutGuard-test.apk` from there once. After that:
+Every push builds a test version of each app and publishes it on its own
+GitHub release (in the repository's Releases list):
+
+- Burnout Guard: release "burnout-guard-android-test",
+  https://github.com/avgeropoulos/sp-ceb-llD3stroyer/releases/tag/burnout-guard-android-test
+  (install `BurnoutGuard-test.apk`).
+- Nurse Burnout Guard: release "nurse-burnout-guard-android-test",
+  https://github.com/avgeropoulos/sp-ceb-llD3stroyer/releases/tag/nurse-burnout-guard-android-test
+  (install `NurseBurnoutGuard-test.apk`).
+
+Each release has its own `update.json`, and each app only looks at its own.
+Install the APK once. After that:
 
 - When a newer test build is published, Today shows "Test build N is ready to
   install." Tap **Update**. The app downloads it, checks it, and opens Android's
   installer. Your check-ins and settings are kept.
-- The first time, Android asks you to allow Burnout Guard to install apps. Turn
+- The first time, Android asks you to allow the app to install apps. Turn
   the switch on, come back, and tap Update again.
 - Settings > About shows the test build number and has "Check for app update".
 
@@ -102,7 +148,11 @@ updates through Google Play, as Google requires.
 3. Plug in an Android phone with USB debugging turned on, or create an emulator
    in **Device Manager** (pick one with the Play Store if you want to try
    subscriptions).
-4. Choose the **app** configuration at the top and press the green Run button.
+4. Pick which app to build: open **View > Tool Windows > Build Variants** and,
+   for the `:app` module, choose **generalDebug** (Burnout Guard) or
+   **nurseDebug** (Nurse Burnout Guard). The `release` variants are for Google
+   Play.
+5. Choose the **app** configuration at the top and press the green Run button.
 
 On a debug build, the paywall has a "Continue without subscribing (debug builds
 only)" link so you can look around before Play Console is set up. It does not
@@ -134,7 +184,33 @@ the user can still use, so people who already had a trial see "Subscribe"
 instead of "Start 7-day free trial".
 
 The package name is `com.burnoutguard.app`. If you register a different one,
-change `applicationId` in `app/build.gradle.kts`.
+change `applicationId` of the `general` flavor in `app/build.gradle.kts`.
+
+### The second app: Nurse Burnout Guard
+
+Nurse Burnout Guard is a separate app in Play Console with its own listing,
+reviews and subscribers. Set it up the same way:
+
+1. **Create app** in Play Console. Name "Nurse Burnout Guard", package name
+   `com.burnoutguard.nurse` (it is fixed once the first bundle is uploaded;
+   if you need another, change `applicationId` of the `nurse` flavor).
+2. Upload `app-nurse-release.aab` (from `./gradlew :app:bundleNurseRelease`)
+   to an internal testing track. You can use the same upload key as Burnout
+   Guard; Play App Signing gives each app its own app signing key.
+3. **The subscription:** exactly as in step 1 above, in this app: product ID
+   `burnout_guard_premium`, base plans `monthly` ($9.99) and `yearly` ($99.00),
+   each with a 7-day free trial offer for new customers. Product IDs belong to
+   one app, so the same ID is fine.
+4. **Store listing:** use `store/screenshots/nurse/`, and put this sentence in
+   the full description:
+
+   > Nurse Burnout Guard is not a medical device and does not diagnose, treat, cure, or prevent any medical condition.
+
+5. **Health apps declaration, Data safety, content rating, target audience,
+   privacy policy:** the same answers as Burnout Guard (steps 3 to 5 below).
+   The nurse app has exactly the same permissions and sends the same nothing;
+   it downloads its own public content file
+   (`.../content/nurse/v1/content.json`) instead of Burnout Guard's.
 
 ### 2. Store listing
 
@@ -215,8 +291,14 @@ Fill these in as usual. The privacy policy URL must be the real one (see below).
 From this `android` folder:
 
 ```
-./gradlew :core:test :app:testDebugUnitTest
+./gradlew :core:test :app:testGeneralDebugUnitTest :app:testNurseDebugUnitTest
 ```
+
+`testGeneralDebugUnitTest` runs every app test in `app/src/test` and
+`app/src/testGeneral` with Burnout Guard. `testNurseDebugUnitTest` runs only the
+nurse tests in `app/src/testNurse` (package `com.burnoutguard.app.nurse`), with
+Nurse Burnout Guard: the build limits it to that package because the shared tests
+check Burnout Guard's wording.
 
 Or in Android Studio, right-click `app/src/test` and choose **Run Tests**.
 The app tests run on your computer (Robolectric); no phone is needed. They cover
@@ -224,7 +306,10 @@ the storage rules (one check-in and one nudge per day, the breathing log,
 delete all, export), reminder times across daylight-saving changes, the lunch
 reminder cut-off, the check-in screens, signed content downloads (with the TEST
 key in `../evidence/golden/content`), the once-a-day check limit, and the
-fallback update banner.
+fallback update banner, the database migration from version 1 (a real version 1
+database with a check-in is opened by the current app and checked), and the
+break reminder. The nurse tests cover start-up (the nurse content is in use),
+the six-step check-in, and the nurse wording on each screen.
 
 In-app updates can only be tried for real with a build installed from Google
 Play (Play Console's internal app sharing or an internal testing track).
@@ -232,7 +317,10 @@ Play (Play Console's internal app sharing or an internal testing track).
 To check everything the way it was checked before handover:
 
 ```
-./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug :app:bundleRelease :app:lintDebug
+./gradlew :core:test :app:testGeneralDebugUnitTest :app:testNurseDebugUnitTest \
+  :app:assembleGeneralDebug :app:assembleNurseDebug \
+  :app:bundleGeneralRelease :app:bundleNurseRelease \
+  :app:lintGeneralDebug :app:lintNurseDebug
 ```
 
 ## Where things are
@@ -247,6 +335,8 @@ To check everything the way it was checked before handover:
 | `app/src/main/java/com/burnoutguard/app/updates/` | Google Play in-app updates, with the content file's version info as a fallback. |
 | `app/src/main/java/com/burnoutguard/app/ui/` | The screens (Jetpack Compose). |
 | `app/src/main/java/com/burnoutguard/app/widget/` | The home-screen widget (Jetpack Glance) and its after-midnight redraw. |
-| `store/screenshots/` | Google Play phone screenshots, drawn by `StoreScreenshotTest`. |
+| `store/screenshots/` | Google Play phone screenshots, drawn by `StoreScreenshotTest`; `nurse/` holds Nurse Burnout Guard's. |
+| `app/src/nurse/` | What only Nurse Burnout Guard has: its name strings, launcher icon colours and widget preview. |
+| `app/src/testNurse/`, `app/src/testGeneral/` | Tests that run only with one app. |
 | `app/src/main/res/values/strings.xml` | Every piece of text shown in the app. |
-| `app/schemas/` | Database schema history. Keep these files; they are needed for future updates. |
+| `app/schemas/` | Database schema history (version 1, and version 2 with the optional shift answers). Keep these files; they are needed for future updates and the migration test. |

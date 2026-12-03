@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.burnoutguard.app.AppEdition
 import com.burnoutguard.app.R
 import com.burnoutguard.app.ui.components.AppScreen
 import com.burnoutguard.app.ui.components.BgCard
@@ -74,22 +75,18 @@ fun OutlookScreen(
     onHowItWorks: () -> Unit,
     onOpenWhatIf: (WhatIfKind) -> Unit,
     onOpenSource: (String) -> Unit,
+    nurse: Boolean = AppEdition.isNurse,
 ) {
     AppScreen(title = stringResource(R.string.tab_outlook)) {
         SectionTitle(stringResource(R.string.outlook_week_ahead))
         WeekAheadCard(outlook, onHowItWorks)
 
         SectionTitle(stringResource(R.string.whatif_title), Modifier.padding(top = 8.dp))
-        listOf(
-            WhatIfKind.LUNCH to R.string.whatif_lunch,
-            WhatIfKind.DOWNTIME to R.string.whatif_downtime,
-            WhatIfKind.SLEEP to R.string.whatif_sleep,
-            WhatIfKind.BREATHING to R.string.whatif_breathing,
-        ).forEach { (kind, title) ->
-            WhatIfCard(stringResource(title)) { onOpenWhatIf(kind) }
+        listOf(WhatIfKind.LUNCH, WhatIfKind.DOWNTIME, WhatIfKind.SLEEP, WhatIfKind.BREATHING).forEach { kind ->
+            WhatIfCard(stringResource(whatIfTitle(kind, nurse))) { onOpenWhatIf(kind) }
         }
 
-        CareersSection(savedField, onOpenSource)
+        CareersSection(savedField, onOpenSource, nurse)
         WellnessDisclaimer()
     }
 }
@@ -311,28 +308,32 @@ fun HowItWorksScreen(onBack: () -> Unit) {
 /** Findings about groups of people from published studies. No calculation of any kind. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CareersSection(savedField: String, onOpenSource: (String) -> Unit) {
+private fun CareersSection(savedField: String, onOpenSource: (String) -> Unit, nurse: Boolean) {
     val initial = ProfessionalField.fromRawValue(savedField) ?: ProfessionalField.OTHER
     var field by rememberSaveable(savedField) { mutableStateOf(initial) }
 
     SectionTitle(stringResource(R.string.careers_title), Modifier.padding(top = 8.dp))
     BgCard {
         SecondaryText(stringResource(R.string.careers_intro))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ProfessionalField.entries.forEach { option ->
-                FilterChip(
-                    selected = option == field,
-                    onClick = { field = option },
-                    label = { Text(option.rawValue) },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = Burnout.colors.accent.copy(alpha = 0.18f),
-                        selectedLabelColor = Burnout.colors.text,
-                    ),
-                )
+        // Nurse Burnout Guard: no field picker, always the Nursing findings.
+        if (!nurse) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ProfessionalField.entries.forEach { option ->
+                    FilterChip(
+                        selected = option == field,
+                        onClick = { field = option },
+                        label = { Text(option.rawValue) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Burnout.colors.accent.copy(alpha = 0.18f),
+                            selectedLabelColor = Burnout.colors.text,
+                        ),
+                    )
+                }
             }
         }
-        EvidenceList(EvidenceLibrary.forField(field.rawValue, "career"), onOpenSource)
+        val shown = if (nurse) ProfessionalField.NURSING else field
+        EvidenceList(EvidenceLibrary.forField(shown.rawValue, "career"), onOpenSource)
     }
 }
 

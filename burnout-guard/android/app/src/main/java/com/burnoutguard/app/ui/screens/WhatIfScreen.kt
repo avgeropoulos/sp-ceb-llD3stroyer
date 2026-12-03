@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.burnoutguard.app.AppEdition
 import com.burnoutguard.app.DayChoice
 import com.burnoutguard.app.R
 import com.burnoutguard.app.ui.components.AppScreen
@@ -36,8 +37,8 @@ import com.burnoutguard.core.WhatIfKind
 import com.burnoutguard.core.WhatIfSource
 import kotlin.math.min
 
-fun whatIfTitle(kind: WhatIfKind): Int = when (kind) {
-    WhatIfKind.LUNCH -> R.string.whatif_lunch
+fun whatIfTitle(kind: WhatIfKind, nurse: Boolean = AppEdition.isNurse): Int = when (kind) {
+    WhatIfKind.LUNCH -> if (nurse) R.string.whatif_lunch_nurse else R.string.whatif_lunch
     WhatIfKind.DOWNTIME -> R.string.whatif_downtime
     WhatIfKind.SLEEP -> R.string.whatif_sleep
     WhatIfKind.BREATHING -> R.string.whatif_breathing
@@ -59,12 +60,15 @@ fun WhatIfScreen(
     onTargetChange: (value: Int, currentShown: Int) -> Unit,
     onOpenSource: (String) -> Unit,
     onBack: () -> Unit,
+    nurse: Boolean = AppEdition.isNurse,
 ) {
-    AppScreen(title = stringResource(whatIfTitle(kind)), onBack = onBack) {
+    AppScreen(title = stringResource(whatIfTitle(kind, nurse)), onBack = onBack) {
         val ready = result as? WhatIf.Ready
         Text(
             when (kind) {
-                WhatIfKind.LUNCH -> stringResource(R.string.whatif_lunch_description)
+                WhatIfKind.LUNCH -> stringResource(
+                    if (nurse) R.string.whatif_lunch_description_nurse else R.string.whatif_lunch_description
+                )
                 WhatIfKind.DOWNTIME -> stringResource(R.string.whatif_downtime_description)
                 WhatIfKind.BREATHING -> stringResource(R.string.whatif_breathing_description)
                 WhatIfKind.SLEEP -> stringResource(
@@ -78,9 +82,17 @@ fun WhatIfScreen(
         if (kind != WhatIfKind.SLEEP && (ready != null || result == WhatIf.AlreadyEveryDay)) {
             val current = choice.current ?: ready?.currentDays ?: ready?.defaultCurrentDays ?: 7
             val target = (choice.target ?: ready?.targetDays ?: min(7, current + 2)).coerceAtLeast(current)
+            // Nurse Burnout Guard counts meal breaks by shift, not by day.
+            val byShift = nurse && kind == WhatIfKind.LUNCH
             BgCard {
-                Stepper(stringResource(R.string.whatif_days_now), current, 0..7) { onCurrentChange(it) }
-                Stepper(stringResource(R.string.whatif_days_aim), target, current..7) { onTargetChange(it, current) }
+                Stepper(
+                    stringResource(if (byShift) R.string.whatif_shifts_now_nurse else R.string.whatif_days_now),
+                    current, 0..7,
+                ) { onCurrentChange(it) }
+                Stepper(
+                    stringResource(if (byShift) R.string.whatif_shifts_aim_nurse else R.string.whatif_days_aim),
+                    target, current..7,
+                ) { onTargetChange(it, current) }
             }
         }
 

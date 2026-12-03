@@ -15,6 +15,8 @@ enum class ReminderKind(val workName: String, val notificationId: Int) {
     LUNCH("lunch-break", 2),
     WEEKLY_RECAP("weekly-recap", 3),
     TRIAL_ENDING("trial-ending", 4),
+    /** Nurse Burnout Guard: "Remind me in 4 hours" on a break nudge. */
+    BREAK("break-reminder", 5),
 }
 
 /**
@@ -52,6 +54,19 @@ class ReminderScheduler(
         if (!canPostNotifications()) return false
         enqueue(ReminderKind.LUNCH, now, lunch, ExistingWorkPolicy.REPLACE)
         return true
+    }
+
+    /**
+     * Nurse Burnout Guard: one reminder [ReminderTimes.BREAK_DELAY] from now, on the
+     * same channel as the other reminders. A second tap replaces the first. Returns
+     * when it will fire, or null (and schedules nothing) if notifications aren't allowed.
+     */
+    fun scheduleBreakReminder(): ZonedDateTime? {
+        if (!canPostNotifications()) return null
+        val now = now()
+        val target = ReminderTimes.breakReminder(now)
+        enqueue(ReminderKind.BREAK, now, target, ExistingWorkPolicy.REPLACE)
+        return target
     }
 
     fun scheduleWeeklyRecap(policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {

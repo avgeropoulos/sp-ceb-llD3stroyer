@@ -32,7 +32,7 @@ class AppContainer(context: Context) {
 
     val database: BurnoutGuardDatabase by lazy { BurnoutGuardDatabase.create(appContext) }
     val checkInRepository: CheckInRepository by lazy { CheckInRepository(database) }
-    val settingsRepository: SettingsRepository by lazy { SettingsRepository(appContext.settingsDataStore) }
+    val settingsRepository: SettingsRepository by lazy { SettingsRepository(appContext.settingsDataStore, AppEdition.defaultProfessionalField) }
     val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(appContext) }
 
     val subscriptionManager: SubscriptionManager by lazy {

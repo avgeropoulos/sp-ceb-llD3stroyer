@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.burnoutguard.app.AppEdition
 import com.burnoutguard.app.R
 import com.burnoutguard.app.ui.components.AppScreen
 import com.burnoutguard.app.ui.components.BgCard
@@ -47,12 +48,12 @@ fun WeekReview.headlineText(): String = stringResource(
 )
 
 @Composable
-fun WeekReview.focusText(): String = stringResource(
+fun WeekReview.focusText(nurse: Boolean = AppEdition.isNurse): String = stringResource(
     when (focus) {
         WeekReview.Focus.CHECK_IN -> R.string.week_review_focus_check_in
         WeekReview.Focus.DOWNTIME -> R.string.week_review_focus_downtime
         WeekReview.Focus.SLEEP -> R.string.week_review_focus_sleep
-        WeekReview.Focus.LUNCH -> R.string.week_review_focus_lunch
+        WeekReview.Focus.LUNCH -> if (nurse) R.string.week_review_focus_lunch_nurse else R.string.week_review_focus_lunch
         WeekReview.Focus.KEEP_GOING -> R.string.week_review_focus_keep_going
     },
 )
@@ -80,7 +81,7 @@ fun WeekReviewCard(review: WeekReview, onOpen: () -> Unit, modifier: Modifier = 
 
 /** PRODUCT-v3 "Week in review": the last 7 days compared with the 7 before. */
 @Composable
-fun WeekReviewScreen(review: WeekReview, onBack: () -> Unit) {
+fun WeekReviewScreen(review: WeekReview, onBack: () -> Unit, nurse: Boolean = AppEdition.isNurse) {
     AppScreen(title = stringResource(R.string.week_review_title), onBack = onBack) {
         Column {
             SecondaryText(review.rangeText())
@@ -93,22 +94,29 @@ fun WeekReviewScreen(review: WeekReview, onBack: () -> Unit) {
         }
 
         BgCard(spacing = 10) {
-            for (row in review.rows()) Text(row, style = MaterialTheme.typography.bodyMedium)
+            for (row in review.rows(nurse)) Text(row, style = MaterialTheme.typography.bodyMedium)
         }
 
         BgCard(spacing = 8) {
             SectionTitle(stringResource(R.string.week_review_next_week))
-            Text(review.focusText(), style = MaterialTheme.typography.bodyLarge)
+            Text(review.focusText(nurse), style = MaterialTheme.typography.bodyLarge)
         }
 
         WellnessDisclaimer()
     }
 }
 
-/** The rows in PRODUCT-v3 order. A row whose value is missing is left out. */
+/**
+ * The rows in PRODUCT-v3 order. A row whose value is missing is left out.
+ * Nurse Burnout Guard adds the shift rows after "Check-ins" and counts meal breaks by shift.
+ */
 @Composable
-private fun WeekReview.rows(): List<String> = buildList {
+private fun WeekReview.rows(nurse: Boolean): List<String> = buildList {
     add(stringResource(R.string.week_review_check_ins, checkIns))
+    if (nurse && shiftsWorked > 0) {
+        add(stringResource(R.string.week_review_shifts_nurse, shiftsWorked, nightShifts, longShifts))
+        add(stringResource(R.string.week_review_stayed_late_nurse, stayedLateShifts, shiftsWorked))
+    }
     val strain = averageStrain
     val previous = previousAverageStrain
     if (strain != null) {
@@ -124,7 +132,10 @@ private fun WeekReview.rows(): List<String> = buildList {
         add(stringResource(R.string.week_review_scores, oneDecimal(sleep), oneDecimal(energy), oneDecimal(mood)))
     }
     if (checkIns > 0) add(stringResource(R.string.week_review_downtime, downtimeDays, checkIns))
-    if (lunchAnswered > 0) add(stringResource(R.string.week_review_lunch, lunchBreakDays, lunchAnswered))
+    if (lunchAnswered > 0) {
+        val lunchRow = if (nurse) R.string.week_review_lunch_nurse else R.string.week_review_lunch
+        add(stringResource(lunchRow, lunchBreakDays, lunchAnswered))
+    }
     add(stringResource(R.string.week_review_breathing, breathingSessions))
     lightestDay?.let { add(stringResource(R.string.week_review_lightest, it.weekdayLong())) }
     heaviestDay?.let { add(stringResource(R.string.week_review_toughest, it.weekdayLong())) }

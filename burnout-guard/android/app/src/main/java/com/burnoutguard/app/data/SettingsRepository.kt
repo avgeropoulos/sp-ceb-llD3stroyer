@@ -26,7 +26,11 @@ data class AppSettings(
     val weeklyRecapEnabled: Boolean = false,
 )
 
-class SettingsRepository(private val store: DataStore<Preferences>) {
+class SettingsRepository(
+    private val store: DataStore<Preferences>,
+    /** Used until the user picks a field: "Nursing" in Nurse Burnout Guard, "" (prefer not to say) otherwise. */
+    private val defaultProfessionalField: String = "",
+) {
     private object Keys {
         val onboarded = booleanPreferencesKey("hasOnboarded")
         val shareInsights = booleanPreferencesKey("shareAnonymousInsights")
@@ -43,7 +47,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             AppSettings(
                 hasOnboarded = p[Keys.onboarded] ?: false,
                 shareAnonymousInsights = p[Keys.shareInsights] ?: false,
-                professionalField = p[Keys.field] ?: "",
+                professionalField = p[Keys.field] ?: defaultProfessionalField,
                 reminderEnabled = p[Keys.reminderEnabled] ?: false,
                 reminderHour = p[Keys.reminderHour] ?: 7,
                 reminderMinute = p[Keys.reminderMinute] ?: 30,

@@ -1,6 +1,7 @@
 package com.burnoutguard.app.data
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -30,6 +31,12 @@ data class CheckInEntity(
     val recordedAt: Long,
     /** Null when the user did not answer (or did not work yesterday). */
     val tookLunchBreak: Boolean?,
+    /** Added in version 2 (Nurse Burnout Guard): a [com.burnoutguard.core.ShiftType] raw value. Null when not asked. */
+    val shift: String? = null,
+    /** Added in version 2: a [com.burnoutguard.core.ShiftLength] raw value. Null when not answered. */
+    val shiftLength: String? = null,
+    /** Added in version 2. Null when not answered. */
+    val stayedLate: Boolean? = null,
 )
 
 /** The single nudge shown on [day]. */
@@ -100,8 +107,12 @@ interface BreathingDao {
 
 @Database(
     entities = [CheckInEntity::class, DailyNudgeEntity::class, BreathingDayEntity::class],
-    version = 1,
+    // Version 2 adds the optional shift answers. Test builds with real check-ins are
+    // installed, so every change must be a migration that keeps the data: never
+    // fallbackToDestructiveMigration. Room checks each step against app/schemas.
+    version = 2,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class BurnoutGuardDatabase : RoomDatabase() {
     abstract fun checkIns(): CheckInDao

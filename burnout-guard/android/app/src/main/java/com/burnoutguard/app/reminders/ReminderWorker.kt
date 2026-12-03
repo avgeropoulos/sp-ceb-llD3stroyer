@@ -37,7 +37,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 if (late <= MAX_LATE) Notifications.post(applicationContext, kind)
                 scheduler.scheduleWeeklyRecap(ExistingWorkPolicy.APPEND_OR_REPLACE)
             }
-            ReminderKind.LUNCH -> if (late <= MAX_LATE) Notifications.post(applicationContext, kind)
+            ReminderKind.LUNCH, ReminderKind.BREAK -> if (late <= MAX_LATE) Notifications.post(applicationContext, kind)
             ReminderKind.TRIAL_ENDING -> {
                 // Only while the trial can still be cancelled.
                 if (late <= Duration.ofDays(2)) Notifications.post(applicationContext, kind)

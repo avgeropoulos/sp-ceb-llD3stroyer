@@ -39,10 +39,12 @@ import com.burnoutguard.app.ui.theme.BurnoutGuardTheme
 import com.burnoutguard.core.BodySignal
 import com.burnoutguard.core.CheckIn
 import com.burnoutguard.core.DayKey
+import com.burnoutguard.core.Nudge
 import com.burnoutguard.core.NudgeEngine
 import com.burnoutguard.core.Outlook
 import com.burnoutguard.core.OutlookEngine
 import com.burnoutguard.core.TrendAnalyzer
+import com.burnoutguard.core.TrendReport
 import com.burnoutguard.core.WeekReview
 import com.burnoutguard.core.WhatIf
 import com.burnoutguard.core.WhatIfEngine
@@ -62,12 +64,17 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * Google Play phone screenshots (PRODUCT-v3 "Store readiness"): light theme,
  * sample data, exactly 1080 x 1920 px (432 x 768 dp at 400 dpi, 2.5x), written to
- * android/store/screenshots as 1-today.png to 6-week-review.png.
+ * android/store/screenshots as 1-today.png to 6-week-review.png. Nurse Burnout
+ * Guard's (com.burnoutguard.app.nurse.NurseStoreScreenshotTest) go to
+ * android/store/screenshots/nurse, with its own sample data.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "en-rUS-w432dp-h768dp-400dpi")
-class StoreScreenshotTest {
+open class StoreScreenshotTest {
+    /** The made-up data in the pictures. */
+    protected open val data: StoreSamples get() = StoreSampleData
+
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -155,7 +162,7 @@ class StoreScreenshotTest {
     }
 
     @Test
-    fun sampleDataGivesTheStatesThePicturesNeed() {
+    open fun sampleDataGivesTheStatesThePicturesNeed() {
         val review = StoreSampleData.weekReview
         assertEquals(WeekReview.Headline.LIGHTER, review.headline)
         assertEquals(WeekReview.Focus.LUNCH, review.focus)
@@ -166,7 +173,7 @@ class StoreScreenshotTest {
 
     @Test
     fun today() = shoot("1-today", tab = 0) {
-        val data = StoreSampleData
+        val data = this.data
         TodayScreen(
             today = data.today,
             checkIn = data.checkIns.last(),
@@ -178,19 +185,20 @@ class StoreScreenshotTest {
             onStartCheckIn = {},
             onStartBreathing = {},
             onScheduleLunch = { true },
+            onScheduleBreak = { null },
         )
     }
 
     @Test
     fun outlook() = shoot("2-outlook", tab = 2) {
-        OutlookScreen(StoreSampleData.outlook, "Nursing", {}, {}, {})
+        OutlookScreen(data.outlook, "Nursing", {}, {}, {})
     }
 
     @Test
     fun whatIfLunch() = shoot("3-what-if-lunch") {
         WhatIfScreen(
             kind = WhatIfKind.LUNCH,
-            result = StoreSampleData.lunch,
+            result = data.lunch,
             choice = DayChoice(),
             onCurrentChange = {},
             onTargetChange = { _, _ -> },
@@ -201,7 +209,7 @@ class StoreScreenshotTest {
 
     @Test
     fun trends() = shoot("4-trends", tab = 1) {
-        val data = StoreSampleData
+        val data = this.data
         TrendsScreen(data.checkIns, data.today, data.report, data.weekReview)
     }
 
@@ -212,17 +220,29 @@ class StoreScreenshotTest {
 
     @Test
     fun weekReview() = shoot("6-week-review") {
-        WeekReviewScreen(StoreSampleData.weekReview, onBack = {})
+        WeekReviewScreen(data.weekReview, onBack = {})
     }
+}
+
+/** What the store screenshots show. Each app has its own. */
+interface StoreSamples {
+    val today: DayKey
+    val checkIns: List<CheckIn>
+    val breathingDays: List<DayKey>
+    val report: TrendReport
+    val nudge: Nudge
+    val outlook: Outlook
+    val lunch: WhatIf
+    val weekReview: WeekReview
 }
 
 /**
  * Six weeks of mornings for a nurse on day shifts: tougher mid-week, easier at
  * weekends, a couple of missed mornings, and a lighter week just gone.
  */
-object StoreSampleData {
+object StoreSampleData : StoreSamples {
     /** A Sunday, the day the week in review arrives. */
-    val today = DayKey(2026, 11, 29)
+    override val today = DayKey(2026, 11, 29)
 
     private data class Day(val sleep: Int, val energy: Int, val mood: Int, val downtime: Boolean, val lunch: Boolean?, val signals: Int = 0)
 
@@ -250,7 +270,7 @@ object StoreSampleData {
 
     private val signalOrder = listOf(BodySignal.TENSION, BodySignal.TIRED_EYES, BodySignal.HEADACHE)
 
-    val checkIns: List<CheckIn> = (41 downTo 0).mapNotNull { ago ->
+    override val checkIns: List<CheckIn> = (41 downTo 0).mapNotNull { ago ->
         if (ago == 30 || ago == 17) return@mapNotNull null // missed mornings
         val day = today.adding(-ago)
         val weekdayIndex = day.date.dayOfWeek.value - 1
@@ -268,22 +288,26 @@ object StoreSampleData {
         )
     }
 
-    val breathingDays: List<DayKey> = listOf(1, 3, 4, 8, 12, 15, 22).map { today.adding(-it) }
+    override val breathingDays: List<DayKey> = listOf(1, 3, 4, 8, 12, 15, 22).map { today.adding(-it) }
 
-    val report = TrendAnalyzer.report(checkIns, today)
-    val nudge = NudgeEngine.nudge(report)
-    val outlook = OutlookEngine.outlook(checkIns, today)
-    val lunch = WhatIfEngine.habit(WhatIfKind.LUNCH, checkIns, today, breathingDays)
-    val weekReview = WeekReview.make(checkIns, breathingDays, today)
+    override val report = TrendAnalyzer.report(checkIns, today)
+    override val nudge = NudgeEngine.nudge(report)
+    override val outlook = OutlookEngine.outlook(checkIns, today)
+    override val lunch = WhatIfEngine.habit(WhatIfKind.LUNCH, checkIns, today, breathingDays)
+    override val weekReview = WeekReview.make(checkIns, breathingDays, today)
 }
 
 /** The widget picker's preview, light and dark, for a look and for the pre-Android 12 preview image. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class WidgetPreviewScreenshotTest {
-    private fun shoot(name: String, night: Boolean) {
+open class WidgetPreviewScreenshotTest {
+    /** "widget-preview" for Burnout Guard; Nurse Burnout Guard's test uses "widget-preview-nurse". */
+    protected open val fileName: String = "widget-preview"
+
+    private fun shoot(variant: String, night: Boolean) {
+        val name = "$fileName-$variant"
         // android/store, next to the store screenshots.
-        val dir = System.getProperty("storeScreenshotDir")?.let { File(it).parentFile }
+        val dir = System.getProperty("widgetPreviewDir")?.let(::File)
         assumeTrue(dir != null)
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         val config = android.content.res.Configuration(context.resources.configuration).apply {
@@ -305,9 +329,9 @@ class WidgetPreviewScreenshotTest {
 
     @Test
     @Config(qualifiers = "xxhdpi")
-    fun light() = shoot("widget-preview-light", night = false)
+    fun light() = shoot("light", night = false)
 
     @Test
     @Config(qualifiers = "xxhdpi")
-    fun dark() = shoot("widget-preview-dark", night = true)
+    fun dark() = shoot("dark", night = true)
 }

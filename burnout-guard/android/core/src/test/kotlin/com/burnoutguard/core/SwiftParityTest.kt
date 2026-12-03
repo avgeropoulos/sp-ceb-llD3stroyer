@@ -256,7 +256,7 @@ class SwiftParityTest {
             listOf("Tight shoulders or jaw", "Headache", "Unsettled stomach", "Tired eyes", "Restless or wired", "Heavy or run down"),
             BodySignal.entries.map { it.label },
         )
-        assertEquals(listOf("breathing", "lunchReminder", "planTimeOff", "none"), NudgeAction.entries.map { it.rawValue })
+        assertEquals(listOf("breathing", "lunchReminder", "breakReminder", "planTimeOff", "none"), NudgeAction.entries.map { it.rawValue })
         assertEquals(
             listOf("Medicine", "Nursing", "Law", "First response", "Technology", "Other"),
             ProfessionalField.entries.map { it.rawValue },

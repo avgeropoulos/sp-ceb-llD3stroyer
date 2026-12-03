@@ -15,8 +15,8 @@ enum ReminderScheduler {
     /// Repeats every day at the chosen time.
     static func scheduleMorningReminder(hour: Int, minute: Int) async {
         let content = UNMutableNotificationContent()
-        content.title = "Morning check-in"
-        content.body = "Five quick questions. About a minute."
+        content.title = AppInfo.isNurse ? "Time for your check-in" : "Morning check-in"
+        content.body = AppInfo.isNurse ? "A few quick questions. About a minute." : "Five quick questions. About a minute."
         content.sound = .default
         let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: hour, minute: minute), repeats: true)
         let center = UNUserNotificationCenter.current()

@@ -34,7 +34,7 @@ struct HomeView: View {
                     }
 
                     if model.report.checkInStreak > 1 {
-                        Label("\(model.report.checkInStreak) mornings in a row", systemImage: "calendar")
+                        Label("\(model.report.checkInStreak) \(AppInfo.isNurse ? "days" : "mornings") in a row", systemImage: "calendar")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -71,7 +71,7 @@ struct HomeView: View {
 
     private var checkInPrompt: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Good morning")
+            Text(AppInfo.isNurse ? "Hello" : "Good morning")
                 .font(.title2.weight(.semibold))
             Text("Five quick questions about sleep, energy, mood, your body, and yesterday's downtime.")
                 .foregroundStyle(.secondary)

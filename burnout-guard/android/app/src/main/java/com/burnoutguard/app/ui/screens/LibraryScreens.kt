@@ -58,6 +58,7 @@ fun openUrl(context: Context, url: String) {
 private val TOPIC_ORDER = listOf(
     EvidenceTopic.DEFINITION to R.string.topic_definition,
     EvidenceTopic.PREVALENCE to R.string.topic_prevalence,
+    EvidenceTopic.SHIFTS to R.string.topic_shifts,
     EvidenceTopic.SLEEP to R.string.topic_sleep,
     EvidenceTopic.BREAKS to R.string.topic_breaks,
     EvidenceTopic.RECOVERY to R.string.topic_recovery,

@@ -18,6 +18,11 @@ data class WeekReview(
     val lunchAnswered: Int,
     val lunchBreakDays: Int,
     val breathingSessions: Int,
+    /** Nurse edition: shifts worked this week, and how many were nights or 12+ hours. */
+    val shiftsWorked: Int,
+    val nightShifts: Int,
+    val longShifts: Int,
+    val stayedLateShifts: Int,
     /** Only when there are at least 2 check-ins and they differ. Ties go to the earlier day. */
     val lightestDay: DayKey?,
     val heaviestDay: DayKey?,
@@ -83,6 +88,10 @@ data class WeekReview(
                 averageMood = mean(thisWeek.map { it.mood.toDouble() }),
                 downtimeDays = downtime, lunchAnswered = lunchAnswered, lunchBreakDays = lunchDays,
                 breathingSessions = breathingDays.toSet().count { today.daysSince(it) in 0..6 },
+                shiftsWorked = thisWeek.count { it.workedShift },
+                nightShifts = thisWeek.count { it.shift == ShiftType.NIGHT },
+                longShifts = thisWeek.count { it.workedShift && it.shiftLength == ShiftLength.TWELVE_PLUS },
+                stayedLateShifts = thisWeek.count { it.workedShift && it.stayedLate == true },
                 lightestDay = lightest, heaviestDay = heaviest,
                 headline = headline, focus = focus,
             )
