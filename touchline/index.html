@@ -3,229 +3,170 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Touchline – soccer coaching scenarios</title>
+<title>Touchline – soccer coaching plays</title>
 <style>
 :root{
   --bg:#10151c; --panel:#18202b; --panel2:#1f2936; --line:#2c3848;
   --text:#e9eef4; --muted:#93a1b3; --accent:#c8f04a; --accent-ink:#1a2204;
   --home:#2563eb; --away:#dc2626; --good:#4ade80; --bad:#f87171;
-  --r:10px;
+  --r:12px;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--text);
   font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
-header{display:flex;align-items:center;gap:16px;padding:10px 16px;border-bottom:1px solid var(--line)}
-.brand{font-weight:800;letter-spacing:.02em;font-size:18px;display:flex;align-items:center;gap:8px}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.brand{font-weight:800;letter-spacing:.02em;font-size:18px;display:flex;align-items:center;gap:8px;
+  background:none;border:0;padding:0;cursor:pointer}
 .brand i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--accent)}
-.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
-.seg button{border:0;background:none;padding:6px 16px;border-radius:999px;cursor:pointer;color:var(--muted);font-weight:600}
-.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.wrap{max-width:1400px;margin:0 auto;padding:16px}
 
-main{display:grid;grid-template-columns:240px minmax(0,1fr) 320px;grid-template-areas:"list stage panel";
-  gap:14px;padding:14px;max-width:1500px;margin:0 auto;align-items:start}
-body.quiz main{grid-template-columns:minmax(0,1fr) 360px;grid-template-areas:"stage panel"}
-body.quiz #list, body.quiz #timeline, body.quiz #inspector{display:none}
-body:not(.quiz) #quizcard{display:none}
-#list{grid-area:list} #stage{grid-area:stage} #side{grid-area:panel}
-@media (max-width:980px){
-  main,body.quiz main{grid-template-columns:minmax(0,1fr);grid-template-areas:"list" "stage" "panel";padding:10px;gap:10px}
-  body.quiz main{grid-template-areas:"stage" "panel"}
-  header{padding:8px 10px;gap:8px}
-  #list h2{display:none}
-  #scenarios{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
-  #scenarios li{flex:none;max-width:72vw;background:var(--panel2)}
-  #pitch{max-height:70vh}
-  .seg button{padding:6px 11px} .tools .btn{padding:6px 9px} .brand{font-size:16px}
-  #timeline #steps{order:-1;flex:1 0 100%}
-}
-.tools{margin-left:auto;display:flex;gap:6px}
-body.quiz .tools{display:none}
-body.quiz .seg{margin-left:auto}
-.tabs{display:flex;gap:4px;margin-bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
-.tabs button{flex:1;border:0;background:none;padding:6px 4px;border-radius:999px;cursor:pointer;color:var(--muted);font-weight:600}
-.tabs button.on{background:var(--panel2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
-#help{margin-bottom:10px;border-color:var(--accent)}
-#help ol{margin:4px 0 10px;padding-left:20px}
-#help li{margin:3px 0}
-body.quiz #help, body.quiz #capedit, body.quiz #selbar, body:not(.quiz) #caption, body.quiz #caption:empty{display:none}
-#capedit{margin-top:10px;min-height:0;display:block}
-#selbar{margin-top:10px}
-#selbar:empty{display:none}
-.prog{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;margin:0 0 10px}
-.prog i{display:block;height:100%;background:var(--accent);transition:width .3s}
-kbd{font:inherit;font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px}
-
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
 .card + .card{margin-top:12px}
 h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 8px;font-weight:700}
-label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
-input[type=text],textarea,select{width:100%;background:var(--panel2);border:1px solid var(--line);
-  border-radius:7px;padding:7px 9px}
-textarea{resize:vertical;min-height:54px}
+.lead{font-size:17px;font-weight:700;margin:0 0 4px}
+.hint{font-size:13px;color:var(--muted);margin:4px 0 0}
+label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 5px;font-weight:600}
+label.f span{font-weight:400}
+input[type=text],textarea,select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+textarea{resize:vertical;min-height:60px}
 input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.btn{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 11px;cursor:pointer;white-space:nowrap}
-.btn:hover{border-color:var(--muted)}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--muted)}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:700}
 .btn.danger{color:var(--bad)}
-.btn:disabled{opacity:.45;cursor:default}
+.btn.on{border-color:var(--accent);background:rgba(200,240,74,.12);color:var(--text);font-weight:700}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.big{font-size:17px;padding:11px 20px}
+.btn.next{display:block;width:100%;margin-top:12px;padding:12px;font-size:16px}
+.linkbtn{background:none;border:0;color:var(--muted);cursor:pointer;padding:4px 6px;text-decoration:underline;font-size:13px}
+.linkbtn:hover{color:var(--text)}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.row.nowrap{flex-wrap:nowrap}
 .grow{flex:1;min-width:0}
-.hint{font-size:12px;color:var(--muted);margin:6px 0 0}
 
-/* scenario list */
-#scenarios{list-style:none;margin:0 0 10px;padding:0}
-#scenarios li{padding:8px 10px;border-radius:7px;cursor:pointer;border:1px solid transparent;display:flex;gap:6px;align-items:center}
-#scenarios li:hover{background:var(--panel2)}
-#scenarios li.on{background:var(--panel2);border-color:var(--accent)}
-#scenarios .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.badge{font-size:11px;font-weight:700;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:0 6px}
+/* ---------- home ---------- */
+.hero{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin:6px 0 16px}
+.hero h1{font-size:28px;margin:0 0 4px}
+.hero p{margin:0;color:var(--muted);max-width:560px}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 22px}
+.how>div{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;gap:10px;align-items:flex-start}
+.n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.play{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.thumb{background:#256b35;height:150px;cursor:pointer}
+.thumb svg{width:100%;height:100%;display:block}
+.play .body{padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.play h3{margin:0;font-size:16px}
+.meta{font-size:13px;color:var(--muted)}
+.acts{display:flex;gap:6px;align-items:center;margin-top:8px}
+.empty{padding:30px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r)}
+.foot{margin-top:26px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:13px}
 
-/* pitch */
+/* ---------- editor + player ---------- */
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.bar .title{font-size:20px;font-weight:700;flex:1;min-width:150px}
+#name{flex:1 1 220px;font-size:18px;font-weight:700;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.wiz{display:flex;gap:8px;margin-bottom:12px}
+.wiz button{flex:1;display:flex;gap:8px;align-items:center;justify-content:center;padding:10px 6px;border-radius:10px;
+  border:1px solid var(--line);background:var(--panel);color:var(--muted);font-weight:700;cursor:pointer;white-space:nowrap}
+.wiz button b{width:24px;height:24px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;flex:none}
+.wiz button.on{border-color:var(--accent);color:var(--text)}
+.wiz button.on b{background:var(--accent);color:var(--accent-ink)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:14px;align-items:start}
 #pitchwrap{border-radius:var(--r);overflow:hidden;background:#256b35;line-height:0}
 #pitch{width:100%;max-height:calc(100vh - 250px);display:block;user-select:none;-webkit-user-select:none}
 .mk{fill:none;stroke:rgba(255,255,255,.85);stroke-width:.35}
 .tok{cursor:grab;touch-action:none}
-body.quiz .tok, #pitch.playing .tok{cursor:default}
+.v-play .tok,.t-questions .tok{cursor:default}
 .tok text{font-size:2.5px;font-weight:700;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.tok .hit{fill:transparent}
+.hit{fill:transparent}
 .tok .sel{fill:none;stroke:var(--accent);stroke-width:.5}
 .trail{stroke-width:.5;fill:none}
 .trail.home{stroke:#9cc0ff;stroke-dasharray:1.4 1}
 .trail.away{stroke:#ffb0b0;stroke-dasharray:1.4 1}
 .trail.ball{stroke:#fff}
+.ghost{fill:none;stroke:rgba(255,255,255,.45);stroke-width:.3;stroke-dasharray:.8 .6}
 .spot{cursor:pointer;touch-action:none}
-.spot .hit{fill:transparent}
 .spot .dot{fill:var(--accent);stroke:#1a2204;stroke-width:.35}
 .spot text{font-size:2.6px;font-weight:800;fill:#1a2204;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .spot.right .dot{fill:var(--good)} .spot.wrong .dot{fill:var(--bad)} .spot.dim{opacity:.4}
-.btn.on{border-color:var(--accent);color:var(--accent)}
-.ltr{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:12px;display:inline-grid;place-items:center}
-.opt{display:flex;gap:10px;align-items:center}
-.ghost{fill:none;stroke:rgba(255,255,255,.45);stroke-width:.3;stroke-dasharray:.8 .6}
-#caption{min-height:42px;padding:9px 12px;background:var(--panel);border:1px solid var(--line);
-  border-radius:var(--r);margin-top:10px}
-#caption:empty::before{content:"No caption for this step";color:var(--muted);font-style:italic}
+#caption{margin-top:10px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);font-size:16px}
+#caption:empty,.v-edit:not(.anim) #caption{display:none}
+#moves{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+#moves:empty,#selbar:empty{display:none}
+.chip{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;position:relative}
+.chip.on{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.chip.add{border-style:dashed;color:var(--accent)}
+.chip.q::after{content:"?";position:absolute;top:-7px;right:-5px;width:17px;height:17px;border-radius:50%;
+  background:#fff;color:#111;font-size:11px;line-height:17px;text-align:center}
+#selbar{margin-top:10px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
 
-/* timeline */
-#timeline{margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-#steps{display:flex;gap:5px;flex-wrap:wrap;flex:1}
-.step{min-width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel);
-  cursor:pointer;font-weight:700;position:relative}
-.step.on{background:var(--accent);color:var(--accent-ink);border-color:transparent}
-.step.q::after{content:"?";position:absolute;top:-7px;right:-5px;width:16px;height:16px;border-radius:50%;
-  background:#fff;color:#111;font-size:11px;line-height:16px}
-
-/* quiz */
-.opt{width:100%;text-align:left;margin-top:8px;padding:10px 12px;border-radius:8px;
+.ans{display:flex;gap:6px;align-items:center;margin-top:6px}
+.ans input[type=radio]{accent-color:var(--good);width:20px;height:20px;flex:none;margin:0}
+.ltr{flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:12px;display:inline-grid;place-items:center}
+.warn{font-size:13px;color:#fbbf24;margin:10px 0 0}
+.opt{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin-top:8px;padding:11px 12px;border-radius:9px;
   background:var(--panel2);border:1px solid var(--line);cursor:pointer}
 .opt:hover:not(:disabled){border-color:var(--accent)}
 .opt:disabled{cursor:default}
 .opt.right{border-color:var(--good);background:rgba(74,222,128,.14)}
 .opt.wrong{border-color:var(--bad);background:rgba(248,113,113,.14)}
-.verdict{font-weight:800;margin:12px 0 4px}
+.verdict{font-weight:800;font-size:18px;margin:14px 0 4px}
 .verdict.ok{color:var(--good)} .verdict.no{color:var(--bad)}
-.qprompt{font-size:17px;font-weight:650;margin:6px 0 2px}
-.score{font-size:44px;font-weight:800;line-height:1.1}
-.res{list-style:none;padding:0;margin:10px 0}
-.res li{padding:5px 0;border-top:1px solid var(--line)}
-.qopt-row{display:flex;gap:6px;align-items:center;margin-top:6px}
-.qopt-row input[type=radio]{accent-color:var(--accent);width:18px;height:18px;flex:none}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#fff;color:#111;
-  padding:8px 14px;border-radius:999px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+.qprompt{font-size:18px;font-weight:650;margin:4px 0 2px}
+.score{font-size:48px;font-weight:800;line-height:1.1;margin-top:8px}
+.prog{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;margin:0 0 12px}
+.prog i{display:block;height:100%;background:var(--accent);transition:width .3s}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#fff;color:#111;max-width:min(560px,calc(100vw - 32px));
+  padding:9px 16px;border-radius:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;text-align:center;z-index:5}
 #toast.show{opacity:1}
+
+@media (max-width:900px){
+  .wrap{padding:10px}
+  .how{grid-template-columns:1fr}
+  .cols{grid-template-columns:minmax(0,1fr)}
+  #pitch{max-height:66vh}
+  .bar .btn{padding:7px 10px}
+  .hero h1{font-size:24px}
+}
 </style>
 </head>
-<body>
+<body class="v-home">
 <header>
-  <div class="brand"><i></i>Touchline</div>
-  <div class="tools">
-    <button class="btn" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
-    <button class="btn" id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>↷</button>
-    <button class="btn" id="help-btn" title="How it works" aria-label="How it works">?</button>
-  </div>
-  <div class="seg" role="tablist">
-    <button id="mode-board" class="on">Board</button>
-    <button id="mode-quiz">Quiz</button>
-  </div>
+  <button class="brand" data-act="home"><i></i>Touchline</button>
 </header>
 
-<main>
-  <aside id="list" class="card">
-    <h2>Scenarios</h2>
-    <ul id="scenarios"></ul>
-    <div class="row">
-      <button class="btn primary" id="new">+ New</button>
-      <button class="btn" id="dup">Duplicate</button>
-      <button class="btn danger" id="del">Delete</button>
-    </div>
-    <div class="row" style="margin-top:8px">
-      <button class="btn" id="export">Export all</button>
-      <button class="btn" id="import">Import</button>
-      <button class="btn" id="examples" title="Add the three example scenarios again">+ Examples</button>
-      <input type="file" id="file" accept=".json,application/json" hidden>
-    </div>
-  </aside>
+<div class="wrap">
+  <section id="home"></section>
 
-  <section id="stage">
-    <div id="help" class="card" hidden>
-      <h2>How it works</h2>
-      <ol>
-        <li><b>Set up.</b> Drag the players and the ball to where the play starts.</li>
-        <li><b>Add a step.</b> Press “+ Step”, then drag everything to where it ends up. Arrows show each run and pass, and Play animates them.</li>
-        <li><b>Ask a question.</b> In the Quiz tab on the right, add a multiple-choice question and copy the player link.</li>
-      </ol>
-      <p class="hint" style="margin:0 0 10px">Keys: <kbd>←</kbd> <kbd>→</kbd> change step, <kbd>Space</kbd> play, <kbd>Del</kbd> remove the selected piece, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo.</p>
-      <button class="btn primary" id="help-ok">Got it</button>
+  <section id="work" hidden>
+    <div class="bar" id="bar"></div>
+    <nav class="wiz" id="wiz"></nav>
+    <div class="cols">
+      <div id="stage">
+        <div id="pitchwrap">
+          <svg id="pitch" viewBox="-4 -4 113 76" aria-label="Soccer pitch">
+            <defs>
+              <marker id="ar-home" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9cc0ff"/></marker>
+              <marker id="ar-away" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#ffb0b0"/></marker>
+              <marker id="ar-ball" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#fff"/></marker>
+            </defs>
+            <g id="marks"></g>
+            <g id="trails"></g>
+            <g id="tokens"></g>
+          </svg>
+        </div>
+        <div id="moves"></div>
+        <div id="selbar" class="row"></div>
+        <div id="caption"></div>
+      </div>
+      <aside id="panel"></aside>
     </div>
-    <div id="pitchwrap">
-      <svg id="pitch" viewBox="-4 -4 113 76" aria-label="Soccer pitch">
-        <defs>
-          <marker id="ar-home" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9cc0ff"/></marker>
-          <marker id="ar-away" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#ffb0b0"/></marker>
-          <marker id="ar-ball" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#fff"/></marker>
-        </defs>
-        <rect x="-4" y="-4" width="113" height="76" fill="#256b35"/>
-        <g id="stripes"></g>
-        <g class="mk">
-          <rect x="0" y="0" width="105" height="68"/>
-          <line x1="52.5" y1="0" x2="52.5" y2="68"/>
-          <circle cx="52.5" cy="34" r="9.15"/>
-          <rect x="0" y="13.84" width="16.5" height="40.32"/>
-          <rect x="0" y="24.84" width="5.5" height="18.32"/>
-          <path d="M16.5,26.69A9.15,9.15 0 0 1 16.5,41.31"/>
-          <rect x="88.5" y="13.84" width="16.5" height="40.32"/>
-          <rect x="99.5" y="24.84" width="5.5" height="18.32"/>
-          <path d="M88.5,26.69A9.15,9.15 0 0 0 88.5,41.31"/>
-          <rect x="-2" y="30.34" width="2" height="7.32"/>
-          <rect x="105" y="30.34" width="2" height="7.32"/>
-        </g>
-        <g fill="rgba(255,255,255,.85)"><circle cx="52.5" cy="34" r=".5"/><circle cx="11" cy="34" r=".5"/><circle cx="94" cy="34" r=".5"/></g>
-        <g id="trails"></g>
-        <g id="tokens"></g>
-      </svg>
-    </div>
-    <div id="caption"></div>
-    <textarea id="capedit" rows="2" maxlength="400" aria-label="Caption for this step"></textarea>
-    <div id="timeline">
-      <button class="btn primary" id="play">▶ Play</button>
-      <div id="steps"></div>
-      <button class="btn" id="addstep" title="Copy this step and add it after">+ Step</button>
-      <button class="btn danger" id="delstep">Delete step</button>
-      <select id="speed" style="width:auto" aria-label="Playback speed">
-        <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option>
-      </select>
-    </div>
-    <div id="selbar" class="row"></div>
   </section>
-
-  <aside id="side">
-    <div id="inspector"></div>
-    <div id="quizcard" class="card"></div>
-  </aside>
-</main>
-<div id="toast"></div>
+</div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<div id="toast" role="status"></div>
 
 <script>
 (function(){
@@ -236,21 +177,30 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const uid=()=>Math.random().toString(36).slice(2,9);
 const r1=n=>Math.round(n*10)/10;
 const clone=o=>JSON.parse(JSON.stringify(o));
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 const KINDS=['home','away','ball','cone'];
 const VIEWS={full:'-4 -4 113 76',left:'-4 -4 60.5 76',right:'48.5 -4 60.5 76'};
+const MARKS=(()=>{
+  let h='<rect x="-4" y="-4" width="113" height="76" fill="#256b35"/>';
+  for(let i=0;i<10;i+=2) h+=`<rect x="${i*10.5}" y="0" width="10.5" height="68" fill="rgba(255,255,255,.045)"/>`;
+  return h+`<g class="mk"><rect x="0" y="0" width="105" height="68"/><line x1="52.5" y1="0" x2="52.5" y2="68"/>
+    <circle cx="52.5" cy="34" r="9.15"/><rect x="0" y="13.84" width="16.5" height="40.32"/><rect x="0" y="24.84" width="5.5" height="18.32"/>
+    <path d="M16.5,26.69A9.15,9.15 0 0 1 16.5,41.31"/><rect x="88.5" y="13.84" width="16.5" height="40.32"/><rect x="99.5" y="24.84" width="5.5" height="18.32"/>
+    <path d="M88.5,26.69A9.15,9.15 0 0 0 88.5,41.31"/><rect x="-2" y="30.34" width="2" height="7.32"/><rect x="105" y="30.34" width="2" height="7.32"/></g>
+    <g fill="rgba(255,255,255,.85)"><circle cx="52.5" cy="34" r=".5"/><circle cx="11" cy="34" r=".5"/><circle cx="94" cy="34" r=".5"/></g>`;
+})();
+$('#marks').innerHTML=MARKS;
 
-/* ---------- formations (team defending the left goal) ---------- */
+/* ---------- team set-ups (team defending the left goal) ---------- */
 const GK=[5,34], B4=[[20,10],[18,26],[18,42],[20,58]];
 const FORMS={
-  '4-4-2':[GK,...B4,[36,10],[34,26],[34,42],[36,58],[48,26],[48,42]],
-  '4-3-3':[GK,...B4,[32,20],[30,34],[32,48],[46,10],[48,34],[46,58]],
-  '4-2-3-1':[GK,...B4,[29,26],[29,42],[40,10],[41,34],[40,58],[49,34]],
-  '3-5-2':[GK,[18,18],[17,34],[18,50],[32,6],[32,22],[30,34],[32,46],[32,62],[47,26],[47,42]],
-  '7-a-side 2-3-1':[GK,[18,22],[18,46],[32,10],[31,34],[32,58],[45,34]],
-  '5-a-side 1-2-1':[GK,[16,34],[30,16],[30,52],[44,34]],
+  home11:[GK,...B4,[32,20],[30,34],[32,48],[46,10],[48,34],[46,58]],
+  away11:[GK,...B4,[36,10],[34,26],[34,42],[36,58],[48,26],[48,42]],
+  7:[GK,[18,22],[18,46],[32,10],[31,34],[32,58],[45,34]],
+  5:[GK,[16,34],[30,16],[30,52],[44,34]],
 };
 
-/* ---------- sample scenarios ---------- */
+/* ---------- example plays ---------- */
 function mk(name,notes,tokens,steps,quiz,view){
   const frames=[]; let pos={};
   steps.forEach(st=>{pos=Object.assign({},pos,st.move); frames.push({note:st.note||'',pos:clone(pos)});});
@@ -306,7 +256,7 @@ function samples(){return [
 ];}
 
 /* ---------- storage ---------- */
-function norm(s){ // make untrusted scenario data safe and complete
+function norm(s){ // make untrusted play data safe and complete
   if(!s||!Array.isArray(s.tokens)||!Array.isArray(s.frames)||!s.frames.length) return null;
   const tokens=s.tokens.filter(t=>t&&KINDS.includes(t.kind)).slice(0,60)
     .map(t=>({id:String(t.id).replace(/[^\w-]/g,'').slice(0,12)||uid(),kind:t.kind,label:String(t.label||'').slice(0,3)}));
@@ -327,14 +277,13 @@ function norm(s){ // make untrusted scenario data safe and complete
     return {after:Math.max(0,Math.min(frames.length-1,q.after|0)),prompt:String(q.prompt||'').slice(0,400),
       options,correct:Math.max(0,Math.min(options.length-1,q.correct|0)),explain:String(q.explain||'').slice(0,800)};
   });
-  return {id:String(s.id||uid()).replace(/[^\w-]/g,'').slice(0,12)||uid(),name:String(s.name||'Untitled').slice(0,80),
+  return {id:String(s.id||uid()).replace(/[^\w-]/g,'').slice(0,12)||uid(),name:String(s.name==null?'Untitled':s.name).slice(0,80),
     notes:String(s.notes||'').slice(0,800),view:VIEWS[s.view]?String(s.view):'full',tokens,frames,questions};
 }
 function load(){
   try{
     const d=JSON.parse(localStorage.getItem(LS_KEY));
-    const list=(d.scenarios||[]).map(norm).filter(Boolean);
-    if(list.length) return {scenarios:list,currentId:d.currentId};
+    if(d&&Array.isArray(d.scenarios)) return {scenarios:d.scenarios.map(norm).filter(Boolean),currentId:d.currentId};
   }catch(e){}
   return {scenarios:samples(),currentId:null,fresh:true};
 }
@@ -342,7 +291,7 @@ let db=load();
 const hist=[], fut=[]; let lastSnap=JSON.stringify(db.scenarios), lastCur=db.currentId, lastTyped=0;
 function persist(){
   delete db.fresh; try{localStorage.setItem(LS_KEY,JSON.stringify(db));}catch(e){}
-  $('#undo').disabled=!hist.length; $('#redo').disabled=!fut.length;
+  const u=$('#undo'); if(u) u.disabled=!hist.length;
 }
 function save(typing){ // typing: a burst of keystrokes counts as one undo step
   const snap=JSON.stringify(db.scenarios), now=Date.now();
@@ -353,13 +302,14 @@ function save(typing){ // typing: a burst of keystrokes counts as one undo step
   lastCur=db.currentId; persist();
 }
 function timeTravel(from,to){
-  if(ui.mode!=='board'||!from.length) return;
+  if(ui.view!=='edit'||!from.length) return;
   stop(); to.push({snap:lastSnap,cur:db.currentId}); const h=from.pop();
   db.scenarios=JSON.parse(h.snap); db.currentId=h.cur; lastSnap=h.snap; lastCur=h.cur; lastTyped=0; ui.selected=null;
-  persist(); renderAll();
+  persist(); render();
 }
-const ui={mode:'board',frame:0,selected:null,speed:1,q:0,tab:'scenario'};
-let anim=null, drag=null, quiz=null;
+
+const ui={view:'home',tab:'players',frame:0,selected:null,q:0};
+let anim=null, drag=null, play=null;
 
 function cur(){
   let s=db.scenarios.find(x=>x.id===db.currentId);
@@ -369,29 +319,35 @@ function cur(){
   return s;
 }
 function blank(){
-  const s={id:uid(),name:'New scenario',notes:'',view:'full',tokens:[{id:'b',kind:'ball',label:''}],frames:[{note:'',pos:{b:[52.5,34]}}],questions:[]};
-  setTeam(s,'home','4-3-3'); setTeam(s,'away','4-4-2');
-  return s;
+  return {id:uid(),name:'New play',notes:'',view:'full',tokens:[{id:'b',kind:'ball',label:''}],frames:[{note:'',pos:{b:[52.5,34]}}],questions:[]};
 }
-function setTeam(s,team,key){
+function setTeam(s,team,n){
   const gone=s.tokens.filter(t=>t.kind===team).map(t=>t.id);
   s.tokens=s.tokens.filter(t=>t.kind!==team);
   s.frames.forEach(f=>gone.forEach(id=>delete f.pos[id]));
-  (FORMS[key]||[]).forEach((p,i)=>{
+  (FORMS[n===11?team+'11':n]||[]).forEach((p,i)=>{
     const id=uid(), xy=team==='home'?p:[PW-p[0],PH-p[1]];
     s.tokens.push({id,kind:team,label:String(i+1)});
     s.frames.forEach(f=>f.pos[id]=xy.slice());
   });
 }
+const frameName=i=>i===0?'Start':'Move '+i;
 const validQ=q=>!!q.prompt.trim()&&q.options.filter(o=>o.text.trim()).length>=2&&!!(q.options[q.correct]||{text:''}).text.trim();
 const validQs=s=>s.questions.filter(validQ).sort((a,b)=>a.after-b.after);
-const quizReady=s=>s.questions.some(validQ);
-function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),1800);}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),1500+msg.length*40);}
 
 /* ---------- pitch ---------- */
 const svg=$('#pitch');
-(function(){let h='';for(let i=0;i<10;i+=2)h+=`<rect x="${i*10.5}" y="0" width="10.5" height="68" fill="rgba(255,255,255,.045)"/>`;$('#stripes').innerHTML=h;})();
-
+function pieceSvg(t,label){
+  if(t.kind==='ball') return '<circle r="1.25" fill="#fff" stroke="#111" stroke-width=".3"/>';
+  if(t.kind==='cone') return '<path d="M0,-1.9L1.8,1.4H-1.8Z" fill="#fb923c" stroke="#7c2d12" stroke-width=".25"/>';
+  return `<circle r="2.4" fill="var(--${t.kind})" stroke="#fff" stroke-width=".3"/>${label?`<text>${esc(t.label)}</text>`:''}`;
+}
+function thumb(s){
+  const pos=s.frames[0].pos;
+  return `<svg viewBox="${VIEWS[s.view]}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${MARKS}`+
+    s.tokens.slice().sort((a,b)=>(a.kind==='ball')-(b.kind==='ball')).map(t=>pos[t.id]?`<g transform="translate(${pos[t.id][0]} ${pos[t.id][1]})">${pieceSvg(t,false)}</g>`:'').join('')+'</svg>';
+}
 function drawPitch(pos,trail,ghosts){
   const s=cur(); let th='', h='';
   const order=s.tokens.slice().sort((a,b)=>(a.kind==='ball')-(b.kind==='ball'));
@@ -405,34 +361,27 @@ function drawPitch(pos,trail,ghosts){
   });
   order.forEach(t=>{
     const p=pos[t.id]; if(!p) return;
-    let body;
-    if(t.kind==='ball') body='<circle r="1.25" fill="#fff" stroke="#111" stroke-width=".3"/>';
-    else if(t.kind==='cone') body='<path d="M0,-1.9L1.8,1.4H-1.8Z" fill="#fb923c" stroke="#7c2d12" stroke-width=".25"/>';
-    else body=`<circle r="2.4" fill="var(--${t.kind})" stroke="#fff" stroke-width=".3"/><text>${esc(t.label)}</text>`;
-    h+=`<g class="tok" data-id="${esc(t.id)}" transform="translate(${p[0]} ${p[1]})"><circle class="hit" r="${t.kind==='ball'?2:3.6}"/>${body}`+
-       (ui.selected===t.id&&ui.mode==='board'?'<circle class="sel" r="3.3"/>':'')+'</g>';
+    h+=`<g class="tok" data-id="${esc(t.id)}" transform="translate(${p[0]} ${p[1]})"><circle class="hit" r="${t.kind==='ball'?2:3.6}"/>${pieceSvg(t,true)}`+
+       (ui.selected===t.id&&ui.view==='edit'?'<circle class="sel" r="3.3"/>':'')+'</g>';
   });
   spots().forEach(m=>{ h+=`<g class="spot${m.c}" data-spot="${m.i}" transform="translate(${m.p[0]} ${m.p[1]})"><circle class="hit" r="3.6"/><circle class="dot" r="2.3"/><text>${'ABCD'[m.i]}</text></g>`; });
   $('#trails').innerHTML=th; $('#tokens').innerHTML=h;
 }
 function spots(){ // lettered answer markers for the question being edited or asked
-  const s=cur(), pick=(q,cls)=>q.options.map((o,i)=>o.spot&&o.text.trim()?{i,p:o.spot,c:cls(i)}:null).filter(Boolean);
-  if(ui.mode==='board'){ const q=s.questions[ui.q]; return q&&!anim&&ui.tab==='quiz'&&ui.frame===q.after?q.options.map((o,i)=>o.spot?{i,p:o.spot,c:''}:null).filter(Boolean):[]; }
-  const it=quiz&&quiz.items&&quiz.items[quiz.idx]; if(!it) return [];
-  if(quiz.phase==='ask'&&!anim) return pick(it.q,()=>'');
-  if(quiz.phase==='answered') return pick(it.q,i=>i===it.q.correct?' right':i===quiz.choice?' wrong':' dim');
+  if(anim) return [];
+  const s=cur(), pick=(q,cls,all)=>q.options.map((o,i)=>o.spot&&(all||o.text.trim())?{i,p:o.spot,c:cls(i)}:null).filter(Boolean);
+  if(ui.view==='edit'){ const q=s.questions[ui.q]; return q&&ui.tab==='questions'&&ui.frame===q.after?pick(q,()=>'',true):[]; }
+  const q=curQ(); if(!q) return [];
+  if(play.phase==='ask') return pick(q,()=>'');
+  if(play.phase==='answered') return pick(q,i=>i===q.correct?' right':i===play.choice?' wrong':' dim');
   return [];
-}
-function setCap(text){
-  const ed=$('#capedit'); $('#caption').textContent=text;
-  if(ed.value!==text) ed.value=text;
-  ed.readOnly=!!anim; ed.placeholder=`Caption for step ${ui.frame+1}: what happens here? Shown during playback.`;
 }
 function drawStatic(){
   const s=cur(), f=s.frames[ui.frame];
   svg.setAttribute('viewBox',VIEWS[s.view]);
-  drawPitch(f.pos, ui.frame>0?{a:s.frames[ui.frame-1].pos,b:f.pos}:null, ui.mode==='board');
-  setCap(f.note);
+  const showTrail=ui.frame>0&&!(ui.view==='edit'&&ui.tab==='players');
+  drawPitch(f.pos, showTrail?{a:s.frames[ui.frame-1].pos,b:f.pos}:null, ui.view==='edit');
+  $('#caption').textContent=f.note;
 }
 function toSvg(e){
   const pt=svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY;
@@ -440,14 +389,14 @@ function toSvg(e){
   return [r1(Math.max(-2,Math.min(PW+2,p.x))), r1(Math.max(-2,Math.min(PH+2,p.y)))];
 }
 svg.addEventListener('pointerdown',e=>{
-  if(ui.mode!=='board'||anim) return;
+  if(ui.view!=='edit'||anim) return;
   const sp=e.target.closest('.spot');
   if(sp){ drag={spot:+sp.dataset.spot}; svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+  if(ui.tab==='questions') return;
   const g=e.target.closest('.tok');
   if(!g){ select(null); return; }
   const id=g.dataset.id, s=cur(), old=s.frames[ui.frame].pos[id];
-  // later steps where the piece has not moved yet follow along
-  const follow=[];
+  const follow=[]; // later moves where the piece has not moved yet follow along
   for(let j=ui.frame+1;j<s.frames.length;j++){const p=s.frames[j].pos[id]; if(p[0]===old[0]&&p[1]===old[1]) follow.push(j); else break;}
   drag={id,follow}; svg.setPointerCapture(e.pointerId); e.preventDefault(); select(id);
 });
@@ -459,219 +408,369 @@ svg.addEventListener('pointermove',e=>{
   drawStatic();
 });
 const endDrag=()=>{ if(drag){drag=null; save();} };
-svg.addEventListener('click',e=>{ const sp=e.target.closest('.spot'); if(sp&&ui.mode==='quiz') answer(+sp.dataset.spot); });
 svg.addEventListener('pointerup',endDrag); svg.addEventListener('pointercancel',endDrag);
+svg.addEventListener('click',e=>{ const sp=e.target.closest('.spot'); if(sp&&ui.view==='play') answer(+sp.dataset.spot); });
 function select(id){ if(ui.selected===id) return; ui.selected=id; drawStatic(); renderSel(); }
-function renderSel(){
-  const s=cur(), t=s.tokens.find(x=>x.id===ui.selected), el=$('#selbar');
-  if(!t||ui.mode!=='board'){ el.innerHTML=''; return; }
-  const player=t.kind==='home'||t.kind==='away';
-  el.innerHTML=`<b>${t.kind==='home'?'Blue player':t.kind==='away'?'Red player':t.kind==='ball'?'Ball':'Cone'}</b>`+
-    (player?`<label for="f-label" class="hint" style="margin:0">Number</label><input type="text" id="f-label" maxlength="3" value="${esc(t.label)}" style="width:64px">`:'')+
-    (t.kind==='ball'?'<span class="hint" style="margin:0">Drag it to move it. The ball cannot be removed.</span>':'<button class="btn danger" id="rm-tok">Remove</button>');
-}
 function removeSelected(){
   const s=cur(), t=s.tokens.find(x=>x.id===ui.selected); if(!t||t.kind==='ball'||anim) return;
-  s.tokens=s.tokens.filter(x=>x!==t); s.frames.forEach(f=>delete f.pos[t.id]); ui.selected=null; save(); renderAll();
+  s.tokens=s.tokens.filter(x=>x!==t); s.frames.forEach(f=>delete f.pos[t.id]); ui.selected=null; save(); renderPanel(); renderStage();
 }
-$('#selbar').addEventListener('input',e=>{
-  if(e.target.id!=='f-label') return;
-  const k=cur().tokens.find(x=>x.id===ui.selected); if(k){ k.label=e.target.value; drawStatic(); save(true); }
-});
-$('#selbar').addEventListener('click',e=>{ if(e.target.id==='rm-tok') removeSelected(); });
-$('#capedit').addEventListener('input',e=>{
-  if(anim) return;
-  cur().frames[ui.frame].note=e.target.value; $('#caption').textContent=e.target.value; save(true);
-});
 
-/* ---------- playback ---------- */
+/* ---------- animation ---------- */
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-function stop(){ if(anim){cancelAnimationFrame(anim.raf);anim=null;} afterAnim(); }
-function afterAnim(){ svg.classList.remove('playing'); $('#play').textContent='▶ Play'; drawStatic(); renderTimeline(); }
+function stop(){ if(anim){ cancelAnimationFrame(anim.raf); anim=null; afterAnim(); } }
+function afterAnim(){ document.body.classList.remove('anim'); if(ui.view==='home') return; if(ui.view==='edit') renderPanel(); renderStage(); }
 function playRange(a,b,done){
-  stop();
-  if(b<=a){ ui.frame=a; drawStatic(); done&&done(); return; }
-  ui.frame=a; anim={i:a,b,t0:null,done}; svg.classList.add('playing'); $('#play').textContent='■ Stop';
-  renderTimeline(); anim.raf=requestAnimationFrame(tick);
+  if(anim){ cancelAnimationFrame(anim.raf); anim=null; }
+  ui.frame=a; ui.selected=null;
+  if(b<=a){ renderStage(); done&&done(); return; }
+  anim={i:a,b,t0:null,done}; document.body.classList.add('anim'); renderMoves(); renderSel(); anim.raf=requestAnimationFrame(tick);
 }
 function tick(now){
   if(!anim) return;
   if(anim.t0==null) anim.t0=now;
-  const s=cur(), dur=1500/ui.speed, hold=450/ui.speed, el=now-anim.t0;
+  const s=cur(), dur=1500, hold=450, el=now-anim.t0;
   const A=s.frames[anim.i].pos, B=s.frames[anim.i+1].pos, k=ease(Math.min(1,el/dur)), pos={};
   s.tokens.forEach(t=>{const p=A[t.id],q=B[t.id]; pos[t.id]=[p[0]+(q[0]-p[0])*k, p[1]+(q[1]-p[1])*k];});
   drawPitch(pos,{a:A,b:B},false);
-  setCap(s.frames[anim.i+1].note);
+  $('#caption').textContent=s.frames[anim.i+1].note;
   if(el>=dur+hold){
-    anim.i++; anim.t0=now; ui.frame=anim.i; renderTimeline();
+    anim.i++; anim.t0=now; ui.frame=anim.i; renderMoves();
     if(anim.i>=anim.b){ const d=anim.done; anim=null; afterAnim(); d&&d(); return; }
   }
   anim.raf=requestAnimationFrame(tick);
 }
 
-/* ---------- board UI ---------- */
-function renderList(){
-  $('#scenarios').innerHTML=db.scenarios.map(s=>
-    `<li data-id="${esc(s.id)}" class="${s.id===db.currentId?'on':''}"><span class="nm">${esc(s.name)||'Untitled'}</span>${quizReady(s)?'<span class="badge" title="Has a quiz question">?</span>':''}</li>`).join('');
+/* ---------- views ---------- */
+function setBody(){ document.body.className=`v-${ui.view} t-${ui.tab}`; }
+function render(){
+  setBody();
+  $('#home').hidden=ui.view!=='home'; $('#work').hidden=ui.view==='home';
+  if(ui.view==='home'){ stop(); renderHome(); return; }
+  cur(); renderBar(); renderWiz(); renderPanel(); renderStage();
 }
-function renderTimeline(){
-  const s=cur(), qa=s.questions.map(q=>q.after);
-  $('#steps').innerHTML=s.frames.map((f,i)=>`<button class="step${i===ui.frame?' on':''}${qa.includes(i)?' q':''}" data-i="${i}" title="Step ${i+1}">${i+1}</button>`).join('');
-  $('#delstep').disabled=s.frames.length<2;
-}
-function renderInspector(){
-  const s=cur(), q=s.questions[ui.q];
-  const formSel=team=>`<select data-form="${team}"><option value="">Set formation…</option>${Object.keys(FORMS).map(k=>`<option>${k}</option>`).join('')}<option value="none">Remove team</option></select>`;
-  const nq=s.questions.length;
-  let h=`<div class="tabs">${[['scenario','Scenario'],['pieces','Pieces'],['quiz','Quiz'+(nq?` (${nq})`:'')]].map(t=>`<button data-tab="${t[0]}" class="${ui.tab===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>`;
-  if(ui.tab==='scenario') h+=`<div class="card">
-    <label class="f" for="f-name" style="margin-top:0">Name</label><input type="text" id="f-name" maxlength="80" value="${esc(s.name)}">
-    <label class="f" for="f-notes">Coaching notes</label><textarea id="f-notes" maxlength="800" placeholder="The idea behind this scenario">${esc(s.notes)}</textarea>
-    <label class="f" for="f-view">Pitch view</label><select id="f-view">${[['full','Full pitch'],['left','Left half (zoomed in)'],['right','Right half (zoomed in)']].map(v=>`<option value="${v[0]}" ${s.view===v[0]?'selected':''}>${v[1]}</option>`).join('')}</select>
-    <p class="hint">Drag pieces to where they should be at the end of each step. Arrows show the movement from the step before.</p></div>`;
-  if(ui.tab==='pieces') h+=`<div class="card">
-    <div class="row"><button class="btn" data-add="home">+ Blue</button><button class="btn" data-add="away">+ Red</button><button class="btn" data-add="cone">+ Cone</button></div>
-    <label class="f">Blue team</label>${formSel('home')}
-    <label class="f">Red team</label>${formSel('away')}
-    <p class="hint">Tap a piece on the pitch to renumber or remove it.</p></div>`;
-  if(ui.tab==='quiz'){
-  h+=`<div class="card"><h2>Quiz questions</h2>
-    <div class="row">${s.questions.map((x,i)=>`<button class="btn${i===ui.q?' on':''}" data-q="${i}">Q${i+1}</button>`).join('')}
-    ${s.questions.length<8?'<button class="btn" id="q-new">+ Question</button>':''}</div>`;
-  if(q){
-    h+=`<label class="f" for="q-after">Pause and ask after step</label><select id="q-after">${s.frames.map((f,i)=>`<option value="${i}" ${i===q.after?'selected':''}>${i+1}</option>`).join('')}</select>
-    <label class="f" for="q-prompt">Question ${ui.q+1}</label><textarea id="q-prompt" maxlength="400" placeholder="What would you do here?">${esc(q.prompt)}</textarea>
-    <label class="f">Answers (select the correct one)</label>
-    ${q.options.map((o,i)=>`<div class="qopt-row"><input type="radio" name="q-correct" value="${i}" ${i===q.correct?'checked':''} aria-label="Correct answer"><span class="ltr">${'ABCD'[i]}</span><input type="text" class="grow" data-opt="${i}" maxlength="200" value="${esc(o.text)}" placeholder="Answer ${'ABCD'[i]}"><button class="btn${o.spot?' on':''}" data-pin="${i}" title="Show this answer as a spot on the pitch" aria-label="Toggle pitch spot for answer ${'ABCD'[i]}">⌖</button>${q.options.length>2?`<button class="btn" data-rmopt="${i}" aria-label="Remove answer">×</button>`:''}</div>`).join('')}
-    ${q.options.length<4?'<button class="btn" id="q-add" style="margin-top:8px">+ Answer</button>':''}
-    <p class="hint">⌖ puts an answer on the pitch as a lettered spot that players can tap. Drag the spot into place on step ${q.after+1}.</p>
-    <label class="f" for="q-explain">Explanation shown after answering</label><textarea id="q-explain" maxlength="800">${esc(q.explain)}</textarea>
-    <p class="hint">Players watch up to the pause, answer, then see what happens next.</p>
-    <div class="row" style="margin-top:8px"><button class="btn primary" id="q-link">Copy player link</button><button class="btn danger" id="q-del">Delete question</button></div>`;
-  }
-  else h+='<p class="hint">Add a multiple-choice question about this scenario. It is asked after the step you are on.</p>';
-  h+='</div>';
-  }
-  $('#inspector').innerHTML=h;
-}
-const insp=$('#inspector');
-insp.addEventListener('input',e=>{
-  const s=cur(), t=e.target, q=s.questions[ui.q];
-  if(t.id==='f-name'){ s.name=t.value; renderList(); }
-  else if(t.id==='f-notes') s.notes=t.value;
-  else if(t.id==='q-prompt'){ q.prompt=t.value; renderList(); }
-  else if(t.id==='q-explain') q.explain=t.value;
-  else if(t.dataset.opt!=null){ q.options[+t.dataset.opt].text=t.value; renderList(); }
-  else return;
-  save(true);
-});
-insp.addEventListener('change',e=>{
-  const s=cur(), t=e.target, q=s.questions[ui.q];
-  if(t.id==='q-after'){ q.after=+t.value; ui.frame=q.after; }
-  else if(t.id==='f-view') s.view=t.value;
-  else if(t.name==='q-correct') q.correct=+t.value;
-  else if(t.dataset.form){
-    const team=t.dataset.form, key=t.value; if(!key) return;
-    const has=s.tokens.some(x=>x.kind===team);
-    if(has&&s.frames.length>1&&!confirm(`This replaces the ${team==='home'?'blue':'red'} team and resets its positions in every step. Continue?`)){ t.value=''; return; }
-    setTeam(s,team,key); ui.selected=null;
-  }
-  else return;
-  save(); renderAll();
-});
-insp.addEventListener('click',e=>{
-  const s=cur(), t=e.target.closest('button'), q=s.questions[ui.q]; if(!t) return;
-  if(t.dataset.tab){ ui.tab=t.dataset.tab; renderInspector(); drawStatic(); return; }
-  if(t.dataset.add){
-    const kind=t.dataset.add, id=uid(), n=s.tokens.filter(x=>x.kind===kind).length;
-    s.tokens.push({id,kind,label:kind==='cone'?'':String(n+1)});
-    const xy=[(kind==='away'?60:kind==='home'?45:52.5)+(s.view==='left'?-18:s.view==='right'?18:0), 6+(n%8)*4];
-    s.frames.forEach(f=>f.pos[id]=xy.slice()); ui.selected=id;
-  }
-  else if(t.dataset.q!=null){ stop(); ui.q=+t.dataset.q; ui.frame=s.questions[ui.q].after; }
-  else if(t.id==='q-new'){
-    stop(); s.questions.push({after:ui.frame,prompt:'',options:[{text:'',spot:null},{text:'',spot:null}],correct:0,explain:''});
-    ui.q=s.questions.length-1;
-  }
-  else if(t.id==='q-del'){
-    if(q.prompt.trim()&&!confirm(`Delete question ${ui.q+1}?`)) return;
-    s.questions.splice(ui.q,1);
-  }
-  else if(t.id==='q-add') q.options.push({text:'',spot:null});
-  else if(t.dataset.pin!=null){
-    const o=q.options[+t.dataset.pin];
-    if(o.spot) o.spot=null;
-    else{ // drop it near the ball so it is easy to find, then show that step
-      const b=s.tokens.find(x=>x.kind==='ball'), c=(b&&s.frames[q.after].pos[b.id])||[52.5,34], i=+t.dataset.pin;
-      o.spot=[r1(Math.max(3,Math.min(PW-3,c[0]+(i-1.5)*7))), r1(c[1]>14?c[1]-9:c[1]+9)];
-      stop(); ui.frame=q.after;
-    }
-  }
-  else if(t.dataset.rmopt!=null){
-    const i=+t.dataset.rmopt; q.options.splice(i,1);
-    if(q.correct>i) q.correct--; else if(q.correct>=q.options.length) q.correct=0;
-  }
-  else if(t.id==='q-link'){
-    if(!quizReady(s)){ toast('Write a question with two answers first'); return; }
-    copy(location.href.split('#')[0]+'#quiz='+encode(s),'Player link copied'); return;
-  }
-  else return;
-  save(); renderAll();
-});
+function renderStage(){ renderMoves(); renderSel(); drawStatic(); }
 
-$('#scenarios').addEventListener('click',e=>{
-  const li=e.target.closest('li'); if(!li) return;
-  stop(); db.currentId=li.dataset.id; ui.frame=0; ui.q=0; ui.selected=null; save(); renderAll();
-});
-$('#new').onclick=()=>{ stop(); const s=blank(); db.scenarios.push(s); db.currentId=s.id; ui.frame=0; ui.q=0; ui.selected=null; ui.tab='scenario'; save(); renderAll(); $('#f-name').select(); };
-$('#dup').onclick=()=>{ stop(); const s=clone(cur()); s.id=uid(); s.name+=' (copy)'; ui.q=0; db.scenarios.push(s); db.currentId=s.id; save(); renderAll(); };
-$('#del').onclick=()=>{
-  const s=cur(); if(!confirm(`Delete "${s.name}"? This cannot be undone.`)) return;
-  stop(); db.scenarios=db.scenarios.filter(x=>x!==s); db.currentId=null; ui.frame=0; ui.q=0; ui.selected=null; cur(); save(); renderAll();
-};
-$('#steps').addEventListener('click',e=>{
-  const b=e.target.closest('.step'); if(!b) return;
-  stop(); ui.frame=+b.dataset.i; renderAll();
-});
-$('#addstep').onclick=()=>{
+function renderHome(){
+  const list=db.scenarios;
+  const card=s=>{
+    const nq=validQs(s).length, nm=s.frames.length-1;
+    return `<div class="play" data-id="${esc(s.id)}">
+      <div class="thumb" data-act="play" title="Play it">${thumb(s)}</div>
+      <div class="body"><h3>${esc(s.name.trim()||'Untitled play')}</h3>
+        <div class="meta">${nm?plural(nm,'move'):'No moves yet'} · ${nq?plural(nq,'question'):'no questions'}</div>
+        <div class="acts"><button class="btn primary" data-act="play">▶ Play</button><button class="btn" data-act="edit">✎ Edit</button>
+          <span class="grow"></span><button class="linkbtn" data-act="dup">Copy</button><button class="linkbtn" data-act="del">Delete</button></div>
+      </div></div>`;
+  };
+  $('#home').innerHTML=`
+    <div class="hero"><div><h1>Your plays</h1><p>Show your team a moment from a game, then ask them what they would do.</p></div>
+      <button class="btn primary big" data-act="new">+ New play</button></div>
+    <div class="how">
+      <div><span class="n">1</span><div><b>Place the players</b><div class="hint">Drag them to where the play starts.</div></div></div>
+      <div><span class="n">2</span><div><b>Add the moves</b><div class="hint">Drag them again for each moment. It plays back as an animation.</div></div></div>
+      <div><span class="n">3</span><div><b>Ask a question</b><div class="hint">The play pauses and players pick an answer. Share it with a link.</div></div></div>
+    </div>
+    ${list.length?`<div class="grid">${list.map(card).join('')}</div>`:'<div class="empty">No plays yet. Press “+ New play”, or add the examples below.</div>'}
+    <div class="foot">Plays are saved in this browser.
+      <button class="linkbtn" data-act="export">Back up to a file</button>
+      <button class="linkbtn" data-act="import">Restore from a file</button>
+      <button class="linkbtn" data-act="examples">Add the example plays</button></div>`;
+}
+function renderBar(){
+  const s=cur();
+  $('#bar').innerHTML=ui.view==='edit'
+    ?`<button class="btn" data-act="home">← All plays</button>
+      <input type="text" id="name" maxlength="80" value="${esc(s.name)}" placeholder="Name this play" aria-label="Play name">
+      <button class="btn" id="undo" data-act="undo" title="Undo (Ctrl+Z)" ${hist.length?'':'disabled'}>↶ Undo</button>
+      <button class="btn" data-act="test">▶ Try it</button>
+      <button class="btn primary" data-act="share">Share</button>`
+    :`<button class="btn" data-act="home">← All plays</button><div class="title">${esc(s.name.trim()||'Untitled play')}</div>
+      ${play&&play.fromEdit?'<button class="btn" data-act="backedit">✎ Back to editing</button>':''}`;
+}
+const TABS=[['players','Players'],['moves','Moves'],['questions','Question']];
+function renderWiz(){
+  const w=$('#wiz'); w.hidden=ui.view!=='edit';
+  w.innerHTML=TABS.map((t,i)=>`<button data-tab="${t[0]}" class="${ui.tab===t[0]?'on':''}"><b>${i+1}</b>${t[1]}</button>`).join('');
+}
+function renderMoves(){
+  const el=$('#moves'), s=cur();
+  if(ui.view!=='edit'||ui.tab!=='moves'){ el.innerHTML=''; return; }
+  const qa=s.questions.map(q=>q.after);
+  el.innerHTML=s.frames.map((f,i)=>`<button class="chip${i===ui.frame?' on':''}${qa.includes(i)?' q':''}" data-frame="${i}">${frameName(i)}</button>`).join('')+
+    `<button class="chip add" data-act="addmove">+ Add move</button><span class="grow"></span>
+     <button class="btn" data-act="preview">${anim?'■ Stop':'▶ Watch it'}</button>`;
+}
+function renderSel(){
+  const s=cur(), t=s.tokens.find(x=>x.id===ui.selected), el=$('#selbar');
+  if(!t||ui.view!=='edit'||ui.tab==='questions'||anim){ el.innerHTML=''; return; }
+  const player=t.kind==='home'||t.kind==='away';
+  el.innerHTML=`<b>${t.kind==='home'?'Blue player':t.kind==='away'?'Red player':t.kind==='ball'?'Ball':'Cone'}</b>`+
+    (player?`<label for="f-label" class="hint" style="margin:0 0 0 8px">Number</label><input type="text" id="f-label" maxlength="3" value="${esc(t.label)}" style="width:64px">`:'')+
+    '<span class="grow"></span>'+
+    (t.kind==='ball'?'<span class="hint" style="margin:0">Drag the ball to show passes.</span>':'<button class="btn danger" data-act="rmpiece">Remove</button>');
+}
+
+function renderPanel(){
+  const el=$('#panel');
+  if(ui.view==='play'){ el.innerHTML=playPanel(); return; }
+  const s=cur();
+  if(ui.tab==='players'){
+    const count=k=>s.tokens.filter(t=>t.kind===k).length;
+    const sizes=team=>[0,5,7,11].map(n=>`<button class="btn${count(team)===n?' on':''}" data-size="${team}:${n}">${n||'None'}</button>`).join('');
+    el.innerHTML=`<div class="card">
+      <p class="lead">Who is in this play?</p>
+      <p class="hint">Pick a team size or add players one at a time. Then drag everyone to where the play starts.</p>
+      <label class="f">Blue team</label><div class="row">${sizes('home')}</div>
+      <label class="f">Red team</label><div class="row">${sizes('away')}</div>
+      <label class="f">Add one at a time</label><div class="row">
+        <button class="btn" data-add="home">+ Blue player</button><button class="btn" data-add="away">+ Red player</button><button class="btn" data-add="cone">+ Cone</button></div>
+      <label class="f">Show</label><div class="row">${[['full','Whole pitch'],['left','Left half'],['right','Right half']].map(v=>`<button class="btn${s.view===v[0]?' on':''}" data-view="${v[0]}">${v[1]}</button>`).join('')}</div>
+      <p class="hint">A half pitch zooms in, so pieces are bigger and easier to drag on a phone.</p>
+      <label class="f" for="f-notes">What is this play about? <span>(optional)</span></label>
+      <textarea id="f-notes" maxlength="800" placeholder="e.g. Blue attacks left to right and beats the defender with an overlap">${esc(s.notes)}</textarea>
+    </div>
+    <button class="btn primary next" data-tab="moves">Next: add the moves →</button>`;
+  }
+  else if(ui.tab==='moves'){
+    const f=ui.frame;
+    el.innerHTML=`<div class="card">
+      <p class="lead">${f===0?'Starting position':'Move '+f}</p>
+      <p class="hint">${f===0?'This is where everyone starts. Change it in step 1, or pick a move under the pitch.'
+        :'Drag the players and the ball to where they end up in this move. The arrows show what moved.'}</p>
+      <label class="f" for="f-cap">What happens ${f===0?'at the start':'in this move'}?</label>
+      <textarea id="f-cap" rows="3" maxlength="400" placeholder="${f===0?'e.g. 7 has the ball out wide':'e.g. 7 passes into the space and 2 runs onto it'}">${esc(s.frames[f].note)}</textarea>
+      <p class="hint">Shown under the pitch while the play runs.</p>
+      <div class="row" style="margin-top:12px"><button class="btn" data-act="addmove">+ Add the next move</button>
+        ${f>0?'<button class="btn danger" data-act="delmove">Delete this move</button>':''}</div>
+    </div>
+    <button class="btn primary next" data-tab="questions">Next: ask a question →</button>`;
+  }
+  else{
+    const q=s.questions[ui.q];
+    let h=`<div class="card"><p class="lead">Ask your players a question</p>
+      <p class="hint">The play pauses, players pick an answer, then they see what really happens. This step is optional.</p>`;
+    if(s.questions.length>1) h+=`<div class="row" style="margin-top:12px">${s.questions.map((x,i)=>`<button class="btn${i===ui.q?' on':''}" data-q="${i}">Question ${i+1}</button>`).join('')}</div>`;
+    if(!q) h+=`<button class="btn primary" style="margin-top:14px" data-act="qnew">+ Add a question</button>`;
+    else{
+      h+=`<label class="f" for="q-after">Pause the play after</label>
+      <select id="q-after">${s.frames.map((f,i)=>`<option value="${i}" ${i===q.after?'selected':''}>${frameName(i)}${f.note?' – '+esc(f.note.slice(0,40)):''}</option>`).join('')}</select>
+      <label class="f" for="q-prompt">Question</label>
+      <textarea id="q-prompt" maxlength="400" placeholder="e.g. You are the 7. What would you do?">${esc(q.prompt)}</textarea>
+      <label class="f">Answers <span>(tick the right one)</span></label>
+      ${q.options.map((o,i)=>`<div class="ans"><input type="radio" name="q-correct" value="${i}" ${i===q.correct?'checked':''} aria-label="Answer ${'ABCD'[i]} is right"><span class="ltr">${'ABCD'[i]}</span>
+        <input type="text" class="grow" data-opt="${i}" maxlength="200" value="${esc(o.text)}" placeholder="Answer ${'ABCD'[i]}">
+        <button class="btn${o.spot?' on':''}" data-pin="${i}" title="${o.spot?'Take this answer off the pitch':'Show this answer on the pitch'}" aria-label="Show answer ${'ABCD'[i]} on the pitch">📍</button>
+        ${q.options.length>2?`<button class="btn" data-rmopt="${i}" aria-label="Remove answer ${'ABCD'[i]}">×</button>`:''}</div>`).join('')}
+      ${q.options.length<4?'<button class="btn" data-act="qaddans" style="margin-top:8px">+ Add an answer</button>':''}
+      <p class="hint">📍 puts an answer on the pitch as a letter players can tap. Drag the letter to the right spot.</p>
+      <label class="f" for="q-explain">Why? <span>(shown after they answer)</span></label>
+      <textarea id="q-explain" maxlength="800" placeholder="Explain the right answer">${esc(q.explain)}</textarea>
+      ${validQ(q)?'':'<p class="warn">Players will not see this question until it has a question, two answers and a ticked right answer.</p>'}
+      <div class="row" style="margin-top:12px"><button class="btn" data-act="qnew">+ Another question</button><button class="btn danger" data-act="qdel">Delete question</button></div>`;
+    }
+    h+=`</div><div class="card"><p class="lead">Ready?</p><p class="hint">Try it yourself, then share the link with your players.</p>
+      <div class="row" style="margin-top:10px"><button class="btn" data-act="test">▶ Try it</button><button class="btn primary" data-act="share">Share with players</button></div></div>`;
+    el.innerHTML=h;
+  }
+}
+
+/* ---------- editor actions ---------- */
+function openEdit(){ stop(); play=null; ui.view='edit'; ui.tab='players'; ui.frame=0; ui.selected=null; ui.q=0; render(); }
+function setTab(t){
+  stop(); const s=cur(); ui.tab=t; ui.selected=null;
+  if(t==='players') ui.frame=0;
+  if(t==='moves'){
+    if(s.frames.length===1){ s.frames.push({note:'',pos:clone(s.frames[0].pos)}); save(); }
+    if(ui.frame===0) ui.frame=1;
+  }
+  if(t==='questions'){ const q=s.questions[ui.q]; if(q) ui.frame=q.after; }
+  setBody(); renderWiz(); renderPanel(); renderStage(); window.scrollTo({top:0});
+}
+function addMove(){
   stop(); const s=cur(), at=ui.frame+1;
   s.frames.splice(at,0,{note:'',pos:clone(s.frames[ui.frame].pos)});
   s.questions.forEach(q=>{ if(at<=q.after) q.after++; });
-  ui.frame=at; save(); renderAll();
-};
-$('#delstep').onclick=()=>{
-  const s=cur(); if(s.frames.length<2) return; stop();
+  ui.frame=at; ui.selected=null; save(); renderPanel(); renderStage();
+}
+function delMove(){
+  const s=cur(); if(ui.frame===0) return; stop();
   s.frames.splice(ui.frame,1);
   s.questions.forEach(q=>{ if(ui.frame<=q.after&&q.after>0) q.after--; q.after=Math.min(q.after,s.frames.length-1); });
-  ui.frame=Math.min(ui.frame,s.frames.length-1); save(); renderAll();
-};
-$('#play').onclick=()=>{
-  if(anim){ stop(); return; }
-  const s=cur(), last=s.frames.length-1;
-  if(last<1){ toast('Add a second step to animate'); return; }
-  playRange(ui.frame>=last?0:ui.frame,last);
-};
-$('#speed').onchange=e=>ui.speed=+e.target.value;
-
-/* ---------- share ---------- */
+  ui.frame=Math.min(ui.frame,s.frames.length-1); save(); renderPanel(); renderStage();
+}
+function share(s){
+  const url=location.href.split('#')[0]+'#play='+encode(s);
+  const offline=location.protocol==='file:'?' It only works for them once the app is online.':'';
+  copy(url,'Link copied. Send it to your players: it opens straight into this play.'+offline);
+}
 function encode(s){ return btoa(unescape(encodeURIComponent(JSON.stringify(s)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
 function decode(str){ return JSON.parse(decodeURIComponent(escape(atob(str.replace(/-/g,'+').replace(/_/g,'/'))))); }
 function copy(text,msg){
   const fallback=()=>prompt('Copy this link:',text);
   if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(()=>toast(msg),fallback); else fallback();
 }
-function adopt(raw){ // add an imported scenario, returns its id
+function adopt(raw){ // add an imported play, returns its id
   const s=norm(raw); if(!s) return null;
   const same=db.scenarios.find(x=>x.id===s.id);
   if(same){ if(JSON.stringify(same)===JSON.stringify(s)) return same.id; s.id=uid(); }
   db.scenarios.push(s); return s.id;
 }
-$('#export').onclick=()=>{
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'touchline',scenarios:db.scenarios},null,1)],{type:'application/json'}));
-  a.download='touchline-scenarios.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-};
-$('#import').onclick=()=>$('#file').click();
+
+/* ---------- play mode ---------- */
+function startPlay(id,fromEdit,go){
+  stop(); db.currentId=id; ui.view='play'; ui.frame=0; ui.selected=null;
+  play={qs:validQs(cur()),qi:0,phase:'ready',choice:-1,right:0,fromEdit:!!fromEdit};
+  render(); if(go) runOn();
+}
+const curQ=()=>play&&play.qs[play.qi];
+function runOn(){
+  const s=cur(), q=curQ();
+  if(q&&q.after<=ui.frame){ play.phase='ask'; play.choice=-1; renderPanel(); drawStatic(); return; }
+  const to=q?q.after:s.frames.length-1;
+  if(to<=ui.frame){ play.phase='end'; renderPanel(); drawStatic(); return; }
+  play.phase='running'; renderPanel();
+  playRange(ui.frame,to,runOn);
+}
+function answer(i){
+  if(!play||play.phase!=='ask'||anim) return;
+  const q=curQ(); if(!q.options[i]||!q.options[i].text.trim()) return;
+  play.choice=i; play.phase='answered'; if(i===q.correct) play.right++;
+  renderPanel(); drawStatic();
+}
+function playPanel(){
+  const s=cur(), q=curQ(), n=play.qs.length;
+  const prog=`<div class="prog"><i style="width:${(play.qi+(play.phase==='answered'?1:0))/n*100}%"></i></div><h2>Question ${play.qi+1} of ${n}</h2>`;
+  let h='<div class="card">';
+  if(play.phase==='ready')
+    h+=`<p class="lead">${esc(s.name.trim()||'Untitled play')}</p>${s.notes?`<p style="margin:6px 0">${esc(s.notes)}</p>`:''}
+      <p class="hint">${n?`Watch the play. It stops ${n===1?'once':n+' times'} to ask what you would do.`:'Watch how the play unfolds.'}</p>
+      <button class="btn primary big" style="margin-top:14px" data-act="start">▶ Start</button>`;
+  else if(play.phase==='running')
+    h+=`<p class="lead">Watch closely…</p><p class="hint">${play.qi<n?'The play will stop for a question.':'Here is how it plays out.'}</p>`;
+  else if(play.phase==='ask'){
+    h+=prog+`<div class="qprompt">${esc(q.prompt)}</div>`;
+    q.options.forEach((o,i)=>{ if(o.text.trim()) h+=`<button class="opt" data-choice="${i}"><span class="ltr">${'ABCD'[i]}</span><span>${esc(o.text)}</span></button>`; });
+    if(q.options.some(o=>o.spot&&o.text.trim())) h+='<p class="hint">You can also tap a letter on the pitch.</p>';
+    h+='<button class="btn" style="margin-top:14px" data-act="replay">↺ Watch that again</button>';
+  }
+  else if(play.phase==='answered'){
+    const ok=play.choice===q.correct, more=play.qi+1<n||ui.frame<s.frames.length-1;
+    h+=prog+`<div class="qprompt">${esc(q.prompt)}</div>`;
+    q.options.forEach((o,i)=>{ if(o.text.trim()) h+=`<button class="opt${i===q.correct?' right':i===play.choice?' wrong':''}" disabled><span class="ltr">${'ABCD'[i]}</span><span>${esc(o.text)}</span></button>`; });
+    h+=`<div class="verdict ${ok?'ok':'no'}">${ok?'✓ Correct':'✗ Not quite'}</div>${q.explain?`<p style="margin:0">${esc(q.explain)}</p>`:''}
+      <button class="btn primary big" style="margin-top:14px" data-act="next">${more?'See what happens ▶':'Finish'}</button>`;
+  }
+  else{
+    h+=`<p class="lead">That’s the play!</p>${n?`<div class="score">${play.right} / ${n}</div><p class="hint">answers right</p>`:''}
+      <div class="row" style="margin-top:14px"><button class="btn primary" data-act="again">↺ Watch again</button>
+      ${play.fromEdit?'<button class="btn" data-act="backedit">✎ Back to editing</button>':'<button class="btn" data-act="home">← All plays</button>'}</div>`;
+  }
+  return h+'</div>';
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act],[data-tab],[data-add],[data-size],[data-view],[data-frame],[data-q],[data-pin],[data-rmopt],[data-choice]');
+  if(!t) return;
+  const d=t.dataset, card=t.closest('.play'), id=card&&card.dataset.id, s=ui.view==='home'?null:cur(), q=s&&s.questions[ui.q];
+  if(d.tab) return setTab(d.tab);
+  if(d.frame!=null){ stop(); ui.frame=+d.frame; ui.selected=null; renderPanel(); renderStage(); return; }
+  if(d.choice!=null) return answer(+d.choice);
+  if(d.add){
+    const kind=d.add, nid=uid(), n=s.tokens.filter(x=>x.kind===kind).length;
+    s.tokens.push({id:nid,kind,label:kind==='cone'?'':String(n+1)});
+    const cx=s.view==='left'?26:s.view==='right'?79:52.5;
+    const xy=[cx+(kind==='home'?-8:kind==='away'?8:0), 8+(n%7)*8];
+    s.frames.forEach(f=>f.pos[nid]=xy.slice()); ui.selected=nid; save(); renderPanel(); renderStage(); return;
+  }
+  if(d.size){
+    const [team,n]=d.size.split(':'), has=s.tokens.some(x=>x.kind===team);
+    if(has&&s.frames.length>1&&!confirm(`This resets the ${team==='home'?'blue':'red'} team in every move. Continue?`)) return;
+    setTeam(s,team,+n); ui.selected=null; save(); renderPanel(); renderStage(); return;
+  }
+  if(d.view){ s.view=d.view; save(); renderPanel(); drawStatic(); return; }
+  if(d.q!=null){ ui.q=+d.q; ui.frame=s.questions[ui.q].after; renderPanel(); drawStatic(); return; }
+  if(d.pin!=null){
+    const o=q.options[+d.pin];
+    if(o.spot) o.spot=null;
+    else{ // drop it near the ball so it is easy to find
+      const b=s.tokens.find(x=>x.kind==='ball'), c=(b&&s.frames[q.after].pos[b.id])||[52.5,34], i=+d.pin;
+      o.spot=[r1(Math.max(3,Math.min(PW-3,c[0]+(i-1.5)*7))), r1(c[1]>14?c[1]-9:c[1]+9)];
+      ui.frame=q.after;
+    }
+    save(); renderPanel(); drawStatic(); return;
+  }
+  if(d.rmopt!=null){
+    const i=+d.rmopt; q.options.splice(i,1);
+    if(q.correct>i) q.correct--; else if(q.correct>=q.options.length) q.correct=0;
+    save(); renderPanel(); drawStatic(); return;
+  }
+  switch(d.act){
+    case 'home': stop(); play=null; ui.view='home'; render(); window.scrollTo({top:0}); break;
+    case 'new': { const n=blank(); db.scenarios.push(n); db.currentId=n.id; save(); openEdit(); const nm=$('#name'); nm.focus(); nm.select(); break; }
+    case 'edit': db.currentId=id; openEdit(); break;
+    case 'play': startPlay(id,false); break;
+    case 'dup': { const o=db.scenarios.find(x=>x.id===id), c=clone(o); c.id=uid(); c.name+=' (copy)';
+      db.scenarios.splice(db.scenarios.indexOf(o)+1,0,c); save(); renderHome(); break; }
+    case 'del': { const o=db.scenarios.find(x=>x.id===id);
+      if(!confirm(`Delete “${o.name.trim()||'Untitled play'}”? This cannot be undone.`)) return;
+      db.scenarios=db.scenarios.filter(x=>x!==o); save(); renderHome(); break; }
+    case 'export': {
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'touchline',scenarios:db.scenarios},null,1)],{type:'application/json'}));
+      a.download='touchline-plays.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); break; }
+    case 'import': $('#file').click(); break;
+    case 'examples': db.scenarios.push(...samples()); save(); renderHome(); toast('Example plays added'); break;
+    case 'undo': timeTravel(hist,fut); break;
+    case 'test': startPlay(s.id,true); break;
+    case 'share': share(s); break;
+    case 'backedit': { const tab=ui.tab; stop(); play=null; ui.view='edit'; render(); setTab(tab); break; }
+    case 'rmpiece': removeSelected(); break;
+    case 'addmove': addMove(); break;
+    case 'delmove': delMove(); break;
+    case 'preview':
+      if(anim) stop();
+      else{ const last=s.frames.length-1; if(last<1) return toast('Add a move first'); playRange(ui.frame>=last?0:ui.frame,last); }
+      break;
+    case 'qnew':
+      s.questions.push({after:Math.max(0,s.frames.length-2),prompt:'',options:[{text:'',spot:null},{text:'',spot:null},{text:'',spot:null}],correct:0,explain:''});
+      ui.q=s.questions.length-1; ui.frame=s.questions[ui.q].after; save(); renderPanel(); drawStatic(); $('#q-prompt').focus(); break;
+    case 'qdel':
+      if(q.prompt.trim()&&!confirm('Delete this question?')) return;
+      s.questions.splice(ui.q,1); ui.q=Math.max(0,ui.q-1); save(); renderPanel(); drawStatic(); break;
+    case 'qaddans': q.options.push({text:'',spot:null}); save(); renderPanel(); break;
+    case 'start': case 'next':
+      if(d.act==='next') play.qi++;
+      runOn(); break;
+    case 'again': startPlay(s.id,play.fromEdit,true); break;
+    case 'replay': playRange(0,ui.frame,()=>{ renderPanel(); drawStatic(); }); break;
+  }
+});
+$('#bar').addEventListener('input',e=>{ if(e.target.id==='name'){ cur().name=e.target.value; save(true); } });
+$('#selbar').addEventListener('input',e=>{
+  if(e.target.id!=='f-label') return;
+  const k=cur().tokens.find(x=>x.id===ui.selected); if(k){ k.label=e.target.value; drawStatic(); save(true); }
+});
+$('#panel').addEventListener('input',e=>{
+  if(ui.view!=='edit') return;
+  const s=cur(), t=e.target, q=s.questions[ui.q];
+  if(t.id==='f-notes') s.notes=t.value;
+  else if(t.id==='f-cap'){ s.frames[ui.frame].note=t.value; $('#caption').textContent=t.value; }
+  else if(t.id==='q-prompt') q.prompt=t.value;
+  else if(t.id==='q-explain') q.explain=t.value;
+  else if(t.dataset.opt!=null){ q.options[+t.dataset.opt].text=t.value; drawStatic(); }
+  else return;
+  save(true);
+});
+$('#panel').addEventListener('change',e=>{
+  if(ui.view!=='edit') return;
+  const s=cur(), t=e.target, q=s.questions[ui.q];
+  if(t.id==='q-after'){ q.after=+t.value; ui.frame=q.after; }
+  else if(t.name==='q-correct') q.correct=+t.value;
+  else return;
+  save(); renderPanel(); drawStatic();
+});
 $('#file').onchange=e=>{
   const f=e.target.files[0]; if(!f) return;
   const rd=new FileReader();
@@ -679,135 +778,46 @@ $('#file').onchange=e=>{
     try{
       const d=JSON.parse(rd.result), ids=(Array.isArray(d.scenarios)?d.scenarios:[d]).map(adopt).filter(Boolean);
       if(!ids.length) throw 0;
-      db.currentId=ids[0]; ui.frame=0; ui.q=0; save(); renderAll(); toast(`Imported ${ids.length} scenario${ids.length>1?'s':''}`);
-    }catch(err){ toast('That file is not a Touchline export'); }
+      save(); renderHome(); toast(`Restored ${plural(ids.length,'play')}`);
+    }catch(err){ toast('That file is not a Touchline backup'); }
     e.target.value='';
   };
   rd.readAsText(f);
 };
-
-/* ---------- quiz mode ---------- */
-function startQuiz(ids){
-  stop();
-  const items=[];
-  (ids||db.scenarios.map(s=>s.id)).forEach(id=>{ const s=db.scenarios.find(x=>x.id===id); if(s) validQs(s).forEach(q=>items.push({sid:id,q})); });
-  quiz={ids,items,idx:0,results:[],phase:'watch',choice:-1};
-  if(!items.length){ quiz.phase='empty'; renderQuiz(); return; }
-  loadQuestion();
-}
-function nextStop(){ // where the play runs to after the current question is answered
-  const it=quiz.items[quiz.idx], nx=quiz.items[quiz.idx+1];
-  return nx&&nx.sid===it.sid?nx.q.after:cur().frames.length-1;
-}
-function loadQuestion(){
-  const it=quiz.items[quiz.idx], pv=quiz.items[quiz.idx-1]; quiz.choice=-1;
-  if(pv&&pv.sid===it.sid){ ui.frame=it.q.after; quiz.phase='ask'; drawStatic(); renderQuiz(); return; } // same play, carry on
-  db.currentId=it.sid; ui.frame=0; quiz.phase='watch'; drawStatic(); renderQuiz();
-  setTimeout(()=>{ if(quiz&&quiz.phase==='watch'&&quiz.items[quiz.idx]===it) playRange(0,it.q.after,()=>{ if(quiz){quiz.phase='ask'; renderQuiz(); drawStatic();} }); },600);
-}
-function answer(i){
-  if(!quiz||quiz.phase!=='ask') return;
-  const q=quiz.items[quiz.idx].q; if(!q.options[i]||!q.options[i].text.trim()) return;
-  quiz.choice=i; quiz.phase='answered';
-  quiz.results.push({name:cur().name,prompt:q.prompt,ok:i===q.correct});
-  renderQuiz(); playRange(q.after,nextStop());
-}
-function renderQuiz(){
-  const el=$('#quizcard'); if(!quiz){ el.innerHTML=''; return; }
-  if(quiz.phase==='empty'){
-    el.innerHTML='<h2>Quiz</h2><p>No scenario has a quiz question yet.</p><p class="hint">Switch to Board, open a scenario and add a question.</p>'; return;
-  }
-  if(quiz.phase==='done'){
-    const ok=quiz.results.filter(r=>r.ok).length, n=quiz.results.length;
-    el.innerHTML=`<h2>Result</h2><div class="score">${ok} / ${n}</div>
-      <ul class="res">${quiz.results.map(r=>`<li>${r.ok?'✅':'❌'} <b>${esc(r.name)}</b><br><span class="hint">${esc(r.prompt)}</span></li>`).join('')}</ul>
-      <button class="btn primary" id="qz-again">Try again</button>`; return;
-  }
-  const s=cur(), q=quiz.items[quiz.idx].q;
-  let h=`<div class="prog"><i style="width:${(quiz.idx+(quiz.phase==='answered'?1:0))/quiz.items.length*100}%"></i></div><h2>Question ${quiz.idx+1} of ${quiz.items.length}</h2><div style="font-weight:700">${esc(s.name)}</div>
-    ${s.notes?`<p class="hint">${esc(s.notes)}</p>`:''}`;
-  if(quiz.phase==='watch') h+='<p class="hint">Watch the play…</p>';
-  else{
-    h+=`<div class="qprompt">${esc(q.prompt)}</div>`;
-    q.options.forEach((o,i)=>{
-      if(!o.text.trim()) return;
-      let c=''; if(quiz.phase==='answered'){ if(i===q.correct) c=' right'; else if(i===quiz.choice) c=' wrong'; }
-      h+=`<button class="opt${c}" data-choice="${i}" ${quiz.phase==='answered'?'disabled':''}><span class="ltr">${'ABCD'[i]}</span><span>${esc(o.text)}</span></button>`;
-    });
-    if(quiz.phase==='ask'&&q.options.some(o=>o.spot&&o.text.trim())) h+='<p class="hint">Tap an answer here or its letter on the pitch.</p>';
-    if(quiz.phase==='answered'){
-      const ok=quiz.choice===q.correct;
-      h+=`<div class="verdict ${ok?'ok':'no'}">${ok?'Correct':'Not quite'}</div>${q.explain?`<p style="margin:0">${esc(q.explain)}</p>`:''}`;
-    }
-    h+=`<div class="row" style="margin-top:14px"><button class="btn" id="qz-replay">↺ Replay</button>
-      ${quiz.phase==='answered'?`<button class="btn primary" id="qz-next">${quiz.idx+1<quiz.items.length?'Next question':'See result'}</button>`:''}</div>`;
-  }
-  el.innerHTML=h;
-}
-$('#quizcard').addEventListener('click',e=>{
-  const t=e.target.closest('button'); if(!t||!quiz) return;
-  if(t.dataset.choice!=null) answer(+t.dataset.choice);
-  else if(t.id==='qz-replay'){ const q=quiz.items[quiz.idx].q; playRange(0,quiz.phase==='answered'?nextStop():q.after); }
-  else if(t.id==='qz-next'){ stop(); quiz.idx++; if(quiz.idx>=quiz.items.length){quiz.phase='done';renderQuiz();drawStatic();} else loadQuestion(); }
-  else if(t.id==='qz-again') startQuiz(quiz.ids);
-});
-
-function setMode(m,ids){
-  stop(); ui.mode=m; ui.selected=null;
-  document.body.classList.toggle('quiz',m==='quiz');
-  $('#mode-board').classList.toggle('on',m==='board'); $('#mode-quiz').classList.toggle('on',m==='quiz');
-  renderSel();
-  if(m==='quiz') startQuiz(ids); else { quiz=null; ui.frame=0; renderAll(); }
-}
-$('#mode-board').onclick=()=>setMode('board');
-$('#mode-quiz').onclick=()=>setMode('quiz');
-
-function renderAll(){ cur(); renderList(); renderTimeline(); renderInspector(); renderSel(); drawStatic(); }
-
-$('#undo').onclick=()=>timeTravel(hist,fut);
-$('#redo').onclick=()=>timeTravel(fut,hist);
-$('#examples').onclick=()=>{ stop(); const ex=samples(); db.scenarios.push(...ex); db.currentId=ex[0].id; ui.frame=0; ui.q=0; ui.selected=null; save(); renderAll(); toast('Examples added'); };
-const HELP_KEY='touchline.help';
-function showHelp(on){ $('#help').hidden=!on; if(!on) try{localStorage.setItem(HELP_KEY,'1');}catch(e){} }
-$('#help-btn').onclick=()=>showHelp($('#help').hidden);
-$('#help-ok').onclick=()=>showHelp(false);
-try{ if(!localStorage.getItem(HELP_KEY)) $('#help').hidden=false; }catch(e){}
-
 document.addEventListener('keydown',e=>{
   const tag=e.target.tagName||'', k=e.key;
   if(/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
-  if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='z'){ e.preventDefault(); if(e.shiftKey) timeTravel(fut,hist); else timeTravel(hist,fut); return; }
-  if(e.ctrlKey||e.metaKey||e.altKey) return;
-  if(ui.mode==='quiz'){
-    if(!quiz) return;
+  if(ui.view==='edit'){
+    if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='z'){ e.preventDefault(); if(e.shiftKey) timeTravel(fut,hist); else timeTravel(hist,fut); return; }
+    if(e.ctrlKey||e.metaKey||e.altKey) return;
+    if(ui.tab==='moves'&&(k==='ArrowRight'||k==='ArrowLeft')){
+      const n=ui.frame+(k==='ArrowRight'?1:-1);
+      if(n>=0&&n<cur().frames.length){ stop(); ui.frame=n; ui.selected=null; renderPanel(); renderStage(); }
+      e.preventDefault();
+    }
+    else if(k==='Delete'||k==='Backspace') removeSelected();
+  }
+  else if(ui.view==='play'&&play&&!(e.ctrlKey||e.metaKey||e.altKey)){
     const i='abcd'.indexOf(k.toLowerCase()), j=i>=0?i:'1234'.indexOf(k);
-    if(j>=0&&k.length===1) answer(j);
-    else if(k==='Enter'&&tag!=='BUTTON'&&quiz.phase==='answered') $('#qz-next').click();
-    return;
+    if(play.phase==='ask'&&k.length===1&&j>=0) answer(j);
+    else if((k==='Enter'||k===' ')&&tag!=='BUTTON'){ const b=$('#panel .big'); if(b){ e.preventDefault(); b.click(); } }
   }
-  if(k==='ArrowRight'||k==='ArrowLeft'){
-    const n=ui.frame+(k==='ArrowRight'?1:-1);
-    if(n>=0&&n<cur().frames.length){ stop(); ui.frame=n; renderAll(); }
-    e.preventDefault();
-  }
-  else if(k===' '&&tag!=='BUTTON'){ e.preventDefault(); $('#play').click(); }
-  else if(k==='Delete'||k==='Backspace') removeSelected();
 });
 
 /* ---------- boot ---------- */
 (function boot(){
-  const m=location.hash.match(/^#quiz=([\w-]+)$/);
+  const m=location.hash.match(/^#(?:play|quiz)=([\w-]+)$/);
   if(m){
     try{
       const raw=decode(m[1]);
-      if(db.fresh&&norm(raw)) db.scenarios=[]; // players opening a link only get that scenario
+      if(db.fresh&&norm(raw)) db.scenarios=[]; // players opening a link only get that play
       const id=adopt(raw);
       history.replaceState(null,'',location.pathname+location.search);
-      if(id){ save(); db.currentId=id; renderAll(); setMode('quiz',[id]); return; }
+      if(id){ save(); hist.length=0; startPlay(id,false); return; }
     }catch(e){}
     toast('That link could not be opened');
   }
-  renderAll();
+  render();
 })();
 })();
 </script>

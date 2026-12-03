@@ -1,39 +1,33 @@
 # Touchline
 
-A soccer coaching scenario app. Open `index.html` in any browser. It is a single file with no
-build step and no server, and it works on phones, tablets and laptops.
+A soccer coaching app. Show your team a moment from a game, then ask them what they would do.
 
-## Board (for the coach)
+Open `index.html` in any browser. It is a single file with no build step and no server, and it works
+on phones, tablets and laptops.
 
-* Drag players, the ball and cones around the pitch. Tap a piece to renumber or remove it.
-* Build a scenario as a series of **steps**. Each step stores where everything ends up, and the
-  app draws the runs and passes between steps and animates them with **Play**.
-* Type a caption under the pitch for each step so the coaching point shows during playback.
-* Show the full pitch or zoom in on either half, which makes pieces much easier to drag on a
-  phone.
-* Set either team to a formation (4-4-2, 4-3-3, 4-2-3-1, 3-5-2, 7-a-side, 5-a-side), or add and
-  remove pieces one at a time, in the **Pieces** tab.
-* **Undo and redo** cover every change, including deleted scenarios.
-* Keys: `←` `→` change step, `Space` plays, `Del` removes the selected piece, `Ctrl+Z` and
-  `Ctrl+Shift+Z` undo and redo. In the quiz, `A`–`D` answer and `Enter` moves on.
-* Scenarios are saved in the browser. **Export all** and **Import** move them between devices,
-  and **+ Examples** adds the example scenarios again.
+## How it works
 
-## Quiz (for the players)
+The home screen lists your plays. Each one has **▶ Play** and **✎ Edit**.
 
-* Add one or more multiple-choice questions to a scenario. Each has a step to pause after, up
-  to four answers (A to D), one correct answer and an explanation.
-* The ⌖ button next to an answer puts it on the pitch as a lettered spot. Drag the spot to where
-  that choice happens, such as the space to pass into.
-* In Quiz mode the play runs to the first pause and the player answers by tapping an answer or
-  its letter on the pitch. The play then carries on to the next question, or to the end. A score
-  is shown when all questions are done.
-* **Copy player link** puts one scenario and its questions into a link. Opening it goes
-  straight to the quiz. The scenario travels inside the link, so the page must be hosted somewhere
-  the players can reach (for example GitHub Pages) for the link to work for them.
+**Making a play** takes three steps, shown as tabs at the top of the editor:
 
-Three example scenarios are included on first run.
+1. **Players**: pick a team size (5, 7 or 11) for blue and red, or add players one at a time, and
+   drag everyone to where the play starts. You can zoom in on half the pitch.
+2. **Moves**: each move is one moment of the play. Drag the players and the ball to where they end
+   up and say what happens. Arrows show who moved, and **▶ Watch it** animates the whole play.
+3. **Question** (optional): pause the play after any move and ask a multiple-choice question. The
+   📍 button puts an answer on the pitch as a letter players can tap.
 
-![Board](docs/board.png)
+**▶ Try it** runs the play the way your players will see it, and **Share** copies a link that opens
+straight into the play. For the link to work for others, the page must be online (for example on
+GitHub Pages).
 
-![Quiz](docs/quiz.png)
+**Playing** runs the play, stops at each question, shows whether the answer was right and why, then
+carries on. A score is shown at the end.
+
+Plays are saved in the browser. The links at the bottom of the home screen back them up to a file,
+restore them, and add the three example plays again.
+
+![Home](docs/home.png)
+
+![Question](docs/quiz.png)
