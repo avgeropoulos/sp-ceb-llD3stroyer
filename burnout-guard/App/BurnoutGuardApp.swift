@@ -42,6 +42,7 @@ struct BurnoutGuardApp: App {
                 .environment(subscriptions)
                 .environment(content)
                 .tint(Theme.accent)
+                .fontDesign(Theme.fontDesign)
         }
     }
 }
