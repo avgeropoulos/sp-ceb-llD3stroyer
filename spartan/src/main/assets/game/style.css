@@ -1976,6 +1976,30 @@ input[type='range']::-moz-range-thumb {
 .mn-touch { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
 .mn-touch-fig { flex: 1 1 320px; max-width: 470px; }
 .mn-touch-fig svg { display: block; width: 100%; height: auto; background: radial-gradient(ellipse at 50% 40%, var(--terracotta-hi), var(--terracotta) 75%); border: 1px solid rgba(201, 162, 74, 0.45); }
+/* Battles: one row per part of the campaign; a day not yet reached is locked. */
+#menus .mn-battles .mn-head .mn-back { margin-left: auto; }
+.mn-battle-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.mn-battle {
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 12px;
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  font-family: var(--serif);
+  color: var(--parchment);
+  background: linear-gradient(180deg, rgba(70, 22, 12, 0.85), rgba(26, 9, 5, 0.9));
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.mn-battle b { font-size: 16px; letter-spacing: 0.06em; color: #ffe2a6; }
+.mn-battle-k { font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--bronze-hi); }
+.mn-battle-s { font-size: 13px; color: var(--cream); line-height: 1.3; }
+.mn-battle-lock { display: none; font-style: normal; font-size: 12px; color: var(--bronze); }
+.mn-battle.is-locked { opacity: 0.5; cursor: default; filter: grayscale(0.6); }
+.mn-battle.is-locked .mn-battle-lock { display: block; }
+.mn-battle.is-locked .mn-battle-s { display: none; }
 .mn-list { flex: 1 1 260px; margin: 0; padding: 0 0 0 18px; font-size: 14px; line-height: 1.45; color: var(--cream); }
 .mn-list li { margin-bottom: 4px; }
 .mn-list b, .mn-safe b { color: var(--bronze-hi); font-weight: 600; }

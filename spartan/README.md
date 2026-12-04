@@ -191,6 +191,9 @@ a foe and turns with him, and your strikes and spears go at him.
 | The Second Day | Mixed assaults, sparabara shield walls and heavier volleys. In the afternoon, **the Feigned Retreat** (Herodotus 7.211): the Persians pursue a line that seems to flee, until it wheels about. At nightfall, **the Night Raid** (Diodorus 11.10): Leonidas leads a sally into the dark against the King's camp. |
 | The Third Day | Ephialtes has shown the Persians the Anopaia path. Three phases: the advance into the wider pass, the fight over Leonidas' body, and the last stand on the Kolonos, where the spears are broken and the Immortals come from behind. |
 
+**Battles** on the title screen lists every part of the campaign: replay any of them from a day you
+have reached.
+
 There is no victory at Thermopylae. When you fall, Simonides' epitaph is shown, along with your
 score and the day you reached.
 
@@ -253,6 +256,7 @@ node spartan/tests/e2e/music-cues.mjs         # the recorded music cues in the r
 node spartan/tests/e2e/hilt-lockon.mjs        # the hilt grip's lock-on camera, up to a minute of Day 3's last stand
 node spartan/tests/e2e/hilt-throw.mjs         # the hilt grip's cock-back spear throw
 node spartan/tests/e2e/buttons.mjs            # the buttons control: layout, every button, the Agoge
+node spartan/tests/e2e/battles.mjs            # the title's Battles screen
 ```
 
 Run the end-to-end scripts one at a time, from a folder outside the repository: some of them save

@@ -5,6 +5,7 @@
 // ctx.applyControls(), so the app rotates at once and the CSS media queries re-lay out the menus.
 import { clamp } from '../core/math.js';
 import { boonById } from '../game/boons.js';
+import { DAYS, firstEntryOfDay } from '../game/campaign.js';
 import { HILT_RELEASED, effectiveGrip, appOrientation, sensitivityKey, flipKeys } from '../core/grip.js';
 import { SENSITIVITY_MIN, SENSITIVITY_MAX } from '../motion/gestures.js';
 
@@ -242,6 +243,7 @@ export function createMenus(ctx) {
           <button type="button" class="mn-btn mn-primary" data-act="fight">Fight<small>Day I</small></button>
           <button type="button" class="mn-btn mn-primary mn-continue" data-act="continue">Continue<small>Day II</small></button>
           <button type="button" class="mn-btn" data-act="agoge">The Agoge<small>Training</small></button>
+          <button type="button" class="mn-btn" data-act="battles">Battles<small>Choose one</small></button>
         </div>
         <div class="mn-title-row mn-title-row2">
           <div class="mn-ctlpick"><span class="mn-ctlpick-l">Controls</span>
@@ -498,6 +500,31 @@ export function createMenus(ctx) {
     howtoGrip(settings.grip === 'hilt' ? 'hilt' : 'window');
   }
 
+  // Battles: every part of the campaign (DAYS), playable from any day already reached.
+  function buildBattles() {
+    const s = screen('battles', 'mn-howto mn-battles mn-dim', `
+      <div class="mn-panel mn-panel-full">
+        <header class="mn-head">
+          <h2 class="mn-h">Battles</h2>
+          <button type="button" class="mn-btn mn-back" data-act="back">Back</button>
+        </header>
+        <div class="mn-meander mn-meander-thin"></div>
+        <div class="mn-body"><ol class="mn-battle-list">${DAYS.map((e, i) => `<li><button type="button" class="mn-battle" data-act="battle" data-i="${i}">
+          <span class="mn-battle-k">Day ${roman(e.day)}</span><b>${e.title}</b><span class="mn-battle-s">${e.subtitle || ''}</span><em class="mn-battle-lock">Reach Day ${roman(e.day)} first</em></button></li>`).join('')}</ol></div>
+      </div>`);
+    return s;
+  }
+
+  function renderBattles() {
+    const reached = Math.max(1, clamp(loadBest().day | 0, 1, 3));
+    for (const b of screens.battles.querySelectorAll('.mn-battle')) {
+      const e = DAYS[Number(b.dataset.i)];
+      const locked = e.day > reached;
+      b.disabled = locked;
+      b.classList.toggle('is-locked', locked);
+    }
+  }
+
   function howtoGrip(g) {
     const s = screens.howto;
     for (const b of s.querySelectorAll('[data-hg]')) b.classList.toggle('is-on', b.dataset.hg === g);
@@ -595,6 +622,7 @@ export function createMenus(ctx) {
   buildGameOver();
   buildSettings();
   buildHowto();
+  buildBattles();
   buildSafety();
   buildNotice();
   buildGrip();
@@ -823,6 +851,7 @@ export function createMenus(ctx) {
     if (top === 'title') renderTitle();
     else if (top === 'pause') renderPause();
     else if (top === 'gameover') renderGameOver();
+    else if (top === 'battles') renderBattles();
     if (top === 'settings' || top === 'title') refreshFields();
     clearConfirm();
   }
@@ -1026,6 +1055,18 @@ export function createMenus(ctx) {
         sfx('uiTap');
         push('settings');
         break;
+      case 'battles':
+        sfx('uiTap');
+        push('battles');
+        break;
+      case 'battle': {
+        const i = Number(b && b.dataset.i);
+        const e = DAYS[i];
+        if (!e) break;
+        sfx('uiConfirm');
+        startFlow('battle', { day: e.day, entry: i - firstEntryOfDay(e.day) }, 'battle');
+        break;
+      }
       case 'howto':
         sfx('uiTap');
         howtoGrip(settings.grip === 'hilt' ? 'hilt' : 'window');
