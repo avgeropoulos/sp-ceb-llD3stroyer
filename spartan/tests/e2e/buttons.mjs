@@ -547,14 +547,21 @@ try {
     text: document.querySelector('#training .tr-text')?.textContent || '',
     num: document.querySelector('#training .tr-num')?.textContent || '',
   }));
-  check('the Agoge speaks of the buttons and has the change-foe step (13 steps)', /sword pad/.test(ag.text) && /XIII/.test(ag.num), JSON.stringify(ag));
+  check('the Agoge speaks of the buttons and has the change-foe and rage steps (14 steps)', /sword pad/.test(ag.text) && /XIV/.test(ag.num), JSON.stringify(ag));
   // Every step: the panel covers no button (SHIELD and BASH matter in the block steps, THROW in the spear step).
   const covered = [];
   const texts = [];
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 14; i++) {
     if (await ev(() => document.getElementById('training').classList.contains('is-finished'))) break;
     const st = await ev(() => ({ num: document.querySelector('#training .tr-num').textContent, title: document.querySelector('#training .tr-title').textContent, text: document.querySelector('#training .tr-text').textContent }));
     texts.push(st);
+    if (st.title === 'Spartan rage') {
+      const glowing = await ev(() => document.querySelector('.ctl-rage').classList.contains('is-ready'));
+      await tap('.ctl-rage');
+      await step(30);
+      const done = await ev(() => document.getElementById('training').classList.contains('is-done') || document.getElementById('training').classList.contains('is-finished'));
+      check('the Agoge rage step: RAGE glows full, and tapping it completes the step', glowing && done, JSON.stringify({ glowing, done }));
+    }
     if (st.title === 'The dory') {
       await tap('.ctl-swap');
       await step(60);
@@ -574,7 +581,7 @@ try {
   check('the change-foe step tells you to tap ‹ and ›', !!lockStep && /›/.test(lockStep.text) && /‹/.test(lockStep.text), JSON.stringify(lockStep));
   const missing = texts.filter((t) => !t.text.trim());
   check('every Agoge step has words for the buttons', missing.length === 0, missing.map((t) => t.title).join(', '));
-  check('the Agoge reaches its end card (12 steps shown: calibration is for motion only)', texts.length === 12, String(texts.length));
+  check('the Agoge reaches its end card (13 steps shown: calibration is for motion only)', texts.length === 13, String(texts.length));
 
   const errors = await ev(() => window.__game.errors.slice());
   check('no page errors', errors.length === 0 && page.errors.length === 0, [...errors, ...page.errors].join(' | ').slice(0, 400));

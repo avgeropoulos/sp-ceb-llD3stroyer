@@ -12,7 +12,7 @@ import { GESTURE_DEFAULTS, SENSITIVITY_MIN, SENSITIVITY_MAX, slashThreshold } fr
 import { DIAGRAMS } from './menus.js';
 import { INPUT } from './input.js';
 
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII'];
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV'];
 const WORD = { R: 'right', UR: 'up-right', U: 'up', UL: 'up-left', L: 'left', DL: 'down-left', D: 'down', DR: 'down-right' };
 const NEAR = { x: 0, z: -2.6 };
 const FAR = { x: 1.5, z: -18 };
@@ -181,14 +181,26 @@ export const HILT_LOCK_STEP = Object.freeze({
 const HILT_STEPS = Object.freeze([...STEPS.slice(0, 6), HILT_LOCK_STEP, ...STEPS.slice(6)]);
 
 /**
+ * The buttons control's last step: Spartan rage (game/rage.js). The meter is filled for the step,
+ * and unleashing it once completes it. (The other controls keep their step lists.)
+ */
+export const RAGE_STEP = Object.freeze({
+  id: 'rage', title: 'Spartan rage', n: 1, buttonsOnly: true,
+  buttons: 'Fighting fills the red ring around RAGE. It is full now and glowing: tap RAGE, then cut the dummy while you burn.',
+  touch: '', motion: '',
+  voice: 'Let your rage loose.', demo: null, demoHilt: null,
+});
+const BUTTON_STEPS = Object.freeze([...HILT_STEPS, RAGE_STEP]);
+
+/**
  * The Agoge's runtime step list for a grip (effectiveGrip) or 'buttons': the lock-on controls (the
- * hilt grip and the buttons) get the lock step at index 6 (13 steps); touch and the window grip get
- * STEPS itself.
+ * hilt grip and the buttons) get the lock step at index 6 (13 steps), and the buttons the rage
+ * step at the end (14); touch and the window grip get STEPS itself.
  * @param {'hilt'|'window'|'buttons'|null} grip
  * @returns {ReadonlyArray<object>}
  */
 export function agogeSteps(grip) {
-  return grip === 'hilt' || grip === 'buttons' ? HILT_STEPS : STEPS;
+  return grip === 'buttons' ? BUTTON_STEPS : grip === 'hilt' ? HILT_STEPS : STEPS;
 }
 
 const PRAISE = ['Good.', 'Well struck.', 'Again, that is the way.', 'Good. Like a Spartan.', 'Yes.'];
@@ -556,6 +568,9 @@ export function createTraining(ctx) {
       // The throw is at the far target: never lock onto the near dummy.
       if (dummy) dummy.noThrowLock = true;
     }
+    if (step.id === 'rage' && ctx.player) {
+      ctx.player.rage = 1; // full and glowing for the lesson
+    }
     if (step.id === 'lock') {
       // Two more dummies either side of the near one, which the lock starts on.
       const ai = ctx.ai;
@@ -858,6 +873,11 @@ export function createTraining(ctx) {
       if (sub.thrusts < 2) setHint('Thrust twice before you throw.');
       else if (!sub.atFar) setHint('Throw at the far target.');
     }
+  });
+
+  ev.on('rage', (e) => {
+    if (!active || !e || !e.on || !counting() || step.id !== 'rage') return;
+    progress('');
   });
 
   ev.on('weaponSwitch', (w) => {
