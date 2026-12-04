@@ -68,6 +68,9 @@ function audit({ fight, hand }) {
   const sa = probe.getBoundingClientRect();
   probe.remove();
   const visible = (el) => {
+    // An item that yields to a crowded column (hud.js layoutColumn) fades out where it stands: it is
+    // leaving, not part of the layout, even while its fade is still running.
+    if (el.closest('.is-crowded')) return false;
     for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
       const s = getComputedStyle(e);
       if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.05) return false;

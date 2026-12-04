@@ -284,6 +284,7 @@ export function createHud(ctx) {
   // ---- state ----
   const last = {};
   let visible = null;
+  let columnQueued = false; // markColumn: a layout is queued for the end of the current task
   let cinematic = null;
   let vw = window.innerWidth;
   let vh = window.innerHeight;
@@ -291,7 +292,7 @@ export function createHud(ctx) {
     vw = window.innerWidth;
     vh = window.innerHeight;
     portrait = vh > vw;
-    col.dirty = true;
+    markColumn();
   });
 
   let bannerLeft = 0;
@@ -358,7 +359,7 @@ export function createHud(ctx) {
     bannerLeft = Math.max(1, seconds || 3);
     bannerKind = kind;
     last.bannerIn = false;
-    col.dirty = true;
+    markColumn();
   }
 
   function hideTransients() {
@@ -389,7 +390,7 @@ export function createHud(ctx) {
     clearCurtain();
     strike.until = -1;
     strike.rank = 0;
-    col.dirty = true;
+    markColumn();
   }
 
   function setArcWidth(a, w) {
@@ -400,7 +401,7 @@ export function createHud(ctx) {
   }
 
   function endRespite() {
-    if (respite.on) col.dirty = true;
+    if (respite.on) markColumn();
     respite.on = false;
     respite.armed = false;
     respiteEl.classList.remove('is-shown');
@@ -416,7 +417,7 @@ export function createHud(ctx) {
     toastsEl.insertBefore(pick.el, toastsEl.firstChild);
     pick.left = seconds;
     requestShow(pick.el);
-    col.dirty = true;
+    markColumn();
   }
 
   // Coach toasts (docs-hilt-grip.md §A.6): in a hilt battle before the hilt Agoge is done, each
@@ -500,7 +501,7 @@ export function createHud(ctx) {
     requestShow(el);
     comboLeft[comboIdx] = 1.7;
     comboIdx ^= 1;
-    col.dirty = true;
+    markColumn();
   });
 
   ev.on('kill', (e) => {
@@ -545,7 +546,7 @@ export function createHud(ctx) {
     respiteEl.classList.add('is-shown');
     readyBtn.classList.add('is-shown');
     readyBtn.classList.remove('is-armed');
-    col.dirty = true;
+    markColumn();
     if ((e && e.title) || (e && e.subtitle)) showBanner(dayKicker(e), (e && e.title) || 'Respite', e && e.subtitle, 3, 'small');
   });
   ev.on('gameOver', hideTransients);
@@ -581,7 +582,7 @@ export function createHud(ctx) {
     const spoken = e.clip && e.clip.dur > 0 ? e.clip.dur + 0.8 : 0;
     b.left = Math.max(subtitleSeconds(e.text, e.greek), spoken);
     requestShow(b.el);
-    col.dirty = true;
+    markColumn();
   });
 
   ev.on('volley', (e) => {
@@ -590,7 +591,7 @@ export function createHud(ctx) {
       volleyLeft = 6;
       volleyRaised = null;
       requestShow(volleyEl);
-      col.dirty = true;
+      markColumn();
     } else if (ph === 'impact') {
       volleyLeft = Math.min(volleyLeft, 0.9);
     } else if (ph === 'end') {
@@ -612,7 +613,7 @@ export function createHud(ctx) {
       t.left = 0;
       t.el.textContent = '';
       t.el.classList.remove('is-shown');
-      col.dirty = true;
+      markColumn();
     }
     toast(`${e.name || 'Spartan rage'}!`, 'is-coach', 2);
   });
@@ -950,6 +951,18 @@ export function createHud(ctx) {
    * (col.dirty), measures what is shown then (offsetTop ignores the transforms), and moves the
    * elements by a transform (--push).
    */
+  // Something in the column showed or hid. An event can land after this frame's update(): the
+  // column is laid out at the end of the current task too, so it never shows a frame of overlap.
+  function markColumn() {
+    col.dirty = true;
+    if (columnQueued || !portrait) return;
+    columnQueued = true;
+    queueMicrotask(() => {
+      columnQueued = false;
+      if (col.dirty && visible) layoutColumn();
+    });
+  }
+
   function layoutColumn() {
     col.dirty = false;
     const on = portrait;
@@ -1168,7 +1181,7 @@ export function createHud(ctx) {
       if (bannerLeft <= 0) {
         bannerEl.classList.remove('is-shown');
         last.bannerIn = false;
-        col.dirty = true;
+        markColumn();
         const next = bannerQueue.shift();
         if (next) showBanner(...next);
       }
@@ -1180,7 +1193,7 @@ export function createHud(ctx) {
         comboLeft[i] -= dt;
         if (comboLeft[i] <= 0) {
           combos[i].classList.remove('is-shown');
-          col.dirty = true;
+          markColumn();
         }
       }
     }
@@ -1189,7 +1202,7 @@ export function createHud(ctx) {
         t.left -= dt;
         if (t.left <= 0) {
           t.el.classList.remove('is-shown');
-          col.dirty = true;
+          markColumn();
         }
       }
     }
@@ -1198,7 +1211,7 @@ export function createHud(ctx) {
         r.left -= dt;
         if (r.left <= 0) {
           r.el.classList.remove('is-shown');
-          col.dirty = true;
+          markColumn();
         }
       }
     }
@@ -1230,7 +1243,7 @@ export function createHud(ctx) {
       }
       if (volleyLeft <= 0) {
         volleyEl.classList.remove('is-shown');
-        col.dirty = true;
+        markColumn();
       }
     }
     // Respite countdown (game time) and READY.
@@ -1294,7 +1307,7 @@ export function createHud(ctx) {
     const guard = portrait && ((lock.shown && !lock.off) || chevOn);
     if (guard !== col.guard) {
       col.guard = guard;
-      col.dirty = true;
+      markColumn();
     }
     if (col.dirty) layoutColumn();
   }

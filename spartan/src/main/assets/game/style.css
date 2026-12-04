@@ -2290,9 +2290,10 @@ input[type='range']::-moz-range-thumb {
    uses the same) and hud.js pushes one below the other through --push when both show.
    ====================================================================================== */
 @media (orientation: portrait) {
-  .hud-boons { width: 88vw; top: calc(var(--safe-t) + 96px); }
-  .hud-boons-row { flex-direction: column; }
-  #hud .hud-boon { flex: 0 0 auto; min-height: 0; padding-bottom: 8px; }
+  /* Clear of the thumb's band (40–80% of the height): the three cards end above it. */
+  .hud-boons { width: 88vw; top: calc(var(--safe-t) + 84px); padding: 6px 8px 8px; }
+  .hud-boons-row { flex-direction: column; gap: 6px; }
+  #hud .hud-boon { flex: 0 0 auto; min-height: 0; padding: 6px 8px; gap: 2px; }
   /* ---- HUD rows: [pause] health … score [weapon]; spears … chain, kills, wave ---- */
   .hud-top-l { left: calc(var(--safe-l) + 66px); }
   .hud-top-r { right: calc(var(--safe-r) + 66px); }
