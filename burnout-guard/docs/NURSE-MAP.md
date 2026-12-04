@@ -283,3 +283,66 @@ Labels and wording (no promises, no em dashes):
   week 12. With your plan, about Y by week 12."
 - The plan's days and work changes are saved with the map (not exported to anyone else)
   and included in Export, cleared by Delete.
+
+## 10. What helps (ranked for you)
+
+The answer to "what can I do that the evidence says lowers burnout?", one tap away.
+Reference: `what_helps()` in tools/nurse_map_engine.py; golden cases `whatHelpsCases`.
+
+**Where it lives (easy to find):**
+- Today: a card "What helps you most" right below the burnout map card, showing the top
+  two items (name, "about N points lower", evidence chip) and "See what helps".
+- Map screen: a prominent button "What helps you most" directly under the level card.
+- Library: first row of the nurse section, "What helps: ranked for you".
+- Nurse app only. Works before the map is taken (profile = null): then only `program`
+  is ranked, and a card says "Take the 2-minute map to see which work changes would help
+  you most" with a button.
+
+**Ranked list** (one horizontal bar chart, longest bar at the top, all in the same unit):
+"Points lower on your burnout score (0 to 100)". Each row:
+- plain name and the points ("about 16 points lower"), whole numbers; the program row
+  shows its range as a whisker ("likely 3 to 28");
+- evidence chip: `pooledTrials` "Trials, pooled" (strongest), `pooledSurveys`
+  "Surveys, pooled", `surveys` "Survey link";
+- one plain sentence of why, and an action button.
+
+| id | Name | Why (plain) | Action |
+| --- | --- | --- | --- |
+| program | "A relaxation or mindfulness routine" | "In trials, nurses who did programs like this for about 8 weeks scored lower than nurses who did not." | "Start a guided session" (opens the guided sessions: paced breathing, muscle relaxation, body scan) |
+| breaks | "Take your breaks on most shifts" | "Nurses who could take their breaks had lower burnout than those who rarely could." | "Remind me to take a break" (the existing 4-hour break reminder) + "Add to my plan" |
+| shift | "Shifts of 8 hours or less" | "Nurses on shorter shifts reported less burnout than nurses on 12-hour shifts." | "How to ask for it" (the plan-recovery page) + "Add to my plan" |
+| hours | "Cap your week at 40 hours" | "Burnout rose with every extra hour past 40 in the national survey." | "How to ask for it" + "Add to my plan" |
+| staffing | "{n} fewer patients per nurse on your unit" | "Units with fewer patients per nurse had less burnout in every study we pooled." | "Talk to someone about it" (talk-to-someone page) |
+
+"Add to my plan" toggles that work change in the saved projection plan (§9) and shows
+"In your plan" when on. The program row shows "In your plan: N days a week".
+
+**Also showed promise** (below the ranked list, no bars, because their results are on
+other scales): from `interventions` in the model, grouped: muscle relaxation
+(pmr-covid-nurses, pmr-icu-nurses) with "Try muscle relaxation"; supervision and peer
+support (interventions-nurses-2024) with "Talk to someone"; a say in your schedule
+(schedule-choice) with "How to ask for it". Each shows its `wording` and source line.
+
+Footer: "Points are estimates on the up axis of your map, from studies of nurses. Trials
+test a program directly; surveys show links, not proof. Burnout Guard itself has not been
+tested in a trial."
+
+## 11. Plain-language charts
+
+Every chart in the nurse app follows these rules:
+- Title is the finding in plain words. Under it, one bold line "What this means for you:"
+  plus a sentence (the chart's takeaway, written for a tired nurse on a break).
+- Axis labels in everyday words; no "odds ratio", "k", "I²", "log" or "CI" in the main
+  view. Technical detail goes into a collapsed "See the numbers" section under the chart.
+- Effects of work factors are shown as "out of 100 nurses": with the 2021 national rate
+  (51%), a factor with odds ratio R gives `per_hundred(R)` nurses with high burnout
+  (golden `perHundredCases`). Example: rarely getting breaks, 63 out of 100 instead of 51.
+- The forest plot becomes a simple chart "What raises burnout, out of 100 nurses": one
+  row per pooled factor, a dot at 51 (typical) and a dot at `per_hundred(OR)` joined by a
+  line, labelled "+N nurses". The full forest plot moves into "See the numbers".
+- The staffing curve's y axis becomes "Nurses out of 100 with high burnout" (per_hundred
+  of the curve's odds ratio vs 4 patients, using 4 patients as the 51% baseline).
+- The map plot: a "You" label beside the dot; axis titles "How burned out you feel" (up)
+  and "How hard your work pattern is, compared with US nurses" (across); a one-line key
+  under it: "Up and to the right is harder. Your plan below shows how to move down."
+- Every chart keeps an accessibility summary that states the takeaway in words.

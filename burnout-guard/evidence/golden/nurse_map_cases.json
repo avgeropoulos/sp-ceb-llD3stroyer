@@ -3077,5 +3077,426 @@
     ]
    }
   }
+ ],
+ "whatHelpsCases": [
+  {
+   "name": "no-map",
+   "profile": null,
+   "expected": [
+    {
+     "id": "program",
+     "points": 15.8188,
+     "low": 3.1192000000000006,
+     "high": 28.2956,
+     "evidence": "pooledTrials",
+     "inPlanChange": null
+    }
+   ]
+  },
+  {
+   "name": "typical-3-days",
+   "profile": {
+    "sex": "female",
+    "age": 45,
+    "yearsInNursing": 15,
+    "hoursPerWeek": 40,
+    "setting": "hospital",
+    "directCare": true,
+    "shiftLength": "unknown",
+    "breaks": "unknown",
+    "patientsPerNurse": null
+   },
+   "expected": [
+    {
+     "id": "program",
+     "points": 15.8188,
+     "low": 3.1192000000000006,
+     "high": 28.2956,
+     "evidence": "pooledTrials",
+     "inPlanChange": null
+    }
+   ]
+  },
+  {
+   "name": "heavy-all-changes",
+   "profile": {
+    "sex": "female",
+    "age": 24,
+    "yearsInNursing": 1,
+    "hoursPerWeek": 60,
+    "setting": "hospital",
+    "directCare": true,
+    "shiftLength": "twelvePlus",
+    "breaks": "rarelyNever",
+    "patientsPerNurse": 8
+   },
+   "expected": [
+    {
+     "id": "program",
+     "points": 15.8188,
+     "low": 3.1192000000000006,
+     "high": 28.2956,
+     "evidence": "pooledTrials",
+     "inPlanChange": null
+    },
+    {
+     "id": "hours",
+     "points": 7.978506700839798,
+     "low": 7.978506700839798,
+     "high": 7.978506700839798,
+     "evidence": "surveys",
+     "inPlanChange": "hours"
+    },
+    {
+     "id": "breaks",
+     "points": 5.8498738709829095,
+     "low": 5.8498738709829095,
+     "high": 5.8498738709829095,
+     "evidence": "surveys",
+     "inPlanChange": "breaks"
+    },
+    {
+     "id": "staffing",
+     "points": 4.931316675015899,
+     "low": 3.5999556340892416,
+     "high": 6.262677715942557,
+     "evidence": "pooledSurveys",
+     "inPlanChange": null,
+     "fewerPatients": 2
+    },
+    {
+     "id": "shift",
+     "points": 2.820919563286004,
+     "low": 2.820919563286004,
+     "high": 2.820919563286004,
+     "evidence": "surveys",
+     "inPlanChange": "shift"
+    }
+   ]
+  },
+  {
+   "name": "breaks-only-daily",
+   "profile": {
+    "sex": "female",
+    "age": 45,
+    "yearsInNursing": 15,
+    "hoursPerWeek": 36,
+    "setting": "hospital",
+    "directCare": true,
+    "shiftLength": "twelvePlus",
+    "breaks": "sometimes",
+    "patientsPerNurse": null
+   },
+   "expected": [
+    {
+     "id": "program",
+     "points": 15.8188,
+     "low": 3.1192000000000006,
+     "high": 28.2956,
+     "evidence": "pooledTrials",
+     "inPlanChange": null
+    },
+    {
+     "id": "shift",
+     "points": 2.820919563286002,
+     "low": 2.820919563286002,
+     "high": 2.820919563286002,
+     "evidence": "surveys",
+     "inPlanChange": "shift"
+    },
+    {
+     "id": "breaks",
+     "points": 1.9285724719372124,
+     "low": 1.9285724719372124,
+     "high": 1.9285724719372124,
+     "evidence": "surveys",
+     "inPlanChange": "breaks"
+    }
+   ]
+  },
+  {
+   "name": "no-practice-hours",
+   "profile": {
+    "sex": "female",
+    "age": 45,
+    "yearsInNursing": 15,
+    "hoursPerWeek": 52,
+    "setting": "hospital",
+    "directCare": true,
+    "shiftLength": "unknown",
+    "breaks": "unknown",
+    "patientsPerNurse": null
+   },
+   "expected": [
+    {
+     "id": "program",
+     "points": 15.8188,
+     "low": 3.1192000000000006,
+     "high": 28.2956,
+     "evidence": "pooledTrials",
+     "inPlanChange": null
+    },
+    {
+     "id": "hours",
+     "points": 4.787104020503877,
+     "low": 4.787104020503877,
+     "high": 4.787104020503877,
+     "evidence": "surveys",
+     "inPlanChange": "hours"
+    }
+   ]
+  },
+  {
+   "name": "unavailable-changes-ignored",
+   "profile": {
+    "sex": "female",
+    "age": 45,
+    "yearsInNursing": 15,
+    "hoursPerWeek": 32,
+    "setting": "hospital",
+    "directCare": true,
+    "shiftLength": "upTo8",
+    "breaks": "alwaysUsually",
+    "patientsPerNurse": null
+   },
+   "expected": [
+    {
+     "id": "program",
+     "points": 15.8188,
+     "low": 3.1192000000000006,
+     "high": 28.2956,
+     "evidence": "pooledTrials",
+     "inPlanChange": null
+    }
+   ]
+  },
+  {
+   "name": "floor-clamp",
+   "profile": {
+    "sex": "female",
+    "age": 45,
+    "yearsInNursing": 15,
+    "hoursPerWeek": 70,
+    "setting": "hospital",
+    "directCare": true,
+    "shiftLength": "about10",
+    "breaks": "rarelyNever",
+    "patientsPerNurse": null
+   },
+   "expected": [
+    {
+     "id": "program",
+     "points": 15.8188,
+     "low": 3.1192000000000006,
+     "high": 28.2956,
+     "evidence": "pooledTrials",
+     "inPlanChange": null
+    },
+    {
+     "id": "hours",
+     "points": 11.967760051259695,
+     "low": 11.967760051259695,
+     "high": 11.967760051259695,
+     "evidence": "surveys",
+     "inPlanChange": "hours"
+    },
+    {
+     "id": "breaks",
+     "points": 5.8498738709829095,
+     "low": 5.8498738709829095,
+     "high": 5.8498738709829095,
+     "evidence": "surveys",
+     "inPlanChange": "breaks"
+    },
+    {
+     "id": "shift",
+     "points": 1.450761877234523,
+     "low": 1.450761877234523,
+     "high": 1.450761877234523,
+     "evidence": "surveys",
+     "inPlanChange": "shift"
+    }
+   ]
+  },
+  {
+   "name": "severe-unknowns",
+   "profile": {
+    "sex": "female",
+    "age": 38,
+    "yearsInNursing": 10,
+    "hoursPerWeek": 44,
+    "setting": "hospital",
+    "directCare": true,
+    "shiftLength": "unknown",
+    "breaks": "unknown",
+    "patientsPerNurse": null
+   },
+   "expected": [
+    {
+     "id": "program",
+     "points": 15.8188,
+     "low": 3.1192000000000006,
+     "high": 28.2956,
+     "evidence": "pooledTrials",
+     "inPlanChange": null
+    },
+    {
+     "id": "hours",
+     "points": 1.5957013401679598,
+     "low": 1.5957013401679598,
+     "high": 1.5957013401679598,
+     "evidence": "surveys",
+     "inPlanChange": "hours"
+    }
+   ]
+  },
+  {
+   "name": "staffing-one-patient",
+   "profile": {
+    "sex": "female",
+    "age": 45,
+    "yearsInNursing": 15,
+    "hoursPerWeek": 40,
+    "setting": "hospital",
+    "directCare": true,
+    "shiftLength": "unknown",
+    "breaks": "sometimes",
+    "patientsPerNurse": 2
+   },
+   "expected": [
+    {
+     "id": "program",
+     "points": 15.8188,
+     "low": 3.1192000000000006,
+     "high": 28.2956,
+     "evidence": "pooledTrials",
+     "inPlanChange": null
+    },
+    {
+     "id": "staffing",
+     "points": 2.4656583375079495,
+     "low": 1.7999778170446208,
+     "high": 3.1313388579712784,
+     "evidence": "pooledSurveys",
+     "inPlanChange": null,
+     "fewerPatients": 1
+    },
+    {
+     "id": "breaks",
+     "points": 1.9285724719372122,
+     "low": 1.9285724719372122,
+     "high": 1.9285724719372122,
+     "evidence": "surveys",
+     "inPlanChange": "breaks"
+    }
+   ]
+  },
+  {
+   "name": "staffing-outpatient-ignored",
+   "profile": {
+    "sex": "female",
+    "age": 45,
+    "yearsInNursing": 15,
+    "hoursPerWeek": 50,
+    "setting": "outpatient",
+    "directCare": true,
+    "shiftLength": "unknown",
+    "breaks": "unknown",
+    "patientsPerNurse": 8
+   },
+   "expected": [
+    {
+     "id": "program",
+     "points": 15.8188,
+     "low": 3.1192000000000006,
+     "high": 28.2956,
+     "evidence": "pooledTrials",
+     "inPlanChange": null
+    },
+    {
+     "id": "hours",
+     "points": 3.9892533504198973,
+     "low": 3.9892533504198973,
+     "high": 3.9892533504198973,
+     "evidence": "surveys",
+     "inPlanChange": "hours"
+    }
+   ]
+  },
+  {
+   "name": "staffing-ten",
+   "profile": {
+    "sex": "female",
+    "age": 45,
+    "yearsInNursing": 15,
+    "hoursPerWeek": 48,
+    "setting": "hospital",
+    "directCare": true,
+    "shiftLength": "about10",
+    "breaks": "unknown",
+    "patientsPerNurse": 10
+   },
+   "expected": [
+    {
+     "id": "program",
+     "points": 15.8188,
+     "low": 3.1192000000000006,
+     "high": 28.2956,
+     "evidence": "pooledTrials",
+     "inPlanChange": null
+    },
+    {
+     "id": "staffing",
+     "points": 4.931316675015899,
+     "low": 3.5999556340892416,
+     "high": 6.262677715942557,
+     "evidence": "pooledSurveys",
+     "inPlanChange": null,
+     "fewerPatients": 2
+    },
+    {
+     "id": "hours",
+     "points": 3.1914026803359197,
+     "low": 3.1914026803359197,
+     "high": 3.1914026803359197,
+     "evidence": "surveys",
+     "inPlanChange": "hours"
+    },
+    {
+     "id": "shift",
+     "points": 1.450761877234523,
+     "low": 1.450761877234523,
+     "high": 1.450761877234523,
+     "evidence": "surveys",
+     "inPlanChange": "shift"
+    }
+   ]
+  }
+ ],
+ "perHundredCases": [
+  {
+   "oddsRatio": 1.0,
+   "expected": 50.96886675741902
+  },
+  {
+   "oddsRatio": 1.22,
+   "expected": 55.912468139008915
+  },
+  {
+   "oddsRatio": 1.26,
+   "expected": 56.70612950126302
+  },
+  {
+   "oddsRatio": 1.61,
+   "expected": 62.597638296803424
+  },
+  {
+   "oddsRatio": 0.5,
+   "expected": 34.200147075615384
+  },
+  {
+   "oddsRatio": 2.0,
+   "expected": 67.52235457833464
+  }
  ]
 }
