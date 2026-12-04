@@ -45,6 +45,7 @@ struct HomeView: View {
 
                     if AppInfo.isNurse {
                         UnwindCard()
+                        BurnoutMapCard()
                     }
 
                     if model.report.checkInStreak > 1 {

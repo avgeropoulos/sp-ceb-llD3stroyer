@@ -11,11 +11,15 @@ public struct StoredData: Codable, Equatable, Sendable {
     public var nudges: [DailyNudge] = []
     /// Days on which the user finished the breathing exercise.
     public var breathingDays: [DayKey] = []
+    /// Nurse app: the burnout map's work profile, if the user has answered it.
+    public var nurseProfile: NurseProfile?
+    /// Nurse app: the newest burnout map results (at most NurseMap.keptResults), oldest first.
+    public var nurseMapResults: [NurseMapResult] = []
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case version, checkIns, nudges, breathingDays
+        case version, checkIns, nudges, breathingDays, nurseProfile, nurseMapResults
     }
 
     public init(from decoder: Decoder) throws {
@@ -25,6 +29,9 @@ public struct StoredData: Codable, Equatable, Sendable {
         nudges = try c.decodeIfPresent([DailyNudge].self, forKey: .nudges) ?? []
         // Files written before v2 have no breathing log.
         breathingDays = try c.decodeIfPresent([DayKey].self, forKey: .breathingDays) ?? []
+        // Files written before the burnout map have neither.
+        nurseProfile = try c.decodeIfPresent(NurseProfile.self, forKey: .nurseProfile)
+        nurseMapResults = try c.decodeIfPresent([NurseMapResult].self, forKey: .nurseMapResults) ?? []
     }
 }
 
@@ -99,6 +106,14 @@ public final class CheckInStore {
         var next = data
         next.breathingDays.append(day)
         next.breathingDays.sort()
+        try persist(next)
+    }
+
+    /// Saves the burnout map profile and adds the result, keeping the newest 24.
+    public func saveNurseMap(profile: NurseProfile, result: NurseMapResult) throws {
+        var next = data
+        next.nurseProfile = profile.normalized
+        next.nurseMapResults = NurseMap.appending(result, to: next.nurseMapResults)
         try persist(next)
     }
 

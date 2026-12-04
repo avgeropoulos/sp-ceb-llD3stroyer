@@ -13,6 +13,17 @@ struct LibraryView: View {
                     Text("By the numbers")
                 }
                 ByTheNumbersSection()
+                if AppInfo.isNurse {
+                    Section("The burnout map") {
+                        NavigationLink {
+                            NurseResearchView()
+                        } label: {
+                            Text("What the research shows")
+                                .font(.headline)
+                        }
+                        .listRowBackground(Theme.card)
+                    }
+                }
                 Section("Articles") {
                     ForEach(ArticleLibrary.all) { article in
                         NavigationLink(value: article.id) {

@@ -17,6 +17,11 @@ struct SettingsView: View {
     @State private var contentMessage: String?
     @State private var checkingContent = false
 
+    private var privacyNote: String {
+        let stored: String = AppInfo.isNurse ? "Check-ins and burnout map answers are" : "Check-ins are"
+        return "\(stored) stored only on this phone, in a file that is encrypted while the phone is locked and left out of iCloud backups. The app downloads updates to its research and articles. It never sends your check-ins or anything about you."
+    }
+
     var body: some View {
         @Bindable var model = model
         NavigationStack {
@@ -35,7 +40,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Label("Check-ins are stored only on this phone, in a file that is encrypted while the phone is locked and left out of iCloud backups. The app downloads updates to its research and articles. It never sends your check-ins or anything about you.", systemImage: "lock.shield")
+                    Label(privacyNote, systemImage: "lock.shield")
                         .font(.footnote)
                     Toggle("Share anonymous insights", isOn: $model.shareAnonymousInsights)
                     NavigationLink("What would be shared") { InsightsPreviewView() }

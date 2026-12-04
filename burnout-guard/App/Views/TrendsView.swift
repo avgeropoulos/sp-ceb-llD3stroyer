@@ -42,6 +42,10 @@ struct TrendsView: View {
                                                            breathingDays: model.breathingDays,
                                                            today: model.today))
 
+                    if AppInfo.isNurse {
+                        BurnoutMapTrendsRow()
+                    }
+
                     Picker("Window", selection: $windowDays) {
                         Text("7 days").tag(7)
                         Text("30 days").tag(30)

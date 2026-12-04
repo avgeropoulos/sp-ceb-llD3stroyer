@@ -25,6 +25,9 @@ final class AppModel {
     private(set) var today: DayKey
     private(set) var breathingDays: [DayKey] = []
     private(set) var outlook = Outlook(status: .needMoreData(have: 0, need: 14), remaining: 14)
+    /// Nurse app: the burnout map's saved work profile and results (oldest first).
+    private(set) var nurseProfile: NurseProfile?
+    private(set) var nurseMapResults: [NurseMapResult] = []
     /// Days a week the user chose on each What if screen (nil = the engine's default).
     var whatIfDays: [WhatIfKind: (current: Int, target: Int)] = [:]
     var errorMessage: String?
@@ -128,6 +131,32 @@ final class AppModel {
         reload()
     }
 
+    /// The newest burnout map result with its factors and plan, if there is one.
+    var latestMapEvaluation: NurseMapEvaluation? {
+        guard let result = nurseMapResults.last, let profile = nurseProfile else { return nil }
+        return NurseMapEvaluation(result: result, profile: profile)
+    }
+
+    /// True 14 days or more after the last burnout map result.
+    var isMapRetakeDue: Bool {
+        NurseMap.isRetakeDue(lastResult: nurseMapResults.last?.date, now: Date())
+    }
+
+    /// Scores the answers, saves the profile and result on this phone, and returns the result.
+    @discardableResult
+    func saveNurseMap(profile: NurseProfile, answers: [Int], comparison: Int?) -> NurseMapEvaluation? {
+        let clean: NurseProfile = profile.normalized
+        do {
+            let evaluation = try NurseMap.evaluate(profile: clean, answers: answers)
+            try store.saveNurseMap(profile: clean, result: NurseMapResult(evaluation, date: Date(), comparison: comparison))
+            reload()
+            return evaluation
+        } catch {
+            errorMessage = "Your burnout map couldn't be saved. Please try again."
+            return nil
+        }
+    }
+
     func whatIf(_ kind: WhatIfKind) -> WhatIf {
         let chosen = whatIfDays[kind]
         switch kind {
@@ -158,6 +187,8 @@ final class AppModel {
     private func reload() {
         checkIns = store.data.checkIns
         breathingDays = store.data.breathingDays
+        nurseProfile = store.data.nurseProfile
+        nurseMapResults = store.data.nurseMapResults
         report = TrendAnalyzer.report(checkIns: checkIns, today: today)
         outlook = OutlookEngine.outlook(checkIns: checkIns, today: today)
         todaysNudge = store.nudge(on: today)
