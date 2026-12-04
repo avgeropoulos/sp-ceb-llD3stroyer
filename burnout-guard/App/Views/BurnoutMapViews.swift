@@ -181,6 +181,7 @@ struct BurnoutMapResultView: View {
             BurnoutMapPlot(evaluation: evaluation, trail: trail)
                 .card()
             LevelCard(evaluation: evaluation)
+            MapProjectionCard()
             if evaluation.level == .heavy {
                 CrisisNotice()
             }

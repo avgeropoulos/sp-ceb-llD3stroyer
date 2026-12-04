@@ -115,12 +115,41 @@ public struct NurseMapModel: Decodable, Equatable, Sendable {
         public var shortSource: String { EvidenceLibrary.shortSource(citation) }
     }
 
+    /// Inputs for the "Where you could be" projections (docs/NURSE-MAP.md §9).
+    public struct Projection: Decodable, Equatable, Sendable {
+        /// Work-related burnout score SD among nurses (score points per unit of g).
+        public let scoreSD: Double
+        public let scoreSDSource: String
+        public let scoreSDCitation: String
+        public let scoreSDUrl: String
+        /// Pooled program effect (Hedges' g) and its 95% interval.
+        public let programG: Double
+        public let programGLo: Double
+        public let programGHi: Double
+        /// Id of the intervention entry the program effect comes from.
+        public let programSource: String
+        /// Weeks over which the change builds, then holds.
+        public let rampWeeks: Double
+        public let rampSource: String
+        /// Weeks shown on the chart (0 through this).
+        public let horizonWeeks: Int
+        /// Practice days a week that count as the full program dose.
+        public let referenceDaysPerWeek: Double
+        public let referenceDaysSource: String
+        /// sqrt(3)/pi: turns a log odds ratio into an effect size (Chinn 2000).
+        public let oddsToEffectSize: Double
+        public let oddsToEffectSizeSource: String
+        public let oddsToEffectSizeCitation: String
+        public let oddsToEffectSizeUrl: String
+    }
+
     public let version: Int
     public let checkedOn: String
     public let survey: Survey
     public let meta: [MetaFactor]
     public let centering: Centering
     public let interventions: [Intervention]
+    public let projection: Projection
 
     /// The national survey's own answers, in order (index 0..4).
     public static let comparisonAnswers = ["Never", "A few times a year", "A few times a month",

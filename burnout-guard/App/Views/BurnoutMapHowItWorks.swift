@@ -8,6 +8,7 @@ struct BurnoutMapHowItWorks: View {
                 HowAxesCard()
                 EquationCard()
                 LevelsCard()
+                ProjectionsCard()
                 LimitsCard()
                 SourcesCard()
                 Text("What the research shows")
@@ -100,6 +101,83 @@ private struct LevelsCard: View {
                 .foregroundStyle(.secondary)
         }
         .card()
+    }
+}
+
+/// "Where you could be": the three lines in plain words, sources and assumptions (§9).
+private struct ProjectionsCard: View {
+    private var pr: NurseMapModel.Projection { NurseMapModel.bundled.projection }
+
+    private var programLine: String {
+        let g: String = String(format: "%.2f", pr.programG)
+        let lo: String = String(format: "%.2f", pr.programGLo)
+        let hi: String = String(format: "%.2f", pr.programGHi)
+        let sd: String = String(format: "%.2f", pr.scoreSD)
+        return "With a typical program: today's score plus the average change in trials of nurse burnout programs (mindfulness, yoga, relaxation, support groups) against groups who carried on as usual. That change is g = \(g) (95% range \(lo) to \(hi)) times the spread of scores among nurses, \(sd) points. The band shows the 95% range."
+    }
+
+    private var planLine: String {
+        let days: Int = Int(pr.referenceDaysPerWeek)
+        let factor: String = String(format: "%.2f", pr.oddsToEffectSize)
+        return "Your plan: the same program change, scaled by your practice days (\(days) or more a week counts in full), plus the work changes you picked. Each change moves the map's log odds; that move times \(factor) (the square root of 3 divided by pi) times the same spread turns it into score points. On the small map, your dot moves across to your work pattern after the changes."
+    }
+
+    private var sources: [String] {
+        var list: [String] = []
+        if let program = NurseMapModel.bundled.intervention(pr.programSource) {
+            list.append("Program change: \(program.citation)")
+        }
+        list.append("Spread of scores: \(pr.scoreSDCitation) \(pr.scoreSDSource)")
+        list.append("Turning odds into points: \(pr.oddsToEffectSizeCitation)")
+        return list
+    }
+
+    private var assumptions: [String] {
+        let weeks: Int = Int(pr.rampWeeks)
+        let days: Int = Int(pr.referenceDaysPerWeek)
+        return [
+            "The change builds evenly over \(weeks) weeks, then holds.",
+            "Practice above \(days) days a week adds nothing.",
+            "Work changes are links from the survey and studies, not proven causes.",
+            "Every value stays between 0 and 100. Burnout Guard itself has not been tested in a trial."
+        ]
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Projections")
+                .font(.headline)
+            Text("\"Where you could be\" shows three lines over the next 12 weeks, in score points.")
+            Text("If nothing changes: your score stays where it is today.")
+                .font(.subheadline)
+            Text(programLine)
+                .font(.subheadline)
+            Text(planLine)
+                .font(.subheadline)
+            ProjectionBullets(title: "Assumptions", items: assumptions)
+            ProjectionBullets(title: "Sources", items: sources)
+        }
+        .card()
+    }
+}
+
+private struct ProjectionBullets: View {
+    let title: String
+    let items: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+            ForEach(items, id: \.self) { item in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("•").accessibilityHidden(true)
+                    Text(item)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
     }
 }
 

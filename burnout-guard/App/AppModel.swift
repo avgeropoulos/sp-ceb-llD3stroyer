@@ -28,6 +28,8 @@ final class AppModel {
     /// Nurse app: the burnout map's saved work profile and results (oldest first).
     private(set) var nurseProfile: NurseProfile?
     private(set) var nurseMapResults: [NurseMapResult] = []
+    /// Nurse app: the "Your plan" choice for the map's projections (3 days, no changes until set).
+    private(set) var nurseMapPlan: NurseMapPlanChoice = .standard
     /// Days a week the user chose on each What if screen (nil = the engine's default).
     var whatIfDays: [WhatIfKind: (current: Int, target: Int)] = [:]
     var errorMessage: String?
@@ -157,6 +159,28 @@ final class AppModel {
         }
     }
 
+    /// "Where you could be" for the newest result and the saved plan.
+    var mapProjection: NurseMapProjection? {
+        guard let result = nurseMapResults.last, let profile = nurseProfile else { return nil }
+        return NurseMap.project(profile: profile, score: result.cbiScore, plan: nurseMapPlan)
+    }
+
+    /// The work changes the saved profile allows, in display order.
+    var mapWorkChangesAvailable: [NurseWorkChange] {
+        guard let profile = nurseProfile else { return [] }
+        return NurseMap.workChangesAvailable(profile)
+    }
+
+    /// Updates the projection plan at once and saves it on this phone.
+    func setMapPlan(_ plan: NurseMapPlanChoice) {
+        nurseMapPlan = plan
+        do {
+            try store.saveNurseMapPlan(plan)
+        } catch {
+            errorMessage = "Your plan couldn't be saved. Please try again."
+        }
+    }
+
     func whatIf(_ kind: WhatIfKind) -> WhatIf {
         let chosen = whatIfDays[kind]
         switch kind {
@@ -189,6 +213,7 @@ final class AppModel {
         breathingDays = store.data.breathingDays
         nurseProfile = store.data.nurseProfile
         nurseMapResults = store.data.nurseMapResults
+        nurseMapPlan = store.data.nurseMapPlan ?? .standard
         report = TrendAnalyzer.report(checkIns: checkIns, today: today)
         outlook = OutlookEngine.outlook(checkIns: checkIns, today: today)
         todaysNudge = store.nudge(on: today)

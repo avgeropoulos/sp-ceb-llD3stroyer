@@ -15,11 +15,13 @@ public struct StoredData: Codable, Equatable, Sendable {
     public var nurseProfile: NurseProfile?
     /// Nurse app: the newest burnout map results (at most NurseMap.keptResults), oldest first.
     public var nurseMapResults: [NurseMapResult] = []
+    /// Nurse app: the "Your plan" choice for the map's projections. nil until the user changes it.
+    public var nurseMapPlan: NurseMapPlanChoice?
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case version, checkIns, nudges, breathingDays, nurseProfile, nurseMapResults
+        case version, checkIns, nudges, breathingDays, nurseProfile, nurseMapResults, nurseMapPlan
     }
 
     public init(from decoder: Decoder) throws {
@@ -32,6 +34,8 @@ public struct StoredData: Codable, Equatable, Sendable {
         // Files written before the burnout map have neither.
         nurseProfile = try c.decodeIfPresent(NurseProfile.self, forKey: .nurseProfile)
         nurseMapResults = try c.decodeIfPresent([NurseMapResult].self, forKey: .nurseMapResults) ?? []
+        // Files written before the projections have no plan.
+        nurseMapPlan = try c.decodeIfPresent(NurseMapPlanChoice.self, forKey: .nurseMapPlan)
     }
 }
 
@@ -114,6 +118,13 @@ public final class CheckInStore {
         var next = data
         next.nurseProfile = profile.normalized
         next.nurseMapResults = NurseMap.appending(result, to: next.nurseMapResults)
+        try persist(next)
+    }
+
+    /// Saves the "Your plan" choice (practice days and work changes) for the map's projections.
+    public func saveNurseMapPlan(_ plan: NurseMapPlanChoice) throws {
+        var next = data
+        next.nurseMapPlan = plan
         try persist(next)
     }
 

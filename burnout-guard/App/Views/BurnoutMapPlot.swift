@@ -80,7 +80,8 @@ private struct MapCanvas: View {
 }
 
 /// Maps data to the canvas and draws each layer. Leaves room for tick labels.
-private struct MapPainter {
+/// Also used by the small end-point map in MapProjectionViews.swift.
+struct MapPainter {
     let size: CGSize
     let left: CGFloat = 30
     let bottom: CGFloat = 22
