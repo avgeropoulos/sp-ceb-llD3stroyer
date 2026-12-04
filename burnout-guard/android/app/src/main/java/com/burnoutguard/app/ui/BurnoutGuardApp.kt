@@ -90,6 +90,7 @@ import com.burnoutguard.app.ui.screens.PlanRecoveryScreen
 import com.burnoutguard.app.ui.screens.ResearchChartsScreen
 import com.burnoutguard.app.ui.screens.TalkToSomeoneScreen
 import com.burnoutguard.app.ui.screens.UnwindPickerScreen
+import com.burnoutguard.app.ui.screens.WhatHelpsScreen
 import com.burnoutguard.core.CheckIn
 import com.burnoutguard.core.GuidedSessions
 import com.burnoutguard.core.PlanStep
@@ -122,6 +123,7 @@ object Routes {
     const val MAP_TALK = "map/talk"
     const val MAP_UNWIND = "map/unwind"
     const val MAP_SESSION = "map/session/{id}"
+    const val MAP_HELPS = "map/helps"
 
     fun mapSession(id: String) = "map/session/$id"
 
@@ -356,6 +358,7 @@ private fun MainTabs(
                     onOpenBurnoutMap = { nav.navigate(Routes.MAP) },
                     onRetakeBurnoutMap = { nav.navigate(Routes.MAP_QUESTIONS) },
                     onOpenResearch = { nav.navigate(Routes.MAP_RESEARCH) },
+                    onOpenWhatHelps = { nav.navigate(Routes.MAP_HELPS) },
                 )
             }
             // Nurse Burnout Guard's Unwind games (docs/PRODUCT-nurse.md). Burnout Guard has no such screens.
@@ -432,6 +435,7 @@ private fun MainTabs(
                     onOpenArticle = { nav.navigate(Routes.article(it)) },
                     onOpenSource = { nav.navigate(Routes.sources(it)) },
                     onOpenResearch = if (AppEdition.isNurse) ({ nav.navigate(Routes.MAP_RESEARCH) }) else null,
+                    onOpenWhatHelps = if (AppEdition.isNurse) ({ nav.navigate(Routes.MAP_HELPS) }) else null,
                 )
             }
             composable(Routes.ARTICLE, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
@@ -536,6 +540,20 @@ private fun androidx.navigation.NavGraphBuilder.burnoutMapRoutes(nav: NavHostCon
             onBack = { nav.popBackStack() },
             onScheduleBreak = viewModel::scheduleBreakReminder,
             onPlanChange = viewModel::saveNurseMapPlan,
+            onWhatHelps = { nav.navigate(Routes.MAP_HELPS) },
+        )
+    }
+    composable(Routes.MAP_HELPS) {
+        val record by viewModel.nurseMap.collectAsStateWithLifecycle()
+        WhatHelpsScreen(
+            record = record,
+            onBack = { nav.popBackStack() },
+            onPlanChange = viewModel::saveNurseMapPlan,
+            onTakeMap = { nav.navigate(Routes.MAP_QUESTIONS) },
+            onOpenSession = { nav.navigate(Routes.mapSession(it)) },
+            onScheduleBreak = viewModel::scheduleBreakReminder,
+            onOpenRecovery = { nav.navigate(Routes.MAP_RECOVERY) },
+            onOpenTalk = { nav.navigate(Routes.MAP_TALK) },
         )
     }
     composable(Routes.MAP_QUESTIONS) {

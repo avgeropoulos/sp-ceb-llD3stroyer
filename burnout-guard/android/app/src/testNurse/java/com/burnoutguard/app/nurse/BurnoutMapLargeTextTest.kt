@@ -27,6 +27,12 @@ import com.burnoutguard.app.ui.screens.GuidedSessionScreen
 import com.burnoutguard.app.ui.screens.PlanRecoveryScreen
 import com.burnoutguard.app.ui.screens.TalkToSomeoneScreen
 import com.burnoutguard.app.ui.screens.TodayScreen
+import com.burnoutguard.app.ui.screens.WhatHelpsScreen
+import com.burnoutguard.core.HelpId
+import com.burnoutguard.core.NurseMapRecord
+import com.burnoutguard.core.WhatHelps
+import com.burnoutguard.core.WhatHelpsItem
+import androidx.compose.ui.test.onAllNodesWithText
 import com.burnoutguard.app.ui.theme.BurnoutGuardTheme
 import com.burnoutguard.core.GuidedSessions
 import com.burnoutguard.core.MapLevel
@@ -116,6 +122,13 @@ class BurnoutMapLargeTextTest {
     fun map() {
         show { BurnoutMapScreen(BurnoutMapSamples.record, {}, {}, {}, {}) }
         check("map-top")
+        compose.onNodeWithText("Up and to the right is harder", substring = true).performScrollTo()
+        check("map-key")
+        compose.onAllNodesWithText("See the numbers")[0].performScrollTo().performClick()
+        compose.onNodeWithText("The large dot is you today", substring = true).performScrollTo()
+        check("map-numbers")
+        compose.onNodeWithText("What helps you most").performScrollTo()
+        check("map-what-helps-button")
         compose.onNodeWithText("Why you're here").performScrollTo()
         check("map-why")
         compose.onNodeWithText("Compared with nurses nationally").performScrollTo()
@@ -140,6 +153,9 @@ class BurnoutMapLargeTextTest {
         check("projections-end-map")
         compose.onNodeWithText("Estimates from studies of nurses", substring = true).performScrollTo()
         check("projections-disclaimer")
+        compose.onAllNodesWithText("See the numbers")[1].performScrollTo().performClick()
+        compose.onNodeWithText("Shaded bands", substring = true).performScrollTo()
+        check("projections-numbers")
     }
 
     @Test
@@ -178,7 +194,16 @@ class BurnoutMapLargeTextTest {
         check("how-top")
         compose.onNodeWithText("Every extra patient adds up").performScrollTo()
         check("how-staffing")
-        compose.onNodeWithText("Our meta-analysis").performScrollTo()
+        compose.onNodeWithText("What raises burnout, out of 100 nurses").performScrollTo()
+        check("how-raises")
+        compose.onNodeWithText("Rarely able to take breaks", useUnmergedTree = true).performScrollTo()
+        check("how-raises-rows")
+        repeat(compose.onAllNodesWithText("See the numbers").fetchSemanticsNodes().size) { i ->
+            compose.onAllNodesWithText("See the numbers")[i].performScrollTo().performClick()
+        }
+        compose.onNodeWithText("Odds against 4 patients", useUnmergedTree = true).performScrollTo()
+        check("how-staffing-numbers")
+        compose.onNodeWithText("The meta-analysis in full").performScrollTo()
         check("how-forest")
         compose.onNodeWithText("Projections").performScrollTo()
         check("how-projections")
@@ -212,6 +237,8 @@ class BurnoutMapLargeTextTest {
         }
         compose.onNodeWithText("See your map").performScrollTo()
         check("today-map")
+        compose.onNodeWithText("See what helps").performScrollTo()
+        check("today-what-helps")
     }
 
     /** Dark theme at normal text size, for a look at the colours. */
@@ -232,7 +259,55 @@ class BurnoutMapLargeTextTest {
         show(fontScale = 1f, dark = true) { BurnoutMapHowScreen(onBack = {}) }
         compose.onNodeWithText("Every extra patient adds up").performScrollTo()
         check("charts", dir = "burnout-map-dark")
-        compose.onNodeWithText("Our meta-analysis").performScrollTo()
+        compose.onNodeWithText("What raises burnout, out of 100 nurses").performScrollTo()
+        check("raises", dir = "burnout-map-dark")
+        repeat(compose.onAllNodesWithText("See the numbers").fetchSemanticsNodes().size) { i ->
+            compose.onAllNodesWithText("See the numbers")[i].performScrollTo().performClick()
+        }
+        compose.onNodeWithText("The meta-analysis in full").performScrollTo()
         check("forest", dir = "burnout-map-dark")
+    }
+
+    @Test
+    fun whatHelps() {
+        show { WhatHelpsScreen(BurnoutMapSamples.record.copy(plan = NurseMapPlan(3, listOf(WorkChange.BREAKS))), onBack = {}) }
+        check("helps-top")
+        WhatHelps.rank(BurnoutMapSamples.profile).forEachIndexed { i, item ->
+            compose.onNodeWithText(helpsName(item)).performScrollTo()
+            check("helps-row-$i")
+        }
+        compose.onNodeWithText("Start a guided session").performScrollTo().performClick()
+        compose.onNodeWithText(GuidedSessions.bodyScan.title).performScrollTo()
+        check("helps-sessions")
+        compose.onNodeWithText("Also showed promise").performScrollTo()
+        check("helps-also")
+        compose.onNodeWithText("A say in your schedule").performScrollTo()
+        check("helps-also-schedule")
+        compose.onNodeWithText("Points are estimates", substring = true).performScrollTo()
+        check("helps-footer")
+    }
+
+    @Test
+    fun whatHelpsWithoutAMap() {
+        show { WhatHelpsScreen(NurseMapRecord(), onBack = {}) }
+        check("helps-no-map")
+        compose.onNodeWithText("Start a guided session").performScrollTo()
+        check("helps-no-map-program")
+    }
+
+    @Test
+    fun darkWhatHelps() {
+        show(fontScale = 1f, dark = true) { WhatHelpsScreen(BurnoutMapSamples.record.copy(plan = NurseMapPlan(3, listOf(WorkChange.SHIFT))), onBack = {}) }
+        check("helps", dir = "burnout-map-dark")
+        compose.onNodeWithText("Cap your week at 40 hours").performScrollTo()
+        check("helps-rows", dir = "burnout-map-dark")
+    }
+
+    private fun helpsName(item: WhatHelpsItem): String = when (item.id) {
+        HelpId.PROGRAM -> "A relaxation or mindfulness routine"
+        HelpId.BREAKS -> "Take your breaks on most shifts"
+        HelpId.SHIFT -> "Shifts of 8 hours or less"
+        HelpId.HOURS -> "Cap your week at 40 hours"
+        HelpId.STAFFING -> "${item.fewerPatients} fewer patients per nurse on your unit"
     }
 }

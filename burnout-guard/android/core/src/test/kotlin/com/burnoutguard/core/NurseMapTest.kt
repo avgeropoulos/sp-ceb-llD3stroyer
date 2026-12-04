@@ -124,6 +124,45 @@ class NurseMapGoldenTest {
             }
         }
     }
+
+    @Test
+    fun whatHelpsCasesMatchTheReference() {
+        val cases = golden.getJSONArray("whatHelpsCases")
+        assertEquals(11, cases.length())
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val name = c.getString("name")
+            val profile = if (c.isNull("profile")) null else profile(c.getJSONObject("profile"))
+            val expected = c.getJSONArray("expected")
+            val got = WhatHelps.rank(profile)
+            val ids = (0 until expected.length()).map { expected.getJSONObject(it).getString("id") }
+            assertEquals("$name ids in order", ids, got.map { it.id.id })
+            for (j in 0 until expected.length()) {
+                val e = expected.getJSONObject(j)
+                val g = got[j]
+                val id = e.getString("id")
+                near("$name $id points", e.getDouble("points"), g.points)
+                near("$name $id low", e.getDouble("low"), g.low)
+                near("$name $id high", e.getDouble("high"), g.high)
+                assertEquals("$name $id evidence", e.getString("evidence"), g.evidence.id)
+                assertEquals("$name $id change", if (e.isNull("inPlanChange")) null else e.getString("inPlanChange"), g.workChange?.id)
+                assertEquals("$name $id fewer", if (e.has("fewerPatients")) e.getInt("fewerPatients") else null, g.fewerPatients)
+            }
+        }
+        // A null profile (no map yet) ranks only the program.
+        assertEquals(listOf(HelpId.PROGRAM), WhatHelps.rank(null).map { it.id })
+    }
+
+    @Test
+    fun perHundredCasesMatchTheReference() {
+        val cases = golden.getJSONArray("perHundredCases")
+        assertEquals(6, cases.length())
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val r = c.getDouble("oddsRatio")
+            near("perHundred($r)", c.getDouble("expected"), WhatHelps.perHundred(r))
+        }
+    }
 }
 
 class NurseMapProjectionTest {

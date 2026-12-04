@@ -118,6 +118,7 @@ fun WhereYouCouldBeCard(
     BgCard(spacing = 12) {
         SectionTitle(stringResource(R.string.map_proj_title))
         SecondaryText(stringResource(R.string.map_proj_intro), small = true)
+        ChartMeaning(stringResource(R.string.map_proj_meaning, NurseMap.rounded(projection.startScore), NurseMap.rounded(projection.plan.endScore)))
         ProjectionChart(projection, Modifier.fillMaxWidth())
         projection.scenarios.forEach { scenario ->
             CardDivider()
@@ -148,7 +149,32 @@ fun WhereYouCouldBeCard(
         EndPointMap(projection, model, Modifier.fillMaxWidth())
         SecondaryText(stringResource(R.string.map_proj_endmap_key), small = true)
         SecondaryText(stringResource(R.string.map_proj_disclaimer), small = true)
+        SeeTheNumbers { ProjectionNumbers(projection, model) }
     }
+}
+
+/** "See the numbers" for the projections: each line's week-12 range, the practice dose and the work points. */
+@Composable
+private fun ProjectionNumbers(projection: NurseMapProjection, model: NurseMapModel) {
+    fun end(s: ProjectionScenario) = s.points.last()
+    val program = end(projection.program)
+    val plan = end(projection.plan)
+    // The band runs from the larger effect (lower score) to the smaller one.
+    SecondaryText(
+        stringResource(R.string.map_proj_numbers_program, NurseMap.rounded(program.score), NurseMap.rounded(minOf(program.low, program.high)), NurseMap.rounded(maxOf(program.low, program.high))),
+        small = true,
+    )
+    SecondaryText(
+        stringResource(R.string.map_proj_numbers_plan, NurseMap.rounded(plan.score), NurseMap.rounded(minOf(plan.low, plan.high)), NurseMap.rounded(maxOf(plan.low, plan.high))),
+        small = true,
+    )
+    val days = NurseMap.rounded(projection.dose * model.projection.referenceDaysPerWeek)
+    SecondaryText(
+        stringResource(R.string.map_proj_numbers_dose, days, modelNumber(model.projection.referenceDaysPerWeek), NurseMap.rounded(projection.dose * 100)),
+        small = true,
+    )
+    SecondaryText(stringResource(R.string.map_proj_numbers_work, String.format(java.util.Locale.US, "%.1f", projection.workPoints)), small = true)
+    SecondaryText(stringResource(R.string.map_proj_numbers_band), small = true)
 }
 
 /** One line's row: a sample of the line, its name, "about N by week 12" and its level. */

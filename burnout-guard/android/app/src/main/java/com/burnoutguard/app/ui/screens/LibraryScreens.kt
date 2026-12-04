@@ -71,6 +71,8 @@ fun LibraryScreen(
     onOpenSource: (String) -> Unit,
     /** Nurse Burnout Guard: "What the research shows" (the burnout map's charts). */
     onOpenResearch: (() -> Unit)? = null,
+    /** Nurse Burnout Guard: "What helps: ranked for you", the first row of the nurse section. */
+    onOpenWhatHelps: (() -> Unit)? = null,
 ) {
     val context = EvidenceLibrary.tagged("context")
     AppScreen(title = stringResource(R.string.tab_library)) {
@@ -90,26 +92,34 @@ fun LibraryScreen(
             }
         }
 
+        if (onOpenWhatHelps != null) {
+            LibraryNavCard(stringResource(R.string.helps_library_title), stringResource(R.string.helps_library_body), onOpenWhatHelps)
+        }
         if (onOpenResearch != null) {
-            BgCard(
-                Modifier
-                    .clip(RoundedCornerShape(18.dp))
-                    .clickable(role = Role.Button, onClick = onOpenResearch),
-                spacing = 4,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.library_research), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        SecondaryText(stringResource(R.string.library_research_body), Modifier.padding(top = 4.dp))
-                    }
-                    DecorativeIcon(R.drawable.ic_chevron_right, tint = Burnout.colors.secondaryText)
-                }
-            }
+            LibraryNavCard(stringResource(R.string.library_research), stringResource(R.string.library_research_body), onOpenResearch)
         }
 
         SectionTitle(stringResource(R.string.library_articles), Modifier.padding(top = 8.dp))
         ArticleLibrary.all.forEach { article -> ArticleRow(article) { onOpenArticle(article.id) } }
         WellnessDisclaimer()
+    }
+}
+
+@Composable
+private fun LibraryNavCard(title: String, body: String, onClick: () -> Unit) {
+    BgCard(
+        Modifier
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(role = Role.Button, onClick = onClick),
+        spacing = 4,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                SecondaryText(body, Modifier.padding(top = 4.dp))
+            }
+            DecorativeIcon(R.drawable.ic_chevron_right, tint = Burnout.colors.secondaryText)
+        }
     }
 }
 

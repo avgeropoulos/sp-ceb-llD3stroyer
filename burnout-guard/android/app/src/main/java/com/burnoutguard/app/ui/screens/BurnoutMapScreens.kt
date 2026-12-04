@@ -51,7 +51,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -72,6 +74,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -424,6 +427,8 @@ fun BurnoutMapScreen(
     onScheduleBreak: () -> ZonedDateTime? = { null },
     /** "Where you could be": the "Your plan" choices changed (saved with the map). */
     onPlanChange: (NurseMapPlan) -> Unit = {},
+    /** "What helps you most" (docs/NURSE-MAP.md §10), right under the level card. */
+    onWhatHelps: () -> Unit = {},
     model: NurseMapModel = NurseMapModel.bundled,
 ) {
     val latest = record.latest
@@ -442,11 +447,21 @@ fun BurnoutMapScreen(
         val factors = remember(profile) { NurseMap.likelihood(profile, model).factors }
 
         BgCard(spacing = 12) {
+            ChartMeaning(stringResource(R.string.map_meaning, latest.level.number, latest.level.title, NurseMap.rounded(latest.percentile)))
             MapPlot(latest, record.trail, model, Modifier.fillMaxWidth())
-            SecondaryText(stringResource(R.string.map_legend), small = true)
+            Text(stringResource(R.string.map_key), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            SeeTheNumbers {
+                SecondaryText(stringResource(R.string.map_legend), small = true)
+                SecondaryText(
+                    stringResource(R.string.map_score_label) + ": " + stringResource(R.string.map_score_value, NurseMap.rounded(latest.cbiScore)) + ". " +
+                        stringResource(R.string.map_likelihood_label) + ": " + stringResource(R.string.map_likelihood_value, NurseMap.rounded(latest.likelihood * 100)) + ".",
+                    small = true,
+                )
+            }
         }
 
         LevelCard(latest)
+        WhatHelpsButton(onWhatHelps)
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ValueTile(stringResource(R.string.map_score_label), stringResource(R.string.map_score_value, NurseMap.rounded(latest.cbiScore)), Modifier.weight(1f).fillMaxHeight())
             ValueTile(stringResource(R.string.map_likelihood_label), stringResource(R.string.map_likelihood_value, NurseMap.rounded(latest.likelihood * 100)), Modifier.weight(1f).fillMaxHeight())
@@ -466,6 +481,18 @@ fun BurnoutMapScreen(
         LinkButton(stringResource(R.string.map_how), onHowItWorks, Modifier.align(Alignment.CenterHorizontally))
         SecondaryText(stringResource(R.string.map_private), small = true)
         WellnessDisclaimer()
+    }
+}
+
+/** "What helps you most": the prominent way from the map to the ranked list. */
+@Composable
+private fun WhatHelpsButton(onClick: () -> Unit) {
+    PrimaryButton(stringResource(R.string.helps_title), onClick) {
+        DecorativeIcon(R.drawable.ic_sparkle, Modifier.size(22.dp), tint = Burnout.colors.onAccent)
+        Spacer(Modifier.width(10.dp))
+        Text(stringResource(R.string.helps_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
+        Spacer(Modifier.width(6.dp))
+        DecorativeIcon(R.drawable.ic_chevron_right, Modifier.size(22.dp), tint = Burnout.colors.onAccent)
     }
 }
 
@@ -659,6 +686,13 @@ private fun CompareCard(comparison: Int?, model: NurseMapModel) {
     val year = model.latestYear
     BgCard(spacing = 10) {
         SectionTitle(stringResource(R.string.map_compare_title))
+        ChartMeaning(
+            if (comparison == null) {
+                stringResource(R.string.map_compare_meaning_skipped, NurseMap.rounded(year.high * 100))
+            } else {
+                stringResource(R.string.map_compare_meaning, NurseMap.rounded(year.distribution[comparison].second * 100))
+            },
+        )
         if (comparison == null) {
             SecondaryText(stringResource(R.string.map_compare_skipped))
         } else {
@@ -703,13 +737,15 @@ fun MapPlot(latest: NurseMapResult, trail: List<NurseMapResult>, model: NurseMap
     val axisY = stringResource(R.string.map_axis_y)
     val medianLabel = stringResource(R.string.map_median)
     val topLabel = stringResource(R.string.map_top_quarter)
+    val youLabel = stringResource(R.string.map_you)
+    val youStyle = TextStyle(fontSize = 14.sp, color = colors.text, fontWeight = FontWeight.Bold)
     val median = model.quantiles[50]
     val q75 = model.quantiles[75]
     val small = TextStyle(fontSize = 11.sp, color = colors.secondaryText)
     val bandStyle = TextStyle(fontSize = 11.sp, color = colors.text.copy(alpha = 0.7f), fontWeight = FontWeight.SemiBold)
 
     Column(modifier.clearAndSetSemantics { contentDescription = summary }) {
-        Text(axisY, style = MaterialTheme.typography.labelMedium, color = colors.secondaryText)
+        Text(axisY, style = MaterialTheme.typography.labelLarge, color = colors.secondaryText)
         Canvas(Modifier.fillMaxWidth().aspectRatio(1f).padding(top = 4.dp)) {
             val tickLayouts = listOf(0, 35, 50, 75, 100).map { it to measurer.measure("$it", small) }
             val left = tickLayouts.maxOf { it.second.size.width } + 6.dp.toPx()
@@ -750,17 +786,25 @@ fun MapPlot(latest: NurseMapResult, trail: List<NurseMapResult>, model: NurseMap
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())),
             )
             val medianText = measurer.measure(medianLabel, small)
-            drawText(medianText, topLeft = Offset((mx - medianText.size.width - 4.dp.toPx()).coerceAtLeast(left + 2.dp.toPx()), top + 4.dp.toPx()))
+            // Where the plot's own words are, so "You" can keep clear of them.
+            val labels = mutableListOf<Rect>()
+            val medianAt = Offset((mx - medianText.size.width - 4.dp.toPx()).coerceAtLeast(left + 2.dp.toPx()), top + 4.dp.toPx())
+            drawText(medianText, topLeft = medianAt)
+            labels += Rect(medianAt, Size(medianText.size.width.toFloat(), medianText.size.height.toFloat()))
             val topText = measurer.measure(topLabel, small)
             if (stripLeft + 4.dp.toPx() + topText.size.width <= left + w) {
-                drawText(topText, topLeft = Offset(stripLeft + 4.dp.toPx(), top + 4.dp.toPx()))
+                val topAt = Offset(stripLeft + 4.dp.toPx(), top + 4.dp.toPx())
+                drawText(topText, topLeft = topAt)
+                labels += Rect(topAt, Size(topText.size.width.toFloat(), topText.size.height.toFloat()))
             }
             // Band names, at the bottom left of each band.
             MapLevel.entries.forEachIndexed { i, level ->
                 val (lo, hi) = NurseMap.LEVEL_BANDS[i]
                 val layout = measurer.measure(level.title, bandStyle)
                 if (py(lo) - py(hi) > layout.size.height + 4.dp.toPx()) {
-                    drawText(layout, topLeft = Offset(left + 6.dp.toPx(), py(lo) - layout.size.height - 3.dp.toPx()))
+                    val at = Offset(left + 6.dp.toPx(), py(lo) - layout.size.height - 3.dp.toPx())
+                    drawText(layout, topLeft = at)
+                    labels += Rect(at, Size(layout.size.width.toFloat(), layout.size.height.toFloat()))
                 }
             }
             // Ticks.
@@ -789,12 +833,34 @@ fun MapPlot(latest: NurseMapResult, trail: List<NurseMapResult>, model: NurseMap
             drawCircle(dotColors.getValue(level).copy(alpha = 0.25f), dotR * 1.9f, at)
             drawCircle(dotColors.getValue(level), dotR, at)
             drawCircle(colors.card, dotR, at, style = Stroke(2.5.dp.toPx()))
+            // "You" beside the dot: right, left, above or below, the first that stays inside
+            // the plot and off its other words.
+            val you = measurer.measure(youLabel, youStyle)
+            val gap = dotR * 1.9f + 3.dp.toPx()
+            val padX = 5.dp.toPx()
+            val boxW = you.size.width + 2 * padX
+            val boxH = you.size.height.toFloat()
+            val midY = at.y - boxH / 2f
+            val candidates = listOf(
+                Offset(at.x + gap, midY), Offset(at.x - gap - boxW, midY),
+                Offset(at.x - boxW / 2f, at.y - gap - boxH), Offset(at.x - boxW / 2f, at.y + gap),
+            )
+            val plot = Rect(left, top, left + w, top + h)
+            fun fits(o: Offset): Boolean {
+                val r = Rect(o, Size(boxW, boxH))
+                return r.left >= plot.left && r.right <= plot.right && r.top >= plot.top && r.bottom <= plot.bottom && labels.none { it.overlaps(r) }
+            }
+            val box = candidates.firstOrNull(::fits)
+                ?: candidates[0].let { Offset(it.x.coerceIn(left, left + w - boxW), it.y.coerceIn(top, top + h - boxH)) }
+            drawRoundRect(colors.card.copy(alpha = 0.9f), box, Size(boxW, boxH), CornerRadius(6.dp.toPx()))
+            drawText(you, topLeft = Offset(box.x + padX, box.y))
         }
         Text(
             axisX,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelLarge,
             color = colors.secondaryText,
-            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
         )
     }
 }

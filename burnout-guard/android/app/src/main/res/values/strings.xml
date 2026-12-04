@@ -551,8 +551,8 @@
     <string name="map_q_show">Show my map</string>
 
     <string name="map_title">Your burnout map</string>
-    <string name="map_axis_x">Work-pattern likelihood</string>
-    <string name="map_axis_y">How you feel (score)</string>
+    <string name="map_axis_x">How hard your work pattern is, compared with US nurses</string>
+    <string name="map_axis_y">How burned out you feel</string>
     <string name="map_median">US median</string>
     <string name="map_top_quarter" formatted="false">Top 25%</string>
     <string name="map_from_answers">From your answers on %1$s.</string>
@@ -633,7 +633,6 @@
     <string name="chart_1_title">Burnout among US nurses jumped in 2020</string>
     <string name="chart_1_takeaway">The share of US nurses who felt burned out a few times a week or more went from %1$d%% in 2019 to %2$d%% in 2020, and was %3$d%% in 2021.</string>
     <string name="chart_2_title">Younger and newer nurses report more burnout</string>
-    <string name="chart_2_takeaway">Burnout was most common among nurses under 35 and in their first 10 years, and became less common with age and experience.</string>
     <string name="chart_2_age">By age</string>
     <string name="chart_2_years">By years in nursing</string>
     <string name="chart_3_title">Long weeks go with more burnout</string>
@@ -647,7 +646,6 @@
     <string name="chart_4_band" formatted="false">Shaded: 95% confidence band</string>
     <string name="chart_4_alt">Line chart of the odds of high burnout against 4 patients per nurse. %1$s</string>
     <string name="chart_4_alt_point">%1$d patients: %2$s times (%3$s to %4$s)</string>
-    <string name="chart_5_title">Our meta-analysis</string>
     <string name="chart_5_takeaway">Across studies, more patients per nurse, longer shifts and missed breaks each went with higher odds of burnout. Shows a link, not cause.</string>
     <string name="chart_5_source">Pooled with an inverse-variance random-effects model from the studies listed under Sources.</string>
     <string name="chart_5_factor">%1$s (k = %2$d, I² = %3$d%%)</string>
@@ -675,7 +673,7 @@
     <string name="map_proj_plan">Your plan</string>
     <string name="map_proj_by_week">about %1$d by week 12</string>
     <string name="map_proj_level_change">now Level %1$d → Level %2$d</string>
-    <string name="map_proj_axis_score">Score (how you feel)</string>
+    <string name="map_proj_axis_score">How burned out you feel (0 to 100)</string>
     <string name="map_proj_axis_weeks">Weeks from now</string>
     <string name="map_proj_summary">If nothing changes, about %1$d. With a typical program, about %2$d by week 12. With your plan, about %3$d by week 12.</string>
     <string name="map_proj_disclaimer">Estimates from studies of nurses, not a prediction for you. The program line is the average change in trials of burnout programs. Your plan uses the same trials, scaled by how often you plan to practice, plus the work changes you picked, using the survey links on this map. Burnout Guard itself has not been tested in a trial.</string>
@@ -707,4 +705,101 @@
     <string name="map_how_proj_sources">Sources</string>
     <string name="map_how_proj_sd">One standard deviation of the work-related burnout score: %1$s points.</string>
     <string name="map_how_proj_chinn">Turning the map\'s odds into score points.</string>
+
+    <!-- Plain-language charts (docs/NURSE-MAP.md §11). -->
+    <string name="chart_meaning">What this means for you:</string>
+    <string name="chart_numbers">See the numbers</string>
+    <string name="chart_numbers_shown">Shown</string>
+    <string name="chart_numbers_hidden">Hidden</string>
+    <string name="chart_bars_axis">Nurses out of 100 who felt burned out a few times a week or more</string>
+    <string name="chart_group_n">%1$s: %2$d%% of %3$s nurses</string>
+    <string name="chart_1_meaning">If you feel worn out, you are far from alone. About %1$d out of 100 US nurses felt this way often in 2021.</string>
+    <string name="chart_2_meaning">Burnout is most common early in a nursing career. It tends to ease with age and experience.</string>
+    <string name="chart_3_meaning">%1$d out of 100 nurses working 60 hours or more a week felt burned out often, against %2$d out of 100 working under 20. Your hours matter.</string>
+    <string name="chart_4_meaning">With 4 patients each, about %1$d out of 100 nurses have high burnout. With 8 patients, about %2$d out of 100.</string>
+    <string name="chart_4_y_plain">Nurses out of 100 with high burnout</string>
+    <string name="chart_4_source_plain">This app\'s meta-analysis of %1$d studies of hospital nurses.</string>
+    <string name="chart_4_band_plain">Shaded: the likely range</string>
+    <string name="chart_4_alt_plain">Line chart of nurses out of 100 with high burnout by patients per nurse. %1$s</string>
+    <string name="chart_4_alt_plain_point">%1$d patients: about %2$d (likely %3$d to %4$d)</string>
+    <string name="chart_4_numbers_title">The same curve as odds, against 4 patients</string>
+    <string name="chart_raise_title">What raises burnout, out of 100 nurses</string>
+    <string name="chart_raise_meaning">Heavy assignments, long shifts and missed breaks each push burnout up. Rarely getting breaks: about %1$d out of 100 nurses instead of %2$d.</string>
+    <string name="chart_raise_key">Open dot: a typical nurse (%1$d out of 100). Filled dot: with this.</string>
+    <plurals name="chart_raise_more">
+        <item quantity="one">+%1$d nurse</item>
+        <item quantity="other">+%1$d nurses</item>
+    </plurals>
+    <string name="chart_raise_staffing">One more patient per nurse</string>
+    <string name="chart_raise_shift12">Shifts of 12 hours or more</string>
+    <string name="chart_raise_shift10">Shifts of about 10 hours</string>
+    <string name="chart_raise_breaks_rarely">Rarely able to take breaks</string>
+    <string name="chart_raise_breaks_sometimes">Sometimes able to take breaks</string>
+    <string name="chart_raise_alt">Out of 100 nurses with high burnout, a typical nurse is %1$d. %2$s</string>
+    <string name="chart_raise_alt_row">%1$s: %2$d, that is %3$d more</string>
+    <string name="chart_raise_source">This app\'s meta-analysis of published studies of nurses, listed under Sources.</string>
+    <string name="chart_raise_numbers_title">The meta-analysis in full</string>
+    <string name="chart_6_meaning">Hospital work had the most burnout. If that is where you work, the strain is real, and it is not just you.</string>
+    <string name="map_you">You</string>
+    <string name="map_key">Up and to the right is harder. Your plan below shows how to move down.</string>
+    <string name="map_meaning">You are at Level %1$d, %2$s. Your work pattern is harder than about %3$d out of 100 US nurses\' patterns.</string>
+    <string name="map_compare_meaning">%1$d out of 100 US nurses gave the same answer as you. You are not alone in this.</string>
+    <string name="map_compare_meaning_skipped">About %1$d out of 100 US nurses felt burned out a few times a week or more in 2021.</string>
+    <string name="map_proj_meaning">With your plan, your score could go from about %1$d today to about %2$d by week 12.</string>
+    <string name="map_proj_numbers_program">Week 12 with a typical program: about %1$d (likely %2$d to %3$d).</string>
+    <string name="map_proj_numbers_plan">Week 12 with your plan: about %1$d (likely %2$d to %3$d).</string>
+    <string name="map_proj_numbers_dose">Practice counted: %1$d of %2$s days a week, so %3$d%% of the program\'s average change.</string>
+    <string name="map_proj_numbers_work">Work changes you picked: %1$s points.</string>
+    <string name="map_proj_numbers_band" formatted="false">Shaded bands: the likely range from trials (95% confidence interval).</string>
+
+    <!-- What helps (docs/NURSE-MAP.md §10). -->
+    <string name="helps_title">What helps you most</string>
+    <string name="helps_intro">Ways to lower burnout that studies of nurses back up, ranked for you.</string>
+    <string name="helps_axis">Points lower on your burnout score (0 to 100)</string>
+    <string name="helps_meaning">The longer the bar, the more it could lower your score. The top one is the biggest step for you.</string>
+    <plurals name="helps_points">
+        <item quantity="one">about %1$d point lower</item>
+        <item quantity="other">about %1$d points lower</item>
+    </plurals>
+    <string name="helps_range">likely %1$d to %2$d</string>
+    <string name="helps_evidence_pooled_trials">Trials, pooled</string>
+    <string name="helps_evidence_pooled_surveys">Surveys, pooled</string>
+    <string name="helps_evidence_surveys">Survey link</string>
+    <string name="helps_name_program">A relaxation or mindfulness routine</string>
+    <string name="helps_name_breaks">Take your breaks on most shifts</string>
+    <string name="helps_name_shift">Shifts of 8 hours or less</string>
+    <string name="helps_name_hours">Cap your week at 40 hours</string>
+    <plurals name="helps_name_staffing">
+        <item quantity="one">%1$d fewer patient per nurse on your unit</item>
+        <item quantity="other">%1$d fewer patients per nurse on your unit</item>
+    </plurals>
+    <string name="helps_why_program">In trials, nurses who did programs like this for about 8 weeks scored lower than nurses who did not.</string>
+    <string name="helps_why_breaks">Nurses who could take their breaks had lower burnout than those who rarely could.</string>
+    <string name="helps_why_shift">Nurses on shorter shifts reported less burnout than nurses on 12-hour shifts.</string>
+    <string name="helps_why_hours">Burnout rose with every extra hour past 40 in the national survey.</string>
+    <string name="helps_why_staffing">Units with fewer patients per nurse had less burnout in every study we pooled.</string>
+    <string name="helps_action_session">Start a guided session</string>
+    <string name="helps_action_break">Remind me to take a break</string>
+    <string name="helps_action_ask">How to ask for it</string>
+    <string name="helps_action_talk">Talk to someone about it</string>
+    <string name="helps_add">Add to my plan</string>
+    <string name="helps_in_plan">In your plan</string>
+    <plurals name="helps_in_plan_days">
+        <item quantity="one">In your plan: %1$d day a week</item>
+        <item quantity="other">In your plan: %1$d days a week</item>
+    </plurals>
+    <string name="helps_chart_cd">%1$s. Ranked from most to least: %2$s</string>
+    <string name="helps_no_map">Take the 2-minute map to see which work changes would help you most</string>
+    <string name="helps_no_map_button">Take the map</string>
+    <string name="helps_also_title">Also showed promise</string>
+    <string name="helps_also_intro">No bars here, because these studies measured results on other scales.</string>
+    <string name="helps_also_pmr">Muscle relaxation</string>
+    <string name="helps_also_support">Supervision and peer support</string>
+    <string name="helps_also_schedule">A say in your schedule</string>
+    <string name="helps_try_pmr">Try muscle relaxation</string>
+    <string name="helps_talk">Talk to someone</string>
+    <string name="helps_footer">Points are estimates on the up axis of your map, from studies of nurses. Trials test a program directly; surveys show links, not proof. Burnout Guard itself has not been tested in a trial.</string>
+    <string name="helps_see">See what helps</string>
+    <string name="helps_library_title">What helps: ranked for you</string>
+    <string name="helps_library_body">Ways to lower burnout that the evidence backs, ranked by how much they could help you.</string>
 </resources>

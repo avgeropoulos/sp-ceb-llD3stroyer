@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.burnoutguard.app.ui.screens.LibraryScreen
 import com.burnoutguard.app.ui.screens.PaywallScreen
 import com.burnoutguard.app.ui.screens.SourcesScreen
 import com.burnoutguard.app.ui.screens.TodayScreen
@@ -85,6 +86,19 @@ class GeneralEditionTest {
         // Nor the burnout map (docs/NURSE-MAP.md is Nurse Burnout Guard only).
         compose.onNodeWithText("Where am I on the burnout map?").assertDoesNotExist()
         compose.onNodeWithText("Where you could be").assertDoesNotExist()
+        // Nor "What helps" (docs/NURSE-MAP.md §10).
+        compose.onNodeWithText("What helps you most").assertDoesNotExist()
+        compose.onNodeWithText("See what helps").assertDoesNotExist()
+    }
+
+    @Test
+    fun libraryHasNoWhatHelpsRow() {
+        Locale.setDefault(Locale.US)
+        // As the app wires it in Burnout Guard: no nurse section at all.
+        compose.setContent { BurnoutGuardTheme(darkTheme = false) { LibraryScreen(onOpenArticle = {}, onOpenSource = {}) } }
+        compose.onNodeWithText("What helps: ranked for you").assertDoesNotExist()
+        compose.onNodeWithText("What the research shows").assertDoesNotExist()
+        compose.onNodeWithText("Points lower on your burnout score", substring = true).assertDoesNotExist()
     }
 
     @Test

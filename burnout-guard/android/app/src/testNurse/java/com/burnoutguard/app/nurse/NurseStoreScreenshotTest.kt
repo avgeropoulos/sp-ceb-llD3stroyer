@@ -24,6 +24,7 @@ import com.burnoutguard.core.NurseMapResult
 import com.burnoutguard.core.NurseProfile
 import com.burnoutguard.core.NurseSex
 import com.burnoutguard.app.ui.screens.TodayScreen
+import com.burnoutguard.app.ui.screens.WhatHelpsScreen
 import com.burnoutguard.core.MatchGame
 import com.burnoutguard.core.BodySignal
 import com.burnoutguard.core.CheckIn
@@ -149,6 +150,13 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
     fun whereYouCouldBe() = shoot("13-where-you-could-be", prepare = { scrollToTop("Where you could be", 120f) }) {
         val record = BurnoutMapSamples.record.copy(plan = NurseMapPlan(5, listOf(WorkChange.BREAKS, WorkChange.SHIFT, WorkChange.HOURS)))
         BurnoutMapScreen(record, onRetake = {}, onOpenStep = {}, onHowItWorks = {}, onBack = {})
+    }
+
+    /** "What helps you most": the sample nurse's ranked list, with better breaks already in the plan. */
+    @Test
+    fun whatHelps() = shoot("14-what-helps") {
+        val record = BurnoutMapSamples.record.copy(plan = NurseMapPlan(3, listOf(WorkChange.BREAKS)))
+        WhatHelpsScreen(record, onBack = {})
     }
 
     /** Scrolls the screen so [text] sits [margin] px below the top of the window. */
