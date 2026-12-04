@@ -66,7 +66,12 @@ private val TOPIC_ORDER = listOf(
 )
 
 @Composable
-fun LibraryScreen(onOpenArticle: (String) -> Unit, onOpenSource: (String) -> Unit) {
+fun LibraryScreen(
+    onOpenArticle: (String) -> Unit,
+    onOpenSource: (String) -> Unit,
+    /** Nurse Burnout Guard: "What the research shows" (the burnout map's charts). */
+    onOpenResearch: (() -> Unit)? = null,
+) {
     val context = EvidenceLibrary.tagged("context")
     AppScreen(title = stringResource(R.string.tab_library)) {
         SectionTitle(stringResource(R.string.library_by_numbers))
@@ -81,6 +86,23 @@ fun LibraryScreen(onOpenArticle: (String) -> Unit, onOpenSource: (String) -> Uni
                         color = Burnout.colors.accent,
                     )
                     EvidenceList(entries, onOpenSource)
+                }
+            }
+        }
+
+        if (onOpenResearch != null) {
+            BgCard(
+                Modifier
+                    .clip(RoundedCornerShape(18.dp))
+                    .clickable(role = Role.Button, onClick = onOpenResearch),
+                spacing = 4,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.library_research), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        SecondaryText(stringResource(R.string.library_research_body), Modifier.padding(top = 4.dp))
+                    }
+                    DecorativeIcon(R.drawable.ic_chevron_right, tint = Burnout.colors.secondaryText)
                 }
             }
         }

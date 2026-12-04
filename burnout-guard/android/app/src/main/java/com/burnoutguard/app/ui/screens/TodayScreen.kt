@@ -59,6 +59,7 @@ import com.burnoutguard.core.CheckIn
 import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.Nudge
 import com.burnoutguard.core.NudgeAction
+import com.burnoutguard.core.NurseMapRecord
 import com.burnoutguard.core.Outlook
 import com.burnoutguard.core.ShiftType
 import java.time.LocalTime
@@ -112,6 +113,11 @@ fun TodayScreen(
     latestShift: ShiftType? = checkIn?.shift,
     /** The hour of the day now (0 to 23), for Nurse Burnout Guard's header art. */
     hour: Int = LocalTime.now().hour,
+    /** The burnout map card: Nurse Burnout Guard only (docs/NURSE-MAP.md §5). */
+    showBurnoutMap: Boolean = AppEdition.isNurse,
+    burnoutMap: NurseMapRecord = NurseMapRecord(),
+    onOpenBurnoutMap: () -> Unit = {},
+    onRetakeBurnoutMap: () -> Unit = {},
 ) {
     AppScreen(title = stringResource(R.string.tab_today)) {
         UpdateBannerCard(updateBanner, onUpdate, onRestartForUpdate)
@@ -128,6 +134,9 @@ fun TodayScreen(
 
         // Below the nudge or the check-in prompt, above the streak line.
         if (showUnwind) UnwindCard(onOpenUnwind)
+        if (showBurnoutMap) {
+            BurnoutMapCard(burnoutMap.latest, burnoutMap.retakeDue(today), onOpenBurnoutMap, onRetakeBurnoutMap)
+        }
 
         if (streak > 1) {
             Row(verticalAlignment = Alignment.CenterVertically) {

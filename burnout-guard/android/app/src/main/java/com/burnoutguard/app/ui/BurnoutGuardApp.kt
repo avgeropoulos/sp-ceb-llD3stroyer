@@ -82,7 +82,17 @@ import com.burnoutguard.app.ui.screens.openUrl
 import com.burnoutguard.app.ui.theme.Burnout
 import com.burnoutguard.app.updates.AppUpdateController
 import com.burnoutguard.app.updates.UpdateBanner
+import com.burnoutguard.app.ui.screens.BurnoutMapHowScreen
+import com.burnoutguard.app.ui.screens.BurnoutMapQuestionsScreen
+import com.burnoutguard.app.ui.screens.BurnoutMapScreen
+import com.burnoutguard.app.ui.screens.GuidedSessionScreen
+import com.burnoutguard.app.ui.screens.PlanRecoveryScreen
+import com.burnoutguard.app.ui.screens.ResearchChartsScreen
+import com.burnoutguard.app.ui.screens.TalkToSomeoneScreen
+import com.burnoutguard.app.ui.screens.UnwindPickerScreen
 import com.burnoutguard.core.CheckIn
+import com.burnoutguard.core.GuidedSessions
+import com.burnoutguard.core.PlanStep
 import com.burnoutguard.core.WhatIfKind
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -102,6 +112,18 @@ object Routes {
     const val INSIGHTS = "insights"
     const val STORY = "story"
     const val WEEK_REVIEW = "week-review"
+
+    // Nurse Burnout Guard's burnout map (docs/NURSE-MAP.md).
+    const val MAP = "map"
+    const val MAP_QUESTIONS = "map/questions"
+    const val MAP_HOW = "map/how"
+    const val MAP_RESEARCH = "map/research"
+    const val MAP_RECOVERY = "map/recovery"
+    const val MAP_TALK = "map/talk"
+    const val MAP_UNWIND = "map/unwind"
+    const val MAP_SESSION = "map/session/{id}"
+
+    fun mapSession(id: String) = "map/session/$id"
 
     fun article(id: String) = "article/$id"
     fun sources(entry: String? = null) = if (entry == null) "sources" else "sources?entry=$entry"
@@ -311,6 +333,7 @@ private fun MainTabs(
                 val outlook by viewModel.outlook.collectAsStateWithLifecycle()
                 val error by viewModel.errorMessage.collectAsStateWithLifecycle()
                 val checkIns by viewModel.checkIns.collectAsStateWithLifecycle()
+                val burnoutMap by viewModel.nurseMap.collectAsStateWithLifecycle()
                 TodayScreen(
                     today = today,
                     checkIn = checkIn,
@@ -329,6 +352,9 @@ private fun MainTabs(
                     onOpenUnwind = { nav.navigate(it.route) },
                     // Oldest first, so the last one is the latest.
                     latestShift = checkIns.lastOrNull()?.shift,
+                    burnoutMap = burnoutMap,
+                    onOpenBurnoutMap = { nav.navigate(Routes.MAP) },
+                    onRetakeBurnoutMap = { nav.navigate(Routes.MAP_QUESTIONS) },
                 )
             }
             // Nurse Burnout Guard's Unwind games (docs/PRODUCT-nurse.md). Burnout Guard has no such screens.
@@ -342,6 +368,7 @@ private fun MainTabs(
                         onClose = { nav.popBackStack() },
                     )
                 }
+                burnoutMapRoutes(nav, viewModel)
             }
             composable(Routes.CHECK_IN) {
                 val existing by viewModel.todaysCheckIn.collectAsStateWithLifecycle()
@@ -361,7 +388,13 @@ private fun MainTabs(
                 val today by viewModel.today.collectAsStateWithLifecycle()
                 val report by viewModel.report.collectAsStateWithLifecycle()
                 val weekReview by viewModel.weekReview.collectAsStateWithLifecycle()
-                TrendsScreen(checkIns, today, report, weekReview, onOpenWeekReview = { nav.navigate(Routes.WEEK_REVIEW) })
+                val burnoutMap by viewModel.nurseMap.collectAsStateWithLifecycle()
+                TrendsScreen(
+                    checkIns, today, report, weekReview,
+                    onOpenWeekReview = { nav.navigate(Routes.WEEK_REVIEW) },
+                    burnoutMapLatest = burnoutMap.latest,
+                    onOpenBurnoutMap = { nav.navigate(if (burnoutMap.latest == null) Routes.MAP_QUESTIONS else Routes.MAP) },
+                )
             }
             composable(Routes.WEEK_REVIEW) {
                 val weekReview by viewModel.weekReview.collectAsStateWithLifecycle()
@@ -397,6 +430,7 @@ private fun MainTabs(
                 LibraryScreen(
                     onOpenArticle = { nav.navigate(Routes.article(it)) },
                     onOpenSource = { nav.navigate(Routes.sources(it)) },
+                    onOpenResearch = if (AppEdition.isNurse) ({ nav.navigate(Routes.MAP_RESEARCH) }) else null,
                 )
             }
             composable(Routes.ARTICLE, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
@@ -476,6 +510,60 @@ private fun MainTabs(
             }
             composable(Routes.STORY) { FounderStoryScreen(onBack = { nav.popBackStack() }) }
         }
+    }
+}
+
+/** Nurse Burnout Guard's burnout map screens (docs/NURSE-MAP.md §5). */
+private fun androidx.navigation.NavGraphBuilder.burnoutMapRoutes(nav: NavHostController, viewModel: AppViewModel) {
+    composable(Routes.MAP) {
+        val record by viewModel.nurseMap.collectAsStateWithLifecycle()
+        BurnoutMapScreen(
+            record = record,
+            onRetake = { nav.navigate(Routes.MAP_QUESTIONS) },
+            onOpenStep = { step ->
+                when (step) {
+                    PlanStep.UNWIND -> nav.navigate(Routes.MAP_UNWIND)
+                    PlanStep.BREATHING_1 -> nav.navigate(Routes.BREATHING)
+                    PlanStep.PLAN_RECOVERY -> nav.navigate(Routes.MAP_RECOVERY)
+                    PlanStep.TALK_TO_SOMEONE -> nav.navigate(Routes.MAP_TALK)
+                    // Handled on the map itself (a reminder 4 hours from now).
+                    PlanStep.PROTECT_BREAKS -> Unit
+                    PlanStep.PACED_BREATHING, PlanStep.MUSCLE_RELAXATION, PlanStep.BODY_SCAN -> nav.navigate(Routes.mapSession(step.id))
+                }
+            },
+            onHowItWorks = { nav.navigate(Routes.MAP_HOW) },
+            onBack = { nav.popBackStack() },
+            onScheduleBreak = viewModel::scheduleBreakReminder,
+        )
+    }
+    composable(Routes.MAP_QUESTIONS) {
+        val record by viewModel.nurseMap.collectAsStateWithLifecycle()
+        BurnoutMapQuestionsScreen(
+            initial = record.profile,
+            onCancel = { nav.popBackStack() },
+            onDone = { profile, answers, comparison ->
+                viewModel.saveNurseMap(profile, answers, comparison)
+                nav.navigate(Routes.MAP) {
+                    // Back from the map goes to where the questions were opened from.
+                    popUpTo(Routes.MAP_QUESTIONS) { inclusive = true }
+                    launchSingleTop = true
+                }
+            },
+        )
+    }
+    composable(Routes.MAP_HOW) { BurnoutMapHowScreen(onBack = { nav.popBackStack() }) }
+    composable(Routes.MAP_RESEARCH) { ResearchChartsScreen(onBack = { nav.popBackStack() }) }
+    composable(Routes.MAP_RECOVERY) { PlanRecoveryScreen(onBack = { nav.popBackStack() }) }
+    composable(Routes.MAP_TALK) { TalkToSomeoneScreen(onBack = { nav.popBackStack() }) }
+    composable(Routes.MAP_UNWIND) { UnwindPickerScreen(onOpen = { nav.navigate(it.route) }, onBack = { nav.popBackStack() }) }
+    composable(Routes.MAP_SESSION, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
+        val session = GuidedSessions.byId(entry.arguments?.getString("id").orEmpty()) ?: GuidedSessions.pacedBreathing
+        GuidedSessionScreen(
+            session = session,
+            // The same breathing-log call as the breathing exercise, so it counts for What if.
+            onComplete = viewModel::recordBreathingSession,
+            onClose = { nav.popBackStack() },
+        )
     }
 }
 

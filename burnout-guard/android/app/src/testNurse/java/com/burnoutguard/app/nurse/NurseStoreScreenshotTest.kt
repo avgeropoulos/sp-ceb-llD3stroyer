@@ -8,7 +8,19 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
+import com.burnoutguard.app.ui.screens.BurnoutMapScreen
 import com.burnoutguard.app.ui.screens.CalmMatchScreen
+import com.burnoutguard.app.ui.screens.ResearchChartsScreen
+import com.burnoutguard.core.BreakAccess
+import com.burnoutguard.core.CareSetting
+import com.burnoutguard.core.NurseMap
+import com.burnoutguard.core.NurseMapRecord
+import com.burnoutguard.core.NurseMapResult
+import com.burnoutguard.core.NurseProfile
+import com.burnoutguard.core.NurseSex
 import com.burnoutguard.app.ui.screens.TodayScreen
 import com.burnoutguard.core.MatchGame
 import com.burnoutguard.core.BodySignal
@@ -59,7 +71,8 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
     fun unwind() = shoot(
         "7-unwind",
         tab = 0,
-        prepare = { compose.onNodeWithText("in a row", substring = true).performScrollTo() },
+        // Framed as before the burnout map card was added below it.
+        prepare = { scrollToTop("Unwind for a minute", 935f) },
     ) {
         val data = this.data
         TodayScreen(
@@ -95,8 +108,59 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
         }
     }
 
+    /** The burnout map: a hospital nurse's latest result, with a trail of six earlier ones. */
+    @Test
+    fun burnoutMap() = shoot("9-burnout-map", prepare = { scrollToTop("Your burnout map", 75f, fromBottom = true) }) {
+        BurnoutMapScreen(BurnoutMapSamples.record, onRetake = {}, onOpenStep = {}, onHowItWorks = {}, onBack = {})
+    }
+
+    /** "What the research shows": the staffing curve and the start of the forest plot. */
+    @Test
+    fun researchCharts() = shoot(
+        "10-research-charts",
+        prepare = { scrollToTop("Every extra patient adds up", 170f) },
+    ) {
+        ResearchChartsScreen(onBack = {})
+    }
+
+    /** Scrolls the screen so [text] sits [margin] px below the top of the window. */
+    private fun scrollToTop(text: String, margin: Float, fromBottom: Boolean = false) {
+        compose.onNodeWithText(text).performScrollTo()
+        compose.waitForIdle()
+        val bounds = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+        val top = if (fromBottom) bounds.bottom else bounds.top
+        compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, top - margin) }
+    }
+
     private companion object {
         const val CALM_MATCH_SEED = 20261129L
+    }
+}
+
+/** A hospital nurse who has used the map every few weeks since the summer. */
+object BurnoutMapSamples {
+    val profile = NurseProfile(
+        NurseSex.FEMALE, age = 31, yearsInNursing = 6, hoursPerWeek = 46, setting = CareSetting.HOSPITAL,
+        directCare = true, shiftLength = ShiftLength.TWELVE_PLUS, breaks = BreakAccess.SOMETIMES, patientsPerNurse = 6,
+    )
+
+    /** (days before the store screenshots' day, the seven answers), oldest first. */
+    private val history = listOf(
+        112 to listOf(1, 1, 1, 2, 1, 1, 1),
+        93 to listOf(2, 1, 1, 2, 2, 1, 1),
+        72 to listOf(2, 2, 1, 2, 2, 2, 1),
+        51 to listOf(2, 2, 2, 2, 3, 2, 2),
+        37 to listOf(3, 3, 3, 2, 3, 3, 2),
+        22 to listOf(3, 3, 2, 2, 3, 2, 3),
+        3 to listOf(2, 2, 2, 2, 3, 2, 2),
+    )
+
+    val record: NurseMapRecord = history.foldIndexed(NurseMapRecord()) { i, record, (ago, answers) ->
+        // Hours crept up over the summer, then came back down a little.
+        val hours = listOf(36, 40, 48, 58, 64, 54, 46)[i]
+        val p = profile.copy(hoursPerWeek = hours)
+        val e = NurseMap.evaluate(p, answers)
+        record.adding(profile, NurseMapResult(NurseStoreSampleData.today.adding(-ago), e.cbiScore, e.likelihood, e.percentile, e.level, comparison = 3))
     }
 }
 

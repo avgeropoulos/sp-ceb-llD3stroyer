@@ -27,6 +27,11 @@ tasks.test {
     // Shared with the iOS tests; written by tools/reference_engines.py.
     systemProperty("goldenFile", rootProject.file("../evidence/golden/engine_cases.json").absolutePath)
     inputs.file(rootProject.file("../evidence/golden/engine_cases.json"))
+    // The burnout map: written by tools/nurse_map_engine.py --write-golden, from evidence/nurse-map/model.json.
+    systemProperty("nurseMapGolden", rootProject.file("../evidence/golden/nurse_map_cases.json").absolutePath)
+    inputs.file(rootProject.file("../evidence/golden/nurse_map_cases.json"))
+    systemProperty("nurseMapModel", rootProject.file("../evidence/nurse-map/model.json").absolutePath)
+    inputs.file(rootProject.file("../evidence/nurse-map/model.json"))
     systemProperty("contentFixtures", rootProject.file("../evidence/golden/content").absolutePath)
     inputs.dir(rootProject.file("../evidence/golden/content"))
     testLogging {

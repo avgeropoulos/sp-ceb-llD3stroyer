@@ -1,6 +1,13 @@
 package com.burnoutguard.app.ui.screens
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import com.burnoutguard.app.AppEdition
+import com.burnoutguard.app.ui.components.DecorativeIcon
+import com.burnoutguard.core.NurseMapResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,6 +75,10 @@ fun TrendsScreen(
     report: TrendReport,
     weekReview: WeekReview? = null,
     onOpenWeekReview: () -> Unit = {},
+    /** Nurse Burnout Guard: the "Burnout map" row at the end. */
+    showBurnoutMap: Boolean = AppEdition.isNurse,
+    burnoutMapLatest: NurseMapResult? = null,
+    onOpenBurnoutMap: () -> Unit = {},
 ) {
     var windowDays by rememberSaveable { mutableIntStateOf(7) }
     var metric by rememberSaveable { mutableStateOf(Metric.STRAIN) }
@@ -123,7 +134,30 @@ fun TrendsScreen(
                 }
             }
         }
+        if (showBurnoutMap) BurnoutMapRow(burnoutMapLatest, onOpenBurnoutMap)
         WellnessDisclaimer()
+    }
+}
+
+/** Nurse Burnout Guard: opens the burnout map, with the latest level when there is one. */
+@Composable
+private fun BurnoutMapRow(latest: NurseMapResult?, onOpen: () -> Unit) {
+    BgCard(
+        Modifier
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(role = Role.Button, onClick = onOpen),
+        spacing = 4,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.trends_map_row), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                SecondaryText(
+                    if (latest == null) stringResource(R.string.map_card_title)
+                    else stringResource(R.string.map_card_last, latest.date.shortDate(), latest.level.number, latest.level.title),
+                )
+            }
+            DecorativeIcon(R.drawable.ic_chevron_right, tint = Burnout.colors.secondaryText)
+        }
     }
 }
 

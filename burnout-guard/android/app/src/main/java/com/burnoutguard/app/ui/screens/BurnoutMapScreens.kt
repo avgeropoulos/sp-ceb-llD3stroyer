@@ -1,0 +1,930 @@
+package com.burnoutguard.app.ui.screens
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
+import com.burnoutguard.app.R
+import com.burnoutguard.app.ui.components.AppScreen
+import com.burnoutguard.app.ui.components.BgCard
+import com.burnoutguard.app.ui.components.CardDivider
+import com.burnoutguard.app.ui.components.DecorativeIcon
+import com.burnoutguard.app.ui.components.Illustration
+import com.burnoutguard.app.ui.components.LinkButton
+import com.burnoutguard.app.ui.components.NurseIllustration
+import com.burnoutguard.app.ui.components.OptionRow
+import com.burnoutguard.app.ui.components.PrimaryButton
+import com.burnoutguard.app.ui.components.SecondaryText
+import com.burnoutguard.app.ui.components.SectionTitle
+import com.burnoutguard.app.ui.components.WellnessDisclaimer
+import com.burnoutguard.app.ui.shortDate
+import com.burnoutguard.app.ui.theme.Burnout
+import com.burnoutguard.app.ui.theme.DarkBurnoutColors
+import com.burnoutguard.core.BreakAccess
+import com.burnoutguard.core.CareSetting
+import com.burnoutguard.core.MapFactor
+import com.burnoutguard.core.MapFactorId
+import com.burnoutguard.core.MapLevel
+import com.burnoutguard.core.NurseMap
+import com.burnoutguard.core.NurseMapIntervention
+import com.burnoutguard.core.NurseMapModel
+import com.burnoutguard.core.NurseMapRecord
+import com.burnoutguard.core.NurseMapResult
+import com.burnoutguard.core.NurseMapText
+import com.burnoutguard.core.NurseProfile
+import com.burnoutguard.core.NurseSex
+import com.burnoutguard.core.PlanStep
+import com.burnoutguard.core.ShiftLength
+import java.time.ZonedDateTime
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+
+/*
+ * The burnout map (Nurse Burnout Guard only, docs/NURSE-MAP.md): the card on Today,
+ * the questions, the map with its plan, and the two short plan pages. The engine and
+ * every spec string are in :core (NurseMap.kt). The guided player and the research
+ * charts are in GuidedSessionScreen.kt and ResearchCharts.kt.
+ */
+
+// ---------------------------------------------------------------------------------------------
+// Level colours: soft green, soft yellow, soft orange, red-orange (never alarm red)
+// ---------------------------------------------------------------------------------------------
+
+/** True when the dark colours are in use. */
+@Composable
+internal fun isDarkTheme(): Boolean = Burnout.colors == DarkBurnoutColors
+
+/** The solid colour of a level (the dot, the badge's edge). */
+@Composable
+fun levelColor(level: MapLevel): Color {
+    val dark = isDarkTheme()
+    return when (level) {
+        MapLevel.STEADY -> if (dark) Color(0xFF7CC796) else Color(0xFF5BA472)
+        MapLevel.WATCH -> if (dark) Color(0xFFE6C861) else Color(0xFFD4AC32)
+        MapLevel.STRAINED -> if (dark) Color(0xFFF0A468) else Color(0xFFE08A45)
+        MapLevel.HEAVY -> if (dark) Color(0xFFF08562) else Color(0xFFD9653B)
+    }
+}
+
+/** The soft fill of a level's band on the map. */
+@Composable
+fun levelBandColor(level: MapLevel): Color = levelColor(level).copy(alpha = if (isDarkTheme()) 0.20f else 0.17f)
+
+// ---------------------------------------------------------------------------------------------
+// The card on Today
+// ---------------------------------------------------------------------------------------------
+
+/** "Where am I on the burnout map?": below the Unwind card on Today. Prompts a retake after 14 days. */
+@Composable
+fun BurnoutMapCard(latest: NurseMapResult?, retakeDue: Boolean, onOpen: () -> Unit, onRetake: () -> Unit, modifier: Modifier = Modifier) {
+    BgCard(modifier, spacing = 10) {
+        NurseIllustration(Illustration.MAP, Modifier.padding(bottom = 4.dp), maxHeight = 150.dp)
+        Text(
+            stringResource(R.string.map_card_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (latest == null) {
+            SecondaryText(stringResource(R.string.map_card_body))
+            PrimaryButton(stringResource(R.string.map_card_start), onRetake)
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LevelDot(latest.level, Modifier.size(12.dp))
+                Spacer(Modifier.width(8.dp))
+                SecondaryText(stringResource(R.string.map_card_last, latest.date.shortDate(), latest.level.number, latest.level.title))
+            }
+            if (retakeDue) {
+                Text(stringResource(R.string.map_card_retake_due), style = MaterialTheme.typography.bodyMedium)
+                PrimaryButton(stringResource(R.string.map_card_retake), onRetake)
+                LinkButton(stringResource(R.string.map_card_open), onOpen)
+            } else {
+                PrimaryButton(stringResource(R.string.map_card_open), onOpen)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LevelDot(level: MapLevel, modifier: Modifier) {
+    val color = levelColor(level)
+    Canvas(modifier.clearAndSetSemantics {}) { drawCircle(color) }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The questions
+// ---------------------------------------------------------------------------------------------
+
+private const val CBI_ITEMS = 7
+
+/**
+ * "About your work" (prefilled from [initial]), then the seven questions one per page,
+ * then the national survey's question (optional). About 2 minutes.
+ */
+@Composable
+fun BurnoutMapQuestionsScreen(
+    initial: NurseProfile?,
+    onCancel: () -> Unit,
+    onDone: (profile: NurseProfile, answers: List<Int>, comparison: Int?) -> Unit,
+) {
+    // Page 0 is the work page, 1..7 the questions, 8 the comparison question.
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    var sex by rememberSaveable { mutableStateOf(initial?.sex?.rawValue) }
+    var age by rememberSaveable { mutableStateOf(initial?.age?.toString().orEmpty()) }
+    var years by rememberSaveable { mutableStateOf(initial?.yearsInNursing?.toString().orEmpty()) }
+    var hours by rememberSaveable { mutableStateOf(initial?.hoursPerWeek?.toString().orEmpty()) }
+    var setting by rememberSaveable { mutableStateOf(initial?.setting?.rawValue) }
+    var directCare by rememberSaveable { mutableStateOf(initial?.directCare) }
+    // "" = not answered yet, "unknown" = Not sure.
+    var shift by rememberSaveable { mutableStateOf(initial?.let { it.shiftLength?.rawValue ?: NurseMapRecord.UNKNOWN }.orEmpty()) }
+    var breaks by rememberSaveable { mutableStateOf(initial?.let { it.breaks?.rawValue ?: NurseMapRecord.UNKNOWN }.orEmpty()) }
+    var patients by rememberSaveable { mutableStateOf(initial?.patientsPerNurse?.toString().orEmpty()) }
+    var patientsUnsure by rememberSaveable {
+        mutableStateOf(initial != null && initial.setting.asksPatientsPerNurse && initial.patientsPerNurse == null)
+    }
+    val answers = rememberSaveable(saver = androidx.compose.runtime.saveable.listSaver(
+        save = { it.toList() },
+        restore = { mutableStateListOf<Int>().apply { addAll(it) } },
+    )) { mutableStateListOf(*Array(CBI_ITEMS) { -1 }) }
+    var comparison by rememberSaveable { mutableStateOf<Int?>(null) }
+
+    val chosenSetting = CareSetting.fromRawValue(setting)
+    val asksPatients = chosenSetting?.asksPatientsPerNurse == true
+    fun number(text: String, range: IntRange): Int? = text.trim().toIntOrNull()?.takeIf { it in range }
+    val profile: NurseProfile? = run {
+        val s = NurseSex.fromRawValue(sex) ?: return@run null
+        val a = number(age, NurseProfile.AGE_RANGE) ?: return@run null
+        val y = number(years, NurseProfile.YEARS_RANGE) ?: return@run null
+        val h = number(hours, NurseProfile.HOURS_RANGE) ?: return@run null
+        val st = chosenSetting ?: return@run null
+        val d = directCare ?: return@run null
+        if (shift.isEmpty() || breaks.isEmpty()) return@run null
+        val n = if (asksPatients) {
+            if (patientsUnsure) null else number(patients, NurseProfile.PATIENTS_RANGE) ?: return@run null
+        } else {
+            null
+        }
+        NurseProfile(s, a, y, h, st, d, ShiftLength.fromRawValue(shift), BreakAccess.fromRawValue(breaks), n)
+    }
+    val pages = CBI_ITEMS + 2
+    val canAdvance = when (page) {
+        0 -> profile != null
+        in 1..CBI_ITEMS -> answers[page - 1] >= 0
+        else -> true
+    }
+
+    fun goBack() {
+        if (page == 0) onCancel() else page -= 1
+    }
+    BackHandler { goBack() }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Burnout.colors.background)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(horizontal = 24.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        LinkButton(stringResource(if (page == 0) R.string.cancel else R.string.back), ::goBack)
+        val progressDescription = stringResource(R.string.checkin_progress, page + 1, pages)
+        LinearProgressIndicator(
+            progress = { (page + 1).toFloat() / pages },
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = progressDescription },
+            color = Burnout.colors.accent,
+            trackColor = Burnout.colors.divider,
+            drawStopIndicator = {},
+        )
+        // Each page starts at its top.
+        key(page) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            when (page) {
+                0 -> {
+                    PageTitle(stringResource(R.string.map_q_work_title))
+                    SecondaryText(stringResource(R.string.map_q_work_intro))
+                    FieldTitle(stringResource(R.string.map_q_sex))
+                    listOf(
+                        NurseSex.FEMALE to R.string.map_q_sex_female,
+                        NurseSex.MALE to R.string.map_q_sex_male,
+                        NurseSex.OTHER to R.string.map_q_sex_other,
+                    ).forEach { (value, label) -> OptionRow(stringResource(label), sex == value.rawValue) { sex = value.rawValue } }
+                    NumberField(stringResource(R.string.map_q_age), stringResource(R.string.map_q_age_hint), age, NurseProfile.AGE_RANGE) { age = it }
+                    NumberField(stringResource(R.string.map_q_years), stringResource(R.string.map_q_years_hint), years, NurseProfile.YEARS_RANGE) { years = it }
+                    NumberField(stringResource(R.string.map_q_hours), stringResource(R.string.map_q_hours_hint), hours, NurseProfile.HOURS_RANGE) { hours = it }
+                    FieldTitle(stringResource(R.string.map_q_setting))
+                    CareSetting.entries.forEach { value ->
+                        OptionRow(stringResource(settingLabel(value)), setting == value.rawValue) { setting = value.rawValue }
+                    }
+                    if (asksPatients) {
+                        NumberField(stringResource(R.string.map_q_patients), stringResource(R.string.map_q_patients_hint), if (patientsUnsure) "" else patients, NurseProfile.PATIENTS_RANGE) {
+                            patients = it
+                            patientsUnsure = false
+                        }
+                        OptionRow(stringResource(R.string.map_q_patients_not_sure), patientsUnsure) { patientsUnsure = !patientsUnsure }
+                    }
+                    FieldTitle(stringResource(R.string.map_q_direct))
+                    OptionRow(stringResource(R.string.map_q_yes), directCare == true) { directCare = true }
+                    OptionRow(stringResource(R.string.map_q_no), directCare == false) { directCare = false }
+                    FieldTitle(stringResource(R.string.map_q_shift))
+                    (ShiftLength.entries.map { it.rawValue to shiftLabel(it) } + (NurseMapRecord.UNKNOWN to R.string.map_q_not_sure))
+                        .forEach { (raw, label) -> OptionRow(stringResource(label), shift == raw) { shift = raw } }
+                    FieldTitle(stringResource(R.string.map_q_breaks))
+                    (BreakAccess.entries.map { it.rawValue to breaksLabel(it) } + (NurseMapRecord.UNKNOWN to R.string.map_q_not_sure))
+                        .forEach { (raw, label) -> OptionRow(stringResource(label), breaks == raw) { breaks = raw } }
+                }
+                in 1..CBI_ITEMS -> {
+                    val index = page - 1
+                    SecondaryText(stringResource(R.string.map_q_feeling_title) + " · " + stringResource(R.string.checkin_progress, page, CBI_ITEMS))
+                    PageTitle(NurseMapText.cbiQuestions[index])
+                    NurseMapText.cbiHelper(index)?.let { SecondaryText(it) }
+                    NurseMapText.cbiAnswers(index).forEachIndexed { k, label ->
+                        OptionRow(label, answers[index] == k) { answers[index] = k }
+                    }
+                }
+                else -> {
+                    PageTitle(NurseMapText.comparisonQuestion)
+                    SecondaryText(stringResource(R.string.map_q_comparison_note))
+                    NurseMapText.comparisonAnswers.forEachIndexed { k, label ->
+                        OptionRow(label, comparison == k) { comparison = if (comparison == k) null else k }
+                    }
+                }
+            }
+        }
+        }
+        PrimaryButton(
+            stringResource(if (page == pages - 1) R.string.map_q_show else R.string.next),
+            enabled = canAdvance,
+            onClick = {
+                if (page < pages - 1) {
+                    page += 1
+                } else {
+                    val p = profile
+                    if (p != null && answers.all { it >= 0 }) onDone(p, answers.toList(), comparison)
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun PageTitle(text: String) {
+    Text(text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+}
+
+@Composable
+private fun FieldTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+    )
+}
+
+@Composable
+private fun NumberField(label: String, hint: String, value: String, range: IntRange, onChange: (String) -> Unit) {
+    val number = value.trim().toIntOrNull()
+    val invalid = value.isNotBlank() && (number == null || number !in range)
+    val colors = Burnout.colors
+    OutlinedTextField(
+        value = value,
+        onValueChange = { text -> onChange(text.filter { it.isDigit() }.take(3)) },
+        label = { Text(label) },
+        supportingText = {
+            Text(if (invalid) stringResource(R.string.map_q_number_error, range.first, range.last) else hint)
+        },
+        isError = invalid,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        shape = RoundedCornerShape(14.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = colors.accent,
+            focusedLabelColor = colors.accent,
+            cursorColor = colors.accent,
+            unfocusedContainerColor = colors.card,
+            focusedContainerColor = colors.card,
+            errorContainerColor = colors.card,
+            unfocusedBorderColor = colors.divider,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+internal fun settingLabel(setting: CareSetting): Int = when (setting) {
+    CareSetting.HOSPITAL -> R.string.map_q_setting_hospital
+    CareSetting.OTHER_INPATIENT -> R.string.map_q_setting_inpatient
+    CareSetting.OUTPATIENT -> R.string.map_q_setting_outpatient
+    CareSetting.NOT_PATIENT_FACING -> R.string.map_q_setting_none
+}
+
+private fun shiftLabel(length: ShiftLength): Int = when (length) {
+    ShiftLength.UP_TO_8 -> R.string.map_q_shift_8
+    ShiftLength.ABOUT_10 -> R.string.map_q_shift_10
+    ShiftLength.TWELVE_PLUS -> R.string.map_q_shift_12
+}
+
+private fun breaksLabel(breaks: BreakAccess): Int = when (breaks) {
+    BreakAccess.ALWAYS_USUALLY -> R.string.map_q_breaks_always
+    BreakAccess.SOMETIMES -> R.string.map_q_breaks_sometimes
+    BreakAccess.RARELY_NEVER -> R.string.map_q_breaks_rarely
+}
+
+// ---------------------------------------------------------------------------------------------
+// The map
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * "Your burnout map": the plot, the level card (with 988 at level 4), the plan, "Why
+ * you're here" and "Compared with nurses nationally". Shows the latest result in [record].
+ */
+@Composable
+fun BurnoutMapScreen(
+    record: NurseMapRecord,
+    onRetake: () -> Unit,
+    onOpenStep: (PlanStep) -> Unit,
+    onHowItWorks: () -> Unit,
+    onBack: () -> Unit,
+    /** "Protect your next break": when the reminder will fire, or null if it couldn't be set. */
+    onScheduleBreak: () -> ZonedDateTime? = { null },
+    model: NurseMapModel = NurseMapModel.bundled,
+) {
+    val latest = record.latest
+    val profile = record.profile
+    AppScreen(title = stringResource(R.string.map_title), onBack = onBack) {
+        if (latest == null || profile == null) {
+            SecondaryText(stringResource(R.string.map_card_body))
+            PrimaryButton(stringResource(R.string.map_card_start), onRetake)
+            return@AppScreen
+        }
+        val factors = remember(profile) { NurseMap.likelihood(profile, model).factors }
+
+        BgCard(spacing = 12) {
+            MapPlot(latest, record.trail, model, Modifier.fillMaxWidth())
+            SecondaryText(stringResource(R.string.map_legend), small = true)
+        }
+
+        LevelCard(latest)
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ValueTile(stringResource(R.string.map_score_label), stringResource(R.string.map_score_value, NurseMap.rounded(latest.cbiScore)), Modifier.weight(1f).fillMaxHeight())
+            ValueTile(stringResource(R.string.map_likelihood_label), stringResource(R.string.map_likelihood_value, NurseMap.rounded(latest.likelihood * 100)), Modifier.weight(1f).fillMaxHeight())
+        }
+        SecondaryText(
+            stringResource(R.string.map_percentile_line, NurseMap.rounded(latest.percentile)) + " " +
+                stringResource(R.string.map_from_answers, latest.date.shortDate()),
+        )
+        if (latest.level == MapLevel.HEAVY) CrisisCard()
+
+        PlanCard(NurseMap.plan(latest.level), onOpenStep, onScheduleBreak)
+        WhyCard(factors.filter { it.isShown }.take(5), profile)
+        CompareCard(latest.comparison, model)
+
+        PrimaryButton(stringResource(R.string.map_retake), onRetake)
+        LinkButton(stringResource(R.string.map_how), onHowItWorks, Modifier.align(Alignment.CenterHorizontally))
+        SecondaryText(stringResource(R.string.map_private), small = true)
+        WellnessDisclaimer()
+    }
+}
+
+@Composable
+private fun ValueTile(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .background(Burnout.colors.card, RoundedCornerShape(14.dp))
+            .padding(vertical = 12.dp, horizontal = 12.dp)
+            .semantics(mergeDescendants = true) {},
+    ) {
+        SecondaryText(label, small = true)
+        Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun LevelCard(result: NurseMapResult) {
+    val color = levelColor(result.level)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .clip(RoundedCornerShape(18.dp))
+            .background(Burnout.colors.card),
+    ) {
+        Box(Modifier.width(6.dp).fillMaxHeight().background(color).clearAndSetSemantics {})
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .background(levelBandColor(result.level), RoundedCornerShape(50))
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.map_level, result.level.number, result.level.title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                }
+            }
+            Text(result.level.wording, style = MaterialTheme.typography.bodyLarge)
+            SecondaryText(NurseMapText.scoreBandSentence(result.cbiScore), small = true)
+        }
+    }
+}
+
+/** Level 4: the 988 line and a call button, above the plan. */
+@Composable
+private fun CrisisCard() {
+    val context = LocalContext.current
+    BgCard(spacing = 12) {
+        Text(NurseMapText.crisis, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+        PrimaryButton(stringResource(R.string.map_call_988), { dial988(context) })
+    }
+}
+
+fun dial988(context: Context) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_DIAL, "tel:988".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, R.string.settings_no_app, Toast.LENGTH_LONG).show()
+    }
+}
+
+@Composable
+private fun PlanCard(plan: List<PlanStep>, onOpenStep: (PlanStep) -> Unit, onScheduleBreak: () -> ZonedDateTime?) {
+    val context = LocalContext.current
+    // The break reminder's time as shown ("3:45 PM"), or BREAK_NOT_SET.
+    var breakStatus by rememberSaveable { mutableStateOf<String?>(null) }
+    val requestBreak = rememberNotificationPermissionRequest { allowed ->
+        val time = if (allowed) onScheduleBreak() else null
+        breakStatus = time?.let { reminderTimeText(context, it) } ?: BREAK_NOT_SET
+    }
+    SectionTitle(stringResource(R.string.map_plan_title))
+    SecondaryText(stringResource(R.string.map_plan_intro))
+    BgCard(spacing = 0) {
+        plan.forEachIndexed { index, step ->
+            if (index > 0) CardDivider()
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .clickable(role = Role.Button) { if (step == PlanStep.PROTECT_BREAKS) requestBreak() else onOpenStep(step) }
+                    .padding(vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier
+                        .defaultMinSize(28.dp, 28.dp)
+                        .background(Burnout.colors.accent.copy(alpha = 0.14f), CircleShape)
+                        .padding(horizontal = 6.dp)
+                        .clearAndSetSemantics {},
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("${index + 1}", style = MaterialTheme.typography.labelLarge, color = Burnout.colors.accent, fontWeight = FontWeight.SemiBold)
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(step.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                    SecondaryText(step.line, small = true)
+                    if (step == PlanStep.PROTECT_BREAKS) {
+                        breakStatus?.let { status ->
+                            Text(
+                                if (status == BREAK_NOT_SET) stringResource(R.string.nudge_break_failed) else stringResource(R.string.nudge_break_set, status),
+                                color = Burnout.colors.accent,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                DecorativeIcon(R.drawable.ic_chevron_right, Modifier.size(20.dp), tint = Burnout.colors.secondaryText)
+            }
+        }
+    }
+}
+
+private const val BREAK_NOT_SET = "failed"
+
+@Composable
+private fun WhyCard(shown: List<MapFactor>, profile: NurseProfile) {
+    BgCard(spacing = 10) {
+        SectionTitle(stringResource(R.string.map_why_title))
+        SecondaryText(stringResource(R.string.map_why_intro), small = true)
+        if (shown.isEmpty()) {
+            Text(stringResource(R.string.map_why_typical), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            SecondaryText(stringResource(R.string.map_why_typical_body))
+        } else {
+            shown.forEach { factor ->
+                CardDivider()
+                Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+                    DirectionMark(factor.multiplier > 1, Modifier.size(18.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(factorLabel(factor, profile), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            NurseMapText.multiplier(factor.multiplier),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (factor.multiplier > 1) Burnout.colors.warm else Burnout.colors.accent,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A small up or down arrow beside a factor. Decorative: the words say the same. */
+@Composable
+private fun DirectionMark(up: Boolean, modifier: Modifier) {
+    val color = if (up) Burnout.colors.warm else Burnout.colors.accent
+    Canvas(modifier.clearAndSetSemantics {}) {
+        val w = size.width
+        val h = size.height
+        val path = Path().apply {
+            if (up) {
+                moveTo(w / 2, h * 0.15f); lineTo(w * 0.9f, h * 0.8f); lineTo(w * 0.1f, h * 0.8f)
+            } else {
+                moveTo(w / 2, h * 0.85f); lineTo(w * 0.9f, h * 0.2f); lineTo(w * 0.1f, h * 0.2f)
+            }
+            close()
+        }
+        drawPath(path, color)
+    }
+}
+
+@Composable
+private fun factorLabel(factor: MapFactor, p: NurseProfile): String = when (factor.id) {
+    MapFactorId.HOURS -> stringResource(R.string.map_factor_hours, p.hoursPerWeek)
+    MapFactorId.AGE -> stringResource(R.string.map_factor_age, p.age)
+    MapFactorId.YEARS -> stringResource(R.string.map_factor_years, p.yearsInNursing)
+    MapFactorId.SETTING -> stringResource(R.string.map_factor_setting, stringResource(settingLabel(p.setting)))
+    MapFactorId.DIRECT_CARE -> stringResource(R.string.map_factor_direct_care)
+    MapFactorId.SEX -> stringResource(
+        when (p.sex) {
+            NurseSex.FEMALE -> R.string.map_factor_sex_female
+            NurseSex.MALE -> R.string.map_factor_sex_male
+            NurseSex.OTHER -> R.string.map_factor_sex_other
+        },
+    )
+    MapFactorId.STAFFING -> stringResource(R.string.map_factor_staffing, p.patientsPerNurse ?: 0)
+    MapFactorId.SHIFT -> stringResource(R.string.map_factor_shift, p.shiftLength?.let { stringResource(shiftLabel(it)) }.orEmpty())
+    MapFactorId.BREAKS -> stringResource(R.string.map_factor_breaks, p.breaks?.let { stringResource(breaksLabel(it)) }.orEmpty())
+}
+
+@Composable
+private fun CompareCard(comparison: Int?, model: NurseMapModel) {
+    val year = model.latestYear
+    BgCard(spacing = 10) {
+        SectionTitle(stringResource(R.string.map_compare_title))
+        if (comparison == null) {
+            SecondaryText(stringResource(R.string.map_compare_skipped))
+        } else {
+            val share = year.distribution[comparison].second
+            Text(
+                stringResource(R.string.map_compare_you, NurseMapText.comparisonAnswers[comparison]) + " " +
+                    stringResource(R.string.map_compare_share, NurseMap.rounded(share * 100)),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        SecondaryText(stringResource(R.string.map_compare_question, NurseMapText.comparisonQuestion), small = true)
+        val max = year.distribution.maxOf { it.second }
+        year.distribution.forEachIndexed { index, (label, share) ->
+            val pct = NurseMap.rounded(share * 100)
+            val yours = index == comparison
+            HBarRow(
+                label = if (yours) "$label (${stringResource(R.string.map_compare_yours)})" else label,
+                fraction = (share / max).toFloat(),
+                valueText = "$pct%",
+                highlight = yours,
+                description = stringResource(if (yours) R.string.map_compare_bar_yours_cd else R.string.map_compare_bar_cd, label, pct),
+                muted = comparison != null && !yours,
+            )
+        }
+        SecondaryText(stringResource(R.string.chart_source, model.surveyName), small = true)
+    }
+}
+
+/**
+ * The square map: level bands up the side, the US median (dashed) and the highest quarter
+ * (shaded) across, the user's dot and a faded trail of earlier results. Screen readers get
+ * one summary sentence instead of the drawing.
+ */
+@Composable
+fun MapPlot(latest: NurseMapResult, trail: List<NurseMapResult>, model: NurseMapModel, modifier: Modifier = Modifier) {
+    val colors = Burnout.colors
+    val summary = NurseMapText.summary(latest.cbiScore, latest.likelihood, latest.percentile, latest.level)
+    val measurer = rememberTextMeasurer()
+    val bandColors = MapLevel.entries.map { levelBandColor(it) }
+    val dotColors = MapLevel.entries.associateWith { levelColor(it) }
+    val axisX = stringResource(R.string.map_axis_x)
+    val axisY = stringResource(R.string.map_axis_y)
+    val medianLabel = stringResource(R.string.map_median)
+    val topLabel = stringResource(R.string.map_top_quarter)
+    val median = model.quantiles[50]
+    val q75 = model.quantiles[75]
+    val small = TextStyle(fontSize = 11.sp, color = colors.secondaryText)
+    val bandStyle = TextStyle(fontSize = 11.sp, color = colors.text.copy(alpha = 0.7f), fontWeight = FontWeight.SemiBold)
+
+    Column(modifier.clearAndSetSemantics { contentDescription = summary }) {
+        Text(axisY, style = MaterialTheme.typography.labelMedium, color = colors.secondaryText)
+        Canvas(Modifier.fillMaxWidth().aspectRatio(1f).padding(top = 4.dp)) {
+            val tickLayouts = listOf(0, 35, 50, 75, 100).map { it to measurer.measure("$it", small) }
+            val left = tickLayouts.maxOf { it.second.size.width } + 6.dp.toPx()
+            val xTicks = listOf(0, 25, 50, 75, 100).map { it to measurer.measure("$it%", small) }
+            val bottomPad = xTicks.maxOf { it.second.size.height } + 6.dp.toPx()
+            val right = xTicks.last().second.size.width / 2f + 2.dp.toPx()
+            val top = 2.dp.toPx()
+            val w = size.width - left - right
+            val h = size.height - top - bottomPad
+            fun px(p: Double) = left + (p.coerceIn(0.0, 1.0) * w).toFloat()
+            fun py(score: Double) = top + ((1 - score.coerceIn(0.0, 100.0) / 100) * h).toFloat()
+
+            // Level bands.
+            NurseMap.LEVEL_BANDS.forEachIndexed { i, (lo, hi) ->
+                drawRect(bandColors[i], Offset(left, py(hi)), Size(w, py(lo) - py(hi)))
+            }
+            // The highest quarter of US nurses: a shaded, hatched strip.
+            val stripLeft = px(q75)
+            drawRect(colors.text.copy(alpha = 0.05f), Offset(stripLeft, top), Size(left + w - stripLeft, h))
+            clipRect(stripLeft, top, left + w, top + h) {
+                val step = 10.dp.toPx()
+                var x = stripLeft - h
+                while (x < left + w) {
+                    drawLine(colors.text.copy(alpha = 0.08f), Offset(x, top + h), Offset(x + h, top), 1.dp.toPx())
+                    x += step
+                }
+            }
+            drawLine(colors.text.copy(alpha = 0.25f), Offset(stripLeft, top), Offset(stripLeft, top + h), 1.dp.toPx())
+            // Band edges and the frame.
+            listOf(35.0, 50.0, 75.0).forEach { s ->
+                drawLine(colors.card.copy(alpha = 0.9f), Offset(left, py(s)), Offset(left + w, py(s)), 1.5.dp.toPx())
+            }
+            drawRect(colors.divider, Offset(left, top), Size(w, h), style = Stroke(1.dp.toPx()))
+            // The US median.
+            val mx = px(median)
+            drawLine(
+                colors.text.copy(alpha = 0.55f), Offset(mx, top), Offset(mx, top + h), 1.5.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())),
+            )
+            val medianText = measurer.measure(medianLabel, small)
+            drawText(medianText, topLeft = Offset((mx - medianText.size.width - 4.dp.toPx()).coerceAtLeast(left + 2.dp.toPx()), top + 4.dp.toPx()))
+            val topText = measurer.measure(topLabel, small)
+            if (stripLeft + 4.dp.toPx() + topText.size.width <= left + w) {
+                drawText(topText, topLeft = Offset(stripLeft + 4.dp.toPx(), top + 4.dp.toPx()))
+            }
+            // Band names, at the bottom left of each band.
+            MapLevel.entries.forEachIndexed { i, level ->
+                val (lo, hi) = NurseMap.LEVEL_BANDS[i]
+                val layout = measurer.measure(level.title, bandStyle)
+                if (py(lo) - py(hi) > layout.size.height + 4.dp.toPx()) {
+                    drawText(layout, topLeft = Offset(left + 6.dp.toPx(), py(lo) - layout.size.height - 3.dp.toPx()))
+                }
+            }
+            // Ticks.
+            tickLayouts.forEach { (s, layout) ->
+                drawText(layout, topLeft = Offset(left - layout.size.width - 4.dp.toPx(), py(s.toDouble()) - layout.size.height / 2f))
+            }
+            xTicks.forEach { (p, layout) ->
+                drawText(layout, topLeft = Offset(px(p / 100.0) - layout.size.width / 2f, top + h + 4.dp.toPx()))
+            }
+
+            // The trail: earlier results, oldest first, with arrows towards the newer one.
+            val points = trail.map { Offset(px(it.likelihood), py(it.cbiScore)) to it.level } + (Offset(px(latest.likelihood), py(latest.cbiScore)) to latest.level)
+            val trailR = 5.dp.toPx()
+            val dotR = 9.dp.toPx()
+            for (i in 0 until points.size - 1) {
+                val from = points[i].first
+                val to = points[i + 1].first
+                val endGap = if (i + 1 == points.size - 1) dotR + 3.dp.toPx() else trailR + 2.dp.toPx()
+                drawArrow(from, to, trailR + 2.dp.toPx(), endGap, colors.text.copy(alpha = 0.35f))
+            }
+            points.dropLast(1).forEach { (at, level) ->
+                drawCircle(dotColors.getValue(level).copy(alpha = 0.45f), trailR, at)
+                drawCircle(colors.card.copy(alpha = 0.8f), trailR, at, style = Stroke(1.dp.toPx()))
+            }
+            val (at, level) = points.last()
+            drawCircle(dotColors.getValue(level).copy(alpha = 0.25f), dotR * 1.9f, at)
+            drawCircle(dotColors.getValue(level), dotR, at)
+            drawCircle(colors.card, dotR, at, style = Stroke(2.5.dp.toPx()))
+        }
+        Text(
+            axisX,
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.secondaryText,
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp),
+        )
+    }
+}
+
+/** A line from [from] to [to] with a small arrowhead, stopping short of both dots. */
+private fun DrawScope.drawArrow(from: Offset, to: Offset, startGap: Float, endGap: Float, color: Color) {
+    val dx = to.x - from.x
+    val dy = to.y - from.y
+    val length = kotlin.math.sqrt(dx * dx + dy * dy)
+    if (length < startGap + endGap + 4f) return
+    val ux = dx / length
+    val uy = dy / length
+    val start = Offset(from.x + ux * startGap, from.y + uy * startGap)
+    val end = Offset(to.x - ux * endGap, to.y - uy * endGap)
+    val stroke = 1.5.dp.toPx()
+    drawLine(color, start, end, stroke, StrokeCap.Round)
+    val angle = atan2(uy, ux)
+    val head = 6.dp.toPx()
+    for (side in listOf(-1, 1)) {
+        val a = angle + side * 0.5f
+        drawLine(color, end, Offset(end.x - head * cos(a), end.y - head * sin(a)), stroke, StrokeCap.Round)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The two short plan pages
+// ---------------------------------------------------------------------------------------------
+
+/** "Plan some recovery": three short cards, no medical claims. */
+@Composable
+fun PlanRecoveryScreen(onBack: () -> Unit, model: NurseMapModel = NurseMapModel.bundled) {
+    AppScreen(title = PlanStep.PLAN_RECOVERY.title, onBack = onBack) {
+        NurseIllustration(Illustration.BREAK, maxHeight = 140.dp)
+        InfoCard(NurseMapText.recoveryTimeOffTitle, NurseMapText.recoveryTimeOff)
+        InfoCard(NurseMapText.recoveryScheduleTitle, NurseMapText.recoverySchedule) {
+            model.intervention("schedule-choice")?.let { EvidenceBlock(it) }
+        }
+        InfoCard(NurseMapText.recoveryStaffingTitle, NurseMapText.recoveryStaffing) {
+            StaffingEvidence(model)
+        }
+        WellnessDisclaimer()
+    }
+}
+
+/** "Talk with someone you trust": the EAP, other people to talk with, 988, and the evidence. */
+@Composable
+fun TalkToSomeoneScreen(onBack: () -> Unit, model: NurseMapModel = NurseMapModel.bundled) {
+    val context = LocalContext.current
+    AppScreen(title = PlanStep.TALK_TO_SOMEONE.title, onBack = onBack) {
+        NurseIllustration(Illustration.TEAM, maxHeight = 140.dp)
+        BgCard(spacing = 10) {
+            Text(NurseMapText.talkEap, style = MaterialTheme.typography.bodyLarge)
+        }
+        BgCard(spacing = 10) {
+            SectionTitle(stringResource(R.string.map_talk_also))
+            NurseMapText.talkOptions.forEach { option ->
+                Row(verticalAlignment = Alignment.Top) {
+                    val accent = Burnout.colors.accent
+                    Canvas(Modifier.padding(top = 8.dp, end = 10.dp).size(6.dp)) { drawCircle(accent) }
+                    Text(option, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+        BgCard(spacing = 12) {
+            Text(NurseMapText.crisis, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            PrimaryButton(stringResource(R.string.map_call_988), { dial988(context) })
+        }
+        model.intervention("interventions-nurses-2024")?.let { intervention ->
+            BgCard(spacing = 10) {
+                SectionTitle(stringResource(R.string.map_what_research))
+                EvidenceBlock(intervention)
+            }
+        }
+        WellnessDisclaimer()
+    }
+}
+
+@Composable
+private fun InfoCard(title: String, body: String, extra: @Composable ColumnScope.() -> Unit = {}) {
+    BgCard(spacing = 10) {
+        SectionTitle(title)
+        Text(body, style = MaterialTheme.typography.bodyLarge)
+        extra()
+    }
+}
+
+/** A published finding: its wording, figure, design and a link to it. */
+@Composable
+fun EvidenceBlock(item: NurseMapIntervention) {
+    EvidenceLines(item.wording, item.figure, item.design, item.citation, item.url)
+}
+
+@Composable
+private fun StaffingEvidence(model: NurseMapModel) {
+    val f = model.meta("staffing")
+    EvidenceLines(
+        wording = stringResource(R.string.chart_4_takeaway, NurseMap.multiplierText(f.or), NurseMap.multiplierText(kotlin.math.exp(f.logOR * 4))),
+        figure = stringResource(R.string.chart_4_source, f.k, ratio(f.or), ratio(f.lo), ratio(f.hi)),
+        design = null,
+        citation = f.studies.joinToString("; ") { it.label },
+        url = f.studies.first().url,
+    )
+}
+
+@Composable
+internal fun EvidenceLines(wording: String, figure: String, design: String?, citation: String, url: String) {
+    val context = LocalContext.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(Burnout.colors.background, RoundedCornerShape(12.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(wording, style = MaterialTheme.typography.bodyMedium)
+        Text(figure, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        design?.let { SecondaryText(it, small = true) }
+        SecondaryText(citation, small = true)
+        val description = stringResource(R.string.map_evidence_open_cd, citation.substringBefore('.'))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button) { openUrl(context, url) }
+                .semantics(mergeDescendants = true) { contentDescription = description },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.map_evidence_open), color = Burnout.colors.accent, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            DecorativeIcon(R.drawable.ic_open_in_new, Modifier.size(18.dp))
+        }
+    }
+}
+
+/** "1.22": an odds ratio to two decimal places. */
+internal fun ratio(value: Double): String = String.format(java.util.Locale.US, "%.2f", com.burnoutguard.app.ui.roundHalfAway(value * 100) / 100)
+
+/** Unwind from the plan: the same three games as the Today card. */
+@Composable
+fun UnwindPickerScreen(onOpen: (UnwindGame) -> Unit, onBack: () -> Unit) {
+    AppScreen(title = null, onBack = onBack) {
+        UnwindCard(onOpen)
+    }
+}

@@ -13,6 +13,11 @@ import com.burnoutguard.core.BodySignal
 import com.burnoutguard.core.CheckIn
 import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.Nudge
+import com.burnoutguard.core.NurseMap
+import com.burnoutguard.core.NurseMapEvaluation
+import com.burnoutguard.core.NurseMapRecord
+import com.burnoutguard.core.NurseMapResult
+import com.burnoutguard.core.NurseProfile
 import com.burnoutguard.core.Outlook
 import com.burnoutguard.core.OutlookEngine
 import com.burnoutguard.core.ShiftLength
@@ -34,6 +39,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -55,6 +61,7 @@ class AppViewModel(
 
     private val repository = container.checkInRepository
     private val settingsRepository = container.settingsRepository
+    private val nurseMapRepository = container.nurseMapRepository
 
     /** Null until the saved settings have been read. */
     val settings: StateFlow<AppSettings?> = settingsRepository.settings
@@ -90,6 +97,11 @@ class AppViewModel(
     val breathingDays: StateFlow<List<DayKey>> = repository.observeBreathingDays()
         .catch { emit(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Nurse Burnout Guard's burnout map: the profile and recent results. Empty in Burnout Guard. */
+    val nurseMap: StateFlow<NurseMapRecord> = (if (AppEdition.isNurse) nurseMapRepository.record else flowOf(NurseMapRecord()))
+        .catch { emit(NurseMapRecord()) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, NurseMapRecord())
 
     /** PRODUCT-v3 "Week in review": the last 7 days against the 7 before. */
     val weekReview: StateFlow<WeekReview> =
@@ -190,9 +202,30 @@ class AppViewModel(
         }
     }
 
+    /**
+     * Puts the answers on the burnout map, saves the result for today (with the profile)
+     * and returns it straight away, so the map can show without waiting for the save.
+     */
+    fun saveNurseMap(profile: NurseProfile, answers: List<Int>, comparison: Int?): NurseMapEvaluation {
+        val evaluation = NurseMap.evaluate(profile, answers)
+        val result = NurseMapResult(
+            date = clock(), cbiScore = evaluation.cbiScore, likelihood = evaluation.likelihood,
+            percentile = evaluation.percentile, level = evaluation.level, comparison = comparison,
+        )
+        viewModelScope.launch {
+            try {
+                nurseMapRepository.save(profile, result)
+            } catch (_: Exception) {
+                _errorMessage.value = container.string(R.string.error_save)
+            }
+        }
+        return evaluation
+    }
+
     fun deleteAllData() {
         viewModelScope.launch {
             try {
+                nurseMapRepository.clear()
                 repository.deleteAll()
                 container.refreshWidget()
             } catch (_: Exception) {
@@ -205,7 +238,7 @@ class AppViewModel(
     fun exportData(resolver: ContentResolver, uri: Uri) {
         viewModelScope.launch {
             try {
-                val json = repository.exportJson()
+                val json = repository.exportJson(nurseMap = if (AppEdition.isNurse) nurseMapRepository.current() else NurseMapRecord())
                 withContext(Dispatchers.IO) {
                     resolver.openOutputStream(uri, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
                         ?: throw IOException("No output stream")

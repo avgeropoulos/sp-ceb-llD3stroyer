@@ -1,0 +1,318 @@
+package com.burnoutguard.core
+
+import java.io.File
+import org.json.JSONObject
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+/**
+ * Replays evidence/golden/nurse_map_cases.json, written by the Python reference
+ * (tools/nurse_map_engine.py --write-golden), and requires the same answers to within
+ * 1e-9. The iOS tests replay the same file.
+ */
+class NurseMapGoldenTest {
+    private val golden = JSONObject(File(System.getProperty("nurseMapGolden")).readText())
+    private val tol = golden.getDouble("tolerance")
+
+    private fun near(label: String, expected: Double, actual: Double) {
+        if (Math.abs(expected - actual) > tol) fail("$label: expected $expected, got $actual")
+    }
+
+    private fun profile(o: JSONObject) = NurseProfile(
+        sex = NurseSex.fromRawValue(o.getString("sex"))!!,
+        age = o.getInt("age"),
+        yearsInNursing = o.getInt("yearsInNursing"),
+        hoursPerWeek = o.getInt("hoursPerWeek"),
+        setting = CareSetting.fromRawValue(o.getString("setting"))!!,
+        directCare = o.getBoolean("directCare"),
+        shiftLength = o.getString("shiftLength").let { if (it == "unknown") null else ShiftLength.fromRawValue(it)!! },
+        breaks = o.getString("breaks").let { if (it == "unknown") null else BreakAccess.fromRawValue(it)!! },
+        patientsPerNurse = if (o.isNull("patientsPerNurse")) null else o.getInt("patientsPerNurse"),
+    )
+
+    @Test
+    fun theBundledModelIsTheEvidenceModel() {
+        val bundled = NurseMapModel::class.java.getResourceAsStream("/nurse-map-model.json")!!.use { it.readBytes() }
+        assertArrayEquals(File(System.getProperty("nurseMapModel")).readBytes(), bundled)
+    }
+
+    @Test
+    fun everyCaseMatchesTheReference() {
+        val cases = golden.getJSONArray("cases")
+        assertEquals(12, cases.length())
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val name = c.getString("name")
+            val answers = c.getJSONArray("answers").let { a -> (0 until a.length()).map { a.getInt(it) } }
+            val e = c.getJSONObject("expected")
+            val got = NurseMap.evaluate(profile(c.getJSONObject("profile")), answers)
+            near("$name LP", e.getDouble("linearPredictor"), got.linearPredictor)
+            near("$name p", e.getDouble("likelihood"), got.likelihood)
+            near("$name percentile", e.getDouble("percentile"), got.percentile)
+            near("$name score", e.getDouble("cbiScore"), got.cbiScore)
+            assertEquals("$name level", e.getInt("level"), got.level.number)
+            val plan = e.getJSONArray("plan").let { a -> (0 until a.length()).map { a.getString(it) } }
+            assertEquals("$name plan", plan, got.plan.map { it.id })
+            val factors = e.getJSONArray("factors")
+            assertEquals("$name factor count", factors.length(), got.factors.size)
+            for (j in 0 until factors.length()) {
+                val f = factors.getJSONObject(j)
+                assertEquals("$name factor $j", f.getString("id"), got.factors[j].id.rawValue)
+                near("$name ${f.getString("id")} term", f.getDouble("term"), got.factors[j].term)
+                near("$name ${f.getString("id")} multiplier", f.getDouble("multiplier"), got.factors[j].multiplier)
+            }
+        }
+    }
+
+    @Test
+    fun percentileCasesMatchTheReference() {
+        val cases = golden.getJSONArray("percentileCases")
+        assertEquals(11, cases.length())
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            near("percentile(${c.getDouble("p")})", c.getDouble("expected"), NurseMap.percentile(c.getDouble("p")))
+        }
+    }
+}
+
+class NurseMapTest {
+    private val typical = NurseProfile(NurseSex.FEMALE, 45, 15, 40, CareSetting.HOSPITAL, directCare = true)
+    private val model = NurseMapModel.bundled
+
+    @Test
+    fun theModelLoads() {
+        assertEquals(101, model.quantiles.size)
+        assertEquals(listOf("staffing", "shift12", "shift10", "breaksRarely", "breaksSometimes"), model.meta.map { it.id })
+        assertEquals(2021, model.latestYear.year)
+        assertEquals(NurseMapText.comparisonAnswers, model.latestYear.distribution.map { it.first })
+        assertTrue(model.intervention("interventions-nurses-2024") != null)
+        assertTrue(model.intervention("schedule-choice") != null)
+        assertEquals(listOf(2019, 2020, 2021), model.prevalence.map { it.year })
+    }
+
+    @Test
+    fun guidedSessionsLastExactlyAsWritten() {
+        assertEquals(240, GuidedSessions.pacedBreathing.totalSeconds)
+        assertEquals(480, GuidedSessions.muscleRelaxation.totalSeconds)
+        assertEquals(360, GuidedSessions.bodyScan.totalSeconds)
+        // 17 cycles of 4 + 4 + 6 = 238 s, then "Done" for 2 s.
+        val paced = GuidedSessions.pacedBreathing.steps
+        assertEquals(52, paced.size)
+        assertEquals(GuidedStep("Done", 2), paced.last())
+        assertEquals(listOf(BreathMotion.IN, BreathMotion.HOLD, BreathMotion.OUT), paced.take(3).map { it.motion })
+        assertEquals(238, GuidedSessions.pacedBreathing.startOf(51))
+        val pmr = GuidedSessions.muscleRelaxation
+        assertEquals("Tense your hands and forearms... hold.", pmr.steps[1].text)
+        assertEquals("Skip any area that hurts.", pmr.note)
+        assertEquals(7, pmr.steps.count { it.text.startsWith("Tense your ") && it.seconds == 7 })
+        assertEquals(7, pmr.steps.count { it.text == "Tense lightly" && it.seconds == 5 })
+        assertEquals(7, pmr.steps.count { it.text == "Release" && it.seconds == 25 })
+        val scan = GuidedSessions.bodyScan
+        assertEquals(10, scan.steps.size)
+        assertEquals(8, scan.steps.count { it.seconds == 40 })
+        assertEquals("Top of your head", scan.steps[1].text)
+    }
+
+    @Test
+    fun stepIndexFollowsTheClock() {
+        val s = GuidedSessions.pacedBreathing
+        assertEquals(0, s.stepIndexAt(0.0))
+        assertEquals(0, s.stepIndexAt(3.99))
+        assertEquals(1, s.stepIndexAt(4.0))
+        assertEquals(2, s.stepIndexAt(13.9))
+        assertEquals(3, s.stepIndexAt(14.0))
+        assertEquals(51, s.stepIndexAt(239.0))
+        assertNull(s.stepIndexAt(240.0))
+    }
+
+    @Test
+    fun eachLevelKeepsTheStepsBelowItAndPutsItsOwnFirst() {
+        assertEquals(listOf("unwind", "breathing-1"), NurseMap.plan(MapLevel.STEADY).map { it.id })
+        assertEquals(listOf("paced-breathing", "protect-breaks", "unwind", "breathing-1"), NurseMap.plan(MapLevel.WATCH).map { it.id })
+        assertEquals(
+            listOf("talk-to-someone", "muscle-relaxation", "body-scan", "plan-recovery", "paced-breathing", "protect-breaks", "unwind", "breathing-1"),
+            NurseMap.plan(MapLevel.HEAVY).map { it.id },
+        )
+        // Every guided step has its session.
+        assertEquals(GuidedSessions.bodyScan, PlanStep.BODY_SCAN.session)
+        assertNull(PlanStep.UNWIND.session)
+    }
+
+    @Test
+    fun levelsFollowTheScoreThenTheNationalPercentile() {
+        assertEquals(MapLevel.STEADY, NurseMap.level(34.9, 74.9))
+        assertEquals(MapLevel.WATCH, NurseMap.level(34.9, 75.0))
+        assertEquals(MapLevel.WATCH, NurseMap.level(35.0, 0.0))
+        assertEquals(MapLevel.STRAINED, NurseMap.level(49.9, 80.0))
+        assertEquals(MapLevel.STRAINED, NurseMap.level(50.0, 0.0))
+        // Level 3 and 4 are never raised.
+        assertEquals(MapLevel.STRAINED, NurseMap.level(74.9, 100.0))
+        assertEquals(MapLevel.HEAVY, NurseMap.level(75.0, 0.0))
+    }
+
+    @Test
+    fun cbiScoreReversesItemFour() {
+        assertEquals(0.0, NurseMap.cbiScore(listOf(0, 0, 0, 4, 0, 0, 0)), 0.0)
+        assertEquals(100.0, NurseMap.cbiScore(listOf(4, 4, 4, 0, 4, 4, 4)), 0.0)
+        assertEquals(50.0, NurseMap.cbiScore(List(7) { 2 }), 0.0)
+    }
+
+    @Test
+    fun inputsOutsideTheirRangesAreRejected() {
+        fun rejects(block: () -> Unit) = try {
+            block(); fail("accepted")
+        } catch (_: IllegalArgumentException) {
+        }
+        rejects { NurseMap.cbiScore(listOf(1, 2, 3)) }
+        rejects { NurseMap.cbiScore(listOf(0, 0, 0, 0, 0, 0, 5)) }
+        rejects { NurseMap.cbiScore(listOf(0, 0, 0, 0, 0, 0, -1)) }
+        rejects { typical.copy(age = 17) }
+        rejects { typical.copy(age = 81) }
+        rejects { typical.copy(yearsInNursing = -1) }
+        rejects { typical.copy(yearsInNursing = 51) }
+        rejects { typical.copy(hoursPerWeek = 101) }
+        rejects { typical.copy(patientsPerNurse = 0) }
+        rejects { typical.copy(patientsPerNurse = 13) }
+        // The edges are fine.
+        typical.copy(age = 18, yearsInNursing = 50, hoursPerWeek = 100, patientsPerNurse = 12)
+        typical.copy(age = 80, yearsInNursing = 0, hoursPerWeek = 0, patientsPerNurse = 1)
+    }
+
+    @Test
+    fun percentileIsMonotoneAndClamped() {
+        val q = model.quantiles
+        assertEquals(0.0, NurseMap.percentile(0.0), 0.0)
+        assertEquals(100.0, NurseMap.percentile(1.0), 0.0)
+        assertEquals(50.0, NurseMap.percentile(q[50]), 1e-9)
+        var last = -1.0
+        for (i in 0..200) {
+            val p = NurseMap.percentile(i / 200.0)
+            assertTrue(p >= last)
+            last = p
+        }
+    }
+
+    @Test
+    fun unknownAnswersAddNothing() {
+        val base = NurseMap.likelihood(typical)
+        assertEquals(setOf(MapFactorId.HOURS, MapFactorId.AGE, MapFactorId.YEARS, MapFactorId.SETTING, MapFactorId.DIRECT_CARE, MapFactorId.SEX), base.factors.map { it.id }.toSet())
+        val heavy = NurseMap.likelihood(typical.copy(patientsPerNurse = 8, shiftLength = ShiftLength.TWELVE_PLUS, breaks = BreakAccess.RARELY_NEVER))
+        assertTrue(heavy.likelihood > base.likelihood)
+        assertEquals(MapFactorId.STAFFING, heavy.factors.first().id)
+    }
+
+    @Test
+    fun onlyClearFactorsAreShownAtMostFive() {
+        val f = NurseMap.likelihood(typical)
+        // Women's odds against the average nurse: exp(0.0515) = 1.053, just over the line.
+        assertEquals(listOf(MapFactorId.SEX), f.shownFactors.map { it.id })
+        val many = NurseMap.likelihood(
+            NurseProfile(NurseSex.MALE, 24, 1, 72, CareSetting.OUTPATIENT, directCare = false, ShiftLength.TWELVE_PLUS, BreakAccess.RARELY_NEVER, null),
+        )
+        assertEquals(5, many.shownFactors.size)
+        assertTrue(many.shownFactors.all { it.multiplier < 0.95 || it.multiplier > 1.05 })
+    }
+
+    @Test
+    fun wordingIsExactAndPlain() {
+        assertEquals("1.4", NurseMap.multiplierText(1.4049))
+        assertEquals("0.7", NurseMap.multiplierText(0.7))
+        assertEquals("1.1", NurseMap.multiplierText(1.0528))
+        assertEquals("about 1.6 times the odds", NurseMapText.multiplier(1.61))
+        assertEquals(
+            "Your score is 50 of 100 and your work-pattern likelihood is 58%, higher than about 69% of US nurses. Level 3: Strained.",
+            NurseMapText.summary(50.0, 0.5821, 68.96, MapLevel.STRAINED),
+        )
+        assertEquals(3, NurseMap.rounded(2.5))
+        assertEquals("Studies using this questionnaire call scores of 50 to 74 moderate.", NurseMapText.scoreBandSentence(60.0))
+        // No em dashes and no diagnosis anywhere in the wording.
+        val all = NurseMapText.cbiQuestions + NurseMapText.frequencyAnswers + NurseMapText.degreeAnswers +
+            NurseMapText.comparisonAnswers + NurseMapText.comparisonQuestion + NurseMapText.crisis +
+            MapLevel.entries.flatMap { listOf(it.title, it.wording) } + PlanStep.entries.flatMap { listOf(it.title, it.line) } +
+            GuidedSessions.all.flatMap { s -> s.steps.flatMap { listOfNotNull(it.text, it.detail) } + s.title } +
+            listOf(NurseMapText.recoveryTimeOff, NurseMapText.recoverySchedule, NurseMapText.recoveryStaffing, NurseMapText.talkEap)
+        for (text in all) {
+            assertFalse(text, text.contains('—'))
+            assertFalse(text, text.contains("you have burnout", ignoreCase = true))
+            assertFalse(text, text.contains("diagnos", ignoreCase = true))
+        }
+    }
+
+    @Test
+    fun theStaffingCurveStartsAtOneAndStaysInsideItsBand() {
+        val band = NurseMap.staffingBand()
+        assertEquals((4..10).toList(), band.map { it.patients })
+        assertEquals(1.0, band.first().or, 0.0)
+        assertTrue(band.all { it.low <= it.or && it.or <= it.high })
+        assertEquals(Math.exp(model.logOR("staffing") * 6), band.last().or, 1e-12)
+    }
+}
+
+class NurseMapRecordTest {
+    private val profile = NurseProfile(
+        NurseSex.OTHER, 36, 8, 48, CareSetting.OTHER_INPATIENT, directCare = true,
+        ShiftLength.ABOUT_10, null, 6,
+    )
+
+    private fun result(day: DayKey, level: MapLevel = MapLevel.WATCH) = NurseMapResult(day, 42.857142857142854, 0.61, 76.5, level, comparison = 3)
+
+    @Test
+    fun encodesAndDecodesExactly() {
+        val start = DayKey(2026, 1, 1)
+        val record = (0 until 3).fold(NurseMapRecord()) { r, i -> r.adding(profile, result(start.adding(i * 14))) }
+        val back = NurseMapRecord.decode(record.encode())
+        assertEquals(record, back)
+        assertTrue(record.encode().contains("\"breaks\" : \"unknown\""))
+    }
+
+    @Test
+    fun keepsTheNewest24AndOnePerDay() {
+        val start = DayKey(2026, 1, 1)
+        var record = NurseMapRecord()
+        for (i in 0 until 30) record = record.adding(profile, result(start.adding(i)))
+        assertEquals(24, record.results.size)
+        assertEquals(start.adding(29), record.latest?.date)
+        assertEquals(start.adding(6), record.results.first().date)
+        record = record.adding(profile, result(start.adding(29), MapLevel.HEAVY))
+        assertEquals(24, record.results.size)
+        assertEquals(MapLevel.HEAVY, record.latest?.level)
+        assertEquals(6, record.trail.size)
+        assertEquals(start.adding(23), record.trail.first().date)
+    }
+
+    @Test
+    fun retakeIsDueAfter14Days() {
+        val day = DayKey(2026, 3, 1)
+        val record = NurseMapRecord().adding(profile, result(day))
+        assertFalse(record.retakeDue(day.adding(13)))
+        assertTrue(record.retakeDue(day.adding(14)))
+        assertFalse(NurseMapRecord().retakeDue(day))
+    }
+
+    @Test
+    fun badTextGivesAnEmptyRecord() {
+        assertTrue(NurseMapRecord.decode(null).isEmpty)
+        assertTrue(NurseMapRecord.decode("not json").isEmpty)
+        assertTrue(NurseMapRecord.decode("{\"results\":[{\"date\":\"x\"}]}").isEmpty)
+    }
+
+    @Test
+    fun theExportAddsTheMapOnlyWhenThereIsOne() {
+        val plain = DataExport.toJson(StoredData())
+        assertFalse(plain.contains("nurseMap"))
+        val record = NurseMapRecord().adding(profile, result(DayKey(2026, 2, 2)))
+        val json = DataExport.toJson(StoredData(nurseMap = record))
+        val o = JSONObject(json).getJSONObject("nurseMap")
+        assertEquals("otherInpatient", o.getJSONObject("profile").getString("setting"))
+        assertEquals(6, o.getJSONObject("profile").getInt("patientsPerNurse"))
+        val r = o.getJSONArray("results").getJSONObject(0)
+        assertEquals("2026-02-02", r.getString("date"))
+        assertEquals(2, r.getInt("level"))
+        assertEquals(42.857142857142854, r.getDouble("cbiScore"), 0.0)
+    }
+}

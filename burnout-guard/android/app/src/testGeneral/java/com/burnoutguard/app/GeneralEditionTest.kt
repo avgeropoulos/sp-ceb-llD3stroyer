@@ -80,6 +80,20 @@ class GeneralEditionTest {
         compose.onNodeWithText("Bubble pop").assertDoesNotExist()
         compose.onNodeWithText("Calm match").assertDoesNotExist()
         compose.onNodeWithText("Breathing garden").assertDoesNotExist()
+        // Nor the burnout map (docs/NURSE-MAP.md is Nurse Burnout Guard only).
+        compose.onNodeWithText("Where am I on the burnout map?").assertDoesNotExist()
+    }
+
+    @Test
+    fun trendsHaveNoBurnoutMapRow() {
+        Locale.setDefault(Locale.US)
+        val day = DayKey(2026, 11, 29)
+        compose.setContent {
+            BurnoutGuardTheme(darkTheme = false) {
+                com.burnoutguard.app.ui.screens.TrendsScreen(emptyList(), day, com.burnoutguard.core.TrendAnalyzer.report(emptyList(), day))
+            }
+        }
+        compose.onNodeWithText("Burnout map").assertDoesNotExist()
     }
 
     @Test

@@ -21,6 +21,8 @@ data class StoredData(
     val nudges: List<DailyNudge> = emptyList(),
     /** Days on which the user finished the breathing exercise. */
     val breathingDays: List<DayKey> = emptyList(),
+    /** Nurse Burnout Guard's burnout map: the profile and recent results. Empty in Burnout Guard. */
+    val nurseMap: NurseMapRecord = NurseMapRecord(),
 ) {
     /** Adds the check-in, replacing any existing one for the same day. */
     fun saving(checkIn: CheckIn): StoredData =
@@ -54,14 +56,19 @@ object DataExport {
      * Check-ins and nudges are written oldest first and keys in alphabetical
      * order, so the same data always gives the same text. An empty list is
      * written as `[]`.
+     *
+     * Nurse Burnout Guard adds `nurseMap` once the burnout map has been used:
+     * `{"profile":{...},"results":[{"cbiScore","date","level","likelihood","percentile"},...]}`
+     * (see [NurseMapRecord.toValue]). Without it the export is exactly as before.
      */
     fun toJson(data: StoredData): String = Json.pretty(
-        mapOf(
-            "version" to data.version,
-            "checkIns" to data.checkIns.sortedBy { it.day }.map(::checkInValue),
-            "nudges" to data.nudges.sortedBy { it.day }.map(::dailyNudgeValue),
-            "breathingDays" to data.breathingDays.distinct().sorted().map { it.toString() },
-        )
+        buildMap {
+            put("version", data.version)
+            put("checkIns", data.checkIns.sortedBy { it.day }.map(::checkInValue))
+            put("nudges", data.nudges.sortedBy { it.day }.map(::dailyNudgeValue))
+            put("breathingDays", data.breathingDays.distinct().sorted().map { it.toString() })
+            if (!data.nurseMap.isEmpty) put("nurseMap", data.nurseMap.toValue())
+        }
     )
 
     fun toJson(checkIns: List<CheckIn>, nudges: List<DailyNudge>, breathingDays: List<DayKey> = emptyList()): String =
