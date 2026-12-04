@@ -1,5 +1,6 @@
 package com.burnoutguard.app.nurse
 
+import com.burnoutguard.app.STORE_SCREENSHOT_HOUR
 import com.burnoutguard.app.StoreSamples
 import com.burnoutguard.app.StoreScreenshotTest
 import com.burnoutguard.app.WidgetPreviewScreenshotTest
@@ -73,6 +74,8 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
             onStartBreathing = {},
             onScheduleLunch = { true },
             onScheduleBreak = { null },
+            // A fixed time of day, so the nurse app's header art is the same on every run.
+            hour = STORE_SCREENSHOT_HOUR,
         )
     }
 

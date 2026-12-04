@@ -5,6 +5,13 @@ struct HomeView: View {
     @Environment(ContentUpdater.self) private var content
     @State private var showingCheckIn = false
 
+    /// The shift in the latest check-in (they are kept oldest first) and the hour now.
+    private var headerIllustration: Illustration {
+        let latestShift: ShiftType? = model.checkIns.last?.shift
+        let hour: Int = Calendar.current.component(.hour, from: Date())
+        return Illustration.today(latestShift: latestShift, hour: hour)
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -19,6 +26,9 @@ struct HomeView: View {
                         }
                         .card()
                     }
+
+                    // Nurse Burnout Guard only; nothing in Burnout Guard.
+                    NurseIllustration(kind: headerIllustration, maxHeight: 140)
 
                     Text(model.today.date().formatted(.dateTime.weekday(.wide).month().day()))
                         .font(.subheadline)

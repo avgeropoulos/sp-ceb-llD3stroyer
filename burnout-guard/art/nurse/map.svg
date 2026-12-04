@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+  <!-- Map: a nurse on a gentle hill path beside a signpost, with a compass in the sky. -->
+  <rect x="0" y="0" width="320" height="200" rx="24" fill="#EAF2F9"/>
+  <circle cx="64" cy="50" r="20" fill="#F6C98E"/>
+  <path d="M184 40 C184 34 190 31 195 34 C198 26 210 26 213 34 C219 32 224 37 222 42 Z" fill="#FFFFFF"/>
+  <!-- compass -->
+  <circle cx="268" cy="46" r="22" fill="#FFFFFF"/>
+  <circle cx="268" cy="46" r="17" fill="none" stroke="#9CC4E4" stroke-width="2"/>
+  <path d="M268 30 L273 46 L263 46 Z" fill="#2B5C8A"/>
+  <path d="M268 62 L273 46 L263 46 Z" fill="#F2B48C"/>
+  <path d="M252 46 L268 42 L268 50 Z" fill="#B9C8D6"/>
+  <path d="M284 46 L268 42 L268 50 Z" fill="#B9C8D6"/>
+  <circle cx="268" cy="46" r="2.5" fill="#FFFFFF"/>
+  <!-- far hills -->
+  <path d="M0 104 C40 84 80 80 120 92 C160 104 200 72 250 78 C280 82 300 92 320 98 L320 200 L0 200 Z" fill="#C9DDEF"/>
+  <path d="M0 128 C50 108 100 110 150 120 C200 130 250 104 320 112 L320 200 L0 200 Z" fill="#BFDCD6"/>
+  <!-- near hill -->
+  <path d="M0 152 C60 132 120 134 180 142 C230 148 280 134 320 138 L320 176 C320 189 309 200 296 200 L24 200 C11 200 0 189 0 176 Z" fill="#8CC3B9"/>
+  <!-- winding path -->
+  <path d="M112 200 C122 184 160 178 168 166 C176 154 150 150 160 140 C168 132 196 128 214 118 C228 110 238 100 248 92 C250 92 252 94 251 96 C246 104 236 114 222 122 C204 132 180 136 172 144 C166 152 190 160 180 172 C170 186 146 190 140 200 Z" fill="#F7F3EC"/>
+  <!-- trees -->
+  <path d="M42 140 L54 108 L66 140 Z" fill="#4E9A8F"/>
+  <rect x="52" y="140" width="4" height="8" fill="#244F78"/>
+  <path d="M66 142 L76 116 L86 142 Z" fill="#6FB3A8"/>
+  <rect x="74" y="142" width="4" height="7" fill="#244F78"/>
+  <path d="M276 128 L286 102 L296 128 Z" fill="#4E9A8F"/>
+  <rect x="284" y="128" width="4" height="7" fill="#244F78"/>
+  <!-- signpost -->
+  <rect x="226" y="132" width="6" height="50" rx="3" fill="#B97E58"/>
+  <path d="M206 136 L230 136 L230 148 L206 148 L200 142 Z" fill="#F2B48C"/>
+  <path d="M228 120 L254 120 L260 126 L254 132 L228 132 Z" fill="#E79C6E"/>
+  <rect x="222" y="180" width="14" height="5" rx="2.5" fill="#6FA99F"/>
+  <!-- nurse, standing on the path -->
+  <g transform="translate(158 176) scale(1.25) translate(-158 -176)">
+  <ellipse cx="158" cy="176" rx="16" ry="3.5" fill="#6FA99F" fill-opacity="0.5"/>
+  <rect x="148" y="146" width="8" height="28" rx="4" fill="#244F78"/>
+  <rect x="160" y="146" width="8" height="28" rx="4" fill="#244F78"/>
+  <rect x="145" y="171" width="12" height="6" rx="3" fill="#F7F3EC"/>
+  <rect x="159" y="171" width="12" height="6" rx="3" fill="#F7F3EC"/>
+  <path d="M144 152 C144 132 148 120 158 118 C168 120 172 132 172 152 Z" fill="#2B5C8A"/>
+  <path d="M147 124 C142 132 140 140 142 148" fill="none" stroke="#2B5C8A" stroke-width="6" stroke-linecap="round"/>
+  <path d="M169 124 C176 128 180 124 182 118" fill="none" stroke="#2B5C8A" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="142" cy="150" r="3.5" fill="#D9A47E"/>
+  <circle cx="183" cy="115" r="3.5" fill="#D9A47E"/>
+  <rect x="155" y="110" width="6" height="10" rx="3" fill="#C38E69"/>
+  <path d="M152 119 L158 127 L164 119 Z" fill="#D9A47E"/>
+  <circle cx="158" cy="102" r="11" fill="#D9A47E"/>
+  <path d="M146 102 C144 92 150 88 158 88 C167 88 172 93 170 102 C166 97 160 95 154 96 C150 97 148 99 146 102 Z" fill="#4A3428"/>
+  <path d="M168 94 C174 96 176 104 172 110 C170 104 169 99 168 94 Z" fill="#4A3428"/>
+  <path d="M152 125 C149 132 149 138 151 142" fill="none" stroke="#E8EEF4" stroke-width="2" stroke-linecap="round"/>
+  <path d="M164 125 C167 132 167 138 163 142" fill="none" stroke="#E8EEF4" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="162" cy="144" r="3" fill="#B9C8D6"/>
+  </g>
+  <!-- birds -->
+  <path d="M110 46 C113 43 116 43 118 46 C120 43 123 43 126 46" fill="none" stroke="#6E9CC6" stroke-width="2" stroke-linecap="round"/>
+  <path d="M134 60 C136 58 138 58 140 60 C142 58 144 58 146 60" fill="none" stroke="#6E9CC6" stroke-width="2" stroke-linecap="round"/>
+</svg>

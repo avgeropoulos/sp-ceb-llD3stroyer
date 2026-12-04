@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+  <!-- Night shift: a ward window at night, moon and stars, a nurse with a warm drink. -->
+  <rect x="0" y="0" width="320" height="200" rx="24" fill="#DCE8F3"/>
+  <!-- window -->
+  <rect x="34" y="26" width="150" height="132" rx="14" fill="#F7F3EC"/>
+  <rect x="44" y="36" width="130" height="112" rx="8" fill="#1F4466"/>
+  <path d="M44 120 C70 112 92 118 112 124 C136 130 156 122 174 116 L174 140 C174 144 170 148 166 148 L52 148 C48 148 44 144 44 140 Z" fill="#2B5C8A"/>
+  <rect x="56" y="118" width="10" height="30" fill="#356A9B"/>
+  <rect x="70" y="108" width="14" height="40" fill="#356A9B"/>
+  <rect x="88" y="122" width="10" height="26" fill="#356A9B"/>
+  <rect x="140" y="112" width="12" height="36" fill="#356A9B"/>
+  <rect x="155" y="120" width="10" height="28" fill="#356A9B"/>
+  <rect x="73" y="114" width="3" height="3" fill="#F6C98E"/>
+  <rect x="78" y="124" width="3" height="3" fill="#F6C98E"/>
+  <rect x="143" y="118" width="3" height="3" fill="#F6C98E"/>
+  <rect x="146" y="130" width="3" height="3" fill="#F6C98E"/>
+  <!-- moon -->
+  <circle cx="138" cy="66" r="16" fill="#F7E7C8"/>
+  <circle cx="146" cy="60" r="14" fill="#1F4466"/>
+  <!-- stars -->
+  <path d="M72 52 L74 57 L79 59 L74 61 L72 66 L70 61 L65 59 L70 57 Z" fill="#F7E7C8"/>
+  <circle cx="98" cy="72" r="2" fill="#F7E7C8"/>
+  <circle cx="60" cy="86" r="1.6" fill="#F7E7C8"/>
+  <circle cx="112" cy="46" r="1.6" fill="#F7E7C8"/>
+  <circle cx="160" cy="94" r="1.6" fill="#F7E7C8"/>
+  <path d="M86 74 L87.5 77.5 L91 79 L87.5 80.5 L86 84 L84.5 80.5 L81 79 L84.5 77.5 Z" fill="#F7E7C8"/>
+  <!-- window frame bars and sill -->
+  <rect x="107" y="36" width="4" height="112" fill="#F7F3EC"/>
+  <rect x="44" y="90" width="130" height="4" fill="#F7F3EC"/>
+  <rect x="26" y="154" width="166" height="10" rx="5" fill="#C9DAEA"/>
+  <!-- small plant on sill -->
+  <path d="M60 154 L76 154 L74 140 L62 140 Z" fill="#F2B48C"/>
+  <path d="M68 140 C62 132 62 124 66 118 C71 126 72 134 69 140 Z" fill="#4E9A8F"/>
+  <path d="M69 140 C72 132 78 128 84 128 C82 134 77 139 70 141 Z" fill="#6FB3A8"/>
+  <!-- floor -->
+  <path d="M0 178 L320 178 L320 176 C320 189 309 200 296 200 L24 200 C11 200 0 189 0 176 Z" fill="#C9DAEA"/>
+  <!-- warm lamp glow behind nurse -->
+  <circle cx="246" cy="116" r="66" fill="#EAF2F9"/>
+  <circle cx="246" cy="116" r="46" fill="#F6DCC4" fill-opacity="0.55"/>
+  <!-- nurse -->
+  <path d="M190 200 C190 164 204 144 230 138 L262 138 C288 144 302 164 302 200 Z" fill="#4E9A8F"/>
+  <path d="M190 200 C190 172 196 156 208 148 C206 164 208 184 210 200 Z" fill="#428A80"/>
+  <path d="M302 200 C302 172 296 156 284 148 C286 164 284 184 282 200 Z" fill="#428A80"/>
+  <rect x="237" y="116" width="18" height="26" rx="8" fill="#7A4C31"/>
+  <path d="M230 138 L246 158 L262 138 Z" fill="#8D5A3B"/>
+  <path d="M230 138 L246 158 L262 138" fill="none" stroke="#428A80" stroke-width="3" stroke-linejoin="round"/>
+  <g transform="translate(0 2)">
+    <circle cx="223" cy="100" r="5" fill="#7A4C31"/>
+    <circle cx="269" cy="100" r="5" fill="#7A4C31"/>
+    <circle cx="246" cy="98" r="23" fill="#8D5A3B"/>
+    <path d="M222 98 C220 80 232 70 246 70 C262 70 272 80 270 98 C268 90 262 84 254 84 C246 88 234 88 228 86 C225 90 223 94 222 98 Z" fill="#1F1A17"/>
+    <circle cx="230" cy="78" r="8" fill="#1F1A17"/>
+    <circle cx="244" cy="72" r="9" fill="#1F1A17"/>
+    <circle cx="259" cy="76" r="8" fill="#1F1A17"/>
+    <circle cx="267" cy="86" r="6" fill="#1F1A17"/>
+    <circle cx="225" cy="88" r="6" fill="#1F1A17"/>
+    <path d="M235 100 C237 102 240 102 242 100" fill="none" stroke="#1F1A17" stroke-width="2" stroke-linecap="round"/>
+    <path d="M250 100 C252 102 255 102 257 100" fill="none" stroke="#1F1A17" stroke-width="2" stroke-linecap="round"/>
+    <path d="M241 109 C244 111 248 111 251 109" fill="none" stroke="#1F1A17" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <!-- arms holding a mug -->
+  <path d="M207 154 C205 168 206 180 212 190" fill="none" stroke="#428A80" stroke-width="17" stroke-linecap="round"/>
+  <path d="M285 154 C287 168 286 180 280 190" fill="none" stroke="#428A80" stroke-width="17" stroke-linecap="round"/>
+  <path d="M214 190 C222 188 230 184 236 178" fill="none" stroke="#8D5A3B" stroke-width="11" stroke-linecap="round"/>
+  <path d="M278 190 C270 188 262 184 256 178" fill="none" stroke="#8D5A3B" stroke-width="11" stroke-linecap="round"/>
+  <path d="M260 165 C269 165 269 179 260 179" fill="none" stroke="#F7F3EC" stroke-width="4"/>
+  <rect x="233" y="158" width="27" height="28" rx="7" fill="#F7F3EC"/>
+  <rect x="233" y="168" width="27" height="5" fill="#F2B48C"/>
+  <circle cx="235" cy="177" r="7" fill="#8D5A3B"/>
+  <circle cx="258" cy="177" r="7" fill="#8D5A3B"/>
+  <!-- steam -->
+  <path d="M242 152 C238 146 246 142 242 136" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-opacity="0.9"/>
+  <path d="M252 152 C248 146 256 142 252 136" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-opacity="0.9"/>
+  <!-- stethoscope -->
+  <path d="M230 139 C224 150 224 158 226 164" fill="none" stroke="#E8EEF4" stroke-width="4" stroke-linecap="round"/>
+  <path d="M262 139 C268 150 268 158 266 164" fill="none" stroke="#E8EEF4" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -74,6 +74,8 @@ struct WeekReviewView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                NurseIllustration(kind: .breakTime, maxHeight: 160)
+
                 VStack(alignment: .leading, spacing: 4) {
                     Text(review.rangeText)
                         .font(.subheadline)

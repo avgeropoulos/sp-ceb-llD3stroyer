@@ -22,6 +22,8 @@ import com.burnoutguard.app.R
 import com.burnoutguard.app.ui.components.AppScreen
 import com.burnoutguard.app.ui.components.BgCard
 import com.burnoutguard.app.ui.components.DecorativeIcon
+import com.burnoutguard.app.ui.components.Illustration
+import com.burnoutguard.app.ui.components.NurseIllustration
 import com.burnoutguard.app.ui.components.SecondaryText
 import com.burnoutguard.app.ui.components.SectionTitle
 import com.burnoutguard.app.ui.components.WellnessDisclaimer
@@ -83,6 +85,7 @@ fun WeekReviewCard(review: WeekReview, onOpen: () -> Unit, modifier: Modifier = 
 @Composable
 fun WeekReviewScreen(review: WeekReview, onBack: () -> Unit, nurse: Boolean = AppEdition.isNurse) {
     AppScreen(title = stringResource(R.string.week_review_title), onBack = onBack) {
+        NurseIllustration(Illustration.BREAK, maxHeight = 160.dp, nurse = nurse)
         Column {
             SecondaryText(review.rangeText())
             Text(

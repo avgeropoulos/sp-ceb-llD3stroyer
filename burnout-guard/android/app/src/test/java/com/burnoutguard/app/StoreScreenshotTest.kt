@@ -189,6 +189,8 @@ open class StoreScreenshotTest {
             onStartBreathing = {},
             onScheduleLunch = { true },
             onScheduleBreak = { null },
+            // A fixed time of day, so the nurse app's header art is the same on every run.
+            hour = STORE_SCREENSHOT_HOUR,
         )
     }
 
@@ -226,6 +228,9 @@ open class StoreScreenshotTest {
         WeekReviewScreen(data.weekReview, onBack = {})
     }
 }
+
+/** Mid-morning: the hour the Today screenshots are drawn at (Nurse Burnout Guard's header art follows the hour). */
+const val STORE_SCREENSHOT_HOUR = 10
 
 /** What the store screenshots show. Each app has its own. */
 interface StoreSamples {

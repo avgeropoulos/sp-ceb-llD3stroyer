@@ -40,6 +40,7 @@ struct UnwindCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            NurseIllustration(kind: .unwind, maxHeight: 150)
             Text("Unwind for a minute")
                 .font(.headline)
             Text("Three light games for a short break. No scores to beat.")

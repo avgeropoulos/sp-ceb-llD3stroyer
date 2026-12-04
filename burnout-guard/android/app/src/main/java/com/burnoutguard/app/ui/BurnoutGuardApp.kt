@@ -310,6 +310,7 @@ private fun MainTabs(
                 val report by viewModel.report.collectAsStateWithLifecycle()
                 val outlook by viewModel.outlook.collectAsStateWithLifecycle()
                 val error by viewModel.errorMessage.collectAsStateWithLifecycle()
+                val checkIns by viewModel.checkIns.collectAsStateWithLifecycle()
                 TodayScreen(
                     today = today,
                     checkIn = checkIn,
@@ -326,6 +327,8 @@ private fun MainTabs(
                     onUpdate = onUpdate,
                     onRestartForUpdate = appUpdates::completeUpdate,
                     onOpenUnwind = { nav.navigate(it.route) },
+                    // Oldest first, so the last one is the latest.
+                    latestShift = checkIns.lastOrNull()?.shift,
                 )
             }
             // Nurse Burnout Guard's Unwind games (docs/PRODUCT-nurse.md). Burnout Guard has no such screens.

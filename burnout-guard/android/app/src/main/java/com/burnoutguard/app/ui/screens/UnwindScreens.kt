@@ -91,7 +91,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.burnoutguard.app.R
 import com.burnoutguard.app.ui.components.BgCard
 import com.burnoutguard.app.ui.components.DecorativeIcon
+import com.burnoutguard.app.ui.components.Illustration
 import com.burnoutguard.app.ui.components.LinkButton
+import com.burnoutguard.app.ui.components.NurseIllustration
 import com.burnoutguard.app.ui.components.PrimaryButton
 import com.burnoutguard.app.ui.components.SecondaryText
 import com.burnoutguard.app.ui.theme.Burnout
@@ -138,6 +140,7 @@ fun rememberReduceMotion(): Boolean {
 @Composable
 fun UnwindCard(onOpen: (UnwindGame) -> Unit, modifier: Modifier = Modifier) {
     BgCard(modifier, spacing = 8) {
+        NurseIllustration(Illustration.UNWIND, Modifier.padding(bottom = 4.dp), maxHeight = 150.dp)
         Text(
             stringResource(R.string.unwind_title),
             style = MaterialTheme.typography.titleMedium,

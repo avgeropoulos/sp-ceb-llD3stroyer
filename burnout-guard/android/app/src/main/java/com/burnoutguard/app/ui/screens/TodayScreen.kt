@@ -43,7 +43,9 @@ import com.burnoutguard.app.ui.components.AppScreen
 import com.burnoutguard.app.ui.components.BgCard
 import com.burnoutguard.app.ui.components.CardDivider
 import com.burnoutguard.app.ui.components.DecorativeIcon
+import com.burnoutguard.app.ui.components.Illustration
 import com.burnoutguard.app.ui.components.LinkButton
+import com.burnoutguard.app.ui.components.NurseIllustration
 import com.burnoutguard.app.ui.components.PrimaryButton
 import com.burnoutguard.app.ui.components.SecondaryText
 import com.burnoutguard.app.ui.components.SupportResources
@@ -58,6 +60,8 @@ import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.Nudge
 import com.burnoutguard.core.NudgeAction
 import com.burnoutguard.core.Outlook
+import com.burnoutguard.core.ShiftType
+import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.util.Date
 import java.util.TimeZone
@@ -104,9 +108,15 @@ fun TodayScreen(
     onOpenUnwind: (UnwindGame) -> Unit = {},
     /** The "Unwind for a minute" card: Nurse Burnout Guard only (docs/PRODUCT-nurse.md "Unwind"). */
     showUnwind: Boolean = AppEdition.isNurse,
+    /** The shift in the latest check-in, for Nurse Burnout Guard's header art. */
+    latestShift: ShiftType? = checkIn?.shift,
+    /** The hour of the day now (0 to 23), for Nurse Burnout Guard's header art. */
+    hour: Int = LocalTime.now().hour,
 ) {
     AppScreen(title = stringResource(R.string.tab_today)) {
         UpdateBannerCard(updateBanner, onUpdate, onRestartForUpdate)
+        // Nurse Burnout Guard only; nothing in Burnout Guard.
+        NurseIllustration(todayIllustration(latestShift, hour), maxHeight = 140.dp)
         SecondaryText(today.longHeading())
 
         if (checkIn != null) {
@@ -146,6 +156,10 @@ fun TodayScreen(
         )
     }
 }
+
+/** The night-shift art after a night shift or in the evening and night (19:00 to 06:59), otherwise the welcome art. */
+fun todayIllustration(latestShift: ShiftType?, hour: Int): Illustration =
+    if (latestShift == ShiftType.NIGHT || hour >= 19 || hour < 7) Illustration.NIGHT_SHIFT else Illustration.WELCOME
 
 @Composable
 private fun CheckInPrompt(onStart: () -> Unit) {

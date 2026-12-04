@@ -41,9 +41,12 @@ import androidx.compose.ui.unit.dp
 import com.burnoutguard.app.AppEdition
 import com.burnoutguard.app.R
 import com.burnoutguard.app.ui.components.DecorativeIcon
+import com.burnoutguard.app.ui.components.Illustration
+import com.burnoutguard.app.ui.components.NurseIllustration
 import com.burnoutguard.app.ui.components.PrimaryButton
 import com.burnoutguard.app.ui.components.SwitchRow
 import com.burnoutguard.app.ui.components.WellnessDisclaimer
+import com.burnoutguard.app.ui.components.illustrationsShown
 import com.burnoutguard.app.ui.theme.Burnout
 import com.burnoutguard.core.FounderProfile
 import kotlinx.coroutines.launch
@@ -73,7 +76,11 @@ fun OnboardingScreen(onFinish: (wantsReminder: Boolean, allowed: Boolean, hour: 
     ) {
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
             when (page) {
-                0 -> OnboardingPage(R.drawable.ic_shield, stringResource(R.string.app_name)) {
+                0 -> OnboardingPage(
+                    R.drawable.ic_shield,
+                    stringResource(R.string.app_name),
+                    illustration = Illustration.WELCOME,
+                ) {
                     // Nurse Burnout Guard has its own welcome; the title is each app's own name.
                     val nurse = AppEdition.isNurse
                     Text(
@@ -169,7 +176,13 @@ private fun IconLine(icon: Int, text: String) {
 }
 
 @Composable
-private fun OnboardingPage(icon: Int, title: String, content: @Composable ColumnScope.() -> Unit) {
+private fun OnboardingPage(
+    icon: Int,
+    title: String,
+    /** Nurse Burnout Guard's art in place of the icon (not at large text sizes, where the icon stays). */
+    illustration: Illustration? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
         Modifier
             .fillMaxSize()
@@ -178,7 +191,11 @@ private fun OnboardingPage(icon: Int, title: String, content: @Composable Column
             .padding(top = 48.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        DecorativeIcon(icon, Modifier.size(44.dp))
+        if (illustration != null && illustrationsShown()) {
+            NurseIllustration(illustration, maxHeight = 180.dp)
+        } else {
+            DecorativeIcon(icon, Modifier.size(44.dp))
+        }
         Text(
             title,
             style = MaterialTheme.typography.headlineLarge,

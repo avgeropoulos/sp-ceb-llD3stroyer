@@ -35,7 +35,7 @@ struct OnboardingView: View {
     }
 
     private var welcome: some View {
-        OnboardingPage(symbol: "shield.lefthalf.filled", title: AppInfo.name) {
+        OnboardingPage(symbol: "shield.lefthalf.filled", title: AppInfo.name, illustration: .welcome) {
             if AppInfo.isNurse {
                 Text("A one-minute check-in for nurses, made to fit around any shift.")
                 Text("A few quick questions each day, whenever you wake up. Over time, the app notices patterns in your own answers and offers one gentle nudge a day.")
@@ -96,16 +96,21 @@ struct OnboardingView: View {
 private struct OnboardingPage<Content: View>: View {
     let symbol: String
     let title: String
+    /// Nurse Burnout Guard's art in place of the symbol (not at accessibility text sizes).
+    var illustration: Illustration? = nil
     @ViewBuilder var content: Content
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var showsIllustration: Bool {
+        illustration != nil && NurseIllustration.isShown(dynamicTypeSize)
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Image(systemName: symbol)
-                    .font(.system(size: 44, weight: .light))
-                    .foregroundStyle(Theme.accent)
+                header
                     .padding(.top, 48)
-                    .accessibilityHidden(true)
                 Text(title)
                     .font(.largeTitle.weight(.semibold))
                 content
@@ -114,6 +119,17 @@ private struct OnboardingPage<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 28)
             .padding(.bottom, 60)
+        }
+    }
+
+    @ViewBuilder private var header: some View {
+        if let illustration, showsIllustration {
+            NurseIllustration(kind: illustration, maxHeight: 180)
+        } else {
+            Image(systemName: symbol)
+                .font(.system(size: 44, weight: .light))
+                .foregroundStyle(Theme.accent)
+                .accessibilityHidden(true)
         }
     }
 }

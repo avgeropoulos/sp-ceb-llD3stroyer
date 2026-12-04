@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+  <!-- A real break: tea, a clipboard and a stethoscope resting on a bench in the sun. -->
+  <rect x="0" y="0" width="320" height="200" rx="24" fill="#EAF2F9"/>
+  <!-- sun and rays -->
+  <circle cx="252" cy="54" r="40" fill="#FBE6D2"/>
+  <circle cx="252" cy="54" r="22" fill="#F6C98E"/>
+  <path d="M252 14 L252 4" stroke="#F6C98E" stroke-width="4" stroke-linecap="round"/>
+  <path d="M206 54 L196 54" stroke="#F6C98E" stroke-width="4" stroke-linecap="round"/>
+  <path d="M298 54 L308 54" stroke="#F6C98E" stroke-width="4" stroke-linecap="round"/>
+  <path d="M219 21 L212 14" stroke="#F6C98E" stroke-width="4" stroke-linecap="round"/>
+  <path d="M285 21 L292 14" stroke="#F6C98E" stroke-width="4" stroke-linecap="round"/>
+  <path d="M219 87 L212 94" stroke="#F6C98E" stroke-width="4" stroke-linecap="round"/>
+  <path d="M285 87 L292 94" stroke="#F6C98E" stroke-width="4" stroke-linecap="round"/>
+  <!-- clouds -->
+  <path d="M40 60 C40 52 48 48 54 52 C58 42 74 42 78 52 C86 50 92 56 90 62 Z" fill="#FFFFFF"/>
+  <path d="M130 36 C130 30 136 28 140 31 C143 24 154 24 157 31 C163 29 167 34 165 38 Z" fill="#FFFFFF"/>
+  <!-- hills and ground -->
+  <path d="M0 132 C50 112 100 116 150 126 C200 136 260 112 320 120 L320 176 L0 176 Z" fill="#CDE4E0"/>
+  <path d="M0 150 C70 138 130 142 190 148 C240 152 280 142 320 146 L320 176 C320 189 309 200 296 200 L24 200 C11 200 0 189 0 176 Z" fill="#A9D0C9"/>
+  <!-- bush -->
+  <circle cx="34" cy="138" r="16" fill="#6FB3A8"/>
+  <circle cx="54" cy="132" r="20" fill="#4E9A8F"/>
+  <circle cx="290" cy="140" r="16" fill="#4E9A8F"/>
+  <circle cx="306" cy="146" r="12" fill="#6FB3A8"/>
+  <!-- bench -->
+  <rect x="78" y="146" width="10" height="42" rx="3" fill="#244F78"/>
+  <rect x="232" y="146" width="10" height="42" rx="3" fill="#244F78"/>
+  <rect x="78" y="96" width="8" height="52" rx="3" fill="#244F78"/>
+  <rect x="234" y="96" width="8" height="52" rx="3" fill="#244F78"/>
+  <rect x="70" y="98" width="180" height="11" rx="5.5" fill="#E79C6E"/>
+  <rect x="70" y="114" width="180" height="11" rx="5.5" fill="#E79C6E"/>
+  <rect x="62" y="140" width="196" height="12" rx="6" fill="#F2B48C"/>
+  <rect x="62" y="148" width="196" height="4" rx="2" fill="#E79C6E"/>
+  <!-- clipboard lying on the bench -->
+  <path d="M100 140 L112 120 L170 120 L158 140 Z" fill="#2B5C8A"/>
+  <path d="M108 136 L117 123 L163 123 L154 136 Z" fill="#F7F3EC"/>
+  <path d="M120 128 L150 128" stroke="#9CC4E4" stroke-width="2" stroke-linecap="round"/>
+  <path d="M117 132 L141 132" stroke="#9CC4E4" stroke-width="2" stroke-linecap="round"/>
+  <rect x="128" y="118" width="16" height="5" rx="2.5" fill="#B9C8D6"/>
+  <!-- stethoscope resting -->
+  <path d="M176 139 C168 130 172 116 186 114 C200 112 208 124 202 136" fill="none" stroke="#2B5C8A" stroke-width="4" stroke-linecap="round"/>
+  <path d="M176 139 C172 134 166 132 162 134" fill="none" stroke="#2B5C8A" stroke-width="3" stroke-linecap="round"/>
+  <path d="M176 139 C176 133 180 128 184 128" fill="none" stroke="#2B5C8A" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="161" cy="134" r="3" fill="#B9C8D6"/>
+  <circle cx="185" cy="128" r="3" fill="#B9C8D6"/>
+  <path d="M202 136 C204 144 204 150 204 156" fill="none" stroke="#2B5C8A" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="204" cy="161" r="8" fill="#B9C8D6"/>
+  <circle cx="204" cy="161" r="4" fill="#E8EEF4"/>
+  <!-- tea cup -->
+  <path d="M236 122 C244 122 244 134 236 134" fill="none" stroke="#F7F3EC" stroke-width="4"/>
+  <path d="M212 116 L238 116 L236 136 C236 138 234 140 232 140 L218 140 C216 140 214 138 214 136 Z" fill="#F7F3EC"/>
+  <rect x="213" y="122" width="24" height="5" fill="#4E9A8F"/>
+  <path d="M220 108 C216 102 224 98 220 92" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+  <path d="M230 108 C226 102 234 98 230 92" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+  <!-- leaf drifting -->
+  <path d="M120 62 C126 54 138 54 142 58 C136 66 126 68 120 62 Z" fill="#6FB3A8"/>
+  <path d="M168 78 C172 72 180 72 184 75 C179 81 172 82 168 78 Z" fill="#F2B48C"/>
+</svg>
