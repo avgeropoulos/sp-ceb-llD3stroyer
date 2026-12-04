@@ -4,6 +4,7 @@
 // first hilt Fight notice and the rotate prompt. Every change of control or grip calls
 // ctx.applyControls(), so the app rotates at once and the CSS media queries re-lay out the menus.
 import { clamp } from '../core/math.js';
+import { boonById } from '../game/boons.js';
 import { HILT_RELEASED, effectiveGrip, appOrientation, sensitivityKey, flipKeys } from '../core/grip.js';
 import { SENSITIVITY_MIN, SENSITIVITY_MAX } from '../motion/gestures.js';
 
@@ -266,6 +267,7 @@ export function createMenus(ctx) {
         <div class="mn-meander"></div>
         <div class="mn-kicker mn-pause-k"></div>
         <h2 class="mn-h">Paused</h2>
+        <div class="mn-gifts"><span class="mn-ctlpick-l">Gifts of the gods</span><ul></ul></div>
         <div class="mn-stack">
           <button type="button" class="mn-btn mn-primary" data-act="resume">Resume</button>
           <button type="button" class="mn-btn" data-act="restart" data-confirm="Restart? Tap again">Restart</button>
@@ -868,6 +870,20 @@ export function createMenus(ctx) {
     if (pausedFrom === 'training') k = 'The Agoge';
     else k = pauseKicker(ctx.waves);
     s.querySelector('.mn-pause-k').textContent = k;
+    // The gifts taken this battle (game/boons.js), each with what it does.
+    const taken = (pausedFrom === 'battle' && ctx.player && ctx.player.boons) || [];
+    const list = s.querySelector('.mn-gifts ul');
+    list.textContent = '';
+    for (const id of taken) {
+      const g = boonById(id);
+      if (!g) continue;
+      const li = document.createElement('li');
+      const b = document.createElement('b');
+      b.textContent = g.name;
+      li.append(b, ` ${g.desc}`);
+      list.appendChild(li);
+    }
+    s.querySelector('.mn-gifts').classList.toggle('is-shown', list.children.length > 0);
   }
 
   function renderGameOver() {

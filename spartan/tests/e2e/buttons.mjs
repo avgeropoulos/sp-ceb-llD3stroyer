@@ -474,6 +474,14 @@ try {
   await page.keyboard.press('Digit3');
   await step(5);
   check('the 3 key takes the third card', (await ev(() => window.__game.ctx.player.boons.slice()))[1] === again[2]);
+  await tap('.ctl-pause');
+  await step(5);
+  await sleep(500);
+  const gifts = await ev(() => ({ shown: document.querySelector('.mn-gifts').classList.contains('is-shown'), items: [...document.querySelectorAll('.mn-gifts li b')].map((b) => b.textContent) }));
+  check('the pause menu lists the gifts taken', gifts.shown && gifts.items.length === 2, JSON.stringify(gifts));
+  await shoot('11-pause-gifts');
+  await ev(() => document.querySelector('#menus [data-act="resume"]').click());
+  await step(10);
 
   // ---- the rage grows with the campaign ----
   await ev(() => {
