@@ -607,7 +607,13 @@ export function createHud(ctx) {
   ev.on('rage', (e) => {
     if (!e || !e.on) return;
     // The ready hint has done its job: it gives way to the cry.
-    for (const t of toasts) if (t.left > 0 && (t.el.textContent === RAGE_READY_TOAST.button || t.el.textContent === RAGE_READY_TOAST.key)) t.left = 1e-3;
+    for (const t of toasts) {
+      if (t.el.textContent !== RAGE_READY_TOAST.button && t.el.textContent !== RAGE_READY_TOAST.key) continue;
+      t.left = 0;
+      t.el.textContent = '';
+      t.el.classList.remove('is-shown');
+      col.dirty = true;
+    }
     toast(`${e.name || 'Spartan rage'}!`, 'is-coach', 2);
   });
   // The rage grows as the campaign nears its end (game/rage.js RAGE_TIERS): named on the title card's heels.

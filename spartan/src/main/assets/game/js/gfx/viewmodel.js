@@ -474,6 +474,18 @@ export function createViewmodel(ctx) {
   // Events (DESIGN.md §12)
 
   const ev = ctx.events;
+
+  // Spartan rage (game/rage.js): the slash trail burns and the blade glows hot while it lasts.
+  const TRAIL_CALM = trail.mesh.material.uniforms.uColor.value.clone();
+  const TRAIL_CALM_A = trail.mesh.material.uniforms.uOpacity.value;
+  ev.on('rage', (e) => {
+    const on = !!(e && e.on);
+    const u = trail.mesh.material.uniforms;
+    if (on) u.uColor.value.setRGB(1.0, 0.42, 0.1);
+    else u.uColor.value.copy(TRAIL_CALM);
+    u.uOpacity.value = on ? 0.6 : TRAIL_CALM_A;
+    weaponMat.emissive.setRGB(on ? 0.55 : 0, on ? 0.13 : 0, on ? 0.03 : 0);
+  });
   ev.on('swing', (p) => {
     if (!p) return;
     switch (p.kind) {

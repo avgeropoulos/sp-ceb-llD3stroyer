@@ -1128,6 +1128,7 @@ export function createPlayer(ctx) {
     player.score = 0;
     player.chain = 1;
     player.rage = 0;
+    if (rageLeft > 0) ev.emit('rage', { on: false }); // a rage cut short by a restart ends everywhere
     rageLeft = 0;
     tierRow = RAGE_TIERS[0];
     boons.length = 0;
