@@ -1710,6 +1710,15 @@ export function createAudio(ctx) {
     combo(c) {
       playSfx('comboSting', { volume: 0.9, rate: COMBO_RATE[c.id] || 1, prio: 5, exact: true });
     },
+    // Spartan rage (game/rage.js): a low sting when the meter fills, the war cry and drums when it is unleashed.
+    rageReady() {
+      playSfx('comboSting', { volume: 0.75, rate: 0.72, prio: 4, exact: true });
+    },
+    rage(r) {
+      if (!r || !r.on) return;
+      playSfx('warcry', { volume: 1, prio: 6 });
+      drumPattern(6, 0.18, 0, 1);
+    },
     waveStart() {
       playSfx('warcry', { volume: 1, prio: 5 });
       playSfx('horn', { bus: 'distant', delay: 1.3, volume: 0.8, rate: 0.95, pan: sideOf(0, -1) * 0.4, prio: 3 });
