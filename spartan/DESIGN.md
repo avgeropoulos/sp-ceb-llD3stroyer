@@ -1318,7 +1318,20 @@ nothing (HUD buttons are still forwarded; a mouse click never takes the pointer 
   index }`. waves.js holds the respite above `SPAWN.respiteLead` while an offer stands and after
   45 s picks the first. `applyBoons(tierRow, taken)` folds the gifts into `player.ragePerks`
   (reach, ×damage, ×harm, ×speed, heal on unleash, combo and kill extensions, spear on kill, the
-  hurt gain, arrow-proofing, the shockwave and the Gorgon's stun).
+  hurt gain, arrow-proofing, the shockwave and the Gorgon's stun). A battle started past Day 1
+  (Continue, Battles) offers gifts on its first card too; the intro waits for the pick likewise.
+  The pause panel lists the gifts taken (`.mn-gifts`).
+* **Combo hints** (buttons): `ComboTracker.nextTokens(t, out)` names the tokens that would carry
+  the chain on toward a combo within that row's gap limit; input.js lights those pad buttons
+  (and BASH) with `is-next` until the chain lapses. Every press gives a light haptic tick.
+* While the rage burns, viewmodel.js turns the slash trail orange and the weapon material's
+  emissive hot; a reset mid-rage emits `rage { on:false }`.
+* The lock-on camera (lockon.js): a rear wind-up takes the lock only within `threatRange` (3.5 m),
+  at most once per `threatGap` (6 s), never back within `threatReturn` (10 s); a lock within
+  `nearRange` (3 m) rests inside `deadZoneNear` (0.1 rad) and settles near, not dead, centre. With
+  the lock-on the raised aspis covers ±1.92 rad (player.js `LOCK_BLOCK_HALF_ANGLE`).
+* **Battles** (menus.js): the title's list of every DAYS entry, playable from any day reached
+  (`startFlow('battle', { day, entry })`).
 * With a spear in hand, **THROW** appears left of the sword pad and works as in the touch layout.
 * The Agoge panel sits between the two clusters (`#training.is-buttons`), and the Agoge uses the
   lock step and each step's `buttons` text (falling back to `touch`).
