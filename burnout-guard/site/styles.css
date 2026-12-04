@@ -69,3 +69,21 @@ section h2 { font-size: 26px; margin: 0 0 14px; letter-spacing: -0.01em; }
 footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); margin-top: 32px; }
 footer a { color: var(--muted); margin-right: 14px; }
 .disclaimer { max-width: 720px; }
+.lead-sm { font-size: 18px; color: var(--muted); }
+.chart { width: 100%; height: auto; margin: 8px 0 4px; font-size: 14px; }
+.chart .lbl { fill: var(--text); text-anchor: end; }
+.chart .lbl.strong { font-weight: 700; }
+.chart .lbl.head { text-anchor: start; font-weight: 700; fill: var(--accent); }
+.chart .val, .chart .tick { fill: var(--muted); }
+.chart .tick { text-anchor: middle; font-size: 13px; }
+.chart .tick.end { text-anchor: end; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .one { stroke: var(--muted); stroke-dasharray: 4 4; }
+.chart .ci { stroke: var(--text); stroke-width: 1.6; }
+.chart .sq { fill: var(--accent); }
+.chart .diamond { fill: var(--warm); }
+.chart .band { fill: var(--accent-soft); }
+.chart .curve { fill: none; stroke: var(--accent); stroke-width: 3; }
+.chart .dot { fill: var(--accent); }
+table.coef { border-collapse: collapse; width: 100%; max-width: 640px; font-size: 15px; }
+table.coef th, table.coef td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }

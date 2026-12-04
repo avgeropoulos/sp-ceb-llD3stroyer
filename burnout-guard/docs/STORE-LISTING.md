@@ -134,6 +134,7 @@ WHAT YOU GET
 • Short articles on night shifts, 12-hour shifts, breaks on shift and recovering between shifts, written by a physician
 • Research you can check, including studies of nurse staffing and shift length: every number links to its source
 • Unwind for a minute: three light games for a short break (bubble pop, calm match, breathing garden)
+• Your burnout map: see where your answers sit, built from a national survey of US nurses and published studies of staffing, shift length and breaks, with a plan that steps up from games and breathing to guided relaxation and talking with someone
 
 IT'S NOT JUST YOU
 Research links nurse burnout with staffing, long shifts and missed breaks. Nurse Burnout Guard helps you look after yourself, and is honest that individual habits are only part of the picture.

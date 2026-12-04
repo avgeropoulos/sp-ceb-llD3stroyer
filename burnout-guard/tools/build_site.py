@@ -3,7 +3,8 @@
 
     python3 tools/build_site.py OUT_DIR
 
-Pages: index, privacy, terms, support, and research (generated from
+Pages: index, privacy, terms, support, nurse-burnout-map (generated from
+evidence/nurse-map/model.json) and research (generated from
 evidence/evidence.json). Values such as the founder's name, emails and store
 links come from content/*.json, so the site and the apps always agree.
 Placeholders that still need filling in are listed as warnings.
@@ -11,6 +12,7 @@ Placeholders that still need filling in are listed as warnings.
 import datetime
 import html
 import json
+import math
 import os
 import re
 import shutil
@@ -71,6 +73,183 @@ def research_body(evidence):
     return '\n'.join(parts)
 
 
+def svg_bars(rows, title, color='var(--accent)', highlight=None):
+    """A horizontal bar chart of shares (0..1) as inline SVG that follows the page's colours."""
+    w, left, bar, gap = 640, 150, 22, 10
+    h = 30 + len(rows) * (bar + gap)
+    out = ['<svg class="chart" viewBox="0 0 %d %d" role="img" aria-label="%s">' % (w, h, esc(title))]
+    for frac in (0.25, 0.5, 0.75):
+        x = left + frac * (w - left - 60)
+        out.append('<line x1="%.1f" y1="8" x2="%.1f" y2="%d" class="grid"/>' % (x, x, h - 6))
+    for i, r in enumerate(rows):
+        y = 14 + i * (bar + gap)
+        bw = r['high'] * (w - left - 60)
+        fill = 'var(--warm)' if highlight and r['label'] in highlight else color
+        out.append('<text x="%d" y="%.1f" class="lbl">%s</text>' % (left - 10, y + bar * 0.72, esc(r['label'])))
+        out.append('<rect x="%d" y="%d" width="%.1f" height="%d" rx="5" style="fill:%s"/>' % (left, y, bw, bar, fill))
+        out.append('<text x="%.1f" y="%.1f" class="val">%d%%</text>' % (left + bw + 6, y + bar * 0.72, round(100 * r['high'])))
+    out.append('</svg>')
+    return ''.join(out)
+
+
+def svg_forest(factors):
+    """Forest plot on a log scale from 0.5 to 4."""
+    rows = []
+    for f in factors:
+        rows.append(('head', f['label'], 1, 1, 1, None))
+        for st in f['studies']:
+            rows.append(('study', st['label'], st['or'], st['lo'], st['hi'], st['weight']))
+        rows.append(('pooled', 'Pooled (%d studies)' % f['k'] if f['k'] > 1 else 'Single study', f['or'], f['lo'], f['hi'], None))
+        rows.append(('gap', '', 1, 1, 1, None))
+    w, left, right, rh = 680, 300, 40, 24
+    h = 40 + len(rows) * rh
+    lo_v, hi_v = math.log(0.5), math.log(4.0)
+
+    def x(v):
+        return left + (math.log(v) - lo_v) / (hi_v - lo_v) * (w - left - right)
+
+    out = ['<svg class="chart" viewBox="0 0 %d %d" role="img" aria-label="Forest plot of pooled odds ratios">' % (w, h)]
+    for t in (0.5, 1, 2, 4):
+        out.append('<line x1="%.1f" y1="6" x2="%.1f" y2="%d" class="%s"/>' % (x(t), x(t), h - 24, 'one' if t == 1 else 'grid'))
+        out.append('<text x="%.1f" y="%d" class="tick">%s</text>' % (x(t), h - 6, ('%g' % t)))
+    for i, (kind, label, o, lo, hi, wt) in enumerate(rows):
+        y = 18 + i * rh
+        if kind == 'gap':
+            continue
+        if kind == 'head':
+            out.append('<text x="8" y="%.1f" class="lbl head">%s</text>' % (y + 4, esc(label)))
+            continue
+        cls = 'lbl strong' if kind == 'pooled' else 'lbl'
+        out.append('<text x="%d" y="%.1f" class="%s">%s</text>' % (left - 12, y + 4, cls, esc(label)))
+        out.append('<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" class="ci"/>' % (x(max(lo, 0.5)), y, x(min(hi, 4)), y))
+        if kind == 'pooled':
+            out.append('<polygon points="%.1f,%d %.1f,%d %.1f,%d %.1f,%d" class="diamond"/>' % (
+                x(lo), y, x(o), y - 7, x(hi), y, x(o), y + 7))
+        else:
+            s = 5 + 9 * math.sqrt(wt)
+            out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" class="sq"/>' % (x(o) - s / 2, y - s / 2, s, s))
+    out.append('</svg>')
+    return ''.join(out)
+
+
+def svg_staffing(f):
+    """Odds of high burnout against patients per nurse, relative to 4 patients, with the 95% band."""
+    w, h, left, bottom = 640, 300, 60, 40
+    ns = list(range(4, 11))
+    mid = [math.exp(f['logOR'] * (n - 4)) for n in ns]
+    lo = [math.exp((f['logOR'] - 1.959964 * f['se']) * (n - 4)) for n in ns]
+    hi = [math.exp((f['logOR'] + 1.959964 * f['se']) * (n - 4)) for n in ns]
+    top = math.ceil(max(hi))
+
+    def px(n):
+        return left + (n - 4) / 6 * (w - left - 20)
+
+    def py(v):
+        return h - bottom - (v - 1) / (top - 1) * (h - bottom - 16)
+
+    out = ['<svg class="chart" viewBox="0 0 %d %d" role="img" aria-label="Odds of high burnout rise with each extra patient per nurse">' % (w, h)]
+    for v in range(1, top + 1):
+        out.append('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" class="grid"/>' % (left, py(v), w - 20, py(v)))
+        out.append('<text x="%d" y="%.1f" class="tick end">%dx</text>' % (left - 8, py(v) + 4, v))
+    for n in ns:
+        out.append('<text x="%.1f" y="%d" class="tick">%d</text>' % (px(n), h - 16, n))
+    band = ' '.join('%.1f,%.1f' % (px(n), py(v)) for n, v in zip(ns, hi)) + ' ' + \
+        ' '.join('%.1f,%.1f' % (px(n), py(v)) for n, v in reversed(list(zip(ns, lo))))
+    out.append('<polygon points="%s" class="band"/>' % band)
+    out.append('<polyline points="%s" class="curve"/>' % ' '.join('%.1f,%.1f' % (px(n), py(v)) for n, v in zip(ns, mid)))
+    for n, v in zip(ns, mid):
+        out.append('<circle cx="%.1f" cy="%.1f" r="4" class="dot"/>' % (px(n), py(v)))
+    out.append('<text x="%.1f" y="%d" class="tick">Patients per nurse</text>' % ((w + left) / 2, h - 1))
+    out.append('</svg>')
+    return ''.join(out)
+
+
+def nurse_map_body(model):
+    sv, meta = model['survey'], {f['id']: f for f in model['meta']}
+    prev = {r['year']: r for r in sv['prevalence']}
+    staff = meta['staffing']
+    pct = lambda v: '%d%%' % round(100 * v)
+    parts = [
+        '<h1>The nurse burnout map: how it works</h1>',
+        '<p class="lead-sm">Nurse Burnout Guard places you on a two-axis map. Across: how much your work pattern is '
+        'linked with burnout among US nurses. Up: how you have actually been feeling. This page shows the data and '
+        'the maths behind it, including a small meta-analysis we ran. It is a reflection tool, not a diagnosis.</p>',
+        '<h2>1. What %s US nurses told the government</h2>' % '{:,}'.format(round(sv['respondents'], -3)),
+        '<p>The %s (%s) asked registered nurses how often they felt burned out from their work in each year. '
+        'We analysed the public-use file: %s nurses who worked in nursing in 2021, weighted to represent the whole '
+        'US registered nurse workforce.</p>' % (esc(sv['name']), esc(sv['publisher']), '{:,}'.format(sv['respondents'])),
+        '<h3>Burnout jumped in 2020 and stayed high</h3>',
+        svg_bars([{'label': str(y), 'high': prev[y]['high']} for y in (2019, 2020, 2021)],
+                 'Share of US nurses feeling burned out a few times a week or more', highlight={'2020', '2021'}),
+        '<p class="meta">Share who felt burned out "a few times a week" or "every day". %s in 2019, %s in 2021.</p>' % (
+            pct(prev[2019]['high']), pct(prev[2021]['high'])),
+        '<h3>Younger and newer nurses report more burnout</h3>',
+        '<p class="meta">By age group</p>',
+        svg_bars(sv['byAgeGroup'], 'By age group'),
+        '<p class="meta">By years in nursing</p>',
+        svg_bars(sv['byYearsInNursing'], 'By years in nursing'),
+        '<h3>Long weeks go with more burnout</h3>',
+        svg_bars(sv['byWeeklyHours'], 'By weekly hours worked'),
+        '<h3>Where nurses work matters</h3>',
+        svg_bars(sv['bySetting'], 'By work setting'),
+        '<h2>2. The work-pattern equation</h2>',
+        '<p>We fitted a survey-weighted logistic regression for "burned out a few times a week or more in 2021" with '
+        'sex, age (with a curve), years since first licence, weekly hours (a separate slope above 40), work setting and '
+        'direct patient care. Standard errors use the survey\'s 80 replicate weights.</p>',
+        '<table class="coef"><tr><th>Term</th><th>Odds ratio</th><th>95% CI</th></tr>',
+    ]
+    names = {'female': 'Woman (vs man)', 'age10': 'Age, per 10 years (at 45)', 'age10_sq': 'Age curve',
+             'years10': 'Years in nursing, per 10', 'hours_to40_10': 'Weekly hours up to 40, per 10',
+             'hours_over40_10': 'Weekly hours above 40, per 10', 'hospital': 'Hospital (vs not patient-facing)',
+             'inpatient_other': 'Other inpatient', 'outpatient': 'Outpatient', 'patient_care': 'Direct patient care'}
+    for k, label in names.items():
+        c = sv['coefficients'][k]
+        parts.append('<tr><td>%s</td><td>%.2f</td><td>%.2f to %.2f</td></tr>' % (
+            esc(label), math.exp(c['beta']), math.exp(c['beta'] - 1.96 * c['se']), math.exp(c['beta'] + 1.96 * c['se'])))
+    parts.append('</table>')
+    parts.append('<p>Honest result: work facts alone separate nurses only modestly (AUC %.2f; five-fold cross-validated %.2f '
+                 'to %.2f), and the model is well calibrated: in every tenth of predicted risk, the predicted and observed '
+                 'shares agree within a few points. That is why the map\'s other axis is how you feel.</p>' % (
+                     sv['auc'], min(sv['cvAuc']), max(sv['cvAuc'])))
+    parts += [
+        '<h2>3. Our meta-analysis of staffing, shift length and breaks</h2>',
+        '<p>The national survey did not ask about patients per nurse, shift length or breaks, so we pooled published '
+        'odds ratios with a DerSimonian-Laird random-effects meta-analysis. Each number was read from the paper itself; '
+        'squares are sized by weight and diamonds show the pooled estimate.</p>',
+        svg_forest([meta[k] for k in ('staffing', 'shift12', 'shift10', 'breaksRarely')]),
+        '<p>Pooled: each additional patient per nurse, odds ratio %.2f (95%% CI %.2f to %.2f, %d studies, I&sup2; %d%%). '
+        'Shifts of 12 hours or more vs 8 or less, %.2f (%.2f to %.2f, %d studies).</p>' % (
+            staff['or'], staff['lo'], staff['hi'], staff['k'], round(100 * staff['i2']),
+            meta['shift12']['or'], meta['shift12']['lo'], meta['shift12']['hi'], meta['shift12']['k']),
+        '<h3>Every extra patient adds up</h3>',
+        svg_staffing(staff),
+        '<p class="meta">Odds of high burnout compared with 4 patients per nurse, from the pooled estimate, with its 95% band.</p>',
+        '<h2>4. How you feel</h2>',
+        '<p>The up axis is the work-related burnout scale of the Copenhagen Burnout Inventory (Kristensen and colleagues, '
+        '2005): seven questions scored 0 to 100. Studies using it call 50 to 74 moderate and 75 or more high. The app adds an '
+        'early-warning line at 35 of its own.</p>',
+        '<h2>5. From map to plan</h2>',
+        '<p>Your level comes from your score, moved up one step when your work pattern is in the top quarter nationally. '
+        'Each level keeps the steps below it and adds stronger ones: light games and one-minute breathing; then paced '
+        'breathing and protected breaks; then guided muscle relaxation, a body scan and a recovery plan; then talking '
+        'with someone you trust, such as a counselor or your employee assistance program.</p>',
+        '<h2>Limits</h2>',
+        '<ul><li>Surveys show links, not cause.</li><li>The national question was about 2021, a pandemic year.</li>'
+        '<li>Published effects are added on top of the US model, which assumes they carry over.</li>'
+        '<li>The map is for reflection. It does not diagnose anything.</li></ul>',
+        '<h2>Sources</h2>',
+    ]
+    seen = set()
+    for f in model['meta']:
+        for st in f['studies']:
+            if st['citation'] not in seen:
+                seen.add(st['citation'])
+                parts.append('<p class="meta">%s <a href="%s">Source</a></p>' % (esc(st['citation']), esc(st['url'])))
+    parts.append('<p class="meta">%s, %s. <a href="%s">Data</a>. Analysis code: tools/nurse_map_analysis.py.</p>' % (
+        esc(sv['publisher']), esc(sv['name']), esc(sv['url'])))
+    return '\n'.join(parts)
+
+
 def front_matter(text):
     m = re.match(r'---\n(.*?)\n---\n', text, re.S)
     meta = {}
@@ -123,6 +302,10 @@ def main():
     }
     layout = open(os.path.join(SITE, '_layout.html')).read()
     pages = {name: front_matter(open(os.path.join(SITE, name + '.html')).read()) for name in PAGES}
+    model = json.load(open(os.path.join(ROOT, 'evidence', 'nurse-map', 'model.json')))
+    pages['nurse-burnout-map'] = ({'title': 'The nurse burnout map | Nurse Burnout Guard',
+                                   'description': 'The national data, meta-analysis and equation behind the burnout map in Nurse Burnout Guard.',
+                                   'mainClass': 'research'}, nurse_map_body(model))
     pages['research'] = ({'title': 'Research | Burnout Guard',
                           'description': 'The published research behind every number in Burnout Guard.',
                           'mainClass': 'research'}, research_body(evidence))

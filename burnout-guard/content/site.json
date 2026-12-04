@@ -2,7 +2,7 @@
  "note": "Website-only settings (not sent to the apps). EDIT ME before the site goes public: legalName and governingLaw appear in the Terms and Privacy Policy; set each launched flag to true once that store listing is live (nurse* for Nurse Burnout Guard).",
  "legalName": "[Your company name]",
  "governingLaw": "[your state]",
- "policyDate": "November 29, 2026",
+ "policyDate": "December 4, 2026",
  "launched": {
   "ios": false,
   "android": false,
