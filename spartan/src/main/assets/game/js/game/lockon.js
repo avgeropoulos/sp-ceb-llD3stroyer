@@ -26,10 +26,13 @@ export const LOCK = Object.freeze({
   deathHold: 0.35,      // s: keep facing a foe that just died before acquiring the next
   recenterHold: 0.8,    // s: after a recenter, face the line before acquiring again
   threatAngle: 1.31,    // rad: a player-targeted wind-up from beyond this may take the lock (lockAuto)
-  threatGap: 3.0,       // s: at most one threat switch per this
-  threatReturn: 5.0,    // s: a threat switch never goes back to a foe that lost the lock to a threat this recently
+  threatGap: 6.0,       // s: at most one threat switch per this (a surrounded player must not spin)
+  threatRange: 3.5,     // m: only a wind-up this close takes the lock (a farther one cannot strike yet)
+  threatReturn: 10.0,   // s: a threat switch never goes back to a foe that lost the lock to a threat this recently (> threatGap)
   sideMin: 0.05,        // rad: a swipe needs a foe at least this far to that side
   deadZone: 0.035,      // rad: a resting camera starts moving only beyond this error
+  deadZoneNear: 0.1,    // rad: …or this, for a lock within nearRange (he fills the view; no chasing his every step)
+  nearRange: 3,         // m
   settleErr: 0.004, settleVel: 0.02,   // it comes to rest inside these
   omega: 9,             // rad/s: spring natural frequency (critically damped)
   maxRate: 2.2,         // rad/s (≈ 2.1° per 60 Hz frame)
@@ -165,15 +168,15 @@ export class YawSpring {
 
   /**
    * One step toward `desired`; returns the new yaw. fast: the threat-switch limits
-   * (fastRate/fastAccel) instead of maxRate/maxAccel.
+   * (fastRate/fastAccel) instead of maxRate/maxAccel. deadZone: the resting band (default P.deadZone).
    */
-  step(yaw, desired, dt, fast = false) {
+  step(yaw, desired, dt, fast = false, deadZone = this.P.deadZone) {
     const P = this.P;
     if (!(dt > 0)) return yaw;
     if (dt > MAX_DT) dt = MAX_DT;
     const e = angleDiff(yaw, desired);
     if (!this._moving) {
-      if (Math.abs(e) <= P.deadZone) {
+      if (Math.abs(e) <= deadZone) {
         this.yaw = yaw;
         return yaw;
       }
@@ -185,7 +188,9 @@ export class YawSpring {
     const a = clamp(w * w * e - 2 * w * this._vel, -accel, accel);
     this._vel = clamp(this._vel + a * dt, -rate, rate);
     yaw = wrapAngle(yaw + this._vel * dt);
-    if (Math.abs(angleDiff(yaw, desired)) < P.settleErr && Math.abs(this._vel) < P.settleVel) {
+    // A wider resting band (a close lock) also settles sooner: near enough, not dead centre.
+    const settle = deadZone > P.deadZone ? deadZone * 0.3 : P.settleErr;
+    if (Math.abs(angleDiff(yaw, desired)) < settle && Math.abs(this._vel) < P.settleVel * (deadZone > P.deadZone ? 4 : 1)) {
       this._moving = false;
       this._vel = 0;
     }

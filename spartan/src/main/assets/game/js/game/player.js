@@ -39,6 +39,9 @@ const LUNGE_MIN_GAP = 0.95; // never step closer than this (centre to centre)
 const DRIFT_DELAY = 1.5;
 const DRIFT_SPEED = 1.0;
 const BLOCK_HALF_ANGLE = 1.31;
+// The lock-on controls (the hilt grip, buttons) can't turn the body to meet a blow: the aspis covers
+// a wider arc there (≈110° either side). Straight behind still lands.
+const LOCK_BLOCK_HALF_ANGLE = 1.92;
 const GUARD_BREAK_LOCK = 0.8;
 const GUARD_BREAK_YAW = 0.1;
 const GUARD_BREAK_STAGGER = 0.35;
@@ -425,7 +428,9 @@ export function createPlayer(ctx) {
       spring.reset(player.yaw);
       return;
     }
-    player.yaw = spring.step(player.yaw, lockDesired, dt, lockFast);
+    // A close lock fills the view: a wider resting band, so the view does not chase his every step.
+    const dz = t && !lockFast && distTo(t) < LOCK.nearRange ? LOCK.deadZoneNear : LOCK.deadZone;
+    player.yaw = spring.step(player.yaw, lockDesired, dt, lockFast, dz);
     if (lockFast && !spring.moving) lockFast = false;
   }
 
@@ -1257,7 +1262,8 @@ export function createPlayer(ctx) {
     if (!player.alive || mode === 'title') return 'none';
     trackShieldHold();
     if (shieldLocked() || ptime < dipUntil) return 'none';
-    if (attacker && attacker.pos && Math.abs(angleTo(attacker)) > BLOCK_HALF_ANGLE) return 'none';
+    const arc = lockOn() ? LOCK_BLOCK_HALF_ANGLE : BLOCK_HALF_ANGLE;
+    if (attacker && attacker.pos && Math.abs(angleTo(attacker)) > arc) return 'none';
     const inp = ctx.input || {};
     if (inp.shieldHeld && holdQualifies && gnow() - holdStart <= TIMING.perfectBlockWindow + 1e-6) return 'perfect';
     if (player.shieldRaise >= 0.7) return 'block';
@@ -1468,6 +1474,7 @@ export function createPlayer(ctx) {
     const x = e.actor;
     if (!x || x === lockTarget || !isLockable(x)) return;
     if (Math.abs(angleTo(x)) <= LOCK.threatAngle) return;
+    if (distTo(x) > LOCK.threatRange) return; // too far to strike yet: no turn
     const cur = lockTarget;
     if (cur && cur.state === 'windup' && cur.targetIsPlayer) return;
     if (ptime - lastThreatAt < LOCK.threatGap - 1e-9) return;

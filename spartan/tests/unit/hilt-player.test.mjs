@@ -270,8 +270,8 @@ test('a threat wind-up from behind takes the lock at the fast rate, at most once
   windup(S);
   S.state = 'engage';
   assert.equal(P().lockTarget, R, 'threatGap');
-  h.stepTime(2.2); // 3.2 s after the switch
-  // F, now behind, lost the lock to a threat 3.2 s ago: it can't take it straight back
+  h.stepTime(5.2); // 6.2 s after the switch: past threatGap
+  // F, now behind, lost the lock to a threat 6.2 s ago: it can't take it straight back
   assert.ok(Math.abs(angleDiff(P().yaw, bearing(F))) > LOCK.threatAngle);
   windup(F);
   F.state = 'engage';
@@ -283,22 +283,29 @@ test('a threat wind-up from behind takes the lock at the fast rate, at most once
   assert.equal(P().lockTarget, R, 'the lock is winding up');
   R.state = 'engage';
   S.state = 'engage';
-  h.step(6); // 3.3 s
+  h.step(6); // 6.3 s
   windup(S);
   S.state = 'engage';
   assert.equal(P().lockTarget, S, 'past threatGap, S takes the lock');
   assert.deepEqual(reasons(), ['threat', 'threat']);
   assert.equal(locks[1].prev, R);
   // R lost it 0 s ago: blocked by threatReturn after threatGap has passed too
-  h.stepTime(3.1);
+  h.stepTime(6.1);
   assert.ok(Math.abs(angleDiff(P().yaw, bearing(R))) > LOCK.threatAngle);
   windup(R);
   R.state = 'engage';
-  assert.equal(P().lockTarget, S, 'R lost the lock to a threat 3.1 s ago');
-  h.stepTime(2);
+  assert.equal(P().lockTarget, S, 'R lost the lock to a threat 6.1 s ago');
+  h.stepTime(4);
   windup(R);
   R.state = 'engage';
   assert.equal(P().lockTarget, R, 'after threatReturn it may');
+  // a rear wind-up beyond threatRange cannot strike yet: no turn
+  gripReset();
+  const F3 = spawnAt('levy', 0, 2);
+  const R3 = spawnAt('immortal', PI, LOCK.threatRange + 1);
+  h.step(1);
+  windup(R3);
+  assert.equal(P().lockTarget, F3, 'too far behind to take the lock');
   // lockAuto off: never
   gripReset();
   ctx.settings.lockAuto = false;
