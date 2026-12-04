@@ -1,0 +1,698 @@
+{
+ "version": 1,
+ "about": "Built by tools/nurse_map_analysis.py. See docs/NURSE-MAP.md.",
+ "checkedOn": "2026-12-04",
+ "survey": {
+  "name": "2022 National Sample Survey of Registered Nurses, public-use file",
+  "publisher": "US Health Resources and Services Administration (HRSA), National Center for Health Workforce Analysis",
+  "url": "https://data.hrsa.gov/topics/health-workforce/nursing-workforce-survey-data",
+  "outcome": "Felt burned out from work a few times a week or every day during 2021",
+  "respondents": 44124,
+  "modelled": 41198,
+  "femaleShare": 0.872504171652272,
+  "prevalence": [
+   {
+    "year": 2019,
+    "n": 43773,
+    "high": 0.27275652982576465,
+    "distribution": {
+     "Never": 0.17603377302684098,
+     "A few times a year": 0.32946251266304155,
+     "A few times a month": 0.2217471844843528,
+     "A few times a week": 0.15505639258579934,
+     "Every day": 0.11770013723996531
+    }
+   },
+   {
+    "year": 2020,
+    "n": 44437,
+    "high": 0.5137510258027356,
+    "distribution": {
+     "Never": 0.10691349942054577,
+     "A few times a year": 0.16704217941967633,
+     "A few times a month": 0.21229329535704236,
+     "A few times a week": 0.26008457563970594,
+     "Every day": 0.2536664501630296
+    }
+   },
+   {
+    "year": 2021,
+    "n": 44124,
+    "high": 0.5096886675741902,
+    "distribution": {
+     "Never": 0.11378895233567021,
+     "A few times a year": 0.17153998241740492,
+     "A few times a month": 0.20498239767273474,
+     "A few times a week": 0.2525680270608629,
+     "Every day": 0.2571206405133272
+    }
+   }
+  ],
+  "byAgeGroup": [
+   {
+    "label": "Under 30",
+    "n": 2112,
+    "high": 0.5999634330938932
+   },
+   {
+    "label": "30 to 34",
+    "n": 4398,
+    "high": 0.6105912572824905
+   },
+   {
+    "label": "35 to 39",
+    "n": 6031,
+    "high": 0.5631506466429954
+   },
+   {
+    "label": "40 to 44",
+    "n": 5734,
+    "high": 0.5439079920268968
+   },
+   {
+    "label": "45 to 49",
+    "n": 5254,
+    "high": 0.518955820456992
+   },
+   {
+    "label": "50 to 54",
+    "n": 5148,
+    "high": 0.47981780441818445
+   },
+   {
+    "label": "55 to 59",
+    "n": 4603,
+    "high": 0.46083472462895564
+   },
+   {
+    "label": "60 to 64",
+    "n": 5000,
+    "high": 0.42910279707226007
+   },
+   {
+    "label": "65 to 69",
+    "n": 4018,
+    "high": 0.3564568478390787
+   },
+   {
+    "label": "70 to 74",
+    "n": 1399,
+    "high": 0.2501061562328433
+   },
+   {
+    "label": "75 or older",
+    "n": 427,
+    "high": 0.20001202220211314
+   }
+  ],
+  "byYearsInNursing": [
+   {
+    "label": "0 to 5",
+    "n": 4009,
+    "high": 0.5791646060785366
+   },
+   {
+    "label": "6 to 10",
+    "n": 6729,
+    "high": 0.5879412716395159
+   },
+   {
+    "label": "11 to 20",
+    "n": 14065,
+    "high": 0.5170413472819629
+   },
+   {
+    "label": "21 to 30",
+    "n": 9368,
+    "high": 0.4628987776303692
+   },
+   {
+    "label": "31 or more",
+    "n": 9953,
+    "high": 0.3715660395425228
+   }
+  ],
+  "bySetting": [
+   {
+    "label": "Hospital",
+    "n": 17846,
+    "high": 0.5482286919229987
+   },
+   {
+    "label": "Other inpatient",
+    "n": 2304,
+    "high": 0.49431632317242785
+   },
+   {
+    "label": "Outpatient",
+    "n": 17909,
+    "high": 0.4584030815707112
+   },
+   {
+    "label": "Not patient-facing",
+    "n": 3013,
+    "high": 0.3673653407346329
+   }
+  ],
+  "byWeeklyHours": [
+   {
+    "label": "Under 20",
+    "n": 2517,
+    "high": 0.265418878708917
+   },
+   {
+    "label": "20 to 29",
+    "n": 3537,
+    "high": 0.41694458203378865
+   },
+   {
+    "label": "30 to 39",
+    "n": 9253,
+    "high": 0.5240296145074703
+   },
+   {
+    "label": "40",
+    "n": 12506,
+    "high": 0.46302078681737013
+   },
+   {
+    "label": "41 to 49",
+    "n": 5692,
+    "high": 0.5757648557739705
+   },
+   {
+    "label": "50 to 59",
+    "n": 4980,
+    "high": 0.5864704292892196
+   },
+   {
+    "label": "60 or more",
+    "n": 2713,
+    "high": 0.6852311076848596
+   }
+  ],
+  "bySex": [
+   {
+    "label": "Women",
+    "n": 39641,
+    "high": 0.5148412496786067
+   },
+   {
+    "label": "Men",
+    "n": 4483,
+    "high": 0.4741049092837386
+   }
+  ],
+  "coefficients": {
+   "const": {
+    "beta": -0.9552956225319278,
+    "se": 0.11322359651286121
+   },
+   "female": {
+    "beta": 0.4038630479091416,
+    "se": 0.06690157522875015
+   },
+   "age10": {
+    "beta": -0.12149406103262025,
+    "se": 0.030442737830998684
+   },
+   "age10_sq": {
+    "beta": -0.03955893272430314,
+    "se": 0.012718473365318693
+   },
+   "years10": {
+    "beta": -0.13637705983486673,
+    "se": 0.029437643944173794
+   },
+   "hours_to40_10": {
+    "beta": 0.24635746513948317,
+    "se": 0.03172193316640108
+   },
+   "hours_over40_10": {
+    "beta": 0.32476235147041443,
+    "se": 0.03072976556145916
+   },
+   "hospital": {
+    "beta": 0.4494207505639789,
+    "se": 0.08510375862294657
+   },
+   "inpatient_other": {
+    "beta": 0.24058933516296505,
+    "se": 0.10186557120835857
+   },
+   "outpatient": {
+    "beta": 0.14484597267857152,
+    "se": 0.07883845220981005
+   },
+   "patient_care": {
+    "beta": 0.3348758679354865,
+    "se": 0.06387694351619876
+   }
+  },
+  "auc": 0.6472139397027588,
+  "cvAuc": [
+   0.6382019861866862,
+   0.6373632980414297,
+   0.643782393428636,
+   0.6523810245668759,
+   0.653585366885161
+  ],
+  "calibration": [
+   {
+    "decile": 1,
+    "predicted": 0.22915728659979517,
+    "observed": 0.23127417748091436
+   },
+   {
+    "decile": 2,
+    "predicted": 0.34149158838301114,
+    "observed": 0.32427653779987003
+   },
+   {
+    "decile": 3,
+    "predicted": 0.40152552623709836,
+    "observed": 0.3848235343756154
+   },
+   {
+    "decile": 4,
+    "predicted": 0.4449697120176354,
+    "observed": 0.44655641939390905
+   },
+   {
+    "decile": 5,
+    "predicted": 0.4833341316085705,
+    "observed": 0.49009700960927105
+   },
+   {
+    "decile": 6,
+    "predicted": 0.5149231740351119,
+    "observed": 0.49847622382507945
+   },
+   {
+    "decile": 7,
+    "predicted": 0.545950427265404,
+    "observed": 0.558411473720384
+   },
+   {
+    "decile": 8,
+    "predicted": 0.5822368025218249,
+    "observed": 0.590979140444927
+   },
+   {
+    "decile": 9,
+    "predicted": 0.6192225878675461,
+    "observed": 0.646097846724987
+   },
+   {
+    "decile": 10,
+    "predicted": 0.7000849756759856,
+    "observed": 0.6754020135648948
+   }
+  ],
+  "quantiles": [
+   0.06310328715239862,
+   0.15624631705131828,
+   0.19665367643484044,
+   0.22424025631743968,
+   0.24544034256126188,
+   0.26667222368508275,
+   0.28189723791669064,
+   0.2955427091408308,
+   0.3078846669316432,
+   0.3190471109790072,
+   0.3282246723489493,
+   0.33746572217441206,
+   0.346350009990412,
+   0.35512425948984466,
+   0.3628638728648734,
+   0.36964536980576274,
+   0.37756981846023174,
+   0.3841258713006196,
+   0.3907768992575129,
+   0.3959290378340044,
+   0.4032340462525686,
+   0.4077435868860235,
+   0.41357717764465685,
+   0.418085951701649,
+   0.4224896033399066,
+   0.42712556493655307,
+   0.4319222033655449,
+   0.4367755024597648,
+   0.4410237010983723,
+   0.44544982984725284,
+   0.4495195765566665,
+   0.4537110750119828,
+   0.4574310002396067,
+   0.4617605134837515,
+   0.46573887403017633,
+   0.47031926345401764,
+   0.4737210990726222,
+   0.47723972660764696,
+   0.4805224675529499,
+   0.48425011409876745,
+   0.48844567886574475,
+   0.4909551982341273,
+   0.49432003644633665,
+   0.49767270891400267,
+   0.5008216187343393,
+   0.5042309449817882,
+   0.507121989728297,
+   0.5106011570547764,
+   0.5131894675387971,
+   0.5160020168075772,
+   0.5185443910274212,
+   0.5221702421811809,
+   0.5259701613864909,
+   0.5297022497920255,
+   0.5330131925082019,
+   0.5363488297293131,
+   0.5390396796753689,
+   0.541789910638505,
+   0.5449650304470317,
+   0.5478883487339691,
+   0.5509331652137472,
+   0.554113979861562,
+   0.5581890300396377,
+   0.5618625442527829,
+   0.5652168976640456,
+   0.5683553258572541,
+   0.5716558094907032,
+   0.5744301895826736,
+   0.5782140219657707,
+   0.5822606099862074,
+   0.5855739842954196,
+   0.5878268528127588,
+   0.5908558428029599,
+   0.594148562051846,
+   0.5977129254165264,
+   0.6007083951688766,
+   0.6040446472894746,
+   0.6060073770696796,
+   0.6077439516812132,
+   0.6103447127532466,
+   0.6122151649160954,
+   0.6136830384875565,
+   0.6150733389035363,
+   0.6170149925332491,
+   0.6200297613995301,
+   0.6253656909135484,
+   0.6303554901488985,
+   0.6350518897687853,
+   0.639342022411184,
+   0.6434442682445374,
+   0.648977905147095,
+   0.655637206660442,
+   0.6632091422105022,
+   0.6701231608824799,
+   0.6761991898191486,
+   0.6817003053422992,
+   0.7025485885221305,
+   0.7239232288506215,
+   0.742269795935979,
+   0.7792890230300891,
+   0.8683748178474194
+  ]
+ },
+ "meta": [
+  {
+   "id": "staffing",
+   "label": "Each additional patient per nurse",
+   "unit": "per patient",
+   "k": 4,
+   "logOR": 0.20072753702830864,
+   "se": 0.02764978867442871,
+   "or": 1.222291697222041,
+   "lo": 1.1578153923395524,
+   "hi": 1.2903585519614453,
+   "tau2": 0.0,
+   "i2": 0.0,
+   "q": 1.6794284514838735,
+   "studies": [
+    {
+     "id": "aiken-2002",
+     "label": "Aiken 2002, Pennsylvania",
+     "nurses": 10184,
+     "or": 1.23,
+     "lo": 1.1295148212145263,
+     "hi": 1.3394246552455447,
+     "weight": 0.4043297515386752,
+     "outcome": "High burnout (MBI emotional exhaustion)",
+     "where": "Abstract",
+     "citation": "Aiken LH, Clarke SP, Sloane DM, Sochalski J, Silber JH. Hospital nurse staffing and patient mortality, nurse burnout, and job dissatisfaction. JAMA. 2002;288(16):1987-93.",
+     "url": "https://doi.org/10.1001/jama.288.16.1987"
+    },
+    {
+     "id": "lasater-2021",
+     "label": "Lasater 2021, New York and Illinois",
+     "nurses": null,
+     "or": 1.17,
+     "lo": 1.051498930099313,
+     "hi": 1.301855818218197,
+     "weight": 0.25753878059241736,
+     "outcome": "High burnout, medical-surgical staffing, adjusted",
+     "where": "Table 3 (open full text)",
+     "citation": "Lasater KB, Aiken LH, Sloane DM, et al. Chronic hospital nurse understaffing meets COVID-19: an observational study. BMJ Qual Saf. 2021;30(8):639-647.",
+     "url": "https://doi.org/10.1136/bmjqs-2020-011512"
+    },
+    {
+     "id": "lasater-2025",
+     "label": "Lasater 2025, British Columbia",
+     "nurses": 6685,
+     "or": 1.2198725395606491,
+     "lo": 1.0893988184371417,
+     "hi": 1.365972670053901,
+     "weight": 0.22950816128819718,
+     "outcome": "Percent of nurses with high burnout (MBI emotional exhaustion 27 or more), hospital-level regression; converted to an odds ratio at the average rate",
+     "where": "Tables 1 and 3 (open full text)",
+     "citation": "Lasater KB, Brom H, Aiken LH, McHugh MD. Are minimum nurse-to-patient staffing ratios needed in hospitals? An observational study in British Columbia, Canada. BMJ Open. 2025;15(7):e099358.",
+     "url": "https://doi.org/10.1136/bmjopen-2025-099358"
+    },
+    {
+     "id": "muir-2026",
+     "label": "Muir 2026, Pennsylvania",
+     "nurses": 2782,
+     "or": 1.33,
+     "lo": 1.1283427337652174,
+     "hi": 1.5676974265587535,
+     "weight": 0.10862330658071029,
+     "outcome": "High burnout",
+     "where": "Results text (open full text)",
+     "citation": "Muir KJ, Aiken LH, Brom H, Hovsepian V, Lasater KB, McHugh MD. Safe Minimum Nurse Staffing Requirements for Hospitals: Evidence From Pennsylvania. Med Care. 2026;64(7):447-455.",
+     "url": "https://doi.org/10.1097/MLR.0000000000002332"
+    }
+   ]
+  },
+  {
+   "id": "shift12",
+   "label": "Shifts of 12 hours or more (vs 8 or less)",
+   "unit": "vs shifts of 8 hours or less",
+   "k": 2,
+   "logOR": 0.22964910729102408,
+   "se": 0.07106783098702402,
+   "or": 1.258158453836414,
+   "lo": 1.0945668542289981,
+   "hi": 1.4462001008381156,
+   "tau2": 0.0,
+   "i2": 0.0,
+   "q": 0.0042099800362073525,
+   "studies": [
+    {
+     "id": "dallora-2015",
+     "label": "Dall'Ora 2015, 12 European countries",
+     "nurses": 31627,
+     "or": 1.26,
+     "lo": 1.0886978523440882,
+     "hi": 1.4582558389196043,
+     "weight": 0.9085885956621863,
+     "outcome": "High emotional exhaustion (MBI over 27), fully adjusted",
+     "where": "Abstract and Table 3",
+     "citation": "Dall'Ora C, Griffiths P, Ball J, Simon M, Aiken LH. Association of 12 h shifts and nurses' job satisfaction, burnout and intention to leave: findings from a cross-sectional study of 12 European countries. BMJ Open. 2015;5(9):e008331.",
+     "url": "https://doi.org/10.1136/bmjopen-2015-008331"
+    },
+    {
+     "id": "dallora-2023",
+     "label": "Dall'Ora 2023, UK and Ireland",
+     "nurses": 873,
+     "or": 1.24,
+     "lo": 0.782241676731895,
+     "hi": 1.965632931275018,
+     "weight": 0.09141140433781368,
+     "outcome": "Exhaustion (Burnout Assessment Tool), adjusted",
+     "where": "Table 4 (open full text)",
+     "citation": "Dall'Ora C, Ejebu OZ, Ball J, Griffiths P. Shift work characteristics and burnout among nurses: cross-sectional survey. Occup Med (Lond). 2023;73(4):199-204.",
+     "url": "https://doi.org/10.1093/occmed/kqad046"
+    }
+   ]
+  },
+  {
+   "id": "shift10",
+   "label": "Shifts of about 10 hours (vs 8 or less)",
+   "unit": "vs shifts of 8 hours or less",
+   "k": 2,
+   "logOR": 0.11810551932599722,
+   "se": 0.042763311949643106,
+   "or": 1.125362852632195,
+   "lo": 1.0348856815880292,
+   "hi": 1.2237501905921826,
+   "tau2": 0.0,
+   "i2": 0.0,
+   "q": 0.6257890629086796,
+   "studies": [
+    {
+     "id": "dallora-2015",
+     "label": "Dall'Ora 2015 (8.1 to 10 hours)",
+     "nurses": 31627,
+     "or": 1.12,
+     "lo": 1.0290979656722774,
+     "hi": 1.2189315709904645,
+     "weight": 0.9804505138978826,
+     "outcome": "High emotional exhaustion (MBI over 27), fully adjusted",
+     "where": "Table 3 (open full text)",
+     "citation": "Dall'Ora C, Griffiths P, Ball J, Simon M, Aiken LH. Association of 12 h shifts and nurses' job satisfaction, burnout and intention to leave: findings from a cross-sectional study of 12 European countries. BMJ Open. 2015;5(9):e008331.",
+     "url": "https://doi.org/10.1136/bmjopen-2015-008331"
+    },
+    {
+     "id": "dallora-2023",
+     "label": "Dall'Ora 2023 (over 8, under 12 hours)",
+     "nurses": 873,
+     "or": 1.43,
+     "lo": 0.7852337134464009,
+     "hi": 2.604192821809583,
+     "weight": 0.019549486102117482,
+     "outcome": "Exhaustion (Burnout Assessment Tool), adjusted",
+     "where": "Table 4 (open full text)",
+     "citation": "Dall'Ora C, Ejebu OZ, Ball J, Griffiths P. Shift work characteristics and burnout among nurses: cross-sectional survey. Occup Med (Lond). 2023;73(4):199-204.",
+     "url": "https://doi.org/10.1093/occmed/kqad046"
+    }
+   ]
+  },
+  {
+   "id": "breaksRarely",
+   "label": "Rarely or never able to take breaks (vs always or usually)",
+   "unit": "vs always or usually",
+   "k": 1,
+   "logOR": 0.4762341789963717,
+   "se": 0.2233379654573976,
+   "or": 1.61,
+   "lo": 1.0392505312323237,
+   "hi": 2.4942012749575766,
+   "tau2": 0.0,
+   "i2": 0.0,
+   "q": 0.0,
+   "studies": [
+    {
+     "id": "dallora-2023",
+     "label": "Dall'Ora 2023, UK and Ireland",
+     "nurses": 873,
+     "or": 1.61,
+     "lo": 1.0392505312323237,
+     "hi": 2.4942012749575766,
+     "weight": 1.0,
+     "outcome": "Exhaustion (Burnout Assessment Tool), adjusted",
+     "where": "Table 4 (open full text)",
+     "citation": "Dall'Ora C, Ejebu OZ, Ball J, Griffiths P. Shift work characteristics and burnout among nurses: cross-sectional survey. Occup Med (Lond). 2023;73(4):199-204.",
+     "url": "https://doi.org/10.1093/occmed/kqad046"
+    }
+   ]
+  },
+  {
+   "id": "breaksSometimes",
+   "label": "Sometimes able to take breaks (vs always or usually)",
+   "unit": "vs always or usually",
+   "k": 1,
+   "logOR": 0.1570037488096647,
+   "se": 0.20434970971140318,
+   "or": 1.17,
+   "lo": 0.7838682490177681,
+   "hi": 1.7463393902168,
+   "tau2": 0.0,
+   "i2": 0.0,
+   "q": 0.0,
+   "studies": [
+    {
+     "id": "dallora-2023",
+     "label": "Dall'Ora 2023, UK and Ireland",
+     "nurses": 873,
+     "or": 1.17,
+     "lo": 0.7838682490177681,
+     "hi": 1.7463393902168,
+     "weight": 1.0,
+     "outcome": "Exhaustion (Burnout Assessment Tool), adjusted",
+     "where": "Table 4 (open full text)",
+     "citation": "Dall'Ora C, Ejebu OZ, Ball J, Griffiths P. Shift work characteristics and burnout among nurses: cross-sectional survey. Occup Med (Lond). 2023;73(4):199-204.",
+     "url": "https://doi.org/10.1093/occmed/kqad046"
+    }
+   ]
+  }
+ ],
+ "centering": {
+  "about": "Published effects are added relative to a typical nurse, so a nurse who answers 'typical' gets no shift: offset = log OR x (your value - typical value).",
+  "staffingPatients": 5.9,
+  "staffingSource": "Average 5.9 patients per nurse across 132 Pennsylvania hospitals (Muir 2026).",
+  "shift12Share": 0.65,
+  "shift10Share": 0.11,
+  "shiftSource": "Share of nurses on shifts of 12 hours or more (65%) and over 8 to under 12 hours (11%) in Dall'Ora 2023, Table 3 (558 and 95 of 864).",
+  "breaksRarelyShare": 0.24,
+  "breaksSometimesShare": 0.25,
+  "breaksSource": "Dall'Ora 2023, Table 2: 206 and 213 of 863 nurses."
+ },
+ "interventions": [
+  {
+   "id": "interventions-nurses-2026",
+   "plan": [
+    "body-scan",
+    "paced-breathing",
+    "talk-to-someone"
+   ],
+   "wording": "Across nurse studies, programs to reduce burnout lowered it on average, most clearly for emotional exhaustion. Mindfulness and yoga were the most consistent; supervision and reflective groups also showed promise.",
+   "figure": "Global burnout g = -0.71 (95% CI -1.27 to -0.14), 11 studies",
+   "design": "Meta-analysis of 46 trials and controlled studies",
+   "citation": "Jiménez-García S, Flor-Martínez A. Interventions for preventing or reducing nurse burnout: A systematic review and meta-analysis. Int J Nurs Stud. 2026;178:105391.",
+   "url": "https://doi.org/10.1016/j.ijnurstu.2026.105391"
+  },
+  {
+   "id": "pmr-covid-nurses",
+   "plan": [
+    "muscle-relaxation"
+   ],
+   "wording": "In a randomized trial with nurses caring for COVID-19 patients, those taught progressive muscle relaxation reported less stress and anxiety afterwards than the control group.",
+   "figure": "Stress 10.95 vs 14.17 on the DASS-21 stress scale after the program",
+   "design": "Randomized trial, 46 nurses",
+   "citation": "Ganjeali S, Farsi Z, Sajadi SA, Zarea K. The effect of the demonstration-based progressive muscle relaxation technique on stress and anxiety in nurses caring for COVID-19 patients: a randomized clinical trial. BMC Psychiatry. 2022;22(1):791.",
+   "url": "https://doi.org/10.1186/s12888-022-04456-3"
+  },
+  {
+   "id": "pmr-icu-nurses",
+   "plan": [
+    "muscle-relaxation"
+   ],
+   "wording": "In a randomized trial with intensive care nurses, eight weeks of 20-minute muscle relaxation sessions with music went with lower stress and fatigue scores than the control group.",
+   "figure": "Lower stress and fatigue at weeks 8 and 12",
+   "design": "Randomized trial, 56 nurses",
+   "citation": "Ozgundondu B, Gok Metin Z. Effects of progressive muscle relaxation combined with music on stress, fatigue, and coping styles among intensive care nurses. Intensive Crit Care Nurs. 2019;54:54-63.",
+   "url": "https://doi.org/10.1016/j.iccn.2019.07.007"
+  },
+  {
+   "id": "interventions-nurses-2024",
+   "plan": [
+    "talk-to-someone"
+   ],
+   "wording": "A meta-analysis of nurse burnout programs found that clinical supervision and support for nurses' own physical and mental wellbeing worked better than purely educational or managerial approaches.",
+   "figure": "MBI improvement: mean difference 6.58 points (21 studies)",
+   "design": "Meta-analysis of 33 reports",
+   "citation": "Musker M, Othman S. Effective interventions to reduce burnout in nurses: A meta-analysis. Complement Ther Clin Pract. 2024;54:101827.",
+   "url": "https://doi.org/10.1016/j.ctcp.2023.101827"
+  },
+  {
+   "id": "schedule-choice",
+   "plan": [
+    "plan-recovery"
+   ],
+   "wording": "Nurses with complete choice over their shift length had far lower odds of exhaustion than nurses with no choice, in a survey from the UK and Ireland.",
+   "figure": "Adjusted odds ratio 0.10 (95% CI 0.03 to 0.29)",
+   "design": "Survey of 873 nurses (shows a link, not cause)",
+   "citation": "Dall'Ora C, Ejebu OZ, Ball J, Griffiths P. Shift work characteristics and burnout among nurses: cross-sectional survey. Occup Med (Lond). 2023;73(4):199-204.",
+   "url": "https://doi.org/10.1093/occmed/kqad046"
+  }
+ ]
+}

@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""Reference implementation of docs/NURSE-MAP.md (the burnout map engine).
+
+Swift and Kotlin must reproduce these results to 1e-9. Regenerate the golden
+cases with:
+
+    python3 tools/nurse_map_engine.py --write-golden
+
+Standard library only.
+"""
+import json
+import math
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MODEL = os.path.join(ROOT, "evidence", "nurse-map", "model.json")
+GOLDEN = os.path.join(ROOT, "evidence", "golden", "nurse_map_cases.json")
+
+FACTOR_ORDER = ["hours", "age", "years", "setting", "directCare", "sex", "staffing", "shift", "breaks"]
+PLAN_BY_LEVEL = {
+    1: ["unwind", "breathing-1"],
+    2: ["paced-breathing", "protect-breaks"],
+    3: ["muscle-relaxation", "body-scan", "plan-recovery"],
+    4: ["talk-to-someone"],
+}
+
+
+def clamp(x, lo, hi):
+    return min(max(x, lo), hi)
+
+
+def load_model(path=MODEL):
+    return json.load(open(path))
+
+
+def meta_log_or(model, fid):
+    for f in model["meta"]:
+        if f["id"] == fid:
+            return f["logOR"]
+    raise KeyError(fid)
+
+
+def cbi_score(answers):
+    if len(answers) != 7 or any(a not in (0, 1, 2, 3, 4) for a in answers):
+        raise ValueError("seven answers 0..4 required")
+    total = 0.0
+    for i, a in enumerate(answers):
+        total += (100 - 25 * a) if i == 3 else 25 * a
+    return total / 7
+
+
+def percentile(q, p):
+    if p <= q[0]:
+        return 0.0
+    if p >= q[100]:
+        return 100.0
+    i = 0
+    for j in range(100):
+        if q[j] <= p:
+            i = j
+    # q[i] <= p < q[i+1]
+    return i + (p - q[i]) / (q[i + 1] - q[i])
+
+
+def likelihood(model, profile):
+    b = {k: v["beta"] for k, v in model["survey"]["coefficients"].items()}
+    c = model["centering"]
+    share = model["survey"]["femaleShare"]
+    x_female = {"female": 1.0, "male": 0.0, "other": share}[profile["sex"]]
+    a = (clamp(profile["age"], 20, 79) - 45) / 10
+    y10 = (clamp(profile["yearsInNursing"], 0, 45) - 15) / 10
+    h = clamp(profile["hoursPerWeek"], 0, 80)
+    to40 = (min(h, 40) - 36) / 10
+    over40 = max(h - 40, 0) / 10
+    s = profile["setting"]
+    xs = {"hospital": 1.0 if s == "hospital" else 0.0,
+          "inpatient_other": 1.0 if s == "otherInpatient" else 0.0,
+          "outpatient": 1.0 if s == "outpatient" else 0.0}
+    care = 1.0 if profile["directCare"] else 0.0
+
+    lp = (b["const"] + b["female"] * x_female + b["age10"] * a + b["age10_sq"] * a * a
+          + b["years10"] * y10 + b["hours_to40_10"] * to40 + b["hours_over40_10"] * over40
+          + b["hospital"] * xs["hospital"] + b["inpatient_other"] * xs["inpatient_other"]
+          + b["outpatient"] * xs["outpatient"] + b["patient_care"] * care)
+
+    terms = {
+        "hours": b["hours_to40_10"] * ((min(h, 40) - 40) / 10) + b["hours_over40_10"] * over40,
+        "age": b["age10"] * a + b["age10_sq"] * a * a,
+        "years": b["years10"] * y10,
+        "setting": (b["hospital"] * xs["hospital"] + b["inpatient_other"] * xs["inpatient_other"]
+                    + b["outpatient"] * xs["outpatient"] - b["hospital"]),
+        "directCare": b["patient_care"] * (care - 1),
+        "sex": b["female"] * (x_female - share),
+    }
+
+    n = profile.get("patientsPerNurse")
+    if n is not None:
+        off = meta_log_or(model, "staffing") * (clamp(n, 1, 12) - c["staffingPatients"])
+        lp += off
+        terms["staffing"] = off
+    shift = profile.get("shiftLength", "unknown")
+    if shift != "unknown":
+        off = (meta_log_or(model, "shift12") * ((1.0 if shift == "twelvePlus" else 0.0) - c["shift12Share"])
+               + meta_log_or(model, "shift10") * ((1.0 if shift == "about10" else 0.0) - c["shift10Share"]))
+        lp += off
+        terms["shift"] = off
+    br = profile.get("breaks", "unknown")
+    if br != "unknown":
+        off = (meta_log_or(model, "breaksRarely") * ((1.0 if br == "rarelyNever" else 0.0) - c["breaksRarelyShare"])
+               + meta_log_or(model, "breaksSometimes") * ((1.0 if br == "sometimes" else 0.0) - c["breaksSometimesShare"]))
+        lp += off
+        terms["breaks"] = off
+
+    p = 1 / (1 + math.exp(-lp))
+    ordered = sorted(((k, terms[k]) for k in FACTOR_ORDER if k in terms),
+                     key=lambda kv: -abs(kv[1]))  # sorted() is stable: ties keep FACTOR_ORDER
+    factors = [{"id": k, "term": t, "multiplier": math.exp(t)} for k, t in ordered]
+    return lp, p, factors
+
+
+def level_for(score, pct):
+    if score < 35:
+        lvl = 1
+    elif score < 50:
+        lvl = 2
+    elif score < 75:
+        lvl = 3
+    else:
+        lvl = 4
+    if pct >= 75 and lvl <= 2:
+        lvl += 1
+    return lvl
+
+
+def plan_for(level):
+    steps = []
+    for lv in range(level, 0, -1):
+        steps += PLAN_BY_LEVEL[lv]
+    return steps
+
+
+def evaluate(model, profile, answers):
+    lp, p, factors = likelihood(model, profile)
+    pct = percentile(model["survey"]["quantiles"], p)
+    score = cbi_score(answers)
+    lvl = level_for(score, pct)
+    return {"linearPredictor": lp, "likelihood": p, "percentile": pct, "cbiScore": score,
+            "level": lvl, "plan": plan_for(lvl), "factors": factors}
+
+
+def golden_cases(model):
+    P = lambda **k: dict({"sex": "female", "age": 45, "yearsInNursing": 15, "hoursPerWeek": 40,
+                          "setting": "hospital", "directCare": True, "shiftLength": "unknown",
+                          "breaks": "unknown", "patientsPerNurse": None}, **k)
+    cases = [
+        ("typical", P(), [2, 2, 2, 2, 2, 2, 2]),
+        ("new-grad-nights-heavy", P(age=24, yearsInNursing=1, hoursPerWeek=60, shiftLength="twelvePlus",
+                                     breaks="rarelyNever", patientsPerNurse=8), [3, 3, 3, 3, 3, 3, 3]),
+        ("steady-outpatient", P(sex="male", age=58, yearsInNursing=30, hoursPerWeek=32, setting="outpatient",
+                                 shiftLength="upTo8", breaks="alwaysUsually", patientsPerNurse=None), [1, 0, 0, 4, 1, 1, 0]),
+        ("other-sex-mid", P(sex="other", age=36, yearsInNursing=8, hoursPerWeek=48, setting="otherInpatient",
+                            shiftLength="about10", breaks="sometimes", patientsPerNurse=6), [2, 1, 2, 2, 2, 1, 1]),
+        ("bump-by-pattern", P(age=27, yearsInNursing=3, hoursPerWeek=72, shiftLength="twelvePlus",
+                              breaks="rarelyNever", patientsPerNurse=12), [1, 1, 1, 3, 1, 1, 1]),
+        ("severe", P(age=41, yearsInNursing=12, hoursPerWeek=40), [4, 4, 4, 0, 4, 4, 4]),
+        ("non-patient-facing", P(age=63, yearsInNursing=40, hoursPerWeek=20, setting="notPatientFacing",
+                                 directCare=False), [0, 0, 0, 4, 0, 0, 0]),
+        ("clamps", P(age=18, yearsInNursing=50, hoursPerWeek=100, patientsPerNurse=1), [2, 3, 1, 1, 3, 2, 4]),
+        ("old-clamp", P(age=80, yearsInNursing=0, hoursPerWeek=0, patientsPerNurse=12), [1, 2, 3, 2, 1, 0, 2]),
+        ("boundary-35", P(), [1, 1, 2, 2, 1, 2, 1]),
+        ("boundary-50", P(), [2, 2, 2, 2, 2, 2, 2]),
+        ("boundary-75", P(), [3, 3, 3, 1, 3, 3, 3]),
+    ]
+    out = []
+    for name, prof, ans in cases:
+        out.append({"name": name, "profile": prof, "answers": ans, "expected": evaluate(model, prof, ans)})
+    pct_cases = [{"p": p, "expected": percentile(model["survey"]["quantiles"], p)}
+                 for p in (0.0, 0.01, model["survey"]["quantiles"][0], 0.3, 0.45, 0.5,
+                           model["survey"]["quantiles"][50], 0.62, 0.7, model["survey"]["quantiles"][100], 0.95)]
+    return {"about": "Generated by tools/nurse_map_engine.py --write-golden from evidence/nurse-map/model.json.",
+            "tolerance": 1e-9, "cases": out, "percentileCases": pct_cases}
+
+
+def main():
+    model = load_model()
+    g = golden_cases(model)
+    if "--write-golden" in sys.argv:
+        os.makedirs(os.path.dirname(GOLDEN), exist_ok=True)
+        open(GOLDEN, "w").write(json.dumps(g, indent=1) + "\n")
+    for c in g["cases"]:
+        e = c["expected"]
+        print("%-22s p=%.3f pct=%5.1f score=%5.1f level=%d plan=%s top=%s" % (
+            c["name"], e["likelihood"], e["percentile"], e["cbiScore"], e["level"], e["plan"][0],
+            ", ".join("%s x%.2f" % (f["id"], f["multiplier"]) for f in e["factors"][:3])))
+
+
+if __name__ == "__main__":
+    main()

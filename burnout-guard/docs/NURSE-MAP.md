@@ -1,0 +1,236 @@
+# Nurse Burnout Guard: the burnout map
+
+A nurse-app feature (`Edition.NURSE` only). The user answers a short profile and seven
+questions about how they feel. The app puts them on a two-axis map, explains why, and
+gives a plan whose steps get stronger as the map position gets heavier. Everything is
+computed on the phone; nothing is sent anywhere.
+
+The research is in `evidence/nurse-map/` and is rebuilt by `tools/nurse_map_analysis.py`
+(see its docstring). The numbers the apps use are in `model.json`, bundled as
+`nurse-map-model.json` in both cores. `tools/nurse_map_engine.py` is the reference
+implementation of this document; Swift and Kotlin must match its golden cases
+(`evidence/golden/nurse_map_cases.json`) to 1e-9.
+
+Wording rules of PRODUCT-v2/v3 apply: no diagnosis, no em dashes, no health claims,
+"shows a link, not cause" where relevant. The map describes where answers sit compared
+with research; it never says the user "has burnout".
+
+## 1. Inputs
+
+`NurseProfile` (all stored on the phone, editable, exported and deleted with the rest):
+
+| Field | Values | Notes |
+| --- | --- | --- |
+| `sex` | `female`, `male`, `other` | `other` covers "another way" and "prefer not to say" |
+| `age` | whole years 18 to 80 | |
+| `yearsInNursing` | whole years 0 to 50 | since first RN licence |
+| `hoursPerWeek` | whole hours 0 to 100 | usual hours worked, including extra shifts |
+| `setting` | `hospital`, `otherInpatient`, `outpatient`, `notPatientFacing` | other inpatient = nursing home, rehab, hospice, inpatient mental health |
+| `directCare` | yes / no | spends most time on direct patient care |
+| `shiftLength` | `upTo8`, `about10`, `twelvePlus`, `unknown` | usual shift; reuse the core `ShiftLength` cases plus unknown |
+| `breaks` | `alwaysUsually`, `sometimes`, `rarelyNever`, `unknown` | able to take breaks on shift |
+| `patientsPerNurse` | whole number 1 to 12, or unknown | usual patients per nurse on a shift; only asked when setting is hospital or other inpatient |
+
+`Feelings` (the Copenhagen Burnout Inventory, work-related burnout scale, 7 items,
+Kristensen et al. 2005; the inventory is published for free use; confirm before launch):
+
+| # | Question (show exactly) | Answers (index 0..4) |
+| --- | --- | --- |
+| 1 | Do you feel worn out at the end of the working day? | frequency |
+| 2 | Are you exhausted in the morning at the thought of another day at work? | frequency |
+| 3 | Do you feel that every working hour is tiring for you? | frequency |
+| 4 | Do you have enough energy for family and friends during leisure time? | frequency, REVERSED |
+| 5 | Is your work emotionally exhausting? | degree |
+| 6 | Does your work frustrate you? | degree |
+| 7 | Do you feel burnt out because of your work? | degree |
+
+Frequency answers, index 0..4: "Never or almost never", "Seldom", "Sometimes", "Often", "Always".
+Degree answers, index 0..4: "To a very low degree", "To a low degree", "Somewhat", "To a high degree", "To a very high degree".
+Nurse wording note: show "working day" as written (it is the validated wording); a helper line under question 2 says "Or before your next shift."
+
+Plus one comparison question, not part of the score (it is the national survey's question):
+"Over the past month, how often have you felt burned out from your work?" index 0..4:
+"Never", "A few times a year", "A few times a month", "A few times a week", "Every day".
+
+## 2. The two axes
+
+### Across: work-pattern likelihood (0 to 100%)
+
+The estimated chance that a US registered nurse with this work pattern felt burned out a
+few times a week or more. Logistic: `p = 1 / (1 + exp(-LP))`.
+
+`LP = Σ β_f · x_f + offsets`, with β from `model.survey.coefficients`:
+
+| Feature | x |
+| --- | --- |
+| `const` | 1 |
+| `female` | female 1, male 0, other `model.survey.femaleShare` |
+| `age10` | `a = (clamp(age, 20, 79) - 45) / 10` |
+| `age10_sq` | `a²` |
+| `years10` | `(clamp(yearsInNursing, 0, 45) - 15) / 10` |
+| `hours_to40_10` | `h = clamp(hoursPerWeek, 0, 80)`; `(min(h, 40) - 36) / 10` |
+| `hours_over40_10` | `max(h - 40, 0) / 10` |
+| `hospital`, `inpatient_other`, `outpatient` | 1 for the matching setting, else 0 (`notPatientFacing` is the reference) |
+| `patient_care` | 1 if `directCare` |
+
+Offsets, using pooled log odds ratios `L(id) = model.meta[id].logOR` and `c = model.centering`
+(each offset is zero for a typical nurse, so an unknown answer adds nothing):
+
+- staffing (only when `patientsPerNurse` is known): `L(staffing) · (clamp(n, 1, 12) - c.staffingPatients)`
+- shift (only when known): `L(shift12) · ([twelvePlus] - c.shift12Share) + L(shift10) · ([about10] - c.shift10Share)`
+- breaks (only when known): `L(breaksRarely) · ([rarelyNever] - c.breaksRarelyShare) + L(breaksSometimes) · ([sometimes] - c.breaksSometimesShare)`
+
+`[x]` is 1 when true, else 0.
+
+`nationalPercentile`: where `p` falls among US nurses' survey-model estimates.
+`q = model.survey.quantiles` (101 values, q[0] is the minimum, q[100] the maximum, non-decreasing).
+If `p <= q[0]` → 0; if `p >= q[100]` → 100; else find the largest `i` with `q[i] <= p`
+(then `q[i+1] > p`) and return `i + (p - q[i]) / (q[i+1] - q[i])`. The UI rounds half away from zero.
+
+`factors`: one row per factor that applies, each an odds multiplier against a typical nurse,
+`exp(term)`, sorted by `|term|` descending (ties keep the order below). Shown as
+"about 1.4 times the odds" (two significant figures) or "about 0.7 times". The UI lists only
+factors whose multiplier is below 0.95 or above 1.05, at most five, and says "Close to typical"
+when none are:
+
+| id | term |
+| --- | --- |
+| `hours` | `β_to40·((min(h,40) - 40)/10) + β_over40·(max(h-40,0)/10)` (typical: 40 hours) |
+| `age` | `β_age10·a + β_age10_sq·a²` (typical: 45) |
+| `years` | `β_years10·((clamp(y,0,45) - 15)/10)` (typical: 15 years) |
+| `setting` | `Σβ_setting·x_setting - β_hospital` (typical: hospital) |
+| `directCare` | `β_patient_care·(x - 1)` (typical: direct care) |
+| `sex` | `β_female·(x_female - femaleShare)` |
+| `staffing`, `shift`, `breaks` | the offsets above, when known |
+
+### Up: how you feel (0 to 100)
+
+`cbiScore` = mean of the 7 item scores, where an answer with index `k` scores `25·k`, except
+item 4 scores `100 - 25·k`. All 7 answers are required. Bands from the published scoring:
+under 50 "low", 50 to 74 "moderate", 75 to 99 "high", 100 "severe". Show the band only as
+"Studies using this questionnaire call scores of 50 to 74 moderate" style sentences, never "you have".
+
+## 3. Level and plan
+
+`level` (1 to 4):
+
+1. From the score: `cbiScore < 35` → 1; `< 50` → 2; `< 75` → 3; otherwise 4.
+   (35 is this app's own early-warning line, not a published cut-off; say so in "How this works".)
+2. If `nationalPercentile >= 75` and the level is 1 or 2, add 1.
+
+| Level | Name | Map colour |
+| --- | --- | --- |
+| 1 | Steady | green |
+| 2 | Watch | yellow |
+| 3 | Strained | orange |
+| 4 | Heavy | red-orange (not alarm red) |
+
+`plan(level)`: ordered step ids. Each level keeps the steps below it and puts its own first.
+
+| Level | Steps added (in order) |
+| --- | --- |
+| 1 | `unwind` (the three games), `breathing-1` (existing one-minute breathing) |
+| 2 | `paced-breathing` (4 min), `protect-breaks` (break reminder) |
+| 3 | `muscle-relaxation` (8 min), `body-scan` (6 min), `plan-recovery` |
+| 4 | `talk-to-someone` |
+
+So level 4 is `[talk-to-someone, muscle-relaxation, body-scan, plan-recovery, paced-breathing, protect-breaks, unwind, breathing-1]`.
+
+Step copy (title / one line):
+- `unwind`: "Unwind for a minute" / "Three light games for a short break."
+- `breathing-1`: "One-minute breathing" / "A slow breath in, a longer breath out."
+- `paced-breathing`: "Four minutes of paced breathing" / "Breathe in for 4, hold for 4, out for 6. The app keeps time."
+- `protect-breaks`: "Protect your next break" / "Set a reminder to step away for a few minutes on your next shift."
+- `muscle-relaxation`: "Muscle relaxation, 8 minutes" / "Tense and release one muscle group at a time."
+- `body-scan`: "A guided body scan, 6 minutes" / "Move your attention slowly from head to feet."
+- `plan-recovery`: "Plan some recovery" / "Ideas for time off, your schedule and asking for support."
+- `talk-to-someone`: "Talk with someone you trust" / "A counselor, your employee assistance program, or your doctor can help you think this through."
+
+Level 4 also shows, above the plan: "If you are in crisis or thinking about harming yourself,
+call or text 988 in the US, or your local emergency number." with a call button (tel:988).
+Every level shows the wellness disclaimer.
+
+`plan-recovery` opens a short page: three short cards (no medical claims):
+1. "Time off": "Look at your next four weeks and choose one stretch of days off to protect."
+2. "Your schedule": "Nurses with more say over their shift length reported less exhaustion. If you can, ask about self-scheduling or a different shift pattern." + the `schedule-choice` evidence.
+3. "Staffing and breaks": "Research links heavy patient loads and missed breaks with burnout. Raising it with your manager, a unit council or your union is not complaining; it is part of the picture." + staffing evidence.
+
+`talk-to-someone` opens a page: "Many employers offer a free, confidential employee assistance
+program (EAP). Your HR page or badge card usually lists the number." Then "A licensed
+counselor or therapist", "Your primary care doctor", "A peer support group for nurses", the
+988 line, and the `interventions-nurses-2024` evidence.
+
+## 4. Guided sessions
+
+A shared timed-step player (big text, a progress ring, pause and stop, screen kept on,
+haptic tick on step change, Reduce Motion respected). Completing `paced-breathing`,
+`muscle-relaxation` or `body-scan` records today in the breathing log (counts for What if).
+
+- `paced-breathing`: 240 s of cycles: "Breathe in" 4 s, "Hold" 4 s, "Breathe out" 6 s (17 full
+  cycles = 238 s, then "Done" 2 s). The circle grows on "in", holds, shrinks on "out".
+- `muscle-relaxation` (480 s): "Get comfortable, sitting or lying down." 20 s; then for each of
+  hands and forearms, upper arms, shoulders, face, chest and stomach, legs, feet:
+  "Tense your {group}... hold." 7 s, "Let go. Notice the difference." 23 s
+  (7 groups x 30 s = 210 s); then "Now go round again, more gently." 10 s and the same 7 groups
+  with "Tense lightly" 5 s / "Release" 25 s (210 s); then "Breathe normally and rest." 30 s. Total 480 s.
+  If any part is painful, the first screen says: "Skip any area that hurts."
+- `body-scan` (360 s): "Settle in and close your eyes if you like." 20 s; then 8 areas, 40 s each:
+  top of your head, face and jaw, neck and shoulders, arms and hands, chest and breathing,
+  stomach and back, hips and legs, feet; "Notice the area. If it feels tight, let it soften."
+  Then "Notice your whole body, then open your eyes." 20 s. Total 360 s.
+
+Steps are data (`GuidedSession(id, title, steps: [(text, seconds)])`) in core, so they can
+later move into the content pack.
+
+## 5. Screens (nurse app)
+
+1. **Entry points**: a card on Today below the Unwind card, "Where am I on the burnout map?"
+   with the MAP illustration, and a row in Trends ("Burnout map").
+2. **Questions**: two short pages. "About your work" (profile, prefilled from last time; each
+   question has "Not sure" where the table allows unknown) and "How you've been feeling"
+   (the 7 items, one at a time, plus the comparison question). About 2 minutes.
+3. **Your map**: a square plot. X axis "Work-pattern likelihood" 0 to 100%, Y axis "How you
+   feel (score)" 0 to 100. Four horizontal bands for the levels' score ranges (0-35, 35-50,
+   50-75, 75-100) in soft level colours, with a dashed vertical line at the US median
+   (`p` at q[50]) and a shaded strip right of the 75th percentile (`q[75]`). The user's
+   dot, plus up to the last 6 earlier results as a faded trail with arrows. Accessible
+   summary: "Your score is {s} of 100 and your work-pattern likelihood is {p}%, higher than
+   about {pct}% of US nurses. Level {n}: {name}."
+   Below: the level card, the plan, "Why you're here" (the factors list), and "Compared
+   with nurses nationally" (the comparison answer next to the 2021 national distribution).
+4. **How this works**: the equation written out, data sources, the meta-analysis forest
+   plot, honest limits (see §7), and the charts in §6.
+5. Retake any time; a gentle prompt on Today after 14 days since the last result.
+
+Results stored: `{date, cbiScore, likelihood, percentile, level}` (keep the last 24) and
+the profile. On-device only, excluded from backups, included in Export, removed by Delete.
+
+## 6. Research charts ("What the research shows", on How this works and in the Library)
+
+All from `model.json`; each has a one-sentence takeaway and its source line.
+1. "Burnout among US nurses jumped in 2020": share feeling burned out a few times a week
+   or more, 2019 vs 2020 vs 2021 (`survey.prevalence`). Bars.
+2. "Younger and newer nurses report more burnout": by age group and by years in nursing. Bars.
+3. "Long weeks go with more burnout": by weekly hours band. Bars.
+4. "Every extra patient adds up": odds of high burnout vs patients per nurse, curve
+   `OR(n) = exp(L(staffing)·(n - 4))` for n = 4..10 with the 95% band from the pooled CI.
+5. "Our meta-analysis": forest plot for each pooled factor (studies as squares sized by
+   weight with CI whiskers, pooled diamond), with k and I².
+6. "Where hospital nurses stand": by setting. Bars.
+
+## 7. Honest limits (shown on How this works)
+
+- The work-pattern model separates nurses only modestly (AUC about 0.65, checked by
+  five-fold cross-validation, and well calibrated). How you feel matters more than any
+  work fact, which is why it is the up axis.
+- The survey asked about 2021, a pandemic year; the national rate was 27% in 2019.
+- Studies show links, not cause. Effects from other studies are added as if they apply on
+  top of the US survey; that is an assumption.
+- The map is a reflection tool, not a diagnosis.
+
+## 8. Wording for the level card
+
+- 1 Steady: "Your answers sit in the steady zone. Keep the small habits that help."
+- 2 Watch: "Some signs of strain. A few minutes of recovery each day can help you stay ahead of it."
+- 3 Strained: "Your answers are in the range studies call moderate. It's worth making room for stronger recovery and looking at what's driving it."
+- 4 Heavy: "Your answers are in the range studies call high. You don't have to handle this alone: talking with someone is a strong next step."

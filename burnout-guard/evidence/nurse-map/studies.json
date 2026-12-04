@@ -1,0 +1,232 @@
+{
+  "about": "Published estimates pooled by tools/nurse_map_analysis.py (DerSimonian-Laird random effects on log odds ratios). Every number was read from the paper's own abstract, text or tables on the date below; 'where' says which. Outcome is high burnout or high emotional exhaustion as each study defined it.",
+  "checkedOn": "2026-12-04",
+  "factors": [
+    {
+      "id": "staffing",
+      "label": "Each additional patient per nurse",
+      "unit": "per patient",
+      "studies": [
+        {
+          "id": "aiken-2002",
+          "label": "Aiken 2002, Pennsylvania",
+          "or": 1.23,
+          "lo": 1.13,
+          "hi": 1.34,
+          "nurses": 10184,
+          "outcome": "High burnout (MBI emotional exhaustion)",
+          "where": "Abstract",
+          "citation": "Aiken LH, Clarke SP, Sloane DM, Sochalski J, Silber JH. Hospital nurse staffing and patient mortality, nurse burnout, and job dissatisfaction. JAMA. 2002;288(16):1987-93.",
+          "url": "https://doi.org/10.1001/jama.288.16.1987"
+        },
+        {
+          "id": "lasater-2021",
+          "label": "Lasater 2021, New York and Illinois",
+          "or": 1.17,
+          "lo": 1.05,
+          "hi": 1.3,
+          "nurses": null,
+          "outcome": "High burnout, medical-surgical staffing, adjusted",
+          "where": "Table 3 (open full text)",
+          "citation": "Lasater KB, Aiken LH, Sloane DM, et al. Chronic hospital nurse understaffing meets COVID-19: an observational study. BMJ Qual Saf. 2021;30(8):639-647.",
+          "url": "https://doi.org/10.1136/bmjqs-2020-011512"
+        },
+        {
+          "id": "lasater-2025",
+          "label": "Lasater 2025, British Columbia",
+          "riskDifference": 4.69,
+          "rdLo": 2.09,
+          "rdHi": 7.29,
+          "baselinePercent": 59.4,
+          "nurses": 6685,
+          "outcome": "Percent of nurses with high burnout (MBI emotional exhaustion 27 or more), hospital-level regression; converted to an odds ratio at the average rate",
+          "where": "Tables 1 and 3 (open full text)",
+          "citation": "Lasater KB, Brom H, Aiken LH, McHugh MD. Are minimum nurse-to-patient staffing ratios needed in hospitals? An observational study in British Columbia, Canada. BMJ Open. 2025;15(7):e099358.",
+          "url": "https://doi.org/10.1136/bmjopen-2025-099358"
+        },
+        {
+          "id": "muir-2026",
+          "label": "Muir 2026, Pennsylvania",
+          "or": 1.33,
+          "lo": 1.13,
+          "hi": 1.57,
+          "nurses": 2782,
+          "outcome": "High burnout",
+          "where": "Results text (open full text)",
+          "citation": "Muir KJ, Aiken LH, Brom H, Hovsepian V, Lasater KB, McHugh MD. Safe Minimum Nurse Staffing Requirements for Hospitals: Evidence From Pennsylvania. Med Care. 2026;64(7):447-455.",
+          "url": "https://doi.org/10.1097/MLR.0000000000002332"
+        }
+      ]
+    },
+    {
+      "id": "shift12",
+      "label": "Shifts of 12 hours or more (vs 8 or less)",
+      "unit": "vs shifts of 8 hours or less",
+      "studies": [
+        {
+          "id": "dallora-2015",
+          "label": "Dall'Ora 2015, 12 European countries",
+          "or": 1.26,
+          "lo": 1.09,
+          "hi": 1.46,
+          "nurses": 31627,
+          "outcome": "High emotional exhaustion (MBI over 27), fully adjusted",
+          "where": "Abstract and Table 3",
+          "citation": "Dall'Ora C, Griffiths P, Ball J, Simon M, Aiken LH. Association of 12 h shifts and nurses' job satisfaction, burnout and intention to leave: findings from a cross-sectional study of 12 European countries. BMJ Open. 2015;5(9):e008331.",
+          "url": "https://doi.org/10.1136/bmjopen-2015-008331"
+        },
+        {
+          "id": "dallora-2023",
+          "label": "Dall'Ora 2023, UK and Ireland",
+          "or": 1.24,
+          "lo": 0.78,
+          "hi": 1.96,
+          "nurses": 873,
+          "outcome": "Exhaustion (Burnout Assessment Tool), adjusted",
+          "where": "Table 4 (open full text)",
+          "citation": "Dall'Ora C, Ejebu OZ, Ball J, Griffiths P. Shift work characteristics and burnout among nurses: cross-sectional survey. Occup Med (Lond). 2023;73(4):199-204.",
+          "url": "https://doi.org/10.1093/occmed/kqad046"
+        }
+      ]
+    },
+    {
+      "id": "shift10",
+      "label": "Shifts of about 10 hours (vs 8 or less)",
+      "unit": "vs shifts of 8 hours or less",
+      "studies": [
+        {
+          "id": "dallora-2015",
+          "label": "Dall'Ora 2015 (8.1 to 10 hours)",
+          "or": 1.12,
+          "lo": 1.03,
+          "hi": 1.22,
+          "nurses": 31627,
+          "outcome": "High emotional exhaustion (MBI over 27), fully adjusted",
+          "where": "Table 3 (open full text)",
+          "citation": "Dall'Ora C, Griffiths P, Ball J, Simon M, Aiken LH. Association of 12 h shifts and nurses' job satisfaction, burnout and intention to leave: findings from a cross-sectional study of 12 European countries. BMJ Open. 2015;5(9):e008331.",
+          "url": "https://doi.org/10.1136/bmjopen-2015-008331"
+        },
+        {
+          "id": "dallora-2023",
+          "label": "Dall'Ora 2023 (over 8, under 12 hours)",
+          "or": 1.43,
+          "lo": 0.79,
+          "hi": 2.62,
+          "nurses": 873,
+          "outcome": "Exhaustion (Burnout Assessment Tool), adjusted",
+          "where": "Table 4 (open full text)",
+          "citation": "Dall'Ora C, Ejebu OZ, Ball J, Griffiths P. Shift work characteristics and burnout among nurses: cross-sectional survey. Occup Med (Lond). 2023;73(4):199-204.",
+          "url": "https://doi.org/10.1093/occmed/kqad046"
+        }
+      ]
+    },
+    {
+      "id": "breaksRarely",
+      "label": "Rarely or never able to take breaks (vs always or usually)",
+      "unit": "vs always or usually",
+      "studies": [
+        {
+          "id": "dallora-2023",
+          "label": "Dall'Ora 2023, UK and Ireland",
+          "or": 1.61,
+          "lo": 1.05,
+          "hi": 2.52,
+          "nurses": 873,
+          "outcome": "Exhaustion (Burnout Assessment Tool), adjusted",
+          "where": "Table 4 (open full text)",
+          "citation": "Dall'Ora C, Ejebu OZ, Ball J, Griffiths P. Shift work characteristics and burnout among nurses: cross-sectional survey. Occup Med (Lond). 2023;73(4):199-204.",
+          "url": "https://doi.org/10.1093/occmed/kqad046"
+        }
+      ]
+    },
+    {
+      "id": "breaksSometimes",
+      "label": "Sometimes able to take breaks (vs always or usually)",
+      "unit": "vs always or usually",
+      "studies": [
+        {
+          "id": "dallora-2023",
+          "label": "Dall'Ora 2023, UK and Ireland",
+          "or": 1.17,
+          "lo": 0.79,
+          "hi": 1.76,
+          "nurses": 873,
+          "outcome": "Exhaustion (Burnout Assessment Tool), adjusted",
+          "where": "Table 4 (open full text)",
+          "citation": "Dall'Ora C, Ejebu OZ, Ball J, Griffiths P. Shift work characteristics and burnout among nurses: cross-sectional survey. Occup Med (Lond). 2023;73(4):199-204.",
+          "url": "https://doi.org/10.1093/occmed/kqad046"
+        }
+      ]
+    }
+  ],
+  "centering": {
+    "about": "Published effects are added relative to a typical nurse, so a nurse who answers 'typical' gets no shift: offset = log OR x (your value - typical value).",
+    "staffingPatients": 5.9,
+    "staffingSource": "Average 5.9 patients per nurse across 132 Pennsylvania hospitals (Muir 2026).",
+    "shift12Share": 0.65,
+    "shift10Share": 0.11,
+    "shiftSource": "Share of nurses on shifts of 12 hours or more (65%) and over 8 to under 12 hours (11%) in Dall'Ora 2023, Table 3 (558 and 95 of 864).",
+    "breaksRarelyShare": 0.24,
+    "breaksSometimesShare": 0.25,
+    "breaksSource": "Dall'Ora 2023, Table 2: 206 and 213 of 863 nurses."
+  },
+  "interventions": [
+    {
+      "id": "interventions-nurses-2026",
+      "plan": [
+        "body-scan",
+        "paced-breathing",
+        "talk-to-someone"
+      ],
+      "wording": "Across nurse studies, programs to reduce burnout lowered it on average, most clearly for emotional exhaustion. Mindfulness and yoga were the most consistent; supervision and reflective groups also showed promise.",
+      "figure": "Global burnout g = -0.71 (95% CI -1.27 to -0.14), 11 studies",
+      "design": "Meta-analysis of 46 trials and controlled studies",
+      "citation": "Jiménez-García S, Flor-Martínez A. Interventions for preventing or reducing nurse burnout: A systematic review and meta-analysis. Int J Nurs Stud. 2026;178:105391.",
+      "url": "https://doi.org/10.1016/j.ijnurstu.2026.105391"
+    },
+    {
+      "id": "pmr-covid-nurses",
+      "plan": [
+        "muscle-relaxation"
+      ],
+      "wording": "In a randomized trial with nurses caring for COVID-19 patients, those taught progressive muscle relaxation reported less stress and anxiety afterwards than the control group.",
+      "figure": "Stress 10.95 vs 14.17 on the DASS-21 stress scale after the program",
+      "design": "Randomized trial, 46 nurses",
+      "citation": "Ganjeali S, Farsi Z, Sajadi SA, Zarea K. The effect of the demonstration-based progressive muscle relaxation technique on stress and anxiety in nurses caring for COVID-19 patients: a randomized clinical trial. BMC Psychiatry. 2022;22(1):791.",
+      "url": "https://doi.org/10.1186/s12888-022-04456-3"
+    },
+    {
+      "id": "pmr-icu-nurses",
+      "plan": [
+        "muscle-relaxation"
+      ],
+      "wording": "In a randomized trial with intensive care nurses, eight weeks of 20-minute muscle relaxation sessions with music went with lower stress and fatigue scores than the control group.",
+      "figure": "Lower stress and fatigue at weeks 8 and 12",
+      "design": "Randomized trial, 56 nurses",
+      "citation": "Ozgundondu B, Gok Metin Z. Effects of progressive muscle relaxation combined with music on stress, fatigue, and coping styles among intensive care nurses. Intensive Crit Care Nurs. 2019;54:54-63.",
+      "url": "https://doi.org/10.1016/j.iccn.2019.07.007"
+    },
+    {
+      "id": "interventions-nurses-2024",
+      "plan": [
+        "talk-to-someone"
+      ],
+      "wording": "A meta-analysis of nurse burnout programs found that clinical supervision and support for nurses' own physical and mental wellbeing worked better than purely educational or managerial approaches.",
+      "figure": "MBI improvement: mean difference 6.58 points (21 studies)",
+      "design": "Meta-analysis of 33 reports",
+      "citation": "Musker M, Othman S. Effective interventions to reduce burnout in nurses: A meta-analysis. Complement Ther Clin Pract. 2024;54:101827.",
+      "url": "https://doi.org/10.1016/j.ctcp.2023.101827"
+    },
+    {
+      "id": "schedule-choice",
+      "plan": [
+        "plan-recovery"
+      ],
+      "wording": "Nurses with complete choice over their shift length had far lower odds of exhaustion than nurses with no choice, in a survey from the UK and Ireland.",
+      "figure": "Adjusted odds ratio 0.10 (95% CI 0.03 to 0.29)",
+      "design": "Survey of 873 nurses (shows a link, not cause)",
+      "citation": "Dall'Ora C, Ejebu OZ, Ball J, Griffiths P. Shift work characteristics and burnout among nurses: cross-sectional survey. Occup Med (Lond). 2023;73(4):199-204.",
+      "url": "https://doi.org/10.1093/occmed/kqad046"
+    }
+  ]
+}
