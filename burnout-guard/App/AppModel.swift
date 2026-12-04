@@ -171,6 +171,16 @@ final class AppModel {
         return NurseMap.workChangesAvailable(profile)
     }
 
+    /// "What helps", ranked for the saved profile; only the program before the map is taken.
+    var whatHelps: [NurseHelpItem] {
+        NurseMap.whatHelps(profile: nurseMapResults.isEmpty ? nil : nurseProfile)
+    }
+
+    /// Switches one work change in the saved projection plan, so What helps and Where you could be agree.
+    func setMapPlanChange(_ change: NurseWorkChange, on: Bool) {
+        setMapPlan(nurseMapPlan.setting(change, on: on))
+    }
+
     /// Updates the projection plan at once and saves it on this phone.
     func setMapPlan(_ plan: NurseMapPlanChoice) {
         nurseMapPlan = plan

@@ -46,6 +46,7 @@ struct HomeView: View {
                     if AppInfo.isNurse {
                         UnwindCard()
                         BurnoutMapCard()
+                        WhatHelpsHomeCard()
                         FindingOfTheDayCard()
                     }
 

@@ -15,6 +15,8 @@ struct LibraryView: View {
                 ByTheNumbersSection()
                 if AppInfo.isNurse {
                     Section("The burnout map") {
+                        WhatHelpsLibraryRow()
+                            .listRowBackground(Theme.card)
                         NavigationLink {
                             NurseResearchView()
                         } label: {

@@ -20,26 +20,27 @@ struct BurnoutMapPlot: View {
 
     private var summary: String { NurseMap.accessibilitySummary(evaluation) + trailNote }
 
+    private var meaning: String {
+        "Your dot is in the \(evaluation.level.name) band. Lower on the map means less burned out, and What helps shows ways to move down."
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("How you feel (score)")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-            MapCanvas(points: points,
-                      median: NurseMapModel.bundled.medianLikelihood * 100,
-                      upperQuartile: NurseMapModel.bundled.upperQuartileLikelihood * 100,
-                      dotColor: evaluation.level.color)
-                .aspectRatio(1, contentMode: .fit)
-                .frame(maxWidth: .infinity)
-            Text("Work-pattern likelihood")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-            MapLegend()
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Where you are on the map")
+                .font(.headline)
+                .foregroundStyle(Theme.text)
+            MeaningLine(text: meaning)
+            MapPlotFigure(points: points, dotColor: evaluation.level.color)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(summary)
+                .accessibilityAddTraits(.isImage)
+            Text("Up and to the right is harder. Your plan below shows how to move down.")
+                .font(.subheadline)
+                .foregroundStyle(Theme.text)
+            SeeTheNumbers {
+                MapNumbers(evaluation: evaluation)
+            }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(summary)
-        .accessibilityAddTraits(.isImage)
     }
 }
 
@@ -48,14 +49,53 @@ struct MapPoint: Equatable {
     let y: Double
 }
 
-private struct MapLegend: View {
+/// The axis titles and the square plot.
+private struct MapPlotFigure: View {
+    let points: [MapPoint]
+    let dotColor: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("How burned out you feel")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.secondaryText)
+            MapCanvas(points: points,
+                      median: NurseMapModel.bundled.medianLikelihood * 100,
+                      upperQuartile: NurseMapModel.bundled.upperQuartileLikelihood * 100,
+                      dotColor: dotColor)
+                .aspectRatio(1, contentMode: .fit)
+                .frame(maxWidth: .infinity)
+            Text("How hard your work pattern is, compared with US nurses")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.secondaryText)
+                .multilineTextAlignment(.trailing)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+    }
+}
+
+/// The exact values and what each mark on the map is.
+private struct MapNumbers: View {
+    let evaluation: NurseMapEvaluation
+
+    private var lines: [String] {
+        [
+            "Up: your score, \(NurseMap.whole(evaluation.cbiScore)) of 100, from the seven questions about how you feel.",
+            "Across: the estimated chance that a US nurse with your work pattern felt burned out a few times a week or more, \(NurseMap.whole(evaluation.likelihood * 100))%. That is higher than about \(NurseMap.whole(evaluation.percentile))% of US nurses.",
+            "Dashed line: the US median. Shaded strip: the highest quarter of US nurses' work patterns.",
+            "Bands, bottom to top: Steady (under 35), Watch (35 to 49), Strained (50 to 74), Heavy (75 or more).",
+            "Faded dots: up to six earlier results, joined by arrows, oldest first."
+        ]
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Dashed line: the US median. Shaded strip: the highest quarter of US nurses' work patterns.")
-            Text("Bands, bottom to top: Steady, Watch, Strained, Heavy.")
+            ForEach(lines, id: \.self) { line in
+                Text(line)
+            }
         }
         .font(.caption)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.secondaryText)
     }
 }
 
@@ -75,6 +115,7 @@ private struct MapCanvas: View {
             painter.drawTicks(in: &context)
             painter.drawTrail(in: &context, points: points)
             painter.drawDot(in: &context, point: points.last, color: dotColor)
+            painter.drawYouLabel(in: &context, point: points.last)
         }
     }
 }
@@ -175,6 +216,16 @@ struct MapPainter {
         path.addLine(to: end)
         path.addLine(to: wingB)
         return path
+    }
+
+    /// "You" beside the dot, on whichever side has room.
+    func drawYouLabel(in context: inout GraphicsContext, point: MapPoint?) {
+        guard let point else { return }
+        let center = CGPoint(x: xPos(point.x), y: yPos(point.y))
+        let onLeft: Bool = point.x > 80
+        let at = CGPoint(x: onLeft ? center.x - 14 : center.x + 14, y: center.y)
+        let label = Text("You").font(.subheadline.weight(.bold)).foregroundStyle(Theme.text)
+        context.draw(label, at: at, anchor: onLeft ? .trailing : .leading)
     }
 
     func drawDot(in context: inout GraphicsContext, point: MapPoint?, color: Color) {

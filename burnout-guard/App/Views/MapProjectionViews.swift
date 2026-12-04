@@ -58,6 +58,7 @@ private struct MapProjectionContent: View {
             Text(NurseMapProjection.title)
                 .font(.headline)
                 .foregroundStyle(Theme.text)
+            MeaningLine(text: ProjectionText.meaning(projection))
             ProjectionChart(projection: projection)
             ProjectionRows(projection: projection)
             ProjectionPlanControls(plan: plan, available: available, update: update)
@@ -65,8 +66,59 @@ private struct MapProjectionContent: View {
             Text(NurseMapProjection.disclaimer)
                 .font(.footnote)
                 .foregroundStyle(Theme.secondaryText)
+            SeeTheNumbers {
+                ProjectionNumbers(projection: projection)
+            }
         }
         .card()
+    }
+}
+
+/// Plain sentences for the projection card.
+private enum ProjectionText {
+    static func meaning(_ p: NurseMapProjection) -> String {
+        let start: Int = NurseMap.whole(p.startScore)
+        guard let plan = p.scenario(.plan) else { return "" }
+        let end: Int = NurseMap.whole(plan.endScore)
+        if end < start {
+            return "With your plan, your score could be about \(end) by week 12 instead of \(start) today. Lower is better."
+        }
+        return "Pick practice days or a work change below to see how your plan could move your score down from \(start)."
+    }
+
+    static func line(_ p: NurseMapProjection, _ s: NurseMapScenario) -> String {
+        guard let last = s.points.last else { return s.kind.name }
+        let mid: String = String(format: "%.1f", last.score)
+        let lo: String = String(format: "%.1f", last.low)
+        let hi: String = String(format: "%.1f", last.high)
+        return "\(s.kind.name): \(mid) at week \(last.week) (95% range \(lo) to \(hi)), percentile \(NurseMap.whole(s.percentile))."
+    }
+}
+
+private struct ProjectionNumbers: View {
+    let projection: NurseMapProjection
+
+    private var startLine: String {
+        "Today: \(String(format: "%.1f", projection.startScore)), percentile \(NurseMap.whole(projection.startPercentile))."
+    }
+
+    private var planLine: String {
+        let dose: Int = NurseMap.whole(projection.dose * 100)
+        let work: String = String(format: "%.1f", projection.workPoints)
+        return "Your plan counts \(dose)% of the trial effect for your practice days, plus \(work) points from work changes."
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(startLine)
+            ForEach(projection.scenarios) { s in
+                Text(ProjectionText.line(projection, s))
+            }
+            Text(planLine)
+            Text("The formulas and sources are on How this works.")
+        }
+        .font(.caption)
+        .foregroundStyle(Theme.secondaryText)
     }
 }
 
@@ -79,7 +131,7 @@ private struct ProjectionChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Score")
+            Text("How burned out you feel (0 to 100)")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Theme.secondaryText)
             ProjectionCanvas(scenarios: scenarios)

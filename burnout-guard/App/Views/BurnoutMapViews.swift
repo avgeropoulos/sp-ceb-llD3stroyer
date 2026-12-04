@@ -181,6 +181,7 @@ struct BurnoutMapResultView: View {
             BurnoutMapPlot(evaluation: evaluation, trail: trail)
                 .card()
             LevelCard(evaluation: evaluation)
+            WhatHelpsMapButton()
             MapProjectionCard()
             if evaluation.level == .heavy {
                 CrisisNotice()
@@ -319,6 +320,16 @@ private struct NationalComparison: View {
         return "You said \"\(bar.label)\". In 2021, \(bar.percent)% of US nurses gave the same answer."
     }
 
+    /// Nurses out of 100 who answered a few times a week or every day.
+    private var oftenOutOf100: Int {
+        let shares: [Double] = NurseMapModel.bundled.comparisonShares()
+        return NurseMap.whole(shares.suffix(2).reduce(0, +) * 100)
+    }
+
+    private var meaning: String {
+        "In 2021, about \(oftenOutOf100) out of 100 US nurses felt burned out a few times a week or more. However you answered, you are not the only one."
+    }
+
     private var patternLine: String {
         "Your work pattern's likelihood is higher than about \(NurseMap.whole(percentile))% of US nurses'."
     }
@@ -327,6 +338,7 @@ private struct NationalComparison: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Compared with nurses nationally")
                 .font(.headline)
+            MeaningLine(text: meaning)
             Text(NurseMap.comparisonQuestion)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -335,11 +347,14 @@ private struct NationalComparison: View {
             }
             Text(answerLine)
                 .font(.subheadline)
-            Text(patternLine)
-                .font(.subheadline)
             Text("Source: HRSA, 2022 National Sample Survey of Registered Nurses, answers about 2021.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            SeeTheNumbers {
+                Text(patternLine)
+                    .font(.caption)
+                    .foregroundStyle(Theme.secondaryText)
+            }
         }
         .card()
     }
