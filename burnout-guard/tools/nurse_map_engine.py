@@ -149,6 +149,86 @@ def evaluate(model, profile, answers):
             "level": lvl, "plan": plan_for(lvl), "factors": factors}
 
 
+# ---------------------------------------------------------------------------------------------
+# Projections: "Where you could be" (docs/NURSE-MAP.md section 9)
+# ---------------------------------------------------------------------------------------------
+
+WORK_CHANGES = ["breaks", "shift", "hours"]
+
+
+def work_changes_available(profile):
+    """The work changes a nurse can choose, in display order."""
+    out = []
+    if profile.get("breaks", "unknown") in ("rarelyNever", "sometimes"):
+        out.append("breaks")
+    if profile.get("shiftLength", "unknown") in ("twelvePlus", "about10"):
+        out.append("shift")
+    if profile["hoursPerWeek"] > 40:
+        out.append("hours")
+    return out
+
+
+def apply_changes(profile, changes):
+    new = dict(profile)
+    avail = work_changes_available(profile)
+    for c in changes:
+        if c not in avail:
+            continue
+        if c == "breaks":
+            new["breaks"] = "alwaysUsually"
+        elif c == "shift":
+            new["shiftLength"] = "upTo8"
+        elif c == "hours":
+            new["hoursPerWeek"] = 40
+    return new
+
+
+def ramp(model, week):
+    return min(week / model["projection"]["rampWeeks"], 1.0)
+
+
+def project(model, profile, answers, days_per_week, changes):
+    pr = model["projection"]
+    sd = pr["scoreSD"]
+    s0 = cbi_score(answers)
+    lp0, _, _ = likelihood(model, profile)
+    q = model["survey"]["quantiles"]
+    pct0 = percentile(q, 1 / (1 + math.exp(-lp0)))
+
+    new_profile = apply_changes(profile, changes)
+    lp1, p1, _ = likelihood(model, new_profile)
+    pct1 = percentile(q, p1)
+    work = (lp1 - lp0) * pr["oddsToEffectSize"] * sd          # score points, <= 0
+    dose = min(max(days_per_week, 0) / pr["referenceDaysPerWeek"], 1.0)
+
+    def series(program_scale, work_points):
+        pts = []
+        for w in range(pr["horizonWeeks"] + 1):
+            r = ramp(model, w)
+            mid = clamp(s0 + r * (pr["programG"] * sd * program_scale + work_points), 0, 100)
+            lo = clamp(s0 + r * (pr["programGLo"] * sd * program_scale + work_points), 0, 100)
+            hi = clamp(s0 + r * (pr["programGHi"] * sd * program_scale + work_points), 0, 100)
+            pts.append({"week": w, "score": mid, "low": lo, "high": hi})
+        return pts
+
+    def scenario(sid, program_scale, work_points, pct):
+        pts = series(program_scale, work_points)
+        end = pts[-1]["score"]
+        return {"id": sid, "percentile": pct, "points": pts, "endScore": end,
+                "endLevel": level_for(end, pct), "change": end - s0}
+
+    return {
+        "startScore": s0, "startPercentile": pct0, "startLevel": level_for(s0, pct0),
+        "dose": dose, "workPoints": work,
+        "applied": [c for c in changes if c in work_changes_available(profile)],
+        "scenarios": [
+            scenario("none", 0.0, 0.0, pct0),
+            scenario("program", 1.0, 0.0, pct0),
+            scenario("plan", dose, work, pct1),
+        ],
+    }
+
+
 def golden_cases(model):
     P = lambda **k: dict({"sex": "female", "age": 45, "yearsInNursing": 15, "hoursPerWeek": 40,
                           "setting": "hospital", "directCare": True, "shiftLength": "unknown",
@@ -178,8 +258,24 @@ def golden_cases(model):
     pct_cases = [{"p": p, "expected": percentile(model["survey"]["quantiles"], p)}
                  for p in (0.0, 0.01, model["survey"]["quantiles"][0], 0.3, 0.45, 0.5,
                            model["survey"]["quantiles"][50], 0.62, 0.7, model["survey"]["quantiles"][100], 0.95)]
+    proj = [
+        ("typical-3-days", P(), [2, 2, 2, 2, 2, 2, 2], 3, []),
+        ("heavy-all-changes", P(age=24, yearsInNursing=1, hoursPerWeek=60, shiftLength="twelvePlus",
+                                breaks="rarelyNever", patientsPerNurse=8), [3, 3, 3, 1, 3, 3, 3], 6, ["breaks", "shift", "hours"]),
+        ("breaks-only-daily", P(hoursPerWeek=36, shiftLength="twelvePlus", breaks="sometimes"), [3, 2, 3, 2, 2, 3, 2], 7,
+         ["breaks"]),
+        ("no-practice-hours", P(hoursPerWeek=52), [2, 3, 2, 2, 3, 2, 2], 0, ["hours"]),
+        ("unavailable-changes-ignored", P(hoursPerWeek=32, shiftLength="upTo8", breaks="alwaysUsually"), [1, 1, 1, 3, 1, 1, 1], 2,
+         ["breaks", "shift", "hours"]),
+        ("floor-clamp", P(hoursPerWeek=70, shiftLength="about10", breaks="rarelyNever"), [0, 0, 1, 4, 0, 0, 0], 6,
+         ["breaks", "shift", "hours"]),
+        ("severe-unknowns", P(age=38, yearsInNursing=10, hoursPerWeek=44), [4, 4, 4, 0, 4, 4, 4], 4, ["hours", "shift"]),
+    ]
+    proj_cases = [{"name": n, "profile": pf, "answers": a, "daysPerWeek": d, "changes": ch,
+                   "available": work_changes_available(pf), "expected": project(model, pf, a, d, ch)}
+                  for n, pf, a, d, ch in proj]
     return {"about": "Generated by tools/nurse_map_engine.py --write-golden from evidence/nurse-map/model.json.",
-            "tolerance": 1e-9, "cases": out, "percentileCases": pct_cases}
+            "tolerance": 1e-9, "cases": out, "percentileCases": pct_cases, "projectionCases": proj_cases}
 
 
 def main():
@@ -193,6 +289,10 @@ def main():
         print("%-22s p=%.3f pct=%5.1f score=%5.1f level=%d plan=%s top=%s" % (
             c["name"], e["likelihood"], e["percentile"], e["cbiScore"], e["level"], e["plan"][0],
             ", ".join("%s x%.2f" % (f["id"], f["multiplier"]) for f in e["factors"][:3])))
+    for c in g["projectionCases"]:
+        e = c["expected"]
+        print("%-28s start %5.1f L%d | %s" % (c["name"], e["startScore"], e["startLevel"], "  ".join(
+            "%s %5.1f L%d (%+.1f)" % (sc["id"], sc["endScore"], sc["endLevel"], sc["change"]) for sc in e["scenarios"])))
 
 
 if __name__ == "__main__":

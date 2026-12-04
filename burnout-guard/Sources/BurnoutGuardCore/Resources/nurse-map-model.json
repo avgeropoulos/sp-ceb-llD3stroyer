@@ -694,5 +694,25 @@
    "citation": "Dall'Ora C, Ejebu OZ, Ball J, Griffiths P. Shift work characteristics and burnout among nurses: cross-sectional survey. Occup Med (Lond). 2023;73(4):199-204.",
    "url": "https://doi.org/10.1093/occmed/kqad046"
   }
- ]
+ ],
+ "projection": {
+  "about": "Inputs for the 'Where you could be' projections (docs/NURSE-MAP.md section 9). Score changes are in Copenhagen Burnout Inventory work-related points.",
+  "scoreSD": 22.28,
+  "scoreSDSource": "Work-related burnout SD 22.28 (mean 52.06) in 701 Greek nurses, Table 2.",
+  "scoreSDCitation": "Sikaras C, Ilias I, Tselebis A, et al. Nursing staff fatigue and burnout during the COVID-19 pandemic in Greece. AIMS Public Health. 2022;9(1):94-105.",
+  "scoreSDUrl": "https://doi.org/10.3934/publichealth.2022008",
+  "programG": -0.71,
+  "programGLo": -1.27,
+  "programGHi": -0.14,
+  "programSource": "interventions-nurses-2026",
+  "rampWeeks": 8,
+  "rampSource": "The change is assumed to build evenly over 8 weeks, the length of a standard mindfulness-based stress reduction course, then hold.",
+  "horizonWeeks": 12,
+  "referenceDaysPerWeek": 6,
+  "referenceDaysSource": "Assumption: the program effect is scaled by practice days up to 6 a week, the home practice a standard mindfulness course asks for.",
+  "oddsToEffectSize": 0.5513288954217921,
+  "oddsToEffectSizeSource": "d = ln(OR) x sqrt(3)/pi, for turning the map's odds into score points.",
+  "oddsToEffectSizeCitation": "Chinn S. A simple method for converting an odds ratio to effect size for use in meta-analysis. Stat Med. 2000;19(22):3127-31.",
+  "oddsToEffectSizeUrl": "https://doi.org/10.1002/1097-0258(20001130)19:22%3C3127::AID-SIM784%3E3.0.CO;2-M"
+ }
 }

@@ -231,6 +231,7 @@ def main():
         "meta": meta_analysis(studies),
         "centering": studies["centering"],
         "interventions": studies["interventions"],
+        "projection": studies["projection"],
     }
     text = json.dumps(model, indent=1, ensure_ascii=False) + "\n"
     for path in [OUT] + COPIES:

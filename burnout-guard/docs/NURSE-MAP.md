@@ -234,3 +234,52 @@ All from `model.json`; each has a one-sentence takeaway and its source line.
 - 2 Watch: "Some signs of strain. A few minutes of recovery each day can help you stay ahead of it."
 - 3 Strained: "Your answers are in the range studies call moderate. It's worth making room for stronger recovery and looking at what's driving it."
 - 4 Heavy: "Your answers are in the range studies call high. You don't have to handle this alone: talking with someone is a strong next step."
+
+## 9. Where you could be (projections)
+
+A chart on the map screen, below the level card, with three lines over the next 12 weeks,
+all in work-related burnout score points (the up axis). Reference: `project()` in
+tools/nurse_map_engine.py; golden cases in `projectionCases` of
+evidence/golden/nurse_map_cases.json (tolerance 1e-9). Inputs come from `projection` in
+the model file.
+
+Let S0 be today's score, SD = `scoreSD` (22.28), g, gLo, gHi = `programG`, `programGLo`,
+`programGHi` (-0.71, -1.27, -0.14), r(w) = min(w / `rampWeeks`, 1) for weeks w = 0..12.
+
+1. **If nothing changes** (`none`): S0 every week. No band. Dot stays where it is.
+2. **With a typical program** (`program`): S0 + r(w) x g x SD, band from gLo and gHi.
+   This is the average change in trials of nurse burnout programs (mindfulness, yoga,
+   relaxation, support groups) against groups who carried on as usual.
+3. **Your plan with Burnout Guard** (`plan`): the nurse chooses
+   - practice days a week, 0 to 7 (default 3); dose = min(days / `referenceDaysPerWeek`, 1);
+   - any of the work changes available to them (`work_changes_available`, in this order):
+     `breaks` (if breaks are rarely/never or sometimes): "Take my breaks on most shifts";
+     `shift` (if shifts are about 10 or 12+ hours): "Shifts of 8 hours or less";
+     `hours` (if over 40 hours a week): "Cap my week at 40 hours".
+     Changes that are not available are ignored.
+   Work points = (lp after changes - lp today) x `oddsToEffectSize` x SD (zero or less),
+   where lp is the map's linear predictor. The line is
+   S0 + r(w) x (g x SD x dose + work points), band from gLo and gHi with the same work points.
+   The dot's across position moves to the percentile after the changes.
+
+Every value is clamped to 0..100. For each line show the week-12 score and its level
+(`level_for(score, percentile of that line)`), for example "Level 3 now, about Level 2 by
+week 12". A small map under the chart shows the three end points (hollow for none, outline
+for program, filled for plan) with today's dot.
+
+Labels and wording (no promises, no em dashes):
+
+- Title: "Where you could be"
+- Line names: "If nothing changes", "With a typical program", "Your plan"
+- Under the chart: "Estimates from studies of nurses, not a prediction for you. The
+  program line is the average change in trials of burnout programs. Your plan uses the
+  same trials, scaled by how often you plan to practice, plus the work changes you picked,
+  using the survey links on this map. Burnout Guard itself has not been tested in a trial."
+- How this works adds a "Projections" card with the three formulas in plain words, the
+  sources (Jiménez-García 2026 for g; Sikaras 2022 for SD; Chinn 2000 for turning odds
+  into points) and the assumptions: the change builds over 8 weeks then holds; practice
+  above 6 days a week adds nothing; work changes are links, not proven causes.
+- Accessibility summary: "If nothing changes, about S0. With a typical program, about X by
+  week 12. With your plan, about Y by week 12."
+- The plan's days and work changes are saved with the map (not exported to anyone else)
+  and included in Export, cleared by Delete.
