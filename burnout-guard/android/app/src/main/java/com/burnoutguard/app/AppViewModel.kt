@@ -15,6 +15,7 @@ import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.Nudge
 import com.burnoutguard.core.NurseMap
 import com.burnoutguard.core.NurseMapEvaluation
+import com.burnoutguard.core.NurseMapPlan
 import com.burnoutguard.core.NurseMapRecord
 import com.burnoutguard.core.NurseMapResult
 import com.burnoutguard.core.NurseProfile
@@ -220,6 +221,18 @@ class AppViewModel(
             }
         }
         return evaluation
+    }
+
+    /** Saves the "Your plan" choices on "Where you could be" with the map. */
+    fun saveNurseMapPlan(plan: NurseMapPlan) {
+        if (!AppEdition.isNurse) return
+        viewModelScope.launch {
+            try {
+                nurseMapRepository.savePlan(plan)
+            } catch (_: Exception) {
+                _errorMessage.value = container.string(R.string.error_save)
+            }
+        }
     }
 
     fun deleteAllData() {

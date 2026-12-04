@@ -17,7 +17,9 @@ import com.burnoutguard.app.ui.screens.ResearchChartsScreen
 import com.burnoutguard.core.BreakAccess
 import com.burnoutguard.core.CareSetting
 import com.burnoutguard.core.NurseMap
+import com.burnoutguard.core.NurseMapPlan
 import com.burnoutguard.core.NurseMapRecord
+import com.burnoutguard.core.WorkChange
 import com.burnoutguard.core.NurseMapResult
 import com.burnoutguard.core.NurseProfile
 import com.burnoutguard.core.NurseSex
@@ -140,6 +142,13 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
         },
     ) {
         ResearchChartsScreen(onBack = {})
+    }
+
+    /** "Where you could be": the sample nurse planning 5 practice days, better breaks, shorter shifts and a 40-hour week. */
+    @Test
+    fun whereYouCouldBe() = shoot("13-where-you-could-be", prepare = { scrollToTop("Where you could be", 120f) }) {
+        val record = BurnoutMapSamples.record.copy(plan = NurseMapPlan(5, listOf(WorkChange.BREAKS, WorkChange.SHIFT, WorkChange.HOURS)))
+        BurnoutMapScreen(record, onRetake = {}, onOpenStep = {}, onHowItWorks = {}, onBack = {})
     }
 
     /** Scrolls the screen so [text] sits [margin] px below the top of the window. */

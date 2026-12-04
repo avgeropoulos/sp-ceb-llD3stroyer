@@ -400,6 +400,8 @@ fun BurnoutMapHowScreen(onBack: () -> Unit, model: NurseMapModel = NurseMapModel
             Text(stringResource(R.string.map_how_levels_body), style = MaterialTheme.typography.bodyMedium)
         }
 
+        ProjectionsCard(model)
+
         BgCard(spacing = 10) {
             SectionTitle(stringResource(R.string.map_how_limits_title))
             listOf(R.string.map_how_limit_1, R.string.map_how_limit_2, R.string.map_how_limit_3, R.string.map_how_limit_4).forEach {
@@ -432,6 +434,45 @@ fun BurnoutMapHowScreen(onBack: () -> Unit, model: NurseMapModel = NurseMapModel
         }
         Spacer(Modifier.width(1.dp))
         WellnessDisclaimer()
+    }
+}
+
+/** "Projections": the three lines of "Where you could be" in plain words, the assumptions and the sources (docs/NURSE-MAP.md §9). */
+@Composable
+private fun ProjectionsCard(model: NurseMapModel) {
+    val pr = model.projection
+    val accent = Burnout.colors.accent
+    @Composable
+    fun Bullet(text: String) {
+        Row(verticalAlignment = Alignment.Top) {
+            Canvas(Modifier.padding(top = 8.dp, end = 10.dp).width(6.dp).height(6.dp)) { drawCircle(accent) }
+            Text(text, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+    BgCard(spacing = 10) {
+        SectionTitle(stringResource(R.string.map_how_proj_title))
+        Text(stringResource(R.string.map_how_proj_intro), style = MaterialTheme.typography.bodyMedium)
+        Bullet(stringResource(R.string.map_how_proj_none))
+        Bullet(
+            stringResource(
+                R.string.map_how_proj_program,
+                modelNumber(pr.programG), modelNumber(pr.programGLo), modelNumber(pr.programGHi), modelNumber(pr.scoreSD),
+            ),
+        )
+        Bullet(
+            stringResource(
+                R.string.map_how_proj_plan,
+                modelNumber(pr.referenceDaysPerWeek),
+                String.format(Locale.US, "%.2f", pr.oddsToEffectSize),
+                modelNumber(pr.scoreSD),
+            ),
+        )
+        Text(stringResource(R.string.map_how_proj_assumptions), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        listOf(R.string.map_how_proj_assumption_1, R.string.map_how_proj_assumption_2, R.string.map_how_proj_assumption_3).forEach { Bullet(stringResource(it)) }
+        Text(stringResource(R.string.map_how_proj_sources), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        model.intervention(pr.programSource)?.let { EvidenceBlock(it) }
+        EvidenceLines(stringResource(R.string.map_how_proj_sd, modelNumber(pr.scoreSD)), pr.scoreSDSource, null, pr.scoreSDCitation, pr.scoreSDUrl)
+        EvidenceLines(stringResource(R.string.map_how_proj_chinn), pr.oddsToEffectSizeSource, null, pr.oddsToEffectSizeCitation, pr.oddsToEffectSizeUrl)
     }
 }
 

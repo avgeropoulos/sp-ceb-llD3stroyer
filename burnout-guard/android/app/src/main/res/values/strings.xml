@@ -666,4 +666,45 @@
     <string name="findings_today_hard">From the research</string>
     <string name="findings_see_all">See all findings</string>
     <string name="findings_charts_title">The charts</string>
+
+    <!-- Where you could be (docs/NURSE-MAP.md section 9) -->
+    <string name="map_proj_title">Where you could be</string>
+    <string name="map_proj_intro">Three ways the next 12 weeks could go, in score points on the up axis of your map.</string>
+    <string name="map_proj_none">If nothing changes</string>
+    <string name="map_proj_program">With a typical program</string>
+    <string name="map_proj_plan">Your plan</string>
+    <string name="map_proj_by_week">about %1$d by week 12</string>
+    <string name="map_proj_level_change">now Level %1$d → Level %2$d</string>
+    <string name="map_proj_axis_score">Score (how you feel)</string>
+    <string name="map_proj_axis_weeks">Weeks from now</string>
+    <string name="map_proj_summary">If nothing changes, about %1$d. With a typical program, about %2$d by week 12. With your plan, about %3$d by week 12.</string>
+    <string name="map_proj_disclaimer">Estimates from studies of nurses, not a prediction for you. The program line is the average change in trials of burnout programs. Your plan uses the same trials, scaled by how often you plan to practice, plus the work changes you picked, using the survey links on this map. Burnout Guard itself has not been tested in a trial.</string>
+    <string name="map_proj_controls_title">Shape your plan</string>
+    <string name="map_proj_days">Practice days a week</string>
+    <string name="map_proj_days_note">Paced breathing, muscle relaxation, a body scan or Unwind. Up to 6 days a week counts.</string>
+    <plurals name="map_proj_days_value">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="map_proj_work_title">Changes at work</string>
+    <string name="map_proj_work_note">Pick any you could ask for or try.</string>
+    <string name="map_proj_change_breaks">Take my breaks on most shifts</string>
+    <string name="map_proj_change_shift">Shifts of 8 hours or less</string>
+    <string name="map_proj_change_hours">Cap my week at 40 hours</string>
+    <string name="map_proj_endmap_title">Where each line ends on the map</string>
+    <string name="map_proj_endmap_key">Small dot: you today. Dashed ring: if nothing changes. Open ring: with a typical program. Filled dot: your plan. All at week 12.</string>
+    <string name="map_proj_endmap_cd">The map at week 12. If nothing changes, a score of about %1$d at a work-pattern likelihood of %2$d%%. With a typical program, about %3$d at %4$d%%. With your plan, about %5$d at %6$d%%.</string>
+
+    <string name="map_how_proj_title">Projections</string>
+    <string name="map_how_proj_intro">\"Where you could be\" on your map draws three lines over the next 12 weeks, in score points on the up axis.</string>
+    <string name="map_how_proj_none">If nothing changes: your score stays where it is today.</string>
+    <string name="map_how_proj_program">With a typical program: today\'s score plus the average change in trials of nurse burnout programs (mindfulness, yoga, relaxation, support groups) against groups who carried on as usual. That change is g = %1$s standard deviations (95%% CI %2$s to %3$s), and one standard deviation of the score is %4$s points. The band shows that range.</string>
+    <string name="map_how_proj_plan">Your plan: the same change, scaled by the days a week you plan to practice (%1$s or more counts in full), plus the work changes you picked. Each change moves your work-pattern odds on this map, and the change in log odds becomes score points: ln(OR) x %2$s (an effect size), times %3$s points. The dot moves across to match.</string>
+    <string name="map_how_proj_assumptions">Assumptions</string>
+    <string name="map_how_proj_assumption_1">The change builds evenly over 8 weeks, the length of a standard mindfulness course, then holds.</string>
+    <string name="map_how_proj_assumption_2">Practice above 6 days a week adds nothing.</string>
+    <string name="map_how_proj_assumption_3">Work changes are links, not proven causes.</string>
+    <string name="map_how_proj_sources">Sources</string>
+    <string name="map_how_proj_sd">One standard deviation of the work-related burnout score: %1$s points.</string>
+    <string name="map_how_proj_chinn">Turning the map\'s odds into score points.</string>
 </resources>

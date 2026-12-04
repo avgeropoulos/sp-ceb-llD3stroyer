@@ -15,7 +15,9 @@ import com.burnoutguard.core.ContentLibrary
 import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.Edition
 import com.burnoutguard.core.EvidenceLibrary
+import com.burnoutguard.core.NurseMapPlan
 import com.burnoutguard.core.Outlook
+import com.burnoutguard.core.WorkChange
 import java.util.Locale
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -82,6 +84,18 @@ class GeneralEditionTest {
         compose.onNodeWithText("Breathing garden").assertDoesNotExist()
         // Nor the burnout map (docs/NURSE-MAP.md is Nurse Burnout Guard only).
         compose.onNodeWithText("Where am I on the burnout map?").assertDoesNotExist()
+        compose.onNodeWithText("Where you could be").assertDoesNotExist()
+    }
+
+    @Test
+    fun theProjectionPlanIsNotKeptOrExported() {
+        val app = context as BurnoutGuardApplication
+        val viewModel = AppViewModel(app.container)
+        viewModel.saveNurseMapPlan(NurseMapPlan(5, listOf(WorkChange.BREAKS)))
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertTrue(viewModel.nurseMap.value.isEmpty)
+        val export = kotlinx.coroutines.runBlocking { app.container.checkInRepository.exportJson() }
+        assertTrue(!export.contains("nurseMap") && !export.contains("workChanges"))
     }
 
     @Test

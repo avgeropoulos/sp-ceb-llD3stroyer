@@ -30,7 +30,10 @@ import com.burnoutguard.app.ui.screens.TodayScreen
 import com.burnoutguard.app.ui.theme.BurnoutGuardTheme
 import com.burnoutguard.core.GuidedSessions
 import com.burnoutguard.core.MapLevel
+import com.burnoutguard.core.NurseMapPlan
 import com.burnoutguard.core.NurseMapResult
+import com.burnoutguard.core.PlanStep
+import com.burnoutguard.core.WorkChange
 import com.burnoutguard.core.NurseMapText
 import java.io.File
 import java.util.Locale
@@ -120,6 +123,26 @@ class BurnoutMapLargeTextTest {
     }
 
     @Test
+    fun whereYouCouldBe() {
+        val record = BurnoutMapSamples.record.copy(plan = NurseMapPlan(4, listOf(WorkChange.BREAKS, WorkChange.SHIFT)))
+        show { BurnoutMapScreen(record, {}, {}, {}, {}) }
+        compose.onNodeWithText("Where you could be").performScrollTo()
+        check("projections-title")
+        compose.onNodeWithText("If nothing changes").performScrollTo()
+        check("projections-chart")
+        compose.onNodeWithText("With a typical program").performScrollTo()
+        check("projections-rows")
+        compose.onNodeWithText("Shape your plan").performScrollTo()
+        check("projections-days")
+        compose.onNodeWithText("Cap my week at 40 hours").performScrollTo()
+        check("projections-changes")
+        compose.onNodeWithText("Small dot: you today", substring = true).performScrollTo()
+        check("projections-end-map")
+        compose.onNodeWithText("Estimates from studies of nurses", substring = true).performScrollTo()
+        check("projections-disclaimer")
+    }
+
+    @Test
     fun mapAtLevelFour() {
         show { BurnoutMapScreen(heavy, {}, {}, {}, {}) }
         compose.onNodeWithText("Call 988").performScrollTo()
@@ -157,6 +180,10 @@ class BurnoutMapLargeTextTest {
         check("how-staffing")
         compose.onNodeWithText("Our meta-analysis").performScrollTo()
         check("how-forest")
+        compose.onNodeWithText("Projections").performScrollTo()
+        check("how-projections")
+        compose.onNodeWithText("Assumptions").performScrollTo()
+        check("how-projections-assumptions")
         compose.onNodeWithText("Honest limits").performScrollTo()
         check("how-limits")
     }
@@ -192,7 +219,11 @@ class BurnoutMapLargeTextTest {
     fun darkMap() {
         show(fontScale = 1f, dark = true) { BurnoutMapScreen(heavy, {}, {}, {}, {}) }
         check("map", dir = "burnout-map-dark")
-        compose.onNodeWithText("Your plan").performScrollTo()
+        compose.onNodeWithText("If nothing changes").performScrollTo()
+        check("map-projections", dir = "burnout-map-dark")
+        compose.onNodeWithText("Small dot: you today", substring = true).performScrollTo()
+        check("map-projections-end", dir = "burnout-map-dark")
+        compose.onNodeWithText(PlanStep.TALK_TO_SOMEONE.title).performScrollTo()
         check("map-plan", dir = "burnout-map-dark")
     }
 

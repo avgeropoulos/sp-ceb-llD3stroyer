@@ -535,6 +535,7 @@ private fun androidx.navigation.NavGraphBuilder.burnoutMapRoutes(nav: NavHostCon
             onHowItWorks = { nav.navigate(Routes.MAP_HOW) },
             onBack = { nav.popBackStack() },
             onScheduleBreak = viewModel::scheduleBreakReminder,
+            onPlanChange = viewModel::saveNurseMapPlan,
         )
     }
     composable(Routes.MAP_QUESTIONS) {

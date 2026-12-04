@@ -39,6 +39,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -98,6 +99,7 @@ import com.burnoutguard.core.MapLevel
 import com.burnoutguard.core.NurseMap
 import com.burnoutguard.core.NurseMapIntervention
 import com.burnoutguard.core.NurseMapModel
+import com.burnoutguard.core.NurseMapPlan
 import com.burnoutguard.core.NurseMapRecord
 import com.burnoutguard.core.NurseMapResult
 import com.burnoutguard.core.NurseMapText
@@ -408,8 +410,8 @@ private fun breaksLabel(breaks: BreakAccess): Int = when (breaks) {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * "Your burnout map": the plot, the level card (with 988 at level 4), the plan, "Why
- * you're here" and "Compared with nurses nationally". Shows the latest result in [record].
+ * "Your burnout map": the plot, the level card (with 988 at level 4), "Where you could
+ * be", the plan, "Why you're here" and "Compared with nurses nationally". Shows the latest result in [record].
  */
 @Composable
 fun BurnoutMapScreen(
@@ -420,9 +422,16 @@ fun BurnoutMapScreen(
     onBack: () -> Unit,
     /** "Protect your next break": when the reminder will fire, or null if it couldn't be set. */
     onScheduleBreak: () -> ZonedDateTime? = { null },
+    /** "Where you could be": the "Your plan" choices changed (saved with the map). */
+    onPlanChange: (NurseMapPlan) -> Unit = {},
     model: NurseMapModel = NurseMapModel.bundled,
 ) {
     val latest = record.latest
+    // The saved plan, or the latest change while its save is on the way (so an older
+    // save arriving late never undoes a newer tap).
+    var edited by remember { mutableStateOf<NurseMapPlan?>(null) }
+    LaunchedEffect(record.plan) { if (record.plan == edited) edited = null }
+    val plan = edited ?: record.planOrDefault
     val profile = record.profile
     AppScreen(title = stringResource(R.string.map_title), onBack = onBack) {
         if (latest == null || profile == null) {
@@ -447,6 +456,7 @@ fun BurnoutMapScreen(
                 stringResource(R.string.map_from_answers, latest.date.shortDate()),
         )
         if (latest.level == MapLevel.HEAVY) CrisisCard()
+        WhereYouCouldBeCard(profile, latest.cbiScore, plan, onPlanChange = { edited = it; onPlanChange(it) }, model = model)
 
         PlanCard(NurseMap.plan(latest.level), onOpenStep, onScheduleBreak)
         WhyCard(factors.filter { it.isShown }.take(5), profile)
@@ -790,7 +800,7 @@ fun MapPlot(latest: NurseMapResult, trail: List<NurseMapResult>, model: NurseMap
 }
 
 /** A line from [from] to [to] with a small arrowhead, stopping short of both dots. */
-private fun DrawScope.drawArrow(from: Offset, to: Offset, startGap: Float, endGap: Float, color: Color) {
+internal fun DrawScope.drawArrow(from: Offset, to: Offset, startGap: Float, endGap: Float, color: Color) {
     val dx = to.x - from.x
     val dy = to.y - from.y
     val length = kotlin.math.sqrt(dx * dx + dy * dy)

@@ -147,6 +147,8 @@ class NurseMapModel(
     val meta: List<NurseMapMetaFactor>,
     val centering: NurseMapCentering,
     val interventions: List<NurseMapIntervention>,
+    /** Inputs for "Where you could be" (docs/NURSE-MAP.md §9). */
+    val projection: NurseMapProjectionInputs,
 ) {
     init {
         require(quantiles.size == 101) { "101 quantiles required" }
@@ -236,6 +238,17 @@ class NurseMapModel(
                     NurseMapIntervention(
                         id = i.str("id"), plan = (i["plan"] as List<Any?>).map { it as String }, wording = i.str("wording"),
                         figure = i.str("figure"), design = i.str("design"), citation = i.str("citation"), url = i.str("url"),
+                    )
+                },
+                projection = root.obj("projection").let { pr ->
+                    NurseMapProjectionInputs(
+                        scoreSD = pr.num("scoreSD"), programG = pr.num("programG"), programGLo = pr.num("programGLo"),
+                        programGHi = pr.num("programGHi"), rampWeeks = pr.num("rampWeeks"), horizonWeeks = pr.int("horizonWeeks"),
+                        referenceDaysPerWeek = pr.num("referenceDaysPerWeek"), oddsToEffectSize = pr.num("oddsToEffectSize"),
+                        programSource = pr.str("programSource"),
+                        scoreSDSource = pr.str("scoreSDSource"), scoreSDCitation = pr.str("scoreSDCitation"), scoreSDUrl = pr.str("scoreSDUrl"),
+                        oddsToEffectSizeSource = pr.str("oddsToEffectSizeSource"),
+                        oddsToEffectSizeCitation = pr.str("oddsToEffectSizeCitation"), oddsToEffectSizeUrl = pr.str("oddsToEffectSizeUrl"),
                     )
                 },
             )
@@ -471,9 +484,16 @@ data class NurseMapResult(
     val comparison: Int? = null,
 )
 
-/** The profile and the last [NurseMap.KEEP_RESULTS] results, oldest first. */
-data class NurseMapRecord(val profile: NurseProfile? = null, val results: List<NurseMapResult> = emptyList()) {
-    val isEmpty: Boolean get() = profile == null && results.isEmpty()
+/**
+ * The profile, the last [NurseMap.KEEP_RESULTS] results (oldest first) and the choices for
+ * "Your plan" on "Where you could be" ([plan] is null until the nurse changes one).
+ */
+data class NurseMapRecord(
+    val profile: NurseProfile? = null,
+    val results: List<NurseMapResult> = emptyList(),
+    val plan: NurseMapPlan? = null,
+) {
+    val isEmpty: Boolean get() = profile == null && results.isEmpty() && plan == null
     val latest: NurseMapResult? get() = results.lastOrNull()
 
     /** Up to [NurseMap.TRAIL] results before the latest, oldest first. */
@@ -483,7 +503,11 @@ data class NurseMapRecord(val profile: NurseProfile? = null, val results: List<N
     fun adding(profile: NurseProfile, result: NurseMapResult): NurseMapRecord = NurseMapRecord(
         profile = profile,
         results = (results.filter { it.date != result.date } + result).sortedBy { it.date }.takeLast(NurseMap.KEEP_RESULTS),
+        plan = plan,
     )
+
+    /** The plan's choices as saved, or the defaults (3 days a week, no work changes). */
+    val planOrDefault: NurseMapPlan get() = plan ?: NurseMapPlan()
 
     /** True when the last result is [NurseMap.RETAKE_AFTER_DAYS] days old or more. */
     fun retakeDue(today: DayKey): Boolean = latest?.let { today.daysSince(it.date) >= NurseMap.RETAKE_AFTER_DAYS } ?: false
@@ -492,6 +516,7 @@ data class NurseMapRecord(val profile: NurseProfile? = null, val results: List<N
     fun toValue(): Map<String, Any> = buildMap {
         profile?.let { put("profile", profileValue(it)) }
         put("results", results.map(::resultValue))
+        plan?.let { put("plan", it.toValue()) }
     }
 
     private fun profileValue(p: NurseProfile): Map<String, Any> = buildMap {
@@ -559,7 +584,9 @@ data class NurseMapRecord(val profile: NurseProfile? = null, val results: List<N
                         null
                     }
                 }
-                NurseMapRecord(profile, results.sortedBy { it.date }.takeLast(NurseMap.KEEP_RESULTS))
+                // Saved before projections existed: no plan, which reads as the defaults.
+                val plan = (root["plan"] as Map<String, Any?>?)?.let { NurseMapPlan.fromValue(it) }
+                NurseMapRecord(profile, results.sortedBy { it.date }.takeLast(NurseMap.KEEP_RESULTS), plan)
             } catch (_: Exception) {
                 NurseMapRecord()
             }

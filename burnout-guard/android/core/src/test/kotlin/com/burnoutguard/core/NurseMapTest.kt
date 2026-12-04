@@ -78,6 +78,175 @@ class NurseMapGoldenTest {
             near("percentile(${c.getDouble("p")})", c.getDouble("expected"), NurseMap.percentile(c.getDouble("p")))
         }
     }
+
+    private fun strings(a: org.json.JSONArray) = (0 until a.length()).map { a.getString(it) }
+
+    @Test
+    fun projectionCasesMatchTheReference() {
+        val cases = golden.getJSONArray("projectionCases")
+        assertEquals(7, cases.length())
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val name = c.getString("name")
+            val profile = profile(c.getJSONObject("profile"))
+            val answers = c.getJSONArray("answers").let { a -> (0 until a.length()).map { a.getInt(it) } }
+            val changes = strings(c.getJSONArray("changes")).map { WorkChange.fromId(it)!! }
+            assertEquals("$name available", strings(c.getJSONArray("available")), NurseMapProjections.available(profile).map { it.id })
+            val e = c.getJSONObject("expected")
+            val got = NurseMapProjections.project(profile, answers, c.getInt("daysPerWeek"), changes)
+            near("$name startScore", e.getDouble("startScore"), got.startScore)
+            near("$name startPercentile", e.getDouble("startPercentile"), got.startPercentile)
+            assertEquals("$name startLevel", e.getInt("startLevel"), got.startLevel.number)
+            near("$name dose", e.getDouble("dose"), got.dose)
+            near("$name workPoints", e.getDouble("workPoints"), got.workPoints)
+            assertEquals("$name applied", strings(e.getJSONArray("applied")), got.applied.map { it.id })
+            val scenarios = e.getJSONArray("scenarios")
+            assertEquals("$name scenario count", scenarios.length(), got.scenarios.size)
+            for (j in 0 until scenarios.length()) {
+                val es = scenarios.getJSONObject(j)
+                val gs = got.scenarios[j]
+                val sid = es.getString("id")
+                assertEquals("$name scenario $j", sid, gs.id.id)
+                near("$name $sid percentile", es.getDouble("percentile"), gs.percentile)
+                near("$name $sid endScore", es.getDouble("endScore"), gs.endScore)
+                assertEquals("$name $sid endLevel", es.getInt("endLevel"), gs.endLevel.number)
+                near("$name $sid change", es.getDouble("change"), gs.change)
+                val points = es.getJSONArray("points")
+                assertEquals("$name $sid point count", points.length(), gs.points.size)
+                for (k in 0 until points.length()) {
+                    val ep = points.getJSONObject(k)
+                    val gp = gs.points[k]
+                    assertEquals("$name $sid week $k", ep.getInt("week"), gp.week)
+                    near("$name $sid week $k score", ep.getDouble("score"), gp.score)
+                    near("$name $sid week $k low", ep.getDouble("low"), gp.low)
+                    near("$name $sid week $k high", ep.getDouble("high"), gp.high)
+                }
+            }
+        }
+    }
+}
+
+class NurseMapProjectionTest {
+    private val typical = NurseProfile(NurseSex.FEMALE, 45, 15, 40, CareSetting.HOSPITAL, directCare = true)
+    private val heavy = NurseProfile(
+        NurseSex.FEMALE, 24, 1, 60, CareSetting.HOSPITAL, true, ShiftLength.TWELVE_PLUS, BreakAccess.RARELY_NEVER, 8,
+    )
+
+    @Test
+    fun theModelHasTheProjectionInputs() {
+        val p = NurseMapModel.bundled.projection
+        assertEquals(22.28, p.scoreSD, 0.0)
+        assertEquals(-0.71, p.programG, 0.0)
+        assertEquals(-1.27, p.programGLo, 0.0)
+        assertEquals(-0.14, p.programGHi, 0.0)
+        assertEquals(8.0, p.rampWeeks, 0.0)
+        assertEquals(12, p.horizonWeeks)
+        assertEquals(6.0, p.referenceDaysPerWeek, 0.0)
+        assertTrue(NurseMapModel.bundled.intervention(p.programSource) != null)
+    }
+
+    @Test
+    fun workChangesAreInSpecOrder() {
+        assertEquals(listOf("breaks", "shift", "hours"), WorkChange.entries.map { it.id })
+        assertEquals(WorkChange.entries, NurseMapProjections.available(heavy))
+        assertEquals(emptyList<WorkChange>(), NurseMapProjections.available(typical))
+        // Exactly 40 hours is not "over 40"; about 10 hours and sometimes count.
+        val mid = typical.copy(hoursPerWeek = 41, shiftLength = ShiftLength.ABOUT_10, breaks = BreakAccess.SOMETIMES)
+        assertEquals(WorkChange.entries, NurseMapProjections.available(mid))
+        assertEquals(emptyList<WorkChange>(), NurseMapProjections.available(typical.copy(shiftLength = ShiftLength.UP_TO_8, breaks = BreakAccess.ALWAYS_USUALLY)))
+    }
+
+    @Test
+    fun rampBuildsOverEightWeeksThenHolds() {
+        assertEquals(0.0, NurseMapProjections.ramp(0), 0.0)
+        assertEquals(0.5, NurseMapProjections.ramp(4), 0.0)
+        assertEquals(1.0, NurseMapProjections.ramp(8), 0.0)
+        assertEquals(1.0, NurseMapProjections.ramp(12), 0.0)
+    }
+
+    @Test
+    fun unavailableChangesAreIgnored() {
+        val answers = List(7) { 2 }
+        val all = NurseMapProjections.project(typical, answers, 3, WorkChange.entries)
+        val none = NurseMapProjections.project(typical, answers, 3, emptyList())
+        assertEquals(emptyList<WorkChange>(), all.applied)
+        assertEquals(0.0, all.workPoints, 0.0)
+        assertEquals(none, all)
+        assertEquals(typical, NurseMapProjections.applying(typical, WorkChange.entries))
+        // Only the available ones are applied, in the order given.
+        val partly = heavy.copy(breaks = BreakAccess.ALWAYS_USUALLY)
+        val p = NurseMapProjections.project(partly, answers, 3, listOf(WorkChange.HOURS, WorkChange.BREAKS))
+        assertEquals(listOf(WorkChange.HOURS), p.applied)
+        assertEquals(40, NurseMapProjections.applying(partly, WorkChange.entries).hoursPerWeek)
+        assertEquals(ShiftLength.UP_TO_8, NurseMapProjections.applying(partly, WorkChange.entries).shiftLength)
+    }
+
+    @Test
+    fun noPracticeAndNoChangesIsTheSameAsNothingChanging() {
+        val p = NurseMapProjections.project(heavy, List(7) { 3 }, 0, emptyList())
+        assertEquals(0.0, p.dose, 0.0)
+        assertEquals(0.0, p.workPoints, 0.0)
+        assertEquals(p.none.points, p.plan.points)
+        assertEquals(p.none.endScore, p.plan.endScore, 0.0)
+        assertEquals(p.none.endLevel, p.plan.endLevel)
+        assertEquals(p.none.percentile, p.plan.percentile, 0.0)
+        assertTrue(p.none.points.all { it.score == p.startScore && it.low == p.startScore && it.high == p.startScore })
+    }
+
+    @Test
+    fun everyValueIsClampedToTheScale() {
+        // A score of 0 cannot go lower, and practice above 6 days adds nothing.
+        val floor = NurseMapProjections.project(heavy, listOf(0, 0, 0, 4, 0, 0, 0), 7, WorkChange.entries)
+        assertEquals(0.0, floor.startScore, 0.0)
+        floor.scenarios.flatMap { it.points }.forEach { pt ->
+            assertTrue(pt.score in 0.0..100.0 && pt.low in 0.0..100.0 && pt.high in 0.0..100.0)
+        }
+        assertEquals(0.0, floor.plan.endScore, 0.0)
+        assertEquals(1.0, floor.dose, 0.0)
+        assertEquals(floor, NurseMapProjections.project(heavy, listOf(0, 0, 0, 4, 0, 0, 0), 6, WorkChange.entries))
+        // The plan's work changes lower the score and move the dot left.
+        val top = NurseMapProjections.project(heavy, List(7) { 4 }.mapIndexed { i, a -> if (i == 3) 0 else a }, 3, WorkChange.entries)
+        assertEquals(100.0, top.startScore, 0.0)
+        assertTrue(top.workPoints < 0)
+        assertTrue(top.plan.percentile < top.none.percentile)
+        assertTrue(top.plan.likelihood < top.none.likelihood)
+        assertTrue(top.plan.endScore < top.program.endScore)
+        top.scenarios.flatMap { it.points }.forEach { pt -> assertTrue(pt.high <= 100.0 && pt.low >= 0.0) }
+    }
+
+    @Test
+    fun thePlanIsSavedExportedAndReadBack() {
+        val plan = NurseMapPlan(5, listOf(WorkChange.SHIFT, WorkChange.BREAKS))
+        // Toggling keeps the spec order whatever order the changes were picked in.
+        assertEquals(listOf(WorkChange.BREAKS, WorkChange.SHIFT, WorkChange.HOURS), plan.toggling(WorkChange.HOURS).workChanges)
+        assertEquals(listOf(WorkChange.SHIFT), plan.toggling(WorkChange.BREAKS).workChanges)
+        assertEquals(listOf(WorkChange.BREAKS), NurseMapPlan().toggling(WorkChange.BREAKS).workChanges)
+        assertEquals(emptyList<WorkChange>(), NurseMapPlan().toggling(WorkChange.BREAKS).toggling(WorkChange.BREAKS).workChanges)
+        assertEquals(7, NurseMapPlan().withDays(9).daysPerWeek)
+        assertEquals(0, NurseMapPlan().withDays(-1).daysPerWeek)
+
+        val record = NurseMapRecord().adding(typical, NurseMapResult(DayKey(2026, 2, 2), 50.0, 0.5, 60.0, MapLevel.STRAINED))
+            .copy(plan = NurseMapPlan(4, listOf(WorkChange.BREAKS, WorkChange.SHIFT)))
+        val back = NurseMapRecord.decode(record.encode())
+        assertEquals(record, back)
+        // Adding a result keeps the plan.
+        assertEquals(record.plan, record.adding(typical, NurseMapResult(DayKey(2026, 2, 3), 40.0, 0.5, 60.0, MapLevel.WATCH)).plan)
+
+        val o = JSONObject(DataExport.toJson(StoredData(nurseMap = record))).getJSONObject("nurseMap").getJSONObject("plan")
+        assertEquals(4, o.getInt("daysPerWeek"))
+        assertEquals("breaks", o.getJSONArray("workChanges").getString(0))
+        assertEquals("shift", o.getJSONArray("workChanges").getString(1))
+
+        // Saved before projections: no plan, still loads, and reads as the defaults.
+        val old = NurseMapRecord.decode(NurseMapRecord().adding(typical, NurseMapResult(DayKey(2026, 2, 2), 50.0, 0.5, 60.0, MapLevel.STRAINED)).encode())
+        assertNull(old.plan)
+        assertEquals(1, old.results.size)
+        assertEquals(NurseMapPlan(3, emptyList()), old.planOrDefault)
+        assertFalse(JSONObject(DataExport.toJson(StoredData(nurseMap = old))).getJSONObject("nurseMap").has("plan"))
+        // Unknown changes and out-of-range days are tidied up.
+        val odd = NurseMapRecord.decode("{\"results\":[],\"plan\":{\"daysPerWeek\":12,\"workChanges\":[\"hours\",\"naps\",\"breaks\"]}}")
+        assertEquals(NurseMapPlan(7, listOf(WorkChange.BREAKS, WorkChange.HOURS)), odd.plan)
+    }
 }
 
 class NurseMapTest {
