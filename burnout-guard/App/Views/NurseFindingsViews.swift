@@ -1,4 +1,3 @@
-import BurnoutGuardCore
 import SwiftUI
 
 // Nurse app: "Good news" and "Hard truths" from nurse-findings.json, each a big number,
