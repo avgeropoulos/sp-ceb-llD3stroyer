@@ -18,6 +18,8 @@ import com.burnoutguard.app.reminders.Notifications
 import com.burnoutguard.app.ui.BurnoutGuardApp
 import com.burnoutguard.app.ui.Routes
 import com.burnoutguard.app.ui.theme.BurnoutGuardTheme
+import com.burnoutguard.app.updates.TestBuildCheckWorker
+import com.burnoutguard.app.updates.UpdateBanner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -48,6 +50,7 @@ class MainActivity : ComponentActivity() {
         appUpdates.attach(updateLauncher)
         try {
             ContentUpdateWorker.schedule(this)
+            if (container.testBuildUpdater.enabled) TestBuildCheckWorker.schedule(this)
         } catch (_: IllegalStateException) {
             // WorkManager isn't available (only in some test setups).
         }
@@ -92,9 +95,24 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
+        if (intent?.getStringExtra(Notifications.EXTRA_OPEN) == Notifications.OPEN_TEST_UPDATE) {
+            intent.removeExtra(Notifications.EXTRA_OPEN)
+            startTestBuildUpdate()
+            return
+        }
         val route = routeFor(intent?.getStringExtra(Notifications.EXTRA_OPEN)) ?: return
         openRequests.value = route
         intent?.removeExtra(Notifications.EXTRA_OPEN)
+    }
+
+    /** The test-build notification was tapped: look again and, if a newer build is there, start downloading it. */
+    private fun startTestBuildUpdate() {
+        val appUpdates = container.appUpdates
+        lifecycleScope.launch {
+            appUpdates.check()
+            val banner = appUpdates.banner.value
+            if (banner is UpdateBanner.TestBuild) appUpdates.startTestBuildUpdate(banner.info)
+        }
     }
 
     companion object {

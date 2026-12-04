@@ -21,6 +21,10 @@ object Notifications {
     const val OPEN_TRENDS = "trends"
     /** The home-screen widget's "Check in" button. */
     const val OPEN_CHECK_IN = "checkin"
+    /** A test-build notification: open the app and start downloading the new build. */
+    const val OPEN_TEST_UPDATE = "testupdate"
+    private const val TEST_BUILD_CHANNEL_ID = "test-builds"
+    private const val TEST_BUILD_NOTIFICATION_ID = 9001
 
     /** True when the app may show notifications right now. */
     fun canPost(context: Context): Boolean {
@@ -41,6 +45,41 @@ object Notifications {
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply { description = context.getString(R.string.notification_channel_description) }
         manager.createNotificationChannel(channel)
+    }
+
+    /** TEST builds only: "Test build {n} is ready". True if it was posted. */
+    fun postTestBuild(context: Context, versionCode: Int): Boolean {
+        if (!canPost(context)) return false
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return false
+        manager.createNotificationChannel(
+            NotificationChannel(
+                TEST_BUILD_CHANNEL_ID,
+                context.getString(R.string.test_update_channel_name),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ),
+        )
+        val open = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(EXTRA_OPEN, OPEN_TEST_UPDATE)
+        }
+        val pending = PendingIntent.getActivity(
+            context, TEST_BUILD_NOTIFICATION_ID, open,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val body = context.getString(R.string.test_update_notification_body)
+        val notification = NotificationCompat.Builder(context, TEST_BUILD_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.test_update_available, versionCode))
+            .setContentText(body)
+            .setContentIntent(pending)
+            .setAutoCancel(true)
+            .build()
+        return try {
+            NotificationManagerCompat.from(context).notify(TEST_BUILD_NOTIFICATION_ID, notification)
+            true
+        } catch (_: SecurityException) {
+            false
+        }
     }
 
     fun post(context: Context, kind: ReminderKind) {

@@ -58,6 +58,7 @@ import com.burnoutguard.app.ui.components.SectionTitle
 import com.burnoutguard.app.ui.components.SupportResources
 import com.burnoutguard.app.ui.components.SwitchRow
 import com.burnoutguard.app.ui.components.UpdateBannerCard
+import com.burnoutguard.app.updates.isTestBuild
 import com.burnoutguard.app.ui.components.ValueRow
 import com.burnoutguard.app.ui.theme.Burnout
 import com.burnoutguard.app.updates.UpdateBanner
@@ -308,7 +309,10 @@ private fun UpdateRows(
     } else {
         LinkButton(stringResource(R.string.settings_check_app_update), onCheckApp)
     }
-    if (state.appBanner != UpdateBanner.None) {
+    if (state.appBanner.isTestBuild) {
+        // Test builds: the Update button is in the banner at the top of the screen.
+        SecondaryText(stringResource(R.string.settings_test_update_at_top), small = true)
+    } else if (state.appBanner != UpdateBanner.None) {
         UpdateBannerCard(state.appBanner, onUpdate, onRestartForUpdate)
     } else if (state.appChecked && !state.checkingApp) {
         SecondaryText(stringResource(R.string.settings_app_latest), small = true)

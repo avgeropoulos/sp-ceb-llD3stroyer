@@ -3,6 +3,12 @@ package com.burnoutguard.app.ui
 import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,6 +52,10 @@ import com.burnoutguard.app.DayChoice
 import com.burnoutguard.app.R
 import com.burnoutguard.app.billing.SubscriptionManager
 import com.burnoutguard.app.content.ContentUpdater
+import com.burnoutguard.app.data.AppSettings
+import com.burnoutguard.app.ui.components.UpdateBannerCard
+import com.burnoutguard.app.updates.isTestBuild
+import com.burnoutguard.app.updates.withoutTestBuild
 import com.burnoutguard.app.ui.screens.ArticleScreen
 import com.burnoutguard.app.ui.screens.BreathingGardenScreen
 import com.burnoutguard.app.ui.screens.BreathingScreen
@@ -72,6 +82,7 @@ import com.burnoutguard.app.ui.screens.openUrl
 import com.burnoutguard.app.ui.theme.Burnout
 import com.burnoutguard.app.updates.AppUpdateController
 import com.burnoutguard.app.updates.UpdateBanner
+import com.burnoutguard.core.CheckIn
 import com.burnoutguard.core.WhatIfKind
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -124,12 +135,44 @@ fun BurnoutGuardApp(
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val checkIns by viewModel.loadedCheckIns.collectAsStateWithLifecycle()
-    val hasAccess by subscriptions.hasAccess.collectAsStateWithLifecycle()
-    val isLoading by subscriptions.isLoading.collectAsStateWithLifecycle()
-    val grace by viewModel.firstCheckInGrace.collectAsStateWithLifecycle()
 
     val saved = settings
     val loaded = checkIns
+    // Test builds: a newer build's banner sits at the top of EVERY screen (onboarding,
+    // first check-in and paywall included), so updating never needs a trip to GitHub.
+    val updateBanner by appUpdates.banner.collectAsStateWithLifecycle()
+    val onUpdate = rememberUpdateHandler(appUpdates)
+    val showTestBanner = updateBanner.isTestBuild
+    val topInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
+    Column(Modifier.fillMaxSize().background(Burnout.colors.background)) {
+        if (showTestBanner) {
+            UpdateBannerCard(
+                updateBanner, onUpdate, appUpdates::completeUpdate,
+                Modifier
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+        Box(Modifier.weight(1f).then(if (showTestBanner) Modifier.consumeWindowInsets(topInsets) else Modifier)) {
+            AppRoot(viewModel, subscriptions, contentUpdater, appUpdates, openRequests, onOpenHandled, saved, loaded)
+        }
+    }
+}
+
+@Composable
+private fun AppRoot(
+    viewModel: AppViewModel,
+    subscriptions: SubscriptionManager,
+    contentUpdater: ContentUpdater,
+    appUpdates: AppUpdateController,
+    openRequests: StateFlow<String?>,
+    onOpenHandled: () -> Unit,
+    saved: AppSettings?,
+    loaded: List<CheckIn>?,
+) {
+    val hasAccess by subscriptions.hasAccess.collectAsStateWithLifecycle()
+    val isLoading by subscriptions.isLoading.collectAsStateWithLifecycle()
+    val grace by viewModel.firstCheckInGrace.collectAsStateWithLifecycle()
     when {
         saved == null || loaded == null -> Loading()
         !saved.hasOnboarded -> OnboardingScreen { wants, allowed, hour, minute ->
@@ -204,18 +247,8 @@ private fun MainTabs(
     val showBar = TABS.any { it.route == route }
     val openRequest by openRequests.collectAsStateWithLifecycle()
     val updateBanner by appUpdates.banner.collectAsStateWithLifecycle()
+    val onUpdate = rememberUpdateHandler(appUpdates)
     val context = LocalContext.current
-    val updateScope = rememberCoroutineScope()
-    val onUpdate: (UpdateBanner) -> Unit = { banner ->
-        when (banner) {
-            UpdateBanner.PlayAvailable -> appUpdates.startFlexibleUpdate()
-            is UpdateBanner.Store -> openUrl(context, banner.storeUrl)
-            is UpdateBanner.TestBuild -> updateScope.launch { appUpdates.startTestBuildUpdate(banner.info) }
-            is UpdateBanner.TestBuildNeedsPermission -> updateScope.launch { appUpdates.startTestBuildUpdate(banner.info) }
-            is UpdateBanner.TestBuildFailed -> updateScope.launch { appUpdates.startTestBuildUpdate(banner.info) }
-            else -> Unit
-        }
-    }
 
     LaunchedEffect(openRequest) {
         when (openRequest) {
@@ -289,7 +322,7 @@ private fun MainTabs(
                     onStartBreathing = { nav.navigate(Routes.BREATHING) },
                     onScheduleLunch = viewModel::scheduleLunchReminder,
                     onScheduleBreak = viewModel::scheduleBreakReminder,
-                    updateBanner = updateBanner,
+                    updateBanner = updateBanner.withoutTestBuild(),
                     onUpdate = onUpdate,
                     onRestartForUpdate = appUpdates::completeUpdate,
                     onOpenUnwind = { nav.navigate(it.route) },
@@ -439,6 +472,25 @@ private fun MainTabs(
                 }
             }
             composable(Routes.STORY) { FounderStoryScreen(onBack = { nav.popBackStack() }) }
+        }
+    }
+}
+
+/** What "Update" / "Try again" / "Restart" on an update banner does. */
+@Composable
+private fun rememberUpdateHandler(appUpdates: AppUpdateController): (UpdateBanner) -> Unit {
+    val context = LocalContext.current
+    val updateScope = rememberCoroutineScope()
+    return remember(appUpdates, context, updateScope) {
+        { banner ->
+            when (banner) {
+                UpdateBanner.PlayAvailable -> appUpdates.startFlexibleUpdate()
+                is UpdateBanner.Store -> openUrl(context, banner.storeUrl)
+                is UpdateBanner.TestBuild -> updateScope.launch { appUpdates.startTestBuildUpdate(banner.info) }
+                is UpdateBanner.TestBuildNeedsPermission -> updateScope.launch { appUpdates.startTestBuildUpdate(banner.info) }
+                is UpdateBanner.TestBuildFailed -> updateScope.launch { appUpdates.startTestBuildUpdate(banner.info) }
+                else -> Unit
+            }
         }
     }
 }

@@ -460,6 +460,9 @@
     <string name="test_update_failed">The new test build couldn\'t be downloaded. Check your connection.</string>
     <string name="test_update_retry">Try again</string>
     <string name="settings_test_build">Test build %1$d</string>
+    <string name="test_update_channel_name">New test builds</string>
+    <string name="test_update_notification_body">Tap to download and install it. Your check-ins are kept.</string>
+    <string name="settings_test_update_at_top">A newer test build is ready. Use the Update button at the top of the screen.</string>
 
     <!-- Shown wherever privacy is explained. -->
     <string name="privacy_downloads">The app downloads updates to its research and articles. It never sends your check-ins or anything about you.</string>

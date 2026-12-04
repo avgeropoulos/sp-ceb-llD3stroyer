@@ -202,3 +202,11 @@ class AppUpdateController(
         }
     }
 }
+
+/** True for the banners about a newer TEST build (shown at the top of every screen). */
+val UpdateBanner.isTestBuild: Boolean
+    get() = this is UpdateBanner.TestBuild || this is UpdateBanner.TestBuildDownloading ||
+        this is UpdateBanner.TestBuildNeedsPermission || this is UpdateBanner.TestBuildFailed
+
+/** The banner for cards inside screens: test-build banners are shown at the top of the app instead. */
+fun UpdateBanner.withoutTestBuild(): UpdateBanner = if (isTestBuild) UpdateBanner.None else this

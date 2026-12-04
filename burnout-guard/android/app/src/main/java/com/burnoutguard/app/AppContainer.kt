@@ -42,11 +42,16 @@ class AppContainer(context: Context) {
     /** Public research and article updates, saved in the app's private files. */
     val contentUpdater: ContentUpdater by lazy { ContentUpdater(File(appContext.filesDir, "content")) }
 
+    /** Test builds update themselves from GitHub (disabled in store builds: TEST_UPDATES_URL is empty). */
+    val testBuildUpdater: TestBuildUpdater by lazy {
+        TestBuildUpdater(appContext, BuildConfig.TEST_UPDATES_URL, BuildConfig.VERSION_CODE)
+    }
+
     /** Google Play in-app updates, with the content file's version info as a fallback. */
     val appUpdates: AppUpdateController by lazy {
         AppUpdateController(
             appContext, BuildConfig.VERSION_NAME, appContext.getString(R.string.update_available),
-            testBuilds = TestBuildUpdater(appContext, BuildConfig.TEST_UPDATES_URL, BuildConfig.VERSION_CODE),
+            testBuilds = testBuildUpdater,
         )
     }
 
