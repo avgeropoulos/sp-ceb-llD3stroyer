@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive icon foreground: Odysseus' black ship under a square sail, on the waves, inside the 66 dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- mast and yard -->
+    <path android:fillColor="#3A2614" android:pathData="M52.6,24 L55.4,24 L55.4,68 L52.6,68 Z" />
+    <path android:fillColor="#3A2614" android:pathData="M33,28 L75,28 L75,30.4 L33,30.4 Z" />
+    <!-- the square sail, billowing -->
+    <path android:fillColor="#E8D3A2" android:pathData="M34.5,30.4 L73.5,30.4 C75.5,40 75.5,50 73,59 L35,59 C32.5,50 32.5,40 34.5,30.4 Z" />
+    <path android:fillColor="#A3201C" android:pathData="M35.6,36 L72.4,36 C72.8,37.6 73,39.2 73.1,40.8 L34.9,40.8 C35,39.2 35.2,37.6 35.6,36 Z" />
+    <path android:fillColor="#A3201C" android:pathData="M34.9,49 L73.1,49 C73,50.6 72.8,52.2 72.4,53.8 L35.6,53.8 C35.2,52.2 35,50.6 34.9,49 Z" />
+    <!-- the black hull, prow rising to the left, stern curling up on the right -->
+    <path android:fillColor="#141010" android:pathData="M22,58 C25,60 28,62 33,63 L76,63 C80,62 83,58 85,52 C86.5,48 87,45 86,43 C85,46 84,49 82,52 C80,56 77,58 74,58.6 L34,58.6 C30,58.6 26,58 22,58 Z" />
+    <path android:fillColor="#141010" android:pathData="M22,58 C21,55 21.5,52 23.5,50 L24.5,51 C23.5,53 23.5,55.5 25,58 Z" />
+    <!-- the painted eye at the prow -->
+    <path android:fillColor="#E8D3A2" android:pathData="M27,59.2 C28.5,58.2 31,58.2 32.5,59.2 C31,60.4 28.5,60.4 27,59.2 Z" />
+    <path android:fillColor="#141010" android:pathData="M29,59.2 a0.8,0.8 0 1,0 1.6,0 a0.8,0.8 0 1,0 -1.6,0 Z" />
+    <!-- oars -->
+    <path android:strokeColor="#3A2614" android:strokeWidth="1.1" android:strokeLineCap="round" android:pathData="M40,62 L36,70 M48,62 L45,70 M56,62 L54,70 M64,62 L63,70 M72,62 L72,70" />
+    <!-- waves -->
+    <path android:strokeColor="#7FB0C8" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M22,72 C26,69 30,69 34,72 C38,75 42,75 46,72 C50,69 54,69 58,72 C62,75 66,75 70,72 C74,69 78,69 82,72 C84,73.4 85,73.8 86,74" />
+    <path android:strokeColor="#3F7091" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M28,78 C32,75.5 36,75.5 40,78 C44,80.5 48,80.5 52,78 C56,75.5 60,75.5 64,78 C68,80.5 72,80.5 76,78 C78,77 79,76.6 80,76.6" />
+</vector>
