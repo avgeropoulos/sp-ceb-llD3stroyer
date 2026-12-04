@@ -157,6 +157,36 @@ export class ComboTracker {
     this.lastT = -Infinity;
   }
 
+  /**
+   * The tokens that would carry the current chain on toward a combo at time t (seconds), into
+   * `out` (a Set, cleared first): for every row whose first k tokens are the chain's last k
+   * (k ≥ 1), its next step, if t is still within that row's gap limit. A step of several tokens
+   * (Rish, …) gives its plain one (R, L, U, D) when it has one. Nothing once the chain has lapsed.
+   * Shows the buttons layout's player what to strike next.
+   */
+  nextTokens(t, out = new Set()) {
+    out.clear();
+    const tokens = this.tokens;
+    const n = tokens.length;
+    if (n === 0 || t - this.lastT > this.window) return out;
+    for (let i = 0; i < this.table.length; i++) {
+      const r = this.table[i];
+      const limit = r.flow ? this.flow : r.slow ? this.window : this.step;
+      if (t - this.lastT > limit) continue;
+      const seq = r.seq;
+      for (let k = Math.min(seq.length - 1, n); k >= 1; k--) {
+        if (!matchesAt(seq, k, tokens, n - k)) continue;
+        const step = seq[k];
+        let plain = null;
+        for (const tok of step) if (tok.length === 1 && tok !== 'T' && tok !== 'B') plain = tok;
+        if (plain) out.add(plain);
+        else for (const tok of step) out.add(tok);
+        break;
+      }
+    }
+    return out;
+  }
+
   /** The current token chain, oldest first (read-only view). */
   get chain() {
     return this.tokens;

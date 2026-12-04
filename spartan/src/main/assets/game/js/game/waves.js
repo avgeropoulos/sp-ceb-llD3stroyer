@@ -255,6 +255,7 @@ export function createWaves(ctx) {
     state = 'intro';
     T.stateT = 0;
     lull = false;
+    boonWait = 0;
     music(day === 3 ? 'lastStand' : 'battle');
     card('dayStart', e.title, e.subtitle, CARD_SECONDS, 0);
     prefetch(e);
@@ -671,7 +672,8 @@ export function createWaves(ctx) {
       // pick, short of the next wave setting out; after BOON_WAIT the gods choose.
       T.timer -= gdt;
       if (state === 'respite' && readyRequested && T.stateT >= RESPITE.readyAfter) T.timer = 0;
-      if (state === 'respite' && !lull && ctx.player && ctx.player.boonOffer) {
+      // (A battle continued past Day 1 offers one on its first card: the intro waits likewise.)
+      if (((state === 'respite' && !lull) || state === 'intro') && ctx.player && ctx.player.boonOffer) {
         boonWait += gdt;
         if (boonWait >= BOON_WAIT) ctx.player.pickBoon?.(0);
         else T.timer = Math.max(T.timer, SPAWN.respiteLead + 0.5); // READY too waits for the pick

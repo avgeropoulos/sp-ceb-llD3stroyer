@@ -1257,6 +1257,18 @@ html, body {
   color: var(--cream);
 }
 #controls .ctl-cut-stab.is-down em { color: var(--figure); }
+/* A strike that would carry the chain on toward a combo (ComboTracker.nextTokens) glows. */
+#controls.ctl-buttons .ctl-key.is-next,
+#controls.ctl-buttons .ctl-bash.is-next {
+  opacity: 1;
+  color: #fff1cf;
+  border: 2px solid #ffd27a;
+  background: radial-gradient(circle at 50% 45%, rgba(214, 140, 40, 0.85), rgba(90, 40, 10, 0.9));
+  box-shadow: 0 0 16px 5px rgba(255, 190, 80, 0.75), 0 2px 8px rgba(0, 0, 0, 0.45);
+  animation: ctl-next-pulse 0.5s ease-in-out infinite alternate;
+}
+@keyframes ctl-next-pulse { from { box-shadow: 0 0 8px 2px rgba(255, 190, 80, 0.6), 0 2px 8px rgba(0, 0, 0, 0.45); } }
+@media (prefers-reduced-motion: reduce) { #controls.ctl-buttons .is-next { animation: none; } }
 .ctl-tgt {
   position: absolute;
   bottom: calc(var(--safe-b) + 14px + 3 * 56px + 2 * 5px + 12px);

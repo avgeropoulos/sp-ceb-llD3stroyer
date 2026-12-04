@@ -154,6 +154,16 @@ try {
   await step(40);
   const combos = await evs('combo');
   check('→ then ← makes Twin Fangs', combos.some((c) => c.id === 'twin'), JSON.stringify(combos));
+  // Combo hints: after ↑ the ↓ button glows (Leonidas' Cleave), and the glow lapses with the chain.
+  await untilIdle();
+  await step(90);
+  await tap('.ctl-cut-up');
+  await step(8);
+  const glow = await ev(() => [...document.querySelectorAll('.ctl-cut.is-next')].map((e) => e.dataset.cut));
+  await shoot('01b-combo-hint');
+  await step(150);
+  const lapsed = await ev(() => document.querySelectorAll('.ctl-cut.is-next').length);
+  check('after ↑ the ↓ button glows for the Cleave, and stops once the chain lapses', glow.includes('down') && lapsed === 0, JSON.stringify({ glow, lapsed }));
 
   // ---- shield and bash ----
   await untilIdle();
@@ -491,6 +501,13 @@ try {
   await step(30);
   const day2 = await ev(() => window.__game.ctx.player.ragePerks.tier);
   check('a Day 2 battle starts with the second rage tier', day2 === 2, `tier ${day2}`);
+  const cont = await ev(() => ({ offer: window.__game.ctx.player.boonOffer, cards: document.querySelectorAll('#hud .hud-boon.is-shown').length, state: window.__game.ctx.waves.state }));
+  check('a battle continued on Day 2 offers gifts on its first card, and waits for the pick', cont.offer && cont.offer.length === 3 && cont.cards === 3 && cont.state === 'intro', JSON.stringify(cont));
+  await step(60 * 20);
+  check('…the first wave still waits 20 s later', await ev(() => window.__game.ctx.waves.state === 'intro'));
+  await page.keyboard.press('Digit1');
+  await step(5);
+  check('…and a pick lets the day begin', await ev(() => window.__game.ctx.player.boons.length === 1 && !window.__game.ctx.player.boonOffer));
   await ev(() => {
     const c = window.__game.ctx;
     c.waves.stop();

@@ -228,6 +228,8 @@ export const PAD = Object.freeze([
   ['left', Math.PI], ['stab', null], ['right', 0],
   ['downLeft', -3 * Math.PI / 4], ['down', -Math.PI / 2], ['downRight', -Math.PI / 4],
 ]);
+/** Combo tokens (game/rules.js dirToken, 'T' thrust) → the sword pad button that strikes them. */
+const TOKEN_PAD = Object.freeze({ R: 'right', L: 'left', U: 'up', D: 'down', UR: 'upRight', UL: 'upLeft', DR: 'downRight', DL: 'downLeft', T: 'stab' });
 const PAD_LABEL = {
   upLeft: 'Cut up and left', up: 'Rising cut', upRight: 'Cut up and right', left: 'Slash left', stab: 'Stab',
   right: 'Slash right', downLeft: 'Cut down and left', down: 'Overhead chop', downRight: 'Cut down and right',
@@ -284,6 +286,8 @@ export function createInput(ctx) {
   const ringR = q('.ctl-ring-r i');
   const ringL = q('.ctl-ring-l i');
   const btnRage = q('.ctl-rage');
+  const padEls = [...root.querySelectorAll('.ctl-cut')];
+  const PAD_TOKEN = Object.fromEntries(Object.entries(TOKEN_PAD).map(([tok, id]) => [id, tok]));
   const tipEl = q('.ctl-tip');
   const tipTextEl = q('.ctl-tip span');
   tipTextEl.textContent = MOTION_TIP;
@@ -325,6 +329,8 @@ export function createInput(ctx) {
   let lastWeapon = '';
   let lastCine = false;
   let rageShown = -1;         // the RAGE ring's fill drawn (0..100)
+  const nextSet = new Set();  // buttons layout: the combo tokens that would carry the chain on
+  let nextKey = '';           // …as drawn (sorted, joined)
   let rageState = '';         // '' | 'ready' | 'on'
   let skipMoves = 0;
   let tipText = MOTION_TIP;
@@ -827,6 +833,12 @@ export function createInput(ctx) {
       t.y0 = t.y = e.clientY;
       t.t0 = e.timeStamp;
       el.classList.add('is-down');
+      // Buttons layout: a light tick under the thumb, so a press is felt (the Haptics setting allows).
+      if (layout === 'buttons' && e.pointerType !== 'mouse' && settings.haptics !== false) {
+        try {
+          if (ctx.platform && ctx.platform.haptics) ctx.platform.haptics.pulse(8, 0.35);
+        } catch (err) { /* haptics are a nicety */ }
+      }
       if (down) down(t, e);
     });
     el.addEventListener('pointermove', (e) => {
@@ -1124,6 +1136,20 @@ export function createInput(ctx) {
         if (p.weapon !== lastWeapon) {
           lastWeapon = p.weapon;
           btnSwap.classList.toggle('is-spear', p.weapon === 'spear');
+        }
+        // Buttons layout: the pad buttons (and BASH) that would carry the chain on toward a combo glow.
+        if (layout === 'buttons' && p.combos && p.combos.nextTokens) {
+          p.combos.nextTokens(ctx.time.gnow, nextSet);
+          const key = nextSet.size ? [...nextSet].sort().join(',') : '';
+          if (key !== nextKey) {
+            nextKey = key;
+            for (const el of padEls) el.classList.toggle('is-next', nextSet.has(PAD_TOKEN[el.dataset.cut]));
+            btnBash.classList.toggle('is-next', nextSet.has('B'));
+          }
+        } else if (nextKey) {
+          nextKey = '';
+          for (const el of padEls) el.classList.remove('is-next');
+          btnBash.classList.remove('is-next');
         }
         // The RAGE button: its ring is the meter; it glows when full and burns while raging.
         const rf = Math.round((Number(p.rage) || 0) * 100);

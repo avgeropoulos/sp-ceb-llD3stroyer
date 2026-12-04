@@ -1423,11 +1423,17 @@ export function createPlayer(ctx) {
     if (boonOffer) pickBoon(0);
   });
   // Every respite offers gifts of the gods (game/boons.js); the respite waits for the pick (waves.js).
-  ev.on('respite', () => {
+  // A battle that starts past Day 1 (Continue) offers one on its first card too, so it is not
+  // fought without the gifts the earlier days would have given.
+  function offerGifts() {
     if (mode !== 'battle' || !player.alive) return;
     const ids = offerBoons(boons, perks, ctx.rng && ctx.rng.next ? ctx.rng.next : Math.random);
     boonOffer = ids.length > 0 ? ids : null;
     if (boonOffer) ev.emit('boonOffer', { ids: boonOffer.slice() });
+  }
+  ev.on('respite', offerGifts);
+  ev.on('dayStart', (e) => {
+    if (e && e.day > 1 && boons.length === 0 && !boonOffer && player.kills === 0) offerGifts();
   });
   // The rage grows with the campaign: a new day or Day 3's phases may raise its tier (rageTier).
   const raiseTier = (e) => {

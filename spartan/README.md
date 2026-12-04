@@ -129,7 +129,9 @@ a foe and turns with him, and your strikes and spears go at him.
   **‹ FOE** / **FOE ›** above the sword pad.
 * With a spear in hand, hold **THROW** to wind up and release it: the spear flies at the foe you face.
 * Combos: → then ← (Twin Fangs), ↑ then ↓ (Leonidas' Cleave), the two lower corners (the Cross of
-  Ares), STAB three times (Phalanx Drive), BASH then STAB (the Hoplite's Answer).
+  Ares), STAB three times (Phalanx Drive), BASH then STAB (the Hoplite's Answer). After a strike,
+  the buttons that would carry it on into a combo glow until the chance passes.
+* Every press gives a light tick of vibration (Settings → Haptics turns it off).
 
 ### Keyboard and mouse (in a desktop browser)
 
