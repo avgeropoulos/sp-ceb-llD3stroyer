@@ -32,6 +32,8 @@ tasks.test {
     inputs.file(rootProject.file("../evidence/golden/nurse_map_cases.json"))
     systemProperty("nurseMapModel", rootProject.file("../evidence/nurse-map/model.json").absolutePath)
     inputs.file(rootProject.file("../evidence/nurse-map/model.json"))
+    systemProperty("nurseFindings", rootProject.file("../evidence/nurse-map/findings.json").absolutePath)
+    inputs.file(rootProject.file("../evidence/nurse-map/findings.json"))
     systemProperty("contentFixtures", rootProject.file("../evidence/golden/content").absolutePath)
     inputs.dir(rootProject.file("../evidence/golden/content"))
     testLogging {

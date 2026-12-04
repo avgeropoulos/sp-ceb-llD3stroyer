@@ -359,6 +359,8 @@ private fun ForestAxis(lo: Double, hi: Double) {
 fun ResearchChartsScreen(onBack: () -> Unit, model: NurseMapModel = NurseMapModel.bundled) {
     AppScreen(title = stringResource(R.string.library_research), onBack = onBack) {
         SecondaryText(stringResource(R.string.library_research_body))
+        NurseFindingsSection()
+        SectionTitle(stringResource(R.string.findings_charts_title))
         ResearchCharts(model)
         WellnessDisclaimer()
     }

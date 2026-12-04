@@ -3,12 +3,17 @@ package com.burnoutguard.app.ui.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import com.burnoutguard.app.AppEdition
 
 /**
  * The same colours as the iOS app's Theme.swift (light and dark), with no
@@ -48,7 +53,48 @@ val DarkBurnoutColors = BurnoutColors(
     onAccent = Color(0xFF121417),
 )
 
+/**
+ * Nurse Burnout Guard's own palette, the same as the iOS app's: deep berry for actions,
+ * apricot for warnings, a blush-ivory page and plum-tinted text, with soft rose on dark
+ * plum at night. Every text colour is at least 4.5:1 against both the page and the cards.
+ */
+val NurseLightColors = BurnoutColors(
+    accent = Color(0xFF8E3B66),
+    background = Color(0xFFFBF5F3),
+    card = Color(0xFFFFFFFF),
+    warm = Color(0xFFB4532A),
+    text = Color(0xFF2B1F27),
+    secondaryText = Color(0xFF6E5C67),
+    divider = Color(0xFFF0E2E6),
+    onAccent = Color(0xFFFBF5F3),
+)
+
+val NurseDarkColors = BurnoutColors(
+    accent = Color(0xFFEFA6C8),
+    background = Color(0xFF19131A),
+    card = Color(0xFF261D27),
+    warm = Color(0xFFF2B38C),
+    text = Color(0xFFF7EFF3),
+    secondaryText = Color(0xFFC5B4BE),
+    divider = Color(0xFF3B2F3C),
+    onAccent = Color(0xFF19131A),
+)
+
 val LocalBurnoutColors = staticCompositionLocalOf { LightBurnoutColors }
+
+/** Material's type scale in the edition's font (Nunito for nurses, the system font otherwise). */
+private fun typography(family: FontFamily?): Typography {
+    val base = Typography()
+    if (family == null) return base
+    fun TextStyle.f() = copy(fontFamily = family)
+    return Typography(
+        displayLarge = base.displayLarge.f(), displayMedium = base.displayMedium.f(), displaySmall = base.displaySmall.f(),
+        headlineLarge = base.headlineLarge.f(), headlineMedium = base.headlineMedium.f(), headlineSmall = base.headlineSmall.f(),
+        titleLarge = base.titleLarge.f(), titleMedium = base.titleMedium.f(), titleSmall = base.titleSmall.f(),
+        bodyLarge = base.bodyLarge.f(), bodyMedium = base.bodyMedium.f(), bodySmall = base.bodySmall.f(),
+        labelLarge = base.labelLarge.f(), labelMedium = base.labelMedium.f(), labelSmall = base.labelSmall.f(),
+    )
+}
 
 private fun scheme(c: BurnoutColors, dark: Boolean): ColorScheme {
     val base = if (dark) darkColorScheme() else lightColorScheme()
@@ -79,10 +125,20 @@ private fun scheme(c: BurnoutColors, dark: Boolean): ColorScheme {
 }
 
 @Composable
-fun BurnoutGuardTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val colors = if (darkTheme) DarkBurnoutColors else LightBurnoutColors
+fun BurnoutGuardTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    nurse: Boolean = AppEdition.isNurse,
+    content: @Composable () -> Unit,
+) {
+    val colors = when {
+        nurse && darkTheme -> NurseDarkColors
+        nurse -> NurseLightColors
+        darkTheme -> DarkBurnoutColors
+        else -> LightBurnoutColors
+    }
+    val type = remember(nurse) { typography(if (nurse) EditionFontFamily else null) }
     androidx.compose.runtime.CompositionLocalProvider(LocalBurnoutColors provides colors) {
-        MaterialTheme(colorScheme = scheme(colors, darkTheme)) {
+        MaterialTheme(colorScheme = scheme(colors, darkTheme), typography = type) {
             // Text without an explicit colour follows the theme (there is no Surface at the root).
             androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.material3.LocalContentColor provides colors.text,

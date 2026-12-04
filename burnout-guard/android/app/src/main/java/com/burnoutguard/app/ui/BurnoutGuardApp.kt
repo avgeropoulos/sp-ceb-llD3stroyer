@@ -355,6 +355,7 @@ private fun MainTabs(
                     burnoutMap = burnoutMap,
                     onOpenBurnoutMap = { nav.navigate(Routes.MAP) },
                     onRetakeBurnoutMap = { nav.navigate(Routes.MAP_QUESTIONS) },
+                    onOpenResearch = { nav.navigate(Routes.MAP_RESEARCH) },
                 )
             }
             // Nurse Burnout Guard's Unwind games (docs/PRODUCT-nurse.md). Burnout Guard has no such screens.

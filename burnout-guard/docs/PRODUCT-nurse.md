@@ -17,6 +17,9 @@ PRODUCT-v3.md apply.
 | Play product | burnout_guard_premium (monthly, yearly) | burnout_guard_premium (monthly, yearly) in its own Play listing |
 | Test builds release tag | burnout-guard-android-test | nurse-burnout-guard-android-test |
 | Icon | off-white shield, teal wave, teal background | the same shield and wave on deep blue (#2B5C8A light, wave #2B5C8A); never a red cross (protected emblem) |
+| Colours | teal accent, warm orange, off-white page | berry accent #8E3B66 (dark #EFA6C8), apricot #B4532A (dark #F2B38C), blush-ivory page #FBF5F3 (dark #19131A), plum text #2B1F27; every text colour at least 4.5:1 on page and cards |
+| Type | system font | Android: Nunito (SIL Open Font License, licenses/Nunito-OFL.txt), bundled in the nurse flavor only; iOS: the rounded system design, so Dynamic Type keeps working |
+| Research findings | none | "Good news" and "Hard truths" cards (tools/nurse_findings.py, evidence/nurse-map/findings.json) on What the research shows, and one a day on Today |
 
 Prices: **$6.99 a month or $59.99 a year** (7-day free trial). Burnout Guard stays at $9.99 and $99.
 

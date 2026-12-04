@@ -658,4 +658,12 @@
     <string name="chart_6_title">Where hospital nurses stand</string>
     <string name="chart_6_takeaway">Hospital nurses reported burnout most often (%1$d%%), and nurses who are not patient-facing least often (%2$d%%).</string>
     <string name="chart_bars_alt">Bar chart. %1$s</string>
+    <!-- Nurse Burnout Guard: good news and hard truths (evidence/nurse-map/findings.json) -->
+    <string name="findings_good">Good news</string>
+    <string name="findings_hard">Hard truths</string>
+    <string name="findings_bars_label">Share who felt burned out often, by %1$s</string>
+    <string name="findings_today_good">Good news from the research</string>
+    <string name="findings_today_hard">From the research</string>
+    <string name="findings_see_all">See all findings</string>
+    <string name="findings_charts_title">The charts</string>
 </resources>

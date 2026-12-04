@@ -118,6 +118,8 @@ fun TodayScreen(
     burnoutMap: NurseMapRecord = NurseMapRecord(),
     onOpenBurnoutMap: () -> Unit = {},
     onRetakeBurnoutMap: () -> Unit = {},
+    /** Opens "What the research shows" from the finding-of-the-day card (nurse app only). */
+    onOpenResearch: () -> Unit = {},
 ) {
     AppScreen(title = stringResource(R.string.tab_today)) {
         UpdateBannerCard(updateBanner, onUpdate, onRestartForUpdate)
@@ -136,6 +138,7 @@ fun TodayScreen(
         if (showUnwind) UnwindCard(onOpenUnwind)
         if (showBurnoutMap) {
             BurnoutMapCard(burnoutMap.latest, burnoutMap.retakeDue(today), onOpenBurnoutMap, onRetakeBurnoutMap)
+            FindingOfTheDayCard(today, onOpenResearch)
         }
 
         if (streak > 1) {

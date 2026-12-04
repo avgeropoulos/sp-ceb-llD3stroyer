@@ -123,6 +123,25 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
         ResearchChartsScreen(onBack = {})
     }
 
+    /** Good news from the research: the first finding cards. */
+    @Test
+    fun goodNews() = shoot("11-good-news", prepare = { scrollToTop("It gets lighter with experience", 640f) }) {
+        ResearchChartsScreen(onBack = {})
+    }
+
+    /** Hard truths from the research, with the 2019 to 2021 comparison. */
+    @Test
+    fun hardTruths() = shoot(
+        "12-hard-truths",
+        prepare = {
+            compose.onNodeWithText("Hard truths").performClick()
+            compose.waitForIdle()
+            scrollToTop("About half of US nurses felt burned out often in 2021", 640f)
+        },
+    ) {
+        ResearchChartsScreen(onBack = {})
+    }
+
     /** Scrolls the screen so [text] sits [margin] px below the top of the window. */
     private fun scrollToTop(text: String, margin: Float, fromBottom: Boolean = false) {
         compose.onNodeWithText(text).performScrollTo()
