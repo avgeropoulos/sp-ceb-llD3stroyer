@@ -1000,6 +1000,82 @@
     "topic": "sleep",
     "url": "https://pubmed.ncbi.nlm.nih.gov/25979105/",
     "wording": "Sleep experts recommend that adults regularly sleep 7 hours or more for good health."
+   },
+   {
+    "causal": false,
+    "citation": "Sexton JB, Adair KC. Forty-five good things: a prospective pilot study of the Three Good Things well-being intervention in the USA for healthcare worker emotional exhaustion, depression, work-life balance and happiness. BMJ Open. 2019;9(3):e022695. doi:10.1136/bmjopen-2018-022695",
+    "design": "Prospective study without a control group",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "Less emotional exhaustion up to 12 months later",
+    "id": "three-good-things-hcw",
+    "source": "PubMed abstract",
+    "studied": "228 US healthcare workers",
+    "tags": [
+     "context",
+     "goodthings"
+    ],
+    "topic": "helps",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/30898795/",
+    "wording": "In a study of 228 healthcare workers, writing down three good things each evening for 15 days went with less emotional exhaustion and fewer depression symptoms a month, six months and a year later."
+   },
+   {
+    "causal": true,
+    "citation": "Guo YF, Plummer V, Cross W, Lam L, Zhang JP. Impact of WeChat-based 'three good things' on turnover intention and coping style in burnout nurses. J Nurs Manag. 2020;28(7):1570-1577. doi:10.1111/jonm.13111",
+    "design": "Randomized controlled trial",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "Less wish to leave the job",
+    "id": "three-good-things-nurses-rct",
+    "source": "PubMed abstract",
+    "studied": "73 nurses with burnout in China",
+    "tags": [
+     "context",
+     "goodthings"
+    ],
+    "topic": "helps",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/32726873/",
+    "wording": "In a randomized trial of nurses with burnout, a phone-based three good things practice lowered their wish to leave their job and their use of negative coping."
+   },
+   {
+    "causal": false,
+    "citation": "Min A, Seo J, Kang M, Hong HC. Sleep Deprivation and Fatigue among Nurses Working Consecutive Night Shifts: A Prospective Observational Study. J Korean Acad Nurs. 2024;54(2):139-150. doi:10.4040/jkan.23164",
+    "design": "Prospective observational study",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "More fatigue by the second and third night",
+    "id": "night-run-fatigue",
+    "source": "PubMed abstract",
+    "studied": "98 hospital shift nurses in Korea, sleep measured with wrist monitors",
+    "tags": [
+     "context",
+     "shiftplan"
+    ],
+    "topic": "shifts",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/38863184/",
+    "wording": "In a study of 98 nurses, fatigue was higher on the second and third nights in a row than on the first, and they slept less during runs of nights than on days off."
+   },
+   {
+    "causal": false,
+    "citation": "Kubo T, Matsumoto S, Izawa S, et al. Shift-Work Schedule Intervention for Extending Restart Breaks after Consecutive Night Shifts: A Non-randomized Controlled Cross-Over Study. Int J Environ Res Public Health. 2022;19(22):15042. doi:10.3390/ijerph192215042",
+    "design": "Non-randomized controlled crossover study",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "55-hour break after nights: less exhaustion",
+    "id": "rest-after-nights",
+    "source": "PubMed abstract",
+    "studied": "30 shift-working nurses in Japan over 5 months",
+    "tags": [
+     "context",
+     "shiftplan"
+    ],
+    "topic": "shifts",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/36429761/",
+    "wording": "In a study of 30 nurses, a longer break after a run of night shifts (55 hours instead of 31) went with less exhaustion and distress."
    }
   ]
  },
@@ -1031,5 +1107,5 @@
   "terms": "https://avgeropoulos.github.io/sp-ceb-llD3stroyer/terms.html"
  },
  "updateMessage": "A new version of Burnout Guard is available.",
- "version": 202612052114
+ "version": 202612052322
 }

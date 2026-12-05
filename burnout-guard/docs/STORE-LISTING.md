@@ -132,6 +132,8 @@ WHAT YOU GET
 • A free burnout snapshot: where you stand compared with nurses across the US, and where you could be in 12 weeks
 • Your 12-week plan, with guided breathing, muscle relaxation and body scans that get stronger as you need them
 • A shift sleep planner: when to stop caffeine, wind down and sleep around every shift, with reminders, from published sleep research
+• My shifts: enter your roster once to get a sleep plan and reminders for every shift, with a heads-up about long runs of nights and short gaps between shifts
+• Three good things: a two-minute evening reflection studied in healthcare workers
 • A one-minute check-in that works after any shift, with an optional reminder
 • Nudges for daytime sleep after nights, recovery between long shifts, and a "remind me in 4 hours" break reminder
 • Trends across 7 and 30 days, and a weekly review of shifts, nights and breaks

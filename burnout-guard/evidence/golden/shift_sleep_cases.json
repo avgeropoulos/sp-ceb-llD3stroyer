@@ -636,5 +636,2106 @@
    "end": 1140,
    "commute": 30
   }
+ ],
+ "scheduleCases": [
+  {
+   "name": "empty",
+   "shifts": [],
+   "expected": {
+    "shifts": [],
+    "nightRuns": [],
+    "quickReturns": [],
+    "overlaps": []
+   }
+  },
+  {
+   "name": "three-nights-then-days-off",
+   "shifts": [
+    {
+     "day": 1,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    },
+    {
+     "day": 2,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    },
+    {
+     "day": 3,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    },
+    {
+     "day": 7,
+     "kind": "day",
+     "start": 420,
+     "end": 1140,
+     "commute": 30
+    }
+   ],
+   "expected": {
+    "shifts": [
+     {
+      "day": 1,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 2,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 3,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 7,
+      "kind": "day",
+      "start": 420,
+      "end": 1140,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": -90,
+       "sleepEnd": 330,
+       "items": [
+        {
+         "id": "caffeineCutoff",
+         "minute": -450
+        },
+        {
+         "id": "windDown",
+         "minute": -120
+        },
+        {
+         "id": "sleep",
+         "minute": -90
+        },
+        {
+         "id": "wake",
+         "minute": 330
+        },
+        {
+         "id": "shiftStart",
+         "minute": 420
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1140
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1140
+        }
+       ]
+      }
+     }
+    ],
+    "nightRuns": [
+     {
+      "firstDay": 1,
+      "nights": 3,
+      "restMinutes": 4320
+     }
+    ],
+    "quickReturns": [],
+    "overlaps": []
+   }
+  },
+  {
+   "name": "four-nights-no-later-shift",
+   "shifts": [
+    {
+     "day": 0,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    },
+    {
+     "day": 1,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    },
+    {
+     "day": 2,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    },
+    {
+     "day": 3,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    }
+   ],
+   "expected": {
+    "shifts": [
+     {
+      "day": 0,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 1,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 2,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 3,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     }
+    ],
+    "nightRuns": [
+     {
+      "firstDay": 0,
+      "nights": 4,
+      "restMinutes": null
+     }
+    ],
+    "quickReturns": [],
+    "overlaps": []
+   }
+  },
+  {
+   "name": "two-nights-no-alert",
+   "shifts": [
+    {
+     "day": 2,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    },
+    {
+     "day": 3,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    },
+    {
+     "day": 6,
+     "kind": "day",
+     "start": 420,
+     "end": 1140,
+     "commute": 30
+    }
+   ],
+   "expected": {
+    "shifts": [
+     {
+      "day": 2,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 3,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 6,
+      "kind": "day",
+      "start": 420,
+      "end": 1140,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": -90,
+       "sleepEnd": 330,
+       "items": [
+        {
+         "id": "caffeineCutoff",
+         "minute": -450
+        },
+        {
+         "id": "windDown",
+         "minute": -120
+        },
+        {
+         "id": "sleep",
+         "minute": -90
+        },
+        {
+         "id": "wake",
+         "minute": 330
+        },
+        {
+         "id": "shiftStart",
+         "minute": 420
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1140
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1140
+        }
+       ]
+      }
+     }
+    ],
+    "nightRuns": [],
+    "quickReturns": [],
+    "overlaps": []
+   }
+  },
+  {
+   "name": "broken-run",
+   "shifts": [
+    {
+     "day": 0,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    },
+    {
+     "day": 1,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    },
+    {
+     "day": 3,
+     "kind": "day",
+     "start": 420,
+     "end": 1140,
+     "commute": 30
+    },
+    {
+     "day": 4,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    },
+    {
+     "day": 5,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    },
+    {
+     "day": 6,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    }
+   ],
+   "expected": {
+    "shifts": [
+     {
+      "day": 0,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 1,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 3,
+      "kind": "day",
+      "start": 420,
+      "end": 1140,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": -90,
+       "sleepEnd": 330,
+       "items": [
+        {
+         "id": "caffeineCutoff",
+         "minute": -450
+        },
+        {
+         "id": "windDown",
+         "minute": -120
+        },
+        {
+         "id": "sleep",
+         "minute": -90
+        },
+        {
+         "id": "wake",
+         "minute": 330
+        },
+        {
+         "id": "shiftStart",
+         "minute": 420
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1140
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1140
+        }
+       ]
+      }
+     },
+     {
+      "day": 4,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 5,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 6,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     }
+    ],
+    "nightRuns": [
+     {
+      "firstDay": 4,
+      "nights": 3,
+      "restMinutes": null
+     }
+    ],
+    "quickReturns": [],
+    "overlaps": []
+   }
+  },
+  {
+   "name": "evening-then-early-day-quick-return",
+   "shifts": [
+    {
+     "day": 0,
+     "kind": "evening",
+     "start": 900,
+     "end": 1410,
+     "commute": 30
+    },
+    {
+     "day": 1,
+     "kind": "day",
+     "start": 420,
+     "end": 900,
+     "commute": 30
+    }
+   ],
+   "expected": {
+    "shifts": [
+     {
+      "day": 0,
+      "kind": "evening",
+      "start": 900,
+      "end": 1410,
+      "commute": 30,
+      "plan": {
+       "length": 510,
+       "sleepStart": 1470,
+       "sleepEnd": 1890,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 900
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1110
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1410
+        },
+        {
+         "id": "windDown",
+         "minute": 1440
+        },
+        {
+         "id": "sleep",
+         "minute": 1470
+        },
+        {
+         "id": "wake",
+         "minute": 1890
+        }
+       ]
+      }
+     },
+     {
+      "day": 1,
+      "kind": "day",
+      "start": 420,
+      "end": 900,
+      "commute": 30,
+      "plan": {
+       "length": 480,
+       "sleepStart": -90,
+       "sleepEnd": 330,
+       "items": [
+        {
+         "id": "caffeineCutoff",
+         "minute": -450
+        },
+        {
+         "id": "windDown",
+         "minute": -120
+        },
+        {
+         "id": "sleep",
+         "minute": -90
+        },
+        {
+         "id": "wake",
+         "minute": 330
+        },
+        {
+         "id": "shiftStart",
+         "minute": 420
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 900
+        }
+       ]
+      }
+     }
+    ],
+    "nightRuns": [],
+    "quickReturns": [
+     {
+      "fromDay": 0,
+      "toDay": 1,
+      "gapMinutes": 450
+     }
+    ],
+    "overlaps": []
+   }
+  },
+  {
+   "name": "night-then-day-same-day-overlap",
+   "shifts": [
+    {
+     "day": 0,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    },
+    {
+     "day": 1,
+     "kind": "day",
+     "start": 360,
+     "end": 840,
+     "commute": 30
+    }
+   ],
+   "expected": {
+    "shifts": [
+     {
+      "day": 0,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 1,
+      "kind": "day",
+      "start": 360,
+      "end": 840,
+      "commute": 30,
+      "plan": {
+       "length": 480,
+       "sleepStart": -150,
+       "sleepEnd": 270,
+       "items": [
+        {
+         "id": "caffeineCutoff",
+         "minute": -510
+        },
+        {
+         "id": "windDown",
+         "minute": -180
+        },
+        {
+         "id": "sleep",
+         "minute": -150
+        },
+        {
+         "id": "wake",
+         "minute": 270
+        },
+        {
+         "id": "shiftStart",
+         "minute": 360
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 840
+        }
+       ]
+      }
+     }
+    ],
+    "nightRuns": [],
+    "quickReturns": [],
+    "overlaps": [
+     {
+      "fromDay": 0,
+      "toDay": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "exactly-eleven-hours",
+   "shifts": [
+    {
+     "day": 0,
+     "kind": "day",
+     "start": 420,
+     "end": 1140,
+     "commute": 30
+    },
+    {
+     "day": 1,
+     "kind": "day",
+     "start": 360,
+     "end": 840,
+     "commute": 30
+    }
+   ],
+   "expected": {
+    "shifts": [
+     {
+      "day": 0,
+      "kind": "day",
+      "start": 420,
+      "end": 1140,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": -90,
+       "sleepEnd": 330,
+       "items": [
+        {
+         "id": "caffeineCutoff",
+         "minute": -450
+        },
+        {
+         "id": "windDown",
+         "minute": -120
+        },
+        {
+         "id": "sleep",
+         "minute": -90
+        },
+        {
+         "id": "wake",
+         "minute": 330
+        },
+        {
+         "id": "shiftStart",
+         "minute": 420
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1140
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1140
+        }
+       ]
+      }
+     },
+     {
+      "day": 1,
+      "kind": "day",
+      "start": 360,
+      "end": 840,
+      "commute": 30,
+      "plan": {
+       "length": 480,
+       "sleepStart": -150,
+       "sleepEnd": 270,
+       "items": [
+        {
+         "id": "caffeineCutoff",
+         "minute": -510
+        },
+        {
+         "id": "windDown",
+         "minute": -180
+        },
+        {
+         "id": "sleep",
+         "minute": -150
+        },
+        {
+         "id": "wake",
+         "minute": 270
+        },
+        {
+         "id": "shiftStart",
+         "minute": 360
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 840
+        }
+       ]
+      }
+     }
+    ],
+    "nightRuns": [],
+    "quickReturns": [
+     {
+      "fromDay": 0,
+      "toDay": 1,
+      "gapMinutes": 660
+     }
+    ],
+    "overlaps": []
+   }
+  },
+  {
+   "name": "unsorted-input",
+   "shifts": [
+    {
+     "day": 5,
+     "kind": "day",
+     "start": 420,
+     "end": 1140,
+     "commute": 30
+    },
+    {
+     "day": 2,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    },
+    {
+     "day": 1,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    },
+    {
+     "day": 3,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    }
+   ],
+   "expected": {
+    "shifts": [
+     {
+      "day": 1,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 2,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 3,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 5,
+      "kind": "day",
+      "start": 420,
+      "end": 1140,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": -90,
+       "sleepEnd": 330,
+       "items": [
+        {
+         "id": "caffeineCutoff",
+         "minute": -450
+        },
+        {
+         "id": "windDown",
+         "minute": -120
+        },
+        {
+         "id": "sleep",
+         "minute": -90
+        },
+        {
+         "id": "wake",
+         "minute": 330
+        },
+        {
+         "id": "shiftStart",
+         "minute": 420
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1140
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1140
+        }
+       ]
+      }
+     }
+    ],
+    "nightRuns": [
+     {
+      "firstDay": 1,
+      "nights": 3,
+      "restMinutes": 1440
+     }
+    ],
+    "quickReturns": [],
+    "overlaps": []
+   }
+  },
+  {
+   "name": "mixed-fortnight",
+   "shifts": [
+    {
+     "day": 0,
+     "kind": "day",
+     "start": 420,
+     "end": 1140,
+     "commute": 30
+    },
+    {
+     "day": 1,
+     "kind": "day",
+     "start": 420,
+     "end": 1140,
+     "commute": 30
+    },
+    {
+     "day": 4,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    },
+    {
+     "day": 5,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    },
+    {
+     "day": 6,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    },
+    {
+     "day": 9,
+     "kind": "evening",
+     "start": 900,
+     "end": 1410,
+     "commute": 30
+    },
+    {
+     "day": 10,
+     "kind": "day",
+     "start": 420,
+     "end": 1140,
+     "commute": 30
+    },
+    {
+     "day": 12,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    },
+    {
+     "day": 13,
+     "kind": "night",
+     "start": 1140,
+     "end": 420,
+     "commute": 30
+    }
+   ],
+   "expected": {
+    "shifts": [
+     {
+      "day": 0,
+      "kind": "day",
+      "start": 420,
+      "end": 1140,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": -90,
+       "sleepEnd": 330,
+       "items": [
+        {
+         "id": "caffeineCutoff",
+         "minute": -450
+        },
+        {
+         "id": "windDown",
+         "minute": -120
+        },
+        {
+         "id": "sleep",
+         "minute": -90
+        },
+        {
+         "id": "wake",
+         "minute": 330
+        },
+        {
+         "id": "shiftStart",
+         "minute": 420
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1140
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1140
+        }
+       ]
+      }
+     },
+     {
+      "day": 1,
+      "kind": "day",
+      "start": 420,
+      "end": 1140,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": -90,
+       "sleepEnd": 330,
+       "items": [
+        {
+         "id": "caffeineCutoff",
+         "minute": -450
+        },
+        {
+         "id": "windDown",
+         "minute": -120
+        },
+        {
+         "id": "sleep",
+         "minute": -90
+        },
+        {
+         "id": "wake",
+         "minute": 330
+        },
+        {
+         "id": "shiftStart",
+         "minute": 420
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1140
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1140
+        }
+       ]
+      }
+     },
+     {
+      "day": 4,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 5,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 6,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 9,
+      "kind": "evening",
+      "start": 900,
+      "end": 1410,
+      "commute": 30,
+      "plan": {
+       "length": 510,
+       "sleepStart": 1470,
+       "sleepEnd": 1890,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 900
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1110
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1410
+        },
+        {
+         "id": "windDown",
+         "minute": 1440
+        },
+        {
+         "id": "sleep",
+         "minute": 1470
+        },
+        {
+         "id": "wake",
+         "minute": 1890
+        }
+       ]
+      }
+     },
+     {
+      "day": 10,
+      "kind": "day",
+      "start": 420,
+      "end": 1140,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": -90,
+       "sleepEnd": 330,
+       "items": [
+        {
+         "id": "caffeineCutoff",
+         "minute": -450
+        },
+        {
+         "id": "windDown",
+         "minute": -120
+        },
+        {
+         "id": "sleep",
+         "minute": -90
+        },
+        {
+         "id": "wake",
+         "minute": 330
+        },
+        {
+         "id": "shiftStart",
+         "minute": 420
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1140
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1140
+        }
+       ]
+      }
+     },
+     {
+      "day": 12,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     },
+     {
+      "day": 13,
+      "kind": "night",
+      "start": 1140,
+      "end": 420,
+      "commute": 30,
+      "plan": {
+       "length": 720,
+       "sleepStart": 1920,
+       "sleepEnd": 2340,
+       "items": [
+        {
+         "id": "shiftStart",
+         "minute": 1140
+        },
+        {
+         "id": "nap",
+         "minute": 1500
+        },
+        {
+         "id": "caffeineCutoff",
+         "minute": 1560
+        },
+        {
+         "id": "shiftEnd",
+         "minute": 1860
+        },
+        {
+         "id": "sunglasses",
+         "minute": 1860
+        },
+        {
+         "id": "driveCheck",
+         "minute": 1860
+        },
+        {
+         "id": "windDown",
+         "minute": 1890
+        },
+        {
+         "id": "sleep",
+         "minute": 1920
+        },
+        {
+         "id": "wake",
+         "minute": 2340
+        }
+       ]
+      }
+     }
+    ],
+    "nightRuns": [
+     {
+      "firstDay": 4,
+      "nights": 3,
+      "restMinutes": 3360
+     }
+    ],
+    "quickReturns": [
+     {
+      "fromDay": 9,
+      "toDay": 10,
+      "gapMinutes": 450
+     }
+    ],
+    "overlaps": []
+   }
+  }
  ]
 }

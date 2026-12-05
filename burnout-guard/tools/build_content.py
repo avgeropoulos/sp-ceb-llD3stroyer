@@ -43,7 +43,7 @@ FORMAT = 1
 
 TOPICS = ['definition', 'prevalence', 'shifts', 'sleep', 'breaks', 'recovery', 'helps', 'careers']
 FIELDS = ['all', 'Medicine', 'Nursing', 'Law', 'First response', 'Technology', 'Other']
-TAGS = ['context', 'career', 'shiftplan', 'whatif:lunch', 'whatif:breathing', 'whatif:downtime', 'whatif:sleep']
+TAGS = ['context', 'career', 'shiftplan', 'goodthings', 'whatif:lunch', 'whatif:breathing', 'whatif:downtime', 'whatif:sleep']
 REQUIRED = ['id', 'topic', 'fields', 'tags', 'wording', 'figure', 'studied', 'design', 'citation', 'url', 'source', 'causal']
 BANNED = ['—', 'diagnos', 'disorder', 'you will', 'guarantee', 'proven to', 'cures']
 CAUSAL_WORDS = ['reduced', 'reduces', 'lowers', 'lowered', 'improved', 'improves', 'boost', 'cut ']
