@@ -66,6 +66,12 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         const val STAR_TIME = 10f
         /** Metal Rocco is heavy: his jumps only go this high (compared with a normal jump). */
         const val METAL_JUMP = 0.88f
+        /** How long the Blue Cap lasts. */
+        const val GHOST_TIME = 15f
+        /** Push into a wall this long with the Blue Cap and you slip through. */
+        const val GHOST_PUSH = 0.25f
+        /** The thickest wall the Blue Cap can slip through, in tiles. */
+        const val GHOST_WALL = 8
         /** Seconds of air underwater before the team starts losing hearts. */
         const val AIR_MAX = 30f
         const val POSEIDON_COST = 50
@@ -653,6 +659,11 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
     var crazyIceT = 0f
         private set
     val metal get() = metalT > 0f
+    /** Blue Cap: Rocco is almost invisible, can't be hurt, and slips through walls. */
+    var ghostT = 0f
+    val ghost get() = ghostT > 0f
+    /** How long ghost Rocco has been pushing into a wall (he slips through after [GHOST_PUSH] s). */
+    private var ghostPushT = 0f
     var wingT = 0f
         private set
     /** Seconds left of Mini Rocco. */
@@ -1233,6 +1244,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         miniT = 0f
         tanookiT = 0f
         metalT = 0f
+        ghostT = 0f; ghostPushT = 0f
         wingT = 0f
         megaT = 0f
         propT = 0f
@@ -1300,6 +1312,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
                 'M' -> things += Minecart(px, bottom)
                 'c' -> { val k = ty * level.w + tx; if (k !in coinsTaken) things += Coin(px, ty * TILE.toFloat(), key = k) }
                 STAR_CHAR -> things += FloatingStar(px, ty * TILE.toFloat())
+                BLUE_CAP_CHAR -> things += BlueCapItem(px, ty * TILE.toFloat(), popOut = false)
                 '|' -> things += Checkpoint(px, bottom)
                 'F' -> things += Goal(px, bottom).also { goal = it }
                 'r' -> frogSpots += tx
@@ -1892,6 +1905,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         }
         if (tanookiT > 0) tanookiT -= dt
         if (metalT > 0) { metalT -= dt; if (metalT <= 0f) toast("Metal Rocco wore off!") }
+        if (ghostT > 0) { ghostT -= dt; if (ghostT <= 0f) toast("The Blue Cap wore off!") }
         if (crazyFireT > 0) crazyFireT -= dt
         if (megaT > 0) { megaT -= dt; if (megaT <= 0f) { toast("Back to normal size."); sfx(Sound.KICK) } }
         if (wonderT > 0) updateWonderTime(dt)
@@ -2409,6 +2423,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
 
     private fun moveHero(h: Hero, dt: Float) {
         val wall = level.moveX(h, h.vx * dt)
+        if (ghost && h === rocco) ghostThroughWall(h, wall, dt)
         camLock?.let { lock -> h.x = h.x.coerceIn(lock, lock + viewW - h.w) }
         h.x = h.x.coerceIn(0f, level.w * TILE - h.w)
         val wasGround = h.onGround
@@ -2562,7 +2577,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         when (h.who) {
             Who.BLOCKY -> swingPick(h)
             Who.ROCCO -> throwPower(h)
-            Who.MON -> monAttack(h)
+            Who.MON -> { monAttack(h); crownSpit(h) }
             Who.LUGO -> lugoThrow(h)
         }
     }
@@ -3240,6 +3255,13 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         }
         spawn(MonShot(sx, h.y + 4, h.facing, mon))
         sfx(if (mon.base == Mon.SPARKY) Sound.ZAP else Sound.FIRE)
+    }
+
+    /** A Mega Pokemon's crown spits too: flame (red), water (blue) or leaves (green), on top of its normal attack. */
+    private fun crownSpit(h: Hero) {
+        val kind = CrownKind.of(mon) ?: return
+        spawn(CrownSpit(if (h.facing > 0) h.x + h.w - 2 else h.x - 8, h.y - 6, h.facing, kind, monAttack + 1))
+        sfx(when (kind) { CrownKind.FIRE -> Sound.FIRE; CrownKind.WATER -> Sound.SPLASH; CrownKind.LEAF -> Sound.KICK })
     }
 
     /** The Pokemon's huge SUPER move. It takes [SUPER_TIME] seconds to charge again. */
@@ -4195,6 +4217,50 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         toast(if (first) "100-COIN STAR for ${levelLabel(levelIndex)}! +50 coins!" else "100-COIN STAR! You already had this one.")
     }
 
+    /** The Blue Cap: [GHOST_TIME] seconds of almost invisible Rocco. */
+    fun startGhost() {
+        ghostT = GHOST_TIME
+        ghostPushT = 0f
+        sfx(Sound.POWERUP)
+        sound.sayAs("Now you see me... now you don't!", Voice.HERO)
+        toast("BLUE CAP! You're almost invisible! Push into a wall to slip through it!")
+    }
+
+    /**
+     * Blue Cap Rocco pushing into a wall slips through to the other side, if there's room for him there within
+     * [GHOST_WALL] tiles (he never ends up inside a wall, so he can't get stuck when the cap wears off).
+     */
+    private fun ghostThroughWall(h: Hero, wall: Boolean, dt: Float) {
+        // Which way he's pushing: the held direction (his speed is zeroed against a wall, so it can't tell).
+        val dir = if (h === leader) (if (input.right) 1 else if (input.left) -1 else 0) else if (h.vx > 0f) 1 else if (h.vx < 0f) -1 else 0
+        val edge = if (dir > 0) h.x + h.w + 1f else h.x - 1f
+        val blocked = wall || (dir != 0 && (tileOf(h.y + 1)..tileOf(h.bottom - 1)).any { ty -> Tile.solid(level[tileOf(edge), ty]) })
+        if (!blocked || dir == 0) { ghostPushT = 0f; return }
+        ghostPushT += dt
+        if (ghostPushT < GHOST_PUSH) return
+        ghostPushT = 0f
+        val maxX = level.w * TILE - h.w
+        for (k in 1..GHOST_WALL + 1) {
+            // Start counting from the wall tile itself (his edge rests a hair short of it).
+            val wallTile = tileOf(edge)
+            val nx = if (dir > 0) (wallTile + k) * TILE + 0.5f else (wallTile - k + 1) * TILE - h.w - 0.5f
+            if (nx < 0f || nx > maxX) return
+            if (camLock?.let { nx < it || nx > it + viewW - h.w } == true) return
+            if (!bodyFits(nx, h.y, h.w, h.h)) continue
+            for (i in 0 until 6) particles += Sparkle(h.cx, h.cy, (i - 2.5f) * 30f, -40f, 0xFFB8DCFF.toInt())
+            h.x = nx
+            sfx(Sound.PORTAL)
+            return
+        }
+    }
+
+    private fun bodyFits(x: Float, y: Float, w: Float, h: Float): Boolean {
+        for (tx in tileOf(x + 0.5f)..tileOf(x + w - 0.5f)) for (ty in tileOf(y + 0.5f)..tileOf(y + h - 0.5f)) {
+            if (Tile.solid(level[tx, ty]) || level[tx, ty] == Tile.LAVA) return false
+        }
+        return true
+    }
+
     fun startStar() {
         starT = STAR_TIME
         sfx(Sound.ONEUP)
@@ -4292,6 +4358,8 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
             if (!f.active || f.dying || f.removed) continue
             for (h in team) {
                 if (!f.overlaps(h)) continue
+                // Almost invisible Rocco floats right through bad guys (and they through him).
+                if (ghost && h === rocco) continue
                 val falling = h.vy > 0 && h.bottom - f.y < 10f
                 if (falling && f.stompable) {
                     f.stomp(this, h)
@@ -4480,6 +4548,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         if (invuln > 0 || starT > 0 || state != State.PLAY) return
         val l = leader
         if (metal && l === rocco) { invuln = 0.5f; sfx(Sound.BUMP); return }
+        if (ghost && l === rocco) return
         // Giant Rocco can't be hurt; a captured bad guy just pops Rocco back out.
         if (l === rocco && megaT > 0f) return
         if (l === rocco && capture != null) { releaseCapture(); invuln = 1.5f; sfx(Sound.HURT); return }
@@ -4609,6 +4678,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
     internal fun closeCraftForTest() = setState(State.PLAY)
     internal fun shopTabForTest(t: Int) { shopTab = t; homeShop = true }
     internal fun monButtonForTest(i: Int) = monButton(i)
+    internal fun monForTest(m: Mon) { mon = m }
     internal fun isQuakeLevelForTest(i: Int) = isQuakeLevel(i)
     internal fun quakeNowForTest() { quakeT = 0f }
     internal fun safeXForTest() = safeX
@@ -8527,6 +8597,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
             (if (miniT > 0) "  •  MINI ${miniT.toInt() + 1}" else "") +
             (if (tanookiT > 0) "  •  TANOOKI ${tanookiT.toInt() + 1}" else "") +
             (if (metalT > 0) "  •  METAL ${metalT.toInt() + 1}" else "") +
+            (if (ghostT > 0) "  •  BLUE CAP ${ghostT.toInt() + 1}" else "") +
             (if (wingT > 0) "  •  WINGS ${wingT.toInt() + 1}" else "") +
             (if (megaT > 0) "  •  MEGA ${megaT.toInt() + 1}" else "") +
             (if (wonderT > 0) "  •  WONDER ${wonderT.toInt() + 1}" else "") +

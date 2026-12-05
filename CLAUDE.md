@@ -316,6 +316,15 @@ copy in `teamapp/` and `teamup3d/android/`, keep them the same) is the Android s
   shown as COINS n/100 on the HUD timer line and a gold ★ under the level on the map). Tests: `CoinStarTest`.
 * Every level has a `FloatingStar` (level char `STAR_CHAR` '¤', placed by `remix`): a Super Star bobbing in the open.
   Krag Jr. (`KRAG_JR_AMBUSH` 'µ', not a `BOSS_CHARS` letter, so it's not a boss level) ambushes every 5th level (`Levels.hasKragJr`: index % 5 == 3, not boss, not underwater), about 3/5 in.
+* Mega crowns (Items.kt `CrownKind`, `Crowns.draw`, drawn in `Style.drawCostume` above `MonSize.head` so they show
+  everywhere the partner is drawn): MEGA_BLAZE red (FIRE), MEGA_HYDRO blue (WATER), MEGA_BLOOM green (LEAF). Their
+  ATTACK also fires a `CrownSpit` (`crownSpit`, goes through bad guys hitting each once, damage `monAttack + 1`).
+* Blue Cap (`BlueCapItem`, level char `BLUE_CAP_CHAR` 'ª', `startGhost`, `ghostT`/`ghost`, `GHOST_TIME` 15 s): Rocco is
+  drawn through `Ghost.of` (pale, see-through, every other pixel left out so it also looks see-through in 3D),
+  can't be hurt, foes skip him in `interact`, and `ghostThroughWall` (from `moveHero`) moves him past a wall after
+  `GHOST_PUSH` s of pushing into it, only to a spot his body fits (`bodyFits`, never inside a wall), up to `GHOST_WALL`
+  tiles. `remix` → `secretRoom` (every 3rd level, `hasSecretRoom`): a sealed 7x3 hard-block box with `SECRET_COINS`
+  inside and a Blue Cap before it; coins are topped up again so the 100 never need the room. Tests: `CrownCapTest`.
 * Metal Rocco is bright silver (`Metal.of`) and heavy: his jumps are `METAL_JUMP` (0.78) high. Cannons (`Cannon`, `BlastCannon`) are blue.
 * Coins: `TeamGame.COIN_VALUE` (2) per coin, plus a level bonus in `offerStickers`. `Voice.HERO` (Rocco) uses an Italian
   TTS voice (a man's, picked by `VoiceCast`); Rocco's lines `GO_LINES`/`OUCH_LINES`.

@@ -162,7 +162,7 @@ enum class Place(val music: Music) {
  *  '-' Wonder Flower   '\\' Talking Flower (World 13)
  *  '¥' taxi   'ø' meatball   'ç' chili pepper   '§' Chef Krag (World 14: every plain letter was already taken)
  *  '¿' power block (a Wonder power-up: every printable ASCII character is taken, so this one isn't ASCII)
- *  '¤' a Super Star floating in the open   'µ' Krag Jr. ambush in a normal level
+ *  '¤' a Super Star floating in the open   'ª' Blue Cap (next to a sealed secret room)   'µ' Krag Jr. ambush in a normal level
  */
 class LevelDef(val name: String, val place: Place, val rows: List<String>, val tip: String) {
     val w get() = rows[0].length
@@ -211,6 +211,9 @@ const val STAR_CHAR = '¤'
 /** Krag Jr. ambushing the team in the middle of a normal level. Not a [BOSS_CHARS] letter: the level still
  * ends at its flag and isn't a boss level (map, music and the boss level order stay the same). */
 const val KRAG_JR_AMBUSH = 'µ'
+
+/** The level character of a Blue Cap floating in the open. */
+const val BLUE_CAP_CHAR = 'ª'
 
 
 object Levels {
@@ -333,7 +336,42 @@ object Levels {
             if (spot != null) g[spot.second][spot.first] = STAR_CHAR
         }
         topUpCoins(g, d)
+        // Some levels hide a sealed secret room full of coins: grab the Blue Cap just before it and slip through the wall.
+        // (Added after the 100 coins, so the 100-COIN STAR never needs the secret room.)
+        // Building it can clear away a few coins, so top up again (the 10 room coins don't count).
+        if (hasSecretRoom(index, d) && secretRoom(g, d)) topUpCoins(g, d, COINS_PER_LEVEL + SECRET_COINS)
         return LevelDef(d.name, d.place, g.map { String(it) }, d.tip)
+    }
+
+    /** Every third level (not boss levels or underwater ones) has a Blue Cap and a secret room. */
+    fun hasSecretRoom(index: Int, d: LevelDef) = index % 3 == 2 && !d.isBossLevel && d.shoreX < 0
+
+    /**
+     * A sealed box of hard blocks (7 wide, 3 tall, so you can still jump over it) on flat ground about halfway
+     * through the level, with 10 coins inside, and a Blue Cap floating a few steps before it.
+     */
+    /** Coins inside a secret room. */
+    const val SECRET_COINS = 10
+
+    private fun secretRoom(g: List<CharArray>, d: LevelDef): Boolean {
+        val w = g[0].size
+        val end = (0 until w).firstOrNull { x -> (0 until ROWS).any { g[it][x] == 'F' } } ?: w
+        val start = (0 until w).firstOrNull { x -> (0 until ROWS).any { g[it][x] == '@' } } ?: 0
+        // Try about halfway in first, then further back toward the start.
+        val xs = ((w / 2 until minOf(end, w) - 10) + (w / 2 - 1 downTo start + 12))
+        for (x in xs) {
+            val gy = (5 until ROWS).firstOrNull { y -> g[y][x] in GROUND_CHARS } ?: continue
+            // Flat ground under the room and the cap, open air above (bad guys and coins can move), nothing else there.
+            val ok = (x - 5..x + 8).all { cx -> g[gy][cx] in GROUND_CHARS && (gy - 4 until gy).all { g[it][cx] in ".cgkwbHAvp" } }
+            if (!ok) continue
+            for (cx in x - 5..x + 8) for (y in gy - 4 until gy) g[y][cx] = '.'
+            for (cx in x + 1..x + 7) g[gy - 3][cx] = 'X'
+            for (y in gy - 2 until gy) { g[y][x + 1] = 'X'; g[y][x + 7] = 'X' }
+            for (cx in x + 2..x + 6) for (y in gy - 2 until gy) g[y][cx] = 'c'
+            g[gy - 2][x - 3] = BLUE_CAP_CHAR
+            return true
+        }
+        return false
     }
 
     /** Coins every level holds: get them all for a 100-COIN STAR. */
@@ -347,10 +385,10 @@ object Levels {
      * in little rows just above the ground (where you can grab them by walking or with a hop), spread
      * evenly along the level. Levels that already have more keep them all.
      */
-    private fun topUpCoins(g: List<CharArray>, d: LevelDef) {
+    private fun topUpCoins(g: List<CharArray>, d: LevelDef, target: Int = COINS_PER_LEVEL) {
         val w = g[0].size
         var have = g.sumOf { r -> r.count { it == 'c' } }
-        if (have >= COINS_PER_LEVEL) return
+        if (have >= target) return
         val start = (0 until w).firstOrNull { x -> (0 until ROWS).any { g[it][x] == '@' } } ?: 0
         val end = (0 until w).firstOrNull { x -> (0 until ROWS).any { g[it][x] == 'F' } } ?: w
         fun free(x: Int, y: Int) = y in 0 until ROWS && x in 0 until w && g[y][x] == '.'
@@ -365,7 +403,7 @@ object Levels {
             }
         }
         for (spots in layers) {
-            val need = COINS_PER_LEVEL - have
+            val need = target - have
             if (need <= 0) return
             if (spots.isEmpty()) continue
             if (spots.size <= need) {

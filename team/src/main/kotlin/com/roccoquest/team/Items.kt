@@ -3,6 +3,7 @@ package com.roccoquest.team
 import com.roccoquest.game.Body
 import com.roccoquest.game.Gfx
 import com.roccoquest.game.Sound
+import com.roccoquest.game.Sprite
 import com.roccoquest.game.Sprites
 import com.roccoquest.game.TILE
 import com.roccoquest.game.argb
@@ -683,5 +684,126 @@ class Tongue(x: Float, y: Float, private val dir: Int, private val len: Float) :
         val x0 = if (dir > 0) x + ox else x + ox - reach
         gfx.rect(x0, y, reach, 3f, 0xFFFF5A7A.toInt())
         gfx.oval(if (dir > 0) x + ox + reach - 3 else x + ox - reach - 3, y - 1.5f, 6f, 6f, 0xFFFF5A7A.toInt())
+    }
+}
+
+// ============================================================================ Mega crowns
+
+/** What a Mega Pokemon's crown spits: flame from the red crown, water from the blue one, leaves from the green one. */
+enum class CrownKind(val crown: Int, val gem: Int) {
+    FIRE(0xFFE0281E.toInt(), 0xFFFFD21F.toInt()),
+    WATER(0xFF2A7AF0.toInt(), 0xFFB8F0FF.toInt()),
+    LEAF(0xFF2EB84A.toInt(), 0xFFFFE14D.toInt());
+
+    companion object {
+        /** The crown a Mega Pokemon wears, or null for everyone else. */
+        fun of(m: Mon) = when (m) {
+            Mon.MEGA_BLAZE -> FIRE
+            Mon.MEGA_HYDRO -> WATER
+            Mon.MEGA_BLOOM -> LEAF
+            else -> null
+        }
+    }
+}
+
+object Crowns {
+    /** A little three-point crown sitting on top of a head, its middle at [cx] and bottom at [bottom]. */
+    fun draw(gfx: Gfx, kind: CrownKind, cx: Float, bottom: Float, t: Float) {
+        val w = 12f
+        val l = cx - w / 2
+        gfx.poly(
+            floatArrayOf(l, l, l + 3f, l + 6f, l + 9f, l + 12f, l + 12f),
+            floatArrayOf(bottom, bottom - 7f, bottom - 4f, bottom - 9f, bottom - 4f, bottom - 7f, bottom),
+            kind.crown,
+        )
+        gfx.rect(l, bottom - 2.5f, w, 2.5f, kind.gem)
+        gfx.oval(cx - 1.5f, bottom - 6.5f, 3f, 3f, kind.gem)
+        // A twinkle that runs along the crown.
+        val k = (t * 0.8f) % 1f
+        if (k < 0.3f) gfx.rect(l + k / 0.3f * w - 0.5f, bottom - 6f, 1f, 3f, 0xCCFFFFFF.toInt())
+    }
+}
+
+/** A stream shot out of a Mega Pokemon's crown: flame, a water jet or a whirl of leaves. */
+class CrownSpit(x: Float, y: Float, private val dir: Int, val kind: CrownKind, private val damage: Int) : Thing(x, y, 10f, 8f) {
+    private var t = 0f
+    private val hit = HashSet<Foe>()
+    init { active = true; vx = dir * 260f; vy = if (kind == CrownKind.WATER) -40f else 0f }
+
+    override fun update(g: TeamGame, dt: Float) {
+        t += dt
+        // Water arcs down a little; leaves flutter; fire goes straight.
+        if (kind == CrownKind.WATER) vy += 260f * dt
+        y += (vy + (if (kind == CrownKind.LEAF) sin(t * 18f) * 60f else 0f)) * dt
+        if (g.level.moveX(this, vx * dt) || t > 0.7f || g.level.solidAt(cx, cy)) { removed = true; g.puff(cx, cy); return }
+        // It goes through bad guys (hitting each once), so a crown can knock out a whole row.
+        for (f in g.foes) if (!f.dying && f.active && f !in hit && f.overlaps(this)) {
+            hit += f
+            f.hit(g, damage)
+            if (kind == CrownKind.WATER) f.vx += dir * 60f
+        }
+    }
+
+    override fun draw(g: TeamGame, gfx: Gfx, ox: Float) {
+        val px = x + ox
+        when (kind) {
+            CrownKind.FIRE -> {
+                val s = 1f + sin(t * 30f) * 0.15f
+                gfx.oval(px - 1, y - 1, 12f * s, 10f * s, 0xAAFF5A1E.toInt())
+                gfx.oval(px + 1, y + 1, 8f, 6f, 0xFFFFA020.toInt())
+                gfx.oval(px + 3, y + 2.5f, 4f, 3f, 0xFFFFF27A.toInt())
+            }
+            CrownKind.WATER -> {
+                gfx.oval(px - 1, y, 12f, 8f, 0x995AB8FF.toInt())
+                gfx.oval(px + 1, y + 1, 8f, 6f, 0xFF2A8AF0.toInt())
+                gfx.oval(px + 2, y + 2, 3f, 2f, 0xFFFFFFFF.toInt())
+            }
+            CrownKind.LEAF -> for (k in 0 until 2) {
+                val a = t * 14f + k * 3.1f
+                gfx.oval(px + 1 + kotlin.math.cos(a) * 3f, y + 1 + sin(a) * 2f, 7f, 4f, if (k == 0) 0xFF2EB84A.toInt() else 0xFF7AD85A.toInt())
+            }
+        }
+    }
+}
+
+// ============================================================================ Blue Cap
+
+/** The Blue Cap: Rocco goes see-through. Nothing can hurt him, and he can slip right through walls. */
+class BlueCapItem(x: Float, y: Float, popOut: Boolean = true) : Pickup(x, y, false) {
+    init { if (!popOut) { vx = 0f; vy = 0f } }
+    override fun update(g: TeamGame, dt: Float) { if (vx == 0f && vy == 0f) t += dt else super.update(g, dt) }
+    override fun collect(g: TeamGame) = g.startGhost()
+    override fun draw(g: TeamGame, gfx: Gfx, ox: Float) {
+        val px = x + ox
+        val py = y + sin(t * 3f) * 1.5f
+        // A blue cap with a white brim and a little white swirl, shimmering in and out.
+        val a = 170 + (sin(t * 4f) * 70f).toInt()
+        gfx.oval(px - 1, py + 1, 14f, 10f, argb(a, 0x1A4AB8))
+        gfx.oval(px, py + 1, 12f, 8f, argb(a, 0x3A8AF8))
+        gfx.rect(px - 2, py + 8, 16f, 3f, argb(a, 0xE8F4FF))
+        gfx.oval(px + 4, py + 3, 4f, 4f, argb(a, 0xFFFFFF))
+        gfx.oval(px + 5, py + 4, 2f, 2f, argb(a, 0x3A8AF8))
+    }
+}
+
+object Ghost {
+    private val cache = HashMap<Sprite, Sprite>()
+
+    /**
+     * An almost invisible copy of a sprite: pale icy blue, see-through, with every other pixel left out, so you can
+     * see the level behind him (the gaps also make it look see-through in the 3D game, which draws pixels solid).
+     */
+    fun of(s: Sprite): Sprite = cache.getOrPut(s) {
+        Sprite(s.w, s.h, IntArray(s.pixels.size) { i ->
+            val c = s.pixels[i]
+            val a = (c ushr 24) and 255
+            val x = i % s.w
+            val y = i / s.w
+            if (a == 0 || (x + y) % 2 == 1) 0 else {
+                val lum = (((c shr 16) and 255) * 0.3f + ((c shr 8) and 255) * 0.59f + (c and 255) * 0.11f)
+                val v = (170f + lum * 0.3f).toInt().coerceIn(150, 245)
+                argb(a * 3 / 5, ((v - 30) shl 16) or ((v - 5) shl 8) or 255)
+            }
+        })
     }
 }

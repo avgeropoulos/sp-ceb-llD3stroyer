@@ -150,8 +150,10 @@ object Style {
 
     /** The costume on the Pokemon partner (drawn over the Pokemon at [cx], feet at [bottom]). */
     fun drawCostume(gfx: Gfx, m: Mon, cx: Float, bottom: Float, facing: Int, t: Float, costume: MonCostume? = monCostume) {
-        val c = costume ?: return
         val (top, hx, w) = MonSize.head(m)
+        // Mega Pokemon wear a crown on top of their head: red (it spits flame), blue (water) or green (leaves).
+        CrownKind.of(m)?.let { Crowns.draw(gfx, it, cx + hx * facing, bottom - top - (if (costume != null) 6f else 0f) + 2f, t) }
+        val c = costume ?: return
         val x = cx + hx * facing
         val y = bottom - top
         if (c.hat == HatKind.SUNGLASSES) hat(gfx, c.hat, x + facing * 1f, y + w * 0.22f, w * 0.8f, facing, t)

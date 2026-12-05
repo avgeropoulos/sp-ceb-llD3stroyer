@@ -463,7 +463,8 @@ class Hero(val who: Who, x: Float, y: Float) :
                 // Metal Rocco is all shiny silver.
                 fun rs(f: Int): Sprite {
                     val s = if (g.power == Power.DRILL) Outline.of(PowerArt.drillRocco(f, drillPhase)) else TeamArt.rocco(g.power, f)
-                    return if (g.metal) Metal.of(s) else s
+                    // Blue Cap Rocco is almost invisible.
+                    return if (g.ghost) Ghost.of(s) else if (g.metal) Metal.of(s) else s
                 }
                 // The Wonder power-up pictures are bigger than Rocco (a wide elephant, a drill on top): [PowerArt.box]
                 // keeps his body in the usual spot and lets the extra spill over.
