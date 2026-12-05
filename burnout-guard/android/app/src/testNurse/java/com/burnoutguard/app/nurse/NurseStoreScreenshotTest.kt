@@ -1,46 +1,53 @@
 package com.burnoutguard.app.nurse
 
-import com.burnoutguard.app.STORE_SCREENSHOT_HOUR
-import com.burnoutguard.app.StoreSamples
-import com.burnoutguard.app.StoreScreenshotTest
-import com.burnoutguard.app.WidgetPreviewScreenshotTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
+import com.burnoutguard.app.DayChoice
+import com.burnoutguard.app.STORE_SCREENSHOT_HOUR
+import com.burnoutguard.app.StoreSamples
+import com.burnoutguard.app.StoreScreenshotTest
+import com.burnoutguard.app.WidgetPreviewScreenshotTest
 import com.burnoutguard.app.ui.screens.BurnoutMapScreen
 import com.burnoutguard.app.ui.screens.CalmMatchScreen
+import com.burnoutguard.app.ui.screens.FindingsScreen
+import com.burnoutguard.app.ui.screens.InsightsPage
+import com.burnoutguard.app.ui.screens.InsightsTabScreen
+import com.burnoutguard.app.ui.screens.LearnTabScreen
+import com.burnoutguard.app.ui.screens.MyPlanScreen
+import com.burnoutguard.app.ui.screens.PaywallScreen
+import com.burnoutguard.app.ui.screens.ProjectionDetailsScreen
 import com.burnoutguard.app.ui.screens.ResearchChartsScreen
+import com.burnoutguard.app.ui.screens.SleepTabScreen
+import com.burnoutguard.app.ui.screens.SnapshotScreen
+import com.burnoutguard.app.ui.screens.TodayScreen
+import com.burnoutguard.app.ui.screens.WeekReviewScreen
+import com.burnoutguard.app.ui.screens.WhatHelpsScreen
+import com.burnoutguard.app.ui.screens.WhatIfScreen
+import com.burnoutguard.app.ui.screens.shiftsLately
+import com.burnoutguard.core.BodySignal
 import com.burnoutguard.core.BreakAccess
 import com.burnoutguard.core.CareSetting
+import com.burnoutguard.core.CheckIn
+import com.burnoutguard.core.DayKey
+import com.burnoutguard.core.MatchGame
+import com.burnoutguard.core.NudgeAction
+import com.burnoutguard.core.NudgeEngine
 import com.burnoutguard.core.NurseMap
 import com.burnoutguard.core.NurseMapPlan
 import com.burnoutguard.core.NurseMapRecord
-import com.burnoutguard.core.WorkChange
 import com.burnoutguard.core.NurseMapResult
 import com.burnoutguard.core.NurseProfile
 import com.burnoutguard.core.NurseSex
-import com.burnoutguard.app.ui.screens.TodayScreen
-import com.burnoutguard.app.ui.screens.WhatHelpsScreen
-import com.burnoutguard.app.ui.screens.PaywallScreen
-import com.burnoutguard.app.ui.screens.ShiftSleepScreen
-import com.burnoutguard.app.ui.screens.SnapshotScreen
-import com.burnoutguard.core.ShiftSleepKind
-import com.burnoutguard.core.ShiftSleepSettings
-import java.time.ZoneId
-import java.time.ZonedDateTime
-import com.burnoutguard.core.MatchGame
-import com.burnoutguard.core.BodySignal
-import com.burnoutguard.core.CheckIn
-import com.burnoutguard.core.DayKey
-import com.burnoutguard.core.NudgeAction
-import com.burnoutguard.core.NudgeEngine
 import com.burnoutguard.core.Outlook
 import com.burnoutguard.core.OutlookEngine
 import com.burnoutguard.core.ShiftLength
+import com.burnoutguard.core.ShiftSleepKind
+import com.burnoutguard.core.ShiftSleepSettings
 import com.burnoutguard.core.ShiftType
 import com.burnoutguard.core.TrendAnalyzer
 import com.burnoutguard.core.TrendPattern
@@ -48,14 +55,19 @@ import com.burnoutguard.core.WeekReview
 import com.burnoutguard.core.WhatIf
 import com.burnoutguard.core.WhatIfEngine
 import com.burnoutguard.core.WhatIfKind
+import com.burnoutguard.core.WorkChange
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.annotation.Config
 
 /**
- * Nurse Burnout Guard's Google Play screenshots: the same six screens as Burnout
- * Guard's, drawn with the nurse flavor's resources and content, into
- * android/store/screenshots/nurse (the build sets storeScreenshotDir for the nurse tests).
+ * Nurse Burnout Guard's Google Play screenshots (docs/NURSE-NAV.md §7), drawn with the nurse
+ * flavor's resources and sample data into android/store/screenshots/nurse (the build sets
+ * storeScreenshotDir for the nurse tests): the five tabs, the full map in portrait and in
+ * landscape, Today and My plan in the dark theme, then the screens they lead to.
  */
 class NurseStoreScreenshotTest : StoreScreenshotTest() {
     override val data: StoreSamples get() = NurseStoreSampleData
@@ -76,14 +88,156 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
         assertTrue(data.lunch is WhatIf.Ready)
     }
 
-    /** Today, scrolled to the "Unwind for a minute" card. */
+    // -----------------------------------------------------------------------------------------
+    // The five tabs
+    // -----------------------------------------------------------------------------------------
+
+    /** Today: the greeting, today's check-in and nudge, your next step and the quick tiles. */
     @Test
-    fun unwind() = shoot(
-        "7-unwind",
-        tab = 0,
-        // Framed as before the burnout map card was added below it.
-        prepare = { scrollToTop("Unwind for a minute", 935f) },
+    override fun today() = shoot("1-today", tab = 0) { NurseToday() }
+
+    /** My plan: where you are, then the plan. */
+    @Test
+    fun myPlan() = shoot("2-my-plan", tab = 1) { NursePlan() }
+
+    /** Sleep: tonight's night shift, 19:00 to 07:00, 30 minutes from home. */
+    @Test
+    fun sleep() = shoot("3-sleep", tab = 2) {
+        SleepTabScreen(
+            saved = NurseHookSamples.nightShift, latestShift = null, hasAccess = true, onChange = { emptyMap() },
+            onOpenSource = {}, onSeePlans = {}, onOpenSettings = {},
+            lately = shiftsLately(data.checkIns, data.today), now = NurseHookSamples.now,
+        )
+    }
+
+    /** Insights, Trends: the week in review and the strain chart. */
+    @Test
+    override fun trends() = shoot("4-insights", tab = 3) { Insights(InsightsPage.TRENDS) }
+
+    /** Learn: good news, hard truths, the research charts and the library. */
+    @Test
+    override fun library() = shoot("5-learn", tab = 4) {
+        LearnTabScreen(
+            onOpenSettings = {}, onOpenGoodNews = {}, onOpenHardTruths = {}, onOpenResearch = {},
+            onOpenArticle = {}, onOpenSource = {}, onOpenWhatHelps = {}, onOpenShiftSleep = {},
+        )
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // The map, portrait and landscape
+    // -----------------------------------------------------------------------------------------
+
+    /** The full map, scrolled to the square plot with its corner labels and the trail of six earlier results. */
+    @Test
+    fun burnoutMap() = shoot("6-burnout-map", prepare = { scrollToTop("Your score is", 175f, contentDescription = true) }) {
+        BurnoutMapScreen(BurnoutMapSamples.record, onRetake = {}, onOpenStep = {}, onHowItWorks = {}, onBack = {})
+    }
+
+    /** The full map on a phone on its side: never stretched, the dot on screen. */
+    @Test
+    @Config(qualifiers = "en-rUS-w900dp-h420dp-land-400dpi")
+    fun burnoutMapLandscape() = shoot(
+        "7-burnout-map-landscape",
+        width = 2250,
+        height = 1050,
+        prepare = { scrollToTop("How you feel:", 130f, contentDescription = true) },
     ) {
+        BurnoutMapScreen(BurnoutMapSamples.record, onRetake = {}, onOpenStep = {}, onHowItWorks = {}, onBack = {})
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // Dark theme
+    // -----------------------------------------------------------------------------------------
+
+    /** Today in the dark theme, scrolled to "Your next step" and the quick tiles. */
+    @Test
+    fun todayDark() = shoot("8-today-dark", tab = 0, dark = true, prepare = { scrollToTop("Your next step", 60f) }) { NurseToday() }
+
+    @Test
+    fun myPlanDark() = shoot("9-my-plan-dark", tab = 1, dark = true) { NursePlan() }
+
+    // -----------------------------------------------------------------------------------------
+    // Where the tabs lead
+    // -----------------------------------------------------------------------------------------
+
+    /** Insights, Outlook: the week ahead. */
+    @Test
+    override fun outlook() = shoot("10-insights-outlook", tab = 3) { Insights(InsightsPage.OUTLOOK) }
+
+    @Test
+    override fun whatIfLunch() = shoot("11-what-if-lunch") {
+        WhatIfScreen(
+            kind = WhatIfKind.LUNCH, result = data.lunch, choice = DayChoice(),
+            onCurrentChange = {}, onTargetChange = { _, _ -> }, onOpenSource = {}, onBack = {},
+        )
+    }
+
+    @Test
+    override fun weekReview() = shoot("12-week-review") { WeekReviewScreen(data.weekReview, onBack = {}) }
+
+    /** Calm match mid-game: two pairs found and one card turned over. */
+    @Test
+    fun calmMatch() {
+        val deck = MatchGame(CALM_MATCH_SEED).symbols
+        fun flip(index: Int) = compose.onNodeWithContentDescription("Card ${index + 1}, face down").performClick()
+        shoot(
+            "13-calm-match",
+            prepare = {
+                for (pair in listOf(1, 4)) deck.indices.filter { deck[it] == pair }.forEach(::flip)
+                flip(deck.indexOfFirst { it == 2 })
+            },
+        ) {
+            CalmMatchScreen(onClose = {}, newSeed = { CALM_MATCH_SEED }, reduceMotion = true)
+        }
+    }
+
+    /** "What the research shows": the staffing curve and the start of the forest plot. */
+    @Test
+    fun researchCharts() = shoot("14-research-charts", prepare = { scrollToTop("Every extra patient adds up", 170f) }) {
+        ResearchChartsScreen(onBack = {})
+    }
+
+    /** Learn's "Good news" tile: the first finding cards. */
+    @Test
+    fun goodNews() = shoot("15-good-news") { FindingsScreen(good = true, onBack = {}) }
+
+    /** Learn's "Hard truths" tile, with the 2019 to 2021 comparison. */
+    @Test
+    fun hardTruths() = shoot("16-hard-truths") { FindingsScreen(good = false, onBack = {}) }
+
+    /** My plan's "See details": the sample nurse planning 5 practice days, better breaks, shorter shifts and a 40-hour week. */
+    @Test
+    fun whereYouCouldBe() = shoot("17-where-you-could-be") {
+        val record = BurnoutMapSamples.record.copy(plan = NurseMapPlan(5, listOf(WorkChange.BREAKS, WorkChange.SHIFT, WorkChange.HOURS)))
+        ProjectionDetailsScreen(record, onBack = {})
+    }
+
+    /** "What helps you most": the sample nurse's ranked list, with better breaks already in the plan. */
+    @Test
+    fun whatHelps() = shoot("18-what-helps") {
+        val record = BurnoutMapSamples.record.copy(plan = NurseMapPlan(3, listOf(WorkChange.BREAKS)))
+        WhatHelpsScreen(record, onBack = {})
+    }
+
+    /** The free burnout snapshot: the sample nurse's first map result, before the paywall. */
+    @Test
+    fun snapshot() = shoot("19-snapshot") {
+        SnapshotScreen(NurseHookSamples.firstResult, today = data.today, onStartPlan = {}, onNotNow = {})
+    }
+
+    /** The personal paywall: "Your 12-week plan is ready", from the sample nurse's map and plan. */
+    @Test
+    fun yourPlanPaywall() = shoot("20-your-plan-paywall") {
+        PaywallScreen(
+            plans = emptyList(), isPurchasing = false, errorMessage = null, showDebugBypass = false,
+            onPurchase = {}, onReload = {}, onRestore = {}, onOpenTerms = {}, onOpenPrivacy = {},
+            onDebugBypass = {}, onDismissError = {},
+            nurseMap = NurseHookSamples.firstResult, today = data.today,
+        )
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun NurseToday() {
         val data = this.data
         TodayScreen(
             today = data.today,
@@ -97,106 +251,34 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
             onStartBreathing = {},
             onScheduleLunch = { true },
             onScheduleBreak = { null },
-            // A fixed time of day, so the nurse app's header art is the same on every run.
+            // A fixed time of day, so the greeting is the same on every run.
             hour = STORE_SCREENSHOT_HOUR,
+            burnoutMap = BurnoutMapSamples.record,
         )
     }
 
-    /** Calm match mid-game: two pairs found and one card turned over. */
-    @Test
-    fun calmMatch() {
-        val deck = MatchGame(CALM_MATCH_SEED).symbols
-        fun flip(index: Int) = compose.onNodeWithContentDescription("Card ${index + 1}, face down").performClick()
-        shoot(
-            "8-calm-match",
-            prepare = {
-                for (pair in listOf(1, 4)) deck.indices.filter { deck[it] == pair }.forEach(::flip)
-                flip(deck.indexOfFirst { it == 2 })
-            },
-        ) {
-            CalmMatchScreen(onClose = {}, newSeed = { CALM_MATCH_SEED }, reduceMotion = true)
-        }
+    @androidx.compose.runtime.Composable
+    private fun NursePlan() {
+        MyPlanScreen(BurnoutMapSamples.record, today = data.today, onOpenSettings = {}, onStart = {}, onOpenStep = {})
     }
 
-    /** The burnout map: a hospital nurse's latest result, with a trail of six earlier ones. */
-    @Test
-    fun burnoutMap() = shoot("9-burnout-map", prepare = { scrollToTop("Your burnout map", 75f, fromBottom = true) }) {
-        BurnoutMapScreen(BurnoutMapSamples.record, onRetake = {}, onOpenStep = {}, onHowItWorks = {}, onBack = {})
-    }
-
-    /** "What the research shows": the staffing curve and the start of the forest plot. */
-    @Test
-    fun researchCharts() = shoot(
-        "10-research-charts",
-        prepare = { scrollToTop("Every extra patient adds up", 170f) },
-    ) {
-        ResearchChartsScreen(onBack = {})
-    }
-
-    /** Good news from the research: the first finding cards. */
-    @Test
-    fun goodNews() = shoot("11-good-news", prepare = { scrollToTop("It gets lighter with experience", 640f) }) {
-        ResearchChartsScreen(onBack = {})
-    }
-
-    /** Hard truths from the research, with the 2019 to 2021 comparison. */
-    @Test
-    fun hardTruths() = shoot(
-        "12-hard-truths",
-        prepare = {
-            compose.onNodeWithText("Hard truths").performClick()
-            compose.waitForIdle()
-            scrollToTop("About half of US nurses felt burned out often in 2021", 640f)
-        },
-    ) {
-        ResearchChartsScreen(onBack = {})
-    }
-
-    /** "Where you could be": the sample nurse planning 5 practice days, better breaks, shorter shifts and a 40-hour week. */
-    @Test
-    fun whereYouCouldBe() = shoot("13-where-you-could-be", prepare = { scrollToTop("Where you could be", 120f) }) {
-        val record = BurnoutMapSamples.record.copy(plan = NurseMapPlan(5, listOf(WorkChange.BREAKS, WorkChange.SHIFT, WorkChange.HOURS)))
-        BurnoutMapScreen(record, onRetake = {}, onOpenStep = {}, onHowItWorks = {}, onBack = {})
-    }
-
-    /** "What helps you most": the sample nurse's ranked list, with better breaks already in the plan. */
-    @Test
-    fun whatHelps() = shoot("14-what-helps") {
-        val record = BurnoutMapSamples.record.copy(plan = NurseMapPlan(3, listOf(WorkChange.BREAKS)))
-        WhatHelpsScreen(record, onBack = {})
-    }
-
-    /** The free burnout snapshot: the sample nurse's first map result, before the paywall. */
-    @Test
-    fun snapshot() = shoot("15-snapshot") {
-        SnapshotScreen(NurseHookSamples.firstResult, today = data.today, onStartPlan = {}, onNotNow = {})
-    }
-
-    /** The personal paywall: "Your 12-week plan is ready", from the sample nurse's map and plan. */
-    @Test
-    fun yourPlanPaywall() = shoot("16-your-plan-paywall") {
-        PaywallScreen(
-            plans = emptyList(), isPurchasing = false, errorMessage = null, showDebugBypass = false,
-            onPurchase = {}, onReload = {}, onRestore = {}, onOpenTerms = {}, onOpenPrivacy = {},
-            onDebugBypass = {}, onDismissError = {},
-            nurseMap = NurseHookSamples.firstResult, today = data.today,
-        )
-    }
-
-    /** The shift sleep planner: a night shift, 19:00 to 07:00, with a 30-minute commute. */
-    @Test
-    fun shiftSleep() = shoot("17-shift-sleep", prepare = { scrollToTop("Sleep 8:00 AM to 3:00 PM. Last caffeine 2:00 AM.", 170f) }) {
-        ShiftSleepScreen(
-            saved = NurseHookSamples.nightShift, latestShift = null, onChange = { emptyMap() },
-            onOpenSource = {}, onBack = {}, now = NurseHookSamples.now,
+    @androidx.compose.runtime.Composable
+    private fun Insights(page: InsightsPage) {
+        val data = this.data
+        InsightsTabScreen(
+            page = page, onPage = {}, onOpenSettings = {},
+            checkIns = data.checkIns, today = data.today, report = data.report, weekReview = data.weekReview,
+            onOpenWeekReview = {}, outlook = data.outlook, savedField = "Nursing",
+            onHowItWorks = {}, onOpenWhatIf = {}, onOpenSource = {},
         )
     }
 
     /** Scrolls the screen so [text] sits [margin] px below the top of the window. */
-    private fun scrollToTop(text: String, margin: Float, fromBottom: Boolean = false) {
-        compose.onNodeWithText(text).performScrollTo()
+    private fun scrollToTop(text: String, margin: Float, fromBottom: Boolean = false, contentDescription: Boolean = false) {
+        val node = { if (contentDescription) compose.onNodeWithContentDescription(text, substring = true) else compose.onNodeWithText(text) }
+        node().performScrollTo()
         compose.waitForIdle()
-        val bounds = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+        val bounds = node().fetchSemanticsNode().boundsInRoot
         val top = if (fromBottom) bounds.bottom else bounds.top
         compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, top - margin) }
     }

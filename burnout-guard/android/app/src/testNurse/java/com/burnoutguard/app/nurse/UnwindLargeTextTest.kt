@@ -26,7 +26,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.burnoutguard.app.ui.screens.BreathingGardenScreen
 import com.burnoutguard.app.ui.screens.BubblePopScreen
 import com.burnoutguard.app.ui.screens.CalmMatchScreen
-import com.burnoutguard.app.ui.screens.TodayScreen
+import com.burnoutguard.app.ui.screens.UnwindPickerScreen
 import com.burnoutguard.app.ui.theme.BurnoutGuardTheme
 import com.burnoutguard.core.MatchGame
 import java.io.File
@@ -106,17 +106,10 @@ class UnwindLargeTextTest {
         other.left >= left - 1 && other.top >= top - 1 && other.right <= right + 1 && other.bottom <= bottom + 1
 
     @Test
-    fun todayCard() {
-        show {
-            TodayScreen(
-                today = NurseStoreSampleData.today, checkIn = NurseStoreSampleData.checkIns.last(),
-                nudge = NurseStoreSampleData.nudge, streak = 5, outlook = NurseStoreSampleData.outlook,
-                errorMessage = null, onDismissError = {}, onStartCheckIn = {}, onStartBreathing = {},
-                onScheduleLunch = { true },
-            )
-        }
+    fun unwindCard() {
+        show { UnwindPickerScreen(onOpen = {}, onBack = {}) }
         compose.onNodeWithText("Breathing garden").performScrollTo()
-        check("today-unwind", scrolls = true)
+        check("unwind-card", scrolls = true)
     }
 
     @Test

@@ -103,7 +103,8 @@ fun PaywallScreen(
     val trial = selected?.hasFreeTrial ?: plans.isEmpty()
 
     AppScreen(title = null, onBack = onBack) {
-        DecorativeIcon(R.drawable.ic_shield, Modifier.padding(top = 24.dp).size(44.dp))
+        // Nurse Burnout Guard: a heart with a heartbeat line; Burnout Guard keeps its shield.
+        DecorativeIcon(if (nurse) R.drawable.ic_heart_pulse else R.drawable.ic_shield, Modifier.padding(top = 24.dp).size(44.dp))
         if (projection != null) {
             PersonalHeader(nurseMap, projection, today)
         } else {

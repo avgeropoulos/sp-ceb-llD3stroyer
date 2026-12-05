@@ -77,8 +77,22 @@ fun LibraryScreen(
     /** Nurse Burnout Guard: "Plan sleep around your next shift", in the "Shifts and staffing" card. */
     onOpenShiftSleep: (() -> Unit)? = null,
 ) {
-    val context = EvidenceLibrary.tagged("context")
     AppScreen(title = stringResource(R.string.tab_library)) {
+        LibraryContent(onOpenArticle, onOpenSource, onOpenResearch, onOpenWhatHelps, onOpenShiftSleep)
+    }
+}
+
+/** The Library screen without its title (Nurse Burnout Guard shows it under Learn). */
+@Composable
+fun LibraryContent(
+    onOpenArticle: (String) -> Unit,
+    onOpenSource: (String) -> Unit,
+    onOpenResearch: (() -> Unit)? = null,
+    onOpenWhatHelps: (() -> Unit)? = null,
+    onOpenShiftSleep: (() -> Unit)? = null,
+) {
+    val context = EvidenceLibrary.tagged("context")
+    run {
         SectionTitle(stringResource(R.string.library_by_numbers))
         TOPIC_ORDER.forEach { (topic, heading) ->
             val entries = context.filter { it.topic == topic }
@@ -88,7 +102,7 @@ fun LibraryScreen(
                         stringResource(heading),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = Burnout.colors.accent,
+                        color = Burnout.currentSection?.ink ?: Burnout.colors.accent,
                     )
                     EvidenceList(entries, onOpenSource)
                     if (topic == EvidenceTopic.SHIFTS && onOpenShiftSleep != null) {

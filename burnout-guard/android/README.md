@@ -109,10 +109,16 @@ suffix.
   They are drawn by `StoreScreenshotTest` every time the app tests run, so they
   follow the current screens. Upload them as phone screenshots on the main
   store listing in Play Console. Nurse Burnout Guard's are in
-  `store/screenshots/nurse/` (the same six names, nurse sample data with shift
-  answers, plus `7-unwind.png`, the Unwind card on Today, and
-  `8-calm-match.png`, Calm match mid-game), drawn by `NurseStoreScreenshotTest`
-  when the nurse tests run; upload those to the Nurse Burnout Guard listing. (`store/widget-preview-light.png` and
+  `store/screenshots/nurse/` (nurse sample data with shift answers, for the
+  layout in docs/NURSE-NAV.md): `1-today.png`, `2-my-plan.png`, `3-sleep.png`,
+  `4-insights.png`, `5-learn.png`, `6-burnout-map.png`,
+  `7-burnout-map-landscape.png` (2250 x 1050, a phone on its side),
+  `8-today-dark.png` and `9-my-plan-dark.png`, then `10-` to `20-` for the
+  screens the tabs lead to (Outlook, What if, week in review, Calm match, the
+  research charts and findings, Where you could be, What helps, the snapshot and
+  the personal paywall). They are drawn by `NurseStoreScreenshotTest` when the
+  nurse tests run; Google Play takes up to 8 phone screenshots, so upload 1 to 8
+  (the landscape one is for a look, or a tablet listing). (`store/widget-preview-light.png` and
   `-dark.png`, and `widget-preview-nurse-*.png` for the nurse app, show the widget
   as the widget picker does; they are not store screenshots.)
 - **Release signing.** When the environment variables

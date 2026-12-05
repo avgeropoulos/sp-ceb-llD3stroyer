@@ -25,6 +25,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.burnoutguard.app.ui.screens.BurnoutMapScreen
 import com.burnoutguard.app.ui.screens.LibraryScreen
+import com.burnoutguard.app.ui.screens.MyPlanScreen
 import com.burnoutguard.app.ui.screens.ResearchCharts
 import com.burnoutguard.app.ui.screens.TodayScreen
 import com.burnoutguard.app.ui.screens.WhatHelpsScreen
@@ -231,25 +232,22 @@ class WhatHelpsTest {
     }
 
     @Test
-    fun todayCardShowsTheTopTwoBelowTheMapCardAndOpensTheScreen() {
-        val items = WhatHelps.rank(profile).take(2)
+    fun myPlanShowsTheTopThreeBelowThePlanAndSeeAllOpensTheScreen() {
+        val items = WhatHelps.rank(profile).take(3)
         opensWhatHelps({ open ->
-            TodayScreen(
-                today = NurseStoreSampleData.today, checkIn = null, nudge = null, streak = 0, outlook = Outlook.NeedMoreData(0, 14, 14),
-                errorMessage = null, onDismissError = {}, onStartCheckIn = {}, onStartBreathing = {}, onScheduleLunch = { false },
-                burnoutMap = record, onOpenWhatHelps = open,
-            )
+            MyPlanScreen(record, today = NurseStoreSampleData.today, onOpenSettings = {}, onStart = {}, onOpenStep = {}, onSeeAllHelps = open)
         }) {
-            val map = top("Where am I on the burnout map?")
-            val card = top("What helps you most")
-            val finding = top("See all findings")
-            assertTrue("map $map card $card finding $finding", card > map && card < finding)
+            compose.onNodeWithText("What helps most for you").performScrollTo()
+            val plan = top("Your plan")
+            val card = top("What helps most for you")
+            val couldBe = top("Where you could be")
+            assertTrue("plan $plan card $card could be $couldBe", card > plan && card < couldBe)
             items.forEach { item ->
                 compose.onNode(hasTexts(name(item), "about ${NurseMap.rounded(item.points)} points lower")).performScrollTo().assertIsDisplayed()
             }
-            // Only the top two.
-            compose.onNodeWithText(name(WhatHelps.rank(profile)[2])).assertDoesNotExist()
-            compose.onNodeWithText("See what helps").performScrollTo().performClick()
+            // Only the top three.
+            compose.onNodeWithText(name(WhatHelps.rank(profile)[3])).assertDoesNotExist()
+            compose.onNodeWithText("See all").performScrollTo().performClick()
         }
     }
 
@@ -272,22 +270,6 @@ class WhatHelpsTest {
             assertTrue("helps $helps research $research", helps < research)
             compose.onNodeWithText("What helps: ranked for you").performScrollTo().performClick()
         }
-    }
-
-    @Test
-    fun todayCardBeforeTheMapShowsTheProgramOnly() {
-        compose.setContent {
-            BurnoutGuardTheme(darkTheme = false) {
-                TodayScreen(
-                    today = NurseStoreSampleData.today, checkIn = null, nudge = null, streak = 0, outlook = Outlook.NeedMoreData(0, 14, 14),
-                    errorMessage = null, onDismissError = {}, onStartCheckIn = {}, onStartBreathing = {}, onScheduleLunch = { false },
-                    burnoutMap = NurseMapRecord(),
-                )
-            }
-        }
-        compose.onNodeWithText("A relaxation or mindfulness routine").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Take the 2-minute map", substring = true).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Take your breaks on most shifts").assertDoesNotExist()
     }
 
     // -----------------------------------------------------------------------------------------
@@ -342,7 +324,7 @@ class WhatHelpsTest {
         compose.setContent { BurnoutGuardTheme(darkTheme = false) { BurnoutMapScreen(record, {}, {}, {}, {}) } }
         compose.onNodeWithText("Up and to the right is harder. Your plan below shows how to move down.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("How burned out you feel", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("How hard your work pattern is, compared with US nurses", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Your work load compared with US nurses", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("The large dot is you today", substring = true).assertDoesNotExist()
         compose.onAllNodesWithText("See the numbers")[0].performScrollTo().performClick()
         compose.onNodeWithText("The large dot is you today", substring = true).performScrollTo().assertIsDisplayed()

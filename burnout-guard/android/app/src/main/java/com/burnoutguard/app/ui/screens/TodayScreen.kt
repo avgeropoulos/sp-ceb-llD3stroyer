@@ -51,6 +51,15 @@ import com.burnoutguard.app.ui.components.SecondaryText
 import com.burnoutguard.app.ui.components.SupportResources
 import com.burnoutguard.app.ui.components.UpdateBannerCard
 import com.burnoutguard.app.ui.components.WellnessDisclaimer
+import com.burnoutguard.app.ui.components.Eyebrow
+import com.burnoutguard.app.ui.components.NurseTabScreen
+import com.burnoutguard.app.ui.components.SectionTile
+import com.burnoutguard.app.ui.theme.NurseSection
+import com.burnoutguard.core.NurseMap
+import com.burnoutguard.core.PlanStep
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import com.burnoutguard.app.ui.longHeading
 import com.burnoutguard.app.updates.UpdateBanner
 import com.burnoutguard.app.ui.theme.Burnout
@@ -105,65 +114,57 @@ fun TodayScreen(
     updateBanner: UpdateBanner = UpdateBanner.None,
     onUpdate: (UpdateBanner) -> Unit = {},
     onRestartForUpdate: () -> Unit = {},
-    /** Opens one of the Unwind games. */
-    onOpenUnwind: (UnwindGame) -> Unit = {},
-    /** The "Unwind for a minute" card: Nurse Burnout Guard only (docs/PRODUCT-nurse.md "Unwind"). */
-    showUnwind: Boolean = AppEdition.isNurse,
-    /** The shift in the latest check-in, for Nurse Burnout Guard's header art. */
+    /** The shift in the latest check-in, for the header art. */
     latestShift: ShiftType? = checkIn?.shift,
-    /** The hour of the day now (0 to 23), for Nurse Burnout Guard's header art. */
+    /** The hour of the day now (0 to 23), for Nurse Burnout Guard's greeting. */
     hour: Int = LocalTime.now().hour,
-    /** The burnout map card: Nurse Burnout Guard only (docs/NURSE-MAP.md §5). */
-    showBurnoutMap: Boolean = AppEdition.isNurse,
+    /** Nurse Burnout Guard's short Today (docs/NURSE-NAV.md §2): header, next step and quick tiles. */
+    nurse: Boolean = AppEdition.isNurse,
     burnoutMap: NurseMapRecord = NurseMapRecord(),
+    /** Opens the full burnout map. */
     onOpenBurnoutMap: () -> Unit = {},
+    /** Opens the map questions. */
     onRetakeBurnoutMap: () -> Unit = {},
     /** Opens "What the research shows" from the finding-of-the-day card (nurse app only). */
     onOpenResearch: () -> Unit = {},
-    /** Opens "What helps" (docs/NURSE-MAP.md §10) from its card below the map card (nurse app only). */
-    onOpenWhatHelps: () -> Unit = {},
-    /** "Plan sleep around your next shift" (docs/NURSE-HOOK.md part 3), under the map card: nurse app only. */
-    showShiftSleep: Boolean = AppEdition.isNurse,
-    onOpenShiftSleep: () -> Unit = {},
+    /** "Your next step": opens a plan step, as the plan row does. */
+    onOpenStep: (PlanStep) -> Unit = {},
+    /** Switches to the My plan tab. */
+    onOpenMyPlan: () -> Unit = {},
+    /** The Unwind tile: the three games. */
+    onOpenUnwind: () -> Unit = {},
+    /** The Sleep plan tile: switches to the Sleep tab. */
+    onOpenSleep: () -> Unit = {},
+    /** The gear in the header. */
+    onOpenSettings: () -> Unit = {},
 ) {
-    AppScreen(title = stringResource(R.string.tab_today)) {
-        UpdateBannerCard(updateBanner, onUpdate, onRestartForUpdate)
-        // Nurse Burnout Guard only; nothing in Burnout Guard.
-        NurseIllustration(todayIllustration(latestShift, hour), maxHeight = 140.dp)
-        SecondaryText(today.longHeading())
+    if (nurse) {
+        NurseToday(
+            today, checkIn, nudge, streak, outlook, onStartCheckIn, onStartBreathing, onScheduleLunch, onScheduleBreak,
+            updateBanner, onUpdate, onRestartForUpdate, hour, burnoutMap, onOpenBurnoutMap, onRetakeBurnoutMap,
+            onOpenResearch, onOpenStep, onOpenMyPlan, onOpenUnwind, onOpenSleep, onOpenSettings,
+        )
+    } else {
+        AppScreen(title = stringResource(R.string.tab_today)) {
+            UpdateBannerCard(updateBanner, onUpdate, onRestartForUpdate)
+            // Nurse Burnout Guard only; nothing in Burnout Guard.
+            NurseIllustration(todayIllustration(latestShift, hour), maxHeight = 140.dp)
+            SecondaryText(today.longHeading())
 
-        if (checkIn != null) {
-            if (nudge != null) NudgeCard(nudge, onStartBreathing, onScheduleLunch, onScheduleBreak)
-            TodaySummary(checkIn, onEdit = onStartCheckIn)
-        } else {
-            CheckInPrompt(onStartCheckIn)
-        }
-
-        // Below the nudge or the check-in prompt, above the streak line.
-        if (showUnwind) UnwindCard(onOpenUnwind)
-        if (showBurnoutMap) {
-            BurnoutMapCard(burnoutMap.latest, burnoutMap.retakeDue(today), onOpenBurnoutMap, onRetakeBurnoutMap)
-            if (showShiftSleep) ShiftSleepCard(onOpenShiftSleep)
-            WhatHelpsCard(burnoutMap, onOpenWhatHelps)
-            FindingOfTheDayCard(today, onOpenResearch)
-        }
-
-        if (streak > 1) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                DecorativeIcon(R.drawable.ic_calendar, Modifier.size(18.dp), tint = Burnout.colors.secondaryText)
-                SecondaryText(
-                    pluralStringResource(R.plurals.today_streak, streak, streak),
-                    Modifier.padding(start = 8.dp),
-                )
+            if (checkIn != null) {
+                if (nudge != null) NudgeCard(nudge, onStartBreathing, onScheduleLunch, onScheduleBreak)
+                TodaySummary(checkIn, onEdit = onStartCheckIn)
+            } else {
+                CheckInPrompt(onStartCheckIn)
             }
-        }
 
-        // Only while the outlook is waiting on more check-ins (not when it is merely out of date).
-        if ((outlook is Outlook.NeedMoreData || outlook is Outlook.NeedRecentData) && outlook.remaining > 0) {
-            SecondaryText(pluralStringResource(R.plurals.today_outlook_remaining, outlook.remaining, outlook.remaining))
-        }
+            StreakLine(streak)
 
-        WellnessDisclaimer(Modifier.padding(top = 8.dp))
+            // Only while the outlook is waiting on more check-ins (not when it is merely out of date).
+            OutlookRemaining(outlook)
+
+            WellnessDisclaimer(Modifier.padding(top = 8.dp))
+        }
     }
 
     if (errorMessage != null) {
@@ -173,6 +174,151 @@ fun TodayScreen(
             text = { Text(errorMessage) },
             confirmButton = { TextButton(onClick = onDismissError) { Text(stringResource(R.string.ok)) } },
         )
+    }
+}
+
+@Composable
+private fun StreakLine(streak: Int) {
+    if (streak > 1) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            DecorativeIcon(R.drawable.ic_calendar, Modifier.size(18.dp), tint = Burnout.colors.secondaryText)
+            SecondaryText(
+                pluralStringResource(R.plurals.today_streak, streak, streak),
+                Modifier.padding(start = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun OutlookRemaining(outlook: Outlook) {
+    if ((outlook is Outlook.NeedMoreData || outlook is Outlook.NeedRecentData) && outlook.remaining > 0) {
+        SecondaryText(pluralStringResource(R.plurals.today_outlook_remaining, outlook.remaining, outlook.remaining))
+    }
+}
+
+/** "Good morning" (5:00 to 11:59), "Good afternoon" (12:00 to 16:59), otherwise "Good evening". */
+fun greeting(hour: Int): Int = when (hour) {
+    in 5..11 -> R.string.header_good_morning
+    in 12..16 -> R.string.header_good_afternoon
+    else -> R.string.header_good_evening
+}
+
+/**
+ * Nurse Burnout Guard's Today: the check-in, today's nudge, your next step, four quick
+ * tiles, the finding of the day and the streak. Everything else lives in its own tab.
+ */
+@Composable
+private fun NurseToday(
+    today: DayKey,
+    checkIn: CheckIn?,
+    nudge: Nudge?,
+    streak: Int,
+    outlook: Outlook,
+    onStartCheckIn: () -> Unit,
+    onStartBreathing: () -> Unit,
+    onScheduleLunch: () -> Boolean,
+    onScheduleBreak: () -> ZonedDateTime?,
+    updateBanner: UpdateBanner,
+    onUpdate: (UpdateBanner) -> Unit,
+    onRestartForUpdate: () -> Unit,
+    hour: Int,
+    burnoutMap: NurseMapRecord,
+    onOpenBurnoutMap: () -> Unit,
+    onOpenQuestions: () -> Unit,
+    onOpenResearch: () -> Unit,
+    onOpenStep: (PlanStep) -> Unit,
+    onOpenMyPlan: () -> Unit,
+    onOpenUnwind: () -> Unit,
+    onOpenSleep: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    NurseTabScreen(
+        NurseSection.TODAY,
+        title = stringResource(greeting(hour)),
+        subtitle = today.longHeading(),
+        onOpenSettings = onOpenSettings,
+        illustration = Illustration.WELCOME,
+    ) {
+        UpdateBannerCard(updateBanner, onUpdate, onRestartForUpdate)
+        if (checkIn != null) {
+            TodaySummary(checkIn, onEdit = onStartCheckIn)
+            if (nudge != null) NudgeCard(nudge, onStartBreathing, onScheduleLunch, onScheduleBreak)
+        } else {
+            CheckInPrompt(onStartCheckIn)
+        }
+        NextStepCard(burnoutMap, onOpenStep, onScheduleBreak, onOpenMyPlan, onOpenQuestions)
+        QuickTiles(
+            onUnwind = onOpenUnwind,
+            onBreathe = onStartBreathing,
+            onSleep = onOpenSleep,
+            onMap = if (burnoutMap.latest == null) onOpenQuestions else onOpenBurnoutMap,
+        )
+        FindingOfTheDayCard(today, onOpenResearch)
+        StreakLine(streak)
+        OutlookRemaining(outlook)
+        WellnessDisclaimer(Modifier.padding(top = 8.dp))
+    }
+}
+
+/** "Your next step": the plan's first step, or the map questions before the first map. */
+@Composable
+private fun NextStepCard(
+    record: NurseMapRecord,
+    onOpenStep: (PlanStep) -> Unit,
+    onScheduleBreak: () -> ZonedDateTime?,
+    onOpenMyPlan: () -> Unit,
+    onOpenQuestions: () -> Unit,
+) {
+    val context = LocalContext.current
+    val step = record.latest?.let { NurseMap.plan(it.level).firstOrNull() }
+    var breakStatus by rememberSaveable { mutableStateOfNullableString() }
+    val requestBreak = rememberNotificationPermissionRequest { allowed ->
+        val time = if (allowed) onScheduleBreak() else null
+        breakStatus = time?.let { reminderTimeText(context, it) } ?: BREAK_FAILED
+    }
+    val ink = Burnout.section(NurseSection.PLAN).ink
+    BgCard(spacing = 10) {
+        Eyebrow(stringResource(R.string.next_step_eyebrow), NurseSection.PLAN)
+        Text(
+            step?.title ?: stringResource(R.string.next_step_none_title),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(step?.line ?: stringResource(R.string.next_step_none_line), style = MaterialTheme.typography.bodyLarge)
+        breakStatus?.let { status ->
+            Text(
+                if (status == BREAK_FAILED) stringResource(R.string.nudge_break_failed) else stringResource(R.string.nudge_break_set, status),
+                color = Burnout.colors.accent,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        PrimaryButton(stringResource(R.string.next_step_start), {
+            when (step) {
+                null -> onOpenQuestions()
+                // As on the plan: a reminder 4 hours from now.
+                PlanStep.PROTECT_BREAKS -> requestBreak()
+                else -> onOpenStep(step)
+            }
+        })
+        if (step != null) {
+            LinkButton(stringResource(R.string.next_step_see_plan), onOpenMyPlan, Modifier.align(Alignment.CenterHorizontally), color = ink)
+        }
+    }
+}
+
+/** Four tiles, two by two, each in its section's colour. */
+@Composable
+private fun QuickTiles(onUnwind: () -> Unit, onBreathe: () -> Unit, onSleep: () -> Unit, onMap: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SectionTile(stringResource(R.string.tile_unwind), R.drawable.ic_sparkle, NurseSection.TODAY, onUnwind, Modifier.weight(1f).fillMaxHeight())
+            SectionTile(stringResource(R.string.tile_breathe), R.drawable.ic_leaf, NurseSection.INSIGHTS, onBreathe, Modifier.weight(1f).fillMaxHeight())
+        }
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SectionTile(stringResource(R.string.tile_sleep), R.drawable.ic_moon, NurseSection.SLEEP, onSleep, Modifier.weight(1f).fillMaxHeight())
+            SectionTile(stringResource(R.string.tile_map), R.drawable.ic_map, NurseSection.PLAN, onMap, Modifier.weight(1f).fillMaxHeight())
+        }
     }
 }
 

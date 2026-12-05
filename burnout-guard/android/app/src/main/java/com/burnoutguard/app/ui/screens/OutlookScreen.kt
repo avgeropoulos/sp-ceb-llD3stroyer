@@ -78,17 +78,30 @@ fun OutlookScreen(
     nurse: Boolean = AppEdition.isNurse,
 ) {
     AppScreen(title = stringResource(R.string.tab_outlook)) {
-        SectionTitle(stringResource(R.string.outlook_week_ahead))
-        WeekAheadCard(outlook, onHowItWorks)
-
-        SectionTitle(stringResource(R.string.whatif_title), Modifier.padding(top = 8.dp))
-        listOf(WhatIfKind.LUNCH, WhatIfKind.DOWNTIME, WhatIfKind.SLEEP, WhatIfKind.BREATHING).forEach { kind ->
-            WhatIfCard(stringResource(whatIfTitle(kind, nurse))) { onOpenWhatIf(kind) }
-        }
-
-        CareersSection(savedField, onOpenSource, nurse)
-        WellnessDisclaimer()
+        OutlookContent(outlook, savedField, onHowItWorks, onOpenWhatIf, onOpenSource, nurse)
     }
+}
+
+/** The Outlook screen without its title (Nurse Burnout Guard shows it under Insights). */
+@Composable
+fun OutlookContent(
+    outlook: Outlook,
+    savedField: String,
+    onHowItWorks: () -> Unit,
+    onOpenWhatIf: (WhatIfKind) -> Unit,
+    onOpenSource: (String) -> Unit,
+    nurse: Boolean = AppEdition.isNurse,
+) {
+    SectionTitle(stringResource(R.string.outlook_week_ahead))
+    WeekAheadCard(outlook, onHowItWorks)
+
+    SectionTitle(stringResource(R.string.whatif_title), Modifier.padding(top = 8.dp))
+    listOf(WhatIfKind.LUNCH, WhatIfKind.DOWNTIME, WhatIfKind.SLEEP, WhatIfKind.BREATHING).forEach { kind ->
+        WhatIfCard(stringResource(whatIfTitle(kind, nurse))) { onOpenWhatIf(kind) }
+    }
+
+    CareersSection(savedField, onOpenSource, nurse)
+    WellnessDisclaimer()
 }
 
 @Composable

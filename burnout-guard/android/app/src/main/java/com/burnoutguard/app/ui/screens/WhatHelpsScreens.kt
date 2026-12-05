@@ -405,38 +405,3 @@ internal fun WhatHelpsTopRows(record: NurseMapRecord, count: Int, model: NurseMa
         }
     }
 }
-
-// ---------------------------------------------------------------------------------------------
-// The card on Today
-// ---------------------------------------------------------------------------------------------
-
-/** "What helps you most": below the burnout map card on Today, with the top two items. */
-@Composable
-fun WhatHelpsCard(record: NurseMapRecord, onOpen: () -> Unit, model: NurseMapModel = NurseMapModel.bundled) {
-    val profile = record.profile.takeIf { record.latest != null }
-    val items = remember(profile, model) { WhatHelps.rank(profile, model).take(2) }
-    val scale = items.maxOf { it.points }.coerceAtLeast(1.0)
-    BgCard(Modifier.clip(RoundedCornerShape(18.dp)).clickable(onClickLabel = stringResource(R.string.helps_see), onClick = onOpen), spacing = 12) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            DecorativeIcon(R.drawable.ic_sparkle, Modifier.size(22.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(
-                stringResource(R.string.helps_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.semantics { heading() },
-            )
-        }
-        items.forEachIndexed { index, item ->
-            val name = helpName(item)
-            val points = pointsText(item)
-            Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-                HelpBar(item.copy(low = item.points, high = item.points), scale, top = index == 0)
-                HelpPointsLine(points, null, item.evidence)
-            }
-        }
-        if (profile == null) SecondaryText(stringResource(R.string.helps_no_map), small = true)
-        PrimaryButton(stringResource(R.string.helps_see), onOpen)
-    }
-}

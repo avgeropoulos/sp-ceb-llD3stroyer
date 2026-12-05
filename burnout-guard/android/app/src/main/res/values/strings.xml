@@ -551,7 +551,7 @@
     <string name="map_q_show">Show my map</string>
 
     <string name="map_title">Your burnout map</string>
-    <string name="map_axis_x">How hard your work pattern is, compared with US nurses</string>
+    <string name="map_axis_x">Your work load compared with US nurses</string>
     <string name="map_axis_y">How burned out you feel</string>
     <string name="map_median">US median</string>
     <string name="map_top_quarter" formatted="false">Top 25%</string>
@@ -869,4 +869,64 @@
     <string name="notification_shift_caffeine_body">Stopping now protects your sleep after this shift.</string>
     <string name="notification_shift_wind_down_title">Time to wind down</string>
     <string name="notification_shift_wind_down_body">Sleep is in 30 minutes. Dim the lights and put your phone away.</string>
+    <!-- Nurse Burnout Guard's tabs, headers and sections (docs/NURSE-NAV.md). -->
+    <string name="tab_my_plan">My plan</string>
+    <string name="tab_sleep">Sleep</string>
+    <string name="tab_insights">Insights</string>
+    <string name="tab_learn">Learn</string>
+    <string name="header_good_morning">Good morning</string>
+    <string name="header_good_afternoon">Good afternoon</string>
+    <string name="header_good_evening">Good evening</string>
+    <string name="header_plan_subtitle">Where you are and what to do next</string>
+    <string name="header_sleep_subtitle">Plan rest around your shifts</string>
+    <string name="header_insights_subtitle">Patterns from your own check-ins</string>
+    <string name="header_learn_subtitle">What the research shows</string>
+    <string name="next_step_eyebrow">Your next step</string>
+    <string name="next_step_start">Start</string>
+    <string name="next_step_see_plan">See my plan</string>
+    <string name="next_step_none_title">Find out where you stand</string>
+    <string name="next_step_none_line">Two minutes, then a plan made for you.</string>
+    <string name="tile_unwind">Unwind</string>
+    <string name="tile_breathe">Breathe for a minute</string>
+    <string name="tile_sleep">Sleep plan</string>
+    <string name="tile_map">My map</string>
+    <string name="where_title">Where you are</string>
+    <string name="where_feel">How you feel</string>
+    <string name="where_score">%1$d of 100</string>
+    <string name="where_load">Your work load</string>
+    <string name="where_lighter">Lighter</string>
+    <string name="where_heavier">Heavier</string>
+    <string name="where_load_heavier">Heavier than %1$d of 100 US nurses</string>
+    <string name="where_load_lighter">Lighter than %1$d of 100 US nurses</string>
+    <string name="where_takeaway_light_coping">Lighter load, and you\'re coping well. Keep your small habits.</string>
+    <string name="where_takeaway_heavy_coping">Heavy load, but you\'re coping for now. Protect your recovery.</string>
+    <string name="where_takeaway_light_feeling">You\'re feeling it, even with a lighter load. Recovery comes first.</string>
+    <string name="where_takeaway_heavy_feeling">Heavy load, and you\'re feeling it. Your plan starts with the biggest wins.</string>
+    <string name="where_cd">How you feel: %1$d of 100, %2$s. Your work load: %3$s. %4$s</string>
+    <string name="plan_helps_title">What helps most for you</string>
+    <string name="plan_see_all">See all</string>
+    <string name="plan_could_be_line">If nothing changes: about %1$d. With your plan: about %2$d by %3$s.</string>
+    <string name="plan_see_details">See details</string>
+    <string name="plan_see_full_map">See the full map</string>
+    <string name="plan_retake">Retake the questions</string>
+    <string name="plan_due">Due</string>
+    <string name="plan_empty_line">Two minutes: a few questions about your work and how you\'ve been feeling. You\'ll get a plan made for you.</string>
+    <string name="sleep_locked_title">Plan sleep around every shift</string>
+    <string name="sleep_locked_line">When to stop caffeine, wind down and sleep, from published sleep research.</string>
+    <string name="sleep_locked_button">See plans</string>
+    <string name="sleep_lately_title">Your shifts lately</string>
+    <string name="sleep_lately_shifts">Shifts worked: %1$d</string>
+    <string name="sleep_lately_nights">Night shifts: %1$d</string>
+    <string name="sleep_lately_long">12 hours or more: %1$d</string>
+    <string name="sleep_lately_meals">Meal breaks: %1$d of %2$d shifts</string>
+    <plurals name="learn_findings_count">
+        <item quantity="one">%d finding</item>
+        <item quantity="other">%d findings</item>
+    </plurals>
+    <string name="learn_research_tile">Research charts</string>
+    <string name="map_quadrant_light_ok">Lighter load, feeling OK</string>
+    <string name="map_quadrant_heavy_ok">Heavier load, feeling OK</string>
+    <string name="map_quadrant_light_feeling">Lighter load, feeling it</string>
+    <string name="map_quadrant_heavy_feeling">Heavier load, feeling it</string>
+    <string name="map_plot_key" formatted="false">Dashed line: the US median. Shaded strip: the top 25% of US nurses\' work load.</string>
 </resources>

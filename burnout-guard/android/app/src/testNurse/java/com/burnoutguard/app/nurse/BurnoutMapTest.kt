@@ -32,6 +32,7 @@ import com.burnoutguard.app.ui.screens.BurnoutMapScreen
 import com.burnoutguard.app.ui.screens.GuidedSessionScreen
 import com.burnoutguard.app.ui.screens.LibraryScreen
 import com.burnoutguard.app.ui.screens.TodayScreen
+import com.burnoutguard.app.ui.screens.MyPlanScreen
 import com.burnoutguard.app.ui.screens.TrendsScreen
 import com.burnoutguard.app.ui.theme.BurnoutGuardTheme
 import com.burnoutguard.core.BreakAccess
@@ -192,23 +193,18 @@ class BurnoutMapTest {
     }
 
     @Test
-    fun todayHasTheMapCardBelowUnwindAndPromptsARetakeAfter14Days() {
+    fun myPlanPromptsARetakeAfter14Days() {
         val profile = NurseProfile(NurseSex.FEMALE, 40, 10, 40, CareSetting.HOSPITAL, true)
         val record = NurseMapRecord().adding(profile, NurseMapResult(today.adding(-14), 40.0, 0.5, 40.0, MapLevel.WATCH))
         var retakes = 0
         compose.setContent {
             BurnoutGuardTheme(darkTheme = false) {
-                TodayScreen(
-                    today = today, checkIn = null, nudge = null, streak = 0, outlook = Outlook.NeedMoreData(0, 14, 14),
-                    errorMessage = null, onDismissError = {}, onStartCheckIn = {}, onStartBreathing = {}, onScheduleLunch = { false },
-                    burnoutMap = record, onRetakeBurnoutMap = { retakes++ },
-                )
+                MyPlanScreen(record, today, onOpenSettings = {}, onStart = { retakes++ }, onOpenStep = {})
             }
         }
-        compose.onNodeWithText("Where am I on the burnout map?").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Last map: Nov 15. Level 2: Watch.").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("It has been a couple of weeks", substring = true).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Retake").performScrollTo().performClick()
+        compose.onNodeWithText("Retake the questions").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Due", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Retake the questions").performClick()
         assertEquals(1, retakes)
     }
 

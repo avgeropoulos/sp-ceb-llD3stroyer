@@ -82,6 +82,30 @@ val NurseDarkColors = BurnoutColors(
 
 val LocalBurnoutColors = staticCompositionLocalOf { LightBurnoutColors }
 
+/** The Nurse Burnout Guard section (tab) the content is in, or null outside the tabs and in Burnout Guard. */
+val LocalNurseSection = staticCompositionLocalOf<NurseSection?> { null }
+
+/** True when the dark colours are in use (either app). */
+val LocalDarkTheme = staticCompositionLocalOf { false }
+
+/**
+ * Nurse Burnout Guard's five sections (docs/NURSE-NAV.md §1), one per tab, each with its
+ * own colour: a soft tint for the header band, tiles and the tab's indicator, and an ink
+ * for the selected tab, eyebrows and tile titles. Every ink is at least 5.2:1 on its tint.
+ */
+enum class NurseSection { TODAY, PLAN, SLEEP, INSIGHTS, LEARN }
+
+@Immutable
+data class SectionColors(val tint: Color, val ink: Color)
+
+fun sectionColors(section: NurseSection, dark: Boolean): SectionColors = when (section) {
+    NurseSection.TODAY -> if (dark) SectionColors(Color(0xFF3A2419), Color(0xFFF2B38C)) else SectionColors(Color(0xFFFDEBDD), Color(0xFFA3461F))
+    NurseSection.PLAN -> if (dark) SectionColors(Color(0xFF3A1F2E), Color(0xFFEFA6C8)) else SectionColors(Color(0xFFF7E3EC), Color(0xFF8E3B66))
+    NurseSection.SLEEP -> if (dark) SectionColors(Color(0xFF262340), Color(0xFFC3B8F2)) else SectionColors(Color(0xFFE8E5F6), Color(0xFF54458F))
+    NurseSection.INSIGHTS -> if (dark) SectionColors(Color(0xFF17302C), Color(0xFF8FD3C6)) else SectionColors(Color(0xFFDDF0EC), Color(0xFF22695F))
+    NurseSection.LEARN -> if (dark) SectionColors(Color(0xFF332A14), Color(0xFFE8C877)) else SectionColors(Color(0xFFFBF0D5), Color(0xFF7A5C0E))
+}
+
 /** Material's type scale in the edition's font (Nunito for nurses, the system font otherwise). */
 private fun typography(family: FontFamily?): Typography {
     val base = Typography()
@@ -137,7 +161,7 @@ fun BurnoutGuardTheme(
         else -> LightBurnoutColors
     }
     val type = remember(nurse) { typography(if (nurse) EditionFontFamily else null) }
-    androidx.compose.runtime.CompositionLocalProvider(LocalBurnoutColors provides colors) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalBurnoutColors provides colors, LocalDarkTheme provides darkTheme) {
         MaterialTheme(colorScheme = scheme(colors, darkTheme), typography = type) {
             // Text without an explicit colour follows the theme (there is no Surface at the root).
             androidx.compose.runtime.CompositionLocalProvider(
@@ -151,4 +175,16 @@ fun BurnoutGuardTheme(
 object Burnout {
     val colors: BurnoutColors
         @Composable get() = LocalBurnoutColors.current
+
+    /** True when the dark colours are in use. */
+    val isDark: Boolean
+        @Composable get() = LocalDarkTheme.current
+
+    /** A Nurse Burnout Guard section's tint and ink, light or dark as the theme is. */
+    @Composable
+    fun section(section: NurseSection): SectionColors = sectionColors(section, LocalDarkTheme.current)
+
+    /** The colours of the tab the content is in, or null outside Nurse Burnout Guard's tabs. */
+    val currentSection: SectionColors?
+        @Composable get() = LocalNurseSection.current?.let { sectionColors(it, LocalDarkTheme.current) }
 }

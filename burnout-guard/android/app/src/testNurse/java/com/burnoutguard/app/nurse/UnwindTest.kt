@@ -19,6 +19,7 @@ import com.burnoutguard.app.ui.screens.CalmMatchScreen
 import com.burnoutguard.app.ui.screens.PaywallScreen
 import com.burnoutguard.app.ui.screens.TodayScreen
 import com.burnoutguard.app.ui.screens.UnwindGame
+import com.burnoutguard.app.ui.screens.UnwindPickerScreen
 import com.burnoutguard.app.ui.theme.BurnoutGuardTheme
 import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.MatchGame
@@ -48,16 +49,28 @@ class UnwindTest {
     }
 
     @Test
-    fun todayShowsTheUnwindCardAndOpensEachGame() {
-        val opened = mutableListOf<UnwindGame>()
+    fun todaysUnwindTileOpensTheGames() {
+        var tapped = 0
         compose.setContent {
             BurnoutGuardTheme(darkTheme = false) {
                 TodayScreen(
                     today = today, checkIn = null, nudge = null, streak = 3, outlook = Outlook.NeedMoreData(3, 14, 11),
                     errorMessage = null, onDismissError = {}, onStartCheckIn = {}, onStartBreathing = {},
-                    onScheduleLunch = { false }, onOpenUnwind = { opened += it },
+                    onScheduleLunch = { false }, onOpenUnwind = { tapped++ },
                 )
             }
+        }
+        // The Unwind card moved off Today; its tile opens the games (docs/NURSE-NAV.md §2).
+        compose.onNodeWithText("Unwind for a minute").assertDoesNotExist()
+        compose.onNodeWithText("Unwind").performScrollTo().performClick()
+        assertEquals(1, tapped)
+    }
+
+    @Test
+    fun theUnwindScreenShowsTheCardAndOpensEachGame() {
+        val opened = mutableListOf<UnwindGame>()
+        compose.setContent {
+            BurnoutGuardTheme(darkTheme = false) { UnwindPickerScreen(onOpen = { opened += it }, onBack = {}) }
         }
         compose.onNodeWithText("Unwind for a minute").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Three light games for a short break. No scores to beat.").assertExists()

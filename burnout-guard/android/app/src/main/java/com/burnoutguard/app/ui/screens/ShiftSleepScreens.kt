@@ -119,32 +119,6 @@ fun ShiftSleepSettings.rolledForward(now: ZonedDateTime): ShiftSleepSettings {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The card on Today and the row in the Library
-// ---------------------------------------------------------------------------------------------
-
-/** "Plan sleep around your next shift": on Today, under the burnout map card. */
-@Composable
-fun ShiftSleepCard(onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    BgCard(
-        modifier.clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button, onClick = onOpen),
-        spacing = 6,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            DecorativeIcon(R.drawable.ic_moon, Modifier.size(22.dp))
-            Spacer(Modifier.width(10.dp))
-            Text(
-                stringResource(R.string.sleep_card_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            DecorativeIcon(R.drawable.ic_chevron_right, Modifier.size(20.dp), tint = Burnout.colors.secondaryText)
-        }
-        SecondaryText(stringResource(R.string.sleep_card_body))
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
 // The screen
 // ---------------------------------------------------------------------------------------------
 
@@ -160,6 +134,20 @@ fun ShiftSleepScreen(
     onChange: (ShiftSleepSettings) -> Map<PlannerReminder, PlannerReminderResult>,
     onOpenSource: (String) -> Unit,
     onBack: () -> Unit,
+    now: ZonedDateTime = ZonedDateTime.now(),
+) {
+    AppScreen(title = stringResource(R.string.sleep_title), onBack = onBack) {
+        ShiftSleepContent(saved, latestShift, onChange, onOpenSource, now)
+    }
+}
+
+/** The planner without its title: inputs, summary, timeline, reminders and footer (also the Sleep tab's content). */
+@Composable
+fun ShiftSleepContent(
+    saved: ShiftSleepSettings?,
+    latestShift: ShiftType?,
+    onChange: (ShiftSleepSettings) -> Map<PlannerReminder, PlannerReminderResult>,
+    onOpenSource: (String) -> Unit,
     now: ZonedDateTime = ZonedDateTime.now(),
 ) {
     var settings by remember { mutableStateOf(saved?.rolledForward(now) ?: defaultShiftSleep(latestShift, now)) }
@@ -185,7 +173,7 @@ fun ShiftSleepScreen(
     }
     val plan = settings.plan
 
-    AppScreen(title = stringResource(R.string.sleep_title), onBack = onBack) {
+    run {
         Inputs(settings, now) { update(it) }
         if (plan == null) {
             Text(
@@ -333,7 +321,7 @@ private fun ValueChip(text: String, description: String, onClick: () -> Unit) {
         Modifier
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(Burnout.colors.accent.copy(alpha = 0.14f))
+            .background(Burnout.currentSection?.tint ?: Burnout.colors.accent.copy(alpha = 0.14f))
             .clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
@@ -350,7 +338,7 @@ private fun CommuteStepper(minutes: Int, onChange: (Int) -> Unit) {
         FieldLabel(label)
         Row(verticalAlignment = Alignment.CenterVertically) {
             val colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = Burnout.colors.accent.copy(alpha = 0.18f),
+                containerColor = Burnout.currentSection?.tint ?: Burnout.colors.accent.copy(alpha = 0.18f),
                 contentColor = Burnout.colors.text,
             )
             val step = ShiftSleepSettings.COMMUTE_STEP
@@ -448,10 +436,10 @@ private fun TimelineRow(item: ShiftSleepItem, startDay: DayKey, time: (Int) -> S
             Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.width(2.dp).height(10.dp).background(if (first) colors.card else colors.divider))
                 Box(
-                    Modifier.size(32.dp).background(colors.accent.copy(alpha = 0.14f), CircleShape),
+                    Modifier.size(32.dp).background(Burnout.currentSection?.tint ?: colors.accent.copy(alpha = 0.14f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    DecorativeIcon(item.id.icon, Modifier.size(18.dp))
+                    DecorativeIcon(item.id.icon, Modifier.size(18.dp), tint = Burnout.currentSection?.ink ?: colors.accent)
                 }
                 Box(Modifier.width(2.dp).weight(1f).background(if (last) colors.card else colors.divider))
             }

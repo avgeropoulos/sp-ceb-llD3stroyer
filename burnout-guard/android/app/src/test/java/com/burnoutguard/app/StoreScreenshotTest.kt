@@ -28,6 +28,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.burnoutguard.app.ui.NURSE_TAB_ROUTES
+import com.burnoutguard.app.ui.NurseTabBar
 import com.burnoutguard.app.ui.screens.LibraryScreen
 import com.burnoutguard.app.ui.screens.OutlookScreen
 import com.burnoutguard.app.ui.screens.TodayScreen
@@ -85,11 +87,22 @@ open class StoreScreenshotTest {
         Locale.setDefault(Locale.US)
     }
 
-    /** Draws [content] into $name.png. [prepare] runs once it is on screen (to scroll, or to play a few moves). */
-    protected fun shoot(name: String, tab: Int? = null, prepare: () -> Unit = {}, content: @Composable () -> Unit) {
+    /**
+     * Draws [content] into $name.png. [prepare] runs once it is on screen (to scroll, or to
+     * play a few moves). [width] and [height] are the picture's size in pixels.
+     */
+    protected fun shoot(
+        name: String,
+        tab: Int? = null,
+        prepare: () -> Unit = {},
+        dark: Boolean = false,
+        width: Int = 1080,
+        height: Int = 1920,
+        content: @Composable () -> Unit,
+    ) {
         assumeTrue(dir != null)
         compose.setContent {
-            BurnoutGuardTheme(darkTheme = false) {
+            BurnoutGuardTheme(darkTheme = dark) {
                 if (tab == null) FadedEdge(content) else WithTabBar(tab) { FadedEdge(content) }
             }
         }
@@ -99,8 +112,8 @@ open class StoreScreenshotTest {
         // Draw the window ourselves: captureToImage waits for a frame that Robolectric never sends.
         val view = compose.activity.window.decorView
         val bitmap = render(view)
-        assertEquals("width of $name", 1080, bitmap.width)
-        assertEquals("height of $name", 1920, bitmap.height)
+        assertEquals("width of $name", width, bitmap.width)
+        assertEquals("height of $name", height, bitmap.height)
         dir!!.mkdirs()
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -130,6 +143,17 @@ open class StoreScreenshotTest {
     /** The app's bottom tab bar, as on the phone, so the pictures look like the real thing. */
     @Composable
     private fun WithTabBar(selected: Int, content: @Composable () -> Unit) {
+        // Nurse Burnout Guard's own five colour-coded tabs (docs/NURSE-NAV.md).
+        if (AppEdition.isNurse) {
+            Scaffold(
+                containerColor = Burnout.colors.background,
+                contentWindowInsets = WindowInsets(0),
+                bottomBar = { NurseTabBar(NURSE_TAB_ROUTES[selected]) {} },
+            ) { padding ->
+                Box(Modifier.padding(padding).consumeWindowInsets(padding)) { content() }
+            }
+            return
+        }
         val tabs = listOf(
             R.string.tab_today to R.drawable.ic_today,
             R.string.tab_trends to R.drawable.ic_trends,
@@ -175,7 +199,7 @@ open class StoreScreenshotTest {
     }
 
     @Test
-    fun today() = shoot("1-today", tab = 0) {
+    open fun today() = shoot("1-today", tab = 0) {
         val data = this.data
         TodayScreen(
             today = data.today,
@@ -195,12 +219,12 @@ open class StoreScreenshotTest {
     }
 
     @Test
-    fun outlook() = shoot("2-outlook", tab = 2) {
+    open fun outlook() = shoot("2-outlook", tab = 2) {
         OutlookScreen(data.outlook, "Nursing", {}, {}, {})
     }
 
     @Test
-    fun whatIfLunch() = shoot("3-what-if-lunch") {
+    open fun whatIfLunch() = shoot("3-what-if-lunch") {
         WhatIfScreen(
             kind = WhatIfKind.LUNCH,
             result = data.lunch,
@@ -213,18 +237,18 @@ open class StoreScreenshotTest {
     }
 
     @Test
-    fun trends() = shoot("4-trends", tab = 1) {
+    open fun trends() = shoot("4-trends", tab = 1) {
         val data = this.data
         TrendsScreen(data.checkIns, data.today, data.report, data.weekReview)
     }
 
     @Test
-    fun library() = shoot("5-library", tab = 3) {
+    open fun library() = shoot("5-library", tab = 3) {
         LibraryScreen(onOpenArticle = {}, onOpenSource = {})
     }
 
     @Test
-    fun weekReview() = shoot("6-week-review") {
+    open fun weekReview() = shoot("6-week-review") {
         WeekReviewScreen(data.weekReview, onBack = {})
     }
 }

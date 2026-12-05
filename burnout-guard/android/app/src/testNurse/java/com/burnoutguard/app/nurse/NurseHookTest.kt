@@ -158,19 +158,20 @@ class NurseHookTest {
     }
 
     @Test
-    fun todayAndTheLibraryLeadToThePlanner() {
+    fun todaysSleepPlanTileOpensTheSleepTab() {
         var opened = 0
         compose.setContent {
             BurnoutGuardTheme(darkTheme = false) {
                 TodayScreen(
                     today = today, checkIn = null, nudge = null, streak = 0, outlook = Outlook.NeedMoreData(0, 14, 14),
                     errorMessage = null, onDismissError = {}, onStartCheckIn = {}, onStartBreathing = {}, onScheduleLunch = { false },
-                    onOpenShiftSleep = { opened++ },
+                    onOpenSleep = { opened++ },
                 )
             }
         }
-        shown("When to stop caffeine, wind down and sleep.")
-        tap("Plan sleep around your next shift")
+        // The planner's own card left Today for the Sleep tab (docs/NURSE-NAV.md §2).
+        compose.onNodeWithText("Plan sleep around your next shift").assertDoesNotExist()
+        tap("Sleep plan")
         assertEquals(1, opened)
     }
 

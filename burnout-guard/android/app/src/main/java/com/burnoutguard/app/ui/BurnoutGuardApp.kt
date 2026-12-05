@@ -91,6 +91,15 @@ import com.burnoutguard.app.ui.screens.ResearchChartsScreen
 import com.burnoutguard.app.ui.screens.TalkToSomeoneScreen
 import com.burnoutguard.app.ui.screens.UnwindPickerScreen
 import com.burnoutguard.app.ui.screens.WhatHelpsScreen
+import com.burnoutguard.app.ui.screens.FindingsScreen
+import com.burnoutguard.app.ui.screens.InsightsPage
+import com.burnoutguard.app.ui.screens.InsightsTabScreen
+import com.burnoutguard.app.ui.screens.LearnTabScreen
+import com.burnoutguard.app.ui.screens.MyPlanScreen
+import com.burnoutguard.app.ui.screens.ProjectionDetailsScreen
+import com.burnoutguard.app.ui.screens.SleepTabScreen
+import com.burnoutguard.app.ui.screens.shiftsLately
+import com.burnoutguard.app.ui.theme.NurseSection
 import com.burnoutguard.core.CheckIn
 import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.NurseMapRecord
@@ -134,6 +143,16 @@ object Routes {
     // Nurse Burnout Guard's shift sleep planner (docs/NURSE-HOOK.md part 3).
     const val SHIFT_SLEEP = "shift-sleep"
 
+    // Nurse Burnout Guard's tabs (docs/NURSE-NAV.md): Today, then these four.
+    const val PLAN = "plan"
+    const val SLEEP = "sleep"
+    const val INSIGHTS_TAB = "insights-tab"
+    const val LEARN = "learn"
+    const val MAP_PROJECTION = "map/projection"
+    const val FINDINGS = "learn/findings/{good}"
+
+    fun findings(good: Boolean) = "learn/findings/$good"
+
     fun mapSession(id: String) = "map/session/$id"
 
     fun article(id: String) = "article/$id"
@@ -141,7 +160,45 @@ object Routes {
     fun whatIf(kind: WhatIfKind) = "whatif/${kind.name}"
 }
 
-private data class Tab(val route: String, val label: Int, val icon: Int)
+private data class Tab(val route: String, val label: Int, val icon: Int, val section: NurseSection? = null)
+
+/** Nurse Burnout Guard's five tabs, each with its own colour. Settings opens from the gear in each header. */
+private val NURSE_TABS = listOf(
+    Tab(Routes.TODAY, R.string.tab_today, R.drawable.ic_sun, NurseSection.TODAY),
+    Tab(Routes.PLAN, R.string.tab_my_plan, R.drawable.ic_heart, NurseSection.PLAN),
+    Tab(Routes.SLEEP, R.string.tab_sleep, R.drawable.ic_moon, NurseSection.SLEEP),
+    Tab(Routes.INSIGHTS_TAB, R.string.tab_insights, R.drawable.ic_trends, NurseSection.INSIGHTS),
+    Tab(Routes.LEARN, R.string.tab_learn, R.drawable.ic_book, NurseSection.LEARN),
+)
+
+/** The nurse tab routes, in order. */
+val NURSE_TAB_ROUTES: List<String> = NURSE_TABS.map { it.route }
+
+/**
+ * Nurse Burnout Guard's tab bar: the selected tab's icon and label in its section's ink,
+ * on a pill in its tint; the others in the secondary text colour.
+ */
+@Composable
+fun NurseTabBar(selectedRoute: String?, onSelect: (String) -> Unit) {
+    NavigationBar(containerColor = Burnout.colors.card) {
+        NURSE_TABS.forEach { tab ->
+            val colors = Burnout.section(tab.section!!)
+            NavigationBarItem(
+                selected = selectedRoute == tab.route,
+                onClick = { onSelect(tab.route) },
+                icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                label = { Text(stringResource(tab.label), maxLines = 1) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = colors.ink,
+                    selectedTextColor = colors.ink,
+                    indicatorColor = colors.tint,
+                    unselectedIconColor = Burnout.colors.secondaryText,
+                    unselectedTextColor = Burnout.colors.secondaryText,
+                ),
+            )
+        }
+    }
+}
 
 private val TABS = listOf(
     Tab(Routes.TODAY, R.string.tab_today, R.drawable.ic_today),
@@ -349,7 +406,11 @@ private fun MainTabs(
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
-    val showBar = TABS.any { it.route == route }
+    val nurse = AppEdition.isNurse
+    val tabs = if (nurse) NURSE_TABS else TABS
+    val showBar = tabs.any { it.route == route }
+    // Nurse Burnout Guard: Trends or Outlook under Insights, remembered while the app runs.
+    var insightsPage by rememberSaveable { mutableStateOf(InsightsPage.TRENDS) }
     val openRequest by openRequests.collectAsStateWithLifecycle()
     val updateBanner by appUpdates.banner.collectAsStateWithLifecycle()
     val onUpdate = rememberUpdateHandler(appUpdates)
@@ -358,7 +419,12 @@ private fun MainTabs(
     LaunchedEffect(openRequest) {
         when (openRequest) {
             Routes.TRENDS -> {
-                nav.selectTab(Routes.TRENDS)
+                if (nurse) {
+                    insightsPage = InsightsPage.TRENDS
+                    nav.selectTab(Routes.INSIGHTS_TAB)
+                } else {
+                    nav.selectTab(Routes.TRENDS)
+                }
                 onOpenHandled()
             }
             // The widget's "Check in" button: straight into the check-in flow, over Today.
@@ -372,7 +438,7 @@ private fun MainTabs(
     // First session without a subscription: leaving Today ends the free look.
     LaunchedEffect(route, firstSession) {
         if (firstSession && route != null && route != Routes.TODAY && route != Routes.CHECK_IN && route != Routes.BREATHING &&
-            UnwindGame.entries.none { it.route == route }
+            route != Routes.MAP_UNWIND && UnwindGame.entries.none { it.route == route }
         ) {
             viewModel.endFirstCheckInGrace()
         }
@@ -382,7 +448,9 @@ private fun MainTabs(
         containerColor = Burnout.colors.background,
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
-            if (showBar) {
+            if (showBar && nurse) {
+                NurseTabBar(route) { nav.selectTab(it) }
+            } else if (showBar) {
                 NavigationBar(containerColor = Burnout.colors.card) {
                     TABS.forEach { tab ->
                         NavigationBarItem(
@@ -432,15 +500,17 @@ private fun MainTabs(
                     updateBanner = updateBanner.withoutTestBuild(),
                     onUpdate = onUpdate,
                     onRestartForUpdate = appUpdates::completeUpdate,
-                    onOpenUnwind = { nav.navigate(it.route) },
                     // Oldest first, so the last one is the latest.
                     latestShift = checkIns.lastOrNull()?.shift,
                     burnoutMap = burnoutMap,
                     onOpenBurnoutMap = { nav.navigate(Routes.MAP) },
                     onRetakeBurnoutMap = { nav.navigate(Routes.MAP_QUESTIONS) },
                     onOpenResearch = { nav.navigate(Routes.MAP_RESEARCH) },
-                    onOpenWhatHelps = { nav.navigate(Routes.MAP_HELPS) },
-                    onOpenShiftSleep = { nav.navigate(Routes.SHIFT_SLEEP) },
+                    onOpenStep = { nav.openPlanStep(it) },
+                    onOpenMyPlan = { nav.selectTab(Routes.PLAN) },
+                    onOpenUnwind = { nav.navigate(Routes.MAP_UNWIND) },
+                    onOpenSleep = { nav.selectTab(Routes.SLEEP) },
+                    onOpenSettings = { nav.navigate(Routes.SETTINGS) },
                 )
             }
             // Nurse Burnout Guard's Unwind games (docs/PRODUCT-nurse.md). Burnout Guard has no such screens.
@@ -455,6 +525,30 @@ private fun MainTabs(
                     )
                 }
                 burnoutMapRoutes(nav, viewModel)
+                nurseTabRoutes(nav, viewModel, hasAccess = !firstSession)
+                composable(Routes.INSIGHTS_TAB) {
+                    val checkIns by viewModel.checkIns.collectAsStateWithLifecycle()
+                    val today by viewModel.today.collectAsStateWithLifecycle()
+                    val report by viewModel.report.collectAsStateWithLifecycle()
+                    val weekReview by viewModel.weekReview.collectAsStateWithLifecycle()
+                    val outlook by viewModel.outlook.collectAsStateWithLifecycle()
+                    val settings by viewModel.settings.collectAsStateWithLifecycle()
+                    InsightsTabScreen(
+                        page = insightsPage,
+                        onPage = { insightsPage = it },
+                        onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                        checkIns = checkIns,
+                        today = today,
+                        report = report,
+                        weekReview = weekReview,
+                        onOpenWeekReview = { nav.navigate(Routes.WEEK_REVIEW) },
+                        outlook = outlook,
+                        savedField = settings?.professionalField.orEmpty(),
+                        onHowItWorks = { nav.navigate(Routes.HOW_IT_WORKS) },
+                        onOpenWhatIf = { nav.navigate(Routes.whatIf(it)) },
+                        onOpenSource = { nav.navigate(Routes.sources(it)) },
+                    )
+                }
                 composable(Routes.SHIFT_SLEEP) {
                     val stored by viewModel.shiftSleep.collectAsStateWithLifecycle()
                     val checkIns by viewModel.checkIns.collectAsStateWithLifecycle()
@@ -595,6 +689,8 @@ private fun MainTabs(
                         },
                         onUpdate = onUpdate,
                         onRestartForUpdate = appUpdates::completeUpdate,
+                        // Nurse Burnout Guard: a pushed screen from the gear, with a back button.
+                        onBack = if (nurse) ({ nav.popBackStack() }) else null,
                     )
                 }
             }
@@ -622,17 +718,7 @@ private fun androidx.navigation.NavGraphBuilder.burnoutMapRoutes(nav: NavHostCon
         BurnoutMapScreen(
             record = record,
             onRetake = { nav.navigate(Routes.MAP_QUESTIONS) },
-            onOpenStep = { step ->
-                when (step) {
-                    PlanStep.UNWIND -> nav.navigate(Routes.MAP_UNWIND)
-                    PlanStep.BREATHING_1 -> nav.navigate(Routes.BREATHING)
-                    PlanStep.PLAN_RECOVERY -> nav.navigate(Routes.MAP_RECOVERY)
-                    PlanStep.TALK_TO_SOMEONE -> nav.navigate(Routes.MAP_TALK)
-                    // Handled on the map itself (a reminder 4 hours from now).
-                    PlanStep.PROTECT_BREAKS -> Unit
-                    PlanStep.PACED_BREATHING, PlanStep.MUSCLE_RELAXATION, PlanStep.BODY_SCAN -> nav.navigate(Routes.mapSession(step.id))
-                }
-            },
+            onOpenStep = { nav.openPlanStep(it) },
             onHowItWorks = { nav.navigate(Routes.MAP_HOW) },
             onBack = { nav.popBackStack() },
             onScheduleBreak = viewModel::scheduleBreakReminder,
@@ -681,6 +767,82 @@ private fun androidx.navigation.NavGraphBuilder.burnoutMapRoutes(nav: NavHostCon
             onComplete = viewModel::recordBreathingSession,
             onClose = { nav.popBackStack() },
         )
+    }
+}
+
+/** Opens a plan step, as the plan's rows do. */
+private fun NavHostController.openPlanStep(step: PlanStep) {
+    when (step) {
+        PlanStep.UNWIND -> navigate(Routes.MAP_UNWIND)
+        PlanStep.BREATHING_1 -> navigate(Routes.BREATHING)
+        PlanStep.PLAN_RECOVERY -> navigate(Routes.MAP_RECOVERY)
+        PlanStep.TALK_TO_SOMEONE -> navigate(Routes.MAP_TALK)
+        // Handled where the step is shown (a reminder 4 hours from now).
+        PlanStep.PROTECT_BREAKS -> Unit
+        PlanStep.PACED_BREATHING, PlanStep.MUSCLE_RELAXATION, PlanStep.BODY_SCAN -> navigate(Routes.mapSession(step.id))
+    }
+}
+
+/** Nurse Burnout Guard's My plan, Sleep and Learn tabs, and the screens only they open (docs/NURSE-NAV.md). */
+private fun androidx.navigation.NavGraphBuilder.nurseTabRoutes(
+    nav: NavHostController,
+    viewModel: AppViewModel,
+    hasAccess: Boolean,
+) {
+    val openSettings = { nav.navigate(Routes.SETTINGS) }
+    composable(Routes.PLAN) {
+        val record by viewModel.nurseMap.collectAsStateWithLifecycle()
+        val today by viewModel.today.collectAsStateWithLifecycle()
+        MyPlanScreen(
+            record = record,
+            today = today,
+            onOpenSettings = openSettings,
+            onStart = { nav.navigate(Routes.MAP_QUESTIONS) },
+            onOpenStep = { nav.openPlanStep(it) },
+            onScheduleBreak = viewModel::scheduleBreakReminder,
+            onSeeAllHelps = { nav.navigate(Routes.MAP_HELPS) },
+            onSeeDetails = { nav.navigate(Routes.MAP_PROJECTION) },
+            onOpenMap = { nav.navigate(Routes.MAP) },
+            onHowItWorks = { nav.navigate(Routes.MAP_HOW) },
+        )
+    }
+    composable(Routes.MAP_PROJECTION) {
+        val record by viewModel.nurseMap.collectAsStateWithLifecycle()
+        ProjectionDetailsScreen(record, onBack = { nav.popBackStack() }, onPlanChange = viewModel::saveNurseMapPlan)
+    }
+    composable(Routes.SLEEP) {
+        val stored by viewModel.shiftSleep.collectAsStateWithLifecycle()
+        val checkIns by viewModel.checkIns.collectAsStateWithLifecycle()
+        val today by viewModel.today.collectAsStateWithLifecycle()
+        stored?.let { shiftSleep ->
+            SleepTabScreen(
+                saved = shiftSleep.settings,
+                // Oldest first, so the last one is the latest.
+                latestShift = checkIns.lastOrNull()?.shift,
+                hasAccess = hasAccess,
+                onChange = { viewModel.saveShiftSleep(it) },
+                onOpenSource = { nav.navigate(Routes.sources(it)) },
+                // Ends the free first look, which brings up the paywall.
+                onSeePlans = viewModel::endFirstCheckInGrace,
+                onOpenSettings = openSettings,
+                lately = shiftsLately(checkIns, today),
+            )
+        }
+    }
+    composable(Routes.LEARN) {
+        LearnTabScreen(
+            onOpenSettings = openSettings,
+            onOpenGoodNews = { nav.navigate(Routes.findings(true)) },
+            onOpenHardTruths = { nav.navigate(Routes.findings(false)) },
+            onOpenResearch = { nav.navigate(Routes.MAP_RESEARCH) },
+            onOpenArticle = { nav.navigate(Routes.article(it)) },
+            onOpenSource = { nav.navigate(Routes.sources(it)) },
+            onOpenWhatHelps = { nav.navigate(Routes.MAP_HELPS) },
+            onOpenShiftSleep = { nav.selectTab(Routes.SLEEP) },
+        )
+    }
+    composable(Routes.FINDINGS, arguments = listOf(navArgument("good") { type = NavType.BoolType })) { entry ->
+        FindingsScreen(good = entry.arguments?.getBoolean("good") ?: true, onBack = { nav.popBackStack() })
     }
 }
 

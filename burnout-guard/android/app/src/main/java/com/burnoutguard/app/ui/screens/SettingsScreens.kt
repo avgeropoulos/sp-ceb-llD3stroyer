@@ -143,6 +143,8 @@ fun SettingsScreen(
     onCheckApp: () -> Unit = {},
     onUpdate: (UpdateBanner) -> Unit = {},
     onRestartForUpdate: () -> Unit = {},
+    /** Nurse Burnout Guard opens Settings from the gear in each tab's header, as a pushed screen. */
+    onBack: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var notificationsDenied by rememberSaveable { mutableStateOf(false) }
@@ -159,7 +161,7 @@ fun SettingsScreen(
         if (uri != null) onExport(uri)
     }
 
-    AppScreen(title = stringResource(R.string.tab_settings)) {
+    AppScreen(title = stringResource(R.string.tab_settings), onBack = onBack) {
         SectionTitle(stringResource(R.string.settings_reminders))
         BgCard(spacing = 4) {
             SwitchRow(stringResource(R.string.settings_daily_reminder), settings.reminderEnabled) { on ->

@@ -1,0 +1,221 @@
+package com.burnoutguard.app.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.burnoutguard.app.PlannerReminder
+import com.burnoutguard.app.R
+import com.burnoutguard.app.reminders.PlannerReminderResult
+import com.burnoutguard.app.ui.components.AppScreen
+import com.burnoutguard.app.ui.components.BgCard
+import com.burnoutguard.app.ui.components.CardDivider
+import com.burnoutguard.app.ui.components.DecorativeIcon
+import com.burnoutguard.app.ui.components.Eyebrow
+import com.burnoutguard.app.ui.components.Illustration
+import com.burnoutguard.app.ui.components.NurseTabScreen
+import com.burnoutguard.app.ui.components.PrimaryButton
+import com.burnoutguard.app.ui.components.SectionRowTile
+import com.burnoutguard.app.ui.components.SectionTile
+import com.burnoutguard.app.ui.components.SecondaryText
+import com.burnoutguard.app.ui.components.WellnessDisclaimer
+import com.burnoutguard.app.ui.theme.Burnout
+import com.burnoutguard.app.ui.theme.NurseSection
+import com.burnoutguard.core.CheckIn
+import com.burnoutguard.core.DayKey
+import com.burnoutguard.core.NurseFindings
+import com.burnoutguard.core.Outlook
+import com.burnoutguard.core.ShiftSleepSettings
+import com.burnoutguard.core.ShiftType
+import com.burnoutguard.core.TrendReport
+import com.burnoutguard.core.WeekReview
+import com.burnoutguard.core.WhatIfKind
+import java.time.ZonedDateTime
+
+/*
+ * Nurse Burnout Guard's Sleep, Insights and Learn tabs (docs/NURSE-NAV.md §4 and §5). Each
+ * is an existing screen's content under its section's header.
+ */
+
+// ---------------------------------------------------------------------------------------------
+// Sleep
+// ---------------------------------------------------------------------------------------------
+
+/** The shift counts for "Your shifts lately": null when no check-in in the last 7 days answered the shift question. */
+fun shiftsLately(checkIns: List<CheckIn>, today: DayKey): WeekReview? {
+    val answered = checkIns.any { today.daysSince(it.day) in 0..6 && it.shift != null }
+    return if (answered) WeekReview.make(checkIns, today = today) else null
+}
+
+/** The Sleep tab: the shift sleep planner, then "Your shifts lately". Without access, a card that opens the paywall. */
+@Composable
+fun SleepTabScreen(
+    saved: ShiftSleepSettings?,
+    latestShift: ShiftType?,
+    hasAccess: Boolean,
+    onChange: (ShiftSleepSettings) -> Map<PlannerReminder, PlannerReminderResult>,
+    onOpenSource: (String) -> Unit,
+    onSeePlans: () -> Unit,
+    onOpenSettings: () -> Unit,
+    /** From [shiftsLately]. */
+    lately: WeekReview?,
+    now: ZonedDateTime = ZonedDateTime.now(),
+) {
+    NurseTabScreen(
+        NurseSection.SLEEP,
+        title = stringResource(R.string.tab_sleep),
+        subtitle = stringResource(R.string.header_sleep_subtitle),
+        onOpenSettings = onOpenSettings,
+        illustration = Illustration.NIGHT_SHIFT,
+    ) {
+        if (!hasAccess) {
+            BgCard(spacing = 12) {
+                Eyebrow(stringResource(R.string.tab_sleep), NurseSection.SLEEP)
+                Text(stringResource(R.string.sleep_locked_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.sleep_locked_line), style = MaterialTheme.typography.bodyLarge)
+                PrimaryButton(stringResource(R.string.sleep_locked_button), onSeePlans)
+            }
+            return@NurseTabScreen
+        }
+        ShiftSleepContent(saved, latestShift, onChange, onOpenSource, now)
+        if (lately != null) ShiftsLatelyCard(lately)
+    }
+}
+
+@Composable
+private fun ShiftsLatelyCard(review: WeekReview) {
+    BgCard(spacing = 0) {
+        Eyebrow(stringResource(R.string.sleep_lately_title), NurseSection.SLEEP, Modifier.padding(bottom = 6.dp))
+        LatelyRow(R.drawable.ic_clock, stringResource(R.string.sleep_lately_shifts, review.shiftsWorked))
+        CardDivider()
+        LatelyRow(R.drawable.ic_moon, stringResource(R.string.sleep_lately_nights, review.nightShifts))
+        CardDivider()
+        LatelyRow(R.drawable.ic_calendar, stringResource(R.string.sleep_lately_long, review.longShifts))
+        if (review.lunchAnswered > 0) {
+            CardDivider()
+            LatelyRow(R.drawable.ic_coffee, stringResource(R.string.sleep_lately_meals, review.lunchBreakDays, review.lunchAnswered))
+        }
+    }
+}
+
+@Composable
+private fun LatelyRow(icon: Int, text: String) {
+    val colors = Burnout.section(NurseSection.SLEEP)
+    Row(Modifier.padding(vertical = 10.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(32.dp).background(colors.tint, CircleShape), contentAlignment = Alignment.Center) {
+            DecorativeIcon(icon, Modifier.size(18.dp), tint = colors.ink)
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(text, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Insights
+// ---------------------------------------------------------------------------------------------
+
+/** Insights shows Trends or Outlook. */
+enum class InsightsPage { TRENDS, OUTLOOK }
+
+@Composable
+fun InsightsTabScreen(
+    page: InsightsPage,
+    onPage: (InsightsPage) -> Unit,
+    onOpenSettings: () -> Unit,
+    checkIns: List<CheckIn>,
+    today: DayKey,
+    report: TrendReport,
+    weekReview: WeekReview?,
+    onOpenWeekReview: () -> Unit,
+    outlook: Outlook,
+    savedField: String,
+    onHowItWorks: () -> Unit,
+    onOpenWhatIf: (WhatIfKind) -> Unit,
+    onOpenSource: (String) -> Unit,
+) {
+    NurseTabScreen(
+        NurseSection.INSIGHTS,
+        title = stringResource(R.string.tab_insights),
+        subtitle = stringResource(R.string.header_insights_subtitle),
+        onOpenSettings = onOpenSettings,
+    ) {
+        Segmented(
+            options = listOf(InsightsPage.TRENDS to stringResource(R.string.tab_trends), InsightsPage.OUTLOOK to stringResource(R.string.tab_outlook)),
+            selected = page,
+            onSelect = onPage,
+        )
+        when (page) {
+            InsightsPage.TRENDS -> TrendsContent(checkIns, today, report, weekReview, onOpenWeekReview, showBurnoutMap = false)
+            InsightsPage.OUTLOOK -> OutlookContent(outlook, savedField, onHowItWorks, onOpenWhatIf, onOpenSource)
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Learn
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+fun LearnTabScreen(
+    onOpenSettings: () -> Unit,
+    onOpenGoodNews: () -> Unit,
+    onOpenHardTruths: () -> Unit,
+    onOpenResearch: () -> Unit,
+    onOpenArticle: (String) -> Unit,
+    onOpenSource: (String) -> Unit,
+    onOpenWhatHelps: () -> Unit,
+    onOpenShiftSleep: () -> Unit,
+    findings: NurseFindings = NurseFindings.bundled,
+) {
+    NurseTabScreen(
+        NurseSection.LEARN,
+        title = stringResource(R.string.tab_learn),
+        subtitle = stringResource(R.string.header_learn_subtitle),
+        onOpenSettings = onOpenSettings,
+        illustration = Illustration.TEAM,
+    ) {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SectionTile(
+                stringResource(R.string.findings_good), R.drawable.ic_sparkle, NurseSection.INSIGHTS, onOpenGoodNews,
+                Modifier.weight(1f).fillMaxHeight(),
+                line = pluralStringResource(R.plurals.learn_findings_count, findings.good.size, findings.good.size),
+            )
+            SectionTile(
+                stringResource(R.string.findings_hard), R.drawable.ic_heart, NurseSection.TODAY, onOpenHardTruths,
+                Modifier.weight(1f).fillMaxHeight(),
+                line = pluralStringResource(R.plurals.learn_findings_count, findings.hard.size, findings.hard.size),
+            )
+        }
+        SectionRowTile(stringResource(R.string.learn_research_tile), R.drawable.ic_trends, NurseSection.LEARN, onOpenResearch)
+        LibraryContent(onOpenArticle, onOpenSource, onOpenResearch = null, onOpenWhatHelps = onOpenWhatHelps, onOpenShiftSleep = onOpenShiftSleep)
+    }
+}
+
+/** "Good news" or "Hard truths": that half of the findings. */
+@Composable
+fun FindingsScreen(good: Boolean, onBack: () -> Unit, findings: NurseFindings = NurseFindings.bundled) {
+    AppScreen(title = stringResource(if (good) R.string.findings_good else R.string.findings_hard), onBack = onBack) {
+        (if (good) findings.good else findings.hard).forEach { FindingCard(it, good) }
+        SecondaryText(findings.note, small = true)
+        WellnessDisclaimer()
+    }
+}

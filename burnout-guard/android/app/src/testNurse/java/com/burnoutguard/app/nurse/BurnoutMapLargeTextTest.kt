@@ -26,7 +26,7 @@ import com.burnoutguard.app.ui.screens.BurnoutMapScreen
 import com.burnoutguard.app.ui.screens.GuidedSessionScreen
 import com.burnoutguard.app.ui.screens.PlanRecoveryScreen
 import com.burnoutguard.app.ui.screens.TalkToSomeoneScreen
-import com.burnoutguard.app.ui.screens.TodayScreen
+import com.burnoutguard.app.ui.screens.MyPlanScreen
 import com.burnoutguard.app.ui.screens.WhatHelpsScreen
 import com.burnoutguard.core.HelpId
 import com.burnoutguard.core.NurseMapRecord
@@ -226,19 +226,13 @@ class BurnoutMapLargeTextTest {
     }
 
     @Test
-    fun todayCard() {
-        show {
-            TodayScreen(
-                today = NurseStoreSampleData.today, checkIn = NurseStoreSampleData.checkIns.last(),
-                nudge = NurseStoreSampleData.nudge, streak = 5, outlook = NurseStoreSampleData.outlook,
-                errorMessage = null, onDismissError = {}, onStartCheckIn = {}, onStartBreathing = {},
-                onScheduleLunch = { true }, burnoutMap = BurnoutMapSamples.record,
-            )
-        }
-        compose.onNodeWithText("See your map").performScrollTo()
-        check("today-map")
-        compose.onNodeWithText("See what helps").performScrollTo()
-        check("today-what-helps")
+    fun myPlan() {
+        show { MyPlanScreen(BurnoutMapSamples.record, NurseStoreSampleData.today, onOpenSettings = {}, onStart = {}, onOpenStep = {}) }
+        check("plan-top")
+        compose.onNodeWithText("What helps most for you").performScrollTo()
+        check("plan-what-helps")
+        compose.onNodeWithText("If nothing changes: about", substring = true).performScrollTo()
+        check("plan-could-be")
     }
 
     /** Dark theme at normal text size, for a look at the colours. */

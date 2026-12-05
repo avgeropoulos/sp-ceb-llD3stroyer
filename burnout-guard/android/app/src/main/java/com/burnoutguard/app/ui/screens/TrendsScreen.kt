@@ -80,12 +80,29 @@ fun TrendsScreen(
     burnoutMapLatest: NurseMapResult? = null,
     onOpenBurnoutMap: () -> Unit = {},
 ) {
+    AppScreen(title = stringResource(R.string.tab_trends)) {
+        TrendsContent(checkIns, today, report, weekReview, onOpenWeekReview, showBurnoutMap, burnoutMapLatest, onOpenBurnoutMap)
+    }
+}
+
+/** The Trends screen without its title (Nurse Burnout Guard shows it under Insights). */
+@Composable
+fun TrendsContent(
+    checkIns: List<CheckIn>,
+    today: DayKey,
+    report: TrendReport,
+    weekReview: WeekReview? = null,
+    onOpenWeekReview: () -> Unit = {},
+    showBurnoutMap: Boolean = AppEdition.isNurse,
+    burnoutMapLatest: NurseMapResult? = null,
+    onOpenBurnoutMap: () -> Unit = {},
+) {
     var windowDays by rememberSaveable { mutableIntStateOf(7) }
     var metric by rememberSaveable { mutableStateOf(Metric.STRAIN) }
     val summary = if (windowDays == 7) report.week else report.month
     val entries = checkIns.filter { today.daysSince(it.day) in 0 until windowDays }
 
-    AppScreen(title = stringResource(R.string.tab_trends)) {
+    run {
         // PRODUCT-v3: the Sunday recap opens Trends, so this is the first thing seen.
         if (weekReview != null) WeekReviewCard(weekReview, onOpenWeekReview)
 
@@ -191,7 +208,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
                 shape = SegmentedButtonDefaults.itemShape(index, options.size),
                 icon = {},
                 colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = Burnout.colors.accent.copy(alpha = 0.18f),
+                    activeContainerColor = Burnout.currentSection?.tint ?: Burnout.colors.accent.copy(alpha = 0.18f),
                     activeContentColor = Burnout.colors.text,
                     inactiveContainerColor = Burnout.colors.card,
                     inactiveContentColor = Burnout.colors.text,
@@ -216,6 +233,7 @@ private fun TrendChart(entries: List<CheckIn>, today: DayKey, windowDays: Int, m
     }
     val description = stringResource(R.string.trends_chart_cd, label, windowDays, points)
     val first = today.adding(-(windowDays - 1))
+    val line = Burnout.currentSection?.ink ?: colors.accent
 
     Column(Modifier.clearAndSetSemantics { contentDescription = description }) {
         Canvas(Modifier.fillMaxWidth().height(200.dp).padding(vertical = 8.dp)) {
@@ -235,10 +253,10 @@ private fun TrendChart(entries: List<CheckIn>, today: DayKey, windowDays: Int, m
                     val py = y(metric.value(checkIn))
                     if (index == 0) path.moveTo(px, py) else path.lineTo(px, py)
                 }
-                drawPath(path, colors.accent, style = Stroke(width = 2.5.dp.toPx()))
+                drawPath(path, line, style = Stroke(width = 2.5.dp.toPx()))
             }
             sorted.forEach { checkIn ->
-                drawCircle(colors.accent, 4.dp.toPx(), Offset(x(checkIn.day), y(metric.value(checkIn))))
+                drawCircle(line, 4.dp.toPx(), Offset(x(checkIn.day), y(metric.value(checkIn))))
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
