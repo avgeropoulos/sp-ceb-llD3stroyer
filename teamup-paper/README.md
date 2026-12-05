@@ -506,6 +506,19 @@ under them). Each has its own level, saved in the file, and evolves (it takes a 
   `mon_<form>_face.png` for the menus). `-- preview <dir>` renders a 3/4 check of every form instead.
   The old hand-drawn `gen_art.py` `critter()` / `beast()` are no longer called.
 
+### KRAG JR. AMBUSH
+
+Out exploring any world for a while (`AMBUSH_AT`, 45 s), **Krag Jr. swoops in** in his copter to grab your stars,
+once per visit, never at home, by his castle or during a boss fight. He circles above you, drops spike balls,
+shouts "!" and dives where you stood: stomp him 3 times for **+20 coins and a full SUPER bar** (and fireworks).
+Run far away and he gives up. Code: `main.gd` `_ambush_step`, `foes.gd` `_kragjr_ambush` (`Foe.ambush`, not
+`is_boss`, so the castle fight still waits). Test: `tests/ambush_check.gd`.
+
+### RAINBOW ROAD: easier
+
+The road is wider (`KartRace.W` 13), the other karts are a little slower, and **rainbow bumpers** (`BUMPERS`) bounce
+YOUR kart back off the edge ("BOING!") so you can't fall off; other karts still fall and FLUFFY fishes them back.
+
 ### MEGA EVOLUTION
 
 When the partner is at its **final form** and the **SUPER bar is full**, a rainbow **MEGA!** button appears

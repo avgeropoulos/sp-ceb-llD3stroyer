@@ -43,6 +43,9 @@ var checkpoint := Vector3(3, 5, 6.5)
 var checkpoint_hit := false
 var boss: Foe
 var boss_on := false
+var ambush_t := 0.0           # KRAG JR. AMBUSH: play time out in this world (`_ambush_step`)
+var ambush_done := false      # once per visit
+const AMBUSH_AT := 45.0       # seconds into a world visit when Krag Jr. swoops in
 var boss_done := false
 var clear_t := 0.0
 var play_t := 0.0
@@ -3561,6 +3564,40 @@ func on_foe_beaten(f: Foe) -> void:
 			fx.burst(f.position + Vector3(randf_range(-1, 1), randf_range(0, 2), 0), Color.from_hsv(randf(), 0.6, 1), 14, 6, 8)
 
 
+## KRAG JR. AMBUSH: on a visit to any world (not home), after a while out exploring, Krag Jr.
+## swoops in to grab your stars. Stomp him 3 times: +20 coins and a full SUPER bar.
+## Not in the castle, not during a boss fight, once per visit.
+func _ambush_step(dt: float) -> void:
+	if ambush_done or boss_on or level.is_home or level.bonus or not level.open:
+		return
+	var l := leader()
+	ambush_t += dt
+	if ambush_t < AMBUSH_AT or not l.on_floor or flying:
+		return
+	if level.arena.size.x > 0 and level.arena.grow(4).has_point(Vector2(l.position.x, l.position.z)):
+		return   # not right by his castle
+	ambush_done = true
+	var k := Foe.new()
+	level.add_child(k)
+	var ahead := Vector3(l.facing.x, 0, l.facing.z).normalized()
+	if ahead.length() < 0.1:
+		ahead = Vector3.RIGHT
+	k.init(level, "kragjr", l.position + ahead * 7.0 + Vector3(0, 7, 0))
+	k.set_meta("spawn", -1)
+	k.ambush = true
+	k.is_boss = false   # not the castle boss: the level goes on as usual
+	k.hp = 6
+	k.max_hp = 6
+	k.home = l.position
+	k.state = "hover"
+	k.show_health()
+	foes.append(k)
+	sfx("alert")
+	note("krag jr ambush")
+	hud.say("KRAG JR. AMBUSH!", "Stomp him when he swoops down!", 2.8)
+	speak("Hee hee! Surprise! Those stars are MINE!", "")
+
+
 func start_boss(f: Foe) -> void:
 	note(f.boss_name() + " arrives")
 	boss_on = true
@@ -3591,6 +3628,7 @@ func _update_progress(dt: float) -> void:
 			if not "gate" in scenes_seen:
 				play_scene("gate")
 				return
+		_ambush_step(dt)
 		open_play.step(dt)
 		return
 	if not checkpoint_hit and l.position.x > Level.CHECKPOINT_X:

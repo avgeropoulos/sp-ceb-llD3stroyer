@@ -7,7 +7,7 @@ extends Node3D
 ##  * ACTION = use your item: MUSHROOM (boost), BANANA (drop behind), GREEN SHELL (fire ahead).
 ##  * Rainbow ? boxes give items, orange arrows are boost pads, pink ramps launch you
 ##    (press JUMP in the air for a trick = boost when you land).
-##  * Fall off the road and FLUFFY the cloud fishes you back up.
+##  * Rainbow bumpers keep YOUR kart on the road; other karts that fall off get fished back up by FLUFFY the cloud.
 ## Everything lives in "track space": s = how far along the road, lat = how far left (-)
 ## or right (+) of the middle, y = height above the road. That keeps the karts on the
 ## twisty road without any block collisions, and makes the AI easy.
@@ -15,19 +15,20 @@ extends Node3D
 ## state == "kart" and the HUD calls draw(); when it's over, game.kart_done(place, prize).
 
 const ORIGIN := Vector3(3000, 260, 3000)
-const W := 11.0              # road width
+const W := 13.0              # road width (wide and friendly)
 const LAPS := 3
 const TOP := 25.0            # your kart's top speed
 const BOOST_SPEED := 38.0
 const GRAV := 34.0
+const BUMPERS := true        # your kart bounces off the road's edges (only the other karts can fall)
 const ITEMS := ["mushroom", "banana", "shell"]
 const PRIZES := [50, 20, 10, 5, 5, 5]
 const RIVALS := [
-	{"id": "grumbler", "name": "GRUMBLER", "color": Color("8a5bc4"), "top": 23.4},
-	{"id": "penguin", "name": "PENGUIN", "color": Color("2c9ad8"), "top": 23.8},
-	{"id": "kragjr", "name": "KRAG JR.", "color": Color("4cb048"), "top": 24.2},
-	{"id": "spotty", "name": "SPOTTY", "color": Color("ff6fa8"), "top": 23.0},
-	{"id": "zoomy", "name": "ZOOMY", "color": Color("ffb020"), "top": 24.0},
+	{"id": "grumbler", "name": "GRUMBLER", "color": Color("8a5bc4"), "top": 22.4},
+	{"id": "penguin", "name": "PENGUIN", "color": Color("2c9ad8"), "top": 22.8},
+	{"id": "kragjr", "name": "KRAG JR.", "color": Color("4cb048"), "top": 23.2},
+	{"id": "spotty", "name": "SPOTTY", "color": Color("ff6fa8"), "top": 22.0},
+	{"id": "zoomy", "name": "ZOOMY", "color": Color("ffb020"), "top": 23.0},
 ]
 const RAMPS := [118.0, 330.0]                       # s of each ramp
 const PADS := [[60.0, -2.0], [205.0, 2.5], [275.0, 0.0], [395.0, -2.5]]   # boost pads [s, lat]
@@ -57,6 +58,7 @@ var place := 0               # your final place (1 = first)
 var prize := 0
 var star_won := false
 var env: Environment
+var bump_t := 0.0           # (so BOING! doesn't buzz)
 var fluffy: Node3D           # the cloud that holds the lights and fishes karts back
 var lights: Array = []
 var podium: Node3D
@@ -565,6 +567,7 @@ func _set_light(k: int, c: Color) -> void:
 func step(dt: float) -> void:
 	t += dt
 	note_t = maxf(0, note_t - dt)
+	bump_t = maxf(0, bump_t - dt)
 	for b in boxes:
 		b.node.rotation.y = t * 2.0
 		b.node.position.y = at(b.s, b.lat, 1.0).y + sin(t * 3 + b.lat) * 0.15
@@ -750,6 +753,18 @@ func _drive(rc: Dictionary, dt: float) -> void:
 			if rc.trick:
 				rc.trick = false
 				rc.boost = 0.8
+	# RAINBOW BUMPERS: your kart bounces off the glowing edge instead of falling (easier!)
+	if rc.you and BUMPERS and absf(rc.lat) > W * 0.5 - 0.6:
+		rc.lat = signf(rc.lat) * (W * 0.5 - 0.6)
+		if signf(rc.ang) == signf(rc.lat) and absf(rc.ang) > 0.05:
+			rc.ang = -rc.ang * 0.5
+			rc.speed *= 0.9
+			rc.drift = 0.0
+			if bump_t <= 0:
+				bump_t = 0.5
+				note = "BOING!"
+				note_t = 0.6
+				game.sfx("bonk", -8)
 	# off the road?
 	if not rc.air and absf(rc.lat) > W * 0.5 + 0.25:
 		rc.fall = 0.0

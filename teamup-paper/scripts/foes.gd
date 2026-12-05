@@ -23,6 +23,7 @@ var atk_i := 0                # walking bosses: which attack comes next
 var stomps := 0               # how many jumps left in this stomp attack
 var rebuilt := false          # DRY KRAG falls apart once, then gets back up
 var grabbed := false          # held / swung / thrown by a hero (grab.gd moves it)
+var ambush := false           # KRAG JR. AMBUSH: he swoops in out in the open world (not his castle)
 var throw_hit := false        # KING BOMBO: only a throw onto the summit hurts him
 
 
@@ -172,6 +173,13 @@ func die(game) -> void:
 	game.sfx("boss_down" if is_boss else "stomp")
 	if kind in ["grumbler", "penguin", "scorpion", "biggrumbler"]:
 		play("flat")
+	if ambush:   # KRAG JR. AMBUSH beaten: a big reward, and he flies off crying
+		game.coins += 18
+		game.super_charge = 1.0
+		game.fx.text(position + Vector3(0, 2.6, 0), "+20!", Color("ffd23a"), 72)
+		game.hud.say("KRAG JR. RAN AWAY!", "+20 COINS and a full SUPER bar!", 2.6)
+		if game.fireworks:
+			game.fireworks.play_show_ahead("boss")
 	if kind == "biggrumbler":   # a mini-boss: a big reward
 		game.coins += 8
 		game.fx.text(position + Vector3(0, 2.6, 0), "+10!", Color("ffd23a"), 64)
@@ -243,7 +251,7 @@ func _tick_open(dt: float, game, lead: Actor) -> void:
 	var dist := flat.length()
 	if grabbed:
 		return   # in someone's hands (grab.gd moves it)
-	if not is_boss and dist > 40 and kind != "kingbombo":
+	if not is_boss and not ambush and dist > 40 and kind != "kingbombo":
 		return   # far away: sleep (saves time on the tablet)
 	state_t += dt
 	match kind:
@@ -305,7 +313,10 @@ func _tick_open(dt: float, game, lead: Actor) -> void:
 						state = "idle"
 						state_t = -0.6
 		"kragjr", "drykragjr":
-			_kragjr_open(dt, game, lead)
+			if ambush:
+				_kragjr_ambush(dt, game, lead)
+			else:
+				_kragjr_open(dt, game, lead)
 		_:
 			if Bosses.is_boss(kind):
 				_boss_open(dt, game, lead)
@@ -397,6 +408,66 @@ func _kragjr_open(dt: float, game, lead: Actor) -> void:
 			play("fly")
 			position.y += dt * 4.5
 			if position.y > ground + 4.4:
+				state = "hover"
+				state_t = 0
+	if flash_t > 0:
+		play("hurt")
+	elif state != "warn":
+		play("fly")
+
+
+## KRAG JR. AMBUSH (out in a world, main.gd `_ambush_step`): like in his castle, but he follows
+## you about: circles above you, drops spike balls, shouts "!" and dives. Stomp him 3 times.
+## Run far away and he gives up and flies off.
+func _kragjr_ambush(dt: float, game, lead: Actor) -> void:
+	home = home.lerp(lead.position, 1 - exp(-dt * 0.6))
+	var ground := lead.position.y if lead.on_floor else home.y
+	if Vector2(lead.position.x - position.x, lead.position.z - position.z).length() > 45:
+		game.hud.say("KRAG JR. FLEW OFF!", "He'll be back...", 2.0)
+		remove()
+		return
+	match state:
+		"sleep", "hover":
+			state = "hover"
+			play("fly")
+			var want := home + Vector3(sin(t * 0.8) * 5.0, 4.4 + sin(t * 2.2) * 0.4, cos(t * 0.6) * 3.5)
+			want.y = maxf(want.y, ground + 3.6)
+			position = position.lerp(want, 1 - exp(-dt * 2.0))
+			var f := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)
+			if f.length() > 0.1:
+				facing = f.normalized()
+			cool -= dt
+			if cool <= 0:
+				cool = 3.0 if hp > max_hp / 2 else 2.2
+				game.spawn_shot("spikeball", position + Vector3(0, 0.2, 0), facing * 3.0 + Vector3(0, 2, 0), self)
+			if state_t > (4.5 if hp > max_hp / 2 else 3.2):
+				state = "warn"
+				state_t = 0
+				alert.visible = true
+				game.sfx("alert")
+		"warn":
+			play("angry")
+			sprite.position.x = sin(t * 60) * 0.06
+			if state_t > 0.9:
+				sprite.position.x = 0
+				alert.visible = false
+				target = lead.position
+				state = "dive"
+				state_t = 0
+		"dive":
+			var to := target + Vector3(0, 0.2, 0)
+			position = position.move_toward(to, dt * 11.0)
+			if position.distance_to(to) < 0.2 or state_t > 1.4:
+				state = "low"
+				state_t = 0
+		"low":
+			if state_t > 1.1:   # a nice long moment to stomp him
+				state = "rise"
+				state_t = 0
+		"rise":
+			play("fly")
+			position.y += dt * 4.5
+			if position.y > ground + 4.0 or state_t > 2.0:
 				state = "hover"
 				state_t = 0
 	if flash_t > 0:

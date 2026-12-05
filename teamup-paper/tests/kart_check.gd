@@ -110,6 +110,18 @@ func _process(_dt: float) -> bool:
 				for i in 160:
 					k._drive(r4, 1.0 / 60)
 				check(r4.fall < 0 and r4.rescue < 0 and absf(r4.lat) < 0.5 and r4.y == 0.0, "FLUFFY should put you back on the road (lat %.1f y %.1f)" % [r4.lat, r4.y])
+				# your kart: the rainbow bumpers bounce you back, you never fall off
+				var me: Dictionary = k.you
+				me.lat = KartRace.W * 0.5 - 0.3
+				me.ang = 0.4
+				me.speed = 20.0
+				me.air = false
+				for i in 30:
+					k._drive(me, 1.0 / 60)
+				check(me.fall < 0 and absf(me.lat) < KartRace.W * 0.5, "the RAINBOW BUMPERS should keep your kart on the road (lat %.1f)" % me.lat)
+				check(me.ang < 0.4, "the bumper should turn you back in")
+				me.ang = 0.0
+				me.lat = 0.0
 				k.autopilot = true   # the robot drives you round
 				t0 = f
 				step = 3
