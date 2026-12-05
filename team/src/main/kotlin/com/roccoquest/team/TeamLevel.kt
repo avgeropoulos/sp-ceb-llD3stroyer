@@ -362,7 +362,9 @@ object Levels {
         for (x in xs) {
             val gy = (5 until ROWS).firstOrNull { y -> g[y][x] in GROUND_CHARS } ?: continue
             // Flat ground under the room and the cap, open air above (bad guys and coins can move), nothing else there.
-            val ok = (x - 5..x + 8).all { cx -> g[gy][cx] in GROUND_CHARS && (gy - 4 until gy).all { g[it][cx] in ".cgkwbHAvp" } }
+            val ok = (x - 5..x + 8).all { cx -> g[gy][cx] in GROUND_CHARS && (gy - 4 until gy).all { g[it][cx] in ".cgkwbHAvp" } } &&
+                // Room to land after jumping over it: no pit or wall right after.
+                (x + 9..minOf(w - 1, x + 13)).all { cx -> g[gy][cx] in GROUND_CHARS && (gy - 3 until gy).all { g[it][cx] !in GROUND_CHARS } }
             if (!ok) continue
             for (cx in x - 5..x + 8) for (y in gy - 4 until gy) g[y][cx] = '.'
             for (cx in x + 1..x + 7) g[gy - 3][cx] = 'X'
