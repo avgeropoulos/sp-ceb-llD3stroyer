@@ -65,7 +65,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         const val PAINT_COST = 25
         const val STAR_TIME = 10f
         /** Metal Rocco is heavy: his jumps only go this high (compared with a normal jump). */
-        const val METAL_JUMP = 0.88f
+        const val METAL_JUMP = 0.92f
         /** How long the Blue Cap lasts. */
         const val GHOST_TIME = 15f
         /** Width of the BACK button in the top left corner of the menus. */

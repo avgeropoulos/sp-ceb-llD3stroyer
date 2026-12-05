@@ -327,7 +327,8 @@ class TeamGameTest {
             input.down = false
             return
         }
-        if (h.onGround && (wall || gap) && held <= 0f) held = 0.45f
+        // (Let go of JUMP for a moment between jumps: holding it down never jumps again.)
+        if (h.onGround && (wall || gap) && held <= -0.05f) held = 0.45f
         input.right = true
         input.jump = held > 0f
         held -= dt

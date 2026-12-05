@@ -1,5 +1,6 @@
 package com.roccoquest.team
 
+import com.roccoquest.game.TILE
 import com.roccoquest.game.SoundSink
 import com.roccoquest.game.Storage
 import kotlin.test.Test
@@ -70,6 +71,8 @@ class CoinStarTest {
         val normal = peak(false)
         val heavy = peak(true)
         println("jump: normal $normal px, metal $heavy px")
-        assertTrue(heavy < normal * 0.85f, "Metal Rocco jumped $heavy px, normal Rocco $normal px")
+        assertTrue(heavy < normal * 0.9f, "Metal Rocco jumped $heavy px, normal Rocco $normal px")
+        // ...but still over a wall 3 blocks high (levels have those, sometimes right after a Metal Cap).
+        assertTrue(heavy > 3 * TILE + 1f, "Metal Rocco can still jump 3 blocks: $heavy px")
     }
 }

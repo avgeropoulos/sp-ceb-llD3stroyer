@@ -343,7 +343,7 @@ copy in `teamapp/` and `teamup3d/android/`, keep them the same) is the Android s
   `GHOST_PUSH` s of pushing into it, only to a spot his body fits (`bodyFits`, never inside a wall), up to `GHOST_WALL`
   tiles. `remix` → `secretRoom` (every 3rd level, `hasSecretRoom`): a sealed 7x3 hard-block box with `SECRET_COINS`
   inside and a Blue Cap before it; coins are topped up again so the 100 never need the room. Tests: `CrownCapTest`.
-* Metal Rocco is bright silver (`Metal.of`) and heavy: his jumps are `METAL_JUMP` (0.88) high. Cannons (`Cannon`, `BlastCannon`) are blue.
+* Metal Rocco is bright silver (`Metal.of`) and heavy: his jumps are `METAL_JUMP` (0.92) high: about 85%, still over a 3-block wall. Cannons (`Cannon`, `BlastCannon`) are blue.
 * Coins: `TeamGame.COIN_VALUE` (2) per coin, plus a level bonus in `offerStickers`. `Voice.HERO` (Rocco) uses an Italian
   TTS voice (a man's, picked by `VoiceCast`); Rocco's lines `GO_LINES`/`OUCH_LINES`.
 * Decor (`DecorItem`, 152; the newer 76 drawn in `MoreDecor.kt`) is saved as version 3 (`decorV` = 3: 256 kinds per slot).
