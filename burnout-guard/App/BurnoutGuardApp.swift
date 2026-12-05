@@ -61,6 +61,12 @@ struct RootView: View {
                 ProgressView()
             } else if subscriptions.hasAccess {
                 MainTabView()
+            } else if model.showsSnapshot(hasAccess: subscriptions.hasAccess) {
+                // Nurse app only: the free burnout snapshot, before the first check-in.
+                BurnoutSnapshotFlow()
+            } else if model.snapshotStage == .plan {
+                // Nurse app only: "Start my 12-week plan" on the snapshot.
+                PaywallView()
             } else if model.checkIns.isEmpty {
                 // Try one check-in before being asked to subscribe.
                 FirstCheckInView()

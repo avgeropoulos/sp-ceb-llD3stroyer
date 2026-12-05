@@ -87,8 +87,10 @@ Use the latest result and project with the user's saved plan if they have one, o
   the button's caption area; the button texts are unchanged.
 - A short summary card with a small two-line chart (none and plan lines only, no band):
   "Level {startLevel} now. With your plan, about Level {planEndLevel} by {date}."
-  If planEndLevel == startLevel: "Level {n} now. With your plan, about {plan12} of 100
-  by {date}, down from {S0}."
+  If planEndLevel == startLevel and plan12 < S0 (rounded): "Level {n} now. With your plan,
+  about {plan12} of 100 by {date}, down from {S0}." If plan12 >= S0 (a saved plan with
+  0 days and no changes): "Level {n} now. Add practice days to your plan to see where it
+  could take you."
 - "Your plan": the first 3 steps of `plan_for(level)` as rows (step titles from NURSE-MAP §3).
 - Benefits list (nurse), in this order:
   1. "Your 12-week plan, with guided sessions that get stronger as you need them"

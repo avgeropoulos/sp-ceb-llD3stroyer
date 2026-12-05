@@ -199,7 +199,7 @@ private struct HelpRow: View {
 }
 
 /// Name, bar, points, chip and why: read as one element.
-private struct HelpRowInfo: View {
+struct HelpRowInfo: View {
     let item: NurseHelpItem
     let scale: Double
 

@@ -135,6 +135,11 @@ struct ByTheNumbersSection: View {
             let entries = EvidenceLibrary.tagged("context").filter { $0.topic == topic }
             if !entries.isEmpty {
                 Section(topic.heading) {
+                    if topic == .shifts && AppInfo.isNurse {
+                        // Nurse Burnout Guard: the shift sleep planner (docs/NURSE-HOOK.md part 3).
+                        ShiftSleepLibraryRow()
+                            .listRowBackground(Theme.card)
+                    }
                     ForEach(entries) { entry in
                         NavigationLink(value: EvidenceLink(id: entry.id)) {
                             VStack(alignment: .leading, spacing: 4) {

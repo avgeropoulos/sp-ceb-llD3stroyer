@@ -14,6 +14,7 @@ final class AppModel {
         static let reminderHour = "reminderHour"
         static let reminderMinute = "reminderMinute"
         static let weeklyRecap = "weeklyRecapEnabled"
+        static let snapshotStage = "nurseSnapshotStage"
     }
 
     @ObservationIgnored private let store: CheckInStore
@@ -30,6 +31,10 @@ final class AppModel {
     private(set) var nurseMapResults: [NurseMapResult] = []
     /// Nurse app: the "Your plan" choice for the map's projections (3 days, no changes until set).
     private(set) var nurseMapPlan: NurseMapPlanChoice = .standard
+    /// Nurse app: true once the user has saved a plan choice of their own.
+    private(set) var hasSavedMapPlan = false
+    /// Nurse app: the shift sleep planner's last inputs and reminder switches, if used.
+    private(set) var shiftSleepInputs: ShiftSleepInputs?
     /// Days a week the user chose on each What if screen (nil = the engine's default).
     var whatIfDays: [WhatIfKind: (current: Int, target: Int)] = [:]
     var errorMessage: String?
@@ -43,6 +48,10 @@ final class AppModel {
     var reminderMinute: Int { didSet { defaults.set(reminderMinute, forKey: Keys.reminderMinute) } }
     /// Optional Sunday evening notification. Off unless the user turns it on.
     var weeklyRecapEnabled: Bool { didSet { defaults.set(weeklyRecapEnabled, forKey: Keys.weeklyRecap) } }
+    /// Nurse app: where the free burnout snapshot before the paywall stands. nil until it is offered.
+    var snapshotStage: NurseSnapshotStage? {
+        didSet { defaults.set(snapshotStage?.rawValue, forKey: Keys.snapshotStage) }
+    }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -59,6 +68,7 @@ final class AppModel {
         reminderHour = defaults.object(forKey: Keys.reminderHour) as? Int ?? 7
         reminderMinute = defaults.object(forKey: Keys.reminderMinute) as? Int ?? 30
         weeklyRecapEnabled = defaults.bool(forKey: Keys.weeklyRecap)
+        snapshotStage = defaults.string(forKey: Keys.snapshotStage).flatMap(NurseSnapshotStage.init(rawValue:))
         if AppInfo.isNurse && professionalField.isEmpty {
             professionalField = ProfessionalField.nursing.rawValue
         }
@@ -186,8 +196,53 @@ final class AppModel {
         nurseMapPlan = plan
         do {
             try store.saveNurseMapPlan(plan)
+            hasSavedMapPlan = true
         } catch {
             errorMessage = "Your plan couldn't be saved. Please try again."
+        }
+    }
+
+    // MARK: - Free snapshot and personal paywall (nurse app)
+
+    /// True when the snapshot flow should show: nurse app, no access, and either it was
+    /// never offered and there is no saved map result, or it was started and not finished.
+    func showsSnapshot(hasAccess: Bool) -> Bool {
+        guard AppInfo.isNurse, !hasAccess else { return false }
+        switch snapshotStage {
+        case .none: return nurseMapResults.isEmpty
+        case .some(.started): return true
+        case .some(.plan), .some(.skipped): return false
+        }
+    }
+
+    /// The snapshot's projection: 5 practice days a week and no work changes.
+    var snapshotProjection: NurseMapProjection? {
+        guard let result = nurseMapResults.last, let profile = nurseProfile else { return nil }
+        return NurseSnapshot.projection(profile: profile, score: result.cbiScore)
+    }
+
+    /// The personal paywall's projection: the saved plan if there is one, otherwise the snapshot's.
+    var paywallProjection: NurseMapProjection? {
+        guard let result = nurseMapResults.last, let profile = nurseProfile else { return nil }
+        let plan: NurseMapPlanChoice = NurseSnapshot.paywallPlan(saved: hasSavedMapPlan ? nurseMapPlan : nil)
+        return NurseMap.project(profile: profile, score: result.cbiScore, plan: plan)
+    }
+
+    // MARK: - Shift sleep planner (nurse app)
+
+    /// The saved inputs, or the defaults from the last check-in's shift.
+    func shiftSleepInputsOrDefaults(now: Date = Date()) -> ShiftSleepInputs {
+        shiftSleepInputs ?? ShiftSleepInputs.defaults(lastShift: checkIns.last?.shift, now: now)
+    }
+
+    /// Saves the planner's inputs and reminder switches on this phone.
+    func saveShiftSleep(_ inputs: ShiftSleepInputs) {
+        guard inputs != shiftSleepInputs else { return }
+        do {
+            try store.saveShiftSleep(inputs)
+            shiftSleepInputs = store.data.shiftSleep
+        } catch {
+            errorMessage = "Your shift plan couldn't be saved. Please try again."
         }
     }
 
@@ -211,6 +266,9 @@ final class AppModel {
         } catch {
             errorMessage = "Your data couldn't be deleted. Please try again."
         }
+        if AppInfo.isNurse {
+            ReminderScheduler.cancelShiftSleepReminders()
+        }
         reload()
     }
 
@@ -224,8 +282,20 @@ final class AppModel {
         nurseProfile = store.data.nurseProfile
         nurseMapResults = store.data.nurseMapResults
         nurseMapPlan = store.data.nurseMapPlan ?? .standard
+        hasSavedMapPlan = store.data.nurseMapPlan != nil
+        shiftSleepInputs = store.data.shiftSleep
         report = TrendAnalyzer.report(checkIns: checkIns, today: today)
         outlook = OutlookEngine.outlook(checkIns: checkIns, today: today)
         todaysNudge = store.nudge(on: today)
     }
+}
+
+/// Nurse app: the free burnout snapshot before the paywall (docs/NURSE-HOOK.md part 1).
+enum NurseSnapshotStage: String {
+    /// "Start" was tapped on the intro; the questions or the Snapshot screen are showing.
+    case started
+    /// "Start my 12-week plan": the personal paywall comes next.
+    case plan
+    /// "Skip for now" or "Not now": the first check-in, then the paywall as before.
+    case skipped
 }

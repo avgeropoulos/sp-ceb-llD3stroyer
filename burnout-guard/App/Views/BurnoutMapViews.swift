@@ -193,7 +193,7 @@ struct BurnoutMapResultView: View {
     }
 }
 
-private struct LevelCard: View {
+struct LevelCard: View {
     let evaluation: NurseMapEvaluation
 
     private var heading: String { "Level \(evaluation.level.rawValue): \(evaluation.level.name)" }

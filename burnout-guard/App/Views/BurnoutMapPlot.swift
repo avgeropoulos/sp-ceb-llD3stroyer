@@ -44,6 +44,25 @@ struct BurnoutMapPlot: View {
     }
 }
 
+/// The compact map on the free burnout snapshot (docs/NURSE-HOOK.md part 1): the plot and
+/// the user's dot only, without the trail or the explanations around it.
+struct SnapshotMapPlot: View {
+    let evaluation: NurseMapEvaluation
+
+    private var point: MapPoint {
+        MapPoint(x: evaluation.likelihood * 100, y: evaluation.cbiScore)
+    }
+
+    var body: some View {
+        MapPlotFigure(points: [point], dotColor: evaluation.level.color)
+            .frame(maxWidth: 300)
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(NurseMap.accessibilitySummary(evaluation))
+            .accessibilityAddTraits(.isImage)
+    }
+}
+
 struct MapPoint: Equatable {
     let x: Double
     let y: Double

@@ -3,7 +3,17 @@ import SwiftUI
 
 struct PaywallView: View {
     @Environment(SubscriptionManager.self) private var subscriptions
+    @Environment(AppModel.self) private var model
     @State private var selectedID = SubscriptionManager.yearlyID
+
+    /// Nurse app with a map result: the personal header (docs/NURSE-HOOK.md part 2).
+    private var personalProjection: NurseMapProjection? {
+        AppInfo.isNurse ? model.paywallProjection : nil
+    }
+
+    private var offerTitle: String {
+        subscriptions.trialEligible ? "Try \(AppInfo.name) free for 7 days" : "Subscribe to \(AppInfo.name)"
+    }
 
     private var selected: Product? {
         subscriptions.products.first { $0.id == selectedID }
@@ -12,23 +22,19 @@ struct PaywallView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Image(systemName: "shield.lefthalf.filled")
-                    .font(.system(size: 40, weight: .light))
-                    .foregroundStyle(Theme.accent)
-                    .padding(.top, 32)
-                    .accessibilityHidden(true)
-                Text(subscriptions.trialEligible ? "Try \(AppInfo.name) free for 7 days" : "Subscribe to \(AppInfo.name)")
-                    .font(.largeTitle.weight(.semibold))
-
-                VStack(alignment: .leading, spacing: 10) {
-                    Label(AppInfo.isNurse ? "One-minute check-in that fits around any shift" : "One-minute morning check-in", systemImage: "sun.max")
-                    Label("7- and 30-day trends from your own answers", systemImage: "chart.xyaxis.line")
-                    Label("One gentle nudge a day", systemImage: "sparkle")
-                    Label("A 7-day outlook from your own check-ins", systemImage: "binoculars")
-                    Label("What if estimates backed by published research", systemImage: "questionmark.circle")
-                    Label("Physician-written articles on stress and recovery", systemImage: "book")
-                    Label("Your data stays on your phone", systemImage: "lock")
+                if let personalProjection {
+                    PersonalPaywallHeader(projection: personalProjection)
+                } else {
+                    Image(systemName: "shield.lefthalf.filled")
+                        .font(.system(size: 40, weight: .light))
+                        .foregroundStyle(Theme.accent)
+                        .padding(.top, 32)
+                        .accessibilityHidden(true)
+                    Text(offerTitle)
+                        .font(.largeTitle.weight(.semibold))
                 }
+
+                PaywallBenefits(showsPlan: personalProjection != nil)
 
                 if subscriptions.trialEligible {
                     TrialTimeline()
@@ -41,6 +47,12 @@ struct PaywallView: View {
                 PlanRow(title: "Monthly", price: price(SubscriptionManager.monthlyID, fallback: Self.monthlyFallback), period: "per month",
                         note: nil, isSelected: selectedID == SubscriptionManager.monthlyID) {
                     selectedID = SubscriptionManager.monthlyID
+                }
+
+                if personalProjection != nil {
+                    // The trial or subscribe title moves down to the button.
+                    Text(offerTitle)
+                        .font(.title3.weight(.semibold))
                 }
 
                 Button {
@@ -125,6 +137,91 @@ struct PaywallView: View {
 
     private func price(_ id: String, fallback: String) -> String {
         subscriptions.products.first { $0.id == id }?.displayPrice ?? fallback
+    }
+}
+
+/// The benefits list. Nurse app: the 12-week plan (with a map result) and the shift sleep
+/// planner come first; Burnout Guard's list is unchanged.
+private struct PaywallBenefits: View {
+    let showsPlan: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if AppInfo.isNurse {
+                if showsPlan {
+                    Label(NurseSnapshot.planBenefit, systemImage: "map")
+                }
+                Label(NurseSnapshot.sleepBenefit, systemImage: "bed.double")
+            }
+            Label(AppInfo.isNurse ? "One-minute check-in that fits around any shift" : "One-minute morning check-in", systemImage: "sun.max")
+            Label("7- and 30-day trends from your own answers", systemImage: "chart.xyaxis.line")
+            Label("One gentle nudge a day", systemImage: "sparkle")
+            Label("A 7-day outlook from your own check-ins", systemImage: "binoculars")
+            Label("What if estimates backed by published research", systemImage: "questionmark.circle")
+            Label("Physician-written articles on stress and recovery", systemImage: "book")
+            Label("Your data stays on your phone", systemImage: "lock")
+        }
+    }
+}
+
+/// "Your 12-week plan is ready": a summary card with a small two-line chart and the
+/// first three plan steps, from the latest map result.
+private struct PersonalPaywallHeader: View {
+    let projection: NurseMapProjection
+
+    private var endDate: String {
+        NurseSnapshot.endDate(from: Date()).formatted(.dateTime.month(.abbreviated).day())
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(NurseSnapshot.paywallTitle)
+                .font(.largeTitle.weight(.semibold))
+                .padding(.top, 32)
+            VStack(alignment: .leading, spacing: 12) {
+                Text(NurseSnapshot.paywallSummary(projection, date: endDate))
+                    .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                ProjectionMiniChart(projection: projection)
+            }
+            .card()
+            PaywallPlanSteps(steps: NurseSnapshot.firstSteps(projection.startLevel))
+        }
+    }
+}
+
+private struct PaywallPlanSteps: View {
+    let steps: [NurseMapPlanStep]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Your plan")
+                .font(.headline)
+            ForEach(steps) { step in
+                PaywallPlanStepRow(step: step)
+            }
+        }
+        .card()
+    }
+}
+
+private struct PaywallPlanStepRow: View {
+    let step: NurseMapPlanStep
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: PlanStepLabel.symbol(step))
+                .foregroundStyle(Theme.accent)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(step.title)
+                Text(step.line)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

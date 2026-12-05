@@ -17,11 +17,13 @@ public struct StoredData: Codable, Equatable, Sendable {
     public var nurseMapResults: [NurseMapResult] = []
     /// Nurse app: the "Your plan" choice for the map's projections. nil until the user changes it.
     public var nurseMapPlan: NurseMapPlanChoice?
+    /// Nurse app: the shift sleep planner's last inputs and reminder switches. nil until used.
+    public var shiftSleep: ShiftSleepInputs?
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case version, checkIns, nudges, breathingDays, nurseProfile, nurseMapResults, nurseMapPlan
+        case version, checkIns, nudges, breathingDays, nurseProfile, nurseMapResults, nurseMapPlan, shiftSleep
     }
 
     public init(from decoder: Decoder) throws {
@@ -36,6 +38,8 @@ public struct StoredData: Codable, Equatable, Sendable {
         nurseMapResults = try c.decodeIfPresent([NurseMapResult].self, forKey: .nurseMapResults) ?? []
         // Files written before the projections have no plan.
         nurseMapPlan = try c.decodeIfPresent(NurseMapPlanChoice.self, forKey: .nurseMapPlan)
+        // Files written before the shift sleep planner have no planner inputs.
+        shiftSleep = try c.decodeIfPresent(ShiftSleepInputs.self, forKey: .shiftSleep)
     }
 }
 
@@ -125,6 +129,13 @@ public final class CheckInStore {
     public func saveNurseMapPlan(_ plan: NurseMapPlanChoice) throws {
         var next = data
         next.nurseMapPlan = plan
+        try persist(next)
+    }
+
+    /// Saves the shift sleep planner's inputs and reminder switches.
+    public func saveShiftSleep(_ inputs: ShiftSleepInputs) throws {
+        var next = data
+        next.shiftSleep = inputs
         try persist(next)
     }
 

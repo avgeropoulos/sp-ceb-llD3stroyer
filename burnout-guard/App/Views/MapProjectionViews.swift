@@ -124,7 +124,7 @@ private struct ProjectionNumbers: View {
 
 // MARK: - Chart
 
-private struct ProjectionChart: View {
+struct ProjectionChart: View {
     let projection: NurseMapProjection
 
     private var scenarios: [NurseMapScenario] { projection.scenarios }
@@ -166,6 +166,68 @@ private struct ProjectionCanvas: View {
                 painter.drawLine(in: &context, scenario: scenario)
             }
             painter.drawEndLabels(in: &context, scenarios: scenarios)
+        }
+    }
+}
+
+/// The personal paywall's small chart (docs/NURSE-HOOK.md part 2): "If nothing changes"
+/// and "Your plan" only, without bands.
+struct ProjectionMiniChart: View {
+    let projection: NurseMapProjection
+
+    private var lines: [NurseMapScenario] {
+        projection.scenarios.filter { $0.kind != .program }
+    }
+
+    private var summary: String {
+        let none: Int = NurseMap.whole(projection.scenario(.nothingChanges)?.endScore ?? projection.startScore)
+        let plan: Int = NurseMap.whole(projection.scenario(.plan)?.endScore ?? projection.startScore)
+        return "If nothing changes, about \(none). With your plan, about \(plan) by week 12."
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            MiniProjectionCanvas(scenarios: lines)
+                .frame(height: 120)
+                .frame(maxWidth: .infinity)
+            MiniProjectionLegend(kinds: lines.map(\.kind))
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(summary)
+        .accessibilityAddTraits(.isImage)
+    }
+}
+
+private struct MiniProjectionCanvas: View {
+    let scenarios: [NurseMapScenario]
+
+    private var weeks: Int { scenarios.first?.points.last?.week ?? 12 }
+
+    var body: some View {
+        Canvas { context, size in
+            let painter = ProjectionPainter(size: size, weeks: weeks)
+            painter.drawAxes(in: &context)
+            for scenario in scenarios {
+                painter.drawLine(in: &context, scenario: scenario)
+            }
+            painter.drawEndLabels(in: &context, scenarios: scenarios)
+        }
+    }
+}
+
+private struct MiniProjectionLegend: View {
+    let kinds: [NurseMapScenario.Kind]
+
+    var body: some View {
+        HStack(spacing: 14) {
+            ForEach(kinds, id: \.self) { kind in
+                HStack(spacing: 6) {
+                    ProjectionSwatch(style: ProjectionStyle.of(kind))
+                    Text(kind.name)
+                        .font(.caption)
+                        .foregroundStyle(Theme.secondaryText)
+                }
+            }
         }
     }
 }
@@ -289,7 +351,7 @@ private struct ProjectionPainter {
 
 // MARK: - Rows under the chart
 
-private struct ProjectionRows: View {
+struct ProjectionRows: View {
     let projection: NurseMapProjection
 
     var body: some View {

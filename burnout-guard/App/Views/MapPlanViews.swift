@@ -64,7 +64,7 @@ struct GuidedSessionChoice: Identifiable {
     var id: String { session.id }
 }
 
-private struct PlanStepLabel: View {
+struct PlanStepLabel: View {
     let step: NurseMapPlanStep
 
     var body: some View {

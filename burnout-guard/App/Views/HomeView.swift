@@ -47,6 +47,7 @@ struct HomeView: View {
                         UnwindCard()
                         BurnoutMapCard()
                         WhatHelpsHomeCard()
+                        ShiftSleepHomeCard()
                         FindingOfTheDayCard()
                     }
 
