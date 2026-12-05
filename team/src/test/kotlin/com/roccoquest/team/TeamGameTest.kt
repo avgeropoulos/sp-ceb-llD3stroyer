@@ -18,6 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class TeamGameTest {
@@ -3535,6 +3536,72 @@ class TeamGameTest {
         l.x = k.cx - k.facing * 40f - l.w / 2
         run(0.1f)
         assertEquals(1, k.mode, "got his tail")
+    }
+
+    @Test fun kingKragsCastleHasSpikeBombsForTheTailGrab() {
+        val dir = File("build/screens").apply { mkdirs() }
+        fun shot(name: String) {
+            val img = BufferedImage((game.viewW * 3).toInt(), 240 * 3, BufferedImage.TYPE_INT_ARGB)
+            game.render(AwtGfx(img, 3f))
+            ImageIO.write(img, "png", File(dir, "$name.png"))
+        }
+        // Every King Krag (normal, Wonder, Dry Bones) arena has spike bombs to throw him into.
+        val kragLevels = Levels.all.indices.filter { i -> Levels.all[i].rows.any { r -> r.any { it in Levels.KRAG_TAIL_BOSSES } } }
+        assertTrue(kragLevels.size >= 5, "King Krag fights: ${kragLevels.size}")
+        for (i in kragLevels) assertTrue(Levels.all[i].rows.any { it.contains('+') }, "spike bombs in ${Levels.all[i].name}")
+        startPlaying(kragLevels.first { i -> Levels.all[i].rows.any { it.contains('K') } })
+        val l = game.leader
+        val k = game.foes.filterIsInstance<KingKrag>().single()
+        game.foes.retainAll(setOf(k))
+        l.x = k.x - 120f; l.y = 120f
+        run(3f) { game.hurtProof() }
+        assertTrue(game.boss === k && k.canGrab, "he noticed us, and there are bombs")
+        val hp0 = k.hp
+        var tries = 0
+        var grabbed = false
+        while (!k.dying && tries++ < 80) {
+            game.hurtProof()
+            if (k.swing == 0 || k.swing == 3) {
+                val side = if (k.swing == 3) 1 else -k.facing
+                l.x = k.cx + side * (k.w / 2 + 6f) - l.w / 2; l.y = k.bottom - l.h; l.vx = 0f
+                input.action = true; game.update(dt); input.action = false
+                game.update(dt)
+            }
+            if (k.swing == 1) {
+                if (!grabbed) { grabbed = true; assertSame(k, game.grabbing); shot("krag-castle-tail-spin") }
+                run(0.4f + (tries % 5) * 0.13f) { game.hurtProof(); input.right = true }
+                input.right = false
+                input.action = true; game.update(dt); input.action = false
+            }
+            run(1.6f) { game.hurtProof() }
+        }
+        assertTrue(grabbed, "grabbed his tail")
+        assertTrue(k.dying, "thrown into the spike bombs until he's beaten (${k.hp}/$hp0 left after $tries tries)")
+        run(1.2f) { game.hurtProof() }
+        run(1.5f) { game.hurtProof() }
+        assertTrue(game.state == TeamGame.State.CLEAR || game.state == TeamGame.State.STICKER, "level clear (${game.state})")
+    }
+
+    @Test fun levelClearShootsFireworks() {
+        val dir = File("build/screens").apply { mkdirs() }
+        fun shot(name: String) {
+            val img = BufferedImage((game.viewW * 3).toInt(), 240 * 3, BufferedImage.TYPE_INT_ARGB)
+            game.render(AwtGfx(img, 3f))
+            ImageIO.write(img, "png", File(dir, "$name.png"))
+        }
+        startPlaying(0)
+        game.foes.clear()
+        val goal = game.thingsForTest().filterIsInstance<Goal>().single()
+        val l = game.leader
+        l.x = goal.x - 20f; l.y = goal.bottom - l.h - 4f
+        var t = 0
+        while (game.state == TeamGame.State.PLAY && t++ < 400) { game.hurtProof(); input.right = true; game.update(dt) }
+        input.right = false
+        assertEquals(TeamGame.State.CLEAR, game.state)
+        assertTrue(game.fireworksFor() >= 1)
+        run(1.0f)
+        shot("fireworks")
+        assertTrue(game.particlesForTest().any { it is Firework }, "fireworks went up")
     }
 
     @Test fun erasedSavesCanBeRecovered() {

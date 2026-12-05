@@ -109,7 +109,14 @@ class SpikeBomb(x: Float, bottom: Float) : Thing(x, bottom - 16, 16f, 16f) {
  * games: hits don't hurt him. Sneak BEHIND him, grab his TAIL with ACTION, hold LEFT or RIGHT to spin
  * faster, then ACTION again to let go and throw him into a SPIKE BOMB. Three bombs and he's beaten!
  */
-class TailKrag(x: Float, private val ground: Float) : Foe(x - 10, ground - 40, 36f, 40f, 3) {
+/** A bad guy whose tail you can grab and swing round (`TeamGame.grabbing`). */
+interface TailHold {
+    /** Being swung round by the tail right now. */
+    val held: Boolean
+}
+
+class TailKrag(x: Float, private val ground: Float) : Foe(x - 10, ground - 40, 36f, 40f, 3), TailHold {
+    override val held get() = mode == 1
     var awake = false
         private set
     val homeX = x

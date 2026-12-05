@@ -81,6 +81,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         const val BONUS_TIME = 30f
         /** How long LEVEL CLEAR! shows, and OH NO! (the circle wipe closes in their last moment). */
         const val CLEAR_TIME = 3.4f
+        val FIREWORK_COLORS = intArrayOf(0xFFFF4A4A.toInt(), 0xFF4AD0FF.toInt(), 0xFFFFE14D.toInt(), 0xFF7CF05A.toInt(), 0xFFE060FF.toInt(), 0xFFFF9A3A.toInt())
         const val OUCH_TIME = 2.2f
         /** A ? block that's hit hops up this high (less than half a block: Team Up! 3D finds blocks by their spot). */
         const val HOP_HEIGHT = 5f
@@ -335,6 +336,8 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
     fun hasCoinStar(i: Int) = coinStars.getOrElse(i) { false }
     /** The level coins grabbed so far this time through the level (kept when you go back to a checkpoint). */
     private val coinsTaken = HashSet<Int>()
+    /** Fireworks already shot up this level clear (`fireworksFor`). */
+    private var fireworksShot = 0
     val levelCoins get() = coinsTaken.size
     /** The 100-COIN STAR was grabbed on this try of the level. */
     private var coinStarTaken = false
@@ -627,7 +630,8 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
     var cannonFlyT = 0f
         private set
     /** Holding King Krag by the tail (the TAIL SPIN boss). */
-    var grabbing: TailKrag? = null
+    /** The bad guy whose tail the leader is holding (TailKrag, or King Krag in an arena with spike bombs). */
+    var grabbing: Foe? = null
     /** ACTION was pressed this frame (for things like grabbing a tail). */
     var actionTap = false
         private set
@@ -1218,6 +1222,9 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
 
     // ======================================================================== Levels
 
+    /** How many fireworks a level clear gets: 1, +1 per 25 coins grabbed, and 5 after beating a boss. */
+    fun fireworksFor(): Int = if (bossDone) 5 else 1 + minOf(4, coinsTaken.size / 25)
+
     private fun setState(s: State) {
         // Coming back to the title picks the next title song, so it changes every now and then.
         if (s == State.TITLE && state != State.TITLE) nextTitleSong()
@@ -1225,6 +1232,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         if (s != State.HOME && home3d) { home3d = false; TeamControls.mode3d = false }
         state = s
         stateT = 0f
+        fireworksShot = 0
         irisFromMap = false
     }
 
@@ -1576,6 +1584,13 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
             State.CLEAR -> {
                 updateParticles(dt)
                 goal?.let { it.flagY = min(it.h - 30f, it.flagY + 120f * dt) }
+                // Fireworks! One for finishing, one more for every 25 coins, and five after a boss.
+                if (fireworksShot < fireworksFor() && stateT > 0.35f + fireworksShot * 0.45f) {
+                    val fx = camX + viewW * (0.2f + ((fireworksShot * 37) % 7) / 10f)
+                    particles += Firework(fx, VIEW_H - 40f, 60f + (fireworksShot * 23) % 50, FIREWORK_COLORS[(levelIndex + fireworksShot) % FIREWORK_COLORS.size])
+                    fireworksShot++
+                    sfx(if (fireworksShot % 2 == 0) Sound.ZAP else Sound.FIRE)
+                }
                 if (stateT > CLEAR_TIME) {
                     clearNote = ""
                     offerStickers(if (levelIndex + 1 < Levels.all.size) levelIndex + 1 else -1)
@@ -1983,7 +1998,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         val cart = riding
         val cn = inCannon
         val tail = grabbing
-        if (tail != null && (tail.mode != 1 || tail.dying)) grabbing = null
+        if (tail != null && ((tail as? TailHold)?.held != true || tail.dying)) grabbing = null
         // Busy in a cannon or holding a tail: the usual buttons do something else.
         val busy = cn != null || grabbing != null
         if (cn != null) {
@@ -4707,6 +4722,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
     internal fun pickCardXForTest(i: Int) = pickCardX(i)
     internal fun pickCardYForTest(i: Int) = pickCardY(i)
     internal fun thingsForTest(): List<Thing> = things + pending
+    internal fun particlesForTest(): List<Particle> = particles
     internal fun clearNoteForTest() = clearNote
     internal val particleCountForTest get() = particles.size
     internal fun hopForTest(tx: Int, ty: Int) = hopLift(tx, ty)

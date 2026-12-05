@@ -271,6 +271,17 @@ object Levels {
         if (d.isBossLevel) for (y in 1 until ROWS) for (x in 1 until d.w - 1) {
             if (g[y][x] == 'h' && g[y][x - 1] == '.' && g[y][x + 1] == '.') { g[y][x - 1] = 'B'; g[y][x + 1] = 'B' }
         }
+        // King Krag's arenas get SPIKE BOMBS: grab his tail, spin him round and throw him into one!
+        for (y in 1 until ROWS - 1) for (x in 0 until d.w) if (d.rows[y][x] in KRAG_TAIL_BOSSES) {
+            for (dx in intArrayOf(-12, 9)) {
+                val bx = x + dx
+                if (bx < 2 || bx >= d.w - 2) continue
+                val by = (maxOf(2, y - 3) until ROWS - 1).firstOrNull { gy ->
+                    g[gy][bx] == '.' && g[gy - 1][bx] == '.' && g[gy + 1][bx] in GROUND_CHARS
+                } ?: continue
+                g[by][bx] = '+'
+            }
+        }
         // A bonus portal a little way past the first checkpoint, standing on open ground.
         val cp = (0 until d.w).firstOrNull { x -> (0 until ROWS).any { d.rows[it][x] == '|' } }
         // Bonus portals only show up every third level now, so they feel special.
@@ -376,6 +387,8 @@ object Levels {
         return false
     }
 
+    /** King Krags (normal, Wonder, Dry Bones) whose arenas get spike bombs for the tail grab. */
+    const val KRAG_TAIL_BOSSES = "KQY"
     /** Coins every level holds: get them all for a 100-COIN STAR. */
     const val COINS_PER_LEVEL = 100
 

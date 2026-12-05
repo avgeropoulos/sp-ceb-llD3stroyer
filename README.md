@@ -1072,6 +1072,20 @@ You need JDK 17 and the Android SDK (Android Studio installs both).
 
 You can also open the folder in Android Studio and press Run.
 
+### Newest Team Up! features
+
+* **Metal Rocco** is shiny silver and heavy, so he can't jump as high. Cannons are blue.
+* A **Super Star** floats in every level, **Krag Jr.** ambushes you in some levels, and every level has
+  **100 coins**: grab them all for a 100-COIN STAR (a gold star under the level on the map).
+* **Mega crowns**: Mega Blaze spits fire (red crown), Mega Hydro spits water (blue crown), Mega Bloom spits
+  leaves (green crown). The **Blue Cap** makes Rocco see-through for 15 s: push into a wall to slip through it
+  and find the secret coin rooms.
+* **Grab King Krag's tail!** In every King Krag castle, sneak behind him, press ACTION to grab his tail, hold
+  LEFT or RIGHT to spin faster, and press ACTION again to throw him into a SPIKE BOMB (3 bombs beat him).
+  Stomping and shooting still work too.
+* **Fireworks** when you finish a level: one more for every 25 coins, and a big show after a boss.
+* Easier Rainbow Road, a BACK button / FILES button to change save files, and room for phone cameras.
+
 ## Code layout
 
 * `core/`: the whole game in plain Kotlin with no Android dependencies. It covers physics, levels,

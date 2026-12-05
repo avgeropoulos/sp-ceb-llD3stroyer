@@ -554,7 +554,7 @@ class KingKrag(x: Float, y: Float, val wonderStyle: Boolean = false, val dry: Bo
     Foe(
         x - 10, y - 40 * scaleOf(wonderStyle || dry), 36f * scaleOf(wonderStyle || dry), 40f * scaleOf(wonderStyle || dry),
         if (wonderStyle) 40 else if (dry) 44 else 22,
-    ) {
+    ), TailHold {
     companion object {
         fun scaleOf(wonder: Boolean) = if (wonder) 1.35f else 1f
     }
@@ -581,11 +581,30 @@ class KingKrag(x: Float, y: Float, val wonderStyle: Boolean = false, val dry: Bo
     override val boss = true
     override val stompable = true
 
+    /**
+     * Tail grab (only in arenas with SPIKE BOMBS): 0 normal, 1 swung round by the tail, 2 thrown through the
+     * air, 3 dizzy (grab him again from any side!).
+     */
+    var swing = 0
+        private set
+    override val held get() = swing == 1
+    /** The arena has spike bombs to throw him into (checked once, when he wakes up). */
+    var canGrab = false
+        private set
+    private var swingAngle = 0f
+    var spinSpeed = 0f
+        private set
+    private var swingT = 0f
+    private var grabBuf = 0f
+    private var dizzyT = 0f
+
     override fun update(g: TeamGame, dt: Float) {
         t += dt
         hurtFlash -= dt
         mouth -= dt
         if (updateDying(g, dt)) return
+        if (bonesT >= 0) swing = 0
+        if (swing != 0 && bonesT < 0 && swingUpdate(g, dt)) return
         if (bonesT >= 0) {
             bonesT += dt
             vx = 0f
@@ -604,6 +623,8 @@ class KingKrag(x: Float, y: Float, val wonderStyle: Boolean = false, val dry: Bo
             if (h.cx > homeX - g.viewW * 0.45f) {
                 awake = true
                 g.onBossEngaged(this)
+                canGrab = g.thingsForBosses().any { it is SpikeBomb }
+                if (canGrab) g.toastFromGame("Sneak BEHIND King Krag and press ACTION to grab his TAIL!")
             }
             vx = 0f
             return
@@ -662,7 +683,99 @@ class KingKrag(x: Float, y: Float, val wonderStyle: Boolean = false, val dry: Bo
                 g.spawn(SpikeBall(g.camX + 30f + Random.nextFloat() * (g.viewW - 60f), 20f))
             }
         }
+        tryGrab(g, dt)
     }
+
+    /** ACTION right behind him (or anywhere next to him while he's dizzy) grabs his tail. */
+    private fun tryGrab(g: TeamGame, dt: Float) {
+        if (!canGrab) return
+        if (g.actionTap) grabBuf = 0.3f else if (grabBuf > 0f) grabBuf -= dt
+        val l = g.leader
+        val behind = (l.cx - cx) * facing < 6f || swing == 3
+        if (grabBuf > 0f && behind && abs(l.cx - cx) < w / 2 + 32f && abs(l.bottom - bottom) < 34f * s &&
+            g.grabbing == null && g.cannonFlyT <= 0f && !g.wonderForm
+        ) {
+            grabBuf = 0f
+            turnDelay = 0f
+            swing = 1
+            swingT = 0f
+            spinSpeed = 3f
+            swingAngle = if (cx > l.cx) 0f else Math.PI.toFloat()
+            g.grabbing = this
+            g.sfx(Sound.KICK)
+            g.say(l.cx, l.y - 12, "GOT YOUR TAIL!", 1.4f)
+            g.say(cx, y - 10, if (dry) "Rattle?! Let go!" else "HEY! Not the TAIL!", 1.4f)
+            g.toastFromGame("Hold LEFT or RIGHT to spin faster, then ACTION to throw him into a spike bomb!")
+        }
+    }
+
+    /** Swung, thrown or dizzy. Returns true when the usual walking and fire-breathing are skipped this frame. */
+    private fun swingUpdate(g: TeamGame, dt: Float): Boolean {
+        val l = g.leader
+        when (swing) {
+            1 -> {
+                swingT += dt
+                spinSpeed = if (g.heldDir() != 0) min(spinSpeed + 9f * dt, 13f) else max(spinSpeed - 2f * dt, 4f)
+                swingAngle += spinSpeed * dt * (if (g.heldDir() < 0) -1 else 1)
+                val r = 34f + w / 2 - 8f
+                x = l.cx + cos(swingAngle) * r - w / 2
+                y = l.bottom - h - 2 + sin(swingAngle) * 6f
+                vx = 0f; vy = 0f
+                facing = if (cos(swingAngle) > 0) 1 else -1
+                l.facing = facing
+                if ((t * 6).toInt() != ((t - dt) * 6).toInt()) g.sfx(Sound.WAVE)
+                if (g.actionTap && swingT > 0.35f) {
+                    // Let go: he flies off the way he's facing, faster the faster you spun.
+                    swing = 2
+                    g.grabbing = null
+                    vx = facing * (180f + spinSpeed * 30f)
+                    vy = -200f
+                    onGround = false
+                    g.sfx(Sound.BOSS_FIRE)
+                    g.say(l.cx, l.y - 12, if (spinSpeed > 9f) "SO LONG, KING KRAG!" else "WHEEE!", 1.4f)
+                }
+                return true
+            }
+            2 -> {
+                vy = min(vy + GRAVITY * dt, MAX_FALL)
+                if (g.level.moveX(this, vx * dt)) vx = -vx * 0.4f
+                g.level.moveY(this, vy * dt)
+                val bomb = g.thingsForBosses().firstOrNull { it is SpikeBomb && it.goneT <= 0f && it.overlaps(this) } as SpikeBomb?
+                if (bomb != null) {
+                    bomb.goneT = 8f
+                    g.puff(bomb.cx, bomb.cy); g.puff(cx, cy)
+                    g.shake = 0.5f
+                    for (k in 0 until 10) g.addParticle(Sparkle(bomb.cx, bomb.cy, cos(k * 0.63f) * 120f, sin(k * 0.63f) * 120f, 0xFFFFA83A.toInt()))
+                    // Three bombs and he's beaten (Dry Bones gets back up once, as always).
+                    hurtFlash = 0f
+                    hit(g, (maxHp + 2) / 3)
+                    if (dying || bonesT >= 0) { swing = 0; return true }
+                    g.say(cx, y - 10, if (hp > maxHp / 2) "OWWW! That's spiky!" else "OUCH OUCH OUCH!", 1.8f)
+                    vx = -vx * 0.3f
+                    vy = -260f
+                }
+                if (onGround && vy >= 0f) {
+                    swing = 3
+                    dizzyT = if (bomb != null) 1.4f else 1f
+                    vx = 0f
+                    if (bomb == null) g.say(cx, y - 10, "Ha! You missed!", 1.3f)
+                }
+                if (y > g.level.h * TILE) { x = homeX - 10; y = g.level.h * TILE - 3f * TILE - h; vy = 0f; swing = 0 }
+                return true
+            }
+            else -> {
+                dizzyT -= dt
+                vx = 0f
+                walk(g, dt)
+                tryGrab(g, dt)
+                if (swing == 3 && dizzyT <= 0f) swing = 0
+                return true
+            }
+        }
+    }
+
+    /** Bumping into him hurts, except while he's being swung, thrown or is dizzy. */
+    override fun touch(g: TeamGame) { if (swing == 0) super.touch(g) }
 
     override fun hit(g: TeamGame, dmg: Int): Boolean {
         if (!awake || dying || bonesT >= 0) return false
@@ -695,6 +808,17 @@ class KingKrag(x: Float, y: Float, val wonderStyle: Boolean = false, val dry: Bo
         // (A tinted Krag, like Mecha Krag, still gets a dark outline, not a tinted one.)
         if (gfx !is SilhouetteGfx) drawShapes(g, SilhouetteGfx(if (gfx is TintGfx) gfx.inner else gfx, 0.8f), ox)
         drawShapes(g, gfx, ox)
+        if (!canGrab || dying) return
+        val px = x + ox
+        if (swing == 3) for (k in 0 until 3) {
+            val a = t * 5f + k * 2.1f
+            gfx.shadowText("★", px + w / 2 + cos(a) * 12f, y - 4f + sin(a) * 4f, 7f, 0xFFFFE14D.toInt(), 1)
+        }
+        if (swing == 1 && spinSpeed > 9f) for (k in 0 until 3) gfx.oval(px + w / 2 - facing * (12f + k * 8f), y + h / 2 + k * 4f, 6f, 2f, 0xAAFFFFFF.toInt())
+        if (swing == 0 && awake && bonesT < 0 && (g.time * 2).toInt() % 3 == 0 && abs(g.leader.cx - cx) < 90f) {
+            val tx = if (facing > 0) px - 6f else px + w + 6f
+            gfx.shadowText("GRAB HIS TAIL!", tx, y + h * 0.6f, 5f, 0xFFFFE14D.toInt(), 1)
+        }
     }
 
     private fun drawShapes(g: TeamGame, gfx: Gfx, ox: Float) {

@@ -10,6 +10,7 @@ import com.roccoquest.game.argb
 import com.roccoquest.game.rainbow
 import com.roccoquest.game.shadowText
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
@@ -553,6 +554,44 @@ class Bolt(private val x0: Float, private val y0: Float, x1: Float, y1: Float, p
             py = ny
         }
     }
+}
+
+/**
+ * A firework for a level clear: a rocket whistles up `rise` px, then bursts into a ring of twinkling stars
+ * that drift down and fade. (Drawn all by itself: no extra particles.)
+ */
+class Firework(x: Float, y: Float, private val rise: Float, private val color: Int) : Particle(x, y) {
+    private var t = 0f
+    private val startY = y
+    init { life = UP + BURST }
+    override fun update(dt: Float) { t += dt; life -= dt }
+    /** Burst open (past the rocket part). */
+    val burst get() = t >= UP
+    override fun draw(gfx: Gfx, ox: Float) {
+        if (t < UP) {
+            val p = t / UP
+            val ry = startY - rise * 2f * (p * (2f - p))
+            gfx.rect(x + ox - 1f, ry, 2f, 5f, 0xFFFFF2C8.toInt())
+            for (k in 1..3) gfx.rect(x + ox - 0.5f + sin(t * 40f + k) * 0.8f, ry + 4f + k * 3f, 1f, 2f, argb(200 - k * 50, 0xFFC060))
+            return
+        }
+        val b = (t - UP) / BURST
+        val cy = startY - rise * 2f + b * b * 14f
+        val r = 6f + 30f * sqrt(b)
+        val a = ((1f - b) * 255).toInt().coerceIn(0, 255)
+        val white = argb(a, 0xFFFFFF)
+        val c = argb(a, color and 0xFFFFFF)
+        for (k in 0 until 12) {
+            val ang = k * 0.5236f
+            val px = x + ox + cos(ang) * r
+            val py = cy + sin(ang) * r
+            val s = if ((t * 12 + k).toInt() % 3 == 0) 3f else 2f
+            gfx.rect(px - s / 2, py - s / 2, s, s, if (k % 3 == 0) white else c)
+            gfx.rect(x + ox + cos(ang) * r * 0.6f - 0.5f, cy + sin(ang) * r * 0.6f - 0.5f, 1f, 1f, c)
+        }
+        if (b < 0.2f) gfx.oval(x + ox - 6f, cy - 6f, 12f, 12f, argb(((0.2f - b) * 900).toInt().coerceIn(0, 255), 0xFFFFFF))
+    }
+    private companion object { const val UP = 0.55f; const val BURST = 1.1f }
 }
 
 class Sparkle(x: Float, y: Float, private val vx: Float, private val vy: Float, private val color: Int) : Particle(x, y) {
