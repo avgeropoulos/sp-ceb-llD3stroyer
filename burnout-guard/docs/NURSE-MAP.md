@@ -56,6 +56,8 @@ Plus one comparison question, not part of the score (it is the national survey's
 
 ### Across: work-pattern likelihood (0 to 100%)
 
+(The map plot now places the dot by the percentile of this likelihood; see docs/NURSE-NAV.md §6.)
+
 The estimated chance that a US registered nurse with this work pattern felt burned out a
 few times a week or more. Logistic: `p = 1 / (1 + exp(-LP))`.
 

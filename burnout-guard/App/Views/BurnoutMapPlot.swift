@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The square map: across is work-pattern likelihood (0 to 100%), up is the score (0 to 100).
-/// Level bands, a dashed US-median line, a shaded strip right of the 75th percentile,
+/// The square map: across is the percentile among US nurses (0 to 100, the same number as the
+/// work-load meter), up is the score (0 to 100).
+/// Level bands, a dashed US-median line at 50, a shaded strip from 75 to 100,
 /// the user's dot and a faded trail of up to six earlier results.
 struct BurnoutMapPlot: View {
     let evaluation: NurseMapEvaluation
@@ -9,8 +10,8 @@ struct BurnoutMapPlot: View {
     let trail: [NurseMapResult]
 
     private var points: [MapPoint] {
-        var list: [MapPoint] = trail.map { MapPoint(x: $0.likelihood * 100, y: $0.cbiScore) }
-        list.append(MapPoint(x: evaluation.likelihood * 100, y: evaluation.cbiScore))
+        var list: [MapPoint] = trail.map { MapPoint(x: $0.percentile, y: $0.cbiScore) }
+        list.append(MapPoint(x: evaluation.percentile, y: evaluation.cbiScore))
         return list
     }
 
@@ -50,7 +51,7 @@ struct SnapshotMapPlot: View {
     let evaluation: NurseMapEvaluation
 
     private var point: MapPoint {
-        MapPoint(x: evaluation.likelihood * 100, y: evaluation.cbiScore)
+        MapPoint(x: evaluation.percentile, y: evaluation.cbiScore)
     }
 
     var body: some View {
@@ -85,19 +86,30 @@ private struct MapPlotFigure: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Theme.secondaryText)
             MapCanvas(points: points,
-                      median: NurseMapModel.bundled.medianLikelihood * 100,
-                      upperQuartile: NurseMapModel.bundled.upperQuartileLikelihood * 100,
+                      median: NurseLayout.mapMedianX,
+                      upperQuartile: NurseLayout.mapTopQuarterX,
                       dotColor: dotColor,
                       showsQuadrants: showsQuadrants)
                 .aspectRatio(1, contentMode: .fit)
-            Text(NurseLayout.mapAcrossTitle)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Theme.secondaryText)
-                .multilineTextAlignment(.trailing)
-                .frame(maxWidth: .infinity, alignment: .trailing)
+            MapAcrossTitle()
         }
         .frame(maxWidth: maxSide)
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// The across axis title and the line under it that says what the number means.
+private struct MapAcrossTitle: View {
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            Text(NurseLayout.mapAcrossTitle)
+                .font(.caption.weight(.semibold))
+            Text(NurseLayout.mapAcrossSubtitle)
+                .font(.caption2)
+        }
+        .foregroundStyle(Theme.secondaryText)
+        .multilineTextAlignment(.trailing)
+        .frame(maxWidth: .infinity, alignment: .trailing)
     }
 }
 
@@ -108,8 +120,8 @@ private struct MapNumbers: View {
     private var lines: [String] {
         [
             "Up: your score, \(NurseMap.whole(evaluation.cbiScore)) of 100, from the seven questions about how you feel.",
-            "Across: the estimated chance that a US nurse with your work pattern felt burned out a few times a week or more, \(NurseMap.whole(evaluation.likelihood * 100))%. That is higher than about \(NurseMap.whole(evaluation.percentile))% of US nurses.",
-            "Dashed line: the US median. Shaded strip: the highest quarter of US nurses' work patterns.",
+            "Across: your work load is heavier than about \(NurseLayout.workLoadPercent(evaluation.percentile)) of 100 US nurses. Behind it is the estimated chance that a US nurse with your work pattern felt burned out a few times a week or more, \(NurseMap.whole(evaluation.likelihood * 100))%.",
+            "Dashed line: the US median (50). Shaded strip: the top 25% of US nurses' work loads (75 to 100).",
             "Bands, bottom to top: Steady (under 35), Watch (35 to 49), Strained (50 to 74), Heavy (75 or more).",
             "Faded dots: up to six earlier results, joined by arrows, oldest first."
         ]
@@ -242,7 +254,9 @@ struct MapPainter {
         for value in [0.0, 50.0, 100.0] {
             let yLabel = Text("\(Int(value))").font(.caption2).foregroundStyle(Color.secondary)
             context.draw(yLabel, at: CGPoint(x: left - 4, y: yPos(value)), anchor: .trailing)
-            let xLabel = Text("\(Int(value))%").font(.caption2).foregroundStyle(Color.secondary)
+        }
+        for value in NurseLayout.mapAcrossTicks {
+            let xLabel = Text("\(Int(value))").font(.caption2).foregroundStyle(Color.secondary)
             context.draw(xLabel, at: CGPoint(x: xPos(value), y: top + plotHeight + 3), anchor: .top)
         }
         let frame = CGRect(x: left, y: top, width: plotWidth, height: plotHeight)

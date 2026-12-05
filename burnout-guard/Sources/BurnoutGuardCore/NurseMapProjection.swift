@@ -87,7 +87,7 @@ public struct NurseMapScenario: Equatable, Sendable, Identifiable {
     public let kind: Kind
     /// Percentile among US nurses for this line's work pattern (0...100).
     public let percentile: Double
-    /// Work-pattern likelihood for this line's work pattern (0...1), for the map's across axis.
+    /// Work-pattern likelihood for this line's work pattern (0...1). The map's across axis uses `percentile`.
     public let likelihood: Double
     /// Weeks 0 through the horizon.
     public let points: [NurseMapProjectionPoint]

@@ -480,12 +480,12 @@ private struct ProjectionEndMap: View {
     let projection: NurseMapProjection
 
     private var today: MapPoint {
-        MapPoint(x: projection.startLikelihood * 100, y: projection.startScore)
+        MapPoint(x: projection.startPercentile, y: projection.startScore)
     }
 
     private var ends: [EndPoint] {
         projection.scenarios.map { (s: NurseMapScenario) -> EndPoint in
-            EndPoint(kind: s.kind, point: MapPoint(x: s.likelihood * 100, y: s.endScore))
+            EndPoint(kind: s.kind, point: MapPoint(x: s.percentile, y: s.endScore))
         }
     }
 

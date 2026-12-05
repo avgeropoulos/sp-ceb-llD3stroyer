@@ -55,7 +55,7 @@ data class ProjectionScenario(
     val id: ProjectionScenarioId,
     /** The across position of the line's end point (the plan's moves with the work changes). */
     val percentile: Double,
-    /** The work-pattern likelihood behind [percentile], for drawing the end point on the map. */
+    /** The work-pattern likelihood behind [percentile]; the map places the end point by [percentile]. */
     val likelihood: Double,
     val points: List<ProjectionPoint>,
     val endScore: Double,

@@ -552,6 +552,8 @@
 
     <string name="map_title">Your burnout map</string>
     <string name="map_axis_x">Your work load compared with US nurses</string>
+    <string name="map_axis_x_sub">Out of 100 US nurses, how many have a lighter work load than yours</string>
+    <string name="map_numbers_across">Across: your work load is heavier than about %1$d of 100 US nurses.</string>
     <string name="map_axis_y">How burned out you feel</string>
     <string name="map_median">US median</string>
     <string name="map_top_quarter" formatted="false">Top 25%</string>
@@ -612,8 +614,8 @@
     <string name="map_how_up_title">Up: how you feel</string>
     <string name="map_how_up_body">The seven questions are the work-related burnout scale of the Copenhagen Burnout Inventory (Kristensen and colleagues, 2005), published for free use. Each answer scores 0, 25, 50, 75 or 100 (the question about energy for family and friends counts the other way round), and your score is the average. Studies using this questionnaire call scores under 50 low, 50 to 74 moderate, 75 to 99 high and 100 severe.</string>
     <string name="map_how_line35">The line at 35 is this app\'s own early-warning line, not a published cut-off.</string>
-    <string name="map_how_across_title">Across: work-pattern likelihood</string>
-    <string name="map_how_across_body">The estimated chance that a US registered nurse with your work pattern felt burned out a few times a week or more. It comes from a logistic model fitted to %1$s nurses in the national survey below.</string>
+    <string name="map_how_across_title">Across: your work load compared with US nurses</string>
+    <string name="map_how_across_body">Out of 100 US nurses, how many have a lighter work load than yours. Behind it is the estimated chance that a US registered nurse with your work pattern felt burned out a few times a week or more, from a logistic model fitted to %1$s nurses in the national survey below; your number is where that chance falls among the survey nurses.</string>
     <string name="map_how_offsets">Patients per nurse, shift length and breaks are not in the survey. Their effects come from this app\'s own meta-analysis of published studies (below) and are added relative to a typical nurse, so a \"Not sure\" answer adds nothing.</string>
     <string name="map_how_levels_title">Levels and the plan</string>
     <string name="map_how_levels_body">The level comes from your score: under 35 Steady, 35 to 49 Watch, 50 to 74 Strained, 75 and over Heavy. If your work-pattern likelihood is in the highest quarter of US nurses, Steady and Watch move up one level. Each level keeps the plan steps of the levels below it and adds stronger ones first.</string>
@@ -691,7 +693,7 @@
     <string name="map_proj_change_hours">Cap my week at 40 hours</string>
     <string name="map_proj_endmap_title">Where each line ends on the map</string>
     <string name="map_proj_endmap_key">Small dot: you today. Dashed ring: if nothing changes. Open ring: with a typical program. Filled dot: your plan. All at week 12.</string>
-    <string name="map_proj_endmap_cd">The map at week 12. If nothing changes, a score of about %1$d at a work-pattern likelihood of %2$d%%. With a typical program, about %3$d at %4$d%%. With your plan, about %5$d at %6$d%%.</string>
+    <string name="map_proj_endmap_cd">The map at week 12. If nothing changes, a score of about %1$d, with a work load heavier than about %2$d of 100 US nurses. With a typical program, about %3$d, heavier than about %4$d of 100. With your plan, about %5$d, heavier than about %6$d of 100.</string>
 
     <string name="map_how_proj_title">Projections</string>
     <string name="map_how_proj_intro">\"Where you could be\" on your map draws three lines over the next 12 weeks, in score points on the up axis.</string>

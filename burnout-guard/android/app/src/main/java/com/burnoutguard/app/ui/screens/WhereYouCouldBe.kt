@@ -147,7 +147,7 @@ fun WhereYouCouldBeCard(
         CardDivider()
 
         Text(stringResource(R.string.map_proj_endmap_title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-        EndPointMap(projection, model, Modifier.fillMaxWidth())
+        EndPointMap(projection, Modifier.fillMaxWidth())
         SecondaryText(stringResource(R.string.map_proj_endmap_key), small = true)
         SecondaryText(stringResource(R.string.map_proj_disclaimer), small = true)
         SeeTheNumbers { ProjectionNumbers(projection, model) }
@@ -379,22 +379,22 @@ internal fun ProjectionChart(
  * filled dot for the plan (which moves across with the work changes).
  */
 @Composable
-private fun EndPointMap(projection: NurseMapProjection, model: NurseMapModel, modifier: Modifier = Modifier) {
+private fun EndPointMap(projection: NurseMapProjection, modifier: Modifier = Modifier) {
     val colors = Burnout.colors
     val bandColors = MapLevel.entries.map { levelBandColor(it) }
     val todayColor = levelColor(projection.startLevel)
     val description = stringResource(
         R.string.map_proj_endmap_cd,
-        NurseMap.rounded(projection.none.endScore), NurseMap.rounded(projection.none.likelihood * 100),
-        NurseMap.rounded(projection.program.endScore), NurseMap.rounded(projection.program.likelihood * 100),
-        NurseMap.rounded(projection.plan.endScore), NurseMap.rounded(projection.plan.likelihood * 100),
+        NurseMap.rounded(projection.none.endScore), NurseMap.rounded(projection.none.percentile),
+        NurseMap.rounded(projection.program.endScore), NurseMap.rounded(projection.program.percentile),
+        NurseMap.rounded(projection.plan.endScore), NurseMap.rounded(projection.plan.percentile),
     )
-    val median = model.quantiles[50]
+    val median = NurseMap.MAP_MEDIAN_PERCENTILE
     Canvas(modifier.height(150.dp).clearAndSetSemantics { contentDescription = description }) {
         val pad = 14.dp.toPx()
         val w = size.width - 2 * pad
         val h = size.height - 2 * pad
-        fun px(p: Double) = pad + (p.coerceIn(0.0, 1.0) * w).toFloat()
+        fun px(pct: Double) = pad + (pct.coerceIn(0.0, 100.0) / 100 * w).toFloat()
         fun py(score: Double) = pad + ((1 - score.coerceIn(0.0, 100.0) / 100) * h).toFloat()
         NurseMap.LEVEL_BANDS.forEachIndexed { i, (lo, hi) ->
             drawRect(bandColors[i], Offset(pad, py(hi)), Size(w, py(lo) - py(hi)))
@@ -406,9 +406,9 @@ private fun EndPointMap(projection: NurseMapProjection, model: NurseMapModel, mo
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
         )
 
-        val today = Offset(px(projection.none.likelihood), py(projection.startScore))
-        val program = Offset(px(projection.program.likelihood), py(projection.program.endScore))
-        val plan = Offset(px(projection.plan.likelihood), py(projection.plan.endScore))
+        val today = Offset(px(projection.none.percentile), py(projection.startScore))
+        val program = Offset(px(projection.program.percentile), py(projection.program.endScore))
+        val plan = Offset(px(projection.plan.percentile), py(projection.plan.endScore))
         val arrow = colors.text.copy(alpha = 0.35f)
         drawArrow(today, program, 8.dp.toPx(), 11.dp.toPx(), arrow)
         drawArrow(today, plan, 8.dp.toPx(), 9.dp.toPx(), arrow)

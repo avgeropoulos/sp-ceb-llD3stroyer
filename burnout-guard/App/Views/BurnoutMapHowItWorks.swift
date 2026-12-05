@@ -31,7 +31,7 @@ private struct HowAxesCard: View {
             Text("Two directions")
                 .font(.headline)
             Text("Up: how burned out you feel. Your seven answers make a score from 0 to 100 (each answer counts 0, 25, 50, 75 or 100; the question about energy for family and friends counts the other way round). The score is the average.")
-            Text("Across: how hard your work pattern is, compared with US nurses. Behind it is the estimated chance that a US registered nurse with your work pattern felt burned out a few times a week or more, from a national survey plus published studies.")
+            Text("Across: your work load compared with US nurses, that is, out of 100 US nurses, how many have a lighter work load than yours. Behind it is the estimated chance that a US registered nurse with your work pattern felt burned out a few times a week or more, from a national survey plus published studies.")
         }
         .card()
     }

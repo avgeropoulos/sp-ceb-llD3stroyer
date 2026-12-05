@@ -87,7 +87,7 @@ fun SnapshotScreen(
         // 1. The map (compact), with the dot.
         BgCard(spacing = 8) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                MapPlot(latest, emptyList(), model, Modifier.fillMaxWidth(0.62f))
+                MapPlot(latest, emptyList(), Modifier.fillMaxWidth(0.62f))
             }
         }
         // 2. The level card; level 4 adds the 988 line.

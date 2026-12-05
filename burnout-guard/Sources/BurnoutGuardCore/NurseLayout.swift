@@ -122,6 +122,13 @@ public enum NurseLayout {
 
     public static let mapUpTitle = "How burned out you feel"
     public static let mapAcrossTitle = "Your work load compared with US nurses"
+    public static let mapAcrossSubtitle = "Out of 100 US nurses, how many have a lighter work load than yours"
+    /// The across axis is the percentile (0 to 100), the same number as the work-load meter.
+    /// The US median line sits at 50 and the shaded "top 25%" strip runs from 75 to 100.
+    public static let mapMedianX: Double = 50
+    public static let mapTopQuarterX: Double = 75
+    /// Tick values across, written without percent signs.
+    public static let mapAcrossTicks: [Double] = [0, 25, 50, 75, 100]
     /// The plot's largest side, in points.
     public static let mapMaxSide: Double = 420
 

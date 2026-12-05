@@ -464,7 +464,7 @@ private fun MapPlotCard(record: NurseMapRecord, latest: NurseMapResult, model: N
     BgCard(modifier, spacing = 12) {
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             val side = minOf(maxWidth, MAX_MAP_SIDE, (screenHeight - MAP_HEIGHT_ALLOWANCE).coerceAtLeast(200.dp))
-            MapPlot(latest, record.trail, model, Modifier.width(side), quadrants = true)
+            MapPlot(latest, record.trail, Modifier.width(side), quadrants = true)
         }
         SecondaryText(stringResource(R.string.map_plot_key), small = true)
         ChartMeaning(stringResource(R.string.map_meaning, latest.level.number, latest.level.title, NurseMap.rounded(latest.percentile)))
@@ -472,7 +472,8 @@ private fun MapPlotCard(record: NurseMapRecord, latest: NurseMapResult, model: N
         SeeTheNumbers {
             SecondaryText(stringResource(R.string.map_legend), small = true)
             SecondaryText(
-                stringResource(R.string.map_score_label) + ": " + stringResource(R.string.map_score_value, NurseMap.rounded(latest.cbiScore)) + ". " +
+                stringResource(R.string.map_numbers_across, NurseMap.rounded(latest.percentile).coerceIn(0, 100)) + " " +
+                    stringResource(R.string.map_score_label) + ": " + stringResource(R.string.map_score_value, NurseMap.rounded(latest.cbiScore)) + ". " +
                     stringResource(R.string.map_likelihood_label) + ": " + stringResource(R.string.map_likelihood_value, NurseMap.rounded(latest.likelihood * 100)) + ".",
                 small = true,
             )
@@ -718,15 +719,16 @@ private fun CompareCard(comparison: Int?, model: NurseMapModel) {
 }
 
 /**
- * The square map: level bands up the side, the US median (dashed) and the highest quarter
- * (shaded) across, the user's dot and a faded trail of earlier results. Screen readers get
- * one summary sentence instead of the drawing.
+ * The square map: level bands up the side, the US median (dashed, at 50) and the highest
+ * quarter (shaded, 75 to 100) across, the user's dot and a faded trail of earlier results.
+ * Across is the percentile among US nurses (0 to 100), the same number as the work-load
+ * meter, so the dot and the meter agree (docs/NURSE-NAV.md §6). Screen readers get one
+ * summary sentence instead of the drawing.
  */
 @Composable
 fun MapPlot(
     latest: NurseMapResult,
     trail: List<NurseMapResult>,
-    model: NurseMapModel,
     modifier: Modifier = Modifier,
     /** The four corner labels ("Lighter load, feeling OK" ...), on the full map (docs/NURSE-NAV.md §6). */
     quadrants: Boolean = false,
@@ -737,13 +739,14 @@ fun MapPlot(
     val bandColors = MapLevel.entries.map { levelBandColor(it) }
     val dotColors = MapLevel.entries.associateWith { levelColor(it) }
     val axisX = stringResource(R.string.map_axis_x)
+    val axisXSub = stringResource(R.string.map_axis_x_sub)
     val axisY = stringResource(R.string.map_axis_y)
     val medianLabel = stringResource(R.string.map_median)
     val topLabel = stringResource(R.string.map_top_quarter)
     val youLabel = stringResource(R.string.map_you)
     val youStyle = TextStyle(fontSize = 14.sp, color = colors.text, fontWeight = FontWeight.Bold)
-    val median = model.quantiles[50]
-    val q75 = model.quantiles[75]
+    val median = NurseMap.MAP_MEDIAN_PERCENTILE
+    val q75 = NurseMap.MAP_TOP_QUARTER_PERCENTILE
     val small = TextStyle(fontSize = 11.sp, color = colors.secondaryText)
     val bandStyle = TextStyle(fontSize = 11.sp, color = colors.text.copy(alpha = 0.7f), fontWeight = FontWeight.SemiBold)
     val quadrantStyle = TextStyle(fontSize = 10.sp, lineHeight = 12.sp, color = colors.secondaryText, fontWeight = FontWeight.SemiBold)
@@ -763,13 +766,13 @@ fun MapPlot(
         Canvas(Modifier.fillMaxWidth().aspectRatio(1f).padding(top = 4.dp)) {
             val tickLayouts = listOf(0, 35, 50, 75, 100).map { it to measurer.measure("$it", small) }
             val left = tickLayouts.maxOf { it.second.size.width } + 6.dp.toPx()
-            val xTicks = listOf(0, 25, 50, 75, 100).map { it to measurer.measure("$it%", small) }
+            val xTicks = listOf(0, 25, 50, 75, 100).map { it to measurer.measure("$it", small) }
             val bottomPad = xTicks.maxOf { it.second.size.height } + 6.dp.toPx()
             val right = xTicks.last().second.size.width / 2f + 2.dp.toPx()
             val top = 2.dp.toPx()
             val w = size.width - left - right
             val h = size.height - top - bottomPad
-            fun px(p: Double) = left + (p.coerceIn(0.0, 1.0) * w).toFloat()
+            fun px(pct: Double) = left + (pct.coerceIn(0.0, 100.0) / 100 * w).toFloat()
             fun py(score: Double) = top + ((1 - score.coerceIn(0.0, 100.0) / 100) * h).toFloat()
 
             // Level bands.
@@ -868,11 +871,11 @@ fun MapPlot(
                 drawText(layout, topLeft = Offset(left - layout.size.width - 4.dp.toPx(), py(s.toDouble()) - layout.size.height / 2f))
             }
             xTicks.forEach { (p, layout) ->
-                drawText(layout, topLeft = Offset(px(p / 100.0) - layout.size.width / 2f, top + h + 4.dp.toPx()))
+                drawText(layout, topLeft = Offset(px(p.toDouble()) - layout.size.width / 2f, top + h + 4.dp.toPx()))
             }
 
             // The trail: earlier results, oldest first, with arrows towards the newer one.
-            val points = trail.map { Offset(px(it.likelihood), py(it.cbiScore)) to it.level } + (Offset(px(latest.likelihood), py(latest.cbiScore)) to latest.level)
+            val points = trail.map { Offset(px(it.percentile), py(it.cbiScore)) to it.level } + (Offset(px(latest.percentile), py(latest.cbiScore)) to latest.level)
             val trailR = 5.dp.toPx()
             val dotR = 9.dp.toPx()
             for (i in 0 until points.size - 1) {
@@ -920,6 +923,13 @@ fun MapPlot(
             textAlign = TextAlign.Center,
             maxLines = if (oneLine) 1 else Int.MAX_VALUE,
             modifier = Modifier.fillMaxWidth().then(if (oneLine) Modifier.wrapContentWidth(unbounded = true) else Modifier).padding(top = 2.dp),
+        )
+        Text(
+            axisXSub,
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.secondaryText,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }

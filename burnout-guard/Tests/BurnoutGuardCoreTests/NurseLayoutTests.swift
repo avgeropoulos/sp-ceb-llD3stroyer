@@ -77,6 +77,11 @@ final class NurseLayoutTests: XCTestCase {
         XCTAssertFalse(NurseLayout.Quadrant.bottomLeft.isRight)
         XCTAssertEqual(NurseLayout.mapSide(availableWidth: 343), 343)
         XCTAssertEqual(NurseLayout.mapSide(availableWidth: 900), 420)
+        XCTAssertEqual(NurseLayout.mapAcrossSubtitle,
+                       "Out of 100 US nurses, how many have a lighter work load than yours")
+        XCTAssertEqual(NurseLayout.mapMedianX, 50)
+        XCTAssertEqual(NurseLayout.mapTopQuarterX, 75)
+        XCTAssertEqual(NurseLayout.mapAcrossTicks, [0, 25, 50, 75, 100])
     }
 
     func testShiftsLately() {

@@ -347,6 +347,13 @@ object NurseMap {
     /** Earlier results drawn as the trail on the map. */
     const val TRAIL = 6
 
+    /**
+     * The map's across axis is the percentile among US nurses (0 to 100), the same number as
+     * the work-load meter. The US median line sits at 50 and the shaded strip runs from 75.
+     */
+    const val MAP_MEDIAN_PERCENTILE = 50.0
+    const val MAP_TOP_QUARTER_PERCENTILE = 75.0
+
     /** The score bands of the levels on the map, bottom to top. */
     val LEVEL_BANDS: List<Pair<Double, Double>> = listOf(0.0 to 35.0, 35.0 to 50.0, 50.0 to 75.0, 75.0 to 100.0)
 
