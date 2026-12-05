@@ -151,8 +151,14 @@ Week in review stays at the top of Trends.
   bottom left "Lighter load, feeling OK", bottom right "Heavier load, feeling OK", top
   left "Lighter load, feeling it", top right "Heavier load, feeling it". The left/right
   split is the existing US median line.
+- The across axis is the **percentile** (0 to 100, the same number as meter 2), not the
+  work-pattern likelihood, so the dot and the meter always agree. The US median line sits
+  at 50 and the shaded strip runs from 75 to 100. Earlier results in the trail use their
+  stored percentile; the projection end points use each line's percentile.
 - Axis titles become "How burned out you feel" (up, unchanged) and "Your work load
-  compared with US nurses" (across). Keep the 0 to 100% tick labels.
+  compared with US nurses" (across). Tick labels across: 0, 25, 50, 75, 100, with no
+  percent signs, and the subtitle under the axis "Out of 100 US nurses, how many have a
+  lighter work load than yours". The likelihood stays in "See the numbers".
 - The full map screen starts with the Where you are card, then the plot, then the
   existing sections.
 
