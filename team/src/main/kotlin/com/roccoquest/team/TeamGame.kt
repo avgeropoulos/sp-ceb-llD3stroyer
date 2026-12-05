@@ -65,7 +65,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         const val PAINT_COST = 25
         const val STAR_TIME = 10f
         /** Metal Rocco is heavy: his jumps only go this high (compared with a normal jump). */
-        const val METAL_JUMP = 0.78f
+        const val METAL_JUMP = 0.88f
         /** Seconds of air underwater before the team starts losing hearts. */
         const val AIR_MAX = 30f
         const val POSEIDON_COST = 50
@@ -1255,6 +1255,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
                 'b' -> foes += Bonehead(px, bottom)
                 'v' -> foes += Flapper(px, bottom)
                 'J' -> foes += KragJr(px, bottom)
+                KRAG_JR_AMBUSH -> foes += KragJr(px, bottom, ambush = true)
                 'W' -> foes += KragJr(px, bottom, wonderStyle = true)
                 'K' -> foes += KingKrag(px, bottom)
                 'Q' -> foes += KingKrag(px, bottom, wonderStyle = true)
@@ -5143,7 +5144,8 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
             is EnderDragon -> f.homeX + f.w / 2 - 16f
             else -> f.x
         }
-        camLock = (home + 16f - viewW / 2).coerceIn(0f, max(0f, level.w * TILE - viewW))
+        // An ambush in a normal level doesn't lock the screen: Krag Jr. chases you, and you can fight or run for the flag.
+        camLock = if (f is KragJr && f.ambush) null else (home + 16f - viewW / 2).coerceIn(0f, max(0f, level.w * TILE - viewW))
         bannerT = 3f
         when {
             f is KragJr && f.wonderStyle -> {
@@ -5151,6 +5153,11 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
                 bannerTitle = "WONDER KRAG JR.!"
                 bannerSub = "Purple and green and twice as tough! The sky goes Wonder!"
                 sfx(Sound.POWERUP)
+            }
+            f is KragJr && f.ambush -> {
+                bannerTitle = "KRAG JR. AMBUSH!"
+                bannerSub = "Stomp his clown car... or run for the flag!"
+                sfx(Sound.KICK)
             }
             f is KragJr -> {
                 bannerTitle = "KRAG JR.!"

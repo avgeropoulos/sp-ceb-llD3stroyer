@@ -162,7 +162,7 @@ enum class Place(val music: Music) {
  *  '-' Wonder Flower   '\\' Talking Flower (World 13)
  *  '¥' taxi   'ø' meatball   'ç' chili pepper   '§' Chef Krag (World 14: every plain letter was already taken)
  *  '¿' power block (a Wonder power-up: every printable ASCII character is taken, so this one isn't ASCII)
- *  '¤' a Super Star floating in the open
+ *  '¤' a Super Star floating in the open   'µ' Krag Jr. ambush in a normal level
  */
 class LevelDef(val name: String, val place: Place, val rows: List<String>, val tip: String) {
     val w get() = rows[0].length
@@ -207,6 +207,10 @@ const val BOSS_CHARS = "JWKQGYZ345!&{}'§"
 
 /** The level character of a floating Super Star (every printable ASCII character is taken). */
 const val STAR_CHAR = '¤'
+
+/** Krag Jr. ambushing the team in the middle of a normal level. Not a [BOSS_CHARS] letter: the level still
+ * ends at its flag and isn't a boss level (map, music and the boss level order stay the same). */
+const val KRAG_JR_AMBUSH = 'µ'
 
 
 object Levels {
@@ -315,14 +319,15 @@ object Levels {
             val spot = (from until d.w - 30).firstOrNull { x ->
                 (x - 12..x + 12).all { cx -> (2 until ROWS).any { y -> g[y][cx] in GROUND_CHARS } && (0 until 8).all { y -> g[y][cx] == '.' || g[y][cx] == 'c' } }
             }
-            if (spot != null) g[6][spot] = 'J'
+            if (spot != null) g[6][spot] = KRAG_JR_AMBUSH
         }
         // A Super Star floats right out in the open in every level: touch it for a few seconds of invincibility.
+        // (Not under a block, so it never sits in the room you need to jump up and bonk one.)
         run {
             val x0 = d.w / 3
             val spot = (x0 until d.w - 8).firstNotNullOfOrNull { x ->
                 // Three tiles of open air above some ground (caves have a ceiling, so don't ask for open sky).
-                val gy = (4 until ROWS).firstOrNull { y -> g[y][x] in GROUND_CHARS && (y - 3 until y).all { g[it][x] == '.' } }
+                val gy = (4 until ROWS).firstOrNull { y -> g[y][x] in GROUND_CHARS && (maxOf(0, y - 5) until y).all { g[it][x] == '.' } }
                 if (gy != null) x to gy - 3 else null
             }
             if (spot != null) g[spot.second][spot.first] = STAR_CHAR

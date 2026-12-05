@@ -386,7 +386,7 @@ class Flame(
  * Krag Jr. flies his clown car, drops spike balls and swoops down after a shaky "!"
  * warning. The Wonder version is purple and green, tougher, and turns the sky Wonder.
  */
-class KragJr(x: Float, y: Float, val wonderStyle: Boolean = false) :
+class KragJr(x: Float, y: Float, val wonderStyle: Boolean = false, val ambush: Boolean = false) :
     Foe(x, y - 34, 30f, 34f, if (wonderStyle) 24 else 13) {
     enum class Mode { WAIT, FLY, WINDUP, SWOOP, HURT, BEATEN }
 

@@ -315,7 +315,7 @@ copy in `teamapp/` and `teamup3d/android/`, keep them the same) is the Android s
   to the leader (`collectCoinStar`: saved per level in `coinStars`, keys `coinStars<world>`, +50 coins the first time;
   shown as COINS n/100 on the HUD timer line and a gold ★ under the level on the map). Tests: `CoinStarTest`.
 * Every level has a `FloatingStar` (level char `STAR_CHAR` '¤', placed by `remix`): a Super Star bobbing in the open.
-  Krag Jr. ('J') ambushes every 5th level (`Levels.hasKragJr`: index % 5 == 3, not boss, not underwater), about 3/5 in.
+  Krag Jr. (`KRAG_JR_AMBUSH` 'µ', not a `BOSS_CHARS` letter, so it's not a boss level) ambushes every 5th level (`Levels.hasKragJr`: index % 5 == 3, not boss, not underwater), about 3/5 in.
 * Metal Rocco is bright silver (`Metal.of`) and heavy: his jumps are `METAL_JUMP` (0.78) high. Cannons (`Cannon`, `BlastCannon`) are blue.
 * Coins: `TeamGame.COIN_VALUE` (2) per coin, plus a level bonus in `offerStickers`. `Voice.HERO` (Rocco) uses an Italian
   TTS voice (a man's, picked by `VoiceCast`); Rocco's lines `GO_LINES`/`OUCH_LINES`.
