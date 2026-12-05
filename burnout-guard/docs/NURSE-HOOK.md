@@ -1,8 +1,8 @@
 # Nurse Burnout Guard: why it's worth paying for
 
 Nurse app only (`Edition.NURSE`). Three parts:
-1. A free **burnout snapshot** before the paywall. In two minutes a nurse sees where she
-   stands and where she could be in 12 weeks.
+1. A free **burnout snapshot** before the paywall. In two minutes a nurse sees where they
+   stand and where they could be in 12 weeks.
 2. A **personal paywall** built from that snapshot: "Your 12-week plan is ready".
 3. A new paid feature, the **shift sleep planner**: when to stop caffeine, wind down,
    sleep and wake around each shift, plus night-shift extras. It is backed by five published

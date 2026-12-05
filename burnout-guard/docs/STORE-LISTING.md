@@ -124,9 +124,14 @@ the same code. Graphics: `store/nurse-play-icon-512.png`,
 ```
 Nurse Burnout Guard is a one-minute check-in made for nurses, built to fit around any shift: days, evenings or nights.
 
+Start with a free burnout snapshot. In about two minutes, see where your answers sit compared with nurses across the US, what is weighing on you most, and where you could be in 12 weeks with a plan.
+
 Whenever you wake up, answer a few quick questions about your sleep, energy, mood, how your body feels, and yesterday's shift: how long it was, whether you got a real meal break, and whether you stayed late. Over time, the app notices patterns in your own answers, like a run of night shifts, several 12-hour shifts in a week, or missed meal breaks, and offers one gentle nudge a day.
 
 WHAT YOU GET
+• A free burnout snapshot: where you stand compared with nurses across the US, and where you could be in 12 weeks
+• Your 12-week plan, with guided breathing, muscle relaxation and body scans that get stronger as you need them
+• A shift sleep planner: when to stop caffeine, wind down and sleep around every shift, with reminders, from published sleep research
 • A one-minute check-in that works after any shift, with an optional reminder
 • Nudges for daytime sleep after nights, recovery between long shifts, and a "remind me in 4 hours" break reminder
 • Trends across 7 and 30 days, and a weekly review of shifts, nights and breaks
@@ -161,7 +166,7 @@ Nurse Burnout Guard is not a medical device and does not diagnose, treat, cure, 
 | --- | --- |
 | Name (30) | Nurse Burnout Guard |
 | Subtitle (30) | Shift-friendly daily check-in |
-| Promotional text (170) | A one-minute check-in that fits around any shift. Notices runs of nights, long shifts and missed breaks. Private: your check-ins never leave your phone. |
+| Promotional text (170) | Free burnout snapshot: see where you stand next to US nurses and where you could be in 12 weeks. Plus a sleep planner for every shift. Private by design. |
 | Keywords (100) | nurse,nursing,burnout,shift,night shift,12 hour,RN,stress,sleep,wellness,check-in,recovery |
 | Bundle ID | com.burnoutguard.nurse |
 | Subscriptions | com.burnoutguard.nurse.monthly ($6.99), com.burnoutguard.nurse.yearly ($59.99), one group, 7-day free introductory offer each |
@@ -182,7 +187,7 @@ supports both).
 | Field | Text |
 | --- | --- |
 | App name (30) | Nurse Burnout Guard |
-| Short description (80) | A one-minute check-in for nurses that fits around any shift. |
+| Short description (80) | Free burnout snapshot for nurses, a 12-week plan and sleep help for every shift. |
 | Package | com.burnoutguard.nurse |
 | Subscription | product `burnout_guard_premium`, base plans `monthly` ($6.99) and `yearly` ($59.99) with 7-day free trials (its own, in this app's listing) |
 | Website | https://avgeropoulos.github.io/sp-ceb-llD3stroyer/nurse.html |
