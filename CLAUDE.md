@@ -264,6 +264,12 @@ copy in `teamapp/` and `teamup3d/android/`, keep them the same) is the Android s
   `swingUpdate`); a bomb does `(maxHp + 2) / 3` through `hit` (so 3 bombs, Dry Bones still gets up once), stomps and
   shots still work. Level clears shoot `Firework`s (Items.kt; `fireworksFor()`: 1 + 1 per 25 coins, 5 after a boss).
   Tests: `kingKragsCastleHasSpikeBombsForTheTailGrab`, `levelClearShootsFireworks`.
+* BLJ (backwards long jump, Rocco only, TeamGame.kt `startBlj`/`updateBlj`/`bljBounce`): `BLJ_CHAIN` (3) long jumps each
+  within `BLJ_CHAIN_GAP` s set `bljReady` (button reads BLJ READY); the next LONG JUMP starts `bljOn`: he faces forward
+  and zooms backwards, every LONG JUMP press adds `BLJ_PUSH` up to `BLJ_MAX` and hops (only below y 90), holding a
+  direction steers a little, walls/bosses bounce him (BOING), other foes get hit, `hurt` ignores him. Ends when slow,
+  after `BLJ_MAX_TIME`, or landed without a press for 0.8 s. Reset on `startLevel`/`switchTo`. Test:
+  `backwardsLongJumpZoomsRoccoBackwards`.
 * `Garden.kt`: `Crop` + `Garden` (10 plots; keys `plot<i>`, `grow<i>`, `food<i>`, `seed`), shown at home when `inGarden`
   (GARDEN button, `updateGarden`). Plants grow in `update` everywhere. `babyMode` (key `baby`, the `BABY_MACHINE`
   furniture) draws heroes through `Baby.shrink`/`Baby.dress` (Powers.kt). Houses have up to 4 floors.

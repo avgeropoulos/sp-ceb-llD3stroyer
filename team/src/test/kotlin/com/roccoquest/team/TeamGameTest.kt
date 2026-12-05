@@ -3605,6 +3605,48 @@ class TeamGameTest {
         assertTrue(game.particlesForTest().any { it is Firework }, "fireworks went up")
     }
 
+    @Test fun backwardsLongJumpZoomsRoccoBackwards() {
+        val dir = File("build/screens").apply { mkdirs() }
+        fun shot(name: String) {
+            val img = BufferedImage((game.viewW * 3).toInt(), 240 * 3, BufferedImage.TYPE_INT_ARGB)
+            game.render(AwtGfx(img, 3f))
+            ImageIO.write(img, "png", File(dir, "$name.png"))
+        }
+        startPlaying(0)
+        game.foes.clear()
+        val r = game.rocco
+        assertSame(r, game.leader)
+        run(0.5f) { game.hurtProof() }
+        // Three long jumps in a row (facing left, back toward the start) make the BLJ ready.
+        input.left = true; game.update(dt); input.left = false
+        repeat(3) {
+            input.longJump = true; game.update(dt); input.longJump = false
+            var t = 0
+            while ((!r.onGround || t < 5) && t++ < 120) { game.hurtProof(); game.update(dt) }
+        }
+        assertTrue(game.bljReady, "BLJ ready after 3 long jumps (chain ${game.bljChain})")
+        // One more: Rocco faces left but zooms RIGHT, backwards.
+        r.facing = -1
+        val x0 = r.x
+        input.longJump = true; game.update(dt); input.longJump = false
+        assertTrue(game.bljOn, "BLJ!")
+        // Mash LONG JUMP: faster and faster.
+        var travelled = 0f
+        var px = r.x
+        repeat(16) { k ->
+            input.longJump = true; game.update(dt); input.longJump = false
+            run(0.1f) { game.hurtProof(); travelled += abs(r.x - px); px = r.x }
+            if (k == 10) shot("blj")
+        }
+        assertTrue(game.bljSpeed > 600f, "really fast: ${game.bljSpeed}")
+        assertTrue(r.x > x0 + 200f || travelled > 800f, "zoomed backwards (x ${r.x - x0}, travelled $travelled)")
+        assertTrue(r.facing == -1 || travelled > 800f, "still facing forwards while zooming backwards")
+        // Stop pressing: he slows down and lands.
+        run(4f) { game.hurtProof() }
+        assertFalse(game.bljOn, "the BLJ ended")
+        assertFalse(game.bljReady, "it needs 3 more long jumps to get ready again")
+    }
+
     @Test fun erasedSavesCanBeRecovered() {
         // A game with some progress in file 2 (file 1 can't be erased at all).
         game.newGame(1, Mon.BLAZE)

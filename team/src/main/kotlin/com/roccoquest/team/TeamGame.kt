@@ -81,6 +81,14 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         const val BONUS_TIME = 30f
         /** How long LEVEL CLEAR! shows, and OH NO! (the circle wipe closes in their last moment). */
         const val CLEAR_TIME = 3.4f
+        /** Long jumps in a row (each within `BLJ_CHAIN_GAP` s of the last) that make the BLJ ready. */
+        const val BLJ_CHAIN = 3
+        const val BLJ_CHAIN_GAP = 1.4f
+        const val BLJ_START = 320f
+        /** Speed each LONG JUMP press adds while zooming backwards, and the top speed (px/s). */
+        const val BLJ_PUSH = 95f
+        const val BLJ_MAX = 900f
+        const val BLJ_MAX_TIME = 10f
         val FIREWORK_COLORS = intArrayOf(0xFFFF4A4A.toInt(), 0xFF4AD0FF.toInt(), 0xFFFFE14D.toInt(), 0xFF7CF05A.toInt(), 0xFFE060FF.toInt(), 0xFFFF9A3A.toInt())
         const val OUCH_TIME = 2.2f
         /** A ? block that's hit hops up this high (less than half a block: Team Up! 3D finds blocks by their spot). */
@@ -212,6 +220,24 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
     var invuln = 0f
         private set
     var starT = 0f
+    /**
+     * BLJ (backwards long jump): three long jumps in a row (`bljChain`) make it ready (`bljReady`); the next long jump
+     * zooms Rocco BACKWARDS (`bljOn`), and every LONG JUMP press makes him faster (`bljSpeed`). He bounces off walls,
+     * knocks bad guys flying and can only kind of be steered.
+     */
+    var bljOn = false
+        private set
+    var bljReady = false
+        private set
+    var bljSpeed = 0f
+        private set
+    var bljChain = 0
+        private set
+    private var bljLastLong = -9f
+    private var bljDir = -1
+    private var bljT = 0f
+    private var bljIdle = 0f
+    private var bljTrailT = 0f
         private set
     var coins = 0
     /** A Long, so even huge scores never wrap around to negative numbers. */
@@ -1288,6 +1314,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         if (power == Power.GRASS) armor = max(armor, 2)
         invuln = 0f
         starT = 0f
+        bljOn = false; bljReady = false; bljChain = 0
         leaderWho = Who.ROCCO
         heroOut = Who.ROCCO
         for (ty in 0 until ROWS) for (tx in 0 until level.w) {
@@ -2123,6 +2150,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         if (dino != null) dismount()
         val old = leader
         old.crouching = false; old.slamming = false; old.longJumping = false; old.sprinting = false
+        bljOn = false; bljReady = false; bljChain = 0
         leaderWho = who
         val h = leader
         if (h.who != Who.MON && h.who != heroOut) {
@@ -2193,6 +2221,79 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
 
     /** Who SWAP goes to next: Rocco, then Blocky, then the Pokemon, then back to Rocco. */
     private fun nextWho() = when (leaderWho) { Who.ROCCO -> Who.BLOCKY; Who.BLOCKY -> Who.MON; Who.MON, Who.LUGO -> Who.ROCCO }
+
+    private fun startBlj(h: Hero) {
+        bljOn = true
+        bljReady = false
+        bljChain = 0
+        bljT = 0f
+        bljIdle = 0f
+        bljDir = -h.facing
+        bljSpeed = BLJ_START
+        h.longJumping = false
+        h.crouching = false
+        h.vx = bljDir * bljSpeed
+        h.vy = -220f
+        sfx(Sound.ZAP)
+        shake = 0.2f
+        particles += FloatText(h.cx, h.y - 12, "BLJ!!!", 0xFF4AD0FF.toInt())
+        say(h.cx, h.y - 14, "Wa-hoooo!", 1f)
+    }
+
+    /** Off a wall or a boss: turn round and keep zooming. */
+    private fun bljBounce(h: Hero) {
+        bljDir = -bljDir
+        bljSpeed *= 0.8f
+        h.vx = bljDir * bljSpeed
+        if (h.vy > -120f) h.vy = -180f
+        shake = 0.2f
+        sfx(Sound.BUMP)
+        particles += FloatText(h.cx, h.y - 8, "BOING!", 0xFFFFE14D.toInt())
+    }
+
+    /** Zooming backwards (see `bljOn`). */
+    private fun updateBlj(h: Hero, dt: Float, dir: Int, grav: Float) {
+        bljT += dt
+        bljIdle += dt
+        if (longE) {
+            // Every press: faster, and a little hop (keep pressing and you skim over the pits).
+            val was = bljSpeed
+            bljSpeed = min(bljSpeed + BLJ_PUSH, BLJ_MAX)
+            bljIdle = 0f
+            // (Not too high up: he skims along, he doesn't fly away over the top of the screen.)
+            if (h.vy > -80f && h.y > 90f) h.vy = -190f
+            sfx(Sound.JUMP)
+            if (bljSpeed >= BLJ_MAX && was < BLJ_MAX) particles += FloatText(h.cx, h.y - 10, "TOO FAST!", 0xFFFF4A4A.toInt())
+        }
+        // You can kind of steer: holding the way he's zooming speeds up a bit, holding the other way slows him
+        // (and slow enough, he turns round).
+        when (dir) {
+            bljDir -> bljSpeed = min(bljSpeed + 80f * dt, BLJ_MAX)
+            -bljDir -> {
+                bljSpeed -= 260f * dt
+                if (bljSpeed < 90f) { bljDir = -bljDir; bljSpeed = 140f }
+            }
+        }
+        bljSpeed = max(bljSpeed - 70f * dt, 0f)
+        h.facing = -bljDir
+        h.vx = bljDir * bljSpeed
+        h.vy = min(h.vy + GRAVITY * grav * 0.8f * dt, MAX_FALL)
+        val x0 = h.x
+        moveHero(h, dt)
+        if (abs(h.x - x0) < abs(h.vx * dt) * 0.4f && bljSpeed > 60f) bljBounce(h)
+        if (h.onGround) { safeX = h.x; safeY = h.bottom }
+        // A rainbow streak behind him.
+        bljTrailT -= dt
+        if (bljTrailT <= 0f && bljSpeed > 200f) {
+            bljTrailT = 0.03f
+            particles += Sparkle(h.cx - bljDir * 6f, h.cy + (bljT * 40f % 10f) - 5f, -bljDir * 40f, 0f, solidRainbow(time, bljT % 1f))
+        }
+        if (bljT > BLJ_MAX_TIME || bljSpeed < 40f || (h.onGround && bljIdle > 0.8f)) {
+            bljOn = false
+            h.vx *= 0.3f
+            particles += FloatText(h.cx, h.y - 8, "Phew!", 0xFFFFFFFF.toInt())
+        }
+    }
 
     private fun teleport(h: Hero, to: Hero) {
         puff(h.cx, h.cy)
@@ -2265,6 +2366,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         if (rocco) {
             if (h.onGround) h.doubleJumped = false
             if (h.flipT > 0) h.flipT -= dt
+            if (bljOn) { updateBlj(h, dt, dir, grav); return }
             if (h.onGround) propUsed = false
             // Propeller: JUMP in mid-air spins Rocco way up high.
             if (propT > 0f && jumpE && !h.onGround && coyoteT <= 0f && !propUsed && !h.slamming) {
@@ -2309,8 +2411,23 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
                 sfx(Sound.KICK)
             }
             val longJump = h.onGround && !h.slamming && (longE || (jumpE && h.crouching && abs(h.vx) > 40f))
+            if (longJump && longE && bljReady) {
+                jumpBufT = 0f
+                startBlj(h)
+                moveHero(h, dt)
+                return
+            }
             if (longJump) {
                 jumpBufT = 0f
+                // Long jumps one after another build up to a BLJ.
+                bljChain = if (time - bljLastLong < BLJ_CHAIN_GAP) bljChain + 1 else 1
+                bljLastLong = time
+                if (bljChain >= BLJ_CHAIN && !bljReady) {
+                    bljReady = true
+                    sfx(Sound.POWERUP)
+                    particles += FloatText(h.cx, h.y - 16, "BLJ READY!", 0xFF4AD0FF.toInt())
+                    toast("BLJ READY! Press LONG JUMP again to zoom BACKWARDS, and keep pressing it!")
+                }
                 h.longJumping = true
                 h.crouching = false
                 h.vx = h.facing * 270f
@@ -4451,6 +4568,8 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
                         // Nothing gets through a spinning drill (its hit already landed when the spin started).
                         h.drillSpin > 0f && powerShows(h, Power.DRILL) && !f.boss -> {}
                         h === rocco && megaT > 0f -> { f.hit(this, if (f.boss) 3 else 99); shake = 0.15f }
+                        // Zooming backwards: bad guys go flying, and bosses just bounce him back.
+                        h === rocco && bljOn -> if (f.boss) bljBounce(h) else if (f !is Projectile) f.hit(this, 3)
                         h === rocco && captureDashT > 0f -> f.hit(this, if (f.boss) 2 else 6)
                         h === rocco && (captureKind == CaptureKind.BONEHEAD || captureKind == CaptureKind.STEGO) && !f.boss -> {}
                         metal && h === rocco -> f.hit(this, 4)
@@ -4611,6 +4730,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         if (hurtBy === lugo) { hurtLugo(from); return }
         if (invuln > 0 || starT > 0 || state != State.PLAY) return
         val l = leader
+        if (bljOn && l === rocco) return
         if (metal && l === rocco) { invuln = 0.5f; sfx(Sound.BUMP); return }
         if (ghost && l === rocco) return
         // Giant Rocco can't be hurt; a captured bad guy just pops Rocco back out.
@@ -5641,7 +5761,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
                         TeamControls.draw(
                             gfx, input, viewW, label, next.label, next.color, superCharge, mon.color, time,
                             tnt, coins >= POSEIDON_COST, (l.who == Who.ROCCO || (l.who == Who.BLOCKY && bow != Bow.NONE)) && riding == null,
-                            l.sprinting, blackFlowers, if (l.who == Who.BLOCKY) "SHOOT" to bow.short else "LONG" to "JUMP",
+                            l.sprinting, blackFlowers, if (l.who == Who.BLOCKY) "SHOOT" to bow.short else if (bljOn) "BLJ" to "MASH!" else if (bljReady) "BLJ" to "READY" else "LONG" to "JUMP",
                         )
                         TeamControls.drawTop(gfx, viewW, musicOn, canCraftSomething, time)
                     }

@@ -1083,6 +1083,9 @@ You can also open the folder in Android Studio and press Run.
 * **Grab King Krag's tail!** In every King Krag castle, sneak behind him, press ACTION to grab his tail, hold
   LEFT or RIGHT to spin faster, and press ACTION again to throw him into a SPIKE BOMB (3 bombs beat him).
   Stomping and shooting still work too.
+* **BLJ (backwards long jump)!** Do 3 long jumps in a row and the button says BLJ READY. Press LONG JUMP again
+  and Rocco zooms BACKWARDS, faster with every press. He bounces off walls and knocks bad guys flying. Hold
+  LEFT or RIGHT to kind of steer.
 * **Fireworks** when you finish a level: one more for every 25 coins, and a big show after a boss.
 * Easier Rainbow Road, a BACK button / FILES button to change save files, and room for phone cameras.
 
