@@ -1,0 +1,709 @@
+# Team Up! 3D (Godot) — 3D TOYS and PAPER looks
+
+A 3D version of **Rocco & Blocky: Team Up!**, built with Godot 4.5 (Mobile renderer), in two looks
+you switch with the **LOOK** buttons on the title screen (remembered in `user://look.cfg`, `scripts/look.gd`):
+
+* **3D TOYS** (the default): chunky 3D models built from shapes in `scripts/toys.gd` (cartoon shading,
+  dark outlines, hand-written walk / jump / mine / slam animations, 3D trees, coins, flags and shots).
+* **PAPER**: flat sticker cutouts standing in the world of real 3D blocks, like a pop-up book.
+
+Both looks run exactly the same game code; only the pictures change (`Actor.model` vs `Actor.sprite`,
+`Level.prop()` builds a toy or a paper prop).
+
+## The level: 1-1 Meadow Mine
+
+* **One hero at a time**, like the real game: Rocco **or** Blocky is out, with **Sparky**.
+  **SWAP** goes Rocco → Blocky → Sparky → Rocco (the button shows who's next).
+* **Rocco** jumps high and has a **double jump**. ACTION is a **LONG JUMP** on the ground and a
+  **BUTT SLAM** in the air (it breaks the block under him and knocks over bad guys nearby).
+  Jumping up into a **? block** bonks it open.
+* **Blocky** swings his pickaxe (**MINE**): the block in front, or the one under him if nothing's in front.
+  Stone takes 2 hits, iron and gold 3, diamond 4. Bedrock never breaks. A wall early on is there for Blocky.
+* **Sparky** is fast and jumps highest. As the helper he zaps a nearby bad guy every few seconds;
+  played himself, ACTION is **ZAP**. **SUPER** fills up over 25 seconds: **Thunderbolt** hits everything nearby.
+* Bad guys: **Grumblers** (stomp them), **Skelly Archers** (they flash a red **!** and shoot), and
+  **Krag Jr.** in his hover-pot at the end. He drops spike balls and swoops down: stomp him when he's low.
+* 5 hearts. Run out and you go back to the checkpoint with full hearts. Falling in a pit costs one heart.
+* Dennis the dog shows you the way. Rocco talks with the phone's Italian voice.
+* The music is the real Team Up! songs (rendered from `core/` Songs.kt).
+
+## Character animation (3D toys)
+
+Everyone blinks (eyes are their own little pieces, `Toys.eyes` / `p.eyes`), breathes and looks around when
+standing. Running: arms swing against the legs, hips twist, the body bounces, leans forward with speed and banks
+into turns (`p.lean` / `p.roll` in `Toys.pose`). Jumps stretch on the way up and tuck at the top, falls spread
+the arms, landings from high up squash and puff dust (`Actor.land_v`). Blocky's pickaxe winds up, strikes and
+follows through. Partners gallop with a hop and a wagging tail, Sparky boings, ghosts sway, birds flap. The
+clear screen has a little victory dance. The paper look bounces, breathes and stretches the cutouts too.
+
+## Worlds and the rocket
+
+At home, walk onto the **ROCKET** launch pad to take off. The **sky map** has floating islands: your **home**
+and one island per world. Landing is easy:
+
+* **Tap an island** (or its floating name), or one of the **island buttons** along the bottom (HOME, then every
+  world; locked ones say LOCKED): the rocket flies there by itself and lands (autopilot, `SkyMap.fly_to`).
+* Or steer with the stick (all the way = BOOST; the stick always takes over from the autopilot). Over an island,
+  let go and the rocket drifts to its middle; **LAND** (or JUMP) works anywhere within 7 blocks of the middle.
+* Worlds unlock in order; finishing one puts you back in the rocket over it. Test: `tests/map_check.gd`.
+
+| World | Look | New bad guy | Krag Jr. |
+|---|---|---|---|
+| 1-1 Meadow Mine | grass, trees, ore hill | Grumblers, Skelly Archers | 18 HP |
+| 2-1 Frosty Peaks | snow, pine trees, snowmen, slippery **ice** fields, ice platforms | **Penguin**: "!" then a belly slide | 24 HP |
+| 3-1 Sunset Dunes | sand, cacti, palms, sunset sky, sandstone pillars to hop | **Scorpion**: raises its tail "!" then lunges | 30 HP |
+| 4-1 Spooky Swamp | dark purple sky, thick mist, mossy ground and mud bogs, dead trees, pumpkins, gravestones | lots of Skelly Archers | 36 HP |
+| 5-1 Moon Base | starry black sky, grey moon dust, round craters, moon rock with diamonds; **low gravity** (0.6: jump way higher) | Grumblers in space | 42 HP |
+| 6-1 Lava Land | dark red sky, basalt rock with glowing cracks, **lava pools** (touch one: OUCH! you bounce up high and lose a heart, like Mario 64), basalt spikes | bombers, spikies, cactus-men | 48 HP |
+| 7-1 Candy Kingdom | pink sky, pink frosting on cake hills (whipped cream on top), **lollipop trees**, gumdrops, cotton-candy trees in pink / lilac / lemon | hoppers, buzzers, boohoos | 54 HP |
+| 8-1 Beach Bay | blue sky, sand sloping down to the **sea** (shallow water: you wade at 2/3 speed), palms, sandcastles, beach balls | scorpions (crabs), hoppers | 60 HP |
+| 9-1 Jungle Jamboree | deep green jungle, tall trees, **giant mushrooms**, flower patches everywhere | hoppers, buzzers, skellies | 66 HP |
+| 10-1 Cloud Castle | high in the sky: **floating cloud islands** with cloud bridges to every challenge (fall off and you're back where you were safe), rainbow arches, gold pillars, gravity 0.85 | buzzers, boohoos | 72 HP |
+
+* Each world has its own song (the real Team Up! snow and desert tunes). Ice: slow to start, slow to stop.
+* Adding a world: `Worlds.ORDER` + `INFO` (name, song, sky, fog, map spot, boss HP, optional `cloud` tint and
+  `gravity`), then the theme dictionaries at the top of `level.gd` `generate_open` (seed, top / sub / theme
+  blocks, foe2, mirror, terrain shape), `_world_extras` (its decorations), `FOES_BY_WORLD`, the sky map island
+  props in `skymap.gd`, and the CI `open_check` world loop.
+
+### Colour
+
+Every block has its own gentle colour (`level.gd` `block_color`, per-instance MultiMesh colours): a tiny random
+brightness change plus big soft patches from noise (yellow-green to deep-green grass, warm / cool sand, peach /
+pink / lavender frosting...). Leaves use a light grey texture (`t_leaves_tint`) coloured per tree: green, or
+**autumn** yellow / orange / red in Meadow, Frosty Peaks and at home, cotton-candy colours in Candy Kingdom.
+Instance colours are capped at 1 (they can only darken / tint), so bright textures + tints. Clouds are tinted
+per world (`INFO.cloud`), lava glows (its own emissive material) and water is shiny. More flower patches and
+giant block mushrooms in Meadow and the Jungle.
+
+### Mario 64-style courses
+
+Every world is laid out like a Mario 64 course (`level.gd` `_course_heights` / `_course_build`, data in
+`Level.COURSE`; the moving parts are in `scripts/course.gd`):
+
+* **The big mountain** in the middle (like Bob-omb Battlefield): a path winds round and round it up to a flat 9x9
+  **summit** (`level.summit_spot`, where KING BOMBO waits). The path climbs one block at a time: heroes now
+  **step up** single blocks by walking (`Actor._step_up`), so slopes feel like Mario 64, not Minecraft. Wooden rail
+  posts, two **wooden bridges** over gaps, coins all the way up, and a few bad guys walking down it.
+* **The CANNON** by the start: walk into it, push the stick to aim (a dotted line shows where you'll land), JUMP or
+  ACTION to fire. It aims at the **floating island** high in the sky (coins, a ? block and a red coin up there).
+* **The Chompy's corner**: a fenced pen with the Chompy on its post, guarding a ? block on a gold step.
+* **The fortress** round the TALL TOWER, the **secret cave** hill, the **sky steps**, the castle at the back.
+* Each world's own shape and landmark:
+
+| World | Course |
+|---|---|
+| Meadow Mine | Bob-omb Battlefield: green mountain with a dirt path, pond, flower garden with a fence |
+| Frosty Peaks | Cool Cool Mountain: a white snow mountain whose path winds round 1.5 times; its inside lane is an **ice SLIDE** (let go of the stick and WHOOSH down); a log cabin |
+| Sunset Dunes | Shifting Sand Land: a stepped **pyramid** to climb, with a tunnel into a treasure room inside; **quicksand** (mud) slows you |
+| Spooky Swamp | a gloomy stone mountain and a two-floor **haunted mansion** with ghosts |
+| Moon Base | a moon-rock mountain among the craters (low gravity) |
+| Lava Land | a basalt volcano in a **lava moat** with one stone bridge |
+| Candy Kingdom | a giant striped **layer cake** to climb |
+| Beach Bay | a sandstone mountain with a boardwalk path, an old **pirate ship** in the bay |
+| Jungle Jamboree | a tall, steep green mountain, a pond, giant mushrooms |
+| Cloud Castle | a cloud mountain with a plank path; **plank bridges** join the floating cloud islands |
+
+Test: `tests/course_check.gd -- [toy] <world>` really walks Rocco up the path to the summit (no jumping), fires the
+cannon onto the island, rides the Frosty Peaks slide (must be fast) and checks the quicksand.
+
+### Open worlds and stars
+
+Every world is a big **open 96 x 96 world** (like the home) with the turning camera: drag the right side of
+the screen to look around, the stick walks where the camera looks. Hills, block trees, ore rocks to mine and bad
+guys wandering about (they walk in any direction now). Find the **5 stars** (top of the screen); floating gold
+names show where each challenge is from far away, and the closest one's hint shows under the stars:
+
+| Star | How |
+|---|---|
+| BAD GUY CAMP | beat all 5 bad guys at the camp, then grab the star |
+| TALL TOWER | climb the stairs round the tower (a ? block above the top) |
+| SECRET CAVE | the tunnel into the big hill is blocked by rock: dig through with Blocky |
+| SKY STEPS | jump up 7 floating steps to a little island (Rocco's jump) |
+| COIN HUNT | collect 40 coins (coin trails lead from the start to every challenge); the star is at the start |
+
+All 5 open the **gold gate** of **Krag Jr.'s castle** (its walls can't be mined). Inside, Krag Jr. circles,
+throws spike balls and dives; beat him and the flag comes down: touch it to finish the world. Stars found are
+saved with the file (`stars`). Frosty Peaks is a mirror image of the layout, taller and peaky, with ice ponds.
+
+* Code: `level.gd` `generate_open()` (+ `_castle`, `_camp`, `_tower`, `_cave`, `_sky_steps`, `keep_out`),
+  `scripts/openplay.gd` (stars, floating names, gate, flag), `foes.gd` `_tick_open` / `_kragjr_open`.
+* Test: `tests/open_check.gd -- [toy] meadow|frost|dunes`: Rocco really jumps every sky step and tower stair
+  (real physics), Blocky digs the cave, the camp, 40 coins, the gate, Krag Jr. and the flag.
+
+### Quests, Mario 64 style
+
+Each world now has **8 stars** (5 still open the gate) and you go for **one quest at a time**:
+
+* **STAR SELECT** when you land: a card per star (name, GOT IT! if found), tap a card then tap again (or GO!).
+  Stars are kept for good per world (`stars_w` in the save), so a second visit shows them gold and the gate is
+  already open. Pause -> **STARS** switches quest any time. Continuing a mid-world save keeps your quest.
+* The **current quest** shows everywhere: a big banner ("STAR 2: TALL TOWER"), a gold **light beam** on the spot
+  (it follows the nearest red coin / the BIG GRUMBLER / Dennis), an **arrow at the screen edge** with the
+  distance when it's off screen (a bouncing arrow over it when it's on screen), its floating name, sparkles when
+  you're close, and a panel at the top with the goal and progress ("Left: 3", "Red coins 5 / 8").
+* **YOU GOT A STAR!**: everything stops, the camera swings round, Rocco holds the star up, fanfare, star count;
+  then the next quest not done yet is picked by itself. Any star still counts, in any order.
+* New stars: **RED COINS** (8 red coins: on the tower, the sky steps and little pillars; the star appears on a red
+  circle), **BIG GRUMBLER** (beat the mini-boss), **LOST DOG** (Dennis is lost far away: find him, he follows
+  you, walk him back to his doghouse by the start).
+* Code: `openplay.gd` (`open_select`, `pick`, `target_pos`, `progress`, beam, red coins, `_dog_step`,
+  `celebrate`), `level.gd` `_more_quests`, `hud.gd` `_draw_stars` / `_draw_quest_arrow` / `_draw_select` /
+  `_draw_stargot`, states `starselect` and `stargot` in `main.gd`. Tests that enter worlds without testing
+  this set `OpenPlay.select_enabled = false` (the robot and `Cutscene.enabled = false` skip it too).
+* Test: `tests/quest_check.gd` (star select, picking, beam, arrow, the star moment, next quest, pause STARS,
+  save and continue); `open_check.gd` now also collects every red coin (and really jumps onto a pillar), beats
+  the BIG GRUMBLER and walks Dennis home.
+
+### Giant paintings (Mario 64 style)
+
+Every open world has **3 GIANT PAINTINGS** (6 x 4.4 blocks, thick gold frames with corner knobs, the course's
+name on a plaque underneath): one on Krag Jr.'s castle's **west wall**, and two out in the world on their own
+stone walls with a gold top (on flat ground found by `_paint_ground_ok`, facing the start; if there's no good
+place they go on the castle's north / east walls). Each picture shows its course in the world's colours
+(`Painting.picture(world, kind)`) and **ripples like water** when you come close; once you have its star it
+**sparkles**. They hang a little too high to walk into: **JUMP into one** (WHOOSH!) to visit its course:
+
+| Course | What you do | Star |
+|---|---|---|
+| SKY CLIMB | 16 platforms floating up into the painting's sky (coins, 2 Grumblers, a ? block) | on the gold platform at the top |
+| SECRET SLIDE | a long switchback ice slide that carries you down (steer a little with the stick); the clock starts when you leave the start pad | get to the gold pad at the bottom in **45 s** (too slow: back to the top) |
+| RED COIN MAZE | a hedge maze (8 x 8 rooms) on a floating island: find the **8 red coins** | appears back at the start |
+| BIG BRAWL | a round arena in the sky with the **BIG GRUMBLER** and two Grumblers (and a ? block) | appears in the middle when he's beaten |
+
+Each world gets 3 of the 4 kinds (`Level.paint_kinds`: they rotate through the worlds). Falling off puts you back
+on the last place you stood (the slide: back to the top); fall **3 times** and the painting spits you back out.
+The goal and progress (time, red coins, the Big Grumbler's health) show at the top of the screen. Getting the star
+(or falling out) takes you back into the world **next to that painting**, with the world as you left it.
+
+* Stars `painting1` .. `painting3` on the STAR SELECT (named after the course) and they count like any star.
+  Old saves' single `painting` star becomes `painting1` (`OpenPlay.migrate`, also the saved current quest).
+* Code: `level.gd` `_painting_spot(start)` / `_add_painting` (`world_paintings`: pos, normal, tangent, stand,
+  kind, id), `generate_bonus(world, kind)` + `_bonus_sky` / `_bonus_slide` (`slide_path`) / `_bonus_maze`
+  (`red_bonus`, `maze_open`) / `_bonus_boss`; `scripts/painting.gd` (any facing, picture per kind, ripple shader,
+  frame, `touching` / `jump_in`), `scripts/bonus.gd` (per kind: slide push + timer, red coins, the brawl,
+  `progress()`, falls); `main.gd` `enter_painting(idx)` (`Boot.painting`), `leave_bonus()` (adds `painting<idx>`).
+* Test: `tests/painting_check.gd [-- toy] [world ...]`: in every world, all 3 paintings: clear flat ground in front,
+  Rocco really jumps in, falls out 3 times once, then finishes the course (every sky jump really jumped, the slide
+  really slid in time, every red coin reachable through the maze and picked up, the Big Grumbler beaten), gets the
+  star and is back by that painting with the star saved; the old-save migration; plus the FIRE FLOWER checks.
+
+### More bad guys (open worlds)
+
+| Bad guy | What it does | How to beat it | Where |
+|---|---|---|---|
+| BUZZER (bee) | buzzes in wavy circles, then "!" and dives at you | stomp / attacks | Meadow |
+| HOPPER (frog) | big frog hops toward you | stomp / attacks | Meadow |
+| BOOHOO (ghost) | hides its face when the camera looks at it; floats after you (through walls) when you look away | stomp / attacks | Frost |
+| BOMBER (walking bomb) | lights up when you're close, chases you, then BOOM: breaks blocks around it (not the castle) | hitting or stomping it lights the fuse: run! | everywhere |
+| CHOMPY (ball on a chain) | bounces round its post, lunges when you come close (the chain stops it) | attacks only (too hard to stomp) | one per world |
+| SPIKY (spiky shell) | wanders about | attacks only: stomping it hurts YOU | everywhere |
+| BAT | hangs under the sky steps, swoops at you when you're below | stomp / attacks | sky steps |
+| MUMMY | shuffles after you | stomp / attacks | Dunes |
+| SNOWBALL ROLLER | "!" then rolls at you, getting bigger, crumbles when it hits something | stomp / attacks | Frost |
+| CACTUS-MAN | stands still and throws needles | attacks only (spiky) | Dunes |
+| BIG GRUMBLER (mini-boss) | a huge crowned Grumbler with a health bar; "!" then charges | lots of stomps / attacks (+10 coins) | guards a ? block in every world |
+
+Which bad guys wander each world: `level.gd` `FOES_BY_WORLD` (add a line for a new world; `"default"` otherwise).
+Code: `foes.gd` `FOES2` / `_tick_foe2`, models `toys.gd` `_foe2` / `_pose_foe2`, pictures `gen_art.py` `foes2()`.
+Test: `tests/foes_check.gd -- [toy]` (each one moves/attacks, is beaten the right way, the bomb breaks blocks,
+the ghost hides when looked at).
+
+## Castle bosses: Krag Jr., the Kraglings, King Krag and Dry Krag
+
+Every world's castle has its own boss (`scripts/bosses.gd`, `Bosses.BY_WORLD`). Our own look-alike designs with
+made-up names. The boss's name is on its health bar (under the star row) and in the castle / victory cutscenes.
+
+| World | Boss | What it does |
+|---|---|---|
+| 1-1 Meadow Mine | KRAG JR. (TINY KRAG on later visits) | flies, throws spike balls, dives |
+| 2-1 Frosty Peaks | ZIPPO KRAG (blue mohawk) | shell spin dashes + magic wand |
+| 3-1 Sunset Dunes | ROCKO KRAG (spiky shell) | double ground-pound jumps (shockwave: jump to dodge!) + spike balls |
+| 4-1 Spooky Swamp | DRY KRAG JR. (skeleton, bony copter) | like Krag Jr. plus blue fire puffs |
+| 5-1 Moon Base | MAESTRO KRAG (wild blue hair) | wand fans + a ring of 8 magic shots |
+| 6-1 Lava Land | DRY KRAG (skeleton King Krag) | blue fire, thrown bones, stomps; **falls apart and gets back up once** |
+| 7-1 Candy Kingdom | GLAMMA KRAG (pink bow) | magic rings, spike balls, shell spins |
+| 8-1 Beach Bay | BRUTO KRAG (big and bald) | fire breath + stomps |
+| 9-1 Jungle Jamboree | SPECS KRAG (glasses, rainbow mohawk) | teleports next to you, then wand shots |
+| 10-1 Cloud Castle | KING KRAG | fire breath, stomps, shell spin, spike balls |
+
+Walking bosses (`foes.gd` `_boss_open`) chase you, shout "!", do an attack, then are **tired** for a moment:
+that's the time to stomp them. They get faster below half health. Bosses' shots: `flame`, `blueflame`, `magic`,
+`bone` (`main.gd` `BOSS_SHOT_PICS`). Models: `toys.gd` `_turtle_boss` / `_drykragjr` (`BOSS_LOOK`); paper pictures:
+`tools/gen_art.py` `bosses()`. Test: `tests/boss_check.gd [-- toy]` fights every world's boss (attacks happen, it
+takes damage, Dry Krag falls apart and comes back once, the flag comes down).
+
+## Day and night, weather and fireworks (`sky.gd`, `weather.gd`, `fireworks.gd`)
+
+* **Day and night**: at home a whole day takes 6 minutes. The sun crosses the sky, sunrise and sunset paint it
+  orange and pink, and at night a big moon rises, stars twinkle, shooting stars zip past, LANTERN blocks glow
+  brighter, WINDOW blocks light up and fireflies come out. Moonlight keeps it bright enough to play. At night a
+  **SLEEP** button (top right) skips to morning. In the worlds time moves slowly and only tints the world's own
+  sky (never really dark). There is a soft glow round the sun and faint sun shafts in the afternoon.
+* **Weather** (changes every minute or so): rain with splashes, grey skies and thunder flashes (meadow, jungle,
+  swamp, beach, home) and a **rainbow** when it stops; snowfall (frosty peaks, sometimes home); blowing sand
+  (dunes); floating embers (lava); candy sparkles; star dust (cloud castle, moon).
+* **Fireworks**: a little show for every star, a bigger one when the gold gate opens and a huge one when a castle
+  boss is beaten. At home, stand by the **FIREWORKS** launcher next to the MOVIES TV and tap **BOOM!**.
+  Every rocket and burst frees itself afterwards (checked by the test).
+* Cheap on the tablet: GPU particles that follow the camera, colours updated a few times a second, no extra lights.
+* Code: `DayNight` (`tod` 0..1, `night`, `dusk`, `sleep()`), `Weather` (`set_weather`, `KINDS`), `Fireworks`
+  (`play_show(kind, at)`, `play_show_ahead(kind)`), set up in `main._setup_sky`. Test: `tests/sky_check.gd`.
+
+## Power-ups
+
+A **FIRE FLOWER** always waits near the start of every world, and it's the most common thing in ? blocks.
+? blocks often give a power-up (it rises out of the block; mushrooms slide off along the ground like the
+2D game), and about 8 lie around each open world (one near the start, one on the tower stairs, one in the
+secret cave). Whoever you steer gets it, and it moves to the next hero when you SWAP. The HUD (top right)
+shows the power and a ring for the time left.
+
+| Power | What it does | How long |
+|---|---|---|
+| FIRE FLOWER | ACTION throws bouncing fireballs, two at a time (never more than 2 out, like Mario); a fireball beats any normal bad guy in one hit and burns leaves | until you're hit |
+| ICE FLOWER | ACTION throws ice balls: bad guys become ice blocks you can stand on (4.5 s) | until you're hit |
+| SUPER MUSHROOM | big, one free hit, head-bumps smash blocks | until you're hit |
+| MINI MUSHROOM | tiny (fits small gaps), jumps 30% higher | 15 s |
+| SUPER STAR | rainbow, nothing hurts, touching bad guys beats them, faster, faster music | 12 s |
+| WING CAP | hold JUMP to fly up | 12 s |
+| PROPELLER | JUMP in the air = a big spin up, hold JUMP to float down | 15 s |
+| METAL CAP | shiny and heavy: nothing hurts, flattens bad guys, stomps shake, no double jump | 12 s |
+| LIFE MUSHROOM | all hearts back | right away |
+
+* Code: `scripts/powers.gd` (`Powers`: items, effects, frozen bad guys, HUD ring; toy models in `item_model`,
+  paper pictures `art/pw_*.png` from `tools/gen_art.py` `power_items()`). `main.gd` only calls into it
+  (`_setup_powers`, `_power_speed` / `_power_jump`, and one line each in `_open_mystery`, `_action`, `hurt_hero`,
+  `_update_foes`, `_step`). Test: `tests/power_check.gd`.
+
+## Cutscenes and MOVIES
+
+Little movies with black bars, speech bubbles and the voices (tap to skip after 1 second), in `scripts/cutscene.gd`:
+
+| Scene | When |
+|---|---|
+| KRAG JR. STEALS THE STARS | the first time a file arrives home: Krag Jr. flies in with every world's stars, Dennis leaps into his copter and gets carried off |
+| BONK! | walking up to Krag Jr.'s castle without 5 stars: he bonks his head on his own gold gate |
+| KRAG JR.'S CASTLE | all 5 stars, inside the castle, before the fight |
+| HOORAY, DENNIS! | after beating Krag Jr.: his copter crashes, Dennis pops out, everyone cheers |
+| BANANA PEEL, STUCK PICKAXE, ACHOO!, DENNIS ZOOMIES | funny ones: sometimes when you get home or grab a star (30%, never two within 90 s, never the same twice in a row) |
+
+Seen scenes are saved (`scenes_seen`). At home, stand by the **MOVIES** TV (next to the welcome sign, or any TV you
+place) and tap **MOVIES** to watch them again. A scene is a timeline of tracks (`walk`, `hop`, `say`, `cam`, `pose`...);
+everyone is put back where they were when it ends. Tests switch scenes off with `Cutscene.enabled = false`;
+`tests/scene_check.gd` plays every scene, SKIP, the intro on a new file, MOVIES and a funny scene.
+
+## Home base: build and decorate
+
+Picking a save file takes you **home**: a big **192 x 192** world (56 blocks tall). The flat build plot is in
+the middle (the old 96 x 96 home, so old builds stay put), with block trees to chop. Around it: rolling hills
+and forests, a lake, a ring of **mountains** (snowy tops; a stairway on the east mountain climbs to **THE
+SUMMIT** with a diamond and gold block), and **caves** underground. A new file picks a partner first and gets
+30 coins. Walk onto the **rocket** pad to fly to the worlds, or jump into a painting in the castle.
+
+* **Caves**: the **MINE** entrance west of the plot (log frame, sign) slopes down to a big cave room; tunnels wind
+  off from there and others come out in the hillsides. Lanterns light the walls, ores (iron, gold deeper,
+  diamonds near the bottom) are in the stone, and there's a lava pool deep down. Dig with BUILD: digging a
+  **natural** ore or stone block gives you that ore (blocks you placed just come back as before).
+* **PAINTING CASTLE** (north, door facing the plot): a hall with a framed painting for every world in
+  `Worlds.ORDER`. **Jump into** one to go straight to that world (the same as landing there with the rocket);
+  locked worlds are grey with a LOCKED sign and bonk you back. The castle can't be dug.
+* **Lantern** blocks (glowing) are in the BUILD palette too.
+* Room is kept flat and empty for an arcade at `Level.ARCADE_SPOT` (x 148-161, z 88-101, ground `HOME_GY`).
+* Old homes move in: v1 (the 44 x 10 plot) and v2 (the 96 x 96 home) edits are shifted into the middle and up to
+  the new ground height (`HomeBase.load_data`); the home now saves as v3.
+* **Speed**: the home is drawn in 32 x 32 chunks (one MultiMesh per chunk, block type and "only the top shows"),
+  the deep (cave) half of a chunk is only drawn near you or when you're underground, and flat ground is a
+  2-triangle quad instead of a 12-triangle cube. Making the home takes about a second, so CI bakes it before
+  export (`tools/bake_home.gd` -> `data/home_cache.bin`, not committed) and the game loads it in ~0.25 s.
+  Without the file (tests, editor runs) it's made as normal. Test: `tests/cave_check.gd`.
+
+* **Camera**: drag anywhere on the right side of the screen to turn it around (controller: right stick). The
+  stick walks the way the camera looks.
+* **BUILD** (like Minecraft): pick a block at the top. **Tap** a spot on the screen to put the block on the side
+  of the block you tapped; **hold** a finger on a block to break it (keep holding and slide to break more).
+  The cross in the middle + **PLACE / REMOVE** does the same for the block in the middle of the screen
+  (the black outline shows which). You can dig the ground too (not the bottom bedrock layer). Reach: 9 blocks.
+  23 blocks: planks, log, stone brick, brick, stone, window, road, grass, dirt, leaves, sand, sandstone, snow,
+  ice and 6 wool colours are **free**; iron, gold and diamond blocks cost 1 of that ore (refunded on REMOVE).
+* **FLY** (top right): fly like Minecraft creative. **UP** (the jump button) rises, **DOWN** sinks; hold DOWN on
+  the ground to land. Keyboard F / Q, controller L1 / R1.
+* **DECOR**: 33 decorations bought with coins (flower pot, bush, fence, tree, pumpkin, lamp, chair, table, bench,
+  bed, campfire, mailbox, fountain, 4 partner plushies, a Krag Jr. trophy that unlocks after beating 1-1, and the
+  furniture: bunk bed, canopy bed, race car bed, sleeping bag, hammock, sofa, armchair, beanbag, bookshelf, TV, rug,
+  desk, wardrobe, plant pot, toy box).
+  **TURN** spins the one in front of you; REMOVE picks it up (coins back). Nothing stacks on a decoration.
+* **Colours**: the paint pots under the decorations (the rainbow one = the item's own colours) colour the next
+  furniture you place; **PAINT** (free) repaints the furniture you point at. Only the "paint" parts change (blankets,
+  cushions, seats, frames), not wood legs or metal. Saved as a 6th number in each decor entry (old saves: own colours).
+  Code: `Decor.PAINTS`, `Decor.paint()` marks paintable parts, `Decor.recolour()` (toy look). The paper look uses
+  `art/decor_<id>_mask.png` (rendered by `tools/render_decor.gd`, trimmed by `tools/sticker.py`) and a small shader in
+  `HomeBase._painted_picture` that colours only the mask's pixels. New paintable item: add it with `"paint": true`
+  (and `"h"` = paper height), then `xvfb-run godot --path . --script res://tools/render_decor.gd -- <id>` and
+  `python3 tools/sticker.py <id>`.
+* **PARTNER** (top right) switches partners at home. **DONE** saves the home. A controller's B places and
+  Y removes while building.
+* The home saves only what changed from the starting world (`home.edits`, `"v": 2`). Old saves from the small
+  44 x 10 home are moved into the middle of the big one (`Level.HOME_OX/OZ`).
+* Code: `scripts/home.gd` (HomeBase: `aim_ray` voxel walk, place/remove/rotate, costs, save data), `scripts/decor.gd` (items + 3D
+  models), `scripts/boot.gd` (title / home / level switching via `main.go()`), `level.gd` `generate_home()`.
+  Paper-look decor pictures are rendered from the 3D models: `tools/render_decor.gd` then `tools/sticker.py`.
+* Test: `tests/home_check.gd` (new file -> home, aiming, stacking, side placing, digging, costs/refunds, decor,
+  camera-relative walking, flying, Rocco's double jump, rocket, back home, old-save moving).
+
+Rocco's **double jump** is a full-strength second jump with a flip around his middle; the stick can steer it,
+and every jump (even a quick tap) goes up a minimum amount (`jump_hold_t`).
+
+## Sprint
+
+Push the thumb stick all the way to the edge and keep it there: after a moment the team sprints (55% faster,
+dust puffs, the stick ring glows orange with SPRINT!). Keyboard: hold Shift. Controller: R1 or R2.
+
+## Rocco's moves (like Mario 64)
+
+Rocco has the Mario 64 moves. The orange ACTION button shows what it will do right now
+(LONG JUMP / BACKFLIP / DIVE / POUND).
+
+| Move | How (tablet) |
+|---|---|
+| LONG JUMP | run (or sprint) and tap ACTION: a low, fast leap, about 10 blocks from a sprint; steer a little in the air |
+| TRIPLE JUMP | while running, tap JUMP again right as you land, twice: each jump is higher, the third one is a big front flip ("Yahoo!") |
+| BACKFLIP | stand still and tap ACTION: straight up, very high (higher than any other jump) |
+| SIDE FLIP | while running, pull the stick back the other way and tap JUMP: a high side somersault that turns you around |
+| WALL KICK | jump into a wall, then tap JUMP as you touch it: kick off the other way and up; works again and again between two walls |
+| DIVE | in the air while pushing the stick and going fast (e.g. after a long jump), tap ACTION: dive forward, land in a BELLY SLIDE (knocks bad guys over); JUMP during the slide rolls out |
+| GROUND POUND | in the air with the stick let go (or barely pushed), tap ACTION: spin, then drop hard (breaks blocks, flattens bad guys) |
+| DOUBLE JUMP | JUMP again in the air (still works after any jump except a dive) |
+| BLJ (backwards long jump) | do 3 LONG JUMPS in a row: "BLJ READY!" and ACTION says BLJ. Tap it: Rocco zooms BACKWARDS (still facing forwards). Keep tapping ACTION (BLJ!) to go faster and faster (with little hops over gaps). Walls and bosses bounce him, bad guys go flying, nothing hurts him, and the stick only kind of steers. Stop tapping and he slows down and stops |
+
+Code: `main.gd` `_rocco_action_kind` (what ACTION does), `_rocco_action`, `_rocco_ground_jump` (triple / side flip /
+roll out), `_wall_kick`, `_rocco_steer`, `_rocco_after_move` (wall touches, bonks, landing), `Hero.trick`. Poses: `toys.gd`
+`_pose_person` (long, dive, slide, wallkick, sideflip, flip/backflip tuck) and back/side flips via `Actor.spin(len, kind)`;
+BLJ: `_blj_start` / `_blj_push` / `_blj_step` / `_blj_bounce` (`blj_ready`, `blj_on`, `blj_speed`; test `tests/blj_check.gd`); paper pictures `rocco_long/dive/slide/kick/tuck0-7` (`gen_art.py` `rocco_moves()`; the tuck turns through 8 pictures
+during a flip). Test: `tests/moves_check.gd` (real physics: distances and heights for every move).
+
+## GRAB, THROW and the TAIL SWING (like Mario 64)
+
+* **GRAB / THROW**: walk right up to a small bad guy and press ACTION (the button says GRAB):
+  Rocco lifts it over his head. ACTION again (THROW) throws it in an arc. A thrown bad guy knocks
+  out whoever it lands on; a thrown walking BOMB blows up where it lands. Rocco can grab Grumblers,
+  bombs, hoppers, mummies, penguins, scorpions and spiky shells; the other heroes keep their own ACTION
+  attack and only grab bombs (and King Bombo). With nothing to grab, ACTION is the normal move
+  (Rocco's long jump, backflip, dive, pound).
+* **KING BOMBO** (new star in every world, "KING BOMBO"): a giant bomb king with a crown on a stone
+  SUMMIT (a mesa with stairs; `level.summit_spot`). He waddles at you, lobs bombs, and if you're in
+  FRONT of him he picks you up and throws you. Get BEHIND him (or grab him while he's dizzy), GRAB
+  him and THROW him down onto the summit: 3 throws and he blows up into a star. Thrown off the
+  summit, he just jumps back up. His health bar shows 3 blocks.
+* **KING KRAG's TAIL** (Cloud Castle): 12 SPIKE BOMBS stand round the edge of his arena. Get BEHIND
+  him (GRAB HIS TAIL!) and press ACTION: you swing him round. Turn the stick round and round (or tap
+  ACTION) to spin faster, then JUMP to let go: he flies off and skids. Into a spike bomb = BOOM, a
+  third of his health. 3 bombs beat him (each bomb comes back after 4 s; touching one hurts you).
+  The same tail grab works on every walking Kragling for a bonus bonk when he lands.
+* Code: `scripts/grab.gd` (`Grab`: `on_action`, `label`, `step`, spike bombs), `foes.gd`
+  `_kingbombo` / `bombo_hit` (`grabbed`, `throw_hit`), `level.gd` `_summit_quest`, `openplay.gd`
+  `bombo_foe`, poses `toys.gd` `_pose_grab` / `_king_bombo`, art `gen_art.py` `kings()`.
+  Test: `tests/grab_check.gd` (grab + throw, bomb, moves still work, King Bombo, King Krag's tail).
+
+## TEAMWORK: what makes Team Up! its own game
+
+The signature of Team Up!: **you need the whole team**. And a reason to come back every day.
+
+* **TEAM POWER spots** (4-5 per open world, `scripts/teampower.gd`): a glowing pillar shows the face of
+  who you need (SWAP to them), or says "Bring a FIRE partner! (TEAM at home)" if nobody in your team can.
+  ACTION next to it uses the power:
+  * MELT THE ICE: a FIRE or DRAGON partner melts an ice door.
+  * POWER THE DOOR: an ELECTRIC, MIND or GHOST partner zaps an iron door open.
+  * GROW A BEANSTALK: a WATER, GRASS, FAIRY or BUG partner grows a leafy staircase up a tall rock.
+  * SMASH THE ROCK: BLOCKY, ALIX, BRAWLO or a ROCK partner breaks a cracked stone door.
+  * WALL KICK UP: only ROCCO can wall-kick up the shaft.
+  Behind each one: a treasure chest (coins, **TEAM CRYSTALS** and often a power-up). Opened spots stay open.
+* **TEAM SHRINE** (one per world, a star mission): 3 gold pedestals; light them in turn with hero 1,
+  hero 2, then your partner (the next face bounces). Its star is a **TEAM HEART shard**.
+* **TEAM UP!** (`scripts/teamup_attack.gd`): the pink TEAM meter (under the partner box) fills from SWAPs
+  (1.5 s cool-down), **SWAP COMBOS** (beat a bad guy within 3 s of a swap), team spots and pedestals.
+  Full: a rainbow TEAM UP! button. All three heroes jump out, the camera swings round, a comic-book
+  poster freezes the screen with their faces and the combo's name (ROCCO + BLOCKY + fire =
+  BLOCK-BUSTER BLAZE, otherwise e.g. JUMP-BLOCK THUNDER), then a shockwave beats every bad guy within
+  16 blocks and takes a quarter of a castle boss's health.
+* **TEAM PLAZA** at home (south of the start plot, `scripts/identity.gd`): walk up to a thing and tap its button.
+  * **QUEST BOARD**: 3 quests (beat bad guys, find stars, coins, team spots, swaps, TEAM UP!, daily chest),
+    new ones every real day and whenever you CLAIM one (coins + crystals).
+  * **DAILY CHEST**: once per real day; coming back on following days builds a streak (up to 7) for a bigger chest.
+  * **HOME LEVEL** (stars, quests, chests, buddies and spots): each level adds to the plaza: a golden
+    team statue, fountain, TEAM HQ, rainbow arch, crystal tree, golden flags. "HOME Lv 3: 69/80 to Lv 4".
+  * **BUDDY BOOK**: every kind of bad guy you beat (and every partner kind you team up with) becomes a
+    buddy with a funny fact; every 5 buddies +5 crystals, the full book +30. Your newest buddies wander the plaza.
+  * **THE TEAM HEART**: the story. King Krag cracked the TEAM HEART into shards (said in the intro);
+    each world's TEAM SHRINE holds one. All 10 home: the "heart" cutscene and a golden team aura.
+* Saved as `identity` in the save file (old saves start at zero). Dates come from the device
+  (`Identity.today_override` in tests).
+* Test: `tests/identity_check.gd`.
+
+## Your team: 2 heroes + 1 partner
+
+Clear worlds to unlock new friends (our own look-alikes with made-up names). The **TEAM** button at home
+(and the TEAM screen after you clear a world) lets you pick **2 heroes and 1 partner**; SWAP cycles
+hero 1 -> hero 2 -> partner. New friends are announced with a "NEW FRIEND UNLOCKED!" banner.
+
+| Hero | Unlock | Special |
+|---|---|---|
+| ROCCO | start | the Mario 64 moves (see below) |
+| BLOCKY | start | MINE any block |
+| LUCKY (tall green brother) | 1 world | jumps highest, floats down slowly; ACTION: SPIN JUMP (a flutter in the air) |
+| ALIX (Minecraft girl, orange hair) | 2 worlds | ACTION: shoots an arrow at a bad guy in front, otherwise MINES |
+| PETAL (princess) | 3 worlds | hold JUMP in the air to FLOAT; ACTION: TWIRL bonks bad guys around her |
+| SPOTTY (mushroom-cap kid) | 4 worlds | fastest runner; ACTION: DASH knocks bad guys over |
+| BRAWLO (yellow-cap bruiser) | 5 worlds | ACTION: shoulder BASH smashes blocks and bad guys |
+
+* Code: `scripts/team.gd` (the heroes: stats, unlocks, pictures), `Hero.become()`, `main.gd` `set_team` /
+  `open_team` / `team_tap` / `team_go` / `_friend_action` / `_friend_air`, `hud.gd` `_draw_team`.
+  The two human slots stay `heroes.rocco` (slot 1) and `heroes.blocky` (slot 2); `Hero.who` says who's in them.
+* Saved: `team`, `heroes_seen`. Old saves get Rocco + Blocky.
+* Art: `tools/gen_art.py` `friends()` (paper), `toys.gd` `_friend()` (3D toys, posed by `_pose_person`).
+* Test: `tests/team_check.gd`.
+
+## Partners: pick one, level up, evolve
+
+After picking a save file (and after every finished run) you **PICK YOUR PARTNER**: tap a card to look,
+tap again (or **GO WITH ...!**) to play. 12 partners on 2 rows of cards (the picked one's moves are shown
+under them). Each has its own level, saved in the file, and evolves (it takes a while now):
+
+| Type | Lv 1 | Lv 7 | Lv 14 | ACTION | SUPER |
+|---|---|---|---|---|---|
+| Water | SPLASHY | TIDAL | HYDRO | WATER GUN | HYDRO WAVE (waves roll both ways) |
+| Grass | SEEDY | SPROUT | BLOOM | VINE WHIP (hits and digs) | SOLAR BEAM (huge beam in front) |
+| Fire | EMBER | SCORCH | BLAZE (glides) | FIREBALL (bounces) | FIRE SPIN (ring of fire) |
+| Electric | SPARKY | ZAPPER (Lv 10) | | ZAP | THUNDERBOLT |
+| Rock | PEBBLIT | BOULDRO | TERRADON | ROCK THROW (bounces, smashes blocks) | EARTHQUAKE (bad guys on the ground) |
+| Ghost | BOOLET | SPOOKLE | PHANTOMA | SHADOW BALL (through walls); floats down slowly | BIG SCARE |
+| Flying | PIPWING | SWOOPER | SKYHAWK | GUST (knocks back); all glide | TORNADO |
+| Psychic | MYSTIKIT | FOXSEER | ASTRAFOX | PSY ORB (chases bad guys) | MIND BLAST (everyone near) |
+| Ice | SNOWPUP | FROSTEAL | BLIZZARC | ICE BEAM (goes through a line of bad guys) | BLIZZARD |
+| Bug | BUZZLET | BEETLEBUD | TITANBUG | STRING SHOT (long, pulls in) | BUG SWARM |
+| Dragon | DRAKLET | WYVERNO | DRAGOROAR | DRAGON BREATH (fire in front) | DRAGON METEOR |
+| Fairy | PIXIBUN | FLUFFAIRY | STARABBIT | SPARKLE (3 in a fan) | HEAL BLOOM (hearts full) |
+
+* XP: 12 per bad guy, 60 for Krag Jr., 40 for finishing a world (`Mons.need(level)` = 30 + 18 x level, max Lv 20).
+  Old saves keep their XP; a partner can go back a stage because evolving moved to Lv 7 / 14.
+* Each stage is bigger, faster and hits harder; Hydro's stomps hurt more. Evolving plays a short scene
+  ("WHAT? SPLASHY is evolving!") and saves. When it's the helper, the partner uses its own attack.
+* Code: `scripts/mons.gd` (lines, XP, evolve levels), `Hero.set_form()`, `main.gd` `_mon_attack` (+ `_gust`,
+  `_string_shot`, `_dragon_breath`) / `_thunderbolt` + `_new_super` / new shots in `spawn_shot` + `_update_shots`
+  (rock, shadow, orb, ice, sparkle) / `gain_xp` / `start_evolve`, `hud.gd` `_draw_partner` (`PARTNER_COLS`).
+  Our own designs with made-up names.
+* **Looks** (`scripts/partner_looks.gd`): every line has its own body plan and every evolution is clearly cooler:
+  HYDRO's spiked fortress shell with two glowing water cannons, BLOOM's giant glowing flower and vine cape,
+  SCORCH stands up and BLAZE becomes a winged fire dragon, TERRADON a stone golem growing glowing crystals,
+  PHANTOMA a crowned phantom with a torn cape, SKYHAWK a war-painted hawk, ASTRAFOX a floating five-tailed fox with a
+  crystal halo, BLIZZARC an ice-crowned walrus, TITANBUG a rhino beetle, DRAGOROAR a towering two-legged dragon,
+  STARABBIT a star-tiara fairy bunny, ZAPPER a crest of lightning with a crackling bolt tail. Glowing parts pulse
+  and final forms have a little aura (`p.glow`, `p.orbit`, animated in `Toys.pose`). Two-legged forms set `p.biped`
+  (`legL/legR` are their arms).
+* **Paper pictures are rendered from the 3D models** (3/4 view, feet 40 px above the bottom):
+  `xvfb-run godot --path . --script res://tools/render_mons.gd` then `python3 tools/sticker_mons.py`
+  (writes `art/mon_<line><stage>_{idle,run1,run2,jump,act}.png`, `mon_<line>M_*` for MEGA, and trimmed
+  `mon_<form>_face.png` for the menus). `-- preview <dir>` renders a 3/4 check of every form instead.
+  The old hand-drawn `gen_art.py` `critter()` / `beast()` are no longer called.
+
+### MEGA EVOLUTION
+
+When the partner is at its **final form** and the **SUPER bar is full**, a rainbow **MEGA!** button appears
+(keyboard M, controller L1). Tapping it plays a short scene: everything freezes, the camera circles the partner, a
+shell of light grows round it and bursts, and the MEGA form comes out (bigger, gold shoulder guards, a forehead gem,
+a crown of light and a big aura). For 20 s (30 s at Lv 16+, gold bar under the XP) its attacks hit +2 harder and its
+SUPER +4, then it turns back. Every line has a MEGA form (both looks; MEGA ZAPPER is `sparky:2`).
+Code: `scripts/mega.gd` (`ready`, `start`, `scene_step` in state "mega", `step`, `end`, `bonus`), `Hero.set_form(line,
+stage, mega)`, MEGA models `PartnerLooks._mega_extras`. Test: `tests/mega_check.gd` (both looks).
+* Test: `tests/partner_check.gd` (pick the dragon, evolve at Lv 7, every ACTION and SUPER of all 12 lines at every
+  stage, saved levels).
+
+## ARCADE: mini games vs the bad guys
+
+At home there's a striped **ARCADE** building with a glowing sign (on the flat spot the home keeps clear for it, `Level.ARCADE_SPOT`). Walk in through the
+door to open the MINI GAMES menu (tap a card twice, or stick + JUMP). Win = +20 coins, a good try = +5.
+Pause (II) during a game quits back home. The arcade's blocks are locked: you can't break them or block the door.
+
+| Game | vs | How |
+|---|---|---|
+| KRAG BOWL | a Grumbler | Tap AIM! when the sweeping arrow points at the middle, tap ROLL! when the power bar is full. Straight at the head pin with nearly full power = STRIKE. 3 frames, 2 balls each; kid scoring: pins + 10 for a strike, + 5 for a spare. The Grumbler bowls its own frames. |
+| COIN SCRAMBLE | 3 Grumblers | 30 seconds in a round arena: grab the most coins. Jump on a Grumbler to stun it and steal a coin. |
+| PENGUIN RACE | 3 penguins | Push UP to race down the ice; JUMP the orange hurdles (hitting one trips you). The penguins belly-slide and jump most hurdles. |
+
+* Code: `scripts/minigames.gd` (`MiniGames`: each game is built far away at `ORIGIN` with its own floor and
+  simple movement, so it never touches the home's blocks or saves; `draw()` is the HUD for it), `home.gd`
+  `place_arcade` / `at_arcade` / `arcade_door`, `main.gd` states `"arcade"` and `"minigame"`
+  (`open_arcade`, `start_minigame`, `minigame_done`), `hud.gd` `_draw_arcade`.
+
+## RAINBOW ROAD (kart race, `scripts/kart.gd`)
+
+A kart race on a glowing rainbow road floating in space (planets, stars, a ringed planet). Fly the rocket to
+the **RAINBOW** island on the sky map (always open), or pick **RAINBOW ROAD** in the home ARCADE.
+You (the team leader) race GRUMBLER, PENGUIN, KRAG JR., SPOTTY and ZOOMY for **3 laps**.
+
+* The kart drives by itself: the **stick steers**. **JUMP = hop**; hold JUMP while steering to **drift** (blue
+  sparks), let go for a TURBO (longer drift = SUPER TURBO).
+* Rainbow **? boxes** give an item; **ACTION** uses it: MUSHROOM (boost), BANANA (drop behind you), GREEN SHELL
+  (fires ahead along the road). Orange arrows are **boost pads**, pink **ramps** launch you (JUMP in the air =
+  TRICK = boost on landing).
+* Turns push you outwards: fall off the edge and **FLUFFY** the cloud (who also holds the start lights) fishes you
+  back onto the road.
+* Lap counter, your place, item box and a minimap on screen. At the end: a **podium** with the top 3 and
+  fireworks. Prizes 50 / 20 / 10 / 5 coins; **1st place = the RAINBOW STAR** and the **RAINBOW CUP** decoration.
+  Saved as `kart_star` / `kart_best`.
+* How it works: everything is in track space (`s` along the road, `lat` across, `y` up) on a `Curve3D` sampled
+  every 1 unit; turns push by the curvature `K`. The road is one mesh with a scrolling rainbow shader; the camera
+  gets its own space `Environment` while racing. Test: `tests/kart_check.gd`.
+
+## MECHA KRAG ATTACKS (`scripts/mecha.gd`)
+
+Once 3 worlds are cleared, a **giant robot King Krag** (about 20 blocks tall) can come to the home: the first
+time for sure, then now and then (`mecha_cool`). A warning screen asks **FIGHT!** or **NOT NOW**.
+
+* He flies down on jet packs, stomps closer (the ground shakes) and fires **missiles**: a flashing red **X** shows
+  where each lands. Some are **duds**: they land blinking "GRAB ME!": **GRAB** them (ACTION) and **THROW** them
+  back; they fly to his **back weak spots** by themselves. **Jump into the glowing weak spots on his feet**
+  (or ground pound them). Partner shots and fireballs hit weak spots too. He stomps every few seconds: jump!
+* 4 weak spots and he shakes, explodes, tips over backwards... and it **rains 60 coins** (+50 bonus). The
+  **MECHA KRAG TROPHY** unlocks in DECOR (`mecha_beaten`).
+* Kid-friendly: he never touches your home's blocks (every boom is just an effect); out of hearts = back to where
+  you started the fight. Test: `tests/mecha_check.gd` (checks the home's blocks are unchanged).
+
+## POSEIDON FLOOD
+
+In an open world (not at home, not in Krag Jr.'s fight) the pause menu has a 5th button, **POSEIDON FLOOD**
+(blue with a trident). It can't happen by accident: the first tap only turns it red ("TAP AGAIN: FLOOD!"),
+a second tap within 3 seconds floods. The sea rises over the whole world, every bad guy on the ground is
+washed away (you get their coins), the team floats on top, then it drains (~11 s). Once per world visit
+("FLOOD USED"). Code: `scripts/flood.gd`, `main.gd` `poseidon_tap` / `pause_label`.
+
+* Test: `tests/minigame_check.gd` (arcade door, locked walls, a strike straight down the middle, all 3 games to
+  the end with prizes, the flood's double tap, floating, washing away, draining, once per visit).
+
+## Save files and pause menu
+
+* **Three save files** (like Team Up!): TAP TO START opens PICK A SAVE FILE. An empty file starts a new game;
+  a used one shows who was out, hearts, coins, ores and how many times 1-1 was cleared, and continues the run.
+  **ERASE** needs two taps and keeps a backup, so **UNDO ERASE** brings the file back.
+* **Pause (II)**: RESUME, **SAVE** and **SAVE & QUIT** (back to the title). A save keeps where you are,
+  hearts, coins, ores, the blocks you mined, coins picked up, bad guys beaten, the checkpoint and who's out.
+* It also saves by itself at the checkpoint and after beating Krag Jr. Touching the flag saves a fresh
+  1-1 for next time but keeps your coins and ores (`scripts/saves.gd`, `main.gd` `save_data`/`_apply_save`).
+* Test: `godot --headless --path . --script res://tests/save_check.gd` (save, quit, load, erase, undo, clear).
+
+## Smoothness
+
+The game opens with a short LOADING screen that prepares every text size, picture and effect, so nothing
+has to be prepared mid-game. If it still stutters, the pause menu lists the slow moments (bottom left:
+how long the frame took and what was happening) - take a screenshot of it.
+
+## Buttons and juice (`hud.gd`)
+
+* Round, shiny 3D buttons with a drawn icon and a small label. They sink and squash when pressed, with a
+  ripple ring. A button that just appeared (or now does something new, like GRAB or THROW) glows for a moment.
+  Colours mean the same thing everywhere: green = jump / place / land, orange = action / build,
+  blue = swap / team, gold = SUPER (its rim fills up as it charges), red = remove / blast off.
+  SWAP shows the face of the hero you'll swap to. Hit areas are a bit bigger than the buttons.
+* The thumb stick glows on the side you push (orange when sprinting).
+* Menus (pause, save files, partners, team, star select, arcade, movies, sky map islands) are rounded cards;
+  the picked one has a gold frame and bounces.
+* Juice: a tiny hit-stop when a stomp or boss hit lands (`main.hit_stop`), damage numbers pop out of bad guys,
+  coins fly to the coin counter which rolls up and bounces, hearts shake when you're hurt and bounce when
+  they refill, banners slide in and out, a star wipe closes and opens the screen when you change places,
+  and the camera looks a little ahead of where you run and zooms out gently for bosses.
+* Title: the logo bounces in and waves, the heroes hop across the bottom, and BUZZ: ON/OFF switches the
+  little phone buzzes on taps and hits (saved in `user://ui.cfg`).
+* Heroes skid when they stop from a run, bend their knees after a big fall and stretch now and then when idle.
+* `tests/ui_check.gd` checks no buttons overlap or leave the screen in every state, on 1280x720, 1920x1080,
+  2560x1600 and 2340x1080 screens.
+
+## Controls
+
+Touch: thumb stick on the left (anywhere on the left half), JUMP / ACTION / SWAP / SUPER on the right, II pauses.
+Keyboard: arrows/WASD, Space jump, X action, C swap, V super, Esc pause. Controller: stick, A jump, B action,
+X swap, Y super, Start pause.
+
+## Install
+
+Every push that changes `teamup-paper/` builds a signed APK (`.github/workflows/teamup-paper.yml`):
+https://github.com/avgeropoulos/sp-ceb-llD3stroyer/releases/download/teamup-paper-latest/TeamUpPaper.apk
+It's a separate app (`com.roccoquest.teamup.paper`), so it sits next to Team Up!.
+
+**Updates inside the game:** on the title screen the game checks `version.txt` in that release (CI writes the
+run number there, after uploading the APK). If it's newer than this build (`application/config/version`,
+stamped by CI), a big **UPDATE!** button appears. Tapping it downloads the APK inside the game
+(`scripts/updater.gd`) and opens Android's installer; the save data stays because it's the same app and key.
+The first time, Android asks to allow installs from this app: turn it on, come back, tap UPDATE! again.
+Builds made on a computer (version 0) never check. Test: `godot --headless --path . --script res://tests/update_check.gd -- 1`.
+
+## Making changes
+
+* `scripts/level.gd`: the block world (grid, mining, the level layout in `generate()`, scenery).
+* `scripts/main.gd`: the team, SWAP, moves, SUPER, coins, the boss fight, camera, sound.
+* `scripts/foes.gd`: Grumbler, Skelly Archer, Krag Jr.
+* `scripts/hud.gd`: hearts/ores/boss bar, title and clear screens, multi-touch controls.
+* `tools/gen_art.py` draws every sticker and block texture (`python3 tools/gen_art.py`);
+  `tools/gen_sfx.py` makes the sound effects. Characters are our own designs.
+* Test: `godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/smoke.gd -- toy` (or `-- paper`):
+  a robot plays the level. `tests/shot.gd -- <dir> toy` saves screenshots. For screenshots that match the tablet,
+  use the real Mobile renderer with a software Vulkan driver (`apt-get install mesa-vulkan-drivers`, then
+  `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run godot --rendering-driver vulkan --rendering-method mobile ...`);
+  the OpenGL preview hides lighting mistakes (the sun once lit everything from behind and only Vulkan showed it).
+
+## More Mario 64 fun in every world (`scripts/extras.gd`)
+
+* **100 COIN STAR**: collect 100 coins in one visit (coins from bad guys and stars count too) and a star pops
+  out above you and floats down. It's on the star select as "100 COINS"; the quest panel counts x / 100. The
+  visit's count is saved with a mid-world save (`visit_coins`).
+* **Friends**: MUSHROOM FOLK stand around (start, the foot of the mountain path, the castle gate) and give hints
+  in speech bubbles when you walk up. Each world has one friend with a star quest (`Extras.QUEST`):
+  * **RACE ZOOMY** (meadow, moon, lava, jungle): ZOOMY THE QUICK, a racing turtle in sneakers, waits at the foot
+    of the mountain path. Stand next to him for a second: 3, 2, 1, GO! Beat him to the summit for a star
+    (sprinting makes it easy; walking is close). Lose and he waits at the bottom for a rematch.
+  * **LOST CHICKS** (frost, dunes, swamp, candy, beach, cloud): MAMA CLUCK lost 5 chicks around the world. Touch
+    a chick and it follows you in a line; walk them back to her; all 5 home = a star.
+* **1-UP mushrooms** (green): hidden in 3 places (one on a corner of the summit): all your hearts back.
+* **! CAP BLOCKS** by the start: bump the red one from below for a WING CAP, the grey one for a METAL CAP.
+* **DASH THE DINO** (meadow, dunes, candy, beach, jungle, cloud) waits near the start: JUMP onto him to ride.
+  He's faster and jumps a bit higher, holding JUMP while falling flutters, ACTION (TONGUE) gobbles the bad guy in
+  front (not bosses). SWAP gets off. Getting hit while riding costs no heart: Dash runs off and you jump back on.
+* Butterflies, birds that fly off when you run near, and fish jumping out of ponds and the bay.
+* Test: `tests/extras_check.gd -- [toy] meadow|frost` (Rocco really races ZOOMY up the path with real physics;
+  the chicks; the 100-coin star; 1-UP; ! block; Dash's ride, tongue, SWAP and getting hit; the birds).
+
+
+## App icon and splash
+
+The app icon, Android's round/squircle adaptive icon layers and the loading splash are made from the real 3D toys:
+`xvfb-run godot --path . --script res://tools/render_cover.gd -- <dir>` renders the team scene and Rocco jumping for a
+star, then `python3 tools/make_cover.py <dir>` writes `cover/icon.png`, `cover/icon_fg.png`, `cover/icon_bg.png` and
+`cover/splash.png` (title in Poppins Bold, `tools/fonts/`, SIL Open Font License). They're set in `project.godot`
+(`config/icon`, `boot_splash/*`) and `export_presets.cfg` (`launcher_icons/*`).
+
+## Leave a world any time (by rocket)
+
+Every open world has a BIG rocket on a launch pad near the start (`scripts/world_rocket.gd`): stand on the pad and tap
+**BLAST OFF!** (a button, so you never leave by accident). Or pick **ROCKET: LEAVE** in the pause menu and the rocket
+swoops down to wherever you are. Either way you're back on the sky map over that world; stars found are kept.
+The sky map and home rockets are bigger too. KING BOMBO turns slowly (`BOMBO_TURN`), so you can run round behind him
+and GRAB him, like in Mario 64. Tests: `tests/rocket_check.gd`, `tests/grab_check.gd` (runs round him).
+
+## Known fixes (bug hunt)
+
+Found by letting a robot press random buttons everywhere and by trying odd combinations
+(`tests/fuzz_check.gd` keeps them fixed, in both looks, in CI):
+
+* **Saving inside a painting** (SAVE or SAVE & QUIT in a bonus course) used to save the painting as if it
+  were the world, so CONTINUE could drop you somewhere odd and forget the world's stars. Now the save keeps
+  the world (where you went into the painting, stars, blocks) and only updates coins, hearts and the like
+  (`main.gd` `save_game`).
+* **Pause in Rainbow Road and the ARCADE mini games** used to quit the game at once with no prize. Now it
+  really pauses: RESUME, or QUIT RACE / QUIT GAME (`pause_count`, `pause_label`, `pause_choice`).
+* **Bad guys that vanish mid-throw or mid-tail-swing** (lava, a cutscene, leaving the world) could cause
+  errors. Thrown and swung bad guys are now checked every frame (`grab.gd`), and the Krag Jr. scene no longer
+  trips over a boss that's already gone (`cutscene.gd`).
+* **A damaged save file** (the tablet switched off while saving) looked like an empty file, so you could
+  start a new game over it. Every save now keeps the save before as `saveN.json.prev`, and a damaged file
+  loads that instead (`saves.gd` `read`/`write`). Odd values in a save no longer stop it loading.
+
+Speed (measured headless): making a world takes 125-152 ms and the big home 440 ms. A busy moment in the cloud
+world (Poseidon flood + fireworks, or the boss fight) uses about 13-14 ms of script time per frame.
