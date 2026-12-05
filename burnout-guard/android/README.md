@@ -18,7 +18,7 @@ This folder builds two separate apps (Android "product flavors", dimension
 | Flavor | `general` | `nurse` |
 | Application id (Play package name) | `com.burnoutguard.app` | `com.burnoutguard.nurse` |
 | Name on screen | Burnout Guard | Nurse Burnout Guard |
-| Launcher icon | shield and wave on teal | the same shield and wave on deep blue (`#2B5C8A`) |
+| Launcher icon | cream shield with a heartbeat-to-calm line, teal gradient | cream heart with the same line, berry-to-apricot gradient (both from `tools/make_icons.py`) |
 | Check-in | five steps | six steps (adds "Yesterday's shift") |
 | Content file | `content.json` | `content-nurse.json`, and its own update address |
 | Test builds release | `burnout-guard-android-test` | `nurse-burnout-guard-android-test` |

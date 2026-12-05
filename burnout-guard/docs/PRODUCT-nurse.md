@@ -16,7 +16,7 @@ PRODUCT-v3.md apply.
 | Android application id | com.burnoutguard.app | com.burnoutguard.nurse |
 | Play product | burnout_guard_premium (monthly, yearly) | burnout_guard_premium (monthly, yearly) in its own Play listing |
 | Test builds release tag | burnout-guard-android-test | nurse-burnout-guard-android-test |
-| Icon | off-white shield, teal wave, teal background | the same shield and wave on deep blue (#2B5C8A light, wave #2B5C8A); never a red cross (protected emblem) |
+| Icon | cream shield on a teal gradient, with a heartbeat that settles into a calm wave | a cream heart with the same heartbeat-to-calm line in berry (#8E3B66), on a berry-to-apricot gradient, with a small apricot sparkle; never a red cross (protected emblem). Both are drawn by `tools/make_icons.py`, with iOS dark and tinted versions and an Android themed icon |
 | Colours | teal accent, warm orange, off-white page | berry accent #8E3B66 (dark #EFA6C8), apricot #B4532A (dark #F2B38C), blush-ivory page #FBF5F3 (dark #19131A), plum text #2B1F27; every text colour at least 4.5:1 on page and cards |
 | Type | system font | Android: Nunito (SIL Open Font License, licenses/Nunito-OFL.txt), bundled in the nurse flavor only; iOS: the rounded system design, so Dynamic Type keeps working |
 | Research findings | none | "Good news" and "Hard truths" cards (tools/nurse_findings.py, evidence/nurse-map/findings.json) on What the research shows, and one a day on Today |

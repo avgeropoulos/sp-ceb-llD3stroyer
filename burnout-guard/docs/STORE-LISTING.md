@@ -114,9 +114,10 @@ trends", "7-day outlook" and "Research-backed what-if estimates".
 # Nurse Burnout Guard
 
 A separate app in each store (its own listing, subscription and reviews), built from
-the same code. Graphics: `store/nurse-play-icon-512.png`, screenshots in
-`android/store/screenshots/nurse/`. Use the general feature graphic as a template,
-or ask for a nurse version.
+the same code. Graphics: `store/nurse-play-icon-512.png`,
+`store/nurse-play-feature-graphic-1024x500.png`, screenshots in
+`android/store/screenshots/nurse/`. Every icon and feature graphic is drawn by
+`python3 tools/make_icons.py`; change the shapes or colours there and run it again.
 
 ## Description (both stores)
 

@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Nurse Burnout Guard's launcher icon: the same off-white shield and wave as Burnout
-     Guard, on deep blue (docs/PRODUCT-nurse.md "Identity"). Never a red cross. -->
-<resources>
-    <color name="launcher_background">#FF2B5C8A</color>
-</resources>
