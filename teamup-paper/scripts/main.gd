@@ -1456,6 +1456,13 @@ func save_data(in_level := true) -> Dictionary:
 	return d
 
 
+## The app goes to the background (e.g. Android closes it to install an UPDATE): save first, so nothing is lost.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED and slot > 0 and level != null:
+		if state == "play" or (state == "paused" and paused_from == "play"):
+			save_game(true)
+
+
 func save_game(in_level := true) -> bool:
 	if slot <= 0:
 		return false

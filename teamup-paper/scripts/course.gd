@@ -40,7 +40,7 @@ func setup(g, lv: Level) -> void:
 	bm.bottom_radius = 0.85
 	bm.height = 0.35
 	base.mesh = bm
-	base.material_override = Toys.mat(Color("5a5e6a"))
+	base.material_override = Toys.mat(Color("2f5fae"))   # blue cannons
 	base.position.y = 0.17
 	cannon.add_child(base)
 	barrel = Node3D.new()
@@ -52,7 +52,7 @@ func setup(g, lv: Level) -> void:
 	tm.bottom_radius = 0.5
 	tm.height = 1.5
 	tube.mesh = tm
-	tube.material_override = Toys.mat(Color("2a2c34"))
+	tube.material_override = Toys.mat(Color("2e7bff"))
 	tube.position.y = 0.6
 	barrel.add_child(tube)
 	var lip := MeshInstance3D.new()

@@ -479,13 +479,16 @@ func _show(h: Hero) -> void:
 			tint = Color(0.55, 0.85, 1.0, 0.3)
 		"star":
 			tint = Color.from_hsv(fmod(t * 2.5, 1.0), 0.7, 1.0, 0.38)
-		"metal":
-			tint = Color(0.72, 0.76, 0.82, 0.55 + sin(t * 6) * 0.05)
+		"metal":   # bright shiny silver, with a glint now and then
+			tint = Color(0.86, 0.9, 0.96, 0.72 + sin(t * 6) * 0.06)
+			if int(t * 8) % 5 == 0 and h.visible:
+				game.fx.burst(h.position + Vector3(randf_range(-0.3, 0.3), h.height * randf_range(0.3, 1.0), 0.3), Color("ffffff"), 1, 0.4, 1.0, 0.25)
 		"vanish":
 			tint = Color(0.45, 0.7, 1.0, 0.35)
 			if h.sprite and h.flash_t <= 0:   # the paper picture: pale and see-through
 				h.sprite.modulate = Color(0.75, 0.88, 1.0, 0.45 + sin(t * 5) * 0.08)
-	overlay.metallic = 0.8 if power == "metal" else 0.0
+	overlay.metallic = 1.0 if power == "metal" else 0.0
+	overlay.roughness = 0.15 if power == "metal" else 0.35
 	overlay.albedo_color = tint
 	if h.sprite:
 		if tint.a > 0:
