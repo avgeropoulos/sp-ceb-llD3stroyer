@@ -114,7 +114,7 @@
  },
  "edition": "general",
  "evidence": {
-  "checkedOn": "2026-12-03",
+  "checkedOn": "2026-12-05",
   "entries": [
    {
     "causal": false,
@@ -905,6 +905,101 @@
     "topic": "helps",
     "url": "https://doi.org/10.1016/j.apnr.2026.152125",
     "wording": "In randomized trials with nurses, mindfulness programs gave a small boost in resilience, but their effect on emotional exhaustion was not clear, a reminder that individual habits are only part of the picture."
+   },
+   {
+    "causal": true,
+    "citation": "Drake C, Roehrs T, Shambroom J, Roth T. Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed. J Clin Sleep Med. 2013;9(11):1195-1200. doi:10.5664/jcsm.3170",
+    "design": "Randomized, placebo-controlled, crossover",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "Sleep disturbed with caffeine 6 hours before bed",
+    "id": "caffeine-six-hours",
+    "source": "PubMed abstract",
+    "studied": "12 healthy adults at home, 400 mg of caffeine (about 2 to 4 cups of coffee)",
+    "tags": [
+     "context",
+     "shiftplan"
+    ],
+    "topic": "sleep",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/24235903/",
+    "wording": "In a sleep study, a strong dose of caffeine disturbed sleep even when it was taken 6 hours before bed. The authors back the advice to stop caffeine at least 6 hours before sleep."
+   },
+   {
+    "causal": true,
+    "citation": "Ruggiero JS, Redeker NS. Effects of napping on sleepiness and sleep-related performance deficits in night-shift workers: a systematic review. Biol Res Nurs. 2014;16(2):134-142. doi:10.1177/1099800413476571",
+    "design": "Systematic review of experimental and quasi-experimental studies",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "13 studies, mostly less sleepiness after a nap",
+    "id": "night-shift-naps",
+    "source": "PubMed abstract",
+    "studied": "Night-shift workers in real and simulated night shifts",
+    "tags": [
+     "context",
+     "shiftplan"
+    ],
+    "topic": "sleep",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/23411360/",
+    "wording": "Across 13 studies of night workers, a planned nap during the night shift mostly lowered sleepiness and helped performance, after a few groggy minutes on waking."
+   },
+   {
+    "causal": true,
+    "citation": "Yoon IY, Jeong DU, Kwon KB, Kang SB, Song BG. Bright light exposure at night and light attenuation in the morning improve adaptation of night shift workers. Sleep. 2002;25(3):351-356. doi:10.1093/sleep/25.3.351",
+    "design": "Crossover study at work",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "Best day sleep with sunglasses on the way home",
+    "id": "morning-light-nurses",
+    "source": "PubMed abstract",
+    "studied": "12 night shift nurses, 4 days per condition",
+    "tags": [
+     "context",
+     "shiftplan"
+    ],
+    "topic": "sleep",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/12003167/",
+    "wording": "Night shift nurses slept best in the day, and were most alert at night, when they also cut morning light on the way home with sunglasses."
+   },
+   {
+    "causal": false,
+    "citation": "James SM, James L. The Impact of 12 h Night Shifts on Nurses' Driving Safety. Nurs Rep. 2023;13(1):436-444. doi:10.3390/nursrep13010040",
+    "design": "Non-randomized controlled trial in a driving simulator",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "More lane drift after the third night",
+    "id": "night-shift-driving",
+    "source": "PubMed abstract",
+    "studied": "93 hospital nurses (49 on nights, 44 on days)",
+    "tags": [
+     "context",
+     "shiftplan"
+    ],
+    "topic": "sleep",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/36976692/",
+    "wording": "After their third 12-hour shift in a row, night shift nurses drifted in their lane more than day shift nurses on a driving simulator, a key sign of crash risk."
+   },
+   {
+    "causal": false,
+    "citation": "Watson NF, Badr MS, Belenky G, et al. Recommended Amount of Sleep for a Healthy Adult: A Joint Consensus Statement of the American Academy of Sleep Medicine and Sleep Research Society. J Clin Sleep Med. 2015;11(6):591-592. doi:10.5664/jcsm.4758",
+    "design": "Consensus statement",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "7 hours or more",
+    "id": "seven-hours-sleep",
+    "source": "PubMed abstract",
+    "studied": "Expert panel review of the research, adults 18 to 60",
+    "tags": [
+     "context",
+     "shiftplan"
+    ],
+    "topic": "sleep",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/25979105/",
+    "wording": "Sleep experts recommend that adults regularly sleep 7 hours or more for good health."
    }
   ]
  },
@@ -936,5 +1031,5 @@
   "terms": "https://avgeropoulos.github.io/sp-ceb-llD3stroyer/terms.html"
  },
  "updateMessage": "A new version of Burnout Guard is available.",
- "version": 202612031759
+ "version": 202612052114
 }
