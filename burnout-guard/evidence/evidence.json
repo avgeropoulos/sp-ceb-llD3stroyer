@@ -1,6 +1,6 @@
 {
  "about": "Every published number Burnout Guard shows. Each entry was read in the original source on checkedOn. Edit here, then run: python3 tools/generate_evidence.py",
- "checkedOn": "2026-12-03",
+ "checkedOn": "2026-12-05",
  "entries": [
   {
    "id": "who-definition",
@@ -791,6 +791,101 @@
    "url": "https://doi.org/10.1016/j.apnr.2026.152125",
    "source": "PubMed abstract",
    "causal": true
+  },
+  {
+   "id": "caffeine-six-hours",
+   "topic": "sleep",
+   "fields": [
+    "Nursing"
+   ],
+   "tags": [
+    "context",
+    "shiftplan"
+   ],
+   "wording": "In a sleep study, a strong dose of caffeine disturbed sleep even when it was taken 6 hours before bed. The authors back the advice to stop caffeine at least 6 hours before sleep.",
+   "figure": "Sleep disturbed with caffeine 6 hours before bed",
+   "studied": "12 healthy adults at home, 400 mg of caffeine (about 2 to 4 cups of coffee)",
+   "design": "Randomized, placebo-controlled, crossover",
+   "citation": "Drake C, Roehrs T, Shambroom J, Roth T. Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed. J Clin Sleep Med. 2013;9(11):1195-1200. doi:10.5664/jcsm.3170",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/24235903/",
+   "source": "PubMed abstract",
+   "causal": true
+  },
+  {
+   "id": "night-shift-naps",
+   "topic": "sleep",
+   "fields": [
+    "Nursing"
+   ],
+   "tags": [
+    "context",
+    "shiftplan"
+   ],
+   "wording": "Across 13 studies of night workers, a planned nap during the night shift mostly lowered sleepiness and helped performance, after a few groggy minutes on waking.",
+   "figure": "13 studies, mostly less sleepiness after a nap",
+   "studied": "Night-shift workers in real and simulated night shifts",
+   "design": "Systematic review of experimental and quasi-experimental studies",
+   "citation": "Ruggiero JS, Redeker NS. Effects of napping on sleepiness and sleep-related performance deficits in night-shift workers: a systematic review. Biol Res Nurs. 2014;16(2):134-142. doi:10.1177/1099800413476571",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/23411360/",
+   "source": "PubMed abstract",
+   "causal": true
+  },
+  {
+   "id": "morning-light-nurses",
+   "topic": "sleep",
+   "fields": [
+    "Nursing"
+   ],
+   "tags": [
+    "context",
+    "shiftplan"
+   ],
+   "wording": "Night shift nurses slept best in the day, and were most alert at night, when they also cut morning light on the way home with sunglasses.",
+   "figure": "Best day sleep with sunglasses on the way home",
+   "studied": "12 night shift nurses, 4 days per condition",
+   "design": "Crossover study at work",
+   "citation": "Yoon IY, Jeong DU, Kwon KB, Kang SB, Song BG. Bright light exposure at night and light attenuation in the morning improve adaptation of night shift workers. Sleep. 2002;25(3):351-356. doi:10.1093/sleep/25.3.351",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/12003167/",
+   "source": "PubMed abstract",
+   "causal": true
+  },
+  {
+   "id": "night-shift-driving",
+   "topic": "sleep",
+   "fields": [
+    "Nursing"
+   ],
+   "tags": [
+    "context",
+    "shiftplan"
+   ],
+   "wording": "After their third 12-hour shift in a row, night shift nurses drifted in their lane more than day shift nurses on a driving simulator, a key sign of crash risk.",
+   "figure": "More lane drift after the third night",
+   "studied": "93 hospital nurses (49 on nights, 44 on days)",
+   "design": "Non-randomized controlled trial in a driving simulator",
+   "citation": "James SM, James L. The Impact of 12 h Night Shifts on Nurses' Driving Safety. Nurs Rep. 2023;13(1):436-444. doi:10.3390/nursrep13010040",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/36976692/",
+   "source": "PubMed abstract",
+   "causal": false
+  },
+  {
+   "id": "seven-hours-sleep",
+   "topic": "sleep",
+   "fields": [
+    "Nursing"
+   ],
+   "tags": [
+    "context",
+    "shiftplan"
+   ],
+   "wording": "Sleep experts recommend that adults regularly sleep 7 hours or more for good health.",
+   "figure": "7 hours or more",
+   "studied": "Expert panel review of the research, adults 18 to 60",
+   "design": "Consensus statement",
+   "citation": "Watson NF, Badr MS, Belenky G, et al. Recommended Amount of Sleep for a Healthy Adult: A Joint Consensus Statement of the American Academy of Sleep Medicine and Sleep Research Society. J Clin Sleep Med. 2015;11(6):591-592. doi:10.5664/jcsm.4758",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/25979105/",
+   "source": "PubMed abstract",
+   "causal": false
   }
  ]
 }
