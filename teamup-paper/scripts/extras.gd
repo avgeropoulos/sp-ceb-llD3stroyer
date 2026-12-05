@@ -4,7 +4,7 @@ extends Node3D
 ## * the 100 COIN STAR: 100 coins in one visit and a star pops out above you;
 ## * friendly MUSHROOM FOLK with hints, and one star quest per world from a friend:
 ##   ZOOMY THE QUICK races you up the mountain path, or MAMA CLUCK lost her 5 chicks;
-## * green 1-UP mushrooms hidden around, and ! CAP BLOCKS (WING CAP, METAL CAP);
+## * green 1-UP mushrooms hidden around, and ! CAP BLOCKS (WING CAP, METAL CAP, BLUE CAP);
 ## * DASH THE DINO to ride (faster, flutter jump, ACTION = tongue gobbles bad guys);
 ## * butterflies, birds that fly off when you run near, fish jumping in the ponds.
 ## Made by OpenPlay; star objectives are added to `level.objectives` in `add_objectives`.
@@ -466,7 +466,7 @@ func _cap_block(kind: String) -> Node3D:
 	var bm := BoxMesh.new()
 	bm.size = Vector3.ONE * 0.96
 	mi.mesh = bm
-	mi.material_override = Toys.mat(Color("e8413b") if kind == "wing" else Color("8a96a2"), true, 0.25)
+	mi.material_override = Toys.mat({"wing": Color("e8413b"), "vanish": Color("3f8fff")}.get(kind, Color("8a96a2")), true, 0.25)
 	mi.position.y = 0.5
 	mi.name = "box"
 	n.add_child(mi)
@@ -484,12 +484,12 @@ func _cap_block(kind: String) -> Node3D:
 
 func _make_caps() -> void:
 	var k := 0
-	for off in [Vector3(-2, 0, -7), Vector3(7, 0, -3)]:
+	for off in [Vector3(-2, 0, -7), Vector3(7, 0, -3), Vector3(-7, 0, 3)]:
 		var g := _ground_spot(level.start_pos.x + off.x, level.start_pos.z + off.z)
 		var p := g + Vector3(0, 3.0, 0)
 		if not (_free(g) and _free(g + Vector3(0, 2, 0)) and _free(p)):
 			continue
-		var kind := "wing" if k == 0 else "metal"
+		var kind: String = ["wing", "metal", "vanish"][k]
 		var n := _cap_block(kind)
 		n.position = p - Vector3(0, 0, 0)
 		add_child(n)

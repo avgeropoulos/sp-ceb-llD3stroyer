@@ -268,6 +268,7 @@ shows the power and a ring for the time left.
 | WING CAP | hold JUMP to fly up | 12 s |
 | PROPELLER | JUMP in the air = a big spin up, hold JUMP to float down | 15 s |
 | METAL CAP | shiny and heavy: nothing hurts, flattens bad guys, stomps shake, no double jump | 12 s |
+| BLUE CAP | see-through: nothing hurts, bad guys pass right through you, and pushing into a wall for a moment walks you through it (up to 8 blocks thick, only to a spot with ground) to find hidden places (`powers.gd` `_ghost_step`) | 15 s |
 | LIFE MUSHROOM | all hearts back | right away |
 
 * Code: `scripts/powers.gd` (`Powers`: items, effects, frozen bad guys, HUD ring; toy models in `item_model`,
@@ -512,6 +513,8 @@ When the partner is at its **final form** and the **SUPER bar is full**, a rainb
 shell of light grows round it and bursts, and the MEGA form comes out (bigger, gold shoulder guards, a forehead gem,
 a crown of light and a big aura). For 20 s (30 s at Lv 16+, gold bar under the XP) its attacks hit +2 harder and its
 SUPER +4, then it turns back. Every line has a MEGA form (both looks; MEGA ZAPPER is `sparky:2`).
+**MEGA crowns**: MEGA BLAZE's crown is red and spits fire, MEGA HYDRO's is blue and spits water, MEGA BLOOM's
+is green and spits leaves, one extra shot from the crown with every attack (`Mega.CROWNS`, `main.gd` `_crown_spit`).
 Code: `scripts/mega.gd` (`ready`, `start`, `scene_step` in state "mega", `step`, `end`, `bonus`), `Hero.set_form(line,
 stage, mega)`, MEGA models `PartnerLooks._mega_extras`. Test: `tests/mega_check.gd` (both looks).
 * Test: `tests/partner_check.gd` (pick the dragon, evolve at Lv 7, every ACTION and SUPER of all 12 lines at every
@@ -662,7 +665,7 @@ Builds made on a computer (version 0) never check. Test: `godot --headless --pat
   * **LOST CHICKS** (frost, dunes, swamp, candy, beach, cloud): MAMA CLUCK lost 5 chicks around the world. Touch
     a chick and it follows you in a line; walk them back to her; all 5 home = a star.
 * **1-UP mushrooms** (green): hidden in 3 places (one on a corner of the summit): all your hearts back.
-* **! CAP BLOCKS** by the start: bump the red one from below for a WING CAP, the grey one for a METAL CAP.
+* **! CAP BLOCKS** by the start: bump the red one from below for a WING CAP, the grey one for a METAL CAP, the blue one for a BLUE CAP.
 * **DASH THE DINO** (meadow, dunes, candy, beach, jungle, cloud) waits near the start: JUMP onto him to ride.
   He's faster and jumps a bit higher, holding JUMP while falling flutters, ACTION (TONGUE) gobbles the bad guy in
   front (not bosses). SWAP gets off. Getting hit while riding costs no heart: Dash runs off and you jump back on.

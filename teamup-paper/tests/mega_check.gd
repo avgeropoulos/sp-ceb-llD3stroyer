@@ -101,6 +101,18 @@ func _process(_dt: float) -> bool:
 				var mega_dmg := hit_test()
 				check(mega_dmg > normal_dmg, "MEGA attacks should hit harder (%d vs %d)" % [mega_dmg, normal_dmg])
 				check(not g.mega.ready(), "can't MEGA again while MEGA")
+				# the blue crown spits water too (an extra shot from up on the crown)
+				for sh in g.shots.duplicate():
+					sh.node.queue_free()
+				g.shots.clear()
+				g._mon_attack(M(), null)
+				var crown := 0
+				for sh in g.shots:
+					if sh.get("crown", false):
+						crown += 1
+						check(sh.kind == "water", "MEGA HYDRO's blue crown should spit water (%s)" % sh.kind)
+				check(crown == 1, "MEGA crown should spit once per attack (%d)" % crown)
+				check(Mega.CROWNS.has("fire") and Mega.CROWNS.has("grass"), "red and green crowns too")
 				# the timer runs out: back to normal
 				g.mega.left = 0.05
 				g.mega.step(0.1)

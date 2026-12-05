@@ -13,20 +13,25 @@ extends Node3D
 ##   PROPELLER      JUMP in the air: a big spin up, then float down (15 s)
 ##   METAL CAP      heavy and shiny: nothing hurts you, stomps shake the ground (12 s)
 ##   LIFE MUSHROOM  all hearts back (right away)
+##   BLUE CAP       see-through: bad guys can't touch you, and pushing into a wall walks you
+##                  right through it (to the other side, never inside it) (15 s)
 
-const KINDS := ["fire", "ice", "mushroom", "mini", "star", "wing", "propeller", "metal", "life"]
+const KINDS := ["fire", "ice", "mushroom", "mini", "star", "wing", "propeller", "metal", "life", "vanish"]
 const NAMES := {"fire": "FIRE FLOWER", "ice": "ICE FLOWER", "mushroom": "SUPER MUSHROOM", "mini": "MINI MUSHROOM",
-	"star": "SUPER STAR", "wing": "WING CAP", "propeller": "PROPELLER", "metal": "METAL CAP", "life": "LIFE MUSHROOM"}
+	"star": "SUPER STAR", "wing": "WING CAP", "propeller": "PROPELLER", "metal": "METAL CAP", "life": "LIFE MUSHROOM", "vanish": "BLUE CAP"}
 const HINTS := {"fire": "ACTION throws fireballs!", "ice": "ACTION freezes bad guys!", "mushroom": "Big! One free hit. Bump blocks to smash them!",
 	"mini": "Tiny! Super high jumps!", "star": "Rainbow power! Run into bad guys!", "wing": "Hold JUMP to fly!",
-	"propeller": "JUMP in the air for a big spin!", "metal": "Nothing can hurt you!", "life": "All hearts back!"}
-const TIME := {"mini": 15.0, "star": 12.0, "wing": 12.0, "propeller": 15.0, "metal": 12.0}
+	"propeller": "JUMP in the air for a big spin!", "metal": "Nothing can hurt you!", "life": "All hearts back!",
+	"vanish": "See-through! Push into a wall to walk through it!"}
+const TIME := {"mini": 15.0, "star": 12.0, "wing": 12.0, "propeller": 15.0, "metal": 12.0, "vanish": 15.0}
 const COLORS := {"fire": Color("ff5a3a"), "ice": Color("7fd8ff"), "mushroom": Color("e8413b"), "mini": Color("3f7fd9"),
-	"star": Color("ffd23a"), "wing": Color("ffffff"), "propeller": Color("ffb020"), "metal": Color("b8c4cf"), "life": Color("3fc06a")}
+	"star": Color("ffd23a"), "wing": Color("ffffff"), "propeller": Color("ffb020"), "metal": Color("b8c4cf"), "life": Color("3fc06a"), "vanish": Color("3f8fff")}
 ## Items that slide along the ground (like the mushrooms in the 2D game).
 const SLIDERS := ["mushroom", "mini", "life"]
 const FREEZE_TIME := 4.5
 const MAX_FIREBALLS := 2      # on screen at once (like Mario)
+const GHOST_PUSH := 0.25      # BLUE CAP: seconds of pushing into a wall before you go through
+const GHOST_WALL := 8         # the thickest wall you can walk through (blocks)
 
 var game
 var level: Level
@@ -42,6 +47,7 @@ var t := 0.0
 var overlay: StandardMaterial3D   # tints the toy models (fire, ice, star, metal)
 var extra: Node3D            # wings / propeller hat on the hero
 var base := {}               # the hero's own hw / height before MINI / MUSHROOM
+var push_t := 0.0            # BLUE CAP: how long you've been pushing into a wall
 
 
 func setup(g, lv: Level) -> void:
@@ -120,6 +126,11 @@ static func item_model(kind: String) -> Node3D:
 			P.part(n, P.hemi(0.25), Vector3(0, 0.22, 0), Color("c8d0d8"), Vector3(1, 0.9, 1), Vector3.ZERO, true, 0.25)
 			P.part(n, P.cyl(0.27, 0.27, 0.04), Vector3(0, 0.23, 0.06), Color("98a2ac"), Vector3(1, 1, 1.25))
 			P.part(n, P.sph(0.06), Vector3(0, 0.38, 0.2), Color("ffffff"), Vector3(1, 1, 0.4), Vector3.ZERO, false, 1.0)
+		"vanish":   # the BLUE CAP: see-through blue
+			P.part(n, P.hemi(0.25), Vector3(0, 0.22, 0), Color("3f8fff"), Vector3(1, 0.9, 1))
+			P.part(n, P.cyl(0.27, 0.27, 0.04), Vector3(0, 0.23, 0.06), Color("2a62c8"), Vector3(1, 1, 1.25))
+			P.part(n, P.sph(0.07), Vector3(0, 0.34, 0.2), Color("ffffff"), Vector3(1, 1, 0.4), Vector3.ZERO, false)
+			_set_see_through(n, 0.3)
 	return n
 
 
@@ -153,7 +164,7 @@ func spawn_item(kind: String, pos: Vector3, pop := false) -> Dictionary:
 func place_items() -> void:
 	if not level.open or level.is_home or level.bonus:
 		return
-	var order := ["mushroom", "star", "wing", "ice", "propeller", "metal", "mini", "life", "fire"]
+	var order := ["mushroom", "star", "wing", "ice", "propeller", "metal", "vanish", "mini", "life", "fire"]
 	var k := {"meadow": 0, "frost": 3, "dunes": 6}.get(level.world, 0) as int
 	var spots: Array[Vector3] = []
 	spots.append(level.start_pos + Vector3(4, 0.05, -4))
@@ -177,7 +188,7 @@ func place_items() -> void:
 func from_block(top: Vector3) -> bool:
 	if randf() > 0.55:
 		return false
-	var pick := ["fire", "fire", "fire", "mushroom", "fire", "mushroom", "ice", "star", "wing", "propeller", "mini", "metal", "life"]
+	var pick := ["fire", "fire", "fire", "mushroom", "fire", "mushroom", "ice", "star", "wing", "propeller", "mini", "metal", "life", "vanish"]
 	if game.hearts <= 2:
 		pick.append_array(["life", "life"])
 	spawn_item(pick.pick_random(), top - Vector3(0, 0.1, 0), true)
@@ -265,7 +276,7 @@ func block_power() -> int:
 
 ## Hurt by something: true = the power took the hit instead of a heart.
 func on_hurt() -> bool:
-	if power in ["star", "metal"]:
+	if power in ["star", "metal", "vanish"]:
 		return true
 	if power in ["mushroom", "fire", "ice"]:
 		game.hud.say("OOF!", "The power-up saved you!", 1.2)
@@ -286,7 +297,7 @@ func on_touch(f: Foe) -> bool:
 		game.sfx("stomp")
 		game.fx.burst(f.position + Vector3(0, 0.6, 0), Color.from_hsv(randf(), 0.7, 1), 12, 4, 6)
 		return true
-	if power == "metal":
+	if power in ["metal", "vanish"]:   # (the BLUE CAP: they go right through you)
 		return true
 	return false
 
@@ -438,6 +449,8 @@ func step(dt: float) -> void:
 				game.fx.burst(l.position, Color("ffb020"), 10, 4, 3)
 			elif l.vel.y < -2.2 and game.jump_held:
 				l.vel.y = -2.2   # float down slowly
+		"vanish":
+			_ghost_step(l, dt)
 		"metal":
 			l.jumps_left = 0
 			if not l.on_floor:
@@ -468,12 +481,16 @@ func _show(h: Hero) -> void:
 			tint = Color.from_hsv(fmod(t * 2.5, 1.0), 0.7, 1.0, 0.38)
 		"metal":
 			tint = Color(0.72, 0.76, 0.82, 0.55 + sin(t * 6) * 0.05)
+		"vanish":
+			tint = Color(0.45, 0.7, 1.0, 0.35)
+			if h.sprite and h.flash_t <= 0:   # the paper picture: pale and see-through
+				h.sprite.modulate = Color(0.75, 0.88, 1.0, 0.45 + sin(t * 5) * 0.08)
 	overlay.metallic = 0.8 if power == "metal" else 0.0
 	overlay.albedo_color = tint
 	if h.sprite:
 		if tint.a > 0:
 			var c := Color.WHITE.lerp(Color(tint.r, tint.g, tint.b), tint.a * 1.5)
-			if h.flash_t <= 0:
+			if h.flash_t <= 0 and power != "vanish":
 				h.sprite.modulate = c
 	if extra:
 		if power == "propeller":
@@ -497,6 +514,8 @@ func _wear(h: Hero) -> void:
 		h.height = b[1] * 1.25
 	if h.model:
 		_set_overlay(h.model, overlay)
+		if power == "vanish":
+			_set_see_through(h.model, 0.55)
 	# wings / propeller hat ride on the hero (both looks)
 	var top := h.sprite_h * (0.92 if h.who != "mon" else 0.75)
 	if power == "wing":
@@ -534,12 +553,52 @@ func _clear_look() -> void:
 		h.scale = Vector3.ONE
 		if h.model:
 			_set_overlay(h.model, null)
+			_set_see_through(h.model, 0.0)
 		if h.sprite:
 			h.sprite.modulate = Color.WHITE
 	if extra and is_instance_valid(extra):
 		extra.queue_free()
 	extra = null
 	worn_by = null
+
+
+## BLUE CAP: how see-through the toy model is (0 = solid).
+static func _set_see_through(n: Node, a: float) -> void:
+	if n is GeometryInstance3D:
+		n.transparency = a
+	for c in n.get_children():
+		_set_see_through(c, a)
+
+
+## BLUE CAP: keep pushing into a wall and you walk right through it, to the first spot on the
+## other side where you fit (with ground under you). Never into the middle of the blocks.
+func _ghost_step(l: Hero, dt: float) -> void:
+	var d: Vector3 = game._stick_dir()
+	d.y = 0
+	if not l.walls_hit or d.length() < 0.5:
+		push_t = 0.0
+		return
+	push_t += dt
+	if push_t < GHOST_PUSH:
+		return
+	push_t = 0.0
+	# Go along the axis he's pushing hardest.
+	var step := Vector3(signf(d.x), 0, 0) if absf(d.x) >= absf(d.z) else Vector3(0, 0, signf(d.z))
+	for k in range(1, GHOST_WALL + 2):
+		var p := l.position + step * float(k)
+		if level.box_hit(p, l.hw, l.height) != null:
+			continue
+		var g := level.ground_below(p.x, p.z, p.y + 0.2)
+		if g < -50 or p.y - g > 6.0:
+			continue   # no floor over there: stay put
+		game.fx.burst(l.position + Vector3(0, 0.8, 0), Color("8fc2ff"), 10, 3, 3, 0.6)
+		l.position = p
+		l.vel.x = 0
+		l.vel.z = 0
+		game.fx.burst(p + Vector3(0, 0.8, 0), Color("8fc2ff"), 10, 3, 3, 0.6)
+		game.fx.text(p + Vector3(0, 2.2, 0.3), "WHOOSH!", Color("8fc2ff"), 44, 0.8)
+		game.sfx("swap", -4)
+		return
 
 
 static func _set_overlay(n: Node, m: Material) -> void:

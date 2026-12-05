@@ -693,9 +693,13 @@ static func _mega_extras(b: Node3D, p: Dictionary, line: String) -> void:
 	# a crown of light floating over the head
 	var crown := Toys.piv(head, Vector3(0, 0.42, -0.02))
 	p["orbit"].append(crown)
+	# (fire, water and grass lines: a red, blue or green crown that spits fire, water or leaves)
+	var crown_col: Color = Mega.CROWNS.get(line, GOLD)
+	if Mega.CROWNS.has(line):
+		pt(crown, Toys.cyl(0.19, 0.19, 0.07, 12), Vector3(0, -0.06, 0), crown_col.darkened(0.15))
 	for k in 6:
 		var a := k * TAU / 6
-		gl(p, crown, Toys.cyl(0.0, 0.05, 0.18, 4), Vector3(cos(a) * 0.17, 0.0, sin(a) * 0.17), GOLD, Vector3.ONE, Vector3.ZERO, 1.6)
+		gl(p, crown, Toys.cyl(0.0, 0.05, 0.18, 4), Vector3(cos(a) * 0.17, 0.0, sin(a) * 0.17), crown_col, Vector3.ONE, Vector3.ZERO, 1.6)
 	gl(p, crown, Toys.sph(0.06), Vector3.ZERO, col.lightened(0.4), Vector3.ONE, Vector3.ZERO, 2.0)
 	# gold armour plates on the body
 	var core: Node3D = p.core

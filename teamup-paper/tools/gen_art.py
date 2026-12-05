@@ -1175,7 +1175,7 @@ def power_items():
     p.eye(37, 34, 2.2, 4)
     p.done("pw_star", border=2)
     # WING CAP and METAL CAP
-    for kind, cap, brim in (("wing", "#e8413b", "#c22f2a"), ("metal", "#c8d0d8", "#98a2ac")):
+    for kind, cap, brim in (("wing", "#e8413b", "#c22f2a"), ("metal", "#c8d0d8", "#98a2ac"), ("vanish", "#3f8fff", "#2a62c8")):
         p = Pen(64, 64)
         if kind == "wing":
             for sx in (-1, 1):

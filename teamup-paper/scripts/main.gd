@@ -2869,6 +2869,22 @@ func _mon_attack(h: Hero, target: Foe) -> void:
 		_:
 			spawn_shot("spark", from, aim * 13.0, h, dmg)
 			sfx("zap", -4)
+	_crown_spit(h, aim, dmg)
+
+
+## MEGA crowns: the red crown (fire line) spits fire, the blue crown (water line) spits water and
+## the green crown (grass line) spits leaves, from up on the crown, with every attack.
+func _crown_spit(h: Hero, aim: Vector3, dmg: int) -> void:
+	if not h.mega or not mega.active() or not Mega.CROWNS.has(h.line):
+		return
+	var top := h.position + Vector3(0, h.height * 1.15, 0)
+	var kind: String = {"fire": "fireball", "water": "water", "grass": "sparkle"}[h.line]
+	var v := aim * 13.0
+	if kind == "fireball":
+		v = Vector3(aim.x, 0, aim.z).normalized() * 9.0 + Vector3(0, 3, 0)
+	spawn_shot(kind, top, v, h, dmg + 1)
+	shots.back()["crown"] = true
+	fx.burst(top, Mega.CROWNS[h.line], 6, 2.5, 2, 0.5)
 
 
 ## Bad guys in front of a partner (within reach, inside a cone), for the close-up moves.

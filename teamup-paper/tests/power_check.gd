@@ -185,6 +185,66 @@ func _process(_dt: float) -> bool:
 		g._update_foes(1.0 / 60)
 		check(g.beaten == beaten + 1, "METAL CAP should flatten bad guys it touches")
 		p.lose()
+		# BLUE CAP: see-through, nothing hurts, bad guys pass through, and you walk through walls
+		run(60)
+		L().position = flat_spot()
+		L().vel = Vector3.ZERO
+		run(30)
+		p.give("vanish")
+		check(p.power == "vanish", "BLUE CAP should be a power")
+		hearts = g.hearts
+		g.hurt_t = 0
+		g.hurt_hero(L().position + Vector3(1, 0, 0))
+		check(g.hearts == hearts, "BLUE CAP: nothing hurts")
+		var f4 := dummy(Vector3(0.3, 0, 0))
+		beaten = g.beaten
+		g._update_foes(1.0 / 60)
+		check(g.beaten == beaten and f4.alive, "BLUE CAP: bad guys pass right through you")
+		f4.remove()
+		if L().model:
+			var see := false
+			for c in L().model.find_children("*", "GeometryInstance3D", true, false):
+				if (c as GeometryInstance3D).transparency > 0.3:
+					see = true
+			check(see, "BLUE CAP: the hero is see-through")
+		# a stone wall 3 blocks thick, 5 high, right in front
+		var sp := L().position
+		var gx := floori(sp.x) + 2
+		var gy := floori(sp.y)
+		for x in range(gx, gx + 3):
+			for z in range(floori(sp.z) - 3, floori(sp.z) + 4):
+				for y in range(gy, gy + 5):
+					g.level.set_cell(x, y, z, Level.STONE)
+				for y in range(gy + 5, gy + 9):
+					g.level.set_cell(x, y, z, Level.AIR)
+		for x in range(gx + 3, gx + 6):   # room on the other side
+			for z in range(floori(sp.z) - 3, floori(sp.z) + 4):
+				for y in range(gy, gy + 4):
+					g.level.set_cell(x, y, z, Level.AIR)
+				g.level.set_cell(x, gy - 1, z, Level.STONE)
+		g.cam_yaw = 0.0
+		g.move_vec = Vector2(1, 0)
+		run(90)
+		g.move_vec = Vector2.ZERO
+		run(5)
+		check(L().position.x > gx + 3, "BLUE CAP: pushing into the wall walks you through it (x %.1f, wall %d-%d)" % [L().position.x, gx, gx + 3])
+		check(g.level.box_hit(L().position, L().hw, L().height) == null, "BLUE CAP: never stuck inside the wall")
+		p.lose()
+		if L().model:
+			var solid := true
+			for c in L().model.find_children("*", "GeometryInstance3D", true, false):
+				if (c as GeometryInstance3D).transparency > 0.01:
+					solid = false
+			check(solid, "losing the BLUE CAP makes the hero solid again")
+		# ...and without it, walls are walls
+		L().position = Vector3(gx - 0.6, gy, sp.z)
+		L().vel = Vector3.ZERO
+		g.move_vec = Vector2(-1, 0)
+		run(10)
+		g.move_vec = Vector2(1, 0)
+		run(90)
+		g.move_vec = Vector2.ZERO
+		check(L().position.x < gx, "without the BLUE CAP you can't walk through walls")
 		# LIFE MUSHROOM: all hearts back
 		g.hearts = 1
 		p.give("life")

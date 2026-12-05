@@ -11,6 +11,8 @@ const TIME_HIGH := 30.0       # ... at Lv 16 or more
 const HIGH_LEVEL := 16
 const SCENE := 2.6            # the transformation scene
 const BURST := 1.7            # when the MEGA form bursts out
+## MEGA crowns: their colour, and they spit with every attack (main.gd `_crown_spit`).
+const CROWNS := {"fire": Color("ff3a2a"), "water": Color("3f8fff"), "grass": Color("3cc85a")}
 
 var game
 var t := -1.0                 # >= 0 while the scene plays
