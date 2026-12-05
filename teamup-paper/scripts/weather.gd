@@ -6,7 +6,7 @@ extends Node3D
 
 const KINDS := {
 	"home": ["rain", "snow"], "meadow": ["rain"], "jungle": ["rain"], "swamp": ["rain"], "beach": ["rain"],
-	"frost": ["snow"], "dunes": ["sand"], "lava": ["embers"], "candy": ["sparkles"], "cloud": ["stardust"],
+	"frost": ["snow"], "dunes": ["sand"], "lava": ["embers"], "candy": ["sparkles"], "cloud": ["stardust"], "toys": ["sparkles"], "crystal": ["stardust"],
 	"moon": ["stardust"],
 }
 ## Ambient kinds stay on most of the time; rain and snow come and go.

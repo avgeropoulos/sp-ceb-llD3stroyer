@@ -1046,7 +1046,7 @@ func _home_scenery(ground_tex := "grass_top", trees: Array = ["tree_a", "tree_b"
 
 
 # ------------------------------------------------------------------ open worlds
-const OPEN_WORLDS := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud"]
+const OPEN_WORLDS := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal"]
 const OPEN_S := 96
 const STAR_COINS := 40        # coins to collect for the COIN HUNT star
 
@@ -1061,6 +1061,8 @@ const FOES_BY_WORLD := {
 	"beach": ["scorpion", "hopper", "buzzer", "scorpion", "spiky", "grumbler", "penguin", "hopper"],
 	"jungle": ["hopper", "buzzer", "grumbler", "skelly", "hopper", "spiky", "bomber", "buzzer"],
 	"cloud": ["buzzer", "boohoo", "skelly", "buzzer", "spiky", "grumbler", "boohoo", "bomber"],
+	"toys": ["roller", "hopper", "bomber", "grumbler", "buzzer", "roller", "spiky", "hopper"],
+	"crystal": ["buzzer", "boohoo", "skelly", "spiky", "mummy", "bomber", "boohoo", "skelly"],
 	"default": ["grumbler", "buzzer", "hopper", "bomber", "skelly", "spiky", "boohoo", "mummy"],
 }
 
@@ -1104,7 +1106,7 @@ func _more_quests(start: Vector2i) -> void:
 	elif landmark != Vector3.ZERO:   # in the pyramid's treasure room
 		red_spots.append(landmark + Vector3(-2, 0.6, -2))
 	var tries := 0
-	while red_spots.size() < 8 and tries < 40:
+	while red_spots.size() < 8 and tries < 150:
 		tries += 1
 		var o := _free_spot(6)
 		if o.x < 0:
@@ -1339,9 +1341,9 @@ func generate_bonus(w: String, kind: String = "sky") -> void:
 	hmap.resize(sx * sz)
 	hmap.fill(0)
 	var top: int = {"meadow": GRASS, "frost": SNOW, "dunes": SAND, "swamp": LOG, "moon": IRON_BLOCK, "lava": STONE_BRICK,
-		"candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD}.get(w, GRASS)
+		"candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE}.get(w, GRASS)
 	var side: int = {"meadow": DIRT, "frost": ICE, "dunes": SANDSTONE, "swamp": PLANKS, "moon": STONE, "lava": BRICK,
-		"candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD}.get(w, DIRT)
+		"candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE}.get(w, DIRT)
 	match kind:
 		"slide":
 			_bonus_slide(w, top, side)
@@ -1647,6 +1649,8 @@ const COURSE := {
 	"beach": {"H": 18, "turns": 0.75, "path": PLANKS, "ship": true},
 	"jungle": {"H": 28, "turns": 1.0, "path": DIRT, "kc": 3.0, "pond": true, "bridges": true},
 	"cloud": {"H": 22, "turns": 0.75, "path": PLANKS, "bridges": true},
+	"toys": {"H": 24, "turns": 1.0, "path": WOOL_YELLOW, "stripes": true, "bridges": true},
+	"crystal": {"H": 24, "turns": 1.0, "path": STONE_BRICK, "kc": 2.5, "bridges": true},
 }
 const RAMP_R0 := 15.5   # the path starts this far from the middle of the mountain (south side) ...
 const RAMP_R1 := 5.5    # ... and winds in to the flat top
@@ -2081,16 +2085,16 @@ func generate_open(w: String) -> void:
 	sz = OPEN_S
 	width = sx
 	rng.seed = {"meadow": 2026, "frost": 4242, "dunes": 9001, "swamp": 6666, "moon": 1969,
-		"lava": 6161, "candy": 7777, "beach": 8181, "jungle": 9393, "cloud": 1010}[w]
+		"lava": 6161, "candy": 7777, "beach": 8181, "jungle": 9393, "cloud": 1010, "toys": 4680, "crystal": 4681}[w]
 	top_block = {"meadow": GRASS, "frost": SNOW, "dunes": SAND, "swamp": SWAMP_GRASS, "moon": MOON_DUST,
-		"lava": BASALT, "candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD}[w]
+		"lava": BASALT, "candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE}[w]
 	sub_block = {"meadow": DIRT, "frost": DIRT, "dunes": SANDSTONE, "swamp": MUD, "moon": MOON_ROCK,
-		"lava": BASALT, "candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD}[w]
+		"lava": BASALT, "candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE}[w]
 	var theme: int = {"meadow": PLANKS, "frost": SNOW, "dunes": SANDSTONE, "swamp": LOG, "moon": IRON_BLOCK,
-		"lava": STONE_BRICK, "candy": CANDY_CANE, "beach": PLANKS, "jungle": LOG, "cloud": GOLD_BLOCK}[w]
+		"lava": STONE_BRICK, "candy": CANDY_CANE, "beach": PLANKS, "jungle": LOG, "cloud": GOLD_BLOCK, "toys": WOOL_RED, "crystal": DIAMOND_BLOCK}[w]
 	var foe2: String = {"meadow": "grumbler", "frost": "penguin", "dunes": "scorpion", "swamp": "skelly", "moon": "grumbler",
-		"lava": "grumbler", "candy": "hopper", "beach": "scorpion", "jungle": "hopper", "cloud": "grumbler"}[w]
-	var mirror := w in ["frost", "moon", "candy", "cloud"]
+		"lava": "grumbler", "candy": "hopper", "beach": "scorpion", "jungle": "hopper", "cloud": "grumbler", "toys": "roller", "crystal": "skelly"}[w]
+	var mirror := w in ["frost", "moon", "candy", "cloud", "crystal"]
 	var P := func(x: int, z: int) -> Vector2i: return Vector2i(sx - 1 - x if mirror else x, z)
 	var start: Vector2i = P.call(48, 86)
 	var camp: Vector2i = P.call(18, 64)
@@ -2139,6 +2143,10 @@ func generate_open(w: String) -> void:
 				h = 6.0 + n.get_noise_2d(x, z) * 2.5 - clampf((30 - x) * 0.12, 0, 3.5)
 			elif w == "jungle":   # bumpy and lush
 				h = 6.5 + n.get_noise_2d(x * 1.3, z * 1.3) * 3.0
+			elif w == "toys":   # flat play-mat squares at different heights, like stacked blocks
+				h = 6.0 + floorf(absf(n.get_noise_2d(floorf(x / 6.0) * 6.0, floorf(z / 6.0) * 6.0)) * 4.0)
+			elif w == "crystal":   # rocky cave floor
+				h = 6.0 + n.get_noise_2d(x * 1.2, z * 1.2) * 4.0
 			elif w == "moon":   # flat dusty plains with round craters
 				h = 7.0 + n.get_noise_2d(x * 0.6, z * 0.6) * 2.5
 				for cr in craters:
@@ -2255,7 +2263,7 @@ func generate_open(w: String) -> void:
 				for dy in 2:
 					set_cell(o.x + dx, g + dy, o.y + dz, [IRON, GOLD, STONE, DIAMOND, IRON][rng.randi() % 5] if rng.randf() < 0.6 else STONE)
 	# trees
-	for i in {"meadow": 34, "frost": 26, "dunes": 0, "swamp": 0, "moon": 0, "jungle": 60, "beach": 0, "lava": 0, "candy": 0, "cloud": 0}[w]:
+	for i in {"meadow": 34, "frost": 26, "dunes": 0, "swamp": 0, "moon": 0, "jungle": 60, "beach": 0, "lava": 0, "candy": 0, "cloud": 0, "toys": 0, "crystal": 0}[w]:
 		var o := _free_spot(4)
 		if o.x < 3 or o.y < 3 or o.x > sx - 4 or o.y > sz - 4:
 			continue
@@ -2334,13 +2342,13 @@ func generate_open(w: String) -> void:
 	signs = [[start_pos + Vector3(-3, 0, -2), hello + "\nFind 5 STARS to open\nKrag Jr.'s castle!"]]
 	_build_mesh_nodes()
 	var tex: String = {"meadow": "grass_top", "frost": "snow_top", "dunes": "sand", "swamp": "swamp_top", "moon": "moon_top",
-		"lava": "basalt", "candy": "frosting_top", "beach": "water", "jungle": "grass_top", "cloud": ""}[w]
+		"lava": "basalt", "candy": "frosting_top", "beach": "water", "jungle": "grass_top", "cloud": "", "toys": "", "crystal": ""}[w]
 	var trees: Array = {"meadow": ["tree_a", "tree_b", "tree_c"], "frost": ["pine_a", "pine_b"], "dunes": ["palm", "cactus_a"],
 		"swamp": ["pine_b", "tree_c"], "moon": ["desert_rock"], "lava": ["desert_rock"], "candy": ["tree_c", "tree_b"],
-		"beach": ["palm", "palm", "tree_c"], "jungle": ["tree_b", "palm", "tree_a"], "cloud": []}[w]
+		"beach": ["palm", "palm", "tree_c"], "jungle": ["tree_b", "palm", "tree_a"], "cloud": [], "toys": ["tree_c", "tree_a"], "crystal": ["desert_rock"]}[w]
 	var hills: Array = {"meadow": ["hill_a", "hill_b", "hill_c"], "frost": ["hill_snow", "hill_snow", "hill_c"], "dunes": ["hill_sand"],
 		"swamp": ["hill_b", "hill_c"], "moon": ["hill_snow"], "lava": ["hill_b"], "candy": ["hill_c", "hill_a"],
-		"beach": ["hill_sand", "hill_a"], "jungle": ["hill_b", "hill_a"], "cloud": []}[w]
+		"beach": ["hill_sand", "hill_a"], "jungle": ["hill_b", "hill_a"], "cloud": [], "toys": ["hill_a", "hill_c"], "crystal": ["hill_snow"]}[w]
 	_home_scenery(tex, trees, hills)
 	rebuild()
 
@@ -2435,6 +2443,64 @@ func _world_extras(w: String) -> void:
 				var g := ground_at(o.x, o.y)
 				for y in rng.randi_range(2, 4):
 					set_cell(o.x, g + y, o.y, GOLD_BLOCK if y % 2 else WOOL_WHITE)
+		"toys":   # giant building blocks: stacked towers, a block castle wall, and bouncy balls
+			var cols := [WOOL_RED, WOOL_BLUE, WOOL_YELLOW, WOOL_GREEN, WOOL_WHITE]
+			for i in 16:   # towers of 2x2 blocks in different colours
+				var o := _free_spot(3)
+				if o.x < 2 or o.x > sx - 4:
+					continue
+				var g := ground_at(o.x, o.y)
+				var hgt := rng.randi_range(2, 5)
+				for k in hgt:
+					var c: int = cols[rng.randi() % cols.size()]
+					for dx in 2:
+						for dz in 2:
+							set_cell(o.x + dx, g + k, o.y + dz, c)
+			for i in 6:   # big round toy balls
+				var o := _free_spot(4)
+				if o.x < 3 or o.x > sx - 4 or o.y < 3 or o.y > sz - 4:
+					continue
+				var g := ground_at(o.x, o.y)
+				var c: int = cols[i % 4]
+				for dx in range(-2, 3):
+					for dy in range(0, 4):
+						for dz in range(-2, 3):
+							if Vector3(dx, dy - 1.5, dz).length() < 2.2:
+								set_cell(o.x + dx, g + dy, o.y + dz, c if (dx + dy + dz) % 2 else WOOL_WHITE)
+			for i in 10:   # little toy blocks scattered about
+				var o := _free_spot(2)
+				if o.x >= 0:
+					set_cell(o.x, ground_at(o.x, o.y), o.y, cols[i % cols.size()])
+			_flower_patches(4, ["flower_pink", "flower_blue", "bush"])
+		"crystal":   # crystal spires, glowing lanterns and ore you can mine
+			for i in 18:
+				var o := _free_spot(3)
+				if o.x < 1 or o.x > sx - 2:
+					continue
+				var g := ground_at(o.x, o.y)
+				var c: int = [DIAMOND_BLOCK, ICE, DIAMOND_BLOCK, GOLD_BLOCK][i % 4]
+				var hgt := rng.randi_range(3, 7)
+				for k in hgt:
+					set_cell(o.x, g + k, o.y, c)
+				for d in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
+					for k in hgt / 2:
+						if rng.randf() < 0.7:
+							set_cell(o.x + d.x, g + k, o.y + d.y, c)
+			for i in 14:   # ore rocks: diamonds and gold to dig out
+				var o := _free_spot(2)
+				if o.x < 0:
+					continue
+				var g := ground_at(o.x, o.y)
+				for dx in 2:
+					for dz in 2:
+						set_cell(o.x + dx, g, o.y + dz, [DIAMOND, GOLD, STONE, DIAMOND, IRON][rng.randi() % 5])
+			for i in 12:   # lanterns on little stone posts
+				var o := _free_spot(2)
+				if o.x < 0:
+					continue
+				var g := ground_at(o.x, o.y)
+				set_cell(o.x, g, o.y, STONE_BRICK)
+				set_cell(o.x, g + 1, o.y, LANTERN)
 
 
 ## Flower patches: a bunch of colourful flowers close together (Mario 64 meadow style).

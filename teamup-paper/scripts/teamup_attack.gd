@@ -10,7 +10,7 @@ const POSTER := 2.35          # the comic freeze-frame ends
 const BLAST := 3.1            # the shockwave ends
 const RANGE := 16.0
 const HERO_WORD := {"rocco": "JUMP", "blocky": "BLOCK", "lucky": "LUCKY", "alix": "ARROW", "petal": "PETAL",
-	"spotty": "SPOTTY", "brawlo": "BRAWL"}
+	"spotty": "SPOTTY", "brawlo": "BRAWL", "kiko": "NINJA", "bolt": "ROBO"}
 const LINE_WORD := {"fire": "BLAZE", "water": "TSUNAMI", "grass": "BLOOM", "spark": "THUNDER", "rock": "QUAKE", "ghost": "SPOOK",
 	"bird": "TORNADO", "mind": "MIND-BLAST", "ice": "BLIZZARD", "bug": "SWARM", "dragon": "DRAGON-ROAR", "fairy": "SPARKLE"}
 const SPECIAL := {"rocco+blocky+fire": "BLOCK-BUSTER BLAZE", "rocco+blocky+water": "SUPER SPLASH SQUAD",

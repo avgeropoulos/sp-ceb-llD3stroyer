@@ -172,7 +172,7 @@ static func build(kind: String) -> Node3D:
 			_drykragjr(body, p)
 		"buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler":
 			_foe2(body, p, kind)
-		"lucky", "alix", "petal", "spotty", "brawlo":
+		"lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt":
 			_friend(body, p, kind)
 		"kingbombo":   # a giant walking bomb with a crown (posed like a BOMBER)
 			_king_bombo(body, p)
@@ -502,7 +502,7 @@ static func pose(a, dt: float) -> void:
 		if p.has(k):
 			p[k].rotation = Vector3.ZERO
 	match kind:
-		"rocco", "blocky", "skelly", "lucky", "alix", "petal", "spotty", "brawlo":
+		"rocco", "blocky", "skelly", "lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt":
 			_pose_person(p, kind, anim, t)
 			_pose_grab(a, p, t)
 		"sparky", "sparky:1":
@@ -1527,18 +1527,18 @@ static func _pose_boss(p: Dictionary, anim: String, t: float) -> void:
 
 
 # ------------------------------------------------------------------ friends you unlock (team.gd)
-const FRIENDS := ["lucky", "alix", "petal", "spotty", "brawlo"]
+const FRIENDS := ["lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt"]
 
 
 ## LUCKY, ALIX, PETAL, SPOTTY and BRAWLO: built like Rocco (legs, arms, head pieces), so
 ## `_pose_person` animates them the same way.
 static func _friend(b0: Node3D, p: Dictionary, kind: String) -> void:
 	var b := piv(b0, Vector3.ZERO)   # an inner piece for each hero's own size
-	b.scale = {"lucky": Vector3(0.95, 1.15, 0.95), "spotty": Vector3(0.9, 0.82, 0.9), "brawlo": Vector3(1.28, 1.0, 1.15)}.get(kind, Vector3.ONE)
+	b.scale = {"lucky": Vector3(0.95, 1.15, 0.95), "spotty": Vector3(0.9, 0.82, 0.9), "brawlo": Vector3(1.28, 1.0, 1.15), "bolt": Vector3(1.05, 0.95, 1.05)}.get(kind, Vector3.ONE)
 	var SKIN := Color("f7c69c") if kind != "alix" else Color("f0c49a")
-	var shirt: Color = {"lucky": Color("3cb85a"), "alix": Color("5bbf6a"), "petal": Color("ff8fc0"), "spotty": Color("3f7fd9"), "brawlo": Color("ffd23a")}[kind]
-	var pants: Color = {"lucky": Color("2c4fa8"), "alix": Color("8a5a35"), "petal": Color("ff8fc0"), "spotty": Color("ffffff"), "brawlo": Color("8a4fc4")}[kind]
-	var shoe: Color = {"lucky": Color("7a4a2a"), "alix": Color("6e4527"), "petal": Color("ff5c9a"), "spotty": Color("6e4527"), "brawlo": Color("4a3424")}[kind]
+	var shirt: Color = {"lucky": Color("3cb85a"), "alix": Color("5bbf6a"), "petal": Color("ff8fc0"), "spotty": Color("3f7fd9"), "brawlo": Color("ffd23a"), "kiko": Color("2a2e45"), "bolt": Color("c4ccd8")}[kind]
+	var pants: Color = {"lucky": Color("2c4fa8"), "alix": Color("8a5a35"), "petal": Color("ff8fc0"), "spotty": Color("ffffff"), "brawlo": Color("8a4fc4"), "kiko": Color("2a2e45"), "bolt": Color("6a7486")}[kind]
+	var shoe: Color = {"lucky": Color("7a4a2a"), "alix": Color("6e4527"), "petal": Color("ff5c9a"), "spotty": Color("6e4527"), "brawlo": Color("4a3424"), "kiko": Color("1b1e30"), "bolt": Color("3f8fff")}[kind]
 	var square := kind == "alix"
 	for s in [-1, 1]:
 		var leg := piv(b, Vector3(s * 0.12, 0.5, 0))
@@ -1562,6 +1562,12 @@ static func _friend(b0: Node3D, p: Dictionary, kind: String) -> void:
 		if kind in ["lucky", "brawlo"]:   # overall straps
 			for s in [-1, 1]:
 				part(b, box(Vector3(0.06, 0.3, 0.04)), Vector3(s * 0.1, 0.78, 0.18), pants, Vector3.ONE, Vector3.ZERO, false)
+		elif kind == "kiko":   # a red belt
+			part(b, cyl(0.225, 0.225, 0.07), Vector3(0, 0.66, 0), Color("e8413b"), Vector3(1, 1, 0.87), Vector3.ZERO, false)
+		elif kind == "bolt":   # a rocket pack and a glowing chest light
+			part(b, box(Vector3(0.22, 0.38, 0.14)), Vector3(0, 0.82, -0.25), Color("e8413b"))
+			part(b, cyl(0.06, 0.08, 0.1, 8), Vector3(0, 0.58, -0.25), Color("525b6b"))
+			part(b, sph(0.06), Vector3(0, 0.92, 0.2), Color("54c8ff"), Vector3.ONE, Vector3.ZERO, false, 0.6)
 	for s in [-1, 1]:
 		var arm := piv(b, Vector3(s * (0.33 if square else 0.27), 1.0, 0))
 		if square:
@@ -1595,6 +1601,23 @@ static func _friend(b0: Node3D, p: Dictionary, kind: String) -> void:
 				_eye_sink.append(e)
 		part(head, box(Vector3(0.47, 0.06, 0.06)), Vector3(0, 0.39, 0.2), HAIR, Vector3.ONE, Vector3.ZERO, false)
 		part(head, box(Vector3(0.12, 0.03, 0.02)), Vector3(0, 0.1, 0.215), Color("c46a5a"), Vector3.ONE, Vector3.ZERO, false)
+		return
+	if kind == "bolt":   # a square metal head, a blue visor with glowing eyes, an antenna
+		part(head, box(Vector3(0.5, 0.46, 0.46)), Vector3(0, 0.22, 0), Color("c4ccd8"))
+		part(head, box(Vector3(0.4, 0.15, 0.04)), Vector3(0, 0.26, 0.23), Color("2a4a8a"), Vector3.ONE, Vector3.ZERO, false)
+		for s in [-1, 1]:
+			part(head, sph(0.045), Vector3(s * 0.09, 0.26, 0.25), Color("9ff2ff"), Vector3(1, 1, 0.4), Vector3.ZERO, false, 0.8)
+			part(head, cyl(0.07, 0.07, 0.06, 10), Vector3(s * 0.27, 0.22, 0), Color("8e98a8"), Vector3.ONE, Vector3(0, 0, PI / 2))
+		part(head, cyl(0.015, 0.015, 0.2, 6), Vector3(0, 0.54, 0), Color("525b6b"), Vector3.ONE, Vector3.ZERO, false)
+		part(head, sph(0.05), Vector3(0, 0.66, 0), Color("ff4f6d"), Vector3.ONE, Vector3.ZERO, false, 0.6)
+		return
+	if kind == "kiko":   # a dark hood, a skin strip for the eyes, a red headband with tails
+		part(head, sph(0.32), Vector3(0, 0.2, -0.01), Color("2a2e45"))
+		part(head, box(Vector3(0.36, 0.11, 0.06)), Vector3(0, 0.25, 0.28), SKIN, Vector3.ONE, Vector3.ZERO, false)
+		eyes(head, 0.25, 0.31, 0.09, 0.06)
+		part(head, cyl(0.325, 0.325, 0.07, 16), Vector3(0, 0.36, 0), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+		for s in [-1, 1]:
+			part(head, box(Vector3(0.05, 0.28, 0.03)), Vector3(s * 0.06, 0.24, -0.34), Color("e8413b"), Vector3.ONE, Vector3(0.5, 0, s * 0.3), false)
 		return
 	part(head, sph(0.3), Vector3(0, 0.2, 0), SKIN)
 	eyes(head, 0.24, 0.27, 0.1, 0.08)

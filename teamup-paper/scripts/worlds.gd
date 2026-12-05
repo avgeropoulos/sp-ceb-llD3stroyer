@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -50,6 +50,15 @@ const INFO := {
 		"fog_begin": 60.0, "fog_end": 220.0, "fog_density": 0.3, "gravity": 0.85,
 		"map": Vector3(40, 0, 10), "top": "cloud", "side": "cloud", "boss_hp": 72,
 		"hello": "High in the sky! Don't fall off the clouds!"},
+	"toys": {"name": "11-1  TOY BOX TOWN", "short": "TOY BOX TOWN", "song": "silly", "after": "cloud",
+		"sky": ["4ab0ff", "fff6c8", "a8dcff"], "fog": "e8f6ff", "sun": "fffbe8", "ambient": "f4f0ff", "cloud": "ffffff",
+		"map": Vector3(-40, 0, 6), "top": "wool_green", "side": "wool_blue", "boss_hp": 78,
+		"hello": "Giant building blocks everywhere! Let's play!"},
+	"crystal": {"name": "12-1  CRYSTAL CAVERNS", "short": "CRYSTAL CAVERNS", "song": "moon", "after": "toys",
+		"sky": ["1a0f3a", "6a4ab8", "2e1f5e"], "fog": "4a3a8a", "sun": "e8e0ff", "ambient": "c8c0f0", "cloud": "b8a8ff",
+		"fog_begin": 30.0, "fog_end": 140.0, "fog_density": 0.5,
+		"map": Vector3(24, 0, 40), "top": "stone", "side": "diamond_block", "boss_hp": 84,
+		"hello": "Sparkly crystals and diamonds! Dig, Blocky, dig!"},
 }
 
 ## The home island on the sky map.

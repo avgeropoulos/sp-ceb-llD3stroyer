@@ -506,6 +506,25 @@ under them). Each has its own level, saved in the file, and evolves (it takes a 
   `mon_<form>_face.png` for the menus). `-- preview <dir>` renders a 3/4 check of every form instead.
   The old hand-drawn `gen_art.py` `critter()` / `beast()` are no longer called.
 
+### Worlds 11 and 12
+
+* **11-1 TOY BOX TOWN** (`toys`, after Cloud Castle): green felt ground on blue blocks, stepped play-mat hills,
+  towers of giant coloured building blocks, big striped toy balls to jump on, rollers and hoppers. Boss: TINY KRAG.
+* **12-1 CRYSTAL CAVERNS** (`crystal`): a purple cave sky, stone floor, crystal spires (diamond, ice and gold
+  blocks), ore rocks full of diamonds and gold to dig out, lanterns. Boss: DRY KRAG.
+
+Both are full open worlds (stars, red coins, Dennis, paintings, the course): `Worlds.ORDER`, `Level.OPEN_WORLDS`,
+`FOES_BY_WORLD`, `COURSE`, `_world_extras`, `Bosses.BY_WORLD`, `extras.gd` `QUEST`/`HINTS`, sky map islands.
+
+### NINJA KIKO and ROBO BOLT
+
+* **KIKO** (clear 6 worlds): a super fast ninja with a double jump. ACTION: **NINJA STARS**, three spinning stars
+  in a fan, aimed at a bad guy in front.
+* **BOLT** (clear 8 worlds): a little robot with a rocket pack. ACTION: **ROCKET** blasts him high up (and once
+  more in the air, `Hero.rocket_left`), knocking over bad guys under him.
+
+Art: `gen_art.py` `FRIENDS` (`hat="ninja"` / `"robot"`), toy models in `toys.gd` `_friend`. Test: `tests/team_check.gd`.
+
 ### KRAG JR. AMBUSH
 
 Out exploring any world for a while (`AMBUSH_AT`, 45 s), **Krag Jr. swoops in** in his copter to grab your stars,

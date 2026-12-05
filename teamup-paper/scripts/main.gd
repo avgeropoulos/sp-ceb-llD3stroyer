@@ -2715,7 +2715,7 @@ func _action(h: Hero) -> void:
 				h.action_t = 0.3
 				h.anim_t = 0
 				_mine(h)
-		"lucky", "alix", "petal", "spotty", "brawlo":
+		"lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt":
 			_friend_action(h)
 		"mon":
 			if h.action_t <= 0:
@@ -2780,6 +2780,35 @@ func _friend_action(h: Hero) -> void:
 				if is_instance_valid(f) and f.dying < 0 and f.position.distance_to(h.position) < 2.4:
 					f.hurt(2, self)
 			sfx("swap")
+		"kiko":   # NINJA STARS: three spinning stars in a fan (aimed at a bad guy in front if there is one)
+			h.action_t = 0.4
+			h.anim_t = 0
+			var from := h.position + Vector3(0, h.height * 0.6, 0)
+			var aim := Vector3(h.facing.x, 0, h.facing.z).normalized()
+			if aim.length() < 0.1:
+				aim = Vector3.RIGHT
+			var f := _foe_ahead(h, 12.0)
+			if f != null:
+				aim = (f.position + Vector3(0, f.height * 0.5, 0) - from).normalized()
+			for a in [-0.22, 0.0, 0.22]:
+				spawn_shot("sparkle", from, aim.rotated(Vector3.UP, a) * 15.0, h, 2)
+			sfx("arrow")
+		"bolt":   # ROCKET: blasts up (once more in the air), knocking over bad guys right below
+			if h.on_floor or h.rocket_left > 0:
+				h.action_t = 0.5
+				if not h.on_floor:
+					h.rocket_left -= 1
+				else:
+					h.rocket_left = 1
+				h.vel.y = h.jump_v * 1.35
+				h.on_floor = false
+				h.coyote = 0
+				fx.burst(h.position, Color("ffb020"), 16, 4, 6)
+				fx.burst(h.position, Color("ff4f2a"), 8, 3, 4)
+				for f in foes:
+					if is_instance_valid(f) and f.dying < 0 and not f.is_boss and f.position.distance_to(h.position) < 1.8:
+						f.hurt(3, self)
+				sfx("jump2")
 		"spotty", "brawlo":   # DASH / BASH: a burst forward that knocks bad guys over (BRAWLO also smashes blocks)
 			h.action_t = 0.6 if h.who == "spotty" else 0.75
 			h.dash_t = 0.35 if h.who == "spotty" else 0.4
@@ -2796,6 +2825,10 @@ func _friend_action(h: Hero) -> void:
 ## Every frame for the hero you steer: PETAL floats while you hold JUMP, LUCKY falls
 ## slowly, and a DASH / BASH keeps going and hits whatever it runs into.
 func _friend_air(h: Hero, dt: float) -> void:
+	if h.who == "bolt" and h.on_floor and h.action_t <= 0:
+		h.rocket_left = 1
+	if h.who == "bolt" and not h.on_floor and h.vel.y > 4.0 and h.action_t > 0.2 and int(h.action_t * 30) % 2 == 0:
+		fx.burst(h.position + Vector3(0, 0.3, 0), Color("ffb020"), 1, 1.0, -2.0, 0.35)   # rocket flames
 	match h.who:
 		"petal":
 			if jump_held and not h.on_floor and h.vel.y < 0 and h.float_t < 1.6:

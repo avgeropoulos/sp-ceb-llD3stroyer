@@ -25,6 +25,7 @@ var wall_n := Vector3.ZERO
 var lock_t := 0.0       # no steering for a moment after a wall kick
 var float_t := 0.0      # PETAL's float / LUCKY's flutter time used this jump
 var dash_t := 0.0       # SPOTTY's DASH / BRAWLO's BASH
+var rocket_left := 1    # BOLT: rocket blasts left in the air (back to 1 on the ground)
 var carry := false      # holding something over your head (grab.gd)
 var swing := false      # swinging a boss by the tail (grab.gd)
 var line := "spark"     # partner only: water / grass / fire / spark

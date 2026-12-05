@@ -176,6 +176,12 @@ FRIENDS = {
                    hat="mushroom", tall=0.82),
     "brawlo": dict(shirt="#ffd23a", dark="#d9a91e", pants="#8a4fc4", pants_d="#6b3a9c", skin="#f2b48a", hair="#3b2a20",
                   hat="cap", hatc="#ffd23a", hatd="#d9a91e", tall=1.0, wide=1.35, badge="#8a4fc4", stache=True),
+    # NINJA KIKO: a dark ninja suit, a red headband with long tails, throws ninja stars
+    "kiko": dict(shirt="#2a2e45", dark="#1b1e30", pants="#2a2e45", pants_d="#1b1e30", skin="#f2c49c", hair="#2a2e45",
+                 hat="ninja", tall=1.0, band="#e8413b"),
+    # ROBO BOLT: a little silver robot with a blue visor, an antenna and a rocket pack
+    "bolt": dict(shirt="#c4ccd8", dark="#8e98a8", pants="#6a7486", pants_d="#525b6b", skin="#c4ccd8", hair="#8e98a8",
+                 hat="robot", tall=0.95, wide=1.1),
 }
 
 
@@ -200,7 +206,9 @@ def friend(kind, name, legA=0.0, legB=0.0, armA=0.0, armB=0.0, squash=0.0, mouth
         if c.get("dress"):
             pc = col["skin"]
         p.limb(cx, hip - 2, fx, fy, 6.0 * wide, pc)
-        shoe = rgb("#7a4a2a") if kind in ("alix",) else (rgb("#ff5c9a") if kind == "petal" else rgb("#4a3424") if kind == "brawlo" else rgb("#ffffff"))
+        shoe = rgb("#7a4a2a") if kind in ("alix",) else (rgb("#ff5c9a") if kind == "petal" else rgb("#4a3424") if kind in ("brawlo", "kiko") else rgb("#ffffff"))
+        if kind == "bolt":
+            shoe = rgb("#3f8fff")
         if kind == "lucky":
             shoe = rgb("#7a4a2a")
         p.oval(fx + 2.2, fy + 3, 5.2 * wide, 3.4, shoe)
@@ -215,9 +223,35 @@ def friend(kind, name, legA=0.0, legB=0.0, armA=0.0, armB=0.0, squash=0.0, mouth
         p.rect(cx - bw, hip - 6 - squash * 4, cx + bw, hip + 2 - squash * 4, col["pants"], r=3)
         if c.get("badge"):
             p.oval(cx + 2, top + 8, 3.6, 3.6, col["badge"])
+    if kind == "bolt":   # a rocket pack on his back and a glowing chest light
+        p.rect(cx - bw - 6, top + 2, cx - bw + 1, hip - 6, rgb("#e8413b"), r=3)
+        p.oval(cx - bw - 2.5, hip - 4, 2.6, 3.4, rgb("#ffb020"))
+        p.oval(cx + 2, top + 8, 3.4, 3.4, rgb("#54c8ff"))
+    if kind == "kiko":   # a red belt
+        p.rect(cx - bw, hip - 9 - squash * 4, cx + bw, hip - 6 - squash * 4, col["band"], r=1, ink=False)
     # head
     hy = top - 13 + squash * 5
-    if c.get("square"):   # blocky Minecraft-style head with long orange hair
+    if c.get("hat") == "robot":   # a square metal head, a blue visor with eyes, an antenna
+        p.line([(cx + 1, hy - 12), (cx + 1, hy - 20)], rgb("#525b6b"), 1.6)
+        p.oval(cx + 1, hy - 21, 2.6, 2.6, rgb("#ff4f6d"))
+        p.rect(cx - 11, hy - 12, cx + 14, hy + 11, col["shirt"], r=4)
+        p.rect(cx - 2, hy - 5, cx + 14, hy + 3, rgb("#2a4a8a"), r=3)
+        p.oval(cx + 4, hy - 1, 2.0, 2.4, rgb("#9ff2ff"), ink=False)
+        p.oval(cx + 10, hy - 1, 2.0, 2.4, rgb("#9ff2ff"), ink=False)
+        p.rect(cx + 3, hy + 6, cx + 12, hy + 8, rgb("#525b6b"), r=1, ink=False)
+        p.oval(cx - 11, hy, 2.4, 4, rgb("#8e98a8"))
+    elif c.get("hat") == "ninja":   # a dark hood, skin only round the eyes, a red headband with tails
+        p.oval(cx + 1, hy, 13.5, 13, col["shirt"])
+        p.rect(cx - 2, hy - 4, cx + 14, hy + 4, col["skin"], r=3, ink=False)
+        p.eye(cx + 6, hy, 2.3, 3.0)
+        p.eye(cx + 11, hy, 1.8, 2.8)
+        p.line([(cx + 3, hy - 4.5), (cx + 9, hy - 3.8)], INK, 1.4)
+        p.rect(cx - 12, hy - 9, cx + 14, hy - 5, col["band"], r=1)
+        p.poly([(cx - 12, hy - 8), (cx - 22, hy - 3), (cx - 21, hy + 1), (cx - 11, hy - 5)], col["band"])
+        p.poly([(cx - 12, hy - 7), (cx - 19, hy + 6), (cx - 16, hy + 7), (cx - 10, hy - 5)], col["band"])
+        if act:   # a ninja star in the hand
+            pass
+    elif c.get("square"):   # blocky Minecraft-style head with long orange hair
         p.rect(cx - 12, hy - 22, cx + 13, hy + 2, col["hair"], r=3)
         p.rect(cx - 13, hy - 6, cx - 3, hy + 16, col["hair"], r=3)
         p.rect(cx - 9, hy - 11, cx + 13, hy + 12, col["skin"], r=4)
@@ -262,6 +296,10 @@ def friend(kind, name, legA=0.0, legB=0.0, armA=0.0, armB=0.0, squash=0.0, mouth
     ax, ay = cx + 3, top + 4
     hx, hy2 = ax + math.sin(armA) * 10 * tall, ay + math.cos(armA) * 10 * tall
     p.limb(ax, ay, hx, hy2, 5.5 * wide, col["shirt"] if not c.get("dress") else col["dark"])
+    if kind == "kiko" and act:   # a silver ninja star
+        for a in range(4):
+            ang = a * math.pi / 2 + 0.4
+            p.poly([(hx, hy2), (hx + math.cos(ang) * 7, hy2 + math.sin(ang) * 7), (hx + math.cos(ang + 0.6) * 3, hy2 + math.sin(ang + 0.6) * 3)], rgb("#d8dce6"))
     if kind == "alix" and act:   # a bow
         p.d.arc(p._b(hx - 4, hy2 - 10, hx + 8, hy2 + 10), 270, 90, fill=rgb("#8a5a35"), width=int(2.4 * SS))
         p.line([(hx + 2, hy2 - 10), (hx + 2, hy2 + 10)], rgb("#e9e4d8"), 0.8)

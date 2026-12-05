@@ -2,12 +2,13 @@ class_name Team
 ## Everyone you can play as. Pick 2 human-like heroes and 1 partner on the TEAM screen.
 ## Our own look-alikes with made-up names: LUCKY (tall green brother), ALIX (Minecraft girl
 ## with orange hair), PETAL (a princess who floats), SPOTTY (mushroom-cap kid, super fast)
-## and BRAWLO (a big yellow-capped bruiser who shoulder-bashes).
+## BRAWLO (a big yellow-capped bruiser who shoulder-bashes), NINJA KIKO (throws ninja stars)
+## and ROBO BOLT (a little robot with a rocket pack).
 ##
 ## The game keeps two human slots, heroes.rocco (slot 1) and heroes.blocky (slot 2); the
 ## hero in each slot is whoever `Hero.who` says (Rocco and Blocky by default).
 
-const ORDER := ["rocco", "blocky", "lucky", "alix", "petal", "spotty", "brawlo"]
+const ORDER := ["rocco", "blocky", "lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt"]
 
 const INFO := {
 	"rocco": {"name": "ROCCO", "speed": 5.6, "jump": 12.6, "hw": 0.3, "h": 1.45, "size": 1.8, "feet": 28.0,
@@ -38,10 +39,18 @@ const INFO := {
 		"action": "BASH", "need": 5, "pitch": 0.7,
 		"about": "Big and strong! ACTION: a shoulder bash that smashes blocks and bad guys.",
 		"go": "Wa ha ha!", "hi": "BRAWLO is the BEST!", "color": Color("ffd23a")},
+	"kiko": {"name": "KIKO", "speed": 6.2, "jump": 12.8, "hw": 0.3, "h": 1.5, "size": 1.9, "feet": 28.0,
+		"action": "NINJA STARS", "need": 6, "pitch": 1.3,
+		"about": "A super fast ninja! Double jump, and ACTION throws three spinning ninja stars.",
+		"go": "Hi-yah!", "hi": "Ninja KIKO, ready!", "color": Color("2a2e45")},
+	"bolt": {"name": "BOLT", "speed": 5.0, "jump": 11.4, "hw": 0.32, "h": 1.45, "size": 1.85, "feet": 30.0,
+		"action": "ROCKET", "need": 8, "pitch": 0.9,
+		"about": "A little robot with a rocket pack! ACTION blasts him up into the sky, even in the air.",
+		"go": "Beep boop!", "hi": "BOLT ONLINE. LET'S GO!", "color": Color("54c8ff")},
 }
 
 ## Heroes with a mid-air double jump (Rocco's is special: see main.gd _rocco_*).
-const DOUBLE_JUMPERS := ["rocco", "lucky", "petal", "spotty"]
+const DOUBLE_JUMPERS := ["rocco", "lucky", "petal", "spotty", "kiko"]
 ## Heroes who mine with ACTION (and swing a pickaxe).
 const MINERS := ["blocky", "alix"]
 

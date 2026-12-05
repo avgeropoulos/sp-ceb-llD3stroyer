@@ -12,7 +12,7 @@ var hero_i := 0
 var hero_f := 0
 var start_p := Vector3.ZERO
 var top_y := 0.0
-const NEW := ["lucky", "alix", "petal", "spotty", "brawlo"]
+const NEW := ["lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt"]
 
 
 func _initialize() -> void:
@@ -89,7 +89,9 @@ func _process(_dt: float) -> bool:
 				check(d.get("team", []) == ["lucky", "rocco"] and d.get("mon", "") == "dragon", "the team should be saved")
 				# unlock everyone, then play each new hero in an open world
 				g.cleared_w = {"meadow": 1, "frost": 1, "dunes": 1, "swamp": 1, "moon": 1}
-				check(Team.unlocked(g.cleared_w).size() == Team.ORDER.size(), "5 worlds should unlock everyone")
+				check(Team.unlocked(g.cleared_w).size() == Team.ORDER.size() - 2, "5 worlds unlock everyone but KIKO and BOLT")
+				g.cleared_w = {"meadow": 1, "frost": 1, "dunes": 1, "swamp": 1, "moon": 1, "lava": 1, "candy": 1, "beach": 1}
+				check(Team.unlocked(g.cleared_w).size() == Team.ORDER.size(), "8 worlds should unlock everyone")
 				g.save_game(false)
 				Boot.level = "meadow"
 				g.go("level", 1)
@@ -201,6 +203,23 @@ func _try_action(id: String, h: Hero) -> void:
 			for i in 20:
 				g._update_leader(h, 1.0 / 60)
 			check(dummy.hp < 50, "%s's dash should knock the bad guy" % id)
+		"kiko":
+			check(g.shots.size() == shots0 + 3, "KIKO should throw 3 ninja stars (%d)" % (g.shots.size() - shots0))
+			for i in 40:
+				g._update_shots(1.0 / 60)
+			check(dummy.hp < 50, "KIKO's ninja stars should hit the bad guy")
+		"bolt":
+			check(h.vel.y > h.jump_v * 1.2, "BOLT's ROCKET should blast him up")
+			for i in 15:
+				g._update_leader(h, 1.0 / 60)
+			h.action_t = 0
+			var vy0: float = h.vel.y
+			g._action(h)
+			check(not h.on_floor and h.vel.y > vy0 and h.rocket_left == 0, "BOLT can rocket once more in the air")
+			h.action_t = 0
+			var vy1: float = h.vel.y
+			g._action(h)
+			check(h.vel.y <= vy1, "only one extra rocket in the air")
 	dummy.remove()
 	g.foes.erase(dummy)
 
