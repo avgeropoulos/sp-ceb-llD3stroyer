@@ -18,13 +18,13 @@ enum PendingNotificationOpen {
 extension ReminderScheduler {
     // MARK: - My shifts
 
-    /// Fixed ids, one per day of the 14-day strip and reminder, apart from the planner's two
+    /// Fixed ids, one per day (yesterday's night shift and the 14-day strip) and reminder, apart from the planner's two
     /// single reminders ("shift-sleep-caffeine", "shift-sleep-wind-down").
     static let myShiftsCaffeinePrefix = "my-shifts-caffeine-"
     static let myShiftsWindDownPrefix = "my-shifts-wind-down-"
 
     static var allMyShiftsIdentifiers: [String] {
-        (0..<ShiftSchedule.horizonDays).flatMap { day in
+        ShiftRoster.reminderDays.flatMap { day in
             [myShiftsCaffeinePrefix + String(day), myShiftsWindDownPrefix + String(day)]
         }
     }

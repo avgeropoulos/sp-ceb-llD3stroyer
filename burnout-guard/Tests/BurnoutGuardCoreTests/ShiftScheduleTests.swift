@@ -203,6 +203,43 @@ final class ShiftScheduleTests: XCTestCase {
                        DateComponents(day: 7, hour: 7, minute: 30))
     }
 
+    func testYesterdaysNightShiftKeepsThisMorningsWindDown() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        // 03:00 on Dec 6, during the night shift that started at 19:00 on Dec 5.
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 3)))
+        let day = DayKey(year: 2026, month: 12, day: 6)
+        let roster = [RosterShift(date: day.adding(days: -1), kind: .night, start: 1140, end: 420)]
+        // The strip and alerts start today, so they leave it out.
+        XCTAssertTrue(ShiftRoster.scheduled(roster, today: day, commute: 30).isEmpty)
+        let result = ShiftRoster.reminderSchedule(roster, today: day, commute: 30)
+        let moments = ShiftRoster.reminderMoments(result, now: now, calendar: calendar)
+        // Caffeine was at 02:00; the wind-down at 07:30 this morning is still ahead.
+        XCTAssertEqual(moments.map(\.day), [-1])
+        XCTAssertEqual(moments.map(\.item), [.windDown])
+        XCTAssertEqual(calendar.dateComponents([.day, .hour, .minute], from: moments[0].date),
+                       DateComponents(day: 6, hour: 7, minute: 30))
+    }
+
+    func testPlanTimesKeepTheirClockTimeAcrossDaylightSaving() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        // Clocks go forward on March 8, 2026 and back on November 1, 2026.
+        for dayOfMonth in [(3, 8), (11, 1)] {
+            let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: dayOfMonth.0,
+                                                                         day: dayOfMonth.1, hour: 12)))
+            let shiftStart = ShiftSleepPlanner.date(ofMinute: 19 * 60, startDay: start, calendar: calendar)
+            XCTAssertEqual(calendar.dateComponents([.day, .hour, .minute], from: shiftStart),
+                           DateComponents(day: dayOfMonth.1, hour: 19, minute: 0))
+            let nextMorning = ShiftSleepPlanner.date(ofMinute: 1440 + 7 * 60 + 30, startDay: start, calendar: calendar)
+            XCTAssertEqual(calendar.dateComponents([.day, .hour, .minute], from: nextMorning),
+                           DateComponents(day: dayOfMonth.1 + 1, hour: 7, minute: 30))
+            let eveBefore = ShiftSleepPlanner.date(ofMinute: -60, startDay: start, calendar: calendar)
+            XCTAssertEqual(calendar.dateComponents([.hour, .minute], from: eveBefore), DateComponents(hour: 23, minute: 0))
+            XCTAssertLessThan(eveBefore, calendar.startOfDay(for: start))
+        }
+    }
+
     // MARK: - Storage
 
     func testStoreSavesExportsAndDeletesShifts() throws {

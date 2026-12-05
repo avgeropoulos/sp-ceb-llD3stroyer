@@ -292,8 +292,12 @@ final class AppModel {
         ShiftSchedule.schedule(ShiftRoster.scheduled(myShifts, today: today, commute: plannerCommute))
     }
 
+    /// Day offsets count from `now`'s day, not `today`, which can lag past midnight while the app stays open.
     func nextScheduledShift(now: Date = Date()) -> ScheduledShiftPlan? {
-        ShiftRoster.nextShift(shiftSchedule, now: now)
+        let day = DayKey(now)
+        let schedule: ShiftScheduleResult = ShiftSchedule.schedule(
+            ShiftRoster.scheduled(myShifts, today: day, commute: plannerCommute))
+        return ShiftRoster.nextShift(schedule, now: now)
     }
 
     func rosterShift(on date: DayKey) -> RosterShift? {
@@ -330,7 +334,10 @@ final class AppModel {
             myShiftsReminderStatus = nil
             return
         }
-        let moments: [ShiftReminderMoment] = ShiftRoster.reminderMoments(shiftSchedule, now: Date())
+        let now = Date()
+        // From `now`'s day (not a stale `today`), with yesterday's night shift for this morning's wind-down.
+        let schedule: ShiftScheduleResult = ShiftRoster.reminderSchedule(myShifts, today: DayKey(now), commute: plannerCommute)
+        let moments: [ShiftReminderMoment] = ShiftRoster.reminderMoments(schedule, now: now)
         Task {
             let allowed: Bool = await ReminderScheduler.scheduleMyShiftsReminders(moments)
             myShiftsReminderStatus = allowed ? nil : ShiftSleepReminderResult.notAllowed.message
@@ -410,6 +417,8 @@ final class AppModel {
         if AppInfo.isNurse {
             ReminderScheduler.cancelShiftSleepReminders()
             ReminderScheduler.cancelMyShiftsReminders()
+            // A fresh start: the free snapshot is offered again if access lapses later.
+            snapshotStage = nil
         }
         reload()
     }

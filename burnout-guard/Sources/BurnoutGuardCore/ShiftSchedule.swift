@@ -247,7 +247,7 @@ extension ShiftSleepKind {
 
 /// A reminder before one scheduled shift: the planner's caffeine cut-off or wind-down.
 public struct ShiftReminderMoment: Equatable, Sendable {
-    /// 0 = today ... horizonDays - 1. Used for the notification's fixed id.
+    /// -1 = yesterday, 0 = today ... horizonDays - 1. Used for the notification's fixed id.
     public let day: Int
     public let item: ShiftSleepItemID
     public let date: Date
@@ -324,12 +324,25 @@ public enum ShiftRoster {
         return next
     }
 
+    /// Day offsets that can carry a reminder: yesterday (a night shift still running, whose
+    /// wind-down is this morning) through the last day of the strip.
+    public static let reminderDays: Range<Int> = -1..<ShiftSchedule.horizonDays
+
+    /// The shifts the reminders are planned from: `scheduled` plus yesterday's shift as day -1.
+    public static func reminderSchedule(_ shifts: [RosterShift], today: DayKey, commute: Int) -> ShiftScheduleResult {
+        var all: [ScheduledShift] = scheduled(shifts, today: today, commute: commute)
+        if let y = shift(on: today.adding(days: -1), in: shifts) {
+            all.append(ScheduledShift(day: -1, kind: y.kind, start: y.start, end: y.end, commute: commute))
+        }
+        return ShiftSchedule.schedule(all)
+    }
+
     /// The caffeine and wind-down reminders for every shift, at times still ahead of `now`,
     /// in day order (caffeine first on a tie of day).
     public static func reminderMoments(_ result: ShiftScheduleResult, now: Date,
                                        calendar: Calendar = .current) -> [ShiftReminderMoment] {
         var out: [ShiftReminderMoment] = []
-        for entry in result.shifts where (0..<ShiftSchedule.horizonDays).contains(entry.shift.day) {
+        for entry in result.shifts where reminderDays.contains(entry.shift.day) {
             for item in [ShiftSleepItemID.caffeineCutoff, .windDown] {
                 guard let minute = entry.plan.minute(of: item) else { continue }
                 let when = date(ofMinute: minute, day: entry.shift.day, today: now, calendar: calendar)

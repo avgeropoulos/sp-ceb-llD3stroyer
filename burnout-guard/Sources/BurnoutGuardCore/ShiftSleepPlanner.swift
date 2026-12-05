@@ -194,10 +194,16 @@ public enum ShiftSleepPlanner {
     }
 
     /// The date and time of a plan minute, counted from midnight of the shift's start day.
+    /// The minute is a wall-clock time on its day, so a daylight saving change keeps "7:00 PM" at 7:00 PM.
     public static func date(ofMinute minute: Int, startDay: Date, calendar: Calendar = .current) -> Date {
         let midnight = calendar.startOfDay(for: startDay)
-        return calendar.date(byAdding: .minute, value: minute, to: midnight)
-            ?? midnight.addingTimeInterval(Double(minute) * 60)
+        let days = dayOffset(ofMinute: minute)
+        let rest = minute - days * 1440
+        guard let day = calendar.date(byAdding: .day, value: days, to: midnight),
+              let date = calendar.date(bySettingHour: rest / 60, minute: rest % 60, second: 0, of: day) else {
+            return midnight.addingTimeInterval(Double(minute) * 60)
+        }
+        return date
     }
 
     /// Whole days from the start day: -1 the day before, 0 the start day, 1 the next day.
