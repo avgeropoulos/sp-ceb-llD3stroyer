@@ -372,7 +372,11 @@ object World5 {
         return b.build(p.name, Place.SHIP, p.tip)
     }
 
-    /** Rainbow Road: a glowing path floating in space. Gaps, ups and downs, and star coins. */
+    /**
+     * Rainbow Road: a glowing path floating in space, with gaps and gentle ups and downs. Made easier: gaps are
+     * only 1-2 tiles, platforms are long, the road only steps up or down every other platform, bad guys are few,
+     * and there are 4 checkpoints. (Falling off costs no heart here either: see `TeamGame.checkFalls`.)
+     */
     private fun rainbowRoad(p: Plan, seed: Int): LevelDef {
         val r = Random(seed)
         val w = 210 + r.nextInt(20)
@@ -383,17 +387,18 @@ object World5 {
         var row = 12
         var cp = 0
         var frog = false
+        var step = 0
         while (x < w - 24) {
-            val gapW = 2 + r.nextInt(2)
+            val gapW = 1 + r.nextInt(2)
             x += gapW
-            row = (row + listOf(-1, 0, 1)[r.nextInt(3)]).coerceIn(10, 12)
-            val len = 8 + r.nextInt(8)
+            if (step++ % 2 == 1) row = (row + listOf(-1, 0, 1)[r.nextInt(3)]).coerceIn(11, 12)
+            val len = 10 + r.nextInt(8)
             b.fill(x, x + len - 1, row, row, '%')
             b.row(x + 1, row - 3, "c".repeat(minOf(5, len - 2)))
-            if (r.nextInt(3) == 0) b.at(x + len / 2, row - 1, "qHgq"[r.nextInt(4)])
-            if (r.nextInt(4) == 0) b.at(x + 3, 3, 'l')
+            if (r.nextInt(5) == 0) b.at(x + len / 2, row - 1, "gHg"[r.nextInt(3)])
+            if (r.nextInt(8) == 0) b.at(x + 3, 3, 'l')
             if (!frog && x > 40) { b.at(x + 1, row - 1, 'r'); frog = true }
-            if (cp < 2 && x > w * (cp + 1) / 3) { b.at(x + 2, row - 1, '|'); cp++ }
+            if (cp < 4 && x > w * (cp + 1) / 5) { b.at(x + 2, row - 1, '|'); cp++ }
             if (r.nextInt(5) == 0) b.row(x + len / 2 - 1, row - 4, "?m?")
             x += len
         }

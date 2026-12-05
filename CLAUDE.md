@@ -316,6 +316,18 @@ copy in `teamapp/` and `teamup3d/android/`, keep them the same) is the Android s
   shown as COINS n/100 on the HUD timer line and a gold ★ under the level on the map). Tests: `CoinStarTest`.
 * Every level has a `FloatingStar` (level char `STAR_CHAR` '¤', placed by `remix`): a Super Star bobbing in the open.
   Krag Jr. (`KRAG_JR_AMBUSH` 'µ', not a `BOSS_CHARS` letter, so it's not a boss level) ambushes every 5th level (`Levels.hasKragJr`: index % 5 == 3, not boss, not underwater), about 3/5 in.
+* Navigation: the map's top-right button is FILES (`backToFiles`: save, then `State.SLOTS`). PLAYERS, SLOTS and PICK
+  draw a BACK button in the top left (`renderBackButton`, `BACK_W`). The phone's BACK key: `MainActivity.dispatchKeyEvent`
+  (not from a controller) → `GameView.back()` → `TeamGame.onBack()` (false on the title, so the app goes to the background;
+  otherwise `backPending` → `backNow`: pauses/unpauses a level, map → files, else acts as `nav.b`). Tests: `NavTest`.
+* Both apps save on pause (`TeamGame.saveOnPause`; the GL app queues it on the GL thread before `onPause`), so Android
+  closing the game (e.g. to install an update) loses nothing. `Updater` streams the APK to a file and catches Throwable.
+* Safe area: both `MainActivity`s put the game view in a black `FrameLayout` with margins from the display cutout
+  and 0.3x the rounded-corner radius (`keepClearOfCamera`); targetSdk 35 is edge to edge, so cutout modes alone don't help.
+* Rainbow Road (World 5 `rainbowRoad`): gaps 1-2 tiles, long platforms, 4 checkpoints, few foes; on any `Place.RAINBOW`
+  level falling off costs no heart (`checkFalls`, "A rainbow caught you!").
+* `TeamScene.buildInBackground` (on in the 3D app, off in tests): level scenery is built on a "scenery" thread; until it's
+  ready the level shows its 2D backdrop. `Levels.topUpCoins` is plain loops/arrays (it runs for all levels at load).
 * Mega crowns (Items.kt `CrownKind`, `Crowns.draw`, drawn in `Style.drawCostume` above `MonSize.head` so they show
   everywhere the partner is drawn): MEGA_BLAZE red (FIRE), MEGA_HYDRO blue (WATER), MEGA_BLOOM green (LEAF). Their
   ATTACK also fires a `CrownSpit` (`crownSpit`, goes through bad guys hitting each once, damage `monAttack + 1`).

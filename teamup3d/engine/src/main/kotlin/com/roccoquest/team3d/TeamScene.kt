@@ -44,6 +44,18 @@ class TeamScene {
      */
     private val built = ArrayList<Built>(KEEP_SCENERY)
     private class Built(val def: LevelDef, val scenery: SceneryLevel?)
+
+    /**
+     * Build each level's scenery on a background thread instead of in the middle of a frame (the phone app turns
+     * this on: building it could take a tenth of a second on a phone, a hitch you could see). Until it's ready the
+     * level shows its painted 2D backdrop. Off in tests, which want it at once.
+     */
+    var buildInBackground = false
+    private var pending: java.util.concurrent.Future<SceneryLevel?>? = null
+    private var pendingDef: LevelDef? = null
+    private val builder by lazy {
+        java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "scenery").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
+    }
     /** How many times scenery has been built (each one is a moment's work, then a dozen meshes to upload). */
     var sceneryBuilt = 0
         private set
@@ -103,9 +115,23 @@ class TeamScene {
             if (i != last) { built.removeAt(i); built.add(b) }
             return b.scenery
         }
-        if (built.size >= KEEP_SCENERY) built.removeAt(0).scenery?.release()
         val index = Levels.all.indexOf(def)
-        val s = Scenery.build(def.place, if (index >= 0) index else BONUS_SEED + def.place.ordinal)
+        val seed = if (index >= 0) index else BONUS_SEED + def.place.ordinal
+        val s = if (buildInBackground) {
+            // Start it (or keep waiting for it); a build for another level that's no longer wanted is just dropped.
+            val p = pending
+            if (p == null || pendingDef !== def) {
+                p?.cancel(false)
+                pendingDef = def
+                pending = builder.submit<SceneryLevel?> { Scenery.build(def.place, seed) }
+                return null
+            }
+            if (!p.isDone) return null
+            pending = null
+            pendingDef = null
+            try { p.get() } catch (_: Exception) { null }
+        } else Scenery.build(def.place, seed)
+        if (built.size >= KEEP_SCENERY) built.removeAt(0).scenery?.release()
         built += Built(def, s)
         sceneryBuilt++
         return s

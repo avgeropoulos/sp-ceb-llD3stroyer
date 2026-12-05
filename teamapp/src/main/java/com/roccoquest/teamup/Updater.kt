@@ -34,7 +34,11 @@ class Updater(
     private val action = context.packageName + ".UPDATE_STATUS"
 
     private val receiver = object : BroadcastReceiver() {
-        override fun onReceive(c: Context, intent: Intent) {
+        override fun onReceive(c: Context, intent: Intent) = try { onStatus(c, intent) } catch (_: Throwable) {
+            status("UPDATE DIDN'T INSTALL. TAP UPDATE TO TRY AGAIN")
+        }
+
+        private fun onStatus(c: Context, intent: Intent) {
             when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
                 PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                     // Android asks "Do you want to update this app?".
@@ -75,7 +79,10 @@ class Updater(
         thread(name = "updater") {
             try {
                 update()
-            } catch (_: Exception) {
+            } catch (_: OutOfMemoryError) {
+                // (Never let the updater crash the game: catch everything, not just Exceptions.)
+                status("NOT ENOUGH MEMORY TO UPDATE. CLOSE OTHER APPS AND TRY AGAIN")
+            } catch (_: Throwable) {
                 status("NO INTERNET? TAP UPDATE TO TRY AGAIN")
             } finally {
                 busy = false
@@ -92,7 +99,7 @@ class Updater(
         }
         status("CHECKING FOR AN UPDATE...")
         val base = "https://github.com/avgeropoulos/sp-ceb-llD3stroyer/releases/download/latest-$branch/"
-        val newest = String(get(base + "version.txt") { }).trim().toIntOrNull()
+        val newest = String(getBytes(base + "version.txt")).trim().toIntOrNull()
         if (newest == null) {
             status("COULDN'T CHECK FOR AN UPDATE. TRY AGAIN LATER")
             return
@@ -111,46 +118,67 @@ class Updater(
         }
         status("DOWNLOADING THE UPDATE... 0%")
         val apk = File(context.cacheDir, "update.apk")
-        apk.writeBytes(get(base + apkName) { pct -> status("DOWNLOADING THE UPDATE... $pct%") })
-        status("INSTALLING...")
-        install(apk)
+        apk.delete()
+        // Straight into a file: holding the whole game in memory (twice) could run a phone out of memory and crash.
+        download(base + apkName, apk) { pct -> status("DOWNLOADING THE UPDATE... $pct%") }
+        if (apk.length() < 100_000L) { apk.delete(); status("THE DOWNLOAD DIDN'T WORK. TAP UPDATE TO TRY AGAIN"); return }
+        // Android closes the game to put the new version in: that's normal, not a crash.
+        status("INSTALLING... THE GAME WILL CLOSE. OPEN IT AGAIN AFTER!")
+        try {
+            install(apk)
+        } finally {
+            apk.delete()
+        }
     }
 
-    /** Downloads [url] (following GitHub's redirects), telling [progress] the percent done. */
-    private fun get(url: String, progress: (Int) -> Unit): ByteArray {
+    /** A small file (version.txt) as bytes. */
+    private fun getBytes(url: String): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        fetch(url, out) { }
+        return out.toByteArray()
+    }
+
+    /** Downloads [url] into [file], telling [progress] the percent done. */
+    private fun download(url: String, file: File, progress: (Int) -> Unit) {
+        file.outputStream().buffered().use { out -> fetch(url, out, progress) }
+    }
+
+    /** Downloads [url] (following GitHub's redirects) into [out], telling [progress] the percent done. */
+    private fun fetch(url: String, out: java.io.OutputStream, progress: (Int) -> Unit) {
         var link = URL("$url?t=${System.currentTimeMillis()}")
         repeat(5) {
             val c = link.openConnection() as HttpURLConnection
-            c.connectTimeout = 15000
-            c.readTimeout = 30000
-            c.instanceFollowRedirects = false
-            c.setRequestProperty("User-Agent", "TeamUp-Updater")
-            val code = c.responseCode
-            if (code in 300..399) {
-                link = URL(link, c.getHeaderField("Location"))
-                c.disconnect()
-                return@repeat
-            }
-            if (code != 200) error("HTTP $code")
-            val total = c.contentLengthLong
-            val out = java.io.ByteArrayOutputStream()
-            c.inputStream.use { input ->
-                val buf = ByteArray(64 * 1024)
-                var done = 0L
-                var shown = -1
-                while (true) {
-                    val n = input.read(buf)
-                    if (n < 0) break
-                    out.write(buf, 0, n)
-                    done += n
-                    if (total > 0) {
-                        val pct = (done * 100 / total).toInt()
-                        if (pct != shown) { shown = pct; progress(pct) }
+            try {
+                c.connectTimeout = 15000
+                c.readTimeout = 30000
+                c.instanceFollowRedirects = false
+                c.setRequestProperty("User-Agent", "TeamUp-Updater")
+                val code = c.responseCode
+                if (code in 300..399) {
+                    link = URL(link, c.getHeaderField("Location") ?: error("No redirect"))
+                    return@repeat
+                }
+                if (code != 200) error("HTTP $code")
+                val total = c.contentLengthLong
+                c.inputStream.use { input ->
+                    val buf = ByteArray(64 * 1024)
+                    var done = 0L
+                    var shown = -1
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        done += n
+                        if (total > 0) {
+                            val pct = (done * 100 / total).toInt()
+                            if (pct != shown) { shown = pct; progress(pct) }
+                        }
                     }
                 }
+                return
+            } finally {
+                c.disconnect()
             }
-            c.disconnect()
-            return out.toByteArray()
         }
         error("Too many redirects")
     }
@@ -171,6 +199,5 @@ class Updater(
             val pending = PendingIntent.getBroadcast(context, id, Intent(action).setPackage(context.packageName), flags)
             session.commit(pending.intentSender)
         }
-        apk.delete()
     }
 }

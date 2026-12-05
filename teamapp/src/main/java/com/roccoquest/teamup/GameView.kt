@@ -75,6 +75,8 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
         resumed = false
         sound.setForeground(false)
         stopLoop()
+        // The game loop has stopped, so it's safe to save here.
+        try { game.saveOnPause() } catch (_: Throwable) {}
     }
 
     fun release() {
@@ -319,6 +321,9 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
      * The activity hands every key straight to us (so the controller works even if Android thinks
      * something else has "focus"). Returns true if the game used the key.
      */
+    /** The phone's BACK button: false if the game doesn't use it (on the title screen). */
+    fun back(): Boolean = game.onBack()
+
     fun handleKey(event: KeyEvent): Boolean = when (event.action) {
         KeyEvent.ACTION_DOWN -> onKeyDown(event.keyCode, event)
         KeyEvent.ACTION_UP -> onKeyUp(event.keyCode, event)

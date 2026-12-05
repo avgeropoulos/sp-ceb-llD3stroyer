@@ -380,40 +380,91 @@ object Levels {
     const val COINS_PER_LEVEL = 100
 
     /** Krag Jr. ambushes the team in every 5th level that isn't a boss level or underwater. */
-    fun hasKragJr(index: Int, d: LevelDef) = index >= 3 && index % 5 == 3 && !d.isBossLevel && d.shoreX < 0
+    fun hasKragJr(index: Int, d: LevelDef) = index >= 3 && index % 5 == 3 && !d.isBossLevel && d.shoreX < 0 && d.place != Place.RAINBOW
 
     /**
      * Every level gets exactly enough coins to make [COINS_PER_LEVEL]: if it has fewer, more coins go
      * in little rows just above the ground (where you can grab them by walking or with a hop), spread
      * evenly along the level. Levels that already have more keep them all.
      */
+    /** Characters a top-up coin may sit next to (anything else, like a bad guy or a pipe, keeps coins away). */
+    private val COIN_NEIGHBOURS = BooleanArray(256).also { a -> for (c in ".c#sdXBiouaDeREx%IO?") a[c.code] = true }
+    private val GROUND_LOOKUP = BooleanArray(256).also { a -> for (c in GROUND_CHARS) a[c.code] = true }
+    private fun isGround(c: Char) = c.code < 256 && GROUND_LOOKUP[c.code]
+
     private fun topUpCoins(g: List<CharArray>, d: LevelDef, target: Int = COINS_PER_LEVEL) {
+        // (Plain loops and arrays: this runs for every level while the game loads, so it has to be quick.)
         val w = g[0].size
-        var have = g.sumOf { r -> r.count { it == 'c' } }
+        var have = 0
+        for (r in g) for (c in r) if (c == 'c') have++
         if (have >= target) return
-        val start = (0 until w).firstOrNull { x -> (0 until ROWS).any { g[it][x] == '@' } } ?: 0
-        val end = (0 until w).firstOrNull { x -> (0 until ROWS).any { g[it][x] == 'F' } } ?: w
-        fun free(x: Int, y: Int) = y in 0 until ROWS && x in 0 until w && g[y][x] == '.'
-        fun nearSpecial(x: Int, y: Int) = (x - 1..x + 1).any { cx -> (y - 2..y + 1).any { cy ->
-            cx in 0 until w && cy in 0 until ROWS && g[cy][cx] !in ".c#sdXBiouaDeREx%IO?" } }
-        // The air spot just above the ground (and the ones 2 and 4 tiles up) in each column.
-        val layers = listOf(1, 2, 4).map { up ->
-            (start + 3 until minOf(end - 2, w - 2)).mapNotNull { x ->
-                val gy = (1 until ROWS).firstOrNull { y -> g[y][x] in GROUND_CHARS && g[y - 1][x] == '.' } ?: return@mapNotNull null
-                val y = gy - up
-                if (free(x, y) && (y until gy).all { free(x, it) } && !nearSpecial(x, y)) x to y else null
+        var start = 0
+        var end = w
+        run {
+            var x = 0
+            var foundStart = false
+            while (x < w) {
+                for (y in 0 until ROWS) {
+                    if (!foundStart && g[y][x] == '@') { start = x; foundStart = true }
+                    if (end == w && g[y][x] == 'F') end = x
+                }
+                x++
             }
         }
-        for (spots in layers) {
+        fun free(x: Int, y: Int) = y in 0 until ROWS && x in 0 until w && g[y][x] == '.'
+        fun nearSpecial(x: Int, y: Int): Boolean {
+            for (cx in x - 1..x + 1) {
+                if (cx < 0 || cx >= w) continue
+                for (cy in y - 2..y + 1) {
+                    if (cy < 0 || cy >= ROWS) continue
+                    val c = g[cy][cx]
+                    if (c.code >= 256 || !COIN_NEIGHBOURS[c.code]) return true
+                }
+            }
+            return false
+        }
+        val x0 = start + 3
+        val x1 = minOf(end - 2, w - 2)
+        if (x1 <= x0) return
+        // The ground's top in each column (the first ground with air above it), worked out once.
+        val surface = IntArray(x1 - x0) { i ->
+            val x = x0 + i
+            var gy = -1
+            for (y in 1 until ROWS) if (isGround(g[y][x]) && g[y - 1][x] == '.') { gy = y; break }
+            gy
+        }
+        // The air spot just above the ground (and the ones 2 and 4 tiles up) in each column, all found before any
+        // coin goes in (so the rows don't depend on each other).
+        val ups = intArrayOf(1, 2, 4)
+        val layers = Array(ups.size) { IntArray(x1 - x0) }
+        val counts = IntArray(ups.size)
+        for (l in ups.indices) {
+            val up = ups[l]
+            var n = 0
+            for (i in surface.indices) {
+                val gy = surface[i]
+                if (gy < 0) continue
+                val x = x0 + i
+                val y = gy - up
+                var ok = free(x, y)
+                var yy = y
+                while (ok && yy < gy) { ok = free(x, yy); yy++ }
+                if (ok && !nearSpecial(x, y)) layers[l][n++] = x * 32 + y
+            }
+            counts[l] = n
+        }
+        for (l in ups.indices) {
             val need = target - have
             if (need <= 0) return
-            if (spots.isEmpty()) continue
-            if (spots.size <= need) {
-                for ((x, y) in spots) g[y][x] = 'c'
-                have += spots.size
+            val spots = layers[l]
+            val n = counts[l]
+            if (n == 0) continue
+            if (n <= need) {
+                for (k in 0 until n) g[spots[k] and 31][spots[k] / 32] = 'c'
+                have += n
             } else {
                 // Spread them out evenly so they make little trails all through the level.
-                for (k in 0 until need) { val (x, y) = spots[(k * spots.size) / need]; g[y][x] = 'c' }
+                for (k in 0 until need) { val v = spots[(k * n) / need]; g[v and 31][v / 32] = 'c' }
                 have += need
             }
         }

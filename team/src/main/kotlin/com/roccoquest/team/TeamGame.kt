@@ -68,6 +68,8 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         const val METAL_JUMP = 0.88f
         /** How long the Blue Cap lasts. */
         const val GHOST_TIME = 15f
+        /** Width of the BACK button in the top left corner of the menus. */
+        const val BACK_W = 56f
         /** Push into a wall this long with the Blue Cap and you slip through. */
         const val GHOST_PUSH = 0.25f
         /** The thickest wall the Blue Cap can slip through, in tiles. */
@@ -470,6 +472,21 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         var a1 = false
     }
     private val nav = Nav()
+
+    /** The phone's own BACK button was pressed (set from the app's thread, used on the next update). */
+    @Volatile private var backPending = false
+    /** BACK this frame: menus go back a screen, a level opens or closes the pause screen. */
+    private var backNow = false
+
+    /**
+     * The phone's BACK button. Returns false on the title screen, so Android does its usual thing there
+     * (the game goes into the background); everywhere else the game handles it.
+     */
+    fun onBack(): Boolean {
+        if (state == State.TITLE) return false
+        backPending = true
+        return true
+    }
     private var slotCursor = 0
     private var stickerCursor = 0
     private var craftCursor = 0
@@ -781,6 +798,15 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
 
     /** Kept for older callers: the level of the most recently played slot. */
     val savedLevel get() = slotLevel(slot)
+
+    /**
+     * The app is going into the background (or Android is closing it to install an update): save the file being
+     * played, so nothing is lost if the game doesn't come back. Nothing to save on the title or file screens.
+     */
+    fun saveOnPause() {
+        if (state in setOf(State.TITLE, State.SLOTS, State.PICK, State.PLAYERS, State.CONTROLS, State.SCENE)) return
+        save()
+    }
 
     private fun save() {
         storage.save(key("level"), levelIndex + 1)
@@ -1405,7 +1431,9 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         val jumpE = edge(0, input.jump)
         val swapE = edge(1, input.swap)
         val craftE = edge(2, input.craft)
-        val pauseE = edge(3, input.pause) || (p2Joined && p2.pauseE)
+        backNow = backPending
+        backPending = false
+        val pauseE = edge(3, input.pause) || (p2Joined && p2.pauseE) || (backNow && state == State.PLAY)
         if (edge(4, input.musicToggle)) musicOn = !musicOn
         val superE = edge(5, input.superMove)
         val actionE = edge(6, input.action)
@@ -1446,6 +1474,19 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
             nav.b = nav.b || p2.actionE
             nav.lb = nav.lb || p2.tntE
             nav.rb = nav.rb || p2.longE
+        }
+        // The phone's BACK works like a controller's B in every menu (in a level it pauses instead, above).
+        if (backNow && state != State.PLAY && state != State.MAP) nav.b = true
+        // The BACK button in the top left corner of the 1 PLAYER / 2 PLAYERS, file and Pokemon screens.
+        if (tapped && input.tapX >= 0f && stateT > 0.3f && (state == State.PLAYERS || state == State.SLOTS || state == State.PICK) &&
+            input.tapX < BACK_W + 8f && input.tapY < 28f) {
+            sfx(Sound.KICK)
+            when (state) {
+                State.PLAYERS -> setState(State.TITLE)
+                State.SLOTS -> openPlayersMenu()
+                else -> setState(State.SLOTS)
+            }
+            return
         }
         if (toastT > 0) toastT -= dt
         if (eraseT > 0) eraseT -= dt else { eraseArmed = -1; recoverArmed = -1 }
@@ -1776,6 +1817,13 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         setState(State.SLOTS)
     }
 
+    /** The BACK button in the top left corner of the menus before the map. */
+    private fun renderBackButton(gfx: Gfx) {
+        gfx.rect(4f, 4f, BACK_W, 20f, 0xCC000000.toInt())
+        gfx.rect(5f, 5f, BACK_W - 2f, 18f, 0xFF3A4A6A.toInt())
+        gfx.shadowText("\u2190 BACK", 4f + BACK_W / 2, 17.5f, 7f, 0xFFFFFFFF.toInt(), 1)
+    }
+
     private fun renderPlayersMenu(gfx: Gfx) {
         gfx.rect(0f, 0f, viewW, VIEW_H, 0xFF1A2A4A.toInt())
         gfx.shadowText("HOW MANY PLAYERS?", viewW / 2, 38f, 14f, 0xFFFFD21F.toInt(), 1)
@@ -1800,6 +1848,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
             gfx.shadowText(if (i == 0) "ROCCO & BLOCKY" else "+ LUGO ON CONTROLLER 2", x + w / 2, y + 132f, if (i == 0) 7f else 6f, 0xFFDDEEFF.toInt(), 1)
         }
         gfx.shadowText(if (padConnected) "PICK ONE AND PRESS A" else "TAP ONE TO PLAY", viewW / 2, 226f, 9f, 0xFFDDDDDD.toInt(), 1)
+        renderBackButton(gfx)
     }
 
     private fun chooseSlot(i: Int) {
@@ -4700,10 +4749,13 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
     private fun checkFalls() {
         val h = leader
         if (h.y > level.h * TILE + 8 || level.inLava(h)) {
-            if (starT <= 0 && !metal) hearts--
-            sfx(Sound.HURT)
+            // Rainbow Road is hard enough: falling off into space costs no heart, a rainbow just puts you back.
+            val rainbowCatch = level.def.place == Place.RAINBOW && !level.inLava(h)
+            if (starT <= 0 && !metal && !rainbowCatch) hearts--
+            sfx(if (rainbowCatch) Sound.PORTAL else Sound.HURT)
             if (hearts <= 0) { knockedOut(); return }
             toast(when {
+                rainbowCatch -> "Whoosh! A rainbow caught you!"
                 !level.inLava(h) -> "Whoops! Mind the gap!"
                 // (The Food Kingdom's "lava" is hot soup.)
                 level.def.place == Place.FOOD -> "Hot hot hot! Watch out for the soup!"
@@ -5866,8 +5918,17 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
     /** The world button shows the next world you can go to (and wraps back to World 1). */
     private fun nextWorld() = (mapWorld + 1) % openWorlds()
 
+    /** Saves the file being played and goes back to the file screen, to pick a different one. */
+    private fun backToFiles() {
+        save()
+        slotCursor = slot
+        sfx(Sound.KICK)
+        setState(State.SLOTS)
+    }
+
     private fun mapButtons(): List<Pair<String, Float>> = buildList {
-        add("TITLE" to (viewW - 58f))
+        // FILES: save and go back to the save files, to play a different file.
+        add("FILES" to (viewW - 58f))
         if (openWorlds() > 1) add("WORLD ${nextWorld() + 1}" to (viewW - 120f))
     }
 
@@ -5878,6 +5939,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         val leftE = nav.left
         val rightE = nav.right
         val jumpE = nav.a
+        if (backNow) { backToFiles(); return }
         if (pauseE && !input.touching) { save(); setState(State.TITLE); return }
         if ((nav.lb || nav.rb) && openWorlds() > 1) {
             mapWorld = (mapWorld + (if (nav.rb) 1 else openWorlds() - 1)) % openWorlds()
@@ -5893,7 +5955,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         val y = input.tapY
         if (y < 24f) {
             for ((n, bx) in mapButtons()) if (x in bx..(bx + 54f)) {
-                if (n == "TITLE") { save(); setState(State.TITLE) } else { mapWorld = nextWorld(); mapSel = mapLevels().first.coerceAtMost(unlocked - 1); sfx(Sound.KICK) }
+                if (n == "FILES") { backToFiles() } else { mapWorld = nextWorld(); mapSel = mapLevels().first.coerceAtMost(unlocked - 1); sfx(Sound.KICK) }
                 return
             }
             return
@@ -8841,6 +8903,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         }
         if (padConnected) padFrame(gfx, slotCardX(slotCursor) - 4, 56f, slotCardW() + 8, 148f)
         gfx.shadowText(if (padConnected) "Pick a file and press A" else "Tap a file to play", viewW / 2, 232f, 9f, 0xFFDDDDDD.toInt(), 1)
+        renderBackButton(gfx)
     }
 
     private fun renderPick(gfx: Gfx) {
@@ -8878,6 +8941,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         gfx.rect(gx - 28, 206f, 84f, 30f, 0xFF0A1A10.toInt())
         gfx.rect(gx - 26, 208f, 80f, 26f, 0xFF2EB84A.toInt())
         gfx.text("GO!", gx + 14, 226f, 12f, white, 1)
+        renderBackButton(gfx)
     }
 
     private fun renderTrade(gfx: Gfx) {

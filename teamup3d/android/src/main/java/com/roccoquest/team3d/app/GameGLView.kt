@@ -50,7 +50,8 @@ class GameGLView(context: Context) : GLSurfaceView(context), GLSurfaceView.Rende
         game.titleMusic = com.roccoquest.game.Music.THEME
     }
 
-    private val scene = TeamScene()
+    // Level scenery is built on a background thread, so starting a level never makes the picture stutter.
+    private val scene = TeamScene().apply { buildInBackground = true }
     private val glScene = GlScene()
     private val sky = CanvasLayer()
     private val front = CanvasLayer()
@@ -139,6 +140,8 @@ class GameGLView(context: Context) : GLSurfaceView(context), GLSurfaceView.Rende
         sound.setForeground(false)
         ticking = false
         android.view.Choreographer.getInstance().removeFrameCallback(vsync)
+        // Save on the GL thread (where the game runs), before it pauses: queued events run first.
+        queueEvent { try { game.saveOnPause() } catch (_: Throwable) {} }
         onPause()
     }
 
@@ -409,6 +412,9 @@ class GameGLView(context: Context) : GLSurfaceView(context), GLSurfaceView.Rende
      * The activity hands every key straight to us (so the controller works even if Android thinks
      * something else has "focus"). Returns true if the game used the key.
      */
+    /** The phone's BACK button: false if the game doesn't use it (on the title screen). */
+    fun back(): Boolean = game.onBack()
+
     fun handleKey(event: KeyEvent): Boolean = when (event.action) {
         KeyEvent.ACTION_DOWN -> onKeyDown(event.keyCode, event)
         KeyEvent.ACTION_UP -> onKeyUp(event.keyCode, event)

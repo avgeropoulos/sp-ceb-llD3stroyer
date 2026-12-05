@@ -1,6 +1,10 @@
 package com.roccoquest.teamup
 
 import android.app.Activity
+import android.graphics.Color
+import android.view.InputDevice
+import android.view.RoundedCorner
+import android.widget.FrameLayout
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
@@ -21,7 +25,13 @@ class MainActivity : Activity() {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         gameView = GameView(this)
-        setContentView(gameView)
+        // The game sits inside the "safe area": never under the front camera's cutout or the screen's rounded
+        // corners (phones and tablets alike). The strips around it are black.
+        val frame = FrameLayout(this)
+        frame.setBackgroundColor(Color.BLACK)
+        frame.addView(gameView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        frame.setOnApplyWindowInsetsListener { _, insets -> keepClearOfCamera(insets); insets }
+        setContentView(frame)
     }
 
     override fun onResume() {
@@ -40,9 +50,39 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
+    /** Margins that keep the game clear of the camera cutout and the rounded screen corners. */
+    private fun keepClearOfCamera(insets: WindowInsets) {
+        var l = 0; var t = 0; var r = 0; var b = 0
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            insets.displayCutout?.let { c -> l = c.safeInsetLeft; t = c.safeInsetTop; r = c.safeInsetRight; b = c.safeInsetBottom }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // A round corner cuts into the buttons in the corners (JUMP, the arrows): move in by part of its radius.
+            fun corner(pos: Int) = ((insets.getRoundedCorner(pos)?.radius ?: 0) * 0.3f).toInt()
+            l = maxOf(l, corner(RoundedCorner.POSITION_TOP_LEFT), corner(RoundedCorner.POSITION_BOTTOM_LEFT))
+            r = maxOf(r, corner(RoundedCorner.POSITION_TOP_RIGHT), corner(RoundedCorner.POSITION_BOTTOM_RIGHT))
+        }
+        val lp = gameView.layoutParams as? FrameLayout.LayoutParams ?: return
+        if (lp.leftMargin == l && lp.topMargin == t && lp.rightMargin == r && lp.bottomMargin == b) return
+        lp.setMargins(l, t, r, b)
+        gameView.layoutParams = lp
+    }
+
     // Controllers: every button and stick move goes straight to the game.
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
-        gameView.handleKey(event) || super.dispatchKeyEvent(event)
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // The phone's own BACK button (or back swipe): the game goes back a screen, or pauses a level.
+        // (Some controllers send BACK for their B button: those go to the game as controller buttons.)
+        if (event.keyCode == KeyEvent.KEYCODE_BACK && !fromController(event)) {
+            if (event.action == KeyEvent.ACTION_UP && !event.isCanceled && !gameView.back()) moveTaskToBack(true)
+            return true
+        }
+        return gameView.handleKey(event) || super.dispatchKeyEvent(event)
+    }
+
+    private fun fromController(e: KeyEvent): Boolean {
+        val s = e.source
+        return (s and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD || (s and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
+    }
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean =
         gameView.onGenericMotionEvent(ev) || super.dispatchGenericMotionEvent(ev)
