@@ -25,6 +25,13 @@ import com.burnoutguard.core.NurseProfile
 import com.burnoutguard.core.NurseSex
 import com.burnoutguard.app.ui.screens.TodayScreen
 import com.burnoutguard.app.ui.screens.WhatHelpsScreen
+import com.burnoutguard.app.ui.screens.PaywallScreen
+import com.burnoutguard.app.ui.screens.ShiftSleepScreen
+import com.burnoutguard.app.ui.screens.SnapshotScreen
+import com.burnoutguard.core.ShiftSleepKind
+import com.burnoutguard.core.ShiftSleepSettings
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import com.burnoutguard.core.MatchGame
 import com.burnoutguard.core.BodySignal
 import com.burnoutguard.core.CheckIn
@@ -159,6 +166,32 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
         WhatHelpsScreen(record, onBack = {})
     }
 
+    /** The free burnout snapshot: the sample nurse's first map result, before the paywall. */
+    @Test
+    fun snapshot() = shoot("15-snapshot") {
+        SnapshotScreen(NurseHookSamples.firstResult, today = data.today, onStartPlan = {}, onNotNow = {})
+    }
+
+    /** The personal paywall: "Your 12-week plan is ready", from the sample nurse's map and plan. */
+    @Test
+    fun yourPlanPaywall() = shoot("16-your-plan-paywall") {
+        PaywallScreen(
+            plans = emptyList(), isPurchasing = false, errorMessage = null, showDebugBypass = false,
+            onPurchase = {}, onReload = {}, onRestore = {}, onOpenTerms = {}, onOpenPrivacy = {},
+            onDebugBypass = {}, onDismissError = {},
+            nurseMap = NurseHookSamples.firstResult, today = data.today,
+        )
+    }
+
+    /** The shift sleep planner: a night shift, 19:00 to 07:00, with a 30-minute commute. */
+    @Test
+    fun shiftSleep() = shoot("17-shift-sleep", prepare = { scrollToTop("Sleep 8:00 AM to 3:00 PM. Last caffeine 2:00 AM.", 170f) }) {
+        ShiftSleepScreen(
+            saved = NurseHookSamples.nightShift, latestShift = null, onChange = { emptyMap() },
+            onOpenSource = {}, onBack = {}, now = NurseHookSamples.now,
+        )
+    }
+
     /** Scrolls the screen so [text] sits [margin] px below the top of the window. */
     private fun scrollToTop(text: String, margin: Float, fromBottom: Boolean = false) {
         compose.onNodeWithText(text).performScrollTo()
@@ -198,6 +231,18 @@ object BurnoutMapSamples {
         val e = NurseMap.evaluate(p, answers)
         record.adding(profile, NurseMapResult(NurseStoreSampleData.today.adding(-ago), e.cbiScore, e.likelihood, e.percentile, e.level, comparison = 3))
     }
+}
+
+/** The snapshot, paywall and shift sleep planner pictures (docs/NURSE-HOOK.md). */
+object NurseHookSamples {
+    /** The sample nurse's latest result, as a first (and only) one. */
+    val firstResult: NurseMapRecord get() = NurseMapRecord().adding(BurnoutMapSamples.profile, BurnoutMapSamples.record.latest!!)
+
+    /** Late morning on the store screenshots' day. */
+    val now: ZonedDateTime = ZonedDateTime.of(2026, 11, 29, 10, 0, 0, 0, ZoneId.of("America/New_York"))
+
+    /** Tonight's night shift, 19:00 to 07:00, 30 minutes from home. */
+    val nightShift = ShiftSleepSettings(ShiftSleepKind.NIGHT, NurseStoreSampleData.today, 19 * 60, 7 * 60, 30)
 }
 
 /** The widget picker preview of Nurse Burnout Guard: android/store/widget-preview-nurse-light.png and -dark.png. */

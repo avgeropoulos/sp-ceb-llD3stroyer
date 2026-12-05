@@ -122,6 +122,9 @@ fun TodayScreen(
     onOpenResearch: () -> Unit = {},
     /** Opens "What helps" (docs/NURSE-MAP.md §10) from its card below the map card (nurse app only). */
     onOpenWhatHelps: () -> Unit = {},
+    /** "Plan sleep around your next shift" (docs/NURSE-HOOK.md part 3), under the map card: nurse app only. */
+    showShiftSleep: Boolean = AppEdition.isNurse,
+    onOpenShiftSleep: () -> Unit = {},
 ) {
     AppScreen(title = stringResource(R.string.tab_today)) {
         UpdateBannerCard(updateBanner, onUpdate, onRestartForUpdate)
@@ -140,6 +143,7 @@ fun TodayScreen(
         if (showUnwind) UnwindCard(onOpenUnwind)
         if (showBurnoutMap) {
             BurnoutMapCard(burnoutMap.latest, burnoutMap.retakeDue(today), onOpenBurnoutMap, onRetakeBurnoutMap)
+            if (showShiftSleep) ShiftSleepCard(onOpenShiftSleep)
             WhatHelpsCard(burnoutMap, onOpenWhatHelps)
             FindingOfTheDayCard(today, onOpenResearch)
         }

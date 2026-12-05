@@ -34,6 +34,9 @@ tasks.test {
     inputs.file(rootProject.file("../evidence/nurse-map/model.json"))
     systemProperty("nurseFindings", rootProject.file("../evidence/nurse-map/findings.json").absolutePath)
     inputs.file(rootProject.file("../evidence/nurse-map/findings.json"))
+    // The shift sleep planner: written by tools/shift_sleep_engine.py --write-golden.
+    systemProperty("shiftSleepGolden", rootProject.file("../evidence/golden/shift_sleep_cases.json").absolutePath)
+    inputs.file(rootProject.file("../evidence/golden/shift_sleep_cases.json"))
     systemProperty("contentFixtures", rootProject.file("../evidence/golden/content").absolutePath)
     inputs.dir(rootProject.file("../evidence/golden/content"))
     testLogging {

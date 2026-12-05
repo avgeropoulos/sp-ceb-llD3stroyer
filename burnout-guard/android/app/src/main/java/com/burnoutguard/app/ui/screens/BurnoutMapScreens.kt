@@ -346,7 +346,7 @@ fun BurnoutMapQuestionsScreen(
 }
 
 @Composable
-private fun PageTitle(text: String) {
+internal fun PageTitle(text: String) {
     Text(text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
 }
 
@@ -510,7 +510,7 @@ private fun ValueTile(label: String, value: String, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun LevelCard(result: NurseMapResult) {
+internal fun LevelCard(result: NurseMapResult) {
     val color = levelColor(result.level)
     Row(
         Modifier
@@ -543,7 +543,7 @@ private fun LevelCard(result: NurseMapResult) {
 
 /** Level 4: the 988 line and a call button, above the plan. */
 @Composable
-private fun CrisisCard() {
+internal fun CrisisCard() {
     val context = LocalContext.current
     BgCard(spacing = 12) {
         Text(NurseMapText.crisis, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)

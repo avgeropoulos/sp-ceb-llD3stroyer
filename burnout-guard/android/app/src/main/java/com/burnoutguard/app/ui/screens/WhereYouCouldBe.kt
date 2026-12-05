@@ -47,6 +47,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.burnoutguard.app.R
@@ -180,7 +181,7 @@ private fun ProjectionNumbers(projection: NurseMapProjection, model: NurseMapMod
 /** One line's row: a sample of the line, its name, "about N by week 12" and its level. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ScenarioRow(scenario: ProjectionScenario, startLevel: MapLevel) {
+internal fun ScenarioRow(scenario: ProjectionScenario, startLevel: MapLevel) {
     val color = scenario.id.color()
     val style = scenario.id.style
     val card = Burnout.colors.card
@@ -275,15 +276,26 @@ private fun DrawScope.drawSeries(points: List<Offset>, style: LineStyle, color: 
  * summary sentence instead of the drawing.
  */
 @Composable
-private fun ProjectionChart(projection: NurseMapProjection, modifier: Modifier = Modifier) {
+internal fun ProjectionChart(
+    projection: NurseMapProjection,
+    modifier: Modifier = Modifier,
+    /** The lines to draw (the paywall's small chart has none and plan only). */
+    lines: Set<ProjectionScenarioId> = ProjectionScenarioId.entries.toSet(),
+    /** False draws the lines without their bands. */
+    bands: Boolean = true,
+    height: Dp = 230.dp,
+    /** What screen readers hear instead of the drawing; the three-line summary by default. */
+    description: String? = null,
+) {
     val colors = Burnout.colors
     val measurer = rememberTextMeasurer()
-    val summary = stringResource(
+    val summary = description ?: stringResource(
         R.string.map_proj_summary,
         NurseMap.rounded(projection.startScore),
         NurseMap.rounded(projection.program.endScore),
         NurseMap.rounded(projection.plan.endScore),
     )
+    val shown = projection.scenarios.filter { it.id in lines }
     val lineColors = projection.scenarios.associate { it.id to it.id.color() }
     val small = TextStyle(fontSize = 11.sp, color = colors.secondaryText)
     val zoneStyle = TextStyle(fontSize = 11.sp, color = colors.secondaryText.copy(alpha = 0.75f))
@@ -291,11 +303,11 @@ private fun ProjectionChart(projection: NurseMapProjection, modifier: Modifier =
 
     Column(modifier.clearAndSetSemantics { contentDescription = summary }) {
         Text(stringResource(R.string.map_proj_axis_score), style = MaterialTheme.typography.labelMedium, color = colors.secondaryText)
-        Canvas(Modifier.fillMaxWidth().height(230.dp).padding(top = 6.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(height).padding(top = 6.dp)) {
             val yTicks = listOf(0, 35, 50, 75, 100).map { it to measurer.measure("$it", if (it in listOf(35, 50, 75)) zoneStyle else small) }
             val xTicks2 = (0..horizon step 2).map { it to measurer.measure("$it", small) }
             val endStyle = { c: Color -> TextStyle(fontSize = 12.sp, color = c, fontWeight = FontWeight.Bold) }
-            val endLabels = projection.scenarios.map { s -> s to measurer.measure("${NurseMap.rounded(s.endScore)}", endStyle(lineColors.getValue(s.id))) }
+            val endLabels = shown.map { s -> s to measurer.measure("${NurseMap.rounded(s.endScore)}", endStyle(lineColors.getValue(s.id))) }
             val left = yTicks.maxOf { it.second.size.width } + 8.dp.toPx()
             val right = endLabels.maxOf { it.second.size.width } + 10.dp.toPx()
             val top = (endLabels.maxOf { it.second.size.height } / 2f).coerceAtLeast(4.dp.toPx())
@@ -324,7 +336,9 @@ private fun ProjectionChart(projection: NurseMapProjection, modifier: Modifier =
             }
 
             // Bands first (program, then plan), then the lines on top.
-            listOf(projection.program to colors.warm.copy(alpha = 0.16f), projection.plan to colors.accent.copy(alpha = 0.16f)).forEach { (s, fill) ->
+            listOf(projection.program to colors.warm.copy(alpha = 0.16f), projection.plan to colors.accent.copy(alpha = 0.16f))
+                .filter { bands && it.first.id in lines }
+                .forEach { (s, fill) ->
                 val band = Path().apply {
                     s.points.forEachIndexed { i, p -> if (i == 0) moveTo(px(p.week), py(p.high)) else lineTo(px(p.week), py(p.high)) }
                     s.points.reversed().forEach { p -> lineTo(px(p.week), py(p.low)) }
@@ -332,7 +346,7 @@ private fun ProjectionChart(projection: NurseMapProjection, modifier: Modifier =
                 }
                 drawPath(band, fill)
             }
-            projection.scenarios.forEach { s ->
+            shown.forEach { s ->
                 drawSeries(s.points.map { Offset(px(it.week), py(it.score)) }, s.id.style, lineColors.getValue(s.id), colors.card)
             }
 

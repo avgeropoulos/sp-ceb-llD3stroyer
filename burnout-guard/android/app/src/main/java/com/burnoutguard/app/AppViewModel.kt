@@ -8,6 +8,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.burnoutguard.app.data.AppSettings
+import com.burnoutguard.app.reminders.PlannerReminderResult
+import com.burnoutguard.app.reminders.ReminderKind
+import com.burnoutguard.core.ShiftSleepItemId
+import com.burnoutguard.core.ShiftSleepSettings
+import java.time.ZoneId
 import com.burnoutguard.core.AnonymousWeeklyInsight
 import com.burnoutguard.core.BodySignal
 import com.burnoutguard.core.CheckIn
@@ -47,6 +52,29 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** What is saved for the shift sleep planner, once read: [settings] is null when it has never been used. */
+data class SavedShiftSleep(val settings: ShiftSleepSettings?)
+
+/** The shift sleep planner's two reminder switches. */
+enum class PlannerReminder(val kind: ReminderKind, val item: ShiftSleepItemId) {
+    CAFFEINE(ReminderKind.SHIFT_CAFFEINE, ShiftSleepItemId.CAFFEINE_CUTOFF),
+    WIND_DOWN(ReminderKind.SHIFT_WIND_DOWN, ShiftSleepItemId.WIND_DOWN);
+
+    fun isOn(settings: ShiftSleepSettings): Boolean = when (this) {
+        CAFFEINE -> settings.caffeineReminder
+        WIND_DOWN -> settings.windDownReminder
+    }
+
+    fun turnedOff(settings: ShiftSleepSettings): ShiftSleepSettings = when (this) {
+        CAFFEINE -> settings.copy(caffeineReminder = false)
+        WIND_DOWN -> settings.copy(windDownReminder = false)
+    }
+}
+
+/** A planner minute (from midnight of the shift's start day) as a local date and time. */
+fun ShiftSleepSettings.timeOf(minute: Int, zone: ZoneId): ZonedDateTime =
+    startDay.date.atStartOfDay().plusMinutes(minute.toLong()).atZone(zone)
+
 /** Days a week chosen on a What if screen. Null means "use the default". */
 data class DayChoice(val current: Int? = null, val target: Int? = null)
 
@@ -63,6 +91,7 @@ class AppViewModel(
     private val repository = container.checkInRepository
     private val settingsRepository = container.settingsRepository
     private val nurseMapRepository = container.nurseMapRepository
+    private val shiftSleepRepository = container.shiftSleepRepository
 
     /** Null until the saved settings have been read. */
     val settings: StateFlow<AppSettings?> = settingsRepository.settings
@@ -103,6 +132,17 @@ class AppViewModel(
     val nurseMap: StateFlow<NurseMapRecord> = (if (AppEdition.isNurse) nurseMapRepository.record else flowOf(NurseMapRecord()))
         .catch { emit(NurseMapRecord()) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, NurseMapRecord())
+
+    /** Like [nurseMap], but null until the saved map has been read (for the snapshot routing). */
+    val loadedNurseMap: StateFlow<NurseMapRecord?> = (if (AppEdition.isNurse) nurseMapRepository.record else flowOf(NurseMapRecord()))
+        .catch { emit(NurseMapRecord()) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Nurse Burnout Guard's shift sleep planner: null until read, then what is saved (settings null if never used). */
+    val shiftSleep: StateFlow<SavedShiftSleep?> = (if (AppEdition.isNurse) shiftSleepRepository.settings else flowOf(null))
+        .map { SavedShiftSleep(it) }
+        .catch { emit(SavedShiftSleep(null)) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** PRODUCT-v3 "Week in review": the last 7 days against the 7 before. */
     val weekReview: StateFlow<WeekReview> =
@@ -235,9 +275,65 @@ class AppViewModel(
         }
     }
 
-    fun deleteAllData() {
+    /** The snapshot intro's "Skip for now": not offered again. */
+    fun skipSnapshot() {
+        viewModelScope.launch { settingsRepository.setSnapshotSkipped(true) }
+    }
+
+    /**
+     * Saves the shift sleep planner's inputs and (re)schedules the reminders whose switch is
+     * on, for the times now shown. A reminder that can't be set (its time has passed, or
+     * notifications are off) is switched off. Returns what happened to each switched-on one.
+     */
+    fun saveShiftSleep(settings: ShiftSleepSettings, now: ZonedDateTime = ZonedDateTime.now()): Map<PlannerReminder, PlannerReminderResult> {
+        if (!AppEdition.isNurse) return emptyMap()
+        val scheduler = container.reminderScheduler
+        val plan = settings.plan
+        val results = mutableMapOf<PlannerReminder, PlannerReminderResult>()
+        for (reminder in PlannerReminder.entries) {
+            if (!reminder.isOn(settings)) {
+                cancelPlannerReminder(reminder)
+                continue
+            }
+            val minute = plan?.minute(reminder.item)
+            results[reminder] = if (minute == null) {
+                cancelPlannerReminder(reminder)
+                PlannerReminderResult.PASSED
+            } else {
+                try {
+                    scheduler.scheduleShiftReminder(reminder.kind, settings.timeOf(minute, now.zone))
+                } catch (_: IllegalStateException) {
+                    // WorkManager isn't available (only in some test setups).
+                    PlannerReminderResult.NOTIFICATIONS_OFF
+                }
+            }
+        }
+        val saved = PlannerReminder.entries.fold(settings) { acc, r ->
+            if (results[r] == null || results[r] == PlannerReminderResult.SET) acc else r.turnedOff(acc)
+        }
         viewModelScope.launch {
             try {
+                shiftSleepRepository.save(saved)
+            } catch (_: Exception) {
+                _errorMessage.value = container.string(R.string.error_save)
+            }
+        }
+        return results
+    }
+
+    private fun cancelPlannerReminder(reminder: PlannerReminder) {
+        try {
+            container.reminderScheduler.cancelShiftReminder(reminder.kind)
+        } catch (_: IllegalStateException) {
+            // WorkManager isn't available (only in some test setups).
+        }
+    }
+
+    fun deleteAllData() {
+        if (AppEdition.isNurse) PlannerReminder.entries.forEach(::cancelPlannerReminder)
+        viewModelScope.launch {
+            try {
+                shiftSleepRepository.clear()
                 nurseMapRepository.clear()
                 repository.deleteAll()
                 container.refreshWidget()
@@ -251,7 +347,10 @@ class AppViewModel(
     fun exportData(resolver: ContentResolver, uri: Uri) {
         viewModelScope.launch {
             try {
-                val json = repository.exportJson(nurseMap = if (AppEdition.isNurse) nurseMapRepository.current() else NurseMapRecord())
+                val json = repository.exportJson(
+                    nurseMap = if (AppEdition.isNurse) nurseMapRepository.current() else NurseMapRecord(),
+                    shiftSleep = if (AppEdition.isNurse) shiftSleepRepository.current() else null,
+                )
                 withContext(Dispatchers.IO) {
                     resolver.openOutputStream(uri, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
                         ?: throw IOException("No output stream")

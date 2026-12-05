@@ -23,6 +23,8 @@ data class StoredData(
     val breathingDays: List<DayKey> = emptyList(),
     /** Nurse Burnout Guard's burnout map: the profile and recent results. Empty in Burnout Guard. */
     val nurseMap: NurseMapRecord = NurseMapRecord(),
+    /** Nurse Burnout Guard's shift sleep planner: the last inputs and reminder switches. Null until it is used. */
+    val shiftSleep: ShiftSleepSettings? = null,
 ) {
     /** Adds the check-in, replacing any existing one for the same day. */
     fun saving(checkIn: CheckIn): StoredData =
@@ -60,6 +62,10 @@ object DataExport {
      * Nurse Burnout Guard adds `nurseMap` once the burnout map has been used:
      * `{"profile":{...},"results":[{"cbiScore","date","level","likelihood","percentile"},...]}`
      * (see [NurseMapRecord.toValue]). Without it the export is exactly as before.
+     *
+     * It also adds `shiftSleep` once the shift sleep planner has been used:
+     * `{"caffeineReminder","commute","end","kind","start","startDay","windDownReminder"}`
+     * (see [ShiftSleepSettings.toValue]).
      */
     fun toJson(data: StoredData): String = Json.pretty(
         buildMap {
@@ -68,6 +74,7 @@ object DataExport {
             put("nudges", data.nudges.sortedBy { it.day }.map(::dailyNudgeValue))
             put("breathingDays", data.breathingDays.distinct().sorted().map { it.toString() })
             if (!data.nurseMap.isEmpty) put("nurseMap", data.nurseMap.toValue())
+            data.shiftSleep?.let { put("shiftSleep", it.toValue()) }
         }
     )
 

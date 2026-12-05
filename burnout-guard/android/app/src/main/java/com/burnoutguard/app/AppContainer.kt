@@ -11,6 +11,7 @@ import com.burnoutguard.app.data.BurnoutGuardDatabase
 import com.burnoutguard.app.data.CheckInRepository
 import com.burnoutguard.app.data.NurseMapRepository
 import com.burnoutguard.app.data.SettingsRepository
+import com.burnoutguard.app.data.ShiftSleepRepository
 import com.burnoutguard.app.reminders.ReminderScheduler
 import com.burnoutguard.app.updates.AppUpdateController
 import com.burnoutguard.app.updates.TestBuildUpdater
@@ -24,6 +25,7 @@ import kotlinx.coroutines.launch
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 private val Context.nurseMapDataStore: DataStore<Preferences> by preferencesDataStore(name = "nurse_map")
+private val Context.shiftSleepDataStore: DataStore<Preferences> by preferencesDataStore(name = "shift_sleep")
 
 /** Manual dependency injection: one of each long-lived object for the whole app. */
 class AppContainer(context: Context) {
@@ -37,6 +39,8 @@ class AppContainer(context: Context) {
     val settingsRepository: SettingsRepository by lazy { SettingsRepository(appContext.settingsDataStore, AppEdition.defaultProfessionalField) }
     /** Nurse Burnout Guard's burnout map (profile and results). Never written in Burnout Guard. */
     val nurseMapRepository: NurseMapRepository by lazy { NurseMapRepository(appContext.nurseMapDataStore) }
+    /** Nurse Burnout Guard's shift sleep planner (last inputs and reminder switches). Never written in Burnout Guard. */
+    val shiftSleepRepository: ShiftSleepRepository by lazy { ShiftSleepRepository(appContext.shiftSleepDataStore) }
     val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(appContext) }
 
     val subscriptionManager: SubscriptionManager by lazy {

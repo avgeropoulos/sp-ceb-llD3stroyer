@@ -24,6 +24,8 @@ data class AppSettings(
     val reminderHour: Int = 7,
     val reminderMinute: Int = 30,
     val weeklyRecapEnabled: Boolean = false,
+    /** Nurse Burnout Guard: "Skip for now" was chosen on the snapshot intro (docs/NURSE-HOOK.md), so it is not offered again. */
+    val snapshotSkipped: Boolean = false,
 )
 
 class SettingsRepository(
@@ -39,6 +41,7 @@ class SettingsRepository(
         val reminderHour = intPreferencesKey("reminderHour")
         val reminderMinute = intPreferencesKey("reminderMinute")
         val weeklyRecap = booleanPreferencesKey("weeklyRecapEnabled")
+        val snapshotSkipped = booleanPreferencesKey("snapshotSkipped")
     }
 
     val settings: Flow<AppSettings> = store.data
@@ -52,6 +55,7 @@ class SettingsRepository(
                 reminderHour = p[Keys.reminderHour] ?: 7,
                 reminderMinute = p[Keys.reminderMinute] ?: 30,
                 weeklyRecapEnabled = p[Keys.weeklyRecap] ?: false,
+                snapshotSkipped = p[Keys.snapshotSkipped] ?: false,
             )
         }
 
@@ -62,6 +66,7 @@ class SettingsRepository(
     suspend fun setProfessionalField(value: String) = store.edit { it[Keys.field] = value }
     suspend fun setReminderEnabled(value: Boolean) = store.edit { it[Keys.reminderEnabled] = value }
     suspend fun setWeeklyRecapEnabled(value: Boolean) = store.edit { it[Keys.weeklyRecap] = value }
+    suspend fun setSnapshotSkipped(value: Boolean) = store.edit { it[Keys.snapshotSkipped] = value }
 
     suspend fun setReminderTime(hour: Int, minute: Int) = store.edit {
         it[Keys.reminderHour] = hour.coerceIn(0, 23)

@@ -802,4 +802,71 @@
     <string name="helps_see">See what helps</string>
     <string name="helps_library_title">What helps: ranked for you</string>
     <string name="helps_library_body">Ways to lower burnout that the evidence backs, ranked by how much they could help you.</string>
+
+    <!-- Nurse Burnout Guard: the free burnout snapshot (docs/NURSE-HOOK.md, part 1) -->
+    <string name="snapshot_intro_title">See where you stand</string>
+    <string name="snapshot_intro_body">Two minutes: a few questions about your work and how you\'ve been feeling. You\'ll see where your answers sit compared with nurses across the US, and where you could be in 12 weeks. Free, and it stays on your phone.</string>
+    <string name="snapshot_intro_start">Start</string>
+    <string name="snapshot_intro_skip">Skip for now</string>
+    <string name="snapshot_title">Your burnout snapshot</string>
+    <string name="snapshot_heavier">Your work pattern is heavier than about %1$d%% of US nurses\'.</string>
+    <string name="snapshot_lighter">Your work pattern is lighter than about %1$d%% of US nurses\'.</string>
+    <string name="snapshot_proj_title">Where you could be in 12 weeks</string>
+    <string name="snapshot_proj_line">If nothing changes: about %1$d. Practicing 5 days a week: about %2$d by %3$s.</string>
+    <string name="snapshot_helps_title">What helps most for you</string>
+    <string name="snapshot_start_plan">Start my 12-week plan</string>
+    <string name="snapshot_not_now">Not now</string>
+
+    <!-- Nurse Burnout Guard: the personal paywall (docs/NURSE-HOOK.md, part 2) -->
+    <string name="paywall_plan_ready">Your 12-week plan is ready</string>
+    <string name="paywall_plan_summary">Level %1$d now. With your plan, about Level %2$d by %3$s.</string>
+    <string name="paywall_plan_summary_same">Level %1$d now. With your plan, about %2$d of 100 by %3$s, down from %4$d.</string>
+    <string name="paywall_plan_summary_no_change">Level %1$d now. Add practice days to your plan to see where it could take you.</string>
+    <string name="paywall_plan_chart_cd">If nothing changes, about %1$d. With your plan, about %2$d by week 12.</string>
+    <string name="paywall_benefit_plan">Your 12-week plan, with guided sessions that get stronger as you need them</string>
+    <string name="paywall_benefit_shift_sleep">Shift sleep planner: when to sleep, nap and stop caffeine around every shift</string>
+
+    <!-- Nurse Burnout Guard: the shift sleep planner (docs/NURSE-HOOK.md, part 3) -->
+    <string name="sleep_card_title">Plan sleep around your next shift</string>
+    <string name="sleep_card_body">When to stop caffeine, wind down and sleep.</string>
+    <string name="sleep_title">Plan sleep around a shift</string>
+    <string name="sleep_shift">Shift</string>
+    <string name="sleep_kind_day">Day</string>
+    <string name="sleep_kind_evening">Evening</string>
+    <string name="sleep_kind_night">Night</string>
+    <string name="sleep_starts">Starts</string>
+    <string name="sleep_ends">Ends</string>
+    <string name="sleep_next_day">next day</string>
+    <string name="sleep_day_before">the day before</string>
+    <string name="sleep_change_date">Change the start date, %1$s</string>
+    <string name="sleep_change_time">Change the time, %1$s</string>
+    <string name="sleep_commute">Commute</string>
+    <string name="sleep_commute_value">%1$d min commute</string>
+    <string name="sleep_invalid">Shifts of 4 to 16 hours only.</string>
+    <string name="sleep_summary">Sleep %1$s to %2$s. Last caffeine %3$s.</string>
+    <string name="sleep_on_break">On a break</string>
+    <string name="sleep_item_shift_start">Shift starts</string>
+    <string name="sleep_item_nap">Nap on a break, if your unit allows</string>
+    <string name="sleep_item_nap_line">In studies of night workers, a planned nap on shift lowered sleepiness. Expect a few groggy minutes after.</string>
+    <string name="sleep_item_shift_end">Shift ends</string>
+    <string name="sleep_item_sunglasses">Sunglasses on the way home</string>
+    <string name="sleep_item_sunglasses_line">Night shift nurses slept better in the day when they cut morning light on the way home.</string>
+    <string name="sleep_item_drive">Too sleepy to drive? Nap first or get a ride</string>
+    <string name="sleep_item_drive_line">After a run of 12-hour night shifts, nurses drove less safely in a simulator.</string>
+    <string name="sleep_item_caffeine">Last caffeine</string>
+    <string name="sleep_item_caffeine_line">Caffeine even 6 hours before bed disturbed sleep in a study.</string>
+    <string name="sleep_item_wind_down">Start winding down</string>
+    <string name="sleep_item_wind_down_line">Dim the lights and put your phone away.</string>
+    <string name="sleep_item_sleep">Sleep</string>
+    <string name="sleep_item_sleep_line">Aim for at least 7 hours.</string>
+    <string name="sleep_item_wake">Wake up</string>
+    <string name="sleep_remind_caffeine">Remind me when to stop caffeine</string>
+    <string name="sleep_remind_wind_down">Remind me to wind down</string>
+    <string name="sleep_time_passed">That time has passed.</string>
+    <string name="sleep_reminder_failed">Couldn\'t set a reminder. Notifications may be turned off.</string>
+    <string name="sleep_footer">General sleep tips from published research, not medical advice. If you are often too sleepy to function or drive, talk with your doctor.</string>
+    <string name="notification_shift_caffeine_title">Last call for caffeine</string>
+    <string name="notification_shift_caffeine_body">Stopping now protects your sleep after this shift.</string>
+    <string name="notification_shift_wind_down_title">Time to wind down</string>
+    <string name="notification_shift_wind_down_body">Sleep is in 30 minutes. Dim the lights and put your phone away.</string>
 </resources>

@@ -35,6 +35,7 @@ import com.burnoutguard.app.ui.components.AppScreen
 import com.burnoutguard.app.ui.components.BgCard
 import com.burnoutguard.app.ui.components.CardDivider
 import com.burnoutguard.app.ui.components.DecorativeIcon
+import com.burnoutguard.app.ui.components.NavRow
 import com.burnoutguard.app.ui.components.SecondaryText
 import com.burnoutguard.app.ui.components.SectionTitle
 import com.burnoutguard.app.ui.components.WellnessDisclaimer
@@ -73,6 +74,8 @@ fun LibraryScreen(
     onOpenResearch: (() -> Unit)? = null,
     /** Nurse Burnout Guard: "What helps: ranked for you", the first row of the nurse section. */
     onOpenWhatHelps: (() -> Unit)? = null,
+    /** Nurse Burnout Guard: "Plan sleep around your next shift", in the "Shifts and staffing" card. */
+    onOpenShiftSleep: (() -> Unit)? = null,
 ) {
     val context = EvidenceLibrary.tagged("context")
     AppScreen(title = stringResource(R.string.tab_library)) {
@@ -88,6 +91,10 @@ fun LibraryScreen(
                         color = Burnout.colors.accent,
                     )
                     EvidenceList(entries, onOpenSource)
+                    if (topic == EvidenceTopic.SHIFTS && onOpenShiftSleep != null) {
+                        CardDivider()
+                        NavRow(stringResource(R.string.sleep_card_title), onOpenShiftSleep, color = Burnout.colors.accent)
+                    }
                 }
             }
         }

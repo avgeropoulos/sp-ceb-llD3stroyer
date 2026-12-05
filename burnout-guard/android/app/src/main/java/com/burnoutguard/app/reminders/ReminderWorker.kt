@@ -38,6 +38,9 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 scheduler.scheduleWeeklyRecap(ExistingWorkPolicy.APPEND_OR_REPLACE)
             }
             ReminderKind.LUNCH, ReminderKind.BREAK -> if (late <= MAX_LATE) Notifications.post(applicationContext, kind)
+            // The shift sleep planner's reminders are about one moment; long after it they would mislead.
+            ReminderKind.SHIFT_CAFFEINE, ReminderKind.SHIFT_WIND_DOWN ->
+                if (late <= MAX_LATE_PLANNER) Notifications.post(applicationContext, kind)
             ReminderKind.TRIAL_ENDING -> {
                 // Only while the trial can still be cancelled.
                 if (late <= Duration.ofDays(2)) Notifications.post(applicationContext, kind)
@@ -50,5 +53,6 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         const val KEY_KIND = "kind"
         const val KEY_TARGET = "target"
         private val MAX_LATE: Duration = Duration.ofHours(3)
+        private val MAX_LATE_PLANNER: Duration = Duration.ofMinutes(30)
     }
 }

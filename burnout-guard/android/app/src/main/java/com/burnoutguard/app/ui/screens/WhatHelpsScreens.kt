@@ -385,6 +385,27 @@ private fun AlsoShowedPromise(model: NurseMapModel, onOpenSession: (String) -> U
     }
 }
 
+/**
+ * The top [count] rows of "What helps" as on the Today card (name, bar, points and
+ * evidence) with the plain reason under each. Used by the burnout snapshot.
+ */
+@Composable
+internal fun WhatHelpsTopRows(record: NurseMapRecord, count: Int, model: NurseMapModel = NurseMapModel.bundled) {
+    val profile = record.profile.takeIf { record.latest != null }
+    val items = remember(profile, model) { WhatHelps.rank(profile, model).take(count) }
+    if (items.isEmpty()) return
+    val scale = items.maxOf { it.points }.coerceAtLeast(1.0)
+    items.forEachIndexed { index, item ->
+        if (index > 0) CardDivider()
+        Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(helpName(item), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+            HelpBar(item.copy(low = item.points, high = item.points), scale, top = index == 0)
+            HelpPointsLine(pointsText(item), null, item.evidence)
+            Text(stringResource(helpWhy(item.id)), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
 // The card on Today
 // ---------------------------------------------------------------------------------------------

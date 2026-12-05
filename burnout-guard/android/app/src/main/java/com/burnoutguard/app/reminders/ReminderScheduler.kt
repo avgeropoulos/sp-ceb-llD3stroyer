@@ -17,7 +17,14 @@ enum class ReminderKind(val workName: String, val notificationId: Int) {
     TRIAL_ENDING("trial-ending", 4),
     /** Nurse Burnout Guard: "Remind me in 4 hours" on a break nudge. */
     BREAK("break-reminder", 5),
+    /** Nurse Burnout Guard's shift sleep planner: "Last call for caffeine". */
+    SHIFT_CAFFEINE("shift-sleep-caffeine", 6),
+    /** Nurse Burnout Guard's shift sleep planner: "Time to wind down". */
+    SHIFT_WIND_DOWN("shift-sleep-wind-down", 7),
 }
+
+/** What happened when a shift sleep planner reminder was asked for. */
+enum class PlannerReminderResult { SET, PASSED, NOTIFICATIONS_OFF }
 
 /**
  * Schedules the app's local reminders with WorkManager. Each repeating
@@ -68,6 +75,29 @@ class ReminderScheduler(
         enqueue(ReminderKind.BREAK, now, target, ExistingWorkPolicy.REPLACE)
         return target
     }
+
+    /**
+     * Nurse Burnout Guard's shift sleep planner: one reminder at [target]. It replaces any
+     * earlier one of the same [kind] ([ReminderKind.SHIFT_CAFFEINE] or
+     * [ReminderKind.SHIFT_WIND_DOWN]). Nothing is scheduled when [target] has passed or
+     * notifications aren't allowed (any earlier one of the kind is cancelled then too).
+     */
+    fun scheduleShiftReminder(kind: ReminderKind, target: ZonedDateTime): PlannerReminderResult {
+        require(kind == ReminderKind.SHIFT_CAFFEINE || kind == ReminderKind.SHIFT_WIND_DOWN) { "not a planner reminder" }
+        val now = now()
+        if (!target.isAfter(now)) {
+            cancelShiftReminder(kind)
+            return PlannerReminderResult.PASSED
+        }
+        if (!canPostNotifications()) {
+            cancelShiftReminder(kind)
+            return PlannerReminderResult.NOTIFICATIONS_OFF
+        }
+        enqueue(kind, now, target, ExistingWorkPolicy.REPLACE)
+        return PlannerReminderResult.SET
+    }
+
+    fun cancelShiftReminder(kind: ReminderKind) = workManager.cancelUniqueWork(kind.workName)
 
     fun scheduleWeeklyRecap(policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
         val now = now()

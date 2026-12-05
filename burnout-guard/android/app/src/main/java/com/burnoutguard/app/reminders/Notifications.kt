@@ -91,6 +91,8 @@ object Notifications {
             ReminderKind.WEEKLY_RECAP -> R.string.notification_recap_title to R.string.notification_recap_body
             ReminderKind.TRIAL_ENDING -> R.string.notification_trial_title to R.string.notification_trial_body
             ReminderKind.BREAK -> R.string.notification_break_title to R.string.notification_break_body
+            ReminderKind.SHIFT_CAFFEINE -> R.string.notification_shift_caffeine_title to R.string.notification_shift_caffeine_body
+            ReminderKind.SHIFT_WIND_DOWN -> R.string.notification_shift_wind_down_title to R.string.notification_shift_wind_down_body
         }
         val open = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP

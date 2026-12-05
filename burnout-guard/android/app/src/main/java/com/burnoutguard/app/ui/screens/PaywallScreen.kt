@@ -3,7 +3,12 @@ package com.burnoutguard.app.ui.screens
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -45,7 +50,16 @@ import com.burnoutguard.app.ui.components.LinkButton
 import com.burnoutguard.app.ui.components.PrimaryButton
 import com.burnoutguard.app.ui.components.SecondaryText
 import com.burnoutguard.app.ui.components.WellnessDisclaimer
+import com.burnoutguard.app.ui.components.BgCard
+import com.burnoutguard.app.ui.components.CardDivider
+import com.burnoutguard.app.ui.components.SectionTitle
+import com.burnoutguard.app.ui.shortDate
 import com.burnoutguard.app.ui.theme.Burnout
+import com.burnoutguard.core.DayKey
+import com.burnoutguard.core.NurseMap
+import com.burnoutguard.core.NurseMapProjection
+import com.burnoutguard.core.NurseMapRecord
+import com.burnoutguard.core.ProjectionScenarioId
 
 // Shown only until Google Play's prices load. Nurse Burnout Guard has its own prices
 // (docs/PRODUCT-nurse.md "Nurse pricing on the paywall").
@@ -71,7 +85,16 @@ fun PaywallScreen(
     onDebugBypass: () -> Unit,
     onDismissError: () -> Unit,
     onBack: (() -> Unit)? = null,
+    /**
+     * Nurse Burnout Guard: the burnout map, for the personal header ("Your 12-week plan
+     * is ready", docs/NURSE-HOOK.md part 2) once there is a result. Ignored in Burnout Guard.
+     */
+    nurseMap: NurseMapRecord = NurseMapRecord(),
+    /** The day the plan's 12 weeks count from. */
+    today: DayKey = DayKey.today(),
 ) {
+    val nurse = AppEdition.isNurse
+    val projection = if (nurse) nurseMap.planProjection() else null
     var selectedId by rememberSaveable { mutableStateOf(SubscriptionManager.YEARLY) }
     val yearly = plans.firstOrNull { it.basePlanId == SubscriptionManager.YEARLY }
     val monthly = plans.firstOrNull { it.basePlanId == SubscriptionManager.MONTHLY }
@@ -81,14 +104,21 @@ fun PaywallScreen(
 
     AppScreen(title = null, onBack = onBack) {
         DecorativeIcon(R.drawable.ic_shield, Modifier.padding(top = 24.dp).size(44.dp))
-        Text(
-            stringResource(if (trial) R.string.paywall_title_trial else R.string.paywall_title),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.semantics { heading() },
-        )
+        if (projection != null) {
+            PersonalHeader(nurseMap, projection, today)
+        } else {
+            Text(
+                stringResource(if (trial) R.string.paywall_title_trial else R.string.paywall_title),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Nurse Burnout Guard leads with the plan (once there is one) and the shift sleep planner.
+            if (projection != null) Benefit(R.drawable.ic_sparkle, R.string.paywall_benefit_plan)
+            if (nurse) Benefit(R.drawable.ic_moon, R.string.paywall_benefit_shift_sleep)
             Benefit(R.drawable.ic_today, R.string.paywall_benefit_checkin)
             Benefit(R.drawable.ic_trends, R.string.paywall_benefit_trends)
             Benefit(R.drawable.ic_sparkle, R.string.paywall_benefit_nudge)
@@ -123,6 +153,16 @@ fun PaywallScreen(
             }
         }
 
+        // With the personal header, the trial or subscribe title sits just above the button.
+        if (projection != null) {
+            Text(
+                stringResource(if (trial) R.string.paywall_title_trial else R.string.paywall_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         PrimaryButton(
             text = "",
             onClick = { if (selected != null) onPurchase(selected.basePlanId) else onReload() },
@@ -190,6 +230,72 @@ private fun yearlyNote(plans: List<Plan>, monthly: Plan?, yearly: Plan?): String
     }
     // A yearly plan that costs as much as 12 months, or more, saves nothing worth a note.
     return savings?.takeIf { it > 0 }?.let { stringResource(R.string.paywall_save_percent_nurse, it) }
+}
+
+/**
+ * "Your 12-week plan is ready": a small chart of the none and plan lines, where the plan
+ * leads by the 12th week, and the plan's first three steps.
+ */
+@Composable
+private fun PersonalHeader(record: NurseMapRecord, projection: NurseMapProjection, today: DayKey) {
+    Text(
+        stringResource(R.string.paywall_plan_ready),
+        style = MaterialTheme.typography.headlineMedium,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.semantics { heading() },
+    )
+    val start = projection.startLevel
+    val end = projection.plan.endLevel
+    val date = today.adding(PLAN_DAYS).shortDate()
+    val s0 = NurseMap.rounded(projection.startScore)
+    val plan12 = NurseMap.rounded(projection.plan.endScore)
+    BgCard(spacing = 10) {
+        ProjectionChart(
+            projection,
+            Modifier.fillMaxWidth(),
+            lines = setOf(ProjectionScenarioId.NONE, ProjectionScenarioId.PLAN),
+            bands = false,
+            height = 140.dp,
+            description = stringResource(R.string.paywall_plan_chart_cd, s0, plan12),
+        )
+        Text(
+            if (end == start && plan12 >= s0) {
+                stringResource(R.string.paywall_plan_summary_no_change, start.number)
+            } else if (end == start) {
+                stringResource(R.string.paywall_plan_summary_same, start.number, plan12, date, s0)
+            } else {
+                stringResource(R.string.paywall_plan_summary, start.number, end.number, date)
+            },
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+    val steps = record.latest?.let { NurseMap.plan(it.level).take(3) }.orEmpty()
+    if (steps.isNotEmpty()) {
+        SectionTitle(stringResource(R.string.map_plan_title))
+        BgCard(spacing = 0) {
+            steps.forEachIndexed { index, step ->
+                if (index > 0) CardDivider()
+                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Top) {
+                    Box(
+                        Modifier
+                            .defaultMinSize(28.dp, 28.dp)
+                            .background(Burnout.colors.accent.copy(alpha = 0.14f), CircleShape)
+                            .padding(horizontal = 6.dp)
+                            .clearAndSetSemantics {},
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("${index + 1}", style = MaterialTheme.typography.labelLarge, color = Burnout.colors.accent, fontWeight = FontWeight.SemiBold)
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(step.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                        SecondaryText(step.line, small = true)
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable

@@ -92,6 +92,12 @@ import com.burnoutguard.app.ui.screens.TalkToSomeoneScreen
 import com.burnoutguard.app.ui.screens.UnwindPickerScreen
 import com.burnoutguard.app.ui.screens.WhatHelpsScreen
 import com.burnoutguard.core.CheckIn
+import com.burnoutguard.core.DayKey
+import com.burnoutguard.core.NurseMapRecord
+import com.burnoutguard.core.NurseMapResult
+import com.burnoutguard.app.ui.screens.ShiftSleepScreen
+import com.burnoutguard.app.ui.screens.SnapshotIntroScreen
+import com.burnoutguard.app.ui.screens.SnapshotScreen
 import com.burnoutguard.core.GuidedSessions
 import com.burnoutguard.core.PlanStep
 import com.burnoutguard.core.WhatIfKind
@@ -124,6 +130,9 @@ object Routes {
     const val MAP_UNWIND = "map/unwind"
     const val MAP_SESSION = "map/session/{id}"
     const val MAP_HELPS = "map/helps"
+
+    // Nurse Burnout Guard's shift sleep planner (docs/NURSE-HOOK.md part 3).
+    const val SHIFT_SLEEP = "shift-sleep"
 
     fun mapSession(id: String) = "map/session/$id"
 
@@ -197,6 +206,11 @@ private fun AppRoot(
     val hasAccess by subscriptions.hasAccess.collectAsStateWithLifecycle()
     val isLoading by subscriptions.isLoading.collectAsStateWithLifecycle()
     val grace by viewModel.firstCheckInGrace.collectAsStateWithLifecycle()
+    val nurseMap by viewModel.loadedNurseMap.collectAsStateWithLifecycle()
+    val today by viewModel.today.collectAsStateWithLifecycle()
+    // Nurse Burnout Guard's free snapshot (docs/NURSE-HOOK.md part 1): which page, while it is on screen.
+    var snapshotStep by rememberSaveable { mutableStateOf<String?>(null) }
+    val map = nurseMap
     when {
         saved == null || loaded == null -> Loading()
         !saved.hasOnboarded -> OnboardingScreen { wants, allowed, hour, minute ->
@@ -204,10 +218,70 @@ private fun AppRoot(
         }
         isLoading -> Loading()
         hasAccess || grace -> MainTabs(viewModel, subscriptions, contentUpdater, appUpdates, openRequests, onOpenHandled, firstSession = !hasAccess)
+        AppEdition.isNurse && map == null -> Loading()
+        // No access and no map result yet: the snapshot intro, once.
+        AppEdition.isNurse && map != null && snapshotStep != SnapshotStep.DONE &&
+            (snapshotStep != null || (map.latest == null && !saved.snapshotSkipped)) ->
+            NurseSnapshot(viewModel, subscriptions, map, today, snapshotStep) { snapshotStep = it }
         loaded.isEmpty() -> CheckInFlowScreen(existing = null, canCancel = false, onCancel = {}) { answers ->
             viewModel.save(answers, firstCheckIn = true)
         }
-        else -> Paywall(subscriptions, onBack = null)
+        else -> Paywall(subscriptions, onBack = null, nurseMap = map ?: NurseMapRecord(), today = today)
+    }
+}
+
+/** The snapshot's pages (null is the intro). */
+private object SnapshotStep {
+    const val QUESTIONS = "questions"
+    const val RESULT = "result"
+    const val PAYWALL = "paywall"
+    /** Skipped, or "Not now": on to the first check-in. */
+    const val DONE = "done"
+}
+
+/**
+ * Intro, then the map's question pages, then "Your burnout snapshot". "Start my 12-week
+ * plan" goes to the personal paywall; "Not now" and "Skip for now" go on to the first
+ * check-in. The answers are saved as an ordinary map result.
+ */
+@Composable
+private fun NurseSnapshot(
+    viewModel: AppViewModel,
+    subscriptions: SubscriptionManager,
+    saved: NurseMapRecord,
+    today: DayKey,
+    step: String?,
+    onStep: (String?) -> Unit,
+) {
+    // The result as just answered, so the snapshot never waits for the save.
+    var answered by rememberSaveable { mutableStateOf<String?>(null) }
+    val record = saved.takeIf { it.latest != null } ?: NurseMapRecord.decode(answered)
+    when (step) {
+        null -> SnapshotIntroScreen(
+            onStart = { onStep(SnapshotStep.QUESTIONS) },
+            onSkip = {
+                viewModel.skipSnapshot()
+                onStep(SnapshotStep.DONE)
+            },
+        )
+        SnapshotStep.QUESTIONS -> BurnoutMapQuestionsScreen(
+            initial = saved.profile,
+            onCancel = { onStep(null) },
+            onDone = { profile, answers, comparison ->
+                val e = viewModel.saveNurseMap(profile, answers, comparison)
+                answered = NurseMapRecord().adding(
+                    profile, NurseMapResult(today, e.cbiScore, e.likelihood, e.percentile, e.level, comparison),
+                ).encode()
+                onStep(SnapshotStep.RESULT)
+            },
+        )
+        SnapshotStep.RESULT -> SnapshotScreen(
+            record = record,
+            today = today,
+            onStartPlan = { onStep(SnapshotStep.PAYWALL) },
+            onNotNow = { onStep(SnapshotStep.DONE) },
+        )
+        else -> Paywall(subscriptions, onBack = null, nurseMap = record, today = today)
     }
 }
 
@@ -233,7 +307,12 @@ private fun Loading() {
 }
 
 @Composable
-private fun Paywall(subscriptions: SubscriptionManager, onBack: (() -> Unit)?) {
+private fun Paywall(
+    subscriptions: SubscriptionManager,
+    onBack: (() -> Unit)?,
+    nurseMap: NurseMapRecord = NurseMapRecord(),
+    today: DayKey = DayKey.today(),
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val plans by subscriptions.plans.collectAsStateWithLifecycle()
@@ -252,6 +331,8 @@ private fun Paywall(subscriptions: SubscriptionManager, onBack: (() -> Unit)?) {
         onDebugBypass = { subscriptions.setDebugBypass(true) },
         onDismissError = subscriptions::clearError,
         onBack = onBack,
+        nurseMap = nurseMap,
+        today = today,
     )
 }
 
@@ -359,6 +440,7 @@ private fun MainTabs(
                     onRetakeBurnoutMap = { nav.navigate(Routes.MAP_QUESTIONS) },
                     onOpenResearch = { nav.navigate(Routes.MAP_RESEARCH) },
                     onOpenWhatHelps = { nav.navigate(Routes.MAP_HELPS) },
+                    onOpenShiftSleep = { nav.navigate(Routes.SHIFT_SLEEP) },
                 )
             }
             // Nurse Burnout Guard's Unwind games (docs/PRODUCT-nurse.md). Burnout Guard has no such screens.
@@ -373,6 +455,20 @@ private fun MainTabs(
                     )
                 }
                 burnoutMapRoutes(nav, viewModel)
+                composable(Routes.SHIFT_SLEEP) {
+                    val stored by viewModel.shiftSleep.collectAsStateWithLifecycle()
+                    val checkIns by viewModel.checkIns.collectAsStateWithLifecycle()
+                    stored?.let { shiftSleep ->
+                        ShiftSleepScreen(
+                            saved = shiftSleep.settings,
+                            // Oldest first, so the last one is the latest.
+                            latestShift = checkIns.lastOrNull()?.shift,
+                            onChange = { viewModel.saveShiftSleep(it) },
+                            onOpenSource = { nav.navigate(Routes.sources(it)) },
+                            onBack = { nav.popBackStack() },
+                        )
+                    }
+                }
             }
             composable(Routes.CHECK_IN) {
                 val existing by viewModel.todaysCheckIn.collectAsStateWithLifecycle()
@@ -436,6 +532,7 @@ private fun MainTabs(
                     onOpenSource = { nav.navigate(Routes.sources(it)) },
                     onOpenResearch = if (AppEdition.isNurse) ({ nav.navigate(Routes.MAP_RESEARCH) }) else null,
                     onOpenWhatHelps = if (AppEdition.isNurse) ({ nav.navigate(Routes.MAP_HELPS) }) else null,
+                    onOpenShiftSleep = if (AppEdition.isNurse) ({ nav.navigate(Routes.SHIFT_SLEEP) }) else null,
                 )
             }
             composable(Routes.ARTICLE, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
