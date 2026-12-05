@@ -111,6 +111,35 @@ func _layout() -> void:
 			buttons["blastoff"] = [Vector2(s.x * 0.5, s.y - 120 * u), 78 * u]
 	if game and game.identity:   # TEAM UP! (play) and the TEAM PLAZA button (home)
 		game.identity.layout_buttons(self, s, u)
+	# keep the buttons clear of the front camera / notch and rounded corners
+	if pad != Rect2():
+		for k in buttons:
+			var c: Vector2 = buttons[k][0]
+			c.x += pad.position.x if c.x < s.x * 0.5 else -pad.size.x
+			c.y += pad.position.y if c.y < s.y * 0.5 else -pad.size.y
+			buttons[k] = [c, buttons[k][1]]
+
+
+## The screen's safe area as insets (left/top in position, right/bottom in size), in HUD units:
+## the part a front camera hole, notch or rounded corners cover. Zero on a computer.
+var pad := Rect2()
+
+
+func _update_pad() -> void:
+	pad = Rect2()
+	if not OS.has_feature("mobile"):
+		return
+	var win := Vector2(DisplayServer.window_get_size())
+	var safe := Rect2(DisplayServer.get_display_safe_area())
+	if win.x < 1 or safe.size.x < 1:
+		return
+	var k := size / win
+	var corner := 0.02 * minf(win.x, win.y)   # rounded corners
+	var l := maxf(safe.position.x, corner)
+	var t := safe.position.y
+	var r := maxf(win.x - safe.end.x, corner)
+	var b := maxf(win.y - safe.end.y, 0.0)
+	pad = Rect2(l * k.x, t * k.y, r * k.x, b * k.y)
 
 
 func button_at(p: Vector2) -> String:
@@ -249,6 +278,7 @@ func _process(dt: float) -> void:
 		hold_pos = Vector2(-1, -1)
 	title_t += dt
 	size = get_viewport_rect().size
+	_update_pad()
 	_layout()
 	for k in press_t.keys():
 		press_t[k] += dt
@@ -409,7 +439,7 @@ func _draw_mecha_ask() -> void:
 
 
 func _draw_hud() -> void:
-	var x := 22.0
+	var x := 22.0 + pad.position.x   # clear of a camera hole on the left
 	for i in game.MAX_HEARTS:
 		var hr := Rect2(x + i * 46, 14, 50, 50)
 		if heart_shake > 0:   # ouch: the hearts wobble

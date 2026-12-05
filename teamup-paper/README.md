@@ -514,6 +514,11 @@ shouts "!" and dives where you stood: stomp him 3 times for **+20 coins and a fu
 Run far away and he gives up. Code: `main.gd` `_ambush_step`, `foes.gd` `_kragjr_ambush` (`Foe.ambush`, not
 `is_boss`, so the castle fight still waits). Test: `tests/ambush_check.gd`.
 
+### Front cameras and rounded corners
+
+On phones and tablets the HUD reads the screen's safe area (`hud.gd` `_update_pad`: `get_display_safe_area` plus a
+little for rounded corners) and moves the touch buttons and the hearts panel in from a camera hole or notch.
+
 ### RAINBOW ROAD: easier
 
 The road is wider (`KartRace.W` 13), the other karts are a little slower, and **rainbow bumpers** (`BUMPERS`) bounce
