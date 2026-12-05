@@ -30,7 +30,7 @@ struct BurnoutMapPlot: View {
                 .font(.headline)
                 .foregroundStyle(Theme.text)
             MeaningLine(text: meaning)
-            MapPlotFigure(points: points, dotColor: evaluation.level.color)
+            MapPlotFigure(points: points, dotColor: evaluation.level.color, showsQuadrants: true)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(summary)
                 .accessibilityAddTraits(.isImage)
@@ -54,7 +54,7 @@ struct SnapshotMapPlot: View {
     }
 
     var body: some View {
-        MapPlotFigure(points: [point], dotColor: evaluation.level.color)
+        MapPlotFigure(points: [point], dotColor: evaluation.level.color, showsQuadrants: false)
             .frame(maxWidth: 300)
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
@@ -68,28 +68,36 @@ struct MapPoint: Equatable {
     let y: Double
 }
 
-/// The axis titles and the square plot.
+/// The axis titles and the square plot. Always square: as wide as the space allows, but
+/// never wider than 420 points, and centred, so it never stretches in landscape
+/// (docs/NURSE-NAV.md §6).
 private struct MapPlotFigure: View {
     let points: [MapPoint]
     let dotColor: Color
+    /// The four corner labels of the full map.
+    let showsQuadrants: Bool
+
+    private var maxSide: CGFloat { CGFloat(NurseLayout.mapMaxSide) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("How burned out you feel")
+            Text(NurseLayout.mapUpTitle)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Theme.secondaryText)
             MapCanvas(points: points,
                       median: NurseMapModel.bundled.medianLikelihood * 100,
                       upperQuartile: NurseMapModel.bundled.upperQuartileLikelihood * 100,
-                      dotColor: dotColor)
+                      dotColor: dotColor,
+                      showsQuadrants: showsQuadrants)
                 .aspectRatio(1, contentMode: .fit)
-                .frame(maxWidth: .infinity)
-            Text("How hard your work pattern is, compared with US nurses")
+            Text(NurseLayout.mapAcrossTitle)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Theme.secondaryText)
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
+        .frame(maxWidth: maxSide)
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -124,13 +132,20 @@ private struct MapCanvas: View {
     let median: Double
     let upperQuartile: Double
     let dotColor: Color
+    let showsQuadrants: Bool
 
     var body: some View {
         Canvas { context, size in
             let painter = MapPainter(size: size)
             painter.drawBands(in: &context)
             painter.drawStrip(in: &context, from: upperQuartile)
-            painter.drawMedian(in: &context, at: median)
+            if showsQuadrants {
+                painter.drawMedianLine(in: &context, at: median)
+                painter.drawMedianLabelAlongLine(in: &context, at: median)
+                painter.drawQuadrantLabels(in: &context, median: median)
+            } else {
+                painter.drawMedian(in: &context, at: median)
+            }
             painter.drawTicks(in: &context)
             painter.drawTrail(in: &context, points: points)
             painter.drawDot(in: &context, point: points.last, color: dotColor)
@@ -180,13 +195,47 @@ struct MapPainter {
     }
 
     func drawMedian(in context: inout GraphicsContext, at x: Double) {
+        drawMedianLine(in: &context, at: x)
+        let label = Text("US median").font(.caption2).foregroundStyle(Color.secondary)
+        context.draw(label, at: CGPoint(x: xPos(x) - 4, y: top + plotHeight - 4), anchor: .bottomTrailing)
+    }
+
+    func drawMedianLine(in context: inout GraphicsContext, at x: Double) {
         var path = Path()
         path.move(to: CGPoint(x: xPos(x), y: top))
         path.addLine(to: CGPoint(x: xPos(x), y: top + plotHeight))
         let style = StrokeStyle(lineWidth: 1.5, dash: [5, 4])
         context.stroke(path, with: .color(Color.primary.opacity(0.6)), style: style)
+    }
+
+    /// "US median" written up along the line, halfway up, so the corners stay free.
+    func drawMedianLabelAlongLine(in context: inout GraphicsContext, at x: Double) {
+        var turned: GraphicsContext = context
+        turned.translateBy(x: xPos(x) + 3, y: top + plotHeight / 2)
+        turned.rotate(by: .degrees(-90))
         let label = Text("US median").font(.caption2).foregroundStyle(Color.secondary)
-        context.draw(label, at: CGPoint(x: xPos(x) - 4, y: top + plotHeight - 4), anchor: .bottomTrailing)
+        turned.draw(label, at: .zero, anchor: .top)
+    }
+
+    /// The four corner labels, each kept on its own side of the US median line.
+    /// The top two sit below the "Heavy" band name.
+    func drawQuadrantLabels(in context: inout GraphicsContext, median: Double) {
+        for quadrant in NurseLayout.Quadrant.allCases {
+            drawQuadrantLabel(in: &context, quadrant: quadrant, split: xPos(median))
+        }
+    }
+
+    private func drawQuadrantLabel(in context: inout GraphicsContext, quadrant: NurseLayout.Quadrant, split: CGFloat) {
+        let inset: CGFloat = 6
+        let minX: CGFloat = quadrant.isRight ? split + inset : left + inset
+        let maxX: CGFloat = quadrant.isRight ? left + plotWidth - inset : split - inset
+        let width: CGFloat = max(maxX - minX, 24)
+        let text = Text(quadrant.label).font(.caption2.weight(.semibold)).foregroundStyle(Color.secondary)
+        let resolved: GraphicsContext.ResolvedText = context.resolve(text)
+        let size: CGSize = resolved.measure(in: CGSize(width: width, height: plotHeight / 2))
+        let x: CGFloat = quadrant.isRight ? maxX - size.width : minX
+        let y: CGFloat = quadrant.isTop ? top + 22 : top + plotHeight - 4 - size.height
+        context.draw(resolved, in: CGRect(x: x, y: y, width: size.width, height: size.height))
     }
 
     func drawTicks(in context: inout GraphicsContext) {

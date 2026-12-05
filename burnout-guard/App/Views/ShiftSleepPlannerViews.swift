@@ -7,61 +7,6 @@ import SwiftUI
 
 // MARK: - Entry points
 
-/// Today: under the burnout map cards. Without access it opens the paywall.
-struct ShiftSleepHomeCard: View {
-    @Environment(SubscriptionManager.self) private var subscriptions
-    @State private var showingPaywall = false
-
-    var body: some View {
-        Group {
-            if subscriptions.hasAccess {
-                NavigationLink {
-                    ShiftSleepPlannerView()
-                } label: {
-                    ShiftSleepCardLabel()
-                }
-            } else {
-                Button {
-                    showingPaywall = true
-                } label: {
-                    ShiftSleepCardLabel()
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .card()
-        .sheet(isPresented: $showingPaywall) {
-            PaywallView()
-        }
-        .onChange(of: subscriptions.hasAccess) { _, hasAccess in
-            if hasAccess { showingPaywall = false }
-        }
-    }
-}
-
-private struct ShiftSleepCardLabel: View {
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "bed.double")
-                .font(.title2)
-                .foregroundStyle(Theme.accent)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(ShiftSleepPlanner.title)
-                    .font(.headline)
-                    .foregroundStyle(Theme.text)
-                Text(ShiftSleepPlanner.cardLine)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.secondaryText)
-            }
-            .multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
-    }
-}
-
 /// Library: a row under "Shifts and staffing".
 struct ShiftSleepLibraryRow: View {
     var body: some View {
@@ -77,6 +22,20 @@ struct ShiftSleepLibraryRow: View {
 // MARK: - The screen
 
 struct ShiftSleepPlannerView: View {
+    var body: some View {
+        ScrollView {
+            ShiftSleepPlannerSections()
+                .padding(20)
+        }
+        .screenBackground()
+        .navigationTitle("Plan sleep around a shift")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The planner without its screen: inputs, summary, timeline, reminders and footer.
+/// Shown on ShiftSleepPlannerView and, in the nurse app, inline on the Sleep tab.
+struct ShiftSleepPlannerSections: View {
     @Environment(AppModel.self) private var model
     @State private var inputs: ShiftSleepInputs = ShiftSleepInputs.defaults(lastShift: nil, now: Date())
     @State private var loaded = false
@@ -85,28 +44,22 @@ struct ShiftSleepPlannerView: View {
     private var plan: ShiftSleepPlan? { ShiftSleepPlanner.plan(inputs) }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                ShiftSleepInputsCard(inputs: $inputs)
-                if let plan {
-                    ShiftSleepResult(plan: plan, startDay: inputs.start)
-                    ShiftSleepRemindersCard(inputs: $inputs, status: reminderStatus)
-                } else {
-                    Text(ShiftSleepPlanner.invalidLengthMessage)
-                        .font(.headline)
-                        .foregroundStyle(Theme.warm)
-                        .card()
-                }
-                Text(ShiftSleepPlanner.footer)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondaryText)
-                WellnessDisclaimer()
+        VStack(alignment: .leading, spacing: 16) {
+            ShiftSleepInputsCard(inputs: $inputs)
+            if let plan {
+                ShiftSleepResult(plan: plan, startDay: inputs.start)
+                ShiftSleepRemindersCard(inputs: $inputs, status: reminderStatus)
+            } else {
+                Text(ShiftSleepPlanner.invalidLengthMessage)
+                    .font(.headline)
+                    .foregroundStyle(Theme.warm)
+                    .card()
             }
-            .padding(20)
+            Text(ShiftSleepPlanner.footer)
+                .font(.footnote)
+                .foregroundStyle(Theme.secondaryText)
+            WellnessDisclaimer()
         }
-        .screenBackground()
-        .navigationTitle("Plan sleep around a shift")
-        .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: load)
         .onChange(of: inputs) { _, next in
             model.saveShiftSleep(next)

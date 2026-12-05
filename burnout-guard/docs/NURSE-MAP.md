@@ -184,6 +184,10 @@ later move into the content pack.
 
 ## 5. Screens (nurse app)
 
+Layout and entry points are now set by docs/NURSE-NAV.md (the My plan tab, the "Where you
+are" card, the square map with quadrant labels and its axis titles). Where this section
+disagrees with it, NURSE-NAV.md wins.
+
 1. **Entry points**: a card on Today below the Unwind card, "Where am I on the burnout map?"
    with the MAP illustration, and a row in Trends ("Burnout map").
 2. **Questions**: two short pages. "About your work" (profile, prefilled from last time; each

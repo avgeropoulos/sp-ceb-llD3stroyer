@@ -134,8 +134,75 @@ private struct ProtectBreakRow: View {
     }
 }
 
+/// "Start" on Today's "Your next step": opens a plan step exactly as its row in the plan does.
+struct PlanStepStartButton: View {
+    let step: NurseMapPlanStep
+
+    @State private var session: GuidedSessionChoice?
+    @State private var showingUnwind = false
+    @State private var showingBreathing = false
+    @State private var breakStatus: String?
+
+    init(step: NurseMapPlanStep) {
+        self.step = step
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            startControl
+            if let breakStatus {
+                Text(breakStatus)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.accent)
+            }
+        }
+        .fullScreenCover(item: $session) { choice in
+            GuidedSessionView(session: choice.session)
+        }
+        .sheet(isPresented: $showingUnwind) {
+            UnwindSheet()
+        }
+        .sheet(isPresented: $showingBreathing) {
+            BreathingView()
+        }
+    }
+
+    @ViewBuilder
+    private var startControl: some View {
+        switch step {
+        case .planRecovery:
+            NavigationLink("Start") { PlanRecoveryView() }
+                .buttonStyle(PrimaryButtonStyle())
+        case .talkToSomeone:
+            NavigationLink("Start") { TalkToSomeoneView() }
+                .buttonStyle(PrimaryButtonStyle())
+        default:
+            Button("Start", action: open)
+                .buttonStyle(PrimaryButtonStyle())
+        }
+    }
+
+    private func open() {
+        switch step {
+        case .unwind: showingUnwind = true
+        case .breathing1: showingBreathing = true
+        case .protectBreaks: Task { await scheduleBreak() }
+        default:
+            if let guided = step.guidedSession { session = GuidedSessionChoice(session: guided) }
+        }
+    }
+
+    private func scheduleBreak() async {
+        if let when = await ReminderScheduler.scheduleBreakReminder() {
+            breakStatus = "Reminder set for \(when.formatted(date: .omitted, time: .shortened))."
+        } else {
+            breakStatus = "Couldn't set a reminder. Notifications may be turned off."
+        }
+    }
+}
+
 /// The three Unwind games in a sheet.
-private struct UnwindSheet: View {
+struct UnwindSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {

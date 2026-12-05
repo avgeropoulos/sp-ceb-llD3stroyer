@@ -22,111 +22,127 @@ struct SettingsView: View {
         return "\(stored) stored only on this phone, in a file that is encrypted while the phone is locked and left out of iCloud backups. The app downloads updates to its research and articles. It never sends your check-ins or anything about you."
     }
 
+    /// Nurse app: Settings is pushed from a header's gear, inside that tab's navigation stack.
+    private let pushed: Bool
+
+    init(pushed: Bool = false) {
+        self.pushed = pushed
+    }
+
     var body: some View {
+        if pushed {
+            settingsForm
+                .toolbar(.visible, for: .navigationBar)
+        } else {
+            NavigationStack {
+                settingsForm
+            }
+        }
+    }
+
+    private var settingsForm: some View {
         @Bindable var model = model
-        NavigationStack {
-            Form {
-                Section("Morning reminder") {
-                    Toggle("Daily reminder", isOn: $model.reminderEnabled)
-                    if model.reminderEnabled {
-                        DatePicker("Time", selection: $model.reminderTime, displayedComponents: .hourAndMinute)
-                    }
-                    Toggle("Sunday week in review", isOn: $model.weeklyRecapEnabled)
-                    if reminderDenied {
-                        Text("Notifications are turned off for Burnout Guard. You can allow them in the Settings app.")
+        return Form {
+            Section("Morning reminder") {
+                Toggle("Daily reminder", isOn: $model.reminderEnabled)
+                if model.reminderEnabled {
+                    DatePicker("Time", selection: $model.reminderTime, displayedComponents: .hourAndMinute)
+                }
+                Toggle("Sunday week in review", isOn: $model.weeklyRecapEnabled)
+                if reminderDenied {
+                    Text("Notifications are turned off for Burnout Guard. You can allow them in the Settings app.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Section {
+                Label(privacyNote, systemImage: "lock.shield")
+                    .font(.footnote)
+                Toggle("Share anonymous insights", isOn: $model.shareAnonymousInsights)
+                NavigationLink("What would be shared") { InsightsPreviewView() }
+                Button("Export my data") {
+                    exportDocument = JSONExportDocument(data: model.exportData())
+                    showingExporter = true
+                }
+                Button("Delete all my data", role: .destructive) { confirmingDelete = true }
+            } header: {
+                Text("Privacy")
+            } footer: {
+                Text("Anonymous insights are optional and off by default. They never include your name, your device, or individual check-ins.")
+            }
+
+            Section("Subscription") {
+                Button("Manage subscription") { showingManage = true }
+                Button("Restore purchases") { Task { await subscriptions.restore() } }
+                Button("Redeem a code") { showingRedeem = true }
+                Link("Terms of use", destination: AppLinks.terms)
+                Link("Privacy policy", destination: AppLinks.privacy)
+            }
+
+            Section {
+                if let mail = URL(string: "mailto:\(AppLinks.teamsEmail)?subject=\(AppInfo.name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "Burnout%20Guard")%20for%20our%20team") {
+                    Link("Bring \(AppInfo.name) to your team", destination: mail)
+                }
+            } footer: {
+                Text("Team plans are being set up. Employers would only ever see group summaries from people who opt in, never anyone's own check-ins.")
+            }
+
+            Section("About") {
+                NavigationLink("Our story") { FounderStoryView() }
+                NavigationLink("Sources") { SourcesView() }
+                if let feedback = feedbackURL {
+                    Link("Send feedback", destination: feedback)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Content version \(content.version)")
+                    if let checked = content.lastChecked {
+                        Text("Checked \(checked.formatted(.relative(presentation: .named)))")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
-                }
-
-                Section {
-                    Label(privacyNote, systemImage: "lock.shield")
-                        .font(.footnote)
-                    Toggle("Share anonymous insights", isOn: $model.shareAnonymousInsights)
-                    NavigationLink("What would be shared") { InsightsPreviewView() }
-                    Button("Export my data") {
-                        exportDocument = JSONExportDocument(data: model.exportData())
-                        showingExporter = true
+                    if let contentMessage {
+                        Text(contentMessage)
+                            .font(.footnote)
+                            .foregroundStyle(Theme.accent)
                     }
-                    Button("Delete all my data", role: .destructive) { confirmingDelete = true }
-                } header: {
-                    Text("Privacy")
-                } footer: {
-                    Text("Anonymous insights are optional and off by default. They never include your name, your device, or individual check-ins.")
                 }
-
-                Section("Subscription") {
-                    Button("Manage subscription") { showingManage = true }
-                    Button("Restore purchases") { Task { await subscriptions.restore() } }
-                    Button("Redeem a code") { showingRedeem = true }
-                    Link("Terms of use", destination: AppLinks.terms)
-                    Link("Privacy policy", destination: AppLinks.privacy)
-                }
-
-                Section {
-                    if let mail = URL(string: "mailto:\(AppLinks.teamsEmail)?subject=\(AppInfo.name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "Burnout%20Guard")%20for%20our%20team") {
-                        Link("Bring \(AppInfo.name) to your team", destination: mail)
-                    }
-                } footer: {
-                    Text("Team plans are being set up. Employers would only ever see group summaries from people who opt in, never anyone's own check-ins.")
-                }
-
-                Section("About") {
-                    NavigationLink("Our story") { FounderStoryView() }
-                    NavigationLink("Sources") { SourcesView() }
-                    if let feedback = feedbackURL {
-                        Link("Send feedback", destination: feedback)
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Content version \(content.version)")
-                        if let checked = content.lastChecked {
-                            Text("Checked \(checked.formatted(.relative(presentation: .named)))")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
+                Button(checkingContent ? "Checking..." : "Check for updates") {
+                    checkingContent = true
+                    Task {
+                        switch await content.check() {
+                        case .updated: contentMessage = "Updated to the latest research and articles."
+                        case .alreadyLatest: contentMessage = "You have the latest content."
+                        case .failed: contentMessage = "Couldn't check right now. Try again later."
                         }
-                        if let contentMessage {
-                            Text(contentMessage)
-                                .font(.footnote)
-                                .foregroundStyle(Theme.accent)
-                        }
+                        checkingContent = false
                     }
-                    Button(checkingContent ? "Checking..." : "Check for updates") {
-                        checkingContent = true
-                        Task {
-                            switch await content.check() {
-                            case .updated: contentMessage = "Updated to the latest research and articles."
-                            case .alreadyLatest: contentMessage = "You have the latest content."
-                            case .failed: contentMessage = "Couldn't check right now. Try again later."
-                            }
-                            checkingContent = false
-                        }
-                    }
-                    .disabled(checkingContent)
-                    if let update = content.appUpdate {
-                        Link("\(update.message) Update in the App Store", destination: update.storeURL)
-                    } else {
-                        Text("App version \(ContentUpdater.installedVersion)")
-                            .foregroundStyle(.secondary)
-                    }
-                    WellnessDisclaimer()
-                    SupportResources()
                 }
+                .disabled(checkingContent)
+                if let update = content.appUpdate {
+                    Link("\(update.message) Update in the App Store", destination: update.storeURL)
+                } else {
+                    Text("App version \(ContentUpdater.installedVersion)")
+                        .foregroundStyle(.secondary)
+                }
+                WellnessDisclaimer()
+                SupportResources()
             }
-            .navigationTitle("Settings")
-            .onChange(of: model.reminderEnabled) { _, enabled in updateReminder(enabled: enabled) }
-            .onChange(of: model.reminderTime) { _, _ in updateReminder(enabled: model.reminderEnabled) }
-            .manageSubscriptionsSheet(isPresented: $showingManage)
-            .offerCodeRedemption(isPresented: $showingRedeem)
-            .navigationDestination(for: EvidenceLink.self) { SourceDetailView(entryID: $0.id) }
-            .onChange(of: model.weeklyRecapEnabled) { _, enabled in updateRecap(enabled: enabled) }
-            .fileExporter(isPresented: $showingExporter, document: exportDocument,
-                          contentType: .json, defaultFilename: "burnout-guard-export") { _ in
-                exportDocument = nil
-            }
-            .confirmationDialog("Delete every check-in from this phone? This can't be undone.",
-                                isPresented: $confirmingDelete, titleVisibility: .visible) {
-                Button("Delete all my data", role: .destructive) { model.deleteAllData() }
-            }
+        }
+        .navigationTitle("Settings")
+        .onChange(of: model.reminderEnabled) { _, enabled in updateReminder(enabled: enabled) }
+        .onChange(of: model.reminderTime) { _, _ in updateReminder(enabled: model.reminderEnabled) }
+        .manageSubscriptionsSheet(isPresented: $showingManage)
+        .offerCodeRedemption(isPresented: $showingRedeem)
+        .navigationDestination(for: EvidenceLink.self) { SourceDetailView(entryID: $0.id) }
+        .onChange(of: model.weeklyRecapEnabled) { _, enabled in updateRecap(enabled: enabled) }
+        .fileExporter(isPresented: $showingExporter, document: exportDocument,
+                      contentType: .json, defaultFilename: "burnout-guard-export") { _ in
+            exportDocument = nil
+        }
+        .confirmationDialog("Delete every check-in from this phone? This can't be undone.",
+                            isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete all my data", role: .destructive) { model.deleteAllData() }
         }
     }
 

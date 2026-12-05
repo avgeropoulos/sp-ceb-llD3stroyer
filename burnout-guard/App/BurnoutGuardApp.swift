@@ -60,7 +60,12 @@ struct RootView: View {
             } else if subscriptions.isLoading {
                 ProgressView()
             } else if subscriptions.hasAccess {
-                MainTabView()
+                if AppInfo.isNurse {
+                    // Nurse app only: five tabs with their own colours (docs/NURSE-NAV.md).
+                    NurseMainTabView()
+                } else {
+                    MainTabView()
+                }
             } else if model.showsSnapshot(hasAccess: subscriptions.hasAccess) {
                 // Nurse app only: the free burnout snapshot, before the first check-in.
                 BurnoutSnapshotFlow()

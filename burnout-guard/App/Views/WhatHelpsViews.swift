@@ -7,61 +7,6 @@ import SwiftUI
 
 // MARK: - Entry points
 
-/// Today: below the burnout map card. Shows the top two items.
-struct WhatHelpsHomeCard: View {
-    @Environment(AppModel.self) private var model
-
-    private var top: [NurseHelpItem] { Array(model.whatHelps.prefix(2)) }
-
-    var body: some View {
-        NavigationLink {
-            WhatHelpsView()
-        } label: {
-            VStack(alignment: .leading, spacing: 12) {
-                Label(NurseMap.whatHelpsTitle, systemImage: "chart.bar.fill")
-                    .font(.headline)
-                    .foregroundStyle(Theme.text)
-                ForEach(top) { item in
-                    TopHelpLine(item: item)
-                }
-                if model.nurseMapResults.isEmpty {
-                    Text("\(NurseMap.whatHelpsNoMapPrompt).")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondaryText)
-                }
-                Text("See what helps")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.accent)
-            }
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .card()
-    }
-}
-
-private struct TopHelpLine: View {
-    let item: NurseHelpItem
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(item.name)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Theme.text)
-            HStack(spacing: 8) {
-                Text(item.pointsLine)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.accent)
-                EvidenceChip(evidence: item.evidence)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(item.name), \(item.pointsLine). \(item.evidence.spoken)")
-    }
-}
-
 /// Map screen: directly under the level card.
 struct WhatHelpsMapButton: View {
     var body: some View {

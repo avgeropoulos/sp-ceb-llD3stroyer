@@ -2,6 +2,20 @@ import Charts
 import SwiftUI
 
 struct TrendsView: View {
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                TrendsContent()
+                    .padding(20)
+            }
+            .screenBackground()
+            .navigationTitle("Trends")
+        }
+    }
+}
+
+/// Trends without its screen: shown in TrendsView and, in the nurse app, in Insights.
+struct TrendsContent: View {
     @Environment(AppModel.self) private var model
     @State private var windowDays = 7
     @State private var metric = Metric.strain
@@ -35,38 +49,27 @@ struct TrendsView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    WeekReviewCard(review: WeekReview.make(checkIns: model.checkIns,
-                                                           breathingDays: model.breathingDays,
-                                                           today: model.today))
+        VStack(alignment: .leading, spacing: 16) {
+            WeekReviewCard(review: WeekReview.make(checkIns: model.checkIns,
+                                                   breathingDays: model.breathingDays,
+                                                   today: model.today))
 
-                    if AppInfo.isNurse {
-                        BurnoutMapTrendsRow()
-                    }
-
-                    Picker("Window", selection: $windowDays) {
-                        Text("7 days").tag(7)
-                        Text("30 days").tag(30)
-                    }
-                    .pickerStyle(.segmented)
-
-                    if entries.isEmpty {
-                        ContentUnavailableView("No check-ins yet", systemImage: "chart.xyaxis.line",
-                                               description: Text("Your trends appear here after your first few mornings."))
-                            .padding(.top, 40)
-                    } else {
-                        chart
-                        averages
-                        noticed
-                    }
-                    WellnessDisclaimer()
-                }
-                .padding(20)
+            Picker("Window", selection: $windowDays) {
+                Text("7 days").tag(7)
+                Text("30 days").tag(30)
             }
-            .screenBackground()
-            .navigationTitle("Trends")
+            .pickerStyle(.segmented)
+
+            if entries.isEmpty {
+                ContentUnavailableView("No check-ins yet", systemImage: "chart.xyaxis.line",
+                                       description: Text("Your trends appear here after your first few mornings."))
+                    .padding(.top, 40)
+            } else {
+                chart
+                averages
+                noticed
+            }
+            WellnessDisclaimer()
         }
     }
 

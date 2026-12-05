@@ -15,104 +15,6 @@ extension NurseMapLevel {
     }
 }
 
-// MARK: - Entry points
-
-/// The card on Today, below the Unwind card.
-struct BurnoutMapCard: View {
-    @Environment(AppModel.self) private var model
-
-    private var latest: NurseMapResult? { model.nurseMapResults.last }
-
-    var body: some View {
-        NavigationLink {
-            BurnoutMapHome()
-        } label: {
-            VStack(alignment: .leading, spacing: 10) {
-                NurseIllustration(kind: .map, maxHeight: 150)
-                Text("Where am I on the burnout map?")
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-                    .multilineTextAlignment(.leading)
-                BurnoutMapCardDetail(latest: latest, retakeDue: model.isMapRetakeDue)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .card()
-    }
-}
-
-private struct BurnoutMapCardDetail: View {
-    let latest: NurseMapResult?
-    let retakeDue: Bool
-
-    private var lastLine: String {
-        guard let latest else { return "" }
-        let when: String = latest.date.formatted(date: .abbreviated, time: .omitted)
-        return "Last time (\(when)): level \(latest.level.rawValue), \(latest.level.name)."
-    }
-
-    var body: some View {
-        if latest == nil {
-            Text("Seven questions about how you feel and a few about your work. About 2 minutes.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.leading)
-        } else {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(lastLine)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                if retakeDue {
-                    Label("It's been two weeks. Want to check in on your map again?", systemImage: "arrow.clockwise")
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.accent)
-                }
-            }
-            .multilineTextAlignment(.leading)
-        }
-    }
-}
-
-/// The row in Trends.
-struct BurnoutMapTrendsRow: View {
-    @Environment(AppModel.self) private var model
-
-    private var detail: String {
-        guard let last = model.nurseMapResults.last else { return "Not taken yet" }
-        return "Level \(last.level.rawValue), \(last.level.name)"
-    }
-
-    var body: some View {
-        NavigationLink {
-            BurnoutMapHome()
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "map")
-                    .foregroundStyle(Theme.accent)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Burnout map")
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    Text(detail)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .card()
-    }
-}
-
 // MARK: - The map screen
 
 /// Shows the latest result, or an introduction before the first one.
@@ -178,6 +80,7 @@ struct BurnoutMapResultView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
+            WhereYouAreCard(evaluation: evaluation)
             BurnoutMapPlot(evaluation: evaluation, trail: trail)
                 .card()
             LevelCard(evaluation: evaluation)

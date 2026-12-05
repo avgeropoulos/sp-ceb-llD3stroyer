@@ -1,6 +1,11 @@
 import SwiftUI
 import UIKit
 
+/// Nurse app: the five tabs, each with one job and one colour (docs/NURSE-NAV.md §1).
+enum NurseSection: Hashable, CaseIterable {
+    case today, plan, sleep, insights, learn
+}
+
 enum Theme {
     // Burnout Guard keeps its calm teal. Nurse Burnout Guard has its own warmer palette:
     // deep berry for actions, apricot for warnings, a blush-ivory page and plum-tinted
@@ -19,6 +24,47 @@ enum Theme {
     static let secondaryText = isNurse ? hex(0x6E5C67, 0xC5B4BE) : Color.secondary
     /// Rounded type for the nurse app: softer, and just as legible at every Dynamic Type size.
     static let fontDesign: Font.Design = isNurse ? .rounded : .default
+
+    // Nurse app: each tab's tint (header band, tiles) and ink (eyebrows, the selected tab,
+    // tile icons and titles), light / dark (docs/NURSE-NAV.md §1). Every ink is at least
+    // 5.2:1 on its tint and on the page. Not used by Burnout Guard.
+    private static let sectionTints: [NurseSection: Color] = [
+        .today: hex(0xFDEBDD, 0x3A2419),
+        .plan: hex(0xF7E3EC, 0x3A1F2E),
+        .sleep: hex(0xE8E5F6, 0x262340),
+        .insights: hex(0xDDF0EC, 0x17302C),
+        .learn: hex(0xFBF0D5, 0x332A14)
+    ]
+    private static let sectionInks: [NurseSection: Color] = [
+        .today: hex(0xA3461F, 0xF2B38C),
+        .plan: hex(0x8E3B66, 0xEFA6C8),
+        .sleep: hex(0x54458F, 0xC3B8F2),
+        .insights: hex(0x22695F, 0x8FD3C6),
+        .learn: hex(0x7A5C0E, 0xE8C877)
+    ]
+
+    /// A section's soft background colour.
+    static func tint(_ section: NurseSection) -> Color {
+        sectionTints[section] ?? background
+    }
+
+    /// A section's strong colour for small headings, icons and the selected tab.
+    static func ink(_ section: NurseSection) -> Color {
+        sectionInks[section] ?? accent
+    }
+
+    /// The secondary text colour for UIKit (the tab bar's unselected items).
+    static var uiSecondaryText: UIColor {
+        UIColor { traits in
+            let dark: Bool = traits.userInterfaceStyle == .dark
+            return isNurse ? uiHex(dark ? 0xC5B4BE : 0x6E5C67) : UIColor.secondaryLabel
+        }
+    }
+
+    private static func uiHex(_ v: Int) -> UIColor {
+        UIColor(red: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255,
+                blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+    }
 
     private typealias RGB = (Double, Double, Double)
 

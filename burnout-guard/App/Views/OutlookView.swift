@@ -5,73 +5,81 @@ import SwiftUI
 func whole(_ value: Double) -> Int { Int(value.rounded()) }
 
 struct OutlookView: View {
-    @Environment(AppModel.self) private var model
-
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("Your week ahead")
-                        .font(.title2.weight(.semibold))
-                    WeekAheadSection(outlook: model.outlook)
-
-                    Text("What if")
-                        .font(.title2.weight(.semibold))
-                        .padding(.top, 8)
-                    Text("Estimates of how one small change might shift your strain, from research and your own check-ins.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    ForEach(WhatIfKind.allCases, id: \.self) { kind in
-                        NavigationLink(value: kind) {
-                            HStack {
-                                Image(systemName: kind.symbol)
-                                    .foregroundStyle(Theme.accent)
-                                    .frame(width: 28)
-                                    .accessibilityHidden(true)
-                                Text(kind.title)
-                                    .foregroundStyle(.primary)
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                                    .accessibilityHidden(true)
-                            }
-                            .card()
-                        }
-                        .buttonStyle(.plain)
-                    }
-
-                    NavigationLink {
-                        CareersView()
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Careers and burnout: what studies found")
-                                    .font(.headline)
-                                    .foregroundStyle(.primary)
-                                Text("Published findings on cutting hours, leaving and retiring early.")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .accessibilityHidden(true)
-                        }
-                        .card()
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, 8)
-
-                    WellnessDisclaimer()
-                }
-                .padding(20)
+                OutlookContent()
+                    .padding(20)
             }
             .screenBackground()
             .navigationTitle("Outlook")
             .navigationDestination(for: WhatIfKind.self) { WhatIfDetailView(kind: $0) }
             .navigationDestination(for: EvidenceLink.self) { SourceDetailView(entryID: $0.id) }
+        }
+    }
+}
+
+/// Outlook without its screen: shown in OutlookView and, in the nurse app, in Insights.
+/// The screen around it handles WhatIfKind and EvidenceLink navigation.
+struct OutlookContent: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Your week ahead")
+                .font(.title2.weight(.semibold))
+            WeekAheadSection(outlook: model.outlook)
+
+            Text("What if")
+                .font(.title2.weight(.semibold))
+                .padding(.top, 8)
+            Text("Estimates of how one small change might shift your strain, from research and your own check-ins.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            ForEach(WhatIfKind.allCases, id: \.self) { kind in
+                NavigationLink(value: kind) {
+                    HStack {
+                        Image(systemName: kind.symbol)
+                            .foregroundStyle(Theme.accent)
+                            .frame(width: 28)
+                            .accessibilityHidden(true)
+                        Text(kind.title)
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                    }
+                    .card()
+                }
+                .buttonStyle(.plain)
+            }
+
+            NavigationLink {
+                CareersView()
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Careers and burnout: what studies found")
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                        Text("Published findings on cutting hours, leaving and retiring early.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+                .card()
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 8)
+
+            WellnessDisclaimer()
         }
     }
 }

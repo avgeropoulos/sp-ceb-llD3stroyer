@@ -17,14 +17,7 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if let update = content.appUpdate {
-                        HStack {
-                            Text(update.message)
-                                .font(.subheadline)
-                            Spacer()
-                            Link("Update", destination: update.storeURL)
-                                .font(.subheadline.weight(.semibold))
-                        }
-                        .card()
+                        AppUpdateBanner(message: update.message, storeURL: update.storeURL)
                     }
 
                     // Nurse Burnout Guard only; nothing in Burnout Guard.
@@ -38,17 +31,9 @@ struct HomeView: View {
                         if let nudge = model.todaysNudge {
                             NudgeCard(nudge: nudge)
                         }
-                        todaySummary(checkIn)
+                        TodaySummaryCard(checkIn: checkIn) { showingCheckIn = true }
                     } else {
-                        checkInPrompt
-                    }
-
-                    if AppInfo.isNurse {
-                        UnwindCard()
-                        BurnoutMapCard()
-                        WhatHelpsHomeCard()
-                        ShiftSleepHomeCard()
-                        FindingOfTheDayCard()
+                        CheckInPromptCard { showingCheckIn = true }
                     }
 
                     if model.report.checkInStreak > 1 {
@@ -86,26 +71,54 @@ struct HomeView: View {
             }
         }
     }
+}
 
-    private var checkInPrompt: some View {
+/// "Update" banner when a newer app version is out.
+struct AppUpdateBanner: View {
+    let message: String
+    let storeURL: URL
+
+    var body: some View {
+        HStack {
+            Text(message)
+                .font(.subheadline)
+            Spacer()
+            Link("Update", destination: storeURL)
+                .font(.subheadline.weight(.semibold))
+        }
+        .card()
+    }
+}
+
+/// Today's check-in prompt, before the day's answers.
+struct CheckInPromptCard: View {
+    let start: () -> Void
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(AppInfo.isNurse ? "Hello" : "Good morning")
                 .font(.title2.weight(.semibold))
             Text("Five quick questions about sleep, energy, mood, your body, and yesterday's downtime.")
                 .foregroundStyle(.secondary)
-            Button("Start today's check-in") { showingCheckIn = true }
+            Button("Start today's check-in", action: start)
                 .buttonStyle(PrimaryButtonStyle())
         }
         .card()
     }
+}
 
-    private func todaySummary(_ checkIn: CheckIn) -> some View {
+/// Today's answers, with Edit.
+struct TodaySummaryCard: View {
+    let checkIn: CheckIn
+    let edit: () -> Void
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("This morning")
                     .font(.headline)
                 Spacer()
-                Button("Edit") { showingCheckIn = true }
+                Button("Edit", action: edit)
                     .font(.subheadline)
             }
             HStack(spacing: 12) {
