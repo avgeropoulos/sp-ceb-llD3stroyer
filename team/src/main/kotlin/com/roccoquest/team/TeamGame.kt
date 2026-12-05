@@ -64,6 +64,8 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         const val STICKER_PACK_COST = 30
         const val PAINT_COST = 25
         const val STAR_TIME = 10f
+        /** Metal Rocco is heavy: his jumps only go this high (compared with a normal jump). */
+        const val METAL_JUMP = 0.78f
         /** Seconds of air underwater before the team starts losing hearts. */
         const val AIR_MAX = 30f
         const val POSEIDON_COST = 50
@@ -320,6 +322,14 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
     var unlocked = 1
         private set
     private val cleared = BooleanArray(Levels.all.size)
+    /** Levels where all 100 coins were grabbed (the 100-COIN STAR). */
+    private val coinStars = BooleanArray(Levels.all.size)
+    fun hasCoinStar(i: Int) = coinStars.getOrElse(i) { false }
+    /** The level coins grabbed so far this time through the level (kept when you go back to a checkpoint). */
+    private val coinsTaken = HashSet<Int>()
+    val levelCoins get() = coinsTaken.size
+    /** The 100-COIN STAR was grabbed on this try of the level. */
+    private var coinStarTaken = false
     fun isCleared(i: Int) = cleared[i]
     var mapWorld = 0
         private set
@@ -826,6 +836,8 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         for (w in 0 until worldCount()) {
             val bits = (0 until WORLD_SIZE).sumOf { k -> val i = w * WORLD_SIZE + k; if (i < cleared.size && cleared[i]) 1 shl k else 0 }
             storage.save(key(clearedKey(w)), bits)
+            val starBits = (0 until WORLD_SIZE).sumOf { k -> val i = w * WORLD_SIZE + k; if (i < coinStars.size && coinStars[i]) 1 shl k else 0 }
+            storage.save(key("coinStars$w"), starBits)
         }
         storage.save(key("shieldHp"), shieldHp)
         // The house (and bed) belong to the level they were built in.
@@ -916,6 +928,8 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         for (w in 0 until worldCount()) {
             val bits = storage.load(key(clearedKey(w)))
             for (k in 0 until WORLD_SIZE) { val i = w * WORLD_SIZE + k; if (i < cleared.size) cleared[i] = bits and (1 shl k) != 0 }
+            val starBits = storage.load(key("coinStars$w"))
+            for (k in 0 until WORLD_SIZE) { val i = w * WORLD_SIZE + k; if (i < coinStars.size) coinStars[i] = starBits and (1 shl k) != 0 }
         }
         // Older saves: everything up to the saved level is open (and the ones before it beaten).
         val lv = storage.load(key("level"))
@@ -1206,6 +1220,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         val keepY = respawnY
         val keepHouse = if (index == levelIndex) house else null
         val keepBed = if (index == levelIndex) bed else null
+        if (!fromCheckpoint || index != levelIndex) { coinsTaken.clear(); coinStarTaken = false }
         levelIndex = index
         level = Level(Levels.all[index])
         foes.clear(); things.clear(); pending.clear(); particles.clear(); frogSpots.clear()
@@ -1282,7 +1297,8 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
                 'C' -> foes += EndCrystal(px, bottom)
                 'V' -> things += Villager(px, bottom, tx + index * 7)
                 'M' -> things += Minecart(px, bottom)
-                'c' -> things += Coin(px, ty * TILE.toFloat())
+                'c' -> { val k = ty * level.w + tx; if (k !in coinsTaken) things += Coin(px, ty * TILE.toFloat(), key = k) }
+                STAR_CHAR -> things += FloatingStar(px, ty * TILE.toFloat())
                 '|' -> things += Checkpoint(px, bottom)
                 'F' -> things += Goal(px, bottom).also { goal = it }
                 'r' -> frogSpots += tx
@@ -1319,6 +1335,8 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         // In a boss rush, a boss behind the checkpoint was already beaten: don't bring it back.
         foes.removeAll { it.boss && it.x + it.w < respawnX }
         placeTeam(respawnX, respawnY)
+        // Lost the 100-COIN STAR before grabbing it? It comes back after the checkpoint.
+        if (coinsTaken.size >= Levels.COINS_PER_LEVEL && !coinStarTaken) spawnCoinStar()
         snapCamera()
         if (!fromCheckpoint) {
             storage.save(key("spotLevel"), if (spotSaved) index + 1 else 0)
@@ -2277,7 +2295,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
             jumpBufT = 0f
             coyoteT = 0f
             jumpHoldT = 0.12f
-            h.vy = h.jumpV * (if (sprint) 1.06f else 1f) * (if (metal && h === this.rocco && inWater(h)) 0.8f else 1f) *
+            h.vy = h.jumpV * (if (sprint) 1.06f else 1f) * (if (metal && h === this.rocco) (if (inWater(h)) 0.7f else METAL_JUMP) else 1f) *
                 (if (rocco) captureKind?.jump ?: 1f else 1f)
             sfx(Sound.JUMP)
         }
@@ -4145,7 +4163,35 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         metalT = 20f
         sfx(Sound.POWERUP)
         sound.sayAs("Metal Rocco!", Voice.HERO)
-        toast("METAL ROCCO! Nothing can hurt you, and you walk on the sea floor!")
+        toast("METAL ROCCO! Nothing can hurt you, but you're too heavy to jump high!")
+    }
+
+    /** One of the level's 100 coins was grabbed: the 100th brings out the 100-COIN STAR. */
+    private fun takeLevelCoin(key: Int) {
+        if (!coinsTaken.add(key)) return
+        val n = coinsTaken.size
+        if (n == Levels.COINS_PER_LEVEL && !coinStarTaken) spawnCoinStar()
+        else if (n == Levels.COINS_PER_LEVEL - 10) toast("90 COINS! Just 10 more for the 100-COIN STAR!")
+    }
+
+    private fun spawnCoinStar() {
+        if (things.any { it is CoinStar } || pending.any { it is CoinStar }) return
+        spawn(CoinStar(leader.cx - 6f, leader.y - 70f))
+        sfx(Sound.POWERUP)
+        sound.sayAs("100 coins! Here comes a star!", Voice.HERO)
+        toast("100 COINS! Grab the 100-COIN STAR!")
+    }
+
+    /** The 100-COIN STAR: saved for this level, with a big coin prize the first time. */
+    fun collectCoinStar() {
+        coinStarTaken = true
+        val first = !coinStars[levelIndex]
+        coinStars[levelIndex] = true
+        if (first) coins += 50
+        points(5000)
+        particles += FloatText(leader.cx, leader.y, "100-COIN STAR!", 0xFFFFE14D.toInt())
+        sfx(Sound.ONEUP)
+        toast(if (first) "100-COIN STAR for ${levelLabel(levelIndex)}! +50 coins!" else "100-COIN STAR! You already had this one.")
     }
 
     fun startStar() {
@@ -4299,6 +4345,7 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
                 is Coin -> if (hit) {
                     t.removed = true
                     collectCoin(t.cx, t.cy)
+                    if (t.key >= 0 && away == null) takeLevelCoin(t.key)
                 }
                 is RainCoin -> if (hit) {
                     t.removed = true
@@ -5731,6 +5778,9 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
     private fun mapLevels() = (mapWorld * WORLD_SIZE) until minOf(Levels.all.size, (mapWorld + 1) * WORLD_SIZE)
 
     /** "1-3" style names for the map. */
+    /** Levels with the 100 coins: every level of the game (not the house or the bonus rooms). */
+    private fun showsLevelCoins() = state == State.PLAY || state == State.INTRO || state == State.CLEAR || state == State.OUCH
+
     fun levelLabel(i: Int) = "${i / WORLD_SIZE + 1}-${i % WORLD_SIZE + 1}"
 
     /** Worlds you can visit so far. */
@@ -5867,6 +5917,8 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
                 gfx.poly(floatArrayOf(sx + 8.5f, sx + 15, sx + 8.5f), floatArrayOf(sy - 18, sy - 15, sy - 12), 0xFF2EB84A.toInt())
             }
             if (boss && open) gfx.text("!", sx - 10, sy - 10, 8f, 0xFFFF4040.toInt(), 1)
+            // A little gold star for every level whose 100 coins were all grabbed.
+            if (coinStars[i]) gfx.shadowText("\u2605", sx - 10, sy + 16, 8f, 0xFFFFE14D.toInt(), 1)
         }
         // The team stands on the picked spot.
         val (px, py) = mapSpot(mapSel)
@@ -8477,7 +8529,12 @@ class TeamGame(private val input: TeamInput, private val sound: SoundSink, priva
         val pickText = if (pickTier > 1) " ${pickHp * 100 / pickDurability(pickTier)}%" else ""
         gfx.shadowText("${TeamArt.pickName(pickTier)} PICK$pickText$swordText" + (if (powerText.isEmpty()) "" else "  •  $powerText") + "  •  ${mon.label} Lv${monLevel()}", max(112f, viewW * 0.25f), 26f, 7f, 0xFFDDEEFF.toInt())
         // Power-up timers get their own line so they never run under the buttons.
-        if (starText.isNotEmpty()) gfx.shadowText(starText.removePrefix("  •  "), 6f, if (level.def.shoreX >= 0 && inWater(leader)) 54f else 41f, 7f, 0xFFFFE14D.toInt())
+        // The level's 100 coins (not in bonus rooms): a gold star shows once you have the 100-COIN STAR here.
+        val coinLine = if (away == null && showsLevelCoins()) {
+            "COINS ${minOf(levelCoins, Levels.COINS_PER_LEVEL)}/${Levels.COINS_PER_LEVEL}" + (if (hasCoinStar(levelIndex)) " \u2605" else "")
+        } else ""
+        val timerLine = (if (coinLine.isEmpty()) "" else "$coinLine  •  ") + starText.removePrefix("  •  ")
+        if (timerLine.isNotEmpty()) gfx.shadowText(timerLine.removeSuffix("  •  "), 6f, if (level.def.shoreX >= 0 && inWater(leader)) 54f else 41f, 7f, 0xFFFFE14D.toInt())
 
         if (level.def.shoreX >= 0 && inWater(leader)) {
             // Air meter: a row of bubbles under the HUD.

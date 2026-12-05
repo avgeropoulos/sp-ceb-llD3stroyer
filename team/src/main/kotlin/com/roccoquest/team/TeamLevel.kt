@@ -162,6 +162,7 @@ enum class Place(val music: Music) {
  *  '-' Wonder Flower   '\\' Talking Flower (World 13)
  *  '¥' taxi   'ø' meatball   'ç' chili pepper   '§' Chef Krag (World 14: every plain letter was already taken)
  *  '¿' power block (a Wonder power-up: every printable ASCII character is taken, so this one isn't ASCII)
+ *  '¤' a Super Star floating in the open
  */
 class LevelDef(val name: String, val place: Place, val rows: List<String>, val tip: String) {
     val w get() = rows[0].length
@@ -203,6 +204,10 @@ class Builder(private val w: Int) {
  * the Ender Dragon (Z), King Boo-Hoo (3), Witch Wanda (4), Rock Star Krag (!), the tail spin (&), Mecha Krag ({),
  * Galaxy Krag (}), Rex Krag (') and Chef Krag (§). */
 const val BOSS_CHARS = "JWKQGYZ345!&{}'§"
+
+/** The level character of a floating Super Star (every printable ASCII character is taken). */
+const val STAR_CHAR = '¤'
+
 
 object Levels {
     val all: List<LevelDef> by lazy {
@@ -303,7 +308,70 @@ object Levels {
             }
             if (spot != null) g[spot.second][spot.first] = PowerUps.CHAR
         }
+        // Krag Jr. flies in to ambush the team about two thirds of the way through some levels
+        // (not boss levels, not underwater ones), over a stretch of solid ground so the fight is fair.
+        if (hasKragJr(index, d)) {
+            val from = d.w * 3 / 5
+            val spot = (from until d.w - 30).firstOrNull { x ->
+                (x - 12..x + 12).all { cx -> (2 until ROWS).any { y -> g[y][cx] in GROUND_CHARS } && (0 until 8).all { y -> g[y][cx] == '.' || g[y][cx] == 'c' } }
+            }
+            if (spot != null) g[6][spot] = 'J'
+        }
+        // A Super Star floats right out in the open in every level: touch it for a few seconds of invincibility.
+        run {
+            val x0 = d.w / 3
+            val spot = (x0 until d.w - 8).firstNotNullOfOrNull { x ->
+                // Three tiles of open air above some ground (caves have a ceiling, so don't ask for open sky).
+                val gy = (4 until ROWS).firstOrNull { y -> g[y][x] in GROUND_CHARS && (y - 3 until y).all { g[it][x] == '.' } }
+                if (gy != null) x to gy - 3 else null
+            }
+            if (spot != null) g[spot.second][spot.first] = STAR_CHAR
+        }
+        topUpCoins(g, d)
         return LevelDef(d.name, d.place, g.map { String(it) }, d.tip)
+    }
+
+    /** Coins every level holds: get them all for a 100-COIN STAR. */
+    const val COINS_PER_LEVEL = 100
+
+    /** Krag Jr. ambushes the team in every 5th level that isn't a boss level or underwater. */
+    fun hasKragJr(index: Int, d: LevelDef) = index >= 3 && index % 5 == 3 && !d.isBossLevel && d.shoreX < 0
+
+    /**
+     * Every level gets exactly enough coins to make [COINS_PER_LEVEL]: if it has fewer, more coins go
+     * in little rows just above the ground (where you can grab them by walking or with a hop), spread
+     * evenly along the level. Levels that already have more keep them all.
+     */
+    private fun topUpCoins(g: List<CharArray>, d: LevelDef) {
+        val w = g[0].size
+        var have = g.sumOf { r -> r.count { it == 'c' } }
+        if (have >= COINS_PER_LEVEL) return
+        val start = (0 until w).firstOrNull { x -> (0 until ROWS).any { g[it][x] == '@' } } ?: 0
+        val end = (0 until w).firstOrNull { x -> (0 until ROWS).any { g[it][x] == 'F' } } ?: w
+        fun free(x: Int, y: Int) = y in 0 until ROWS && x in 0 until w && g[y][x] == '.'
+        fun nearSpecial(x: Int, y: Int) = (x - 1..x + 1).any { cx -> (y - 2..y + 1).any { cy ->
+            cx in 0 until w && cy in 0 until ROWS && g[cy][cx] !in ".c#sdXBiouaDeREx%IO?" } }
+        // The air spot just above the ground (and the ones 2 and 4 tiles up) in each column.
+        val layers = listOf(1, 2, 4).map { up ->
+            (start + 3 until minOf(end - 2, w - 2)).mapNotNull { x ->
+                val gy = (1 until ROWS).firstOrNull { y -> g[y][x] in GROUND_CHARS && g[y - 1][x] == '.' } ?: return@mapNotNull null
+                val y = gy - up
+                if (free(x, y) && (y until gy).all { free(x, it) } && !nearSpecial(x, y)) x to y else null
+            }
+        }
+        for (spots in layers) {
+            val need = COINS_PER_LEVEL - have
+            if (need <= 0) return
+            if (spots.isEmpty()) continue
+            if (spots.size <= need) {
+                for ((x, y) in spots) g[y][x] = 'c'
+                have += spots.size
+            } else {
+                // Spread them out evenly so they make little trails all through the level.
+                for (k in 0 until need) { val (x, y) = spots[(k * spots.size) / need]; g[y][x] = 'c' }
+                have += need
+            }
+        }
     }
 
     /** The sunset bonus room behind every portal: coins, prize blocks, new materials and a treasure chest. */

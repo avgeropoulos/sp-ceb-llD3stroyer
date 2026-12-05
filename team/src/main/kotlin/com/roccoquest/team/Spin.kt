@@ -41,19 +41,19 @@ class BlastCannon(x: Float, bottom: Float) : Thing(x - 6, bottom - 22, 28f, 22f)
     override fun draw(g: TeamGame, gfx: Gfx, ox: Float) {
         val px = cx + ox
         val a = aim
-        // The barrel: a fat dark tube pointing up and to the right.
+        // The barrel: a fat blue tube pointing up and to the right.
         val bx = px; val by = y + 6f
         val dx = cos(a); val dy = -sin(a)
         val nx = -dy * 7f; val ny = dx * 7f
         gfx.poly(
             floatArrayOf(bx + nx, bx + dx * 24 + nx, bx + dx * 24 - nx, bx - nx),
-            floatArrayOf(by + ny, by + dy * 24 + ny, by + dy * 24 - ny, by - ny), 0xFF2A2A34.toInt(),
+            floatArrayOf(by + ny, by + dy * 24 + ny, by + dy * 24 - ny, by - ny), 0xFF2456C8.toInt(),
         )
-        gfx.oval(bx + dx * 24 - 6f, by + dy * 24 - 6f, 12f, 12f, 0xFF3A3A48.toInt())
-        gfx.oval(bx + dx * 24 - 4f, by + dy * 24 - 4f, 8f, 8f, 0xFF101014.toInt())
+        gfx.oval(bx + dx * 24 - 6f, by + dy * 24 - 6f, 12f, 12f, 0xFF3A70E0.toInt())
+        gfx.oval(bx + dx * 24 - 4f, by + dy * 24 - 4f, 8f, 8f, 0xFF0C1C48.toInt())
         // The base, with a gold star
-        gfx.oval(px - 14f, y + 4f, 28f, 20f, 0xFF5A5A6A.toInt())
-        gfx.rect(px - 14f, y + 14f, 28f, 8f, 0xFF4A4A5A.toInt())
+        gfx.oval(px - 14f, y + 4f, 28f, 20f, 0xFF2E62D4.toInt())
+        gfx.rect(px - 14f, y + 14f, 28f, 8f, 0xFF1F4AAE.toInt())
         gfx.shadowText("★", px, y + 18f, 8f, 0xFFFFD21F.toInt(), 1)
         if (loaded) {
             // Dotted aim line showing where you'll fly

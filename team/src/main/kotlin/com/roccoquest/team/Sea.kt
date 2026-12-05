@@ -31,16 +31,25 @@ class MetalItem(x: Float, y: Float, popOut: Boolean = true) : Pickup(x, y, false
 object Metal {
     private val cache = HashMap<Sprite, Sprite>()
 
-    /** A silvery copy of a sprite: every color turns to shiny grey. */
+    /**
+     * A shiny silver copy of a sprite: every color turns to bright, polished silver (light and
+     * close together, with a cool blue-white tint), plus a gleaming highlight stripe across the top
+     * and a mirror glint down one side, so it reads as chrome and not as dull grey.
+     */
     fun of(s: Sprite): Sprite = cache.getOrPut(s) {
         Sprite(s.w, s.h, IntArray(s.pixels.size) { i ->
             val c = s.pixels[i]
             val a = (c ushr 24) and 255
             if (a == 0) c else {
                 val lum = (((c shr 16) and 255) * 0.3f + ((c shr 8) and 255) * 0.59f + (c and 255) * 0.11f)
+                val x = i % s.w
                 val y = i / s.w
-                val v = (lum * 0.7f + 70f + (if (y < s.h / 3) 25f else 0f)).toInt().coerceIn(40, 245)
-                argb(a, (v shl 16) or (v shl 8) or minOf(255, v + 18))
+                // Dark outlines stay a little darker so the shape still shows.
+                val base = if (lum < 40f) 105f + lum * 0.6f else 150f + lum * 0.38f
+                val shine = (if (y < s.h / 4) 30f else if (y < s.h / 3) 16f else 0f) +
+                    (if (x == s.w / 3 || x == s.w / 3 + 1) 18f else 0f)
+                val v = (base + shine).toInt().coerceIn(95, 250)
+                argb(a, (minOf(255, v - 4) shl 16) or (minOf(255, v + 2) shl 8) or minOf(255, v + 14))
             }
         })
     }
@@ -74,13 +83,13 @@ class Cannon(x: Float, bottom: Float) : Foe(x, bottom - 14, 18f, 14f, 8) {
 
     override fun draw(g: TeamGame, gfx: Gfx, ox: Float) {
         val px = x + ox - facing * recoil * 6f
-        // Wooden carriage with two wheels and a black barrel.
+        // Wooden carriage with two wheels and a blue barrel.
         gfx.rect(px + 1, y + 7, 16f, 5f, 0xFF7A4A20.toInt())
         gfx.oval(px + 1, y + 9, 6f, 6f, 0xFF3A2410.toInt())
         gfx.oval(px + 11, y + 9, 6f, 6f, 0xFF3A2410.toInt())
         val bx = if (facing > 0) px + 4 else px - 2
-        gfx.rect(bx, y + 1, 16f, 7f, 0xFF2A2A30.toInt())
-        gfx.oval(if (facing > 0) bx + 13 else bx - 2, y, 5f, 9f, 0xFF1A1A20.toInt())
+        gfx.rect(bx, y + 1, 16f, 7f, 0xFF2456C8.toInt())
+        gfx.oval(if (facing > 0) bx + 13 else bx - 2, y, 5f, 9f, 0xFF163A8C.toInt())
         gfx.rect(bx + 3, y + 2, 8f, 1.5f, 0x55FFFFFF)
         drawFlash(gfx, ox)
     }

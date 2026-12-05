@@ -228,7 +228,8 @@ class SwordBeam(x: Float, y: Float, private val dir: Int) : Thing(x, y, 12f, 16f
 
 // ============================================================================ Pickups
 
-class Coin(x: Float, y: Float, private val popping: Boolean = false) : Thing(x + 4, y + 2, 8f, 12f) {
+/** A coin. [key] is its spot in the level (row * width + column) for the 100 coins of a level, or -1. */
+class Coin(x: Float, y: Float, private val popping: Boolean = false, val key: Int = -1) : Thing(x + 4, y + 2, 8f, 12f) {
     private var t = 0f
     init { if (popping) vy = -250f }
 
@@ -286,6 +287,42 @@ class StarItem(x: Float, y: Float) : Pickup(x, y, true) {
     override fun collect(g: TeamGame) = g.startStar()
     override fun draw(g: TeamGame, gfx: Gfx, ox: Float) {
         gfx.sprite(if ((t * 8).toInt() % 2 == 0) Sprites.star1 else Sprites.star2, x + ox - 2, y - 2, w = 16f, h = 16f)
+    }
+}
+
+/** A Super Star floating out in the open (level char '¤'): it bobs in place until someone touches it. */
+class FloatingStar(x: Float, y: Float) : Pickup(x, y, false) {
+    private val homeY = y
+    init { vx = 0f; vy = 0f }
+    override fun update(g: TeamGame, dt: Float) {
+        t += dt
+        y = homeY + sin(t * 3f) * 3f
+    }
+    override fun collect(g: TeamGame) = g.startStar()
+    override fun draw(g: TeamGame, gfx: Gfx, ox: Float) {
+        // A soft glow behind it so you can spot it from far away.
+        val glow = 0.5f + 0.5f * sin(t * 5f)
+        gfx.oval(x + ox - 6, y - 6, 24f, 24f, argb((40 + glow * 50).toInt(), 0xFFF27A))
+        gfx.sprite(if ((t * 8).toInt() % 2 == 0) Sprites.star1 else Sprites.star2, x + ox - 2, y - 2, w = 16f, h = 16f)
+    }
+}
+
+/** The 100-COIN STAR: it shows up when you've grabbed all 100 coins in a level, and floats down to you. */
+class CoinStar(x: Float, y: Float) : Pickup(x, y, false) {
+    init { vx = 0f; vy = 0f }
+    override fun update(g: TeamGame, dt: Float) {
+        t += dt
+        // Drift toward the leader so it can't get stuck somewhere out of reach.
+        val l = g.leader
+        x += (l.cx - 6 - x).coerceIn(-40f * dt, 40f * dt)
+        y += (l.y - 22 + sin(t * 3f) * 4f - y).coerceIn(-40f * dt, 40f * dt)
+    }
+    override fun collect(g: TeamGame) = g.collectCoinStar()
+    override fun draw(g: TeamGame, gfx: Gfx, ox: Float) {
+        val glow = 0.5f + 0.5f * sin(t * 6f)
+        gfx.oval(x + ox - 10, y - 10, 32f, 32f, argb((60 + glow * 70).toInt(), 0xFFE14D))
+        gfx.sprite(if ((t * 8).toInt() % 2 == 0) Sprites.star1 else Sprites.star2, x + ox - 6, y - 6, w = 24f, h = 24f)
+        gfx.shadowText("100", x + ox + 6, y - 9, 6f, 0xFFFFFFFF.toInt(), 1)
     }
 }
 

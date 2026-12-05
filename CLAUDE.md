@@ -309,6 +309,14 @@ copy in `teamapp/` and `teamup3d/android/`, keep them the same) is the Android s
   capture system (`becomeFoe`) for 8 s: FLOPPY (fish out of water, auto-hops), Grumbler, Shellback, Hopper, Bonehead,
   Peekaboo; `wonderForm` is true meanwhile (rainbow twinkle in `drawCapture`).
 * `MonSize.target` has per-Pokemon overrides for the little ones (Sparky 12.5).
+* 100 coins per level (`Levels.COINS_PER_LEVEL`): `remix` → `topUpCoins` adds coins just above the ground until every
+  level has 100 placed `c` coins. Placed coins carry `Coin.key` (row * width + column); `coinsTaken` (kept across
+  checkpoint restarts, so grabbed coins don't come back) counts them, and the 100th spawns a `CoinStar` that drifts
+  to the leader (`collectCoinStar`: saved per level in `coinStars`, keys `coinStars<world>`, +50 coins the first time;
+  shown as COINS n/100 on the HUD timer line and a gold ★ under the level on the map). Tests: `CoinStarTest`.
+* Every level has a `FloatingStar` (level char `STAR_CHAR` '¤', placed by `remix`): a Super Star bobbing in the open.
+  Krag Jr. ('J') ambushes every 5th level (`Levels.hasKragJr`: index % 5 == 3, not boss, not underwater), about 3/5 in.
+* Metal Rocco is bright silver (`Metal.of`) and heavy: his jumps are `METAL_JUMP` (0.78) high. Cannons (`Cannon`, `BlastCannon`) are blue.
 * Coins: `TeamGame.COIN_VALUE` (2) per coin, plus a level bonus in `offerStickers`. `Voice.HERO` (Rocco) uses an Italian
   TTS voice (a man's, picked by `VoiceCast`); Rocco's lines `GO_LINES`/`OUCH_LINES`.
 * Decor (`DecorItem`, 152; the newer 76 drawn in `MoreDecor.kt`) is saved as version 3 (`decorV` = 3: 256 kinds per slot).
