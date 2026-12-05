@@ -8,8 +8,15 @@ extension Notification.Name {
 /// Opens Trends when the weekly recap notification is tapped.
 final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        if response.notification.request.content.userInfo["open"] as? String == "trends" {
+        let open = response.notification.request.content.userInfo["open"] as? String
+        if open == "trends" {
             await MainActor.run { NotificationCenter.default.post(name: .openTrends, object: nil) }
+        } else if open == "threeGoodThings" {
+            // Nurse app: the Three good things reminder opens the entry screen.
+            await MainActor.run {
+                PendingNotificationOpen.threeGoodThings = true
+                NotificationCenter.default.post(name: .openThreeGoodThings, object: nil)
+            }
         }
     }
 

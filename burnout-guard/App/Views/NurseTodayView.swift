@@ -26,6 +26,7 @@ struct NurseTodayView: View {
                 TodayCheckInSection { showingCheckIn = true }
                 NextStepCard()
                 QuickTilesGrid()
+                GoodThingsTonightTodayRow()
                 FindingOfTheDayCard()
                 TodayStreakLine(streak: model.report.checkInStreak)
                 WellnessDisclaimer()

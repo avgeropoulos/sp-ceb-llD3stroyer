@@ -65,12 +65,24 @@ struct ShiftSleepPlannerSections: View {
             model.saveShiftSleep(next)
             Task { await syncReminders(next) }
         }
+        .onChange(of: model.plannerRequest) { _, request in
+            applyRequest(request)
+        }
     }
 
+    /// Starts on the next shift in My shifts, if there is one (docs/NURSE-SHIFTS.md).
     private func load() {
         guard !loaded else { return }
         loaded = true
-        inputs = model.shiftSleepInputsOrDefaults()
+        inputs = model.plannerStartingInputs()
+        applyRequest(model.plannerRequest)
+    }
+
+    /// My shifts' next-shift line was tapped: show that shift here.
+    private func applyRequest(_ request: ShiftSleepInputs?) {
+        guard let request else { return }
+        inputs = request
+        model.plannerRequest = nil
     }
 
     /// Schedules the switched-on reminders for the shown times; cancels the others.

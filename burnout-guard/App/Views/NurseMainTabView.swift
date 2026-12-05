@@ -15,6 +15,9 @@ enum InsightsPage: Hashable {
 final class NurseNavigation {
     var tab: NurseSection = .today
     var insightsPage: InsightsPage = .trends
+    /// The Three good things entry sheet (docs/NURSE-SHIFTS.md part 2), opened from My plan,
+    /// the Today row or the evening reminder.
+    var writingGoodThings = false
 }
 
 extension NurseSection {
@@ -53,11 +56,23 @@ struct NurseMainTabView: View {
                 navigation.insightsPage = .trends
                 navigation.tab = .insights
             }
+            .onReceive(NotificationCenter.default.publisher(for: .openThreeGoodThings)) { _ in
+                openGoodThingsIfPending()
+            }
+            .onAppear(perform: openGoodThingsIfPending)
             .alert("Something went wrong", isPresented: errorShown) {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(model.errorMessage ?? "")
             }
+    }
+
+    /// The Three good things reminder was tapped: My plan, with the entry screen open.
+    private func openGoodThingsIfPending() {
+        guard PendingNotificationOpen.threeGoodThings else { return }
+        PendingNotificationOpen.threeGoodThings = false
+        navigation.tab = .plan
+        navigation.writingGoodThings = true
     }
 }
 
@@ -89,6 +104,9 @@ private struct NurseTabs: View {
         }
         // The selected tab's icon and label use that tab's ink.
         .tint(Theme.ink(navigation.tab))
+        .sheet(isPresented: $navigation.writingGoodThings) {
+            ThreeGoodThingsEntrySheet()
+        }
     }
 }
 

@@ -19,11 +19,16 @@ public struct StoredData: Codable, Equatable, Sendable {
     public var nurseMapPlan: NurseMapPlanChoice?
     /// Nurse app: the shift sleep planner's last inputs and reminder switches. nil until used.
     public var shiftSleep: ShiftSleepInputs?
+    /// Nurse app: My shifts, keyed by calendar date. Left out of the file and the export when empty.
+    public var myShifts: [RosterShift] = []
+    /// Nurse app: Three good things, one entry per date. Left out of the file and the export when empty.
+    public var threeGoodThings: [GoodThingsEntry] = []
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
         case version, checkIns, nudges, breathingDays, nurseProfile, nurseMapResults, nurseMapPlan, shiftSleep
+        case myShifts, threeGoodThings
     }
 
     public init(from decoder: Decoder) throws {
@@ -40,6 +45,25 @@ public struct StoredData: Codable, Equatable, Sendable {
         nurseMapPlan = try c.decodeIfPresent(NurseMapPlanChoice.self, forKey: .nurseMapPlan)
         // Files written before the shift sleep planner have no planner inputs.
         shiftSleep = try c.decodeIfPresent(ShiftSleepInputs.self, forKey: .shiftSleep)
+        // Files written before My shifts and Three good things have neither.
+        myShifts = try c.decodeIfPresent([RosterShift].self, forKey: .myShifts) ?? []
+        threeGoodThings = try c.decodeIfPresent([GoodThingsEntry].self, forKey: .threeGoodThings) ?? []
+    }
+
+    /// The same keys as before My shifts and Three good things; the new lists only when they have entries,
+    /// so Burnout Guard's file and export are unchanged.
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(version, forKey: .version)
+        try c.encode(checkIns, forKey: .checkIns)
+        try c.encode(nudges, forKey: .nudges)
+        try c.encode(breathingDays, forKey: .breathingDays)
+        try c.encodeIfPresent(nurseProfile, forKey: .nurseProfile)
+        try c.encode(nurseMapResults, forKey: .nurseMapResults)
+        try c.encodeIfPresent(nurseMapPlan, forKey: .nurseMapPlan)
+        try c.encodeIfPresent(shiftSleep, forKey: .shiftSleep)
+        if !myShifts.isEmpty { try c.encode(myShifts, forKey: .myShifts) }
+        if !threeGoodThings.isEmpty { try c.encode(threeGoodThings, forKey: .threeGoodThings) }
     }
 }
 
@@ -136,6 +160,20 @@ public final class CheckInStore {
     public func saveShiftSleep(_ inputs: ShiftSleepInputs) throws {
         var next = data
         next.shiftSleep = inputs
+        try persist(next)
+    }
+
+    /// Saves My shifts (one per date, sorted).
+    public func saveMyShifts(_ shifts: [RosterShift]) throws {
+        var next = data
+        next.myShifts = shifts.sorted { $0.date < $1.date }
+        try persist(next)
+    }
+
+    /// Saves tonight's (or another date's) three good things, replacing that date's entry.
+    public func saveGoodThings(_ items: [GoodThing], on date: DayKey) throws {
+        var next = data
+        next.threeGoodThings = ThreeGoodThings.replacing(items, on: date, in: next.threeGoodThings)
         try persist(next)
     }
 

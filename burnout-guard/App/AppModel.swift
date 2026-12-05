@@ -15,6 +15,10 @@ final class AppModel {
         static let reminderMinute = "reminderMinute"
         static let weeklyRecap = "weeklyRecapEnabled"
         static let snapshotStage = "nurseSnapshotStage"
+        static let myShiftsReminders = "myShiftsRemindersEnabled"
+        static let goodThingsReminder = "threeGoodThingsReminderEnabled"
+        static let goodThingsHour = "threeGoodThingsReminderHour"
+        static let goodThingsMinute = "threeGoodThingsReminderMinute"
     }
 
     @ObservationIgnored private let store: CheckInStore
@@ -35,6 +39,14 @@ final class AppModel {
     private(set) var hasSavedMapPlan = false
     /// Nurse app: the shift sleep planner's last inputs and reminder switches, if used.
     private(set) var shiftSleepInputs: ShiftSleepInputs?
+    /// Nurse app: My shifts from yesterday on (yesterday only for the check-in), by date.
+    private(set) var myShifts: [RosterShift] = []
+    /// Nurse app: Three good things, oldest first.
+    private(set) var goodThings: [GoodThingsEntry] = []
+    /// Nurse app: a shift the My shifts card asked the planner to load. The planner clears it.
+    var plannerRequest: ShiftSleepInputs?
+    /// Nurse app: the line under "Remind me before each shift", if the last scheduling failed.
+    private(set) var myShiftsReminderStatus: String?
     /// Days a week the user chose on each What if screen (nil = the engine's default).
     var whatIfDays: [WhatIfKind: (current: Int, target: Int)] = [:]
     var errorMessage: String?
@@ -52,6 +64,16 @@ final class AppModel {
     var snapshotStage: NurseSnapshotStage? {
         didSet { defaults.set(snapshotStage?.rawValue, forKey: Keys.snapshotStage) }
     }
+    /// Nurse app: "Remind me before each shift". Off unless the user turns it on.
+    var myShiftsRemindersEnabled: Bool {
+        didSet { defaults.set(myShiftsRemindersEnabled, forKey: Keys.myShiftsReminders) }
+    }
+    /// Nurse app: "Remind me each evening" for Three good things. Off unless the user turns it on.
+    var goodThingsReminderEnabled: Bool {
+        didSet { defaults.set(goodThingsReminderEnabled, forKey: Keys.goodThingsReminder) }
+    }
+    var goodThingsReminderHour: Int { didSet { defaults.set(goodThingsReminderHour, forKey: Keys.goodThingsHour) } }
+    var goodThingsReminderMinute: Int { didSet { defaults.set(goodThingsReminderMinute, forKey: Keys.goodThingsMinute) } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -69,6 +91,10 @@ final class AppModel {
         reminderMinute = defaults.object(forKey: Keys.reminderMinute) as? Int ?? 30
         weeklyRecapEnabled = defaults.bool(forKey: Keys.weeklyRecap)
         snapshotStage = defaults.string(forKey: Keys.snapshotStage).flatMap(NurseSnapshotStage.init(rawValue:))
+        myShiftsRemindersEnabled = defaults.bool(forKey: Keys.myShiftsReminders)
+        goodThingsReminderEnabled = defaults.bool(forKey: Keys.goodThingsReminder)
+        goodThingsReminderHour = defaults.object(forKey: Keys.goodThingsHour) as? Int ?? ThreeGoodThings.defaultReminderHour
+        goodThingsReminderMinute = defaults.object(forKey: Keys.goodThingsMinute) as? Int ?? ThreeGoodThings.defaultReminderMinute
         if AppInfo.isNurse && professionalField.isEmpty {
             professionalField = ProfessionalField.nursing.rawValue
         }
@@ -238,12 +264,127 @@ final class AppModel {
     /// Saves the planner's inputs and reminder switches on this phone.
     func saveShiftSleep(_ inputs: ShiftSleepInputs) {
         guard inputs != shiftSleepInputs else { return }
+        let commuteChanged: Bool = inputs.commute != plannerCommute
         do {
             try store.saveShiftSleep(inputs)
             shiftSleepInputs = store.data.shiftSleep
         } catch {
             errorMessage = "Your shift plan couldn't be saved. Please try again."
         }
+        // My shifts use the planner's commute, so their reminders move with it.
+        if commuteChanged { refreshMyShiftsReminders() }
+    }
+
+    /// The planner's starting inputs: the next scheduled shift if there is one, else the saved inputs or defaults.
+    func plannerStartingInputs(now: Date = Date()) -> ShiftSleepInputs {
+        let base: ShiftSleepInputs = shiftSleepInputsOrDefaults(now: now)
+        guard let next = nextScheduledShift(now: now) else { return base }
+        return ShiftRoster.plannerInputs(for: next.shift, base: base, now: now)
+    }
+
+    // MARK: - My shifts (nurse app)
+
+    /// My shifts use the planner's commute.
+    var plannerCommute: Int { shiftSleepInputs?.commute ?? ShiftSleepPlanner.defaultCommute }
+
+    /// Today and the next 13 days, planned, with night runs, quick returns and overlaps.
+    var shiftSchedule: ShiftScheduleResult {
+        ShiftSchedule.schedule(ShiftRoster.scheduled(myShifts, today: today, commute: plannerCommute))
+    }
+
+    func nextScheduledShift(now: Date = Date()) -> ScheduledShiftPlan? {
+        ShiftRoster.nextShift(shiftSchedule, now: now)
+    }
+
+    func rosterShift(on date: DayKey) -> RosterShift? {
+        ShiftRoster.shift(on: date, in: myShifts)
+    }
+
+    /// The check-in's preselected answer: yesterday's scheduled shift, if any.
+    var scheduledShiftYesterday: ShiftType? {
+        ShiftRoster.checkInShift(myShifts, today: today)
+    }
+
+    /// Saves a day's shift, or clears it ("Off") when `shift` is nil, then moves the reminders.
+    func setShift(_ shift: RosterShift?, on date: DayKey) {
+        do {
+            try store.saveMyShifts(ShiftRoster.setting(shift, on: date, in: myShifts))
+            myShifts = ShiftRoster.loaded(store.data.myShifts, today: today)
+        } catch {
+            errorMessage = "Your shifts couldn't be saved. Please try again."
+        }
+        refreshMyShiftsReminders()
+    }
+
+    /// Turns "Remind me before each shift" on or off.
+    func setMyShiftsReminders(_ on: Bool) {
+        myShiftsRemindersEnabled = on
+        refreshMyShiftsReminders()
+    }
+
+    /// Replaces the reminders before each shift (or cancels them when the switch is off).
+    func refreshMyShiftsReminders() {
+        guard AppInfo.isNurse else { return }
+        guard myShiftsRemindersEnabled else {
+            ReminderScheduler.cancelMyShiftsReminders()
+            myShiftsReminderStatus = nil
+            return
+        }
+        let moments: [ShiftReminderMoment] = ShiftRoster.reminderMoments(shiftSchedule, now: Date())
+        Task {
+            let allowed: Bool = await ReminderScheduler.scheduleMyShiftsReminders(moments)
+            myShiftsReminderStatus = allowed ? nil : ShiftSleepReminderResult.notAllowed.message
+        }
+    }
+
+    // MARK: - Three good things (nurse app)
+
+    var goodThingsTonight: GoodThingsEntry? {
+        ThreeGoodThings.entry(on: today, in: goodThings)
+    }
+
+    var goodThingsDoneTonight: Bool {
+        ThreeGoodThings.isDone(goodThings, today: today)
+    }
+
+    var goodThingsCount: Int {
+        ThreeGoodThings.count(goodThings, today: today)
+    }
+
+    var recentGoodThings: [GoodThingsEntry] {
+        ThreeGoodThings.recent(goodThings, today: today)
+    }
+
+    /// Saves tonight's three good things, replacing tonight's entry.
+    func saveGoodThings(_ items: [GoodThing]) {
+        do {
+            try store.saveGoodThings(items, on: today)
+            goodThings = store.data.threeGoodThings
+        } catch {
+            errorMessage = "Your three good things couldn't be saved. Please try again."
+        }
+    }
+
+    var goodThingsReminderTime: Date {
+        get {
+            Calendar.current.date(from: DateComponents(hour: goodThingsReminderHour, minute: goodThingsReminderMinute)) ?? Date()
+        }
+        set {
+            let parts = Calendar.current.dateComponents([.hour, .minute], from: newValue)
+            goodThingsReminderHour = parts.hour ?? ThreeGoodThings.defaultReminderHour
+            goodThingsReminderMinute = parts.minute ?? ThreeGoodThings.defaultReminderMinute
+        }
+    }
+
+    /// Schedules the daily evening reminder at the chosen time, or cancels it when the switch is off.
+    func refreshGoodThingsReminder() {
+        guard goodThingsReminderEnabled else {
+            ReminderScheduler.cancelThreeGoodThingsReminder()
+            return
+        }
+        let hour: Int = goodThingsReminderHour
+        let minute: Int = goodThingsReminderMinute
+        Task { _ = await ReminderScheduler.scheduleThreeGoodThingsReminder(hour: hour, minute: minute) }
     }
 
     func whatIf(_ kind: WhatIfKind) -> WhatIf {
@@ -268,6 +409,7 @@ final class AppModel {
         }
         if AppInfo.isNurse {
             ReminderScheduler.cancelShiftSleepReminders()
+            ReminderScheduler.cancelMyShiftsReminders()
         }
         reload()
     }
@@ -284,6 +426,8 @@ final class AppModel {
         nurseMapPlan = store.data.nurseMapPlan ?? .standard
         hasSavedMapPlan = store.data.nurseMapPlan != nil
         shiftSleepInputs = store.data.shiftSleep
+        myShifts = ShiftRoster.loaded(store.data.myShifts, today: today)
+        goodThings = store.data.threeGoodThings
         report = TrendAnalyzer.report(checkIns: checkIns, today: today)
         outlook = OutlookEngine.outlook(checkIns: checkIns, today: today)
         todaysNudge = store.nudge(on: today)

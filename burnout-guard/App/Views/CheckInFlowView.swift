@@ -195,7 +195,14 @@ struct CheckInFlowView: View {
 
     /// When editing today's check-in, start from the saved answers.
     private func prefill() {
-        guard sleep == nil, let existing = model.todaysCheckIn else { return }
+        guard sleep == nil else { return }
+        guard let existing = model.todaysCheckIn else {
+            // Nurse edition: yesterday's shift from My shifts (Day, Evening or Night), if any.
+            if AppInfo.isNurse && shift == nil {
+                shift = model.scheduledShiftYesterday
+            }
+            return
+        }
         sleep = existing.sleep
         energy = existing.energy
         mood = existing.mood
