@@ -130,6 +130,8 @@ fun MyShiftsCard(
     onSetReminders: (Boolean) -> Boolean,
     onLoadShift: (RosterShift) -> Unit,
     onOpenSource: (String) -> Unit,
+    /** "Thinking of picking it up?" on a day with no shift (docs/NURSE-TOOLS.md part 1); null hides the row. */
+    onPickUp: ((DayKey) -> Unit)? = null,
 ) {
     val today = DayKey(now.toLocalDate())
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -158,6 +160,12 @@ fun MyShiftsCard(
             onSave = { shift ->
                 onSaveShift(date, shift)
                 editing = null
+            },
+            onPickUp = onPickUp?.let { pick ->
+                {
+                    editing = null
+                    pick(date)
+                }
             },
         )
     }
@@ -291,7 +299,7 @@ private fun NextShiftLine(shift: RosterShift, plan: com.burnoutguard.core.ShiftS
 
 /** One alert in the Today tint, with its source lines. */
 @Composable
-private fun AlertRow(alert: ShiftAlert, onOpenSource: (String) -> Unit) {
+internal fun AlertRow(alert: ShiftAlert, onOpenSource: (String) -> Unit) {
     val todayColors = Burnout.section(NurseSection.TODAY)
     Row(
         Modifier
@@ -362,14 +370,14 @@ private fun ColumnScope.RemindersSwitch(saved: Boolean, onSetReminders: (Boolean
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ShiftDaySheet(date: DayKey, existing: RosterShift?, onDismiss: () -> Unit, onSave: (RosterShift?) -> Unit) {
+private fun ShiftDaySheet(date: DayKey, existing: RosterShift?, onDismiss: () -> Unit, onSave: (RosterShift?) -> Unit, onPickUp: (() -> Unit)?) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Burnout.colors.card,
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-            ShiftDayContent(date, existing, onSave)
+            ShiftDayContent(date, existing, onPickUp = onPickUp, onSave = onSave)
         }
     }
 }
@@ -379,7 +387,7 @@ private fun ShiftDaySheet(date: DayKey, existing: RosterShift?, onDismiss: () ->
  * planner's default times for the kind, or the day's saved times), then Save.
  */
 @Composable
-fun ShiftDayContent(date: DayKey, existing: RosterShift?, onSave: (RosterShift?) -> Unit) {
+fun ShiftDayContent(date: DayKey, existing: RosterShift?, onPickUp: (() -> Unit)? = null, onSave: (RosterShift?) -> Unit) {
     val context = LocalContext.current
     val is24 = android.text.format.DateFormat.is24HourFormat(context)
     // Null is "Off".
@@ -445,6 +453,25 @@ fun ShiftDayContent(date: DayKey, existing: RosterShift?, onSave: (RosterShift?)
             )
         }
         PrimaryButton(stringResource(R.string.shifts_save), { onSave(chosen?.let { RosterShift(date, it, times.first, times.second) }) }, enabled = valid)
+        // A day with no shift: "Should I pick up this shift?" for it.
+        if (existing == null && onPickUp != null) {
+            val ink = Burnout.section(NurseSection.INSIGHTS).ink
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Burnout.section(NurseSection.INSIGHTS).tint)
+                    .clickable(role = Role.Button, onClick = onPickUp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DecorativeIcon(R.drawable.ic_clock, Modifier.size(20.dp), tint = ink)
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(R.string.pickup_row), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = ink)
+                DecorativeIcon(R.drawable.ic_chevron_right, Modifier.size(20.dp), tint = ink)
+            }
+        }
     }
 }
 

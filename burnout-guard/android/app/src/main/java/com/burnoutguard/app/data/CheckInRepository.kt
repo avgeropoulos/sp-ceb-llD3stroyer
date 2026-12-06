@@ -11,6 +11,7 @@ import com.burnoutguard.core.NudgeAction
 import com.burnoutguard.core.NudgeEngine
 import com.burnoutguard.core.NurseMapRecord
 import com.burnoutguard.core.GoodThingsRecord
+import com.burnoutguard.core.NurseToolsRecord
 import com.burnoutguard.core.ShiftRoster
 import com.burnoutguard.core.ShiftSleepSettings
 import com.burnoutguard.core.ShiftLength
@@ -101,8 +102,9 @@ class CheckInRepository(private val db: BurnoutGuardDatabase) {
         shiftSleep: ShiftSleepSettings? = null,
         myShifts: ShiftRoster = ShiftRoster(),
         goodThings: GoodThingsRecord = GoodThingsRecord(),
+        nurseTools: NurseToolsRecord = NurseToolsRecord(),
     ): String = DataExport.toJson(
-        storedData().copy(nurseMap = nurseMap, shiftSleep = shiftSleep, myShifts = myShifts, goodThings = goodThings),
+        storedData().copy(nurseMap = nurseMap, shiftSleep = shiftSleep, myShifts = myShifts, goodThings = goodThings, nurseTools = nurseTools),
     )
 }
 

@@ -124,6 +124,8 @@ class MainActivity : ComponentActivity() {
             Notifications.OPEN_GOOD_THINGS -> if (AppEdition.isNurse) Routes.GOOD_THINGS else null
             // Nurse Burnout Guard's Next shift widget.
             Notifications.OPEN_SLEEP -> if (AppEdition.isNurse) Routes.SLEEP else null
+            // Nurse Burnout Guard's licence and certification reminders.
+            Notifications.OPEN_LEARN -> if (AppEdition.isNurse) Routes.LEARN else null
             else -> null
         }
     }

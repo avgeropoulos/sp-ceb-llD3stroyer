@@ -99,6 +99,11 @@ import com.burnoutguard.app.ui.screens.MyPlanScreen
 import com.burnoutguard.app.ui.screens.ProjectionDetailsScreen
 import com.burnoutguard.app.ui.screens.SleepTabScreen
 import com.burnoutguard.app.ui.screens.GoodThingsSheet
+import com.burnoutguard.app.ui.screens.AddCredentialScreen
+import com.burnoutguard.app.ui.screens.CredentialDetailScreen
+import com.burnoutguard.app.ui.screens.HardShiftScreen
+import com.burnoutguard.app.ui.screens.PaySettingsScreen
+import com.burnoutguard.app.ui.screens.PickUpScreen
 import com.burnoutguard.app.ui.screens.shiftsLately
 import com.burnoutguard.app.ui.theme.NurseSection
 import com.burnoutguard.core.CheckIn
@@ -157,12 +162,34 @@ object Routes {
 
     fun findings(good: Boolean) = "learn/findings/$good"
 
+    // Nurse Burnout Guard's nurse tools (docs/NURSE-TOOLS.md).
+    /** "After a hard shift": free for everyone, so it never ends the first session's free look. */
+    const val HARD_SHIFT = "hard-shift"
+    /** Its "Two minutes of slow breathing" (the paced breathing session), free like the screen. */
+    const val HARD_SHIFT_BREATHING = "hard-shift/breathing"
+    const val PAY_SETTINGS = "pay-settings"
+    const val PICK_UP = "pick-up?date={date}"
+    const val CREDENTIAL_ADD = "credentials/add"
+    const val CREDENTIAL = "credentials/{id}"
+
+    fun pickUp(date: DayKey? = null) = if (date == null) "pick-up" else "pick-up?date=$date"
+    fun credential(id: String) = "credentials/$id"
+
     fun mapSession(id: String) = "map/session/$id"
 
     fun article(id: String) = "article/$id"
     fun sources(entry: String? = null) = if (entry == null) "sources" else "sources?entry=$entry"
     fun whatIf(kind: WhatIfKind) = "whatif/${kind.name}"
 }
+
+/**
+ * True when opening [route] ends the first session's free look (and brings up the paywall).
+ * Today, the check-in, breathing, Unwind and "After a hard shift" (free for everyone) don't.
+ */
+fun endsFreeLook(route: String?): Boolean =
+    route != null && route != Routes.TODAY && route != Routes.CHECK_IN && route != Routes.BREATHING &&
+        route != Routes.MAP_UNWIND && UnwindGame.entries.none { it.route == route } &&
+        route != Routes.HARD_SHIFT && route != Routes.HARD_SHIFT_BREATHING
 
 private data class Tab(val route: String, val label: Int, val icon: Int, val section: NurseSection? = null)
 
@@ -454,9 +481,7 @@ private fun MainTabs(
     }
     // First session without a subscription: leaving Today ends the free look.
     LaunchedEffect(route, firstSession) {
-        if (firstSession && route != null && route != Routes.TODAY && route != Routes.CHECK_IN && route != Routes.BREATHING &&
-            route != Routes.MAP_UNWIND && UnwindGame.entries.none { it.route == route }
-        ) {
+        if (firstSession && endsFreeLook(route)) {
             viewModel.endFirstCheckInGrace()
         }
     }
@@ -503,6 +528,7 @@ private fun MainTabs(
                 val checkIns by viewModel.checkIns.collectAsStateWithLifecycle()
                 val burnoutMap by viewModel.nurseMap.collectAsStateWithLifecycle()
                 val goodThings by viewModel.goodThings.collectAsStateWithLifecycle()
+                val tools by viewModel.nurseTools.collectAsStateWithLifecycle()
                 TodayScreen(
                     today = today,
                     checkIn = checkIn,
@@ -534,6 +560,9 @@ private fun MainTabs(
                         nav.selectTab(Routes.PLAN)
                         viewModel.openGoodThings()
                     },
+                    onOpenHardShift = if (nurse) ({ nav.navigate(Routes.HARD_SHIFT) }) else null,
+                    showHardShiftCard = nurse && tools?.showsHardShiftCard(today) == true,
+                    onHardShiftOk = viewModel::dismissHardShiftCard,
                 )
             }
             // Nurse Burnout Guard's Unwind games (docs/PRODUCT-nurse.md). Burnout Guard has no such screens.
@@ -549,6 +578,7 @@ private fun MainTabs(
                 }
                 burnoutMapRoutes(nav, viewModel)
                 nurseTabRoutes(nav, viewModel, hasAccess = !firstSession)
+                nurseToolsRoutes(nav, viewModel)
                 composable(Routes.INSIGHTS_TAB) {
                     val checkIns by viewModel.checkIns.collectAsStateWithLifecycle()
                     val today by viewModel.today.collectAsStateWithLifecycle()
@@ -559,6 +589,8 @@ private fun MainTabs(
                     val goodThings by viewModel.goodThings.collectAsStateWithLifecycle()
                     val breathingDays by viewModel.breathingDays.collectAsStateWithLifecycle()
                     val burnoutMap by viewModel.nurseMap.collectAsStateWithLifecycle()
+                    val tools by viewModel.nurseTools.collectAsStateWithLifecycle()
+                    val roster by viewModel.shiftRoster.collectAsStateWithLifecycle()
                     InsightsTabScreen(
                         page = insightsPage,
                         onPage = { insightsPage = it },
@@ -576,6 +608,12 @@ private fun MainTabs(
                         goodThings = goodThings?.entries.orEmpty(),
                         sessions = breathingDays,
                         mapResults = burnoutMap.results,
+                        // Hours and pay is for subscribers.
+                        pay = if (firstSession) null else tools?.pay,
+                        roster = roster ?: com.burnoutguard.core.ShiftRoster(),
+                        onOpenPaySettings = { nav.navigate(Routes.PAY_SETTINGS) },
+                        onPickUp = { nav.navigate(Routes.pickUp()) },
+                        hardShifts = tools?.hardShiftDays.orEmpty(),
                     )
                 }
                 composable(Routes.SHIFT_SLEEP) {
@@ -596,7 +634,22 @@ private fun MainTabs(
             composable(Routes.CHECK_IN) {
                 val existing by viewModel.todaysCheckIn.collectAsStateWithLifecycle()
                 val scheduled by viewModel.yesterdaysScheduledShift.collectAsStateWithLifecycle()
-                CheckInFlowScreen(existing = existing, canCancel = true, onCancel = { nav.popBackStack() }, scheduledShift = scheduled) { answers ->
+                CheckInFlowScreen(
+                    existing = existing, canCancel = true, onCancel = { nav.popBackStack() }, scheduledShift = scheduled,
+                    // Nurse Burnout Guard: the lowest mood offers "After a hard shift", saving the check-in first when it is complete.
+                    onHardShift = if (nurse) {
+                        { answers ->
+                            if (answers != null) {
+                                viewModel.save(answers)
+                                nav.navigate(Routes.HARD_SHIFT) { popUpTo(Routes.CHECK_IN) { inclusive = true } }
+                            } else {
+                                nav.navigate(Routes.HARD_SHIFT)
+                            }
+                        }
+                    } else {
+                        null
+                    },
+                ) { answers ->
                     viewModel.save(answers)
                     nav.popBackStack()
                 }
@@ -841,6 +894,7 @@ private fun androidx.navigation.NavGraphBuilder.nurseTabRoutes(
             onOpenSource = { nav.navigate(Routes.sources(it)) },
             onSetGoodThingsReminder = viewModel::setGoodThingsReminder,
             onSetGoodThingsReminderTime = viewModel::setGoodThingsReminderTime,
+            onAfterHardShift = { nav.navigate(Routes.HARD_SHIFT) },
         )
         if (sheetOpen && goodThings != null) {
             GoodThingsSheet(
@@ -879,10 +933,13 @@ private fun androidx.navigation.NavGraphBuilder.nurseTabRoutes(
                 roster = loadedRoster,
                 onSaveShift = { date, shift -> viewModel.saveRosterShift(date, shift) },
                 onSetShiftReminders = { viewModel.setRosterReminders(it) },
+                onPickUp = { nav.navigate(Routes.pickUp(it)) },
             )
         }
     }
     composable(Routes.LEARN) {
+        val tools by viewModel.nurseTools.collectAsStateWithLifecycle()
+        val today by viewModel.today.collectAsStateWithLifecycle()
         LearnTabScreen(
             onOpenSettings = openSettings,
             onOpenGoodNews = { nav.navigate(Routes.findings(true)) },
@@ -892,10 +949,93 @@ private fun androidx.navigation.NavGraphBuilder.nurseTabRoutes(
             onOpenSource = { nav.navigate(Routes.sources(it)) },
             onOpenWhatHelps = { nav.navigate(Routes.MAP_HELPS) },
             onOpenShiftSleep = { nav.selectTab(Routes.SLEEP) },
+            // My licence and certifications is for subscribers.
+            tools = if (hasAccess) tools else null,
+            today = today,
+            onAddCredential = { nav.navigate(Routes.CREDENTIAL_ADD) },
+            onOpenCredential = { nav.navigate(Routes.credential(it)) },
         )
     }
     composable(Routes.FINDINGS, arguments = listOf(navArgument("good") { type = NavType.BoolType })) { entry ->
         FindingsScreen(good = entry.arguments?.getBoolean("good") ?: true, onBack = { nav.popBackStack() })
+    }
+}
+
+/**
+ * Nurse Burnout Guard's nurse tools (docs/NURSE-TOOLS.md): pay settings, "Should I pick up
+ * this shift?", the licence and certification screens, and "After a hard shift" (free for
+ * everyone: no access check).
+ */
+private fun androidx.navigation.NavGraphBuilder.nurseToolsRoutes(nav: NavHostController, viewModel: AppViewModel) {
+    composable(Routes.HARD_SHIFT) {
+        HardShiftScreen(
+            onClose = { nav.popBackStack() },
+            onOpenBreathing = { nav.navigate(Routes.HARD_SHIFT_BREATHING) },
+            onOpenSleep = { nav.selectTab(Routes.SLEEP) },
+            onSave = viewModel::saveHardShift,
+            onOpenSource = { nav.navigate(Routes.sources(it)) },
+        )
+    }
+    composable(Routes.HARD_SHIFT_BREATHING) {
+        GuidedSessionScreen(
+            session = GuidedSessions.pacedBreathing,
+            onComplete = viewModel::recordBreathingSession,
+            onClose = { nav.popBackStack() },
+        )
+    }
+    composable(Routes.PAY_SETTINGS) {
+        val tools by viewModel.nurseTools.collectAsStateWithLifecycle()
+        val today by viewModel.today.collectAsStateWithLifecycle()
+        tools?.let { record ->
+            PaySettingsScreen(record.paySettings, today, onSave = viewModel::savePaySettings, onBack = { nav.popBackStack() })
+        }
+    }
+    composable(
+        Routes.PICK_UP,
+        arguments = listOf(navArgument("date") { type = NavType.StringType; nullable = true; defaultValue = null }),
+    ) { entry ->
+        val tools by viewModel.nurseTools.collectAsStateWithLifecycle()
+        val roster by viewModel.shiftRoster.collectAsStateWithLifecycle()
+        val map by viewModel.nurseMap.collectAsStateWithLifecycle()
+        val stored by viewModel.shiftSleep.collectAsStateWithLifecycle()
+        val record = tools
+        val loaded = roster
+        if (record != null && loaded != null) {
+            PickUpScreen(
+                roster = loaded,
+                settings = record.pay,
+                map = map,
+                commute = stored?.settings?.commute ?: com.burnoutguard.core.ShiftSleepSettings.DEFAULT_COMMUTE,
+                now = remember { java.time.ZonedDateTime.now() },
+                initialDate = entry.arguments?.getString("date")?.let(DayKey::parse),
+                onAdd = { viewModel.saveRosterShift(it.date, it) },
+                onBack = { nav.popBackStack() },
+                onOpenSource = { nav.navigate(Routes.sources(it)) },
+            )
+        }
+    }
+    composable(Routes.CREDENTIAL_ADD) {
+        val today by viewModel.today.collectAsStateWithLifecycle()
+        AddCredentialScreen(today, onSave = { viewModel.saveCredential(it) }, onBack = { nav.popBackStack() })
+    }
+    composable(Routes.CREDENTIAL, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
+        val tools by viewModel.nurseTools.collectAsStateWithLifecycle()
+        val today by viewModel.today.collectAsStateWithLifecycle()
+        val id = entry.arguments?.getString("id").orEmpty()
+        val record = tools
+        val credential = record?.credential(id)
+        if (record != null && credential != null) {
+            CredentialDetailScreen(
+                credential = credential,
+                record = record,
+                today = today,
+                onAddCe = viewModel::addCeEntry,
+                onRenew = { viewModel.renewCredential(id, it) },
+                onDelete = { viewModel.deleteCredential(id) },
+                onSetReminders = { viewModel.setCredentialReminders(id, it) },
+                onBack = { nav.popBackStack() },
+            )
+        }
     }
 }
 

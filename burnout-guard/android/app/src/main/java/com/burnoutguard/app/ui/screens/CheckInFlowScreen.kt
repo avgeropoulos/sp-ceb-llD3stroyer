@@ -37,6 +37,7 @@ import com.burnoutguard.app.ui.components.OptionRow
 import com.burnoutguard.app.ui.components.PrimaryButton
 import com.burnoutguard.app.ui.components.SecondaryText
 import com.burnoutguard.app.ui.theme.Burnout
+import com.burnoutguard.app.ui.theme.NurseSection
 import com.burnoutguard.core.BodySignal
 import com.burnoutguard.core.CheckIn
 import com.burnoutguard.core.ShiftLength
@@ -77,6 +78,12 @@ fun CheckInFlowScreen(
     nurse: Boolean = AppEdition.isNurse,
     /** Nurse Burnout Guard: yesterday's shift from My shifts, preselected when there is no saved answer. */
     scheduledShift: ShiftType? = null,
+    /**
+     * Nurse Burnout Guard: when today's mood is the lowest, the last step links to "After a hard
+     * shift" (docs/NURSE-TOOLS.md part 3). It gets the answers when they are complete (to save
+     * first), or null. Null hides the link.
+     */
+    onHardShift: ((CheckInAnswers?) -> Unit)? = null,
     onSave: (CheckInAnswers) -> Unit,
 ) {
     val stepCount = if (nurse) 6 else 5
@@ -116,6 +123,40 @@ fun CheckInFlowScreen(
 
     fun goBack() {
         if (step == 0) onCancel() else step -= 1
+    }
+
+    /** Everything answered, ready to save, or null while a required answer is missing. */
+    fun answers(): CheckInAnswers? {
+        val s = sleep
+        val e = energy
+        val m = mood
+        val d = downtime
+        if (s == null || e == null || m == null || d == null) return null
+        val bodySignals = signals.mapNotNull(BodySignal::fromRawValue).toSet()
+        return if (nurse) {
+            val worked = ShiftType.fromRawValue(shift)
+            val onShift = worked != null && worked != ShiftType.OFF
+            CheckInAnswers(
+                sleep = s, energy = e, mood = m,
+                bodySignals = bodySignals,
+                hadDowntime = d,
+                tookLunchBreak = if (onShift) mealBreak else null,
+                shift = worked,
+                shiftLength = if (onShift) ShiftLength.fromRawValue(shiftLength) else null,
+                stayedLate = if (onShift) stayedLate else null,
+            )
+        } else {
+            CheckInAnswers(
+                sleep = s, energy = e, mood = m,
+                bodySignals = bodySignals,
+                hadDowntime = d,
+                tookLunchBreak = when (lunch) {
+                    LunchAnswer.YES -> true
+                    LunchAnswer.NO -> false
+                    LunchAnswer.DIDNT_WORK, LunchAnswer.UNANSWERED -> null
+                },
+            )
+        }
     }
 
     BackHandler(enabled = step > 0 || canCancel) { goBack() }
@@ -200,13 +241,23 @@ fun CheckInFlowScreen(
                         onLunch = { lunch = it },
                     )
                 }
-                else -> RecoveryStep(
-                    downtime = downtime,
-                    onDowntime = { downtime = it },
-                    lunch = lunch,
-                    onLunch = { lunch = it },
-                    showLunch = !nurse,
-                )
+                else -> {
+                    RecoveryStep(
+                        downtime = downtime,
+                        onDowntime = { downtime = it },
+                        lunch = lunch,
+                        onLunch = { lunch = it },
+                        showLunch = !nurse,
+                    )
+                    // The lowest mood answer: a gentle link to "After a hard shift".
+                    if (nurse && mood == CheckIn.SCALE.first && onHardShift != null) {
+                        LinkButton(
+                            stringResource(R.string.hard_checkin_link),
+                            { onHardShift(answers()) },
+                            color = Burnout.section(NurseSection.TODAY).ink,
+                        )
+                    }
+                }
             }
         }
 
@@ -216,39 +267,7 @@ fun CheckInFlowScreen(
                 if (step < stepCount - 1) {
                     step += 1
                 } else {
-                    val s = sleep
-                    val e = energy
-                    val m = mood
-                    val d = downtime
-                    if (s != null && e != null && m != null && d != null) {
-                        val bodySignals = signals.mapNotNull(BodySignal::fromRawValue).toSet()
-                        onSave(
-                            if (nurse) {
-                                val worked = ShiftType.fromRawValue(shift)
-                                val onShift = worked != null && worked != ShiftType.OFF
-                                CheckInAnswers(
-                                    sleep = s, energy = e, mood = m,
-                                    bodySignals = bodySignals,
-                                    hadDowntime = d,
-                                    tookLunchBreak = if (onShift) mealBreak else null,
-                                    shift = worked,
-                                    shiftLength = if (onShift) ShiftLength.fromRawValue(shiftLength) else null,
-                                    stayedLate = if (onShift) stayedLate else null,
-                                )
-                            } else {
-                                CheckInAnswers(
-                                    sleep = s, energy = e, mood = m,
-                                    bodySignals = bodySignals,
-                                    hadDowntime = d,
-                                    tookLunchBreak = when (lunch) {
-                                        LunchAnswer.YES -> true
-                                        LunchAnswer.NO -> false
-                                        LunchAnswer.DIDNT_WORK, LunchAnswer.UNANSWERED -> null
-                                    },
-                                )
-                            }
-                        )
-                    }
+                    answers()?.let(onSave)
                 }
             },
             enabled = canAdvance,

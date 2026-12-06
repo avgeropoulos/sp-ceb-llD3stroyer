@@ -12,6 +12,7 @@ import com.burnoutguard.app.data.CheckInRepository
 import com.burnoutguard.app.data.NurseMapRepository
 import com.burnoutguard.app.data.SettingsRepository
 import com.burnoutguard.app.data.GoodThingsRepository
+import com.burnoutguard.app.data.NurseToolsRepository
 import com.burnoutguard.app.data.ShiftRosterRepository
 import com.burnoutguard.app.data.ShiftSleepRepository
 import com.burnoutguard.core.ShiftSleepSettings
@@ -36,6 +37,7 @@ private val Context.nurseMapDataStore: DataStore<Preferences> by preferencesData
 private val Context.shiftSleepDataStore: DataStore<Preferences> by preferencesDataStore(name = "shift_sleep")
 private val Context.shiftRosterDataStore: DataStore<Preferences> by preferencesDataStore(name = "shift_roster")
 private val Context.goodThingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "good_things")
+private val Context.nurseToolsDataStore: DataStore<Preferences> by preferencesDataStore(name = "nurse_tools")
 
 /** Manual dependency injection: one of each long-lived object for the whole app. */
 class AppContainer(context: Context) {
@@ -55,11 +57,13 @@ class AppContainer(context: Context) {
     val shiftRosterRepository: ShiftRosterRepository by lazy { ShiftRosterRepository(appContext.shiftRosterDataStore) }
     /** Nurse Burnout Guard's "Three good things" (private entries and the evening reminder). Never written in Burnout Guard. */
     val goodThingsRepository: GoodThingsRepository by lazy { GoodThingsRepository(appContext.goodThingsDataStore) }
+    /** Nurse Burnout Guard's nurse tools (pay settings, credentials, CE and hard-shift entries). Never written in Burnout Guard. */
+    val nurseToolsRepository: NurseToolsRepository by lazy { NurseToolsRepository(appContext.nurseToolsDataStore) }
     val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(appContext) }
 
     /**
-     * Nurse Burnout Guard: brings the evening "Three good things" reminder and the "Remind me
-     * before each shift" reminders in line with what is saved (after a time or time-zone
+     * Nurse Burnout Guard: brings the evening "Three good things" reminder, the "Remind me
+     * before each shift" reminders and the licence and certification reminders in line with what is saved (after a time or time-zone
      * change, or an app update). Nothing in Burnout Guard.
      */
     suspend fun syncNurseReminders(policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP) {
@@ -78,6 +82,7 @@ class AppContainer(context: Context) {
         } else {
             scheduler.cancelRosterReminders()
         }
+        scheduler.scheduleCredentialReminders(credentialReminders(nurseToolsRepository.current(), java.time.ZonedDateTime.now()))
     }
 
     val subscriptionManager: SubscriptionManager by lazy {

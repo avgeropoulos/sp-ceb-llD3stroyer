@@ -29,6 +29,8 @@ data class StoredData(
     val myShifts: ShiftRoster = ShiftRoster(),
     /** Nurse Burnout Guard's "Three good things": the entries and the evening reminder. Empty in Burnout Guard. */
     val goodThings: GoodThingsRecord = GoodThingsRecord(),
+    /** Nurse Burnout Guard's nurse tools: pay settings, credentials, CE entries and hard-shift entries. Empty in Burnout Guard. */
+    val nurseTools: NurseToolsRecord = NurseToolsRecord(),
 ) {
     /** Adds the check-in, replacing any existing one for the same day. */
     fun saving(checkIn: CheckIn): StoredData =
@@ -76,6 +78,12 @@ object DataExport {
      * and `threeGoodThings` once an entry has been saved (or the evening reminder changed):
      * `{"entries":[{"date","items":[{"what","why"},...]},...],"reminderEnabled","reminderTime"}`
      * (see [GoodThingsRecord.toValue]).
+     *
+     * The nurse tools (docs/NURSE-TOOLS.md) add, each only when it holds something:
+     * `paySettings` (see [PaySettings.toValue], money in cents), `credentials`
+     * (`[{"cycleYears","expires","id","name","reminders"(,"ceHoursRequired")},...]`), `ceEntries`
+     * (`[{"credentialId","date","hours","id","provider","title"},...]`) and `hardShifts`
+     * (`[{"date","feelings","note"},...]`).
      */
     fun toJson(data: StoredData): String = Json.pretty(
         buildMap {
@@ -87,6 +95,11 @@ object DataExport {
             data.shiftSleep?.let { put("shiftSleep", it.toValue()) }
             if (!data.myShifts.isEmpty) put("myShifts", data.myShifts.toValue())
             if (!data.goodThings.isEmpty) put("threeGoodThings", data.goodThings.toValue())
+            val tools = data.nurseTools
+            tools.paySettings?.let { put("paySettings", it.toValue()) }
+            if (tools.credentials.isNotEmpty()) put("credentials", tools.sortedCredentials.map { it.toValue() })
+            if (tools.ceEntries.isNotEmpty()) put("ceEntries", tools.ceEntries.sortedBy { it.date }.map { it.toValue() })
+            if (tools.hardShifts.isNotEmpty()) put("hardShifts", tools.hardShifts.sortedBy { it.date }.map { it.toValue() })
         }
     )
 

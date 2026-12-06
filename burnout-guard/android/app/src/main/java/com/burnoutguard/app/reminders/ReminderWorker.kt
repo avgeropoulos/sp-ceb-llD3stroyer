@@ -5,6 +5,8 @@ import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkerParameters
 import com.burnoutguard.app.BurnoutGuardApplication
+import com.burnoutguard.app.credentialReminderText
+import com.burnoutguard.core.DayKey
 import java.time.Duration
 import java.time.Instant
 
@@ -51,6 +53,15 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 if (!container.shiftRosterRepository.current().remindBeforeEachShift) return Result.success()
                 if (late <= MAX_LATE_PLANNER) Notifications.post(applicationContext, kind, inputData.getInt(KEY_SLOT, 0))
             }
+            ReminderKind.CREDENTIAL -> {
+                // The words are worked out now, from what is saved: the credential may have been renewed, deleted or switched off.
+                val text = credentialReminderText(
+                    container.nurseToolsRepository.current(),
+                    inputData.getString(KEY_CREDENTIAL).orEmpty(),
+                    DayKey.today(),
+                ) ?: return Result.success()
+                if (late <= MAX_LATE) Notifications.post(applicationContext, kind, inputData.getInt(KEY_SLOT, 0), text)
+            }
             ReminderKind.TRIAL_ENDING -> {
                 // Only while the trial can still be cancelled.
                 if (late <= Duration.ofDays(2)) Notifications.post(applicationContext, kind)
@@ -64,6 +75,9 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         const val KEY_TARGET = "target"
         /** The per-shift reminders' slot (the shift's day + 1, 0 = yesterday). */
         const val KEY_SLOT = "slot"
+        /** The licence and certification reminders' credential id and days before expiry. */
+        const val KEY_CREDENTIAL = "credential"
+        const val KEY_DAYS = "days"
         private val MAX_LATE: Duration = Duration.ofHours(3)
         private val MAX_LATE_PLANNER: Duration = Duration.ofMinutes(30)
     }

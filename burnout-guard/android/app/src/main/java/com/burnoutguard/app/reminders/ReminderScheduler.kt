@@ -29,18 +29,37 @@ enum class ReminderKind(val workName: String, val notificationId: Int) {
      * The work name and notification id add the shift's slot (its day + 1: 0 = yesterday).
      */
     ROSTER_CAFFEINE("my-shifts-caffeine", 100),
-    ROSTER_WIND_DOWN("my-shifts-wind-down", 120);
+    ROSTER_WIND_DOWN("my-shifts-wind-down", 120),
+    /**
+     * Nurse Burnout Guard's licence and certification reminders (docs/NURSE-TOOLS.md part 2):
+     * 90, 30 and 7 days before each expiry, in their own fixed range of [CREDENTIAL_SLOTS] ids
+     * (200 to 259). The slot is the credential's place by expiry times 3 plus the reminder's.
+     */
+    CREDENTIAL("credential-expiry", 200);
 
-    /** The unique work name of slot [slot] of a per-shift kind (the plain name for the others). */
-    fun workName(slot: Int): String = if (isRoster) "$workName-$slot" else workName
+    /** The unique work name of slot [slot] of a per-slot kind (the plain name for the others). */
+    fun workName(slot: Int): String = if (slotCount > 1) "$workName-$slot" else workName
 
     val isRoster: Boolean get() = this == ROSTER_CAFFEINE || this == ROSTER_WIND_DOWN
+
+    /** How many ids the kind owns: one for most, a fixed range for the per-shift and per-credential kinds. */
+    val slotCount: Int
+        get() = when {
+            isRoster -> ROSTER_SLOTS
+            this == CREDENTIAL -> CREDENTIAL_SLOTS
+            else -> 1
+        }
 
     companion object {
         /** Slots per per-shift kind: yesterday (slot 0, for this morning's wind-down) and the 14 days of the strip. */
         const val ROSTER_SLOTS = 15
+        /** Up to 20 credentials with 3 reminders each. */
+        const val CREDENTIAL_SLOTS = 60
     }
 }
+
+/** One licence or certification reminder: 9:00 on [target]'s day, [days] before the expiry of [credentialId]. */
+data class CredentialReminder(val slot: Int, val credentialId: String, val days: Int, val target: ZonedDateTime)
 
 /** One "Remind me before each shift" reminder: [slot] is the shift's day + 1 (0 = yesterday, 1 = today). */
 data class RosterReminder(val kind: ReminderKind, val slot: Int, val target: ZonedDateTime)
@@ -142,6 +161,29 @@ class ReminderScheduler(
         }
     }
 
+    /**
+     * Nurse Burnout Guard's licence and certification reminders: replaces every one set before
+     * with [reminders] (those whose time has passed are left out). Returns false, and schedules
+     * nothing, when notifications aren't allowed.
+     */
+    fun scheduleCredentialReminders(reminders: List<CredentialReminder>): Boolean {
+        cancelCredentialReminders()
+        if (!canPostNotifications()) return false
+        val now = now()
+        reminders.filter { it.slot in 0 until ReminderKind.CREDENTIAL_SLOTS && it.target.isAfter(now) }.forEach {
+            enqueue(
+                ReminderKind.CREDENTIAL, now, it.target, ExistingWorkPolicy.REPLACE, it.slot,
+                extra = { data -> data.putString(ReminderWorker.KEY_CREDENTIAL, it.credentialId).putInt(ReminderWorker.KEY_DAYS, it.days) },
+            )
+        }
+        return true
+    }
+
+    /** Cancels every licence and certification reminder. */
+    fun cancelCredentialReminders() {
+        for (slot in 0 until ReminderKind.CREDENTIAL_SLOTS) workManager.cancelUniqueWork(ReminderKind.CREDENTIAL.workName(slot))
+    }
+
     /** Nurse Burnout Guard's "Three good things": the next [hour]:[minute], then each evening. */
     fun scheduleGoodThingsReminder(hour: Int, minute: Int, policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
         val now = now()
@@ -177,16 +219,24 @@ class ReminderScheduler(
         if (settings.weeklyRecapEnabled) scheduleWeeklyRecap(policy) else cancelWeeklyRecap()
     }
 
-    internal fun enqueue(kind: ReminderKind, now: ZonedDateTime, target: ZonedDateTime, policy: ExistingWorkPolicy, slot: Int = 0) {
+    internal fun enqueue(
+        kind: ReminderKind,
+        now: ZonedDateTime,
+        target: ZonedDateTime,
+        policy: ExistingWorkPolicy,
+        slot: Int = 0,
+        extra: (Data.Builder) -> Data.Builder = { it },
+    ) {
         val delay = ReminderTimes.delayUntil(now, target)
         val request = OneTimeWorkRequestBuilder<ReminderWorker>()
             .setInitialDelay(delay.toMillis(), TimeUnit.MILLISECONDS)
             .setInputData(
-                Data.Builder()
-                    .putString(ReminderWorker.KEY_KIND, kind.name)
-                    .putLong(ReminderWorker.KEY_TARGET, target.toInstant().toEpochMilli())
-                    .putInt(ReminderWorker.KEY_SLOT, slot)
-                    .build()
+                extra(
+                    Data.Builder()
+                        .putString(ReminderWorker.KEY_KIND, kind.name)
+                        .putLong(ReminderWorker.KEY_TARGET, target.toInstant().toEpochMilli())
+                        .putInt(ReminderWorker.KEY_SLOT, slot),
+                ).build()
             )
             .addTag(kind.workName)
             .build()

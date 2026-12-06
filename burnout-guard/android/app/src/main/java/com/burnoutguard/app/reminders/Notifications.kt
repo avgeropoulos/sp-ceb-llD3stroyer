@@ -23,6 +23,8 @@ object Notifications {
     const val OPEN_CHECK_IN = "checkin"
     /** Nurse Burnout Guard's Next shift widget: open the Sleep tab. */
     const val OPEN_SLEEP = "sleep"
+    /** Nurse Burnout Guard's licence and certification reminders: open the Learn tab. */
+    const val OPEN_LEARN = "learn"
     /** Nurse Burnout Guard's evening reminder: open the Three good things entry. */
     const val OPEN_GOOD_THINGS = "goodthings"
     /** A test-build notification: open the app and start downloading the new build. */
@@ -86,10 +88,46 @@ object Notifications {
         }
     }
 
-    /** Posts [kind]'s reminder; the per-shift reminders add their [slot] to the notification id. */
-    fun post(context: Context, kind: ReminderKind, slot: Int = 0) {
+    /**
+     * Posts [kind]'s reminder; the per-shift and per-credential reminders add their [slot] to the
+     * notification id. [text] is the title and body for reminders whose words are worked out
+     * when they go off (the credential reminders).
+     */
+    fun post(context: Context, kind: ReminderKind, slot: Int = 0, text: Pair<String, String>? = null) {
         if (!canPost(context)) return
         ensureChannel(context)
+        val (title, body) = text ?: textOf(context, kind)
+        val id = kind.notificationId + if (kind.slotCount > 1) slot.coerceIn(0, kind.slotCount - 1) else 0
+        val open = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            if (kind == ReminderKind.WEEKLY_RECAP) putExtra(EXTRA_OPEN, OPEN_TRENDS)
+            if (kind == ReminderKind.GOOD_THINGS) putExtra(EXTRA_OPEN, OPEN_GOOD_THINGS)
+            if (kind == ReminderKind.CREDENTIAL) putExtra(EXTRA_OPEN, OPEN_LEARN)
+        }
+        val pending = PendingIntent.getActivity(
+            context,
+            id,
+            open,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(pending)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(id, notification)
+        } catch (_: SecurityException) {
+            // Permission was withdrawn between the check and the post.
+        }
+    }
+
+    private fun textOf(context: Context, kind: ReminderKind): Pair<String, String> {
         val (title, body) = when (kind) {
             ReminderKind.MORNING -> R.string.notification_morning_title to R.string.notification_morning_body
             ReminderKind.LUNCH -> R.string.notification_lunch_title to R.string.notification_lunch_body
@@ -101,33 +139,9 @@ object Notifications {
             ReminderKind.SHIFT_WIND_DOWN, ReminderKind.ROSTER_WIND_DOWN ->
                 R.string.notification_shift_wind_down_title to R.string.notification_shift_wind_down_body
             ReminderKind.GOOD_THINGS -> R.string.notification_gt_title to R.string.notification_gt_body
+            // Worked out when it goes off (see [post]); never reached without its text.
+            ReminderKind.CREDENTIAL -> R.string.cred_title to R.string.cred_empty
         }
-        val id = kind.notificationId + if (kind.isRoster) slot.coerceIn(0, ReminderKind.ROSTER_SLOTS - 1) else 0
-        val open = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            if (kind == ReminderKind.WEEKLY_RECAP) putExtra(EXTRA_OPEN, OPEN_TRENDS)
-            if (kind == ReminderKind.GOOD_THINGS) putExtra(EXTRA_OPEN, OPEN_GOOD_THINGS)
-        }
-        val pending = PendingIntent.getActivity(
-            context,
-            id,
-            open,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(context.getString(title))
-            .setContentText(context.getString(body))
-            .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(body)))
-            .setContentIntent(pending)
-            .setAutoCancel(true)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .build()
-        try {
-            NotificationManagerCompat.from(context).notify(id, notification)
-        } catch (_: SecurityException) {
-            // Permission was withdrawn between the check and the post.
-        }
+        return context.getString(title) to context.getString(body)
     }
 }

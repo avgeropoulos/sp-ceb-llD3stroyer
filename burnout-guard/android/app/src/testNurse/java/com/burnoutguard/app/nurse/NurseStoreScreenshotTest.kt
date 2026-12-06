@@ -290,6 +290,42 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
     @Test
     fun yourMonth() = shoot("23-your-month", tab = 3) { Insights(InsightsPage.TRENDS) }
 
+    // -----------------------------------------------------------------------------------------
+    // The nurse tools (docs/NURSE-TOOLS.md)
+    // -----------------------------------------------------------------------------------------
+
+    /** Hours and pay on Insights: the two weeks of the sample roster, a long first week, and the pay estimate. */
+    @Test
+    fun hoursAndPay() = shoot("24-hours-and-pay", tab = 3, prepare = { scrollPageTo("Hours and pay", 60f) }) {
+        Insights(InsightsPage.TRENDS, pay = NurseToolsSamples.pay)
+    }
+
+    /** "Should I pick up this shift?": a fourth night after three in a row tips the week into overtime. */
+    @Test
+    fun shouldIPickUp() = shoot("25-should-i-pick-up") {
+        com.burnoutguard.app.ui.screens.PickUpScreen(
+            roster = NurseToolsSamples.threeNights, settings = NurseToolsSamples.pay, map = BurnoutMapSamples.record, commute = 30,
+            now = NurseHookSamples.now, initialDate = NurseStoreSampleData.today.adding(4), onAdd = {}, onBack = {}, onOpenSource = {},
+            initialKind = ShiftSleepKind.NIGHT,
+        )
+    }
+
+    /** My licence and certifications at the top of Learn: an RN licence with CE, BLS and ACLS. */
+    @Test
+    fun licenceAndCertifications() = shoot("26-licence-and-certifications", tab = 4) {
+        LearnTabScreen(
+            onOpenSettings = {}, onOpenGoodNews = {}, onOpenHardTruths = {}, onOpenResearch = {},
+            onOpenArticle = {}, onOpenSource = {}, onOpenWhatHelps = {}, onOpenShiftSleep = {},
+            tools = NurseToolsSamples.credentials, today = NurseStoreSampleData.today,
+        )
+    }
+
+    /** After a hard shift, step 1: take a moment. */
+    @Test
+    fun afterAHardShift() = shoot("27-after-a-hard-shift") {
+        com.burnoutguard.app.ui.screens.HardShiftScreen(onClose = {}, onOpenBreathing = {}, onOpenSleep = {}, onSave = { _, _ -> }, onOpenSource = {})
+    }
+
     @androidx.compose.runtime.Composable
     private fun NurseToday() {
         val data = this.data
@@ -320,7 +356,7 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
     }
 
     @androidx.compose.runtime.Composable
-    private fun Insights(page: InsightsPage) {
+    private fun Insights(page: InsightsPage, pay: com.burnoutguard.core.PaySettings? = null) {
         val data = this.data
         InsightsTabScreen(
             page = page, onPage = {}, onOpenSettings = {},
@@ -328,6 +364,7 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
             onOpenWeekReview = {}, outlook = data.outlook, savedField = "Nursing",
             onHowItWorks = {}, onOpenWhatIf = {}, onOpenSource = {},
             goodThings = NurseHookSamples.monthGoodThings, sessions = data.breathingDays, mapResults = BurnoutMapSamples.record.results,
+            pay = pay, roster = NurseHookSamples.roster,
         )
     }
 
@@ -420,6 +457,31 @@ object NurseHookSamples {
         listOf(
             GoodThing("A colleague helped me", "We were two short and she took my hardest patient for an hour"),
             GoodThing("A patient or family thanked me", "His daughter said I made the night less scary"),
+        ),
+    )
+}
+
+/** The nurse tools pictures (docs/NURSE-TOOLS.md). */
+object NurseToolsSamples {
+    /** $42.50 an hour, with evening, night and weekend differentials. */
+    val pay = com.burnoutguard.core.PaySettings(baseRateCents = 4250, eveningDiffCents = 200, nightDiffCents = 475, weekendDiffCents = 300)
+
+    /** Three nights in a row from Monday. */
+    val threeNights: ShiftRoster = (1..3).fold(ShiftRoster()) { r, d ->
+        val date = NurseStoreSampleData.today.adding(d)
+        r.setting(date, RosterShift.defaults(date, ShiftSleepKind.NIGHT))
+    }
+
+    /** An RN licence with CE on track, BLS coming up and ACLS due soon. */
+    val credentials = com.burnoutguard.core.NurseToolsRecord(
+        credentials = listOf(
+            com.burnoutguard.core.Credential("rn", "RN licence", DayKey(2027, 6, 30), 30.0),
+            com.burnoutguard.core.Credential("bls", "BLS", DayKey(2027, 1, 15)),
+            com.burnoutguard.core.Credential("acls", "ACLS", DayKey(2026, 12, 20)),
+        ),
+        ceEntries = listOf(
+            com.burnoutguard.core.CeEntry("a", "rn", DayKey(2025, 8, 1), "Sepsis update", "ANCC", 10.0),
+            com.burnoutguard.core.CeEntry("b", "rn", DayKey(2026, 3, 15), "Pain management", "Hospital education", 7.5),
         ),
     )
 }

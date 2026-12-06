@@ -47,6 +47,7 @@ data class MonthRecap(
          * The recap for the month containing [today], from the 1st to today, against the whole
          * previous month.
          *
+         * @param hardShifts the dates of saved "After a hard shift" entries.
          * @param sessions the breathing log: one day per day with a finished session (breathing,
          *   paced breathing, muscle relaxation or body scan). Each day counts once.
          */
@@ -56,6 +57,7 @@ data class MonthRecap(
             goodThings: List<GoodThingsEntry>,
             sessions: List<DayKey>,
             mapResults: List<NurseMapResult>,
+            hardShifts: List<DayKey> = emptyList(),
         ): MonthRecap {
             val monthName = MONTH_NAMES[today.month.coerceIn(1, 12) - 1]
             val (previousYear, previousMonth) = previousMonth(today)
@@ -94,6 +96,10 @@ data class MonthRecap(
 
             val good = goodThings.filter { inWindow(it.date) }.sumOf { it.items.size }
             if (good >= 1) rows += Row("Three good things", "$good noted")
+
+            // After a hard shift (docs/NURSE-TOOLS.md part 3): saved entries in the window, one per date.
+            val hard = hardShifts.filter(::inWindow).toSet().size
+            if (hard >= 1) rows += Row("Hard shifts", "$hard")
 
             val recovery = sessions.filter(::inWindow).toSet().size
             if (recovery >= 1) rows += Row("Recovery sessions", "$recovery")

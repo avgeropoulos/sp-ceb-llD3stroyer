@@ -30,7 +30,8 @@ class MonthRecapTest {
         sessions: List<DayKey> = emptyList(),
         maps: List<NurseMapResult> = emptyList(),
         today: DayKey = this.today,
-    ) = MonthRecap.make(today, checkIns, goodThings, sessions, maps)
+        hardShifts: List<DayKey> = emptyList(),
+    ) = MonthRecap.make(today, checkIns, goodThings, sessions, maps, hardShifts)
 
     private fun good(d: DayKey, n: Int) = GoodThingsEntry(d, (0 until n).map { GoodThing("Thing $it") })
 
@@ -226,6 +227,29 @@ class MonthRecapTest {
         assertEquals("2", value(r, "Recovery sessions"))
         assertEquals("60 to 57", value(r, "Burnout map"))
         assertTrue(r.accessibilitySummary.startsWith("Your month, December. Here's your month so far. Check-ins: 4 of 24 days."))
+    }
+
+    @Test
+    fun hardShiftsComeAfterGoodThingsOnlyWhenThereAreSome() {
+        val base = days(1..3)
+        assertNull(value(recap(base), "Hard shifts"))
+        // Only this month's entries count, once per date.
+        val r = recap(
+            base, goodThings = listOf(good(day(2), 1)), sessions = listOf(day(2)),
+            hardShifts = listOf(day(2), day(2), day(20), day(28, month = 11), day(25)),
+        )
+        assertEquals("2", value(r, "Hard shifts"))
+        assertEquals(listOf("Check-ins", "Average strain", "Three good things", "Hard shifts", "Recovery sessions"), r.rows.map { it.label })
+        assertEquals("1", value(recap(base, hardShifts = listOf(day(1))), "Hard shifts"))
+        // Not counted while early in the month.
+        assertNull(value(recap(days(1..2), hardShifts = listOf(day(1))), "Hard shifts"))
+        // With every row, the map row drops off at 7 rows.
+        val full = recap(
+            listOf(entry(day(1), shift = ShiftType.NIGHT, meal = false)) + days(2..3),
+            goodThings = listOf(good(day(2), 1)), sessions = listOf(day(2)),
+            maps = listOf(map(60.0, day(1)), map(57.0, day(4))), hardShifts = listOf(day(3)),
+        )
+        assertEquals(listOf("Check-ins", "Average strain", "Shifts", "Meal breaks", "Three good things", "Hard shifts", "Recovery sessions"), full.rows.map { it.label })
     }
 
     @Test

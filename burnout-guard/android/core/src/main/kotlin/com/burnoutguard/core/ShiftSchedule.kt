@@ -192,10 +192,14 @@ data class ShiftRoster(
         copy(shifts = (shifts.filter { it.date != date } + listOfNotNull(shift?.copy(date = date))).sortedBy { it.date })
 
     /**
-     * What is kept when loading: yesterday on, so the check-in can preselect yesterday's shift.
-     * Only today and later are shown and planned (see [upcoming]).
+     * What is kept when loading: yesterday on, so the check-in can preselect yesterday's shift,
+     * or from [keepFrom] when that is earlier (Hours and pay keeps the current and the previous
+     * pay period, docs/NURSE-TOOLS.md). Only today and later are shown and planned (see [upcoming]).
      */
-    fun loaded(today: DayKey): ShiftRoster = copy(shifts = shifts.filter { it.date >= today.adding(-1) })
+    fun loaded(today: DayKey, keepFrom: DayKey? = null): ShiftRoster {
+        val from = listOfNotNull(today.adding(-1), keepFrom).min()
+        return copy(shifts = shifts.filter { it.date >= from })
+    }
 
     /** Today and later, as shown on the strip. */
     fun upcoming(today: DayKey): List<RosterShift> = shifts.filter { it.date >= today }

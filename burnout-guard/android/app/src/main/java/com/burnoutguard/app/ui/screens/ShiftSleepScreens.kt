@@ -436,7 +436,7 @@ private val ShiftSleepItemId.icon: Int
 
 /** The rows, top to bottom, joined by a thin line through their icons. */
 @Composable
-private fun Timeline(plan: ShiftSleepPlan, startDay: DayKey, time: (Int) -> String, onOpenSource: (String) -> Unit) {
+internal fun Timeline(plan: ShiftSleepPlan, startDay: DayKey, time: (Int) -> String, onOpenSource: (String) -> Unit) {
     BgCard(spacing = 0) {
         plan.items.forEachIndexed { index, item ->
             TimelineRow(item, startDay, time, first = index == 0, last = index == plan.items.lastIndex, onOpenSource)

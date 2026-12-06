@@ -12,6 +12,11 @@ import com.burnoutguard.app.reminders.PlannerReminderResult
 import com.burnoutguard.app.reminders.ReminderKind
 import com.burnoutguard.core.GoodThing
 import com.burnoutguard.core.GoodThingsRecord
+import com.burnoutguard.core.CeEntry
+import com.burnoutguard.core.Credential
+import com.burnoutguard.core.HardShiftEntry
+import com.burnoutguard.core.NurseToolsRecord
+import com.burnoutguard.core.PaySettings
 import com.burnoutguard.core.RosterShift
 import com.burnoutguard.core.ShiftRoster
 import com.burnoutguard.core.ShiftSleepItemId
@@ -98,6 +103,7 @@ class AppViewModel(
     private val shiftSleepRepository = container.shiftSleepRepository
     private val shiftRosterRepository = container.shiftRosterRepository
     private val goodThingsRepository = container.goodThingsRepository
+    private val nurseToolsRepository = container.nurseToolsRepository
 
     /** Null until the saved settings have been read. */
     val settings: StateFlow<AppSettings?> = settingsRepository.settings
@@ -151,11 +157,29 @@ class AppViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /**
-     * Nurse Burnout Guard's "My shifts": null until read, then the roster from yesterday on
-     * (yesterday only for the check-in; the strip shows today on). Empty in Burnout Guard.
+     * Nurse Burnout Guard's nurse tools (docs/NURSE-TOOLS.md): pay settings, credentials, CE and
+     * hard-shift entries. Null until read; empty in Burnout Guard.
+     */
+    val nurseTools: StateFlow<NurseToolsRecord?> =
+        (if (AppEdition.isNurse) nurseToolsRepository.record else flowOf(NurseToolsRecord()))
+            .catch { emit(NurseToolsRecord()) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /**
+     * Nurse Burnout Guard's "My shifts": null until read, then the roster from the previous pay
+     * period on (for Hours and pay; yesterday at least, for the check-in; the strip shows today
+     * on). Empty in Burnout Guard.
      */
     val shiftRoster: StateFlow<ShiftRoster?> =
-        (if (AppEdition.isNurse) combine(shiftRosterRepository.roster, today) { roster, day -> roster.loaded(day) } else flowOf(ShiftRoster()))
+        (
+            if (AppEdition.isNurse) {
+                combine(shiftRosterRepository.roster, today, nurseToolsRepository.record) { roster, day, tools ->
+                    roster.loaded(day, tools.pay.previousPeriodStart(day))
+                }
+            } else {
+                flowOf(ShiftRoster())
+            }
+            )
             .catch { emit(ShiftRoster()) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -371,7 +395,8 @@ class AppViewModel(
         viewModelScope.launch {
             try {
                 val day = DayKey(now.toLocalDate())
-                val saved = shiftRosterRepository.update { it.loaded(day).setting(date, shift) }
+                val keepFrom = nurseToolsRepository.current().pay.previousPeriodStart(day)
+                val saved = shiftRosterRepository.update { it.loaded(day, keepFrom).setting(date, shift) }
                 if (saved.remindBeforeEachShift) scheduleRosterReminders(saved, plannerCommute(), now)
                 container.refreshNextShiftWidget()
             } catch (_: Exception) {
@@ -465,6 +490,67 @@ class AppViewModel(
         }
     }
 
+    // Nurse tools (docs/NURSE-TOOLS.md)
+
+    private fun updateTools(change: (NurseToolsRecord) -> NurseToolsRecord, after: (NurseToolsRecord) -> Unit = {}) {
+        if (!AppEdition.isNurse) return
+        viewModelScope.launch {
+            try {
+                after(nurseToolsRepository.update(change))
+            } catch (_: Exception) {
+                _errorMessage.value = container.string(R.string.error_save)
+            }
+        }
+    }
+
+    /** Saves "Pay settings". */
+    fun savePaySettings(settings: PaySettings) = updateTools({ it.copy(paySettings = settings) })
+
+    /** Adds or changes a licence or certification, and reschedules the reminders. */
+    fun saveCredential(credential: Credential, now: ZonedDateTime = ZonedDateTime.now()) =
+        updateTools({ it.saving(credential) }) { scheduleCredentialReminders(it, now) }
+
+    /** Deletes a credential and its CE entries, with its reminders. */
+    fun deleteCredential(id: String, now: ZonedDateTime = ZonedDateTime.now()) =
+        updateTools({ it.deleting(id) }) { scheduleCredentialReminders(it, now) }
+
+    /** "Renewed": a new expiry date; the old CE entries stay. */
+    fun renewCredential(id: String, expires: DayKey, now: ZonedDateTime = ZonedDateTime.now()) =
+        updateTools({ it.renewing(id, expires) }) { scheduleCredentialReminders(it, now) }
+
+    fun addCeEntry(entry: CeEntry) = updateTools({ it.adding(entry) })
+
+    /** A credential's reminder switch. Returns false (and leaves it off) when turning on isn't allowed. */
+    fun setCredentialReminders(id: String, on: Boolean, now: ZonedDateTime = ZonedDateTime.now()): Boolean {
+        if (!AppEdition.isNurse) return false
+        val allowed = !on || container.reminderScheduler.canPostNotifications()
+        updateTools({ record -> record.credential(id)?.let { record.saving(it.copy(reminders = on && allowed)) } ?: record }) {
+            scheduleCredentialReminders(it, now)
+        }
+        return allowed
+    }
+
+    private fun scheduleCredentialReminders(record: NurseToolsRecord, now: ZonedDateTime) {
+        try {
+            container.reminderScheduler.scheduleCredentialReminders(credentialReminders(record, now))
+        } catch (_: IllegalStateException) {
+            // WorkManager isn't available (only in some test setups).
+        }
+    }
+
+    /** "After a hard shift" step 5: saves today's feelings and note, privately. */
+    fun saveHardShift(feelings: List<String>, note: String) {
+        refreshForNewDay()
+        val entry = HardShiftEntry(_today.value, feelings, note.take(HardShiftEntry.MAX_NOTE))
+        updateTools({ it.savingHardShift(entry) })
+    }
+
+    /** "I'm OK" on the next-day card. */
+    fun dismissHardShiftCard() {
+        val day = _today.value
+        updateTools({ it.copy(hardShiftCardDismissed = day) })
+    }
+
     private fun cancelPlannerReminder(reminder: PlannerReminder) {
         try {
             container.reminderScheduler.cancelShiftReminder(reminder.kind)
@@ -478,6 +564,7 @@ class AppViewModel(
             PlannerReminder.entries.forEach(::cancelPlannerReminder)
             cancelRosterReminders()
             try {
+                container.reminderScheduler.cancelCredentialReminders()
                 container.reminderScheduler.cancelGoodThingsReminder()
             } catch (_: IllegalStateException) {
                 // WorkManager isn't available (only in some test setups).
@@ -488,6 +575,7 @@ class AppViewModel(
                 if (AppEdition.isNurse) {
                     shiftRosterRepository.clear()
                     goodThingsRepository.clear()
+                    nurseToolsRepository.clear()
                     // The free snapshot can be offered again.
                     settingsRepository.setSnapshotSkipped(false)
                 }
@@ -510,6 +598,7 @@ class AppViewModel(
                     shiftSleep = if (AppEdition.isNurse) shiftSleepRepository.current() else null,
                     myShifts = if (AppEdition.isNurse) shiftRosterRepository.current() else ShiftRoster(),
                     goodThings = if (AppEdition.isNurse) goodThingsRepository.current() else GoodThingsRecord(),
+                    nurseTools = if (AppEdition.isNurse) nurseToolsRepository.current() else NurseToolsRecord(),
                 )
                 withContext(Dispatchers.IO) {
                     resolver.openOutputStream(uri, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) }

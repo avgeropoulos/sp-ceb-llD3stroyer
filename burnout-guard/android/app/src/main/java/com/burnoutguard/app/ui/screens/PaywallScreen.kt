@@ -120,6 +120,9 @@ fun PaywallScreen(
             // Nurse Burnout Guard leads with the plan (once there is one) and the shift sleep planner.
             if (projection != null) Benefit(R.drawable.ic_sparkle, R.string.paywall_benefit_plan)
             if (nurse) Benefit(R.drawable.ic_moon, R.string.paywall_benefit_shift_sleep)
+            // The nurse tools (docs/NURSE-TOOLS.md part 4).
+            if (nurse) Benefit(R.drawable.ic_clock, R.string.paywall_benefit_pay)
+            if (nurse) Benefit(R.drawable.ic_bell, R.string.paywall_benefit_credentials)
             Benefit(R.drawable.ic_today, R.string.paywall_benefit_checkin)
             Benefit(R.drawable.ic_trends, R.string.paywall_benefit_trends)
             Benefit(R.drawable.ic_sparkle, R.string.paywall_benefit_nudge)

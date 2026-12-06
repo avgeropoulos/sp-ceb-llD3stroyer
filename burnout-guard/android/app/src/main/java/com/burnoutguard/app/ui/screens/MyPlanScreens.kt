@@ -300,6 +300,8 @@ fun MyPlanScreen(
     onOpenSource: (String) -> Unit = {},
     onSetGoodThingsReminder: (Boolean) -> Boolean = { false },
     onSetGoodThingsReminderTime: (Int, Int) -> Unit = { _, _ -> },
+    /** "After a hard shift" in the links card (docs/NURSE-TOOLS.md part 3); null hides the row. */
+    onAfterHardShift: (() -> Unit)? = null,
 ) {
     val latest = record.latest
     val goodThingsCard: @Composable () -> Unit = {
@@ -344,6 +346,10 @@ fun MyPlanScreen(
             LinkRow(stringResource(R.string.plan_retake), R.drawable.ic_calendar, onStart, due = record.retakeDue(today))
             CardDivider()
             LinkRow(stringResource(R.string.map_how), R.drawable.ic_sparkle, onHowItWorks)
+            onAfterHardShift?.let {
+                CardDivider()
+                LinkRow(stringResource(R.string.hard_link), R.drawable.ic_heart, it)
+            }
         }
         SecondaryText(stringResource(R.string.map_private), small = true)
         WellnessDisclaimer()

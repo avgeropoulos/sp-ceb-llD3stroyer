@@ -62,6 +62,8 @@ import com.burnoutguard.core.NurseMapResult
 import com.burnoutguard.core.NurseFindings
 import com.burnoutguard.core.Outlook
 import com.burnoutguard.core.ShiftSleepSettings
+import com.burnoutguard.core.NurseToolsRecord
+import com.burnoutguard.core.PaySettings
 import com.burnoutguard.core.ShiftType
 import com.burnoutguard.core.TrendReport
 import com.burnoutguard.core.WeekReview
@@ -100,6 +102,8 @@ fun SleepTabScreen(
     roster: ShiftRoster = ShiftRoster(),
     onSaveShift: (DayKey, RosterShift?) -> Unit = { _, _ -> },
     onSetShiftReminders: (Boolean) -> Boolean = { false },
+    /** "Thinking of picking it up?" in the day sheet of a day with no shift. */
+    onPickUp: ((DayKey) -> Unit)? = null,
 ) {
     NurseTabScreen(
         NurseSection.SLEEP,
@@ -127,6 +131,7 @@ fun SleepTabScreen(
             onSetReminders = onSetShiftReminders,
             onLoadShift = { load = PlannerLoad(it, (load?.id ?: 0) + 1) },
             onOpenSource = onOpenSource,
+            onPickUp = onPickUp,
         )
         val next = nextScheduledShift(roster, commute, now)?.rosterShift(DayKey(now.toLocalDate()))
         ShiftSleepContent(saved, latestShift, onChange, onOpenSource, now, nextScheduled = next, load = load)
@@ -188,6 +193,13 @@ fun InsightsTabScreen(
     goodThings: List<GoodThingsEntry> = emptyList(),
     sessions: List<DayKey> = emptyList(),
     mapResults: List<NurseMapResult> = emptyList(),
+    /** Hours and pay (docs/NURSE-TOOLS.md part 1), for subscribers: null hides the card. */
+    pay: PaySettings? = null,
+    roster: ShiftRoster = ShiftRoster(),
+    onOpenPaySettings: () -> Unit = {},
+    onPickUp: () -> Unit = {},
+    /** Saved "After a hard shift" dates, for Your month. */
+    hardShifts: List<DayKey> = emptyList(),
 ) {
     NurseTabScreen(
         NurseSection.INSIGHTS,
@@ -195,10 +207,11 @@ fun InsightsTabScreen(
         subtitle = stringResource(R.string.header_insights_subtitle),
         onOpenSettings = onOpenSettings,
     ) {
-        val recap = remember(today, checkIns, goodThings, sessions, mapResults) {
-            MonthRecap.make(today, checkIns, goodThings, sessions, mapResults)
+        val recap = remember(today, checkIns, goodThings, sessions, mapResults, hardShifts) {
+            MonthRecap.make(today, checkIns, goodThings, sessions, mapResults, hardShifts)
         }
         MonthRecapCard(recap)
+        pay?.let { HoursPayCard(it, roster, today, onOpenPaySettings, onPickUp) }
         Segmented(
             options = listOf(InsightsPage.TRENDS to stringResource(R.string.tab_trends), InsightsPage.OUTLOOK to stringResource(R.string.tab_outlook)),
             selected = page,
@@ -284,6 +297,11 @@ fun LearnTabScreen(
     onOpenWhatHelps: () -> Unit,
     onOpenShiftSleep: () -> Unit,
     findings: NurseFindings = NurseFindings.bundled,
+    /** My licence and certifications (docs/NURSE-TOOLS.md part 2), for subscribers: null hides the card. */
+    tools: NurseToolsRecord? = null,
+    today: DayKey = DayKey.today(),
+    onAddCredential: () -> Unit = {},
+    onOpenCredential: (String) -> Unit = {},
 ) {
     NurseTabScreen(
         NurseSection.LEARN,
@@ -292,6 +310,7 @@ fun LearnTabScreen(
         onOpenSettings = onOpenSettings,
         illustration = Illustration.TEAM,
     ) {
+        tools?.let { CredentialsCard(it, today, onAddCredential, onOpenCredential) }
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionTile(
                 stringResource(R.string.findings_good), R.drawable.ic_sparkle, NurseSection.INSIGHTS, onOpenGoodNews,

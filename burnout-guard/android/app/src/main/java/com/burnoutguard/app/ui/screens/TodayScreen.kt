@@ -142,13 +142,18 @@ fun TodayScreen(
     goodThingsDone: Boolean? = null,
     /** The row's "Write": opens the entry. */
     onWriteGoodThings: () -> Unit = {},
+    /** Nurse Burnout Guard's "After a hard shift" (docs/NURSE-TOOLS.md part 3), free for everyone: null hides the row. */
+    onOpenHardShift: (() -> Unit)? = null,
+    /** The day after a saved hard-shift entry, until "I'm OK". */
+    showHardShiftCard: Boolean = false,
+    onHardShiftOk: () -> Unit = {},
 ) {
     if (nurse) {
         NurseToday(
             today, checkIn, nudge, streak, outlook, onStartCheckIn, onStartBreathing, onScheduleLunch, onScheduleBreak,
             updateBanner, onUpdate, onRestartForUpdate, hour, burnoutMap, onOpenBurnoutMap, onRetakeBurnoutMap,
             onOpenResearch, onOpenStep, onOpenMyPlan, onOpenUnwind, onOpenSleep, onOpenSettings,
-            goodThingsDone, onWriteGoodThings,
+            goodThingsDone, onWriteGoodThings, onOpenHardShift, showHardShiftCard, onHardShiftOk,
         )
     } else {
         AppScreen(title = stringResource(R.string.tab_today)) {
@@ -240,6 +245,9 @@ private fun NurseToday(
     onOpenSettings: () -> Unit,
     goodThingsDone: Boolean?,
     onWriteGoodThings: () -> Unit,
+    onOpenHardShift: (() -> Unit)?,
+    showHardShiftCard: Boolean,
+    onHardShiftOk: () -> Unit,
 ) {
     NurseTabScreen(
         NurseSection.TODAY,
@@ -255,6 +263,7 @@ private fun NurseToday(
         } else {
             CheckInPrompt(onStartCheckIn)
         }
+        if (showHardShiftCard && onOpenHardShift != null) HardShiftNextDayCard(onHardShiftOk, onOpenHardShift)
         NextStepCard(burnoutMap, onOpenStep, onScheduleBreak, onOpenMyPlan, onOpenQuestions)
         QuickTiles(
             onUnwind = onOpenUnwind,
@@ -267,6 +276,8 @@ private fun NurseToday(
         FindingOfTheDayCard(today, onOpenResearch)
         StreakLine(streak)
         OutlookRemaining(outlook)
+        // Always at the bottom, free for everyone.
+        onOpenHardShift?.let { HardShiftTodayRow(it) }
         WellnessDisclaimer(Modifier.padding(top = 8.dp))
     }
 }
