@@ -39,6 +39,8 @@ const INFO := {
 		"hint": "A giant wind-up toy! Stomp him when he winds down."},
 	"crystalkrag": {"name": "CRYSTAL KRAG", "attacks": ["ring", "stomp", "teleport", "balls"], "speed": 2.4, "big": true,
 		"hint": "Shiny and tough! Dodge his crystal rings, then stomp!"},
+	"wonderkrag": {"name": "WONDER KING KRAG", "attacks": ["wonder", "fire", "stomp", "wonder", "spin", "balls"], "speed": 2.4, "big": true,
+		"hint": "He touched a WONDER FLOWER! Anything can happen... stomp him!"},
 	"drykrag": {"name": "DRY KRAG", "attacks": ["bluefire", "bones", "stomp"], "speed": 2.0, "big": true, "rebuild": true,
 		"hint": "A skeleton King Krag! He might not stay down..."},
 }
@@ -46,7 +48,7 @@ const INFO := {
 ## The castle boss of each world. Meadow is Krag Jr. the first time and Tiny Krag after.
 const BY_WORLD := {"meadow": "kragjr", "frost": "zippo", "dunes": "rocko", "swamp": "drykragjr", "moon": "maestro",
 	"lava": "drykrag", "candy": "glamma", "beach": "bruto", "jungle": "specs", "cloud": "kingkrag",
-	"toys": "toykrag", "crystal": "crystalkrag"}
+	"toys": "toykrag", "crystal": "crystalkrag", "wonder": "wonderkrag"}
 const KRAGLINGS := ["zippo", "rocko", "maestro", "glamma", "bruto", "specs", "tiny"]
 
 

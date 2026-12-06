@@ -43,6 +43,11 @@ var checkpoint := Vector3(3, 5, 6.5)
 var checkpoint_hit := false
 var boss: Foe
 var boss_on := false
+var wonder_i := 0             # WONDER KING KRAG: which WONDER EFFECT is next (`wonder_effect`)
+var wonder_float_t := 0.0     # FLOATY: heroes float for a while
+var wonder_rain_t := 0.0      # SPIKE RAIN: spiky balls fall around you
+var wonder_rain_cool := 0.0
+var wonder_grav := -1.0       # the world's gravity before FLOATY
 var ambush_t := 0.0           # KRAG JR. AMBUSH: play time out in this world (`_ambush_step`)
 var ambush_done := false      # once per visit
 const AMBUSH_AT := 45.0       # seconds into a world visit when Krag Jr. swoops in
@@ -3600,6 +3605,65 @@ func on_foe_beaten(f: Foe) -> void:
 ## KRAG JR. AMBUSH: on a visit to any world (not home), after a while out exploring, Krag Jr.
 ## swoops in to grab your stars. Stomp him 3 times: +20 coins and a full SUPER bar.
 ## Not in the castle, not during a boss fight, once per visit.
+## WONDER KING KRAG's WONDER EFFECTS, in turn: GIANT KRAG, FLOATY, SPIKE RAIN, BOMB PARTY.
+const WONDERS := [["GIANT KRAG!", "He's HUGE! Run, then stomp his big head!"], ["FLOATY!", "Everyone floats like a balloon!"],
+	["SPIKE RAIN!", "Spiky balls from the sky! Keep moving!"], ["BOMB PARTY!", "Walking bombs everywhere! Stomp them or run!"]]
+
+
+func wonder_effect(boss: Foe) -> void:
+	var w: Array = WONDERS[wonder_i % WONDERS.size()]
+	var which := wonder_i % WONDERS.size()
+	wonder_i += 1
+	hud.say("WONDER! " + String(w[0]), String(w[1]), 2.4)
+	sfx("alert")
+	fx.shake = 0.5
+	for i in 10:
+		fx.burst(boss.position + Vector3(randf_range(-3, 3), randf_range(0.5, 4), randf_range(-3, 3)), Color.from_hsv(i / 10.0, 0.7, 1.0), 6, 4, 5)
+	match which:
+		0:
+			if boss.base_box == Vector2.ZERO:
+				boss.base_box = Vector2(boss.hw, boss.height)
+			boss.giant_t = 7.0
+		1:
+			if wonder_grav < 0:
+				wonder_grav = grav
+			grav = wonder_grav * 0.45
+			wonder_float_t = 7.0
+		2:
+			wonder_rain_t = 6.0
+		3:
+			var ar: Rect2 = level.arena
+			for i in 3:
+				var b := Foe.new()
+				level.add_child(b)
+				var p := Vector3(randf_range(ar.position.x + 3, ar.end.x - 2), level.arena_y + 0.05, randf_range(ar.position.y + 3, ar.end.y - 2))
+				b.init(level, "bomber", p)
+				b.set_meta("spawn", -1)
+				foes.append(b)
+				fx.burst(p + Vector3(0, 0.5, 0), Color("ffd23a"), 10, 3, 4)
+
+
+func _wonder_step(dt: float) -> void:
+	if wonder_float_t > 0:
+		wonder_float_t -= dt
+		if wonder_float_t <= 0 or boss_done:
+			wonder_float_t = 0.0
+			if wonder_grav >= 0:
+				grav = wonder_grav
+				wonder_grav = -1.0
+	if wonder_rain_t > 0:
+		wonder_rain_t -= dt
+		wonder_rain_cool -= dt
+		if boss_done:
+			wonder_rain_t = 0.0
+		elif wonder_rain_cool <= 0:
+			wonder_rain_cool = 0.8
+			var l := leader()
+			var p := l.position + Vector3(randf_range(-5, 5), 9.0, randf_range(-5, 5))
+			spawn_shot("spikeball", p, Vector3(0, -6, 0), self)
+			shots.back().life = 2.2   # they don't roll after you for long
+
+
 func _ambush_step(dt: float) -> void:
 	if ambush_done or boss_on or level.is_home or level.bonus or not level.open:
 		return
@@ -3662,6 +3726,7 @@ func _update_progress(dt: float) -> void:
 				play_scene("gate")
 				return
 		_ambush_step(dt)
+		_wonder_step(dt)
 		open_play.step(dt)
 		return
 	if not checkpoint_hit and l.position.x > Level.CHECKPOINT_X:

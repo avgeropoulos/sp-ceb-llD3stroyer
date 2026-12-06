@@ -1915,6 +1915,7 @@ BOSS_LOOK = {
     "tiny": dict(skin="#f6d26c", shell="#3fae4a", hair="tuft", hc="#ff8c2a", extra=["tooth"]),
     "kingkrag": dict(skin="#efb24a", shell="#2f8a3c", hair="mane", hc="#e8413b", extra=["spikes", "horns", "brows", "cuffs"]),
     "drykrag": dict(skin="#ece6d2", shell="#8a8e96", hair="mane", hc="#9aa3ad", extra=["spikes", "horns", "bone"]),
+    "wonderkrag": dict(skin="#efb24a", shell="#8a5bc4", hair="rainbow", hc="", extra=["spikes", "horns", "brows", "cuffs"]),
     "toykrag": dict(skin="#ffcf6a", shell="#e8413b", hair="tuft", hc="#3f8fff", extra=["key", "brows"]),
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
 }

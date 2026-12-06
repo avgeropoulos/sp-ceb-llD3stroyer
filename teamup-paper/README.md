@@ -761,3 +761,16 @@ Found by letting a robot press random buttons everywhere and by trying odd combi
 
 Speed (measured headless): making a world takes 125-152 ms and the big home 440 ms. A busy moment in the cloud
 world (Poseidon flood + fireworks, or the boss fight) uses about 13-14 ms of script time per frame.
+
+### World 13: WONDER WORLD and WONDER KING KRAG
+
+* **13-1 WONDER WORLD** (`wonder`, after Crystal Caverns): rolling flower hills, giant flowers, rainbow arches,
+  mushrooms. Full open world with stars, red coins, Dennis and the course.
+* **WONDER KING KRAG** (`wonderkrag`) guards it: a purple-shelled King Krag with rainbow hair and a rainbow
+  glow. Besides fire, stomps, spins and balls, his **WONDER!** attack (`foes.gd` state `wonder`) calls
+  `main.wonder_effect`, which picks the next of `WONDERS`:
+  * **GIANT KRAG!**: he grows twice as big for 7 s (`giant_t`, `_wonder_look`).
+  * **FLOATY!**: gravity is cut to 45% for 7 s (floaty jumps over him).
+  * **SPIKE RAIN!**: spike balls drop near you for 6 s (`_wonder_step`).
+  * **BOMB PARTY!**: three walking bombs join the fight.
+  Test: `tests/wonder_check.gd`.

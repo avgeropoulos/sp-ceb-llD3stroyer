@@ -1312,6 +1312,7 @@ const BOSS_LOOK := {
 	"tiny": {"skin": "f6d26c", "shell": "3fae4a", "hair": "tuft", "hc": "ff8c2a", "size": 0.8, "extra": ["tooth"]},
 	"kingkrag": {"skin": "efb24a", "shell": "2f8a3c", "hair": "mane", "hc": "e8413b", "size": 1.6, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"drykrag": {"skin": "ece6d2", "shell": "8a8e96", "hair": "mane", "hc": "9aa3ad", "size": 1.6, "extra": ["spikes", "horns", "bone"]},
+	"wonderkrag": {"skin": "efb24a", "shell": "8a5bc4", "hair": "rainbow", "hc": "", "size": 1.6, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"toykrag": {"skin": "ffcf6a", "shell": "e8413b", "hair": "tuft", "hc": "3f8fff", "size": 1.1, "extra": ["key", "brows"]},
 	"crystalkrag": {"skin": "b8c8ff", "shell": "3fc8e8", "hair": "mane", "hc": "9ff2ff", "size": 1.5, "extra": ["crystals", "horns", "brows"]},
 }

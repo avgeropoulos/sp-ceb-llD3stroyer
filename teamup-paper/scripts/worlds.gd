@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -59,6 +59,10 @@ const INFO := {
 		"fog_begin": 30.0, "fog_end": 140.0, "fog_density": 0.5,
 		"map": Vector3(24, 0, 40), "top": "stone", "side": "diamond_block", "boss_hp": 84,
 		"hello": "Sparkly crystals and diamonds! Dig, Blocky, dig!"},
+	"wonder": {"name": "13-1  WONDER WORLD", "short": "WONDER WORLD", "song": "theme", "after": "crystal",
+		"sky": ["ff6fd8", "fff2a8", "8ad8ff"], "fog": "ffe8f8", "sun": "fffbe8", "ambient": "fff0fa", "cloud": "ffe0f4",
+		"map": Vector3(-14, 0, 52), "top": "grass_top", "side": "wool_yellow", "boss_hp": 96,
+		"hello": "WONDER WORLD! Giant flowers, rainbows... and WONDER KING KRAG!"},
 }
 
 ## The home island on the sky map.

@@ -24,7 +24,9 @@ var stomps := 0               # how many jumps left in this stomp attack
 var rebuilt := false          # DRY KRAG falls apart once, then gets back up
 var grabbed := false          # held / swung / thrown by a hero (grab.gd moves it)
 var ambush := false           # KRAG JR. AMBUSH: he swoops in out in the open world (not his castle)
-var throw_hit := false        # KING BOMBO: only a throw onto the summit hurts him
+var throw_hit := false
+var giant_t := 0.0            # WONDER KING KRAG: GIANT for a while (bigger body, bigger box)
+var base_box := Vector2.ZERO  # (hw, height) before he went giant        # KING BOMBO: only a throw onto the summit hurts him
 
 
 func init(lv: Level, k: String, pos: Vector3) -> void:
@@ -1005,6 +1007,7 @@ func _big_grumbler(dt: float, game, flat: Vector3, dist: float) -> void:
 ## Chases you, shouts "!", does one of its attacks (see bosses.gd), then is tired for a
 ## moment (stomp it!). Stays inside the castle walls.
 func _boss_open(dt: float, game, lead: Actor) -> void:
+	_wonder_look(dt, game)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)
@@ -1058,6 +1061,9 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 				elif atk == "teleport":
 					game.fx.burst(position + Vector3(0, 1.0, 0), Color("c58aff"), 16, 4, 4)
 					game.sfx("swap")
+				elif atk == "wonder":
+					game.sfx("swap")
+					game.hud.say("WONDER!", "Something wonderful is coming...", 1.2)
 		"spin":   # shell dash, bouncing off the castle walls
 			play("spin")
 			_boss_move(dt, heading * 11.0, grav)
@@ -1108,6 +1114,15 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 				state = "wand"
 				state_t = 0
 				cool = 0.25
+		"wonder":   # WONDER KING KRAG raises his arms, rainbows swirl, then a WONDER EFFECT happens
+			play("attack")
+			_boss_move(dt, Vector3.ZERO, grav)
+			if int(state_t * 20) % 2 == 0:
+				game.fx.burst(position + Vector3(randf_range(-1, 1), height * randf_range(0.5, 1.3), randf_range(-1, 1)),
+					Color.from_hsv(randf(), 0.7, 1.0), 2, 3, 4)
+			if state_t > 1.1:
+				game.wonder_effect(self)
+				_boss_tired()
 		"tired":   # puffing: the best time to stomp!
 			play("tired")
 			_boss_move(dt, Vector3.ZERO, grav)
@@ -1130,7 +1145,7 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 				game.hud.say("HE'S BACK TOGETHER!", "Stomp him one more time!", 2.4)
 	if flash_t > 0 and state != "heap":
 		play("hurt")
-	if state != "teleport" and scale != Vector3.ONE:
+	if giant_t <= 0 and state != "teleport" and scale != Vector3.ONE:
 		scale = Vector3.ONE
 
 
@@ -1324,3 +1339,20 @@ func bombo_hit(game) -> void:
 		game.speak("You beat the bomb king!", "rocco")
 		game.fx.burst(position + Vector3(0, 1.2, 0), Color("ffb02e"), 40, 8, 7)
 		game.fx.burst(position + Vector3(0, 1.2, 0), Color(0.3, 0.3, 0.32), 20, 5, 5)
+
+
+## WONDER KING KRAG: GIANT for a while, and a rainbow sparkle aura (every frame, asleep or not).
+func _wonder_look(dt: float, game) -> void:
+	if giant_t > 0:   # GIANT: twice as big, then back to normal
+		giant_t -= dt
+		var k := 1.0 + clampf(minf(giant_t, 7.0 - giant_t) * 2.0, 0.0, 1.0)
+		scale = Vector3.ONE * k
+		hw = base_box.x * k
+		height = base_box.y * k
+		if giant_t <= 0:
+			scale = Vector3.ONE
+			hw = base_box.x
+			height = base_box.y
+	if kind == "wonderkrag" and int(t * 8) % 3 == 0 and dying < 0:   # a rainbow sparkle aura
+		game.fx.burst(position + Vector3(randf_range(-1.2, 1.2), height * randf_range(0.2, 1.1), randf_range(-1.2, 1.2)),
+			Color.from_hsv(fmod(t * 0.5 + randf() * 0.3, 1.0), 0.6, 1.0), 1, 1.0, 1.5, 0.5)
