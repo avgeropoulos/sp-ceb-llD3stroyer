@@ -1915,6 +1915,8 @@ BOSS_LOOK = {
     "tiny": dict(skin="#f6d26c", shell="#3fae4a", hair="tuft", hc="#ff8c2a", extra=["tooth"]),
     "kingkrag": dict(skin="#efb24a", shell="#2f8a3c", hair="mane", hc="#e8413b", extra=["spikes", "horns", "brows", "cuffs"]),
     "drykrag": dict(skin="#ece6d2", shell="#8a8e96", hair="mane", hc="#9aa3ad", extra=["spikes", "horns", "bone"]),
+    "toykrag": dict(skin="#ffcf6a", shell="#e8413b", hair="tuft", hc="#3f8fff", extra=["key", "brows"]),
+    "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
 }
 
 
@@ -1953,9 +1955,18 @@ def turtle_boss(name, kind, frame):
         for t in range(3):
             p.oval(fx + 8 + t * 0.5, fy + 2.5 + t * 2.2, 1.4, 1.3, rgb("#ffffff"), ink=False)
         if col == DK:
+            if "key" in L["extra"]:   # a gold wind-up key sticking out of the top of the shell
+                p.rect(cx - 21, 26, cx - 15, 40, rgb("#ffcf33"), r=1.5)
+                p.oval(cx - 26, 24, 7, 4.5, rgb("#ffcf33"))
+                p.oval(cx - 10, 24, 7, 4.5, rgb("#ffcf33"))
             p.oval(cx - 18, 60, 20, 24, SHc)   # shell on the back
             p.oval(cx - 18, 60, 14, 18, _shade(L["shell"], 1.15), ink=False)
             p.d.arc(p._b(cx - 38, 36, cx + 2, 84), 270, 90, fill=rgb("#f7ecc8") if not bone else rgb("#c9c3b0"), width=int(3.5 * SS))
+            if "crystals" in L["extra"]:   # glowing crystal shards
+                for i in range(5):
+                    a2 = math.pi * (0.62 + i * 0.17)
+                    x, y = cx - 18 + math.cos(a2) * 19, 60 + math.sin(a2) * 22
+                    p.poly([(x - 3.5, y + 2), (x + math.cos(a2) * 9, y + math.sin(a2) * 9), (x + 3.5, y - 2)], rgb("#9ff2ff"))
             if "spikes" in L["extra"]:
                 for i in range(4):
                     a2 = math.pi * (0.75 + i * 0.17)

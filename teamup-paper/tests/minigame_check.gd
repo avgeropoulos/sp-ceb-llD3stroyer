@@ -137,6 +137,24 @@ func _process(_dt: float) -> bool:
 				check(penguins_done >= 1 or mg.won, "the penguins race too")
 				g.minigame_done(mg.prize)
 				check(g.state == "home", "back home after the race")
+				# STAR CATCH: the robot catches falling stars vs the Hopper
+				g.start_minigame("stars")
+				mg = g.minigames
+				mg.autopilot = true
+				var guard := 0
+				while mg.phase != "result" and guard < 60 * 40:
+					guard += 1
+					g.jump_pressed = false
+					mg.step(1.0 / 60)
+					if mg.phase == "play" and mg.time_left > 12:
+						mg.time_left = 12.0
+				print("star catch: you %d, hopper %d -> %s" % [mg.counts["you"], mg.counts[0], mg.result_text])
+				check(mg.phase == "result", "STAR CATCH should end")
+				check(mg.counts["you"] > 0, "the robot should catch stars")
+				check(mg.counts[0] > 0, "the Hopper catches stars too")
+				check(mg.prize > 0, "STAR CATCH gives a prize")
+				g.minigame_done(mg.prize)
+				check(g.state == "home", "back home after STAR CATCH")
 				g.save_game(false)
 				Boot.level = "meadow"
 				g.go("level", 1)

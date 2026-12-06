@@ -1810,6 +1810,18 @@ func _game_icon(id: String, c: Vector2) -> void:
 			draw_circle(c + Vector2(-30, 0), 26, Color("1e2a44"))
 			draw_circle(c + Vector2(-30, 6), 17, Color.WHITE)
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-8, -2), c + Vector2(6, 2), c + Vector2(-8, 6)]), Color("ff9a3c"))
+		"stars":
+			for k in 4:   # stars falling, a spiky ball
+				var p := c + Vector2(-60 + k * 40, -40 + (k % 2) * 34)
+				var pts := PackedVector2Array()
+				for j in 10:
+					var a := -PI / 2 + j * PI / 5
+					pts.append(p + Vector2(cos(a), sin(a)) * (18.0 if j % 2 == 0 else 8.0))
+				draw_colored_polygon(pts, Color("ffd23a"))
+			draw_circle(c + Vector2(40, 46), 16, Color("4a4c52"))
+			for j in 8:
+				var a := j * TAU / 8
+				draw_line(c + Vector2(40, 46) + Vector2(cos(a), sin(a)) * 14, c + Vector2(40, 46) + Vector2(cos(a), sin(a)) * 24, Color("dfe2ea"), 4)
 		"kart":
 			for k in 7:   # a little rainbow road
 				var col := Color.from_hsv(k / 7.0, 0.75, 1.0)

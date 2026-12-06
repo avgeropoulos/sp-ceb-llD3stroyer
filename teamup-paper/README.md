@@ -516,6 +516,20 @@ under them). Each has its own level, saved in the file, and evolves (it takes a 
 Both are full open worlds (stars, red coins, Dennis, paintings, the course): `Worlds.ORDER`, `Level.OPEN_WORLDS`,
 `FOES_BY_WORLD`, `COURSE`, `_world_extras`, `Bosses.BY_WORLD`, `extras.gd` `QUEST`/`HINTS`, sky map islands.
 
+### New bosses: TOY KRAG and CRYSTAL KRAG
+
+* **TOY KRAG** guards Toy Box Town: a red-shelled wind-up toy Kragling with a turning gold key (spins, throws
+  balls, stomps).
+* **CRYSTAL KRAG** guards Crystal Caverns: a big icy-blue King-Krag-sized boss covered in glowing crystals
+  (crystal rings, stomps, teleports).
+
+Both are data in `Bosses.INFO` + `BOSS_LOOK` (`toys.gd` and `gen_art.py`, new extras `key` and `crystals`).
+
+### STAR CATCH (arcade)
+
+A 5th ARCADE game: stars and spiky balls fall into a cloud ring; catch more stars than the Hopper in 30 s. A
+spiky ball makes you dizzy for a second and costs a star (`minigames.gd` `_stars_build`/`_stars_step`).
+
 ### NINJA KIKO and ROBO BOLT
 
 * **KIKO** (clear 6 worlds): a super fast ninja with a double jump. ACTION: **NINJA STARS**, three spinning stars

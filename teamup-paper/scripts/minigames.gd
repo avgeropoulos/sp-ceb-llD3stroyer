@@ -4,6 +4,7 @@ extends Node3D
 ##   KRAG BOWL      bowling vs a Grumbler: aim, power, roll; 3 frames, most pins wins
 ##   COIN SCRAMBLE  grab the most coins in 30 s vs 3 Grumblers (stomp one to steal a coin)
 ##   PENGUIN RACE   race 3 penguins down an icy track, JUMP the hurdles
+##   STAR CATCH     catch falling stars vs a Hopper in 30 s, dodge the spiky balls
 ## Each game is built far away from the home world (ORIGIN) with its own little floor
 ## and its own simple movement, so it never touches the home's blocks or saves.
 ## The game (main.gd) calls step() every frame while state == "minigame" and the HUD
@@ -13,6 +14,7 @@ const GAMES := [
 	{"id": "bowling", "name": "KRAG BOWL", "vs": "vs a GRUMBLER", "about": "Tap to aim, tap for power. 3 frames: most pins wins!", "color": Color("e8413b")},
 	{"id": "coins", "name": "COIN SCRAMBLE", "vs": "vs 3 GRUMBLERS", "about": "Grab the most coins in 30 seconds! Stomp a Grumbler to steal one.", "color": Color("e0a800")},
 	{"id": "race", "name": "PENGUIN RACE", "vs": "vs 3 PENGUINS", "about": "Race down the ice! JUMP over the hurdles.", "color": Color("2c9ad8")},
+	{"id": "stars", "name": "STAR CATCH", "vs": "vs a HOPPER", "about": "Catch the falling stars! Dodge the spiky balls. Most stars in 30 seconds wins!", "color": Color("8a5bc4")},
 	{"id": "kart", "name": "RAINBOW ROAD", "vs": "vs 5 KARTS", "about": "A kart race in space! Steer, drift with JUMP, ACTION for items.", "color": Color("ff4fa8")},
 ]
 const PRIZE_WIN := 20
@@ -85,6 +87,15 @@ var r_vy: Array = []
 var trip_t := {}             # who -> seconds slowed
 var race_t := 0.0
 
+# ------------------------------------------------ star catch
+const CATCH_TIME := 30.0
+const CATCH_R := 8.0
+const DROP_EVERY := 0.5
+var drops: Array = []        # {node, pos, kind: "star" / "spike", vy}
+var drop_t := 0.0
+var bonk_t := {}             # "you" / 0 -> seconds dizzy after a spiky ball
+var hop_t := 0.0             # the Hopper's hop
+
 
 func start(g, which: String) -> void:
 	game = g
@@ -103,6 +114,8 @@ func start(g, which: String) -> void:
 			_coins_build()
 		"race":
 			_race_build()
+		"stars":
+			_stars_build()
 	game.play_music("silly")
 	_place_camera(1.0)
 
@@ -191,6 +204,21 @@ func _auto_input() -> Vector3:
 				best = c.pos
 		var to := Vector2(best.x - p.x, best.z - p.z)
 		return Vector3(to.normalized().x, to.normalized().y, 0) if to.length() > 0.2 else Vector3.ZERO
+	if id == "stars":   # run to the lowest star, away from spiky balls
+		var best := p
+		var bd := 999.0
+		for d in drops:   # the first star we can get under before it lands
+			var flat: float = Vector2(d.pos.x - p.x, d.pos.z - p.z).length()
+			var land: float = d.pos.y / maxf(0.1, -d.vy)
+			if d.kind == "star" and flat / 6.0 < land + 0.1 and land < bd:
+				bd = land
+				best = d.pos
+		var to := Vector2(best.x - p.x, best.z - p.z)
+		for d in drops:
+			var away := Vector2(p.x - d.pos.x, p.z - d.pos.z)
+			if d.kind == "spike" and away.length() < 1.6 and d.pos.y < 4.0:
+				to += away.normalized() * 3.0
+		return Vector3(to.normalized().x, to.normalized().y, 0) if to.length() > 0.3 else Vector3.ZERO
 	if id == "race":
 		var o := ORIGIN + Vector3(120, 0, 0)
 		var jump := 0.0
@@ -262,6 +290,8 @@ func step(dt: float) -> void:
 			_coins_step(dt)
 		"race":
 			_race_step(dt)
+		"stars":
+			_stars_step(dt)
 	_place_camera(1 - exp(-dt * 5))
 
 
@@ -936,6 +966,9 @@ func draw(h) -> void:
 				line += "     GRUMBLER %d: %d" % [i + 1, counts[i]]
 			h.txt(line, Vector2(0, 96), 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, s.x, 6)
 			h.txt("%d" % ceili(maxf(0, time_left)), Vector2(s.x - 160, 46), 40, Color("ffd23a") if time_left > 5 else Color("ff6b5a"), HORIZONTAL_ALIGNMENT_CENTER, 100, 8)
+		"stars":
+			h.txt("YOU %d     HOPPER %d" % [counts["you"], counts[0]], Vector2(0, 96), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, s.x, 6)
+			h.txt("%d" % ceili(maxf(0, time_left)), Vector2(s.x - 160, 46), 40, Color("ffd23a") if time_left > 5 else Color("ff6b5a"), HORIZONTAL_ALIGNMENT_CENTER, 100, 8)
 		"race":
 			var o := ORIGIN + Vector3(120, 0, 0)
 			var prog := clampf(-(player.position.z - o.z) / TRACK_LEN, 0, 1)
@@ -957,7 +990,7 @@ func draw(h) -> void:
 		if t > 1.2:
 			h.txt("Tap OK to go home", Vector2(0, s.y * 0.26 + 176), 24, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, s.x, 6)
 	elif id != "bowling" and phase == "play" and t < 4:
-		h.txt("Stick to move, JUMP to jump" + (" - stomp to steal!" if id == "coins" else " the hurdles!"), Vector2(0, 100), 24, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, s.x, 6)
+		h.txt("Stick to move, JUMP to jump" + (" - stomp to steal!" if id == "coins" else (" - catch the stars!" if id == "stars" else " the hurdles!")), Vector2(0, 100), 24, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, s.x, 6)
 
 
 func _draw_bowling(h) -> void:
@@ -999,3 +1032,140 @@ func _draw_bowling(h) -> void:
 		else:
 			h.txt("The Grumbler is aiming...", Vector2(0, s.y - 24), 28, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, s.x, 8)
 	h.txt("FRAME %d / %d   BALL %d" % [mini(frame + 1, FRAMES), FRAMES, ball_n + 1], Vector2(20, 100), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
+
+
+# ================================================================== STAR CATCH
+func _stars_build() -> void:
+	var o := ORIGIN + Vector3(180, 0, 0)
+	var fl := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = CATCH_R + 0.6
+	cm.bottom_radius = CATCH_R + 1.2
+	cm.height = 2.0
+	cm.radial_segments = 32
+	fl.mesh = cm
+	fl.material_override = _mat_tex("cloud", 0.5, Color("e8dcff"))
+	fl.position = o + Vector3(0, -1.0, 0)
+	arena.add_child(fl)
+	for i in 12:   # glowing posts round the edge
+		var a := TAU * i / 12.0
+		var post := _box(Vector3(0.4, 1.4, 0.4), o + Vector3(cos(a) * (CATCH_R + 0.3), 0.7, sin(a) * (CATCH_R + 0.3)),
+			Toys.mat(Color.from_hsv(0.7 + i / 36.0, 0.5, 1.0), true, 0.4))
+		post.rotation.y = a
+	_label("STAR CATCH", o + Vector3(0, 5.0, -CATCH_R - 1), Color("ffd23a"), 96)
+	counts = {"you": 0, 0: 0}
+	bonk_t = {"you": 0.0, 0: 0.0}
+	drops = []
+	drop_t = 0.0
+	_rival("hopper", o + Vector3(-3, 0, 0))
+	player.position = o + Vector3(2, 0, 3)
+	player.facing = Vector3(0, 0, -1)
+	pvel = Vector3.ZERO
+	p_floor = 0.0
+	time_left = CATCH_TIME
+	cam_pos = o + Vector3(0, 12, 11)
+	cam_look = o + Vector3(0, 1.0, 0.8)
+	phase = "count"
+	note = "READY..."
+	note_t = 2.0
+
+
+func _drop(kind: String) -> void:
+	var o := ORIGIN + Vector3(180, 0, 0)
+	var a := randf() * TAU
+	var r := sqrt(randf()) * (CATCH_R - 1.0)
+	var p := o + Vector3(cos(a) * r, 12.0, sin(a) * r)
+	var n := level.prop("star" if kind == "star" else "spikeball", p, 1.0 if kind == "star" else 0.9)
+	drops.append({"node": n, "pos": p, "kind": kind, "vy": -randf_range(3.5, 5.0)})
+
+
+func _stars_step(dt: float) -> void:
+	var o := ORIGIN + Vector3(180, 0, 0)
+	var hop: Foe = rivals[0]
+	if phase == "count":
+		player.play("idle")
+		player.animate(dt)
+		hop.animate(dt)
+		if t > 2.0:
+			phase = "play"
+			note = "GO!"
+			note_t = 0.8
+			game.sfx("item")
+		return
+	time_left -= dt
+	# new things fall from the sky: mostly stars, sometimes a spiky ball (more near the end)
+	drop_t -= dt
+	if drop_t <= 0:
+		drop_t = DROP_EVERY
+		_drop("spike" if randf() < (0.22 if time_left > 12 else 0.32) else "star")
+	# you (dizzy for a moment after a spiky ball)
+	bonk_t["you"] = maxf(0, bonk_t["you"] - dt)
+	if bonk_t["you"] > 0:
+		pvel = Vector3(0, minf(pvel.y, 0), 0)
+		player.play("hurt")
+		player.animate(dt)
+	else:
+		_move_player(dt, 6.5, 45.0)
+	_keep_in_ring(player, o)
+	# the Hopper hops to the lowest star near it
+	bonk_t[0] = maxf(0, bonk_t[0] - dt)
+	if bonk_t[0] <= 0:
+		var best := hop.position
+		var bd := 999.0
+		for d in drops:
+			var flat: float = Vector2(d.pos.x - hop.position.x, d.pos.z - hop.position.z).length()
+			if d.kind == "star" and d.pos.y + flat * 0.8 < bd:
+				bd = d.pos.y + flat * 0.8
+				best = d.pos
+		var to := Vector3(best.x - hop.position.x, 0, best.z - hop.position.z)
+		if to.length() > 0.2:
+			hop.facing = to.normalized()
+			hop.position += to.normalized() * minf(3.2 * dt, to.length())   # slower than you: you can win!
+		hop_t += dt
+		hop.position.y = absf(sin(hop_t * 6.0)) * 0.6
+		hop.play("walk")
+	else:
+		hop.squash = Vector2(1.4, 0.5)
+	hop.animate(dt)
+	_keep_in_ring(hop, o)
+	# falling things
+	for i in range(drops.size() - 1, -1, -1):
+		var d: Dictionary = drops[i]
+		d.pos.y += d.vy * dt
+		var n: Node3D = d.node
+		n.position = d.pos if not (n is Sprite3D) else d.pos + Vector3(0, 0.5, 0)
+		n.rotation.y = t * 3.0 + i
+		var caught = null
+		for who in ["you", 0]:
+			var a: Node3D = player if who is String else hop
+			if Vector2(d.pos.x - a.position.x, d.pos.z - a.position.z).length() < (1.15 if who is String else 0.8) and d.pos.y < a.position.y + 1.8 and d.pos.y > a.position.y - 0.2:
+				caught = who
+				break
+		if caught != null:
+			if d.kind == "star":
+				counts[caught] += 1
+				if caught is String:
+					game.sfx("coin", -3)
+					game.fx.burst(d.pos, Color("ffd23a"), 8, 3, 6)
+			elif bonk_t[caught] <= 0:
+				bonk_t[caught] = 1.0
+				if counts[caught] > 0:
+					counts[caught] -= 1
+				if caught is String:
+					game.sfx("hurt", -4)
+					game.fx.text(player.position + Vector3(0, 2.0, 0), "OUCH! -1", Color("ff6b5a"), 48)
+			n.queue_free()
+			drops.remove_at(i)
+		elif d.pos.y < -0.3:
+			n.queue_free()
+			drops.remove_at(i)
+	if time_left <= 0:
+		for d in drops:
+			d.node.queue_free()
+		drops.clear()
+		var mine: int = counts["you"]
+		var his: int = counts[0]
+		if mine >= his:
+			_finish(1, "YOU WIN!" if mine > his else "A TIE! YOU BOTH WIN!", "You %d stars - Hopper %d" % [mine, his])
+		else:
+			_finish(2, "THE HOPPER WINS!", "You %d stars - Hopper %d. Try again!" % [mine, his])

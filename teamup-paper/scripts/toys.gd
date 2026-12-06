@@ -1312,6 +1312,8 @@ const BOSS_LOOK := {
 	"tiny": {"skin": "f6d26c", "shell": "3fae4a", "hair": "tuft", "hc": "ff8c2a", "size": 0.8, "extra": ["tooth"]},
 	"kingkrag": {"skin": "efb24a", "shell": "2f8a3c", "hair": "mane", "hc": "e8413b", "size": 1.6, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"drykrag": {"skin": "ece6d2", "shell": "8a8e96", "hair": "mane", "hc": "9aa3ad", "size": 1.6, "extra": ["spikes", "horns", "bone"]},
+	"toykrag": {"skin": "ffcf6a", "shell": "e8413b", "hair": "tuft", "hc": "3f8fff", "size": 1.1, "extra": ["key", "brows"]},
+	"crystalkrag": {"skin": "b8c8ff", "shell": "3fc8e8", "hair": "mane", "hc": "9ff2ff", "size": 1.5, "extra": ["crystals", "horns", "brows"]},
 }
 
 
@@ -1352,6 +1354,18 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 			var pos := Vector3(cos(a) * 0.3, 0.95 + sin(a) * 0.36, -0.62)
 			part(root, cyl(0.0, 0.1, 0.24, 8), pos, Color.WHITE if not bone else Color("ece6d2"), Vector3.ONE, Vector3(-PI / 2, 0, 0))
 		part(root, cyl(0.0, 0.12, 0.28, 8), Vector3(0, 0.95, -0.72), Color.WHITE, Vector3.ONE, Vector3(-PI / 2, 0, 0))
+	if "key" in L.extra:   # TOY KRAG: a big gold wind-up key in his shell
+		var key := piv(root, Vector3(0, 0.95, -0.72))
+		part(key, cyl(0.05, 0.05, 0.3, 8), Vector3(0, 0, -0.1), Color("ffcf33"), Vector3.ONE, Vector3(PI / 2, 0, 0), true, 0.3)
+		for s in [-1, 1]:
+			part(key, sph(0.17), Vector3(s * 0.17, 0, -0.28), Color("ffcf33"), Vector3(1, 0.75, 0.3), Vector3.ZERO, true, 0.3)
+		p["key"] = key
+	if "crystals" in L.extra:   # CRYSTAL KRAG: glowing crystal shards all over his shell
+		for i in 7:
+			var a := TAU * i / 7.0
+			var r := 0.32 if i > 0 else 0.0
+			var pos := Vector3(cos(a) * r, 0.95 + sin(a) * r * 1.15, -0.66)
+			part(root, cyl(0.0, 0.09, 0.42 if i == 0 else 0.3, 6), pos, Color("9ff2ff"), Vector3.ONE, Vector3(-PI / 2 + sin(a) * 0.3, 0, cos(a) * 0.3), true, 0.7)
 	# a little tail
 	part(root, cyl(0.0, 0.12, 0.35, 8), Vector3(0, 0.45, -0.45), SK, Vector3.ONE, Vector3(-2.2, 0, 0))
 	# arms
@@ -1477,6 +1491,8 @@ static func _drykragjr(b: Node3D, p: Dictionary) -> void:
 ## Walking bosses: stomping walk, arms up to attack, hide in the shell to spin, puffing when
 ## tired, a heap of bones (Dry Krag).
 static func _pose_boss(p: Dictionary, anim: String, t: float) -> void:
+	if p.has("key"):   # TOY KRAG's wind-up key keeps turning
+		p.key.rotation.z = t * 4.0
 	var core: Node3D = p.core
 	core.rotation = Vector3.ZERO
 	core.position = Vector3.ZERO
