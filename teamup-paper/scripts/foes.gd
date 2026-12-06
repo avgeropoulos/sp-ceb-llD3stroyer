@@ -22,6 +22,7 @@ var turn_t := 0.0
 var atk_i := 0                # walking bosses: which attack comes next
 var stomps := 0               # how many jumps left in this stomp attack
 var rebuilt := false          # DRY KRAG falls apart once, then gets back up
+var blue := false             # a BLUE BOMB (kind "bomber"): faster when lit, a bigger blue BOOM
 var grabbed := false          # held / swung / thrown by a hero (grab.gd moves it)
 var ambush := false           # KRAG JR. AMBUSH: he swoops in out in the open world (not his castle)
 var throw_hit := false
@@ -57,6 +58,11 @@ func init(lv: Level, k: String, pos: Vector3) -> void:
 		"bomber":
 			setup(lv, {"walk": ["bomber_1", "bomber_2"], "lit": ["bomber_lit"]}, 1.5, 12, k)
 			hw = 0.38; height = 0.95; hp = 1
+		"bluebomb":   # BLUE BOMB: a bomber in blue (Blue Bomb Battlefield, BOOM KRAG's bombs)
+			setup(lv, {"walk": ["bluebomb_1", "bluebomb_2"], "lit": ["bluebomb_lit"]}, 1.5, 12, k)
+			hw = 0.38; height = 0.95; hp = 1
+			kind = "bomber"
+			blue = true
 		"chompy":
 			setup(lv, {"walk": ["chompy_1"], "bite": ["chompy_bite"]}, 1.9, 24, k)
 			hw = 0.55; height = 1.1; hp = 6; stompable = false
@@ -788,7 +794,7 @@ func _bomber(dt: float, game, flat: Vector3, dist: float) -> void:
 			play("lit")
 			if dist > 0.6:
 				heading = flat.normalized()
-			_walk(dt, 3.2)
+			_walk(dt, 3.8 if blue else 3.2)
 			if state_t > 2.2:
 				_explode(game)
 
@@ -803,7 +809,7 @@ func _light(game) -> void:
 
 func _explode(game) -> void:
 	var c := position + Vector3(0, 0.5, 0)
-	game.fx.burst(c, Color("ffb02e"), 30, 7, 6)
+	game.fx.burst(c, Color("5aa8ff") if blue else Color("ffb02e"), 40 if blue else 30, 8 if blue else 7, 6)
 	game.fx.burst(c, Color(0.3, 0.3, 0.32), 20, 4, 4)
 	game.fx.shake = 0.6
 	game.sfx("break")
@@ -816,8 +822,12 @@ func _explode(game) -> void:
 					if y > 0 and bt != Level.AIR and bt != Level.BEDROCK and not level.locked.has(cell) and bt != Level.MYSTERY:
 						level.set_cell(x, y, z, Level.AIR)
 	for h in [game.leader(), game.follower()]:
-		if h.visible and (h.position + Vector3(0, 0.7, 0)).distance_to(c) < 2.3 and h == game.leader():
+		if h.visible and (h.position + Vector3(0, 0.7, 0)).distance_to(c) < (2.7 if blue else 2.3) and h == game.leader():
 			game.hurt_hero(c)
+	# A BLUE BOMB that blows up next to BOOM KRAG hurts him: lead his own bombs back to him!
+	if blue and game.boss and is_instance_valid(game.boss) and game.boss != self and game.boss.dying < 0 \
+			and (game.boss.position + Vector3(0, 1.0, 0)).distance_to(c) < 3.0:
+		game.boss.hurt(maxi(2, game.boss.max_hp / 8), game)
 	hp = 0
 	die(game)
 
@@ -1090,7 +1100,7 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 					_boss_tired()
 			elif state_t > 3.0:
 				_boss_tired()
-		"wand", "ring", "balls", "fire", "bluefire", "bones":
+		"wand", "ring", "balls", "fire", "bluefire", "bones", "bombs":
 			play("attack")
 			if dist > 0.1:
 				facing = to.normalized()
@@ -1211,6 +1221,28 @@ func _boss_shoot(atk: String, game, lead: Actor) -> void:
 				game.spawn_shot("magic", position + Vector3(0, 1.0, 0), Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 8.0) * 6.0, self)
 			game.sfx("zap", -6)
 			cool = 99.0
+		"bombs":   # BOOM KRAG throws BLUE BOMBS that land around you, already lit (at most 4 out at once)
+			cool = 99.0
+			game.sfx("swap")
+			var out := 0
+			for f in game.foes:
+				if is_instance_valid(f) and f.dying < 0 and f.blue and f.has_meta("boss_bomb"):
+					out += 1
+			var ar: Rect2 = level.arena
+			for i in mini(3, 4 - out):
+				var b := Foe.new()
+				level.add_child(b)
+				var p := lead.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 3.0 + randf()) * randf_range(2.5, 4.0)
+				p.x = clampf(p.x, ar.position.x + 1.5, ar.end.x - 1.0)
+				p.z = clampf(p.z, ar.position.y + 1.5, ar.end.y - 1.0)
+				b.init(level, "bluebomb", Vector3(p.x, level.arena_y + 0.05, p.z))
+				b.set_meta("spawn", -1)
+				b.set_meta("boss_bomb", true)
+				b.vel.y = 5.0
+				b._light(game)
+				b.state_t = -0.6   # a moment longer to get away
+				game.foes.append(b)
+				game.fx.burst(b.position + Vector3(0, 0.5, 0), Color("5aa8ff"), 10, 3, 4)
 		"balls":
 			for k in [-0.5, 0.5]:
 				game.spawn_shot("spikeball", from + Vector3(0, 0.4, 0), flat.rotated(Vector3.UP, k) * 3.5 + Vector3(0, 3, 0), self)

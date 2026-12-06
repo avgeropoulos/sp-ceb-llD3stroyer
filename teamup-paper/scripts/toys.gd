@@ -174,6 +174,9 @@ static func build(kind: String) -> Node3D:
 			_foe2(body, p, kind)
 		"lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt":
 			_friend(body, p, kind)
+		"bluebomb":   # a BLUE BOMB (moves like a BOMBER)
+			_foe2(body, p, "bluebomb")
+			kind = "bomber"
 		"kingbombo":   # a giant walking bomb with a crown (posed like a BOMBER)
 			_king_bombo(body, p)
 			kind = "bomber"
@@ -1135,9 +1138,10 @@ static func _foe2(b: Node3D, p: Dictionary, kind: String) -> void:
 				var arm := piv(core, Vector3(s * 0.4, -0.05, 0.1))
 				part(arm, sph(0.13), Vector3.ZERO, Color("f4f6ff"))
 				p["armL" if s < 0 else "armR"] = arm
-		"bomber":
-			part(core, sph(0.42), Vector3(0, 0.55, 0), Color("2b2f3c"))
-			part(core, sph(0.12), Vector3(-0.15, 0.75, 0.3), Color("6a7080"), Vector3(1, 0.6, 0.5), Vector3.ZERO, false)
+		"bomber", "bluebomb":
+			var blue := kind == "bluebomb"
+			part(core, sph(0.42), Vector3(0, 0.55, 0), Color("2457c8") if blue else Color("2b2f3c"))
+			part(core, sph(0.12), Vector3(-0.15, 0.75, 0.3), Color("8fb4ff") if blue else Color("6a7080"), Vector3(1, 0.6, 0.5), Vector3.ZERO, false)
 			eyes(core, 0.6, 0.38, 0.12, 0.08)
 			part(core, cyl(0.08, 0.08, 0.12), Vector3(0, 0.98, 0), Color("9aa0aa"))
 			part(core, cyl(0.015, 0.015, 0.16, 5), Vector3(0.03, 1.1, 0), Color("c49a6a"), Vector3.ONE, Vector3(0, 0, -0.4), false)
@@ -1330,6 +1334,7 @@ const BOSS_LOOK := {
 	"wonderkrag": {"skin": "efb24a", "shell": "8a5bc4", "hair": "rainbow", "hc": "", "size": 1.6, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"toykrag": {"skin": "ffcf6a", "shell": "e8413b", "hair": "tuft", "hc": "3f8fff", "size": 1.1, "extra": ["key", "brows"]},
 	"crystalkrag": {"skin": "b8c8ff", "shell": "3fc8e8", "hair": "mane", "hc": "9ff2ff", "size": 1.5, "extra": ["crystals", "horns", "brows"]},
+	"boomkrag": {"skin": "efb24a", "shell": "2f5fae", "hair": "mane", "hc": "3f8fff", "size": 1.4, "extra": ["fuse", "spikes", "brows", "cuffs"]},
 }
 
 
@@ -1370,6 +1375,11 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 			var pos := Vector3(cos(a) * 0.3, 0.95 + sin(a) * 0.36, -0.62)
 			part(root, cyl(0.0, 0.1, 0.24, 8), pos, Color.WHITE if not bone else Color("ece6d2"), Vector3.ONE, Vector3(-PI / 2, 0, 0))
 		part(root, cyl(0.0, 0.12, 0.28, 8), Vector3(0, 0.95, -0.72), Color.WHITE, Vector3.ONE, Vector3(-PI / 2, 0, 0))
+	if "fuse" in L.extra:   # BOOM KRAG: a bomb fuse with a glowing spark on top of his shell
+		var fuse := piv(root, Vector3(0, 1.05, -0.6))
+		part(fuse, cyl(0.12, 0.14, 0.14), Vector3.ZERO, Color("9aa0aa"), Vector3.ONE, Vector3.ZERO, true, 0.3)
+		part(fuse, cyl(0.03, 0.03, 0.3, 6), Vector3(0.03, 0.2, 0), Color("c49a6a"), Vector3.ONE, Vector3(0, 0, -0.35), false)
+		part(fuse, sph(0.09), Vector3(0.1, 0.36, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false, 2.0)
 	if "key" in L.extra:   # TOY KRAG: a big gold wind-up key in his shell
 		var key := piv(root, Vector3(0, 0.95, -0.72))
 		part(key, cyl(0.05, 0.05, 0.3, 8), Vector3(0, 0, -0.1), Color("ffcf33"), Vector3.ONE, Vector3(PI / 2, 0, 0), true, 0.3)

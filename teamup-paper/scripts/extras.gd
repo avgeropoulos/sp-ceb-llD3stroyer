@@ -12,8 +12,8 @@ extends Node3D
 const COINS_STAR := 100
 ## The friend with a star quest in each world ("race" needs the spiral mountain path).
 const QUEST := {"meadow": "race", "frost": "chicks", "dunes": "chicks", "swamp": "chicks", "moon": "race",
-	"lava": "race", "candy": "chicks", "beach": "chicks", "jungle": "race", "cloud": "chicks", "toys": "race", "crystal": "chicks", "wonder": "race"}
-const DASH_WORLDS := ["meadow", "dunes", "candy", "beach", "jungle", "cloud", "toys"]
+	"lava": "race", "candy": "chicks", "beach": "chicks", "jungle": "race", "cloud": "chicks", "toys": "race", "crystal": "chicks", "wonder": "race", "bombs": "race"}
+const DASH_WORLDS := ["meadow", "dunes", "candy", "beach", "jungle", "cloud", "toys", "bombs"]
 const CHICKS := 5
 const RACER_SPEED := 5.0         # blocks a second up the path (Rocco runs 5.6, sprints faster)
 const HINTS := {
@@ -33,6 +33,7 @@ const HINTS := {
 	"toys": ["The toy balls are fun to jump on!", "Who left all these blocks out?"],
 	"crystal": ["Blocky can dig the diamonds out!", "The crystals glow in the dark!"],
 	"wonder": ["Wonder King Krag does WONDERFUL tricks!", "When he gets GIANT, run away first!"],
+	"bombs": ["BLUE BOMBS run faster when they're lit!", "Lead BOOM KRAG's bombs back to him!"],
 }
 
 var game

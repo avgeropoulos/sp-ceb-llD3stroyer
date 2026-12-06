@@ -1046,7 +1046,7 @@ func _home_scenery(ground_tex := "grass_top", trees: Array = ["tree_a", "tree_b"
 
 
 # ------------------------------------------------------------------ open worlds
-const OPEN_WORLDS := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder"]
+const OPEN_WORLDS := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs"]
 const OPEN_S := 96
 const STAR_COINS := 40        # coins to collect for the COIN HUNT star
 
@@ -1063,6 +1063,7 @@ const FOES_BY_WORLD := {
 	"cloud": ["buzzer", "boohoo", "skelly", "buzzer", "spiky", "grumbler", "boohoo", "bomber"],
 	"toys": ["roller", "hopper", "bomber", "grumbler", "buzzer", "roller", "spiky", "hopper"],
 	"wonder": ["hopper", "buzzer", "bomber", "boohoo", "hopper", "roller", "spiky", "grumbler"],
+	"bombs": ["bluebomb", "grumbler", "bluebomb", "chompy", "bluebomb", "buzzer", "bluebomb", "bomber"],
 	"crystal": ["buzzer", "boohoo", "skelly", "spiky", "mummy", "bomber", "boohoo", "skelly"],
 	"default": ["grumbler", "buzzer", "hopper", "bomber", "skelly", "spiky", "boohoo", "mummy"],
 }
@@ -1342,9 +1343,9 @@ func generate_bonus(w: String, kind: String = "sky") -> void:
 	hmap.resize(sx * sz)
 	hmap.fill(0)
 	var top: int = {"meadow": GRASS, "frost": SNOW, "dunes": SAND, "swamp": LOG, "moon": IRON_BLOCK, "lava": STONE_BRICK,
-		"candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS}.get(w, GRASS)
+		"candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS, "bombs": GRASS}.get(w, GRASS)
 	var side: int = {"meadow": DIRT, "frost": ICE, "dunes": SANDSTONE, "swamp": PLANKS, "moon": STONE, "lava": BRICK,
-		"candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE, "wonder": WOOL_YELLOW}.get(w, DIRT)
+		"candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE, "wonder": WOOL_YELLOW, "bombs": DIRT}.get(w, DIRT)
 	match kind:
 		"slide":
 			_bonus_slide(w, top, side)
@@ -1653,6 +1654,7 @@ const COURSE := {
 	"toys": {"H": 24, "turns": 1.0, "path": WOOL_YELLOW, "stripes": true, "bridges": true},
 	"crystal": {"H": 24, "turns": 1.0, "path": STONE_BRICK, "kc": 2.5, "bridges": true},
 	"wonder": {"H": 26, "turns": 1.25, "path": WOOL_WHITE, "stripes": true, "bridges": true, "pond": true},
+	"bombs": {"H": 30, "turns": 1.5, "path": PLANKS, "bridges": true},
 }
 const RAMP_R0 := 15.5   # the path starts this far from the middle of the mountain (south side) ...
 const RAMP_R1 := 5.5    # ... and winds in to the flat top
@@ -2087,15 +2089,15 @@ func generate_open(w: String) -> void:
 	sz = OPEN_S
 	width = sx
 	rng.seed = {"meadow": 2026, "frost": 4242, "dunes": 9001, "swamp": 6666, "moon": 1969,
-		"lava": 6161, "candy": 7777, "beach": 8181, "jungle": 9393, "cloud": 1010, "toys": 4680, "crystal": 4681, "wonder": 1313}[w]
+		"lava": 6161, "candy": 7777, "beach": 8181, "jungle": 9393, "cloud": 1010, "toys": 4680, "crystal": 4681, "wonder": 1313, "bombs": 1414}[w]
 	top_block = {"meadow": GRASS, "frost": SNOW, "dunes": SAND, "swamp": SWAMP_GRASS, "moon": MOON_DUST,
-		"lava": BASALT, "candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS}[w]
+		"lava": BASALT, "candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS, "bombs": GRASS}[w]
 	sub_block = {"meadow": DIRT, "frost": DIRT, "dunes": SANDSTONE, "swamp": MUD, "moon": MOON_ROCK,
-		"lava": BASALT, "candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE, "wonder": WOOL_YELLOW}[w]
+		"lava": BASALT, "candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE, "wonder": WOOL_YELLOW, "bombs": DIRT}[w]
 	var theme: int = {"meadow": PLANKS, "frost": SNOW, "dunes": SANDSTONE, "swamp": LOG, "moon": IRON_BLOCK,
-		"lava": STONE_BRICK, "candy": CANDY_CANE, "beach": PLANKS, "jungle": LOG, "cloud": GOLD_BLOCK, "toys": WOOL_RED, "crystal": DIAMOND_BLOCK, "wonder": WOOL_WHITE}[w]
+		"lava": STONE_BRICK, "candy": CANDY_CANE, "beach": PLANKS, "jungle": LOG, "cloud": GOLD_BLOCK, "toys": WOOL_RED, "crystal": DIAMOND_BLOCK, "wonder": WOOL_WHITE, "bombs": WOOL_BLUE}[w]
 	var foe2: String = {"meadow": "grumbler", "frost": "penguin", "dunes": "scorpion", "swamp": "skelly", "moon": "grumbler",
-		"lava": "grumbler", "candy": "hopper", "beach": "scorpion", "jungle": "hopper", "cloud": "grumbler", "toys": "roller", "crystal": "skelly", "wonder": "hopper"}[w]
+		"lava": "grumbler", "candy": "hopper", "beach": "scorpion", "jungle": "hopper", "cloud": "grumbler", "toys": "roller", "crystal": "skelly", "wonder": "hopper", "bombs": "grumbler"}[w]
 	var mirror := w in ["frost", "moon", "candy", "cloud", "crystal"]
 	var P := func(x: int, z: int) -> Vector2i: return Vector2i(sx - 1 - x if mirror else x, z)
 	var start: Vector2i = P.call(48, 86)
@@ -2147,6 +2149,8 @@ func generate_open(w: String) -> void:
 				h = 6.5 + n.get_noise_2d(x * 1.3, z * 1.3) * 3.0
 			elif w == "toys":   # flat play-mat squares at different heights, like stacked blocks
 				h = 6.0 + floorf(absf(n.get_noise_2d(floorf(x / 6.0) * 6.0, floorf(z / 6.0) * 6.0)) * 4.0)
+			elif w == "bombs":   # a grassy battlefield: gentle hills and flat fields
+				h = 6.0 + n.get_noise_2d(x * 0.8, z * 0.8) * 3.0
 			elif w == "wonder":   # rolling bouncy hills
 				h = 6.0 + sin(x * 0.18) * 1.5 + cos(z * 0.15) * 1.5 + n.get_noise_2d(x, z) * 1.5
 			elif w == "crystal":   # rocky cave floor
@@ -2267,7 +2271,7 @@ func generate_open(w: String) -> void:
 				for dy in 2:
 					set_cell(o.x + dx, g + dy, o.y + dz, [IRON, GOLD, STONE, DIAMOND, IRON][rng.randi() % 5] if rng.randf() < 0.6 else STONE)
 	# trees
-	for i in {"meadow": 34, "frost": 26, "dunes": 0, "swamp": 0, "moon": 0, "jungle": 60, "beach": 0, "lava": 0, "candy": 0, "cloud": 0, "toys": 0, "crystal": 0, "wonder": 0}[w]:
+	for i in {"meadow": 34, "frost": 26, "dunes": 0, "swamp": 0, "moon": 0, "jungle": 60, "beach": 0, "lava": 0, "candy": 0, "cloud": 0, "toys": 0, "crystal": 0, "wonder": 0, "bombs": 22}[w]:
 		var o := _free_spot(4)
 		if o.x < 3 or o.y < 3 or o.x > sx - 4 or o.y > sz - 4:
 			continue
@@ -2346,13 +2350,13 @@ func generate_open(w: String) -> void:
 	signs = [[start_pos + Vector3(-3, 0, -2), hello + "\nFind 5 STARS to open\nKrag Jr.'s castle!"]]
 	_build_mesh_nodes()
 	var tex: String = {"meadow": "grass_top", "frost": "snow_top", "dunes": "sand", "swamp": "swamp_top", "moon": "moon_top",
-		"lava": "basalt", "candy": "frosting_top", "beach": "water", "jungle": "grass_top", "cloud": "", "toys": "", "crystal": "", "wonder": "grass_top"}[w]
+		"lava": "basalt", "candy": "frosting_top", "beach": "water", "jungle": "grass_top", "cloud": "", "toys": "", "crystal": "", "wonder": "grass_top", "bombs": "grass_top"}[w]
 	var trees: Array = {"meadow": ["tree_a", "tree_b", "tree_c"], "frost": ["pine_a", "pine_b"], "dunes": ["palm", "cactus_a"],
 		"swamp": ["pine_b", "tree_c"], "moon": ["desert_rock"], "lava": ["desert_rock"], "candy": ["tree_c", "tree_b"],
-		"beach": ["palm", "palm", "tree_c"], "jungle": ["tree_b", "palm", "tree_a"], "cloud": [], "toys": ["tree_c", "tree_a"], "crystal": ["desert_rock"], "wonder": ["tree_c", "tree_b"]}[w]
+		"beach": ["palm", "palm", "tree_c"], "jungle": ["tree_b", "palm", "tree_a"], "cloud": [], "toys": ["tree_c", "tree_a"], "crystal": ["desert_rock"], "wonder": ["tree_c", "tree_b"], "bombs": ["tree_a", "tree_b"]}[w]
 	var hills: Array = {"meadow": ["hill_a", "hill_b", "hill_c"], "frost": ["hill_snow", "hill_snow", "hill_c"], "dunes": ["hill_sand"],
 		"swamp": ["hill_b", "hill_c"], "moon": ["hill_snow"], "lava": ["hill_b"], "candy": ["hill_c", "hill_a"],
-		"beach": ["hill_sand", "hill_a"], "jungle": ["hill_b", "hill_a"], "cloud": [], "toys": ["hill_a", "hill_c"], "crystal": ["hill_snow"], "wonder": ["hill_c", "hill_a"]}[w]
+		"beach": ["hill_sand", "hill_a"], "jungle": ["hill_b", "hill_a"], "cloud": [], "toys": ["hill_a", "hill_c"], "crystal": ["hill_snow"], "wonder": ["hill_c", "hill_a"], "bombs": ["hill_a", "hill_b"]}[w]
 	_home_scenery(tex, trees, hills)
 	rebuild()
 
@@ -2476,6 +2480,40 @@ func _world_extras(w: String) -> void:
 				if o.x >= 0:
 					set_cell(o.x, ground_at(o.x, o.y), o.y, cols[i % cols.size()])
 			_flower_patches(4, ["flower_pink", "flower_blue", "bush"])
+		"bombs":   # giant BLUE BOMB statues, black block cannons pointing at the sky, wooden fences
+			for i in 6:
+				var o := _free_spot(5)
+				if o.x < 4 or o.x > sx - 5 or o.y < 4 or o.y > sz - 5:
+					continue
+				var g := ground_at(o.x, o.y)
+				for dx in range(-2, 3):   # a ball of blue blocks
+					for dy in range(0, 5):
+						for dz in range(-2, 3):
+							if Vector3(dx, dy - 2, dz).length() <= 2.4:
+								set_cell(o.x + dx, g + dy, o.y + dz, WOOL_BLUE)
+				set_cell(o.x - 1, g + 3, o.y + 2, WOOL_WHITE)   # eyes
+				set_cell(o.x + 1, g + 3, o.y + 2, WOOL_WHITE)
+				set_cell(o.x, g + 5, o.y, IRON_BLOCK)   # the cap, the fuse and its spark
+				set_cell(o.x, g + 6, o.y, LOG)
+				set_cell(o.x, g + 7, o.y, GOLD_BLOCK)
+			for i in 4:   # block cannons
+				var o := _free_spot(3)
+				if o.x < 3 or o.x > sx - 4 or o.y < 3 or o.y > sz - 4:
+					continue
+				var g := ground_at(o.x, o.y)
+				for dx in range(-1, 2):
+					for dz in range(-1, 2):
+						set_cell(o.x + dx, g, o.y + dz, STONE_BRICK)
+				for y in range(1, 4):
+					set_cell(o.x, g + y, o.y, WOOL_BLACK)
+			for i in 8:   # little wooden fences
+				var o := _free_spot(3)
+				if o.x < 4 or o.x > sx - 5 or o.y < 3 or o.y > sz - 4:
+					continue
+				var g := ground_at(o.x, o.y)
+				for dx in range(-2, 3):
+					set_cell(o.x + dx, g, o.y, PLANKS)
+			_flower_patches(10, ["flower_white", "flower_pink", "bush", "flower_blue"])
 		"wonder":   # giant rainbow flowers, rainbow arches and big mushrooms
 			var petals := [WOOL_RED, WOOL_YELLOW, WOOL_BLUE, WOOL_WHITE]
 			for i in 12:   # giant flowers: a green stalk, a ring of petals and a yellow middle

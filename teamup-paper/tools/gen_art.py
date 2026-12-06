@@ -1941,6 +1941,7 @@ BOSS_LOOK = {
     "wonderkrag": dict(skin="#efb24a", shell="#8a5bc4", hair="rainbow", hc="", extra=["spikes", "horns", "brows", "cuffs"]),
     "toykrag": dict(skin="#ffcf6a", shell="#e8413b", hair="tuft", hc="#3f8fff", extra=["key", "brows"]),
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
+    "boomkrag": dict(skin="#efb24a", shell="#2f5fae", hair="mane", hc="#3f8fff", extra=["fuse", "spikes", "brows", "cuffs"]),
 }
 
 
@@ -1979,6 +1980,10 @@ def turtle_boss(name, kind, frame):
         for t in range(3):
             p.oval(fx + 8 + t * 0.5, fy + 2.5 + t * 2.2, 1.4, 1.3, rgb("#ffffff"), ink=False)
         if col == DK:
+            if "fuse" in L["extra"]:   # BOOM KRAG: a bomb fuse with a spark on top of his shell
+                p.rect(cx - 20, 22, cx - 16, 40, rgb("#c49a6a"), r=1.0)
+                p.oval(cx - 18, 20, 6, 6, rgb("#ffd23a"))
+                p.oval(cx - 18, 20, 3, 3, rgb("#ffffff"), ink=False)
             if "key" in L["extra"]:   # a gold wind-up key sticking out of the top of the shell
                 p.rect(cx - 21, 26, cx - 15, 40, rgb("#ffcf33"), r=1.5)
                 p.oval(cx - 26, 24, 7, 4.5, rgb("#ffcf33"))

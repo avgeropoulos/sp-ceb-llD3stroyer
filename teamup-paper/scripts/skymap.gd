@@ -83,7 +83,7 @@ func _island(id: String, pos: Vector3) -> void:
 	var sb := BoxMesh.new()
 	sb.size = Vector3(size - 0.02, 1.6, size - 0.02)
 	side.mesh = sb
-	side.material_override = _tex_mat({"dunes": "sandstone", "swamp": "mud", "moon": "moon_rock", "lava": "basalt", "candy": "cake", "beach": "sandstone", "cloud": "cloud", "toys": "wool_blue", "crystal": "diamond_block", "wonder": "wool_yellow"}.get(id, "dirt"), 0.25 * size)
+	side.material_override = _tex_mat({"dunes": "sandstone", "swamp": "mud", "moon": "moon_rock", "lava": "basalt", "candy": "cake", "beach": "sandstone", "cloud": "cloud", "toys": "wool_blue", "crystal": "diamond_block", "wonder": "wool_yellow", "bombs": "wool_blue"}.get(id, "dirt"), 0.25 * size)
 	side.position.y = -1.3
 	n.add_child(side)
 	var rock := MeshInstance3D.new()
@@ -109,6 +109,7 @@ func _island(id: String, pos: Vector3) -> void:
 		"jungle": [["tree_b", -2.6, -2.4, 3.0], ["palm", 2.4, -2.2, 3.0], ["bush", -1.2, 2.6, 1.0], ["flag", 2.6, 2.6, 2.2]],
 		"cloud": [["cloud", -2.2, -2.2, 2.4], ["cloud", 2.2, -1.6, 2.0], ["coin", -1.2, 2.4, 0.9], ["flag", 2.6, 2.6, 2.2]],
 		"toys": [["tree_c", -2.6, -2.4, 2.4], ["rocket", 2.2, -2.0, 1.8], ["flower_blue", -1.2, 2.4, 1.0], ["flag", 2.6, 2.6, 2.2]],
+		"bombs": [["tree_a", -2.6, -2.4, 2.6], ["spikeball", 2.0, -2.0, 1.4], ["flower_blue", -1.2, 2.4, 1.0], ["flag", 2.6, 2.6, 2.2]],
 		"wonder": [["tree_c", -2.6, -2.4, 2.6], ["flower_pink", 2.0, -2.0, 1.4], ["flower_blue", -1.2, 2.4, 1.2], ["flag", 2.6, 2.6, 2.2]],
 		"crystal": [["desert_rock", -2.4, -2.2, 1.8], ["desert_rock", 2.2, -1.8, 1.2], ["coin", -1.2, 2.4, 0.9], ["flag", 2.6, 2.6, 2.2]]}.get(id, [])
 	for th in things:
