@@ -10,6 +10,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.burnoutguard.app.data.AppSettings
 import com.burnoutguard.app.reminders.PlannerReminderResult
 import com.burnoutguard.app.reminders.ReminderKind
+import com.burnoutguard.core.GoodThing
+import com.burnoutguard.core.GoodThingsRecord
+import com.burnoutguard.core.RosterShift
+import com.burnoutguard.core.ShiftRoster
 import com.burnoutguard.core.ShiftSleepItemId
 import com.burnoutguard.core.ShiftSleepSettings
 import java.time.ZoneId
@@ -92,6 +96,8 @@ class AppViewModel(
     private val settingsRepository = container.settingsRepository
     private val nurseMapRepository = container.nurseMapRepository
     private val shiftSleepRepository = container.shiftSleepRepository
+    private val shiftRosterRepository = container.shiftRosterRepository
+    private val goodThingsRepository = container.goodThingsRepository
 
     /** Null until the saved settings have been read. */
     val settings: StateFlow<AppSettings?> = settingsRepository.settings
@@ -143,6 +149,37 @@ class AppViewModel(
         .map { SavedShiftSleep(it) }
         .catch { emit(SavedShiftSleep(null)) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /**
+     * Nurse Burnout Guard's "My shifts": null until read, then the roster from yesterday on
+     * (yesterday only for the check-in; the strip shows today on). Empty in Burnout Guard.
+     */
+    val shiftRoster: StateFlow<ShiftRoster?> =
+        (if (AppEdition.isNurse) combine(shiftRosterRepository.roster, today) { roster, day -> roster.loaded(day) } else flowOf(ShiftRoster()))
+            .catch { emit(ShiftRoster()) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The check-in's preselected answer to "Did you work a shift yesterday?": yesterday's scheduled shift, if any. */
+    val yesterdaysScheduledShift: StateFlow<ShiftType?> = combine(shiftRoster, today) { roster, day -> roster?.checkInShift(day) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Nurse Burnout Guard's "Three good things": null until read. Empty in Burnout Guard. */
+    val goodThings: StateFlow<GoodThingsRecord?> =
+        (if (AppEdition.isNurse) goodThingsRepository.record else flowOf(GoodThingsRecord()))
+            .catch { emit(GoodThingsRecord()) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _goodThingsSheet = MutableStateFlow(false)
+    /** True while the Three good things entry sheet is open (My plan, Today's "Write" or the evening reminder). */
+    val goodThingsSheet: StateFlow<Boolean> = _goodThingsSheet.asStateFlow()
+
+    fun openGoodThings() {
+        if (AppEdition.isNurse) _goodThingsSheet.value = true
+    }
+
+    fun closeGoodThings() {
+        _goodThingsSheet.value = false
+    }
 
     /** PRODUCT-v3 "Week in review": the last 7 days against the 7 before. */
     val weekReview: StateFlow<WeekReview> =
@@ -314,11 +351,115 @@ class AppViewModel(
         viewModelScope.launch {
             try {
                 shiftSleepRepository.save(saved)
+                // The per-shift reminders use the planner's commute.
+                val roster = shiftRosterRepository.current()
+                if (roster.remindBeforeEachShift) scheduleRosterReminders(roster, saved.commute, now)
             } catch (_: Exception) {
                 _errorMessage.value = container.string(R.string.error_save)
             }
         }
         return results
+    }
+
+    // My shifts
+
+    /** Saves [shift] on [date] ("Off" when null) and, while the switch is on, reschedules the per-shift reminders. */
+    fun saveRosterShift(date: DayKey, shift: RosterShift?, now: ZonedDateTime = ZonedDateTime.now()) {
+        if (!AppEdition.isNurse) return
+        viewModelScope.launch {
+            try {
+                val day = DayKey(now.toLocalDate())
+                val saved = shiftRosterRepository.update { it.loaded(day).setting(date, shift) }
+                if (saved.remindBeforeEachShift) scheduleRosterReminders(saved, plannerCommute(), now)
+            } catch (_: Exception) {
+                _errorMessage.value = container.string(R.string.error_save)
+            }
+        }
+    }
+
+    /**
+     * "Remind me before each shift". Turning it on schedules the caffeine and wind-down
+     * reminders for every upcoming shift; off cancels them. Returns false (and leaves the
+     * switch off) when notifications aren't allowed.
+     */
+    fun setRosterReminders(on: Boolean, now: ZonedDateTime = ZonedDateTime.now()): Boolean {
+        if (!AppEdition.isNurse) return false
+        val allowed = !on || container.reminderScheduler.canPostNotifications()
+        if (!on || !allowed) cancelRosterReminders()
+        viewModelScope.launch {
+            try {
+                val saved = shiftRosterRepository.update { it.copy(remindBeforeEachShift = on && allowed) }
+                if (saved.remindBeforeEachShift) scheduleRosterReminders(saved, plannerCommute(), now)
+            } catch (_: Exception) {
+                _errorMessage.value = container.string(R.string.error_save)
+            }
+        }
+        return allowed
+    }
+
+    private suspend fun plannerCommute(): Int = shiftSleepRepository.current()?.commute ?: ShiftSleepSettings.DEFAULT_COMMUTE
+
+    private fun scheduleRosterReminders(roster: ShiftRoster, commute: Int, now: ZonedDateTime) {
+        try {
+            container.reminderScheduler.scheduleRosterReminders(rosterReminders(roster, commute, now))
+        } catch (_: IllegalStateException) {
+            // WorkManager isn't available (only in some test setups).
+        }
+    }
+
+    private fun cancelRosterReminders() {
+        try {
+            container.reminderScheduler.cancelRosterReminders()
+        } catch (_: IllegalStateException) {
+            // WorkManager isn't available (only in some test setups).
+        }
+    }
+
+    // Three good things
+
+    /** Saves tonight's (or [date]'s) three good things, replacing any entry for that date. */
+    fun saveGoodThings(date: DayKey, items: List<GoodThing>) {
+        if (!AppEdition.isNurse) return
+        viewModelScope.launch {
+            try {
+                goodThingsRepository.update { it.saving(date, items) }
+            } catch (_: Exception) {
+                _errorMessage.value = container.string(R.string.error_save)
+            }
+        }
+    }
+
+    /** "Remind me each evening". Returns false (and leaves it off) when notifications aren't allowed. */
+    fun setGoodThingsReminder(enabled: Boolean): Boolean {
+        if (!AppEdition.isNurse) return false
+        val scheduler = container.reminderScheduler
+        val allowed = !enabled || scheduler.canPostNotifications()
+        viewModelScope.launch {
+            try {
+                val saved = goodThingsRepository.update { it.copy(reminderEnabled = enabled && allowed) }
+                if (saved.reminderEnabled) scheduler.scheduleGoodThingsReminder(saved.reminderHour, saved.reminderMinute)
+                else scheduler.cancelGoodThingsReminder()
+            } catch (_: IllegalStateException) {
+                // WorkManager isn't available (only in some test setups).
+            } catch (_: Exception) {
+                _errorMessage.value = container.string(R.string.error_save)
+            }
+        }
+        return allowed
+    }
+
+    fun setGoodThingsReminderTime(hour: Int, minute: Int) {
+        if (!AppEdition.isNurse) return
+        viewModelScope.launch {
+            try {
+                val saved = goodThingsRepository.update { it.copy(reminderHour = hour.coerceIn(0, 23), reminderMinute = minute.coerceIn(0, 59)) }
+                if (saved.reminderEnabled) container.reminderScheduler.scheduleGoodThingsReminder(saved.reminderHour, saved.reminderMinute)
+            } catch (_: IllegalStateException) {
+                // WorkManager isn't available (only in some test setups).
+            } catch (_: Exception) {
+                _errorMessage.value = container.string(R.string.error_save)
+            }
+        }
     }
 
     private fun cancelPlannerReminder(reminder: PlannerReminder) {
@@ -330,9 +471,23 @@ class AppViewModel(
     }
 
     fun deleteAllData() {
-        if (AppEdition.isNurse) PlannerReminder.entries.forEach(::cancelPlannerReminder)
+        if (AppEdition.isNurse) {
+            PlannerReminder.entries.forEach(::cancelPlannerReminder)
+            cancelRosterReminders()
+            try {
+                container.reminderScheduler.cancelGoodThingsReminder()
+            } catch (_: IllegalStateException) {
+                // WorkManager isn't available (only in some test setups).
+            }
+        }
         viewModelScope.launch {
             try {
+                if (AppEdition.isNurse) {
+                    shiftRosterRepository.clear()
+                    goodThingsRepository.clear()
+                    // The free snapshot can be offered again.
+                    settingsRepository.setSnapshotSkipped(false)
+                }
                 shiftSleepRepository.clear()
                 nurseMapRepository.clear()
                 repository.deleteAll()
@@ -350,6 +505,8 @@ class AppViewModel(
                 val json = repository.exportJson(
                     nurseMap = if (AppEdition.isNurse) nurseMapRepository.current() else NurseMapRecord(),
                     shiftSleep = if (AppEdition.isNurse) shiftSleepRepository.current() else null,
+                    myShifts = if (AppEdition.isNurse) shiftRosterRepository.current() else ShiftRoster(),
+                    goodThings = if (AppEdition.isNurse) goodThingsRepository.current() else GoodThingsRecord(),
                 )
                 withContext(Dispatchers.IO) {
                     resolver.openOutputStream(uri, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
@@ -430,6 +587,7 @@ class AppViewModel(
         viewModelScope.launch {
             try {
                 container.reminderScheduler.sync(settingsRepository.current())
+                container.syncNurseReminders()
             } catch (_: IllegalStateException) {
                 // WorkManager isn't available (only in some test setups).
             }

@@ -931,4 +931,49 @@
     <string name="map_quadrant_light_feeling">Lighter load, feeling it</string>
     <string name="map_quadrant_heavy_feeling">Heavier load, feeling it</string>
     <string name="map_plot_key" formatted="false">Dashed line: the US median. Shaded strip: the top 25% of US nurses\' work load.</string>
+    <!-- Nurse Burnout Guard: My shifts on the Sleep tab (docs/NURSE-SHIFTS.md part 1). -->
+    <string name="shifts_title">My shifts</string>
+    <string name="shifts_empty">Add your next shifts to plan sleep around each one.</string>
+    <string name="shifts_label_day">Day</string>
+    <string name="shifts_label_eve">Eve</string>
+    <string name="shifts_label_night">Night</string>
+    <string name="shifts_off">Off</string>
+    <string name="shifts_save">Save</string>
+    <!-- Kind, weekday, start time, then sleep, wake and last caffeine times, e.g. "Next: Night, Tue 7:00 PM. Sleep 8:00 AM to 3:00 PM, last caffeine 2:00 AM." -->
+    <string name="shifts_next">Next: %1$s, %2$s %3$s. Sleep %4$s to %5$s, last caffeine %6$s.</string>
+    <string name="shifts_next_cd">%1$s Load it into the planner.</string>
+    <string name="shifts_remind">Remind me before each shift</string>
+    <!-- A strip tile for screen readers: date, then the shift and its times, or "Off". -->
+    <string name="shifts_day_cd">%1$s, %2$s, %3$s to %4$s</string>
+    <string name="shifts_day_off_cd">%1$s, Off</string>
+    <string name="shifts_edit_day">Edit</string>
+    <string name="shifts_today_cd">Today, %1$s</string>
+    <!-- Nurse Burnout Guard: Three good things on My plan (docs/NURSE-SHIFTS.md part 2). -->
+    <string name="gt_title">Three good things</string>
+    <string name="gt_line">Each evening, write down three things that went well today, and why. It takes about two minutes.</string>
+    <string name="gt_write">Write tonight\'s three</string>
+    <string name="gt_done">Done for today</string>
+    <string name="gt_edit">Edit</string>
+    <plurals name="gt_count">
+        <item quantity="one">%d good thing noted in the last 30 days</item>
+        <item quantity="other">%d good things noted in the last 30 days</item>
+    </plurals>
+    <string name="gt_see_research">See the research</string>
+    <string name="gt_remind">Remind me each evening</string>
+    <string name="gt_what">What went well?</string>
+    <string name="gt_why">Why did it happen?</string>
+    <string name="gt_number_cd">Good thing %1$d</string>
+    <string name="gt_prompt_thanked">A patient or family thanked me</string>
+    <string name="gt_prompt_colleague">A colleague helped me</string>
+    <string name="gt_prompt_break">I took a real break</string>
+    <string name="gt_prompt_laugh">Something made me laugh</string>
+    <string name="gt_prompt_well">I did something well</string>
+    <string name="gt_save">Save</string>
+    <string name="gt_private">Only you can see these. They stay on your phone.</string>
+    <string name="gt_past">Past entries</string>
+    <string name="gt_see_past">See past entries</string>
+    <string name="gt_today_row">Three good things tonight?</string>
+    <string name="gt_today_write">Write</string>
+    <string name="notification_gt_title">Three good things</string>
+    <string name="notification_gt_body">What went well today? Two minutes is enough.</string>
 </resources>

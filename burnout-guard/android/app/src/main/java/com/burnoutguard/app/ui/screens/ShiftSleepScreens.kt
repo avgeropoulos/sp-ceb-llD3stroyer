@@ -29,6 +29,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +63,7 @@ import com.burnoutguard.app.ui.shortDate
 import com.burnoutguard.app.ui.theme.Burnout
 import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.EvidenceLibrary
+import com.burnoutguard.core.RosterShift
 import com.burnoutguard.core.ShiftSleepItem
 import com.burnoutguard.core.ShiftSleepItemId
 import com.burnoutguard.core.ShiftSleepKind
@@ -141,6 +143,25 @@ fun ShiftSleepScreen(
     }
 }
 
+/** The planner's inputs for a scheduled shift: its kind, day and times, keeping the commute and reminder switches. */
+fun ShiftSleepSettings.loading(shift: RosterShift): ShiftSleepSettings =
+    copy(kind = shift.kind, startDay = shift.date, start = shift.start, end = shift.end)
+
+/**
+ * What the planner opens on: the next scheduled shift (My shifts) when the planner has not
+ * been used or its last shift has ended, else what was entered last time, else the defaults.
+ */
+fun initialShiftSleep(saved: ShiftSleepSettings?, latestShift: ShiftType?, nextScheduled: RosterShift?, now: ZonedDateTime): ShiftSleepSettings {
+    val rolled = saved?.rolledForward(now)
+    if (nextScheduled != null && (rolled == null || rolled != saved)) {
+        return (rolled ?: defaultShiftSleep(latestShift, now)).loading(nextScheduled)
+    }
+    return rolled ?: defaultShiftSleep(latestShift, now)
+}
+
+/** A request to load a scheduled shift into the planner (from the "Next" line); [id] makes each tap a new request. */
+data class PlannerLoad(val shift: RosterShift, val id: Int)
+
 /** The planner without its title: inputs, summary, timeline, reminders and footer (also the Sleep tab's content). */
 @Composable
 fun ShiftSleepContent(
@@ -149,8 +170,11 @@ fun ShiftSleepContent(
     onChange: (ShiftSleepSettings) -> Map<PlannerReminder, PlannerReminderResult>,
     onOpenSource: (String) -> Unit,
     now: ZonedDateTime = ZonedDateTime.now(),
+    /** My shifts' next scheduled shift, the planner's default. */
+    nextScheduled: RosterShift? = null,
+    load: PlannerLoad? = null,
 ) {
-    var settings by remember { mutableStateOf(saved?.rolledForward(now) ?: defaultShiftSleep(latestShift, now)) }
+    var settings by remember { mutableStateOf(initialShiftSleep(saved, latestShift, nextScheduled, now)) }
     // Why a switch went back off: its time has passed, or notifications are off.
     var notes by remember { mutableStateOf<Map<PlannerReminder, PlannerReminderResult>>(emptyMap()) }
     fun update(next: ShiftSleepSettings) {
@@ -170,6 +194,13 @@ fun ShiftSleepContent(
         } else {
             notes = notes + (reminder to PlannerReminderResult.NOTIFICATIONS_OFF)
         }
+    }
+    // Opened on a scheduled shift: save it, so the reminders that are on follow it.
+    LaunchedEffect(Unit) {
+        if (nextScheduled != null && saved != null && settings != saved) update(settings)
+    }
+    LaunchedEffect(load) {
+        load?.let { update(settings.loading(it.shift)) }
     }
     val plan = settings.plan
 
@@ -235,7 +266,7 @@ private fun PlannerReminder.turnedOn(settings: ShiftSleepSettings): ShiftSleepSe
     PlannerReminder.WIND_DOWN -> settings.copy(windDownReminder = true)
 }
 
-private fun ShiftSleepKind.label(): Int = when (this) {
+internal fun ShiftSleepKind.label(): Int = when (this) {
     ShiftSleepKind.DAY -> R.string.sleep_kind_day
     ShiftSleepKind.EVENING -> R.string.sleep_kind_evening
     ShiftSleepKind.NIGHT -> R.string.sleep_kind_night
@@ -249,7 +280,7 @@ private fun rememberPlannerTime(settings: ShiftSleepSettings, now: ZonedDateTime
 }
 
 /** "Mon, Dec 7". */
-private fun DayKey.dayLabel(locale: Locale = Locale.getDefault()): String =
+internal fun DayKey.dayLabel(locale: Locale = Locale.getDefault()): String =
     DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEMMMd"), locale).format(date)
 
 /** Shift kind, start date and time, end time, commute. */
@@ -301,7 +332,7 @@ private fun Inputs(settings: ShiftSleepSettings, now: ZonedDateTime, onChange: (
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FlowRow2(content: @Composable androidx.compose.foundation.layout.FlowRowScope.() -> Unit) {
+internal fun FlowRow2(content: @Composable androidx.compose.foundation.layout.FlowRowScope.() -> Unit) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -310,13 +341,13 @@ private fun FlowRow2(content: @Composable androidx.compose.foundation.layout.Flo
 }
 
 @Composable
-private fun FieldLabel(text: String) {
+internal fun FieldLabel(text: String) {
     Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
 }
 
 /** A tappable value (a date or a time) with a 48dp touch target. */
 @Composable
-private fun ValueChip(text: String, description: String, onClick: () -> Unit) {
+internal fun ValueChip(text: String, description: String, onClick: () -> Unit) {
     Box(
         Modifier
             .heightIn(min = 48.dp)

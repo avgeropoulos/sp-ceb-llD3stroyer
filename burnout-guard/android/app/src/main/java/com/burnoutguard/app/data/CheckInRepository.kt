@@ -10,6 +10,8 @@ import com.burnoutguard.core.Nudge
 import com.burnoutguard.core.NudgeAction
 import com.burnoutguard.core.NudgeEngine
 import com.burnoutguard.core.NurseMapRecord
+import com.burnoutguard.core.GoodThingsRecord
+import com.burnoutguard.core.ShiftRoster
 import com.burnoutguard.core.ShiftSleepSettings
 import com.burnoutguard.core.ShiftLength
 import com.burnoutguard.core.ShiftType
@@ -94,8 +96,14 @@ class CheckInRepository(private val db: BurnoutGuardDatabase) {
     )
 
     /** The same JSON shape as the iOS export, plus the burnout map and the shift sleep planner in Nurse Burnout Guard. */
-    suspend fun exportJson(nurseMap: NurseMapRecord = NurseMapRecord(), shiftSleep: ShiftSleepSettings? = null): String =
-        DataExport.toJson(storedData().copy(nurseMap = nurseMap, shiftSleep = shiftSleep))
+    suspend fun exportJson(
+        nurseMap: NurseMapRecord = NurseMapRecord(),
+        shiftSleep: ShiftSleepSettings? = null,
+        myShifts: ShiftRoster = ShiftRoster(),
+        goodThings: GoodThingsRecord = GoodThingsRecord(),
+    ): String = DataExport.toJson(
+        storedData().copy(nurseMap = nurseMap, shiftSleep = shiftSleep, myShifts = myShifts, goodThings = goodThings),
+    )
 }
 
 internal fun CheckIn.toEntity(): CheckInEntity = CheckInEntity(

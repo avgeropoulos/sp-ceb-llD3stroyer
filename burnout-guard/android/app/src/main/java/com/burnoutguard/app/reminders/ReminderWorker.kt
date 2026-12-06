@@ -41,6 +41,16 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
             // The shift sleep planner's reminders are about one moment; long after it they would mislead.
             ReminderKind.SHIFT_CAFFEINE, ReminderKind.SHIFT_WIND_DOWN ->
                 if (late <= MAX_LATE_PLANNER) Notifications.post(applicationContext, kind)
+            ReminderKind.GOOD_THINGS -> {
+                val record = container.goodThingsRepository.current()
+                if (!record.reminderEnabled) return Result.success()
+                if (late <= MAX_LATE) Notifications.post(applicationContext, kind)
+                scheduler.scheduleGoodThingsReminder(record.reminderHour, record.reminderMinute, ExistingWorkPolicy.APPEND_OR_REPLACE)
+            }
+            ReminderKind.ROSTER_CAFFEINE, ReminderKind.ROSTER_WIND_DOWN -> {
+                if (!container.shiftRosterRepository.current().remindBeforeEachShift) return Result.success()
+                if (late <= MAX_LATE_PLANNER) Notifications.post(applicationContext, kind, inputData.getInt(KEY_SLOT, 0))
+            }
             ReminderKind.TRIAL_ENDING -> {
                 // Only while the trial can still be cancelled.
                 if (late <= Duration.ofDays(2)) Notifications.post(applicationContext, kind)
@@ -52,6 +62,8 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
     companion object {
         const val KEY_KIND = "kind"
         const val KEY_TARGET = "target"
+        /** The per-shift reminders' slot (the shift's day + 1, 0 = yesterday). */
+        const val KEY_SLOT = "slot"
         private val MAX_LATE: Duration = Duration.ofHours(3)
         private val MAX_LATE_PLANNER: Duration = Duration.ofMinutes(30)
     }

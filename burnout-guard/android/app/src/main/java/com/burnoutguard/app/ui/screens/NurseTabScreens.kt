@@ -16,6 +16,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.burnoutguard.app.nextScheduledShift
+import com.burnoutguard.app.rosterShift
+import com.burnoutguard.core.RosterShift
+import com.burnoutguard.core.ShiftRoster
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -79,6 +87,10 @@ fun SleepTabScreen(
     /** From [shiftsLately]. */
     lately: WeekReview?,
     now: ZonedDateTime = ZonedDateTime.now(),
+    /** My shifts (docs/NURSE-SHIFTS.md): the saved roster, from yesterday on. */
+    roster: ShiftRoster = ShiftRoster(),
+    onSaveShift: (DayKey, RosterShift?) -> Unit = { _, _ -> },
+    onSetShiftReminders: (Boolean) -> Boolean = { false },
 ) {
     NurseTabScreen(
         NurseSection.SLEEP,
@@ -96,7 +108,19 @@ fun SleepTabScreen(
             }
             return@NurseTabScreen
         }
-        ShiftSleepContent(saved, latestShift, onChange, onOpenSource, now)
+        val commute = saved?.commute ?: ShiftSleepSettings.DEFAULT_COMMUTE
+        var load by remember { mutableStateOf<PlannerLoad?>(null) }
+        MyShiftsCard(
+            roster = roster,
+            commute = commute,
+            now = now,
+            onSaveShift = onSaveShift,
+            onSetReminders = onSetShiftReminders,
+            onLoadShift = { load = PlannerLoad(it, (load?.id ?: 0) + 1) },
+            onOpenSource = onOpenSource,
+        )
+        val next = nextScheduledShift(roster, commute, now)?.rosterShift(DayKey(now.toLocalDate()))
+        ShiftSleepContent(saved, latestShift, onChange, onOpenSource, now, nextScheduled = next, load = load)
         if (lately != null) ShiftsLatelyCard(lately)
     }
 }

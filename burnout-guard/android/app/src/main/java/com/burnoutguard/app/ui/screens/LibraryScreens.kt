@@ -191,7 +191,9 @@ fun ArticleScreen(articleId: String, onBack: () -> Unit) {
 @Composable
 fun SourcesScreen(focusId: String?, onBack: () -> Unit) {
     val context = LocalContext.current
-    val entries = EvidenceLibrary.all
+    // Several ids ("a,b", as from Three good things' "See the research"): just those entries.
+    val only = focusId?.split(',')?.takeIf { it.size > 1 }
+    val entries = if (only == null) EvidenceLibrary.all else EvidenceLibrary.all.filter { it.id in only }
     val state = rememberLazyListState()
     LaunchedEffect(focusId) {
         val index = entries.indexOfFirst { it.id == focusId }

@@ -21,6 +21,8 @@ object Notifications {
     const val OPEN_TRENDS = "trends"
     /** The home-screen widget's "Check in" button. */
     const val OPEN_CHECK_IN = "checkin"
+    /** Nurse Burnout Guard's evening reminder: open the Three good things entry. */
+    const val OPEN_GOOD_THINGS = "goodthings"
     /** A test-build notification: open the app and start downloading the new build. */
     const val OPEN_TEST_UPDATE = "testupdate"
     private const val TEST_BUILD_CHANNEL_ID = "test-builds"
@@ -82,7 +84,8 @@ object Notifications {
         }
     }
 
-    fun post(context: Context, kind: ReminderKind) {
+    /** Posts [kind]'s reminder; the per-shift reminders add their [slot] to the notification id. */
+    fun post(context: Context, kind: ReminderKind, slot: Int = 0) {
         if (!canPost(context)) return
         ensureChannel(context)
         val (title, body) = when (kind) {
@@ -91,16 +94,21 @@ object Notifications {
             ReminderKind.WEEKLY_RECAP -> R.string.notification_recap_title to R.string.notification_recap_body
             ReminderKind.TRIAL_ENDING -> R.string.notification_trial_title to R.string.notification_trial_body
             ReminderKind.BREAK -> R.string.notification_break_title to R.string.notification_break_body
-            ReminderKind.SHIFT_CAFFEINE -> R.string.notification_shift_caffeine_title to R.string.notification_shift_caffeine_body
-            ReminderKind.SHIFT_WIND_DOWN -> R.string.notification_shift_wind_down_title to R.string.notification_shift_wind_down_body
+            ReminderKind.SHIFT_CAFFEINE, ReminderKind.ROSTER_CAFFEINE ->
+                R.string.notification_shift_caffeine_title to R.string.notification_shift_caffeine_body
+            ReminderKind.SHIFT_WIND_DOWN, ReminderKind.ROSTER_WIND_DOWN ->
+                R.string.notification_shift_wind_down_title to R.string.notification_shift_wind_down_body
+            ReminderKind.GOOD_THINGS -> R.string.notification_gt_title to R.string.notification_gt_body
         }
+        val id = kind.notificationId + if (kind.isRoster) slot.coerceIn(0, ReminderKind.ROSTER_SLOTS - 1) else 0
         val open = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             if (kind == ReminderKind.WEEKLY_RECAP) putExtra(EXTRA_OPEN, OPEN_TRENDS)
+            if (kind == ReminderKind.GOOD_THINGS) putExtra(EXTRA_OPEN, OPEN_GOOD_THINGS)
         }
         val pending = PendingIntent.getActivity(
             context,
-            kind.notificationId,
+            id,
             open,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -115,7 +123,7 @@ object Notifications {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
         try {
-            NotificationManagerCompat.from(context).notify(kind.notificationId, notification)
+            NotificationManagerCompat.from(context).notify(id, notification)
         } catch (_: SecurityException) {
             // Permission was withdrawn between the check and the post.
         }

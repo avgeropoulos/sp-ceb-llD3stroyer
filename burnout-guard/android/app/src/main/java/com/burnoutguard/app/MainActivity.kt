@@ -120,6 +120,8 @@ class MainActivity : ComponentActivity() {
         fun routeFor(open: String?): String? = when (open) {
             Notifications.OPEN_TRENDS -> Routes.TRENDS
             Notifications.OPEN_CHECK_IN -> Routes.CHECK_IN
+            // Nurse Burnout Guard's evening reminder.
+            Notifications.OPEN_GOOD_THINGS -> if (AppEdition.isNurse) Routes.GOOD_THINGS else null
             else -> null
         }
     }

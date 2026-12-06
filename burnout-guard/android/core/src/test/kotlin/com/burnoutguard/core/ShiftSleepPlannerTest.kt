@@ -46,6 +46,63 @@ class ShiftSleepPlannerGoldenTest {
             assertNull(c.getString("name"), ShiftSleepPlanner.plan(kind(c), c.getInt("start"), c.getInt("end"), c.getInt("commute")))
         }
     }
+
+    /** My shifts (docs/NURSE-SHIFTS.md): night runs, quick returns, overlaps and each shift's plan, exactly. */
+    @Test
+    fun everyScheduleCaseMatchesTheReference() {
+        val cases = golden.getJSONArray("scheduleCases")
+        assertTrue(cases.length() >= 10)
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val name = c.getString("name")
+            val input = c.getJSONArray("shifts").let { a ->
+                (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
+                    ScheduledShift(o.getInt("day"), kind(o), o.getInt("start"), o.getInt("end"), o.getInt("commute"))
+                }
+            }
+            val result = ShiftSchedule.schedule(input)
+            val expected = c.getJSONObject("expected")
+
+            val shifts = expected.getJSONArray("shifts")
+            assertEquals("$name shifts", shifts.length(), result.shifts.size)
+            for (k in 0 until shifts.length()) {
+                val want = shifts.getJSONObject(k)
+                val got = result.shifts[k]
+                assertEquals("$name shift $k", ScheduledShift(want.getInt("day"), kind(want), want.getInt("start"), want.getInt("end"), want.getInt("commute")), got.shift)
+                val plan = want.getJSONObject("plan")
+                assertEquals("$name shift $k length", plan.getInt("length"), got.plan.length)
+                assertEquals("$name shift $k sleepStart", plan.getInt("sleepStart"), got.plan.sleepStart)
+                assertEquals("$name shift $k sleepEnd", plan.getInt("sleepEnd"), got.plan.sleepEnd)
+                val items = plan.getJSONArray("items")
+                assertEquals(
+                    "$name shift $k items",
+                    (0 until items.length()).map { items.getJSONObject(it).let { o -> o.getString("id") to o.getInt("minute") } },
+                    got.plan.items.map { it.id.id to it.minute },
+                )
+            }
+
+            val runs = expected.getJSONArray("nightRuns")
+            assertEquals(
+                "$name nightRuns",
+                (0 until runs.length()).map { runs.getJSONObject(it) }.map { o ->
+                    NightRun(o.getInt("firstDay"), o.getInt("nights"), if (o.isNull("restMinutes")) null else o.getInt("restMinutes"))
+                },
+                result.nightRuns,
+            )
+            val quick = expected.getJSONArray("quickReturns")
+            assertEquals(
+                "$name quickReturns",
+                (0 until quick.length()).map { quick.getJSONObject(it) }.map { o -> QuickReturn(o.getInt("fromDay"), o.getInt("toDay"), o.getInt("gapMinutes")) },
+                result.quickReturns,
+            )
+            val overlaps = expected.getJSONArray("overlaps")
+            assertEquals(
+                "$name overlaps",
+                (0 until overlaps.length()).map { overlaps.getJSONObject(it) }.map { o -> ShiftOverlap(o.getInt("fromDay"), o.getInt("toDay")) },
+                result.overlaps,
+            )
+        }
+    }
 }
 
 class ShiftSleepPlannerTest {

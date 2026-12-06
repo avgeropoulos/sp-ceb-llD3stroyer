@@ -11,7 +11,10 @@ import com.burnoutguard.app.data.BurnoutGuardDatabase
 import com.burnoutguard.app.data.CheckInRepository
 import com.burnoutguard.app.data.NurseMapRepository
 import com.burnoutguard.app.data.SettingsRepository
+import com.burnoutguard.app.data.GoodThingsRepository
+import com.burnoutguard.app.data.ShiftRosterRepository
 import com.burnoutguard.app.data.ShiftSleepRepository
+import com.burnoutguard.core.ShiftSleepSettings
 import com.burnoutguard.app.reminders.ReminderScheduler
 import com.burnoutguard.app.updates.AppUpdateController
 import com.burnoutguard.app.updates.TestBuildUpdater
@@ -26,6 +29,8 @@ import kotlinx.coroutines.launch
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 private val Context.nurseMapDataStore: DataStore<Preferences> by preferencesDataStore(name = "nurse_map")
 private val Context.shiftSleepDataStore: DataStore<Preferences> by preferencesDataStore(name = "shift_sleep")
+private val Context.shiftRosterDataStore: DataStore<Preferences> by preferencesDataStore(name = "shift_roster")
+private val Context.goodThingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "good_things")
 
 /** Manual dependency injection: one of each long-lived object for the whole app. */
 class AppContainer(context: Context) {
@@ -41,7 +46,34 @@ class AppContainer(context: Context) {
     val nurseMapRepository: NurseMapRepository by lazy { NurseMapRepository(appContext.nurseMapDataStore) }
     /** Nurse Burnout Guard's shift sleep planner (last inputs and reminder switches). Never written in Burnout Guard. */
     val shiftSleepRepository: ShiftSleepRepository by lazy { ShiftSleepRepository(appContext.shiftSleepDataStore) }
+    /** Nurse Burnout Guard's "My shifts" (the roster and its reminder switch). Never written in Burnout Guard. */
+    val shiftRosterRepository: ShiftRosterRepository by lazy { ShiftRosterRepository(appContext.shiftRosterDataStore) }
+    /** Nurse Burnout Guard's "Three good things" (private entries and the evening reminder). Never written in Burnout Guard. */
+    val goodThingsRepository: GoodThingsRepository by lazy { GoodThingsRepository(appContext.goodThingsDataStore) }
     val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(appContext) }
+
+    /**
+     * Nurse Burnout Guard: brings the evening "Three good things" reminder and the "Remind me
+     * before each shift" reminders in line with what is saved (after a time or time-zone
+     * change, or an app update). Nothing in Burnout Guard.
+     */
+    suspend fun syncNurseReminders(policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP) {
+        if (!AppEdition.isNurse) return
+        val scheduler = reminderScheduler
+        val goodThings = goodThingsRepository.current()
+        if (goodThings.reminderEnabled) {
+            scheduler.scheduleGoodThingsReminder(goodThings.reminderHour, goodThings.reminderMinute, policy)
+        } else {
+            scheduler.cancelGoodThingsReminder()
+        }
+        val roster = shiftRosterRepository.current()
+        if (roster.remindBeforeEachShift) {
+            val commute = shiftSleepRepository.current()?.commute ?: ShiftSleepSettings.DEFAULT_COMMUTE
+            scheduler.scheduleRosterReminders(rosterReminders(roster, commute, java.time.ZonedDateTime.now()))
+        } else {
+            scheduler.cancelRosterReminders()
+        }
+    }
 
     val subscriptionManager: SubscriptionManager by lazy {
         SubscriptionManager(appContext, applicationScope, reminderScheduler, isDebugBuild = BuildConfig.DEBUG)

@@ -71,6 +71,7 @@ import com.burnoutguard.core.NudgeAction
 import com.burnoutguard.core.NurseMapRecord
 import com.burnoutguard.core.Outlook
 import com.burnoutguard.core.ShiftType
+import com.burnoutguard.core.ThreeGoodThings
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.util.Date
@@ -137,12 +138,17 @@ fun TodayScreen(
     onOpenSleep: () -> Unit = {},
     /** The gear in the header. */
     onOpenSettings: () -> Unit = {},
+    /** Nurse Burnout Guard: whether tonight's three good things are saved (null: no row at all). */
+    goodThingsDone: Boolean? = null,
+    /** The row's "Write": opens the entry. */
+    onWriteGoodThings: () -> Unit = {},
 ) {
     if (nurse) {
         NurseToday(
             today, checkIn, nudge, streak, outlook, onStartCheckIn, onStartBreathing, onScheduleLunch, onScheduleBreak,
             updateBanner, onUpdate, onRestartForUpdate, hour, burnoutMap, onOpenBurnoutMap, onRetakeBurnoutMap,
             onOpenResearch, onOpenStep, onOpenMyPlan, onOpenUnwind, onOpenSleep, onOpenSettings,
+            goodThingsDone, onWriteGoodThings,
         )
     } else {
         AppScreen(title = stringResource(R.string.tab_today)) {
@@ -232,6 +238,8 @@ private fun NurseToday(
     onOpenUnwind: () -> Unit,
     onOpenSleep: () -> Unit,
     onOpenSettings: () -> Unit,
+    goodThingsDone: Boolean?,
+    onWriteGoodThings: () -> Unit,
 ) {
     NurseTabScreen(
         NurseSection.TODAY,
@@ -254,6 +262,8 @@ private fun NurseToday(
             onSleep = onOpenSleep,
             onMap = if (burnoutMap.latest == null) onOpenQuestions else onOpenBurnoutMap,
         )
+        // After 18:00, until tonight's three good things are written (docs/NURSE-SHIFTS.md part 2).
+        if (goodThingsDone != null && ThreeGoodThings.showsTodayRow(hour, goodThingsDone)) GoodThingsTodayRow(onWriteGoodThings)
         FindingOfTheDayCard(today, onOpenResearch)
         StreakLine(streak)
         OutlookRemaining(outlook)

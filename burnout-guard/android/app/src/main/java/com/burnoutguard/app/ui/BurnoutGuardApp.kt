@@ -98,6 +98,7 @@ import com.burnoutguard.app.ui.screens.LearnTabScreen
 import com.burnoutguard.app.ui.screens.MyPlanScreen
 import com.burnoutguard.app.ui.screens.ProjectionDetailsScreen
 import com.burnoutguard.app.ui.screens.SleepTabScreen
+import com.burnoutguard.app.ui.screens.GoodThingsSheet
 import com.burnoutguard.app.ui.screens.shiftsLately
 import com.burnoutguard.app.ui.theme.NurseSection
 import com.burnoutguard.core.CheckIn
@@ -142,6 +143,9 @@ object Routes {
 
     // Nurse Burnout Guard's shift sleep planner (docs/NURSE-HOOK.md part 3).
     const val SHIFT_SLEEP = "shift-sleep"
+
+    /** Not a screen: the evening reminder's request to open the Three good things entry on My plan. */
+    const val GOOD_THINGS = "good-things"
 
     // Nurse Burnout Guard's tabs (docs/NURSE-NAV.md): Today, then these four.
     const val PLAN = "plan"
@@ -427,6 +431,14 @@ private fun MainTabs(
                 }
                 onOpenHandled()
             }
+            // Nurse Burnout Guard's evening reminder: the Three good things entry, over My plan.
+            Routes.GOOD_THINGS -> {
+                if (nurse) {
+                    nav.selectTab(Routes.PLAN)
+                    viewModel.openGoodThings()
+                }
+                onOpenHandled()
+            }
             // The widget's "Check in" button: straight into the check-in flow, over Today.
             Routes.CHECK_IN -> {
                 nav.selectTab(Routes.TODAY)
@@ -485,6 +497,7 @@ private fun MainTabs(
                 val error by viewModel.errorMessage.collectAsStateWithLifecycle()
                 val checkIns by viewModel.checkIns.collectAsStateWithLifecycle()
                 val burnoutMap by viewModel.nurseMap.collectAsStateWithLifecycle()
+                val goodThings by viewModel.goodThings.collectAsStateWithLifecycle()
                 TodayScreen(
                     today = today,
                     checkIn = checkIn,
@@ -511,6 +524,11 @@ private fun MainTabs(
                     onOpenUnwind = { nav.navigate(Routes.MAP_UNWIND) },
                     onOpenSleep = { nav.selectTab(Routes.SLEEP) },
                     onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                    goodThingsDone = if (nurse) goodThings?.isDone(today) else null,
+                    onWriteGoodThings = {
+                        nav.selectTab(Routes.PLAN)
+                        viewModel.openGoodThings()
+                    },
                 )
             }
             // Nurse Burnout Guard's Unwind games (docs/PRODUCT-nurse.md). Burnout Guard has no such screens.
@@ -566,7 +584,8 @@ private fun MainTabs(
             }
             composable(Routes.CHECK_IN) {
                 val existing by viewModel.todaysCheckIn.collectAsStateWithLifecycle()
-                CheckInFlowScreen(existing = existing, canCancel = true, onCancel = { nav.popBackStack() }) { answers ->
+                val scheduled by viewModel.yesterdaysScheduledShift.collectAsStateWithLifecycle()
+                CheckInFlowScreen(existing = existing, canCancel = true, onCancel = { nav.popBackStack() }, scheduledShift = scheduled) { answers ->
                     viewModel.save(answers)
                     nav.popBackStack()
                 }
@@ -793,6 +812,8 @@ private fun androidx.navigation.NavGraphBuilder.nurseTabRoutes(
     composable(Routes.PLAN) {
         val record by viewModel.nurseMap.collectAsStateWithLifecycle()
         val today by viewModel.today.collectAsStateWithLifecycle()
+        val goodThings by viewModel.goodThings.collectAsStateWithLifecycle()
+        val sheetOpen by viewModel.goodThingsSheet.collectAsStateWithLifecycle()
         MyPlanScreen(
             record = record,
             today = today,
@@ -804,7 +825,22 @@ private fun androidx.navigation.NavGraphBuilder.nurseTabRoutes(
             onSeeDetails = { nav.navigate(Routes.MAP_PROJECTION) },
             onOpenMap = { nav.navigate(Routes.MAP) },
             onHowItWorks = { nav.navigate(Routes.MAP_HOW) },
+            goodThings = goodThings,
+            onWriteGoodThings = viewModel::openGoodThings,
+            onOpenSource = { nav.navigate(Routes.sources(it)) },
+            onSetGoodThingsReminder = viewModel::setGoodThingsReminder,
+            onSetGoodThingsReminderTime = viewModel::setGoodThingsReminderTime,
         )
+        if (sheetOpen && goodThings != null) {
+            GoodThingsSheet(
+                existing = goodThings?.entry(today),
+                onDismiss = viewModel::closeGoodThings,
+                onSave = { items ->
+                    viewModel.saveGoodThings(today, items)
+                    viewModel.closeGoodThings()
+                },
+            )
+        }
     }
     composable(Routes.MAP_PROJECTION) {
         val record by viewModel.nurseMap.collectAsStateWithLifecycle()
@@ -814,7 +850,10 @@ private fun androidx.navigation.NavGraphBuilder.nurseTabRoutes(
         val stored by viewModel.shiftSleep.collectAsStateWithLifecycle()
         val checkIns by viewModel.checkIns.collectAsStateWithLifecycle()
         val today by viewModel.today.collectAsStateWithLifecycle()
-        stored?.let { shiftSleep ->
+        val roster by viewModel.shiftRoster.collectAsStateWithLifecycle()
+        val shiftSleep = stored
+        val loadedRoster = roster
+        if (shiftSleep != null && loadedRoster != null) {
             SleepTabScreen(
                 saved = shiftSleep.settings,
                 // Oldest first, so the last one is the latest.
@@ -826,6 +865,9 @@ private fun androidx.navigation.NavGraphBuilder.nurseTabRoutes(
                 onSeePlans = viewModel::endFirstCheckInGrace,
                 onOpenSettings = openSettings,
                 lately = shiftsLately(checkIns, today),
+                roster = loadedRoster,
+                onSaveShift = { date, shift -> viewModel.saveRosterShift(date, shift) },
+                onSetShiftReminders = { viewModel.setRosterReminders(it) },
             )
         }
     }

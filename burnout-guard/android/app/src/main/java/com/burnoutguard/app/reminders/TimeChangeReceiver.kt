@@ -21,6 +21,8 @@ class TimeChangeReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 container.reminderScheduler.sync(container.settingsRepository.current(), ExistingWorkPolicy.REPLACE)
+                // Nurse Burnout Guard's evening reminder and per-shift reminders (nothing in Burnout Guard).
+                container.syncNurseReminders(ExistingWorkPolicy.REPLACE)
                 // The widget's "today" may have changed, and its midnight redraw moves with the clock.
                 container.refreshWidget()
                 container.ensureWidgetMidnightRefresh(ExistingWorkPolicy.REPLACE)

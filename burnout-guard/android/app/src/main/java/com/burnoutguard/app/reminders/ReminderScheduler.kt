@@ -21,7 +21,29 @@ enum class ReminderKind(val workName: String, val notificationId: Int) {
     SHIFT_CAFFEINE("shift-sleep-caffeine", 6),
     /** Nurse Burnout Guard's shift sleep planner: "Time to wind down". */
     SHIFT_WIND_DOWN("shift-sleep-wind-down", 7),
+    /** Nurse Burnout Guard's "Three good things": each evening at the chosen time. */
+    GOOD_THINGS("three-good-things", 8),
+    /**
+     * Nurse Burnout Guard's "Remind me before each shift": one per scheduled shift, in fixed
+     * ranges ([ROSTER_SLOTS] each) so they never clash with the planner's two single reminders.
+     * The work name and notification id add the shift's slot (its day + 1: 0 = yesterday).
+     */
+    ROSTER_CAFFEINE("my-shifts-caffeine", 100),
+    ROSTER_WIND_DOWN("my-shifts-wind-down", 120);
+
+    /** The unique work name of slot [slot] of a per-shift kind (the plain name for the others). */
+    fun workName(slot: Int): String = if (isRoster) "$workName-$slot" else workName
+
+    val isRoster: Boolean get() = this == ROSTER_CAFFEINE || this == ROSTER_WIND_DOWN
+
+    companion object {
+        /** Slots per per-shift kind: yesterday (slot 0, for this morning's wind-down) and the 14 days of the strip. */
+        const val ROSTER_SLOTS = 15
+    }
 }
+
+/** One "Remind me before each shift" reminder: [slot] is the shift's day + 1 (0 = yesterday, 1 = today). */
+data class RosterReminder(val kind: ReminderKind, val slot: Int, val target: ZonedDateTime)
 
 /** What happened when a shift sleep planner reminder was asked for. */
 enum class PlannerReminderResult { SET, PASSED, NOTIFICATIONS_OFF }
@@ -99,6 +121,35 @@ class ReminderScheduler(
 
     fun cancelShiftReminder(kind: ReminderKind) = workManager.cancelUniqueWork(kind.workName)
 
+    /**
+     * Nurse Burnout Guard's "Remind me before each shift": replaces every reminder set earlier
+     * by the switch with [reminders] (those whose time has passed are left out). Returns false,
+     * and schedules nothing, when notifications aren't allowed.
+     */
+    fun scheduleRosterReminders(reminders: List<RosterReminder>): Boolean {
+        cancelRosterReminders()
+        if (!canPostNotifications()) return false
+        val now = now()
+        reminders.filter { it.kind.isRoster && it.slot in 0 until ReminderKind.ROSTER_SLOTS && it.target.isAfter(now) }
+            .forEach { enqueue(it.kind, now, it.target, ExistingWorkPolicy.REPLACE, it.slot) }
+        return true
+    }
+
+    /** Cancels every reminder set by "Remind me before each shift". */
+    fun cancelRosterReminders() {
+        for (kind in listOf(ReminderKind.ROSTER_CAFFEINE, ReminderKind.ROSTER_WIND_DOWN)) {
+            for (slot in 0 until ReminderKind.ROSTER_SLOTS) workManager.cancelUniqueWork(kind.workName(slot))
+        }
+    }
+
+    /** Nurse Burnout Guard's "Three good things": the next [hour]:[minute], then each evening. */
+    fun scheduleGoodThingsReminder(hour: Int, minute: Int, policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
+        val now = now()
+        enqueue(ReminderKind.GOOD_THINGS, now, ReminderTimes.nextDaily(now, hour, minute), policy)
+    }
+
+    fun cancelGoodThingsReminder() = workManager.cancelUniqueWork(ReminderKind.GOOD_THINGS.workName)
+
     fun scheduleWeeklyRecap(policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
         val now = now()
         enqueue(ReminderKind.WEEKLY_RECAP, now, ReminderTimes.nextWeekly(now), policy)
@@ -126,7 +177,7 @@ class ReminderScheduler(
         if (settings.weeklyRecapEnabled) scheduleWeeklyRecap(policy) else cancelWeeklyRecap()
     }
 
-    internal fun enqueue(kind: ReminderKind, now: ZonedDateTime, target: ZonedDateTime, policy: ExistingWorkPolicy) {
+    internal fun enqueue(kind: ReminderKind, now: ZonedDateTime, target: ZonedDateTime, policy: ExistingWorkPolicy, slot: Int = 0) {
         val delay = ReminderTimes.delayUntil(now, target)
         val request = OneTimeWorkRequestBuilder<ReminderWorker>()
             .setInitialDelay(delay.toMillis(), TimeUnit.MILLISECONDS)
@@ -134,10 +185,11 @@ class ReminderScheduler(
                 Data.Builder()
                     .putString(ReminderWorker.KEY_KIND, kind.name)
                     .putLong(ReminderWorker.KEY_TARGET, target.toInstant().toEpochMilli())
+                    .putInt(ReminderWorker.KEY_SLOT, slot)
                     .build()
             )
             .addTag(kind.workName)
             .build()
-        workManager.enqueueUniqueWork(kind.workName, policy, request)
+        workManager.enqueueUniqueWork(kind.workName(slot), policy, request)
     }
 }

@@ -15,6 +15,16 @@ import com.burnoutguard.app.WidgetPreviewScreenshotTest
 import com.burnoutguard.app.ui.screens.BurnoutMapScreen
 import com.burnoutguard.app.ui.screens.CalmMatchScreen
 import com.burnoutguard.app.ui.screens.FindingsScreen
+import com.burnoutguard.app.ui.screens.GoodThingsEntryContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import com.burnoutguard.app.ui.screens.InsightsPage
 import com.burnoutguard.app.ui.screens.InsightsTabScreen
 import com.burnoutguard.app.ui.screens.LearnTabScreen
@@ -45,6 +55,10 @@ import com.burnoutguard.core.NurseProfile
 import com.burnoutguard.core.NurseSex
 import com.burnoutguard.core.Outlook
 import com.burnoutguard.core.OutlookEngine
+import com.burnoutguard.core.GoodThing
+import com.burnoutguard.core.GoodThingsEntry
+import com.burnoutguard.core.RosterShift
+import com.burnoutguard.core.ShiftRoster
 import com.burnoutguard.core.ShiftLength
 import com.burnoutguard.core.ShiftSleepKind
 import com.burnoutguard.core.ShiftSleepSettings
@@ -100,9 +114,9 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
     @Test
     fun myPlan() = shoot("2-my-plan", tab = 1) { NursePlan() }
 
-    /** Sleep: tonight's night shift, 19:00 to 07:00, 30 minutes from home. */
+    /** Sleep: tonight's night shift, 19:00 to 07:00, 30 minutes from home (scrolled past My shifts, which has its own picture, 21). */
     @Test
-    fun sleep() = shoot("3-sleep", tab = 2) {
+    fun sleep() = shoot("3-sleep", tab = 2, prepare = { scrollPageTo("Shift", 60f) }) {
         SleepTabScreen(
             saved = NurseHookSamples.nightShift, latestShift = null, hasAccess = true, onChange = { emptyMap() },
             onOpenSource = {}, onSeePlans = {}, onOpenSettings = {},
@@ -236,6 +250,42 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
         )
     }
 
+    /** My shifts on the Sleep tab: three nights in a row with a short break after, and a quick return. */
+    @Test
+    fun myShifts() = shoot(
+        "21-my-shifts", tab = 2,
+        prepare = { scrollPageTo("My shifts", 60f) },
+    ) {
+        SleepTabScreen(
+            saved = NurseHookSamples.nightShift, latestShift = null, hasAccess = true, onChange = { emptyMap() },
+            onOpenSource = {}, onSeePlans = {}, onOpenSettings = {}, lately = null, now = NurseHookSamples.now,
+            roster = NurseHookSamples.roster,
+        )
+    }
+
+    /** The Three good things entry, two written and the prompts under the third. */
+    @Test
+    fun threeGoodThings() = shoot("22-three-good-things") {
+        androidx.compose.foundation.layout.Column(
+            androidx.compose.ui.Modifier
+                .fillMaxSize()
+                .background(com.burnoutguard.app.ui.theme.Burnout.section(com.burnoutguard.app.ui.theme.NurseSection.PLAN).tint)
+                .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Top))
+                .padding(top = 24.dp)
+                .background(com.burnoutguard.app.ui.theme.Burnout.colors.card, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
+        ) {
+            // The sheet's drag handle.
+            androidx.compose.foundation.layout.Box(
+                androidx.compose.ui.Modifier
+                    .padding(vertical = 14.dp)
+                    .size(width = 32.dp, height = 4.dp)
+                    .background(com.burnoutguard.app.ui.theme.Burnout.colors.divider, RoundedCornerShape(2.dp))
+                    .align(androidx.compose.ui.Alignment.CenterHorizontally),
+            )
+            GoodThingsEntryContent(NurseHookSamples.goodThings, onSave = {})
+        }
+    }
+
     @androidx.compose.runtime.Composable
     private fun NurseToday() {
         val data = this.data
@@ -259,7 +309,10 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
 
     @androidx.compose.runtime.Composable
     private fun NursePlan() {
-        MyPlanScreen(BurnoutMapSamples.record, today = data.today, onOpenSettings = {}, onStart = {}, onOpenStep = {})
+        MyPlanScreen(
+            BurnoutMapSamples.record, today = data.today, onOpenSettings = {}, onStart = {}, onOpenStep = {},
+            goodThings = com.burnoutguard.core.GoodThingsRecord(),
+        )
     }
 
     @androidx.compose.runtime.Composable
@@ -271,6 +324,12 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
             onOpenWeekReview = {}, outlook = data.outlook, savedField = "Nursing",
             onHowItWorks = {}, onOpenWhatIf = {}, onOpenSource = {},
         )
+    }
+
+    /** Scrolls the page (not the sideways shift strip) so [text] sits [margin] px below the top of the window. */
+    private fun scrollPageTo(text: String, margin: Float) {
+        val top = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
+        compose.onAllNodes(hasScrollAction())[0].performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, top - margin) }
     }
 
     /** Scrolls the screen so [text] sits [margin] px below the top of the window. */
@@ -325,6 +384,30 @@ object NurseHookSamples {
 
     /** Tonight's night shift, 19:00 to 07:00, 30 minutes from home. */
     val nightShift = ShiftSleepSettings(ShiftSleepKind.NIGHT, NurseStoreSampleData.today, 19 * 60, 7 * 60, 30)
+
+    /**
+     * The next two weeks from Sunday: a day shift today, three nights from Tuesday, a short
+     * break, an evening then an early day (a quick return), and days the week after.
+     */
+    val roster: ShiftRoster = listOf(
+        0 to ShiftSleepKind.DAY, 2 to ShiftSleepKind.NIGHT, 3 to ShiftSleepKind.NIGHT, 4 to ShiftSleepKind.NIGHT,
+        6 to ShiftSleepKind.EVENING, 9 to ShiftSleepKind.DAY, 10 to ShiftSleepKind.DAY, 13 to ShiftSleepKind.NIGHT,
+    ).fold(ShiftRoster()) { r, (day, kind) ->
+        val date = NurseStoreSampleData.today.adding(day)
+        r.setting(date, RosterShift.defaults(date, kind))
+    }.let { r ->
+        val sunday = NurseStoreSampleData.today.adding(7)
+        r.setting(sunday, RosterShift(sunday, ShiftSleepKind.DAY, 7 * 60, 15 * 60))
+    }
+
+    /** Tonight's entry, two of three written. */
+    val goodThings = GoodThingsEntry(
+        NurseStoreSampleData.today,
+        listOf(
+            GoodThing("A colleague helped me", "We were two short and she took my hardest patient for an hour"),
+            GoodThing("A patient or family thanked me", "His daughter said I made the night less scary"),
+        ),
+    )
 }
 
 /** The widget picker preview of Nurse Burnout Guard: android/store/widget-preview-nurse-light.png and -dark.png. */

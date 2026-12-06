@@ -61,6 +61,7 @@ import com.burnoutguard.app.ui.shortDate
 import com.burnoutguard.app.ui.theme.Burnout
 import com.burnoutguard.app.ui.theme.NurseSection
 import com.burnoutguard.core.DayKey
+import com.burnoutguard.core.GoodThingsRecord
 import com.burnoutguard.core.MapLevel
 import com.burnoutguard.core.NurseMap
 import com.burnoutguard.core.NurseMapModel
@@ -293,8 +294,19 @@ fun MyPlanScreen(
     onOpenMap: () -> Unit = {},
     onHowItWorks: () -> Unit = {},
     model: NurseMapModel = NurseMapModel.bundled,
+    /** Three good things (docs/NURSE-SHIFTS.md part 2); null hides the card. */
+    goodThings: GoodThingsRecord? = null,
+    onWriteGoodThings: () -> Unit = {},
+    onOpenSource: (String) -> Unit = {},
+    onSetGoodThingsReminder: (Boolean) -> Boolean = { false },
+    onSetGoodThingsReminderTime: (Int, Int) -> Unit = { _, _ -> },
 ) {
     val latest = record.latest
+    val goodThingsCard: @Composable () -> Unit = {
+        goodThings?.let {
+            GoodThingsCard(it, today, onWriteGoodThings, onOpenSource, onSetGoodThingsReminder, onSetGoodThingsReminderTime)
+        }
+    }
     NurseTabScreen(
         NurseSection.PLAN,
         title = stringResource(R.string.tab_my_plan),
@@ -310,12 +322,14 @@ fun MyPlanScreen(
                 Text(stringResource(R.string.plan_empty_line), style = MaterialTheme.typography.bodyLarge)
                 PrimaryButton(stringResource(R.string.next_step_start), onStart)
             }
+            goodThingsCard()
             WellnessDisclaimer()
             return@NurseTabScreen
         }
         WhereYouAreCard(latest)
         if (latest.level == MapLevel.HEAVY) CrisisCard()
         PlanCard(NurseMap.plan(latest.level), onOpenStep, onScheduleBreak)
+        goodThingsCard()
 
         BgCard(spacing = 12) {
             CardHeading(stringResource(R.string.plan_helps_title), stringResource(R.string.plan_see_all), onSeeAllHelps)

@@ -75,6 +75,8 @@ fun CheckInFlowScreen(
     canCancel: Boolean,
     onCancel: () -> Unit,
     nurse: Boolean = AppEdition.isNurse,
+    /** Nurse Burnout Guard: yesterday's shift from My shifts, preselected when there is no saved answer. */
+    scheduledShift: ShiftType? = null,
     onSave: (CheckInAnswers) -> Unit,
 ) {
     val stepCount = if (nurse) 6 else 5
@@ -96,7 +98,9 @@ fun CheckInFlowScreen(
         )
     }
     // Nurse Burnout Guard: yesterday's shift. Raw values, so they survive a rotation.
-    var shift by rememberSaveable { mutableStateOf(existing?.shift?.rawValue) }
+    var shift by rememberSaveable {
+        mutableStateOf(existing?.shift?.rawValue ?: scheduledShift?.takeIf { nurse && it != ShiftType.OFF }?.rawValue)
+    }
     var shiftLength by rememberSaveable { mutableStateOf(existing?.shiftLength?.rawValue) }
     var mealBreak by rememberSaveable { mutableStateOf(existing?.tookLunchBreak) }
     var stayedLate by rememberSaveable { mutableStateOf(existing?.stayedLate) }
