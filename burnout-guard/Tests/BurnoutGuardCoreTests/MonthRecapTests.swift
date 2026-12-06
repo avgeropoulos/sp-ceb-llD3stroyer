@@ -198,4 +198,31 @@ final class MonthRecapTests: XCTestCase {
         XCTAssertFalse(([r.headline, r.accessibilitySummary] + r.rows.flatMap { [$0.label, $0.value] }).joined().contains("\u{2014}"))
         XCTAssertFalse(MonthRecap.earlyLine.contains("\u{2014}"))
     }
+
+    // MARK: - Hard shifts (docs/NURSE-TOOLS.md part 3)
+
+    func testHardShiftsRowAfterGoodThingsOnlyWhenOneOrMore() {
+        let none = MonthRecap.make(today: today, checkIns: days(1...3), goodThings: [good(day(2), 1)], sessions: [],
+                                   mapResults: [], hardShifts: [day(30, month: 11)], calendar: utc)
+        XCTAssertNil(value(none, "Hard shifts"))
+        let r = MonthRecap.make(today: today, checkIns: days(1...3), goodThings: [good(day(2), 1)], sessions: [day(2)],
+                                mapResults: [], hardShifts: [day(3), day(10), day(25), day(30, month: 11)], calendar: utc)
+        XCTAssertEqual(r.rows.map(\.label), ["Check-ins", "Average strain", "Three good things", "Hard shifts",
+                                             "Recovery sessions"])
+        XCTAssertEqual(value(r, "Hard shifts"), "2")
+        XCTAssertTrue(r.accessibilitySummary.contains("Hard shifts: 2."))
+        // Still at most 7 rows.
+        let checkIns = [entry(day(1), shift: .night, length: .twelvePlus, meal: false)] + days(2...4)
+        let full = MonthRecap.make(today: today, checkIns: checkIns, goodThings: [good(day(2), 2)], sessions: [day(1)],
+                                   mapResults: [map(60, day(1)), map(57, day(4))], hardShifts: [day(1)], calendar: utc)
+        XCTAssertEqual(full.rows.map(\.label), ["Check-ins", "Average strain", "Shifts", "Meal breaks",
+                                                "Three good things", "Hard shifts", "Recovery sessions"])
+    }
+
+    func testEarlyMonthHidesHardShifts() {
+        let r = MonthRecap.make(today: today, checkIns: days(1...2), goodThings: [], sessions: [], mapResults: [],
+                                hardShifts: [day(1)], calendar: utc)
+        XCTAssertTrue(r.isEarly)
+        XCTAssertEqual(r.rows.map(\.label), ["Check-ins"])
+    }
 }

@@ -17,6 +17,7 @@ struct NurseInsightsView: View {
         NavigationStack {
             NurseTabPage(header: header) {
                 MonthRecapCard()
+                HoursPayCard()
                 InsightsPicker(page: $navigation.insightsPage)
                 InsightsPageContent(page: navigation.insightsPage)
             }
@@ -57,7 +58,8 @@ private struct MonthRecapCard: View {
 
     private var currentRecap: MonthRecap {
         MonthRecap.make(today: model.today, checkIns: model.checkIns, goodThings: model.goodThings,
-                        sessions: model.breathingDays, mapResults: model.nurseMapResults)
+                        sessions: model.breathingDays, mapResults: model.nurseMapResults,
+                        hardShifts: model.hardShifts.map(\.date))
     }
 
     var body: some View {

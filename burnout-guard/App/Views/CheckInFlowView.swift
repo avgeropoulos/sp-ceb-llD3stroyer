@@ -97,6 +97,9 @@ struct CheckInFlowView: View {
 
                 if !AppInfo.isNurse {
                     lunchQuestion
+                } else if HardShift.showsCheckInLink(mood: mood) {
+                    // Nurse app (docs/NURSE-TOOLS.md part 3): the lowest mood answer.
+                    HardShiftCheckInLink()
                 }
             }
         }

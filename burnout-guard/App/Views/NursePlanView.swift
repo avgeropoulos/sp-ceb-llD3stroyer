@@ -154,10 +154,12 @@ private struct MapProjectionScreen: View {
 
 // MARK: - Links
 
-/// "See the full map", "Retake the questions" (with "Due" after 14 days) and "How this works".
+/// "See the full map", "Retake the questions" (with "Due" after 14 days), "How this works" and
+/// "After a hard shift" (docs/NURSE-TOOLS.md part 3, free for everyone).
 private struct PlanLinksCard: View {
     @Environment(AppModel.self) private var model
     @State private var askingQuestions = false
+    @State private var hardShift = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -175,10 +177,18 @@ private struct PlanLinksCard: View {
                 PlanLinkRow(title: "How this works", symbol: "info.circle", due: false)
             }
             .buttonStyle(.plain)
+            Divider()
+            Button { hardShift = true } label: {
+                PlanLinkRow(title: HardShift.planRow, symbol: "heart.text.square", due: false)
+            }
+            .buttonStyle(.plain)
         }
         .card()
         .sheet(isPresented: $askingQuestions) {
             BurnoutMapQuestionsView()
+        }
+        .sheet(isPresented: $hardShift) {
+            HardShiftFlowView()
         }
     }
 }

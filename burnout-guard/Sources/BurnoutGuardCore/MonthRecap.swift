@@ -47,9 +47,10 @@ public struct MonthRecap: Equatable, Sendable {
     /// - Parameters:
     ///   - sessions: the breathing log, one day per day with a finished session (breathing, paced breathing,
     ///     muscle relaxation or body scan). Each day counts once.
+    ///   - hardShifts: the dates of saved After a hard shift entries (docs/NURSE-TOOLS.md part 3).
     ///   - calendar: turns map result dates into days.
     public static func make(today: DayKey, checkIns: [CheckIn], goodThings: [GoodThingsEntry],
-                            sessions: [DayKey], mapResults: [NurseMapResult],
+                            sessions: [DayKey], mapResults: [NurseMapResult], hardShifts: [DayKey] = [],
                             calendar: Calendar = .current) -> MonthRecap {
         let monthName = monthNames[min(max(today.month, 1), 12) - 1]
         let previous = previousMonth(of: today)
@@ -88,6 +89,9 @@ public struct MonthRecap: Equatable, Sendable {
 
         let good = goodThings.filter { inWindow($0.date) }.reduce(0) { $0 + $1.items.count }
         if good >= 1 { rows.append(Row("Three good things", "\(good) noted")) }
+
+        let hard = hardShifts.filter(inWindow).count
+        if hard >= 1 { rows.append(Row("Hard shifts", "\(hard)")) }
 
         let recovery = Set(sessions.filter(inWindow)).count
         if recovery >= 1 { rows.append(Row("Recovery sessions", "\(recovery)")) }

@@ -56,6 +56,9 @@ struct NurseMainTabView: View {
                 navigation.insightsPage = .trends
                 navigation.tab = .insights
             }
+            .onReceive(NotificationCenter.default.publisher(for: .openSleepTab)) { _ in
+                navigation.tab = .sleep
+            }
             .onReceive(NotificationCenter.default.publisher(for: .openThreeGoodThings)) { _ in
                 openGoodThingsIfPending()
             }

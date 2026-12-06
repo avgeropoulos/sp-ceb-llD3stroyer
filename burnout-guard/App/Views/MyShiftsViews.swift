@@ -237,7 +237,7 @@ private struct MyShiftsAlerts: View {
 }
 
 /// One alert, in the Today tint with the Today ink icon, and its source lines.
-private struct ShiftAlertRow: View {
+struct ShiftAlertRow: View {
     let alert: ShiftAlert
 
     var body: some View {
@@ -360,6 +360,9 @@ private struct ShiftDaySheet: View {
                         .disabled(!isValid)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
+                if model.rosterShift(on: date) == nil {
+                    PickUpShiftRow(date: date) { dismiss() }
+                }
             }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -429,7 +432,7 @@ private struct ShiftDayTimes: View {
 }
 
 /// A time picker for a minute of the day (0..1439).
-private struct MinuteOfDayPicker: View {
+struct MinuteOfDayPicker: View {
     let title: String
     let date: DayKey
     @Binding var minute: Int
@@ -446,5 +449,24 @@ private struct MinuteOfDayPicker: View {
 
     var body: some View {
         DatePicker(title, selection: selection, displayedComponents: .hourAndMinute)
+    }
+}
+
+/// A day with no shift: "Thinking of picking it up?" opens "Should I pick up this shift?" for that day
+/// (docs/NURSE-TOOLS.md part 1). Adding the shift there closes the day sheet.
+private struct PickUpShiftRow: View {
+    let date: DayKey
+    let finish: () -> Void
+
+    var body: some View {
+        Section {
+            NavigationLink {
+                ExtraShiftView(date: date, onFinish: finish)
+            } label: {
+                Text(PayText.extraSheetRow)
+                    .foregroundStyle(Theme.text)
+                    .frame(minHeight: 44, alignment: .leading)
+            }
+        }
     }
 }

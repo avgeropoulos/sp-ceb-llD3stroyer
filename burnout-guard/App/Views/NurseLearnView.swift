@@ -7,11 +7,13 @@ import SwiftUI
 struct NurseLearnView: View {
     @State private var openTone: FindingTone?
     @State private var showingCharts = false
+    /// A credential opened from "My licence and certifications" (docs/NURSE-TOOLS.md part 2).
+    @State private var credential: CredentialRoute?
 
     var body: some View {
         NavigationStack {
             List {
-                LearnTopSection(openTone: $openTone, showingCharts: $showingCharts)
+                LearnTopSection(openTone: $openTone, showingCharts: $showingCharts, credential: $credential)
                 LibrarySections()
             }
             .scrollContentBackground(.hidden)
@@ -24,6 +26,9 @@ struct NurseLearnView: View {
             .navigationDestination(isPresented: $showingCharts) {
                 NurseResearchView()
             }
+            .navigationDestination(item: $credential) { route in
+                CredentialDetailView(id: route.id)
+            }
         }
     }
 }
@@ -31,11 +36,14 @@ struct NurseLearnView: View {
 private struct LearnTopSection: View {
     @Binding var openTone: FindingTone?
     @Binding var showingCharts: Bool
+    @Binding var credential: CredentialRoute?
 
     var body: some View {
         Section {
             NurseSectionHeader(section: .learn, title: "Learn", subtitle: "What the research shows",
                                illustration: .team, inList: true)
+                .learnRow()
+            CredentialsCard(open: $credential)
                 .learnRow()
             FindingTiles(openTone: $openTone)
                 .learnRow()

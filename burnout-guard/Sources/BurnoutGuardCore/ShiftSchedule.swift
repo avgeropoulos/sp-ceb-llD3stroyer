@@ -267,6 +267,14 @@ public enum ShiftRoster {
         cleaned(shifts, keepFrom: today.adding(days: -1))
     }
 
+    /// Shifts kept when loading in the nurse app with Hours and pay: from yesterday or from the start of
+    /// the previous pay period (docs/NURSE-TOOLS.md part 1), whichever is earlier, so past shifts still
+    /// count towards the current and the previous period's hours.
+    public static func loaded(_ shifts: [RosterShift], today: DayKey, paySettings: PaySettings) -> [RosterShift] {
+        let periodStart = NurseTools.previousPeriodStart(today: today, settings: paySettings)
+        return cleaned(shifts, keepFrom: min(today.adding(days: -1), periodStart))
+    }
+
     /// The roster with `shift` saved on its date, or the date cleared when `shift` is nil ("Off").
     public static func setting(_ shift: RosterShift?, on date: DayKey, in shifts: [RosterShift]) -> [RosterShift] {
         var next = shifts.filter { $0.date != date }

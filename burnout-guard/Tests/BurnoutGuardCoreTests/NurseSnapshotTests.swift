@@ -64,7 +64,8 @@ final class NurseSnapshotTests: XCTestCase {
     func testWordingHasNoEmDashes() {
         let strings = [NurseSnapshot.introTitle, NurseSnapshot.introBody, NurseSnapshot.title, NurseSnapshot.projectionTitle,
                        NurseSnapshot.whatHelpsTitle, NurseSnapshot.startPlan, NurseSnapshot.notNow, NurseSnapshot.paywallTitle,
-                       NurseSnapshot.planBenefit, NurseSnapshot.sleepBenefit]
+                       NurseSnapshot.planBenefit, NurseSnapshot.sleepBenefit, NurseSnapshot.payBenefit,
+                       NurseSnapshot.credentialsBenefit]
         for s in strings {
             XCTAssertFalse(s.contains("\u{2014}"), s)
         }

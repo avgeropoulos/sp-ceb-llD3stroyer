@@ -39,10 +39,20 @@ final class AppModel {
     private(set) var hasSavedMapPlan = false
     /// Nurse app: the shift sleep planner's last inputs and reminder switches, if used.
     private(set) var shiftSleepInputs: ShiftSleepInputs?
-    /// Nurse app: My shifts from yesterday on (yesterday only for the check-in), by date.
+    /// Nurse app: My shifts from yesterday on (yesterday only for the check-in), by date; in the nurse app
+    /// also the current and the previous pay period, for Hours and pay (docs/NURSE-TOOLS.md).
     private(set) var myShifts: [RosterShift] = []
     /// Nurse app: Three good things, oldest first.
     private(set) var goodThings: [GoodThingsEntry] = []
+    /// Nurse app: Pay settings for Hours and pay (docs/NURSE-TOOLS.md part 1), if saved.
+    private(set) var paySettings: PaySettings?
+    /// Nurse app: licence and certifications, and continuing education hours (part 2).
+    private(set) var credentials: [Credential] = []
+    private(set) var ceEntries: [CEEntry] = []
+    /// Nurse app: the line under a credential's reminder switch, if the last scheduling failed.
+    private(set) var credentialReminderStatus: String?
+    /// Nurse app: After a hard shift entries, private (part 3).
+    private(set) var hardShifts: [HardShiftEntry] = []
     /// Nurse app: a shift the My shifts card asked the planner to load. The planner clears it.
     var plannerRequest: ShiftSleepInputs?
     /// Nurse app: the line under "Remind me before each shift", if the last scheduling failed.
@@ -313,7 +323,7 @@ final class AppModel {
     func setShift(_ shift: RosterShift?, on date: DayKey) {
         do {
             try store.saveMyShifts(ShiftRoster.setting(shift, on: date, in: myShifts))
-            myShifts = ShiftRoster.loaded(store.data.myShifts, today: today)
+            myShifts = loadedRoster()
         } catch {
             errorMessage = "Your shifts couldn't be saved. Please try again."
         }
@@ -394,6 +404,141 @@ final class AppModel {
         Task { _ = await ReminderScheduler.scheduleThreeGoodThingsReminder(hour: hour, minute: minute) }
     }
 
+    // MARK: - Hours and pay (nurse app, docs/NURSE-TOOLS.md part 1)
+
+    /// The roster from yesterday on; in the nurse app also the current and the previous pay period.
+    private func loadedRoster() -> [RosterShift] {
+        guard AppInfo.isNurse else { return ShiftRoster.loaded(store.data.myShifts, today: today) }
+        return ShiftRoster.loaded(store.data.myShifts, today: today, paySettings: store.data.paySettings ?? PaySettings())
+    }
+
+    /// The saved settings, or the defaults (no base rate, 30-minute break, Sunday weeks, overtime on).
+    var paySettingsOrDefaults: PaySettings { paySettings ?? PaySettings() }
+
+    /// Hours and pay for the current pay period, from My shifts (past shifts included).
+    var payPeriodSummary: PayPeriodSummary {
+        NurseTools.summary(shifts: myShifts, settings: paySettingsOrDefaults, today: today)
+    }
+
+    func savePaySettings(_ settings: PaySettings) {
+        do {
+            try store.savePaySettings(settings)
+            paySettings = store.data.paySettings
+            myShifts = loadedRoster()
+        } catch {
+            errorMessage = "Your pay settings couldn't be saved. Please try again."
+        }
+    }
+
+    /// "Should I pick up this shift?": the roster without that date's shift, plus `extra`.
+    func extraShift(_ extra: RosterShift) -> ExtraShiftResult {
+        let others: [RosterShift] = myShifts.filter { $0.date != extra.date }
+        return NurseTools.extraShift(profile: nurseProfile, shifts: others, extra: extra,
+                                     rules: paySettingsOrDefaults.rules)
+    }
+
+    /// My shifts' schedule as it is, and with `extra` added, for the alerts the shift would add.
+    func schedules(adding extra: RosterShift) -> (before: ShiftScheduleResult, after: ShiftScheduleResult) {
+        let added: [RosterShift] = ShiftRoster.setting(extra, on: extra.date, in: myShifts)
+        let before = ShiftSchedule.schedule(ShiftRoster.scheduled(myShifts, today: today, commute: plannerCommute))
+        let after = ShiftSchedule.schedule(ShiftRoster.scheduled(added, today: today, commute: plannerCommute))
+        return (before, after)
+    }
+
+    // MARK: - Licence and certifications (nurse app, part 2)
+
+    var sortedCredentials: [Credential] { NurseTools.sortedCredentials(credentials) }
+
+    func credentialStatus(_ credential: Credential) -> CredentialStatus {
+        NurseTools.credentialStatus(credential, ceEntries: ceEntries, today: today)
+    }
+
+    func credential(id: String) -> Credential? {
+        credentials.first { $0.id == id }
+    }
+
+    /// Adds or updates a credential ("Renewed" saves a new expiry and keeps the old entries).
+    func saveCredential(_ credential: Credential) {
+        do {
+            try store.saveCredential(credential)
+            credentials = store.data.credentials
+        } catch {
+            errorMessage = "Your licence or certification couldn't be saved. Please try again."
+        }
+        refreshCredentialReminders()
+    }
+
+    func deleteCredential(id: String) {
+        do {
+            try store.deleteCredential(id: id)
+            credentials = store.data.credentials
+            ceEntries = store.data.ceEntries
+        } catch {
+            errorMessage = "Your licence or certification couldn't be deleted. Please try again."
+        }
+        refreshCredentialReminders()
+    }
+
+    func saveCEEntry(_ entry: CEEntry) {
+        do {
+            try store.saveCEEntry(entry)
+            ceEntries = store.data.ceEntries
+        } catch {
+            errorMessage = "Your CE hours couldn't be saved. Please try again."
+        }
+        refreshCredentialReminders()
+    }
+
+    func deleteCEEntry(id: String) {
+        do {
+            try store.deleteCEEntry(id: id)
+            ceEntries = store.data.ceEntries
+        } catch {
+            errorMessage = "Your CE hours couldn't be deleted. Please try again."
+        }
+        refreshCredentialReminders()
+    }
+
+    /// Replaces every credential reminder: 9:00 on the days the engine gives, soonest first, at most 20.
+    func refreshCredentialReminders() {
+        guard AppInfo.isNurse else { return }
+        let plan: [CredentialReminder] = NurseTools.reminderPlan(credentials, ceEntries: ceEntries, today: DayKey(Date()))
+        Task {
+            let allowed: Bool = await ReminderScheduler.scheduleCredentialReminders(plan)
+            credentialReminderStatus = allowed ? nil : ShiftSleepReminderResult.notAllowed.message
+        }
+    }
+
+    // MARK: - After a hard shift (nurse app, part 3)
+
+    /// The next day's card: yesterday's saved entry, until "I'm OK".
+    var hardShiftFollowUp: HardShiftEntry? {
+        HardShift.followUp(hardShifts, today: today)
+    }
+
+    /// Saves today's entry, private and on this phone.
+    func saveHardShift(feelings: Set<String>, note: String) {
+        let entry = HardShiftEntry(date: today, feelings: HardShift.cleanedFeelings(feelings),
+                                   note: HardShift.cleanedNote(note))
+        do {
+            try store.saveHardShift(entry)
+            hardShifts = store.data.hardShifts
+        } catch {
+            errorMessage = "Your note couldn't be saved. Please try again."
+        }
+    }
+
+    /// "I'm OK" on the next day's card.
+    func dismissHardShiftFollowUp() {
+        guard let entry = hardShiftFollowUp else { return }
+        do {
+            try store.dismissHardShiftFollowUp(on: entry.date)
+            hardShifts = store.data.hardShifts
+        } catch {
+            errorMessage = "Something went wrong. Please try again."
+        }
+    }
+
     func whatIf(_ kind: WhatIfKind) -> WhatIf {
         let chosen = whatIfDays[kind]
         switch kind {
@@ -417,6 +562,7 @@ final class AppModel {
         if AppInfo.isNurse {
             ReminderScheduler.cancelShiftSleepReminders()
             ReminderScheduler.cancelMyShiftsReminders()
+            ReminderScheduler.cancelCredentialReminders()
             // A fresh start: the free snapshot is offered again if access lapses later.
             snapshotStage = nil
         }
@@ -435,8 +581,12 @@ final class AppModel {
         nurseMapPlan = store.data.nurseMapPlan ?? .standard
         hasSavedMapPlan = store.data.nurseMapPlan != nil
         shiftSleepInputs = store.data.shiftSleep
-        myShifts = ShiftRoster.loaded(store.data.myShifts, today: today)
+        paySettings = store.data.paySettings
+        myShifts = loadedRoster()
         goodThings = store.data.threeGoodThings
+        credentials = store.data.credentials
+        ceEntries = store.data.ceEntries
+        hardShifts = store.data.hardShifts
         report = TrendAnalyzer.report(checkIns: checkIns, today: today)
         outlook = OutlookEngine.outlook(checkIns: checkIns, today: today)
         todaysNudge = store.nudge(on: today)

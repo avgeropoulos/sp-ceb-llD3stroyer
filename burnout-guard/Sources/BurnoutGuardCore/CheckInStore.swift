@@ -23,12 +23,20 @@ public struct StoredData: Codable, Equatable, Sendable {
     public var myShifts: [RosterShift] = []
     /// Nurse app: Three good things, one entry per date. Left out of the file and the export when empty.
     public var threeGoodThings: [GoodThingsEntry] = []
+    /// Nurse app: Pay settings for Hours and pay. Left out of the file and the export until set.
+    public var paySettings: PaySettings?
+    /// Nurse app: licence and certifications, and their continuing education hours. Left out when empty.
+    public var credentials: [Credential] = []
+    public var ceEntries: [CEEntry] = []
+    /// Nurse app: After a hard shift entries, private. Left out when empty.
+    public var hardShifts: [HardShiftEntry] = []
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
         case version, checkIns, nudges, breathingDays, nurseProfile, nurseMapResults, nurseMapPlan, shiftSleep
         case myShifts, threeGoodThings
+        case paySettings, credentials, ceEntries, hardShifts
     }
 
     public init(from decoder: Decoder) throws {
@@ -48,6 +56,11 @@ public struct StoredData: Codable, Equatable, Sendable {
         // Files written before My shifts and Three good things have neither.
         myShifts = try c.decodeIfPresent([RosterShift].self, forKey: .myShifts) ?? []
         threeGoodThings = try c.decodeIfPresent([GoodThingsEntry].self, forKey: .threeGoodThings) ?? []
+        // Files written before the nurse tools have none of these.
+        paySettings = try c.decodeIfPresent(PaySettings.self, forKey: .paySettings)
+        credentials = try c.decodeIfPresent([Credential].self, forKey: .credentials) ?? []
+        ceEntries = try c.decodeIfPresent([CEEntry].self, forKey: .ceEntries) ?? []
+        hardShifts = try c.decodeIfPresent([HardShiftEntry].self, forKey: .hardShifts) ?? []
     }
 
     /// The same keys as before My shifts and Three good things; the new lists only when they have entries,
@@ -64,6 +77,10 @@ public struct StoredData: Codable, Equatable, Sendable {
         try c.encodeIfPresent(shiftSleep, forKey: .shiftSleep)
         if !myShifts.isEmpty { try c.encode(myShifts, forKey: .myShifts) }
         if !threeGoodThings.isEmpty { try c.encode(threeGoodThings, forKey: .threeGoodThings) }
+        try c.encodeIfPresent(paySettings, forKey: .paySettings)
+        if !credentials.isEmpty { try c.encode(credentials, forKey: .credentials) }
+        if !ceEntries.isEmpty { try c.encode(ceEntries, forKey: .ceEntries) }
+        if !hardShifts.isEmpty { try c.encode(hardShifts, forKey: .hardShifts) }
     }
 }
 
@@ -174,6 +191,60 @@ public final class CheckInStore {
     public func saveGoodThings(_ items: [GoodThing], on date: DayKey) throws {
         var next = data
         next.threeGoodThings = ThreeGoodThings.replacing(items, on: date, in: next.threeGoodThings)
+        try persist(next)
+    }
+
+    // MARK: Nurse tools (docs/NURSE-TOOLS.md)
+
+    public func savePaySettings(_ settings: PaySettings) throws {
+        var next = data
+        next.paySettings = settings
+        try persist(next)
+    }
+
+    /// Adds the credential, or replaces the one with the same id.
+    public func saveCredential(_ credential: Credential) throws {
+        var next = data
+        next.credentials.removeAll { $0.id == credential.id }
+        next.credentials.append(credential)
+        next.credentials = NurseTools.sortedCredentials(next.credentials)
+        try persist(next)
+    }
+
+    /// Removes the credential and its continuing education entries.
+    public func deleteCredential(id: String) throws {
+        var next = data
+        next.credentials.removeAll { $0.id == id }
+        next.ceEntries.removeAll { $0.credentialId == id }
+        try persist(next)
+    }
+
+    /// Adds the entry, or replaces the one with the same id.
+    public func saveCEEntry(_ entry: CEEntry) throws {
+        var next = data
+        next.ceEntries.removeAll { $0.id == entry.id }
+        next.ceEntries.append(entry)
+        next.ceEntries.sort { $0.date < $1.date }
+        try persist(next)
+    }
+
+    public func deleteCEEntry(id: String) throws {
+        var next = data
+        next.ceEntries.removeAll { $0.id == id }
+        try persist(next)
+    }
+
+    /// Saves a hard-shift entry, replacing that date's entry.
+    public func saveHardShift(_ entry: HardShiftEntry) throws {
+        var next = data
+        next.hardShifts = HardShift.saving(entry, in: next.hardShifts)
+        try persist(next)
+    }
+
+    /// "I'm OK" on the next day's card.
+    public func dismissHardShiftFollowUp(on date: DayKey) throws {
+        var next = data
+        next.hardShifts = HardShift.dismissingFollowUp(on: date, in: next.hardShifts)
         try persist(next)
     }
 

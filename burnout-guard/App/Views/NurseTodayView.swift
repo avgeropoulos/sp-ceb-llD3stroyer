@@ -24,11 +24,13 @@ struct NurseTodayView: View {
                     AppUpdateBanner(message: update.message, storeURL: update.storeURL)
                 }
                 TodayCheckInSection { showingCheckIn = true }
+                HardShiftFollowUpCard()
                 NextStepCard()
                 QuickTilesGrid()
                 GoodThingsTonightTodayRow()
                 FindingOfTheDayCard()
                 TodayStreakLine(streak: model.report.checkInStreak)
+                HardShiftTodayRow()
                 WellnessDisclaimer()
                     .padding(.top, 8)
             }

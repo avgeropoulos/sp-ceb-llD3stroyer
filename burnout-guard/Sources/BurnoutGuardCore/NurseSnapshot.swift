@@ -21,6 +21,9 @@ public enum NurseSnapshot {
     public static let paywallTitle = "Your 12-week plan is ready"
     public static let planBenefit = "Your 12-week plan, with guided sessions that get stronger as you need them"
     public static let sleepBenefit = "Shift sleep planner: when to sleep, nap and stop caffeine around every shift"
+    /// After the shift sleep planner line (docs/NURSE-TOOLS.md part 4).
+    public static let payBenefit = "Hours, overtime and pay estimates from your shifts"
+    public static let credentialsBenefit = "Licence and certification reminders"
 
     /// "Your work pattern is heavier than about 62% of US nurses'." or, below 50,
     /// "Your work pattern is lighter than about 70% of US nurses'."

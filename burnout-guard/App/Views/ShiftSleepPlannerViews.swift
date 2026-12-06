@@ -188,7 +188,7 @@ private struct PlanClock {
     }
 }
 
-private struct ShiftSleepResult: View {
+struct ShiftSleepResult: View {
     let plan: ShiftSleepPlan
     let startDay: Date
 
