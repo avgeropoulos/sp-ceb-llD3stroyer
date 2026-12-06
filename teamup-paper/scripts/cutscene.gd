@@ -12,9 +12,9 @@ static var last_funny := ""
 
 const TITLES := {"intro": "KRAG JR. STEALS THE STARS", "gate": "BONK!", "krag": "KRAG JR.'S CASTLE",
 	"victory": "HOORAY, DENNIS!", "banana": "BANANA PEEL", "pickaxe": "STUCK PICKAXE", "sneeze": "ACHOO!",
-	"zoomies": "DENNIS ZOOMIES", "heart": "THE TEAM HEART"}
-const ORDER := ["intro", "gate", "krag", "victory", "banana", "pickaxe", "sneeze", "zoomies", "heart"]
-const FUNNY := ["banana", "pickaxe", "sneeze", "zoomies"]
+	"zoomies": "DENNIS ZOOMIES", "heart": "THE TEAM HEART", "dance": "DANCE PARTY", "cake": "THE BIRTHDAY CAKE"}
+const ORDER := ["intro", "gate", "krag", "victory", "banana", "pickaxe", "sneeze", "zoomies", "heart", "dance", "cake"]
+const FUNNY := ["banana", "pickaxe", "sneeze", "zoomies", "dance", "cake"]
 
 var game
 var id := ""
@@ -650,3 +650,133 @@ func _scene_heart() -> void:
 	walk(kj, P + Vector3(-20, 14, -30), 2.0, true, "fly")
 	say(R(), "rocco", "ROCCO", "Nothing beats a TEAM! Wahoo!", 2.4)
 	tell("THE TEAM HEART IS WHOLE! Your team glows GOLD now.", 3.0)
+
+
+## The partner starts singing, everyone dances... and Krag Jr. sneaks in and can't help dancing too.
+func _scene_dance() -> void:
+	line_up(1.8)
+	var kj := krag(P + Vector3(9, 4, -8))
+	once(func():
+		game.cam.position = P + Vector3(0, 2.6, 8.5)
+		look_now = P + Vector3(0, 1.0, 0)
+		game.cam.look_at(look_now, Vector3.UP))
+	say(M(), "mon", mon_name(), "La la la! Dance with me!", 2.0)
+	once(func(): game.play_music("silly"))
+	var dance_at := cursor
+	say(R(), "rocco", "ROCCO", "Wahoo! Let's-a dance!", 2.0)
+	say(B(), "blocky", "BLOCKY", "I've got the best block moves!", 2.2)
+	cam(P + Vector3(2.5, 3.2, 9.5), P + Vector3(1.5, 1.4, -1), 1.6)
+	walk(kj, P + Vector3(3.2, 1.6, -2.2), 1.6, false, "fly")
+	say(kj, "", "KRAG JR.", "Hmph! Dancing is silly... but this song is so catchy!", 3.0)
+	var kj_at := cursor
+	wait(2.2)
+	var stop_at := cursor
+	once(func():
+		for h in [R(), B(), M()]:
+			h.facing = (kj.position - h.position).normalized()
+			h.play("idle"))
+	sfx("alert")
+	say(R(), "rocco", "ROCCO", "Krag Jr.?! Were you DANCING?", 2.4)
+	pose(kj, "angry", 2.4, true)
+	say(kj, "", "KRAG JR.", "N-no! I was... stretching! Bye!", 2.4)
+	walk(kj, P + Vector3(-18, 12, -26), 1.6, true, "fly")
+	say(B(), "blocky", "BLOCKY", "He was totally dancing!", 2.0)
+	hop(M(), 0.6, 0.5, true, true)
+	say(M(), "mon", mon_name(), "Hee hee!", 1.4)
+	# the dancing: hops, spins and music notes until somebody notices Krag Jr.
+	var end := cursor
+	cursor = dance_at
+	var beat := {"n": -1}
+	_add(stop_at - dance_at, func(k):
+		var tt: float = k * (stop_at - dance_at)
+		var b := int(tt * 2.5)
+		for i in 3:
+			var h: Hero = [R(), B(), M()][i]
+			var ph: float = tt * 2.5 * PI + i * 1.0
+			h.position.y = gp(0, 0).y + absf(sin(ph)) * 0.5 if k < 1.0 else gp(0, 0).y
+			h.play("jump" if sin(ph) > 0 else "idle")
+			if b != beat.n and b % 4 == i:
+				h.spin()
+		if b != beat.n:
+			beat.n = b
+			game.fx.burst(M().position + Vector3(0, 1.4, 0), Color.from_hsv(randf(), 0.6, 1.0), 6, 3, 2), true)
+	cursor = kj_at
+	_add(stop_at - kj_at, func(k):
+		kj.position.y = P.y + 1.6 + absf(sin(k * 14.0)) * 0.6
+		kj.rotation.y = sin(k * 9.0) * 0.6, true)
+	cursor = end
+
+
+## Blocky builds a birthday cake for Dennis... and Dennis dives right into it.
+func _scene_cake() -> void:
+	line_up(2.2)
+	var cake := Node3D.new()
+	add_child(cake)
+	spawned.append(cake)
+	var layers := [[0.55, 0.32, Color("f6d8b0")], [0.42, 0.28, Color("ff9ac8")], [0.3, 0.24, Color("fff4e0")]]
+	var y := 0.0
+	for L in layers:
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = L[0]
+		cm.bottom_radius = L[0]
+		cm.height = L[1]
+		mi.mesh = cm
+		mi.material_override = Toys.mat(L[2])
+		mi.position.y = y + L[1] * 0.5
+		cake.add_child(mi)
+		y += L[1]
+	for i in 3:   # candles with little flames
+		var c := MeshInstance3D.new()
+		var cy := CylinderMesh.new()
+		cy.top_radius = 0.03
+		cy.bottom_radius = 0.03
+		cy.height = 0.2
+		c.mesh = cy
+		c.material_override = Toys.mat(Color.from_hsv(i / 3.0, 0.6, 1.0))
+		c.position = Vector3((i - 1) * 0.14, y + 0.1, 0)
+		cake.add_child(c)
+		var fl := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.045
+		sm.height = 0.12
+		fl.mesh = sm
+		fl.material_override = Toys.mat(Color("ffcf3a"), false, 2.0)
+		fl.position = c.position + Vector3(0, 0.14, 0)
+		cake.add_child(fl)
+	var cp := gp(0.4, 1.4)
+	cake.position = cp
+	cake.scale = Vector3.ONE * 0.01
+	var dog := dennis(gp(9, -3))
+	put(B(), gp(-1.2, 1.2), Vector3.RIGHT)
+	once(func():
+		game.cam.position = P + Vector3(0, 2.4, 8)
+		look_now = P + Vector3(0, 0.9, 0.8)
+		game.cam.look_at(look_now, Vector3.UP))
+	say(B(), "blocky", "BLOCKY", "Shh! A surprise cake for Dennis!", 2.4)
+	pose(B(), "mine", 1.2, true)
+	_add(1.2, func(k):
+		cake.scale = Vector3.ONE * maxf(0.01, _ease(k))
+		if int(k * 6) != int((k - 0.05) * 6):
+			game.sfx("mine", -10))
+	say(R(), "rocco", "ROCCO", "Wow! Happy birthday, Dennis!", 2.2)
+	sfx("woof")
+	walk(dog, gp(2.5, 0.4), 1.0)
+	say(dog, "", "DENNIS", "WOOF?!", 0.8)
+	walk(dog, cp + Vector3(0, 0.9, 0), 0.4)   # a big doggy dive
+	sfx("slam")
+	burst(cp + Vector3(0, 0.6, 0), Color("fff4e0"), 30, 6)
+	burst(cp + Vector3(0, 0.6, 0), Color("ff9ac8"), 20, 5)
+	once(func():
+		cake.scale = Vector3(1.4, 0.3, 1.4)
+		dog.position = cp + Vector3(0, 0.15, 0))
+	shake(0.3)
+	wait(0.6)
+	hop(dog, 0.5, 0.5)
+	sfx("woof")
+	say(dog, "", "DENNIS", "Mmm! WOOF!", 1.4)
+	hop(R(), 0.6, 0.5, true, true)
+	say(R(), "rocco", "ROCCO", "Mamma mia! He loved it!", 2.2)
+	say(B(), "blocky", "BLOCKY", "...I'll build another one.", 2.2)
+	hop(M(), 0.6, 0.4, true)
+	say(M(), "mon", mon_name(), "Hee hee hee!", 1.4)

@@ -47,6 +47,12 @@ const ITEMS := [
 	{"id": "toybox", "name": "TOY BOX", "coins": 10, "paint": true, "h": 0.9},
 	{"id": "rainbow_cup", "name": "RAINBOW CUP", "coins": 0, "need": "kart", "h": 1.5},
 	{"id": "mecha_trophy", "name": "MECHA KRAG TROPHY", "coins": 0, "need": "mecha", "h": 1.8},
+	{"id": "arcade_cab", "name": "ARCADE MACHINE", "coins": 30, "paint": true, "h": 1.9},
+	{"id": "piano", "name": "PIANO", "coins": 25, "paint": true, "h": 1.3},
+	{"id": "aquarium", "name": "FISH TANK", "coins": 20, "h": 1.4},
+	{"id": "trampoline", "name": "TRAMPOLINE", "coins": 15, "paint": true, "h": 0.8},
+	{"id": "telescope", "name": "TELESCOPE", "coins": 18, "paint": true, "h": 1.6},
+	{"id": "wonder_trophy", "name": "WONDER KRAG TROPHY", "coins": 0, "need": "wonder", "h": 1.8},
 ]
 
 
@@ -60,6 +66,8 @@ static func locked(it: Dictionary, g) -> bool:
 			return not g.kart_star
 		"mecha":
 			return g.mecha_beaten <= 0
+		"wonder":
+			return int(g.cleared_w.get("wonder", 0)) <= 0
 	return false
 
 
@@ -69,6 +77,8 @@ static func why_locked(it: Dictionary) -> String:
 			return "trophies: win the RAINBOW ROAD race!"
 		"mecha":
 			return "trophies: beat MECHA KRAG!"
+		"wonder":
+			return "trophies: beat WONDER KING KRAG!"
 	return "trophies: beat Krag Jr.!"
 
 
@@ -262,12 +272,86 @@ static func model(id: String) -> Node3D:
 const WOOD := Color("c4925a")
 const DWOOD := Color("8a5a35")
 const METAL := Color("3a3f4f")
+const GOLD_C := Color("ffcf33")
 
 
 ## The newer furniture (beds, sofa, shelves...).
 static func _furniture(r: Node3D, id: String) -> void:
 	var P := Toys.part
 	match id:
+		"arcade_cab":   # a tall arcade machine with a glowing screen and a joystick
+			paint(r, Toys.box(Vector3(0.7, 1.7, 0.6)), Vector3(0, 0.85, -0.05), Color("8a5bc4"))
+			P.call(r, Toys.box(Vector3(0.56, 0.44, 0.04)), Vector3(0, 1.3, 0.26), Color("2b2340"), Vector3.ONE, Vector3(-0.15, 0, 0))
+			P.call(r, Toys.box(Vector3(0.48, 0.36, 0.02)), Vector3(0, 1.3, 0.29), Color("54c8ff"), Vector3.ONE, Vector3(-0.15, 0, 0), false, 1.6)
+			P.call(r, Toys.box(Vector3(0.7, 0.08, 0.32)), Vector3(0, 0.92, 0.36), Color("2b2340"))
+			P.call(r, Toys.cyl(0.02, 0.02, 0.14, 6), Vector3(-0.14, 1.02, 0.38), Color("3a3f4f"))
+			P.call(r, Toys.sph(0.05), Vector3(-0.14, 1.1, 0.38), Color("e8413b"))
+			for k in 3:
+				P.call(r, Toys.cyl(0.035, 0.035, 0.03, 10), Vector3(0.04 + k * 0.09, 0.97, 0.38), Color.from_hsv(k / 3.0, 0.8, 1.0), Vector3.ONE, Vector3.ZERO, false, 1.0)
+			P.call(r, Toys.box(Vector3(0.6, 0.16, 0.04)), Vector3(0, 1.62, 0.27), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false, 1.2)
+		"piano":   # an upright piano with black and white keys
+			paint(r, Toys.box(Vector3(1.1, 1.1, 0.42)), Vector3(0, 0.55, -0.1), Color("2b2340"))
+			P.call(r, Toys.box(Vector3(1.06, 0.08, 0.26)), Vector3(0, 0.72, 0.22), Color("f6f4ee"))
+			for k in 7:
+				P.call(r, Toys.box(Vector3(0.06, 0.05, 0.14)), Vector3(-0.42 + k * 0.14 + 0.07, 0.78, 0.18), Color("1a1a22"), Vector3.ONE, Vector3.ZERO, false)
+			for x in [-0.48, 0.48]:
+				paint(r, Toys.box(Vector3(0.08, 0.7, 0.3)), Vector3(x, 0.35, 0.22), Color("2b2340"), Vector3.ONE, Vector3.ZERO, 0.85)
+			P.call(r, Toys.box(Vector3(0.36, 0.26, 0.03)), Vector3(0, 0.98, 0.13), Color("fff6e0"))   # music sheet
+			for k in 3:
+				P.call(r, Toys.box(Vector3(0.26, 0.015, 0.01)), Vector3(0, 0.92 + k * 0.06, 0.15), Color("2b2340"), Vector3.ONE, Vector3.ZERO, false)
+		"aquarium":   # a fish tank with fish, weeds and bubbles
+			P.call(r, Toys.box(Vector3(1.0, 0.5, 0.5)), Vector3(0, 0.25, 0), WOOD.darkened(0.2))
+			var glass := MeshInstance3D.new()   # see-through water (drawn last, so the fish show)
+			glass.mesh = Toys.box(Vector3(0.96, 0.62, 0.46))
+			var gm := StandardMaterial3D.new()
+			gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			gm.albedo_color = Color(0.45, 0.82, 1.0, 0.35)
+			gm.roughness = 0.1
+			glass.material_override = gm
+			glass.position = Vector3(0, 0.82, 0)
+			r.add_child(glass)
+			P.call(r, Toys.box(Vector3(1.0, 0.05, 0.5)), Vector3(0, 1.15, 0), WOOD.darkened(0.2))
+			P.call(r, Toys.box(Vector3(0.92, 0.08, 0.42)), Vector3(0, 0.55, 0), Color("f0d090"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 3:
+				P.call(r, Toys.cap(0.025, 0.3), Vector3(-0.35 + k * 0.08, 0.72, -0.1), Color("3f9a48"), Vector3.ONE, Vector3(0, 0, (k - 1) * 0.3), false)
+			for f in [[0.15, 0.86, Color("ff8a1f")], [-0.1, 0.98, Color("ffd23a")], [0.3, 1.02, Color("ff6fa8")]]:
+				P.call(r, Toys.sph(0.07), Vector3(f[0], f[1], 0.1), f[2], Vector3(1.4, 0.9, 0.6), Vector3.ZERO, false, 0.5)
+				P.call(r, Toys.cyl(0.0, 0.05, 0.08, 3), Vector3(f[0] - 0.11, f[1], 0.1), f[2], Vector3.ONE, Vector3(0, 0, PI / 2), false, 0.5)
+			for k in 4:
+				P.call(r, Toys.sph(0.025), Vector3(0.05 + (k % 2) * 0.03, 0.7 + k * 0.08, 0.15), Color.WHITE, Vector3.ONE, Vector3.ZERO, false, 0.8)
+		"trampoline":   # a round trampoline with springs
+			for k in 4:
+				var a := k * TAU / 4 + PI / 4
+				P.call(r, Toys.cyl(0.03, 0.03, 0.4, 6), Vector3(cos(a) * 0.42, 0.2, sin(a) * 0.42), METAL)
+			paint(r, Toys.cyl(0.52, 0.52, 0.08, 24), Vector3(0, 0.42, 0), Color("3f7fd9"))
+			P.call(r, Toys.cyl(0.42, 0.42, 0.02, 24), Vector3(0, 0.47, 0), Color("2b2340"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 8:
+				var a := k * TAU / 8
+				P.call(r, Toys.cyl(0.012, 0.012, 0.1, 4), Vector3(cos(a) * 0.46, 0.47, sin(a) * 0.46), Color("dfe2ea"), Vector3.ONE, Vector3(0, 0, PI / 2 + a), false)
+		"telescope":   # a telescope on a tripod, looking at the sky
+			for k in 3:
+				var a := k * TAU / 3
+				P.call(r, Toys.cyl(0.025, 0.03, 1.0, 6), Vector3(cos(a) * 0.16, 0.48, sin(a) * 0.16), DWOOD, Vector3.ONE, Vector3(sin(a) * 0.3, 0, -cos(a) * 0.3))
+			var tube := Toys.piv(r, Vector3(0, 1.02, 0))
+			tube.rotation = Vector3(-0.7, 0.4, 0)
+			paint(tube, Toys.cyl(0.11, 0.08, 0.9, 14), Vector3(0, 0.2, 0), Color("3f7fd9"))
+			P.call(tube, Toys.cyl(0.12, 0.12, 0.06, 14), Vector3(0, 0.62, 0), GOLD_C)
+			P.call(tube, Toys.cyl(0.1, 0.1, 0.02, 14), Vector3(0, 0.66, 0), Color("cfefff"), Vector3.ONE, Vector3.ZERO, false, 1.0)
+			P.call(tube, Toys.cyl(0.04, 0.04, 0.12, 8), Vector3(0, -0.28, 0), METAL)
+		"wonder_trophy":   # a little statue of Wonder King Krag on a rainbow stand
+			P.call(r, Toys.box(Vector3(0.7, 0.2, 0.7)), Vector3(0, 0.1, 0), Color("4a2c6e"))
+			for k in 5:
+				P.call(r, Toys.box(Vector3(0.72, 0.03, 0.72)), Vector3(0, 0.215 + k * 0.03, 0), Color.from_hsv(k / 5.0, 0.7, 1.0), Vector3.ONE, Vector3.ZERO, false, 0.5)
+			P.call(r, Toys.sph(0.34), Vector3(0, 0.72, -0.05), Color("8a5bc4"), Vector3(1, 0.9, 0.9))   # shell
+			for k in 5:
+				P.call(r, Toys.cyl(0.0, 0.05, 0.14, 6), Vector3((k - 2) * 0.12, 1.0, -0.12), Color("fff2dc"))
+			P.call(r, Toys.sph(0.2), Vector3(0, 1.08, 0.18), Color("f2c14e"))   # head
+			for sx in [-1, 1]:
+				P.call(r, Toys.cyl(0.0, 0.05, 0.16, 6), Vector3(sx * 0.13, 1.25, 0.12), Color("fff2dc"), Vector3.ONE, Vector3(0, 0, -sx * 0.4))
+				P.call(r, Toys.sph(0.035), Vector3(sx * 0.07, 1.12, 0.35), Color("1a1a22"))
+			for k in 6:   # rainbow hair
+				P.call(r, Toys.sph(0.07), Vector3((k - 2.5) * 0.07, 1.27, 0.06), Color.from_hsv(k / 6.0, 0.8, 1.0), Vector3.ONE, Vector3.ZERO, false, 0.8)
+			Toys.star_badge(r, Vector3(0, 0.5, 0.36), 0.1)
 		"bed_bunk":
 			for x in [-0.45, 0.45]:
 				for z in [-0.48, 1.08]:

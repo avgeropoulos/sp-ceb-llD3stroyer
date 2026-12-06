@@ -800,3 +800,17 @@ PICK YOUR PARTNER now has 2 rows of 8 (`Hud.PARTNER_COLS`). New lines in `Mons.O
   COMBO. Smashes rock doors.
 * **HUMMI / MELODEE / SYMPHONIA** (MUSIC): a singing puff. SONG NOTE waves through walls; SUPER: LULLABY (Zzz).
   Powers iron doors.
+
+### New funny scenes: DANCE PARTY and THE BIRTHDAY CAKE
+
+Two more scenes in `Cutscene.FUNNY` (they also show up in MOVIES):
+
+* **DANCE PARTY** (`_scene_dance`): the partner sings, everyone dances, and Krag Jr. sneaks in and can't help
+  dancing too. "N-no! I was... stretching!"
+* **THE BIRTHDAY CAKE** (`_scene_cake`): Blocky builds a surprise cake for Dennis... who dives right into it.
+
+### New furniture
+
+DECOR has 6 more (new items at the end of `Decor.ITEMS`, models in `decor.gd` `_furniture`, pictures from
+`tools/render_decor.gd` + `tools/sticker.py`): ARCADE MACHINE, PIANO, FISH TANK, TRAMPOLINE, TELESCOPE, and the
+WONDER KRAG TROPHY (beat Wonder King Krag first: `need: "wonder"`).
