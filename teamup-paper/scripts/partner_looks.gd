@@ -140,6 +140,14 @@ static func build(b: Node3D, p: Dictionary, line: String, stage: int, mega := fa
 			_dragon(b, p, stage)
 		"fairy":
 			_fairy(b, p, stage)
+		"poison":
+			_poison(b, p, stage)
+		"steel":
+			_steel(b, p, stage)
+		"fight":
+			_fight(b, p, stage)
+		"sound":
+			_sound(b, p, stage)
 	if mega:
 		_mega_extras(b, p, line)
 
@@ -683,6 +691,161 @@ static func _fairy(b: Node3D, p: Dictionary, st: int) -> void:
 		pt(head, Toys.cyl(0.18, 0.18, 0.03, 16), Vector3(0, 0.17, 0.0), AC, Vector3(1, 1, 1), Vector3(0.25, 0, 0))
 		gl(p, head, Toys.cyl(0.08, 0.08, 0.03, 5), Vector3(0, 0.25, 0.16), AC, Vector3.ONE, Vector3(PI / 2, 0, 0), 1.3)
 		eye_glow(p, head, 0.05, 0.2, 0.1, Color("fff38a"))
+
+
+## GLOOPLET / TOADZOO / VENOTOAD: a goo frog that grows a bubbling back and a crown of goo.
+static func _poison(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color(["c08ae8", "a45bd6", "7a2fb8"][st])
+	var BL := Color("e8ffb0")
+	var GOO := Color("9cff4a")
+	var ib: Array = base(b, p, [1.0, 1.2, 1.4][st], 0.32)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	pt(core, Toys.sph(0.32), Vector3.ZERO, C, Vector3(1.15, 0.8, 1.1))
+	pt(core, Toys.sph(0.24), Vector3(0, -0.07, 0.1), BL, Vector3(1.05, 0.6, 1.0), Vector3.ZERO, false)
+	for k in 3 + st * 2:   # goo spots on the back
+		var a := k * 2.1
+		gl(p, core, Toys.sph(0.05 + (k % 2) * 0.02), Vector3(sin(a) * 0.18, 0.2, -0.05 - cos(a) * 0.12), GOO, Vector3(1, 0.5, 1), Vector3.ZERO, 0.8)
+	if st >= 1:   # bubbles on the back
+		for k in st * 2:
+			gl(p, core, Toys.sph(0.06), Vector3((k % 2 * 2 - 1) * 0.12, 0.28 + k * 0.03, -0.12 - k * 0.04), GOO.lightened(0.3), Vector3.ONE, Vector3.ZERO, 1.0)
+	quad_legs(p, inner, C, 0.08, 0.2, 0.22, 0.16)
+	for s2 in ["backL", "backR"]:   # big froggy back feet
+		pt(p[s2], Toys.sph(0.09), Vector3(0, -0.24, 0.06), C.darkened(0.1), Vector3(1.4, 0.5, 1.8))
+	var tail := tail_at(p, core, Vector3(0, -0.05, -0.32))
+	pt(tail, Toys.sph(0.06), Vector3.ZERO, C)
+	var head := head_at(p, inner, Vector3(0, 0.5, 0.28))
+	pt(head, Toys.sph(0.26), Vector3.ZERO, C, Vector3(1.15, 0.8, 1.0))
+	pt(head, Toys.sph(0.17), Vector3(0, -0.1, 0.12), BL, Vector3(1.3, 0.5, 1.0), Vector3.ZERO, false)
+	pt(head, Toys.box(Vector3(0.26, 0.02, 0.02)), Vector3(0, -0.08, 0.24), DARK, Vector3.ONE, Vector3.ZERO, false)   # a wide grin
+	for sx in [-1, 1]:   # bulgy eyes on top
+		pt(head, Toys.sph(0.09), Vector3(sx * 0.12, 0.16, 0.06), C)
+	Toys.eyes(head, 0.17, 0.14, 0.12, 0.065)
+	if st == 2:   # a dripping crown of goo
+		for k in 5:
+			var a := (k - 2) * 0.35
+			gl(p, head, Toys.cyl(0.0, 0.045, 0.16, 6), Vector3(sin(a) * 0.15, 0.24, -0.04 + cos(a) * 0.02), GOO, Vector3.ONE, Vector3(0, 0, -a), 1.2)
+		eye_glow(p, head, 0.17, 0.15, 0.12, GOO)
+		aura(p, b, 0.5, 0.7, GOO, 6, 0.05)
+
+
+## CLANKIT / GEARHOG / IRONSPINE: a steel hedgehog with a back of shiny spikes (and gears later).
+static func _steel(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color(["b8c2d0", "8f9bb0", "6a7590"][st])
+	var BL := Color("f0e0c8")
+	var AC := Color(["e8eef8", "d0dcf0", "ffd23a"][st])
+	var ib: Array = base(b, p, [1.0, 1.2, 1.38][st], 0.36)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	pt(core, Toys.sph(0.3), Vector3.ZERO, C, Vector3(1.0, 0.9, 1.2))
+	pt(core, Toys.sph(0.2), Vector3(0, -0.1, 0.12), BL, Vector3(1.0, 0.7, 1.0), Vector3.ZERO, false)
+	var n := 7 + st * 4
+	for k in n:   # the spikes
+		var a := float(k) / n * PI - PI * 0.5
+		var row := k % 2
+		spike(core, Vector3(sin(a) * 0.24, 0.14 + cos(a) * 0.12 + row * 0.04, -0.06 - row * 0.12), 0.2 + st * 0.05, 0.05, AC if (k + st) % 3 == 0 else C.lightened(0.2), Vector3(-0.9 + row * 0.3, 0, -sin(a) * 1.0), 5)
+	if st >= 1:   # a gear on the back
+		var gear := Toys.piv(core, Vector3(0, 0.22, -0.26))
+		p["glow"].append(pt(gear, Toys.cyl(0.13, 0.13, 0.05, 10), Vector3.ZERO, AC, Vector3.ONE, Vector3(PI / 2 - 0.4, 0, 0)))
+		p["glow"].back().set_meta("base", Vector3.ONE)
+		for k in 8:
+			var a := k * TAU / 8
+			pt(gear, Toys.box(Vector3(0.05, 0.05, 0.05)), Vector3(cos(a) * 0.15, sin(a) * 0.15 * 0.92, -sin(a) * 0.06), AC)
+	quad_legs(p, inner, C.darkened(0.1), 0.08, 0.22, 0.17, 0.18, Color("ffffff"))
+	var tail := tail_at(p, core, Vector3(0, 0.0, -0.32))
+	spike(tail, Vector3(0, 0.02, -0.05), 0.14, 0.05, C, Vector3(-PI / 2, 0, 0))
+	var head := head_at(p, inner, Vector3(0, 0.56, 0.34))
+	pt(head, Toys.sph(0.23), Vector3.ZERO, C)
+	pt(head, Toys.sph(0.12), Vector3(0, -0.06, 0.17), BL, Vector3(1.0, 0.8, 1.2), Vector3.ZERO, false)
+	pt(head, Toys.sph(0.04), Vector3(0, -0.04, 0.3), DARK)   # nose
+	Toys.eyes(head, 0.05, 0.18, 0.1, 0.065, st == 2)
+	for k in 3 + st:   # head spikes
+		spike(head, Vector3((k - (2 + st) * 0.5) * 0.08, 0.17, -0.1), 0.16 + st * 0.04, 0.045, C.lightened(0.15), Vector3(-1.2, 0, -(k - (2 + st) * 0.5) * 0.3), 5)
+	if st == 2:
+		eye_glow(p, head, 0.05, 0.19, 0.1, Color("8adfff"))
+		aura(p, b, 0.6, 0.7, Color("dfe8ff"), 6, 0.05)
+
+
+## PUNCHKIN / BOXAROO / CHAMPAROO: a boxing kangaroo; the champ gets a belt and a cape.
+static func _fight(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color(["e8a870", "d88a50", "b8683a"][st])
+	var BL := Color("fbe3c4")
+	var GLOVE := Color(["e8413b", "e8413b", "ffd23a"][st])
+	var ib: Array = base(b, p, [0.84, 0.96, 1.08][st], 0.6)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	pt(core, Toys.sph(0.26), Vector3.ZERO, C, Vector3(1.0, 1.2, 0.95))
+	pt(core, Toys.sph(0.19), Vector3(0, -0.06, 0.1), BL, Vector3(0.95, 1.1, 0.7), Vector3.ZERO, false)
+	biped_limbs(p, inner, C, 0.4, 0.1, 0.32, Vector3(0.26, 0.78, 0.06), 0.06, 0.24)
+	for s2 in ["legL", "legR"]:   # boxing gloves
+		pt(p[s2], Toys.sph(0.11), Vector3(0, -0.24, 0.06), GLOVE, Vector3(1.0, 1.0, 1.15))
+		pt(p[s2], Toys.cyl(0.07, 0.07, 0.05, 10), Vector3(0, -0.14, 0.03), Color.WHITE)
+	for s2 in ["backL", "backR"]:   # long kangaroo feet
+		pt(p[s2], Toys.sph(0.1), Vector3(0, -0.3, 0.1), C.darkened(0.1), Vector3(0.9, 0.45, 2.0))
+	var tail := tail_at(p, core, Vector3(0, -0.24, -0.18))
+	pt(tail, Toys.cyl(0.035, 0.1, 0.55, 8), Vector3(0, -0.08, -0.22), C, Vector3.ONE, Vector3(-1.2, 0, 0))
+	if st >= 1:   # a sweatband / a champion belt
+		pt(core, Toys.cyl(0.27, 0.27, 0.08, 16), Vector3(0, -0.2, 0), Color("3a5bd9") if st == 1 else GOLD, Vector3(1, 1, 0.95))
+		if st == 2:
+			gl(p, core, Toys.cyl(0.08, 0.08, 0.03, 8), Vector3(0, -0.2, 0.26), Color("ff4f4f"), Vector3.ONE, Vector3(PI / 2, 0, 0), 1.0)
+			var cape := Toys.piv(core, Vector3(0, 0.28, -0.2))
+			pt(cape, Toys.box(Vector3(0.5, 0.6, 0.03)), Vector3(0, -0.3, -0.04), Color("d83a3a"), Vector3.ONE, Vector3(0.18, 0, 0))
+			aura(p, b, 0.9, 0.6, Color("ffb84a"), 6, 0.05)
+	var head := head_at(p, inner, Vector3(0, 1.04, 0.08))
+	pt(head, Toys.sph(0.21), Vector3.ZERO, C, Vector3(1.0, 1.0, 1.05))
+	pt(head, Toys.sph(0.12), Vector3(0, -0.06, 0.16), BL, Vector3(1.1, 0.8, 1.2), Vector3.ZERO, false)
+	pt(head, Toys.sph(0.035), Vector3(0, -0.02, 0.3), DARK)
+	Toys.eyes(head, 0.05, 0.17, 0.09, 0.06, st >= 1)
+	for sx in [-1, 1]:   # tall ears
+		var ep := Toys.piv(head, Vector3(sx * 0.1, 0.16, -0.04))
+		ep.rotation = Vector3(-0.2, 0, -sx * 0.25)
+		pt(ep, Toys.cap(0.06, 0.26), Vector3(0, 0.12, 0), C, Vector3(1, 1, 0.55))
+		pt(ep, Toys.cap(0.03, 0.2), Vector3(0, 0.12, 0.025), Color("ffb0a0"), Vector3(1, 1, 0.5), Vector3.ZERO, false)
+	if st >= 1:   # a headband
+		pt(head, Toys.cyl(0.215, 0.215, 0.05, 16), Vector3(0, 0.08, 0), Color("e8413b"), Vector3(1, 1, 1.05))
+	if st == 2:
+		eye_glow(p, head, 0.05, 0.18, 0.09, Color("ffd23a"))
+
+
+## HUMMI / MELODEE / SYMPHONIA: a round singing puff; notes float round it, the last one wears a conductor's coat.
+static func _sound(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color(["ffe3a0", "ffc860", "f2a93b"][st])
+	var BL := Color("fff6e0")
+	var NOTE := Color(["5a6fd6", "8a5bc4", "e0408a"][st])
+	var ib: Array = base(b, p, [1.0, 1.18, 1.36][st], 0.42)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	p["floaty"] = st >= 1
+	pt(core, Toys.sph(0.36), Vector3.ZERO, C, Vector3(1.0, 0.95, 1.0))
+	pt(core, Toys.sph(0.26), Vector3(0, -0.08, 0.14), BL, Vector3(1.0, 0.8, 0.8), Vector3.ZERO, false)
+	for k in 5:   # a fluffy tuft
+		var a := (k - 2) * 0.4
+		pt(core, Toys.sph(0.09), Vector3(sin(a) * 0.12, 0.35 + cos(a) * 0.03, 0.02), C.lightened(0.15))
+	var curl := Toys.piv(core, Vector3(0, 0.45, 0.06))   # the curl on top
+	pt(curl, Toys.cyl(0.05, 0.05, 0.04, 12), Vector3.ZERO, C.darkened(0.1), Vector3(1.4, 1, 1.4), Vector3(PI / 2, 0, 0))
+	quad_legs(p, inner, C, 0.08, 0.14, 0.15, 0.1)
+	for sx in [-1, 1]:   # little arms (legs of the pose)
+		var ap := Toys.piv(core, Vector3(sx * 0.33, 0.0, 0.04))
+		pt(ap, Toys.sph(0.08), Vector3(sx * 0.03, 0, 0), C.darkened(0.05), Vector3(1.2, 0.8, 0.8))
+	var tail := tail_at(p, core, Vector3(0, 0.0, -0.34))
+	pt(tail, Toys.sph(0.07), Vector3.ZERO, C.lightened(0.2))
+	var head := head_at(p, inner, Vector3(0, 0.5, 0.33))   # the face is on the front of the puff
+	Toys.eyes(head, 0.04, 0.03, 0.11, 0.07)
+	pt(head, Toys.sph(0.06), Vector3(0, -0.09, 0.03), Color("e0408a"), Vector3(1.2, 1.0, 0.5), Vector3.ZERO, false)   # singing mouth
+	for sx in [-1, 1]:
+		pt(head, Toys.sph(0.04), Vector3(sx * 0.17, -0.04, 0.0), Color("ff9ab0"), Vector3(1.3, 0.8, 0.4), Vector3.ZERO, false)
+	for k in st + 1:   # music notes floating round
+		var o := Toys.piv(b, Vector3(0, 0.6 + k * 0.15, 0))
+		p["orbit"].append(o)
+		var np := Vector3(cos(k * 2.1) * (0.55 + st * 0.08), 0, sin(k * 2.1) * (0.55 + st * 0.08))
+		gl(p, o, Toys.sph(0.06), np, NOTE, Vector3(1.2, 0.9, 0.6), Vector3.ZERO, 1.3)
+		pt(o, Toys.box(Vector3(0.02, 0.16, 0.02)), np + Vector3(0.06, 0.08, 0), NOTE, Vector3.ONE, Vector3.ZERO, false)
+	if st == 2:   # a conductor's coat tails and a bow tie
+		for sx in [-1, 1]:
+			pt(core, Toys.box(Vector3(0.12, 0.3, 0.03)), Vector3(sx * 0.1, -0.22, -0.3), DARK, Vector3.ONE, Vector3(0.3, 0, sx * 0.15))
+			pt(core, Toys.sph(0.06), Vector3(sx * 0.06, 0.08, 0.34), Color("e8413b"), Vector3(1.2, 0.8, 0.5))
+		eye_glow(p, head, 0.04, 0.04, 0.11, NOTE.lightened(0.3))
+		aura(p, b, 1.0, 0.5, Color("fff38a"), 5, 0.04)
 
 
 ## MEGA: gold armour, a crown of light, bigger and with a big aura (mega.gd turns it on).

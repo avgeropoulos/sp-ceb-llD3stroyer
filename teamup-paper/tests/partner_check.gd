@@ -43,8 +43,8 @@ func check(ok: bool, why: String) -> void:
 func _process(_dt: float) -> bool:
 	f += 1
 	if f == 5:
-		check(Mons.ORDER.size() == 12, "there should be 12 partner lines")
-		check(a.mon_xp.size() == 12, "every line should have XP")
+		check(Mons.ORDER.size() == 16, "there should be 16 partner lines")
+		check(a.mon_xp.size() == Mons.ORDER.size(), "every line should have XP")
 		a.slot_pick(1)
 		check(a.state == "partner", "a new file should open PICK YOUR PARTNER (got %s)" % a.state)
 		a.partner_from = ""   # straight into 1-1 (tests/home_check.gd covers the home)

@@ -998,6 +998,29 @@ def new_shots():
     p.done("shot_sparkle", border=1.5)
 
 
+def new_shots_2():
+    """Shots of the 4 newest partners: goo ball, steel spike, punch, music note."""
+    p = Pen(40, 40)
+    p.oval(20, 22, 13, 11, rgb("#a45bd6"))
+    p.oval(24, 18, 4, 3.5, rgb("#9cff4a"), ink=False)
+    p.oval(14, 26, 2.6, 2.4, rgb("#9cff4a"), ink=False)
+    p.done("shot_goo", border=1.5)
+    p = Pen(40, 40)
+    p.poly([(4, 20), (32, 15), (37, 20), (32, 25)], rgb("#dfe8ff"))
+    p.oval(7, 20, 4, 4, rgb("#8f9bb0"))
+    p.done("shot_spike", border=1.5)
+    p = Pen(40, 40)
+    p.oval(23, 20, 13, 12, rgb("#e8413b"))
+    p.oval(27, 14, 4, 3, rgb("#ff8a80"), ink=False)
+    p.rect(5, 13, 12, 27, rgb("#ffffff"))
+    p.done("shot_punch", border=1.5)
+    p = Pen(40, 40)
+    p.oval(15, 29, 8, 6, rgb("#8a5bc4"))
+    p.rect(20, 6, 24, 30, rgb("#8a5bc4"))
+    p.poly([(20, 6), (33, 11), (33, 17), (24, 13)], rgb("#8a5bc4"))
+    p.done("shot_note", border=1.5)
+
+
 def arrow():
     p = Pen(48, 16)
     p.line([(4, 8), (38, 8)], rgb("#7a4a22"), 2.4)
@@ -2140,7 +2163,7 @@ def main():
     krag_jr("kragjr_hurt", 0, hurt=True)
     bosses()
     # bits
-    shot_water(); shot_fire(); new_shots(); coin(); heart(); heart("heart_empty", "#5b4b63"); spark_shot(); arrow(); spikeball()
+    shot_water(); shot_fire(); new_shots(); new_shots_2(); coin(); heart(); heart("heart_empty", "#5b4b63"); spark_shot(); arrow(); spikeball()
     tree("tree_a"); tree("tree_b", "#3b9d52", "#62c76a"); tree("tree_c", "#7fbf3f", "#a7dc5c")
     bush(); flower("flower_pink", "#ff8fc0"); flower("flower_blue", "#7fb8ff"); flower("flower_white", "#ffffff")
     cloud(); flag(); dennis()

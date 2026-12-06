@@ -906,6 +906,21 @@ static func prop(kind: String, size: float) -> Node3D:
 				var a := k * TAU / 5
 				part(r, sph(0.07), Vector3(cos(a) * 0.12, 0.25 + sin(a) * 0.12, 0), Color("ff8fc8"), Vector3.ONE, Vector3.ZERO, false, 1.8)
 			part(r, sph(0.08), Vector3(0, 0.25, 0), Color.WHITE, Vector3.ONE, Vector3.ZERO, false, 2.0)
+		"shot_goo":
+			part(r, sph(0.19), Vector3(0, 0.24, 0), Color("a45bd6"), Vector3(1, 0.85, 1), Vector3.ZERO, false, 1.0)
+			part(r, sph(0.09), Vector3(0.05, 0.3, 0.1), Color("9cff4a"), Vector3.ONE, Vector3.ZERO, false, 1.4)
+			part(r, sph(0.05), Vector3(-0.08, 0.2, 0.12), Color("9cff4a"), Vector3.ONE, Vector3.ZERO, false, 1.4)
+		"shot_spike":
+			part(r, cyl(0.0, 0.07, 0.42, 6), Vector3(0, 0.25, 0), Color("dfe8ff"), Vector3.ONE, Vector3(0, 0, -PI / 2), false, 0.6)
+			part(r, sph(0.07), Vector3(-0.18, 0.25, 0), Color("8f9bb0"), Vector3.ONE, Vector3.ZERO, false)
+		"shot_punch":
+			part(r, sph(0.2), Vector3(0, 0.25, 0), Color("e8413b"), Vector3(1.1, 1, 1), Vector3.ZERO, false, 0.4)
+			part(r, cyl(0.12, 0.12, 0.08, 10), Vector3(-0.2, 0.25, 0), Color.WHITE, Vector3.ONE, Vector3(0, 0, PI / 2), false)
+			part(r, sph(0.09), Vector3(0.05, 0.36, 0.1), Color("ff7a70"), Vector3.ONE, Vector3.ZERO, false, 0.4)
+		"shot_note":
+			part(r, sph(0.1), Vector3(-0.04, 0.16, 0), Color("8a5bc4"), Vector3(1.3, 0.9, 0.7), Vector3.ZERO, false, 1.2)
+			part(r, box(Vector3(0.035, 0.3, 0.035)), Vector3(0.07, 0.3, 0), Color("8a5bc4"), Vector3.ONE, Vector3.ZERO, false, 1.2)
+			part(r, box(Vector3(0.12, 0.05, 0.035)), Vector3(0.12, 0.43, 0), Color("8a5bc4"), Vector3.ONE, Vector3(0, 0, -0.4), false, 1.2)
 		"spark":
 			part(r, sph(0.17), Vector3(0, 0.25, 0), Color("54c8ff"), Vector3.ONE, Vector3.ZERO, false, 2.0)
 			part(r, sph(0.09), Vector3(0, 0.25, 0.1), Color.WHITE, Vector3.ONE, Vector3.ZERO, false, 2.0)

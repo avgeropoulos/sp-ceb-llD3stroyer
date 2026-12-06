@@ -12,13 +12,15 @@ const RANGE := 16.0
 const HERO_WORD := {"rocco": "JUMP", "blocky": "BLOCK", "lucky": "LUCKY", "alix": "ARROW", "petal": "PETAL",
 	"spotty": "SPOTTY", "brawlo": "BRAWL", "kiko": "NINJA", "bolt": "ROBO"}
 const LINE_WORD := {"fire": "BLAZE", "water": "TSUNAMI", "grass": "BLOOM", "spark": "THUNDER", "rock": "QUAKE", "ghost": "SPOOK",
-	"bird": "TORNADO", "mind": "MIND-BLAST", "ice": "BLIZZARD", "bug": "SWARM", "dragon": "DRAGON-ROAR", "fairy": "SPARKLE"}
+	"bird": "TORNADO", "mind": "MIND-BLAST", "ice": "BLIZZARD", "bug": "SWARM", "dragon": "DRAGON-ROAR", "fairy": "SPARKLE",
+	"poison": "GOO", "steel": "STEEL", "fight": "KNOCKOUT", "sound": "SYMPHONY"}
 const SPECIAL := {"rocco+blocky+fire": "BLOCK-BUSTER BLAZE", "rocco+blocky+water": "SUPER SPLASH SQUAD",
 	"rocco+blocky+spark": "THUNDER TEAM SLAM", "rocco+blocky+grass": "BLOOMING BLOCK BASH",
 	"rocco+blocky+dragon": "DRAGON DOUBLE DASH"}
 const LINE_COLOR := {"fire": Color("ff6a2a"), "water": Color("3f9fe0"), "grass": Color("3cb878"), "spark": Color("ffd23a"),
 	"rock": Color("b08a60"), "ghost": Color("8a5bd8"), "bird": Color("7ad0ff"), "mind": Color("ff6fd8"), "ice": Color("9ff2ff"),
-	"bug": Color("9ccc3a"), "dragon": Color("6a5bff"), "fairy": Color("ffa8e0")}
+	"bug": Color("9ccc3a"), "dragon": Color("6a5bff"), "fairy": Color("ffa8e0"),
+	"poison": Color("b45bff"), "steel": Color("c8d4e8"), "fight": Color("ff5a4a"), "sound": Color("ffb84a")}
 
 var game
 var id_: Identity

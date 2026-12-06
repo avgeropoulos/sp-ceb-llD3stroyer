@@ -2008,7 +2008,8 @@ func _step(dt: float) -> void:
 		if Input.is_action_just_pressed("right"):
 			partner_sel = (partner_sel + 1) % n
 		if Input.is_action_just_pressed("up") or Input.is_action_just_pressed("down"):
-			partner_sel = (partner_sel + Hud.PARTNER_COLS) % n
+			partner_sel = (partner_sel + Hud.PARTNER_COLS) % (Hud.PARTNER_COLS * 2)
+			partner_sel = mini(partner_sel, n - 1)
 		if jump_pressed or action_pressed:
 			choose_partner(Mons.ORDER[partner_sel])
 		elif pause_pressed:
@@ -2919,6 +2920,18 @@ func _mon_attack(h: Hero, target: Foe) -> void:
 			for a in [-0.3, 0.0, 0.3]:
 				spawn_shot("sparkle", from, aim.rotated(Vector3.UP, a) * 12.0, h, dmg)
 			sfx("coin", -8)
+		"poison":   # a goo ball that bounces along
+			spawn_shot("goo", from, Vector3(aim.x, 0, aim.z).normalized() * 9.0 + Vector3(0, 4, 0), h, dmg)
+			sfx("stomp", -10)
+		"steel":   # a steel spike through a whole line of bad guys
+			spawn_shot("spike", from, aim * 17.0, h, dmg)
+			sfx("arrow", -4)
+		"fight":   # a short, super strong punch
+			spawn_shot("punch", from, aim * 14.0, h, dmg + 2)
+			sfx("bonk", -4)
+		"sound":   # a music note that waves through walls
+			spawn_shot("note", from, aim * 10.0, h, dmg)
+			sfx("coin", -10)
 		_:
 			spawn_shot("spark", from, aim * 13.0, h, dmg)
 			sfx("zap", -4)
@@ -3145,7 +3158,7 @@ func _thunderbolt() -> void:
 			for f in foes:
 				if is_instance_valid(f) and f.dying < 0 and f.position.distance_to(at) < 7.5:
 					f.hurt(power - (1 if f.is_boss else 0), self)
-		"rock", "ghost", "bird", "mind", "ice", "bug", "dragon", "fairy":
+		"rock", "ghost", "bird", "mind", "ice", "bug", "dragon", "fairy", "poison", "steel", "fight", "sound":
 			_new_super(m.line, at, power)
 		_:
 			sfx("thunder")
@@ -3163,7 +3176,8 @@ func _thunderbolt() -> void:
 
 ## The SUPERs of the newer partners (they reach all round, not just left and right).
 func _new_super(line: String, at: Vector3, power: int) -> void:
-	var reach := {"rock": 12.0, "ghost": 14.0, "bird": 9.0, "mind": 18.0, "ice": 12.0, "bug": 14.0, "dragon": 15.0, "fairy": 8.0}[line] as float
+	var reach := {"rock": 12.0, "ghost": 14.0, "bird": 9.0, "mind": 18.0, "ice": 12.0, "bug": 14.0, "dragon": 15.0, "fairy": 8.0,
+		"poison": 12.0, "steel": 13.0, "fight": 7.0, "sound": 16.0}[line] as float
 	match line:
 		"rock":
 			sfx("slam")
@@ -3191,6 +3205,23 @@ func _new_super(line: String, at: Vector3, power: int) -> void:
 				var p := at + Vector3(randf_range(-9, 9), 0, randf_range(-4, 4))
 				fx.bolt(p)
 				fx.burst(p + Vector3(0, 0.5, 0), Color("ff7a2a"), 10, 4)
+		"poison":
+			sfx("zap")
+			for i in 18:   # a big purple-green cloud
+				fx.burst(at + Vector3(randf_range(-reach, reach) * 0.6, randf_range(0.5, 3), randf_range(-reach, reach) * 0.6), Color("a45bd6") if i % 2 == 0 else Color("9cff4a"), 5, 1.5, 2, 1.6)
+		"steel":
+			sfx("arrow")
+			fx.ring(at, reach)
+			for i in 10:
+				fx.bolt(at + Vector3(randf_range(-reach, reach) * 0.6, 0, randf_range(-reach, reach) * 0.6))
+		"fight":
+			sfx("boss_hit")
+			fx.shake = 0.8
+			fx.text(at + Vector3(0, 2.6, 0.4), "POW! POW! POW!", Color("ffd23a"), 80, 1.4)
+		"sound":
+			sfx("heart")
+			fx.ring(at, reach * 0.5)
+			fx.text(at + Vector3(0, 2.6, 0.4), "LA LA LAAA...", Color("ffb84a"), 70, 1.6)
 		"fairy":
 			sfx("heart")
 			fx.ring(at, reach)
@@ -3215,7 +3246,17 @@ func _new_super(line: String, at: Vector3, power: int) -> void:
 			"bird":
 				if not f.is_boss:
 					f.vel += Vector3(0, 10, 0)
-		f.hurt(power - (1 if f.is_boss else 0), self)
+			"poison":
+				fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color("9cff4a"), 10, 3, 2)
+			"steel":
+				fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color("dfe8ff"), 12, 5)
+			"fight":
+				fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color("ffd23a"), 14, 6)
+				if not f.is_boss:
+					f.vel += Vector3(0, 7, 0)
+			"sound":
+				fx.text(f.position + Vector3(0, f.height + 0.6, 0), "Zzz", Color("cfe8ff"), 48, 1.6)
+		f.hurt(power + (1 if line == "fight" else 0) - (1 if f.is_boss else 0), self)
 
 
 # ------------------------------------------------------------------ the friend who follows
@@ -3342,10 +3383,11 @@ func _update_foes(dt: float) -> void:
 				hurt_hero(f.position)
 
 
-const FRIENDLY_SHOTS := ["spark", "water", "fireball", "rock", "shadow", "orb", "ice", "sparkle", "harrow"]
+const FRIENDLY_SHOTS := ["spark", "water", "fireball", "rock", "shadow", "orb", "ice", "sparkle", "harrow", "goo", "spike", "punch", "note"]
 ## Bosses' shots (they hurt you): fire breath, blue fire, magic and bones.
 const BOSS_SHOT_PICS := {"flame": "shot_fire", "blueflame": "shot_ice", "magic": "shot_orb", "bone": "shot_rock"}
-const NEW_SHOT_PICS := {"rock": "shot_rock", "shadow": "shot_shadow", "orb": "shot_orb", "ice": "shot_ice", "sparkle": "shot_sparkle"}
+const NEW_SHOT_PICS := {"rock": "shot_rock", "shadow": "shot_shadow", "orb": "shot_orb", "ice": "shot_ice", "sparkle": "shot_sparkle",
+	"goo": "shot_goo", "spike": "shot_spike", "punch": "shot_punch", "note": "shot_note"}
 
 
 ## A shot for the newer partners: a 3D toy in the toy look, else a paper picture.
@@ -3361,7 +3403,7 @@ func _shot_node(pic: String, pos: Vector3, size: float) -> Node3D:
 func spawn_shot(kind: String, pos: Vector3, v: Vector3, owner: Node3D, dmg: int = 1) -> void:
 	var size := {"spark": 0.55, "arrow": 0.32, "spikeball": 0.8, "water": 0.5, "fireball": 0.55,
 		"rock": 0.6, "shadow": 0.55, "orb": 0.55, "ice": 0.5, "sparkle": 0.5, "harrow": 0.32,
-		"flame": 0.7, "blueflame": 0.7, "magic": 0.6, "bone": 0.5}[kind] as float
+		"flame": 0.7, "blueflame": 0.7, "magic": 0.6, "bone": 0.5, "goo": 0.55, "spike": 0.5, "punch": 0.7, "note": 0.55}[kind] as float
 	var s: Node3D
 	if BOSS_SHOT_PICS.has(kind):
 		var pic: String = BOSS_SHOT_PICS[kind]
@@ -3384,7 +3426,7 @@ func spawn_shot(kind: String, pos: Vector3, v: Vector3, owner: Node3D, dmg: int 
 		else:
 			s.look_at(s.global_position - v, Vector3.UP)
 	var life := {"spikeball": 5.0, "fireball": 2.4, "rock": 2.6, "shadow": 1.6, "orb": 2.6, "ice": 1.0, "sparkle": 1.2,
-		"flame": 1.1, "blueflame": 1.1, "magic": 3.0, "bone": 2.4}.get(kind, 2.0) as float
+		"flame": 1.1, "blueflame": 1.1, "magic": 3.0, "bone": 2.4, "goo": 2.4, "spike": 1.1, "punch": 0.3, "note": 1.6}.get(kind, 2.0) as float
 	shots.append({"node": s, "vel": v, "kind": kind, "owner": owner, "life": life,
 		"bounces": 0, "dmg": dmg, "hit": []})
 
@@ -3450,7 +3492,16 @@ func _update_shots(dt: float) -> void:
 			if level.solid(floori(s.position.x), floori(s.position.y), floori(s.position.z)):
 				gone = true
 				fx.burst(s.position, Color("e05fb0"), 6, 2)
-		elif sh.kind == "fireball":   # bounces along the ground
+		elif sh.kind == "note":   # music notes wave up and down and float through walls
+			s.position += v * dt
+			s.position.y += cos(sh.life * 12.0) * 2.2 * dt
+		elif sh.kind == "punch":   # a quick punch: grows, then it's gone
+			s.position += v * dt
+			s.scale = Vector3.ONE * (0.8 + (0.3 - sh.life) * 2.0)
+			if level.solid(floori(s.position.x), floori(s.position.y), floori(s.position.z)):
+				gone = true
+				fx.burst(s.position, Color("ffd23a"), 6, 3)
+		elif sh.kind == "fireball" or sh.kind == "goo":   # bounces along the ground
 			v.y -= 24 * dt
 			var nxt: Vector3 = center + v * dt
 			var g := level.ground_below(nxt.x, nxt.z, center.y + 0.4)
@@ -3459,7 +3510,7 @@ func _update_shots(dt: float) -> void:
 				v.y = 6.5
 			if level.solid(floori(nxt.x + signf(v.x) * 0.3), floori(nxt.y), floori(nxt.z)):
 				gone = true
-				fx.burst(nxt, Color("ffb02e"), 6, 3)
+				fx.burst(nxt, Color("ffb02e") if sh.kind == "fireball" else Color("9cff4a"), 6, 3)
 				if sh.get("flower", false):
 					_burn(Vector3i(floori(nxt.x + signf(v.x) * 0.3), floori(nxt.y), floori(nxt.z)))
 			s.position = nxt
@@ -3478,12 +3529,12 @@ func _update_shots(dt: float) -> void:
 				for f in foes:
 					if is_instance_valid(f) and f.dying < 0 and absf(f.position.x - s.position.x) < f.hw + 0.35 \
 							and absf(f.position.z - s.position.z) < f.hw + 0.7 and s.position.y > f.position.y - 0.2 and s.position.y < f.position.y + f.height + 0.3:
-						if sh.kind == "ice":   # ice goes through: each bad guy is hit once
+						if sh.kind == "ice" or sh.kind == "spike":   # ice and steel spikes go through: each bad guy is hit once
 							if f in sh.hit:
 								continue
 							sh.hit.append(f)
 							f.hurt(int(sh.dmg) + (1 if sh.owner == leader() else 0), self)
-							fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color("bff4ff"), 8, 3)
+							fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color("bff4ff") if sh.kind == "ice" else Color("dfe8ff"), 8, 3)
 							continue
 						f.hurt(_shot_damage(sh, f), self)
 						gone = true

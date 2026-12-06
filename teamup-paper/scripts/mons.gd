@@ -1,10 +1,11 @@
 class_name Mons
 ## The partner lines (same names as the real Team Up!), how they level up and evolve.
 ## Our own designs: a water turtle, a grass dino, a fire lizard, the electric puffball,
-## and 8 newer lines (rock armadillo, sheet ghost, bird, psychic fox, ice seal, beetle,
-## little dragon, fairy bunny). Evolving takes a while: Lv 7 and Lv 14 (Sparky: Lv 10).
+## and 12 newer lines (rock armadillo, sheet ghost, bird, psychic fox, ice seal, beetle,
+## little dragon, fairy bunny, goo frog, steel hedgehog, boxing kangaroo, singing puff). Evolving takes a while: Lv 7 and Lv 14 (Sparky: Lv 10).
 
-const ORDER := ["water", "grass", "fire", "spark", "rock", "ghost", "bird", "mind", "ice", "bug", "dragon", "fairy"]
+const ORDER := ["water", "grass", "fire", "spark", "rock", "ghost", "bird", "mind", "ice", "bug", "dragon", "fairy",
+	"poison", "steel", "fight", "sound"]
 
 const LINES := {
 	"water": {"names": ["SPLASHY", "TIDAL", "HYDRO"], "type": "WATER", "color": Color("3f9fe0"),
@@ -55,6 +56,22 @@ const LINES := {
 		"action": "SPARKLE", "super": "HEAL BLOOM", "evolve": [7, 14],
 		"speed": [6.0, 6.2, 6.4], "jump": [13.4, 13.6, 13.8],
 		"about": "Pink bunny. Jumps high. SUPER: hurts bad guys and heals your hearts!"},
+	"poison": {"names": ["GLOOPLET", "TOADZOO", "VENOTOAD"], "type": "POISON", "color": Color("a45bd6"),
+		"action": "GOO BALL", "super": "TOXIC CLOUD", "evolve": [7, 14],
+		"speed": [5.6, 5.7, 5.8], "jump": [13.4, 13.6, 13.8],
+		"about": "Goo frog. Big froggy jumps. Goo balls bounce along. SUPER: a toxic cloud!"},
+	"steel": {"names": ["CLANKIT", "GEARHOG", "IRONSPINE"], "type": "STEEL", "color": Color("8f9bb0"),
+		"action": "STEEL SPIKE", "super": "SPIKE STORM", "evolve": [7, 14],
+		"speed": [6.2, 6.5, 6.8], "jump": [12.6, 12.7, 12.8],
+		"about": "Steel hedgehog. Spikes fly through a whole line of bad guys. SUPER: a storm of spikes!"},
+	"fight": {"names": ["PUNCHKIN", "BOXAROO", "CHAMPAROO"], "type": "FIGHTING", "color": Color("d84a4a"),
+		"action": "MEGA PUNCH", "super": "CHAMP COMBO", "evolve": [7, 14],
+		"speed": [6.0, 6.2, 6.4], "jump": [13.2, 13.4, 13.6],
+		"about": "Boxing kangaroo. Short, super strong punches. SUPER: a huge combo!"},
+	"sound": {"names": ["HUMMI", "MELODEE", "SYMPHONIA"], "type": "MUSIC", "color": Color("f2a93b"),
+		"action": "SONG NOTE", "super": "LULLABY", "evolve": [7, 14],
+		"speed": [5.8, 6.0, 6.2], "jump": [12.8, 13.0, 13.2],
+		"about": "Singing puff. Notes wave through walls. SUPER: a lullaby that sends bad guys to sleep!"},
 }
 
 const MAX_LEVEL := 20

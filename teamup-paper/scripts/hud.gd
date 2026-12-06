@@ -1583,12 +1583,12 @@ func _draw_slots() -> void:
 
 
 # ------------------------------------------------------------------ PICK YOUR PARTNER
-const PARTNER_COLS := 6      # PICK YOUR PARTNER: 2 rows of 6 cards
+const PARTNER_COLS := 8      # PICK YOUR PARTNER: 2 rows of 8 cards
 const PARTNER_GAP := 14.0
 
 
 func _card_size() -> Vector2:
-	var w := minf(200.0, (size.x - 60 - PARTNER_GAP * (PARTNER_COLS - 1)) / PARTNER_COLS)
+	var w := minf(190.0, (size.x - 60 - PARTNER_GAP * (PARTNER_COLS - 1)) / PARTNER_COLS)
 	var h := minf(230.0, (size.y - size.y * 0.17 - 150 - PARTNER_GAP) / 2.0)
 	return Vector2(w, h)
 

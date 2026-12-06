@@ -786,3 +786,17 @@ ARCADE now shows its 8 cards in two rows (`Hud.arcade_cols`, D-pad up/down moves
   get bigger (sometimes a whole row). Run to a green square!
 * **HOT BOMB** (`bomb`): pass the lit bomb by touching someone. Whoever holds it at BOOM is out; a new round
   starts until one is left.
+
+### 4 new partners (16 in all)
+
+PICK YOUR PARTNER now has 2 rows of 8 (`Hud.PARTNER_COLS`). New lines in `Mons.ORDER` / `Mons.LINES`, 3D looks in
+`partner_looks.gd` (`_poison`, `_steel`, `_fight`, `_sound`), pictures rendered with `tools/render_mons.gd` +
+`tools/sticker_mons.py`, shots `shot_goo`/`shot_spike`/`shot_punch`/`shot_note` (`gen_art.py` `new_shots_2`, `toys.gd`):
+
+* **GLOOPLET / TOADZOO / VENOTOAD** (POISON): a goo frog. GOO BALL bounces along; SUPER: TOXIC CLOUD. Melts ice doors.
+* **CLANKIT / GEARHOG / IRONSPINE** (STEEL): a steel hedgehog. STEEL SPIKE goes through a whole line; SUPER: SPIKE STORM.
+  Smashes rock doors.
+* **PUNCHKIN / BOXAROO / CHAMPAROO** (FIGHTING): a boxing kangaroo. MEGA PUNCH: short and super strong; SUPER: CHAMP
+  COMBO. Smashes rock doors.
+* **HUMMI / MELODEE / SYMPHONIA** (MUSIC): a singing puff. SONG NOTE waves through walls; SUPER: LULLABY (Zzz).
+  Powers iron doors.

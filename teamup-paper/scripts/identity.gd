@@ -28,7 +28,9 @@ const FACTS := {"grumbler": "Grumbles at breakfast. And lunch. And naps.", "buzz
 	"water": "Splashes everyone. On purpose.", "grass": "Gets taller when it's happy.", "fire": "Toasts marshmallows with its tail.",
 	"spark": "Makes your hair stand up when it's excited.", "rock": "Rocks to music. Rock music.", "ghost": "Says BOO and then giggles.",
 	"bird": "Sings at sunrise. Every. Single. Sunrise.", "mind": "Knows what you're thinking: snacks.", "ice": "Has never been warm and likes it.",
-	"bug": "Has 6 legs and still trips over.", "dragon": "Breathes tiny friendly flames.", "fairy": "Sprinkles glitter wherever it goes."}
+	"bug": "Has 6 legs and still trips over.", "dragon": "Breathes tiny friendly flames.", "fairy": "Sprinkles glitter wherever it goes.",
+	"poison": "Its goo smells like grape bubblegum.", "steel": "Squeaks a bit when it rains.",
+	"fight": "Does 100 push-ups before breakfast.", "sound": "Hums in its sleep. Loudly."}
 ## HOME LEVEL thresholds (home XP) and what each new level adds to the TEAM PLAZA.
 const HOME_XP := [0, 15, 40, 80, 130, 200, 300, 450]
 const UNLOCKS := ["", "QUEST BOARD", "TEAM STATUE", "FOUNTAIN", "TEAM HQ", "RAINBOW ARCH", "CRYSTAL TREE", "GOLDEN FLAGS"]

@@ -2,10 +2,10 @@ class_name TeamPower
 extends Node3D
 ## TEAM POWER spots: the signature of "Rocco & Blocky: TEAM UP!". Every open world has 5 puzzle
 ## spots that need ONE teammate's special power, plus a TEAM SHRINE that needs all three:
-##   MELT   an ICE door           -> a FIRE or DRAGON partner melts it (ACTION)
-##   SPARK  a dead IRON door      -> an ELECTRIC, PSYCHIC or GHOST partner powers it up
+##   MELT   an ICE door           -> a FIRE, DRAGON or POISON partner melts it (ACTION)
+##   SPARK  a dead IRON door      -> an ELECTRIC, PSYCHIC, GHOST or MUSIC partner powers it up
 ##   GROW   a seed by a tall rock -> a WATER, GRASS, FAIRY or BUG partner grows a beanstalk staircase
-##   SMASH  a cracked rock door   -> BLOCKY, ALIX, BRAWLO or a ROCK partner smashes it
+##   SMASH  a cracked rock door   -> BLOCKY, ALIX, BRAWLO or a ROCK, STEEL or FIGHTING partner smashes it
 ##   KICK   a wall-kick shaft     -> ROCCO kicks up between the walls
 ## A glowing pillar shows WHO you need (their face) and tells you to SWAP, or to bring that partner
 ## from home. Behind each one: a treasure chest (coins, TEAM CRYSTALS, a power-up).
@@ -18,8 +18,8 @@ const NAMES := {"melt": "MELT THE ICE", "spark": "POWER THE DOOR", "grow": "GROW
 const NEED_TEXT := {"melt": "FIRE power", "spark": "ELECTRIC power", "grow": "WATER or GRASS power", "smash": "STRONG ARM",
 	"kick": "ROCCO's wall kick"}
 ## Who can do it: partner lines (heroes.mon.line) or hero characters (Hero.who).
-const LINES := {"melt": ["fire", "dragon"], "spark": ["spark", "mind", "ghost"], "grow": ["water", "grass", "fairy", "bug"],
-	"smash": ["rock"], "kick": []}
+const LINES := {"melt": ["fire", "dragon", "poison"], "spark": ["spark", "mind", "ghost", "sound"], "grow": ["water", "grass", "fairy", "bug"],
+	"smash": ["rock", "steel", "fight"], "kick": []}
 const HEROES := {"melt": [], "spark": [], "grow": [], "smash": ["blocky", "alix", "brawlo"], "kick": ["rocco"]}
 const COLORS := {"melt": Color("ff6a2a"), "spark": Color("ffd23a"), "grow": Color("4cd06a"), "smash": Color("b08a60"),
 	"kick": Color("ff4a5a"), "shrine": Color("ff7ad9")}
