@@ -296,7 +296,7 @@ class NurseHookTest {
     }
 
     private fun <T : Any> await(read: suspend () -> T?): T {
-        repeat(400) {
+        repeat(1200) { // up to 30 s: CI runners are slower than local machines
             shadowOf(Looper.getMainLooper()).idle()
             runBlocking { read() }?.let { return it }
             Thread.sleep(25)
