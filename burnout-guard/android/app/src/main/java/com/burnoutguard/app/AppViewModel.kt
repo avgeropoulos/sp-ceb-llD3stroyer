@@ -559,7 +559,8 @@ class AppViewModel(
         }
     }
 
-    fun deleteAllData() {
+    /** Returns the delete's job, so callers (tests) can wait for every store to be cleared. */
+    fun deleteAllData(): kotlinx.coroutines.Job {
         if (AppEdition.isNurse) {
             // Each cancel on its own: one that fails (for example WorkManager not being
             // available) must not stop the others or the delete itself.
@@ -570,7 +571,7 @@ class AppViewModel(
                 { container.reminderScheduler.cancelGoodThingsReminder() },
             ).forEach { cancel -> runCatching(cancel) }
         }
-        viewModelScope.launch {
+        return viewModelScope.launch {
             // Every store is cleared even if another one fails; the error shows once.
             val steps = buildList<suspend () -> Unit> {
                 if (AppEdition.isNurse) {

@@ -285,7 +285,7 @@ class NurseHookTest {
         val tomorrow = tonight.copy(startDay = DayKey(java.time.LocalDate.now()).adding(1), caffeineReminder = true)
         // Other tests' view models may still be finishing a "delete all data" on the shared
         // stores. Run one here first and let it settle, so it can't wipe the save below.
-        viewModel.deleteAllData()
+        viewModel.deleteAllData().settle()
         try {
             await { if (runBlocking { repo.current() } == null) Unit else null }
         } catch (e: AssertionError) {
@@ -303,7 +303,7 @@ class NurseHookTest {
         val export = JSONObject(runBlocking { app.container.checkInRepository.exportJson(shiftSleep = repo.current()) })
         assertEquals("night", export.getJSONObject("shiftSleep").getString("kind"))
         assertEquals(30, export.getJSONObject("shiftSleep").getInt("commute"))
-        viewModel.deleteAllData()
+        viewModel.deleteAllData().settle()
         await { if (runBlocking { repo.current() } == null) Unit else null }
         assertFalse(runBlocking { app.container.checkInRepository.exportJson(shiftSleep = repo.current()) }.contains("shiftSleep"))
     }

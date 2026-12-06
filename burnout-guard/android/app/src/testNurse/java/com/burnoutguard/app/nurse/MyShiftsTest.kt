@@ -362,7 +362,7 @@ class MyShiftsTest {
         assertEquals(realToday.adding(2).toString(), shifts.getJSONObject(1).getString("date"))
         assertEquals("day", shifts.getJSONObject(1).getString("kind"))
         runBlocking { app.container.settingsRepository.setSnapshotSkipped(true) }
-        viewModel.deleteAllData()
+        viewModel.deleteAllData().settle()
         await { if (runBlocking { repo.current() }.isEmpty) Unit else null }
         assertFalse(runBlocking { app.container.checkInRepository.exportJson(myShifts = repo.current()) }.contains("myShifts"))
         // Delete also offers the free snapshot again.

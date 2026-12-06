@@ -406,7 +406,7 @@ class BurnoutMapTest {
         assertEquals(4, exported.getInt("daysPerWeek"))
         assertEquals(listOf("breaks", "shift"), exported.getJSONArray("workChanges").let { a -> (0 until a.length()).map { a.getString(it) } })
 
-        viewModel.deleteAllData()
+        viewModel.deleteAllData().settle()
         val cleared = await { repo.current().takeIf { it.isEmpty } }
         assertTrue(cleared.isEmpty)
         assertEquals(null, cleared.plan)

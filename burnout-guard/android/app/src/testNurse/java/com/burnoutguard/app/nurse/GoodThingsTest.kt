@@ -231,7 +231,7 @@ class GoodThingsTest {
         val tonight = entries.getJSONObject(1)
         assertEquals("2026-12-05", tonight.getString("date"))
         assertEquals("Busy night", tonight.getJSONArray("items").getJSONObject(0).getString("why"))
-        viewModel.deleteAllData()
+        viewModel.deleteAllData().settle()
         await { if (runBlocking { repo.current() }.isEmpty) Unit else null }
         assertFalse(runBlocking { app.container.checkInRepository.exportJson(goodThings = repo.current()) }.contains("threeGoodThings"))
     }

@@ -579,7 +579,7 @@ class NurseToolsTest {
         await { runBlocking { app.container.shiftRosterRepository.current() }.on(realToday.adding(1)) }
         assertTrue(runBlocking { app.container.shiftRosterRepository.current() }.on(longAgo) != null)
 
-        viewModel.deleteAllData()
+        viewModel.deleteAllData().settle()
         await { if (runBlocking { repo.current() }.isEmpty) Unit else null }
         val after = runBlocking { app.container.checkInRepository.exportJson(nurseTools = repo.current()) }
         for (key in listOf("paySettings", "credentials", "ceEntries", "hardShifts")) assertFalse(key, after.contains("\"$key\""))
