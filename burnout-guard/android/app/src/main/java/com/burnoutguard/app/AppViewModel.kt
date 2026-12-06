@@ -561,31 +561,41 @@ class AppViewModel(
 
     fun deleteAllData() {
         if (AppEdition.isNurse) {
-            PlannerReminder.entries.forEach(::cancelPlannerReminder)
-            cancelRosterReminders()
-            try {
-                container.reminderScheduler.cancelCredentialReminders()
-                container.reminderScheduler.cancelGoodThingsReminder()
-            } catch (_: IllegalStateException) {
-                // WorkManager isn't available (only in some test setups).
-            }
+            // Each cancel on its own: one that fails (for example WorkManager not being
+            // available) must not stop the others or the delete itself.
+            listOf(
+                { PlannerReminder.entries.forEach(::cancelPlannerReminder) },
+                { cancelRosterReminders() },
+                { container.reminderScheduler.cancelCredentialReminders() },
+                { container.reminderScheduler.cancelGoodThingsReminder() },
+            ).forEach { cancel -> runCatching(cancel) }
         }
         viewModelScope.launch {
-            try {
+            // Every store is cleared even if another one fails; the error shows once.
+            val steps = buildList<suspend () -> Unit> {
                 if (AppEdition.isNurse) {
-                    shiftRosterRepository.clear()
-                    goodThingsRepository.clear()
-                    nurseToolsRepository.clear()
+                    add { shiftRosterRepository.clear() }
+                    add { goodThingsRepository.clear() }
+                    add { nurseToolsRepository.clear() }
                     // The free snapshot can be offered again.
-                    settingsRepository.setSnapshotSkipped(false)
+                    add { settingsRepository.setSnapshotSkipped(false) }
                 }
-                shiftSleepRepository.clear()
-                nurseMapRepository.clear()
-                repository.deleteAll()
-                container.refreshWidget()
-            } catch (_: Exception) {
-                _errorMessage.value = container.string(R.string.error_delete)
+                add { shiftSleepRepository.clear() }
+                add { nurseMapRepository.clear() }
+                add { repository.deleteAll() }
+                add { container.refreshWidget() }
             }
+            var failed = false
+            for (step in steps) {
+                try {
+                    step()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    failed = true
+                }
+            }
+            if (failed) _errorMessage.value = container.string(R.string.error_delete)
         }
     }
 
