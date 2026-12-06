@@ -1,6 +1,8 @@
 config_version=5
 
 [application]
+
+config/project_settings_override="user://graphics.cfg"
 config/name="Team Up! Paper"
 config/version="0"
 run/main_scene="res://main.tscn"

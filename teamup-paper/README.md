@@ -233,6 +233,10 @@ that's the time to stomp them. They get faster below half health. Bosses' shots:
 `tools/gen_art.py` `bosses()`. Test: `tests/boss_check.gd [-- toy]` fights every world's boss (attacks happen, it
 takes damage, Dry Krag falls apart and comes back once, the flag comes down).
 
+**Dry Krag's corner bombs:** like King Krag's tail grab, Dry Krag can be grabbed by the tail, spun and thrown.
+His arena has **4 spike bombs, one in each corner** (`grab.gd` `_place_corner_bombs`); throw him into one and he
+loses a quarter of his health. Test: `tests/grab_check.gd` (`_dry_krag`).
+
 ## Day and night, weather and fireworks (`sky.gd`, `weather.gd`, `fireworks.gd`)
 
 * **Day and night**: at home a whole day takes 6 minutes. The sun crosses the sky, sunrise and sunset paint it
@@ -814,3 +818,19 @@ Two more scenes in `Cutscene.FUNNY` (they also show up in MOVIES):
 DECOR has 6 more (new items at the end of `Decor.ITEMS`, models in `decor.gd` `_furniture`, pictures from
 `tools/render_decor.gd` + `tools/sticker.py`): ARCADE MACHINE, PIANO, FISH TANK, TRAMPOLINE, TELESCOPE, and the
 WONDER KRAG TROPHY (beat Wonder King Krag first: `need: "wonder"`).
+
+### Crash guard (`scripts/crashguard.gd`)
+
+If the game ever closes by itself, it notices and helps the next time (on Android):
+
+* While you play, `user://running.json` says what's happening (state, world, the move going on). Going to the
+  background or quitting removes it, so if it's still there at the next start, the last run crashed.
+* Every error is kept in `user://errors.log` (a Godot `Logger` added with `OS.add_logger`).
+* The title shows a red **OOPS** card (where it happened + the last error; tap to hide). A photo of it says
+  what to fix.
+* **Two crashes in a row switch on SAFE GRAPHICS**: `user://graphics.cfg` (read at start through
+  `application/config/project_settings_override` in `project.godot`) picks the simpler OpenGL renderer
+  instead of Vulkan, which some phones' drivers crash with. The title's **GFX: FAST / SAFE** button (under
+  BUZZ) switches by hand; it takes effect after closing and opening the game.
+
+Test: `tests/crash_check.gd`.

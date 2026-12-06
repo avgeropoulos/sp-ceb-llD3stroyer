@@ -181,6 +181,7 @@ var voice_en := ""
 
 func _ready() -> void:
 	Boot.current = self
+	CrashGuard.start()
 	Look.load_choice()
 	_setup_input()
 	_setup_world()
@@ -1466,9 +1467,22 @@ func save_data(in_level := true) -> Dictionary:
 
 ## The app goes to the background (e.g. Android closes it to install an UPDATE): save first, so nothing is lost.
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED:
+		CrashGuard.hello(crash_where())
 	if what == NOTIFICATION_APPLICATION_PAUSED and slot > 0 and level != null:
 		if state == "play" or (state == "paused" and paused_from == "play"):
 			save_game(true)
+	# Going to the background or closing: not a crash (CrashGuard).
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_WM_GO_BACK_REQUEST and get_tree().quit_on_go_back:
+		CrashGuard.goodbye()
+
+
+## What's happening, for the OOPS card after a crash.
+func crash_where() -> String:
+	var w := state
+	if level and state in ["play", "paused", "intro", "clear"]:
+		w += " " + level.world
+	return (w + " / " + doing).strip_edges()
 
 
 func save_game(in_level := true) -> bool:
@@ -1873,6 +1887,8 @@ func start_game(n: int = 0) -> void:
 ## nothing can fly through a block; taps only count in the first step.
 func _process(delta: float) -> void:
 	_watch_lag(delta)
+	if CrashGuard.due(delta):
+		CrashGuard.alive(crash_where())
 	_gather_input()
 	var dt := minf(delta, 0.1)
 	if hitstop > 0:

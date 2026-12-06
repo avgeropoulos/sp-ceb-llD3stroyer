@@ -97,6 +97,16 @@ func _process(_dt: float) -> bool:
 				g.invincible = true
 				g.process_mode = Node.PROCESS_MODE_DISABLED
 				_king_krag()
+				g.process_mode = Node.PROCESS_MODE_INHERIT
+				Boot.level = "lava"
+				g.go("level", 0)
+				step = 3
+				f = 0
+		3:
+			if g.state == "play" and g.level.world == "lava" and g.grab != null and f > 3:
+				g.invincible = true
+				g.process_mode = Node.PROCESS_MODE_DISABLED
+				_dry_krag()
 				step = 2
 		2:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")
@@ -295,3 +305,44 @@ func _king_krag() -> void:
 	check(g.boss_done, "beating him should count as beating the castle boss")
 	frames(120)
 	check(g.open_play.flag != null, "the flag should come down")
+
+
+# ------------------------------------------------------------------ DRY KRAG: 4 corner bombs
+func _dry_krag() -> void:
+	step = 40
+	var b: Foe = g.boss
+	check(b != null and b.kind == "drykrag", "Lava Land's boss should be DRY KRAG")
+	if b == null:
+		return
+	check(g.grab.bombs.size() == 4, "DRY KRAG's arena should have 4 spike bombs (%d)" % g.grab.bombs.size())
+	var ar: Rect2 = g.level.arena
+	var mid := Vector3(ar.get_center().x + 0.5, float(g.level.arena_y) + 0.05, ar.get_center().y + 0.5)
+	for bm in g.grab.bombs:   # one in each corner: far from the middle in both directions
+		check(absf(bm.pos.x - mid.x) > ar.size.x * 0.3 and absf(bm.pos.z - mid.z) > ar.size.y * 0.3, "the bombs should be in the corners (%s)" % str(bm.pos))
+	g.gate_open = true
+	g.start_boss(b)
+	step = 41
+	var bp: Vector3 = g.grab.bombs[0].pos
+	var out := Vector3(bp.x - mid.x, 0, bp.z - mid.z).normalized()
+	var stand := Vector3(bp.x, mid.y, bp.z) - out * 7.5
+	b.grabbed = false
+	b.position = stand + out * 1.6 + Vector3(0, 0.05, 0)
+	b.vel = Vector3.ZERO
+	b.facing = out
+	b.state = "walk"
+	b.state_t = 0
+	place(stand, out)
+	check(g.grab.label() == "GRAB TAIL", "behind DRY KRAG, ACTION should say GRAB TAIL (got %s)" % g.grab.label())
+	g._action(L())
+	check(g.grab.tail == b, "ACTION should grab DRY KRAG's tail")
+	frames(30)
+	g.grab.ang = atan2(out.x, out.z)
+	g.grab.spin_w = 7.0
+	var hp0: int = b.hp
+	g.grab._release_tail(L())
+	for i in 120:
+		frames(1)
+		if g.grab.flung == null:
+			break
+	check(b.hp < hp0 or b.dying >= 0, "throwing DRY KRAG into a corner bomb should hurt him (hp %d -> %d)" % [hp0, b.hp])
+	check(g.grab.bombs[0].cool > 0, "the corner bomb should be used up")

@@ -10,7 +10,8 @@ extends Node3D
 ##   * TAIL SWING: get behind a walking Krag boss and press ACTION to grab his TAIL. Spin
 ##     him by turning the stick round and round (or tapping ACTION), then JUMP to let go.
 ##     KING KRAG's arena (Cloud Castle) has SPIKE BOMBS round the edge: throw him into one
-##     and he loses a third of his health (3 bombs beat him). Other Kraglings just get a
+##     and he loses a third of his health (3 bombs beat him). DRY KRAG's arena (Lava Land) has
+##     4 SPIKE BOMBS, one in each corner (a quarter of his bones each). Other Kraglings just get a
 ##     bonus bonk when they land.
 
 const GRABBABLE := ["grumbler", "bomber", "hopper", "mummy", "penguin", "scorpion", "spiky"]
@@ -55,6 +56,8 @@ func setup(g, lv: Level) -> void:
 	add_child(arrow)
 	if game.boss and is_instance_valid(game.boss) and game.boss.kind == "kingkrag":
 		_place_spike_bombs()
+	elif game.boss and is_instance_valid(game.boss) and game.boss.kind == "drykrag":
+		_place_corner_bombs()
 
 
 # ------------------------------------------------------------------ spike bombs
@@ -71,6 +74,21 @@ func _place_spike_bombs() -> void:
 		var n := level.prop("spikeball", p, 1.6)
 		if not (n is Sprite3D):
 			n.scale = Vector3.ONE * 2.2   # the toy spike ball is small: make the mine big
+		bombs.append({"pos": p, "node": n, "cool": 0.0})
+
+
+## DRY KRAG's arena: one big spike bomb in each of the 4 corners. Grab his tail, swing him
+## round and throw him into one: each bomb takes a quarter of his bones.
+func _place_corner_bombs() -> void:
+	var ar: Rect2 = level.arena
+	var y := float(level.arena_y)
+	var inset := 2.4
+	for c in [Vector2(ar.position.x + inset, ar.position.y + inset), Vector2(ar.end.x - inset + 0.6, ar.position.y + inset),
+			Vector2(ar.position.x + inset, ar.end.y - inset + 0.6), Vector2(ar.end.x - inset + 0.6, ar.end.y - inset + 0.6)]:
+		var p := Vector3(c.x, y, c.y)
+		var n := level.prop("spikeball", p, 1.8)
+		if not (n is Sprite3D):
+			n.scale = Vector3.ONE * 2.5
 		bombs.append({"pos": p, "node": n, "cool": 0.0})
 
 

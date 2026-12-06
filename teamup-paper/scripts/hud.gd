@@ -188,6 +188,14 @@ func _input(event: InputEvent) -> void:
 				if game.state == "title" and buzz_rect().grow(12).has_point(e.position):
 					set_haptics(not haptics)
 					return
+				if game.state == "title" and gfx_rect().grow(10).has_point(e.position):
+					CrashGuard.set_safe(not CrashGuard.is_safe())
+					gfx_toggled = not gfx_toggled
+					buzz(30)
+					return
+				if game.state == "title" and oops_showing() and oops_rect().has_point(e.position):
+					CrashGuard.dismissed = true
+					return
 				if game.state == "slots":
 					_slots_tap(e.position)
 					return
@@ -1344,6 +1352,8 @@ func _draw_title() -> void:
 	_draw_update()
 	_draw_look()
 	_draw_buzz()
+	_draw_gfx()
+	_draw_oops()
 	# TAP TO START breathes instead of blinking
 	var ps := 1.0 + 0.07 * sin(title_t * 4.0)
 	var pc := Vector2(s.x * 0.5, s.y * 0.9 - 16)
@@ -1386,6 +1396,51 @@ func _draw_buzz() -> void:
 	var r := buzz_rect()
 	card(r, Color("33b860") if haptics else Color(0.25, 0.27, 0.35, 0.85))
 	txt("BUZZ: " + ("ON" if haptics else "OFF"), Vector2(r.position.x, r.position.y + 40), 28, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 7)
+
+
+var gfx_toggled := false   # GFX changed now: say it needs a restart
+
+
+## GRAPHICS: FAST (Vulkan) or SAFE (simpler OpenGL, for phones whose drivers crash).
+## The choice is used the next time the game starts.
+func gfx_rect() -> Rect2:
+	return Rect2(size.x - 196, 92, 172, 58)
+
+
+func _draw_gfx() -> void:
+	var r := gfx_rect()
+	var safe := CrashGuard.is_safe()
+	card(r, Color("3a7bd5") if safe else Color(0.25, 0.27, 0.35, 0.85))
+	txt("GFX: " + ("SAFE" if safe else "FAST"), Vector2(r.position.x, r.position.y + 40), 28, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 7)
+	if gfx_toggled:
+		txt("CLOSE AND OPEN THE GAME", Vector2(r.position.x - 80, r.end.y + 24), 18, Color("ffd23a"), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 80, 5)
+
+
+## The game closed by itself last time: say so (tap to hide), with what was happening.
+func oops_showing() -> bool:
+	return CrashGuard.crashed_last and not CrashGuard.dismissed
+
+
+func oops_rect() -> Rect2:
+	var w := minf(680.0, size.x - 40.0)
+	return Rect2((size.x - w) * 0.5, size.y * 0.24 + 172, w, 128)
+
+
+func _draw_oops() -> void:
+	if not oops_showing():
+		return
+	var r := oops_rect()
+	card(r, Color(0.55, 0.12, 0.12, 0.92))
+	var x := r.position.x + 16
+	var w := r.size.x - 32
+	txt("OOPS! The game closed by itself last time.", Vector2(x, r.position.y + 30), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, w, 5)
+	var tip := "SAFE GRAPHICS is on now, to stop it happening again." if CrashGuard.safe_now else ("Crashed %d times in a row." % CrashGuard.crash_count if CrashGuard.crash_count > 1 else "Sorry! Your game was saved.")
+	txt(tip, Vector2(x, r.position.y + 56), 18, Color("ffd23a"), HORIZONTAL_ALIGNMENT_LEFT, w, 4)
+	txt(CrashGuard.last_where.left(90), Vector2(x, r.position.y + 78), 15, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT, w, 3)
+	if CrashGuard.last_errors.size() > 0:
+		var err := String(CrashGuard.last_errors[-1])
+		txt(err.left(95), Vector2(x, r.position.y + 97), 13, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT, w, 3)
+	txt("(tap to hide)", Vector2(x, r.position.y + 118), 13, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_RIGHT, w, 3)
 
 
 func set_haptics(on: bool) -> void:
