@@ -774,3 +774,15 @@ world (Poseidon flood + fireworks, or the boss fight) uses about 13-14 ms of scr
   * **SPIKE RAIN!**: spike balls drop near you for 6 s (`_wonder_step`).
   * **BOMB PARTY!**: three walking bombs join the fight.
   Test: `tests/wonder_check.gd`.
+
+### Party games in the ARCADE
+
+Three new Mario-Party-style games, each vs 3 Grumblers (last one standing wins, `tests/party_check.gd`). The
+ARCADE now shows its 8 cards in two rows (`Hud.arcade_cols`, D-pad up/down moves between rows).
+
+* **BUMPER BASH** (`bash`): a round floating platform. JUMP is a DASH: crash into the Grumblers to bump them off
+  the edge. Don't fall off yourself!
+* **CRUSH DODGE** (`crush`): a 5x5 floor. Squares flash red, then angry stone crushers slam down on them. Waves
+  get bigger (sometimes a whole row). Run to a green square!
+* **HOT BOMB** (`bomb`): pass the lit bomb by touching someone. Whoever holds it at BOOM is out; a new round
+  starts until one is left.

@@ -5,6 +5,9 @@ extends Node3D
 ##   COIN SCRAMBLE  grab the most coins in 30 s vs 3 Grumblers (stomp one to steal a coin)
 ##   PENGUIN RACE   race 3 penguins down an icy track, JUMP the hurdles
 ##   STAR CATCH     catch falling stars vs a Hopper in 30 s, dodge the spiky balls
+##   BUMPER BASH    party game: bump 3 Grumblers off a floating platform (JUMP = dash)
+##   CRUSH DODGE    party game: squares flash red, crushers slam down; last one standing
+##   HOT BOMB       party game: tag-pass the lit bomb; whoever holds it at BOOM is out
 ## Each game is built far away from the home world (ORIGIN) with its own little floor
 ## and its own simple movement, so it never touches the home's blocks or saves.
 ## The game (main.gd) calls step() every frame while state == "minigame" and the HUD
@@ -15,6 +18,9 @@ const GAMES := [
 	{"id": "coins", "name": "COIN SCRAMBLE", "vs": "vs 3 GRUMBLERS", "about": "Grab the most coins in 30 seconds! Stomp a Grumbler to steal one.", "color": Color("e0a800")},
 	{"id": "race", "name": "PENGUIN RACE", "vs": "vs 3 PENGUINS", "about": "Race down the ice! JUMP over the hurdles.", "color": Color("2c9ad8")},
 	{"id": "stars", "name": "STAR CATCH", "vs": "vs a HOPPER", "about": "Catch the falling stars! Dodge the spiky balls. Most stars in 30 seconds wins!", "color": Color("8a5bc4")},
+	{"id": "bash", "name": "BUMPER BASH", "vs": "vs 3 GRUMBLERS", "about": "Push the Grumblers off the platform! JUMP to dash into them. Don't fall off!", "color": Color("ff8a1a")},
+	{"id": "crush", "name": "CRUSH DODGE", "vs": "vs 3 GRUMBLERS", "about": "Red squares get CRUSHED! Run to a safe square. Last one standing wins!", "color": Color("5a6b8a")},
+	{"id": "bomb", "name": "HOT BOMB", "vs": "vs 3 GRUMBLERS", "about": "Touch someone to pass the bomb! Don't hold it when it goes BOOM!", "color": Color("d83a3a")},
 	{"id": "kart", "name": "RAINBOW ROAD", "vs": "vs 5 KARTS", "about": "A kart race in space! Steer, drift with JUMP, ACTION for items.", "color": Color("ff4fa8")},
 ]
 const PRIZE_WIN := 20
@@ -116,6 +122,12 @@ func start(g, which: String) -> void:
 			_race_build()
 		"stars":
 			_stars_build()
+		"bash":
+			_bash_build()
+		"crush":
+			_crush_build()
+		"bomb":
+			_bomb_build()
 	game.play_music("silly")
 	_place_camera(1.0)
 
@@ -139,6 +151,8 @@ func button_label() -> String:
 		if turn != "you":
 			return "WAIT"
 		return {"aim": "AIM!", "power": "ROLL!"}.get(bphase, "...")
+	if id == "bash":
+		return "DASH"
 	return "JUMP"
 
 
@@ -219,6 +233,63 @@ func _auto_input() -> Vector3:
 			if d.kind == "spike" and away.length() < 1.6 and d.pos.y < 4.0:
 				to += away.normalized() * 3.0
 		return Vector3(to.normalized().x, to.normalized().y, 0) if to.length() > 0.3 else Vector3.ZERO
+	if id == "bash":   # stay near the middle, dash into a Grumbler that's nearer the edge
+		var o := ORIGIN + Vector3(240, 0, 0)
+		var me := Vector2(p.x - o.x, p.z - o.z)
+		var to := -me
+		var dash := 0.0
+		var bd := 999.0
+		for who in _alive_list():
+			if who is String:
+				continue
+			var q: Vector3 = rivals[who].position
+			var d := Vector2(q.x - p.x, q.z - p.z)
+			if d.length() < bd and d.length() < 4.0:
+				bd = d.length()
+				to = d
+				if d.length() < 2.4 and Vector2(player.facing.x, player.facing.z).dot(d.normalized()) > 0.8:
+					dash = 1.0
+		if me.length() > BASH_R - 2.0:
+			to = -me
+			dash = 0.0
+		return Vector3(to.normalized().x, to.normalized().y, dash) if to.length() > 0.2 else Vector3.ZERO
+	if id == "crush":   # to the nearest square no crusher is coming for
+		var here := _cell_of(p)
+		var best := here
+		var bd := 999
+		for x in CRUSH_N:
+			for z in CRUSH_N:
+				var c := Vector2i(x, z)
+				var d: int = absi(c.x - here.x) + absi(c.y - here.y)
+				if _crush_safe(c) and d < bd:
+					bd = d
+					best = c
+		var tp := _cell_pos(best)
+		var to := Vector2(tp.x - p.x, tp.z - p.z)
+		return Vector3(to.normalized().x, to.normalized().y, 0) if to.length() > 0.15 else Vector3.ZERO
+	if id == "bomb":
+		var o := ORIGIN + Vector3(360, 0, 0)
+		if bomb_holder is String:   # chase the nearest Grumbler
+			var to := Vector2.ZERO
+			var bd := 999.0
+			for who in _alive_list():
+				if who is String:
+					continue
+				var q: Vector3 = rivals[who].position
+				var d := Vector2(q.x - p.x, q.z - p.z)
+				if d.length() < bd:
+					bd = d.length()
+					to = d
+			return Vector3(to.normalized().x, to.normalized().y, 0)
+		var hp := _who_node(bomb_holder).position
+		var away := Vector2(p.x - hp.x, p.z - hp.z).normalized()
+		var spot := Vector2(p.x - o.x, p.z - o.z) + away * 3.0
+		if spot.length() > BOMB_R - 1.2:   # run round the wall, not into it
+			var side := Vector2(-away.y, away.x)
+			if side.dot(-Vector2(p.x - o.x, p.z - o.z)) < 0:
+				side = -side
+			away = (side + away * 0.3 - Vector2(p.x - o.x, p.z - o.z).normalized() * 0.4).normalized()
+		return Vector3(away.x, away.y, 0)
 	if id == "race":
 		var o := ORIGIN + Vector3(120, 0, 0)
 		var jump := 0.0
@@ -292,6 +363,12 @@ func step(dt: float) -> void:
 			_race_step(dt)
 		"stars":
 			_stars_step(dt)
+		"bash":
+			_bash_step(dt)
+		"crush":
+			_crush_step(dt)
+		"bomb":
+			_bomb_step(dt)
 	_place_camera(1 - exp(-dt * 5))
 
 
@@ -969,6 +1046,16 @@ func draw(h) -> void:
 		"stars":
 			h.txt("YOU %d     HOPPER %d" % [counts["you"], counts[0]], Vector2(0, 96), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, s.x, 6)
 			h.txt("%d" % ceili(maxf(0, time_left)), Vector2(s.x - 160, 46), 40, Color("ffd23a") if time_left > 5 else Color("ff6b5a"), HORIZONTAL_ALIGNMENT_CENTER, 100, 8)
+		"bash", "crush", "bomb":
+			var line := ""
+			for who in ["you", 0, 1, 2]:
+				var nm := "YOU" if who is String else "GRUMBLER %d" % (who + 1)
+				line += ("      " if line != "" else "") + nm + (" OUT" if out.get(who, false) else (" (BOMB!)" if id == "bomb" and str(bomb_holder) == str(who) else ""))
+			h.txt(line, Vector2(0, 96), 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, s.x, 6)
+			if id == "bomb":
+				h.txt("ROUND %d" % round_n, Vector2(s.x - 360, 46), 34, Color("ff6b5a"), HORIZONTAL_ALIGNMENT_CENTER, 180, 8)
+			else:
+				h.txt("%d" % ceili(maxf(0, time_left)), Vector2(s.x - 160, 46), 40, Color("ffd23a") if time_left > 5 else Color("ff6b5a"), HORIZONTAL_ALIGNMENT_CENTER, 100, 8)
 		"race":
 			var o := ORIGIN + Vector3(120, 0, 0)
 			var prog := clampf(-(player.position.z - o.z) / TRACK_LEN, 0, 1)
@@ -990,7 +1077,9 @@ func draw(h) -> void:
 		if t > 1.2:
 			h.txt("Tap OK to go home", Vector2(0, s.y * 0.26 + 176), 24, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, s.x, 6)
 	elif id != "bowling" and phase == "play" and t < 4:
-		h.txt("Stick to move, JUMP to jump" + (" - stomp to steal!" if id == "coins" else (" - catch the stars!" if id == "stars" else " the hurdles!")), Vector2(0, 100), 24, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, s.x, 6)
+		h.txt({"coins": "Stick to move, JUMP to jump - stomp to steal!", "stars": "Stick to move, JUMP to jump - catch the stars!",
+			"race": "Stick to move, JUMP to jump the hurdles!", "bash": "Stick to move, DASH to bump them off!",
+			"crush": "Stick to move - get off the RED squares!", "bomb": "Stick to move - touch someone to pass the bomb!"}.get(id, ""), Vector2(0, 100), 24, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, s.x, 6)
 
 
 func _draw_bowling(h) -> void:
@@ -1169,3 +1258,586 @@ func _stars_step(dt: float) -> void:
 			_finish(1, "YOU WIN!" if mine > his else "A TIE! YOU BOTH WIN!", "You %d stars - Hopper %d" % [mine, his])
 		else:
 			_finish(2, "THE HOPPER WINS!", "You %d stars - Hopper %d. Try again!" % [mine, his])
+
+
+# ================================================================== PARTY GAMES (shared bits)
+## Everyone in a party game: "you" or a rival index. Out players drop away.
+const BASH_R := 7.0
+const BASH_TIME := 40.0
+const CRUSH_N := 5
+const CRUSH_CELL := 2.4
+const CRUSH_TIME := 35.0
+const BOMB_R := 7.5
+var out := {}                # who -> true when knocked out
+var out_order: Array = []    # who got out first ... last
+var vel := {}                # who -> Vector3 (rivals' own movement; yours is pvel)
+var dash_t := {}             # who -> dash time left
+var dash_cool := {}          # who -> seconds until the next dash
+var think_t := {}            # who -> the rival's next decision time
+var goal := {}               # who -> where the rival wants to go
+var crushers: Array = []     # {cells: [Vector2i], t, node, warn: [MeshInstance3D]}
+var crush_t := 0.0
+var crush_wave := 0
+var bomb_holder = "you"
+var bomb_node: Node3D
+var fuse := 0.0
+var pass_cool := 0.0
+var round_n := 0
+
+
+func _who_node(who) -> Node3D:
+	return player if who is String else rivals[who]
+
+
+func _alive_list() -> Array:
+	var l := []
+	for who in ["you", 0, 1, 2]:
+		if not out.get(who, false):
+			l.append(who)
+	return l
+
+
+func _party_reset(o: Vector3, r: float) -> void:
+	out = {}
+	out_order = []
+	vel = {}
+	dash_t = {}
+	dash_cool = {}
+	think_t = {}
+	goal = {}
+	for i in 3:
+		var a := TAU * (i + 1) / 4.0 + PI * 0.5
+		_rival("grumbler", o + Vector3(cos(a) * r * 0.55, 0, sin(a) * r * 0.55))
+	for who in [0, 1, 2]:
+		vel[who] = Vector3.ZERO
+		dash_t[who] = 0.0
+		dash_cool[who] = randf_range(0.5, 1.5)
+		think_t[who] = 0.0
+		goal[who] = rivals[who].position
+	dash_t["you"] = 0.0
+	dash_cool["you"] = 0.0
+	player.position = o + Vector3(0, 0, r * 0.55)
+	player.facing = Vector3(0, 0, -1)
+	pvel = Vector3.ZERO
+	p_floor = 0.0
+	phase = "count"
+	note = "READY..."
+	note_t = 2.0
+
+
+func _party_count(dt: float) -> bool:
+	if phase != "count":
+		return false
+	player.play("idle")
+	player.animate(dt)
+	for f in rivals:
+		f.animate(dt)
+	if t > 2.0:
+		phase = "play"
+		note = "GO!"
+		note_t = 0.8
+		game.sfx("item")
+	return true
+
+
+func _knock_out(who, why: String) -> void:
+	if out.get(who, false):
+		return
+	out[who] = true
+	out_order.append(who)
+	var n := _who_node(who)
+	game.fx.burst(n.position + Vector3(0, 1, 0), Color("ffd23a") if who is String else Color("c8a070"), 16, 5, 8)
+	if who is String:
+		game.sfx("hurt")
+		note = why
+		note_t = 1.4
+	else:
+		game.sfx("stomp", -4)
+		game.fx.text(n.position + Vector3(0, 2.2, 0), "OUT!", Color("ff6b5a"), 56)
+
+
+## The rivals' simple movement towards goal[who] (on a flat floor).
+func _rival_move(who: int, dt: float, speed: float) -> void:
+	var f: Foe = rivals[who]
+	var to := Vector3(goal[who].x - f.position.x, 0, goal[who].z - f.position.z)
+	var want := to.normalized() * speed if to.length() > 0.25 else Vector3.ZERO
+	if dash_t[who] > 0:
+		want = f.facing * 13.0
+	var v: Vector3 = vel[who]
+	v.x = move_toward(v.x, want.x, 30.0 * dt)
+	v.z = move_toward(v.z, want.z, 30.0 * dt)
+	vel[who] = v
+	f.position += Vector3(v.x, 0, v.z) * dt
+	if Vector2(v.x, v.z).length() > 0.4:
+		f.facing = Vector3(v.x, 0, v.z).normalized()
+		f.play("walk")
+	else:
+		f.play("idle")
+	f.animate(dt)
+
+
+## The game's end once only one is left (or the time ran out with several).
+func _party_result(game_name: String) -> void:
+	var left := _alive_list()
+	var you_in: bool = not out.get("you", false)
+	if you_in:
+		if left.size() == 1:
+			_finish(1, "YOU WIN!", "Last one standing in %s!" % game_name)
+		else:
+			_finish(1, "YOU MADE IT!", "You lasted to the end of %s!" % game_name)
+	else:
+		var place := 4 - out_order.find("you")
+		_finish(place, "OUT! %s PLACE" % ["", "1ST", "2ND", "3RD", "4TH"][clampi(place, 1, 4)], "So close! Try again!" if place == 2 else "The Grumblers win this time. Try again!")
+
+
+# ================================================================== BUMPER BASH
+## A round floating platform: bump the 3 Grumblers off! JUMP = a dash.
+func _bash_build() -> void:
+	var o := ORIGIN + Vector3(240, 0, 0)
+	var fl := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = BASH_R
+	cm.bottom_radius = BASH_R - 1.5
+	cm.height = 1.6
+	cm.radial_segments = 40
+	fl.mesh = cm
+	fl.material_override = _mat_tex("wool_red", 0.6, Color("ffb070"))
+	fl.position = o + Vector3(0, -0.8, 0)
+	arena.add_child(fl)
+	for i in 16:   # bumpers round the edge (just for looks: the edge is open)
+		var a := TAU * i / 16.0
+		var b := _box(Vector3(0.5, 0.25, 0.5), o + Vector3(cos(a) * (BASH_R - 0.25), 0.12, sin(a) * (BASH_R - 0.25)),
+			Toys.mat(Color("ff4fa8") if i % 2 == 0 else Color("ffd23a"), true, 0.3))
+		b.rotation.y = -a
+	for i in 6:   # little clouds far below
+		var a := TAU * i / 6.0 + 0.3
+		_box(Vector3(3.0, 0.8, 2.0), o + Vector3(cos(a) * (BASH_R + 4), -5.0, sin(a) * (BASH_R + 4)), Toys.mat(Color(1, 1, 1), true))
+	_label("BUMPER BASH", o + Vector3(0, 5.5, -BASH_R - 1), Color("ffd23a"), 96)
+	_party_reset(o, BASH_R)
+	time_left = BASH_TIME
+	cam_pos = o + Vector3(0, 13, 12)
+	cam_look = o + Vector3(0, 0.5, 0.5)
+
+
+func _bash_step(dt: float) -> void:
+	var o := ORIGIN + Vector3(240, 0, 0)
+	if _party_count(dt):
+		return
+	time_left -= dt
+	# you: walk, JUMP = dash
+	if not out.get("you", false):
+		dash_cool["you"] = maxf(0, dash_cool["you"] - dt)
+		dash_t["you"] = maxf(0, dash_t["you"] - dt)
+		var dir := Vector3(game.move_vec.x, 0, game.move_vec.y)
+		var dash_now: bool = game.jump_pressed or game.action_pressed
+		if autopilot or game.bot:
+			var ap := _auto_input()
+			dir = Vector3(ap.x, 0, ap.y)
+			dash_now = ap.z > 0
+		if dash_now and dash_cool["you"] <= 0:
+			dash_t["you"] = 0.25
+			dash_cool["you"] = 0.9
+			game.sfx("jump", -4)
+			player.squash = Vector2(1.25, 0.8)
+		var want := dir * 6.0
+		if dash_t["you"] > 0:
+			want = player.facing * 14.0
+		pvel.x = move_toward(pvel.x, want.x, 32.0 * dt)
+		pvel.z = move_toward(pvel.z, want.z, 32.0 * dt)
+		if dir.length() > 0.15 and dash_t["you"] <= 0:
+			player.facing = dir.normalized()
+		player.position += Vector3(pvel.x, 0, pvel.z) * dt
+		player.play("run" if Vector2(pvel.x, pvel.z).length() > 0.5 else "idle")
+		player.squash = Vector2.ONE.lerp(player.squash, exp(-dt * 10))
+		player.animate(dt)
+	# rivals: go for the nearest one (often you), dash when close, keep away from the edge
+	for who in [0, 1, 2]:
+		if out.get(who, false):
+			continue
+		var f: Foe = rivals[who]
+		dash_cool[who] = maxf(0, dash_cool[who] - dt)
+		dash_t[who] = maxf(0, dash_t[who] - dt)
+		think_t[who] -= dt
+		if think_t[who] <= 0:
+			think_t[who] = randf_range(0.3, 0.7)
+			var tgt = null
+			var bd := 999.0
+			for other in _alive_list():
+				if str(other) == str(who):
+					continue
+				var d: float = _who_node(other).position.distance_to(f.position) * (0.8 if other is String else 1.0)
+				if d < bd:
+					bd = d
+					tgt = other
+			if tgt != null:
+				goal[who] = _who_node(tgt).position
+				if bd < 2.6 and dash_cool[who] <= 0 and randf() < 0.6:
+					f.facing = Vector3(goal[who].x - f.position.x, 0, goal[who].z - f.position.z).normalized()
+					dash_t[who] = 0.22
+					dash_cool[who] = randf_range(1.2, 2.0)
+		var from_c := Vector2(f.position.x - o.x, f.position.z - o.z)
+		if from_c.length() > BASH_R - 1.6 and dash_t[who] <= 0:   # too near the edge: back to the middle
+			goal[who] = o
+		_rival_move(who, dt, 4.2)
+	# bumps: anyone touching pushes apart; a dasher pushes hard
+	var live := _alive_list()
+	for i in live.size():
+		for j in range(i + 1, live.size()):
+			var a = live[i]
+			var b = live[j]
+			var na := _who_node(a)
+			var nb := _who_node(b)
+			var d := Vector2(nb.position.x - na.position.x, nb.position.z - na.position.z)
+			if d.length() < 1.1 and d.length() > 0.001:
+				var n := d.normalized()
+				var push := 5.0 + (9.0 if dash_t[a] > 0 else 0.0)
+				var push_b := 5.0 + (9.0 if dash_t[b] > 0 else 0.0)
+				_shove(b, Vector3(n.x, 0, n.y) * push)
+				_shove(a, Vector3(-n.x, 0, -n.y) * push_b)
+				var sep := (1.1 - d.length()) * 0.5
+				nb.position += Vector3(n.x, 0, n.y) * sep
+				na.position -= Vector3(n.x, 0, n.y) * sep
+				if dash_t[a] > 0 or dash_t[b] > 0:
+					game.sfx("bonk", -6)
+					game.fx.burst((na.position + nb.position) * 0.5 + Vector3(0, 1, 0), Color.WHITE, 6, 4, 6)
+				dash_t[a] = 0.0
+				dash_t[b] = 0.0
+	# off the edge = falling = out
+	for who in ["you", 0, 1, 2]:
+		var n := _who_node(who)
+		if Vector2(n.position.x - o.x, n.position.z - o.z).length() > BASH_R:
+			if not out.get(who, false):
+				_knock_out(who, "YOU FELL OFF!")
+				if who is String:
+					pvel.y = 0
+				else:
+					vel[who] = Vector3(vel[who].x, 0, vel[who].z)
+			if n.position.y > -5:
+				var v: Vector3 = pvel if who is String else vel[who]
+				v.y -= Actor.GRAVITY * dt
+				n.position += Vector3(v.x * 0.5, v.y, v.z * 0.5) * dt
+				if who is String:
+					pvel = v
+					player.play("fall")
+					player.animate(dt)
+				else:
+					vel[who] = v
+			else:
+				n.visible = false
+	if out.get("you", false) or _alive_list().size() <= 1 or time_left <= 0:
+		if out.get("you", false) and player.position.y > -4.5:
+			return   # watch yourself fall first
+		_party_result("BUMPER BASH")
+
+
+func _shove(who, v: Vector3) -> void:
+	if who is String:
+		pvel += v
+	else:
+		vel[who] += v
+
+
+# ================================================================== CRUSH DODGE
+## A 5x5 floor; squares flash red, then a big crusher slams down. Don't get squashed!
+func _crush_o() -> Vector3:
+	return ORIGIN + Vector3(300, 0, 0)
+
+
+func _cell_pos(c: Vector2i) -> Vector3:
+	var h := (CRUSH_N - 1) * 0.5
+	return _crush_o() + Vector3((c.x - h) * CRUSH_CELL, 0, (c.y - h) * CRUSH_CELL)
+
+
+func _cell_of(p: Vector3) -> Vector2i:
+	var h := (CRUSH_N - 1) * 0.5
+	var o := _crush_o()
+	return Vector2i(clampi(roundi((p.x - o.x) / CRUSH_CELL + h), 0, CRUSH_N - 1), clampi(roundi((p.z - o.z) / CRUSH_CELL + h), 0, CRUSH_N - 1))
+
+
+func _crush_build() -> void:
+	var o := _crush_o()
+	for x in CRUSH_N:
+		for z in CRUSH_N:
+			var c := Vector2i(x, z)
+			_box(Vector3(CRUSH_CELL - 0.12, 0.4, CRUSH_CELL - 0.12), _cell_pos(c) + Vector3(0, -0.2, 0),
+				Toys.mat(Color("8fd16a") if (x + z) % 2 == 0 else Color("6fbf4a"), true))
+	var w := CRUSH_N * CRUSH_CELL
+	_box(Vector3(w + 1, 1.5, w + 1), o + Vector3(0, -1.2, 0), _mat_tex("stone", 0.8))
+	_label("CRUSH DODGE", o + Vector3(0, 7.5, -w * 0.5 - 1), Color("ffd23a"), 96)
+	_party_reset(o, w * 0.5)
+	crushers = []
+	crush_t = 1.0
+	crush_wave = 0
+	time_left = CRUSH_TIME
+	cam_pos = o + Vector3(0, 17, 10)
+	cam_look = o + Vector3(0, 0, 0.6)
+
+
+func _crush_safe(c: Vector2i) -> bool:
+	for cr in crushers:
+		if c in cr.cells:
+			return false
+	return true
+
+
+## A new wave: more squares as the game goes on (always leaving safe ones).
+func _crush_wave() -> void:
+	crush_wave += 1
+	var n := mini(4 + crush_wave * 2, CRUSH_N * CRUSH_N - 5)
+	var cells := []
+	var all := []
+	for x in CRUSH_N:
+		for z in CRUSH_N:
+			all.append(Vector2i(x, z))
+	all.shuffle()
+	# sometimes a whole row or column, so you have to run
+	if crush_wave % 3 == 0:
+		var k := randi() % CRUSH_N
+		for i in CRUSH_N:
+			cells.append(Vector2i(k, i) if randf() < 0.5 else Vector2i(i, k))
+	for c in all:
+		if cells.size() >= n:
+			break
+		if not (c in cells):
+			cells.append(c)
+	var warns := []
+	for c in cells:
+		var m := _box(Vector3(CRUSH_CELL - 0.2, 0.05, CRUSH_CELL - 0.2), _cell_pos(c) + Vector3(0, 0.03, 0), Toys.mat(Color("ff3b30"), false, 0.8))
+		warns.append(m)
+	var node := Node3D.new()
+	for c in cells:
+		var b := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(CRUSH_CELL - 0.15, 1.6, CRUSH_CELL - 0.15)
+		b.mesh = bm
+		b.material_override = _mat_tex("stone", 0.6, Color("9aa3b8"))
+		b.position = _cell_pos(c) - _crush_o()
+		node.add_child(b)
+		var face := Label3D.new()   # an angry face on each crusher
+		face.text = "> <"
+		face.font_size = 96
+		face.outline_size = 12
+		face.pixel_size = 0.01
+		face.modulate = Color(0.15, 0.1, 0.2)
+		face.position = b.position + Vector3(0, 0, CRUSH_CELL * 0.5 - 0.05)
+		node.add_child(face)
+	node.position = _crush_o() + Vector3(0, 7, 0)
+	node.visible = false
+	arena.add_child(node)
+	crushers.append({"cells": cells, "t": 0.0, "node": node, "warn": warns, "hit": false})
+	game.sfx("alert", -6)
+
+
+func _crush_step(dt: float) -> void:
+	if _party_count(dt):
+		return
+	time_left -= dt
+	crush_t -= dt
+	if crush_t <= 0 and crushers.is_empty():
+		_crush_wave()
+		crush_t = maxf(1.6, 3.0 - crush_wave * 0.12)
+	# crushers: warn 1.3 s, slam, wait, lift
+	var warn_time := maxf(0.9, 1.4 - crush_wave * 0.04)
+	for i in range(crushers.size() - 1, -1, -1):
+		var cr: Dictionary = crushers[i]
+		cr.t += dt
+		var node: Node3D = cr.node
+		for m in cr.warn:
+			m.visible = cr.t < warn_time and int(cr.t * 8) % 2 == 0 or cr.t >= warn_time
+		node.visible = cr.t > warn_time - 0.35   # it drops in at the last moment (so it never hides the floor)
+		if cr.t < warn_time:
+			node.position.y = lerpf(0.8, 7.0, (warn_time - cr.t) / 0.35)
+		else:
+			node.position.y = 0.8 if cr.t < warn_time + 0.9 else 0.8 + (cr.t - warn_time - 0.9) * 14.0
+			node.visible = node.position.y < 5.0
+			if not cr.hit:
+				cr.hit = true
+				game.sfx("slam", -2)
+				game.fx.shake = 0.25
+				for c in cr.cells:
+					game.fx.burst(_cell_pos(c) + Vector3(0, 0.3, 0), Color(0.75, 0.72, 0.65), 5, 3, 8)
+				for who in _alive_list():
+					if _who_node(who).position.y < 1.4 and _cell_of(_who_node(who).position) in cr.cells:
+						_knock_out(who, "SQUASHED!")
+						var n := _who_node(who)
+						n.scale = Vector3(1.3, 0.25, 1.3)
+		if cr.t > warn_time + 1.6:
+			for m in cr.warn:
+				m.queue_free()
+			node.queue_free()
+			crushers.remove_at(i)
+	# you
+	if not out.get("you", false):
+		_move_player(dt, 6.5, 45.0)
+		_keep_in_square(player)
+	# rivals: run to a safe square (they notice a bit late, and sometimes pick badly)
+	for who in [0, 1, 2]:
+		if out.get(who, false):
+			rivals[who].animate(dt)
+			continue
+		var f: Foe = rivals[who]
+		think_t[who] -= dt
+		if think_t[who] <= 0:
+			think_t[who] = randf_range(0.45, 0.9)
+			var here := _cell_of(f.position)
+			if _crush_safe(here) and randf() < 0.7:
+				goal[who] = _cell_pos(here) + Vector3(randf_range(-0.4, 0.4), 0, randf_range(-0.4, 0.4))
+			else:
+				var best := here
+				var bd := 999.0
+				for x in CRUSH_N:
+					for z in CRUSH_N:
+						var c := Vector2i(x, z)
+						var d := float(absi(c.x - here.x) + absi(c.y - here.y)) + randf() * 2.5
+						if (_crush_safe(c) or randf() < 0.12) and d < bd:
+							bd = d
+							best = c
+				goal[who] = _cell_pos(best)
+		_rival_move(who, dt, 4.6)
+		_keep_in_square(f)
+	if out.get("you", false) or _alive_list().size() <= 1 or time_left <= 0:
+		for cr in crushers:
+			for m in cr.warn:
+				m.queue_free()
+			cr.node.queue_free()
+		crushers.clear()
+		_party_result("CRUSH DODGE")
+
+
+func _keep_in_square(a: Node3D) -> void:
+	var o := _crush_o()
+	var h := CRUSH_N * CRUSH_CELL * 0.5 - 0.35
+	a.position.x = clampf(a.position.x, o.x - h, o.x + h)
+	a.position.z = clampf(a.position.z, o.z - h, o.z + h)
+
+
+# ================================================================== HOT BOMB
+## Pass the lit bomb by touching someone! Whoever holds it when it goes BOOM is out.
+func _bomb_build() -> void:
+	var o := ORIGIN + Vector3(360, 0, 0)
+	var fl := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = BOMB_R + 0.4
+	cm.bottom_radius = BOMB_R + 0.9
+	cm.height = 1.0
+	cm.radial_segments = 36
+	fl.mesh = cm
+	fl.material_override = _mat_tex("sand", 0.6, Color("ffe9b8"))
+	fl.position = o + Vector3(0, -0.5, 0)
+	arena.add_child(fl)
+	for i in 10:
+		var a := TAU * i / 10.0
+		_box(Vector3(0.5, 1.2, 0.5), o + Vector3(cos(a) * (BOMB_R + 0.4), 0.6, sin(a) * (BOMB_R + 0.4)), Toys.mat(Color("e8413b") if i % 2 == 0 else Color.WHITE, true))
+	_label("HOT BOMB", o + Vector3(0, 5.5, -BOMB_R - 1), Color("ff6b5a"), 96)
+	bomb_node = Node3D.new()
+	var ball := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.38
+	sm.height = 0.76
+	ball.mesh = sm
+	ball.material_override = Toys.mat(Color(0.12, 0.12, 0.16), true)
+	bomb_node.add_child(ball)
+	var cap := _box(Vector3(0.18, 0.18, 0.18), Vector3.ZERO, Toys.mat(Color("8a8a96"), true))
+	cap.reparent(bomb_node, false)
+	cap.position = Vector3(0, 0.4, 0)
+	var spark := MeshInstance3D.new()
+	var sp := SphereMesh.new()
+	sp.radius = 0.1
+	sp.height = 0.2
+	spark.mesh = sp
+	spark.material_override = Toys.mat(Color("ffd23a"), false, 3.0)
+	spark.position = Vector3(0, 0.56, 0)
+	spark.name = "spark"
+	bomb_node.add_child(spark)
+	arena.add_child(bomb_node)
+	_party_reset(o, BOMB_R)
+	round_n = 0
+	_bomb_round()
+	cam_pos = o + Vector3(0, 13, 12)
+	cam_look = o + Vector3(0, 0.5, 0.5)
+
+
+func _bomb_round() -> void:
+	round_n += 1
+	var live := _alive_list()
+	bomb_holder = live[randi() % live.size()] if round_n > 1 else 0
+	fuse = randf_range(9.0, 13.0)
+	pass_cool = 1.0
+
+
+func _bomb_step(dt: float) -> void:
+	var o := ORIGIN + Vector3(360, 0, 0)
+	var holder := _who_node(bomb_holder)
+	bomb_node.position = holder.position + Vector3(0, 2.3 + sin(t * 10) * 0.08, 0)
+	var spark: Node3D = bomb_node.get_node("spark")
+	spark.scale = Vector3.ONE * (0.7 + randf() * 0.8)
+	if _party_count(dt):
+		return
+	fuse -= dt
+	pass_cool = maxf(0, pass_cool - dt)
+	bomb_node.scale = Vector3.ONE * (1.0 + (0.25 * absf(sin(t * 14)) if fuse < 3 else 0.0))
+	# you
+	if not out.get("you", false):
+		_move_player(dt, 6.8 if bomb_holder is String else 6.2, 45.0)
+		_keep_in_ring_r(player, o, BOMB_R)
+	# rivals: the holder chases the nearest one, the others run away from the bomb
+	for who in [0, 1, 2]:
+		if out.get(who, false):
+			continue
+		var f: Foe = rivals[who]
+		think_t[who] -= dt
+		if think_t[who] <= 0:
+			think_t[who] = randf_range(0.2, 0.5)
+			if str(bomb_holder) == str(who):
+				var bd := 999.0
+				for other in _alive_list():
+					if str(other) == str(who):
+						continue
+					var d := _who_node(other).position.distance_to(f.position)
+					if d < bd:
+						bd = d
+						goal[who] = _who_node(other).position
+			else:
+				var away := f.position - holder.position
+				away.y = 0
+				var spot := f.position + away.normalized() * 4.0
+				var from_c := Vector3(spot.x - o.x, 0, spot.z - o.z)
+				if from_c.length() > BOMB_R - 1.0:   # don't get stuck on the wall: run round it
+					var side := Vector3(-away.z, 0, away.x).normalized()
+					spot = f.position + side * 4.0 - from_c.normalized() * 1.5
+				goal[who] = spot
+		_rival_move(who, dt, 5.6 if str(bomb_holder) == str(who) else 4.6)
+		_keep_in_ring_r(f, o, BOMB_R)
+	# passing the bomb by touching
+	if pass_cool <= 0:
+		for who in _alive_list():
+			if str(who) == str(bomb_holder):
+				continue
+			var n := _who_node(who)
+			if Vector2(n.position.x - holder.position.x, n.position.z - holder.position.z).length() < 1.0:
+				bomb_holder = who
+				pass_cool = 0.8
+				game.sfx("swap", -4)
+				game.fx.text(n.position + Vector3(0, 2.8, 0), "YOU HAVE IT!" if who is String else "PASSED!", Color("ff6b5a"), 48)
+				break
+	if fuse <= 0:
+		game.sfx("boss_down")
+		game.fx.burst(bomb_node.position, Color("ff8a1a"), 40, 9, 6, 1.6)
+		game.fx.burst(bomb_node.position, Color(0.25, 0.25, 0.28), 20, 5, 4, 1.4)
+		_knock_out(bomb_holder, "BOOM! YOU'RE OUT!")
+		_who_node(bomb_holder).visible = false
+		if out.get("you", false) or _alive_list().size() <= 1:
+			bomb_node.visible = false
+			_party_result("HOT BOMB")
+			return
+		note = "ROUND %d!" % (round_n + 1)
+		note_t = 1.2
+		_bomb_round()
+
+
+func _keep_in_ring_r(a: Node3D, o: Vector3, r: float) -> void:
+	var d := Vector2(a.position.x - o.x, a.position.z - o.z)
+	if d.length() > r - 0.4:
+		d = d.normalized() * (r - 0.4)
+		a.position.x = o.x + d.x
+		a.position.z = o.z + d.y

@@ -1954,6 +1954,11 @@ func _step(dt: float) -> void:
 			arcade_sel = (arcade_sel + na - 1) % na
 		if Input.is_action_just_pressed("right"):
 			arcade_sel = (arcade_sel + 1) % na
+		var cols := Hud.arcade_cols()
+		if Input.is_action_just_pressed("down") and arcade_sel + cols < na:
+			arcade_sel += cols
+		if Input.is_action_just_pressed("up") and arcade_sel - cols >= 0:
+			arcade_sel -= cols
 		if jump_pressed or action_pressed:
 			start_minigame(MiniGames.GAMES[arcade_sel].id)
 		elif pause_pressed:

@@ -1732,13 +1732,23 @@ func _draw_movies() -> void:
 
 
 # ------------------------------------------------------------------ the ARCADE menu
+## The game cards: one row of up to 5, else two rows.
+static func arcade_cols() -> int:
+	var n := MiniGames.GAMES.size()
+	return n if n <= 5 else ceili(n / 2.0)
+
+
 func arcade_rect(i: int) -> Rect2:
 	var n := MiniGames.GAMES.size()
-	var gap := 30.0
-	var w := minf(330.0, (size.x - 80 - gap * (n - 1)) / n)
-	var h := minf(330.0, size.y * 0.5)
-	var x0 := (size.x - (w * n + gap * (n - 1))) * 0.5
-	return Rect2(x0 + i * (w + gap), size.y * 0.24, w, h)
+	var cols := arcade_cols()
+	var rows := ceili(float(n) / cols)
+	var gap := 30.0 if rows == 1 else 22.0
+	var w := minf(330.0, (size.x - 80 - gap * (cols - 1)) / cols)
+	var h := minf(330.0, size.y * 0.5) if rows == 1 else minf(300.0, size.y * 0.3)
+	var row := i / cols
+	var in_row := mini(cols, n - row * cols)   # the last row is centred
+	var x0 := (size.x - (w * in_row + gap * (in_row - 1))) * 0.5
+	return Rect2(x0 + (i % cols) * (w + gap), (size.y * 0.24 if rows == 1 else size.y * 0.19) + row * (h + gap), w, h)
 
 
 func arcade_back_rect() -> Rect2:
@@ -1775,13 +1785,28 @@ func _draw_arcade() -> void:
 		var r := arcade_rect(i)
 		var sel: bool = game.arcade_sel == i
 		paper_card(r, gm.color, 64, sel, Color(0.97, 0.94, 0.86))
-		txt(gm.name, Vector2(r.position.x, r.position.y + 44), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 7)
-		_game_icon(gm.id, r.position + Vector2(r.size.x * 0.5, 140))
-		txt(gm.vs, Vector2(r.position.x, r.position.y + 254), 24, Color(0.35, 0.15, 0.2), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 0)
+		txt(gm.name, Vector2(r.position.x, r.position.y + 44), 30 if r.size.x > 240 else 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 7)
+		var k := clampf((r.size.y - 110.0) / 220.0, 0.5, 1.0)   # smaller cards: smaller pictures
+		var ic := r.position + Vector2(r.size.x * 0.5, 64 + (r.size.y - 140) * 0.45)
+		draw_set_transform(ic * (1.0 - k), 0, Vector2(k, k))
+		_game_icon(gm.id, ic)
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+		txt(gm.vs, Vector2(r.position.x, r.end.y - 56), 24, Color(0.35, 0.15, 0.2), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 0)
 		txt("WIN: +%d coins" % MiniGames.PRIZE_WIN, Vector2(r.position.x, r.end.y - 22), 22, Color(0.55, 0.4, 0.05), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 0)
 	var g: Dictionary = MiniGames.GAMES[game.arcade_sel]
-	txt(g.about, Vector2(0, arcade_rect(0).end.y + 56), 28, Color("fff2a8"), HORIZONTAL_ALIGNMENT_CENTER, s.x, 7)
-	txt("Tap a game twice to play!", Vector2(0, arcade_rect(0).end.y + 98), 24, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, s.x, 6)
+	var bottom := arcade_rect(MiniGames.GAMES.size() - 1).end.y
+	txt(g.about, Vector2(0, bottom + 50), 28, Color("fff2a8"), HORIZONTAL_ALIGNMENT_CENTER, s.x, 7)
+	txt("Tap a game twice to play!", Vector2(0, bottom + 90), 24, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, s.x, 6)
+
+
+func _grumbler_dot(p: Vector2, _tilt: float) -> void:
+	_ellipse(p, 18, 15, Color("a86a3c"))
+	draw_rect(Rect2(p + Vector2(-14, 10), Vector2(10, 6)), Color(0.25, 0.15, 0.1))
+	draw_rect(Rect2(p + Vector2(4, 10), Vector2(10, 6)), Color(0.25, 0.15, 0.1))
+	draw_circle(p + Vector2(-6, -3), 4, Color.WHITE)
+	draw_circle(p + Vector2(6, -3), 4, Color.WHITE)
+	draw_circle(p + Vector2(-6, -2), 2, Color.BLACK)
+	draw_circle(p + Vector2(6, -2), 2, Color.BLACK)
 
 
 ## A little picture for each game's card (drawn, no image files needed).
@@ -1822,6 +1847,29 @@ func _game_icon(id: String, c: Vector2) -> void:
 			for j in 8:
 				var a := j * TAU / 8
 				draw_line(c + Vector2(40, 46) + Vector2(cos(a), sin(a)) * 14, c + Vector2(40, 46) + Vector2(cos(a), sin(a)) * 24, Color("dfe2ea"), 4)
+		"bash":   # a round platform, two Grumblers bumping, one flying off
+			_ellipse(c + Vector2(0, 30), 90, 30, Color("ffb070"))
+			for g in [[Vector2(-30, 6), 0.0], [Vector2(26, 4), 0.0], [Vector2(80, -42), 0.6]]:
+				_grumbler_dot(c + g[0], g[1])
+			draw_line(c + Vector2(44, -6), c + Vector2(66, -30), Color.WHITE, 4)
+			draw_line(c + Vector2(50, 4), c + Vector2(78, -18), Color.WHITE, 4)
+		"crush":   # a crusher over a red square
+			for x in 3:
+				draw_rect(Rect2(c + Vector2(-75 + x * 50, 28), Vector2(46, 26)), Color("ff3b30") if x == 1 else Color("8fd16a"))
+			draw_rect(Rect2(c + Vector2(-26, -58), Vector2(52, 62)), Color("9aa3b8"))
+			draw_rect(Rect2(c + Vector2(-26, -58), Vector2(52, 62)), Color(0.2, 0.2, 0.3), false, 3.0)
+			draw_line(c + Vector2(-16, -34), c + Vector2(-4, -28), Color(0.15, 0.1, 0.2), 4)
+			draw_line(c + Vector2(16, -34), c + Vector2(4, -28), Color(0.15, 0.1, 0.2), 4)
+			draw_line(c + Vector2(-12, -12), c + Vector2(12, -12), Color(0.15, 0.1, 0.2), 4)
+			_grumbler_dot(c + Vector2(-60, 14), 0.0)
+		"bomb":   # a lit bomb
+			draw_circle(c + Vector2(0, 8), 40, Color(0.12, 0.12, 0.16))
+			draw_circle(c + Vector2(-13, -6), 10, Color(1, 1, 1, 0.35))
+			draw_rect(Rect2(c + Vector2(-8, -42), Vector2(16, 12)), Color("8a8a96"))
+			draw_line(c + Vector2(0, -42), c + Vector2(18, -62), Color("c8a070"), 4)
+			for j in 6:
+				var a := j * TAU / 6 + title_t * 6
+				draw_line(c + Vector2(20, -64), c + Vector2(20, -64) + Vector2(cos(a), sin(a)) * 12, Color("ffd23a"), 3)
 		"kart":
 			for k in 7:   # a little rainbow road
 				var col := Color.from_hsv(k / 7.0, 0.75, 1.0)
