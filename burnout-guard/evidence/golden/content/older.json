@@ -114,7 +114,7 @@
  },
  "edition": "general",
  "evidence": {
-  "checkedOn": "2026-12-05",
+  "checkedOn": "2026-12-06",
   "entries": [
    {
     "causal": false,
@@ -1076,6 +1076,25 @@
     "topic": "shifts",
     "url": "https://pubmed.ncbi.nlm.nih.gov/36429761/",
     "wording": "In a study of 30 nurses, a longer break after a run of night shifts (55 hours instead of 31) went with less exhaustion and distress."
+   },
+   {
+    "causal": false,
+    "citation": "Samai K, Bonamer J, Ziegler S, King TS. Impact of \"The Pause\" on the Code Blue Team and Exploration of Witnessing Death. Am J Crit Care. 2025;34(5):346-353. doi:10.4037/ajcc2025556",
+    "design": "Before-and-after surveys with interviews",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "Described as helpful; measured change not clear",
+    "id": "the-pause-code-blue",
+    "source": "PubMed abstract",
+    "studied": "Code blue team staff at a US community teaching hospital (64 surveys before, 74 after, plus interviews)",
+    "tags": [
+     "context",
+     "hardshift"
+    ],
+    "topic": "helps",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/40887448/",
+    "wording": "After a hospital's code blue team began taking a short pause to honour a patient who died, staff described it as a humanizing and helpful way to cope. Measured changes in compassion fatigue were small and not statistically clear."
    }
   ]
  },
@@ -1107,5 +1126,5 @@
   "terms": "https://avgeropoulos.github.io/sp-ceb-llD3stroyer/terms.html"
  },
  "updateMessage": "A new version of Burnout Guard is available.",
- "version": 202612052320
+ "version": 202612062056
 }

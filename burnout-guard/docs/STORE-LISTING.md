@@ -134,6 +134,9 @@ WHAT YOU GET
 • A shift sleep planner: when to stop caffeine, wind down and sleep around every shift, with reminders, from published sleep research
 • My shifts: enter your roster once to get a sleep plan and reminders for every shift, with a heads-up about long runs of nights and short gaps between shifts
 • Three good things: a two-minute evening reflection studied in healthcare workers
+• Hours and pay: hours, overtime and an estimate of your pay from your shifts, and "Should I pick up this shift?" showing the extra pay next to what it does to your work load
+• Licence and certifications: RN licence, BLS, ACLS and more in one place, with continuing education hours and reminders before they expire
+• After a hard shift: a calm pause and next steps, free for everyone
 • A one-minute check-in that works after any shift, with an optional reminder
 • Nudges for daytime sleep after nights, recovery between long shifts, and a "remind me in 4 hours" break reminder
 • Trends across 7 and 30 days, and a weekly review of shifts, nights and breaks
