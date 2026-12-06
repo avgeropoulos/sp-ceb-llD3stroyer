@@ -286,10 +286,18 @@ class NurseHookTest {
         // Other tests' view models may still be finishing a "delete all data" on the shared
         // stores. Run one here first and let it settle, so it can't wipe the save below.
         viewModel.deleteAllData()
-        await { if (runBlocking { repo.current() } == null) Unit else null }
+        try {
+            await { if (runBlocking { repo.current() } == null) Unit else null }
+        } catch (e: AssertionError) {
+            throw AssertionError("first delete never cleared; error=" + viewModel.errorMessage.value, e)
+        }
         repeat(20) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(25) }
         viewModel.saveShiftSleep(tomorrow)
-        val saved = await { repo.current() }
+        val saved = try {
+            await { repo.current() }
+        } catch (e: AssertionError) {
+            throw AssertionError("save never landed; error=" + viewModel.errorMessage.value, e)
+        }
         assertEquals(tomorrow.startDay, saved.startDay)
         assertEquals(ShiftSleepKind.NIGHT, saved.kind)
         val export = JSONObject(runBlocking { app.container.checkInRepository.exportJson(shiftSleep = repo.current()) })
