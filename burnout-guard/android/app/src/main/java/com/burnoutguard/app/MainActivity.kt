@@ -122,6 +122,8 @@ class MainActivity : ComponentActivity() {
             Notifications.OPEN_CHECK_IN -> Routes.CHECK_IN
             // Nurse Burnout Guard's evening reminder.
             Notifications.OPEN_GOOD_THINGS -> if (AppEdition.isNurse) Routes.GOOD_THINGS else null
+            // Nurse Burnout Guard's Next shift widget.
+            Notifications.OPEN_SLEEP -> if (AppEdition.isNurse) Routes.SLEEP else null
             else -> null
         }
     }

@@ -976,4 +976,17 @@
     <string name="gt_today_write">Write</string>
     <string name="notification_gt_title">Three good things</string>
     <string name="notification_gt_body">What went well today? Two minutes is enough.</string>
+    <!-- Nurse Burnout Guard: Your month at the top of Insights (docs/NURSE-MONTH.md part 1). The headline and rows come from :core (MonthRecap). -->
+    <string name="month_title">Your month</string>
+    <!-- Nurse Burnout Guard: the Next shift home-screen widget (docs/NURSE-MONTH.md part 2). Declared only in the nurse app; its label, picker description and preview are in src/nurse. -->
+    <string name="widget_shift_title">Next shift</string>
+    <!-- Kind, short weekday and start time, e.g. "Night, Tue 7:00 PM". -->
+    <string name="widget_shift_when">%1$s, %2$s %3$s</string>
+    <string name="widget_shift_sleep">Sleep %1$s to %2$s</string>
+    <string name="widget_shift_caffeine">Last caffeine %1$s</string>
+    <!-- For screen readers: kind, full weekday, start, sleep from, sleep to, last caffeine. -->
+    <string name="widget_shift_cd">Next shift: %1$s, %2$s %3$s. Sleep %4$s to %5$s. Last caffeine %6$s.</string>
+    <string name="widget_shift_add">Add your shifts</string>
+    <string name="widget_shift_add_line">Plan sleep around every shift.</string>
+    <string name="widget_shift_add_cd">%1$s. %2$s</string>
 </resources>

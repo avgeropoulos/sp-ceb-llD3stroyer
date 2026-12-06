@@ -39,4 +39,11 @@
     <string name="notification_channel_description">Your check-in, break and weekly reminders.</string>
     <string name="notification_morning_title">Time for your check-in</string>
     <string name="notification_morning_body">A few quick questions. About a minute.</string>
+    <!-- Not about the name: the Next shift widget (docs/NURSE-MONTH.md part 2), which only the nurse app declares. -->
+    <string name="widget_shift_label">Next shift</string>
+    <string name="widget_shift_description">Your next shift, when to sleep around it and your last caffeine.</string>
+    <!-- The widget picker's preview only (an example shift). -->
+    <string name="widget_shift_preview_when" translatable="false">Night, Tue 7:00\u00A0PM</string>
+    <string name="widget_shift_preview_sleep" translatable="false">Sleep 8:00\u00A0AM to 3:00\u00A0PM</string>
+    <string name="widget_shift_preview_caffeine" translatable="false">Last caffeine 2:00\u00A0AM</string>
 </resources>

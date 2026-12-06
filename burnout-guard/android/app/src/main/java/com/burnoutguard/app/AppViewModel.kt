@@ -354,6 +354,8 @@ class AppViewModel(
                 // The per-shift reminders use the planner's commute.
                 val roster = shiftRosterRepository.current()
                 if (roster.remindBeforeEachShift) scheduleRosterReminders(roster, saved.commute, now)
+                // The Next shift widget's sleep times use the planner's commute too.
+                container.refreshNextShiftWidget()
             } catch (_: Exception) {
                 _errorMessage.value = container.string(R.string.error_save)
             }
@@ -371,6 +373,7 @@ class AppViewModel(
                 val day = DayKey(now.toLocalDate())
                 val saved = shiftRosterRepository.update { it.loaded(day).setting(date, shift) }
                 if (saved.remindBeforeEachShift) scheduleRosterReminders(saved, plannerCommute(), now)
+                container.refreshNextShiftWidget()
             } catch (_: Exception) {
                 _errorMessage.value = container.string(R.string.error_save)
             }

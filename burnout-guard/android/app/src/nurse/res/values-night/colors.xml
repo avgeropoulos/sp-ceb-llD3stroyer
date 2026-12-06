@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Next shift widget's picker preview: the Sleep ink and the nurse text colours (dark). -->
+    <color name="widget_sleep_ink">#FFC3B8F2</color>
+    <color name="widget_nurse_text">#FFF7EFF3</color>
+    <color name="widget_nurse_secondary">#FFC5B4BE</color>
+</resources>

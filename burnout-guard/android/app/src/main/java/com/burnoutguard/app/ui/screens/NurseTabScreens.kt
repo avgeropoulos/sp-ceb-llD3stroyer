@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,7 +29,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.burnoutguard.app.PlannerReminder
@@ -50,6 +56,9 @@ import com.burnoutguard.app.ui.theme.Burnout
 import com.burnoutguard.app.ui.theme.NurseSection
 import com.burnoutguard.core.CheckIn
 import com.burnoutguard.core.DayKey
+import com.burnoutguard.core.GoodThingsEntry
+import com.burnoutguard.core.MonthRecap
+import com.burnoutguard.core.NurseMapResult
 import com.burnoutguard.core.NurseFindings
 import com.burnoutguard.core.Outlook
 import com.burnoutguard.core.ShiftSleepSettings
@@ -175,6 +184,10 @@ fun InsightsTabScreen(
     onHowItWorks: () -> Unit,
     onOpenWhatIf: (WhatIfKind) -> Unit,
     onOpenSource: (String) -> Unit,
+    /** Your month (docs/NURSE-MONTH.md part 1): the saved good things, the breathing log and the map results. */
+    goodThings: List<GoodThingsEntry> = emptyList(),
+    sessions: List<DayKey> = emptyList(),
+    mapResults: List<NurseMapResult> = emptyList(),
 ) {
     NurseTabScreen(
         NurseSection.INSIGHTS,
@@ -182,6 +195,10 @@ fun InsightsTabScreen(
         subtitle = stringResource(R.string.header_insights_subtitle),
         onOpenSettings = onOpenSettings,
     ) {
+        val recap = remember(today, checkIns, goodThings, sessions, mapResults) {
+            MonthRecap.make(today, checkIns, goodThings, sessions, mapResults)
+        }
+        MonthRecapCard(recap)
         Segmented(
             options = listOf(InsightsPage.TRENDS to stringResource(R.string.tab_trends), InsightsPage.OUTLOOK to stringResource(R.string.tab_outlook)),
             selected = page,
@@ -190,6 +207,64 @@ fun InsightsTabScreen(
         when (page) {
             InsightsPage.TRENDS -> TrendsContent(checkIns, today, report, weekReview, onOpenWeekReview, showBurnoutMap = false)
             InsightsPage.OUTLOOK -> OutlookContent(outlook, savedField, onHowItWorks, onOpenWhatIf, onOpenSource)
+        }
+    }
+}
+
+/**
+ * "Your month": the month so far on the Insights tint, with the title and month name in the
+ * Insights ink, the headline in bold and the rows as label (secondary) and value (primary).
+ * TalkBack reads it as one summary.
+ */
+@Composable
+fun MonthRecapCard(recap: MonthRecap, modifier: Modifier = Modifier) {
+    val colors = Burnout.section(NurseSection.INSIGHTS)
+    val summary = recap.accessibilitySummary
+    Column(
+        modifier
+            .fillMaxWidth()
+            .background(colors.tint, RoundedCornerShape(18.dp))
+            .clearAndSetSemantics { contentDescription = summary }
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                stringResource(R.string.month_title),
+                Modifier.weight(1f),
+                color = colors.ink,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(recap.monthName, color = colors.ink, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        }
+        if (!recap.isEarly) {
+            Text(recap.headline, color = Burnout.colors.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            recap.rows.forEach { row ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                    // The label keeps its natural width (up to a cap), so long values wrap less.
+                    Text(
+                        row.label,
+                        Modifier.widthIn(max = 150.dp),
+                        color = Burnout.colors.secondaryText,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        row.value,
+                        Modifier.weight(1f),
+                        color = Burnout.colors.text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.End,
+                    )
+                }
+            }
+        }
+        if (recap.isEarly) {
+            Text(recap.headline, color = Burnout.colors.secondaryText, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

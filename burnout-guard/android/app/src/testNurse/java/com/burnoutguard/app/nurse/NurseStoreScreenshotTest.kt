@@ -126,7 +126,7 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
 
     /** Insights, Trends: the week in review and the strain chart. */
     @Test
-    override fun trends() = shoot("4-insights", tab = 3) { Insights(InsightsPage.TRENDS) }
+    override fun trends() = shoot("4-insights", tab = 3, prepare = { scrollPastMonth() }) { Insights(InsightsPage.TRENDS) }
 
     /** Learn: good news, hard truths, the research charts and the library. */
     @Test
@@ -176,7 +176,7 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
 
     /** Insights, Outlook: the week ahead. */
     @Test
-    override fun outlook() = shoot("10-insights-outlook", tab = 3) { Insights(InsightsPage.OUTLOOK) }
+    override fun outlook() = shoot("10-insights-outlook", tab = 3, prepare = { scrollPastMonth() }) { Insights(InsightsPage.OUTLOOK) }
 
     @Test
     override fun whatIfLunch() = shoot("11-what-if-lunch") {
@@ -286,6 +286,10 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
         }
     }
 
+    /** Insights with "Your month" at the top: November so far, with shifts, good things, sessions and two map results. */
+    @Test
+    fun yourMonth() = shoot("23-your-month", tab = 3) { Insights(InsightsPage.TRENDS) }
+
     @androidx.compose.runtime.Composable
     private fun NurseToday() {
         val data = this.data
@@ -323,8 +327,12 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
             checkIns = data.checkIns, today = data.today, report = data.report, weekReview = data.weekReview,
             onOpenWeekReview = {}, outlook = data.outlook, savedField = "Nursing",
             onHowItWorks = {}, onOpenWhatIf = {}, onOpenSource = {},
+            goodThings = NurseHookSamples.monthGoodThings, sessions = data.breathingDays, mapResults = BurnoutMapSamples.record.results,
         )
     }
+
+    /** Insights' own pictures (4 and 10) start at the Trends | Outlook switch; "Your month" has picture 23. */
+    private fun scrollPastMonth() = scrollPageTo("Outlook", 46f)
 
     /** Scrolls the page (not the sideways shift strip) so [text] sits [margin] px below the top of the window. */
     private fun scrollPageTo(text: String, margin: Float) {
@@ -398,6 +406,12 @@ object NurseHookSamples {
     }.let { r ->
         val sunday = NurseStoreSampleData.today.adding(7)
         r.setting(sunday, RosterShift(sunday, ShiftSleepKind.DAY, 7 * 60, 15 * 60))
+    }
+
+    /** Good things noted on a few evenings this month, for "Your month". */
+    val monthGoodThings: List<GoodThingsEntry> = listOf(2, 5, 9, 13, 16, 20, 24, 27).map { ago ->
+        val date = NurseStoreSampleData.today.adding(-ago)
+        GoodThingsEntry(date, listOf(GoodThing("A colleague helped me"), GoodThing("I took a real break")))
     }
 
     /** Tonight's entry, two of three written. */

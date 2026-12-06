@@ -21,6 +21,8 @@ object Notifications {
     const val OPEN_TRENDS = "trends"
     /** The home-screen widget's "Check in" button. */
     const val OPEN_CHECK_IN = "checkin"
+    /** Nurse Burnout Guard's Next shift widget: open the Sleep tab. */
+    const val OPEN_SLEEP = "sleep"
     /** Nurse Burnout Guard's evening reminder: open the Three good things entry. */
     const val OPEN_GOOD_THINGS = "goodthings"
     /** A test-build notification: open the app and start downloading the new build. */

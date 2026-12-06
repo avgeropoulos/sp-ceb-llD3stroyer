@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nurse Burnout Guard only: merged into src/main's manifest for the nurse flavor. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- The Next shift widget (docs/NURSE-MONTH.md part 2): the next shift from My shifts,
+             with the planner's sleep and last-caffeine times. Burnout Guard does not have it. -->
+        <receiver
+            android:name=".widget.NextShiftWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_shift_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/next_shift_widget_info" />
+        </receiver>
+    </application>
+
+</manifest>

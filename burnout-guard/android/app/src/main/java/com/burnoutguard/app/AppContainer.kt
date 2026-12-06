@@ -19,11 +19,16 @@ import com.burnoutguard.app.reminders.ReminderScheduler
 import com.burnoutguard.app.updates.AppUpdateController
 import com.burnoutguard.app.updates.TestBuildUpdater
 import com.burnoutguard.app.widget.BurnoutGuardWidget
+import com.burnoutguard.app.widget.NextShiftWidget
+import com.burnoutguard.app.widget.NextShiftWidgetAccess
 import com.burnoutguard.app.widget.WidgetRefreshWorker
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -77,6 +82,24 @@ class AppContainer(context: Context) {
 
     val subscriptionManager: SubscriptionManager by lazy {
         SubscriptionManager(appContext, applicationScope, reminderScheduler, isDebugBuild = BuildConfig.DEBUG)
+            .also(::keepNextShiftWidgetAccess)
+    }
+
+    /**
+     * Nurse Burnout Guard: the Next shift widget shows shifts only with access. It can't ask
+     * Google Play itself, so once the app knows (not while it is still loading) the answer is
+     * saved for it, and the widget redraws when it changes.
+     */
+    private fun keepNextShiftWidgetAccess(subscriptions: SubscriptionManager) {
+        if (!AppEdition.isNurse) return
+        applicationScope.launch {
+            combine(subscriptions.hasAccess, subscriptions.isLoading) { access, loading -> if (loading) null else access }
+                .filterNotNull()
+                .distinctUntilChanged()
+                .collect { access ->
+                    if (NextShiftWidgetAccess.set(appContext, access)) refreshNextShiftWidget()
+                }
+        }
     }
 
     /** Public research and article updates, saved in the app's private files. */
@@ -106,13 +129,32 @@ class AppContainer(context: Context) {
                 // No widget host, or WorkManager isn't available (some test setups).
             }
         }
+        refreshNextShiftWidget()
     }
 
-    /** Makes sure the after-midnight redraw is queued while a widget is placed. */
+    /**
+     * Nurse Burnout Guard's Next shift widget: redraws it and moves its next timed redraw (after
+     * a roster or commute change, a time change or Delete). Nothing in Burnout Guard.
+     */
+    fun refreshNextShiftWidget() {
+        if (!AppEdition.isNurse) return
+        applicationScope.launch {
+            try {
+                NextShiftWidget.refresh(appContext)
+                if (NextShiftWidget.hasAny(appContext)) WidgetRefreshWorker.rescheduleNextShift(appContext, ExistingWorkPolicy.REPLACE)
+            } catch (_: Exception) {
+                // No widget host, or WorkManager isn't available (some test setups).
+            }
+        }
+    }
+
+    /** Makes sure the after-midnight redraw (and the Next shift widget's redraw) is queued while a widget is placed. */
     fun ensureWidgetMidnightRefresh(policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP) {
         applicationScope.launch {
             try {
                 if (BurnoutGuardWidget.hasAny(appContext)) WidgetRefreshWorker.scheduleAfterMidnight(appContext, policy)
+                // Nurse Burnout Guard's Next shift widget: its next redraw (at the next shift, or within 6 hours).
+                if (NextShiftWidget.hasAny(appContext)) WidgetRefreshWorker.rescheduleNextShift(appContext, policy)
             } catch (_: Exception) {
                 // WorkManager isn't available (only in some test setups).
             }

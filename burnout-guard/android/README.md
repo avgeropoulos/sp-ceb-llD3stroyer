@@ -95,6 +95,19 @@ suffix.
   "N mornings in a row". It never shows scores, moods or nudges. It redraws when
   a check-in is saved, after "Delete all my data", and just after midnight.
   The code is in `app/src/main/java/com/burnoutguard/app/widget/` (Jetpack Glance).
+- **Next shift widget (Nurse Burnout Guard only, docs/NURSE-MONTH.md part 2).**
+  A 2x2 widget on the Sleep tint: "Next shift", then "Night, Tue 7:00 PM", "Sleep
+  8:00 AM to 3:00 PM" and "Last caffeine 2:00 AM" for the next scheduled shift
+  in My shifts (the planner's times with its commute), or "Add your shifts" with
+  no shift ahead or without access (the app saves the last known access for it).
+  Tapping it opens the Sleep tab. It redraws when the roster or the commute
+  changes, a minute after the next shift starts and at least every 6 hours
+  (`WidgetRefreshWorker`, work name `widget-next-shift`). Only
+  `app/src/nurse/AndroidManifest.xml` declares it, so Burnout Guard never offers
+  it; the nurse app keeps the check-in widget as well.
+- **Your month (Nurse Burnout Guard only, docs/NURSE-MONTH.md part 1).** A card
+  at the top of Insights, above Trends | Outlook: the month so far against last
+  month, from `MonthRecap` in `:core` (the same rules and tests as the iOS app).
 - **Send feedback.** Settings > About > "Send feedback" opens the phone's email
   app with a message to `supportEmail` from the content file
   (`content/links.json`; it falls back to `teamsEmail`). The message holds only
@@ -116,11 +129,15 @@ suffix.
   `8-today-dark.png` and `9-my-plan-dark.png`, then `10-` to `20-` for the
   screens the tabs lead to (Outlook, What if, week in review, Calm match, the
   research charts and findings, Where you could be, What helps, the snapshot and
-  the personal paywall). They are drawn by `NurseStoreScreenshotTest` when the
+  the personal paywall), `21-my-shifts.png`, `22-three-good-things.png` and
+  `23-your-month.png` (Insights with "Your month"; `4-` and `10-` start at the
+  Trends | Outlook switch). They are drawn by `NurseStoreScreenshotTest` when the
   nurse tests run; Google Play takes up to 8 phone screenshots, so upload 1 to 8
   (the landscape one is for a look, or a tablet listing). (`store/widget-preview-light.png` and
   `-dark.png`, and `widget-preview-nurse-*.png` for the nurse app, show the widget
-  as the widget picker does; they are not store screenshots.)
+  as the widget picker does; they are not store screenshots. `widget-preview-next-shift-*.png`
+  show the nurse app's Next shift widget, and the light one is its pre-Android 12
+  picker image.)
 - **Release signing.** When the environment variables
   `BG_UPLOAD_KEYSTORE_FILE`, `BG_UPLOAD_KEYSTORE_PASSWORD`,
   `BG_UPLOAD_KEY_ALIAS` and `BG_UPLOAD_KEY_PASSWORD` are all set,
@@ -356,7 +373,7 @@ To check everything the way it was checked before handover:
 | `app/src/main/java/com/burnoutguard/app/ui/` | The screens (Jetpack Compose). |
 | `app/src/main/java/com/burnoutguard/app/widget/` | The home-screen widget (Jetpack Glance) and its after-midnight redraw. |
 | `store/screenshots/` | Google Play phone screenshots, drawn by `StoreScreenshotTest`; `nurse/` holds Nurse Burnout Guard's. |
-| `app/src/nurse/` | What only Nurse Burnout Guard has: its name strings, launcher icon colours and widget preview. |
+| `app/src/nurse/` | What only Nurse Burnout Guard has: its name strings, launcher icon colours, widget preview, and the Next shift widget (manifest entry, widget info and picker preview). |
 | `app/src/testNurse/`, `app/src/testGeneral/` | Tests that run only with one app. |
 | `app/src/main/res/values/strings.xml` | Every piece of text shown in the app. |
 | `app/schemas/` | Database schema history (version 1, and version 2 with the optional shift answers). Keep these files; they are needed for future updates and the migration test. |

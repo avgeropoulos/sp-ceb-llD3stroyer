@@ -439,6 +439,11 @@ private fun MainTabs(
                 }
                 onOpenHandled()
             }
+            // Nurse Burnout Guard's Next shift widget: the Sleep tab.
+            Routes.SLEEP -> {
+                if (nurse) nav.selectTab(Routes.SLEEP)
+                onOpenHandled()
+            }
             // The widget's "Check in" button: straight into the check-in flow, over Today.
             Routes.CHECK_IN -> {
                 nav.selectTab(Routes.TODAY)
@@ -551,6 +556,9 @@ private fun MainTabs(
                     val weekReview by viewModel.weekReview.collectAsStateWithLifecycle()
                     val outlook by viewModel.outlook.collectAsStateWithLifecycle()
                     val settings by viewModel.settings.collectAsStateWithLifecycle()
+                    val goodThings by viewModel.goodThings.collectAsStateWithLifecycle()
+                    val breathingDays by viewModel.breathingDays.collectAsStateWithLifecycle()
+                    val burnoutMap by viewModel.nurseMap.collectAsStateWithLifecycle()
                     InsightsTabScreen(
                         page = insightsPage,
                         onPage = { insightsPage = it },
@@ -565,6 +573,9 @@ private fun MainTabs(
                         onHowItWorks = { nav.navigate(Routes.HOW_IT_WORKS) },
                         onOpenWhatIf = { nav.navigate(Routes.whatIf(it)) },
                         onOpenSource = { nav.navigate(Routes.sources(it)) },
+                        goodThings = goodThings?.entries.orEmpty(),
+                        sessions = breathingDays,
+                        mapResults = burnoutMap.results,
                     )
                 }
                 composable(Routes.SHIFT_SLEEP) {

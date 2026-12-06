@@ -6,4 +6,6 @@
     <color name="widget_text">#FF1C1D1F</color>
     <color name="widget_accent">#FF29736B</color>
     <color name="widget_on_accent">#FFF7F7F2</color>
+    <!-- Nurse Burnout Guard's Next shift widget: the Sleep section's tint (values-night has the dark one). The rest of its colours are in src/nurse. -->
+    <color name="widget_sleep_tint">#FFE8E5F6</color>
 </resources>
