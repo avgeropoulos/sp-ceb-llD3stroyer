@@ -63,6 +63,10 @@ struct NurseMainTabView: View {
                 openGoodThingsIfPending()
             }
             .onAppear(perform: openGoodThingsIfPending)
+            // Care points (docs/NURSE-PROGRESS.md): only while the subscriber's tabs show.
+            .onAppear { model.activateProgress() }
+            .onDisappear { model.deactivateProgress() }
+            .modifier(CareCelebrationVisibility())
             .alert("Something went wrong", isPresented: errorShown) {
                 Button("OK", role: .cancel) {}
             } message: {

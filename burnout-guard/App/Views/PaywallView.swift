@@ -148,10 +148,15 @@ private struct PaywallBenefits: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if AppInfo.isNurse {
+                // Care points go after the first line (docs/NURSE-PROGRESS.md §7).
                 if showsPlan {
                     Label(NurseSnapshot.planBenefit, systemImage: "map")
+                    Label(NurseProgress.paywallBenefit, systemImage: "leaf")
                 }
                 Label(NurseSnapshot.sleepBenefit, systemImage: "bed.double")
+                if !showsPlan {
+                    Label(NurseProgress.paywallBenefit, systemImage: "leaf")
+                }
                 Label(NurseSnapshot.payBenefit, systemImage: "clock.badge.checkmark")
                 Label(NurseSnapshot.credentialsBenefit, systemImage: "checkmark.seal")
             }

@@ -56,6 +56,10 @@ struct SettingsView: View {
                 }
             }
 
+            if AppInfo.isNurse && subscriptions.hasAccess {
+                CareGoalSettingsSection()
+            }
+
             Section {
                 Label(privacyNote, systemImage: "lock.shield")
                     .font(.footnote)

@@ -3,7 +3,8 @@ import UIKit
 
 // "Unwind": three light games for a short break (Nurse Burnout Guard).
 // Rules live in BurnoutGuardCore/Games.swift; wording in docs/PRODUCT-nurse.md.
-// Nothing is saved except the breathing-log day when the garden is finished.
+// Nothing is saved except the breathing-log day when the garden is finished, and, in the
+// subscriber's nurse tabs, a care points event when any game is finished (docs/NURSE-PROGRESS.md).
 
 enum UnwindGame: String, CaseIterable, Identifiable {
     case bubbles, match, garden
@@ -111,6 +112,7 @@ private struct GameOver: View {
     let message: String
     var again: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         VStack(spacing: 16) {
@@ -127,6 +129,8 @@ private struct GameOver: View {
         .padding(24)
         .card()
         .padding(24)
+        // A finished game: shown once per finish, so each round counts (at most 2 a day).
+        .onAppear { model.recordCare(.unwind) }
     }
 }
 
@@ -400,7 +404,8 @@ struct BreathingGardenView: View {
             hint = nil
             if garden.isComplete && !recorded {
                 recorded = true
-                model.recordBreathing()
+                // The breathing log as before; the care points come from the finished game.
+                model.recordBreathing(care: nil)
             }
         } else {
             hint = "Try holding a little longer."

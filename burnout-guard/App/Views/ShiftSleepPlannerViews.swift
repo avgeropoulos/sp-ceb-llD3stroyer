@@ -40,6 +40,8 @@ struct ShiftSleepPlannerSections: View {
     @State private var inputs: ShiftSleepInputs = ShiftSleepInputs.defaults(lastShift: nil, now: Date())
     @State private var loaded = false
     @State private var reminderStatus: [ShiftSleepReminder: String] = [:]
+    /// The inputs the planner itself set (loading or a My shifts request); changes from these are the user's.
+    @State private var autoInputs: ShiftSleepInputs?
 
     private var plan: ShiftSleepPlan? { ShiftSleepPlanner.plan(inputs) }
 
@@ -62,7 +64,7 @@ struct ShiftSleepPlannerSections: View {
         }
         .onAppear(perform: load)
         .onChange(of: inputs) { _, next in
-            model.saveShiftSleep(next)
+            model.saveShiftSleep(next, byUser: next != autoInputs)
             Task { await syncReminders(next) }
         }
         .onChange(of: model.plannerRequest) { _, request in
@@ -75,6 +77,7 @@ struct ShiftSleepPlannerSections: View {
         guard !loaded else { return }
         loaded = true
         inputs = model.plannerStartingInputs()
+        autoInputs = inputs
         applyRequest(model.plannerRequest)
     }
 
@@ -82,6 +85,7 @@ struct ShiftSleepPlannerSections: View {
     private func applyRequest(_ request: ShiftSleepInputs?) {
         guard let request else { return }
         inputs = request
+        autoInputs = request
         model.plannerRequest = nil
     }
 

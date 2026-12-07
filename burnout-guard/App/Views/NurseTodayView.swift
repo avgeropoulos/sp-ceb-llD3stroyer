@@ -23,6 +23,8 @@ struct NurseTodayView: View {
                 if let update = content.appUpdate {
                     AppUpdateBanner(message: update.message, storeURL: update.storeURL)
                 }
+                CareProgressStrip()
+                ShieldUsedTodayRow()
                 TodayCheckInSection { showingCheckIn = true }
                 HardShiftFollowUpCard()
                 NewMilestoneTodayRow()

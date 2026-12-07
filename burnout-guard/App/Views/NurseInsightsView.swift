@@ -17,6 +17,7 @@ struct NurseInsightsView: View {
         NavigationStack {
             NurseTabPage(header: header) {
                 MonthRecapCard()
+                YourProgressLinkRow()
                 MilestonesCard()
                 HoursPayCard()
                 InsightsPicker(page: $navigation.insightsPage)

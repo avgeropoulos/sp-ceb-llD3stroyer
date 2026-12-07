@@ -105,6 +105,22 @@ private struct MilestoneNextLine: View {
     }
 }
 
+/// Milestones as a screen of its own, opened from Your progress (docs/NURSE-PROGRESS.md §5).
+struct MilestonesScreen: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        ScrollView {
+            MilestonesContent(badges: model.milestoneBadges, result: model.milestoneResult)
+                .padding(20)
+        }
+        .screenBackground()
+        .navigationTitle(NurseCalendar.milestonesTitle)
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { model.markMilestonesSeen() }
+    }
+}
+
 /// Every reached milestone, newest first, with its line.
 private struct MilestonesListView: View {
     let ids: [MilestoneID]

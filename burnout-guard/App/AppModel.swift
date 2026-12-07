@@ -19,6 +19,10 @@ final class AppModel {
         static let goodThingsReminder = "threeGoodThingsReminderEnabled"
         static let goodThingsHour = "threeGoodThingsReminderHour"
         static let goodThingsMinute = "threeGoodThingsReminderMinute"
+        static let careGoal = "careDailyGoal"
+        static let streakReminder = "careStreakReminderEnabled"
+        static let goalMomentDay = "careGoalMomentDay"
+        static let shieldShownThrough = "careShieldShownThrough"
     }
 
     @ObservationIgnored private let store: CheckInStore
@@ -63,6 +67,15 @@ final class AppModel {
     private(set) var seenMilestones: [String] = []
     /// Nurse app: the one-time "New milestone" row on Today, until tapped or Milestones is seen.
     private(set) var newMilestone: MilestoneID?
+    /// Nurse app: care points events (docs/NURSE-PROGRESS.md), and the progress state on `today`.
+    private(set) var careEvents: [CareEvent] = []
+    private(set) var careProgress: CareProgress = .empty()
+    /// Nurse app: the toast, goal moment or level-up to show after an action, until it has shown.
+    var careReward: CareRewardItem?
+    /// Nurse app: the day a shield was last used, shown once on Today after the app opens.
+    private(set) var shieldUsedDay: DayKey?
+    /// Nurse app: true while the subscriber's tabs show. Actions earn points only then.
+    @ObservationIgnored private(set) var progressActive = false
     /// Days a week the user chose on each What if screen (nil = the engine's default).
     var whatIfDays: [WhatIfKind: (current: Int, target: Int)] = [:]
     var errorMessage: String?
@@ -90,6 +103,15 @@ final class AppModel {
     }
     var goodThingsReminderHour: Int { didSet { defaults.set(goodThingsReminderHour, forKey: Keys.goodThingsHour) } }
     var goodThingsReminderMinute: Int { didSet { defaults.set(goodThingsReminderMinute, forKey: Keys.goodThingsMinute) } }
+    /// Nurse app: "Daily care goal" in Settings, 10, 20 (default), 30 or 50 points.
+    var careGoal: Int {
+        didSet {
+            defaults.set(careGoal, forKey: Keys.careGoal)
+            updateCareProgress()
+        }
+    }
+    /// Nurse app: "Streak reminder" in Settings. Off unless the user turns it on.
+    var streakReminderEnabled: Bool { didSet { defaults.set(streakReminderEnabled, forKey: Keys.streakReminder) } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -111,6 +133,8 @@ final class AppModel {
         goodThingsReminderEnabled = defaults.bool(forKey: Keys.goodThingsReminder)
         goodThingsReminderHour = defaults.object(forKey: Keys.goodThingsHour) as? Int ?? ThreeGoodThings.defaultReminderHour
         goodThingsReminderMinute = defaults.object(forKey: Keys.goodThingsMinute) as? Int ?? ThreeGoodThings.defaultReminderMinute
+        careGoal = NurseProgress.validGoal(defaults.object(forKey: Keys.careGoal) as? Int ?? NurseProgress.defaultGoal)
+        streakReminderEnabled = defaults.bool(forKey: Keys.streakReminder)
         if AppInfo.isNurse && professionalField.isEmpty {
             professionalField = ProfessionalField.nursing.rawValue
         }
@@ -149,9 +173,12 @@ final class AppModel {
         let now = DayKey(Date())
         if now != today {
             today = now
+            shieldUsedDay = nil
             reload()
         }
         noteNewMilestones()
+        noteShieldUsed()
+        refreshStreakReminder()
     }
 
     func saveCheckIn(sleep: Int, energy: Int, mood: Int, bodySignals: Set<BodySignal>, hadDowntime: Bool,
@@ -160,8 +187,10 @@ final class AppModel {
         let checkIn = CheckIn(day: today, sleep: sleep, energy: energy, mood: mood,
                               bodySignals: bodySignals, hadDowntime: hadDowntime, tookLunchBreak: tookLunchBreak,
                               shift: shift, shiftLength: shiftLength, stayedLate: stayedLate)
+        var saved = false
         do {
             try store.save(checkIn)
+            saved = true
             let fresh = TrendAnalyzer.report(checkIns: store.data.checkIns, today: today)
             // One nudge per day: editing today's answers keeps the nudge already shown.
             if store.nudge(on: today) == nil {
@@ -172,19 +201,22 @@ final class AppModel {
             errorMessage = "Your check-in couldn't be saved. Please try again."
         }
         reload()
+        if saved { recordCare(.checkIn) }
         if shareAnonymousInsights, let insight = insightPreview {
             Task { await InsightsUploader.sendIfNeeded(insight) }
         }
     }
 
-    /// Called when the user finishes all six breaths.
-    func recordBreathing() {
+    /// Called when the user finishes all six breaths, or a guided session. Nurse app: also a care points
+    /// event (`care`), a session by default; the Breathing garden passes nil and counts as an Unwind game.
+    func recordBreathing(care: CareEventKind? = .session) {
         do {
             try store.recordBreathing(on: today)
         } catch {
             errorMessage = "Your breathing session couldn't be saved."
         }
         reload()
+        if let care { recordCare(care) }
     }
 
     /// The newest burnout map result with its factors and plan, if there is one.
@@ -206,6 +238,7 @@ final class AppModel {
             let evaluation = try NurseMap.evaluate(profile: clean, answers: answers)
             try store.saveNurseMap(profile: clean, result: NurseMapResult(evaluation, date: Date(), comparison: comparison))
             reload()
+            recordCare(.mapResult)
             return evaluation
         } catch {
             errorMessage = "Your burnout map couldn't be saved. Please try again."
@@ -279,13 +312,15 @@ final class AppModel {
         shiftSleepInputs ?? ShiftSleepInputs.defaults(lastShift: checkIns.last?.shift, now: now)
     }
 
-    /// Saves the planner's inputs and reminder switches on this phone.
-    func saveShiftSleep(_ inputs: ShiftSleepInputs) {
+    /// Saves the planner's inputs and reminder switches on this phone. `byUser`: the user changed them
+    /// (not the planner loading a shift), which earns care points for a sleep plan.
+    func saveShiftSleep(_ inputs: ShiftSleepInputs, byUser: Bool = false) {
         guard inputs != shiftSleepInputs else { return }
         let commuteChanged: Bool = inputs.commute != plannerCommute
         do {
             try store.saveShiftSleep(inputs)
             shiftSleepInputs = store.data.shiftSleep
+            if byUser { recordCare(.sleepPlan) }
         } catch {
             errorMessage = "Your shift plan couldn't be saved. Please try again."
         }
@@ -332,6 +367,7 @@ final class AppModel {
         do {
             try store.saveMyShifts(ShiftRoster.setting(shift, on: date, in: myShifts))
             myShifts = loadedRoster()
+            if shift != nil { recordCare(.sleepPlan) }
         } catch {
             errorMessage = "Your shifts couldn't be saved. Please try again."
         }
@@ -390,7 +426,9 @@ final class AppModel {
             return 0
         }
         refreshMyShiftsReminders()
-        return store.data.myShifts.count - before
+        let added: Int = store.data.myShifts.count - before
+        if added > 0 { recordCare(.sleepPlan) }
+        return added
     }
 
     /// The shifts in the strip (today and later) as an .ics file in the temporary folder, for the share sheet.
@@ -472,6 +510,7 @@ final class AppModel {
         do {
             try store.saveGoodThings(items, on: today)
             goodThings = store.data.threeGoodThings
+            recordCare(.goodThings)
         } catch {
             errorMessage = "Your three good things couldn't be saved. Please try again."
         }
@@ -578,6 +617,7 @@ final class AppModel {
         do {
             try store.saveCEEntry(entry)
             ceEntries = store.data.ceEntries
+            recordCare(.ceLogged)
         } catch {
             errorMessage = "Your CE hours couldn't be saved. Please try again."
         }
@@ -618,6 +658,7 @@ final class AppModel {
         do {
             try store.saveHardShift(entry)
             hardShifts = store.data.hardShifts
+            recordCare(.hardShift)
         } catch {
             errorMessage = "Your note couldn't be saved. Please try again."
         }
@@ -661,6 +702,11 @@ final class AppModel {
             // A fresh start: the free snapshot is offered again if access lapses later.
             snapshotStage = nil
             newMilestone = nil
+            ReminderScheduler.cancelStreakReminder()
+            careReward = nil
+            shieldUsedDay = nil
+            defaults.removeObject(forKey: Keys.goalMomentDay)
+            defaults.removeObject(forKey: Keys.shieldShownThrough)
         }
         reload()
     }
@@ -688,7 +734,87 @@ final class AppModel {
         report = TrendAnalyzer.report(checkIns: checkIns, today: today)
         outlook = OutlookEngine.outlook(checkIns: checkIns, today: today)
         todaysNudge = store.nudge(on: today)
+        careEvents = store.data.careEvents
+        updateCareProgress()
     }
+
+    // MARK: - Care points, streaks and your plant (nurse app, docs/NURSE-PROGRESS.md)
+
+    private func updateCareProgress() {
+        careProgress = NurseProgress.progress(events: careEvents, today: today, goal: careGoal)
+    }
+
+    /// The subscriber's tabs are showing: rebuild earlier events once, note a used shield and set the reminder.
+    func activateProgress() {
+        guard AppInfo.isNurse else { return }
+        progressActive = true
+        if (try? store.backfillCareEventsIfNeeded()) == true {
+            careEvents = store.data.careEvents
+            updateCareProgress()
+        }
+        noteShieldUsed()
+        refreshStreakReminder()
+    }
+
+    /// Access lapsed: actions stop earning points (they stay free where they were free).
+    func deactivateProgress() {
+        progressActive = false
+    }
+
+    /// Records one action. Nothing is recorded outside the subscriber's nurse tabs. Shows the toast,
+    /// the goal moment (once a day) or the level-up, and takes back today's streak reminder.
+    func recordCare(_ kind: CareEventKind) {
+        guard AppInfo.isNurse, progressActive else { return }
+        let before: CareProgress = careProgress
+        guard (try? store.addCareEvent(CareEvent(date: today, kind: kind))) == true else { return }
+        careEvents = store.data.careEvents
+        updateCareProgress()
+        let shownToday: Bool = defaults.string(forKey: Keys.goalMomentDay) == today.description
+        let reward: CareReward = NurseProgress.reward(before: before, after: careProgress, goalMomentShownToday: shownToday)
+        if reward.goalMoment { defaults.set(today.description, forKey: Keys.goalMomentDay) }
+        if !reward.isEmpty { careReward = CareRewardItem(reward: reward) }
+        refreshStreakReminder()
+    }
+
+    /// A shield used since the last one shown: Today shows one quiet row.
+    private func noteShieldUsed() {
+        guard AppInfo.isNurse, progressActive else { return }
+        let shown: DayKey? = defaults.string(forKey: Keys.shieldShownThrough).flatMap { DayKey(string: $0) }
+        guard let day = NurseProgress.newShieldUsed(careProgress, shownThrough: shown) else { return }
+        shieldUsedDay = day
+        defaults.set(day.description, forKey: Keys.shieldShownThrough)
+    }
+
+    /// True when today's 19:00 streak reminder should be waiting: switched on, a streak, no points yet today.
+    private func streakReminderDue(now: Date) -> Date? {
+        guard AppInfo.isNurse, progressActive, streakReminderEnabled, DayKey(now) == today,
+              NurseProgress.reminderDue(careProgress),
+              let fire = Calendar.current.date(bySettingHour: NurseProgress.reminderHour, minute: 0, second: 0, of: now),
+              fire > now else { return nil }
+        return fire
+    }
+
+    /// iOS can't check at 19:00, so a one-shot for today is set only while it is due, and taken back
+    /// as soon as today earns points. Called on each app activation and after each action.
+    func refreshStreakReminder(now: Date = Date()) {
+        guard AppInfo.isNurse else { return }
+        guard let fire = streakReminderDue(now: now) else {
+            ReminderScheduler.cancelStreakReminder()
+            return
+        }
+        let title: String = NurseProgress.reminderTitle(careProgress.streak)
+        Task {
+            await ReminderScheduler.scheduleStreakReminder(at: fire, title: title, body: NurseProgress.reminderBody)
+            // Something may have been recorded while it was being scheduled.
+            if streakReminderDue(now: Date()) == nil { ReminderScheduler.cancelStreakReminder() }
+        }
+    }
+}
+
+/// Nurse app: one toast, goal moment or level-up to show, with its own identity.
+struct CareRewardItem: Identifiable, Equatable {
+    let id = UUID()
+    let reward: CareReward
 }
 
 /// Nurse app: the free burnout snapshot before the paywall (docs/NURSE-HOOK.md part 1).

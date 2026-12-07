@@ -36,6 +36,10 @@ public struct StoredData: Codable, Equatable, Sendable {
     /// Nurse app: the calendar ids chosen for "Import from your calendar" (part 1). Empty until chosen.
     /// Left out when empty.
     public var calendarIds: [String] = []
+    /// Nurse app: care points events, one row per action (docs/NURSE-PROGRESS.md §1). Left out when empty.
+    public var careEvents: [CareEvent] = []
+    /// Nurse app: true once earlier events were rebuilt from the data already stored (§1). Left out until then.
+    public var careBackfillDone = false
 
     public init() {}
 
@@ -44,6 +48,7 @@ public struct StoredData: Codable, Equatable, Sendable {
         case myShifts, threeGoodThings
         case paySettings, credentials, ceEntries, hardShifts
         case seenMilestones, calendarIds
+        case careEvents, careBackfillDone
     }
 
     public init(from decoder: Decoder) throws {
@@ -71,6 +76,9 @@ public struct StoredData: Codable, Equatable, Sendable {
         // Files written before the calendar import and milestones have neither.
         seenMilestones = try c.decodeIfPresent([String].self, forKey: .seenMilestones) ?? []
         calendarIds = try c.decodeIfPresent([String].self, forKey: .calendarIds) ?? []
+        // Files written before care points have neither.
+        careEvents = try c.decodeIfPresent([CareEvent].self, forKey: .careEvents) ?? []
+        careBackfillDone = try c.decodeIfPresent(Bool.self, forKey: .careBackfillDone) ?? false
     }
 
     /// The same keys as before My shifts and Three good things; the new lists only when they have entries,
@@ -93,6 +101,8 @@ public struct StoredData: Codable, Equatable, Sendable {
         if !hardShifts.isEmpty { try c.encode(hardShifts, forKey: .hardShifts) }
         if !seenMilestones.isEmpty { try c.encode(seenMilestones, forKey: .seenMilestones) }
         if !calendarIds.isEmpty { try c.encode(calendarIds, forKey: .calendarIds) }
+        if !careEvents.isEmpty { try c.encode(careEvents, forKey: .careEvents) }
+        if careBackfillDone { try c.encode(careBackfillDone, forKey: .careBackfillDone) }
     }
 }
 
@@ -286,6 +296,32 @@ public final class CheckInStore {
         var next = data
         next.seenMilestones += fresh
         try persist(next)
+    }
+
+    // MARK: Care points (docs/NURSE-PROGRESS.md)
+
+    /// Adds one event. Nothing is written when the day's cap for that kind is already reached,
+    /// because one more would add no points. Returns true when the event was added.
+    @discardableResult
+    public func addCareEvent(_ event: CareEvent) throws -> Bool {
+        guard !NurseProgress.isCapped(event, in: data.careEvents) else { return false }
+        var next = data
+        next.careEvents.append(event)
+        try persist(next)
+        return true
+    }
+
+    /// Once: rebuilds earlier events from the data already stored (check-ins, breathing log, good things,
+    /// hard shifts, map results, CE entries) and marks it done. Returns true when it ran.
+    @discardableResult
+    public func backfillCareEventsIfNeeded(calendar: Calendar = .current) throws -> Bool {
+        guard !data.careBackfillDone else { return false }
+        var next = data
+        next.careEvents = NurseProgress.merging(backfill: NurseProgress.backfill(from: data, calendar: calendar),
+                                                into: data.careEvents)
+        next.careBackfillDone = true
+        try persist(next)
+        return true
     }
 
     /// Permanently removes every check-in and nudge from the device.
