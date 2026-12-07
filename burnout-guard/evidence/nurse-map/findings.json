@@ -66,6 +66,22 @@
    "url": "https://doi.org/10.1093/occmed/kqad046"
   },
   {
+   "id": "phone-program",
+   "figure": "4 weeks",
+   "headline": "A phone-based program lowered burnout in a trial",
+   "detail": "In a 2026 randomized trial of 125 nurses, short cognitive behavioral exercises on a phone, matched to each nurse's burnout pattern, lowered personal, patient-related and work-related burnout within 4 weeks, compared with information alone.",
+   "source": "Kim Y, Cha C, Baek G. JMIR Mhealth Uhealth. 2026;14:e85986",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/42398032/"
+  },
+  {
+   "id": "relaxation-trial-2026",
+   "figure": "13% lower exhaustion",
+   "headline": "Relaxation lowered exhaustion in a 2026 trial",
+   "detail": "Nurses who did progressive muscle relaxation for 20 minutes, three times a week for five weeks, scored 13% lower on emotional exhaustion than nurses who did not (25.8 against 29.6), and lower on depersonalization too.",
+   "source": "Korkut S, Ozel Akyurek BN. Workplace Health Saf. 2026 (randomized controlled trial)",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/43023495/"
+  },
+  {
    "id": "talking",
    "figure": "6.6 points",
    "headline": "Talking it through beats lectures",
@@ -214,6 +230,22 @@
    "compareLabel": "Setting",
    "source": "2022 National Sample Survey of Registered Nurses (HRSA), our analysis of 41,198 nurses",
    "url": "https://data.hrsa.gov/topics/health-workforce/nursing-workforce-survey-data"
+  },
+  {
+   "id": "shift-sleep",
+   "figure": "46%",
+   "headline": "Nearly half of nurses have shift-related sleep problems",
+   "detail": "Across 24 studies of 15,479 nurses, about 46% had serious sleep or alertness problems caused by their shift hours. Quick returns between shifts went with 2.6 times the odds (95% CI 2.0 to 3.4).",
+   "source": "Zhao X, et al. Int J Nurs Stud. 2026;174:105273 (meta-analysis)",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/41223687/"
+  },
+  {
+   "id": "worldwide",
+   "figure": "1 in 3",
+   "headline": "It's not just here: 1 in 3 nurses worldwide is exhausted",
+   "detail": "Pooling 14 reviews of nurses around the world, about 33% had high emotional exhaustion (95% CI 27% to 40%). It was highest during the pandemic.",
+   "source": "Getie A, et al. BMC Nurs. 2025;24(1):596 (umbrella review)",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/40420259/"
   },
   {
    "id": "women",

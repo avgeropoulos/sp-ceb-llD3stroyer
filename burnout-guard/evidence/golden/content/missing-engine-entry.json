@@ -114,7 +114,7 @@
  },
  "edition": "general",
  "evidence": {
-  "checkedOn": "2026-12-06",
+  "checkedOn": "2026-12-07",
   "entries": [
    {
     "causal": false,
@@ -1073,6 +1073,152 @@
     "topic": "helps",
     "url": "https://pubmed.ncbi.nlm.nih.gov/40887448/",
     "wording": "After a hospital's code blue team began taking a short pause to honour a patient who died, staff described it as a humanizing and helpful way to cope. Measured changes in compassion fatigue were small and not statistically clear."
+   },
+   {
+    "causal": false,
+    "citation": "Getie A, Ayenew T, Amlak BT, et al. Global prevalence and contributing factors of nurse burnout: an umbrella review of systematic review and meta-analysis. BMC Nurs. 2025;24(1):596. doi:10.1186/s12912-025-03266-8",
+    "design": "Umbrella review",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "33% emotional exhaustion",
+    "id": "nurse-burnout-worldwide-2025",
+    "source": "PubMed abstract",
+    "studied": "Nurses worldwide, 14 systematic reviews and meta-analyses",
+    "tags": [
+     "context"
+    ],
+    "topic": "prevalence",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/40420259/",
+    "wording": "Pooling 14 reviews of nurses worldwide, about 1 in 3 had high emotional exhaustion, 1 in 4 felt detached from patients, and 1 in 3 felt a low sense of accomplishment."
+   },
+   {
+    "causal": false,
+    "citation": "Zhao X, Zhang L, Zhang X, et al. The prevalence and risk factors of shift work disorder among nurses: A systematic review and meta-analysis. Int J Nurs Stud. 2026;174:105273. doi:10.1016/j.ijnurstu.2025.105273",
+    "design": "Systematic review and meta-analysis",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "46% of nurses",
+    "id": "shift-sleep-problems-nurses",
+    "source": "PubMed abstract",
+    "studied": "15,479 nurses in 24 studies",
+    "tags": [
+     "context",
+     "shiftplan"
+    ],
+    "topic": "shifts",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/41223687/",
+    "wording": "Across 24 studies of more than 15,000 nurses, about 46% had serious sleep or alertness problems caused by their shift hours. Quick returns between shifts went with 2.6 times the odds."
+   },
+   {
+    "causal": true,
+    "citation": "Korkut S, Ozel Akyurek BN. The Effect of Progressive Relaxation Exercise on Life Satisfaction, Comfort, and Burnout Levels of Nurses: A Randomized Controlled Trial. Workplace Health Saf. 2026. doi:10.1177/21650799261503628",
+    "design": "Randomized controlled trial",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "Lower emotional exhaustion after 5 weeks",
+    "id": "relaxation-burnout-nurses-2026",
+    "source": "PubMed abstract",
+    "studied": "Nurses at a tertiary care hospital in Turkey",
+    "tags": [
+     "context"
+    ],
+    "topic": "helps",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/43023495/",
+    "wording": "In a randomized trial, nurses who did progressive muscle relaxation for 20 minutes three times a week for five weeks had lower emotional exhaustion and depersonalization than nurses who did not."
+   },
+   {
+    "causal": true,
+    "citation": "Kim Y, Cha C, Baek G. Alleviating Nurse Burnout With an Artificial Intelligence-Selected Mobile Cognitive Behavioral Therapy-Based Intervention: Mixed Methods Randomized Controlled Trial. JMIR Mhealth Uhealth. 2026;14:e85986. doi:10.2196/85986",
+    "design": "Randomized controlled trial",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "Lower burnout in 4 weeks",
+    "id": "mobile-cbt-nurses-2026",
+    "source": "PubMed abstract",
+    "studied": "125 hospital nurses in South Korea",
+    "tags": [
+     "context"
+    ],
+    "topic": "helps",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/42398032/",
+    "wording": "In a randomized trial of 125 nurses, a phone-based program of cognitive behavioral exercises, matched to each nurse's burnout pattern, lowered client-related, personal and work-related burnout over 4 weeks compared with information alone."
+   },
+   {
+    "causal": true,
+    "citation": "Dou J, et al. BMC Nurs. 2025;24(1):739. doi:10.1186/s12912-025-03101-0; Lin YC, et al. Appl Nurs Res. 2026;91:152125. doi:10.1016/j.apnr.2026.152125",
+    "design": "Two meta-analyses of randomized trials",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "Mixed: helps resilience, burnout unclear",
+    "id": "mindfulness-nurses-mixed",
+    "source": "PubMed abstracts",
+    "studied": "Nurses in 16 and 11 randomized trials",
+    "tags": [
+     "context"
+    ],
+    "topic": "helps",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/42785818/",
+    "wording": "Two recent reviews of randomized trials in nurses disagree on mindfulness: one found a large drop in burnout (16 trials, low certainty), the other found better resilience and job satisfaction but no clear drop in emotional exhaustion (11 trials)."
+   },
+   {
+    "causal": true,
+    "citation": "Lee AYL, Tse LA. Non-pharmacological intervention for shift nurses' sleep: systematic review and meta-analysis. Occup Med (Lond). 2026;76(6):442-452. doi:10.1093/occmed/kqag085",
+    "design": "Systematic review and meta-analysis",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "Moderate improvement (SMD -0.63)",
+    "id": "shift-nurse-sleep-programs",
+    "source": "PubMed abstract",
+    "studied": "Shift-working nurses in 11 trials, 2014 to 2024",
+    "tags": [
+     "context",
+     "shiftplan"
+    ],
+    "topic": "sleep",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/42689453/",
+    "wording": "Across 11 trials, non-drug sleep programs (most often mindfulness or aromatherapy) improved shift nurses' sleep quality by a moderate amount."
+   },
+   {
+    "causal": false,
+    "citation": "Leep-Lazar K, Ma C, Stimpfel AW. Factors Associated With Intent to Leave the Nursing Profession in the United States: An Integrative Review. Res Nurs Health. 2025;48(4):429-440. doi:10.1002/nur.22465",
+    "design": "Integrative review",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "Workload and support drive intent to leave",
+    "id": "leaving-nursing-job-factors",
+    "source": "PubMed abstract",
+    "studied": "39 US studies of nurses",
+    "tags": [
+     "context"
+    ],
+    "topic": "careers",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/40223789/",
+    "wording": "A review of 39 US studies found that nurses' plans to leave the profession were tied mostly to job-level factors: workload, the work environment and support. Many nurses don't expect another nursing job to be different."
+   },
+   {
+    "causal": true,
+    "citation": "Nishi SK, Kavanagh ME, Ramboanga K, et al. Effect of digital health applications with or without gamification on physical activity and cardiometabolic risk factors: a systematic review and meta-analysis of randomized controlled trials. EClinicalMedicine. 2024;76:102798. doi:10.1016/j.eclinm.2024.102798",
+    "design": "Systematic review and meta-analysis of randomized trials",
+    "fields": [
+     "Nursing"
+    ],
+    "figure": "Small extra benefit from game elements",
+    "id": "gamified-health-apps",
+    "source": "PubMed abstract",
+    "studied": "10,079 adults in 36 trials of health apps",
+    "tags": [
+     "context"
+    ],
+    "topic": "helps",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/39764571/",
+    "wording": "Across 36 randomized trials, health apps with game elements such as points and streaks led to small extra improvements in activity and body fat compared with the same kinds of apps without them."
    }
   ]
  },
@@ -1104,5 +1250,5 @@
   "terms": "https://avgeropoulos.github.io/sp-ceb-llD3stroyer/terms.html"
  },
  "updateMessage": "A new version of Burnout Guard is available.",
- "version": 202612062059
+ "version": 202612070257
 }
