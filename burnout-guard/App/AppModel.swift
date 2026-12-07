@@ -57,6 +57,12 @@ final class AppModel {
     var plannerRequest: ShiftSleepInputs?
     /// Nurse app: the line under "Remind me before each shift", if the last scheduling failed.
     private(set) var myShiftsReminderStatus: String?
+    /// Nurse app: the calendars chosen for "Import from your calendar" (docs/NURSE-CALENDAR.md part 1).
+    private(set) var calendarIds: [String] = []
+    /// Nurse app: milestone ids already reached and noticed, in the order seen (part 3).
+    private(set) var seenMilestones: [String] = []
+    /// Nurse app: the one-time "New milestone" row on Today, until tapped or Milestones is seen.
+    private(set) var newMilestone: MilestoneID?
     /// Days a week the user chose on each What if screen (nil = the engine's default).
     var whatIfDays: [WhatIfKind: (current: Int, target: Int)] = [:]
     var errorMessage: String?
@@ -115,6 +121,7 @@ final class AppModel {
             errorMessage = "Your saved check-ins couldn't be read."
         }
         reload()
+        noteNewMilestones()
     }
 
     var todaysCheckIn: CheckIn? {
@@ -144,6 +151,7 @@ final class AppModel {
             today = now
             reload()
         }
+        noteNewMilestones()
     }
 
     func saveCheckIn(sleep: Int, energy: Int, mood: Int, bodySignals: Set<BodySignal>, hadDowntime: Bool,
@@ -352,6 +360,93 @@ final class AppModel {
             let allowed: Bool = await ReminderScheduler.scheduleMyShiftsReminders(moments)
             myShiftsReminderStatus = allowed ? nil : ShiftSleepReminderResult.notAllowed.message
         }
+    }
+
+    // MARK: - Your calendar (nurse app, docs/NURSE-CALENDAR.md parts 1 and 2)
+
+    /// Dates that already have a shift in My shifts; the import leaves them alone.
+    var shiftDates: Set<DayKey> { Set(myShifts.map(\.date)) }
+
+    /// Remembers the calendars chosen for the import, by id.
+    func saveCalendarIds(_ ids: [String]) {
+        guard ids != calendarIds else { return }
+        do {
+            try store.saveCalendarIds(ids)
+            calendarIds = store.data.calendarIds
+        } catch {
+            errorMessage = "Your calendar choice couldn't be saved. Please try again."
+        }
+    }
+
+    /// Adds the chosen shifts from the calendar to My shifts and moves the reminders. Returns how many were added.
+    @discardableResult
+    func importShifts(_ shifts: [RosterShift]) -> Int {
+        let before: Int = store.data.myShifts.count
+        do {
+            try store.addImportedShifts(shifts)
+            myShifts = loadedRoster()
+        } catch {
+            errorMessage = "Your shifts couldn't be saved. Please try again."
+            return 0
+        }
+        refreshMyShiftsReminders()
+        return store.data.myShifts.count - before
+    }
+
+    /// The shifts in the strip (today and later) as an .ics file in the temporary folder, for the share sheet.
+    func shiftsCalendarFile(now: Date = Date()) throws -> URL {
+        let day = DayKey(now)
+        let events: [ShiftCalendarEvent] = ShiftCalendarFile.events(myShifts, today: day, commute: plannerCommute) { minute, date in
+            ShiftSleepPlanner.date(ofMinute: minute, startDay: date.date()).formatted(date: .omitted, time: .shortened)
+        }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(ShiftCalendarFile.fileName)
+        try Data(ShiftCalendarFile.ics(events, now: now).utf8).write(to: url, options: [.atomic])
+        return url
+    }
+
+    /// True when the strip has a shift today or later.
+    var hasUpcomingShifts: Bool {
+        myShifts.contains { $0.date >= today }
+    }
+
+    // MARK: - Milestones (nurse app, docs/NURSE-CALENDAR.md part 3)
+
+    var milestoneStats: MilestoneStats {
+        MilestoneStats(checkInDates: checkIns.map(\.day), mapScores: nurseMapResults.map(\.cbiScore),
+                       goodThings: goodThings.reduce(0) { $0 + $1.items.count }, sessionDays: breathingDays.count,
+                       plannedShifts: store.data.myShifts.count, hardShifts: hardShifts.count)
+    }
+
+    var milestoneResult: MilestoneResult {
+        NurseCalendar.milestones(milestoneStats)
+    }
+
+    /// Reached milestones, newest first.
+    var milestoneBadges: [MilestoneID] {
+        NurseCalendar.badgeOrder(reached: milestoneResult.reached, seen: seenMilestones)
+    }
+
+    /// On each app open: a milestone reached since the last one shows once on Today, then counts as seen.
+    func noteNewMilestones() {
+        guard AppInfo.isNurse else { return }
+        let fresh: [MilestoneID] = NurseCalendar.unseen(reached: milestoneResult.reached, seen: seenMilestones)
+        guard let newest = fresh.first else { return }
+        newMilestone = newest
+        markSeen(fresh)
+    }
+
+    /// The Milestones card was shown, or the Today row tapped: nothing new is left to point at.
+    func markMilestonesSeen() {
+        newMilestone = nil
+        guard AppInfo.isNurse else { return }
+        markSeen(milestoneResult.reached)
+    }
+
+    private func markSeen(_ ids: [MilestoneID]) {
+        let fresh: [String] = ids.map(\.rawValue).filter { !seenMilestones.contains($0) }
+        guard !fresh.isEmpty else { return }
+        try? store.markMilestonesSeen(fresh)
+        seenMilestones = store.data.seenMilestones
     }
 
     // MARK: - Three good things (nurse app)
@@ -565,6 +660,7 @@ final class AppModel {
             ReminderScheduler.cancelCredentialReminders()
             // A fresh start: the free snapshot is offered again if access lapses later.
             snapshotStage = nil
+            newMilestone = nil
         }
         reload()
     }
@@ -587,6 +683,8 @@ final class AppModel {
         credentials = store.data.credentials
         ceEntries = store.data.ceEntries
         hardShifts = store.data.hardShifts
+        calendarIds = store.data.calendarIds
+        seenMilestones = store.data.seenMilestones
         report = TrendAnalyzer.report(checkIns: checkIns, today: today)
         outlook = OutlookEngine.outlook(checkIns: checkIns, today: today)
         todaysNudge = store.nudge(on: today)

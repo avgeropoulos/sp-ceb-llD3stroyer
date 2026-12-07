@@ -30,6 +30,12 @@ public struct StoredData: Codable, Equatable, Sendable {
     public var ceEntries: [CEEntry] = []
     /// Nurse app: After a hard shift entries, private. Left out when empty.
     public var hardShifts: [HardShiftEntry] = []
+    /// Nurse app: milestone ids already reached and noticed, in the order seen (docs/NURSE-CALENDAR.md part 3).
+    /// Left out when empty.
+    public var seenMilestones: [String] = []
+    /// Nurse app: the calendar ids chosen for "Import from your calendar" (part 1). Empty until chosen.
+    /// Left out when empty.
+    public var calendarIds: [String] = []
 
     public init() {}
 
@@ -37,6 +43,7 @@ public struct StoredData: Codable, Equatable, Sendable {
         case version, checkIns, nudges, breathingDays, nurseProfile, nurseMapResults, nurseMapPlan, shiftSleep
         case myShifts, threeGoodThings
         case paySettings, credentials, ceEntries, hardShifts
+        case seenMilestones, calendarIds
     }
 
     public init(from decoder: Decoder) throws {
@@ -61,6 +68,9 @@ public struct StoredData: Codable, Equatable, Sendable {
         credentials = try c.decodeIfPresent([Credential].self, forKey: .credentials) ?? []
         ceEntries = try c.decodeIfPresent([CEEntry].self, forKey: .ceEntries) ?? []
         hardShifts = try c.decodeIfPresent([HardShiftEntry].self, forKey: .hardShifts) ?? []
+        // Files written before the calendar import and milestones have neither.
+        seenMilestones = try c.decodeIfPresent([String].self, forKey: .seenMilestones) ?? []
+        calendarIds = try c.decodeIfPresent([String].self, forKey: .calendarIds) ?? []
     }
 
     /// The same keys as before My shifts and Three good things; the new lists only when they have entries,
@@ -81,6 +91,8 @@ public struct StoredData: Codable, Equatable, Sendable {
         if !credentials.isEmpty { try c.encode(credentials, forKey: .credentials) }
         if !ceEntries.isEmpty { try c.encode(ceEntries, forKey: .ceEntries) }
         if !hardShifts.isEmpty { try c.encode(hardShifts, forKey: .hardShifts) }
+        if !seenMilestones.isEmpty { try c.encode(seenMilestones, forKey: .seenMilestones) }
+        if !calendarIds.isEmpty { try c.encode(calendarIds, forKey: .calendarIds) }
     }
 }
 
@@ -245,6 +257,34 @@ public final class CheckInStore {
     public func dismissHardShiftFollowUp(on date: DayKey) throws {
         var next = data
         next.hardShifts = HardShift.dismissingFollowUp(on: date, in: next.hardShifts)
+        try persist(next)
+    }
+
+    // MARK: Your calendar and milestones (docs/NURSE-CALENDAR.md)
+
+    /// Adds shifts found in the calendar to My shifts, leaving dates that already have a shift alone.
+    public func addImportedShifts(_ shifts: [RosterShift]) throws {
+        var next = data
+        let taken = Set(next.myShifts.map(\.date))
+        var added: [DayKey: RosterShift] = [:]
+        for s in shifts where !taken.contains(s.date) && added[s.date] == nil { added[s.date] = s }
+        next.myShifts = (next.myShifts + added.values).sorted { $0.date < $1.date }
+        try persist(next)
+    }
+
+    /// Remembers the calendars chosen for the import, by id.
+    public func saveCalendarIds(_ ids: [String]) throws {
+        var next = data
+        next.calendarIds = ids
+        try persist(next)
+    }
+
+    /// Marks milestones as seen, keeping the order they were first seen. Nothing is written if none is new.
+    public func markMilestonesSeen(_ ids: [String]) throws {
+        let fresh = ids.filter { !data.seenMilestones.contains($0) }
+        guard !fresh.isEmpty else { return }
+        var next = data
+        next.seenMilestones += fresh
         try persist(next)
     }
 

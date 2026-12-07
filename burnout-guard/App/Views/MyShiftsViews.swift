@@ -17,6 +17,10 @@ struct MyShiftsCard: View {
                 .foregroundStyle(Theme.text)
                 .accessibilityAddTraits(.isHeader)
             MyShiftsStrip { day in editing = ShiftDayEdit(date: day) }
+            #if NURSE
+            // Your calendar (docs/NURSE-CALENDAR.md parts 1 and 2), nurse app only.
+            MyShiftsCalendarRows()
+            #endif
             MyShiftsSummary()
             MyShiftsReminderToggle()
         }

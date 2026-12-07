@@ -25,6 +25,7 @@ struct NurseTodayView: View {
                 }
                 TodayCheckInSection { showingCheckIn = true }
                 HardShiftFollowUpCard()
+                NewMilestoneTodayRow()
                 NextStepCard()
                 QuickTilesGrid()
                 GoodThingsTonightTodayRow()
