@@ -60,7 +60,7 @@ class GeneralEditionTest {
         Locale.setDefault(Locale.US)
         compose.setContent { BurnoutGuardTheme(darkTheme = false) { SourcesScreen(focusId = null, onBack = {}) } }
         compose.onNodeWithText(
-            "Every number in this app comes from a published source that was read and checked. Last checked December 6, 2026.",
+            "Every number in this app comes from a published source that was read and checked. Last checked December 7, 2026.",
         ).assertExists()
         val first = EvidenceLibrary.all.first()
         compose.onNodeWithText("Read in: ${first.source}.").performScrollTo().assertExists()
