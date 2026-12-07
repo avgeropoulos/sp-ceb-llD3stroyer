@@ -33,6 +33,8 @@ data class StoredData(
     val nurseTools: NurseToolsRecord = NurseToolsRecord(),
     /** Nurse Burnout Guard's milestones already announced on Today (docs/NURSE-CALENDAR.md part 3), in the order first seen. */
     val seenMilestones: List<String> = emptyList(),
+    /** Nurse Burnout Guard's care points log (docs/NURSE-PROGRESS.md §1): one row per action. */
+    val careEvents: List<CareEvent> = emptyList(),
 ) {
     /** Adds the check-in, replacing any existing one for the same day. */
     fun saving(checkIn: CheckIn): StoredData =
@@ -89,6 +91,9 @@ object DataExport {
      *
      * Milestones (docs/NURSE-CALENDAR.md part 3) add `seenMilestones` (the ids already
      * announced on Today, in the order first seen) once there is one.
+     *
+     * Care points (docs/NURSE-PROGRESS.md §1) add `careEvents` (`[{"date","kind"},...]`, oldest
+     * first) once there is one.
      */
     fun toJson(data: StoredData): String = Json.pretty(
         buildMap {
@@ -106,6 +111,13 @@ object DataExport {
             if (tools.ceEntries.isNotEmpty()) put("ceEntries", tools.ceEntries.sortedBy { it.date }.map { it.toValue() })
             if (tools.hardShifts.isNotEmpty()) put("hardShifts", tools.hardShifts.sortedBy { it.date }.map { it.toValue() })
             if (data.seenMilestones.isNotEmpty()) put("seenMilestones", data.seenMilestones.distinct())
+            if (data.careEvents.isNotEmpty()) {
+                put(
+                    "careEvents",
+                    data.careEvents.sortedWith(compareBy<CareEvent> { it.date }.thenBy { it.kind.id })
+                        .map { mapOf("date" to it.date.toString(), "kind" to it.kind.id) },
+                )
+            }
         }
     )
 

@@ -8,6 +8,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.burnoutguard.app.data.AppSettings
+import com.burnoutguard.app.data.NurseProgressRecord
+import com.burnoutguard.app.ui.screens.QueuedCareMoment
+import com.burnoutguard.core.CareEvent
+import com.burnoutguard.core.CareKind
+import com.burnoutguard.core.CareProgress
+import com.burnoutguard.core.CareReward
+import com.burnoutguard.core.NurseProgress
 import com.burnoutguard.app.reminders.PlannerReminderResult
 import com.burnoutguard.app.reminders.ReminderKind
 import com.burnoutguard.core.GoodThing
@@ -112,6 +119,7 @@ class AppViewModel(
     private val goodThingsRepository = container.goodThingsRepository
     private val nurseToolsRepository = container.nurseToolsRepository
     private val nurseCalendarRepository = container.nurseCalendarRepository
+    private val nurseProgressRepository = container.nurseProgressRepository
 
     /** Null until the saved settings have been read. */
     val settings: StateFlow<AppSettings?> = settingsRepository.settings
@@ -330,12 +338,170 @@ class AppViewModel(
                 val day = DayKey(now.toLocalDate())
                 val keepFrom = nurseToolsRepository.current().pay.previousPeriodStart(day)
                 val saved = shiftRosterRepository.update { NurseCalendar.adding(it.loaded(day, keepFrom), shifts) }
+                recordCare(CareKind.SLEEP_PLAN)
                 if (saved.remindBeforeEachShift) scheduleRosterReminders(saved, plannerCommute(), now)
                 container.refreshNextShiftWidget()
             } catch (_: Exception) {
                 _errorMessage.value = container.string(R.string.error_save)
             }
         }
+    }
+
+    // Care points, streaks and the plant (docs/NURSE-PROGRESS.md)
+
+    private val _progressAccess = MutableStateFlow(false)
+
+    /**
+     * Whether actions earn care points: only with a subscription. The free snapshot, the first
+     * session's free look and "After a hard shift" stay free but earn nothing until then.
+     */
+    fun setProgressAccess(on: Boolean) {
+        _progressAccess.value = on && AppEdition.isNurse
+    }
+
+    /** The saved log, goal and switches: null until read (and always in Burnout Guard). */
+    val progressRecord: StateFlow<NurseProgressRecord?> =
+        (if (AppEdition.isNurse) nurseProgressRepository.record else flowOf(null))
+            .catch { emit(null) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Today's progress: null until read (and always in Burnout Guard). */
+    val careProgress: StateFlow<CareProgress?> = combine(progressRecord, today) { record, day ->
+        record?.let { NurseProgress.progress(it.events, day, it.goal) }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private var nextMomentId = 0L
+    private val _careMoments = MutableStateFlow<List<QueuedCareMoment>>(emptyList())
+    /** The toast, goal moment and level-up sheet waiting to show, first one first. */
+    val careMoments: StateFlow<List<QueuedCareMoment>> = _careMoments.asStateFlow()
+
+    /** The moment with [id] has been shown (or dismissed). */
+    fun careMomentDone(id: Long) {
+        _careMoments.value = _careMoments.value.filterNot { it.id == id }
+    }
+
+    private val _shieldUsed = MutableStateFlow<DayKey?>(null)
+    /** Today's quiet row after a shield was used: the shielded day, worked out once when the app opens. */
+    val shieldUsed: StateFlow<DayKey?> = _shieldUsed.asStateFlow()
+
+    /** Today showed the shield row: it is not shown again for that day. */
+    fun shieldUsedShown(): kotlinx.coroutines.Job? {
+        val day = _shieldUsed.value ?: return null
+        return viewModelScope.launch {
+            try {
+                nurseProgressRepository.update { it.copy(shieldSeen = maxOf(it.shieldSeen ?: day, day)) }
+            } catch (_: Exception) {
+                // Shown again on a later open at worst.
+            }
+        }
+    }
+
+    /** The one-time rebuild of earlier events from stored data, then the shield row. Its job, for tests. */
+    val progressStart: kotlinx.coroutines.Job? = if (AppEdition.isNurse) {
+        viewModelScope.launch {
+            try {
+                backfillCareEvents()
+                val record = nurseProgressRepository.current()
+                val day = clock()
+                _shieldUsed.value = NurseProgress.shieldToShow(NurseProgress.progress(record.events, day, record.goal), day, record.shieldSeen)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Care points are a nice-to-have; nothing to tell the user.
+            }
+        }
+    } else {
+        null
+    }
+
+    /**
+     * When the feature first ships, earlier events are rebuilt from data already stored, once.
+     * What the rebuilt history reaches is not celebrated (no level-up sheet, no shield row).
+     */
+    private suspend fun backfillCareEvents() {
+        if (nurseProgressRepository.current().backfilled) return
+        val checkIns = repository.checkIns().map { it.day }
+        val breathing = repository.observeBreathingDays().first()
+        val good = goodThingsRepository.current().entries.map { it.date }
+        val tools = nurseToolsRepository.current()
+        val maps = nurseMapRepository.current().results.map { it.date }
+        val day = clock()
+        nurseProgressRepository.update { record ->
+            if (record.backfilled) return@update record
+            val events = NurseProgress.backfill(
+                existing = record.events, checkIns = checkIns, breathingDays = breathing, goodThings = good,
+                hardShifts = tools.hardShifts.map { it.date }, mapResults = maps, ceEntries = tools.ceEntries.map { it.date },
+            )
+            val progress = NurseProgress.progress(events, day, record.goal)
+            record.copy(
+                events = events, backfilled = true,
+                levelSeen = maxOf(record.levelSeen, progress.level),
+                shieldSeen = progress.shieldedDays.lastOrNull()?.let { d -> record.shieldSeen?.let { maxOf(it, d) } ?: d } ?: record.shieldSeen,
+            )
+        }
+    }
+
+    /**
+     * Records one action for care points on [day] (subscribers only) and queues what it shows:
+     * the toast or the goal moment, then the level-up sheet. Past the day's cap for its kind
+     * nothing is added. Returns the save's job.
+     */
+    fun recordCare(kind: CareKind, day: DayKey = clock()): kotlinx.coroutines.Job? {
+        if (!AppEdition.isNurse || !_progressAccess.value) return null
+        return viewModelScope.launch {
+            try {
+                var reward: CareReward? = null
+                nurseProgressRepository.update { record ->
+                    reward = null
+                    if (record.events.count { it.date == day && it.kind == kind } >= kind.perDay) return@update record
+                    val event = CareEvent(day, kind)
+                    val r = NurseProgress.reward(record.events, event, day, record.goal, record.goalMomentDay, record.levelSeen)
+                    reward = r
+                    record.copy(
+                        events = record.events + event,
+                        goalMomentDay = if (r?.goalMoment == true) day else record.goalMomentDay,
+                        levelSeen = maxOf(record.levelSeen, r?.level ?: record.levelSeen),
+                    )
+                }
+                reward?.moments()?.let { moments ->
+                    _careMoments.value = _careMoments.value + moments.map { QueuedCareMoment(nextMomentId++, it) }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Care points are a nice-to-have; nothing to tell the user.
+            }
+        }
+    }
+
+    /** Settings' "Daily care goal": 10, 20, 30 or 50. */
+    fun setCareGoal(goal: Int): kotlinx.coroutines.Job? {
+        if (!AppEdition.isNurse || goal !in NurseProgress.GOALS) return null
+        return viewModelScope.launch {
+            try {
+                nurseProgressRepository.update { it.copy(goal = goal) }
+            } catch (_: Exception) {
+                _errorMessage.value = container.string(R.string.error_save)
+            }
+        }
+    }
+
+    /** Settings' "Streak reminder". Returns false (and leaves it off) when notifications aren't allowed. */
+    fun setStreakReminder(on: Boolean): Boolean {
+        if (!AppEdition.isNurse) return false
+        val scheduler = container.reminderScheduler
+        val allowed = !on || scheduler.canPostNotifications()
+        viewModelScope.launch {
+            try {
+                val saved = nurseProgressRepository.update { it.copy(reminderEnabled = on && allowed) }
+                if (saved.reminderEnabled) scheduler.scheduleStreakReminder() else scheduler.cancelStreakReminder()
+            } catch (_: IllegalStateException) {
+                // WorkManager isn't available (only in some test setups).
+            } catch (_: Exception) {
+                _errorMessage.value = container.string(R.string.error_save)
+            }
+        }
+        return allowed
     }
 
     /** PRODUCT-v3 "Week in review": the last 7 days against the 7 before. */
@@ -419,14 +585,18 @@ class AppViewModel(
                 // One nudge per day: editing today's answers keeps the nudge already shown.
                 repository.saveCheckInAndPickNudge(checkIn, day)
                 container.refreshWidget()
+                recordCare(CareKind.CHECK_IN, day)
             } catch (_: Exception) {
                 _errorMessage.value = container.string(R.string.error_save)
             }
         }
     }
 
-    /** The user finished all six breaths. */
-    fun recordBreathingSession() {
+    /**
+     * The user finished all six breaths (or a guided session, or the breathing garden). It earns
+     * care points as [kind]: a session, or an Unwind game for the garden.
+     */
+    fun recordBreathingSession(kind: CareKind = CareKind.SESSION) {
         val day = clock()
         viewModelScope.launch {
             try {
@@ -435,6 +605,12 @@ class AppViewModel(
                 // The breathing log is a nice-to-have; nothing to tell the user.
             }
         }
+        recordCare(kind, day)
+    }
+
+    /** A finished Unwind game (bubbles or calm match; the garden goes through [recordBreathingSession]). */
+    fun recordUnwindGame() {
+        recordCare(CareKind.UNWIND)
     }
 
     /**
@@ -450,6 +626,7 @@ class AppViewModel(
         viewModelScope.launch {
             try {
                 nurseMapRepository.save(profile, result)
+                recordCare(CareKind.MAP_RESULT, result.date)
             } catch (_: Exception) {
                 _errorMessage.value = container.string(R.string.error_save)
             }
@@ -508,6 +685,7 @@ class AppViewModel(
         viewModelScope.launch {
             try {
                 shiftSleepRepository.save(saved)
+                recordCare(CareKind.SLEEP_PLAN)
                 // The per-shift reminders use the planner's commute.
                 val roster = shiftRosterRepository.current()
                 if (roster.remindBeforeEachShift) scheduleRosterReminders(roster, saved.commute, now)
@@ -530,6 +708,8 @@ class AppViewModel(
                 val day = DayKey(now.toLocalDate())
                 val keepFrom = nurseToolsRepository.current().pay.previousPeriodStart(day)
                 val saved = shiftRosterRepository.update { it.loaded(day, keepFrom).setting(date, shift) }
+                // A shift added (not "Off").
+                if (shift != null) recordCare(CareKind.SLEEP_PLAN)
                 if (saved.remindBeforeEachShift) scheduleRosterReminders(saved, plannerCommute(), now)
                 container.refreshNextShiftWidget()
             } catch (_: Exception) {
@@ -584,6 +764,7 @@ class AppViewModel(
         viewModelScope.launch {
             try {
                 goodThingsRepository.update { it.saving(date, items) }
+                if (items.isNotEmpty()) recordCare(CareKind.GOOD_THINGS)
             } catch (_: Exception) {
                 _errorMessage.value = container.string(R.string.error_save)
             }
@@ -651,7 +832,7 @@ class AppViewModel(
     fun renewCredential(id: String, expires: DayKey, now: ZonedDateTime = ZonedDateTime.now()) =
         updateTools({ it.renewing(id, expires) }) { scheduleCredentialReminders(it, now) }
 
-    fun addCeEntry(entry: CeEntry) = updateTools({ it.adding(entry) })
+    fun addCeEntry(entry: CeEntry) = updateTools({ it.adding(entry) }) { recordCare(CareKind.CE_LOGGED) }
 
     /** A credential's reminder switch. Returns false (and leaves it off) when turning on isn't allowed. */
     fun setCredentialReminders(id: String, on: Boolean, now: ZonedDateTime = ZonedDateTime.now()): Boolean {
@@ -675,7 +856,7 @@ class AppViewModel(
     fun saveHardShift(feelings: List<String>, note: String) {
         refreshForNewDay()
         val entry = HardShiftEntry(_today.value, feelings, note.take(HardShiftEntry.MAX_NOTE))
-        updateTools({ it.savingHardShift(entry) })
+        updateTools({ it.savingHardShift(entry) }) { recordCare(CareKind.HARD_SHIFT) }
     }
 
     /** "I'm OK" on the next-day card. */
@@ -717,6 +898,12 @@ class AppViewModel(
                         _newMilestone.value = null
                         milestonesAtOpen = emptyList()
                     }
+                    // The care points log and what was shown (the goal and the reminder switch stay).
+                    add { nurseProgressRepository.clear() }
+                    add {
+                        _careMoments.value = emptyList()
+                        _shieldUsed.value = null
+                    }
                     // The free snapshot can be offered again.
                     add { settingsRepository.setSnapshotSkipped(false) }
                 }
@@ -750,6 +937,7 @@ class AppViewModel(
                     goodThings = if (AppEdition.isNurse) goodThingsRepository.current() else GoodThingsRecord(),
                     nurseTools = if (AppEdition.isNurse) nurseToolsRepository.current() else NurseToolsRecord(),
                     seenMilestones = if (AppEdition.isNurse) nurseCalendarRepository.current().seenMilestones else emptyList(),
+                    careEvents = if (AppEdition.isNurse) nurseProgressRepository.current().events else emptyList(),
                 )
                 withContext(Dispatchers.IO) {
                     resolver.openOutputStream(uri, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) }

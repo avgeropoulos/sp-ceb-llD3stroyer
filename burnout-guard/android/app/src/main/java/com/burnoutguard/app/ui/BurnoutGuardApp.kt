@@ -95,6 +95,9 @@ import com.burnoutguard.app.ui.screens.FindingsScreen
 import com.burnoutguard.app.ui.screens.InsightsPage
 import com.burnoutguard.app.ui.screens.InsightsTabScreen
 import com.burnoutguard.app.ui.screens.CalendarImportScreen
+import com.burnoutguard.app.ui.screens.CareMomentsHost
+import com.burnoutguard.app.ui.screens.YourProgressScreen
+import com.burnoutguard.core.CareKind
 import com.burnoutguard.app.calendar.ShiftCalendarShare
 import com.burnoutguard.app.ui.screens.LearnTabScreen
 import com.burnoutguard.app.ui.screens.MyPlanScreen
@@ -176,6 +179,9 @@ object Routes {
 
     // Nurse Burnout Guard's calendar import (docs/NURSE-CALENDAR.md part 1).
     const val CALENDAR_IMPORT = "my-shifts/import"
+
+    // Nurse Burnout Guard's care points (docs/NURSE-PROGRESS.md §5), from Today's strip and Insights.
+    const val PROGRESS = "progress"
 
     fun pickUp(date: DayKey? = null) = if (date == null) "pick-up" else "pick-up?date=$date"
     fun credential(id: String) = "credentials/$id"
@@ -484,6 +490,8 @@ private fun MainTabs(
             }
         }
     }
+    // Nurse Burnout Guard: actions earn care points only with a subscription.
+    LaunchedEffect(firstSession) { viewModel.setProgressAccess(nurse && !firstSession) }
     // First session without a subscription: leaving Today ends the free look.
     LaunchedEffect(route, firstSession) {
         if (firstSession && endsFreeLook(route)) {
@@ -491,6 +499,7 @@ private fun MainTabs(
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         containerColor = Burnout.colors.background,
         contentWindowInsets = WindowInsets(0),
@@ -535,6 +544,8 @@ private fun MainTabs(
                 val goodThings by viewModel.goodThings.collectAsStateWithLifecycle()
                 val tools by viewModel.nurseTools.collectAsStateWithLifecycle()
                 val newMilestone by viewModel.newMilestone.collectAsStateWithLifecycle()
+                val progress by viewModel.careProgress.collectAsStateWithLifecycle()
+                val shieldUsed by viewModel.shieldUsed.collectAsStateWithLifecycle()
                 TodayScreen(
                     today = today,
                     checkIn = checkIn,
@@ -577,18 +588,40 @@ private fun MainTabs(
                         nav.selectTab(Routes.INSIGHTS_TAB)
                     },
                     onMilestoneShown = { viewModel.milestoneShown() },
+                    // Care points are for subscribers.
+                    progress = if (nurse && !firstSession) progress else null,
+                    onOpenProgress = { nav.navigate(Routes.PROGRESS) },
+                    shieldUsedOn = if (nurse && !firstSession) shieldUsed else null,
+                    onShieldRowShown = { viewModel.shieldUsedShown() },
                 )
             }
             // Nurse Burnout Guard's Unwind games (docs/PRODUCT-nurse.md). Burnout Guard has no such screens.
             if (AppEdition.isNurse) {
-                composable(UnwindGame.BUBBLES.route) { BubblePopScreen(onClose = { nav.popBackStack() }) }
-                composable(UnwindGame.MATCH.route) { CalmMatchScreen(onClose = { nav.popBackStack() }) }
+                composable(UnwindGame.BUBBLES.route) { BubblePopScreen(onClose = { nav.popBackStack() }, onFinished = viewModel::recordUnwindGame) }
+                composable(UnwindGame.MATCH.route) { CalmMatchScreen(onClose = { nav.popBackStack() }, onFinished = viewModel::recordUnwindGame) }
                 composable(UnwindGame.GARDEN.route) {
                     BreathingGardenScreen(
-                        // The same breathing-log call as the breathing exercise, so it counts for What if.
-                        onComplete = viewModel::recordBreathingSession,
+                        // The same breathing-log call as the breathing exercise, so it counts for What if; an Unwind game for care points.
+                        onComplete = { viewModel.recordBreathingSession(CareKind.UNWIND) },
                         onClose = { nav.popBackStack() },
                     )
+                }
+                composable(Routes.PROGRESS) {
+                    val progress by viewModel.careProgress.collectAsStateWithLifecycle()
+                    val today by viewModel.today.collectAsStateWithLifecycle()
+                    progress?.let { loaded ->
+                        YourProgressScreen(
+                            progress = loaded,
+                            today = today,
+                            onBack = { nav.popBackStack() },
+                            // Milestones sit on Insights, under Your month.
+                            onOpenMilestones = {
+                                insightsPage = InsightsPage.TRENDS
+                                nav.selectTab(Routes.INSIGHTS_TAB)
+                            },
+                            onOpenSource = { nav.navigate(Routes.sources(it)) },
+                        )
+                    }
                 }
                 burnoutMapRoutes(nav, viewModel)
                 nurseTabRoutes(nav, viewModel, hasAccess = !firstSession)
@@ -607,6 +640,7 @@ private fun MainTabs(
                     val roster by viewModel.shiftRoster.collectAsStateWithLifecycle()
                     val milestones by viewModel.milestones.collectAsStateWithLifecycle()
                     val seenMilestones by viewModel.seenMilestones.collectAsStateWithLifecycle()
+                    val progress by viewModel.careProgress.collectAsStateWithLifecycle()
                     InsightsTabScreen(
                         page = insightsPage,
                         onPage = { insightsPage = it },
@@ -633,6 +667,9 @@ private fun MainTabs(
                         // Milestones are for subscribers.
                         milestones = if (firstSession) null else milestones,
                         seenMilestones = seenMilestones,
+                        // Care points are for subscribers.
+                        progress = if (firstSession) null else progress,
+                        onOpenProgress = { nav.navigate(Routes.PROGRESS) },
                     )
                 }
                 composable(Routes.SHIFT_SLEEP) {
@@ -742,6 +779,7 @@ private fun MainTabs(
             }
             composable(Routes.SETTINGS) {
                 val settings by viewModel.settings.collectAsStateWithLifecycle()
+                val progressRecord by viewModel.progressRecord.collectAsStateWithLifecycle()
                 val subscriptionError by subscriptions.errorMessage.collectAsStateWithLifecycle()
                 val scope = rememberCoroutineScope()
                 val contentVersion by contentUpdater.contentVersion.collectAsStateWithLifecycle()
@@ -793,6 +831,11 @@ private fun MainTabs(
                         onRestartForUpdate = appUpdates::completeUpdate,
                         // Nurse Burnout Guard: a pushed screen from the gear, with a back button.
                         onBack = if (nurse) ({ nav.popBackStack() }) else null,
+                        // Nurse Burnout Guard's "Daily care goal" and "Streak reminder" (docs/NURSE-PROGRESS.md).
+                        careGoal = if (nurse) progressRecord?.goal else null,
+                        onSetCareGoal = { viewModel.setCareGoal(it) },
+                        streakReminder = progressRecord?.reminderEnabled == true,
+                        onSetStreakReminder = viewModel::setStreakReminder,
                     )
                 }
             }
@@ -810,6 +853,12 @@ private fun MainTabs(
             }
             composable(Routes.STORY) { FounderStoryScreen(onBack = { nav.popBackStack() }) }
         }
+    }
+    // Nurse Burnout Guard: "+10 care points", the goal moment and the level-up sheet, over every screen.
+    if (nurse) {
+        val moments by viewModel.careMoments.collectAsStateWithLifecycle()
+        CareMomentsHost(moments, onDone = viewModel::careMomentDone)
+    }
     }
 }
 

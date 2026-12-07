@@ -43,6 +43,9 @@ tasks.test {
     // Calendar import and milestones: written by tools/nurse_calendar_engine.py --write-golden.
     systemProperty("nurseCalendarGolden", rootProject.file("../evidence/golden/nurse_calendar_cases.json").absolutePath)
     inputs.file(rootProject.file("../evidence/golden/nurse_calendar_cases.json"))
+    // Care points, streaks, shields and levels: written by tools/nurse_progress_engine.py --write-golden.
+    systemProperty("nurseProgressGolden", rootProject.file("../evidence/golden/nurse_progress_cases.json").absolutePath)
+    inputs.file(rootProject.file("../evidence/golden/nurse_progress_cases.json"))
     systemProperty("contentFixtures", rootProject.file("../evidence/golden/content").absolutePath)
     inputs.dir(rootProject.file("../evidence/golden/content"))
     testLogging {

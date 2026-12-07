@@ -6,6 +6,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkerParameters
 import com.burnoutguard.app.BurnoutGuardApplication
 import com.burnoutguard.app.credentialReminderText
+import com.burnoutguard.app.streakReminderText
 import com.burnoutguard.core.DayKey
 import java.time.Duration
 import java.time.Instant
@@ -48,6 +49,14 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 if (!record.reminderEnabled) return Result.success()
                 if (late <= MAX_LATE) Notifications.post(applicationContext, kind)
                 scheduler.scheduleGoodThingsReminder(record.reminderHour, record.reminderMinute, ExistingWorkPolicy.APPEND_OR_REPLACE)
+            }
+            ReminderKind.STREAK -> {
+                val record = container.nurseProgressRepository.current()
+                if (!record.reminderEnabled) return Result.success()
+                // Worked out now: nothing is sent on a day the user has already been active.
+                val text = streakReminderText(record, DayKey.today())
+                if (text != null && late <= MAX_LATE) Notifications.post(applicationContext, kind, text = text)
+                scheduler.scheduleStreakReminder(ExistingWorkPolicy.APPEND_OR_REPLACE)
             }
             ReminderKind.ROSTER_CAFFEINE, ReminderKind.ROSTER_WIND_DOWN -> {
                 if (!container.shiftRosterRepository.current().remindBeforeEachShift) return Result.success()

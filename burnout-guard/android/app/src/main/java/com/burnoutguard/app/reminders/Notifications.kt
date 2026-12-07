@@ -141,6 +141,7 @@ object Notifications {
             ReminderKind.GOOD_THINGS -> R.string.notification_gt_title to R.string.notification_gt_body
             // Worked out when it goes off (see [post]); never reached without its text.
             ReminderKind.CREDENTIAL -> R.string.cred_title to R.string.cred_empty
+            ReminderKind.STREAK -> R.string.progress_title to R.string.progress_reminder_body
         }
         return context.getString(title) to context.getString(body)
     }

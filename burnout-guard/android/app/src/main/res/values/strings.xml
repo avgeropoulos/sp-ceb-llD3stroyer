@@ -1137,4 +1137,41 @@
     <!-- A badge for screen readers: the badge, then its line, e.g. "7 check-ins. A week of noticing how you are." -->
     <string name="milestones_badge_cd">%1$s. %2$s</string>
     <string name="milestones_new_cd">%1$s. Open Insights</string>
+    <!-- Nurse Burnout Guard: care points, streaks and your growing plant (docs/NURSE-PROGRESS.md). The level names, the bar line, streak and shield counts, toasts, goal moment and level-up lines, the shield row and the reminder title come from :core (NurseProgress). -->
+    <string name="progress_title">Your progress</string>
+    <string name="progress_open">Open Your progress</string>
+    <string name="progress_total">Total care points</string>
+    <string name="progress_streak">Streak</string>
+    <string name="progress_best_streak">Best streak</string>
+    <string name="progress_shields">Shields</string>
+    <plurals name="progress_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="progress_this_week">This week</string>
+    <!-- The dashed line on This week's columns. -->
+    <string name="progress_week_goal">Daily goal: %1$d</string>
+    <!-- One column of This week, for screen readers: "Monday: 20 care points". -->
+    <string name="progress_week_day_cd">%1$s: %2$d care points</string>
+    <string name="progress_earn_title">What earns care points</string>
+    <string name="progress_earn_check_in">Today\'s check-in</string>
+    <string name="progress_earn_session">A finished breathing, paced breathing, muscle relaxation or body scan</string>
+    <string name="progress_earn_unwind">A finished Unwind game</string>
+    <string name="progress_earn_good_things">Three good things saved</string>
+    <string name="progress_earn_sleep_plan">A shift sleep plan saved, or a shift added to My shifts</string>
+    <string name="progress_earn_hard_shift">After a hard shift completed</string>
+    <string name="progress_earn_map">A burnout map result</string>
+    <string name="progress_earn_ce">CE hours logged</string>
+    <string name="progress_earn_once">%1$d points, once a day</string>
+    <string name="progress_earn_twice">%1$d points each, twice a day</string>
+    <string name="progress_keep_going">Keep going</string>
+    <string name="progress_close">Close</string>
+    <string name="progress_goal_setting">Daily care goal</string>
+    <string name="progress_goal_help">Small is fine. A check-in and one breath count.</string>
+    <!-- A daily goal choice for screen readers: "20 care points a day". -->
+    <string name="progress_goal_option_cd">%1$d care points a day</string>
+    <string name="progress_streak_reminder">Streak reminder</string>
+    <string name="progress_streak_reminder_footer">One reminder at %1$s, only on days with a streak and no care points yet.</string>
+    <string name="progress_reminder_body">A one-minute check-in or a few slow breaths is enough.</string>
+    <string name="paywall_benefit_progress">Care points, streaks and a plant that grows as you look after yourself</string>
 </resources>

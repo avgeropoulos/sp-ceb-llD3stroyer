@@ -151,6 +151,12 @@ fun TodayScreen(
     newMilestone: com.burnoutguard.core.Milestone? = null,
     onOpenMilestone: () -> Unit = {},
     onMilestoneShown: () -> Unit = {},
+    /** Nurse Burnout Guard's care points (docs/NURSE-PROGRESS.md §3), for subscribers: null hides the strip. */
+    progress: com.burnoutguard.core.CareProgress? = null,
+    onOpenProgress: () -> Unit = {},
+    /** The day a shield kept the streak going, shown once as a quiet row: null hides it. */
+    shieldUsedOn: DayKey? = null,
+    onShieldRowShown: () -> Unit = {},
 ) {
     if (nurse) {
         NurseToday(
@@ -158,7 +164,7 @@ fun TodayScreen(
             updateBanner, onUpdate, onRestartForUpdate, hour, burnoutMap, onOpenBurnoutMap, onRetakeBurnoutMap,
             onOpenResearch, onOpenStep, onOpenMyPlan, onOpenUnwind, onOpenSleep, onOpenSettings,
             goodThingsDone, onWriteGoodThings, onOpenHardShift, showHardShiftCard, onHardShiftOk,
-            newMilestone, onOpenMilestone, onMilestoneShown,
+            newMilestone, onOpenMilestone, onMilestoneShown, progress, onOpenProgress, shieldUsedOn, onShieldRowShown,
         )
     } else {
         AppScreen(title = stringResource(R.string.tab_today)) {
@@ -256,6 +262,10 @@ private fun NurseToday(
     newMilestone: com.burnoutguard.core.Milestone?,
     onOpenMilestone: () -> Unit,
     onMilestoneShown: () -> Unit,
+    progress: com.burnoutguard.core.CareProgress?,
+    onOpenProgress: () -> Unit,
+    shieldUsedOn: DayKey?,
+    onShieldRowShown: () -> Unit,
 ) {
     NurseTabScreen(
         NurseSection.TODAY,
@@ -265,6 +275,9 @@ private fun NurseToday(
         illustration = Illustration.WELCOME,
     ) {
         UpdateBannerCard(updateBanner, onUpdate, onRestartForUpdate)
+        // Under the header, above the check-in card.
+        progress?.let { ProgressStrip(it, onOpenProgress) }
+        shieldUsedOn?.let { ShieldUsedRow(it, onShieldRowShown) }
         if (checkIn != null) {
             TodaySummary(checkIn, onEdit = onStartCheckIn)
             if (nudge != null) NudgeCard(nudge, onStartBreathing, onScheduleLunch, onScheduleBreak)

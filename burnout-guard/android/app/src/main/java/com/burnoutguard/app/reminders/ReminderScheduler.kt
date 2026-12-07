@@ -23,6 +23,8 @@ enum class ReminderKind(val workName: String, val notificationId: Int) {
     SHIFT_WIND_DOWN("shift-sleep-wind-down", 7),
     /** Nurse Burnout Guard's "Three good things": each evening at the chosen time. */
     GOOD_THINGS("three-good-things", 8),
+    /** Nurse Burnout Guard's "Streak reminder" (docs/NURSE-PROGRESS.md §6): 19:00, sent only when the streak is above 0 and today has no points. */
+    STREAK("streak-reminder", 9),
     /**
      * Nurse Burnout Guard's "Remind me before each shift": one per scheduled shift, in fixed
      * ranges ([ROSTER_SLOTS] each) so they never clash with the planner's two single reminders.
@@ -191,6 +193,21 @@ class ReminderScheduler(
     }
 
     fun cancelGoodThingsReminder() = workManager.cancelUniqueWork(ReminderKind.GOOD_THINGS.workName)
+
+    /**
+     * Nurse Burnout Guard's "Streak reminder": the next 19:00, then each evening. Whether it is
+     * sent is decided when it goes off (a streak above 0 and no points yet today).
+     */
+    fun scheduleStreakReminder(policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
+        val now = now()
+        enqueue(
+            ReminderKind.STREAK, now,
+            ReminderTimes.nextDaily(now, com.burnoutguard.core.NurseProgress.REMINDER_HOUR, com.burnoutguard.core.NurseProgress.REMINDER_MINUTE),
+            policy,
+        )
+    }
+
+    fun cancelStreakReminder() = workManager.cancelUniqueWork(ReminderKind.STREAK.workName)
 
     fun scheduleWeeklyRecap(policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
         val now = now()

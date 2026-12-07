@@ -11,6 +11,7 @@ import com.burnoutguard.app.data.BurnoutGuardDatabase
 import com.burnoutguard.app.data.CheckInRepository
 import com.burnoutguard.app.data.NurseCalendarRepository
 import com.burnoutguard.app.data.NurseMapRepository
+import com.burnoutguard.app.data.NurseProgressRepository
 import com.burnoutguard.app.data.SettingsRepository
 import com.burnoutguard.app.data.GoodThingsRepository
 import com.burnoutguard.app.data.NurseToolsRepository
@@ -40,6 +41,7 @@ private val Context.shiftRosterDataStore: DataStore<Preferences> by preferencesD
 private val Context.goodThingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "good_things")
 private val Context.nurseToolsDataStore: DataStore<Preferences> by preferencesDataStore(name = "nurse_tools")
 private val Context.nurseCalendarDataStore: DataStore<Preferences> by preferencesDataStore(name = "nurse_calendar")
+private val Context.nurseProgressDataStore: DataStore<Preferences> by preferencesDataStore(name = "nurse_progress")
 
 /** Manual dependency injection: one of each long-lived object for the whole app. */
 class AppContainer(context: Context) {
@@ -63,11 +65,13 @@ class AppContainer(context: Context) {
     val nurseToolsRepository: NurseToolsRepository by lazy { NurseToolsRepository(appContext.nurseToolsDataStore) }
     /** Nurse Burnout Guard's calendar import choice and the milestones already announced. Never written in Burnout Guard. */
     val nurseCalendarRepository: NurseCalendarRepository by lazy { NurseCalendarRepository(appContext.nurseCalendarDataStore) }
+    /** Nurse Burnout Guard's care points, streaks and plant (docs/NURSE-PROGRESS.md). Never written in Burnout Guard. */
+    val nurseProgressRepository: NurseProgressRepository by lazy { NurseProgressRepository(appContext.nurseProgressDataStore) }
     val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(appContext) }
 
     /**
      * Nurse Burnout Guard: brings the evening "Three good things" reminder, the "Remind me
-     * before each shift" reminders and the licence and certification reminders in line with what is saved (after a time or time-zone
+     * before each shift" reminders, the streak reminder and the licence and certification reminders in line with what is saved (after a time or time-zone
      * change, or an app update). Nothing in Burnout Guard.
      */
     suspend fun syncNurseReminders(policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP) {
@@ -87,6 +91,7 @@ class AppContainer(context: Context) {
             scheduler.cancelRosterReminders()
         }
         scheduler.scheduleCredentialReminders(credentialReminders(nurseToolsRepository.current(), java.time.ZonedDateTime.now()))
+        if (nurseProgressRepository.current().reminderEnabled) scheduler.scheduleStreakReminder(policy) else scheduler.cancelStreakReminder()
     }
 
     val subscriptionManager: SubscriptionManager by lazy {

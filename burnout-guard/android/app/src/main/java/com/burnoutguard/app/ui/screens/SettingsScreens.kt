@@ -145,6 +145,12 @@ fun SettingsScreen(
     onRestartForUpdate: () -> Unit = {},
     /** Nurse Burnout Guard opens Settings from the gear in each tab's header, as a pushed screen. */
     onBack: (() -> Unit)? = null,
+    /** Nurse Burnout Guard's "Daily care goal" (docs/NURSE-PROGRESS.md): null hides the section. */
+    careGoal: Int? = null,
+    onSetCareGoal: (Int) -> Unit = {},
+    streakReminder: Boolean = false,
+    /** Returns false (and leaves it off) when notifications aren't allowed. */
+    onSetStreakReminder: (Boolean) -> Boolean = { false },
 ) {
     val context = LocalContext.current
     var notificationsDenied by rememberSaveable { mutableStateOf(false) }
@@ -156,6 +162,9 @@ fun SettingsScreen(
     }
     val requestForRecap = rememberNotificationPermissionRequest { allowed ->
         notificationsDenied = !(allowed && onSetWeeklyRecap(true))
+    }
+    val requestForStreak = rememberNotificationPermissionRequest { allowed ->
+        notificationsDenied = !(allowed && onSetStreakReminder(true))
     }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) onExport(uri)
@@ -179,6 +188,11 @@ fun SettingsScreen(
                 SecondaryText(stringResource(R.string.settings_notifications_off), Modifier.padding(top = 8.dp), small = true)
                 LinkButton(stringResource(R.string.settings_open_notification_settings), { openNotificationSettings(context) })
             }
+        }
+
+        careGoal?.let { goal ->
+            SectionTitle(stringResource(R.string.progress_goal_setting))
+            CareGoalSettings(goal, onSetCareGoal, streakReminder) { on -> if (on) requestForStreak() else onSetStreakReminder(false) }
         }
 
         SectionTitle(stringResource(R.string.settings_privacy))

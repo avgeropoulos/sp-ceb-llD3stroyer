@@ -75,6 +75,8 @@ import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.robolectric.annotation.Config
 
 /**
@@ -358,8 +360,45 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
         )
     }
 
+    // -----------------------------------------------------------------------------------------
+    // Care points, streaks and your growing plant (docs/NURSE-PROGRESS.md)
+    // -----------------------------------------------------------------------------------------
+
+    /** Today with the progress strip: a Leafy plant, an 8-day streak, 1 shield and 10 of 20 care points. */
+    @Test
+    fun todayWithProgress() = shoot("30-today-progress", tab = 0) { NurseToday(progress = NurseProgressSamples.leafy) }
+
+    /** The goal moment: today reaches 20 on the 7th day in a row, and a shield is earned. */
+    @Test
+    fun goalMoment() = shoot("31-goal-moment") {
+        com.burnoutguard.app.ui.screens.GoalMoment(
+            com.burnoutguard.app.CareMoment.GoalMet(today = 20, goal = 20, streak = 7, shieldEarned = true),
+            onDismiss = {}, reduceMotion = false, frame = 0.42f,
+        )
+    }
+
+    /** The level-up sheet over Today: the plant has grown to Blooming. */
+    @Test
+    fun levelUp() = shoot("32-level-up") {
+        androidx.compose.foundation.layout.Box {
+            NurseToday(progress = NurseProgressSamples.leafy.copy(total = 805, level = 6, levelName = "Blooming", levelFloor = 800, nextLevelAt = 1200))
+            com.burnoutguard.app.ui.screens.LevelUpSheet(
+                com.burnoutguard.app.CareMoment.LevelUp(from = 5, to = 6, name = "Blooming"), onDismiss = {}, reduceMotion = false, grow = 1f,
+                bottomSpace = 56.dp,
+            )
+        }
+    }
+
+    /** Your progress: the plant, the level, the streak and shields, this week and what earns care points. */
+    @Test
+    fun yourProgress() = shoot("33-your-progress") {
+        com.burnoutguard.app.ui.screens.YourProgressScreen(
+            NurseProgressSamples.leafy, today = data.today, onBack = {}, onOpenMilestones = {},
+        )
+    }
+
     @androidx.compose.runtime.Composable
-    private fun NurseToday() {
+    private fun NurseToday(progress: com.burnoutguard.core.CareProgress? = null) {
         val data = this.data
         TodayScreen(
             today = data.today,
@@ -376,6 +415,7 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
             // A fixed time of day, so the greeting is the same on every run.
             hour = STORE_SCREENSHOT_HOUR,
             burnoutMap = BurnoutMapSamples.record,
+            progress = progress,
         )
     }
 
@@ -624,4 +664,46 @@ object NurseCalendarSamples {
 
     /** Seen before: the first check-in and 7 check-ins. */
     val seen = listOf("firstCheckIn", "checkIns7")
+}
+
+/** The care points pictures (30 to 33). */
+object NurseProgressSamples {
+    /**
+     * Leafy (320 points, 20 of 200 to Budding), an 8-day streak with the shield it earned on
+     * day 7, and 10 of today's 20 care points: a state the engine can reach.
+     */
+    val leafy = com.burnoutguard.core.CareProgress(
+        total = 320, today = 10, goal = 20, goalMet = false, streak = 8, bestStreak = 13, shields = 1,
+        shieldedDays = emptyList(), atRisk = false, level = 4, levelName = "Leafy", levelFloor = 300, nextLevelAt = 500,
+        week = listOf(25, 20, 30, 15, 20, 35, 10),
+    )
+}
+
+/** The twelve stages of the plant, side by side: android/store/plant-stages.png. */
+@RunWith(AndroidJUnit4::class)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "en-rUS-w1400dp-h200dp-xhdpi")
+class PlantStagesPictureTest {
+    @get:org.junit.Rule
+    val compose = androidx.compose.ui.test.junit4.createAndroidComposeRule<androidx.activity.ComponentActivity>()
+
+    @Test
+    fun plantStages() {
+        val dir = System.getProperty("widgetPreviewDir")?.let { java.io.File(it) }
+        org.junit.Assume.assumeTrue(dir != null)
+        compose.setContent {
+            com.burnoutguard.app.ui.theme.BurnoutGuardTheme(darkTheme = false) {
+                androidx.compose.foundation.layout.Box(
+                    androidx.compose.ui.Modifier.fillMaxSize().background(com.burnoutguard.app.ui.theme.Burnout.colors.background),
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) { com.burnoutguard.app.ui.screens.PlantStages() }
+            }
+        }
+        compose.waitForIdle()
+        val view = compose.activity.window.decorView
+        val bitmap = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+        view.draw(android.graphics.Canvas(bitmap))
+        dir!!.mkdirs()
+        java.io.File(dir, "plant-stages.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
 }

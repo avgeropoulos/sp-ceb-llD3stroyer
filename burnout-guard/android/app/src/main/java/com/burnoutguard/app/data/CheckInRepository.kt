@@ -104,10 +104,11 @@ class CheckInRepository(private val db: BurnoutGuardDatabase) {
         goodThings: GoodThingsRecord = GoodThingsRecord(),
         nurseTools: NurseToolsRecord = NurseToolsRecord(),
         seenMilestones: List<String> = emptyList(),
+        careEvents: List<com.burnoutguard.core.CareEvent> = emptyList(),
     ): String = DataExport.toJson(
         storedData().copy(
             nurseMap = nurseMap, shiftSleep = shiftSleep, myShifts = myShifts, goodThings = goodThings, nurseTools = nurseTools,
-            seenMilestones = seenMilestones,
+            seenMilestones = seenMilestones, careEvents = careEvents,
         ),
     )
 }

@@ -209,6 +209,9 @@ fun InsightsTabScreen(
     /** Milestones (docs/NURSE-CALENDAR.md part 3), for subscribers: null hides the card. */
     milestones: MilestoneResult? = null,
     seenMilestones: List<String> = emptyList(),
+    /** Care points (docs/NURSE-PROGRESS.md §5), for subscribers: null hides the Your progress tile. */
+    progress: com.burnoutguard.core.CareProgress? = null,
+    onOpenProgress: () -> Unit = {},
 ) {
     NurseTabScreen(
         NurseSection.INSIGHTS,
@@ -220,6 +223,12 @@ fun InsightsTabScreen(
             MonthRecap.make(today, checkIns, goodThings, sessions, mapResults, hardShifts)
         }
         MonthRecapCard(recap)
+        progress?.let {
+            com.burnoutguard.app.ui.components.SectionRowTile(
+                stringResource(R.string.progress_title), R.drawable.ic_leaf, NurseSection.TODAY, onOpenProgress,
+                line = "${it.levelName}, ${com.burnoutguard.core.NurseProgress.streakText(it.streak)}",
+            )
+        }
         milestones?.let { MilestonesCard(it, seenMilestones) }
         pay?.let { HoursPayCard(it, roster, today, onOpenPaySettings, onPickUp) }
         Segmented(

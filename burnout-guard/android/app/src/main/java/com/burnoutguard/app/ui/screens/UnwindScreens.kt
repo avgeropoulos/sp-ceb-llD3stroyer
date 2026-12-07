@@ -381,9 +381,13 @@ fun BubblePopScreen(
     clock: () -> Double = gameClockSeconds,
     reduceMotion: Boolean = rememberReduceMotion(),
     random: Random = Random.Default,
+    /** Each round played to the end (Nurse Burnout Guard's care points). */
+    onFinished: () -> Unit = {},
 ) {
     val colors = Burnout.colors
     val state = remember { BubblePopState(clock, random, listOf(colors.accent, colors.warm, BUBBLE_BLUE)) }
+    val finished by rememberUpdatedState(onFinished)
+    LaunchedEffect(state.isOver) { if (state.isOver) finished() }
     val view = LocalView.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
@@ -530,10 +534,15 @@ fun CalmMatchScreen(
     onClose: () -> Unit,
     newSeed: () -> Long = { Random.nextLong() },
     reduceMotion: Boolean = rememberReduceMotion(),
+    /** Each game played to the end (Nurse Burnout Guard's care points). */
+    onFinished: () -> Unit = {},
 ) {
     var game by remember { mutableStateOf(MatchGame(newSeed())) }
     // MatchGame isn't observable; this counts its changes so the screen redraws.
     var changes by remember { mutableIntStateOf(0) }
+    val finished by rememberUpdatedState(onFinished)
+    val complete = changes.let { game.isComplete }
+    LaunchedEffect(game, complete) { if (complete) finished() }
 
     LaunchedEffect(game, changes) {
         if (game.isShowingMismatch) {

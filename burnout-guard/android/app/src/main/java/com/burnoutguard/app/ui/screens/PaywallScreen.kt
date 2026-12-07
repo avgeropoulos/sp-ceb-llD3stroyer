@@ -119,7 +119,10 @@ fun PaywallScreen(
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // Nurse Burnout Guard leads with the plan (once there is one) and the shift sleep planner.
             if (projection != null) Benefit(R.drawable.ic_sparkle, R.string.paywall_benefit_plan)
+            // Care points (docs/NURSE-PROGRESS.md §7): after the first line.
+            if (nurse && projection != null) Benefit(R.drawable.ic_leaf, R.string.paywall_benefit_progress)
             if (nurse) Benefit(R.drawable.ic_moon, R.string.paywall_benefit_shift_sleep)
+            if (nurse && projection == null) Benefit(R.drawable.ic_leaf, R.string.paywall_benefit_progress)
             // The nurse tools (docs/NURSE-TOOLS.md part 4).
             if (nurse) Benefit(R.drawable.ic_clock, R.string.paywall_benefit_pay)
             if (nurse) Benefit(R.drawable.ic_bell, R.string.paywall_benefit_credentials)
