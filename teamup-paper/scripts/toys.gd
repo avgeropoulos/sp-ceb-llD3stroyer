@@ -1275,7 +1275,7 @@ static func _pose_foe2(p: Dictionary, kind: String, anim: String, t: float) -> v
 			p.armL.position = Vector3(-0.14, 0.1, 0.36) if shy else Vector3(-0.4, -0.05 + sin(t * 4) * 0.05, 0.1)
 			p.armR.position = Vector3(0.14, 0.1, 0.36) if shy else Vector3(0.4, -0.05 - sin(t * 4) * 0.05, 0.1)
 		"bomber":
-			var s := sin(t * (16 if anim == "lit" else 9))
+			var s := 0.0 if anim == "stand" else sin(t * (16 if anim == "lit" else 9))
 			p.legL.position.z = 0.05 + s * 0.1
 			p.legR.position.z = 0.05 - s * 0.1
 			p.key.rotation.z = t * 4

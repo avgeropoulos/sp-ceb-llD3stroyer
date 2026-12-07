@@ -1,5 +1,5 @@
 extends SceneTree
-## 14-1 BLUE BOMB BATTLEFIELD: BLUE BOMBS walk about (bombers in blue: faster when lit, a bigger
+## 14-1 BLUE BOMB BATTLEFIELD: BLUE BOMBS stay put (bombers in blue that never walk, a bigger
 ## blue BOOM), the castle boss is BOOM KRAG, his BOMBS attack throws lit blue bombs around you
 ## (never more than 4 out), and a blue bomb blowing up next to him hurts him.
 ## Run: godot --headless --fixed-fps 60 --path . --script res://tests/bomb_check.gd [-- toy]
@@ -73,6 +73,14 @@ func _process(_dt: float) -> bool:
 			check(g.level.arena.grow(0.1).has_point(Vector2(bb.position.x, bb.position.z)), "bombs land inside the castle")
 		k._boss_shoot("bombs", g, lead)
 		check(_boss_bombs().size() == 4, "never more than 4 out (%d)" % _boss_bombs().size())
+		# blue bombs never move, lit or not
+		var sit: Foe = _boss_bombs()[1]
+		for i in 4:   # let it land from its hop
+			sit.tick(1.0 / 60, g)
+		var p0 := sit.position
+		for i in 60:
+			sit.tick(1.0 / 60, g)
+		check(Vector2(sit.position.x - p0.x, sit.position.z - p0.z).length() < 0.01, "a lit blue bomb stays where it is")
 		# one blows up right next to him: it hurts him
 		var hp0: int = k.hp
 		var bomb: Foe = _boss_bombs()[0]

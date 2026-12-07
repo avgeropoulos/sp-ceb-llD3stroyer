@@ -33,7 +33,7 @@ const HINTS := {
 	"toys": ["The toy balls are fun to jump on!", "Who left all these blocks out?"],
 	"crystal": ["Blocky can dig the diamonds out!", "The crystals glow in the dark!"],
 	"wonder": ["Wonder King Krag does WONDERFUL tricks!", "When he gets GIANT, run away first!"],
-	"bombs": ["BLUE BOMBS run faster when they're lit!", "Lead BOOM KRAG's bombs back to him!"],
+	"bombs": ["BLUE BOMBS stay put: just don't stand next to one!", "Lead BOOM KRAG to his own bombs!"],
 }
 
 var game

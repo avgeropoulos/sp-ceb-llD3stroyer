@@ -43,7 +43,7 @@ const INFO := {
 	"wonderkrag": {"name": "WONDER KING KRAG", "attacks": ["wonder", "fire", "stomp", "wonder", "spin", "balls"], "speed": 2.4, "big": true,
 		"hint": "He touched a WONDER FLOWER! Anything can happen... stomp him!"},
 	"boomkrag": {"name": "BOOM KRAG", "attacks": ["bombs", "stomp", "bombs", "balls", "spin"], "speed": 2.4, "big": true,
-		"hint": "He throws BLUE BOMBS! Run so they blow up next to HIM!"},
+		"hint": "He throws BLUE BOMBS! Lead him to them so they blow up next to HIM!"},
 	"drykrag": {"name": "DRY KRAG", "attacks": ["bluefire", "bones", "stomp"], "speed": 2.0, "big": true, "rebuild": true,
 		"hint": "A skeleton King Krag! He might not stay down..."},
 }

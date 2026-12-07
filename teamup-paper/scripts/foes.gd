@@ -22,7 +22,7 @@ var turn_t := 0.0
 var atk_i := 0                # walking bosses: which attack comes next
 var stomps := 0               # how many jumps left in this stomp attack
 var rebuilt := false          # DRY KRAG falls apart once, then gets back up
-var blue := false             # a BLUE BOMB (kind "bomber"): faster when lit, a bigger blue BOOM
+var blue := false             # a BLUE BOMB (kind "bomber"): stays where it is, a bigger blue BOOM
 var grabbed := false          # held / swung / thrown by a hero (grab.gd moves it)
 var ambush := false           # KRAG JR. AMBUSH: he swoops in out in the open world (not his castle)
 var throw_hit := false
@@ -59,7 +59,7 @@ func init(lv: Level, k: String, pos: Vector3) -> void:
 			setup(lv, {"walk": ["bomber_1", "bomber_2"], "lit": ["bomber_lit"]}, 1.5, 12, k)
 			hw = 0.38; height = 0.95; hp = 1
 		"bluebomb":   # BLUE BOMB: a bomber in blue (Blue Bomb Battlefield, BOOM KRAG's bombs)
-			setup(lv, {"walk": ["bluebomb_1", "bluebomb_2"], "lit": ["bluebomb_lit"]}, 1.5, 12, k)
+			setup(lv, {"walk": ["bluebomb_1", "bluebomb_2"], "stand": ["bluebomb_1"], "lit": ["bluebomb_lit"]}, 1.5, 12, k)
 			hw = 0.38; height = 0.95; hp = 1
 			kind = "bomber"
 			blue = true
@@ -786,15 +786,21 @@ func is_shy() -> bool:
 func _bomber(dt: float, game, flat: Vector3, dist: float) -> void:
 	match state:
 		"idle":
-			play("walk")
-			_wander(dt, 1.2)
+			if blue:   # BLUE BOMBS stay put (they just turn to look at you)
+				play("stand")
+				if dist > 0.6:
+					heading = flat.normalized()
+				_walk(dt, 0.0)
+			else:
+				play("walk")
+				_wander(dt, 1.2)
 			if dist < 5.5:
 				_light(game)
 		"lit":
 			play("lit")
 			if dist > 0.6:
 				heading = flat.normalized()
-			_walk(dt, 3.8 if blue else 3.2)
+			_walk(dt, 0.0 if blue else 3.2)
 			if state_t > 2.2:
 				_explode(game)
 

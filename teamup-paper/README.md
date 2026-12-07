@@ -784,12 +784,12 @@ world (Poseidon flood + fireworks, or the boss fight) uses about 13-14 ms of scr
 `Worlds.INFO.bombs` (14-1, after Wonder World): a grassy battlefield with a big hill to climb (the course
 mountain with the blue cannon and KING BOMBO on top), giant blue-bomb statues and block cannons
 (`level.gd` `_world_extras`), and lots of **BLUE BOMBS**: bombers in blue (`foes.gd` kind `bluebomb` becomes
-`bomber` with `blue = true`) that run faster when lit and blow up in a bigger blue BOOM. Pictures
+`bomber` with `blue = true`) that **stay where they are** (they only turn to look at you), light up when you come close and blow up in a bigger blue BOOM. Pictures
 `art/bluebomb_*.png` (the bomber recolored), model `toys.gd` `_foe2(..., "bluebomb")`.
 
 The castle boss is **BOOM KRAG** (`Bosses.INFO.boomkrag`: blue shell, blue mane and a lit fuse on his shell). His
 `bombs` attack throws 3 lit blue bombs around you (never more than 4 out); **a blue bomb that blows up next to
-him hurts him**, so lead his bombs back to him! Test: `tests/bomb_check.gd [-- toy]`.
+him hurts him**: the bombs stay put, so lead him to them! Test: `tests/bomb_check.gd [-- toy]`.
 
 ### Party games in the ARCADE
 
