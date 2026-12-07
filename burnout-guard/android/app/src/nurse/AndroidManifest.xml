@@ -2,7 +2,25 @@
 <!-- Nurse Burnout Guard only: merged into src/main's manifest for the nurse flavor. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- "Import from your calendar" on My shifts (docs/NURSE-CALENDAR.md part 1): read on the
+         phone only to find shifts, asked for when the user taps the row. Event titles are
+         never stored and nothing is sent anywhere. Burnout Guard does not ask for it. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+
     <application>
+        <!-- "Add to your calendar" (docs/NURSE-CALENDAR.md part 2): shares the .ics of My shifts
+             from the app's cache with the calendar app the user picks. Its own class, so it
+             sits beside the test builds' FileProvider (src/debug). -->
+        <provider
+            android:name=".calendar.ShiftCalendarFileProvider"
+            android:authorities="${applicationId}.shifts"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shift_calendar_paths" />
+        </provider>
+
         <!-- The Next shift widget (docs/NURSE-MONTH.md part 2): the next shift from My shifts,
              with the planner's sleep and last-caffeine times. Burnout Guard does not have it. -->
         <receiver

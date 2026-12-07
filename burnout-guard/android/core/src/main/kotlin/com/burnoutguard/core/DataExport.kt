@@ -31,6 +31,8 @@ data class StoredData(
     val goodThings: GoodThingsRecord = GoodThingsRecord(),
     /** Nurse Burnout Guard's nurse tools: pay settings, credentials, CE entries and hard-shift entries. Empty in Burnout Guard. */
     val nurseTools: NurseToolsRecord = NurseToolsRecord(),
+    /** Nurse Burnout Guard's milestones already announced on Today (docs/NURSE-CALENDAR.md part 3), in the order first seen. */
+    val seenMilestones: List<String> = emptyList(),
 ) {
     /** Adds the check-in, replacing any existing one for the same day. */
     fun saving(checkIn: CheckIn): StoredData =
@@ -84,6 +86,9 @@ object DataExport {
      * (`[{"cycleYears","expires","id","name","reminders"(,"ceHoursRequired")},...]`), `ceEntries`
      * (`[{"credentialId","date","hours","id","provider","title"},...]`) and `hardShifts`
      * (`[{"date","feelings","note"},...]`).
+     *
+     * Milestones (docs/NURSE-CALENDAR.md part 3) add `seenMilestones` (the ids already
+     * announced on Today, in the order first seen) once there is one.
      */
     fun toJson(data: StoredData): String = Json.pretty(
         buildMap {
@@ -100,6 +105,7 @@ object DataExport {
             if (tools.credentials.isNotEmpty()) put("credentials", tools.sortedCredentials.map { it.toValue() })
             if (tools.ceEntries.isNotEmpty()) put("ceEntries", tools.ceEntries.sortedBy { it.date }.map { it.toValue() })
             if (tools.hardShifts.isNotEmpty()) put("hardShifts", tools.hardShifts.sortedBy { it.date }.map { it.toValue() })
+            if (data.seenMilestones.isNotEmpty()) put("seenMilestones", data.seenMilestones.distinct())
         }
     )
 

@@ -17,6 +17,11 @@ import com.burnoutguard.core.Credential
 import com.burnoutguard.core.HardShiftEntry
 import com.burnoutguard.core.NurseToolsRecord
 import com.burnoutguard.core.PaySettings
+import com.burnoutguard.core.Milestone
+import com.burnoutguard.core.MilestoneResult
+import com.burnoutguard.core.MilestoneStats
+import com.burnoutguard.core.Milestones
+import com.burnoutguard.core.NurseCalendar
 import com.burnoutguard.core.RosterShift
 import com.burnoutguard.core.ShiftRoster
 import com.burnoutguard.core.ShiftSleepItemId
@@ -53,6 +58,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -104,6 +111,7 @@ class AppViewModel(
     private val shiftRosterRepository = container.shiftRosterRepository
     private val goodThingsRepository = container.goodThingsRepository
     private val nurseToolsRepository = container.nurseToolsRepository
+    private val nurseCalendarRepository = container.nurseCalendarRepository
 
     /** Null until the saved settings have been read. */
     val settings: StateFlow<AppSettings?> = settingsRepository.settings
@@ -203,6 +211,131 @@ class AppViewModel(
 
     fun closeGoodThings() {
         _goodThingsSheet.value = false
+    }
+
+    // Calendar import and milestones (docs/NURSE-CALENDAR.md)
+
+    /** The calendars chosen for the import: null until read or until a choice is made (then all are ticked). Empty in Burnout Guard. */
+    val chosenCalendars: StateFlow<Set<Long>?> =
+        (if (AppEdition.isNurse) nurseCalendarRepository.record.map { it.chosenCalendars } else flowOf(null))
+            .catch { emit(null) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Milestone ids already announced on Today, in the order first seen. */
+    val seenMilestones: StateFlow<List<String>> =
+        (if (AppEdition.isNurse) nurseCalendarRepository.record.map { it.seenMilestones } else flowOf(emptyList()))
+            .catch { emit(emptyList()) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /**
+     * What the milestones are worked out from, null until every store has been read: check-in
+     * dates, map scores (oldest first), good things noted, breathing-log days, every shift saved
+     * in My shifts and the saved hard-shift entries. Nothing in Burnout Guard.
+     */
+    val milestoneStats: StateFlow<MilestoneStats?> =
+        (
+            if (AppEdition.isNurse) {
+                combine(
+                    combine(
+                        loadedCheckIns.filterNotNull(),
+                        repository.observeBreathingDays().catch { emit(emptyList()) },
+                        nurseMapRepository.record,
+                    ) { c, b, m -> Triple(c, b, m) },
+                    combine(goodThingsRepository.record, shiftRosterRepository.roster, nurseToolsRepository.record) { g, r, t -> Triple(g, r, t) },
+                ) { (checkIns, breathing, map), (good, roster, tools) ->
+                    MilestoneStats(
+                        checkInDates = checkIns.map { it.day },
+                        mapScores = map.results.sortedBy { it.date }.map { it.cbiScore },
+                        goodThings = good.entries.sumOf { it.items.size },
+                        sessionDays = breathing.distinct().size,
+                        plannedShifts = roster.shifts.size,
+                        hardShifts = tools.hardShifts.size,
+                    )
+                }
+            } else {
+                flowOf(null)
+            }
+            )
+            .catch { emit(null) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The milestones card: null until read (and always in Burnout Guard). */
+    val milestones: StateFlow<MilestoneResult?> = milestoneStats.map { stats -> stats?.let(Milestones::milestones) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _newMilestone = MutableStateFlow<Milestone?>(null)
+    /**
+     * Today's one-time "New milestone" row: the newest milestone reached since the ones already
+     * seen, worked out once when the app opens (so one reached now shows on a later open).
+     */
+    val newMilestone: StateFlow<Milestone?> = _newMilestone.asStateFlow()
+    private var milestonesAtOpen: List<Milestone> = emptyList()
+
+    init {
+        if (AppEdition.isNurse) {
+            viewModelScope.launch {
+                try {
+                    val stats = milestoneStats.filterNotNull().first()
+                    val seen = nurseCalendarRepository.current().seenMilestones
+                    val reached = Milestones.milestones(stats).reached
+                    milestonesAtOpen = reached
+                    _newMilestone.value = Milestones.unseen(reached, seen).lastOrNull()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Milestones are a nice-to-have; nothing to tell the user.
+                }
+            }
+        }
+    }
+
+    /** Today showed the row: everything reached when the app opened is seen, so it never shows again. */
+    fun milestoneShown(): kotlinx.coroutines.Job? {
+        if (!AppEdition.isNurse) return null
+        val reached = milestonesAtOpen
+        return viewModelScope.launch {
+            try {
+                nurseCalendarRepository.updateSeen { Milestones.seeing(it, reached) }
+            } catch (_: Exception) {
+                // Shown again on a later open at worst.
+            }
+        }
+    }
+
+    /** The row was tapped (it opens Insights). */
+    fun dismissNewMilestone() {
+        _newMilestone.value = null
+    }
+
+    /** Remembers the calendars ticked for the import. */
+    fun setChosenCalendars(ids: Set<Long>) {
+        if (!AppEdition.isNurse) return
+        viewModelScope.launch {
+            try {
+                nurseCalendarRepository.setChosenCalendars(ids)
+            } catch (_: Exception) {
+                _errorMessage.value = container.string(R.string.error_save)
+            }
+        }
+    }
+
+    /**
+     * "Add {n} shifts": saves the imported shifts in My shifts and, while the switch is on,
+     * reschedules the per-shift reminders. Returns the save's job.
+     */
+    fun addImportedShifts(shifts: List<RosterShift>, now: ZonedDateTime = ZonedDateTime.now()): kotlinx.coroutines.Job? {
+        if (!AppEdition.isNurse || shifts.isEmpty()) return null
+        return viewModelScope.launch {
+            try {
+                val day = DayKey(now.toLocalDate())
+                val keepFrom = nurseToolsRepository.current().pay.previousPeriodStart(day)
+                val saved = shiftRosterRepository.update { NurseCalendar.adding(it.loaded(day, keepFrom), shifts) }
+                if (saved.remindBeforeEachShift) scheduleRosterReminders(saved, plannerCommute(), now)
+                container.refreshNextShiftWidget()
+            } catch (_: Exception) {
+                _errorMessage.value = container.string(R.string.error_save)
+            }
+        }
     }
 
     /** PRODUCT-v3 "Week in review": the last 7 days against the 7 before. */
@@ -578,6 +711,12 @@ class AppViewModel(
                     add { shiftRosterRepository.clear() }
                     add { goodThingsRepository.clear() }
                     add { nurseToolsRepository.clear() }
+                    // The chosen calendars and the milestones already announced.
+                    add { nurseCalendarRepository.clear() }
+                    add {
+                        _newMilestone.value = null
+                        milestonesAtOpen = emptyList()
+                    }
                     // The free snapshot can be offered again.
                     add { settingsRepository.setSnapshotSkipped(false) }
                 }
@@ -610,6 +749,7 @@ class AppViewModel(
                     myShifts = if (AppEdition.isNurse) shiftRosterRepository.current() else ShiftRoster(),
                     goodThings = if (AppEdition.isNurse) goodThingsRepository.current() else GoodThingsRecord(),
                     nurseTools = if (AppEdition.isNurse) nurseToolsRepository.current() else NurseToolsRecord(),
+                    seenMilestones = if (AppEdition.isNurse) nurseCalendarRepository.current().seenMilestones else emptyList(),
                 )
                 withContext(Dispatchers.IO) {
                     resolver.openOutputStream(uri, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) }

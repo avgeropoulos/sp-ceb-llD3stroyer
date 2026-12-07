@@ -57,6 +57,7 @@ import com.burnoutguard.app.ui.theme.NurseSection
 import com.burnoutguard.core.CheckIn
 import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.GoodThingsEntry
+import com.burnoutguard.core.MilestoneResult
 import com.burnoutguard.core.MonthRecap
 import com.burnoutguard.core.NurseMapResult
 import com.burnoutguard.core.NurseFindings
@@ -104,6 +105,9 @@ fun SleepTabScreen(
     onSetShiftReminders: (Boolean) -> Boolean = { false },
     /** "Thinking of picking it up?" in the day sheet of a day with no shift. */
     onPickUp: ((DayKey) -> Unit)? = null,
+    /** My shifts' "Import from your calendar" and "Add to your calendar" (docs/NURSE-CALENDAR.md); null hides each row. */
+    onImportCalendar: (() -> Unit)? = null,
+    onExportCalendar: (() -> Unit)? = null,
 ) {
     NurseTabScreen(
         NurseSection.SLEEP,
@@ -132,6 +136,8 @@ fun SleepTabScreen(
             onLoadShift = { load = PlannerLoad(it, (load?.id ?: 0) + 1) },
             onOpenSource = onOpenSource,
             onPickUp = onPickUp,
+            onImport = onImportCalendar,
+            onExport = onExportCalendar,
         )
         val next = nextScheduledShift(roster, commute, now)?.rosterShift(DayKey(now.toLocalDate()))
         ShiftSleepContent(saved, latestShift, onChange, onOpenSource, now, nextScheduled = next, load = load)
@@ -200,6 +206,9 @@ fun InsightsTabScreen(
     onPickUp: () -> Unit = {},
     /** Saved "After a hard shift" dates, for Your month. */
     hardShifts: List<DayKey> = emptyList(),
+    /** Milestones (docs/NURSE-CALENDAR.md part 3), for subscribers: null hides the card. */
+    milestones: MilestoneResult? = null,
+    seenMilestones: List<String> = emptyList(),
 ) {
     NurseTabScreen(
         NurseSection.INSIGHTS,
@@ -211,6 +220,7 @@ fun InsightsTabScreen(
             MonthRecap.make(today, checkIns, goodThings, sessions, mapResults, hardShifts)
         }
         MonthRecapCard(recap)
+        milestones?.let { MilestonesCard(it, seenMilestones) }
         pay?.let { HoursPayCard(it, roster, today, onOpenPaySettings, onPickUp) }
         Segmented(
             options = listOf(InsightsPage.TRENDS to stringResource(R.string.tab_trends), InsightsPage.OUTLOOK to stringResource(R.string.tab_outlook)),

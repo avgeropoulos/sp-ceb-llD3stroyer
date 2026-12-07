@@ -94,6 +94,8 @@ import com.burnoutguard.app.ui.screens.WhatHelpsScreen
 import com.burnoutguard.app.ui.screens.FindingsScreen
 import com.burnoutguard.app.ui.screens.InsightsPage
 import com.burnoutguard.app.ui.screens.InsightsTabScreen
+import com.burnoutguard.app.ui.screens.CalendarImportScreen
+import com.burnoutguard.app.calendar.ShiftCalendarShare
 import com.burnoutguard.app.ui.screens.LearnTabScreen
 import com.burnoutguard.app.ui.screens.MyPlanScreen
 import com.burnoutguard.app.ui.screens.ProjectionDetailsScreen
@@ -171,6 +173,9 @@ object Routes {
     const val PICK_UP = "pick-up?date={date}"
     const val CREDENTIAL_ADD = "credentials/add"
     const val CREDENTIAL = "credentials/{id}"
+
+    // Nurse Burnout Guard's calendar import (docs/NURSE-CALENDAR.md part 1).
+    const val CALENDAR_IMPORT = "my-shifts/import"
 
     fun pickUp(date: DayKey? = null) = if (date == null) "pick-up" else "pick-up?date=$date"
     fun credential(id: String) = "credentials/$id"
@@ -529,6 +534,7 @@ private fun MainTabs(
                 val burnoutMap by viewModel.nurseMap.collectAsStateWithLifecycle()
                 val goodThings by viewModel.goodThings.collectAsStateWithLifecycle()
                 val tools by viewModel.nurseTools.collectAsStateWithLifecycle()
+                val newMilestone by viewModel.newMilestone.collectAsStateWithLifecycle()
                 TodayScreen(
                     today = today,
                     checkIn = checkIn,
@@ -563,6 +569,14 @@ private fun MainTabs(
                     onOpenHardShift = if (nurse) ({ nav.navigate(Routes.HARD_SHIFT) }) else null,
                     showHardShiftCard = nurse && tools?.showsHardShiftCard(today) == true,
                     onHardShiftOk = viewModel::dismissHardShiftCard,
+                    // Milestones are for subscribers.
+                    newMilestone = if (nurse && !firstSession) newMilestone else null,
+                    onOpenMilestone = {
+                        viewModel.dismissNewMilestone()
+                        insightsPage = InsightsPage.TRENDS
+                        nav.selectTab(Routes.INSIGHTS_TAB)
+                    },
+                    onMilestoneShown = { viewModel.milestoneShown() },
                 )
             }
             // Nurse Burnout Guard's Unwind games (docs/PRODUCT-nurse.md). Burnout Guard has no such screens.
@@ -591,6 +605,8 @@ private fun MainTabs(
                     val burnoutMap by viewModel.nurseMap.collectAsStateWithLifecycle()
                     val tools by viewModel.nurseTools.collectAsStateWithLifecycle()
                     val roster by viewModel.shiftRoster.collectAsStateWithLifecycle()
+                    val milestones by viewModel.milestones.collectAsStateWithLifecycle()
+                    val seenMilestones by viewModel.seenMilestones.collectAsStateWithLifecycle()
                     InsightsTabScreen(
                         page = insightsPage,
                         onPage = { insightsPage = it },
@@ -614,6 +630,9 @@ private fun MainTabs(
                         onOpenPaySettings = { nav.navigate(Routes.PAY_SETTINGS) },
                         onPickUp = { nav.navigate(Routes.pickUp()) },
                         hardShifts = tools?.hardShiftDays.orEmpty(),
+                        // Milestones are for subscribers.
+                        milestones = if (firstSession) null else milestones,
+                        seenMilestones = seenMilestones,
                     )
                 }
                 composable(Routes.SHIFT_SLEEP) {
@@ -912,6 +931,7 @@ private fun androidx.navigation.NavGraphBuilder.nurseTabRoutes(
         ProjectionDetailsScreen(record, onBack = { nav.popBackStack() }, onPlanChange = viewModel::saveNurseMapPlan)
     }
     composable(Routes.SLEEP) {
+        val context = LocalContext.current
         val stored by viewModel.shiftSleep.collectAsStateWithLifecycle()
         val checkIns by viewModel.checkIns.collectAsStateWithLifecycle()
         val today by viewModel.today.collectAsStateWithLifecycle()
@@ -934,6 +954,26 @@ private fun androidx.navigation.NavGraphBuilder.nurseTabRoutes(
                 onSaveShift = { date, shift -> viewModel.saveRosterShift(date, shift) },
                 onSetShiftReminders = { viewModel.setRosterReminders(it) },
                 onPickUp = { nav.navigate(Routes.pickUp(it)) },
+                onImportCalendar = { nav.navigate(Routes.CALENDAR_IMPORT) },
+                onExportCalendar = {
+                    ShiftCalendarShare.share(
+                        context, loadedRoster, shiftSleep.settings?.commute ?: com.burnoutguard.core.ShiftSleepSettings.DEFAULT_COMMUTE,
+                        java.time.ZonedDateTime.now(),
+                    )
+                },
+            )
+        }
+    }
+    composable(Routes.CALENDAR_IMPORT) {
+        val roster by viewModel.shiftRoster.collectAsStateWithLifecycle()
+        val chosen by viewModel.chosenCalendars.collectAsStateWithLifecycle()
+        roster?.let { loaded ->
+            CalendarImportScreen(
+                roster = loaded,
+                chosenCalendars = chosen,
+                onChooseCalendars = viewModel::setChosenCalendars,
+                onAdd = { viewModel.addImportedShifts(it) },
+                onBack = { nav.popBackStack() },
             )
         }
     }

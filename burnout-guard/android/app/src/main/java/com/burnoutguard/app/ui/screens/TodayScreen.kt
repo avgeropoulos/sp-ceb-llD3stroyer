@@ -147,6 +147,10 @@ fun TodayScreen(
     /** The day after a saved hard-shift entry, until "I'm OK". */
     showHardShiftCard: Boolean = false,
     onHardShiftOk: () -> Unit = {},
+    /** Nurse Burnout Guard's one-time "New milestone" row (docs/NURSE-CALENDAR.md part 3): null hides it. */
+    newMilestone: com.burnoutguard.core.Milestone? = null,
+    onOpenMilestone: () -> Unit = {},
+    onMilestoneShown: () -> Unit = {},
 ) {
     if (nurse) {
         NurseToday(
@@ -154,6 +158,7 @@ fun TodayScreen(
             updateBanner, onUpdate, onRestartForUpdate, hour, burnoutMap, onOpenBurnoutMap, onRetakeBurnoutMap,
             onOpenResearch, onOpenStep, onOpenMyPlan, onOpenUnwind, onOpenSleep, onOpenSettings,
             goodThingsDone, onWriteGoodThings, onOpenHardShift, showHardShiftCard, onHardShiftOk,
+            newMilestone, onOpenMilestone, onMilestoneShown,
         )
     } else {
         AppScreen(title = stringResource(R.string.tab_today)) {
@@ -248,6 +253,9 @@ private fun NurseToday(
     onOpenHardShift: (() -> Unit)?,
     showHardShiftCard: Boolean,
     onHardShiftOk: () -> Unit,
+    newMilestone: com.burnoutguard.core.Milestone?,
+    onOpenMilestone: () -> Unit,
+    onMilestoneShown: () -> Unit,
 ) {
     NurseTabScreen(
         NurseSection.TODAY,
@@ -264,6 +272,7 @@ private fun NurseToday(
             CheckInPrompt(onStartCheckIn)
         }
         if (showHardShiftCard && onOpenHardShift != null) HardShiftNextDayCard(onHardShiftOk, onOpenHardShift)
+        newMilestone?.let { NewMilestoneRow(it, onOpenMilestone, onMilestoneShown) }
         NextStepCard(burnoutMap, onOpenStep, onScheduleBreak, onOpenMyPlan, onOpenQuestions)
         QuickTiles(
             onUnwind = onOpenUnwind,

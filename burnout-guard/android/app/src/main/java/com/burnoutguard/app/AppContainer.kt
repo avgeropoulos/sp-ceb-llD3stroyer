@@ -9,6 +9,7 @@ import com.burnoutguard.app.billing.SubscriptionManager
 import com.burnoutguard.app.content.ContentUpdater
 import com.burnoutguard.app.data.BurnoutGuardDatabase
 import com.burnoutguard.app.data.CheckInRepository
+import com.burnoutguard.app.data.NurseCalendarRepository
 import com.burnoutguard.app.data.NurseMapRepository
 import com.burnoutguard.app.data.SettingsRepository
 import com.burnoutguard.app.data.GoodThingsRepository
@@ -38,6 +39,7 @@ private val Context.shiftSleepDataStore: DataStore<Preferences> by preferencesDa
 private val Context.shiftRosterDataStore: DataStore<Preferences> by preferencesDataStore(name = "shift_roster")
 private val Context.goodThingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "good_things")
 private val Context.nurseToolsDataStore: DataStore<Preferences> by preferencesDataStore(name = "nurse_tools")
+private val Context.nurseCalendarDataStore: DataStore<Preferences> by preferencesDataStore(name = "nurse_calendar")
 
 /** Manual dependency injection: one of each long-lived object for the whole app. */
 class AppContainer(context: Context) {
@@ -59,6 +61,8 @@ class AppContainer(context: Context) {
     val goodThingsRepository: GoodThingsRepository by lazy { GoodThingsRepository(appContext.goodThingsDataStore) }
     /** Nurse Burnout Guard's nurse tools (pay settings, credentials, CE and hard-shift entries). Never written in Burnout Guard. */
     val nurseToolsRepository: NurseToolsRepository by lazy { NurseToolsRepository(appContext.nurseToolsDataStore) }
+    /** Nurse Burnout Guard's calendar import choice and the milestones already announced. Never written in Burnout Guard. */
+    val nurseCalendarRepository: NurseCalendarRepository by lazy { NurseCalendarRepository(appContext.nurseCalendarDataStore) }
     val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(appContext) }
 
     /**

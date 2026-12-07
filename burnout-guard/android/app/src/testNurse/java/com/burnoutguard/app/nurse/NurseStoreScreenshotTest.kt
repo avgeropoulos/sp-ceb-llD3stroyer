@@ -326,6 +326,38 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
         com.burnoutguard.app.ui.screens.HardShiftScreen(onClose = {}, onOpenBreathing = {}, onOpenSleep = {}, onSave = { _, _ -> }, onOpenSource = {})
     }
 
+    // -----------------------------------------------------------------------------------------
+    // Your calendar, and milestones (docs/NURSE-CALENDAR.md)
+    // -----------------------------------------------------------------------------------------
+
+    /** Import from your calendar: three nights, a day and an evening found, two events skipped. */
+    @Test
+    fun importFromYourCalendar() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.READ_CALENDAR)
+        shoot("28-import-from-your-calendar") {
+            com.burnoutguard.app.ui.screens.CalendarImportScreen(
+                roster = ShiftRoster(), chosenCalendars = setOf(1L), onChooseCalendars = {}, onAdd = {}, onBack = {},
+                now = NurseHookSamples.now, reader = NurseCalendarSamples.reader, io = kotlinx.coroutines.Dispatchers.Unconfined,
+            )
+        }
+    }
+
+    /** Milestones under Your month on Insights: six badges, the newest one's line and the next goal. */
+    @Test
+    fun milestones() = shoot("29-milestones", tab = 3, prepare = { scrollPageTo("Milestones", 420f) }) {
+        val data = this.data
+        InsightsTabScreen(
+            page = InsightsPage.TRENDS, onPage = {}, onOpenSettings = {},
+            checkIns = data.checkIns, today = data.today, report = data.report, weekReview = data.weekReview,
+            onOpenWeekReview = {}, outlook = data.outlook, savedField = "Nursing",
+            onHowItWorks = {}, onOpenWhatIf = {}, onOpenSource = {},
+            goodThings = NurseHookSamples.monthGoodThings, sessions = data.breathingDays, mapResults = BurnoutMapSamples.record.results,
+            roster = NurseHookSamples.roster,
+            milestones = NurseCalendarSamples.milestones, seenMilestones = NurseCalendarSamples.seen,
+        )
+    }
+
     @androidx.compose.runtime.Composable
     private fun NurseToday() {
         val data = this.data
@@ -558,4 +590,38 @@ object NurseStoreSampleData : StoreSamples {
     override val outlook = OutlookEngine.outlook(checkIns, today)
     override val lunch = WhatIfEngine.habit(WhatIfKind.LUNCH, checkIns, today, breathingDays)
     override val weekReview = WeekReview.make(checkIns, breathingDays, today)
+}
+
+/** The calendar import and milestones in the store pictures (28 and 29). */
+object NurseCalendarSamples {
+    private fun ev(title: String, start: String, end: String, allDay: Boolean = false) =
+        com.burnoutguard.core.CalendarEvent(title, java.time.LocalDateTime.parse(start), java.time.LocalDateTime.parse(end), allDay)
+
+    val reader = object : com.burnoutguard.app.calendar.CalendarReader {
+        override fun calendars() = listOf(
+            com.burnoutguard.app.calendar.PhoneCalendar(1, "Work roster"),
+            com.burnoutguard.app.calendar.PhoneCalendar(2, "Personal"),
+        )
+
+        override fun events(calendarIds: Set<Long>, from: java.time.LocalDate, days: Int, zone: ZoneId) = listOf(
+            ev("4 West nights", "2026-11-30T19:00", "2026-12-01T07:30"),
+            ev("4 West nights", "2026-12-01T19:00", "2026-12-02T07:30"),
+            ev("4 West nights", "2026-12-02T19:00", "2026-12-03T07:30"),
+            ev("Staff huddle", "2026-12-04T08:00", "2026-12-04T08:30"),
+            ev("Charge day", "2026-12-05T07:00", "2026-12-05T19:30"),
+            ev("Annual leave", "2026-12-06T00:00", "2026-12-07T00:00", allDay = true),
+            ev("Clinic cover", "2026-12-08T11:00", "2026-12-08T19:00"),
+        )
+    }
+
+    /** Six weeks of check-ins, a map score 6 points down, good things, recovery days and planned shifts. */
+    val milestones = com.burnoutguard.core.Milestones.milestones(
+        com.burnoutguard.core.MilestoneStats(
+            checkInDates = (0 until 26).map { NurseStoreSampleData.today.adding(-it) },
+            mapScores = listOf(58.0, 52.0), goodThings = 16, sessionDays = 11, plannedShifts = 12,
+        ),
+    )
+
+    /** Seen before: the first check-in and 7 check-ins. */
+    val seen = listOf("firstCheckIn", "checkIns7")
 }

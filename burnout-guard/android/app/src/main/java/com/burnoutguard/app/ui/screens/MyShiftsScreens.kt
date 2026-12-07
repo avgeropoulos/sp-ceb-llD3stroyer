@@ -34,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -132,6 +133,10 @@ fun MyShiftsCard(
     onOpenSource: (String) -> Unit,
     /** "Thinking of picking it up?" on a day with no shift (docs/NURSE-TOOLS.md part 1); null hides the row. */
     onPickUp: ((DayKey) -> Unit)? = null,
+    /** "Import from your calendar" (docs/NURSE-CALENDAR.md part 1); null hides the row. */
+    onImport: (() -> Unit)? = null,
+    /** "Add to your calendar" (docs/NURSE-CALENDAR.md part 2), shown while the strip has a shift; null hides the row. */
+    onExport: (() -> Unit)? = null,
 ) {
     val today = DayKey(now.toLocalDate())
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -143,6 +148,11 @@ fun MyShiftsCard(
         ShiftStrip(roster, today) { editing = it.toString() }
         if (roster.upcoming(today).isEmpty()) {
             Text(stringResource(R.string.shifts_empty), style = MaterialTheme.typography.bodyLarge)
+        }
+        onImport?.let { CalendarRow(R.drawable.ic_calendar, stringResource(R.string.cal_import_row), stringResource(R.string.cal_import_line), it) }
+        // Disabled while the strip has no shift (today or later) to add.
+        onExport?.let {
+            CalendarRow(R.drawable.ic_open_in_new, stringResource(R.string.cal_export_row), null, it, enabled = com.burnoutguard.core.ShiftCalendarFile.shifts(roster, today).isNotEmpty())
         }
         nextScheduledShift(roster, commute, now)?.let { next ->
             NextShiftLine(next.rosterShift(today), next.plan, now) { onLoadShift(next.rosterShift(today)) }
@@ -256,6 +266,35 @@ private fun DayTile(date: DayKey, shift: RosterShift?, isToday: Boolean, width: 
             Spacer(Modifier.size(18.dp))
             Text(stringResource(R.string.shifts_off), style = MaterialTheme.typography.labelSmall, color = colors.secondaryText, maxLines = 1, softWrap = false)
         }
+    }
+}
+
+/** "Import from your calendar" or "Add to your calendar": a 48dp row in the Sleep tint. */
+@Composable
+private fun CalendarRow(icon: Int, title: String, line: String?, onClick: () -> Unit, enabled: Boolean = true) {
+    val sleep = Burnout.section(NurseSection.SLEEP)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .border(1.dp, sleep.tint, RoundedCornerShape(14.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.45f)
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(32.dp).background(sleep.tint, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+            DecorativeIcon(icon, Modifier.size(18.dp), tint = sleep.ink)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            if (line != null) SecondaryText(line)
+        }
+        Spacer(Modifier.width(4.dp))
+        DecorativeIcon(R.drawable.ic_chevron_right, Modifier.size(20.dp), tint = sleep.ink)
     }
 }
 

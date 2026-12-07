@@ -144,4 +144,27 @@ class MyShiftsLargeTextTest {
         show { GoodThingsEntryContent(NurseHookSamples.goodThings) {} }
         check("good-things-entry", scrolls = true)
     }
+
+    // Your calendar, and milestones (docs/NURSE-CALENDAR.md)
+
+    @Test
+    fun theImportPreviewAt200Percent() {
+        val events = NurseCalendarSamples.reader.events(setOf(1L), NurseStoreSampleData.today.date, 14, now.zone)
+        val result = com.burnoutguard.core.NurseCalendar.importEvents(events, emptySet(), NurseStoreSampleData.today)
+        show { com.burnoutguard.app.ui.screens.ImportPreview(result, now) {} }
+        compose.onNodeWithText("Skipped 2").performScrollTo().performClick()
+        check("import-preview", scrolls = true)
+        // The kind picker and the switch rows are at least 48dp tall.
+        val kind = compose.onAllNodesWithContentDescription("Kind, Night. Change")[0].fetchSemanticsNode().size
+        assertTrue(kind.height >= 48 * compose.density.density - 1)
+    }
+
+    @Test
+    fun milestonesAt200Percent() {
+        show {
+            com.burnoutguard.app.ui.screens.MilestonesCard(NurseCalendarSamples.milestones, NurseCalendarSamples.seen)
+            com.burnoutguard.app.ui.screens.NewMilestoneRow(com.burnoutguard.core.Milestone.MAP_DOWN_5, onOpen = {}, onShown = {})
+        }
+        check("milestones", scrolls = true)
+    }
 }

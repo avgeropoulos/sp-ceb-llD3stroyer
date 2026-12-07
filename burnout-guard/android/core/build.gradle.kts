@@ -40,6 +40,9 @@ tasks.test {
     // The nurse tools (hours and pay, extra shifts, credentials): written by tools/nurse_tools_engine.py --write-golden.
     systemProperty("nurseToolsGolden", rootProject.file("../evidence/golden/nurse_tools_cases.json").absolutePath)
     inputs.file(rootProject.file("../evidence/golden/nurse_tools_cases.json"))
+    // Calendar import and milestones: written by tools/nurse_calendar_engine.py --write-golden.
+    systemProperty("nurseCalendarGolden", rootProject.file("../evidence/golden/nurse_calendar_cases.json").absolutePath)
+    inputs.file(rootProject.file("../evidence/golden/nurse_calendar_cases.json"))
     systemProperty("contentFixtures", rootProject.file("../evidence/golden/content").absolutePath)
     inputs.dir(rootProject.file("../evidence/golden/content"))
     testLogging {

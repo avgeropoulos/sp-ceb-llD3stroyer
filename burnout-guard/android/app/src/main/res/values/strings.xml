@@ -1094,4 +1094,47 @@
     <string name="hard_card_moment">Take a moment</string>
     <string name="paywall_benefit_pay">Hours, overtime and pay estimates from your shifts</string>
     <string name="paywall_benefit_credentials">Licence and certification reminders</string>
+    <!-- Nurse Burnout Guard: import shifts from your calendar, add them to your calendar, and milestones (docs/NURSE-CALENDAR.md). Milestone badges, lines and the "Next" text come from :core (Milestones). -->
+    <string name="cal_import_row">Import from your calendar</string>
+    <string name="cal_import_line">One tap each time your roster changes.</string>
+    <string name="cal_export_row">Add to your calendar</string>
+    <string name="cal_import_title">Import from your calendar</string>
+    <string name="cal_permission_reason">Nurse Burnout Guard reads your calendar only to find your shifts. Nothing is sent anywhere.</string>
+    <string name="cal_permission_allow">Allow calendar access</string>
+    <string name="cal_permission_off">Calendar access is off. You can turn it on in Settings.</string>
+    <string name="cal_open_settings">Open Settings</string>
+    <string name="cal_calendars">Calendars to read</string>
+    <string name="cal_no_calendars">No calendars found on this phone.</string>
+    <string name="cal_reading">Reading your calendar</string>
+    <plurals name="cal_found">
+        <item quantity="one">Found %d shift</item>
+        <item quantity="other">Found %d shifts</item>
+    </plurals>
+    <!-- One preview row: date, kind, start and end, e.g. "Tue, Dec 8: Night, 7:00 PM to 7:00 AM". -->
+    <string name="cal_shift_row">%1$s: %2$s, %3$s to %4$s</string>
+    <string name="cal_no_title">No title</string>
+    <!-- The kind picker on a preview row, for screen readers: "Kind, Night. Change". -->
+    <string name="cal_kind_cd">Kind, %1$s. Change</string>
+    <string name="cal_skipped">Skipped %1$d</string>
+    <string name="cal_skip_all_day">All-day event</string>
+    <string name="cal_skip_too_short">Shorter than 4 hours</string>
+    <string name="cal_skip_too_long">Longer than 16 hours</string>
+    <string name="cal_skip_same_day">Another event that day was used</string>
+    <string name="cal_skip_already">You already have a shift that day</string>
+    <string name="cal_expanded">Expanded</string>
+    <string name="cal_collapsed">Collapsed</string>
+    <plurals name="cal_add">
+        <item quantity="one">Add %d shift</item>
+        <item quantity="other">Add %d shifts</item>
+    </plurals>
+    <plurals name="cal_added">
+        <item quantity="one">Added %d shift.</item>
+        <item quantity="other">Added %d shifts.</item>
+    </plurals>
+    <string name="milestones_title">Milestones</string>
+    <string name="milestones_see_all">See all</string>
+    <string name="milestones_see_fewer">See fewer</string>
+    <!-- A badge for screen readers: the badge, then its line, e.g. "7 check-ins. A week of noticing how you are." -->
+    <string name="milestones_badge_cd">%1$s. %2$s</string>
+    <string name="milestones_new_cd">%1$s. Open Insights</string>
 </resources>
