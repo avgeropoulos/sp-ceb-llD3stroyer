@@ -89,7 +89,7 @@ export function build(api) {
     const z = tz + Math.sin(a) * r;
     wet.add(new THREE.CircleGeometry(0.08 + R.next() * 0.14, 8).rotateX(-Math.PI / 2), { m: kit.T(x, gh(x, z) + 0.05, z, 0, [1, 1, 0.6 + R.next() * 0.6]), c: [0.1, 0.008, 0.006], ao: 1 });
   }
-  kit.col(tx - 0.65, ty - 0.2, tz - 0.65, tx + 0.65, ty + 0.35, tz + 0.65);
+  kit.col(tx - 0.42, ty - 0.2, tz - 0.42, tx + 0.42, ty + 0.35, tz + 0.42);
   // the black ram and ewe, their throats cut over the pit
   kit.beast(earth, { kind: 'ram', x: tx - 1.25, z: tz + 0.7, ry: -0.5, pose: 'dead', size: 1.1, c: [0.07, 0.06, 0.055], hc: [0.05, 0.045, 0.04] });
   kit.beast(earth, { kind: 'ewe', x: tx + 1.35, z: tz + 0.4, ry: Math.PI + 0.4, pose: 'dead', size: 1.0, c: [0.08, 0.07, 0.06], hc: [0.05, 0.045, 0.04] });

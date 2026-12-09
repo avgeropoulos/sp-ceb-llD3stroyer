@@ -277,18 +277,8 @@ export function buildRocks(layout, mat, quality, extraStones = []) {
     if (onSpring(layout, x, z, size)) res.g.dispose();
     else (isNear(x, z) ? stones : stonesFar).push(res.g);
   }
-  // Rubble at the foot of the wall.
-  for (let i = 0; i < 60 * scale; i++) {
-    const side = R.next() < 0.5 ? -1 : 1;
-    const x = side < 0 ? lerp(-8.5, -2.3, R.next()) : lerp(2.3, 9, R.next());
-    const z = WALL.z + (R.next() < 0.5 ? -1 : 1) * (WALL.halfDepth + 0.1 + R.next() * 1.3);
-    const size = 0.15 + R.next() * 0.35;
-    stones.push(placeRock(N, R, layout, x, z, size, { pebble: R.next() < 0.6, sink: 0.2 }).g);
-  }
-  // Capstones and end blocks of the wall.
-  for (const st of extraStones) {
-    stones.push(placeRock(N, R, layout, st.x, st.z, st.size, { y: st.y, flat: st.flat, sink: st.sink }).g);
-  }
+  // (Thermopylae's wall rubble and capstones are left out: the Odyssey has no Phocian Wall.)
+  void extraStones;
   return {
     near: staticMesh(near.concat(stones), mat, 'rocksNear', true),
     far: staticMesh(far.concat(stonesFar), mat, 'rocksFar', false),

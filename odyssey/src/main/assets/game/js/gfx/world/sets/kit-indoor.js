@@ -320,7 +320,90 @@ export function makeKit(api) {
     }, { repeat });
   }
 
-  return { THREE, mat, canvasTex, mtx, prep, bucket, freeze, instanced, flames, flicker, glowMat, lumpy, stoneGeo, vessel, woodTex, _v };
+  /**
+   * Soft camera-facing puffs (cloud, mist, spray): list of { pos, size, alpha?, seed? } with a
+   * sprite texture (alpha = density), lit by the world's sky light; they drift slowly.
+   */
+  function puffs(list, map, { tint = [1, 1, 1], drift = 0.4, rise = 0, time = api.time, renderOrder = 6 } = {}) {
+    const n = list.length;
+    const pos = new Float32Array(n * 12);
+    const corner = new Float32Array(n * 8);
+    const info = new Float32Array(n * 12);
+    const idx = new Uint16Array(n * 6);
+    list.forEach((p, i) => {
+      const cs = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
+      for (let k = 0; k < 4; k++) {
+        const o = i * 4 + k;
+        pos.set(p.pos, o * 3);
+        corner.set(cs[k], o * 2);
+        info.set([p.size, p.alpha ?? 1, p.seed ?? i * 2.17], o * 3);
+      }
+      idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('corner', new THREE.BufferAttribute(corner, 2));
+    g.setAttribute('info', new THREE.BufferAttribute(info, 3));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    const lit = api.lit || {};
+    const m = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: time, map: { value: map }, uTint: { value: new THREE.Color(tint[0], tint[1], tint[2]) },
+        uLight: lit.light || { value: new THREE.Color(1, 1, 1) }, uShade: lit.shade || { value: new THREE.Color(0.6, 0.65, 0.7) },
+        uDrift: { value: drift }, uRise: { value: rise },
+      },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: /* glsl */ `
+        attribute vec2 corner;
+        attribute vec3 info;
+        uniform float uTime;
+        uniform float uDrift;
+        uniform float uRise;
+        varying vec2 vUv;
+        varying float vA;
+        varying float vY;
+        void main() {
+          vec3 p = position;
+          float ph = uTime * 0.1 + info.z;
+          p.x += sin( ph ) * uDrift * info.x * 0.1;
+          p.z += cos( ph * 0.7 ) * uDrift * info.x * 0.1;
+          float life = fract( uTime * uRise * 0.05 + info.z * 0.37 );
+          p.y += uRise > 0.0 ? life * info.x * 0.8 : 0.0;
+          vA = info.y * ( uRise > 0.0 ? sin( life * 3.14159 ) : 1.0 );
+          vec4 mv = modelViewMatrix * vec4( p, 1.0 );
+          float a = info.z * 2.3 + uTime * 0.02;
+          vec2 c = mat2( cos( a ), -sin( a ), sin( a ), cos( a ) ) * corner;
+          mv.xy += c * info.x;
+          vUv = corner + 0.5;
+          vY = corner.y;
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D map;
+        uniform vec3 uTint;
+        uniform vec3 uLight;
+        uniform vec3 uShade;
+        varying vec2 vUv;
+        varying float vA;
+        varying float vY;
+        void main() {
+          vec4 t = texture2D( map, vUv );
+          vec3 col = mix( uShade, uLight, 0.45 + 0.35 * vY ) * uTint * t.rgb;
+          gl_FragColor = vec4( col, t.a * vA );
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    });
+    m.name = 'setPuffs';
+    const mesh = new THREE.Mesh(g, m);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = renderOrder;
+    freeze(mesh);
+    return mesh;
+  }
+
+  return { THREE, mat, canvasTex, puffs, mtx, prep, bucket, freeze, instanced, flames, flicker, glowMat, lumpy, stoneGeo, vessel, woodTex, _v };
 }
 
 /** Smooth hermite step (local copy; the kit has no core imports). */

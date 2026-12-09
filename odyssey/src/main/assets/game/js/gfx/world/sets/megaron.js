@@ -478,8 +478,8 @@ export function build(api) {
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
       b.add(new THREE.CylinderGeometry(0.08, 0.1, 1.3, 6), {
-        pos: [HEARTH[0] + Math.cos(a) * 0.3, 0.3, HEARTH[1] + Math.sin(a) * 0.3], rot: [Math.PI / 2 - 0.3, -a + Math.PI / 2, 0],
-        color: (x, y) => (y < 0.32 ? [0.12, 0.08, 0.06] : [0.35, 0.26, 0.18]), ao: 0.7,
+        pos: [HEARTH[0] + Math.cos(a) * 0.45, 0.24, HEARTH[1] + Math.sin(a) * 0.45], rot: [0, -a, Math.PI / 2 - 0.18],
+        color: (x, y) => (y < 0.3 ? [0.2, 0.12, 0.08] : [0.35, 0.26, 0.18]), ao: 0.7,
       });
     }
     group.add(b.mesh(woodMat, { name: 'hallWood' }));
@@ -510,13 +510,13 @@ export function build(api) {
     }
     // The hearth: a low round clay platform with a painted rim, ash and embers in the middle.
     {
-      const prof = [[0.0, 0.12], [1.25, 0.12], [1.32, 0.26], [HEARTH_R - 0.05, 0.27], [HEARTH_R, 0.22], [HEARTH_R + 0.02, 0.0]];
+      const prof = [[HEARTH_R + 0.02, 0.0], [HEARTH_R, 0.22], [HEARTH_R - 0.05, 0.27], [1.32, 0.26], [1.25, 0.12], [0.0, 0.12]];
       const g = kit.vessel(prof, 64);
       b.add(g, {
         pos: [HEARTH[0], 0, HEARTH[1]],
         color: (x, y, z) => {
           const r = Math.hypot(x - HEARTH[0], z - HEARTH[1]);
-          if (r < 1.28) { const e = sstep(0.8, 0.1, r); return [0.12 + e * 0.9, 0.09 + e * 0.25, 0.07]; }
+          if (r < 1.28) { const e = sstep(0.6, 0.0, r); return [0.03 + e * 0.25, 0.025 + e * 0.06, 0.02]; }
           const a = Math.atan2(z - HEARTH[1], x - HEARTH[0]);
           // Outer face: a running band of red flame tongues on white; the top cream with a red ring.
           if (r > HEARTH_R - 0.03) return Math.sin(a * 24) > 0.2 ? [0.62, 0.16, 0.1] : [0.9, 0.85, 0.74];

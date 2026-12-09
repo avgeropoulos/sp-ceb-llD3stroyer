@@ -857,7 +857,7 @@ export const BOW_UV = {
   string: [0.75, 0, 0.875, 0.5],
   stone: [0.75, 0.5, 1, 1],
 };
-export const BOW_BANDS = { half: 0.555, grip: 0.062, collar: 0.08, knee: 0.465, kneeCollar: 0.478, tip: 0.528 };
+export const BOW_BANDS = { half: 0.575, grip: 0.062, collar: 0.08, knee: 0.47, kneeCollar: 0.483, tip: 0.546 };
 
 const HORN = [0.13, 0.095, 0.075];
 const HORN_LIGHT = [0.42, 0.3, 0.17];

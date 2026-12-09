@@ -827,7 +827,7 @@ export const BOW = {
 
 // Limb centreline (y, z) from the grip to the upper tip: reflexed limbs that bow out toward the
 // target, sweep back to the knee, and end in the stiff ears that carry the string.
-const BOW_LINE = [[0, 0], [0.07, -0.002], [0.15, -0.03], [0.26, -0.036], [0.36, -0.008], [0.44, 0.042], [0.49, 0.074], [0.555, 0.094]];
+const BOW_LINE = [[0, 0], [0.07, -0.006], [0.15, -0.05], [0.24, -0.064], [0.33, -0.04], [0.41, 0.018], [0.46, 0.064], [0.505, 0.092], [0.54, 0.099], [0.56, 0.094], [0.575, 0.08]];
 
 function bowLineAt(s) {
   // Piecewise Catmull-Rom over BOW_LINE by y (≈ arc length here).
@@ -878,7 +878,7 @@ export function bowFlex(s) {
  */
 export function bowGeometry() {
   const B = BOW_BANDS;
-  const stationsS = [0, 0.03, 0.058, 0.066, 0.075, 0.084, 0.12, 0.18, 0.24, 0.3, 0.36, 0.41, 0.45, 0.47, 0.485, 0.505, 0.528, 0.545, B.half];
+  const stationsS = [0, 0.03, 0.058, 0.066, 0.075, 0.084, 0.12, 0.18, 0.24, 0.3, 0.36, 0.41, 0.45, 0.47, 0.485, 0.505, 0.53, 0.55, 0.563, B.half];
   const st = [];
   const along = [];
   for (const sign of [-1, 1]) {
@@ -909,7 +909,7 @@ export function bowGeometry() {
     for (let j = 0; j < ring; j++) sAlong[r * ring + j] = along[k];
   }
   // String: tied below the tip caps, on the belly side; three rings (lower tie, nock, upper tie).
-  const tie = bowLineAt(B.half - 0.012);
+  const tie = bowLineAt(B.half - 0.022);
   const tieZ = BOW.brace;
   const tips = [tie[0], tieZ];
   const sr = 0.0021;

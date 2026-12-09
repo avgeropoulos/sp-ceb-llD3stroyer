@@ -104,7 +104,7 @@ function paintEarth(g, w, h, R) {
     }
   }
   // mudbrick courses: 8 rows, staggered joints
-  g.strokeStyle = 'rgba(110,90,66,0.22)';
+  g.strokeStyle = 'rgba(110,90,66,0.14)';
   g.lineWidth = 1.5;
   const rows = 8;
   for (let r = 0; r < rows; r++) {
@@ -754,12 +754,12 @@ export function createKit(api, seed = 1) {
 
   const TREES = {
     olive: { h: 1.3, r: 0.26, br: 4, top: [2.3, 3.2], can: [2.1, 1.25, 2.1], cy: 3.0, n: 24, size: 1.8, q: 0, bark: [0.2, 0.18, 0.15], twist: 0.9 },
-    oak: { h: 3.2, r: 0.34, br: 5, top: [4.5, 6.2], can: [3.6, 2.6, 3.6], cy: 6.0, n: 26, size: 2.3, q: 1, bark: [0.36, 0.32, 0.27], twist: 0.25, tint: [0.78, 0.86, 0.72] },
-    lotus: { h: 0.9, r: 0.1, br: 4, top: [1.5, 2.1], can: [1.7, 1.15, 1.7], cy: 2.1, n: 22, size: 1.3, q: 2, bark: [0.45, 0.36, 0.28], twist: 0.6, stems: 3 },
+    oak: { h: 3.2, r: 0.34, br: 5, top: [4.5, 6.2], can: [3.6, 2.6, 3.6], cy: 6.0, n: 26, size: 2.3, q: 1, bark: [0.2, 0.17, 0.14], twist: 0.25, tint: [0.78, 0.86, 0.72] },
+    lotus: { h: 0.9, r: 0.1, br: 4, top: [1.5, 2.1], can: [1.7, 1.15, 1.7], cy: 2.1, n: 22, size: 1.3, q: 2, bark: [0.3, 0.22, 0.16], twist: 0.6, stems: 3 },
     poplar: { h: 5, r: 0.3, br: 4, top: [6, 10], can: [2.0, 5.5, 2.0], cy: 8.5, n: 42, size: 2.2, q: 1, bark: [0.3, 0.29, 0.28], twist: 0.1, tint: [0.42, 0.48, 0.4] },
-    willow: { h: 2.0, r: 0.3, br: 5, top: [3.2, 4.2], can: [2.8, 1.8, 2.8], cy: 4.2, n: 22, size: 1.6, q: 0, bark: [0.34, 0.3, 0.26], twist: 0.4, hang: true, tint: [0.62, 0.72, 0.55] },
-    fruit: { h: 1.3, r: 0.14, br: 4, top: [2.2, 2.9], can: [1.7, 1.4, 1.7], cy: 2.9, n: 14, size: 1.5, q: 3, bark: [0.42, 0.36, 0.3], twist: 0.3 },
-    fig: { h: 0.8, r: 0.16, br: 5, top: [1.8, 2.6], can: [2.4, 1.4, 2.4], cy: 2.5, n: 16, size: 1.8, q: 1, bark: [0.58, 0.56, 0.52], twist: 0.3, stems: 2, tint: [1.05, 1.1, 0.95] },
+    willow: { h: 2.0, r: 0.3, br: 5, top: [3.2, 4.2], can: [2.8, 1.8, 2.8], cy: 4.2, n: 22, size: 1.6, q: 0, bark: [0.22, 0.19, 0.16], twist: 0.4, hang: true, tint: [0.62, 0.72, 0.55] },
+    fruit: { h: 1.3, r: 0.14, br: 4, top: [2.2, 2.9], can: [1.7, 1.4, 1.7], cy: 2.9, n: 14, size: 1.5, q: 3, bark: [0.26, 0.21, 0.17], twist: 0.3 },
+    fig: { h: 0.8, r: 0.16, br: 5, top: [1.8, 2.6], can: [2.4, 1.4, 2.4], cy: 2.5, n: 16, size: 1.8, q: 1, bark: [0.42, 0.4, 0.37], twist: 0.3, stems: 2, tint: [1.05, 1.1, 0.95] },
   };
 
   /** A tree of `kind` at (x, z): trunk and branches into `bark` (timber), leaves into `leaf`. */
@@ -1038,7 +1038,7 @@ export function createKit(api, seed = 1) {
     const hc = o.hc || P.hc;
     const lie = o.pose === 'lie';
     const dead = o.pose === 'dead';
-    const y0 = gh(o.x, o.z);
+    const y0 = o.y ?? gh(o.x, o.z);
     const [bx, by, bz] = P.body;
     const leg = P.leg;
     const bodyY = lie ? by * 0.75 : leg + by * 0.7;
@@ -1151,8 +1151,8 @@ export function createKit(api, seed = 1) {
       const [lo, hi] = kit.groundRange(lerp(x0, x1, t0), lerp(z0, z1, t0), lerp(x0, x1, t1), lerp(z0, z1, t1));
       const seg = len / n + 0.02;
       const sTop = o.mud ? hi + Math.min(h, o.socle ?? 1.0) : hi + h;
-      bStone.add(kit.rbox(seg, sTop - lo + 0.3, th, o.amp ?? 0.05, 0.4), { m: T(cx, (sTop + lo - 0.3) / 2, cz, ry), c: o.c || [0.92, 0.88, 0.8], j: 0.12, uv: 1.4 });
-      if (o.mud && h > (o.socle ?? 1.0)) bEarth.add(kit.rbox(seg, hi + h - sTop, th - 0.08, 0.03, 0.6), { m: T(cx, (hi + h + sTop) / 2, cz, ry), c: o.plaster || [0.82, 0.68, 0.52], j: 0.06, uv: 2.2 });
+      bStone.add(kit.rbox(seg, sTop - lo + 0.3, th, o.amp ?? 0.05, o.step ?? 0.4), { m: T(cx, (sTop + lo - 0.3) / 2, cz, ry), c: o.c || [0.92, 0.88, 0.8], j: 0.12, uv: 1.4 });
+      if (o.mud && h > (o.socle ?? 1.0)) bEarth.add(kit.rbox(seg, hi + h - sTop, th - 0.08, 0.03, Math.max(0.6, o.step ?? 0)), { m: T(cx, (hi + h + sTop) / 2, cz, ry), c: o.plaster || [0.82, 0.68, 0.52], j: 0.06, uv: 2.2 });
     }
     if (o.collide !== false) {
       const [lo] = kit.groundRange(x0, z0, x1, z1);

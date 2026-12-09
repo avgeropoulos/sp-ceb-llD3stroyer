@@ -117,14 +117,14 @@ export function build(api) {
   const T0 = -112;
   const T1 = -158;
   const wallH = 7;
-  const tw = { thick: 2, h: wallH, amp: 0.12, collide: false, c: [0.96, 0.92, 0.84] };
+  const tw = { thick: 2, h: wallH, amp: 0.12, step: 2.2, collide: false, c: [0.96, 0.92, 0.84] };
   kit.wall(stone, earth, -12, T0, -2.5, T0, tw);
   kit.wall(stone, earth, 3.5, T0, 13, T0, tw);
   kit.wall(stone, earth, -12, T0, -13, T1, tw);
   kit.wall(stone, earth, 13, T0, 15, T1, tw);
   const tower = (x, z) => {
     const [lo, hi] = kit.groundRange(x - 2, z - 2, x + 2, z + 2);
-    stone.add(kit.rbox(4, hi + wallH + 2.2 - lo + 0.5, 4, 0.1, 0.8), { m: kit.T(x, (hi + wallH + 2.2 + lo - 0.5) / 2, z), c: [0.95, 0.9, 0.82] });
+    stone.add(kit.rbox(4, hi + wallH + 2.2 - lo + 0.5, 4, 0.1, 2.0), { m: kit.T(x, (hi + wallH + 2.2 + lo - 0.5) / 2, z), c: [0.95, 0.9, 0.82] });
   };
   for (const [x, z] of [[-3.6, T0], [4.6, T0], [-12, T0], [13, T0]]) tower(x, z);
   // a coping of bronze plates along the gate front, catching the sun
@@ -150,7 +150,7 @@ export function build(api) {
     const px = 0.5;
     const pz = T0 - 31;
     const y = gh(px, pz);
-    stone.add(kit.rbox(18, 4.5, 20, 0.08, 1.2), { m: kit.T(px, y + 1.5, pz), c: [0.98, 0.95, 0.88] });
+    stone.add(kit.rbox(18, 4.5, 20, 0.08, 2.5), { m: kit.T(px, y + 1.5, pz), c: [0.98, 0.95, 0.88] });
     const fy = y + 3.75;
     bronze.add(new THREE.BoxGeometry(12, 7, 15), { m: kit.T(px, fy + 3.5, pz - 1), c: [0.95, 0.7, 0.42] });
     earth.add(new THREE.BoxGeometry(12.2, 0.9, 15.2), { m: kit.T(px, fy + 6.2, pz - 1), c: [0.12, 0.2, 0.55] });
@@ -176,7 +176,7 @@ export function build(api) {
     markers: {
       throwLine: kit.mark(laneX, 0),
       marks,
-      crowd: kit.mark(-5.6, -2),
+      crowd: kit.mark(-4.1, -2),
     },
   };
 }

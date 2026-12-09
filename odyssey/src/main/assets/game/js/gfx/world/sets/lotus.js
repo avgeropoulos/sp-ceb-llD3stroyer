@@ -101,7 +101,6 @@ export function build(api) {
         earth.add(new THREE.SphereGeometry(0.045, 6, 4), { m: kit.T(bx + Math.cos(a) * r, y + 0.62 + R.next() * 0.05, bz + Math.sin(a) * r), c: R.next() < 0.6 ? [0.7, 0.3, 0.08] : [0.88, 0.6, 0.2] });
       }
     }
-    kit.col(x - w / 2, y, z - 0.4, x + w / 2, y + 0.46, z + 0.4);
   };
   table(nx - 0.2, nz + 0.1, 0.25, 1.4);
   table(nx + 2.6, nz - 2.6, -0.5, 1.0);

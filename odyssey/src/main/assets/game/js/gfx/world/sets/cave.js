@@ -176,11 +176,11 @@ export function build(api) {
         pos: [HEARTH[0] + Math.cos(a) * r, 0.12, HEARTH[1] + Math.sin(a) * r],
         rot: [R.next(), a, R.next()],
         scl: [0.24, 0.2, 0.3],
-        color: [0.55, 0.5, 0.45],
+        color: [0.36, 0.33, 0.3],
         ao: (x, y) => 0.6 + 0.4 * sstep(0, 0.3, y),
       });
     }
-    shell.add(kit.stoneGeo(N, 77), { pos: [-3.1, 0.18, 0.6], rot: [0, 0.4, 0], scl: [1.1, 0.42, 0.8], color: [0.6, 0.55, 0.5], ao: (x, y) => 0.55 + 0.45 * sstep(0, 0.5, y) });
+    shell.add(kit.stoneGeo(N, 77), { pos: [-3.1, 0.18, 0.6], rot: [0, 0.4, 0], scl: [1.1, 0.42, 0.8], color: [0.45, 0.41, 0.37], ao: (x, y) => 0.55 + 0.45 * sstep(0, 0.5, y) });
     // Fallen rocks at the foot of the walls.
     for (let i = 0; i < 26; i++) {
       const az = R.next() * Math.PI * 2;
@@ -323,7 +323,7 @@ export function build(api) {
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2 + 0.3;
       b.add(new THREE.CylinderGeometry(0.07, 0.09, 1.2, 6), {
-        pos: [HEARTH[0] + Math.cos(a) * 0.25, 0.15, HEARTH[1] + Math.sin(a) * 0.25], rot: [Math.PI / 2 - 0.25, -a + Math.PI / 2, 0],
+        pos: [HEARTH[0] + Math.cos(a) * 0.4, 0.14, HEARTH[1] + Math.sin(a) * 0.4], rot: [0, -a, Math.PI / 2 - 0.2],
         color: (x, y) => (y < 0.18 ? [0.15, 0.1, 0.08] : [0.35, 0.25, 0.18]), ao: 0.7,
       });
     }
@@ -365,7 +365,7 @@ export function build(api) {
   // --- Flock: ewes (and lambs and kids in the pens), rams in the fold ---
   function sheepGeometry(ram) {
     const b = kit.bucket();
-    const wool = [0.92, 0.88, 0.8];
+    const wool = [0.8, 0.76, 0.68];
     const body = kit.lumpy(new THREE.SphereGeometry(1, 12, 9), N, 0.08, 3, ram ? 4 : 1);
     b.add(body, { pos: [0, 0.72, 0], scl: [0.36, 0.34, 0.6], color: wool, ao: (x, y) => 0.6 + 0.4 * sstep(0.45, 1.0, y) });
     b.add(new THREE.SphereGeometry(1, 8, 6), { pos: [0, 0.92, -0.62], rot: [0.5, 0, 0], scl: [0.13, 0.14, 0.24], color: [0.32, 0.27, 0.23], ao: 1 });
