@@ -65,14 +65,14 @@ func add(p: Vector3, dir: Vector3, length: float) -> Dictionary:
 	var train := Node3D.new()
 	n.add_child(train)
 	train.rotation.y = yaw
-	_build_train(train)
+	build_train(train)
 	train.visible = false
 	var d := {"pos": p, "dir": dir, "len": length, "node": n, "lever": lever, "train": train, "state": "ready", "t": 0.0, "hit": [], "yaw": yaw}
 	list.append(d)
 	return d
 
 
-func _build_train(tn: Node3D) -> void:
+static func build_train(tn: Node3D) -> void:
 	var P := Toys
 	P.part(tn, P.box(Vector3(1.3, 0.5, 2.6)), Vector3(0, 0.55, 0), Color("e8413b"))
 	P.part(tn, P.cyl(0.55, 0.55, 1.5, 12), Vector3(0, 1.1, 0.45), Color("2e7fd8"), Vector3.ONE, Vector3(PI / 2, 0, 0))

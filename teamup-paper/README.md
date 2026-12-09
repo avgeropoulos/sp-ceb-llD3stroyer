@@ -1555,6 +1555,15 @@ is saved (`goal_best`). `spot` keeps clear of BOMB BOWLING, the rocket, the sign
 
 The TROPHY PLAZA now has 5 rows (`Trophies.ROWS`, room for 30 bosses).
 
+## The SKY TRAIN at home (`scripts/skytrain.gd`)
+
+* A toy train waits at a little station near your house (`SkyTrain.home_spot`, away from the HOME CANNON). Walk
+  into it and it carries you up and round a loop of track in the sky (`R` 34 blocks, `HIGH` 15 up, `LAP` 34 s),
+  then back down. **JUMP** hops off anywhere (the empty train rolls home by itself); a whole lap pays `LAP_COINS`.
+* The track's height (`ys`, `N` points) is the ramp profile, lifted wherever a hill is in the way; the sleepers and
+  rails are baked into one mesh. The train is `Trains.build_train`. `main.gd` `sky_train`.
+* Test: `tests/skytrain_check.gd`.
+
 ## Workshop page 7 (56 pieces)
 
 BIG SPOUT (`geyser_up`), BUSY GEYSERS (`geyser_rest`), SPLASH PURSE (`geyser_coins`), EXPRESS TRAIN (`train_rest`),
