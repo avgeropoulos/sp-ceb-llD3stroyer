@@ -18,6 +18,10 @@ class_name Workshop
 ##   MEGA BOMBS       BOOM FLOWER bombs blow up in a bigger circle
 ##   STAR CLOCK       power-ups with a timer (SUPER STAR, WING CAP, METAL CAP...) last longer
 ##   LUCKY TICKET     one more FREE spin of the PRIZE WHEEL per visit, per level (wheel.gd)
+##   BOWLING GLOVE    BOMB BOWLING: the bomb's boom is bigger (alley.gd)
+##   GOLD PINS        BOMB BOWLING: every pin pays 2 more coins per level
+##   SUPER SPRINGS    trampolines throw you higher
+##   PET SNACKS       your pets at home find coins and gems faster (pet.gd)
 ##
 ## The building stands on `Level.WORKSHOP_SPOT` (east of the plot, south of the ARCADE); its
 ## blocks are locked. Walk in through the door to open the menu (state "workshop").
@@ -64,6 +68,14 @@ const ITEMS := [
 		"levels": [{"gold": 8, "amethyst": 5}, {"diamond": 5, "emerald": 5, "amethyst": 10}]},
 	{"id": "ticket", "name": "LUCKY TICKET", "what": "+1 free PRIZE WHEEL spin", "color": "ff6fa8",
 		"levels": [{"gold": 5, "amethyst": 3}, {"diamond": 3, "ruby": 4, "amethyst": 7}]},
+	{"id": "glove", "name": "BOWLING GLOVE", "what": "BOMB BOWLING: bigger boom", "color": "4f9fff",
+		"levels": [{"iron": 12, "emerald": 3}, {"gold": 10, "emerald": 6, "amethyst": 5}]},
+	{"id": "goldpins", "name": "GOLD PINS", "what": "+2 coins a bowling pin", "color": "ffcf33",
+		"levels": [{"gold": 8, "ruby": 3}, {"gold": 14, "diamond": 4, "ruby": 6}]},
+	{"id": "springs", "name": "SUPER SPRINGS", "what": "Trampolines bounce higher", "color": "5fd06a",
+		"levels": [{"iron": 14, "emerald": 4}, {"gold": 8, "diamond": 4, "emerald": 8}]},
+	{"id": "snacks", "name": "PET SNACKS", "what": "Pets find things faster", "color": "ff9a3a",
+		"levels": [{"stone": 30, "ruby": 3}, {"gold": 8, "ruby": 6, "amethyst": 6}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -167,6 +179,26 @@ static func time_mult(game) -> float:
 ## LUCKY TICKET: extra free spins of the PRIZE WHEEL per visit.
 static func free_spins(game) -> int:
 	return level(game, "ticket")
+
+
+## BOWLING GLOVE: how much wider the bowling bomb's boom is (blocks).
+static func bowl_blast(game) -> float:
+	return 0.35 * level(game, "glove")
+
+
+## GOLD PINS: extra coins for every bowling pin.
+static func pin_coins(game) -> int:
+	return 2 * level(game, "goldpins")
+
+
+## SUPER SPRINGS: how much harder trampolines throw you.
+static func spring_mult(game) -> float:
+	return 1.0 + 0.12 * level(game, "springs")
+
+
+## PET SNACKS: pets wait this much of their usual time between finds.
+static func pet_wait(game) -> float:
+	return 1.0 - 0.25 * level(game, "snacks")
 
 
 static func more_bombs(game) -> int:

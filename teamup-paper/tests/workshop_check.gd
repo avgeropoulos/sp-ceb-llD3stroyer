@@ -100,7 +100,8 @@ func _process(_dt: float) -> bool:
 				g.robot_t = 0.0
 				# MORE: the second page of cards
 				check(Workshop.pages() == 3 and Workshop.page(g) == 0, "three pages of gear")
-				check(Workshop.ITEMS.size() == 20, "20 pieces of gear")
+				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
+				check(Workshop.ITEMS.size() == 24, "24 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -222,6 +223,39 @@ func _process(_dt: float) -> bool:
 				g.powers.give("star")
 				check(absf(g.powers.power_t - Powers.TIME["star"] * 1.5) < 0.01, "STAR CLOCK: the SUPER STAR lasts half as long again (%.1f s)" % g.powers.power_t)
 				g.powers.power_t = 0.01
+			g.gear = {}
+			# the four newest: BOWLING GLOVE, GOLD PINS, SUPER SPRINGS, PET SNACKS
+			check(Workshop.bowl_blast(g) == 0.0 and Workshop.pin_coins(g) == 0 and Workshop.spring_mult(g) == 1.0 and Workshop.pet_wait(g) == 1.0, "no gear: bowling, trampolines and pets as usual")
+			g.gear = {"glove": 2, "goldpins": 2, "springs": 2, "snacks": 2}
+			check(Workshop.bowl_blast(g) > 0.6 and Workshop.pin_coins(g) == 4 and Workshop.spring_mult(g) > 1.2 and Workshop.pet_wait(g) == 0.5, "the four newest pieces work")
+			check(g.alley != null, "BOMB BOWLING is there for the gear test")
+			if g.alley != null:
+				var al: BombAlley = g.alley
+				al.set_up_pins()
+				g.coins = 0
+				# a slanted kick that misses the far corner pin without the glove gets them all with it
+				var side := Vector3(-al.dir.z, 0, al.dir.x)
+				al.kick((al.dir * BombAlley.LANE + side * 0.9).normalized())
+				for i in 200:
+					al.step(1.0 / 60)
+				check(al.last_down == 6, "BOWLING GLOVE: a slightly crooked kick is still a STRIKE (%d pins)" % al.last_down)
+				check(g.coins == 6 * (BombAlley.PIN_COINS + 4) + BombAlley.STRIKE_COINS, "GOLD PINS: 4 more coins a pin (%d)" % g.coins)
+				g.gear = {}
+				g.leader().position = al.pos - al.dir * 8.0
+				for i in 200:
+					al.step(1.0 / 60)
+				al.kick((al.dir * BombAlley.LANE + side * 0.9).normalized())
+				for i in 200:
+					al.step(1.0 / 60)
+				check(al.last_down < 6 and al.last_down >= 3, "... and without the glove it isn't (%d pins)" % al.last_down)
+			g.gear = {"springs": 2}
+			var Lh = g.leader()
+			var cellt := Vector3i(floori(Lh.position.x), floori(Lh.position.y + 0.1), floori(Lh.position.z))
+			if not g.home.decor.has(cellt):
+				g.home._put_decor(cellt, "trampoline", 0)
+				Lh.on_floor = true
+				g.home.mode = ""
+				check(g.tramp_check(Lh) and absf(Lh.vel.y - g.HOME_TRAMP_V * 1.24) < 0.01, "SUPER SPRINGS: trampolines throw you higher (%.1f)" % Lh.vel.y)
 			g.gear = {}
 			step = 9
 		9:

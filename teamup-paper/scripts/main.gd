@@ -2365,7 +2365,7 @@ func tramp_check(h: Hero) -> bool:
 	if v <= 0.0:
 		tramp_air = false
 		return false
-	h.vel.y = v
+	h.vel.y = v * Workshop.spring_mult(self)
 	h.on_floor = false
 	h.slam = ""
 	tramp_air = true

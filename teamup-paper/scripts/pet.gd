@@ -165,7 +165,7 @@ func step(dt: float) -> void:
 		dig_t -= dt
 		if dig_t <= 0:
 			var info: Dictionary = KINDS[kind]
-			dig_t = float(info.every)
+			dig_t = float(info.every) * Workshop.pet_wait(game)
 			if info.has("gem"):
 				var gem: String = GEMS[rng.randi_range(0, GEMS.size() - 1)]
 				game.ores[gem] = int(game.ores.get(gem, 0)) + 1

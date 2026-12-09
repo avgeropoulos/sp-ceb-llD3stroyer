@@ -1152,6 +1152,15 @@ is laid after `CANNON_LOAD` s. Art: `art/rexkrag_*.png`. Test: `tests/dino_check
 * **LUCKY TICKET** (2 levels): one more FREE spin of the PRIZE WHEEL per visit, per level (`Workshop.free_spins`).
 * Tests: `workshop_check.gd`, `power_check.gd` (the bigger boom), `wheel_check.gd` (the free spins).
 
+## 4 more workshop pieces (24 in all: 3 full pages)
+
+* **BOWLING GLOVE** (2 levels): BOMB BOWLING's boom is 0.35 blocks wider a level (`Workshop.bowl_blast`).
+* **GOLD PINS** (2 levels): every bowling pin pays 2 more coins a level (`pin_coins`).
+* **SUPER SPRINGS** (2 levels): trampolines (the circus ones and the decoration) throw you 12% harder a level
+  (`spring_mult`).
+* **PET SNACKS** (2 levels): pets find coins and gems 25% faster a level (`pet_wait`).
+* Test: `workshop_check.gd`.
+
 ## PEEPER: the big eye you run rings round
 
 * 2 **PEEPERS** stand in every world (`Level._rooted_foes`, on flat ground with room all round). A PEEPER never

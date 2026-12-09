@@ -207,8 +207,9 @@ func _boom() -> void:
 	rolling = false
 	bomb.visible = false
 	var down := 0
+	var blast: float = BLAST + Workshop.bowl_blast(game)
 	for p in pins:
-		if p.up and Vector2(p.at.x - bomb_at.x, p.at.z - bomb_at.z).length() <= BLAST:
+		if p.up and Vector2(p.at.x - bomb_at.x, p.at.z - bomb_at.z).length() <= blast:
 			p.up = false
 			p.t = 0.0
 			var away: Vector3 = p.at - bomb_at
@@ -216,7 +217,7 @@ func _boom() -> void:
 			p.fall = (away.normalized() if away.length() > 0.05 else roll_dir) * rng.randf_range(4.0, 7.0) + Vector3(0, rng.randf_range(6.0, 9.0), 0)
 			down += 1
 	last_down = down
-	game.fx.ring(bomb_at, BLAST)
+	game.fx.ring(bomb_at, blast)
 	game.fx.burst(bomb_at + Vector3(0, 0.6, 0), Color("6fb0ff"), 24, 8, 10)
 	game.fx.shake = 0.4
 	game.sfx("break")
@@ -224,7 +225,7 @@ func _boom() -> void:
 	if down == 0:
 		game.fx.text(at, "MISSED!", Color("ff8a8a"), 56, 1.2)
 	else:
-		var got := down * PIN_COINS
+		var got: int = down * (PIN_COINS + Workshop.pin_coins(game))
 		var said := "%d PIN%s! +%d COINS" % [down, "" if down == 1 else "S", got]
 		if down == PINS:
 			got += STRIKE_COINS
