@@ -1089,6 +1089,11 @@ him (`CANNON_HIT`, doubled) and leaves him dizzy (`state` "lit", `solid_t` = `CA
 counts double. That cannon loads for `CANNON_LOAD` s. Art: `art/captainkrag_*.png`. Tests: `tests/pirate_check.gd`,
 `boss_check`/`open_check` (set `solid_t` so their hits count).
 
+## 6 more world blocks (60 block kinds)
+
+STRIPES (beat BIG TOP CIRCUS), TURF (sports), CLOCK (clock), POOL TILE (splash), RAIL and STEEL (train): free
+to build with once you've beaten that world (`HomeBase.BLOCKS` `need`; pictures: `gen_art.newest_blocks()`).
+
 ## SAPPHIRE (an 8th resource) and 6 more world blocks
 
 * Blue **SAPPHIRE** (`Level.SAPPHIRE`, ore `"sapphire"`): deeper than amethyst in the home's caves (`_home_ores`)

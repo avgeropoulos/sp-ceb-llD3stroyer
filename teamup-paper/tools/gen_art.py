@@ -1160,6 +1160,98 @@ def tex(name, base, speck=None, specks=0, top=None, ore=None, seed=1, border=Non
     im.resize((64, 64), Image.NEAREST).save(os.path.join(OUT, "t_" + name + ".png"))
 
 
+def newest_blocks():
+    """POOL TILE, RAIL (the top of a plank block with rails), STEEL, CLOCK, STRIPES and TURF."""
+    rnd = random.Random(88)
+
+    def save(im, name):
+        im.resize((64, 64), Image.NEAREST).save(os.path.join(OUT, "t_" + name + ".png"))
+
+    # pool tile: pale blue square tiles with white lines
+    im = Image.new("RGB", (16, 16), (143, 212, 240))
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            v = rnd.randint(-5, 5)
+            c = (143 + v, 212 + v, 240)
+            if x % 4 == 0 or y % 4 == 0:
+                c = (236, 248, 255)
+            elif (x // 4 + y // 4) % 2 == 0:
+                c = (112 + v, 190 + v, 232)
+            px[x, y] = c
+    save(im, "pool_tile")
+    # rail: gravel, wooden sleepers and two steel rails
+    im = Image.new("RGB", (16, 16), (150, 146, 140))
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            v = rnd.randint(-16, 16)
+            px[x, y] = (150 + v, 146 + v, 140 + v)
+    for y0 in (1, 6, 11):
+        for y in range(y0, y0 + 3):
+            for x in range(16):
+                v = rnd.randint(-8, 8)
+                px[x, y] = (122 + v, 82 + v, 48 + v)
+    for x0 in (3, 11):
+        for y in range(16):
+            px[x0, y] = (200, 208, 220)
+            px[x0 + 1, y] = (120, 128, 142)
+    save(im, "rail")
+    # steel: grey plates with a bright edge and rivets
+    im = Image.new("RGB", (16, 16), (154, 163, 176))
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            v = rnd.randint(-5, 5)
+            c = (154 + v, 163 + v, 176 + v)
+            if x % 8 == 0 or y % 8 == 0:
+                c = (96, 104, 118)
+            elif x % 8 == 1 or y % 8 == 1:
+                c = (206, 214, 226)
+            px[x, y] = c
+    for (x, y) in ((3, 3), (6, 6), (11, 3), (14, 6), (3, 11), (6, 14), (11, 11), (14, 14)):
+        px[x, y] = (232, 238, 246)
+    save(im, "steel")
+    # clock: a cream face in a gold ring, hour marks and two hands
+    im = Image.new("RGB", (16, 16), (200, 150, 60))
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+            if d < 6.2:
+                px[x, y] = (244, 240, 224)
+            elif d < 7.4:
+                px[x, y] = (255, 214, 90)
+            else:
+                px[x, y] = (150, 104, 40)
+    for (x, y) in ((7, 2), (8, 2), (7, 13), (8, 13), (2, 7), (2, 8), (13, 7), (13, 8)):
+        px[x, y] = (90, 70, 50)
+    for y in range(4, 8):
+        px[7, y] = (40, 40, 60)
+    for x in range(8, 12):
+        px[x, 8] = (40, 40, 60)
+    px[7, 8] = (232, 65, 59)
+    save(im, "clock_block")
+    # stripes: red and white big-top stripes
+    im = Image.new("RGB", (16, 16), (250, 250, 250))
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            v = rnd.randint(-5, 5)
+            px[x, y] = (232 + v, 65 + v, 59 + v) if (x // 4) % 2 == 0 else (248 + min(v, 0), 246 + min(v, 0), 240 + min(v, 0))
+    save(im, "stripes")
+    # turf: mown grass in light and dark bands, with a white line
+    im = Image.new("RGB", (16, 16), (74, 168, 74))
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            v = rnd.randint(-7, 7)
+            px[x, y] = (74 + v, 168 + v, 74 + v) if (y // 4) % 2 == 0 else (58 + v, 146 + v, 60 + v)
+    for x in range(16):
+        px[x, 8] = (244, 248, 244)
+    save(im, "turf")
+
+
 def newer_blocks():
     """Blocks from the newer worlds: HONEY, COPPER, NEON, HAY, BONE and FIREWORK."""
     rnd = random.Random(77)
@@ -1267,6 +1359,7 @@ def textures():
     tex("amethyst", STONE, speck=(112, 116, 124), specks=30, ore=(176, 106, 232), seed=110)
     tex("sapphire", STONE, speck=(112, 116, 124), specks=30, ore=(60, 110, 240), seed=111)
     newer_blocks()
+    newest_blocks()
     tex("bedrock", (60, 60, 70), speck=(30, 30, 38), specks=60, seed=9)
     # brick
     im = Image.new("RGB", (16, 16), (196, 92, 58))
@@ -1478,7 +1571,8 @@ ATLAS = ["grass_top", "grass_side", "dirt", "stone", "iron", "gold", "diamond", 
          "swamp_top", "swamp_side", "mud", "moon_top", "moon_rock",
          "lava", "basalt", "frosting_top", "frosting_side", "cake", "candy_cane", "water", "cloud",
          "lantern", "emerald", "ruby", "amethyst", "amethyst_block",
-         "sapphire", "sapphire_block", "honey_block", "copper", "neon", "hay", "bone", "firework_block"]
+         "sapphire", "sapphire_block", "honey_block", "copper", "neon", "hay", "bone", "firework_block",
+         "pool_tile", "rail", "steel", "clock_block", "stripes", "turf"]
 
 
 def world_textures():

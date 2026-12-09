@@ -49,6 +49,12 @@ const BLOCKS := [
 	{"t": Level.COPPER, "cost": {}, "need": "factory"},
 	{"t": Level.HONEY_BLOCK, "cost": {}, "need": "hive"},
 	{"t": Level.FIREWORK_BLOCK, "cost": {}, "need": "festival"},
+	{"t": Level.STRIPES, "cost": {}, "need": "circus"},
+	{"t": Level.TURF, "cost": {}, "need": "sports"},
+	{"t": Level.CLOCK_BLOCK, "cost": {}, "need": "clock"},
+	{"t": Level.POOL_TILE, "cost": {}, "need": "splash"},
+	{"t": Level.RAIL, "cost": {}, "need": "train"},
+	{"t": Level.STEEL, "cost": {}, "need": "train"},
 	{"t": Level.DIAMOND_BLOCK, "cost": {"diamond": 1}},
 ]
 const GROUND_Y := 5          # the top of the grass (old saves count from here)

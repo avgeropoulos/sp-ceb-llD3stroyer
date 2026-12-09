@@ -15,30 +15,34 @@ enum { AIR, GRASS, DIRT, STONE, IRON, GOLD, DIAMOND, BEDROCK, BRICK, MYSTERY, US
 	PLANKS, WOOL_RED, WOOL_BLUE, WOOL_YELLOW, WOOL_WHITE, WINDOW, IRON_BLOCK, GOLD_BLOCK, DIAMOND_BLOCK, STONE_BRICK,
 	SNOW, ICE, SAND, SANDSTONE, LOG, LEAVES, WOOL_GREEN, WOOL_BLACK, ROAD, SWAMP_GRASS, MUD, MOON_DUST, MOON_ROCK,
 	LAVA, BASALT, FROSTING, CAKE, CANDY_CANE, WATER, CLOUD, LANTERN, EMERALD, RUBY, AMETHYST, AMETHYST_BLOCK,
-	SAPPHIRE, SAPPHIRE_BLOCK, HONEY_BLOCK, COPPER, NEON, HAY, BONE, FIREWORK_BLOCK }
+	SAPPHIRE, SAPPHIRE_BLOCK, HONEY_BLOCK, COPPER, NEON, HAY, BONE, FIREWORK_BLOCK,
+	POOL_TILE, RAIL, STEEL, CLOCK_BLOCK, STRIPES, TURF }
 const NAMES := ["", "GRASS", "DIRT", "STONE", "IRON", "GOLD", "DIAMOND", "BEDROCK", "BRICK", "?", "BLOCK",
 	"PLANKS", "RED", "BLUE", "YELLOW", "WHITE", "WINDOW", "IRON", "GOLD", "DIAMOND", "STONE BRICK",
 	"SNOW", "ICE", "SAND", "SANDSTONE", "LOG", "LEAVES", "GREEN", "BLACK", "ROAD", "SWAMP GRASS", "MUD", "MOON DUST", "MOON ROCK",
 	"LAVA", "BASALT", "FROSTING", "CAKE", "CANDY CANE", "WATER", "CLOUD", "LANTERN", "EMERALD", "RUBY", "AMETHYST", "AMETHYST",
-	"SAPPHIRE", "SAPPHIRE", "HONEY", "COPPER", "NEON", "HAY", "BONE", "FIREWORK"]
+	"SAPPHIRE", "SAPPHIRE", "HONEY", "COPPER", "NEON", "HAY", "BONE", "FIREWORK",
+	"POOL TILE", "RAIL", "STEEL", "CLOCK", "STRIPES", "TURF"]
 ## How many pickaxe hits each block takes (999 = can't be mined).
-const HITS := [0, 1, 1, 2, 3, 3, 4, 999, 2, 999, 999, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 2, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 2, 999, 2, 1, 1, 2, 999, 1, 1, 4, 4, 4, 2, 4, 2, 1, 2, 1, 1, 2, 1]
+const HITS := [0, 1, 1, 2, 3, 3, 4, 999, 2, 999, 999, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 2, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 2, 999, 2, 1, 1, 2, 999, 1, 1, 4, 4, 4, 2, 4, 2, 1, 2, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1]
 ## Atlas tile for the top, sides and bottom of each block type.
 const FACES := [[0, 0, 0], [0, 1, 2], [2, 2, 2], [3, 3, 3], [4, 4, 4], [5, 5, 5], [6, 6, 6], [7, 7, 7], [8, 8, 8], [9, 9, 9], [10, 10, 10],
 	[11, 11, 11], [12, 12, 12], [13, 13, 13], [14, 14, 14], [15, 15, 15], [16, 16, 16], [17, 17, 17], [18, 18, 18], [19, 19, 19], [20, 20, 20],
 	[21, 22, 2], [23, 23, 23], [24, 24, 24], [25, 25, 25], [26, 27, 26], [28, 28, 28], [29, 29, 29], [30, 30, 30], [31, 31, 31],
 	[32, 33, 34], [34, 34, 34], [35, 36, 36], [36, 36, 36],
 	[37, 37, 37], [38, 38, 38], [39, 40, 41], [41, 41, 41], [42, 42, 42], [43, 43, 43], [44, 44, 44], [45, 45, 45], [46, 46, 46], [47, 47, 47], [48, 48, 48], [49, 49, 49],
-	[50, 50, 50], [51, 51, 51], [52, 52, 52], [53, 53, 53], [54, 54, 54], [55, 55, 55], [56, 56, 56], [57, 57, 57]]
+	[50, 50, 50], [51, 51, 51], [52, 52, 52], [53, 53, 53], [54, 54, 54], [55, 55, 55], [56, 56, 56], [57, 57, 57],
+	[58, 58, 58], [59, 11, 11], [60, 60, 60], [61, 61, 61], [62, 62, 62], [63, 63, 63]]
 const COLORS := [Color.WHITE, Color("60be50"), Color("96663f"), Color("8a8e96"), Color("dfbaa0"), Color("ffd23c"), Color("5ae6e6"), Color("3c3c46"), Color("c45c3a"), Color("2cbec8"), Color("967860"),
 	Color("c4925a"), Color("de423c"), Color("3e6edc"), Color("face3c"), Color("ececf0"), Color("96d2f5"), Color("dcdce2"), Color("ffce3a"), Color("60e8e6"), Color("96989e"),
 	Color("eef4fc"), Color("96d2f0"), Color("ecce8c"), Color("d6aa6a"), Color("70502e"), Color("3e9a44"), Color("4cb048"), Color("34343e"), Color("4a4c52"),
 	Color("4a6046"), Color("543e3a"), Color("c4c6ce"), Color("96989e"),
 	Color("ff8a2a"), Color("4a424c"), Color("faa8ce"), Color("ecc48c"), Color("e83440"), Color("3a96de"), Color("f4f8ff"), Color("ffd678"), Color("3ad66a"), Color("f0405a"), Color("b06ae8"), Color("b86cf0"),
-	Color("3c6ef0"), Color("4478f4"), Color("ffb81e"), Color("d8804a"), Color("ff5ad0"), Color("e6c85a"), Color("f0ead8"), Color("d8323c")]
-const ATLAS_TILES := 58       # pictures in art/atlas.png
+	Color("3c6ef0"), Color("4478f4"), Color("ffb81e"), Color("d8804a"), Color("ff5ad0"), Color("e6c85a"), Color("f0ead8"), Color("d8323c"),
+	Color("8fd4f0"), Color("a8845a"), Color("9aa3b0"), Color("f4f0e0"), Color("f08080"), Color("4aa84a")]
+const ATLAS_TILES := 64       # pictures in art/atlas.png
 const ATLAS_COLS := 16        # ... in rows of 16 (one long row got wider than some phones can load: 4096 px)
-const BLOCK_TYPES := 54       # block kinds (AIR .. FIREWORK_BLOCK)
+const BLOCK_TYPES := 60       # block kinds (AIR .. TURF)
 const HOME_W := 44            # the OLD home plot was 44 x 10 (old saves are moved into the middle of the new one)
 const PORTAL_X := 40.5
 ## The home world: a big land with the flat build plot in the middle, rolling hills,
@@ -3100,7 +3104,7 @@ func _train_spot(o: Vector2i, i: int) -> void:
 		for y in range(g, g + 6):
 			if get_cell(c.x, y, c.y) != AIR and not locked.has(Vector3i(c.x, y, c.y)):
 				set_cell(c.x, y, c.y, AIR)
-		set_cell(c.x, g - 1, c.y, STONE if int(cs[1]) != 0 else PLANKS)
+		set_cell(c.x, g - 1, c.y, STONE if int(cs[1]) != 0 else RAIL)
 		hmap[c.x + c.y * sx] = g
 	train_spots.append([Vector3(o.x + 0.5, g, o.y + 0.5), Vector3(d.x, 0, d.y), float(TRACK_LEN - 1)])
 	for k in [1, 5, 9]:
@@ -3224,9 +3228,9 @@ func _pool(o: Vector2i, i: int) -> void:
 				if get_cell(x, y, z) != AIR and not locked.has(Vector3i(x, y, z)):
 					set_cell(x, y, z, AIR)
 			var rim := absi(dx) == rx or absi(dz) == rz
-			set_cell(x, g - 1, z, WOOL_WHITE if rim else WATER)
+			set_cell(x, g - 1, z, POOL_TILE if rim else WATER)
 			if not rim:
-				set_cell(x, g - 2, z, WOOL_BLUE)
+				set_cell(x, g - 2, z, POOL_TILE)
 			hmap[x + z * sx] = g
 	pools += 1
 	keep_out.append([Vector2(o), rx + 2.0])

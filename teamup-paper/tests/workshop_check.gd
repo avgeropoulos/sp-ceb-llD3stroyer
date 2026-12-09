@@ -233,6 +233,15 @@ func _process(_dt: float) -> bool:
 			check(HomeBase.block_cost(Level.SAPPHIRE_BLOCK) == {"sapphire": 1}, "a SAPPHIRE BLOCK costs 1 sapphire")
 			for t in [Level.SAPPHIRE, Level.SAPPHIRE_BLOCK, Level.HONEY_BLOCK, Level.COPPER, Level.NEON, Level.HAY, Level.BONE, Level.FIREWORK_BLOCK]:
 				check(ResourceLoader.exists("res://art/t_%s.png" % Hud._tex_name(t)), "a picture for %s" % Level.NAMES[t])
+			for t in [Level.POOL_TILE, Level.RAIL, Level.STEEL, Level.CLOCK_BLOCK, Level.STRIPES, Level.TURF]:
+				check(ResourceLoader.exists("res://art/t_%s.png" % Hud._tex_name(t)), "a picture for %s" % Level.NAMES[t])
+			check(Level.NAMES.size() == Level.BLOCK_TYPES and Level.HITS.size() == Level.BLOCK_TYPES and Level.FACES.size() == Level.BLOCK_TYPES and Level.COLORS.size() == Level.BLOCK_TYPES, "every block has a name, hits, faces and a colour")
+			for fc: Array in Level.FACES:
+				for ti: int in fc:
+					check(ti < Level.ATLAS_TILES, "every face is in the atlas")
+			var atl: Texture2D = load("res://art/atlas.png")
+			check(atl.get_width() == 72 * Level.ATLAS_COLS and atl.get_width() <= 2048, "the atlas is %d tiles wide (%d px)" % [Level.ATLAS_COLS, atl.get_width()])
+			check(atl.get_height() == 72 * ceili(float(Level.ATLAS_TILES) / Level.ATLAS_COLS), "... and tall enough for %d tiles (%d px)" % [Level.ATLAS_TILES, atl.get_height()])
 			var needs := {}
 			for b in HomeBase.BLOCKS:
 				if b.has("need"):
