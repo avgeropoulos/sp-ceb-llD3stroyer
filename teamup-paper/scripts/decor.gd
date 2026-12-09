@@ -97,6 +97,13 @@ const ITEMS := [
 	{"id": "water_tower", "name": "WATER TOWER", "coins": 24, "h": 1.8},
 	{"id": "camp_fire", "name": "STONE FIRE PIT", "coins": 16, "h": 0.9},
 	{"id": "cowboy_hat", "name": "HAT ON A POST", "coins": 12, "paint": true, "h": 1.3},
+	# robot factory things
+	{"id": "big_gear", "name": "BIG GEAR", "coins": 14, "paint": true, "h": 1.3},
+	{"id": "toy_magnet", "name": "GIANT MAGNET", "coins": 18, "h": 1.5},
+	{"id": "toy_robot", "name": "TOY ROBOT", "coins": 20, "paint": true, "h": 1.4},
+	{"id": "chimney", "name": "LITTLE CHIMNEY", "coins": 16, "h": 1.8},
+	{"id": "crates", "name": "STACK OF CRATES", "coins": 8, "h": 1.1},
+	{"id": "bent_pipe", "name": "BENT PIPE", "coins": 12, "paint": true, "h": 1.2},
 ]
 
 
@@ -855,3 +862,49 @@ static func _furniture(r: Node3D, id: String) -> void:
 			paint(r, Toys.cyl(0.42, 0.42, 0.04, 16), Vector3(0, 1.02, 0), Color("6e4526"))
 			paint(r, Toys.cyl(0.18, 0.24, 0.24, 12), Vector3(0, 1.14, 0), Color("6e4526"))
 			P.call(r, Toys.cyl(0.245, 0.245, 0.06, 12), Vector3(0, 1.06, 0), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+		"big_gear":   # a gear standing on its edge on a little stand
+			P.call(r, Toys.box(Vector3(0.5, 0.12, 0.3)), Vector3(0, 0.06, 0), METAL)
+			var gr := Toys.piv(r, Vector3(0, 0.68, 0))
+			paint(gr, Toys.cyl(0.42, 0.42, 0.14, 16), Vector3.ZERO, Color("ffd23e"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			for k in 8:
+				var a := k * TAU / 8
+				paint(gr, Toys.box(Vector3(0.16, 0.16, 0.14)), Vector3(cos(a) * 0.48, sin(a) * 0.48, 0), Color("ffd23e"), Vector3.ONE, Vector3(0, 0, a))
+			P.call(gr, Toys.cyl(0.12, 0.12, 0.18, 10), Vector3.ZERO, METAL, Vector3.ONE, Vector3(PI / 2, 0, 0))
+		"toy_magnet":   # a red and blue horseshoe magnet on a post (it never pulls anything at home)
+			P.call(r, Toys.cyl(0.3, 0.36, 0.16, 10), Vector3(0, 0.08, 0), Color("5a6478"))
+			P.call(r, Toys.cyl(0.08, 0.08, 0.8, 8), Vector3(0, 0.56, 0), METAL)
+			P.call(r, Toys.box(Vector3(0.9, 0.26, 0.26)), Vector3(0, 1.08, -0.18), Color("e8413b"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.26, 0.26, 0.42)), Vector3(sx * 0.32, 1.08, 0.12), Color("e8413b") if sx < 0 else Color("3f7fe0"))
+				P.call(r, Toys.box(Vector3(0.27, 0.27, 0.16)), Vector3(sx * 0.32, 1.08, 0.4), Color("e9edf5"))
+		"toy_robot":   # a boxy robot with an antenna and glowing eyes
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.16, 0.34, 0.2)), Vector3(sx * 0.15, 0.17, 0), METAL)
+				P.call(r, Toys.box(Vector3(0.12, 0.42, 0.14)), Vector3(sx * 0.37, 0.6, 0), METAL)
+				P.call(r, Toys.sph(0.06), Vector3(sx * 0.11, 1.02, 0.2), Color("ffe14a"), Vector3.ONE, Vector3.ZERO, false, 2.0)
+			paint(r, Toys.box(Vector3(0.56, 0.5, 0.36)), Vector3(0, 0.6, 0), Color("3f7fe0"))
+			P.call(r, Toys.box(Vector3(0.2, 0.14, 0.02)), Vector3(0, 0.64, 0.185), Color("ffd23e"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.44, 0.32, 0.34)), Vector3(0, 1.02, 0), METAL)
+			P.call(r, Toys.cyl(0.02, 0.02, 0.18, 5), Vector3(0, 1.27, 0), METAL)
+			P.call(r, Toys.sph(0.05), Vector3(0, 1.38, 0), Color("ff4a3d"), Vector3.ONE, Vector3.ZERO, false, 2.0)
+		"chimney":   # a brick chimney with a red and white top and a puff of smoke
+			P.call(r, Toys.cyl(0.26, 0.34, 1.0, 10), Vector3(0, 0.5, 0), Color("b5553c"))
+			P.call(r, Toys.cyl(0.25, 0.26, 0.14, 10), Vector3(0, 1.07, 0), Color("fdfdff"))
+			P.call(r, Toys.cyl(0.24, 0.25, 0.14, 10), Vector3(0, 1.21, 0), Color("e8413b"))
+			P.call(r, Toys.cyl(0.27, 0.27, 0.06, 10), Vector3(0, 1.31, 0), Color("3a2a22"))
+			P.call(r, Toys.sph(0.16), Vector3(0.04, 1.5, 0), Color("e9edf5"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.12), Vector3(0.16, 1.66, 0.04), Color("e9edf5"), Vector3.ONE, Vector3.ZERO, false)
+		"crates":   # three wooden crates
+			for c: Array in [[-0.24, 0.22, 0.0, 0.0], [0.24, 0.22, 0.05, 0.3], [0.0, 0.66, 0.02, 0.15]]:
+				var cr := Toys.piv(r, Vector3(c[0], c[1], c[2]))
+				cr.rotation.y = c[3]
+				P.call(cr, Toys.box(Vector3(0.44, 0.44, 0.44)), Vector3.ZERO, WOOD)
+				for sx in [-1.0, 1.0]:
+					P.call(cr, Toys.box(Vector3(0.06, 0.46, 0.46)), Vector3(sx * 0.19, 0, 0), DWOOD, Vector3.ONE, Vector3.ZERO, false)
+		"bent_pipe":   # a fat pipe that comes up and bends over
+			paint(r, Toys.cyl(0.2, 0.2, 0.8, 12), Vector3(0, 0.4, 0), Color("3fae5a"))
+			paint(r, Toys.cyl(0.25, 0.25, 0.1, 12), Vector3(0, 0.05, 0), Color("3fae5a"))
+			paint(r, Toys.sph(0.2), Vector3(0, 0.82, 0), Color("3fae5a"))
+			paint(r, Toys.cyl(0.2, 0.2, 0.4, 12), Vector3(0.2, 0.82, 0), Color("3fae5a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			paint(r, Toys.cyl(0.25, 0.25, 0.1, 12), Vector3(0.44, 0.82, 0), Color("3fae5a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			P.call(r, Toys.cyl(0.16, 0.16, 0.02, 12), Vector3(0.495, 0.82, 0), Color("23233a"), Vector3.ONE, Vector3(0, 0, PI / 2), false)

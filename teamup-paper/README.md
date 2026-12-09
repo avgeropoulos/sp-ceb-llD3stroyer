@@ -1335,6 +1335,11 @@ flat free strip clear of NIBBLES, ZIPPY, the cannon and the wheel (`lane_free`).
 * The painting castle builds a second (and third) GALLERY WALL when there are more worlds than wall spots
   (`HOME_CACHE_V` 12).
 
+## 6 robot factory decorations (86 in all)
+
+BIG GEAR, GIANT MAGNET, TOY ROBOT, LITTLE CHIMNEY, STACK OF CRATES and BENT PIPE (`Decor.ITEMS`, models at the end
+of `scripts/decor.gd`; the gear, robot and pipe can be painted).
+
 ## 6 wild west decorations (80 in all)
 
 HAY BALE, WAGON WHEEL, TNT BARREL (it never goes off at home), WATER TOWER, STONE FIRE PIT and HAT ON A POST.
