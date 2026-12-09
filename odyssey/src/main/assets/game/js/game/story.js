@@ -1,0 +1,1366 @@
+/**
+ * The story director (STORY.md): plays the chapters of the Odyssey in Homer's order. It replaces
+ * the Thermopylae wave campaign as ctx.waves (the HUD, menus and AI read the same getters).
+ *
+ * Each chapter is a generator script. It yields waiters that the runner polls each frame on game
+ * time: a number (seconds), a function (until it returns true), or an object with done().
+ * Background behaviours (boulders falling, the Sirens' pull) run as tasks beside the script.
+ *
+ * Events out: 'voice' (lines), 'objective' { text, sub, progress } (ui/story-hud.js), 'storyCard'
+ * { kicker, title, sub, seconds, quote, cite }, 'curtain' { in, hold, out }, 'gameOver',
+ * 'chapterComplete' { id, number, next }, 'victory'.
+ */
+import * as THREE from 'three';
+import { CHAPTERS, LINES, END_CARDS, REWARDS, chapterNumber } from './chapters.js';
+import { ALLY_SLOTS } from './campaign.js';
+import { clamp, yawTo, angleDiff } from '../core/math.js';
+
+const GAME_OVER_DELAY = 3.2;
+const VOICE_GAP = 0.35;
+const END_CARD_SECONDS = 7;
+const PI = Math.PI;
+
+/** Seconds a line holds the voice queue (spoken by text-to-speech). */
+export function lineSeconds(line) {
+  return 0.7 + 0.062 * String((line && line.text) || '').length + VOICE_GAP;
+}
+
+/** 1-based chapter number clamped to the campaign. */
+const clampChapter = (n) => clamp(Number.isFinite(n) ? Math.floor(n) : 1, 1, CHAPTERS.length);
+
+/** Where a marker is, with a fallback: markers are [x, y, z] (or arrays of them). */
+function mk(markers, name, fallback) {
+  const m = markers && markers[name];
+  if (Array.isArray(m) && m.length === 3 && typeof m[0] === 'number') return m;
+  return fallback;
+}
+function mkList(markers, name, fallback) {
+  const m = markers && markers[name];
+  if (Array.isArray(m) && m.length && Array.isArray(m[0])) return m;
+  return fallback;
+}
+
+/** @param {object} ctx shared context (§4) */
+export function createStory(ctx) {
+  const ev = ctx.events;
+  const S = {
+    index: 0, // 0-based chapter index
+    chapter: null,
+    state: 'idle', // 'playing' | 'complete' | 'over' | 'idle'
+    t: 0, // game seconds into the chapter
+    gen: null,
+    waiter: null,
+    sent: undefined,
+    tasks: [],
+    markers: {},
+    objective: null,
+    overAt: -1,
+    completeAt: -1,
+    kills: 0,
+    stats: {},
+  };
+  const voiceQ = [];
+  let voiceBusy = 0;
+  const cleanups = [];
+
+  // ---- the objective marker: a golden beam and ring over a point (or an actor) ----
+  const marker = buildMarker();
+  if (ctx.scene) ctx.scene.add(marker.group);
+  let markerTarget = null; // [x, y, z] | actor
+  let markerY = 0;
+
+  function buildMarker() {
+    const group = new THREE.Group();
+    group.name = 'storyMarker';
+    group.visible = false;
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.22, 7, 10, 1, true), mat);
+    beam.position.y = 3.5;
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.68, 40).rotateX(-PI / 2), ringMat);
+    ring.position.y = 0.04;
+    const chev = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 4).rotateX(PI), ringMat);
+    chev.position.y = 2.6;
+    group.add(beam, ring, chev);
+    return { group, beam, ring, chev, mat, ringMat };
+  }
+
+  function setMarker(target, y = 0) {
+    markerTarget = target || null;
+    markerY = y;
+    marker.group.visible = !!target;
+  }
+
+  function markerPos(out) {
+    const t = markerTarget;
+    if (!t) return null;
+    if (t.pos) {
+      out.set(t.pos.x, t.pos.y || groundY(t.pos.x, t.pos.z), t.pos.z);
+      if (t.height) out.y += 0;
+    } else out.set(t[0], Number.isFinite(t[1]) ? t[1] : groundY(t[0], t[2]), t[2]);
+    out.y += markerY;
+    return out;
+  }
+
+  const tmpV = new THREE.Vector3();
+  function updateMarker(dt) {
+    if (!markerTarget) return;
+    if (markerTarget.alive === false) {
+      setMarker(null);
+      return;
+    }
+    markerPos(tmpV);
+    marker.group.position.copy(tmpV);
+    const t = ctx.time.now;
+    marker.chev.position.y = 2.6 + Math.sin(t * 3) * 0.18;
+    marker.ring.scale.setScalar(1 + 0.08 * Math.sin(t * 4));
+    // Fade the beam when the player stands at it.
+    const p = ctx.player && ctx.player.pos;
+    const d = p ? Math.hypot(p.x - tmpV.x, p.z - tmpV.z) : 99;
+    marker.mat.opacity = clamp((d - 1.5) / 6, 0.06, 0.32);
+    if (dt < 0) marker.group.visible = false;
+  }
+
+  const groundY = (x, z) => (ctx.world && ctx.world.groundHeight ? ctx.world.groundHeight(x, z) : 0);
+
+  // ---- voice ----
+  function line(key) {
+    const L = LINES[key];
+    if (!L) return null;
+    const out = { key, text: L.text, speaker: L.speaker };
+    if (L.greek) out.greek = L.greek;
+    return out;
+  }
+  /** Queues lines; returns a waiter that is done when the last has been said. */
+  function say(...keys) {
+    for (const k of keys.flat()) {
+      const l = line(k);
+      if (l) voiceQ.push(l);
+    }
+    return { done: () => voiceQ.length === 0 && voiceBusy <= 0 };
+  }
+  /** Says one line at once, over whatever is queued (barks). */
+  function bark(key) {
+    const l = line(key);
+    if (!l || voiceBusy > 1.2) return;
+    ev.emit('voice', l);
+    voiceBusy = Math.max(voiceBusy, lineSeconds(l));
+  }
+  function stepVoice(dt) {
+    if (voiceBusy > 0) voiceBusy -= dt;
+    if (voiceBusy <= 0 && voiceQ.length) {
+      const l = voiceQ.shift();
+      ev.emit('voice', l);
+      voiceBusy = lineSeconds(l);
+    }
+  }
+
+  // ---- objective ----
+  function objective(text, opts = {}) {
+    S.objective = { text, sub: opts.sub || '', progress: opts.progress || null };
+    ev.emit('objective', S.objective);
+    if ('marker' in opts) setMarker(opts.marker, opts.markerY || 0);
+  }
+  function progress(p, sub) {
+    if (!S.objective) return;
+    S.objective.progress = p;
+    if (sub !== undefined) S.objective.sub = sub;
+    ev.emit('objective', S.objective);
+  }
+  function clearObjective() {
+    S.objective = null;
+    setMarker(null);
+    ev.emit('objective', null);
+  }
+
+  function card(title, sub, kicker, seconds = 4.5) {
+    ev.emit('storyCard', { title, sub, kicker, seconds });
+  }
+  function curtain(inS = 0.6, hold = 0.8, outS = 1.0) {
+    ev.emit('curtain', { in: inS, hold, out: outS });
+  }
+
+  // ---- helpers for scripts ----
+  const player = () => ctx.player;
+  const ai = () => ctx.ai;
+  function distTo(target) {
+    const p = player().pos;
+    const x = target.pos ? target.pos.x : target[0];
+    const z = target.pos ? target.pos.z : target[2];
+    return Math.hypot(p.x - x, p.z - z);
+  }
+  /** Waiter: the player within r of the target. */
+  function reach(target, r = 1.6) {
+    return () => player().alive && distTo(target) <= r;
+  }
+  function wait(s) {
+    const until = S.t + s;
+    return () => S.t >= until;
+  }
+  /** Waiter: every one of `actors` is dead (or gone). */
+  function allDead(actors) {
+    return () => actors.every((a) => !a.alive);
+  }
+  function enemy(kind, x, z, opts = {}) {
+    const a = ai().spawnEnemy(kind, x, z, opts);
+    if (opts.name) a.name = opts.name;
+    return a;
+  }
+  /** Spawns n foes of a kind spread around (x, z). */
+  function band(kind, n, x, z, spread = 3, opts = {}) {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const r = ctx.rng.next();
+      const dx = (i - (n - 1) / 2) * (spread / Math.max(1, n - 1)) * 2 * 0.7 + (r - 0.5) * 0.8;
+      out.push(enemy(kind, x + dx, z - ctx.rng.next() * spread, { delay: opts.delay ? opts.delay + i * 0.25 : i * 0.25, ...opts }));
+    }
+    return out;
+  }
+  function npc(kind, x, z, opts = {}) {
+    return ai().spawnNpc(kind, x, z, opts);
+  }
+  function play(a, clip, opts = {}) {
+    ai().playClip(a, clip, opts);
+  }
+  function faceTo(a, x, z) {
+    a.faceTo = Math.atan2(x - a.pos.x, z - a.pos.z);
+    a.hasFace = true;
+  }
+  function facePlayer(a) {
+    const p = player().pos;
+    faceTo(a, p.x, p.z);
+  }
+  /** Kills an actor without the player (a scripted death). */
+  function slay(a, dir = 'back') {
+    if (!a || !a.alive) return;
+    a.takeHit({ damage: 1e6, kind: 'thrust', dir: { x: 0, z: dir === 'back' ? 1 : -1 }, power: 1, ignoreGuard: true, knockback: 0, stagger: 0, knockdown: false, byPlayer: false, critical: false, point: a.pos.clone(), attacker: null, combo: null, wall: false });
+  }
+  /** Removes an actor at once, without a body (taken away, drank, vanished). */
+  function vanish(a) {
+    if (!a || !a.alive) return;
+    a.alive = false;
+    a.removeMe = true;
+  }
+  function task(genFn) {
+    const g = genFn();
+    S.tasks.push({ gen: g, waiter: null });
+  }
+  function on(name, fn) {
+    ev.on(name, fn);
+    cleanups.push(() => ev.off && ev.off(name, fn));
+  }
+  function gear(patch) {
+    const p = player();
+    if (p && p.gear) Object.assign(p.gear, patch);
+  }
+  function loadout(l) {
+    const p = player();
+    if (p && typeof p.setLoadout === 'function') p.setLoadout({ ...l, ...persistentGear() });
+  }
+  /** Gear earned in earlier chapters (saved in the run's progress). */
+  function persistentGear() {
+    return {};
+  }
+  function applyEarnedGear() {
+    const p = player();
+    if (!p || !p.gear) return;
+    for (let i = 0; i < S.index; i++) {
+      const r = REWARDS[CHAPTERS[i].id];
+      if (r && r.gear) {
+        for (const [k, v] of Object.entries(r.gear)) {
+          if (k === 'maxHpBonus') p.gear.maxHpBonus = (p.gear.maxHpBonus || 0) + v;
+          else if (k === 'armor') p.gear.armor = Math.max(p.gear.armor || 0, v);
+          else p.gear[k] = v;
+        }
+      }
+    }
+    if (p.gear.maxHpBonus > 0 && p.maxHp < 100 + p.gear.maxHpBonus) {
+      p.maxHp = 100 + p.gear.maxHpBonus;
+      p.hp = p.maxHp;
+    }
+  }
+  function allies(slots = ALLY_SLOTS) {
+    ai().ensureAllies(slots);
+  }
+  function music(name) {
+    const a = ctx.audio;
+    if (a && a.setMusic) a.setMusic(name);
+  }
+  function ambience(name) {
+    const a = ctx.audio;
+    if (a && a.setAmbience) a.setAmbience(name);
+  }
+  function hostilesAlive() {
+    let n = 0;
+    for (const a of ctx.actors) if (a.alive && a.team === 'persian' && (a.role === 'melee' || a.role === 'archer')) n++;
+    return n;
+  }
+
+  // ---- chapter scripts ----
+  const scripts = {
+    *ismarus() {
+      const m = S.markers;
+      const town = mk(m, 'town', [0, 0, -34]);
+      const ships = mk(m, 'ships', [5, 0, 16]);
+      const foes = mk(m, 'cicones', [0, 0, -30]);
+      allies();
+      music('battle');
+      ambience('battle');
+      yield say('ismarusSack');
+      objective('Sack the town of the Cicones', { marker: town });
+      let wave = band('cicone', 4, foes[0], foes[2] + 8, 3);
+      yield allDead(wave);
+      bark('atThem');
+      wave = band('cicone', 5, foes[0], foes[2], 3.5);
+      yield allDead(wave);
+      clearObjective();
+      yield say('ismarusFlee');
+      yield 1.5;
+      // Dusk: the Cicones of the inland come, "as many as the leaves and flowers in spring".
+      curtain(0.8, 1.0, 1.4);
+      yield 0.9;
+      ctx.world.setTimeOfDay('dusk');
+      yield say('ismarusReturn');
+      objective('Hold the shore against the Cicones');
+      wave = [...band('cicone', 4, foes[0] - 1, foes[2] + 6, 3), enemy('archer', foes[0] + 3, foes[2] - 4), enemy('archer', foes[0] - 3, foes[2] - 5)];
+      task(function* volleys() {
+        for (let i = 0; i < 3 && S.state === 'playing'; i++) {
+          yield 14;
+          if (ai().archersShooting > 0) ctx.combat.volley({ count: 200, duration: 1.0, warn: 2.5 });
+        }
+      });
+      yield allDead(wave.filter((a) => a.role !== 'archer'));
+      bark('holdFast');
+      wave = [...band('cicone', 5, foes[0], foes[2] + 4, 3.5), enemy('chieftain', foes[0], foes[2] - 2, { name: 'Chieftain of the Cicones' })];
+      yield allDead(wave);
+      yield say('ismarusShips');
+      objective('Back to the ships!', { marker: ships });
+      // They pursue.
+      band('cicone', 3, foes[0], foes[2] + 10, 3, { delay: 2 });
+      yield reach(ships, 3.2);
+      complete();
+    },
+
+    *lotus() {
+      const m = S.markers;
+      const ships = mk(m, 'ships', [4, 0, 14]);
+      const spots = ['men1', 'men2', 'men3'].map((k, i) => mk(m, k, [[-4, 0, -18], [4, 0, -28], [-2, 0, -38]][i]));
+      const natives = mk(m, 'natives', [1, 0, -24]);
+      music('title');
+      ambience('calm');
+      // The gentle Lotus-Eaters, and our three men among them, dazed.
+      for (let i = 0; i < 4; i++) {
+        const a = npc('lotophage', natives[0] + (i - 1.5) * 1.6, natives[2] + (i % 2) * 1.2, { team: 'neutral', facing: ctx.rng.next() * 2 * PI });
+        play(a, 'sit', { loop: true });
+      }
+      const men = spots.map((s) => {
+        const a = npc('spartan', s[0], s[2], { team: 'greek', facing: ctx.rng.next() * 2 * PI });
+        play(a, 'sit', { loop: true });
+        return a;
+      });
+      yield say('lotusArrive', 'lotusEaten');
+      let found = 0;
+      objective('Find the three men who ate the lotus', { progress: [0, 3], marker: men[0] });
+      while (found < 3) {
+        const next = men.find((a) => !a.follow);
+        setMarker(next, 0);
+        yield () => men.some((a) => !a.follow && distTo(a) < 1.8);
+        const a = men.find((x) => !x.follow && distTo(x) < 1.8);
+        play(a, 'getup');
+        yield 0.6;
+        a.follow = player();
+        found++;
+        bark(found === 1 ? 'lotusFound' : 'lotusWeep');
+        progress([found, 3]);
+      }
+      yield say('lotusAll');
+      objective('Bring them to the ships', { marker: ships });
+      yield () => distTo(ships) < 3.5 && men.every((a) => distTo(a) < 7);
+      complete();
+    },
+
+    *cyclops() {
+      const m = S.markers;
+      const cave = ctx.world.set && ctx.world.set('cave');
+      const door = mk(m, 'door', [0, 0, -13]);
+      const seat = mk(m, 'seat', [0, 0, -4]);
+      const stake = mk(m, 'stake', [3.5, 0, 2]);
+      const start = mk(m, 'playerStart', [0, 0, 9]);
+      player().pos.set(start[0], 0, start[2]);
+      player().yaw = 0;
+      music('title');
+      ambience('none');
+      if (cave && cave.openDoor) cave.openDoor(1);
+      // Twelve went up to the cave; six stand with Odysseus at the back.
+      const men = [];
+      for (let i = 0; i < 6; i++) {
+        const a = npc('spartan', start[0] + (i - 2.5) * 1.1, start[2] + 1.2 + (i % 2) * 0.8, { team: 'greek', facing: PI });
+        men.push(a);
+      }
+      yield say('cyclopsCave');
+      // Polyphemus comes in from the door and shuts it.
+      const cyc = npc('cyclops', door[0], door[2] - 2, { team: 'persian', hp: 1700, facing: 0, name: 'Polyphemus' });
+      cyc.gx = seat[0];
+      cyc.gz = seat[2];
+      cyc.hasGoal = true;
+      cyc.goalRun = false;
+      cyc.goalR = 0.4;
+      yield 1.2;
+      if (cave && cave.openDoor) {
+        task(function* shut() {
+          for (let f = 1; f >= 0; f -= 0.02) {
+            cave.openDoor(f);
+            yield 0.03;
+          }
+          cave.openDoor(0);
+        });
+      }
+      yield say('cyclopsEnters');
+      yield () => distTo(cyc) < 99 && Math.hypot(cyc.pos.x - seat[0], cyc.pos.z - seat[2]) < 1.2;
+      facePlayer(cyc);
+      yield say('cyclopsAsks', 'cyclopsSuppliant', 'cyclopsScorn');
+      // He takes two of the men.
+      yield say('cyclopsEats');
+      vanish(men.pop());
+      vanish(men.pop());
+      ctx.events.emit('playerHurt', { damage: 0, hp: player().hp, kind: 'none', relYaw: 0 });
+      yield 1.5;
+      objective('Give him the wine of Maron', { marker: cyc, markerY: 0 });
+      yield () => distTo(cyc) < 3.2;
+      clearObjective();
+      facePlayer(cyc);
+      yield say('cyclopsWine');
+      play(cyc, 'drink');
+      yield say('cyclopsMore', 'nobody', 'nobodyLast');
+      play(cyc, 'drink');
+      yield 1.2;
+      yield say('cyclopsSleeps');
+      cyc.hasFace = false;
+      play(cyc, 'sleep', { loop: true });
+      cyc.state = 'sleep';
+      yield 1;
+      objective('Take the olive stake from the fire', { marker: stake });
+      yield reach(stake, 1.8);
+      const p = player();
+      if (p.setLoadout) p.setLoadout({ sword: false, shield: false, spears: 1, bow: false, arrows: 0, weapon: 'spear', stake: true });
+      yield say('cyclopsStake');
+      // His head lies toward the hearth: the eye is up near the head end of his body.
+      const headAt = () => [cyc.pos.x + Math.sin(cyc.facing) * 1.9, 0, cyc.pos.z + Math.cos(cyc.facing) * 1.9];
+      objective('Drive it into his eye', { marker: headAt() });
+      let blinded = false;
+      on('hit', (e) => {
+        if (!blinded && e && e.target === cyc && e.byPlayer) blinded = true;
+      });
+      on('spearImpact', (e) => {
+        if (!blinded && e && e.target === cyc) blinded = true;
+      });
+      yield () => blinded || (distTo(headAt()) < 1.4 && S.stats.attacked);
+      blinded = true;
+      clearObjective();
+      ctx.events.emit('storyFx', { kind: 'blind', at: headAt() });
+      cyc.hp = Math.max(cyc.hp, 1200);
+      yield say('cyclopsBlind', 'cyclopsScream');
+      play(cyc, 'getup');
+      yield 1.6;
+      // Blind and raging: he gropes after any sound. Keep out of his reach until dawn.
+      cyc.state = 'idle';
+      if (p.setLoadout) p.setLoadout({ sword: true, shield: true, spears: 0, bow: false, arrows: 0, weapon: 'sword' });
+      objective('Keep out of his reach until dawn', { progress: [0, 45] });
+      const blindUntil = S.t + 45;
+      task(function* grope() {
+        let swing = 0;
+        while (S.t < blindUntil && S.state === 'playing') {
+          const pl = player();
+          // He hears the player: aim at where he was a moment ago, with an error.
+          const err = 1.6;
+          cyc.gx = pl.pos.x + (ctx.rng.next() - 0.5) * err;
+          cyc.gz = pl.pos.z + (ctx.rng.next() - 0.5) * err;
+          cyc.hasGoal = true;
+          cyc.goalRun = false;
+          cyc.goalR = 1.6;
+          swing -= 0.25;
+          if (distTo(cyc) < 3.4 && swing <= 0) {
+            facePlayer(cyc);
+            play(cyc, 'overhead', { duration: 1.4 });
+            yield 0.75;
+            if (ctx.combat && ctx.combat.actorStrike) ctx.combat.actorStrike(cyc, { target: 'player', kind: 'axe', damage: 26, reach: 3.4, halfAngle: 0.6, heavy: true });
+            swing = 2.4;
+          }
+          yield 0.25;
+        }
+      });
+      task(function* neighbours() {
+        yield 10;
+        yield say('cyclopsNeighbours', 'nobodyKills', 'cyclopsLaugh');
+      });
+      while (S.t < blindUntil) {
+        progress([Math.round(45 - (blindUntil - S.t)), 45]);
+        yield 0.5;
+      }
+      // Dawn: he rolls the stone away and sits in the doorway, feeling the sheep.
+      cyc.hasGoal = true;
+      cyc.gx = door[0];
+      cyc.gz = door[2] + 2.5;
+      cyc.goalRun = false;
+      cyc.goalR = 0.4;
+      yield say('cyclopsDawn');
+      if (cave && cave.openDoor) {
+        task(function* open() {
+          for (let f = 0; f <= 1; f += 0.02) {
+            cave.openDoor(f);
+            yield 0.03;
+          }
+        });
+      }
+      yield () => Math.hypot(cyc.pos.x - cyc.gx, cyc.pos.z - cyc.gz) < 1;
+      cyc.hasGoal = false;
+      faceTo(cyc, door[0], door[2] + 10);
+      yield say('cyclopsRam');
+      objective('Slip out past him when his hands sweep away', { marker: [door[0], 0, door[2] - 1] });
+      // He sweeps the doorway every few seconds; the player must pass in the gap.
+      let sweeping = false;
+      task(function* sweep() {
+        while (S.state === 'playing') {
+          yield 1.6 + ctx.rng.next() * 1.2;
+          sweeping = true;
+          play(cyc, 'slash', { duration: 1.1 });
+          yield 0.5;
+          if (distTo(cyc) < 3.2) {
+            bark('cyclopsCaught');
+            if (ctx.combat && ctx.combat.actorStrike) ctx.combat.actorStrike(cyc, { target: 'player', kind: 'axe', damage: 22, reach: 3.4, halfAngle: 1.2, heavy: true });
+            player().push && player().push(0, 1, 2.2);
+          }
+          yield 0.6;
+          sweeping = false;
+        }
+      });
+      yield () => player().pos.z < door[2] - 0.5;
+      void sweeping;
+      clearObjective();
+      yield say('cyclopsTaunt');
+      complete();
+    },
+
+    *laestrygonians() {
+      const m = S.markers;
+      const hawser = mk(m, 'hawser', [7.5, 1.1, -42]);
+      const giants = mk(m, 'giants', [0, 0, -40]);
+      music('battle');
+      ambience('battle');
+      yield say('harbourArrive', 'giantsCome');
+      objective('Run to your ship outside the harbour', { marker: hawser });
+      bark('runShip');
+      // Boulders from the cliffs, and giants coming down to the shore.
+      task(function* rocks() {
+        while (S.state === 'playing') {
+          ctx.combat.volley({ count: 24, duration: 1.4, warn: 1.8, projectile: 'rock' });
+          yield 6.5 + ctx.rng.next() * 2;
+        }
+      });
+      task(function* giantsDown() {
+        yield 4;
+        band('giant', 2, giants[0], giants[2], 3);
+        yield 16;
+        band('giant', 1, giants[0] - 2, giants[2] + 4, 1);
+      });
+      yield reach(hawser, 2.6);
+      objective('Cut the cable with your sword', { marker: hawser });
+      let cut = false;
+      on('swing', () => {
+        if (distTo(hawser) < 2.4) cut = true;
+      });
+      yield () => cut || (S.stats.attacked && distTo(hawser) < 2.4);
+      clearObjective();
+      ctx.events.emit('storyFx', { kind: 'cable', at: hawser });
+      yield say('cutCable');
+      complete();
+    },
+
+    *circe() {
+      const m = S.markers;
+      const hermesAt = mk(m, 'hermes', [-2, 0, -14]);
+      const circeAt = mk(m, 'circe', [0, 0, -30]);
+      const ships = mk(m, 'ships', [3, 0, 8]);
+      music('title');
+      ambience('calm');
+      const eury = npc('spartan', ships[0] - 1.5, ships[2] - 2, { team: 'greek', facing: PI, name: 'Eurylochus' });
+      play(eury, 'weep', { loop: true });
+      yield say('circeSwine', 'circeGo');
+      const hermes = npc('hermes', hermesAt[0], hermesAt[2], { team: 'neutral', facing: 0 });
+      objective('Go up through the woods to Circe\'s house', { marker: hermes });
+      yield reach(hermes, 2.6);
+      facePlayer(hermes);
+      yield say('hermesMeet', 'moly');
+      ev.emit('storyItem', { name: 'Moly', desc: 'Black at the root, white in flower. Her drugs cannot touch you.' });
+      vanish(hermes);
+      objective('Go to Circe\'s house', { marker: circeAt });
+      const circe = npc('circe', circeAt[0], circeAt[2] - 1.5, { team: 'persian', hp: 300, facing: 0, name: 'Circe' });
+      yield reach(circeAt, 6);
+      facePlayer(circe);
+      yield say('circeCup');
+      play(circe, 'cast');
+      yield say('circeWand');
+      yield say('circeRush');
+      objective('Rush at her with your sword. Shield her spells.', { marker: circe });
+      // She backs away casting; every bolt the shield doesn't meet still can't change you (moly),
+      // but it stings. Three blows and she yields.
+      let blows = 0;
+      on('hit', (e) => {
+        if (e && e.target === circe && e.byPlayer) {
+          blows++;
+          circe.hp = Math.max(circe.hp, 200);
+        }
+      });
+      task(function* spells() {
+        while (S.state === 'playing' && blows < 3) {
+          facePlayer(circe);
+          play(circe, 'cast');
+          yield 0.7;
+          spellBolt(circe);
+          yield 1.7 + ctx.rng.next() * 0.8;
+          // Keep a little distance.
+          const p = player().pos;
+          const dx = circe.pos.x - p.x, dz = circe.pos.z - p.z;
+          const d = Math.hypot(dx, dz) || 1;
+          if (d < 4) {
+            circe.gx = circe.pos.x + (dx / d) * 2.5;
+            circe.gz = clamp(circe.pos.z + (dz / d) * 2.5, -40, -10);
+            circe.hasGoal = true;
+            circe.goalRun = true;
+            circe.goalR = 0.3;
+          }
+        }
+      });
+      yield () => blows >= 3;
+      circe.hasGoal = false;
+      circe.hp = circe.maxHp;
+      clearObjective();
+      play(circe, 'knockdown');
+      yield 1.2;
+      yield say('circeYields');
+      yield say('circeEnd');
+      complete();
+    },
+
+    *hades() {
+      const m = S.markers;
+      const trench = mk(m, 'trench', [0, 0, -4]);
+      const spawnAt = mk(m, 'shades', [0, 0, -28]);
+      const tir = mk(m, 'tiresias', [0, 0, -12]);
+      music('lastStand');
+      ambience('none');
+      yield say('hadesTrench', 'hadesHold');
+      const LIMIT = 8;
+      let drank = 0;
+      const holdFor = 70;
+      const end = S.t + holdFor;
+      objective('Keep the shades from the blood until Tiresias comes', { progress: [0, holdFor], sub: `Drunk: 0 of ${LIMIT}`, marker: trench });
+      const shades = [];
+      task(function* swarm() {
+        let gap = 2.6;
+        while (S.t < end && S.state === 'playing') {
+          const x = spawnAt[0] + (ctx.rng.next() - 0.5) * 12;
+          const a = npc('shade', x, spawnAt[2] - ctx.rng.next() * 6, { team: 'persian', hp: 40, facing: 0 });
+          a.gx = trench[0] + (ctx.rng.next() - 0.5) * 1.2;
+          a.gz = trench[2] + (ctx.rng.next() - 0.5) * 1.2;
+          a.hasGoal = true;
+          a.goalRun = false;
+          a.goalR = 0.5;
+          a.speedMul = 0.8 + ctx.rng.next() * 0.4;
+          shades.push(a);
+          yield gap;
+          gap = Math.max(0.9, gap * 0.95);
+        }
+      });
+      task(function* tales() {
+        yield 12;
+        yield say('hadesElpenor');
+        yield 14;
+        yield say('hadesMother');
+      });
+      while (S.t < end) {
+        for (const a of shades) {
+          if (!a.alive) continue;
+          if (Math.hypot(a.pos.x - trench[0], a.pos.z - trench[2]) < 1.1) {
+            vanish(a);
+            drank++;
+            progress([Math.round(holdFor - (end - S.t)), holdFor], `Drunk: ${drank} of ${LIMIT}`);
+            if (drank >= LIMIT) {
+              fail('The dead drank the blood. Tiresias could not come.');
+              return;
+            }
+          }
+        }
+        progress([Math.round(holdFor - (end - S.t)), holdFor]);
+        yield 0.2;
+      }
+      clearObjective();
+      for (const a of shades) if (a.alive) vanish(a);
+      const t = npc('tiresias', tir[0], tir[2] - 6, { team: 'neutral', facing: 0 });
+      t.gx = tir[0];
+      t.gz = tir[2];
+      t.hasGoal = true;
+      t.goalR = 0.4;
+      yield say('tiresias');
+      yield () => Math.hypot(t.pos.x - tir[0], t.pos.z - tir[2]) < 0.8;
+      facePlayer(t);
+      yield say('prophecy');
+      yield 1;
+      vanish(t);
+      const ach = npc('shade', tir[0] + 1, tir[2], { team: 'neutral', facing: PI, name: 'Achilles' });
+      facePlayer(ach);
+      yield say('achilles');
+      complete();
+    },
+
+    *sirens() {
+      const m = S.markers;
+      const mast = mk(m, 'mast', [0, 0, 0.8]);
+      const sirensAt = mk(m, 'sirens', [60, 2, -10]);
+      const p = player();
+      p.pos.set(mast[0], 0, mast[2]);
+      p.yaw = 0;
+      p.moveLocked = true;
+      seatRowers();
+      music('title');
+      ambience('calm');
+      if (ctx.viewmodel && ctx.viewmodel.setHidden) ctx.viewmodel.setHidden(true);
+      yield say('sirensWax', 'sirensCalm');
+      // The island slides past on the right while the song pulls the gaze toward it.
+      const set = ctx.world.set && ctx.world.set('sirens');
+      const g = set && set.group;
+      const DUR = 60;
+      const end = S.t + DUR;
+      let resolve = 100;
+      let broke = 0;
+      objective('Keep your eyes on the sea. Do not look at the Sirens.', { progress: [100, 100], sub: 'Resolve' });
+      task(function* song() {
+        yield say('sirensSong');
+        yield 9;
+        yield say('sirensSong2');
+        yield 10;
+        yield say('sirensSong');
+      });
+      while (S.t < end) {
+        const f = 1 - (end - S.t) / DUR; // 0 → 1 as the ship passes
+        const sz = sirensAt[2] - 70 + 140 * f;
+        if (g) g.position.z = sz - sirensAt[2];
+        const sx = sirensAt[0];
+        const pl = player();
+        // Bearing to the Sirens (yaw convention: forward = (−sin, −cos)).
+        const want = yawTo(sx - pl.pos.x, sz - pl.pos.z);
+        const off = angleDiff(want, pl.yaw);
+        // The song drags the eyes toward them, harder as the ship comes abreast.
+        const pull = (0.22 + 0.5 * Math.sin(Math.PI * f)) * 0.2;
+        pl.yaw += clamp(off, -1, 1) * pull * 0.2;
+        const looking = Math.abs(off) < 0.6;
+        resolve += (looking ? -22 : 6) * 0.2;
+        resolve = clamp(resolve, 0, 100);
+        if (resolve <= 0) {
+          broke++;
+          yield say('sirensStrain', 'sirensTighter');
+          resolve = 45;
+        }
+        progress([Math.round(resolve), 100], broke ? `Resolve · bound tighter ×${broke}` : 'Resolve');
+        S.stats.resolve = resolve;
+        yield 0.2;
+      }
+      clearObjective();
+      p.moveLocked = false;
+      S.stats.broke = broke;
+      if (ctx.viewmodel && ctx.viewmodel.setHidden) ctx.viewmodel.setHidden(false);
+      yield say('sirensPast');
+      complete();
+    },
+
+    *scylla() {
+      const m = S.markers;
+      const cave = mk(m, 'scyllaCave', [-14, 12, -4]);
+      const p = player();
+      const start = mk(m, 'bow', [0, 0, -5]);
+      p.pos.set(start[0], 0, start[2] + 1.5);
+      p.yaw = 0;
+      const rowers = seatRowers();
+      music('lastStand');
+      ambience('battle');
+      yield say('scyllaArm', 'scyllaWarn', 'charybdis');
+      const DUR = 70;
+      const end = S.t + DUR;
+      let taken = 0;
+      let repelled = 0;
+      objective('Strike Scylla\'s heads before they snatch your men', { progress: [0, DUR], sub: 'Lost: 0' });
+      // Six heads, each on its own cycle: hover at the cave, dart at a rower (or at Odysseus), snap.
+      const heads = [];
+      for (let i = 0; i < 6; i++) {
+        const h = npc('scyllaHead', cave[0] + 2, cave[2] + (i - 2.5) * 1.4, { team: 'persian', hp: 1e6, scripted: true, fly: true, y: cave[1] + (i % 3) });
+        if (h.visual && h.visual.setAnchor) h.visual.setAnchor(cave[0], cave[1], cave[2]);
+        h.home = new THREE.Vector3(cave[0] + 3 + (i % 2) * 1.5, cave[1] - 1 + (i % 3) * 1.2, cave[2] + (i - 2.5) * 1.6);
+        h.pos.copy(h.home);
+        h.cycle = 3 + i * 1.7;
+        h.phase = 'hover';
+        h.prey = null;
+        heads.push(h);
+      }
+      let struckHead = null;
+      on('hit', (e) => {
+        if (e && e.byPlayer && e.target && e.target.kind === 'scyllaHead') struckHead = e.target;
+      });
+      on('spearImpact', (e) => {
+        if (e && e.target && e.target.kind === 'scyllaHead') struckHead = e.target;
+      });
+      const pick = () => {
+        const live = rowers.filter((r) => r.alive && !r.marked);
+        if (!live.length || ctx.rng.next() < 0.25) return 'player';
+        return live[Math.floor(ctx.rng.next() * live.length)];
+      };
+      const tmp = new THREE.Vector3();
+      while (S.t < end) {
+        const dt = 0.05;
+        for (const h of heads) {
+          if (struckHead === h && h.phase !== 'recoil') {
+            h.phase = 'recoil';
+            h.t = 0;
+            if (h.prey && h.prey !== 'player') h.prey.marked = false;
+            h.prey = null;
+            repelled++;
+            play(h, 'recoil');
+          }
+          if (h.phase === 'hover') {
+            h.cycle -= dt;
+            tmp.copy(h.home);
+            tmp.y += Math.sin(S.t * 1.3 + h.id) * 0.4;
+            h.pos.lerp(tmp, 0.08);
+            if (h.cycle <= 0) {
+              h.prey = pick();
+              if (h.prey !== 'player') h.prey.marked = true;
+              h.phase = 'dart';
+              h.t = 0;
+              play(h, 'attack');
+            }
+          } else if (h.phase === 'dart') {
+            h.t += dt;
+            const tgt = h.prey === 'player' ? player() : h.prey;
+            if (!tgt || tgt.alive === false) {
+              h.phase = 'recoil';
+              h.t = 0;
+              continue;
+            }
+            tmp.set(tgt.pos.x, 1.4, tgt.pos.z);
+            // Slower over the last stretch: the moment to strike.
+            h.pos.lerp(tmp, h.t < 1.2 ? 0.035 : 0.05);
+            h.facing = Math.atan2(tmp.x - h.pos.x, tmp.z - h.pos.z);
+            if (h.pos.distanceTo(tmp) < 0.7 || h.t > 3.2) {
+              if (h.prey === 'player') {
+                if (ctx.combat && ctx.combat.actorStrike) ctx.combat.actorStrike(h, { target: 'player', kind: 'melee', damage: 18, reach: 2.2, halfAngle: 1.4, heavy: false });
+              } else {
+                const r = h.prey;
+                taken++;
+                ev.emit('storyFx', { kind: 'snatch', at: [r.pos.x, 1.2, r.pos.z] });
+                vanish(r);
+                if (taken === 1) bark('scyllaCry');
+              }
+              play(h, 'snatch');
+              h.phase = 'recoil';
+              h.t = 0;
+              h.prey = null;
+            }
+          } else if (h.phase === 'recoil') {
+            h.t += dt;
+            h.pos.lerp(h.home, 0.06);
+            if (h.t > 1.4) {
+              h.phase = 'hover';
+              h.cycle = 2.2 + ctx.rng.next() * 3.5 - Math.min(1.2, (S.t / DUR) * 1.2);
+            }
+          }
+          if (struckHead === h) struckHead = null;
+        }
+        progress([Math.round(DUR - (end - S.t)), DUR], `Lost: ${taken}   Driven back: ${repelled}`);
+        yield dt;
+      }
+      for (const h of heads) vanish(h);
+      S.stats.taken = taken;
+      S.stats.repelled = repelled;
+      clearObjective();
+      yield say(taken >= 6 ? 'scyllaStrikes' : 'scyllaSaved');
+      complete();
+    },
+
+    *scheria() {
+      const m = S.markers;
+      const line0 = mk(m, 'throwLine', [0, 0, 0]);
+      const marks = mkList(m, 'marks', [[-1, 0, -22], [1, 0, -25], [0, 0, -28]]);
+      const best = Math.max(...marks.map((k) => Math.hypot(k[0] - line0[0], k[2] - line0[2])));
+      player().pos.set(line0[0], 0, line0[2]);
+      player().yaw = 0;
+      music('title');
+      ambience('calm');
+      for (let i = 0; i < 5; i++) {
+        const a = npc('phaeacian', -6 + (i % 2) * 0.8, 2 - i * 1.5, { team: 'neutral', facing: PI / 2 });
+        play(a, 'cheer');
+      }
+      yield say('scheriaGames', 'euryalusTaunt', 'scheriaStone');
+      objective('Hurl the discus past every Phaeacian mark', { sub: `Their best: ${best.toFixed(1)} m` });
+      let tries = 0;
+      let bestThrow = 0;
+      let landed = null;
+      on('discus', (e) => {
+        if (e && e.phase === 'landed') landed = e;
+      });
+      while (true) {
+        landed = null;
+        yield () => landed !== null;
+        tries++;
+        bestThrow = Math.max(bestThrow, landed.distance || 0);
+        ev.emit('storyFx', { kind: 'mark', at: landed.point ? [landed.point.x, 0, landed.point.z] : null, distance: landed.distance });
+        if (landed.distance > best) break;
+        progress(null, `${landed.distance.toFixed(1)} m · their best ${best.toFixed(1)} m · aim higher, throw harder`);
+        bark('scheriaShort');
+        yield 1.2;
+      }
+      S.stats.discus = bestThrow;
+      clearObjective();
+      yield say('scheriaFar');
+      yield say('euryalusSword');
+      complete();
+    },
+
+    *irus() {
+      const m = S.markers;
+      const ring = mk(m, 'ring', [0, 0, -6]);
+      const irusAt = mk(m, 'irus', [0, 0, -9]);
+      player().pos.set(ring[0], 0, ring[2] + 3);
+      player().yaw = 0;
+      music('battle');
+      ambience('calm');
+      // The suitors stand round in a ring.
+      for (let i = 0; i < 7; i++) {
+        const ang = (i / 7) * 2 * PI;
+        const a = npc('suitor', ring[0] + Math.sin(ang) * 5.2, ring[2] + Math.cos(ang) * 5.2, { team: 'neutral', facing: ang + PI });
+        play(a, 'cheer');
+        S.crowd = S.crowd || [];
+        S.crowd.push(a);
+      }
+      yield say('irusChallenge', 'antinousPrize', 'irusGird');
+      const irus = enemy('irus', irusAt[0], irusAt[2], { name: 'Irus' });
+      objective('Box the beggar Irus', { marker: irus });
+      task(function* cheers() {
+        while (S.state === 'playing') {
+          yield 3 + ctx.rng.next() * 3;
+          const c = S.crowd[Math.floor(ctx.rng.next() * S.crowd.length)];
+          if (c && c.alive) play(c, 'cheer');
+        }
+      });
+      bark('irusBox');
+      yield allDead([irus]);
+      clearObjective();
+      yield say('irusDown', 'irusEnd');
+      complete();
+    },
+
+    *bow() {
+      const m = S.markers;
+      const threshold = mk(m, 'threshold', [0, 0, 9]);
+      const rings = mkList(m, 'axeRings', Array.from({ length: 12 }, (_, i) => [0, 1.2, 3.5 - i * 1.0]));
+      const antAt = mk(m, 'antinous', [-3, 0, -6]);
+      const suitorsAt = mk(m, 'suitors', [0, 0, -5]);
+      const store = mk(m, 'storeroom', [-5.5, 0, -2]);
+      const p = player();
+      p.pos.set(threshold[0], 0, threshold[2]);
+      p.yaw = 0;
+      p.aimAssistOff = true;
+      gear({ bowMul: 1.5, bowPierce: true });
+      music('title');
+      ambience('none');
+      // The suitors feast at their tables.
+      const suitors = [];
+      for (let i = 0; i < 8; i++) {
+        const side = i % 2 ? 1 : -1;
+        const a = npc('suitor', suitorsAt[0] + side * (2.5 + (i % 3) * 0.8), suitorsAt[2] - Math.floor(i / 2) * 2, { team: 'neutral', facing: -side * PI / 2 });
+        play(a, i % 3 ? 'sit' : 'cheer', i % 3 ? { loop: true } : {});
+        suitors.push(a);
+      }
+      const antinous = npc('lord', antAt[0], antAt[2], { team: 'persian', hp: 60, facing: PI, name: 'Antinous' });
+      play(antinous, 'sit', { loop: true });
+      yield say('bowFail', 'bowAsk', 'bowString', 'bowThunder');
+      // The contest: one arrow straight down the line of the twelve rings.
+      objective('Shoot through the twelve axes', { sub: 'Aim down the line of rings. Draw fully, then loose.', marker: rings[0] });
+      let through = false;
+      let loosed = null;
+      on('playerArrow', (e) => {
+        if (e && e.phase === 'loosed') loosed = e;
+      });
+      let tries = 0;
+      while (!through) {
+        loosed = null;
+        if (p.setLoadout) p.setLoadout({ sword: false, shield: false, spears: 0, bow: true, arrows: 1, weapon: 'bow' });
+        yield () => loosed !== null;
+        tries++;
+        through = passesRings(loosed, rings);
+        if (!through) {
+          bark('bowMiss');
+          progress(null, `Missed (try ${tries}). Line the arrow up with the first ring and the last.`);
+          yield 1.5;
+        }
+      }
+      S.stats.axeTries = tries;
+      ev.emit('storyFx', { kind: 'axes' });
+      yield say('bowThrough');
+      clearObjective();
+      // The slaying of the suitors.
+      music('lastStand');
+      ambience('battle');
+      yield say('stripped', 'anotherMark');
+      if (p.setLoadout) p.setLoadout({ sword: true, shield: false, spears: 0, bow: true, arrows: 16, weapon: 'bow' });
+      p.aimAssistOff = false;
+      antinous.scripted = false;
+      play(antinous, 'drink');
+      yield say('antinousCup');
+      objective('Antinous', { marker: antinous });
+      yield allDead([antinous]);
+      clearObjective();
+      // The suitors spring up: they become foes.
+      for (const a of suitors) vanish(a);
+      ai().spawnAlly && ['telemachus', 'herdsman', 'herdsman'].forEach((k, i) => ai().spawnAlly([-1.4, 1.4, 2.6][i], { kind: k, name: ['Telemachus', 'Eumaeus', 'Philoetius'][i] }));
+      yield say('dogs', 'eurymachus');
+      objective('Slay the suitors');
+      let wave = [...band('suitor', 5, suitorsAt[0], suitorsAt[2], 3), enemy('lord', suitorsAt[0], suitorsAt[2] - 3, { name: 'Eurymachus' })];
+      yield () => allDead(wave)() || (p.arrows === 0 && hostilesAlive() < 3);
+      yield () => p.arrows === 0 || allDead(wave)();
+      yield say('arrowsOut', 'telemachusArms');
+      if (p.setLoadout) p.setLoadout({ sword: true, shield: true, spears: 2, bow: false, arrows: 0, weapon: 'spear' });
+      gear({ armor: 0.2 });
+      wave = wave.filter((a) => a.alive).concat(band('suitor', 4, suitorsAt[0], suitorsAt[2] - 2, 3));
+      yield allDead(wave);
+      yield say('melanthius');
+      wave = [...band('lord', 3, store[0] + 1.5, store[2], 1.5), ...band('suitor', 3, suitorsAt[0], suitorsAt[2] - 4, 3)];
+      task(function* aegisTask() {
+        yield 12;
+        yield say('aegis');
+        ev.emit('storyFx', { kind: 'aegis' });
+        // The suitors' wits are scattered: they falter.
+        for (const a of ctx.actors) if (a.alive && a.team === 'persian') a.speedMul = 0.55;
+        const pl = player();
+        if (Number.isFinite(pl.rage)) {
+          pl.rage = 100;
+          ctx.actions.push({ type: 'rage', src: 'story' });
+        }
+      });
+      yield allDead(wave);
+      yield () => hostilesAlive() === 0;
+      clearObjective();
+      yield say('hallEnd');
+      complete();
+    },
+
+    *laertes() {
+      const m = S.markers;
+      const foes = mk(m, 'kinsmen', [0, 0, -30]);
+      const lae = mk(m, 'laertes', [-2.6, 0, 0]);
+      music('lastStand');
+      ambience('battle');
+      const kin = [['telemachus', 'Telemachus'], ['laertes', 'Laertes'], ['herdsman', 'Eumaeus'], ['herdsman', 'Philoetius']];
+      const xs = [-2.6, -1.4, 1.4, 2.6];
+      let laertes = null;
+      kin.forEach(([k, n], i) => {
+        const a = ai().spawnAlly(xs[i], { kind: k, name: n });
+        if (k === 'laertes') laertes = a;
+      });
+      void lae;
+      yield say('laertesMeet', 'kinsmenCome');
+      objective('Stand with your father and your son');
+      const eup = enemy('eupeithes', foes[0], foes[2] - 4, { name: 'Eupeithes' });
+      let wave = band('kinsman', 5, foes[0], foes[2] + 6, 3.5);
+      yield allDead(wave);
+      yield say('laertesJoy');
+      // Laertes' spear: Athena breathes strength into the old man.
+      if (laertes && laertes.alive) play(laertes, 'throw');
+      yield 0.6;
+      if (eup.alive) {
+        const tgt = eup.pos.clone();
+        ev.emit('storyFx', { kind: 'laertesSpear', at: [tgt.x, 1.6, tgt.z], from: laertes ? [laertes.pos.x, 1.6, laertes.pos.z] : null });
+        slay(eup);
+      }
+      yield say('laertesSpear');
+      wave = band('kinsman', 4, foes[0], foes[2] + 4, 3);
+      yield 6;
+      yield say('athena');
+      // Athena's cry: the kinsmen drop their arms and flee.
+      for (const a of ctx.actors) {
+        if (!a.alive || a.team !== 'persian') continue;
+        a.role = 'npc';
+        a.state = 'idle';
+        a.gx = a.pos.x;
+        a.gz = a.pos.z - 40;
+        a.hasGoal = true;
+        a.goalRun = true;
+        a.goalR = 1;
+      }
+      ev.emit('storyFx', { kind: 'thunderbolt', at: [0, 0, -12] });
+      yield say('zeusBolt', 'athenaPeace');
+      for (const a of ctx.actors) if (a.alive && a.team === 'persian') vanish(a);
+      yield say('peace');
+      complete();
+    },
+  };
+
+  /** Seats the crew at the oars (the ship set's rower spots). */
+  function seatRowers() {
+    const spots = mkList(S.markers, 'rowers', null) || Array.from({ length: 8 }, (_, i) => [i % 2 ? 0.9 : -0.9, 0, -5 + Math.floor(i / 2) * 2.4]);
+    return spots.map((s) => {
+      const a = npc('spartan', s[0], s[2], { team: 'greek', facing: PI, scripted: true });
+      a.pos.y = Number.isFinite(s[1]) ? s[1] : 0;
+      play(a, 'row', { loop: true });
+      return a;
+    });
+  }
+
+  /** A glowing bolt from Circe's wand toward the player: the shield turns it, else it stings. */
+  function spellBolt(caster) {
+    if (!ctx.scene) return;
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), new THREE.MeshBasicMaterial({ color: 0xc9a0ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+    mesh.position.set(caster.pos.x, 1.5, caster.pos.z);
+    ctx.scene.add(mesh);
+    task(function* fly() {
+      const v = new THREE.Vector3();
+      for (let t = 0; t < 4 && S.state === 'playing'; t += 0.03) {
+        const pl = player();
+        v.set(pl.pos.x - mesh.position.x, 1.45 - mesh.position.y, pl.pos.z - mesh.position.z);
+        const d = v.length();
+        if (d < 0.5) {
+          const blocked = pl.shieldRaise > 0.6 && Math.abs(angleDiff(yawTo(caster.pos.x - pl.pos.x, caster.pos.z - pl.pos.z), pl.yaw)) < 1.1;
+          if (blocked) ev.emit('block', { by: 'player', attacker: caster, point: mesh.position.clone(), perfect: false, kind: 'spell' });
+          else if (pl.damage) pl.damage(9, { from: caster, kind: 'spell' });
+          break;
+        }
+        mesh.position.addScaledVector(v, Math.min(1, (9 * 0.03) / d));
+        yield 0.03;
+      }
+      ctx.scene.remove(mesh);
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    });
+  }
+
+  /** Whether a loosed arrow's straight line passes through every ring (the contest of the axes). */
+  function passesRings(e, rings) {
+    if (!e || !e.origin || !e.dir) return false;
+    const o = e.origin;
+    const d = e.dir;
+    const speed = e.speed || 50;
+    const R = 0.17;
+    for (const r of rings) {
+      // Closest approach of the (slightly dropping) flight to the ring centre.
+      const tx = (r[0] - o.x) * d.x + (r[1] - o.y) * d.y + (r[2] - o.z) * d.z;
+      if (tx <= 0) return false;
+      const time = tx / speed;
+      const drop = 0.5 * 9.81 * time * time * 0.25;
+      const px = o.x + d.x * tx, py = o.y + d.y * tx - drop, pz = o.z + d.z * tx;
+      const off = Math.hypot(px - r[0], py - r[1], pz - r[2]);
+      if (off > R) return false;
+    }
+    return true;
+  }
+
+  // ---- runner ----
+  function normalize(w) {
+    if (w === undefined || w === null) return null;
+    if (typeof w === 'number') return wait(w);
+    if (typeof w === 'function') return w;
+    if (w && typeof w.done === 'function') return () => w.done();
+    return null;
+  }
+
+  function stepGen(holder) {
+    // Advance a generator while its waiter is satisfied (bounded per frame).
+    for (let guard = 0; guard < 32; guard++) {
+      if (holder.waiter && !holder.waiter()) return false;
+      const r = holder.gen.next();
+      if (r.done) return true;
+      holder.waiter = normalize(r.value);
+    }
+    return false;
+  }
+
+  function complete() {
+    if (S.state !== 'playing') return;
+    S.state = 'complete';
+    S.completeAt = S.t;
+    clearObjective();
+    const endCard = END_CARDS[S.chapter.id];
+    if (endCard) ev.emit('storyCard', { kicker: S.chapter.title, title: endCard.quote, sub: endCard.cite, seconds: END_CARD_SECONDS - 1, quote: true });
+    const reward = REWARDS[S.chapter.id];
+    if (reward) ev.emit('storyItem', { name: reward.name, desc: reward.desc });
+    saveProgress(S.index + 2);
+  }
+
+  function fail(reason) {
+    if (S.state !== 'playing') return;
+    S.state = 'failing';
+    S.failReason = reason;
+    S.overAt = S.t + 1.5;
+    clearObjective();
+    if (reason) ev.emit('storyCard', { kicker: S.chapter.title, title: reason, seconds: 3 });
+  }
+
+  function saveProgress(n) {
+    const pf = ctx.platform;
+    if (!pf || !pf.storage) return;
+    const cur = pf.storage.load('odyssey.progress', { chapter: 1 });
+    const next = clampChapter(n);
+    if (!cur || next > (cur.chapter || 1)) pf.storage.save('odyssey.progress', { chapter: n > CHAPTERS.length ? CHAPTERS.length : next, done: n > CHAPTERS.length });
+  }
+
+  function start(n = 1) {
+    stop();
+    S.index = clampChapter(n) - 1;
+    S.chapter = CHAPTERS[S.index];
+    S.state = 'playing';
+    S.t = 0;
+    S.tasks = [];
+    S.objective = null;
+    S.overAt = -1;
+    S.completeAt = -1;
+    S.stats = { attacked: false };
+    S.crowd = [];
+    voiceQ.length = 0;
+    voiceBusy = 0;
+    const c = S.chapter;
+    S.markers = (ctx.world && ctx.world.setScene ? ctx.world.setScene(c.scene) : {}) || {};
+    const p = player();
+    if (p) {
+      p.moveLocked = false;
+      p.aimAssistOff = false;
+      loadout(c.loadout);
+      applyEarnedGear();
+    }
+    if (ctx.viewmodel && ctx.viewmodel.setHidden) ctx.viewmodel.setHidden(false);
+    card(c.title, c.kicker, c.book, 4.5);
+    ev.emit('chapterStart', { chapter: S.index + 1, id: c.id, title: c.title, tier: c.tier });
+    S.gen = scripts[c.id] ? scripts[c.id]() : (function* none() {})();
+    S.main = { gen: S.gen, waiter: wait(1.2) };
+    on('playerDeath', onDeath);
+    on('swing', () => {
+      S.stats.attacked = true;
+      S.stats.swingAt = S.t;
+    });
+  }
+
+  function onDeath() {
+    if (S.state !== 'playing' && S.state !== 'failing') return;
+    S.state = 'failing';
+    S.overAt = S.t + GAME_OVER_DELAY;
+    clearObjective();
+  }
+
+  function stop() {
+    for (const fn of cleanups.splice(0)) fn();
+    S.state = 'idle';
+    S.gen = null;
+    S.main = null;
+    S.tasks = [];
+    voiceQ.length = 0;
+    voiceBusy = 0;
+    clearObjective();
+    const p = player();
+    if (p) {
+      p.moveLocked = false;
+      p.aimAssistOff = false;
+    }
+  }
+
+  function update(gdt) {
+    const dt = gdt > 0 ? gdt : 0;
+    updateMarker(dt);
+    if (S.state === 'idle') return;
+    S.t += dt;
+    stepVoice(dt);
+    if (S.state === 'playing' && dt > 0) {
+      // A player attack anywhere marks "attacked" for proximity objectives (stab the eye, cut the rope).
+      // "attacked": a swing in the last 0.8 s (stab the eye, cut the rope).
+      S.stats.attacked = S.t - (S.stats.swingAt ?? -9) < 0.8;
+      if (S.main && stepGen(S.main)) S.main = null;
+      for (let i = S.tasks.length - 1; i >= 0; i--) {
+        if (S.state !== 'playing') break;
+        if (stepGen(S.tasks[i])) S.tasks.splice(i, 1);
+      }
+    }
+    if (S.state === 'failing' && S.t >= S.overAt) {
+      S.state = 'over';
+      const p = player();
+      ev.emit('gameOver', { day: S.index + 1, wave: 0, kills: p ? p.kills : 0, score: p ? p.score : 0, title: S.chapter.title, reason: S.failReason || null });
+    }
+    if (S.state === 'complete' && S.t >= S.completeAt + END_CARD_SECONDS) {
+      S.state = 'done';
+      const p = player();
+      const last = S.index + 1 >= CHAPTERS.length;
+      ev.emit('chapterComplete', { id: S.chapter.id, number: S.index + 1, next: last ? null : S.index + 2, kills: p ? p.kills : 0, score: p ? p.score : 0, stats: { ...S.stats } });
+    }
+  }
+
+  return {
+    start,
+    stop,
+    update,
+    ready() {},
+    complete,
+    fail,
+    /** The chapter number (1-based): menus restart from it. */
+    get day() {
+      return S.index + 1;
+    },
+    /** Difficulty tier for the AI director (1–3). */
+    get tier() {
+      return S.chapter ? S.chapter.tier : 1;
+    },
+    get entryIndex() {
+      return 0;
+    },
+    get wave() {
+      return 0;
+    },
+    get dayWave() {
+      return 0;
+    },
+    get phase() {
+      return '';
+    },
+    get title() {
+      return S.chapter ? S.chapter.title : '';
+    },
+    get phaseTitle() {
+      return S.chapter ? S.chapter.book : '';
+    },
+    get inRespite() {
+      return false;
+    },
+    get state() {
+      return S.state;
+    },
+    get objective() {
+      return S.objective;
+    },
+    get chapter() {
+      return S.chapter;
+    },
+    get stats() {
+      return S.stats;
+    },
+    get t() {
+      return S.t;
+    },
+    get markers() {
+      return S.markers;
+    },
+    /** Metres from the player to the objective marker, or null. */
+    markerDistance() {
+      if (!markerTarget || !player()) return null;
+      markerPos(tmpV);
+      const p = player().pos;
+      return Math.hypot(p.x - tmpV.x, p.z - tmpV.z);
+    },
+    /** Test hook: the runner's internals. */
+    _S: S,
+    passesRings,
+    chapterNumber,
+  };
+}

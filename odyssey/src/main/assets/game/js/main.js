@@ -17,7 +17,9 @@ import { createAudio } from './audio/audio.js';
 import { createCombat } from './game/combat.js';
 import { createAI } from './game/ai.js';
 import { createPlayer } from './game/player.js';
-import { createWaves } from './game/waves.js';
+import { createStory } from './game/story.js';
+import { createStoryHud } from './ui/story-hud.js';
+import { createVoyage } from './ui/voyage.js';
 import { createHud } from './ui/hud.js';
 import { createMenus } from './ui/menus.js';
 import { createInput } from './ui/input.js';
@@ -61,6 +63,8 @@ const PIXEL_RATIO_CAP = { low: 1.0, medium: 1.25, high: 1.5 };
 const PROBE_KINDS = [
   'spartan', 'levy', 'sparabara', 'immortal', 'archer', 'captain', 'dummy', 'helot',
   'cicone', 'chieftain', 'cyclops', 'giant', 'shade', 'suitor', 'lord',
+  'telemachus', 'herdsman', 'laertes', 'circe', 'hermes', 'athena', 'tiresias', 'lotophage', 'irus', 'phaeacian',
+  'kinsman', 'eupeithes', 'scyllaHead',
 ];
 const PROBE_PROPS = ['dory', 'arrow', 'persianSpear', 'sagaris'];
 
@@ -229,10 +233,10 @@ async function boot() {
   if (ctx.textures.generateAll) {
     await ctx.textures.generateAll((f) => bootProgress('Weaving cloaks…', 0.06 + 0.44 * f));
   }
-  bootProgress('Raising the Phocian Wall…', 0.52);
+  bootProgress('Drawing the black ships down to the sea…', 0.52);
   await nextFrame();
   ctx.world = createWorld(ctx);
-  bootProgress('Mustering the Three Hundred…', 0.62);
+  bootProgress('Mustering the companions…', 0.62);
   await nextFrame();
   ctx.characters = createCharacters(ctx);
   ctx.fx = createFx(ctx);
@@ -241,8 +245,12 @@ async function boot() {
   ctx.combat = createCombat(ctx);
   ctx.ai = createAI(ctx);
   ctx.player = createPlayer(ctx);
-  ctx.waves = createWaves(ctx);
+  // The story director stands where the wave director stood (ctx.waves keeps its getters).
+  ctx.waves = createStory(ctx);
+  ctx.story = ctx.waves;
   ctx.hud = createHud(ctx);
+  ctx.storyHud = createStoryHud(ctx);
+  ctx.voyage = createVoyage(ctx);
   ctx.menus = createMenus(ctx);
   ctx.inputCtl = createInput(ctx);
   ctx.training = createTraining(ctx);
@@ -254,6 +262,8 @@ async function boot() {
 
   function resetAll(mode) {
     ctx.training.stop();
+    ctx.voyage.hide();
+    ctx.storyHud.hideAll();
     ctx.waves.stop();
     ctx.ai.clear();
     ctx.combat.reset();
@@ -288,6 +298,11 @@ async function boot() {
       } else {
         ctx.training.start();
       }
+    } else if (mode === 'voyage') {
+      resetAll('title');
+      ctx.audio.setAmbience('calm');
+      ctx.audio.setMusic?.('title');
+      ctx.voyage.show({ to: opts.to ?? 1 });
     } else if (mode === 'title') {
       resetAll('title');
       ctx.world.setTimeOfDay('afternoon');
@@ -324,6 +339,12 @@ async function boot() {
   });
   ctx.events.on('gameOver', () => {
     if (ctx.mode === 'battle') ctx.setMode('gameover');
+  });
+  // A chapter won: sail the next leg of the voyage (the last leg leads home, to the victory).
+  ctx.events.on('chapterComplete', (e) => {
+    if (ctx.mode !== 'battle') return;
+    const n = (e && e.number) || ctx.waves.day || 1;
+    ctx.setMode('voyage', { to: n + 1 });
   });
 
   let wasOverridden = false;
@@ -535,7 +556,12 @@ async function boot() {
     ctx.world.update(dt, t.gdt);
     ctx.audio.update(dt);
     ctx.hud.update(dt);
+    ctx.storyHud.update(ctx.mode === 'paused' ? 0 : dt);
     ctx.menus.update(dt);
+    if (ctx.mode === 'voyage') {
+      ctx.voyage.update(dt);
+      return; // the chart covers the screen: no 3D draw
+    }
     if (draw) render();
   }
 
@@ -551,7 +577,7 @@ async function boot() {
   }
 
   // ---- Pre-warm shaders behind the boot screen (DESIGN.md §10 boot) ----
-  bootProgress('Lighting the watch fires…', 0.75);
+  bootProgress('Pouring the wine of Maron…', 0.75);
   await nextFrame();
   const probes = [];
   const probeMeshes = [];

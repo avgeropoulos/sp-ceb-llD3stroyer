@@ -23,6 +23,13 @@ export const CLOTH_TILES = [
   'straw', 'dogskin', 'wool', 'horsehair',
   // the Odyssey: the Cyclops' one-eyed face, a giant's weathered skin, a fleece, the grey of the dead
   'faceC', 'skinC', 'fleece', 'ash',
+  // faces: a beardless youth, a woman, an old man, the blind seer; a woman's skin, white hair
+  'faceY', 'faceF', 'faceO', 'faceT',
+  'skinF', 'hairWhite', 'linenPlain', 'linenPurple',
+  // a faded red wool cloak, Laertes' patched tunic, the boar's-tusk helmet, Circe's silvery robe
+  'woolRed', 'patched', 'boarTusk', 'peplosW',
+  // Athena's peplos and aegis, a garland of flowers, a beggar's rags
+  'peplosA', 'aegis', 'flowers', 'rags',
 ];
 /** Metal tiles, 4 × 4. */
 export const METAL_TILES = [
@@ -30,8 +37,12 @@ export const METAL_TILES = [
   'silver', 'scaleBronze', 'scaleIron', 'ironDark',
   'blazonFly', 'blazonGorgon', 'blazonLion', 'blazonBoar',
   'blazonClub', 'blazonScorpion', 'greave', 'helmet',
+  // Homeric shield devices (Mycenaean octopus, dolphin, bird, spiral)
+  'blazonOctopus', 'blazonDolphin', 'blazonBird', 'blazonSpiral',
 ];
 export const BLAZONS = ['blazonFly', 'blazonGorgon', 'blazonLion', 'blazonBoar', 'blazonClub', 'blazonScorpion'];
+/** Bronze Age devices for Odysseus' companions and the Ithacans. */
+export const HOMERIC_BLAZONS = ['blazonOctopus', 'blazonDolphin', 'blazonBird', 'blazonSpiral', 'blazonBoar', 'blazonGorgon', 'blazonLion'];
 
 /** Head UV metrics shared by the head geometry and the face painter (head-local metres). */
 export const FACE = {
@@ -42,7 +53,7 @@ export const faceV = (y) => (y - FACE.yBot) / (FACE.yTop - FACE.yBot);
 /** Around the head: u = 0.5 at the front, widened there so the face gets most of the tile. */
 export const faceU = (t) => 0.5 + 0.5 * Math.sign(t) * Math.pow(Math.min(1, Math.abs(t) / Math.PI), 0.6);
 
-const COLS_C = 4, ROWS_C = 9, COLS_M = 4, ROWS_M = 4;
+const COLS_C = 4, ROWS_C = 13, COLS_M = 4, ROWS_M = 5;
 
 /** UV rects [u0, v0, u1, v1] for a grid atlas with gutters. */
 function rectsFor(names, cols, rows, T, gutter) {
@@ -534,7 +545,11 @@ function paintFace(g, P, kind) {
   const helmet = kind === 'faceH';
   const cyclops = kind === 'faceC';
   const persian = kind === 'faceP' || kind === 'faceS';
-  const hair = cyclops ? [40, 28, 18] : kind === 'faceS' ? [58, 42, 28] : persian ? [24, 17, 12] : [44, 30, 20];
+  // the Odyssey's faces: a beardless youth, a woman, an old man, the blind seer
+  const young = kind === 'faceY', female = kind === 'faceF', blind = kind === 'faceT';
+  const old = kind === 'faceO' || blind;
+  const beardless = young || female;
+  const hair = old ? (blind ? [206, 204, 198] : [186, 180, 170]) : female ? [30, 19, 12] : cyclops ? [40, 28, 18] : kind === 'faceS' ? [58, 42, 28] : persian ? [24, 17, 12] : [44, 30, 20];
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
   const r = rng(kind.length * 977 + 3);
   const path = (pts, close) => {
@@ -566,6 +581,19 @@ function paintFace(g, P, kind) {
     blob(s * 0.85, 0.02, 0.4, 0.06, [92, 46, 32], 0.28);
     blob(s * 0.6, -0.03, 0.22, 0.028, [86, 42, 28], 0.2);
   }
+  if (female) for (const s of [-1, 1]) blob(s * 0.55, -0.006, 0.2, 0.02, [205, 96, 84], 0.2);
+  if (old) {
+    // age: a furrowed brow, crow's feet, the folds from nose to mouth, sunken cheeks
+    g.strokeStyle = 'rgba(70,34,22,0.32)';
+    g.lineWidth = Math.max(1, 0.0016 * PY);
+    for (const y of [0.078, 0.088, 0.098]) path([[-0.4, y - 0.002], [-0.15, y + 0.001], [0, y], [0.15, y + 0.001], [0.4, y - 0.002]]), g.stroke();
+    for (const s of [-1, 1]) {
+      for (const k of [-1, 0, 1]) path([[s * 0.52, FACE.eyeY + k * 0.002], [s * 0.64, FACE.eyeY + k * 0.008]]), g.stroke();
+      path([[s * 0.2, 0.0], [s * 0.3, -0.022], [s * 0.3, -0.045]]);
+      g.stroke();
+      blob(s * 0.62, -0.03, 0.2, 0.026, [70, 34, 22], 0.22);
+    }
+  }
   if (cyclops) paintCyclopsEye(g, P, X, Y, PY, blob, path, r, hair, rgba);
   // eyes: almond whites, brown irises under the upper lid, dark lid line, crease, lower lid
   for (const s of cyclops ? [] : [-1, 1]) {
@@ -586,11 +614,11 @@ function paintFace(g, P, kind) {
     g.clip();
     const ic = s * 0.335;
     const irx = Math.abs(X(ic + 0.07) - X(ic)), iry = 0.0062 * PY;
-    g.fillStyle = helmet ? '#21140c' : '#3b2415';
+    g.fillStyle = blind ? '#b9b6ae' : helmet ? '#21140c' : '#3b2415';
     g.beginPath();
     g.ellipse(X(ic), Y(y + 0.0006), irx, iry, 0, 0, TAU);
     g.fill();
-    g.fillStyle = '#0b0705';
+    g.fillStyle = blind ? 'rgba(150,150,146,0.8)' : '#0b0705';
     g.beginPath();
     g.ellipse(X(ic), Y(y + 0.0006), irx * 0.45, iry * 0.45, 0, 0, TAU);
     g.fill();
@@ -607,10 +635,10 @@ function paintFace(g, P, kind) {
       g.fill();
     }
     path(top);
-    g.strokeStyle = persian ? 'rgba(10,6,4,0.95)' : 'rgba(34,18,10,0.85)';
-    g.lineWidth = Math.max(1, (persian ? 0.0024 : 0.0017) * PY);
+    g.strokeStyle = persian || female ? 'rgba(10,6,4,0.95)' : 'rgba(34,18,10,0.85)';
+    g.lineWidth = Math.max(1, (persian ? 0.0024 : female ? 0.0028 : 0.0017) * PY);
     g.stroke();
-    if (persian) {
+    if (persian || female) {
       // kohl line out past the outer corner
       g.beginPath();
       g.moveTo(X(outer), Y(y - 0.0012));
@@ -629,8 +657,8 @@ function paintFace(g, P, kind) {
     for (let i = 0; i < 46; i++) {
       const f = i / 45;
       const t = s * (0.12 + 0.52 * f + (r() - 0.5) * 0.02);
-      const yb = 0.06 + 0.0095 * Math.pow(Math.sin(Math.min(1, f * 1.15) * Math.PI * 0.5 + f * 0.6), 0.8) - 0.006 * f;
-      const w = (1 - 0.55 * f) * (persian ? 1.25 : 1);
+      const yb = 0.06 + (female ? 0.003 : 0) + 0.0095 * Math.pow(Math.sin(Math.min(1, f * 1.15) * Math.PI * 0.5 + f * 0.6), 0.8) - 0.006 * f;
+      const w = (1 - 0.55 * f) * (persian ? 1.25 : female ? 0.45 : old ? 1.3 : 1);
       g.strokeStyle = rgba(hair, 0.55 + r() * 0.35);
       g.lineWidth = Math.max(1, 0.0011 * PY * (0.8 + r() * 0.6));
       g.beginPath();
@@ -661,16 +689,20 @@ function paintFace(g, P, kind) {
     g.fillStyle = col;
     g.fill();
   };
-  lip(my, 0.0058, 'rgba(112,52,40,0.85)');
-  lip(my, -0.0075, 'rgba(146,72,58,0.8)');
+  lip(my, female ? 0.0062 : 0.0058, female ? 'rgba(150,48,46,0.92)' : 'rgba(112,52,40,0.85)');
+  lip(my, female ? -0.0085 : -0.0075, female ? 'rgba(176,62,58,0.92)' : 'rgba(146,72,58,0.8)');
   blob(0, my - 0.004, 0.08, 0.0025, [255, 220, 200], 0.22);
   path([[-mw, my], [-mw * 0.5, my + 0.0008], [0, my - 0.0005], [mw * 0.5, my + 0.0008], [mw, my]]);
   g.strokeStyle = 'rgba(40,16,10,0.85)';
   g.lineWidth = Math.max(1, 0.0014 * PY);
   g.stroke();
   // hair: scalp above a soft hairline, temples, sideburns
-  const hl = [[-Math.PI, 0.03], [-1.6, 0.03], [-1.42, 0.07], [-1.05, 0.085], [-0.62, 0.104], [-0.3, 0.112], [0, 0.114],
-    [0.3, 0.112], [0.62, 0.104], [1.05, 0.085], [1.42, 0.07], [1.6, 0.03], [Math.PI, 0.03], [Math.PI, 0.2], [-Math.PI, 0.2]];
+  const hl = female
+    // a woman's hair: parted in the middle, swept down over the temples and the ears
+    ? [[-Math.PI, -0.07], [-1.45, -0.07], [-1.2, -0.02], [-0.95, 0.05], [-0.6, 0.092], [-0.25, 0.104], [0, 0.112],
+      [0.25, 0.104], [0.6, 0.092], [0.95, 0.05], [1.2, -0.02], [1.45, -0.07], [Math.PI, -0.07], [Math.PI, 0.2], [-Math.PI, 0.2]]
+    : [[-Math.PI, 0.03], [-1.6, 0.03], [-1.42, 0.07], [-1.05, 0.085], [-0.62, 0.104], [-0.3, 0.112], [0, 0.114],
+      [0.3, 0.112], [0.62, 0.104], [1.05, 0.085], [1.42, 0.07], [1.6, 0.03], [Math.PI, 0.03], [Math.PI, 0.2], [-Math.PI, 0.2]];
   path(hl, true);
   g.fillStyle = rgba(hair, 1);
   g.fill();
@@ -678,6 +710,18 @@ function paintFace(g, P, kind) {
   g.strokeStyle = rgba(hair, 0.35);
   g.lineWidth = 0.008 * PY;
   g.stroke();
+  if (female) {
+    // the parting
+    path([[0, 0.112], [0, 0.2]]);
+    g.strokeStyle = 'rgba(150,100,80,0.5)';
+    g.lineWidth = Math.max(1, 0.003 * PY);
+    g.stroke();
+  }
+  if (beardless) {
+    if (young) blob(0, -0.05, 0.3, 0.03, [70, 44, 30], 0.12);
+    g.restore();
+    return;
+  }
   // beard: cheeks, jaw and chin, with a soft stubble edge; moustache over the upper lip
   const beard = [[-1.6, 0.03], [-1.25, 0.012], [-0.85, 0.0], [-0.55, -0.012], [-0.38, -0.024], [-0.3, -0.042],
     [-0.12, -0.05], [0, -0.052], [0.12, -0.05], [0.3, -0.042], [0.38, -0.024], [0.55, -0.012], [0.85, 0.0],
@@ -770,6 +814,194 @@ function paintStraw(g, P, seed) {
     g.stroke();
   }
   g.restore();
+}
+
+/** A woven border band (hem at the bottom of the tile, so at the hem of a skirt or cloak). */
+function paintBorder(g, P, col, o = {}) {
+  g.save();
+  const y = P * (1 - (o.at ?? 0.06) - (o.h ?? 0.07));
+  g.fillStyle = col;
+  g.fillRect(0, y, P, P * (o.h ?? 0.07));
+  if (o.top) g.fillRect(0, P * 0.03, P, P * (o.h ?? 0.07) * 0.6);
+  if (o.pattern) {
+    g.strokeStyle = o.pattern;
+    g.lineWidth = Math.max(1, P / 200);
+    const n = 16, h = P * (o.h ?? 0.07);
+    g.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const x = (i / n) * P;
+      g.lineTo(x, y + (i % 2 ? h * 0.25 : h * 0.75));
+    }
+    g.stroke();
+  }
+  g.restore();
+}
+
+/** Laertes' tunic: coarse dull wool, stitched patches of other cloths (Od. 24.227-228). */
+function paintPatched(g, P) {
+  paintCloth(g, P, 0x7c6c50, 62, 1.2);
+  const r = rng(63);
+  const cols = ['#5e5240', '#8f805e', '#6b5b46', '#9a8e74', '#554a3a'];
+  g.save();
+  for (let i = 0; i < 9; i++) {
+    const w = P * (0.12 + r() * 0.16), h = P * (0.1 + r() * 0.14), x = r() * P, y = r() * P, a = (r() - 0.5) * 0.4;
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    g.fillStyle = cols[i % cols.length];
+    g.fillRect(-w / 2, -h / 2, w, h);
+    g.strokeStyle = 'rgba(30,22,14,0.75)';
+    g.lineWidth = Math.max(1, P / 220);
+    g.setLineDash([Math.max(2, P / 80), Math.max(2, P / 110)]);
+    g.strokeRect(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4);
+    g.restore();
+  }
+  g.restore();
+}
+
+/** A beggar's rags: dirty, mottled, torn (dark holes and frayed tears). */
+function paintRags(g, P) {
+  noiseFill(g.canvas, 0x6e6250, [34, 30, 24], 5, 4, 64, true);
+  const r = rng(65);
+  g.save();
+  for (let i = 0; i < 14; i++) {
+    const x = r() * P, y = r() * P, rx = P * (0.01 + r() * 0.04), ry = P * (0.02 + r() * 0.06);
+    g.fillStyle = 'rgba(20,14,8,0.8)';
+    g.beginPath();
+    g.ellipse(x, y, rx, ry, r() * 3, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.strokeStyle = 'rgba(25,18,10,0.5)';
+  g.lineWidth = Math.max(1, P / 180);
+  for (let i = 0; i < 30; i++) {
+    const x = r() * P, y = r() * P;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + (r() - 0.5) * P * 0.06, y + P * (0.04 + r() * 0.1));
+    g.stroke();
+  }
+  // a ragged, darker hem
+  g.fillStyle = 'rgba(30,22,12,0.55)';
+  for (let x = 0; x < P; x += P / 24) g.fillRect(x, P * (0.9 + r() * 0.05), P / 30, P * 0.12);
+  g.restore();
+}
+
+/**
+ * The boar's-tusk helmet (Il. 10.261-265): rows of white tusk plates, each row's curve
+ * turned against the next, sewn on a leather cap between felt bands. u runs round the
+ * head, v up it: rows are horizontal.
+ */
+function paintBoarTusk(g, P) {
+  paintLeather(g, P, 0x4a321e, 66);
+  const rows = 5, rh = P / rows;
+  const r = rng(67);
+  g.save();
+  for (let row = 0; row < rows; row++) {
+    const y0 = row * rh;
+    g.fillStyle = 'rgba(40,26,14,0.9)';
+    g.fillRect(0, y0, P, rh * 0.16);
+    const n = 14, w = P / n, dir = row % 2 ? 1 : -1;
+    for (let i = 0; i < n; i++) {
+      const x = i * w + (row % 2) * w * 0.5;
+      for (const dx of [0, -P]) {
+        const cx = x + dx;
+        const k = (r() - 0.5) * 18;
+        const grad = g.createLinearGradient(0, y0 + rh * 0.2, 0, y0 + rh);
+        grad.addColorStop(0, `rgb(${236 + k},${226 + k},${200 + k})`);
+        grad.addColorStop(1, `rgb(${176 + k},${162 + k},${130 + k})`);
+        g.fillStyle = grad;
+        g.beginPath();
+        g.moveTo(cx + w * 0.06, y0 + rh * 0.22);
+        g.quadraticCurveTo(cx + w * (0.5 + 0.35 * dir), y0 + rh * 0.55, cx + w * 0.1, y0 + rh * 0.94);
+        g.lineTo(cx + w * 0.9, y0 + rh * 0.94);
+        g.quadraticCurveTo(cx + w * (0.5 + 0.45 * dir), y0 + rh * 0.55, cx + w * 0.94, y0 + rh * 0.22);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = 'rgba(70,50,30,0.6)';
+        g.lineWidth = Math.max(1, P / 300);
+        g.stroke();
+      }
+    }
+  }
+  g.restore();
+}
+
+/** The aegis (Il. 5.738-742): a scaly goatskin, gold-fringed, its scales edged dark. */
+function paintAegis(g, P) {
+  noiseFill(g.canvas, 0x3a3018, [10, 8, 6], 4, 2, 68);
+  const rows = 11, cols = 9;
+  const w = P / cols, h = P / rows;
+  const r = rng(69);
+  g.save();
+  for (let row = rows; row >= -1; row--) {
+    for (let c = -1; c <= cols; c++) {
+      const x = c * w + ((row % 2) * w) / 2, y = row * h;
+      const k = (r() - 0.5) * 30;
+      const grad = g.createLinearGradient(0, y - h * 0.3, 0, y + h * 1.1);
+      grad.addColorStop(0, `rgb(${196 + k},${166 + k},${84 + k})`);
+      grad.addColorStop(1, `rgb(${104 + k},${84 + k},${40 + k})`);
+      g.fillStyle = grad;
+      g.beginPath();
+      g.moveTo(x + w * 0.05, y - h * 0.3);
+      g.lineTo(x + w * 0.95, y - h * 0.3);
+      g.quadraticCurveTo(x + w * 0.95, y + h * 0.9, x + w * 0.5, y + h * 1.2);
+      g.quadraticCurveTo(x + w * 0.05, y + h * 0.9, x + w * 0.05, y - h * 0.3);
+      g.fill();
+      g.strokeStyle = 'rgba(40,26,10,0.7)';
+      g.lineWidth = Math.max(1, P / 260);
+      g.stroke();
+    }
+  }
+  // the golden tassels along the hem
+  g.fillStyle = '#d8b04a';
+  for (let i = 0; i < 20; i++) g.fillRect((i / 20) * P, P * 0.93, P / 50, P * 0.07);
+  g.restore();
+}
+
+/** A garland: leaves with white and rose lotus blossoms. */
+function paintFlowers(g, P) {
+  noiseFill(g.canvas, 0x3e5a26, [20, 28, 14], 6, 3, 70, true);
+  const r = rng(71);
+  g.save();
+  for (let i = 0; i < 26; i++) {
+    const x = r() * P, y = r() * P, R = P * (0.03 + r() * 0.03);
+    const col = r() < 0.5 ? [240, 236, 222] : r() < 0.6 ? [226, 138, 150] : [150, 170, 220];
+    for (const dx of [0, -P, P]) {
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + r();
+        g.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},0.95)`;
+        g.beginPath();
+        g.ellipse(x + dx + Math.cos(a) * R * 0.6, y + Math.sin(a) * R * 0.6, R * 0.55, R * 0.25, a, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.fillStyle = '#e0b030';
+      g.beginPath();
+      g.arc(x + dx, y, R * 0.25, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  g.restore();
+}
+
+/** A goddess's robe: fine cloth with woven bands and a scatter of small figures. */
+function paintPeplos(g, P, base, band, dots, seed) {
+  paintCloth(g, P, base, seed, 0.5);
+  g.save();
+  const r = rng(seed + 1);
+  g.fillStyle = dots;
+  for (let y = 0; y < 7; y++) {
+    for (let x = 0; x < 8; x++) {
+      const cx = ((x + (y % 2) * 0.5) / 8) * P, cy = (0.12 + y * 0.1) * P;
+      g.beginPath();
+      for (let k = 0; k < 4; k++) {
+        const a = (k / 4) * Math.PI * 2 + r() * 0.2;
+        g.lineTo(cx + Math.cos(a) * P * 0.012, cy + Math.sin(a) * P * 0.012);
+      }
+      g.fill();
+    }
+  }
+  g.restore();
+  paintBorder(g, P, band, { h: 0.08, at: 0.04, pattern: dots, top: true });
 }
 
 // --- metal painters ---
@@ -933,6 +1165,98 @@ function blazonShapes(g, P, name) {
       g.beginPath();
       g.arc((k % 2 ? 1 : -1) * 16, -50 + k * 18, 6, 0, Math.PI * 2);
       g.fill();
+    }
+  } else if (name === 'blazonOctopus') {
+    // the Mycenaean octopus: a round mantle, two eyes, eight curling arms
+    g.beginPath();
+    g.ellipse(0, -40, 26, 30, 0, 0, Math.PI * 2);
+    g.fill();
+    g.lineWidth = 9;
+    for (let k = 0; k < 8; k++) {
+      const a = Math.PI * (0.12 + (0.76 * k) / 7);
+      const sx = Math.cos(a), sy = Math.sin(a);
+      const cx = sx * 62, cy = -14 + sy * 70;
+      g.beginPath();
+      g.moveTo(sx * 14, -18 + sy * 10);
+      g.quadraticCurveTo(sx * 40, -6 + sy * 40, cx, cy);
+      g.arc(cx + (sx >= 0 ? -10 : 10), cy, 10, sx >= 0 ? 0 : Math.PI, sx >= 0 ? Math.PI * 1.4 : -Math.PI * 0.4, sx < 0);
+      g.stroke();
+    }
+    g.fillStyle = '#e8dcc0';
+    for (const sx of [-1, 1]) {
+      g.beginPath();
+      g.arc(sx * 11, -30, 5, 0, Math.PI * 2);
+      g.fill();
+    }
+  } else if (name === 'blazonDolphin') {
+    // two leaping dolphins
+    for (const [dy, sc] of [[-26, 1], [34, -1]]) {
+      g.save();
+      g.translate(0, dy);
+      g.scale(sc, 1);
+      g.beginPath();
+      g.moveTo(-74, 8);
+      g.quadraticCurveTo(-30, -36, 30, -22);
+      g.quadraticCurveTo(58, -16, 76, -2);
+      g.lineTo(58, 2);
+      g.quadraticCurveTo(20, 6, -40, 14);
+      g.lineTo(-62, 30);
+      g.lineTo(-58, 12);
+      g.closePath();
+      g.fill();
+      g.beginPath();
+      g.moveTo(-6, -26);
+      g.lineTo(8, -46);
+      g.lineTo(16, -24);
+      g.fill();
+      g.restore();
+    }
+  } else if (name === 'blazonBird') {
+    // a bird with spread wings, seen from below
+    g.beginPath();
+    g.ellipse(0, 6, 14, 40, 0, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.arc(0, -40, 13, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.moveTo(-6, -50);
+    g.lineTo(0, -66);
+    g.lineTo(6, -50);
+    g.fill();
+    for (const sx of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(sx * 8, -16);
+      g.quadraticCurveTo(sx * 50, -46, sx * 88, -30);
+      for (let k = 0; k < 5; k++) g.lineTo(sx * (84 - k * 12), -18 + k * 8 + (k % 2) * 6);
+      g.quadraticCurveTo(sx * 30, 8, sx * 8, 14);
+      g.closePath();
+      g.fill();
+    }
+    g.beginPath();
+    g.moveTo(-10, 40);
+    g.lineTo(-22, 74);
+    g.lineTo(0, 64);
+    g.lineTo(22, 74);
+    g.lineTo(10, 40);
+    g.fill();
+  } else if (name === 'blazonSpiral') {
+    // running spirals round a central boss
+    g.lineWidth = 8;
+    const spiral = (cx, cy, R, turns, dir) => {
+      g.beginPath();
+      for (let i = 0; i <= 60; i++) {
+        const f = i / 60, a = dir * f * turns * Math.PI * 2, rr = R * (1 - f * 0.9);
+        const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+        if (i) g.lineTo(x, y);
+        else g.moveTo(x, y);
+      }
+      g.stroke();
+    };
+    spiral(0, 0, 30, 1.6, 1);
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      spiral(Math.cos(a) * 66, Math.sin(a) * 66, 18, 1.3, k % 2 ? 1 : -1);
     }
   } else {
     // scorpion
@@ -1151,6 +1475,22 @@ const CLOTH_SPEC = {
   skinC: { tex: 'skinGreek', tint: 'rgb(226,206,190)', paint: (g, P) => paintSkin(g, P, 0x9a6a4a, 45) },
   fleece: { tex: 'felt', tint: 'rgb(236,228,210)', paint: (g, P) => paintHair(g, P, 0xd6ccb4, 46) },
   ash: { tex: 'linen', tint: 'rgb(112,118,128)', paint: (g, P) => paintCloth(g, P, 0x5c626c, 47, 0.7) },
+  faceY: { tex: 'skinGreek', paint: (g, P) => paintSkin(g, P, SKIN.skinG, 72), face: true },
+  faceF: { tex: 'skinGreek', tint: 'rgb(250,236,224)', paint: (g, P) => paintSkin(g, P, 0xc8977a, 73), face: true },
+  faceO: { tex: 'skinGreek', tint: 'rgb(220,200,186)', paint: (g, P) => paintSkin(g, P, 0x9a6a4c, 74), face: true },
+  faceT: { tex: 'skinGreek', tint: 'rgb(170,176,184)', paint: (g, P) => paintSkin(g, P, 0x8a8c90, 75), face: true },
+  skinF: { tex: 'skinGreek', tint: 'rgb(250,236,224)', paint: (g, P) => paintSkin(g, P, 0xc8977a, 76) },
+  hairWhite: { paint: (g, P) => paintHair(g, P, 0xc2bcb0, 77) },
+  linenPlain: { tex: 'linen', paint: (g, P) => paintCloth(g, P, 0xd8ceb4, 78, 0.7) },
+  linenPurple: { tex: 'linen', paint: (g, P) => paintCloth(g, P, 0xd8ceb4, 79, 0.7), deco: (g, P) => paintBorder(g, P, 'rgba(92,30,86,0.95)', { top: true }) },
+  woolRed: { paint: (g, P) => paintCloth(g, P, 0x7e3a28, 80, 1.3), deco: (g, P) => paintBorder(g, P, 'rgba(40,24,20,0.85)', { h: 0.05, at: 0.03 }) },
+  patched: { paint: paintPatched },
+  boarTusk: { paint: paintBoarTusk },
+  peplosW: { paint: (g, P) => paintPeplos(g, P, 0xe4e2dc, 'rgba(190,150,60,0.95)', 'rgba(160,150,170,0.5)', 81) },
+  peplosA: { paint: (g, P) => paintPeplos(g, P, 0x3a4a78, 'rgba(200,160,70,0.95)', 'rgba(220,200,150,0.55)', 82) },
+  aegis: { paint: paintAegis },
+  flowers: { paint: paintFlowers },
+  rags: { paint: paintRags },
 };
 
 const METAL_SPEC = {
@@ -1166,6 +1506,8 @@ const METAL_SPEC = {
   helmet: { tex: 'bronze', paint: (g, P) => paintMetal(g, P, 0xb8873e, 60), metal: 1, rough: 0.3, deco: paintHelmet },
 };
 for (const b of BLAZONS) METAL_SPEC[b] = { tex: b, paint: (g, P) => paintBlazon(g, P, b, 61), metal: 1, rough: 0.36, blazon: b, deco: paintAspisRim };
+// the Homeric devices have no shared texture: painted here
+for (const b of ['blazonOctopus', 'blazonDolphin', 'blazonBird', 'blazonSpiral']) METAL_SPEC[b] = { paint: (g, P) => paintBlazon(g, P, b, 61), metal: 1, rough: 0.36, blazon: b, deco: paintAspisRim };
 
 function placeTile(atlasCtx, tileCanvas, x0, y0, T, gutter) {
   const P = tileCanvas.width;

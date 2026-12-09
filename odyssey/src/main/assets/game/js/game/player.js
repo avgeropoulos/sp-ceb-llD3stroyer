@@ -17,6 +17,17 @@
  * (switchTarget) moves the lock, an attacker the shield can't cover may take it (lockAuto), and
  * strikes and throws aim at it. The buttons control (ctx.input.lockOn) runs the same lock-on, its
  * target buttons sending switchTarget. Touch and the window grip keep lockMode 'off'.
+ *
+ * The Odyssey's weapons and gear (see setLoadout below): the sword, the spear, Odysseus' horn bow
+ * ('bow': a tap is a quick shot, a held THROW draws and looses on release), bare fists ('fists',
+ * the boxing match with Irus) and the stone discus ('discus', the Phaeacian games). The aspis is
+ * on the arm only with the sword or the spear. player.gear scales damage (swordMul, bowMul),
+ * lets a hard arrow pierce (bowPierce), turns blows (armor) and adds health (maxHpBonus);
+ * player.moveLocked holds him in place (bound to the mast) while he still looks and fights.
+ *
+ * Actions besides the attacks: 'draw' (THROW pressed, R held, a motion wind-up) starts the bow's
+ * draw or the discus' wind-up, the next throw / slash / thrust looses it, and 'drawCancel'
+ * lets it down. A 'throw' with no draw running draws and looses by itself.
  */
 import * as THREE from 'three';
 import { TIMING, WEAPONS, pickTarget, ballisticPitch, dirToken } from './rules.js';
@@ -26,6 +37,11 @@ import { LOCK, YawSpring, isLockable, inActors, acquire, nextInDirection } from 
 import { RAGE, RAGE_TIERS, rageTier, gainRage, canUnleash } from './rage.js';
 import { applyBoons, offerBoons, boonById } from './boons.js';
 import { pushOutOfBoxes } from './ai.js';
+
+const G = 9.81;
+/** The order the swap button cycles through (skipping what the loadout lacks). */
+const WEAPON_ORDER = ['sword', 'spear', 'bow', 'fists', 'discus'];
+const WEAPON_IDS = new Set(WEAPON_ORDER);
 
 const EYE = 1.66;
 const BUFFER_LIFE = 0.4;
@@ -56,6 +72,8 @@ const PLAYER_RADIUS = 0.32;
 const SWITCH_TIME = 0.3;
 const MAX_SPARES = 6;
 const START_SPARES = 4;
+const MOTION_AIM_MAX = 2.5; // s: a motion wind-up's draw is let down if no swing looses it
+const MIN_LOOSE_POWER = 0.2;
 const CHAIN_MAX = 3.0;
 const CHAIN_STEP = 0.1;
 const CHAIN_IDLE = 4.0; // s of game time without a player hit before the chain drops back to 1
@@ -69,6 +87,8 @@ const SPEED_STRAFE = 1.9;
 const ATTACK_TIMING = { slash: TIMING.slash, thrust: TIMING.thrust, spearThrust: TIMING.spearThrust, bash: TIMING.bash };
 const DIPPING_KINDS = { slash: true, thrust: true, spearThrust: true };
 const ATTACK_ACTIONS = { slash: true, thrust: true, bash: true, throw: true };
+const FIST_TIMING = { slash: TIMING.hook, thrust: TIMING.jab };
+const RANGED = { bow: true, discus: true };
 
 const isHostile = (a) => a.team === 'persian';
 
@@ -90,6 +110,22 @@ export function createPlayer(ctx) {
   let shieldUpFlag = false;
   let deathT = 0;
   let lastHitAt = -Infinity; // gnow of the player's last hit (chain decay)
+
+  // The loadout (setLoadout; reset() keeps it) and the bow and discus timelines (ptime).
+  const loadout = { sword: true, shield: true, spears: START_SPARES, bow: false, arrows: 0, fists: false, discus: false, weapon: 'sword' };
+  let drawT = 0; // s into the current draw / wind-up
+  let drawGoal = Infinity; // an un-held draw looses when drawT reaches this; Infinity while held
+  let drawPower = 1; // that draw's power
+  let drawSrc = 'test';
+  let drawQueued = false; // THROW went down while nocking: the draw starts once the arrow is on
+  let nockUntil = -Infinity;
+  let dryAt = Infinity; // the quiver is empty: back to a melee weapon then
+  let discusOut = false; // the discus is away (in flight or lying) and no fresh one in hand yet
+  let discusReadyAt = Infinity;
+  const aimOrigin = new THREE.Vector3();
+  const aimDir = new THREE.Vector3();
+  const aimPt = new THREE.Vector3();
+  const aimBest = new THREE.Vector3();
 
   // Shield hold tracking for perfect blocks (gnow based, like input.shieldPressedAt).
   let prevHeld = false;
@@ -168,6 +204,39 @@ export function createPlayer(ctx) {
     get spearsLeft() {
       return (player.hasSpearInHand ? 1 : 0) + player.spares;
     },
+    /** Arrows in the quiver (the bow) and how many it holds. */
+    arrows: 0,
+    maxArrows: 0,
+    /**
+     * Gear earned on the way (STORY.md): sword damage ×swordMul, arrow damage ×bowMul, bowPierce
+     * (a full draw passes through the first body into a second), armor (the fraction of damage
+     * turned), maxHpBonus (added to maxHp at reset and setLoadout). Replace or edit it freely.
+     */
+    gear: { swordMul: 1, bowMul: 1, bowPierce: false, armor: 0, maxHpBonus: 0 },
+    /** Bound to the mast (Od. 12.178-179): no walking, lunging or shoving; he still looks and fights. */
+    moveLocked: false,
+    /** Turns the bow's aim assist off (as settings.aimAssist = false does). */
+    aimAssistOff: false,
+    /** What this chapter's loadout holds (read-only; change it with setLoadout). */
+    get loadout() {
+      return loadout;
+    },
+    /** 0..1: how far the bow is drawn now (0 unless drawing). */
+    get bowDraw() {
+      return player.weapon === 'bow' && player.state === 'aim' ? drawFrac() : 0;
+    },
+    /** 0..1: how far the discus is wound up (0 unless winding up). */
+    get discusWindup() {
+      return player.weapon === 'discus' && player.state === 'aim' ? drawFrac() : 0;
+    },
+    /** A discus is in the hand (the discus weapon, and not away in the field). */
+    get hasDiscus() {
+      return player.weapon === 'discus' && !discusOut;
+    },
+    /** What SHIELD raises now: 'aspis' (sword, spear), 'fists' (a boxer's guard) or 'none'. */
+    get guardKind() {
+      return guardKind();
+    },
     shieldRaise: 0,
     /** 'idle'|'attack'|'throw'|'postThrow'|'draw'|'stagger'|'dead' */
     state: 'idle',
@@ -227,6 +296,9 @@ export function createPlayer(ctx) {
     tapLock,
     unleashRage,
     pickBoon,
+    setLoadout,
+    refillArrows,
+    switchWeapon,
   };
   strikeAttack.origin = player.pos;
 
@@ -264,7 +336,15 @@ export function createPlayer(ctx) {
   }
 
   function weaponReach() {
+    if (player.weapon === 'fists') return WEAPONS.fists.reach;
     return player.weapon === 'spear' && player.hasSpearInHand ? WEAPONS.spear.reach : WEAPONS.sword.reach;
+  }
+
+  function guardKind() {
+    const w = player.weapon;
+    if (w === 'fists') return 'fists';
+    if (w === 'bow' || w === 'discus') return 'none';
+    return loadout.shield ? 'aspis' : 'none';
   }
 
   // Signed yaw angle from the view to an actor (positive = on the left), XZ.
@@ -549,11 +629,14 @@ export function createPlayer(ctx) {
   // The attack an action would start now (null if it would be dropped).
   function attackKind(a) {
     const inp = ctx.input || {};
+    const aspis = guardKind() === 'aspis';
     let kind;
     if (a.type === 'slash') kind = 'slash';
-    else if (a.type === 'bash') kind = 'bash';
-    else if (a.type === 'thrust') {
-      if (inp.shieldHeld && !shieldLocked()) kind = 'bash';
+    else if (a.type === 'bash') {
+      if (!aspis) return null;
+      kind = 'bash';
+    } else if (a.type === 'thrust') {
+      if (aspis && inp.shieldHeld && !shieldLocked()) kind = 'bash';
       else kind = player.weapon === 'spear' && player.hasSpearInHand ? 'spearThrust' : 'thrust';
     } else if (a.type === 'throw') {
       if (player.weapon !== 'spear' || !player.hasSpearInHand) return null;
@@ -565,7 +648,7 @@ export function createPlayer(ctx) {
 
   // A motion swing mid-attack starts now: the current attack's strike lands first if still pending.
   function interruptForMotion(a) {
-    if (!isMotionStrike(a) || player.state !== 'attack' || !atk.active || !atk.cancellable || !attackKind(a)) return false;
+    if (!isMotionStrike(a) || player.state !== 'attack' || !atk.active || !atk.cancellable || RANGED[player.weapon] || !attackKind(a)) return false;
     if (!atk.struck) {
       // land the rest of its lunge first, or a foe just out of reach is missed (and the combo lost)
       if (atk.lungeLeft > 0) {
@@ -582,15 +665,19 @@ export function createPlayer(ctx) {
 
   // Starts an attack from an action. Returns false if the action is dropped.
   function startAttack(a) {
+    if (player.weapon === 'bow') return bowShot(a);
+    if (player.weapon === 'discus') return discusThrow(a);
     const inp = ctx.input || {};
     const kind = attackKind(a);
     if (!kind) return false;
+    const fists = player.weapon === 'fists';
 
     const power = Number.isFinite(a.power) ? clamp(a.power, 0, 1) : 0.6;
     const dir = kind === 'slash' && Number.isFinite(a.dir) ? a.dir : 0;
     const src = a.src || 'test';
     let weapon;
     if (kind === 'bash') weapon = 'shield';
+    else if (fists) weapon = 'fists';
     else if (kind === 'spearThrust' || kind === 'throw') weapon = 'spear';
     else if (kind === 'slash') weapon = player.weapon === 'spear' && player.hasSpearInHand ? 'spear' : 'sword';
     else weapon = 'sword';
@@ -626,7 +713,7 @@ export function createPlayer(ctx) {
         throwTrack.t = gnow();
       }
     } else {
-      const tm = ATTACK_TIMING[kind];
+      const tm = (fists && FIST_TIMING[kind]) || ATTACK_TIMING[kind];
       atk.total = tm.total;
       // the physical swing is already under way: a motion slash strikes sooner
       atk.strike = kind === 'slash' && src === 'motion' ? tm.strike * MOTION_STRIKE_SCALE : tm.strike;
@@ -659,7 +746,7 @@ export function createPlayer(ctx) {
   // Lunge toward a focus target that is just out of reach (centre distance in (reach, reach + 1]).
   function planLunge() {
     const t = atk.target;
-    if (!t) return;
+    if (!t || player.moveLocked) return;
     const dx = t.pos.x - player.pos.x;
     const dz = t.pos.z - player.pos.z;
     const d = Math.hypot(dx, dz);
@@ -671,7 +758,7 @@ export function createPlayer(ctx) {
     atk.lungeLen = len;
     atk.lungeLeft = len;
     // over the unscaled strike time: a motion slash strikes sooner, but its step is no faster
-    const tm = ATTACK_TIMING[atk.kind];
+    const tm = (atk.weapon === 'fists' && FIST_TIMING[atk.kind]) || ATTACK_TIMING[atk.kind];
     atk.lungeTime = Math.max(tm ? tm.strike : atk.strike, 0.05);
   }
 
@@ -801,6 +888,307 @@ export function createPlayer(ctx) {
     if (ctx.combat) ctx.combat.throwSpear({ origin: throwOrigin.clone(), velocity: throwVel.clone(), power: atk.power, byPlayer: true, src: atk.src });
   }
 
+  // ---- the bow and the discus ------------------------------------------------------------
+
+  const hasArrow = () => mode === 'training' || player.arrows > 0;
+
+  // 0..1: a held draw grows to 1 over TIMING.bow.fullDraw; an un-held one reaches its power.
+  function drawFrac() {
+    if (drawGoal === Infinity) return clamp(drawT / TIMING.bow.fullDraw, 0, 1);
+    return clamp(drawT / Math.max(drawGoal, 1e-3), 0, 1) * drawPower;
+  }
+
+  // The draw (bow) or wind-up (discus) begins: state 'aim'. goal Infinity: held until a release.
+  function beginAim(goal, power, src) {
+    player.state = 'aim';
+    drawT = 0;
+    drawGoal = goal;
+    drawPower = power;
+    drawSrc = src || 'test';
+    drawQueued = false;
+    lastAttackAt = ptime;
+    if (player.weapon === 'bow') ev.emit('bowDraw', { phase: 'start', src: drawSrc, held: goal === Infinity });
+    else ev.emit('discus', { phase: 'windup', src: drawSrc, held: goal === Infinity });
+  }
+
+  function endAim(phase) {
+    if (player.state !== 'aim') return;
+    player.state = 'idle';
+    drawT = 0;
+    drawGoal = Infinity;
+    if (phase && player.weapon === 'bow') ev.emit('bowDraw', { phase });
+  }
+
+  // An empty quiver clicks (bowDry) and brings the melee weapon back after a beat.
+  function dryClick() {
+    ev.emit('bowDry', {});
+    if (dryAt === Infinity) dryAt = ptime + TIMING.bow.dryDelay;
+  }
+
+  /** The 'draw' action (THROW down, R down, a motion wind-up): starts a held draw or wind-up. */
+  function startDraw(src) {
+    if (!player.alive || cameraOverridden()) return false;
+    const w = player.weapon;
+    if (w === 'bow') {
+      if (player.state === 'nock') {
+        drawQueued = true;
+        return true;
+      }
+      if (player.state !== 'idle') return false;
+      if (!hasArrow()) {
+        dryClick();
+        return false;
+      }
+      beginAim(Infinity, 1, src);
+      return true;
+    }
+    if (w === 'discus') {
+      if (player.state !== 'idle' || discusOut) return false;
+      beginAim(Infinity, 1, src);
+      return true;
+    }
+    return false;
+  }
+
+  /** 'drawCancel' (THROW dragged off): lets a held draw down without loosing. */
+  function cancelDraw() {
+    drawQueued = false;
+    if (player.state === 'aim' && drawGoal === Infinity) endAim('cancel');
+  }
+
+  // An attack action with the bow in hand and no draw running: a tap / thrust / slash is a quick
+  // shot (power quickPower over quickDraw); a throw draws to its power by itself and looses.
+  function bowShot(a) {
+    if (a.type === 'bash') return false;
+    if (!hasArrow()) {
+      dryClick();
+      return false;
+    }
+    const B = TIMING.bow;
+    if (a.type === 'throw') {
+      const power = Number.isFinite(a.power) ? clamp(a.power, 0, 1) : 1;
+      const goal = a.src === 'motion' ? B.minDraw : B.minDraw + (B.fullDraw - B.minDraw) * 0.5 * power;
+      beginAim(goal, Math.max(MIN_LOOSE_POWER, power), a.src);
+    } else {
+      beginAim(B.quickDraw, WEAPONS.bow.quickPower, a.src);
+    }
+    return true;
+  }
+
+  // The discus with none thrown yet: a throw winds up and hurls at its power, a tap at tapPower.
+  function discusThrow(a) {
+    if (a.type === 'bash' || discusOut) return false;
+    const D = TIMING.discus;
+    const power = a.type === 'throw' && Number.isFinite(a.power) ? clamp(a.power, 0, 1) : WEAPONS.discus.tapPower;
+    beginAim(a.src === 'motion' ? D.motionWindup : D.windup, Math.max(MIN_LOOSE_POWER, power), a.src);
+    return true;
+  }
+
+  // An action while drawing: a throw (THROW / R released) or any swing looses the draw.
+  function looseAction(a) {
+    if (a.type === 'bash') return;
+    let power;
+    if (drawGoal !== Infinity) power = drawPower; // an auto draw keeps its power
+    else if (a.src === 'motion') power = Math.max(drawFrac(), Number.isFinite(a.power) ? a.power : 0);
+    else if (a.type === 'throw' && Number.isFinite(a.power)) power = clamp(a.power, 0, 1);
+    else power = drawFrac();
+    loose(Math.max(MIN_LOOSE_POWER, power), a.src || drawSrc);
+  }
+
+  function loose(power, src) {
+    drawT = 0;
+    drawGoal = Infinity;
+    player.state = 'idle';
+    if (player.weapon === 'bow') fireArrow(power, src);
+    else if (player.weapon === 'discus') hurlDiscus(power, src);
+  }
+
+  // Eye, forward and right on the view (yaw, pitch).
+  function viewBasis() {
+    const cp = Math.cos(player.pitch);
+    aimDir.set(-Math.sin(player.yaw) * cp, Math.sin(player.pitch), -Math.cos(player.yaw) * cp);
+    return groundY(player.pos.x, player.pos.z) + EYE;
+  }
+
+  function fireArrow(power, src) {
+    if (!hasArrow()) {
+      dryClick();
+      return;
+    }
+    const eyeY = viewBasis();
+    const sy = Math.sin(player.yaw);
+    const cy = Math.cos(player.yaw);
+    // From just below the eye, a little right (the arrow lies under the drawing eye).
+    aimOrigin.set(player.pos.x + aimDir.x * 0.3 + cy * 0.03, eyeY - 0.06 + aimDir.y * 0.3, player.pos.z + aimDir.z * 0.3 - sy * 0.03);
+    const B = WEAPONS.bow;
+    const k = (power - B.quickPower) / (1 - B.quickPower);
+    const speed = Math.max(B.minSpeed, B.speed[0] + (B.speed[1] - B.speed[0]) * k);
+    assistAim(speed);
+    if (mode !== 'training') player.arrows = Math.max(0, player.arrows - 1);
+    player.state = 'nock';
+    nockUntil = ptime + TIMING.bow.nock;
+    lastAttackAt = ptime;
+    if (ctx.combat && ctx.combat.shootPlayerArrow) ctx.combat.shootPlayerArrow({ origin: aimOrigin, dir: aimDir, power, speed, src });
+    if (!hasArrow() && dryAt === Infinity) dryAt = nockUntil + TIMING.bow.dryDelay;
+  }
+
+  // Mild aim assist: the hostile chest or head nearest the crosshair (within aimCone, aimRange)
+  // pulls the flight by at most aimAssist toward where the arrow will strike it (its drop
+  // allowed for). The lock (hilt grip, buttons) counts as nearer.
+  function assistAim(speed) {
+    if (player.aimAssistOff || (ctx.settings && ctx.settings.aimAssist === false)) return;
+    const B = WEAPONS.bow;
+    const actors = ctx.actors || [];
+    let bestA = B.aimCone;
+    let found = false;
+    for (let i = 0; i < actors.length; i++) {
+      const a = actors[i];
+      if (!a || !a.alive || !a.pos || a.team !== 'persian') continue;
+      const dx = a.pos.x - aimOrigin.x;
+      const dz = a.pos.z - aimOrigin.z;
+      const d = Math.hypot(dx, dz);
+      if (d > B.aimRange || d < 0.5) continue;
+      for (let k = 0; k < 2; k++) {
+        if (k === 0) chestPointOf(a, aimPt);
+        else aimPt.set(a.pos.x, a.pos.y + (a.height || 1.75) - 0.14, a.pos.z);
+        aimPt.sub(aimOrigin);
+        const l = aimPt.length();
+        if (l < 1e-6) continue;
+        let ang = Math.acos(clamp(aimPt.dot(aimDir) / l, -1, 1));
+        if (a === lockTarget) ang *= 0.5;
+        if (ang < bestA) {
+          bestA = ang;
+          aimBest.copy(aimPt).add(aimOrigin);
+          found = true;
+        }
+      }
+    }
+    if (!found) return;
+    const dx = aimBest.x - aimOrigin.x;
+    const dz = aimBest.z - aimOrigin.z;
+    const dxz = Math.hypot(dx, dz);
+    const pt = ballisticPitch(speed, dxz, aimBest.y - aimOrigin.y, G * B.gravity);
+    if (pt === null) return;
+    const yaw = yawTo(dx, dz);
+    const cp = Math.cos(pt);
+    aimPt.set(-Math.sin(yaw) * cp, Math.sin(pt), -Math.cos(yaw) * cp);
+    const ang = Math.acos(clamp(aimPt.dot(aimDir), -1, 1));
+    if (ang <= B.aimAssist) aimDir.copy(aimPt);
+    else aimDir.lerp(aimPt, B.aimAssist / ang).normalize();
+  }
+
+  // The discus leaves the hand along the view: the arm lifts it over the view pitch (in the motion
+  // grips, which hold a steady pitch, at a fixed motionPitch).
+  function hurlDiscus(power, src) {
+    const D = WEAPONS.discus;
+    const eyeY = viewBasis();
+    const sy = Math.sin(player.yaw);
+    const cy = Math.cos(player.yaw);
+    const fixed = motionMode() || lockOn();
+    const el = clamp(fixed ? D.motionPitch : player.pitch + D.lift, -0.5, 1.3);
+    const speed = lerp(D.speed[0], D.speed[1], power);
+    aimOrigin.set(player.pos.x - sy * 0.3 + cy * 0.25, eyeY - 0.35, player.pos.z - cy * 0.3 - sy * 0.25);
+    const ce = Math.cos(el) * speed;
+    throwVel.set(-sy * ce, Math.sin(el) * speed, -cy * ce);
+    discusOut = true;
+    discusReadyAt = Infinity;
+    lastAttackAt = ptime;
+    if (ctx.combat && ctx.combat.throwDiscus) ctx.combat.throwDiscus({ origin: aimOrigin, velocity: throwVel, power, src });
+    else discusReadyAt = ptime + TIMING.discus.reload;
+  }
+
+  function stepAim(dt) {
+    if (player.state !== 'aim') return;
+    drawT += dt;
+    if (drawGoal !== Infinity && drawT >= drawGoal - 1e-9) loose(drawPower, drawSrc);
+    else if (drawGoal === Infinity && drawSrc === 'motion' && drawT > MOTION_AIM_MAX) endAim('cancel');
+  }
+
+  /** Fills the quiver to `total` (default: the loadout's maxArrows). */
+  function refillArrows(total) {
+    const n = Number.isFinite(total) ? Math.max(0, Math.round(total)) : player.maxArrows;
+    player.arrows = n;
+    if (n > player.maxArrows) player.maxArrows = n;
+    if (n > 0) dryAt = Infinity;
+  }
+
+  /** Whether the loadout lets him take `w` in hand now. */
+  function canHold(w) {
+    switch (w) {
+      case 'sword': return loadout.sword;
+      case 'spear': return player.spearsLeft > 0;
+      case 'bow': return loadout.bow && hasArrow();
+      case 'fists': return loadout.fists || !loadout.sword; // bare hands when there is no sword
+      case 'discus': return loadout.discus;
+      default: return false;
+    }
+  }
+
+  /** The melee weapon to fall back on (spears gone, quiver empty): the sword, else bare fists. */
+  const meleeFallback = () => (loadout.sword ? 'sword' : 'fists');
+
+  /**
+   * What this chapter's hero has (story code calls it between chapters): sword, shield, spears
+   * (in the bundle), the bow and its arrows, bare fists (with no sword: a boxing match), the
+   * discus (the Phaeacian games), and `weapon`, the one in hand (default: the sword, else fists,
+   * bow, discus, spear). It applies at once (cancelling any attack or draw), sets maxHp to
+   * 100 + gear.maxHpBonus, and reset() keeps it for every later battle until it is set again.
+   */
+  function setLoadout({ sword = true, shield = true, spears = 2, bow = false, arrows = 0, fists = false, discus = false, weapon } = {}) {
+    loadout.sword = !!sword;
+    loadout.shield = !!shield;
+    loadout.spears = clamp(Math.round(Number(spears) || 0), 0, MAX_SPARES + 1);
+    loadout.bow = !!bow;
+    loadout.arrows = Math.max(0, Math.round(Number(arrows) || 0));
+    loadout.fists = !!fists;
+    loadout.discus = !!discus;
+    loadout.weapon = WEAPON_IDS.has(weapon) ? weapon : null;
+    applyLoadout(false);
+    return loadout;
+  }
+
+  // Puts the loadout in hand: counts, the weapon (no draw animation beyond the viewmodel's own),
+  // maxHp. fromReset: reset() already cleared the timelines and set hp.
+  function applyLoadout(fromReset) {
+    if (!fromReset) {
+      atk.active = false;
+      atk.target = null;
+      buffer.has = false;
+      buffer.action = null;
+      if (player.alive) player.state = 'idle';
+      redrawAt = Infinity;
+      const oldMax = player.maxHp;
+      player.maxHp = 100 + maxHpBonus();
+      if (player.alive) player.hp = player.hp >= oldMax ? player.maxHp : Math.min(player.hp, player.maxHp);
+    }
+    drawT = 0;
+    drawGoal = Infinity;
+    drawQueued = false;
+    nockUntil = -Infinity;
+    dryAt = Infinity;
+    discusOut = false;
+    discusReadyAt = Infinity;
+    spearsBroken = false;
+    player.spares = mode === 'training' ? MAX_SPARES : loadout.spears;
+    player.hasSpearInHand = false;
+    player.arrows = player.maxArrows = loadout.arrows;
+    let w = loadout.weapon;
+    if (!w) w = loadout.sword ? 'sword' : loadout.fists ? 'fists' : loadout.bow ? 'bow' : loadout.discus ? 'discus' : player.spares > 0 ? 'spear' : 'fists';
+    if (!canHold(w)) w = WEAPON_ORDER.find(canHold) || 'fists';
+    if (w === 'spear') {
+      if (mode !== 'training') player.spares--;
+      player.hasSpearInHand = true;
+    }
+    const prev = player.weapon;
+    player.weapon = w;
+    if (!fromReset && prev !== w) ev.emit('weaponSwitch', { weapon: w, loadout: true });
+  }
+
+  function maxHpBonus() {
+    const b = player.gear && Number(player.gear.maxHpBonus);
+    return Number.isFinite(b) ? Math.max(-90, b) : 0;
+  }
+
   function endAttack() {
     atk.active = false;
     atk.target = null;
@@ -842,6 +1230,23 @@ export function createPlayer(ctx) {
       if (stateT <= 0) player.state = 'idle';
     }
     if (player.state === 'postThrow' && ptime >= redrawAt - 1e-9) redraw();
+    if (player.state === 'nock' && ptime >= nockUntil - 1e-9) {
+      player.state = 'idle';
+      if (drawQueued && player.weapon === 'bow' && hasArrow()) beginAim(Infinity, 1, drawSrc);
+      drawQueued = false;
+    }
+    if (discusOut && ptime >= discusReadyAt - 1e-9) {
+      discusOut = false;
+      discusReadyAt = Infinity;
+      ev.emit('discus', { phase: 'ready' });
+    }
+    if (ptime >= dryAt - 1e-9) {
+      dryAt = Infinity;
+      if (player.weapon === 'bow' && !hasArrow() && (player.state === 'idle' || player.state === 'nock')) {
+        player.state = 'idle';
+        switchWeapon(meleeFallback());
+      }
+    }
   }
 
   function redraw() {
@@ -851,22 +1256,40 @@ export function createPlayer(ctx) {
       player.hasSpearInHand = true;
       player.state = 'idle';
     } else {
-      player.weapon = 'sword';
+      const w = meleeFallback();
+      player.weapon = w;
       player.state = 'draw';
       stateT = SWITCH_TIME;
-      ev.emit('weaponSwitch', { weapon: 'sword' });
+      ev.emit('weaponSwitch', { weapon: w });
     }
   }
 
+  // The next weapon the loadout holds after the one in hand (WEAPON_ORDER, wrapping).
+  function nextWeapon() {
+    const i = WEAPON_ORDER.indexOf(player.weapon);
+    for (let k = 1; k < WEAPON_ORDER.length; k++) {
+      const w = WEAPON_ORDER[(i + k) % WEAPON_ORDER.length];
+      if (canHold(w)) return w;
+    }
+    return player.weapon;
+  }
+
+  /**
+   * Takes `target` in hand ('sword' | 'spear' | 'bow' | 'fists' | 'discus'), or with none the next
+   * one the loadout holds (sword → spear → bow → fists → discus → sword …). Refused mid-throw,
+   * staggered, dead, before a strike lands, or when the loadout lacks it. A held draw is let down.
+   */
   function switchWeapon(target) {
-    const want = target === 'sword' || target === 'spear' ? target : player.weapon === 'sword' ? 'spear' : 'sword';
-    if (want === player.weapon) return false;
+    const want = WEAPON_IDS.has(target) ? target : nextWeapon();
+    if (want === player.weapon || !canHold(want)) return false;
     const st = player.state;
     if (st === 'throw' || st === 'stagger' || st === 'dead') return false;
     if (st === 'attack') {
       if (!atk.struck) return false;
       endAttack();
     }
+    if (st === 'aim') endAim('cancel');
+    drawQueued = false;
     let drawTime = SWITCH_TIME;
     if (want === 'spear') {
       if (player.spearsLeft <= 0) return false;
@@ -906,6 +1329,14 @@ export function createPlayer(ctx) {
         if (player.alive) switchWeapon(a.weapon);
         continue;
       }
+      if (a.type === 'draw') {
+        startDraw(a.src);
+        continue;
+      }
+      if (a.type === 'drawCancel') {
+        cancelDraw();
+        continue;
+      }
       if (a.type === 'switchTarget') {
         switchTarget(a.dir);
         continue;
@@ -923,6 +1354,10 @@ export function createPlayer(ctx) {
         continue;
       }
       if (!ATTACK_ACTIONS[a.type] || !player.alive || overridden) continue;
+      if (player.state === 'aim') {
+        looseAction(a);
+        continue;
+      }
       if (canStartNow() && startAttack(a)) continue;
       if (canStartNow()) continue; // dropped (no spear, bash cooldown)
       if (interruptForMotion(a)) continue;
@@ -953,7 +1388,7 @@ export function createPlayer(ctx) {
 
   function updateShield(dt) {
     const inp = ctx.input || {};
-    const held = !!inp.shieldHeld && player.alive && !shieldLocked();
+    const held = !!inp.shieldHeld && player.alive && !shieldLocked() && guardKind() !== 'none';
     const dipping = ptime < dipUntil;
     const target = held ? (dipping ? TIMING.shieldDip : 1) : 0;
     let r = player.shieldRaise;
@@ -1034,7 +1469,7 @@ export function createPlayer(ctx) {
     const z0 = player.pos.z;
     let mx = 0;
     let mz = 0;
-    if (player.alive && !cameraOverridden()) {
+    if (player.alive && !cameraOverridden() && !player.moveLocked) {
       mx = clamp(Number(inp.moveX) || 0, -1, 1);
       mz = clamp(Number(inp.moveZ) || 0, -1, 1);
       const l = Math.hypot(mx, mz);
@@ -1046,6 +1481,7 @@ export function createPlayer(ctx) {
     let mul = 1;
     if (player.state === 'attack' || player.state === 'throw') mul = 0.45;
     else if (player.state === 'stagger') mul = 0.3;
+    else if (player.state === 'aim') mul = 0.5; // a drawn bow, a wound-up discus
     if (player.shieldRaise >= 0.7) mul *= 0.7;
     if (rageLeft > 0) mul *= perks.moveMul;
     const sy = Math.sin(player.yaw);
@@ -1061,6 +1497,7 @@ export function createPlayer(ctx) {
     player.pos.x += velX * dt;
     player.pos.z += velZ * dt;
 
+    if (pushLeft > 0 && player.moveLocked) pushLeft = pushX = pushZ = 0;
     if (pushLeft > 0) {
       const f = Math.min(1, dt / pushLeft);
       player.pos.x += pushX * f;
@@ -1071,7 +1508,7 @@ export function createPlayer(ctx) {
     }
 
     // Motion mode: drift back to the line slot after a pause in the fighting.
-    if (motionMode() && player.alive && mx === 0 && mz === 0 && player.state === 'idle' && ptime - lastAttackAt > DRIFT_DELAY) {
+    if (motionMode() && player.alive && !player.moveLocked && mx === 0 && mz === 0 && player.state === 'idle' && ptime - lastAttackAt > DRIFT_DELAY) {
       const d = Math.hypot(player.pos.x, player.pos.z);
       if (d > 1e-4) {
         const s = Math.min(d, DRIFT_SPEED * dt) / d;
@@ -1120,12 +1557,9 @@ export function createPlayer(ctx) {
     player.pos.set(0, 0, 0);
     player.yaw = 0;
     player.pitch = 0;
-    player.hp = player.maxHp = 100;
+    player.hp = player.maxHp = 100 + maxHpBonus();
     player.alive = true;
     player.state = 'idle';
-    player.weapon = 'sword';
-    player.spares = mode === 'training' ? MAX_SPARES : START_SPARES;
-    player.hasSpearInHand = false;
     player.shieldRaise = 0;
     player.kills = 0;
     player.score = 0;
@@ -1135,7 +1569,6 @@ export function createPlayer(ctx) {
     tierRow = RAGE_TIERS[0];
     boons.length = 0;
     boonOffer = null;
-    spearsBroken = false;
     perks = applyBoons(tierRow, boons);
     lastHitAt = -Infinity;
     player.combos.reset();
@@ -1176,6 +1609,7 @@ export function createPlayer(ctx) {
       threatLost[i] = null;
       threatLostAt[i] = -Infinity;
     }
+    applyLoadout(true); // the weapons this chapter's loadout gives (setLoadout), in hand
     emitScore();
     syncViewmodel();
   }
@@ -1199,6 +1633,7 @@ export function createPlayer(ctx) {
     updateFocus();
     stepStates(dt);
     stepAttack(dt);
+    stepAim(dt);
     drainActions();
     stepBuffer(dt);
     updateLockSides(dt);
@@ -1264,8 +1699,10 @@ export function createPlayer(ctx) {
   function tryBlock(attacker /* , kind */) {
     if (!player.alive || mode === 'title') return 'none';
     trackShieldHold();
-    if (shieldLocked() || ptime < dipUntil) return 'none';
-    const arc = lockOn() ? LOCK_BLOCK_HALF_ANGLE : BLOCK_HALF_ANGLE;
+    const gk = guardKind();
+    if (gk === 'none' || shieldLocked() || ptime < dipUntil) return 'none';
+    // A boxer's raised forearms cover a narrower arc than the aspis.
+    const arc = gk === 'fists' ? WEAPONS.fists.guardHalfAngle : lockOn() ? LOCK_BLOCK_HALF_ANGLE : BLOCK_HALF_ANGLE;
     if (attacker && attacker.pos && Math.abs(angleTo(attacker)) > arc) return 'none';
     const inp = ctx.input || {};
     if (inp.shieldHeld && holdQualifies && gnow() - holdStart <= TIMING.perfectBlockWindow + 1e-6) return 'perfect';
@@ -1280,6 +1717,9 @@ export function createPlayer(ctx) {
       if (perks.arrowProof && info.kind === 'arrow') return; // the last stand: arrows cannot touch him
       amount *= perks.takenMul;
     }
+    // Armour from the storeroom (Od. 22.101-125): gear.armor turns that fraction of the blow.
+    const armor = player.gear ? Number(player.gear.armor) : 0;
+    if (armor > 0) amount *= 1 - clamp(armor, 0, 0.9);
     player.hp = Math.max(0, player.hp - amount);
     const from = info.from || null;
     let relYaw = info.relYaw;
@@ -1303,6 +1743,9 @@ export function createPlayer(ctx) {
     buffer.has = false;
     buffer.action = null;
     deathT = 0;
+    drawT = 0;
+    drawGoal = Infinity;
+    drawQueued = false;
     dropLock('clear', 'off', 0);
     ev.emit('playerDeath', {});
   }
@@ -1328,6 +1771,7 @@ export function createPlayer(ctx) {
       if (d > 1e-3) push(dx / d, dz / d, 0.25);
     }
     yawImpulse += side * GUARD_BREAK_YAW;
+    if (player.state === 'aim') endAim('cancel');
     if (player.state !== 'throw' && player.state !== 'postThrow') {
       if (atk.active) {
         atk.active = false;
@@ -1382,9 +1826,10 @@ export function createPlayer(ctx) {
     // A throw (even one already loosed) ends now: no redraw follows, so 'postThrow' would stick.
     if (atk.active && (atk.kind === 'throw' || atk.weapon === 'spear')) endAttack();
     if (player.state === 'postThrow' || player.state === 'throw') player.state = 'idle';
-    if (player.weapon !== 'sword') {
-      player.weapon = 'sword';
-      ev.emit('weaponSwitch', { weapon: 'sword' });
+    if (player.weapon === 'spear') {
+      const w = meleeFallback();
+      player.weapon = w;
+      ev.emit('weaponSwitch', { weapon: w });
     }
   }
 
@@ -1417,6 +1862,17 @@ export function createPlayer(ctx) {
   });
 
   ev.on('waveCleared', resetChain);
+  // A motion wind-up (the phone raised to throw) draws the bow / winds up the discus; the swing
+  // that follows looses it.
+  ev.on('gesture', (g) => {
+    if (!g || g.type !== 'windup' || !RANGED[player.weapon] || player.state !== 'idle') return;
+    if (ctx.mode !== 'battle' && ctx.mode !== 'training') return;
+    startDraw('motion');
+  });
+  // A fresh discus is in hand TIMING.discus.reload after the last one lands.
+  ev.on('discus', (e) => {
+    if (e && e.phase === 'landed' && discusOut) discusReadyAt = ptime + TIMING.discus.reload;
+  });
   ev.on('combo', () => {
     if (rageLeft > 0 && perks.comboExtend > 0) rageLeft = Math.min(rageDur, rageLeft + perks.comboExtend);
     fillRage('combo');

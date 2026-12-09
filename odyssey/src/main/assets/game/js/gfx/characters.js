@@ -15,6 +15,7 @@ import { Animator, CLOTH_BONES } from './characters/anim.js';
 import { CLIPS } from './characters/poses.js';
 import { PartBuilder, sweep, slab, mat } from './characters/geo.js';
 import { METAL_TILES } from './characters/atlas.js';
+import { createScyllaFactory } from './characters/scylla.js';
 
 export { CLIPS, KINDS };
 
@@ -28,6 +29,7 @@ const WEAPON_LEN = {
   captain: [0.64, 0.16], helot: [1.5, 0.96],
   cicone: [1.28, 0.82], chieftain: [0.69, 0.16], cyclops: [0.89, 0.16], giant: [0.79, 0.16], shade: [1.26, 0.84],
   suitor: [1.3, 0.9], lord: [0.56, 0.12],
+  telemachus: [1.4, 0.95], herdsman: [1.2, 0.8], athena: [1.45, 1.05], kinsman: [1.35, 0.95], eupeithes: [1.35, 0.95],
 };
 
 const CONTACT_DIRS = [
@@ -130,17 +132,20 @@ export function createCharacters(ctx) {
       const rectMap = { ...rects.cloth, ...rects.metal };
       const model = buildModel(spec, rectMap, quality);
       const kd = KINDS[kind];
+      // a variant may override what its hands carry (spec.right / spec.left / spec.weaponLen)
+      const left = spec.left !== undefined ? spec.left : kd.weapon === 'bow' ? 'bow' : LEFT[kd.shield] || null;
       e = {
         key,
         spec,
+        style: spec.style || kd.style,
         geometry: model.geometry,
         rest: model.rest,
         info: model.info,
-        right: kind === 'spartan' && spec.weapon === 'xiphos' ? 'sword' : RIGHT[kd.weapon] || null,
-        left: kd.weapon === 'bow' ? 'bow' : LEFT[kd.shield] || null,
-        itemPoints: itemPointsFor(kd.weapon === 'bow' ? 'bow' : kd.shield, spec),
+        right: spec.right !== undefined ? spec.right : kind === 'spartan' && spec.weapon === 'xiphos' ? 'sword' : RIGHT[kd.weapon] || null,
+        left,
+        itemPoints: itemPointsFor(left === 'aspis' ? 'aspis' : kd.weapon === 'bow' ? 'bow' : spec.left !== undefined ? null : kd.shield, spec),
         bowTipY: kd.weapon === 'bow' ? -0.04 : 0,
-        weaponLen: WEAPON_LEN[kind === 'spartan' && spec.weapon === 'xiphos' ? 'xiphos' : kind] || null,
+        weaponLen: spec.weaponLen !== undefined ? spec.weaponLen : WEAPON_LEN[kind === 'spartan' && spec.weapon === 'xiphos' ? 'xiphos' : kind] || null,
         ...(kind === 'dummy' ? { contacts: null, cloth: null } : measureContacts(model.geometry, model.rest)),
       };
       entries.set(key, e);
@@ -159,8 +164,13 @@ export function createCharacters(ctx) {
     for (let sd = 1; sd <= 96; sd++) entryFor(kind, {}, sd);
   }
 
+  let scylla = null;
   function create(kind, opts = {}) {
     if (!KINDS[kind]) kind = 'levy';
+    if (kind === 'scyllaHead') {
+      if (!scylla) scylla = createScyllaFactory({ quality });
+      return scylla.create(opts);
+    }
     const m = materials();
     prebuild(kind);
     const seed = Number.isFinite(opts.seed) ? opts.seed | 0 : (counter++ * 7919 + 101) | 0;
@@ -192,7 +202,7 @@ export function createCharacters(ctx) {
     root.name = `visual-${kind}`;
     root.add(mesh);
     const anim = new Animator({
-      bones, rest: e.rest, style: KINDS[kind].style, mesh, root, seed, scale: mesh.scale.x,
+      bones, rest: e.rest, style: e.style, mesh, root, seed, scale: mesh.scale.x,
       right: e.right, left: e.left, itemPoints: e.itemPoints, bowTipY: e.bowTipY, weaponLen: e.weaponLen,
       contacts: e.contacts, cloth: e.cloth,
     });
@@ -213,6 +223,7 @@ export function createCharacters(ctx) {
         setLocomotion: (speed) => anim.setLocomotion(speed),
         setGuard: (on) => anim.setGuard(on),
         play: (clip, o) => anim.play(clip, o),
+        stop: () => anim.stop(),
         flinch: (dx, dz, strength) => anim.flinch(dx, dz, strength),
         get clip() {
           return anim.clip;

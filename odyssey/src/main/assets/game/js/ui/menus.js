@@ -5,7 +5,9 @@
 // ctx.applyControls(), so the app rotates at once and the CSS media queries re-lay out the menus.
 import { clamp } from '../core/math.js';
 import { boonById } from '../game/boons.js';
-import { PARTS } from '../game/campaign.js';
+import { CHAPTERS } from '../game/chapters.js';
+
+const chapterTitle = (n) => (CHAPTERS[clamp(n | 0, 1, CHAPTERS.length) - 1] || CHAPTERS[0]).title;
 import { HILT_RELEASED, effectiveGrip, appOrientation, sensitivityKey, flipKeys } from '../core/grip.js';
 import { SENSITIVITY_MIN, SENSITIVITY_MAX } from '../motion/gestures.js';
 
@@ -189,6 +191,12 @@ export function createMenus(ctx) {
     best = { score: +b.score || 0, kills: +b.kills || 0, day: +b.day || 0 };
     return best;
   }
+  /** The chapter the voyage has reached (game/story.js saves it as each chapter ends). */
+  function loadProgress() {
+    const s = storage();
+    const p = (s && s.load('odyssey.progress', null)) || {};
+    return clamp(+p.chapter || 1, 1, CHAPTERS.length);
+  }
   function saveBest() {
     const s = storage();
     if (s) s.save('odyssey.best', best);
@@ -289,7 +297,7 @@ export function createMenus(ctx) {
         <h2 class="mn-h mn-h-big mn-go-h">You have fallen</h2>
         <div class="mn-go-sub"></div>
         <div class="mn-stats">
-          <div><span>Part</span><b class="mn-st-day">I</b></div>
+          <div><span>Chapter</span><b class="mn-st-day">I</b></div>
           <div><span>Slain</span><b class="mn-st-kills">0</b></div>
           <div><span>Score</span><b class="mn-st-score">0</b></div>
           <div><span>Best</span><b class="mn-st-best">0</b><em class="mn-record">New record</em></div>
@@ -860,10 +868,10 @@ export function createMenus(ctx) {
   function renderTitle() {
     loadBest();
     const s = screens.title;
-    const reached = clamp(best.day | 0, 1, 3);
+    const reached = loadProgress();
     const cont = s.querySelector('.mn-continue');
     cont.classList.toggle('is-hidden', reached <= 1);
-    cont.querySelector('small').textContent = PARTS[reached] || `Part ${roman(reached)}`;
+    cont.querySelector('small').textContent = chapterTitle(reached);
     probeMotion();
   }
 
@@ -911,8 +919,8 @@ export function createMenus(ctx) {
     ps[1].textContent = `${won ? TEXT.victory2 : TEXT.epitaph2}”`;
     s.querySelector('.mn-epitaph cite').textContent = won ? TEXT.victoryCite : TEXT.epitaphCite;
     const again = won ? 'Sail again' : 'Fight again';
-    const part = won ? 1 : clamp(run.day || 1, 1, 3);
-    s.querySelector('[data-act="again"]').innerHTML = `${again}<small>${PARTS[part] || `Part ${roman(part)}`}</small>`;
+    const part = won ? 1 : clamp(run.day || 1, 1, CHAPTERS.length);
+    s.querySelector('[data-act="again"]').innerHTML = `${again}<small>${chapterTitle(part)}</small>`;
   }
 
   // Two-tap confirmation for destructive pause actions.
@@ -996,11 +1004,11 @@ export function createMenus(ctx) {
     switch (name) {
       case 'fight':
         sfx('uiConfirm');
-        startFlow('battle', { day: 1 }, name);
+        startFlow('voyage', { to: 1 }, name);
         break;
       case 'continue':
         sfx('uiConfirm');
-        startFlow('battle', { day: clamp(loadBest().day | 0, 1, 3) }, name);
+        startFlow('voyage', { to: loadProgress() }, name);
         break;
       case 'agoge':
         sfx('uiConfirm');
@@ -1072,7 +1080,8 @@ export function createMenus(ctx) {
         break;
       case 'again':
         sfx('uiConfirm');
-        startFlow('battle', { day: lastRun && lastRun.victory ? 1 : clamp((lastRun && lastRun.day) || 1, 1, 3) }, name);
+        if (lastRun && lastRun.victory) startFlow('voyage', { to: 1 }, name);
+        else startFlow('battle', { day: clamp((lastRun && lastRun.day) || 1, 1, CHAPTERS.length) }, name);
         break;
       case 'title':
         sfx('uiTap');
@@ -1147,11 +1156,11 @@ export function createMenus(ctx) {
   };
   ctx.events.on('gameOver', (e) => onRunEnd(e, false));
   ctx.events.on('victory', (e) => onRunEnd(e, true));
-  ctx.events.on('dayStart', (e) => {
+  ctx.events.on('chapterStart', (e) => {
     if (!e || ctx.mode !== 'battle') return;
     loadBest();
-    if ((e.day | 0) > best.day) {
-      best.day = e.day | 0;
+    if ((e.chapter | 0) > best.day) {
+      best.day = e.chapter | 0;
       saveBest();
     }
   });

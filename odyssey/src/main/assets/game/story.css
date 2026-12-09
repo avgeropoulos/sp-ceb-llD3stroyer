@@ -1,0 +1,242 @@
+/* The story overlay (js/ui/story-hud.js) and the voyage map (js/ui/voyage.js). Black-figure
+   palette: terracotta ground, black figures, cream incisions. */
+
+#story-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+  font-family: var(--serif);
+}
+#story-hud.is-off .sh-obj,
+#story-hud.is-paused .sh-obj { opacity: 0; }
+
+.sh-obj {
+  position: absolute;
+  top: calc(var(--safe-t) + 44px);
+  left: 50%;
+  transform: translate(-50%, -6px);
+  min-width: 240px;
+  max-width: min(78vw, 620px);
+  padding: 7px 18px 8px;
+  text-align: center;
+  color: var(--cream, #f3e4c4);
+  background: linear-gradient(180deg, rgba(27, 16, 10, 0.78), rgba(27, 16, 10, 0.55));
+  border-top: 1px solid rgba(201, 162, 74, 0.55);
+  border-bottom: 1px solid rgba(201, 162, 74, 0.55);
+  opacity: 0;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.sh-obj.is-shown { opacity: 1; transform: translate(-50%, 0); }
+.sh-obj-text {
+  font-size: 17px;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 2px #000;
+}
+.sh-obj-sub {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: #e2c88a;
+  letter-spacing: 0.05em;
+  min-height: 1em;
+}
+.sh-obj-sub:empty { display: none; }
+.sh-obj-bar {
+  display: none;
+  margin: 6px auto 0;
+  width: 72%;
+  height: 4px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(201, 162, 74, 0.4);
+}
+.sh-obj-bar.is-on { display: block; }
+.sh-obj-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #b65a2c, #f0d58f);
+  transition: width 0.25s linear;
+}
+
+/* A chapter card: a terracotta band with black-figure lettering and a meander rule. */
+.sh-card {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  transform: translate(-50%, -50%) scale(0.98);
+  max-width: min(86vw, 760px);
+  padding: 16px 38px 18px;
+  text-align: center;
+  color: #1b100a;
+  background:
+    linear-gradient(180deg, rgba(207, 116, 64, 0.94), rgba(182, 90, 44, 0.94));
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55), inset 0 0 0 2px #1b100a, inset 0 0 0 5px rgba(243, 228, 196, 0.35);
+  opacity: 0;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.sh-card.is-shown { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.sh-card-k {
+  font-size: 12px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+.sh-card-t {
+  margin-top: 4px;
+  font-size: 34px;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+}
+.sh-card.is-quote .sh-card-t {
+  font-size: 19px;
+  letter-spacing: 0.02em;
+  font-style: italic;
+  line-height: 1.4;
+}
+.sh-card-rule {
+  height: 9px;
+  margin: 9px auto 7px;
+  width: 64%;
+  background: var(--key-black) repeat-x center / auto 100%;
+}
+.sh-card-s {
+  font-size: 13px;
+  letter-spacing: 0.16em;
+}
+.sh-card-s:empty { display: none; }
+
+.sh-item {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-b) + 26%);
+  transform: translate(-50%, 8px);
+  padding: 8px 20px;
+  text-align: center;
+  color: var(--cream, #f3e4c4);
+  background: rgba(27, 16, 10, 0.82);
+  border: 1px solid rgba(201, 162, 74, 0.6);
+  opacity: 0;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  max-width: min(80vw, 520px);
+}
+.sh-item.is-shown { opacity: 1; transform: translate(-50%, 0); }
+.sh-item b {
+  display: block;
+  color: #f0d58f;
+  font-weight: normal;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+}
+.sh-item b::before { content: "✦ "; color: #b65a2c; }
+.sh-item span { font-size: 13px; }
+
+.sh-curtain,
+.sh-flash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.sh-curtain { background: #000; }
+.sh-flash { mix-blend-mode: screen; }
+
+/* ---- The voyage map ---- */
+#voyage {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: none;
+  background: #160d08;
+  font-family: var(--serif);
+  color: #1b100a;
+  user-select: none;
+}
+#voyage.is-shown { display: block; }
+#voyage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.vy-text {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-b) + 18px);
+  transform: translateX(-50%);
+  width: min(88vw, 760px);
+  min-height: 92px;
+  padding: 12px 22px 14px;
+  text-align: center;
+  color: #f3e4c4;
+  background: rgba(27, 16, 10, 0.86);
+  border-top: 1px solid rgba(201, 162, 74, 0.6);
+  border-bottom: 1px solid rgba(201, 162, 74, 0.6);
+}
+.vy-speaker {
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #e2c88a;
+}
+.vy-greek {
+  margin-top: 3px;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  color: #cf7440;
+}
+.vy-greek:empty { display: none; }
+.vy-line {
+  margin-top: 4px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.vy-cite {
+  margin-top: 3px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: #a88d5c;
+}
+.vy-top {
+  position: absolute;
+  top: calc(var(--safe-t) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  color: #f3e4c4;
+  text-shadow: 0 1px 3px #000;
+}
+.vy-top-k { font-size: 11px; letter-spacing: 0.35em; text-transform: uppercase; color: #e2c88a; }
+.vy-top-t { font-size: 24px; letter-spacing: 0.08em; }
+.vy-btns {
+  position: absolute;
+  right: calc(var(--safe-r) + 16px);
+  top: calc(var(--safe-t) + 12px);
+  display: flex;
+  gap: 8px;
+}
+.vy-btn {
+  pointer-events: auto;
+  font-family: var(--serif);
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  padding: 9px 16px;
+  color: #1b100a;
+  background: linear-gradient(180deg, #f0d58f, #c9a24a);
+  border: 1px solid #1b100a;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.vy-btn.is-ghost {
+  color: #f3e4c4;
+  background: rgba(27, 16, 10, 0.75);
+  border-color: rgba(201, 162, 74, 0.6);
+}
+.vy-btn[hidden] { display: none; }
+.vy-gear {
+  position: absolute;
+  left: calc(var(--safe-l) + 14px);
+  top: calc(var(--safe-t) + 12px);
+  max-width: 34vw;
+  color: #f3e4c4;
+  font-size: 12px;
+  line-height: 1.5;
+  text-shadow: 0 1px 2px #000;
+}
+.vy-gear b { display: block; font-weight: normal; color: #e2c88a; letter-spacing: 0.25em; font-size: 10px; text-transform: uppercase; }

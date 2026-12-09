@@ -31,7 +31,15 @@ const VARIANTS = [
   ['spartan', {}], ['spartan', { weapon: 'xiphos' }], ['spartan', { blazon: 'lion' }],
   ['levy', { variant: 'mede' }], ['levy', { variant: 'kissian' }], ['sparabara', {}],
   ['immortal', {}], ['immortal', { variant: 'gold' }], ['archer', {}], ['captain', {}], ['dummy', {}], ['helot', {}],
+  // the Odyssey
+  ['spartan', { variant: 'rower' }], ['spartan', { blazon: 'octopus' }],
+  ['cicone', {}], ['chieftain', {}], ['cyclops', {}], ['giant', {}], ['shade', {}], ['suitor', {}], ['lord', {}],
+  ['telemachus', {}], ['telemachus', { variant: 'armed' }], ['herdsman', { variant: 'eumaeus' }], ['herdsman', { variant: 'philoetius' }],
+  ['laertes', {}], ['laertes', { variant: 'armed' }], ['circe', {}], ['hermes', {}], ['athena', {}], ['tiresias', {}],
+  ['lotophage', {}], ['irus', {}], ['phaeacian', { variant: 'chiton' }], ['phaeacian', { variant: 'loincloth' }],
+  ['kinsman', {}], ['eupeithes', {}],
 ];
+const ODYSSEY_KINDS = ['telemachus', 'herdsman', 'laertes', 'circe', 'hermes', 'athena', 'tiresias', 'lotophage', 'irus', 'phaeacian', 'kinsman', 'eupeithes'];
 const BUDGET = { high: 2500, medium: 2500, low: 1200 };
 
 for (const quality of ['high', 'low']) {
@@ -69,7 +77,7 @@ for (const quality of ['high', 'low']) {
           maxY = Math.max(maxY, pos.getY(i));
         }
         assert.ok(minY > -0.01 && minY < 0.02, `${label}: soles at ${minY}`);
-        assert.ok(maxY < 2.45, `${label}: top at ${maxY}`);
+        assert.ok(maxY < 2.45 * Math.max(1, spec.H / 1.95), `${label}: top at ${maxY}`);
       }
     }
   });
@@ -83,6 +91,68 @@ test('KINDS carries the public facts for every kind', () => {
     assert.ok('weapon' in k && 'shield' in k && 'attackClip' in k, `${kind} fields`);
   }
   assert.equal(KINDS.captain.height, 1.95);
+  for (const kind of ODYSSEY_KINDS) {
+    const k = KINDS[kind];
+    assert.ok(k, kind);
+    assert.ok(k.height >= 1.6 && k.height <= 2.0, `${kind} height`);
+    assert.ok('weapon' in k && 'shield' in k && 'attackClip' in k && k.style in STYLES, `${kind} fields`);
+    if (k.attackClip) assert.ok(CLIPS[k.attackClip], `${kind} attack clip ${k.attackClip}`);
+  }
+  assert.ok(KINDS.scyllaHead && KINDS.scyllaHead.height === 1.2 && KINDS.scyllaHead.fly);
+});
+
+test('companions: Homeric looks vary per seed in a bounded set of variants', () => {
+  const keys = new Set(), heads = new Set();
+  for (let seed = 1; seed <= 96; seed++) {
+    const { key, spec } = variantFor('spartan', { blazon: 'blazonGorgon' }, seed);
+    keys.add(key);
+    heads.add(spec.look);
+  }
+  assert.ok(keys.size >= 8 && keys.size <= 16, `${keys.size} companion variants`);
+  assert.ok(heads.size >= 8, `${heads.size} looks`);
+  // a classical blazon from the engine is replaced by a Homeric device; a Homeric one is kept
+  assert.match(variantFor('spartan', { blazon: 'blazonScorpion' }, 3).key, /blazon(Octopus|Dolphin|Bird|Spiral|Boar|Gorgon|Lion)/);
+  assert.match(variantFor('spartan', { blazon: 'dolphin' }, 3).key, /blazonDolphin/);
+  // rowers carry nothing
+  const rower = variantFor('spartan', { variant: 'rower' }, 5).spec;
+  assert.equal(rower.right, null);
+  assert.equal(rower.left, null);
+});
+
+test('Odyssey kinds: unarmed kinds carry nothing, women are built as women', () => {
+  for (const kind of ['lotophage', 'irus', 'phaeacian']) {
+    const { spec } = variantFor(kind, {}, 1);
+    assert.equal(spec.right, null, `${kind} right`);
+    assert.equal(spec.left, null, `${kind} left`);
+  }
+  for (const kind of ['circe', 'athena']) {
+    const { spec } = variantFor(kind, {}, 1);
+    assert.equal(spec.female, true, kind);
+    assert.ok(spec.shoulders < 1, `${kind} shoulders`);
+  }
+  assert.equal(variantFor('telemachus', { variant: 'armed' }, 1).spec.left, 'aspis');
+  assert.equal(variantFor('telemachus', {}, 1).spec.left, null);
+});
+
+test('CLIPS: the Odyssey clips (loops, upper-body overlays) and getup from the ground', () => {
+  for (const n of ['sit', 'row', 'sleep', 'weep', 'grope']) assert.equal(CLIPS[n].loop, true, `${n} loops`);
+  for (const n of ['drink', 'cast', 'punch', 'snatch', 'recoil']) assert.equal(CLIPS[n].loop, false, `${n} one-shot`);
+  for (const n of ['drink', 'cast', 'grope']) assert.equal(CLIPS[n].layer, 'upper', `${n} upper`);
+  for (const n of ['sit', 'row', 'sleep', 'weep']) assert.equal(CLIPS[n].layer, 'full', `${n} full`);
+  for (const style of Object.keys(STYLES)) {
+    for (const clip of ['getup@sit', 'getup@sleep', 'getup@bench']) {
+      const keys = clipKeys(style, clip);
+      assert.equal(keys[0].t, 0);
+      assert.equal(keys[keys.length - 1].t, 1);
+      for (const k of keys) for (let c = 0; c < N; c++) assert.ok(Number.isFinite(k.pose[c]), `${style}:${clip}`);
+    }
+    // loops close on themselves
+    for (const clip of ['sit', 'row', 'sleep', 'weep', 'grope']) {
+      const keys = clipKeys(style, clip);
+      const a = keys[0].pose, b = keys[keys.length - 1].pose;
+      for (let c = 0; c < N; c++) assert.ok(Math.abs(a[c] - b[c]) < 1e-6, `${style}:${clip} channel ${c} does not loop`);
+    }
+  }
 });
 
 test('CLIPS: every clip has strikeAt, duration, layer and loop:false', () => {

@@ -5,10 +5,12 @@
  * Right-hand grip frame: +Y along the handle toward the thumb (the sword blade), +Z toward the
  * wrist, +X out of the back of the hand. Limb bones run along +Y from the proximal joint.
  * Aspis frame: the bronze face looks down -Z, the bearer is on +Z, the rim's back is the z = 0 plane.
+ * Bow frame: the grip centre at the origin (inside the left fist), +Y up the upper limb, +Z toward
+ * the archer (the string side), +X to the archer's right; the arrow rests on the left of the grip.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
-import { ARM_UV, WEAPON_UV, SHIELD_UV_R, SHIELD_BANDS, ARROW_UV } from './paint.js';
+import { ARM_UV, WEAPON_UV, SHIELD_UV_R, SHIELD_BANDS, ARROW_UV, BOW_UV, BOW_BANDS } from './paint.js';
 
 const _v = new THREE.Vector3();
 
@@ -803,4 +805,205 @@ export function arrowGeometry() {
     }
   }
   return mergeGeometries(parts, false);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Odysseus' bow: a recurved composite of horn and sinew (Od. 21.11-41, 393-395), braced. One
+// loft from the lower tip to the upper tip (8 sides) plus a three-ring sinew string, ~450
+// triangles; bendBow() flexes the limbs and moves the string's middle to the nock each frame.
+
+/** Bow frame metres. halfLen: grip to tip along the limb; brace: the string's z at rest; nock: on the string, level with the arrow rest; rest: where the arrow lies on the grip. */
+export const BOW = {
+  halfLen: BOW_BANDS.half,
+  brace: 0.104,
+  nock: [0, 0.034, 0.104],
+  rest: [-0.017, 0.034, -0.004],
+  flexFrom: 0.07,
+  knee: 0.45,
+  tipBend: [0.085, 0.032], // full-draw tip travel toward the archer (z) and inward (y), at the knee
+  earGain: 3.2,            // the rigid ear carries the knee's rotation on out
+  drawLen: 0.42,           // string travel that counts as a full draw (bend 1)
+};
+
+// Limb centreline (y, z) from the grip to the upper tip: reflexed limbs that bow out toward the
+// target, sweep back to the knee, and end in the stiff ears that carry the string.
+const BOW_LINE = [[0, 0], [0.07, -0.002], [0.15, -0.03], [0.26, -0.036], [0.36, -0.008], [0.44, 0.042], [0.49, 0.074], [0.555, 0.094]];
+
+function bowLineAt(s) {
+  // Piecewise Catmull-Rom over BOW_LINE by y (≈ arc length here).
+  const P = BOW_LINE;
+  let i = 0;
+  while (i < P.length - 2 && s > P[i + 1][0]) i++;
+  const p0 = P[Math.max(0, i - 1)];
+  const p1 = P[i];
+  const p2 = P[i + 1];
+  const p3 = P[Math.min(P.length - 1, i + 2)];
+  const t = clampN((s - p1[0]) / (p2[0] - p1[0] || 1), 0, 1);
+  const t2 = t * t;
+  const t3 = t2 * t;
+  const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+  return [f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])];
+}
+const clampN = (x, a, b) => (x < a ? a : x > b ? b : x);
+
+// Half width (x) and half thickness (toward the belly) of the section at s metres from the grip.
+function bowSection(s) {
+  const B = BOW_BANDS;
+  if (s < B.grip + 0.004) return [0.0175, 0.0195];
+  if (s < B.collar) return [0.0185, 0.0165];
+  if (s < B.knee) {
+    const t = (s - B.collar) / (B.knee - B.collar);
+    return [0.0195 - 0.0085 * t, 0.0125 - 0.004 * t];
+  }
+  if (s < B.kneeCollar + 0.01) return [0.0115, 0.0095];
+  const t = (s - B.kneeCollar) / (B.half - B.kneeCollar);
+  return [0.0105 - 0.0035 * t, 0.0098 - 0.0025 * t];
+}
+
+/** How far a point s metres from the grip moves at a full draw (1 at the knee, more out the ear). */
+export function bowFlex(s) {
+  const a = Math.abs(s);
+  if (a <= BOW.flexFrom) return 0;
+  if (a <= BOW.knee) {
+    const t = (a - BOW.flexFrom) / (BOW.knee - BOW.flexFrom);
+    return t * t;
+  }
+  return 1 + (a - BOW.knee) * BOW.earGain;
+}
+
+/**
+ * The bow's geometry (bow frame) and its bend data: { geometry, rest (Float32Array positions),
+ * along (signed s per vertex, NaN on the string), strT (0..1 along the string per vertex, NaN on
+ * the bow), strRest (the string's ring centres at rest), tips ([y, z] where the string is tied) }.
+ */
+export function bowGeometry() {
+  const B = BOW_BANDS;
+  const stationsS = [0, 0.03, 0.058, 0.066, 0.075, 0.084, 0.12, 0.18, 0.24, 0.3, 0.36, 0.41, 0.45, 0.47, 0.485, 0.505, 0.528, 0.545, B.half];
+  const st = [];
+  const along = [];
+  for (const sign of [-1, 1]) {
+    const list = sign < 0 ? stationsS.slice(1).reverse() : stationsS;
+    for (const s of list) {
+      const [y, z] = bowLineAt(s);
+      const [, z1] = bowLineAt(Math.min(B.half, s + 0.004));
+      const [, z0] = bowLineAt(Math.max(0, s - 0.004));
+      // The loft runs up the bow (lower tip → upper tip). Its faces point outward when
+      // ax × ay = −(the direction it runs), so with ax = +X, ay is the belly normal (toward the
+      // archer): (0, −dz, dy)/l for that direction (0, dy, dz)/l.
+      const dy = 0.008;
+      const dz = sign > 0 ? z1 - z0 : -(z1 - z0);
+      const l = Math.hypot(dy, dz);
+      const [a, b] = bowSection(s);
+      st.push({ c: [0, sign * y, z], ax: [1, 0, 0], ay: [0, -dz / l, dy / l], a, b, v: 0.5 + (sign * s) / (2 * B.half) });
+      along.push(sign * s);
+    }
+  }
+  const body = loft(st, 8, BOW_UV.body, { capStart: 1, capEnd: 1, capLen: 0.6 });
+  // Each loft ring (with caps: one extra ring each end) gets its station's s.
+  const ring = 9;
+  const n = body.attributes.position.count;
+  const sAlong = new Float32Array(n);
+  const rings = n / ring;
+  for (let r = 0; r < rings; r++) {
+    const k = clampN(r - 1, 0, along.length - 1);
+    for (let j = 0; j < ring; j++) sAlong[r * ring + j] = along[k];
+  }
+  // String: tied below the tip caps, on the belly side; three rings (lower tie, nock, upper tie).
+  const tie = bowLineAt(B.half - 0.012);
+  const tieZ = BOW.brace;
+  const tips = [tie[0], tieZ];
+  const sr = 0.0021;
+  const strSt = [
+    { c: [0, -tie[0], tieZ], ax: [1, 0, 0], ay: [0, 0, 1], a: sr, b: sr, v: 0 },
+    { c: [BOW.nock[0], BOW.nock[1], BOW.nock[2]], ax: [1, 0, 0], ay: [0, 0, 1], a: sr, b: sr, v: 0.5 },
+    { c: [0, tie[0], tieZ], ax: [1, 0, 0], ay: [0, 0, 1], a: sr, b: sr, v: 1 },
+  ];
+  const str = loft(strSt, 4, BOW_UV.string);
+  const sn = str.attributes.position.count;
+  const geometry = mergeGeometries([body, str], false);
+  body.dispose();
+  str.dispose();
+  const total = geometry.attributes.position.count;
+  const alongAll = new Float32Array(total).fill(NaN);
+  alongAll.set(sAlong, 0);
+  const strT = new Float32Array(total).fill(NaN);
+  for (let i = 0; i < sn; i++) strT[n + i] = Math.floor(i / 5) / 2;
+  geometry.attributes.position.setUsage(THREE.DynamicDrawUsage);
+  geometry.computeBoundingSphere();
+  return {
+    geometry,
+    rest: geometry.attributes.position.array.slice(),
+    along: alongAll,
+    strT,
+    strRest: [strSt[0].c, strSt[1].c, strSt[2].c],
+    tips,
+  };
+}
+
+/**
+ * Bends the bow for a draw of `bend` (0 braced … 1 full) with the string's middle at `nock`
+ * ([x, y, z], bow frame). Writes the position attribute in place; allocates nothing.
+ */
+export function bendBow(data, bend, nock) {
+  const pos = data.geometry.attributes.position;
+  const a = pos.array;
+  const r = data.rest;
+  const al = data.along;
+  const sT = data.strT;
+  const bz = BOW.tipBend[0] * bend;
+  const by = BOW.tipBend[1] * bend;
+  // The string's ties ride the bent tips.
+  const tf = bowFlex(data.tips[0]);
+  const tieDz = bz * tf;
+  const tieDy = by * Math.pow(tf, 1.5);
+  const S = data.strRest;
+  for (let i = 0, n = pos.count; i < n; i++) {
+    const k = i * 3;
+    const s = al[i];
+    if (s === s) {
+      const f = bowFlex(s);
+      a[k] = r[k];
+      a[k + 1] = r[k + 1] - (s > 0 ? 1 : -1) * by * Math.pow(f, 1.5);
+      a[k + 2] = r[k + 2] + bz * f;
+    } else {
+      const t = sT[i];
+      const ring = t === 0 ? 0 : t === 1 ? 2 : 1;
+      const c = S[ring];
+      let cx;
+      let cy;
+      let cz;
+      if (ring === 1) {
+        cx = nock[0];
+        cy = nock[1];
+        cz = nock[2];
+      } else {
+        const up = ring === 2 ? 1 : -1;
+        cx = c[0];
+        cy = c[1] - up * tieDy;
+        cz = c[2] + tieDz;
+      }
+      a[k] = cx + (r[k] - c[0]);
+      a[k + 1] = cy + (r[k + 1] - c[1]);
+      a[k + 2] = cz + (r[k + 2] - c[2]);
+    }
+  }
+  pos.needsUpdate = true;
+}
+
+/** The stone discus, a lens ~22 cm across (grip frame of the disc: axis +X, the palm's normal). */
+export const DISCUS = { r: 0.11, half: 0.024 };
+
+export function discusGeometry() {
+  const prof = [];
+  const n = 8;
+  for (let i = 0; i <= n; i++) {
+    const a = -Math.PI / 2 + (i / n) * Math.PI;
+    prof.push([Math.max(1e-5, DISCUS.r * Math.cos(a) ** 0.5), DISCUS.half * Math.sin(a)]);
+  }
+  prof[0][0] = 0;
+  prof[n][0] = 0;
+  const u = BOW_UV.stone;
+  const g = lathe(prof, 20, (r, th) => [u[0] + (u[2] - u[0]) * (0.5 + 0.5 * Math.cos(th) * r / DISCUS.r), u[1] + (u[3] - u[1]) * (0.5 + 0.5 * Math.sin(th) * r / DISCUS.r)], true);
+  g.rotateY(Math.PI / 2); // lathe axis Z → X
+  return g;
 }

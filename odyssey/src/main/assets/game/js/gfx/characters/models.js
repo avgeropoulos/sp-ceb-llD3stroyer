@@ -86,6 +86,17 @@ function buildBody(c) {
     [0.96, 0.160, 0.106, -0.01],
     [1.03, 0.151, 0.101, -0.004],
   ];
+  // a woman: wider hips, a narrow waist, a bust, narrower shoulders (spec.female); a paunch (spec.belly)
+  const fem = spec.female ? 1 : 0, belly = spec.belly || 0;
+  if (fem) {
+    hipsT[2] = [0.905, 0.162, 0.108, -0.01];
+    hipsT[3] = [0.96, 0.168, 0.11, -0.012];
+    hipsT[4] = [1.03, 0.142, 0.094, -0.006];
+  }
+  if (belly) {
+    hipsT[3] = [0.96, 0.17, 0.106 + 0.03 * belly, 0.012 * belly];
+    hipsT[4] = [1.03, 0.165, 0.101 + 0.05 * belly, 0.025 * belly];
+  }
   add(sweep(rings(sel(c, hipsT, null, [0, 2, 3, 4]), 0, 0, k), { segs: segT, uvFn: cylUv(0.83, 1.03) }), t.hips, B.pelvis, null, { boneFn: torsoBone });
   const trunkT = [
     [1.0, 0.152, 0.101, -0.004],
@@ -98,15 +109,32 @@ function buildBody(c) {
     [1.462, 0.088, 0.066, -0.02],
     [1.478, 0, 0, -0.022],
   ];
+  if (fem) {
+    trunkT[0] = [1.0, 0.142, 0.095, -0.006];
+    trunkT[1] = [1.10, 0.118, 0.084, 0.0];
+    trunkT[2] = [1.19, 0.128, 0.092, 0.006];
+    trunkT[3] = [1.275, 0.14, 0.104, 0.014];
+    trunkT[4] = [1.345, 0.146, 0.098, 0.006];
+    trunkT[5] = [1.40, 0.148, 0.09, -0.008];
+    trunkT[6] = [1.438, 0.122, 0.076, -0.014];
+  }
+  if (belly) {
+    trunkT[0] = [1.0, 0.166, 0.101 + 0.055 * belly, -0.004 + 0.028 * belly];
+    trunkT[1] = [1.10, 0.16, 0.095 + 0.05 * belly, 0.024 * belly];
+    trunkT[2] = [1.19, 0.158, 0.104 + 0.025 * belly, 0.006 + 0.012 * belly];
+  }
+  // the bust: two soft swellings either side of the front (θ ≈ ±0.45)
+  const bust = (amp) => (th) => 1 + amp * Math.exp(-(((Math.abs(th) - 0.45) / 0.42) ** 2)) * Math.max(0, Math.cos(th)) - 0.04 * Math.max(0, -Math.cos(th)) ** 2;
   const trunk = rings(sel(c, trunkT, null, [0, 1, 3, 5, 6, 8]), 0, 0, k).map((r) => {
     if (r.y > 1.15 && r.y < 1.42) r.shape = chestShape(0.07, 0.05);
+    if (fem && r.y > 1.2 && r.y < 1.36) r.shape = bust(r.y > 1.25 && r.y < 1.3 ? 0.24 : 0.12);
     if (r.y >= 1.40 && r.y < 1.45) r.shape = (th) => 1 - 0.08 * Math.max(0, Math.cos(th)) ** 2;
     return r;
   });
-  add(sweep(trunk, { segs: segT, uvFn: cylUv(1.0, 1.47) }), t.trunk, B.chest, null, { boneFn: torsoBone });
+  add(sweep(trunk, { segs: segT, uvFn: cylUv(1.0, 1.48) }), t.trunk, B.chest, null, { boneFn: torsoBone });
   // neck
   const neckT = [[1.40, 0.058, 0.062, -0.026], [1.47, 0.052, 0.058, -0.024], [1.545, 0.048, 0.054, -0.018], [1.61, 0.046, 0.05, -0.01]];
-  add(sweep(rings(sel(c, neckT, [0, 2, 3], [0, 3]), 0, 0, Math.min(k, 1.05)), { segs: S(7, 5), uvFn: cylUv(1.4, 1.61, 0, 0.25) }), t.neck || t.skin, B.neck, null, { boneFn: (p) => (p.y > 1.585 * c.s ? B.head : B.neck) });
+  add(sweep(rings(sel(c, neckT, [0, 2, 3], [0, 3]), 0, 0, Math.min(k, 1.05) * (fem ? 0.86 : 1)), { segs: S(7, 5), uvFn: cylUv(1.4, 1.61, 0, 0.25) }), t.neck || t.skin, B.neck, null, { boneFn: (p) => (p.y > 1.585 * c.s ? B.head : B.neck) });
   const limb = S(7, 5);
   // arms
   for (const side of [1, -1]) {
@@ -125,7 +153,7 @@ function buildBody(c) {
       [1.112, 0.022, 0.024],
       [1.104, 0, 0],
     ];
-    const ka = k * 1.06;
+    const ka = k * (fem ? 0.9 : 1.06);
     add(sweep(rings(sel(c, upperT, [0, 1, 2, 4, 6, 8], [0, 2, 4, 6, 8]), x0, z0, ka), { segs: limb, uvFn: cylUv(1.1, 1.48, 0, sl === 'short' ? 0.5 : 1) }), upperTile, B['upperArm' + L]);
     if (sl === 'short') {
       // the chiton's short sleeve, loose round the upper arm below the shoulder
@@ -137,11 +165,11 @@ function buildBody(c) {
     const foreT = sl === 'long'
       ? [[1.162, 0, 0], [1.148, 0.032, 0.034], [1.12, 0.043, 0.045], [1.05, 0.044, 0.043, 0.004], [0.96, 0.040, 0.040, 0.004], [0.905, 0.038, 0.040, 0.006], [0.895, 0.03, 0.032, 0.006], [0.89, 0, 0, 0.006]]
       : [[1.162, 0, 0], [1.148, 0.030, 0.032], [1.12, 0.040, 0.042], [1.055, 0.043, 0.040, 0.004, 0.003 * side], [0.98, 0.034, 0.031, 0.006], [0.905, 0.021, 0.028, 0.008], [0.88, 0.019, 0.026, 0.008], [0.872, 0, 0, 0.008]];
-    add(sweep(rings(sel(c, foreT, [0, 2, 3, 4, 5, 7], [0, 2, 4, 7]), fx, z0, k * 1.05), { segs: limb, uvFn: cylUv(0.87, 1.165, 0, sl === 'long' ? 1 : 0.5) }), foreTile, B['forearm' + L]);
+    add(sweep(rings(sel(c, foreT, [0, 2, 3, 4, 5, 7], [0, 2, 4, 7]), fx, z0, k * (fem ? 0.88 : 1.05)), { segs: limb, uvFn: cylUv(0.87, 1.165, 0, sl === 'long' ? 1 : 0.5) }), foreTile, B['forearm' + L]);
     // fist
     const hx = U['hand' + L][0];
     const fistT = [[0.888, 0, 0, 0.008], [0.882, 0.019, 0.026, 0.008], [0.862, 0.024, 0.040, 0.014], [0.835, 0.027, 0.046, 0.018], [0.806, 0.026, 0.044, 0.016], [0.787, 0.019, 0.034, 0.012], [0.781, 0, 0, 0.012]];
-    add(sweep(rings(sel(c, fistT, [0, 2, 3, 4, 6], [0, 2, 4, 6]), hx - 0.002 * side, z0, Math.min(k, 1.06)), { segs: S(6, 5), uvFn: cylUv(0.78, 0.89, 0, 0.3) }), t.hand || t.skin, B['hand' + L]);
+    add(sweep(rings(sel(c, fistT, [0, 2, 3, 4, 6], [0, 2, 4, 6]), hx - 0.002 * side, z0, Math.min(k, 1.06) * (fem ? 0.86 : 1)), { segs: S(6, 5), uvFn: cylUv(0.78, 0.89, 0, 0.3) }), t.hand || t.skin, B['hand' + L]);
     // thumb across the front of the fist
     if (!c.lo) {
       const th = tube([[hx + 0.012 * side, 0.856, z0 + 0.05], [hx - 0.010 * side, 0.826, z0 + 0.06]], [0.0115, 0.0095], { segs: 4, capEnd: true });
@@ -176,11 +204,11 @@ function buildBody(c) {
       [0.092, 0.027, 0.030, 0.0],
       [0.078, 0, 0, 0.0],
     ];
-    if (spec.greaves) {
-      // knee, the bronze greave (open at the top, sprung round the calf), the ankle
+    if (spec.greaves || spec.gaiters) {
+      // knee, the bronze greave (open at the top, sprung round the calf) or leather gaiters, the ankle
       add(sweep(rings([[0.525, 0, 0, 0.004], [0.505, 0.05, 0.053, 0.006], [0.468, 0, 0, 0.008]], x0, 0, k), { segs: S(7, 5), uvFn: cylUv(0.46, 0.53, 0, 0.4) }), t.skin, B['shin' + L]);
       const grT = [[0.505, 0.052, 0.056, 0.012], [0.47, 0.058, 0.064, 0.010], [0.405, 0.06, 0.068, -0.010], [0.32, 0.054, 0.059, -0.013], [0.22, 0.042, 0.044, -0.006], [0.13, 0.035, 0.038, -0.002], [0.112, 0, 0, 0]];
-      add(sweep(rings(sel(c, grT, null, [0, 2, 4, 6]), x0, 0, k), { segs: S(8, 6), uvFn: cylUv(0.11, 0.52) }), 'greave', B['shin' + L]);
+      add(sweep(rings(sel(c, grT, null, [0, 2, 4, 6]), x0, 0, k), { segs: S(8, 6), uvFn: cylUv(0.11, 0.52) }), spec.gaiters || 'greave', B['shin' + L]);
       add(sweep(rings(sel(c, [[0.125, 0.028, 0.031, -0.002], [0.092, 0.027, 0.030, 0.0], [0.078, 0, 0, 0.0]], null, [0, 2]), x0, 0, k), { segs: S(7, 5), uvFn: cylUv(0.07, 0.13, 0, 0.4) }), t.skin, B['shin' + L]);
     } else {
       const sk = spec.trousers ? k * 1.14 : k;
@@ -292,10 +320,65 @@ export function buildHead(c, o) {
     const bs = b === 'greek' || b === 'short' ? S(8, 6) : S(10, 7);
     add(sweep(br, { segs: bs, uvFn: (u, v, t, i, pt) => [0.5 + t / (2 * PI), 0.5 + pt[1] * 1.6] }), tile, B.head, M);
   }
+  const hairTile = o.hairTile || 'hair';
+  if (o.hair === 'curly' || o.hair === 'female' || o.hair === 'cap') {
+    // a mass of hair over the skull, open over the face below the hairline; curly: lumpy
+    const curly = o.hair === 'curly';
+    const fem = o.hair === 'female';
+    const lump = (y) => (t) => 1 + (curly ? 0.05 * Math.sin(t * 7 + y * 90) * Math.sin(t * 3.0 + 1.3) : 0);
+    const capT = [
+      [0.186, 0, 0, -0.012],
+      [0.172, 0.05, 0.062, -0.012],
+      [0.148, 0.07, 0.09, -0.01],
+      [0.112, 0.082, 0.106, -0.008],
+      [0.074, 0.085, 0.11, -0.006],
+      [0.035, 0.083, 0.108, -0.006],
+      [-0.01, 0.078, 0.102, -0.008],
+      [-0.05, 0.07, 0.092, -0.014],
+    ];
+    const R = sel(c, capT, null, [0, 2, 3, 4, 6, 7]).map(([y, rx, rz, z]) => ({ y, rx: rx * (curly ? 1.03 : 1), rz: rz * (curly ? 1.03 : 1), z, shape: lump(y) }));
+    // the face opening: below the hairline in front (a woman's hair also covers the ears)
+    const open = (y, t) => {
+      const a = Math.abs(t);
+      if (fem) return y < 0.1 && a < (y < 0.04 ? 1.25 : 0.95);
+      return (y < 0.105 && a < 1.15) || (y < 0.06 && a < 1.75);
+    };
+    const th = c.lo ? null : [-PI, -2.4, -1.8, -1.3, -0.95, -0.5, 0, 0.5, 0.95, 1.3, 1.8, 2.4, PI];
+    const thetas = th || [-PI, -2.1, -1.2, -0.6, 0, 0.6, 1.2, 2.1, PI];
+    const skip = (i, j) => {
+      const mid = (thetas[j] + thetas[j + 1]) / 2;
+      return open((R[i].y + R[i + 1].y) / 2, mid);
+    };
+    add(sweep(R, { thetas, skip, uvFn: (u, v, t, i, pt) => [0.5 + t / (2 * PI), (pt[1] + 0.06) / 0.25] }), hairTile, B.head, M);
+    if (fem) {
+      // long hair down the back and a braid to the middle of the back
+      const locks = slab(
+        (u, v, out) => {
+          const a = PI + (u - 0.5) * 2.2;
+          const w = 1 - v;
+          out[0] = Math.sin(a) * (0.084 + w * 0.03);
+          out[1] = 0.06 - w * 0.25;
+          out[2] = Math.cos(a) * (0.1 + w * 0.012) - 0.02 - w * 0.03;
+        },
+        S(5, 3), S(3, 2), 0.012, { flip: true, noEdges: true },
+      );
+      add(locks, hairTile, B.neck, M, { boneFn: (p) => (p.y > (hp[1] - 0.03) * c.s ? B.head : B.neck) });
+      if (o.braid !== false) {
+        const pts = [], rad = [];
+        const n = c.lo ? 4 : 9;
+        for (let i = 0; i <= n; i++) {
+          const f = i / n;
+          pts.push([0, -0.16 - f * 0.34, -0.12 - 0.02 * Math.sin(f * PI)]);
+          rad.push([(i % 2 ? 0.017 : 0.023) * (1 - 0.35 * f), (i % 2 ? 0.014 : 0.02) * (1 - 0.35 * f)]);
+        }
+        add(tube(pts, rad, { segs: S(5, 4), capStart: true, capEnd: true }), hairTile, B.chest, M);
+      }
+    }
+  }
   if (o.hair === 'bun' && !c.lo) {
     // knot of curls at the nape
     const bun = sweep(rings([[-0.055, 0, 0], [-0.04, 0.05, 0.03], [0.0, 0.06, 0.035], [0.035, 0, 0]], 0, 0), { segs: 6 });
-    add(bun, 'hair', B.head, mat([hp[0], hp[1], hp[2] - 0.088]));
+    add(bun, hairTile, B.head, mat([hp[0], hp[1], hp[2] - 0.088]));
   } else if (o.hair === 'long') {
     // Spartan locks falling from under the helmet onto the back
     const locks = slab(
@@ -309,7 +392,7 @@ export function buildHead(c, o) {
       },
       S(4, 2), S(2, 1), 0.015, { flip: true, noEdges: true },
     );
-    add(locks, 'hair', B.neck, M, { boneFn: (p) => (p.y > hp[1] * c.s - 0.005 ? B.head : B.neck) });
+    add(locks, hairTile, B.neck, M, { boneFn: (p) => (p.y > hp[1] * c.s - 0.005 ? B.head : B.neck) });
   }
 }
 

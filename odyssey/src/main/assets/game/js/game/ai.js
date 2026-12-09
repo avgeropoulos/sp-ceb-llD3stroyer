@@ -24,6 +24,8 @@ const BLAZONS = ['blazonGorgon', 'blazonBoar', 'blazonScorpion', 'blazonClub', '
 const HEIGHTS = {
   spartan: 1.8, levy: 1.74, sparabara: 1.76, immortal: 1.82, archer: 1.72, captain: 1.95, dummy: 1.75, helot: 1.68,
   cicone: 1.76, chieftain: 1.95, cyclops: 3.6, giant: 2.9, shade: 1.8, suitor: 1.78, lord: 1.88,
+  telemachus: 1.76, herdsman: 1.74, laertes: 1.7, circe: 1.7, hermes: 1.8, athena: 1.9, tiresias: 1.78,
+  lotophage: 1.74, irus: 1.92, phaeacian: 1.78, kinsman: 1.8, eupeithes: 1.84, scyllaHead: 1.2,
 };
 const DEG = Math.PI / 180;
 
@@ -442,8 +444,9 @@ export function createAI(ctx) {
 
   /** Spawns a Spartan into the line slot at world x. opts: { name, blazon, walkIn } */
   function spawnAlly(x, opts = {}) {
-    const stats = ENEMIES.spartan || STATS_FALLBACK;
-    const a = new Actor('spartan', 'greek', 'ally');
+    const kind = opts.kind || 'spartan';
+    const stats = ENEMIES[kind] || ENEMIES.spartan || STATS_FALLBACK;
+    const a = new Actor(kind, 'greek', 'ally');
     a.stats = stats;
     a.name = opts.name || '';
     a.hp = a.maxHp = stats.hp || 150;
@@ -1893,7 +1896,7 @@ export function createAI(ctx) {
       playerAlive = false;
     }
     const w = ctx.waves;
-    const d = w && w.day ? w.day : 1;
+    const d = w && w.tier ? w.tier : w && w.day ? w.day : 1;
     day = d >= 3 ? 3 : d <= 1 ? 1 : 2;
   }
 

@@ -34,6 +34,11 @@ export const PRESETS = {
   // The Odyssey, Book 11: the edge of the world by the stream of Ocean, "shrouded in mist and
   // cloud; never does the shining sun look down on them" (11.15-16). A dim, blood-red murk.
   underworld: { elev: 1.2, az: [0.42, -0.91], turbidity: 8, rayleigh: 4.2, mie: 0.006, mieG: 0.9, exposure: 0.85, fog: 0.0036, sun: 0.8, hemi: 0.7, env: 0.8, clouds: 0.4, cloudDensity: 0.75, haze: 1, tint: [0.85, 0.42, 0.48] },
+  // Interiors (STORY.md: the Cyclops' cave, the megaron). The sky is hidden and the sets' two
+  // firelights carry the scene: only a dim, warm ambient here (tint warms the hemisphere light),
+  // almost no sun, and the exposure raised so firelight reads.
+  cave: { elev: 40, az: [0.3, 0.9], turbidity: 6, rayleigh: 1.5, mie: 0.005, mieG: 0.8, exposure: 1.55, fog: 0.0004, sun: 0.0, hemi: 0.1, env: 0.1, clouds: 0, cloudDensity: 0.4, haze: 0.4, tint: [1.4, 1.1, 0.85] },
+  hall: { elev: 50, az: [0.4, 0.8], turbidity: 5, rayleigh: 1.4, mie: 0.0045, mieG: 0.8, exposure: 1.45, fog: 0.0003, sun: 0.0, hemi: 0.22, env: 0.16, clouds: 0, cloudDensity: 0.4, haze: 0.4, tint: [1.5, 1.1, 0.8] },
 };
 
 // Constants of three's Sky shader.

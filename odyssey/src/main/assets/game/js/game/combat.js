@@ -2,6 +2,12 @@
  * Combat (DESIGN.md §7, §11 game/combat.js): resolves player and actor strikes, blocking,
  * thrown spears and aimed arrows (segment-vs-capsule flight), volleys and bleeds.
  * Emits hit, kill, block, spearThrown, spearImpact, arrowHit and volley.
+ *
+ * The Odyssey's player weapons: the bow's arrows (kind 'playerArrow', shootPlayerArrow) fly from
+ * the eye, hit 'persian' actors (×1.6 on the head, critical), stick in bodies, the ground and
+ * colliders, and emit playerArrow { phase: 'loosed' | 'end' }; the stone discus (throwDiscus)
+ * hits no one, lands, skids to a stop and emits discus { phase: 'thrown' | 'landed' | 'rest' }.
+ * Player damage reads ctx.player.gear (swordMul, bowMul, bowPierce).
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
@@ -13,7 +19,9 @@ import { createArrowStreaks, STREAK_STRIDE } from '../gfx/fx/streaks.js';
 
 const G = 9.81;
 const SEA_X = 8.6;
-const WATER_Y = -2.95;
+const WATER_Y = -2.95; // the water surface + 0.05 when the world names none (ctx.world.waterLevel)
+const MAX_DISCS = 6; // discs left lying where they stopped (the marks of the games)
+const DISCUS_R = 0.11;
 const PLAYER_RADIUS = 0.32;
 const PLAYER_HEIGHT = 1.8;
 const BLOCK_HALF_ANGLE = 1.31;
@@ -244,6 +252,14 @@ export function createCombat(ctx) {
   const groundY = (x, z) => (ctx.world && ctx.world.groundHeight ? ctx.world.groundHeight(x, z) : 0);
   const gnow = () => ctx.time.gnow;
   const rng = () => ctx.rng;
+  // The water surface (+0.05, as WATER_Y): the world's waterLevel where it has one.
+  const waterY = () => {
+    const w = ctx.world && ctx.world.waterLevel;
+    return Number.isFinite(w) ? w + 0.05 : WATER_Y;
+  };
+  const NO_GEAR = Object.freeze({ swordMul: 1, bowMul: 1, bowPierce: false, armor: 0, maxHpBonus: 0 });
+  const gearOf = () => (ctx.player && ctx.player.gear) || NO_GEAR;
+  const gearMul = (v) => (Number.isFinite(v) && v > 0 ? v : 1);
 
   // ---- props --------------------------------------------------------------------------------
 
@@ -446,7 +462,17 @@ export function createCombat(ctx) {
     let stagger = 0;
     let knockdown = false;
     const S = WEAPONS.shield;
-    if (kind === 'slash') {
+    if (weapon === 'fists' && (kind === 'slash' || kind === 'thrust')) {
+      // Boxing: a hook (slash) or a jab (thrust), short and light; a counter floors him.
+      const F = WEAPONS.fists;
+      reach = F.reach;
+      halfAngle = kind === 'slash' ? F.hookHalfAngle : F.jabHalfAngle;
+      base = kind === 'slash' ? F.hookDamage : F.jabDamage;
+      if (crit) {
+        knockdown = true;
+        stagger = 1.2;
+      }
+    } else if (kind === 'slash') {
       const W = weapon === 'spear' ? WEAPONS.spear : WEAPONS.sword;
       const prof = slashProfile(attack.dir);
       reach = W.reach;
@@ -470,6 +496,8 @@ export function createCombat(ctx) {
     } else {
       return hitsOut;
     }
+    // The bronze sword of Euryalus (Od. 8.403-405): gear.swordMul.
+    if (weapon === 'sword' && kind !== 'bash') base *= gearMul(gearOf().swordMul);
     if (combo && combo.breakGuard) ignoreGuard = true;
     if (combo && combo.knockback) {
       knockback = combo.knockback;
@@ -651,7 +679,9 @@ export function createCombat(ctx) {
     const gy = groundY(pl.pos.x, pl.pos.z);
     const sy = Math.sin(pl.yaw);
     const cy = Math.cos(pl.yaw);
-    if (frontal && pl.shieldRaise >= 0.4) {
+    // Only the aspis stops an arrow (a boxer's raised fists, or a bow, do not).
+    const aspis = pl.guardKind === undefined || pl.guardKind === 'aspis';
+    if (frontal && aspis && pl.shieldRaise >= 0.4) {
       const point = new THREE.Vector3(pl.pos.x - sy * 0.45, gy + 1.35, pl.pos.z - cy * 0.45);
       ev.emit('arrowHit', { target: 'shield', point });
       return 'shield';
@@ -700,8 +730,30 @@ export function createCombat(ctx) {
 
   // ---- projectiles --------------------------------------------------------------------------
 
+  // The world discus: a lens of grey stone (lathe), shared geometry and material.
+  let discGeo = null;
+  let discMat = null;
+  function makeDisc() {
+    if (!discGeo) {
+      const prof = [];
+      for (let i = 0; i <= 6; i++) {
+        const a = -Math.PI / 2 + (i / 6) * Math.PI;
+        const r = DISCUS_R * Math.cos(a) ** 0.55;
+        prof.push(new THREE.Vector2(Math.max(r, 1e-4), 0.024 * Math.sin(a)));
+      }
+      discGeo = new THREE.LatheGeometry(prof, 18);
+      discMat = new THREE.MeshStandardMaterial({ color: 0x8d877c, roughness: 0.92, metalness: 0, flatShading: true });
+    }
+    const m = new THREE.Mesh(discGeo, discMat);
+    m.name = 'prop:discus';
+    m.castShadow = true;
+    return m;
+  }
+
   function spawnProjectile(kind, origin, velocity, opts) {
-    const mesh = makeProp(kind === 'spear' ? 'dory' : 'arrow');
+    const disc = kind === 'discus';
+    const prop = kind === 'spear' ? 'dory' : 'arrow';
+    const mesh = disc ? makeDisc() : makeProp(prop);
     const p = {
       kind,
       mesh,
@@ -718,15 +770,49 @@ export function createCombat(ctx) {
       age: 0,
       impactPoint: null,
       shooter: opts.shooter || null,
-      tip: propInfo[kind === 'spear' ? 'dory' : 'arrow'].tip,
+      tip: disc ? 0 : propInfo[prop].tip,
+      g: Number.isFinite(opts.g) ? opts.g : G,
+      origin: new THREE.Vector3(vx(origin), vy(origin), vz(origin)),
       tipPrev: new THREE.Vector3(vx(origin), vy(origin), vz(origin)), // the first sweep starts at the hand
       water: false,
       sinkT: 0,
     };
     mesh.position.copy(p.pos);
-    orient(mesh, p.vel.x, p.vel.y, p.vel.z);
+    if (!disc) orient(mesh, p.vel.x, p.vel.y, p.vel.z);
     if (scene) scene.add(mesh);
     flying.push(p);
+    return p;
+  }
+
+  const bowSpeed = (power) => {
+    const B = WEAPONS.bow;
+    const k = (power - B.quickPower) / (1 - B.quickPower);
+    return Math.max(B.minSpeed, B.speed[0] + (B.speed[1] - B.speed[0]) * k);
+  };
+
+  /**
+   * The player looses an arrow from `origin` along the unit `dir` (Vector3s). `speed` defaults to
+   * the bow's for `power` (≈35 m/s quick, 55 full). Emits playerArrow { phase: 'loosed' }.
+   */
+  function shootPlayerArrow({ origin, dir, power = 1, speed, src = 'test' } = {}) {
+    if (!origin || !dir) return null;
+    const pw = clamp(Number.isFinite(power) ? power : 1, 0, 1);
+    const sp = Number.isFinite(speed) && speed > 0 ? speed : bowSpeed(pw);
+    const d = new THREE.Vector3(vx(dir), vy(dir), vz(dir));
+    if (d.lengthSq() < 1e-12) return null;
+    d.normalize();
+    const p = spawnProjectile('playerArrow', origin, d.clone().multiplyScalar(sp), { byPlayer: true, power: pw, src, g: G * WEAPONS.bow.gravity });
+    ev.emit('playerArrow', { phase: 'loosed', origin: p.origin.clone(), dir: d, speed: sp, power: pw, projectile: p });
+    return p;
+  }
+
+  /** The player hurls the stone discus (it hits no one). Emits discus { phase: 'thrown' }. */
+  function throwDiscus({ origin, velocity, power = 0.6, src = 'test' } = {}) {
+    if (!origin || !velocity) return null;
+    const p = spawnProjectile('discus', origin, velocity, { byPlayer: true, power, src });
+    p.landed = false;
+    p.distance = 0;
+    ev.emit('discus', { phase: 'thrown', origin: p.origin.clone(), power: p.power, projectile: p });
     return p;
   }
 
@@ -783,8 +869,9 @@ export function createCombat(ctx) {
     const actors = ctx.actors || [];
     for (let i = 0; i < actors.length; i++) {
       const a = actors[i];
+      if (p.kind === 'discus') break; // the discus hits no one
       if (!a || !a.alive || !a.pos || a === p.shooter || a.role === 'helot') continue;
-      if (p.kind === 'spear' ? a.team !== 'persian' : a.team !== 'greek') continue;
+      if (p.kind === 'spear' || p.kind === 'playerArrow' ? a.team !== 'persian' : a.team !== 'greek') continue;
       if (p.hits.indexOf(a) >= 0) continue;
       const r = a.radius || 0.32;
       const h = a.height || 1.75;
@@ -876,7 +963,8 @@ export function createCombat(ctx) {
   function stickInGround(p, point, nx, ny, nz) {
     p.alive = false;
     p.impactPoint = point.clone();
-    const water = point.y <= WATER_Y + 0.05 && groundY(point.x, point.z) <= WATER_Y;
+    const wy = waterY();
+    const water = point.y <= wy + 0.05 && groundY(point.x, point.z) <= wy;
     if (water) {
       p.water = true;
       p.sinkT = 0;
@@ -884,6 +972,7 @@ export function createCombat(ctx) {
       if (ctx.fx && ctx.fx.splash) ctx.fx.splash(p.impactPoint);
       if (p.kind === 'spear') ev.emit('spearImpact', { projectile: p, target: null, point: p.impactPoint, normal: new THREE.Vector3(0, 1, 0), water: true });
       else ev.emit('arrowHit', { target: null, point: p.impactPoint });
+      if (p.kind === 'playerArrow') ev.emit('playerArrow', { phase: 'end', point: p.impactPoint, target: null, water: true, projectile: p });
       return;
     }
     p.stuck = true;
@@ -896,6 +985,7 @@ export function createCombat(ctx) {
       stuckArrows.push(p);
       retire(stuckArrows, MAX_STUCK_ARROWS);
       ev.emit('arrowHit', { target: null, point: p.impactPoint });
+      if (p.kind === 'playerArrow') ev.emit('playerArrow', { phase: 'end', point: p.impactPoint, target: null, projectile: p });
     }
   }
 
@@ -959,6 +1049,153 @@ export function createCombat(ctx) {
     ev.emit('spearImpact', { projectile: p, target: final, point: finalPoint, normal: n, water: false });
   }
 
+  // One player arrow into an actor: 42·power (×bowMul; ×1.6 and critical on the head). A full
+  // draw goes through a raised guard. Returns the takeHit result.
+  function playerArrowHits(p, actor, point) {
+    const B = WEAPONS.bow;
+    const l = Math.sqrt(p.vel.x * p.vel.x + p.vel.z * p.vel.z) || 1;
+    const head = point.y > actor.pos.y + (actor.height || 1.75) - 0.3;
+    const dmg = B.arrowDamage * p.power * gearMul(gearOf().bowMul) * (head ? B.headMul : 1);
+    const hit = makeHit('arrow', dmg, p.vel.x / l, p.vel.z / l, p.power, true, 'player', point);
+    hit.critical = head;
+    hit.ignoreGuard = p.power >= B.guardPower;
+    hit.stagger = p.power >= B.guardPower ? 0.35 : 0;
+    p.hits.push(actor);
+    ev.emit('arrowHit', { target: actor, point, byPlayer: true });
+    return deliver(actor, hit, null, false);
+  }
+
+  // A player arrow strikes an actor; with gear.bowPierce a hard shot (≥ piercePower) goes through
+  // into a second foe up to pierceReach behind (as the spear skewers). It sticks in the last one.
+  function resolvePlayerArrowOnActor(p, actor, point) {
+    const B = WEAPONS.bow;
+    let res = playerArrowHits(p, actor, point);
+    let final = actor;
+    let finalPoint = point;
+    if (gearOf().bowPierce && p.power >= B.piercePower && !(res && res.guarded)) {
+      const sp = p.vel.length() || 1;
+      tmp2.copy(p.vel).multiplyScalar(B.pierceReach / sp).add(point);
+      let best = null;
+      let bestT = 2;
+      const actors = ctx.actors || [];
+      for (let i = 0; i < actors.length; i++) {
+        const a = actors[i];
+        if (!a || !a.alive || a.team !== 'persian' || p.hits.indexOf(a) >= 0) continue;
+        const r = a.radius || 0.32;
+        capA.set(a.pos.x, a.pos.y + r, a.pos.z);
+        capB.set(a.pos.x, a.pos.y + Math.max((a.height || 1.75) - r, r + 0.01), a.pos.z);
+        const t = segmentCapsule(point, tmp2, capA, capB, r);
+        if (t >= 0 && t < bestT) {
+          bestT = t;
+          best = a;
+        }
+      }
+      if (best) {
+        finalPoint = new THREE.Vector3().lerpVectors(point, tmp2, bestT);
+        res = playerArrowHits(p, best, finalPoint);
+        final = best;
+      }
+    }
+    p.alive = false;
+    p.stuck = true;
+    p.target = final;
+    p.impactPoint = finalPoint;
+    placeEmbedded(p, finalPoint, ARROW_EMBED + 0.04);
+    const socket = res && res.guarded ? 'leftHand' : socketFor(final, finalPoint);
+    if (!attachTo(final, p.mesh, socket)) {
+      // No visual to carry it: leave it where it struck.
+    }
+    stuckArrows.push(p);
+    retire(stuckArrows, MAX_STUCK_ARROWS);
+    ev.emit('playerArrow', { phase: 'end', point: finalPoint, target: final, guarded: !!(res && res.guarded), projectile: p });
+  }
+
+  // The discus touches down: the mark (discus 'landed', distance from the throw origin on the
+  // ground), then it skids on along the ground and stops (discus 'rest').
+  const discs = [];
+  const rolling = [];
+  function landDiscus(p, point) {
+    p.alive = false;
+    p.landed = true;
+    p.impactPoint = point.clone();
+    p.distance = Math.hypot(point.x - p.origin.x, point.z - p.origin.z);
+    const wy = waterY();
+    if (point.y <= wy + 0.05 && groundY(point.x, point.z) <= wy) {
+      p.water = true;
+      p.sinkT = 0;
+      sinking.push(p);
+      if (ctx.fx && ctx.fx.splash) ctx.fx.splash(p.impactPoint);
+    } else {
+      const D = WEAPONS.discus;
+      p.pos.copy(point);
+      p.vel.y = 0;
+      p.vel.x *= D.skidKeep;
+      p.vel.z *= D.skidKeep;
+      rolling.push(p);
+      if (ctx.fx && ctx.fx.dust) {
+        try {
+          ctx.fx.dust(p.impactPoint, 0.5);
+        } catch (err) {
+          // dust is a nicety
+        }
+      }
+    }
+    ev.emit('discus', { phase: 'landed', point: p.impactPoint, distance: p.distance, water: !!p.water, projectile: p });
+    if (p.water) ev.emit('discus', { phase: 'rest', point: p.impactPoint, distance: p.distance, water: true, projectile: p });
+  }
+
+  function stepDiscs(dt) {
+    const f = WEAPONS.discus.friction;
+    for (let i = rolling.length - 1; i >= 0; i--) {
+      const p = rolling[i];
+      const v = Math.hypot(p.vel.x, p.vel.z);
+      const nv = Math.max(0, v - f * dt);
+      const s = v > 1e-6 ? nv / v : 0;
+      p.pos.x += p.vel.x * dt * (1 + s) * 0.5;
+      p.pos.z += p.vel.z * dt * (1 + s) * 0.5;
+      p.vel.x *= s;
+      p.vel.z *= s;
+      const cols = ctx.world && ctx.world.colliders;
+      if (cols) pushOutOfColliders(p.pos);
+      p.pos.y = groundY(p.pos.x, p.pos.z) + 0.024;
+      p.mesh.position.copy(p.pos);
+      p.mesh.rotation.set(0, p.mesh.rotation.y + nv * dt * 3, 0);
+      if (nv <= 1e-3) {
+        rolling.splice(i, 1);
+        discs.push(p);
+        while (discs.length > MAX_DISCS) {
+          const old = discs.shift();
+          old.mesh.removeFromParent();
+        }
+        const rest = p.pos.clone();
+        ev.emit('discus', { phase: 'rest', point: rest, distance: Math.hypot(rest.x - p.origin.x, rest.z - p.origin.z), projectile: p });
+      }
+    }
+  }
+
+  // Keeps a skidding discus out of collider boxes (the hall's walls, the stands).
+  function pushOutOfColliders(pos) {
+    const cols = ctx.world.colliders;
+    for (let i = 0; i < cols.length; i++) {
+      const c = cols[i];
+      if (c.type !== 'box') continue;
+      const x0 = vx(c.min);
+      const x1 = vx(c.max);
+      const z0 = vz(c.min);
+      const z1 = vz(c.max);
+      if (pos.x <= x0 || pos.x >= x1 || pos.z <= z0 || pos.z >= z1 || pos.y > vy(c.max) || pos.y < vy(c.min) - 0.5) continue;
+      const dx0 = pos.x - x0;
+      const dx1 = x1 - pos.x;
+      const dz0 = pos.z - z0;
+      const dz1 = z1 - pos.z;
+      const m = Math.min(dx0, dx1, dz0, dz1);
+      if (m === dx0) pos.x = x0;
+      else if (m === dx1) pos.x = x1;
+      else if (m === dz0) pos.z = z0;
+      else pos.z = z1;
+    }
+  }
+
   function resolveArrow(p, c, point) {
     p.alive = false;
     p.impactPoint = point;
@@ -979,9 +1216,9 @@ export function createCombat(ctx) {
       p.prevPos.copy(p.pos);
       // Exact constant-gravity step, so flights match ballisticPitch.
       p.pos.x += p.vel.x * dt;
-      p.pos.y += p.vel.y * dt - 0.5 * G * dt * dt;
+      p.pos.y += p.vel.y * dt - 0.5 * p.g * dt * dt;
       p.pos.z += p.vel.z * dt;
-      p.vel.y -= G * dt;
+      p.vel.y -= p.g * dt;
       const sp = p.vel.length() || 1;
       tipNow.set(p.pos.x + (p.vel.x / sp) * p.tip, p.pos.y + (p.vel.y / sp) * p.tip, p.pos.z + (p.vel.z / sp) * p.tip);
       const c = dt > 0 ? findContact(p) : null;
@@ -990,6 +1227,11 @@ export function createCombat(ctx) {
         flying.splice(i, 1);
         if (p.kind === 'spear') {
           if (c.kind === 'actor') resolveSpearOnActor(p, c.actor, point);
+          else stickInGround(p, point, c.nx, c.ny, c.nz);
+        } else if (p.kind === 'discus') {
+          landDiscus(p, point);
+        } else if (p.kind === 'playerArrow') {
+          if (c.kind === 'actor') resolvePlayerArrowOnActor(p, c.actor, point);
           else stickInGround(p, point, c.nx, c.ny, c.nz);
         } else if (c.kind === 'actor' || c.kind === 'player') {
           resolveArrow(p, c, point);
@@ -1000,13 +1242,17 @@ export function createCombat(ctx) {
       }
       p.tipPrev.copy(tipNow);
       p.mesh.position.copy(p.pos);
-      orient(p.mesh, p.vel.x, p.vel.y, p.vel.z);
+      if (p.kind === 'discus') p.mesh.rotation.set(0.18, p.age * 25, 0, 'YXZ'); // spinning, nearly flat
+      else orient(p.mesh, p.vel.x, p.vel.y, p.vel.z);
       if (p.age > 10 || p.pos.y < -20) {
         p.alive = false;
         p.mesh.removeFromParent();
         flying.splice(i, 1);
+        if (p.kind === 'playerArrow') ev.emit('playerArrow', { phase: 'end', point: p.pos.clone(), target: null, lost: true, projectile: p });
+        if (p.kind === 'discus') ev.emit('discus', { phase: 'landed', point: p.pos.clone(), distance: 0, lost: true, projectile: p });
       }
     }
+    stepDiscs(dt);
     for (let i = sinking.length - 1; i >= 0; i--) {
       const p = sinking[i];
       p.sinkT += dt;
@@ -1166,7 +1412,7 @@ export function createCombat(ctx) {
         const x = fl.px[s] + fl.vx[s] * T;
         const y = fl.py[s] + fl.vy[s] * T - 0.5 * VOLLEY_G * T * T;
         const z = fl.pz[s] + fl.vz[s] * T;
-        if (y > WATER_Y + 0.1) landGroundArrow(x, y, z, fl.vx[s], fl.vy[s] - VOLLEY_G * T, fl.vz[s]);
+        if (y > waterY() + 0.1) landGroundArrow(x, y, z, fl.vx[s], fl.vy[s] - VOLLEY_G * T, fl.vz[s]);
         continue;
       }
       high = s + 1;
@@ -1355,7 +1601,7 @@ export function createCombat(ctx) {
 
   /** Removes every projectile, stuck spear and arrow, volley and bleed. */
   function reset() {
-    for (const list of [flying, sinking, stuckSpears, stuckArrows]) {
+    for (const list of [flying, sinking, stuckSpears, stuckArrows, rolling, discs]) {
       for (const p of list) if (p.mesh) p.mesh.removeFromParent();
       list.length = 0;
     }
@@ -1411,6 +1657,8 @@ export function createCombat(ctx) {
     actorStrike,
     throwSpear,
     shootArrow,
+    shootPlayerArrow,
+    throwDiscus,
     volley,
     hostilesInSector,
     reset,

@@ -844,3 +844,116 @@ export function paintArrowAtlas(size = 128, seed = 41) {
   });
   return P.bake(1.2);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Odysseus' horn bow (Od. 21.393-395: he turned it about to see whether worms had eaten the horn)
+// and the stone discus. body: u around the limb section (u < 0.5 the belly, toward the archer,
+// is horn; the back is lacquered sinew), v from the lower tip (0) to the upper tip (1); the grip
+// binding, gold collars and the gold tip caps are painted along v (BOW_BANDS, in metres from the
+// grip, over the half length BOW_BANDS.half). string: twisted sinew. stone: the discus.
+
+export const BOW_UV = {
+  body: [0, 0, 0.75, 1],
+  string: [0.75, 0, 0.875, 0.5],
+  stone: [0.75, 0.5, 1, 1],
+};
+export const BOW_BANDS = { half: 0.555, grip: 0.062, collar: 0.08, knee: 0.465, kneeCollar: 0.478, tip: 0.528 };
+
+const HORN = [0.13, 0.095, 0.075];
+const HORN_LIGHT = [0.42, 0.3, 0.17];
+const SINEW = [0.5, 0.29, 0.15]; // red-brown lacquer over the sinew
+const GOLD = [0.95, 0.74, 0.36];
+const GOLD_DARK = [0.55, 0.38, 0.16];
+
+export function paintBowAtlas(size = 128, seed = 53) {
+  const P = new Paint(size, size * 4, seed);
+  const N = P.noise;
+  const B = BOW_BANDS;
+  const R = {
+    body: P.region(...BOW_UV.body, true, 1.0),
+    string: P.region(...BOW_UV.string, true, 1.4),
+    stone: P.region(...BOW_UV.stone, false, 1.2),
+  };
+  const gold = (i, u, v, n) => {
+    const t = 0.5 + 0.35 * n;
+    P.setAlb(i, lerp(GOLD[0], GOLD_DARK[0], t * 0.6), lerp(GOLD[1], GOLD_DARK[1], t * 0.6), lerp(GOLD[2], GOLD_DARK[2], t * 0.6));
+    P.rough[i] = 0.26 + 0.12 * n;
+    P.metal[i] = 1;
+  };
+  P.each(R.body, (i, u, v) => {
+    const s = Math.abs(v - 0.5) * 2 * B.half; // metres from the grip
+    const n1 = N.pfbm2(u * 3, v * 24, 3, 24, 4);
+    const n2 = N.pnoise2(u * 6, v * 300, 6, 300);
+    if (s < B.grip) {
+      // The grip, bound with a dark leather thong (helical), worn by the hand.
+      const ph = v * 140 + u * 2;
+      const f = ph - Math.floor(ph);
+      const dome = Math.sqrt(Math.max(0, f * (1 - f))) * 2;
+      const sh = 0.55 + 0.45 * dome;
+      P.setAlb(i, (0.24 + 0.04 * n1) * sh, (0.13 + 0.03 * n1) * sh, (0.08 + 0.02 * n1) * sh);
+      P.hgt[i] = 2 * dome;
+      P.rough[i] = 0.7 - 0.2 * dome * dome;
+      P.metal[i] = 0;
+      return;
+    }
+    if (s < B.collar || (s > B.knee && s < B.kneeCollar) || s > B.tip) {
+      // Gold: the collars at the grip and the knees, and the caps on the tips (with the nock groove).
+      gold(i, u, v, n1);
+      const ridge = s < B.collar ? Math.sin(((s - B.grip) / (B.collar - B.grip)) * Math.PI * 3) : s > B.tip ? 0 : 0.5;
+      P.hgt[i] = 0.5 * ridge + 0.15 * n2;
+      if (s > B.tip && s > B.half - 0.014 && s < B.half - 0.008) {
+        P.mixAlb(i, [0.2, 0.13, 0.06], 0.8);
+        P.hgt[i] -= 1;
+      }
+      return;
+    }
+    const belly = u < 0.5;
+    const ear = s > B.kneeCollar; // the stiff ears (siyahs) are horn all round
+    if (belly || ear) {
+      // Horn: near-black with amber streaks running along the limb.
+      const streak = smoothstep(0.35, 0.95, N.pfbm2(u * 2 + 9, v * 70, 2, 70, 3));
+      const t = streak * 0.55 + 0.08 * n1;
+      P.setAlb(i, lerp(HORN[0], HORN_LIGHT[0], t), lerp(HORN[1], HORN_LIGHT[1], t), lerp(HORN[2], HORN_LIGHT[2], t));
+      P.hgt[i] = 0.25 * n2;
+      P.rough[i] = 0.34 + 0.08 * n1;
+      P.metal[i] = 0;
+    } else {
+      // The back: lacquered sinew, with thin painted bands and a meander of dark lozenges.
+      const k = 0.85 + 0.12 * n1;
+      P.setAlb(i, SINEW[0] * k, SINEW[1] * k, SINEW[2] * k);
+      const bandAt = (x) => Math.exp(-(((s - x) / 0.0035) ** 2));
+      const band = bandAt(0.1) + bandAt(0.11) + bandAt(0.44) + bandAt(0.45);
+      const cu = (u - 0.75) * 4; // -1..1 across the back
+      const ph = (s - 0.13) / 0.045;
+      const fr = ph - Math.floor(ph) - 0.5;
+      const lozenge = s > 0.125 && s < 0.425 && Math.abs(cu) * 0.5 + Math.abs(fr) < 0.32 ? 1 : 0;
+      const dark = Math.min(1, band * 0.85 + lozenge * 0.75);
+      P.mixAlb(i, [0.07, 0.05, 0.04], dark);
+      P.hgt[i] = 0.2 * n2 + 0.2 * lozenge;
+      P.rough[i] = 0.4 + 0.1 * n1;
+      P.metal[i] = 0;
+    }
+  });
+  // String: twisted sinew, pale.
+  P.each(R.string, (i, u, v) => {
+    const ph = v * 60 + u;
+    const f = ph - Math.floor(ph);
+    const dome = Math.sqrt(Math.max(0, f * (1 - f))) * 2;
+    const sh = 0.72 + 0.28 * dome;
+    P.setAlb(i, 0.8 * sh, 0.73 * sh, 0.58 * sh);
+    P.hgt[i] = dome;
+    P.rough[i] = 0.75;
+    P.metal[i] = 0;
+  });
+  // Stone: a grey, speckled river stone, smoothed by hands.
+  P.each(R.stone, (i, u, v) => {
+    const n1 = N.pfbm2(u * 6, v * 6, 6, 6, 4);
+    const sp = N.noise2(u * 90, v * 90);
+    const c = 0.5 + 0.1 * n1 + (sp > 0.55 ? -0.15 : sp < -0.6 ? 0.12 : 0);
+    P.setAlb(i, c * 1.02, c, c * 0.93);
+    P.hgt[i] = 0.4 * n1 + 0.2 * sp;
+    P.rough[i] = 0.82;
+    P.metal[i] = 0;
+  });
+  return P.bake(1.6);
+}

@@ -15,7 +15,7 @@
  */
 import * as THREE from 'three';
 import { B, BONES } from './rig.js';
-import { CH, N, UPPER, STYLES, CLIPS, clipKeys } from './poses.js';
+import { CH, N, UPPER, STYLES, CLIPS, GETUP_FROM, clipKeys } from './poses.js';
 
 const PI = Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -292,6 +292,7 @@ export class Animator {
     this.clipT = 0;
     this.clipD = 1;
     this.clipPlaying = false;
+    this.clipLoop = false;
     this.clipStruck = false;
     this.onStrike = null;
     this.onEnd = null;
@@ -349,23 +350,48 @@ export class Animator {
     this.dirty = true;
   }
 
-  /** One-shot clip. Replacing a clip drops its pending callbacks. */
+  /**
+   * Plays a clip. Replacing a clip drops its pending callbacks. opts: { duration, onStrike,
+   * onEnd, loop } — a looping clip (opts.loop, else the clip's own `loop`) repeats until
+   * another clip or stop(); onStrike fires once, onEnd never. 'getup' after sit, weep, row or
+   * sleep rises from that pose.
+   */
   play(clip, opts = {}) {
     const def = CLIPS[clip];
     if (!def) return;
+    const from = clip === 'getup' && this.clipName ? GETUP_FROM[this.clipName] : null;
     this.serial++;
     this.snap.set(this.last);
     this.snapW = 1;
-    this.snapRate = 1 / Math.max(0.06, Math.min(0.14, (opts.duration || def.duration) * 0.12));
+    const loop = opts.loop !== undefined ? !!opts.loop : !!def.loop;
+    // entering a pose on the ground or a bench takes a moment, not a snap
+    this.snapRate = def.loop && def.layer === 'full' ? 1.6 : 1 / Math.max(0.06, Math.min(0.14, (opts.duration || def.duration) * 0.12));
+    this.clipLoop = loop;
     this.clipName = clip;
     this.clipDef = def;
-    this.clipData = clipData(this.style, clip);
+    this.clipData = clipData(this.style, from || clip);
     this.clipT = 0;
     this.clipD = Math.max(0.05, opts.duration > 0 ? opts.duration : def.duration);
     this.clipPlaying = true;
     this.clipStruck = false;
     this.onStrike = opts.onStrike || null;
     this.onEnd = opts.onEnd || null;
+    this.dirty = true;
+  }
+
+  /** Ends the current clip (a loop, a held death pose) with a short crossfade to the base pose. */
+  stop() {
+    if (!this.clipName) return;
+    this.serial++;
+    this.snap.set(this.last);
+    this.snapW = 1;
+    this.snapRate = 4;
+    this.clipName = null;
+    this.clipDef = null;
+    this.clipPlaying = false;
+    this.clipLoop = false;
+    this.onStrike = null;
+    this.onEnd = null;
     this.dirty = true;
   }
 
@@ -497,6 +523,11 @@ export class Animator {
       this.onStrike = null;
       if (cb) cb();
       if (serial !== this.serial) return;
+    }
+    if (this.clipT >= this.clipD && this.clipLoop) {
+      // wrap (several periods at once after a long step)
+      this.clipT -= this.clipD * Math.floor(this.clipT / this.clipD);
+      return;
     }
     if (this.clipT >= this.clipD) {
       this.clipPlaying = false;

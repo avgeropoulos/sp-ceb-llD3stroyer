@@ -14,12 +14,33 @@ export const TIMING = {
   throw: { windup: 0.14, total: 0.60, redraw: 0.6 }, // motion throws skip windup (spawn after 0.03)
   shieldRaise: 0.14, shieldLower: 0.18, shieldDip: 0.45,
   perfectBlockWindow: 0.22, perfectNeedsDown: 0.25, critWindow: 1.0,
+  // Boxing (Od. 18.88-107): a hook with the right, a straight jab.
+  hook: { strike: 0.12, total: 0.38, cancelAfter: 0.2 },
+  jab: { strike: 0.08, total: 0.27, cancelAfter: 0.14 },
+  // The bow: a tap draws briefly (quickDraw) and looses; a held draw reaches full power at
+  // fullDraw; nocking the next arrow takes nock; with the quiver empty the sword comes back
+  // after dryDelay. The discus: an un-held throw winds up for windup; a fresh discus is in hand
+  // reload after the last one lands.
+  bow: { quickDraw: 0.16, fullDraw: 0.7, minDraw: 0.12, nock: 0.45, dryDelay: 0.6 },
+  discus: { windup: 0.3, motionWindup: 0.05, reload: 1.5 },
 };
 
 export const WEAPONS = {
   sword: { reach: 2.1, slashDamage: 34, thrustDamage: 40, thrustHalfAngle: 0.35 },
   spear: { reach: 3.0, slashDamage: 22, thrustDamage: 55, thrustHalfAngle: 0.24, throwDamage: 200, throwSpeed: [20, 34] },
   shield: { reach: 1.6, halfAngle: 0.44, bashDamage: 8, bashKnockback: 0.9, bashStagger: 1.1, rebashImmunity: 2.5 },
+  // The great horn bow (Od. 8.215-228, 21.11-41). damage = arrowDamage·power (×headMul on the
+  // head, which is critical); speed runs from speed[0] at quickPower to speed[1] at a full draw
+  // (m/s); arrows fall at gravity·g. aimAssist: the most the flight turns toward a foe (rad).
+  // A pierce (gear.bowPierce) needs piercePower and reaches pierceReach beyond the first body.
+  bow: { arrowDamage: 42, headMul: 1.6, quickPower: 0.55, speed: [35, 55], minSpeed: 20, gravity: 0.35,
+    aimAssist: 0.061, aimCone: 0.14, aimRange: 70, piercePower: 0.9, pierceReach: 3.0, guardPower: 0.8 },
+  // Bare fists (the boxing match with Irus): short, light blows; the guard covers a narrower arc.
+  fists: { reach: 1.1, hookDamage: 14, jabDamage: 10, hookHalfAngle: 0.6, jabHalfAngle: 0.3, guardHalfAngle: 0.9 },
+  // The Phaeacian games' stone discus (Od. 8.186-198): launch speed by power (m/s), the lift
+  // the arm gives over the view pitch (rad), the elevation used when the view can't pitch (the
+  // motion grips), and the skid after touchdown.
+  discus: { speed: [11.5, 18.6], lift: 0.08, motionPitch: 0.6, tapPower: 0.6, skidKeep: 0.3, friction: 6 },
 };
 
 /** Seconds, metres, m/s. */
@@ -41,6 +62,23 @@ export const ENEMIES = {
   shade: { hp: 80, guard: 0.4, damage: 15, windup: 0.75, interval: [2.6, 3.6], walk: 1.5, run: 2.7, reach: 2.1, attackClip: 'overhead' },
   suitor: { hp: 65, guard: 0.45, damage: 12, windup: 0.85, interval: [2.8, 4.2], walk: 1.45, run: 2.6, reach: 2.2, attackClip: 'thrust' },
   lord: { hp: 200, guard: 0.35, damage: 24, windup: 0.9, interval: [3.0, 4.4], walk: 1.4, run: 2.5, reach: 1.9, attackClip: 'axe', heavy: true },
+  // Odysseus' people and the gods (story NPCs; allies when they fight at his side)
+  telemachus: { hp: 130, guard: 0.5, damage: 24, windup: 0.65, interval: [1.8, 2.8], walk: 1.45, run: 3.0, reach: 2.5, attackClip: 'thrust' },
+  herdsman: { hp: 110, guard: 0.4, damage: 20, windup: 0.7, interval: [2.0, 3.0], walk: 1.4, run: 2.8, reach: 2.3, attackClip: 'thrust' },
+  laertes: { hp: 100, guard: 0.35, damage: 26, windup: 0.8, interval: [2.4, 3.4], walk: 1.1, run: 2.2, reach: 2.3, attackClip: 'thrust' },
+  athena: { hp: 9999, guard: 0.95, damage: 60, windup: 0.6, interval: [2.0, 3.0], walk: 1.5, run: 3.2, reach: 2.7, attackClip: 'thrust' },
+  hermes: { hp: 9999, guard: 0, damage: 0, walk: 1.6, run: 3.6 },
+  tiresias: { hp: 9999, guard: 0, damage: 0, walk: 0.9, run: 1.2 },
+  lotophage: { hp: 30, guard: 0, damage: 0, walk: 1.0, run: 2.0 },
+  phaeacian: { hp: 60, guard: 0, damage: 0, walk: 1.5, run: 3.6 },
+  // Circe's spell (Od. 10.237-238): slow to cast, struck back by the moly
+  circe: { hp: 160, guard: 0.2, damage: 16, windup: 1.1, interval: [3.0, 4.4], walk: 1.3, run: 2.2, reach: 2.6, attackClip: 'cast' },
+  // Irus boxes with bare fists (Od. 18.95-99): big but slow and weak
+  irus: { hp: 90, guard: 0.2, damage: 9, windup: 0.95, interval: [2.4, 3.6], walk: 1.3, run: 2.2, reach: 1.4, attackClip: 'punch' },
+  kinsman: { hp: 75, guard: 0.45, damage: 13, windup: 0.85, interval: [2.8, 4.2], walk: 1.45, run: 2.6, reach: 2.3, attackClip: 'thrust' },
+  eupeithes: { hp: 170, guard: 0.4, damage: 20, windup: 0.85, interval: [2.8, 4.0], walk: 1.35, run: 2.4, reach: 2.3, attackClip: 'thrust', heavy: true },
+  // a head of Scylla striking down from her cave (Od. 12.245-250)
+  scyllaHead: { hp: 140, guard: 0, damage: 18, windup: 0.9, interval: [2.6, 4.0], walk: 2.5, run: 4.0, reach: 3.5, attackClip: 'snatch' },
 };
 
 /**

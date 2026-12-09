@@ -156,7 +156,72 @@ helot.guard = helot.stance;
 
 const dummy = { stance: P(null, {}), guard: P(null, {}) };
 
-export const STYLES = { hoplite, levy, sparabara, archer, captain, helot, dummy };
+// The Odyssey's people at peace: unarmed, with a staff or spear held upright, old and bent, a
+// goddess with her wand, a beggar with his fists up.
+const civil = {};
+civil.stance = P(null, {
+  pelP: [0, -0.012, 0], pelR: [1, -4, 0], spine: [2, 0, 0], chest: [0, 3, 0], neck: [-1, 0, 0], head: [-2, 2, 0],
+  footL: [0.1, 0, 0.05, 7, 0], footR: [-0.1, 0, -0.04, -10, 0],
+  handL: [0.2, -0.385, 0.04], elbL: [0.4, 0, -1], aimL: [0.2, -0.3, 1], upL: [0, 1, 0],
+  handR: [-0.2, -0.385, 0.05], elbR: [-0.4, 0, -1], aimR: [-0.2, -0.3, 1],
+});
+civil.guard = P(civil.stance, {
+  spine: [6, 0, 0], neck: [-4, 0, 0],
+  handL: [0.14, -0.06, 0.3], elbL: [1, -1, -0.2], aimL: [0, 1, 0.4],
+  handR: [-0.14, -0.04, 0.27], elbR: [-1, -1, -0.2], aimR: [0, 1, 0.4],
+});
+
+const staff = {};
+staff.stance = P(null, {
+  pelP: [0, -0.015, 0], pelR: [1, -5, 0], spine: [2, 0, 0], chest: [0, 4, 0], neck: [-1, 0, 0], head: [-2, 3, 0],
+  footL: [0.1, 0, 0.06, 7, 0], footR: [-0.11, 0, -0.04, -12, 0],
+  handL: [0.2, -0.385, 0.03], elbL: [0.4, 0, -1], aimL: [0.2, -0.3, 1], upL: [0, 1, 0],
+  // the shaft upright at the right side, its butt on the ground by the foot
+  handR: [-0.22, -0.3, 0.14], elbR: [-0.5, -0.2, -1], aimR: [-0.03, 1, 0.07], upR: [0, 0, 1],
+});
+staff.guard = P(staff.stance, {
+  spine: [7, 0, 0], chest: [3, 6, 0], neck: [-5, 0, 0], head: [-3, 3, 0],
+  footL: [0.12, 0, 0.13, 6, 0], footR: [-0.13, 0, -0.13, -22, 0],
+  handL: [0.16, -0.12, 0.3], elbL: [1, -0.4, -0.5], aimL: [0.1, 0.5, 1],
+  handR: [-0.24, 0.24, 0.12], elbR: [-0.6, -0.65, -0.35], aimR: [0.03, -0.07, 1], upR: [0, 1, 0],
+});
+
+const elder = {};
+elder.stance = P(staff.stance, {
+  pelP: [0, -0.035, -0.02], pelR: [3, -4, 0], spine: [12, 0, 0], chest: [8, 3, 0], neck: [-12, 0, 0], head: [-10, 2, 0],
+  footL: [0.1, 0, 0.04, 8, 0], footR: [-0.1, 0, -0.05, -12, 0],
+  handL: [0.19, -0.37, 0.08], elbL: [0.5, 0, -1],
+  // leaning on the staff planted ahead of the right foot
+  handR: [-0.21, -0.2, 0.26], elbR: [-0.7, -0.3, -0.8], aimR: [-0.02, 1, -0.16], upR: [0, 0, 1],
+});
+elder.guard = P(staff.guard, { spine: [10, 0, 0], neck: [-9, 0, 0] });
+
+const goddess = {};
+goddess.stance = P(null, {
+  pelP: [0.015, -0.01, 0], pelR: [0, -8, 3], spine: [-1, 0, -2], chest: [-1, 6, -1], neck: [-2, 0, 0], head: [-3, -8, 4],
+  footL: [0.075, 0, 0.07, 14, 0], footR: [-0.085, 0, -0.05, -6, 0],
+  // the left hand at the waist, the wand low in the right, pointing down and ahead
+  handL: [0.2, -0.27, 0.07], elbL: [1, -0.2, -0.5], aimL: [-0.4, -0.3, 1], upL: [0, 1, 0],
+  handR: [-0.19, -0.33, 0.14], elbR: [-0.6, 0, -1], aimR: [-0.05, -0.55, 1], upR: [0, 1, 0],
+});
+goddess.guard = P(goddess.stance, {
+  spine: [2, 0, 0], chest: [0, 10, 0], head: [-3, -4, 0],
+  handL: [0.24, 0.0, 0.24], elbL: [1, -0.6, -0.3], aimL: [0.2, 1, 0.3],
+  handR: [-0.2, 0.06, 0.34], elbR: [-0.8, -0.5, -0.4], aimR: [0, 0.05, 1],
+});
+
+const brawler = {};
+brawler.stance = P(null, {
+  pelP: [0, -0.04, 0], pelR: [2, -10, 0], spine: [8, 0, 0], chest: [2, 8, 0], neck: [-6, 0, 0], head: [-5, 4, 0],
+  footL: [0.13, 0, 0.13, 8, 0], footR: [-0.14, 0, -0.14, -24, 0],
+  handL: [0.13, -0.04, 0.3], elbL: [1, -1, -0.2], aimL: [-0.1, 1, 0.5], upL: [0, 0, 1],
+  handR: [-0.13, -0.02, 0.22], elbR: [-1, -1, -0.2], aimR: [0.1, 1, 0.5], upR: [0, 0, 1],
+});
+brawler.guard = P(brawler.stance, { spine: [11, 0, 0], handL: [0.1, 0.06, 0.3], handR: [-0.11, 0.08, 0.2] });
+
+export const STYLES = { hoplite, levy, sparabara, archer, captain, helot, dummy, civil, staff, elder, goddess, brawler };
+/** Styles whose left arm carries a shield. */
+const SHIELD_STYLES = new Set(['hoplite', 'levy', 'sparabara']);
 
 // ---------------------------------------------------------------------------------------
 // Clips: CLIPS (public timing) and per-style keyframes.
@@ -185,7 +250,22 @@ export const CLIPS = {
   die_crumple: { strikeAt: 0.7, duration: 1.9, layer: 'full', loop: false, hold: true },
   die_spear: { strikeAt: 0.72, duration: 2.1, layer: 'full', loop: false, hold: true },
   fall_sea: { strikeAt: 0.5, duration: 1.6, layer: 'full', loop: false, hold: true },
+  // the Odyssey: at rest, at the oars, drunk, spellbound, blinded (loop: true repeats until
+  // another clip, 'getup' or anim.stop(); 'getup' after sit/weep/row/sleep rises from there)
+  sit: { strikeAt: 0, duration: 4.2, layer: 'full', loop: true },
+  row: { strikeAt: 0, duration: 2.4, layer: 'full', loop: true },
+  sleep: { strikeAt: 0, duration: 4.6, layer: 'full', loop: true },
+  weep: { strikeAt: 0, duration: 3.2, layer: 'full', loop: true },
+  grope: { strikeAt: 0, duration: 3.0, layer: 'upper', loop: true },
+  drink: { strikeAt: 0.5, duration: 2.6, layer: 'upper', loop: false },
+  cast: { strikeAt: 0.56, duration: 1.5, layer: 'upper', loop: false, rigid: [0.46, 0.7] },
+  punch: { strikeAt: 0.46, duration: 0.95, layer: 'full', loop: false, rigid: [0.36, 0.62] },
+  snatch: { strikeAt: 0.5, duration: 1.4, layer: 'full', loop: false, rigid: [0.4, 0.66] },
+  recoil: { strikeAt: 0, duration: 0.8, layer: 'full', loop: false },
 };
+
+/** Clips that leave the body on the ground; 'getup' rises from their pose. */
+export const GETUP_FROM = { sit: 'getup@sit', weep: 'getup@sit', row: 'getup@bench', sleep: 'getup@sleep' };
 
 const K = (t, pose, stop = false) => ({ t, pose, stop });
 
@@ -439,7 +519,138 @@ function makeKeys(sn, clip) {
       const end = lyingBack(st, { ground: 0, pelP: [0, -0.7, -0.4] });
       return [K(0, s0), K(0.12, jolt), K(0.35, flail), K(0.6, flail2), K(1, end, true)];
     }
+    case 'sit':
+    case 'weep': {
+      const sit = sitting(st);
+      if (clip === 'sit') {
+        const inhale = P(sit, { add: { chest: [-2.5, 0, 0], spine: [-1, 0, 0], head: [-1.5, 0, 0], handL: [0, 0.006, 0], handR: [0, 0.006, 0] } });
+        return [K(0, sit), K(0.45, inhale), K(1, sit)];
+      }
+      // head in the hands, shoulders shaking
+      const bow = P(sit, {
+        add: { spine: [14, 0, 0], chest: [10, 0, 0] }, neck: [16, 0, 0], head: [22, 0, 0],
+        handL: [0.07, 0.14, 0.36], elbL: [1, -1, 0], aimL: [-0.2, 1, 0.3], upL: [0, 0, -1],
+        handR: [-0.07, 0.14, 0.36], elbR: [-1, -1, 0], aimR: [0.2, 1, 0.3], upR: [0, 0, -1],
+      });
+      const sob = P(bow, { add: { chest: [-4, 0, 0], spine: [-2, 0, 0], head: [-5, 0, 0], handL: [0, 0.012, -0.006], handR: [0, 0.012, -0.006] } });
+      return [K(0, bow), K(0.12, sob), K(0.24, bow), K(0.36, sob), K(0.5, bow), K(0.7, P(bow, { add: { head: [4, 6, 0] } })), K(1, bow)];
+    }
+    case 'row': {
+      // seated on a thwart, pulling one oar: catch (reach, lean forward), drive (lean back,
+      // fists to the chest), recovery
+      const bench = (o) => P(s0, Object.assign({
+        pelP: [0, -0.43, -0.02], pelR: [0, 0, 0], neck: [-6, 0, 0], head: [-6, 0, 0], legFK: 1,
+        thighL: [-86, 0, 9], shinL: [84, 0, 0], footFKL: [8, 0, 0], thighR: [-86, 0, -9], shinR: [84, 0, 0], footFKR: [8, 0, 0],
+        elbL: [1, -0.6, -0.3], elbR: [-1, -0.6, -0.3], aimL: [-1, 0, 0.15], upL: [0, 1, 0], aimR: [1, 0, 0.15], upR: [0, 1, 0],
+        cloak: 0, ground: 0,
+      }, o));
+      const katch = bench({ spine: [24, 0, 0], chest: [10, 0, 0], head: [-14, 0, 0], handL: [0.075, -0.2, 0.6], handR: [-0.075, -0.2, 0.6] });
+      const mid = bench({ spine: [6, 0, 0], chest: [2, 0, 0], head: [-8, 0, 0], handL: [0.075, -0.2, 0.42], handR: [-0.075, -0.2, 0.42] });
+      const finish = bench({ spine: [-14, 0, 0], chest: [-6, 0, 0], head: [2, 0, 0], handL: [0.08, -0.22, 0.14], handR: [-0.08, -0.22, 0.14], elbL: [1, -0.4, -1], elbR: [-1, -0.4, -1] });
+      const rec = bench({ spine: [6, 0, 0], chest: [4, 0, 0], head: [-8, 0, 0], handL: [0.075, -0.32, 0.38], handR: [-0.075, -0.32, 0.38] });
+      return [K(0, katch), K(0.22, mid), K(0.45, finish, true), K(0.72, rec), K(1, katch)];
+    }
+    case 'sleep': {
+      // on the back, one knee up, a hand on the belly, the head rolled aside; slow deep breaths
+      const lie = lyingBack(st, {
+        pelR: [-90, 6, 0], spine: [-2, 0, 4], chest: [-2, -4, 0], neck: [4, 0, 0], head: [6, 38, 0],
+        thighL: [-40, 0, 10], shinL: [72, 0, 0], footFKL: [-22, 0, 0], thighR: [-4, 0, -14], shinR: [10, 0, 0], footFKR: [36, 0, 0],
+        handL: [0.12, -0.24, 0.17], elbL: [1, 0, 0.2], aimL: [-1, 0, 0.2],
+        handR: [-0.55, 0.05, 0.02], elbR: [-1, 0, -1],
+      });
+      const breathe = P(lie, { add: { chest: [-3, 0, 0], spine: [-1.5, 0, 0], handL: [0, 0.004, 0.012], head: [-1, 0, 0] } });
+      return [K(0, lie), K(0.42, breathe), K(1, lie)];
+    }
+    case 'getup@sit':
+    case 'getup@sleep':
+    case 'getup@bench': {
+      const from = clip === 'getup@sleep' ? clipKeys(sn, 'sleep')[0].pose : clip === 'getup@bench' ? clipKeys(sn, 'row')[2].pose : sitting(st);
+      const rise = P(s0, { pelP: [0, -0.2, -0.05], spine: [14, 0, 0], footL: [0.12, 0, 0.2, 6, 0], footR: [-0.14, 0, -0.18, -24, 0], ground: 0 });
+      if (clip === 'getup@bench') {
+        const lean = P(from, { spine: [30, 0, 0], head: [-16, 0, 0], handL: [0.2, -0.45, 0.25], handR: [-0.2, -0.45, 0.25] });
+        return [K(0, from), K(0.3, lean), K(0.7, rise), K(1, s0, true)];
+      }
+      const crouch = P(s0, {
+        pelP: [0, -0.5, 0.02], pelR: [8, 0, 0], spine: [26, 0, 0], neck: [-12, 0, 0], legFK: 1,
+        thighL: [-100, 0, 8], shinL: [125, 0, 0], footFKL: [-24, 0, 0], thighR: [-40, 0, -4], shinR: [118, 0, 0], footFKR: [50, 0, 0],
+        handL: [0.24, -0.5, 0.34], handR: [-0.24, -0.5, 0.3], ground: 1,
+      });
+      if (clip === 'getup@sit') return [K(0, from), K(0.4, crouch), K(0.75, rise), K(1, s0, true)];
+      const roll = P(from, { pelP: [0.2, -0.72, -0.3], pelR: [-60, 0, -40], spine: [20, 0, 0], chest: [10, 0, 0], head: [0, 0, 0], handL: [0.3, -0.2, 0.25], handR: [-0.1, -0.1, 0.4], thighL: [-70, 0, 0], shinL: [100, 0, 0], thighR: [-40, 0, 0], shinR: [80, 0, 0], ground: 1 });
+      return [K(0, from), K(0.28, roll), K(0.55, crouch), K(0.8, rise), K(1, s0, true)];
+    }
+    case 'drink': {
+      // lift a bowl to the mouth and tip it: the shield arm keeps its shield, so the right
+      // hand drinks and its weapon is held up and out of the way; otherwise the left
+      const right = SHIELD_STYLES.has(sn);
+      const H = right ? 'handR' : 'handL', E = right ? 'elbR' : 'elbL', A = right ? 'aimR' : 'aimL', U = right ? 'upR' : 'upL';
+      const sx = right ? -1 : 1;
+      const lift = P(g, { [H]: [sx * 0.08, 0.2, 0.3], [E]: [sx, -1, -0.2], [A]: right ? [-0.5, 0.85, 0.1] : [sx * 0.3, 0.2, 1], [U]: [0, 1, 0], add: { neck: [-4, 0, 0] } });
+      const sip = P(g, { [H]: [sx * 0.035, 0.29, 0.17], [E]: [sx, -1, -0.1], [A]: right ? [-0.5, 0.85, -0.1] : [sx * 0.2, 0.6, 1], [U]: [0, 1, 0], add: { neck: [-14, 0, 0], head: [-18, 0, 0], chest: [-4, 0, 0] } });
+      const tip = P(sip, { [H]: [sx * 0.035, 0.33, 0.13], add: { neck: [-6, 0, 0], head: [-12, 0, 0] } });
+      const wipe = P(g, { [H]: [sx * 0.06, 0.12, 0.26], [E]: [sx, -1, -0.3], add: { head: [6, 0, 0] } });
+      return [K(0, g), K(0.25, lift), K(0.42, sip), K(0.62, tip, true), K(0.8, wipe), K(1, g, true)];
+    }
+    case 'cast': {
+      // a spell: the wand drawn back by the ear, then thrust at the target, the left hand flung up
+      const wind = P(g, {
+        add: { pelR: [0, -8, 0], chest: [-4, -18, 0], head: [0, 12, 0] },
+        handR: [-0.24, 0.3, -0.06], elbR: [-1, 0.2, -0.4], aimR: [0.1, 0.6, 1], upR: [0, 1, 0],
+        handL: [0.26, 0.05, 0.26], elbL: [1, -0.6, -0.3], aimL: [0.1, 1, 0.3],
+      });
+      const strike = P(g, {
+        add: { pelP: [0, -0.02, 0.06], pelR: [0, 8, 0], chest: [2, 16, 0], spine: [6, 0, 0], head: [-4, -10, 0] },
+        handR: [-0.08, 0.2, 0.6], elbR: [-0.5, -0.4, -0.5], aimR: [0.04, 0.05, 1], upR: [0, 1, 0],
+        handL: [0.3, 0.32, 0.12], elbL: [1, -0.2, -0.4], aimL: [0.3, 1, 0],
+      });
+      const hold = P(strike, { handR: [-0.08, 0.21, 0.62], add: { chest: [0, 2, 0] } });
+      return [K(0, g), K(0.38, wind), K(0.48, wind, true), K(0.56, strike), K(0.74, hold, true), K(1, g, true)];
+    }
+    case 'grope': {
+      // blind: both arms out ahead, feeling left and right, the face lifted
+      const reach = (dx, yaw) => P(g, {
+        add: { chest: [-4, yaw, 0], head: [-14, yaw * 0.6, 0] }, neck: [-10, 0, 0], spine: [2, 0, 0],
+        handL: [0.26 + dx, 0.14, 0.5], elbL: [1, -0.6, -0.2], aimL: [0.4, 0.3, 1],
+        handR: [-0.26 + dx, 0.1, 0.52], elbR: [-1, -0.6, -0.2], aimR: [-0.2, 0.4, 1],
+      });
+      const a = reach(0.08, 14), b = reach(-0.08, -14);
+      const up = P(reach(0, 0), { add: { handL: [0, 0.08, 0.04], handR: [0, 0.1, 0.03] } });
+      return [K(0, a), K(0.25, up), K(0.5, b), K(0.75, up), K(1, a)];
+    }
+    case 'punch': {
+      const cock = P(g, { add: { pelR: [0, -10, 0], chest: [0, -18, 0], head: [0, 10, 0] }, handR: [-0.2, 0.05, 0.05], elbR: [-1, -0.8, -0.4] });
+      const strike = P(g, {
+        add: { pelP: [0, -0.03, 0.1], pelR: [2, 12, 0], chest: [4, 22, 0], spine: [8, 0, 0], head: [0, -14, 0] },
+        footL: [null, 0, (g[CH.footL + 2] || 0.13) + 0.14],
+        handR: [-0.02, 0.12, 0.62], elbR: [-0.7, -0.5, -0.4], aimR: [0, 0.4, 1],
+      });
+      return [K(0, g), K(0.3, cock), K(0.36, cock, true), K(0.46, strike), K(0.6, strike, true), K(1, g, true)];
+    }
+    case 'snatch': {
+      const reach = P(g, {
+        add: { pelP: [0, -0.06, 0.12], spine: [18, 0, 0], chest: [6, 0, 0], head: [-10, 0, 0] },
+        footL: [null, 0, (g[CH.footL + 2] || 0.12) + 0.24],
+        handL: [0.12, 0.0, 0.62], elbL: [1, -0.6, -0.2], handR: [-0.12, 0.02, 0.62], elbR: [-1, -0.6, -0.2],
+      });
+      const pull = P(g, { add: { pelP: [0, -0.02, -0.04], spine: [-6, 0, 0] }, handL: [0.1, -0.15, 0.2], handR: [-0.1, -0.12, 0.2] });
+      return [K(0, g), K(0.36, P(g, { add: { spine: [-6, 0, 0], pelP: [0, 0, -0.04] } })), K(0.5, reach), K(0.64, reach, true), K(0.84, pull), K(1, g, true)];
+    }
+    case 'recoil': {
+      const back = P(g, { add: { pelP: [0, -0.02, -0.12], spine: [-14, 0, 0], chest: [-8, 0, 0], head: [-14, 0, 0], handL: [0, 0.04, -0.08], handR: [0, 0.04, -0.08] }, footR: [null, 0.05, (g[CH.footR + 2] || -0.15) - 0.18] });
+      return [K(0, g), K(0.25, back), K(0.55, P(back, { footR: [null, 0, (g[CH.footR + 2] || -0.15) - 0.2] })), K(1, g, true)];
+    }
     default:
       return [K(0, g), K(1, g, true)];
   }
+}
+
+/** Sitting on the ground, knees up, the forearms resting on them. */
+function sitting(st) {
+  return P(st.stance, {
+    pelP: [0, -0.8, -0.06], pelR: [-14, 0, 0], spine: [16, 0, 0], chest: [8, 0, 0], neck: [-6, 0, 0], head: [-8, 0, 0],
+    legFK: 1, thighL: [-104, 0, 16], shinL: [116, 0, 0], footFKL: [-12, 0, 0], thighR: [-98, 0, -16], shinR: [108, 0, 0], footFKR: [-8, 0, 0],
+    handL: [0.17, -0.3, 0.36], elbL: [1, -0.6, -0.2], aimL: [0.3, -0.1, 1], upL: [0, 1, 0],
+    handR: [-0.17, -0.3, 0.36], elbR: [-1, -0.6, -0.2], aimR: [-0.3, -0.1, 1], upR: [0, 1, 0],
+    ground: 1, cloak: 0,
+  });
 }
