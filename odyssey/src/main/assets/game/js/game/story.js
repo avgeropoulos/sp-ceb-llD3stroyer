@@ -728,6 +728,9 @@ export function createStory(ctx) {
       yield say('sirensWax', 'sirensCalm');
       // The island slides past on the right while the song pulls the gaze toward it.
       const set = ctx.world.set && ctx.world.set('sirens');
+      // The wind dropped; the crew furled the sail and took to the oars (12.168-172).
+      const ship = ctx.world.set && ctx.world.set('ship');
+      if (ship) { ship.setSail && ship.setSail(0.05); ship.setRowing && ship.setRowing(1); }
       const g = set && set.group;
       const DUR = 60;
       const end = S.t + DUR;
@@ -781,6 +784,8 @@ export function createStory(ctx) {
       p.pos.set(start[0], 0, start[2] + 1.5);
       p.yaw = 0;
       const rowers = seatRowers();
+      const shipS = ctx.world.set && ctx.world.set('ship');
+      if (shipS) { shipS.setSail && shipS.setSail(0.05); shipS.setRowing && shipS.setRowing(1); }
       music('lastStand');
       ambience('battle');
       yield say('scyllaArm', 'scyllaWarn', 'charybdis');
