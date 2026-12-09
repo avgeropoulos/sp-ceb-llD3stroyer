@@ -1368,6 +1368,11 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 * The painting castle builds a second (and third) GALLERY WALL when there are more worlds than wall spots
   (`HOME_CACHE_V` 12).
 
+## 6 honey hive decorations (92 in all)
+
+BEEHIVE, HONEY POT, HONEYCOMB, GIANT FLOWER (paintable), BUZZY BEE and HONEY SPOON (`Decor.ITEMS`, models at the
+end of `scripts/decor.gd`).
+
 ## 6 robot factory decorations (86 in all)
 
 BIG GEAR, GIANT MAGNET, TOY ROBOT, LITTLE CHIMNEY, STACK OF CRATES and BENT PIPE (`Decor.ITEMS`, models at the end

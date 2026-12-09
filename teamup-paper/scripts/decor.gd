@@ -104,6 +104,13 @@ const ITEMS := [
 	{"id": "chimney", "name": "LITTLE CHIMNEY", "coins": 16, "h": 1.8},
 	{"id": "crates", "name": "STACK OF CRATES", "coins": 8, "h": 1.1},
 	{"id": "bent_pipe", "name": "BENT PIPE", "coins": 12, "paint": true, "h": 1.2},
+	# honey hive things
+	{"id": "beehive", "name": "BEEHIVE", "coins": 18, "h": 1.5},
+	{"id": "honey_pot", "name": "HONEY POT", "coins": 10, "h": 0.9},
+	{"id": "honeycomb", "name": "HONEYCOMB", "coins": 14, "h": 1.3},
+	{"id": "giant_flower", "name": "GIANT FLOWER", "coins": 12, "paint": true, "h": 1.7},
+	{"id": "toy_bee", "name": "BUZZY BEE", "coins": 16, "h": 1.4},
+	{"id": "honey_dipper", "name": "HONEY SPOON", "coins": 8, "h": 1.2},
 ]
 
 
@@ -908,3 +915,61 @@ static func _furniture(r: Node3D, id: String) -> void:
 			paint(r, Toys.cyl(0.2, 0.2, 0.4, 12), Vector3(0.2, 0.82, 0), Color("3fae5a"), Vector3.ONE, Vector3(0, 0, PI / 2))
 			paint(r, Toys.cyl(0.25, 0.25, 0.1, 12), Vector3(0.44, 0.82, 0), Color("3fae5a"), Vector3.ONE, Vector3(0, 0, PI / 2))
 			P.call(r, Toys.cyl(0.16, 0.16, 0.02, 12), Vector3(0.495, 0.82, 0), Color("23233a"), Vector3.ONE, Vector3(0, 0, PI / 2), false)
+		"beehive":   # a striped hive on a wooden stand, with a dark door
+			P.call(r, Toys.box(Vector3(0.8, 0.1, 0.8)), Vector3(0, 0.3, 0), WOOD)
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.04, 0.04, 0.3, 5), Vector3(sx * 0.3, 0.15, sz * 0.3), DWOOD)
+			var rs: Array = [0.36, 0.44, 0.46, 0.4, 0.3, 0.16]
+			for k in rs.size():
+				P.call(r, Toys.cyl(rs[k] * 0.92, rs[k], 0.17, 14), Vector3(0, 0.43 + k * 0.16, 0), Color("ffc21e") if k % 2 == 0 else Color("e89a14"))
+			P.call(r, Toys.cyl(0.11, 0.11, 0.04, 10), Vector3(0, 0.62, 0.43), Color("3a2a22"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+		"honey_pot":   # a round pot with honey dripping over the rim
+			P.call(r, Toys.sph(0.36), Vector3(0, 0.34, 0), Color("c47a3a"), Vector3(1, 0.9, 1))
+			P.call(r, Toys.cyl(0.26, 0.28, 0.1, 12), Vector3(0, 0.66, 0), Color("a86a3a"))
+			P.call(r, Toys.cyl(0.24, 0.24, 0.04, 12), Vector3(0, 0.71, 0), Color("ffc21e"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 3:
+				var a := k * TAU / 3 + 0.5
+				P.call(r, Toys.sph(0.09), Vector3(cos(a) * 0.27, 0.6 - k * 0.05, sin(a) * 0.27), Color("ffc21e"), Vector3(1, 1.6 + k * 0.4, 1), Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.3, 0.16, 0.02)), Vector3(0, 0.34, 0.345), Color("fdf3d0"), Vector3.ONE, Vector3.ZERO, false)
+		"honeycomb":   # a slab of six-sided cells, some full of honey
+			for k in 7:
+				var hx: float = [0.0, -0.3, 0.3, -0.15, 0.15, -0.3, 0.3][k]
+				var hy: float = [0.55, 0.55, 0.55, 0.29, 0.29, 0.03, 0.03][k] + 0.2
+				if k >= 5:
+					hy = 0.82 + 0.2 - 0.26 * 0.0
+					hx = [-0.15, 0.15][k - 5]
+				P.call(r, Toys.cyl(0.17, 0.17, 0.2, 6), Vector3(hx, hy, 0), Color("e89a14"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+				P.call(r, Toys.cyl(0.12, 0.12, 0.21, 6), Vector3(hx, hy, 0), Color("ffd45a") if k % 3 != 1 else Color("7a4a14"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			P.call(r, Toys.box(Vector3(0.7, 0.08, 0.3)), Vector3(0, 0.04, 0), WOOD)
+			P.call(r, Toys.box(Vector3(0.08, 0.3, 0.08)), Vector3(0, 0.2, 0), WOOD)
+		"giant_flower":   # a tall stalk with two leaves and a big head of petals
+			P.call(r, Toys.cyl(0.05, 0.06, 1.1, 6), Vector3(0, 0.55, 0), Color("3fae5a"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.16), Vector3(sx * 0.18, 0.45 + sx * 0.1, 0), Color("3fae5a"), Vector3(1.4, 0.3, 0.7), Vector3(0, 0, sx * 0.5))
+			var fh := Toys.piv(r, Vector3(0, 1.25, 0.04))
+			fh.rotation.x = -0.25
+			for k in 7:
+				var a := k * TAU / 7
+				paint(fh, Toys.sph(0.17), Vector3(cos(a) * 0.26, sin(a) * 0.26, 0), Color("ff6fa8"), Vector3(1, 1, 0.4))
+			P.call(fh, Toys.sph(0.18), Vector3(0, 0, 0.05), Color("ffd23e"), Vector3(1, 1, 0.5))
+		"toy_bee":   # a fat striped bee on a wire, with two little wings
+			P.call(r, Toys.cyl(0.24, 0.28, 0.08, 10), Vector3(0, 0.04, 0), DWOOD)
+			P.call(r, Toys.cyl(0.02, 0.02, 0.8, 5), Vector3(0, 0.45, 0), METAL)
+			var bee := Toys.piv(r, Vector3(0, 0.98, 0))
+			P.call(bee, Toys.sph(0.26), Vector3.ZERO, Color("ffd23e"), Vector3(1.25, 1, 1))
+			for sx in [-0.1, 0.12]:
+				P.call(bee, Toys.cyl(0.255, 0.255, 0.08, 12), Vector3(sx, 0, 0), Color("2b2b3a"), Vector3(1, 1, 1), Vector3(0, 0, PI / 2), false)
+			P.call(bee, Toys.sph(0.17), Vector3(0.3, 0.03, 0), Color("2b2b3a"))
+			for sz in [-1.0, 1.0]:
+				P.call(bee, Toys.sph(0.04), Vector3(0.42, 0.08, sz * 0.08), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(bee, Toys.sph(0.16), Vector3(-0.02, 0.26, sz * 0.14), Color("dff3ff"), Vector3(0.8, 0.2, 1.2), Vector3(sz * 0.5, 0, 0), false)
+			P.call(bee, Toys.cyl(0.0, 0.05, 0.14, 6), Vector3(-0.36, 0, 0), Color("2b2b3a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+		"honey_dipper":   # a wooden honey spoon standing in a little jar
+			P.call(r, Toys.cyl(0.2, 0.18, 0.36, 12), Vector3(0, 0.18, 0), Color("bfe0ff"))
+			P.call(r, Toys.cyl(0.17, 0.15, 0.2, 12), Vector3(0, 0.13, 0), Color("ffc21e"), Vector3.ONE, Vector3.ZERO, false)
+			var dp := Toys.piv(r, Vector3(0, 0.2, 0))
+			dp.rotation.z = -0.3
+			P.call(dp, Toys.cyl(0.025, 0.025, 0.8, 6), Vector3(0, 0.4, 0), WOOD)
+			for k in 4:
+				P.call(dp, Toys.cyl(0.09, 0.09, 0.04, 10), Vector3(0, 0.02 + k * 0.07, 0), WOOD)
