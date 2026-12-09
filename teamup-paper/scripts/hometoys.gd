@@ -28,6 +28,8 @@ const TOYS := {
 	"toy_train": {"say": "TOOT TOOT!", "color": "ffd23a", "sfx": "alert"},
 	"rail_signal": {"say": "DING DING!", "color": "ff6a5a", "sfx": "item"},
 	"rail_lever": {"say": "CLUNK!", "color": "c4cede", "sfx": "mine"},
+	"toy_catapult": {"say": "TWANG!", "color": "ffd23a", "sfx": "swap"},
+	"knight_armor": {"say": "CLANK!", "color": "c4cede", "sfx": "mine"},
 }
 const NEAR := 1.15             # walk this close to set it off
 const AWAY := 1.9              # ... and this far away before it works again

@@ -1497,6 +1497,11 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 knights' fair decorations (122 in all)
+
+FAIR TENT, BANNER and SHIELD RACK (paintable), HAY KNIGHT, TOY CATAPULT (TWANG!) and SUIT OF ARMOUR (CLANK!; both
+are `HomeToys`) (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
 ## 6 train town decorations (116 in all)
 
 TOY TRAIN (TOOT TOOT!), WATER TOWER, STATION BENCH and SUITCASES (all four paintable), RAILWAY SIGNAL (DING DING!)

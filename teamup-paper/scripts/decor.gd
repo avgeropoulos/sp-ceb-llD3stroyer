@@ -139,6 +139,13 @@ const ITEMS := [
 	{"id": "station_bench", "name": "STATION BENCH", "coins": 12, "paint": true, "h": 0.9},
 	{"id": "luggage", "name": "SUITCASES", "coins": 10, "paint": true, "h": 1.1},
 	{"id": "rail_lever", "name": "TRAIN LEVER", "coins": 16, "h": 1.3},
+	# knights' fair things
+	{"id": "toy_catapult", "name": "TOY CATAPULT", "coins": 24, "h": 1.3},
+	{"id": "fair_tent", "name": "FAIR TENT", "coins": 22, "paint": true, "h": 1.9},
+	{"id": "banner_pole", "name": "BANNER", "coins": 12, "paint": true, "h": 2.2},
+	{"id": "hay_knight", "name": "HAY KNIGHT", "coins": 14, "h": 1.7},
+	{"id": "shield_rack", "name": "SHIELD RACK", "coins": 16, "paint": true, "h": 1.2},
+	{"id": "knight_armor", "name": "SUIT OF ARMOUR", "coins": 26, "h": 1.9},
 ]
 
 
@@ -1237,3 +1244,69 @@ static func _furniture(r: Node3D, id: String) -> void:
 			lv.rotation.x = -0.5
 			P.call(lv, Toys.cyl(0.045, 0.045, 0.8, 6), Vector3(0, 0.4, 0), METAL)
 			P.call(lv, Toys.sph(0.14), Vector3(0, 0.85, 0), Color("e8413b"))
+		"toy_catapult":   # a little wooden catapult with a rock in its cup
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(1.3, 0.12, 0.12)), Vector3(0, 0.26, sx * 0.36), DWOOD)
+				P.call(r, Toys.box(Vector3(0.1, 0.8, 0.1)), Vector3(0.2, 0.62, sx * 0.36), WOOD)
+				for x in [-0.45, 0.45]:
+					P.call(r, Toys.cyl(0.2, 0.2, 0.1, 10), Vector3(x, 0.2, sx * 0.46), Color("4a3320"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.box(Vector3(0.1, 0.1, 0.84)), Vector3(0.2, 1.0, 0), WOOD)
+			var arm := Toys.piv(r, Vector3(0.2, 0.36, 0))
+			arm.rotation.z = 0.35
+			P.call(arm, Toys.box(Vector3(1.2, 0.09, 0.09)), Vector3(-0.5, 0, 0), Color("b88a55"))
+			P.call(arm, Toys.cyl(0.2, 0.13, 0.14, 10), Vector3(-1.05, 0.08, 0), Color("4a3320"))
+			P.call(arm, Toys.sph(0.17), Vector3(-1.05, 0.26, 0), Color("8a8e96"))
+		"fair_tent":   # a round striped tent with a pointed roof and a little flag
+			for k in 10:
+				var a := TAU * k / 10.0
+				if k == 0:
+					continue   # the door
+				if k % 2 == 0:
+					paint(r, Toys.box(Vector3(0.36, 0.9, 0.06)), Vector3(sin(a) * 0.56, 0.45, cos(a) * 0.56), Color("e8413b"), Vector3.ONE, Vector3(0, a, 0))
+				else:
+					P.call(r, Toys.box(Vector3(0.36, 0.9, 0.06)), Vector3(sin(a) * 0.56, 0.45, cos(a) * 0.56), Color("fdfdff"), Vector3.ONE, Vector3(0, a, 0))
+			paint(r, Toys.cyl(0.0, 0.72, 0.7, 12), Vector3(0, 1.25, 0), Color("e8413b"))
+			P.call(r, Toys.cyl(0.74, 0.74, 0.07, 12), Vector3(0, 0.92, 0), GOLD_C, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.025, 0.025, 0.36, 6), Vector3(0, 1.74, 0), DWOOD, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.24, 0.14, 0.02)), Vector3(0.13, 1.84, 0), GOLD_C, Vector3.ONE, Vector3.ZERO, false)
+		"banner_pole":   # a tall pole with a long banner and a gold ball on top
+			P.call(r, Toys.cyl(0.16, 0.2, 0.1, 10), Vector3(0, 0.05, 0), DWOOD)
+			P.call(r, Toys.cyl(0.04, 0.05, 2.0, 6), Vector3(0, 1.05, 0), WOOD)
+			P.call(r, Toys.box(Vector3(0.6, 0.04, 0.04)), Vector3(0.24, 1.95, 0), WOOD, Vector3.ONE, Vector3.ZERO, false)
+			paint(r, Toys.box(Vector3(0.46, 1.0, 0.03)), Vector3(0.3, 1.43, 0), Color("2e7fd8"))
+			P.call(r, Toys.box(Vector3(0.47, 0.12, 0.035)), Vector3(0.3, 1.5, 0), GOLD_C, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.09), Vector3(0, 2.1, 0), GOLD_C)
+		"hay_knight":   # a practice knight made of hay, with a bucket helmet and a wooden shield
+			P.call(r, Toys.cyl(0.05, 0.06, 0.6, 6), Vector3(0, 0.3, 0), DWOOD)
+			P.call(r, Toys.cyl(0.3, 0.26, 0.6, 10), Vector3(0, 0.85, 0), Color("e8c24a"))
+			P.call(r, Toys.box(Vector3(1.1, 0.1, 0.1)), Vector3(0, 0.98, 0), DWOOD)
+			P.call(r, Toys.sph(0.24), Vector3(0, 1.34, 0), Color("f0d060"))
+			P.call(r, Toys.cyl(0.2, 0.25, 0.26, 10), Vector3(0, 1.5, 0), Color("9aa3b0"))
+			P.call(r, Toys.cyl(0.26, 0.26, 0.05, 12), Vector3(-0.5, 0.95, 0.08), Color("e8413b"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.sph(0.07), Vector3(-0.5, 0.95, 0.12), GOLD_C, Vector3.ONE, Vector3.ZERO, false)
+		"shield_rack":   # a wooden rack with three shields
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.08, 1.1, 0.08)), Vector3(sx * 0.7, 0.55, 0), DWOOD)
+			for y in [0.3, 0.95]:
+				P.call(r, Toys.box(Vector3(1.5, 0.07, 0.07)), Vector3(0, y, 0), DWOOD)
+			for k in 3:
+				var x := -0.42 + k * 0.42
+				if k == 1:
+					paint(r, Toys.cyl(0.2, 0.2, 0.05, 12), Vector3(x, 0.66, 0.07), Color("2e7fd8"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+				else:
+					P.call(r, Toys.cyl(0.2, 0.2, 0.05, 12), Vector3(x, 0.66, 0.07), [Color("e8413b"), Color.WHITE, Color("4cd06a")][k], Vector3.ONE, Vector3(PI / 2, 0, 0))
+				P.call(r, Toys.sph(0.06), Vector3(x, 0.66, 0.11), GOLD_C, Vector3.ONE, Vector3.ZERO, false)
+		"knight_armor":   # an empty suit of armour on a stand, holding a spear
+			P.call(r, Toys.cyl(0.34, 0.38, 0.1, 12), Vector3(0, 0.05, 0), DWOOD)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.1, 0.12, 0.62, 8), Vector3(sx * 0.14, 0.41, 0), Color("9aa3b0"))
+				P.call(r, Toys.cyl(0.08, 0.09, 0.56, 8), Vector3(sx * 0.38, 1.0, 0), Color("9aa3b0"))
+				P.call(r, Toys.sph(0.14), Vector3(sx * 0.36, 1.3, 0), Color("c4cede"))
+			P.call(r, Toys.cyl(0.3, 0.24, 0.62, 10), Vector3(0, 1.02, 0), Color("c4cede"))
+			P.call(r, Toys.cyl(0.31, 0.31, 0.06, 10), Vector3(0, 0.78, 0), GOLD_C, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.22), Vector3(0, 1.54, 0), Color("9aa3b0"), Vector3(1, 1.1, 1))
+			P.call(r, Toys.box(Vector3(0.26, 0.04, 0.06)), Vector3(0, 1.56, 0.2), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 3:
+				P.call(r, Toys.sph(0.08 - k * 0.012), Vector3(0, 1.8 + k * 0.05, -0.04 - k * 0.08), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.025, 0.025, 1.8, 6), Vector3(0.5, 0.95, 0.06), DWOOD)
+			P.call(r, Toys.cyl(0.0, 0.06, 0.22, 6), Vector3(0.5, 1.92, 0.06), Color("c4cede"), Vector3.ONE, Vector3.ZERO, false)
