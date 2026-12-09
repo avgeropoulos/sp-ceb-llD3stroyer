@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -88,6 +88,10 @@ const INFO := {
 		"sky": ["2a8fe0", "8fd6ff", "d8f4ff"], "fog": "bfe8ff", "sun": "fff6d8", "ambient": "e8f4ff",
 		"map": Vector3(34, 0, 112), "top": "sand", "side": "planks", "boss_hp": 100,
 		"hello": "Ahoy! Pirate ships, treasure and palm islands... and CAPTAIN KRAG in his armour. Fire the CANNONS at him!"},
+	"dino": {"name": "20-1  DINO VALLEY", "short": "DINO VALLEY", "song": "theme", "after": "pirate",
+		"sky": ["ff9a5a", "ffd9a0", "fff2d0"], "fog": "ffe2b8", "sun": "fff0c8", "ambient": "fff0dc",
+		"map": Vector3(50, 0, 104), "top": "grass_top", "side": "dirt", "boss_hp": 110,
+		"hello": "Dinosaur land! Giant bones, giant eggs, little volcanoes... and REX KRAG. Hatch a DINO EGG to bite his tail!"},
 }
 
 ## The home island on the sky map.

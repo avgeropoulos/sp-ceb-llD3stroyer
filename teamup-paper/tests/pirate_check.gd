@@ -42,7 +42,7 @@ func _process(_dt: float) -> bool:
 	g.process_mode = Node.PROCESS_MODE_DISABLED
 	var lv: Level = g.level
 	check(lv.world == "pirate" and Worlds.INFO.pirate.name.contains("PIRATE COVE"), "the world is PIRATE COVE")
-	check(Worlds.ORDER[-1] == "pirate" and Worlds.INFO.pirate.after == "city", "it comes after THE BIG CITY")
+	check(Worlds.ORDER.has("pirate") and Worlds.INFO.pirate.after == "city", "it comes after THE BIG CITY")
 	check(Bosses.for_world("pirate") == "captainkrag", "its boss is CAPTAIN KRAG")
 	for pic in ["captainkrag_1", "captainkrag_2", "captainkrag_attack", "captainkrag_hurt", "captainkrag_spin"]:
 		check(ResourceLoader.exists("res://art/%s.png" % pic), "picture " + pic)

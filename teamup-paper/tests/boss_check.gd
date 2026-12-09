@@ -99,7 +99,7 @@ func _process(_dt: float) -> bool:
 					b.lamps[0].on = 5.0
 					b.lamps[0].on_node.visible = true
 					b.position = b.lamps[0].pos + Vector3(1.0, 0.05, 0)
-				if b.kind == "captainkrag":   # CAPTAIN KRAG: only while a cannonball has him dizzy
+				if b.kind in ["captainkrag", "rexkrag"]:   # CAPTAIN KRAG / REX KRAG: only while he's dizzy
 					b.solid_t = 2.0
 				b.hurt(3, g)
 				if shadow:

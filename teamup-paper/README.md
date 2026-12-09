@@ -1112,6 +1112,18 @@ SNOWMAN, TOY ROCKET, SLIDE and GEM STATUE are new (models at the end of `Decor._
 `tools/render_decor.gd` + `tools/sticker.py`). The block material now culls back faces (`cull_mode` in
 `Level._build_mesh_nodes`): the picture is the same and there's a little less to draw.
 
+## World 20: DINO VALLEY and REX KRAG
+
+`dino` ("20-1  DINO VALLEY", after PIRATE COVE): a wide green valley with tar pits (`MUD`) in the low spots, giant
+dinosaur skeletons (`Level._dino_bones`: white rib arches to walk under, a spine and a skull; spots in
+`Level.bones`), giant spotted eggs (`_dino_egg`), little volcanoes with lava in the top (`_mini_volcano`), palms
+and ferns. DASH the dino lives here, and SNOOZY flowers. Bad guys: hoppers, scorpions, grumblers, buzzers, spikies.
+
+**REX KRAG** (`rexkrag`, green with a red mohawk) is TOO FIERCE: hits do nothing (`armoured()`). His castle has 4
+DINO EGGS on nests (`_make_eggs`, the cannons' spots and code: `_captain_look`). Touch one: it cracks, a BABY DINO
+runs to him (`EGG_RUN` s) and bites his tail: he's hurt and dizzy (`CANNON_STUN` s, hits count double). A new egg
+is laid after `CANNON_LOAD` s. Art: `art/rexkrag_*.png`. Test: `tests/dino_check.gd`.
+
 ### Less memory, fewer triangles
 
 * In the 3D TOYS look a character's pictures aren't shown, so `Actor.reskin` loads only the first one

@@ -166,12 +166,12 @@ func hurt(n: int, game) -> void:
 		return
 	if kind == "shadowkrag":   # caught in the light: every hit counts double
 		n *= 2
-	if kind == "captainkrag":
-		if armoured():   # anchor armour: only a cannonball gets through
+	if kind in ["captainkrag", "rexkrag"]:
+		if armoured():   # anchor armour: only a cannonball gets through (REX KRAG: only a baby dino's bite)
 			flash_t = 0.12
 			safe_t = 0.3
 			game.sfx("bonk", -4)
-			game.fx.text(position + Vector3(0, height + 0.6, 0), "CLANG!", Color("9fd0ff"), 56, 0.8)
+			game.fx.text(position + Vector3(0, height + 0.6, 0), "CLANG!" if kind == "captainkrag" else "TOO FIERCE!", Color("9fd0ff"), 56, 0.8)
 			return
 		n *= 2   # dizzy from a cannonball: every hit counts double
 	if kind == "titankrag":
@@ -915,8 +915,47 @@ var ball: Node3D = null        # the cannonball in the air
 var ball_t := -1.0
 var ball_from := Vector3.ZERO
 
+## REX KRAG works the same way with DINO EGGS: he's too fierce to hurt ("CHOMP!"). Touch an
+## egg and a BABY DINO hatches, runs over and bites his tail: he's dizzy, hits count double.
+const EGG_RUN := 0.9
+
 func armoured() -> bool:
-	return kind == "captainkrag" and solid_t <= 0
+	return kind in ["captainkrag", "rexkrag"] and solid_t <= 0
+
+
+func _make_eggs() -> void:
+	for p: Vector3 in lamp_spots():
+		var n := Node3D.new()
+		level.add_child(n)
+		n.position = p
+		Toys.part(n, Toys.cyl(0.75, 0.9, 0.22, 12), Vector3(0, 0.11, 0), Color("8a5a35"))
+		var egg := Toys.piv(n, Vector3(0, 0.75, 0))
+		Toys.part(egg, Toys.sph(0.5), Vector3.ZERO, Color("fff6e0"), Vector3(1, 1.3, 1))
+		for k in 5:
+			var a := k * TAU / 5.0
+			Toys.part(egg, Toys.sph(0.12), Vector3(cos(a) * 0.4, sin(a * 2.0) * 0.3, sin(a) * 0.4), Color("5fbf4a"), Vector3(1, 1, 0.6), Vector3(0, -a + PI / 2, 0), false)
+		var tip := Label3D.new()
+		tip.text = "DINO EGG\ntouch me!"
+		tip.font_size = 44
+		tip.outline_size = 14
+		tip.pixel_size = 0.008
+		tip.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		tip.modulate = Color("c8ff9a")
+		tip.outline_modulate = Color(0.1, 0.08, 0.2)
+		tip.position.y = 2.3
+		n.add_child(tip)
+		lamps.append({"pos": p, "node": n, "barrel": null, "egg": egg, "tip": tip, "on": 0.0})
+	ball = Node3D.new()   # the BABY DINO
+	level.add_child(ball)
+	var G := Color("5fbf4a")
+	Toys.part(ball, Toys.sph(0.3), Vector3(0, 0.34, 0), G, Vector3(1, 0.9, 1.25))
+	Toys.part(ball, Toys.sph(0.22), Vector3(0, 0.62, 0.3), G)
+	Toys.part(ball, Toys.cyl(0.0, 0.14, 0.45, 8), Vector3(0, 0.34, -0.48), G, Vector3.ONE, Vector3(-PI / 2, 0, 0))
+	for s in [-1, 1]:
+		Toys.part(ball, Toys.sph(0.045), Vector3(s * 0.1, 0.68, 0.47), Color("1e2a44"), Vector3.ONE, Vector3.ZERO, false)
+		Toys.part(ball, Toys.cyl(0.06, 0.07, 0.2, 6), Vector3(s * 0.14, 0.1, 0.02), G.darkened(0.15))
+	Toys.part(ball, Toys.box(Vector3(0.2, 0.05, 0.04)), Vector3(0, 0.54, 0.5), Color.WHITE, Vector3.ONE, Vector3.ZERO, false)
+	ball.visible = false
 
 
 func _make_cannons() -> void:
@@ -948,12 +987,20 @@ func _make_cannons() -> void:
 
 func _fire_cannon(l: Dictionary, game) -> void:
 	l.on = CANNON_LOAD
-	l.tip.text = "LOADING..."
+	l.tip.text = "LOADING..." if kind == "captainkrag" else "A NEW EGG\nis coming..."
 	l.tip.modulate = Color(1, 1, 1, 0.6)
 	ball_t = 0.0
 	ball_from = l.pos + Vector3(0, 1.0, 0)
 	ball.position = ball_from
 	ball.visible = true
+	if kind == "rexkrag":   # the egg cracks open and the baby runs out
+		l.egg.visible = false
+		ball_from = l.pos + Vector3(0, 0.1, 0)
+		ball.position = ball_from
+		game.sfx("break", -2)
+		game.fx.burst(l.pos + Vector3(0, 0.8, 0), Color("fff6e0"), 18, 4, 4)
+		game.fx.text(l.pos + Vector3(0, 2.6, 0), "CRACK!", Color("c8ff9a"), 64, 0.8)
+		return
 	game.sfx("thunder", -4)
 	game.fx.shake = 0.3
 	game.fx.burst(ball_from, Color("e8e8f0"), 14, 4, 3)
@@ -961,25 +1008,36 @@ func _fire_cannon(l: Dictionary, game) -> void:
 
 
 func _captain_look(dt: float, game, lead: Actor) -> void:
+	var rex := kind == "rexkrag"
 	if lamps.is_empty():
-		_make_cannons()
+		if rex:
+			_make_eggs()
+		else:
+			_make_cannons()
 	var fighting := state != "sleep" and dying < 0
 	for l in lamps:
 		var to := Vector3(position.x - l.pos.x, 0, position.z - l.pos.z)
-		if to.length() > 0.5:   # every cannon keeps pointing at him
+		if to.length() > 0.5 and l.barrel:   # every cannon keeps pointing at him
 			l.barrel.rotation.y = atan2(-to.x, -to.z)
 		if l.on > 0:
 			l.on -= dt
 			if l.on <= 0:
 				l.on = 0.0
-				l.tip.text = "CANNON\ntouch me!"
-				l.tip.modulate = Color("9fd0ff")
+				l.tip.text = "DINO EGG\ntouch me!" if rex else "CANNON\ntouch me!"
+				l.tip.modulate = Color("c8ff9a") if rex else Color("9fd0ff")
+				if rex:
+					l.egg.visible = true
 		elif fighting and ball_t < 0 and Vector2(lead.position.x - l.pos.x, lead.position.z - l.pos.z).length() < LAMP_TOUCH and absf(lead.position.y - l.pos.y) < 3.0:
 			_fire_cannon(l, game)
 	if ball_t >= 0:
 		ball_t += dt
-		var k := minf(ball_t / CANNON_FLY, 1.0)
+		var k := minf(ball_t / (EGG_RUN if rex else CANNON_FLY), 1.0)
 		ball.position = ball_from.lerp(position + Vector3(0, 1.2, 0), k) + Vector3(0, sin(k * PI) * 1.6, 0)
+		if rex:   # the baby dino runs along the ground in little hops, to his tail
+			var tail := position - facing * 1.0
+			ball.position = ball_from.lerp(Vector3(tail.x, position.y, tail.z), k) + Vector3(0, absf(sin(k * PI * 4.0)) * 0.35, 0)
+			var dir := tail - ball_from
+			ball.rotation.y = atan2(dir.x, dir.z)
 		if k >= 1.0:
 			ball_t = -1.0
 			ball.visible = false
@@ -994,7 +1052,9 @@ func _captain_look(dt: float, game, lead: Actor) -> void:
 				vel = Vector3.ZERO
 				safe_t = 0
 				hurt(CANNON_HIT, game)
-				if dying < 0:
+				if dying < 0 and rex:
+					game.hud.say("CHOMP!", "The baby dino bit his tail! REX KRAG is dizzy! Stomp him now!", 2.0)
+				elif dying < 0:
 					game.hud.say("DIRECT HIT!", "CAPTAIN KRAG is dizzy! Stomp him now!", 2.0)
 	if solid_t > 0:
 		solid_t -= dt
@@ -1572,7 +1632,7 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 		_titan_look(dt)
 	if kind == "shadowkrag":
 		_shadow_look(dt, game, lead)
-	if kind == "captainkrag":
+	if kind in ["captainkrag", "rexkrag"]:
 		_captain_look(dt, game, lead)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
