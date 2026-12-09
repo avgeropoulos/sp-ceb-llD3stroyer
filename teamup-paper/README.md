@@ -994,3 +994,14 @@ zigzags away (faster than a walk, slower than a sprint; never through blocks, in
 after 3.6 s he's out of breath ("PHEW!") and stops for a moment, and a corner stops him too. Touch him (not while
 flying): **GOTCHA!** coins, 2 emeralds, 2 rubies and a diamond. One chase on a new file, then a new one for every
 world you clear, 0.2 faster each time (`Bunny.waiting`, `bunny_caught` in the save). Test: `tests/bunny_check.gd`.
+
+### SNOOZY and THUMPER: bad guys that stay put
+
+| Bad guy | What it does | How to beat it | Where |
+|---|---|---|---|
+| SNOOZY (a big spotted flower) | fast asleep (Zzz). **Run** near it and it wakes up ("!") and bites again and again; leave it alone 5 s and it nods off | walk up **slowly** (a gentle push of the stick) and any stomp or hit beats it in one go; awake it's spiky and takes 4 hits | 3 in each green world (`Level.SNOOZY_WORLDS`) |
+| THUMPER (a grumpy stone block) | hangs 4 blocks up; walk under it and it shakes, then SLAMS down, sits a moment and floats back up | you can't: run under it while it's going up | 3 in each rocky world |
+
+Placed by `level.gd` `_rooted_foes` (after everything else, so the rest of each world is as it was). Code:
+`foes.gd` `_snoozy` / `_thumper`, models in `toys.gd` `_foe2` / `_pose_foe2`, pictures `gen_art.py` `snoozy()` /
+`thumper()`. Both are in the bad guy book. Test: `tests/rooted_check.gd -- [toy] meadow|fort`.

@@ -88,6 +88,13 @@ func init(lv: Level, k: String, pos: Vector3) -> void:
 		"bumpo":   # BUMPO: a horned ball that SHOVES you (no heart lost). Hit him and HE slides: into the lava!
 			setup(lv, {"walk": ["bumpo_1", "bumpo_2"], "ready": ["bumpo_angry"], "charge": ["bumpo_angry", "bumpo_2"], "shoved": ["bumpo_angry"]}, 1.7, 12, k)
 			hw = 0.48; height = 1.05; hp = 6; harmless = true
+		"snoozy":   # SNOOZY: a big flower fast asleep. Tiptoe up and bop it; run and it wakes up and BITES
+			setup(lv, {"walk": ["snoozy_1"], "sleep": ["snoozy_sleep"], "wake": ["snoozy_1"], "bite": ["snoozy_bite", "snoozy_1"]}, 1.9, 6, k)
+			hw = 0.42; height = 1.5; hp = 4; harmless = true; state = "sleep"
+		"thumper":  # THUMPER: a grumpy stone block hanging in the air. Walk under it and it SLAMS down
+			setup(lv, {"walk": ["thumper_1"], "shake": ["thumper_angry"], "slam": ["thumper_angry"], "down": ["thumper_angry"], "rise": ["thumper_1"]}, 1.6, 4, k)
+			hw = 0.7; height = 1.5; hp = 99; harmless = true; stompable = false
+			position = pos + Vector3(0, THUMP_HIGH, 0)
 		"biggrumbler":
 			setup(lv, {"walk": ["grumbler_1", "grumbler_2"], "charge": ["grumbler_1", "grumbler_2"], "flat": ["grumbler_flat"]}, 2.6, 16, k)
 			hw = 0.85; height = 2.0; hp = 12
@@ -152,6 +159,12 @@ func hurt(n: int, game) -> void:
 		game.sfx("bonk", -6)
 		return
 	throw_hit = false
+	if kind == "thumper":   # solid stone: nothing hurts it
+		flash_t = 0.12
+		game.sfx("bonk", -6)
+		return
+	if kind == "snoozy" and state == "sleep":   # caught napping: one bop does it
+		n = 99
 	if kind == "bumpo":   # every hit sends him sliding away from you (into the lava, with luck)
 		var from: Vector3 = game.leader().position
 		var away := Vector3(position.x - from.x, 0, position.z - from.z)
@@ -691,7 +704,7 @@ func _kragjr(dt: float, game, lead: Actor) -> void:
 
 
 # ------------------------------------------------------------------ more bad guys (open worlds)
-const FOES2 := ["buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler", "slabby"]
+const FOES2 := ["buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler", "slabby", "snoozy", "thumper"]
 
 
 func _tick_foe2(dt: float, game, lead: Actor, to: Vector3, flat: Vector3, dist: float) -> void:
@@ -728,6 +741,109 @@ func _tick_foe2(dt: float, game, lead: Actor, to: Vector3, flat: Vector3, dist: 
 			_slabby(dt, game, lead, flat, dist)
 		"bumpo":
 			_bumpo(dt, game, lead, flat, dist)
+		"snoozy":
+			_snoozy(dt, game, lead, flat, dist)
+		"thumper":
+			_thumper(dt, game, lead, flat)
+
+
+## SNOOZY: a big spotted flower, fast asleep (Zzz). Walk up slowly and any stomp or hit beats
+## it in one go. RUN near it and it wakes up ("!") and snaps at you again and again: now it's
+## spiky (no stomping) and takes 4 hits. Leave it alone for a while and it nods off again.
+const SNOOZY_HEAR := 3.4      # running this close wakes it
+const SNOOZY_QUIET := 3.3     # ... running = faster than this (a slow walk is fine)
+const SNOOZY_BITE := 1.9
+const SNOOZY_AWAKE := 5.0
+
+func _snoozy(dt: float, game, lead: Actor, flat: Vector3, dist: float) -> void:
+	vel.y -= GRAVITY * dt
+	vel.x = 0; vel.z = 0
+	move(dt)
+	match state:
+		"wake":
+			play("wake")
+			if dist > 0.1:
+				facing = flat.normalized()
+			if state_t > 0.5:
+				state = "bite"; state_t = 0; cool = 0.0
+		"bite":
+			play("bite")
+			if dist > 0.1:
+				facing = flat.normalized()
+			cool -= dt
+			if cool <= 0 and dist < SNOOZY_BITE and absf(lead.position.y - position.y) < 1.6:
+				cool = 0.9
+				game.sfx("bonk", -3)
+				game.hurt_hero(position)
+			if dist < 6.0:
+				awake_t = 0.0
+			awake_t += dt
+			if awake_t > SNOOZY_AWAKE:   # nobody about: back to sleep
+				state = "sleep"; state_t = 0
+				stompable = true; harmless = true
+				alert.visible = false
+		_:
+			state = "sleep"
+			play("sleep")
+			if fmod(state_t, 1.6) < dt and dist < 14:
+				game.fx.text(position + Vector3(0.3, 1.9, 0), "Z", Color(1, 1, 1, 0.9), 40, 1.0)
+			var run := Vector2(lead.vel.x, lead.vel.z).length()
+			if dist < SNOOZY_HEAR and run > SNOOZY_QUIET and absf(lead.position.y - position.y) < 2.5:
+				state = "wake"; state_t = 0; awake_t = 0.0
+				stompable = false; harmless = false
+				_say_alert(game)
+
+
+## THUMPER: a stone block with a grumpy face, hanging THUMP_HIGH up. Walk under it and it
+## shakes, then SLAMS down (you're squashed if you're still there), sits a moment and floats
+## back up. Nothing hurts it: just run under when it's going up.
+const THUMP_HIGH := 4.2
+const THUMP_NEAR := 1.5
+
+func _thumper(dt: float, game, lead: Actor, flat: Vector3) -> void:
+	var dist := Vector2(flat.x, flat.z).length()
+	var top := home.y + THUMP_HIGH
+	match state:
+		"shake":
+			play("shake")
+			position.x = home.x + sin(state_t * 60.0) * 0.06
+			if state_t > 0.5:
+				position.x = home.x
+				state = "slam"; state_t = 0; vel.y = -4.0
+		"slam":
+			play("slam")
+			vel.y -= GRAVITY * 1.6 * dt
+			position.y += vel.y * dt
+			var g := level.ground_below(position.x, position.z, position.y + 0.5)
+			if position.y <= maxf(g, home.y):
+				position.y = maxf(g, home.y)
+				vel.y = 0
+				state = "down"; state_t = 0
+				game.fx.shake = maxf(game.fx.shake, 0.45)
+				game.sfx("stomp", -2)
+				for i in 8:
+					var a := TAU * i / 8.0
+					game.fx.burst(position + Vector3(cos(a) * 1.0, 0.15, sin(a) * 1.0), Color(0.85, 0.82, 0.76), 2, 2.0, 2, 0.5)
+				if dist < hw + 0.45 and lead.position.y < position.y + 1.0 and lead.position.y > position.y - 1.0:
+					game.hurt_hero(position)
+		"down":
+			play("down")
+			if state_t > 1.3:
+				state = "rise"; state_t = 0
+		"rise":
+			play("rise")
+			position.y = minf(top, position.y + 2.4 * dt)
+			if position.y >= top - 0.01:
+				state = "idle"; state_t = 0
+		_:
+			state = "idle"
+			play("walk")
+			position.y = top + sin(state_t * 2.0) * 0.08
+			if dist > 0.3 and dist < 14:
+				facing = Vector3(flat.x, 0, flat.z).normalized()
+			if dist < THUMP_NEAR and lead.position.y < position.y and lead.position.y > home.y - 1.5 and state_t > 0.4:
+				state = "shake"; state_t = 0
+				_say_alert(game)
 
 
 func _say_alert(game) -> void:
@@ -1084,6 +1200,7 @@ const BUMPO_SPEED := 5.4
 const BUMPO_SHOVE := 10.5
 const BUMPO_SLIDE := 9.0
 var push := Vector3.ZERO
+var awake_t := 0.0             # SNOOZY: how long nobody has been near while it's awake
 
 
 func _bumpo(dt: float, game, lead: Actor, flat: Vector3, dist: float) -> void:

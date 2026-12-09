@@ -95,7 +95,7 @@ func _process(_dt: float) -> bool:
 				b.safe_t = 0
 				var hp0: int = b.hp
 				b.hurt(3, g)
-				if b.state != "heap" and hp0 > 0:
+				if b.state != "heap" and hp0 > 0 and not (b.kind == "titankrag" and not b.state in ["shrink", "tiny"]):   # (TITAN KRAG: only when he's little)
 					check(b.hp < hp0 or b.dying >= 0 or b.state == "heap", "the boss didn't take damage")
 			if g.boss_done:
 				if b.kind == "drykrag":

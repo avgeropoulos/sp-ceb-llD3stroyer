@@ -1982,6 +1982,56 @@ def bumpo(name, step=0.0, angry=False):
     p.done(name)
 
 
+def snoozy(name, mode="sleep"):
+    """SNOOZY: a big red spotted flower on a stalk. Asleep (eyes shut), awake, or biting."""
+    p = Pen()
+    cx = 32
+    G = rgb("#3fae4a")
+    p.limb(cx, 76, cx, 46, 6, G)
+    p.poly([(cx, 70), (cx - 20, 62), (cx - 6, 74)], rgb("#4cc85a"))
+    p.poly([(cx, 70), (cx + 20, 62), (cx + 6, 74)], rgb("#4cc85a"))
+    hy = 34 if mode == "sleep" else 28
+    p.oval(cx, hy, 21, 19, rgb("#e8413b"))
+    for sx, sy, r in ((-12, -8, 4), (10, -10, 4.5), (-2, -14, 3), (15, 2, 3)):
+        p.oval(cx + sx, hy + sy, r, r, rgb("#ffffff"), ink=False)
+    if mode == "bite":
+        p.oval(cx + 2, hy + 9, 16, 9, rgb("#7a1420"))
+        p.oval(cx + 2, hy + 3, 17, 4, rgb("#fff3dc"))
+        p.oval(cx + 2, hy + 16, 15, 3.6, rgb("#fff3dc"))
+        for tx in (-8, 0, 8):
+            p.poly([(cx + tx, hy + 5), (cx + tx + 3, hy + 11), (cx + tx + 6, hy + 5)], rgb("#ffffff"))
+    else:
+        p.oval(cx + 2, hy + 10, 16, 5, rgb("#fff3dc"))
+    if mode == "sleep":
+        p.line([(cx - 9, hy - 1), (cx - 2, hy)], INK, 2.2)
+        p.line([(cx + 5, hy), (cx + 12, hy - 1)], INK, 2.2)
+    else:
+        p.eye(cx - 5, hy - 3, 3.0, 4.0, 0.8)
+        p.eye(cx + 8, hy - 3, 3.0, 4.0, 0.8)
+        p.line([(cx - 10, hy - 9), (cx - 2, hy - 6)], INK, 2.4)
+        p.line([(cx + 14, hy - 9), (cx + 6, hy - 6)], INK, 2.4)
+    p.done(name)
+
+
+def thumper(name, angry=False):
+    """THUMPER: a grumpy stone block with spikes underneath. It slams down on you."""
+    S, D = rgb("#8f97a3"), rgb("#6a7280")
+    p = Pen(72, 72)
+    for sx in (16, 36, 56):
+        p.poly([(sx - 7, 58), (sx, 70), (sx + 7, 58)], D)
+    p.rect(6, 8, 66, 60, S, r=4)
+    p.rect(4, 6, 68, 14, D, r=3)
+    p.rect(4, 54, 68, 62, D, r=3)
+    p.eye(25, 28, 5.0, 6.0, 0.6)
+    p.eye(47, 28, 5.0, 6.0, 0.6)
+    p.line([(16, 18), (31, 23 if angry else 21)], INK, 3.4)
+    p.line([(56, 18), (41, 23 if angry else 21)], INK, 3.4)
+    p.rect(22, 40, 50, 49, rgb("#2a2030"), r=2)
+    for tx in (25, 33, 41):
+        p.rect(tx, 41, tx + 6, 46, rgb("#ffffff"), r=1, ink=False)
+    p.done(name)
+
+
 def slabby(name, mode="stand"):
     """SLABBY: a grumpy stone slab on two little feet. 'tip' leans, 'down' lies flat on its face."""
     S, D = rgb("#a3a8b0"), rgb("#7c828b")
@@ -2021,6 +2071,8 @@ def slabby(name, mode="stand"):
 def foes2():
     slabby("slabby_1"); slabby("slabby_tip", "tip"); slabby("slabby_down", "down")
     bumpo("bumpo_1", 1); bumpo("bumpo_2", -1); bumpo("bumpo_angry", 0.5, angry=True)
+    snoozy("snoozy_sleep"); snoozy("snoozy_1", "awake"); snoozy("snoozy_bite", "bite")
+    thumper("thumper_1"); thumper("thumper_angry", angry=True)
     buzzer("buzzer_1", 0); buzzer("buzzer_2", 1); buzzer("buzzer_dive", 0.5, dive=True)
     hopper("hopper_1"); hopper("hopper_jump", jump=True)
     boohoo("boohoo_1"); boohoo("boohoo_shy", shy=True)

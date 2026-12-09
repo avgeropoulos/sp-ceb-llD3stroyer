@@ -174,7 +174,7 @@ static func build(kind: String) -> Node3D:
 			_kragjr(body, p)
 		"drykragjr":
 			_drykragjr(body, p)
-		"buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler", "slabby", "bumpo":
+		"buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler", "slabby", "bumpo", "snoozy", "thumper":
 			_foe2(body, p, kind)
 		"lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt":
 			_friend(body, p, kind)
@@ -1314,7 +1314,7 @@ static func _scorpion(b: Node3D, p: Dictionary) -> void:
 
 
 # ------------------------------------------------------------------ more bad guys (foes.gd FOES2)
-const FOES2 := ["buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler", "slabby", "bumpo"]
+const FOES2 := ["buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler", "slabby", "bumpo", "snoozy", "thumper"]
 
 
 static func _foe2(b: Node3D, p: Dictionary, kind: String) -> void:
@@ -1334,6 +1334,43 @@ static func _foe2(b: Node3D, p: Dictionary, kind: String) -> void:
 				p["legL" if s < 0 else "legR"] = leg
 			eyes(core, 0.68, 0.45, 0.15, 0.09, true)
 			_cross_brows(core, 0.68, 0.45, 0.15, 0.09)
+		"snoozy":   # a fat red flower head with white spots on a green stalk, two leaves
+			var G := Color("3fae4a")
+			part(core, cyl(0.09, 0.11, 0.8, 8), Vector3(0, 0.4, 0), G)
+			for sd in [-1, 1]:
+				part(core, sph(0.2), Vector3(sd * 0.26, 0.14, 0), Color("4cc85a"), Vector3(1.3, 0.3, 0.8), Vector3(0, 0, sd * 0.4))
+			var head := piv(core, Vector3(0, 0.8, 0))
+			p["head"] = head
+			part(head, sph(0.42), Vector3(0, 0.34, 0), Color("e8413b"))
+			for sp in [[-0.25, 0.55, 0.2], [0.22, 0.6, 0.18], [0.0, 0.72, -0.1], [-0.3, 0.3, -0.2], [0.3, 0.28, -0.18]]:
+				part(head, sph(0.1), Vector3(sp[0], sp[1], sp[2]), Color.WHITE, Vector3(1, 1, 1), Vector3.ZERO, false)
+			var jaw := piv(head, Vector3(0, 0.26, 0.2))
+			p["jaw"] = jaw
+			part(jaw, sph(0.26), Vector3(0, 0, 0.12), Color("fff3dc"), Vector3(1.25, 0.34, 0.9))   # the lips
+			for tx in [-0.18, 0.0, 0.18]:
+				part(jaw, cyl(0.0, 0.05, 0.12, 4), Vector3(tx, 0.1, 0.24), Color.WHITE, Vector3.ONE, Vector3.ZERO, false)
+			var lids := piv(head, Vector3.ZERO)
+			p["lids"] = lids
+			for sd in [-1, 1]:   # closed eyes (asleep)
+				part(lids, box(Vector3(0.14, 0.03, 0.03)), Vector3(sd * 0.16, 0.48, 0.37), Color("2a2030"), Vector3.ONE, Vector3.ZERO, false)
+			var open := piv(head, Vector3.ZERO)
+			p["open"] = open
+			eyes(open, 0.48, 0.33, 0.16, 0.08, true)
+		"thumper":   # a big stone block with a grumpy face, spikes round the edge
+			var S := Color("8f97a3")
+			var D := Color("6a7280")
+			var blk := piv(core, Vector3(0, 0.75, 0))
+			p["blk"] = blk
+			part(blk, box(Vector3(1.4, 1.5, 1.1)), Vector3.ZERO, S)
+			part(blk, box(Vector3(1.5, 0.16, 1.2)), Vector3(0, 0.75, 0), D)
+			part(blk, box(Vector3(1.5, 0.16, 1.2)), Vector3(0, -0.75, 0), D)
+			for sx in [-0.5, 0.0, 0.5]:
+				part(blk, cyl(0.0, 0.12, 0.22, 4), Vector3(sx, -0.92, 0), D, Vector3.ONE, Vector3(PI, 0, 0))
+			eyes(blk, 0.2, 0.55, 0.3, 0.15, true)
+			_cross_brows(blk, 0.2, 0.55, 0.3, 0.15)
+			part(blk, box(Vector3(0.7, 0.14, 0.03)), Vector3(0, -0.32, 0.555), Color("2a2030"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-0.24, 0.0, 0.24]:
+				part(blk, box(Vector3(0.14, 0.12, 0.035)), Vector3(sx, -0.27, 0.562), Color.WHITE, Vector3.ONE, Vector3.ZERO, false)
 		"slabby":   # a thick stone slab on two stubby feet; it hinges forward at its front bottom edge
 			var S := Color("a3a8b0")
 			var D := Color("7c828b")
@@ -1525,6 +1562,25 @@ static func _pose_foe2(p: Dictionary, kind: String, anim: String, t: float) -> v
 			elif anim == "shoved":
 				lean = -0.45
 			c.rotation.x = lerpf(c.rotation.x, lean, 0.3)
+		"snoozy":
+			var asleep := anim == "sleep"
+			p.lids.visible = asleep
+			p.open.visible = not asleep
+			if asleep:
+				p.head.rotation.x = 0.5 + sin(t * 1.6) * 0.08   # nodding
+				p.head.scale = Vector3.ONE * (1.0 + sin(t * 1.6) * 0.03)
+				p.jaw.rotation.x = 0.0
+			elif anim == "bite":
+				p.head.rotation.x = 0.25 + absf(sin(t * 7.0)) * 0.5
+				p.head.scale = Vector3.ONE * 1.1
+				p.jaw.rotation.x = absf(sin(t * 7.0)) * 0.7
+			else:
+				p.head.rotation.x = -0.2
+				p.head.scale = Vector3.ONE * 1.1
+				p.jaw.rotation.x = 0.4
+		"thumper":
+			p.blk.rotation.z = sin(t * 50.0) * 0.05 if anim == "shake" else 0.0
+			p.blk.scale = Vector3(1.08, 0.9, 1.08) if anim == "down" else Vector3.ONE
 		"slabby":
 			var want := 0.0
 			var quick := 0.2

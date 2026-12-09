@@ -1115,6 +1115,32 @@ func _special_foes(start: Vector2i) -> void:
 		keep_out.append([Vector2(b), 5.0])
 
 
+## The bad guys that stay where they are: 3 SNOOZY flowers in the green worlds, 3 THUMPER
+## stone blocks (with clear air above the ground they slam on) in the rocky ones.
+const SNOOZY_WORLDS := ["meadow", "swamp", "candy", "beach", "jungle", "wonder", "bombs"]
+
+func _rooted_foes(start: Vector2i, w: String) -> void:
+	var kind := "snoozy" if w in SNOOZY_WORLDS else "thumper"
+	var made := 0
+	for i in 12:
+		if made >= 3:
+			break
+		var o := _free_spot(5)
+		if o.x < 0 or Vector2(o).distance_to(Vector2(start)) < 12:
+			continue
+		var g := ground_at(o.x, o.y)
+		var clear := true
+		for y in range(g, g + (7 if kind == "thumper" else 2)):
+			if get_cell(o.x, y, o.y) != AIR:
+				clear = false
+		var under := get_cell(o.x, g - 1, o.y)
+		if not clear or under == WATER or under == LAVA or under == AIR:
+			continue
+		spawns.append({"kind": kind, "pos": Vector3(o.x + 0.5, g + 0.01, o.y + 0.5)})
+		keep_out.append([Vector2(o), 2.5])
+		made += 1
+
+
 ## The extra Mario 64-style missions: RED COINS, BIG GRUMBLER and LOST DOG.
 func _more_quests(start: Vector2i) -> void:
 	# RED COINS: 8 of them, some up high (tower, sky steps, little pillars), star on a red circle
@@ -2381,6 +2407,7 @@ func generate_open(w: String) -> void:
 		var g := ground_at(o.x, o.y)
 		if get_cell(o.x, g, o.y) == AIR and get_cell(o.x, g + 1, o.y) == AIR:
 			spawns.append({"kind": kinds[i % kinds.size()], "pos": Vector3(o.x + 0.5, g + 0.01, o.y + 0.5)})
+	_rooted_foes(start, w)
 	start_pos = Vector3(start.x + 0.5, ground_at(start.x, start.y) + 0.01, start.y + 0.5)
 	var hello: String = Worlds.info(w).short
 	signs = [[start_pos + Vector3(-3, 0, -2), hello + "\nFind 5 STARS to open\nKrag Jr.'s castle!"]]
