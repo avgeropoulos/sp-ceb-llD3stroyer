@@ -26,6 +26,24 @@ const HEIGHTS = {
   cicone: 1.76, chieftain: 1.95, cyclops: 3.6, giant: 2.9, shade: 1.8, suitor: 1.78, lord: 1.88,
 };
 const DEG = Math.PI / 180;
+
+/**
+ * Pushes a standing capsule (radius r, feet at y) out of every box collider that reaches its
+ * body (STORY.md sets: walls, tables, the hearth), along the shallower side. Shared with the player.
+ */
+export function pushOutOfBoxes(p, r, y, list) {
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i];
+    if (c.type !== 'box' || c.walk === false) continue;
+    const mn = c.min, mx = c.max;
+    if (mx[1] < y + 0.3 || mn[1] > y + 1.6) continue;
+    const x0 = mn[0] - r, x1 = mx[0] + r, z0 = mn[2] - r, z1 = mx[2] + r;
+    if (p.x <= x0 || p.x >= x1 || p.z <= z0 || p.z >= z1) continue;
+    const dl = p.x - x0, dr = x1 - p.x, dn = p.z - z0, df = z1 - p.z;
+    const m = Math.min(dl, dr, dn, df);
+    if (m === dl) p.x = x0; else if (m === dr) p.x = x1; else if (m === dn) p.z = z0; else p.z = z1;
+  }
+}
 const PI = Math.PI;
 
 const RADIUS = 0.32;
@@ -178,7 +196,8 @@ export function createAI(ctx) {
   let playErrors = 0;
 
   // Per-frame snapshot. Doubles live in object fields (no per-frame boxing).
-  const F = { px: 0, pz: 0, gnow: 0 };
+  const F = { px: 0, pz: 0, gnow: 0, xMin: X_MIN, xMax: X_MAX, zMin: -200.5, zMax: 60.5 };
+  let boxes = null; // the scene's box colliders (world.colliders), refreshed each frame
   let playerAlive = false;
   let hasPlayer = false;
   let day = 1;
@@ -352,7 +371,8 @@ export function createAI(ctx) {
   /** Root transform from pos/facing and the ground (§11). */
   function place(a) {
     updateGround(a);
-    a.pos.y = a.groundY;
+    if (a.fly) a.groundY = a.pos.y;
+    else a.pos.y = a.groundY;
     const p = a.visual.root.position;
     p.x = a.pos.x;
     p.y = a.sinkT >= 0 ? a.groundY - SINK_DEPTH * Math.min(1, a.sinkT / SINK_TIME) : a.groundY;
@@ -406,7 +426,7 @@ export function createAI(ctx) {
       a.homeX = clamp(x, -5.5, 6.5);
       a.homeZ = -26 - ctx.rng.next() * 5;
     }
-    a.gate = a.fromBehind && z > WALL_Z ? 0 : 2;
+    a.gate = 2; // no Phocian Wall in the Odyssey: every spawn walks straight in
     a.thinkT = ctx.rng.next() * 0.3;
     a.state = a.delay > 0 ? 'idle' : 'advance';
     if (a.trainer) {
@@ -499,6 +519,53 @@ export function createAI(ctx) {
     a.facing = opts.facing !== undefined ? opts.facing : 0;
     a.state = 'idle';
     return addActor(a, { far: !!opts.far, seed: a.id });
+  }
+
+  /**
+   * A story character (STORY.md): role 'npc', driven by game/story.js, never by the director.
+   * opts: { team ('neutral' | 'greek' | 'persian'), hp, name, facing, variant, scripted, fly, seed }.
+   * The story writes a.gx/a.gz + a.hasGoal/a.goalRun (walk there), a.follow (an object with pos
+   * to keep up with), a.faceTo + a.hasFace, or, when scripted, a.pos and a.facing directly
+   * (fly: a.pos.y is kept, not snapped to the ground).
+   */
+  function spawnNpc(kind, x, z, opts = {}) {
+    const a = new Actor(kind, opts.team || 'neutral', 'npc');
+    a.stats = ENEMIES[kind] || STATS_FALLBACK;
+    a.name = opts.name || '';
+    a.hp = a.maxHp = opts.hp > 0 ? opts.hp : a.stats.hp > 0 ? a.stats.hp : 100;
+    a.baseBlock = 0;
+    a.blockChance = 0;
+    a.attackClip = a.stats.attackClip || 'thrust';
+    a.manualStrike = !clipInfo(a.attackClip);
+    a.pos.set(x, opts.fly && Number.isFinite(opts.y) ? opts.y : 0, z);
+    a.homeX = x;
+    a.homeZ = z;
+    a.facing = opts.facing !== undefined ? opts.facing : 0;
+    a.state = 'idle';
+    a.scripted = !!opts.scripted;
+    a.fly = !!opts.fly;
+    a.follow = null;
+    a.speedMul = 1;
+    return addActor(a, { variant: opts.variant, name: a.name || undefined, seed: opts.seed || a.id });
+  }
+
+  function brainNpc(a) {
+    if (a.scripted || a.state === 'stagger' || a.state === 'knockdown' || a.state === 'windup' || a.state === 'recover') return;
+    const f = a.follow;
+    if (f && f.pos) {
+      const ex = f.pos.x - a.pos.x, ez = f.pos.z - a.pos.z;
+      const d = Math.sqrt(ex * ex + ez * ez);
+      if (d > 1.6) {
+        a.gx = f.pos.x - (ex / d) * 1.2;
+        a.gz = f.pos.z - (ez / d) * 1.2;
+        goal(a, d > 3.5, 0.3);
+      } else a.hasGoal = false;
+    }
+  }
+
+  /** Plays a clip on any actor (story scenes: drink, sleep, cheer). opts as the animator's play. */
+  function playClip(a, clip, opts) {
+    if (a && a.visual) play(a, clip, opts || {});
   }
 
   /** The helot runs a bundle of spears from behind the wall to the player and back. */
@@ -874,7 +941,7 @@ export function createAI(ctx) {
         c.nudgeT += k;
         c.pos.x += c.nudgeX * k;
         c.pos.z += c.nudgeZ * k;
-        if (c.fall === 0) c.pos.x = c.pos.x < X_MIN ? X_MIN : c.pos.x > X_MAX ? X_MAX : c.pos.x;
+        if (c.fall === 0) c.pos.x = c.pos.x < F.xMin ? F.xMin : c.pos.x > F.xMax ? F.xMax : c.pos.x;
       }
       if (c.sinkT >= 0) {
         c.sinkT += gdt;
@@ -902,7 +969,7 @@ export function createAI(ctx) {
     a.kbx *= k;
     a.kbz *= k;
     if (Math.abs(a.kbx) < 0.02 && Math.abs(a.kbz) < 0.02) { a.kbx = 0; a.kbz = 0; }
-    if (a.fall === 0) a.pos.x = a.pos.x < X_MIN ? X_MIN : a.pos.x > X_MAX ? X_MAX : a.pos.x;
+    if (a.fall === 0) a.pos.x = a.pos.x < F.xMin ? F.xMin : a.pos.x > F.xMax ? F.xMax : a.pos.x;
   }
 
   /** Into the Gulf: slide over the edge, drop to the water, splash, sink. */
@@ -953,7 +1020,7 @@ export function createAI(ctx) {
     for (let i = 0; i < slots.length; i++) {
       const s = slots[i];
       const x = F.px - s.sin * SLOT_DIST;
-      s.x = x < X_MIN + 0.2 ? X_MIN + 0.2 : x > X_MAX - 0.2 ? X_MAX - 0.2 : x;
+      s.x = x < F.xMin + 0.2 ? F.xMin + 0.2 : x > F.xMax - 0.2 ? F.xMax - 0.2 : x;
       s.z = F.pz - s.cos * SLOT_DIST;
       // Wide and rear slots exist only on Day 3; any slot is blocked while a Greek stands on it.
       s.blocked = s.kind !== 'front' && day !== 3;
@@ -1007,7 +1074,7 @@ export function createAI(ctx) {
     if (spot.kind === 0) { x = al.homeX + bias; spot.z = al.homeZ - 1.6; }
     else if (spot.kind === 1) { x = al.homeX + bias + (rel >= 0 ? 0.55 : -0.55); spot.z = al.homeZ - 2.15; }
     else { x = al.homeX + bias; spot.z = al.homeZ + 1.6; }
-    spot.x = x < X_MIN + 0.2 ? X_MIN + 0.2 : x > X_MAX - 0.2 ? X_MAX - 0.2 : x;
+    spot.x = x < F.xMin + 0.2 ? F.xMin + 0.2 : x > F.xMax - 0.2 ? F.xMax - 0.2 : x;
   }
 
   function claimAllySpot(a) {
@@ -1601,7 +1668,7 @@ export function createAI(ctx) {
     if (ph === 0) {
       // Run up on the player's right with the spears.
       const tx = F.px + 0.6;
-      a.gx = tx < X_MIN + 0.3 ? X_MIN + 0.3 : tx > X_MAX - 0.3 ? X_MAX - 0.3 : tx;
+      a.gx = tx < F.xMin + 0.3 ? F.xMin + 0.3 : tx > F.xMax - 0.3 ? F.xMax - 0.3 : tx;
       a.gz = F.pz + 0.75;
       goal(a, true, 0.2);
       a.state = 'advance';
@@ -1637,7 +1704,7 @@ export function createAI(ctx) {
   // Movement
 
   function invMass(a) {
-    if (a.role === 'dummy') return 0;
+    if (a.role === 'dummy' || a.scripted) return 0;
     if (a.role === 'ally') return a.state === 'advance' ? 1 : 0.3;
     if (a.state === 'windup') return 0.45;
     return 1;
@@ -1736,16 +1803,14 @@ export function createAI(ctx) {
     }
   }
 
-  /** Cliff, sea edge and the Phocian Wall outside its gap. */
+  /** The scene's bounds (cliff, sea edge, walls) and its box colliders (STORY.md sets). */
   function worldConstraints(a) {
     const p = a.pos;
-    if (p.x < X_MIN) p.x = X_MIN;
-    if (p.x > X_MAX) p.x = X_MAX;
-    const wz = p.z - WALL_Z;
-    if (Math.abs(wz) < WALL_HALF + RADIUS && Math.abs(p.x) > GAP_X) {
-      if (Math.abs(p.x) < GAP_X + 0.6) p.x = p.x > 0 ? GAP_X : -GAP_X;
-      else p.z = wz >= 0 ? WALL_Z + WALL_HALF + RADIUS : WALL_Z - WALL_HALF - RADIUS;
-    }
+    if (p.x < F.xMin) p.x = F.xMin;
+    if (p.x > F.xMax) p.x = F.xMax;
+    if (p.z < F.zMin) p.z = F.zMin;
+    if (p.z > F.zMax) p.z = F.zMax;
+    if (boxes) pushOutOfBoxes(p, a.radius || RADIUS, a.groundY, boxes);
   }
 
   function turn(a, gdt) {
@@ -1811,6 +1876,11 @@ export function createAI(ctx) {
 
   function readWorldState() {
     F.gnow = ctx.time.gnow;
+    const wb = ctx.world && ctx.world.actorBounds;
+    if (wb) {
+      F.xMin = wb.minX; F.xMax = wb.maxX; F.zMin = wb.minZ; F.zMax = wb.maxZ;
+    }
+    boxes = (ctx.world && ctx.world.colliders) || null;
     const p = ctx.player;
     hasPlayer = !!(p && p.pos);
     if (hasPlayer) {
@@ -1844,13 +1914,14 @@ export function createAI(ctx) {
       else if (a.role === 'archer') brainArcher(a, gdt);
       else if (a.role === 'ally') brainAlly(a, gdt);
       else if (a.role === 'helot') brainHelot(a, gdt);
+      else if (a.role === 'npc') brainNpc(a);
       else brainDummy(a);
     }
     // At most one new player-targeted wind-up per frame.
     if (candidate && candidate.alive && candidate.state === 'engage') tryDirector(candidate);
     candidate = null;
 
-    for (let i = 0; i < actors.length; i++) if (actors[i].alive) steer(actors[i], gdt);
+    for (let i = 0; i < actors.length; i++) if (actors[i].alive && !actors[i].scripted) steer(actors[i], gdt);
     separate();
 
     // playerAttackers is rewritten in place: truncating to 0 would drop its backing store.
@@ -1859,7 +1930,7 @@ export function createAI(ctx) {
     for (let i = 0; i < actors.length; i++) {
       const a = actors[i];
       if (!a.alive) continue;
-      worldConstraints(a);
+      if (a.scripted) { a.prevX = a.pos.x; a.prevZ = a.pos.z; } else worldConstraints(a);
       const mx = a.pos.x - a.prevX, mz = a.pos.z - a.prevZ;
       let moved = Math.sqrt(mx * mx + mz * mz) / gdt;
       if (moved > 6) moved = 6;
@@ -1924,6 +1995,8 @@ export function createAI(ctx) {
     dismissAllies,
     spawnDummy,
     spawnHelot,
+    spawnNpc,
+    playClip,
     killAlly,
     retreatArchers,
     clear,

@@ -348,9 +348,22 @@ export function createSky(ctx) {
     return captureEnvironment();
   }
 
+  /**
+   * What the environment map mirrors besides the sky (STORY.md scenes): 'coast' the pass (ground,
+   * gulf and cliff), 'sea' open water all round, 'interior' dark earth and rock all round.
+   */
+  const groundColor = new THREE.Color(0x7a6a55);
+  function setSurroundings(base) {
+    cliff.visible = base === 'coast';
+    sea.visible = base === 'coast';
+    groundMat.color.set(base === 'sea' ? 0x203040 : base === 'interior' ? 0x2a2018 : groundColor);
+    ground.position.y = base === 'sea' ? -1.2 : -1.7;
+  }
+
   return {
     sky,
     envSky,
+    setSurroundings,
     fogUniforms,
     state,
     compute,

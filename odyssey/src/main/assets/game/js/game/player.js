@@ -25,6 +25,7 @@ import { clamp, lerp, smoothstep, angleDiff, wrapAngle, yawTo, TAU } from '../co
 import { LOCK, YawSpring, isLockable, inActors, acquire, nextInDirection } from './lockon.js';
 import { RAGE, RAGE_TIERS, rageTier, gainRage, canUnleash } from './rage.js';
 import { applyBoons, offerBoons, boonById } from './boons.js';
+import { pushOutOfBoxes } from './ai.js';
 
 const EYE = 1.66;
 const BUFFER_LIFE = 0.4;
@@ -1022,6 +1023,8 @@ export function createPlayer(ctx) {
     if (!b) return;
     player.pos.x = clamp(player.pos.x, b.minX, b.maxX);
     player.pos.z = clamp(player.pos.z, b.minZ, b.maxZ);
+    const cols = ctx.world.colliders;
+    if (cols) pushOutOfBoxes(player.pos, PLAYER_RADIUS, groundY(player.pos.x, player.pos.z), cols);
   }
 
   function updateMove(dt) {

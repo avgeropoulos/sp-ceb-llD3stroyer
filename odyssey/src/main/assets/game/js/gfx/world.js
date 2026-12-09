@@ -17,6 +17,7 @@ import { buildCliff } from './world/cliff.js';
 import { buildSeaGeometry, makeWaterMaterial, buildFoamGeometry, buildMountainGeometry } from './world/sea.js';
 import { buildRocks, buildVegetation, buildWall, buildSprings, makeSteamMaterial } from './world/props.js';
 import { buildHorde } from './world/horde.js';
+import { SETS } from './world/sets/index.js';
 
 export { PRESETS as TIME_PRESETS };
 
@@ -155,11 +156,122 @@ export function createWorld(ctx) {
   const horde = buildHorde(layout, { patch, time, quality, dustMap: tex.get('cloud'), lit });
   root.add(horde.group);
 
-  const colliders = [
-    { type: 'plane', point: [CLIFF_X, 0, 0], normal: [1, 0, 0] },
-    ...wall.colliders,
-    ...rocks.colliders,
-  ];
+  // Live list (mutated in place by setScene): the cliff plane and the near rocks on the coast,
+  // plus the colliders of the active sets. The Phocian Wall belongs to Thermopylae: never shown.
+  const coastColliders = [{ type: 'plane', point: [CLIFF_X, 0, 0], normal: [1, 0, 0] }, ...rocks.colliders];
+  const colliders = [...coastColliders];
+  wall.mesh.visible = false;
+
+  // --- Scenes and sets (STORY.md "Coordinates and scenes") ---
+  // Two permanent firelights: the light count never changes, so no shader recompiles mid-game.
+  const fireLights = [0, 1].map((i) => {
+    const l = new THREE.PointLight(0xff9a4a, 0, 12, 2);
+    l.name = `fireLight${i}`;
+    l.position.set(0, -50, 0);
+    root.add(l);
+    return l;
+  });
+  // Open ocean for the ship scenes: a wide disc of the sea's own water material.
+  const OCEAN_Y = -1.2;
+  const oceanGeo = new THREE.CircleGeometry(900, 96).rotateX(-Math.PI / 2);
+  {
+    // The sea shader reads a per-vertex depth (deep water everywhere) and uv in 13 m tiles.
+    const pa = oceanGeo.attributes.position;
+    const uv = new Float32Array(pa.count * 2);
+    for (let i = 0; i < pa.count; i++) {
+      uv[i * 2] = pa.getX(i) / 13;
+      uv[i * 2 + 1] = -pa.getZ(i) / 13;
+    }
+    oceanGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    oceanGeo.setAttribute('depth', new THREE.BufferAttribute(new Float32Array(pa.count).fill(40), 1));
+  }
+  const ocean = new THREE.Mesh(oceanGeo, seaMat);
+  ocean.name = 'ocean';
+  ocean.position.y = OCEAN_Y;
+  ocean.renderOrder = -10;
+  ocean.receiveShadow = true;
+  ocean.visible = false;
+  root.add(ocean);
+  const outdoor = [terrain.mesh, ...cliff.meshes, sea, foam, mountains, rocks.near, rocks.far, veg.grass, veg.scrub, springs.pools, springs.crust, springs.steam].filter(Boolean);
+  const mats = { terrain: terrainMat, cliff: cliffMat, rock: rockMat, wall: wallMat, grass: grassMat, scrub: scrubMat, sea: seaMat };
+  const setApi = { THREE, ctx, tex, patch, quality, layout, time, lit, mats, fireLights, oceanY: OCEAN_Y };
+  const built = new Map();
+  const active = [];
+  const DEFAULT_BOUNDS = { minX: -7, maxX: 8.4, minZ: -6, maxZ: 9 };
+  const DEFAULT_ACTOR_BOUNDS = { minX: -8.3, maxX: 8.45, minZ: -200, maxZ: 60 };
+  const scn = { base: 'coast', bounds: DEFAULT_BOUNDS, actorBounds: DEFAULT_ACTOR_BOUNDS, preset: null };
+
+  function getSet(name) {
+    let s = built.get(name);
+    if (s) return s;
+    const def = SETS[name];
+    if (!def) {
+      console.warn(`world: unknown set "${name}"`);
+      return null;
+    }
+    s = def.build(setApi) || {};
+    if (!s.group) s.group = new THREE.Group();
+    s.group.name = `set-${name}`;
+    s.group.visible = false;
+    s.name = name;
+    root.add(s.group);
+    built.set(name, s);
+    return s;
+  }
+
+  /** The floor under (x, z): the first active set that knows it, else the base scene's. */
+  function groundHeight(x, z) {
+    for (let i = active.length - 1; i >= 0; i--) {
+      const g = active[i].ground;
+      if (g) {
+        const y = g(x, z);
+        if (y !== null && y !== undefined) return y;
+      }
+    }
+    if (scn.base === 'coast') return layout.groundHeight(x, z);
+    return scn.base === 'sea' ? OCEAN_Y : 0;
+  }
+
+  /**
+   * Shows a scene: base 'coast' | 'interior' | 'sea' and the named sets. cfg: { base, sets, time }.
+   * Returns the merged markers of the active sets.
+   */
+  function setScene(cfg = {}) {
+    const base = cfg.base === 'interior' || cfg.base === 'sea' ? cfg.base : 'coast';
+    for (const s of active) {
+      s.group.visible = false;
+      if (s.onHide) s.onHide();
+    }
+    active.length = 0;
+    for (const l of fireLights) l.intensity = 0;
+    scn.base = base;
+    for (const m of outdoor) m.visible = base === 'coast';
+    mountains.visible = base !== 'interior';
+    ocean.visible = base === 'sea';
+    horde.group.visible = false;
+    scn.bounds = DEFAULT_BOUNDS;
+    scn.actorBounds = DEFAULT_ACTOR_BOUNDS;
+    scn.preset = null;
+    colliders.length = 0;
+    if (base === 'coast') colliders.push(...coastColliders);
+    const markers = {};
+    for (const name of cfg.sets || []) {
+      const s = getSet(name);
+      if (!s) continue;
+      active.push(s);
+      s.group.visible = true;
+      if (s.bounds) scn.bounds = s.bounds;
+      if (s.actorBounds) scn.actorBounds = s.actorBounds;
+      if (s.colliders) colliders.push(...s.colliders);
+      if (s.preset) scn.preset = s.preset;
+      if (s.markers) Object.assign(markers, s.markers);
+      if (s.onShow) s.onShow();
+    }
+    skySys.setSurroundings(base);
+    skySys.sky.visible = base !== 'interior';
+    setTimeOfDay(cfg.time || scn.preset || phase);
+    return markers;
+  }
 
   // --- Time of day ---
   const sunDirection = new THREE.Vector3(0, 1, 0);
@@ -230,12 +342,8 @@ export function createWorld(ctx) {
       if (volleys.length) volleys.shift();
     }
   });
-  // Training hides the army and doesn't bring it back; every day of battle starts with it.
-  events.on('dayStart', () => horde.setDensity(1));
-  // The Odyssey: each place says whether an army stands in the distance (only the Cicones have one).
-  events.on('scene', (e) => {
-    if (e && Number.isFinite(e.horde)) horde.setDensity(e.horde);
-  });
+  // The Persian host of Thermopylae is never shown in the Odyssey.
+  horde.setDensity(0);
 
   // --- Shadow camera: follows the view, snapped to shadow-map texels ---
   const _fwd = new THREE.Vector3();
@@ -253,7 +361,7 @@ export function createWorld(ctx) {
     _fwd.normalize();
     const px = cam.position.x + _fwd.x * 6;
     const pz = cam.position.z + _fwd.z * 6;
-    _c.set(px, layout.groundHeight(px, pz), pz);
+    _c.set(px, groundHeight(px, pz), pz);
     _lx.crossVectors(_up, sunDirection);
     if (_lx.lengthSq() < 1e-6) _lx.set(1, 0, 0);
     _lx.normalize();
@@ -284,6 +392,7 @@ export function createWorld(ctx) {
       if (Math.abs(shade - shadeTarget) < 0.002) shade = shadeTarget;
       applyLight();
     }
+    for (let i = 0; i < active.length; i++) if (active[i].update) active[i].update(r, time.value);
     followShadow(false);
   }
 
@@ -301,11 +410,32 @@ export function createWorld(ctx) {
   setTimeOfDay('morning');
 
   return {
-    groundHeight: layout.groundHeight,
-    /** groundHeight's near-field grid (see layout.heightGrid), for inline lookups in hot loops. */
-    groundGrid: layout.heightGrid,
-    // The player may fall back to 2 m short of the Phocian Wall's face (layout.js WALL: z 12 ± 0.9).
-    bounds: { minX: -7, maxX: 8.4, minZ: -6, maxZ: 9 },
+    groundHeight,
+    /** groundHeight's near-field grid (see layout.heightGrid), for inline lookups in hot loops (coast only). */
+    get groundGrid() {
+      return scn.base === 'coast' && active.every((s) => !s.ground) ? layout.heightGrid : null;
+    },
+    /** The player's walkable rectangle for the current scene. */
+    get bounds() {
+      return scn.bounds;
+    },
+    /** Where actors may stand in the current scene. */
+    get actorBounds() {
+      return scn.actorBounds;
+    },
+    /** The water surface: the gulf on the coast, the open ocean at sea, none indoors. */
+    get waterLevel() {
+      return scn.base === 'sea' ? OCEAN_Y : scn.base === 'coast' ? -3 : -100;
+    },
+    get scene() {
+      return scn.base;
+    },
+    setScene,
+    /** A built set by name (null until a chapter showed it). */
+    set: (name) => built.get(name) || null,
+    /** Builds a set ahead of time (behind the voyage map), without showing it. */
+    prebuildSet: (name) => getSet(name),
+    fireLights,
     colliders,
     sunDirection,
     get envMap() {

@@ -615,6 +615,14 @@ async function boot() {
     startBattle: (day = 1, entry = 0) => ctx.setMode('battle', { day, entry }),
     startTraining: () => ctx.setMode('training'),
     spawn: (kind, x, z, opts = {}) => ctx.ai.spawnEnemy(kind, x, z, opts),
+    /** Shows a scene (STORY.md): { base, sets, time }; returns its markers. */
+    scene: (cfg) => ctx.world.setScene(cfg),
+    /** Puts the player (and so the camera) at (x, z) looking along yaw/pitch. */
+    look: (x, z, yaw = 0, pitch = 0) => {
+      ctx.player.pos.set(x, 0, z);
+      ctx.player.yaw = yaw;
+      ctx.player.pitch = pitch;
+    },
     stats: () => ({
       fps,
       calls: renderer.info.render.calls,
