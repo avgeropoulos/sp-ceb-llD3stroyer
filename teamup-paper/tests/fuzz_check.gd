@@ -138,7 +138,13 @@ func _process(_dt: float) -> bool:
 			elif g.state == "play":
 				step = 6
 		6:   # --- 3. save & quit inside a painting
-			enter_pos = g.leader().position
+			# (from solid ground near the start: after the random play the hero can be in a pond or in
+			# the air, and the game rightly puts you back at the start then)
+			var sp: Vector3 = g.level.start_pos + Vector3(-5, 0, -3)
+			sp.y = g.level.ground_below(sp.x, sp.z, sp.y + 4.0) + 0.05
+			g.leader().position = sp
+			g.leader().vel = Vector3.ZERO
+			enter_pos = sp
 			g.safe_pos = enter_pos
 			stars_before = g.open_play.got.keys()
 			g.enter_painting(1)
