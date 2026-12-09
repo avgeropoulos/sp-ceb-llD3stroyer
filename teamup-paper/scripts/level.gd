@@ -1143,7 +1143,7 @@ func _giant_sizes() -> void:
 	var extra := []
 	var n := 0
 	for s in spawns:
-		if s.get("camp", false) or Bosses.is_boss(s.kind) or s.kind in ["kragjr", "chompy", "bat", "biggrumbler", "kingbombo"]:
+		if s.get("camp", false) or Bosses.is_boss(s.kind) or s.kind in ["kragjr", "chompy", "bat", "biggrumbler", "kingbombo", "peeper"]:
 			continue
 		n += 1
 		if n % 3 == 0 and s.kind != "snoozy":
@@ -1181,6 +1181,27 @@ func _rooted_foes(start: Vector2i, w: String) -> void:
 			continue
 		spawns.append({"kind": kind, "pos": Vector3(o.x + 0.5, g + 0.01, o.y + 0.5)})
 		keep_out.append([Vector2(o), 2.5])
+		made += 1
+	# ... and 2 PEEPERS (big eyes) in every world, each with room to run a ring round it
+	made = 0
+	for i in 16:
+		if made >= 2:
+			break
+		var o := _free_spot(6)
+		if o.x < 5 or o.y < 5 or o.x > sx - 6 or o.y > sz - 6 or Vector2(o).distance_to(Vector2(start)) < 12:
+			continue
+		var g := ground_at(o.x, o.y)
+		var flat := true
+		for dx in range(-3, 4):
+			for dz in range(-3, 4):
+				var gg := ground_at(o.x + dx, o.y + dz)
+				var under := get_cell(o.x + dx, gg - 1, o.y + dz)
+				if absi(gg - g) > 1 or under in [WATER, LAVA, AIR] or get_cell(o.x + dx, gg + 1, o.y + dz) != AIR:
+					flat = false
+		if not flat:
+			continue
+		spawns.append({"kind": "peeper", "pos": Vector3(o.x + 0.5, g + 0.01, o.y + 0.5)})
+		keep_out.append([Vector2(o), 4.0])
 		made += 1
 
 

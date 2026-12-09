@@ -99,6 +99,42 @@ func _process(_dt: float) -> bool:
 	tick(s, lead, int(Foe.SNOOZY_AWAKE * 60) + 20)
 	check(s.state == "sleep" and s.harmless, "left alone it nods off again (%s)" % s.state)
 	s.remove()
+	# ---------------- PEEPER
+	var peepers := 0
+	for x in g.foes:
+		if is_instance_valid(x) and x.kind == "peeper":
+			peepers += 1
+			check(x.home.distance_to(g.level.start_pos) > 10.0, "a PEEPER isn't right at the start")
+	check(peepers >= 1, "%s: PEEPERS about (%d)" % [world, peepers])
+	lead.vel = Vector3.ZERO
+	var pe := spawn("peeper", base + Vector3(-6.0, 0.0, 3.0))
+	lead.position = pe.position + Vector3(3.0, 0, 0)
+	tick(pe, lead, 20)
+	check(pe.state != "dizzy" and not pe.harmless and not pe.stompable, "PEEPER stands and stares")
+	check(pe.facing.dot(Vector3(1, 0, 0)) > 0.95, "... right at you")
+	pe.hurt(99, g)
+	check(pe.dying < 0 and pe.alive, "hits do nothing (BLINK!)")
+	# half a circle and away again: it gets its balance back
+	for i in 60:
+		var a := PI * i / 60.0
+		lead.position = pe.position + Vector3(cos(a), 0, sin(a)) * 3.0
+		tick(pe, lead, 1)
+	check(absf(pe.turned) > 2.6 and pe.state != "dizzy", "half a ring isn't enough (%.1f)" % pe.turned)
+	lead.position = pe.position + Vector3(30, 0, 0)
+	tick(pe, lead, 300)
+	check(absf(pe.turned) < 0.01, "walk away and it gets its balance back")
+	# run rings round it: dizzy, then POP
+	var coins0: int = g.coins
+	var steps := 0
+	while pe.state != "dizzy" and steps < 400:
+		var a := TAU * steps / 90.0
+		lead.position = pe.position + Vector3(cos(a), 0, sin(a)) * 3.0
+		tick(pe, lead, 1)
+		steps += 1
+	check(pe.state == "dizzy" and pe.harmless, "run rings round it and it gets dizzy (after %d steps)" % steps)
+	check(steps <= int(90 * Foe.PEEP_TURNS) + 4, "... in %.2f rings" % Foe.PEEP_TURNS)
+	tick(pe, lead, int(Foe.PEEP_DIZZY * 60) + 5)
+	check((not is_instance_valid(pe) or pe.dying >= 0 or not pe.alive) and g.coins >= coins0 + Foe.PEEP_COINS, "then it POPS into coins (%d -> %d)" % [coins0, g.coins])
 	# ---------------- THUMPER
 	lead.position = base
 	g.hurt_t = 0
@@ -126,7 +162,7 @@ func _process(_dt: float) -> bool:
 	g.hurt_t = 0
 	tick(th, lead, 100)
 	check(g.hearts == h0 - 1, "standing under it: squashed (hearts %d)" % g.hearts)
-	check(Identity.BOOK_FOES.has("snoozy") and Identity.BOOK_FOES.has("thumper"), "both are in the bad guy book")
+	check(Identity.BOOK_FOES.has("snoozy") and Identity.BOOK_FOES.has("thumper") and Identity.BOOK_FOES.has("peeper"), "both are in the bad guy book")
 	print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")
 	quit(1 if failed != "" else 0)
 	return true

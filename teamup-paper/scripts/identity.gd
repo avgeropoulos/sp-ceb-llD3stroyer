@@ -13,10 +13,10 @@ extends Node3D
 static var today_override := ""   # tests fake the date ("2026-11-02")
 
 const BOOK_FOES := ["grumbler", "buzzer", "hopper", "bomber", "skelly", "spiky", "penguin", "roller", "boohoo",
-	"scorpion", "mummy", "cactusman", "chompy", "bat", "biggrumbler", "slabby", "bumpo", "snoozy", "thumper"]
+	"scorpion", "mummy", "cactusman", "chompy", "bat", "biggrumbler", "slabby", "bumpo", "snoozy", "thumper", "peeper"]
 const FOE_NAMES := {"grumbler": "GRUMBLER", "buzzer": "BUZZER", "hopper": "HOPPER", "bomber": "BOMBER", "skelly": "SKELLY",
 	"spiky": "SPIKY", "penguin": "PENGO", "roller": "ROLLER", "boohoo": "BOOHOO", "scorpion": "PINCHY", "mummy": "MUMMO",
-	"cactusman": "CACTO", "chompy": "CHOMPY", "bat": "FLAPPY", "biggrumbler": "BIG GRUMBLER", "slabby": "SLABBY", "snoozy": "SNOOZY", "thumper": "THUMPER", "bumpo": "BUMPO"}
+	"cactusman": "CACTO", "chompy": "CHOMPY", "bat": "FLAPPY", "biggrumbler": "BIG GRUMBLER", "slabby": "SLABBY", "snoozy": "SNOOZY", "thumper": "THUMPER", "bumpo": "BUMPO", "peeper": "PEEPER"}
 const FACTS := {"grumbler": "Grumbles at breakfast. And lunch. And naps.", "buzzer": "Can't stop humming its favourite song.",
 	"hopper": "Has never once walked. Not even to the bathroom.", "bomber": "Hates birthday candles. Too scary!",
 	"skelly": "Collects bones. Mostly its own.", "spiky": "Gives the pokiest hugs in the world.",
@@ -24,7 +24,7 @@ const FACTS := {"grumbler": "Grumbles at breakfast. And lunch. And naps.", "buzz
 	"boohoo": "Cries when you look at it. Also when you don't.", "scorpion": "Waves its claws to say hello. Promise!",
 	"mummy": "Is wrapped in 300 metres of toilet paper.", "cactusman": "Would love a hug. Nobody will hug it.",
 	"chompy": "Bites everything. Even the air.", "bat": "Sleeps upside down and dreams the right way up.",
-	"biggrumbler": "The grumpiest. Secretly loves kittens.", "slabby": "Falls over a lot. Says it's on purpose.", "snoozy": "Dreams about lunch. You are lunch.", "thumper": "Has never once looked before it leaps.", "bumpo": "Bumps into everyone. Never says sorry.",
+	"biggrumbler": "The grumpiest. Secretly loves kittens.", "slabby": "Falls over a lot. Says it's on purpose.", "snoozy": "Dreams about lunch. You are lunch.", "thumper": "Has never once looked before it leaps.", "bumpo": "Bumps into everyone. Never says sorry.", "peeper": "Has never lost a staring contest. Gets dizzy on swings.",
 	"water": "Splashes everyone. On purpose.", "grass": "Gets taller when it's happy.", "fire": "Toasts marshmallows with its tail.",
 	"spark": "Makes your hair stand up when it's excited.", "rock": "Rocks to music. Rock music.", "ghost": "Says BOO and then giggles.",
 	"bird": "Sings at sunrise. Every. Single. Sunrise.", "mind": "Knows what you're thinking: snacks.", "ice": "Has never been warm and likes it.",

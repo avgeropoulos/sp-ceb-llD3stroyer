@@ -1152,6 +1152,15 @@ is laid after `CANNON_LOAD` s. Art: `art/rexkrag_*.png`. Test: `tests/dino_check
 * **LUCKY TICKET** (2 levels): one more FREE spin of the PRIZE WHEEL per visit, per level (`Workshop.free_spins`).
 * Tests: `workshop_check.gd`, `power_check.gd` (the bigger boom), `wheel_check.gd` (the free spins).
 
+## PEEPER: the big eye you run rings round
+
+* 2 **PEEPERS** stand in every world (`Level._rooted_foes`, on flat ground with room all round). A PEEPER never
+  moves: it just turns to keep its eye on you. Nothing hurts it (BLINK!) and touching it hurts you.
+* Run `PEEP_TURNS` (1.25) rings round it, within `PEEP_NEAR` blocks, and it gets SO DIZZY that it **POPS** into
+  `PEEP_COINS` (8) coins. Walk away half way and it gets its balance back (`Foe._peeper`, `turned`).
+* It's in the bad guy book. Art: `peeper_1`, `peeper_dizzy` (`gen_art.py` `peeper`), toy model in `Toys._foe2`.
+* Test: `tests/rooted_check.gd`.
+
 ## PIP THE BABY DINO (a pet at home, `scripts/pet.gd`)
 
 Beat REX KRAG once (`HomePet.has`: `cleared_w.dino`) and a baby dino lives at your home (`game.pet`, made in

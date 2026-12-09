@@ -188,7 +188,7 @@ static func build(kind: String) -> Node3D:
 			_kragjr(body, p)
 		"drykragjr":
 			_drykragjr(body, p)
-		"buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler", "slabby", "bumpo", "snoozy", "thumper":
+		"buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler", "slabby", "bumpo", "snoozy", "thumper", "peeper":
 			_foe2(body, p, kind)
 		"lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt":
 			_friend(body, p, kind)
@@ -1372,7 +1372,7 @@ static func _scorpion(b: Node3D, p: Dictionary) -> void:
 
 
 # ------------------------------------------------------------------ more bad guys (foes.gd FOES2)
-const FOES2 := ["buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler", "slabby", "bumpo", "snoozy", "thumper"]
+const FOES2 := ["buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler", "slabby", "bumpo", "snoozy", "thumper", "peeper"]
 
 
 static func _foe2(b: Node3D, p: Dictionary, kind: String) -> void:
@@ -1414,6 +1414,15 @@ static func _foe2(b: Node3D, p: Dictionary, kind: String) -> void:
 			var open := piv(head, Vector3.ZERO)
 			p["open"] = open
 			eyes(open, 0.48, 0.33, 0.16, 0.08, true)
+		"peeper":   # a big eyeball on a short purple stalk: white, blue iris, black pupil
+			part(core, cyl(0.16, 0.3, 0.3, 10), Vector3(0, 0.15, 0), Color("7a4fc0"))
+			var ball := piv(core, Vector3(0, 0.82, 0))
+			p["ball"] = ball
+			part(ball, sph(0.56), Vector3.ZERO, Color("fdfdff"))
+			part(ball, sph(0.3), Vector3(0, 0, 0.36), Color("3f8fff"), Vector3(1, 1, 0.6), Vector3.ZERO, false)
+			part(ball, sph(0.15), Vector3(0, 0, 0.5), Color("14142a"), Vector3(1, 1, 0.6), Vector3.ZERO, false)
+			part(ball, sph(0.06), Vector3(0.1, 0.1, 0.57), Color.WHITE, Vector3.ONE, Vector3.ZERO, false)
+			part(ball, sph(0.57), Vector3(0, 0.06, -0.14), Color("9a6fe0"), Vector3(1.0, 1.0, 0.85))   # the lid behind
 		"thumper":   # a big stone block with a grumpy face, spikes round the edge
 			var S := Color("8f97a3")
 			var D := Color("6a7280")
@@ -1636,6 +1645,11 @@ static func _pose_foe2(p: Dictionary, kind: String, anim: String, t: float) -> v
 				p.head.rotation.x = -0.2
 				p.head.scale = Vector3.ONE * 1.1
 				p.jaw.rotation.x = 0.4
+		"peeper":
+			var dz := anim == "dizzy"
+			p.ball.rotation.y = fmod(t * 16.0, TAU) if dz else 0.0
+			p.ball.rotation.z = sin(t * 9.0) * 0.3 if dz else 0.0
+			p.ball.scale = Vector3.ONE * (1.0 + sin(t * 3.0) * 0.03)
 		"thumper":
 			p.blk.rotation.z = sin(t * 50.0) * 0.05 if anim == "shake" else 0.0
 			p.blk.scale = Vector3(1.08, 0.9, 1.08) if anim == "down" else Vector3.ONE

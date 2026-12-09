@@ -2023,6 +2023,23 @@ def snoozy(name, mode="sleep"):
     p.done(name)
 
 
+def peeper(name, dizzy=False):
+    """PEEPER: a big eyeball on a short purple stalk. Dizzy: a spiral instead of a pupil."""
+    p = Pen()
+    cx, cy = 32, 40
+    p.poly([(cx - 8, 76), (cx - 5, 60), (cx + 5, 60), (cx + 8, 76)], rgb("#7a4fc0"))
+    p.oval(cx, cy - 2, 25, 25, rgb("#9a6fe0"))
+    p.oval(cx, cy, 23, 23, rgb("#fdfdff"))
+    if dizzy:
+        for r, c in ((15, "#3f8fff"), (11, "#fdfdff"), (7, "#3f8fff"), (3, "#fdfdff")):
+            p.oval(cx + (15 - r) * 0.3, cy, r, r, rgb(c), ink=(r == 15))
+    else:
+        p.oval(cx, cy + 1, 13, 13, rgb("#3f8fff"))
+        p.oval(cx, cy + 1, 6.5, 6.5, rgb("#14142a"), ink=False)
+        p.oval(cx + 4, cy - 4, 2.6, 2.6, rgb("#ffffff"), ink=False)
+    p.done(name)
+
+
 def thumper(name, angry=False):
     """THUMPER: a grumpy stone block with spikes underneath. It slams down on you."""
     S, D = rgb("#8f97a3"), rgb("#6a7280")
@@ -2083,6 +2100,7 @@ def foes2():
     bumpo("bumpo_1", 1); bumpo("bumpo_2", -1); bumpo("bumpo_angry", 0.5, angry=True)
     snoozy("snoozy_sleep"); snoozy("snoozy_1", "awake"); snoozy("snoozy_bite", "bite")
     thumper("thumper_1"); thumper("thumper_angry", angry=True)
+    peeper("peeper_1"); peeper("peeper_dizzy", dizzy=True)
     buzzer("buzzer_1", 0); buzzer("buzzer_2", 1); buzzer("buzzer_dive", 0.5, dive=True)
     hopper("hopper_1"); hopper("hopper_jump", jump=True)
     boohoo("boohoo_1"); boohoo("boohoo_shy", shy=True)

@@ -95,6 +95,9 @@ func init(lv: Level, k: String, pos: Vector3) -> void:
 			setup(lv, {"walk": ["thumper_1"], "shake": ["thumper_angry"], "slam": ["thumper_angry"], "down": ["thumper_angry"], "rise": ["thumper_1"]}, 1.6, 4, k)
 			hw = 0.7; height = 1.5; hp = 99; harmless = true; stompable = false
 			position = pos + Vector3(0, THUMP_HIGH, 0)
+		"peeper":   # PEEPER: a big eye that watches you. Nothing hurts it: run a circle round it and it gets dizzy and POPS
+			setup(lv, {"walk": ["peeper_1"], "dizzy": ["peeper_dizzy"]}, 1.6, 6, k)
+			hw = 0.5; height = 1.3; hp = 99; stompable = false
 		"biggrumbler":
 			setup(lv, {"walk": ["grumbler_1", "grumbler_2"], "charge": ["grumbler_1", "grumbler_2"], "flat": ["grumbler_flat"]}, 2.6, 16, k)
 			hw = 0.85; height = 2.0; hp = 12
@@ -185,6 +188,12 @@ func hurt(n: int, game) -> void:
 	if kind == "thumper":   # solid stone: nothing hurts it
 		flash_t = 0.12
 		game.sfx("bonk", -6)
+		return
+	if kind == "peeper" and not spun:   # it just blinks: only running rings round it works
+		flash_t = 0.12
+		safe_t = 0.3
+		game.sfx("bonk", -6)
+		game.fx.text(position + Vector3(0, height + 0.5, 0), "BLINK!", Color("9fd0ff"), 48, 0.7)
 		return
 	if kind == "snoozy" and state == "sleep":   # caught napping: one bop does it
 		n = 99
@@ -727,7 +736,7 @@ func _kragjr(dt: float, game, lead: Actor) -> void:
 
 
 # ------------------------------------------------------------------ more bad guys (open worlds)
-const FOES2 := ["buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler", "slabby", "snoozy", "thumper"]
+const FOES2 := ["buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler", "slabby", "snoozy", "thumper", "peeper"]
 
 
 func _tick_foe2(dt: float, game, lead: Actor, to: Vector3, flat: Vector3, dist: float) -> void:
@@ -768,6 +777,8 @@ func _tick_foe2(dt: float, game, lead: Actor, to: Vector3, flat: Vector3, dist: 
 			_snoozy(dt, game, lead, flat, dist)
 		"thumper":
 			_thumper(dt, game, lead, flat)
+		"peeper":
+			_peeper(dt, game, lead, flat, dist)
 
 
 ## GIANT LAND: makes this bad guy a giant (k > 1: bigger box, 2.5x the health) or a tiny one
@@ -1176,6 +1187,56 @@ func _snoozy(dt: float, game, lead: Actor, flat: Vector3, dist: float) -> void:
 				state = "wake"; state_t = 0; awake_t = 0.0
 				stompable = false; harmless = false
 				_say_alert(game)
+
+
+## PEEPER: a big eye on a stalk. It never moves, it just turns to keep looking at you, and
+## nothing hurts it (BLINK!). Run PEEP_TURNS times round it, close by, and it gets so dizzy
+## that it POPS into PEEP_COINS coins. Don't touch it.
+const PEEP_NEAR := 5.5
+const PEEP_TURNS := 1.25
+const PEEP_DIZZY := 1.0
+const PEEP_COINS := 8
+var turned := 0.0              # how far you've run round it (radians, signed)
+var last_a := 0.0
+var watching := false
+var spun := false              # dizzy enough to pop
+
+func _peeper(dt: float, game, lead: Actor, flat: Vector3, dist: float) -> void:
+	vel.y -= GRAVITY * dt
+	vel.x = 0; vel.z = 0
+	move(dt)
+	if state == "dizzy":
+		play("dizzy")
+		if state_t > PEEP_DIZZY and not spun:
+			spun = true
+			game.coins += PEEP_COINS
+			game.fx.text(position + Vector3(0, height + 0.8, 0), "POP! +%d" % PEEP_COINS, Color("ffe14a"), 64, 1.2)
+			game.fx.burst(position + Vector3(0, 0.8, 0), Color("ffd23a"), 20, 6, 9)
+			game.sfx("coin")
+			safe_t = 0
+			hurt(99, game)
+		return
+	play("walk")
+	if dist > 0.1:
+		facing = flat.normalized()   # it never takes its eye off you
+	var a := atan2(flat.x, flat.z)
+	if dist < PEEP_NEAR and dist > 0.5 and absf(lead.position.y - position.y) < 3.0:
+		if watching:
+			var before := absf(turned)
+			turned += angle_difference(last_a, a)
+			if before < PI and absf(turned) >= PI:   # half way round
+				game.fx.text(position + Vector3(0, height + 0.5, 0), "Whoa...", Color("d8c8ff"), 44, 0.8)
+		watching = true
+		last_a = a
+		if absf(turned) >= TAU * PEEP_TURNS:
+			state = "dizzy"; state_t = 0
+			harmless = true
+			alert.visible = false
+			game.sfx("swap", -4)
+			game.fx.text(position + Vector3(0, height + 0.5, 0), "SO DIZZY!", Color("fff2a0"), 56, 0.9)
+	else:
+		watching = false
+		turned = move_toward(turned, 0.0, dt * 1.5)   # it gets its balance back
 
 
 ## THUMPER: a stone block with a grumpy face, hanging THUMP_HIGH up. Walk under it and it
