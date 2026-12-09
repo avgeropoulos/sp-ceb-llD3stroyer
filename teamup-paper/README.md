@@ -1216,6 +1216,20 @@ PICK YOUR PARTNER now has 2 rows of 9 (`Hud.PARTNER_COLS`).
 * The **TRAMPOLINE** decoration at home really bounces now (`HOME_TRAMP_V`, about 5 blocks: handy for roofs).
 * Test: `tests/circus_check.gd`.
 
+## World 24: SPORTS PARK and CHAMP KRAG
+
+* A sports day world (`sports`, after BIG TOP CIRCUS): football **pitches** with white lines and two goals
+  (`Level._pitch`, `pitches`), basketball **hoops** (`_hoop`), rows of **stands** (`_stands`) and a 1-2-3 winners'
+  **podium** (`_podium`).
+* **BOMB BALLS** (`scripts/kickbomb.gd`, class `KickBombs`, `main.gd` `kick_bombs`): black-and-white bombs that sit
+  still on a tee (`Level._bomb_spot`, `bomb_spots`). Run into one (`KICK`) and it rolls where you were going
+  (`ROLL`), then goes BOOM after `FUSE` s or when it hits a wall or a bad guy (`BLAST` wide, `DMG`). A new ball
+  comes back after `BACK` s. You are never hurt by your own kick.
+* **CHAMP KRAG** wears a gold belt and is TOO TOUGH to hurt. His castle has 3 bomb balls (`Foe._make_bomb_balls`):
+  kick one into him = **GOAL!** (`Foe.bomb_ball_hit`): he's hurt and dizzy for `KICK_STUN` s, so stomp him then.
+* Test: `tests/sports_check.gd`. `tests/open_check.gd` now keeps the hero out of GIANT PAINTINGS while it walks
+  Dennis home (in this world the way home passes one).
+
 ## 6 more decorations (circus and bowling things, 68 in all)
 
 LITTLE TENT, CIRCUS BALL, PARTY FLAGS, KRAG PIN, BLUE BOMB STATUE and POPCORN CART (`Decor.ITEMS`, models at the

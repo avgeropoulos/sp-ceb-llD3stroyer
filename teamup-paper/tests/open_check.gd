@@ -200,6 +200,8 @@ func _process(_dt: float) -> bool:
 						break
 		9:   # RED COINS, BIG GRUMBLER, LOST DOG
 			if f == 2:
+				for pt in g.open_play.paintings:   # Dennis's way home may pass a GIANT PAINTING: don't fall in
+					pt.entering = -100.0
 				for c in g.open_play.reds.duplicate():
 					place_at(c.position - Vector3(0, 0.4, 0))
 					g.open_play.step(1.0 / 60)
@@ -261,7 +263,7 @@ func _process(_dt: float) -> bool:
 					g.boss.lamps[0].on = 5.0
 					g.boss.lamps[0].on_node.visible = true
 					g.boss.position = g.boss.lamps[0].pos + Vector3(1.0, 0.05, 0)
-				if g.boss.kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag"]:   # CAPTAIN KRAG / REX KRAG: only while he's dizzy
+				if g.boss.kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag"]:   # CAPTAIN KRAG / REX KRAG: only while he's dizzy
 					g.boss.solid_t = 2.0
 				g.boss.hurt(3, g)
 			if g.boss_done:

@@ -332,6 +332,9 @@ func _ready_level() -> void:
 		grab = Grab.new()
 		level.add_child(grab)
 		grab.setup(self, level)
+		kick_bombs = KickBombs.new()
+		level.add_child(kick_bombs)
+		kick_bombs.setup(self, level)
 		if Boot.place != "title":   # (the title screen is 1-1 in the background: no rocket there)
 			world_rocket = WorldRocket.new()
 			level.add_child(world_rocket)
@@ -2331,6 +2334,8 @@ func _step(dt: float) -> void:
 	_update_leader(leader(), dt)
 	if grab:
 		grab.step(dt)
+	if kick_bombs and is_instance_valid(kick_bombs):
+		kick_bombs.step(dt)
 	_update_follower(follower(), dt)
 	_ground_effects(dt)
 	_update_foes(dt)
@@ -2347,6 +2352,17 @@ func _step(dt: float) -> void:
 
 
 # ------------------------------------------------------------------ the hero you steer
+## BOMB BALLS to kick (SPORTS PARK, CHAMP KRAG's castle): see kickbomb.gd.
+var kick_bombs: KickBombs
+
+func kick_bombs_now() -> KickBombs:
+	if kick_bombs == null or not is_instance_valid(kick_bombs):
+		kick_bombs = KickBombs.new()
+		level.add_child(kick_bombs)
+		kick_bombs.setup(self, level)
+	return kick_bombs
+
+
 ## TRAMPOLINES (BIG TOP CIRCUS): standing on one sends you flying up. `tramp_air` stays
 ## true until you land (STILT KRAG can only be knocked off his stilts by such a bounce).
 var tramp_air := false
