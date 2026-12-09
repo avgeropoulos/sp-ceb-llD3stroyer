@@ -360,6 +360,9 @@ func _ready_level() -> void:
 		clocks = StopClocks.new()
 		level.add_child(clocks)
 		clocks.setup(self, level)
+		crackers = Crackers.new()
+		level.add_child(crackers)
+		crackers.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -2389,6 +2392,8 @@ func _step(dt: float) -> void:
 		honey.step(dt)
 	if clocks and is_instance_valid(clocks):
 		clocks.step(dt)
+	if crackers and is_instance_valid(crackers):
+		crackers.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2413,6 +2418,17 @@ var thumpers: Thumpers
 
 ## The BLUE SWITCH and its blue coins (every open world): see blueswitch.gd.
 var blue_switch: BlueSwitch
+
+
+## FIRECRACKER BOXES (FIREWORK FESTIVAL, ROCKET KRAG's stage): see cracker.gd.
+var crackers: Crackers
+
+func crackers_now() -> Crackers:
+	if crackers == null or not is_instance_valid(crackers):
+		crackers = Crackers.new()
+		level.add_child(crackers)
+		crackers.setup(self, level)
+	return crackers
 
 
 ## STOP CLOCKS (TICK TOCK TOWN, CLOCK KRAG's tower): see stopclock.gd.

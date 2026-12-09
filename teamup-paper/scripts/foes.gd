@@ -172,7 +172,7 @@ func hurt(n: int, game) -> void:
 		return
 	if kind in ["shadowkrag", "spookkrag"]:   # caught in the light: every hit counts double
 		n *= 2
-	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag"]:
+	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag"]:
 		if kind == "stiltkrag" and armoured() and game.tramp_air:   # a stomp from a trampoline bounce
 			timber(game)
 			return
@@ -180,7 +180,7 @@ func hurt(n: int, game) -> void:
 			flash_t = 0.12
 			safe_t = 0.3
 			game.sfx("bonk", -4)
-			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!", "clockkrag": "DODGED!"}[kind], Color("9fd0ff"), 56, 0.8)
+			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!", "clockkrag": "DODGED!", "rocketkrag": "TOO JUMPY!"}[kind], Color("9fd0ff"), 56, 0.8)
 			return
 		n *= 2   # dizzy from a cannonball: every hit counts double
 	if kind == "titankrag":
@@ -1011,7 +1011,50 @@ var ball_from := Vector3.ZERO
 const EGG_RUN := 0.9
 
 func armoured() -> bool:
-	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag"] and solid_t <= 0
+	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag"] and solid_t <= 0
+
+
+## ROCKET KRAG is TOO JUMPY to hit. His stage has 4 FIRECRACKER BOXES (cracker.gd). Touch
+## one to light its fuse; it never moves. If he's next to it when it goes BANG, he's dizzy
+## for CRACKER_STUN s (hits count double). A new box pops up a few seconds later.
+const CRACKER_STUN := 4.5
+var bangs := 0                 # (for the test)
+
+func _make_crackers(game) -> void:
+	for p: Vector3 in lamp_spots():
+		lamps.append({"pos": p, "on": 0.0, "box": game.crackers_now().add(p)})
+
+
+## A firecracker box went BANG right next to him.
+func cracker_hit(game) -> void:
+	if dying >= 0 or state == "sleep" or solid_t > 0:
+		return
+	safe_t = 0
+	bangs += 1
+	solid_t = CRACKER_STUN
+	state = "lit"
+	state_t = 0
+	harmless = true
+	alert.visible = false
+	vel = Vector3.ZERO
+	game.fx.burst(position + Vector3(0, 0.6, 0), Color("ffd23a"), 26, 6, 5)
+	game.fx.text(position + Vector3(0, height + 1.0, 0), "BANG!", Color("ffd23a"), 80, 1.2)
+	hurt(CANNON_HIT, game)
+	if dying < 0:
+		game.hud.say("BANG!", "ROCKET KRAG is dizzy! Stomp him now!", 2.0)
+
+
+func _rocket_look(dt: float, game, _lead: Actor) -> void:
+	if lamps.is_empty():
+		_make_crackers(game)
+	if solid_t > 0:
+		solid_t -= dt
+		if solid_t <= 0 and dying < 0:   # he shakes his head and is off again
+			harmless = false
+			if state == "lit":
+				state = "walk"
+				state_t = 0
+			game.sfx("alert", -4)
 
 
 ## CLOCK KRAG is always one tick ahead: he DODGES every hit. His tower has 4 STOP CLOCKS
@@ -2226,6 +2269,8 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 		_buzz_look(dt, game, lead)
 	if kind == "clockkrag":
 		_clock_look(dt, game, lead)
+	if kind == "rocketkrag":
+		_rocket_look(dt, game, lead)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)

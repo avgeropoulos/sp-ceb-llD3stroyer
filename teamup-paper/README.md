@@ -1397,6 +1397,19 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 * The painting castle builds a second (and third) GALLERY WALL when there are more worlds than wall spots
   (`HOME_CACHE_V` 12).
 
+## World 29: FIREWORK FESTIVAL (`festival`) and ROCKET KRAG
+
+* A grassy festival ground at night (`festival`, after TICK TOCK TOWN): **lantern poles** (`Level._lantern_pole`),
+  big red **gates** (`_festival_gate`), **giant rockets** on sticks (`_big_rocket`), **stalls** with striped roofs
+  (`_stall`) and **FIRECRACKER BOXES** on red patches (`_cracker_spot`, `cracker_spots`).
+* **FIRECRACKER BOXES** (`scripts/cracker.gd`, class `Crackers`, `main.gd` `crackers` / `crackers_now()`): a box
+  never moves. Touch it (`TOUCH`) and the fuse is lit: after `FUSE` s it goes BANG (real fireworks shoot up),
+  every bad guy within `BLAST` takes `DMG`, and you are never hurt. A new box pops up after `BACK` s.
+* **ROCKET KRAG** wears a firework rocket for a hat (`"rockethat"` in `toys.gd` / `gen_art.py`) and is TOO JUMPY to
+  hit. His stage has 4 boxes (`_make_crackers`); a BANG within `BOSS_R` of him makes him dizzy for `CRACKER_STUN` s
+  (`cracker_hit`), and hits count double meanwhile.
+* Test: `tests/festival_check.gd`.
+
 ## World 28: TICK TOCK TOWN (`clock`) and CLOCK KRAG
 
 * A stone-brick town at sunset (`clock`, after HONEY HIVE HILLS): **clock towers** with a white clock face on every

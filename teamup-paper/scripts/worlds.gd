@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -124,6 +124,10 @@ const INFO := {
 		"sky": ["3a4a9a", "f0b890", "ffd9a0"], "fog": "e8c8b0", "sun": "ffe9c0", "ambient": "f0e0e8",
 		"map": Vector3(178, 0, 104), "top": "stone_brick", "side": "stone_brick", "boss_hp": 135,
 		"hello": "Tick tock! Clock towers, giant gears and golden bells. Touch a STOP CLOCK and every bad guy FREEZES... and CLOCK KRAG too!"},
+	"festival": {"name": "29-1  FIREWORK FESTIVAL", "short": "FIREWORK FESTIVAL", "song": "theme", "after": "clock",
+		"sky": ["0b1030", "2a2f6a", "5a4a8a"], "fog": "2a2f5a", "sun": "fff0c0", "ambient": "c8c8f0",
+		"map": Vector3(194, 0, 112), "top": "grass_top", "side": "grass_side", "boss_hp": 140,
+		"hello": "A festival at night! Lanterns, red gates and giant rockets. Touch a FIRECRACKER BOX: 3, 2, 1, BANG! Get ROCKET KRAG next to one!"},
 }
 
 ## The home island on the sky map.

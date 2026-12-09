@@ -1782,6 +1782,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"rocketkrag": {"skin": "ff8a4a", "shell": "3f5fd0", "hair": "none", "hc": "", "size": 1.45, "extra": ["rockethat", "spikes", "brows", "cuffs"]},
 	"clockkrag": {"skin": "8f7bd8", "shell": "d9a520", "hair": "none", "hc": "", "size": 1.45, "extra": ["alarm", "spikes", "brows", "cuffs"]},
 	"buzzkrag": {"skin": "ffd23e", "shell": "2b2b3a", "hair": "none", "hc": "", "size": 1.45, "extra": ["bee", "spikes", "brows", "cuffs"]},
 	"robokrag": {"skin": "b9c2d0", "shell": "5a6478", "hair": "none", "hc": "", "size": 1.5, "extra": ["robot", "spikes", "brows", "cuffs"]},
@@ -1902,6 +1903,12 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "rockethat" in L.extra:   # ROCKET KRAG: a firework rocket for a hat (red and white, gold tip, two fins)
+		part(head, cyl(0.2, 0.22, 0.34, 12), Vector3(0, 0.5, 0), Color("e8413b"))
+		part(head, cyl(0.21, 0.215, 0.09, 12), Vector3(0, 0.5, 0), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)
+		part(head, cyl(0.0, 0.22, 0.3, 12), Vector3(0, 0.82, 0), Color("ffd23a"))
+		for sx5 in [-1, 1]:
+			part(head, box(Vector3(0.14, 0.2, 0.04)), Vector3(sx5 * 0.26, 0.42, 0), Color("3f5fd0"), Vector3.ONE, Vector3(0, 0, sx5 * 0.4))
 	if "alarm" in L.extra:   # CLOCK KRAG: two gold alarm bells and a little hammer on his head
 		for sx4 in [-1, 1]:
 			part(head, sph(0.2), Vector3(sx4 * 0.24, 0.46, 0), Color("ffc21e"), Vector3(1, 0.8, 1))

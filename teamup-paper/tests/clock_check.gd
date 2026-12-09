@@ -57,7 +57,7 @@ func _process(_dt: float) -> bool:
 	g.process_mode = Node.PROCESS_MODE_DISABLED
 	var lv: Level = g.level
 	check(lv.world == "clock" and Worlds.INFO.clock.name.contains("TICK TOCK"), "the world is TICK TOCK TOWN")
-	check(Worlds.ORDER[-1] == "clock" and Worlds.INFO.clock.after == "hive", "it comes after HONEY HIVE HILLS")
+	check(Worlds.ORDER.has("clock") and Worlds.INFO.clock.after == "hive", "it comes after HONEY HIVE HILLS")
 	check(Bosses.for_world("clock") == "clockkrag", "its boss is CLOCK KRAG")
 	for pic in ["clockkrag_1", "clockkrag_2", "clockkrag_attack", "clockkrag_hurt", "clockkrag_spin"]:
 		check(ResourceLoader.exists("res://art/%s.png" % pic), "picture " + pic)
