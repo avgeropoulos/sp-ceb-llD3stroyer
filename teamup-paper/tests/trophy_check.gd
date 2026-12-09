@@ -57,6 +57,7 @@ func _process(_dt: float) -> bool:
 				var ks := Trophies.kinds()
 				check(ks.size() == Bosses.INFO.size(), "a pedestal for every boss (%d of %d)" % [ks.size(), Bosses.INFO.size()])
 				check(g.home.trophies_at != Vector3.ZERO, "the plaza is built")
+				check(ks.size() <= Trophies.COLS * Trophies.ROWS, "the plaza has room for every boss")
 				check(not Level.TROPHY_SPOT.intersects(Level.BOSS_SPOT) and not Level.TROPHY_SPOT.intersects(Level.ARCADE_SPOT), "not on top of another building")
 				for i in ks.size():
 					var c := Trophies.spot(i)

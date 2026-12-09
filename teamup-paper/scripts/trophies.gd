@@ -5,7 +5,8 @@ class_name Trophies
 
 const COLS := 6
 const GAP_X := 3
-const GAP_Z := 5
+const GAP_Z := 4
+const ROWS := 5                # room for 30 bosses
 
 
 ## Every boss, in the order you meet them (TINY KRAG is the meadow's second boss).
@@ -45,7 +46,7 @@ static func count(game) -> int:
 ## Where pedestal i stands (the block under the statue).
 static func spot(i: int) -> Vector3i:
 	var r := Level.TROPHY_SPOT
-	return Vector3i(r.position.x + 1 + (i % COLS) * GAP_X, Level.HOME_GY, r.position.y + 2 + (i / COLS) * GAP_Z)
+	return Vector3i(r.position.x + 1 + (i % COLS) * GAP_X, Level.HOME_GY, r.position.y + 1 + (i / COLS) * GAP_Z)
 
 
 static func place(lv: Level) -> Vector3:
@@ -53,7 +54,7 @@ static func place(lv: Level) -> Vector3:
 	var gy := Level.HOME_GY
 	for x in range(r.position.x, r.end.x):   # a stone floor with red carpet lanes in front of each row
 		for z in range(r.position.y, r.end.y):
-			var lane := (z - r.position.y - 2) % GAP_Z == 2 and z < r.position.y + 2 + GAP_Z * 3
+			var lane := (z - r.position.y - 1) % GAP_Z == 2 and z < r.position.y + 1 + GAP_Z * ROWS
 			lv.set_cell(x, gy - 1, z, Level.WOOL_RED if lane else Level.STONE_BRICK)
 			lv.locked[Vector3i(x, gy - 1, z)] = true
 	# the arch you walk in under (from the BOSS ARENA side)
