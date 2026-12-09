@@ -1033,3 +1033,25 @@ His way is found at every start with a flood fill over the plot's walkable groun
 `pick_finish`: a roomy spot about `WANT` steps away), so he runs around whatever you build; walled
 in, he says there's no room. Flying loses the race. Art: `art/zippy.png` (`gen_art.zippy`).
 Test: `tests/race_check.gd`.
+
+## More workshop gear (16 pieces, 2 full pages)
+
+* **BUBBLE SHIELD** (`shield`, 2 levels): a bubble takes the first hit (level 2: the first two) every time you
+  set off (`shield_left`, filled in `_apply_save`, used in `hurt_hero`).
+* **CLOUD FEATHER** (`feather`): one more jump in the air for everybody (`Workshop.air_jumps`): Blocky and the
+  partners get a double jump, double jumpers a third.
+* **ORE FINDER** (`finder`, 2 levels): every 4th / every 2nd ore you dig comes with a bonus one
+  (`ores_dug`, `Workshop.bonus_ore`).
+* **PARTNER TREATS** (`treats`, 2 levels): +50% / +100% partner XP (`Workshop.xp_mult` in `gain_xp`).
+* Scenery's little balls (berries, coconuts) have fewer corners (`Toys.sph`, `tiny`).
+
+## BURIED TREASURE (home)
+
+Red X marks on the home's grass (`scripts/treasure.gd`, class `Treasure`, `game.treasure`). Stand on one and the
+team digs (`DIG_TIME`); a GROUND POUND on it digs at once (`pound`, from `_slam_land`). A chest pays coins and ores
+(`Treasure.prize(n)`: gems in every other one, a big chest every fifth). A new file has 2 (`FREE`); every star won
+buries one more (`waiting` = FREE + stars - `treasure_dug`, saved); at most `SHOWN` (3) are out. Spots come from
+`Race.flood` (roomy walkable ground 14-75 steps from the door). Test: `tests/treasure_check.gd`.
+
+The painting castle has a GALLERY WALL across the middle of the hall (gold-topped, a gap for the carpet): 8 more
+painting spots on its two sides, used once the outer walls are full (World 17's painting hangs there).

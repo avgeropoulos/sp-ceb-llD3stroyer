@@ -100,6 +100,54 @@ func _process(_dt: float) -> bool:
 				g.robot_t = 0.0
 				# MORE: the second page of cards
 				check(Workshop.pages() == 2 and Workshop.page(g) == 0, "two pages of gear")
+				check(Workshop.ITEMS.size() == 16, "16 pieces of gear")
+				# the newest four
+				var gear0: Dictionary = g.gear.duplicate()
+				g.gear = {}
+				var L = g.leader()
+				check(Workshop.air_jumps(g, "rocco") == 1 and Workshop.air_jumps(g, "blocky") == 0, "no feather: only double jumpers jump in the air")
+				g.gear["feather"] = 1
+				check(Workshop.air_jumps(g, "rocco") == 2 and Workshop.air_jumps(g, "blocky") == 1, "CLOUD FEATHER: one more jump for everybody")
+				check(not Workshop.bonus_ore(g, 4), "no finder: no bonus ore")
+				g.gear["finder"] = 1
+				check(Workshop.bonus_ore(g, 4) and not Workshop.bonus_ore(g, 3), "ORE FINDER: every 4th ore")
+				g.gear["finder"] = 2
+				check(Workshop.bonus_ore(g, 2) and not Workshop.bonus_ore(g, 3), "level 2: every 2nd")
+				g.ores_dug = 1
+				var bc := Vector3i(floori(L.position.x) + 4, floori(L.position.y) + 7, floori(L.position.z))
+				g.level.set_cell(bc.x, bc.y, bc.z, Level.EMERALD)
+				var em0: int = g.ores.emerald
+				g.hit_block(bc, 99, L)
+				check(g.ores.emerald == em0 + 2, "a lucky dig gives two")
+				g.level.set_cell(bc.x, bc.y, bc.z, Level.EMERALD)
+				g.hit_block(bc, 99, L)
+				check(g.ores.emerald == em0 + 3, "the next one gives one")
+				g.ores.emerald = em0
+				var xp0 := int(g.mon_xp[g.mon_line])
+				g.gain_xp(10)
+				check(int(g.mon_xp[g.mon_line]) == xp0 + 10, "no treats: plain XP")
+				g.gear["treats"] = 2
+				g.gain_xp(10)
+				check(int(g.mon_xp[g.mon_line]) == xp0 + 30, "PARTNER TREATS: double XP at level 2")
+				g.mon_xp[g.mon_line] = xp0
+				g.gear["shield"] = 2
+				g.shield_left = Workshop.shields(g)
+				var st: String = g.state
+				g.state = "play"
+				g.hurt_t = 0.0
+				var h0: int = g.hearts
+				g.hurt_hero(L.position + Vector3(1, 0, 0))
+				check(g.hearts == h0 and g.shield_left == 1 and g.hurt_t > 0, "BUBBLE SHIELD takes the hit")
+				g.hurt_t = 0.0
+				g.hurt_hero(L.position + Vector3(1, 0, 0))
+				g.hurt_t = 0.0
+				g.hurt_hero(L.position + Vector3(1, 0, 0))
+				check(g.hearts == h0 - 1 and g.shield_left == 0, "two bubbles, then it's a heart")
+				g.hearts = h0
+				g.hurt_t = 0.0
+				g.state = st
+				L.vel = Vector3.ZERO
+				g.gear = gear0
 				var me := InputEventScreenTouch.new()
 				me.pressed = true
 				me.position = Workshop.more_rect(g.hud).get_center()
@@ -128,6 +176,7 @@ func _process(_dt: float) -> bool:
 			var c := Vector3i(floori(l.position.x) + 3, floori(l.position.y) + 6, floori(l.position.z))
 			g.level.set_cell(c.x, c.y, c.z, Level.EMERALD)
 			var had: int = g.ores.emerald
+			g.ores_dug = 0
 			g.hit_block(c, Workshop.pick_power(g), l)
 			check(g.level.get_cell(c.x, c.y, c.z) == Level.AIR and g.ores.emerald == had + 1, "mining EMERALD gives an emerald")
 			g.level.set_cell(c.x, c.y, c.z, Level.RUBY)

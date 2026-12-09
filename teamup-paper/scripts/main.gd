@@ -42,6 +42,10 @@ var garden_msg := ""
 var garden_msg_t := 0.0
 var bunny: Bunny              # NIBBLES THE GOLDEN BUNNY at home (bunny.gd)
 var race: Race                # ZIPPY THE SPEEDY TURTLE at home (race.gd)
+var shield_left := 0          # BUBBLE SHIELD: hits the bubble still takes in this world
+var ores_dug := 0             # (the ORE FINDER counts them)
+var treasure: Treasure        # BURIED TREASURE at home (treasure.gd)
+var treasure_dug := 0         # ... and how many chests you've dug up (saved)
 var zippy_wins := 0           # ... and how many races you've won (saved)
 var bunny_caught := 0         # ... and how many times you've caught him (saved)
 var robot_t := 0.0             # MINING ROBOT (workshop.gd): seconds played in the worlds since it last handed over
@@ -424,6 +428,9 @@ func enter_home() -> void:
 	race = Race.new()
 	level.add_child(race)
 	race.setup(self, level)
+	treasure = Treasure.new()
+	level.add_child(treasure)
+	treasure.setup(self, level)
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
 		play_scene("intro")
@@ -853,6 +860,8 @@ func _step_home(dt: float) -> void:
 		bunny.step(dt)
 	if race and is_instance_valid(race) and not attacked:
 		race.step(dt)
+	if treasure and is_instance_valid(treasure) and not attacked and not (race and race.racing()):
+		treasure.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -1552,7 +1561,7 @@ func slot_undo(n: int) -> void:
 ## Everything about this run, so SAVE & QUIT comes back to the same spot.
 func save_data(in_level := true) -> Dictionary:
 	var d := {"v": 2, "level": level.world if level else "meadow", "cleared_w": cleared_w.duplicate(), "time": Time.get_unix_time_from_system(),
-		"hearts": hearts, "coins": coins, "ores": ores.duplicate(), "gear": gear.duplicate(), "fish": fish.duplicate(), "garden": garden.duplicate(true), "garden_picked": garden_picked, "boss_wins": boss_wins.duplicate(), "robot_t": robot_t, "bunny_caught": bunny_caught, "zippy_wins": zippy_wins, "beaten": beaten,
+		"hearts": hearts, "coins": coins, "ores": ores.duplicate(), "gear": gear.duplicate(), "fish": fish.duplicate(), "garden": garden.duplicate(true), "garden_picked": garden_picked, "boss_wins": boss_wins.duplicate(), "robot_t": robot_t, "bunny_caught": bunny_caught, "zippy_wins": zippy_wins, "treasure_dug": treasure_dug, "beaten": beaten,
 		"super": super_charge, "cleared": cleared, "human": human if in_level else "rocco", "in_level": in_level,
 		"mon": mon_line, "mon_xp": mon_xp.duplicate(), "team": team.duplicate(), "heroes_seen": heroes_seen.duplicate(), "scenes_seen": scenes_seen.duplicate(),
 		"home": home.data() if home else home_saved}
@@ -1612,7 +1621,7 @@ func save_game(in_level := true) -> bool:
 		var d := Saves.read(slot)
 		if not d.is_empty():
 			var now := save_data(false)
-			for k in ["coins", "hearts", "ores", "gear", "robot_t", "bunny_caught", "zippy_wins", "fish", "garden", "garden_picked", "mon_xp", "mon", "team", "heroes_seen", "scenes_seen", "beaten", "super"]:
+			for k in ["coins", "hearts", "ores", "gear", "robot_t", "bunny_caught", "zippy_wins", "treasure_dug", "fish", "garden", "garden_picked", "mon_xp", "mon", "team", "heroes_seen", "scenes_seen", "beaten", "super"]:
 				d[k] = now[k]
 			return Saves.write(slot, d)
 	return Saves.write(slot, save_data(in_level))
@@ -1629,6 +1638,7 @@ func _apply_save(d: Dictionary) -> void:
 	for it in Workshop.ITEMS:
 		if int(gd.get(it.id, 0)) > 0:
 			gear[it.id] = clampi(int(gd[it.id]), 0, it.levels.size())
+	shield_left = Workshop.shields(self)   # a fresh BUBBLE SHIELD every time you set off
 	garden = []
 	var gl = d.get("garden", [])
 	for i in Garden.PLOTS:
@@ -1642,6 +1652,7 @@ func _apply_save(d: Dictionary) -> void:
 	robot_t = maxf(0.0, float(d.get("robot_t", 0.0)))
 	bunny_caught = maxi(0, int(d.get("bunny_caught", 0)))
 	zippy_wins = maxi(0, int(d.get("zippy_wins", 0)))
+	treasure_dug = maxi(0, int(d.get("treasure_dug", 0)))
 	var bw: Dictionary = _dict(d.get("boss_wins", {}))
 	for k in bw:
 		if Bosses.is_boss(str(k)) and int(bw[k]) > 0:
@@ -1941,6 +1952,7 @@ func _warm_up() -> void:
 ## The partner earns XP. Level ups pop up; at Lv 4 and Lv 8 it evolves (the evolution scene).
 func gain_xp(n: int) -> void:
 	var before := mon_level()
+	n = int(round(n * Workshop.xp_mult(self)))   # PARTNER TREATS
 	mon_xp[mon_line] = int(mon_xp[mon_line]) + n
 	var after := mon_level()
 	var m: Hero = heroes.mon
@@ -2336,7 +2348,7 @@ func _update_leader(h: Hero, dt: float) -> void:
 	# jumping (with a little forgiveness: buffer + coyote time)
 	if h.on_floor:
 		h.coyote = 0.1
-		h.jumps_left = 1 if h.who in Team.DOUBLE_JUMPERS else 0
+		h.jumps_left = Workshop.air_jumps(self, h.who)
 		h.long_t = 0
 		h.float_t = 0
 	else:
@@ -3214,6 +3226,8 @@ func _slam_land(h: Hero) -> void:
 	fx.shake = 0.5
 	sfx("slam")
 	fx.burst(h.position + Vector3(0, 0.1, 0), Color(0.95, 0.9, 0.8), 16, 5, 14)
+	if treasure and is_instance_valid(treasure) and level.is_home and treasure.pound(h.position):
+		return   # dug up a chest (the grass stays)
 	var c := Vector3i(floori(h.position.x), floori(h.position.y) - 1, floori(h.position.z))
 	hit_block(c, 3, h)
 	for f in foes:
@@ -3268,9 +3282,11 @@ func hit_block(c: Vector3i, power: int, by: Hero) -> bool:
 		fx.burst(center, Level.COLORS[t], 16, 5)
 		if ORE_OF.has(t):
 			var o: String = ORE_OF[t]
-			ores[o] += 1
+			ores_dug += 1
+			var got := 2 if Workshop.bonus_ore(self, ores_dug) else 1   # ORE FINDER
+			ores[o] += got
 			var col: Color = Color(1, 1, 1) if o == "stone" else Level.COLORS[t].lightened(0.2)
-			fx.text(center + Vector3(0, 0.4, 0.6), "+1 " + o.to_upper(), col, 52)
+			fx.text(center + Vector3(0, 0.4, 0.6), "+%d %s" % [got, o.to_upper()], col, 52 if got == 1 else 64)
 		elif t == Level.BRICK:
 			coins += 1
 			fx.text(center + Vector3(0, 0.4, 0.6), "+1", Color("ffd23a"), 52)
@@ -3563,7 +3579,7 @@ func _update_foes(dt: float) -> void:
 				hud.buzz(25)
 				l.vel.y = 12.0 if jump_held else 8.5
 				l.slam = ""
-				l.jumps_left = 1 if l.who in Team.DOUBLE_JUMPERS else 0
+				l.jumps_left = Workshop.air_jumps(self, l.who)
 				l.squash = Vector2(1.25, 0.8)
 				sfx("stomp")
 				fx.burst(l.position, Color(1, 1, 1), 8, 3, 8)
@@ -3802,6 +3818,15 @@ func hurt_hero(from: Vector3) -> void:
 	if open_play and open_play.extras and open_play.extras.on_hurt():   # riding DASH: he runs off instead
 		return
 	var l := leader()
+	if shield_left > 0:   # BUBBLE SHIELD: the bubble pops instead
+		shield_left -= 1
+		hurt_t = Workshop.safe_time(self)
+		l.flash_t = hurt_t
+		l.vel.y = 6.0
+		fx.burst(l.position + Vector3(0, 0.6, 0), Color("9fe8ff"), 18, 5, 4)
+		fx.text(l.position + Vector3(0, 1.6, 0.3), "SHIELD!", Color("9fe8ff"), 60, 0.9)
+		sfx("swap")
+		return
 	hearts -= 1
 	hurt_t = Workshop.safe_time(self)   # ARMOR: safe for longer
 	l.flash_t = hurt_t

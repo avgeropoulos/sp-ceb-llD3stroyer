@@ -10,6 +10,10 @@ class_name Workshop
 ##   LUCKY CHARM      bad guys drop extra coins
 ##   FISHING ROD      rare fish bite more often and wait longer for your tap (fishing.gd)
 ##   WATERING CAN     every seed you plant is watered at once (garden.gd)
+##   BUBBLE SHIELD    a bubble takes the first hit (level 2: the first two) in every world
+##   CLOUD FEATHER    one more jump in the air for everybody (double jumpers get a third)
+##   ORE FINDER       every 4th (level 2: every 2nd) ore you dig comes with a bonus one
+##   PARTNER TREATS   your partner gets more XP
 ##
 ## The building stands on `Level.WORKSHOP_SPOT` (east of the plot, south of the ARCADE); its
 ## blocks are locked. Walk in through the door to open the menu (state "workshop").
@@ -40,6 +44,14 @@ const ITEMS := [
 		"levels": [{"iron": 8, "gold": 6}, {"diamond": 5, "emerald": 5, "ruby": 5}]},
 	{"id": "bag", "name": "BOMB BAG", "what": "BOOM FLOWER: more bombs", "color": "3a4a8a",
 		"levels": [{"iron": 12, "ruby": 3}, {"gold": 10, "diamond": 4, "ruby": 6}]},
+	{"id": "shield", "name": "BUBBLE SHIELD", "what": "Blocks the first hit in a world", "color": "6fd8ff",
+		"levels": [{"iron": 10, "diamond": 3}, {"gold": 10, "diamond": 6, "emerald": 6}]},
+	{"id": "feather", "name": "CLOUD FEATHER", "what": "One more jump in the air", "color": "f4f8ff",
+		"levels": [{"gold": 12, "diamond": 8, "emerald": 8}]},
+	{"id": "finder", "name": "ORE FINDER", "what": "Bonus ore when you dig", "color": "b06ad9",
+		"levels": [{"stone": 25, "iron": 10}, {"gold": 10, "emerald": 5, "ruby": 5}]},
+	{"id": "treats", "name": "PARTNER TREATS", "what": "Your partner levels up faster", "color": "ff8fc0",
+		"levels": [{"gold": 6, "emerald": 4}, {"diamond": 5, "emerald": 6, "ruby": 6}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -132,6 +144,25 @@ static func super_mult(game) -> float:
 
 static func more_bombs(game) -> int:
 	return level(game, "bag")
+
+
+static func shields(game) -> int:
+	return level(game, "shield")
+
+
+## Jumps a hero has in the air (CLOUD FEATHER adds one for everybody).
+static func air_jumps(game, who: String) -> int:
+	return (1 if who in Team.DOUBLE_JUMPERS else 0) + level(game, "feather")
+
+
+## ORE FINDER: is the `n`th ore dug a lucky one (+1)?
+static func bonus_ore(game, n: int) -> bool:
+	var lv := level(game, "finder")
+	return lv > 0 and n % (4 if lv == 1 else 2) == 0
+
+
+static func xp_mult(game) -> float:
+	return 1.0 + 0.5 * level(game, "treats")
 
 
 # ------------------------------------------------------------------ the MINING ROBOT

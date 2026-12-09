@@ -580,7 +580,7 @@ func generate_home() -> void:
 ## (tools/bake_home.gd, run by CI before export) and the game loads it in a blink instead
 ## of making it again. Without the file (tests, editor runs) the home is made as normal.
 const HOME_CACHE := "res://data/home_cache.bin"
-const HOME_CACHE_V := 9
+const HOME_CACHE_V := 10
 static var cache_path := HOME_CACHE   # tests point this somewhere else
 
 
@@ -952,6 +952,18 @@ func _castle_home() -> void:
 		if absi(xf - door) >= 6:
 			paintings.append({"pos": Vector3(xf + 0.5, gy + 3.2, z1 - 0.02), "normal": Vector3(0, 0, -1)})
 		xf += 5
+	# ... and a GALLERY WALL across the middle of the hall (a gap in the middle for the carpet),
+	# with paintings on both sides
+	var zm := (z0 + z1) / 2
+	for seg: Array in [[x0 + 4, door - 4], [door + 4, x1 - 4]]:
+		for x in range(int(seg[0]), int(seg[1]) + 1):
+			for y in range(gy, gy + 6):
+				_lock(x, y, zm, STONE_BRICK if y < gy + 5 else GOLD_BLOCK)
+	for side in [1, -1]:
+		for seg0: int in [x0 + 4, door + 4]:
+			for k in 2:
+				if paintings.size() < Worlds.ORDER.size() + 2:
+					paintings.append({"pos": Vector3(seg0 + 2.0 + k * 4, gy + 3.2, zm + (1.02 if side > 0 else -0.02)), "normal": Vector3(0, 0, side)})
 
 
 func _lock(x: int, y: int, z: int, t: int) -> void:

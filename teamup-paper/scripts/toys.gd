@@ -51,8 +51,9 @@ static func sph(r: float) -> Mesh:
 		m.radius = r
 		m.height = r * 2
 		# (little balls need few corners: this is most of what a phone has to draw)
-		m.radial_segments = 8 if r < 0.1 else (12 if r < 0.3 or _scenery else 16)
-		m.rings = 4 if r < 0.1 else (6 if r < 0.3 or _scenery else 8)
+		var tiny := r < 0.1 or (_scenery and r < 0.22)   # (berries, coconuts, pebbles)
+		m.radial_segments = 8 if tiny else (12 if r < 0.3 or _scenery else 16)
+		m.rings = 4 if tiny else (6 if r < 0.3 or _scenery else 8)
 		_meshes[k] = m
 	return _meshes[k]
 
