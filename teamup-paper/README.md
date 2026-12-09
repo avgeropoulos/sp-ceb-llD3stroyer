@@ -1293,6 +1293,15 @@ you ran (`kick`); it rolls at `ROLL` and goes BOOM where it passes closest to th
 gem). Step `REARM` away and the pins and the bomb come back. Your best is saved (`bowl_best`). `spot` looks for a
 flat free strip clear of NIBBLES, ZIPPY, the cannon and the wheel (`lane_free`). Test: `tests/alley_check.gd`.
 
+## The BLUE SWITCH and blue coins (every world, `scripts/blueswitch.gd`)
+
+A fat blue button on the ground in every open world (`BlueSwitch`, `main.gd` `blue_switch`). Step on it (`PRESS`)
+and a ring of up to `N` **BLUE COINS** pops up `RING` blocks around it for `TIME` s (they blink for the last
+`BLINK`). Each is worth `WORTH` coins and grabbing them all gives `BONUS` more. Then the switch rests for `REST` s
+and pops up again once you've stepped `REARM` away. `spot` picks the nearest good place to the start from a grid
+over the whole map: free ground, outside the boss arena, clear of the other challenges (`Level.keep_out`; crowded
+worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `tests/blue_check.gd -- toy <world>`.
+
 ## World 26: ROBOT FACTORY and ROBO KRAG
 
 * A grey factory yard (`factory`, after WILD WEST CANYON): striped brick **chimneys** (`Level._chimney`), giant

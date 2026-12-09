@@ -119,6 +119,10 @@ jobs:
             grep -q 'TEST PASSED' test-west-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/factory_check.gd -- $look 2>&1 | tee test-factory-$look.log
             grep -q 'TEST PASSED' test-factory-$look.log
+            for w in meadow circus west factory; do
+              timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/blue_check.gd -- $look $w 2>&1 | tee test-blue-$look-$w.log
+              grep -q 'TEST PASSED' test-blue-$look-$w.log
+            done
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/wheel_check.gd -- $look 2>&1 | tee test-wheel-$look.log
             grep -q 'TEST PASSED' test-wheel-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/alley_check.gd -- $look 2>&1 | tee test-alley-$look.log
