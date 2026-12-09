@@ -1478,11 +1478,13 @@ const CLOTH_SPEC = {
   faceY: { tex: 'skinGreek', paint: (g, P) => paintSkin(g, P, SKIN.skinG, 72), face: true },
   faceF: { tex: 'skinGreek', tint: 'rgb(250,236,224)', paint: (g, P) => paintSkin(g, P, 0xc8977a, 73), face: true },
   faceO: { tex: 'skinGreek', tint: 'rgb(220,200,186)', paint: (g, P) => paintSkin(g, P, 0x9a6a4c, 74), face: true },
-  faceT: { tex: 'skinGreek', tint: 'rgb(170,176,184)', paint: (g, P) => paintSkin(g, P, 0x8a8c90, 75), face: true },
+  // the seer among the dead: grey-white, bloodless
+  faceT: { paint: (g, P) => paintSkin(g, P, 0xa6a8a6, 75), face: true },
   skinF: { tex: 'skinGreek', tint: 'rgb(250,236,224)', paint: (g, P) => paintSkin(g, P, 0xc8977a, 76) },
   hairWhite: { paint: (g, P) => paintHair(g, P, 0xc2bcb0, 77) },
-  linenPlain: { tex: 'linen', paint: (g, P) => paintCloth(g, P, 0xd8ceb4, 78, 0.7) },
-  linenPurple: { tex: 'linen', paint: (g, P) => paintCloth(g, P, 0xd8ceb4, 79, 0.7), deco: (g, P) => paintBorder(g, P, 'rgba(92,30,86,0.95)', { top: true }) },
+  // undyed linen: warm, a little grey, never paper-white
+  linenPlain: { tex: 'linen', tint: 'rgb(222,208,180)', paint: (g, P) => paintCloth(g, P, 0xc8bb9a, 78, 0.7) },
+  linenPurple: { tex: 'linen', tint: 'rgb(222,208,180)', paint: (g, P) => paintCloth(g, P, 0xc8bb9a, 79, 0.7), deco: (g, P) => paintBorder(g, P, 'rgba(92,30,86,0.95)', { top: true }) },
   woolRed: { paint: (g, P) => paintCloth(g, P, 0x7e3a28, 80, 1.3), deco: (g, P) => paintBorder(g, P, 'rgba(40,24,20,0.85)', { h: 0.05, at: 0.03 }) },
   patched: { paint: paintPatched },
   boarTusk: { paint: paintBoarTusk },

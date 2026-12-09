@@ -247,7 +247,7 @@ export const PLACES = {
   aeolia: { x: 604, y: 292, name: 'Aeolia', greek: 'ΑΙΟΛΙΗ' },
   laestrygonians: { x: 451, y: 178, name: 'Telepylus', greek: 'ΛΑΙΣΤΡΥΓΟΝΕΣ' },
   aiaia: { x: 554, y: 185, name: 'Aiaia', greek: 'ΑΙΑΙΗ' },
-  hades: { x: 40, y: 300, name: 'The House of Hades', greek: 'ΑΙΔΗΣ' },
+  hades: { x: 22, y: 395, name: 'The House of Hades', greek: 'ΑΙΔΗΣ' },
   sirens: { x: 590, y: 210, name: 'The Sirens', greek: 'ΣΕΙΡΗΝΕΣ' },
   strait: { x: 622, y: 300, name: 'Scylla and Charybdis', greek: 'ΣΚΥΛΛΗ' },
   thrinacia: { x: 592, y: 337, name: 'Thrinacia', greek: 'ΘΡΙΝΑΚΙΗ' },

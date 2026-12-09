@@ -285,7 +285,8 @@ export function buildHead(c, o) {
     [[0, 2, 3], [0, 3, 1], [1, 3, 4], [2, 5, 3], [3, 5, 6], [3, 6, 4]],
     (p) => [faceU(Math.atan2(p[0], p[2])), faceV(p[1])],
   );
-  add(nose, o.face, B.head, M);
+  // a finer, smaller nose on a woman or a youth (o.fine)
+  add(nose, o.face, B.head, o.fine ? M.clone().multiply(mat([0, -0.004, 0.012], [0, 0, 0], [0.82, 0.86, 0.88])) : M);
   if (o.ears !== false && !c.lo) {
     for (const sd of [1, -1]) {
       const ear = sweep(rings([[-0.02, 0, 0], [-0.012, 0.007, 0.016], [0.014, 0.008, 0.02], [0.036, 0, 0]], 0, 0), { segs: 5, uvFn: () => [faceU(sd * 1.5), faceV(0.0)] });
@@ -325,16 +326,16 @@ export function buildHead(c, o) {
     // a mass of hair over the skull, open over the face below the hairline; curly: lumpy
     const curly = o.hair === 'curly';
     const fem = o.hair === 'female';
-    const lump = (y) => (t) => 1 + (curly ? 0.05 * Math.sin(t * 7 + y * 90) * Math.sin(t * 3.0 + 1.3) : 0);
+    const lump = (y) => (t) => 1 + (curly ? 0.07 * Math.abs(Math.sin(t * 6.5 + y * 90)) + 0.03 * Math.sin(t * 13 + y * 40) : 0);
     const capT = [
-      [0.186, 0, 0, -0.012],
-      [0.172, 0.05, 0.062, -0.012],
-      [0.148, 0.07, 0.09, -0.01],
-      [0.112, 0.082, 0.106, -0.008],
-      [0.074, 0.085, 0.11, -0.006],
-      [0.035, 0.083, 0.108, -0.006],
-      [-0.01, 0.078, 0.102, -0.008],
-      [-0.05, 0.07, 0.092, -0.014],
+      [0.18, 0, 0, -0.012],
+      [0.168, 0.045, 0.058, -0.012],
+      [0.146, 0.066, 0.086, -0.01],
+      [0.112, 0.077, 0.1, -0.008],
+      [0.074, 0.08, 0.104, -0.005],
+      [0.035, 0.078, 0.103, -0.004],
+      [-0.01, 0.074, 0.098, -0.006],
+      [-0.05, 0.066, 0.088, -0.012],
     ];
     const R = sel(c, capT, null, [0, 2, 3, 4, 6, 7]).map(([y, rx, rz, z]) => ({ y, rx: rx * (curly ? 1.03 : 1), rz: rz * (curly ? 1.03 : 1), z, shape: lump(y) }));
     // the face opening: below the hairline in front (a woman's hair also covers the ears)
@@ -350,6 +351,20 @@ export function buildHead(c, o) {
       return open((R[i].y + R[i + 1].y) / 2, mid);
     };
     add(sweep(R, { thetas, skip, uvFn: (u, v, t, i, pt) => [0.5 + t / (2 * PI), (pt[1] + 0.06) / 0.25] }), hairTile, B.head, M);
+    if (curly && !c.lo) {
+      // a fringe of tight curls along the hairline, ear to ear, and a row at the nape
+      for (const [y0, a0, a1, rr] of [[0.106, -1.45, 1.45, 1.0], [-0.035, 2.2, PI * 2 - 2.2, 0.98]]) {
+        const pts = [], rad = [];
+        const n = 13;
+        for (let i = 0; i <= n; i++) {
+          const a = a0 + ((a1 - a0) * i) / n;
+          const [, rx, rz] = capT[3];
+          pts.push([Math.sin(a) * rx * 1.02 * rr, y0 - 0.02 * Math.abs(Math.sin(a)) * (y0 > 0 ? 1 : -0.5), Math.cos(a) * rz * 1.02 * rr - 0.008]);
+          rad.push(i % 2 ? 0.011 : 0.017);
+        }
+        add(tube(pts, rad, { segs: 5, capStart: true, capEnd: true }), hairTile, B.head, M);
+      }
+    }
     if (fem) {
       // long hair down the back and a braid to the middle of the back
       const locks = slab(

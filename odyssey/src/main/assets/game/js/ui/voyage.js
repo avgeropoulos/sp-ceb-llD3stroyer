@@ -35,6 +35,21 @@ const LANDS = [
 /** Small islands as blobs: [lon, lat, radius in map units]. */
 const ISLES = [[20.6, 38.25, 7], [20.67, 38.43, 4], [19.9, 39.6, 5], [14.95, 38.47, 3], [10.9, 33.8, 4], [14.3, 36.05, 3], [25.4, 37.05, 3], [24.9, 37.4, 2.5], [25.6, 36.4, 2.5], [26.1, 38.4, 5], [25.0, 39.95, 4], [24.6, 40.6, 3.5]];
 
+/** Label placement per place: [dx, dy, align] from its dot, so the crowd round Sicily stays legible. */
+const LABEL_AT = {
+  troy: [8, 4, 'left'],
+  ismarus: [0, -12, 'center'],
+  aeolia: [-8, -3, 'right'],
+  strait: [9, -3, 'left'],
+  cyclops: [9, 8, 'left'],
+  thrinacia: [-8, 6, 'right'],
+  ogygia: [0, 15, 'center'],
+  sirens: [9, -3, 'left'],
+  aiaia: [0, -12, 'center'],
+  ithaca: [9, 3, 'left'],
+  scheria: [-8, -3, 'right'],
+  hades: [7, 3, 'left'],
+};
 const CLAY = '#c4693a';
 const CLAY_HI = '#d98a52';
 const BLACK = '#1b100a';
@@ -284,7 +299,7 @@ export function createVoyage(ctx) {
       x.fillStyle = CREAM;
       x.fill();
     };
-    for (const [rx, ry] of [[240, 390], [330, 470], [690, 450], [160, 160], [820, 520], [640, 560], [110, 470]]) rosette(rx, ry, 11);
+    for (const [rx, ry] of [[260, 300], [390, 335], [700, 450], [940, 470], [560, 470], [160, 160]]) rosette(rx, ry, 11);
     // Meander border, top and bottom; a black band at the sides.
     const meander = (y0) => {
       x.fillStyle = BLACK;
@@ -315,20 +330,24 @@ export function createVoyage(ctx) {
       x.lineWidth = 1;
       x.stroke();
       x.font = '600 10px "Palatino Linotype", Palatino, Georgia, serif';
-      const ly = k === 'troy' || k === 'ismarus' ? p.y - 9 : p.y + 15;
+      const [dx, dy, al] = LABEL_AT[k] || [0, 15, 'center'];
+      x.textAlign = al;
+      const lx = p.x + dx;
+      const ly = p.y + dy;
       x.lineWidth = 3;
       x.strokeStyle = 'rgba(196,105,58,0.85)';
-      x.strokeText(p.greek, p.x, ly);
+      x.strokeText(p.greek, lx, ly);
       x.fillStyle = CREAM;
-      x.fillText(p.greek, p.x, ly);
+      x.fillText(p.greek, lx, ly);
       x.font = 'italic 9px "Palatino Linotype", Palatino, Georgia, serif';
-      x.strokeText(p.name, p.x, ly + 10);
+      x.strokeText(p.name, lx, ly + 10);
       x.fillStyle = BLACK;
-      x.fillText(p.name, p.x, ly + 10);
+      x.fillText(p.name, lx, ly + 10);
     }
+    x.textAlign = 'center';
     x.font = 'italic 12px "Palatino Linotype", Palatino, Georgia, serif';
     x.fillStyle = 'rgba(27,16,10,0.6)';
-    x.fillText('ΩΚΕΑΝΟΣ · the stream of Ocean', 120, 250);
+    x.fillText('ΩΚΕΑΝΟΣ', 44, 374);
     x.fillText('the wine-dark sea', 560, 430);
     return c;
   }

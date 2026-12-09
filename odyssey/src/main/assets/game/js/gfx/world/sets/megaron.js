@@ -133,66 +133,88 @@ function paintFloor(g, w) {
 }
 
 function griffin(g, cx, base, s, f) {
-  // A Mycenaean griffin: lion's body, eagle's head with a curling crest, a raised wing.
+  // A Mycenaean griffin (Pylos, Knossos): a lion's body, an eagle's head with an open hooked
+  // beak and a plume of curls, and a great sickle wing raised from the shoulder.
   g.save();
   g.translate(cx, base);
   g.scale(f * s, s);
-  g.lineWidth = 0.018;
-  g.strokeStyle = BLACK;
   g.lineJoin = 'round';
+  g.lineCap = 'round';
   const body = '#efe2c4';
-  // Wing (behind).
-  g.fillStyle = BLUE;
-  g.beginPath();
-  g.moveTo(0.05, -0.72);
-  g.bezierCurveTo(-0.15, -1.1, -0.35, -1.35, -0.6, -1.42);
-  g.bezierCurveTo(-0.5, -1.25, -0.45, -1.1, -0.42, -0.95);
-  g.bezierCurveTo(-0.3, -0.9, -0.2, -0.82, -0.15, -0.68);
-  g.closePath();
-  g.fill(); g.stroke();
-  for (let k = 0; k < 4; k++) {
-    g.strokeStyle = k % 2 ? PLASTER : OCHRE;
-    g.lineWidth = 0.03;
-    g.beginPath(); g.moveTo(-0.05 - k * 0.1, -0.78 - k * 0.12); g.lineTo(-0.22 - k * 0.1, -0.75 - k * 0.1); g.stroke();
+  const line = (w) => { g.strokeStyle = BLACK; g.lineWidth = w; };
+  // Tail, curling up behind.
+  line(0.03);
+  g.beginPath(); g.moveTo(-0.55, -0.6); g.bezierCurveTo(-0.85, -0.6, -0.95, -0.85, -0.82, -1.0); g.bezierCurveTo(-0.75, -1.08, -0.66, -1.0, -0.72, -0.94); g.stroke();
+  // Far legs (darker).
+  g.fillStyle = '#cdbb98';
+  line(0.016);
+  for (const [x, lean] of [[-0.38, 0.06], [0.32, 0.1]]) {
+    g.beginPath(); g.moveTo(x - 0.06, -0.5); g.lineTo(x + lean - 0.04, -0.03); g.lineTo(x + lean + 0.1, 0); g.lineTo(x + 0.06, -0.5); g.closePath(); g.fill(); g.stroke();
   }
-  g.strokeStyle = BLACK;
-  g.lineWidth = 0.018;
-  // Tail.
-  g.beginPath(); g.moveTo(-0.5, -0.55); g.bezierCurveTo(-0.75, -0.6, -0.8, -0.9, -0.66, -0.98); g.stroke();
-  g.fillStyle = OCHRE;
-  g.beginPath(); g.ellipse(-0.66, -0.99, 0.04, 0.07, 0.4, 0, 7); g.fill(); g.stroke();
-  // Legs.
+  // Body: deep chest, slim waist, haunch.
   g.fillStyle = body;
-  for (const [x, lean] of [[-0.42, -0.05], [-0.3, 0.05], [0.25, 0.04], [0.37, 0.1]]) {
-    g.beginPath();
-    g.moveTo(x - 0.05, -0.45); g.lineTo(x + lean - 0.03, -0.03); g.lineTo(x + lean + 0.07, 0); g.lineTo(x + 0.06, -0.45);
-    g.closePath(); g.fill(); g.stroke();
+  g.beginPath();
+  g.moveTo(-0.6, -0.62);
+  g.bezierCurveTo(-0.6, -0.78, -0.3, -0.72, 0.0, -0.7);
+  g.bezierCurveTo(0.25, -0.72, 0.42, -0.85, 0.5, -0.72);
+  g.bezierCurveTo(0.58, -0.55, 0.5, -0.4, 0.3, -0.38);
+  g.bezierCurveTo(0.1, -0.44, -0.15, -0.44, -0.35, -0.38);
+  g.bezierCurveTo(-0.55, -0.38, -0.66, -0.5, -0.6, -0.62);
+  g.fill(); g.stroke();
+  // Near legs with paws.
+  for (const [x, lean] of [[-0.48, -0.04], [0.22, 0.02]]) {
+    g.beginPath(); g.moveTo(x - 0.07, -0.48); g.lineTo(x + lean - 0.04, -0.03); g.lineTo(x + lean + 0.11, 0); g.lineTo(x + 0.07, -0.46); g.closePath(); g.fill(); g.stroke();
   }
-  // Body.
-  g.beginPath(); g.ellipse(-0.03, -0.55, 0.52, 0.2, 0, 0, 7); g.fill(); g.stroke();
   // Neck and head.
   g.beginPath();
-  g.moveTo(0.3, -0.68); g.bezierCurveTo(0.38, -0.85, 0.4, -0.98, 0.47, -1.05);
-  g.lineTo(0.6, -1.03); g.bezierCurveTo(0.55, -0.9, 0.52, -0.7, 0.48, -0.5);
+  g.moveTo(0.32, -0.7);
+  g.bezierCurveTo(0.36, -0.9, 0.42, -1.05, 0.5, -1.12);
+  g.bezierCurveTo(0.62, -1.2, 0.72, -1.14, 0.7, -1.04);
+  g.bezierCurveTo(0.62, -0.95, 0.58, -0.8, 0.54, -0.62);
   g.closePath(); g.fill(); g.stroke();
-  g.beginPath(); g.ellipse(0.53, -1.07, 0.09, 0.07, 0, 0, 7); g.fill(); g.stroke();
-  // Beak.
+  // Open hooked beak.
   g.fillStyle = OCHRE;
-  g.beginPath(); g.moveTo(0.6, -1.1); g.quadraticCurveTo(0.72, -1.1, 0.7, -1.0); g.lineTo(0.6, -1.04); g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(0.68, -1.13); g.bezierCurveTo(0.8, -1.15, 0.86, -1.08, 0.82, -1.0); g.lineTo(0.76, -1.06); g.lineTo(0.69, -1.06); g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(0.69, -1.03); g.lineTo(0.78, -1.0); g.lineTo(0.7, -0.99); g.closePath(); g.fill(); g.stroke();
   g.fillStyle = BLACK;
-  g.beginPath(); g.arc(0.55, -1.09, 0.015, 0, 7); g.fill();
-  // Crest of curls.
+  g.beginPath(); g.arc(0.62, -1.11, 0.018, 0, 7); g.fill();
+  // Plume of curls from the crown.
   g.strokeStyle = BLUE;
-  g.lineWidth = 0.022;
-  for (let k = 0; k < 3; k++) {
-    g.beginPath();
-    const x = 0.48 - k * 0.07, y = -1.13 - k * 0.04;
-    g.moveTo(x, y); g.bezierCurveTo(x - 0.05, y - 0.12, x - 0.17, y - 0.1, x - 0.14, y - 0.03);
-    g.stroke();
+  g.lineWidth = 0.028;
+  for (let k = 0; k < 4; k++) {
+    const x = 0.56 - k * 0.04, y = -1.17;
+    g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 0.05, y - 0.15 - k * 0.04, x - 0.2 - k * 0.05, y - 0.15 - k * 0.03, x - 0.17 - k * 0.05, y - 0.06 - k * 0.02); g.stroke();
   }
-  // Adder marks on the body.
+  // The wing: a great sickle raised from the shoulder, blue with ochre and white feather bands.
+  const wing = () => {
+    g.beginPath();
+    g.moveTo(0.3, -0.7);
+    g.bezierCurveTo(0.2, -1.1, -0.05, -1.45, -0.45, -1.6);
+    g.bezierCurveTo(-0.3, -1.42, -0.25, -1.3, -0.22, -1.18);
+    g.bezierCurveTo(-0.12, -1.0, -0.05, -0.85, 0.02, -0.7);
+    g.closePath();
+  };
+  g.fillStyle = BLUE;
+  wing(); g.fill();
+  g.save();
+  wing(); g.clip();
+  for (let k = 0; k < 7; k++) {
+    g.strokeStyle = k % 2 ? PLASTER : OCHRE;
+    g.lineWidth = 0.035;
+    g.beginPath(); g.moveTo(0.35 - k * 0.1, -0.68 - k * 0.14); g.lineTo(-0.15 - k * 0.07, -0.72 - k * 0.12); g.stroke();
+  }
+  g.restore();
+  line(0.016);
+  wing(); g.stroke();
+  // A spiral at the wing root.
+  g.strokeStyle = RED;
+  g.lineWidth = 0.022;
+  g.beginPath();
+  for (let a = 0; a < Math.PI * 3.5; a += 0.3) g.lineTo(0.2 + Math.cos(a) * a * 0.012, -0.72 + Math.sin(a) * a * 0.012);
+  g.stroke();
+  // Adder marks along the body.
   g.fillStyle = RED;
-  for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(-0.35 + k * 0.15, -0.55 + (k % 2) * 0.05, 0.035, 0.02, 0.5, 0, 7); g.fill(); }
+  for (let k = 0; k < 6; k++) { g.beginPath(); g.ellipse(-0.42 + k * 0.14, -0.55 + (k % 2) * 0.05, 0.035, 0.018, 0.5, 0, 7); g.fill(); }
   g.restore();
 }
 
@@ -636,7 +658,7 @@ export function build(api) {
       const c = top[(k + 1) % 4];
       const base = pos.length / 3;
       pos.push(a[0], H, a[1], c[0], H, c[1], c[0] * 1.15 + off[0], 0, c[1] * 1.0 + off[1] + HEARTH[1] * 0.0, a[0] * 1.15 + off[0], 0, a[1] + off[1]);
-      col.push(0.09, 0.08, 0.06, 0.09, 0.08, 0.06, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+      col.push(0.045, 0.04, 0.03, 0.045, 0.04, 0.03, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
       idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
     }
     const g = new THREE.BufferGeometry();
@@ -695,16 +717,16 @@ export function build(api) {
     onShow() {
       fx[0].position.set(HEARTH[0], 1.3, HEARTH[1]);
       fx[0].color.copy(hearthCol);
-      fx[0].distance = 30;
-      fx[0].decay = 1.5;
+      fx[0].distance = 32;
+      fx[0].decay = 2;
       fx[1].position.set(0, 2.2, 8.4);
       fx[1].color.copy(brazierCol);
-      fx[1].distance = 18;
-      fx[1].decay = 1.5;
+      fx[1].distance = 20;
+      fx[1].decay = 2;
     },
     update(dt, t) {
-      fx[0].intensity = 48 * kit.flicker(t, 0);
-      fx[1].intensity = 16 * kit.flicker(t, 4.2);
+      fx[0].intensity = 55 * kit.flicker(t, 0);
+      fx[1].intensity = 14 * kit.flicker(t, 4.2);
     },
   };
 }

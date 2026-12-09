@@ -11,6 +11,10 @@
  *
  * Draw calls in the vm pass: arms (1, skinned), sword or spear (1), aspis bronze + wood (2),
  * stuck arrows (1 when any), trail (1 while visible), overlay (1 when active) — at most 7.
+ * The Odyssey's other weapons replace the sword and the aspis: the horn bow (1, ~450 triangles,
+ * bent on the CPU by bendBow) in the left hand with the nocked arrow (1, an instance of the stuck
+ * arrows' program) drawn by the right; bare fists (nothing but the arms; SHIELD raises both); the
+ * stone discus (1) in the right hand. The bow and the discus share the weapon material's program.
  *
  * Portrait (docs-hilt-grip.md §E.2): on a portrait screen the vm camera widens to fov 80, and the
  * spear, thrust and aspis poses, the slash path and the helmet mask switch to portrait variants
@@ -26,11 +30,12 @@ import {
   MOTION_SWING, motionStrike, motionSlashTimes, thrustCurveMotion, bashCurveMotion,
 } from './viewmodel/motion.js';
 import {
-  paintArmAtlas, paintWeaponAtlas, paintShieldBronze, paintShieldInterior, paintArrowAtlas, compositeBlazon,
+  paintArmAtlas, paintWeaponAtlas, paintShieldBronze, paintShieldInterior, paintArrowAtlas, paintBowAtlas, compositeBlazon,
 } from './viewmodel/paint.js';
 import {
   forearmParts, upperArmParts, fistParts, swordGeometry, spearGeometry, aspisGeometry, arrowGeometry,
   skinTo, mirrorX, aspisInnerZ, aspisOuterZ, ASPIS, PORPAX, ANTILABE, SWORD, SPEAR,
+  bowGeometry, bendBow, discusGeometry, BOW, DISCUS, ARROW_LEN,
 } from './viewmodel/meshes.js';
 import { createOverlay } from './viewmodel/overlay.js';
 import { createTrail } from './viewmodel/trail.js';
@@ -111,6 +116,54 @@ const SHIELD_POSES = {
 };
 SHIELD_POSES.low.q = new THREE.Quaternion().setFromEuler(SHIELD_POSES.low.e);
 SHIELD_POSES.high.q = new THREE.Quaternion().setFromEuler(SHIELD_POSES.high.e);
+
+// ---------------------------------------------------------------------------------------------
+// The Odyssey's weapons. The bow: the left hand's frame is the bow frame (meshes.js BOW), placed
+// by yaw, pitch (positive tips the top toward the archer) and cant (the top to the right).
+
+const bowQuat = (yaw, pitch, cant) => new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, -cant, 'YXZ'));
+// Full draw: the nock at the anchor under the right cheek, the arrow aimed at the crosshair
+// (a point 25 m out), the bow canted a little; the grip is placed so the arrow lies on its rest.
+const BOW_ANCHOR = v3(0.068, -0.072, -0.17);
+const BOW_DRAW_LEN = 0.4;
+const BOW_POSES = {
+  rest: { p: v3(-0.06, -0.31, -0.45), q: bowQuat(0.32, -0.5, 0.85) },
+  draw: { p: new THREE.Vector3(), q: bowQuat(-0.03, 0.03, 0.2) },
+};
+{
+  const aim = v3(0, 0, -25).sub(BOW_ANCHOR).normalize();
+  const restAt = BOW_ANCHOR.clone().addScaledVector(aim, BOW_DRAW_LEN);
+  BOW_POSES.draw.p.copy(restAt).sub(v3(...BOW.rest).applyQuaternion(BOW_POSES.draw.q));
+}
+// The drawing hand's wrist direction (its frame's +Z) at rest on the string and at the anchor.
+const STRING_WRIST = { rest: v3(0.35, -0.55, 0.75).normalize(), draw: v3(0.62, -0.12, 0.78).normalize() };
+const QUIVER = v3(0.25, -0.52, -0.02); // where the hand goes for the next arrow (out of view)
+
+// Bare fists: a boxer's guard, low and raised (SHIELD), for each hand; the right hook and the
+// left jab. The left hand's frame: +Y the thumb side, +Z toward the wrist (the mirrored fist).
+const FISTS = {
+  rLow: pose([0.15, -0.255, -0.37], [-0.12, 0.95, -0.25], [0.25, -0.5, 0.82]),
+  rHigh: pose([0.085, -0.125, -0.31], [-0.25, 0.94, -0.15], [0.22, -0.4, 0.88]),
+  lLow: pose([-0.15, -0.245, -0.4], [0.12, 0.95, -0.25], [-0.25, -0.5, 0.82]),
+  lHigh: pose([-0.085, -0.12, -0.33], [0.25, 0.94, -0.15], [-0.22, -0.4, 0.88]),
+  hookCock: pose([0.26, -0.17, -0.3], [-0.6, 0.75, -0.2], [0.45, -0.2, 0.85]),
+  hookHit: pose([-0.02, -0.11, -0.5], [-0.95, 0.15, -0.25], [0.75, -0.05, 0.65]),
+  hookFollow: pose([-0.14, -0.15, -0.42], [-0.9, 0.1, 0.3], [0.85, -0.1, 0.5]),
+  jabOut: pose([-0.035, -0.1, -0.62], [0.95, 0.15, -0.2], [-0.08, -0.15, 0.98]),
+};
+// The left arm's rest out of view (a sword without an aspis, the discus), and its elbow pole.
+const LEFT_DOWN = pose([-0.27, -0.66, -0.2], [0.1, 0.4, -0.9], [-0.3, -0.6, 0.7]);
+const POLE_L = v3(-0.45, -1, 0.15).normalize();
+
+// The discus in the right hand, palm down with the fingers over its rim; the wind-up swings it
+// back and down; the release sweeps it forward across the body.
+const DISCUS_POSES = {
+  hold: pose([0.17, -0.27, -0.37], [-0.85, -0.05, -0.5], [0.35, -0.35, 0.87]),
+  wind: pose([0.34, -0.42, -0.02], [-0.3, -0.25, -0.92], [0.2, -0.6, 0.75]),
+  release: pose([0.03, -0.1, -0.58], [-0.4, 0.35, -0.85], [0.3, -0.3, 0.9]),
+  follow: pose([-0.18, -0.3, -0.4], [-0.8, -0.2, 0.55], [0.6, -0.3, 0.75]),
+};
+const DISC_IN_HAND = v3(-0.042, 0, -0.07); // the disc's centre in the hand frame (axis = hand +X)
 
 // ---------------------------------------------------------------------------------------------
 // Portrait (docs-hilt-grip.md §E.2): a narrow view (vm fov 80, ~41° across at 0.45), authored for a
@@ -212,6 +265,7 @@ export function createViewmodel(ctx) {
   const bronzeSet = paintShieldBronze(bronzeSize);
   const woodSet = paintShieldInterior(woodSize);
   const arrowSet = paintArrowAtlas(low ? 64 : 128);
+  const bowSet = paintBowAtlas(high ? 256 : low ? 64 : 128);
   const armMat = matOf(armSet);
   const weaponMat = matOf(weaponSet);
   const bronzeMat = matOf(bronzeSet, { envMapIntensity: 1.1 });
@@ -219,6 +273,7 @@ export function createViewmodel(ctx) {
     map: texOf(woodSet.map, true), normalMap: texOf(woodSet.normal, false), roughness: 0.7, metalness: 0,
   });
   const arrowMat = matOf(arrowSet, { side: THREE.DoubleSide });
+  const bowMat = matOf(bowSet);
   const bronzeMap = bronzeMat.map;
 
   // ---- Scene graph ----
@@ -274,6 +329,24 @@ export function createViewmodel(ctx) {
   shield.add(arrows);
   sway.add(shield);
 
+  // The horn bow (left hand), the arrow on its string (an instance of the stuck arrows' program,
+  // placed by the object's own transform) and the discus (right hand).
+  const bowData = bowGeometry();
+  const bow = new THREE.Mesh(bowData.geometry, bowMat);
+  bow.name = 'vmBow';
+  bow.frustumCulled = false;
+  bow.visible = false;
+  const nocked = new THREE.InstancedMesh(arrowGeometry(), arrowMat, 1);
+  nocked.name = 'vmNockedArrow';
+  nocked.setMatrixAt(0, new THREE.Matrix4());
+  nocked.frustumCulled = false;
+  nocked.visible = false;
+  const disc = new THREE.Mesh(discusGeometry(), bowMat);
+  disc.name = 'vmDiscus';
+  disc.frustumCulled = false;
+  disc.visible = false;
+  sway.add(bow, nocked, disc);
+
   const trail = createTrail(28);
   sway.add(trail.mesh);
   const overlay = createOverlay();
@@ -311,6 +384,12 @@ export function createViewmodel(ctx) {
     lightScan: 0,
     fallen: false,             // the player died: the rig falls away, then hides until reset()
     fallT: 0,
+    leftMode: 'shield',        // what the left hand does: 'shield' | 'bow' | 'fists' | 'down'
+    leftBlend: 1,              // 0→1 over a change of leftMode (from leftFrom)
+    leftArm: null,             // the left jab one-shot { t, dur }
+    bowRaise: 0,               // 0 the bow lowered … 1 raised to shoot
+    looseT: Infinity,          // s since the last arrow was loosed
+    lastBend: -1,
   };
   const worldLights = { sun: null, hemi: null };
   // Aspect-dependent framing, refreshed by setAspect when vm.camera.aspect changes (main.js sets it):
@@ -331,6 +410,16 @@ export function createViewmodel(ctx) {
   const guard = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
   const tmpPose = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
   const shieldPose = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
+  const leftPose = { p: new THREE.Vector3(), q: new THREE.Quaternion() };   // the left hand this frame
+  const leftFrom = { p: new THREE.Vector3(), q: new THREE.Quaternion() };   // where a leftMode change started
+  const leftTarget = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
+  const leftGuard = { p: new THREE.Vector3(), q: new THREE.Quaternion() };  // the fists' left guard (live)
+  const shieldHand = { p: new THREE.Vector3(), q: new THREE.Quaternion() }; // the left hand on the antilabe
+  const bowPose = { p: new THREE.Vector3(), q: new THREE.Quaternion() };    // the bow (= the left hand) this frame
+  const stringNock = new THREE.Vector3();  // the string's middle (rig)
+  const nockBow = [0, 0, 0];               // …in the bow frame (bendBow)
+  const looseFrom = new THREE.Vector3();   // the drawing hand when the arrow left
+  const arrowRest = new THREE.Vector3();   // the arrow rest on the grip (rig)
   const slashOut = createSlashOut();
   const slashTm = slashTimes(TIMING.slash);
 
@@ -399,6 +488,8 @@ export function createViewmodel(ctx) {
       if (opts.motion) a.dur = Math.max(a.dur, a.strike - RELEASE_AT + 0.47); // reach the empty pose
       st.released = false;
     } else if (kind === 'draw') a.dur = 0.55;
+    else if (kind === 'hook') a.dur = TIMING.hook.total;
+    else if (kind === 'discusRelease') a.dur = 0.62;
     else if (kind === 'fall') a.dur = FALL.dur;
     st.arm = a;
     return a;
@@ -456,6 +547,17 @@ export function createViewmodel(ctx) {
         }
         break;
       }
+      case 'hook':
+        startArm('hook', opts);
+        break;
+      case 'jab':
+        if (!st.leftArm) st.leftArm = { t: 0, dur: TIMING.jab.total };
+        st.leftArm.t = 0;
+        break;
+      case 'discusRelease':
+        startArm('discusRelease', opts);
+        st.shown = null; // the discus left the hand (the world one flies from here)
+        break;
       case 'fall':
         st.fallen = true;
         st.fallT = 0;
@@ -476,6 +578,11 @@ export function createViewmodel(ctx) {
   const ev = ctx.events;
   ev.on('swing', (p) => {
     if (!p) return;
+    if (p.weapon === 'fists') {
+      // Boxing: a slash is the right hook, a thrust the left jab.
+      play(p.kind === 'slash' ? 'hook' : 'jab', p);
+      return;
+    }
     switch (p.kind) {
       case 'slash':
         play(p.weapon === 'spear' && st.shown === 'spear' ? 'spearSlash' : 'slash', p);
@@ -508,6 +615,15 @@ export function createViewmodel(ctx) {
     if (p && p.target === 'shield') addStuckArrow();
   });
   ev.on('respite', () => clearStuckArrows());
+  ev.on('playerArrow', (p) => {
+    if (!p || p.phase !== 'loosed' || st.fallen) return;
+    st.looseT = 0;
+    looseFrom.copy(hand.p);
+    if (st.arm && st.arm.kind !== 'draw') st.arm = null;
+  });
+  ev.on('discus', (p) => {
+    if (p && p.phase === 'thrown') play('discusRelease');
+  });
   ev.on('playerDeath', () => play('fall'));
 
   /** -1..1: which side of the view an attacker is on (positive = right). */

@@ -383,7 +383,7 @@ function boarTuskHelmet(c) {
     { y: 0.062, rx: 0.094, rz: 0.118, z: -0.007, fn: back },
     { y: 0.05, rx: 0.087, rz: 0.11, z: -0.007, fn: back },
   ].filter((r) => !(c.lo && r.lo === false));
-  add(sweep(R, { segs: S(16, 9), uvFn: (u, v, t, i, p) => [(0.5 + t / (2 * PI)) * 2, Math.min(1, Math.max(0, (p[1] - 0.05) / 0.2))] }), 'boarTusk', B.head, M);
+  add(sweep(R, { segs: S(16, 9), uvFn: (u, v, t, i, p) => [0.5 + t / (2 * PI), Math.min(1, Math.max(0, (p[1] - 0.05) / 0.2))] }), 'boarTusk', B.head, M);
   // crown knob
   add(sweep([{ y: 0.25, rx: 0.014, rz: 0.014 }, { y: 0.272, rx: 0.016, rz: 0.016 }, { y: 0.282, rx: 0, rz: 0 }], { segs: 5 }), 'bronzeDark', B.head, M.clone().multiply(mat([0, 0, -0.022])));
   if (!c.lo) {
@@ -448,7 +448,7 @@ function homericHelm(c, o = {}) {
   if (o.plume) {
     // a tall nodding plume on the crown, falling back
     const pts = [[0, 0.22, -0.016], [0, 0.3, -0.02], [0, 0.37, -0.05], [0, 0.4, -0.11], [0, 0.37, -0.18], [0, 0.3, -0.22]];
-    add(tube(pts, [[0.012, 0.012], [0.02, 0.03], [0.026, 0.04], [0.026, 0.04], [0.022, 0.032], [0.01, 0.012]], { segs: S(5, 4), up: [1, 0, 0], capStart: true, capEnd: true }), o.plumeTile || 'horsehair', B.head, M);
+    add(tube(pts, [[0.014, 0.014], [0.032, 0.04], [0.045, 0.055], [0.048, 0.055], [0.04, 0.045], [0.016, 0.018]], { segs: S(5, 4), up: [1, 0, 0], capStart: true, capEnd: true }), o.plumeTile || 'horsehair', B.head, M);
   }
 }
 
@@ -747,7 +747,7 @@ export function variantFor(kind, opts, seed) {
         style: armed ? 'hoplite' : 'staff',
         left: armed ? 'aspis' : null,
         head: (c) => {
-          buildHead(c, { face: 'faceY', beard: null, hair: armed ? 'long' : 'curly', ears: false });
+          buildHead(c, { face: 'faceY', beard: null, hair: armed ? 'long' : 'curly', ears: false, fine: true });
           if (armed) homericHelm(c, { cheeks: true, crest: true });
         },
         kit: (c) => {
@@ -824,7 +824,7 @@ export function variantFor(kind, opts, seed) {
         sleeve: 'short', style: 'goddess',
         right: 'spear', left: null, weaponLen: [0.45, 0.1],
         head: (c) => {
-          buildHead(c, { face: 'faceF', beard: null, hair: 'female', ears: false });
+          buildHead(c, { face: 'faceF', beard: null, hair: 'female', ears: false, fine: true });
           circlet(c, 'gold', { y: 0.118, h: 0.014, k: 1.07 });
         },
         kit: (c) => {
@@ -869,9 +869,9 @@ export function variantFor(kind, opts, seed) {
         tiles: { hips: 'peplosA', trunk: 'peplosA', skin: 'skinF', sleeve: 'peplosA', thigh: 'skinF', shin: 'skinF', foot: 'leather', neck: 'skinF' },
         sleeve: 'short', style: 'levy',
         head: (c) => {
-          buildHead(c, { face: 'faceF', beard: null, hair: 'female', braid: false, ears: false });
-          // the Corinthian helmet pushed up on the crown, its face to the sky
-          corinthian(c, 'horsehair', mat(c.U.head).multiply(mat([0, 0.115, -0.02], [-0.42, 0, 0])));
+          buildHead(c, { face: 'faceF', beard: null, hair: 'female', braid: false, ears: false, fine: true });
+          // the Corinthian helmet pushed up off the face onto the crown, its face to the sky
+          corinthian(c, 'horsehair', mat(c.U.head).multiply(mat([0, 0.17, -0.05], [-0.62, 0, 0])));
         },
         kit: (c) => {
           skirt(c, 'peplosA', 1.06, 0.03, 0.168, 0.3, { thick: 0.008, flare: 0.22, depth: 0.82 });
