@@ -92,6 +92,22 @@ const ITEMS := [
 		"levels": [{"gold": 8, "ruby": 3}, {"gold": 14, "diamond": 4, "ruby": 6}]},
 	{"id": "luckygem", "name": "LUCKY GEM", "what": "+1 gem for a STRIKE or 5 goals", "color": "b06ae8",
 		"levels": [{"diamond": 4, "amethyst": 6}, {"diamond": 8, "emerald": 8, "amethyst": 12}]},
+	{"id": "bigmagnet", "name": "SUPER MAGNET", "what": "Magnets pull from farther away", "color": "e8413b",
+		"levels": [{"iron": 16, "ruby": 3}, {"iron": 30, "diamond": 4, "ruby": 6}]},
+	{"id": "stickyhoney", "name": "EXTRA STICKY HONEY", "what": "Bad guys stay stuck longer", "color": "ffb81e",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 14, "emerald": 6, "amethyst": 6}]},
+	{"id": "blueclock", "name": "BLUE CLOCK", "what": "Blue coins stay 3 s longer", "color": "3f7fe0",
+		"levels": [{"iron": 12, "diamond": 2}, {"gold": 10, "diamond": 6, "amethyst": 4}]},
+	{"id": "bluepurse", "name": "BLUE PURSE", "what": "Blue coins are worth +2", "color": "5a9fff",
+		"levels": [{"gold": 8, "diamond": 3}, {"gold": 14, "diamond": 6, "emerald": 6}]},
+	{"id": "hardhat", "name": "HARD HAT", "what": "THUMPERS can't hurt you", "color": "ffd23a",
+		"levels": [{"iron": 20, "gold": 8, "diamond": 3}]},
+	{"id": "squashcup", "name": "SQUASH CUP", "what": "+3 coins for a squashed bad guy", "color": "9aa3b3",
+		"levels": [{"stone": 40, "gold": 6}, {"gold": 12, "ruby": 5, "amethyst": 5}]},
+	{"id": "bopglove", "name": "BOP GLOVE", "what": "BOP THE KRAGS: +1 coin a bop", "color": "e8413b",
+		"levels": [{"iron": 12, "ruby": 3}, {"gold": 10, "ruby": 6, "emerald": 5}]},
+	{"id": "boptimer", "name": "LONG ROUND", "what": "BOP THE KRAGS: 5 s more", "color": "c9a25a",
+		"levels": [{"stone": 30, "emerald": 3}, {"gold": 8, "emerald": 6, "amethyst": 6}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -257,6 +273,46 @@ static func goal_coins(game) -> int:
 ## LUCKY GEM: extra gems for a bowling STRIKE or 5 goals in a row.
 static func bonus_gems(game) -> int:
 	return level(game, "luckygem")
+
+
+## SUPER MAGNET: how much farther a GIANT MAGNET pulls (blocks).
+static func magnet_pull(game) -> float:
+	return 2.0 * level(game, "bigmagnet")
+
+
+## EXTRA STICKY HONEY: how much longer a bad guy stays stuck in honey (seconds).
+static func honey_more(game) -> float:
+	return 1.5 * level(game, "stickyhoney")
+
+
+## BLUE CLOCK: how much longer the blue coins stay (seconds).
+static func blue_time(game) -> float:
+	return 3.0 * level(game, "blueclock")
+
+
+## BLUE PURSE: how much more a blue coin is worth.
+static func blue_worth(game) -> int:
+	return 2 * level(game, "bluepurse")
+
+
+## HARD HAT: a THUMPER landing on you doesn't hurt.
+static func hard_hat(game) -> bool:
+	return level(game, "hardhat") > 0
+
+
+## SQUASH CUP: extra coins for every bad guy a THUMPER squashes.
+static func squash_coins(game) -> int:
+	return 3 * level(game, "squashcup")
+
+
+## BOP GLOVE: extra coins for every bop.
+static func bop_coins(game) -> int:
+	return level(game, "bopglove")
+
+
+## LONG ROUND: how much longer a round of BOP THE KRAGS is (seconds).
+static func bop_time(game) -> float:
+	return 5.0 * level(game, "boptimer")
 
 
 ## PET SNACKS: pets wait this much of their usual time between finds.

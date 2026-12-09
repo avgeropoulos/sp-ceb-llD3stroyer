@@ -82,12 +82,13 @@ func press(b: Dictionary) -> bool:
 	(b.glow as Node3D).visible = true
 	game.sfx("bonk", -2)
 	game.fx.text(b.magnet + Vector3(0, 3.2, 0), "BZZZT!", Color("7fd4ff"), 60, 0.9)
-	game.fx.ring(b.magnet, PULL)
+	game.fx.ring(b.magnet, PULL + Workshop.magnet_pull(game))
 	return true
 
 
 func _pull(b: Dictionary, dt: float) -> void:
 	var at: Vector3 = b.magnet
+	var reach: float = PULL + Workshop.magnet_pull(game)
 	for f in game.foes.duplicate():
 		if not is_instance_valid(f) or f.dying >= 0 or not f.alive or b.got.has(f.get_instance_id()):
 			continue
@@ -95,7 +96,7 @@ func _pull(b: Dictionary, dt: float) -> void:
 			continue
 		var to := Vector2(at.x - f.position.x, at.z - f.position.z)
 		var d := to.length()
-		if d > PULL + f.hw or absf(f.position.y - at.y) > 4.0:
+		if d > reach + f.hw or absf(f.position.y - at.y) > 4.0:
 			continue
 		if f.kind == "robokrag" and (f.state == "sleep" or f.solid_t > 0):
 			continue

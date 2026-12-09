@@ -1191,6 +1191,17 @@ PICK YOUR PARTNER now has 2 rows of 9 (`Hud.PARTNER_COLS`).
 * PICK YOUR PARTNER is 2 rows of 10 now (`Hud.PARTNER_COLS`). Pictures: `tools/render_mons.gd -- cactus kicker`,
   then `tools/sticker_mons.py`.
 
+## 8 more workshop pieces (40 in all: 5 full pages)
+
+* **SUPER MAGNET** (2 levels): GIANT MAGNETS pull from 2 blocks farther a level (`Workshop.magnet_pull`).
+* **EXTRA STICKY HONEY** (2): bad guys stay stuck 1.5 s longer a level (`honey_more`).
+* **BLUE CLOCK** (2): blue coins stay 3 s longer a level (`blue_time`). **BLUE PURSE** (2): each is worth 2 more
+  (`blue_worth`).
+* **HARD HAT** (1): a THUMPER landing on you doesn't hurt (`hard_hat`). **SQUASH CUP** (2): 3 more coins for
+  every bad guy a THUMPER squashes (`squash_coins`).
+* **BOP GLOVE** (2): 1 more coin a bop (`bop_coins`). **LONG ROUND** (2): a round of BOP THE KRAGS is 5 s longer
+  a level (`bop_time`).
+
 ## 8 more workshop pieces (32 in all: 4 full pages)
 
 * **KICKING BOOTS** (2 levels): a kicked BOMB BALL's boom is 0.5 blocks wider a level (`Workshop.kick_blast`).

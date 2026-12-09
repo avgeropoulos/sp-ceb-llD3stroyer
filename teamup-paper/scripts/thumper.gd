@@ -117,10 +117,13 @@ func _land(t: Dictionary) -> void:
 	if at.distance_to(l.position) < 30.0:
 		game.sfx("slam")
 	if Vector2(l.position.x - at.x, l.position.z - at.z).length() < HIT and l.position.y < at.y + 1.2 and l.position.y > at.y - 2.0:
-		var h0: int = game.hearts
-		game.hurt_hero(at + Vector3(0.01, 0, 0.01))
-		if game.hearts < h0:
-			ouch += 1
+		if Workshop.hard_hat(game):
+			game.fx.text(l.position + Vector3(0, 2.2, 0), "HARD HAT!", Color("ffd23a"), 52, 0.8)
+		else:
+			var h0: int = game.hearts
+			game.hurt_hero(at + Vector3(0.01, 0, 0.01))
+			if game.hearts < h0:
+				ouch += 1
 	var got := 0
 	for f in game.foes.duplicate():
 		if not is_instance_valid(f) or f.dying >= 0 or not f.alive or f.is_boss:
@@ -130,8 +133,9 @@ func _land(t: Dictionary) -> void:
 			got += 1
 	if got > 0:
 		squashed += got
-		game.coins += SQUASH_COINS * got
-		game.fx.text(at + Vector3(0, SIZE + 1.2, 0), "SQUASH! +%d" % (SQUASH_COINS * got), Color("ffe14a"), 60, 1.1)
+		var pay: int = (SQUASH_COINS + Workshop.squash_coins(game)) * got
+		game.coins += pay
+		game.fx.text(at + Vector3(0, SIZE + 1.2, 0), "SQUASH! +%d" % pay, Color("ffe14a"), 60, 1.1)
 
 
 func step(dt: float) -> void:

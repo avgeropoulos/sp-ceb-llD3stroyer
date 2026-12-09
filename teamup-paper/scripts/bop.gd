@@ -161,7 +161,7 @@ func setup(g, lv: Level) -> void:
 
 func _tip() -> void:
 	if t >= 0:
-		tip.text = "BOPS: %d   TIME: %d" % [score, ceili(TIME - t)]
+		tip.text = "BOPS: %d   TIME: %d" % [score, ceili(TIME + Workshop.bop_time(game) - t)]
 	elif best > 0:
 		tip.text = "BOP THE KRAGS\nBEST: %d" % best
 	else:
@@ -255,7 +255,7 @@ func step(dt: float) -> void:
 			if h.what == "krag":
 				score += 1
 				bops += 1
-				game.coins += BOP_COINS
+				game.coins += BOP_COINS + Workshop.bop_coins(game)
 				game.sfx("stomp")
 				game.fx.burst(h.pos + Vector3(0, 1.0, 0), Color("ffe14a"), 10, 5, 8)
 				game.fx.text(h.pos + Vector3(0, 2.0, 0), "BOP!", Color("ffe14a"), 56, 0.6)
@@ -273,7 +273,7 @@ func step(dt: float) -> void:
 	if next_t <= 0 and up < 2 and not free.is_empty():
 		next_t = NEXT
 		pop(free[rng.randi() % free.size()], "bomb" if rng.randf() < BOMB_CHANCE else "krag")
-	if t >= TIME:
+	if t >= TIME + Workshop.bop_time(game):
 		_finish()
 	else:
 		_tip()

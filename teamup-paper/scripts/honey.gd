@@ -74,7 +74,7 @@ func step(dt: float) -> void:
 						game.sfx("slam", -4)
 						break
 			elif not f.is_boss and d < R and f.stuck_t <= 0 and f.unstick_t <= 0:
-				f.stuck_t = STICK
+				f.stuck_t = STICK + Workshop.honey_more(game)
 				caught += 1
 				game.fx.burst(f.position + Vector3(0, 0.3, 0), Color("ffc21e"), 8, 3, 6)
 				game.fx.text(f.position + Vector3(0, f.height + 0.8, 0), "STUCK!", Color("ffe14a"), 48, 0.8)

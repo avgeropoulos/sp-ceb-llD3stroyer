@@ -143,7 +143,9 @@ func step(dt: float) -> void:
 	if t >= 0:
 		t += dt
 		_spin += dt * 5.0
-		var show := t < TIME - BLINK or int(t * 10.0) % 2 == 0
+		var time: float = TIME + Workshop.blue_time(game)
+		var worth: int = WORTH + Workshop.blue_worth(game)
+		var show := t < time - BLINK or int(t * 10.0) % 2 == 0
 		var left := 0
 		for c: Dictionary in coins:
 			if c.got:
@@ -156,9 +158,9 @@ func step(dt: float) -> void:
 				c.got = true
 				n.visible = false
 				grabbed += 1
-				game.coins += WORTH
+				game.coins += worth
 				game.sfx("coin")
-				game.fx.text(q + Vector3(0, 1.6, 0), "+%d" % WORTH, Color("7fb8ff"), 52, 0.7)
+				game.fx.text(q + Vector3(0, 1.6, 0), "+%d" % worth, Color("7fb8ff"), 52, 0.7)
 				game.fx.burst(q + Vector3(0, 0.75, 0), Color("7fb8ff"), 6, 3, 6)
 			else:
 				left += 1
@@ -168,7 +170,7 @@ func step(dt: float) -> void:
 			game.fx.text(l.position + Vector3(0, 2.6, 0), "ALL %d! +%d" % [coins.size(), BONUS], Color("ffe14a"), 64, 1.4)
 			game.sfx("star")
 			_end()
-		elif t >= TIME:
+		elif t >= time:
 			_end()
 		return
 	if wait > 0:

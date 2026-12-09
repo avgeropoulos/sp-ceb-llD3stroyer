@@ -60,7 +60,7 @@ func _process(_dt: float) -> bool:
 				check(Workshop.level(g, "pick") == 0, "still level 0")
 				# every piece, every level
 				for k in g.ores:
-					g.ores[k] = 300
+					g.ores[k] = 900
 				var sp0: float = g._power_speed()
 				check(Workshop.super_mult(g) == 1.0 and Workshop.more_bombs(g) == 0, "no battery or bomb bag yet")
 				g.robot_t = 0.0
@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 4 and Workshop.page(g) == 0, "four pages of gear")
+				check(Workshop.pages() == 5 and Workshop.page(g) == 0, "five pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 32, "32 pieces of gear")
+				check(Workshop.ITEMS.size() == 40, "40 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -158,6 +158,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 2, "then the third (the TREASURE MAP)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 3, "then the fourth (KICKING BOOTS)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 4, "then the fifth (SUPER MAGNET)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -273,6 +275,45 @@ func _process(_dt: float) -> bool:
 						break
 				check(gk.last == "goal" and g.coins == GoalKick.GOAL_COINS + GoalKick.ROW_COINS * (GoalKick.GEM_EVERY - 1) + 6, "GOLDEN BALL: 6 more coins a goal (%d)" % g.coins)
 				check(int(g.ores.emerald) + int(g.ores.ruby) + int(g.ores.amethyst) == gems1 + 3, "LUCKY GEM: 3 gems for 5 in a row")
+			# the 8 after those: super magnet, sticky honey, blue clock, blue purse, hard hat, squash cup, bop glove, long round
+			g.gear = {}
+			check(Workshop.magnet_pull(g) == 0.0 and Workshop.honey_more(g) == 0.0 and Workshop.blue_time(g) == 0.0 and Workshop.blue_worth(g) == 0 and not Workshop.hard_hat(g) \
+				and Workshop.squash_coins(g) == 0 and Workshop.bop_coins(g) == 0 and Workshop.bop_time(g) == 0.0, "no gear: magnets, honey, blue coins, thumpers and BOP as usual")
+			g.gear = {"bigmagnet": 2, "stickyhoney": 2, "blueclock": 2, "bluepurse": 2, "hardhat": 1, "squashcup": 2, "bopglove": 2, "boptimer": 2}
+			check(Workshop.magnet_pull(g) == 4.0 and Workshop.honey_more(g) == 3.0 and Workshop.blue_time(g) == 6.0 and Workshop.blue_worth(g) == 4 and Workshop.hard_hat(g) \
+				and Workshop.squash_coins(g) == 6 and Workshop.bop_coins(g) == 2 and Workshop.bop_time(g) == 10.0, "those eight work")
+			for it: Dictionary in Workshop.ITEMS:
+				if it.id == "hardhat":
+					check((it.levels as Array).size() == 1, "the HARD HAT has one level")
+			check(g.bop != null, "BOP THE KRAGS is there for the gear test")
+			if g.bop != null:
+				var bp: BopGame = g.bop
+				var Lb = g.leader()
+				var keep: Vector3 = Lb.position
+				g.coins = 0
+				Lb.position = bp.pos + Vector3(0.1, 0.05, 0)
+				bp.armed = true
+				bp.step(1.0 / 60)
+				check(bp.t >= 0, "a round of BOP starts")
+				bp.next_t = 999.0
+				for hh: Dictionary in bp.holes:
+					bp._hide(hh)
+				bp.pop(1, "krag")
+				for i in 12:
+					bp.step(1.0 / 60)
+				Lb.position = bp.holes[1].pos + Vector3(0.3, 0.05, 0)
+				bp.step(1.0 / 60)
+				check(g.coins == BopGame.BOP_COINS + 2, "BOP GLOVE: 2 more coins a bop (%d)" % g.coins)
+				Lb.position = bp.pos
+				bp.t = BopGame.TIME + 1.0
+				bp.next_t = 999.0
+				bp.step(1.0 / 60)
+				check(bp.t >= 0, "LONG ROUND: still going after the usual time")
+				bp.t = BopGame.TIME + 10.0
+				bp.step(1.0 / 60)
+				check(bp.t < 0, "... and over 10 s later")
+				Lb.position = keep
+			g.gear = {"boombank": 2}
 			g.coins = 0
 			Workshop.pay_boom(g, g.leader().position, 2)
 			check(g.coins == 12, "BOOM BANK: 6 coins for each bad guy in a boom (%d)" % g.coins)
