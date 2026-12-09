@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -128,6 +128,10 @@ const INFO := {
 		"sky": ["0b1030", "2a2f6a", "5a4a8a"], "fog": "2a2f5a", "sun": "fff0c0", "ambient": "c8c8f0",
 		"map": Vector3(194, 0, 112), "top": "grass_top", "side": "grass_side", "boss_hp": 140,
 		"hello": "A festival at night! Lanterns, red gates and giant rockets. Touch a FIRECRACKER BOX: 3, 2, 1, BANG! Get ROCKET KRAG next to one!"},
+	"splash": {"name": "30-1  SPLASH PARK", "short": "SPLASH PARK", "song": "cozy", "after": "festival",
+		"sky": ["2a9ef0", "c8f0ff", "8ad0f0"], "fog": "c8ecff", "sun": "fff6e0", "ambient": "e0f0f8",
+		"map": Vector3(210, 0, 104), "top": "sand", "side": "sandstone", "boss_hp": 145,
+		"hello": "Splash! Pools, water slides and GEYSERS that shoot up by themselves. Stand on one: WHEE! Get BLAZE KRAG onto one and his fire goes out!"},
 }
 
 ## The home island on the sky map.

@@ -12,7 +12,7 @@ extends Node3D
 const COINS_STAR := 100
 ## The friend with a star quest in each world ("race" needs the spiral mountain path).
 const QUEST := {"meadow": "race", "frost": "chicks", "dunes": "chicks", "swamp": "chicks", "moon": "race",
-	"lava": "race", "candy": "chicks", "beach": "chicks", "jungle": "race", "cloud": "chicks", "toys": "race", "crystal": "chicks", "wonder": "race", "bombs": "race", "fort": "chicks", "volcano": "race", "giant": "chicks", "city": "race", "pirate": "chicks", "dino": "race", "spooky": "chicks", "disco": "race", "circus": "chicks", "sports": "race", "west": "chicks", "factory": "race", "hive": "chicks", "clock": "race", "festival": "chicks"}
+	"lava": "race", "candy": "chicks", "beach": "chicks", "jungle": "race", "cloud": "chicks", "toys": "race", "crystal": "chicks", "wonder": "race", "bombs": "race", "fort": "chicks", "volcano": "race", "giant": "chicks", "city": "race", "pirate": "chicks", "dino": "race", "spooky": "chicks", "disco": "race", "circus": "chicks", "sports": "race", "west": "chicks", "factory": "race", "hive": "chicks", "clock": "race", "festival": "chicks", "splash": "race"}
 const DASH_WORLDS := ["meadow", "dunes", "candy", "beach", "jungle", "cloud", "toys", "bombs", "fort", "giant", "city", "pirate", "dino"]
 const CHICKS := 5
 const RACER_SPEED := 5.0         # blocks a second up the path (Rocco runs 5.6, sprints faster)
@@ -35,6 +35,8 @@ const HINTS := {
 	"wonder": ["Wonder King Krag does WONDERFUL tricks!", "When he gets GIANT, run away first!"],
 	"bombs": ["BLUE BOMBS stay put: just don't stand next to one!", "Lead BOOM KRAG to his own bombs!"],
 	"fort": ["When a SLABBY falls flat, pound its back!", "Watch the sky when STONE KRAG roars: rocks fall!"],
+	"splash": ["See a ring of stones with bubbles? That's a GEYSER. Stand on it: WHEE! It throws you up high.", "A geyser never hurts you. Bad guys on it get thrown and hurt!",
+		"Bubbles mean it's about to go up.", "BLAZE KRAG is TOO HOT. Get him onto a geyser when it goes up!"],
 	"festival": ["See a red FIRECRACKER BOX? Touch it and its fuse is lit: 3, 2, 1, BANG!", "The box never moves, and your own fireworks never hurt you.",
 		"Bad guys next to the BANG are blown away. A new box pops up after a while.", "ROCKET KRAG is TOO JUMPY. Light a box and get him next to it!"],
 	"clock": ["See a big gold STOP CLOCK on a post? Touch it: TIME STOP! Every bad guy near you freezes.", "A frozen bad guy can't hurt you. Stomp it!",

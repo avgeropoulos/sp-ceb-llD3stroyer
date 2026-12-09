@@ -1418,6 +1418,19 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 * The painting castle builds a second (and third) GALLERY WALL when there are more worlds than wall spots
   (`HOME_CACHE_V` 12).
 
+## World 30: SPLASH PARK (`splash`) and BLAZE KRAG
+
+* A sandy water park (`splash`, after FIREWORK FESTIVAL): **paddling pools** (`Level._pool`), **water slides**
+  (`_water_slide`), **sun umbrellas** (`_umbrella`), giant **rubber rings** (`_swim_ring`) and **GEYSERS** in rings
+  of stone (`_geyser_spot`, `geyser_spots`).
+* **GEYSERS** (`scripts/geyser.gd`, class `Geysers`, `main.gd` `geysers` / `geysers_now()`): each goes by its own
+  clock: `REST` s quiet, `WARN` s of bubbles, then `UP` s of water. You're thrown up at `BOUNCE` (WHEE!, never
+  hurt); a bad guy on it takes `DMG` and is tossed, once an eruption. `erupt(c)` makes one go now (tests).
+* **BLAZE KRAG** has a crown of flames (`"flames"` in `toys.gd` / `gen_art.py`) and is TOO HOT to hit. His pool has
+  4 geysers that go up one after another (`_make_geysers`); one under him puts his fire out for `SOAK_STUN` s
+  (`geyser_hit`), and hits count double meanwhile.
+* Test: `tests/splash_check.gd`.
+
 ## World 29: FIREWORK FESTIVAL (`festival`) and ROCKET KRAG
 
 * A grassy festival ground at night (`festival`, after TICK TOCK TOWN): **lantern poles** (`Level._lantern_pole`),

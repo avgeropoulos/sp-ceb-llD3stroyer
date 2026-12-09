@@ -364,6 +364,9 @@ func _ready_level() -> void:
 		crackers = Crackers.new()
 		level.add_child(crackers)
 		crackers.setup(self, level)
+		geysers = Geysers.new()
+		level.add_child(geysers)
+		geysers.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -2400,6 +2403,8 @@ func _step(dt: float) -> void:
 		clocks.step(dt)
 	if crackers and is_instance_valid(crackers):
 		crackers.step(dt)
+	if geysers and is_instance_valid(geysers):
+		geysers.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2424,6 +2429,17 @@ var thumpers: Thumpers
 
 ## The BLUE SWITCH and its blue coins (every open world): see blueswitch.gd.
 var blue_switch: BlueSwitch
+
+
+## GEYSERS (SPLASH PARK, BLAZE KRAG's pool): see geyser.gd.
+var geysers: Geysers
+
+func geysers_now() -> Geysers:
+	if geysers == null or not is_instance_valid(geysers):
+		geysers = Geysers.new()
+		level.add_child(geysers)
+		geysers.setup(self, level)
+	return geysers
 
 
 ## FIRECRACKER BOXES (FIREWORK FESTIVAL, ROCKET KRAG's stage): see cracker.gd.

@@ -172,7 +172,7 @@ func hurt(n: int, game) -> void:
 		return
 	if kind in ["shadowkrag", "spookkrag"]:   # caught in the light: every hit counts double
 		n *= 2
-	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag"]:
+	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag"]:
 		if kind == "stiltkrag" and armoured() and game.tramp_air:   # a stomp from a trampoline bounce
 			timber(game)
 			return
@@ -180,7 +180,7 @@ func hurt(n: int, game) -> void:
 			flash_t = 0.12
 			safe_t = 0.3
 			game.sfx("bonk", -4)
-			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!", "clockkrag": "DODGED!", "rocketkrag": "TOO JUMPY!"}[kind], Color("9fd0ff"), 56, 0.8)
+			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!", "clockkrag": "DODGED!", "rocketkrag": "TOO JUMPY!", "blazekrag": "TOO HOT!"}[kind], Color("9fd0ff"), 56, 0.8)
 			return
 		n *= 2   # dizzy from a cannonball: every hit counts double
 	if kind == "titankrag":
@@ -1011,7 +1011,55 @@ var ball_from := Vector3.ZERO
 const EGG_RUN := 0.9
 
 func armoured() -> bool:
-	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag"] and solid_t <= 0
+	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag"] and solid_t <= 0
+
+
+## BLAZE KRAG is on fire: TOO HOT to hit. His pool has 4 GEYSERS (geyser.gd) that erupt by
+## themselves every few seconds. If he's standing on one when it goes up, he's SOAKED: his
+## fire is out for SOAK_STUN s (hits count double), then he catches fire again.
+const SOAK_STUN := 4.5
+var soaks := 0                 # (for the test)
+
+func _make_geysers(game) -> void:
+	var i := 0
+	for p: Vector3 in lamp_spots():
+		lamps.append({"pos": p, "on": 0.0, "geyser": game.geysers_now().add(p, i * 1.6)})
+		i += 1
+
+
+## A geyser went up right under him.
+func geyser_hit(game) -> void:
+	if dying >= 0 or state == "sleep" or solid_t > 0:
+		return
+	safe_t = 0
+	soaks += 1
+	solid_t = SOAK_STUN
+	state = "lit"
+	state_t = 0
+	harmless = true
+	alert.visible = false
+	vel = Vector3.ZERO
+	game.fx.burst(position + Vector3(0, 0.6, 0), Color("7fd4ff"), 26, 6, 5)
+	game.fx.text(position + Vector3(0, height + 1.0, 0), "SOAKED!", Color("7fd4ff"), 80, 1.2)
+	hurt(CANNON_HIT, game)
+	if dying < 0:
+		game.hud.say("SOAKED!", "BLAZE KRAG's fire is out! Stomp him now!", 2.0)
+
+
+func _blaze_look(dt: float, game, _lead: Actor) -> void:
+	if lamps.is_empty():
+		_make_geysers(game)
+	if solid_t > 0:
+		solid_t -= dt
+		if solid_t <= 0 and dying < 0:   # whoosh: on fire again
+			harmless = false
+			if state == "lit":
+				state = "walk"
+				state_t = 0
+			game.sfx("alert", -4)
+			game.fx.burst(position + Vector3(0, 1.0, 0), Color("ff8a2a"), 16, 5, 3)
+	elif dying < 0 and state != "sleep" and fmod(t, 0.25) < dt:   # little flames flicker off him
+		game.fx.burst(position + Vector3(0, height * 0.8, 0), Color("ff8a2a"), 2, 2, -3, 0.6)
 
 
 ## ROCKET KRAG is TOO JUMPY to hit. His stage has 4 FIRECRACKER BOXES (cracker.gd). Touch
@@ -2271,6 +2319,8 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 		_clock_look(dt, game, lead)
 	if kind == "rocketkrag":
 		_rocket_look(dt, game, lead)
+	if kind == "blazekrag":
+		_blaze_look(dt, game, lead)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)
