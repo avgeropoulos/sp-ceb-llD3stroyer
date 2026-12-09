@@ -5,6 +5,9 @@ extends Node3D
 ##   PIP the baby dino    (REX KRAG, World 20)     hops after you, digs up a coin now and then
 ##   POLLY the parrot     (CAPTAIN KRAG, World 19) flies beside you, finds a GEM now and then
 ##   WISP the little ghost (SPOOK KRAG, World 21)  floats after you, finds 3 coins now and then
+##   BOLT the tiny robot  (ROBO KRAG, World 26)    rolls after you, digs up ORE now and then
+##   BUZZY the bee        (BUZZ KRAG, World 27)    buzzes beside you, brings 2 coins of honey money
+##   TOCK the cuckoo      (CLOCK KRAG, World 28)   flaps after you, finds 4 coins now and then
 ##
 ## They follow whoever you steer, sit (or hover) and look at you when you stop, and give you
 ## a heart when you come close to pet them. Each keeps its own place in the line.
@@ -13,8 +16,12 @@ const KINDS := {
 	"pip": {"name": "PIP", "world": "dino", "color": "c8ff9a", "fly": 0.0, "every": 45.0, "coins": 1, "found": "PIP found a coin!"},
 	"polly": {"name": "POLLY", "world": "pirate", "color": "ffd23a", "fly": 1.5, "every": 80.0, "gem": true, "found": "POLLY found a gem!"},
 	"wisp": {"name": "WISP", "world": "spooky", "color": "d8d0ff", "fly": 0.7, "every": 60.0, "coins": 3, "found": "WISP found 3 coins!"},
+	"bolt": {"name": "BOLT", "world": "factory", "color": "9fd8ff", "fly": 0.0, "every": 70.0, "ore": true, "found": "BOLT dug up some ore!"},
+	"buzzy": {"name": "BUZZY", "world": "hive", "color": "ffd23a", "fly": 1.2, "every": 50.0, "coins": 2, "found": "BUZZY brought honey money!"},
+	"tock": {"name": "TOCK", "world": "clock", "color": "ffb48a", "fly": 1.0, "every": 65.0, "coins": 4, "found": "TOCK found 4 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock"]
+const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
 const FOLLOW := 3.2            # he starts moving when you're farther than this
@@ -39,6 +46,7 @@ var moving := false
 var pets := 0                  # (for the test)
 var coins_dug := 0
 var gems_found := 0
+var ores_found := 0
 
 
 ## Does this file have this pet yet? (PIP when no kind is given.)
@@ -69,6 +77,54 @@ static func parrot() -> Node3D:
 	return n
 
 
+static func robot() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	var S := Color("c4cede")
+	P.part(n, P.cyl(0.16, 0.16, 0.12, 12), Vector3(0, 0.16, 0), Color("3a3f4f"), Vector3.ONE, Vector3(0, 0, PI / 2))   # one wheel
+	P.part(n, P.box(Vector3(0.36, 0.3, 0.3)), Vector3(0, 0.42, 0), S)
+	P.part(n, P.box(Vector3(0.3, 0.24, 0.26)), Vector3(0, 0.72, 0.02), S)
+	P.part(n, P.box(Vector3(0.24, 0.1, 0.02)), Vector3(0, 0.73, 0.155), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+	for s in [-1, 1]:
+		P.part(n, P.sph(0.03), Vector3(s * 0.06, 0.73, 0.165), Color("7fd4ff"), Vector3.ONE, Vector3.ZERO, false, 1.5)
+		P.part(n, P.box(Vector3(0.07, 0.2, 0.08)), Vector3(s * 0.22, 0.4, 0), Color("9aa8ba"))
+	P.part(n, P.cyl(0.012, 0.012, 0.14, 4), Vector3(0, 0.9, 0), Color("3a3f4f"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.sph(0.04), Vector3(0, 0.98, 0), Color("ff4a3d"), Vector3.ONE, Vector3.ZERO, false, 1.5)
+	return n
+
+
+static func bee() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	var BK := Color("2b2b3a")
+	P.part(n, P.sph(0.24), Vector3(0, 0.3, 0), Color("ffd23e"), Vector3(1, 1, 1.25))
+	for z in [-0.12, 0.06]:
+		var rr := sqrt(maxf(0.0, 1.0 - pow(z / 0.3, 2))) * 0.245
+		P.part(n, P.cyl(rr, rr, 0.07, 12), Vector3(0, 0.3, z), BK, Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+	P.part(n, P.sph(0.16), Vector3(0, 0.36, 0.3), BK)
+	for s in [-1, 1]:
+		P.part(n, P.sph(0.04), Vector3(s * 0.07, 0.4, 0.43), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.sph(0.17), Vector3(s * 0.14, 0.54, -0.02), Color("dff3ff"), Vector3(1.0, 0.16, 0.7), Vector3(0, 0, s * 0.5), false)
+	P.part(n, P.cyl(0.0, 0.05, 0.12, 6), Vector3(0, 0.3, -0.34), BK, Vector3.ONE, Vector3(-PI / 2, 0, 0))
+	return n
+
+
+static func cuckoo() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	var B := Color("5ab0ff")
+	P.part(n, P.sph(0.2), Vector3(0, 0.28, 0), B, Vector3(1, 1.05, 1.15))
+	P.part(n, P.sph(0.14), Vector3(0, 0.24, 0.08), Color("fff3d0"), Vector3(0.9, 0.9, 1), Vector3.ZERO, false)
+	P.part(n, P.sph(0.15), Vector3(0, 0.54, 0.06), B)
+	P.part(n, P.cyl(0.0, 0.05, 0.13, 5), Vector3(0, 0.52, 0.22), Color("ffb81e"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+	for s in [-1, 1]:
+		P.part(n, P.sph(0.035), Vector3(s * 0.08, 0.58, 0.17), Color("1e2a44"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.sph(0.17), Vector3(s * 0.2, 0.3, -0.03), Color("3f8fe0"), Vector3(0.3, 0.8, 1.1), Vector3(0, 0, s * 0.5))
+	P.part(n, P.box(Vector3(0.1, 0.04, 0.26)), Vector3(0, 0.2, -0.26), Color("3f8fe0"))
+	P.part(n, P.cyl(0.0, 0.05, 0.1, 5), Vector3(0, 0.7, 0.02), Color("e8413b"), Vector3.ONE, Vector3(-0.4, 0, 0))   # a little red crest
+	return n
+
+
 static func ghost() -> Node3D:
 	var P := Toys
 	var n := Node3D.new()
@@ -94,6 +150,12 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = parrot()
 		"wisp":
 			body = ghost()
+		"bolt":
+			body = robot()
+		"buzzy":
+			body = bee()
+		"tock":
+			body = cuckoo()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)
@@ -149,7 +211,8 @@ func step(dt: float) -> void:
 	if fly > 0:   # POLLY and WISP hover and bob
 		body.position.y = fly + sin(t * 3.0 + slot) * 0.15
 		body.rotation.x = -0.2 if moving else 0.0
-		body.rotation.z = sin(t * (14.0 if kind == "polly" else 2.0)) * (0.12 if kind == "polly" else 0.08)
+		var flap: bool = kind in ["polly", "buzzy", "tock"]
+		body.rotation.z = sin(t * (14.0 if flap else 2.0)) * (0.12 if flap else 0.08)
 	else:
 		body.position.y = absf(sin(t * 11.0)) * 0.22 if moving else 0.0
 		body.rotation.x = -0.12 if moving else sin(t * 2.0) * 0.05
@@ -170,6 +233,10 @@ func step(dt: float) -> void:
 				var gem: String = GEMS[rng.randi_range(0, GEMS.size() - 1)]
 				game.ores[gem] = int(game.ores.get(gem, 0)) + 1
 				gems_found += 1
+			elif info.has("ore"):
+				var ore: String = ORES[rng.randi_range(0, ORES.size() - 1)]
+				game.ores[ore] = int(game.ores.get(ore, 0)) + 2
+				ores_found += 1
 			else:
 				coins_dug += int(info.coins)
 				game.coins += int(info.coins)

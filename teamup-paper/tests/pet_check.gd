@@ -114,6 +114,33 @@ func _process(_dt: float) -> bool:
 					wisp.step(1.0 / 60)
 				check(int(g.ores.emerald) + int(g.ores.ruby) + int(g.ores.amethyst) == gems0 + 1 and polly.gems_found == 1, "POLLY finds a gem now and then")
 				check(g.coins == c0 + 3, "WISP finds 3 coins now and then")
+				# BOLT (ROBOT FACTORY), BUZZY (HONEY HIVE HILLS) and TOCK (TICK TOCK TOWN)
+				for w in ["factory", "hive", "clock"]:
+					g.cleared_w[w] = 1
+				check(HomePet.owned(g) == ["pip", "polly", "wisp", "bolt", "buzzy", "tock"], "ROBO, BUZZ and CLOCK KRAG bring BOLT, BUZZY and TOCK (%s)" % str(HomePet.owned(g)))
+				var more := []
+				for i in 3:
+					var x := HomePet.new()
+					g.level.add_child(x)
+					x.setup(g, g.level, ["bolt", "buzzy", "tock"][i], 3 + i)
+					more.append(x)
+				check(more[0].tag.text == "BOLT" and more[1].tag.text == "BUZZY" and more[2].tag.text == "TOCK", "they have their names over them too")
+				for i in 400:
+					for x in more:
+						x.step(1.0 / 60)
+				check(more[0].body.position.y < 0.5 and more[1].body.position.y > 0.8 and more[2].body.position.y > 0.6, "BOLT rolls, BUZZY and TOCK fly")
+				for x in more:
+					var dx: float = Vector2(x.pos.x - L.position.x, x.pos.z - L.position.z).length()
+					check(dx <= HomePet.FOLLOW + x.slot * 1.3 + 0.2, "%s follows in the line (%.1f)" % [x.tag.text, dx])
+				var ore0: int = int(g.ores.iron) + int(g.ores.gold) + int(g.ores.diamond)
+				c0 = g.coins
+				for x in more:
+					x.dig_t = 0.05
+				for i in 10:
+					for x in more:
+						x.step(1.0 / 60)
+				check(int(g.ores.iron) + int(g.ores.gold) + int(g.ores.diamond) == ore0 + 2 and more[0].ores_found == 1, "BOLT digs up 2 ore now and then")
+				check(g.coins == c0 + 2 + 4, "BUZZY brings 2 coins and TOCK finds 4")
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

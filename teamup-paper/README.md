@@ -1464,6 +1464,13 @@ is saved (`goal_best`). `spot` keeps clear of BOMB BOWLING, the rocket, the sign
 
 The TROPHY PLAZA now has 5 rows (`Trophies.ROWS`, room for 30 bosses).
 
+## 3 more PETS: BOLT, BUZZY and TOCK (6 in all, `scripts/pet.gd`)
+
+* **BOLT** the tiny one-wheeled robot (beat ROBO KRAG) digs up 2 ORE (iron, gold or diamond) every 70 s,
+  **BUZZY** the bee (beat BUZZ KRAG) brings 2 coins of honey money every 50 s, and **TOCK** the cuckoo (beat
+  CLOCK KRAG) finds 4 coins every 65 s. Models: `HomePet.robot()`, `bee()`, `cuckoo()`.
+* Test: `tests/pet_check.gd`.
+
 ## More PETS at home: POLLY and WISP (`scripts/pet.gd`)
 
 * `HomePet.KINDS`: **PIP** the baby dino (beat REX KRAG), **POLLY** the parrot (beat CAPTAIN KRAG: she flies
