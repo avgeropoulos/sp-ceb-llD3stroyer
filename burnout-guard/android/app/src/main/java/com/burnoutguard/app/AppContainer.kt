@@ -12,6 +12,9 @@ import com.burnoutguard.app.data.CheckInRepository
 import com.burnoutguard.app.data.NurseCalendarRepository
 import com.burnoutguard.app.data.NurseMapRepository
 import com.burnoutguard.app.data.NurseProgressRepository
+import com.burnoutguard.app.data.ReviewRepository
+import com.burnoutguard.app.growth.StoreReview
+import com.burnoutguard.app.growth.editionStoreReview
 import com.burnoutguard.app.data.SettingsRepository
 import com.burnoutguard.app.data.GoodThingsRepository
 import com.burnoutguard.app.data.NurseToolsRepository
@@ -42,6 +45,7 @@ private val Context.goodThingsDataStore: DataStore<Preferences> by preferencesDa
 private val Context.nurseToolsDataStore: DataStore<Preferences> by preferencesDataStore(name = "nurse_tools")
 private val Context.nurseCalendarDataStore: DataStore<Preferences> by preferencesDataStore(name = "nurse_calendar")
 private val Context.nurseProgressDataStore: DataStore<Preferences> by preferencesDataStore(name = "nurse_progress")
+private val Context.reviewDataStore: DataStore<Preferences> by preferencesDataStore(name = "review")
 
 /** Manual dependency injection: one of each long-lived object for the whole app. */
 class AppContainer(context: Context) {
@@ -68,6 +72,22 @@ class AppContainer(context: Context) {
     /** Shiftbloom's care points, streaks and plant (docs/NURSE-PROGRESS.md). Never written in Burnout Guard. */
     val nurseProgressRepository: NurseProgressRepository by lazy { NurseProgressRepository(appContext.nurseProgressDataStore) }
     val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(appContext) }
+
+    /** Shiftbloom's first open and store review asks (docs/SHIFTBLOOM-GROWTH.md). Never written in Burnout Guard. */
+    val reviewRepository: ReviewRepository by lazy { ReviewRepository(appContext.reviewDataStore) }
+
+    private var storeReviewOverride: StoreReview? = null
+    private val editionReview: StoreReview by lazy { editionStoreReview(appContext, BuildConfig.DEBUG) }
+
+    /**
+     * The store review prompt: Google Play's in Shiftbloom store builds, a recording fake in
+     * debug builds, none in Burnout Guard. Tests set their own fake.
+     */
+    var storeReview: StoreReview
+        get() = storeReviewOverride ?: editionReview
+        set(value) {
+            storeReviewOverride = value
+        }
 
     /**
      * Shiftbloom: brings the evening "Three good things" reminder, the "Remind me

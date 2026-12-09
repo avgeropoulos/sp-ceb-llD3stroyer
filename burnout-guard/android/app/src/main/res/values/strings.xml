@@ -31,8 +31,9 @@
     <!-- Onboarding -->
     <string name="onboarding_welcome_line1">A one-minute morning check-in for people with demanding jobs.</string>
     <string name="onboarding_welcome_line2">Five quick questions each morning. Over time, the app notices patterns in your own answers and offers one gentle nudge a day.</string>
-    <!-- Shiftbloom (docs/PRODUCT-nurse.md). -->
-    <string name="onboarding_welcome_line1_nurse">A one-minute check-in for nurses, made to fit around any shift.</string>
+    <!-- Shiftbloom (docs/PRODUCT-nurse.md; the title and first line from docs/SHIFTBLOOM-GROWTH.md part 4). -->
+    <string name="onboarding_welcome_title_nurse">Welcome to Shiftbloom</string>
+    <string name="onboarding_welcome_line1_nurse">Burnout care for nurses, built around every shift.</string>
     <string name="onboarding_welcome_line2_nurse">A few quick questions each day, whenever you wake up. Over time, the app notices patterns in your own answers and offers one gentle nudge a day.</string>
     <string name="onboarding_privacy_title">Private by design</string>
     <string name="onboarding_privacy_device">Your check-ins stay on this phone. No account, no cloud sync.</string>
@@ -821,6 +822,8 @@
 
     <!-- Shiftbloom: the personal paywall (docs/NURSE-HOOK.md, part 2) -->
     <string name="paywall_plan_ready">Your 12-week plan is ready</string>
+    <!-- docs/SHIFTBLOOM-GROWTH.md part 4: no user count until there is a real one. -->
+    <string name="paywall_plan_ready_join">Join nurses who are planning rest around every shift.</string>
     <string name="paywall_plan_summary">Level %1$d now. With your plan, about Level %2$d by %3$s.</string>
     <string name="paywall_plan_summary_same">Level %1$d now. With your plan, about %2$d of 100 by %3$s, down from %4$d.</string>
     <string name="paywall_plan_summary_no_change">Level %1$d now. Add practice days to your plan to see where it could take you.</string>
@@ -1174,4 +1177,14 @@
     <string name="progress_streak_reminder_footer">One reminder at %1$s, only on days with a streak and no care points yet.</string>
     <string name="progress_reminder_body">A one-minute check-in or a few slow breaths is enough.</string>
     <string name="paywall_benefit_progress">Care points, streaks and a plant that grows as you look after yourself</string>
+
+    <!-- Shiftbloom: sharing progress and inviting a friend (docs/SHIFTBLOOM-GROWTH.md). The share
+         and invite messages and the card's chips come from :core (ShiftbloomGrowth). -->
+    <string name="growth_share_progress">Share my progress</string>
+    <string name="growth_share">Share</string>
+    <string name="growth_share_progress_cd">Share my progress as an image</string>
+    <string name="growth_invite_title">Invite a nurse friend</string>
+    <string name="growth_invite_line">Know someone running on empty? Send them Shiftbloom.</string>
+    <string name="growth_card_wordmark" translatable="false">Shiftbloom</string>
+    <string name="growth_card_tagline">Burnout care for nurses</string>
 </resources>

@@ -73,6 +73,11 @@ data class ContentPack(
     val teamsEmail: String,
     /** Where "Send feedback" goes. Older content files have none; teamsEmail is used then. */
     val supportEmail: String,
+    /**
+     * What Shiftbloom's share cards and invites link to (docs/SHIFTBLOOM-GROWTH.md). Optional:
+     * older files and Burnout Guard's have none.
+     */
+    val shareUrl: String? = null,
     val appVersions: Map<String, AppVersionInfo>,
     val updateMessage: String,
 ) {
@@ -134,6 +139,7 @@ data class ContentPack(
                 privacyUrl = links.str("privacy"),
                 teamsEmail = links.str("teamsEmail"),
                 supportEmail = (links["supportEmail"] as String?) ?: links.str("teamsEmail"),
+                shareUrl = links["share"] as? String,
                 appVersions = root.obj("appVersions").mapValues { (_, v) ->
                     val m = v as Map<String, Any?>
                     AppVersionInfo(m.str("latest"), m.str("minimum"), m.str("storeUrl"))

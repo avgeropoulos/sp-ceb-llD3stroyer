@@ -187,6 +187,8 @@ dependencies {
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.billing.ktx)
     implementation(libs.play.app.update.ktx)
+    // Shiftbloom's store review prompt (docs/SHIFTBLOOM-GROWTH.md part 1). Burnout Guard has none.
+    "nurseImplementation"(libs.play.review.ktx)
     implementation(libs.androidx.fragment)
 
     implementation(libs.kotlinx.coroutines.core)

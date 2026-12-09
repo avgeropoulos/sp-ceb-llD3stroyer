@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shiftbloom: the .ics file "Add to your calendar" shares (ShiftCalendarShare). -->
+<!-- Shiftbloom: the .ics file "Add to your calendar" shares (ShiftCalendarShare), and the
+     progress card "Share my progress" shares (ProgressShare, docs/SHIFTBLOOM-GROWTH.md). -->
 <paths>
     <cache-path name="shared_shifts" path="shared-shifts/" />
+    <cache-path name="shared_progress" path="shared-progress/" />
 </paths>

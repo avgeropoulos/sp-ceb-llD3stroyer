@@ -78,7 +78,8 @@ fun OnboardingScreen(onFinish: (wantsReminder: Boolean, allowed: Boolean, hour: 
             when (page) {
                 0 -> OnboardingPage(
                     R.drawable.ic_shield,
-                    stringResource(R.string.app_name),
+                    // Shiftbloom: "Welcome to Shiftbloom" (docs/SHIFTBLOOM-GROWTH.md part 4).
+                    stringResource(if (AppEdition.isNurse) R.string.onboarding_welcome_title_nurse else R.string.app_name),
                     illustration = Illustration.WELCOME,
                 ) {
                     // Shiftbloom has its own welcome; the title is each app's own name.

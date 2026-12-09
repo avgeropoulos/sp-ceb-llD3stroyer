@@ -393,7 +393,19 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
     @Test
     fun yourProgress() = shoot("33-your-progress") {
         com.burnoutguard.app.ui.screens.YourProgressScreen(
-            NurseProgressSamples.leafy, today = data.today, onBack = {}, onOpenMilestones = {},
+            NurseProgressSamples.leafy, today = data.today, onBack = {}, onOpenMilestones = {}, onShare = {}, onInvite = {},
+        )
+    }
+
+    /** The end of Your progress: what earns care points, Milestones and "Invite a nurse friend" (docs/SHIFTBLOOM-GROWTH.md). */
+    @Test
+    fun yourProgressShare() = shoot(
+        "34-your-progress-share",
+        // To the end of the screen, where "Invite a nurse friend" is.
+        prepare = { compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 10_000f) } },
+    ) {
+        com.burnoutguard.app.ui.screens.YourProgressScreen(
+            NurseProgressSamples.leafy, today = data.today, onBack = {}, onOpenMilestones = {}, onShare = {}, onInvite = {},
         )
     }
 

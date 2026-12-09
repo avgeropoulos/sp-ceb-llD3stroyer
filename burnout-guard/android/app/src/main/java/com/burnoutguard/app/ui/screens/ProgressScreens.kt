@@ -14,6 +14,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -75,6 +76,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -105,6 +108,7 @@ import com.burnoutguard.core.CareProgress
 import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.EvidenceLibrary
 import com.burnoutguard.core.NurseProgress
+import com.burnoutguard.core.ReviewMoment
 import java.time.format.TextStyle
 import kotlin.math.PI
 import kotlin.math.cos
@@ -193,15 +197,21 @@ fun CarePlant(
 ) {
     val colors = plantColors(Burnout.isDark)
     val semantics = if (label != null) Modifier.clearAndSetSemantics { contentDescription = label } else Modifier.clearAndSetSemantics { }
+    Canvas(modifier.then(semantics)) { drawCarePlant(level, colors, fromLevel, grow, crop) }
+}
+
+/**
+ * Draws the plant at [level], as large as fits and centred in the draw area ([CarePlant], and
+ * the share card's plant). [crop] leaves out the empty sky above a young plant.
+ */
+fun DrawScope.drawCarePlant(level: Int, colors: PlantColors, fromLevel: Int = level, grow: Float = 1f, crop: Boolean = false) {
     val top = if (crop) plantTop(level.coerceAtLeast(1)).coerceIn(0f, MAX_CROP) else 0f
-    Canvas(modifier.then(semantics)) {
-        val s = min(size.width / 100f, size.height / (100f - top))
-        withTransform({
-            translate((size.width - 100f * s) / 2f, (size.height - (100f - top) * s) / 2f - top * s)
-            scale(s, s, pivot = Offset.Zero)
-        }) {
-            drawPlant(level.coerceAtLeast(1), fromLevel.coerceIn(1, level.coerceAtLeast(1)), grow.coerceIn(0f, 1f), colors)
-        }
+    val s = min(size.width / 100f, size.height / (100f - top))
+    withTransform({
+        translate((size.width - 100f * s) / 2f, (size.height - (100f - top) * s) / 2f - top * s)
+        scale(s, s, pivot = Offset.Zero)
+    }) {
+        drawPlant(level.coerceAtLeast(1), fromLevel.coerceIn(1, level.coerceAtLeast(1)), grow.coerceIn(0f, 1f), colors)
     }
 }
 
@@ -541,14 +551,29 @@ data class QueuedCareMoment(val id: Long, val moment: CareMoment)
  * removes it, and the next one shows.
  */
 @Composable
-fun BoxScope.CareMomentsHost(moments: List<QueuedCareMoment>, onDone: (Long) -> Unit, reduceMotion: Boolean = rememberReduceMotion()) {
+fun BoxScope.CareMomentsHost(
+    moments: List<QueuedCareMoment>,
+    onDone: (Long) -> Unit,
+    reduceMotion: Boolean = rememberReduceMotion(),
+    /** "Share" on the goal moment and the level-up sheet (docs/SHIFTBLOOM-GROWTH.md); null hides it. */
+    onShare: (() -> Unit)? = null,
+    /** A happy moment ended: the goal moment closed, or "Keep going" (the store review policy decides). */
+    onReview: (ReviewMoment) -> Unit = {},
+) {
     val head = moments.firstOrNull()
     var toast by remember { mutableStateOf<QueuedCareMoment?>(null) }
     var toastVisible by remember { mutableStateOf(false) }
     val latestDone by rememberUpdatedState(onDone)
+    val latestReview by rememberUpdatedState(onReview)
     // Each moment ends once, even if it is tapped as its time runs out.
     val ended = remember { mutableSetOf<Long>() }
     val done: (Long) -> Unit = { id -> if (ended.add(id)) latestDone(id) }
+    val doneAfter: (Long, ReviewMoment) -> Unit = { id, moment ->
+        if (ended.add(id)) {
+            latestDone(id)
+            latestReview(moment)
+        }
+    }
     LaunchedEffect(head?.id) {
         val item = head ?: return@LaunchedEffect
         if (item.moment is CareMoment.Toast) {
@@ -577,8 +602,15 @@ fun BoxScope.CareMomentsHost(moments: List<QueuedCareMoment>, onDone: (Long) -> 
     if (head != null) {
         val id = head.id
         when (val m = head.moment) {
-            is CareMoment.GoalMet -> key(id) { GoalMoment(m, onDismiss = { done(id) }, reduceMotion = reduceMotion) }
-            is CareMoment.LevelUp -> key(id) { LevelUpSheet(m, onDismiss = { done(id) }, reduceMotion = reduceMotion) }
+            is CareMoment.GoalMet -> key(id) {
+                GoalMoment(m, onDismiss = { doneAfter(id, ReviewMoment.GOAL_MET) }, reduceMotion = reduceMotion, onShare = onShare)
+            }
+            is CareMoment.LevelUp -> key(id) {
+                LevelUpSheet(
+                    m, onDismiss = { done(id) }, reduceMotion = reduceMotion, onShare = onShare,
+                    onKeepGoing = { doneAfter(id, ReviewMoment.LEVEL_UP) },
+                )
+            }
             is CareMoment.Toast -> Unit
         }
     }
@@ -624,9 +656,18 @@ private val confirmHaptic: Int
  * (0 to 1) for pictures.
  */
 @Composable
-fun GoalMoment(moment: CareMoment.GoalMet, onDismiss: () -> Unit, reduceMotion: Boolean = rememberReduceMotion(), frame: Float? = null) {
+fun GoalMoment(
+    moment: CareMoment.GoalMet,
+    onDismiss: () -> Unit,
+    reduceMotion: Boolean = rememberReduceMotion(),
+    frame: Float? = null,
+    /** "Share" (docs/SHIFTBLOOM-GROWTH.md): once tapped, the moment stays open until it is tapped again. */
+    onShare: (() -> Unit)? = null,
+) {
     val view = LocalView.current
     val dismiss by rememberUpdatedState(onDismiss)
+    // Shared: the goal moment stays open while the share sheet shows.
+    var held by remember { mutableStateOf(false) }
     val time = remember { Animatable(frame ?: 0f) }
     val appear = remember { Animatable(if (frame != null) 1f else 0f) }
     LaunchedEffect(Unit) {
@@ -635,7 +676,7 @@ fun GoalMoment(moment: CareMoment.GoalMet, onDismiss: () -> Unit, reduceMotion: 
         launch { appear.animateTo(1f, tween(if (reduceMotion) 400 else 250)) }
         if (!reduceMotion) launch { time.animateTo(1f, tween(GOAL_MOMENT_MILLIS.toInt(), easing = LinearEasing)) }
         delay(GOAL_MOMENT_MILLIS)
-        dismiss()
+        if (!held) dismiss()
     }
     BackHandler(onBack = { dismiss() })
     val closeLabel = stringResource(R.string.progress_close)
@@ -705,6 +746,12 @@ fun GoalMoment(moment: CareMoment.GoalMet, onDismiss: () -> Unit, reduceMotion: 
                     )
                 }
             }
+            if (onShare != null) {
+                ShareTextButton({
+                    held = true
+                    onShare()
+                })
+            }
         }
     }
 }
@@ -767,6 +814,10 @@ fun LevelUpSheet(
     grow: Float? = null,
     /** Room under "Keep going" (more in the store pictures, where the phone's gesture bar would be). */
     bottomSpace: Dp = 8.dp,
+    /** "Share" under "Keep going" (docs/SHIFTBLOOM-GROWTH.md); null hides it. */
+    onShare: (() -> Unit)? = null,
+    /** "Keep going" (it closes the sheet). */
+    onKeepGoing: () -> Unit = onDismiss,
 ) {
     val view = LocalView.current
     val dismiss by rememberUpdatedState(onDismiss)
@@ -838,7 +889,8 @@ fun LevelUpSheet(
                 color = Burnout.colors.secondaryText,
             )
             Spacer(Modifier.height(4.dp))
-            PrimaryButton(stringResource(R.string.progress_keep_going), { dismiss() })
+            PrimaryButton(stringResource(R.string.progress_keep_going), onKeepGoing)
+            if (onShare != null) ShareTextButton(onShare)
             Spacer(Modifier.height(bottomSpace))
         }
     }
@@ -860,6 +912,10 @@ fun YourProgressScreen(
     onBack: () -> Unit,
     onOpenMilestones: () -> Unit,
     onOpenSource: (String) -> Unit = {},
+    /** "Share my progress" (docs/SHIFTBLOOM-GROWTH.md part 2); null hides it. */
+    onShare: (() -> Unit)? = null,
+    /** "Invite a nurse friend" at the bottom (part 3); null hides it. */
+    onInvite: (() -> Unit)? = null,
 ) {
     val colors = Burnout.section(NurseSection.TODAY)
     AppScreen(title = stringResource(R.string.progress_title), onBack = onBack) {
@@ -873,6 +929,7 @@ fun YourProgressScreen(
             LevelBar(NurseProgress.barFraction(progress), height = 8.dp)
             Text(NurseProgress.barLine(progress), style = MaterialTheme.typography.bodyMedium, color = Burnout.colors.secondaryText)
         }
+        if (onShare != null) ShareProgressButton(onShare)
         BgCard(spacing = 10) {
             ValueRow(stringResource(R.string.progress_total), "${progress.total}")
             ValueRow(stringResource(R.string.progress_streak), pluralStringResource(R.plurals.progress_days, progress.streak, progress.streak))
@@ -917,6 +974,93 @@ fun YourProgressScreen(
         BgCard(spacing = 0) {
             NavRow(stringResource(R.string.milestones_title), onOpenMilestones)
         }
+        if (onInvite != null) {
+            BgCard(spacing = 0) { InviteFriendRow(onInvite) }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sharing and inviting (docs/SHIFTBLOOM-GROWTH.md parts 2 and 3)
+// ---------------------------------------------------------------------------------------------
+
+/** "Share my progress" on Your progress: an outlined button in the Today ink, read as "Share my progress as an image". */
+@Composable
+fun ShareProgressButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val ink = Burnout.section(NurseSection.TODAY).ink
+    val label = stringResource(R.string.growth_share_progress_cd)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Burnout.colors.card)
+            .border(1.5.dp, ink.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription = label
+                role = Role.Button
+                onClick { onClick(); true }
+            }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DecorativeIcon(R.drawable.ic_share, Modifier.size(20.dp), tint = ink)
+        Spacer(Modifier.width(10.dp))
+        Text(stringResource(R.string.growth_share_progress), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
+    }
+}
+
+/** The smaller "Share" text button on the goal moment and the level-up sheet. */
+@Composable
+fun ShareTextButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val ink = Burnout.section(NurseSection.TODAY).ink
+    val label = stringResource(R.string.growth_share_progress_cd)
+    Row(
+        modifier
+            .heightIn(min = 48.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription = label
+                role = Role.Button
+                onClick { onClick(); true }
+            }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DecorativeIcon(R.drawable.ic_share, Modifier.size(18.dp), tint = ink)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.growth_share), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = ink)
+    }
+}
+
+/** "Invite a nurse friend", with its line, in Settings and at the bottom of Your progress. */
+@Composable
+fun InviteFriendRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {}
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(40.dp).background(Burnout.section(NurseSection.PLAN).tint, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            DecorativeIcon(R.drawable.ic_share, Modifier.size(20.dp), tint = Burnout.section(NurseSection.PLAN).ink)
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.growth_invite_title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Burnout.colors.text)
+            SecondaryText(stringResource(R.string.growth_invite_line), small = true)
+        }
+        Spacer(Modifier.width(8.dp))
+        DecorativeIcon(R.drawable.ic_chevron_right, Modifier.size(20.dp), tint = Burnout.colors.secondaryText)
     }
 }
 

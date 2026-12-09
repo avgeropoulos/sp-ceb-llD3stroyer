@@ -1,6 +1,7 @@
 package com.burnoutguard.app
 
 import com.burnoutguard.core.ContentLibrary
+import com.burnoutguard.core.ShiftbloomGrowth
 
 /**
  * Terms, privacy and the teams inbox come from the content file
@@ -13,6 +14,12 @@ object AppLinks {
 
     /** Where "Bring Burnout Guard to your team" emails go. */
     val TEAMS_EMAIL: String get() = ContentLibrary.current.teamsEmail
+
+    /**
+     * Shiftbloom: what share cards and invites link to (docs/SHIFTBLOOM-GROWTH.md), from the
+     * content file's links.share, falling back to the website page.
+     */
+    val SHARE: String get() = ShiftbloomGrowth.shareLink(ContentLibrary.current.shareUrl)
 
     /** Google Play's page for entering a promo code. */
     const val REDEEM = "https://play.google.com/redeem"

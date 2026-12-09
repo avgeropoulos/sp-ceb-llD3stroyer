@@ -139,8 +139,8 @@ class NurseScreensTest {
     @Test
     fun onboardingWelcomesNurses() {
         compose.setContent { BurnoutGuardTheme(darkTheme = false) { OnboardingScreen { _, _, _, _ -> } } }
-        assertShown("Shiftbloom")
-        assertShown("A one-minute check-in for nurses, made to fit around any shift.")
+        assertShown("Welcome to Shiftbloom")
+        assertShown("Burnout care for nurses, built around every shift.")
         assertShown(
             "A few quick questions each day, whenever you wake up. Over time, the app notices patterns in your own " +
                 "answers and offers one gentle nudge a day.",

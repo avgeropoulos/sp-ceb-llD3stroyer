@@ -1,5 +1,6 @@
 package com.burnoutguard.app
 
+import android.app.Activity
 import android.content.ContentResolver
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -9,6 +10,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.burnoutguard.app.data.AppSettings
 import com.burnoutguard.app.data.NurseProgressRecord
+import com.burnoutguard.app.growth.ShareCardData
+import com.burnoutguard.core.ReviewMoment
+import com.burnoutguard.core.ReviewPolicy
+import com.burnoutguard.core.ReviewState
 import com.burnoutguard.app.ui.screens.QueuedCareMoment
 import com.burnoutguard.core.CareEvent
 import com.burnoutguard.core.CareKind
@@ -474,6 +479,62 @@ class AppViewModel(
         }
     }
 
+    // Growth (docs/SHIFTBLOOM-GROWTH.md): the store review prompt and the share card
+
+    /** Records the first open, once, for the review policy. Its job, for tests. */
+    val firstOpenNoted: kotlinx.coroutines.Job? = if (AppEdition.isNurse) {
+        viewModelScope.launch {
+            try {
+                container.reviewRepository.noteFirstOpen(clock())
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Recorded on a later open at worst.
+            }
+        }
+    } else {
+        null
+    }
+
+    /**
+     * A happy moment just ended (the goal moment closed, "Keep going" on the level-up sheet, or
+     * the New milestone row). When [ReviewPolicy] says yes, asks Google Play's review prompt over
+     * [activity] and records today. Returns the job, for tests.
+     */
+    fun reviewMoment(moment: ReviewMoment, activity: Activity?): kotlinx.coroutines.Job? {
+        if (!AppEdition.isNurse || activity == null) return null
+        return viewModelScope.launch {
+            try {
+                val day = clock()
+                val review = container.reviewRepository.current()
+                val progress = nurseProgressRepository.current().let { NurseProgress.progress(it.events, day, it.goal) }
+                val state = ReviewState(
+                    firstOpen = review.firstOpen ?: day,
+                    asks = review.asks,
+                    lastHardShift = nurseToolsRepository.current().hardShifts.maxOfOrNull { it.date },
+                    todayMood = repository.checkIns().lastOrNull { it.day == day }?.mood,
+                    streak = progress.streak,
+                )
+                if (!ReviewPolicy.shouldAsk(state, moment, day)) return@launch
+                container.reviewRepository.recordAsk(day)
+                container.storeReview.ask(activity)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // A review prompt is a nice-to-have; nothing to tell the user.
+            }
+        }
+    }
+
+    /** What the share card shows (the level, streak, care points and milestones, nothing else), or null before it is read. */
+    fun shareCardData(): ShareCardData? {
+        val progress = careProgress.value ?: return null
+        return ShareCardData(
+            level = progress.level, levelName = progress.levelName, streak = progress.streak,
+            total = progress.total, milestones = milestones.value?.reached?.size ?: 0,
+        )
+    }
+
     /** Settings' "Daily care goal": 10, 20, 30 or 50. */
     fun setCareGoal(goal: Int): kotlinx.coroutines.Job? {
         if (!AppEdition.isNurse || goal !in NurseProgress.GOALS) return null
@@ -906,6 +967,8 @@ class AppViewModel(
                     }
                     // The free snapshot can be offered again.
                     add { settingsRepository.setSnapshotSkipped(false) }
+                    // The first open and the store review asks (never in the export).
+                    add { container.reviewRepository.clear() }
                 }
                 add { shiftSleepRepository.clear() }
                 add { nurseMapRepository.clear() }

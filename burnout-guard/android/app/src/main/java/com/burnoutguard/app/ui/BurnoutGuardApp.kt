@@ -96,6 +96,8 @@ import com.burnoutguard.app.ui.screens.InsightsPage
 import com.burnoutguard.app.ui.screens.InsightsTabScreen
 import com.burnoutguard.app.ui.screens.CalendarImportScreen
 import com.burnoutguard.app.ui.screens.CareMomentsHost
+import com.burnoutguard.app.growth.ProgressShare
+import com.burnoutguard.core.ReviewMoment
 import com.burnoutguard.app.ui.screens.YourProgressScreen
 import com.burnoutguard.core.CareKind
 import com.burnoutguard.app.calendar.ShiftCalendarShare
@@ -584,6 +586,8 @@ private fun MainTabs(
                     newMilestone = if (nurse && !firstSession) newMilestone else null,
                     onOpenMilestone = {
                         viewModel.dismissNewMilestone()
+                        // A happy moment: the store review policy decides (docs/SHIFTBLOOM-GROWTH.md).
+                        viewModel.reviewMoment(ReviewMoment.MILESTONE, context as? Activity)
                         insightsPage = InsightsPage.TRENDS
                         nav.selectTab(Routes.INSIGHTS_TAB)
                     },
@@ -620,6 +624,8 @@ private fun MainTabs(
                                 nav.selectTab(Routes.INSIGHTS_TAB)
                             },
                             onOpenSource = { nav.navigate(Routes.sources(it)) },
+                            onShare = { ProgressShare.shareProgress(context, viewModel.shareCardData()) },
+                            onInvite = { ProgressShare.invite(context) },
                         )
                     }
                 }
@@ -836,6 +842,8 @@ private fun MainTabs(
                         onSetCareGoal = { viewModel.setCareGoal(it) },
                         streakReminder = progressRecord?.reminderEnabled == true,
                         onSetStreakReminder = viewModel::setStreakReminder,
+                        // Shiftbloom's "Invite a nurse friend" (docs/SHIFTBLOOM-GROWTH.md).
+                        onInvite = if (nurse) ({ ProgressShare.invite(context) }) else null,
                     )
                 }
             }
@@ -857,7 +865,12 @@ private fun MainTabs(
     // Shiftbloom: "+10 care points", the goal moment and the level-up sheet, over every screen.
     if (nurse) {
         val moments by viewModel.careMoments.collectAsStateWithLifecycle()
-        CareMomentsHost(moments, onDone = viewModel::careMomentDone)
+        CareMomentsHost(
+            moments,
+            onDone = viewModel::careMomentDone,
+            onShare = { ProgressShare.shareProgress(context, viewModel.shareCardData()) },
+            onReview = { viewModel.reviewMoment(it, context as? Activity) },
+        )
     }
     }
 }

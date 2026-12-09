@@ -151,6 +151,8 @@ fun SettingsScreen(
     streakReminder: Boolean = false,
     /** Returns false (and leaves it off) when notifications aren't allowed. */
     onSetStreakReminder: (Boolean) -> Boolean = { false },
+    /** Shiftbloom's "Invite a nurse friend" (docs/SHIFTBLOOM-GROWTH.md part 3): null hides it. */
+    onInvite: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var notificationsDenied by rememberSaveable { mutableStateOf(false) }
@@ -215,6 +217,10 @@ fun SettingsScreen(
             NavRow(stringResource(R.string.settings_redeem), { openUrl(context, AppLinks.REDEEM) }, trailing = R.drawable.ic_open_in_new)
             NavRow(stringResource(R.string.settings_terms), { openUrl(context, AppLinks.TERMS) }, trailing = R.drawable.ic_open_in_new)
             NavRow(stringResource(R.string.settings_privacy_policy), { openUrl(context, AppLinks.PRIVACY) }, trailing = R.drawable.ic_open_in_new)
+        }
+
+        if (onInvite != null) {
+            BgCard(spacing = 0) { InviteFriendRow(onInvite) }
         }
 
         BgCard(spacing = 4) {

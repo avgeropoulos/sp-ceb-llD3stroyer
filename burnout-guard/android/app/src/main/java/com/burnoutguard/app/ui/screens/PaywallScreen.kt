@@ -245,12 +245,16 @@ private fun yearlyNote(plans: List<Plan>, monthly: Plan?, yearly: Plan?): String
  */
 @Composable
 private fun PersonalHeader(record: NurseMapRecord, projection: NurseMapProjection, today: DayKey) {
-    Text(
-        stringResource(R.string.paywall_plan_ready),
-        style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.semantics { heading() },
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            stringResource(R.string.paywall_plan_ready),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() },
+        )
+        // docs/SHIFTBLOOM-GROWTH.md part 4: no user count until there is a real one.
+        SecondaryText(stringResource(R.string.paywall_plan_ready_join))
+    }
     val start = projection.startLevel
     val end = projection.plan.endLevel
     val date = today.adding(PLAN_DAYS).shortDate()
