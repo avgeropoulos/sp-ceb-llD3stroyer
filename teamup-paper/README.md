@@ -1388,6 +1388,19 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 * The painting castle builds a second (and third) GALLERY WALL when there are more worlds than wall spots
   (`HOME_CACHE_V` 12).
 
+## World 28: TICK TOCK TOWN (`clock`) and CLOCK KRAG
+
+* A stone-brick town at sunset (`clock`, after HONEY HIVE HILLS): **clock towers** with a white clock face on every
+  side and a red or blue roof (`Level._clock_tower`), giant gears (`_gear`), golden **bells** in wooden frames
+  (`_bell`), giant **hourglasses** (`_hourglass`) and **STOP CLOCKS** on gold patches (`_clock_spot`, `clock_spots`).
+* **STOP CLOCKS** (`scripts/stopclock.gd`, class `StopClocks`, `main.gd` `clocks` / `clocks_now()`): touch one
+  (`TOUCH`) and it's TIME STOP: every bad guy within `REACH` of you is frozen for `FREEZE` s (`Foe.stuck_t` with
+  `time_stop`: stock-still, harmless). The clock then winds itself up for `REST` s (grey face, the hand goes round).
+* **CLOCK KRAG** has two alarm bells and a hammer on his head (`"alarm"` in `toys.gd` / `gen_art.py`) and DODGES every
+  hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
+  hits count double meanwhile.
+* Test: `tests/clock_check.gd`.
+
 ## 6 honey hive decorations (92 in all)
 
 BEEHIVE, HONEY POT, HONEYCOMB, GIANT FLOWER (paintable), BUZZY BEE and HONEY SPOON (`Decor.ITEMS`, models at the

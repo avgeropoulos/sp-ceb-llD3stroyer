@@ -15,6 +15,7 @@ var stompable := true
 var harmless := false   # touching it doesn't hurt right now (a SLABBY lying flat)
 var stuck_t := 0.0      # stuck in HONEY (honey.gd): can't move, can't hurt you
 var unstick_t := 0.0    # ... and can't get stuck again for this long
+var time_stop := false  # ... frozen by a STOP CLOCK (stopclock.gd): stock-still, no wriggling
 var is_boss := false
 var safe_t := 0.0
 var alert: Label3D
@@ -171,7 +172,7 @@ func hurt(n: int, game) -> void:
 		return
 	if kind in ["shadowkrag", "spookkrag"]:   # caught in the light: every hit counts double
 		n *= 2
-	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag"]:
+	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag"]:
 		if kind == "stiltkrag" and armoured() and game.tramp_air:   # a stomp from a trampoline bounce
 			timber(game)
 			return
@@ -179,7 +180,7 @@ func hurt(n: int, game) -> void:
 			flash_t = 0.12
 			safe_t = 0.3
 			game.sfx("bonk", -4)
-			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!"}[kind], Color("9fd0ff"), 56, 0.8)
+			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!", "clockkrag": "DODGED!"}[kind], Color("9fd0ff"), 56, 0.8)
 			return
 		n *= 2   # dizzy from a cannonball: every hit counts double
 	if kind == "titankrag":
@@ -297,10 +298,15 @@ func tick(dt: float, game) -> void:
 		stuck_t -= dt
 		vel = Vector3.ZERO
 		harmless = stuck_t > 0
-		squash = Vector2(1.0 + 0.08 * sin(t * 18.0), 1.0 - 0.08 * sin(t * 18.0))
+		if not time_stop:
+			squash = Vector2(1.0 + 0.08 * sin(t * 18.0), 1.0 - 0.08 * sin(t * 18.0))
 		if stuck_t <= 0:
 			squash = Vector2.ONE
-			unstick_t = 3.0
+			unstick_t = 0.0 if time_stop else 3.0
+			time_stop = false
+		elif time_stop:   # stock-still: not even its feet move
+			update_shadow()
+			return
 		animate(dt)
 		update_shadow()
 		return
@@ -1005,7 +1011,50 @@ var ball_from := Vector3.ZERO
 const EGG_RUN := 0.9
 
 func armoured() -> bool:
-	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag"] and solid_t <= 0
+	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag"] and solid_t <= 0
+
+
+## CLOCK KRAG is always one tick ahead: he DODGES every hit. His tower has 4 STOP CLOCKS
+## (stopclock.gd). Touch one: TIME STOPS, he's FROZEN for CLOCK_STUN s (hits count double).
+## That clock has to wind itself up again before it works once more.
+const CLOCK_STUN := 5.0
+var freezes := 0               # (for the test)
+
+func _make_clocks(game) -> void:
+	for p: Vector3 in lamp_spots():
+		lamps.append({"pos": p, "on": 0.0, "clock": game.clocks_now().add(p)})
+
+
+## Somebody touched a STOP CLOCK.
+func clock_hit(game) -> void:
+	if dying >= 0 or state == "sleep" or solid_t > 0:
+		return
+	safe_t = 0
+	freezes += 1
+	solid_t = CLOCK_STUN
+	state = "lit"
+	state_t = 0
+	harmless = true
+	alert.visible = false
+	vel = Vector3.ZERO
+	game.fx.burst(position + Vector3(0, 0.6, 0), Color("9fe8ff"), 26, 6, 5)
+	game.fx.text(position + Vector3(0, height + 1.0, 0), "FROZEN!", Color("9fe8ff"), 80, 1.2)
+	hurt(CANNON_HIT, game)
+	if dying < 0:
+		game.hud.say("TIME STOP!", "CLOCK KRAG is frozen in time! Stomp him now!", 2.0)
+
+
+func _clock_look(dt: float, game, _lead: Actor) -> void:
+	if lamps.is_empty():
+		_make_clocks(game)
+	if solid_t > 0:
+		solid_t -= dt
+		if solid_t <= 0 and dying < 0:   # time starts again
+			harmless = false
+			if state == "lit":
+				state = "walk"
+				state_t = 0
+			game.sfx("alert", -4)
 
 
 ## BUZZ KRAG zips about TOO FAST to hurt. His hive has 4 HONEY PUDDLES (honey.gd). Lead
@@ -2175,6 +2224,8 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 		_robo_look(dt, game, lead)
 	if kind == "buzzkrag":
 		_buzz_look(dt, game, lead)
+	if kind == "clockkrag":
+		_clock_look(dt, game, lead)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)

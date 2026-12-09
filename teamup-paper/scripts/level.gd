@@ -1087,7 +1087,7 @@ func _home_scenery(ground_tex := "grass_top", trees: Array = ["tree_a", "tree_b"
 
 
 # ------------------------------------------------------------------ open worlds
-const OPEN_WORLDS := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive"]
+const OPEN_WORLDS := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock"]
 const OPEN_S := 96
 const STAR_COINS := 40        # coins to collect for the COIN HUNT star
 
@@ -1118,6 +1118,7 @@ const FOES_BY_WORLD := {
 	"west": ["scorpion", "cactusman", "roller", "scorpion", "skelly", "cactusman", "buzzer", "spiky"],
 	"factory": ["roller", "spiky", "buzzer", "roller", "grumbler", "spiky", "buzzer", "hopper"],
 	"hive": ["buzzer", "grumbler", "hopper", "buzzer", "grumbler", "spiky", "buzzer", "hopper"],
+	"clock": ["roller", "hopper", "grumbler", "spiky", "roller", "buzzer", "grumbler", "hopper"],
 	"crystal": ["buzzer", "boohoo", "skelly", "spiky", "mummy", "bomber", "boohoo", "skelly"],
 	"default": ["grumbler", "buzzer", "hopper", "bomber", "skelly", "spiky", "boohoo", "mummy"],
 }
@@ -1470,9 +1471,9 @@ func generate_bonus(w: String, kind: String = "sky") -> void:
 	hmap.resize(sx * sz)
 	hmap.fill(0)
 	var top: int = {"meadow": GRASS, "frost": SNOW, "dunes": SAND, "swamp": LOG, "moon": IRON_BLOCK, "lava": STONE_BRICK,
-		"candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS, "bombs": GRASS, "fort": GRASS, "volcano": BASALT, "giant": GRASS, "city": ROAD, "pirate": SAND, "dino": GRASS, "spooky": SWAMP_GRASS, "disco": WOOL_BLACK, "circus": GRASS, "sports": GRASS, "west": SAND, "factory": STONE_BRICK, "hive": GRASS}.get(w, GRASS)
+		"candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS, "bombs": GRASS, "fort": GRASS, "volcano": BASALT, "giant": GRASS, "city": ROAD, "pirate": SAND, "dino": GRASS, "spooky": SWAMP_GRASS, "disco": WOOL_BLACK, "circus": GRASS, "sports": GRASS, "west": SAND, "factory": STONE_BRICK, "hive": GRASS, "clock": STONE_BRICK}.get(w, GRASS)
 	var side: int = {"meadow": DIRT, "frost": ICE, "dunes": SANDSTONE, "swamp": PLANKS, "moon": STONE, "lava": BRICK,
-		"candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE, "wonder": WOOL_YELLOW, "bombs": DIRT, "fort": STONE, "volcano": BRICK, "giant": DIRT, "city": STONE, "pirate": SANDSTONE, "dino": DIRT, "spooky": DIRT, "disco": WOOL_BLUE, "circus": DIRT, "sports": DIRT, "west": SANDSTONE, "factory": STONE, "hive": DIRT}.get(w, DIRT)
+		"candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE, "wonder": WOOL_YELLOW, "bombs": DIRT, "fort": STONE, "volcano": BRICK, "giant": DIRT, "city": STONE, "pirate": SANDSTONE, "dino": DIRT, "spooky": DIRT, "disco": WOOL_BLUE, "circus": DIRT, "sports": DIRT, "west": SANDSTONE, "factory": STONE, "hive": DIRT, "clock": STONE}.get(w, DIRT)
 	match kind:
 		"slide":
 			_bonus_slide(w, top, side)
@@ -1795,6 +1796,7 @@ const COURSE := {
 	"west": {"H": 30, "turns": 1.5, "path": PLANKS, "kc": 2.5, "bridges": true},
 	"factory": {"H": 30, "turns": 1.5, "path": IRON_BLOCK, "kc": 2.5, "bridges": true},
 	"hive": {"H": 30, "turns": 1.5, "path": WOOL_YELLOW, "kc": 2.5, "bridges": true},
+	"clock": {"H": 30, "turns": 1.5, "path": PLANKS, "kc": 2.5, "bridges": true},
 }
 const RAMP_R0 := 15.5   # the path starts this far from the middle of the mountain (south side) ...
 const RAMP_R1 := 5.5    # ... and winds in to the flat top
@@ -2231,15 +2233,15 @@ func generate_open(w: String) -> void:
 	sz = OPEN_S
 	width = sx
 	rng.seed = {"meadow": 2026, "frost": 4242, "dunes": 9001, "swamp": 6666, "moon": 1969,
-		"lava": 6161, "candy": 7777, "beach": 8181, "jungle": 9393, "cloud": 1010, "toys": 4680, "crystal": 4681, "wonder": 1313, "bombs": 1414, "fort": 1515, "volcano": 1616, "giant": 1717, "city": 1818, "pirate": 1919, "dino": 2020, "spooky": 2121, "disco": 2222, "circus": 2323, "sports": 2424, "west": 2525, "factory": 2626, "hive": 2727}[w]
+		"lava": 6161, "candy": 7777, "beach": 8181, "jungle": 9393, "cloud": 1010, "toys": 4680, "crystal": 4681, "wonder": 1313, "bombs": 1414, "fort": 1515, "volcano": 1616, "giant": 1717, "city": 1818, "pirate": 1919, "dino": 2020, "spooky": 2121, "disco": 2222, "circus": 2323, "sports": 2424, "west": 2525, "factory": 2626, "hive": 2727, "clock": 2828}[w]
 	top_block = {"meadow": GRASS, "frost": SNOW, "dunes": SAND, "swamp": SWAMP_GRASS, "moon": MOON_DUST,
-		"lava": BASALT, "candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS, "bombs": GRASS, "fort": GRASS, "volcano": BASALT, "giant": GRASS, "city": ROAD, "pirate": SAND, "dino": GRASS, "spooky": SWAMP_GRASS, "disco": WOOL_BLACK, "circus": GRASS, "sports": GRASS, "west": SAND, "factory": STONE_BRICK, "hive": GRASS}[w]
+		"lava": BASALT, "candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS, "bombs": GRASS, "fort": GRASS, "volcano": BASALT, "giant": GRASS, "city": ROAD, "pirate": SAND, "dino": GRASS, "spooky": SWAMP_GRASS, "disco": WOOL_BLACK, "circus": GRASS, "sports": GRASS, "west": SAND, "factory": STONE_BRICK, "hive": GRASS, "clock": STONE_BRICK}[w]
 	sub_block = {"meadow": DIRT, "frost": DIRT, "dunes": SANDSTONE, "swamp": MUD, "moon": MOON_ROCK,
-		"lava": BASALT, "candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE, "wonder": WOOL_YELLOW, "bombs": DIRT, "fort": STONE, "volcano": BASALT, "giant": DIRT, "city": STONE, "pirate": SANDSTONE, "dino": DIRT, "spooky": DIRT, "disco": WOOL_BLUE, "circus": DIRT, "sports": DIRT, "west": SANDSTONE, "factory": STONE, "hive": DIRT}[w]
+		"lava": BASALT, "candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE, "wonder": WOOL_YELLOW, "bombs": DIRT, "fort": STONE, "volcano": BASALT, "giant": DIRT, "city": STONE, "pirate": SANDSTONE, "dino": DIRT, "spooky": DIRT, "disco": WOOL_BLUE, "circus": DIRT, "sports": DIRT, "west": SANDSTONE, "factory": STONE, "hive": DIRT, "clock": STONE}[w]
 	var theme: int = {"meadow": PLANKS, "frost": SNOW, "dunes": SANDSTONE, "swamp": LOG, "moon": IRON_BLOCK,
-		"lava": STONE_BRICK, "candy": CANDY_CANE, "beach": PLANKS, "jungle": LOG, "cloud": GOLD_BLOCK, "toys": WOOL_RED, "crystal": DIAMOND_BLOCK, "wonder": WOOL_WHITE, "bombs": WOOL_BLUE, "fort": STONE_BRICK, "volcano": BRICK, "giant": LOG, "city": IRON_BLOCK, "pirate": PLANKS, "dino": LOG, "spooky": STONE_BRICK, "disco": GOLD_BLOCK, "circus": WOOL_RED, "sports": WOOL_BLUE, "west": PLANKS, "factory": IRON_BLOCK, "hive": GOLD_BLOCK}[w]
+		"lava": STONE_BRICK, "candy": CANDY_CANE, "beach": PLANKS, "jungle": LOG, "cloud": GOLD_BLOCK, "toys": WOOL_RED, "crystal": DIAMOND_BLOCK, "wonder": WOOL_WHITE, "bombs": WOOL_BLUE, "fort": STONE_BRICK, "volcano": BRICK, "giant": LOG, "city": IRON_BLOCK, "pirate": PLANKS, "dino": LOG, "spooky": STONE_BRICK, "disco": GOLD_BLOCK, "circus": WOOL_RED, "sports": WOOL_BLUE, "west": PLANKS, "factory": IRON_BLOCK, "hive": GOLD_BLOCK, "clock": GOLD_BLOCK}[w]
 	var foe2: String = {"meadow": "grumbler", "frost": "penguin", "dunes": "scorpion", "swamp": "skelly", "moon": "grumbler",
-		"lava": "grumbler", "candy": "hopper", "beach": "scorpion", "jungle": "hopper", "cloud": "grumbler", "toys": "roller", "crystal": "skelly", "wonder": "hopper", "bombs": "grumbler", "fort": "grumbler", "volcano": "grumbler", "giant": "hopper", "city": "roller", "pirate": "skelly", "dino": "hopper", "spooky": "boohoo", "disco": "hopper", "circus": "roller", "sports": "grumbler", "west": "scorpion", "factory": "roller", "hive": "grumbler"}[w]
+		"lava": "grumbler", "candy": "hopper", "beach": "scorpion", "jungle": "hopper", "cloud": "grumbler", "toys": "roller", "crystal": "skelly", "wonder": "hopper", "bombs": "grumbler", "fort": "grumbler", "volcano": "grumbler", "giant": "hopper", "city": "roller", "pirate": "skelly", "dino": "hopper", "spooky": "boohoo", "disco": "hopper", "circus": "roller", "sports": "grumbler", "west": "scorpion", "factory": "roller", "hive": "grumbler", "clock": "roller"}[w]
 	var mirror := w in ["frost", "moon", "candy", "cloud", "crystal"]
 	var P := func(x: int, z: int) -> Vector2i: return Vector2i(sx - 1 - x if mirror else x, z)
 	var start: Vector2i = P.call(48, 86)
@@ -2432,7 +2434,7 @@ func generate_open(w: String) -> void:
 				for dy in 2:
 					set_cell(o.x + dx, g + dy, o.y + dz, [IRON, GOLD, STONE, DIAMOND, gem][rng.randi() % 5] if rng.randf() < 0.6 else STONE)
 	# trees
-	for i in {"meadow": 34, "frost": 26, "dunes": 0, "swamp": 0, "moon": 0, "jungle": 60, "beach": 0, "lava": 0, "candy": 0, "cloud": 0, "toys": 0, "crystal": 0, "wonder": 0, "bombs": 22, "fort": 14, "volcano": 0, "giant": 18, "city": 0, "pirate": 0, "dino": 16, "spooky": 0, "disco": 0, "circus": 8, "sports": 10, "west": 0, "factory": 0, "hive": 14}[w]:
+	for i in {"meadow": 34, "frost": 26, "dunes": 0, "swamp": 0, "moon": 0, "jungle": 60, "beach": 0, "lava": 0, "candy": 0, "cloud": 0, "toys": 0, "crystal": 0, "wonder": 0, "bombs": 22, "fort": 14, "volcano": 0, "giant": 18, "city": 0, "pirate": 0, "dino": 16, "spooky": 0, "disco": 0, "circus": 8, "sports": 10, "west": 0, "factory": 0, "hive": 14, "clock": 0}[w]:
 		var o := _free_spot(4)
 		if o.x < 3 or o.y < 3 or o.x > sx - 4 or o.y > sz - 4:
 			continue
@@ -2514,13 +2516,13 @@ func generate_open(w: String) -> void:
 	signs = [[start_pos + Vector3(-3, 0, -2), hello + "\nFind 5 STARS to open\nKrag Jr.'s castle!"]]
 	_build_mesh_nodes()
 	var tex: String = {"meadow": "grass_top", "frost": "snow_top", "dunes": "sand", "swamp": "swamp_top", "moon": "moon_top",
-		"lava": "basalt", "candy": "frosting_top", "beach": "water", "jungle": "grass_top", "cloud": "", "toys": "", "crystal": "", "wonder": "grass_top", "bombs": "grass_top", "fort": "grass_top", "volcano": "basalt", "giant": "grass_top", "city": "road", "pirate": "water", "dino": "grass_top", "spooky": "", "disco": "", "circus": "grass_top", "sports": "grass_top", "west": "sand", "factory": "stone_brick", "hive": "grass_top"}[w]
+		"lava": "basalt", "candy": "frosting_top", "beach": "water", "jungle": "grass_top", "cloud": "", "toys": "", "crystal": "", "wonder": "grass_top", "bombs": "grass_top", "fort": "grass_top", "volcano": "basalt", "giant": "grass_top", "city": "road", "pirate": "water", "dino": "grass_top", "spooky": "", "disco": "", "circus": "grass_top", "sports": "grass_top", "west": "sand", "factory": "stone_brick", "hive": "grass_top", "clock": "stone_brick"}[w]
 	var trees: Array = {"meadow": ["tree_a", "tree_b", "tree_c"], "frost": ["pine_a", "pine_b"], "dunes": ["palm", "cactus_a"],
 		"swamp": ["pine_b", "tree_c"], "moon": ["desert_rock"], "lava": ["desert_rock"], "candy": ["tree_c", "tree_b"],
-		"beach": ["palm", "palm", "tree_c"], "jungle": ["tree_b", "palm", "tree_a"], "cloud": [], "toys": ["tree_c", "tree_a"], "crystal": ["desert_rock"], "wonder": ["tree_c", "tree_b"], "bombs": ["tree_a", "tree_b"], "fort": ["tree_b", "tree_a"], "volcano": ["desert_rock"], "giant": ["tree_a", "tree_b"], "city": [], "pirate": ["palm", "palm"], "dino": ["palm", "tree_b", "palm"], "spooky": ["desert_rock"], "disco": [], "circus": ["tree_a", "tree_c"], "sports": ["tree_a", "tree_b"], "west": ["cactus_a", "cactus_b", "desert_rock"], "factory": [], "hive": ["tree_c", "tree_a"]}[w]
+		"beach": ["palm", "palm", "tree_c"], "jungle": ["tree_b", "palm", "tree_a"], "cloud": [], "toys": ["tree_c", "tree_a"], "crystal": ["desert_rock"], "wonder": ["tree_c", "tree_b"], "bombs": ["tree_a", "tree_b"], "fort": ["tree_b", "tree_a"], "volcano": ["desert_rock"], "giant": ["tree_a", "tree_b"], "city": [], "pirate": ["palm", "palm"], "dino": ["palm", "tree_b", "palm"], "spooky": ["desert_rock"], "disco": [], "circus": ["tree_a", "tree_c"], "sports": ["tree_a", "tree_b"], "west": ["cactus_a", "cactus_b", "desert_rock"], "factory": [], "hive": ["tree_c", "tree_a"], "clock": []}[w]
 	var hills: Array = {"meadow": ["hill_a", "hill_b", "hill_c"], "frost": ["hill_snow", "hill_snow", "hill_c"], "dunes": ["hill_sand"],
 		"swamp": ["hill_b", "hill_c"], "moon": ["hill_snow"], "lava": ["hill_b"], "candy": ["hill_c", "hill_a"],
-		"beach": ["hill_sand", "hill_a"], "jungle": ["hill_b", "hill_a"], "cloud": [], "toys": ["hill_a", "hill_c"], "crystal": ["hill_snow"], "wonder": ["hill_c", "hill_a"], "bombs": ["hill_a", "hill_b"], "fort": ["hill_b", "hill_c"], "volcano": ["hill_b"], "giant": ["hill_a", "hill_c"], "city": ["hill_b", "hill_c"], "pirate": ["hill_sand", "hill_a"], "dino": ["hill_b", "hill_a"], "spooky": ["hill_snow"], "disco": [], "circus": ["hill_a", "hill_c"], "sports": ["hill_a", "hill_b"], "west": ["hill_sand"], "factory": ["hill_b", "hill_c"], "hive": ["hill_a", "hill_c"]}[w]
+		"beach": ["hill_sand", "hill_a"], "jungle": ["hill_b", "hill_a"], "cloud": [], "toys": ["hill_a", "hill_c"], "crystal": ["hill_snow"], "wonder": ["hill_c", "hill_a"], "bombs": ["hill_a", "hill_b"], "fort": ["hill_b", "hill_c"], "volcano": ["hill_b"], "giant": ["hill_a", "hill_c"], "city": ["hill_b", "hill_c"], "pirate": ["hill_sand", "hill_a"], "dino": ["hill_b", "hill_a"], "spooky": ["hill_snow"], "disco": [], "circus": ["hill_a", "hill_c"], "sports": ["hill_a", "hill_b"], "west": ["hill_sand"], "factory": ["hill_b", "hill_c"], "hive": ["hill_a", "hill_c"], "clock": ["hill_b", "hill_c"]}[w]
 	_home_scenery(tex, trees, hills)
 	rebuild()
 
@@ -2538,6 +2540,22 @@ func _world_extras(w: String) -> void:
 			for i in 5:
 				_block_mushroom(_free_spot(4), [WOOL_RED, WOOL_BLUE, WOOL_YELLOW][i % 3])
 			_flower_patches(8, ["flower_pink", "flower_blue", "flower_white", "flower_pink", "bush"])
+		"clock":   # clock towers, giant gears, bells, hourglasses, and STOP CLOCKS
+			for i in 60:   # (first: they need flat free ground)
+				if clock_spots.size() < 8:
+					_clock_spot(_free_spot(5), i)
+			for i in 40:
+				if clock_towers < 9:
+					_clock_tower(_free_spot(6), i)
+			for i in 30:
+				if gears < 6:
+					_gear(_free_spot(6), i)
+			for i in 40:
+				if bells < 8:
+					_bell(_free_spot(5), i)
+			for i in 40:
+				if hourglasses < 12:
+					_hourglass(_free_spot(4), i)
 		"hive":   # giant beehives, honeycomb walls, giant flowers, honey pots, and sticky HONEY PUDDLES
 			for i in 7:
 				_beehive(_free_spot(6), i)
@@ -2984,6 +3002,124 @@ func _flower_patches(count: int, kinds: Array) -> void:
 
 
 ## A big Minecraft-style mushroom: a white stalk with a coloured cap.
+## TICK TOCK TOWN: a stone clock tower with a white clock face on every side and a red roof.
+var clock_towers := 0
+var bells := 0
+var hourglasses := 0
+var clock_spots: Array = []    # [Vector3: where each STOP CLOCK stands] (stopclock.gd)
+
+func _clock_tower(o: Vector2i, i: int) -> void:
+	if not _factory_ok(o, 7):
+		return
+	var g := ground_at(o.x, o.y)
+	var h := 9 + i % 4
+	var wall: int = [STONE_BRICK, BRICK, STONE_BRICK, PLANKS][i % 4]
+	for y in h:
+		for dx in range(-2, 3):
+			for dz in range(-2, 3):
+				var edge := absi(dx) == 2 or absi(dz) == 2
+				if not edge:
+					continue
+				var b := wall
+				if y >= h - 4 and y <= h - 2 and (absi(dx) <= 1 or absi(dz) <= 1):   # the clock face
+					b = WOOL_WHITE
+					if y == h - 3 and (dx == 0 or dz == 0):
+						b = WOOL_BLACK   # the middle
+					elif y == h - 2 and (dx == 0 or dz == 0):
+						b = WOOL_BLACK   # the long hand points up
+					elif y == h - 3 and (dx == 1 or dz == 1):
+						b = WOOL_BLACK   # the short hand points sideways
+				_air_put(o.x + dx, g + y, o.y + dz, b)
+	for k in 3:   # the roof: a little pyramid with a gold tip
+		var r := 3 - k
+		for dx in range(-r, r + 1):
+			for dz in range(-r, r + 1):
+				if k == 2 or absi(dx) == r or absi(dz) == r or k == 0:
+					_air_put(o.x + dx, g + h + k, o.y + dz, WOOL_RED if i % 2 == 0 else WOOL_BLUE)
+	_air_put(o.x, g + h + 3, o.y, GOLD_BLOCK)
+	for y in 2:   # the door
+		if get_cell(o.x, g + y, o.y + 2) == wall:
+			set_cell(o.x, g + y, o.y + 2, AIR)
+	clock_towers += 1
+	keep_out.append([Vector2(o), 5.0])
+
+
+## TICK TOCK TOWN: a big golden bell hanging in a wooden frame.
+func _bell(o: Vector2i, i: int) -> void:
+	if not _factory_ok(o, 6):
+		return
+	var g := ground_at(o.x, o.y)
+	var along_x := i % 2 == 0
+	for s in [-2, 2]:
+		var x: int = o.x + (s if along_x else 0)
+		var z: int = o.y + (0 if along_x else s)
+		for y in 6:
+			_air_put(x, g + y, z, LOG)
+	for a in range(-2, 3):
+		_air_put(o.x + (a if along_x else 0), g + 6, o.y + (0 if along_x else a), PLANKS)
+	_air_put(o.x, g + 5, o.y, GOLD_BLOCK)
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var side := absi(dx) + absi(dz)
+			if side <= 1:
+				_air_put(o.x + dx, g + 4, o.y + dz, GOLD_BLOCK)
+			if side >= 1:
+				_air_put(o.x + dx, g + 3, o.y + dz, GOLD_BLOCK)
+	_air_put(o.x, g + 2, o.y, IRON_BLOCK)   # the clapper
+	bells += 1
+	keep_out.append([Vector2(o), 4.0])
+
+
+## TICK TOCK TOWN: a giant hourglass (wooden ends, white glass, sand inside).
+func _hourglass(o: Vector2i, i: int) -> void:
+	if not _factory_ok(o, 5):
+		return
+	var g := ground_at(o.x, o.y)
+	var rows: Array = [1, 1, 0, 1, 1]
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			_air_put(o.x + dx, g, o.y + dz, PLANKS)
+			_air_put(o.x + dx, g + 6, o.y + dz, PLANKS)
+	for y in 5:
+		var r: int = rows[y]
+		for dx in range(-r, r + 1):
+			for dz in range(-r, r + 1):
+				var mid := dx == 0 and dz == 0
+				var b := WINDOW
+				if mid and r == 1:
+					b = SAND if (y < 2 or i % 2 == 0) else WINDOW
+				elif r == 0:
+					b = SAND
+				_air_put(o.x + dx, g + 1 + y, o.y + dz, b)
+	hourglasses += 1
+	keep_out.append([Vector2(o), 3.0])
+
+
+## TICK TOCK TOWN: a STOP CLOCK on a flat 3 x 3 gold-edged patch.
+func _clock_spot(o: Vector2i, _i: int) -> void:
+	if not _factory_ok(o, 8):
+		return
+	var g := ground_at(o.x, o.y)
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var x := o.x + dx
+			var z := o.y + dz
+			var gg := ground_at(x, z)
+			if absi(gg - g) > 1 or get_cell(x, gg - 1, z) in [WATER, LAVA, AIR] or locked.has(Vector3i(x, gg - 1, z)) or locked.has(Vector3i(x, g, z)):
+				return
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var x := o.x + dx
+			var z := o.y + dz
+			for y in range(g, g + 5):
+				if get_cell(x, y, z) != AIR and not locked.has(Vector3i(x, y, z)):
+					set_cell(x, y, z, AIR)
+			set_cell(x, g - 1, z, WOOL_WHITE if dx == 0 and dz == 0 else GOLD_BLOCK)
+			hmap[x + z * sx] = g
+	clock_spots.append(Vector3(o.x + 0.5, g, o.y + 0.5))
+	keep_out.append([Vector2(o), 3.5])
+
+
 ## HONEY HIVE HILLS: a giant striped beehive (a dome of yellow and gold rings with a dark door).
 var beehives := 0
 var honeycombs := 0

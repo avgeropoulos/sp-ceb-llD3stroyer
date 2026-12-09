@@ -357,6 +357,9 @@ func _ready_level() -> void:
 		honey = Honey.new()
 		level.add_child(honey)
 		honey.setup(self, level)
+		clocks = StopClocks.new()
+		level.add_child(clocks)
+		clocks.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -2384,6 +2387,8 @@ func _step(dt: float) -> void:
 		blue_switch.step(dt)
 	if honey and is_instance_valid(honey):
 		honey.step(dt)
+	if clocks and is_instance_valid(clocks):
+		clocks.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2408,6 +2413,17 @@ var thumpers: Thumpers
 
 ## The BLUE SWITCH and its blue coins (every open world): see blueswitch.gd.
 var blue_switch: BlueSwitch
+
+
+## STOP CLOCKS (TICK TOCK TOWN, CLOCK KRAG's tower): see stopclock.gd.
+var clocks: StopClocks
+
+func clocks_now() -> StopClocks:
+	if clocks == null or not is_instance_valid(clocks):
+		clocks = StopClocks.new()
+		level.add_child(clocks)
+		clocks.setup(self, level)
+	return clocks
 
 
 ## Sticky HONEY PUDDLES (HONEY HIVE HILLS, BUZZ KRAG's hive): see honey.gd.

@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -120,6 +120,10 @@ const INFO := {
 		"sky": ["4a9be8", "ffe9a8", "ffd070"], "fog": "ffe9b8", "sun": "fff2c0", "ambient": "fff0d0",
 		"map": Vector3(162, 0, 112), "top": "grass_top", "side": "grass_side", "boss_hp": 130,
 		"hello": "Bzzz! Giant beehives, honeycomb and sticky HONEY PUDDLES. Bad guys who walk into honey get stuck... and so does BUZZ KRAG!"},
+	"clock": {"name": "28-1  TICK TOCK TOWN", "short": "TICK TOCK TOWN", "song": "silly", "after": "hive",
+		"sky": ["3a4a9a", "f0b890", "ffd9a0"], "fog": "e8c8b0", "sun": "ffe9c0", "ambient": "f0e0e8",
+		"map": Vector3(178, 0, 104), "top": "stone_brick", "side": "stone_brick", "boss_hp": 135,
+		"hello": "Tick tock! Clock towers, giant gears and golden bells. Touch a STOP CLOCK and every bad guy FREEZES... and CLOCK KRAG too!"},
 }
 
 ## The home island on the sky map.
