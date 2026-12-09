@@ -264,6 +264,7 @@ shows the power and a ring for the time left.
 
 | Power | What it does | How long |
 |---|---|---|
+| BOOM FLOWER | ACTION lobs a bomb in an arc (two out at most). It blows up where it lands: every bad guy close by is hit, bosses too (a little). Your own bombs never hurt you (`Powers.boom`, shot `"pbomb"`) | until you're hit |
 | FIRE FLOWER | ACTION throws bouncing fireballs, two at a time (never more than 2 out, like Mario); a fireball beats any normal bad guy in one hit and burns leaves | until you're hit |
 | ICE FLOWER | ACTION throws ice balls: bad guys become ice blocks you can stand on (4.5 s) | until you're hit |
 | SUPER MUSHROOM | big, one free hit, head-bumps smash blocks | until you're hit |

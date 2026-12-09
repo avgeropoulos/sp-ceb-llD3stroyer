@@ -259,6 +259,42 @@ func _process(_dt: float) -> bool:
 		shots = g.shots.size()
 		g._action(L())
 		check(g.shots.size() == shots + 1, "Blocky can throw fireballs too")
+		# BOOM FLOWER: ACTION lobs a bomb (2 out at most); it blows up where it lands and hits everyone close
+		g.do_swap()
+		run(2)
+		for sh in g.shots.duplicate():
+			sh.node.queue_free()
+		g.shots.clear()
+		g.hurt_t = 0
+		L().position = flat_spot()
+		L().facing = Vector3.BACK   # (away from the wall the BLUE CAP test built)
+		for x in g.foes.duplicate():   # nobody left over from the tests above
+			if is_instance_valid(x) and x.position.distance_to(L().position) < 14.0:
+				g.foes.erase(x)
+				x.queue_free()
+		p.give("bomb")
+		check(p.power == "bomb" and Powers.NAMES.bomb == "BOOM FLOWER", "the BOOM FLOWER is a power")
+		var near := dummy(Vector3(0, 0, 5.0))
+		var near2 := dummy(Vector3(1.0, 0, 6.2))
+		var far := dummy(Vector3(9.0, 0, -6.0))
+		var hp_near: int = near.hp
+		var hp_far: int = far.hp
+		for i in 3:
+			L().action_t = 0
+			g._action(L())
+		check(p.bombs_out() == 2, "two bombs out at most (%d)" % p.bombs_out())
+		check(g.shots.back().kind == "pbomb" and g.shots.back().vel.y > 3.0, "bombs fly up in an arc")
+		var hearts2: int = g.hearts
+		for i in 200:
+			g._update_shots(1.0 / 60)
+		check(p.bombs_out() == 0, "the bombs go off (%d left)" % p.bombs_out())
+		check(not is_instance_valid(near) or near.dying >= 0 or near.hp < hp_near, "BOOM: the bad guy it lands by is hit")
+		check(not is_instance_valid(near2) or near2.dying >= 0 or near2.hp < near2.max_hp, "and the one next to it")
+		check(is_instance_valid(far) and far.hp == hp_far, "one far away is fine")
+		check(g.hearts == hearts2, "your own bombs never hurt you")
+		g.hurt_t = 0
+		g.hurt_hero(L().position + Vector3(1, 0, 0))
+		check(g.hearts == hearts2 and p.power == "", "a hit takes the BOOM FLOWER, not a heart")
 		step = 1
 	elif step == 1:
 		print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

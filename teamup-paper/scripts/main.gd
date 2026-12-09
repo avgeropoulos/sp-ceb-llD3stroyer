@@ -3505,11 +3505,11 @@ func _update_foes(dt: float) -> void:
 				hurt_hero(f.position)
 
 
-const FRIENDLY_SHOTS := ["spark", "water", "fireball", "rock", "shadow", "orb", "ice", "sparkle", "harrow", "goo", "spike", "punch", "note"]
+const FRIENDLY_SHOTS := ["spark", "water", "fireball", "rock", "shadow", "orb", "ice", "sparkle", "harrow", "goo", "spike", "punch", "note", "pbomb"]
 ## Bosses' shots (they hurt you): fire breath, blue fire, magic and bones.
 const BOSS_SHOT_PICS := {"flame": "shot_fire", "blueflame": "shot_ice", "magic": "shot_orb", "bone": "shot_rock", "boulder": "shot_rock"}
 const NEW_SHOT_PICS := {"rock": "shot_rock", "shadow": "shot_shadow", "orb": "shot_orb", "ice": "shot_ice", "sparkle": "shot_sparkle",
-	"goo": "shot_goo", "spike": "shot_spike", "punch": "shot_punch", "note": "shot_note"}
+	"goo": "shot_goo", "spike": "shot_spike", "punch": "shot_punch", "note": "shot_note", "pbomb": "shot_bomb"}
 
 
 ## A shot for the newer partners: a 3D toy in the toy look, else a paper picture.
@@ -3525,7 +3525,7 @@ func _shot_node(pic: String, pos: Vector3, size: float) -> Node3D:
 func spawn_shot(kind: String, pos: Vector3, v: Vector3, owner: Node3D, dmg: int = 1) -> void:
 	var size := {"spark": 0.55, "arrow": 0.32, "spikeball": 0.8, "water": 0.5, "fireball": 0.55,
 		"rock": 0.6, "shadow": 0.55, "orb": 0.55, "ice": 0.5, "sparkle": 0.5, "harrow": 0.32,
-		"flame": 0.7, "blueflame": 0.7, "magic": 0.6, "bone": 0.5, "goo": 0.55, "spike": 0.5, "punch": 0.7, "note": 0.55, "boulder": 1.3}[kind] as float
+		"flame": 0.7, "blueflame": 0.7, "magic": 0.6, "bone": 0.5, "goo": 0.55, "spike": 0.5, "punch": 0.7, "note": 0.55, "boulder": 1.3, "pbomb": 0.6}[kind] as float
 	var s: Node3D
 	if BOSS_SHOT_PICS.has(kind):
 		var pic: String = BOSS_SHOT_PICS[kind]
@@ -3548,7 +3548,7 @@ func spawn_shot(kind: String, pos: Vector3, v: Vector3, owner: Node3D, dmg: int 
 		else:
 			s.look_at(s.global_position - v, Vector3.UP)
 	var life := {"spikeball": 5.0, "fireball": 2.4, "rock": 2.6, "shadow": 1.6, "orb": 2.6, "ice": 1.0, "sparkle": 1.2,
-		"flame": 1.1, "blueflame": 1.1, "magic": 3.0, "bone": 2.4, "goo": 2.4, "spike": 1.1, "punch": 0.3, "note": 1.6, "boulder": 5.0}.get(kind, 2.0) as float
+		"flame": 1.1, "blueflame": 1.1, "magic": 3.0, "bone": 2.4, "goo": 2.4, "spike": 1.1, "punch": 0.3, "note": 1.6, "boulder": 5.0, "pbomb": 3.0}.get(kind, 2.0) as float
 	shots.append({"node": s, "vel": v, "kind": kind, "owner": owner, "life": life,
 		"bounces": 0, "dmg": dmg, "hit": []})
 
@@ -3580,6 +3580,17 @@ func _update_shots(dt: float) -> void:
 			s.rotation.z -= v.x * dt * 2
 			if nxt.y < -4:
 				gone = true
+		elif sh.kind == "pbomb":   # a BOOM FLOWER bomb: flies in an arc, blows up where it lands (or when its fuse runs out)
+			v.y -= 18 * dt
+			var nxt: Vector3 = center + v * dt
+			var g := level.ground_below(nxt.x, nxt.z, center.y + 0.5)
+			var wall := level.solid(floori(nxt.x), floori(nxt.y), floori(nxt.z))
+			if gone or wall or (nxt.y - 0.3 < g and g > -50) or nxt.y < -4:
+				gone = true
+				if nxt.y >= -4:
+					powers.boom(center)
+			s.position = nxt
+			s.rotation.x += dt * 9
 		elif sh.kind == "boulder":   # STONE KRAG's rockfall: drops straight down and breaks on the floor
 			v.y -= 20 * dt
 			var nxt: Vector3 = center + v * dt
@@ -3671,7 +3682,10 @@ func _update_shots(dt: float) -> void:
 							f.hurt(int(sh.dmg) + (1 if sh.owner == leader() else 0), self)
 							fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color("bff4ff") if sh.kind == "ice" else Color("dfe8ff"), 8, 3)
 							continue
-						f.hurt(_shot_damage(sh, f), self)
+						if sh.kind == "pbomb":   # BOOM! (the blast hurts it, and everything near it)
+							powers.boom(s.position)
+						else:
+							f.hurt(_shot_damage(sh, f), self)
 						gone = true
 						break
 			else:

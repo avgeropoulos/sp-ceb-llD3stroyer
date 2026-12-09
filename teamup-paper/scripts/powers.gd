@@ -3,6 +3,7 @@ extends Node3D
 ## Power-ups (like the 2D game's flowers, mushrooms and caps). They pop out of ? blocks
 ## and lie around the open worlds. Whoever you're steering gets the power; it moves to
 ## the next hero when you SWAP.
+##   BOOM FLOWER    ACTION lobs bombs (two at a time): BOOM, everything close is hit
 ##   FIRE FLOWER    ACTION throws bouncing fireballs, two at a time like Mario; they beat any
 ##                  normal bad guy in one hit and burn leaves      (until you get hurt)
 ##   ICE FLOWER     ACTION throws ice balls: bad guys turn into ice blocks you can stand on
@@ -16,16 +17,16 @@ extends Node3D
 ##   BLUE CAP       see-through: bad guys can't touch you, and pushing into a wall walks you
 ##                  right through it (to the other side, never inside it) (15 s)
 
-const KINDS := ["fire", "ice", "mushroom", "mini", "star", "wing", "propeller", "metal", "life", "vanish"]
+const KINDS := ["fire", "ice", "mushroom", "mini", "star", "wing", "propeller", "metal", "life", "vanish", "bomb"]
 const NAMES := {"fire": "FIRE FLOWER", "ice": "ICE FLOWER", "mushroom": "SUPER MUSHROOM", "mini": "MINI MUSHROOM",
-	"star": "SUPER STAR", "wing": "WING CAP", "propeller": "PROPELLER", "metal": "METAL CAP", "life": "LIFE MUSHROOM", "vanish": "BLUE CAP"}
+	"star": "SUPER STAR", "wing": "WING CAP", "propeller": "PROPELLER", "metal": "METAL CAP", "life": "LIFE MUSHROOM", "vanish": "BLUE CAP", "bomb": "BOOM FLOWER"}
 const HINTS := {"fire": "ACTION throws fireballs!", "ice": "ACTION freezes bad guys!", "mushroom": "Big! One free hit. Bump blocks to smash them!",
 	"mini": "Tiny! Super high jumps!", "star": "Rainbow power! Run into bad guys!", "wing": "Hold JUMP to fly!",
 	"propeller": "JUMP in the air for a big spin!", "metal": "Nothing can hurt you!", "life": "All hearts back!",
-	"vanish": "See-through! Push into a wall to walk through it!"}
+	"vanish": "See-through! Push into a wall to walk through it!", "bomb": "ACTION throws bombs! BOOM!"}
 const TIME := {"mini": 15.0, "star": 12.0, "wing": 12.0, "propeller": 15.0, "metal": 12.0, "vanish": 15.0}
 const COLORS := {"fire": Color("ff5a3a"), "ice": Color("7fd8ff"), "mushroom": Color("e8413b"), "mini": Color("3f7fd9"),
-	"star": Color("ffd23a"), "wing": Color("ffffff"), "propeller": Color("ffb020"), "metal": Color("b8c4cf"), "life": Color("3fc06a"), "vanish": Color("3f8fff")}
+	"star": Color("ffd23a"), "wing": Color("ffffff"), "propeller": Color("ffb020"), "metal": Color("b8c4cf"), "life": Color("3fc06a"), "vanish": Color("3f8fff"), "bomb": Color("5a7fff")}
 ## Items that slide along the ground (like the mushrooms in the 2D game).
 const SLIDERS := ["mushroom", "mini", "life"]
 const FREEZE_TIME := 4.5
@@ -79,9 +80,9 @@ static func item_model(kind: String) -> Node3D:
 	var W := Color.WHITE
 	n.scale = Vector3.ONE * 1.5   # easy to see from far away
 	match kind:
-		"fire", "ice":
-			var petal := Color("ff5a3a") if kind == "fire" else Color("6ec8ff")
-			var mid := Color("ffd23a") if kind == "fire" else Color("e9f8ff")
+		"fire", "ice", "bomb":
+			var petal: Color = {"fire": Color("ff5a3a"), "ice": Color("6ec8ff"), "bomb": Color("2e3550")}[kind]
+			var mid: Color = {"fire": Color("ffd23a"), "ice": Color("e9f8ff"), "bomb": Color("5aa8ff")}[kind]
 			P.part(n, P.cyl(0.04, 0.05, 0.4, 8), Vector3(0, 0.2, 0), Color("3fae4a"))
 			for s in [-1, 1]:
 				P.part(n, P.sph(0.1), Vector3(s * 0.12, 0.16, 0), Color("4cc85a"), Vector3(1.2, 0.35, 0.7), Vector3(0, 0, s * 0.4))
@@ -90,6 +91,9 @@ static func item_model(kind: String) -> Node3D:
 				var a := TAU * i / 6.0
 				P.part(head, P.sph(0.11), Vector3(cos(a) * 0.15, sin(a) * 0.15, 0), petal, Vector3(1, 1, 0.5))
 			P.part(head, P.sph(0.12), Vector3(0, 0, 0.03), mid, Vector3(1, 1, 0.7))
+			if kind == "bomb":   # a fuse with a spark on top
+				P.part(head, P.cyl(0.02, 0.02, 0.14, 6), Vector3(0, 0.3, 0), Color("c49a6a"), Vector3.ONE, Vector3.ZERO, false)
+				P.part(head, P.sph(0.05), Vector3(0, 0.39, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false, 1.5)
 			for s in [-1, 1]:
 				P.part(head, P.sph(0.025), Vector3(s * 0.04, 0.02, 0.11), Color("1e2a44"), Vector3.ONE, Vector3.ZERO, false)
 		"mushroom", "mini", "life":
@@ -164,7 +168,7 @@ func spawn_item(kind: String, pos: Vector3, pop := false) -> Dictionary:
 func place_items() -> void:
 	if not level.open or level.is_home or level.bonus:
 		return
-	var order := ["mushroom", "star", "wing", "ice", "propeller", "metal", "vanish", "mini", "life", "fire"]
+	var order := ["bomb", "mushroom", "star", "wing", "ice", "propeller", "metal", "vanish", "mini", "life", "fire"]
 	var k := {"meadow": 0, "frost": 3, "dunes": 6}.get(level.world, 0) as int
 	var spots: Array[Vector3] = []
 	spots.append(level.start_pos + Vector3(4, 0.05, -4))
@@ -188,7 +192,7 @@ func place_items() -> void:
 func from_block(top: Vector3) -> bool:
 	if randf() > 0.55:
 		return false
-	var pick := ["fire", "fire", "fire", "mushroom", "fire", "mushroom", "ice", "star", "wing", "propeller", "mini", "metal", "life", "vanish"]
+	var pick := ["fire", "fire", "fire", "bomb", "bomb", "mushroom", "fire", "mushroom", "ice", "star", "wing", "propeller", "mini", "metal", "life", "vanish"]
 	if game.hearts <= 2:
 		pick.append_array(["life", "life"])
 	spawn_item(pick.pick_random(), top - Vector3(0, 0.1, 0), true)
@@ -278,7 +282,7 @@ func block_power() -> int:
 func on_hurt() -> bool:
 	if power in ["star", "metal", "vanish"]:
 		return true
-	if power in ["mushroom", "fire", "ice"]:
+	if power in ["mushroom", "fire", "ice", "bomb"]:
 		game.hud.say("OOF!", "The power-up saved you!", 1.2)
 		game.sfx("hurt")
 		lose()
@@ -308,8 +312,19 @@ func is_frozen(f: Foe) -> bool:
 
 ## ACTION with a flower: throw a fireball / ice ball (true = done, skip the normal move).
 func on_action(h: Hero) -> bool:
-	if power not in ["fire", "ice"] or h.action_t > 0:
+	if power not in ["fire", "ice", "bomb"] or h.action_t > 0:
 		return false
+	if power == "bomb":   # BOOM FLOWER: lob a bomb in an arc (two out at most); it blows up where it lands
+		if bombs_out() >= MAX_BOMBS:
+			return true
+		h.action_t = 0.3
+		var bf := Vector3(h.facing.x, 0, h.facing.z)
+		bf = Vector3.RIGHT if bf.length() < 0.1 else bf.normalized()
+		var bfrom := h.position + Vector3(0, h.height * 0.75, 0) + bf * 0.4
+		game.spawn_shot("pbomb", bfrom, bf * 7.5 + Vector3(0, 6.5, 0), h, 3)
+		game.sfx("swap", -4)
+		game.fx.burst(bfrom, Color("5aa8ff"), 5, 2.5, 2)
+		return true
 	if power == "fire":
 		if fireballs_out() >= MAX_FIREBALLS:
 			return true   # wait for one to burn out (still no long jump while holding fire)
@@ -332,6 +347,36 @@ func on_action(h: Hero) -> bool:
 		balls.append({"node": n, "vel": f * 9.0 + Vector3(0, 2, 0), "life": 2.0})
 		game.sfx("zap", -2)
 	return true
+
+
+const MAX_BOMBS := 2
+const BOMB_REACH := 2.6
+
+
+## BOOM FLOWER bombs still in the air.
+func bombs_out() -> int:
+	var n := 0
+	for sh in game.shots:
+		if sh.kind == "pbomb":
+			n += 1
+	return n
+
+
+## A BOOM FLOWER bomb goes off: every bad guy close by is hit (bosses too, a little), never you.
+func boom(at: Vector3) -> int:
+	var n := 0
+	for f in game.foes.duplicate():
+		if not is_instance_valid(f) or f.dying >= 0 or not f.alive:
+			continue
+		if (f.position + Vector3(0, f.height * 0.5, 0)).distance_to(at) < BOMB_REACH + f.hw:
+			f.hurt(2 if f.is_boss else 4, game)
+			n += 1
+	game.fx.burst(at, Color("5aa8ff"), 22, 6, 8)
+	game.fx.burst(at, Color.WHITE, 10, 3, 5)
+	game.fx.shake = maxf(game.fx.shake, 0.4)
+	game.sfx("stomp", -2)
+	game.hud.buzz(30)
+	return n
 
 
 ## FIRE FLOWER fireballs still bouncing about.
@@ -477,6 +522,8 @@ func _show(h: Hero) -> void:
 				game.fx.burst(h.position + Vector3(randf_range(-0.3, 0.3), h.height * 0.9, randf_range(-0.3, 0.3)), Color("ff9a3a"), 1, 0.8, 2.5, 0.4)
 		"ice":
 			tint = Color(0.55, 0.85, 1.0, 0.3)
+		"bomb":
+			tint = Color(0.3, 0.42, 1.0, 0.32)
 		"star":
 			tint = Color.from_hsv(fmod(t * 2.5, 1.0), 0.7, 1.0, 0.38)
 		"metal":   # bright shiny silver, with a glint now and then

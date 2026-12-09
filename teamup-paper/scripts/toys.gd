@@ -1079,6 +1079,12 @@ static func prop(kind: String, size: float) -> Node3D:
 		"shot_fire":
 			part(r, sph(0.2), Vector3(0, 0.27, 0), Color("ff7a2a"), Vector3.ONE, Vector3.ZERO, false, 1.6)
 			part(r, sph(0.12), Vector3(0, 0.27, 0.1), Color("ffe36a"), Vector3.ONE, Vector3.ZERO, false, 2.0)
+		"shot_bomb":   # a BOOM FLOWER bomb: blue-black ball, cap, fuse and a spark
+			part(r, sph(0.2), Vector3(0, 0.25, 0), Color("2e3f8a"))
+			part(r, sph(0.07), Vector3(-0.07, 0.33, 0.12), Color("9fc4ff"), Vector3.ONE, Vector3.ZERO, false)
+			part(r, cyl(0.06, 0.07, 0.06, 8), Vector3(0, 0.46, 0), Color("8a8e96"), Vector3.ONE, Vector3.ZERO, false)
+			part(r, cyl(0.015, 0.015, 0.1, 5), Vector3(0, 0.53, 0), Color("c49a6a"), Vector3.ONE, Vector3.ZERO, false)
+			part(r, sph(0.05), Vector3(0, 0.6, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false, 1.5)
 		"shot_rock":
 			part(r, sph(0.2), Vector3(0, 0.25, 0), Color("8a7a6a"), Vector3(1, 0.85, 1))
 			part(r, sph(0.08), Vector3(0.08, 0.32, 0.12), Color("b0a090"), Vector3.ONE, Vector3.ZERO, false)

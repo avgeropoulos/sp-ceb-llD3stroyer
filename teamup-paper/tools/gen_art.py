@@ -998,6 +998,17 @@ def new_shots():
     p.done("shot_sparkle", border=1.5)
 
 
+def shot_bomb():
+    """A BOOM FLOWER bomb."""
+    p = Pen(40, 40)
+    p.oval(20, 24, 12, 12, rgb("#2e3f8a"))
+    p.oval(15.5, 19.5, 3.2, 3.2, rgb("#9fc4ff"), ink=False)
+    p.rect(17, 9, 23, 13, rgb("#8a8e96"), r=1)
+    p.line([(20, 9), (22, 4)], rgb("#c49a6a"), 2)
+    p.oval(22.5, 3.5, 2.6, 2.6, rgb("#ffd23a"))
+    p.done("shot_bomb", border=1.5)
+
+
 def new_shots_2():
     """Shots of the 4 newest partners: goo ball, steel spike, punch, music note."""
     p = Pen(40, 40)
@@ -1208,7 +1219,7 @@ def star():
 def power_items():
     """Power-ups (pw_<kind>.png): flowers, mushrooms, the rainbow star, caps and the propeller."""
     W_ = rgb("#ffffff")
-    for kind, petal, mid in (("fire", "#ff5a3a", "#ffd23a"), ("ice", "#6ec8ff", "#e9f8ff")):
+    for kind, petal, mid in (("fire", "#ff5a3a", "#ffd23a"), ("ice", "#6ec8ff", "#e9f8ff"), ("bomb", "#2e3550", "#5aa8ff")):
         p = Pen(64, 64)
         p.limb(32, 40, 32, 60, 4, rgb("#3fae4a"))
         p.oval(24, 52, 8, 3.5, rgb("#4cc85a"))
@@ -1219,6 +1230,9 @@ def power_items():
         p.oval(32, 26, 8.5, 8.5, rgb(mid))
         p.oval(29, 26, 1.4, 2.6, rgb("#1e2a44"), ink=False)
         p.oval(35, 26, 1.4, 2.6, rgb("#1e2a44"), ink=False)
+        if kind == "bomb":   # BOOM FLOWER: a fuse and a spark on top
+            p.line([(32, 16), (34, 8)], rgb("#c49a6a"), 2.4)
+            p.oval(34.5, 6.5, 3.6, 3.6, rgb("#ffd23a"))
         p.done("pw_" + kind, border=2)
     for kind, cap, k in (("mushroom", "#e8413b", 1.0), ("mini", "#3f7fd9", 0.75), ("life", "#3fc06a", 1.0)):
         p = Pen(64, 64)
@@ -2208,7 +2222,7 @@ def main():
     krag_jr("kragjr_hurt", 0, hurt=True)
     bosses()
     # bits
-    shot_water(); shot_fire(); new_shots(); new_shots_2(); coin(); heart(); heart("heart_empty", "#5b4b63"); spark_shot(); arrow(); spikeball()
+    shot_water(); shot_fire(); new_shots(); new_shots_2(); shot_bomb(); coin(); heart(); heart("heart_empty", "#5b4b63"); spark_shot(); arrow(); spikeball()
     tree("tree_a"); tree("tree_b", "#3b9d52", "#62c76a"); tree("tree_c", "#7fbf3f", "#a7dc5c")
     bush(); flower("flower_pink", "#ff8fc0"); flower("flower_blue", "#7fb8ff"); flower("flower_white", "#ffffff")
     cloud(); flag(); dennis()
