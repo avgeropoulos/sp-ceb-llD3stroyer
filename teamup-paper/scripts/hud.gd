@@ -1701,7 +1701,7 @@ func _draw_slots() -> void:
 
 
 # ------------------------------------------------------------------ PICK YOUR PARTNER
-const PARTNER_COLS := 8      # PICK YOUR PARTNER: 2 rows of 8 cards
+const PARTNER_COLS := 9      # PICK YOUR PARTNER: 2 rows of 9 cards
 const PARTNER_GAP := 14.0
 
 
@@ -1721,7 +1721,7 @@ func partner_rect(i: int) -> Rect2:
 
 func go_rect() -> Rect2:
 	var c := _card_size()
-	return Rect2(size.x * 0.5 - 150, size.y * 0.17 + c.y * 2 + PARTNER_GAP + 58, 300, 70)
+	return Rect2(size.x * 0.5 - 190, size.y * 0.17 + c.y * 2 + PARTNER_GAP + 58, 380, 70)
 
 
 func _partner_tap(p: Vector2) -> void:

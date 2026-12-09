@@ -1152,6 +1152,18 @@ is laid after `CANNON_LOAD` s. Art: `art/rexkrag_*.png`. Test: `tests/dino_check
 * **LUCKY TICKET** (2 levels): one more FREE spin of the PRIZE WHEEL per visit, per level (`Workshop.free_spins`).
 * Tests: `workshop_check.gd`, `power_check.gd` (the bigger boom), `wheel_check.gd` (the free spins).
 
+## 2 new partners: BOOMLET and TWINKLE (18 in all)
+
+PICK YOUR PARTNER now has 2 rows of 9 (`Hud.PARTNER_COLS`).
+
+* **BOOMLET / BLASTO / KABOOMER** (BOMB, `"bomb"`): a friendly blue bomb. BOMB TOSS throws a bomb in an arc that
+  goes BOOM on every bad guy near where it lands (the BOOM FLOWER's `pbomb` shot; `Powers.boom(at, extra)` hits
+  harder as it evolves). SUPER: BIG BANG. It can MELT THE ICE in team powers.
+* **TWINKLE / COMETTA / GALAXIA** (STAR, `"star"`): a little star. STAR SHOT fires two quick stars side by side.
+  SUPER: STARFALL hits everyone near, and every bad guy it hits drops `STARFALL_COINS` coins. It can POWER THE DOOR.
+* 3D looks in `partner_looks.gd` (`_bomb`, `_star`), paper pictures by `tools/render_mons.gd` +
+  `tools/sticker_mons.py`. Test: `partner_check.gd` (every line, every stage, ACTION and SUPER).
+
 ## 4 more workshop pieces (24 in all: 3 full pages)
 
 * **BOWLING GLOVE** (2 levels): BOMB BOWLING's boom is 0.35 blocks wider a level (`Workshop.bowl_blast`).

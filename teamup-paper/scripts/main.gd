@@ -3202,6 +3202,13 @@ func _mon_attack(h: Hero, target: Foe) -> void:
 		"sound":   # a music note that waves through walls
 			spawn_shot("note", from, aim * 10.0, h, dmg)
 			sfx("coin", -10)
+		"bomb":   # a blue bomb in an arc: BOOM where it lands, on everyone near (stronger as it evolves)
+			spawn_shot("pbomb", from, Vector3(aim.x, 0, aim.z).normalized() * 7.5 + Vector3(0, 6.5, 0), h, 2 + dmg)
+			sfx("jump", -8)
+		"star":   # two quick stars side by side
+			for a in [-0.1, 0.1]:
+				spawn_shot("sparkle", from, aim.rotated(Vector3.UP, a) * 17.0, h, dmg)
+			sfx("coin", -6)
 		_:
 			spawn_shot("spark", from, aim * 13.0, h, dmg)
 			sfx("zap", -4)
@@ -3432,7 +3439,7 @@ func _thunderbolt() -> void:
 			for f in foes:
 				if is_instance_valid(f) and f.dying < 0 and f.position.distance_to(at) < 7.5:
 					f.hurt(power - (1 if f.is_boss else 0), self)
-		"rock", "ghost", "bird", "mind", "ice", "bug", "dragon", "fairy", "poison", "steel", "fight", "sound":
+		"rock", "ghost", "bird", "mind", "ice", "bug", "dragon", "fairy", "poison", "steel", "fight", "sound", "bomb", "star":
 			_new_super(m.line, at, power)
 		_:
 			sfx("thunder")
@@ -3448,10 +3455,12 @@ func _thunderbolt() -> void:
 	super_charge = 0   # bad guys beaten by the SUPER don't refill it
 
 
+const STARFALL_COINS := 2      # STARFALL (the star partner's SUPER): coins for every bad guy it hits
+
 ## The SUPERs of the newer partners (they reach all round, not just left and right).
 func _new_super(line: String, at: Vector3, power: int) -> void:
 	var reach := {"rock": 12.0, "ghost": 14.0, "bird": 9.0, "mind": 18.0, "ice": 12.0, "bug": 14.0, "dragon": 15.0, "fairy": 8.0,
-		"poison": 12.0, "steel": 13.0, "fight": 7.0, "sound": 16.0}[line] as float
+		"poison": 12.0, "steel": 13.0, "fight": 7.0, "sound": 16.0, "bomb": 9.0, "star": 16.0}[line] as float
 	match line:
 		"rock":
 			sfx("slam")
@@ -3496,6 +3505,19 @@ func _new_super(line: String, at: Vector3, power: int) -> void:
 			sfx("heart")
 			fx.ring(at, reach * 0.5)
 			fx.text(at + Vector3(0, 2.6, 0.4), "LA LA LAAA...", Color("ffb84a"), 70, 1.6)
+		"bomb":
+			sfx("boss_down")
+			fx.shake = 1.4
+			fx.ring(at, reach)
+			fx.burst(at + Vector3(0, 0.8, 0), Color("5aa8ff"), 40, 10, 8)
+			fx.burst(at + Vector3(0, 0.8, 0), Color.WHITE, 16, 6, 5)
+			fx.text(at + Vector3(0, 2.6, 0.4), "KA-BOOM!", Color("7fb8ff"), 88, 1.4)
+		"star":
+			sfx("star")
+			for i in 8:   # stars fall all around
+				var sp := at + Vector3(randf_range(-reach, reach) * 0.6, randf_range(3, 7), randf_range(-reach, reach) * 0.6)
+				fx.burst(sp, Color("ffe14a"), 5, 2, 14, 1.3)
+			fx.text(at + Vector3(0, 2.6, 0.4), "STARFALL!", Color("ffe14a"), 80, 1.4)
 		"fairy":
 			sfx("heart")
 			fx.ring(at, reach)
@@ -3530,7 +3552,15 @@ func _new_super(line: String, at: Vector3, power: int) -> void:
 					f.vel += Vector3(0, 7, 0)
 			"sound":
 				fx.text(f.position + Vector3(0, f.height + 0.6, 0), "Zzz", Color("cfe8ff"), 48, 1.6)
-		f.hurt(power + (1 if line == "fight" else 0) - (1 if f.is_boss else 0), self)
+			"bomb":
+				fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color("5aa8ff"), 14, 6)
+				if not f.is_boss:
+					f.vel += Vector3(0, 8, 0)
+			"star":   # a star lands on it, and it drops coins
+				fx.burst(f.position + Vector3(0, f.height + 0.4, 0), Color("ffe14a"), 12, 5, 12)
+				coins += STARFALL_COINS
+				fx.text(f.position + Vector3(0, f.height + 0.9, 0), "+%d" % STARFALL_COINS, Color("ffe14a"), 44, 0.9)
+		f.hurt(power + (1 if line in ["fight", "bomb"] else 0) - (1 if f.is_boss else 0), self)
 
 
 # ------------------------------------------------------------------ the friend who follows
@@ -3742,7 +3772,7 @@ func _update_shots(dt: float) -> void:
 			if gone or wall or (nxt.y - 0.3 < g and g > -50) or nxt.y < -4:
 				gone = true
 				if nxt.y >= -4:
-					powers.boom(center)
+					powers.boom(center, maxi(0, int(sh.dmg) - 3))
 			s.position = nxt
 			s.rotation.x += dt * 9
 		elif sh.kind == "boulder":   # STONE KRAG's rockfall: drops straight down and breaks on the floor
@@ -3839,7 +3869,7 @@ func _update_shots(dt: float) -> void:
 							fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color("bff4ff") if sh.kind == "ice" else Color("dfe8ff"), 8, 3)
 							continue
 						if sh.kind == "pbomb":   # BOOM! (the blast hurts it, and everything near it)
-							powers.boom(s.position)
+							powers.boom(s.position, maxi(0, int(sh.dmg) - 3))
 						else:
 							var hp_was: int = f.hp
 							f.hurt(_shot_damage(sh, f), self)

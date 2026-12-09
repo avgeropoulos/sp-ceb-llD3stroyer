@@ -375,13 +375,14 @@ func bombs_out() -> int:
 
 
 ## A BOOM FLOWER bomb goes off: every bad guy close by is hit (bosses too, a little), never you.
-func boom(at: Vector3) -> int:
+## (extra: BOOMLET's bombs hit harder as it evolves.)
+func boom(at: Vector3, extra := 0) -> int:
 	var n := 0
 	for f in game.foes.duplicate():
 		if not is_instance_valid(f) or f.dying >= 0 or not f.alive:
 			continue
 		if (f.position + Vector3(0, f.height * 0.5, 0)).distance_to(at) < BOMB_REACH * Workshop.boom_mult(game) + f.hw:
-			f.hurt(2 if f.is_boss else 4, game)
+			f.hurt((2 if f.is_boss else 4) + extra, game)
 			n += 1
 	var big := Workshop.boom_mult(game)   # (MEGA BOMBS: a bigger boom)
 	game.fx.burst(at, Color("5aa8ff"), int(22 * big), 6 * big, 8)

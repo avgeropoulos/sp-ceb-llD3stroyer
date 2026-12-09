@@ -148,6 +148,10 @@ static func build(b: Node3D, p: Dictionary, line: String, stage: int, mega := fa
 			_fight(b, p, stage)
 		"sound":
 			_sound(b, p, stage)
+		"bomb":
+			_bomb(b, p, stage)
+		"star":
+			_star(b, p, stage)
 	if mega:
 		_mega_extras(b, p, line)
 
@@ -846,6 +850,76 @@ static func _sound(b: Node3D, p: Dictionary, st: int) -> void:
 			pt(core, Toys.sph(0.06), Vector3(sx * 0.06, 0.08, 0.34), Color("e8413b"), Vector3(1.2, 0.8, 0.5))
 		eye_glow(p, head, 0.04, 0.04, 0.11, NOTE.lightened(0.3))
 		aura(p, b, 1.0, 0.5, Color("fff38a"), 5, 0.04)
+
+
+## BOOMLET / BLASTO / KABOOMER: a friendly round blue bomb with a fuse that glows; it grows a
+## wind-up key, then a gold band, a second fuse and sparks all round.
+static func _bomb(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color(["4f8ff0", "3f7fe8", "2f5fc8"][st])
+	var FEET := Color(["ffb02e", "ff9a2a", "ffd23a"][st])
+	var METAL_C := Color("c9ccd6")
+	var ib: Array = base(b, p, [1.0, 1.2, 1.4][st], 0.42)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	pt(core, Toys.sph(0.36), Vector3.ZERO, C)
+	pt(core, Toys.sph(0.13), Vector3(-0.14, 0.17, 0.24), C.lightened(0.45), Vector3(1.0, 1.0, 0.5), Vector3.ZERO, false)   # the shine
+	pt(core, Toys.cyl(0.1, 0.11, 0.1, 10), Vector3(0, 0.37, 0), METAL_C)   # the cap
+	for k in (2 if st == 2 else 1):   # the fuse(s), with a glowing spark
+		var fx0 := (k - 0.5) * 0.12 if st == 2 else 0.0
+		pt(core, Toys.cyl(0.02, 0.02, 0.18, 5), Vector3(fx0, 0.5, 0), Color("f4e3b0"), Vector3.ONE, Vector3(0, 0, -fx0 * 3.0))
+		gl(p, core, Toys.sph(0.055), Vector3(fx0 * 1.4, 0.61, 0), Color("ffb02e"), Vector3.ONE, Vector3.ZERO, 2.0)
+	if st >= 1:   # a wind-up key on the back
+		var key := Toys.piv(core, Vector3(0, 0.02, -0.38))
+		pt(key, Toys.cyl(0.03, 0.03, 0.14, 6), Vector3.ZERO, METAL_C, Vector3.ONE, Vector3(PI / 2, 0, 0))
+		for sx in [-1, 1]:
+			pt(key, Toys.cyl(0.07, 0.07, 0.03, 10), Vector3(sx * 0.07, 0, -0.08), Color("ffd23a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+	if st == 2:   # a gold band round the middle
+		pt(core, Toys.cyl(0.365, 0.365, 0.07, 20), Vector3(0, -0.06, 0), Color("ffd23a"))
+	quad_legs(p, inner, FEET, 0.085, 0.12, 0.15, 0.08)
+	for sx in [-1, 1]:   # little arms
+		var ap := Toys.piv(core, Vector3(sx * 0.35, -0.02, 0.04))
+		pt(ap, Toys.sph(0.075), Vector3(sx * 0.03, 0, 0), FEET, Vector3(1.2, 0.8, 0.8))
+	var tail := tail_at(p, core, Vector3(0, -0.1, -0.34))
+	pt(tail, Toys.sph(0.03), Vector3.ZERO, C)
+	var head := head_at(p, inner, Vector3(0, 0.5, 0.33))   # the face is on the front of the bomb
+	Toys.eyes(head, 0.02, 0.03, 0.1, 0.075, st == 2)
+	pt(head, Toys.sph(0.04), Vector3(0, -0.1, 0.02), Color("14142a"), Vector3(1.6, 0.6, 0.5), Vector3.ZERO, false)   # a smile
+	if st == 2:
+		eye_glow(p, head, 0.02, 0.04, 0.1, Color("ffd23a"))
+		aura(p, b, 0.9, 0.6, Color("ffb02e"), 6, 0.045)
+
+
+## TWINKLE / COMETTA / GALAXIA: a chubby little star with five points; it starts to float, grows
+## a comet tail of sparkles and ends up with a glowing ring like a planet's.
+static func _star(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color(["fff0a0", "ffe14a", "ffc83a"][st])
+	var TIP := Color(["ffe14a", "ffb84a", "ff8fd8"][st])
+	var ib: Array = base(b, p, [1.0, 1.18, 1.36][st], 0.46)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	p["floaty"] = st >= 1
+	pt(core, Toys.sph(0.3), Vector3.ZERO, C, Vector3(1.0, 1.0, 0.75))
+	for k in 5:   # the five points
+		var a := k * TAU / 5
+		pt(core, Toys.cyl(0.0, 0.15, 0.3, 6), Vector3(sin(a) * 0.34, cos(a) * 0.34, 0), TIP if k == 0 and st > 0 else C.darkened(0.04), Vector3(1.0, 1.0, 0.6), Vector3(0, 0, -a))
+	quad_legs(p, inner, C.darkened(0.08), 0.07, 0.12, 0.13, 0.06)
+	var tail := tail_at(p, core, Vector3(0, -0.05, -0.24))
+	for k in 1 + st * 2:   # a comet tail of sparkles
+		gl(p, tail, Toys.sph(0.05 - k * 0.006), Vector3(0, 0.03 * k, -0.08 - k * 0.09), TIP.lightened(0.2), Vector3.ONE, Vector3.ZERO, 1.6)
+	var head := head_at(p, inner, Vector3(0, 0.5, 0.24))   # the face is on the front of the star
+	Toys.eyes(head, 0.0, 0.0, 0.09, 0.06, st == 2)
+	pt(head, Toys.sph(0.035), Vector3(0, -0.09, 0.0), Color("e0408a"), Vector3(1.4, 0.8, 0.5), Vector3.ZERO, false)   # a little smile
+	for sx in [-1, 1]:
+		pt(head, Toys.sph(0.035), Vector3(sx * 0.15, -0.05, -0.02), Color("ff9ab0"), Vector3(1.3, 0.8, 0.4), Vector3.ZERO, false)
+	if st >= 1:
+		aura(p, b, 0.5, 0.55, Color("fff6c0"), 3 + st, 0.04)
+	if st == 2:   # a ring like a planet's, and glowing eyes
+		var ring := Toys.piv(core, Vector3.ZERO)
+		ring.rotation = Vector3(0.5, 0, 0.25)
+		for k in 14:
+			var a := k * TAU / 14
+			gl(p, ring, Toys.sph(0.035), Vector3(cos(a) * 0.52, 0, sin(a) * 0.52), Color("ff8fd8") if k % 2 == 0 else Color("8adfff"), Vector3.ONE, Vector3.ZERO, 1.5)
+		eye_glow(p, head, 0.0, 0.01, 0.09, Color("ff8fd8"))
 
 
 ## MEGA: gold armour, a crown of light, bigger and with a big aura (mega.gd turns it on).

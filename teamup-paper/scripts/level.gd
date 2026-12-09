@@ -2923,6 +2923,8 @@ var trampolines: Array = []    # [Vector3: the middle of each one, at ground hei
 func _circus_tent(o: Vector2i, i: int) -> bool:
 	if o.x < 9 or o.y < 9 or o.x > sx - 10 or o.y > sz - 10:
 		return false
+	if Rect2(arena.position - Vector2(9, 9), arena.size + Vector2(18, 18)).has_point(Vector2(o)):
+		return false   # not up against the castle (its gate, the painting on its wall)
 	var g := ground_at(o.x, o.y)
 	for dx in range(-5, 6):
 		for dz in range(-5, 6):
