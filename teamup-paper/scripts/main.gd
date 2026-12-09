@@ -3352,6 +3352,20 @@ func _mon_attack(h: Hero, target: Foe) -> void:
 				if tug.length() > 2.5:
 					target.position += tug.normalized() * ROBOT_TUG
 			sfx("zap", -5)
+		"clock":   # a tick shot: the bad guy it's aimed at is FROZEN in time for a moment
+			spawn_shot("sparkle", from, aim * 16.0, h, dmg)
+			if target and not target.is_boss and target.stuck_t <= 0:
+				target.stuck_t = CLOCK_FREEZE
+				target.time_stop = true
+				fx.text(target.position + Vector3(0, target.height + 0.8, 0), "TICK!", Color("9fe8ff"), 44, 0.7)
+			sfx("mine", -6)
+		"dino":   # a chomp: a short, hard bite (more damage the closer the bad guy is)
+			var near: bool = target != null and target.position.distance_to(h.position) < DINO_BITE
+			spawn_shot("rock", from, aim * 17.0, h, dmg + (DINO_EXTRA if near else 0))
+			if near:
+				fx.text(target.position + Vector3(0, target.height + 0.8, 0), "CHOMP!", Color("8fe07a"), 48, 0.7)
+				fx.burst(target.position + Vector3(0, target.height * 0.5, 0), Color("fdfdff"), 8, 5)
+			sfx("bonk", -4)
 		_:
 			spawn_shot("spark", from, aim * 13.0, h, dmg)
 			sfx("zap", -4)
@@ -3582,7 +3596,7 @@ func _thunderbolt() -> void:
 			for f in foes:
 				if is_instance_valid(f) and f.dying < 0 and f.position.distance_to(at) < 7.5:
 					f.hurt(power - (1 if f.is_boss else 0), self)
-		"rock", "ghost", "bird", "mind", "ice", "bug", "dragon", "fairy", "poison", "steel", "fight", "sound", "bomb", "star", "cactus", "kicker", "bee", "robot":
+		"rock", "ghost", "bird", "mind", "ice", "bug", "dragon", "fairy", "poison", "steel", "fight", "sound", "bomb", "star", "cactus", "kicker", "bee", "robot", "clock", "dino":
 			_new_super(m.line, at, power)
 		_:
 			sfx("thunder")
@@ -3601,12 +3615,15 @@ func _thunderbolt() -> void:
 const STARFALL_COINS := 2      # STARFALL (the star partner's SUPER): coins for every bad guy it hits
 
 const BEE_STICK := 2.0         # the bee partner's honey: a bad guy is stuck this long (its SUPER: twice that)
+const CLOCK_FREEZE := 1.5      # the clock partner's tick shot: a bad guy is frozen this long (its SUPER: 3 times that)
+const DINO_BITE := 5.0         # the dino partner's CHOMP bites DINO_EXTRA harder on a bad guy this close
+const DINO_EXTRA := 2
 const ROBOT_TUG := 1.5         # the robot partner's magnet bolt pulls a bad guy this far (its SUPER: all the way in)
 
 ## The SUPERs of the newer partners (they reach all round, not just left and right).
 func _new_super(line: String, at: Vector3, power: int) -> void:
 	var reach := {"rock": 12.0, "ghost": 14.0, "bird": 9.0, "mind": 18.0, "ice": 12.0, "bug": 14.0, "dragon": 15.0, "fairy": 8.0,
-		"poison": 12.0, "steel": 13.0, "fight": 7.0, "sound": 16.0, "bomb": 9.0, "star": 16.0, "cactus": 13.0, "kicker": 11.0, "bee": 12.0, "robot": 13.0}[line] as float
+		"poison": 12.0, "steel": 13.0, "fight": 7.0, "sound": 16.0, "bomb": 9.0, "star": 16.0, "cactus": 13.0, "kicker": 11.0, "bee": 12.0, "robot": 13.0, "clock": 14.0, "dino": 10.0}[line] as float
 	match line:
 		"rock":
 			sfx("slam")
@@ -3684,6 +3701,20 @@ func _new_super(line: String, at: Vector3, power: int) -> void:
 			fx.ring(at, reach)
 			fx.ring(at, reach * 0.4)
 			fx.text(at + Vector3(0, 2.6, 0.4), "MEGA MAGNET!", Color("7fd4ff"), 80, 1.4)
+		"clock":
+			sfx("item")
+			fx.ring(at, reach)
+			fx.ring(at, reach * 0.66)
+			fx.ring(at, reach * 0.33)
+			fx.text(at + Vector3(0, 2.6, 0.4), "TIME STOP!", Color("9fe8ff"), 80, 1.4)
+		"dino":
+			sfx("slam")
+			fx.shake = 1.0
+			fx.ring(at, reach)
+			for i in 10:   # rocks jump out of the ground
+				var a := i * TAU / 10
+				fx.burst(at + Vector3(cos(a) * reach * 0.6, 0.2, sin(a) * reach * 0.6), Color("b08a60"), 5, 7, 3, 0.8)
+			fx.text(at + Vector3(0, 2.6, 0.4), "DINO STOMP!", Color("8fe07a"), 80, 1.4)
 		"kicker":
 			sfx("boss_hit")
 			fx.shake = 0.9
@@ -3734,6 +3765,15 @@ func _new_super(line: String, at: Vector3, power: int) -> void:
 				fx.burst(f.position + Vector3(0, 0.3, 0), Color("ffc21e"), 10, 4, 8)
 				if not f.is_boss:
 					f.stuck_t = BEE_STICK * 2.0
+			"clock":   # everybody's frozen in time
+				fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color("9fe8ff"), 10, 4)
+				if not f.is_boss:
+					f.stuck_t = CLOCK_FREEZE * 3.0
+					f.time_stop = true
+			"dino":   # thrown up in the air
+				fx.burst(f.position + Vector3(0, 0.3, 0), Color("b08a60"), 12, 6)
+				if not f.is_boss:
+					f.vel += Vector3(0, 10, 0)
 			"robot":   # dragged right in to the middle
 				fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color("7fd4ff"), 12, 6)
 				if not f.is_boss:

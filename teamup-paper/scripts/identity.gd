@@ -33,7 +33,8 @@ const FACTS := {"grumbler": "Grumbles at breakfast. And lunch. And naps.", "buzz
 	"fight": "Does 100 push-ups before breakfast.", "sound": "Hums in its sleep. Loudly.",
 	"bomb": "Only goes BOOM when it means to. Mostly.", "star": "Fell out of the sky and liked it here.",
 	"cactus": "Loves hugs. Nobody else does.", "kicker": "Has never once used its hands.",
-	"bee": "Hums the same song all day. Nobody knows which.", "robot": "Runs on batteries and biscuits."}
+	"bee": "Hums the same song all day. Nobody knows which.", "robot": "Runs on batteries and biscuits.",
+	"clock": "Is never late. Wakes everybody up to prove it.", "dino": "Thinks it is very scary. It is very cute."}
 ## HOME LEVEL thresholds (home XP) and what each new level adds to the TEAM PLAZA.
 const HOME_XP := [0, 15, 40, 80, 130, 200, 300, 450]
 const UNLOCKS := ["", "QUEST BOARD", "TEAM STATUE", "FOUNTAIN", "TEAM HQ", "RAINBOW ARCH", "CRYSTAL TREE", "GOLDEN FLAGS"]

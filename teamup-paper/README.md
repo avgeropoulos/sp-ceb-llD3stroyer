@@ -1173,6 +1173,15 @@ PICK YOUR PARTNER now has 2 rows of 9 (`Hud.PARTNER_COLS`).
 * **PET SNACKS** (2 levels): pets find coins and gems 25% faster a level (`pet_wait`).
 * Test: `workshop_check.gd`.
 
+## 2 more partners (24 lines): TICKLET the alarm clock and DINOBIT the dinosaur
+
+* `clock`: **TICKLET / TOCKLE / CHRONOX**. TICK SHOT = a shot, and the bad guy it's aimed at is frozen in time for
+  `CLOCK_FREEZE` s (`stuck_t` + `time_stop`); SUPER **TIME STOP** (reach 14, everybody frozen 3 times as long).
+  Looks: `PartnerLooks._clock`.
+* `dino`: **DINOBIT / RAPTORO / TYRANTO**. CHOMP = a hard shot that does `DINO_EXTRA` more to a bad guy within
+  `DINO_BITE`; SUPER **DINO STOMP** (reach 10, throws everybody up in the air). Looks: `PartnerLooks._dino`.
+* PICK YOUR PARTNER is 2 rows of 12 now (`Hud.PARTNER_COLS`).
+
 ## 2 more partners (22 lines): BUZZLET the bee and BEEPO the magnet robot
 
 * `bee`: **BUZZLET / BUMBLOW / QUEENBUZZ**. HONEY BLOB = a shot, and the bad guy it's aimed at is STUCK for

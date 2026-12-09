@@ -160,6 +160,10 @@ static func build(b: Node3D, p: Dictionary, line: String, stage: int, mega := fa
 			_bee(b, p, stage)
 		"robot":
 			_robot(b, p, stage)
+		"clock":
+			_clock(b, p, stage)
+		"dino":
+			_dino(b, p, stage)
 	if mega:
 		_mega_extras(b, p, line)
 
@@ -1014,6 +1018,71 @@ static func _bee(b: Node3D, p: Dictionary, st: int) -> void:
 
 ## BEEPO / WHIRRO / GIGABEEP: a boxy little robot with a blue visor and an antenna; it gets a
 ## horseshoe magnet on its head, then magnet hands, gold trim and a blue glow.
+static func _clock(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color(["ff6a5a", "5ab8ff", "b48bff"][st])
+	var G := Color("ffc21e")
+	var BK := Color("2b2b3a")
+	var ib: Array = base(b, p, [1.0, 1.2, 1.4][st], 0.44)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	pt(core, Toys.cyl(0.34, 0.34, 0.3, 18), Vector3.ZERO, C, Vector3.ONE, Vector3(PI / 2, 0, 0))   # a round clock for a body
+	pt(core, Toys.cyl(0.27, 0.27, 0.32, 18), Vector3.ZERO, Color("fdfdff"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+	pt(core, Toys.box(Vector3(0.03, 0.2, 0.02)), Vector3(0, 0.08, 0.17), BK, Vector3.ONE, Vector3.ZERO, false)   # the hands
+	pt(core, Toys.box(Vector3(0.14, 0.03, 0.02)), Vector3(0.06, -0.01, 0.17), BK, Vector3.ONE, Vector3.ZERO, false)
+	if st >= 1:   # hour dots round the face
+		for k in 4:
+			var a := k * TAU / 4
+			pt(core, Toys.sph(0.022), Vector3(sin(a) * 0.22, cos(a) * 0.22, 0.165), G, Vector3.ONE, Vector3.ZERO, false)
+	quad_legs(p, inner, BK, 0.05, 0.16, 0.16, 0.1)
+	var tail := tail_at(p, core, Vector3(0, 0.0, -0.16))   # a wind-up key
+	pt(tail, Toys.cyl(0.02, 0.02, 0.14, 5), Vector3(0, 0, -0.06), G, Vector3.ONE, Vector3(PI / 2, 0, 0))
+	pt(tail, Toys.box(Vector3(0.16, 0.1, 0.03)), Vector3(0, 0, -0.14), G)
+	var head := head_at(p, inner, Vector3(0, 0.84, 0.1))
+	pt(head, Toys.sph(0.2), Vector3.ZERO, C)
+	Toys.eyes(head, 0.03, 0.16, 0.09, 0.065, st == 2)
+	pt(head, Toys.sph(0.035), Vector3(0, -0.07, 0.18), BK, Vector3(1.5, 0.6, 0.5), Vector3.ZERO, false)   # a smile
+	for sx in [-1, 1]:   # two alarm bells
+		pt(head, Toys.sph(0.1 + st * 0.012), Vector3(sx * 0.13, 0.2, 0), G, Vector3(1, 0.75, 1))
+	pt(head, Toys.cyl(0.012, 0.012, 0.14, 4), Vector3(0, 0.27, 0), BK, Vector3.ONE, Vector3.ZERO, false)   # the hammer
+	pt(head, Toys.sph(0.035), Vector3(0, 0.35, 0), BK)
+	if st == 2:   # CHRONOX: a little hourglass floats round it, and its eyes glow
+		p["glow"].append(pt(head, Toys.sph(0.05), Vector3(0, 0.46, 0), Color("9fe8ff"), Vector3.ONE, Vector3.ZERO, false, 1.5))
+		p["glow"].back().set_meta("base", Vector3.ONE)
+		eye_glow(p, head, 0.03, 0.17, 0.09, Color("9fe8ff"))
+
+
+static func _dino(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color(["7fd86a", "5fc45a", "3fa648"][st])
+	var BL := Color("f6ecc0")
+	var SP := Color(["ffb84a", "ff8a3a", "e8413b"][st])
+	var ib: Array = base(b, p, [1.0, 1.22, 1.45][st], 0.44)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	pt(core, Toys.sph(0.3), Vector3.ZERO, C, Vector3(0.95, 1.0, 1.2))
+	pt(core, Toys.sph(0.24), Vector3(0, -0.07, 0.08), BL, Vector3(0.85, 0.85, 1.0), Vector3.ZERO, false)   # a pale tummy
+	for k in 3 + st:   # plates down its back
+		var z := 0.16 - k * 0.13
+		pt(core, Toys.cyl(0.0, 0.06, 0.13, 4), Vector3(0, 0.3 - absf(z) * 0.25, z), SP)
+	quad_legs(p, inner, C.darkened(0.18), 0.075, 0.18, 0.16, 0.14, BL)
+	var tail := tail_at(p, core, Vector3(0, -0.04, -0.3))   # a thick tail that tapers
+	pt(tail, Toys.cyl(0.03, 0.13, 0.36, 8), Vector3(0, 0.02, -0.16), C, Vector3.ONE, Vector3(-PI / 2 - 0.2, 0, 0))
+	var head := head_at(p, inner, Vector3(0, 0.6, 0.36))
+	pt(head, Toys.sph(0.21), Vector3.ZERO, C)
+	pt(head, Toys.box(Vector3(0.26, 0.15, 0.22)), Vector3(0, -0.05, 0.19), C)   # a big snout
+	pt(head, Toys.box(Vector3(0.24, 0.04, 0.2)), Vector3(0, -0.14, 0.18), BL, Vector3.ONE, Vector3.ZERO, false)
+	for sx in [-1, 1]:
+		pt(head, Toys.sph(0.018), Vector3(sx * 0.07, 0.0, 0.31), Color("2b2b3a"), Vector3.ONE, Vector3.ZERO, false)   # nostrils
+		for k in 1 + st:   # little white teeth
+			pt(head, Toys.cyl(0.0, 0.02, 0.05, 4), Vector3(sx * 0.09, -0.15, 0.26 - k * 0.07), Color("fdfdff"), Vector3.ONE, Vector3(PI, 0, 0), false)
+	Toys.eyes(head, 0.07, 0.13, 0.1, 0.06, st == 2)
+	if st >= 1:   # a little horn on its nose
+		pt(head, Toys.cyl(0.0, 0.035, 0.1, 5), Vector3(0, 0.06, 0.27), SP)
+	if st == 2:   # TYRANTO: two more horns, and fierce glowing eyes
+		for sx in [-1, 1]:
+			pt(head, Toys.cyl(0.0, 0.04, 0.14, 5), Vector3(sx * 0.12, 0.2, -0.02), SP, Vector3.ONE, Vector3(-0.3, 0, -sx * 0.3))
+		eye_glow(p, head, 0.07, 0.14, 0.1, Color("ffd23a"))
+
+
 static func _robot(b: Node3D, p: Dictionary, st: int) -> void:
 	var C := Color(["dfe6f0", "c4cede", "aab6cc"][st])
 	var AC := Color(["7fd4ff", "5ab8ff", "ffd23a"][st])
