@@ -41,6 +41,7 @@ var garden_sel := 0
 var garden_msg := ""
 var garden_msg_t := 0.0
 var bunny: Bunny              # NIBBLES THE GOLDEN BUNNY at home (bunny.gd)
+var pet: HomePet               # PIP THE BABY DINO at home, once REX KRAG is beaten (pet.gd)
 var home_cannon: CoursePlay    # the HOME CANNON: shoot yourself across your home (course.gd)
 var race: Race                # ZIPPY THE SPEEDY TURTLE at home (race.gd)
 var shield_left := 0          # BUBBLE SHIELD: hits the bubble still takes in this world
@@ -432,6 +433,10 @@ func enter_home() -> void:
 	treasure = Treasure.new()
 	level.add_child(treasure)
 	treasure.setup(self, level)
+	if HomePet.has(self):
+		pet = HomePet.new()
+		level.add_child(pet)
+		pet.setup(self, level)
 	home_cannon = CoursePlay.new()
 	level.add_child(home_cannon)
 	home_cannon.setup_home(self, level, CoursePlay.home_spot(level), level.summit, CoursePlay.HOME_REACH)
@@ -864,6 +869,8 @@ func _step_home(dt: float) -> void:
 		bunny.step(dt)
 	if race and is_instance_valid(race) and not attacked:
 		race.step(dt)
+	if pet and is_instance_valid(pet) and not attacked:
+		pet.step(dt)
 	if home_cannon and is_instance_valid(home_cannon) and not attacked and not (race and race.racing()):
 		home_cannon.step(dt)
 	if treasure and is_instance_valid(treasure) and not attacked and not (race and race.racing()):

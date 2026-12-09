@@ -945,16 +945,8 @@ func _make_eggs() -> void:
 		tip.position.y = 2.3
 		n.add_child(tip)
 		lamps.append({"pos": p, "node": n, "barrel": null, "egg": egg, "tip": tip, "on": 0.0})
-	ball = Node3D.new()   # the BABY DINO
+	ball = Toys.baby_dino()
 	level.add_child(ball)
-	var G := Color("5fbf4a")
-	Toys.part(ball, Toys.sph(0.3), Vector3(0, 0.34, 0), G, Vector3(1, 0.9, 1.25))
-	Toys.part(ball, Toys.sph(0.22), Vector3(0, 0.62, 0.3), G)
-	Toys.part(ball, Toys.cyl(0.0, 0.14, 0.45, 8), Vector3(0, 0.34, -0.48), G, Vector3.ONE, Vector3(-PI / 2, 0, 0))
-	for s in [-1, 1]:
-		Toys.part(ball, Toys.sph(0.045), Vector3(s * 0.1, 0.68, 0.47), Color("1e2a44"), Vector3.ONE, Vector3.ZERO, false)
-		Toys.part(ball, Toys.cyl(0.06, 0.07, 0.2, 6), Vector3(s * 0.14, 0.1, 0.02), G.darkened(0.15))
-	Toys.part(ball, Toys.box(Vector3(0.2, 0.05, 0.04)), Vector3(0, 0.54, 0.5), Color.WHITE, Vector3.ONE, Vector3.ZERO, false)
 	ball.visible = false
 
 

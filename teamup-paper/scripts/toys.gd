@@ -116,6 +116,19 @@ static func part(parent: Node3D, mesh: Mesh, pos: Vector3, c: Color, scl := Vect
 	return mi
 
 
+## A BABY DINO (REX KRAG's eggs hatch them; PIP the pet at home is one too).
+static func baby_dino(G := Color("5fbf4a")) -> Node3D:
+	var n := Node3D.new()
+	part(n, sph(0.3), Vector3(0, 0.34, 0), G, Vector3(1, 0.9, 1.25))
+	part(n, sph(0.22), Vector3(0, 0.62, 0.3), G)
+	part(n, cyl(0.0, 0.14, 0.45, 8), Vector3(0, 0.34, -0.48), G, Vector3.ONE, Vector3(-PI / 2, 0, 0))
+	for s in [-1, 1]:
+		part(n, sph(0.045), Vector3(s * 0.1, 0.68, 0.47), Color("1e2a44"), Vector3.ONE, Vector3.ZERO, false)
+		part(n, cyl(0.06, 0.07, 0.2, 6), Vector3(s * 0.14, 0.1, 0.02), G.darkened(0.15))
+	part(n, box(Vector3(0.2, 0.05, 0.04)), Vector3(0, 0.54, 0.5), Color.WHITE, Vector3.ONE, Vector3.ZERO, false)
+	return n
+
+
 static func piv(parent: Node3D, pos: Vector3) -> Node3D:
 	var n := Node3D.new()
 	n.position = pos

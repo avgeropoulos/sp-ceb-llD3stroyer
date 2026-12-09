@@ -1124,6 +1124,14 @@ DINO EGGS on nests (`_make_eggs`, the cannons' spots and code: `_captain_look`).
 runs to him (`EGG_RUN` s) and bites his tail: he's hurt and dizzy (`CANNON_STUN` s, hits count double). A new egg
 is laid after `CANNON_LOAD` s. Art: `art/rexkrag_*.png`. Test: `tests/dino_check.gd`.
 
+## PIP THE BABY DINO (a pet at home, `scripts/pet.gd`)
+
+Beat REX KRAG once (`HomePet.has`: `cleared_w.dino`) and a baby dino lives at your home (`game.pet`, made in
+`enter_home`). He follows whoever you steer in little hops (`FOLLOW`, `SPEED`), pops up beside you when you're far
+away (`FAR`: after the cannon or a flight), says "PIP loves you!" when you come close (`PET`, every `PET_EVERY` s)
+and digs up a coin every `DIG_EVERY` s while he sits near you. The model is `Toys.baby_dino` (the same one REX
+KRAG's eggs hatch). Test: `tests/pet_check.gd`.
+
 ### Less memory, fewer triangles
 
 * In the 3D TOYS look a character's pictures aren't shown, so `Actor.reskin` loads only the first one
