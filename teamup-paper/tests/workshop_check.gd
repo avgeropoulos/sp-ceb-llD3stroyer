@@ -100,7 +100,7 @@ func _process(_dt: float) -> bool:
 				g.robot_t = 0.0
 				# MORE: the second page of cards
 				check(Workshop.pages() == 3 and Workshop.page(g) == 0, "three pages of gear")
-				check(Workshop.ITEMS.size() == 17, "17 pieces of gear")
+				check(Workshop.ITEMS.size() == 20, "20 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -213,6 +213,15 @@ func _process(_dt: float) -> bool:
 			var w0: int = Treasure.waiting(g)
 			g.gear = {"map": 2}
 			check(Treasure.waiting(g) == w0 + 2 * Treasure.MAP_MORE, "the TREASURE MAP buries more treasure (%d -> %d)" % [w0, Treasure.waiting(g)])
+			g.gear = {}
+			# the three AMETHYST pieces
+			check(Workshop.boom_mult(g) == 1.0 and Workshop.time_mult(g) == 1.0 and Workshop.free_spins(g) == 0, "no gear: nothing changes")
+			g.gear = {"bigbomb": 2, "clock": 2, "ticket": 2}
+			check(Workshop.boom_mult(g) > 1.6 and Workshop.time_mult(g) == 1.5 and Workshop.free_spins(g) == 2, "MEGA BOMBS, STAR CLOCK and LUCKY TICKET")
+			if g.powers != null:
+				g.powers.give("star")
+				check(absf(g.powers.power_t - Powers.TIME["star"] * 1.5) < 0.01, "STAR CLOCK: the SUPER STAR lasts half as long again (%.1f s)" % g.powers.power_t)
+				g.powers.power_t = 0.01
 			g.gear = {}
 			step = 9
 		9:

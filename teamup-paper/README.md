@@ -1144,6 +1144,14 @@ is laid after `CANNON_LOAD` s. Art: `art/rexkrag_*.png`. Test: `tests/dino_check
 * It turns 4 times and slows down until the winning slice is under the pointer. Step `REARM` blocks away to spin again.
 * Test: `tests/wheel_check.gd`.
 
+## 3 more workshop pieces, made with AMETHYST (20 in all)
+
+* **MEGA BOMBS** (2 levels): BOOM FLOWER bombs blow up in a bigger circle (`Workshop.boom_mult`, +35% a level).
+* **STAR CLOCK** (2 levels): power-ups with a timer (SUPER STAR, WING CAP, METAL CAP, BLUE CAP, MINI, PROPELLER)
+  last 25% longer a level (`Workshop.time_mult`; the HUD ring uses the longer time too).
+* **LUCKY TICKET** (2 levels): one more FREE spin of the PRIZE WHEEL per visit, per level (`Workshop.free_spins`).
+* Tests: `workshop_check.gd`, `power_check.gd` (the bigger boom), `wheel_check.gd` (the free spins).
+
 ## PIP THE BABY DINO (a pet at home, `scripts/pet.gd`)
 
 Beat REX KRAG once (`HomePet.has`: `cleared_w.dino`) and a baby dino lives at your home (`game.pet`, made in

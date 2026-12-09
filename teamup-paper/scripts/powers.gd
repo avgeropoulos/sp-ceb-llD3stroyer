@@ -248,7 +248,7 @@ func give(kind: String) -> void:
 		return
 	_clear_look()
 	power = kind
-	power_t = TIME.get(kind, 0.0)
+	power_t = TIME.get(kind, 0.0) * Workshop.time_mult(game)
 	prop_ready = true
 	game.hud.say(NAMES[kind] + "!", HINTS[kind], 2.0)
 	if kind == "star" and game.music:
@@ -380,11 +380,12 @@ func boom(at: Vector3) -> int:
 	for f in game.foes.duplicate():
 		if not is_instance_valid(f) or f.dying >= 0 or not f.alive:
 			continue
-		if (f.position + Vector3(0, f.height * 0.5, 0)).distance_to(at) < BOMB_REACH + f.hw:
+		if (f.position + Vector3(0, f.height * 0.5, 0)).distance_to(at) < BOMB_REACH * Workshop.boom_mult(game) + f.hw:
 			f.hurt(2 if f.is_boss else 4, game)
 			n += 1
-	game.fx.burst(at, Color("5aa8ff"), 22, 6, 8)
-	game.fx.burst(at, Color.WHITE, 10, 3, 5)
+	var big := Workshop.boom_mult(game)   # (MEGA BOMBS: a bigger boom)
+	game.fx.burst(at, Color("5aa8ff"), int(22 * big), 6 * big, 8)
+	game.fx.burst(at, Color.WHITE, 10, 3 * big, 5)
 	game.fx.shake = maxf(game.fx.shake, 0.4)
 	game.sfx("stomp", -2)
 	game.hud.buzz(30)
@@ -710,7 +711,7 @@ func draw_hud(hud) -> void:
 	var col: Color = COLORS[power]
 	hud.draw_circle(c, 34, Color(0.08, 0.1, 0.2, 0.7))
 	if TIME.has(power):
-		var f := clampf(power_t / TIME[power], 0, 1)
+		var f := clampf(power_t / (TIME[power] * Workshop.time_mult(game)), 0, 1)
 		hud.draw_arc(c, 30, -PI / 2, -PI / 2 + TAU * f, 40, col, 7, true)
 	else:
 		hud.draw_arc(c, 30, 0, TAU, 40, col, 4, true)

@@ -111,6 +111,16 @@ func _process(_dt: float) -> bool:
 				w.spin(7)
 				run(w, int(PrizeWheel.SPIN_TIME * 60) + 3)
 				check(g.coins == c0 - PrizeWheel.COST + 100 and int(g.ores.diamond) == d0 + 1, "JACKPOT: 100 coins and a diamond")
+				# LUCKY TICKET (workshop): more free spins per visit
+				g.gear["ticket"] = 2
+				var w2 := PrizeWheel.new()
+				lv.add_child(w2)
+				w2.setup(g, lv)
+				check(w2.free_left == 3 and w.free_left == 0, "the LUCKY TICKET gives 2 more free spins a visit")
+				g.coins = 0
+				check(w2.spin(0) and g.coins == 0 and w2.free_left == 2, "... and they cost nothing")
+				w2.queue_free()
+				g.gear.erase("ticket")
 				# no coins: no spin
 				g.coins = PrizeWheel.COST - 1
 				check(not w.spin() and not w.spinning and g.coins == PrizeWheel.COST - 1, "no coins, no spin")

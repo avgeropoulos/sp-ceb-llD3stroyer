@@ -1,7 +1,7 @@
 class_name PrizeWheel
 extends Node3D
 ## The PRIZE WHEEL at home: walk up to it and it spins (the first spin of every visit is
-## FREE, after that a spin costs COST coins). Where it stops is your prize: coins, gems, all
+## FREE, more with the LUCKY TICKET from the workshop; after that a spin costs COST coins). Where it stops is your prize: coins, gems, all
 ## your hearts back, or the JACKPOT. Step away and come back to spin again.
 
 const COST := 5
@@ -25,7 +25,7 @@ var level: Level
 var pos := Vector3.ZERO
 var disc: Node3D
 var tip: Label3D
-var free := true               # the first spin of a visit costs nothing
+var free_left := 1             # free spins left this visit (LUCKY TICKET: more)
 var armed := true
 var spinning := false
 var spin_t := 0.0
@@ -64,6 +64,7 @@ func setup(g, lv: Level) -> void:
 	game = g
 	level = lv
 	rng.randomize()
+	free_left = 1 + Workshop.free_spins(g)
 	pos = spot(lv)
 	position = pos
 	var P := Toys
@@ -103,8 +104,8 @@ static func slice_angle(i: int) -> float:
 func _label() -> void:
 	if spinning:
 		tip.text = "ROUND AND ROUND..."
-	elif free:
-		tip.text = "PRIZE WHEEL\nFREE SPIN! Walk up!"
+	elif free_left > 0:
+		tip.text = "PRIZE WHEEL\nFREE SPIN! Walk up!" if free_left == 1 else "PRIZE WHEEL\n%d FREE SPINS! Walk up!" % free_left
 	else:
 		tip.text = "PRIZE WHEEL\n%d coins a spin" % COST
 
@@ -126,13 +127,14 @@ func pick_slice() -> int:
 func spin(pick := -1) -> bool:
 	if spinning:
 		return false
-	if not free and game.coins < COST:
+	if free_left <= 0 and game.coins < COST:
 		game.fx.text(pos + Vector3(0, 3.9, 0), "You need %d coins!" % COST, Color("ff8a8a"), 48, 1.2)
 		game.sfx("bonk", -6)
 		return false
-	if not free:
+	if free_left > 0:
+		free_left -= 1
+	else:
 		game.coins -= COST
-	free = false
 	last = pick if pick >= 0 else pick_slice()
 	spinning = true
 	spin_t = 0.0

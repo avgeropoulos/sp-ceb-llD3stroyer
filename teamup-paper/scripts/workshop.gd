@@ -15,6 +15,9 @@ class_name Workshop
 ##   ORE FINDER       every 4th (level 2: every 2nd) ore you dig comes with a bonus one
 ##   PARTNER TREATS   your partner gets more XP
 ##   TREASURE MAP     3 more buried treasures at home per level (treasure.gd)
+##   MEGA BOMBS       BOOM FLOWER bombs blow up in a bigger circle
+##   STAR CLOCK       power-ups with a timer (SUPER STAR, WING CAP, METAL CAP...) last longer
+##   LUCKY TICKET     one more FREE spin of the PRIZE WHEEL per visit, per level (wheel.gd)
 ##
 ## The building stands on `Level.WORKSHOP_SPOT` (east of the plot, south of the ARCADE); its
 ## blocks are locked. Walk in through the door to open the menu (state "workshop").
@@ -55,6 +58,12 @@ const ITEMS := [
 		"levels": [{"gold": 6, "emerald": 4}, {"diamond": 5, "emerald": 6, "ruby": 6}]},
 	{"id": "map", "name": "TREASURE MAP", "what": "3 more buried treasures at home", "color": "b06ae8",
 		"levels": [{"gold": 6, "amethyst": 4}, {"diamond": 4, "amethyst": 8}, {"emerald": 6, "ruby": 6, "amethyst": 12}]},
+	{"id": "bigbomb", "name": "MEGA BOMBS", "what": "BOOM FLOWER: bigger booms", "color": "5a7fff",
+		"levels": [{"iron": 10, "amethyst": 4}, {"gold": 8, "ruby": 5, "amethyst": 8}]},
+	{"id": "clock", "name": "STAR CLOCK", "what": "Power-ups last longer", "color": "ffd23a",
+		"levels": [{"gold": 8, "amethyst": 5}, {"diamond": 5, "emerald": 5, "amethyst": 10}]},
+	{"id": "ticket", "name": "LUCKY TICKET", "what": "+1 free PRIZE WHEEL spin", "color": "ff6fa8",
+		"levels": [{"gold": 5, "amethyst": 3}, {"diamond": 3, "ruby": 4, "amethyst": 7}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -143,6 +152,21 @@ static func speed_mult(game) -> float:
 
 static func super_mult(game) -> float:
 	return 1.0 + 0.4 * level(game, "battery")
+
+
+## MEGA BOMBS: how much wider a BOOM FLOWER bomb's blast is.
+static func boom_mult(game) -> float:
+	return 1.0 + 0.35 * level(game, "bigbomb")
+
+
+## STAR CLOCK: how much longer timed power-ups last.
+static func time_mult(game) -> float:
+	return 1.0 + 0.25 * level(game, "clock")
+
+
+## LUCKY TICKET: extra free spins of the PRIZE WHEEL per visit.
+static func free_spins(game) -> int:
+	return level(game, "ticket")
 
 
 static func more_bombs(game) -> int:

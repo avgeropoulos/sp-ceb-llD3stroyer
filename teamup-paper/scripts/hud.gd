@@ -1260,6 +1260,9 @@ func island_button_rect(i: int, n: int) -> Rect2:
 	var room := size.x - 560.0
 	var per := maxi(1, int((room + 10.0) / 120.0))
 	var rows := 1 if n <= per else 2
+	var cap := maxi(1, int((size.x - 30.0) / 110.0))   # how many 100-wide buttons fit across the screen
+	if rows == 2 and n > cap * 2:   # lots of worlds: a third (fourth...) row, never off the screen
+		rows = int(ceil(float(n) / cap))
 	var in_row := int(ceil(float(n) / rows))
 	var w := clampf((room + 10.0) / in_row - 10.0, 100.0, 190.0)
 	var row := i / in_row
@@ -1268,7 +1271,7 @@ func island_button_rect(i: int, n: int) -> Rect2:
 	var total := count * (w + 10.0) - 10.0
 	var x0 := (size.x - total) * 0.5
 	var h := 64.0 if rows == 1 else 52.0
-	var y := size.y - 86.0 if rows == 1 else size.y - 132.0 + row * 62.0
+	var y := size.y - 86.0 if rows == 1 else size.y - 132.0 + (row - (rows - 2)) * 62.0
 	return Rect2(x0 + col * (w + 10.0), y, w, h)
 
 

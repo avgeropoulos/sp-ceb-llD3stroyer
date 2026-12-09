@@ -292,6 +292,13 @@ func _process(_dt: float) -> bool:
 		check(not is_instance_valid(near2) or near2.dying >= 0 or near2.hp < near2.max_hp, "and the one next to it")
 		check(is_instance_valid(far) and far.hp == hp_far, "one far away is fine")
 		check(g.hearts == hearts2, "your own bombs never hurt you")
+		# MEGA BOMBS (workshop): the boom reaches farther
+		if is_instance_valid(far) and far.dying < 0:
+			var edge: Vector3 = far.position + Vector3(Powers.BOMB_REACH + far.hw + 0.7, far.height * 0.5, 0)
+			check(p.boom(edge) == 0 and far.hp == hp_far, "a boom just out of reach misses")
+			g.gear["bigbomb"] = 2
+			check(p.boom(edge) >= 1 and (far.hp < hp_far or far.dying >= 0), "MEGA BOMBS: the same boom now reaches")
+			g.gear.erase("bigbomb")
 		g.hurt_t = 0
 		g.hurt_hero(L().position + Vector3(1, 0, 0))
 		check(g.hearts == hearts2 and p.power == "", "a hit takes the BOOM FLOWER, not a heart")
