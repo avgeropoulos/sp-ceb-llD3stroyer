@@ -31,6 +31,7 @@ var sprite_h := 1.6
 var walls_hit := false
 var ceiling_hit = null
 var landed := false
+var lift := 0.0             # the picture is drawn this much higher (STILT KRAG on his stilts)
 var step_dy := 0.0          # stepping up a block: the picture catches up smoothly
 var land_v := 0.0          # how fast we were falling when we landed (for the landing squash)
 var sprite_base_y := 0.0   # paper look: where the picture sits when not bouncing
@@ -149,7 +150,7 @@ func animate(dt: float, fps: float = 8.0) -> void:
 			flash_t -= dt
 		Toys.pose(self, dt)
 		step_dy = move_toward(step_dy, 0.0, dt * 7.0)
-		model.position.y = -step_dy
+		model.position.y = lift - step_dy
 		return
 	if not frames.has(anim):
 		return
@@ -184,7 +185,7 @@ func animate(dt: float, fps: float = 8.0) -> void:
 	elif anim == "win":
 		bob = absf(sin(anim_t * 6.0)) * 0.15 * sprite_h
 	step_dy = move_toward(step_dy, 0.0, dt * 7.0)
-	sprite.position.y = sprite_base_y + bob * absf(sq.y) - step_dy
+	sprite.position.y = sprite_base_y + lift + bob * absf(sq.y) - step_dy
 	sprite.scale = Vector3(tx * sq.x, sq.y, 1)
 	if flash_t > 0:
 		flash_t -= dt

@@ -169,12 +169,15 @@ func hurt(n: int, game) -> void:
 		return
 	if kind in ["shadowkrag", "spookkrag"]:   # caught in the light: every hit counts double
 		n *= 2
-	if kind in ["captainkrag", "rexkrag", "discokrag"]:
+	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag"]:
+		if kind == "stiltkrag" and armoured() and game.tramp_air:   # a stomp from a trampoline bounce
+			timber(game)
+			return
 		if armoured():   # anchor armour: only a cannonball gets through (REX KRAG: a baby dino's bite; DISCO KRAG: DANCE POWER)
 			flash_t = 0.12
 			safe_t = 0.3
 			game.sfx("bonk", -4)
-			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!"}[kind], Color("9fd0ff"), 56, 0.8)
+			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!"}[kind], Color("9fd0ff"), 56, 0.8)
 			return
 		n *= 2   # dizzy from a cannonball: every hit counts double
 	if kind == "titankrag":
@@ -983,7 +986,92 @@ var ball_from := Vector3.ZERO
 const EGG_RUN := 0.9
 
 func armoured() -> bool:
-	return kind in ["captainkrag", "rexkrag", "discokrag"] and solid_t <= 0
+	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag"] and solid_t <= 0
+
+
+## STILT KRAG walks on tall wooden stilts: he's TOO TALL to hurt. His castle has 4
+## TRAMPOLINES. Bounce on one and come down on his head: TIMBER! He falls off and is dizzy
+## for STILT_STUN s (hits count double), then he climbs back up.
+const STILT_H := 2.6
+const STILT_STUN := 5.0
+const STILT_R := 2.3
+var stilts: Node3D
+var timbers := 0               # (for the test)
+
+func _make_tramps() -> void:
+	for p: Vector3 in lamp_spots():
+		var n := Node3D.new()
+		level.add_child(n)
+		n.position = p
+		Toys.part(n, Toys.cyl(Level.TRAMP_R, Level.TRAMP_R, 0.14, 20), Vector3(0, 0.07, 0), Color("2f6fe0"), Vector3.ONE, Vector3.ZERO, false)
+		Toys.part(n, Toys.cyl(Level.TRAMP_R * 0.72, Level.TRAMP_R * 0.72, 0.16, 20), Vector3(0, 0.08, 0), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)
+		Toys.part(n, Toys.cyl(Level.TRAMP_R * 0.3, Level.TRAMP_R * 0.3, 0.18, 14), Vector3(0, 0.09, 0), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+		Toys.bake(n)
+		var tip := Label3D.new()
+		tip.text = "TRAMPOLINE"
+		tip.font_size = 44
+		tip.outline_size = 14
+		tip.pixel_size = 0.008
+		tip.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		tip.modulate = Color("9fd0ff")
+		tip.outline_modulate = Color(0.1, 0.08, 0.2)
+		tip.position.y = 1.5
+		n.add_child(tip)
+		lamps.append({"pos": p, "node": n, "on": 0.0})
+		level.trampolines.append(p)
+	stilts = Node3D.new()
+	add_child(stilts)
+	for sd in [-1.0, 1.0]:
+		Toys.part(stilts, Toys.cyl(0.11, 0.13, STILT_H + 0.3, 8), Vector3(sd * 0.45, STILT_H * 0.5, 0), Color("a86a3a"))
+		Toys.part(stilts, Toys.box(Vector3(0.4, 0.12, 0.5)), Vector3(sd * 0.45, STILT_H, 0), Color("7a4a2a"))
+	Toys.bake(stilts)
+
+
+## TIMBER! Knocked off his stilts.
+func timber(game) -> void:
+	if solid_t > 0 or dying >= 0:
+		return
+	timbers += 1
+	solid_t = STILT_STUN
+	state = "lit"
+	state_t = 0
+	harmless = true
+	alert.visible = false
+	vel = Vector3.ZERO
+	safe_t = 0
+	game.fx.burst(position + Vector3(0, 1.3, 0), Color("fff2a0"), 26, 6, 5)
+	game.fx.burst(position + Vector3(0, 0.4, 0), Color("a86a3a"), 16, 7, 9)
+	game.fx.shake = 0.5
+	game.fx.text(position + Vector3(0, height + 1.4, 0), "TIMBER!", Color("ffe14a"), 72, 1.2)
+	hurt(CANNON_HIT, game)
+	if dying < 0:
+		game.hud.say("TIMBER!", "STILT KRAG fell off! Stomp him now!", 2.0)
+
+
+func _stilt_look(dt: float, game, lead: Actor) -> void:
+	if lamps.is_empty():
+		_make_tramps()
+	var up := solid_t <= 0 and dying < 0 and state != "heap"
+	lift = move_toward(lift, STILT_H if up else 0.0, dt * (5.0 if up else 16.0))
+	stilts.visible = lift > 0.3
+	stilts.scale.y = maxf(lift / STILT_H, 0.05)
+	if solid_t > 0:
+		solid_t -= dt
+		if solid_t <= 0 and dying < 0:   # he climbs back up
+			harmless = false
+			if state == "lit":
+				state = "walk"
+				state_t = 0
+			game.sfx("alert", -4)
+		return
+	if state == "sleep" or dying >= 0:
+		return
+	# bounced off a trampoline and coming down on his head?
+	var flat := Vector2(lead.position.x - position.x, lead.position.z - position.z).length()
+	if game.tramp_air and lead.vel.y < 0 and flat < STILT_R and lead.position.y > position.y + STILT_H \
+			and lead.position.y < position.y + height + STILT_H + 0.6:
+		lead.vel.y = 11.0   # ... and you bounce off him
+		timber(game)
 
 
 ## DISCO KRAG is TOO GROOVY to hurt. His castle has 4 DANCE PADS (red, yellow, green, blue).
@@ -1866,6 +1954,8 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 		_spook_look(dt, game, lead)
 	if kind == "discokrag":
 		_disco_look(dt, game, lead)
+	if kind == "stiltkrag":
+		_stilt_look(dt, game, lead)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)

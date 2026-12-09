@@ -65,6 +65,8 @@ const INFO := {
 		"hint": "A GHOST when you look at him! Run away, then turn and hit him!"},
 	"discokrag": {"name": "DISCO KRAG", "attacks": ["spin", "stomp", "ring", "charge", "spin"], "speed": 2.6, "big": true,
 		"hint": "TOO GROOVY! When he calls a colour, run to that dance pad!"},
+	"stiltkrag": {"name": "STILT KRAG", "attacks": ["stomp", "balls", "charge", "stomp", "ring"], "speed": 2.5, "big": true,
+		"hint": "TOO TALL! Bounce on a TRAMPOLINE and land on his head!"},
 	"drykrag": {"name": "DRY KRAG", "attacks": ["bluefire", "bones", "stomp"], "speed": 2.0, "big": true, "rebuild": true,
 		"hint": "A skeleton King Krag! He might not stay down..."},
 }
@@ -73,7 +75,7 @@ const INFO := {
 const BY_WORLD := {"meadow": "kragjr", "frost": "zippo", "dunes": "rocko", "swamp": "drykragjr", "moon": "maestro",
 	"lava": "drykrag", "candy": "glamma", "beach": "bruto", "jungle": "specs", "cloud": "kingkrag",
 	"toys": "toykrag", "crystal": "crystalkrag", "wonder": "wonderkrag",
-	"bombs": "boomkrag", "fort": "stonekrag", "volcano": "bullkrag", "giant": "titankrag", "city": "shadowkrag", "pirate": "captainkrag", "dino": "rexkrag", "spooky": "spookkrag", "disco": "discokrag"}
+	"bombs": "boomkrag", "fort": "stonekrag", "volcano": "bullkrag", "giant": "titankrag", "city": "shadowkrag", "pirate": "captainkrag", "dino": "rexkrag", "spooky": "spookkrag", "disco": "discokrag", "circus": "stiltkrag"}
 const KRAGLINGS := ["zippo", "rocko", "maestro", "glamma", "bruto", "specs", "tiny"]
 
 

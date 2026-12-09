@@ -82,7 +82,10 @@ func _layout() -> void:
 	elif game and game.state in ["arcade", "workshop", "fishing", "garden", "bossgate"]:
 		buttons = {}
 	elif game and game.state == "map":
-		buttons = {"land": [Vector2(s.x - 125 * u, s.y - 215 * u), 82 * u], "pause": pz}
+		# lots of worlds = more rows of island buttons at the bottom: LAND moves up out of their way
+		var n_isl: int = game.sky.order.size() if game.sky else 0
+		var up := maxf(0.0, (island_rows(n_isl) - 2) * 62.0 - 215.0 * (u - 1.0))
+		buttons = {"land": [Vector2(s.x - 125 * u, s.y - 215 * u - up), 82 * u], "pause": pz}
 	elif game and game.state == "home" and game.home:
 		var fly := [Vector2(s.x - 52 * u, 252 * u), 42 * u]
 		if game.mecha and game.mecha.active:   # MECHA KRAG attacks: JUMP, ACTION (grab/throw), SWAP
@@ -1258,13 +1261,20 @@ func _draw_map_info() -> void:
 ## The island buttons sit in a row along the bottom middle (between the stick and LAND).
 ## The island buttons along the bottom: one row if they fit between the stick and LAND,
 ## else two rows (there are lots of worlds now).
-func island_button_rect(i: int, n: int) -> Rect2:
+## How many rows the map's island buttons take.
+func island_rows(n: int) -> int:
 	var room := size.x - 560.0
 	var per := maxi(1, int((room + 10.0) / 120.0))
 	var rows := 1 if n <= per else 2
 	var cap := maxi(1, int((size.x - 30.0) / 110.0))   # how many 100-wide buttons fit across the screen
 	if rows == 2 and n > cap * 2:   # lots of worlds: a third (fourth...) row, never off the screen
 		rows = int(ceil(float(n) / cap))
+	return rows
+
+
+func island_button_rect(i: int, n: int) -> Rect2:
+	var room := size.x - 560.0
+	var rows := island_rows(n)
 	var in_row := int(ceil(float(n) / rows))
 	var w := clampf((room + 10.0) / in_row - 10.0, 100.0, 190.0)
 	var row := i / in_row

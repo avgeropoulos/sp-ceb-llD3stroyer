@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -100,6 +100,10 @@ const INFO := {
 		"sky": ["1a0a3a", "6a1c8a", "ff5aa8"], "fog": "5a2080", "sun": "ffe0ff", "ambient": "e0c8ff",
 		"map": Vector3(82, 0, 104), "top": "wool_black", "side": "wool_blue", "boss_hp": 110,
 		"hello": "Party time! Dance floors, giant speakers and piano keys... and DISCO KRAG. Run to the dance pad he calls!"},
+	"circus": {"name": "23-1  BIG TOP CIRCUS", "short": "BIG TOP CIRCUS", "song": "theme", "after": "disco",
+		"sky": ["3f9bff", "9fd4ff", "ffe9b0"], "fog": "bfe2ff", "sun": "fff6d8", "ambient": "eaf2ff",
+		"map": Vector3(98, 0, 112), "top": "grass_top", "side": "wool_red", "boss_hp": 115,
+		"hello": "Roll up, roll up! Striped tents, giant balls and bouncy TRAMPOLINES... and STILT KRAG. Bounce up and land on his head!"},
 }
 
 ## The home island on the sky map.

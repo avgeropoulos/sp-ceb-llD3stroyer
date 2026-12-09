@@ -1181,6 +1181,19 @@ is laid after `CANNON_LOAD` s. Art: `art/rexkrag_*.png`. Test: `tests/dino_check
   BEAT!", and you wait for the next call (`Foe._disco_look`, `_make_pads`, `call_i` / `call_t`).
 * Test: `tests/disco_check.gd` (it also checks every world's map island has real pictures).
 
+## World 23: BIG TOP CIRCUS and STILT KRAG
+
+* A sunny circus (`circus`, after DISCO PARK): round striped **tents** with a doorway and a gem inside
+  (`Level._circus_tent`, `tents`), giant striped balls (`_giant_ball`), flag poles (`_flag_pole`) and
+  **TRAMPOLINES**: 3x3 blue pads with a white middle (`_trampoline`, `trampolines`, `tramp_at`). Stand on one and
+  BOING, you fly `TRAMP_V` up (about 7 blocks; `main.gd` `tramp_check`, `tramp_air` until you land).
+* **STILT KRAG** walks on tall wooden stilts (`Actor.lift` draws him `STILT_H` higher): TOO TALL to hurt. His
+  castle has 4 trampolines. Bounce off one and come down on his head = **TIMBER!** (`Foe.timber`): he falls off,
+  is hurt and dizzy for `STILT_STUN` s (hits count double), then climbs back up (`Foe._stilt_look`, `_make_tramps`).
+* The sky map's world buttons now take 3 rows on small screens; LAND moves up out of their way
+  (`Hud.island_rows`).
+* Test: `tests/circus_check.gd`.
+
 ## 9 more decorations (spooky, disco and dino things)
 
 PUMPKIN LAMP (glows), GRAVESTONE, SPOOKY TREE, DISCO BALL, BIG SPEAKER (paintable), DANCE TILE, DINO BONE, DINO EGG

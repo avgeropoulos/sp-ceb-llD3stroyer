@@ -2347,6 +2347,26 @@ func _step(dt: float) -> void:
 
 
 # ------------------------------------------------------------------ the hero you steer
+## TRAMPOLINES (BIG TOP CIRCUS): standing on one sends you flying up. `tramp_air` stays
+## true until you land (STILT KRAG can only be knocked off his stilts by such a bounce).
+var tramp_air := false
+
+func tramp_check(h: Hero) -> bool:
+	if not h.on_floor:
+		return false
+	if level.trampolines.is_empty() or level.tramp_at(h.position) < 0:
+		tramp_air = false
+		return false
+	h.vel.y = Level.TRAMP_V
+	h.on_floor = false
+	h.slam = ""
+	tramp_air = true
+	sfx("jump", -2)
+	fx.text(h.position + Vector3(0, 2.0, 0), "BOING!", Color("9fd0ff"), 56, 0.6)
+	fx.burst(h.position + Vector3(0, 0.1, 0), Color("fdfdff"), 8, 4, 6)
+	return true
+
+
 func _update_leader(h: Hero, dt: float) -> void:
 	var dir := Vector3(move_vec.x, 0, move_vec.y)
 	if level.open:   # the stick goes where the camera looks
@@ -2441,6 +2461,7 @@ func _update_leader(h: Hero, dt: float) -> void:
 		_action(h)
 	var pre_vel := h.vel
 	h.move(dt)
+	tramp_check(h)
 	if rocco:
 		_rocco_after_move(h, pre_vel)
 	if bot or invincible:
