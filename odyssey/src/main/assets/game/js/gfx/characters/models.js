@@ -326,23 +326,23 @@ export function buildHead(c, o) {
     // a mass of hair over the skull, open over the face below the hairline; curly: lumpy
     const curly = o.hair === 'curly';
     const fem = o.hair === 'female';
-    const lump = (y) => (t) => 1 + (curly ? 0.07 * Math.abs(Math.sin(t * 6.5 + y * 90)) + 0.03 * Math.sin(t * 13 + y * 40) : 0);
+    const lump = (y) => (t) => 1 + (curly ? 0.045 * Math.abs(Math.sin(t * 6.5 + y * 90)) + 0.02 * Math.sin(t * 13 + y * 40) : 0);
     const capT = [
-      [0.18, 0, 0, -0.012],
-      [0.168, 0.045, 0.058, -0.012],
-      [0.146, 0.066, 0.086, -0.01],
-      [0.112, 0.077, 0.1, -0.008],
-      [0.074, 0.08, 0.104, -0.005],
-      [0.035, 0.078, 0.103, -0.004],
-      [-0.01, 0.074, 0.098, -0.006],
+      [0.186, 0, 0, -0.012],
+      [0.178, 0.036, 0.046, -0.012],
+      [0.158, 0.06, 0.078, -0.01],
+      [0.118, 0.077, 0.099, -0.008],
+      [0.074, 0.081, 0.105, -0.005],
+      [0.035, 0.079, 0.104, -0.004],
+      [-0.01, 0.075, 0.099, -0.006],
       [-0.05, 0.066, 0.088, -0.012],
     ];
-    const R = sel(c, capT, null, [0, 2, 3, 4, 6, 7]).map(([y, rx, rz, z]) => ({ y, rx: rx * (curly ? 1.03 : 1), rz: rz * (curly ? 1.03 : 1), z, shape: lump(y) }));
+    const R = sel(c, capT, null, [0, 2, 3, 4, 6, 7]).map(([y, rx, rz, z]) => ({ y, rx, rz, z, shape: lump(y) }));
     // the face opening: below the hairline in front (a woman's hair also covers the ears)
     const open = (y, t) => {
       const a = Math.abs(t);
       if (fem) return y < 0.1 && a < (y < 0.04 ? 1.25 : 0.95);
-      return (y < 0.105 && a < 1.15) || (y < 0.06 && a < 1.75);
+      return (y < 0.096 && a < 1.15) || (y < 0.055 && a < 1.75);
     };
     const th = c.lo ? null : [-PI, -2.4, -1.8, -1.3, -0.95, -0.5, 0, 0.5, 0.95, 1.3, 1.8, 2.4, PI];
     const thetas = th || [-PI, -2.1, -1.2, -0.6, 0, 0.6, 1.2, 2.1, PI];
@@ -353,7 +353,7 @@ export function buildHead(c, o) {
     add(sweep(R, { thetas, skip, uvFn: (u, v, t, i, pt) => [0.5 + t / (2 * PI), (pt[1] + 0.06) / 0.25] }), hairTile, B.head, M);
     if (curly && !c.lo) {
       // a fringe of tight curls along the hairline, ear to ear, and a row at the nape
-      for (const [y0, a0, a1, rr] of [[0.106, -1.45, 1.45, 1.0], [-0.035, 2.2, PI * 2 - 2.2, 0.98]]) {
+      for (const [y0, a0, a1, rr] of [[0.1, -1.5, 1.5, 0.99], [-0.035, 2.2, PI * 2 - 2.2, 0.98]]) {
         const pts = [], rad = [];
         const n = 13;
         for (let i = 0; i <= n; i++) {
@@ -419,16 +419,20 @@ export function skirt(c, tile, yTop, yBot, rTop, rBot, o = {}) {
   const { add, S, bulk, s } = c;
   const nu = S(3, 2);
   const zc = o.zc ?? -0.006;
+  // long robes: the panels overlap at the seams (widening towards the hem) so the legs
+  // don't show through the gaps when the thighs part; FR and BL hang just outside
+  const ov = o.overlap ?? (yBot < 0.35 ? 0.34 : 0);
   const quads = [
-    ['FL', 0, PI / 2], ['FR', -PI / 2, 0], ['BL', PI / 2, PI], ['BR', -PI, -PI / 2],
+    ['FL', 0, PI / 2, 1], ['FR', -PI / 2, 0, 1.025], ['BL', PI / 2, PI, 1.025], ['BR', -PI, -PI / 2, 1],
   ];
-  for (const [name, a0, a1] of quads) {
+  for (const [name, a0, a1, kr] of quads) {
     const pt = slab(
       (u, v, out) => {
-        const a = a0 + (a1 - a0) * u;
-        const y = yBot + (yTop - yBot) * v;
         const w = 1 - v;
-        const r = (rTop + (rBot - rTop) * w) * bulk;
+        const e = ov * (0.25 + 0.75 * w);
+        const a = a0 - e + (a1 - a0 + 2 * e) * u;
+        const y = yBot + (yTop - yBot) * v;
+        const r = (rTop + (rBot - rTop) * w) * bulk * (ov ? 1 + (kr - 1) * (0.3 + 0.7 * w) : 1);
         const front = Math.cos(a);
         const rz = r * (o.depth ?? 0.72) * (1 + 0.12 * Math.max(0, front));
         out[0] = Math.sin(a) * r * (1 + (o.flare ?? 0.05) * w);

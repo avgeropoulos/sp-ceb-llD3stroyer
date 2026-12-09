@@ -35,7 +35,7 @@ const PROFILE = [
 ];
 const HINGE_Z = -0.3;
 const HEAD_Y = 0.7; // head centre above the root
-const NECK_END = new THREE.Vector3(0, HEAD_Y + 0.04, -0.44);
+const NECK_END = new THREE.Vector3(0, 0.04, -0.4); // in the head pivot frame
 
 function profileAt(z) {
   for (let i = 0; i < PROFILE.length - 1; i++) {
@@ -382,14 +382,14 @@ export function createScyllaFactory({ quality = 'medium' } = {}) {
       for (let i = 0; i <= NS; i++) bezier(i / NS, C[i]);
       // a slow serpentine wave travelling down the neck, sideways to the curve
       const wv = st.wave;
+      // one sideways direction for the whole neck (a per-point one flips where the neck hangs plumb)
+      bin.set(E.z - A.z, 0, A.x - E.x);
+      if (bin.lengthSq() < 1e-6) bin.set(1, 0, 0);
+      bin.normalize();
       for (let i = 1; i < NS; i++) {
         const f = i / NS;
-        tan.subVectors(C[i + 1], C[i - 1]).normalize();
-        bin.set(0, 1, 0).cross(tan);
-        if (bin.lengthSq() < 1e-6) bin.set(1, 0, 0);
-        bin.normalize();
-        const amp = Math.min(0.9, L * 0.05) * Math.sin(f * PI) * (st.dead ? 0.2 : 1);
-        C[i].addScaledVector(bin, amp * Math.sin(wv - f * 7.0));
+        const amp = Math.min(0.45, L * 0.035) * Math.sin(f * PI) * (st.dead ? 0.2 : 1);
+        C[i].addScaledVector(bin, amp * Math.sin(wv - f * 5.0));
       }
       // parallel-transport frames, rings tapering from the cave to the head
       tan.subVectors(C[1], C[0]).normalize();
@@ -406,7 +406,7 @@ export function createScyllaFactory({ quality = 'medium' } = {}) {
         }
         bin.crossVectors(tan, nrm);
         const f = i / NS;
-        const r = 0.34 - 0.13 * f + 0.03 * Math.sin(f * 40) * 0 - 0.02 * ease(0.9, 1, f);
+        const r = 0.3 - 0.11 * f - 0.02 * ease(0.9, 1, f);
         for (let j = 0; j <= RS; j++) {
           const a = (j / RS) * PI * 2;
           const ca = Math.cos(a), sa = Math.sin(a);

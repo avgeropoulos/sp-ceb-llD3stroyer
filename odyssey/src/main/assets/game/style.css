@@ -299,6 +299,23 @@ html, body {
 .hud-spear.is-on { opacity: 0.85; color: var(--bronze-hi); }
 .hud-spear.is-hand { opacity: 1; color: #fff1c4; transform: rotate(14deg) scale(1.15); }
 .hud-spears.is-none { opacity: 0.6; }
+/* The quiver (with the bow in the loadout): an arrow and the count. */
+.hud-quiver {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0 0 29px;
+  height: 22px;
+  color: var(--parchment);
+  opacity: 0.6;
+  transition: opacity 0.25s ease;
+}
+.hud-quiver.is-on { display: flex; }
+.hud-quiver.is-hand { opacity: 1; color: var(--bronze-hi); }
+.hud-quiver.is-none { opacity: 0.35; }
+.hud-quiver-i { width: 7px; height: 22px; transform: rotate(14deg); }
+.hud-quiver-i svg { width: 100%; height: 100%; display: block; }
+.hud-quiver-n { font: 700 14px/22px var(--serif); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
 
 .hud-score {
   display: flex;
@@ -392,6 +409,22 @@ html, body {
   background: rgba(243, 228, 196, 0.8);
 }
 #hud.has-reticle .hud-reticle { opacity: 1; }
+/* The bow's aim dot: only while drawn; subtle, a little brighter at full draw. */
+.hud-aim {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: rgba(243, 228, 196, 0.7);
+  box-shadow: 0 0 0 1px rgba(20, 12, 4, 0.35);
+  opacity: 0;
+  transition: opacity 0.15s ease, transform 0.2s ease;
+}
+.hud-aim.is-on { opacity: 0.55; }
+.hud-aim.is-full { opacity: 0.9; transform: scale(1.25); }
 
 /* Damage-direction arcs: rotated by −relYaw from screen-top. */
 .hud-arcs {
@@ -1024,6 +1057,16 @@ html, body {
 .ctl-swap-sword { display: block; }
 .ctl-swap.is-spear .ctl-swap-sword { display: none; }
 .ctl-swap.is-spear .ctl-swap-spear { display: block; }
+/* The Odyssey's other weapons: the swap button shows the one in hand. */
+.ctl-swap.is-bow .ctl-swap-sword,
+.ctl-swap.is-fists .ctl-swap-sword,
+.ctl-swap.is-discus .ctl-swap-sword { display: none; }
+.ctl-swap.is-bow .ctl-swap-bow,
+.ctl-swap.is-fists .ctl-swap-fists,
+.ctl-swap.is-discus .ctl-swap-discus { display: block; }
+/* No aspis (the bow, the discus): SHIELD and BASH fade. */
+#controls.ctl-noguard .ctl-shield,
+#controls.ctl-noguard .ctl-bash { opacity: 0.3; }
 .ctl-count {
   position: absolute;
   right: -3px;
@@ -1186,6 +1229,12 @@ html, body {
 #controls.ctl-touch.ctl-hastouch .ctl-swap svg { width: 25px; height: 25px; }
 .ctl-throw-face { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 2px; color: var(--bronze-hi); }
 .ctl-throw-face svg { width: 26px; height: 26px; }
+/* THROW's face: the spear, or DRAW with the bow, HURL with the discus. */
+.ctl-throw-bow, .ctl-throw-discus { display: none; }
+#controls.ctl-bow .ctl-throw-spear,
+#controls.ctl-discus .ctl-throw-spear { display: none; }
+#controls.ctl-bow .ctl-throw-bow,
+#controls.ctl-discus .ctl-throw-discus { display: flex; }
 .ctl-throw.is-held { opacity: 1; }
 .ctl-throw.is-full .ctl-throw-face { color: #fff3d2; }
 .ctl-throw.is-cancel { opacity: 0.4; }

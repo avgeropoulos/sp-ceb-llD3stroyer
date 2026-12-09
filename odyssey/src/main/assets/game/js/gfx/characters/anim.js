@@ -776,7 +776,8 @@ export class Animator {
       axisXQ(shin.quaternion, _f, F_PHI);
       // skirt panels follow the thigh: front panels when it swings forward, back when back
       const u = v[4].set(0, -1, 0).applyQuaternion(qThigh);
-      const pitch = Math.atan2(u.z, -u.y), roll = Math.atan2(u.x, -u.y);
+      // (roll from the thigh's sideways lean alone, so a raised thigh — sitting — doesn't fling it out)
+      const pitch = Math.atan2(u.z, -u.y), roll = Math.asin(clamp(u.x, -1, 1));
       const sf = bones[L ? B.skirtFL : B.skirtFR], sb = bones[L ? B.skirtBL : B.skirtBR];
       // lying down, the cloth drapes instead of standing out on a raised thigh
       const follow = 1 - 0.65 * clamp(p[CH.ground], 0, 1);

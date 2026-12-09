@@ -27,6 +27,7 @@ export const clock = (s) => {
 export const subtitleSeconds = (text, greek) => clamp(1.8 + 0.055 * String(text || '').length, 2.4, 7) + (greek ? 0.8 : 0);
 
 const HELMET = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2C9 2 5 7.5 5 14v12c0 2 1.5 3.5 3.5 3.5H12V22l-3-1.5V15h5.5v13.5h3V15H23v5.5L20 22v7.5h3.5c2 0 3.5-1.5 3.5-3.5V14c0-6.5-4-12-11-12Z" fill="currentColor"/><path d="M5.5 10C3 6 6 1.5 10 1M26.5 10C29 6 26 1.5 22 1" stroke="currentColor" stroke-width="1.2" fill="none" opacity=".55"/></svg>';
+const QUIVER_ARROW = '<svg viewBox="0 0 10 40" aria-hidden="true"><path d="M5 1 7 7.5H3Z" fill="currentColor"/><path d="M5 7v26" stroke="currentColor" stroke-width="1.3"/><path d="M5 29 2 32v6l3-3 3 3v-6Z" fill="currentColor" opacity=".85"/></svg>';
 const SPEAR = '<svg viewBox="0 0 10 40" aria-hidden="true"><path d="M5 1 7.4 9 5 11.5 2.6 9Z" fill="currentColor"/><path d="M5 11v25" stroke="currentColor" stroke-width="1.6"/><path d="M3.8 35.5h2.4V39H3.8z" fill="currentColor"/></svg>';
 const CHEVRON = '<svg viewBox="-20 -20 40 40" aria-hidden="true"><path d="M-11-11 0-1 11-11M-11-2 0 8 11-2" fill="none" stroke="#120806" stroke-width="7" stroke-linejoin="miter"/><path d="M-11-11 0-1 11-11M-11-2 0 8 11-2" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="miter"/></svg>';
 // Hurt arc: a dark backing stroke under the red one keeps it reading as dark red over the sky.
@@ -171,10 +172,12 @@ export function createHud(ctx) {
     <div class="hud-letterbox"><i class="hud-lb-top"></i><i class="hud-lb-bot"></i></div>
     <div class="hud-arcs"></div>
     <div class="hud-reticle"></div>
+    <div class="hud-aim"></div>
     <div class="hud-top hud-top-l">
       <div class="hud-health"><span class="hud-helmet">${HELMET}</span>
         <div class="hud-hp"><i class="hud-hp-trail"></i><i class="hud-hp-fill"></i><i class="hud-hp-ticks"></i></div></div>
       <div class="hud-spears"></div>
+      <div class="hud-quiver"><i class="hud-quiver-i">${QUIVER_ARROW}</i><b class="hud-quiver-n">0</b></div>
     </div>
     <div class="hud-top hud-top-r">
       <div class="hud-score"><b class="hud-score-n">0</b><span class="hud-chain">×1.0</span></div>
@@ -215,6 +218,9 @@ export function createHud(ctx) {
     spearsEl.appendChild(s);
     spearIcons.push(s);
   }
+  const quiverEl = q('.hud-quiver');
+  const quiverN = q('.hud-quiver-n');
+  const aimEl = q('.hud-aim');
   const scoreN = q('.hud-score-n');
   const chainEl = q('.hud-chain');
   const killsN = q('.hud-kills b');
@@ -1097,6 +1103,20 @@ export function createHud(ctx) {
       }
       setClass(spearsEl, 'spearsNone', 'is-none', spears === 0);
     }
+    // The quiver (when the loadout has the bow): the arrows left, bright with the bow in hand.
+    const hasBow = !!(p.loadout && p.loadout.bow);
+    const arrowsLeft = hasBow ? p.arrows | 0 : -1;
+    if (arrowsLeft !== last.arrowsV) {
+      last.arrowsV = arrowsLeft;
+      if (arrowsLeft >= 0) quiverN.textContent = String(arrowsLeft);
+    }
+    setClass(quiverEl, 'quiverOn', 'is-on', hasBow);
+    setClass(quiverEl, 'quiverHand', 'is-hand', hasBow && p.weapon === 'bow');
+    setClass(quiverEl, 'quiverNone', 'is-none', arrowsLeft === 0);
+    // The aim dot: only while the bow is drawn (a subtle point at the centre; brighter at full draw).
+    const draw = p.weapon === 'bow' ? Number(p.bowDraw) || 0 : 0;
+    setClass(aimEl, 'aimOn', 'is-on', draw > 0.05);
+    setClass(aimEl, 'aimFull', 'is-full', draw >= 0.999);
     // Numbers are compared first and formatted only when they change (no per-frame strings).
     const score = p.score || 0;
     if (score !== last.scoreV) {

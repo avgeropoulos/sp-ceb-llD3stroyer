@@ -216,6 +216,12 @@ const ICONS = {
   // The buttons layout: an arrow pointing right, turned per button by CSS (--a).
   cut: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h11" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M13 6.5 20.5 12 13 17.5Z" fill="currentColor"/></svg>',
   stab: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg>',
+  // The recurved horn bow with an arrow on the string.
+  bow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.5c3 .5 3.6 2.6 2.4 4.4C8.2 8.8 8 10.3 8 12s.2 3.2 1.4 5.1c1.2 1.8.6 3.9-2.4 4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 2.5 7.2 21.5" stroke="currentColor" stroke-width=".8" opacity=".8"/><path d="M5 12h15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M22 12l-3.4-2.2v4.4z" fill="currentColor"/><path d="M3.6 10.4 5.4 12l-1.8 1.6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>',
+  // A boxer's bound fist.
+  fists: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5c0-1.4 1-2.3 2.2-2.3h8.3c1.6 0 2.7 1.1 2.7 2.7v4.5c0 3-2.3 5.4-5.3 5.4H11c-2.8 0-5-2.2-5-5Z" fill="currentColor"/><path d="M9.7 7.4v4M13 7.3v4M16.2 7.4v4M6.2 13.2h5.6" stroke="#2a1d10" stroke-width="1.1" stroke-linecap="round"/><path d="M8 19.5v2.8h8v-2.8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+  // The stone discus, edge-on and in flight.
+  discus: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="14" cy="11" rx="7.5" ry="4.6" transform="rotate(-20 14 11)" fill="currentColor"/><ellipse cx="14" cy="11" rx="2.4" ry="1.4" transform="rotate(-20 14 11)" fill="#2a1d10" opacity=".45"/><path d="M2.5 18.5c2.2-1.4 3.6-2 5.2-2.6M2 15c1.8-1 3.2-1.5 4.6-1.9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></svg>',
   shield: '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".6"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>',
 };
 
@@ -255,12 +261,14 @@ export function createInput(ctx) {
     <div class="ctl-stick"><div class="ctl-stick-ring"></div><div class="ctl-stick-knob"></div></div>
     <button class="ctl-btn ctl-pause" aria-label="Pause">${ICONS.pause}</button>
     <button class="ctl-btn ctl-recenter" aria-label="Recenter">${ICONS.recenter}</button>
-    <button class="ctl-btn ctl-swap" aria-label="Swap weapon"><span class="ctl-swap-icon ctl-swap-sword">${ICONS.sword}</span><span class="ctl-swap-icon ctl-swap-spear">${ICONS.spear}</span><b class="ctl-count">0</b></button>
+    <button class="ctl-btn ctl-swap" aria-label="Swap weapon"><span class="ctl-swap-icon ctl-swap-sword">${ICONS.sword}</span><span class="ctl-swap-icon ctl-swap-spear">${ICONS.spear}</span><span class="ctl-swap-icon ctl-swap-bow">${ICONS.bow}</span><span class="ctl-swap-icon ctl-swap-fists">${ICONS.fists}</span><span class="ctl-swap-icon ctl-swap-discus">${ICONS.discus}</span><b class="ctl-count">0</b></button>
     <button class="ctl-shield" aria-label="Shield"><span class="ctl-shield-face">${ICONS.shield}<em>Shield</em></span><i class="ctl-shield-up">⌃ bash</i></button>
     <button class="ctl-bash" aria-label="Bash"><em>Bash</em></button>
     <button class="ctl-throw" aria-label="Throw">
       <span class="ctl-ring"><span class="ctl-ring-h ctl-ring-r"><i></i></span><span class="ctl-ring-h ctl-ring-l"><i></i></span></span>
-      <span class="ctl-throw-face">${ICONS.spear}<em>Throw</em></span>
+      <span class="ctl-throw-face ctl-throw-spear">${ICONS.spear}<em>Throw</em></span>
+      <span class="ctl-throw-face ctl-throw-bow">${ICONS.bow}<em>Draw</em></span>
+      <span class="ctl-throw-face ctl-throw-discus">${ICONS.discus}<em>Hurl</em></span>
     </button>
     <div class="ctl-pad">${PAD.map(([id, dir]) => `<button class="ctl-key ctl-cut ctl-cut-${id}" data-cut="${id}" aria-label="${PAD_LABEL[id]}"${dir === null ? '' : ` style="--a:${(-dir * 180 / Math.PI).toFixed(0)}deg"`}>${dir === null ? `${ICONS.stab}<em>Stab</em>` : ICONS.cut}</button>`).join('')}</div>
     <button class="ctl-key ctl-tgt ctl-tgt-l" aria-label="Turn to the foe on your left"><b>‹</b><em>Foe</em></button>
@@ -323,6 +331,16 @@ export function createInput(ctx) {
   let lastSpearVis = null;
   let lastCount = -1;
   let lastWeapon = '';
+  let lastRanged = '';
+  let lastNoGuard = false;
+  // A held bow draw / discus wind-up (THROW button or R): let go on release, cancelled by zero().
+  let drawPtr = null;
+  let keyDraw = false;
+  let keyDrawT0 = 0;
+  const rangedOf = () => {
+    const p = ctx.player;
+    return p && (p.weapon === 'bow' || p.weapon === 'discus') ? p.weapon : '';
+  };
   let lastCine = false;
   let rageShown = -1;         // the RAGE ring's fill drawn (0..100)
   let rageState = '';         // '' | 'ready' | 'on'
@@ -402,6 +420,9 @@ export function createInput(ctx) {
     stickPtr = null;
     shieldBtnPtr = null;
     throwPtr = null;
+    if (drawPtr || keyDraw) push({ type: 'drawCancel', src: 'key' });
+    drawPtr = null;
+    keyDraw = false;
     motionShieldCount = 0;
     holdStart = -1;
     holdSlashes = 0;
@@ -901,15 +922,25 @@ export function createInput(ctx) {
       refreshShield();
     },
   });
+  // With the bow (or the discus) THROW draws while held and looses on release: pressing pushes a
+  // 'draw', letting go a 'throw' with the held power, sliding off a 'drawCancel' (the arrow is kept).
   bindButton(btnThrow, {
     down: (t, e) => {
       throwPtr = t;
       throwT0 = e.timeStamp;
       drawThrow(0);
+      if (rangedOf()) {
+        drawPtr = t;
+        push({ type: 'draw', src: srcOf(e) });
+      }
     },
     move: (t, e) => {
       if (throwPtr === t && !inside(btnThrow, e.clientX, e.clientY, INPUT.throwSlackPx)) {
         throwPtr = null; // dragging off the button cancels
+        if (drawPtr === t) {
+          drawPtr = null;
+          push({ type: 'drawCancel', src: srcOf(e) });
+        }
         drawThrow(-1);
         btnThrow.classList.add('is-cancel');
         cancelFlashUntil = performance.now() + 350;
@@ -921,6 +952,10 @@ export function createInput(ctx) {
         push({ type: 'throw', power, src: srcOf(e) });
       }
       if (throwPtr === t) throwPtr = null;
+      if (drawPtr === t) {
+        if (cancelled) push({ type: 'drawCancel', src: srcOf(e) });
+        drawPtr = null;
+      }
       drawThrow(-1);
     },
   });
@@ -1047,7 +1082,14 @@ export function createInput(ctx) {
         else if (c === 'Space') push({ type: 'thrust', power: INPUT.keyPower, src: 'key' });
         else if (c === 'KeyF') push({ type: 'bash', power: INPUT.keyPower, src: 'key' });
         else if (c === 'KeyQ') push({ type: 'switchWeapon', src: 'key' });
-        else if (c === 'KeyR') push({ type: 'throw', power: INPUT.keyPower, src: 'key' });
+        else if (c === 'KeyR') {
+          // The bow and the discus: R draws while held and looses on release (keyup below).
+          if (rangedOf()) {
+            keyDraw = true;
+            keyDrawT0 = e.timeStamp;
+            push({ type: 'draw', src: 'key' });
+          } else push({ type: 'throw', power: INPUT.keyPower, src: 'key' });
+        }
         else if (c === 'KeyC') push({ type: 'recenter', src: 'key' });
         else if (c === 'KeyV') push({ type: 'rage', src: 'key' });
         else if (c === 'Digit1' || c === 'Digit2' || c === 'Digit3') push({ type: 'boon', index: c.charCodeAt(5) - 49, src: 'key' });
@@ -1068,6 +1110,12 @@ export function createInput(ctx) {
       case 'ShiftLeft': keys.shiftL = false; refreshShield(); break;
       case 'ShiftRight': keys.shiftR = false; refreshShield(); break;
       case 'KeyK': keys.k = false; refreshShield(); break;
+      case 'KeyR':
+        if (keyDraw) {
+          keyDraw = false;
+          push({ type: 'throw', power: clamp((e.timeStamp - keyDrawT0) / 1000 / INPUT.throwFullS, 0, 1), src: 'key' });
+        }
+        break;
       default: break;
     }
   });
@@ -1106,7 +1154,23 @@ export function createInput(ctx) {
       // Player-driven button state (DOM only on change).
       const p = ctx.player;
       if (p) {
-        const spearVis = p.alive !== false && p.weapon === 'spear' && !!p.hasSpearInHand;
+        // THROW shows for a spear in hand, the bow with arrows left and the discus (ctl-spear keeps
+        // its name; ctl-ranged + ctl-bow / ctl-discus swap its face).
+        const ranged = p.alive !== false ? rangedOf() : '';
+        const spearVis = p.alive !== false && ((p.weapon === 'spear' && !!p.hasSpearInHand) ||
+          (ranged === 'bow' && (p.arrows > 0 || ctx.mode === 'training')) || ranged === 'discus');
+        if (ranged !== lastRanged) {
+          lastRanged = ranged;
+          root.classList.toggle('ctl-ranged', !!ranged);
+          root.classList.toggle('ctl-bow', ranged === 'bow');
+          root.classList.toggle('ctl-discus', ranged === 'discus');
+          if (drawPtr && !ranged) drawPtr = null;
+        }
+        const noGuard = p.guardKind === 'none';
+        if (noGuard !== lastNoGuard) {
+          lastNoGuard = noGuard;
+          root.classList.toggle('ctl-noguard', noGuard);
+        }
         if (spearVis !== lastSpearVis) {
           lastSpearVis = spearVis;
           root.classList.toggle('ctl-spear', spearVis);
@@ -1114,8 +1178,13 @@ export function createInput(ctx) {
             throwPtr = null;
             drawThrow(-1);
           }
+          if (!spearVis && drawPtr) {
+            drawPtr = null;
+            push({ type: 'drawCancel', src: 'touch' });
+          }
         }
-        const count = p.spearsLeft | 0;
+        // The swap button's count: arrows with the bow in hand, else spears.
+        const count = p.weapon === 'bow' ? p.arrows | 0 : p.spearsLeft | 0;
         if (count !== lastCount) {
           lastCount = count;
           countEl.textContent = String(count);
@@ -1124,6 +1193,9 @@ export function createInput(ctx) {
         if (p.weapon !== lastWeapon) {
           lastWeapon = p.weapon;
           btnSwap.classList.toggle('is-spear', p.weapon === 'spear');
+          btnSwap.classList.toggle('is-bow', p.weapon === 'bow');
+          btnSwap.classList.toggle('is-fists', p.weapon === 'fists');
+          btnSwap.classList.toggle('is-discus', p.weapon === 'discus');
         }
         // The RAGE button: its ring is the meter; it glows when full and burns while raging.
         const rf = Math.round((Number(p.rage) || 0) * 100);

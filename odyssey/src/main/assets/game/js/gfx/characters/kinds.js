@@ -871,7 +871,7 @@ export function variantFor(kind, opts, seed) {
         head: (c) => {
           buildHead(c, { face: 'faceF', beard: null, hair: 'female', braid: false, ears: false, fine: true });
           // the Corinthian helmet pushed up off the face onto the crown, its face to the sky
-          corinthian(c, 'horsehair', mat(c.U.head).multiply(mat([0, 0.17, -0.05], [-0.62, 0, 0])));
+          corinthian(c, 'horsehair', mat(c.U.head).multiply(mat([0, 0.135, -0.07], [-0.7, 0, 0])));
         },
         kit: (c) => {
           skirt(c, 'peplosA', 1.06, 0.03, 0.168, 0.3, { thick: 0.008, flare: 0.22, depth: 0.82 });
