@@ -135,6 +135,8 @@ jobs:
             grep -q 'TEST PASSED' test-alley-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/goal_check.gd -- $look 2>&1 | tee test-goal-$look.log
             grep -q 'TEST PASSED' test-goal-$look.log
+            timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/bop_check.gd -- $look 2>&1 | tee test-bop-$look.log
+            grep -q 'TEST PASSED' test-bop-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/smooth_check.gd -- $look 2>&1 | tee test-smooth-$look.log
             grep -q 'TEST PASSED' test-smooth-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/pet_check.gd -- $look 2>&1 | tee test-pet-$look.log

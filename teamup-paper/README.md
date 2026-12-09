@@ -1396,6 +1396,15 @@ HAY BALE, WAGON WHEEL, TNT BARREL (it never goes off at home), WATER TOWER, STON
 LITTLE GOAL, BOMB BALL, BASKET HOOP, WINNERS' PODIUM, GOLD CUP and SCOREBOARD (`Decor.ITEMS`, models at the end
 of `scripts/decor.gd`, icons `art/decor_<id>.png`).
 
+## BOP THE KRAGS (home, `scripts/bop.gd`)
+
+Six barrels in two rows and a star button in front (`BopGame`, `main.gd` `bop`). Step on the star: a `TIME` s
+round starts and wooden KRAG JR heads pop up (`pop`), at most two at once, a new one every `NEXT` s, each up for
+`up_time()` (`UP`, shorter as you score, never under `UP_MIN`). Run into one (`TOUCH`) = BOP: a point and
+`BOP_COINS`. One pop in about five is a **BLUE BOMB** (`BOMB_CHANCE`): touching it costs `BOMB_COST` points (it
+never hurts). `GEM_AT` bops in a round wins a gem; the best round is saved (`bop_best`). `spot` looks for a flat
+free patch clear of everything else at home (`patch_free`). Test: `tests/bop_check.gd`.
+
 ## GOAL KICK (home, `scripts/goalkick.gd`)
 
 A little football pitch at home: a bomb ball waits on the white spot (it never moves by itself) and a wooden
