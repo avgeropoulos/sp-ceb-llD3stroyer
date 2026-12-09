@@ -3182,7 +3182,7 @@ func _build_mesh_nodes() -> void:
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 1.0
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.cull_mode = BaseMaterial3D.CULL_BACK
 	_meshes.clear()
 	_mats.clear()
 	for t in BLOCK_TYPES:

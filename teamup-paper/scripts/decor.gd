@@ -53,6 +53,19 @@ const ITEMS := [
 	{"id": "trampoline", "name": "TRAMPOLINE", "coins": 15, "paint": true, "h": 0.8},
 	{"id": "telescope", "name": "TELESCOPE", "coins": 18, "paint": true, "h": 1.6},
 	{"id": "wonder_trophy", "name": "WONDER KRAG TROPHY", "coins": 0, "need": "wonder", "h": 1.8},
+	# pirate, city and playground things
+	{"id": "treasure_chest", "name": "TREASURE CHEST", "coins": 20, "h": 1.0},
+	{"id": "pirate_flag", "name": "PIRATE FLAG", "coins": 10, "h": 2.3},
+	{"id": "toy_cannon", "name": "TOY CANNON", "coins": 15, "paint": true, "h": 1.1},
+	{"id": "barrel", "name": "BARREL", "coins": 5, "h": 1.0},
+	{"id": "palm", "name": "PALM TREE", "coins": 10, "h": 3.0},
+	{"id": "street_lamp", "name": "STREET LAMP", "coins": 12, "h": 2.3},
+	{"id": "anchor", "name": "ANCHOR", "coins": 12, "h": 1.4},
+	{"id": "ship_wheel", "name": "SHIP WHEEL", "coins": 12, "h": 1.5},
+	{"id": "snowman", "name": "SNOWMAN", "coins": 8, "h": 1.6},
+	{"id": "toy_rocket", "name": "TOY ROCKET", "coins": 15, "paint": true, "h": 1.8},
+	{"id": "slide", "name": "SLIDE", "coins": 20, "paint": true, "h": 1.7},
+	{"id": "gem_statue", "name": "GEM STATUE", "coins": 40, "h": 1.7},
 ]
 
 
@@ -492,4 +505,103 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0.02, 0.6, -0.08), Color("a8743f"))
 			for x in [-0.07, 0.11]:
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.69, -0.08), Color("a8743f"))
-
+		"treasure_chest":   # an open chest full of gold coins and gems
+			P.call(r, Toys.box(Vector3(0.84, 0.42, 0.54)), Vector3(0, 0.21, 0), DWOOD)
+			P.call(r, Toys.box(Vector3(0.88, 0.07, 0.58)), Vector3(0, 0.4, 0), GOLD_C)
+			P.call(r, Toys.box(Vector3(0.84, 0.08, 0.54)), Vector3(0, 0.7, -0.33), DWOOD, Vector3.ONE, Vector3(-1.15, 0, 0))
+			P.call(r, Toys.box(Vector3(0.88, 0.1, 0.08)), Vector3(0, 0.94, -0.44), GOLD_C, Vector3.ONE, Vector3(-1.15, 0, 0), false)
+			P.call(r, Toys.box(Vector3(0.12, 0.16, 0.04)), Vector3(0, 0.3, 0.28), GOLD_C)
+			for k in 7:
+				var a := k * TAU / 7
+				P.call(r, Toys.cyl(0.09, 0.09, 0.03, 10), Vector3(cos(a) * 0.24, 0.47 + (k % 3) * 0.03, sin(a) * 0.13), GOLD_C, Vector3.ONE, Vector3(0.3 * sin(a), 0, 0.3 * cos(a)), false, 0.4)
+			P.call(r, Toys.sph(0.08), Vector3(-0.12, 0.54, 0.02), Color("f0405a"), Vector3.ONE, Vector3.ZERO, false, 0.6)
+			P.call(r, Toys.sph(0.08), Vector3(0.14, 0.55, -0.04), Color("3ad66a"), Vector3.ONE, Vector3.ZERO, false, 0.6)
+			P.call(r, Toys.sph(0.07), Vector3(0.02, 0.58, 0.06), Color("b06ae8"), Vector3.ONE, Vector3.ZERO, false, 0.6)
+		"pirate_flag":   # a black flag with a white skull dot on a tall pole
+			P.call(r, Toys.cyl(0.04, 0.05, 2.1, 8), Vector3(0, 1.05, 0), DWOOD)
+			P.call(r, Toys.sph(0.07), Vector3(0, 2.14, 0), GOLD_C)
+			P.call(r, Toys.box(Vector3(0.8, 0.5, 0.03)), Vector3(0.44, 1.78, 0), Color("23252e"))
+			P.call(r, Toys.sph(0.12), Vector3(0.44, 1.82, 0.02), Color.WHITE, Vector3(1, 1, 0.3), Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.14, 0.08, 0.02)), Vector3(0.44, 1.69, 0.03), Color.WHITE, Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-0.045, 0.045]:
+				P.call(r, Toys.sph(0.025), Vector3(0.44 + sx, 1.83, 0.055), Color("23252e"), Vector3.ONE, Vector3.ZERO, false)
+		"toy_cannon":   # a little cannon on wooden wheels
+			for sx in [-1, 1]:
+				P.call(r, Toys.cyl(0.26, 0.26, 0.1, 12), Vector3(sx * 0.34, 0.26, 0), DWOOD, Vector3.ONE, Vector3(0, 0, PI / 2))
+			P.call(r, Toys.box(Vector3(0.5, 0.14, 0.6)), Vector3(0, 0.26, 0), WOOD)
+			paint(r, Toys.cyl(0.17, 0.24, 0.95, 14), Vector3(0, 0.58, 0.14), Color("2f5fae"), Vector3.ONE, Vector3(1.1, 0, 0))
+			paint(r, Toys.sph(0.25), Vector3(0, 0.38, -0.24), Color("2f5fae"))
+			P.call(r, Toys.cyl(0.19, 0.19, 0.06, 14), Vector3(0, 0.78, 0.53), GOLD_C, Vector3.ONE, Vector3(1.1, 0, 0))
+		"barrel":
+			P.call(r, Toys.cyl(0.3, 0.3, 0.8, 14), Vector3(0, 0.4, 0), WOOD)
+			P.call(r, Toys.cyl(0.36, 0.36, 0.36, 14), Vector3(0, 0.4, 0), WOOD)
+			for y in [0.16, 0.64]:
+				P.call(r, Toys.cyl(0.33, 0.33, 0.06, 14), Vector3(0, y, 0), METAL, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.27, 0.27, 0.02, 14), Vector3(0, 0.81, 0), DWOOD, Vector3.ONE, Vector3.ZERO, false)
+		"palm":
+			r.add_child(Toys.prop("palm", 3.4))
+		"street_lamp":   # a tall black lamp post with a glowing light
+			P.call(r, Toys.cyl(0.14, 0.18, 0.2, 10), Vector3(0, 0.1, 0), METAL)
+			P.call(r, Toys.cyl(0.05, 0.06, 1.7, 8), Vector3(0, 0.95, 0), METAL)
+			P.call(r, Toys.box(Vector3(0.34, 0.06, 0.34)), Vector3(0, 1.8, 0), METAL)
+			P.call(r, Toys.box(Vector3(0.26, 0.3, 0.26)), Vector3(0, 1.98, 0), Color("fff2a0"), Vector3.ONE, Vector3.ZERO, false, 2.2)
+			P.call(r, Toys.cyl(0.0, 0.24, 0.16, 4), Vector3(0, 2.2, 0), METAL, Vector3.ONE, Vector3(0, PI / 4, 0))
+		"anchor":   # a big iron anchor leaning on its ring
+			P.call(r, Toys.box(Vector3(0.12, 1.0, 0.1)), Vector3(0, 0.6, 0), Color("6a7080"))
+			P.call(r, Toys.box(Vector3(0.5, 0.1, 0.1)), Vector3(0, 0.95, 0), Color("6a7080"))
+			for k in 8:
+				var a := k * TAU / 8
+				P.call(r, Toys.sph(0.05), Vector3(cos(a) * 0.12, 1.22 + sin(a) * 0.12, 0), Color("6a7080"))
+			for sx in [-1, 1]:
+				P.call(r, Toys.box(Vector3(0.36, 0.11, 0.1)), Vector3(sx * 0.17, 0.2, 0), Color("6a7080"), Vector3.ONE, Vector3(0, 0, sx * 0.6))
+				P.call(r, Toys.cyl(0.0, 0.1, 0.2, 4), Vector3(sx * 0.36, 0.38, 0), Color("6a7080"), Vector3.ONE, Vector3(0, 0, sx * -0.3))
+		"ship_wheel":   # a ship's steering wheel on a stand
+			P.call(r, Toys.box(Vector3(0.2, 0.7, 0.2)), Vector3(0, 0.35, -0.08), DWOOD)
+			P.call(r, Toys.box(Vector3(0.5, 0.08, 0.4)), Vector3(0, 0.04, -0.08), DWOOD)
+			var wheel := Toys.piv(r, Vector3(0, 0.9, 0.06))
+			for k in 12:
+				var a := k * TAU / 12
+				P.call(wheel, Toys.box(Vector3(0.2, 0.08, 0.07)), Vector3(cos(a) * 0.36, sin(a) * 0.36, 0), WOOD, Vector3.ONE, Vector3(0, 0, a + PI / 2))
+			for k in 4:
+				var a := k * TAU / 8
+				P.call(wheel, Toys.box(Vector3(1.0, 0.05, 0.05)), Vector3.ZERO, DWOOD, Vector3.ONE, Vector3(0, 0, a))
+			P.call(wheel, Toys.cyl(0.09, 0.09, 0.1, 10), Vector3.ZERO, GOLD_C, Vector3.ONE, Vector3(PI / 2, 0, 0))
+		"snowman":
+			P.call(r, Toys.sph(0.36), Vector3(0, 0.34, 0), Color("f6f8ff"))
+			P.call(r, Toys.sph(0.27), Vector3(0, 0.84, 0), Color("f6f8ff"))
+			P.call(r, Toys.sph(0.2), Vector3(0, 1.22, 0), Color("f6f8ff"))
+			P.call(r, Toys.cyl(0.0, 0.045, 0.2, 6), Vector3(0, 1.21, 0.26), Color("ff8a1f"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			for sx in [-0.07, 0.07]:
+				P.call(r, Toys.sph(0.03), Vector3(sx, 1.28, 0.17), Color("23252e"), Vector3.ONE, Vector3.ZERO, false)
+			for y in [0.74, 0.88]:
+				P.call(r, Toys.sph(0.03), Vector3(0, y, 0.26), Color("23252e"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.24, 0.24, 0.03, 12), Vector3(0, 1.38, 0), Color("23252e"))
+			P.call(r, Toys.cyl(0.15, 0.15, 0.2, 12), Vector3(0, 1.49, 0), Color("23252e"))
+			P.call(r, Toys.cyl(0.21, 0.21, 0.07, 12), Vector3(0, 1.04, 0), Color("e8413b"))
+			for sx in [-1, 1]:
+				P.call(r, Toys.cyl(0.02, 0.02, 0.4, 5), Vector3(sx * 0.4, 0.92, 0), DWOOD, Vector3.ONE, Vector3(0, 0, sx * -1.0))
+		"toy_rocket":   # a rocket standing on its fins
+			paint(r, Toys.cyl(0.24, 0.24, 0.9, 14), Vector3(0, 0.75, 0), Color("f2f2f6"))
+			paint(r, Toys.cyl(0.0, 0.24, 0.42, 14), Vector3(0, 1.41, 0), Color("e8413b"))
+			P.call(r, Toys.sph(0.11), Vector3(0, 0.95, 0.2), Color("8fd0ff"), Vector3(1, 1, 0.5), Vector3.ZERO, true, 0.6)
+			for k in 3:
+				var a := k * TAU / 3 + 0.5
+				paint(r, Toys.box(Vector3(0.06, 0.42, 0.3)), Vector3(cos(a) * 0.27, 0.3, sin(a) * 0.27), Color("e8413b"), Vector3.ONE, Vector3(0, -a + PI / 2, 0))
+			P.call(r, Toys.cyl(0.16, 0.2, 0.14, 12), Vector3(0, 0.24, 0), METAL)
+			P.call(r, Toys.cyl(0.14, 0.0, 0.22, 10), Vector3(0, 0.08, 0), Color("ffb02e"), Vector3.ONE, Vector3.ZERO, false, 1.6)
+		"slide":   # a playground slide with a ladder
+			for sx in [-1, 1]:
+				P.call(r, Toys.box(Vector3(0.06, 1.3, 0.06)), Vector3(sx * 0.26, 0.65, -0.42), METAL)
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.5, 0.05, 0.06)), Vector3(0, 0.25 + k * 0.3, -0.42), METAL)
+			paint(r, Toys.box(Vector3(0.6, 0.06, 0.34)), Vector3(0, 1.28, -0.28), Color("ffd23a"))
+			paint(r, Toys.box(Vector3(0.52, 0.06, 1.5)), Vector3(0, 0.68, 0.38), Color("e8413b"), Vector3.ONE, Vector3(0.98, 0, 0))
+			for sx in [-1, 1]:
+				paint(r, Toys.box(Vector3(0.05, 0.16, 1.5)), Vector3(sx * 0.28, 0.74, 0.38), Color("e8413b"), Vector3.ONE, Vector3(0.98, 0, 0), 0.8)
+		"gem_statue":   # a tall statue made of every gem, on a stone stand
+			P.call(r, Toys.box(Vector3(0.7, 0.24, 0.7)), Vector3(0, 0.12, 0), Color("8a8e96"))
+			var cols := [Color("5ae6e6"), Color("3ad66a"), Color("f0405a"), Color("b06ae8"), Color("ffd23c")]
+			for k in 5:
+				var a := k * TAU / 5
+				P.call(r, Toys.cyl(0.0, 0.13, 0.5 + (k % 2) * 0.2, 6), Vector3(cos(a) * 0.2, 0.5 + (k % 2) * 0.1, sin(a) * 0.2), cols[k], Vector3.ONE, Vector3(sin(a) * 0.3, 0, -cos(a) * 0.3), true, 0.8)
+			P.call(r, Toys.cyl(0.0, 0.17, 1.1, 6), Vector3(0, 0.8, 0), Color("b06ae8"), Vector3.ONE, Vector3.ZERO, true, 1.0)

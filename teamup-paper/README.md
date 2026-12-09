@@ -1105,6 +1105,13 @@ summit; `HOME_REACH` blocks round the middle), JUMP fires you there in an arc. F
 (`_set_flight`: 1.3 to 3.6 s). It's the worlds' cannon (`course.gd`) in `home_mode` (`setup_home`), made in
 `enter_home` as `game.home_cannon`. Test: `tests/cannon_check.gd`.
 
+## 12 more decorations, and back faces aren't drawn
+
+DECOR has 53 items: TREASURE CHEST, PIRATE FLAG, TOY CANNON, BARREL, PALM TREE, STREET LAMP, ANCHOR, SHIP WHEEL,
+SNOWMAN, TOY ROCKET, SLIDE and GEM STATUE are new (models at the end of `Decor._furniture`, pictures from
+`tools/render_decor.gd` + `tools/sticker.py`). The block material now culls back faces (`cull_mode` in
+`Level._build_mesh_nodes`): the picture is the same and there's a little less to draw.
+
 ### Less memory, fewer triangles
 
 * In the 3D TOYS look a character's pictures aren't shown, so `Actor.reskin` loads only the first one
