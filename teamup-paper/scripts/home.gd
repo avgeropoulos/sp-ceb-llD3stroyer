@@ -29,6 +29,16 @@ const BLOCKS := [
 	{"t": Level.WOOL_GREEN, "cost": {}},
 	{"t": Level.WOOL_BLUE, "cost": {}},
 	{"t": Level.WOOL_BLACK, "cost": {}},
+	# world blocks: beat that world once and its blocks are yours to build with
+	{"t": Level.SWAMP_GRASS, "cost": {}, "need": "swamp"},
+	{"t": Level.MUD, "cost": {}, "need": "swamp"},
+	{"t": Level.MOON_DUST, "cost": {}, "need": "moon"},
+	{"t": Level.MOON_ROCK, "cost": {}, "need": "moon"},
+	{"t": Level.BASALT, "cost": {}, "need": "lava"},
+	{"t": Level.FROSTING, "cost": {}, "need": "candy"},
+	{"t": Level.CAKE, "cost": {}, "need": "candy"},
+	{"t": Level.CANDY_CANE, "cost": {}, "need": "candy"},
+	{"t": Level.CLOUD, "cost": {}, "need": "cloud"},
 	{"t": Level.IRON_BLOCK, "cost": {"iron": 1}},
 	{"t": Level.GOLD_BLOCK, "cost": {"gold": 1}},
 	{"t": Level.DIAMOND_BLOCK, "cost": {"diamond": 1}},
@@ -427,6 +437,8 @@ func _check(h: Actor) -> void:
 	if can_place and mode != "" and not _affordable():
 		can_place = false
 		why = "Not enough " + _missing()
+		if mode == "build" and block_locked(BLOCKS[sel.build], game):
+			why = "Beat %s to get this block!" % Worlds.info(BLOCKS[sel.build].need).short
 
 
 func _hits_someone(c: Vector3i) -> bool:
@@ -450,7 +462,15 @@ func _have(k: String) -> int:
 	return int(game.coins) if k == "coins" else int(game.ores[k])
 
 
+## World blocks stay locked until that world is beaten once.
+static func block_locked(b: Dictionary, g) -> bool:
+	var w := String(b.get("need", ""))
+	return w != "" and int(g.cleared_w.get(w, 0)) <= 0
+
+
 func _affordable() -> bool:
+	if mode == "build" and block_locked(BLOCKS[sel.build], game):
+		return false
 	if mode == "decor" and Decor.locked(Decor.ITEMS[sel.decor], game):
 		return false
 	for k in cost_of_sel():

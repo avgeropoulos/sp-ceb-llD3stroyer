@@ -1092,7 +1092,7 @@ func _pal_items() -> Array:
 	if h.mode == "build":
 		for b in HomeBase.BLOCKS:
 			var t: int = b.t
-			out.append({"icon": img("t_" + _tex_name(t)), "name": Level.NAMES[t], "cost": b.cost})
+			out.append({"icon": img("t_" + _tex_name(t)), "name": Level.NAMES[t], "cost": b.cost, "locked": HomeBase.block_locked(b, game)})
 	elif h.mode == "decor":
 		for it in Decor.ITEMS:
 			var locked: bool = Decor.locked(it, game)

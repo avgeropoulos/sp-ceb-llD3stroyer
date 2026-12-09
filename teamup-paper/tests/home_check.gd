@@ -101,6 +101,21 @@ func _process(_dt: float) -> bool:
 				g.leader().position = O + Vector3(12.5, 5, 8.5)
 				g.home.aim_ray(O + Vector3(12.2, 5.5, 6.5), Vector3.RIGHT, g.leader())
 				check(g.home.place() and cell(15, 5, 6) == Level.PLANKS, "should place on the side of a block (%s)" % g.home.why)
+				# world blocks unlock when that world is beaten
+				var cloud_i := -1
+				for i in HomeBase.BLOCKS.size():
+					if HomeBase.BLOCKS[i].t == Level.CLOUD:
+						cloud_i = i
+				check(cloud_i >= 0, "CLOUD blocks are in the build list")
+				var was_cw: Dictionary = g.cleared_w.duplicate()
+				g.cleared_w.erase("cloud")
+				g.home.sel.build = cloud_i
+				down_at(14, 8)
+				check(not g.home.can_place and g.home.why.contains("CLOUD CASTLE"), "cloud blocks are locked until CLOUD CASTLE is beaten (%s)" % g.home.why)
+				g.cleared_w["cloud"] = 1
+				down_at(14, 8)
+				check(g.home.can_place, "cloud blocks unlock after beating CLOUD CASTLE (%s)" % g.home.why)
+				g.cleared_w = was_cw
 				# shiny blocks cost ores, and give them back
 				g.ores.diamond = 0
 				g.home.sel.build = HomeBase.BLOCKS.size() - 1

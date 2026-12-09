@@ -332,6 +332,8 @@ SUMMIT** with a diamond and gold block), and **caves** underground. A new file p
   (the black outline shows which). You can dig the ground too (not the bottom bedrock layer). Reach: 9 blocks.
   23 blocks: planks, log, stone brick, brick, stone, window, road, grass, dirt, leaves, sand, sandstone, snow,
   ice and 6 wool colours are **free**; iron, gold and diamond blocks cost 1 of that ore (refunded on REMOVE).
+  **World blocks** (swamp grass, mud, moon dust, moon rock, basalt, frosting, cake, candy cane, cloud) show a **?**
+  until you beat that world once (`HomeBase.block_locked`, the `need` key in `BLOCKS`).
 * **FLY** (top right): fly like Minecraft creative. **UP** (the jump button) rises, **DOWN** sinks; hold DOWN on
   the ground to land. Keyboard F / Q, controller L1 / R1.
 * **DECOR**: 33 decorations bought with coins (flower pot, bush, fence, tree, pumpkin, lamp, chair, table, bench,
