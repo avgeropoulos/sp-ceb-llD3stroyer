@@ -251,6 +251,11 @@ async function boot() {
   ctx.hud = createHud(ctx);
   ctx.storyHud = createStoryHud(ctx);
   ctx.voyage = createVoyage(ctx);
+  // The story hides Odysseus' own arms while he is bound to the mast (the Sirens).
+  let vmHidden = false;
+  ctx.viewmodel.setHidden = (h) => {
+    vmHidden = !!h;
+  };
   ctx.menus = createMenus(ctx);
   ctx.inputCtl = createInput(ctx);
   ctx.training = createTraining(ctx);
@@ -483,7 +488,9 @@ async function boot() {
     const overridden = ctx.fx.cameraOverridden;
     // Each grip keeps its own sensitivity and flips (core/grip.js; constant keys, no allocation).
     gestures.setSensitivity(settings[sensitivityKey(settings)]);
-    gestures.setWeapon(player.weapon === 'spear' && player.hasSpearInHand ? 'spear' : 'sword');
+    // The bow and the discus loose on the throw gesture, like a spear.
+    const throwing = (player.weapon === 'spear' && player.hasSpearInHand) || player.weapon === 'bow' || (player.weapon === 'discus' && player.hasDiscus);
+    gestures.setWeapon(throwing ? 'spear' : 'sword');
     // A mirrored setup is corrected on the rates themselves, so every directional decision
     // (uppercut, chop, throw, recoil) and gyro look agree: flipX gives dir → π − dir, flipY dir → −dir.
     // The Palaestra's demos are synthesized for an unmirrored phone: they are never flipped.
@@ -570,7 +577,7 @@ async function boot() {
     renderer.clear();
     renderer.render(scene, camera);
     const fpMode = ctx.mode === 'battle' || ctx.mode === 'training' || ctx.mode === 'paused';
-    if (fpMode && !ctx.fx.cameraOverridden) {
+    if (fpMode && !ctx.fx.cameraOverridden && !vmHidden) {
       renderer.clearDepth();
       renderer.render(vm.scene, vm.camera);
     }

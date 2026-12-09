@@ -1363,6 +1363,12 @@ export function createStory(ctx) {
       const p = player().pos;
       return Math.hypot(p.x - tmpV.x, p.z - tmpV.z);
     },
+    /** Test hook: where the objective marker stands, or null. */
+    markerPoint() {
+      if (!markerTarget) return null;
+      markerPos(tmpV);
+      return { x: tmpV.x, y: tmpV.y, z: tmpV.z };
+    },
     /** Test hook: the runner's internals. */
     _S: S,
     passesRings,
