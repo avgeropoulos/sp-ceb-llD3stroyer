@@ -85,22 +85,24 @@ func press(b: Dictionary) -> bool:
 
 func _boom(b: Dictionary) -> void:
 	b.t = -1.0
-	b.wait = BACK
+	b.wait = BACK * Workshop.back_mult(game)
 	b.node.visible = false
 	booms += 1
 	var at: Vector3 = b.barrel
 	var hits := 0
+	var blast: float = BLAST + Workshop.tnt_blast(game)
 	for f in game.foes.duplicate():
 		if not is_instance_valid(f) or f.dying >= 0 or not f.alive:
 			continue
-		if Vector2(f.position.x - at.x, f.position.z - at.z).length() < BLAST + f.hw and absf(f.position.y - at.y) < 4.0:
+		if Vector2(f.position.x - at.x, f.position.z - at.z).length() < blast + f.hw and absf(f.position.y - at.y) < 4.0:
 			hits += 1
 			if f.kind == "banditkrag":
 				f.tnt_hit(game)
 			else:
 				f.hurt(1 if f.is_boss else DMG, game)
 	last_hits = hits
-	game.fx.ring(at, BLAST)
+	game.fx.ring(at, blast)
+	Workshop.pay_boom(game, at, hits)
 	game.fx.burst(at + Vector3(0, 0.7, 0), Color("ff8a2e"), 30, 9, 11)
 	game.fx.burst(at + Vector3(0, 0.7, 0), Color("ffe14a"), 14, 6, 8)
 	game.fx.shake = maxf(game.fx.shake, 0.5)

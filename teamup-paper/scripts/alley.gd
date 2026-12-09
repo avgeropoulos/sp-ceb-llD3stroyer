@@ -231,8 +231,9 @@ func _boom() -> void:
 			got += STRIKE_COINS
 			strikes += 1
 			var k: String = GEMS[rng.randi_range(0, GEMS.size() - 1)]
-			game.ores[k] = int(game.ores.get(k, 0)) + 1
-			said = "STRIKE!!! +%d COINS +1 GEM" % got
+			var gems: int = 1 + Workshop.bonus_gems(game)
+			game.ores[k] = int(game.ores.get(k, 0)) + gems
+			said = "STRIKE!!! +%d COINS +%d GEM%s" % [got, gems, "" if gems == 1 else "S"]
 			game.sfx("star", -2)
 		game.coins += got
 		game.fx.text(at, said, Color("ffe14a"), 64 if down == PINS else 56, 1.8)

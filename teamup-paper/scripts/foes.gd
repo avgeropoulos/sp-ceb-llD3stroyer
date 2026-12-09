@@ -845,7 +845,7 @@ func _spook_look(dt: float, game, lead: Actor) -> void:
 			peek_t += dt
 			if peek_t >= SPOOK_PEEK:
 				peek_t = 0.0
-				solid_t = SPOOK_SOLID
+				solid_t = SPOOK_SOLID + Workshop.dizzy_more(game)
 				state = "lit"
 				state_t = 0
 				harmless = true
@@ -956,7 +956,7 @@ func _shadow_look(dt: float, game, lead: Actor) -> void:
 			var l: Dictionary = lamps[li]
 			if l.on > 0 and Vector2(position.x - l.pos.x, position.z - l.pos.z).length() < LAMP_R:
 				set_meta("lamp", li)
-				solid_t = SHADOW_STUN
+				solid_t = SHADOW_STUN + Workshop.dizzy_more(game)
 				state = "lit"
 				state_t = 0
 				harmless = true
@@ -1017,7 +1017,7 @@ func tnt_hit(game) -> void:
 		hurt(CANNON_HIT, game)
 		return
 	blasts += 1
-	solid_t = TNT_STUN
+	solid_t = TNT_STUN + Workshop.dizzy_more(game)
 	state = "lit"
 	state_t = 0
 	harmless = true
@@ -1071,7 +1071,7 @@ func bomb_ball_hit(game) -> void:
 		hurt(CANNON_HIT, game)
 		return
 	goals += 1
-	solid_t = KICK_STUN
+	solid_t = KICK_STUN + Workshop.dizzy_more(game)
 	state = "lit"
 	state_t = 0
 	harmless = true
@@ -1140,7 +1140,7 @@ func timber(game) -> void:
 	if solid_t > 0 or dying >= 0:
 		return
 	timbers += 1
-	solid_t = STILT_STUN
+	solid_t = STILT_STUN + Workshop.dizzy_more(game)
 	state = "lit"
 	state_t = 0
 	harmless = true
@@ -1285,7 +1285,7 @@ func _disco_look(dt: float, game, lead: Actor) -> void:
 				game.fx.burst(l.pos + Vector3(0, 0.6, 0), l.col, 30, 7, 5)
 				game.fx.burst(position + Vector3(0, 1.3, 0), Color("fff2a0"), 26, 6, 5)
 				game.fx.shake = 0.4
-				solid_t = DISCO_STUN
+				solid_t = DISCO_STUN + Workshop.dizzy_more(game)
 				state = "lit"
 				state_t = 0
 				harmless = true
@@ -1414,7 +1414,7 @@ func _captain_look(dt: float, game, lead: Actor) -> void:
 			if dying < 0 and state != "heap":
 				game.fx.burst(position + Vector3(0, 1.3, 0), Color("ffb02e"), 26, 6, 5)
 				game.fx.shake = 0.5
-				solid_t = CANNON_STUN
+				solid_t = CANNON_STUN + Workshop.dizzy_more(game)
 				state = "lit"
 				state_t = 0
 				harmless = true

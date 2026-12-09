@@ -1173,6 +1173,19 @@ PICK YOUR PARTNER now has 2 rows of 9 (`Hud.PARTNER_COLS`).
 * **PET SNACKS** (2 levels): pets find coins and gems 25% faster a level (`pet_wait`).
 * Test: `workshop_check.gd`.
 
+## 8 more workshop pieces (32 in all: 4 full pages)
+
+* **KICKING BOOTS** (2 levels): a kicked BOMB BALL's boom is 0.5 blocks wider a level (`Workshop.kick_blast`).
+* **BIG TNT** (2 levels): a TNT barrel's KABOOM is 0.6 blocks wider a level (`tnt_blast`).
+* **QUICK DELIVERY** (2 levels): bomb balls and TNT barrels come back 30% sooner a level (`back_mult`).
+* **BOOM BANK** (2 levels): a bomb ball or TNT boom pays 3 coins a level for every bad guy it hits (`pay_boom`).
+* **LASSO** (2 levels): bosses you make dizzy (cannon, spotlight, dance pad, trampoline, bomb ball, TNT...) stay
+  dizzy 1 s longer a level (`dizzy_more`).
+* **REF'S WHISTLE** (2 levels): the GOAL KICK keeper is 15% slower a level (`keeper_mult`).
+* **GOLDEN BALL** (2 levels): every goal pays 3 more coins a level (`goal_coins`).
+* **LUCKY GEM** (2 levels): a bowling STRIKE or 5 goals in a row gives 1 more gem a level (`bonus_gems`).
+* Test: `workshop_check.gd`.
+
 ## PEEPER: the big eye you run rings round
 
 * 2 **PEEPERS** stand in every world (`Level._rooted_foes`, on flat ground with room all round). A PEEPER never

@@ -66,22 +66,24 @@ func kick(b: Dictionary, way: Vector3) -> bool:
 
 func _boom(b: Dictionary) -> void:
 	b.rolling = false
-	b.wait = BACK
+	b.wait = BACK * Workshop.back_mult(game)
 	b.node.visible = false
 	booms += 1
 	var at: Vector3 = b.at
 	var hits := 0
+	var blast: float = BLAST + Workshop.kick_blast(game)
 	for f in game.foes.duplicate():
 		if not is_instance_valid(f) or f.dying >= 0 or not f.alive:
 			continue
-		if Vector2(f.position.x - at.x, f.position.z - at.z).length() < BLAST + f.hw and absf(f.position.y - at.y) < 4.0:
+		if Vector2(f.position.x - at.x, f.position.z - at.z).length() < blast + f.hw and absf(f.position.y - at.y) < 4.0:
 			hits += 1
 			if f.kind == "champkrag":
 				f.bomb_ball_hit(game)
 			else:
 				f.hurt(1 if f.is_boss else DMG, game)
 	last_hits = hits
-	game.fx.ring(at, BLAST)
+	game.fx.ring(at, blast)
+	Workshop.pay_boom(game, at, hits)
 	game.fx.burst(at + Vector3(0, 0.6, 0), Color("6fb0ff"), 24, 8, 10)
 	game.fx.shake = maxf(game.fx.shake, 0.4)
 	game.sfx("break")

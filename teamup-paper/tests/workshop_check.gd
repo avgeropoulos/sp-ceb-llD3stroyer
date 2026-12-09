@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 3 and Workshop.page(g) == 0, "three pages of gear")
+				check(Workshop.pages() == 4 and Workshop.page(g) == 0, "four pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 24, "24 pieces of gear")
+				check(Workshop.ITEMS.size() == 32, "32 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -156,6 +156,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 1 and g.state == "workshop", "MORE shows the next page")
 				g.hud._input(me)
 				check(Workshop.page(g) == 2, "then the third (the TREASURE MAP)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 3, "then the fourth (KICKING BOOTS)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -248,6 +250,32 @@ func _process(_dt: float) -> bool:
 				for i in 200:
 					al.step(1.0 / 60)
 				check(al.last_down < 6 and al.last_down >= 3, "... and without the glove it isn't (%d pins)" % al.last_down)
+			# the 8 newest: boots, big TNT, quick delivery, boom bank, lasso, whistle, golden ball, lucky gem
+			check(Workshop.kick_blast(g) == 0.0 and Workshop.tnt_blast(g) == 0.0 and Workshop.back_mult(g) == 1.0 and Workshop.boom_coins(g) == 0 and Workshop.dizzy_more(g) == 0.0 \
+				and Workshop.keeper_mult(g) == 1.0 and Workshop.goal_coins(g) == 0 and Workshop.bonus_gems(g) == 0, "no gear: booms, bosses and GOAL KICK as usual")
+			g.gear = {"kickboots": 2, "bigtnt": 2, "quick": 2, "boombank": 2, "lasso": 2, "whistle": 2, "goldball": 2, "luckygem": 2}
+			check(Workshop.kick_blast(g) == 1.0 and Workshop.tnt_blast(g) == 1.2 and absf(Workshop.back_mult(g) - 0.4) < 0.001 and Workshop.boom_coins(g) == 6 and Workshop.dizzy_more(g) == 2.0 \
+				and absf(Workshop.keeper_mult(g) - 0.7) < 0.001 and Workshop.goal_coins(g) == 6 and Workshop.bonus_gems(g) == 2, "the eight newest pieces work")
+			check(g.goal_kick != null, "GOAL KICK is there for the gear test")
+			if g.goal_kick != null:
+				var gk: GoalKick = g.goal_kick
+				check(absf(gk.keeper_speed() - GoalKick.KEEP_SPEED * 0.7) < 0.001, "REF'S WHISTLE: the keeper is slower (%.2f)" % gk.keeper_speed())
+				g.coins = 0
+				gk.new_ball()
+				gk.row = GoalKick.GEM_EVERY - 1
+				gk.keep_a = -PI / 2
+				var gems1: int = int(g.ores.emerald) + int(g.ores.ruby) + int(g.ores.amethyst)
+				gk.kick((gk.dir * GoalKick.DIST + gk.side() * 1.2).normalized())
+				for i in 200:
+					gk.keep_a = -PI / 2
+					gk.step(1.0 / 60)
+					if gk.last != "":
+						break
+				check(gk.last == "goal" and g.coins == GoalKick.GOAL_COINS + GoalKick.ROW_COINS * (GoalKick.GEM_EVERY - 1) + 6, "GOLDEN BALL: 6 more coins a goal (%d)" % g.coins)
+				check(int(g.ores.emerald) + int(g.ores.ruby) + int(g.ores.amethyst) == gems1 + 3, "LUCKY GEM: 3 gems for 5 in a row")
+			g.coins = 0
+			Workshop.pay_boom(g, g.leader().position, 2)
+			check(g.coins == 12, "BOOM BANK: 6 coins for each bad guy in a boom (%d)" % g.coins)
 			g.gear = {"springs": 2}
 			var Lh = g.leader()
 			var cellt := Vector3i(floori(Lh.position.x), floori(Lh.position.y + 0.1), floori(Lh.position.z))

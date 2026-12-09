@@ -76,6 +76,22 @@ const ITEMS := [
 		"levels": [{"iron": 14, "emerald": 4}, {"gold": 8, "diamond": 4, "emerald": 8}]},
 	{"id": "snacks", "name": "PET SNACKS", "what": "Pets find things faster", "color": "ff9a3a",
 		"levels": [{"stone": 30, "ruby": 3}, {"gold": 8, "ruby": 6, "amethyst": 6}]},
+	{"id": "kickboots", "name": "KICKING BOOTS", "what": "BOMB BALLS: bigger boom", "color": "2f6fe0",
+		"levels": [{"iron": 14, "ruby": 3}, {"gold": 10, "ruby": 6, "amethyst": 6}]},
+	{"id": "bigtnt", "name": "BIG TNT", "what": "TNT: bigger KABOOM", "color": "d8372e",
+		"levels": [{"iron": 14, "gold": 6}, {"gold": 12, "diamond": 4, "ruby": 8}]},
+	{"id": "quick", "name": "QUICK DELIVERY", "what": "Bombs and barrels come back faster", "color": "ff9a3a",
+		"levels": [{"stone": 40, "iron": 10}, {"gold": 10, "emerald": 6, "amethyst": 4}]},
+	{"id": "boombank", "name": "BOOM BANK", "what": "Booms pay coins for each bad guy", "color": "ffcf33",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 14, "diamond": 5, "emerald": 6}]},
+	{"id": "lasso", "name": "LASSO", "what": "Dizzy bosses stay dizzy longer", "color": "c98a4a",
+		"levels": [{"iron": 12, "amethyst": 4}, {"diamond": 6, "ruby": 6, "amethyst": 8}]},
+	{"id": "whistle", "name": "REF'S WHISTLE", "what": "GOAL KICK: slower keeper", "color": "c9ccd6",
+		"levels": [{"iron": 12, "emerald": 3}, {"gold": 8, "emerald": 6, "amethyst": 5}]},
+	{"id": "goldball", "name": "GOLDEN BALL", "what": "+3 coins a goal", "color": "ffd23a",
+		"levels": [{"gold": 8, "ruby": 3}, {"gold": 14, "diamond": 4, "ruby": 6}]},
+	{"id": "luckygem", "name": "LUCKY GEM", "what": "+1 gem for a STRIKE or 5 goals", "color": "b06ae8",
+		"levels": [{"diamond": 4, "amethyst": 6}, {"diamond": 8, "emerald": 8, "amethyst": 12}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -194,6 +210,53 @@ static func pin_coins(game) -> int:
 ## SUPER SPRINGS: how much harder trampolines throw you.
 static func spring_mult(game) -> float:
 	return 1.0 + 0.12 * level(game, "springs")
+
+
+## KICKING BOOTS: how much wider a kicked BOMB BALL's boom is (blocks).
+static func kick_blast(game) -> float:
+	return 0.5 * level(game, "kickboots")
+
+
+## BIG TNT: how much wider a TNT barrel's KABOOM is (blocks).
+static func tnt_blast(game) -> float:
+	return 0.6 * level(game, "bigtnt")
+
+
+## QUICK DELIVERY: bomb balls and TNT barrels take this much of their usual time to come back.
+static func back_mult(game) -> float:
+	return 1.0 - 0.3 * level(game, "quick")
+
+
+## BOOM BANK: coins for every bad guy a bomb ball or TNT boom hits.
+static func boom_coins(game) -> int:
+	return 3 * level(game, "boombank")
+
+
+static func pay_boom(game, at: Vector3, hits: int) -> void:
+	var got: int = hits * boom_coins(game)
+	if got > 0:
+		game.coins += got
+		game.fx.text(at + Vector3(0, 3.4, 0), "BOOM BANK +%d" % got, Color("ffd23a"), 48, 1.2)
+
+
+## LASSO: how much longer a dizzy boss stays dizzy (seconds).
+static func dizzy_more(game) -> float:
+	return 1.0 * level(game, "lasso")
+
+
+## REF'S WHISTLE: the GOAL KICK keeper slides at this much of his usual speed.
+static func keeper_mult(game) -> float:
+	return 1.0 - 0.15 * level(game, "whistle")
+
+
+## GOLDEN BALL: extra coins for every goal.
+static func goal_coins(game) -> int:
+	return 3 * level(game, "goldball")
+
+
+## LUCKY GEM: extra gems for a bowling STRIKE or 5 goals in a row.
+static func bonus_gems(game) -> int:
+	return level(game, "luckygem")
 
 
 ## PET SNACKS: pets wait this much of their usual time between finds.

@@ -93,7 +93,7 @@ func keeper_off() -> float:
 
 
 func keeper_speed() -> float:
-	return minf(KEEP_MAX, KEEP_SPEED + KEEP_FASTER * row)
+	return minf(KEEP_MAX, KEEP_SPEED + KEEP_FASTER * row) * Workshop.keeper_mult(game)
 
 
 func setup(g, lv: Level) -> void:
@@ -212,15 +212,16 @@ func _end(what: String) -> void:
 	game.fx.burst(ball_at + Vector3(0, 0.6, 0), Color("6fb0ff"), 20, 7, 9)
 	game.sfx("break")
 	if what == "goal":
-		var got: int = GOAL_COINS + ROW_COINS * mini(row, ROW_CAP)
+		var got: int = GOAL_COINS + ROW_COINS * mini(row, ROW_CAP) + Workshop.goal_coins(game)
 		row += 1
 		goals += 1
 		game.coins += got
 		var said := "GOAL! +%d COINS" % got
 		if row % GEM_EVERY == 0:
 			var k: String = GEMS[rng.randi_range(0, GEMS.size() - 1)]
-			game.ores[k] = int(game.ores.get(k, 0)) + 1
-			said = "%d IN A ROW!!! +%d COINS +1 GEM" % [row, got]
+			var gems: int = 1 + Workshop.bonus_gems(game)
+			game.ores[k] = int(game.ores.get(k, 0)) + gems
+			said = "%d IN A ROW!!! +%d COINS +%d GEM%s" % [row, got, gems, "" if gems == 1 else "S"]
 			game.sfx("star", -2)
 		else:
 			game.sfx("coin")
