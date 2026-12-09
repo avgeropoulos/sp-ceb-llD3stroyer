@@ -784,6 +784,8 @@ func _show_tongue(h: Hero, to: Vector3) -> void:
 	if tongue == null:
 		tongue = MeshInstance3D.new()
 		var cm := CylinderMesh.new()
+		cm.radial_segments = 20
+		cm.rings = 1
 		cm.top_radius = 0.07
 		cm.bottom_radius = 0.07
 		cm.height = 1.0

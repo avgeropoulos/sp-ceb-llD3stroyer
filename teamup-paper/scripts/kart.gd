@@ -166,6 +166,8 @@ func _build_space() -> void:
 	for pl in planets:
 		var mi := MeshInstance3D.new()
 		var sm := SphereMesh.new()
+		sm.radial_segments = 24
+		sm.rings = 12
 		sm.radius = pl[1]
 		sm.height = pl[1] * 2
 		mi.mesh = sm
@@ -179,6 +181,8 @@ func _build_space() -> void:
 		add_child(mi)
 	var ring := MeshInstance3D.new()   # rings round the big planet
 	var tm := TorusMesh.new()
+	tm.rings = 32
+	tm.ring_segments = 10
 	tm.inner_radius = 95
 	tm.outer_radius = 125
 	ring.mesh = tm

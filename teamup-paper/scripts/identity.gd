@@ -585,6 +585,8 @@ static func heart_model(col: Color, glow := 0.6) -> Node3D:
 	for sx in [-0.32, 0.32]:
 		var s := MeshInstance3D.new()
 		var sm := SphereMesh.new()
+		sm.radial_segments = 24
+		sm.rings = 12
 		sm.radius = 0.5
 		sm.height = 1.0
 		s.mesh = sm
@@ -594,6 +596,8 @@ static func heart_model(col: Color, glow := 0.6) -> Node3D:
 		h.add_child(s)
 	var cone := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
+	cm.radial_segments = 20
+	cm.rings = 1
 	cm.top_radius = 0.78
 	cm.bottom_radius = 0.02
 	cm.height = 1.0
@@ -673,6 +677,7 @@ func _build_unlocks() -> void:
 		for i in cols.size():
 			var arc := MeshInstance3D.new()
 			var tm := TorusMesh.new()
+			tm.ring_segments = 10
 			tm.inner_radius = 5.6 - i * 0.28
 			tm.outer_radius = 5.88 - i * 0.28
 			tm.rings = 32

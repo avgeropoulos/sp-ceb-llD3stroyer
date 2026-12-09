@@ -307,6 +307,8 @@ func _make_portal() -> void:
 	add_child(portal)
 	var pad := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
+	cm.radial_segments = 20
+	cm.rings = 1
 	cm.top_radius = 1.5
 	cm.bottom_radius = 1.6
 	cm.height = 0.16
@@ -316,6 +318,8 @@ func _make_portal() -> void:
 	portal.add_child(pad)
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
+	tm.rings = 32
+	tm.ring_segments = 10
 	tm.inner_radius = 1.2
 	tm.outer_radius = 1.35
 	ring.mesh = tm

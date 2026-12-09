@@ -127,6 +127,8 @@ func wave(at: Vector3, _lv) -> void:
 		# a rounded wall of water with a curling white crest on top, leaning forward
 		var body := MeshInstance3D.new()
 		var cm := CapsuleMesh.new()
+		cm.radial_segments = 14
+		cm.rings = 4
 		cm.radius = 0.55
 		cm.height = 2.6
 		body.mesh = cm
@@ -137,6 +139,8 @@ func wave(at: Vector3, _lv) -> void:
 		w.add_child(body)
 		var crest := MeshInstance3D.new()
 		var cc := CylinderMesh.new()
+		cc.radial_segments = 20
+		cc.rings = 1
 		cc.top_radius = 0.42
 		cc.bottom_radius = 0.42
 		cc.height = 6.6
@@ -147,6 +151,8 @@ func wave(at: Vector3, _lv) -> void:
 		w.add_child(crest)
 		var foam := MeshInstance3D.new()
 		var fc := CylinderMesh.new()
+		fc.radial_segments = 20
+		fc.rings = 1
 		fc.top_radius = 0.3
 		fc.bottom_radius = 0.3
 		fc.height = 6.4
@@ -171,6 +177,8 @@ func beam(from: Vector3, dir: float, length: float) -> void:
 	for k in 2:
 		var mi := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
+		cm.radial_segments = 20
+		cm.rings = 1
 		cm.top_radius = 0.55 - k * 0.3
 		cm.bottom_radius = cm.top_radius
 		cm.height = 1.0
@@ -196,6 +204,8 @@ func beam(from: Vector3, dir: float, length: float) -> void:
 func ring(at: Vector3, radius: float) -> void:
 	var r := MeshInstance3D.new()
 	var tm := TorusMesh.new()
+	tm.rings = 32
+	tm.ring_segments = 10
 	tm.inner_radius = 0.8
 	tm.outer_radius = 1.0
 	r.mesh = tm

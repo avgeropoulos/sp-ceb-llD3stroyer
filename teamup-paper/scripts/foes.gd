@@ -1597,6 +1597,8 @@ func _make_chain(lv: Level, pos: Vector3) -> void:
 	lv.add_child(chain_root)
 	var post := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
+	cm.radial_segments = 20
+	cm.rings = 1
 	cm.top_radius = 0.12
 	cm.bottom_radius = 0.14
 	cm.height = 0.8
@@ -1605,6 +1607,8 @@ func _make_chain(lv: Level, pos: Vector3) -> void:
 	post.position = pos + Vector3(0, 0.4, 0)
 	chain_root.add_child(post)
 	var link := SphereMesh.new()
+	link.radial_segments = 24
+	link.rings = 12
 	link.radius = 0.09
 	link.height = 0.18
 	for i in 6:

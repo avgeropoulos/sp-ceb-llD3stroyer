@@ -170,6 +170,8 @@ static func star_model() -> Node3D:
 			var sm := SphereMesh.new()
 			sm.radius = 0.06
 			sm.height = 0.16
+			sm.radial_segments = 8   # (the default ball is 4000 triangles: far too many for a tiny eye)
+			sm.rings = 4
 			e.mesh = sm
 			e.material_override = Toys.mat(Color("1e2a44"), false)
 			e.position = Vector3(s * 0.12, 0.08, 0.13)
@@ -521,6 +523,7 @@ func _make_beam() -> void:
 	for layer in [[1.3, Color(1.0, 0.72, 0.1, 0.32)], [0.5, Color(1.0, 0.95, 0.55, 0.6)]]:
 		var mi := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
+		cm.rings = 1
 		cm.top_radius = layer[0] * 0.6
 		cm.bottom_radius = layer[0]
 		cm.height = 60.0
@@ -543,6 +546,8 @@ func _make_beam() -> void:
 	var tm := TorusMesh.new()
 	tm.inner_radius = 0.9
 	tm.outer_radius = 1.15
+	tm.rings = 28
+	tm.ring_segments = 8
 	ring.mesh = tm
 	ring.material_override = beam_mats[1]
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

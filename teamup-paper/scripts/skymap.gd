@@ -88,6 +88,7 @@ func _island(id: String, pos: Vector3) -> void:
 	n.add_child(side)
 	var rock := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
+	cm.rings = 1
 	cm.top_radius = size * 0.62
 	cm.bottom_radius = 0.6
 	cm.height = 5.0

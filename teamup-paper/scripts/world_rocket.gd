@@ -26,6 +26,8 @@ func setup(g, lv: Level) -> void:
 	pad = _pad_spot()
 	var base := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
+	cm.radial_segments = 20
+	cm.rings = 1
 	cm.top_radius = 1.8
 	cm.bottom_radius = 1.9
 	cm.height = 0.18
@@ -35,6 +37,8 @@ func setup(g, lv: Level) -> void:
 	add_child(base)
 	ring = MeshInstance3D.new()
 	var tm := TorusMesh.new()
+	tm.rings = 32
+	tm.ring_segments = 10
 	tm.inner_radius = 1.45
 	tm.outer_radius = 1.62
 	ring.mesh = tm

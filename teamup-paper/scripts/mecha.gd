@@ -147,6 +147,8 @@ func _build() -> void:
 		model.add_child(n)
 		var orb := MeshInstance3D.new()
 		var sm := SphereMesh.new()
+		sm.radial_segments = 24
+		sm.rings = 12
 		sm.radius = 0.75
 		sm.height = 1.5
 		orb.mesh = sm
@@ -154,6 +156,8 @@ func _build() -> void:
 		n.add_child(orb)
 		var ring := MeshInstance3D.new()
 		var tm := TorusMesh.new()
+		tm.rings = 32
+		tm.ring_segments = 10
 		tm.inner_radius = 0.8
 		tm.outer_radius = 1.0
 		ring.mesh = tm
@@ -166,6 +170,8 @@ func _build() -> void:
 	# one big shadow-ish dark circle under him
 	var sh2 := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
+	cyl.radial_segments = 20
+	cyl.rings = 1
 	cyl.top_radius = 5.0
 	cyl.bottom_radius = 5.0
 	cyl.height = 0.05
@@ -361,6 +367,8 @@ func _x_marker() -> Node3D:
 		n.add_child(mi)
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
+	tm.rings = 32
+	tm.ring_segments = 10
 	tm.inner_radius = 1.9
 	tm.outer_radius = 2.2
 	ring.mesh = tm

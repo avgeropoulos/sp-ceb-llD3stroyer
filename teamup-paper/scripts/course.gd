@@ -46,6 +46,8 @@ func setup(g, lv: Level) -> void:
 	add_child(cannon)
 	var base := MeshInstance3D.new()
 	var bm := CylinderMesh.new()
+	bm.radial_segments = 20
+	bm.rings = 1
 	bm.top_radius = 0.75
 	bm.bottom_radius = 0.85
 	bm.height = 0.35
@@ -58,6 +60,8 @@ func setup(g, lv: Level) -> void:
 	cannon.add_child(barrel)
 	var tube := MeshInstance3D.new()
 	var tm := CylinderMesh.new()
+	tm.radial_segments = 20
+	tm.rings = 1
 	tm.top_radius = 0.42
 	tm.bottom_radius = 0.5
 	tm.height = 1.5
@@ -67,6 +71,8 @@ func setup(g, lv: Level) -> void:
 	barrel.add_child(tube)
 	var lip := MeshInstance3D.new()
 	var lm := TorusMesh.new()
+	lm.rings = 32
+	lm.ring_segments = 10
 	lm.inner_radius = 0.36
 	lm.outer_radius = 0.52
 	lip.mesh = lm
@@ -74,6 +80,8 @@ func setup(g, lv: Level) -> void:
 	lip.position.y = 1.35
 	barrel.add_child(lip)
 	var dm := SphereMesh.new()
+	dm.radial_segments = 24
+	dm.rings = 12
 	dm.radius = 0.13
 	dm.height = 0.26
 	var mat := StandardMaterial3D.new()

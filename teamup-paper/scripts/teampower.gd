@@ -344,6 +344,8 @@ func _pillar(sp: Dictionary) -> Node3D:
 	n.position = p + side
 	var m := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
+	cm.radial_segments = 20
+	cm.rings = 1
 	cm.top_radius = 0.18
 	cm.bottom_radius = 0.28
 	cm.height = PILLAR_H
@@ -360,6 +362,8 @@ func _pillar(sp: Dictionary) -> Node3D:
 	n.add_child(m)
 	var base := MeshInstance3D.new()
 	var bm := CylinderMesh.new()
+	bm.radial_segments = 20
+	bm.rings = 1
 	bm.top_radius = 0.6
 	bm.bottom_radius = 0.75
 	bm.height = 0.4
@@ -421,6 +425,8 @@ func _label(text: String, col: Color) -> Label3D:
 func _glow_orb(col: Color) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	var sm := SphereMesh.new()
+	sm.radial_segments = 24
+	sm.rings = 12
 	sm.radius = 0.34
 	sm.height = 0.68
 	m.mesh = sm

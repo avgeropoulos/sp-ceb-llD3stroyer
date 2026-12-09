@@ -1165,6 +1165,8 @@ func _make_launcher() -> void:
 	for i in 3:
 		var tube := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
+		cm.radial_segments = 20
+		cm.rings = 1
 		cm.top_radius = 0.13
 		cm.bottom_radius = 0.15
 		cm.height = 0.8

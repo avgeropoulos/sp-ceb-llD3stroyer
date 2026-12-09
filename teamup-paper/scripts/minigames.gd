@@ -417,6 +417,8 @@ func _bowling_build() -> void:
 	ball = Node3D.new()
 	var bm := MeshInstance3D.new()
 	var sm := SphereMesh.new()
+	sm.radial_segments = 24
+	sm.rings = 12
 	sm.radius = BALL_R
 	sm.height = BALL_R * 2
 	bm.mesh = sm
@@ -425,6 +427,8 @@ func _bowling_build() -> void:
 	for k in 3:   # finger holes
 		var h := MeshInstance3D.new()
 		var hs := SphereMesh.new()
+		hs.radial_segments = 24
+		hs.rings = 12
 		hs.radius = 0.035
 		hs.height = 0.07
 		h.mesh = hs
@@ -471,6 +475,8 @@ func _add_pin(p: Vector3) -> void:
 	var n := Node3D.new()
 	var body := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
+	cm.radial_segments = 20
+	cm.rings = 1
 	cm.top_radius = 0.07
 	cm.bottom_radius = PIN_R
 	cm.height = 0.46
@@ -480,6 +486,8 @@ func _add_pin(p: Vector3) -> void:
 	n.add_child(body)
 	var head := MeshInstance3D.new()
 	var hs := SphereMesh.new()
+	hs.radial_segments = 24
+	hs.rings = 12
 	hs.radius = 0.085
 	hs.height = 0.17
 	head.mesh = hs
@@ -488,6 +496,8 @@ func _add_pin(p: Vector3) -> void:
 	n.add_child(head)
 	var stripe := MeshInstance3D.new()
 	var st := CylinderMesh.new()
+	st.radial_segments = 20
+	st.rings = 1
 	st.top_radius = 0.075
 	st.bottom_radius = 0.08
 	st.height = 0.05
@@ -758,6 +768,7 @@ func _coins_build() -> void:
 	var o := ORIGIN + Vector3(60, 0, 0)
 	var fl := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
+	cm.rings = 1
 	cm.top_radius = ARENA_R + 0.6
 	cm.bottom_radius = ARENA_R + 1.2
 	cm.height = 2.0
@@ -1128,6 +1139,7 @@ func _stars_build() -> void:
 	var o := ORIGIN + Vector3(180, 0, 0)
 	var fl := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
+	cm.rings = 1
 	cm.top_radius = CATCH_R + 0.6
 	cm.bottom_radius = CATCH_R + 1.2
 	cm.height = 2.0
@@ -1396,6 +1408,7 @@ func _bash_build() -> void:
 	var o := ORIGIN + Vector3(240, 0, 0)
 	var fl := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
+	cm.rings = 1
 	cm.top_radius = BASH_R
 	cm.bottom_radius = BASH_R - 1.5
 	cm.height = 1.6
@@ -1717,6 +1730,7 @@ func _bomb_build() -> void:
 	var o := ORIGIN + Vector3(360, 0, 0)
 	var fl := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
+	cm.rings = 1
 	cm.top_radius = BOMB_R + 0.4
 	cm.bottom_radius = BOMB_R + 0.9
 	cm.height = 1.0
@@ -1732,6 +1746,8 @@ func _bomb_build() -> void:
 	bomb_node = Node3D.new()
 	var ball := MeshInstance3D.new()
 	var sm := SphereMesh.new()
+	sm.radial_segments = 24
+	sm.rings = 12
 	sm.radius = 0.38
 	sm.height = 0.76
 	ball.mesh = sm
@@ -1742,6 +1758,8 @@ func _bomb_build() -> void:
 	cap.position = Vector3(0, 0.4, 0)
 	var spark := MeshInstance3D.new()
 	var sp := SphereMesh.new()
+	sp.radial_segments = 24
+	sp.rings = 12
 	sp.radius = 0.1
 	sp.height = 0.2
 	spark.mesh = sp

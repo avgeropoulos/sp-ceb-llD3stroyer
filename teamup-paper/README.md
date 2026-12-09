@@ -1193,6 +1193,14 @@ Palms now have the same far look as the other trees (`Toys._tree_far`: a trunk a
 `TREE_FAR` blocks). DINO VALLEY went from 633k to 527k triangles a frame; the beach, jungle and pirate worlds
 are lighter too.
 
+## Tiny things had 4000-triangle balls
+
+Godot's ready-made ball, ring, tube and pill shapes come with 64 segments unless you ask for fewer. The little
+eyes on every star (and the rings, beams and balls in `openplay.gd`, `fx.gd`, `course.gd`, `teampower.gd`,
+`minigames.gd`...) used that default. Every `SphereMesh` / `TorusMesh` / `CylinderMesh` / `CapsuleMesh` made
+outside `toys.gd` now sets its segments (24 x 12, 32 x 10, 20, 14 x 4). Meadow: 472k -> 369k triangles a frame;
+DINO VALLEY: 527k -> 410k. Same picture.
+
 ## More PETS at home: POLLY and WISP (`scripts/pet.gd`)
 
 * `HomePet.KINDS`: **PIP** the baby dino (beat REX KRAG), **POLLY** the parrot (beat CAPTAIN KRAG: she flies

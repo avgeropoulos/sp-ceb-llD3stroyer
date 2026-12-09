@@ -75,6 +75,8 @@ func setup(g, lv: Level, inf: Dictionary = {}) -> void:
 		for cy in [-1, 1]:
 			var k := MeshInstance3D.new()
 			var sm := SphereMesh.new()
+			sm.radial_segments = 24
+			sm.rings = 12
 			sm.radius = 0.32
 			sm.height = 0.64
 			k.mesh = sm

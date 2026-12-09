@@ -495,6 +495,8 @@ func _banana(pos: Vector3) -> Node3D:
 		for i in 3:
 			var mi := MeshInstance3D.new()
 			var cm := CapsuleMesh.new()
+			cm.radial_segments = 14
+			cm.rings = 4
 			cm.radius = 0.07
 			cm.height = 0.34
 			mi.mesh = cm
@@ -718,6 +720,8 @@ func _scene_cake() -> void:
 	for L in layers:
 		var mi := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
+		cm.radial_segments = 20
+		cm.rings = 1
 		cm.top_radius = L[0]
 		cm.bottom_radius = L[0]
 		cm.height = L[1]
@@ -729,6 +733,8 @@ func _scene_cake() -> void:
 	for i in 3:   # candles with little flames
 		var c := MeshInstance3D.new()
 		var cy := CylinderMesh.new()
+		cy.radial_segments = 20
+		cy.rings = 1
 		cy.top_radius = 0.03
 		cy.bottom_radius = 0.03
 		cy.height = 0.2
@@ -738,6 +744,8 @@ func _scene_cake() -> void:
 		cake.add_child(c)
 		var fl := MeshInstance3D.new()
 		var sm := SphereMesh.new()
+		sm.radial_segments = 24
+		sm.rings = 12
 		sm.radius = 0.045
 		sm.height = 0.12
 		fl.mesh = sm
