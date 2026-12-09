@@ -1286,6 +1286,17 @@ flat free strip clear of NIBBLES, ZIPPY, the cannon and the wheel (`lane_free`).
   up while he's near it = **KABOOM!** (`Foe.tnt_hit`): he's hurt and dizzy for `TNT_STUN` s, so stomp him then.
 * Test: `tests/west_check.gd`.
 
+## Less work every frame (far-away bad guys, coins, cactuses and pines)
+
+* Bad guys more than 40 blocks away were already asleep, but still animated and moved their shadow every frame.
+  Now `Foe.asleep` skips all of that, and `main.gd` `_update_foes` checks touching the hero once per bad guy
+  (about half the script time for bad guys in a big world, `tools/profile.gd`).
+* Coins farther than `COIN_SPIN_FAR` (they aren't drawn past 75) don't spin or get checked.
+* `cactus_a`, `pine_a` and `pine_b` have a simple far-away shape like the trees (`Toys._tree_far`): WILD WEST
+  CANYON draws 13% fewer triangles.
+* The painting castle builds a second (and third) GALLERY WALL when there are more worlds than wall spots
+  (`HOME_CACHE_V` 12).
+
 ## 6 sports decorations (74 in all)
 
 LITTLE GOAL, BOMB BALL, BASKET HOOP, WINNERS' PODIUM, GOLD CUP and SCOREBOARD (`Decor.ITEMS`, models at the end

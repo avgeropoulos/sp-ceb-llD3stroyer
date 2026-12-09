@@ -1192,7 +1192,7 @@ static func prop(kind: String, size: float) -> Node3D:
 			mi.visibility_range_end_margin = 4.0
 	for mi in _all_meshes(r):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if kind.begins_with("tree") or kind.begins_with("pine") or kind.begins_with("cactus") or kind in ["flag", "sign", "snowman", "palm", "rocket"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if kind in ["tree_a", "tree_b", "tree_c", "palm"] and lod_on:
+	if kind in ["tree_a", "tree_b", "tree_c", "palm", "cactus_a", "pine_a", "pine_b"] and lod_on:
 		# far-away trees: a simple shape with no outline (a home has 200 trees: that was most of what a phone drew)
 		for mi in _all_meshes(r):
 			mi.visibility_range_end = TREE_FAR
@@ -1231,6 +1231,24 @@ static func _tree_far(kind: String, size: float) -> Node3D:
 		part(n, cyl(0.13 * k, 0.16 * k, 3.0 * k, 5), Vector3(0.13 * k, 1.5 * k, 0), Color("a8743f"), Vector3.ONE, Vector3(0, 0, -0.1), false)
 		for i in 3:
 			part(n, _lo_sph(1.0 * k), Vector3(0.3 * k, 2.92 * k, 0), Color("3fae4a"), Vector3(1.45, 0.14, 0.42), Vector3(0, i * TAU / 6.0, 0), false)
+		bake(n, "far|%s|%.2f" % [kind, size])
+		return n
+	if kind == "cactus_a":   # a trunk and two bent arms, as plain 5-sided sticks
+		var cg := Color("4fa85a")
+		part(n, cyl(0.2 * k, 0.22 * k, 2.2 * k, 5), Vector3(0, 1.1 * k, 0), cg, Vector3.ONE, Vector3.ZERO, false)
+		for sx in [-1, 1]:
+			var up: float = 0.2 * k if sx > 0 else 0.0
+			part(n, cyl(0.12 * k, 0.12 * k, 0.6 * k, 4), Vector3(sx * 0.42 * k, 1.0 * k + up, 0), cg, Vector3.ONE, Vector3(0, 0, PI / 2), false)
+			part(n, cyl(0.12 * k, 0.12 * k, 0.7 * k, 4), Vector3(sx * 0.62 * k, 1.35 * k + up, 0), cg, Vector3.ONE, Vector3.ZERO, false)
+		bake(n, "far|%s|%.2f" % [kind, size])
+		return n
+	if kind in ["pine_a", "pine_b"]:   # a trunk and three plain cones with snowy tips
+		var pg := Color("2f7a52") if kind == "pine_a" else Color("3a8a5a")
+		part(n, cyl(0.12 * k, 0.16 * k, 1.0 * k, 4), Vector3(0, 0.5 * k, 0), Color("6b4226"), Vector3.ONE, Vector3.ZERO, false)
+		for i in 3:
+			var w := (1.1 - i * 0.3) * k
+			part(n, cyl(0.0, w, 1.2 * k, 6), Vector3(0, (1.3 + i * 0.75) * k, 0), pg, Vector3.ONE, Vector3.ZERO, false)
+		part(n, cyl(0.0, 0.42 * k, 0.35 * k, 6), Vector3(0, 3.05 * k, 0), Color("f4f8ff"), Vector3.ONE, Vector3.ZERO, false)
 		bake(n, "far|%s|%.2f" % [kind, size])
 		return n
 	var g: Color = {"tree_a": Color("4fb35a"), "tree_b": Color("3b9d52"), "tree_c": Color("7fbf3f")}[kind]

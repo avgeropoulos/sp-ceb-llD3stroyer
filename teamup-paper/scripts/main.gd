@@ -3691,11 +3691,13 @@ func _update_foes(dt: float) -> void:
 			continue
 		if f.grabbed or f.kind == "kingbombo":   # held / thrown / swung, or KING BOMBO (he grabs instead of bumping)
 			continue
-		if l.overlaps(f) and powers and powers.on_touch(f):   # SUPER STAR / METAL CAP
+		if f.asleep or not l.overlaps(f):   # (everything below is about touching it)
 			continue
-		if l.overlaps(f) and open_play and open_play.extras and open_play.extras.on_touch(f):   # the SURF SHELL
+		if powers and powers.on_touch(f):   # SUPER STAR / METAL CAP
 			continue
-		if l.overlaps(f) and l.who == "rocco" and blj_on and l.trick == "blj":   # zooming backwards: they go flying
+		if open_play and open_play.extras and open_play.extras.on_touch(f):   # the SURF SHELL
+			continue
+		if l.who == "rocco" and blj_on and l.trick == "blj":   # zooming backwards: they go flying
 			if f.is_boss:
 				_blj_bounce(l, (l.position - f.position) * Vector3(1, 0, 1))
 			else:
@@ -3703,30 +3705,29 @@ func _update_foes(dt: float) -> void:
 				sfx("stomp")
 				fx.burst(f.position + Vector3(0, 0.6, 0), Color.from_hsv(randf(), 0.7, 1), 10, 4, 6)
 			continue
-		if l.overlaps(f) and l.who == "rocco" and l.trick in ["dive", "slide"] and Vector2(l.vel.x, l.vel.z).length() > 4.0 and not f.is_boss:
+		if l.who == "rocco" and l.trick in ["dive", "slide"] and Vector2(l.vel.x, l.vel.z).length() > 4.0 and not f.is_boss:
 			f.hurt(2, self)   # a DIVE / belly slide knocks bad guys over
 			hit_stop(0.04)
 			sfx("stomp")
 			continue
-		if l.overlaps(f):
-			var falling: bool = l.vel.y < -1.0 and l.position.y > f.position.y + f.height * 0.45
-			if falling and f.stompable:
-				var dmg := 3 if l.slam == "fall" else 2
-				if l.who == "mon" and l.line == "water":
-					dmg += l.stage   # heavy turtle stomps
-				if not f.is_boss:
-					dmg = 3 if f.kind == "grumbler" else dmg
-				f.hurt(dmg, self)
-				hit_stop(0.07 if f.is_boss else 0.045)
-				hud.buzz(25)
-				l.vel.y = 12.0 if jump_held else 8.5
-				l.slam = ""
-				l.jumps_left = Workshop.air_jumps(self, l.who)
-				l.squash = Vector2(1.25, 0.8)
-				sfx("stomp")
-				fx.burst(l.position, Color(1, 1, 1), 8, 3, 8)
-			elif not f.harmless:
-				hurt_hero(f.position)
+		var falling: bool = l.vel.y < -1.0 and l.position.y > f.position.y + f.height * 0.45
+		if falling and f.stompable:
+			var dmg := 3 if l.slam == "fall" else 2
+			if l.who == "mon" and l.line == "water":
+				dmg += l.stage   # heavy turtle stomps
+			if not f.is_boss:
+				dmg = 3 if f.kind == "grumbler" else dmg
+			f.hurt(dmg, self)
+			hit_stop(0.07 if f.is_boss else 0.045)
+			hud.buzz(25)
+			l.vel.y = 12.0 if jump_held else 8.5
+			l.slam = ""
+			l.jumps_left = Workshop.air_jumps(self, l.who)
+			l.squash = Vector2(1.25, 0.8)
+			sfx("stomp")
+			fx.burst(l.position, Color(1, 1, 1), 8, 3, 8)
+		elif not f.harmless:
+			hurt_hero(f.position)
 
 
 const FRIENDLY_SHOTS := ["spark", "water", "fireball", "rock", "shadow", "orb", "ice", "sparkle", "harrow", "goo", "spike", "punch", "note", "pbomb", "goldball"]
@@ -3927,17 +3928,26 @@ func _update_shots(dt: float) -> void:
 			shots.erase(sh)
 
 
+const COIN_SPIN_FAR := 80.0    # coins farther than this aren't drawn, so they don't spin or get checked
+
 func _update_coins(dt: float) -> void:
 	var t := play_t
 	var people := [leader(), follower()]
 	var reach := Workshop.coin_reach(self)   # COIN MAGNET: coins fly to you from farther away
 	var lead_at := leader().position + Vector3(0, leader().height * 0.5, 0)
+	var foll_at: Vector3 = people[1].position
+	var near2: float = maxf(15.0, reach + 2.0) ** 2
 	for i in range(coin_nodes.size() - 1, -1, -1):
 		var c: Node3D = coin_nodes[i]
+		var d2: float = c.position.distance_squared_to(lead_at)
+		if d2 > COIN_SPIN_FAR * COIN_SPIN_FAR:   # too far to see (toys.gd hides coins past 75): leave it alone
+			continue
 		if c is Sprite3D:
 			c.scale.x = cos(t * 3.5 + i * 0.7)
 		else:
 			c.rotation.y = t * 3.0 + i * 0.7
+		if d2 > near2 and c.position.distance_squared_to(foll_at) > 9.0:   # nobody is near it
+			continue
 		for p in people:
 			var cc: Vector3 = c.position if c is Sprite3D else c.position + Vector3(0, 0.35, 0)
 			var cd := cc.distance_to(p.position + Vector3(0, p.height * 0.5, 0))

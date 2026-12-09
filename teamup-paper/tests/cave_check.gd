@@ -137,6 +137,7 @@ func _process(_dt: float) -> bool:
 				check(not g.home.remove() and lv.get_cell(wall.x, wall.y, wall.z) == Level.STONE_BRICK, "castle walls can't be dug")
 				g.home.mode = ""
 				# a painting for every world; a locked one bonks you
+				check(lv.paintings.size() >= Worlds.ORDER.size(), "the castle has wall room for every world's painting (%d of %d)" % [lv.paintings.size(), Worlds.ORDER.size()])
 				check(g.home.frames.size() == Worlds.ORDER.size(), "a painting for every world (%d of %d)" % [g.home.frames.size(), Worlds.ORDER.size()])
 				var lk = _painting(Worlds.ORDER[1])
 				check(lk != null and lk.locked, "%s should be locked on a new file" % Worlds.ORDER[1])

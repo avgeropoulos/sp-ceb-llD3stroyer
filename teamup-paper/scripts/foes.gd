@@ -292,9 +292,12 @@ func tick(dt: float, game) -> void:
 		return
 	var lead: Actor = game.leader()
 	if level.open:
+		asleep = false
 		_tick_open(dt, game, lead)
 		if position.y < -6:
 			remove()
+			return
+		if asleep:   # far away and standing still: nothing to animate
 			return
 		animate(dt, 5 if kind != "kragjr" else 6)
 		update_shadow()
@@ -320,6 +323,7 @@ func tick(dt: float, game) -> void:
 # ------------------------------------------------------------------ open worlds: walk any way
 const FAR_HIDE := 66.0
 var far_hidden := false
+var asleep := false            # this frame it was too far away to do anything
 
 
 func _tick_open(dt: float, game, lead: Actor) -> void:
@@ -332,6 +336,7 @@ func _tick_open(dt: float, game, lead: Actor) -> void:
 		if model and far_hidden != (dist > FAR_HIDE):
 			far_hidden = dist > FAR_HIDE   # a 3D toy is 20 parts: don't draw it when it's a dot in the mist
 			model.visible = not far_hidden
+		asleep = true
 		return   # far away: sleep (saves time on the tablet)
 	if far_hidden:
 		far_hidden = false
