@@ -1208,6 +1208,15 @@ Every block used to be drawn twice: once for the picture and once into the sun's
 in `Level._new_node`: they still *receive* shadows, and trees, built blocks, heroes and bad guys still cast them.
 Home: 924k -> 590k triangles a frame; meadow: 370k -> 305k. The picture looks the same.
 
+## BOMB BOWLING (home, `scripts/alley.gd`)
+
+A wooden lane near the start at home: a big blue bomb waits at one end (it never moves by itself) and 6 wooden
+KRAG PINS stand at the other (`BombAlley.pin_spot`: rows of 1, 2, 3). Run into the bomb and you KICK it the way
+you ran (`kick`); it rolls at `ROLL` and goes BOOM where it passes closest to the middle of the pins (or when its
+`FUSE` runs out). Pins within `BLAST` fly off: `PIN_COINS` each, all 6 is a **STRIKE** (`STRIKE_COINS` more and a
+gem). Step `REARM` away and the pins and the bomb come back. Your best is saved (`bowl_best`). `spot` looks for a
+flat free strip clear of NIBBLES, ZIPPY, the cannon and the wheel (`lane_free`). Test: `tests/alley_check.gd`.
+
 ## More PETS at home: POLLY and WISP (`scripts/pet.gd`)
 
 * `HomePet.KINDS`: **PIP** the baby dino (beat REX KRAG), **POLLY** the parrot (beat CAPTAIN KRAG: she flies
