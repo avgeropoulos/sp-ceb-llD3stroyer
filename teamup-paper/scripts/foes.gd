@@ -12,6 +12,7 @@ var dying := -1.0
 var home := Vector3.ZERO
 var target := Vector3.ZERO
 var stompable := true
+var harmless := false   # touching it doesn't hurt right now (a SLABBY lying flat)
 var is_boss := false
 var safe_t := 0.0
 var alert: Label3D
@@ -81,6 +82,9 @@ func init(lv: Level, k: String, pos: Vector3) -> void:
 		"cactusman":
 			setup(lv, {"walk": ["cactusman_1"], "throw": ["cactusman_throw"]}, 1.8, 16, k)
 			hw = 0.35; height = 1.5; hp = 3; stompable = false
+		"slabby":   # SLABBY: a grumpy stone slab. It falls flat to squash you; pound its back while it's down
+			setup(lv, {"walk": ["slabby_1"], "tip": ["slabby_tip"], "fall": ["slabby_down"], "down": ["slabby_down"], "rise": ["slabby_tip"]}, 2.0, 8, k)
+			hw = 0.5; height = 1.7; hp = 3; stompable = false
 		"biggrumbler":
 			setup(lv, {"walk": ["grumbler_1", "grumbler_2"], "charge": ["grumbler_1", "grumbler_2"], "flat": ["grumbler_flat"]}, 2.6, 16, k)
 			hw = 0.85; height = 2.0; hp = 12
@@ -674,7 +678,7 @@ func _kragjr(dt: float, game, lead: Actor) -> void:
 
 
 # ------------------------------------------------------------------ more bad guys (open worlds)
-const FOES2 := ["buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler"]
+const FOES2 := ["buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler", "slabby"]
 
 
 func _tick_foe2(dt: float, game, lead: Actor, to: Vector3, flat: Vector3, dist: float) -> void:
@@ -707,6 +711,8 @@ func _tick_foe2(dt: float, game, lead: Actor, to: Vector3, flat: Vector3, dist: 
 			_cactusman(dt, game, lead, flat, dist)
 		"biggrumbler":
 			_big_grumbler(dt, game, flat, dist)
+		"slabby":
+			_slabby(dt, game, lead, flat, dist)
 
 
 func _say_alert(game) -> void:
@@ -1002,6 +1008,61 @@ func _cactusman(dt: float, game, lead: Actor, flat: Vector3, dist: float) -> voi
 		game.sfx("arrow")
 
 
+## SLABBY: a stone slab with a grumpy face. It stands still and turns to look at you. Come
+## close in front of it and it wobbles ("tip"), then falls flat on its face ("fall": you're
+## squashed if you're under it). While it lies there ("down") it can't hurt you and its
+## back can be stomped (a ground pound breaks it in one go). Then it gets up again.
+const SLAB_REACH := 1.5     # how far in front of it the slab lands
+const SLAB_DOWN := 2.8      # how long it lies flat
+
+func _slabby(dt: float, game, lead: Actor, flat: Vector3, dist: float) -> void:
+	vel.y -= GRAVITY * dt
+	vel.x = 0; vel.z = 0
+	move(dt)
+	match state:
+		"tip":
+			play("tip")
+			if state_t > 0.55:
+				state = "fall"; state_t = 0
+		"fall":
+			play("fall")
+			if state_t > 0.22:
+				# flat on its face: whoever is under it gets squashed
+				var rel := lead.position - position
+				var fwd := rel.dot(facing)
+				var side := absf(rel.dot(Vector3(-facing.z, 0, facing.x)))
+				if fwd > -0.3 and fwd < SLAB_REACH + 0.5 and side < 0.75 and absf(rel.y) < 1.5:
+					game.hurt_hero(position)
+				position += facing * (SLAB_REACH * 0.5)   # the bit you can stand on / stomp is where it lies
+				hw = 0.75; height = 0.45
+				stompable = true; harmless = true
+				state = "down"; state_t = 0
+				game.fx.shake = maxf(game.fx.shake, 0.4)
+				game.sfx("stomp", -3)
+				for i in 8:
+					var a := TAU * i / 8.0
+					game.fx.burst(position + Vector3(cos(a) * 1.0, 0.15, sin(a) * 1.0), Color(0.85, 0.82, 0.76), 2, 2.0, 2, 0.5)
+		"down":
+			play("down")
+			if state_t > SLAB_DOWN:
+				position -= facing * (SLAB_REACH * 0.5)
+				hw = 0.5; height = 1.7
+				stompable = false; harmless = false
+				state = "rise"; state_t = 0
+		"rise":
+			play("rise")
+			if state_t > 0.6:
+				state = "idle"; state_t = 0
+		_:
+			state = "idle"
+			play("walk")
+			if dist > 0.1 and dist < 12:
+				facing = flat.normalized()
+			if dist < 2.6 and state_t > 1.0 and absf(lead.position.y - position.y) < 2.0:
+				state = "tip"; state_t = 0
+				_say_alert(game)
+
+
 ## BIG GRUMBLER: a mini-boss guarding a ? block. "!" then it charges. Lots of health.
 func _big_grumbler(dt: float, game, flat: Vector3, dist: float) -> void:
 	match state:
@@ -1116,7 +1177,7 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 					_boss_tired()
 			elif state_t > 3.0:
 				_boss_tired()
-		"wand", "ring", "balls", "fire", "bluefire", "bones", "bombs":
+		"wand", "ring", "balls", "fire", "bluefire", "bones", "bombs", "rockfall":
 			play("attack")
 			if dist > 0.1:
 				facing = to.normalized()
@@ -1124,7 +1185,7 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 			cool -= dt
 			if cool <= 0:
 				_boss_shoot(state, game, lead)
-			var long_ := 1.2 if state in ["fire", "bluefire"] else 0.9
+			var long_ := 1.2 if state in ["fire", "bluefire"] else (1.5 if state == "rockfall" else 0.9)
 			if state_t > long_:
 				_boss_tired()
 		"teleport":   # gone for a moment, then pops up near you and zaps
@@ -1237,6 +1298,20 @@ func _boss_shoot(atk: String, game, lead: Actor) -> void:
 				game.spawn_shot("magic", position + Vector3(0, 1.0, 0), Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 8.0) * 6.0, self)
 			game.sfx("zap", -6)
 			cool = 99.0
+		"rockfall":   # STONE KRAG roars: boulders drop from the sky, one after another, where the dust rings are
+			cool = 0.22
+			var ar2: Rect2 = level.arena
+			var spot := lead.position + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf_range(0.0, 3.2)
+			spot.x = clampf(spot.x, ar2.position.x + 1.5, ar2.end.x - 1.0)
+			spot.z = clampf(spot.z, ar2.position.y + 1.5, ar2.end.y - 1.0)
+			var gy2: float = level.arena_y if level.arena_y > -50 else lead.position.y
+			game.spawn_shot("boulder", Vector3(spot.x, gy2 + 11.0, spot.z), Vector3(0, -3.0, 0), self)
+			for i in 10:   # the warning ring on the floor
+				var a := TAU * i / 10.0
+				game.fx.burst(Vector3(spot.x + cos(a) * 0.8, gy2 + 0.15, spot.z + sin(a) * 0.8), Color(1.0, 0.55, 0.3), 1, 0.4, 3, 0.9)
+			if state_t < 0.3:
+				game.fx.shake = maxf(game.fx.shake, 0.35)
+				game.sfx("thunder", -8)
 		"bombs":   # BOOM KRAG throws BLUE BOMBS that land around you, already lit (at most 4 out at once)
 			cool = 99.0
 			game.sfx("swap")

@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -67,6 +67,10 @@ const INFO := {
 		"sky": ["3f8fff", "dff3ff", "8ec8ff"], "fog": "e0f0ff", "sun": "fffbe8", "ambient": "f0f6ff", "cloud": "ffffff",
 		"map": Vector3(18, 0, 58), "top": "grass_top", "side": "wool_blue", "boss_hp": 96,
 		"hello": "BLUE BOMBS everywhere! Climb the big hill... and watch out for BOOM KRAG!"},
+	"fort": {"name": "15-1  STONE SLAB FORTRESS", "short": "STONE SLAB FORTRESS", "song": "krag", "after": "bombs",
+		"sky": ["5f86c0", "e6edf5", "a9bdd6"], "fog": "dfe5ee", "sun": "fff4dc", "ambient": "eef1f6", "cloud": "ffffff",
+		"map": Vector3(-8, 0, 76), "top": "grass_top", "side": "stone_brick", "boss_hp": 104,
+		"hello": "A stone fortress full of SLABBIES! They fall flat... then pound their backs! STONE KRAG is at the top!"},
 }
 
 ## The home island on the sky map.

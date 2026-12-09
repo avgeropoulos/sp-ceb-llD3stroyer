@@ -79,6 +79,8 @@ jobs:
             grep -q 'TEST PASSED' test-workshop-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/fishing_check.gd -- $look 2>&1 | tee test-fishing-$look.log
             grep -q 'TEST PASSED' test-fishing-$look.log
+            timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/fort_check.gd -- $look 2>&1 | tee test-fort-$look.log
+            grep -q 'TEST PASSED' test-fort-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/party_check.gd -- $look 2>&1 | tee test-party-$look.log
             grep -q 'TEST PASSED' test-party-$look.log
             timeout 180s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/fuzz_check.gd -- $look 2>&1 | tee test-fuzz-$look.log
@@ -98,7 +100,7 @@ jobs:
             grep -q 'TEST PASSED' test-home-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/foes_check.gd -- $look 2>&1 | tee test-foes-$look.log
             grep -q 'TEST PASSED' test-foes-$look.log
-            for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs; do
+            for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs fort; do
               timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/open_check.gd -- $look $world 2>&1 | tee test-open-$world-$look.log
               grep -q 'TEST PASSED' test-open-$world-$look.log
             done
@@ -159,7 +161,7 @@ jobs:
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/cave_check.gd -- $look 2>&1 | tee test-cave-$look.log
             grep -q 'TEST PASSED' test-cave-$look.log
           done
-          for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs; do
+          for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs fort; do
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/course_check.gd -- $world 2>&1 | tee test-course-$world.log
             grep -q 'TEST PASSED' test-course-$world.log
           done

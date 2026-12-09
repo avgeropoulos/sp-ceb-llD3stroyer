@@ -1916,7 +1916,44 @@ def cactusman(name, throw=False):
     p.done(name)
 
 
+def slabby(name, mode="stand"):
+    """SLABBY: a grumpy stone slab on two little feet. 'tip' leans, 'down' lies flat on its face."""
+    S, D = rgb("#a3a8b0"), rgb("#7c828b")
+    if mode == "down":
+        p = Pen(96, 40)
+        p.rect(6, 18, 90, 34, S, r=3)
+        p.rect(4, 16, 16, 36, D, r=2)
+        for x in (30, 52, 70):
+            p.line([(x, 22), (x + 6, 26)], D, 2)
+        p.rect(78, 30, 94, 37, D, r=2)
+        for x in (20, 86):   # dust
+            p.oval(x, 35, 5, 3, rgb("#e6e0d4"), ink=False)
+        p.done(name)
+        return
+    p = Pen(72, 96)
+    cx = 36
+    lean = 5 if mode == "tip" else 0
+    p.rect(cx - 17, 84, cx - 4, 92, D, r=2)
+    p.rect(cx + 4, 84, cx + 17, 92, D, r=2)
+    p.poly([(cx - 20 + lean, 14), (cx + 20 + lean, 14), (cx + 20, 86), (cx - 20, 86)], S)
+    p.poly([(cx - 22 + lean, 10), (cx + 22 + lean, 10), (cx + 21 + lean, 18), (cx - 21 + lean, 18)], D)
+    for x, y in ((-12, 74), (11, 62), (-13, 26), (10, 28)):
+        p.line([(cx + x, y), (cx + x + 5, y - 3)], D, 2)
+    ex = lean * 0.6
+    p.eye(cx - 8 + ex, 42, 4.2, 5.2, 0.6)
+    p.eye(cx + 8 + ex, 42, 4.2, 5.2, 0.6)
+    p.line([(cx - 14 + ex, 33), (cx - 3 + ex, 37)], INK, 2.4)
+    p.line([(cx + 14 + ex, 33), (cx + 3 + ex, 37)], INK, 2.4)
+    p.rect(cx - 9 + ex * 0.5, 55, cx + 9 + ex * 0.5, 61, rgb("#2a2030"), r=1.5)
+    p.rect(cx - 6 + ex * 0.5, 55, cx - 1 + ex * 0.5, 59, rgb("#ffffff"), r=0.5, ink=False)
+    p.rect(cx + 1 + ex * 0.5, 55, cx + 6 + ex * 0.5, 59, rgb("#ffffff"), r=0.5, ink=False)
+    p.limb(cx - 20, 52, cx - 29, 46 if mode == "tip" else 56, 6, D)
+    p.limb(cx + 20, 52, cx + 29, 46 if mode == "tip" else 56, 6, D)
+    p.done(name)
+
+
 def foes2():
+    slabby("slabby_1"); slabby("slabby_tip", "tip"); slabby("slabby_down", "down")
     buzzer("buzzer_1", 0); buzzer("buzzer_2", 1); buzzer("buzzer_dive", 0.5, dive=True)
     hopper("hopper_1"); hopper("hopper_jump", jump=True)
     boohoo("boohoo_1"); boohoo("boohoo_shy", shy=True)
@@ -1943,6 +1980,7 @@ BOSS_LOOK = {
     "wonderkrag": dict(skin="#efb24a", shell="#8a5bc4", hair="rainbow", hc="", extra=["spikes", "horns", "brows", "cuffs"]),
     "toykrag": dict(skin="#ffcf6a", shell="#e8413b", hair="tuft", hc="#3f8fff", extra=["key", "brows"]),
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
+    "stonekrag": dict(skin="#c9c2b0", shell="#7a8088", hair="mane", hc="#4fae5a", extra=["spikes", "horns", "brows", "cuffs"]),
     "boomkrag": dict(skin="#efb24a", shell="#2f5fae", hair="mane", hc="#3f8fff", extra=["fuse", "spikes", "brows", "cuffs"]),
 }
 

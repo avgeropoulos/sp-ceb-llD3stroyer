@@ -170,7 +170,7 @@ static func build(kind: String) -> Node3D:
 			_kragjr(body, p)
 		"drykragjr":
 			_drykragjr(body, p)
-		"buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler":
+		"buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler", "slabby":
 			_foe2(body, p, kind)
 		"lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt":
 			_friend(body, p, kind)
@@ -1293,13 +1293,33 @@ static func _scorpion(b: Node3D, p: Dictionary) -> void:
 
 
 # ------------------------------------------------------------------ more bad guys (foes.gd FOES2)
-const FOES2 := ["buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler"]
+const FOES2 := ["buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler", "slabby"]
 
 
 static func _foe2(b: Node3D, p: Dictionary, kind: String) -> void:
 	var core := piv(b, Vector3.ZERO)
 	p["core"] = core
 	match kind:
+		"slabby":   # a thick stone slab on two stubby feet; it hinges forward at its front bottom edge
+			var S := Color("a3a8b0")
+			var D := Color("7c828b")
+			for s in [-1, 1]:
+				part(core, box(Vector3(0.3, 0.16, 0.44)), Vector3(s * 0.24, 0.08, 0.0), D)
+			var slab := piv(core, Vector3(0, 0.16, 0.2))
+			p["slab"] = slab
+			part(slab, box(Vector3(1.0, 1.5, 0.4)), Vector3(0, 0.75, -0.2), S)
+			part(slab, box(Vector3(1.06, 0.14, 0.46)), Vector3(0, 1.5, -0.2), D)   # a darker cap
+			for c in [[-0.3, 0.25], [0.32, 0.5], [-0.34, 1.2], [0.28, 1.15]]:   # chips and cracks
+				part(slab, box(Vector3(0.16, 0.1, 0.02)), Vector3(c[0], c[1], 0.005), D, Vector3.ONE, Vector3(0, 0, 0.4), false)
+			eyes(slab, 1.02, 0.0, 0.2, 0.11, true)
+			_cross_brows(slab, 1.02, 0.0, 0.2, 0.11)
+			part(slab, box(Vector3(0.44, 0.1, 0.03)), Vector3(0, 0.62, 0.005), Color("2a2030"), Vector3.ONE, Vector3.ZERO, false)
+			for s in [-1, 1]:
+				part(slab, box(Vector3(0.1, 0.1, 0.035)), Vector3(s * 0.12, 0.66, 0.012), Color.WHITE, Vector3.ONE, Vector3.ZERO, false)
+				var arm := piv(slab, Vector3(s * 0.5, 0.85, -0.2))
+				part(arm, box(Vector3(0.3, 0.16, 0.16)), Vector3(s * 0.15, 0, 0), D)
+				part(arm, sph(0.13), Vector3(s * 0.34, 0, 0), S)
+				p["armL" if s < 0 else "armR"] = arm
 		"buzzer":
 			core.position.y = 0.55
 			part(core, sph(0.34), Vector3.ZERO, Color("ffd23a"), Vector3(0.95, 0.9, 1.15))
@@ -1458,6 +1478,32 @@ static func _cross_brows(head: Node3D, y: float, z: float, gap: float, r: float)
 static func _pose_foe2(p: Dictionary, kind: String, anim: String, t: float) -> void:
 	var c: Node3D = p.core
 	match kind:
+		"slabby":
+			var want := 0.0
+			var quick := 0.2
+			match anim:
+				"tip":
+					want = 0.22 + sin(t * 34.0) * 0.07
+					quick = 0.5
+				"fall":
+					want = PI * 0.5
+					quick = 0.45
+				"down":
+					want = PI * 0.5
+					quick = 1.0
+				"rise":
+					want = 0.0
+					quick = 0.12
+				_:
+					want = sin(t * 1.6) * 0.03
+			var tilt: float = lerpf(p.get("tilt", 0.0), want, quick)
+			p["tilt"] = tilt
+			p.slab.rotation.x = tilt
+			# lying down, the foe itself sits in the middle of the slab: slide the toy back so it doesn't jump
+			c.position.z = -0.75 if anim == "down" else 0.0
+			var wave := sin(t * 9.0) * 0.5 if anim == "tip" else sin(t * 2.0) * 0.12
+			p.armL.rotation.z = wave
+			p.armR.rotation.z = -wave
 		"buzzer":
 			var f := sin(t * 60) * 0.6
 			p.wL.rotation.z = f
@@ -1533,6 +1579,7 @@ const BOSS_LOOK := {
 	"wonderkrag": {"skin": "efb24a", "shell": "8a5bc4", "hair": "rainbow", "hc": "", "size": 1.6, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"toykrag": {"skin": "ffcf6a", "shell": "e8413b", "hair": "tuft", "hc": "3f8fff", "size": 1.1, "extra": ["key", "brows"]},
 	"crystalkrag": {"skin": "b8c8ff", "shell": "3fc8e8", "hair": "mane", "hc": "9ff2ff", "size": 1.5, "extra": ["crystals", "horns", "brows"]},
+	"stonekrag": {"skin": "c9c2b0", "shell": "7a8088", "hair": "mane", "hc": "4fae5a", "size": 1.45, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"boomkrag": {"skin": "efb24a", "shell": "2f5fae", "hair": "mane", "hc": "3f8fff", "size": 1.4, "extra": ["fuse", "spikes", "brows", "cuffs"]},
 }
 

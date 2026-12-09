@@ -889,3 +889,17 @@ Test: `tests/crash_check.gd`.
   sleeping far-away bad guy's toy is hidden past `Foe.FAR_HIDE`.
 * Result on MEADOW MINE: about 2,460 → 1,200 things drawn per frame, looking exactly the same.
   `tools/drawstats.gd` prints the numbers and who draws what. Test: `tests/glue_check.gd`.
+
+### World 15: STONE SLAB FORTRESS, SLABBY and STONE KRAG
+
+* World id `fort` (after BLUE BOMB BATTLEFIELD): big square stone terraces, towers with battlements and red
+  flags, walls with a doorway, broken pillars with lanterns.
+* **SLABBY** (`"slabby"`, `Foe._slabby`): a grumpy stone slab. It stands still and watches you; come close in
+  front of it and it wobbles, then falls flat on its face (you're squashed if you're under it). While it lies
+  there it's `harmless` and `stompable`: a stomp cracks it, a ground pound breaks it. Then it gets up again.
+  It's in the FOE BOOK too.
+* **STONE KRAG** (`stonekrag`): a mossy stone King Krag. New attack `rockfall`: he roars and boulders drop from
+  the sky one after another where the dust rings show (`"boulder"` shots break on the floor). Keep moving, then
+  stomp him while he's tired.
+* Test: `tests/fort_check.gd`. Adding a world: the tables listed in `tests/bomb_check.gd`'s commit plus the CI
+  world loops (`open_check`, `course_check`).

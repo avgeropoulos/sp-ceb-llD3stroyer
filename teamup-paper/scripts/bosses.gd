@@ -15,6 +15,7 @@ class_name Bosses
 ##   bluefire  blue fire breath (Dry Krag)
 ##   bones     throws a spread of bones (Dry Krag)
 ##   teleport  vanish and pop up next to you, then wand shots
+##   rockfall  roars and boulders fall from the sky where the dust rings show (STONE KRAG)
 ##   bombs     throws lit BLUE BOMBS around you; one that blows up next to him hurts him (BOOM KRAG)
 
 const INFO := {
@@ -44,6 +45,8 @@ const INFO := {
 		"hint": "He touched a WONDER FLOWER! Anything can happen... stomp him!"},
 	"boomkrag": {"name": "BOOM KRAG", "attacks": ["bombs", "stomp", "bombs", "balls", "spin"], "speed": 2.4, "big": true,
 		"hint": "He throws BLUE BOMBS! Lead him to them so they blow up next to HIM!"},
+	"stonekrag": {"name": "STONE KRAG", "attacks": ["rockfall", "stomp", "rockfall", "spin", "stomp"], "speed": 2.3, "big": true,
+		"hint": "Rocks fall where the dust rings are! Keep moving, then stomp him!"},
 	"drykrag": {"name": "DRY KRAG", "attacks": ["bluefire", "bones", "stomp"], "speed": 2.0, "big": true, "rebuild": true,
 		"hint": "A skeleton King Krag! He might not stay down..."},
 }
@@ -52,7 +55,7 @@ const INFO := {
 const BY_WORLD := {"meadow": "kragjr", "frost": "zippo", "dunes": "rocko", "swamp": "drykragjr", "moon": "maestro",
 	"lava": "drykrag", "candy": "glamma", "beach": "bruto", "jungle": "specs", "cloud": "kingkrag",
 	"toys": "toykrag", "crystal": "crystalkrag", "wonder": "wonderkrag",
-	"bombs": "boomkrag"}
+	"bombs": "boomkrag", "fort": "stonekrag"}
 const KRAGLINGS := ["zippo", "rocko", "maestro", "glamma", "bruto", "specs", "tiny"]
 
 
