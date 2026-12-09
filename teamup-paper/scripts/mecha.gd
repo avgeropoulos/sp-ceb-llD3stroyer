@@ -441,7 +441,7 @@ func hurt(from: Vector3) -> void:
 	p.vel = Vector3(away.x, 8, away.z)
 	game.sfx("hurt")
 	if game.hearts <= 0:
-		game.hearts = game.MAX_HEARTS
+		game.hearts = game.max_hearts()
 		p.position = home_spot
 		p.vel = Vector3.ZERO
 		game.hud.say("OOPS!", "Back to the start. You can do it!", 2.2)

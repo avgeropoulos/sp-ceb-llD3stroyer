@@ -1151,6 +1151,8 @@ def textures():
     tex("iron", STONE, speck=(112, 116, 124), specks=30, ore=(222, 186, 160), seed=6)
     tex("gold", STONE, speck=(112, 116, 124), specks=30, ore=(255, 210, 60), seed=7)
     tex("diamond", STONE, speck=(112, 116, 124), specks=30, ore=(90, 230, 230), seed=8)
+    tex("emerald", STONE, speck=(112, 116, 124), specks=30, ore=(58, 214, 106), seed=108)
+    tex("ruby", STONE, speck=(112, 116, 124), specks=30, ore=(240, 64, 90), seed=109)
     tex("bedrock", (60, 60, 70), speck=(30, 30, 38), specks=60, seed=9)
     # brick
     im = Image.new("RGB", (16, 16), (196, 92, 58))
@@ -1329,7 +1331,7 @@ ATLAS = ["grass_top", "grass_side", "dirt", "stone", "iron", "gold", "diamond", 
          "log_top", "log_side", "leaves_tint", "wool_green", "wool_black", "road",
          "swamp_top", "swamp_side", "mud", "moon_top", "moon_rock",
          "lava", "basalt", "frosting_top", "frosting_side", "cake", "candy_cane", "water", "cloud",
-         "lantern"]
+         "lantern", "emerald", "ruby"]
 
 
 def world_textures():

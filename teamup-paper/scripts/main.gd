@@ -3,7 +3,7 @@ extends Node3D
 ## one hero out at a time (Rocco or Blocky) plus Sparky, SWAP between them,
 ## mine blocks for ores, bonk ? blocks, stomp bad guys and beat Krag Jr.
 
-const MAX_HEARTS := 5
+const MAX_HEARTS := 5          # before HEART CONTAINERS (see max_hearts())
 const SUPER_TIME := 25.0
 const SPRINT_SPEED := 1.55
 const START_COINS := 30       # a new file starts with some coins to build with
@@ -12,7 +12,7 @@ const STATS := {
 	"blocky": {"speed": 5.0, "jump": 10.8, "hw": 0.32, "h": 1.5, "size": 1.9, "feet": 30.0},
 	"mon": {"speed": 6.6, "jump": 13.2, "hw": 0.32, "h": 0.9, "size": 1.95, "feet": 48.0},
 }
-const ORE_OF := {Level.STONE: "stone", Level.IRON: "iron", Level.GOLD: "gold", Level.DIAMOND: "diamond"}
+const ORE_OF := {Level.STONE: "stone", Level.IRON: "iron", Level.GOLD: "gold", Level.DIAMOND: "diamond", Level.EMERALD: "emerald", Level.RUBY: "ruby"}
 const GO_LINES := ["Here we go!", "Andiamo! Let's go!", "Okey dokey!"]
 const OUCH_LINES := ["Mamma mia!", "Oh no!", "Ow ow ow!"]
 
@@ -31,7 +31,9 @@ var team_cur := 0             # TEAM screen: highlighted card (controller)
 var control := "human"        # "human" or "mon" (Sparky)
 var hearts := MAX_HEARTS
 var coins := 0
-var ores := {"stone": 0, "iron": 0, "gold": 0, "diamond": 0}
+var ores := {"stone": 0, "iron": 0, "gold": 0, "diamond": 0, "emerald": 0, "ruby": 0}
+var gear := {}                # WORKSHOP gear: id -> level (workshop.gd)
+var workshop_sel := 0
 var beaten := 0
 var super_charge := 0.0
 var foes: Array[Foe] = []
@@ -182,6 +184,7 @@ var voice_en := ""
 func _ready() -> void:
 	Boot.current = self
 	CrashGuard.start()
+	Hud.slim_font()
 	Look.load_choice()
 	_setup_input()
 	_setup_world()
@@ -382,7 +385,7 @@ func enter_home() -> void:
 	slot = Boot.slot
 	var d := Saves.read(slot)
 	_apply_save(d)
-	hearts = MAX_HEARTS
+	hearts = max_hearts()
 	var hd: Dictionary = d.get("home", {})
 	if hd.get("blocks", []).is_empty() and hd.get("decor", []).is_empty():
 		home.starter()   # a brand-new home
@@ -519,6 +522,25 @@ func movie_pick(i: int) -> void:
 func scene_tap() -> void:
 	if cutscene and cutscene.t > 1.0:
 		cutscene.finish()
+
+
+# ------------------------------------------------------------------ the WORKSHOP (gear, workshop.gd)
+func max_hearts() -> int:
+	return MAX_HEARTS + Workshop.level(self, "heart")
+
+
+func open_workshop() -> void:
+	state = "workshop"
+	sfx("item", -4)
+	note("workshop")
+
+
+func close_workshop() -> void:
+	state = "home"
+	var l := leader()
+	l.position = home.workshop_door()
+	l.vel = Vector3.ZERO
+	follower().position = l.position + Vector3(-1.2, 0.3, 0.8)
 
 
 # ------------------------------------------------------------------ the ARCADE (mini games)
@@ -741,6 +763,9 @@ func _step_home(dt: float) -> void:
 	if home.mode == "" and not flying and not attacked and home.at_arcade(leader().position) and play_t > 0.8:
 		open_arcade()
 		return
+	if home.mode == "" and not flying and not attacked and home.at_workshop(leader().position) and play_t > 0.8:
+		open_workshop()
+		return
 	if home.mode == "" and not flying and home.at_portal(leader().position) and play_t > 0.8:
 		note("taking off")
 		sfx("item")
@@ -954,7 +979,7 @@ func _setup_sky(env: Environment, sun: DirectionalLight3D, sm: ProceduralSkyMate
 
 func _step_sky(dt: float) -> void:
 	# the kart race (out in space) and the arcade games have their own look: no rain or moon there
-	var away := state in ["kart", "minigame", "arcade"]
+	var away := state in ["kart", "minigame", "arcade", "workshop"]
 	if daynight:
 		daynight.set_away(away)
 		if not away:
@@ -1434,7 +1459,7 @@ func slot_undo(n: int) -> void:
 ## Everything about this run, so SAVE & QUIT comes back to the same spot.
 func save_data(in_level := true) -> Dictionary:
 	var d := {"v": 2, "level": level.world if level else "meadow", "cleared_w": cleared_w.duplicate(), "time": Time.get_unix_time_from_system(),
-		"hearts": hearts, "coins": coins, "ores": ores.duplicate(), "beaten": beaten,
+		"hearts": hearts, "coins": coins, "ores": ores.duplicate(), "gear": gear.duplicate(), "beaten": beaten,
 		"super": super_charge, "cleared": cleared, "human": human if in_level else "rocco", "in_level": in_level,
 		"mon": mon_line, "mon_xp": mon_xp.duplicate(), "team": team.duplicate(), "heroes_seen": heroes_seen.duplicate(), "scenes_seen": scenes_seen.duplicate(),
 		"home": home.data() if home else home_saved}
@@ -1494,7 +1519,7 @@ func save_game(in_level := true) -> bool:
 		var d := Saves.read(slot)
 		if not d.is_empty():
 			var now := save_data(false)
-			for k in ["coins", "hearts", "ores", "mon_xp", "mon", "team", "heroes_seen", "scenes_seen", "beaten", "super"]:
+			for k in ["coins", "hearts", "ores", "gear", "mon_xp", "mon", "team", "heroes_seen", "scenes_seen", "beaten", "super"]:
 				d[k] = now[k]
 			return Saves.write(slot, d)
 	return Saves.write(slot, save_data(in_level))
@@ -1506,7 +1531,12 @@ static func _dict(v) -> Dictionary:
 
 
 func _apply_save(d: Dictionary) -> void:
-	hearts = clampi(int(d.get("hearts", MAX_HEARTS)), 1, MAX_HEARTS)
+	gear = {}
+	var gd: Dictionary = _dict(d.get("gear", {}))
+	for it in Workshop.ITEMS:
+		if int(gd.get(it.id, 0)) > 0:
+			gear[it.id] = clampi(int(gd[it.id]), 0, it.levels.size())
+	hearts = clampi(int(d.get("hearts", max_hearts())), 1, max_hearts())
 	coins = int(d.get("coins", 0))
 	var o: Dictionary = _dict(d.get("ores", {}))
 	for k in ores:
@@ -1964,6 +1994,9 @@ func _step(dt: float) -> void:
 			else:
 				cutscene.step(dt)
 		return
+	if state == "workshop":
+		Workshop.step(self)
+		return
 	if state == "arcade":
 		var na := MiniGames.GAMES.size()
 		if Input.is_action_just_pressed("left"):
@@ -2312,6 +2345,7 @@ func leave_bonus(got_star: bool) -> void:
 		d["coins"] = coins
 		d["hearts"] = maxi(hearts, 1)
 		d["ores"] = ores.duplicate()
+		d["gear"] = gear.duplicate()
 		d["mon_xp"] = mon_xp.duplicate()
 		if got_star:
 			var sw: Dictionary = d.get("stars_w", {})
@@ -2361,7 +2395,7 @@ func _power_speed() -> float:
 
 
 func _power_jump() -> float:
-	return (powers.jump_mult() if powers and leader() == powers.worn_by else 1.0) * _ride(false)
+	return (powers.jump_mult() if powers and leader() == powers.worn_by else 1.0) * _ride(false) * Workshop.jump_mult(self)
 
 
 ## Riding DASH THE DINO (extras.gd): faster and a little higher.
@@ -3069,11 +3103,11 @@ func _mine(h: Hero) -> void:
 		cz = floori(h.position.z + signf(f.z) * (h.hw + 0.45))
 	for y in [floori(h.position.y + 0.3), floori(h.position.y + 1.2)]:
 		if level.get_cell(cx, y, cz) != Level.AIR:
-			hit_block(Vector3i(cx, y, cz), 1, h)
+			hit_block(Vector3i(cx, y, cz), Workshop.pick_power(self), h)
 			return
 	var below := Vector3i(floori(h.position.x), floori(h.position.y) - 1, floori(h.position.z))
 	if level.get_cell(below.x, below.y, below.z) != Level.AIR:
-		hit_block(below, 1, h)
+		hit_block(below, Workshop.pick_power(self), h)
 	else:
 		sfx("mine", -8)
 
@@ -3118,7 +3152,7 @@ func _open_mystery(c: Vector3i) -> void:
 	var top := Vector3(c) + Vector3(0.5, 1.1, 0.5)
 	if powers and powers.from_block(top):   # a power-up comes out
 		return
-	if hearts < MAX_HEARTS and randf() < 0.4:
+	if hearts < max_hearts() and randf() < 0.4:
 		hearts += 1
 		sfx("heart")
 		var h := level.prop("heart", top, 0.8)
@@ -3241,8 +3275,8 @@ func _new_super(line: String, at: Vector3, power: int) -> void:
 		"fairy":
 			sfx("heart")
 			fx.ring(at, reach)
-			if hearts < MAX_HEARTS:
-				hearts = MAX_HEARTS
+			if hearts < max_hearts():
+				hearts = max_hearts()
 				fx.text(at + Vector3(0, 2.2, 0.4), "HEARTS FULL!", Color("ff8fc8"), 56, 1.4)
 	for f in foes:
 		if not is_instance_valid(f) or f.dying >= 0 or f.position.distance_to(at) > reach:
@@ -3568,6 +3602,8 @@ func _update_shots(dt: float) -> void:
 func _update_coins(dt: float) -> void:
 	var t := play_t
 	var people := [leader(), follower()]
+	var reach := Workshop.coin_reach(self)   # COIN MAGNET: coins fly to you from farther away
+	var lead_at := leader().position + Vector3(0, leader().height * 0.5, 0)
 	for i in range(coin_nodes.size() - 1, -1, -1):
 		var c: Node3D = coin_nodes[i]
 		if c is Sprite3D:
@@ -3576,7 +3612,10 @@ func _update_coins(dt: float) -> void:
 			c.rotation.y = t * 3.0 + i * 0.7
 		for p in people:
 			var cc: Vector3 = c.position if c is Sprite3D else c.position + Vector3(0, 0.35, 0)
-			if cc.distance_to(p.position + Vector3(0, p.height * 0.5, 0)) < 0.9:
+			var cd := cc.distance_to(p.position + Vector3(0, p.height * 0.5, 0))
+			if cd >= 0.9 and cd < reach and p == people[0]:
+				c.position += (lead_at - cc).normalized() * minf(cd, 14.0 * dt)
+			if cd < 0.9:
 				coins += 1
 				coins_taken.append(int(c.get_meta("i")))
 				identity.on_coin()
@@ -3599,8 +3638,8 @@ func hurt_hero(from: Vector3) -> void:
 		return
 	var l := leader()
 	hearts -= 1
-	hurt_t = 1.4
-	l.flash_t = 1.4
+	hurt_t = Workshop.safe_time(self)   # ARMOR: safe for longer
+	l.flash_t = hurt_t
 	var push := Vector3(l.position.x - from.x, 0, 0)
 	l.vel = Vector3(signf(push.x if push.x != 0 else -l.facing.x) * 6, 7, 0)
 	if level.open:   # pushed straight away from what hit you
@@ -3641,7 +3680,7 @@ func _fell(h: Hero) -> void:
 
 func _knocked_out() -> void:
 	hud.say("OOPS!", "Back to the checkpoint. You can do it!", 2.4)
-	hearts = MAX_HEARTS
+	hearts = max_hearts()
 	var l := leader()
 	l.position = checkpoint
 	l.vel = Vector3.ZERO
@@ -3656,10 +3695,11 @@ func on_foe_beaten(f: Foe) -> void:
 	gain_xp(Mons.XP_BOSS if f.is_boss else Mons.XP_FOE)
 	beaten += 1
 	foes_gone.append(int(f.get_meta("spawn")))
-	coins += 2
+	var drop := 2 + Workshop.extra_coins(self)   # LUCKY CHARM: more coins
+	coins += drop
 	super_charge = minf(1.0, super_charge + 0.06)
 	identity.on_foe_beaten(f)
-	fx.text(f.position + Vector3(0, f.height + 0.4, 0.4), "+2", Color("ffd23a"), 48)
+	fx.text(f.position + Vector3(0, f.height + 0.4, 0.4), "+%d" % drop, Color("ffd23a"), 48)
 	if f.is_boss:
 		boss_done = true
 		fx.shake = 1.2

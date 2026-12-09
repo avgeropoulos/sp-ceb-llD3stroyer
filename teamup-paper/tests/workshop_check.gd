@@ -1,0 +1,126 @@
+extends SceneTree
+## The WORKSHOP at home and the new gems: walking in opens the menu, gear costs ores, every
+## piece does what it says (pickaxe power, +1 heart, higher jumps, coin magnet, armor, lucky
+## charm), it's saved with the file, and EMERALD / RUBY blocks give their gem when mined.
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/workshop_check.gd [-- toy]
+
+var f := 0
+var step := 0
+var failed := ""
+var g
+
+
+func _initialize() -> void:
+	Look.loaded = true
+	Look.toy = OS.get_cmdline_user_args().has("toy")
+	Cutscene.enabled = false
+	OpenPlay.select_enabled = false
+	Saves.prefix = "user://test_workshop"
+	for ext in ["", ".bak", ".tmp", ".prev"]:
+		if FileAccess.file_exists(Saves.path(1) + ext):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(Saves.path(1) + ext))
+	Boot.place = "title"
+	root.add_child(load("res://main.tscn").instantiate())
+
+
+func check(ok: bool, why: String) -> void:
+	if not ok and failed == "":
+		failed = "step %d: %s" % [step, why]
+
+
+func ready_in(state: String) -> bool:
+	g = Boot.current
+	return is_instance_valid(g) and g.is_inside_tree() and g.state == state
+
+
+func _process(_dt: float) -> bool:
+	f += 1
+	match step:
+		0:
+			if ready_in("title"):
+				g.slot_pick(1)
+				g.choose_partner("water")
+				step = 1
+		1:
+			if ready_in("home"):
+				var h = g.home
+				check(h.workshop_at != Vector3.ZERO, "the workshop should be built at home")
+				check(h.workshop_at.distance_to(h.arcade_at) > 10.0, "not on top of the arcade")
+				var wall := Vector3i(floori(h.workshop_at.x) + 3, int(h.workshop_at.y) + 1, floori(h.workshop_at.z))
+				check(g.level.locked.has(wall) and g.level.get_cell(wall.x, wall.y, wall.z) != Level.AIR, "its walls are locked blocks")
+				g.play_t = 5.0
+				g.leader().position = h.workshop_door()
+				g._step_home(1.0 / 60)
+				check(g.state == "home", "standing outside doesn't open it")
+				g.leader().position = h.workshop_at + Vector3(0, 0.02, 0.2)
+				g._step_home(1.0 / 60)
+				check(g.state == "workshop", "walking in opens the WORKSHOP (state %s)" % g.state)
+				# nothing to spend: nothing is made
+				check(not Workshop.make(g, "pick"), "no ores: no pickaxe")
+				check(Workshop.level(g, "pick") == 0, "still level 0")
+				# every piece, every level
+				for k in g.ores:
+					g.ores[k] = 100
+				check(g.max_hearts() == 5 and Workshop.pick_power(g) == 1 and Workshop.extra_coins(g) == 0, "plain to start with")
+				var j0: float = Workshop.jump_mult(g)
+				var r0: float = Workshop.coin_reach(g)
+				var s0: float = Workshop.safe_time(g)
+				for it in Workshop.ITEMS:
+					for i in it.levels.size():
+						var c: Dictionary = Workshop.cost(g, it.id)
+						var k0: String = c.keys()[0]
+						var had: int = g.ores[k0]
+						check(Workshop.make(g, it.id), "%s level %d should be made" % [it.id, i + 1])
+						check(g.ores[k0] == had - int(c[k0]), "%s costs %d %s" % [it.id, int(c[k0]), k0])
+					check(Workshop.maxed(g, it.id) and not Workshop.make(g, it.id), "%s can't go past its top level" % it.id)
+				check(g.max_hearts() == 8 and g.hearts == 8, "3 heart containers: 8 hearts (%d)" % g.hearts)
+				check(Workshop.pick_power(g) == 4, "diamond pickaxe hits 4 times as hard")
+				check(Workshop.jump_mult(g) > j0 and Workshop.coin_reach(g) > r0 and Workshop.safe_time(g) > s0, "boots, magnet and armor do something")
+				check(Workshop.extra_coins(g) == 2, "lucky charm: 2 extra coins")
+				check(Workshop.title(g, "pick") == "DIAMOND PICKAXE", "the pickaxe has names")
+				g.hud.queue_redraw()
+				step = 2
+		2:
+			# the menu draws, a tap on BACK closes it and you stand outside the door
+			var e := InputEventScreenTouch.new()
+			e.pressed = true
+			e.position = Workshop.back_rect().get_center()
+			g.hud._input(e)
+			check(g.state == "home", "BACK closes the workshop")
+			check(g.leader().position.distance_to(g.home.workshop_door()) < 0.5, "you come out of the door")
+			g.save_game(false)
+			var d := Saves.read(1)
+			check(int(d.get("gear", {}).get("heart", 0)) == 3, "gear is saved with the file")
+			g.gear = {}
+			g._apply_save(d)
+			check(Workshop.level(g, "pick") == 3 and g.max_hearts() == 8, "and loaded again")
+			# gems: a natural EMERALD block gives an emerald, and the pickaxe breaks it in one hit
+			var l = g.leader()
+			var c := Vector3i(floori(l.position.x) + 3, floori(l.position.y) + 6, floori(l.position.z))
+			g.level.set_cell(c.x, c.y, c.z, Level.EMERALD)
+			var had: int = g.ores.emerald
+			g.hit_block(c, Workshop.pick_power(g), l)
+			check(g.level.get_cell(c.x, c.y, c.z) == Level.AIR and g.ores.emerald == had + 1, "mining EMERALD gives an emerald")
+			g.level.set_cell(c.x, c.y, c.z, Level.RUBY)
+			g.gear = {}
+			g.hit_block(c, Workshop.pick_power(g), l)
+			check(g.level.get_cell(c.x, c.y, c.z) == Level.RUBY, "without a pickaxe upgrade a gem takes more than one hit")
+			# the home's caves have gems
+			var em := 0
+			var ru := 0
+			for i in g.level.cells.size():
+				if g.level.cells[i] == Level.EMERALD:
+					em += 1
+				elif g.level.cells[i] == Level.RUBY:
+					ru += 1
+			check(em > 20 and ru > 20, "emeralds and rubies in the home's caves (%d, %d)" % [em, ru])
+			step = 9
+		9:
+			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")
+			quit(1 if failed != "" else 0)
+			return true
+	if f > 60 * 60:
+		print("TEST FAILED: timed out at step %d" % step)
+		quit(1)
+		return true
+	return false

@@ -39,7 +39,7 @@ func _ready() -> void:
 	var cf := ConfigFile.new()
 	if cf.load("user://ui.cfg") == OK:
 		haptics = cf.get_value("ui", "haptics", true)
-	for n in ["heart", "heart_empty", "coin", "rocco_idle", "blocky_idle", "sparky_idle", "t_stone", "t_iron", "t_gold", "t_diamond", "kragjr_1"]:
+	for n in ["heart", "heart_empty", "coin", "rocco_idle", "blocky_idle", "sparky_idle", "t_stone", "t_iron", "t_gold", "t_diamond", "t_emerald", "t_ruby", "kragjr_1"]:
 		tex[n] = load("res://art/" + n + ".png")
 
 
@@ -79,7 +79,7 @@ func _layout() -> void:
 			buttons = {"pause": pz}
 	elif game and game.state == "minigame":
 		buttons = {"jump": jump, "pause": pz}
-	elif game and game.state == "arcade":
+	elif game and game.state in ["arcade", "workshop"]:
 		buttons = {}
 	elif game and game.state == "map":
 		buttons = {"land": [Vector2(s.x - 125 * u, s.y - 215 * u), 82 * u], "pause": pz}
@@ -178,6 +178,9 @@ func _input(event: InputEvent) -> void:
 			if game.state != "play" and game.state != "home" and game.state != "map" and game.state != "minigame" and game.state != "kart":
 				if game.state == "arcade":
 					_arcade_tap(e.position)
+					return
+				if game.state == "workshop":
+					Workshop.tap(game, self, e.position)
 					return
 				if game.state == "title" and update_showing() and update_rect().grow(20).has_point(e.position):
 					game.updater.download()
@@ -351,6 +354,9 @@ func _draw_screen() -> void:
 	if game.state == "arcade":
 		_draw_arcade()
 		return
+	if game.state == "workshop":
+		Workshop.draw(game, self)
+		return
 	if game.state == "minigame":
 		if game.minigames:
 			game.minigames.draw(self)
@@ -448,8 +454,11 @@ func _draw_mecha_ask() -> void:
 
 func _draw_hud() -> void:
 	var x := 22.0 + pad.position.x   # clear of a camera hole on the left
-	for i in game.MAX_HEARTS:
-		var hr := Rect2(x + i * 46, 14, 50, 50)
+	var nh: int = game.max_hearts()
+	var hstep := 46.0 if nh <= 5 else 230.0 / nh   # HEART CONTAINERS: more hearts in the same room
+	var hsz := 50.0 if nh <= 5 else maxf(30.0, hstep + 6.0)
+	for i in nh:
+		var hr := Rect2(x + i * hstep, 14 + (50.0 - hsz) * 0.5, hsz, hsz)
 		if heart_shake > 0:   # ouch: the hearts wobble
 			hr.position.x += sin(heart_shake * 60.0 + i) * 5.0 * heart_shake * 2.0
 		if heart_pop > 0 and i < game.hearts:   # refilled: they bounce, one after another
@@ -464,11 +473,11 @@ func _draw_hud() -> void:
 	txt("x %d" % int(shown_coins if shown_coins >= 0 else game.coins), cpos, 30, Color.WHITE if cp < 0.05 else Color(1, 0.92, 0.5))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var ox := x + 150
-	for o in ["stone", "iron", "gold", "diamond"]:
+	for o in ORES:
 		draw_texture_rect(tex["t_" + o], Rect2(ox, 74, 30, 30), false)
 		draw_rect(Rect2(ox, 74, 30, 30), Color(0.13, 0.09, 0.18), false, 2.0)
-		txt(str(game.ores[o]), Vector2(ox + 36, 100), 26)
-		ox += 92
+		txt(str(game.ores[o]), Vector2(ox + 35, 100), 24)
+		ox += 78
 	# who's out
 	var who: String = game.leader_name()
 	draw_circle(Vector2(x + 40, 162), 36, Color(1, 1, 1, 0.85))
@@ -1073,12 +1082,33 @@ func _pal_items() -> Array:
 	return out
 
 
+const ORES := ["stone", "iron", "gold", "diamond", "emerald", "ruby"]
+
+static var slim_done := false
+
+
+## ONE small sheet of letters for every text size and outline (a "distance field" font).
+## Before, every size + outline thickness kept its own sheet: almost 200 of them, about
+## 380 MB of picture memory (more on sharp phone screens), which is what made phones run
+## out of memory and close the game. Called once, before any text is drawn.
+static func slim_font() -> void:
+	if slim_done:
+		return
+	slim_done = true
+	var f := ThemeDB.fallback_font as FontFile
+	if f == null:
+		return
+	f.multichannel_signed_distance_field = true
+	f.msdf_size = 48
+	f.msdf_pixel_range = 28
+
+
 static func _tex_name(t: int) -> String:
 	return ["", "grass_top", "dirt", "stone", "iron", "gold", "diamond", "bedrock", "brick", "mystery", "used",
 		"planks", "wool_red", "wool_blue", "wool_yellow", "wool_white", "window", "iron_block", "gold_block", "diamond_block", "stone_brick",
 		"snow_top", "ice", "sand", "sandstone", "log_side", "leaves", "wool_green", "wool_black", "road",
 		"swamp_top", "mud", "moon_top", "moon_rock",
-		"lava", "basalt", "frosting_top", "cake", "candy_cane", "water", "cloud", "lantern"][t]
+		"lava", "basalt", "frosting_top", "cake", "candy_cane", "water", "cloud", "lantern", "emerald", "ruby"][t]
 
 
 func _pal_rect(i: int, n: int) -> Rect2:
@@ -1461,11 +1491,11 @@ func _draw_clear() -> void:
 	draw_texture_rect(tex["coin"], Rect2(cx - 150, y, 48, 48), false)
 	txt("%d coins" % game.coins, Vector2(cx - 92, y + 38), 40)
 	y += 64
-	var ox := cx - 260
-	for o in ["stone", "iron", "gold", "diamond"]:
-		draw_texture_rect(tex["t_" + o], Rect2(ox, y, 40, 40), false)
-		txt(str(game.ores[o]), Vector2(ox + 48, y + 34), 36)
-		ox += 135
+	var ox := cx - 300
+	for o in ORES:
+		draw_texture_rect(tex["t_" + o], Rect2(ox, y, 38, 38), false)
+		txt(str(game.ores[o]), Vector2(ox + 44, y + 32), 32)
+		ox += 102
 	txt("Bad guys beaten: %d" % game.beaten, Vector2(0, y + 100), 34, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, s.x)
 	if game.clear_t > 1.5 and int(title_t * 2) % 2 == 0:
 		txt("TAP TO PLAY AGAIN", Vector2(0, s.y * 0.9), 44, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, s.x, 12)

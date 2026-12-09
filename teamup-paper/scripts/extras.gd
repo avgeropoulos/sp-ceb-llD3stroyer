@@ -455,7 +455,7 @@ func _oneup_step(l: Hero) -> void:
 		var n: Node3D = oneups[i]
 		n.rotation.y = t * 2.0
 		if n.position.distance_to(l.position) < 1.1:
-			game.hearts = game.MAX_HEARTS
+			game.hearts = game.max_hearts()
 			game.sfx("heart")
 			game.fx.burst(n.position + Vector3(0, 0.5, 0), Color("3fc06a"), 14, 4, 6)
 			game.fx.text(n.position + Vector3(0, 1.4, 0), "1-UP!", Color("7dff8a"), 72, 1.2)

@@ -37,7 +37,7 @@ const GROUND_Y := 5          # the top of the grass (old saves count from here)
 const REACH := 9.0           # how far from the hero you can build (blocks)
 const PAD := Vector3(Level.HOME_OX + Level.PORTAL_X, Level.HOME_GY, Level.HOME_OZ + 6.5)   # the rocket pad
 ## Natural ore blocks give that ore when you dig them out at home (not blocks you placed).
-const ORE_OF := {Level.STONE: "stone", Level.IRON: "iron", Level.GOLD: "gold", Level.DIAMOND: "diamond"}
+const ORE_OF := {Level.STONE: "stone", Level.IRON: "iron", Level.GOLD: "gold", Level.DIAMOND: "diamond", Level.EMERALD: "emerald", Level.RUBY: "ruby"}
 const PAINT_W := 3.0         # castle paintings (blocks)
 const PAINT_H := 2.4
 
@@ -92,6 +92,7 @@ func setup(g, lv: Level) -> void:
 	_make_portal()
 	_make_paintings()
 	place_arcade()
+	workshop_at = Workshop.place(level)
 
 
 # ------------------------------------------------------------------ the ARCADE (mini games)
@@ -168,6 +169,26 @@ func at_arcade(p: Vector3) -> bool:
 		arcade_armed = false
 		return true
 	return false
+
+
+# ------------------------------------------------------------------ the WORKSHOP (workshop.gd)
+var workshop_at := Vector3.ZERO
+var workshop_armed := true
+
+
+func at_workshop(p: Vector3) -> bool:
+	var inside := absf(p.x - workshop_at.x) < 2.2 and absf(p.z - workshop_at.z) < 1.3 and absf(p.y - workshop_at.y) < 1.5
+	if not inside:
+		workshop_armed = true
+		return false
+	if workshop_armed:
+		workshop_armed = false
+		return true
+	return false
+
+
+func workshop_door() -> Vector3:
+	return workshop_at + Vector3(0, 0.02, 3.6)
 
 
 ## Where you stand after a mini game: just outside the door, facing out.

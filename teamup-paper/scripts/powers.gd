@@ -238,7 +238,7 @@ func give(kind: String) -> void:
 	game.fx.text(game.leader().position + Vector3(0, 2.2, 0.3), NAMES[kind] + "!", COLORS[kind].lightened(0.3), 52, 1.2)
 	game.sfx("heart" if kind == "life" else "item")
 	if kind == "life":
-		game.hearts = game.MAX_HEARTS
+		game.hearts = game.max_hearts()
 		game.hud.say("LIFE MUSHROOM!", HINTS[kind], 1.8)
 		return
 	_clear_look()

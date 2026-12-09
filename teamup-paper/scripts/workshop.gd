@@ -1,0 +1,257 @@
+class_name Workshop
+## The WORKSHOP at home: spend the ores and gems you dig up on GEAR that makes the whole team
+## better. Every piece has levels; `game.gear` (id -> level) is saved with the file.
+##
+##   PICKAXE          Blocky's pickaxe hits harder (blocks break in fewer hits)
+##   HEART CONTAINER  +1 heart each (up to 3 more)
+##   SPRING BOOTS     everyone jumps a bit higher
+##   COIN MAGNET      coins fly to you from farther away
+##   ARMOR            safe for longer after a hit
+##   LUCKY CHARM      bad guys drop extra coins
+##
+## The building stands on `Level.WORKSHOP_SPOT` (east of the plot, south of the ARCADE); its
+## blocks are locked. Walk in through the door to open the menu (state "workshop").
+
+const ITEMS := [
+	{"id": "pick", "name": "PICKAXE", "what": "Blocky digs faster", "color": "8a8e96",
+		"levels": [{"stone": 10, "iron": 6}, {"iron": 6, "gold": 6}, {"gold": 6, "diamond": 5}],
+		"names": ["IRON PICKAXE", "GOLD PICKAXE", "DIAMOND PICKAXE"]},
+	{"id": "heart", "name": "HEART CONTAINER", "what": "+1 heart", "color": "e8413b",
+		"levels": [{"gold": 4, "ruby": 3}, {"diamond": 3, "ruby": 6}, {"diamond": 5, "emerald": 6, "ruby": 10}]},
+	{"id": "boots", "name": "SPRING BOOTS", "what": "Jump higher", "color": "3fc06a",
+		"levels": [{"iron": 5, "emerald": 3}, {"gold": 5, "emerald": 7}]},
+	{"id": "magnet", "name": "COIN MAGNET", "what": "Coins fly to you", "color": "3f7fd9",
+		"levels": [{"stone": 12, "iron": 8}, {"iron": 12, "ruby": 3}]},
+	{"id": "armor", "name": "ARMOR", "what": "Safe longer after a hit", "color": "9aa3ad",
+		"levels": [{"iron": 10}, {"diamond": 4, "emerald": 3}]},
+	{"id": "charm", "name": "LUCKY CHARM", "what": "Bad guys drop more coins", "color": "e0a800",
+		"levels": [{"gold": 8}, {"gold": 10, "emerald": 4, "ruby": 4}]},
+]
+const COLS := 3
+
+
+static func find(id: String) -> Dictionary:
+	for it in ITEMS:
+		if it.id == id:
+			return it
+	return {}
+
+
+static func level(game, id: String) -> int:
+	return clampi(int(game.gear.get(id, 0)), 0, find(id).levels.size())
+
+
+static func maxed(game, id: String) -> bool:
+	return level(game, id) >= find(id).levels.size()
+
+
+## What the next level costs ({} when it's as good as it gets).
+static func cost(game, id: String) -> Dictionary:
+	return {} if maxed(game, id) else find(id).levels[level(game, id)]
+
+
+static func can_make(game, id: String) -> bool:
+	if maxed(game, id):
+		return false
+	var c := cost(game, id)
+	for k in c:
+		if int(game.ores.get(k, 0)) < int(c[k]):
+			return false
+	return true
+
+
+static func make(game, id: String) -> bool:
+	if not can_make(game, id):
+		game.sfx("bonk", -4)
+		return false
+	var c := cost(game, id)
+	for k in c:
+		game.ores[k] -= int(c[k])
+	game.gear[id] = level(game, id) + 1
+	if id == "heart":
+		game.hearts = game.max_hearts()
+	game.sfx("heart")
+	game.sfx("item", -4)
+	game.hud.say(title(game, id) + "!", find(id).what + "!", 2.2)
+	game.save_game(false)
+	return true
+
+
+## The name of what you have now (or of the first level).
+static func title(game, id: String) -> String:
+	var it := find(id)
+	var lv := level(game, id)
+	if it.has("names"):
+		return it.names[clampi(lv - 1, 0, it.names.size() - 1)]
+	return it.name if it.levels.size() == 1 or lv <= 1 else "%s %d" % [it.name, lv]
+
+
+# ------------------------------------------------------------------ what the gear does
+static func pick_power(game) -> int:
+	return 1 + level(game, "pick")
+
+
+static func jump_mult(game) -> float:
+	return 1.0 + 0.05 * level(game, "boots")
+
+
+static func coin_reach(game) -> float:
+	return 0.9 + 1.3 * level(game, "magnet")
+
+
+static func safe_time(game) -> float:
+	return 1.4 + 0.6 * level(game, "armor")
+
+
+static func extra_coins(game) -> int:
+	return level(game, "charm")
+
+
+# ------------------------------------------------------------------ the building
+## A stone workshop with a plank roof, a chimney, an anvil and a furnace. Returns the middle of its floor.
+static func place(lv: Level) -> Vector3:
+	var spot := Level.WORKSHOP_SPOT
+	var cx := spot.position.x + spot.size.x / 2
+	var cz := spot.position.y + spot.size.y / 2 - 1
+	var gy := Level.HOME_GY
+	for x in range(-3, 4):
+		for z in range(-2, 3):
+			for y in range(0, 6):
+				var p := Vector3i(cx + x, gy + y, cz + z)
+				var edge := absi(x) == 3 or absi(z) == 2
+				var t := Level.AIR
+				if y == 5:
+					t = Level.PLANKS
+				elif edge:
+					t = Level.STONE_BRICK if y < 3 else Level.PLANKS
+					if absi(x) == 3 and absi(z) == 2:
+						t = Level.LOG   # corner posts
+					if z == 2 and x == 0 and y < 2:
+						t = Level.AIR   # the door
+					elif y == 2 and (x == -2 or x == 2) and z == 2:
+						t = Level.WINDOW
+				lv.set_cell(p.x, p.y, p.z, t)
+				if t != Level.AIR or edge or y == 5:
+					lv.locked[p] = true
+	for x in range(-2, 3):
+		for z in range(-1, 2):
+			lv.set_cell(cx + x, gy - 1, cz + z, Level.STONE)
+			lv.locked[Vector3i(cx + x, gy - 1, cz + z)] = true
+	# the anvil, the furnace (it glows) and the chimney
+	for b in [[Vector3i(cx - 2, gy, cz - 1), Level.IRON_BLOCK], [Vector3i(cx + 2, gy, cz - 1), Level.STONE_BRICK],
+			[Vector3i(cx + 2, gy + 1, cz - 1), Level.LANTERN], [Vector3i(cx + 2, gy + 6, cz - 1), Level.BRICK],
+			[Vector3i(cx + 2, gy + 7, cz - 1), Level.BRICK]]:
+		lv.set_cell(b[0].x, b[0].y, b[0].z, b[1])
+		lv.locked[b[0]] = true
+	for z in range(3, 5):
+		for y in range(0, 3):
+			lv.set_cell(cx, gy + y, cz + z, Level.AIR)
+	_sign(lv, "WORKSHOP", Vector3(cx + 0.5, gy + 6.9, cz + 2.6), 72, Color("ffb02e"))
+	_sign(lv, "MAKE GEAR - walk in!", Vector3(cx + 0.5, gy + 6.15, cz + 2.6), 40, Color("fff2a8"))
+	return Vector3(cx + 0.5, gy, cz + 0.5)
+
+
+static func _sign(lv: Level, text: String, pos: Vector3, fs: int, col: Color) -> void:
+	var s := Label3D.new()
+	s.text = text
+	s.font_size = fs
+	s.outline_size = 16 if fs > 50 else 10
+	s.pixel_size = 0.01 if fs > 50 else 0.008
+	s.modulate = col
+	s.outline_modulate = Color("2a1a0a")
+	s.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	s.position = pos
+	lv.add_child(s)
+
+
+# ------------------------------------------------------------------ the menu (state "workshop")
+static func rect(hud, i: int) -> Rect2:
+	var s: Vector2 = hud.size
+	var w := minf(360.0, (s.x - 80.0) / COLS - 16.0)
+	var h := minf(250.0, (s.y - 190.0) / 2.0 - 14.0)
+	var x0 := (s.x - (w + 16.0) * COLS + 16.0) * 0.5
+	return Rect2(x0 + (i % COLS) * (w + 16.0), 116 + (i / COLS) * (h + 14.0), w, h)
+
+
+static func back_rect() -> Rect2:
+	return Rect2(24, 24, 170, 70)
+
+
+static func step(game) -> void:
+	var n := ITEMS.size()
+	if Input.is_action_just_pressed("left"):
+		game.workshop_sel = (game.workshop_sel + n - 1) % n
+	if Input.is_action_just_pressed("right"):
+		game.workshop_sel = (game.workshop_sel + 1) % n
+	if Input.is_action_just_pressed("down") or Input.is_action_just_pressed("up"):
+		game.workshop_sel = (game.workshop_sel + COLS) % n
+	if game.jump_pressed or game.action_pressed:
+		make(game, ITEMS[game.workshop_sel].id)
+	elif game.pause_pressed:
+		game.close_workshop()
+
+
+static func tap(game, hud, p: Vector2) -> void:
+	if back_rect().grow(10).has_point(p):
+		game.close_workshop()
+		return
+	for i in ITEMS.size():
+		if rect(hud, i).has_point(p):
+			if game.workshop_sel == i:   # second tap on the same card: make it
+				make(game, ITEMS[i].id)
+			else:
+				game.workshop_sel = i
+				game.sfx("swap", -8)
+			return
+
+
+static func draw(game, hud) -> void:
+	var s: Vector2 = hud.size
+	hud.draw_rect(Rect2(Vector2.ZERO, s), Color(0.16, 0.1, 0.06, 0.96))
+	hud.txt("WORKSHOP", Vector2(0, 86), 68, Color("ffb02e"), HORIZONTAL_ALIGNMENT_CENTER, s.x, 14)
+	var br := back_rect()
+	hud.draw_rect(br, Color(0.13, 0.17, 0.33))
+	hud.draw_rect(br, Color.WHITE, false, 3.0)
+	hud.txt("BACK", Vector2(br.position.x, br.position.y + 48), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, br.size.x, 6)
+	# what you have
+	var ox := (s.x - 96.0 * Hud.ORES.size()) * 0.5
+	var oy := s.y - 50.0
+	for o in Hud.ORES:
+		hud.draw_texture_rect(hud.img("t_" + o), Rect2(ox, oy, 34, 34), false)
+		hud.txt(str(game.ores[o]), Vector2(ox + 40, oy + 28), 26)
+		ox += 96
+	for i in ITEMS.size():
+		var it: Dictionary = ITEMS[i]
+		var r := rect(hud, i)
+		var sel: bool = game.workshop_sel == i
+		var lv := level(game, it.id)
+		var top: int = it.levels.size()
+		hud.paper_card(r, Color(it.color), 52, sel, Color(0.97, 0.94, 0.86))
+		hud.txt(it.name, Vector2(r.position.x, r.position.y + 37), 26 if r.size.x > 300 else 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 6)
+		var dark := Color(0.13, 0.09, 0.18)
+		hud.txt(it.what, Vector2(r.position.x, r.position.y + 84), 22, dark, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 0)
+		# level pips
+		var px := r.position.x + r.size.x * 0.5 - top * 17.0
+		for k in top:
+			hud.draw_circle(Vector2(px + 17 + k * 34, r.position.y + 112), 11, dark)
+			hud.draw_circle(Vector2(px + 17 + k * 34, r.position.y + 112), 8, Color("ffd23a") if k < lv else Color(1, 1, 1, 0.55))
+		var y := r.position.y + 140
+		if lv >= top:
+			hud.txt("ALL DONE!", Vector2(r.position.x, y + 34), 28, Color("2f9a4c"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 0)
+			continue
+		var c: Dictionary = it.levels[lv]
+		var cw := c.size() * 84.0
+		var cx := r.position.x + (r.size.x - cw) * 0.5
+		for k in c:
+			var have: bool = int(game.ores.get(k, 0)) >= int(c[k])
+			hud.draw_texture_rect(hud.img("t_" + k), Rect2(cx, y, 34, 34), false)
+			hud.draw_rect(Rect2(cx, y, 34, 34), dark, false, 2.0)
+			hud.txt(str(int(c[k])), Vector2(cx + 40, y + 28), 26, Color("2f9a4c") if have else Color("d0342c"), HORIZONTAL_ALIGNMENT_LEFT, -1, 0)
+			cx += 84
+		var ok := can_make(game, it.id)
+		var label := ("TAP AGAIN: MAKE!" if sel else "MAKE") if ok else "NEED MORE"
+		var bw := minf(230.0, r.size.x - 40.0)
+		var b := Rect2(r.position.x + (r.size.x - bw) * 0.5, r.end.y - 58, bw, 44)
+		hud.draw_rect(b, Color("3fc06a") if ok else Color(0.6, 0.6, 0.62))
+		hud.draw_rect(b, dark, false, 2.0)
+		hud.txt(label, Vector2(b.position.x, b.position.y + 31), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 5)

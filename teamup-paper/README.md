@@ -846,3 +846,22 @@ If the game ever closes by itself, it notices and helps the next time (on Androi
   BUZZ) switches by hand; it takes effect after closing and opening the game.
 
 Test: `tests/crash_check.gd`.
+
+### Gems and the WORKSHOP (`scripts/workshop.gd`)
+
+* Two new ores: **EMERALD** (green) and **RUBY** (red). They hide in the home's rocks (rubies deep down) and in
+  every world's ore rocks (emeralds in the green/sweet worlds, rubies in the others). Blocky mines them.
+* The **WORKSHOP** is a little building at home (`Level.WORKSHOP_SPOT`). Walk in to open its menu: tap a card to
+  pick it, tap again to MAKE. Each thing has 2-3 levels and costs ores:
+  PICKAXE (digs faster), HEART CONTAINER (+1 heart each), SPRING BOOTS (jump higher), COIN MAGNET (coins fly to
+  you), ARMOR (safe longer after a hit), LUCKY CHARM (bad guys drop more coins). Saved as `gear`.
+* `game.max_hearts()` replaces the old `MAX_HEARTS` everywhere. Test: `tests/workshop_check.gd`.
+
+### The big memory fix (why the game closed by itself)
+
+* Every text size + outline thickness used to keep its own sheet of letters: almost 200 sheets, about
+  **380 MB** of picture memory (more on sharp phone screens). Phones ran out of memory and closed the game.
+* `Hud.slim_font()` (called first thing in `main.gd`) turns the font into a distance-field font: ONE small
+  sheet for every size and outline. Picture memory on the title went from about 470 MB to under 90 MB.
+* `tools/texmem.gd` prints the picture memory (run it under xvfb), `tools/profile.gd` times the scripts and
+  `tools/drawstats.gd` counts what's drawn.

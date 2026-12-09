@@ -14,26 +14,26 @@ const WALK_Z1 := 9.65
 enum { AIR, GRASS, DIRT, STONE, IRON, GOLD, DIAMOND, BEDROCK, BRICK, MYSTERY, USED,
 	PLANKS, WOOL_RED, WOOL_BLUE, WOOL_YELLOW, WOOL_WHITE, WINDOW, IRON_BLOCK, GOLD_BLOCK, DIAMOND_BLOCK, STONE_BRICK,
 	SNOW, ICE, SAND, SANDSTONE, LOG, LEAVES, WOOL_GREEN, WOOL_BLACK, ROAD, SWAMP_GRASS, MUD, MOON_DUST, MOON_ROCK,
-	LAVA, BASALT, FROSTING, CAKE, CANDY_CANE, WATER, CLOUD, LANTERN }
+	LAVA, BASALT, FROSTING, CAKE, CANDY_CANE, WATER, CLOUD, LANTERN, EMERALD, RUBY }
 const NAMES := ["", "GRASS", "DIRT", "STONE", "IRON", "GOLD", "DIAMOND", "BEDROCK", "BRICK", "?", "BLOCK",
 	"PLANKS", "RED", "BLUE", "YELLOW", "WHITE", "WINDOW", "IRON", "GOLD", "DIAMOND", "STONE BRICK",
 	"SNOW", "ICE", "SAND", "SANDSTONE", "LOG", "LEAVES", "GREEN", "BLACK", "ROAD", "SWAMP GRASS", "MUD", "MOON DUST", "MOON ROCK",
-	"LAVA", "BASALT", "FROSTING", "CAKE", "CANDY CANE", "WATER", "CLOUD", "LANTERN"]
+	"LAVA", "BASALT", "FROSTING", "CAKE", "CANDY CANE", "WATER", "CLOUD", "LANTERN", "EMERALD", "RUBY"]
 ## How many pickaxe hits each block takes (999 = can't be mined).
-const HITS := [0, 1, 1, 2, 3, 3, 4, 999, 2, 999, 999, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 2, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 2, 999, 2, 1, 1, 2, 999, 1, 1]
+const HITS := [0, 1, 1, 2, 3, 3, 4, 999, 2, 999, 999, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 2, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 2, 999, 2, 1, 1, 2, 999, 1, 1, 4, 4]
 ## Atlas tile for the top, sides and bottom of each block type.
 const FACES := [[0, 0, 0], [0, 1, 2], [2, 2, 2], [3, 3, 3], [4, 4, 4], [5, 5, 5], [6, 6, 6], [7, 7, 7], [8, 8, 8], [9, 9, 9], [10, 10, 10],
 	[11, 11, 11], [12, 12, 12], [13, 13, 13], [14, 14, 14], [15, 15, 15], [16, 16, 16], [17, 17, 17], [18, 18, 18], [19, 19, 19], [20, 20, 20],
 	[21, 22, 2], [23, 23, 23], [24, 24, 24], [25, 25, 25], [26, 27, 26], [28, 28, 28], [29, 29, 29], [30, 30, 30], [31, 31, 31],
 	[32, 33, 34], [34, 34, 34], [35, 36, 36], [36, 36, 36],
-	[37, 37, 37], [38, 38, 38], [39, 40, 41], [41, 41, 41], [42, 42, 42], [43, 43, 43], [44, 44, 44], [45, 45, 45]]
+	[37, 37, 37], [38, 38, 38], [39, 40, 41], [41, 41, 41], [42, 42, 42], [43, 43, 43], [44, 44, 44], [45, 45, 45], [46, 46, 46], [47, 47, 47]]
 const COLORS := [Color.WHITE, Color("60be50"), Color("96663f"), Color("8a8e96"), Color("dfbaa0"), Color("ffd23c"), Color("5ae6e6"), Color("3c3c46"), Color("c45c3a"), Color("2cbec8"), Color("967860"),
 	Color("c4925a"), Color("de423c"), Color("3e6edc"), Color("face3c"), Color("ececf0"), Color("96d2f5"), Color("dcdce2"), Color("ffce3a"), Color("60e8e6"), Color("96989e"),
 	Color("eef4fc"), Color("96d2f0"), Color("ecce8c"), Color("d6aa6a"), Color("70502e"), Color("3e9a44"), Color("4cb048"), Color("34343e"), Color("4a4c52"),
 	Color("4a6046"), Color("543e3a"), Color("c4c6ce"), Color("96989e"),
-	Color("ff8a2a"), Color("4a424c"), Color("faa8ce"), Color("ecc48c"), Color("e83440"), Color("3a96de"), Color("f4f8ff"), Color("ffd678")]
-const ATLAS_TILES := 46       # pictures in art/atlas.png
-const BLOCK_TYPES := 42       # block kinds (AIR .. LANTERN)
+	Color("ff8a2a"), Color("4a424c"), Color("faa8ce"), Color("ecc48c"), Color("e83440"), Color("3a96de"), Color("f4f8ff"), Color("ffd678"), Color("3ad66a"), Color("f0405a")]
+const ATLAS_TILES := 48       # pictures in art/atlas.png
+const BLOCK_TYPES := 44       # block kinds (AIR .. RUBY)
 const HOME_W := 44            # the OLD home plot was 44 x 10 (old saves are moved into the middle of the new one)
 const PORTAL_X := 40.5
 ## The home world: a big land with the flat build plot in the middle, rolling hills,
@@ -48,6 +48,8 @@ const HOME_OX := 74           # where the old 44 x 10 plot (the start) sits: HOM
 const HOME_OZ := 92
 ## A flat, empty spot kept clear for the ARCADE building (x, z, width, depth; ground at HOME_GY).
 const ARCADE_SPOT := Rect2i(148, 88, 14, 14)
+## The same for the WORKSHOP (workshop.gd), just south of the arcade.
+const WORKSHOP_SPOT := Rect2i(148, 106, 14, 13)
 ## The painting castle (x, z, width, depth) in the north hills, door facing the plot.
 const CASTLE := Rect2i(80, 14, 32, 26)
 const MINE := Vector3i(44, 0, 104)       # the mine entrance west of the plot (y = ground there)
@@ -471,6 +473,7 @@ func generate_home() -> void:
 	var old := Rect2(HOME_OLD.x, HOME_OLD.z, 96, 96)
 	var flats := [[old, 10.0], [Rect2(CASTLE.position.x - 3, CASTLE.position.y - 2, CASTLE.size.x + 6, CASTLE.size.y + 8), 7.0],
 		[Rect2(ARCADE_SPOT.position.x, ARCADE_SPOT.position.y, ARCADE_SPOT.size.x, ARCADE_SPOT.size.y), 6.0],
+		[Rect2(WORKSHOP_SPOT.position.x, WORKSHOP_SPOT.position.y, WORKSHOP_SPOT.size.x, WORKSHOP_SPOT.size.y), 4.0],
 		[Rect2(MINE.x - 6, MINE.z - 6, 10, 12), 5.0]]
 	lake = Vector3(64.5, gy - 1, 158.5)
 	var stair_z := 128
@@ -568,7 +571,7 @@ func generate_home() -> void:
 ## (tools/bake_home.gd, run by CI before export) and the game loads it in a blink instead
 ## of making it again. Without the file (tests, editor runs) the home is made as normal.
 const HOME_CACHE := "res://data/home_cache.bin"
-const HOME_CACHE_V := 2
+const HOME_CACHE_V := 3
 static var cache_path := HOME_CACHE   # tests point this somewhere else
 
 
@@ -735,7 +738,7 @@ func _home_trees(n: FastNoiseLite) -> void:
 ## entrance, the lake and the mountain stairs.
 func _keep_clear(x: int, z: int, m: int) -> bool:
 	for r in [Rect2i(HOME_OLD.x, HOME_OLD.z, 96, 96), Rect2i(CASTLE.position - Vector2i(3, 2), CASTLE.size + Vector2i(6, 8)),
-			ARCADE_SPOT, Rect2i(MINE.x - 8, MINE.z - 6, 14, 12), Rect2i(144, 125, 44, 9)]:
+			ARCADE_SPOT, WORKSHOP_SPOT, Rect2i(MINE.x - 8, MINE.z - 6, 14, 12), Rect2i(144, 125, 44, 9)]:
 		if x >= r.position.x - m and x < r.end.x + m and z >= r.position.y - m and z < r.end.y + m:
 			return true
 	return Vector2(x - lake.x, z - lake.z).length() < 12 + m
@@ -753,6 +756,10 @@ func _home_ores() -> void:
 			t = DIAMOND
 		elif y < 14 and r < 0.45:
 			t = GOLD
+		elif y < 12 and r > 0.88:   # gems, deep down
+			t = RUBY
+		elif r > 0.9:
+			t = EMERALD
 		var c := Vector3i(x, y, z)
 		for k in rng.randi_range(2, 5):
 			if get_cell(c.x, c.y, c.z) == STONE:
@@ -2266,7 +2273,8 @@ func generate_open(w: String) -> void:
 	# ? blocks to bonk near the start
 	for i in 4:
 		set_cell(start.x - 3 + i * 2, 9, start.y - 6, MYSTERY)
-	# ore rocks to mine
+	# ore rocks to mine (every world has one kind of gem: emeralds in the green worlds, rubies in the others)
+	var gem: int = EMERALD if w in ["meadow", "swamp", "jungle", "candy", "toys", "wonder", "bombs"] else RUBY
 	for i in 7:
 		var o := _free_spot(10)
 		if o.x < 0:
@@ -2275,7 +2283,7 @@ func generate_open(w: String) -> void:
 		for dx in 2:
 			for dz in 2:
 				for dy in 2:
-					set_cell(o.x + dx, g + dy, o.y + dz, [IRON, GOLD, STONE, DIAMOND, IRON][rng.randi() % 5] if rng.randf() < 0.6 else STONE)
+					set_cell(o.x + dx, g + dy, o.y + dz, [IRON, GOLD, STONE, DIAMOND, gem][rng.randi() % 5] if rng.randf() < 0.6 else STONE)
 	# trees
 	for i in {"meadow": 34, "frost": 26, "dunes": 0, "swamp": 0, "moon": 0, "jungle": 60, "beach": 0, "lava": 0, "candy": 0, "cloud": 0, "toys": 0, "crystal": 0, "wonder": 0, "bombs": 22}[w]:
 		var o := _free_spot(4)
