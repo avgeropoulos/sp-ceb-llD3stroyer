@@ -2424,7 +2424,7 @@ func enter_painting(idx: int = 1) -> void:
 	# come back out in front of the picture (never where the pull through the wall left you)
 	if level.world_paintings.size() >= idx and idx >= 1:
 		var st: Vector3 = level.world_paintings[idx - 1].stand
-		if level.box_hit(st, 0.35, 1.5) == null:
+		if level.box_hit(st, 0.35, 1.5) == null and leader().position.distance_to(st) < 8.0:
 			safe_pos = st
 	save_game(true)
 	Boot.level = level.world
@@ -2519,8 +2519,9 @@ func _ride(speed: bool) -> float:
 func _ground_effects(dt: float) -> void:
 	if not level.open:
 		return
+	var surfer: Hero = leader() if open_play and open_play.extras and open_play.extras.surfing else null
 	for h in [leader(), follower()]:
-		if not h.visible:
+		if not h.visible or h == surfer:   # (the SURF SHELL floats over lava and water)
 			continue
 		var below := level.get_cell(floori(h.position.x), floori(h.position.y - 0.1), floori(h.position.z))
 		if below == Level.LAVA and h.on_floor:
@@ -3507,6 +3508,8 @@ func _update_foes(dt: float) -> void:
 		if f.grabbed or f.kind == "kingbombo":   # held / thrown / swung, or KING BOMBO (he grabs instead of bumping)
 			continue
 		if l.overlaps(f) and powers and powers.on_touch(f):   # SUPER STAR / METAL CAP
+			continue
+		if l.overlaps(f) and open_play and open_play.extras and open_play.extras.on_touch(f):   # the SURF SHELL
 			continue
 		if l.overlaps(f) and l.who == "rocco" and blj_on and l.trick == "blj":   # zooming backwards: they go flying
 			if f.is_boss:

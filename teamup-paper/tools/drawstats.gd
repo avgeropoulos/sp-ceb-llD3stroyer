@@ -2,6 +2,17 @@ extends SceneTree
 ## How much is drawn? Run under xvfb: godot --fixed-fps 60 --path . --script res://tools/drawstats.gd -- [toy] <world|home>
 var f := 0
 var g
+var tris := {}
+var _tri_cache := {}
+
+
+func _tris(m: Mesh) -> int:
+	var id := m.get_instance_id()
+	if not _tri_cache.has(id):
+		_tri_cache[id] = m.get_faces().size() / 3
+	return _tri_cache[id]
+
+
 func _initialize() -> void:
 	Look.loaded = true
 	OpenPlay.select_enabled = false
@@ -44,10 +55,16 @@ func _process(_d: float) -> bool:
 					var nm := str(top.name).rstrip("0123456789@_")
 					key += " " + nm + (" <" + str(top.get_meta("kind", "")) + ">")
 				who[key] = who.get(key, 0) + surf
+				var tr := 0
+				if nd is MeshInstance3D and nd.mesh:
+					tr = _tris(nd.mesh)
+				elif nd is MultiMeshInstance3D and nd.multimesh and nd.multimesh.mesh:
+					tr = _tris(nd.multimesh.mesh) * nd.multimesh.instance_count
+				tris[key] = tris.get(key, 0) + tr
 		var wk := who.keys()
 		wk.sort_custom(func(x, y): return who[x] > who[y])
 		for k in wk.slice(0, 22):
-			print("  WHO %5d  %s" % [who[k], k])
+			print("  WHO %5d  %7d tris  %s" % [who[k], tris.get(k, 0), k])
 		var by := {}
 		var total := 0
 		var count := 0

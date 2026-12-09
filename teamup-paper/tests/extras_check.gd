@@ -172,8 +172,51 @@ func _process(_dt: float) -> bool:
 			step = 5
 		5:   # ---------------- DASH THE DINO
 			if ex.dash == null:
-				print("note: no DASH in this world")
-				step = 7
+				# ---------------- the SURF SHELL (the worlds without DASH)
+				check(ex.shell != null, "a world without DASH should have a SURF SHELL by the start")
+				if ex.shell == null:
+					step = 7
+					return false
+				place_at(ex.shell.position + Vector3(0, 1.2, 0))
+				L().vel.y = -3.0
+				g.hurt_t = 0
+				ex._shell_step(1.0 / 60, L())
+				check(ex.surfing, "jumping onto the SURF SHELL should surf")
+				check(g._power_speed() > 1.5, "surfing should be fast (%.2f)" % g._power_speed())
+				var sf := Foe.new()
+				g.level.add_child(sf)
+				sf.init(g.level, "grumbler", L().position + Vector3(0.3, 0, 0))
+				sf.set_meta("spawn", -1)
+				g.foes.append(sf)
+				g.invincible = false
+				var sh0: int = g.hearts
+				g._update_foes(1.0 / 60)
+				check(sf.dying >= 0 or not sf.alive, "surfing into a bad guy should knock it away")
+				check(g.hearts == sh0 and ex.surfing, "... and not hurt you")
+				# lava doesn't burn a surfer
+				var lc := Vector3i(floori(L().position.x), floori(L().position.y - 0.1), floori(L().position.z))
+				var was: int = g.level.get_cell(lc.x, lc.y, lc.z)
+				g.level.set_cell(lc.x, lc.y, lc.z, Level.LAVA)
+				L().on_floor = true
+				g.hurt_t = 0
+				g._ground_effects(1.0 / 60)
+				check(g.hearts == sh0 and L().vel.y < 5.0, "the SURF SHELL should float over lava")
+				g.level.set_cell(lc.x, lc.y, lc.z, was)
+				g.swap_pressed = true
+				check(ex.on_swap() and not ex.surfing, "SWAP should get off the shell")
+				g.swap_pressed = false
+				place_at(ex.shell.position + Vector3(0, 1.2, 0))
+				L().vel.y = -3.0
+				g.hurt_t = 0
+				ex._shell_step(1.0 / 60, L())
+				check(ex.surfing, "you can get back on the shell")
+				g.hurt_hero(L().position + Vector3(1, 0, 0))
+				check(not ex.surfing and g.hearts == sh0 and not ex.shell.visible, "getting hit should pop the shell (no heart lost)")
+				for i in int(Extras.SHELL_BACK * 60) + 5:
+					ex._shell_step(1.0 / 60, L())
+				check(ex.shell.visible and ex.shell.position.distance_to(ex.shell_home) < 0.1, "a new shell should come back at its spot")
+				g.invincible = true
+				step = 6
 				return false
 			place_at(ex.dash.position + Vector3(0, 1.6, 0))
 			L().vel.y = -3.0

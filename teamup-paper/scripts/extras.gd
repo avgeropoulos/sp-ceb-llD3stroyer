@@ -73,6 +73,12 @@ var dash_vel := Vector3.ZERO
 var tongue: MeshInstance3D
 var tongue_t := 0.0
 var rider_raise := 0.0
+# the SURF SHELL (the worlds without DASH): ride it like a surfboard, even over water and lava
+var shell: Node3D
+var shell_home := Vector3.ZERO
+var surfing := false
+var shell_back_t := 0.0          # popped: back at its spot after this long
+var shell_spin := 0.0
 # critters
 var butterflies: Array = []      # [{node, anchor, ph}]
 var birds: Array = []            # [{node, home, state, vel, t}]
@@ -122,6 +128,8 @@ func setup(g, lv: Level) -> void:
 	_make_caps()
 	if level.world in DASH_WORLDS:
 		_make_dash()
+	else:
+		_make_shell()
 	_make_critters()
 
 
@@ -536,6 +544,118 @@ func _caps_step(l: Hero) -> void:
 				l.on_floor = true
 
 
+# ------------------------------------------------------------------ the SURF SHELL
+const SURF_SPEED := 1.7
+const SHELL_BACK := 4.0
+
+
+func _shell_model() -> Node3D:
+	var n := Node3D.new()
+	if not Look.toy:
+		n.add_child(_paper("surfshell", 0.8))
+		return n
+	var P := Toys
+	var b := P.piv(n, Vector3.ZERO)
+	b.name = "body"
+	P.part(b, P.sph(0.5), Vector3(0, 0.16, 0), Color("fff3dc"), Vector3(1.05, 0.3, 1.25))   # the white rim
+	P.part(b, P.sph(0.46), Vector3(0, 0.3, 0), Color("3fae4a"), Vector3(1, 0.62, 1.2))
+	for o: Vector3 in [Vector3(0, 0.56, 0), Vector3(0.22, 0.46, 0.25), Vector3(-0.22, 0.46, 0.25), Vector3(0.22, 0.46, -0.25), Vector3(-0.22, 0.46, -0.25)]:
+		P.part(b, P.sph(0.14), o, Color("2f8a3a"), Vector3(1, 0.4, 1))
+	return n
+
+
+func _make_shell() -> void:
+	var p := _ground_spot(level.start_pos.x + 4, level.start_pos.z + 4)
+	if not _free(p) or not _free(p + Vector3(0, 1, 0)):
+		return
+	shell_home = p
+	shell = _shell_model()
+	shell.position = p
+	add_child(shell)
+	var lb := bubble("SURF SHELL: jump on to surf!", 1.5)
+	lb.name = "help"
+	shell.add_child(lb)
+
+
+func surf_on(h: Hero) -> void:
+	surfing = true
+	(shell.get_node("help") as Label3D).visible = false
+	rider_raise = 0.45
+	if h.model:
+		h.model.position.y += rider_raise
+	else:
+		h.sprite_base_y += rider_raise
+	game.sfx("item")
+	game.hud.say("SURF SHELL!", "Zoom! It floats over water and lava and knocks bad guys away. SWAP to get off.", 2.6)
+	game.speak("Cowabunga!", h.who)
+
+
+func surf_off(h: Hero, popped := false) -> void:
+	if not surfing:
+		return
+	surfing = false
+	if is_instance_valid(h):
+		if h.model:
+			h.model.position.y -= rider_raise
+		else:
+			h.sprite_base_y -= rider_raise
+		if not popped:
+			h.vel.y = 7.0
+	rider_raise = 0.0
+	if popped:
+		game.fx.burst(shell.position + Vector3(0, 0.4, 0), Color("3fae4a"), 16, 5, 7)
+		shell.visible = false
+		shell_back_t = SHELL_BACK
+	else:   # it stays where you got off (on the ground)
+		var g := level.ground_below(shell.position.x, shell.position.z, shell.position.y + 1.0)
+		var on := level.get_cell(floori(shell.position.x), floori(g - 0.1), floori(shell.position.z))
+		if g < -50 or on == Level.LAVA or on == Level.WATER:   # ... never out on the lava: back to its spot
+			shell.position = shell_home
+		else:
+			shell.position.y = g
+	shell.rotation = Vector3.ZERO
+
+
+## Surfing: bad guys you run into go flying (bosses are too big: they still hurt).
+func on_touch(f: Foe) -> bool:
+	if not surfing or f.is_boss or f.kind in ["kingbombo", "biggrumbler"]:
+		return false
+	f.hurt(99, game)
+	game.sfx("stomp")
+	game.fx.burst(f.position + Vector3(0, 0.6, 0), Color("7dff8a"), 10, 4, 6)
+	return true
+
+
+func _shell_step(dt: float, l: Hero) -> void:
+	if surfing:
+		if l.who == "mon" or not l.visible:   # someone else is out now
+			surf_off(l)
+			return
+		shell.position = l.position
+		var sp := Vector2(l.vel.x, l.vel.z).length()
+		shell.rotation.y = lerp_angle(shell.rotation.y, atan2(l.facing.x, l.facing.z), 1 - exp(-dt * 12))
+		shell.rotation.z = sin(t * 9.0) * 0.06 * minf(sp / 4.0, 1.0)
+		shell_spin += dt
+		if l.on_floor and sp > 3.0 and shell_spin > 0.09:   # sparks / spray behind it
+			shell_spin = 0.0
+			var on := level.get_cell(floori(l.position.x), floori(l.position.y - 0.1), floori(l.position.z))
+			var col := Color("ff8a2a") if on == Level.LAVA else (Color("9fdcff") if on == Level.WATER else Color("fff3b0"))
+			game.fx.burst(l.position - l.facing * 0.4 + Vector3(0, 0.1, 0), col, 2, 1.5, 2.5)
+		return
+	if shell_back_t > 0:
+		shell_back_t -= dt
+		if shell_back_t <= 0:
+			shell.position = shell_home
+			shell.visible = true
+			game.fx.burst(shell_home + Vector3(0, 0.4, 0), Color("7dff8a"), 10, 3, 5)
+		return
+	shell.rotation.y += dt * 1.2
+	var d := Vector2(shell.position.x - l.position.x, shell.position.z - l.position.z).length()
+	(shell.get_node("help") as Label3D).visible = d < 5
+	if l.who != "mon" and d < 0.9 and l.vel.y < 0 and l.position.y > shell.position.y + 0.2 and l.position.y < shell.position.y + 2.4 and game.hurt_t <= 0.3:
+		surf_on(l)
+
+
 # ------------------------------------------------------------------ DASH THE DINO
 func _dash_model() -> Node3D:
 	var n := Node3D.new()
@@ -618,7 +738,7 @@ func dismount(h: Hero, run_away := false) -> void:
 
 
 func ride_speed() -> float:
-	return 1.45 if riding else 1.0
+	return SURF_SPEED if surfing else (1.45 if riding else 1.0)
 
 
 func ride_jump() -> float:
@@ -669,6 +789,9 @@ func _show_tongue(h: Hero, to: Vector3) -> void:
 
 
 func on_swap() -> bool:
+	if surfing:
+		surf_off(game.leader())
+		return true
 	if riding:
 		dismount(game.leader())
 		return true
@@ -676,6 +799,15 @@ func on_swap() -> bool:
 
 
 func on_hurt() -> bool:
+	if surfing:   # the shell takes the hit and pops (a new one comes back at its spot)
+		var sh: Hero = game.leader()
+		surf_off(sh, true)
+		game.hurt_t = 1.2
+		sh.flash_t = 1.2
+		sh.vel = Vector3(-sh.facing.x * 3, 7, -sh.facing.z * 3)
+		game.sfx("hurt")
+		game.hud.say("POP!", "The shell broke! A new one waits where you found it.", 1.8)
+		return true
 	if not riding:
 		return false
 	var h: Hero = game.leader()
@@ -912,6 +1044,8 @@ func step(dt: float) -> void:
 	_caps_step(l)
 	if dash:
 		_dash_step(dt, l)
+	if shell:
+		_shell_step(dt, l)
 	if tongue and tongue.visible:
 		tongue_t -= dt
 		if tongue_t <= 0:

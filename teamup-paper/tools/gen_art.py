@@ -1330,6 +1330,17 @@ def extras_art():
         p.done(name, border=2)
 
 
+def surf_shell():
+    """The SURF SHELL (extras.gd): a big green turtle shell to ride like a surfboard."""
+    p = Pen(64, 44)
+    p.oval(32, 34, 26, 7, rgb("#fff3dc"))                       # the white rim
+    p.d.chord(p._b(8, 4, 56, 60), 180, 360, fill=rgb("#3fae4a"), outline=INK, width=int(LW * SS))
+    for cx, cy, r in ((32, 16, 7), (19, 24, 5), (45, 24, 5)):
+        p.oval(cx, cy, r, r * 0.8, rgb("#2f8a3a"), ink=False)
+    p.oval(24, 11, 5, 2.4, rgb("#8fe39a"), ink=False)            # a shine
+    p.done("surfshell", border=2)
+
+
 def sign():
     p = Pen(70, 70)
     p.rect(32, 30, 38, 68, rgb("#8a5a35"), r=1.5)

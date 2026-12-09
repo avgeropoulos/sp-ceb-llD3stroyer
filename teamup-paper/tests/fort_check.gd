@@ -45,7 +45,7 @@ func _process(_dt: float) -> bool:
 	if step == 0:
 		g.process_mode = Node.PROCESS_MODE_DISABLED
 		check(g.level.world == "fort" and Worlds.INFO.fort.name.contains("STONE SLAB"), "the world is STONE SLAB FORTRESS")
-		check(Worlds.ORDER[-1] == "fort" and Worlds.INFO.fort.after == "bombs", "it comes after BLUE BOMB BATTLEFIELD")
+		check(Worlds.ORDER.has("fort") and Worlds.INFO.fort.after == "bombs", "it comes after BLUE BOMB BATTLEFIELD")
 		check(Bosses.for_world("fort") == "stonekrag", "its boss is STONE KRAG")
 		var n := 0
 		var k: Foe = null

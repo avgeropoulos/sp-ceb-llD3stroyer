@@ -94,7 +94,7 @@ var lake := Vector3.ZERO      # home: the middle of the lake
 var cave_rooms: Array = []    # home: centres of cave rooms (for tests / lanterns)
 # drawing in chunks (the big home): one MultiMesh per (chunk, top-only?, block type)
 var chunked := false
-const CH := 32                # chunk size (x and z)
+var CH := 32                  # chunk size (x and z): 32 at home; an open world is one chunk
 const SPARE_CHUNK := 128
 var ncx := 1
 var ncz := 1
@@ -159,7 +159,7 @@ func set_cell(x: int, y: int, z: int, t: int) -> void:
 	if inside(x, y, z):
 		cells[idx(x, y, z)] = t
 		damage.erase(Vector3i(x, y, z))
-		if chunked:
+		if is_home:
 			touched[Vector3i(x, y, z)] = true
 		if built:
 			# only this block and its 6 neighbours can change how they look
@@ -1343,8 +1343,10 @@ func _add_painting(idx: int, kind: String, c: Vector3i, n: Vector3i, build: bool
 func generate_bonus(w: String, kind: String = "sky") -> void:
 	world = w
 	open = true
+	chunked = true
 	bonus = true
 	bonus_kind = kind
+	CH = 128
 	sx = 40
 	sy = 48
 	sz = 84
@@ -2108,6 +2110,8 @@ func _pyramid_room(P: Callable) -> void:
 func generate_open(w: String) -> void:
 	world = w
 	open = true
+	chunked = true   # flat tops are drawn as one quad instead of a whole cube (see _classify)
+	CH = 128         # ... as one big chunk: more chunks meant more draw calls than they saved
 	sx = OPEN_S
 	sy = 40
 	sz = OPEN_S
@@ -3146,7 +3150,7 @@ func rebuild() -> void:
 	for k in slots.size():
 		slots[k] = []
 	var lists := {}
-	if chunked and hmap.size() == sx * sz:
+	if is_home and hmap.size() == sx * sz:
 		_collect_fast(lists)
 	else:
 		_collect_all(lists)
@@ -3205,7 +3209,15 @@ func _collect_all(lists: Dictionary) -> void:
 				if t == AIR:
 					continue
 				var k := -1
-				if chunked:
+				if chunked and not edge_solid:   # (the open worlds: _classify() written out, it's every block)
+					var up_air := y + 1 >= sy or cells[i + up] == AIR
+					var side_air := x == 0 or x == sx - 1 or cells[i - 1] == AIR or cells[i + 1] == AIR \
+						or z + 1 >= sz or cells[i + back] == AIR or (z > 0 and cells[i - back] == AIR)
+					var down_air := y > 0 and cells[i - up] == AIR
+					if up_air or side_air or down_air:
+						var ci := ((z / CH) * ncx + x / CH) * 2 + (0 if y < band_y else 1)
+						k = (ci * 2 + (1 if up_air and not side_air and not down_air else 0)) * BLOCK_TYPES + t
+				elif chunked:
 					k = _classify(x, y, z)
 				# same test as _classify(), written out so plain levels draw quickly
 				elif y + 1 >= sy or cells[i + up] == AIR or z + 1 >= sz or cells[i + back] == AIR \

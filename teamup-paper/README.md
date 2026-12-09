@@ -946,3 +946,23 @@ Test: `tests/crash_check.gd`.
   reaches the castle wall: CRASH, and he's dizzy `CHARGE_DIZZY` seconds longer than a normal rest.
 * Coming out of a giant painting always puts you at its `stand` spot (the pull through the wall could leave the
   safe spot behind the picture). Test: `tests/volcano_check.gd`.
+
+### Less to draw (the lag pass)
+
+`tools/drawstats.gd` prints how many triangles each group of things draws. What it found, and what changed:
+
+* Toy balls were all 16 x 8 segments, even a 3 cm eye. `Toys.sph` / `hemi` / `cap` now pick the segments from
+  the size (and scenery like trees, bushes and clouds always gets the coarser ones: `Toys._scenery`).
+* Open worlds and painting courses now use the home's **top-only quads** (`chunked`, as one 128-block chunk:
+  `Level.CH`): a block of flat ground with nothing beside it is 2 triangles instead of 12.
+* Small bad guys don't cast shadows (heroes, bosses, trees and the ground still do).
+* Meadow, toy look: 733k -> 545k triangles a frame, same picture.
+
+### The SURF SHELL (`extras.gd`)
+
+The worlds without DASH THE DINO (Frosty Peaks, Spooky Swamp, Moon Base, Lava Land, Crystal, Wonder, the
+volcano...) have a big green **SURF SHELL** by the start. Jump on it to surf like in Mario 64: 1.7x speed, it
+**floats over water and lava** (no burn, no wading), bad guys you run into go flying (not bosses), SWAP gets off
+and leaves it there. Getting hit pops the shell instead of costing a heart; a new one comes back at its spot
+after 4 s. Code: `Extras._make_shell` / `surf_on` / `surf_off` / `on_touch` / `_shell_step`, one line each in
+`main.gd` `_update_foes` and `_ground_effects`. Art: `gen_art.py` `surf_shell()`. Test: `extras_check.gd -- toy frost`.

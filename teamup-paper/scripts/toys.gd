@@ -41,14 +41,18 @@ static func mat(c: Color, outline := true, glow := 0.0) -> StandardMaterial3D:
 
 
 # ------------------------------------------------------------------ shapes
+static var _scenery := false   # building a tree, cloud, rock...: big balls get fewer corners too
+
+
 static func sph(r: float) -> Mesh:
-	var k := "s%.3f" % r
+	var k := ("S%.3f" if _scenery else "s%.3f") % r
 	if not _meshes.has(k):
 		var m := SphereMesh.new()
 		m.radius = r
 		m.height = r * 2
-		m.radial_segments = 18
-		m.rings = 9
+		# (little balls need few corners: this is most of what a phone has to draw)
+		m.radial_segments = 8 if r < 0.1 else (12 if r < 0.3 or _scenery else 16)
+		m.rings = 4 if r < 0.1 else (6 if r < 0.3 or _scenery else 8)
 		_meshes[k] = m
 	return _meshes[k]
 
@@ -60,8 +64,8 @@ static func hemi(r: float) -> Mesh:
 		m.radius = r
 		m.height = r
 		m.is_hemisphere = true
-		m.radial_segments = 20
-		m.rings = 6
+		m.radial_segments = 12 if r < 0.3 else 16
+		m.rings = 4 if r < 0.3 else 5
 		_meshes[k] = m
 	return _meshes[k]
 
@@ -72,8 +76,8 @@ static func cap(r: float, h: float) -> Mesh:
 		var m := CapsuleMesh.new()
 		m.radius = r
 		m.height = maxf(h, r * 2.01)
-		m.radial_segments = 14
-		m.rings = 4
+		m.radial_segments = 8 if r < 0.1 else 12
+		m.rings = 3
 		_meshes[k] = m
 	return _meshes[k]
 
@@ -973,6 +977,7 @@ static func _pose_sparky(p: Dictionary, anim: String, t: float) -> void:
 # ------------------------------------------------------------------ props
 static func prop(kind: String, size: float) -> Node3D:
 	var r := Node3D.new()
+	_scenery = kind.begins_with("tree") or kind.begins_with("hill") or kind in ["bush", "cloud", "palm", "desert_rock", "snowpile", "cactus_a"]
 	match kind:
 		"tree_a", "tree_b", "tree_c":
 			var greens := {"tree_a": Color("4fb35a"), "tree_b": Color("3b9d52"), "tree_c": Color("7fbf3f")}
@@ -1170,6 +1175,7 @@ static func prop(kind: String, size: float) -> Node3D:
 			mi.visibility_range_end_margin = 4.0
 	for mi in _all_meshes(r):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if kind.begins_with("tree") or kind.begins_with("pine") or kind.begins_with("cactus") or kind in ["flag", "sign", "snowman", "palm", "rocket"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_scenery = false
 	return r
 
 

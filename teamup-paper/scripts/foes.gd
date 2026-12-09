@@ -109,6 +109,9 @@ func init(lv: Level, k: String, pos: Vector3) -> void:
 				hw = 1.0 if big else 0.6; height = 2.6 if big else 1.7; hp = 18; is_boss = true; state = "sleep"
 	max_hp = hp
 	position = pos
+	if model and not is_boss:   # the round blob under them is shadow enough (real ones cost a lot on a phone)
+		for mi in Toys._all_meshes(model):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	play(sprite_anim_default())
 	if k == "bat":
 		play("hang")
