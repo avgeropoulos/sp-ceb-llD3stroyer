@@ -125,3 +125,13 @@ body.sb { margin: 0; background: var(--bg); color: var(--text);
 /* The research page body (shared generator) inside the Shiftbloom layout. */
 main.research { max-width: 880px; margin: 0 auto; padding: 0 20px; }
 main.research .chart { max-width: 100%; height: auto; }
+/* Articles (site/sleep-after-night-shift.html) */
+.sb-narrow { max-width: 760px; }
+.sb-article { padding: 24px 0 40px; }
+.sb-article h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.1; margin: 8px 0 16px; font-weight: 800; letter-spacing: -0.02em; }
+.sb-article h2 { font-size: clamp(24px, 3.2vw, 32px); margin: 44px 0 14px; font-weight: 800; scroll-margin-top: 80px; }
+.sb-toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 8px; }
+.sb-toc a { text-decoration: none; padding: 7px 14px; border-radius: 999px; background: var(--lavender-soft); color: var(--lavender); font-weight: 700; font-size: 15px; }
+.sb-step { background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--tone, var(--lavender)); border-radius: 18px; padding: 18px 22px; margin: 12px 0; }
+.sb-step h3 { margin: 0 0 6px; font-size: 20px; font-weight: 800; }
+.sb-step p { margin: 0; color: var(--muted); }

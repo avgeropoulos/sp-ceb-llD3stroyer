@@ -23,7 +23,7 @@ import zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, 'site')
 CONTENT = os.path.join(ROOT, 'content')
-PAGES = ['index', 'nurse', 'privacy', 'terms', 'support']
+PAGES = ['index', 'nurse', 'sleep-after-night-shift', 'privacy', 'terms', 'support']
 TOPIC_HEADINGS = [
     ('definition', 'What burnout is'), ('prevalence', 'How common it is'), ('shifts', 'Shifts and staffing'),
     ('sleep', 'Sleep'),
