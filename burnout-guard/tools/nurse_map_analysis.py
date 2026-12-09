@@ -23,7 +23,8 @@ Sources/BurnoutGuardCore/Resources and android/core/src/main/resources).
     python3 tools/nurse_map_analysis.py path/to/nssrn_2022_puf.dta
 
 Without a data path it re-runs only the meta-analysis and keeps the survey
-part of an existing model.json.
+part of an existing model.json. With --sex-age path/to/puf.dta it adds only the
+sex-by-age table and interaction test to the existing survey part.
 """
 import json
 import math
@@ -220,9 +221,97 @@ def survey_part(path):
     }
 
 
+SEX_AGE_BANDS = [("Under 30", 0, 30), ("30 to 39", 30, 40), ("40 to 49", 40, 50), ("50 to 59", 50, 60),
+                 ("60 or older", 60, 200)]
+
+
+def sex_age_part(path):
+    """Burnout by sex within age bands, with 95% CIs from the replicate weights, and a test
+    of whether a sex-by-age term belongs in the model (docs/NURSE-MAP.md section 13)."""
+    import numpy as np
+    import pandas as pd
+    import statsmodels.api as sm
+
+    df = pd.read_stata(path, convert_categoricals=False)
+    d = df[df.cv_burnt_2021.between(2, 6)].copy()
+    d["high"] = (d.cv_burnt_2021 >= 5).astype(int)
+    d["yrs"] = 2022 - d.ed_frn_yr_puf
+    W = "rkrnwgta"
+    reps = ["%s%d" % (W, r) for r in range(1, 81)]
+
+    def est(g):
+        m = float(np.average(g.high, weights=g[W]))
+        r = np.array([np.average(g.high, weights=g[c]) for c in reps])
+        se = float(np.sqrt(4 / 80 * ((r - m) ** 2).sum()))
+        return {"n": int(len(g)), "high": m, "lo": max(0.0, m - Z * se), "hi": min(1.0, m + Z * se)}
+
+    rows = []
+    for label, lo, hi in SEX_AGE_BANDS:
+        band = d[(d.age_puf >= lo) & (d.age_puf < hi)]
+        rows.append({"label": label, "minAge": lo, "maxAge": hi - 1 if hi < 200 else None,
+                     "women": est(band[band.sex == 2]), "men": est(band[band.sex == 1]), "all": est(band)})
+
+    # The interaction test, on the model's own sample and features (as in survey_part).
+    m = d[d.pn_hrs_wrk_puf.notna() & d.pn_empset_comb_puf.notna()].copy()
+    X = pd.DataFrame(index=m.index)
+    X["const"] = 1.0
+    X["female"] = (m.sex == 2).astype(float)
+    a = (m.age_puf - 45) / 10
+    X["age10"] = a
+    X["age10_sq"] = a ** 2
+    X["years10"] = (m.yrs.clip(0, 45) - 15) / 10
+    h = m.pn_hrs_wrk_puf.map(HOURS_MIDPOINT)
+    X["hours_to40_10"] = (h.clip(upper=40) - 36) / 10
+    X["hours_over40_10"] = (h - 40).clip(lower=0) / 10
+    X["hospital"] = (m.pn_empset_comb_puf == 1).astype(float)
+    X["inpatient_other"] = (m.pn_empset_comb_puf == 2).astype(float)
+    X["outpatient"] = (m.pn_empset_comb_puf == 3).astype(float)
+    X["patient_care"] = (m.pn_patcare == 1).astype(float)
+    X = X[FEATURES]
+    Xi = X.copy()
+    Xi["female_x_age10"] = X.female * X.age10
+    y = m.high.values
+    w = m[W].values
+
+    def fit(XX, yy, ww):
+        ww = ww / ww.mean()
+        return sm.GLM(yy, XX, family=sm.families.Binomial(), freq_weights=ww).fit().params.values
+
+    b = fit(Xi, y, w)
+    rb = np.array([fit(Xi, y, m[c].values) for c in reps])
+    se = float(np.sqrt(4 / 80 * ((rb[:, -1] - b[-1]) ** 2).sum()))
+
+    def wauc(yy, pp, ww):
+        o = np.argsort(pp)
+        yy, ww = yy[o], ww[o]
+        pos, neg = ww * yy, ww * (1 - yy)
+        return float((pos * (np.cumsum(neg) - neg / 2)).sum() / (pos.sum() * neg.sum()))
+
+    fold = np.random.default_rng(7).integers(0, 5, len(m))
+
+    def cv(XX):
+        pr = np.zeros(len(m))
+        for k in range(5):
+            tr = fold != k
+            pr[~tr] = XX.values[~tr] @ fit(XX[tr], y[tr], w[tr])
+        return wauc(y, pr, w)
+
+    return rows, {"beta": float(b[-1]), "se": float(se), "z": float(b[-1] / se),
+                  "cvAucWithout": cv(X), "cvAucWith": cv(Xi), "kept": False,
+                  "note": "Significant but adds almost no accuracy, so the map's equation stays without it; the table is shown as context."}
+
+
 def main():
     studies = json.load(open(STUDIES))
-    survey = survey_part(sys.argv[1]) if len(sys.argv) > 1 else json.load(open(OUT))["survey"]
+    if len(sys.argv) > 2 and sys.argv[1] == "--sex-age":
+        # Add only the sex-by-age table and interaction test to the existing model.
+        survey = json.load(open(OUT))["survey"]
+        survey["bySexAge"], survey["sexAgeInteraction"] = sex_age_part(sys.argv[2])
+    elif len(sys.argv) > 1:
+        survey = survey_part(sys.argv[1])
+        survey["bySexAge"], survey["sexAgeInteraction"] = sex_age_part(sys.argv[1])
+    else:
+        survey = json.load(open(OUT))["survey"]
     model = {
         "version": 1,
         "about": "Built by tools/nurse_map_analysis.py. See docs/NURSE-MAP.md.",

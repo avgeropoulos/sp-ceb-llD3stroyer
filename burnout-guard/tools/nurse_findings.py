@@ -51,6 +51,7 @@ def main():
     iv = {i["id"]: i for i in studies["interventions"]}
     prev = {p["year"]: p["high"] for p in s["prevalence"]}
     yrs, ages, hrs, sets, sex = s["byYearsInNursing"], s["byAgeGroup"], s["byWeeklyHours"], s["bySetting"], s["bySex"]
+    sa = s["bySexAge"]
     fem = s["coefficients"]["female"]
     fem_or, fem_lo, fem_hi = (math.exp(fem["beta"] + k * 1.959964 * fem["se"]) for k in (0, -1, 1))
 
@@ -191,6 +192,17 @@ def main():
             "headline": "It's not just here: 1 in 3 nurses worldwide is exhausted",
             "detail": "Pooling 14 reviews of nurses around the world, about 33% had high emotional exhaustion (95% CI 27% to 40%). It was highest during the pandemic.",
             "source": "Getie A, et al. BMC Nurs. 2025;24(1):596 (umbrella review)", "url": "https://pubmed.ncbi.nlm.nih.gov/40420259/",
+        },
+        {
+            "id": "gender-age",
+            "figure": "+%d points" % round(100 * (sa[-1]["women"]["high"] - sa[-1]["men"]["high"])),
+            "headline": "For women, burnout eases less with age",
+            "detail": "Under 30, women and men felt burned out often at the same rate (%s and %s). By 60 or older it had eased to %s for men but only %s for women. A sex-by-age term was statistically clear but didn't make the map more accurate, so it is shown here as context. This shows a link, not cause." % (
+                pct(sa[0]["women"]["high"]), pct(sa[0]["men"]["high"]), pct(sa[-1]["men"]["high"]), pct(sa[-1]["women"]["high"])),
+            "compare": [{"label": r["label"] + (" women" if k == "women" else " men"), "value": round(r[k]["high"], 4)}
+                        for r in (sa[0], sa[-1]) for k in ("women", "men")],
+            "compareLabel": "Age and sex",
+            "source": NSSRN, "url": NSSRN_URL,
         },
         {
             "id": "women",

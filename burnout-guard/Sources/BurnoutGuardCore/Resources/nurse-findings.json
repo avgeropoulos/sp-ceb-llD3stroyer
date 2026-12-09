@@ -248,6 +248,33 @@
    "url": "https://pubmed.ncbi.nlm.nih.gov/40420259/"
   },
   {
+   "id": "gender-age",
+   "figure": "+9 points",
+   "headline": "For women, burnout eases less with age",
+   "detail": "Under 30, women and men felt burned out often at the same rate (60% and 60%). By 60 or older it had eased to 29% for men but only 38% for women. A sex-by-age term was statistically clear but didn't make the map more accurate, so it is shown here as context. This shows a link, not cause.",
+   "compare": [
+    {
+     "label": "Under 30 women",
+     "value": 0.6
+    },
+    {
+     "label": "Under 30 men",
+     "value": 0.5994
+    },
+    {
+     "label": "60 or older women",
+     "value": 0.3798
+    },
+    {
+     "label": "60 or older men",
+     "value": 0.2902
+    }
+   ],
+   "compareLabel": "Age and sex",
+   "source": "2022 National Sample Survey of Registered Nurses (HRSA), our analysis of 41,198 nurses",
+   "url": "https://data.hrsa.gov/topics/health-workforce/nursing-workforce-survey-data"
+  },
+  {
    "id": "women",
    "figure": "1.5x odds",
    "headline": "Women report more burnout than men",

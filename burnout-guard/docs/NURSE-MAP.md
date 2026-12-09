@@ -403,3 +403,39 @@ projections and What helps all work unchanged.
 - The Full check prefills everything the user already answered.
 - Retakes default to the check used last time.
 - History dots don't distinguish the two checks.
+
+## 13. Nurses like you (sex and age)
+
+Context from the national survey: how common frequent burnout was among nurses of the
+user's sex and age. Reference: `nurses_like_you` in tools/nurse_map_engine.py; golden
+cases in `likeYouCases`. The table is `survey.bySexAge` in model.json, built by
+`tools/nurse_map_analysis.py --sex-age <puf.dta>`, with 95% CIs from the 80 replicate
+weights.
+
+**What the data shows (NSSRN 2022, burned out a few times a week or more in 2021)**
+
+| Age | Women | Men |
+| --- | --- | --- |
+| Under 30 | 60% (57 to 63) | 60% (49 to 71) |
+| 30 to 39 | 59% (57 to 61) | 56% (51 to 62) |
+| 40 to 49 | 54% (52 to 56) | 47% (41 to 54) |
+| 50 to 59 | 48% (46 to 50) | 41% (35 to 46) |
+| 60 or older | 38% (36 to 40) | 29% (24 to 34) |
+
+- Burnout eases with age for both sexes, but more slowly for women. There is no gap
+  under 30, and about 9 points at 60 or older.
+- In the model, a sex-by-age term is clearly non-zero (beta 0.19 per 10 years for women,
+  SE 0.06, z 3.0). It barely changes cross-validated accuracy, though (AUC 0.6458 with it,
+  0.6450 without; `survey.sexAgeInteraction`). So the map's equation stays as it is, and
+  this is shown as context, not as a different score.
+- The survey only records women and men. For "other", the line uses all nurses of that age.
+
+**On screen**
+- The snapshot and the Where you are card get one line under the takeaway, from
+  `nurses_like_you(...).text`. For example: "Among US women nurses aged 40 to 49, 54% felt
+  burned out a few times a week or more in 2021 (men the same age: 47%)." It uses
+  the saved profile's sex and age.
+- Hard truths gets a new card, "For women, burnout eases less with age"
+  (tools/nurse_findings.py, `gender-age`).
+- Wording: it's a group figure from 2021, not a prediction about the user. Under the line, a
+  small note: "A national survey figure, not a prediction about you."

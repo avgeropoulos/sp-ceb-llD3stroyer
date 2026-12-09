@@ -3912,6 +3912,116 @@
    }
   }
  ],
+ "likeYouCases": [
+  {
+   "sex": "female",
+   "age": 24,
+   "expected": {
+    "band": "Under 30",
+    "share": 0.6000453768583109,
+    "lo": 0.5667695495956531,
+    "hi": 0.6333212041209688,
+    "otherShare": 0.5994093573898408,
+    "text": "Among US women nurses under 30, 60% felt burned out a few times a week or more in 2021 (men the same age: 60%)."
+   }
+  },
+  {
+   "sex": "male",
+   "age": 29,
+   "expected": {
+    "band": "Under 30",
+    "share": 0.5994093573898408,
+    "lo": 0.48721904908262326,
+    "hi": 0.7115996656970583,
+    "otherShare": 0.6000453768583109,
+    "text": "Among US men nurses under 30, 60% felt burned out a few times a week or more in 2021 (women the same age: 60%)."
+   }
+  },
+  {
+   "sex": "female",
+   "age": 30,
+   "expected": {
+    "band": "30 to 39",
+    "share": 0.5883990220564773,
+    "lo": 0.5649729169837914,
+    "hi": 0.6118251271291633,
+    "otherShare": 0.5631058671868494,
+    "text": "Among US women nurses aged 30 to 39, 59% felt burned out a few times a week or more in 2021 (men the same age: 56%)."
+   }
+  },
+  {
+   "sex": "male",
+   "age": 45,
+   "expected": {
+    "band": "40 to 49",
+    "share": 0.47380975369622036,
+    "lo": 0.4128388953443483,
+    "hi": 0.5347806120480925,
+    "otherShare": 0.5405121370595033,
+    "text": "Among US men nurses aged 40 to 49, 47% felt burned out a few times a week or more in 2021 (women the same age: 54%)."
+   }
+  },
+  {
+   "sex": "other",
+   "age": 52,
+   "expected": {
+    "band": "50 to 59",
+    "share": 0.4709047859679811,
+    "lo": 0.45216626102637947,
+    "hi": 0.4896433109095827,
+    "otherShare": null,
+    "text": "Among US nurses aged 50 to 59, 47% felt burned out a few times a week or more in 2021."
+   }
+  },
+  {
+   "sex": "female",
+   "age": 59,
+   "expected": {
+    "band": "50 to 59",
+    "share": 0.4802615660259967,
+    "lo": 0.460387837649958,
+    "hi": 0.5001352944020353,
+    "otherShare": 0.40915788012306675,
+    "text": "Among US women nurses aged 50 to 59, 48% felt burned out a few times a week or more in 2021 (men the same age: 41%)."
+   }
+  },
+  {
+   "sex": "male",
+   "age": 60,
+   "expected": {
+    "band": "60 or older",
+    "share": 0.29017452297715973,
+    "lo": 0.23760193818393238,
+    "hi": 0.3427471077703871,
+    "otherShare": 0.37977540357816003,
+    "text": "Among US men nurses aged 60 or older, 29% felt burned out a few times a week or more in 2021 (women the same age: 38%)."
+   }
+  },
+  {
+   "sex": "female",
+   "age": 80,
+   "expected": {
+    "band": "60 or older",
+    "share": 0.37977540357816003,
+    "lo": 0.3589482334430483,
+    "hi": 0.40060257371327174,
+    "otherShare": 0.29017452297715973,
+    "text": "Among US women nurses aged 60 or older, 38% felt burned out a few times a week or more in 2021 (men the same age: 29%)."
+   }
+  },
+  {
+   "sex": "other",
+   "age": 18,
+   "expected": {
+    "band": "Under 30",
+    "share": 0.5999634330938932,
+    "lo": 0.5683042832124601,
+    "hi": 0.6316225829753264,
+    "otherShare": null,
+    "text": "Among US nurses under 30, 60% felt burned out a few times a week or more in 2021."
+   }
+  }
+ ],
  "quickItems": [
   0,
   1,
