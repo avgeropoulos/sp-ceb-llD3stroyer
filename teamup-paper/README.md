@@ -1423,6 +1423,11 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 festival decorations (104 in all)
+
+PAPER LANTERN (glows), FESTIVAL GATE, BIG ROCKET and FESTIVAL STALL (all four paintable), FIRECRACKER BOX and BIG
+DRUM (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
 ## 6 tick tock decorations (98 in all)
 
 GRANDFATHER CLOCK and ALARM CLOCK (both paintable), HOURGLASS, GOLDEN BELL, CUCKOO CLOCK and STOP CLOCK

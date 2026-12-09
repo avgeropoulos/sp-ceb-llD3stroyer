@@ -118,6 +118,13 @@ const ITEMS := [
 	{"id": "gold_bell", "name": "GOLDEN BELL", "coins": 18, "h": 1.6},
 	{"id": "cuckoo_clock", "name": "CUCKOO CLOCK", "coins": 16, "h": 1.7},
 	{"id": "toy_stopwatch", "name": "STOP CLOCK", "coins": 15, "h": 1.5},
+	# firework festival things
+	{"id": "paper_lantern", "name": "PAPER LANTERN", "coins": 12, "paint": true, "h": 1.7},
+	{"id": "red_gate", "name": "FESTIVAL GATE", "coins": 22, "paint": true, "h": 2.0},
+	{"id": "toy_firework", "name": "BIG ROCKET", "coins": 16, "paint": true, "h": 1.9},
+	{"id": "cracker_box", "name": "FIRECRACKER BOX", "coins": 14, "h": 1.1},
+	{"id": "fest_stall", "name": "FESTIVAL STALL", "coins": 20, "paint": true, "h": 1.7},
+	{"id": "big_drum", "name": "BIG DRUM", "coins": 18, "h": 1.5},
 ]
 
 
@@ -1044,3 +1051,65 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.box(Vector3(0.04, 0.26, 0.02)), Vector3(0, 1.08, 0.1), METAL, Vector3.ONE, Vector3.ZERO, false)
 			P.call(r, Toys.cyl(0.06, 0.06, 0.12, 8), Vector3(0, 1.43, 0), GOLD_C)
 			P.call(r, Toys.cyl(0.1, 0.1, 0.07, 10), Vector3(0, 1.52, 0), Color("ff4a3d"))
+		"paper_lantern":   # a round paper lantern glowing on a wooden pole
+			P.call(r, Toys.cyl(0.2, 0.24, 0.08, 10), Vector3(0, 0.04, 0), DWOOD)
+			P.call(r, Toys.cyl(0.04, 0.05, 1.5, 6), Vector3(0, 0.8, 0), DWOOD)
+			P.call(r, Toys.box(Vector3(0.5, 0.06, 0.06)), Vector3(0.2, 1.52, 0), DWOOD)
+			P.call(r, Toys.cyl(0.01, 0.01, 0.14, 4), Vector3(0.4, 1.42, 0), METAL, Vector3.ONE, Vector3.ZERO, false)
+			paint(r, Toys.sph(0.24), Vector3(0.4, 1.12, 0), Color("ff5a3a"), Vector3(1, 1.15, 1), Vector3.ZERO, 1.0, 0.8)
+			for y in [1.36, 0.88]:
+				P.call(r, Toys.cyl(0.11, 0.11, 0.05, 10), Vector3(0.4, y, 0), METAL)
+			P.call(r, Toys.cyl(0.015, 0.015, 0.16, 4), Vector3(0.4, 0.78, 0), GOLD_C, Vector3.ONE, Vector3.ZERO, false)
+		"red_gate":   # a festival gate: two posts and two beams, the top one wider and curved up at the ends
+			for sx in [-1.0, 1.0]:
+				paint(r, Toys.cyl(0.09, 0.1, 1.8, 10), Vector3(sx * 0.6, 0.9, 0), Color("e8413b"))
+				P.call(r, Toys.cyl(0.14, 0.14, 0.12, 10), Vector3(sx * 0.6, 0.06, 0), METAL)
+				P.call(r, Toys.box(Vector3(0.3, 0.1, 0.2)), Vector3(sx * 0.88, 1.92, 0), METAL, Vector3.ONE, Vector3(0, 0, sx * 0.3))
+			paint(r, Toys.box(Vector3(1.5, 0.12, 0.14)), Vector3(0, 1.42, 0), Color("e8413b"))
+			paint(r, Toys.box(Vector3(1.8, 0.14, 0.2)), Vector3(0, 1.78, 0), Color("e8413b"))
+			P.call(r, Toys.box(Vector3(1.6, 0.08, 0.24)), Vector3(0, 1.89, 0), METAL)
+			P.call(r, Toys.box(Vector3(0.22, 0.24, 0.06)), Vector3(0, 1.6, 0), GOLD_C)
+		"toy_firework":   # a striped firework rocket standing on its stick
+			P.call(r, Toys.cyl(0.22, 0.26, 0.08, 10), Vector3(0, 0.04, 0), DWOOD)
+			P.call(r, Toys.cyl(0.03, 0.03, 0.9, 6), Vector3(0, 0.5, 0), WOOD)
+			paint(r, Toys.cyl(0.2, 0.2, 0.7, 12), Vector3(0, 1.2, 0), Color("3f8fff"))
+			for y in [1.02, 1.36]:
+				P.call(r, Toys.cyl(0.205, 0.205, 0.12, 12), Vector3(0, y, 0), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.0, 0.24, 0.36, 12), Vector3(0, 1.73, 0), GOLD_C)
+			P.call(r, Toys.cyl(0.015, 0.015, 0.2, 4), Vector3(0.12, 0.8, 0), Color("6e4526"), Vector3.ONE, Vector3(0, 0, -0.5), false)
+		"cracker_box":   # a red box of little rockets, like the FIRECRACKER BOXES (it never goes BANG at home)
+			P.call(r, Toys.box(Vector3(0.8, 0.6, 0.8)), Vector3(0, 0.3, 0), Color("e8413b"))
+			P.call(r, Toys.box(Vector3(0.82, 0.12, 0.82)), Vector3(0, 0.3, 0), GOLD_C, Vector3.ONE, Vector3.ZERO, false)
+			for k in 4:
+				var cx := -0.18 + (k % 2) * 0.36
+				var cz := -0.18 + (k / 2) * 0.36
+				P.call(r, Toys.cyl(0.08, 0.08, 0.34, 8), Vector3(cx, 0.74, cz), [Color("3f8fff"), Color("4cd06a"), Color("ffd23a"), Color("c77dff")][k])
+				P.call(r, Toys.cyl(0.0, 0.1, 0.16, 8), Vector3(cx, 0.99, cz), Color("fdfdff"))
+			P.call(r, Toys.cyl(0.02, 0.02, 0.26, 5), Vector3(0.45, 0.52, 0), Color("6e4526"), Vector3.ONE, Vector3(0, 0, -0.9), false)
+		"fest_stall":   # a little stall: a counter, four posts and a striped roof
+			P.call(r, Toys.box(Vector3(1.3, 0.5, 0.5)), Vector3(0, 0.25, 0.1), WOOD)
+			P.call(r, Toys.box(Vector3(1.4, 0.06, 0.6)), Vector3(0, 0.53, 0.1), DWOOD)
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.04, 0.04, 1.4, 6), Vector3(sx * 0.62, 0.7, 0.1 + sz * 0.26), DWOOD)
+			for k in 5:
+				var px := -0.58 + k * 0.29
+				if k % 2 == 0:
+					paint(r, Toys.box(Vector3(0.29, 0.08, 0.86)), Vector3(px, 1.46, 0.1), Color("e8413b"), Vector3.ONE, Vector3(0.18, 0, 0))
+				else:
+					P.call(r, Toys.box(Vector3(0.29, 0.08, 0.86)), Vector3(px, 1.46, 0.1), Color("fdfdff"), Vector3.ONE, Vector3(0.18, 0, 0))
+			P.call(r, Toys.sph(0.1), Vector3(-0.3, 0.66, 0.1), Color("ff8fc0"))
+			P.call(r, Toys.sph(0.1), Vector3(0.05, 0.66, 0.1), Color("ffd23a"))
+			P.call(r, Toys.cyl(0.08, 0.06, 0.16, 8), Vector3(0.38, 0.64, 0.1), Color("7fd4ff"))
+		"big_drum":   # a big festival drum on a wooden stand, with two sticks
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.1, 0.7, 0.1)), Vector3(sx * 0.4, 0.35, 0), DWOOD, Vector3.ONE, Vector3(0, 0, sx * 0.2))
+				P.call(r, Toys.box(Vector3(0.14, 0.08, 0.6)), Vector3(sx * 0.46, 0.04, 0), DWOOD)
+			var dr := Toys.piv(r, Vector3(0, 0.98, 0))
+			P.call(dr, Toys.cyl(0.42, 0.42, 0.56, 16), Vector3.ZERO, Color("c94a3a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(dr, Toys.cyl(0.46, 0.46, 0.2, 16), Vector3.ZERO, Color("e8413b"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			for sz in [-1.0, 1.0]:
+				P.call(dr, Toys.cyl(0.4, 0.4, 0.04, 16), Vector3(0, 0, sz * 0.28), Color("f6ecc0"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+				P.call(dr, Toys.cyl(0.43, 0.43, 0.05, 16), Vector3(0, 0, sz * 0.24), GOLD_C, Vector3.ONE, Vector3(PI / 2, 0, 0))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.025, 0.025, 0.4, 5), Vector3(sx * 0.14, 1.42, 0.34), WOOD, Vector3.ONE, Vector3(0.9, 0, sx * 0.3))
