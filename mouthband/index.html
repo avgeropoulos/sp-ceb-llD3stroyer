@@ -67,6 +67,8 @@ input[type=range]{accent-color:var(--c);width:110px;min-height:44px}
 .file span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:light-dark(#e6e8f3,#272b48);font-weight:700;font-size:15px}
 .teach{border:2px dashed var(--line);border-radius:14px;padding:12px;display:grid;gap:8px}
 .teach[hidden]{display:none}
+#upd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--guitar);color:#15172a;border-radius:14px;padding:8px 8px 8px 14px;font-weight:700}
+#upd[hidden]{display:none}#upd span{flex:1}#upd button{background:#15172a;color:#fff}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:12px 16px;border-radius:14px;max-width:min(92vw,560px);font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #toast.show{opacity:1}
 details{font-size:15px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
@@ -78,6 +80,7 @@ details{font-size:15px}summary{cursor:pointer;min-height:44px;display:flex;align
 </head>
 <body>
 <header class="deck"><div class="in">
+  <div id="upd" hidden><span>A new version of Mouth Band is ready.</span><button id="updGo">Update</button></div>
   <div class="top"><h1>Mouth Band</h1><div class="reels" aria-hidden="true"><i></i><i></i></div></div>
   <div class="tr">
     <button id="play" aria-label="Play">▶ Play</button>
@@ -97,6 +100,9 @@ details{font-size:15px}summary{cursor:pointer;min-height:44px;display:flex;align
   <details class="card"><summary>Settings and tips</summary><div class="settings">
     <label>Latency fix <input type="range" id="lat" min="0" max="350" step="5" style="--c:var(--deck)"><b id="latv"></b> ms</label>
     <p class="hint">If your takes land late, raise the latency fix. Bluetooth headphones usually need 150–250 ms.</p>
+    <button id="measure">Measure it for me</button>
+    <p class="hint">Measuring plays a few clicks out loud and listens for them, so take your headphones off and keep quiet for 3 seconds.</p>
+    <div id="appver" hidden><label>Version <b id="ver"></b> <button id="chk">Check for updates</button></label></div>
     <p class="hint">Use wired headphones while recording, so the mic hears only you and not the click or the other tracks.</p>
     <p class="hint">Each take records one loop after a one-bar count-in. Tap a drum hit to change it (kick, snare, hat, remove), tap an empty spot to add one. Tap a note to remove it, or an empty spot to add one.</p>
     <button id="reset">Start a new song</button>
@@ -109,6 +115,7 @@ details{font-size:15px}summary{cursor:pointer;min-height:44px;display:flex;align
 <script>
 {
 const ME = window.MouthEngine, S = window.MouthSynth, $ = s => document.querySelector(s);
+const ANDROID = window.MouthBandAndroid || null; // set when running inside the Android app
 const TRACKS = [
   { id: 'drums', name: 'Drums', kind: 'drum', sounds: S.KITS, def: 'studio', hint: 'Beatbox it: “boom” for kick, “ka” or “psh” for snare, “ts” for hi-hat.' },
   { id: 'bass', name: 'Bass', kind: 'pitch', sounds: S.BASSES, def: 'finger', centre: 40, hint: 'Hum the bass line, one “doo” or “dum” per note. It is moved down to bass range for you.' },
@@ -167,7 +174,7 @@ function audio() {
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
     master = ctx.createDynamicsCompressor(); master.threshold.value = -10; master.ratio.value = 4; master.connect(ctx.destination);
-    if (P.lat == null) P.lat = Math.round(((ctx.outputLatency || 0) + (ctx.baseLatency || 0)) * 1000) + 20;
+    if (P.lat == null) P.lat = ANDROID ? 120 : Math.round(((ctx.outputLatency || 0) + (ctx.baseLatency || 0)) * 1000) + 20;
     syncSettings();
   }
   if (ctx.state === 'suspended') ctx.resume();
@@ -557,7 +564,14 @@ $('#export').onclick = async () => {
   dv.setUint32(24, sr, true); dv.setUint32(28, sr * 4, true); dv.setUint16(32, 4, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, n * 4, true);
   const a = buf.getChannelData(0), b = buf.getChannelData(1);
   for (let i = 0; i < n; i++) { dv.setInt16(44 + i * 4, Math.max(-1, Math.min(1, a[i])) * 32767, true); dv.setInt16(46 + i * 4, Math.max(-1, Math.min(1, b[i])) * 32767, true); }
-  const name = `mouth-band-${P.bpm}bpm.wav`, blob = new Blob([dv], { type: 'audio/wav' });
+  const name = `mouth-band-${P.bpm}bpm-${Date.now().toString(36)}.wav`, blob = new Blob([dv], { type: 'audio/wav' });
+  if (ANDROID) {
+    const u8 = new Uint8Array(dv.buffer); let bin = '';
+    for (let i = 0; i < u8.length; i += 32768) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
+    const where = ANDROID.saveWav(btoa(bin), name);
+    toast(where ? `Saved ${name} to your ${where} folder.` : 'Could not save the file. Allow storage if asked, then try again.', 6000);
+    return;
+  }
   const dlc = window.claude && window.claude.use ? await Promise.race([window.claude.use('downloads'), new Promise(r => setTimeout(() => r(null), 1500))]).catch(() => null) : null;
   if (dlc) {
     try { await dlc.save({ filename: name, data: blob }); toast('Saved ' + name + '.'); } catch (e) { toast('The file was not saved.'); }
@@ -567,6 +581,51 @@ $('#export').onclick = async () => {
   link.href = URL.createObjectURL(blob); link.download = name; document.body.appendChild(link); link.click(); link.remove();
   toast('Saved ' + name + '.');
 };
+
+/* ---------- measure the round-trip delay: play clicks, hear them back ---------- */
+$('#measure').onclick = async () => {
+  audio();
+  if (rec || T) return;
+  try { await getMic(); } catch (e) { micFail(e); return; }
+  const b = $('#measure'); b.disabled = true; b.textContent = 'Listening…';
+  const t0 = ctx.currentTime + 0.3, gap = 0.7, n = 5;
+  rec = { chunks: [] };
+  for (let i = 0; i < n; i++) S.click(ctx, master, t0 + i * gap, true);
+  await new Promise(r => setTimeout(r, (gap * n + 0.8) * 1000));
+  const x = assemble(rec.chunks, t0 - 0.05, t0 + gap * n + 0.4); rec = null;
+  const lags = ME.detectOnsets(x, ctx.sampleRate).map(o => o.t - 0.05)
+    .map(t => t - Math.round((t - 0.2) / gap) * gap).filter(l => l > -0.01 && l < 0.55);
+  b.disabled = false; b.textContent = 'Measure it for me';
+  if (lags.length < 3) { toast('Could not hear the clicks. Turn the volume up, take headphones off, and try again.', 6000); return; }
+  lags.sort((p, q) => p - q);
+  P.lat = Math.max(0, Math.round(lags[lags.length >> 1] * 1000 / 5) * 5); save(); syncSettings();
+  toast(`Latency fix set to ${P.lat} ms. If you record with Bluetooth headphones, add about 150 ms.`, 6000);
+};
+
+/* ---------- updates (Android app only) ---------- */
+let updBusy = false;
+window.mbUpdate = (state, a, b) => {
+  const bar = $('#upd'), txt = bar.querySelector('span'), go = $('#updGo');
+  if (state === 'checked') {
+    if (a > b) { bar.hidden = false; txt.textContent = 'A new version of Mouth Band is ready.'; go.hidden = false; go.disabled = false; go.textContent = 'Update'; }
+    else if (window.mbManualCheck) toast(a < 0 ? 'Could not reach GitHub. Check your internet and try again.' : 'You have the newest version.');
+    window.mbManualCheck = false;
+  } else if (state === 'progress') {
+    bar.hidden = false; go.disabled = true; go.textContent = a + '%'; txt.textContent = 'Downloading the update…';
+    if (a >= 100) txt.textContent = 'Almost done: tap Install when Android asks.';
+  } else {
+    updBusy = false; go.disabled = false; go.textContent = 'Update';
+    txt.textContent = state === 'permission' ? 'Allow Mouth Band to install apps, then come back and tap Update.'
+      : state === 'cancelled' ? 'Update cancelled. Tap Update to try again.' : 'The update did not work (' + (a || 'unknown error') + '). Tap to try again.';
+  }
+};
+window.mbPaused = () => { if (T && !rec) stopTransport(); };
+if (ANDROID) {
+  $('#appver').hidden = false; $('#ver').textContent = ANDROID.version();
+  $('#updGo').onclick = () => { if (updBusy) return; updBusy = true; stopTransport(); ANDROID.installUpdate(); };
+  $('#chk').onclick = () => { window.mbManualCheck = true; ANDROID.checkUpdate(); };
+  setTimeout(() => ANDROID.checkUpdate(), 1500);
+}
 
 buildTracks(); render();
 new ResizeObserver(() => drawAll()).observe($('#tracks'));

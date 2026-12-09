@@ -24,16 +24,30 @@ jobs:
       - name: Run game logic tests
         run: ./gradlew :core:test --console=plain
 
+      - name: Run Mouth Band listening tests
+        run: node mouthband/test/engine.test.js
+
       - name: Build APK
         run: ./gradlew :app:assembleDebug --console=plain
 
-      - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk RoccosQuest.apk
+      - name: Build Mouth Band APK
+        run: ./gradlew :mouthbandapp:assembleDebug --console=plain
+
+      - name: Rename APKs
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk RoccosQuest.apk
+          cp mouthbandapp/build/outputs/apk/debug/mouthbandapp-debug.apk MouthBand.apk
+          echo "$GITHUB_RUN_NUMBER" > mouthband-version.txt
 
       - uses: actions/upload-artifact@v4
         with:
           name: RoccosQuest-apk
           path: RoccosQuest.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MouthBand-apk
+          path: MouthBand.apk
 
       - name: Publish downloadable build
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
@@ -42,10 +56,31 @@ jobs:
           tag_name: latest-${{ github.ref_name }}
           name: "Rocco's Quest - Download for Android"
           prerelease: false
-          make_latest: true
+          # Never take GitHub's "latest" release: older apps on other branches update from it.
+          make_latest: false
           body: |
             Install on Android: download **RoccosQuest.apk** on your phone, open it,
             and allow "install unknown apps" for your browser if asked.
 
             Built from ${{ github.sha }}.
           files: RoccosQuest.apk
+
+      # Mouth Band updates itself from this release (see mouthbandapp/.../Updater.kt), so only this
+      # branch's builds go here. Never GitHub's "latest" release: other apps update from that.
+      - name: Publish to Mouth Band's update channel
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_name == 'ccr-a86ea485-l5vca3' && !contains(github.event.head_commit.message, '[no-release]')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mouth-band
+          name: "Mouth Band - in-app updates"
+          prerelease: false
+          make_latest: false
+          body: |
+            The update channel for Mouth Band (beatbox and hum your song into drums, bass and guitar).
+            The app's Update button installs the newest build from here. To install by hand, download
+            **MouthBand.apk** on your phone, open it, and allow "install unknown apps" for your browser if asked.
+
+            Built from ${{ github.sha }}.
+          files: |
+            MouthBand.apk
+            mouthband-version.txt
