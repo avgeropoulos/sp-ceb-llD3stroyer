@@ -13,6 +13,8 @@ var home := Vector3.ZERO
 var target := Vector3.ZERO
 var stompable := true
 var harmless := false   # touching it doesn't hurt right now (a SLABBY lying flat)
+var stuck_t := 0.0      # stuck in HONEY (honey.gd): can't move, can't hurt you
+var unstick_t := 0.0    # ... and can't get stuck again for this long
 var is_boss := false
 var safe_t := 0.0
 var alert: Label3D
@@ -169,7 +171,7 @@ func hurt(n: int, game) -> void:
 		return
 	if kind in ["shadowkrag", "spookkrag"]:   # caught in the light: every hit counts double
 		n *= 2
-	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag"]:
+	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag"]:
 		if kind == "stiltkrag" and armoured() and game.tramp_air:   # a stomp from a trampoline bounce
 			timber(game)
 			return
@@ -177,7 +179,7 @@ func hurt(n: int, game) -> void:
 			flash_t = 0.12
 			safe_t = 0.3
 			game.sfx("bonk", -4)
-			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!"}[kind], Color("9fd0ff"), 56, 0.8)
+			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!"}[kind], Color("9fd0ff"), 56, 0.8)
 			return
 		n *= 2   # dizzy from a cannonball: every hit counts double
 	if kind == "titankrag":
@@ -289,6 +291,18 @@ func tick(dt: float, game) -> void:
 			remove()
 		update_shadow()
 		animate(dt)
+		return
+	unstick_t = maxf(0, unstick_t - dt)
+	if stuck_t > 0:   # stuck in honey: it wriggles on the spot
+		stuck_t -= dt
+		vel = Vector3.ZERO
+		harmless = stuck_t > 0
+		squash = Vector2(1.0 + 0.08 * sin(t * 18.0), 1.0 - 0.08 * sin(t * 18.0))
+		if stuck_t <= 0:
+			squash = Vector2.ONE
+			unstick_t = 3.0
+		animate(dt)
+		update_shadow()
 		return
 	var lead: Actor = game.leader()
 	if level.open:
@@ -991,7 +1005,50 @@ var ball_from := Vector3.ZERO
 const EGG_RUN := 0.9
 
 func armoured() -> bool:
-	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag"] and solid_t <= 0
+	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag"] and solid_t <= 0
+
+
+## BUZZ KRAG zips about TOO FAST to hurt. His hive has 4 HONEY PUDDLES (honey.gd). Lead
+## him into one and he's STUCK for HONEY_STUN s (hits count double). The puddle is used up
+## and oozes back a few seconds later.
+const HONEY_STUN := 4.5
+var stucks := 0                # (for the test)
+
+func _make_honey(game) -> void:
+	for p: Vector3 in lamp_spots():
+		lamps.append({"pos": p, "on": 0.0, "honey": game.honey_now().add(p)})
+
+
+## He walked into a honey puddle.
+func honey_hit(game) -> void:
+	if dying >= 0 or state == "sleep" or solid_t > 0:
+		return
+	safe_t = 0
+	stucks += 1
+	solid_t = HONEY_STUN
+	state = "lit"
+	state_t = 0
+	harmless = true
+	alert.visible = false
+	vel = Vector3.ZERO
+	game.fx.burst(position + Vector3(0, 0.6, 0), Color("ffc21e"), 26, 6, 5)
+	game.fx.text(position + Vector3(0, height + 1.0, 0), "STUCK!", Color("ffe14a"), 80, 1.2)
+	hurt(CANNON_HIT, game)
+	if dying < 0:
+		game.hud.say("STUCK!", "BUZZ KRAG is stuck in the honey! Stomp him now!", 2.0)
+
+
+func _buzz_look(dt: float, game, _lead: Actor) -> void:
+	if lamps.is_empty():
+		_make_honey(game)
+	if solid_t > 0:
+		solid_t -= dt
+		if solid_t <= 0 and dying < 0:   # he pulls his feet out
+			harmless = false
+			if state == "lit":
+				state = "walk"
+				state_t = 0
+			game.sfx("alert", -4)
 
 
 ## ROBO KRAG is made of STEEL: nothing dents him. His workshop has 4 GIANT MAGNETS, each
@@ -2116,6 +2173,8 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 		_bandit_look(dt, game, lead)
 	if kind == "robokrag":
 		_robo_look(dt, game, lead)
+	if kind == "buzzkrag":
+		_buzz_look(dt, game, lead)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)

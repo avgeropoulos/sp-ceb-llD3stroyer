@@ -69,6 +69,8 @@ const INFO := {
 		"hint": "TOO TALL! Bounce on a TRAMPOLINE and land on his head!"},
 	"champkrag": {"name": "CHAMP KRAG", "attacks": ["charge", "stomp", "balls", "charge", "spin"], "speed": 2.7, "big": true,
 		"hint": "TOO TOUGH! Run into a BOMB BALL to kick it at him!"},
+	"buzzkrag": {"name": "BUZZ KRAG", "attacks": ["charge", "balls", "charge", "stomp", "spin"], "speed": 3.2, "big": true,
+		"hint": "TOO FAST! Lead him into a HONEY PUDDLE and he's stuck!"},
 	"robokrag": {"name": "ROBO KRAG", "attacks": ["charge", "stomp", "balls", "charge", "spin"], "speed": 2.7, "big": true,
 		"hint": "STEEL! Get him near a GIANT MAGNET and touch its BUTTON!"},
 	"banditkrag": {"name": "BANDIT KRAG", "attacks": ["charge", "balls", "stomp", "charge", "spin"], "speed": 3.0, "big": true,
@@ -81,7 +83,7 @@ const INFO := {
 const BY_WORLD := {"meadow": "kragjr", "frost": "zippo", "dunes": "rocko", "swamp": "drykragjr", "moon": "maestro",
 	"lava": "drykrag", "candy": "glamma", "beach": "bruto", "jungle": "specs", "cloud": "kingkrag",
 	"toys": "toykrag", "crystal": "crystalkrag", "wonder": "wonderkrag",
-	"bombs": "boomkrag", "fort": "stonekrag", "volcano": "bullkrag", "giant": "titankrag", "city": "shadowkrag", "pirate": "captainkrag", "dino": "rexkrag", "spooky": "spookkrag", "disco": "discokrag", "circus": "stiltkrag", "sports": "champkrag", "west": "banditkrag", "factory": "robokrag"}
+	"bombs": "boomkrag", "fort": "stonekrag", "volcano": "bullkrag", "giant": "titankrag", "city": "shadowkrag", "pirate": "captainkrag", "dino": "rexkrag", "spooky": "spookkrag", "disco": "discokrag", "circus": "stiltkrag", "sports": "champkrag", "west": "banditkrag", "factory": "robokrag", "hive": "buzzkrag"}
 const KRAGLINGS := ["zippo", "rocko", "maestro", "glamma", "bruto", "specs", "tiny"]
 
 

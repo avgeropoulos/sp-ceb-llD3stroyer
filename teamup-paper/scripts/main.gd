@@ -343,6 +343,9 @@ func _ready_level() -> void:
 		magnets = Magnets.new()
 		level.add_child(magnets)
 		magnets.setup(self, level)
+		honey = Honey.new()
+		level.add_child(honey)
+		honey.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -2362,6 +2365,8 @@ func _step(dt: float) -> void:
 		magnets.step(dt)
 	if blue_switch and is_instance_valid(blue_switch):
 		blue_switch.step(dt)
+	if honey and is_instance_valid(honey):
+		honey.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2386,6 +2391,17 @@ var thumpers: Thumpers
 
 ## The BLUE SWITCH and its blue coins (every open world): see blueswitch.gd.
 var blue_switch: BlueSwitch
+
+
+## Sticky HONEY PUDDLES (HONEY HIVE HILLS, BUZZ KRAG's hive): see honey.gd.
+var honey: Honey
+
+func honey_now() -> Honey:
+	if honey == null or not is_instance_valid(honey):
+		honey = Honey.new()
+		level.add_child(honey)
+		honey.setup(self, level)
+	return honey
 
 
 ## GIANT MAGNETS with BUTTONS (ROBOT FACTORY, ROBO KRAG's workshop): see magnet.gd.

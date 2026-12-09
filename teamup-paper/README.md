@@ -1312,6 +1312,20 @@ and pops up again once you've stepped `REARM` away. `spot` picks the nearest goo
 over the whole map: free ground, outside the boss arena, clear of the other challenges (`Level.keep_out`; crowded
 worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `tests/blue_check.gd -- toy <world>`.
 
+## World 27: HONEY HIVE HILLS and BUZZ KRAG
+
+* Sunny hills (`hive`, after ROBOT FACTORY): giant striped **beehives** with a dark door (`Level._beehive`),
+  **honeycomb** walls with a few empty cells (`_honeycomb`), giant flowers (`_big_flower`) and honey pots
+  (`_honey_pot`).
+* **HONEY PUDDLES** (`scripts/honey.gd`, class `Honey`, `main.gd` `honey`): a golden puddle on a flat gold patch
+  (`Level._honey_spot`, `honey_spots`) that never moves. A bad guy that walks into it (`R`) is STUCK for `STICK` s
+  (`Foe.stuck_t`: it wriggles on the spot and is `harmless`; `unstick_t` stops it sticking again straight away).
+  You never stick. Flying bad guys go over it.
+* **BUZZ KRAG** has bee stripes and feelers (`"bee"` in `toys.gd` / `gen_art.py`) and is TOO FAST to hurt. His hive
+  has 4 puddles (`Foe._make_honey`). Lead him into one (`BOSS_R`) = **STUCK!** (`Foe.honey_hit`): he's hurt and
+  stuck for `HONEY_STUN` s, so stomp him then. That puddle is used up and oozes back after `BACK` s.
+* Test: `tests/hive_check.gd`.
+
 ## World 26: ROBOT FACTORY and ROBO KRAG
 
 * A grey factory yard (`factory`, after WILD WEST CANYON): striped brick **chimneys** (`Level._chimney`), giant

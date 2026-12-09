@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -116,6 +116,10 @@ const INFO := {
 		"sky": ["5a6f8c", "c9d3df", "9aa8ba"], "fog": "c3ccd8", "sun": "fff4e0", "ambient": "dfe6f0",
 		"map": Vector3(146, 0, 104), "top": "stone_brick", "side": "stone_brick", "boss_hp": 125,
 		"hello": "Beep boop! Chimneys, giant gears and GIANT MAGNETS. Touch a magnet's BUTTON and it pulls the bad guys in... and ROBO KRAG too!"},
+	"hive": {"name": "27-1  HONEY HIVE HILLS", "short": "HONEY HIVE", "song": "meadow", "after": "factory",
+		"sky": ["4a9be8", "ffe9a8", "ffd070"], "fog": "ffe9b8", "sun": "fff2c0", "ambient": "fff0d0",
+		"map": Vector3(162, 0, 112), "top": "grass_top", "side": "grass_side", "boss_hp": 130,
+		"hello": "Bzzz! Giant beehives, honeycomb and sticky HONEY PUDDLES. Bad guys who walk into honey get stuck... and so does BUZZ KRAG!"},
 }
 
 ## The home island on the sky map.
