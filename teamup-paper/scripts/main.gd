@@ -371,6 +371,9 @@ func _ready_level() -> void:
 		trains = Trains.new()
 		level.add_child(trains)
 		trains.setup(self, level)
+		catapults = Catapults.new()
+		level.add_child(catapults)
+		catapults.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -2416,6 +2419,8 @@ func _step(dt: float) -> void:
 		geysers.step(dt)
 	if trains and is_instance_valid(trains):
 		trains.step(dt)
+	if catapults and is_instance_valid(catapults):
+		catapults.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2440,6 +2445,17 @@ var thumpers: Thumpers
 
 ## The BLUE SWITCH and its blue coins (every open world): see blueswitch.gd.
 var blue_switch: BlueSwitch
+
+
+## CATAPULTS (KNIGHTS' FAIR, KNIGHT KRAG's yard): see catapult.gd.
+var catapults: Catapults
+
+func catapults_now() -> Catapults:
+	if catapults == null or not is_instance_valid(catapults):
+		catapults = Catapults.new()
+		level.add_child(catapults)
+		catapults.setup(self, level)
+	return catapults
 
 
 ## TRAIN LEVERS (TRAIN TOWN, STEAM KRAG's yard): see train.gd.

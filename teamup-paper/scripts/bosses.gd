@@ -69,6 +69,8 @@ const INFO := {
 		"hint": "TOO TALL! Bounce on a TRAMPOLINE and land on his head!"},
 	"champkrag": {"name": "CHAMP KRAG", "attacks": ["charge", "stomp", "balls", "charge", "spin"], "speed": 2.7, "big": true,
 		"hint": "TOO TOUGH! Run into a BOMB BALL to kick it at him!"},
+	"knightkrag": {"name": "KNIGHT KRAG", "attacks": ["charge", "spin", "stomp", "charge", "balls"], "speed": 2.6, "big": true,
+		"hint": "TOO SHINY! Fire a CATAPULT when he's on the red X: CLONK!"},
 	"steamkrag": {"name": "STEAM KRAG", "attacks": ["charge", "stomp", "charge", "balls", "spin"], "speed": 2.6, "big": true,
 		"hint": "TOO HEAVY! Pull a TRAIN LEVER when he's on its track: CHOO CHOO!"},
 	"blazekrag": {"name": "BLAZE KRAG", "attacks": ["charge", "balls", "stomp", "charge", "spin"], "speed": 2.7, "big": true,
@@ -91,7 +93,7 @@ const INFO := {
 const BY_WORLD := {"meadow": "kragjr", "frost": "zippo", "dunes": "rocko", "swamp": "drykragjr", "moon": "maestro",
 	"lava": "drykrag", "candy": "glamma", "beach": "bruto", "jungle": "specs", "cloud": "kingkrag",
 	"toys": "toykrag", "crystal": "crystalkrag", "wonder": "wonderkrag",
-	"bombs": "boomkrag", "fort": "stonekrag", "volcano": "bullkrag", "giant": "titankrag", "city": "shadowkrag", "pirate": "captainkrag", "dino": "rexkrag", "spooky": "spookkrag", "disco": "discokrag", "circus": "stiltkrag", "sports": "champkrag", "west": "banditkrag", "factory": "robokrag", "hive": "buzzkrag", "clock": "clockkrag", "festival": "rocketkrag", "splash": "blazekrag", "train": "steamkrag"}
+	"bombs": "boomkrag", "fort": "stonekrag", "volcano": "bullkrag", "giant": "titankrag", "city": "shadowkrag", "pirate": "captainkrag", "dino": "rexkrag", "spooky": "spookkrag", "disco": "discokrag", "circus": "stiltkrag", "sports": "champkrag", "west": "banditkrag", "factory": "robokrag", "hive": "buzzkrag", "clock": "clockkrag", "festival": "rocketkrag", "splash": "blazekrag", "train": "steamkrag", "knight": "knightkrag"}
 const KRAGLINGS := ["zippo", "rocko", "maestro", "glamma", "bruto", "specs", "tiny"]
 
 

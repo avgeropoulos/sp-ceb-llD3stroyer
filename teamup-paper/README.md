@@ -1432,6 +1432,19 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 * The painting castle builds a second (and third) GALLERY WALL when there are more worlds than wall spots
   (`HOME_CACHE_V` 12).
 
+## World 32: KNIGHTS' FAIR (`knight`) and KNIGHT KRAG
+
+* A grassy fairground (`knight`, after TRAIN TOWN): striped **tents** (`Level._fair_tent`), **banners** on tall
+  poles (`_banner`), hay **practice targets** (`_hay_target`), **jousting fences** (`_joust_fence`) and **CATAPULTS**
+  with a red X `CATAPULT_RANGE` blocks in front of each (`_catapult_spot`, `catapult_spots` = [catapult, X]).
+* **CATAPULTS** (`scripts/catapult.gd`, class `Catapults`, `main.gd` `catapults` / `catapults_now()`): touch one
+  (`fire(c)`): TWANG! Its rock flies in a high arc (`rock_at`, `FLY` s, `TOP` high) and lands on the X: every bad
+  guy within `BLAST` takes `DMG`; it never hurts you. Then it winds back for `REST` s. Nothing moves by itself.
+* **KNIGHT KRAG** (a steel helmet with a red plume: `"helmet"` in `toys.gd` / `gen_art.py`) is TOO SHINY to hurt.
+  His yard has 4 catapults all aimed at the red X in the middle (`_make_catapults`); a rock that lands while he is
+  within `BOSS_R` of it clonks him for `ROCK_STUN` s (`rock_hit`), and hits count double meanwhile.
+* Test: `tests/knight_check.gd`.
+
 ## World 31: TRAIN TOWN (`train`) and STEAM KRAG
 
 * A green railway town (`train`, after SPLASH PARK): **stations** (`Level._station`), **water towers**
