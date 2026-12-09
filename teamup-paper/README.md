@@ -1124,6 +1124,17 @@ DINO EGGS on nests (`_make_eggs`, the cannons' spots and code: `_captain_look`).
 runs to him (`EGG_RUN` s) and bites his tail: he's hurt and dizzy (`CANNON_STUN` s, hits count double). A new egg
 is laid after `CANNON_LOAD` s. Art: `art/rexkrag_*.png`. Test: `tests/dino_check.gd`.
 
+## World 21: SPOOKY HOLLOW and SPOOK KRAG
+
+* A graveyard at night (`spooky`, after DINO VALLEY): low purple hills, **haunted houses** with lit windows, an
+  open door and a gem inside (`Level._haunted_house`, kept in `haunted`), **gravestones** (`_grave`, `graves`),
+  bare black trees (`_bare_tree`), glowing lamps on posts, and lots of BOO-HOO ghosts.
+* **SPOOK KRAG** is a ghost: while you **look at him**, everything goes right through him (WHOOSH!). But he's
+  nosy: turn your back (run away from him) for `SPOOK_PEEK` s while he's within `SPOOK_NEAR` blocks and he sneaks
+  up and turns **SOLID** ("GOTCHA!") for `SPOOK_SOLID` s, frozen in surprise. Turn round and hit him: hits count
+  double (`Foe._spook_look`, `looked_away`, `shadowy()` now covers both SHADOW KRAG and SPOOK KRAG).
+* Test: `tests/spooky_check.gd`.
+
 ## PIP THE BABY DINO (a pet at home, `scripts/pet.gd`)
 
 Beat REX KRAG once (`HomePet.has`: `cleared_w.dino`) and a baby dino lives at your home (`game.pet`, made in

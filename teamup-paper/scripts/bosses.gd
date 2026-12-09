@@ -61,6 +61,8 @@ const INFO := {
 		"hint": "His armour goes CLANG! Touch a CANNON to shoot him, then stomp while he's dizzy!"},
 	"rexkrag": {"name": "REX KRAG", "attacks": ["charge", "stomp", "fire", "charge", "spin"], "speed": 2.6, "big": true,
 		"hint": "He's TOO FIERCE! Touch a DINO EGG: the baby dino bites his tail. Then stomp!"},
+	"spookkrag": {"name": "SPOOK KRAG", "attacks": ["teleport", "wand", "ring", "stomp", "spin"], "speed": 2.5, "big": true,
+		"hint": "A GHOST when you look at him! Run away, then turn and hit him!"},
 	"drykrag": {"name": "DRY KRAG", "attacks": ["bluefire", "bones", "stomp"], "speed": 2.0, "big": true, "rebuild": true,
 		"hint": "A skeleton King Krag! He might not stay down..."},
 }
@@ -69,7 +71,7 @@ const INFO := {
 const BY_WORLD := {"meadow": "kragjr", "frost": "zippo", "dunes": "rocko", "swamp": "drykragjr", "moon": "maestro",
 	"lava": "drykrag", "candy": "glamma", "beach": "bruto", "jungle": "specs", "cloud": "kingkrag",
 	"toys": "toykrag", "crystal": "crystalkrag", "wonder": "wonderkrag",
-	"bombs": "boomkrag", "fort": "stonekrag", "volcano": "bullkrag", "giant": "titankrag", "city": "shadowkrag", "pirate": "captainkrag", "dino": "rexkrag"}
+	"bombs": "boomkrag", "fort": "stonekrag", "volcano": "bullkrag", "giant": "titankrag", "city": "shadowkrag", "pirate": "captainkrag", "dino": "rexkrag", "spooky": "spookkrag"}
 const KRAGLINGS := ["zippo", "rocko", "maestro", "glamma", "bruto", "specs", "tiny"]
 
 

@@ -255,6 +255,8 @@ func _process(_dt: float) -> bool:
 		5:
 			if g.boss_on and is_instance_valid(g.boss) and g.boss.dying < 0:
 				g.boss.safe_t = 0
+				if g.boss.kind == "spookkrag":   # SPOOK KRAG: only while he's solid
+					g.boss.solid_t = 2.0
 				if g.boss.shadowy() and not g.boss.lamps.is_empty():   # SHADOW KRAG: get him into a SPOTLIGHT
 					g.boss.lamps[0].on = 5.0
 					g.boss.lamps[0].on_node.visible = true

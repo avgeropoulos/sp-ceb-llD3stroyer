@@ -159,12 +159,12 @@ func hurt(n: int, game) -> void:
 		game.sfx("bonk", -6)
 		return
 	throw_hit = false
-	if kind == "shadowkrag" and shadowy():   # a shadow: everything goes right through him
+	if shadowy():   # a shadow (or a ghost): everything goes right through him
 		safe_t = 0.3
 		game.sfx("swap", -8)
 		game.fx.text(position + Vector3(0, height + 0.6, 0), "WHOOSH!", Color("b9a8ff"), 56, 0.8)
 		return
-	if kind == "shadowkrag":   # caught in the light: every hit counts double
+	if kind in ["shadowkrag", "spookkrag"]:   # caught in the light: every hit counts double
 		n *= 2
 	if kind in ["captainkrag", "rexkrag"]:
 		if armoured():   # anchor armour: only a cannonball gets through (REX KRAG: only a baby dino's bite)
@@ -791,7 +791,59 @@ const SHADOW_STUN := 4.5
 const LAMP_COOL := 5.0         # he smashes the light that caught him: it's dark this long
 
 func shadowy() -> bool:
-	return kind == "shadowkrag" and solid_t <= 0
+	return kind in ["shadowkrag", "spookkrag"] and solid_t <= 0
+
+
+## SPOOK KRAG is a GHOST: while you LOOK at him, everything goes right through him. But he's
+## nosy: turn your back (run away from him) for SPOOK_PEEK s and he sneaks up close and turns
+## SOLID. "GOTCHA!": he's so surprised he freezes for SPOOK_SOLID s. Turn round and hit him!
+const SPOOK_PEEK := 0.8
+const SPOOK_SOLID := 3.5
+const SPOOK_NEAR := 9.0
+var peek_t := 0.0
+
+## Is the hero looking away from him?
+func looked_away(lead: Actor) -> bool:
+	var to := Vector3(position.x - lead.position.x, 0, position.z - lead.position.z)
+	return to.length() > 0.4 and lead.facing.dot(to.normalized()) < -0.15
+
+
+func _spook_look(dt: float, game, lead: Actor) -> void:
+	var fighting := state != "sleep" and dying < 0
+	if solid_t > 0:
+		solid_t -= dt
+		if solid_t <= 0 and dying < 0:   # a ghost again
+			harmless = false
+			peek_t = 0.0
+			if state == "lit":
+				state = "walk"
+				state_t = 0
+			game.fx.burst(position + Vector3(0, 1.2, 0), Color("d8d0ff"), 18, 4, 3)
+			game.sfx("swap", -4)
+	elif fighting and state != "heap":
+		var dist := Vector2(position.x - lead.position.x, position.z - lead.position.z).length()
+		if looked_away(lead) and dist < SPOOK_NEAR:
+			peek_t += dt
+			if peek_t >= SPOOK_PEEK:
+				peek_t = 0.0
+				solid_t = SPOOK_SOLID
+				state = "lit"
+				state_t = 0
+				harmless = true
+				alert.visible = false
+				vel = Vector3.ZERO
+				game.sfx("boss_hit", -2)
+				game.hud.say("GOTCHA!", "SPOOK KRAG sneaked up and turned SOLID! Turn round and hit him!", 2.2)
+				game.fx.burst(position + Vector3(0, 1.4, 0), Color("fff2a0"), 26, 6, 5)
+		else:
+			peek_t = maxf(0.0, peek_t - dt * 2.0)
+	var want := 1 if shadowy() else 0
+	if want != shadow_drawn:
+		shadow_drawn = want
+		if model:
+			Powers._set_see_through(model, 0.6 if want == 1 else 0.0)
+		if sprite:
+			sprite.modulate = Color(0.9, 0.9, 1.0, 0.45) if want == 1 else Color.WHITE
 
 
 func lamp_spots() -> Array:
@@ -1626,6 +1678,8 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 		_shadow_look(dt, game, lead)
 	if kind in ["captainkrag", "rexkrag"]:
 		_captain_look(dt, game, lead)
+	if kind == "spookkrag":
+		_spook_look(dt, game, lead)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)

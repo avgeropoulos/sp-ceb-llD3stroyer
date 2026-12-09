@@ -94,6 +94,8 @@ func _process(_dt: float) -> bool:
 					came_back = true
 				b.safe_t = 0
 				var hp0: int = b.hp
+				if b.kind == "spookkrag":   # SPOOK KRAG: only while he's solid
+					b.solid_t = 2.0
 				var shadow: bool = b.shadowy()
 				if shadow and not b.lamps.is_empty():   # SHADOW KRAG: switch a SPOTLIGHT on and get him into the light
 					b.lamps[0].on = 5.0
