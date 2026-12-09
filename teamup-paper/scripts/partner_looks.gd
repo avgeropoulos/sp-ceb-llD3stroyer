@@ -156,6 +156,10 @@ static func build(b: Node3D, p: Dictionary, line: String, stage: int, mega := fa
 			_cactus(b, p, stage)
 		"kicker":
 			_kicker(b, p, stage)
+		"bee":
+			_bee(b, p, stage)
+		"robot":
+			_robot(b, p, stage)
 	if mega:
 		_mega_extras(b, p, line)
 
@@ -964,6 +968,88 @@ static func _kicker(b: Node3D, p: Dictionary, st: int) -> void:
 	if st == 2:
 		eye_glow(p, head, 0.02, 0.04, 0.1, Color("ffd23a"))
 		aura(p, b, 0.9, 0.6, Color("ffe14a"), 6, 0.045)
+
+
+## BUZZLET / BUMBLOW / QUEENBUZZ: a fat striped bee with see-through wings, feelers and a
+## stinger; it gets a fluffy collar and bigger wings, then a little crown and a gold glow.
+static func _bee(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color(["ffd84a", "ffc21e", "ffb400"][st])
+	var BK := Color("2b2b3a")
+	var ib: Array = base(b, p, [1.0, 1.2, 1.4][st], 0.46)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	pt(core, Toys.sph(0.31), Vector3.ZERO, C, Vector3(1.0, 0.95, 1.25))
+	for z: float in [-0.16, 0.02]:   # two black stripes
+		var rr := sqrt(maxf(0.0, 1.0 - pow(z / (0.31 * 1.25), 2))) * 0.315
+		pt(core, Toys.cyl(rr, rr, 0.09, 14), Vector3(0, 0, z), BK, Vector3(1, 1, 1), Vector3(PI / 2, 0, 0), false)
+	if st >= 1:   # a fluffy white collar
+		for k in 7:
+			var a := k * TAU / 7
+			pt(core, Toys.sph(0.09), Vector3(sin(a) * 0.24, cos(a) * 0.22, 0.24), Color("fff6dc"), Vector3.ONE, Vector3.ZERO, false)
+	for sx in [-1, 1]:   # wings
+		var wp := Toys.piv(core, Vector3(sx * 0.14, 0.26, -0.04))
+		wp.rotation = Vector3(0.2, 0, -sx * 0.5)
+		pt(wp, Toys.sph(0.2 + st * 0.03), Vector3(sx * 0.14, 0.08, 0), Color("dff3ff"), Vector3(1.0, 0.16, 0.7), Vector3.ZERO, false)
+		if st == 2:
+			pt(wp, Toys.sph(0.14), Vector3(sx * 0.12, 0.05, -0.2), Color("dff3ff"), Vector3(1.0, 0.16, 0.7), Vector3.ZERO, false)
+	quad_legs(p, inner, BK, 0.05, 0.14, 0.13, 0.12)
+	var tail := tail_at(p, core, Vector3(0, -0.02, -0.38))
+	pt(tail, Toys.cyl(0.0, 0.06, 0.16, 6), Vector3(0, 0, -0.06), BK, Vector3.ONE, Vector3(-PI / 2, 0, 0))
+	var head := head_at(p, inner, Vector3(0, 0.56, 0.36))
+	pt(head, Toys.sph(0.22), Vector3.ZERO, C)
+	Toys.eyes(head, 0.03, 0.17, 0.1, 0.07, st == 2)
+	pt(head, Toys.sph(0.035), Vector3(0, -0.08, 0.2), BK, Vector3(1.5, 0.6, 0.5), Vector3.ZERO, false)   # a smile
+	for sx in [-1, 1]:   # feelers with round tips, and rosy cheeks
+		pt(head, Toys.cyl(0.012, 0.012, 0.2, 4), Vector3(sx * 0.08, 0.28, 0.02), BK, Vector3.ONE, Vector3(0.2, 0, -sx * 0.3), false)
+		pt(head, Toys.sph(0.04), Vector3(sx * 0.115, 0.38, 0.04), BK)
+		pt(head, Toys.sph(0.035), Vector3(sx * 0.15, -0.05, 0.14), Color("ff9ab0"), Vector3(1.3, 0.8, 0.4), Vector3.ZERO, false)
+	if st == 2:   # the queen's crown
+		pt(head, Toys.cyl(0.09, 0.08, 0.07, 8), Vector3(0, 0.23, 0), Color("ffe14a"))
+		for k in 4:
+			var a := k * TAU / 4
+			pt(head, Toys.cyl(0.0, 0.025, 0.07, 4), Vector3(sin(a) * 0.07, 0.3, cos(a) * 0.07), Color("ffe14a"), Vector3.ONE, Vector3.ZERO, false)
+		eye_glow(p, head, 0.03, 0.18, 0.1, Color("ffe14a"))
+		aura(p, b, 0.9, 0.6, Color("ffd84a"), 6, 0.045)
+
+
+## BEEPO / WHIRRO / GIGABEEP: a boxy little robot with a blue visor and an antenna; it gets a
+## horseshoe magnet on its head, then magnet hands, gold trim and a blue glow.
+static func _robot(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color(["dfe6f0", "c4cede", "aab6cc"][st])
+	var AC := Color(["7fd4ff", "5ab8ff", "ffd23a"][st])
+	var ib: Array = base(b, p, [1.0, 1.2, 1.4][st], 0.4)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	pt(core, Toys.box(Vector3(0.5, 0.44, 0.42)), Vector3.ZERO, C)
+	pt(core, Toys.box(Vector3(0.24, 0.16, 0.02)), Vector3(0, -0.02, 0.215), AC, Vector3.ONE, Vector3.ZERO, false)   # a chest panel
+	for k in 3:
+		pt(core, Toys.sph(0.022), Vector3(-0.07 + k * 0.07, -0.02, 0.23), [Color("ff4a3d"), Color("ffe14a"), Color("4cd06a")][k], Vector3.ONE, Vector3.ZERO, false)
+	quad_legs(p, inner, C.darkened(0.25), 0.07, 0.16, 0.15, 0.12)
+	for sx in [-1, 1]:   # arms: stubs, later little red and blue magnets for hands
+		var ap := Toys.piv(core, Vector3(sx * 0.29, 0.02, 0.02))
+		pt(ap, Toys.box(Vector3(0.1, 0.22, 0.12)), Vector3(sx * 0.02, -0.04, 0), C.darkened(0.2))
+		if st == 2:
+			pt(ap, Toys.box(Vector3(0.12, 0.07, 0.14)), Vector3(sx * 0.02, -0.18, 0), Color("e8413b") if sx < 0 else Color("3f7fe0"))
+	var tail := tail_at(p, core, Vector3(0, 0.0, -0.22))
+	pt(tail, Toys.cyl(0.05, 0.05, 0.06, 8), Vector3.ZERO, C.darkened(0.25), Vector3.ONE, Vector3(PI / 2, 0, 0))
+	var head := head_at(p, inner, Vector3(0, 0.56, 0.3))
+	pt(head, Toys.box(Vector3(0.4, 0.3, 0.34)), Vector3.ZERO, C)
+	pt(head, Toys.box(Vector3(0.34, 0.14, 0.02)), Vector3(0, 0.02, 0.175), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)   # the visor
+	Toys.eyes(head, 0.02, 0.18, 0.09, 0.05, st == 2)
+	pt(head, Toys.cyl(0.012, 0.012, 0.16, 4), Vector3(0.12, 0.22, 0), C.darkened(0.3), Vector3.ONE, Vector3.ZERO, false)
+	p["glow"].append(pt(head, Toys.sph(0.04), Vector3(0.12, 0.32, 0), Color("ff4a3d"), Vector3.ONE, Vector3.ZERO, false, 1.5))
+	p["glow"].back().set_meta("base", Vector3.ONE)
+	for sx in [-1, 1]:   # round ears like bolts
+		pt(head, Toys.cyl(0.06, 0.06, 0.05, 8), Vector3(sx * 0.215, 0, 0), AC, Vector3.ONE, Vector3(0, 0, PI / 2))
+	if st >= 1:   # a horseshoe magnet on top
+		var mg := Toys.piv(head, Vector3(-0.06, 0.2, 0))
+		pt(mg, Toys.box(Vector3(0.2, 0.06, 0.07)), Vector3(0, 0, 0), Color("e8413b"))
+		for sx in [-1, 1]:
+			pt(mg, Toys.box(Vector3(0.06, 0.1, 0.07)), Vector3(sx * 0.07, 0.07, 0), Color("e8413b") if sx < 0 else Color("3f7fe0"))
+			pt(mg, Toys.box(Vector3(0.062, 0.04, 0.072)), Vector3(sx * 0.07, 0.14, 0), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)
+	if st == 2:
+		eye_glow(p, head, 0.02, 0.19, 0.09, Color("7fd4ff"))
+		aura(p, b, 0.9, 0.6, Color("7fd4ff"), 6, 0.045)
 
 
 ## TWINKLE / COMETTA / GALAXIA: a chubby little star with five points; it starts to float, grows

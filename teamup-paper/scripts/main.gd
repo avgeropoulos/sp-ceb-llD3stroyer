@@ -3306,6 +3306,19 @@ func _mon_attack(h: Hero, target: Foe) -> void:
 		"kicker":   # one hard, fast ball
 			spawn_shot("rock", from, aim * 18.0, h, dmg + 1)
 			sfx("bonk", -4)
+		"bee":   # a blob of honey: the bad guy it's aimed at is STUCK for a moment
+			spawn_shot("sparkle", from, aim * 15.0, h, dmg)
+			if target and not target.is_boss and target.stuck_t <= 0 and target.unstick_t <= 0:
+				target.stuck_t = BEE_STICK
+				fx.text(target.position + Vector3(0, target.height + 0.8, 0), "STUCK!", Color("ffe14a"), 44, 0.7)
+			sfx("coin", -8)
+		"robot":   # a magnet bolt: it also tugs the bad guy a little way towards you
+			spawn_shot("spark", from, aim * 16.0, h, dmg)
+			if target and not target.is_boss:
+				var tug := Vector3(h.position.x - target.position.x, 0, h.position.z - target.position.z)
+				if tug.length() > 2.5:
+					target.position += tug.normalized() * ROBOT_TUG
+			sfx("zap", -5)
 		_:
 			spawn_shot("spark", from, aim * 13.0, h, dmg)
 			sfx("zap", -4)
@@ -3536,7 +3549,7 @@ func _thunderbolt() -> void:
 			for f in foes:
 				if is_instance_valid(f) and f.dying < 0 and f.position.distance_to(at) < 7.5:
 					f.hurt(power - (1 if f.is_boss else 0), self)
-		"rock", "ghost", "bird", "mind", "ice", "bug", "dragon", "fairy", "poison", "steel", "fight", "sound", "bomb", "star", "cactus", "kicker":
+		"rock", "ghost", "bird", "mind", "ice", "bug", "dragon", "fairy", "poison", "steel", "fight", "sound", "bomb", "star", "cactus", "kicker", "bee", "robot":
 			_new_super(m.line, at, power)
 		_:
 			sfx("thunder")
@@ -3554,10 +3567,13 @@ func _thunderbolt() -> void:
 
 const STARFALL_COINS := 2      # STARFALL (the star partner's SUPER): coins for every bad guy it hits
 
+const BEE_STICK := 2.0         # the bee partner's honey: a bad guy is stuck this long (its SUPER: twice that)
+const ROBOT_TUG := 1.5         # the robot partner's magnet bolt pulls a bad guy this far (its SUPER: all the way in)
+
 ## The SUPERs of the newer partners (they reach all round, not just left and right).
 func _new_super(line: String, at: Vector3, power: int) -> void:
 	var reach := {"rock": 12.0, "ghost": 14.0, "bird": 9.0, "mind": 18.0, "ice": 12.0, "bug": 14.0, "dragon": 15.0, "fairy": 8.0,
-		"poison": 12.0, "steel": 13.0, "fight": 7.0, "sound": 16.0, "bomb": 9.0, "star": 16.0, "cactus": 13.0, "kicker": 11.0}[line] as float
+		"poison": 12.0, "steel": 13.0, "fight": 7.0, "sound": 16.0, "bomb": 9.0, "star": 16.0, "cactus": 13.0, "kicker": 11.0, "bee": 12.0, "robot": 13.0}[line] as float
 	match line:
 		"rock":
 			sfx("slam")
@@ -3622,6 +3638,19 @@ func _new_super(line: String, at: Vector3, power: int) -> void:
 				var a := i * TAU / 16
 				fx.burst(at + Vector3(cos(a) * 1.2, 0.8, sin(a) * 1.2), Color("d8ffd0"), 3, 9, 2, 0.6)
 			fx.text(at + Vector3(0, 2.6, 0.4), "NEEDLE STORM!", Color("8fe89a"), 80, 1.4)
+		"bee":
+			sfx("coin")
+			fx.ring(at, reach)
+			for i in 14:   # honey splashes all round
+				var a := i * TAU / 14
+				fx.burst(at + Vector3(cos(a) * reach * 0.5, 0.3, sin(a) * reach * 0.5), Color("ffc21e"), 4, 3, 8, 1.2)
+			fx.text(at + Vector3(0, 2.6, 0.4), "HONEY FLOOD!", Color("ffc21e"), 80, 1.4)
+		"robot":
+			sfx("zap")
+			fx.shake = 0.6
+			fx.ring(at, reach)
+			fx.ring(at, reach * 0.4)
+			fx.text(at + Vector3(0, 2.6, 0.4), "MEGA MAGNET!", Color("7fd4ff"), 80, 1.4)
 		"kicker":
 			sfx("boss_hit")
 			fx.shake = 0.9
@@ -3668,6 +3697,16 @@ func _new_super(line: String, at: Vector3, power: int) -> void:
 					f.vel += Vector3(0, 8, 0)
 			"cactus":
 				fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color("8fe89a"), 12, 5)
+			"bee":   # everybody's stuck in honey
+				fx.burst(f.position + Vector3(0, 0.3, 0), Color("ffc21e"), 10, 4, 8)
+				if not f.is_boss:
+					f.stuck_t = BEE_STICK * 2.0
+			"robot":   # dragged right in to the middle
+				fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color("7fd4ff"), 12, 6)
+				if not f.is_boss:
+					var pull := Vector3(at.x - f.position.x, 0, at.z - f.position.z)
+					if pull.length() > 2.0:
+						f.position += pull.normalized() * (pull.length() - 2.0)
 			"kicker":
 				fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color.WHITE, 14, 6)
 				if not f.is_boss:

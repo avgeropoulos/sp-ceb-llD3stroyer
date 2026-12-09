@@ -1173,6 +1173,15 @@ PICK YOUR PARTNER now has 2 rows of 9 (`Hud.PARTNER_COLS`).
 * **PET SNACKS** (2 levels): pets find coins and gems 25% faster a level (`pet_wait`).
 * Test: `workshop_check.gd`.
 
+## 2 more partners (22 lines): BUZZLET the bee and BEEPO the magnet robot
+
+* `bee`: **BUZZLET / BUMBLOW / QUEENBUZZ**. HONEY BLOB = a shot, and the bad guy it's aimed at is STUCK for
+  `BEE_STICK` s (`Foe.stuck_t`, never a boss); SUPER **HONEY FLOOD** (reach 12, everybody stuck twice as long).
+  Looks: `PartnerLooks._bee`.
+* `robot`: **BEEPO / WHIRRO / GIGABEEP**. MAGNET BOLT = a shot that tugs the bad guy `ROBOT_TUG` blocks towards
+  you; SUPER **MEGA MAGNET** (reach 13, drags them all into one heap). Looks: `PartnerLooks._robot`.
+* PICK YOUR PARTNER is 2 rows of 11 now (`Hud.PARTNER_COLS`).
+
 ## 2 more partners (20 lines): PRICKLE the cactus and KICKY the football critter
 
 * `cactus`: **PRICKLE / THORNY / CACTORN**. NEEDLES = five `spike` shots in a wide fan; SUPER **NEEDLE STORM**
