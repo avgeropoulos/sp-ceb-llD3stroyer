@@ -40,6 +40,9 @@ var garden: Array = []        # the GARDEN's plots (garden.gd), saved
 var garden_sel := 0
 var garden_msg := ""
 var garden_msg_t := 0.0
+var boss_wins := {}           # BOSS ARENA: boss kind -> rematches won (saved, bossgate.gd)
+var bossgate_sel := 0
+var rematch := false          # this visit is a BOSS ARENA rematch
 var garden_picked := 0        # how many plants you've picked (saved)
 var beaten := 0
 var super_charge := 0.0
@@ -347,7 +350,9 @@ func _after_loading() -> void:
 				_apply_save(d)
 				if not d.get("in_level", false):
 					hud.say(world_info().name, world_info().hello, 2.6)
-			if open_play and not d.get("in_level", false):
+			if Boot.rematch:
+				BossGate.begin(self)   # BOSS ARENA: straight into the castle
+			elif open_play and not d.get("in_level", false):
 				open_play.open_select("start")   # Mario 64 style: pick a star first
 		"bonus":
 			_enter_bonus()
@@ -390,6 +395,7 @@ func go(place: String, n: int = 0) -> void:
 # ------------------------------------------------------------------ the home base
 func enter_home() -> void:
 	slot = Boot.slot
+	Boot.rematch = false
 	var d := Saves.read(slot)
 	_apply_save(d)
 	hearts = max_hearts()
@@ -546,6 +552,21 @@ func close_workshop() -> void:
 	state = "home"
 	var l := leader()
 	l.position = home.workshop_door()
+	l.vel = Vector3.ZERO
+	follower().position = l.position + Vector3(-1.2, 0.3, 0.8)
+
+
+# ------------------------------------------------------------------ the BOSS ARENA (bossgate.gd)
+func open_bossgate() -> void:
+	state = "bossgate"
+	sfx("item", -4)
+	note("boss arena")
+
+
+func close_bossgate() -> void:
+	state = "home"
+	var l := leader()
+	l.position = home.bossgate_door()
 	l.vel = Vector3.ZERO
 	follower().position = l.position + Vector3(-1.2, 0.3, 0.8)
 
@@ -808,6 +829,9 @@ func _step_home(dt: float) -> void:
 	if home.mode == "" and not flying and not attacked and home.at_workshop(leader().position) and play_t > 0.8:
 		open_workshop()
 		return
+	if home.mode == "" and not flying and not attacked and home.at_bossgate(leader().position) and play_t > 0.8:
+		open_bossgate()
+		return
 	home.garden_step(self, dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
@@ -1028,7 +1052,7 @@ func _setup_sky(env: Environment, sun: DirectionalLight3D, sm: ProceduralSkyMate
 
 func _step_sky(dt: float) -> void:
 	# the kart race (out in space) and the arcade games have their own look: no rain or moon there
-	var away := state in ["kart", "minigame", "arcade", "workshop", "fishing", "garden"]
+	var away := state in ["kart", "minigame", "arcade", "workshop", "fishing", "garden", "bossgate"]
 	if daynight:
 		daynight.set_away(away)
 		if not away:
@@ -1508,7 +1532,7 @@ func slot_undo(n: int) -> void:
 ## Everything about this run, so SAVE & QUIT comes back to the same spot.
 func save_data(in_level := true) -> Dictionary:
 	var d := {"v": 2, "level": level.world if level else "meadow", "cleared_w": cleared_w.duplicate(), "time": Time.get_unix_time_from_system(),
-		"hearts": hearts, "coins": coins, "ores": ores.duplicate(), "gear": gear.duplicate(), "fish": fish.duplicate(), "garden": garden.duplicate(true), "garden_picked": garden_picked, "beaten": beaten,
+		"hearts": hearts, "coins": coins, "ores": ores.duplicate(), "gear": gear.duplicate(), "fish": fish.duplicate(), "garden": garden.duplicate(true), "garden_picked": garden_picked, "boss_wins": boss_wins.duplicate(), "beaten": beaten,
 		"super": super_charge, "cleared": cleared, "human": human if in_level else "rocco", "in_level": in_level,
 		"mon": mon_line, "mon_xp": mon_xp.duplicate(), "team": team.duplicate(), "heroes_seen": heroes_seen.duplicate(), "scenes_seen": scenes_seen.duplicate(),
 		"home": home.data() if home else home_saved}
@@ -1594,6 +1618,11 @@ func _apply_save(d: Dictionary) -> void:
 		else:
 			garden.append({"crop": str(pl.crop), "at": float(pl.get("at", 0)), "wet": bool(pl.get("wet", false))})
 	garden_picked = int(d.get("garden_picked", 0))
+	boss_wins = {}
+	var bw: Dictionary = _dict(d.get("boss_wins", {}))
+	for k in bw:
+		if Bosses.is_boss(str(k)) and int(bw[k]) > 0:
+			boss_wins[str(k)] = int(bw[k])
 	fish = {}
 	var fd: Dictionary = _dict(d.get("fish", {}))
 	for k in fd:
@@ -2059,6 +2088,9 @@ func _step(dt: float) -> void:
 		return
 	if state == "workshop":
 		Workshop.step(self)
+		return
+	if state == "bossgate":
+		BossGate.step(self)
 		return
 	if state == "fishing":
 		Fishing.step(self, dt)
@@ -3802,7 +3834,10 @@ func on_foe_beaten(f: Foe) -> void:
 	if f.is_boss:
 		boss_done = true
 		fx.shake = 1.2
-		hud.say(f.boss_name() + " BEATEN!", "Run to the flag!", 3.0)
+		if rematch:
+			BossGate.won(self, f)   # BOSS ARENA: coins and gems
+		else:
+			hud.say(f.boss_name() + " BEATEN!", "Run to the flag!", 3.0)
 		victory_t = 1.8
 		if fireworks:   # a HUGE fireworks show
 			fireworks.play_show_ahead("boss")

@@ -95,6 +95,7 @@ func setup(g, lv: Level) -> void:
 	workshop_at = Workshop.place(level)
 	dock_at = Fishing.place(level)
 	garden_at = Garden.place(level)
+	bossgate_at = BossGate.place(level)
 
 
 # ------------------------------------------------------------------ the ARCADE (mini games)
@@ -187,6 +188,26 @@ func at_workshop(p: Vector3) -> bool:
 		workshop_armed = false
 		return true
 	return false
+
+
+# ------------------------------------------------------------------ the BOSS ARENA (bossgate.gd)
+var bossgate_at := Vector3.ZERO
+var bossgate_armed := true
+
+
+func at_bossgate(p: Vector3) -> bool:
+	var inside := absf(p.x - bossgate_at.x) < 3.2 and absf(p.z - bossgate_at.z) < 1.3 and absf(p.y - bossgate_at.y) < 1.5
+	if not inside:
+		bossgate_armed = true
+		return false
+	if bossgate_armed:
+		bossgate_armed = false
+		return true
+	return false
+
+
+func bossgate_door() -> Vector3:
+	return bossgate_at + Vector3(0, 0.02, 3.8)
 
 
 # ------------------------------------------------------------------ the GARDEN (garden.gd)

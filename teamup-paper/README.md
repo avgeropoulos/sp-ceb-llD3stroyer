@@ -916,3 +916,20 @@ Test: `tests/crash_check.gd`.
 * Tap a ripe plant to pick it for coins (4x what the seed cost or more). STAR FRUIT also fills your hearts.
 * You can see the plants on their plots in the world: sprouts get taller, then the ripe thing shows
   (`Garden.show`, glued toys). Saved as `garden` + `garden_picked`. Test: `tests/garden_check.gd`.
+
+### The BOSS ARENA at home (`scripts/bossgate.gd`)
+
+* A dark castle with gold doors and a KING KRAG statue, north of the ARCADE (`Level.BOSS_SPOT`). Walk in: a card for
+  every world's castle boss. Bosses you haven't beaten in their world are grey with a **?**.
+* Tap a beaten boss twice to **FIGHT** it again: you land **inside its castle** (no stars needed, the gold gate is
+  open), the boss has **1.5x health**, and beating it pays coins (20 + 5 per world), **1 EMERALD and 1 RUBY**.
+  Each win is counted on the card (`game.boss_wins`, saved).
+* Code: `BossGate.fight` sets `Boot.rematch` and flies to the world; `main.gd` calls `BossGate.begin` after loading
+  and `BossGate.won` when the boss goes down. Test: `tests/rematch_check.gd`.
+
+### Glued toys on the phone's renderer
+
+* The glued toys' colours looked washed out on phones (the Vulkan "mobile" renderer wants light values, the SAFE
+  one doesn't). `Toys.bake_mat()` now sets the shader's `to_linear` for the renderer that's running. Checked with
+  screenshots on both renderers (Vulkan through lavapipe: `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`,
+  `--rendering-method mobile`).

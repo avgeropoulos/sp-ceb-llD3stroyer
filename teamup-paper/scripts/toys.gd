@@ -210,15 +210,23 @@ static var _baked := {}
 const BAKE_SHADER := """
 shader_type spatial;
 render_mode diffuse_lambert_wrap;
-varying float glow;   // (the engine already turns the corner colours into light values: no sRGB step here)
+// The corner colours are screen (sRGB) colours. The phone renderers (Vulkan: "mobile" and
+// "forward_plus") want light values, so they need the sRGB step or everything glued looks
+// washed out; the SAFE renderer (gl_compatibility) takes them as they are.
+uniform float to_linear = 0.0;
+varying float glow;
 void vertex() {
 	glow = UV.x;
 }
 void fragment() {
-	ALBEDO = COLOR.rgb;
+	vec3 c = COLOR.rgb;
+	if (to_linear > 0.5) {
+		c = mix(pow((c + vec3(0.055)) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
+	}
+	ALBEDO = c;
 	ROUGHNESS = 0.8;
 	SPECULAR = 0.25;
-	EMISSION = COLOR.rgb * glow;
+	EMISSION = c * glow;
 }
 """
 static var _bake_mat: ShaderMaterial
@@ -230,6 +238,7 @@ static func bake_mat() -> ShaderMaterial:
 		sh.code = BAKE_SHADER
 		_bake_mat = ShaderMaterial.new()
 		_bake_mat.shader = sh
+		_bake_mat.set_shader_parameter("to_linear", 0.0 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 1.0)
 	return _bake_mat
 
 
