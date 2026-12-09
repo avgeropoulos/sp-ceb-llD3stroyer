@@ -111,7 +111,7 @@ fun WeekReviewScreen(review: WeekReview, onBack: () -> Unit, nurse: Boolean = Ap
 
 /**
  * The rows in PRODUCT-v3 order. A row whose value is missing is left out.
- * Nurse Burnout Guard adds the shift rows after "Check-ins" and counts meal breaks by shift.
+ * Shiftbloom adds the shift rows after "Check-ins" and counts meal breaks by shift.
  */
 @Composable
 private fun WeekReview.rows(nurse: Boolean): List<String> = buildList {

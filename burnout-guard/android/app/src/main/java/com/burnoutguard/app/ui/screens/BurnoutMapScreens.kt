@@ -117,7 +117,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /*
- * The burnout map (Nurse Burnout Guard only, docs/NURSE-MAP.md): the card on Today,
+ * The burnout map (Shiftbloom only, docs/NURSE-MAP.md): the card on Today,
  * the questions, the map with its plan, and the two short plan pages. The engine and
  * every spec string are in :core (NurseMap.kt). The guided player and the research
  * charts are in GuidedSessionScreen.kt and ResearchCharts.kt.

@@ -21,7 +21,7 @@ enum class BodySignal(val rawValue: String, val label: String) {
     }
 }
 
-/** Yesterday's shift (Nurse Burnout Guard asks; Burnout Guard leaves it empty). */
+/** Yesterday's shift (Shiftbloom asks; Burnout Guard leaves it empty). */
 enum class ShiftType(val rawValue: String) {
     OFF("off"), DAY("day"), EVENING("evening"), NIGHT("night");
 

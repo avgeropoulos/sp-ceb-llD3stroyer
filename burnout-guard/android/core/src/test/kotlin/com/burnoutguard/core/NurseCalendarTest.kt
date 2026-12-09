@@ -164,7 +164,7 @@ class ShiftCalendarFileTest {
         val expected = listOf(
             "BEGIN:VCALENDAR",
             "VERSION:2.0",
-            "PRODID:-//Nurse Burnout Guard//My shifts//EN",
+            "PRODID:-//Shiftbloom//My shifts//EN",
             "CALSCALE:GREGORIAN",
             "METHOD:PUBLISH",
             "BEGIN:VEVENT",

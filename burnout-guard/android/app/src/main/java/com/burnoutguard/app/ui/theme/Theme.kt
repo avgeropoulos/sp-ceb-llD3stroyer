@@ -54,7 +54,7 @@ val DarkBurnoutColors = BurnoutColors(
 )
 
 /**
- * Nurse Burnout Guard's own palette, the same as the iOS app's: deep berry for actions,
+ * Shiftbloom's own palette, the same as the iOS app's: deep berry for actions,
  * apricot for warnings, a blush-ivory page and plum-tinted text, with soft rose on dark
  * plum at night. Every text colour is at least 4.5:1 against both the page and the cards.
  */
@@ -82,14 +82,14 @@ val NurseDarkColors = BurnoutColors(
 
 val LocalBurnoutColors = staticCompositionLocalOf { LightBurnoutColors }
 
-/** The Nurse Burnout Guard section (tab) the content is in, or null outside the tabs and in Burnout Guard. */
+/** The Shiftbloom section (tab) the content is in, or null outside the tabs and in Burnout Guard. */
 val LocalNurseSection = staticCompositionLocalOf<NurseSection?> { null }
 
 /** True when the dark colours are in use (either app). */
 val LocalDarkTheme = staticCompositionLocalOf { false }
 
 /**
- * Nurse Burnout Guard's five sections (docs/NURSE-NAV.md §1), one per tab, each with its
+ * Shiftbloom's five sections (docs/NURSE-NAV.md §1), one per tab, each with its
  * own colour: a soft tint for the header band, tiles and the tab's indicator, and an ink
  * for the selected tab, eyebrows and tile titles. Every ink is at least 5.2:1 on its tint.
  */
@@ -180,11 +180,11 @@ object Burnout {
     val isDark: Boolean
         @Composable get() = LocalDarkTheme.current
 
-    /** A Nurse Burnout Guard section's tint and ink, light or dark as the theme is. */
+    /** A Shiftbloom section's tint and ink, light or dark as the theme is. */
     @Composable
     fun section(section: NurseSection): SectionColors = sectionColors(section, LocalDarkTheme.current)
 
-    /** The colours of the tab the content is in, or null outside Nurse Burnout Guard's tabs. */
+    /** The colours of the tab the content is in, or null outside Shiftbloom's tabs. */
     val currentSection: SectionColors?
         @Composable get() = LocalNurseSection.current?.let { sectionColors(it, LocalDarkTheme.current) }
 }

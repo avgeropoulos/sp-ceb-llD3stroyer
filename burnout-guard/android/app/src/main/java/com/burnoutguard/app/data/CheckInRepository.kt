@@ -96,7 +96,7 @@ class CheckInRepository(private val db: BurnoutGuardDatabase) {
         breathingDays = db.breathing().all().mapNotNull { DayKey.parse(it.day) },
     )
 
-    /** The same JSON shape as the iOS export, plus the burnout map and the shift sleep planner in Nurse Burnout Guard. */
+    /** The same JSON shape as the iOS export, plus the burnout map and the shift sleep planner in Shiftbloom. */
     suspend fun exportJson(
         nurseMap: NurseMapRecord = NurseMapRecord(),
         shiftSleep: ShiftSleepSettings? = null,

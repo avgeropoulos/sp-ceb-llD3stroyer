@@ -1,0 +1,127 @@
+/* Shiftbloom: the nurse app's own pages. Colours match the app (docs/NURSE-NAV.md).
+   Nunito is served from this site (SIL Open Font License), so no font request leaves it. */
+@font-face { font-family: "Nunito"; font-weight: 400; font-display: swap; src: url("fonts/nunito_regular.ttf") format("truetype"); }
+@font-face { font-family: "Nunito"; font-weight: 600; font-display: swap; src: url("fonts/nunito_semibold.ttf") format("truetype"); }
+@font-face { font-family: "Nunito"; font-weight: 700; font-display: swap; src: url("fonts/nunito_bold.ttf") format("truetype"); }
+@font-face { font-family: "Nunito"; font-weight: 800; font-display: swap; src: url("fonts/nunito_extrabold.ttf") format("truetype"); }
+:root {
+  --berry: #8e3b66;
+  --berry-soft: #f7e3ec;
+  --apricot: #a3461f;
+  --apricot-soft: #fdebdd;
+  --lavender: #54458f;
+  --lavender-soft: #e8e5f6;
+  --sage: #22695f;
+  --sage-soft: #ddf0ec;
+  --honey: #7a5c0e;
+  --honey-soft: #fbf0d5;
+  --bg: #fbf5f3;
+  --card: #ffffff;
+  --text: #2b1f27;
+  --muted: #6e5c67;
+  --line: #f0e2e6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --berry: #efa6c8; --berry-soft: #3a1f2e;
+    --apricot: #f2b38c; --apricot-soft: #3a2419;
+    --lavender: #c3b8f2; --lavender-soft: #262340;
+    --sage: #8fd3c6; --sage-soft: #17302c;
+    --honey: #e8c877; --honey-soft: #332a14;
+    --bg: #19131a; --card: #261d27; --text: #f7eff3; --muted: #c5b4be; --line: #3b2f3c;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body.sb { margin: 0; background: var(--bg); color: var(--text);
+  font: 18px/1.6 "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.sb a { color: var(--berry); }
+.sb-wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+.sb-top { padding: 16px 0; position: sticky; top: 0; z-index: 5;
+  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); }
+.sb-top .sb-wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.sb-brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none;
+  font-weight: 800; font-size: 21px; letter-spacing: -0.01em; }
+.sb-brand img { width: 36px; height: 36px; border-radius: 10px; }
+.sb-top nav a { color: var(--muted); text-decoration: none; margin-left: 18px; font-size: 16px; font-weight: 600; }
+.sb-top nav a:hover { color: var(--berry); }
+@media (max-width: 560px) { .sb-top nav a { margin: 0 14px 0 0; font-size: 15px; } }
+
+/* Hero */
+.sb-hero { padding: 40px 0 24px; }
+.sb-hero .sb-wrap { display: grid; grid-template-columns: 1.05fr 1fr; gap: 36px; align-items: center; }
+@media (max-width: 860px) { .sb-hero .sb-wrap { grid-template-columns: 1fr; } }
+.sb-eyebrow { display: inline-block; padding: 6px 14px; border-radius: 999px; background: var(--berry-soft);
+  color: var(--berry); font-weight: 700; font-size: 15px; }
+.sb-hero h1 { font-size: clamp(36px, 5.4vw, 58px); line-height: 1.08; margin: 16px 0 14px; letter-spacing: -0.02em; font-weight: 800; }
+.sb-hero h1 em { font-style: normal; color: var(--berry); }
+.sb-lead { font-size: 20px; color: var(--muted); margin: 0 0 22px; }
+.sb-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+.sb .btn { display: inline-block; padding: 14px 22px; border-radius: 14px; font-weight: 800; text-decoration: none; font-size: 17px; }
+.sb .btn.primary { background: var(--berry); color: #fff; }
+.sb .btn.soon { background: var(--card); color: var(--muted); border: 1px solid var(--line); }
+.sb-small { font-size: 15px; color: var(--muted); margin-top: 12px; }
+.sb-phones { position: relative; height: 560px; }
+.sb-phones img { position: absolute; width: 250px; border-radius: 30px; border: 8px solid #1f171d;
+  box-shadow: 0 24px 60px rgba(60, 20, 40, 0.22); background: #1f171d; }
+.sb-phones img:nth-child(1) { left: 0; top: 70px; transform: rotate(-6deg); }
+.sb-phones img:nth-child(2) { left: 31%; top: 0; z-index: 2; }
+.sb-phones img:nth-child(3) { right: 0; top: 80px; transform: rotate(6deg); }
+@media (max-width: 860px) { .sb-phones { height: 430px; } .sb-phones img { width: 190px; } }
+@media (max-width: 480px) { .sb-phones { height: 360px; } .sb-phones img { width: 150px; border-width: 6px; border-radius: 22px; } }
+
+/* Sections */
+.sb-section { padding: 56px 0; }
+.sb-section h2 { font-size: clamp(28px, 3.6vw, 40px); line-height: 1.15; margin: 0 0 10px; letter-spacing: -0.01em; font-weight: 800; }
+.sb-section .sb-sub { color: var(--muted); font-size: 19px; margin: 0 0 28px; max-width: 720px; }
+.sb-split { display: grid; grid-template-columns: 1fr 300px; gap: 40px; align-items: center; }
+.sb-split.flip { grid-template-columns: 300px 1fr; }
+.sb-split.flip .sb-shot { order: -1; }
+@media (max-width: 760px) { .sb-split, .sb-split.flip { grid-template-columns: 1fr; } .sb-split.flip .sb-shot { order: 0; } }
+.sb-shot img { width: 100%; max-width: 300px; display: block; margin: 0 auto; border-radius: 28px;
+  border: 7px solid #1f171d; box-shadow: 0 20px 50px rgba(60, 20, 40, 0.18); }
+.sb-list { list-style: none; padding: 0; margin: 18px 0 0; }
+.sb-list li { padding: 10px 0 10px 34px; position: relative; border-top: 1px solid var(--line); }
+.sb-list li::before { content: ""; position: absolute; left: 4px; top: 19px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--tone-soft, var(--berry-soft)); box-shadow: inset 0 0 0 3px var(--tone, var(--berry)); }
+.sb-band { border-radius: 32px; padding: 40px; background: var(--tone-soft); }
+@media (max-width: 560px) { .sb-band { padding: 26px 20px; border-radius: 24px; } }
+.sb-band h2, .sb-band .sb-kicker { color: var(--text); }
+.sb-kicker { font-weight: 800; color: var(--tone) !important; text-transform: none; font-size: 16px; margin: 0 0 6px; letter-spacing: 0.02em; }
+.tone-today { --tone: var(--apricot); --tone-soft: var(--apricot-soft); }
+.tone-plan { --tone: var(--berry); --tone-soft: var(--berry-soft); }
+.tone-sleep { --tone: var(--lavender); --tone-soft: var(--lavender-soft); }
+.tone-insights { --tone: var(--sage); --tone-soft: var(--sage-soft); }
+.tone-learn { --tone: var(--honey); --tone-soft: var(--honey-soft); }
+.sb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+@media (max-width: 860px) { .sb-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) { .sb-grid { grid-template-columns: 1fr; } }
+.sb-card { background: var(--card); border-radius: 22px; padding: 22px; border: 1px solid var(--line); }
+.sb-card h3 { margin: 0 0 6px; font-size: 19px; font-weight: 800; }
+.sb-card p { margin: 0; color: var(--muted); font-size: 16px; }
+.sb-card .tag { display: inline-block; font-size: 13px; font-weight: 800; padding: 3px 10px; border-radius: 999px;
+  background: var(--tone-soft); color: var(--tone); margin-bottom: 10px; }
+.sb-plants img { width: 100%; border-radius: 24px; display: block; }
+.sb-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.sb-stat { background: var(--card); border-radius: 22px; padding: 22px; border: 1px solid var(--line); }
+.sb-stat b { display: block; font-size: 34px; line-height: 1.1; color: var(--tone, var(--berry)); font-weight: 800; }
+.sb-stat span { display: block; margin-top: 6px; font-size: 16px; color: var(--muted); }
+.sb-stat a { font-size: 14px; }
+.sb-price { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.sb-price .sb-card.best { border: 2px solid var(--berry); }
+.sb-price .amount { font-size: 38px; font-weight: 800; margin: 6px 0 2px; color: var(--text); }
+.sb-price .amount small { font-size: 16px; color: var(--muted); font-weight: 600; }
+.sb-faq details { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 20px; margin-bottom: 10px; }
+.sb-faq summary { font-weight: 800; cursor: pointer; }
+.sb-faq p { color: var(--muted); margin: 10px 0 0; }
+.sb-cta { text-align: center; }
+.sb-cta .sb-buttons { justify-content: center; }
+.sb-foot { padding: 40px 0 60px; border-top: 1px solid var(--line); margin-top: 40px; font-size: 15px; color: var(--muted); }
+.sb-foot a { margin-right: 16px; }
+.sb-foot-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--text); font-size: 18px; }
+.sb-foot-brand img { width: 28px; height: 28px; border-radius: 8px; }
+.sb-foot-brand span { font-weight: 600; color: var(--muted); font-size: 15px; }
+.sb-foot .disclaimer { font-size: 14px; }
+/* The research page body (shared generator) inside the Shiftbloom layout. */
+main.research { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+main.research .chart { max-width: 100%; height: auto; }

@@ -47,7 +47,7 @@ import com.burnoutguard.core.NurseFinding
 import com.burnoutguard.core.NurseFindings
 import kotlin.math.roundToInt
 
-// Nurse Burnout Guard: "Good news" and "Hard truths" from nurse-findings.json. Each card has a
+// Shiftbloom: "Good news" and "Hard truths" from nurse-findings.json. Each card has a
 // big number, a plain headline, the detail, an optional small comparison and its source.
 
 @Composable

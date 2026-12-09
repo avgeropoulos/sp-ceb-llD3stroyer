@@ -3,7 +3,7 @@ package com.burnoutguard.core
 import kotlin.math.abs
 
 /*
- * Your month (docs/NURSE-MONTH.md part 1), Nurse Burnout Guard only. A recap of the
+ * Your month (docs/NURSE-MONTH.md part 1), Shiftbloom only. A recap of the
  * calendar month so far, from data already on the phone. The same rules and wording as
  * Sources/BurnoutGuardCore/MonthRecap.swift; MonthRecapTest mirrors MonthRecapTests.swift.
  */

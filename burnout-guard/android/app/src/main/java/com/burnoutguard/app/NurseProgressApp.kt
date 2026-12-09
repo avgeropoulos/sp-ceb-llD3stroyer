@@ -7,7 +7,7 @@ import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.NurseProgress
 
 /*
- * Nurse Burnout Guard's care points (docs/NURSE-PROGRESS.md): what the app adds around :core's
+ * Shiftbloom's care points (docs/NURSE-PROGRESS.md): what the app adds around :core's
  * NurseProgress.
  */
 

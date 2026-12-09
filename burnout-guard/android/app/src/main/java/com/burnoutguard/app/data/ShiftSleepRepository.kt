@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
- * Nurse Burnout Guard's shift sleep planner (docs/NURSE-HOOK.md, part 3): the last inputs
+ * Shiftbloom's shift sleep planner (docs/NURSE-HOOK.md, part 3): the last inputs
  * and the two reminder switches, as one JSON value in its own DataStore file on this
  * phone. Left out of backups like everything else, written into the export and removed
  * by "Delete everything". Nothing is sent anywhere.

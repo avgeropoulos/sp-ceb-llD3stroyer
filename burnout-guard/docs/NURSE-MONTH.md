@@ -1,4 +1,4 @@
-# Nurse Burnout Guard: Your month, and the Next shift widget
+# Shiftbloom: Your month, and the Next shift widget
 
 Nurse app only, for subscribers. The wording rules of PRODUCT-v2/v3 apply: no em dashes,
 no diagnosis and no promises. Nothing leaves the phone.

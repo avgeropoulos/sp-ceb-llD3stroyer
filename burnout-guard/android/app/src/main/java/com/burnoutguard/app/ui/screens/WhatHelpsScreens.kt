@@ -69,7 +69,7 @@ import com.burnoutguard.core.WhatHelpsItem
 import java.time.ZonedDateTime
 
 /*
- * "What helps" (docs/NURSE-MAP.md §10), Nurse Burnout Guard only: the ways to lower
+ * "What helps" (docs/NURSE-MAP.md §10), Shiftbloom only: the ways to lower
  * burnout that the evidence backs, ranked for this nurse in points on the up axis of the
  * map, each with its evidence, a plain reason and something to do about it. Reached from
  * a card on Today, a button under the level card and the Library. The numbers are in

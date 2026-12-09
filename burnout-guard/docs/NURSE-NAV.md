@@ -1,4 +1,4 @@
-# Nurse Burnout Guard: layout, sections and a map you can read at a glance
+# Shiftbloom: layout, sections and a map you can read at a glance
 
 Nurse app only (`Edition.NURSE`). The general app does not change, and its screenshots
 must stay byte-identical. Wording rules of PRODUCT-v2/v3 and NURSE-MAP apply: no em

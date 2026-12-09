@@ -1,7 +1,7 @@
 package com.burnoutguard.core
 
 /**
- * "Good news" and "hard truths" for Nurse Burnout Guard, bundled as nurse-findings.json.
+ * "Good news" and "hard truths" for Shiftbloom, bundled as nurse-findings.json.
  * A copy of evidence/nurse-map/findings.json, built by tools/nurse_findings.py from the same
  * model and studies as the burnout map; edit that script, not the copy.
  */

@@ -60,7 +60,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Nurse Burnout Guard's tabs, headers, Today, My plan and the "Where you are" card (docs/NURSE-NAV.md). */
+/** Shiftbloom's tabs, headers, Today, My plan and the "Where you are" card (docs/NURSE-NAV.md). */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "en-rUS-w360dp-h640dp-xhdpi")

@@ -69,7 +69,7 @@ import com.burnoutguard.core.NurseTools
 import kotlinx.coroutines.delay
 
 /*
- * Nurse Burnout Guard's "After a hard shift" (docs/NURSE-TOOLS.md part 3): a calm, five-step
+ * Shiftbloom's "After a hard shift" (docs/NURSE-TOOLS.md part 3): a calm, five-step
  * screen for after a code, a patient's death, violence, or any shift that stays with you.
  * Free for everyone: it never checks for a subscription.
  */

@@ -1,4 +1,4 @@
-# Nurse Burnout Guard: why it's worth paying for
+# Shiftbloom: why it's worth paying for
 
 Nurse app only (`Edition.NURSE`). Three parts:
 1. A free **burnout snapshot** before the paywall. In two minutes a nurse sees where they

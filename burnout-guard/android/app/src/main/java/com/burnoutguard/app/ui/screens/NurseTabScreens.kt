@@ -72,7 +72,7 @@ import com.burnoutguard.core.WhatIfKind
 import java.time.ZonedDateTime
 
 /*
- * Nurse Burnout Guard's Sleep, Insights and Learn tabs (docs/NURSE-NAV.md §4 and §5). Each
+ * Shiftbloom's Sleep, Insights and Learn tabs (docs/NURSE-NAV.md §4 and §5). Each
  * is an existing screen's content under its section's header.
  */
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws both editions' app icons from one set of shapes.
 
-Burnout Guard: a cream shield on a teal gradient. Nurse Burnout Guard: a cream heart on
+Burnout Guard: a cream shield on a teal gradient. Shiftbloom: a cream heart on
 a berry-to-apricot gradient (the nurse palette in docs/PRODUCT-nurse.md). Both carry the
 same line: a short heartbeat that settles into a slow, even wave, "from stressed to
 calm". Never a red cross (a protected emblem).
@@ -182,7 +182,7 @@ def android_monochrome(e):
 FEATURE = {
     "general": ("Burnout Guard", ["A one-minute morning check-in", "for people with demanding jobs"],
                 "Inter", "700", "500"),
-    "nurse": ("Nurse Burnout Guard", ["A one-minute check-in made for", "nurses, built around any shift"],
+    "nurse": ("Shiftbloom", ["Burnout care for nurses,", "built around every shift"],
               "Nunito", "800", "600"),
 }
 

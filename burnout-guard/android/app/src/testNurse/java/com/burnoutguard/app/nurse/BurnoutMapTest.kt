@@ -67,7 +67,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 
-/** The burnout map in Nurse Burnout Guard (docs/NURSE-MAP.md): questions, map, plan, player and storage. */
+/** The burnout map in Shiftbloom (docs/NURSE-MAP.md): questions, map, plan, player and storage. */
 @RunWith(AndroidJUnit4::class)
 class BurnoutMapTest {
     @get:Rule

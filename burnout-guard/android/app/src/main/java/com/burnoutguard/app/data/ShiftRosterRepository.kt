@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
- * Nurse Burnout Guard's "My shifts" (docs/NURSE-SHIFTS.md part 1): the roster, keyed by
+ * Shiftbloom's "My shifts" (docs/NURSE-SHIFTS.md part 1): the roster, keyed by
  * calendar date, and the "Remind me before each shift" switch, as one JSON value in its own
  * DataStore file on this phone. Like everything else it is left out of backups
  * (res/xml/data_extraction_rules.xml), written into the export and removed by Delete.

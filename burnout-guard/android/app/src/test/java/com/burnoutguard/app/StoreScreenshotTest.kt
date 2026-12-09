@@ -143,7 +143,7 @@ open class StoreScreenshotTest {
     /** The app's bottom tab bar, as on the phone, so the pictures look like the real thing. */
     @Composable
     private fun WithTabBar(selected: Int, content: @Composable () -> Unit) {
-        // Nurse Burnout Guard's own five colour-coded tabs (docs/NURSE-NAV.md).
+        // Shiftbloom's own five colour-coded tabs (docs/NURSE-NAV.md).
         if (AppEdition.isNurse) {
             Scaffold(
                 containerColor = Burnout.colors.background,
@@ -253,7 +253,7 @@ open class StoreScreenshotTest {
     }
 }
 
-/** Mid-morning: the hour the Today screenshots are drawn at (Nurse Burnout Guard's header art follows the hour). */
+/** Mid-morning: the hour the Today screenshots are drawn at (Shiftbloom's header art follows the hour). */
 const val STORE_SCREENSHOT_HOUR = 10
 
 /** What the store screenshots show. Each app has its own. */
@@ -333,7 +333,7 @@ object StoreSampleData : StoreSamples {
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 open class WidgetPreviewScreenshotTest {
-    /** "widget-preview" for Burnout Guard; Nurse Burnout Guard's test uses "widget-preview-nurse". */
+    /** "widget-preview" for Burnout Guard; Shiftbloom's test uses "widget-preview-nurse". */
     protected open val fileName: String = "widget-preview"
 
     private fun shoot(variant: String, night: Boolean) {

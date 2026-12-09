@@ -13,7 +13,7 @@ import com.burnoutguard.core.ShiftSleepItemId
 import java.time.ZonedDateTime
 
 /*
- * Nurse Burnout Guard's "My shifts" (docs/NURSE-SHIFTS.md part 1): the moments the app works
+ * Shiftbloom's "My shifts" (docs/NURSE-SHIFTS.md part 1): the moments the app works
  * out from the roster on this phone's clock.
  */
 

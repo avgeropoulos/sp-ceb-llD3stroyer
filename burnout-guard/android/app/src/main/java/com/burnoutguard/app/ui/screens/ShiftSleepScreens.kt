@@ -76,7 +76,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /*
- * The shift sleep planner (docs/NURSE-HOOK.md, part 3), Nurse Burnout Guard only: one
+ * The shift sleep planner (docs/NURSE-HOOK.md, part 3), Shiftbloom only: one
  * shift in, the hours around it out, from published sleep research, with two optional
  * reminders. The engine is in :core (ShiftSleepPlanner.kt).
  */

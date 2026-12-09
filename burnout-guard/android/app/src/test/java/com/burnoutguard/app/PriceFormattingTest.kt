@@ -18,7 +18,7 @@ class PriceFormattingTest {
 
     @Test
     fun yearlySavingsFromPlayPricesInMicros() {
-        // Nurse Burnout Guard: $6.99 a month, $59.99 a year. 100 * (1 - 59.99 / 83.88) = 28.48.
+        // Shiftbloom: $6.99 a month, $59.99 a year. 100 * (1 - 59.99 / 83.88) = 28.48.
         assertEquals(28, yearlySavingsPercent(monthlyMicros = 6_990_000L, yearlyMicros = 59_990_000L))
         // Burnout Guard's prices: $9.99 and $99. 100 * (1 - 99 / 119.88) = 17.42.
         assertEquals(17, yearlySavingsPercent(monthlyMicros = 9_990_000L, yearlyMicros = 99_000_000L))

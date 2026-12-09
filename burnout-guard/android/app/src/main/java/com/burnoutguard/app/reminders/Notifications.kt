@@ -21,11 +21,11 @@ object Notifications {
     const val OPEN_TRENDS = "trends"
     /** The home-screen widget's "Check in" button. */
     const val OPEN_CHECK_IN = "checkin"
-    /** Nurse Burnout Guard's Next shift widget: open the Sleep tab. */
+    /** Shiftbloom's Next shift widget: open the Sleep tab. */
     const val OPEN_SLEEP = "sleep"
-    /** Nurse Burnout Guard's licence and certification reminders: open the Learn tab. */
+    /** Shiftbloom's licence and certification reminders: open the Learn tab. */
     const val OPEN_LEARN = "learn"
-    /** Nurse Burnout Guard's evening reminder: open the Three good things entry. */
+    /** Shiftbloom's evening reminder: open the Three good things entry. */
     const val OPEN_GOOD_THINGS = "goodthings"
     /** A test-build notification: open the app and start downloading the new build. */
     const val OPEN_TEST_UPDATE = "testupdate"

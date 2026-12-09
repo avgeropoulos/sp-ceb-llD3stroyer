@@ -53,7 +53,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 
-/** "What helps" (docs/NURSE-MAP.md §10) and the plain-language charts (§11) in Nurse Burnout Guard. */
+/** "What helps" (docs/NURSE-MAP.md §10) and the plain-language charts (§11) in Shiftbloom. */
 @RunWith(AndroidJUnit4::class)
 class WhatHelpsTest {
     @get:Rule

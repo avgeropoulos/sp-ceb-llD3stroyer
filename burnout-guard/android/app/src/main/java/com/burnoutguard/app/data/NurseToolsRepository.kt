@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
- * Nurse Burnout Guard's nurse tools (docs/NURSE-TOOLS.md): pay settings, licences and
+ * Shiftbloom's nurse tools (docs/NURSE-TOOLS.md): pay settings, licences and
  * certifications, CE entries and the private "After a hard shift" entries, as one JSON value
  * in its own DataStore file on this phone. Like everything else it is left out of backups
  * (res/xml/data_extraction_rules.xml), written into the export and removed by Delete.

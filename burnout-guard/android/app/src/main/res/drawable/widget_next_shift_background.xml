@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nurse Burnout Guard's Next shift widget: the Sleep tint, light and dark. -->
+<!-- Shiftbloom's Next shift widget: the Sleep tint, light and dark. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/widget_sleep_tint" />
     <corners android:radius="18dp" />

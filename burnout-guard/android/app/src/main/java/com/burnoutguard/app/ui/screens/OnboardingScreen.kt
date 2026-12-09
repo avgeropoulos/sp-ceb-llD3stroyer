@@ -81,7 +81,7 @@ fun OnboardingScreen(onFinish: (wantsReminder: Boolean, allowed: Boolean, hour: 
                     stringResource(R.string.app_name),
                     illustration = Illustration.WELCOME,
                 ) {
-                    // Nurse Burnout Guard has its own welcome; the title is each app's own name.
+                    // Shiftbloom has its own welcome; the title is each app's own name.
                     val nurse = AppEdition.isNurse
                     Text(
                         stringResource(if (nurse) R.string.onboarding_welcome_line1_nurse else R.string.onboarding_welcome_line1),
@@ -179,7 +179,7 @@ private fun IconLine(icon: Int, text: String) {
 private fun OnboardingPage(
     icon: Int,
     title: String,
-    /** Nurse Burnout Guard's art in place of the icon (not at large text sizes, where the icon stays). */
+    /** Shiftbloom's art in place of the icon (not at large text sizes, where the icon stays). */
     illustration: Illustration? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {

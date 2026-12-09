@@ -6,7 +6,7 @@ import com.burnoutguard.core.ShiftType
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Which header art Today shows in Nurse Burnout Guard. */
+/** Which header art Today shows in Shiftbloom. */
 class NurseIllustrationTest {
     @Test
     fun nightShiftArtAfterANightShiftAtAnyHour() {

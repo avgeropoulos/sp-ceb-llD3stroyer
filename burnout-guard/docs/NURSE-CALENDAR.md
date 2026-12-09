@@ -1,4 +1,4 @@
-# Nurse Burnout Guard: your calendar, and milestones
+# Shiftbloom: your calendar, and milestones
 
 This applies to the nurse app only, for subscribers. The wording rules of PRODUCT-v2/v3 apply:
 no em dashes. Nothing leaves the phone. Calendar event titles are read on the phone to
@@ -13,7 +13,7 @@ Many nurses already have their roster in their phone calendar, from hospital sch
 systems or scheduling apps. Add a row under the My shifts strip: "Import from your
 calendar".
 
-1. Ask for calendar read access, with the reason shown by the system: "Nurse Burnout Guard
+1. Ask for calendar read access, with the reason shown by the system: "Shiftbloom
    reads your calendar only to find your shifts. Nothing is sent anywhere." If access is
    refused, show "Calendar access is off. You can turn it on in Settings." with a button
    that opens the app's settings.

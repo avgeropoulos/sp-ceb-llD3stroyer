@@ -24,13 +24,13 @@ data class AppSettings(
     val reminderHour: Int = 7,
     val reminderMinute: Int = 30,
     val weeklyRecapEnabled: Boolean = false,
-    /** Nurse Burnout Guard: "Skip for now" was chosen on the snapshot intro (docs/NURSE-HOOK.md), so it is not offered again. */
+    /** Shiftbloom: "Skip for now" was chosen on the snapshot intro (docs/NURSE-HOOK.md), so it is not offered again. */
     val snapshotSkipped: Boolean = false,
 )
 
 class SettingsRepository(
     private val store: DataStore<Preferences>,
-    /** Used until the user picks a field: "Nursing" in Nurse Burnout Guard, "" (prefer not to say) otherwise. */
+    /** Used until the user picks a field: "Nursing" in Shiftbloom, "" (prefer not to say) otherwise. */
     private val defaultProfessionalField: String = "",
 ) {
     private object Keys {

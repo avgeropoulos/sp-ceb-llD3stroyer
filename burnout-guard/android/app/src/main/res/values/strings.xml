@@ -31,7 +31,7 @@
     <!-- Onboarding -->
     <string name="onboarding_welcome_line1">A one-minute morning check-in for people with demanding jobs.</string>
     <string name="onboarding_welcome_line2">Five quick questions each morning. Over time, the app notices patterns in your own answers and offers one gentle nudge a day.</string>
-    <!-- Nurse Burnout Guard (docs/PRODUCT-nurse.md). -->
+    <!-- Shiftbloom (docs/PRODUCT-nurse.md). -->
     <string name="onboarding_welcome_line1_nurse">A one-minute check-in for nurses, made to fit around any shift.</string>
     <string name="onboarding_welcome_line2_nurse">A few quick questions each day, whenever you wake up. Over time, the app notices patterns in your own answers and offers one gentle nudge a day.</string>
     <string name="onboarding_privacy_title">Private by design</string>
@@ -74,7 +74,7 @@
     <string name="nudge_remind_lunch">Remind me at 12:30</string>
     <string name="nudge_lunch_set">Reminder set for 12:30.</string>
     <string name="nudge_lunch_failed">Couldn\'t set a reminder. It may be past 12:30, or notifications are turned off.</string>
-    <!-- Nurse Burnout Guard: a break reminder a few hours from now. %1$s is a time such as 3:45 PM. -->
+    <!-- Shiftbloom: a break reminder a few hours from now. %1$s is a time such as 3:45 PM. -->
     <string name="nudge_remind_break">Remind me in 4 hours</string>
     <string name="nudge_break_set">Reminder set for %1$s.</string>
     <string name="nudge_break_failed">Couldn\'t set a reminder. Notifications may be turned off.</string>
@@ -112,7 +112,7 @@
     <string name="checkin_lunch_helper">Optional. It helps the What if tool learn from your own days.</string>
     <string name="checkin_no">No</string>
     <string name="checkin_didnt_work">Didn\'t work yesterday</string>
-    <!-- Nurse Burnout Guard: step 5 of 6. -->
+    <!-- Shiftbloom: step 5 of 6. -->
     <string name="checkin_shift_title">Yesterday\'s shift</string>
     <string name="checkin_shift_question">Did you work a shift yesterday?</string>
     <string name="checkin_shift_off">Day off</string>
@@ -135,7 +135,7 @@
     <string name="breathing_end_early">End early</string>
     <string name="breathing_progress">Breath %1$d of %2$d</string>
 
-    <!-- Unwind: three light games on Today (Nurse Burnout Guard only, docs/PRODUCT-nurse.md "Unwind"). -->
+    <!-- Unwind: three light games on Today (Shiftbloom only, docs/PRODUCT-nurse.md "Unwind"). -->
     <string name="unwind_title">Unwind for a minute</string>
     <string name="unwind_subtitle">Three light games for a short break. No scores to beat.</string>
     <string name="unwind_close">Close</string>
@@ -240,7 +240,7 @@
     <string name="week_review_downtime">Days with real downtime: %1$d of %2$d</string>
     <!-- PRODUCT-v3 wording, the same on iOS: always "days answered". -->
     <string name="week_review_lunch" tools:ignore="PluralsCandidate">Lunch breaks: %1$d of %2$d days answered</string>
-    <!-- Nurse Burnout Guard. The same wording on iOS. -->
+    <!-- Shiftbloom. The same wording on iOS. -->
     <string name="week_review_shifts_nurse">Shifts worked: %1$d (nights: %2$d, 12 hours or more: %3$d)</string>
     <string name="week_review_stayed_late_nurse" tools:ignore="PluralsCandidate">Stayed late: %1$d of %2$d shifts</string>
     <string name="week_review_lunch_nurse" tools:ignore="PluralsCandidate">Meal breaks: %1$d of %2$d shifts answered</string>
@@ -386,7 +386,7 @@
     <string name="paywall_per_month">per month</string>
     <string name="paywall_two_months_free">About two months free</string>
     <string name="paywall_per_month_billed_yearly">%1$s a month, billed yearly</string>
-    <!-- Nurse Burnout Guard's yearly note, worked out from the store prices (docs/PRODUCT-nurse.md). -->
+    <!-- Shiftbloom's yearly note, worked out from the store prices (docs/PRODUCT-nurse.md). -->
     <string name="paywall_save_percent_nurse">Save %1$d%%</string>
     <string name="paywall_start_trial">Start 7-day free trial</string>
     <string name="paywall_subscribe">Subscribe</string>
@@ -501,7 +501,7 @@
     <string name="notification_trial_title">Your free trial ends in 2 days</string>
     <string name="notification_trial_body">You can keep going or cancel in your subscription settings.</string>
 
-    <!-- Nurse Burnout Guard: the burnout map (docs/NURSE-MAP.md). Shown only in the nurse app. -->
+    <!-- Shiftbloom: the burnout map (docs/NURSE-MAP.md). Shown only in the nurse app. -->
     <string name="map_card_title">Where am I on the burnout map?</string>
     <string name="map_card_body">Seven short questions about how you feel and a few about your work put you on a map, with a plan to match. About 2 minutes.</string>
     <string name="map_card_last">Last map: %1$s. Level %2$d: %3$s.</string>
@@ -658,7 +658,7 @@
     <string name="chart_6_title">Where hospital nurses stand</string>
     <string name="chart_6_takeaway">Hospital nurses reported burnout most often (%1$d%%), and nurses who are not patient-facing least often (%2$d%%).</string>
     <string name="chart_bars_alt">Bar chart. %1$s</string>
-    <!-- Nurse Burnout Guard: good news and hard truths (evidence/nurse-map/findings.json) -->
+    <!-- Shiftbloom: good news and hard truths (evidence/nurse-map/findings.json) -->
     <string name="findings_good">Good news</string>
     <string name="findings_hard">Hard truths</string>
     <string name="findings_bars_label">Share who felt burned out often, by %1$s</string>
@@ -805,7 +805,7 @@
     <string name="helps_library_title">What helps: ranked for you</string>
     <string name="helps_library_body">Ways to lower burnout that the evidence backs, ranked by how much they could help you.</string>
 
-    <!-- Nurse Burnout Guard: the free burnout snapshot (docs/NURSE-HOOK.md, part 1) -->
+    <!-- Shiftbloom: the free burnout snapshot (docs/NURSE-HOOK.md, part 1) -->
     <string name="snapshot_intro_title">See where you stand</string>
     <string name="snapshot_intro_body">Two minutes: a few questions about your work and how you\'ve been feeling. You\'ll see where your answers sit compared with nurses across the US, and where you could be in 12 weeks. Free, and it stays on your phone.</string>
     <string name="snapshot_intro_start">Start</string>
@@ -819,7 +819,7 @@
     <string name="snapshot_start_plan">Start my 12-week plan</string>
     <string name="snapshot_not_now">Not now</string>
 
-    <!-- Nurse Burnout Guard: the personal paywall (docs/NURSE-HOOK.md, part 2) -->
+    <!-- Shiftbloom: the personal paywall (docs/NURSE-HOOK.md, part 2) -->
     <string name="paywall_plan_ready">Your 12-week plan is ready</string>
     <string name="paywall_plan_summary">Level %1$d now. With your plan, about Level %2$d by %3$s.</string>
     <string name="paywall_plan_summary_same">Level %1$d now. With your plan, about %2$d of 100 by %3$s, down from %4$d.</string>
@@ -828,7 +828,7 @@
     <string name="paywall_benefit_plan">Your 12-week plan, with guided sessions that get stronger as you need them</string>
     <string name="paywall_benefit_shift_sleep">Shift sleep planner: when to sleep, nap and stop caffeine around every shift</string>
 
-    <!-- Nurse Burnout Guard: the shift sleep planner (docs/NURSE-HOOK.md, part 3) -->
+    <!-- Shiftbloom: the shift sleep planner (docs/NURSE-HOOK.md, part 3) -->
     <string name="sleep_card_title">Plan sleep around your next shift</string>
     <string name="sleep_card_body">When to stop caffeine, wind down and sleep.</string>
     <string name="sleep_title">Plan sleep around a shift</string>
@@ -871,7 +871,7 @@
     <string name="notification_shift_caffeine_body">Stopping now protects your sleep after this shift.</string>
     <string name="notification_shift_wind_down_title">Time to wind down</string>
     <string name="notification_shift_wind_down_body">Sleep is in 30 minutes. Dim the lights and put your phone away.</string>
-    <!-- Nurse Burnout Guard's tabs, headers and sections (docs/NURSE-NAV.md). -->
+    <!-- Shiftbloom's tabs, headers and sections (docs/NURSE-NAV.md). -->
     <string name="tab_my_plan">My plan</string>
     <string name="tab_sleep">Sleep</string>
     <string name="tab_insights">Insights</string>
@@ -931,7 +931,7 @@
     <string name="map_quadrant_light_feeling">Lighter load, feeling it</string>
     <string name="map_quadrant_heavy_feeling">Heavier load, feeling it</string>
     <string name="map_plot_key" formatted="false">Dashed line: the US median. Shaded strip: the top 25% of US nurses\' work load.</string>
-    <!-- Nurse Burnout Guard: My shifts on the Sleep tab (docs/NURSE-SHIFTS.md part 1). -->
+    <!-- Shiftbloom: My shifts on the Sleep tab (docs/NURSE-SHIFTS.md part 1). -->
     <string name="shifts_title">My shifts</string>
     <string name="shifts_empty">Add your next shifts to plan sleep around each one.</string>
     <string name="shifts_label_day">Day</string>
@@ -948,7 +948,7 @@
     <string name="shifts_day_off_cd">%1$s, Off</string>
     <string name="shifts_edit_day">Edit</string>
     <string name="shifts_today_cd">Today, %1$s</string>
-    <!-- Nurse Burnout Guard: Three good things on My plan (docs/NURSE-SHIFTS.md part 2). -->
+    <!-- Shiftbloom: Three good things on My plan (docs/NURSE-SHIFTS.md part 2). -->
     <string name="gt_title">Three good things</string>
     <string name="gt_line">Each evening, write down three things that went well today, and why. It takes about two minutes.</string>
     <string name="gt_write">Write tonight\'s three</string>
@@ -976,9 +976,9 @@
     <string name="gt_today_write">Write</string>
     <string name="notification_gt_title">Three good things</string>
     <string name="notification_gt_body">What went well today? Two minutes is enough.</string>
-    <!-- Nurse Burnout Guard: Your month at the top of Insights (docs/NURSE-MONTH.md part 1). The headline and rows come from :core (MonthRecap). -->
+    <!-- Shiftbloom: Your month at the top of Insights (docs/NURSE-MONTH.md part 1). The headline and rows come from :core (MonthRecap). -->
     <string name="month_title">Your month</string>
-    <!-- Nurse Burnout Guard: the Next shift home-screen widget (docs/NURSE-MONTH.md part 2). Declared only in the nurse app; its label, picker description and preview are in src/nurse. -->
+    <!-- Shiftbloom: the Next shift home-screen widget (docs/NURSE-MONTH.md part 2). Declared only in the nurse app; its label, picker description and preview are in src/nurse. -->
     <string name="widget_shift_title">Next shift</string>
     <!-- Kind, short weekday and start time, e.g. "Night, Tue 7:00 PM". -->
     <string name="widget_shift_when">%1$s, %2$s %3$s</string>
@@ -989,7 +989,7 @@
     <string name="widget_shift_add">Add your shifts</string>
     <string name="widget_shift_add_line">Plan sleep around every shift.</string>
     <string name="widget_shift_add_cd">%1$s. %2$s</string>
-    <!-- Nurse Burnout Guard: the nurse tools (docs/NURSE-TOOLS.md). Engine sentences (hours, overtime, the extra-shift lines, chips and reminder texts) come from :core (NurseTools). -->
+    <!-- Shiftbloom: the nurse tools (docs/NURSE-TOOLS.md). Engine sentences (hours, overtime, the extra-shift lines, chips and reminder texts) come from :core (NurseTools). -->
     <string name="pay_title">Hours and pay</string>
     <!-- The pay period, e.g. "Dec 6 to Dec 19". -->
     <string name="pay_period">%1$s to %2$s</string>
@@ -1094,12 +1094,12 @@
     <string name="hard_card_moment">Take a moment</string>
     <string name="paywall_benefit_pay">Hours, overtime and pay estimates from your shifts</string>
     <string name="paywall_benefit_credentials">Licence and certification reminders</string>
-    <!-- Nurse Burnout Guard: import shifts from your calendar, add them to your calendar, and milestones (docs/NURSE-CALENDAR.md). Milestone badges, lines and the "Next" text come from :core (Milestones). -->
+    <!-- Shiftbloom: import shifts from your calendar, add them to your calendar, and milestones (docs/NURSE-CALENDAR.md). Milestone badges, lines and the "Next" text come from :core (Milestones). -->
     <string name="cal_import_row">Import from your calendar</string>
     <string name="cal_import_line">One tap each time your roster changes.</string>
     <string name="cal_export_row">Add to your calendar</string>
     <string name="cal_import_title">Import from your calendar</string>
-    <string name="cal_permission_reason">Nurse Burnout Guard reads your calendar only to find your shifts. Nothing is sent anywhere.</string>
+    <string name="cal_permission_reason">Shiftbloom reads your calendar only to find your shifts. Nothing is sent anywhere.</string>
     <string name="cal_permission_allow">Allow calendar access</string>
     <string name="cal_permission_off">Calendar access is off. You can turn it on in Settings.</string>
     <string name="cal_open_settings">Open Settings</string>
@@ -1137,7 +1137,7 @@
     <!-- A badge for screen readers: the badge, then its line, e.g. "7 check-ins. A week of noticing how you are." -->
     <string name="milestones_badge_cd">%1$s. %2$s</string>
     <string name="milestones_new_cd">%1$s. Open Insights</string>
-    <!-- Nurse Burnout Guard: care points, streaks and your growing plant (docs/NURSE-PROGRESS.md). The level names, the bar line, streak and shield counts, toasts, goal moment and level-up lines, the shield row and the reminder title come from :core (NurseProgress). -->
+    <!-- Shiftbloom: care points, streaks and your growing plant (docs/NURSE-PROGRESS.md). The level names, the bar line, streak and shield counts, toasts, goal moment and level-up lines, the shield row and the reminder title come from :core (NurseProgress). -->
     <string name="progress_title">Your progress</string>
     <string name="progress_open">Open Your progress</string>
     <string name="progress_total">Total care points</string>

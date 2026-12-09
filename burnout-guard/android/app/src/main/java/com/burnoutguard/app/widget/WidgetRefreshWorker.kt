@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit
  * job for the next local time that schedules the following one when it runs,
  * and only while at least one widget is on the home screen.
  *
- * Nurse Burnout Guard's Next shift widget uses the same worker under its own name
+ * Shiftbloom's Next shift widget uses the same worker under its own name
  * ([NEXT_SHIFT_WORK_NAME]): it redraws when the next shift starts (so the one after it
  * moves up) and at least every 6 hours.
  */

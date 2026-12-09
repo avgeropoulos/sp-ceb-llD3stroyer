@@ -37,7 +37,7 @@ fun illustrationsShown(nurse: Boolean = AppEdition.isNurse): Boolean =
 
 /**
  * A decorative banner the width of its container, at most [maxHeight] tall. Shown
- * only in Nurse Burnout Guard, hidden from screen readers, and left out at large
+ * only in Shiftbloom, hidden from screen readers, and left out at large
  * text sizes so it never pushes the screen's content away.
  */
 @Composable

@@ -72,7 +72,7 @@ import com.burnoutguard.core.GoodThingsRecord
 import com.burnoutguard.core.ThreeGoodThings
 
 /*
- * Nurse Burnout Guard's "Three good things" (docs/NURSE-SHIFTS.md part 2): a card on My plan,
+ * Shiftbloom's "Three good things" (docs/NURSE-SHIFTS.md part 2): a card on My plan,
  * the evening entry sheet and the row on Today. The rules are in :core (ThreeGoodThings.kt).
  */
 

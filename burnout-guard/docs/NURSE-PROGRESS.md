@@ -1,4 +1,4 @@
-# Nurse Burnout Guard: care points, streaks and your growing plant
+# Shiftbloom: care points, streaks and your growing plant
 
 This is for the nurse app only, for subscribers. The free snapshot and "After a hard shift"
 earn nothing until the user subscribes, but stay free.

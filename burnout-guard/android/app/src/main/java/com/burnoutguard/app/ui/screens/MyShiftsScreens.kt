@@ -84,7 +84,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /*
- * Nurse Burnout Guard's "My shifts" (docs/NURSE-SHIFTS.md part 1), at the top of the Sleep
+ * Shiftbloom's "My shifts" (docs/NURSE-SHIFTS.md part 1), at the top of the Sleep
  * tab: the next 14 days, the next shift's sleep plan in one line, heads-ups about long runs
  * of nights and short gaps, and reminders before every shift. The engine is in :core
  * (ShiftSchedule.kt).

@@ -26,7 +26,7 @@ import java.util.Date
 import java.util.TimeZone
 
 /*
- * Nurse Burnout Guard's calendar import and export (docs/NURSE-CALENDAR.md parts 1 and 2). The
+ * Shiftbloom's calendar import and export (docs/NURSE-CALENDAR.md parts 1 and 2). The
  * READ_CALENDAR permission is declared only in the nurse app's manifest (src/nurse), and only
  * the nurse app shows the rows that use this. Event titles are read for the preview and never
  * stored.

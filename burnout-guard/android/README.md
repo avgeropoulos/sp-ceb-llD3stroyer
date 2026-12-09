@@ -13,11 +13,11 @@ does not diagnose, treat, cure, or prevent any medical condition.
 This folder builds two separate apps (Android "product flavors", dimension
 `edition`). Everything is shared except what `docs/PRODUCT-nurse.md` lists.
 
-| | Burnout Guard | Nurse Burnout Guard |
+| | Burnout Guard | Shiftbloom |
 | --- | --- | --- |
 | Flavor | `general` | `nurse` |
 | Application id (Play package name) | `com.burnoutguard.app` | `com.burnoutguard.nurse` |
-| Name on screen | Burnout Guard | Nurse Burnout Guard |
+| Name on screen | Burnout Guard | Shiftbloom |
 | Launcher icon | cream shield with a heartbeat-to-calm line, teal gradient | cream heart with the same line, berry-to-apricot gradient (both from `tools/make_icons.py`) |
 | Check-in | five steps | six steps (adds "Yesterday's shift") |
 | Content file | `content.json` | `content-nurse.json`, and its own update address |
@@ -40,7 +40,7 @@ suffix.
 
 - **Morning check-in.** Five short screens: sleep, energy, mood, everyday body
   signals, and "Yesterday's recovery" (real downtime, plus an optional question
-  about a real lunch break). Nurse Burnout Guard has six: the same first four,
+  about a real lunch break). Shiftbloom has six: the same first four,
   then "Yesterday's shift" (day off, day, evening or night shift; if a shift was
   worked, optional questions on its length, a real meal break and staying late),
   then "Yesterday's recovery" with only the downtime question.
@@ -61,13 +61,13 @@ suffix.
   12:30 lunch reminder, an optional "Sunday week in review" at 18:00, and a
   reminder 5 days into a free trial.
 - **Subscription.** $9.99 a month or $99 a year through Google Play, each with a
-  7-day free trial (Nurse Burnout Guard: $6.99 a month or $59.99 a year). The
+  7-day free trial (Shiftbloom: $6.99 a month or $59.99 a year). The
   very first check-in is free; after that the paywall shows until the user
   subscribes. Under the yearly plan, Burnout Guard says "About two months
-  free"; Nurse Burnout Guard says "Save {p}%", worked out from the two Google
+  free"; Shiftbloom says "Save {p}%", worked out from the two Google
   Play prices (in micros, rounded half away from zero; 28% at US prices, and
   28% before the prices load).
-- **Unwind (Nurse Burnout Guard only).** A card on Today, "Unwind for a
+- **Unwind (Shiftbloom only).** A card on Today, "Unwind for a
   minute", opens three light full-screen games: Bubble pop (a 60-second round),
   Calm match (six pairs) and Breathing garden (six slow held breaths; finishing
   it is noted in the breathing log, like the breathing exercise). No scores are
@@ -95,7 +95,7 @@ suffix.
   "N mornings in a row". It never shows scores, moods or nudges. It redraws when
   a check-in is saved, after "Delete all my data", and just after midnight.
   The code is in `app/src/main/java/com/burnoutguard/app/widget/` (Jetpack Glance).
-- **Next shift widget (Nurse Burnout Guard only, docs/NURSE-MONTH.md part 2).**
+- **Next shift widget (Shiftbloom only, docs/NURSE-MONTH.md part 2).**
   A 2x2 widget on the Sleep tint: "Next shift", then "Night, Tue 7:00 PM", "Sleep
   8:00 AM to 3:00 PM" and "Last caffeine 2:00 AM" for the next scheduled shift
   in My shifts (the planner's times with its commute), or "Add your shifts" with
@@ -105,7 +105,7 @@ suffix.
   (`WidgetRefreshWorker`, work name `widget-next-shift`). Only
   `app/src/nurse/AndroidManifest.xml` declares it, so Burnout Guard never offers
   it; the nurse app keeps the check-in widget as well.
-- **Your month (Nurse Burnout Guard only, docs/NURSE-MONTH.md part 1).** A card
+- **Your month (Shiftbloom only, docs/NURSE-MONTH.md part 1).** A card
   at the top of Insights, above Trends | Outlook: the month so far against last
   month, from `MonthRecap` in `:core` (the same rules and tests as the iOS app).
 - **Send feedback.** Settings > About > "Send feedback" opens the phone's email
@@ -121,7 +121,7 @@ suffix.
   `3-what-if-lunch.png`, `4-trends.png`, `5-library.png`, `6-week-review.png`.
   They are drawn by `StoreScreenshotTest` every time the app tests run, so they
   follow the current screens. Upload them as phone screenshots on the main
-  store listing in Play Console. Nurse Burnout Guard's are in
+  store listing in Play Console. Shiftbloom's are in
   `store/screenshots/nurse/` (nurse sample data with shift answers, for the
   layout in docs/NURSE-NAV.md): `1-today.png`, `2-my-plan.png`, `3-sleep.png`,
   `4-insights.png`, `5-learn.png`, `6-burnout-map.png`,
@@ -144,7 +144,7 @@ suffix.
   `./gradlew :app:bundleGeneralRelease :app:bundleNurseRelease` signs
   `app/build/outputs/bundle/generalRelease/app-general-release.aab` (Burnout
   Guard) and `app/build/outputs/bundle/nurseRelease/app-nurse-release.aab`
-  (Nurse Burnout Guard) with your upload key. Without them the release bundles
+  (Shiftbloom) with your upload key. Without them the release bundles
   are built unsigned, as before. Both apps use the same four variables; Google
   Play accepts the same upload key for more than one app. Test builds keep
   using the committed test key.
@@ -157,7 +157,7 @@ GitHub release (in the repository's Releases list):
 - Burnout Guard: release "burnout-guard-android-test",
   https://github.com/avgeropoulos/sp-ceb-llD3stroyer/releases/tag/burnout-guard-android-test
   (install `BurnoutGuard-test.apk`).
-- Nurse Burnout Guard: release "nurse-burnout-guard-android-test",
+- Shiftbloom: release "nurse-burnout-guard-android-test",
   https://github.com/avgeropoulos/sp-ceb-llD3stroyer/releases/tag/nurse-burnout-guard-android-test
   (install `NurseBurnoutGuard-test.apk`).
 
@@ -186,7 +186,7 @@ updates through Google Play, as Google requires.
    subscriptions).
 4. Pick which app to build: open **View > Tool Windows > Build Variants** and,
    for the `:app` module, choose **generalDebug** (Burnout Guard) or
-   **nurseDebug** (Nurse Burnout Guard). The `release` variants are for Google
+   **nurseDebug** (Shiftbloom). The `release` variants are for Google
    Play.
 5. Choose the **app** configuration at the top and press the green Run button.
 
@@ -222,12 +222,12 @@ instead of "Start 7-day free trial".
 The package name is `com.burnoutguard.app`. If you register a different one,
 change `applicationId` of the `general` flavor in `app/build.gradle.kts`.
 
-### The second app: Nurse Burnout Guard
+### The second app: Shiftbloom
 
-Nurse Burnout Guard is a separate app in Play Console with its own listing,
+Shiftbloom is a separate app in Play Console with its own listing,
 reviews and subscribers. Set it up the same way:
 
-1. **Create app** in Play Console. Name "Nurse Burnout Guard", package name
+1. **Create app** in Play Console. Name "Shiftbloom", package name
    `com.burnoutguard.nurse` (it is fixed once the first bundle is uploaded;
    if you need another, change `applicationId` of the `nurse` flavor).
 2. Upload `app-nurse-release.aab` (from `./gradlew :app:bundleNurseRelease`)
@@ -241,7 +241,7 @@ reviews and subscribers. Set it up the same way:
 4. **Store listing:** use `store/screenshots/nurse/`, and put this sentence in
    the full description:
 
-   > Nurse Burnout Guard is not a medical device and does not diagnose, treat, cure, or prevent any medical condition.
+   > Shiftbloom is not a medical device and does not diagnose, treat, cure, or prevent any medical condition.
 
 5. **Health apps declaration, Data safety, content rating, target audience,
    privacy policy:** the same answers as Burnout Guard (steps 3 to 5 below).
@@ -334,7 +334,7 @@ From this `android` folder:
 `testGeneralDebugUnitTest` runs every app test in `app/src/test` and
 `app/src/testGeneral` with Burnout Guard. `testNurseDebugUnitTest` runs only the
 nurse tests in `app/src/testNurse` (package `com.burnoutguard.app.nurse`), with
-Nurse Burnout Guard: the build limits it to that package because the shared tests
+Shiftbloom: the build limits it to that package because the shared tests
 check Burnout Guard's wording.
 
 Or in Android Studio, right-click `app/src/test` and choose **Run Tests**.
@@ -372,8 +372,8 @@ To check everything the way it was checked before handover:
 | `app/src/main/java/com/burnoutguard/app/updates/` | Google Play in-app updates, with the content file's version info as a fallback. |
 | `app/src/main/java/com/burnoutguard/app/ui/` | The screens (Jetpack Compose). |
 | `app/src/main/java/com/burnoutguard/app/widget/` | The home-screen widget (Jetpack Glance) and its after-midnight redraw. |
-| `store/screenshots/` | Google Play phone screenshots, drawn by `StoreScreenshotTest`; `nurse/` holds Nurse Burnout Guard's. |
-| `app/src/nurse/` | What only Nurse Burnout Guard has: its name strings, launcher icon colours, widget preview, and the Next shift widget (manifest entry, widget info and picker preview). |
+| `store/screenshots/` | Google Play phone screenshots, drawn by `StoreScreenshotTest`; `nurse/` holds Shiftbloom's. |
+| `app/src/nurse/` | What only Shiftbloom has: its name strings, launcher icon colours, widget preview, and the Next shift widget (manifest entry, widget info and picker preview). |
 | `app/src/testNurse/`, `app/src/testGeneral/` | Tests that run only with one app. |
 | `app/src/main/res/values/strings.xml` | Every piece of text shown in the app. |
 | `app/schemas/` | Database schema history (version 1, and version 2 with the optional shift answers). Keep these files; they are needed for future updates and the migration test. |

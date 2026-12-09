@@ -156,7 +156,7 @@ class AppViewModel(
         .catch { emit(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** Nurse Burnout Guard's burnout map: the profile and recent results. Empty in Burnout Guard. */
+    /** Shiftbloom's burnout map: the profile and recent results. Empty in Burnout Guard. */
     val nurseMap: StateFlow<NurseMapRecord> = (if (AppEdition.isNurse) nurseMapRepository.record else flowOf(NurseMapRecord()))
         .catch { emit(NurseMapRecord()) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, NurseMapRecord())
@@ -166,14 +166,14 @@ class AppViewModel(
         .catch { emit(NurseMapRecord()) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** Nurse Burnout Guard's shift sleep planner: null until read, then what is saved (settings null if never used). */
+    /** Shiftbloom's shift sleep planner: null until read, then what is saved (settings null if never used). */
     val shiftSleep: StateFlow<SavedShiftSleep?> = (if (AppEdition.isNurse) shiftSleepRepository.settings else flowOf(null))
         .map { SavedShiftSleep(it) }
         .catch { emit(SavedShiftSleep(null)) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /**
-     * Nurse Burnout Guard's nurse tools (docs/NURSE-TOOLS.md): pay settings, credentials, CE and
+     * Shiftbloom's nurse tools (docs/NURSE-TOOLS.md): pay settings, credentials, CE and
      * hard-shift entries. Null until read; empty in Burnout Guard.
      */
     val nurseTools: StateFlow<NurseToolsRecord?> =
@@ -182,7 +182,7 @@ class AppViewModel(
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /**
-     * Nurse Burnout Guard's "My shifts": null until read, then the roster from the previous pay
+     * Shiftbloom's "My shifts": null until read, then the roster from the previous pay
      * period on (for Hours and pay; yesterday at least, for the check-in; the strip shows today
      * on). Empty in Burnout Guard.
      */
@@ -203,7 +203,7 @@ class AppViewModel(
     val yesterdaysScheduledShift: StateFlow<ShiftType?> = combine(shiftRoster, today) { roster, day -> roster?.checkInShift(day) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** Nurse Burnout Guard's "Three good things": null until read. Empty in Burnout Guard. */
+    /** Shiftbloom's "Three good things": null until read. Empty in Burnout Guard. */
     val goodThings: StateFlow<GoodThingsRecord?> =
         (if (AppEdition.isNurse) goodThingsRepository.record else flowOf(GoodThingsRecord()))
             .catch { emit(GoodThingsRecord()) }
@@ -1028,7 +1028,7 @@ class AppViewModel(
     /** One reminder at 12:30 today. False if it's past 12:30 or notifications are off. */
     fun scheduleLunchReminder(): Boolean = container.reminderScheduler.scheduleLunchReminder()
 
-    /** Nurse Burnout Guard: one reminder 4 hours from now. Its time, or null if notifications are off. */
+    /** Shiftbloom: one reminder 4 hours from now. Its time, or null if notifications are off. */
     fun scheduleBreakReminder(): ZonedDateTime? = container.reminderScheduler.scheduleBreakReminder()
 
     companion object {

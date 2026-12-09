@@ -1,7 +1,7 @@
 package com.burnoutguard.core
 
 /*
- * Three good things (docs/NURSE-SHIFTS.md part 2), Nurse Burnout Guard only: a short evening
+ * Three good things (docs/NURSE-SHIFTS.md part 2), Shiftbloom only: a short evening
  * reflection. Entries are private text: they stay on the phone (left out of backups like the
  * check-ins), are written into the export and are removed by Delete.
  */

@@ -25,7 +25,7 @@ import org.junit.runner.RunWith
 /**
  * The nurse flavor sets Edition.current while the app starts (Robolectric starts
  * the real BurnoutGuardApplication, as Android does), so everything after that sees
- * Nurse Burnout Guard's content, update address and wording.
+ * Shiftbloom's content, update address and wording.
  */
 @RunWith(AndroidJUnit4::class)
 class NurseEditionStartupTest {
@@ -37,9 +37,9 @@ class NurseEditionStartupTest {
         assertEquals(Edition.NURSE, BuildConfig.EDITION)
         assertEquals(Edition.NURSE, Edition.current)
         assertEquals("com.burnoutguard.nurse", BuildConfig.APPLICATION_ID)
-        assertEquals("Nurse Burnout Guard", context.getString(R.string.app_name))
-        assertEquals("Nurse Burnout Guard", AppEdition.name)
-        assertEquals("Nurse Burnout Guard feedback", Feedback.SUBJECT)
+        assertEquals("Shiftbloom", context.getString(R.string.app_name))
+        assertEquals("Shiftbloom", AppEdition.name)
+        assertEquals("Shiftbloom feedback", Feedback.SUBJECT)
     }
 
     @Test

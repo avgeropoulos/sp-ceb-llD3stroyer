@@ -74,7 +74,7 @@ import java.time.ZonedDateTime
 import kotlin.math.roundToInt
 
 /*
- * Nurse Burnout Guard's "My plan" tab (docs/NURSE-NAV.md §3) and the "Where you are" card
+ * Shiftbloom's "My plan" tab (docs/NURSE-NAV.md §3) and the "Where you are" card
  * (§6): the map read at a glance as two meters and one sentence, then the plan.
  */
 

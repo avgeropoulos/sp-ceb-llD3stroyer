@@ -109,7 +109,7 @@ import kotlin.random.Random
 import kotlinx.coroutines.delay
 
 /*
- * "Unwind": three light games for a short break, on Today in Nurse Burnout Guard only
+ * "Unwind": three light games for a short break, on Today in Shiftbloom only
  * (docs/PRODUCT-nurse.md "Unwind"). The rules are in :core (Games.kt); these are the
  * screens. Nothing is saved except the breathing-log day when the garden is finished.
  * No scores to keep, no streaks, no leaderboards.
@@ -381,7 +381,7 @@ fun BubblePopScreen(
     clock: () -> Double = gameClockSeconds,
     reduceMotion: Boolean = rememberReduceMotion(),
     random: Random = Random.Default,
-    /** Each round played to the end (Nurse Burnout Guard's care points). */
+    /** Each round played to the end (Shiftbloom's care points). */
     onFinished: () -> Unit = {},
 ) {
     val colors = Burnout.colors
@@ -534,7 +534,7 @@ fun CalmMatchScreen(
     onClose: () -> Unit,
     newSeed: () -> Long = { Random.nextLong() },
     reduceMotion: Boolean = rememberReduceMotion(),
-    /** Each game played to the end (Nurse Burnout Guard's care points). */
+    /** Each game played to the end (Shiftbloom's care points). */
     onFinished: () -> Unit = {},
 ) {
     var game by remember { mutableStateOf(MatchGame(newSeed())) }

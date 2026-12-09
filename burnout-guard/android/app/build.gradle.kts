@@ -119,7 +119,7 @@ android {
                     // com.burnoutguard.app.nurse). Everything in src/test runs with the
                     // general app, whose wording those tests check.
                     it.filter.includeTestsMatching("com.burnoutguard.app.nurse.*")
-                    // Google Play screenshots for Nurse Burnout Guard, 1080 x 1920.
+                    // Google Play screenshots for Shiftbloom, 1080 x 1920.
                     it.systemProperty("storeScreenshotDir", File(store, "screenshots/nurse").absolutePath)
                 } else {
                     it.systemProperty(

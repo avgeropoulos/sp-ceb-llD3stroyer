@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nurse Burnout Guard only: merged into src/main's manifest for the nurse flavor. -->
+<!-- Shiftbloom only: merged into src/main's manifest for the nurse flavor. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- "Import from your calendar" on My shifts (docs/NURSE-CALENDAR.md part 1): read on the

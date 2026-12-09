@@ -15,25 +15,25 @@ enum class ReminderKind(val workName: String, val notificationId: Int) {
     LUNCH("lunch-break", 2),
     WEEKLY_RECAP("weekly-recap", 3),
     TRIAL_ENDING("trial-ending", 4),
-    /** Nurse Burnout Guard: "Remind me in 4 hours" on a break nudge. */
+    /** Shiftbloom: "Remind me in 4 hours" on a break nudge. */
     BREAK("break-reminder", 5),
-    /** Nurse Burnout Guard's shift sleep planner: "Last call for caffeine". */
+    /** Shiftbloom's shift sleep planner: "Last call for caffeine". */
     SHIFT_CAFFEINE("shift-sleep-caffeine", 6),
-    /** Nurse Burnout Guard's shift sleep planner: "Time to wind down". */
+    /** Shiftbloom's shift sleep planner: "Time to wind down". */
     SHIFT_WIND_DOWN("shift-sleep-wind-down", 7),
-    /** Nurse Burnout Guard's "Three good things": each evening at the chosen time. */
+    /** Shiftbloom's "Three good things": each evening at the chosen time. */
     GOOD_THINGS("three-good-things", 8),
-    /** Nurse Burnout Guard's "Streak reminder" (docs/NURSE-PROGRESS.md §6): 19:00, sent only when the streak is above 0 and today has no points. */
+    /** Shiftbloom's "Streak reminder" (docs/NURSE-PROGRESS.md §6): 19:00, sent only when the streak is above 0 and today has no points. */
     STREAK("streak-reminder", 9),
     /**
-     * Nurse Burnout Guard's "Remind me before each shift": one per scheduled shift, in fixed
+     * Shiftbloom's "Remind me before each shift": one per scheduled shift, in fixed
      * ranges ([ROSTER_SLOTS] each) so they never clash with the planner's two single reminders.
      * The work name and notification id add the shift's slot (its day + 1: 0 = yesterday).
      */
     ROSTER_CAFFEINE("my-shifts-caffeine", 100),
     ROSTER_WIND_DOWN("my-shifts-wind-down", 120),
     /**
-     * Nurse Burnout Guard's licence and certification reminders (docs/NURSE-TOOLS.md part 2):
+     * Shiftbloom's licence and certification reminders (docs/NURSE-TOOLS.md part 2):
      * 90, 30 and 7 days before each expiry, in their own fixed range of [CREDENTIAL_SLOTS] ids
      * (200 to 259). The slot is the credential's place by expiry times 3 plus the reminder's.
      */
@@ -107,7 +107,7 @@ class ReminderScheduler(
     }
 
     /**
-     * Nurse Burnout Guard: one reminder [ReminderTimes.BREAK_DELAY] from now, on the
+     * Shiftbloom: one reminder [ReminderTimes.BREAK_DELAY] from now, on the
      * same channel as the other reminders. A second tap replaces the first. Returns
      * when it will fire, or null (and schedules nothing) if notifications aren't allowed.
      */
@@ -120,7 +120,7 @@ class ReminderScheduler(
     }
 
     /**
-     * Nurse Burnout Guard's shift sleep planner: one reminder at [target]. It replaces any
+     * Shiftbloom's shift sleep planner: one reminder at [target]. It replaces any
      * earlier one of the same [kind] ([ReminderKind.SHIFT_CAFFEINE] or
      * [ReminderKind.SHIFT_WIND_DOWN]). Nothing is scheduled when [target] has passed or
      * notifications aren't allowed (any earlier one of the kind is cancelled then too).
@@ -143,7 +143,7 @@ class ReminderScheduler(
     fun cancelShiftReminder(kind: ReminderKind) = workManager.cancelUniqueWork(kind.workName)
 
     /**
-     * Nurse Burnout Guard's "Remind me before each shift": replaces every reminder set earlier
+     * Shiftbloom's "Remind me before each shift": replaces every reminder set earlier
      * by the switch with [reminders] (those whose time has passed are left out). Returns false,
      * and schedules nothing, when notifications aren't allowed.
      */
@@ -164,7 +164,7 @@ class ReminderScheduler(
     }
 
     /**
-     * Nurse Burnout Guard's licence and certification reminders: replaces every one set before
+     * Shiftbloom's licence and certification reminders: replaces every one set before
      * with [reminders] (those whose time has passed are left out). Returns false, and schedules
      * nothing, when notifications aren't allowed.
      */
@@ -186,7 +186,7 @@ class ReminderScheduler(
         for (slot in 0 until ReminderKind.CREDENTIAL_SLOTS) workManager.cancelUniqueWork(ReminderKind.CREDENTIAL.workName(slot))
     }
 
-    /** Nurse Burnout Guard's "Three good things": the next [hour]:[minute], then each evening. */
+    /** Shiftbloom's "Three good things": the next [hour]:[minute], then each evening. */
     fun scheduleGoodThingsReminder(hour: Int, minute: Int, policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
         val now = now()
         enqueue(ReminderKind.GOOD_THINGS, now, ReminderTimes.nextDaily(now, hour, minute), policy)
@@ -195,7 +195,7 @@ class ReminderScheduler(
     fun cancelGoodThingsReminder() = workManager.cancelUniqueWork(ReminderKind.GOOD_THINGS.workName)
 
     /**
-     * Nurse Burnout Guard's "Streak reminder": the next 19:00, then each evening. Whether it is
+     * Shiftbloom's "Streak reminder": the next 19:00, then each evening. Whether it is
      * sent is decided when it goes off (a streak above 0 and no points yet today).
      */
     fun scheduleStreakReminder(policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {

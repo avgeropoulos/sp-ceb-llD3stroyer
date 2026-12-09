@@ -142,7 +142,7 @@ class NurseCalendarTest {
         val request = shadowOf(compose.activity).lastRequestedPermission
         assertNotNull(request)
         assertEquals(listOf(Manifest.permission.READ_CALENDAR), request.requestedPermissions.toList())
-        compose.onNodeWithText("Nurse Burnout Guard reads your calendar only to find your shifts. Nothing is sent anywhere.").assertExists()
+        compose.onNodeWithText("Shiftbloom reads your calendar only to find your shifts. Nothing is sent anywhere.").assertExists()
         compose.runOnIdle {
             compose.activity.onRequestPermissionsResult(request.requestCode, request.requestedPermissions, intArrayOf(PackageManager.PERMISSION_DENIED))
         }
@@ -277,7 +277,7 @@ class NurseCalendarTest {
         assertEquals("${app.packageName}.shifts", uri.authority)
         assertEquals(uri, intent.clipData!!.getItemAt(0).uri)
         val text = java.io.File(app.cacheDir, "shared-shifts/my-shifts.ics").readText()
-        assertTrue(text.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Nurse Burnout Guard//My shifts//EN\r\n"))
+        assertTrue(text.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Shiftbloom//My shifts//EN\r\n"))
         // Only today on: tomorrow's night shift, in floating local time.
         assertTrue(text.contains("UID:2026-12-08-shift@nurseburnoutguard\r\n"))
         assertTrue(text.contains("DTSTART:20261208T190000\r\nDTEND:20261209T070000\r\nSUMMARY:Night shift\r\n"))

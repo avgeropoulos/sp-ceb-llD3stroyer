@@ -111,7 +111,7 @@ trends", "7-day outlook" and "Research-backed what-if estimates".
 
 ---
 
-# Nurse Burnout Guard
+# Shiftbloom
 
 A separate app in each store (its own listing, subscription and reviews), built from
 the same code. Graphics: `store/nurse-play-icon-512.png`,
@@ -122,7 +122,7 @@ the same code. Graphics: `store/nurse-play-icon-512.png`,
 ## Description (both stores)
 
 ```
-Nurse Burnout Guard is a one-minute check-in made for nurses, built to fit around any shift: days, evenings or nights.
+Shiftbloom is a one-minute check-in made for nurses, built to fit around any shift: days, evenings or nights.
 
 Start with a free burnout snapshot. In about two minutes, see where your answers sit compared with nurses across the US, what is weighing on you most, and where you could be in 12 weeks with a plan.
 
@@ -148,7 +148,7 @@ WHAT YOU GET
 • Your burnout map: see where your answers sit, built from a national survey of US nurses and published studies of staffing, shift length and breaks, with a plan that steps up from games and breathing to guided relaxation and talking with someone
 
 IT'S NOT JUST YOU
-Research links nurse burnout with staffing, long shifts and missed breaks. Nurse Burnout Guard helps you look after yourself, and is honest that individual habits are only part of the picture.
+Research links nurse burnout with staffing, long shifts and missed breaks. Shiftbloom helps you look after yourself, and is honest that individual habits are only part of the picture.
 
 PRIVATE BY DESIGN
 • No account and no sign-up
@@ -157,20 +157,20 @@ PRIVATE BY DESIGN
 • Export or delete everything at any time
 
 SUBSCRIPTION
-Nurse Burnout Guard is $6.99 a month or $59.99 a year (US prices), with a 7-day free trial for new subscribers. Subscriptions renew automatically until cancelled in your App Store or Google Play account settings, at least 24 hours before the end of the current period.
+Shiftbloom is $6.99 a month or $59.99 a year (US prices), with a 7-day free trial for new subscribers. Subscriptions renew automatically until cancelled in your App Store or Google Play account settings, at least 24 hours before the end of the current period.
 
 Terms of Use: https://avgeropoulos.github.io/sp-ceb-llD3stroyer/terms.html
 Privacy Policy: https://avgeropoulos.github.io/sp-ceb-llD3stroyer/privacy.html
 
-Nurse Burnout Guard is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. It offers general wellness education. Please consult a healthcare professional for medical advice, diagnosis, or treatment. If you are in crisis, call or text 988 in the US or your local emergency number.
+Shiftbloom is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. It offers general wellness education. Please consult a healthcare professional for medical advice, diagnosis, or treatment. If you are in crisis, call or text 988 in the US or your local emergency number.
 ```
 
 ## Apple App Store Connect
 
 | Field | Text |
 | --- | --- |
-| Name (30) | Nurse Burnout Guard |
-| Subtitle (30) | Shift-friendly daily check-in |
+| Name (30) | Shiftbloom: Nurse Burnout Care |
+| Subtitle (30) | Calmer shifts, better sleep |
 | Promotional text (170) | Free burnout snapshot: see where you stand next to US nurses and where you could be in 12 weeks. Plus a sleep planner for every shift. Private by design. |
 | Keywords (100) | nurse,nursing,burnout,shift,night shift,12 hour,RN,stress,sleep,wellness,check-in,recovery |
 | Bundle ID | com.burnoutguard.nurse |
@@ -179,7 +179,7 @@ Nurse Burnout Guard is not a medical device and does not diagnose, treat, cure, 
 | Support, privacy | same as Burnout Guard |
 
 Privacy label, age rating and review notes: as for Burnout Guard. Add to the review
-notes: "Nurse Burnout Guard is a separate edition of Burnout Guard for nurses, with
+notes: "Shiftbloom is a separate edition of Burnout Guard for nurses, with
 shift questions, nurse-specific research and articles."
 
 Apple guideline 4.3 (spam) discourages near-duplicate apps. The nurse app has its own
@@ -191,7 +191,7 @@ supports both).
 
 | Field | Text |
 | --- | --- |
-| App name (30) | Nurse Burnout Guard |
+| App name (30) | Shiftbloom: Nurse Burnout Care |
 | Short description (80) | Free burnout snapshot for nurses, a 12-week plan and sleep help for every shift. |
 | Package | com.burnoutguard.nurse |
 | Subscription | product `burnout_guard_premium`, base plans `monthly` ($6.99) and `yearly` ($59.99) with 7-day free trials (its own, in this app's listing) |

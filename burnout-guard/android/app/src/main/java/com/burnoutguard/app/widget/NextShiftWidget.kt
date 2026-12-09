@@ -52,7 +52,7 @@ import com.burnoutguard.core.ShiftSleepSettings
 import java.time.ZonedDateTime
 
 /*
- * Nurse Burnout Guard's "Next shift" home-screen widget (docs/NURSE-MONTH.md part 2). It is
+ * Shiftbloom's "Next shift" home-screen widget (docs/NURSE-MONTH.md part 2). It is
  * declared only in the nurse flavor's manifest (src/nurse/AndroidManifest.xml), so Burnout
  * Guard never offers it; the code is shared so the refresh worker and the container can
  * reach it. It shows the next scheduled shift from My shifts with the planner's sleep and

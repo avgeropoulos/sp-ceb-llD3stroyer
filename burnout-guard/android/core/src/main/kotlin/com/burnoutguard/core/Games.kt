@@ -3,7 +3,7 @@ package com.burnoutguard.core
 import kotlin.math.max
 
 /*
- * Logic for the "Unwind" games (Nurse Burnout Guard). The screens live in the
+ * Logic for the "Unwind" games (Shiftbloom). The screens live in the
  * apps; the rules live here so iOS and Android behave the same. The iOS app has
  * the same rules in Games.swift, and both test suites check the same examples.
  */

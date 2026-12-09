@@ -6,7 +6,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.burnoutguard.app.R
 
 /**
- * Nurse Burnout Guard's type: Nunito, a rounded, very legible face (SIL Open Font
+ * Shiftbloom's type: Nunito, a rounded, very legible face (SIL Open Font
  * License, see licenses/Nunito-OFL.txt). Static weights cut from the variable font.
  */
 internal val EditionFontFamily: FontFamily? = FontFamily(

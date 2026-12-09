@@ -171,7 +171,7 @@ def nurse_map_body(model):
     pct = lambda v: '%d%%' % round(100 * v)
     parts = [
         '<h1>The nurse burnout map: how it works</h1>',
-        '<p class="lead-sm">Nurse Burnout Guard places you on a two-axis map. Across: how much your work pattern is '
+        '<p class="lead-sm">Shiftbloom places you on a two-axis map. Across: how much your work pattern is '
         'linked with burnout among US nurses. Up: how you have actually been feeling. This page shows the data and '
         'the maths behind it, including a small meta-analysis we ran. It is a reflection tool, not a diagnosis.</p>',
         '<h2>1. What %s US nurses told the government</h2>' % '{:,}'.format(round(sv['respondents'], -3)),
@@ -280,6 +280,41 @@ def write_png(path, size, rgb):
     open(path, 'wb').write(png)
 
 
+# Shiftbloom's landing page (site/nurse.html): its stylesheet, the Nunito font from the
+# Android nurse flavor (SIL Open Font License), its icon and real app screenshots.
+SHIFTBLOOM_SHOTS = {
+    'sb-today': 'android/store/screenshots/nurse/1-today.png',
+    'sb-plan': 'android/store/screenshots/nurse/2-my-plan.png',
+    'sb-sleep': 'android/store/screenshots/nurse/3-sleep.png',
+    'sb-snapshot': 'android/store/screenshots/nurse/19-snapshot.png',
+    'sb-myshifts': 'android/store/screenshots/nurse/21-my-shifts.png',
+    'sb-progress': 'android/store/screenshots/nurse/33-your-progress.png',
+}
+
+
+def shiftbloom_assets(out):
+    shutil.copy(os.path.join(SITE, 'shiftbloom.css'), os.path.join(out, 'shiftbloom.css'))
+    fonts = os.path.join(out, 'fonts')
+    os.makedirs(fonts, exist_ok=True)
+    src = os.path.join(ROOT, 'android', 'app', 'src', 'nurse', 'res', 'font')
+    for f in sorted(os.listdir(src)):
+        if f.endswith('.ttf'):
+            shutil.copy(os.path.join(src, f), os.path.join(fonts, f))
+    shutil.copy(os.path.join(ROOT, 'licenses', 'Nunito-OFL.txt'), os.path.join(fonts, 'Nunito-OFL.txt'))
+    img = os.path.join(out, 'img')
+    os.makedirs(img, exist_ok=True)
+    from PIL import Image
+    icon = os.path.join(ROOT, 'App', 'Assets.xcassets', 'AppIconNurse.appiconset', 'icon-1024.png')
+    Image.open(icon).resize((192, 192), Image.LANCZOS).save(os.path.join(out, 'shiftbloom-icon.png'))
+    for name, rel in SHIFTBLOOM_SHOTS.items():
+        im = Image.open(os.path.join(ROOT, rel)).convert('RGB')
+        im.resize((540, round(im.height * 540 / im.width)), Image.LANCZOS).save(os.path.join(img, name + '.png'), optimize=True)
+    Image.open(os.path.join(ROOT, 'android', 'store', 'plant-stages.png')).convert('RGB').save(
+        os.path.join(img, 'sb-plant-stages.png'), optimize=True)
+    fg = Image.open(os.path.join(ROOT, 'store', 'nurse-play-feature-graphic-1024x500.png')).convert('RGB')
+    fg.save(os.path.join(img, 'og-shiftbloom.png'), optimize=True)
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -300,12 +335,13 @@ def main():
         'nurseDownloadButtons': download_buttons(site, load('nurse/app-version.json'), 'nurse'),
         'year': str(datetime.date.today().year),
     }
-    layout = open(os.path.join(SITE, '_layout.html')).read()
+    layouts = {'default': open(os.path.join(SITE, '_layout.html')).read(),
+               'shiftbloom': open(os.path.join(SITE, '_layout-shiftbloom.html')).read()}
     pages = {name: front_matter(open(os.path.join(SITE, name + '.html')).read()) for name in PAGES}
     model = json.load(open(os.path.join(ROOT, 'evidence', 'nurse-map', 'model.json')))
-    pages['nurse-burnout-map'] = ({'title': 'The nurse burnout map | Nurse Burnout Guard',
-                                   'description': 'The national data, meta-analysis and equation behind the burnout map in Nurse Burnout Guard.',
-                                   'mainClass': 'research'}, nurse_map_body(model))
+    pages['nurse-burnout-map'] = ({'title': 'The nurse burnout map | Shiftbloom',
+                                   'description': 'The national data, meta-analysis and equation behind the burnout map in Shiftbloom.',
+                                   'mainClass': 'research', 'layout': 'shiftbloom'}, nurse_map_body(model))
     pages['research'] = ({'title': 'Research | Burnout Guard',
                           'description': 'The published research behind every number in Burnout Guard.',
                           'mainClass': 'research'}, research_body(evidence))
@@ -316,8 +352,9 @@ def main():
                      'mainClass': (' ' + meta['mainClass']) if meta.get('mainClass') else '',
                      'body': fill(body, values)})
         with open(os.path.join(out, name + '.html'), 'w') as f:
-            f.write(fill(layout, page))
+            f.write(fill(layouts[meta.get('layout', 'default')], page))
     shutil.copy(os.path.join(SITE, 'styles.css'), os.path.join(out, 'styles.css'))
+    shiftbloom_assets(out)
     icon = os.path.join(ROOT, 'App', 'Assets.xcassets', 'AppIcon.appiconset', 'icon-1024.png')
     try:
         from PIL import Image

@@ -140,7 +140,7 @@ object Routes {
     const val STORY = "story"
     const val WEEK_REVIEW = "week-review"
 
-    // Nurse Burnout Guard's burnout map (docs/NURSE-MAP.md).
+    // Shiftbloom's burnout map (docs/NURSE-MAP.md).
     const val MAP = "map"
     const val MAP_QUESTIONS = "map/questions"
     const val MAP_HOW = "map/how"
@@ -151,13 +151,13 @@ object Routes {
     const val MAP_SESSION = "map/session/{id}"
     const val MAP_HELPS = "map/helps"
 
-    // Nurse Burnout Guard's shift sleep planner (docs/NURSE-HOOK.md part 3).
+    // Shiftbloom's shift sleep planner (docs/NURSE-HOOK.md part 3).
     const val SHIFT_SLEEP = "shift-sleep"
 
     /** Not a screen: the evening reminder's request to open the Three good things entry on My plan. */
     const val GOOD_THINGS = "good-things"
 
-    // Nurse Burnout Guard's tabs (docs/NURSE-NAV.md): Today, then these four.
+    // Shiftbloom's tabs (docs/NURSE-NAV.md): Today, then these four.
     const val PLAN = "plan"
     const val SLEEP = "sleep"
     const val INSIGHTS_TAB = "insights-tab"
@@ -167,7 +167,7 @@ object Routes {
 
     fun findings(good: Boolean) = "learn/findings/$good"
 
-    // Nurse Burnout Guard's nurse tools (docs/NURSE-TOOLS.md).
+    // Shiftbloom's nurse tools (docs/NURSE-TOOLS.md).
     /** "After a hard shift": free for everyone, so it never ends the first session's free look. */
     const val HARD_SHIFT = "hard-shift"
     /** Its "Two minutes of slow breathing" (the paced breathing session), free like the screen. */
@@ -177,10 +177,10 @@ object Routes {
     const val CREDENTIAL_ADD = "credentials/add"
     const val CREDENTIAL = "credentials/{id}"
 
-    // Nurse Burnout Guard's calendar import (docs/NURSE-CALENDAR.md part 1).
+    // Shiftbloom's calendar import (docs/NURSE-CALENDAR.md part 1).
     const val CALENDAR_IMPORT = "my-shifts/import"
 
-    // Nurse Burnout Guard's care points (docs/NURSE-PROGRESS.md §5), from Today's strip and Insights.
+    // Shiftbloom's care points (docs/NURSE-PROGRESS.md §5), from Today's strip and Insights.
     const val PROGRESS = "progress"
 
     fun pickUp(date: DayKey? = null) = if (date == null) "pick-up" else "pick-up?date=$date"
@@ -204,7 +204,7 @@ fun endsFreeLook(route: String?): Boolean =
 
 private data class Tab(val route: String, val label: Int, val icon: Int, val section: NurseSection? = null)
 
-/** Nurse Burnout Guard's five tabs, each with its own colour. Settings opens from the gear in each header. */
+/** Shiftbloom's five tabs, each with its own colour. Settings opens from the gear in each header. */
 private val NURSE_TABS = listOf(
     Tab(Routes.TODAY, R.string.tab_today, R.drawable.ic_sun, NurseSection.TODAY),
     Tab(Routes.PLAN, R.string.tab_my_plan, R.drawable.ic_heart, NurseSection.PLAN),
@@ -217,7 +217,7 @@ private val NURSE_TABS = listOf(
 val NURSE_TAB_ROUTES: List<String> = NURSE_TABS.map { it.route }
 
 /**
- * Nurse Burnout Guard's tab bar: the selected tab's icon and label in its section's ink,
+ * Shiftbloom's tab bar: the selected tab's icon and label in its section's ink,
  * on a pill in its tint; the others in the secondary text colour.
  */
 @Composable
@@ -307,7 +307,7 @@ private fun AppRoot(
     val grace by viewModel.firstCheckInGrace.collectAsStateWithLifecycle()
     val nurseMap by viewModel.loadedNurseMap.collectAsStateWithLifecycle()
     val today by viewModel.today.collectAsStateWithLifecycle()
-    // Nurse Burnout Guard's free snapshot (docs/NURSE-HOOK.md part 1): which page, while it is on screen.
+    // Shiftbloom's free snapshot (docs/NURSE-HOOK.md part 1): which page, while it is on screen.
     var snapshotStep by rememberSaveable { mutableStateOf<String?>(null) }
     val map = nurseMap
     when {
@@ -451,7 +451,7 @@ private fun MainTabs(
     val nurse = AppEdition.isNurse
     val tabs = if (nurse) NURSE_TABS else TABS
     val showBar = tabs.any { it.route == route }
-    // Nurse Burnout Guard: Trends or Outlook under Insights, remembered while the app runs.
+    // Shiftbloom: Trends or Outlook under Insights, remembered while the app runs.
     var insightsPage by rememberSaveable { mutableStateOf(InsightsPage.TRENDS) }
     val openRequest by openRequests.collectAsStateWithLifecycle()
     val updateBanner by appUpdates.banner.collectAsStateWithLifecycle()
@@ -469,7 +469,7 @@ private fun MainTabs(
                 }
                 onOpenHandled()
             }
-            // Nurse Burnout Guard's evening reminder: the Three good things entry, over My plan.
+            // Shiftbloom's evening reminder: the Three good things entry, over My plan.
             Routes.GOOD_THINGS -> {
                 if (nurse) {
                     nav.selectTab(Routes.PLAN)
@@ -477,7 +477,7 @@ private fun MainTabs(
                 }
                 onOpenHandled()
             }
-            // Nurse Burnout Guard's Next shift widget: the Sleep tab.
+            // Shiftbloom's Next shift widget: the Sleep tab.
             Routes.SLEEP -> {
                 if (nurse) nav.selectTab(Routes.SLEEP)
                 onOpenHandled()
@@ -490,7 +490,7 @@ private fun MainTabs(
             }
         }
     }
-    // Nurse Burnout Guard: actions earn care points only with a subscription.
+    // Shiftbloom: actions earn care points only with a subscription.
     LaunchedEffect(firstSession) { viewModel.setProgressAccess(nurse && !firstSession) }
     // First session without a subscription: leaving Today ends the free look.
     LaunchedEffect(route, firstSession) {
@@ -595,7 +595,7 @@ private fun MainTabs(
                     onShieldRowShown = { viewModel.shieldUsedShown() },
                 )
             }
-            // Nurse Burnout Guard's Unwind games (docs/PRODUCT-nurse.md). Burnout Guard has no such screens.
+            // Shiftbloom's Unwind games (docs/PRODUCT-nurse.md). Burnout Guard has no such screens.
             if (AppEdition.isNurse) {
                 composable(UnwindGame.BUBBLES.route) { BubblePopScreen(onClose = { nav.popBackStack() }, onFinished = viewModel::recordUnwindGame) }
                 composable(UnwindGame.MATCH.route) { CalmMatchScreen(onClose = { nav.popBackStack() }, onFinished = viewModel::recordUnwindGame) }
@@ -692,7 +692,7 @@ private fun MainTabs(
                 val scheduled by viewModel.yesterdaysScheduledShift.collectAsStateWithLifecycle()
                 CheckInFlowScreen(
                     existing = existing, canCancel = true, onCancel = { nav.popBackStack() }, scheduledShift = scheduled,
-                    // Nurse Burnout Guard: the lowest mood offers "After a hard shift", saving the check-in first when it is complete.
+                    // Shiftbloom: the lowest mood offers "After a hard shift", saving the check-in first when it is complete.
                     onHardShift = if (nurse) {
                         { answers ->
                             if (answers != null) {
@@ -829,9 +829,9 @@ private fun MainTabs(
                         },
                         onUpdate = onUpdate,
                         onRestartForUpdate = appUpdates::completeUpdate,
-                        // Nurse Burnout Guard: a pushed screen from the gear, with a back button.
+                        // Shiftbloom: a pushed screen from the gear, with a back button.
                         onBack = if (nurse) ({ nav.popBackStack() }) else null,
-                        // Nurse Burnout Guard's "Daily care goal" and "Streak reminder" (docs/NURSE-PROGRESS.md).
+                        // Shiftbloom's "Daily care goal" and "Streak reminder" (docs/NURSE-PROGRESS.md).
                         careGoal = if (nurse) progressRecord?.goal else null,
                         onSetCareGoal = { viewModel.setCareGoal(it) },
                         streakReminder = progressRecord?.reminderEnabled == true,
@@ -854,7 +854,7 @@ private fun MainTabs(
             composable(Routes.STORY) { FounderStoryScreen(onBack = { nav.popBackStack() }) }
         }
     }
-    // Nurse Burnout Guard: "+10 care points", the goal moment and the level-up sheet, over every screen.
+    // Shiftbloom: "+10 care points", the goal moment and the level-up sheet, over every screen.
     if (nurse) {
         val moments by viewModel.careMoments.collectAsStateWithLifecycle()
         CareMomentsHost(moments, onDone = viewModel::careMomentDone)
@@ -862,7 +862,7 @@ private fun MainTabs(
     }
 }
 
-/** Nurse Burnout Guard's burnout map screens (docs/NURSE-MAP.md §5). */
+/** Shiftbloom's burnout map screens (docs/NURSE-MAP.md §5). */
 private fun androidx.navigation.NavGraphBuilder.burnoutMapRoutes(nav: NavHostController, viewModel: AppViewModel) {
     composable(Routes.MAP) {
         val record by viewModel.nurseMap.collectAsStateWithLifecycle()
@@ -934,7 +934,7 @@ private fun NavHostController.openPlanStep(step: PlanStep) {
     }
 }
 
-/** Nurse Burnout Guard's My plan, Sleep and Learn tabs, and the screens only they open (docs/NURSE-NAV.md). */
+/** Shiftbloom's My plan, Sleep and Learn tabs, and the screens only they open (docs/NURSE-NAV.md). */
 private fun androidx.navigation.NavGraphBuilder.nurseTabRoutes(
     nav: NavHostController,
     viewModel: AppViewModel,
@@ -1051,7 +1051,7 @@ private fun androidx.navigation.NavGraphBuilder.nurseTabRoutes(
 }
 
 /**
- * Nurse Burnout Guard's nurse tools (docs/NURSE-TOOLS.md): pay settings, "Should I pick up
+ * Shiftbloom's nurse tools (docs/NURSE-TOOLS.md): pay settings, "Should I pick up
  * this shift?", the licence and certification screens, and "After a hard shift" (free for
  * everyone: no access check).
  */

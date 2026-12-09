@@ -1,5 +1,5 @@
 {
- "note": "Nurse Burnout Guard store addresses and newest versions.",
+ "note": "Shiftbloom store addresses and newest versions.",
  "ios": {
   "latest": "1.0",
   "minimum": "1.0",
@@ -10,5 +10,5 @@
   "minimum": "1.0",
   "storeUrl": "https://play.google.com/store/apps/details?id=com.burnoutguard.nurse"
  },
- "message": "A new version of Nurse Burnout Guard is available."
+ "message": "A new version of Shiftbloom is available."
 }

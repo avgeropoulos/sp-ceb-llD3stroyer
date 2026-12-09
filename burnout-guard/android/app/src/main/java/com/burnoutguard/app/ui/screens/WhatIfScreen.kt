@@ -82,7 +82,7 @@ fun WhatIfScreen(
         if (kind != WhatIfKind.SLEEP && (ready != null || result == WhatIf.AlreadyEveryDay)) {
             val current = choice.current ?: ready?.currentDays ?: ready?.defaultCurrentDays ?: 7
             val target = (choice.target ?: ready?.targetDays ?: min(7, current + 2)).coerceAtLeast(current)
-            // Nurse Burnout Guard counts meal breaks by shift, not by day.
+            // Shiftbloom counts meal breaks by shift, not by day.
             val byShift = nurse && kind == WhatIfKind.LUNCH
             BgCard {
                 Stepper(

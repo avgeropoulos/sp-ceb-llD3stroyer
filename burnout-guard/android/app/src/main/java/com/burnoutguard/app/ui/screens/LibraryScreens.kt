@@ -70,11 +70,11 @@ private val TOPIC_ORDER = listOf(
 fun LibraryScreen(
     onOpenArticle: (String) -> Unit,
     onOpenSource: (String) -> Unit,
-    /** Nurse Burnout Guard: "What the research shows" (the burnout map's charts). */
+    /** Shiftbloom: "What the research shows" (the burnout map's charts). */
     onOpenResearch: (() -> Unit)? = null,
-    /** Nurse Burnout Guard: "What helps: ranked for you", the first row of the nurse section. */
+    /** Shiftbloom: "What helps: ranked for you", the first row of the nurse section. */
     onOpenWhatHelps: (() -> Unit)? = null,
-    /** Nurse Burnout Guard: "Plan sleep around your next shift", in the "Shifts and staffing" card. */
+    /** Shiftbloom: "Plan sleep around your next shift", in the "Shifts and staffing" card. */
     onOpenShiftSleep: (() -> Unit)? = null,
 ) {
     AppScreen(title = stringResource(R.string.tab_library)) {
@@ -82,7 +82,7 @@ fun LibraryScreen(
     }
 }
 
-/** The Library screen without its title (Nurse Burnout Guard shows it under Learn). */
+/** The Library screen without its title (Shiftbloom shows it under Learn). */
 @Composable
 fun LibraryContent(
     onOpenArticle: (String) -> Unit,

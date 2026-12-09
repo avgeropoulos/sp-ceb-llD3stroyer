@@ -110,16 +110,16 @@ fun TodayScreen(
     onStartCheckIn: () -> Unit,
     onStartBreathing: () -> Unit,
     onScheduleLunch: () -> Boolean,
-    /** Nurse Burnout Guard's "Remind me in 4 hours": when it will fire, or null if it couldn't be set. */
+    /** Shiftbloom's "Remind me in 4 hours": when it will fire, or null if it couldn't be set. */
     onScheduleBreak: () -> ZonedDateTime? = { null },
     updateBanner: UpdateBanner = UpdateBanner.None,
     onUpdate: (UpdateBanner) -> Unit = {},
     onRestartForUpdate: () -> Unit = {},
     /** The shift in the latest check-in, for the header art. */
     latestShift: ShiftType? = checkIn?.shift,
-    /** The hour of the day now (0 to 23), for Nurse Burnout Guard's greeting. */
+    /** The hour of the day now (0 to 23), for Shiftbloom's greeting. */
     hour: Int = LocalTime.now().hour,
-    /** Nurse Burnout Guard's short Today (docs/NURSE-NAV.md §2): header, next step and quick tiles. */
+    /** Shiftbloom's short Today (docs/NURSE-NAV.md §2): header, next step and quick tiles. */
     nurse: Boolean = AppEdition.isNurse,
     burnoutMap: NurseMapRecord = NurseMapRecord(),
     /** Opens the full burnout map. */
@@ -138,20 +138,20 @@ fun TodayScreen(
     onOpenSleep: () -> Unit = {},
     /** The gear in the header. */
     onOpenSettings: () -> Unit = {},
-    /** Nurse Burnout Guard: whether tonight's three good things are saved (null: no row at all). */
+    /** Shiftbloom: whether tonight's three good things are saved (null: no row at all). */
     goodThingsDone: Boolean? = null,
     /** The row's "Write": opens the entry. */
     onWriteGoodThings: () -> Unit = {},
-    /** Nurse Burnout Guard's "After a hard shift" (docs/NURSE-TOOLS.md part 3), free for everyone: null hides the row. */
+    /** Shiftbloom's "After a hard shift" (docs/NURSE-TOOLS.md part 3), free for everyone: null hides the row. */
     onOpenHardShift: (() -> Unit)? = null,
     /** The day after a saved hard-shift entry, until "I'm OK". */
     showHardShiftCard: Boolean = false,
     onHardShiftOk: () -> Unit = {},
-    /** Nurse Burnout Guard's one-time "New milestone" row (docs/NURSE-CALENDAR.md part 3): null hides it. */
+    /** Shiftbloom's one-time "New milestone" row (docs/NURSE-CALENDAR.md part 3): null hides it. */
     newMilestone: com.burnoutguard.core.Milestone? = null,
     onOpenMilestone: () -> Unit = {},
     onMilestoneShown: () -> Unit = {},
-    /** Nurse Burnout Guard's care points (docs/NURSE-PROGRESS.md §3), for subscribers: null hides the strip. */
+    /** Shiftbloom's care points (docs/NURSE-PROGRESS.md §3), for subscribers: null hides the strip. */
     progress: com.burnoutguard.core.CareProgress? = null,
     onOpenProgress: () -> Unit = {},
     /** The day a shield kept the streak going, shown once as a quiet row: null hides it. */
@@ -169,7 +169,7 @@ fun TodayScreen(
     } else {
         AppScreen(title = stringResource(R.string.tab_today)) {
             UpdateBannerCard(updateBanner, onUpdate, onRestartForUpdate)
-            // Nurse Burnout Guard only; nothing in Burnout Guard.
+            // Shiftbloom only; nothing in Burnout Guard.
             NurseIllustration(todayIllustration(latestShift, hour), maxHeight = 140.dp)
             SecondaryText(today.longHeading())
 
@@ -227,7 +227,7 @@ fun greeting(hour: Int): Int = when (hour) {
 }
 
 /**
- * Nurse Burnout Guard's Today: the check-in, today's nudge, your next step, four quick
+ * Shiftbloom's Today: the check-in, today's nudge, your next step, four quick
  * tiles, the finding of the day and the streak. Everything else lives in its own tab.
  */
 @Composable
@@ -497,7 +497,7 @@ fun NudgeCard(
                 color = Burnout.colors.accent,
                 style = MaterialTheme.typography.bodyMedium,
             )
-            // Nurse Burnout Guard: shifts aren't 9 to 5, so the reminder is 4 hours from now.
+            // Shiftbloom: shifts aren't 9 to 5, so the reminder is 4 hours from now.
             NudgeAction.BREAK_REMINDER -> {
                 val status = breakStatus
                 if (status != null) {

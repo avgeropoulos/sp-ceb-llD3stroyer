@@ -4,7 +4,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /*
- * Nurse Burnout Guard's care points, streaks with shields, levels and the growing plant
+ * Shiftbloom's care points, streaks with shields, levels and the growing plant
  * (docs/NURSE-PROGRESS.md). The reference is tools/nurse_progress_engine.py; the tests replay
  * evidence/golden/nurse_progress_cases.json, as the iOS tests do.
  */

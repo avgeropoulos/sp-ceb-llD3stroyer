@@ -332,7 +332,7 @@ internal fun perMonth(yearlyMicros: Long, currencyCode: String, locale: Locale =
 }
 
 /**
- * Nurse Burnout Guard's "Save {p}%" on the yearly plan (docs/PRODUCT-nurse.md):
+ * Shiftbloom's "Save {p}%" on the yearly plan (docs/PRODUCT-nurse.md):
  * p = roundHalfAway(100 * (1 - yearly / (12 * monthly))), from Google Play's prices
  * in micros. Worked out exactly with BigDecimal; RoundingMode.HALF_UP rounds halves
  * away from zero (2.5 to 3, -2.5 to -3). Null when a price is missing or not positive.

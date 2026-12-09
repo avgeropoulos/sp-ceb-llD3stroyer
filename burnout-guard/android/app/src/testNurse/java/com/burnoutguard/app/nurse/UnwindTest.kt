@@ -35,7 +35,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Nurse Burnout Guard's Unwind card and games, and its paywall prices (docs/PRODUCT-nurse.md). */
+/** Shiftbloom's Unwind card and games, and its paywall prices (docs/PRODUCT-nurse.md). */
 @RunWith(AndroidJUnit4::class)
 class UnwindTest {
     @get:Rule

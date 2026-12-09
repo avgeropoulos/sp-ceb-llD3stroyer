@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the "What the research shows" findings for Nurse Burnout Guard.
+"""Builds the "What the research shows" findings for Shiftbloom.
 
 Every figure is computed from evidence/nurse-map/model.json (the NSSRN 2022
 model and the pooled meta-analysis) or quoted from evidence/nurse-map/studies.json,

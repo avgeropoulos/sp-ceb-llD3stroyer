@@ -10,7 +10,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /*
- * The nurse tools (docs/NURSE-TOOLS.md), Nurse Burnout Guard only: hours and pay, "Should I
+ * The nurse tools (docs/NURSE-TOOLS.md), Shiftbloom only: hours and pay, "Should I
  * pick up this shift?" and licence and certification tracking. The reference is
  * tools/nurse_tools_engine.py; NurseTools must match evidence/golden/nurse_tools_cases.json
  * exactly (the iOS app replays the same file): money in integer cents, minutes as integers,

@@ -75,7 +75,7 @@ fun TrendsScreen(
     report: TrendReport,
     weekReview: WeekReview? = null,
     onOpenWeekReview: () -> Unit = {},
-    /** Nurse Burnout Guard: the "Burnout map" row at the end. */
+    /** Shiftbloom: the "Burnout map" row at the end. */
     showBurnoutMap: Boolean = AppEdition.isNurse,
     burnoutMapLatest: NurseMapResult? = null,
     onOpenBurnoutMap: () -> Unit = {},
@@ -85,7 +85,7 @@ fun TrendsScreen(
     }
 }
 
-/** The Trends screen without its title (Nurse Burnout Guard shows it under Insights). */
+/** The Trends screen without its title (Shiftbloom shows it under Insights). */
 @Composable
 fun TrendsContent(
     checkIns: List<CheckIn>,
@@ -156,7 +156,7 @@ fun TrendsContent(
     }
 }
 
-/** Nurse Burnout Guard: opens the burnout map, with the latest level when there is one. */
+/** Shiftbloom: opens the burnout map, with the latest level when there is one. */
 @Composable
 private fun BurnoutMapRow(latest: NurseMapResult?, onOpen: () -> Unit) {
     BgCard(

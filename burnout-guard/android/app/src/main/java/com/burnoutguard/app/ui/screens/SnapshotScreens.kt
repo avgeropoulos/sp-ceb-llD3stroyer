@@ -35,7 +35,7 @@ import com.burnoutguard.core.NurseMapProjections
 import com.burnoutguard.core.NurseMapRecord
 
 /*
- * The free burnout snapshot (docs/NURSE-HOOK.md, part 1), Nurse Burnout Guard only:
+ * The free burnout snapshot (docs/NURSE-HOOK.md, part 1), Shiftbloom only:
  * shown once, before the paywall, to nurses with no subscription and no map result yet.
  * The intro, then the burnout map's own question pages, then the snapshot. Everything on
  * the snapshot is an existing piece of the map (NURSE-MAP.md §5, §8, §9, §10).

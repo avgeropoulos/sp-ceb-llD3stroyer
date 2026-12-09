@@ -128,7 +128,7 @@ class NurseHookTest {
         paywall(r)
         shown("Your 12-week plan is ready")
         // The trial title moves down to above the button.
-        shown("Try Nurse Burnout Guard free for 7 days")
+        shown("Try Shiftbloom free for 7 days")
         NurseMap.plan(r.latest!!.level).take(3).forEach { shown(it.title) }
         val order = listOf(
             "Your 12-week plan, with guided sessions that get stronger as you need them",
@@ -149,7 +149,7 @@ class NurseHookTest {
     @Test
     fun withoutAMapResultThePaywallKeepsItsHeaderAndAddsTheSleepPlanner() {
         paywall(NurseMapRecord())
-        shown("Try Nurse Burnout Guard free for 7 days")
+        shown("Try Shiftbloom free for 7 days")
         compose.onNodeWithText("Your 12-week plan is ready").assertDoesNotExist()
         compose.onNodeWithText("Your 12-week plan, with guided sessions that get stronger as you need them").assertDoesNotExist()
         val sleep = compose.onNodeWithText("Shift sleep planner: when to sleep, nap and stop caffeine around every shift").fetchSemanticsNode().positionInRoot.y

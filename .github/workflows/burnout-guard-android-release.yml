@@ -1,4 +1,4 @@
-name: Burnout Guard and Nurse Burnout Guard (Android release for Google Play)
+name: Burnout Guard and Shiftbloom (Android release for Google Play)
 
 # Builds the signed Android App Bundle (.aab) to upload to Google Play.
 # Run it by hand: Actions > "Burnout Guard (Android release for Google Play)" > Run workflow.

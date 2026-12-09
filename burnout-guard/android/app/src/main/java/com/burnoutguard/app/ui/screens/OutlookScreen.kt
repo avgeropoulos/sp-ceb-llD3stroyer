@@ -82,7 +82,7 @@ fun OutlookScreen(
     }
 }
 
-/** The Outlook screen without its title (Nurse Burnout Guard shows it under Insights). */
+/** The Outlook screen without its title (Shiftbloom shows it under Insights). */
 @Composable
 fun OutlookContent(
     outlook: Outlook,
@@ -328,7 +328,7 @@ private fun CareersSection(savedField: String, onOpenSource: (String) -> Unit, n
     SectionTitle(stringResource(R.string.careers_title), Modifier.padding(top = 8.dp))
     BgCard {
         SecondaryText(stringResource(R.string.careers_intro))
-        // Nurse Burnout Guard: no field picker, always the Nursing findings.
+        // Shiftbloom: no field picker, always the Nursing findings.
         if (!nurse) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ProfessionalField.entries.forEach { option ->

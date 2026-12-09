@@ -1,5 +1,5 @@
 {
- "note": "EDIT ME: placeholder founder story for Nurse Burnout Guard. Replace with the real founder's words before shipping.",
+ "note": "EDIT ME: placeholder founder story for Shiftbloom. Replace with the real founder's words before shipping.",
  "name": "Dr. Founder Name",
  "credentials": "MD, Internal Medicine",
  "story": [
@@ -11,10 +11,10 @@
    ]
   },
   {
-   "title": "Why Nurse Burnout Guard exists",
+   "title": "Why Shiftbloom exists",
    "paragraphs": [
     "I wanted something simple for nurses: a one-minute check-in that fits around any shift, notices the slow drift, and says so kindly.",
-    "Nurse Burnout Guard doesn't diagnose or treat anything, and it isn't a fix for unsafe staffing. It helps you see your own patterns and nudges you toward recovery between shifts."
+    "Shiftbloom doesn't diagnose or treat anything, and it isn't a fix for unsafe staffing. It helps you see your own patterns and nudges you toward recovery between shifts."
    ]
   }
  ]

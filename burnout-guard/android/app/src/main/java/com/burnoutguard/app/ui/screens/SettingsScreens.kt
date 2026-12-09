@@ -143,9 +143,9 @@ fun SettingsScreen(
     onCheckApp: () -> Unit = {},
     onUpdate: (UpdateBanner) -> Unit = {},
     onRestartForUpdate: () -> Unit = {},
-    /** Nurse Burnout Guard opens Settings from the gear in each tab's header, as a pushed screen. */
+    /** Shiftbloom opens Settings from the gear in each tab's header, as a pushed screen. */
     onBack: (() -> Unit)? = null,
-    /** Nurse Burnout Guard's "Daily care goal" (docs/NURSE-PROGRESS.md): null hides the section. */
+    /** Shiftbloom's "Daily care goal" (docs/NURSE-PROGRESS.md): null hides the section. */
     careGoal: Int? = null,
     onSetCareGoal: (Int) -> Unit = {},
     streakReminder: Boolean = false,

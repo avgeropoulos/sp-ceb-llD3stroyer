@@ -9,7 +9,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /*
- * The burnout map (Nurse Burnout Guard only), as written in docs/NURSE-MAP.md. The
+ * The burnout map (Shiftbloom only), as written in docs/NURSE-MAP.md. The
  * reference implementation is tools/nurse_map_engine.py; the golden cases in
  * evidence/golden/nurse_map_cases.json must match to 1e-9 (NurseMapGoldenTest). The
  * numbers come from evidence/nurse-map/model.json, bundled as nurse-map-model.json.

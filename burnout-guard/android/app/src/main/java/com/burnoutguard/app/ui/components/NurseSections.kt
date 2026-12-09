@@ -51,7 +51,7 @@ import com.burnoutguard.app.ui.theme.NurseSection
 import com.burnoutguard.app.ui.theme.LocalNurseSection
 
 /*
- * Nurse Burnout Guard's sections (docs/NURSE-NAV.md): the tinted header at the top of
+ * Shiftbloom's sections (docs/NURSE-NAV.md): the tinted header at the top of
  * each tab, eyebrows in the section's ink, and the tiles that lead from one section to another.
  */
 

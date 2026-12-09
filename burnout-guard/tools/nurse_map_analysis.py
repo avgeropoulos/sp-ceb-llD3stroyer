@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the research behind Nurse Burnout Guard's burnout map.
+"""Builds the research behind Shiftbloom's burnout map.
 
 Two parts, both reproducible:
 

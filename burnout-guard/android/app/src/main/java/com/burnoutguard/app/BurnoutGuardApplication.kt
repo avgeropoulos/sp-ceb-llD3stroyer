@@ -19,7 +19,7 @@ class BurnoutGuardApplication : Application() {
 
     override fun onCreate() {
         // First, before anything reads ContentLibrary: which app this is (Burnout Guard
-        // or Nurse Burnout Guard) picks the built-in content, the update address and the
+        // or Shiftbloom) picks the built-in content, the update address and the
         // nudge wording. Activities, the widget receiver, the time-change receiver and
         // WorkManager workers all run in this process, after this point.
         Edition.current = BuildConfig.EDITION

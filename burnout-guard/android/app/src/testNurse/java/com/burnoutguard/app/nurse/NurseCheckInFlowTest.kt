@@ -25,7 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Nurse Burnout Guard's six-step check-in (docs/PRODUCT-nurse.md "Check-in (nurse)"). */
+/** Shiftbloom's six-step check-in (docs/PRODUCT-nurse.md "Check-in (nurse)"). */
 @RunWith(AndroidJUnit4::class)
 class NurseCheckInFlowTest {
     @get:Rule

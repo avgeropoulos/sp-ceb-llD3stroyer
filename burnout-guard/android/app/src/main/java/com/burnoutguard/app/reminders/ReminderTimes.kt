@@ -20,7 +20,7 @@ object ReminderTimes {
     val RECAP_DAY: DayOfWeek = DayOfWeek.SUNDAY
     val RECAP_TIME: LocalTime = LocalTime.of(18, 0)
     const val TRIAL_REMINDER_DAYS = 5L
-    /** Nurse Burnout Guard's break reminder: shifts aren't 9 to 5, so it is relative to now. */
+    /** Shiftbloom's break reminder: shifts aren't 9 to 5, so it is relative to now. */
     val BREAK_DELAY: Duration = Duration.ofHours(4)
 
     /** The next time the clock reads [hour]:[minute], strictly after [now]. */

@@ -83,7 +83,7 @@ class GeneralEditionTest {
         compose.onNodeWithText("Bubble pop").assertDoesNotExist()
         compose.onNodeWithText("Calm match").assertDoesNotExist()
         compose.onNodeWithText("Breathing garden").assertDoesNotExist()
-        // Nor the burnout map (docs/NURSE-MAP.md is Nurse Burnout Guard only).
+        // Nor the burnout map (docs/NURSE-MAP.md is Shiftbloom only).
         compose.onNodeWithText("Where am I on the burnout map?").assertDoesNotExist()
         compose.onNodeWithText("Where you could be").assertDoesNotExist()
         // Nor "What helps" (docs/NURSE-MAP.md §10).

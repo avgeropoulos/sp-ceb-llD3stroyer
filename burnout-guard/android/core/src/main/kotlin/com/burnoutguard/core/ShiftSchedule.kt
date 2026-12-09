@@ -1,7 +1,7 @@
 package com.burnoutguard.core
 
 /*
- * My shifts (docs/NURSE-SHIFTS.md part 1), Nurse Burnout Guard only. The reference is
+ * My shifts (docs/NURSE-SHIFTS.md part 1), Shiftbloom only. The reference is
  * schedule() in tools/shift_sleep_engine.py; ShiftSchedule.schedule must match
  * `scheduleCases` in evidence/golden/shift_sleep_cases.json exactly (the iOS app replays the
  * same file). The stored roster is keyed by calendar date; the engine works in day offsets

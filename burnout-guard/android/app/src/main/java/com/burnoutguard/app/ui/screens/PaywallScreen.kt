@@ -61,13 +61,13 @@ import com.burnoutguard.core.NurseMapProjection
 import com.burnoutguard.core.NurseMapRecord
 import com.burnoutguard.core.ProjectionScenarioId
 
-// Shown only until Google Play's prices load. Nurse Burnout Guard has its own prices
+// Shown only until Google Play's prices load. Shiftbloom has its own prices
 // (docs/PRODUCT-nurse.md "Nurse pricing on the paywall").
 private val FALLBACK_YEARLY get() = if (AppEdition.isNurse) "$59.99" else "$99.00"
 private val FALLBACK_MONTHLY get() = if (AppEdition.isNurse) "$6.99" else "$9.99"
 private val FALLBACK_PER_MONTH get() = if (AppEdition.isNurse) "$5.00" else "$8.25"
 
-/** Nurse Burnout Guard's saving with the fallback prices: $59.99 against 12 x $6.99. */
+/** Shiftbloom's saving with the fallback prices: $59.99 against 12 x $6.99. */
 private const val NURSE_FALLBACK_SAVINGS = 28
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -86,7 +86,7 @@ fun PaywallScreen(
     onDismissError: () -> Unit,
     onBack: (() -> Unit)? = null,
     /**
-     * Nurse Burnout Guard: the burnout map, for the personal header ("Your 12-week plan
+     * Shiftbloom: the burnout map, for the personal header ("Your 12-week plan
      * is ready", docs/NURSE-HOOK.md part 2) once there is a result. Ignored in Burnout Guard.
      */
     nurseMap: NurseMapRecord = NurseMapRecord(),
@@ -103,7 +103,7 @@ fun PaywallScreen(
     val trial = selected?.hasFreeTrial ?: plans.isEmpty()
 
     AppScreen(title = null, onBack = onBack) {
-        // Nurse Burnout Guard: a heart with a heartbeat line; Burnout Guard keeps its shield.
+        // Shiftbloom: a heart with a heartbeat line; Burnout Guard keeps its shield.
         DecorativeIcon(if (nurse) R.drawable.ic_heart_pulse else R.drawable.ic_shield, Modifier.padding(top = 24.dp).size(44.dp))
         if (projection != null) {
             PersonalHeader(nurseMap, projection, today)
@@ -117,7 +117,7 @@ fun PaywallScreen(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // Nurse Burnout Guard leads with the plan (once there is one) and the shift sleep planner.
+            // Shiftbloom leads with the plan (once there is one) and the shift sleep planner.
             if (projection != null) Benefit(R.drawable.ic_sparkle, R.string.paywall_benefit_plan)
             // Care points (docs/NURSE-PROGRESS.md §7): after the first line.
             if (nurse && projection != null) Benefit(R.drawable.ic_leaf, R.string.paywall_benefit_progress)
@@ -223,7 +223,7 @@ fun PaywallScreen(
 }
 
 /**
- * The yearly row's note. Burnout Guard: "About two months free". Nurse Burnout Guard:
+ * The yearly row's note. Burnout Guard: "About two months free". Shiftbloom:
  * "Save {p}%" worked out from the store prices, or 28% before they load. The line
  * under it is "{yearly/12} a month, billed yearly" in both apps.
  */

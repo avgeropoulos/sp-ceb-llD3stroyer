@@ -85,7 +85,7 @@ class NurseScreensTest {
         assertShown("Take a real meal break on two more shifts.")
         compose.onNodeWithText("Lunch breaks", substring = true).assertDoesNotExist()
         assertShown(
-            "Nurse Burnout Guard offers general wellness education. It is not a medical device and does not diagnose, " +
+            "Shiftbloom offers general wellness education. It is not a medical device and does not diagnose, " +
                 "treat, cure, or prevent any medical condition. For medical advice, diagnosis, or treatment, " +
                 "talk with a healthcare professional.",
         )
@@ -139,7 +139,7 @@ class NurseScreensTest {
     @Test
     fun onboardingWelcomesNurses() {
         compose.setContent { BurnoutGuardTheme(darkTheme = false) { OnboardingScreen { _, _, _, _ -> } } }
-        assertShown("Nurse Burnout Guard")
+        assertShown("Shiftbloom")
         assertShown("A one-minute check-in for nurses, made to fit around any shift.")
         assertShown(
             "A few quick questions each day, whenever you wake up. Over time, the app notices patterns in your own " +

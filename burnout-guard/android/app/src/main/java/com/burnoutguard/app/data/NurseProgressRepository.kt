@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
- * Nurse Burnout Guard's care points (docs/NURSE-PROGRESS.md): the event log, the daily goal,
+ * Shiftbloom's care points (docs/NURSE-PROGRESS.md): the event log, the daily goal,
  * the streak reminder switch, and what has already been celebrated or shown.
  */
 data class NurseProgressRecord(

@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
- * Nurse Burnout Guard's burnout map (docs/NURSE-MAP.md): the "About your work" profile,
+ * Shiftbloom's burnout map (docs/NURSE-MAP.md): the "About your work" profile,
  * the last 24 results and the "Your plan" choices of "Where you could be", as one JSON value in its own DataStore file on this phone.
  * Like everything else it is left out of backups (the app's files are excluded in
  * data_extraction_rules.xml and full_backup_content.xml), written into the export and

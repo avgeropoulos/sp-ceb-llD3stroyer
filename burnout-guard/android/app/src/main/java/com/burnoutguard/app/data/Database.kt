@@ -31,7 +31,7 @@ data class CheckInEntity(
     val recordedAt: Long,
     /** Null when the user did not answer (or did not work yesterday). */
     val tookLunchBreak: Boolean?,
-    /** Added in version 2 (Nurse Burnout Guard): a [com.burnoutguard.core.ShiftType] raw value. Null when not asked. */
+    /** Added in version 2 (Shiftbloom): a [com.burnoutguard.core.ShiftType] raw value. Null when not asked. */
     val shift: String? = null,
     /** Added in version 2: a [com.burnoutguard.core.ShiftLength] raw value. Null when not answered. */
     val shiftLength: String? = null,

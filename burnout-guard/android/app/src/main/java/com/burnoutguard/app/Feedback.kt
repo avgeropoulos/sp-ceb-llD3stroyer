@@ -12,7 +12,7 @@ import com.burnoutguard.core.ContentLibrary
  * nothing about the user or their check-ins.
  */
 object Feedback {
-    /** "Burnout Guard feedback" or "Nurse Burnout Guard feedback". */
+    /** "Burnout Guard feedback" or "Shiftbloom feedback". */
     val SUBJECT: String get() = "${AppEdition.name} feedback"
     const val PLATFORM = "Android"
 

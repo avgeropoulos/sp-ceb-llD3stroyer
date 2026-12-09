@@ -1,4 +1,4 @@
-# Nurse Burnout Guard: tools nurses use every week
+# Shiftbloom: tools nurses use every week
 
 This applies to the nurse app only. Wording rules of PRODUCT-v2/v3 apply: no em dashes, no
 diagnosis, no promises, and money and rules are always "estimates". Everything stays on

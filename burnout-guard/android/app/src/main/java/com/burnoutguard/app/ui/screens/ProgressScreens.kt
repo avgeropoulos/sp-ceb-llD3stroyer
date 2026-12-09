@@ -115,7 +115,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /*
- * Nurse Burnout Guard's care points, streaks and growing plant (docs/NURSE-PROGRESS.md): the
+ * Shiftbloom's care points, streaks and growing plant (docs/NURSE-PROGRESS.md): the
  * plant, the daily goal ring, Today's progress strip, the toast, the goal moment, the level-up
  * sheet and the Your progress screen. Nothing here in Burnout Guard.
  */

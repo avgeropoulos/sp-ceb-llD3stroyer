@@ -21,19 +21,19 @@ data class StoredData(
     val nudges: List<DailyNudge> = emptyList(),
     /** Days on which the user finished the breathing exercise. */
     val breathingDays: List<DayKey> = emptyList(),
-    /** Nurse Burnout Guard's burnout map: the profile and recent results. Empty in Burnout Guard. */
+    /** Shiftbloom's burnout map: the profile and recent results. Empty in Burnout Guard. */
     val nurseMap: NurseMapRecord = NurseMapRecord(),
-    /** Nurse Burnout Guard's shift sleep planner: the last inputs and reminder switches. Null until it is used. */
+    /** Shiftbloom's shift sleep planner: the last inputs and reminder switches. Null until it is used. */
     val shiftSleep: ShiftSleepSettings? = null,
-    /** Nurse Burnout Guard's "My shifts": the roster and its reminder switch. Empty in Burnout Guard. */
+    /** Shiftbloom's "My shifts": the roster and its reminder switch. Empty in Burnout Guard. */
     val myShifts: ShiftRoster = ShiftRoster(),
-    /** Nurse Burnout Guard's "Three good things": the entries and the evening reminder. Empty in Burnout Guard. */
+    /** Shiftbloom's "Three good things": the entries and the evening reminder. Empty in Burnout Guard. */
     val goodThings: GoodThingsRecord = GoodThingsRecord(),
-    /** Nurse Burnout Guard's nurse tools: pay settings, credentials, CE entries and hard-shift entries. Empty in Burnout Guard. */
+    /** Shiftbloom's nurse tools: pay settings, credentials, CE entries and hard-shift entries. Empty in Burnout Guard. */
     val nurseTools: NurseToolsRecord = NurseToolsRecord(),
-    /** Nurse Burnout Guard's milestones already announced on Today (docs/NURSE-CALENDAR.md part 3), in the order first seen. */
+    /** Shiftbloom's milestones already announced on Today (docs/NURSE-CALENDAR.md part 3), in the order first seen. */
     val seenMilestones: List<String> = emptyList(),
-    /** Nurse Burnout Guard's care points log (docs/NURSE-PROGRESS.md §1): one row per action. */
+    /** Shiftbloom's care points log (docs/NURSE-PROGRESS.md §1): one row per action. */
     val careEvents: List<CareEvent> = emptyList(),
 ) {
     /** Adds the check-in, replacing any existing one for the same day. */
@@ -69,7 +69,7 @@ object DataExport {
      * order, so the same data always gives the same text. An empty list is
      * written as `[]`.
      *
-     * Nurse Burnout Guard adds `nurseMap` once the burnout map has been used:
+     * Shiftbloom adds `nurseMap` once the burnout map has been used:
      * `{"profile":{...},"results":[{"cbiScore","date","level","likelihood","percentile"},...]}`
      * (see [NurseMapRecord.toValue]). Without it the export is exactly as before.
      *

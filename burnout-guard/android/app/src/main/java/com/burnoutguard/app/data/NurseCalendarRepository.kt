@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
- * Nurse Burnout Guard's calendar import and milestones (docs/NURSE-CALENDAR.md): which phone
+ * Shiftbloom's calendar import and milestones (docs/NURSE-CALENDAR.md): which phone
  * calendars to read, and the milestones already announced on Today.
  */
 data class NurseCalendarRecord(

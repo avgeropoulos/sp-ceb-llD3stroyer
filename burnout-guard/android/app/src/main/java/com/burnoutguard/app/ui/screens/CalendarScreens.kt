@@ -94,7 +94,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /*
- * Nurse Burnout Guard's "Import from your calendar" (docs/NURSE-CALENDAR.md part 1), the
+ * Shiftbloom's "Import from your calendar" (docs/NURSE-CALENDAR.md part 1), the
  * Milestones card on Insights and Today's one-time "New milestone" row (part 3). The engines
  * are in :core (NurseCalendar.kt).
  */

@@ -9,7 +9,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /*
- * Nurse Burnout Guard's calendar import and export, and milestones (docs/NURSE-CALENDAR.md).
+ * Shiftbloom's calendar import and export, and milestones (docs/NURSE-CALENDAR.md).
  * The reference is tools/nurse_calendar_engine.py: NurseCalendar.importEvents and
  * Milestones.milestones must match evidence/golden/nurse_calendar_cases.json exactly (the iOS
  * app replays the same file). The .ics writer and the milestone wording are here too, so they
@@ -117,7 +117,7 @@ object NurseCalendar {
 // ---------------------------------------------------------------------------------------------
 
 object ShiftCalendarFile {
-    const val PRODID = "-//Nurse Burnout Guard//My shifts//EN"
+    const val PRODID = "-//Shiftbloom//My shifts//EN"
     const val UID_DOMAIN = "nurseburnoutguard"
     const val FILE_NAME = "my-shifts.ics"
     const val MIME_TYPE = "text/calendar"

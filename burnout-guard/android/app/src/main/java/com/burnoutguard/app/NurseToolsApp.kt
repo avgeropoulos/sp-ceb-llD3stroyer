@@ -13,7 +13,7 @@ import java.time.ZonedDateTime
 import java.util.Locale
 
 /*
- * Nurse Burnout Guard's nurse tools (docs/NURSE-TOOLS.md): what the app works out on this
+ * Shiftbloom's nurse tools (docs/NURSE-TOOLS.md): what the app works out on this
  * phone's clock and in its currency. The engine and the wording are in :core (NurseTools.kt).
  */
 

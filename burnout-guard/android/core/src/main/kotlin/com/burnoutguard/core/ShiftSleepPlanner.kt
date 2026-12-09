@@ -1,7 +1,7 @@
 package com.burnoutguard.core
 
 /*
- * The shift sleep planner (docs/NURSE-HOOK.md, part 3), Nurse Burnout Guard only. The
+ * The shift sleep planner (docs/NURSE-HOOK.md, part 3), Shiftbloom only. The
  * reference is plan() in tools/shift_sleep_engine.py; the golden cases are
  * evidence/golden/shift_sleep_cases.json (whole minutes, same order, invalid cases
  * rejected). All times are whole minutes from midnight at the start of the day the shift

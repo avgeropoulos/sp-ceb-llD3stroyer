@@ -5,6 +5,6 @@
     <color name="widget_text">#FFF2F2F0</color>
     <color name="widget_accent">#FF73C7B8</color>
     <color name="widget_on_accent">#FF121417</color>
-    <!-- Nurse Burnout Guard's Next shift widget: the Sleep section's tint (dark). -->
+    <!-- Shiftbloom's Next shift widget: the Sleep section's tint (dark). -->
     <color name="widget_sleep_tint">#FF262340</color>
 </resources>

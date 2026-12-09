@@ -53,24 +53,24 @@ class AppContainer(context: Context) {
     val database: BurnoutGuardDatabase by lazy { BurnoutGuardDatabase.create(appContext) }
     val checkInRepository: CheckInRepository by lazy { CheckInRepository(database) }
     val settingsRepository: SettingsRepository by lazy { SettingsRepository(appContext.settingsDataStore, AppEdition.defaultProfessionalField) }
-    /** Nurse Burnout Guard's burnout map (profile and results). Never written in Burnout Guard. */
+    /** Shiftbloom's burnout map (profile and results). Never written in Burnout Guard. */
     val nurseMapRepository: NurseMapRepository by lazy { NurseMapRepository(appContext.nurseMapDataStore) }
-    /** Nurse Burnout Guard's shift sleep planner (last inputs and reminder switches). Never written in Burnout Guard. */
+    /** Shiftbloom's shift sleep planner (last inputs and reminder switches). Never written in Burnout Guard. */
     val shiftSleepRepository: ShiftSleepRepository by lazy { ShiftSleepRepository(appContext.shiftSleepDataStore) }
-    /** Nurse Burnout Guard's "My shifts" (the roster and its reminder switch). Never written in Burnout Guard. */
+    /** Shiftbloom's "My shifts" (the roster and its reminder switch). Never written in Burnout Guard. */
     val shiftRosterRepository: ShiftRosterRepository by lazy { ShiftRosterRepository(appContext.shiftRosterDataStore) }
-    /** Nurse Burnout Guard's "Three good things" (private entries and the evening reminder). Never written in Burnout Guard. */
+    /** Shiftbloom's "Three good things" (private entries and the evening reminder). Never written in Burnout Guard. */
     val goodThingsRepository: GoodThingsRepository by lazy { GoodThingsRepository(appContext.goodThingsDataStore) }
-    /** Nurse Burnout Guard's nurse tools (pay settings, credentials, CE and hard-shift entries). Never written in Burnout Guard. */
+    /** Shiftbloom's nurse tools (pay settings, credentials, CE and hard-shift entries). Never written in Burnout Guard. */
     val nurseToolsRepository: NurseToolsRepository by lazy { NurseToolsRepository(appContext.nurseToolsDataStore) }
-    /** Nurse Burnout Guard's calendar import choice and the milestones already announced. Never written in Burnout Guard. */
+    /** Shiftbloom's calendar import choice and the milestones already announced. Never written in Burnout Guard. */
     val nurseCalendarRepository: NurseCalendarRepository by lazy { NurseCalendarRepository(appContext.nurseCalendarDataStore) }
-    /** Nurse Burnout Guard's care points, streaks and plant (docs/NURSE-PROGRESS.md). Never written in Burnout Guard. */
+    /** Shiftbloom's care points, streaks and plant (docs/NURSE-PROGRESS.md). Never written in Burnout Guard. */
     val nurseProgressRepository: NurseProgressRepository by lazy { NurseProgressRepository(appContext.nurseProgressDataStore) }
     val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(appContext) }
 
     /**
-     * Nurse Burnout Guard: brings the evening "Three good things" reminder, the "Remind me
+     * Shiftbloom: brings the evening "Three good things" reminder, the "Remind me
      * before each shift" reminders, the streak reminder and the licence and certification reminders in line with what is saved (after a time or time-zone
      * change, or an app update). Nothing in Burnout Guard.
      */
@@ -100,7 +100,7 @@ class AppContainer(context: Context) {
     }
 
     /**
-     * Nurse Burnout Guard: the Next shift widget shows shifts only with access. It can't ask
+     * Shiftbloom: the Next shift widget shows shifts only with access. It can't ask
      * Google Play itself, so once the app knows (not while it is still loading) the answer is
      * saved for it, and the widget redraws when it changes.
      */
@@ -147,7 +147,7 @@ class AppContainer(context: Context) {
     }
 
     /**
-     * Nurse Burnout Guard's Next shift widget: redraws it and moves its next timed redraw (after
+     * Shiftbloom's Next shift widget: redraws it and moves its next timed redraw (after
      * a roster or commute change, a time change or Delete). Nothing in Burnout Guard.
      */
     fun refreshNextShiftWidget() {
@@ -167,7 +167,7 @@ class AppContainer(context: Context) {
         applicationScope.launch {
             try {
                 if (BurnoutGuardWidget.hasAny(appContext)) WidgetRefreshWorker.scheduleAfterMidnight(appContext, policy)
-                // Nurse Burnout Guard's Next shift widget: its next redraw (at the next shift, or within 6 hours).
+                // Shiftbloom's Next shift widget: its next redraw (at the next shift, or within 6 hours).
                 if (NextShiftWidget.hasAny(appContext)) WidgetRefreshWorker.rescheduleNextShift(appContext, policy)
             } catch (_: Exception) {
                 // WorkManager isn't available (only in some test setups).

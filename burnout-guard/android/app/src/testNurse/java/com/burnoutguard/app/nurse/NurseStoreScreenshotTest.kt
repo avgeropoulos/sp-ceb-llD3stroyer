@@ -80,7 +80,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.robolectric.annotation.Config
 
 /**
- * Nurse Burnout Guard's Google Play screenshots (docs/NURSE-NAV.md §7), drawn with the nurse
+ * Shiftbloom's Google Play screenshots (docs/NURSE-NAV.md §7), drawn with the nurse
  * flavor's resources and sample data into android/store/screenshots/nurse (the build sets
  * storeScreenshotDir for the nurse tests): the five tabs, the full map in portrait and in
  * landscape, Today and My plan in the dark theme, then the screens they lead to.
@@ -558,7 +558,7 @@ object NurseToolsSamples {
     )
 }
 
-/** The widget picker preview of Nurse Burnout Guard: android/store/widget-preview-nurse-light.png and -dark.png. */
+/** The widget picker preview of Shiftbloom: android/store/widget-preview-nurse-light.png and -dark.png. */
 class NurseWidgetPreviewScreenshotTest : WidgetPreviewScreenshotTest() {
     override val fileName: String = "widget-preview-nurse"
 }

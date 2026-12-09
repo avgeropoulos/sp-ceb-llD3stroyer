@@ -1,4 +1,4 @@
-# Nurse Burnout Guard
+# Shiftbloom
 
 A second app built from the same code as Burnout Guard. `Edition.current = NURSE`
 (set once at start-up, before anything else) switches the built-in content
@@ -8,9 +8,9 @@ PRODUCT-v3.md apply.
 
 ## Identity
 
-| | Burnout Guard | Nurse Burnout Guard |
+| | Burnout Guard | Shiftbloom |
 | --- | --- | --- |
-| Name on screen | Burnout Guard | Nurse Burnout Guard |
+| Name on screen | Burnout Guard | Shiftbloom |
 | iOS bundle id | com.burnoutguard.app | com.burnoutguard.nurse |
 | iOS products | com.burnoutguard.app.monthly / .yearly | com.burnoutguard.nurse.monthly / .yearly |
 | Android application id | com.burnoutguard.app | com.burnoutguard.nurse |
@@ -24,8 +24,8 @@ PRODUCT-v3.md apply.
 Prices: **$6.99 a month or $59.99 a year** (7-day free trial). Burnout Guard stays at $9.99 and $99.
 
 Every place the app shows its own name uses the edition's name: onboarding welcome title,
-paywall headline ("Try Nurse Burnout Guard free for 7 days" / "Subscribe to Nurse Burnout Guard"),
-disclaimer ("Nurse Burnout Guard offers general wellness education. ..."), notifications, About.
+paywall headline ("Try Shiftbloom free for 7 days" / "Subscribe to Shiftbloom"),
+disclaimer ("Shiftbloom offers general wellness education. ..."), notifications, About.
 
 Onboarding welcome text (nurse): "A one-minute check-in for nurses, made to fit around any shift."
 second line unchanged ("Five quick questions each morning..." becomes "A few quick questions each day,

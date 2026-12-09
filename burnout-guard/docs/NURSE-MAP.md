@@ -1,4 +1,4 @@
-# Nurse Burnout Guard: the burnout map
+# Shiftbloom: the burnout map
 
 A nurse-app feature (`Edition.NURSE` only). The user answers a short profile and seven
 questions about how they feel. The app puts them on a two-axis map, explains why, and

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nurse Burnout Guard's Next shift widget: 2x2. It redraws itself when the roster or the
+<!-- Shiftbloom's Next shift widget: 2x2. It redraws itself when the roster or the
      planner's commute changes, when the next shift starts and at least every 6 hours
      (WidgetRefreshWorker), so it needs no periodic updates from the launcher. -->
 <!-- previewLayout, description and the target cells are read from Android 12 on;

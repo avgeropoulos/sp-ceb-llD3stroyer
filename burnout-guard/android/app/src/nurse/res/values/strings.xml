@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nurse Burnout Guard (docs/PRODUCT-nurse.md): every string that shows the app's own
+<!-- Shiftbloom (docs/PRODUCT-nurse.md): every string that shows the app's own
      name. They replace the ones with the same name in src/main. Nurse wording that is
      not about the name lives in src/main with a "_nurse" suffix. -->
 <resources>
-    <string name="app_name" translatable="false">Nurse Burnout Guard</string>
-    <string name="wellness_disclaimer">Nurse Burnout Guard offers general wellness education. It is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. For medical advice, diagnosis, or treatment, talk with a healthcare professional.</string>
-    <string name="store_disclaimer">Nurse Burnout Guard is not a medical device and does not diagnose, treat, cure, or prevent any medical condition.</string>
-    <string name="paywall_title_trial">Try Nurse Burnout Guard free for 7 days</string>
-    <string name="paywall_title">Subscribe to Nurse Burnout Guard</string>
-    <string name="settings_notifications_off">Notifications are turned off for Nurse Burnout Guard. You can allow them in your phone\'s settings.</string>
-    <string name="settings_team">Bring Nurse Burnout Guard to your team</string>
-    <string name="settings_team_subject">Nurse Burnout Guard for our team</string>
-    <string name="update_available">A new version of Nurse Burnout Guard is available.</string>
-    <string name="test_update_permission">Allow Nurse Burnout Guard to install updates (the switch that just opened), then come back and tap Update.</string>
+    <string name="app_name" translatable="false">Shiftbloom</string>
+    <string name="wellness_disclaimer">Shiftbloom offers general wellness education. It is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. For medical advice, diagnosis, or treatment, talk with a healthcare professional.</string>
+    <string name="store_disclaimer">Shiftbloom is not a medical device and does not diagnose, treat, cure, or prevent any medical condition.</string>
+    <string name="paywall_title_trial">Try Shiftbloom free for 7 days</string>
+    <string name="paywall_title">Subscribe to Shiftbloom</string>
+    <string name="settings_notifications_off">Notifications are turned off for Shiftbloom. You can allow them in your phone\'s settings.</string>
+    <string name="settings_team">Bring Shiftbloom to your team</string>
+    <string name="settings_team_subject">Shiftbloom for our team</string>
+    <string name="update_available">A new version of Shiftbloom is available.</string>
+    <string name="test_update_permission">Allow Shiftbloom to install updates (the switch that just opened), then come back and tap Update.</string>
     <!-- Shift-neutral wording: nurses check in whenever they wake up, not only in the morning. -->
     <string name="onboarding_reminder_title">A daily reminder?</string>
     <string name="onboarding_reminder_body">Pick a time that suits most of your shifts. You can change it any time.</string>

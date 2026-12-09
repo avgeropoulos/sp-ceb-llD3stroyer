@@ -1,4 +1,4 @@
-# Nurse Burnout Guard: My shifts and Three good things
+# Shiftbloom: My shifts and Three good things
 
 Nurse app only, for subscribers. Wording rules of PRODUCT-v2/v3 apply: no em dashes, no
 diagnosis, no promises. Everything stays on the phone, is included in Export and is

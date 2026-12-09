@@ -110,7 +110,7 @@ import java.util.Locale
 import java.util.UUID
 
 /*
- * Nurse Burnout Guard's nurse tools (docs/NURSE-TOOLS.md parts 1 and 2): Hours and pay with
+ * Shiftbloom's nurse tools (docs/NURSE-TOOLS.md parts 1 and 2): Hours and pay with
  * its settings and "Should I pick up this shift?" on Insights, and the licence and
  * certifications card on Learn. The engine and its sentences are in :core (NurseTools.kt).
  */

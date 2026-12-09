@@ -97,16 +97,16 @@ jobs:
           files: |
             out/general/BurnoutGuard-test.apk
             out/general/update.json
-      - name: Publish the Nurse Burnout Guard test build (installed test apps update from here)
+      - name: Publish the Shiftbloom test build (installed test apps update from here)
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: nurse-burnout-guard-android-test
-          name: "Nurse Burnout Guard - Android test build"
+          name: "Shiftbloom - Android test build"
           prerelease: true
           make_latest: false
           body: |
-            Test build of Nurse Burnout Guard for Android. Install NurseBurnoutGuard-test.apk once;
+            Test build of Shiftbloom for Android. Install NurseBurnoutGuard-test.apk once;
             after that the app updates itself (Today shows "Test build N is ready to install").
 
             Built from ${{ github.sha }} on ${{ github.ref_name }}.

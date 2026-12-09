@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
- * Nurse Burnout Guard's "Three good things" (docs/NURSE-SHIFTS.md part 2): the entries and the
+ * Shiftbloom's "Three good things" (docs/NURSE-SHIFTS.md part 2): the entries and the
  * evening reminder, as one JSON value in its own DataStore file. The entries are private
  * text: they stay on this phone (left out of backups like the check-ins), are written into
  * the export and are removed by Delete. Nothing is sent anywhere.

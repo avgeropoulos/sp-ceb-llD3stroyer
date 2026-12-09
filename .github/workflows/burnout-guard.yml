@@ -68,7 +68,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO
-      - name: Build the Nurse Burnout Guard app for the iOS Simulator
+      - name: Build the Shiftbloom app for the iOS Simulator
         working-directory: burnout-guard
         run: |
           xcodebuild build \
