@@ -514,12 +514,12 @@ fun BurnoutMapScreen(
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             if (maxWidth >= WIDE_MAP_LAYOUT) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
-                    WhereYouAreCard(latest, Modifier.weight(1f), onTakeFullCheck)
+                    WhereYouAreCard(latest, Modifier.weight(1f), onTakeFullCheck, profile)
                     MapPlotCard(record, latest, model, Modifier.weight(1f))
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    WhereYouAreCard(latest, onTakeFullCheck = onTakeFullCheck)
+                    WhereYouAreCard(latest, onTakeFullCheck = onTakeFullCheck, profile = profile)
                     MapPlotCard(record, latest, model)
                 }
             }

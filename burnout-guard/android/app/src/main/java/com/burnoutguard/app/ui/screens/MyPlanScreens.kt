@@ -70,6 +70,8 @@ import com.burnoutguard.core.NurseMapModel
 import com.burnoutguard.core.NurseMapPlan
 import com.burnoutguard.core.NurseMapRecord
 import com.burnoutguard.core.NurseMapResult
+import com.burnoutguard.core.NurseProfile
+import com.burnoutguard.core.NursesLikeYou
 import com.burnoutguard.core.PlanStep
 import com.burnoutguard.core.ProjectionScenarioId
 import java.time.ZonedDateTime
@@ -124,20 +126,28 @@ private const val ALL_SEGMENT_NAMES_MAX_FONT_SCALE = 1.3f
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun WhereYouAreCard(result: NurseMapResult, modifier: Modifier = Modifier, onTakeFullCheck: () -> Unit = {}) {
+fun WhereYouAreCard(
+    result: NurseMapResult,
+    modifier: Modifier = Modifier,
+    onTakeFullCheck: () -> Unit = {},
+    profile: NurseProfile? = null,
+) {
     val score = NurseMap.rounded(result.cbiScore).coerceIn(0, 100)
     val pct = WhereYouAre.percent(result)
     val segment = WhereYouAre.segment(result.cbiScore)
     val (loadRes, loadValue) = WhereYouAre.loadText(pct)
     val loadText = stringResource(loadRes, loadValue)
     val takeaway = stringResource(WhereYouAre.takeaway(result.level, pct))
-    val summary = stringResource(R.string.where_cd, score, segment.title, loadText, takeaway)
+    val likeYou = remember(profile?.sex, profile?.age) { profile?.let { NursesLikeYou.of(it.sex, it.age) } }
+    val likeYouNote = stringResource(R.string.like_you_note)
+    val summary = stringResource(R.string.where_cd, score, segment.title, loadText, takeaway) +
+        (likeYou?.let { " ${it.text} $likeYouNote" } ?: "")
     // One summary for screen readers: the whole card, or (after a Quick check, so the link
     // stays its own button) everything above the note.
     val quick = result.check == MapCheck.QUICK
     val readAsOne = Modifier.clearAndSetSemantics { contentDescription = summary }
     BgCard(if (quick) modifier else modifier.then(readAsOne), spacing = 12) {
-        WhereYouAreSummary(result, score, pct, segment, loadText, takeaway, if (quick) readAsOne else Modifier)
+        WhereYouAreSummary(result, score, pct, segment, loadText, takeaway, likeYou, if (quick) readAsOne else Modifier)
         if (quick) {
             CardDivider()
             Column {
@@ -163,6 +173,7 @@ private fun WhereYouAreSummary(
     segment: MapLevel,
     loadText: String,
     takeaway: String,
+    likeYou: NursesLikeYou?,
     modifier: Modifier,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -190,6 +201,19 @@ private fun WhereYouAreSummary(
         ) {
             Text(takeaway, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
         }
+        if (likeYou != null) NursesLikeYouLine(likeYou)
+    }
+}
+
+/**
+ * "Nurses like you" (docs/NURSE-MAP.md §13): the national survey's share for the user's sex
+ * and age, with the small note that it is a group figure, not a prediction.
+ */
+@Composable
+internal fun NursesLikeYouLine(likeYou: NursesLikeYou, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(likeYou.text, style = MaterialTheme.typography.bodyMedium)
+        SecondaryText(stringResource(R.string.like_you_note), small = true)
     }
 }
 
@@ -366,7 +390,7 @@ fun MyPlanScreen(
             WellnessDisclaimer()
             return@NurseTabScreen
         }
-        WhereYouAreCard(latest, onTakeFullCheck = onTakeFullCheck)
+        WhereYouAreCard(latest, onTakeFullCheck = onTakeFullCheck, profile = record.profile)
         if (latest.level == MapLevel.HEAVY) CrisisCard()
         PlanCard(NurseMap.plan(latest.level), onOpenStep, onScheduleBreak)
         goodThingsCard()

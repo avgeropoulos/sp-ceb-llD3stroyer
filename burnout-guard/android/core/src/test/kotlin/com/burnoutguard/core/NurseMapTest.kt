@@ -205,6 +205,36 @@ class NurseMapGoldenTest {
             near("perHundred($r)", c.getDouble("expected"), WhatHelps.perHundred(r))
         }
     }
+
+    @Test
+    fun likeYouCasesMatchTheReference() {
+        val cases = golden.getJSONArray("likeYouCases")
+        assertEquals(9, cases.length())
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val sex = NurseSex.fromRawValue(c.getString("sex"))!!
+            val age = c.getInt("age")
+            val e = c.getJSONObject("expected")
+            val got = checkNotNull(NursesLikeYou.of(sex, age)) { "likeYou($sex, $age): no row" }
+            val label = "likeYou(${sex.rawValue}, $age)"
+            assertEquals(label, e.getString("band"), got.band)
+            near("$label share", e.getDouble("share"), got.share)
+            near("$label lo", e.getDouble("lo"), got.lo)
+            near("$label hi", e.getDouble("hi"), got.hi)
+            if (e.isNull("otherShare")) assertNull(label, got.otherShare) else near("$label other", e.getDouble("otherShare"), got.otherShare!!)
+            assertEquals(label, e.getString("text"), got.text)
+        }
+    }
+
+    @Test
+    fun aModelWithoutTheSexAgeTableHasNoLikeYouLine() {
+        val text = File(System.getProperty("nurseMapModel")).readText()
+        val root = JSONObject(text)
+        root.getJSONObject("survey").remove("bySexAge")
+        val model = NurseMapModel.decode(root.toString())
+        assertTrue(model.bySexAge.isEmpty())
+        assertNull(NursesLikeYou.of(NurseSex.FEMALE, 45, model))
+    }
 }
 
 class NurseMapProjectionTest {

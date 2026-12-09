@@ -140,6 +140,19 @@ data class NurseMapCentering(
 
 data class SurveyCalibration(val decile: Int, val predicted: Double, val observed: Double)
 
+/** One sex's share burned out a few times a week or more in 2021, with its 95% CI. */
+data class SurveyShare(val n: Int, val high: Double, val lo: Double, val hi: Double)
+
+/** One age band of `survey.bySexAge` (docs/NURSE-MAP.md §13). [maxAge] is null for the top band. */
+data class SurveySexAgeRow(
+    val label: String,
+    val minAge: Int,
+    val maxAge: Int?,
+    val women: SurveyShare,
+    val men: SurveyShare,
+    val all: SurveyShare,
+)
+
 class NurseMapModel(
     val checkedOn: String,
     val surveyName: String,
@@ -167,6 +180,8 @@ class NurseMapModel(
     val interventions: List<NurseMapIntervention>,
     /** Inputs for "Where you could be" (docs/NURSE-MAP.md §9). */
     val projection: NurseMapProjectionInputs,
+    /** Burnout by sex and age band (docs/NURSE-MAP.md §13); empty when the model has no table. */
+    val bySexAge: List<SurveySexAgeRow> = emptyList(),
 ) {
     init {
         require(quantiles.size == 101) { "101 quantiles required" }
@@ -206,6 +221,7 @@ class NurseMapModel(
 
             val survey = root.obj("survey")
             val c = root.obj("centering")
+            fun share(m: Map<String, Any?>) = SurveyShare(m.int("n"), m.num("high"), m.num("lo"), m.num("hi"))
             return NurseMapModel(
                 checkedOn = root.str("checkedOn"),
                 surveyName = survey.str("name"),
@@ -267,6 +283,12 @@ class NurseMapModel(
                         scoreSDSource = pr.str("scoreSDSource"), scoreSDCitation = pr.str("scoreSDCitation"), scoreSDUrl = pr.str("scoreSDUrl"),
                         oddsToEffectSizeSource = pr.str("oddsToEffectSizeSource"),
                         oddsToEffectSizeCitation = pr.str("oddsToEffectSizeCitation"), oddsToEffectSizeUrl = pr.str("oddsToEffectSizeUrl"),
+                    )
+                },
+                bySexAge = (survey["bySexAge"] as List<Any?>?).orEmpty().map { it as Map<String, Any?> }.map { r ->
+                    SurveySexAgeRow(
+                        label = r.str("label"), minAge = r.int("minAge"), maxAge = (r["maxAge"] as Double?)?.toInt(),
+                        women = share(r.obj("women")), men = share(r.obj("men")), all = share(r.obj("all")),
                     )
                 },
             )
@@ -546,6 +568,40 @@ object NurseMap {
 }
 
 data class StaffingPoint(val patients: Int, val or: Double, val low: Double, val high: Double)
+
+/**
+ * "Nurses like you" (docs/NURSE-MAP.md §13): the national survey's share of nurses of the
+ * user's sex and age band who felt burned out a few times a week or more in 2021.
+ * [otherShare] is the other sex's share (null for "other", which uses all nurses).
+ */
+data class NursesLikeYou(
+    val band: String,
+    val share: Double,
+    val lo: Double,
+    val hi: Double,
+    val otherShare: Double?,
+    val text: String,
+) {
+    companion object {
+        /** Port of `nurses_like_you` in tools/nurse_map_engine.py; null when the model has no matching row. */
+        fun of(sex: NurseSex, age: Int, model: NurseMapModel = NurseMapModel.bundled): NursesLikeYou? {
+            val row = model.bySexAge.firstOrNull { age >= it.minAge && (it.maxAge == null || age <= it.maxAge) } ?: return null
+            val band = row.label.take(1).lowercase() + row.label.drop(1)
+            fun pct(x: Double) = (100 * x + 0.5).toInt()
+            val (me, other, who, otherWho) = when (sex) {
+                NurseSex.FEMALE -> Quad(row.women, row.men, "women nurses", "men")
+                NurseSex.MALE -> Quad(row.men, row.women, "men nurses", "women")
+                NurseSex.OTHER -> Quad(row.all, null, "nurses", null)
+            }
+            val ages = if (band.startsWith("under")) band else "aged $band"
+            var text = "Among US $who $ages, ${pct(me.high)}% felt burned out a few times a week or more in 2021"
+            text += if (other != null) " ($otherWho the same age: ${pct(other.high)}%)." else "."
+            return NursesLikeYou(row.label, me.high, me.lo, me.hi, other?.high, text)
+        }
+
+        private data class Quad(val me: SurveyShare, val other: SurveyShare?, val who: String, val otherWho: String?)
+    }
+}
 
 // ---------------------------------------------------------------------------------------------
 // What is kept on the phone

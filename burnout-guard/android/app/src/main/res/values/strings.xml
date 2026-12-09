@@ -916,6 +916,7 @@
     <string name="where_takeaway_heavy_coping">Heavy load, but you\'re coping for now. Protect your recovery.</string>
     <string name="where_takeaway_light_feeling">You\'re feeling it, even with a lighter load. Recovery comes first.</string>
     <string name="where_takeaway_heavy_feeling">Heavy load, and you\'re feeling it. Your plan starts with the biggest wins.</string>
+    <string name="like_you_note">A national survey figure, not a prediction about you.</string>
     <string name="where_cd">How you feel: %1$d of 100, %2$s. Your work load: %3$s. %4$s</string>
     <string name="plan_helps_title">What helps most for you</string>
     <string name="plan_see_all">See all</string>

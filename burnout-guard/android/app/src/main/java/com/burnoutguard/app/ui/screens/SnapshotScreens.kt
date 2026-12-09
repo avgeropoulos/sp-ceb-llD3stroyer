@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -33,6 +34,7 @@ import com.burnoutguard.core.NurseMapPlan
 import com.burnoutguard.core.NurseMapProjection
 import com.burnoutguard.core.NurseMapProjections
 import com.burnoutguard.core.NurseMapRecord
+import com.burnoutguard.core.NursesLikeYou
 
 /*
  * The free burnout snapshot (docs/NURSE-HOOK.md, part 1), Shiftbloom only:
@@ -100,6 +102,9 @@ fun SnapshotScreen(
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold,
         )
+        // 3b. Nurses like you: the survey's share for the user's sex and age (docs/NURSE-MAP.md §13).
+        val likeYou = remember(record.profile, model) { record.profile?.let { NursesLikeYou.of(it.sex, it.age, model) } }
+        if (likeYou != null) NursesLikeYouLine(likeYou)
         // 4. Where you could be in 12 weeks, practicing 5 days a week.
         BgCard(spacing = 12) {
             SectionTitle(stringResource(R.string.snapshot_proj_title))

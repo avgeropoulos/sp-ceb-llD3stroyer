@@ -95,6 +95,8 @@ class NurseHookTest {
         shown("Your burnout snapshot")
         shown(r.latest!!.level.wording)
         shown("Your work pattern is heavier than about 96% of US nurses'.")
+        shown("Among US women nurses aged 30 to 39, 59% felt burned out a few times a week or more in 2021 (men the same age: 56%).")
+        shown("A national survey figure, not a prediction about you.")
         val p = NurseMapProjections.project(r.profile!!, r.latest!!.cbiScore, 5, emptyList())
         shown("If nothing changes: about ${NurseMap.rounded(p.startScore)}. Practicing 5 days a week: about ${NurseMap.rounded(p.plan.endScore)} by Feb 27.")
         shown("What helps most for you")

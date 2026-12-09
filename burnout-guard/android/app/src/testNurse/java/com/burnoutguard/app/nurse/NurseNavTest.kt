@@ -27,6 +27,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.burnoutguard.app.ui.NURSE_TAB_ROUTES
 import com.burnoutguard.app.ui.NurseTabBar
 import com.burnoutguard.app.ui.Routes
+import com.burnoutguard.app.ui.screens.FindingsScreen
 import com.burnoutguard.app.ui.screens.InsightsPage
 import com.burnoutguard.app.ui.screens.InsightsTabScreen
 import com.burnoutguard.app.ui.screens.LearnTabScreen
@@ -259,6 +260,30 @@ class NurseNavTest {
         assertTrue(summaryOf(result(30.0, 0.0, MapLevel.STEADY)).contains("Lighter than 100 of 100 US nurses."))
         // A level stepped up by the work load still names the score's own segment.
         assertTrue(summaryOf(result(30.0, 80.0, MapLevel.WATCH)).startsWith("How you feel: 30 of 100, Steady."))
+    }
+
+    @Test
+    fun whereYouAreAddsNursesLikeYouFromTheProfile() {
+        show { WhereYouAreCard(result(20.0, 30.0, MapLevel.STEADY), profile = BurnoutMapSamples.profile) }
+        val line = "Among US women nurses aged 30 to 39, 59% felt burned out a few times a week or more in 2021 (men the same age: 56%)."
+        val summary = compose.onNodeWithContentDescription("How you feel:", substring = true)
+            .fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+        assertTrue(summary, summary.endsWith("Keep your small habits. $line A national survey figure, not a prediction about you."))
+        compose.onNodeWithText(line, useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("A national survey figure, not a prediction about you.", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun hardTruthsShowTheGenderAgeCardWithItsFourBars() {
+        show { FindingsScreen(good = false, onBack = {}) }
+        compose.onNodeWithText("For women, burnout eases less with age").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("+9 points").performScrollTo().assertIsDisplayed()
+        listOf("Under 30 women", "Under 30 men", "60 or older women", "60 or older men").forEach { label ->
+            compose.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+        }
+        compose.onNodeWithText("Share who felt burned out often, by age and sex").performScrollTo().assertIsDisplayed()
+        compose.onAllNodesWithText("38%").assertCountEquals(1)
+        compose.onAllNodesWithText("29%").assertCountEquals(1)
     }
 
     @Test
