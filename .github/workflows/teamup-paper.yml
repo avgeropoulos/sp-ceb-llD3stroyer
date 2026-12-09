@@ -75,6 +75,8 @@ jobs:
             grep -q 'TEST PASSED' test-bomb-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/workshop_check.gd -- $look 2>&1 | tee test-workshop-$look.log
             grep -q 'TEST PASSED' test-workshop-$look.log
+            timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/fishing_check.gd -- $look 2>&1 | tee test-fishing-$look.log
+            grep -q 'TEST PASSED' test-fishing-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/party_check.gd -- $look 2>&1 | tee test-party-$look.log
             grep -q 'TEST PASSED' test-party-$look.log
             timeout 180s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/fuzz_check.gd -- $look 2>&1 | tee test-fuzz-$look.log

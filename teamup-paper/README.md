@@ -865,3 +865,13 @@ Test: `tests/crash_check.gd`.
   sheet for every size and outline. Picture memory on the title went from about 470 MB to under 90 MB.
 * `tools/texmem.gd` prints the picture memory (run it under xvfb), `tools/profile.gd` times the scripts and
   `tools/drawstats.gd` counts what's drawn.
+
+### FISHING at the lake (`scripts/fishing.gd`)
+
+* A wooden **dock** reaches out over the home lake (FISHING sign, lantern post). Walk to its end to fish.
+* Wait for the **!**, tap to hook the fish, then **tap tap tap** to reel it in before it pulls free. Tap too soon
+  and it swims off.
+* 16 things to catch (MINNOW, STRIPY, PUFFY, CRABBY, ZAPPY EEL, an OLD BOOT, a TREASURE CHEST with ores, the GOLD
+  FISH, KING WHISKERS...). GLOW FISH only bite at night. The more you catch, the luckier you get with rare ones.
+* Each fish pays coins (double the first time). The **FISH BOOK** shows every kind you've caught; catching them
+  all pays the MASTER FISHER prize. Saved as `fish`. Test: `tests/fishing_check.gd`.

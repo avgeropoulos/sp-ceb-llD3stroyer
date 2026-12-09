@@ -93,6 +93,7 @@ func setup(g, lv: Level) -> void:
 	_make_paintings()
 	place_arcade()
 	workshop_at = Workshop.place(level)
+	dock_at = Fishing.place(level)
 
 
 # ------------------------------------------------------------------ the ARCADE (mini games)
@@ -185,6 +186,27 @@ func at_workshop(p: Vector3) -> bool:
 		workshop_armed = false
 		return true
 	return false
+
+
+# ------------------------------------------------------------------ the FISHING dock (fishing.gd)
+var dock_at := Vector3.ZERO    # the end of the dock, out over the lake
+var dock_armed := true
+
+
+func at_dock(p: Vector3) -> bool:
+	var inside := absf(p.x - dock_at.x) < 1.0 and absf(p.z - dock_at.z) < 1.5 and absf(p.y - dock_at.y) < 1.2
+	if not inside:
+		dock_armed = true
+		return false
+	if dock_armed:
+		dock_armed = false
+		return true
+	return false
+
+
+## Where you stand when you stop fishing: back on the dock, a few steps from the end.
+func dock_back() -> Vector3:
+	return dock_at + Vector3(4.0, 0.02, 0)
 
 
 func workshop_door() -> Vector3:
