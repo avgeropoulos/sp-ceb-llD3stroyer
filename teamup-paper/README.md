@@ -1401,6 +1401,11 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 tick tock decorations (98 in all)
+
+GRANDFATHER CLOCK and ALARM CLOCK (both paintable), HOURGLASS, GOLDEN BELL, CUCKOO CLOCK and STOP CLOCK
+(`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
 ## 6 honey hive decorations (92 in all)
 
 BEEHIVE, HONEY POT, HONEYCOMB, GIANT FLOWER (paintable), BUZZY BEE and HONEY SPOON (`Decor.ITEMS`, models at the

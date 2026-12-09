@@ -111,6 +111,13 @@ const ITEMS := [
 	{"id": "giant_flower", "name": "GIANT FLOWER", "coins": 12, "paint": true, "h": 1.7},
 	{"id": "toy_bee", "name": "BUZZY BEE", "coins": 16, "h": 1.4},
 	{"id": "honey_dipper", "name": "HONEY SPOON", "coins": 8, "h": 1.2},
+	# tick tock town things
+	{"id": "grand_clock", "name": "GRANDFATHER CLOCK", "coins": 20, "paint": true, "h": 2.0},
+	{"id": "alarm_clock", "name": "ALARM CLOCK", "coins": 14, "paint": true, "h": 1.1},
+	{"id": "hourglass", "name": "HOURGLASS", "coins": 12, "h": 1.2},
+	{"id": "gold_bell", "name": "GOLDEN BELL", "coins": 18, "h": 1.6},
+	{"id": "cuckoo_clock", "name": "CUCKOO CLOCK", "coins": 16, "h": 1.7},
+	{"id": "toy_stopwatch", "name": "STOP CLOCK", "coins": 15, "h": 1.5},
 ]
 
 
@@ -973,3 +980,67 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(dp, Toys.cyl(0.025, 0.025, 0.8, 6), Vector3(0, 0.4, 0), WOOD)
 			for k in 4:
 				P.call(dp, Toys.cyl(0.09, 0.09, 0.04, 10), Vector3(0, 0.02 + k * 0.07, 0), WOOD)
+		"grand_clock":   # a tall wooden clock with a white face and a swinging gold weight
+			paint(r, Toys.box(Vector3(0.56, 0.12, 0.36)), Vector3(0, 0.06, 0), Color("8a5a35"), Vector3.ONE, Vector3.ZERO, 0.8)
+			paint(r, Toys.box(Vector3(0.44, 1.1, 0.3)), Vector3(0, 0.67, 0), Color("8a5a35"))
+			paint(r, Toys.box(Vector3(0.6, 0.56, 0.36)), Vector3(0, 1.5, 0), Color("8a5a35"))
+			paint(r, Toys.box(Vector3(0.68, 0.08, 0.42)), Vector3(0, 1.82, 0), Color("8a5a35"), Vector3.ONE, Vector3.ZERO, 0.8)
+			P.call(r, Toys.cyl(0.21, 0.21, 0.04, 16), Vector3(0, 1.5, 0.185), Color("fdfdff"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			P.call(r, Toys.box(Vector3(0.03, 0.17, 0.02)), Vector3(0, 1.57, 0.21), METAL, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.12, 0.03, 0.02)), Vector3(0.05, 1.5, 0.21), METAL, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.26, 0.7, 0.02)), Vector3(0, 0.7, 0.155), Color("2b2b3a"), Vector3.ONE, Vector3.ZERO, false)
+			var pend := Toys.piv(r, Vector3(0, 1.0, 0.17))
+			pend.rotation.z = 0.25
+			P.call(pend, Toys.box(Vector3(0.025, 0.5, 0.02)), Vector3(0, -0.25, 0), GOLD_C, Vector3.ONE, Vector3.ZERO, false)
+			P.call(pend, Toys.cyl(0.08, 0.08, 0.03, 10), Vector3(0, -0.5, 0), GOLD_C, Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+		"alarm_clock":   # a round clock on two feet with two bells and a hammer on top
+			var ac := Toys.piv(r, Vector3(0, 0.52, 0))
+			paint(ac, Toys.cyl(0.42, 0.42, 0.26, 18), Vector3.ZERO, Color("e8413b"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(ac, Toys.cyl(0.34, 0.34, 0.28, 18), Vector3.ZERO, Color("fdfdff"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			P.call(ac, Toys.box(Vector3(0.04, 0.26, 0.02)), Vector3(0, 0.11, 0.15), METAL, Vector3.ONE, Vector3.ZERO, false)
+			P.call(ac, Toys.box(Vector3(0.18, 0.04, 0.02)), Vector3(0.08, 0, 0.15), METAL, Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.04, 0.05, 0.2, 6), Vector3(sx * 0.26, 0.09, 0), METAL, Vector3.ONE, Vector3(0, 0, sx * 0.4))
+				P.call(r, Toys.sph(0.15), Vector3(sx * 0.27, 0.98, 0), GOLD_C, Vector3(1, 0.75, 1))
+			P.call(r, Toys.cyl(0.02, 0.02, 0.2, 5), Vector3(0, 1.02, 0), METAL)
+			P.call(r, Toys.sph(0.06), Vector3(0, 1.12, 0), METAL)
+		"hourglass":   # two glass bulbs with sand, between wooden ends on three posts
+			for y in [0.05, 1.11]:
+				P.call(r, Toys.cyl(0.36, 0.36, 0.1, 14), Vector3(0, y, 0), DWOOD)
+			for k in 3:
+				var a2 := k * TAU / 3
+				P.call(r, Toys.cyl(0.03, 0.03, 0.96, 6), Vector3(cos(a2) * 0.3, 0.58, sin(a2) * 0.3), WOOD)
+			P.call(r, Toys.cyl(0.05, 0.27, 0.46, 12), Vector3(0, 0.33, 0), Color("cfeaff"))
+			P.call(r, Toys.cyl(0.27, 0.05, 0.46, 12), Vector3(0, 0.83, 0), Color("cfeaff"))
+			P.call(r, Toys.cyl(0.17, 0.285, 0.24, 12), Vector3(0, 0.22, 0), Color("f2c76a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.165, 0.06, 0.16, 12), Vector3(0, 0.68, 0), Color("f2c76a"), Vector3.ONE, Vector3.ZERO, false)
+		"gold_bell":   # a golden bell hanging in a wooden frame
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.12, 1.5, 0.12)), Vector3(sx * 0.5, 0.75, 0), DWOOD)
+				P.call(r, Toys.box(Vector3(0.2, 0.08, 0.4)), Vector3(sx * 0.5, 0.04, 0), DWOOD)
+			P.call(r, Toys.box(Vector3(1.24, 0.12, 0.16)), Vector3(0, 1.52, 0), WOOD)
+			var bl := Toys.piv(r, Vector3(0, 1.42, 0))
+			bl.rotation.z = 0.18
+			P.call(bl, Toys.cyl(0.03, 0.03, 0.14, 6), Vector3(0, -0.05, 0), METAL)
+			P.call(bl, Toys.cyl(0.14, 0.3, 0.42, 14), Vector3(0, -0.32, 0), GOLD_C)
+			P.call(bl, Toys.cyl(0.36, 0.36, 0.06, 14), Vector3(0, -0.55, 0), GOLD_C)
+			P.call(bl, Toys.sph(0.08), Vector3(0, -0.64, 0), METAL)
+		"cuckoo_clock":   # a little wooden house clock on a post, with a bird peeking out of its door
+			P.call(r, Toys.cyl(0.22, 0.26, 0.08, 10), Vector3(0, 0.04, 0), DWOOD)
+			P.call(r, Toys.cyl(0.05, 0.05, 0.8, 6), Vector3(0, 0.45, 0), DWOOD)
+			P.call(r, Toys.box(Vector3(0.62, 0.6, 0.34)), Vector3(0, 1.12, 0), WOOD)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.5, 0.07, 0.42)), Vector3(sx * 0.17, 1.52, 0), Color("c94a3a"), Vector3.ONE, Vector3(0, 0, -sx * 0.7))
+			P.call(r, Toys.cyl(0.15, 0.15, 0.03, 14), Vector3(0, 1.03, 0.18), Color("fdfdff"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			P.call(r, Toys.box(Vector3(0.025, 0.12, 0.02)), Vector3(0, 1.08, 0.2), METAL, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.14, 0.14, 0.02)), Vector3(0, 1.31, 0.175), Color("2b2b3a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.07), Vector3(0, 1.31, 0.24), Color("5ab0ff"))
+			P.call(r, Toys.cyl(0.0, 0.025, 0.07, 5), Vector3(0, 1.31, 0.33), Color("ffb81e"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+		"toy_stopwatch":   # a gold stopwatch on a post, like the STOP CLOCKS in TICK TOCK TOWN (it never stops time at home)
+			P.call(r, Toys.cyl(0.24, 0.28, 0.08, 10), Vector3(0, 0.04, 0), DWOOD)
+			P.call(r, Toys.cyl(0.05, 0.06, 0.6, 8), Vector3(0, 0.36, 0), DWOOD)
+			P.call(r, Toys.cyl(0.4, 0.4, 0.16, 18), Vector3(0, 0.98, 0), GOLD_C, Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.cyl(0.32, 0.32, 0.18, 18), Vector3(0, 0.98, 0), Color("fdfdff"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			P.call(r, Toys.box(Vector3(0.04, 0.26, 0.02)), Vector3(0, 1.08, 0.1), METAL, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.06, 0.06, 0.12, 8), Vector3(0, 1.43, 0), GOLD_C)
+			P.call(r, Toys.cyl(0.1, 0.1, 0.07, 10), Vector3(0, 1.52, 0), Color("ff4a3d"))
