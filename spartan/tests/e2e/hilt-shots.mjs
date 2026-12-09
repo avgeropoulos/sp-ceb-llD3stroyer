@@ -234,6 +234,13 @@ function helpers(page, tag, strict = true) {
     await step(2);
   };
   const shot = async (name, opts = {}) => {
+    // The portrait column slides an item to its new place (a 0.3 s transform): measure where things
+    // come to rest, not a frame of the slide (a toast that appeared a frame ago, say).
+    await ev(() => Promise.race([
+      Promise.all(document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.target
+        && a.effect.target.closest && a.effect.target.closest('#hud') && a.transitionProperty === 'transform').map((a) => a.finished.catch(() => {}))),
+      new Promise((r) => setTimeout(r, 800)),
+    ]));
     await ev(() => window.__game.render());
     if (outDir) await page.screenshot({ path: path.join(outDir, `${tag}-${name}.png`), timeout: 180000 });
     const problems = await ev(audit, { fight: !!opts.fight, hand: 'right' });
