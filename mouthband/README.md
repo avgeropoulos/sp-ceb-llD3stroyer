@@ -2,14 +2,20 @@
 
 Beatbox and hum your song, and Mouth Band plays it back on real-sounding instruments.
 
-* **Drums**: say "boom" (kick), "ka" or "psh" (snare), "ts" (hi-hat). Kits: Studio, 808, Lo-fi.
-  "Teach my sounds" records four of each of your own sounds, so it recognises your style.
-* **Bass**: hum the line. It is moved down to bass range. Sounds: Finger, Synth, 808 sub.
-* **Guitar**: sing the riff. Sounds: Clean, Crunch, Power chords, Nylon.
+* **About 60 sounds in 10 groups**: drum kits (Studio, Rock, 808, Trap, House, Lo-fi, Jazz brushes,
+  Hand drums, 8-bit, Beatbox boost), basses, guitars, keys, synths, strings, brass & wind, mallets & world,
+  choirs, and **your own voice** kept as audio with an effect (hall, radio, telephone, robot, echo, megaphone).
+* **Drums**: say "boom" (kick), "ka" or "psh" (snare), "ts" (hi-hat). "Teach my sounds" learns your own.
+* **Everything else**: hum or sing. Each note becomes the instrument, moved to its range. Choose
+  Notes, Chords (a triad in the song's key on every note you hum) or Octaves.
+* **Songs, like GarageBand**: make parts (Intro, Verse, Chorus, Bridge...), each with its own loop length
+  and takes, then arrange them in a song order with repeats. "Loop part" loops one part while you build it,
+  "Whole song" plays the arrangement.
+* **Looping and layering**: each take records one pass of the part after a count-in, while the other
+  tracks play. "Add more" records on top. Mute, solo, volume, left/right and reverb for every track.
 
-Each take records one loop (1–8 bars) after a one-bar count-in, while the other tracks play.
 Timing snaps to 16th notes (Free / Loose / Tight), and notes snap to the key (detected for you, or picked by hand).
-Tap the lanes to fix things, and use **Save WAV** to export the mix.
+Tap the lanes to fix things, and use **Save WAV** to export the part or the whole song.
 
 ## How it works
 
