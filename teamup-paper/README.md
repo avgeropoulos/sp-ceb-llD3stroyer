@@ -986,3 +986,11 @@ Test: `tests/trophy_check.gd`.
 | RUNNING SHOES (2) | 6% faster a level |
 | SUPER BATTERY (2) | SUPER fills up 40% faster a level |
 | BOMB BAG (2) | BOOM FLOWER: one more bomb out at once a level |
+
+### NIBBLES THE GOLDEN BUNNY (`scripts/bunny.gd`)
+
+Like the rabbit in the Mario 64 castle: a golden bunny sits on the grass near the start at home. Come close and he
+zigzags away (faster than a walk, slower than a sprint; never through blocks, into water or off the plot), but
+after 3.6 s he's out of breath ("PHEW!") and stops for a moment, and a corner stops him too. Touch him (not while
+flying): **GOTCHA!** coins, 2 emeralds, 2 rubies and a diamond. One chase on a new file, then a new one for every
+world you clear, 0.2 faster each time (`Bunny.waiting`, `bunny_caught` in the save). Test: `tests/bunny_check.gd`.

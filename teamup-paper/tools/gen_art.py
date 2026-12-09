@@ -1341,6 +1341,24 @@ def surf_shell():
     p.done("surfshell", border=2)
 
 
+def bunny():
+    """NIBBLES THE GOLDEN BUNNY (bunny.gd): catch him at home for gems."""
+    G, GD = rgb("#ffcf33"), rgb("#e0a800")
+    p = Pen(56, 64)
+    for ex, tilt in ((22, -3), (33, 3)):   # long ears
+        p.poly([(ex - 4, 26), (ex - 3 + tilt, 4), (ex + 3 + tilt, 4), (ex + 4, 26)], G)
+        p.poly([(ex - 1.6, 23), (ex - 1 + tilt, 8), (ex + 1 + tilt, 8), (ex + 1.6, 23)], rgb("#ff9ab8"), ink=False)
+    p.oval(13, 50, 5, 5, rgb("#ffffff"))      # tail
+    p.oval(27, 48, 15, 12, G)                 # body
+    p.oval(22, 59, 7, 3.5, GD)                # feet
+    p.oval(35, 59, 7, 3.5, GD)
+    p.oval(29, 31, 12, 11, G)                 # head
+    p.eye(25, 29, 2.2, 3.2)
+    p.eye(34, 29, 2.2, 3.2)
+    p.oval(30, 35, 1.8, 1.4, rgb("#ff7a9a"), ink=False)
+    p.done("bunny", border=2)
+
+
 def sign():
     p = Pen(70, 70)
     p.rect(32, 30, 38, 68, rgb("#8a5a35"), r=1.5)
@@ -2267,6 +2285,8 @@ def main():
     star()
     power_items()
     extras_art()
+    surf_shell()
+    bunny()
     textures()
     build_textures()
     world_textures()

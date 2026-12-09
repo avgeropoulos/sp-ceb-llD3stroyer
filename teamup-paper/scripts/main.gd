@@ -40,6 +40,8 @@ var garden: Array = []        # the GARDEN's plots (garden.gd), saved
 var garden_sel := 0
 var garden_msg := ""
 var garden_msg_t := 0.0
+var bunny: Bunny              # NIBBLES THE GOLDEN BUNNY at home (bunny.gd)
+var bunny_caught := 0         # ... and how many times you've caught him (saved)
 var robot_t := 0.0             # MINING ROBOT (workshop.gd): seconds played in the worlds since it last handed over
 var boss_wins := {}           # BOSS ARENA: boss kind -> rematches won (saved, bossgate.gd)
 var bossgate_sel := 0
@@ -411,6 +413,10 @@ func enter_home() -> void:
 	hud.say("HOME", "BUILD and DECOR your base. Walk to the ROCKET to fly to the worlds!", 2.8)
 	if not Workshop.robot_collect(self).is_empty():   # the MINING ROBOT hands over what it dug
 		save_game(false)
+	if Bunny.waiting(self) > 0:   # NIBBLES is out on the grass again
+		bunny = Bunny.new()
+		level.add_child(bunny)
+		bunny.setup(self, level)
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
 		play_scene("intro")
@@ -836,6 +842,8 @@ func _step_home(dt: float) -> void:
 		open_bossgate()
 		return
 	home.garden_step(self, dt)
+	if bunny and is_instance_valid(bunny) and not attacked:
+		bunny.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -1535,7 +1543,7 @@ func slot_undo(n: int) -> void:
 ## Everything about this run, so SAVE & QUIT comes back to the same spot.
 func save_data(in_level := true) -> Dictionary:
 	var d := {"v": 2, "level": level.world if level else "meadow", "cleared_w": cleared_w.duplicate(), "time": Time.get_unix_time_from_system(),
-		"hearts": hearts, "coins": coins, "ores": ores.duplicate(), "gear": gear.duplicate(), "fish": fish.duplicate(), "garden": garden.duplicate(true), "garden_picked": garden_picked, "boss_wins": boss_wins.duplicate(), "robot_t": robot_t, "beaten": beaten,
+		"hearts": hearts, "coins": coins, "ores": ores.duplicate(), "gear": gear.duplicate(), "fish": fish.duplicate(), "garden": garden.duplicate(true), "garden_picked": garden_picked, "boss_wins": boss_wins.duplicate(), "robot_t": robot_t, "bunny_caught": bunny_caught, "beaten": beaten,
 		"super": super_charge, "cleared": cleared, "human": human if in_level else "rocco", "in_level": in_level,
 		"mon": mon_line, "mon_xp": mon_xp.duplicate(), "team": team.duplicate(), "heroes_seen": heroes_seen.duplicate(), "scenes_seen": scenes_seen.duplicate(),
 		"home": home.data() if home else home_saved}
@@ -1595,7 +1603,7 @@ func save_game(in_level := true) -> bool:
 		var d := Saves.read(slot)
 		if not d.is_empty():
 			var now := save_data(false)
-			for k in ["coins", "hearts", "ores", "gear", "robot_t", "fish", "garden", "garden_picked", "mon_xp", "mon", "team", "heroes_seen", "scenes_seen", "beaten", "super"]:
+			for k in ["coins", "hearts", "ores", "gear", "robot_t", "bunny_caught", "fish", "garden", "garden_picked", "mon_xp", "mon", "team", "heroes_seen", "scenes_seen", "beaten", "super"]:
 				d[k] = now[k]
 			return Saves.write(slot, d)
 	return Saves.write(slot, save_data(in_level))
@@ -1623,6 +1631,7 @@ func _apply_save(d: Dictionary) -> void:
 	garden_picked = int(d.get("garden_picked", 0))
 	boss_wins = {}
 	robot_t = maxf(0.0, float(d.get("robot_t", 0.0)))
+	bunny_caught = maxi(0, int(d.get("bunny_caught", 0)))
 	var bw: Dictionary = _dict(d.get("boss_wins", {}))
 	for k in bw:
 		if Bosses.is_boss(str(k)) and int(bw[k]) > 0:
