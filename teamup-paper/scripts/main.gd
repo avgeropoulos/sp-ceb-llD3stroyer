@@ -12,7 +12,7 @@ const STATS := {
 	"blocky": {"speed": 5.0, "jump": 10.8, "hw": 0.32, "h": 1.5, "size": 1.9, "feet": 30.0},
 	"mon": {"speed": 6.6, "jump": 13.2, "hw": 0.32, "h": 0.9, "size": 1.95, "feet": 48.0},
 }
-const ORE_OF := {Level.STONE: "stone", Level.IRON: "iron", Level.GOLD: "gold", Level.DIAMOND: "diamond", Level.EMERALD: "emerald", Level.RUBY: "ruby", Level.AMETHYST: "amethyst"}
+const ORE_OF := {Level.STONE: "stone", Level.IRON: "iron", Level.GOLD: "gold", Level.DIAMOND: "diamond", Level.EMERALD: "emerald", Level.RUBY: "ruby", Level.AMETHYST: "amethyst", Level.SAPPHIRE: "sapphire"}
 const GO_LINES := ["Here we go!", "Andiamo! Let's go!", "Okey dokey!"]
 const OUCH_LINES := ["Mamma mia!", "Oh no!", "Ow ow ow!"]
 
@@ -31,7 +31,7 @@ var team_cur := 0             # TEAM screen: highlighted card (controller)
 var control := "human"        # "human" or "mon" (Sparky)
 var hearts := MAX_HEARTS
 var coins := 0
-var ores := {"stone": 0, "iron": 0, "gold": 0, "diamond": 0, "emerald": 0, "ruby": 0, "amethyst": 0}
+var ores := {"stone": 0, "iron": 0, "gold": 0, "diamond": 0, "emerald": 0, "ruby": 0, "amethyst": 0, "sapphire": 0}
 var gear := {}                # WORKSHOP gear: id -> level (workshop.gd)
 var workshop_sel := 0
 var fish := {}                # FISHING: fish id -> how many caught (fishing.gd)

@@ -14,26 +14,30 @@ const WALK_Z1 := 9.65
 enum { AIR, GRASS, DIRT, STONE, IRON, GOLD, DIAMOND, BEDROCK, BRICK, MYSTERY, USED,
 	PLANKS, WOOL_RED, WOOL_BLUE, WOOL_YELLOW, WOOL_WHITE, WINDOW, IRON_BLOCK, GOLD_BLOCK, DIAMOND_BLOCK, STONE_BRICK,
 	SNOW, ICE, SAND, SANDSTONE, LOG, LEAVES, WOOL_GREEN, WOOL_BLACK, ROAD, SWAMP_GRASS, MUD, MOON_DUST, MOON_ROCK,
-	LAVA, BASALT, FROSTING, CAKE, CANDY_CANE, WATER, CLOUD, LANTERN, EMERALD, RUBY, AMETHYST, AMETHYST_BLOCK }
+	LAVA, BASALT, FROSTING, CAKE, CANDY_CANE, WATER, CLOUD, LANTERN, EMERALD, RUBY, AMETHYST, AMETHYST_BLOCK,
+	SAPPHIRE, SAPPHIRE_BLOCK, HONEY_BLOCK, COPPER, NEON, HAY, BONE, FIREWORK_BLOCK }
 const NAMES := ["", "GRASS", "DIRT", "STONE", "IRON", "GOLD", "DIAMOND", "BEDROCK", "BRICK", "?", "BLOCK",
 	"PLANKS", "RED", "BLUE", "YELLOW", "WHITE", "WINDOW", "IRON", "GOLD", "DIAMOND", "STONE BRICK",
 	"SNOW", "ICE", "SAND", "SANDSTONE", "LOG", "LEAVES", "GREEN", "BLACK", "ROAD", "SWAMP GRASS", "MUD", "MOON DUST", "MOON ROCK",
-	"LAVA", "BASALT", "FROSTING", "CAKE", "CANDY CANE", "WATER", "CLOUD", "LANTERN", "EMERALD", "RUBY", "AMETHYST", "AMETHYST"]
+	"LAVA", "BASALT", "FROSTING", "CAKE", "CANDY CANE", "WATER", "CLOUD", "LANTERN", "EMERALD", "RUBY", "AMETHYST", "AMETHYST",
+	"SAPPHIRE", "SAPPHIRE", "HONEY", "COPPER", "NEON", "HAY", "BONE", "FIREWORK"]
 ## How many pickaxe hits each block takes (999 = can't be mined).
-const HITS := [0, 1, 1, 2, 3, 3, 4, 999, 2, 999, 999, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 2, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 2, 999, 2, 1, 1, 2, 999, 1, 1, 4, 4, 4, 2]
+const HITS := [0, 1, 1, 2, 3, 3, 4, 999, 2, 999, 999, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 2, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 2, 999, 2, 1, 1, 2, 999, 1, 1, 4, 4, 4, 2, 4, 2, 1, 2, 1, 1, 2, 1]
 ## Atlas tile for the top, sides and bottom of each block type.
 const FACES := [[0, 0, 0], [0, 1, 2], [2, 2, 2], [3, 3, 3], [4, 4, 4], [5, 5, 5], [6, 6, 6], [7, 7, 7], [8, 8, 8], [9, 9, 9], [10, 10, 10],
 	[11, 11, 11], [12, 12, 12], [13, 13, 13], [14, 14, 14], [15, 15, 15], [16, 16, 16], [17, 17, 17], [18, 18, 18], [19, 19, 19], [20, 20, 20],
 	[21, 22, 2], [23, 23, 23], [24, 24, 24], [25, 25, 25], [26, 27, 26], [28, 28, 28], [29, 29, 29], [30, 30, 30], [31, 31, 31],
 	[32, 33, 34], [34, 34, 34], [35, 36, 36], [36, 36, 36],
-	[37, 37, 37], [38, 38, 38], [39, 40, 41], [41, 41, 41], [42, 42, 42], [43, 43, 43], [44, 44, 44], [45, 45, 45], [46, 46, 46], [47, 47, 47], [48, 48, 48], [49, 49, 49]]
+	[37, 37, 37], [38, 38, 38], [39, 40, 41], [41, 41, 41], [42, 42, 42], [43, 43, 43], [44, 44, 44], [45, 45, 45], [46, 46, 46], [47, 47, 47], [48, 48, 48], [49, 49, 49],
+	[50, 50, 50], [51, 51, 51], [52, 52, 52], [53, 53, 53], [54, 54, 54], [55, 55, 55], [56, 56, 56], [57, 57, 57]]
 const COLORS := [Color.WHITE, Color("60be50"), Color("96663f"), Color("8a8e96"), Color("dfbaa0"), Color("ffd23c"), Color("5ae6e6"), Color("3c3c46"), Color("c45c3a"), Color("2cbec8"), Color("967860"),
 	Color("c4925a"), Color("de423c"), Color("3e6edc"), Color("face3c"), Color("ececf0"), Color("96d2f5"), Color("dcdce2"), Color("ffce3a"), Color("60e8e6"), Color("96989e"),
 	Color("eef4fc"), Color("96d2f0"), Color("ecce8c"), Color("d6aa6a"), Color("70502e"), Color("3e9a44"), Color("4cb048"), Color("34343e"), Color("4a4c52"),
 	Color("4a6046"), Color("543e3a"), Color("c4c6ce"), Color("96989e"),
-	Color("ff8a2a"), Color("4a424c"), Color("faa8ce"), Color("ecc48c"), Color("e83440"), Color("3a96de"), Color("f4f8ff"), Color("ffd678"), Color("3ad66a"), Color("f0405a"), Color("b06ae8"), Color("b86cf0")]
-const ATLAS_TILES := 50       # pictures in art/atlas.png
-const BLOCK_TYPES := 46       # block kinds (AIR .. AMETHYST_BLOCK)
+	Color("ff8a2a"), Color("4a424c"), Color("faa8ce"), Color("ecc48c"), Color("e83440"), Color("3a96de"), Color("f4f8ff"), Color("ffd678"), Color("3ad66a"), Color("f0405a"), Color("b06ae8"), Color("b86cf0"),
+	Color("3c6ef0"), Color("4478f4"), Color("ffb81e"), Color("d8804a"), Color("ff5ad0"), Color("e6c85a"), Color("f0ead8"), Color("d8323c")]
+const ATLAS_TILES := 58       # pictures in art/atlas.png
+const BLOCK_TYPES := 54       # block kinds (AIR .. FIREWORK_BLOCK)
 const HOME_W := 44            # the OLD home plot was 44 x 10 (old saves are moved into the middle of the new one)
 const PORTAL_X := 40.5
 ## The home world: a big land with the flat build plot in the middle, rolling hills,
@@ -580,7 +584,7 @@ func generate_home() -> void:
 ## (tools/bake_home.gd, run by CI before export) and the game loads it in a blink instead
 ## of making it again. Without the file (tests, editor runs) the home is made as normal.
 const HOME_CACHE := "res://data/home_cache.bin"
-const HOME_CACHE_V := 12
+const HOME_CACHE_V := 13
 static var cache_path := HOME_CACHE   # tests point this somewhere else
 
 
@@ -767,6 +771,8 @@ func _home_ores() -> void:
 			t = GOLD
 		elif y < 12 and r > 0.88:   # gems, deep down
 			t = RUBY
+		elif y < 10 and r > 0.83 and r < 0.88:   # blue sapphires, deeper still
+			t = SAPPHIRE
 		elif y < 16 and r > 0.78 and r < 0.88:   # purple amethysts, fairly deep
 			t = AMETHYST
 		elif r > 0.9:
@@ -2426,6 +2432,8 @@ func generate_open(w: String) -> void:
 	var gem: int = EMERALD if w in ["meadow", "swamp", "jungle", "candy", "toys", "wonder", "bombs"] else RUBY
 	if w in ["moon", "cloud", "crystal", "fort", "giant", "city", "pirate", "spooky"]:
 		gem = AMETHYST   # purple gems in these worlds
+	if w in ["disco", "circus", "sports", "west", "factory", "hive", "clock", "festival"]:
+		gem = SAPPHIRE   # blue gems in the newest worlds
 	for i in 7:
 		var o := _free_spot(10)
 		if o.x < 0:
@@ -4438,7 +4446,7 @@ func _build_mesh_nodes() -> void:
 ## Plain ground doesn't cast shadows (nor do flat top-only quads: nothing is under them).
 ## Drawing every ground block a second time into the shadow map was nearly half of what a
 ## phone drew at home. Trees, built blocks, heroes and bad guys still cast theirs.
-const GROUND_TYPES := [GRASS, DIRT, STONE, BEDROCK, IRON, GOLD, DIAMOND, EMERALD, RUBY, AMETHYST, SNOW, ICE, SAND, SANDSTONE,
+const GROUND_TYPES := [GRASS, DIRT, STONE, BEDROCK, IRON, GOLD, DIAMOND, EMERALD, RUBY, AMETHYST, SAPPHIRE, SNOW, ICE, SAND, SANDSTONE,
 	SWAMP_GRASS, MUD, MOON_DUST, MOON_ROCK, BASALT, FROSTING, CAKE, WATER, CLOUD, ROAD]
 
 ## One MultiMesh node for a key (see _key): its block type, top-only or full cubes.

@@ -1088,6 +1088,16 @@ him (`CANNON_HIT`, doubled) and leaves him dizzy (`state` "lit", `solid_t` = `CA
 counts double. That cannon loads for `CANNON_LOAD` s. Art: `art/captainkrag_*.png`. Tests: `tests/pirate_check.gd`,
 `boss_check`/`open_check` (set `solid_t` so their hits count).
 
+## SAPPHIRE (an 8th resource) and 6 more world blocks
+
+* Blue **SAPPHIRE** (`Level.SAPPHIRE`, ore `"sapphire"`): deeper than amethyst in the home's caves (`_home_ores`)
+  and in the ore rocks of the newest worlds (DISCO PARK to FIREWORK FESTIVAL). Spend it on the shiny **SAPPHIRE
+  BLOCK** (1 sapphire, refunded on REMOVE) and on level 2 of the newest workshop pieces (LONG FREEZE, BIG BANG,
+  TICK TOCK PURSE, PET BACKPACK, DINO SADDLE).
+* World blocks in the BUILD palette (a **?** until that world is beaten): **BONE** (dino), **NEON** (disco), **HAY**
+  (west), **COPPER** (factory), **HONEY** (hive) and **FIREWORK** (festival). Textures: `gen_art.py` `newer_blocks()`.
+* Block kinds are now 54 (`BLOCK_TYPES`), the atlas has 58 tiles, `HOME_CACHE_V` went up by one.
+
 ## AMETHYST: a new gem
 
 A 7th resource, purple **AMETHYST** (`Level.AMETHYST`, ore `"amethyst"` in `game.ores` / `Hud.ORES`): fairly deep

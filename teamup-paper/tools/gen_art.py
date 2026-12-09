@@ -1160,6 +1160,97 @@ def tex(name, base, speck=None, specks=0, top=None, ore=None, seed=1, border=Non
     im.resize((64, 64), Image.NEAREST).save(os.path.join(OUT, "t_" + name + ".png"))
 
 
+def newer_blocks():
+    """Blocks from the newer worlds: HONEY, COPPER, NEON, HAY, BONE and FIREWORK."""
+    rnd = random.Random(77)
+
+    def save(im, name):
+        im.resize((64, 64), Image.NEAREST).save(os.path.join(OUT, "t_" + name + ".png"))
+
+    # honey: golden honeycomb cells
+    im = Image.new("RGB", (16, 16), (255, 184, 30))
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            xx = (x + (4 if (y // 4) % 2 else 0)) % 8
+            if y % 4 == 0 or xx == 0:
+                px[x, y] = (214, 132, 18)
+            elif xx in (3, 4) and y % 4 == 2:
+                px[x, y] = (255, 226, 120)
+    save(im, "honey_block")
+    # copper: orange metal plates with rivets
+    im = Image.new("RGB", (16, 16), (216, 128, 74))
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            v = rnd.randint(-6, 6)
+            c = (216 + v, 128 + v, 74 + v)
+            if x % 8 == 0 or y % 8 == 0:
+                c = (150, 84, 48)
+            elif x % 8 == 1 or y % 8 == 1:
+                c = (244, 170, 116)
+            px[x, y] = c
+    for (x, y) in ((3, 3), (11, 3), (3, 11), (11, 11)):
+        px[x, y] = (255, 214, 170)
+    save(im, "copper")
+    # neon: a dark tile with a bright pink square and a white-hot middle line
+    im = Image.new("RGB", (16, 16), (60, 20, 70))
+    px = im.load()
+    for i in range(2, 14):
+        for (x, y) in ((i, 2), (i, 13), (2, i), (13, i)):
+            px[x, y] = (255, 90, 208)
+        for (x, y) in ((i, 3), (i, 12), (3, i), (12, i)):
+            if 3 <= x <= 12 and 3 <= y <= 12:
+                px[x, y] = (255, 190, 240)
+    for y in range(5, 11):
+        for x in range(5, 11):
+            px[x, y] = (150, 40, 150) if (x + y) % 2 else (110, 30, 120)
+    save(im, "neon")
+    # hay: yellow straw with darker strands and two ropes
+    im = Image.new("RGB", (16, 16), (230, 200, 90))
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            v = rnd.randint(-14, 14)
+            c = (230 + v, 200 + v, 90 + v // 2)
+            if (x * 3 + y) % 7 == 0:
+                c = (190, 150, 50)
+            px[x, y] = tuple(max(0, min(255, k)) for k in c)
+    for y in (4, 11):
+        for x in range(16):
+            px[x, y] = (150, 100, 56)
+    save(im, "hay")
+    # bone: pale with cracks and a darker edge
+    im = Image.new("RGB", (16, 16), (240, 234, 216))
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            v = rnd.randint(-6, 6)
+            px[x, y] = (240 + min(v, 0), 234 + v, 216 + v)
+    for i in range(16):
+        for (x, y) in ((i, 0), (i, 15), (0, i), (15, i)):
+            px[x, y] = (196, 186, 160)
+    for (x, y) in ((4, 4), (5, 5), (6, 5), (7, 6), (10, 9), (11, 10), (11, 11), (5, 11), (6, 12)):
+        px[x, y] = (170, 160, 136)
+    save(im, "bone")
+    # firework: red with a gold band and little stars
+    im = Image.new("RGB", (16, 16), (216, 50, 60))
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            v = rnd.randint(-8, 8)
+            px[x, y] = (216 + v, 50 + v // 2, 60 + v // 2)
+    for x in range(16):
+        px[x, 7] = (255, 210, 60)
+        px[x, 8] = (230, 170, 40)
+    for (cx, cy) in ((3, 3), (11, 2), (7, 12), (13, 12), (2, 12)):
+        px[cx, cy] = (255, 250, 200)
+        for (dx, dy) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if 0 <= cx + dx < 16 and 0 <= cy + dy < 16 and cy + dy not in (7, 8):
+                px[cx + dx, cy + dy] = (255, 220, 110)
+    save(im, "firework_block")
+
+
 def textures():
     GRASS = (82, 168, 66)
     DIRT = (150, 102, 64)
@@ -1174,6 +1265,8 @@ def textures():
     tex("emerald", STONE, speck=(112, 116, 124), specks=30, ore=(58, 214, 106), seed=108)
     tex("ruby", STONE, speck=(112, 116, 124), specks=30, ore=(240, 64, 90), seed=109)
     tex("amethyst", STONE, speck=(112, 116, 124), specks=30, ore=(176, 106, 232), seed=110)
+    tex("sapphire", STONE, speck=(112, 116, 124), specks=30, ore=(60, 110, 240), seed=111)
+    newer_blocks()
     tex("bedrock", (60, 60, 70), speck=(30, 30, 38), specks=60, seed=9)
     # brick
     im = Image.new("RGB", (16, 16), (196, 92, 58))
@@ -1384,7 +1477,8 @@ ATLAS = ["grass_top", "grass_side", "dirt", "stone", "iron", "gold", "diamond", 
          "log_top", "log_side", "leaves_tint", "wool_green", "wool_black", "road",
          "swamp_top", "swamp_side", "mud", "moon_top", "moon_rock",
          "lava", "basalt", "frosting_top", "frosting_side", "cake", "candy_cane", "water", "cloud",
-         "lantern", "emerald", "ruby", "amethyst", "amethyst_block"]
+         "lantern", "emerald", "ruby", "amethyst", "amethyst_block",
+         "sapphire", "sapphire_block", "honey_block", "copper", "neon", "hay", "bone", "firework_block"]
 
 
 def world_textures():
@@ -1675,7 +1769,7 @@ def build_textures():
         px[10 + k, 10 + k - 1 if k else 10] = (235, 248, 255)
     im.resize((64, 64), Image.NEAREST).save(os.path.join(OUT, "t_window.png"))
     # shiny ore blocks
-    for name, col in (("iron_block", (220, 220, 226)), ("gold_block", (255, 206, 58)), ("diamond_block", (96, 232, 230)), ("amethyst_block", (184, 108, 240))):
+    for name, col in (("iron_block", (220, 220, 226)), ("gold_block", (255, 206, 58)), ("diamond_block", (96, 232, 230)), ("amethyst_block", (184, 108, 240)), ("sapphire_block", (68, 120, 244))):
         im = Image.new("RGB", (16, 16), col)
         px = im.load()
         for y in range(16):

@@ -221,6 +221,21 @@ func _process(_dt: float) -> bool:
 			g.gear = {"map": 2}
 			check(Treasure.waiting(g) == w0 + 2 * Treasure.MAP_MORE, "the TREASURE MAP buries more treasure (%d -> %d)" % [w0, Treasure.waiting(g)])
 			g.gear = {}
+			# SAPPHIRE: a blue gem, deeper still, with its own shiny block; and blocks from the newer worlds
+			var saph := 0
+			for i in g.level.cells.size():
+				if g.level.cells[i] == Level.SAPPHIRE:
+					saph += 1
+			check(saph >= 10, "there's SAPPHIRE deep in the home's caves (%d)" % saph)
+			check(Hud.ORES.has("sapphire") and g.ores.has("sapphire"), "sapphire is in your bag")
+			check(HomeBase.block_cost(Level.SAPPHIRE_BLOCK) == {"sapphire": 1}, "a SAPPHIRE BLOCK costs 1 sapphire")
+			for t in [Level.SAPPHIRE, Level.SAPPHIRE_BLOCK, Level.HONEY_BLOCK, Level.COPPER, Level.NEON, Level.HAY, Level.BONE, Level.FIREWORK_BLOCK]:
+				check(ResourceLoader.exists("res://art/t_%s.png" % Hud._tex_name(t)), "a picture for %s" % Level.NAMES[t])
+			var needs := {}
+			for b in HomeBase.BLOCKS:
+				if b.has("need"):
+					needs[b.t] = b.need
+			check(needs.get(Level.HONEY_BLOCK, "") == "hive" and needs.get(Level.COPPER, "") == "factory" and needs.get(Level.NEON, "") == "disco" and needs.get(Level.HAY, "") == "west" and needs.get(Level.BONE, "") == "dino" and needs.get(Level.FIREWORK_BLOCK, "") == "festival", "the newer worlds' blocks unlock when you beat that world")
 			# the three AMETHYST pieces
 			check(Workshop.boom_mult(g) == 1.0 and Workshop.time_mult(g) == 1.0 and Workshop.free_spins(g) == 0, "no gear: nothing changes")
 			g.gear = {"bigbomb": 2, "clock": 2, "ticket": 2}
