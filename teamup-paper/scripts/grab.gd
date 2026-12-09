@@ -160,9 +160,9 @@ func _tail_target(h: Hero) -> Foe:
 	var b: Foe = raw
 	if b.dying >= 0 or not game.boss_on or h.who == "mon":
 		return null
-	if Bosses.flies(b.kind) or not Bosses.is_boss(b.kind) or b.grabbed:
+	if Bosses.flies(b.kind) or not Bosses.is_boss(b.kind) or b.grabbed or b.shadowy():   # (no grabbing a shadow)
 		return null
-	if not (b.state in ["walk", "warn", "tired", "wand", "ring", "balls", "fire", "bluefire", "bones"]):
+	if not (b.state in ["walk", "warn", "tired", "lit", "wand", "ring", "balls", "fire", "bluefire", "bones"]):
 		return null
 	var d := h.position - b.position
 	var dd := Vector2(d.x, d.z)

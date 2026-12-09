@@ -35,7 +35,7 @@ func _process(_dt: float) -> bool:
 		return false
 	g.process_mode = Node.PROCESS_MODE_DISABLED
 	check(g.level.world == "giant" and Worlds.INFO.giant.name.contains("GIANT LAND"), "the world is GIANT LAND")
-	check(Worlds.ORDER[-1] == "giant" and Worlds.INFO.giant.after == "volcano", "it comes after BUMPO VOLCANO")
+	check(Worlds.ORDER.has("giant") and Worlds.INFO.giant.after == "volcano", "it comes after BUMPO VOLCANO")
 	check(Bosses.for_world("giant") == "titankrag" and "shrink" in Bosses.INFO.titankrag.attacks, "its boss is TITAN KRAG, who shrinks")
 	for pic in ["titankrag_1", "titankrag_2", "titankrag_attack", "titankrag_hurt", "titankrag_spin"]:
 		check(ResourceLoader.exists("res://art/%s.png" % pic), "picture " + pic)

@@ -1176,8 +1176,49 @@ static func prop(kind: String, size: float) -> Node3D:
 			mi.visibility_range_end_margin = 4.0
 	for mi in _all_meshes(r):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if kind.begins_with("tree") or kind.begins_with("pine") or kind.begins_with("cactus") or kind in ["flag", "sign", "snowman", "palm", "rocket"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if kind in ["tree_a", "tree_b", "tree_c"] and lod_on:
+		# far-away trees: a simple shape with no outline (a home has 200 trees: that was most of what a phone drew)
+		for mi in _all_meshes(r):
+			mi.visibility_range_end = TREE_FAR
+			mi.visibility_range_end_margin = 4.0
+		var far_n := _tree_far(kind, size)
+		r.add_child(far_n)
+		for mi in _all_meshes(far_n):
+			mi.visibility_range_begin = TREE_FAR
+			mi.visibility_range_begin_margin = 4.0
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_scenery = false
 	return r
+
+
+const TREE_FAR := 40.0
+static var lod_on := true
+
+
+static func _lo_sph(r: float) -> Mesh:
+	var k := "L%.3f" % r
+	if not _meshes.has(k):
+		var m := SphereMesh.new()
+		m.radius = r
+		m.height = r * 2
+		m.radial_segments = 7
+		m.rings = 3
+		_meshes[k] = m
+	return _meshes[k]
+
+
+static func _tree_far(kind: String, size: float) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Far"
+	var g: Color = {"tree_a": Color("4fb35a"), "tree_b": Color("3b9d52"), "tree_c": Color("7fbf3f")}[kind]
+	var k := size / 4.0
+	part(n, cyl(0.13 * k, 0.2 * k, 2.0 * k, 5), Vector3(0, 1.0 * k, 0), Color("8a5a35"), Vector3.ONE, Vector3.ZERO, false)
+	part(n, _lo_sph(0.95 * k), Vector3(0, 2.55 * k, 0), g, Vector3.ONE, Vector3.ZERO, false)
+	part(n, _lo_sph(0.7 * k), Vector3(-0.65 * k, 2.15 * k, 0.2 * k), g, Vector3.ONE, Vector3.ZERO, false)
+	part(n, _lo_sph(0.7 * k), Vector3(0.65 * k, 2.2 * k, -0.1 * k), g, Vector3.ONE, Vector3.ZERO, false)
+	part(n, _lo_sph(0.5 * k), Vector3(0.1 * k, 3.2 * k, 0.1 * k), g.lightened(0.2), Vector3.ONE, Vector3.ZERO, false)
+	bake(n, "far|%s|%.2f" % [kind, size])
+	return n
 
 
 # ------------------------------------------------------------------ partner creatures
@@ -1686,6 +1727,7 @@ const BOSS_LOOK := {
 	"stonekrag": {"skin": "c9c2b0", "shell": "7a8088", "hair": "mane", "hc": "4fae5a", "size": 1.45, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"boomkrag": {"skin": "efb24a", "shell": "2f5fae", "hair": "mane", "hc": "3f8fff", "size": 1.4, "extra": ["fuse", "spikes", "brows", "cuffs"]},
 }
 

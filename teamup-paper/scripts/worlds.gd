@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -80,6 +80,10 @@ const INFO := {
 		"sky": ["2f9fff", "e8f8ff", "9fd8ff"], "fog": "dff4ff", "sun": "fffbe8", "ambient": "f2f8ff", "cloud": "ffffff",
 		"map": Vector3(-8, 0, 94), "top": "grass_top", "side": "dirt", "boss_hp": 96,
 		"hello": "Everything is HUGE here! Giant bad guys, tiny ones too... and TITAN KRAG is TOO BIG to hurt. Until he shrinks!"},
+	"city": {"name": "18-1  THE BIG CITY", "short": "THE BIG CITY", "song": "moon", "after": "giant",
+		"sky": ["060a24", "232a6a", "10163c"], "fog": "1c2356", "sun": "e6ecff", "ambient": "b4bef0",
+		"map": Vector3(18, 0, 104), "top": "road", "side": "stone_brick", "boss_hp": 100,
+		"hello": "The city at night! Climb the skyscrapers... and SHADOW KRAG hides in the dark. Switch on a SPOTLIGHT!"},
 }
 
 ## The home island on the sky map.

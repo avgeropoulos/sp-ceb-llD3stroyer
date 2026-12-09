@@ -75,11 +75,17 @@ func setup(lv: Level, tex_names: Dictionary, size: float, feet_px: float = 18.0,
 ## Changes how this character looks (new pictures and/or 3D model), e.g. when a partner evolves.
 func reskin(tex_names: Dictionary, size: float, feet_px: float, toy_kind: String = "") -> void:
 	sprite_h = size
+	var toy: Node3D = Toys.build(toy_kind) if Look.toy and toy_kind != "" else null
 	frames.clear()
+	var one: Texture2D = null
 	for k in tex_names:
 		var list: Array[Texture2D] = []
 		for n in tex_names[k]:
-			list.append(load("res://art/" + n + ".png"))
+			if toy != null and one != null:
+				list.append(one)   # the 3D toy is what's drawn: don't fill the phone's memory with pictures nobody sees
+			else:
+				one = load("res://art/" + n + ".png")
+				list.append(one)
 		frames[k] = list
 	var first: Texture2D = frames.values()[0][0]
 	sprite.texture = first
@@ -89,8 +95,8 @@ func reskin(tex_names: Dictionary, size: float, feet_px: float, toy_kind: String
 	if model:
 		model.queue_free()
 		model = null
-	if Look.toy and toy_kind != "":
-		model = Toys.build(toy_kind)
+	if toy != null:
+		model = toy
 		add_child(model)
 	sprite.visible = model == null
 	if bar:

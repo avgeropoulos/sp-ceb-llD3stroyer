@@ -1055,3 +1055,25 @@ buries one more (`waiting` = FREE + stars - `treasure_dug`, saved); at most `SHO
 
 The painting castle has a GALLERY WALL across the middle of the hall (gold-topped, a gap for the carpet): 8 more
 painting spots on its two sides, used once the outer walls are full (World 17's painting hangs there).
+
+## World 18: THE BIG CITY and SHADOW KRAG
+
+`city` ("18-1  THE BIG CITY", after GIANT LAND): the city at night. Streets (`ROAD` ground in flat city blocks),
+16 skyscrapers (`Level._skyscraper`: hollow towers 5 or 7 wide, rows of `WINDOW`s with some lit ones (`LANTERN`),
+a flat roof with a rim you can stand on, some with an antenna), street lamps and a few park trees. Bad guys:
+rollers, bombers, buzzers, skellies, spikies.
+
+**SHADOW KRAG** (`shadowkrag`, foes.gd `_shadow_look`) hides in the dark: he's drawn see-through
+(`Powers._set_see_through`) and every hit goes right through him (`shadowy()`, "WHOOSH!"; no tail grab either).
+His castle has 4 SPOTLIGHTS (`lamp_spots`, `_make_lamps`): touch one (`LAMP_TOUCH`) and it shines for `LAMP_ON` s
+with a pool of light (`LAMP_R`). If he walks into the light he turns solid and dizzy (`state` "lit", `solid_t` =
+`SHADOW_STUN` s): hits count double. Then he slips back into the dark and smashes that light (`LAMP_COOL` s until
+it mends). Art: `art/shadowkrag_*.png`. Tests: `tests/city_check.gd`, `boss_check` (switches a light on for him).
+
+### Less memory, fewer triangles
+
+* In the 3D TOYS look a character's pictures aren't shown, so `Actor.reskin` loads only the first one
+  (every animation frame points at it): about 16 MB less texture memory in a world.
+* Far-away trees (`Toys.TREE_FAR` = 40 blocks) swap to a simple mesh with no ink outline and no shadow
+  (`Toys._tree_far`, `visibility_range_begin/end`; `tests/glue_check.gd`).
+* `tools/drawstats.gd` counts a MultiMesh's visible blocks (not its spare room).

@@ -255,6 +255,10 @@ func _process(_dt: float) -> bool:
 		5:
 			if g.boss_on and is_instance_valid(g.boss) and g.boss.dying < 0:
 				g.boss.safe_t = 0
+				if g.boss.shadowy() and not g.boss.lamps.is_empty():   # SHADOW KRAG: get him into a SPOTLIGHT
+					g.boss.lamps[0].on = 5.0
+					g.boss.lamps[0].on_node.visible = true
+					g.boss.position = g.boss.lamps[0].pos + Vector3(1.0, 0.05, 0)
 				g.boss.hurt(3, g)
 			if g.boss_done:
 				step = 6

@@ -94,8 +94,15 @@ func _process(_dt: float) -> bool:
 					came_back = true
 				b.safe_t = 0
 				var hp0: int = b.hp
+				var shadow: bool = b.shadowy()
+				if shadow and not b.lamps.is_empty():   # SHADOW KRAG: switch a SPOTLIGHT on and get him into the light
+					b.lamps[0].on = 5.0
+					b.lamps[0].on_node.visible = true
+					b.position = b.lamps[0].pos + Vector3(1.0, 0.05, 0)
 				b.hurt(3, g)
-				if b.state != "heap" and hp0 > 0 and not (b.kind == "titankrag" and not b.state in ["shrink", "tiny"]):   # (TITAN KRAG: only when he's little)
+				if shadow:
+					check(b.hp == hp0, "hits go through SHADOW KRAG in the dark")
+				elif b.state != "heap" and hp0 > 0 and not (b.kind == "titankrag" and not b.state in ["shrink", "tiny"]):   # (TITAN KRAG: only when he's little)
 					check(b.hp < hp0 or b.dying >= 0 or b.state == "heap", "the boss didn't take damage")
 			if g.boss_done:
 				if b.kind == "drykrag":

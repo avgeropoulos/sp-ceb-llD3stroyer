@@ -159,6 +159,13 @@ func hurt(n: int, game) -> void:
 		game.sfx("bonk", -6)
 		return
 	throw_hit = false
+	if kind == "shadowkrag" and shadowy():   # a shadow: everything goes right through him
+		safe_t = 0.3
+		game.sfx("swap", -8)
+		game.fx.text(position + Vector3(0, height + 0.6, 0), "WHOOSH!", Color("b9a8ff"), 56, 0.8)
+		return
+	if kind == "shadowkrag":   # caught in the light: every hit counts double
+		n *= 2
 	if kind == "titankrag":
 		if not titan_small():   # a giant: stomps and shots just bounce off
 			flash_t = 0.12
@@ -766,6 +773,129 @@ func resize(k: float) -> void:
 	max_hp = hp
 
 
+## SHADOW KRAG hides in the dark: he's see-through and every hit goes right through him.
+## His castle has 4 SPOTLIGHTS. Touch one and it shines for LAMP_ON s; if he walks into the
+## light he turns solid and dizzy for SHADOW_STUN s. Hit him then!
+const LAMP_ON := 9.0
+const LAMP_R := 4.4
+const LAMP_TOUCH := 1.5
+const SHADOW_STUN := 4.5
+const LAMP_COOL := 5.0         # he smashes the light that caught him: it's dark this long
+
+func shadowy() -> bool:
+	return kind == "shadowkrag" and solid_t <= 0
+
+
+func lamp_spots() -> Array:
+	var ar: Rect2 = level.arena
+	var c := ar.get_center()
+	var out := []
+	for d: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		out.append(Vector3(c.x + d.x * ar.size.x * 0.27, level.arena_y, c.y + d.y * ar.size.y * 0.24))
+	return out
+
+
+func _make_lamps() -> void:
+	for p: Vector3 in lamp_spots():
+		var n := Node3D.new()
+		level.add_child(n)
+		n.position = p
+		Toys.part(n, Toys.box(Vector3(0.22, 2.4, 0.22)), Vector3(0, 1.2, 0), Color("2a2c3a"))
+		Toys.part(n, Toys.box(Vector3(0.9, 0.14, 0.9)), Vector3(0, 0.07, 0), Color("2a2c3a"), Vector3.ONE, Vector3.ZERO, false)
+		Toys.part(n, Toys.sph(0.42), Vector3(0, 2.7, 0), Color("6a708a"))
+		var on := Node3D.new()
+		n.add_child(on)
+		Toys.part(on, Toys.sph(0.5), Vector3(0, 2.7, 0), Color("fff2a0"), Vector3.ONE, Vector3.ZERO, false, 2.5)
+		var pool := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = LAMP_R
+		cm.bottom_radius = LAMP_R
+		cm.height = 0.05
+		cm.radial_segments = 28
+		cm.rings = 1
+		pool.mesh = cm
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(1.0, 0.93, 0.45, 0.34)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		pool.material_override = m
+		pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pool.position.y = 0.06
+		on.add_child(pool)
+		on.visible = false
+		var tip := Label3D.new()
+		tip.text = "SPOTLIGHT\ntouch me!"
+		tip.font_size = 44
+		tip.outline_size = 14
+		tip.pixel_size = 0.008
+		tip.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		tip.modulate = Color("fff2a0")
+		tip.outline_modulate = Color(0.1, 0.08, 0.2)
+		tip.position.y = 3.7
+		n.add_child(tip)
+		lamps.append({"pos": p, "node": n, "on_node": on, "tip": tip, "on": 0.0})
+
+
+func _shadow_look(dt: float, game, lead: Actor) -> void:
+	if lamps.is_empty():
+		_make_lamps()
+	var fighting := state != "sleep" and dying < 0
+	for l in lamps:
+		if l.on > 0:
+			l.on -= dt
+			if l.on <= 0:
+				l.on = 0.0
+				l.on_node.visible = false
+				l.tip.visible = true
+		elif l.on < 0:   # smashed: it mends itself after a bit
+			l.on = minf(0.0, l.on + dt)
+			l.tip.visible = l.on == 0.0
+		elif fighting and Vector2(lead.position.x - l.pos.x, lead.position.z - l.pos.z).length() < LAMP_TOUCH and absf(lead.position.y - l.pos.y) < 3.0:
+			l.on = LAMP_ON
+			l.on_node.visible = true
+			l.tip.visible = false
+			game.sfx("item", -2)
+			game.fx.text(l.pos + Vector3(0, 3.6, 0), "CLICK!", Color("fff2a0"), 60, 0.8)
+	if solid_t > 0:
+		solid_t -= dt
+		if solid_t <= 0 and dying < 0:   # back into the dark
+			harmless = false
+			if state == "lit":
+				state = "walk"
+				state_t = 0
+			game.fx.burst(position + Vector3(0, 1.2, 0), Color("5a4a9a"), 18, 4, 3)
+			game.sfx("swap", -4)
+			var li := int(get_meta("lamp", -1))
+			if li >= 0 and li < lamps.size():   # ... and smashes the light that caught him
+				lamps[li].on = -LAMP_COOL
+				lamps[li].on_node.visible = false
+				lamps[li].tip.visible = false
+				game.fx.burst(lamps[li].pos + Vector3(0, 2.7, 0), Color("fff2a0"), 14, 5, 9)
+				game.sfx("break", -4)
+	elif fighting and state != "heap":
+		for li in lamps.size():
+			var l: Dictionary = lamps[li]
+			if l.on > 0 and Vector2(position.x - l.pos.x, position.z - l.pos.z).length() < LAMP_R:
+				set_meta("lamp", li)
+				solid_t = SHADOW_STUN
+				state = "lit"
+				state_t = 0
+				harmless = true
+				alert.visible = false
+				vel = Vector3.ZERO
+				game.sfx("boss_hit", -2)
+				game.hud.say("IN THE LIGHT!", "SHADOW KRAG is solid and dizzy! Hit him now!", 2.2)
+				game.fx.burst(position + Vector3(0, 1.4, 0), Color("fff2a0"), 26, 6, 5)
+				break
+	var want := 1 if shadowy() else 0
+	if want != shadow_drawn:
+		shadow_drawn = want
+		if model:
+			Powers._set_see_through(model, 0.68 if want == 1 else 0.0)
+		if sprite:
+			sprite.modulate = Color(0.55, 0.5, 0.95, 0.45) if want == 1 else Color.WHITE
+
+
 ## TITAN KRAG is TOO BIG to hurt. After two attacks he runs out of puff and SHRINKS: for
 ## TITAN_TINY s a little Titan Krag runs away from you. Stomp him then (every hit counts 3x)!
 const TITAN_BIG := 1.4
@@ -1240,6 +1370,9 @@ const BUMPO_SPEED := 5.4
 const BUMPO_SHOVE := 10.5
 const BUMPO_SLIDE := 9.0
 var push := Vector3.ZERO
+var lamps: Array = []          # SHADOW KRAG's SPOTLIGHTS: [{pos, node, on_node, pool, tip, on}]
+var solid_t := 0.0             # SHADOW KRAG: caught in the light (solid and dizzy) for this long
+var shadow_drawn := -1         # (how he's drawn now: 1 see-through, 0 solid)
 var size_k := 1.0              # GIANT LAND: 2 = a giant, 0.5 = a tiny one (see resize)
 var titan_k := 1.0             # TITAN KRAG: how big he is right now
 var awake_t := 0.0             # SNOOZY: how long nobody has been near while it's awake
@@ -1327,6 +1460,8 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 	_wonder_look(dt, game)
 	if kind == "titankrag":
 		_titan_look(dt)
+	if kind == "shadowkrag":
+		_shadow_look(dt, game, lead)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)
@@ -1496,6 +1631,11 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 				harmless = false
 				state = "walk"
 				state_t = 0
+		"lit":   # SHADOW KRAG caught in a spotlight: solid, dizzy, seeing stars
+			play("tired")
+			_boss_move(dt, Vector3.ZERO, grav)
+			if int(state_t * 6) != int((state_t - dt) * 6):
+				game.fx.burst(position + Vector3(0, height + 0.3, 0), Color("fff2a0"), 2, 1.5, 0.5, 0.6)
 		"tired":   # puffing: the best time to stomp!
 			play("tired")
 			_boss_move(dt, Vector3.ZERO, grav)

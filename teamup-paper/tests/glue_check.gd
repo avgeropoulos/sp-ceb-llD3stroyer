@@ -29,7 +29,13 @@ func _initialize() -> void:
 	var tree := Toys.prop("tree_a", 4.0)
 	var ms := Toys._all_meshes(tree)
 	check(loose >= 8, "a loose tree is many parts (%d)" % loose)
-	check(ms.size() == 1, "a glued tree is one mesh (%d)" % ms.size())
+	# one detailed mesh for close up, one simple mesh (no outline, no shadow) for far away
+	check(ms.size() == 2, "a glued tree is a near mesh and a far mesh (%d)" % ms.size())
+	if ms.size() == 2:
+		var far: MeshInstance3D = ms[1]
+		check(ms[0].visibility_range_end == Toys.TREE_FAR and far.visibility_range_begin == Toys.TREE_FAR, "they swap at TREE_FAR")
+		check(far.mesh.get_surface_count() == 1 and far.mesh.get_faces().size() < ms[0].mesh.get_faces().size() / 6, "the far one is much simpler (%d vs %d)" % [far.mesh.get_faces().size() / 3, ms[0].mesh.get_faces().size() / 3])
+		check(far.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "and throws no shadow")
 	var m: Mesh = ms[0].mesh
 	check(m.get_surface_count() == 2, "paint and ink outline (%d surfaces)" % m.get_surface_count())
 	check(m.surface_get_material(1) == Toys.outline_mat(), "the second surface is the outline")

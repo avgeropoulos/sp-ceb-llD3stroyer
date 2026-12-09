@@ -59,7 +59,7 @@ func _process(_d: float) -> bool:
 				if nd is MeshInstance3D and nd.mesh:
 					tr = _tris(nd.mesh)
 				elif nd is MultiMeshInstance3D and nd.multimesh and nd.multimesh.mesh:
-					tr = _tris(nd.multimesh.mesh) * nd.multimesh.instance_count
+					tr = _tris(nd.multimesh.mesh) * (nd.multimesh.visible_instance_count if nd.multimesh.visible_instance_count >= 0 else nd.multimesh.instance_count)
 				tris[key] = tris.get(key, 0) + tr
 		var wk := who.keys()
 		wk.sort_custom(func(x, y): return who[x] > who[y])
