@@ -3498,5 +3498,425 @@
    "oddsRatio": 2.0,
    "expected": 67.52235457833464
   }
- ]
+ ],
+ "quickCases": [
+  {
+   "name": "quick-typical",
+   "input": {
+    "sex": "female",
+    "age": 41,
+    "hoursPerWeek": 40,
+    "setting": "hospital",
+    "yearsInNursing": 12,
+    "answers": [
+     2,
+     2,
+     2,
+     2
+    ]
+   },
+   "profile": {
+    "sex": "female",
+    "age": 41,
+    "yearsInNursing": 12,
+    "hoursPerWeek": 40,
+    "setting": "hospital",
+    "directCare": true,
+    "shiftLength": "unknown",
+    "breaks": "unknown",
+    "patientsPerNurse": null
+   },
+   "answers": [
+    2,
+    2,
+    null,
+    null,
+    2,
+    null,
+    2
+   ],
+   "expected": {
+    "linearPredictor": 0.4145883430600922,
+    "likelihood": 0.6021875654479162,
+    "percentile": 75.44336285915179,
+    "cbiScore": 50.0,
+    "level": 3,
+    "plan": [
+     "muscle-relaxation",
+     "body-scan",
+     "plan-recovery",
+     "paced-breathing",
+     "protect-breaks",
+     "unwind",
+     "breathing-1"
+    ],
+    "factors": [
+     {
+      "id": "sex",
+      "term": 0.05149085383221417,
+      "multiplier": 1.0528395568008588
+     },
+     {
+      "id": "age",
+      "term": 0.0422681951771596,
+      "multiplier": 1.0431742155306014
+     },
+     {
+      "id": "years",
+      "term": 0.040913117950460015,
+      "multiplier": 1.0417615912313236
+     },
+     {
+      "id": "hours",
+      "term": 0.0,
+      "multiplier": 1.0
+     },
+     {
+      "id": "setting",
+      "term": 0.0,
+      "multiplier": 1.0
+     },
+     {
+      "id": "directCare",
+      "term": 0.0,
+      "multiplier": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "name": "quick-heavy-new-grad",
+   "input": {
+    "sex": "female",
+    "age": 25,
+    "hoursPerWeek": 60,
+    "setting": "hospital",
+    "yearsInNursing": 2,
+    "answers": [
+     3,
+     4,
+     3,
+     4
+    ]
+   },
+   "profile": {
+    "sex": "female",
+    "age": 25,
+    "yearsInNursing": 2,
+    "hoursPerWeek": 60,
+    "setting": "hospital",
+    "directCare": true,
+    "shiftLength": "unknown",
+    "breaks": "unknown",
+    "patientsPerNurse": null
+   },
+   "answers": [
+    3,
+    4,
+    null,
+    null,
+    3,
+    null,
+    4
+   ],
+   "expected": {
+    "linearPredictor": 1.242974301826656,
+    "likelihood": 0.7760813101896182,
+    "percentile": 98.91335008609671,
+    "cbiScore": 87.5,
+    "level": 4,
+    "plan": [
+     "talk-to-someone",
+     "muscle-relaxation",
+     "body-scan",
+     "plan-recovery",
+     "paced-breathing",
+     "protect-breaks",
+     "unwind",
+     "breathing-1"
+    ],
+    "factors": [
+     {
+      "id": "hours",
+      "term": 0.6495247029408289,
+      "multiplier": 1.914630594424191
+     },
+     {
+      "id": "years",
+      "term": 0.17729017778532674,
+      "multiplier": 1.1939775086128481
+     },
+     {
+      "id": "age",
+      "term": 0.08475239116802794,
+      "multiplier": 1.0884475241091054
+     },
+     {
+      "id": "sex",
+      "term": 0.05149085383221417,
+      "multiplier": 1.0528395568008588
+     },
+     {
+      "id": "setting",
+      "term": 0.0,
+      "multiplier": 1.0
+     },
+     {
+      "id": "directCare",
+      "term": 0.0,
+      "multiplier": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "name": "quick-outpatient-male",
+   "input": {
+    "sex": "male",
+    "age": 55,
+    "hoursPerWeek": 32,
+    "setting": "outpatient",
+    "yearsInNursing": 28,
+    "answers": [
+     1,
+     0,
+     1,
+     0
+    ]
+   },
+   "profile": {
+    "sex": "male",
+    "age": 55,
+    "yearsInNursing": 28,
+    "hoursPerWeek": 32,
+    "setting": "outpatient",
+    "directCare": true,
+    "shiftLength": "unknown",
+    "breaks": "unknown",
+    "patientsPerNurse": null
+   },
+   "answers": [
+    1,
+    0,
+    null,
+    null,
+    1,
+    null,
+    0
+   ],
+   "expected": {
+    "linearPredictor": -0.9124599395159133,
+    "likelihood": 0.28649672140525895,
+    "percentile": 6.337070330003069,
+    "cbiScore": 12.5,
+    "level": 1,
+    "plan": [
+     "unwind",
+     "breathing-1"
+    ],
+    "factors": [
+     {
+      "id": "sex",
+      "term": -0.35237219407692744,
+      "multiplier": 0.7030184139866236
+     },
+     {
+      "id": "setting",
+      "term": -0.3045747778854074,
+      "multiplier": 0.7374368822021053
+     },
+     {
+      "id": "hours",
+      "term": -0.19708597211158654,
+      "multiplier": 0.8211200368546037
+     },
+     {
+      "id": "years",
+      "term": -0.17729017778532674,
+      "multiplier": 0.8375367147089652
+     },
+     {
+      "id": "age",
+      "term": -0.1610529937569234,
+      "multiplier": 0.851246959137401
+     },
+     {
+      "id": "directCare",
+      "term": 0.0,
+      "multiplier": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "name": "quick-not-patient-facing",
+   "input": {
+    "sex": "other",
+    "age": 62,
+    "hoursPerWeek": 24,
+    "setting": "notPatientFacing",
+    "yearsInNursing": 35,
+    "answers": [
+     0,
+     1,
+     0,
+     1
+    ]
+   },
+   "profile": {
+    "sex": "other",
+    "age": 62,
+    "yearsInNursing": 35,
+    "hoursPerWeek": 24,
+    "setting": "notPatientFacing",
+    "directCare": false,
+    "shiftLength": "unknown",
+    "breaks": "unknown",
+    "patientsPerNurse": null
+   },
+   "answers": [
+    0,
+    1,
+    null,
+    null,
+    0,
+    null,
+    1
+   ],
+   "expected": {
+    "linearPredictor": -1.4921717256208042,
+    "likelihood": 0.18359598702044033,
+    "percentile": 1.6768487321711762,
+    "cbiScore": 12.5,
+    "level": 1,
+    "plan": [
+     "unwind",
+     "breathing-1"
+    ],
+    "factors": [
+     {
+      "id": "setting",
+      "term": -0.4494207505639789,
+      "multiplier": 0.6379976043613067
+     },
+     {
+      "id": "hours",
+      "term": -0.3941719442231731,
+      "multiplier": 0.6742381149241058
+     },
+     {
+      "id": "directCare",
+      "term": -0.3348758679354865,
+      "multiplier": 0.7154268882575119
+     },
+     {
+      "id": "age",
+      "term": -0.3208652193286905,
+      "multiplier": 0.7255210306121467
+     },
+     {
+      "id": "years",
+      "term": -0.27275411966973345,
+      "multiplier": 0.7612799483835511
+     },
+     {
+      "id": "sex",
+      "term": 0.0,
+      "multiplier": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "name": "quick-years-defaulted",
+   "input": {
+    "sex": "female",
+    "age": 30,
+    "hoursPerWeek": 48,
+    "setting": "otherInpatient",
+    "yearsInNursing": null,
+    "answers": [
+     2,
+     3,
+     2,
+     3
+    ]
+   },
+   "profile": {
+    "sex": "female",
+    "age": 30,
+    "yearsInNursing": 3,
+    "hoursPerWeek": 48,
+    "setting": "otherInpatient",
+    "directCare": true,
+    "shiftLength": "unknown",
+    "breaks": "unknown",
+    "patientsPerNurse": null
+   },
+   "answers": [
+    2,
+    3,
+    null,
+    null,
+    2,
+    null,
+    3
+   ],
+   "expected": {
+    "linearPredictor": 0.6392714604288786,
+    "likelihood": 0.6545887546784454,
+    "percentile": 90.84255826532328,
+    "cbiScore": 62.5,
+    "level": 3,
+    "plan": [
+     "muscle-relaxation",
+     "body-scan",
+     "plan-recovery",
+     "paced-breathing",
+     "protect-breaks",
+     "unwind",
+     "breathing-1"
+    ],
+    "factors": [
+     {
+      "id": "hours",
+      "term": 0.2598098811763316,
+      "multiplier": 1.2966835392807068
+     },
+     {
+      "id": "setting",
+      "term": -0.20883141540101385,
+      "multiplier": 0.8115320359147171
+     },
+     {
+      "id": "years",
+      "term": 0.16365247180184006,
+      "multiplier": 1.1778049235364272
+     },
+     {
+      "id": "age",
+      "term": 0.09323349291924829,
+      "multiplier": 1.0977180147309686
+     },
+     {
+      "id": "sex",
+      "term": 0.05149085383221417,
+      "multiplier": 1.0528395568008588
+     },
+     {
+      "id": "directCare",
+      "term": 0.0,
+      "multiplier": 1.0
+     }
+    ]
+   }
+  }
+ ],
+ "quickItems": [
+  0,
+  1,
+  4,
+  6
+ ],
+ "quickAgeMinusYears": 27
 }

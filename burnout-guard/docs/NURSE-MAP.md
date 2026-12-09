@@ -352,3 +352,54 @@ Every chart in the nurse app follows these rules:
   and "How hard your work pattern is, compared with US nurses" (across); a one-line key
   under it: "Up and to the right is harder. Your plan below shows how to move down."
 - Every chart keeps an accessibility summary that states the takeaway in words.
+
+## 12. Quick check and Full check
+
+People shouldn't feel they must answer many questions, so the map offers two lengths. The
+Quick check asks only the highest-yield questions. Reference: `quick_profile`,
+`quick_answers` and `cbi_score` in tools/nurse_map_engine.py; golden cases in
+`quickCases` of evidence/golden/nurse_map_cases.json.
+
+| | Quick check | Full check |
+| --- | --- | --- |
+| Work questions | sex, age, years in nursing, hours per week, setting (5) | all 9 in section 1 |
+| How you feel | items 1, 2, 5 and 7 (4) | all 7, plus the national comparison question |
+| Total | 9 questions, about 1 minute | 17 questions, about 3 minutes |
+
+**Why these items.** The choice was tested on the 2022 national survey (NSSRN, 41,198 nurses
+with complete answers, survey weights, model coefficients as in section 2). In the Quick
+check, direct care is assumed unless the setting is not patient-facing (about 9 in 10 nurses
+in patient-facing settings give direct care), and the model's female share stands in for
+"other".
+
+| Work questions asked | AUC | Agreement with full model (r) | "Heavier than X of 100" differs by: median, 80th, 90th centile |
+| --- | --- | --- | --- |
+| All six survey questions (full model) | 0.644 | 1.000 | 0, 0, 0 |
+| Sex, age, years, hours, setting (Quick check) | 0.641 | 0.983 | 0, 0, 6 |
+| Age, years, hours, setting | 0.636 | 0.962 | 4, 8, 24 |
+| Years, hours, setting | 0.634 | 0.938 | 5, 15, 26 |
+
+Sex is one tap but carries real signal, so it stays in. Age and years overlap, but both
+are needed to keep the percentile steady. Shift length, breaks and staffing come from
+other studies, not the survey, so they stay "unknown" in the Quick check. The Full check
+asks them, and What helps then ranks them.
+
+For the 4 feelings items, the Copenhagen Burnout Inventory work-related scale has
+Cronbach's alpha 0.89 in 928 US hospital nurses (Montgomery 2021, which also notes the
+CBI is free to use). If the items are treated as equally strong, 4 of the 7 items give
+a score that correlates about 0.96 with the full 7-item score. The 4 chosen items avoid
+the reversed item (4), which usually loads weakest, and cover both answer scales. The
+score is the mean of the answered items on the same 0 to 100 scale, so the levels,
+projections and What helps all work unchanged.
+
+**On screen**
+- The questions start with a choice:
+  - "Quick check": "9 questions, about a minute. Nearly as accurate."
+  - "Full check": "17 questions, about 3 minutes. The most accurate, and it unlocks shift,
+    break and staffing advice."
+- The free snapshot starts on the Quick check.
+- The result records which check was used. After a Quick check, the Where you are card shows
+  "From a Quick check" with a link, "Take the Full check for the most accurate map".
+- The Full check prefills everything the user already answered.
+- Retakes default to the check used last time.
+- History dots don't distinguish the two checks.
