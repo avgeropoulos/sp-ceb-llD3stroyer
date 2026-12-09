@@ -1097,6 +1097,14 @@ GIANT LAND, THE BIG CITY and PIRATE COVE, from the MINING ROBOT (level 3) and NI
 **TREASURE MAP** (`map`, 3 levels: `Treasure.MAP_MORE` more buried treasures at home per level). Block kinds are
 now 46 (`BLOCK_TYPES`), the atlas has 50 tiles, `HOME_CACHE_V` 11. Test: `workshop_check`.
 
+## The HOME CANNON
+
+A blue cannon stands in the open near the plot (`CoursePlay.home_spot`, away from ZIPPY and NIBBLES). Walk in
+(not in BUILD / DECOR), push the stick to move the landing spot anywhere at home (it starts on the mountain
+summit; `HOME_REACH` blocks round the middle), JUMP fires you there in an arc. Far shots stay in the air longer
+(`_set_flight`: 1.3 to 3.6 s). It's the worlds' cannon (`course.gd`) in `home_mode` (`setup_home`), made in
+`enter_home` as `game.home_cannon`. Test: `tests/cannon_check.gd`.
+
 ### Less memory, fewer triangles
 
 * In the 3D TOYS look a character's pictures aren't shown, so `Actor.reskin` loads only the first one

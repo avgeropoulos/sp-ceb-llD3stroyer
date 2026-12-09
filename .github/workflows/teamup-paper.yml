@@ -101,6 +101,8 @@ jobs:
             grep -q 'TEST PASSED' test-giant-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/city_check.gd -- $look 2>&1 | tee test-city-$look.log
             grep -q 'TEST PASSED' test-city-$look.log
+            timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/cannon_check.gd -- $look 2>&1 | tee test-cannon-$look.log
+            grep -q 'TEST PASSED' test-cannon-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/pirate_check.gd -- $look 2>&1 | tee test-pirate-$look.log
             grep -q 'TEST PASSED' test-pirate-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/volcano_check.gd -- $look 2>&1 | tee test-volcano-$look.log
