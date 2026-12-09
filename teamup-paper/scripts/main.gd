@@ -346,6 +346,9 @@ func _ready_level() -> void:
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
+		thumpers = Thumpers.new()
+		level.add_child(thumpers)
+		thumpers.setup(self, level)
 		if Boot.place != "title":   # (the title screen is 1-1 in the background: no rocket there)
 			world_rocket = WorldRocket.new()
 			level.add_child(world_rocket)
@@ -2359,6 +2362,8 @@ func _step(dt: float) -> void:
 		magnets.step(dt)
 	if blue_switch and is_instance_valid(blue_switch):
 		blue_switch.step(dt)
+	if thumpers and is_instance_valid(thumpers):
+		thumpers.step(dt)
 	_update_follower(follower(), dt)
 	_ground_effects(dt)
 	_update_foes(dt)
@@ -2375,6 +2380,10 @@ func _step(dt: float) -> void:
 
 
 # ------------------------------------------------------------------ the hero you steer
+## THUMPERS, the grumpy stone blocks that slam down (castle, lava, spooky, factory): see thumper.gd.
+var thumpers: Thumpers
+
+
 ## The BLUE SWITCH and its blue coins (every open world): see blueswitch.gd.
 var blue_switch: BlueSwitch
 

@@ -1293,6 +1293,16 @@ you ran (`kick`); it rolls at `ROLL` and goes BOOM where it passes closest to th
 gem). Step `REARM` away and the pins and the bomb come back. Your best is saved (`bowl_best`). `spot` looks for a
 flat free strip clear of NIBBLES, ZIPPY, the cannon and the wheel (`lane_free`). Test: `tests/alley_check.gd`.
 
+## THUMPERS (`scripts/thumper.gd`)
+
+Grumpy stone blocks (`Thumpers`, `main.gd` `thumpers`) in the `WORLDS` fort, lava, spooky and factory, up to
+`COUNT` per world. One floats `UP` blocks above its spot and never leaves it. Walk under it (`SEE`): it shakes
+for `SHAKE` s, then THUMPS down (`FALL`). Under it when it lands (`HIT`) = ouch (`hurt_hero`), but bad guys
+within `SQUASH` are squashed too (`DMG`, `SQUASH_COINS` each), so lure them under it. It stays down `DOWN` s
+(solid: you're pushed out of it), then goes back up at `RISE`. `spots` picks flat free 3 x 3 places with open
+air above, `GAP` apart, `START_GAP` from the start, outside the arena and the other challenges.
+Test: `tests/thump_check.gd -- toy <world>`.
+
 ## The BLUE SWITCH and blue coins (every world, `scripts/blueswitch.gd`)
 
 A fat blue button on the ground in every open world (`BlueSwitch`, `main.gd` `blue_switch`). Step on it (`PRESS`)
