@@ -1161,6 +1161,15 @@ is laid after `CANNON_LOAD` s. Art: `art/rexkrag_*.png`. Test: `tests/dino_check
 * It's in the bad guy book. Art: `peeper_1`, `peeper_dizzy` (`gen_art.py` `peeper`), toy model in `Toys._foe2`.
 * Test: `tests/rooted_check.gd`.
 
+## AUTO SMOOTH: slow phones draw a smaller 3D picture (`scripts/smooth.gd`)
+
+* While you play (worlds and home), `Smooth.watch` measures the real pictures per second over `WINDOW` (4) s.
+  Under `SLOW_FPS` (42) it goes one step down, waits `SETTLE` s and measures again: step 1 = the 3D picture at
+  85% (stretched to the screen; buttons and words stay sharp), step 2 = 75% and no edge smoothing, step 3 = 62%
+  and shadows only close by. Menus, loading hitches and fast phones change nothing.
+* The step is remembered (`smooth.json`). Changing **GFX** on the title screen sets it back to sharp.
+* Only on a real phone (`Smooth.enabled`). Test: `tests/smooth_check.gd`.
+
 ## PIP THE BABY DINO (a pet at home, `scripts/pet.gd`)
 
 Beat REX KRAG once (`HomePet.has`: `cleared_w.dino`) and a baby dino lives at your home (`game.pet`, made in

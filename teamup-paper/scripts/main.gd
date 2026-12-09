@@ -42,6 +42,7 @@ var garden_msg := ""
 var garden_msg_t := 0.0
 var bunny: Bunny              # NIBBLES THE GOLDEN BUNNY at home (bunny.gd)
 var pet: HomePet               # PIP THE BABY DINO at home, once REX KRAG is beaten (pet.gd)
+var sun_light: DirectionalLight3D   # (Smooth shortens its shadows on slow phones)
 var wheel: PrizeWheel          # the PRIZE WHEEL at home (wheel.gd)
 var home_cannon: CoursePlay    # the HOME CANNON: shoot yourself across your home (course.gd)
 var race: Race                # ZIPPY THE SPEEDY TURTLE at home (race.gd)
@@ -1075,6 +1076,10 @@ func _setup_world() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 30
 	add_child(sun)
+	sun_light = sun
+	if Smooth.enabled:
+		Smooth.load_step()
+		Smooth.apply(self)
 	cam = Camera3D.new()
 	cam.fov = 50
 	cam.far = 200
@@ -2065,6 +2070,7 @@ func start_game(n: int = 0) -> void:
 ## nothing can fly through a block; taps only count in the first step.
 func _process(delta: float) -> void:
 	_watch_lag(delta)
+	Smooth.watch(self, delta)
 	if CrashGuard.due(delta):
 		CrashGuard.alive(crash_where())
 	_gather_input()

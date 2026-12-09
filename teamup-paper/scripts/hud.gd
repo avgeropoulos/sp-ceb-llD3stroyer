@@ -202,6 +202,8 @@ func _input(event: InputEvent) -> void:
 					return
 				if game.state == "title" and gfx_rect().grow(10).has_point(e.position):
 					CrashGuard.set_safe(not CrashGuard.is_safe())
+					Smooth.reset()
+					Smooth.apply(game)
 					gfx_toggled = not gfx_toggled
 					buzz(30)
 					return
