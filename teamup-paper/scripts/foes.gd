@@ -85,6 +85,9 @@ func init(lv: Level, k: String, pos: Vector3) -> void:
 		"slabby":   # SLABBY: a grumpy stone slab. It falls flat to squash you; pound its back while it's down
 			setup(lv, {"walk": ["slabby_1"], "tip": ["slabby_tip"], "fall": ["slabby_down"], "down": ["slabby_down"], "rise": ["slabby_tip"]}, 2.0, 8, k)
 			hw = 0.5; height = 1.7; hp = 3; stompable = false
+		"bumpo":   # BUMPO: a horned ball that SHOVES you (no heart lost). Hit him and HE slides: into the lava!
+			setup(lv, {"walk": ["bumpo_1", "bumpo_2"], "ready": ["bumpo_angry"], "charge": ["bumpo_angry", "bumpo_2"], "shoved": ["bumpo_angry"]}, 1.7, 12, k)
+			hw = 0.48; height = 1.05; hp = 6; harmless = true
 		"biggrumbler":
 			setup(lv, {"walk": ["grumbler_1", "grumbler_2"], "charge": ["grumbler_1", "grumbler_2"], "flat": ["grumbler_flat"]}, 2.6, 16, k)
 			hw = 0.85; height = 2.0; hp = 12
@@ -146,6 +149,13 @@ func hurt(n: int, game) -> void:
 		game.sfx("bonk", -6)
 		return
 	throw_hit = false
+	if kind == "bumpo":   # every hit sends him sliding away from you (into the lava, with luck)
+		var from: Vector3 = game.leader().position
+		var away := Vector3(position.x - from.x, 0, position.z - from.z)
+		push = (away.normalized() if away.length() > 0.05 else -facing) * BUMPO_SLIDE
+		state = "shoved"
+		state_t = 0
+		alert.visible = false
 
 	if state == "heap":   # DRY KRAG in a heap of bones: can't be hurt
 		return
@@ -713,6 +723,8 @@ func _tick_foe2(dt: float, game, lead: Actor, to: Vector3, flat: Vector3, dist: 
 			_big_grumbler(dt, game, flat, dist)
 		"slabby":
 			_slabby(dt, game, lead, flat, dist)
+		"bumpo":
+			_bumpo(dt, game, lead, flat, dist)
 
 
 func _say_alert(game) -> void:
@@ -1063,6 +1075,62 @@ func _slabby(dt: float, game, lead: Actor, flat: Vector3, dist: float) -> void:
 				_say_alert(game)
 
 
+## BUMPO: wanders, then "!" and charges. He doesn't hurt: he SHOVES you a long way (mind the
+## lava!). Every hit on him sends HIM sliding, and a BUMPO standing on lava is done for.
+const BUMPO_SPEED := 5.4
+const BUMPO_SHOVE := 10.5
+const BUMPO_SLIDE := 9.0
+var push := Vector3.ZERO
+
+
+func _bumpo(dt: float, game, lead: Actor, flat: Vector3, dist: float) -> void:
+	if on_floor and level.get_cell(floori(position.x), floori(position.y - 0.5), floori(position.z)) == Level.LAVA:
+		game.fx.burst(position + Vector3(0, 0.5, 0), Color("ff7a2a"), 18, 5, 7)
+		game.fx.text(position + Vector3(0, 1.8, 0), "SSSS!", Color("ffb02e"), 56)
+		hp = 0
+		die(game)
+		return
+	match state:
+		"shoved":
+			play("shoved")
+			vel.x = push.x
+			vel.z = push.z
+			vel.y -= GRAVITY * dt
+			move(dt)
+			push *= exp(-2.6 * dt)
+			if walls_hit:
+				push = Vector3.ZERO
+			if state_t > 0.7:
+				state = "idle"; state_t = 0
+		"ready":
+			play("ready")
+			vel.x = 0; vel.z = 0
+			vel.y -= GRAVITY * dt
+			move(dt)
+			if dist > 0.1:
+				facing = flat.normalized()
+			if state_t > 0.5:
+				alert.visible = false
+				heading = flat.normalized() if dist > 0.1 else facing
+				state = "charge"; state_t = 0
+		"charge":
+			play("charge")
+			if dist > 0.5:
+				heading = heading.lerp(flat.normalized(), minf(1.0, dt * 2.5)).normalized()
+			_walk(dt, BUMPO_SPEED)
+			if dist < hw + 0.8 and absf(lead.position.y - position.y) < 1.1 and game.shove_hero(position, BUMPO_SHOVE):
+				state = "idle"; state_t = 0
+			elif state_t > 1.8:
+				state = "idle"; state_t = 0
+		_:
+			state = "idle"
+			play("walk")
+			_wander(dt, 1.1)
+			if dist < 9 and absf(lead.position.y - position.y) < 2.5 and state_t > 1.3:
+				state = "ready"; state_t = 0
+				_say_alert(game)
+
+
 ## BIG GRUMBLER: a mini-boss guarding a ? block. "!" then it charges. Lots of health.
 func _big_grumbler(dt: float, game, flat: Vector3, dist: float) -> void:
 	match state:
@@ -1143,6 +1211,11 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 					if heading.length() < 0.5:
 						heading = Vector3.RIGHT
 					game.sfx("swap")
+				elif atk == "charge":
+					heading = (target - Vector3(position.x, 0, position.z)).normalized()
+					if heading.length() < 0.5:
+						heading = facing
+					game.sfx("swap")
 				elif atk == "stomp":
 					_boss_jump(lead)
 				elif atk == "teleport":
@@ -1163,6 +1236,22 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 			if (position.z <= ar.position.y + 1.45 and heading.z < 0) or (position.z >= ar.end.y - 0.45 and heading.z > 0):
 				heading.z = -heading.z
 			if state_t > 1.6:
+				_boss_tired()
+		"charge":   # BULL KRAG: horns down, straight at where you stood. A wall stops him: stars!
+			play("spin" if int(state_t * 12) % 2 == 0 else "attack")
+			facing = heading
+			_boss_move(dt, heading * CHARGE_SPEED, grav)
+			var at_wall: bool = walls_hit or position.x <= ar.position.x + 1.45 or position.x >= ar.end.x - 0.45 \
+				or position.z <= ar.position.y + 1.45 or position.z >= ar.end.y - 0.45
+			if at_wall and state_t > 0.15:
+				game.fx.shake = 0.8
+				game.sfx("bonk")
+				game.fx.burst(position + heading * 1.0 + Vector3(0, 1.4, 0), Color("ffd23a"), 16, 5, 6)
+				game.fx.text(position + Vector3(0, height + 0.8, 0), "CRASH!", Color("ffd23a"), 64)
+				position -= heading * 0.6
+				_boss_tired()
+				state_t = -CHARGE_DIZZY   # he sees stars: tired for much longer
+			elif state_t > 2.4:
 				_boss_tired()
 		"stomp":   # big jump; landing makes a shockwave
 			play("attack" if vel.y > 0 else "angry")
@@ -1255,6 +1344,10 @@ func _boss_jump(lead: Actor) -> void:
 	vel = Vector3(d.x / air, 15.0, d.z / air)
 	on_floor = false
 	position.y += 0.1
+
+
+const CHARGE_SPEED := 12.5
+const CHARGE_DIZZY := 1.6   # extra seconds of being tired after crashing into a wall
 
 
 func _boss_tired() -> void:

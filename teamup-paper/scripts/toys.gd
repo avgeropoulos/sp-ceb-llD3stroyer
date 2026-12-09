@@ -170,7 +170,7 @@ static func build(kind: String) -> Node3D:
 			_kragjr(body, p)
 		"drykragjr":
 			_drykragjr(body, p)
-		"buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler", "slabby":
+		"buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler", "slabby", "bumpo":
 			_foe2(body, p, kind)
 		"lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt":
 			_friend(body, p, kind)
@@ -1308,13 +1308,26 @@ static func _scorpion(b: Node3D, p: Dictionary) -> void:
 
 
 # ------------------------------------------------------------------ more bad guys (foes.gd FOES2)
-const FOES2 := ["buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler", "slabby"]
+const FOES2 := ["buzzer", "hopper", "boohoo", "bomber", "chompy", "spiky", "bat", "mummy", "roller", "cactusman", "biggrumbler", "slabby", "bumpo"]
 
 
 static func _foe2(b: Node3D, p: Dictionary, kind: String) -> void:
 	var core := piv(b, Vector3.ZERO)
 	p["core"] = core
 	match kind:
+		"bumpo":   # a round purple ball with gold bull horns, a grumpy face and little red boots
+			var B := Color("6a4fc0")
+			part(core, sph(0.5), Vector3(0, 0.56, 0), B)
+			part(core, sph(0.16), Vector3(-0.16, 0.86, 0.3), Color("9a84e0"), Vector3(1, 0.6, 1), Vector3.ZERO, false)   # a shine
+			part(core, sph(0.13), Vector3(0, 0.46, 0.47), Color("ffb8a0"), Vector3(1.3, 0.9, 0.8))   # snout
+			for s in [-1, 1]:
+				part(core, cyl(0.0, 0.1, 0.4, 8), Vector3(s * 0.34, 1.02, 0.06), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -s * 0.7))
+				part(core, sph(0.025), Vector3(s * 0.05, 0.47, 0.57), Color("2a2030"), Vector3.ONE, Vector3.ZERO, false)
+				var leg := piv(core, Vector3(s * 0.22, 0.1, 0.04))
+				part(leg, sph(0.14), Vector3.ZERO, Color("e8413b"), Vector3(1, 0.7, 1.5))
+				p["legL" if s < 0 else "legR"] = leg
+			eyes(core, 0.68, 0.45, 0.15, 0.09, true)
+			_cross_brows(core, 0.68, 0.45, 0.15, 0.09)
 		"slabby":   # a thick stone slab on two stubby feet; it hinges forward at its front bottom edge
 			var S := Color("a3a8b0")
 			var D := Color("7c828b")
@@ -1493,6 +1506,19 @@ static func _cross_brows(head: Node3D, y: float, z: float, gap: float, r: float)
 static func _pose_foe2(p: Dictionary, kind: String, anim: String, t: float) -> void:
 	var c: Node3D = p.core
 	match kind:
+		"bumpo":
+			var quick := 20.0 if anim == "charge" else 9.0
+			var s := sin(t * quick)
+			p.legL.position.z = 0.04 + s * 0.1
+			p.legR.position.z = 0.04 - s * 0.1
+			var lean := 0.0
+			if anim == "charge":
+				lean = 0.32
+			elif anim == "ready":
+				lean = -0.12 + sin(t * 40.0) * 0.06
+			elif anim == "shoved":
+				lean = -0.45
+			c.rotation.x = lerpf(c.rotation.x, lean, 0.3)
 		"slabby":
 			var want := 0.0
 			var quick := 0.2
@@ -1595,6 +1621,7 @@ const BOSS_LOOK := {
 	"toykrag": {"skin": "ffcf6a", "shell": "e8413b", "hair": "tuft", "hc": "3f8fff", "size": 1.1, "extra": ["key", "brows"]},
 	"crystalkrag": {"skin": "b8c8ff", "shell": "3fc8e8", "hair": "mane", "hc": "9ff2ff", "size": 1.5, "extra": ["crystals", "horns", "brows"]},
 	"stonekrag": {"skin": "c9c2b0", "shell": "7a8088", "hair": "mane", "hc": "4fae5a", "size": 1.45, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"boomkrag": {"skin": "efb24a", "shell": "2f5fae", "hair": "mane", "hc": "3f8fff", "size": 1.4, "extra": ["fuse", "spikes", "brows", "cuffs"]},
 }
 

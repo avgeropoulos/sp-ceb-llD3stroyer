@@ -292,6 +292,11 @@ func on_hurt() -> bool:
 	return false
 
 
+## A BUMPO wants to shove you: true = the power stops it (STAR, METAL CAP, BLUE CAP).
+func on_touch_shove() -> bool:
+	return power in ["star", "metal", "vanish"]
+
+
 ## The steered hero touched a bad guy: true = the power dealt with it.
 func on_touch(f: Foe) -> bool:
 	if frozen.has(f):

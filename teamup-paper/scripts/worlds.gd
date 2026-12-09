@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -71,6 +71,11 @@ const INFO := {
 		"sky": ["5f86c0", "e6edf5", "a9bdd6"], "fog": "dfe5ee", "sun": "fff4dc", "ambient": "eef1f6", "cloud": "ffffff",
 		"map": Vector3(-8, 0, 76), "top": "grass_top", "side": "stone_brick", "boss_hp": 104,
 		"hello": "A stone fortress full of SLABBIES! They fall flat... then pound their backs! STONE KRAG is at the top!"},
+	"volcano": {"name": "16-1  BUMPO VOLCANO", "short": "BUMPO VOLCANO", "song": "krag", "after": "fort",
+		"sky": ["160a24", "8a2a1a", "3a1226"], "fog": "5a2018", "sun": "ffb27a", "ambient": "eab8a8", "cloud": "ff8a6a",
+		"fog_begin": 30.0, "fog_end": 130.0, "fog_density": 0.6,
+		"map": Vector3(18, 0, 84), "top": "basalt", "side": "basalt", "boss_hp": 112,
+		"hello": "BUMPOS shove you around! Hit them so THEY slide into the lava! BULL KRAG is in the castle!"},
 }
 
 ## The home island on the sky map.

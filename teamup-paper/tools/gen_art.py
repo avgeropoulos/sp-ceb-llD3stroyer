@@ -1930,6 +1930,29 @@ def cactusman(name, throw=False):
     p.done(name)
 
 
+def bumpo(name, step=0.0, angry=False):
+    """BUMPO: a round purple ball with gold bull horns and red boots. He shoves!"""
+    p = Pen()
+    cx, cy = 32, 50
+    lean = 3 if angry else 0
+    for s_ in (-1, 1):
+        p.oval(cx + s_ * 9 + step * s_ * 3, 73, 8, 5, rgb("#e8413b"))
+    p.poly([(cx - 12, cy - 12), (cx - 25, cy - 27), (cx - 5, cy - 17)], rgb("#ffd23a"))
+    p.poly([(cx + 12 + lean, cy - 12), (cx + 27 + lean, cy - 27), (cx + 5 + lean, cy - 17)], rgb("#ffd23a"))
+    p.oval(cx, cy, 20, 20, rgb("#6a4fc0"))
+    p.oval(cx - 8, cy - 10, 6, 4, rgb("#9a84e0"), ink=False)
+    p.oval(cx + 9 + lean, cy + 7, 8, 6, rgb("#ffb8a0"))
+    p.oval(cx + 6 + lean, cy + 7, 1.3, 1.6, INK, ink=False)
+    p.oval(cx + 12 + lean, cy + 7, 1.3, 1.6, INK, ink=False)
+    p.eye(cx + 3 + lean, cy - 5, 3.4, 4.4, 0.9)
+    p.eye(cx + 13 + lean, cy - 5, 3.0, 4.0, 0.9)
+    p.line([(cx - 3 + lean, cy - 13), (cx + 7 + lean, cy - 9)], INK, 2.6)
+    p.line([(cx + 19 + lean, cy - 12), (cx + 11 + lean, cy - 9)], INK, 2.6)
+    if angry:
+        p.star(cx - 20, cy - 4, 5, rgb("#ffffff"))
+    p.done(name)
+
+
 def slabby(name, mode="stand"):
     """SLABBY: a grumpy stone slab on two little feet. 'tip' leans, 'down' lies flat on its face."""
     S, D = rgb("#a3a8b0"), rgb("#7c828b")
@@ -1968,6 +1991,7 @@ def slabby(name, mode="stand"):
 
 def foes2():
     slabby("slabby_1"); slabby("slabby_tip", "tip"); slabby("slabby_down", "down")
+    bumpo("bumpo_1", 1); bumpo("bumpo_2", -1); bumpo("bumpo_angry", 0.5, angry=True)
     buzzer("buzzer_1", 0); buzzer("buzzer_2", 1); buzzer("buzzer_dive", 0.5, dive=True)
     hopper("hopper_1"); hopper("hopper_jump", jump=True)
     boohoo("boohoo_1"); boohoo("boohoo_shy", shy=True)
@@ -1995,6 +2019,7 @@ BOSS_LOOK = {
     "toykrag": dict(skin="#ffcf6a", shell="#e8413b", hair="tuft", hc="#3f8fff", extra=["key", "brows"]),
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
     "stonekrag": dict(skin="#c9c2b0", shell="#7a8088", hair="mane", hc="#4fae5a", extra=["spikes", "horns", "brows", "cuffs"]),
+    "bullkrag": dict(skin="#c9603a", shell="#3a2c3a", hair="mane", hc="#ffb02e", extra=["spikes", "horns", "brows", "cuffs"]),
     "boomkrag": dict(skin="#efb24a", shell="#2f5fae", hair="mane", hc="#3f8fff", extra=["fuse", "spikes", "brows", "cuffs"]),
 }
 

@@ -933,3 +933,16 @@ Test: `tests/crash_check.gd`.
   one doesn't). `Toys.bake_mat()` now sets the shader's `to_linear` for the renderer that's running. Checked with
   screenshots on both renderers (Vulkan through lavapipe: `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`,
   `--rendering-method mobile`).
+
+### World 16: BUMPO VOLCANO, BUMPO and BULL KRAG
+
+* **16-1 BUMPO VOLCANO** (`"volcano"`, after the fortress): black rock at night, lots of lava pools, little
+  volcanoes with lava in the top and black spires with glowing tips.
+* **BUMPO** (a purple ball with gold bull horns): wanders, then "!" and charges. He takes **no heart**: he
+  **shoves** you a long way (`main.gd` `shove_hero`), so mind the lava. Every hit on him (stomp, attack, shot)
+  sends **him** sliding (`Foe.push`), and a BUMPO standing on lava is beaten at once. 6 health otherwise.
+  STAR / METAL / BLUE CAP can't be shoved.
+* **BULL KRAG** (boss): new attack `charge`: horns down, straight at where you stood (`CHARGE_SPEED`). If he
+  reaches the castle wall: CRASH, and he's dizzy `CHARGE_DIZZY` seconds longer than a normal rest.
+* Coming out of a giant painting always puts you at its `stand` spot (the pull through the wall could leave the
+  safe spot behind the picture). Test: `tests/volcano_check.gd`.

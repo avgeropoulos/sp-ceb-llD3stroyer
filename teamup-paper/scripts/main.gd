@@ -2421,6 +2421,11 @@ func _update_leader(h: Hero, dt: float) -> void:
 func enter_painting(idx: int = 1) -> void:
 	note("into painting %d" % idx)
 	Boot.painting = idx
+	# come back out in front of the picture (never where the pull through the wall left you)
+	if level.world_paintings.size() >= idx and idx >= 1:
+		var st: Vector3 = level.world_paintings[idx - 1].stand
+		if level.box_hit(st, 0.35, 1.5) == null:
+			safe_pos = st
 	save_game(true)
 	Boot.level = level.world
 	go("bonus", slot)
@@ -3790,6 +3795,27 @@ func hurt_hero(from: Vector3) -> void:
 		speak(OUCH_LINES.pick_random(), "rocco")
 	if hearts <= 0:
 		_knocked_out()
+
+
+## A BUMPO ran into you: no heart lost, but you go flying. False if nothing can push you now.
+func shove_hero(from: Vector3, power: float) -> bool:
+	if hurt_t > 0 or invincible or state != "play":
+		return false
+	if powers and powers.on_touch_shove():   # SUPER STAR / METAL CAP / BLUE CAP: he can't move you
+		return false
+	var l := leader()
+	var away := Vector3(l.position.x - from.x, 0, l.position.z - from.z)
+	away = (away.normalized() if away.length() > 0.05 else -l.facing) * power
+	l.vel = Vector3(away.x, 6.5, away.z)
+	l.slam = ""
+	l.long_t = 0
+	l.trick = ""
+	blj_end()
+	hurt_t = 0.5   # (a moment before the next shove)
+	sfx("bonk")
+	fx.shake = 0.25
+	fx.burst(l.position + Vector3(0, 0.6, 0), Color.WHITE, 8, 4, 5)
+	return true
 
 
 func _fell(h: Hero) -> void:
