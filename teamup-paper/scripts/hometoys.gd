@@ -8,7 +8,8 @@ extends Node
 ##   ALARM CLOCK      RIIING!      CUCKOO CLOCK   CUCKOO!
 ##   STOP CLOCK       TICK TOCK!   TOY ROBOT      BEEP BOOP!
 ##   BUZZY BEE        BZZZ!        LITTLE GEYSER  SPLASH!
-##   BEACH BALL       BOING!
+##   BEACH BALL       BOING!       TOY TRAIN      TOOT TOOT!
+##   RAILWAY SIGNAL   DING DING!   TRAIN LEVER    CLUNK!
 ##
 ## Each one wobbles and says its sound. It's ready again once you've stepped away from it.
 
@@ -24,6 +25,9 @@ const TOYS := {
 	"toy_bee": {"say": "BZZZ!", "color": "ffd23e", "sfx": "coin"},
 	"toy_geyser": {"say": "SPLASH!", "color": "7fd4ff", "sfx": "swap"},
 	"beach_ball": {"say": "BOING!", "color": "ffd23a", "sfx": "jump2"},
+	"toy_train": {"say": "TOOT TOOT!", "color": "ffd23a", "sfx": "alert"},
+	"rail_signal": {"say": "DING DING!", "color": "ff6a5a", "sfx": "item"},
+	"rail_lever": {"say": "CLUNK!", "color": "c4cede", "sfx": "mine"},
 }
 const NEAR := 1.15             # walk this close to set it off
 const AWAY := 1.9              # ... and this far away before it works again

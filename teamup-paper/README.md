@@ -1478,6 +1478,11 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 train town decorations (116 in all)
+
+TOY TRAIN (TOOT TOOT!), WATER TOWER, STATION BENCH and SUITCASES (all four paintable), RAILWAY SIGNAL (DING DING!)
+and TRAIN LEVER (CLUNK!; the three noisy ones are `HomeToys`) (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
 ## 6 splash park decorations (110 in all)
 
 SUN UMBRELLA, RUBBER RING, PADDLING POOL and ICE CREAM CART (all four paintable), BEACH BALL (BOING!) and LITTLE
