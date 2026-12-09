@@ -337,6 +337,9 @@ func _ready_level() -> void:
 		kick_bombs = KickBombs.new()
 		level.add_child(kick_bombs)
 		kick_bombs.setup(self, level)
+		tnt = TntBarrels.new()
+		level.add_child(tnt)
+		tnt.setup(self, level)
 		if Boot.place != "title":   # (the title screen is 1-1 in the background: no rocket there)
 			world_rocket = WorldRocket.new()
 			level.add_child(world_rocket)
@@ -2344,6 +2347,8 @@ func _step(dt: float) -> void:
 		grab.step(dt)
 	if kick_bombs and is_instance_valid(kick_bombs):
 		kick_bombs.step(dt)
+	if tnt and is_instance_valid(tnt):
+		tnt.step(dt)
 	_update_follower(follower(), dt)
 	_ground_effects(dt)
 	_update_foes(dt)
@@ -2360,6 +2365,17 @@ func _step(dt: float) -> void:
 
 
 # ------------------------------------------------------------------ the hero you steer
+## TNT barrels with PLUNGERS (WILD WEST CANYON, BANDIT KRAG's hideout): see tnt.gd.
+var tnt: TntBarrels
+
+func tnt_now() -> TntBarrels:
+	if tnt == null or not is_instance_valid(tnt):
+		tnt = TntBarrels.new()
+		level.add_child(tnt)
+		tnt.setup(self, level)
+	return tnt
+
+
 ## BOMB BALLS to kick (SPORTS PARK, CHAMP KRAG's castle): see kickbomb.gd.
 var kick_bombs: KickBombs
 

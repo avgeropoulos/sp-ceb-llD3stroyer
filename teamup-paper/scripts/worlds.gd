@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -108,6 +108,10 @@ const INFO := {
 		"sky": ["2f8fff", "8fd0ff", "e8f6ff"], "fog": "c8e8ff", "sun": "fffbe8", "ambient": "eef6ff",
 		"map": Vector3(114, 0, 104), "top": "grass_top", "side": "wool_blue", "boss_hp": 115,
 		"hello": "Game on! Football pitches, hoops and BOMB BALLS. Run into one to kick it at the bad guys... and at CHAMP KRAG!"},
+	"west": {"name": "25-1  WILD WEST CANYON", "short": "WILD WEST", "song": "desert", "after": "sports",
+		"sky": ["3f8fe0", "ffd9a0", "ffb070"], "fog": "ffd8b0", "sun": "fff0c8", "ambient": "fbe8d0",
+		"map": Vector3(130, 0, 112), "top": "sand", "side": "sandstone", "boss_hp": 120,
+		"hello": "Howdy! Red rocks, a wooden town and TNT barrels. Touch a PLUNGER and its barrel goes KABOOM... on the bad guys, and on BANDIT KRAG!"},
 }
 
 ## The home island on the sky map.

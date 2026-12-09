@@ -115,6 +115,8 @@ jobs:
             grep -q 'TEST PASSED' test-circus-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/sports_check.gd -- $look 2>&1 | tee test-sports-$look.log
             grep -q 'TEST PASSED' test-sports-$look.log
+            timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/west_check.gd -- $look 2>&1 | tee test-west-$look.log
+            grep -q 'TEST PASSED' test-west-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/wheel_check.gd -- $look 2>&1 | tee test-wheel-$look.log
             grep -q 'TEST PASSED' test-wheel-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/alley_check.gd -- $look 2>&1 | tee test-alley-$look.log
@@ -146,7 +148,7 @@ jobs:
             grep -q 'TEST PASSED' test-home-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/foes_check.gd -- $look 2>&1 | tee test-foes-$look.log
             grep -q 'TEST PASSED' test-foes-$look.log
-            for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs fort volcano giant city pirate dino spooky disco circus sports; do
+            for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs fort volcano giant city pirate dino spooky disco circus sports west; do
               timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/open_check.gd -- $look $world 2>&1 | tee test-open-$world-$look.log
               grep -q 'TEST PASSED' test-open-$world-$look.log
             done
@@ -207,7 +209,7 @@ jobs:
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/cave_check.gd -- $look 2>&1 | tee test-cave-$look.log
             grep -q 'TEST PASSED' test-cave-$look.log
           done
-          for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs fort volcano giant city pirate dino spooky disco circus sports; do
+          for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs fort volcano giant city pirate dino spooky disco circus sports west; do
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/course_check.gd -- $world 2>&1 | tee test-course-$world.log
             grep -q 'TEST PASSED' test-course-$world.log
           done

@@ -2129,6 +2129,7 @@ BOSS_LOOK = {
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
     "stonekrag": dict(skin="#c9c2b0", shell="#7a8088", hair="mane", hc="#4fae5a", extra=["spikes", "horns", "brows", "cuffs"]),
     "bullkrag": dict(skin="#c9603a", shell="#3a2c3a", hair="mane", hc="#ffb02e", extra=["spikes", "horns", "brows", "cuffs"]),
+    "banditkrag": dict(skin="#efb24a", shell="#8a5a2e", hair="none", hc="", extra=["cowboy", "spikes", "brows", "cuffs"]),
     "champkrag": dict(skin="#efb24a", shell="#2f6fe0", hair="mohawk", hc="#fdfdff", extra=["spikes", "horns", "brows", "cuffs"]),
     "stiltkrag": dict(skin="#efb24a", shell="#e8413b", hair="tuft", hc="#3f8fff", extra=["spikes", "horns", "brows", "cuffs"]),
     "discokrag": dict(skin="#efb24a", shell="#ff4fb0", hair="rainbow", hc="", extra=["glasses", "rings", "spikes", "cuffs"]),
@@ -2246,6 +2247,11 @@ def turtle_boss(name, kind, frame):
         p.line([(cx + 17, hy0 - 3), (cx + 22, hy0 - 2)], INK, 1.6)
     if "bandana" in L["extra"]:
         p.rect(cx - 7, hy0 - 6, cx + 21, hy0 - 1, rgb("#e8413b"), r=1.5)
+    if "cowboy" in L["extra"]:   # BANDIT KRAG: a brown cowboy hat and a red mask
+        p.oval(cx + 7, hy0 - 7, 22, 4.5, rgb("#6e4526"))
+        p.rect(cx - 3, hy0 - 19, cx + 17, hy0 - 8, rgb("#6e4526"), r=3)
+        p.rect(cx - 3, hy0 - 11, cx + 17, hy0 - 8, rgb("#e8413b"), r=1, ink=False)
+        p.rect(cx + 2, hy0 + 4, cx + 24, hy0 + 11, rgb("#e8413b"), r=2)
     if "pirate" in L["extra"]:   # CAPTAIN KRAG: a black pirate hat with a skull dot, and an eye patch
         p.oval(cx + 7, hy0 - 7, 20, 5, rgb("#23252e"))
         p.oval(cx + 7, hy0 - 13, 12, 9, rgb("#23252e"))

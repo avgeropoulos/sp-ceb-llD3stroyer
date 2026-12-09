@@ -1271,6 +1271,21 @@ you ran (`kick`); it rolls at `ROLL` and goes BOOM where it passes closest to th
 gem). Step `REARM` away and the pins and the bomb come back. Your best is saved (`bowl_best`). `spot` looks for a
 flat free strip clear of NIBBLES, ZIPPY, the cannon and the wheel (`lane_free`). Test: `tests/alley_check.gd`.
 
+## World 25: WILD WEST CANYON and BANDIT KRAG
+
+* A hot canyon (`west`, after SPORTS PARK): flat-topped red **mesas** (`Level._mesa`), a little wooden town of
+  houses with a tall false front, a porch and an open doorway (`_saloon`, `saloons`), **water towers**
+  (`_water_tower`), block cactuses (`_block_cactus`) and hay bales (`_hay`).
+* **TNT barrels with PLUNGERS** (`scripts/tnt.gd`, class `TntBarrels`, `main.gd` `tnt`): a red barrel that never
+  moves, and 5 blocks away its plunger (a wooden box with a T handle), joined by a wire on a plank strip
+  (`Level._tnt_spot`, `tnt_spots`). Touch the plunger (`PRESS`): CLICK, the fuse fizzes for `FUSE` s, then
+  **KABOOM** (`BLAST` wide, `DMG` to every bad guy near the barrel, never to you). A new barrel comes back after
+  `BACK` s; the handle pops up again once you've stepped `REARM` away.
+* **BANDIT KRAG** wears a cowboy hat and a red mask (`"cowboy"` in `toys.gd` / `gen_art.py`) and is TOO QUICK to
+  hurt. His hideout has 4 barrels, each with a plunger `BOSS_GAP` towards the middle (`Foe._make_tnt`). Blow one
+  up while he's near it = **KABOOM!** (`Foe.tnt_hit`): he's hurt and dizzy for `TNT_STUN` s, so stomp him then.
+* Test: `tests/west_check.gd`.
+
 ## 6 sports decorations (74 in all)
 
 LITTLE GOAL, BOMB BALL, BASKET HOOP, WINNERS' PODIUM, GOLD CUP and SCOREBOARD (`Decor.ITEMS`, models at the end

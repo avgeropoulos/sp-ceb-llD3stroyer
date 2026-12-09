@@ -169,7 +169,7 @@ func hurt(n: int, game) -> void:
 		return
 	if kind in ["shadowkrag", "spookkrag"]:   # caught in the light: every hit counts double
 		n *= 2
-	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag"]:
+	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag"]:
 		if kind == "stiltkrag" and armoured() and game.tramp_air:   # a stomp from a trampoline bounce
 			timber(game)
 			return
@@ -177,7 +177,7 @@ func hurt(n: int, game) -> void:
 			flash_t = 0.12
 			safe_t = 0.3
 			game.sfx("bonk", -4)
-			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!"}[kind], Color("9fd0ff"), 56, 0.8)
+			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!"}[kind], Color("9fd0ff"), 56, 0.8)
 			return
 		n *= 2   # dizzy from a cannonball: every hit counts double
 	if kind == "titankrag":
@@ -986,7 +986,56 @@ var ball_from := Vector3.ZERO
 const EGG_RUN := 0.9
 
 func armoured() -> bool:
-	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag"] and solid_t <= 0
+	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag"] and solid_t <= 0
+
+
+## BANDIT KRAG is TOO QUICK to hurt: he ducks every hit. His hideout has 4 TNT barrels, each
+## with a PLUNGER (tnt.gd). Get him near a barrel and touch its plunger: KABOOM! He's hurt
+## and dizzy for TNT_STUN s (hits count double). The barrel comes back a few seconds later.
+const TNT_STUN := 4.5
+var blasts := 0                # (for the test)
+
+func _make_tnt(game) -> void:
+	var ar: Rect2 = level.arena
+	var c := Vector3(ar.get_center().x, level.arena_y, ar.get_center().y)
+	for p: Vector3 in lamp_spots():
+		var to := Vector3(c.x - p.x, 0, 0)   # the plunger is beside it, towards the middle
+		lamps.append({"pos": p, "on": 0.0, "tnt": game.tnt_now().add(p, p + to.normalized() * TntBarrels.BOSS_GAP)})
+
+
+## A TNT barrel blew up next to him.
+func tnt_hit(game) -> void:
+	if dying >= 0 or state == "sleep":
+		return
+	safe_t = 0
+	if solid_t > 0:   # already dizzy: it just hurts
+		hurt(CANNON_HIT, game)
+		return
+	blasts += 1
+	solid_t = TNT_STUN
+	state = "lit"
+	state_t = 0
+	harmless = true
+	alert.visible = false
+	vel = Vector3.ZERO
+	game.fx.burst(position + Vector3(0, 1.3, 0), Color("ffb02e"), 26, 6, 5)
+	game.fx.text(position + Vector3(0, height + 1.0, 0), "KABOOM!", Color("ffe14a"), 80, 1.2)
+	hurt(CANNON_HIT, game)
+	if dying < 0:
+		game.hud.say("KABOOM!", "BANDIT KRAG is dizzy! Stomp him now!", 2.0)
+
+
+func _bandit_look(dt: float, game, _lead: Actor) -> void:
+	if lamps.is_empty():
+		_make_tnt(game)
+	if solid_t > 0:
+		solid_t -= dt
+		if solid_t <= 0 and dying < 0:   # he shakes it off
+			harmless = false
+			if state == "lit":
+				state = "walk"
+				state_t = 0
+			game.sfx("alert", -4)
 
 
 ## CHAMP KRAG is the champion: TOO TOUGH to hurt. His castle has 3 BOMB BALLS (kickbomb.gd).
@@ -2012,6 +2061,8 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 		_stilt_look(dt, game, lead)
 	if kind == "champkrag":
 		_champ_look(dt, game, lead)
+	if kind == "banditkrag":
+		_bandit_look(dt, game, lead)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)
