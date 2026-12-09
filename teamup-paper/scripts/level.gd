@@ -3491,6 +3491,12 @@ func _build_mesh_nodes() -> void:
 		_new_node(t, t, false, false)
 
 
+## Plain ground doesn't cast shadows (nor do flat top-only quads: nothing is under them).
+## Drawing every ground block a second time into the shadow map was nearly half of what a
+## phone drew at home. Trees, built blocks, heroes and bad guys still cast theirs.
+const GROUND_TYPES := [GRASS, DIRT, STONE, BEDROCK, IRON, GOLD, DIAMOND, EMERALD, RUBY, AMETHYST, SNOW, ICE, SAND, SANDSTONE,
+	SWAMP_GRASS, MUD, MOON_DUST, MOON_ROCK, BASALT, FROSTING, CAKE, WATER, CLOUD, ROAD]
+
 ## One MultiMesh node for a key (see _key): its block type, top-only or full cubes.
 func _new_node(key: int, t: int, top_only: bool, deep: bool) -> MultiMeshInstance3D:
 	var mmi := MultiMeshInstance3D.new()
@@ -3501,7 +3507,7 @@ func _new_node(key: int, t: int, top_only: bool, deep: bool) -> MultiMeshInstanc
 		mm.mesh = _meshes[t][1 if top_only else 0]
 	mmi.multimesh = mm
 	mmi.material_override = _mats[t]
-	if t == LAVA or t == LANTERN or deep:
+	if t == LAVA or t == LANTERN or deep or top_only or t in GROUND_TYPES:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
 	if chunked:

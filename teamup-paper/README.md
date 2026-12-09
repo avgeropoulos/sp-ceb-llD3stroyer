@@ -1201,6 +1201,13 @@ eyes on every star (and the rings, beams and balls in `openplay.gd`, `fx.gd`, `c
 outside `toys.gd` now sets its segments (24 x 12, 32 x 10, 20, 14 x 4). Meadow: 472k -> 369k triangles a frame;
 DINO VALLEY: 527k -> 410k. Same picture.
 
+## The ground doesn't cast shadows
+
+Every block used to be drawn twice: once for the picture and once into the sun's shadow map. Plain ground
+(`Level.GROUND_TYPES`: grass, dirt, stone, ores, sand, snow...) and flat top-only quads now have `cast_shadow` off
+in `Level._new_node`: they still *receive* shadows, and trees, built blocks, heroes and bad guys still cast them.
+Home: 924k -> 590k triangles a frame; meadow: 370k -> 305k. The picture looks the same.
+
 ## More PETS at home: POLLY and WISP (`scripts/pet.gd`)
 
 * `HomePet.KINDS`: **PIP** the baby dino (beat REX KRAG), **POLLY** the parrot (beat CAPTAIN KRAG: she flies
