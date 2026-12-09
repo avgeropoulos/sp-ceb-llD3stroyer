@@ -18,16 +18,16 @@ extends Node3D
 ##   BLUE CAP       see-through: bad guys can't touch you, and pushing into a wall walks you
 ##                  right through it (to the other side, never inside it) (15 s)
 
-const KINDS := ["fire", "ice", "mushroom", "mini", "star", "wing", "propeller", "metal", "life", "vanish", "bomb", "gold"]
+const KINDS := ["fire", "ice", "mushroom", "mini", "star", "wing", "propeller", "metal", "life", "vanish", "bomb", "gold", "thunder"]
 const NAMES := {"fire": "FIRE FLOWER", "ice": "ICE FLOWER", "mushroom": "SUPER MUSHROOM", "mini": "MINI MUSHROOM",
-	"star": "SUPER STAR", "wing": "WING CAP", "propeller": "PROPELLER", "metal": "METAL CAP", "life": "LIFE MUSHROOM", "vanish": "BLUE CAP", "bomb": "BOOM FLOWER", "gold": "GOLD FLOWER"}
+	"star": "SUPER STAR", "wing": "WING CAP", "propeller": "PROPELLER", "metal": "METAL CAP", "life": "LIFE MUSHROOM", "vanish": "BLUE CAP", "bomb": "BOOM FLOWER", "gold": "GOLD FLOWER", "thunder": "THUNDER FLOWER"}
 const HINTS := {"fire": "ACTION throws fireballs!", "ice": "ACTION freezes bad guys!", "mushroom": "Big! One free hit. Bump blocks to smash them!",
 	"mini": "Tiny! Super high jumps!", "star": "Rainbow power! Run into bad guys!", "wing": "Hold JUMP to fly!",
 	"propeller": "JUMP in the air for a big spin!", "metal": "Nothing can hurt you!", "life": "All hearts back!",
-	"vanish": "See-through! Push into a wall to walk through it!", "bomb": "ACTION throws bombs! BOOM!", "gold": "ACTION throws gold! Bad guys turn into COINS!"}
+	"vanish": "See-through! Push into a wall to walk through it!", "bomb": "ACTION throws bombs! BOOM!", "gold": "ACTION throws gold! Bad guys turn into COINS!", "thunder": "ACTION throws lightning! It jumps from bad guy to bad guy!"}
 const TIME := {"mini": 15.0, "star": 12.0, "wing": 12.0, "propeller": 15.0, "metal": 12.0, "vanish": 15.0}
 const COLORS := {"fire": Color("ff5a3a"), "ice": Color("7fd8ff"), "mushroom": Color("e8413b"), "mini": Color("3f7fd9"),
-	"star": Color("ffd23a"), "wing": Color("ffffff"), "propeller": Color("ffb020"), "metal": Color("b8c4cf"), "life": Color("3fc06a"), "vanish": Color("3f8fff"), "bomb": Color("5a7fff"), "gold": Color("ffd23a")}
+	"star": Color("ffd23a"), "wing": Color("ffffff"), "propeller": Color("ffb020"), "metal": Color("b8c4cf"), "life": Color("3fc06a"), "vanish": Color("3f8fff"), "bomb": Color("5a7fff"), "gold": Color("ffd23a"), "thunder": Color("b48bff")}
 ## Items that slide along the ground (like the mushrooms in the 2D game).
 const SLIDERS := ["mushroom", "mini", "life"]
 const FREEZE_TIME := 4.5
@@ -81,9 +81,9 @@ static func item_model(kind: String) -> Node3D:
 	var W := Color.WHITE
 	n.scale = Vector3.ONE * 1.5   # easy to see from far away
 	match kind:
-		"fire", "ice", "bomb", "gold":
-			var petal: Color = {"fire": Color("ff5a3a"), "ice": Color("6ec8ff"), "bomb": Color("2e3550"), "gold": Color("ffc21a")}[kind]
-			var mid: Color = {"fire": Color("ffd23a"), "ice": Color("e9f8ff"), "bomb": Color("5aa8ff"), "gold": Color("fff6c0")}[kind]
+		"fire", "ice", "bomb", "gold", "thunder":
+			var petal: Color = {"fire": Color("ff5a3a"), "ice": Color("6ec8ff"), "bomb": Color("2e3550"), "gold": Color("ffc21a"), "thunder": Color("8a5cff")}[kind]
+			var mid: Color = {"fire": Color("ffd23a"), "ice": Color("e9f8ff"), "bomb": Color("5aa8ff"), "gold": Color("fff6c0"), "thunder": Color("fff27a")}[kind]
 			P.part(n, P.cyl(0.04, 0.05, 0.4, 8), Vector3(0, 0.2, 0), Color("3fae4a"))
 			for s in [-1, 1]:
 				P.part(n, P.sph(0.1), Vector3(s * 0.12, 0.16, 0), Color("4cc85a"), Vector3(1.2, 0.35, 0.7), Vector3(0, 0, s * 0.4))
@@ -169,7 +169,7 @@ func spawn_item(kind: String, pos: Vector3, pop := false) -> Dictionary:
 func place_items() -> void:
 	if not level.open or level.is_home or level.bonus:
 		return
-	var order := ["bomb", "mushroom", "star", "gold", "wing", "ice", "propeller", "metal", "vanish", "mini", "life", "fire"]
+	var order := ["bomb", "mushroom", "star", "gold", "wing", "ice", "propeller", "metal", "vanish", "mini", "life", "fire", "thunder"]
 	var k := {"meadow": 0, "frost": 3, "dunes": 6}.get(level.world, 0) as int
 	var spots: Array[Vector3] = []
 	spots.append(level.start_pos + Vector3(4, 0.05, -4))
@@ -193,7 +193,7 @@ func place_items() -> void:
 func from_block(top: Vector3) -> bool:
 	if randf() > 0.55:
 		return false
-	var pick := ["fire", "fire", "fire", "bomb", "bomb", "mushroom", "fire", "mushroom", "ice", "star", "wing", "propeller", "mini", "metal", "life", "vanish", "gold", "gold"]
+	var pick := ["fire", "fire", "fire", "bomb", "bomb", "mushroom", "fire", "mushroom", "ice", "star", "wing", "propeller", "mini", "metal", "life", "vanish", "gold", "gold", "thunder", "thunder"]
 	if game.hearts <= 2:
 		pick.append_array(["life", "life"])
 	spawn_item(pick.pick_random(), top - Vector3(0, 0.1, 0), true)
@@ -283,7 +283,7 @@ func block_power() -> int:
 func on_hurt() -> bool:
 	if power in ["star", "metal", "vanish"]:
 		return true
-	if power in ["mushroom", "fire", "ice", "bomb", "gold"]:
+	if power in ["mushroom", "fire", "ice", "bomb", "gold", "thunder"]:
 		game.hud.say("OOF!", "The power-up saved you!", 1.2)
 		game.sfx("hurt")
 		lose()
@@ -318,7 +318,7 @@ func is_frozen(f: Foe) -> bool:
 
 ## ACTION with a flower: throw a fireball / ice ball (true = done, skip the normal move).
 func on_action(h: Hero) -> bool:
-	if power not in ["fire", "ice", "bomb", "gold"] or h.action_t > 0:
+	if power not in ["fire", "ice", "bomb", "gold", "thunder"] or h.action_t > 0:
 		return false
 	if power == "bomb":   # BOOM FLOWER: lob a bomb in an arc (two out at most); it blows up where it lands
 		if bombs_out() >= MAX_BOMBS + Workshop.more_bombs(game):
@@ -331,7 +331,7 @@ func on_action(h: Hero) -> bool:
 		game.sfx("swap", -4)
 		game.fx.burst(bfrom, Color("5aa8ff"), 5, 2.5, 2)
 		return true
-	if power == "fire" or power == "gold":
+	if power == "fire" or power == "gold" or power == "thunder":
 		if fireballs_out() >= MAX_FIREBALLS:
 			return true   # wait for one to burn out (still no long jump while holding fire)
 		h.action_t = 0.12
@@ -342,7 +342,13 @@ func on_action(h: Hero) -> bool:
 		f = Vector3.RIGHT
 	f = f.normalized()
 	var from := h.position + Vector3(0, h.height * 0.6, 0) + f * 0.4
-	if power == "gold":   # GOLD FLOWER: a bouncing gold ball that turns what it hits into coins
+	if power == "thunder":   # THUNDER FLOWER: a fast bolt that jumps on to the bad guys near the one it hits
+		game.spawn_shot("bolt", from, f * 17.0, h, 2)
+		game.shots.back()["flower"] = true
+		game.shots.back()["life"] = 1.0
+		game.sfx("zap", -2)
+		game.fx.burst(from, Color("fff27a"), 5, 2.5, 2)
+	elif power == "gold":   # GOLD FLOWER: a bouncing gold ball that turns what it hits into coins
 		game.spawn_shot("goldball", from, f * 10.0 + Vector3(0, 2, 0), h, 2)
 		game.shots.back()["flower"] = true
 		game.shots.back()["life"] = 1.8
@@ -396,6 +402,42 @@ func boom(at: Vector3, extra := 0) -> int:
 const GOLD_FOE := 5            # coins a bad guy turns into (GOLD FLOWER)
 const GOLD_BOSS := 2           # ... a boss gives a couple a hit
 const GOLD_BRICK := 3
+
+
+const CHAIN := 3               # THUNDER FLOWER: the bolt jumps on to this many more bad guys ...
+const CHAIN_R := 7.0           # ... each within this far of the last one ...
+const CHAIN_DMG := 2           # ... and does this much to each
+var zaps := 0                  # (for the test)
+
+## THUNDER FLOWER: the bolt hit this bad guy: lightning jumps on from it to the nearest ones.
+func bolt_hit(f: Foe) -> void:
+	var done := [f]
+	var at := f.position + Vector3(0, f.height * 0.6, 0)
+	game.fx.burst(at, Color("fff27a"), 12, 5, 4)
+	for hop in CHAIN:
+		var best: Foe = null
+		var bd := CHAIN_R
+		for x in game.foes:
+			if not is_instance_valid(x) or x.dying >= 0 or not x.alive or done.has(x):
+				continue
+			var d: float = x.position.distance_to(at)
+			if d < bd:
+				bd = d
+				best = x
+		if best == null:
+			break
+		done.append(best)
+		var to := best.position + Vector3(0, best.height * 0.6, 0)
+		for k in 5:   # a dotted line of sparks from one to the next
+			game.fx.burst(at.lerp(to, (k + 1) / 6.0), Color("fff27a"), 1, 0.6, 0, 0.25)
+		game.fx.burst(to, Color("b48bff"), 10, 4, 4)
+		game.fx.text(to + Vector3(0, 0.7, 0), "ZAP!", Color("fff27a"), 48, 0.6)
+		best.safe_t = 0
+		best.hurt(CHAIN_DMG, game)
+		zaps += 1
+		at = to
+	if done.size() > 1:
+		game.sfx("zap")
 
 
 ## GOLD FLOWER: a gold ball hit this bad guy: it pays out coins.
@@ -566,6 +608,10 @@ func _show(h: Hero) -> void:
 			tint = Color(0.55, 0.85, 1.0, 0.3)
 		"bomb":
 			tint = Color(0.3, 0.42, 1.0, 0.32)
+		"thunder":
+			tint = Color(0.72, 0.5, 1.0, 0.34)
+			if int(t * 10) % 5 == 0 and h.visible:   # a crackle of sparks
+				game.fx.burst(h.position + Vector3(randf_range(-0.4, 0.4), h.height * randf_range(0.3, 1.0), randf_range(-0.4, 0.4)), Color("fff27a"), 1, 0.9, 0, 0.2)
 		"gold":
 			tint = Color(1.0, 0.82, 0.2, 0.42)
 			if int(t * 10) % 4 == 0 and h.visible:   # a golden twinkle

@@ -4019,11 +4019,11 @@ func _update_foes(dt: float) -> void:
 			hurt_hero(f.position)
 
 
-const FRIENDLY_SHOTS := ["spark", "water", "fireball", "rock", "shadow", "orb", "ice", "sparkle", "harrow", "goo", "spike", "punch", "note", "pbomb", "goldball"]
+const FRIENDLY_SHOTS := ["spark", "water", "fireball", "rock", "shadow", "orb", "ice", "sparkle", "harrow", "goo", "spike", "punch", "note", "pbomb", "goldball", "bolt"]
 ## Bosses' shots (they hurt you): fire breath, blue fire, magic and bones.
 const BOSS_SHOT_PICS := {"flame": "shot_fire", "blueflame": "shot_ice", "magic": "shot_orb", "bone": "shot_rock", "boulder": "shot_rock"}
 const NEW_SHOT_PICS := {"rock": "shot_rock", "shadow": "shot_shadow", "orb": "shot_orb", "ice": "shot_ice", "sparkle": "shot_sparkle",
-	"goo": "shot_goo", "spike": "shot_spike", "punch": "shot_punch", "note": "shot_note", "pbomb": "shot_bomb", "goldball": "shot_gold"}
+	"goo": "shot_goo", "spike": "shot_spike", "punch": "shot_punch", "note": "shot_note", "pbomb": "shot_bomb", "goldball": "shot_gold", "bolt": "shot_sparkle"}
 
 
 ## A shot for the newer partners: a 3D toy in the toy look, else a paper picture.
@@ -4039,7 +4039,7 @@ func _shot_node(pic: String, pos: Vector3, size: float) -> Node3D:
 func spawn_shot(kind: String, pos: Vector3, v: Vector3, owner: Node3D, dmg: int = 1) -> void:
 	var size := {"spark": 0.55, "arrow": 0.32, "spikeball": 0.8, "water": 0.5, "fireball": 0.55,
 		"rock": 0.6, "shadow": 0.55, "orb": 0.55, "ice": 0.5, "sparkle": 0.5, "harrow": 0.32,
-		"flame": 0.7, "blueflame": 0.7, "magic": 0.6, "bone": 0.5, "goo": 0.55, "spike": 0.5, "punch": 0.7, "note": 0.55, "boulder": 1.3, "pbomb": 0.6, "goldball": 0.55}[kind] as float
+		"flame": 0.7, "blueflame": 0.7, "magic": 0.6, "bone": 0.5, "goo": 0.55, "spike": 0.5, "punch": 0.7, "note": 0.55, "boulder": 1.3, "pbomb": 0.6, "goldball": 0.55, "bolt": 0.6}[kind] as float
 	var s: Node3D
 	if BOSS_SHOT_PICS.has(kind):
 		var pic: String = BOSS_SHOT_PICS[kind]
@@ -4205,6 +4205,8 @@ func _update_shots(dt: float) -> void:
 							f.hurt(_shot_damage(sh, f), self)
 							if sh.kind == "goldball" and (f.hp < hp_was or f.dying >= 0):
 								powers.gold_hit(f)
+							if sh.kind == "bolt":
+								powers.bolt_hit(f)
 						gone = true
 						break
 			else:

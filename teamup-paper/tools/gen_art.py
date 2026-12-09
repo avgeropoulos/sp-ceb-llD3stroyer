@@ -1322,7 +1322,7 @@ def star():
 def power_items():
     """Power-ups (pw_<kind>.png): flowers, mushrooms, the rainbow star, caps and the propeller."""
     W_ = rgb("#ffffff")
-    for kind, petal, mid in (("fire", "#ff5a3a", "#ffd23a"), ("ice", "#6ec8ff", "#e9f8ff"), ("bomb", "#2e3550", "#5aa8ff"), ("gold", "#ffc21a", "#fff6c0")):
+    for kind, petal, mid in (("fire", "#ff5a3a", "#ffd23a"), ("ice", "#6ec8ff", "#e9f8ff"), ("bomb", "#2e3550", "#5aa8ff"), ("gold", "#ffc21a", "#fff6c0"), ("thunder", "#8a5cff", "#fff27a")):
         p = Pen(64, 64)
         p.limb(32, 40, 32, 60, 4, rgb("#3fae4a"))
         p.oval(24, 52, 8, 3.5, rgb("#4cc85a"))

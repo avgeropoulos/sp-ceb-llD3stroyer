@@ -340,6 +340,38 @@ func _process(_dt: float) -> bool:
 		g.hurt_t = 0
 		g.hurt_hero(L().position + Vector3(1, 0, 0))
 		check(g.hearts == hearts3 and p.power == "", "a hit takes the GOLD FLOWER, not a heart")
+		# THUNDER FLOWER: the bolt jumps from the bad guy it hits to the ones near it
+		for x in g.foes.duplicate():
+			if is_instance_valid(x) and x.position.distance_to(L().position) < 20.0:
+				g.foes.erase(x)
+				x.queue_free()
+		for sh in g.shots.duplicate():
+			sh.node.queue_free()
+		g.shots.clear()
+		g.hurt_t = 0
+		L().position = flat_spot()
+		L().facing = Vector3.BACK
+		p.give("thunder")
+		check(p.power == "thunder" and Powers.NAMES.thunder == "THUNDER FLOWER" and "thunder" in Powers.KINDS, "the THUNDER FLOWER is a power")
+		check(ResourceLoader.exists("res://art/pw_thunder.png"), "its picture is there")
+		var t1 := dummy(Vector3(0, 0, 3.0))
+		var t2 := dummy(Vector3(3.0, 0, 5.0))
+		var t3 := dummy(Vector3(-3.0, 0, 6.0))
+		var t_far := dummy(Vector3(0, 0, 3.0 + Powers.CHAIN_R * 3.0))
+		for x in [t1, t2, t3, t_far]:
+			x.hp = 50
+		L().action_t = 0
+		g._action(L())
+		check(g.shots.size() == 1 and g.shots.back().kind == "bolt", "ACTION throws a bolt (%d)" % g.shots.size())
+		for i in 60:
+			g._update_shots(1.0 / 60)
+		check(t1.hp < 50, "the bolt hits the bad guy in front")
+		check(t2.hp == 50 - Powers.CHAIN_DMG and t3.hp == 50 - Powers.CHAIN_DMG and p.zaps == 2, "ZAP! It jumps on to the two near it (%d, %d)" % [t2.hp, t3.hp])
+		check(t_far.hp == 50, "... but not to one far away")
+		var hearts4: int = g.hearts
+		g.hurt_t = 0
+		g.hurt_hero(L().position + Vector3(1, 0, 0))
+		check(g.hearts == hearts4 and p.power == "", "a hit takes the THUNDER FLOWER, not a heart")
 		step = 1
 	elif step == 1:
 		print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

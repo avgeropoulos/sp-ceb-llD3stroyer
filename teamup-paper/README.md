@@ -266,6 +266,7 @@ shows the power and a ring for the time left.
 |---|---|---|
 | BOOM FLOWER | ACTION lobs a bomb in an arc (two out at most). It blows up where it lands: every bad guy close by is hit, bosses too (a little). Your own bombs never hurt you (`Powers.boom`, shot `"pbomb"`) | until you're hit |
 | FIRE FLOWER | ACTION throws bouncing fireballs, two at a time (never more than 2 out, like Mario); a fireball beats any normal bad guy in one hit and burns leaves | until you're hit |
+| THUNDER FLOWER | ACTION throws a fast lightning bolt (two at a time); from the bad guy it hits, lightning jumps on to up to `CHAIN` (3) more, each within `CHAIN_R` of the last, for `CHAIN_DMG` each (`Powers.bolt_hit`, shot `"bolt"`) | until you're hit |
 | GOLD FLOWER | ACTION throws bouncing gold balls (two at a time): a bad guy it beats turns into 5 coins (a boss pays 2 a hit), and a BRICK it hits turns into 3 coins (`Powers.gold_hit` / `gold_wall`, shot `"goldball"`) | until you're hit |
 | ICE FLOWER | ACTION throws ice balls: bad guys become ice blocks you can stand on (4.5 s) | until you're hit |
 | SUPER MUSHROOM | big, one free hit, head-bumps smash blocks | until you're hit |
