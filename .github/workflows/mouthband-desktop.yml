@@ -79,7 +79,8 @@ jobs:
 
   publish:
     needs: build
-    if: github.event_name != 'pull_request'
+    # Publish whatever built, even if one system's build failed or GitHub had no machine for it.
+    if: always() && github.event_name != 'pull_request' && (needs.build.result == 'success' || needs.build.result == 'failure' || needs.build.result == 'cancelled')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -91,7 +92,9 @@ jobs:
           path: out
           merge-multiple: true
       - name: Write the update pack
-        run: node desktop/pack.js "$BUILD" out && ls -la out
+        run: |
+          ls out/MouthBand-* > /dev/null  # stop if no system built at all
+          node desktop/pack.js "$BUILD" out && ls -la out
       - name: Publish to Mouth Band's update channel
         uses: softprops/action-gh-release@v2
         with:
