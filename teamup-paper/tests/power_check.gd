@@ -295,6 +295,44 @@ func _process(_dt: float) -> bool:
 		g.hurt_t = 0
 		g.hurt_hero(L().position + Vector3(1, 0, 0))
 		check(g.hearts == hearts2 and p.power == "", "a hit takes the BOOM FLOWER, not a heart")
+		# GOLD FLOWER: gold balls turn bad guys (and bricks) into coins
+		for x in g.foes.duplicate():
+			if is_instance_valid(x) and x.position.distance_to(L().position) < 14.0:
+				g.foes.erase(x)
+				x.queue_free()
+		for sh in g.shots.duplicate():
+			sh.node.queue_free()
+		g.shots.clear()
+		g.hurt_t = 0
+		L().position = flat_spot()
+		L().facing = Vector3.BACK
+		p.give("gold")
+		check(p.power == "gold" and Powers.NAMES.gold == "GOLD FLOWER" and "gold" in Powers.KINDS, "the GOLD FLOWER is a power")
+		check(ResourceLoader.exists("res://art/pw_gold.png") and ResourceLoader.exists("res://art/shot_gold.png"), "its pictures are there")
+		var gd := dummy(Vector3(0, 0, 3.0))
+		var coins0: int = g.coins
+		for i in 3:
+			L().action_t = 0
+			g._action(L())
+		check(g.shots.size() == 2 and g.shots.back().kind == "goldball", "two gold balls at a time (%d)" % g.shots.size())
+		for i in 120:
+			g._update_shots(1.0 / 60)
+		check(not is_instance_valid(gd) or gd.dying >= 0, "a gold ball beats a bad guy in one hit")
+		check(g.coins >= coins0 + Powers.GOLD_FOE, "... and it turns into coins (%d -> %d)" % [coins0, g.coins])
+		# a brick wall turns into coins too
+		var bc := Vector3i(floori(L().position.x), floori(L().position.y) + 6, floori(L().position.z))
+		g.level.set_cell(bc.x, bc.y, bc.z, Level.BRICK)
+		var c1: int = g.coins
+		p.gold_wall(bc)
+		check(g.level.get_cell(bc.x, bc.y, bc.z) == Level.AIR and g.coins == c1 + Powers.GOLD_BRICK, "a BRICK turns into coins")
+		g.level.set_cell(bc.x, bc.y, bc.z, Level.STONE)
+		p.gold_wall(bc)
+		check(g.level.get_cell(bc.x, bc.y, bc.z) == Level.STONE and g.coins == c1 + Powers.GOLD_BRICK, "stone stays stone")
+		g.level.set_cell(bc.x, bc.y, bc.z, Level.AIR)
+		var hearts3: int = g.hearts
+		g.hurt_t = 0
+		g.hurt_hero(L().position + Vector3(1, 0, 0))
+		check(g.hearts == hearts3 and p.power == "", "a hit takes the GOLD FLOWER, not a heart")
 		step = 1
 	elif step == 1:
 		print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

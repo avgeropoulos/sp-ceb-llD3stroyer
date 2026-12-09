@@ -3587,11 +3587,11 @@ func _update_foes(dt: float) -> void:
 				hurt_hero(f.position)
 
 
-const FRIENDLY_SHOTS := ["spark", "water", "fireball", "rock", "shadow", "orb", "ice", "sparkle", "harrow", "goo", "spike", "punch", "note", "pbomb"]
+const FRIENDLY_SHOTS := ["spark", "water", "fireball", "rock", "shadow", "orb", "ice", "sparkle", "harrow", "goo", "spike", "punch", "note", "pbomb", "goldball"]
 ## Bosses' shots (they hurt you): fire breath, blue fire, magic and bones.
 const BOSS_SHOT_PICS := {"flame": "shot_fire", "blueflame": "shot_ice", "magic": "shot_orb", "bone": "shot_rock", "boulder": "shot_rock"}
 const NEW_SHOT_PICS := {"rock": "shot_rock", "shadow": "shot_shadow", "orb": "shot_orb", "ice": "shot_ice", "sparkle": "shot_sparkle",
-	"goo": "shot_goo", "spike": "shot_spike", "punch": "shot_punch", "note": "shot_note", "pbomb": "shot_bomb"}
+	"goo": "shot_goo", "spike": "shot_spike", "punch": "shot_punch", "note": "shot_note", "pbomb": "shot_bomb", "goldball": "shot_gold"}
 
 
 ## A shot for the newer partners: a 3D toy in the toy look, else a paper picture.
@@ -3607,7 +3607,7 @@ func _shot_node(pic: String, pos: Vector3, size: float) -> Node3D:
 func spawn_shot(kind: String, pos: Vector3, v: Vector3, owner: Node3D, dmg: int = 1) -> void:
 	var size := {"spark": 0.55, "arrow": 0.32, "spikeball": 0.8, "water": 0.5, "fireball": 0.55,
 		"rock": 0.6, "shadow": 0.55, "orb": 0.55, "ice": 0.5, "sparkle": 0.5, "harrow": 0.32,
-		"flame": 0.7, "blueflame": 0.7, "magic": 0.6, "bone": 0.5, "goo": 0.55, "spike": 0.5, "punch": 0.7, "note": 0.55, "boulder": 1.3, "pbomb": 0.6}[kind] as float
+		"flame": 0.7, "blueflame": 0.7, "magic": 0.6, "bone": 0.5, "goo": 0.55, "spike": 0.5, "punch": 0.7, "note": 0.55, "boulder": 1.3, "pbomb": 0.6, "goldball": 0.55}[kind] as float
 	var s: Node3D
 	if BOSS_SHOT_PICS.has(kind):
 		var pic: String = BOSS_SHOT_PICS[kind]
@@ -3630,7 +3630,7 @@ func spawn_shot(kind: String, pos: Vector3, v: Vector3, owner: Node3D, dmg: int 
 		else:
 			s.look_at(s.global_position - v, Vector3.UP)
 	var life := {"spikeball": 5.0, "fireball": 2.4, "rock": 2.6, "shadow": 1.6, "orb": 2.6, "ice": 1.0, "sparkle": 1.2,
-		"flame": 1.1, "blueflame": 1.1, "magic": 3.0, "bone": 2.4, "goo": 2.4, "spike": 1.1, "punch": 0.3, "note": 1.6, "boulder": 5.0, "pbomb": 3.0}.get(kind, 2.0) as float
+		"flame": 1.1, "blueflame": 1.1, "magic": 3.0, "bone": 2.4, "goo": 2.4, "spike": 1.1, "punch": 0.3, "note": 1.6, "boulder": 5.0, "pbomb": 3.0, "goldball": 2.4}.get(kind, 2.0) as float
 	shots.append({"node": s, "vel": v, "kind": kind, "owner": owner, "life": life,
 		"bounces": 0, "dmg": dmg, "hit": []})
 
@@ -3729,7 +3729,7 @@ func _update_shots(dt: float) -> void:
 			if level.solid(floori(s.position.x), floori(s.position.y), floori(s.position.z)):
 				gone = true
 				fx.burst(s.position, Color("ffd23a"), 6, 3)
-		elif sh.kind == "fireball" or sh.kind == "goo":   # bounces along the ground
+		elif sh.kind == "fireball" or sh.kind == "goo" or sh.kind == "goldball":   # bounces along the ground
 			v.y -= 24 * dt
 			var nxt: Vector3 = center + v * dt
 			var g := level.ground_below(nxt.x, nxt.z, center.y + 0.4)
@@ -3738,8 +3738,10 @@ func _update_shots(dt: float) -> void:
 				v.y = 6.5
 			if level.solid(floori(nxt.x + signf(v.x) * 0.3), floori(nxt.y), floori(nxt.z)):
 				gone = true
-				fx.burst(nxt, Color("ffb02e") if sh.kind == "fireball" else Color("9cff4a"), 6, 3)
-				if sh.get("flower", false):
+				fx.burst(nxt, Color("ffb02e") if sh.kind == "fireball" else (Color("ffe14a") if sh.kind == "goldball" else Color("9cff4a")), 6, 3)
+				if sh.kind == "goldball":
+					powers.gold_wall(Vector3i(floori(nxt.x + signf(v.x) * 0.3), floori(nxt.y), floori(nxt.z)))
+				elif sh.get("flower", false):
 					_burn(Vector3i(floori(nxt.x + signf(v.x) * 0.3), floori(nxt.y), floori(nxt.z)))
 			s.position = nxt
 			if nxt.y < -4:
@@ -3767,7 +3769,10 @@ func _update_shots(dt: float) -> void:
 						if sh.kind == "pbomb":   # BOOM! (the blast hurts it, and everything near it)
 							powers.boom(s.position)
 						else:
+							var hp_was: int = f.hp
 							f.hurt(_shot_damage(sh, f), self)
+							if sh.kind == "goldball" and (f.hp < hp_was or f.dying >= 0):
+								powers.gold_hit(f)
 						gone = true
 						break
 			else:
