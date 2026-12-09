@@ -89,6 +89,8 @@ jobs:
             grep -q 'TEST PASSED' test-trophy-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/bunny_check.gd -- $look 2>&1 | tee test-bunny-$look.log
             grep -q 'TEST PASSED' test-bunny-$look.log
+            timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/race_check.gd -- $look 2>&1 | tee test-race-$look.log
+            grep -q 'TEST PASSED' test-race-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/rooted_check.gd -- $look fort 2>&1 | tee test-rooted-fort-$look.log
             grep -q 'TEST PASSED' test-rooted-fort-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/rooted_check.gd -- $look meadow 2>&1 | tee test-rooted-meadow-$look.log

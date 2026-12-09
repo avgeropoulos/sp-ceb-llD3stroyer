@@ -2282,6 +2282,25 @@ def bosses():
     dry_krag_jr("drykragjr_hurt", 0, hurt=True)
 
 
+def zippy():
+    """ZIPPY THE SPEEDY TURTLE (race.gd): race him to the flag at home."""
+    S, B = rgb("#f6cf6a"), rgb("#2f7fe0")
+    p = Pen(56, 64)
+    p.oval(20, 59, 7, 3.5, rgb("#ff5a3d"))    # running shoes
+    p.oval(37, 59, 7, 3.5, rgb("#ff5a3d"))
+    p.oval(24, 44, 14, 13, B)                 # shell
+    p.oval(22, 40, 6, 5, rgb("#6fb0ff"), ink=False)
+    p.oval(32, 47, 9, 10, rgb("#fff3dc"))     # tummy
+    p.limb(38, 42, 47, 46, 5, S)              # arm
+    p.oval(33, 22, 11, 11, S)                 # head
+    p.rect(22, 13, 44, 18, rgb("#ff3d3d"), r=1)   # headband
+    p.poly([(22, 14), (13, 10), (15, 19)], rgb("#ff3d3d"))
+    p.eye(30, 23, 2.2, 3.2)
+    p.eye(38, 23, 2.2, 3.2)
+    p.line([(31, 29), (35, 30.5), (39, 29)], w=1.2)
+    p.done("zippy", border=2)
+
+
 # ---------------------------------------------------------------- build everything
 def main():
     # Rocco
@@ -2340,6 +2359,7 @@ def main():
     extras_art()
     surf_shell()
     bunny()
+    zippy()
     textures()
     build_textures()
     world_textures()

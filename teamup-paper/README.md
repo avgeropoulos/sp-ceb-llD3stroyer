@@ -1022,3 +1022,14 @@ mushrooms, flowers and bushes as tall as a house, and extra tall trees.
 
 Test: `tests/giant_check.gd` (sizes, health, Titan Krag's shrink / run away / grow), and the world is in the
 `open_check` and `course_check` lists.
+
+## ZIPPY THE SPEEDY TURTLE (a race at home)
+
+ZIPPY (`scripts/race.gd`, class `Race`, `game.race`) waits by a START flag near the door at home.
+Touch him: 3... 2... 1... GO! Little flags show the way to the big FINISH flag. Get there first and
+he pays coins and gold (later diamonds and rubies too); every win makes him a bit faster
+(`zippy_wins` in the save; `SPEED0` 5.0 up to `SPEED_MAX` 7.7, so a sprint always beats him).
+His way is found at every start with a flood fill over the plot's walkable ground (`flood`, `way`,
+`pick_finish`: a roomy spot about `WANT` steps away), so he runs around whatever you build; walled
+in, he says there's no room. Flying loses the race. Art: `art/zippy.png` (`gen_art.zippy`).
+Test: `tests/race_check.gd`.
