@@ -76,6 +76,13 @@ const ITEMS := [
 	{"id": "dino_bone", "name": "DINO BONE", "coins": 8, "h": 0.5},
 	{"id": "dino_egg", "name": "DINO EGG", "coins": 12, "h": 1.0},
 	{"id": "toy_volcano", "name": "LITTLE VOLCANO", "coins": 20, "h": 1.1},
+	# circus and bowling things
+	{"id": "circus_tent", "name": "LITTLE TENT", "coins": 20, "paint": true, "h": 1.7},
+	{"id": "striped_ball", "name": "CIRCUS BALL", "coins": 10, "paint": true, "h": 1.0},
+	{"id": "bunting", "name": "PARTY FLAGS", "coins": 8, "h": 2.2},
+	{"id": "krag_pin", "name": "KRAG PIN", "coins": 6, "h": 1.3},
+	{"id": "bomb_statue", "name": "BLUE BOMB STATUE", "coins": 25, "h": 1.5},
+	{"id": "popcorn", "name": "POPCORN CART", "coins": 18, "paint": true, "h": 1.6},
 ]
 
 
@@ -674,3 +681,58 @@ static func _furniture(r: Node3D, id: String) -> void:
 				var a := k * TAU / 3 + 0.4
 				P.call(r, Toys.box(Vector3(0.07, 0.5, 0.03)), Vector3(cos(a) * 0.3, 0.6, sin(a) * 0.3), Color("ff7a1f"), Vector3.ONE, Vector3(sin(a) * 0.42, -a + PI / 2, -cos(a) * 0.42), false, 1.8)
 			P.call(r, Toys.sph(0.07), Vector3(0.05, 1.05, 0), Color("ffb02e"), Vector3.ONE, Vector3.ZERO, false, 2.0)
+		"circus_tent":   # a little striped tent with a flag on top
+			for k in 12:
+				var a := k * TAU / 12
+				if k % 2 == 0:
+					paint(r, Toys.box(Vector3(0.36, 0.7, 0.06)), Vector3(cos(a) * 0.62, 0.35, sin(a) * 0.62), Color("e8413b"), Vector3.ONE, Vector3(0, -a + PI / 2, 0))
+				else:
+					P.call(r, Toys.box(Vector3(0.36, 0.7, 0.06)), Vector3(cos(a) * 0.62, 0.35, sin(a) * 0.62), Color("fffaf0"), Vector3.ONE, Vector3(0, -a + PI / 2, 0))
+			paint(r, Toys.cyl(0.0, 0.74, 0.7, 12), Vector3(0, 1.05, 0), Color("e8413b"))
+			P.call(r, Toys.cyl(0.4, 0.76, 0.08, 12), Vector3(0, 0.72, 0), Color("fffaf0"))
+			P.call(r, Toys.cyl(0.02, 0.02, 0.3, 5), Vector3(0, 1.5, 0), METAL)
+			P.call(r, Toys.box(Vector3(0.2, 0.12, 0.02)), Vector3(0.1, 1.58, 0), Color("ffd23a"))
+		"striped_ball":   # a big circus ball with a gold band and stars
+			paint(r, Toys.sph(0.45), Vector3(0, 0.45, 0), Color("3f8fff"))
+			P.call(r, Toys.cyl(0.455, 0.455, 0.14, 20), Vector3(0, 0.45, 0), Color("ffd23a"))
+			P.call(r, Toys.sph(0.2), Vector3(0, 0.74, 0), Color("fffaf0"), Vector3(1, 0.6, 1))
+			P.call(r, Toys.sph(0.2), Vector3(0, 0.16, 0), Color("fffaf0"), Vector3(1, 0.6, 1))
+		"bunting":   # two poles with a string of coloured flags between them
+			for sd in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.04, 0.05, 2.0, 6), Vector3(sd * 0.44, 1.0, 0), WOOD)
+				P.call(r, Toys.sph(0.07), Vector3(sd * 0.44, 2.04, 0), GOLD_C)
+			P.call(r, Toys.box(Vector3(0.88, 0.02, 0.02)), Vector3(0, 1.9, 0), Color("fffaf0"))
+			var fc := [Color("e8413b"), Color("ffd23a"), Color("3f8fff"), Color("5fd06a"), Color("ff6fa8")]
+			for k in 5:
+				P.call(r, Toys.cyl(0.0, 0.08, 0.18, 3), Vector3(-0.32 + k * 0.16, 1.8, 0), fc[k], Vector3(1, 1, 0.3), Vector3(PI, 0, 0))
+		"krag_pin":   # a bowling pin painted like a Krag
+			P.call(r, Toys.cyl(0.18, 0.28, 0.66, 10), Vector3(0, 0.33, 0), Color("fffaf0"))
+			P.call(r, Toys.cyl(0.19, 0.22, 0.12, 10), Vector3(0, 0.6, 0), Color("e8413b"))
+			P.call(r, Toys.sph(0.25), Vector3(0, 0.9, 0), Color("f0c23a"))
+			P.call(r, Toys.sph(0.28), Vector3(0, 0.46, -0.1), Color("2f9a4a"), Vector3(1, 1.1, 0.7))
+			for sd in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.0, 0.055, 0.18, 5), Vector3(sd * 0.15, 1.13, 0), Color("fffaf0"), Vector3.ONE, Vector3(0, 0, -sd * 0.4))
+				P.call(r, Toys.sph(0.045), Vector3(sd * 0.09, 0.95, 0.21), Color("14142a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.28, 0.035, 0.035)), Vector3(0, 1.03, 0.2), Color("a8321e"), Vector3.ONE, Vector3.ZERO, false)
+		"bomb_statue":   # a big blue bomb on a stone stand (it never goes off)
+			P.call(r, Toys.box(Vector3(0.8, 0.3, 0.8)), Vector3(0, 0.15, 0), Color("9aa3ad"))
+			P.call(r, Toys.sph(0.46), Vector3(0, 0.78, 0), Color("2f6fe0"))
+			P.call(r, Toys.sph(0.16), Vector3(-0.16, 0.98, 0.3), Color("8fb8ff"), Vector3(1, 1, 0.5), Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.12, 0.12, 0.14, 8), Vector3(0, 1.26, 0), METAL)
+			P.call(r, Toys.cyl(0.025, 0.025, 0.22, 5), Vector3(0, 1.42, 0), Color("f4e3b0"))
+			P.call(r, Toys.sph(0.07), Vector3(0, 1.55, 0), Color("ffb02e"), Vector3.ONE, Vector3.ZERO, false, 2.0)
+			for sd in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.075), Vector3(sd * 0.15, 0.84, 0.42), Color.WHITE, Vector3(1, 1.5, 0.5), Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.038), Vector3(sd * 0.15, 0.84, 0.455), Color("14142a"), Vector3(1, 1.5, 0.5), Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.11), Vector3(sd * 0.2, 0.36, 0.12), Color("ffb02e"), Vector3(1, 0.7, 1.4))
+		"popcorn":   # a popcorn cart with a striped roof
+			paint(r, Toys.box(Vector3(0.8, 0.5, 0.5)), Vector3(0, 0.55, 0), Color("e8413b"))
+			for sd in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.16, 0.16, 0.06, 12), Vector3(sd * 0.3, 0.16, 0.26), DWOOD, Vector3.ONE, Vector3(PI / 2, 0, 0))
+				P.call(r, Toys.cyl(0.025, 0.025, 0.6, 5), Vector3(sd * 0.36, 1.1, 0.2), METAL)
+				P.call(r, Toys.cyl(0.025, 0.025, 0.6, 5), Vector3(sd * 0.36, 1.1, -0.2), METAL)
+			P.call(r, Toys.box(Vector3(0.7, 0.4, 0.4)), Vector3(0, 1.0, 0), Color(0.8, 0.92, 1.0), Vector3.ONE, Vector3.ZERO, false)
+			for k in 7:
+				P.call(r, Toys.sph(0.09), Vector3(-0.24 + (k % 4) * 0.16, 0.88 + (k / 4) * 0.12, 0.05 * (k % 2)), Color("fff2a0"), Vector3.ONE, Vector3.ZERO, false)
+			paint(r, Toys.box(Vector3(0.92, 0.1, 0.62)), Vector3(0, 1.45, 0), Color("e8413b"))
+			P.call(r, Toys.box(Vector3(0.3, 0.11, 0.63)), Vector3(0, 1.45, 0), Color("fffaf0"))

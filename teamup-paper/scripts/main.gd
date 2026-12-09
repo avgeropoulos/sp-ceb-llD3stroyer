@@ -2350,14 +2350,22 @@ func _step(dt: float) -> void:
 ## TRAMPOLINES (BIG TOP CIRCUS): standing on one sends you flying up. `tramp_air` stays
 ## true until you land (STILT KRAG can only be knocked off his stilts by such a bounce).
 var tramp_air := false
+const HOME_TRAMP_V := 17.0     # the TRAMPOLINE decoration at home: about 5 blocks up
 
 func tramp_check(h: Hero) -> bool:
 	if not h.on_floor:
 		return false
-	if level.trampolines.is_empty() or level.tramp_at(h.position) < 0:
+	var v := 0.0
+	if not level.trampolines.is_empty() and level.tramp_at(h.position) >= 0:
+		v = Level.TRAMP_V
+	elif state == "home" and home and home.mode == "":   # the TRAMPOLINE decoration really bounces
+		var d: Dictionary = home.decor.get(Vector3i(floori(h.position.x), floori(h.position.y + 0.1), floori(h.position.z)), {})
+		if d.get("id", "") == "trampoline":
+			v = HOME_TRAMP_V
+	if v <= 0.0:
 		tramp_air = false
 		return false
-	h.vel.y = Level.TRAMP_V
+	h.vel.y = v
 	h.on_floor = false
 	h.slam = ""
 	tramp_air = true

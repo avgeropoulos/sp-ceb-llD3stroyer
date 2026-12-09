@@ -118,6 +118,21 @@ func _process(_dt: float) -> bool:
 				L.vel = Vector3.ZERO
 				run(a, 1)
 				check(a.rolling and a.roll_dir.dot(a.dir) > 0.99, "walking up slowly kicks it away from you")
+				# the TRAMPOLINE decoration really bounces
+				var cell := Vector3i(floori(a.pos.x) , floori(a.pos.y + 0.1), floori(a.pos.z)) - Vector3i(int(a.dir.x), 0, int(a.dir.z)) * 5
+				g.home._put_decor(cell, "trampoline", 0)
+				L.position = Vector3(cell.x + 0.5, a.pos.y + 0.01, cell.z + 0.5)
+				L.vel = Vector3.ZERO
+				L.on_floor = true
+				check(g.tramp_check(L) and is_equal_approx(L.vel.y, g.HOME_TRAMP_V) and g.tramp_air, "the TRAMPOLINE decoration bounces you")
+				L.position += Vector3(2, 0, 0)
+				L.vel = Vector3.ZERO
+				L.on_floor = true
+				check(not g.tramp_check(L) and not g.tramp_air, "... only when you stand on it")
+				L.position -= Vector3(2, 0, 0)
+				g.home.mode = "decor"
+				check(not g.tramp_check(L), "... and not while you're decorating")
+				g.home.mode = ""
 				# saved
 				check(int(g.save_data(false).get("bowl_best", 0)) == 6, "the best is in the save file")
 				step = 9

@@ -1192,7 +1192,13 @@ is laid after `CANNON_LOAD` s. Art: `art/rexkrag_*.png`. Test: `tests/dino_check
   is hurt and dizzy for `STILT_STUN` s (hits count double), then climbs back up (`Foe._stilt_look`, `_make_tramps`).
 * The sky map's world buttons now take 3 rows on small screens; LAND moves up out of their way
   (`Hud.island_rows`).
+* The **TRAMPOLINE** decoration at home really bounces now (`HOME_TRAMP_V`, about 5 blocks: handy for roofs).
 * Test: `tests/circus_check.gd`.
+
+## 6 more decorations (circus and bowling things, 68 in all)
+
+LITTLE TENT, CIRCUS BALL, PARTY FLAGS, KRAG PIN, BLUE BOMB STATUE and POPCORN CART (`Decor.ITEMS`, models at the
+end of `decor.gd`, icons by `tools/render_decor.gd` + `tools/sticker.py`).
 
 ## 9 more decorations (spooky, disco and dino things)
 
