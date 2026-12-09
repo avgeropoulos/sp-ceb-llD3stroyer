@@ -94,6 +94,7 @@ func setup(g, lv: Level) -> void:
 	place_arcade()
 	workshop_at = Workshop.place(level)
 	dock_at = Fishing.place(level)
+	garden_at = Garden.place(level)
 
 
 # ------------------------------------------------------------------ the ARCADE (mini games)
@@ -186,6 +187,38 @@ func at_workshop(p: Vector3) -> bool:
 		workshop_armed = false
 		return true
 	return false
+
+
+# ------------------------------------------------------------------ the GARDEN (garden.gd)
+var garden_at := Vector3.ZERO   # just inside the gate
+var garden_armed := true
+var garden_nodes: Array = []    # the plants standing on the plots
+var garden_looks: Array = []
+var garden_t := 0.0
+
+
+func at_garden(p: Vector3) -> bool:
+	var inside := absf(p.x - garden_at.x) < 1.4 and absf(p.z - garden_at.z) < 0.9 and absf(p.y - garden_at.y) < 1.2
+	if not inside:
+		garden_armed = true
+		return false
+	if garden_armed:
+		garden_armed = false
+		return true
+	return false
+
+
+## Where you stand when you leave the garden: outside the gate.
+func garden_door() -> Vector3:
+	return garden_at + Vector3(0, 0.02, -3.0)
+
+
+## The plants on the plots keep up with how grown they are (checked now and then).
+func garden_step(game, dt: float) -> void:
+	garden_t -= dt
+	if garden_t <= 0:
+		garden_t = 2.0
+		Garden.show(game, level, garden_nodes, garden_looks)
 
 
 # ------------------------------------------------------------------ the FISHING dock (fishing.gd)

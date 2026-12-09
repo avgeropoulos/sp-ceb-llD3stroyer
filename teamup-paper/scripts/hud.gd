@@ -79,7 +79,7 @@ func _layout() -> void:
 			buttons = {"pause": pz}
 	elif game and game.state == "minigame":
 		buttons = {"jump": jump, "pause": pz}
-	elif game and game.state in ["arcade", "workshop", "fishing"]:
+	elif game and game.state in ["arcade", "workshop", "fishing", "garden"]:
 		buttons = {}
 	elif game and game.state == "map":
 		buttons = {"land": [Vector2(s.x - 125 * u, s.y - 215 * u), 82 * u], "pause": pz}
@@ -184,6 +184,9 @@ func _input(event: InputEvent) -> void:
 					return
 				if game.state == "fishing":
 					Fishing.tap(game, self, e.position)
+					return
+				if game.state == "garden":
+					Garden.tap(game, self, e.position)
 					return
 				if game.state == "title" and update_showing() and update_rect().grow(20).has_point(e.position):
 					game.updater.download()
@@ -362,6 +365,9 @@ func _draw_screen() -> void:
 		return
 	if game.state == "fishing":
 		Fishing.draw(game, self)
+		return
+	if game.state == "garden":
+		Garden.draw(game, self)
 		return
 	if game.state == "minigame":
 		if game.minigames:

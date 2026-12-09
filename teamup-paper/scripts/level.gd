@@ -50,6 +50,8 @@ const HOME_OZ := 92
 const ARCADE_SPOT := Rect2i(148, 88, 14, 14)
 ## The same for the WORKSHOP (workshop.gd), just south of the arcade.
 const WORKSHOP_SPOT := Rect2i(148, 106, 14, 13)
+## The same for the GARDEN (garden.gd), south of the plot.
+const GARDEN_SPOT := Rect2i(88, 146, 15, 11)
 ## The painting castle (x, z, width, depth) in the north hills, door facing the plot.
 const CASTLE := Rect2i(80, 14, 32, 26)
 const MINE := Vector3i(44, 0, 104)       # the mine entrance west of the plot (y = ground there)
@@ -474,6 +476,7 @@ func generate_home() -> void:
 	var flats := [[old, 10.0], [Rect2(CASTLE.position.x - 3, CASTLE.position.y - 2, CASTLE.size.x + 6, CASTLE.size.y + 8), 7.0],
 		[Rect2(ARCADE_SPOT.position.x, ARCADE_SPOT.position.y, ARCADE_SPOT.size.x, ARCADE_SPOT.size.y), 6.0],
 		[Rect2(WORKSHOP_SPOT.position.x, WORKSHOP_SPOT.position.y, WORKSHOP_SPOT.size.x, WORKSHOP_SPOT.size.y), 4.0],
+		[Rect2(GARDEN_SPOT.position.x, GARDEN_SPOT.position.y, GARDEN_SPOT.size.x, GARDEN_SPOT.size.y), 4.0],
 		[Rect2(MINE.x - 6, MINE.z - 6, 10, 12), 5.0]]
 	lake = Vector3(64.5, gy - 1, 158.5)
 	var stair_z := 128
@@ -571,7 +574,7 @@ func generate_home() -> void:
 ## (tools/bake_home.gd, run by CI before export) and the game loads it in a blink instead
 ## of making it again. Without the file (tests, editor runs) the home is made as normal.
 const HOME_CACHE := "res://data/home_cache.bin"
-const HOME_CACHE_V := 4
+const HOME_CACHE_V := 5
 static var cache_path := HOME_CACHE   # tests point this somewhere else
 
 
@@ -738,7 +741,7 @@ func _home_trees(n: FastNoiseLite) -> void:
 ## entrance, the lake and the mountain stairs.
 func _keep_clear(x: int, z: int, m: int) -> bool:
 	for r in [Rect2i(HOME_OLD.x, HOME_OLD.z, 96, 96), Rect2i(CASTLE.position - Vector2i(3, 2), CASTLE.size + Vector2i(6, 8)),
-			ARCADE_SPOT, WORKSHOP_SPOT, Rect2i(MINE.x - 8, MINE.z - 6, 14, 12), Rect2i(144, 125, 44, 9)]:
+			ARCADE_SPOT, WORKSHOP_SPOT, GARDEN_SPOT, Rect2i(MINE.x - 8, MINE.z - 6, 14, 12), Rect2i(144, 125, 44, 9)]:
 		if x >= r.position.x - m and x < r.end.x + m and z >= r.position.y - m and z < r.end.y + m:
 			return true
 	return Vector2(x - lake.x, z - lake.z).length() < 12 + m

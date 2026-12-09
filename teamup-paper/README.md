@@ -903,3 +903,14 @@ Test: `tests/crash_check.gd`.
   stomp him while he's tired.
 * Test: `tests/fort_check.gd`. Adding a world: the tables listed in `tests/bomb_check.gd`'s commit plus the CI
   world loops (`open_check`, `course_check`).
+
+### The GARDEN at home (`scripts/garden.gd`)
+
+* A fenced patch south of the plot (`Level.GARDEN_SPOT`) with **8 plots** of soil, lantern posts and a gate.
+  Walk in through the gate to open it.
+* Buy a seed with coins and plant it: CARROT (1:30), TOMATO (4:00), CORN (10:00), PUMPKIN (20:00), STAR FRUIT
+  (45:00). **WATER ALL** makes everything growing take half as long. Plants keep growing while you're away in
+  the worlds (real time, `Garden.now()`).
+* Tap a ripe plant to pick it for coins (4x what the seed cost or more). STAR FRUIT also fills your hearts.
+* You can see the plants on their plots in the world: sprouts get taller, then the ripe thing shows
+  (`Garden.show`, glued toys). Saved as `garden` + `garden_picked`. Test: `tests/garden_check.gd`.

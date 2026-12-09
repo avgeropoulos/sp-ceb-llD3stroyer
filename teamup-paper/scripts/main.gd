@@ -36,6 +36,11 @@ var gear := {}                # WORKSHOP gear: id -> level (workshop.gd)
 var workshop_sel := 0
 var fish := {}                # FISHING: fish id -> how many caught (fishing.gd)
 var fishing := {}             # the fishing game going on now
+var garden: Array = []        # the GARDEN's plots (garden.gd), saved
+var garden_sel := 0
+var garden_msg := ""
+var garden_msg_t := 0.0
+var garden_picked := 0        # how many plants you've picked (saved)
 var beaten := 0
 var super_charge := 0.0
 var foes: Array[Foe] = []
@@ -545,6 +550,24 @@ func close_workshop() -> void:
 	follower().position = l.position + Vector3(-1.2, 0.3, 0.8)
 
 
+# ------------------------------------------------------------------ the GARDEN (garden.gd)
+func open_garden() -> void:
+	state = "garden"
+	sfx("item", -4)
+	note("garden")
+	garden_msg_t = 0.0
+
+
+func close_garden() -> void:
+	state = "home"
+	var l := leader()
+	l.position = home.garden_door()
+	l.vel = Vector3.ZERO
+	follower().position = l.position + Vector3(1.2, 0.3, -0.6)
+	home.garden_t = 0.0
+	save_game(false)
+
+
 # ------------------------------------------------------------------ FISHING at the lake (fishing.gd)
 func open_fishing() -> void:
 	state = "fishing"
@@ -785,6 +808,10 @@ func _step_home(dt: float) -> void:
 	if home.mode == "" and not flying and not attacked and home.at_workshop(leader().position) and play_t > 0.8:
 		open_workshop()
 		return
+	home.garden_step(self, dt)
+	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
+		open_garden()
+		return
 	if home.mode == "" and not flying and not attacked and home.at_dock(leader().position) and play_t > 0.8:
 		open_fishing()
 		return
@@ -1001,7 +1028,7 @@ func _setup_sky(env: Environment, sun: DirectionalLight3D, sm: ProceduralSkyMate
 
 func _step_sky(dt: float) -> void:
 	# the kart race (out in space) and the arcade games have their own look: no rain or moon there
-	var away := state in ["kart", "minigame", "arcade", "workshop", "fishing"]
+	var away := state in ["kart", "minigame", "arcade", "workshop", "fishing", "garden"]
 	if daynight:
 		daynight.set_away(away)
 		if not away:
@@ -1481,7 +1508,7 @@ func slot_undo(n: int) -> void:
 ## Everything about this run, so SAVE & QUIT comes back to the same spot.
 func save_data(in_level := true) -> Dictionary:
 	var d := {"v": 2, "level": level.world if level else "meadow", "cleared_w": cleared_w.duplicate(), "time": Time.get_unix_time_from_system(),
-		"hearts": hearts, "coins": coins, "ores": ores.duplicate(), "gear": gear.duplicate(), "fish": fish.duplicate(), "beaten": beaten,
+		"hearts": hearts, "coins": coins, "ores": ores.duplicate(), "gear": gear.duplicate(), "fish": fish.duplicate(), "garden": garden.duplicate(true), "garden_picked": garden_picked, "beaten": beaten,
 		"super": super_charge, "cleared": cleared, "human": human if in_level else "rocco", "in_level": in_level,
 		"mon": mon_line, "mon_xp": mon_xp.duplicate(), "team": team.duplicate(), "heroes_seen": heroes_seen.duplicate(), "scenes_seen": scenes_seen.duplicate(),
 		"home": home.data() if home else home_saved}
@@ -1541,7 +1568,7 @@ func save_game(in_level := true) -> bool:
 		var d := Saves.read(slot)
 		if not d.is_empty():
 			var now := save_data(false)
-			for k in ["coins", "hearts", "ores", "gear", "fish", "mon_xp", "mon", "team", "heroes_seen", "scenes_seen", "beaten", "super"]:
+			for k in ["coins", "hearts", "ores", "gear", "fish", "garden", "garden_picked", "mon_xp", "mon", "team", "heroes_seen", "scenes_seen", "beaten", "super"]:
 				d[k] = now[k]
 			return Saves.write(slot, d)
 	return Saves.write(slot, save_data(in_level))
@@ -1558,6 +1585,15 @@ func _apply_save(d: Dictionary) -> void:
 	for it in Workshop.ITEMS:
 		if int(gd.get(it.id, 0)) > 0:
 			gear[it.id] = clampi(int(gd[it.id]), 0, it.levels.size())
+	garden = []
+	var gl = d.get("garden", [])
+	for i in Garden.PLOTS:
+		var pl: Dictionary = _dict(gl[i]) if gl is Array and i < gl.size() else {}
+		if Garden.find(str(pl.get("crop", ""))).is_empty():
+			garden.append({})
+		else:
+			garden.append({"crop": str(pl.crop), "at": float(pl.get("at", 0)), "wet": bool(pl.get("wet", false))})
+	garden_picked = int(d.get("garden_picked", 0))
 	fish = {}
 	var fd: Dictionary = _dict(d.get("fish", {}))
 	for k in fd:
@@ -2027,6 +2063,9 @@ func _step(dt: float) -> void:
 	if state == "fishing":
 		Fishing.step(self, dt)
 		return
+	if state == "garden":
+		Garden.step(self, dt)
+		return
 	if state == "arcade":
 		var na := MiniGames.GAMES.size()
 		if Input.is_action_just_pressed("left"):
@@ -2377,6 +2416,8 @@ func leave_bonus(got_star: bool) -> void:
 		d["ores"] = ores.duplicate()
 		d["gear"] = gear.duplicate()
 		d["fish"] = fish.duplicate()
+		d["garden"] = garden.duplicate(true)
+		d["garden_picked"] = garden_picked
 		d["mon_xp"] = mon_xp.duplicate()
 		if got_star:
 			var sw: Dictionary = d.get("stars_w", {})
