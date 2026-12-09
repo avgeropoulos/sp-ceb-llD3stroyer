@@ -22,7 +22,7 @@ export function build(api) {
     uv: 2.5,
     c: (x, y, z) => {
       const n = 0.5 + 0.5 * kit.N.noise2(x * 0.15, z * 0.15);
-      return [0.46 + 0.14 * n, 0.66 + 0.06 * n, 0.3 + 0.04 * n];
+      return [0.46 + 0.12 * n, 0.6 + 0.06 * n, 0.32 + 0.04 * n];
     },
   });
 

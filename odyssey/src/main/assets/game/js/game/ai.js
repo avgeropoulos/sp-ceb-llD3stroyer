@@ -477,7 +477,7 @@ export function createAI(ctx) {
       const i = ALLY_SLOTS.indexOf(x);
       blazon = a.protected ? 'blazonLion' : BLAZONS[(i >= 0 ? i : a.id) % BLAZONS.length];
     }
-    return addActor(a, { blazon, name: a.name || undefined, seed: a.id });
+    return addActor(a, { blazon, name: a.name || undefined, seed: a.id, variant: opts.variant });
   }
 
   /** Fills the empty slots in xs (default ALLY_SLOTS) and restores the living. opts: { walkIn } */

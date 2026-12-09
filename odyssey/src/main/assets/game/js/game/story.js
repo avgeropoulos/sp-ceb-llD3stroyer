@@ -1020,7 +1020,7 @@ export function createStory(ctx) {
       clearObjective();
       // The suitors spring up: they become foes.
       for (const a of suitors) vanish(a);
-      ai().spawnAlly && ['telemachus', 'herdsman', 'herdsman'].forEach((k, i) => ai().spawnAlly([-1.4, 1.4, 2.6][i], { kind: k, name: ['Telemachus', 'Eumaeus', 'Philoetius'][i] }));
+      ai().spawnAlly && ['telemachus', 'herdsman', 'herdsman'].forEach((k, i) => ai().spawnAlly([-1.4, 1.4, 2.6][i], { kind: k, name: ['Telemachus', 'Eumaeus', 'Philoetius'][i], variant: ['armed', 'eumaeus', 'philoetius'][i] }));
       yield say('dogs', 'eurymachus');
       objective('Slay the suitors');
       let wave = [...band('suitor', 5, suitorsAt[0], suitorsAt[2], 3), enemy('lord', suitorsAt[0], suitorsAt[2] - 3, { name: 'Eurymachus' })];
@@ -1107,7 +1107,7 @@ export function createStory(ctx) {
   function seatRowers() {
     const spots = mkList(S.markers, 'rowers', null) || Array.from({ length: 8 }, (_, i) => [i % 2 ? 0.9 : -0.9, 0, -5 + Math.floor(i / 2) * 2.4]);
     return spots.map((s) => {
-      const a = npc('spartan', s[0], s[2], { team: 'greek', facing: PI, scripted: true });
+      const a = npc('spartan', s[0], s[2], { team: 'greek', facing: PI, scripted: true, variant: 'rower' });
       a.pos.y = Number.isFinite(s[1]) ? s[1] : 0;
       play(a, 'row', { loop: true });
       return a;
