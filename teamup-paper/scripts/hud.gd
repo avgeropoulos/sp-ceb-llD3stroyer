@@ -1135,7 +1135,7 @@ func _pal_rect(i: int, n: int) -> Rect2:
 	var x0 := 560.0
 	var room := size.x - 110 - x0
 	var per := maxi(1, int(room / (PAL_BOX + PAL_GAP)))
-	per = maxi(per, int(ceil(n / (4.0 if n > 45 else 3.0))))   # never more than 3 rows (4 for the long DECOR list): the boxes get a bit smaller instead
+	per = maxi(per, int(ceil(n / (5.0 if n > 60 else (4.0 if n > 45 else 3.0)))))   # never more than 3 rows (4 or 5 for the long DECOR list): the boxes get a bit smaller instead
 	var bx := minf(PAL_BOX, room / per - PAL_GAP)
 	var row := i / per
 	var col := i % per

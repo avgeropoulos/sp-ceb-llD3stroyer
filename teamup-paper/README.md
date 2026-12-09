@@ -1181,6 +1181,12 @@ is laid after `CANNON_LOAD` s. Art: `art/rexkrag_*.png`. Test: `tests/dino_check
   BEAT!", and you wait for the next call (`Foe._disco_look`, `_make_pads`, `call_i` / `call_t`).
 * Test: `tests/disco_check.gd` (it also checks every world's map island has real pictures).
 
+## 9 more decorations (spooky, disco and dino things)
+
+PUMPKIN LAMP (glows), GRAVESTONE, SPOOKY TREE, DISCO BALL, BIG SPEAKER (paintable), DANCE TILE, DINO BONE, DINO EGG
+and LITTLE VOLCANO: models at the end of `Decor._furniture`, icons `art/decor_*.png`. With 62 things the DECOR
+palette uses 5 rows (`Hud._pal_rect`).
+
 ## More PETS at home: POLLY and WISP (`scripts/pet.gd`)
 
 * `HomePet.KINDS`: **PIP** the baby dino (beat REX KRAG), **POLLY** the parrot (beat CAPTAIN KRAG: she flies

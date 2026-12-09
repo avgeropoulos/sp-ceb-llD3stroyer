@@ -66,6 +66,16 @@ const ITEMS := [
 	{"id": "toy_rocket", "name": "TOY ROCKET", "coins": 15, "paint": true, "h": 1.8},
 	{"id": "slide", "name": "SLIDE", "coins": 20, "paint": true, "h": 1.7},
 	{"id": "gem_statue", "name": "GEM STATUE", "coins": 40, "h": 1.7},
+	# spooky, disco and dino things
+	{"id": "pumpkin_lamp", "name": "PUMPKIN LAMP", "coins": 10, "h": 0.8},
+	{"id": "gravestone", "name": "GRAVESTONE", "coins": 8, "h": 1.0},
+	{"id": "bare_tree", "name": "SPOOKY TREE", "coins": 12, "h": 2.4},
+	{"id": "disco_ball", "name": "DISCO BALL", "coins": 25, "h": 2.4},
+	{"id": "speaker", "name": "BIG SPEAKER", "coins": 15, "paint": true, "h": 1.5},
+	{"id": "dance_tile", "name": "DANCE TILE", "coins": 6, "h": 0.2},
+	{"id": "dino_bone", "name": "DINO BONE", "coins": 8, "h": 0.5},
+	{"id": "dino_egg", "name": "DINO EGG", "coins": 12, "h": 1.0},
+	{"id": "toy_volcano", "name": "LITTLE VOLCANO", "coins": 20, "h": 1.1},
 ]
 
 
@@ -605,3 +615,62 @@ static func _furniture(r: Node3D, id: String) -> void:
 				var a := k * TAU / 5
 				P.call(r, Toys.cyl(0.0, 0.13, 0.5 + (k % 2) * 0.2, 6), Vector3(cos(a) * 0.2, 0.5 + (k % 2) * 0.1, sin(a) * 0.2), cols[k], Vector3.ONE, Vector3(sin(a) * 0.3, 0, -cos(a) * 0.3), true, 0.8)
 			P.call(r, Toys.cyl(0.0, 0.17, 1.1, 6), Vector3(0, 0.8, 0), Color("b06ae8"), Vector3.ONE, Vector3.ZERO, true, 1.0)
+		"pumpkin_lamp":   # a carved pumpkin with a glowing face
+			P.call(r, Toys.sph(0.36), Vector3(0, 0.3, 0), Color("ff8a1f"), Vector3(1.1, 0.85, 1.0))
+			P.call(r, Toys.cyl(0.04, 0.06, 0.16, 6), Vector3(0, 0.66, 0), Color("3fae4a"))
+			for sx in [-1, 1]:
+				P.call(r, Toys.cyl(0.0, 0.08, 0.1, 3), Vector3(sx * 0.14, 0.4, 0.33), Color("fff2a0"), Vector3(1, 1, 0.3), Vector3.ZERO, false, 2.4)
+			P.call(r, Toys.box(Vector3(0.3, 0.07, 0.03)), Vector3(0, 0.2, 0.36), Color("fff2a0"), Vector3.ONE, Vector3.ZERO, false, 2.4)
+		"gravestone":   # a round-topped stone slab on a little mound
+			P.call(r, Toys.box(Vector3(0.7, 0.12, 0.4)), Vector3(0, 0.06, 0), Color("6a5a48"))
+			P.call(r, Toys.box(Vector3(0.52, 0.6, 0.14)), Vector3(0, 0.42, 0), Color("9aa0aa"))
+			P.call(r, Toys.cyl(0.26, 0.26, 0.14, 14), Vector3(0, 0.72, 0), Color("9aa0aa"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.box(Vector3(0.3, 0.05, 0.02)), Vector3(0, 0.56, 0.075), Color("5a606a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.2, 0.05, 0.02)), Vector3(0, 0.44, 0.075), Color("5a606a"), Vector3.ONE, Vector3.ZERO, false)
+		"bare_tree":   # a black tree with crooked bare branches
+			var BK := Color("2a2230")
+			P.call(r, Toys.cyl(0.1, 0.17, 1.3, 8), Vector3(0, 0.65, 0), BK)
+			P.call(r, Toys.cyl(0.05, 0.09, 0.9, 6), Vector3(0.28, 1.5, 0), BK, Vector3.ONE, Vector3(0, 0, -0.7))
+			P.call(r, Toys.cyl(0.05, 0.09, 0.8, 6), Vector3(-0.24, 1.55, 0.05), BK, Vector3.ONE, Vector3(0.2, 0, 0.65))
+			P.call(r, Toys.cyl(0.03, 0.05, 0.5, 5), Vector3(0.62, 1.95, 0), BK, Vector3.ONE, Vector3(0, 0, 0.3))
+			P.call(r, Toys.cyl(0.03, 0.05, 0.5, 5), Vector3(-0.52, 2.0, 0.08), BK, Vector3.ONE, Vector3(0, 0, -0.35))
+			P.call(r, Toys.cyl(0.03, 0.05, 0.45, 5), Vector3(0.02, 1.5, 0.0), BK)
+		"disco_ball":   # a mirror ball on a tall stand, with little coloured lights
+			P.call(r, Toys.cyl(0.26, 0.32, 0.12, 12), Vector3(0, 0.06, 0), METAL)
+			P.call(r, Toys.cyl(0.04, 0.04, 1.7, 8), Vector3(0, 0.95, 0), METAL)
+			P.call(r, Toys.sph(0.4), Vector3(0, 2.0, 0), Color("dfe6f2"), Vector3.ONE, Vector3.ZERO, true, 0.5)
+			var dc := [Color("ff5a4a"), Color("ffd23a"), Color("5fd06a"), Color("4f9fff"), Color("ff6fd0"), Color("ffffff")]
+			for k in 12:
+				var a := k * TAU / 6
+				var up := 0.2 if k < 6 else -0.2
+				P.call(r, Toys.box(Vector3(0.1, 0.1, 0.03)), Vector3(cos(a + up) * 0.37, 2.0 + up, sin(a + up) * 0.37), dc[k % 6], Vector3.ONE, Vector3(0, -a - up + PI / 2, 0), false, 1.8)
+		"speaker":   # a tall loudspeaker with two cones
+			paint(r, Toys.box(Vector3(0.7, 1.4, 0.55)), Vector3(0, 0.7, 0), Color("2a2c3a"))
+			P.call(r, Toys.cyl(0.24, 0.24, 0.06, 16), Vector3(0, 0.45, 0.28), Color("14141c"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.cyl(0.1, 0.1, 0.08, 12), Vector3(0, 0.45, 0.29), Color("8a8e96"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			P.call(r, Toys.cyl(0.15, 0.15, 0.06, 14), Vector3(0, 1.05, 0.28), Color("14141c"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.cyl(0.06, 0.06, 0.08, 10), Vector3(0, 1.05, 0.29), Color("ffd23a"), Vector3.ONE, Vector3(PI / 2, 0, 0), false, 0.8)
+		"dance_tile":   # a flat tile of four glowing colours
+			P.call(r, Toys.box(Vector3(0.96, 0.08, 0.96)), Vector3(0, 0.04, 0), Color("23252e"))
+			var tc := [Color("ff5a4a"), Color("ffd23a"), Color("5fd06a"), Color("4f9fff")]
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.42, 0.05, 0.42)), Vector3((k % 2) * 0.46 - 0.23, 0.09, (k / 2) * 0.46 - 0.23), tc[k], Vector3.ONE, Vector3.ZERO, false, 0.9)
+		"dino_bone":   # a big white bone
+			var BN := Color("f6f0e0")
+			P.call(r, Toys.cyl(0.09, 0.09, 0.8, 8), Vector3(0, 0.16, 0), BN, Vector3.ONE, Vector3(0, 0, PI / 2))
+			for sx in [-1, 1]:
+				for sz in [-1, 1]:
+					P.call(r, Toys.sph(0.14), Vector3(sx * 0.44, 0.16, sz * 0.09), BN)
+		"dino_egg":   # a spotted egg in a nest of twigs
+			P.call(r, Toys.cyl(0.5, 0.56, 0.16, 12), Vector3(0, 0.08, 0), Color("8a5a35"))
+			P.call(r, Toys.sph(0.34), Vector3(0, 0.52, 0), Color("fff6e0"), Vector3(1, 1.3, 1))
+			for k in 6:
+				var a := k * TAU / 6
+				P.call(r, Toys.sph(0.08), Vector3(cos(a) * 0.3, 0.5 + sin(a * 2.0) * 0.22, sin(a) * 0.3), Color("5fbf4a"), Vector3(1, 1, 1), Vector3.ZERO, false)
+		"toy_volcano":   # a little volcano with glowing lava in the top
+			P.call(r, Toys.cyl(0.2, 0.62, 0.9, 12), Vector3(0, 0.45, 0), Color("5a4a48"))
+			P.call(r, Toys.cyl(0.19, 0.19, 0.04, 12), Vector3(0, 0.91, 0), Color("ff7a1f"), Vector3.ONE, Vector3.ZERO, false, 2.2)
+			for k in 3:
+				var a := k * TAU / 3 + 0.4
+				P.call(r, Toys.box(Vector3(0.07, 0.5, 0.03)), Vector3(cos(a) * 0.3, 0.6, sin(a) * 0.3), Color("ff7a1f"), Vector3.ONE, Vector3(sin(a) * 0.42, -a + PI / 2, -cos(a) * 0.42), false, 1.8)
+			P.call(r, Toys.sph(0.07), Vector3(0.05, 1.05, 0), Color("ffb02e"), Vector3.ONE, Vector3.ZERO, false, 2.0)
