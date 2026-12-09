@@ -1173,6 +1173,15 @@ PICK YOUR PARTNER now has 2 rows of 9 (`Hud.PARTNER_COLS`).
 * **PET SNACKS** (2 levels): pets find coins and gems 25% faster a level (`pet_wait`).
 * Test: `workshop_check.gd`.
 
+## 2 more partners (20 lines): PRICKLE the cactus and KICKY the football critter
+
+* `cactus`: **PRICKLE / THORNY / CACTORN**. NEEDLES = five `spike` shots in a wide fan; SUPER **NEEDLE STORM**
+  (reach 13). Looks: `PartnerLooks._cactus` (a round cactus in a pot; arms at stage 1, a flower crown at 2).
+* `kicker`: **KICKY / DRIBBLO / GOALIATH**. POWER SHOT = one fast hard ball (`rock`, +1 damage); SUPER
+  **HAT TRICK** (reach 11, +1 damage, throws bad guys up). Looks: `PartnerLooks._kicker`.
+* PICK YOUR PARTNER is 2 rows of 10 now (`Hud.PARTNER_COLS`). Pictures: `tools/render_mons.gd -- cactus kicker`,
+  then `tools/sticker_mons.py`.
+
 ## 8 more workshop pieces (32 in all: 4 full pages)
 
 * **KICKING BOOTS** (2 levels): a kicked BOMB BALL's boom is 0.5 blocks wider a level (`Workshop.kick_blast`).

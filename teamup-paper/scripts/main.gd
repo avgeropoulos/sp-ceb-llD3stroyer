@@ -3249,6 +3249,13 @@ func _mon_attack(h: Hero, target: Foe) -> void:
 			for a in [-0.1, 0.1]:
 				spawn_shot("sparkle", from, aim.rotated(Vector3.UP, a) * 17.0, h, dmg)
 			sfx("coin", -6)
+		"cactus":   # five needles in a wide fan
+			for a in [-0.5, -0.25, 0.0, 0.25, 0.5]:
+				spawn_shot("spike", from, aim.rotated(Vector3.UP, a) * 14.0, h, dmg)
+			sfx("arrow", -6)
+		"kicker":   # one hard, fast ball
+			spawn_shot("rock", from, aim * 18.0, h, dmg + 1)
+			sfx("bonk", -4)
 		_:
 			spawn_shot("spark", from, aim * 13.0, h, dmg)
 			sfx("zap", -4)
@@ -3479,7 +3486,7 @@ func _thunderbolt() -> void:
 			for f in foes:
 				if is_instance_valid(f) and f.dying < 0 and f.position.distance_to(at) < 7.5:
 					f.hurt(power - (1 if f.is_boss else 0), self)
-		"rock", "ghost", "bird", "mind", "ice", "bug", "dragon", "fairy", "poison", "steel", "fight", "sound", "bomb", "star":
+		"rock", "ghost", "bird", "mind", "ice", "bug", "dragon", "fairy", "poison", "steel", "fight", "sound", "bomb", "star", "cactus", "kicker":
 			_new_super(m.line, at, power)
 		_:
 			sfx("thunder")
@@ -3500,7 +3507,7 @@ const STARFALL_COINS := 2      # STARFALL (the star partner's SUPER): coins for 
 ## The SUPERs of the newer partners (they reach all round, not just left and right).
 func _new_super(line: String, at: Vector3, power: int) -> void:
 	var reach := {"rock": 12.0, "ghost": 14.0, "bird": 9.0, "mind": 18.0, "ice": 12.0, "bug": 14.0, "dragon": 15.0, "fairy": 8.0,
-		"poison": 12.0, "steel": 13.0, "fight": 7.0, "sound": 16.0, "bomb": 9.0, "star": 16.0}[line] as float
+		"poison": 12.0, "steel": 13.0, "fight": 7.0, "sound": 16.0, "bomb": 9.0, "star": 16.0, "cactus": 13.0, "kicker": 11.0}[line] as float
 	match line:
 		"rock":
 			sfx("slam")
@@ -3558,6 +3565,19 @@ func _new_super(line: String, at: Vector3, power: int) -> void:
 				var sp := at + Vector3(randf_range(-reach, reach) * 0.6, randf_range(3, 7), randf_range(-reach, reach) * 0.6)
 				fx.burst(sp, Color("ffe14a"), 5, 2, 14, 1.3)
 			fx.text(at + Vector3(0, 2.6, 0.4), "STARFALL!", Color("ffe14a"), 80, 1.4)
+		"cactus":
+			sfx("arrow")
+			fx.ring(at, reach * 0.6)
+			for i in 16:   # needles fly out all round
+				var a := i * TAU / 16
+				fx.burst(at + Vector3(cos(a) * 1.2, 0.8, sin(a) * 1.2), Color("d8ffd0"), 3, 9, 2, 0.6)
+			fx.text(at + Vector3(0, 2.6, 0.4), "NEEDLE STORM!", Color("8fe89a"), 80, 1.4)
+		"kicker":
+			sfx("boss_hit")
+			fx.shake = 0.9
+			fx.ring(at, reach * 0.5)
+			fx.ring(at, reach)
+			fx.text(at + Vector3(0, 2.6, 0.4), "GOAL! GOAL! GOAL!", Color("ffe14a"), 80, 1.4)
 		"fairy":
 			sfx("heart")
 			fx.ring(at, reach)
@@ -3596,11 +3616,17 @@ func _new_super(line: String, at: Vector3, power: int) -> void:
 				fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color("5aa8ff"), 14, 6)
 				if not f.is_boss:
 					f.vel += Vector3(0, 8, 0)
+			"cactus":
+				fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color("8fe89a"), 12, 5)
+			"kicker":
+				fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color.WHITE, 14, 6)
+				if not f.is_boss:
+					f.vel += Vector3(0, 9, 0)
 			"star":   # a star lands on it, and it drops coins
 				fx.burst(f.position + Vector3(0, f.height + 0.4, 0), Color("ffe14a"), 12, 5, 12)
 				coins += STARFALL_COINS
 				fx.text(f.position + Vector3(0, f.height + 0.9, 0), "+%d" % STARFALL_COINS, Color("ffe14a"), 44, 0.9)
-		f.hurt(power + (1 if line in ["fight", "bomb"] else 0) - (1 if f.is_boss else 0), self)
+		f.hurt(power + (1 if line in ["fight", "bomb", "kicker"] else 0) - (1 if f.is_boss else 0), self)
 
 
 # ------------------------------------------------------------------ the friend who follows

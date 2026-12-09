@@ -43,7 +43,7 @@ func check(ok: bool, why: String) -> void:
 func _process(_dt: float) -> bool:
 	f += 1
 	if f == 5:
-		check(Mons.ORDER.size() == 18, "there should be 18 partner lines")
+		check(Mons.ORDER.size() == 20, "there should be 20 partner lines")
 		check(a.mon_xp.size() == Mons.ORDER.size(), "every line should have XP")
 		a.slot_pick(1)
 		check(a.state == "partner", "a new file should open PICK YOUR PARTNER (got %s)" % a.state)
@@ -51,7 +51,7 @@ func _process(_dt: float) -> bool:
 		var di: int = Mons.ORDER.find("dragon")
 		a.partner_tap(di)   # look at the dragon
 		check(a.state == "partner" and a.partner_sel == di, "one tap should only pick")
-		check(a.hud.partner_rect(17).end.y < a.hud.go_rect().position.y and a.hud.partner_rect(8).end.x <= a.hud.size.x and a.hud.partner_rect(0).position.x >= 0, "18 cards should fit above GO")
+		check(a.hud.partner_rect(19).end.y < a.hud.go_rect().position.y and a.hud.partner_rect(9).end.x <= a.hud.size.x and a.hud.partner_rect(0).position.x >= 0, "20 cards should fit above GO")
 		a.partner_tap(di)   # tap again = go
 		check(a.state == "play" and a.heroes.mon.line == "dragon" and a.heroes.mon.stage == 0, "should start with DRAKLET")
 		a.invincible = true

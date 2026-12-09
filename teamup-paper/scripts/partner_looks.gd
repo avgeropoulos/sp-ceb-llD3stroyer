@@ -152,6 +152,10 @@ static func build(b: Node3D, p: Dictionary, line: String, stage: int, mega := fa
 			_bomb(b, p, stage)
 		"star":
 			_star(b, p, stage)
+		"cactus":
+			_cactus(b, p, stage)
+		"kicker":
+			_kicker(b, p, stage)
 	if mega:
 		_mega_extras(b, p, line)
 
@@ -887,6 +891,79 @@ static func _bomb(b: Node3D, p: Dictionary, st: int) -> void:
 	if st == 2:
 		eye_glow(p, head, 0.02, 0.04, 0.1, Color("ffd23a"))
 		aura(p, b, 0.9, 0.6, Color("ffb02e"), 6, 0.045)
+
+
+## PRICKLE / THORNY / CACTORN: a chubby round cactus with white prickles and a pink flower on
+## top; it grows two cactus arms, then a ring of flowers like a crown and a green glow.
+static func _cactus(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color(["6fc878", "4fa85a", "3a9050"][st])
+	var POT := Color(["d98a4a", "c9783a", "ffd23a"][st])
+	var ib: Array = base(b, p, [1.0, 1.2, 1.4][st], 0.42)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	pt(core, Toys.sph(0.33), Vector3(0, 0.04, 0), C, Vector3(1.0, 1.25, 1.0))
+	for k in 6:   # darker ribs down the sides
+		var a := k * TAU / 6 + 0.5
+		pt(core, Toys.sph(0.08), Vector3(sin(a) * 0.29, 0.04, cos(a) * 0.29), C.darkened(0.15), Vector3(0.5, 4.2, 0.5), Vector3.ZERO, false)
+	for k in 10:   # white prickles
+		var a := k * TAU / 10
+		var y := -0.12 + 0.28 * (k % 3)
+		pt(core, Toys.cyl(0.0, 0.018, 0.1, 4), Vector3(sin(a) * 0.35, y, cos(a) * 0.35), Color("fdfdff"), Vector3.ONE, Vector3(PI / 2 * cos(a), 0, -PI / 2 * sin(a)), false)
+	pt(core, Toys.cyl(0.26, 0.2, 0.14, 12), Vector3(0, -0.34, 0), POT)   # a little pot
+	for k in (5 if st == 2 else 1):   # the flower(s) on top
+		var fa := k * TAU / 5
+		var fr := 0.16 if st == 2 else 0.0
+		pt(core, Toys.sph(0.075), Vector3(sin(fa) * fr, 0.46, cos(fa) * fr), Color("ff6fa8"), Vector3(1.2, 0.6, 1.2))
+		pt(core, Toys.sph(0.035), Vector3(sin(fa) * fr, 0.5, cos(fa) * fr), Color("ffe14a"), Vector3.ONE, Vector3.ZERO, false)
+	quad_legs(p, inner, POT.darkened(0.1), 0.08, 0.12, 0.14, 0.08)
+	for sx in [-1, 1]:   # arms: stubs, then real cactus arms that bend up
+		var ap := Toys.piv(core, Vector3(sx * 0.33, 0.02, 0.0))
+		pt(ap, Toys.sph(0.085), Vector3(sx * 0.04, 0, 0), C, Vector3(1.3, 0.9, 0.9))
+		if st >= 1:
+			pt(ap, Toys.cap(0.07, 0.24), Vector3(sx * 0.13, 0.12, 0), C)
+			pt(ap, Toys.sph(0.04), Vector3(sx * 0.13, 0.27, 0), Color("ff6fa8"), Vector3.ONE, Vector3.ZERO, false)
+	var tail := tail_at(p, core, Vector3(0, -0.1, -0.33))
+	pt(tail, Toys.sph(0.03), Vector3.ZERO, C)
+	var head := head_at(p, inner, Vector3(0, 0.52, 0.31))   # the face is on the front of the cactus
+	Toys.eyes(head, 0.02, 0.03, 0.1, 0.07, st == 2)
+	pt(head, Toys.sph(0.04), Vector3(0, -0.1, 0.02), Color("14142a"), Vector3(1.5, 0.6, 0.5), Vector3.ZERO, false)   # a smile
+	for sx in [-1, 1]:
+		pt(head, Toys.sph(0.035), Vector3(sx * 0.16, -0.06, 0.0), Color("ff9ab0"), Vector3(1.3, 0.8, 0.4), Vector3.ZERO, false)
+	if st == 2:
+		eye_glow(p, head, 0.02, 0.04, 0.1, Color("8fe89a"))
+		aura(p, b, 0.9, 0.6, Color("8fe89a"), 6, 0.045)
+
+
+## KICKY / DRIBBLO / GOALIATH: a round football critter (white with black patches) in red boots;
+## it gets a headband and long socks, then gold boots, a captain's band and a gold glow.
+static func _kicker(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color("f4f6ff")
+	var BOOT := Color(["e8413b", "e8413b", "ffd23a"][st])
+	var BAND := Color(["3f8fff", "3f8fff", "e8413b"][st])
+	var ib: Array = base(b, p, [1.0, 1.2, 1.4][st], 0.42)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	pt(core, Toys.sph(0.36), Vector3.ZERO, C)
+	for q: Vector3 in [Vector3(0, 0.3, 0.02), Vector3(0.27, 0.08, 0.12), Vector3(-0.27, 0.08, 0.12), Vector3(0.2, -0.2, 0.16), Vector3(-0.2, -0.2, 0.16),
+			Vector3(0.24, 0.1, -0.2), Vector3(-0.24, 0.1, -0.2), Vector3(0, -0.1, -0.3), Vector3(0, -0.3, 0)]:   # black patches
+		pt(core, Toys.sph(0.14), q.normalized() * 0.245, Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+	if st >= 1:   # a headband
+		pt(core, Toys.cyl(0.305, 0.335, 0.07, 18), Vector3(0, 0.19, 0), BAND)
+		pt(core, Toys.sph(0.05), Vector3(0.1, 0.2, -0.33), BAND, Vector3(1.6, 0.7, 0.7))
+	quad_legs(p, inner, BOOT, 0.09, 0.13, 0.15, 0.08)
+	for sx in [-1, 1]:   # little arms
+		var ap := Toys.piv(core, Vector3(sx * 0.35, -0.02, 0.04))
+		pt(ap, Toys.sph(0.075), Vector3(sx * 0.03, 0, 0), C.darkened(0.08), Vector3(1.2, 0.8, 0.8))
+		if st == 2 and sx < 0:   # the captain's band
+			pt(ap, Toys.cyl(0.085, 0.085, 0.05, 10), Vector3(sx * 0.03, 0, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+	var tail := tail_at(p, core, Vector3(0, -0.1, -0.34))
+	pt(tail, Toys.sph(0.03), Vector3.ZERO, C)
+	var head := head_at(p, inner, Vector3(0, 0.5, 0.33))   # the face is on the front of the ball
+	Toys.eyes(head, 0.02, 0.03, 0.1, 0.075, st == 2)
+	pt(head, Toys.sph(0.045), Vector3(0, -0.1, 0.02), Color("14142a"), Vector3(1.6, 0.7, 0.5), Vector3.ZERO, false)   # a grin
+	if st == 2:
+		eye_glow(p, head, 0.02, 0.04, 0.1, Color("ffd23a"))
+		aura(p, b, 0.9, 0.6, Color("ffe14a"), 6, 0.045)
 
 
 ## TWINKLE / COMETTA / GALAXIA: a chubby little star with five points; it starts to float, grows

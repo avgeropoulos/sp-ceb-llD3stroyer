@@ -3,10 +3,11 @@ class_name Mons
 ## Our own designs: a water turtle, a grass dino, a fire lizard, the electric puffball,
 ## and 12 newer lines (rock armadillo, sheet ghost, bird, psychic fox, ice seal, beetle,
 ## little dragon, fairy bunny, goo frog, steel hedgehog, boxing kangaroo, singing puff,
-## friendly blue bomb, little star). Evolving takes a while: Lv 7 and Lv 14 (Sparky: Lv 10).
+## friendly blue bomb, little star,
+## prickly cactus, football critter). Evolving takes a while: Lv 7 and Lv 14 (Sparky: Lv 10).
 
 const ORDER := ["water", "grass", "fire", "spark", "rock", "ghost", "bird", "mind", "ice", "bug", "dragon", "fairy",
-	"poison", "steel", "fight", "sound", "bomb", "star"]
+	"poison", "steel", "fight", "sound", "bomb", "star", "cactus", "kicker"]
 
 const LINES := {
 	"water": {"names": ["SPLASHY", "TIDAL", "HYDRO"], "type": "WATER", "color": Color("3f9fe0"),
@@ -81,6 +82,14 @@ const LINES := {
 		"action": "STAR SHOT", "super": "STARFALL", "evolve": [7, 14],
 		"speed": [6.2, 6.4, 6.6], "jump": [13.4, 13.6, 13.8],
 		"about": "Little star. Quick twin star shots. SUPER: falling stars, and every bad guy hit drops coins!"},
+	"cactus": {"names": ["PRICKLE", "THORNY", "CACTORN"], "type": "CACTUS", "color": Color("4fa85a"),
+		"action": "NEEDLES", "super": "NEEDLE STORM", "evolve": [7, 14],
+		"speed": [5.7, 5.8, 5.9], "jump": [12.8, 13.0, 13.2],
+		"about": "Prickly cactus. Shoots five needles in a wide fan. SUPER: needles fly out all round!"},
+	"kicker": {"names": ["KICKY", "DRIBBLO", "GOALIATH"], "type": "SPORT", "color": Color("3f8fff"),
+		"action": "POWER SHOT", "super": "HAT TRICK", "evolve": [7, 14],
+		"speed": [6.3, 6.5, 6.7], "jump": [13.2, 13.4, 13.6],
+		"about": "Football critter. Fast and kicks a hard ball. SUPER: GOAL! GOAL! GOAL! Three big hits!"},
 }
 
 const MAX_LEVEL := 20

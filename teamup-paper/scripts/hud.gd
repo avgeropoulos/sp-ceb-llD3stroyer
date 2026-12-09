@@ -1701,7 +1701,7 @@ func _draw_slots() -> void:
 
 
 # ------------------------------------------------------------------ PICK YOUR PARTNER
-const PARTNER_COLS := 9      # PICK YOUR PARTNER: 2 rows of 9 cards
+const PARTNER_COLS := 10     # PICK YOUR PARTNER: 2 rows of 10 cards
 const PARTNER_GAP := 14.0
 
 
