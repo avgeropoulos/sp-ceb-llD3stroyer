@@ -1,0 +1,291 @@
+/* Mouth Band analysis engine: turns a mono voice recording into drum hits or notes.
+   Pure JS, no DOM, so it runs in the browser and in Node tests. */
+(function (root) {
+  'use strict';
+  const ME = {};
+
+  /* ---------- FFT (radix-2, in place) ---------- */
+  function fft(re, im) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+      for (let i = 0; i < n; i += len) {
+        let cr = 1, ci = 0;
+        for (let k = 0; k < len / 2; k++) {
+          const a = i + k, b = a + len / 2;
+          const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+          re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+          const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+        }
+      }
+    }
+  }
+  ME.fft = fft;
+
+  const hannCache = {};
+  function hann(n) {
+    if (!hannCache[n]) {
+      const w = new Float32Array(n);
+      for (let i = 0; i < n; i++) w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1));
+      hannCache[n] = w;
+    }
+    return hannCache[n];
+  }
+
+  function magSpectrum(x, start, n) {
+    const re = new Float64Array(n), im = new Float64Array(n), w = hann(n);
+    for (let i = 0; i < n; i++) { const s = x[start + i]; re[i] = (s === undefined ? 0 : s) * w[i]; }
+    fft(re, im);
+    const m = new Float64Array(n / 2);
+    for (let i = 0; i < n / 2; i++) m[i] = Math.hypot(re[i], im[i]);
+    return m;
+  }
+
+  /* ---------- simple biquad low-pass + resampler ---------- */
+  function lowpass(x, sr, fc) {
+    const w0 = 2 * Math.PI * fc / sr, q = Math.SQRT1_2, al = Math.sin(w0) / (2 * q), c = Math.cos(w0);
+    const a0 = 1 + al, b0 = (1 - c) / 2 / a0, b1 = (1 - c) / a0, b2 = b0, a1 = -2 * c / a0, a2 = (1 - al) / a0;
+    const y = new Float32Array(x.length);
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < x.length; i++) {
+      const v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v;
+    }
+    return y;
+  }
+  ME.resample = function (x, sr, target) {
+    if (sr === target) return x;
+    let y = lowpass(lowpass(x, sr, target * 0.42), sr, target * 0.42);
+    const ratio = sr / target, n = Math.floor(x.length / ratio), out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const p = i * ratio, k = Math.floor(p), f = p - k;
+      out[i] = y[k] * (1 - f) + (y[k + 1] || 0) * f;
+    }
+    return out;
+  };
+
+  function rmsFrames(x, hop, win) {
+    const n = Math.max(0, Math.floor((x.length - win) / hop) + 1), r = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      let s = 0;
+      for (let j = 0; j < win; j++) { const v = x[i * hop + j]; s += v * v; }
+      r[i] = Math.sqrt(s / win);
+    }
+    return r;
+  }
+
+  /* ---------- onset detection (spectral flux) ---------- */
+  ME.detectOnsets = function (x, sr) {
+    const N = 1024, hop = 256;
+    const frames = Math.max(0, Math.floor((x.length - N) / hop) + 1);
+    const flux = new Float32Array(frames), rms = rmsFrames(x, hop, N);
+    let prev = new Float64Array(N / 2); // silence before the take, so a hit right at the start counts
+    for (let f = 0; f < frames; f++) {
+      const m = magSpectrum(x, f * hop, N);
+      for (let i = 0; i < m.length; i++) m[i] = Math.log1p(100 * m[i]);
+      let s = 0;
+      for (let i = 1; i < m.length; i++) { const d = m[i] - prev[i]; if (d > 0) s += d; }
+      flux[f] = s;
+      prev = m;
+    }
+    let maxRms = 0; for (const v of rms) maxRms = Math.max(maxRms, v);
+    const gate = Math.max(0.004, maxRms * 0.06);
+    let maxF = 0; for (const v of flux) maxF = Math.max(maxF, v);
+    const out = [], minGap = Math.round(0.075 * sr / hop);
+    let last = -1e9;
+    for (let f = 0; f < frames - 1; f++) {
+      const lo = Math.max(0, f - 12), hi = Math.min(frames - 1, f + 12);
+      let sum = 0; for (let k = lo; k <= hi; k++) sum += flux[k];
+      const thr = sum / (hi - lo + 1) * 1.4 + maxF * 0.08;
+      const peakRms = Math.max(rms[f], rms[f + 1] || 0, rms[f + 2] || 0);
+      if (flux[f] > thr && (f === 0 || flux[f] >= flux[f - 1]) && flux[f] >= flux[f + 1] && peakRms > gate && f - last >= minGap) {
+        out.push({ t: refineOnset(x, sr, f * hop + N / 2), strength: flux[f] / maxF, peak: peakRms / maxRms });
+        last = f;
+      }
+    }
+    return out;
+  };
+
+  // Walk back to where the envelope first rises above 25% of the local peak.
+  function refineOnset(x, sr, centre) {
+    const a = Math.max(0, centre - Math.round(0.035 * sr)), b = Math.min(x.length, centre + Math.round(0.03 * sr));
+    const env = [], blk = Math.max(1, Math.round(sr / 2000));
+    let peak = 0;
+    for (let i = a; i < b; i += blk) {
+      let m = 0; for (let j = i; j < Math.min(b, i + blk); j++) m = Math.max(m, Math.abs(x[j]));
+      env.push(m); peak = Math.max(peak, m);
+    }
+    for (let k = 0; k < env.length; k++) if (env[k] >= peak * 0.25) return (a + k * blk) / sr;
+    return centre / sr;
+  }
+
+  /* ---------- drums ---------- */
+  ME.drumFeatures = function (x, sr, t) {
+    const N = 2048, start = Math.round(t * sr), m = magSpectrum(x, start, N);
+    let tot = 0, cen = 0, low = 0, high = 0;
+    for (let i = 1; i < m.length; i++) {
+      const f = i * sr / N, p = m[i] * m[i];
+      tot += p; cen += f * p;
+      if (f < 250) low += p;
+      if (f > 4500) high += p;
+    }
+    const seg = Math.min(x.length - start, Math.round(0.06 * sr));
+    let z = 0; for (let i = start + 1; i < start + seg; i++) if ((x[i] >= 0) !== (x[i - 1] >= 0)) z++;
+    tot = tot || 1e-12;
+    return { cent: cen / tot, low: low / tot, high: high / tot, zcr: z / Math.max(1, seg) * sr };
+  };
+
+  // Map features to a small vector the classifier and the "teach" data share.
+  ME.featVec = f => [Math.log2(Math.max(f.cent, 50)), f.low * 4, f.high * 4, Math.log2(Math.max(f.zcr, 50))];
+
+  ME.classifyDrum = function (f, calib) {
+    if (calib && calib.kick && calib.snare && calib.hat) {
+      const v = ME.featVec(f);
+      let best = 'snare', bd = 1e9;
+      for (const k of ['kick', 'snare', 'hat']) {
+        const c = calib[k]; let d = 0;
+        for (let i = 0; i < v.length; i++) d += (v[i] - c[i]) ** 2;
+        if (d < bd) { bd = d; best = k; }
+      }
+      return best;
+    }
+    if (f.low > 0.3 || f.cent < 650) return 'kick';
+    if (f.cent > 6500 || f.high > 0.6) return 'hat';
+    return 'snare';
+  };
+
+  ME.transcribeDrums = function (x, sr, calib) {
+    return ME.detectOnsets(x, sr).map(o => {
+      const f = ME.drumFeatures(x, sr, o.t);
+      return { t: o.t, type: ME.classifyDrum(f, calib), vel: Math.min(1, 0.45 + 0.6 * o.peak), f };
+    });
+  };
+
+  /* ---------- pitch (YIN) ---------- */
+  ME.pitchTrack = function (x, sr) {
+    const R = 11025, y = ME.resample(x, sr, R), hop = 110, W = 400, tauMin = 11, tauMax = 210;
+    const frames = [], d = new Float32Array(tauMax + 1);
+    for (let s = 0; s + W + tauMax < y.length; s += hop) {
+      let e = 0; for (let j = 0; j < W; j++) e += y[s + j] * y[s + j];
+      const rms = Math.sqrt(e / W);
+      d[0] = 1;
+      let run = 0;
+      for (let tau = 1; tau <= tauMax; tau++) {
+        let acc = 0;
+        for (let j = 0; j < W; j++) { const v = y[s + j] - y[s + j + tau]; acc += v * v; }
+        run += acc;
+        d[tau] = run > 0 ? acc * tau / run : 1;
+      }
+      let tau = -1;
+      for (let t = tauMin; t < tauMax; t++) {
+        if (d[t] < 0.15) { while (t + 1 < tauMax && d[t + 1] < d[t]) t++; tau = t; break; }
+      }
+      if (tau < 0) { // no dip under threshold: take global min
+        let bm = 1e9; for (let t = tauMin; t < tauMax; t++) if (d[t] < bm) { bm = d[t]; tau = t; }
+      }
+      const a = d[tau - 1], b = d[tau], c = d[tau + 1] !== undefined ? d[tau + 1] : b;
+      const den = a + c - 2 * b, shift = den ? 0.5 * (a - c) / den : 0;
+      const f0 = R / (tau + Math.max(-1, Math.min(1, shift)));
+      frames.push({ t: (s + W / 2) / R, f0, conf: 1 - b, rms });
+    }
+    return frames;
+  };
+
+  const median = a => { const s = a.slice().sort((p, q) => p - q); return s.length ? s[s.length >> 1] : 0; };
+
+  ME.segmentNotes = function (frames) {
+    if (!frames.length) return [];
+    const maxRms = Math.max(...frames.map(f => f.rms));
+    const gate = Math.max(0.006, maxRms * 0.08), dt = frames.length > 1 ? frames[1].t - frames[0].t : 0.01;
+    const midi = frames.map(f => 69 + 12 * Math.log2(f.f0 / 440));
+    const voiced = frames.map(f => f.conf > 0.72 && f.rms > gate && f.f0 > 50 && f.f0 < 1000);
+    const sm = midi.map((m, i) => {
+      if (!voiced[i]) return m;
+      const w = []; for (let k = i - 2; k <= i + 2; k++) if (voiced[k]) w.push(midi[k]);
+      return median(w);
+    });
+    const notes = [];
+    let cur = null, gap = 0, dev = 0;
+    const close = endIdx => {
+      if (cur && cur.idx.length) {
+        const core = cur.idx.length > 4 ? cur.idx.slice(2) : cur.idx;
+        const t0 = frames[cur.idx[0]].t - dt / 2, t1 = frames[endIdx].t + dt / 2;
+        if (t1 - t0 >= 0.06) notes.push({ t: t0, dur: t1 - t0, midi: median(core.map(i => sm[i])), vel: Math.min(1, 0.4 + 0.7 * cur.peak / maxRms) });
+      }
+      cur = null; gap = 0; dev = 0;
+    };
+    for (let i = 0; i < frames.length; i++) {
+      if (!voiced[i]) {
+        if (cur && ++gap >= 2) close(cur.idx[cur.idx.length - 1]);
+        continue;
+      }
+      gap = 0;
+      if (!cur) { cur = { idx: [i], peak: frames[i].rms }; continue; }
+      const ref = median(cur.idx.slice(-8).map(k => sm[k]));
+      dev = Math.abs(sm[i] - ref) > 0.7 ? dev + 1 : 0;
+      // re-articulation: loudness jumps up after a dip inside a voiced run
+      let dip = Infinity; for (let k = Math.max(0, i - 4); k < i; k++) dip = Math.min(dip, frames[k].rms);
+      const reart = frames[i].rms > dip * 1.9 && frames[i].rms > cur.peak * 0.4 && cur.idx.length * dt > 0.09;
+      if (dev >= 3 || reart) {
+        const back = reart ? 0 : 2, last = cur.idx[cur.idx.length - 1 - back];
+        const carry = reart ? [] : cur.idx.slice(cur.idx.length - back);
+        cur.idx = cur.idx.slice(0, cur.idx.length - back);
+        close(last);
+        cur = { idx: carry.concat([i]), peak: frames[i].rms };
+        dev = 0;
+        continue;
+      }
+      cur.idx.push(i); cur.peak = Math.max(cur.peak, frames[i].rms);
+    }
+    if (cur) close(cur.idx[cur.idx.length - 1]);
+    return notes;
+  };
+
+  ME.transcribeNotes = (x, sr) => ME.segmentNotes(ME.pitchTrack(x, sr));
+
+  /* ---------- music helpers ---------- */
+  ME.NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+  const MAJ = [0, 2, 4, 5, 7, 9, 11], MIN = [0, 2, 3, 5, 7, 8, 10];
+  ME.scaleOf = key => key ? (key.minor ? MIN : MAJ).map(s => (s + key.root) % 12) : null;
+
+  ME.detectKey = function (notes) {
+    if (notes.length < 3) return null;
+    let best = null, bs = -1;
+    for (let root = 0; root < 12; root++) for (const minor of [false, true]) {
+      const sc = ME.scaleOf({ root, minor });
+      let s = 0;
+      for (const n of notes) {
+        const pc = ((Math.round(n.midi) % 12) + 12) % 12;
+        if (sc.includes(pc)) s += n.dur;
+        if (pc === root) s += n.dur * 0.3;
+      }
+      if (s > bs) { bs = s; best = { root, minor }; }
+    }
+    return best;
+  };
+
+  ME.snapPitch = function (m, scale) {
+    const r = Math.round(m);
+    if (!scale) return r;
+    const cands = [r, r - 1, r + 1, r - 2, r + 2].filter(c => scale.includes(((c % 12) + 12) % 12));
+    cands.sort((a, b) => Math.abs(a - m) - Math.abs(b - m));
+    return cands.length ? cands[0] : r;
+  };
+
+  // Octaves to move a hummed line so its middle sits near `centre`.
+  ME.autoOctave = function (notes, centre) {
+    if (!notes.length) return 0;
+    return Math.round((centre - median(notes.map(n => n.midi))) / 12);
+  };
+
+  ME.quantizeTime = (t, step, amt) => t + (Math.round(t / step) * step - t) * amt;
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = ME;
+  else root.MouthEngine = ME;
+})(this);
