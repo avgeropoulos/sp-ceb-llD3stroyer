@@ -70,6 +70,12 @@
     return out;
   };
 
+  function percentile(a, q) {
+    if (!a.length) return 0;
+    const s = Array.from(a).sort((p, r) => p - r);
+    return s[Math.min(s.length - 1, Math.floor(q * s.length))];
+  }
+
   function rmsFrames(x, hop, win) {
     const n = Math.max(0, Math.floor((x.length - win) / hop) + 1), r = new Float32Array(n);
     for (let i = 0; i < n; i++) {
@@ -85,26 +91,50 @@
     const N = 1024, hop = 256;
     const frames = Math.max(0, Math.floor((x.length - N) / hop) + 1);
     const flux = new Float32Array(frames), rms = rmsFrames(x, hop, N);
-    let prev = new Float64Array(N / 2); // silence before the take, so a hit right at the start counts
+    const B = N / 2, spec = new Float32Array(frames * B);
+    for (let f = 0; f < frames; f++) spec.set(magSpectrum(x, f * hop, N), f * B);
+    // Background hiss per frequency (a quiet-ish percentile over the take), so room noise doesn't drown soft hits.
+    const nf = new Float32Array(B), every = Math.max(1, Math.floor(frames / 400));
+    for (let i = 0; i < B; i++) {
+      const col = []; for (let f = 0; f < frames; f += every) col.push(spec[f * B + i]);
+      nf[i] = percentile(col, 0.3);
+    }
+    const band = new Uint8Array(B), bf = new Float32Array(3 * frames);
+    for (let i = 0; i < B; i++) { const hz = i * sr / N; band[i] = hz < 300 ? 0 : hz < 3000 ? 1 : 2; }
+    let prev = new Float64Array(B); // silence before the take, so a hit right at the start counts
     for (let f = 0; f < frames; f++) {
-      const m = magSpectrum(x, f * hop, N);
-      for (let i = 0; i < m.length; i++) m[i] = Math.log1p(100 * m[i]);
-      let s = 0;
-      for (let i = 1; i < m.length; i++) { const d = m[i] - prev[i]; if (d > 0) s += d; }
-      flux[f] = s;
+      const m = new Float64Array(B);
+      for (let i = 0; i < B; i++) m[i] = Math.log1p(100 * Math.max(0, spec[f * B + i] - 2 * nf[i]));
+      for (let i = 1; i < B; i++) {
+        // compare with the loudest neighbouring bin a frame ago, so a sliding pitch isn't a new hit
+        const p = Math.max(prev[i - 1], prev[i], i + 1 < B ? prev[i + 1] : 0), d = m[i] - p;
+        if (d > 0) bf[band[i] * frames + f] += d;
+      }
       prev = m;
     }
+    // Each band (low "boom", middle, high "ts") counts equally, so a few low bins aren't outvoted by a hiss.
+    const bmax = [0, 0, 0];
+    for (let b = 0; b < 3; b++) for (let f = 0; f < frames; f++) bmax[b] = Math.max(bmax[b], bf[b * frames + f]);
+    const top = Math.max(1e-9, ...bmax);
+    for (let b = 0; b < 3; b++) {
+      const mx = Math.max(bmax[b], top * 0.3); // don't blow up a band that only ever holds hiss
+      for (let f = 0; f < frames; f++) flux[f] += bf[b * frames + f] / mx;
+    }
     let maxRms = 0; for (const v of rms) maxRms = Math.max(maxRms, v);
-    const gate = Math.max(0.004, maxRms * 0.06);
+    // Adaptive gate: well above the room's background hiss, but low enough for soft hits.
+    const floor = percentile(rms, 0.2);
+    const gate = Math.max(0.003, floor * 3, maxRms * 0.04);
     let maxF = 0; for (const v of flux) maxF = Math.max(maxF, v);
     const out = [], minGap = Math.round(0.075 * sr / hop);
     let last = -1e9;
     for (let f = 0; f < frames - 1; f++) {
       const lo = Math.max(0, f - 12), hi = Math.min(frames - 1, f + 12);
       let sum = 0; for (let k = lo; k <= hi; k++) sum += flux[k];
-      const thr = sum / (hi - lo + 1) * 1.4 + maxF * 0.08;
+      const thr = sum / (hi - lo + 1) * 1.4 + maxF * 0.05;
       const peakRms = Math.max(rms[f], rms[f + 1] || 0, rms[f + 2] || 0);
-      if (flux[f] > thr && (f === 0 || flux[f] >= flux[f - 1]) && flux[f] >= flux[f + 1] && peakRms > gate && f - last >= minGap) {
+      let before = Infinity; for (let k = Math.max(0, f - 3); k < f; k++) before = Math.min(before, rms[k]);
+      const rises = f < 3 || peakRms > before * 1.3; // a hit gets louder; a fading tail doesn't
+      if (rises && flux[f] > thr && (f === 0 || flux[f] >= flux[f - 1]) && flux[f] >= flux[f + 1] && peakRms > gate && f - last >= minGap) {
         out.push({ t: refineOnset(x, sr, f * hop + N / 2), strength: flux[f] / maxF, peak: peakRms / maxRms });
         last = f;
       }
@@ -126,37 +156,61 @@
   }
 
   /* ---------- drums ---------- */
+  // What a hit sounds like: where its energy sits (low "boom", mid "ka", high "ts"),
+  // how noisy it is, and how quickly it dies away.
   ME.drumFeatures = function (x, sr, t) {
-    const N = 2048, start = Math.round(t * sr), m = magSpectrum(x, start, N);
-    let tot = 0, cen = 0, low = 0, high = 0;
+    const N = 2048, start = Math.max(0, Math.round(t * sr)), m = magSpectrum(x, start, N);
+    let tot = 0, cen = 0, low = 0, mid = 0, high = 0, lg = 0, n = 0;
     for (let i = 1; i < m.length; i++) {
       const f = i * sr / N, p = m[i] * m[i];
+      if (f > 11000) break;
       tot += p; cen += f * p;
-      if (f < 250) low += p;
-      if (f > 4500) high += p;
+      if (f < 250) low += p; else if (f < 1800) mid += p; else if (f > 4500) high += p;
+      lg += Math.log(p + 1e-14); n++;
     }
     const seg = Math.min(x.length - start, Math.round(0.06 * sr));
     let z = 0; for (let i = start + 1; i < start + seg; i++) if ((x[i] >= 0) !== (x[i - 1] >= 0)) z++;
+    const en = (a, b) => { let e = 0, c = 0; for (let i = start + Math.round(a * sr); i < Math.min(x.length, start + Math.round(b * sr)); i++) { e += x[i] * x[i]; c++; } return c ? Math.sqrt(e / c) : 0; };
+    const head = en(0, 0.03), tail = en(0.05, 0.09); // short, so a quick next hit does not leak in
     tot = tot || 1e-12;
-    return { cent: cen / tot, low: low / tot, high: high / tot, zcr: z / Math.max(1, seg) * sr };
+    return { cent: cen / tot, low: low / tot, mid: mid / tot, high: high / tot, zcr: z / Math.max(1, seg) * sr,
+      flat: Math.exp(lg / Math.max(1, n)) / (tot / Math.max(1, n)), decay: head > 0 ? Math.min(2, tail / head) : 0 };
   };
 
   // Map features to a small vector the classifier and the "teach" data share.
-  ME.featVec = f => [Math.log2(Math.max(f.cent, 50)), f.low * 4, f.high * 4, Math.log2(Math.max(f.zcr, 50))];
+  ME.featVec = f => [Math.log2(Math.max(f.cent, 50)), f.low * 4, f.high * 4, Math.log2(Math.max(f.zcr, 50)),
+    (f.mid || 0) * 4, Math.sqrt(f.flat || 0) * 4, (f.decay || 0)];
 
+  // calib is either the old {kick:[mean], ...} or {v:2, samples:{kick:[[vec], ...], ...}} from "Teach my sounds".
   ME.classifyDrum = function (f, calib) {
-    if (calib && calib.kick && calib.snare && calib.hat) {
-      const v = ME.featVec(f);
+    const v = ME.featVec(f);
+    if (calib && calib.v === 2 && calib.samples) {
+      const all = [];
+      for (const k of ['kick', 'snare', 'hat']) for (const s of calib.samples[k] || []) all.push([k, s]);
+      if (all.length >= 3) {
+        const D = v.length, mu = new Array(D).fill(0), sd = new Array(D).fill(0);
+        for (const [, s] of all) for (let i = 0; i < D; i++) mu[i] += s[i] / all.length;
+        for (const [, s] of all) for (let i = 0; i < D; i++) sd[i] += (s[i] - mu[i]) ** 2 / all.length;
+        for (let i = 0; i < D; i++) sd[i] = Math.sqrt(sd[i]) + 0.15;
+        const near = all.map(([k, s]) => { let d = 0; for (let i = 0; i < D; i++) d += ((v[i] - s[i]) / sd[i]) ** 2; return [d, k]; })
+          .sort((a, b) => a[0] - b[0]).slice(0, Math.min(5, all.length));
+        const vote = {};
+        for (const [d, k] of near) vote[k] = (vote[k] || 0) + 1 / (0.05 + Math.sqrt(d));
+        return Object.keys(vote).sort((a, b) => vote[b] - vote[a])[0];
+      }
+    }
+    if (calib && Array.isArray(calib.kick) && Array.isArray(calib.snare) && Array.isArray(calib.hat)) {
       let best = 'snare', bd = 1e9;
       for (const k of ['kick', 'snare', 'hat']) {
         const c = calib[k]; let d = 0;
-        for (let i = 0; i < v.length; i++) d += (v[i] - c[i]) ** 2;
+        for (let i = 0; i < c.length; i++) d += (v[i] - c[i]) ** 2;
         if (d < bd) { bd = d; best = k; }
       }
       return best;
     }
-    if (f.low > 0.3 || f.cent < 650) return 'kick';
-    if (f.cent > 6500 || f.high > 0.6) return 'hat';
+    // No teaching yet: rules that fit most people's "boom", "ka"/"psh" and "ts".
+    if (f.low > 0.3 || f.cent < 900 || (f.low + (f.mid || 0) > 0.75 && f.high < 0.08)) return 'kick';
+    if (f.cent > 5000 || f.high > 0.45) return 'hat';
     return 'snare';
   };
 
@@ -204,7 +258,17 @@
     const maxRms = Math.max(...frames.map(f => f.rms));
     const gate = Math.max(0.006, maxRms * 0.08), dt = frames.length > 1 ? frames[1].t - frames[0].t : 0.01;
     const midi = frames.map(f => 69 + 12 * Math.log2(f.f0 / 440));
-    const voiced = frames.map(f => f.conf > 0.72 && f.rms > gate && f.f0 > 50 && f.f0 < 1000);
+    const voiced = frames.map(f => f.conf > 0.65 && f.rms > gate && f.f0 > 50 && f.f0 < 1000);
+    // YIN sometimes jumps an octave up or down for a frame or two: pull those back next to their neighbours.
+    for (let i = 0; i < midi.length; i++) {
+      if (!voiced[i]) continue;
+      const w = []; for (let k = i - 8; k <= i + 8; k++) if (k !== i && voiced[k]) w.push(midi[k]);
+      if (w.length < 4) continue;
+      const md = median(w);
+      if (w.filter(m => Math.abs(m - midi[i]) < 1.5).length >= 3) continue; // a real leap, not a glitch
+      if (Math.abs(midi[i] - md - 12) < 1.5) midi[i] -= 12;
+      else if (Math.abs(midi[i] - md + 12) < 1.5) midi[i] += 12;
+    }
     const sm = midi.map((m, i) => {
       if (!voiced[i]) return m;
       const w = []; for (let k = i - 2; k <= i + 2; k++) if (voiced[k]) w.push(midi[k]);

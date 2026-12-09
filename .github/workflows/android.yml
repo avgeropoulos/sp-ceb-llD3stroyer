@@ -77,7 +77,7 @@ jobs:
           # Never take GitHub's "latest" release: other apps update from it.
           make_latest: false
           body: |
-            **Mouth Band**: beatbox, hum and sing your song into drums, bass, guitar and about 60 other sounds.
+            **Mouth Band**: beatbox, hum and sing your song into drums, bass, guitar, piano, strings and about 75 other instruments.
 
             | Device | Download |
             |---|---|

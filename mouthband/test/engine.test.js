@@ -16,3 +16,34 @@ assert.deepStrictEqual(notes.map(n => [Math.round(n.midi), Math.round(n.t / step
 assert.deepStrictEqual(ME.detectKey(notes), { root: 9, minor: true });
 assert.strictEqual(ME.autoOctave(notes, 40), -1);
 console.log('notes ok:', notes.map(n => Math.round(n.midi)).join(' '));
+
+// Quiet, uneven hits over a noisy room still come through.
+{
+  const x = beatbox(pat, bpm, 2);
+  for (let i = 0; i < x.length; i++) x[i] = x[i] * (0.5 + 0.3 * Math.sin(i / SR * 3)) + (Math.random() * 2 - 1) * 0.006;
+  const got = ME.transcribeDrums(x, SR).map(h => Math.round(h.t / step) + h.type[0]);
+  const hit = want.filter(w => got.includes(w)).length;
+  assert(hit >= want.length - 1 && got.length <= want.length + 1, 'noisy drums: ' + got.join(' '));
+  console.log('noisy drums ok:', hit + '/' + want.length);
+}
+
+// "Teach my sounds" (k-NN) learns someone whose kick is unusually bright.
+{
+  const take = c => { const x = beatbox(c + '...', 100, 1); return ME.detectOnsets(x, SR).map(o => ME.featVec(ME.drumFeatures(x, SR, o.t))); };
+  const samples = { kick: [], snare: [], hat: [] };
+  for (let r = 0; r < 4; r++) { samples.kick.push(...take('s')); samples.snare.push(...take('h')); samples.hat.push(...take('k')); }
+  const calib = { v: 2, samples }; // deliberately swapped: their "kick" sounds like our snare, etc.
+  const got = ME.transcribeDrums(beatbox(pat, bpm, 1), SR, calib).map(h => h.type[0]).join('');
+  const map = { k: 'h', s: 'k', h: 's' };
+  assert.strictEqual(got, pat.replace(/\./g, '').split('').map(c => map[c]).join(''));
+  console.log('teach ok:', got);
+}
+
+// An octave glitch in the middle of a note gets pulled back.
+{
+  const frames = [];
+  for (let i = 0; i < 60; i++) frames.push({ t: i * 0.01, f0: i >= 25 && i < 28 ? 440 : 220, conf: 0.9, rms: 0.1 });
+  const n = ME.segmentNotes(frames);
+  assert.strictEqual(n.length, 1); assert.strictEqual(Math.round(n[0].midi), 57);
+  console.log('octave fix ok');
+}

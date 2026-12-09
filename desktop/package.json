@@ -8,7 +8,7 @@
   "license": "UNLICENSED",
   "author": "Mouth Band",
   "mouthband": {
-    "shell": 1
+    "shell": 2
   },
   "scripts": {
     "start": "electron .",
@@ -38,7 +38,8 @@
         "filter": [
           "index.html",
           "engine.js",
-          "synth.js"
+          "synth.js",
+          "sounds/*.json"
         ]
       }
     ],

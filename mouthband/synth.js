@@ -1,5 +1,5 @@
-/* Mouth Band instruments: about 60 sounds built from Web Audio (no samples):
-   drum kits, plucked strings (Karplus-Strong), subtractive synths, FM, additive, and effects buses. */
+/* Mouth Band instruments: real recorded instruments (sounds/*.json, loaded on demand) with Web Audio
+   fallbacks: drum kits, plucked strings (Karplus-Strong), subtractive synths, FM, additive, and effects buses. */
 (function (root) {
   'use strict';
   const S = {};
@@ -77,40 +77,47 @@
         o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
         perc(g, t, vel * 0.4, 0.002, 0.15); o.connect(g).connect(out); o.start(t); o.stop(t + 0.2); return;
       }
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.setValueAtTime(k.f0, t); o.frequency.exponentialRampToValueAtTime(k.f1, t + k.sw);
-      perc(g, t, vel, 0.003, k.d);
-      let node = o.connect(g);
-      if (k.dist) { const sh = ctx.createWaveShaper(); sh.curve = curve(ctx, k.dist); node = node.connect(sh); }
-      node.connect(out); o.start(t); o.stop(t + k.d + 0.1);
-      if (k.click) { const n = noise(ctx, t, 0.02), f = filt(ctx, 'highpass', 2500), ng = ctx.createGain(); perc(ng, t, vel * k.click, 0.001, 0.015); n.connect(f).connect(ng).connect(out); }
+      // body: a sine that drops in pitch, plus a sub that holds the low note, through a little drive
+      const o = ctx.createOscillator(), g = ctx.createGain(), sh = ctx.createWaveShaper();
+      o.frequency.setValueAtTime(k.f0 * 1.6, t); o.frequency.exponentialRampToValueAtTime(k.f0, t + 0.012);
+      o.frequency.exponentialRampToValueAtTime(k.f1, t + k.sw);
+      sh.curve = curve(ctx, k.dist || 1.4);
+      perc(g, t, vel, 0.002, k.d);
+      o.connect(sh).connect(g).connect(out); o.start(t); o.stop(t + k.d + 0.1);
+      const sub = ctx.createOscillator(), sg = ctx.createGain(); sub.frequency.value = k.f1;
+      perc(sg, t + 0.01, vel * 0.5, 0.01, k.d * 0.9); sub.connect(sg).connect(out); sub.start(t); sub.stop(t + k.d + 0.1);
+      const n = noise(ctx, t, 0.02), f = filt(ctx, 'highpass', 3000), ng = ctx.createGain();
+      perc(ng, t, vel * (k.click == null ? 0.25 : k.click), 0.0005, 0.008); n.connect(f).connect(ng).connect(out);
     } else if (type === 'snare') {
       const s = kit.s;
       if (s.conga) { tone(ctx, out, t, s.conga, s.conga * 0.9, 0.15, vel * 0.8, 'sine'); return; }
       if (s.chipn) { chipNoise(ctx, out, t, s.d, vel * 0.35); return; }
       if (s.clap) {
-        for (let i = 0; i < 3; i++) {
-          const n = noise(ctx, t + i * 0.011, 0.05), f = filt(ctx, 'bandpass', s.f, 1.5), g = ctx.createGain();
-          perc(g, t + i * 0.011, vel * 0.8, 0.001, i === 2 ? s.d : 0.02); n.connect(f).connect(g).connect(out);
+        for (let i = 0; i < 4; i++) {
+          const tt = t + i * 0.009, n = noise(ctx, tt, 0.06), f = filt(ctx, 'bandpass', s.f, 1.4), g = ctx.createGain();
+          perc(g, tt, vel * (i === 3 ? 0.9 : 0.6), 0.001, i === 3 ? s.d : 0.012); n.connect(f).connect(g).connect(out);
         }
         return;
       }
       if (s.brush) { const n = noise(ctx, t, s.d + 0.1), f = filt(ctx, 'bandpass', s.f, 0.7), g = ctx.createGain(); perc(g, t, vel * 0.45, 0.03, s.d); n.connect(f).connect(g).connect(out); return; }
-      const n = noise(ctx, t, s.d + 0.1), f = filt(ctx, s.type, s.f), g = ctx.createGain();
-      perc(g, t, vel * 0.7 * (s.loud || 1) * (s.quiet || 1), 0.002, s.d);
-      n.connect(f).connect(g).connect(out);
-      tone(ctx, out, t, s.tone, 140, 0.1, vel * 0.55, 'triangle');
+      const lv = (s.loud || 1) * (s.quiet || 1);
+      // the snares: band-passed noise; the drum head: two modes that drop a little; the crack: a bright burst
+      const n = noise(ctx, t, s.d + 0.1), f = filt(ctx, s.type === 'bandpass' ? 'bandpass' : 'highpass', s.f, 0.8), f2 = filt(ctx, 'peaking', 5000, 1), g = ctx.createGain();
+      f2.gain.value = 5; perc(g, t, vel * 0.65 * lv, 0.001, s.d);
+      n.connect(f).connect(f2).connect(g).connect(out);
+      for (const [fr, lvl] of [[s.tone || 190, 0.5], [(s.tone || 190) * 1.75, 0.25]]) tone(ctx, out, t, fr * 1.15, fr, 0.09, vel * lvl * lv, 'triangle');
+      const c = noise(ctx, t, 0.02), cf = filt(ctx, 'highpass', 7000), cg = ctx.createGain();
+      perc(cg, t, vel * 0.35 * lv, 0.0005, 0.012); c.connect(cf).connect(cg).connect(out);
     } else {
       const h = kit.h;
       if (h.chipn) { chipNoise(ctx, out, t, h.d, vel * 0.2, true); return; }
       if (h.shaker) { const n = noise(ctx, t, 0.2), f = filt(ctx, 'bandpass', h.f, 1.2), g = ctx.createGain(); perc(g, t, vel * 0.4, 0.025, h.d); n.connect(f).connect(g).connect(out); return; }
-      if (h.metal || h.ride) { // square partials through a highpass: a metallic cymbal
-        const g = ctx.createGain(), f = filt(ctx, 'highpass', h.f), mix = ctx.createGain(); mix.gain.value = 0.25;
-        for (const r of [2, 3, 4.16, 5.43, 6.79, 8.21]) { const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = 40 * r * (h.ride ? 2 : 1); o.connect(mix); o.start(t); o.stop(t + h.d + 0.1); }
-        perc(g, t, vel * (h.ride ? 0.18 : 0.3), 0.001, h.d); mix.connect(f).connect(g).connect(out); return;
-      }
-      const n = noise(ctx, t, h.d + 0.08), f = filt(ctx, 'highpass', h.f), g = ctx.createGain();
-      perc(g, t, vel * 0.35, 0.001, h.d); n.connect(f).connect(g).connect(out);
+      // a metallic cymbal: six square waves at inharmonic ratios, band-passed high
+      const g = ctx.createGain(), bp = filt(ctx, 'bandpass', 10000, 0.7), hp = filt(ctx, 'highpass', h.f), mix = ctx.createGain(); mix.gain.value = 0.3;
+      for (const r of [2, 3, 4.16, 5.43, 6.79, 8.21]) { const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = 40 * r * (h.ride ? 2 : 1); o.connect(mix); o.start(t); o.stop(t + h.d + 0.1); }
+      perc(g, t, vel * (h.ride ? 0.2 : 0.4), 0.0008, h.d); mix.connect(bp).connect(hp).connect(g).connect(out);
+      const n = noise(ctx, t, h.d + 0.05), nf = filt(ctx, 'highpass', 8000), ng = ctx.createGain();
+      perc(ng, t, vel * 0.12, 0.0008, h.d * 0.7); n.connect(nf).connect(ng).connect(out);
     }
   }
   function tone(ctx, out, t, f0, f1, d, vel, type) {
@@ -230,9 +237,10 @@
     ['bass-wobble', 'Wobble bass', 'Bass', 40, 'crunchlite', { e: 'sub', osc: [saw(-8), saw(8)], filter: { f: 600, q: 8, lfo: 3 }, amp: { a: 0.01, d: 0.3, s: 1, r: 0.08 }, gain: 0.5 }],
     // Guitars
     ['gtr-clean', 'Clean electric', 'Guitars', 54, 'chorus', { e: 'ks', bright: 0.7, decay: 0.998, len: 3 }],
-    ['gtr-crunch', 'Crunch', 'Guitars', 54, 'crunch', { e: 'ks', bright: 0.7, decay: 0.998, len: 3 }],
-    ['gtr-power', 'Power chords', 'Guitars', 47, 'crunchhot', { e: 'ks', bright: 0.7, decay: 0.998, len: 3, voices: [0, 7, 12] }],
-    ['gtr-metal', 'Metal', 'Guitars', 45, 'metal', { e: 'ks', bright: 0.8, decay: 0.998, len: 3, voices: [0, 7, 12] }],
+    ['gtr-jazz', 'Jazz guitar', 'Guitars', 55, '', { e: 'ks', bright: 0.3, decay: 0.997, len: 2.5 }],
+    ['gtr-crunch', 'Crunch', 'Guitars', 54, 'crunchlite', { e: 'ks', bright: 0.7, decay: 0.998, len: 3 }],
+    ['gtr-power', 'Power chords', 'Guitars', 47, 'crunchlite', { e: 'ks', bright: 0.7, decay: 0.998, len: 3, voices: [0, 7, 12] }],
+    ['gtr-metal', 'Metal', 'Guitars', 45, 'crunch', { e: 'ks', bright: 0.8, decay: 0.998, len: 3, voices: [0, 7, 12] }],
     ['gtr-fuzz', 'Fuzz lead', 'Guitars', 62, 'fuzz', { e: 'ks', bright: 0.8, decay: 0.999, len: 4 }],
     ['gtr-acoustic', 'Acoustic', 'Guitars', 55, '', { e: 'ks', bright: 0.6, decay: 0.997, len: 3, voices: [0, 12], gain: 0.55 }],
     ['gtr-nylon', 'Nylon', 'Guitars', 55, '', { e: 'ks', bright: 0.35, decay: 0.996, len: 2.5 }],
@@ -293,11 +301,80 @@
   // Your own voice, kept as audio, through an effect.
   for (const [id, label, fx] of [['natural', 'My voice', ''], ['hall', 'Voice in a hall', 'hall'], ['radio', 'Old radio', 'radio'], ['phone', 'Telephone', 'phone'], ['robot', 'Robot voice', 'robot'], ['echo', 'Echo voice', 'echo'], ['mega', 'Megaphone', 'mega']])
     S.INST['aud-' + id] = { id: 'aud-' + id, label, cat: 'Your voice', kind: 'audio', fx };
+  // Instruments that also have real recorded notes (FluidR3 GM soundfont, CC BY 3.0) in sounds/<id>.json.
+  // sus: holds while the note is held (the sample loops); otherwise it rings out like the real thing.
+  const SMP = {
+    'bass-finger': 'electric_bass_finger', 'bass-pick': 'electric_bass_pick', 'bass-upright': 'acoustic_bass', 'bass-slap': 'slap_bass_1', 'bass-synth': 'synth_bass_1',
+    'gtr-clean': 'electric_guitar_clean', 'gtr-jazz': 'electric_guitar_jazz', 'gtr-crunch': 'overdriven_guitar', 'gtr-power': 'distortion_guitar', 'gtr-metal': 'distortion_guitar',
+    'gtr-acoustic': 'acoustic_guitar_steel', 'gtr-nylon': 'acoustic_guitar_nylon', 'gtr-12': 'acoustic_guitar_steel', 'gtr-funk': 'electric_guitar_muted',
+    'gtr-banjo': 'banjo', 'gtr-sitar': 'sitar',
+    'key-piano': 'acoustic_grand_piano', 'key-epiano': 'electric_piano_1', 'key-organ': 'rock_organ', 'key-church': 'church_organ', 'key-harpsi': 'harpsichord',
+    'key-clav': 'clavinet', 'key-accordion': 'accordion', 'key-musicbox': 'music_box',
+    'str-ensemble': 'string_ensemble_1', 'str-violin': 'violin', 'str-cello': 'cello', 'str-pizz': 'pizzicato_strings', 'str-harp': 'orchestral_harp',
+    'brs-trumpet': 'trumpet', 'brs-section': 'brass_section', 'brs-trombone': 'trombone', 'wnd-sax': 'alto_sax', 'wnd-flute': 'flute', 'wnd-clarinet': 'clarinet',
+    'wnd-pan': 'pan_flute', 'wnd-harmonica': 'harmonica',
+    'mal-marimba': 'marimba', 'mal-vibes': 'vibraphone', 'mal-glock': 'glockenspiel', 'mal-bells': 'tubular_bells', 'mal-steel': 'steel_drums',
+    'mal-kalimba': 'kalimba', 'wld-koto': 'koto', 'vox-ooh': 'voice_oohs', 'vox-aah': 'choir_aahs', 'vox-whistle': 'whistle',
+  };
+  const SUS = ['key-organ', 'key-church', 'key-accordion', 'str-ensemble', 'str-violin', 'str-cello', 'brs-trumpet', 'brs-section', 'brs-trombone',
+    'wnd-sax', 'wnd-flute', 'wnd-clarinet', 'wnd-pan', 'wnd-harmonica', 'vox-ooh', 'vox-aah', 'vox-whistle'];
+  for (const [id, smp] of Object.entries(SMP)) if (S.INST[id]) { S.INST[id].smp = smp; S.INST[id].sus = SUS.includes(id); }
+
+  S.SAMPLES = {};
+  // Loads an instrument's recorded notes (once); resolves true when they're ready.
+  S.loadSamples = function (ctx, id, url) {
+    const ins = S.INST[id];
+    if (!ins || !ins.smp) return Promise.resolve(false);
+    if (S.SAMPLES[id]) return S.SAMPLES[id].ready;
+    const rec = S.SAMPLES[id] = { notes: [], ok: false };
+    rec.ready = (async () => {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error('missing');
+      const j = await r.json();
+      for (const [m, b64] of Object.entries(j.notes)) {
+        const bin = Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
+        const buf = await ctx.decodeAudioData(bin.buffer);
+        const d = buf.getChannelData(0);
+        let peak = 0, off = 0;
+        for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+        while (off < Math.min(d.length, buf.sampleRate * 0.15) && Math.abs(d[off]) < peak * 0.01) off++; // skip encoder padding
+        rec.notes.push({ midi: +m, buf, off: off / buf.sampleRate, norm: 0.75 / (peak || 1) });
+      }
+      rec.notes.sort((a, b) => a.midi - b.midi);
+      rec.ok = rec.notes.length > 0;
+      return rec.ok;
+    })().catch(() => { delete S.SAMPLES[id]; return false; });
+    return rec.ready;
+  };
+  S.hasSamples = id => !!(S.SAMPLES[id] && S.SAMPLES[id].ok);
+
+  function sampler(ctx, out, ins, t, dur, midi, vel) {
+    const rec = S.SAMPLES[ins.id], v = ins.v || {};
+    const voices = v.voices || [0], d = v.mute ? Math.min(dur, v.mute) : dur;
+    for (const iv of voices) {
+      const m = midi + iv;
+      let n = rec.notes[0];
+      for (const x of rec.notes) if (Math.abs(x.midi - m) < Math.abs(n.midi - m)) n = x;
+      const s = ctx.createBufferSource(), g = ctx.createGain(), rate = Math.pow(2, (m - n.midi) / 12);
+      s.buffer = n.buf; s.playbackRate.value = rate;
+      if (v.det && iv) s.detune.value = v.det;
+      const len = (n.buf.duration - n.off) / rate;
+      if (ins.sus) { s.loop = true; s.loopStart = n.off + (n.buf.duration - n.off) * 0.45; s.loopEnd = n.buf.duration - 0.4; }
+      const lv = vel * n.norm * (iv ? 0.7 : 1) * (ins.sg || 1);
+      const end = ins.sus ? t + Math.max(d, 0.05) : Math.min(t + d, t + len), rel = ins.sus ? 0.25 : (v.rel || 0.12);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lv, t + 0.004);
+      g.gain.setValueAtTime(lv, end); g.gain.setTargetAtTime(0, end, rel / 4);
+      const st = t + (iv ? 0.003 * (1 + (iv % 5)) : 0);
+      s.connect(g).connect(out); s.start(st, n.off); s.stop(end + rel * 1.6 + 0.05);
+    }
+  }
+
   S.CATS = ['Drums', 'Bass', 'Guitars', 'Keys', 'Synths', 'Strings', 'Brass & wind', 'Mallets & world', 'Choir & voice', 'Your voice'];
 
   S.play = function (ctx, out, instId, t, dur, midi, vel) {
     const ins = S.INST[instId]; if (!ins || ins.kind !== 'pitch') return;
-    ENGINES[ins.v.e](ctx, out, ins.v, t, dur, midi, vel);
+    if (S.hasSamples(instId)) sampler(ctx, out, ins, t, dur, midi, vel);
+    else ENGINES[ins.v.e](ctx, out, ins.v, t, dur, midi, vel);
   };
   S.drum = (ctx, out, type, t, vel, instId) => drum(ctx, out, type, t, vel, (S.INST[instId] || {}).kit || 'studio');
 

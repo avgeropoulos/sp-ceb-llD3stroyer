@@ -46,6 +46,24 @@ const pack = (version, html, needsShell = 1, badHash = false) => {
   files['mouthband-web.json'] = pack(7, 'newer', 2);
   await assert.rejects(u.installWeb(() => {}), /needs the new app/);
 
+  // Instrument recordings: fetched only when their hash changes, checked, and served over the bundled ones.
+  const sb = Buffer.from('{"notes":{}}'), good = { 'key-piano.json': { b64: sb.toString('base64'), sha256: crypto.createHash('sha256').update(sb).digest('hex') } };
+  const su = new Updater({ dataDir: path.join(tmp, 'sdata'), bundledDir: bundled, info: { web: 5, shell: 2, sounds: 'aaa' }, fetch: fakeFetch });
+  assert.deepStrictEqual(su.soundsDir(), { hash: 'aaa', dir: path.join(bundled, 'sounds') });
+  assert.strictEqual(await su.installSounds({ web: 6, sounds: 'aaa' }, () => {}), false, 'same recordings: nothing to fetch');
+  files['mouthband-sounds.json'] = { hash: 'bbb', files: { '../evil.json': good['key-piano.json'] } };
+  await assert.rejects(su.installSounds({ web: 6, sounds: 'bbb' }, () => {}), /bad file name/);
+  files['mouthband-sounds.json'] = { hash: 'bbb', files: { 'key-piano.json': Object.assign({}, good['key-piano.json'], { sha256: '0'.repeat(64) }) } };
+  await assert.rejects(su.installSounds({ web: 6, sounds: 'bbb' }, () => {}), /damaged/);
+  assert.strictEqual(su.soundsDir().hash, 'aaa');
+  files['mouthband-sounds.json'] = { hash: 'bbb', files: good };
+  assert.strictEqual(await su.installSounds({ web: 6, sounds: 'bbb' }, () => {}), true);
+  assert.strictEqual(su.soundsDir().hash, 'bbb');
+  assert.ok(fs.existsSync(path.join(su.soundsDir().dir, 'key-piano.json')));
+  const reinstalled = new Updater({ dataDir: path.join(tmp, 'sdata'), bundledDir: bundled, info: { web: 8, shell: 2, sounds: 'ccc' }, fetch: fakeFetch });
+  assert.strictEqual(reinstalled.soundsDir().hash, 'ccc', 'a newer app uses its own recordings over an older download');
+  console.log('desktop sounds ok');
+
   const newApp = new Updater({ dataDir: path.join(tmp, 'data'), bundledDir: bundled, info: { web: 9, shell: 2 }, fetch: fakeFetch });
   assert.deepStrictEqual(newApp.current(), { version: 9, dir: bundled }, 'a newer app uses its own studio over an older download');
   console.log('desktop updater ok');

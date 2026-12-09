@@ -4,6 +4,8 @@
  * - The studio itself (the web app: index.html, engine.js, synth.js) is published as one JSON
  *   pack. The app downloads it, checks every file's SHA-256, keeps it under its own data folder
  *   and loads it from there: an update takes a second and needs no reinstall.
+ * - The real instrument recordings (sounds/*.json, about 15 MB) are a separate pack that is
+ *   downloaded only when they change, and kept next to the studio.
  * - The app around it (this Electron shell) changes rarely. When it does, the app downloads the
  *   new installer for this computer and starts it (Windows), replaces itself (Linux AppImage),
  *   or opens the new disk image to drag into Applications (Mac).
@@ -20,9 +22,10 @@ const CHANNEL = process.env.MOUTHBAND_UPDATE_URL || `${RELEASE}/download/mouth-b
 const PAGE = `${RELEASE}/tag/mouth-band`;
 
 class Updater {
-  /** @param {{dataDir:string, bundledDir:string, info:{web:number, shell:number}, fetch:Function}} o */
+  /** @param {{dataDir:string, bundledDir:string, info:{web:number, shell:number, sounds?:string}, fetch:Function}} o */
   constructor(o) {
     this.dataDir = path.join(o.dataDir, 'web');
+    this.soundRoot = path.join(o.dataDir, 'sounds');
     this.bundledDir = o.bundledDir;
     this.info = o.info;
     this.fetch = o.fetch;
@@ -36,6 +39,39 @@ class Updater {
       if (cur.version > this.info.web && fs.existsSync(path.join(dir, 'index.html'))) return { version: cur.version, dir };
     } catch (e) { /* none downloaded yet */ }
     return { version: this.info.web, dir: this.bundledDir };
+  }
+
+  /** Where the instrument recordings are: downloaded ones if they came with a newer studio than this app's. */
+  soundsDir() {
+    try {
+      const cur = JSON.parse(fs.readFileSync(path.join(this.soundRoot, 'current.json'), 'utf8'));
+      const dir = path.join(this.soundRoot, cur.hash);
+      if (cur.web > this.info.web && cur.hash !== this.info.sounds && fs.existsSync(dir)) return { hash: cur.hash, dir };
+    } catch (e) { /* none downloaded */ }
+    return { hash: this.info.sounds || '', dir: path.join(this.bundledDir, 'sounds') };
+  }
+
+  /** Downloads the recordings if the channel has different ones. */
+  async installSounds(remote, progress) {
+    if (!remote.sounds || remote.sounds === this.soundsDir().hash) return false;
+    const pack = JSON.parse((await this.download(`${CHANNEL}/mouthband-sounds.json`, progress)).toString('utf8'));
+    if (pack.hash !== remote.sounds || !pack.files) throw new Error('the sound update is damaged');
+    const dir = path.join(this.soundRoot, pack.hash), tmp = dir + '.part';
+    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.mkdirSync(tmp, { recursive: true });
+    for (const [name, f] of Object.entries(pack.files)) {
+      if (!/^[\w.-]+\.json$/.test(name)) throw new Error('the sound update has a bad file name');
+      const data = Buffer.from(f.b64, 'base64');
+      if (crypto.createHash('sha256').update(data).digest('hex') !== f.sha256) throw new Error('the sound update is damaged');
+      fs.writeFileSync(path.join(tmp, name), data);
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.renameSync(tmp, dir);
+    fs.writeFileSync(path.join(this.soundRoot, 'current.json'), JSON.stringify({ hash: pack.hash, web: remote.web }));
+    for (const d of fs.readdirSync(this.soundRoot)) {
+      if (d !== pack.hash && d !== 'current.json') fs.rmSync(path.join(this.soundRoot, d), { recursive: true, force: true });
+    }
+    return true;
   }
 
   async json(url) {

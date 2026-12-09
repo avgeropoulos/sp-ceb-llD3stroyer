@@ -41,7 +41,7 @@ android {
 
     // The app is the Mouth Band web app (../mouthband), served to a WebView from the APK.
     sourceSets["main"].assets.srcDirs("../mouthband")
-    androidResources { ignoreAssetsPattern = "!README.md:!test:!.*" }
+    androidResources { ignoreAssetsPattern = "!README.md:!test:!tools:!.*" }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

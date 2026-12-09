@@ -2,7 +2,7 @@
 
 Beatbox and hum your song, and Mouth Band plays it back on real-sounding instruments.
 
-* **About 60 sounds in 10 groups**: drum kits (Studio, Rock, 808, Trap, House, Lo-fi, Jazz brushes,
+* **About 75 instruments in 10 groups, 47 of them real recordings** (piano, guitars, basses, strings, brass, choirs and more): drum kits (Studio, Rock, 808, Trap, House, Lo-fi, Jazz brushes,
   Hand drums, 8-bit, Beatbox boost), basses, guitars, keys, synths, strings, brass & wind, mallets & world,
   choirs, and **your own voice** kept as audio with an effect (hall, radio, telephone, robot, echo, megaphone).
 * **Drums**: say "boom" (kick), "ka" or "psh" (snare), "ts" (hi-hat). "Teach my sounds" learns your own.
@@ -19,13 +19,18 @@ Tap the lanes to fix things, and use **Save WAV** to export the part or the whol
 
 ## How it works
 
-Everything runs in the browser, with no server and no samples:
+Everything runs in the browser, with no server:
 
-* `engine.js` does the listening. It finds drum hits with spectral-flux onset detection and sorts them
-  by brightness and low-end energy, or by your taught sounds. For hummed parts, YIN pitch tracking is
-  segmented into notes.
-* `synth.js` holds the instruments: synthesised drums, Karplus-Strong plucked strings for bass and
-  guitar, and a distortion/cabinet chain for the crunchy guitars.
+* `engine.js` does the listening. It finds drum hits with spectral-flux onset detection (with the room's
+  background noise subtracted, and low, middle and high sounds weighted equally so a soft "boom" still
+  counts) and sorts them by where their energy sits, or by your taught sounds ("Teach my sounds" keeps
+  every example and picks the closest ones). For hummed parts, YIN pitch tracking is segmented into
+  notes, with octave slips corrected.
+* `synth.js` holds the instruments: synthesised drums, a sampler for the recorded instruments, and
+  Web Audio fallbacks (Karplus-Strong strings, subtractive and FM synths) that play while a recording
+  loads or when it can't.
+* `sounds/<instrument>.json` are the recordings: notes every 4 semitones from the FluidR3 GM soundfont
+  by Frank Wen (CC BY 3.0), shrunk to mono MP3. `tools/build-sounds.py` rebuilds them.
 * `index.html` holds the studio UI, the recording (AudioWorklet with latency compensation), the
   looping scheduler and the WAV export.
 

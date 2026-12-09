@@ -26,7 +26,7 @@ function bundledDir() {
 function createWindow() {
   win = new BrowserWindow({
     width: 1100, height: 900, minWidth: 380, minHeight: 500,
-    title: 'Mouth Band', backgroundColor: '#2b3fd6', autoHideMenuBar: true,
+    title: 'Mouth Band', backgroundColor: '#121318', autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true, sandbox: false,
@@ -44,9 +44,10 @@ app.whenReady().then(() => {
   updater = new Updater({ dataDir: app.getPath('userData'), bundledDir: bundledDir(), info, fetch: (u, o) => net.fetch(u, o) });
 
   protocol.handle('app', async req => {
-    const root = updater.current().dir;
     let p = decodeURIComponent(new URL(req.url).pathname);
     if (!p || p === '/') p = '/index.html';
+    let root = updater.current().dir;
+    if (p.startsWith('/sounds/')) { root = updater.soundsDir().dir; p = p.slice('/sounds'.length); }
     const file = path.normalize(path.join(root, p));
     if (!file.startsWith(path.normalize(root))) return new Response('Not allowed', { status: 403 });
     try {
@@ -82,7 +83,10 @@ ipcMain.handle('mb-check', async () => {
 ipcMain.handle('mb-install', async () => {
   try {
     send('progress', 0);
-    const v = await updater.installWeb(p => send('progress', p));
+    const c = await updater.check();
+    // Recordings first (they are most of the download), then the studio itself.
+    await updater.installSounds(c.remote, p => send('progress', Math.floor(p * 0.9)));
+    const v = await updater.installWeb(p => send('progress', 90 + Math.floor(p / 10)));
     justUpdated = v;
     send('installed', v);
     setTimeout(() => { if (win) win.webContents.reloadIgnoringCache(); }, 700);
