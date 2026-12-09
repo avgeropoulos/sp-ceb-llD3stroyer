@@ -37,6 +37,7 @@ const COLORS := [Color.WHITE, Color("60be50"), Color("96663f"), Color("8a8e96"),
 	Color("ff8a2a"), Color("4a424c"), Color("faa8ce"), Color("ecc48c"), Color("e83440"), Color("3a96de"), Color("f4f8ff"), Color("ffd678"), Color("3ad66a"), Color("f0405a"), Color("b06ae8"), Color("b86cf0"),
 	Color("3c6ef0"), Color("4478f4"), Color("ffb81e"), Color("d8804a"), Color("ff5ad0"), Color("e6c85a"), Color("f0ead8"), Color("d8323c")]
 const ATLAS_TILES := 58       # pictures in art/atlas.png
+const ATLAS_COLS := 16        # ... in rows of 16 (one long row got wider than some phones can load: 4096 px)
 const BLOCK_TYPES := 54       # block kinds (AIR .. FIREWORK_BLOCK)
 const HOME_W := 44            # the OLD home plot was 44 x 10 (old saves are moved into the middle of the new one)
 const PORTAL_X := 40.5
@@ -4663,7 +4664,8 @@ func _ore(x: int, y: int) -> int:
 func _cube_mesh(t: int, top_only := false) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var aw := 72.0 * ATLAS_TILES
+	var aw := 72.0 * ATLAS_COLS
+	var ah := 72.0 * ceili(float(ATLAS_TILES) / ATLAS_COLS)
 	# [normal, 4 corners (counter-clockwise seen from outside), face slot]
 	var faces := [
 		[Vector3.UP, [Vector3(0, 1, 1), Vector3(1, 1, 1), Vector3(1, 1, 0), Vector3(0, 1, 0)], 0],
@@ -4677,10 +4679,12 @@ func _cube_mesh(t: int, top_only := false) -> ArrayMesh:
 		if top_only and f[0] != Vector3.UP:
 			continue   # flat ground only ever shows its top: 2 triangles instead of 12
 		var tile: int = FACES[t][f[2]]
-		var u0 := (tile * 72 + 4.5) / aw
-		var u1 := (tile * 72 + 67.5) / aw
-		var v0 := 4.5 / 72.0
-		var v1 := 67.5 / 72.0
+		var tx := tile % ATLAS_COLS
+		var ty := tile / ATLAS_COLS
+		var u0 := (tx * 72 + 4.5) / aw
+		var u1 := (tx * 72 + 67.5) / aw
+		var v0 := (ty * 72 + 4.5) / ah
+		var v1 := (ty * 72 + 67.5) / ah
 		# corners go bottom-left, bottom-right, top-right, top-left (top face: front-left first)
 		var uvs := [Vector2(u0, v1), Vector2(u1, v1), Vector2(u1, v0), Vector2(u0, v0)]
 		var shade := 1.0

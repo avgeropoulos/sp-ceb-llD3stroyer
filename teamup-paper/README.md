@@ -1556,6 +1556,12 @@ is saved (`goal_best`). `spot` keeps clear of BOMB BOWLING, the rocket, the sign
 
 The TROPHY PLAZA now has 5 rows (`Trophies.ROWS`, room for 30 bosses).
 
+## The block atlas is a grid
+
+`art/atlas.png` holds every block picture in rows of `Level.ATLAS_COLS` (16), 72 px a tile (`gen_art.atlas()`,
+`Level._cube_mesh`). It used to be one long row, which at 58 tiles was 4176 px wide: wider than the 4096 px some
+phones can load as one texture. Keep it a grid when adding blocks.
+
 ## The SKY TRAIN at home (`scripts/skytrain.gd`)
 
 * A toy train waits at a little station near your house (`SkyTrain.home_spot`, away from the HOME CANNON). Walk

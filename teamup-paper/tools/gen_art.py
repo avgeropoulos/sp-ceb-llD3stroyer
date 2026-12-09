@@ -1795,12 +1795,15 @@ def build_textures():
 def atlas():
     """All block textures side by side, 64px each, plus 2px padding copied from each edge."""
     tile, pad = 64, 4
-    im = Image.new("RGB", ((tile + pad * 2) * len(ATLAS), tile + pad * 2))
+    cols = 16   # (Level.ATLAS_COLS: rows of 16, so the picture never gets wider than a phone can load)
+    cell = tile + pad * 2
+    im = Image.new("RGB", (cell * cols, cell * ((len(ATLAS) + cols - 1) // cols)))
     for i, n in enumerate(ATLAS):
         t = Image.open(os.path.join(OUT, "t_" + n + ".png")).convert("RGB")
-        big = t.resize((tile + pad * 2, tile + pad * 2), Image.NEAREST)
-        im.paste(big, (i * (tile + pad * 2), 0))
-        im.paste(t, (i * (tile + pad * 2) + pad, pad))
+        big = t.resize((cell, cell), Image.NEAREST)
+        x, y = (i % cols) * cell, (i // cols) * cell
+        im.paste(big, (x, y))
+        im.paste(t, (x + pad, y + pad))
     im.save(os.path.join(OUT, "atlas.png"))
 
 
