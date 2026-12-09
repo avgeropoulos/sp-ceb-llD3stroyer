@@ -1,6 +1,6 @@
 import SwiftUI
 
-// My shifts (docs/NURSE-SHIFTS.md part 1), Nurse Burnout Guard only: the roster card at the top
+// My shifts (docs/NURSE-SHIFTS.md part 1), Shiftbloom only: the roster card at the top
 // of the Sleep tab. The schedule, alerts and wording come from ShiftSchedule and ShiftRoster in
 // BurnoutGuardCore/ShiftSchedule.swift. Everything stays on the phone.
 // Bodies are kept small with typed helpers so the type checker stays fast.

@@ -1,6 +1,7 @@
+import StoreKit
 import SwiftUI
 
-// Milestones (docs/NURSE-CALENDAR.md part 3), Nurse Burnout Guard only: a small card under
+// Milestones (docs/NURSE-CALENDAR.md part 3), Shiftbloom only: a small card under
 // Your month in Insights, and the one-time "New milestone" row on Today. What is reached and
 // the wording come from NurseCalendar.milestones in BurnoutGuardCore/NurseCalendar.swift.
 // Bodies are kept small so the type checker stays fast.
@@ -163,12 +164,15 @@ private struct MilestoneListRow: View {
 struct NewMilestoneTodayRow: View {
     @Environment(AppModel.self) private var model
     @Environment(NurseNavigation.self) private var navigation
+    @Environment(\.requestReview) private var requestReview
 
     var body: some View {
         if let id = model.newMilestone {
             Button {
                 model.markMilestonesSeen()
                 navigation.tab = .insights
+                // A happy moment: maybe ask for a store review (docs/SHIFTBLOOM-GROWTH.md part 1).
+                if model.reviewDue(.milestone) { requestReview() }
             } label: {
                 NewMilestoneLabel(text: NurseCalendar.newMilestoneText(id))
             }

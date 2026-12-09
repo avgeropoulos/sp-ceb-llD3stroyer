@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Licence and certifications (docs/NURSE-TOOLS.md part 2), Nurse Burnout Guard only, for subscribers:
+// Licence and certifications (docs/NURSE-TOOLS.md part 2), Shiftbloom only, for subscribers:
 // the card at the top of Learn, a credential's detail, adding one, adding CE hours and "Renewed".
 // Status and pace come from NurseTools.credentialStatus, the wording from CredentialText.
 // No state rules are built in. Everything stays on the phone.

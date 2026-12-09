@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Nurse Burnout Guard's Insights (docs/NURSE-NAV.md §5): Trends and Outlook behind one
+// Shiftbloom's Insights (docs/NURSE-NAV.md §5): Trends and Outlook behind one
 // switch, which is remembered while the app runs. Each page is the existing screen's
 // content without its own big title.
 

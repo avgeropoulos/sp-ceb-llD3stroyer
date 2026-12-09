@@ -1,6 +1,6 @@
 import SwiftUI
 
-// "What helps you most" (docs/NURSE-MAP.md §10), Nurse Burnout Guard only.
+// "What helps you most" (docs/NURSE-MAP.md §10), Shiftbloom only.
 // The ranking comes from NurseMap.whatHelps in BurnoutGuardCore/NurseMapWhatHelps.swift.
 // Points are estimates on the map's up axis from studies of nurses, not promises.
 // Bodies are kept small with typed helpers so the type checker stays fast.

@@ -1,6 +1,6 @@
 import Foundation
 
-// After a hard shift (docs/NURSE-TOOLS.md part 3), Nurse Burnout Guard only, free for everyone.
+// After a hard shift (docs/NURSE-TOOLS.md part 3), Shiftbloom only, free for everyone.
 // A calm screen for after a code, a patient's death, violence, or any shift that stays with you.
 // Nothing here is a diagnosis. Entries are private, stay on the phone, are exported and deleted.
 

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The morning questions, one per screen: five in Burnout Guard, six in Nurse Burnout Guard.
+/// The morning questions, one per screen: five in Burnout Guard, six in Shiftbloom.
 struct CheckInFlowView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss

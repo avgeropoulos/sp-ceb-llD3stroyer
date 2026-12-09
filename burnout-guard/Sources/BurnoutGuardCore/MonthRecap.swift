@@ -1,6 +1,6 @@
 import Foundation
 
-// Your month (docs/NURSE-MONTH.md part 1), Nurse Burnout Guard only.
+// Your month (docs/NURSE-MONTH.md part 1), Shiftbloom only.
 // A recap of the calendar month so far, from data already on the phone.
 
 public struct MonthRecap: Equatable, Sendable {

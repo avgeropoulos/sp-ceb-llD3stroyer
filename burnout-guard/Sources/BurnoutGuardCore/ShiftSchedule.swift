@@ -1,6 +1,6 @@
 import Foundation
 
-// My shifts (docs/NURSE-SHIFTS.md part 1), Nurse Burnout Guard only.
+// My shifts (docs/NURSE-SHIFTS.md part 1), Shiftbloom only.
 // tools/shift_sleep_engine.py `schedule()` is the reference; `ShiftSchedule.schedule` must match
 // `scheduleCases` in evidence/golden/shift_sleep_cases.json exactly. The alert wording is here
 // too, so it is unit-tested. General sleep tips from published research, not medical advice.

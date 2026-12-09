@@ -27,6 +27,9 @@ final class AppModel {
 
     @ObservationIgnored private let store: CheckInStore
     @ObservationIgnored private let defaults: UserDefaults
+    /// Nurse app: the first open and the review asks (docs/SHIFTBLOOM-GROWTH.md part 1), in a file
+    /// of their own so they are never in Export. Nothing is written in Burnout Guard.
+    @ObservationIgnored private let reviewStore: ReviewStore
 
     private(set) var checkIns: [CheckIn] = []
     private(set) var report: TrendReport
@@ -118,6 +121,8 @@ final class AppModel {
         let url = (try? CheckInStore.defaultFileURL())
             ?? FileManager.default.temporaryDirectory.appendingPathComponent("checkins.json")
         store = CheckInStore(fileURL: url)
+        reviewStore = ReviewStore(fileURL: (try? ReviewStore.defaultFileURL())
+            ?? FileManager.default.temporaryDirectory.appendingPathComponent("review.json"))
         let now = DayKey(Date())
         today = now
         report = TrendAnalyzer.report(checkIns: [], today: now)
@@ -146,6 +151,7 @@ final class AppModel {
         }
         reload()
         noteNewMilestones()
+        noteFirstOpen()
     }
 
     var todaysCheckIn: CheckIn? {
@@ -707,6 +713,9 @@ final class AppModel {
             shieldUsedDay = nil
             defaults.removeObject(forKey: Keys.goalMomentDay)
             defaults.removeObject(forKey: Keys.shieldShownThrough)
+            // The review dates go too; today counts as the first open again.
+            try? reviewStore.deleteAll()
+            noteFirstOpen()
         }
         reload()
     }
@@ -808,6 +817,31 @@ final class AppModel {
             // Something may have been recorded while it was being scheduled.
             if streakReminderDue(now: Date()) == nil { ReminderScheduler.cancelStreakReminder() }
         }
+    }
+}
+
+// MARK: - Shiftbloom growth (docs/SHIFTBLOOM-GROWTH.md)
+
+extension AppModel {
+    /// The number of milestones reached, for the share card.
+    var milestonesReachedCount: Int { milestoneResult.reached.count }
+
+    /// Nurse app: records the first open once.
+    fileprivate func noteFirstOpen() {
+        guard AppInfo.isNurse else { return }
+        try? reviewStore.load()
+        try? reviewStore.noteFirstOpen(today)
+    }
+
+    /// Nurse app: true when the store review prompt may show at this happy moment (ReviewPolicy).
+    /// A yes is recorded as an ask, so the caller must then call `requestReview`.
+    func reviewDue(_ moment: ReviewMoment) -> Bool {
+        guard AppInfo.isNurse else { return false }
+        let state: ReviewState = reviewStore.state(today: today, lastHardShift: hardShifts.map(\.date).max(),
+                                                   todayMood: todaysCheckIn?.mood, streak: careProgress.streak)
+        guard ReviewPolicy.shouldAsk(state, moment: moment, today: today) else { return false }
+        try? reviewStore.recordAsk(on: today)
+        return true
     }
 }
 

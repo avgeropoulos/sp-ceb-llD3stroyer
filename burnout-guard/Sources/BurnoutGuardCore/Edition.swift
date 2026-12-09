@@ -1,6 +1,6 @@
 import Foundation
 
-/// Which app this is. Burnout Guard (general) and Nurse Burnout Guard (nurse)
+/// Which app this is. Burnout Guard (general) and Shiftbloom (nurse)
 /// share all code; the edition picks the built-in content, the update address
 /// and nurse wording. The app sets it once at start-up, before anything else.
 public enum Edition: String, Sendable {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Nurse Burnout Guard's Sleep (docs/NURSE-NAV.md §4): My shifts (docs/NURSE-SHIFTS.md), the shift
+// Shiftbloom's Sleep (docs/NURSE-NAV.md §4): My shifts (docs/NURSE-SHIFTS.md), the shift
 // sleep planner inline, then "Your shifts lately" from the last 7 days of check-ins. Bodies are kept small so the
 // type checker stays fast.
 

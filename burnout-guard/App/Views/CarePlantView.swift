@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Nurse Burnout Guard: the plant that grows with care points (docs/NURSE-PROGRESS.md §4),
+// Shiftbloom: the plant that grows with care points (docs/NURSE-PROGRESS.md §4),
 // drawn in code in a 100 x 100 box. `growth` is the level as a number; between two levels the
 // new parts fade and scale in, so the level-up sheet can animate the plant growing.
 // The drawing is split into small functions so the type checker stays fast.

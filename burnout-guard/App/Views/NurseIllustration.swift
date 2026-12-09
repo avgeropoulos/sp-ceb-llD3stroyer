@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Nurse Burnout Guard's illustrations (Assets.xcassets/Illus*.imageset; the SVG sources
+/// Shiftbloom's illustrations (Assets.xcassets/Illus*.imageset; the SVG sources
 /// are in art/nurse). Burnout Guard shows none.
 enum Illustration: CaseIterable {
     case welcome, nightShift, breakTime, unwind, team, map
@@ -25,7 +25,7 @@ enum Illustration: CaseIterable {
     }
 }
 
-/// A decorative banner as wide as its container. Nurse Burnout Guard only, hidden
+/// A decorative banner as wide as its container. Shiftbloom only, hidden
 /// from VoiceOver, and left out at accessibility text sizes so it never pushes the
 /// screen's words away.
 struct NurseIllustration: View {

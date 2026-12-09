@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Three good things (docs/NURSE-SHIFTS.md part 2), Nurse Burnout Guard only: the card on My plan,
+// Three good things (docs/NURSE-SHIFTS.md part 2), Shiftbloom only: the card on My plan,
 // the entry sheet, past entries and the Today row. The rules and wording come from ThreeGoodThings
 // in BurnoutGuardCore/ThreeGoodThings.swift. Entries stay on the phone.
 // Bodies are kept small with typed helpers so the type checker stays fast.

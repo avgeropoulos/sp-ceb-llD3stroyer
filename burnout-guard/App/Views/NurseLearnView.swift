@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Nurse Burnout Guard's Learn (docs/NURSE-NAV.md §5): Good news and Hard truths tiles,
+// Shiftbloom's Learn (docs/NURSE-NAV.md §5): Good news and Hard truths tiles,
 // a Research charts tile, then the Library's content unchanged. The page is a List, like
 // the Library, so the header band is inset with every corner rounded.
 

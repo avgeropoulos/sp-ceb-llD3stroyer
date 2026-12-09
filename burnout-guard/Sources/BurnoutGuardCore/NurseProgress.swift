@@ -1,7 +1,7 @@
 import Foundation
 
 // Care points, streaks with shields, levels and a growing plant (docs/NURSE-PROGRESS.md),
-// Nurse Burnout Guard only, for subscribers. tools/nurse_progress_engine.py is the reference:
+// Shiftbloom only, for subscribers. tools/nurse_progress_engine.py is the reference:
 // `NurseProgress.dayPoints`, `levelFor` and `progress` must match
 // evidence/golden/nurse_progress_cases.json exactly. The one-time backfill from data already
 // stored, the decisions after an action and every line of wording are here too, so they are

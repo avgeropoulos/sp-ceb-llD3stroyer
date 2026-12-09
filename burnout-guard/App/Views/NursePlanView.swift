@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Nurse Burnout Guard's My plan (docs/NURSE-NAV.md §3): where you are and what to do next.
+// Shiftbloom's My plan (docs/NURSE-NAV.md §3): where you are and what to do next.
 // Where you are, Your plan, Three good things (docs/NURSE-SHIFTS.md), What helps most for you, Where you could be, then links to the
 // full map, the questions and How this works. Bodies are kept small so the type checker stays fast.
 

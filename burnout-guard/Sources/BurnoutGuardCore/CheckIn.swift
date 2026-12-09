@@ -22,7 +22,7 @@ public enum BodySignal: String, Codable, CaseIterable, Sendable {
     }
 }
 
-/// Yesterday's shift (Nurse Burnout Guard asks; Burnout Guard leaves it empty).
+/// Yesterday's shift (Shiftbloom asks; Burnout Guard leaves it empty).
 public enum ShiftType: String, Codable, CaseIterable, Sendable {
     case off, day, evening, night
 }

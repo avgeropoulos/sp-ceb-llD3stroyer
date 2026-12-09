@@ -1,7 +1,8 @@
+import StoreKit
 import SwiftUI
 import UIKit
 
-// Nurse Burnout Guard: what shows after an action earns care points (docs/NURSE-PROGRESS.md §3):
+// Shiftbloom: what shows after an action earns care points (docs/NURSE-PROGRESS.md §3):
 // the "+{n} care points" toast, the goal moment once a day, and the level-up sheet. Actions
 // happen inside sheets and full-screen games, so these show in a window of their own above the
 // app. The window lets touches through during the toast, and takes them only for the goal moment
@@ -42,6 +43,11 @@ final class CareCelebrationWindow {
     func setInteractive(_ interactive: Bool) {
         window?.isUserInteractionEnabled = interactive
     }
+
+    /// The celebrations window, so the share sheet can show above the goal moment and the level-up sheet.
+    var hostWindow: UIWindow? { window }
+
+    func owns(_ other: UIWindow) -> Bool { other === window }
 }
 
 /// Shows the window while there is a celebration, and hides it a moment after (so a sheet can slide away).
@@ -91,7 +97,10 @@ private struct CareCelebrationRun: View {
     let item: CareRewardItem
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.requestReview) private var requestReview
     @State private var phase: CelebrationPhase = .waiting
+    /// Share was tapped on the goal moment: it stays open until tapped away.
+    @State private var held = false
 
     private var levelUpShown: Binding<Bool> {
         Binding(get: { phase == .levelUp }, set: { if !$0 { finish() } })
@@ -104,7 +113,7 @@ private struct CareCelebrationRun: View {
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
             if phase == .goal {
-                GoalMomentView(reward: item.reward, close: endFirst)
+                GoalMomentView(reward: item.reward, close: endFirst, share: shareFromGoal)
                     .transition(.opacity)
             }
         }
@@ -126,12 +135,21 @@ private struct CareCelebrationRun: View {
             let wait: Duration = first == .goal ? .milliseconds(2500) : .milliseconds(2000)
             try? await Task.sleep(for: wait)
         }
-        endFirst()
+        if !held { endFirst() }
+    }
+
+    /// The share sheet shows above the goal moment, from the celebrations window, while the moment stays open.
+    private func shareFromGoal() {
+        held = true
+        ProgressShare.share(progress: item.reward.progress, milestones: model.milestonesReachedCount,
+                            in: CareCelebrationWindow.shared.hostWindow)
     }
 
     /// The toast or the goal moment is over (or was tapped away): the level-up next, or done.
     private func endFirst() {
         guard phase == .waiting || phase == .toast || phase == .goal else { return }
+        // The goal moment was dismissed: maybe ask for a review. A level-up next asks after "Keep going" instead.
+        if phase == .goal && !item.reward.levelUp { askForReview(.goalMet) }
         if item.reward.levelUp {
             withAnimation(.easeInOut(duration: 0.3)) { phase = .levelUp }
         } else {
@@ -143,6 +161,16 @@ private struct CareCelebrationRun: View {
     private func finish() {
         phase = .done
         if model.careReward?.id == item.id { model.careReward = nil }
+    }
+
+    private func askForReview(_ moment: ReviewMoment) {
+        guard model.reviewDue(moment) else { return }
+        let action: RequestReviewAction = requestReview
+        Task { @MainActor in
+            // After the celebration has gone.
+            try? await Task.sleep(for: .milliseconds(600))
+            action()
+        }
     }
 
     private func announce(_ reward: CareReward) {
@@ -187,6 +215,7 @@ private struct CareToast: View {
 private struct GoalMomentView: View {
     let reward: CareReward
     let close: () -> Void
+    let share: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var ringFill: Double = 0
     @State private var appeared = false
@@ -197,13 +226,18 @@ private struct GoalMomentView: View {
             if !reduceMotion {
                 ConfettiView()
             }
-            GoalMomentContent(reward: reward, ringFill: ringFill)
+            VStack(spacing: 4) {
+                GoalMomentContent(reward: reward, ringFill: ringFill)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction(.default, close)
+                ShareTextButton(action: share)
+            }
         }
         .ignoresSafeArea()
         .contentShape(Rectangle())
         .onTapGesture(perform: close)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
+        .accessibilityElement(children: .contain)
         .accessibilityAction(.escape, close)
         .sensoryFeedback(.impact(weight: .light), trigger: appeared)
         .onAppear(perform: start)
@@ -307,7 +341,9 @@ private struct ConfettiPiece {
 private struct LevelUpSheet: View {
     let from: Int
     let progress: CareProgress
+    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.requestReview) private var requestReview
     @State private var appeared = false
 
     var body: some View {
@@ -326,14 +362,32 @@ private struct LevelUpSheet: View {
                     .foregroundStyle(Theme.secondaryText)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(NurseProgress.keepGoing) { dismiss() }
+                Button(NurseProgress.keepGoing, action: keepGoing)
                     .buttonStyle(PrimaryButtonStyle())
+                ShareTextButton(action: share)
             }
             .padding(24)
         }
         .screenBackground()
         .sensoryFeedback(.success, trigger: appeared)
         .onAppear { appeared = true }
+    }
+
+    /// "Keep going": close, then maybe ask for a review once the sheet has gone.
+    private func keepGoing() {
+        dismiss()
+        guard model.reviewDue(.levelUp) else { return }
+        let action: RequestReviewAction = requestReview
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(600))
+            action()
+        }
+    }
+
+    /// The share sheet above this sheet, in the celebrations window.
+    private func share() {
+        ProgressShare.share(progress: progress, milestones: model.milestonesReachedCount,
+                            in: CareCelebrationWindow.shared.hostWindow)
     }
 }
 

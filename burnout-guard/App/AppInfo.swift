@@ -13,5 +13,5 @@ enum AppInfo {
     }
 
     static var isNurse: Bool { Edition.current == .nurse }
-    static var name: String { isNurse ? "Nurse Burnout Guard" : "Burnout Guard" }
+    static var name: String { isNurse ? "Shiftbloom" : "Burnout Guard" }
 }

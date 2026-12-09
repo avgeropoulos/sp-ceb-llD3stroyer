@@ -12,6 +12,9 @@ enum AppLinks {
     }
     /// Where "Bring Burnout Guard to your team" emails go.
     static var teamsEmail: String { ContentLibrary.current.links.teamsEmail }
+    /// Shiftbloom: what share cards and invites link to (content/nurse/links.json `share`),
+    /// the website page when the content file has none (docs/SHIFTBLOOM-GROWTH.md part 5).
+    static var share: String { ShiftbloomGrowth.shareLink(ContentLibrary.current.links) }
 
     /// Where opted-in anonymous weekly summaries are sent. While this is nil,
     /// nothing is ever uploaded, whatever the user's setting.

@@ -1,6 +1,6 @@
 import Foundation
 
-// Logic for the "Unwind" games (Nurse Burnout Guard). The screens live in the
+// Logic for the "Unwind" games (Shiftbloom). The screens live in the
 // apps; the rules live here so iOS and Android behave the same. The Android
 // app has the same rules in Games.kt, and both test suites check the same examples.
 

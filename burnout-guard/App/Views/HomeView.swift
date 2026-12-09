@@ -20,7 +20,7 @@ struct HomeView: View {
                         AppUpdateBanner(message: update.message, storeURL: update.storeURL)
                     }
 
-                    // Nurse Burnout Guard only; nothing in Burnout Guard.
+                    // Shiftbloom only; nothing in Burnout Guard.
                     NurseIllustration(kind: headerIllustration, maxHeight: 140)
 
                     Text(model.today.date().formatted(.dateTime.weekday(.wide).month().day()))

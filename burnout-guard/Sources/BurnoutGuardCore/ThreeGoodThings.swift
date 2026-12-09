@@ -1,6 +1,6 @@
 import Foundation
 
-// Three good things (docs/NURSE-SHIFTS.md part 2), Nurse Burnout Guard only.
+// Three good things (docs/NURSE-SHIFTS.md part 2), Shiftbloom only.
 // A short evening reflection. Entries stay on the phone, are exported and are deleted with the rest.
 
 /// One good thing: what went well, and (optionally) why.

@@ -1,6 +1,6 @@
 import Foundation
 
-// The shift sleep planner (docs/NURSE-HOOK.md, part 3), Nurse Burnout Guard only.
+// The shift sleep planner (docs/NURSE-HOOK.md, part 3), Shiftbloom only.
 // tools/shift_sleep_engine.py `plan()` is the reference; this file must match
 // evidence/golden/shift_sleep_cases.json exactly (whole minutes, same item order,
 // invalid cases rejected). General sleep tips from published research, not medical advice.

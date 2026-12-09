@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Nurse Burnout Guard's Today (docs/NURSE-NAV.md §2): short on purpose. The check-in,
+// Shiftbloom's Today (docs/NURSE-NAV.md §2): short on purpose. The check-in,
 // the day's nudge, your next step, four quick tiles, the finding of the day and the streak.
 // Unwind, the burnout map, What helps and the sleep planner live in their own tabs now.
 // Bodies are kept small so the type checker stays fast.

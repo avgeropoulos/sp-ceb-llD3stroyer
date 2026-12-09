@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-// After a hard shift (docs/NURSE-TOOLS.md part 3), Nurse Burnout Guard only, free for everyone (no
+// After a hard shift (docs/NURSE-TOOLS.md part 3), Shiftbloom only, free for everyone (no
 // access check). A calm five-step screen for after a code, a patient's death, violence, or any shift
 // that stays with you, plus its entry points: the Today row, the My plan link, the check-in link on
 // the lowest mood and the next day's card. Wording comes from HardShift in BurnoutGuardCore.

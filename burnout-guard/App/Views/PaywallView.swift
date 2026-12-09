@@ -114,7 +114,7 @@ struct PaywallView: View {
     static var yearlyFallback: String { AppInfo.isNurse ? "$59.99" : "$99.00" }
 
     /// The yearly saving and per-month price, from the store's own prices.
-    /// Burnout Guard: "About two months free · ..."; Nurse Burnout Guard: "Save 28% · ...".
+    /// Burnout Guard: "About two months free · ..."; Shiftbloom: "Save 28% · ...".
     private var yearlyNote: String {
         let yearly = subscriptions.products.first { $0.id == SubscriptionManager.yearlyID }
         let monthly = subscriptions.products.first { $0.id == SubscriptionManager.monthlyID }
@@ -182,9 +182,16 @@ private struct PersonalPaywallHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(NurseSnapshot.paywallTitle)
-                .font(.largeTitle.weight(.semibold))
-                .padding(.top, 32)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(NurseSnapshot.paywallTitle)
+                    .font(.largeTitle.weight(.semibold))
+                // Shiftbloom (docs/SHIFTBLOOM-GROWTH.md part 4); no user count until there is a real one.
+                Text(ShiftbloomGrowth.paywallJoinLine)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.top, 32)
             VStack(alignment: .leading, spacing: 12) {
                 Text(NurseSnapshot.paywallSummary(projection, date: endDate))
                     .font(.headline)

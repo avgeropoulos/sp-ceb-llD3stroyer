@@ -7,7 +7,7 @@ enum NurseSection: Hashable, CaseIterable {
 }
 
 enum Theme {
-    // Burnout Guard keeps its calm teal. Nurse Burnout Guard has its own warmer palette:
+    // Burnout Guard keeps its calm teal. Shiftbloom has its own warmer palette:
     // deep berry for actions, apricot for warnings, a blush-ivory page and plum-tinted
     // text, with soft rose on dark plum at night. Every text colour is at least 4.5:1
     // against both the page and the cards (docs/PRODUCT-nurse.md "Identity").

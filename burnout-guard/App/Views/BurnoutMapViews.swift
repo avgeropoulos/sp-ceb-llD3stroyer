@@ -1,6 +1,6 @@
 import SwiftUI
 
-// The burnout map (Nurse Burnout Guard only). Spec: docs/NURSE-MAP.md.
+// The burnout map (Shiftbloom only). Spec: docs/NURSE-MAP.md.
 // The numbers come from BurnoutGuardCore/NurseMap.swift; everything stays on the phone.
 
 extension NurseMapLevel {

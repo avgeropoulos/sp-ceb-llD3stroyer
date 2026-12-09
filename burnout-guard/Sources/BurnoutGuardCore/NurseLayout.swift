@@ -1,7 +1,7 @@
 import Foundation
 
 // The nurse app's layout: five sections, the "Where you are" card and the square map's
-// quadrant labels (docs/NURSE-NAV.md). Nurse Burnout Guard only. Wording only; the
+// quadrant labels (docs/NURSE-NAV.md). Shiftbloom only. Wording only; the
 // numbers come from the burnout map (NurseMap.swift) and Week in review (WeekReview.swift).
 
 public enum NurseLayout {

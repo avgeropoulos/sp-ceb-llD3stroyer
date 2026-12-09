@@ -85,6 +85,9 @@ public struct ContentPack: Equatable, Codable, Sendable {
         public let teamsEmail: String
         /// Added in content version 2026-11-29; older files fall back to teamsEmail.
         public let supportEmail: String?
+        /// What share cards and invites link to (docs/SHIFTBLOOM-GROWTH.md), nurse content only.
+        /// Added in content version 2026-12-09; older files have none and fall back to the website page.
+        public let share: String?
     }
     public struct AppVersion: Equatable, Codable, Sendable {
         public let latest: String

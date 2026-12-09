@@ -1,6 +1,6 @@
 import Foundation
 
-// Your calendar and milestones (docs/NURSE-CALENDAR.md), Nurse Burnout Guard only.
+// Your calendar and milestones (docs/NURSE-CALENDAR.md), Shiftbloom only.
 // tools/nurse_calendar_engine.py is the reference: `NurseCalendar.importEvents` and
 // `NurseCalendar.milestones` must match evidence/golden/nurse_calendar_cases.json exactly.
 // The .ics writer and the wording are here too, so they are unit-tested. Calendar event titles
@@ -258,7 +258,7 @@ public enum NurseCalendar {
     // Wording (docs/NURSE-CALENDAR.md).
     public static let importRow = "Import from your calendar"
     public static let importRowLine = "One tap each time your roster changes."
-    public static let accessReason = "Nurse Burnout Guard reads your calendar only to find your shifts. Nothing is sent anywhere."
+    public static let accessReason = "Shiftbloom reads your calendar only to find your shifts. Nothing is sent anywhere."
     public static let accessOff = "Calendar access is off. You can turn it on in Settings."
     public static let exportRow = "Add to your calendar"
     public static let milestonesTitle = "Milestones"
@@ -437,7 +437,7 @@ public struct ShiftCalendarEvent: Equatable, Sendable {
 }
 
 public enum ShiftCalendarFile {
-    public static let prodID = "-//Nurse Burnout Guard//My shifts//EN"
+    public static let prodID = "-//Shiftbloom//My shifts//EN"
     public static let fileName = "My shifts.ics"
 
     /// "Sleep {start} to {end}. Last caffeine {time}."

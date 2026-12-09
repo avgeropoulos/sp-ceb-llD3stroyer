@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Nurse Burnout Guard: care points, streaks and your plant (docs/NURSE-PROGRESS.md §3, §5, §6).
+// Shiftbloom: care points, streaks and your plant (docs/NURSE-PROGRESS.md §3, §5, §6).
 // The Today strip, the shield-used row, Your progress, the Insights link and the Settings section.
 // The numbers and the wording come from NurseProgress in BurnoutGuardCore/NurseProgress.swift.
 // Bodies are kept small so the type checker stays fast.
@@ -263,10 +263,12 @@ struct YourProgressView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 YourProgressHero(progress: model.careProgress)
+                ShareProgressButton()
                 YourProgressStats(progress: model.careProgress)
                 CareWeekCard(progress: model.careProgress, today: model.today)
                 CareEarnsCard()
                 YourProgressMilestonesLink()
+                InviteFriendRow(carded: true)
             }
             .padding(20)
         }

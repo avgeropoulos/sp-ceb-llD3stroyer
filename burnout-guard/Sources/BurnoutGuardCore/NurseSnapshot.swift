@@ -1,7 +1,7 @@
 import Foundation
 
 // The free burnout snapshot and the personal paywall (docs/NURSE-HOOK.md, parts 1 and 2).
-// Nurse Burnout Guard only. Built from the burnout map (NurseMap.swift) and its
+// Shiftbloom only. Built from the burnout map (NurseMap.swift) and its
 // projections (NurseMapProjection.swift). Estimates, not predictions.
 
 public enum NurseSnapshot {

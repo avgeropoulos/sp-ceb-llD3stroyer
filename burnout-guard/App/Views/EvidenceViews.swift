@@ -136,7 +136,7 @@ struct ByTheNumbersSection: View {
             if !entries.isEmpty {
                 Section(topic.heading) {
                     if topic == .shifts && AppInfo.isNurse {
-                        // Nurse Burnout Guard: the shift sleep planner (docs/NURSE-HOOK.md part 3).
+                        // Shiftbloom: the shift sleep planner (docs/NURSE-HOOK.md part 3).
                         ShiftSleepLibraryRow()
                             .listRowBackground(Theme.card)
                     }

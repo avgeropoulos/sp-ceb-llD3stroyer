@@ -1,7 +1,7 @@
 import Foundation
 
 // Hours and pay, "Should I pick up this shift?" and licence and certifications
-// (docs/NURSE-TOOLS.md), Nurse Burnout Guard only. tools/nurse_tools_engine.py is the
+// (docs/NURSE-TOOLS.md), Shiftbloom only. tools/nurse_tools_engine.py is the
 // reference; `pay`, `extraShift` and `credentialStatus` must match
 // evidence/golden/nurse_tools_cases.json exactly: money in integer cents, minutes as integers,
 // and floating sums in the reference's order (shift by shift, sorted by date then start).

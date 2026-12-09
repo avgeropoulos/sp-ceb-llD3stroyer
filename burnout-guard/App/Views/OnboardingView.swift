@@ -35,9 +35,10 @@ struct OnboardingView: View {
     }
 
     private var welcome: some View {
-        OnboardingPage(symbol: "shield.lefthalf.filled", title: AppInfo.name, illustration: .welcome) {
+        OnboardingPage(symbol: "shield.lefthalf.filled", title: AppInfo.isNurse ? ShiftbloomGrowth.welcomeTitle : AppInfo.name,
+                       illustration: .welcome) {
             if AppInfo.isNurse {
-                Text("A one-minute check-in for nurses, made to fit around any shift.")
+                Text(ShiftbloomGrowth.welcomeLine)
                 Text("A few quick questions each day, whenever you wake up. Over time, the app notices patterns in your own answers and offers one gentle nudge a day.")
             } else {
                 Text("A one-minute morning check-in for people with demanding jobs.")
@@ -96,7 +97,7 @@ struct OnboardingView: View {
 private struct OnboardingPage<Content: View>: View {
     let symbol: String
     let title: String
-    /// Nurse Burnout Guard's art in place of the symbol (not at accessibility text sizes).
+    /// Shiftbloom's art in place of the symbol (not at accessibility text sizes).
     var illustration: Illustration? = nil
     @ViewBuilder var content: Content
 

@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Hours and pay (docs/NURSE-TOOLS.md part 1), Nurse Burnout Guard only, for subscribers: the card on
+// Hours and pay (docs/NURSE-TOOLS.md part 1), Shiftbloom only, for subscribers: the card on
 // Insights under Your month, and Pay settings. The numbers come from NurseTools in
 // BurnoutGuardCore/NurseTools.swift, the wording from PayText. Money is stored as integer cents and
 // shown in the phone's currency. Everything is an estimate and stays on the phone.

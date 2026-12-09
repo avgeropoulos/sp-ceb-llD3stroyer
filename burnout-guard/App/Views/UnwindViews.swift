@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-// "Unwind": three light games for a short break (Nurse Burnout Guard).
+// "Unwind": three light games for a short break (Shiftbloom).
 // Rules live in BurnoutGuardCore/Games.swift; wording in docs/PRODUCT-nurse.md.
 // Nothing is saved except the breathing-log day when the garden is finished, and, in the
 // subscriber's nurse tabs, a care points event when any game is finished (docs/NURSE-PROGRESS.md).

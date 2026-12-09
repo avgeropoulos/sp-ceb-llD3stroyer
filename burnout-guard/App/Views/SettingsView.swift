@@ -92,6 +92,10 @@ struct SettingsView: View {
                 Text("Team plans are being set up. Employers would only ever see group summaries from people who opt in, never anyone's own check-ins.")
             }
 
+            if AppInfo.isNurse {
+                Section { InviteFriendRow() }
+            }
+
             Section("About") {
                 NavigationLink("Our story") { FounderStoryView() }
                 NavigationLink("Sources") { SourcesView() }

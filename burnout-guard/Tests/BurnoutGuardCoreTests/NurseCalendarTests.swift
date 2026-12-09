@@ -198,7 +198,7 @@ final class NurseCalendarTests: XCTestCase {
         ]
         let ics = ShiftCalendarFile.ics(events, now: now)
         XCTAssertEqual(ics, [
-            "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Nurse Burnout Guard//My shifts//EN", "CALSCALE:GREGORIAN",
+            "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Shiftbloom//My shifts//EN", "CALSCALE:GREGORIAN",
             "METHOD:PUBLISH",
             "BEGIN:VEVENT", "UID:2026-12-08-shift@nurseburnoutguard", "DTSTAMP:20261207T120000Z",
             "DTSTART:20261208T190000", "DTEND:20261209T070000", "SUMMARY:Night shift",

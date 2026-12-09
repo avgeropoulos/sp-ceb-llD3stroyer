@@ -1,7 +1,7 @@
 import Observation
 import SwiftUI
 
-// Nurse Burnout Guard's five tabs (docs/NURSE-NAV.md §1). Each tab has one job and one
+// Shiftbloom's five tabs (docs/NURSE-NAV.md §1). Each tab has one job and one
 // colour; Settings opens from the gear in every tab's header. Burnout Guard keeps
 // MainTabView unchanged. Bodies are kept small so the type checker stays fast.
 

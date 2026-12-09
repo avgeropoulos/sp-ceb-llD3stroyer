@@ -1,6 +1,6 @@
 import SwiftUI
 
-// The shift sleep planner (docs/NURSE-HOOK.md part 3), Nurse Burnout Guard only.
+// The shift sleep planner (docs/NURSE-HOOK.md part 3), Shiftbloom only.
 // The times come from ShiftSleepPlanner in BurnoutGuardCore/ShiftSleepPlanner.swift.
 // General sleep tips from published research, not medical advice. Nothing is sent anywhere.
 // Bodies are kept small with typed helpers so the type checker stays fast.

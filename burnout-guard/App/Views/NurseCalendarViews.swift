@@ -2,7 +2,7 @@
 import SwiftUI
 import UIKit
 
-// Your calendar (docs/NURSE-CALENDAR.md parts 1 and 2), Nurse Burnout Guard only: the two rows
+// Your calendar (docs/NURSE-CALENDAR.md parts 1 and 2), Shiftbloom only: the two rows
 // under the My shifts strip. The import and the .ics file come from NurseCalendar and
 // ShiftCalendarFile in BurnoutGuardCore/NurseCalendar.swift; the calendar is read by CalendarReader.
 // The import is never automatic. Event titles are shown in the preview and never stored.

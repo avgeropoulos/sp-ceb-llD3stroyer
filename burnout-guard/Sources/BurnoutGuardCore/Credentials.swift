@@ -1,6 +1,6 @@
 import Foundation
 
-// Licence and certifications (docs/NURSE-TOOLS.md part 2), Nurse Burnout Guard only.
+// Licence and certifications (docs/NURSE-TOOLS.md part 2), Shiftbloom only.
 // `NurseTools.credentialStatus` must match `credentialCases` in
 // evidence/golden/nurse_tools_cases.json (tools/nurse_tools_engine.py `credential_status`).
 // No state rules are built in: requirements differ by state and licence.

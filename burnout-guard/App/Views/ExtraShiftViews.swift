@@ -1,6 +1,6 @@
 import SwiftUI
 
-// "Should I pick up this shift?" (docs/NURSE-TOOLS.md part 1), Nurse Burnout Guard only, for
+// "Should I pick up this shift?" (docs/NURSE-TOOLS.md part 1), Shiftbloom only, for
 // subscribers. Opened from the Hours and pay card and from the My shifts day sheet for a day with no
 // shift. The numbers come from NurseTools.extraShift, the sleep plan from the shift sleep planner and
 // the alerts from ShiftSchedule with the shift added. Your call: nothing is decided for the nurse.
