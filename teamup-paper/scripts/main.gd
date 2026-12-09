@@ -41,7 +41,8 @@ var garden_sel := 0
 var garden_msg := ""
 var garden_msg_t := 0.0
 var bunny: Bunny              # NIBBLES THE GOLDEN BUNNY at home (bunny.gd)
-var pet: HomePet               # PIP THE BABY DINO at home, once REX KRAG is beaten (pet.gd)
+var pet: HomePet               # the first PET at home (PIP, once REX KRAG is beaten; pet.gd)
+var pets: Array = []           # ... and all of them (PIP, POLLY, WISP)
 var sun_light: DirectionalLight3D   # (Smooth shortens its shadows on slow phones)
 var wheel: PrizeWheel          # the PRIZE WHEEL at home (wheel.gd)
 var home_cannon: CoursePlay    # the HOME CANNON: shoot yourself across your home (course.gd)
@@ -435,10 +436,15 @@ func enter_home() -> void:
 	treasure = Treasure.new()
 	level.add_child(treasure)
 	treasure.setup(self, level)
-	if HomePet.has(self):
-		pet = HomePet.new()
-		level.add_child(pet)
-		pet.setup(self, level)
+	pets.clear()
+	pet = null
+	for k in HomePet.owned(self):
+		var one := HomePet.new()
+		level.add_child(one)
+		one.setup(self, level, k, pets.size())
+		pets.append(one)
+	if not pets.is_empty():
+		pet = pets[0]
 	home_cannon = CoursePlay.new()
 	level.add_child(home_cannon)
 	home_cannon.setup_home(self, level, CoursePlay.home_spot(level), level.summit, CoursePlay.HOME_REACH)
@@ -874,8 +880,10 @@ func _step_home(dt: float) -> void:
 		bunny.step(dt)
 	if race and is_instance_valid(race) and not attacked:
 		race.step(dt)
-	if pet and is_instance_valid(pet) and not attacked:
-		pet.step(dt)
+	if not attacked:
+		for one in pets:
+			if is_instance_valid(one):
+				one.step(dt)
 	if home_cannon and is_instance_valid(home_cannon) and not attacked and not (race and race.racing()):
 		home_cannon.step(dt)
 	if treasure and is_instance_valid(treasure) and not attacked and not (race and race.racing()):

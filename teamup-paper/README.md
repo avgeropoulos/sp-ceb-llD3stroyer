@@ -1170,6 +1170,15 @@ is laid after `CANNON_LOAD` s. Art: `art/rexkrag_*.png`. Test: `tests/dino_check
 * The step is remembered (`smooth.json`). Changing **GFX** on the title screen sets it back to sharp.
 * Only on a real phone (`Smooth.enabled`). Test: `tests/smooth_check.gd`.
 
+## More PETS at home: POLLY and WISP (`scripts/pet.gd`)
+
+* `HomePet.KINDS`: **PIP** the baby dino (beat REX KRAG), **POLLY** the parrot (beat CAPTAIN KRAG: she flies
+  beside you and finds a GEM every 80 s) and **WISP** the little ghost (beat SPOOK KRAG: he floats after you and
+  finds 3 coins every 60 s). `HomePet.owned(g)` lists the ones this file has; `main.gd` keeps them in `pets`.
+* Each has its own `slot` in the line (it follows 1.3 blocks farther back per slot), its name over its head,
+  and gives a heart when you come close.
+* Test: `tests/pet_check.gd`.
+
 ## PIP THE BABY DINO (a pet at home, `scripts/pet.gd`)
 
 Beat REX KRAG once (`HomePet.has`: `cleared_w.dino`) and a baby dino lives at your home (`game.pet`, made in

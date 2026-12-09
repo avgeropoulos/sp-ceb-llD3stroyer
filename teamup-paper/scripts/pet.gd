@@ -1,8 +1,21 @@
 class_name HomePet
 extends Node3D
-## PIP THE BABY DINO: beat REX KRAG (World 20) and one of the baby dinos comes to live at
-## your home. He follows whoever you steer in little hops, sits and looks at you when you
-## stop, gives you a heart when you come close to pet him, and now and then digs up a coin.
+## PETS at home. Beat a boss and a little friend from its world comes to live with you:
+##
+##   PIP the baby dino    (REX KRAG, World 20)     hops after you, digs up a coin now and then
+##   POLLY the parrot     (CAPTAIN KRAG, World 19) flies beside you, finds a GEM now and then
+##   WISP the little ghost (SPOOK KRAG, World 21)  floats after you, finds 3 coins now and then
+##
+## They follow whoever you steer, sit (or hover) and look at you when you stop, and give you
+## a heart when you come close to pet them. Each keeps its own place in the line.
+
+const KINDS := {
+	"pip": {"name": "PIP", "world": "dino", "color": "c8ff9a", "fly": 0.0, "every": 45.0, "coins": 1, "found": "PIP found a coin!"},
+	"polly": {"name": "POLLY", "world": "pirate", "color": "ffd23a", "fly": 1.5, "every": 80.0, "gem": true, "found": "POLLY found a gem!"},
+	"wisp": {"name": "WISP", "world": "spooky", "color": "d8d0ff", "fly": 0.7, "every": 60.0, "coins": 3, "found": "WISP found 3 coins!"},
+}
+const ORDER := ["pip", "polly", "wisp"]
+const GEMS := ["emerald", "ruby", "amethyst"]
 
 const FOLLOW := 3.2            # he starts moving when you're farther than this
 const SPEED := 7.5
@@ -12,6 +25,9 @@ const PET_EVERY := 8.0
 const DIG_EVERY := 45.0
 
 var game
+var kind := "pip"
+var slot := 0                  # its place in the line (0 = closest to you)
+var rng := RandomNumberGenerator.new()
 var level: Level
 var pos := Vector3.ZERO
 var body: Node3D
@@ -22,25 +38,72 @@ var dig_t := DIG_EVERY
 var moving := false
 var pets := 0                  # (for the test)
 var coins_dug := 0
+var gems_found := 0
 
 
-## Does this file have him yet?
-static func has(g) -> bool:
-	return int(g.cleared_w.get("dino", 0)) > 0
+## Does this file have this pet yet? (PIP when no kind is given.)
+static func has(g, k := "pip") -> bool:
+	return int(g.cleared_w.get(KINDS[k].world, 0)) > 0
 
 
-func setup(g, lv: Level) -> void:
+## Every pet this file has, in line order.
+static func owned(g) -> Array:
+	var out := []
+	for k in ORDER:
+		if has(g, k):
+			out.append(k)
+	return out
+
+
+static func parrot() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	var R := Color("e8413b")
+	P.part(n, P.sph(0.22), Vector3(0, 0.3, 0), R, Vector3(1, 1.15, 1))
+	P.part(n, P.sph(0.17), Vector3(0, 0.6, 0.06), R)
+	P.part(n, P.cyl(0.0, 0.09, 0.2, 6), Vector3(0, 0.56, 0.26), Color("ffd23a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+	for s in [-1, 1]:
+		P.part(n, P.sph(0.04), Vector3(s * 0.1, 0.66, 0.18), Color("1e2a44"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.sph(0.2), Vector3(s * 0.24, 0.32, -0.04), Color("3f8fff"), Vector3(0.35, 0.9, 1.1), Vector3(0, 0, s * 0.5))
+	P.part(n, P.box(Vector3(0.14, 0.05, 0.4)), Vector3(0, 0.16, -0.3), Color("3fc06a"))
+	return n
+
+
+static func ghost() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	var W := Color("f4f2ff")
+	P.part(n, P.sph(0.32), Vector3(0, 0.45, 0), W, Vector3(1, 1.1, 1))
+	P.part(n, P.cyl(0.3, 0.22, 0.3, 10), Vector3(0, 0.2, 0), W)
+	for s in [-1, 1]:
+		P.part(n, P.sph(0.06), Vector3(s * 0.12, 0.52, 0.28), Color("1e2a44"), Vector3(1, 1.4, 0.6), Vector3.ZERO, false)
+		P.part(n, P.sph(0.09), Vector3(s * 0.32, 0.36, 0.08), W)
+	P.part(n, P.sph(0.05), Vector3(0, 0.38, 0.3), Color("ff8fc0"), Vector3(1.3, 0.8, 0.6), Vector3.ZERO, false)
+	return n
+
+
+func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 	game = g
 	level = lv
-	body = Toys.baby_dino()
+	kind = k
+	slot = at_slot
+	rng.randomize()
+	dig_t = float(KINDS[kind].every)
+	match kind:
+		"polly":
+			body = parrot()
+		"wisp":
+			body = ghost()
+		_:
+			body = Toys.baby_dino()
 	add_child(body)
 	tag = Label3D.new()
-	tag.text = "PIP"
+	tag.text = KINDS[kind].name
 	tag.font_size = 40
 	tag.outline_size = 12
 	tag.pixel_size = 0.007
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	tag.modulate = Color("c8ff9a")
+	tag.modulate = Color(KINDS[kind].color)
 	tag.outline_modulate = Color(0.1, 0.08, 0.2)
 	tag.position.y = 1.3
 	add_child(tag)
@@ -48,7 +111,9 @@ func setup(g, lv: Level) -> void:
 
 
 func _beside(p: Vector3) -> void:
-	for off: Vector3 in [Vector3(-1.5, 0, 1.0), Vector3(1.5, 0, 1.0), Vector3(0, 0, 2.0), Vector3(0, 0, -2.0), Vector3.ZERO]:
+	var offs := [Vector3(-1.5, 0, 1.0), Vector3(1.5, 0, 1.0), Vector3(0, 0, 2.0), Vector3(0, 0, -2.0), Vector3.ZERO]
+	for i in offs.size():
+		var off: Vector3 = offs[(i + slot) % offs.size()] if i < offs.size() - 1 else Vector3.ZERO
 		var q := p + off
 		var g := level.ground_below(q.x, q.z, p.y + 2.0)
 		if g > -50 and absf(g - p.y) < 3.0:
@@ -70,7 +135,7 @@ func step(dt: float) -> void:
 	if d > FAR or absf(to.y) > 9.0:
 		if l.on_floor:
 			_beside(l.position)
-	elif d > FOLLOW:
+	elif d > FOLLOW + slot * 1.3:
 		var stp := flat.normalized() * minf(SPEED, d * 2.2) * dt
 		var q := pos + stp
 		var g := level.ground_below(q.x, q.z, pos.y + 1.6)
@@ -80,21 +145,34 @@ func step(dt: float) -> void:
 	if d > 0.3:
 		rotation.y = lerp_angle(rotation.y, atan2(flat.x, flat.z), minf(1.0, dt * 8.0))
 	position = pos
-	body.position.y = absf(sin(t * 11.0)) * 0.22 if moving else 0.0
-	body.rotation.x = -0.12 if moving else sin(t * 2.0) * 0.05
+	var fly := float(KINDS[kind].fly)
+	if fly > 0:   # POLLY and WISP hover and bob
+		body.position.y = fly + sin(t * 3.0 + slot) * 0.15
+		body.rotation.x = -0.2 if moving else 0.0
+		body.rotation.z = sin(t * (14.0 if kind == "polly" else 2.0)) * (0.12 if kind == "polly" else 0.08)
+	else:
+		body.position.y = absf(sin(t * 11.0)) * 0.22 if moving else 0.0
+		body.rotation.x = -0.12 if moving else sin(t * 2.0) * 0.05
+	tag.position.y = 1.3 + fly
 	# come close: a heart
 	if d < PET and absf(to.y) < 1.5 and pet_cool <= 0 and game.home.mode == "":
 		pet_cool = PET_EVERY
 		pets += 1
-		game.fx.text(pos + Vector3(0, 1.6, 0), "PIP loves you!", Color("ff6fa8"), 48, 1.0)
+		game.fx.text(pos + Vector3(0, 1.6 + fly, 0), "%s loves you!" % KINDS[kind].name, Color("ff6fa8"), 48, 1.0)
 		game.sfx("heart", -10)
-	# now and then he digs up a coin for you
-	if not moving and d < 8.0:
+	# now and then it finds something for you
+	if not moving and d < 8.0 + slot * 1.3:
 		dig_t -= dt
 		if dig_t <= 0:
-			dig_t = DIG_EVERY
-			coins_dug += 1
-			game.coins += 1
-			game.fx.burst(pos + Vector3(0, 0.2, 0), Color("96663f"), 10, 3, 4)
-			game.fx.text(pos + Vector3(0, 1.6, 0), "PIP found a coin!", Color("ffd23a"), 44, 1.2)
+			var info: Dictionary = KINDS[kind]
+			dig_t = float(info.every)
+			if info.has("gem"):
+				var gem: String = GEMS[rng.randi_range(0, GEMS.size() - 1)]
+				game.ores[gem] = int(game.ores.get(gem, 0)) + 1
+				gems_found += 1
+			else:
+				coins_dug += int(info.coins)
+				game.coins += int(info.coins)
+			game.fx.burst(pos + Vector3(0, 0.2 + fly, 0), Color("96663f") if fly == 0.0 else Color(info.color), 10, 3, 4)
+			game.fx.text(pos + Vector3(0, 1.6 + fly, 0), info.found, Color("ffd23a"), 44, 1.2)
 			game.sfx("coin", -4)

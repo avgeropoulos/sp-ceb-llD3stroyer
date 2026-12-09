@@ -83,6 +83,37 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					p.step(1.0 / 60)
 				check(g.coins == c0 + 1 and p.coins_dug == 1, "now and then he digs up a coin")
+				# POLLY (PIRATE COVE) and WISP (SPOOKY HOLLOW) join too, each in its own place
+				check(HomePet.owned(g) == ["pip"], "only PIP so far")
+				g.cleared_w["pirate"] = 1
+				g.cleared_w["spooky"] = 1
+				check(HomePet.owned(g) == ["pip", "polly", "wisp"], "CAPTAIN KRAG and SPOOK KRAG bring POLLY and WISP (%s)" % str(HomePet.owned(g)))
+				var polly := HomePet.new()
+				g.level.add_child(polly)
+				polly.setup(g, g.level, "polly", 1)
+				var wisp := HomePet.new()
+				g.level.add_child(wisp)
+				wisp.setup(g, g.level, "wisp", 2)
+				check(polly.tag.text == "POLLY" and wisp.tag.text == "WISP", "they have their names over them")
+				check(polly.pos.distance_to(wisp.pos) > 0.8 and polly.pos.distance_to(p.pos) > 0.5, "they don't stand in each other")
+				L.position += Vector3(-9, 0, 0)
+				L.position.y = g.level.ground_below(L.position.x, L.position.z, L.position.y + 3.0)
+				for i in 300:
+					polly.step(1.0 / 60)
+					wisp.step(1.0 / 60)
+				var dp: float = Vector2(polly.pos.x - L.position.x, polly.pos.z - L.position.z).length()
+				var dw: float = Vector2(wisp.pos.x - L.position.x, wisp.pos.z - L.position.z).length()
+				check(dp <= HomePet.FOLLOW + 1.3 + 0.2 and dw <= HomePet.FOLLOW + 2.6 + 0.2 and dw > dp, "they follow in a line (%.1f, %.1f)" % [dp, dw])
+				check(polly.body.position.y > 1.0 and wisp.body.position.y > 0.4, "POLLY flies and WISP floats")
+				var gems0: int = int(g.ores.emerald) + int(g.ores.ruby) + int(g.ores.amethyst)
+				polly.dig_t = 0.05
+				wisp.dig_t = 0.05
+				c0 = g.coins
+				for i in 10:
+					polly.step(1.0 / 60)
+					wisp.step(1.0 / 60)
+				check(int(g.ores.emerald) + int(g.ores.ruby) + int(g.ores.amethyst) == gems0 + 1 and polly.gems_found == 1, "POLLY finds a gem now and then")
+				check(g.coins == c0 + 3, "WISP finds 3 coins now and then")
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")
