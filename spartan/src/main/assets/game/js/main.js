@@ -23,6 +23,7 @@ import { createMenus } from './ui/menus.js';
 import { createInput } from './ui/input.js';
 import { createTraining } from './ui/training.js';
 import { createUpdates } from './ui/updates.js';
+import { createPost, bloomWanted } from './gfx/post.js';
 
 const params = new URLSearchParams(location.search);
 const MANUAL = params.get('manual') === '1';
@@ -37,6 +38,7 @@ const DEFAULT_SETTINGS = {
   voice: true,
   blood: true,
   helmetView: true,
+  glow: true, // bloom on Medium and High quality (gfx/post.js)
   quality: 'auto',
   master: 0.9,
   music: 0.55,
@@ -132,6 +134,7 @@ async function boot() {
   camera.rotation.order = 'YXZ';
   camera.position.set(0, 1.66, 0);
   const vm = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(60, 16 / 9, 0.01, 10) };
+  let post = null; // gfx/post.js: the bloom composer, built on the first frame that wants it
 
   const actionQueue = [];
   const ctx = {
@@ -390,6 +393,7 @@ async function boot() {
     camera.updateProjectionMatrix();
     vm.camera.aspect = w / h;
     vm.camera.updateProjectionMatrix();
+    if (post) post.setSize(w, h, renderer.getPixelRatio());
   }
   window.addEventListener('resize', () => {
     applySize();
@@ -534,10 +538,28 @@ async function boot() {
 
   function render() {
     renderer.info.reset();
+    const fpMode = ctx.mode === 'battle' || ctx.mode === 'training' || ctx.mode === 'paused';
+    const drawVm = fpMode && !ctx.fx.cameraOverridden;
+    // Bloom (gfx/post.js) when the quality and the Glow setting want it; built on first use.
+    if (bloomWanted(quality, settings)) {
+      if (!post) {
+        try {
+          post = createPost(renderer, { scene, camera, vm, antialias: quality !== 'low' });
+          post.setSize(window.innerWidth, window.innerHeight, renderer.getPixelRatio());
+        } catch (err) {
+          hook.errors.push(`post: ${err && (err.stack || err)}`);
+          settings.glow = false;
+        }
+      }
+      if (post) {
+        post.render(drawVm);
+        return;
+      }
+    }
+    renderer.setRenderTarget(null);
     renderer.clear();
     renderer.render(scene, camera);
-    const fpMode = ctx.mode === 'battle' || ctx.mode === 'training' || ctx.mode === 'paused';
-    if (fpMode && !ctx.fx.cameraOverridden) {
+    if (drawVm) {
       renderer.clearDepth();
       renderer.render(vm.scene, vm.camera);
     }

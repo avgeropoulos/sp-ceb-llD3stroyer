@@ -624,6 +624,15 @@ export function createHud(ctx) {
     toast(`Rage grows: ${e.perk}`, 'is-coach', 5);
   });
 
+  // The final blow of a wave (fx.js): a gold flash from the edges of the view.
+  let finalT = 0;
+  ev.on('finalBlow', () => {
+    root.classList.remove('is-final');
+    void root.offsetWidth; // restart the animation
+    root.classList.add('is-final');
+    finalT = 1.4;
+  });
+
   // Lock-on (hilt): a new target scales the marker in (is-new, 150 ms).
   ev.on('lockOn', (e) => {
     if (!e || !e.target || e.target === e.prev) return;
@@ -1302,6 +1311,10 @@ export function createHud(ctx) {
     updateLock(p, dt);
     updateCoach(p);
     updateTimers(uiDt, gdt);
+    if (finalT > 0) {
+      finalT -= dt;
+      if (finalT <= 0) root.classList.remove('is-final');
+    }
     updateDebug(dt);
     // A foe close in the view (locked, or winding up on screen) lowers the column's floor.
     const guard = portrait && ((lock.shown && !lock.off) || chevOn);
@@ -1314,6 +1327,8 @@ export function createHud(ctx) {
 
   function reset() {
     hideBoons();
+    finalT = 0;
+    root.classList.remove('is-final');
     rageToasted = false;
     hideTransients();
     root.classList.remove('is-fallen');

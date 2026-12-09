@@ -23,6 +23,11 @@ export { TimeControl, SPEAR_CAM, HITSTOP_REARM, Shake, PARTICLE_CAP, DECAL_CAP }
 export const HITSTOP = Object.freeze({ hit: 0.05, kill: 0.085, crit: 0.085, block: 0.035, perfect: 0.11, hurt: 0.06 });
 
 /** Shake [radians, seconds], scaled by MOTION_SHAKE in motion mode. block and perfect are fx's own additions. */
+/** The final blow of a wave: time scale and real seconds of the slow motion. */
+export const FINAL_BLOW = Object.freeze({ scale: 0.22, seconds: 1.1 });
+/** Embers rising around a raging player: one spray every `every` s, `spread` m around the view. */
+export const EMBERS = Object.freeze({ every: 0.08, near: 1.2, far: 3.2, spread: 1.6 });
+
 export const SHAKE = Object.freeze({
   hit: Object.freeze([0.006, 0.12]),
   kill: Object.freeze([0.01, 0.2]),
@@ -733,6 +738,23 @@ export function createFx(ctx) {
     if (!spear) feel(e.guarded ? 'guarded' : 'fleshHit');
   }
 
+  // Spartan rage: embers drift up around the player while it burns (bright: the bloom catches them).
+  let emberT = 0;
+  const emberP = new THREE.Vector3();
+  const EMBER_UP = new THREE.Vector3(0, 1, 0);
+  function stepEmbers(gdt) {
+    const p = ctx.player;
+    if (!p || !p.raging || !(gdt > 0) || tc.camActive) return;
+    emberT -= gdt;
+    if (emberT > 0) return;
+    emberT = EMBERS.every;
+    const yaw = p.yaw || 0;
+    const d = EMBERS.near + Math.random() * (EMBERS.far - EMBERS.near);
+    const side = (Math.random() - 0.5) * 2 * EMBERS.spread;
+    emberP.set(p.pos.x - Math.sin(yaw) * d + Math.cos(yaw) * side, p.pos.y + 0.2 + Math.random() * 1.4, p.pos.z - Math.cos(yaw) * d - Math.sin(yaw) * side);
+    particles.sparks(emberP, EMBER_UP, 0.12);
+  }
+
   function onKill(e) {
     if (!e || !e.target || typeof e.target !== 'object') return;
     const tgt = e.target;
@@ -764,6 +786,14 @@ export function createFx(ctx) {
     if (cause !== 'bleed') {
       tc.hitStop(HITSTOP.kill);
       addShake('kill');
+    }
+    // The final blow: the player's kill of a wave's last foe plays in slow motion, with a jolt, a
+    // long buzz and the HUD's flash (finalBlow). The spear cam has its own slow motion.
+    if (!e.spear && cause !== 'bleed' && ctx.waves && ctx.waves.lastOfWave) {
+      tc.slowMo(FINAL_BLOW.scale, FINAL_BLOW.seconds, true);
+      addShake('rage');
+      feel('rage');
+      ctx.events.emit('finalBlow', { target: tgt });
     }
     if (!e.spear) feel('kill');
     // Hilt (§F.3): a brief slow-motion on a kill by the blade (the spear cam has its own, and a
@@ -1039,6 +1069,7 @@ export function createFx(ctx) {
     dt = dt > 0 ? dt : 0;
     gdt = gdt > 0 ? gdt : 0;
     gclock += gdt;
+    stepEmbers(gdt);
     if (tc.camActive) {
       const mode = ctx.mode;
       if (mode && mode !== 'battle' && mode !== 'training' && mode !== 'paused') {

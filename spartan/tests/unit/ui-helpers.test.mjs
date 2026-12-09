@@ -123,8 +123,8 @@ test('curtainOpacity: in, hold, out, then clear', () => {
 
 test('settings UI covers every §9 field', () => {
   const keys = FIELDS.map((f) => f.key).sort();
-  assert.deepEqual(keys, ['aimAssist', 'blood', 'control', 'grip', 'gyroLook', 'haptics', 'helmetView', 'leftHanded', 'lockAuto', 'master', 'motionFlipX', 'motionFlipY', 'music', 'quality', 'sensitivity', 'sensorDebug', 'sfx', 'voice'].sort());
-  assert.equal(keys.length, 18);
+  assert.deepEqual(keys, ['aimAssist', 'blood', 'control', 'glow', 'grip', 'gyroLook', 'haptics', 'helmetView', 'leftHanded', 'lockAuto', 'master', 'motionFlipX', 'motionFlipY', 'music', 'quality', 'sensitivity', 'sensorDebug', 'sfx', 'voice'].sort());
+  assert.equal(keys.length, 19);
   assert.equal(new Set(FIELDS.map((f) => f.key)).size, FIELDS.length, 'no duplicate keys');
   const q = FIELDS.find((f) => f.key === 'quality');
   assert.deepEqual(q.options.map((o) => o[0]), ['auto', 'low', 'medium', 'high']);

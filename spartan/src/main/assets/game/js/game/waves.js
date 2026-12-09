@@ -763,6 +763,10 @@ export function createWaves(ctx) {
     get day() {
       return day;
     },
+    /** True once the last foe of a (non-endless) wave has fallen and nothing more will come: the final blow. */
+    get lastOfWave() {
+      return running && state === 'fighting' && !endless && planIdx >= plan.length && !!ctx.ai && ctx.ai.enemiesAlive === 0;
+    },
     /** 0-based part of the current day (Day 1: 0 morning, 1 dusk); pass to start(day, entry). */
     get entryIndex() {
       return Math.max(0, entryIdx - firstEntryOfDay(day));

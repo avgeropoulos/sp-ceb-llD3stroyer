@@ -105,3 +105,40 @@ test('a respite waits for the pick, short of the next wave setting out; after 45
   assert.deepEqual(picks, [0]);
   assert.ok(Math.abs(t.gnow - r2 - 45) < 0.2, `chosen at ${(t.gnow - r2).toFixed(2)} s`);
 });
+
+test('waves.lastOfWave: true only once a wave\'s last foe has fallen and no more will come', () => {
+  const events = new EventBus();
+  const t = { gnow: 0 };
+  const actors = [];
+  const log = [];
+  const player = { maxHp: 100, hp: 100, kills: 0, score: 0, spares: 3, hasSpearInHand: true,
+    get spearsLeft() { return this.spares + 1; }, heal() {}, refillSpears() {}, dropSpears() {} };
+  let id = 0;
+  const ai = {
+    spawnEnemy(kind, x, z) { const a = { id: id++, kind, team: 'persian', role: 'melee', alive: true, state: 'advance', pos: { x, y: 0, z }, born: t.gnow }; actors.push(a); return a; },
+    spawnHelot() {}, ensureAllies() {}, killAlly() {}, retreatArchers() {}, clear() {}, clearCorpses() {},
+    get enemiesAlive() { return actors.filter((a) => a.alive && a.role === 'melee').length; },
+    get archersAlive() { return 0; },
+  };
+  const ctx = { events, rng: createRng(5), time: t, actors, player, ai, settings: { control: 'touch' }, combat: { volley() {} },
+    world: { setTimeOfDay() {} }, audio: { setMusic() {} }, hud: { banner() {} } };
+  events.on('waveCleared', () => log.push(t.gnow));
+  const waves = createWaves(ctx);
+  waves.start(1);
+  let trueWhileAlive = 0;
+  let trueAtLast = 0;
+  for (let i = 0; i < 40000 && log.length === 0; i++) {
+    t.gnow += 0.05;
+    // Each man dies 1 s after he spawns, as combat's kill would land mid-frame: lastOfWave is read then.
+    for (const a of actors) if (a.alive && t.gnow - a.born > 1) {
+      a.alive = false;
+      if (waves.lastOfWave) trueAtLast++;
+    }
+    if (waves.lastOfWave && ai.enemiesAlive > 0) trueWhileAlive++;
+    waves.update(0.05);
+  }
+  assert.equal(log.length, 1, 'the wave was cleared');
+  assert.equal(trueWhileAlive, 0, 'never while a foe still stands');
+  assert.ok(trueAtLast >= 1, 'true at the last kill');
+  assert.equal(waves.lastOfWave, false, 'false again once the respite begins');
+});

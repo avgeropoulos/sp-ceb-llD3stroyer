@@ -40,7 +40,11 @@ const PURE = new Set([
   'audio/voicelines.js', 'audio/voicebank.js',
 ]);
 
-const ADDONS = new Set(['three/addons/Sky.js', 'three/addons/BufferGeometryUtils.js']);
+const ADDONS = new Set(['three/addons/Sky.js', 'three/addons/BufferGeometryUtils.js',
+  // gfx/post.js (bloom), with the shaders and passes they import
+  'three/addons/postprocessing/EffectComposer.js', 'three/addons/postprocessing/RenderPass.js',
+  'three/addons/postprocessing/UnrealBloomPass.js', 'three/addons/postprocessing/OutputPass.js',
+  'three/addons/postprocessing/Pass.js']);
 
 /** Exports each module must provide (DESIGN.md §4, §5, §7, §8, §11). */
 const CONTRACT = {
@@ -109,6 +113,8 @@ test('three and the two addons resolve to the vendored files', async () => {
   assert.equal(typeof THREE.REVISION, 'string');
   assert.equal(typeof (await import('three/addons/Sky.js')).Sky, 'function');
   assert.equal(typeof (await import('three/addons/BufferGeometryUtils.js')).mergeGeometries, 'function');
+  assert.equal(typeof (await import('three/addons/postprocessing/UnrealBloomPass.js')).UnrealBloomPass, 'function');
+  assert.equal(typeof (await import('three/addons/postprocessing/EffectComposer.js')).EffectComposer, 'function');
 });
 
 test('there are game modules to check', () => {

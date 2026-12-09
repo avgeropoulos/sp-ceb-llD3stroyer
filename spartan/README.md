@@ -183,6 +183,14 @@ a foe and turns with him, and your strikes and spears go at him.
   from either side. Killing the archers with thrown spears ends the volleys.
 * **The Saka captain's axe** breaks a normal block. Only a perfect block stops it cleanly.
 
+## Spectacle
+
+* **The final blow.** The blow that fells the last man of a wave plays in slow motion, with a jolt,
+  a gold flash from the edges of the view, a deep sting and a drum roll.
+* **Glow.** On Medium and High quality, bright light blooms softly: the sun on bronze, the steam of
+  the hot springs, sparks, and a raging blade. Settings → Display → Glow turns it off.
+* **Embers** drift up around you while your rage burns.
+
 ## The campaign
 
 | Day | What happens |
@@ -199,8 +207,8 @@ score and the day you reached.
 
 ## How it's built
 
-The game itself is plain JavaScript on [three.js](https://threejs.org) (r186, vendored), with no
-build step. The Android app is a small Kotlin host around a full-screen WebView:
+The game itself is plain JavaScript on [three.js](https://threejs.org) (r186, vendored, with its
+post-processing add-ons for the bloom), with no build step: not a game engine such as Godot or Unity. The Android app is a small Kotlin host around a full-screen WebView:
 
 * `src/main/assets/game/`: the game. It runs in any modern browser too.
   * `js/main.js`: boot, game loop and mode state machine.

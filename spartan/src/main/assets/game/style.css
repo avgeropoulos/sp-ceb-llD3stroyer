@@ -859,6 +859,18 @@ html, body {
 }
 .hud-boons.is-shown { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity 0.3s ease, transform 0.3s ease; }
 #hud.has-boons ~ #controls .ctl-rage { visibility: hidden; }
+/* The final blow of a wave: a gold flash from the edges, fading under the slow motion. */
+#hud::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(255, 214, 140, 0.55) 100%);
+}
+#hud.is-final::after { animation: hud-final 1.3s ease-out; }
+@keyframes hud-final { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #hud.is-final::after { animation-duration: 0.4s; } }
 .mn-gifts { display: none; margin: 2px 0 12px; text-align: left; }
 .mn-gifts.is-shown { display: block; }
 .mn-gifts ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; max-height: 30vh; overflow-y: auto; }

@@ -1711,6 +1711,11 @@ export function createAudio(ctx) {
       playSfx('comboSting', { volume: 0.9, rate: COMBO_RATE[c.id] || 1, prio: 5, exact: true });
     },
     // Spartan rage (game/rage.js): a low sting when the meter fills, the war cry and drums when it is unleashed.
+    // The final blow of a wave (fx.js): a deep sting and a drum roll under the slow motion.
+    finalBlow() {
+      playSfx('comboSting', { volume: 1, rate: 0.6, prio: 6, exact: true });
+      drumPattern(4, 0.22, 0.05, 1);
+    },
     rageReady() {
       playSfx('comboSting', { volume: 0.75, rate: 0.72, prio: 4, exact: true });
     },

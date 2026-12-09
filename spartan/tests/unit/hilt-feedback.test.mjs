@@ -578,3 +578,27 @@ test('audio, window grip and touch: no lock tick and no armed cue', async () => 
     r.audio.dispose();
   }
 });
+
+// ---- the final blow of a wave (any grip) ----------------------------------------------------
+
+test('the final blow: the kill of a wave\'s last foe plays in slow motion and emits finalBlow; any other kill does not', async () => {
+  const { FINAL_BLOW } = await import('../../src/main/assets/game/js/gfx/fx.js');
+  const r = rig({ grip: 'window' });
+  const blows = [];
+  r.ev.on('finalBlow', (e) => blows.push(e));
+  r.ctx.waves = { lastOfWave: false };
+  r.kill(r.foe(0, 2));
+  r.wait(0.3);
+  assert.equal(blows.length, 0, 'not the last foe');
+  r.wait(3);
+  r.ctx.waves.lastOfWave = true;
+  r.kill(r.foe(0, 2), {}, { spear: true });
+  assert.equal(blows.length, 0, 'a spear kill has the spear cam instead');
+  r.wait(3);
+  r.kill(r.foe(0, 2));
+  assert.equal(blows.length, 1, 'the final blow');
+  r.wait(0.25);
+  assert.ok(r.t.scale <= FINAL_BLOW.scale + 1e-6, `slow motion (${r.t.scale})`);
+  r.wait(FINAL_BLOW.seconds + 1);
+  assert.ok(r.t.scale > 0.99, `back to full speed (${r.t.scale})`);
+});

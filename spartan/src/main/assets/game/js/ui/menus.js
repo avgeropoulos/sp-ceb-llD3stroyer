@@ -67,6 +67,7 @@ export const FIELDS = [
   { tab: 'sound', key: 'sfx', type: 'range', label: 'Effects', min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
   { tab: 'sound', key: 'voice', type: 'toggle', label: 'Voices', hint: 'Spoken lines (subtitles always show)' },
   { tab: 'display', key: 'quality', type: 'seg', label: 'Quality', hint: 'Applies after restart', options: [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Med'], ['high', 'High']] },
+  { tab: 'display', key: 'glow', type: 'toggle', label: 'Glow', hint: 'Medium and High quality: bright light glows' },
   { tab: 'display', key: 'blood', type: 'toggle', label: 'Blood', hint: 'Blood and wounds' },
   { tab: 'display', key: 'helmetView', type: 'toggle', label: 'Helmet view', hint: 'See through the Corinthian eye-slits' },
   { tab: 'display', key: 'sensorDebug', type: 'toggle', label: 'Sensor meter', hint: 'Show live motion readings' },
