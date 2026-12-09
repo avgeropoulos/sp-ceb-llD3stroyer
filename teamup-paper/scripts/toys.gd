@@ -1192,7 +1192,7 @@ static func prop(kind: String, size: float) -> Node3D:
 			mi.visibility_range_end_margin = 4.0
 	for mi in _all_meshes(r):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if kind.begins_with("tree") or kind.begins_with("pine") or kind.begins_with("cactus") or kind in ["flag", "sign", "snowman", "palm", "rocket"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if kind in ["tree_a", "tree_b", "tree_c"] and lod_on:
+	if kind in ["tree_a", "tree_b", "tree_c", "palm"] and lod_on:
 		# far-away trees: a simple shape with no outline (a home has 200 trees: that was most of what a phone drew)
 		for mi in _all_meshes(r):
 			mi.visibility_range_end = TREE_FAR
@@ -1226,8 +1226,14 @@ static func _lo_sph(r: float) -> Mesh:
 static func _tree_far(kind: String, size: float) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Far"
-	var g: Color = {"tree_a": Color("4fb35a"), "tree_b": Color("3b9d52"), "tree_c": Color("7fbf3f")}[kind]
 	var k := size / 4.0
+	if kind == "palm":   # a bent trunk and three flat crossed leaves
+		part(n, cyl(0.13 * k, 0.16 * k, 3.0 * k, 5), Vector3(0.13 * k, 1.5 * k, 0), Color("a8743f"), Vector3.ONE, Vector3(0, 0, -0.1), false)
+		for i in 3:
+			part(n, _lo_sph(1.0 * k), Vector3(0.3 * k, 2.92 * k, 0), Color("3fae4a"), Vector3(1.45, 0.14, 0.42), Vector3(0, i * TAU / 6.0, 0), false)
+		bake(n, "far|%s|%.2f" % [kind, size])
+		return n
+	var g: Color = {"tree_a": Color("4fb35a"), "tree_b": Color("3b9d52"), "tree_c": Color("7fbf3f")}[kind]
 	part(n, cyl(0.13 * k, 0.2 * k, 2.0 * k, 5), Vector3(0, 1.0 * k, 0), Color("8a5a35"), Vector3.ONE, Vector3.ZERO, false)
 	part(n, _lo_sph(0.95 * k), Vector3(0, 2.55 * k, 0), g, Vector3.ONE, Vector3.ZERO, false)
 	part(n, _lo_sph(0.7 * k), Vector3(-0.65 * k, 2.15 * k, 0.2 * k), g, Vector3.ONE, Vector3.ZERO, false)

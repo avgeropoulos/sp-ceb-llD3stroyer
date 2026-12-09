@@ -1187,6 +1187,12 @@ PUMPKIN LAMP (glows), GRAVESTONE, SPOOKY TREE, DISCO BALL, BIG SPEAKER (paintabl
 and LITTLE VOLCANO: models at the end of `Decor._furniture`, icons `art/decor_*.png`. With 62 things the DECOR
 palette uses 5 rows (`Hud._pal_rect`).
 
+## Far-away palm trees are simple shapes
+
+Palms now have the same far look as the other trees (`Toys._tree_far`: a trunk and three flat leaves past
+`TREE_FAR` blocks). DINO VALLEY went from 633k to 527k triangles a frame; the beach, jungle and pirate worlds
+are lighter too.
+
 ## More PETS at home: POLLY and WISP (`scripts/pet.gd`)
 
 * `HomePet.KINDS`: **PIP** the baby dino (beat REX KRAG), **POLLY** the parrot (beat CAPTAIN KRAG: she flies
