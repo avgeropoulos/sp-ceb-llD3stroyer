@@ -1457,6 +1457,11 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 splash park decorations (110 in all)
+
+SUN UMBRELLA, RUBBER RING, PADDLING POOL and ICE CREAM CART (all four paintable), BEACH BALL (BOING!) and LITTLE
+GEYSER (SPLASH!; both are `HomeToys`) (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
 ## 6 festival decorations (104 in all)
 
 PAPER LANTERN (glows), FESTIVAL GATE, BIG ROCKET and FESTIVAL STALL (all four paintable), FIRECRACKER BOX and BIG

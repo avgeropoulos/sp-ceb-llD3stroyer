@@ -125,6 +125,13 @@ const ITEMS := [
 	{"id": "cracker_box", "name": "FIRECRACKER BOX", "coins": 14, "h": 1.1},
 	{"id": "fest_stall", "name": "FESTIVAL STALL", "coins": 20, "paint": true, "h": 1.7},
 	{"id": "big_drum", "name": "BIG DRUM", "coins": 18, "h": 1.5},
+	# splash park things
+	{"id": "sun_umbrella", "name": "SUN UMBRELLA", "coins": 16, "paint": true, "h": 2.0},
+	{"id": "rubber_ring", "name": "RUBBER RING", "coins": 12, "paint": true, "h": 1.2},
+	{"id": "beach_ball", "name": "BEACH BALL", "coins": 10, "h": 0.9},
+	{"id": "toy_geyser", "name": "LITTLE GEYSER", "coins": 20, "h": 1.9},
+	{"id": "kiddie_pool", "name": "PADDLING POOL", "coins": 18, "paint": true, "h": 0.6},
+	{"id": "ice_cart", "name": "ICE CREAM CART", "coins": 22, "paint": true, "h": 1.8},
 ]
 
 
@@ -1113,3 +1120,57 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(dr, Toys.cyl(0.43, 0.43, 0.05, 16), Vector3(0, 0, sz * 0.24), GOLD_C, Vector3.ONE, Vector3(PI / 2, 0, 0))
 			for sx in [-1.0, 1.0]:
 				P.call(r, Toys.cyl(0.025, 0.025, 0.4, 5), Vector3(sx * 0.14, 1.42, 0.34), WOOD, Vector3.ONE, Vector3(0.9, 0, sx * 0.3))
+		"sun_umbrella":   # a striped sun umbrella over a little round table
+			P.call(r, Toys.cyl(0.26, 0.3, 0.08, 12), Vector3(0, 0.04, 0), METAL)
+			P.call(r, Toys.cyl(0.035, 0.035, 1.75, 6), Vector3(0, 0.9, 0), Color("fdfdff"))
+			P.call(r, Toys.cyl(0.42, 0.42, 0.05, 14), Vector3(0, 0.62, 0), WOOD)
+			paint(r, Toys.cyl(0.0, 0.85, 0.4, 12), Vector3(0, 1.72, 0), Color("e8413b"))
+			for k in 6:
+				var a := k * TAU / 6.0 + TAU / 24.0
+				P.call(r, Toys.box(Vector3(0.2, 0.03, 0.42)), Vector3(sin(a) * 0.44, 1.735, cos(a) * 0.44), Color("fdfdff"), Vector3.ONE, Vector3(0.44, a, 0), false)
+			P.call(r, Toys.sph(0.06), Vector3(0, 1.95, 0), GOLD_C)
+		"rubber_ring":   # a big rubber swim ring standing up, with white stripes
+			P.call(r, Toys.cyl(0.3, 0.34, 0.06, 12), Vector3(0, 0.03, 0), WOOD)
+			for k in 16:
+				var a := k * TAU / 16.0
+				var at := Vector3(sin(a) * 0.4, 0.62 + cos(a) * 0.4, 0)
+				if k % 4 == 0:
+					P.call(r, Toys.sph(0.165), at, Color("fdfdff"), Vector3(1, 1, 1.02), Vector3.ZERO, k == 0)
+				else:
+					paint(r, Toys.sph(0.16), at, Color("ff8a2a"))
+		"beach_ball":   # a beach ball in six colours
+			var bb := Toys.piv(r, Vector3(0, 0.42, 0))
+			P.call(bb, Toys.sph(0.4), Vector3.ZERO, Color("fdfdff"))
+			for k in 6:
+				var a := k * TAU / 6.0
+				P.call(bb, Toys.sph(0.2), Vector3(sin(a) * 0.215, 0, cos(a) * 0.215), [Color("e8413b"), Color("ffd23a"), Color("3f8fff"), Color("4cd06a"), Color("ff8a2a"), Color("c77dff")][k], Vector3(1, 1.75, 1), Vector3.ZERO, false)
+			P.call(bb, Toys.cyl(0.08, 0.08, 0.81, 8), Vector3.ZERO, Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)
+		"toy_geyser":   # a ring of stones with a column of water shooting up
+			for k in 8:
+				var a := k * TAU / 8.0
+				P.call(r, Toys.sph(0.16), Vector3(sin(a) * 0.42, 0.1, cos(a) * 0.42), Color("9aa3ad") if k % 2 == 0 else Color("7d8791"), Vector3(1.1, 0.8, 1.1))
+			P.call(r, Toys.cyl(0.36, 0.36, 0.06, 12), Vector3(0, 0.05, 0), Color("3f8fff"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.13, 0.2, 1.5, 10), Vector3(0, 0.8, 0), Color("7fd4ff"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.26), Vector3(0, 1.6, 0), Color("fdfdff"), Vector3(1, 0.8, 1), Vector3.ZERO, false)
+			for k in 5:
+				var a := k * TAU / 5.0
+				P.call(r, Toys.sph(0.09), Vector3(sin(a) * 0.3, 1.42 - (k % 2) * 0.3, cos(a) * 0.3), Color("cfefff"), Vector3.ONE, Vector3.ZERO, false)
+		"kiddie_pool":   # a round blow-up paddling pool with a rubber duck in it
+			paint(r, Toys.cyl(0.8, 0.8, 0.34, 18), Vector3(0, 0.17, 0), Color("3f8fff"))
+			P.call(r, Toys.cyl(0.82, 0.82, 0.08, 18), Vector3(0, 0.3, 0), Color("fdfdff"))
+			P.call(r, Toys.cyl(0.68, 0.68, 0.03, 18), Vector3(0, 0.345, 0), Color("7fd4ff"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.13), Vector3(0.2, 0.42, 0.1), Color("ffd23a"), Vector3(1.2, 0.85, 1))
+			P.call(r, Toys.sph(0.09), Vector3(0.3, 0.55, 0.1), Color("ffd23a"))
+			P.call(r, Toys.box(Vector3(0.1, 0.03, 0.07)), Vector3(0.4, 0.54, 0.1), Color("ff8a2a"), Vector3.ONE, Vector3.ZERO, false)
+		"ice_cart":   # an ice cream cart: a box on two wheels, a striped roof and a giant cone on top
+			paint(r, Toys.box(Vector3(1.1, 0.6, 0.6)), Vector3(0, 0.6, 0), Color("ff8fc0"))
+			P.call(r, Toys.box(Vector3(1.16, 0.06, 0.66)), Vector3(0, 0.92, 0), Color("fdfdff"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.24, 0.24, 0.08, 14), Vector3(sx * 0.36, 0.24, 0.34), DWOOD, Vector3.ONE, Vector3(PI / 2, 0, 0))
+				P.call(r, Toys.cyl(0.03, 0.03, 0.8, 6), Vector3(sx * 0.5, 1.3, -0.24), METAL)
+			P.call(r, Toys.box(Vector3(0.5, 0.05, 0.05)), Vector3(-0.78, 0.8, 0), METAL)
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.3, 0.06, 0.72)), Vector3(-0.45 + k * 0.3, 1.7, 0), Color("fdfdff") if k % 2 == 0 else Color("7fd4ff"))
+			P.call(r, Toys.cyl(0.14, 0.0, 0.34, 10), Vector3(0.25, 1.12, 0.05), Color("e2b06a"))
+			P.call(r, Toys.sph(0.16), Vector3(0.25, 1.36, 0.05), Color("fff2c8"))
+			P.call(r, Toys.sph(0.05), Vector3(0.25, 1.52, 0.05), Color("e8413b"))

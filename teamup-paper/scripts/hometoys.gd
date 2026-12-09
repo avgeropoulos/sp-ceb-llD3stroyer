@@ -7,7 +7,8 @@ extends Node
 ##   GOLDEN BELL      DONG!        BIG DRUM       BOOM!
 ##   ALARM CLOCK      RIIING!      CUCKOO CLOCK   CUCKOO!
 ##   STOP CLOCK       TICK TOCK!   TOY ROBOT      BEEP BOOP!
-##   BUZZY BEE        BZZZ!
+##   BUZZY BEE        BZZZ!        LITTLE GEYSER  SPLASH!
+##   BEACH BALL       BOING!
 ##
 ## Each one wobbles and says its sound. It's ready again once you've stepped away from it.
 
@@ -21,6 +22,8 @@ const TOYS := {
 	"toy_stopwatch": {"say": "TICK TOCK!", "color": "9fe8ff", "sfx": "mine"},
 	"toy_robot": {"say": "BEEP BOOP!", "color": "7fd4ff", "sfx": "zap"},
 	"toy_bee": {"say": "BZZZ!", "color": "ffd23e", "sfx": "coin"},
+	"toy_geyser": {"say": "SPLASH!", "color": "7fd4ff", "sfx": "swap"},
+	"beach_ball": {"say": "BOING!", "color": "ffd23a", "sfx": "jump2"},
 }
 const NEAR := 1.15             # walk this close to set it off
 const AWAY := 1.9              # ... and this far away before it works again
