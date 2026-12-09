@@ -320,7 +320,7 @@ func on_action(h: Hero) -> bool:
 	if power not in ["fire", "ice", "bomb"] or h.action_t > 0:
 		return false
 	if power == "bomb":   # BOOM FLOWER: lob a bomb in an arc (two out at most); it blows up where it lands
-		if bombs_out() >= MAX_BOMBS:
+		if bombs_out() >= MAX_BOMBS + Workshop.more_bombs(game):
 			return true
 		h.action_t = 0.3
 		var bf := Vector3(h.facing.x, 0, h.facing.z)

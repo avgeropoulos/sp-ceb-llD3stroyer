@@ -96,6 +96,7 @@ func setup(g, lv: Level) -> void:
 	dock_at = Fishing.place(level)
 	garden_at = Garden.place(level)
 	bossgate_at = BossGate.place(level)
+	trophies_at = Trophies.place(level)
 
 
 # ------------------------------------------------------------------ the ARCADE (mini games)
@@ -188,6 +189,9 @@ func at_workshop(p: Vector3) -> bool:
 		workshop_armed = false
 		return true
 	return false
+
+
+var trophies_at := Vector3.ZERO   # the TROPHY PLAZA's arch (trophies.gd)
 
 
 # ------------------------------------------------------------------ the BOSS ARENA (bossgate.gd)

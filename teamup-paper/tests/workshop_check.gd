@@ -60,7 +60,12 @@ func _process(_dt: float) -> bool:
 				check(Workshop.level(g, "pick") == 0, "still level 0")
 				# every piece, every level
 				for k in g.ores:
-					g.ores[k] = 100
+					g.ores[k] = 300
+				var sp0: float = g._power_speed()
+				check(Workshop.super_mult(g) == 1.0 and Workshop.more_bombs(g) == 0, "no battery or bomb bag yet")
+				g.robot_t = 0.0
+				Workshop.robot_tick(g, 500.0)
+				check(g.robot_t == 0.0 and Workshop.robot_collect(g).is_empty(), "no MINING ROBOT: nothing is dug")
 				check(g.max_hearts() == 5 and Workshop.pick_power(g) == 1 and Workshop.extra_coins(g) == 0, "plain to start with")
 				var j0: float = Workshop.jump_mult(g)
 				var r0: float = Workshop.coin_reach(g)
@@ -78,6 +83,30 @@ func _process(_dt: float) -> bool:
 				check(Workshop.jump_mult(g) > j0 and Workshop.coin_reach(g) > r0 and Workshop.safe_time(g) > s0, "boots, magnet and armor do something")
 				check(Workshop.extra_coins(g) == 2, "lucky charm: 2 extra coins")
 				check(Workshop.title(g, "pick") == "DIAMOND PICKAXE", "the pickaxe has names")
+				check(g._power_speed() > sp0 * 1.1, "running shoes: faster (%.2f)" % g._power_speed())
+				check(Workshop.super_mult(g) > 1.5 and Workshop.more_bombs(g) == 2, "battery and bomb bag do something")
+				# the MINING ROBOT: an ore every ROBOT_SECS in the worlds, handed over at home
+				Workshop.robot_tick(g, Workshop.ROBOT_SECS * 6 + 1.0)
+				var ores0: Dictionary = g.ores.duplicate()
+				var dug: Dictionary = Workshop.robot_collect(g)
+				var n_dug := 0
+				for k in dug:
+					n_dug += int(dug[k])
+					check(g.ores[k] == ores0[k] + int(dug[k]), "the robot's %s goes in your bag" % k)
+				check(n_dug == 6 and dug.has("diamond") and dug.has("ruby"), "6 ores, gems too at level 3 (%s)" % str(dug))
+				check(g.robot_t < Workshop.ROBOT_SECS and Workshop.robot_collect(g).is_empty(), "and only once")
+				Workshop.robot_tick(g, 1.0e6)
+				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
+				g.robot_t = 0.0
+				# MORE: the second page of cards
+				check(Workshop.pages() == 2 and Workshop.page(g) == 0, "two pages of gear")
+				var me := InputEventScreenTouch.new()
+				me.pressed = true
+				me.position = Workshop.more_rect(g.hud).get_center()
+				g.hud._input(me)
+				check(Workshop.page(g) == 1 and g.state == "workshop", "MORE shows the next page")
+				g.hud._input(me)
+				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
 				step = 2
 		2:

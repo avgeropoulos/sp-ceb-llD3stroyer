@@ -966,3 +966,23 @@ volcano...) have a big green **SURF SHELL** by the start. Jump on it to surf lik
 and leaves it there. Getting hit pops the shell instead of costing a heart; a new one comes back at its spot
 after 4 s. Code: `Extras._make_shell` / `surf_on` / `surf_off` / `on_touch` / `_shell_step`, one line each in
 `main.gd` `_update_foes` and `_ground_effects`. Art: `gen_art.py` `surf_shell()`. Test: `extras_check.gd -- toy frost`.
+
+### The TROPHY PLAZA at home (`scripts/trophies.gd`)
+
+North of the BOSS ARENA (`Level.TROPHY_SPOT`, under a gold arch) stands a pedestal for every boss in the game
+(17). Beat a boss in its world and its **statue** stands there for good, with its name; win its rematch in the
+BOSS ARENA and the pedestal turns to **gold**. Bosses you haven't beaten show a "?". The sign counts
+"n / 17 bosses beaten". The floor and arch are built with the home (`Trophies.place`); the statues are made
+when a file is loaded (`Trophies.refresh`, from `_apply_save`: the home is built before the save is read).
+Test: `tests/trophy_check.gd`.
+
+### More gear in the WORKSHOP
+
+12 things to make now, on two pages (the **MORE** button, top right; `Workshop.PAGE`):
+
+| Gear | What it does |
+|---|---|
+| MINING ROBOT (3 levels) | digs while you're out in the worlds: one ore every 25 s of play, up to 12 a level, handed over when you come home ("MINING ROBOT! It dug for you: +3 IRON +2 GOLD"). Level 2 finds gold, level 3 diamonds, emeralds and rubies (`robot_t` in the save) |
+| RUNNING SHOES (2) | 6% faster a level |
+| SUPER BATTERY (2) | SUPER fills up 40% faster a level |
+| BOMB BAG (2) | BOOM FLOWER: one more bomb out at once a level |

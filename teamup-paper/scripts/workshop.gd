@@ -32,8 +32,17 @@ const ITEMS := [
 		"levels": [{"iron": 6, "emerald": 2}, {"gold": 6, "ruby": 4}]},
 	{"id": "can", "name": "WATERING CAN", "what": "Seeds water themselves", "color": "3fb0a0",
 		"levels": [{"stone": 15, "iron": 8, "emerald": 2}]},
+	{"id": "robot", "name": "MINING ROBOT", "what": "Digs ore while you're away", "color": "c9772e",
+		"levels": [{"stone": 20, "iron": 12}, {"iron": 15, "gold": 10}, {"gold": 12, "diamond": 6, "ruby": 4}]},
+	{"id": "shoes", "name": "RUNNING SHOES", "what": "Run faster", "color": "ff7a3c",
+		"levels": [{"stone": 10, "gold": 5}, {"gold": 8, "diamond": 4, "emerald": 4}]},
+	{"id": "battery", "name": "SUPER BATTERY", "what": "SUPER fills up faster", "color": "f0c020",
+		"levels": [{"iron": 8, "gold": 6}, {"diamond": 5, "emerald": 5, "ruby": 5}]},
+	{"id": "bag", "name": "BOMB BAG", "what": "BOOM FLOWER: more bombs", "color": "3a4a8a",
+		"levels": [{"iron": 12, "ruby": 3}, {"gold": 10, "diamond": 4, "ruby": 6}]},
 ]
 const COLS := 4
+const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
 
 
 static func find(id: String) -> Dictionary:
@@ -113,6 +122,54 @@ static func extra_coins(game) -> int:
 	return level(game, "charm")
 
 
+static func speed_mult(game) -> float:
+	return 1.0 + 0.06 * level(game, "shoes")
+
+
+static func super_mult(game) -> float:
+	return 1.0 + 0.4 * level(game, "battery")
+
+
+static func more_bombs(game) -> int:
+	return level(game, "bag")
+
+
+# ------------------------------------------------------------------ the MINING ROBOT
+## It digs while you're out in the worlds: one ore for every ROBOT_SECS you play there, up to
+## ROBOT_MAX a level. You get them when you come home.
+const ROBOT_SECS := 25.0
+const ROBOT_MAX := 12
+const ROBOT_DIGS := [[], ["stone", "iron"], ["stone", "iron", "gold", "iron"], ["iron", "gold", "diamond", "gold", "emerald", "ruby"]]
+
+
+static func robot_tick(game, dt: float) -> void:
+	var lv := level(game, "robot")
+	if lv > 0:
+		game.robot_t = minf(game.robot_t + dt, ROBOT_SECS * ROBOT_MAX * lv)
+
+
+## Home again: hands over what it dug ({} when there's nothing).
+static func robot_collect(game) -> Dictionary:
+	var lv := level(game, "robot")
+	var n := int(game.robot_t / ROBOT_SECS)
+	if lv <= 0 or n <= 0:
+		return {}
+	game.robot_t -= n * ROBOT_SECS
+	var digs: Array = ROBOT_DIGS[lv]
+	var got := {}
+	for i in n:
+		var k: String = digs[i % digs.size()]
+		got[k] = int(got.get(k, 0)) + 1
+		game.ores[k] = int(game.ores.get(k, 0)) + 1
+	var parts := []
+	for k in Hud.ORES:
+		if got.has(k):
+			parts.append("+%d %s" % [got[k], k.to_upper()])
+	game.hud.say("MINING ROBOT!", "It dug for you: " + "  ".join(parts), 3.2)
+	game.sfx("item")
+	return got
+
+
 # ------------------------------------------------------------------ the building
 ## A stone workshop with a plank roof, a chimney, an anvil and a furnace. Returns the middle of its floor.
 static func place(lv: Level) -> Vector3:
@@ -176,11 +233,29 @@ static func rect(hud, i: int) -> Rect2:
 	var w := minf(300.0, (s.x - 40.0) / COLS - 16.0)
 	var h := minf(250.0, (s.y - 190.0) / 2.0 - 14.0)
 	var x0 := (s.x - (w + 16.0) * COLS + 16.0) * 0.5
+	i %= PAGE
 	return Rect2(x0 + (i % COLS) * (w + 16.0), 116 + (i / COLS) * (h + 14.0), w, h)
 
 
 static func back_rect() -> Rect2:
 	return Rect2(24, 24, 170, 70)
+
+
+static func more_rect(hud) -> Rect2:
+	return Rect2(hud.size.x - 24 - 190, 24, 190, 70)
+
+
+static func pages() -> int:
+	return (ITEMS.size() + PAGE - 1) / PAGE
+
+
+static func page(game) -> int:
+	return clampi(game.workshop_sel, 0, ITEMS.size() - 1) / PAGE
+
+
+static func next_page(game) -> void:
+	game.workshop_sel = ((page(game) + 1) % pages()) * PAGE
+	game.sfx("swap", -8)
 
 
 static func step(game) -> void:
@@ -189,8 +264,10 @@ static func step(game) -> void:
 		game.workshop_sel = (game.workshop_sel + n - 1) % n
 	if Input.is_action_just_pressed("right"):
 		game.workshop_sel = (game.workshop_sel + 1) % n
-	if Input.is_action_just_pressed("down") or Input.is_action_just_pressed("up"):
+	if Input.is_action_just_pressed("down"):
 		game.workshop_sel = (game.workshop_sel + COLS) % n
+	if Input.is_action_just_pressed("up"):
+		game.workshop_sel = (game.workshop_sel + n - COLS) % n
 	if game.jump_pressed or game.action_pressed:
 		make(game, ITEMS[game.workshop_sel].id)
 	elif game.pause_pressed:
@@ -201,7 +278,10 @@ static func tap(game, hud, p: Vector2) -> void:
 	if back_rect().grow(10).has_point(p):
 		game.close_workshop()
 		return
-	for i in ITEMS.size():
+	if pages() > 1 and more_rect(hud).grow(10).has_point(p):
+		next_page(game)
+		return
+	for i in range(page(game) * PAGE, mini(ITEMS.size(), page(game) * PAGE + PAGE)):
 		if rect(hud, i).has_point(p):
 			if game.workshop_sel == i:   # second tap on the same card: make it
 				make(game, ITEMS[i].id)
@@ -226,7 +306,12 @@ static func draw(game, hud) -> void:
 		hud.draw_texture_rect(hud.img("t_" + o), Rect2(ox, oy, 34, 34), false)
 		hud.txt(str(game.ores[o]), Vector2(ox + 40, oy + 28), 26)
 		ox += 96
-	for i in ITEMS.size():
+	if pages() > 1:
+		var mr := more_rect(hud)
+		hud.draw_rect(mr, Color("c9772e"))
+		hud.draw_rect(mr, Color.WHITE, false, 3.0)
+		hud.txt("MORE  %d / %d" % [page(game) + 1, pages()], Vector2(mr.position.x, mr.position.y + 46), 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, mr.size.x, 6)
+	for i in range(page(game) * PAGE, mini(ITEMS.size(), page(game) * PAGE + PAGE)):
 		var it: Dictionary = ITEMS[i]
 		var r := rect(hud, i)
 		var sel: bool = game.workshop_sel == i
