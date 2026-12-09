@@ -96,6 +96,29 @@ struct RootView: View {
                 Task { await content.checkIfDue() }
             }
         }
+        // Nurse app: the Next shift widget shows the next shift only with access (docs/SHIFTBLOOM-POLISH.md part 2).
+        .onChange(of: widgetAccess, initial: true) { _, access in
+            if let access { model.setWidgetAccess(access) }
+        }
+        // Nurse app: a tap on the Next shift widget opens the Sleep tab, also on a cold launch.
+        .onOpenURL { url in
+            guard AppInfo.isNurse, WidgetLink.isSleep(url) else { return }
+            PendingNotificationOpen.sleepTab = true
+            NotificationCenter.default.post(name: .openSleepTab, object: nil)
+        }
+    }
+
+    /// The access once the subscription has loaded (nil before), in the nurse app only.
+    private var widgetAccess: Bool? {
+        guard AppInfo.isNurse, !subscriptions.isLoading else { return nil }
+        return subscriptions.hasAccess
+    }
+}
+
+/// The Next shift widget's link: `shiftbloom://sleep`.
+enum WidgetLink {
+    static func isSleep(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == "shiftbloom" && url.host?.lowercased() == "sleep"
     }
 }
 

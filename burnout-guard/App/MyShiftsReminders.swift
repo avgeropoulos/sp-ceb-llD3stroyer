@@ -13,6 +13,8 @@ extension Notification.Name {
 /// Only read and written on the main thread.
 enum PendingNotificationOpen {
     static var threeGoodThings = false
+    /// The Next shift widget was tapped (`shiftbloom://sleep`): open the Sleep tab.
+    static var sleepTab = false
 }
 
 extension ReminderScheduler {

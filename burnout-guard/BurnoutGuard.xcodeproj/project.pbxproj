@@ -6,12 +6,51 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		B600000000000000000000AA /* ShiftbloomWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B600000000000000000000A0 /* ShiftbloomWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B600000000000000000000AC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B60000000000000000000050 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B600000000000000000000A6;
+			remoteInfo = ShiftbloomWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B600000000000000000000AB /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B600000000000000000000AA /* ShiftbloomWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		B60000000000000000000001 /* BurnoutGuard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BurnoutGuard.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B60000000000000000000002 /* Products.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; name = Products.storekit; path = Config/Products.storekit; sourceTree = "<group>"; };
 		B60000000000000000000081 /* NurseBurnoutGuard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NurseBurnoutGuard.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B60000000000000000000082 /* ProductsNurse.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; name = ProductsNurse.storekit; path = Config/ProductsNurse.storekit; sourceTree = "<group>"; };
+		B600000000000000000000A0 /* ShiftbloomWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShiftbloomWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		B600000000000000000000A2 /* Exceptions for "Widget" folder in "ShiftbloomWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = B600000000000000000000A6 /* ShiftbloomWidget */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		B60000000000000000000010 /* App */ = {
@@ -22,6 +61,14 @@
 		B60000000000000000000011 /* Sources */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Sources;
+			sourceTree = "<group>";
+		};
+		B600000000000000000000A1 /* Widget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B600000000000000000000A2 /* Exceptions for "Widget" folder in "ShiftbloomWidget" target */,
+			);
+			path = Widget;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -41,6 +88,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B600000000000000000000A3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -49,6 +103,7 @@
 			children = (
 				B60000000000000000000010 /* App */,
 				B60000000000000000000011 /* Sources */,
+				B600000000000000000000A1 /* Widget */,
 				B60000000000000000000002 /* Products.storekit */,
 				B60000000000000000000082 /* ProductsNurse.storekit */,
 				B60000000000000000000031 /* Products */,
@@ -60,6 +115,7 @@
 			children = (
 				B60000000000000000000001 /* BurnoutGuard.app */,
 				B60000000000000000000081 /* NurseBurnoutGuard.app */,
+				B600000000000000000000A0 /* ShiftbloomWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -97,10 +153,12 @@
 				B60000000000000000000084 /* Sources */,
 				B60000000000000000000083 /* Frameworks */,
 				B60000000000000000000085 /* Resources */,
+				B600000000000000000000AB /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				B600000000000000000000AD /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				B60000000000000000000010 /* App */,
@@ -112,6 +170,28 @@
 			productName = NurseBurnoutGuard;
 			productReference = B60000000000000000000081 /* NurseBurnoutGuard.app */;
 			productType = "com.apple.product-type.application";
+		};
+		B600000000000000000000A6 /* ShiftbloomWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B600000000000000000000A9 /* Build configuration list for PBXNativeTarget "ShiftbloomWidget" */;
+			buildPhases = (
+				B600000000000000000000A4 /* Sources */,
+				B600000000000000000000A3 /* Frameworks */,
+				B600000000000000000000A5 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B600000000000000000000A1 /* Widget */,
+			);
+			name = ShiftbloomWidget;
+			packageProductDependencies = (
+			);
+			productName = ShiftbloomWidget;
+			productReference = B600000000000000000000A0 /* ShiftbloomWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -127,6 +207,9 @@
 						CreatedOnToolsVersion = 16.0;
 					};
 					B60000000000000000000086 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					B600000000000000000000A6 = {
 						CreatedOnToolsVersion = 16.0;
 					};
 				};
@@ -147,6 +230,7 @@
 			targets = (
 				B60000000000000000000040 /* BurnoutGuard */,
 				B60000000000000000000086 /* NurseBurnoutGuard */,
+				B600000000000000000000A6 /* ShiftbloomWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -160,6 +244,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B60000000000000000000085 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B600000000000000000000A5 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -183,7 +274,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B600000000000000000000A4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B600000000000000000000AD /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B600000000000000000000A6 /* ShiftbloomWidget */;
+			targetProxy = B600000000000000000000AC /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		B60000000000000000000060 /* Debug */ = {
@@ -280,10 +386,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconNurse;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/ShiftbloomNurse.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/ShiftbloomNurse-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Shiftbloom";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
@@ -310,10 +418,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconNurse;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/ShiftbloomNurse.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/ShiftbloomNurse-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Shiftbloom";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
@@ -329,6 +439,58 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.burnoutguard.nurse;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "NURSE $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		B600000000000000000000A7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widget/ShiftbloomWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Widget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Shiftbloom;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.burnoutguard.nurse.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		B600000000000000000000A8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widget/ShiftbloomWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Widget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Shiftbloom;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.burnoutguard.nurse.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -361,6 +523,15 @@
 			buildConfigurations = (
 				B60000000000000000000087 /* Debug */,
 				B60000000000000000000088 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B600000000000000000000A9 /* Build configuration list for PBXNativeTarget "ShiftbloomWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B600000000000000000000A7 /* Debug */,
+				B600000000000000000000A8 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

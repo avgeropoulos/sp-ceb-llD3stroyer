@@ -57,8 +57,11 @@ struct NurseMainTabView: View {
                 navigation.tab = .insights
             }
             .onReceive(NotificationCenter.default.publisher(for: .openSleepTab)) { _ in
+                PendingNotificationOpen.sleepTab = false
                 navigation.tab = .sleep
             }
+            // The Next shift widget was tapped before the tabs were showing (docs/SHIFTBLOOM-POLISH.md part 2).
+            .onAppear(perform: openSleepIfPending)
             .onReceive(NotificationCenter.default.publisher(for: .openThreeGoodThings)) { _ in
                 openGoodThingsIfPending()
             }
@@ -72,6 +75,12 @@ struct NurseMainTabView: View {
             } message: {
                 Text(model.errorMessage ?? "")
             }
+    }
+
+    private func openSleepIfPending() {
+        guard PendingNotificationOpen.sleepTab else { return }
+        PendingNotificationOpen.sleepTab = false
+        navigation.tab = .sleep
     }
 
     /// The Three good things reminder was tapped: My plan, with the entry screen open.

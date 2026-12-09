@@ -79,6 +79,8 @@ final class AppModel {
     private(set) var shieldUsedDay: DayKey?
     /// Nurse app: true while the subscriber's tabs show. Actions earn points only then.
     @ObservationIgnored private(set) var progressActive = false
+    /// Nurse app: the access last passed to the Next shift widget; nil until the subscription has loaded.
+    @ObservationIgnored private var widgetAccess: Bool?
     /// Days a week the user chose on each What if screen (nil = the engine's default).
     var whatIfDays: [WhatIfKind: (current: Int, target: Int)] = [:]
     var errorMessage: String?
@@ -344,7 +346,10 @@ final class AppModel {
             errorMessage = "Your shift plan couldn't be saved. Please try again."
         }
         // My shifts use the planner's commute, so their reminders move with it.
-        if commuteChanged { refreshMyShiftsReminders() }
+        if commuteChanged {
+            refreshMyShiftsReminders()
+            refreshNextShiftWidget()
+        }
     }
 
     /// The planner's starting inputs: the next scheduled shift if there is one, else the saved inputs or defaults.
@@ -391,6 +396,7 @@ final class AppModel {
             errorMessage = "Your shifts couldn't be saved. Please try again."
         }
         refreshMyShiftsReminders()
+        refreshNextShiftWidget()
     }
 
     /// Turns "Remind me before each shift" on or off.
@@ -415,6 +421,22 @@ final class AppModel {
             let allowed: Bool = await ReminderScheduler.scheduleMyShiftsReminders(moments)
             myShiftsReminderStatus = allowed ? nil : ShiftSleepReminderResult.notAllowed.message
         }
+    }
+
+    // MARK: - Next shift widget (nurse app, docs/SHIFTBLOOM-POLISH.md part 2)
+
+    /// The subscription has loaded or the access changed: the widget shows the next shift only with access.
+    func setWidgetAccess(_ hasAccess: Bool) {
+        widgetAccess = hasAccess
+        refreshNextShiftWidget()
+    }
+
+    /// Writes the widget's file from the roster, the planner's commute and the access, and reloads the
+    /// widget when the file changed. Nothing is written before the access is known, or in Burnout Guard.
+    func refreshNextShiftWidget(now: Date = Date()) {
+        guard AppInfo.isNurse, let widgetAccess else { return }
+        NextShiftWidgetStore.write(NextShiftWidgetData.make(roster: myShifts, commute: plannerCommute,
+                                                            hasAccess: widgetAccess, now: now))
     }
 
     // MARK: - Your calendar (nurse app, docs/NURSE-CALENDAR.md parts 1 and 2)
@@ -445,6 +467,7 @@ final class AppModel {
             return 0
         }
         refreshMyShiftsReminders()
+        refreshNextShiftWidget()
         let added: Int = store.data.myShifts.count - before
         if added > 0 { recordCare(.sleepPlan) }
         return added
@@ -759,6 +782,7 @@ final class AppModel {
         todaysNudge = store.nudge(on: today)
         careEvents = store.data.careEvents
         updateCareProgress()
+        refreshNextShiftWidget()
     }
 
     // MARK: - Care points, streaks and your plant (nurse app, docs/NURSE-PROGRESS.md)
