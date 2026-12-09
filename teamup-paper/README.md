@@ -1135,6 +1135,15 @@ is laid after `CANNON_LOAD` s. Art: `art/rexkrag_*.png`. Test: `tests/dino_check
   double (`Foe._spook_look`, `looked_away`, `shadowy()` now covers both SHADOW KRAG and SPOOK KRAG).
 * Test: `tests/spooky_check.gd`.
 
+## The PRIZE WHEEL (home, `scripts/wheel.gd`)
+
+* A big colourful wheel stands on the grass at home (`PrizeWheel.spot`: clear of NIBBLES, ZIPPY and the cannon).
+  Walk up to it and it spins. The **first spin of every visit is FREE**; after that a spin costs `COST` (5) coins.
+* 8 slices, picked by weight (`pick_slice`): 10 / 25 / 50 COINS, 1 or 2 GEMS (emerald, ruby or amethyst), HEARTS
+  (all your hearts back; +15 coins if they're full) and the rare **JACKPOT** (100 coins and a diamond).
+* It turns 4 times and slows down until the winning slice is under the pointer. Step `REARM` blocks away to spin again.
+* Test: `tests/wheel_check.gd`.
+
 ## PIP THE BABY DINO (a pet at home, `scripts/pet.gd`)
 
 Beat REX KRAG once (`HomePet.has`: `cleared_w.dino`) and a baby dino lives at your home (`game.pet`, made in

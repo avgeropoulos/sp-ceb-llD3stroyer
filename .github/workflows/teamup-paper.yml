@@ -109,6 +109,8 @@ jobs:
             grep -q 'TEST PASSED' test-dino-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/spooky_check.gd -- $look 2>&1 | tee test-spooky-$look.log
             grep -q 'TEST PASSED' test-spooky-$look.log
+            timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/wheel_check.gd -- $look 2>&1 | tee test-wheel-$look.log
+            grep -q 'TEST PASSED' test-wheel-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/pet_check.gd -- $look 2>&1 | tee test-pet-$look.log
             grep -q 'TEST PASSED' test-pet-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/volcano_check.gd -- $look 2>&1 | tee test-volcano-$look.log

@@ -42,6 +42,7 @@ var garden_msg := ""
 var garden_msg_t := 0.0
 var bunny: Bunny              # NIBBLES THE GOLDEN BUNNY at home (bunny.gd)
 var pet: HomePet               # PIP THE BABY DINO at home, once REX KRAG is beaten (pet.gd)
+var wheel: PrizeWheel          # the PRIZE WHEEL at home (wheel.gd)
 var home_cannon: CoursePlay    # the HOME CANNON: shoot yourself across your home (course.gd)
 var race: Race                # ZIPPY THE SPEEDY TURTLE at home (race.gd)
 var shield_left := 0          # BUBBLE SHIELD: hits the bubble still takes in this world
@@ -440,6 +441,9 @@ func enter_home() -> void:
 	home_cannon = CoursePlay.new()
 	level.add_child(home_cannon)
 	home_cannon.setup_home(self, level, CoursePlay.home_spot(level), level.summit, CoursePlay.HOME_REACH)
+	wheel = PrizeWheel.new()
+	level.add_child(wheel)
+	wheel.setup(self, level)
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
 		play_scene("intro")
@@ -875,6 +879,8 @@ func _step_home(dt: float) -> void:
 		home_cannon.step(dt)
 	if treasure and is_instance_valid(treasure) and not attacked and not (race and race.racing()):
 		treasure.step(dt)
+	if wheel and is_instance_valid(wheel) and not attacked and not (race and race.racing()):
+		wheel.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
