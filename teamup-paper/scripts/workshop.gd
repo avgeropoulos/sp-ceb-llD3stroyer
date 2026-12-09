@@ -14,6 +14,7 @@ class_name Workshop
 ##   CLOUD FEATHER    one more jump in the air for everybody (double jumpers get a third)
 ##   ORE FINDER       every 4th (level 2: every 2nd) ore you dig comes with a bonus one
 ##   PARTNER TREATS   your partner gets more XP
+##   TREASURE MAP     3 more buried treasures at home per level (treasure.gd)
 ##
 ## The building stands on `Level.WORKSHOP_SPOT` (east of the plot, south of the ARCADE); its
 ## blocks are locked. Walk in through the door to open the menu (state "workshop").
@@ -52,6 +53,8 @@ const ITEMS := [
 		"levels": [{"stone": 25, "iron": 10}, {"gold": 10, "emerald": 5, "ruby": 5}]},
 	{"id": "treats", "name": "PARTNER TREATS", "what": "Your partner levels up faster", "color": "ff8fc0",
 		"levels": [{"gold": 6, "emerald": 4}, {"diamond": 5, "emerald": 6, "ruby": 6}]},
+	{"id": "map", "name": "TREASURE MAP", "what": "3 more buried treasures at home", "color": "b06ae8",
+		"levels": [{"gold": 6, "amethyst": 4}, {"diamond": 4, "amethyst": 8}, {"emerald": 6, "ruby": 6, "amethyst": 12}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -170,7 +173,7 @@ static func xp_mult(game) -> float:
 ## ROBOT_MAX a level. You get them when you come home.
 const ROBOT_SECS := 25.0
 const ROBOT_MAX := 12
-const ROBOT_DIGS := [[], ["stone", "iron"], ["stone", "iron", "gold", "iron"], ["iron", "gold", "diamond", "gold", "emerald", "ruby"]]
+const ROBOT_DIGS := [[], ["stone", "iron"], ["stone", "iron", "gold", "iron"], ["iron", "gold", "diamond", "gold", "emerald", "ruby", "amethyst"]]
 
 
 static func robot_tick(game, dt: float) -> void:

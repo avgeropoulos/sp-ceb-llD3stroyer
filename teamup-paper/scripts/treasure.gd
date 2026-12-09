@@ -19,8 +19,10 @@ var bubble: Label3D
 
 
 ## How many are still buried for this file.
+const MAP_MORE := 3
+
 static func waiting(g) -> int:
-	return maxi(0, FREE + g.identity.stars_total() - int(g.treasure_dug))
+	return maxi(0, FREE + g.identity.stars_total() + MAP_MORE * Workshop.level(g, "map") - int(g.treasure_dug))   # (TREASURE MAP: more)
 
 
 ## What the `n`th chest holds (always the same for the same n).

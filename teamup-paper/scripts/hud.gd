@@ -39,7 +39,7 @@ func _ready() -> void:
 	var cf := ConfigFile.new()
 	if cf.load("user://ui.cfg") == OK:
 		haptics = cf.get_value("ui", "haptics", true)
-	for n in ["heart", "heart_empty", "coin", "rocco_idle", "blocky_idle", "sparky_idle", "t_stone", "t_iron", "t_gold", "t_diamond", "t_emerald", "t_ruby", "kragjr_1"]:
+	for n in ["heart", "heart_empty", "coin", "rocco_idle", "blocky_idle", "sparky_idle", "t_stone", "t_iron", "t_gold", "t_diamond", "t_emerald", "t_ruby", "t_amethyst", "kragjr_1"]:
 		tex[n] = load("res://art/" + n + ".png")
 
 
@@ -495,7 +495,7 @@ func _draw_hud() -> void:
 		draw_texture_rect(tex["t_" + o], Rect2(ox, 74, 30, 30), false)
 		draw_rect(Rect2(ox, 74, 30, 30), Color(0.13, 0.09, 0.18), false, 2.0)
 		txt(str(game.ores[o]), Vector2(ox + 35, 100), 24)
-		ox += 78
+		ox += 74
 	# who's out
 	var who: String = game.leader_name()
 	draw_circle(Vector2(x + 40, 162), 36, Color(1, 1, 1, 0.85))
@@ -1100,7 +1100,7 @@ func _pal_items() -> Array:
 	return out
 
 
-const ORES := ["stone", "iron", "gold", "diamond", "emerald", "ruby"]
+const ORES := ["stone", "iron", "gold", "diamond", "emerald", "ruby", "amethyst"]
 
 static var slim_done := false
 
@@ -1126,7 +1126,7 @@ static func _tex_name(t: int) -> String:
 		"planks", "wool_red", "wool_blue", "wool_yellow", "wool_white", "window", "iron_block", "gold_block", "diamond_block", "stone_brick",
 		"snow_top", "ice", "sand", "sandstone", "log_side", "leaves", "wool_green", "wool_black", "road",
 		"swamp_top", "mud", "moon_top", "moon_rock",
-		"lava", "basalt", "frosting_top", "cake", "candy_cane", "water", "cloud", "lantern", "emerald", "ruby"][t]
+		"lava", "basalt", "frosting_top", "cake", "candy_cane", "water", "cloud", "lantern", "emerald", "ruby", "amethyst", "amethyst_block"][t]
 
 
 func _pal_rect(i: int, n: int) -> Rect2:
@@ -1509,7 +1509,7 @@ func _draw_clear() -> void:
 	draw_texture_rect(tex["coin"], Rect2(cx - 150, y, 48, 48), false)
 	txt("%d coins" % game.coins, Vector2(cx - 92, y + 38), 40)
 	y += 64
-	var ox := cx - 300
+	var ox := cx - 350
 	for o in ORES:
 		draw_texture_rect(tex["t_" + o], Rect2(ox, y, 38, 38), false)
 		txt(str(game.ores[o]), Vector2(ox + 44, y + 32), 32)

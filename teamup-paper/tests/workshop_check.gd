@@ -99,8 +99,8 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 2 and Workshop.page(g) == 0, "two pages of gear")
-				check(Workshop.ITEMS.size() == 16, "16 pieces of gear")
+				check(Workshop.pages() == 3 and Workshop.page(g) == 0, "three pages of gear")
+				check(Workshop.ITEMS.size() == 17, "17 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -154,6 +154,8 @@ func _process(_dt: float) -> bool:
 				g.hud._input(me)
 				check(Workshop.page(g) == 1 and g.state == "workshop", "MORE shows the next page")
 				g.hud._input(me)
+				check(Workshop.page(g) == 2, "then the third (the TREASURE MAP)")
+				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
 				step = 2
@@ -192,6 +194,26 @@ func _process(_dt: float) -> bool:
 				elif g.level.cells[i] == Level.RUBY:
 					ru += 1
 			check(em > 20 and ru > 20, "emeralds and rubies in the home's caves (%d, %d)" % [em, ru])
+			# AMETHYST: a purple gem deep at home, a shiny block to build with, and the TREASURE MAP
+			var am := 0
+			for i in g.level.cells.size():
+				if g.level.cells[i] == Level.AMETHYST:
+					am += 1
+			check(am > 20, "amethysts in the home's caves (%d)" % am)
+			check(Hud.ORES.has("amethyst") and ResourceLoader.exists("res://art/t_amethyst.png") and ResourceLoader.exists("res://art/t_amethyst_block.png"), "amethyst is in your bag, with its pictures")
+			check(Level.NAMES.size() == Level.BLOCK_TYPES and Level.HITS.size() == Level.BLOCK_TYPES and Level.FACES.size() == Level.BLOCK_TYPES and Level.COLORS.size() == Level.BLOCK_TYPES, "every block table has all %d kinds" % Level.BLOCK_TYPES)
+			g.level.set_cell(c.x, c.y, c.z, Level.AMETHYST)
+			g.gear = {"pick": 3}
+			var had_a: int = g.ores.amethyst
+			g.ores_dug = 0
+			g.hit_block(c, Workshop.pick_power(g), l)
+			check(g.level.get_cell(c.x, c.y, c.z) == Level.AIR and g.ores.amethyst == had_a + 1, "mining AMETHYST gives an amethyst")
+			check(HomeBase.block_cost(Level.AMETHYST_BLOCK) == {"amethyst": 1}, "an AMETHYST BLOCK costs 1 amethyst")
+			g.gear = {}
+			var w0: int = Treasure.waiting(g)
+			g.gear = {"map": 2}
+			check(Treasure.waiting(g) == w0 + 2 * Treasure.MAP_MORE, "the TREASURE MAP buries more treasure (%d -> %d)" % [w0, Treasure.waiting(g)])
+			g.gear = {}
 			step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

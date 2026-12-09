@@ -41,13 +41,14 @@ const BLOCKS := [
 	{"t": Level.CLOUD, "cost": {}, "need": "cloud"},
 	{"t": Level.IRON_BLOCK, "cost": {"iron": 1}},
 	{"t": Level.GOLD_BLOCK, "cost": {"gold": 1}},
+	{"t": Level.AMETHYST_BLOCK, "cost": {"amethyst": 1}},
 	{"t": Level.DIAMOND_BLOCK, "cost": {"diamond": 1}},
 ]
 const GROUND_Y := 5          # the top of the grass (old saves count from here)
 const REACH := 9.0           # how far from the hero you can build (blocks)
 const PAD := Vector3(Level.HOME_OX + Level.PORTAL_X, Level.HOME_GY, Level.HOME_OZ + 6.5)   # the rocket pad
 ## Natural ore blocks give that ore when you dig them out at home (not blocks you placed).
-const ORE_OF := {Level.STONE: "stone", Level.IRON: "iron", Level.GOLD: "gold", Level.DIAMOND: "diamond", Level.EMERALD: "emerald", Level.RUBY: "ruby"}
+const ORE_OF := {Level.STONE: "stone", Level.IRON: "iron", Level.GOLD: "gold", Level.DIAMOND: "diamond", Level.EMERALD: "emerald", Level.RUBY: "ruby", Level.AMETHYST: "amethyst"}
 const PAINT_W := 3.0         # castle paintings (blocks)
 const PAINT_H := 2.4
 

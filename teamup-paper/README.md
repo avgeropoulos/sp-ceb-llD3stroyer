@@ -1088,6 +1088,15 @@ him (`CANNON_HIT`, doubled) and leaves him dizzy (`state` "lit", `solid_t` = `CA
 counts double. That cannon loads for `CANNON_LOAD` s. Art: `art/captainkrag_*.png`. Tests: `tests/pirate_check.gd`,
 `boss_check`/`open_check` (set `solid_t` so their hits count).
 
+## AMETHYST: a new gem
+
+A 7th resource, purple **AMETHYST** (`Level.AMETHYST`, ore `"amethyst"` in `game.ores` / `Hud.ORES`): fairly deep
+in the home's caves (`_home_ores`), in the ore rocks of MOON BASE, CLOUD CASTLE, CRYSTAL CAVERNS, the FORTRESS,
+GIANT LAND, THE BIG CITY and PIRATE COVE, from the MINING ROBOT (level 3) and NIBBLES. Spend it on the shiny
+**AMETHYST BLOCK** (BUILD palette, 1 amethyst, refunded on REMOVE) and the workshop's 17th piece, the
+**TREASURE MAP** (`map`, 3 levels: `Treasure.MAP_MORE` more buried treasures at home per level). Block kinds are
+now 46 (`BLOCK_TYPES`), the atlas has 50 tiles, `HOME_CACHE_V` 11. Test: `workshop_check`.
+
 ### Less memory, fewer triangles
 
 * In the 3D TOYS look a character's pictures aren't shown, so `Actor.reskin` loads only the first one

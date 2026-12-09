@@ -1173,6 +1173,7 @@ def textures():
     tex("diamond", STONE, speck=(112, 116, 124), specks=30, ore=(90, 230, 230), seed=8)
     tex("emerald", STONE, speck=(112, 116, 124), specks=30, ore=(58, 214, 106), seed=108)
     tex("ruby", STONE, speck=(112, 116, 124), specks=30, ore=(240, 64, 90), seed=109)
+    tex("amethyst", STONE, speck=(112, 116, 124), specks=30, ore=(176, 106, 232), seed=110)
     tex("bedrock", (60, 60, 70), speck=(30, 30, 38), specks=60, seed=9)
     # brick
     im = Image.new("RGB", (16, 16), (196, 92, 58))
@@ -1383,7 +1384,7 @@ ATLAS = ["grass_top", "grass_side", "dirt", "stone", "iron", "gold", "diamond", 
          "log_top", "log_side", "leaves_tint", "wool_green", "wool_black", "road",
          "swamp_top", "swamp_side", "mud", "moon_top", "moon_rock",
          "lava", "basalt", "frosting_top", "frosting_side", "cake", "candy_cane", "water", "cloud",
-         "lantern", "emerald", "ruby"]
+         "lantern", "emerald", "ruby", "amethyst", "amethyst_block"]
 
 
 def world_textures():
@@ -1674,7 +1675,7 @@ def build_textures():
         px[10 + k, 10 + k - 1 if k else 10] = (235, 248, 255)
     im.resize((64, 64), Image.NEAREST).save(os.path.join(OUT, "t_window.png"))
     # shiny ore blocks
-    for name, col in (("iron_block", (220, 220, 226)), ("gold_block", (255, 206, 58)), ("diamond_block", (96, 232, 230))):
+    for name, col in (("iron_block", (220, 220, 226)), ("gold_block", (255, 206, 58)), ("diamond_block", (96, 232, 230)), ("amethyst_block", (184, 108, 240))):
         im = Image.new("RGB", (16, 16), col)
         px = im.load()
         for y in range(16):

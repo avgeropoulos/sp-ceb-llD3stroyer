@@ -36,7 +36,7 @@ static func waiting(g) -> int:
 
 
 static func prize(n: int) -> Dictionary:
-	return {"coins": 20 + 5 * mini(n, 10), "emerald": 2, "ruby": 2, "diamond": 1 + (1 if n >= 5 else 0)}
+	return {"coins": 20 + 5 * mini(n, 10), "emerald": 2, "ruby": 2, "amethyst": 1, "diamond": 1 + (1 if n >= 5 else 0)}
 
 
 ## Where he waits: on the grass a little way from the start (the first free spot).
