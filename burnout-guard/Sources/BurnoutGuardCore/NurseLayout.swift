@@ -19,8 +19,8 @@ public enum NurseLayout {
 
     public static let nextStepEyebrow = "Your next step"
     public static let findOutTitle = "Find out where you stand"
-    public static let findOutLine = "Two minutes, then a plan made for you."
-    public static let planIntroLine = "Two minutes: a few questions about your work and how you've been feeling. You'll get a plan made for you."
+    public static let findOutLine = "About a minute, then a plan made for you."
+    public static let planIntroLine = "About a minute: a few questions about your work and how you've been feeling. You'll get a plan made for you."
 
     // MARK: - Where you are: meter 1, "How you feel"
 

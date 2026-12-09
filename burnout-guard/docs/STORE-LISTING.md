@@ -124,7 +124,7 @@ the same code. Graphics: `store/nurse-play-icon-512.png`,
 ```
 Shiftbloom is a one-minute check-in made for nurses, built to fit around any shift: days, evenings or nights.
 
-Start with a free burnout snapshot. In about two minutes, see where your answers sit compared with nurses across the US, what is weighing on you most, and where you could be in 12 weeks with a plan.
+Start with a free burnout snapshot. In about a minute, see where your answers sit compared with nurses across the US, what is weighing on you most, and where you could be in 12 weeks with a plan.
 
 Whenever you wake up, answer a few quick questions about your sleep, energy, mood, how your body feels, and yesterday's shift: how long it was, whether you got a real meal break, and whether you stayed late. Over time, the app notices patterns in your own answers, like a run of night shifts, several 12-hour shifts in a week, or missed meal breaks, and offers one gentle nudge a day.
 

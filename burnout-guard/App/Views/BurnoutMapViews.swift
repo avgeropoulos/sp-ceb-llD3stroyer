@@ -56,7 +56,7 @@ private struct BurnoutMapIntro: View {
             NurseIllustration(kind: .map, maxHeight: 170)
             Text("Where am I on the burnout map?")
                 .font(.title2.weight(.semibold))
-            Text("Answer a few questions about your work and seven about how you've been feeling. The map shows where your answers sit compared with research on US nurses, and gives you a plan to match. About 2 minutes.")
+            Text("Answer a few questions about your work and seven about how you've been feeling. The map shows where your answers sit compared with research on US nurses, and gives you a plan to match. A Quick check takes about a minute.")
             Text("Your answers stay on this phone. The map is a reflection tool, not a diagnosis.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)

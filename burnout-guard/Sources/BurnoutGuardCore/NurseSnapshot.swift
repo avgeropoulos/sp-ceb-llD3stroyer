@@ -11,7 +11,7 @@ public enum NurseSnapshot {
     public static let horizonDays = 84
 
     public static let introTitle = "See where you stand"
-    public static let introBody = "Two minutes: a few questions about your work and how you've been feeling. You'll see where your answers sit compared with nurses across the US, and where you could be in 12 weeks. Free, and it stays on your phone."
+    public static let introBody = "About a minute: a few questions about your work and how you've been feeling. You'll see where your answers sit compared with nurses across the US, and where you could be in 12 weeks. Free, and it stays on your phone."
     public static let title = "Your burnout snapshot"
     public static let projectionTitle = "Where you could be in 12 weeks"
     public static let whatHelpsTitle = "What helps most for you"

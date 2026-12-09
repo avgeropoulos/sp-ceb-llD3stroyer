@@ -53,7 +53,7 @@ ordinary map result, so it is the first dot on the map and in history.
 
 Snapshot intro:
 - Title "See where you stand"
-- Body "Two minutes: a few questions about your work and how you've been feeling. You'll
+- Body "About a minute: a few questions about your work and how you've been feeling. You'll
   see where your answers sit compared with nurses across the US, and where you could be
   in 12 weeks. Free, and it stays on your phone."
 - MAP illustration. Buttons: "Start" (primary), "Skip for now" (text button).

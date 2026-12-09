@@ -57,7 +57,7 @@ Top to bottom:
    "Start" that opens that step exactly as the plan row does; a text link "See my plan"
    that switches to the My plan tab.
    Without a map result: eyebrow "Your next step", title "Find out where you stand", line
-   "Two minutes, then a plan made for you.", button "Start" opens the map questions.
+   "About a minute, then a plan made for you.", button "Start" opens the map questions.
 5. **Quick tiles**, a 2 x 2 grid of square-ish tiles (min height 96), each in its
    section's tint with the ink colour for icon and title:
    - "Unwind" (Today tint), opens Unwind
@@ -87,7 +87,7 @@ With a map result, top to bottom:
    when the 14-day prompt applies), "How this works".
 
 Without a map result: header, then one card with title "Find out where you stand", the
-MAP illustration, line "Two minutes: a few questions about your work and how you've been
+MAP illustration, line "About a minute: a few questions about your work and how you've been
 feeling. You'll get a plan made for you.", and button "Start".
 
 The existing map screen stays reachable (See the full map, the My map tile, Trends

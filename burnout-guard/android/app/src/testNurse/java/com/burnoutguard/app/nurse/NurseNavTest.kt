@@ -206,7 +206,7 @@ class NurseNavTest {
         var questions = 0
         show { Today(onQuestions = { questions++ }) }
         compose.onNodeWithText("Find out where you stand").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Two minutes, then a plan made for you.").assertExists()
+        compose.onNodeWithText("About a minute, then a plan made for you.").assertExists()
         compose.onNodeWithText("See my plan").assertDoesNotExist()
         compose.onNodeWithText("Start").performScrollTo().performClick()
         // The My map tile, before a map, opens the questions too.
@@ -281,7 +281,7 @@ class NurseNavTest {
         var started = 0
         show { MyPlanScreen(NurseMapRecord(), today, onOpenSettings = {}, onStart = { started++ }, onOpenStep = {}) }
         compose.onNodeWithText("Find out where you stand").assertIsDisplayed()
-        compose.onNodeWithText("Two minutes: a few questions about your work and how you've been feeling. You'll get a plan made for you.").assertExists()
+        compose.onNodeWithText("About a minute: a few questions about your work and how you've been feeling. You'll get a plan made for you.").assertExists()
         compose.onNodeWithText("Start").performScrollTo().performClick()
         assertEquals(1, started)
     }

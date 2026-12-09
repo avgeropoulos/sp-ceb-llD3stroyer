@@ -505,9 +505,9 @@
 
     <!-- Shiftbloom: the burnout map (docs/NURSE-MAP.md). Shown only in the nurse app. -->
     <string name="map_card_title">Where am I on the burnout map?</string>
-    <string name="map_card_body">Seven short questions about how you feel and a few about your work put you on a map, with a plan to match. About 2 minutes.</string>
+    <string name="map_card_body">Seven short questions about how you feel and a few about your work put you on a map, with a plan to match. A Quick check takes about a minute.</string>
     <string name="map_card_last">Last map: %1$s. Level %2$d: %3$s.</string>
-    <string name="map_card_retake_due">It has been a couple of weeks since your last map. A fresh look takes about 2 minutes.</string>
+    <string name="map_card_retake_due">It has been a couple of weeks since your last map. A fresh look takes about a minute.</string>
     <string name="map_card_start">Start</string>
     <string name="map_card_open">See your map</string>
     <string name="map_card_retake">Retake</string>
@@ -817,7 +817,7 @@
 
     <!-- Shiftbloom: the free burnout snapshot (docs/NURSE-HOOK.md, part 1) -->
     <string name="snapshot_intro_title">See where you stand</string>
-    <string name="snapshot_intro_body">Two minutes: a few questions about your work and how you\'ve been feeling. You\'ll see where your answers sit compared with nurses across the US, and where you could be in 12 weeks. Free, and it stays on your phone.</string>
+    <string name="snapshot_intro_body">About a minute: a few questions about your work and how you\'ve been feeling. You\'ll see where your answers sit compared with nurses across the US, and where you could be in 12 weeks. Free, and it stays on your phone.</string>
     <string name="snapshot_intro_start">Start</string>
     <string name="snapshot_intro_skip">Skip for now</string>
     <string name="snapshot_title">Your burnout snapshot</string>
@@ -899,7 +899,7 @@
     <string name="next_step_start">Start</string>
     <string name="next_step_see_plan">See my plan</string>
     <string name="next_step_none_title">Find out where you stand</string>
-    <string name="next_step_none_line">Two minutes, then a plan made for you.</string>
+    <string name="next_step_none_line">About a minute, then a plan made for you.</string>
     <string name="tile_unwind">Unwind</string>
     <string name="tile_breathe">Breathe for a minute</string>
     <string name="tile_sleep">Sleep plan</string>
@@ -924,7 +924,7 @@
     <string name="plan_see_full_map">See the full map</string>
     <string name="plan_retake">Retake the questions</string>
     <string name="plan_due">Due</string>
-    <string name="plan_empty_line">Two minutes: a few questions about your work and how you\'ve been feeling. You\'ll get a plan made for you.</string>
+    <string name="plan_empty_line">About a minute: a few questions about your work and how you\'ve been feeling. You\'ll get a plan made for you.</string>
     <string name="sleep_locked_title">Plan sleep around every shift</string>
     <string name="sleep_locked_line">When to stop caffeine, wind down and sleep, from published sleep research.</string>
     <string name="sleep_locked_button">See plans</string>
