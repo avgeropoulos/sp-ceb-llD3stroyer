@@ -1170,6 +1170,17 @@ is laid after `CANNON_LOAD` s. Art: `art/rexkrag_*.png`. Test: `tests/dino_check
 * The step is remembered (`smooth.json`). Changing **GFX** on the title screen sets it back to sharp.
 * Only on a real phone (`Smooth.enabled`). Test: `tests/smooth_check.gd`.
 
+## World 22: DISCO PARK and DISCO KRAG
+
+* A party at night (`disco`, after SPOOKY HOLLOW): big flat floors, coloured **dance floors** set into the
+  ground (`Level._dance_floor`, `dance_floors`), giant **speakers** with glowing cones (`_speaker`), light towers
+  with a gold ball on top (`_disco_tower`) and rows of giant **piano keys** (`_piano`).
+* **DISCO KRAG** is TOO GROOVY to hurt. His castle has 4 **DANCE PADS** (red, yellow, green, blue). Every
+  `DISCO_WAIT` s he calls a colour: the pad lights up and counts down from `DISCO_COUNT`. Be standing on it at 0 =
+  **DANCE POWER**: he's hurt and dizzy for `DISCO_STUN` s (hits count double). Not there in time = "MISSED THE
+  BEAT!", and you wait for the next call (`Foe._disco_look`, `_make_pads`, `call_i` / `call_t`).
+* Test: `tests/disco_check.gd` (it also checks every world's map island has real pictures).
+
 ## More PETS at home: POLLY and WISP (`scripts/pet.gd`)
 
 * `HomePet.KINDS`: **PIP** the baby dino (beat REX KRAG), **POLLY** the parrot (beat CAPTAIN KRAG: she flies

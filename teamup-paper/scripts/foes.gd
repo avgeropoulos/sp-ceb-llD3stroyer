@@ -169,12 +169,12 @@ func hurt(n: int, game) -> void:
 		return
 	if kind in ["shadowkrag", "spookkrag"]:   # caught in the light: every hit counts double
 		n *= 2
-	if kind in ["captainkrag", "rexkrag"]:
-		if armoured():   # anchor armour: only a cannonball gets through (REX KRAG: only a baby dino's bite)
+	if kind in ["captainkrag", "rexkrag", "discokrag"]:
+		if armoured():   # anchor armour: only a cannonball gets through (REX KRAG: a baby dino's bite; DISCO KRAG: DANCE POWER)
 			flash_t = 0.12
 			safe_t = 0.3
 			game.sfx("bonk", -4)
-			game.fx.text(position + Vector3(0, height + 0.6, 0), "CLANG!" if kind == "captainkrag" else "TOO FIERCE!", Color("9fd0ff"), 56, 0.8)
+			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!"}[kind], Color("9fd0ff"), 56, 0.8)
 			return
 		n *= 2   # dizzy from a cannonball: every hit counts double
 	if kind == "titankrag":
@@ -983,7 +983,126 @@ var ball_from := Vector3.ZERO
 const EGG_RUN := 0.9
 
 func armoured() -> bool:
-	return kind in ["captainkrag", "rexkrag"] and solid_t <= 0
+	return kind in ["captainkrag", "rexkrag", "discokrag"] and solid_t <= 0
+
+
+## DISCO KRAG is TOO GROOVY to hurt. His castle has 4 DANCE PADS (red, yellow, green, blue).
+## Every DISCO_WAIT s he calls a colour: run to that pad before the count of DISCO_COUNT
+## reaches 0. On the pad in time = DANCE POWER: he's dizzy for DISCO_STUN s (hits count
+## double). Miss the beat and nothing happens: wait for the next call.
+const DISCO_WAIT := 3.5
+const DISCO_COUNT := 5.0
+const DISCO_STUN := 4.5
+const DISCO_R := 2.2
+const DISCO_ORDER := [1, 3, 0, 2]
+const DISCO_PADS := [["RED", "ff5a4a"], ["YELLOW", "ffd23a"], ["GREEN", "5fd06a"], ["BLUE", "4f9fff"]]
+var call_i := -1               # the pad he called (-1: none right now)
+var call_t := 0.0              # ... and how long you have left
+var call_wait := DISCO_WAIT
+var call_n := 0
+var beats_hit := 0             # (for the test)
+var beats_missed := 0
+
+func _make_pads() -> void:
+	var spots := lamp_spots()
+	for i in spots.size():
+		var p: Vector3 = spots[i]
+		var n := Node3D.new()
+		level.add_child(n)
+		n.position = p
+		var col := Color(DISCO_PADS[i][1])
+		var pad := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = DISCO_R
+		cm.bottom_radius = DISCO_R
+		cm.height = 0.08
+		cm.radial_segments = 24
+		cm.rings = 1
+		pad.mesh = cm
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = col.darkened(0.35)
+		pad.material_override = m
+		pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pad.position.y = 0.05
+		n.add_child(pad)
+		var tip := Label3D.new()
+		tip.text = DISCO_PADS[i][0]
+		tip.font_size = 48
+		tip.outline_size = 14
+		tip.pixel_size = 0.008
+		tip.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		tip.modulate = col
+		tip.outline_modulate = Color(0.1, 0.08, 0.2)
+		tip.position.y = 1.6
+		n.add_child(tip)
+		lamps.append({"pos": p, "node": n, "mat": m, "col": col, "tip": tip, "name": DISCO_PADS[i][0], "on": 0.0})
+
+
+func _pad_look(i: int, lit: bool) -> void:
+	var l: Dictionary = lamps[i]
+	l.mat.albedo_color = l.col.lightened(0.25) if lit else l.col.darkened(0.35)
+	if not lit:
+		l.tip.text = l.name
+		l.node.scale = Vector3.ONE
+
+
+func _disco_look(dt: float, game, lead: Actor) -> void:
+	if lamps.is_empty():
+		_make_pads()
+	var fighting := state != "sleep" and dying < 0
+	if solid_t > 0:
+		solid_t -= dt
+		if solid_t <= 0 and dying < 0:   # he shakes it off
+			harmless = false
+			call_wait = DISCO_WAIT
+			if state == "lit":
+				state = "walk"
+				state_t = 0
+			game.sfx("alert", -4)
+	elif not fighting or state == "heap":
+		if call_i >= 0:
+			_pad_look(call_i, false)
+		call_i = -1
+		call_wait = DISCO_WAIT
+	elif call_i < 0:
+		call_wait -= dt
+		if call_wait <= 0:
+			call_i = DISCO_ORDER[call_n % DISCO_ORDER.size()]
+			call_n += 1
+			call_t = DISCO_COUNT
+			_pad_look(call_i, true)
+			game.sfx("item", -2)
+			game.hud.say("%s!" % lamps[call_i].name, "Run to the %s dance pad!" % lamps[call_i].name, 1.8)
+	else:
+		call_t -= dt
+		var l: Dictionary = lamps[call_i]
+		l.tip.text = "STAND HERE!\n%d" % ceili(maxf(call_t, 0.0))
+		l.node.scale = Vector3.ONE * (1.0 + absf(sin(call_t * 6.0)) * 0.06)
+		if call_t <= 0:
+			var on_pad := Vector2(lead.position.x - l.pos.x, lead.position.z - l.pos.z).length() < DISCO_R and absf(lead.position.y - l.pos.y) < 3.0
+			_pad_look(call_i, false)
+			call_i = -1
+			call_wait = DISCO_WAIT
+			if on_pad:
+				beats_hit += 1
+				game.fx.burst(l.pos + Vector3(0, 0.6, 0), l.col, 30, 7, 5)
+				game.fx.burst(position + Vector3(0, 1.3, 0), Color("fff2a0"), 26, 6, 5)
+				game.fx.shake = 0.4
+				solid_t = DISCO_STUN
+				state = "lit"
+				state_t = 0
+				harmless = true
+				alert.visible = false
+				vel = Vector3.ZERO
+				safe_t = 0
+				hurt(CANNON_HIT, game)
+				if dying < 0:
+					game.hud.say("DANCE POWER!", "DISCO KRAG is dizzy! Stomp him now!", 2.0)
+			else:
+				beats_missed += 1
+				game.sfx("bonk", -6)
+				game.hud.say("MISSED THE BEAT!", "Be on the glowing pad when the count hits 0!", 1.6)
 
 
 func _make_eggs() -> void:
@@ -1741,6 +1860,8 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 		_captain_look(dt, game, lead)
 	if kind == "spookkrag":
 		_spook_look(dt, game, lead)
+	if kind == "discokrag":
+		_disco_look(dt, game, lead)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)

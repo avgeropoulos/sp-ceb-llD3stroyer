@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -94,8 +94,12 @@ const INFO := {
 		"hello": "Dinosaur land! Giant bones, giant eggs, little volcanoes... and REX KRAG. Hatch a DINO EGG to bite his tail!"},
 	"spooky": {"name": "21-1  SPOOKY HOLLOW", "short": "SPOOKY HOLLOW", "song": "moon", "after": "dino",
 		"sky": ["0c0620", "3a1c5a", "1a0c34"], "fog": "2a1748", "sun": "e8dcff", "ambient": "c4b4f0",
-		"map": Vector3(66, 0, 112), "top": "swamp_grass", "side": "stone_brick", "boss_hp": 110,
+		"map": Vector3(66, 0, 112), "top": "swamp_top", "side": "stone_brick", "boss_hp": 110,
 		"hello": "Oooooh! Haunted houses, a graveyard and bare trees... and SPOOK KRAG the ghost. Turn your back and he sneaks up!"},
+	"disco": {"name": "22-1  DISCO PARK", "short": "DISCO PARK", "song": "theme", "after": "spooky",
+		"sky": ["1a0a3a", "6a1c8a", "ff5aa8"], "fog": "5a2080", "sun": "ffe0ff", "ambient": "e0c8ff",
+		"map": Vector3(82, 0, 104), "top": "wool_black", "side": "wool_blue", "boss_hp": 110,
+		"hello": "Party time! Dance floors, giant speakers and piano keys... and DISCO KRAG. Run to the dance pad he calls!"},
 }
 
 ## The home island on the sky map.

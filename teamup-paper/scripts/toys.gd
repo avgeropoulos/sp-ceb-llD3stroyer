@@ -1758,6 +1758,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"discokrag": {"skin": "efb24a", "shell": "ff4fb0", "hair": "rainbow", "hc": "", "size": 1.45, "extra": ["glasses", "rings", "spikes", "cuffs"]},
 	"spookkrag": {"skin": "eef0ff", "shell": "8a6fd0", "hair": "mane", "hc": "c9b8ff", "size": 1.45, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"rexkrag": {"skin": "6fbf4a", "shell": "c9772e", "hair": "mohawk", "hc": "e8413b", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"captainkrag": {"skin": "efb24a", "shell": "7a2a2a", "hair": "mane", "hc": "23252e", "size": 1.4, "extra": ["pirate", "spikes", "brows", "cuffs"]},
