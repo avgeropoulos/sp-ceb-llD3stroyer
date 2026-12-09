@@ -1782,6 +1782,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"robokrag": {"skin": "b9c2d0", "shell": "5a6478", "hair": "none", "hc": "", "size": 1.5, "extra": ["robot", "spikes", "brows", "cuffs"]},
 	"banditkrag": {"skin": "efb24a", "shell": "8a5a2e", "hair": "none", "hc": "", "size": 1.45, "extra": ["cowboy", "spikes", "brows", "cuffs"]},
 	"champkrag": {"skin": "efb24a", "shell": "2f6fe0", "hair": "mohawk", "hc": "fdfdff", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"stiltkrag": {"skin": "efb24a", "shell": "e8413b", "hair": "tuft", "hc": "3f8fff", "size": 1.3, "extra": ["spikes", "horns", "brows", "cuffs"]},
@@ -1899,6 +1900,12 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "robot" in L.extra:   # ROBO KRAG: an antenna with a red light, a steel jaw, bolts on his head
+		part(head, cyl(0.03, 0.03, 0.42, 6), Vector3(0, 0.5, 0), Color("5a6478"))
+		part(head, sph(0.09), Vector3(0, 0.74, 0), Color("ff4a3d"), Vector3.ONE, Vector3.ZERO, false, 2.0)
+		part(head, box(Vector3(0.5, 0.2, 0.3)), Vector3(0, -0.2, 0.26), Color("5a6478"))
+		for sx2 in [-1, 1]:
+			part(head, cyl(0.08, 0.08, 0.12, 8), Vector3(sx2 * 0.36, 0.05, 0), Color("ffd23e"), Vector3.ONE, Vector3(0, 0, PI / 2))
 	if "cowboy" in L.extra:   # BANDIT KRAG: a brown cowboy hat and a red mask over his nose
 		part(head, cyl(0.62, 0.62, 0.05, 18), Vector3(0, 0.34, 0), Color("6e4526"))
 		part(head, cyl(0.26, 0.34, 0.3, 14), Vector3(0, 0.5, 0), Color("6e4526"))

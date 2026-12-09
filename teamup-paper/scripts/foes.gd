@@ -169,7 +169,7 @@ func hurt(n: int, game) -> void:
 		return
 	if kind in ["shadowkrag", "spookkrag"]:   # caught in the light: every hit counts double
 		n *= 2
-	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag"]:
+	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag"]:
 		if kind == "stiltkrag" and armoured() and game.tramp_air:   # a stomp from a trampoline bounce
 			timber(game)
 			return
@@ -177,7 +177,7 @@ func hurt(n: int, game) -> void:
 			flash_t = 0.12
 			safe_t = 0.3
 			game.sfx("bonk", -4)
-			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!"}[kind], Color("9fd0ff"), 56, 0.8)
+			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!"}[kind], Color("9fd0ff"), 56, 0.8)
 			return
 		n *= 2   # dizzy from a cannonball: every hit counts double
 	if kind == "titankrag":
@@ -991,7 +991,53 @@ var ball_from := Vector3.ZERO
 const EGG_RUN := 0.9
 
 func armoured() -> bool:
-	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag"] and solid_t <= 0
+	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag"] and solid_t <= 0
+
+
+## ROBO KRAG is made of STEEL: nothing dents him. His workshop has 4 GIANT MAGNETS, each
+## with a BUTTON (magnet.gd). Get him near a magnet and touch its button: it drags him in
+## and he's STUCK for MAGNET_STUN s (hits count double).
+const MAGNET_STUN := 4.5
+var sticks := 0                # (for the test)
+
+func _make_magnets(game) -> void:
+	var ar: Rect2 = level.arena
+	var c := Vector3(ar.get_center().x, level.arena_y, ar.get_center().y)
+	for p: Vector3 in lamp_spots():
+		var to := Vector3(c.x - p.x, 0, 0)   # the button is beside it, towards the middle
+		lamps.append({"pos": p, "on": 0.0, "mag": game.magnets_now().add(p, p + to.normalized() * Magnets.BOSS_GAP)})
+
+
+## A magnet pulled him all the way in.
+func magnet_hit(game) -> void:
+	if dying >= 0 or state == "sleep" or solid_t > 0:
+		return
+	safe_t = 0
+	sticks += 1
+	solid_t = MAGNET_STUN
+	state = "lit"
+	state_t = 0
+	harmless = true
+	alert.visible = false
+	vel = Vector3.ZERO
+	game.fx.burst(position + Vector3(0, 1.3, 0), Color("7fd4ff"), 26, 6, 5)
+	game.fx.text(position + Vector3(0, height + 1.0, 0), "CLANG!", Color("ffe14a"), 80, 1.2)
+	hurt(CANNON_HIT, game)
+	if dying < 0:
+		game.hud.say("CLANG!", "ROBO KRAG is stuck! Stomp him now!", 2.0)
+
+
+func _robo_look(dt: float, game, _lead: Actor) -> void:
+	if lamps.is_empty():
+		_make_magnets(game)
+	if solid_t > 0:
+		solid_t -= dt
+		if solid_t <= 0 and dying < 0:   # he pulls himself off
+			harmless = false
+			if state == "lit":
+				state = "walk"
+				state_t = 0
+			game.sfx("alert", -4)
 
 
 ## BANDIT KRAG is TOO QUICK to hurt: he ducks every hit. His hideout has 4 TNT barrels, each
@@ -2068,6 +2114,8 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 		_champ_look(dt, game, lead)
 	if kind == "banditkrag":
 		_bandit_look(dt, game, lead)
+	if kind == "robokrag":
+		_robo_look(dt, game, lead)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)

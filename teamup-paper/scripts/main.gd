@@ -340,6 +340,9 @@ func _ready_level() -> void:
 		tnt = TntBarrels.new()
 		level.add_child(tnt)
 		tnt.setup(self, level)
+		magnets = Magnets.new()
+		level.add_child(magnets)
+		magnets.setup(self, level)
 		if Boot.place != "title":   # (the title screen is 1-1 in the background: no rocket there)
 			world_rocket = WorldRocket.new()
 			level.add_child(world_rocket)
@@ -2349,6 +2352,8 @@ func _step(dt: float) -> void:
 		kick_bombs.step(dt)
 	if tnt and is_instance_valid(tnt):
 		tnt.step(dt)
+	if magnets and is_instance_valid(magnets):
+		magnets.step(dt)
 	_update_follower(follower(), dt)
 	_ground_effects(dt)
 	_update_foes(dt)
@@ -2365,6 +2370,17 @@ func _step(dt: float) -> void:
 
 
 # ------------------------------------------------------------------ the hero you steer
+## GIANT MAGNETS with BUTTONS (ROBOT FACTORY, ROBO KRAG's workshop): see magnet.gd.
+var magnets: Magnets
+
+func magnets_now() -> Magnets:
+	if magnets == null or not is_instance_valid(magnets):
+		magnets = Magnets.new()
+		level.add_child(magnets)
+		magnets.setup(self, level)
+	return magnets
+
+
 ## TNT barrels with PLUNGERS (WILD WEST CANYON, BANDIT KRAG's hideout): see tnt.gd.
 var tnt: TntBarrels
 

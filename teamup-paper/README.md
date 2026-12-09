@@ -1293,6 +1293,22 @@ you ran (`kick`); it rolls at `ROLL` and goes BOOM where it passes closest to th
 gem). Step `REARM` away and the pins and the bomb come back. Your best is saved (`bowl_best`). `spot` looks for a
 flat free strip clear of NIBBLES, ZIPPY, the cannon and the wheel (`lane_free`). Test: `tests/alley_check.gd`.
 
+## World 26: ROBOT FACTORY and ROBO KRAG
+
+* A grey factory yard (`factory`, after WILD WEST CANYON): striped brick **chimneys** (`Level._chimney`), giant
+  **gears** standing on their edge (`_gear`), crates (`_crates`), fat coloured pipes (`_pipe`) and blocky robot
+  statues with lantern eyes (`_robot_statue`).
+* **GIANT MAGNETS with BUTTONS** (`scripts/magnet.gd`, class `Magnets`, `main.gd` `magnets`): a red and blue
+  horseshoe magnet on a post, and 6 blocks away its yellow floor button (`Level._magnet_spot`, `magnet_spots`).
+  Step on the button (`PRESS`): BZZZT, for `ON` s the magnet drags every bad guy within `PULL` blocks to it
+  (`DRAG` blocks a second) and zaps the ones that arrive (`STICK`, `DMG`). It never pulls you. Then it rests for
+  `REST` s; the button pops up once you've stepped `REARM` away.
+* **ROBO KRAG** has an antenna, a steel jaw and bolts (`"robot"` in `toys.gd` / `gen_art.py`) and is made of
+  STEEL. His workshop has 4 magnets, each with a button `BOSS_GAP` towards the middle (`Foe._make_magnets`). Switch
+  one on while he's within reach and it drags him in = **CLANG!** (`Foe.magnet_hit`): he's hurt and stuck for
+  `MAGNET_STUN` s, so stomp him then.
+* Test: `tests/factory_check.gd`.
+
 ## World 25: WILD WEST CANYON and BANDIT KRAG
 
 * A hot canyon (`west`, after SPORTS PARK): flat-topped red **mesas** (`Level._mesa`), a little wooden town of
