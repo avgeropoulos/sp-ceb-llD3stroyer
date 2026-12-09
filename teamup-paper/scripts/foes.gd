@@ -159,6 +159,14 @@ func hurt(n: int, game) -> void:
 		game.sfx("bonk", -6)
 		return
 	throw_hit = false
+	if kind == "titankrag":
+		if not titan_small():   # a giant: stomps and shots just bounce off
+			flash_t = 0.12
+			safe_t = 0.3
+			game.sfx("bonk", -4)
+			game.fx.text(position + Vector3(0, height + 0.6, 0), "TOO BIG!", Color("ffd23a"), 56, 0.8)
+			return
+		n *= 3   # the little guy: every hit counts three times
 	if kind == "thumper":   # solid stone: nothing hurts it
 		flash_t = 0.12
 		game.sfx("bonk", -6)
@@ -747,6 +755,38 @@ func _tick_foe2(dt: float, game, lead: Actor, to: Vector3, flat: Vector3, dist: 
 			_thumper(dt, game, lead, flat)
 
 
+## GIANT LAND: makes this bad guy a giant (k > 1: bigger box, 2.5x the health) or a tiny one
+## (k < 1: a third of the health, at least 1).
+func resize(k: float) -> void:
+	size_k = k
+	scale = Vector3.ONE * k
+	hw *= k
+	height *= k
+	hp = maxi(1, roundi(hp * (2.5 if k > 1.0 else 0.34)))
+	max_hp = hp
+
+
+## TITAN KRAG is TOO BIG to hurt. After two attacks he runs out of puff and SHRINKS: for
+## TITAN_TINY s a little Titan Krag runs away from you. Stomp him then (every hit counts 3x)!
+const TITAN_BIG := 1.4
+const TITAN_SMALL := 0.4
+const TITAN_TINY := 6.0
+const TITAN_RUN := 4.6
+
+func _titan_look(dt: float) -> void:
+	if base_box == Vector2.ZERO:
+		base_box = Vector2(hw, height)
+		titan_k = TITAN_BIG
+	titan_k = move_toward(titan_k, TITAN_SMALL if state in ["shrink", "tiny"] else TITAN_BIG, dt * 1.8)
+	scale = Vector3.ONE * titan_k
+	hw = base_box.x * titan_k
+	height = base_box.y * titan_k
+
+
+func titan_small() -> bool:
+	return kind == "titankrag" and state in ["shrink", "tiny"]
+
+
 ## SNOOZY: a big spotted flower, fast asleep (Zzz). Walk up slowly and any stomp or hit beats
 ## it in one go. RUN near it and it wakes up ("!") and snaps at you again and again: now it's
 ## spiky (no stomping) and takes 4 hits. Leave it alone for a while and it nods off again.
@@ -1200,6 +1240,8 @@ const BUMPO_SPEED := 5.4
 const BUMPO_SHOVE := 10.5
 const BUMPO_SLIDE := 9.0
 var push := Vector3.ZERO
+var size_k := 1.0              # GIANT LAND: 2 = a giant, 0.5 = a tiny one (see resize)
+var titan_k := 1.0             # TITAN KRAG: how big he is right now
 var awake_t := 0.0             # SNOOZY: how long nobody has been near while it's awake
 
 
@@ -1283,6 +1325,8 @@ func _big_grumbler(dt: float, game, flat: Vector3, dist: float) -> void:
 ## moment (stomp it!). Stays inside the castle walls.
 func _boss_open(dt: float, game, lead: Actor) -> void:
 	_wonder_look(dt, game)
+	if kind == "titankrag":
+		_titan_look(dt)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)
@@ -1344,6 +1388,9 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 				elif atk == "wonder":
 					game.sfx("swap")
 					game.hud.say("WONDER!", "Something wonderful is coming...", 1.2)
+				elif atk == "shrink":
+					game.sfx("swap")
+					game.hud.say("HE'S SHRINKING!", "Quick! Stomp little TITAN KRAG!", 2.0)
 		"spin":   # shell dash, bouncing off the castle walls
 			play("spin")
 			_boss_move(dt, heading * 11.0, grav)
@@ -1419,6 +1466,36 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 			if state_t > 1.1:
 				game.wonder_effect(self)
 				_boss_tired()
+		"shrink":   # TITAN KRAG runs out of puff: pffffff...
+			play("tired")
+			_boss_move(dt, Vector3.ZERO, grav)
+			harmless = true
+			if state_t > 0.8:
+				state = "tiny"
+				state_t = 0
+		"tiny":   # a little Titan Krag runs away from you round his castle
+			play("walk")
+			var away := -to.normalized() if dist > 0.05 else facing
+			var inner := ar.grow(-2.2)
+			var next := position + away * 1.2
+			if not inner.has_point(Vector2(next.x, next.z)):   # a wall ahead: run along it
+				var mid := Vector3(ar.get_center().x - position.x, 0, ar.get_center().y - position.z).normalized()
+				away = (away + mid * 1.6).normalized().rotated(Vector3.UP, 0.9 if int(t * 0.5) % 2 == 0 else -0.9)
+			facing = away
+			_boss_move(dt, away * TITAN_RUN, grav)
+			if state_t > TITAN_TINY:
+				state = "grow"
+				state_t = 0
+				alert.visible = true
+				game.sfx("alert")
+		"grow":   # ... and he's a giant again
+			play("angry")
+			_boss_move(dt, Vector3.ZERO, grav)
+			if state_t > 0.9:
+				alert.visible = false
+				harmless = false
+				state = "walk"
+				state_t = 0
 		"tired":   # puffing: the best time to stomp!
 			play("tired")
 			_boss_move(dt, Vector3.ZERO, grav)
@@ -1441,7 +1518,7 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 				game.hud.say("HE'S BACK TOGETHER!", "Stomp him one more time!", 2.4)
 	if flash_t > 0 and state != "heap":
 		play("hurt")
-	if giant_t <= 0 and state != "teleport" and scale != Vector3.ONE:
+	if giant_t <= 0 and state != "teleport" and scale != Vector3.ONE and kind != "titankrag":
 		scale = Vector3.ONE
 
 

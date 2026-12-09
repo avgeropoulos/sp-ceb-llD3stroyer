@@ -12,8 +12,8 @@ extends Node3D
 const COINS_STAR := 100
 ## The friend with a star quest in each world ("race" needs the spiral mountain path).
 const QUEST := {"meadow": "race", "frost": "chicks", "dunes": "chicks", "swamp": "chicks", "moon": "race",
-	"lava": "race", "candy": "chicks", "beach": "chicks", "jungle": "race", "cloud": "chicks", "toys": "race", "crystal": "chicks", "wonder": "race", "bombs": "race", "fort": "chicks", "volcano": "race"}
-const DASH_WORLDS := ["meadow", "dunes", "candy", "beach", "jungle", "cloud", "toys", "bombs", "fort"]
+	"lava": "race", "candy": "chicks", "beach": "chicks", "jungle": "race", "cloud": "chicks", "toys": "race", "crystal": "chicks", "wonder": "race", "bombs": "race", "fort": "chicks", "volcano": "race", "giant": "chicks"}
+const DASH_WORLDS := ["meadow", "dunes", "candy", "beach", "jungle", "cloud", "toys", "bombs", "fort", "giant"]
 const CHICKS := 5
 const RACER_SPEED := 5.0         # blocks a second up the path (Rocco runs 5.6, sprints faster)
 const HINTS := {
@@ -35,6 +35,8 @@ const HINTS := {
 	"wonder": ["Wonder King Krag does WONDERFUL tricks!", "When he gets GIANT, run away first!"],
 	"bombs": ["BLUE BOMBS stay put: just don't stand next to one!", "Lead BOOM KRAG to his own bombs!"],
 	"fort": ["When a SLABBY falls flat, pound its back!", "Watch the sky when STONE KRAG roars: rocks fall!"],
+	"giant": ["GIANT bad guys take lots of hits. The TINY ones come in threes!", "A giant SNOOZY is still asleep: tiptoe!",
+		"TITAN KRAG is too big to hurt. Wait till he SHRINKS, then stomp him!"],
 	"volcano": ["BUMPOS don't hurt, they SHOVE! Stay away from the lava!", "Hit a BUMPO and he slides: push him into the lava!",
 		"When BULL KRAG charges, stand by a wall and step aside!"],
 }

@@ -293,6 +293,8 @@ func _ready_level() -> void:
 		if kind == "kragjr" and level.open:   # each world's castle has its own boss (bosses.gd)
 			kind = Bosses.for_world(level.world, Bosses.cleared_in_save(Boot.slot, level.world))
 		f.init(level, kind, s.pos)
+		if float(s.get("size", 1.0)) != 1.0:   # GIANT LAND: giants and tiny ones
+			f.resize(float(s.size))
 		f.set_meta("spawn", si)
 		f.set_meta("camp", s.get("camp", false))
 		foes.append(f)

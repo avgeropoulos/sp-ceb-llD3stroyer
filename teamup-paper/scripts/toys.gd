@@ -1684,6 +1684,7 @@ const BOSS_LOOK := {
 	"crystalkrag": {"skin": "b8c8ff", "shell": "3fc8e8", "hair": "mane", "hc": "9ff2ff", "size": 1.5, "extra": ["crystals", "horns", "brows"]},
 	"stonekrag": {"skin": "c9c2b0", "shell": "7a8088", "hair": "mane", "hc": "4fae5a", "size": 1.45, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"boomkrag": {"skin": "efb24a", "shell": "2f5fae", "hair": "mane", "hc": "3f8fff", "size": 1.4, "extra": ["fuse", "spikes", "brows", "cuffs"]},
 }
 

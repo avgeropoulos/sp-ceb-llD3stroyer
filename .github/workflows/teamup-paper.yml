@@ -93,6 +93,8 @@ jobs:
             grep -q 'TEST PASSED' test-rooted-fort-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/rooted_check.gd -- $look meadow 2>&1 | tee test-rooted-meadow-$look.log
             grep -q 'TEST PASSED' test-rooted-meadow-$look.log
+            timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/giant_check.gd -- $look 2>&1 | tee test-giant-$look.log
+            grep -q 'TEST PASSED' test-giant-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/volcano_check.gd -- $look 2>&1 | tee test-volcano-$look.log
             grep -q 'TEST PASSED' test-volcano-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/party_check.gd -- $look 2>&1 | tee test-party-$look.log
@@ -114,7 +116,7 @@ jobs:
             grep -q 'TEST PASSED' test-home-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/foes_check.gd -- $look 2>&1 | tee test-foes-$look.log
             grep -q 'TEST PASSED' test-foes-$look.log
-            for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs fort volcano; do
+            for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs fort volcano giant; do
               timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/open_check.gd -- $look $world 2>&1 | tee test-open-$world-$look.log
               grep -q 'TEST PASSED' test-open-$world-$look.log
             done
@@ -175,7 +177,7 @@ jobs:
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/cave_check.gd -- $look 2>&1 | tee test-cave-$look.log
             grep -q 'TEST PASSED' test-cave-$look.log
           done
-          for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs fort volcano; do
+          for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs fort volcano giant; do
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/course_check.gd -- $world 2>&1 | tee test-course-$world.log
             grep -q 'TEST PASSED' test-course-$world.log
           done

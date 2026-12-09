@@ -1005,3 +1005,20 @@ world you clear, 0.2 faster each time (`Bunny.waiting`, `bunny_caught` in the sa
 Placed by `level.gd` `_rooted_foes` (after everything else, so the rest of each world is as it was). Code:
 `foes.gd` `_snoozy` / `_thumper`, models in `toys.gd` `_foe2` / `_pose_foe2`, pictures `gen_art.py` `snoozy()` /
 `thumper()`. Both are in the bad guy book. Test: `tests/rooted_check.gd -- [toy] meadow|fort`.
+
+### World 17: GIANT LAND, giants, tiny swarms and TITAN KRAG
+
+Like Tiny-Huge Island: after BUMPO VOLCANO comes **17-1 GIANT LAND**, big rolling green hills with giant block
+mushrooms, flowers and bushes as tall as a house, and extra tall trees.
+
+* **Giants and tiny ones** (`level.gd` `_giant_sizes`, `Foe.resize`): every wandering bad guy is either a **GIANT**
+  (twice the size, 2.5x the health) or one of a **swarm of three TINY ones** (half size, one hit each). The camp,
+  the Chompy and the Big Grumbler stay as they are. The SNOOZY flowers here are giants too.
+* **TITAN KRAG** (`bosses.gd`, `foes.gd` `_titan_look`): a green giant who is **TOO BIG** to hurt (stomps and
+  shots bounce off: "TOO BIG!"). After every two attacks he runs out of puff and **shrinks**: for 6 s a little
+  Titan Krag runs away from you round his castle (he can't hurt you then). Catch him and stomp: every hit counts
+  3x. Then he grows back.
+* DASH THE DINO is here to ride, MAMA CLUCK has lost her chicks, 3 giant paintings, a painting in the home castle.
+
+Test: `tests/giant_check.gd` (sizes, health, Titan Krag's shrink / run away / grow), and the world is in the
+`open_check` and `course_check` lists.

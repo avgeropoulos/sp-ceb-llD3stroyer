@@ -580,7 +580,7 @@ func generate_home() -> void:
 ## (tools/bake_home.gd, run by CI before export) and the game loads it in a blink instead
 ## of making it again. Without the file (tests, editor runs) the home is made as normal.
 const HOME_CACHE := "res://data/home_cache.bin"
-const HOME_CACHE_V := 8
+const HOME_CACHE_V := 9
 static var cache_path := HOME_CACHE   # tests point this somewhere else
 
 
@@ -1069,7 +1069,7 @@ func _home_scenery(ground_tex := "grass_top", trees: Array = ["tree_a", "tree_b"
 
 
 # ------------------------------------------------------------------ open worlds
-const OPEN_WORLDS := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano"]
+const OPEN_WORLDS := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant"]
 const OPEN_S := 96
 const STAR_COINS := 40        # coins to collect for the COIN HUNT star
 
@@ -1089,6 +1089,7 @@ const FOES_BY_WORLD := {
 	"bombs": ["bluebomb", "grumbler", "bluebomb", "chompy", "bluebomb", "buzzer", "bluebomb", "bomber"],
 	"fort": ["slabby", "grumbler", "slabby", "skelly", "slabby", "spiky", "slabby", "roller"],
 	"volcano": ["bumpo", "spiky", "bumpo", "bomber", "bumpo", "skelly", "bumpo", "buzzer"],
+	"giant": ["grumbler", "hopper", "grumbler", "spiky", "buzzer", "grumbler", "hopper", "bomber"],
 	"crystal": ["buzzer", "boohoo", "skelly", "spiky", "mummy", "bomber", "boohoo", "skelly"],
 	"default": ["grumbler", "buzzer", "hopper", "bomber", "skelly", "spiky", "boohoo", "mummy"],
 }
@@ -1115,9 +1116,33 @@ func _special_foes(start: Vector2i) -> void:
 		keep_out.append([Vector2(b), 5.0])
 
 
+## GIANT LAND: every wandering bad guy is a GIANT (twice the size, a lot more health) or part
+## of a swarm of three TINY ones (half size, one hit). Not the camp, the bosses or the Chompy.
+const GIANT_K := 2.0
+const TINY_K := 0.5
+
+func _giant_sizes() -> void:
+	var extra := []
+	var n := 0
+	for s in spawns:
+		if s.get("camp", false) or Bosses.is_boss(s.kind) or s.kind in ["kragjr", "chompy", "bat", "biggrumbler", "kingbombo"]:
+			continue
+		n += 1
+		if n % 3 == 0 and s.kind != "snoozy":
+			s["size"] = TINY_K
+			for d: Vector3 in [Vector3(1.2, 0, 0.6), Vector3(-0.8, 0, 1.1)]:
+				var p: Vector3 = s.pos + d
+				var g := ground_at(floori(p.x), floori(p.z))
+				if absf(g - s.pos.y) < 1.5 and get_cell(floori(p.x), g, floori(p.z)) == AIR:
+					extra.append({"kind": s.kind, "pos": Vector3(p.x, g + 0.01, p.z), "size": TINY_K})
+		else:
+			s["size"] = GIANT_K
+	spawns.append_array(extra)
+
+
 ## The bad guys that stay where they are: 3 SNOOZY flowers in the green worlds, 3 THUMPER
 ## stone blocks (with clear air above the ground they slam on) in the rocky ones.
-const SNOOZY_WORLDS := ["meadow", "swamp", "candy", "beach", "jungle", "wonder", "bombs"]
+const SNOOZY_WORLDS := ["meadow", "swamp", "candy", "beach", "jungle", "wonder", "bombs", "giant"]
 
 func _rooted_foes(start: Vector2i, w: String) -> void:
 	var kind := "snoozy" if w in SNOOZY_WORLDS else "thumper"
@@ -1396,9 +1421,9 @@ func generate_bonus(w: String, kind: String = "sky") -> void:
 	hmap.resize(sx * sz)
 	hmap.fill(0)
 	var top: int = {"meadow": GRASS, "frost": SNOW, "dunes": SAND, "swamp": LOG, "moon": IRON_BLOCK, "lava": STONE_BRICK,
-		"candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS, "bombs": GRASS, "fort": GRASS, "volcano": BASALT}.get(w, GRASS)
+		"candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS, "bombs": GRASS, "fort": GRASS, "volcano": BASALT, "giant": GRASS}.get(w, GRASS)
 	var side: int = {"meadow": DIRT, "frost": ICE, "dunes": SANDSTONE, "swamp": PLANKS, "moon": STONE, "lava": BRICK,
-		"candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE, "wonder": WOOL_YELLOW, "bombs": DIRT, "fort": STONE, "volcano": BRICK}.get(w, DIRT)
+		"candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE, "wonder": WOOL_YELLOW, "bombs": DIRT, "fort": STONE, "volcano": BRICK, "giant": DIRT}.get(w, DIRT)
 	match kind:
 		"slide":
 			_bonus_slide(w, top, side)
@@ -1710,6 +1735,7 @@ const COURSE := {
 	"bombs": {"H": 30, "turns": 1.5, "path": PLANKS, "bridges": true},
 	"fort": {"H": 32, "turns": 1.5, "path": STONE_BRICK, "kc": 2.5, "bridges": true},
 	"volcano": {"H": 28, "turns": 1.25, "path": BRICK, "moat": true, "bridges": true},
+	"giant": {"H": 32, "turns": 1.5, "path": DIRT, "bridges": true, "pond": true},
 }
 const RAMP_R0 := 15.5   # the path starts this far from the middle of the mountain (south side) ...
 const RAMP_R1 := 5.5    # ... and winds in to the flat top
@@ -2146,15 +2172,15 @@ func generate_open(w: String) -> void:
 	sz = OPEN_S
 	width = sx
 	rng.seed = {"meadow": 2026, "frost": 4242, "dunes": 9001, "swamp": 6666, "moon": 1969,
-		"lava": 6161, "candy": 7777, "beach": 8181, "jungle": 9393, "cloud": 1010, "toys": 4680, "crystal": 4681, "wonder": 1313, "bombs": 1414, "fort": 1515, "volcano": 1616}[w]
+		"lava": 6161, "candy": 7777, "beach": 8181, "jungle": 9393, "cloud": 1010, "toys": 4680, "crystal": 4681, "wonder": 1313, "bombs": 1414, "fort": 1515, "volcano": 1616, "giant": 1717}[w]
 	top_block = {"meadow": GRASS, "frost": SNOW, "dunes": SAND, "swamp": SWAMP_GRASS, "moon": MOON_DUST,
-		"lava": BASALT, "candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS, "bombs": GRASS, "fort": GRASS, "volcano": BASALT}[w]
+		"lava": BASALT, "candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS, "bombs": GRASS, "fort": GRASS, "volcano": BASALT, "giant": GRASS}[w]
 	sub_block = {"meadow": DIRT, "frost": DIRT, "dunes": SANDSTONE, "swamp": MUD, "moon": MOON_ROCK,
-		"lava": BASALT, "candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE, "wonder": WOOL_YELLOW, "bombs": DIRT, "fort": STONE, "volcano": BASALT}[w]
+		"lava": BASALT, "candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE, "wonder": WOOL_YELLOW, "bombs": DIRT, "fort": STONE, "volcano": BASALT, "giant": DIRT}[w]
 	var theme: int = {"meadow": PLANKS, "frost": SNOW, "dunes": SANDSTONE, "swamp": LOG, "moon": IRON_BLOCK,
-		"lava": STONE_BRICK, "candy": CANDY_CANE, "beach": PLANKS, "jungle": LOG, "cloud": GOLD_BLOCK, "toys": WOOL_RED, "crystal": DIAMOND_BLOCK, "wonder": WOOL_WHITE, "bombs": WOOL_BLUE, "fort": STONE_BRICK, "volcano": BRICK}[w]
+		"lava": STONE_BRICK, "candy": CANDY_CANE, "beach": PLANKS, "jungle": LOG, "cloud": GOLD_BLOCK, "toys": WOOL_RED, "crystal": DIAMOND_BLOCK, "wonder": WOOL_WHITE, "bombs": WOOL_BLUE, "fort": STONE_BRICK, "volcano": BRICK, "giant": LOG}[w]
 	var foe2: String = {"meadow": "grumbler", "frost": "penguin", "dunes": "scorpion", "swamp": "skelly", "moon": "grumbler",
-		"lava": "grumbler", "candy": "hopper", "beach": "scorpion", "jungle": "hopper", "cloud": "grumbler", "toys": "roller", "crystal": "skelly", "wonder": "hopper", "bombs": "grumbler", "fort": "grumbler", "volcano": "grumbler"}[w]
+		"lava": "grumbler", "candy": "hopper", "beach": "scorpion", "jungle": "hopper", "cloud": "grumbler", "toys": "roller", "crystal": "skelly", "wonder": "hopper", "bombs": "grumbler", "fort": "grumbler", "volcano": "grumbler", "giant": "hopper"}[w]
 	var mirror := w in ["frost", "moon", "candy", "cloud", "crystal"]
 	var P := func(x: int, z: int) -> Vector2i: return Vector2i(sx - 1 - x if mirror else x, z)
 	var start: Vector2i = P.call(48, 86)
@@ -2208,6 +2234,8 @@ func generate_open(w: String) -> void:
 				h = 6.0 + floorf(absf(n.get_noise_2d(floorf(x / 6.0) * 6.0, floorf(z / 6.0) * 6.0)) * 4.0)
 			elif w == "fort":   # big square stone terraces, like the floors of a fortress
 				h = 6.0 + floorf(absf(n.get_noise_2d(floorf(x / 8.0) * 8.0, floorf(z / 8.0) * 8.0)) * 5.0)
+			elif w == "giant":   # great big rolling hills
+				h = 6.0 + absf(n.get_noise_2d(x * 0.6, z * 0.6)) * 7.0
 			elif w == "volcano":   # black rock broken up by lots of lava pools
 				h = 6.0 + n.get_noise_2d(x * 1.5, z * 1.5) * 5.5
 			elif w == "bombs":   # a grassy battlefield: gentle hills and flat fields
@@ -2333,13 +2361,13 @@ func generate_open(w: String) -> void:
 				for dy in 2:
 					set_cell(o.x + dx, g + dy, o.y + dz, [IRON, GOLD, STONE, DIAMOND, gem][rng.randi() % 5] if rng.randf() < 0.6 else STONE)
 	# trees
-	for i in {"meadow": 34, "frost": 26, "dunes": 0, "swamp": 0, "moon": 0, "jungle": 60, "beach": 0, "lava": 0, "candy": 0, "cloud": 0, "toys": 0, "crystal": 0, "wonder": 0, "bombs": 22, "fort": 14, "volcano": 0}[w]:
+	for i in {"meadow": 34, "frost": 26, "dunes": 0, "swamp": 0, "moon": 0, "jungle": 60, "beach": 0, "lava": 0, "candy": 0, "cloud": 0, "toys": 0, "crystal": 0, "wonder": 0, "bombs": 22, "fort": 14, "volcano": 0, "giant": 18}[w]:
 		var o := _free_spot(4)
 		if o.x < 3 or o.y < 3 or o.x > sx - 4 or o.y > sz - 4:
 			continue
 		var g := ground_at(o.x, o.y)
 		if get_cell(o.x, g, o.y) == AIR and get_cell(o.x, g - 1, o.y) != ICE:
-			_block_tree(o.x, o.y, g, w == "frost", 4 if w == "jungle" else 0)
+			_block_tree(o.x, o.y, g, w == "frost", 4 if w == "jungle" else (5 if w == "giant" else 0))
 	if w == "dunes":   # sandstone pillars and cacti
 		for i in 14:
 			var o := _free_spot(3)
@@ -2408,18 +2436,20 @@ func generate_open(w: String) -> void:
 		if get_cell(o.x, g, o.y) == AIR and get_cell(o.x, g + 1, o.y) == AIR:
 			spawns.append({"kind": kinds[i % kinds.size()], "pos": Vector3(o.x + 0.5, g + 0.01, o.y + 0.5)})
 	_rooted_foes(start, w)
+	if w == "giant":
+		_giant_sizes()
 	start_pos = Vector3(start.x + 0.5, ground_at(start.x, start.y) + 0.01, start.y + 0.5)
 	var hello: String = Worlds.info(w).short
 	signs = [[start_pos + Vector3(-3, 0, -2), hello + "\nFind 5 STARS to open\nKrag Jr.'s castle!"]]
 	_build_mesh_nodes()
 	var tex: String = {"meadow": "grass_top", "frost": "snow_top", "dunes": "sand", "swamp": "swamp_top", "moon": "moon_top",
-		"lava": "basalt", "candy": "frosting_top", "beach": "water", "jungle": "grass_top", "cloud": "", "toys": "", "crystal": "", "wonder": "grass_top", "bombs": "grass_top", "fort": "grass_top", "volcano": "basalt"}[w]
+		"lava": "basalt", "candy": "frosting_top", "beach": "water", "jungle": "grass_top", "cloud": "", "toys": "", "crystal": "", "wonder": "grass_top", "bombs": "grass_top", "fort": "grass_top", "volcano": "basalt", "giant": "grass_top"}[w]
 	var trees: Array = {"meadow": ["tree_a", "tree_b", "tree_c"], "frost": ["pine_a", "pine_b"], "dunes": ["palm", "cactus_a"],
 		"swamp": ["pine_b", "tree_c"], "moon": ["desert_rock"], "lava": ["desert_rock"], "candy": ["tree_c", "tree_b"],
-		"beach": ["palm", "palm", "tree_c"], "jungle": ["tree_b", "palm", "tree_a"], "cloud": [], "toys": ["tree_c", "tree_a"], "crystal": ["desert_rock"], "wonder": ["tree_c", "tree_b"], "bombs": ["tree_a", "tree_b"], "fort": ["tree_b", "tree_a"], "volcano": ["desert_rock"]}[w]
+		"beach": ["palm", "palm", "tree_c"], "jungle": ["tree_b", "palm", "tree_a"], "cloud": [], "toys": ["tree_c", "tree_a"], "crystal": ["desert_rock"], "wonder": ["tree_c", "tree_b"], "bombs": ["tree_a", "tree_b"], "fort": ["tree_b", "tree_a"], "volcano": ["desert_rock"], "giant": ["tree_a", "tree_b"]}[w]
 	var hills: Array = {"meadow": ["hill_a", "hill_b", "hill_c"], "frost": ["hill_snow", "hill_snow", "hill_c"], "dunes": ["hill_sand"],
 		"swamp": ["hill_b", "hill_c"], "moon": ["hill_snow"], "lava": ["hill_b"], "candy": ["hill_c", "hill_a"],
-		"beach": ["hill_sand", "hill_a"], "jungle": ["hill_b", "hill_a"], "cloud": [], "toys": ["hill_a", "hill_c"], "crystal": ["hill_snow"], "wonder": ["hill_c", "hill_a"], "bombs": ["hill_a", "hill_b"], "fort": ["hill_b", "hill_c"], "volcano": ["hill_b"]}[w]
+		"beach": ["hill_sand", "hill_a"], "jungle": ["hill_b", "hill_a"], "cloud": [], "toys": ["hill_a", "hill_c"], "crystal": ["hill_snow"], "wonder": ["hill_c", "hill_a"], "bombs": ["hill_a", "hill_b"], "fort": ["hill_b", "hill_c"], "volcano": ["hill_b"], "giant": ["hill_a", "hill_c"]}[w]
 	_home_scenery(tex, trees, hills)
 	rebuild()
 
@@ -2437,6 +2467,17 @@ func _world_extras(w: String) -> void:
 			for i in 5:
 				_block_mushroom(_free_spot(4), [WOOL_RED, WOOL_BLUE, WOOL_YELLOW][i % 3])
 			_flower_patches(8, ["flower_pink", "flower_blue", "flower_white", "flower_pink", "bush"])
+		"giant":   # giant mushrooms, giant flowers and giant bushes: everything is HUGE here
+			for i in 9:
+				_block_mushroom(_free_spot(4), [WOOL_RED, WOOL_YELLOW, WOOL_BLUE][i % 3])
+			for i in 22:
+				var o := _free_spot(3)
+				if o.x < 0:
+					continue
+				var g := ground_at(o.x, o.y)
+				if get_cell(o.x, g, o.y) == AIR and not get_cell(o.x, g - 1, o.y) in [LAVA, WATER]:
+					var kind: String = ["flower_pink", "flower_blue", "flower_white", "bush"][i % 4]
+					prop(kind, Vector3(o.x + 0.5, g, o.y + 0.5), rng.randf_range(2.6, 4.2) if kind != "bush" else rng.randf_range(2.4, 3.4), true)
 		"volcano":   # little volcanoes with lava in the top, black spires with a glowing tip, and rocks
 			for i in 9:
 				var o := _free_spot(4)

@@ -17,6 +17,7 @@ class_name Bosses
 ##   teleport  vanish and pop up next to you, then wand shots
 ##   rockfall  roars and boulders fall from the sky where the dust rings show (STONE KRAG)
 ##   bombs     throws lit BLUE BOMBS around you; one that blows up next to him hurts him (BOOM KRAG)
+##   shrink    TITAN KRAG runs out of puff and shrinks: only the little guy can be hurt
 ##   charge    lowers his horns and runs straight at where you stood; if he crashes into the
 ##             castle wall he sees stars for a long time (BULL KRAG)
 
@@ -51,6 +52,8 @@ const INFO := {
 		"hint": "Rocks fall where the dust rings are! Keep moving, then stomp him!"},
 	"bullkrag": {"name": "BULL KRAG", "attacks": ["charge", "stomp", "charge", "fire", "charge"], "speed": 2.5, "big": true,
 		"hint": "He CHARGES! Stand by the wall, step aside, and he crashes into it!"},
+	"titankrag": {"name": "TITAN KRAG", "attacks": ["stomp", "fire", "shrink", "stomp", "balls", "shrink"], "speed": 2.0, "big": true,
+		"hint": "He's TOO BIG to hurt! When he runs out of puff he SHRINKS: stomp the little guy!"},
 	"drykrag": {"name": "DRY KRAG", "attacks": ["bluefire", "bones", "stomp"], "speed": 2.0, "big": true, "rebuild": true,
 		"hint": "A skeleton King Krag! He might not stay down..."},
 }
@@ -59,7 +62,7 @@ const INFO := {
 const BY_WORLD := {"meadow": "kragjr", "frost": "zippo", "dunes": "rocko", "swamp": "drykragjr", "moon": "maestro",
 	"lava": "drykrag", "candy": "glamma", "beach": "bruto", "jungle": "specs", "cloud": "kingkrag",
 	"toys": "toykrag", "crystal": "crystalkrag", "wonder": "wonderkrag",
-	"bombs": "boomkrag", "fort": "stonekrag", "volcano": "bullkrag"}
+	"bombs": "boomkrag", "fort": "stonekrag", "volcano": "bullkrag", "giant": "titankrag"}
 const KRAGLINGS := ["zippo", "rocko", "maestro", "glamma", "bruto", "specs", "tiny"]
 
 

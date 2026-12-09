@@ -44,7 +44,7 @@ func _process(_dt: float) -> bool:
 	if step == 0:
 		g.process_mode = Node.PROCESS_MODE_DISABLED
 		check(g.level.world == "volcano" and Worlds.INFO.volcano.name.contains("BUMPO VOLCANO"), "the world is BUMPO VOLCANO")
-		check(Worlds.ORDER[-1] == "volcano" and Worlds.INFO.volcano.after == "fort", "it comes after STONE SLAB FORTRESS")
+		check(Worlds.ORDER.has("volcano") and Worlds.INFO.volcano.after == "fort", "it comes after STONE SLAB FORTRESS")
 		check(Bosses.for_world("volcano") == "bullkrag" and "charge" in Bosses.INFO.bullkrag.attacks, "its boss is BULL KRAG, who charges")
 		var n := 0
 		var k: Foe = null

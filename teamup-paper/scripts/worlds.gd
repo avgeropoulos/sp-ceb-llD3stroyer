@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -76,6 +76,10 @@ const INFO := {
 		"fog_begin": 30.0, "fog_end": 130.0, "fog_density": 0.6,
 		"map": Vector3(18, 0, 84), "top": "basalt", "side": "basalt", "boss_hp": 112,
 		"hello": "BUMPOS shove you around! Hit them so THEY slide into the lava! BULL KRAG is in the castle!"},
+	"giant": {"name": "17-1  GIANT LAND", "short": "GIANT LAND", "song": "meadow", "after": "volcano",
+		"sky": ["2f9fff", "e8f8ff", "9fd8ff"], "fog": "dff4ff", "sun": "fffbe8", "ambient": "f2f8ff", "cloud": "ffffff",
+		"map": Vector3(-8, 0, 94), "top": "grass_top", "side": "dirt", "boss_hp": 96,
+		"hello": "Everything is HUGE here! Giant bad guys, tiny ones too... and TITAN KRAG is TOO BIG to hurt. Until he shrinks!"},
 }
 
 ## The home island on the sky map.
