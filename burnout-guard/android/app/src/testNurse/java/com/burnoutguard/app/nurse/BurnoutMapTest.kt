@@ -81,21 +81,30 @@ class BurnoutMapTest {
     }
 
     /** Questions, then the map, with nothing saved: as the app wires it, minus the storage. */
-    private fun showFlow(initial: NurseProfile? = null, onDone: (NurseProfile, List<Int>, Int?) -> Unit = { _, _, _ -> }) {
+    private fun showFlow(
+        initial: NurseProfile? = null,
+        choose: String? = "Full check",
+        onDone: (NurseProfile, List<Int?>, Int?) -> Unit = { _, _, _ -> },
+    ) {
         compose.setContent {
             BurnoutGuardTheme(darkTheme = false) {
                 var record by remember { mutableStateOf<NurseMapRecord?>(null) }
                 val shown = record
                 if (shown == null) {
-                    BurnoutMapQuestionsScreen(initial, onCancel = {}) { profile, answers, comparison ->
+                    BurnoutMapQuestionsScreen(initial, onCancel = {}) { profile, answers, comparison, check ->
                         onDone(profile, answers, comparison)
                         val e = NurseMap.evaluate(profile, answers)
-                        record = NurseMapRecord().adding(profile, NurseMapResult(today, e.cbiScore, e.likelihood, e.percentile, e.level, comparison))
+                        record = NurseMapRecord().adding(profile, NurseMapResult(today, e.cbiScore, e.likelihood, e.percentile, e.level, comparison, check))
                     }
                 } else {
                     BurnoutMapScreen(shown, onRetake = {}, onOpenStep = {}, onHowItWorks = {}, onBack = {})
                 }
             }
+        }
+        // The questions start with the choice of check.
+        if (choose != null) {
+            tap(choose)
+            compose.onNodeWithText("Next").performClick()
         }
     }
 
@@ -134,7 +143,7 @@ class BurnoutMapTest {
 
     @Test
     fun answeringEverythingShowsTheLevelAndThePlan() {
-        var saved: Triple<NurseProfile, List<Int>, Int?>? = null
+        var saved: Triple<NurseProfile, List<Int?>, Int?>? = null
         showFlow { p, a, c -> saved = Triple(p, a, c) }
         compose.onNodeWithText("About your work").assertIsDisplayed()
         compose.onNodeWithText("Next").assertIsNotEnabled()

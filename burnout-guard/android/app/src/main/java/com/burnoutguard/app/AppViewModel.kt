@@ -44,6 +44,7 @@ import com.burnoutguard.core.BodySignal
 import com.burnoutguard.core.CheckIn
 import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.Nudge
+import com.burnoutguard.core.MapCheck
 import com.burnoutguard.core.NurseMap
 import com.burnoutguard.core.NurseMapEvaluation
 import com.burnoutguard.core.NurseMapPlan
@@ -676,13 +677,19 @@ class AppViewModel(
 
     /**
      * Puts the answers on the burnout map, saves the result for today (with the profile)
-     * and returns it straight away, so the map can show without waiting for the save.
+     * and returns it straight away, so the map can show without waiting for the save. [check]
+     * is which check the answers came from (a Quick check leaves unasked items null).
      */
-    fun saveNurseMap(profile: NurseProfile, answers: List<Int>, comparison: Int?): NurseMapEvaluation {
+    fun saveNurseMap(
+        profile: NurseProfile,
+        answers: List<Int?>,
+        comparison: Int?,
+        check: MapCheck = MapCheck.FULL,
+    ): NurseMapEvaluation {
         val evaluation = NurseMap.evaluate(profile, answers)
         val result = NurseMapResult(
             date = clock(), cbiScore = evaluation.cbiScore, likelihood = evaluation.likelihood,
-            percentile = evaluation.percentile, level = evaluation.level, comparison = comparison,
+            percentile = evaluation.percentile, level = evaluation.level, comparison = comparison, check = check,
         )
         viewModelScope.launch {
             try {

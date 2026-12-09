@@ -81,10 +81,28 @@ data class NurseProfile(
     }
 }
 
-/** The 7 answers (index 0..4 each) to the Copenhagen Burnout Inventory's work-related items. */
-data class CbiAnswers(val answers: List<Int>) {
+/**
+ * The 7 answers (index 0..4 each) to the Copenhagen Burnout Inventory's work-related items.
+ * An item not asked (the Quick check) is null; at least 4 must be answered.
+ */
+data class CbiAnswers(val answers: List<Int?>) {
     init {
-        require(answers.size == 7 && answers.all { it in 0..4 }) { "seven answers 0..4 required" }
+        require(answers.size == 7 && answers.all { it == null || it in 0..4 }) { "seven answers 0..4 (or null) required" }
+        require(answers.count { it != null } >= 4) { "at least four answers required" }
+    }
+}
+
+/** Which questions a result came from (docs/NURSE-MAP.md section 12). */
+enum class MapCheck(val rawValue: String) {
+    /** 9 questions: 5 about work and items 1, 2, 5 and 7. */
+    QUICK("quick"),
+
+    /** 17 questions: all 9 about work, all 7 items and the national comparison question. */
+    FULL("full");
+
+    companion object {
+        /** Results saved before the Quick check existed were all Full checks. */
+        fun fromRawValue(raw: String?): MapCheck = entries.firstOrNull { it.rawValue == raw } ?: FULL
     }
 }
 
@@ -359,13 +377,65 @@ object NurseMap {
 
     private fun clamp(x: Double, lo: Double, hi: Double) = min(max(x, lo), hi)
 
-    /** Mean of the 7 item scores: 25·k, except item 4 scores 100 - 25·k. */
-    fun cbiScore(answers: List<Int>): Double {
+    /**
+     * Mean of the answered item scores: 25·k, except item 4 scores 100 - 25·k. Items not
+     * asked (null, the Quick check) are left out; at least 4 must be answered.
+     */
+    fun cbiScore(answers: List<Int?>): Double {
         val checked = CbiAnswers(answers).answers
         var total = 0.0
-        checked.forEachIndexed { i, a -> total += if (i == 3) (100 - 25 * a).toDouble() else (25 * a).toDouble() }
-        return total / 7
+        var given = 0
+        checked.forEachIndexed { i, a ->
+            if (a != null) {
+                total += if (i == 3) (100 - 25 * a).toDouble() else (25 * a).toDouble()
+                given += 1
+            }
+        }
+        return total / given
     }
+
+    /** The Quick check's 4 items, as indices into the 7: items 1, 2, 5 and 7. */
+    val QUICK_ITEMS: List<Int> = listOf(0, 1, 4, 6)
+
+    /** Weighted median of age minus years in nursing (NSSRN 2022), for a Quick check without years. */
+    const val QUICK_AGE_MINUS_YEARS = 27
+
+    /** The Quick check's 4 answers placed into the 7-item list, null elsewhere. */
+    fun quickAnswers(four: List<Int>): List<Int?> {
+        require(four.size == 4) { "four answers required" }
+        val out = MutableList<Int?>(7) { null }
+        QUICK_ITEMS.forEachIndexed { k, i -> out[i] = four[k] }
+        return out
+    }
+
+    /**
+     * A full profile from the Quick check's work questions. Direct care is assumed unless the
+     * setting is not patient-facing; shift, breaks and staffing stay unknown. Without [years],
+     * years in nursing is age minus [QUICK_AGE_MINUS_YEARS], kept to 0..50.
+     *
+     * [previous] is the profile from an earlier Full check, if there was one: a Quick check never
+     * throws its answers away, so its direct care, shift, breaks and (where the setting asks it)
+     * patients per nurse are kept, and only what wasn't known comes from the Quick check's
+     * assumptions. Without it the profile is exactly the reference's `quick_profile`.
+     */
+    fun quickProfile(
+        sex: NurseSex,
+        age: Int,
+        hoursPerWeek: Int,
+        setting: CareSetting,
+        years: Int? = null,
+        previous: NurseProfile? = null,
+    ): NurseProfile = NurseProfile(
+        sex = sex,
+        age = age,
+        yearsInNursing = years ?: (age - QUICK_AGE_MINUS_YEARS).coerceIn(0, 50),
+        hoursPerWeek = hoursPerWeek,
+        setting = setting,
+        directCare = previous?.directCare ?: (setting != CareSetting.NOT_PATIENT_FACING),
+        shiftLength = previous?.shiftLength,
+        breaks = previous?.breaks,
+        patientsPerNurse = previous?.patientsPerNurse?.takeIf { setting.asksPatientsPerNurse },
+    )
 
     /** LP, p = 1 / (1 + exp(-LP)) and the factors against a typical nurse. */
     fun likelihood(profile: NurseProfile, model: NurseMapModel = NurseMapModel.bundled): MapLikelihood {
@@ -451,7 +521,7 @@ object NurseMap {
 
     fun plan(level: MapLevel): List<PlanStep> = (level.number downTo 1).flatMap { PLAN_BY_LEVEL.getValue(it) }
 
-    fun evaluate(profile: NurseProfile, answers: List<Int>, model: NurseMapModel = NurseMapModel.bundled): NurseMapEvaluation {
+    fun evaluate(profile: NurseProfile, answers: List<Int?>, model: NurseMapModel = NurseMapModel.bundled): NurseMapEvaluation {
         val like = likelihood(profile, model)
         val pct = percentile(like.likelihood, model.quantiles)
         val score = cbiScore(answers)
@@ -481,7 +551,11 @@ data class StaffingPoint(val patients: Int, val or: Double, val low: Double, val
 // What is kept on the phone
 // ---------------------------------------------------------------------------------------------
 
-/** One result on the map. [comparison] is the answer (0..4) to the national survey's question, when given. */
+/**
+ * One result on the map. [comparison] is the answer (0..4) to the national survey's question,
+ * when given; [check] is which check the answers came from (Full for results saved before
+ * the Quick check existed).
+ */
 data class NurseMapResult(
     val date: DayKey,
     val cbiScore: Double,
@@ -489,6 +563,7 @@ data class NurseMapResult(
     val percentile: Double,
     val level: MapLevel,
     val comparison: Int? = null,
+    val check: MapCheck = MapCheck.FULL,
 )
 
 /**
@@ -512,6 +587,12 @@ data class NurseMapRecord(
         results = (results.filter { it.date != result.date } + result).sortedBy { it.date }.takeLast(NurseMap.KEEP_RESULTS),
         plan = plan,
     )
+
+    /**
+     * True when there is a profile but no Full check among the results: direct care, shift,
+     * breaks and staffing were assumed by the Quick check, never answered.
+     */
+    val onlyQuickAnswered: Boolean get() = profile != null && results.isNotEmpty() && results.none { it.check == MapCheck.FULL }
 
     /** The plan's choices as saved, or the defaults (3 days a week, no work changes). */
     val planOrDefault: NurseMapPlan get() = plan ?: NurseMapPlan()
@@ -546,6 +627,7 @@ data class NurseMapRecord(
         put("percentile", r.percentile)
         put("level", r.level.number)
         r.comparison?.let { put("comparison", it) }
+        put("check", r.check.rawValue)
     }
 
     fun encode(): String = Json.pretty(toValue())
@@ -586,6 +668,7 @@ data class NurseMapRecord(
                             percentile = r["percentile"] as Double,
                             level = MapLevel.of((r["level"] as Double).toInt()),
                             comparison = (r["comparison"] as Double?)?.toInt()?.takeIf { it in 0..4 },
+                            check = MapCheck.fromRawValue(r["check"] as String?),
                         )
                     } catch (_: Exception) {
                         null

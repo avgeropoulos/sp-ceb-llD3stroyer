@@ -7,6 +7,9 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -99,6 +102,7 @@ import com.burnoutguard.core.BreakAccess
 import com.burnoutguard.core.CareSetting
 import com.burnoutguard.core.MapFactor
 import com.burnoutguard.core.MapFactorId
+import com.burnoutguard.core.MapCheck
 import com.burnoutguard.core.MapLevel
 import com.burnoutguard.core.NurseMap
 import com.burnoutguard.core.NurseMapIntervention
@@ -153,30 +157,51 @@ fun levelBandColor(level: MapLevel): Color = levelColor(level).copy(alpha = if (
 
 private const val CBI_ITEMS = 7
 
+/** The Quick check's items, as indices into the 7 (items 1, 2, 5 and 7). */
+private val QUICK_ITEMS = NurseMap.QUICK_ITEMS
+
 /**
- * "About your work" (prefilled from [initial]), then the seven questions one per page,
- * then the national survey's question (optional). About 2 minutes.
+ * The map's questions (docs/NURSE-MAP.md §5 and §12). They start with a choice between the
+ * Quick check and the Full check, with [defaultCheck] selected (the snapshot: Quick; a retake:
+ * the check used last time; a first map: Full), unless [startWith] opens one straight away
+ * ("Take the Full check for the most accurate map" opens the Full check).
+ *
+ * Full check: "About your work" (prefilled from [initial]), then the seven questions one per
+ * page, then the national survey's question (optional). About 3 minutes.
+ * Quick check: sex, age, years in nursing, hours and setting, then items 1, 2, 5 and 7.
+ *
+ * When only Quick checks were taken so far ([onlyQuickAnswered]), only the five work questions
+ * they ask are prefilled: direct care, shift, breaks and staffing were assumed, not answered.
+ * A Quick check keeps [initial]'s other answers when a Full check gave them.
  */
 @Composable
 fun BurnoutMapQuestionsScreen(
     initial: NurseProfile?,
     onCancel: () -> Unit,
-    onDone: (profile: NurseProfile, answers: List<Int>, comparison: Int?) -> Unit,
+    defaultCheck: MapCheck = MapCheck.FULL,
+    startWith: MapCheck? = null,
+    onlyQuickAnswered: Boolean = false,
+    onDone: (profile: NurseProfile, answers: List<Int?>, comparison: Int?, check: MapCheck) -> Unit,
 ) {
-    // Page 0 is the work page, 1..7 the questions, 8 the comparison question.
+    // The check being answered; null while the choice is on screen.
+    var check by rememberSaveable { mutableStateOf(startWith?.rawValue) }
+    var chosen by rememberSaveable { mutableStateOf((startWith ?: defaultCheck).rawValue) }
+    // Within the check: page 0 is the work page, then the items, then (Full) the comparison question.
     var page by rememberSaveable { mutableIntStateOf(0) }
+    // The answers only a Full check gives, when one gave them.
+    val assumed = initial?.takeUnless { onlyQuickAnswered }
     var sex by rememberSaveable { mutableStateOf(initial?.sex?.rawValue) }
     var age by rememberSaveable { mutableStateOf(initial?.age?.toString().orEmpty()) }
     var years by rememberSaveable { mutableStateOf(initial?.yearsInNursing?.toString().orEmpty()) }
     var hours by rememberSaveable { mutableStateOf(initial?.hoursPerWeek?.toString().orEmpty()) }
     var setting by rememberSaveable { mutableStateOf(initial?.setting?.rawValue) }
-    var directCare by rememberSaveable { mutableStateOf(initial?.directCare) }
+    var directCare by rememberSaveable { mutableStateOf(assumed?.directCare) }
     // "" = not answered yet, "unknown" = Not sure.
-    var shift by rememberSaveable { mutableStateOf(initial?.let { it.shiftLength?.rawValue ?: NurseMapRecord.UNKNOWN }.orEmpty()) }
-    var breaks by rememberSaveable { mutableStateOf(initial?.let { it.breaks?.rawValue ?: NurseMapRecord.UNKNOWN }.orEmpty()) }
-    var patients by rememberSaveable { mutableStateOf(initial?.patientsPerNurse?.toString().orEmpty()) }
+    var shift by rememberSaveable { mutableStateOf(assumed?.let { it.shiftLength?.rawValue ?: NurseMapRecord.UNKNOWN }.orEmpty()) }
+    var breaks by rememberSaveable { mutableStateOf(assumed?.let { it.breaks?.rawValue ?: NurseMapRecord.UNKNOWN }.orEmpty()) }
+    var patients by rememberSaveable { mutableStateOf(assumed?.patientsPerNurse?.toString().orEmpty()) }
     var patientsUnsure by rememberSaveable {
-        mutableStateOf(initial != null && initial.setting.asksPatientsPerNurse && initial.patientsPerNurse == null)
+        mutableStateOf(assumed != null && assumed.setting.asksPatientsPerNurse && assumed.patientsPerNurse == null)
     }
     val answers = rememberSaveable(saver = androidx.compose.runtime.saveable.listSaver(
         save = { it.toList() },
@@ -184,15 +209,21 @@ fun BurnoutMapQuestionsScreen(
     )) { mutableStateListOf(*Array(CBI_ITEMS) { -1 }) }
     var comparison by rememberSaveable { mutableStateOf<Int?>(null) }
 
+    val current = check?.let { MapCheck.fromRawValue(it) }
+    val quick = current == MapCheck.QUICK
     val chosenSetting = CareSetting.fromRawValue(setting)
     val asksPatients = chosenSetting?.asksPatientsPerNurse == true
     fun number(text: String, range: IntRange): Int? = text.trim().toIntOrNull()?.takeIf { it in range }
-    val profile: NurseProfile? = run {
+    val quickProfile: NurseProfile? = run {
         val s = NurseSex.fromRawValue(sex) ?: return@run null
         val a = number(age, NurseProfile.AGE_RANGE) ?: return@run null
         val y = number(years, NurseProfile.YEARS_RANGE) ?: return@run null
         val h = number(hours, NurseProfile.HOURS_RANGE) ?: return@run null
         val st = chosenSetting ?: return@run null
+        NurseMap.quickProfile(s, a, h, st, y, previous = assumed)
+    }
+    val fullProfile: NurseProfile? = run {
+        val q = quickProfile ?: return@run null
         val d = directCare ?: return@run null
         if (shift.isEmpty() || breaks.isEmpty()) return@run null
         val n = if (asksPatients) {
@@ -200,17 +231,27 @@ fun BurnoutMapQuestionsScreen(
         } else {
             null
         }
-        NurseProfile(s, a, y, h, st, d, ShiftLength.fromRawValue(shift), BreakAccess.fromRawValue(breaks), n)
+        NurseProfile(q.sex, q.age, q.yearsInNursing, q.hoursPerWeek, q.setting, d, ShiftLength.fromRawValue(shift), BreakAccess.fromRawValue(breaks), n)
     }
-    val pages = CBI_ITEMS + 2
+    val profile = if (quick) quickProfile else fullProfile
+    val items = if (quick) QUICK_ITEMS.size else CBI_ITEMS
+    // The work page, the items and (Full check) the comparison question.
+    val pages = 1 + items + if (quick) 0 else 1
+    // The 7-item index a question page asks.
+    fun itemAt(page: Int): Int = if (quick) QUICK_ITEMS[page - 1] else page - 1
     val canAdvance = when (page) {
         0 -> profile != null
-        in 1..CBI_ITEMS -> answers[page - 1] >= 0
+        in 1..items -> answers[itemAt(page)] >= 0
         else -> true
     }
 
     fun goBack() {
-        if (page == 0) onCancel() else page -= 1
+        when {
+            current == null -> onCancel()
+            page > 0 -> page -= 1
+            startWith == null -> check = null
+            else -> onCancel()
+        }
     }
     BackHandler { goBack() }
 
@@ -222,7 +263,15 @@ fun BurnoutMapQuestionsScreen(
             .padding(horizontal = 24.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        LinkButton(stringResource(if (page == 0) R.string.cancel else R.string.back), ::goBack)
+        LinkButton(stringResource(if (current == null || (page == 0 && startWith != null)) R.string.cancel else R.string.back), ::goBack)
+        if (current == null) {
+            CheckChoice(MapCheck.fromRawValue(chosen), { chosen = it.rawValue }, Modifier.weight(1f))
+            PrimaryButton(stringResource(R.string.next), onClick = {
+                page = 0
+                check = chosen
+            })
+            return@Column
+        }
         val progressDescription = stringResource(R.string.checkin_progress, page + 1, pages)
         LinearProgressIndicator(
             progress = { (page + 1).toFloat() / pages },
@@ -232,7 +281,7 @@ fun BurnoutMapQuestionsScreen(
             drawStopIndicator = {},
         )
         // Each page starts at its top.
-        key(page) {
+        key(check, page) {
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -254,26 +303,28 @@ fun BurnoutMapQuestionsScreen(
                     CareSetting.entries.forEach { value ->
                         OptionRow(stringResource(settingLabel(value)), setting == value.rawValue) { setting = value.rawValue }
                     }
-                    if (asksPatients) {
-                        NumberField(stringResource(R.string.map_q_patients), stringResource(R.string.map_q_patients_hint), if (patientsUnsure) "" else patients, NurseProfile.PATIENTS_RANGE) {
-                            patients = it
-                            patientsUnsure = false
+                    if (!quick) {
+                        if (asksPatients) {
+                            NumberField(stringResource(R.string.map_q_patients), stringResource(R.string.map_q_patients_hint), if (patientsUnsure) "" else patients, NurseProfile.PATIENTS_RANGE) {
+                                patients = it
+                                patientsUnsure = false
+                            }
+                            OptionRow(stringResource(R.string.map_q_patients_not_sure), patientsUnsure) { patientsUnsure = !patientsUnsure }
                         }
-                        OptionRow(stringResource(R.string.map_q_patients_not_sure), patientsUnsure) { patientsUnsure = !patientsUnsure }
+                        FieldTitle(stringResource(R.string.map_q_direct))
+                        OptionRow(stringResource(R.string.map_q_yes), directCare == true) { directCare = true }
+                        OptionRow(stringResource(R.string.map_q_no), directCare == false) { directCare = false }
+                        FieldTitle(stringResource(R.string.map_q_shift))
+                        (ShiftLength.entries.map { it.rawValue to shiftLabel(it) } + (NurseMapRecord.UNKNOWN to R.string.map_q_not_sure))
+                            .forEach { (raw, label) -> OptionRow(stringResource(label), shift == raw) { shift = raw } }
+                        FieldTitle(stringResource(R.string.map_q_breaks))
+                        (BreakAccess.entries.map { it.rawValue to breaksLabel(it) } + (NurseMapRecord.UNKNOWN to R.string.map_q_not_sure))
+                            .forEach { (raw, label) -> OptionRow(stringResource(label), breaks == raw) { breaks = raw } }
                     }
-                    FieldTitle(stringResource(R.string.map_q_direct))
-                    OptionRow(stringResource(R.string.map_q_yes), directCare == true) { directCare = true }
-                    OptionRow(stringResource(R.string.map_q_no), directCare == false) { directCare = false }
-                    FieldTitle(stringResource(R.string.map_q_shift))
-                    (ShiftLength.entries.map { it.rawValue to shiftLabel(it) } + (NurseMapRecord.UNKNOWN to R.string.map_q_not_sure))
-                        .forEach { (raw, label) -> OptionRow(stringResource(label), shift == raw) { shift = raw } }
-                    FieldTitle(stringResource(R.string.map_q_breaks))
-                    (BreakAccess.entries.map { it.rawValue to breaksLabel(it) } + (NurseMapRecord.UNKNOWN to R.string.map_q_not_sure))
-                        .forEach { (raw, label) -> OptionRow(stringResource(label), breaks == raw) { breaks = raw } }
                 }
-                in 1..CBI_ITEMS -> {
-                    val index = page - 1
-                    SecondaryText(stringResource(R.string.map_q_feeling_title) + " · " + stringResource(R.string.checkin_progress, page, CBI_ITEMS))
+                in 1..items -> {
+                    val index = itemAt(page)
+                    SecondaryText(stringResource(R.string.map_q_feeling_title) + " · " + stringResource(R.string.checkin_progress, page, items))
                     PageTitle(NurseMapText.cbiQuestions[index])
                     NurseMapText.cbiHelper(index)?.let { SecondaryText(it) }
                     NurseMapText.cbiAnswers(index).forEachIndexed { k, label ->
@@ -297,10 +348,61 @@ fun BurnoutMapQuestionsScreen(
                 if (page < pages - 1) {
                     page += 1
                 } else {
-                    val p = profile
-                    if (p != null && answers.all { it >= 0 }) onDone(p, answers.toList(), comparison)
+                    val p = profile ?: return@PrimaryButton
+                    if (quick) {
+                        if (QUICK_ITEMS.all { answers[it] >= 0 }) {
+                            onDone(p, NurseMap.quickAnswers(QUICK_ITEMS.map { answers[it] }), null, MapCheck.QUICK)
+                        }
+                    } else if (answers.all { it >= 0 }) {
+                        onDone(p, answers.toList(), comparison, MapCheck.FULL)
+                    }
                 }
             },
+        )
+    }
+}
+
+/** "Quick check" or "Full check", each with its one line (docs/NURSE-MAP.md §12). */
+@Composable
+private fun CheckChoice(selected: MapCheck, onSelect: (MapCheck) -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        PageTitle(stringResource(R.string.map_check_title))
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            CheckOption(stringResource(R.string.map_check_quick), stringResource(R.string.map_check_quick_line), selected == MapCheck.QUICK) {
+                onSelect(MapCheck.QUICK)
+            }
+            CheckOption(stringResource(R.string.map_check_full), stringResource(R.string.map_check_full_line), selected == MapCheck.FULL) {
+                onSelect(MapCheck.FULL)
+            }
+        }
+    }
+}
+
+/** One check to choose: a radio card with a bold title and a line under it. */
+@Composable
+private fun CheckOption(title: String, line: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = Burnout.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .background(colors.card, RoundedCornerShape(14.dp))
+            .border(1.5.dp, if (selected) colors.accent else Color.Transparent, RoundedCornerShape(14.dp))
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(line, style = MaterialTheme.typography.bodyMedium, color = colors.secondaryText)
+        }
+        Spacer(Modifier.width(12.dp))
+        DecorativeIcon(
+            if (selected) R.drawable.ic_check_circle else R.drawable.ic_circle,
+            tint = if (selected) colors.accent else colors.secondaryText,
         )
     }
 }
@@ -389,6 +491,8 @@ fun BurnoutMapScreen(
     onPlanChange: (NurseMapPlan) -> Unit = {},
     /** "What helps you most" (docs/NURSE-MAP.md §10), right under the level card. */
     onWhatHelps: () -> Unit = {},
+    /** "Take the Full check for the most accurate map", after a Quick check (docs/NURSE-MAP.md §12). */
+    onTakeFullCheck: () -> Unit = {},
     model: NurseMapModel = NurseMapModel.bundled,
 ) {
     val latest = record.latest
@@ -410,12 +514,12 @@ fun BurnoutMapScreen(
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             if (maxWidth >= WIDE_MAP_LAYOUT) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
-                    WhereYouAreCard(latest, Modifier.weight(1f))
+                    WhereYouAreCard(latest, Modifier.weight(1f), onTakeFullCheck)
                     MapPlotCard(record, latest, model, Modifier.weight(1f))
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    WhereYouAreCard(latest)
+                    WhereYouAreCard(latest, onTakeFullCheck = onTakeFullCheck)
                     MapPlotCard(record, latest, model)
                 }
             }

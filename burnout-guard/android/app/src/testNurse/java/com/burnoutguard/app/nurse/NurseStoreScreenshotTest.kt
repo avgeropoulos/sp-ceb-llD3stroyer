@@ -409,6 +409,20 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
         )
     }
 
+    /** The map's questions start with a choice: the Quick check (selected for the snapshot) or the Full check (docs/NURSE-MAP.md §12). */
+    @Test
+    fun quickOrFullCheck() = shoot("35-quick-or-full-check") {
+        com.burnoutguard.app.ui.screens.BurnoutMapQuestionsScreen(
+            initial = null, onCancel = {}, defaultCheck = com.burnoutguard.core.MapCheck.QUICK,
+        ) { _, _, _, _ -> }
+    }
+
+    /** The first thing a new nurse sees: the sprouting plant's last frame (docs/SHIFTBLOOM-POLISH.md §1). */
+    @Test
+    fun welcome() = shoot("36-welcome") {
+        com.burnoutguard.app.ui.screens.WelcomeScreen(onStart = {}, reduceMotion = false, frame = 1f)
+    }
+
     @androidx.compose.runtime.Composable
     private fun NurseToday(progress: com.burnoutguard.core.CareProgress? = null) {
         val data = this.data
@@ -505,8 +519,21 @@ object BurnoutMapSamples {
 
 /** The snapshot, paywall and shift sleep planner pictures (docs/NURSE-HOOK.md). */
 object NurseHookSamples {
-    /** The sample nurse's latest result, as a first (and only) one. */
-    val firstResult: NurseMapRecord get() = NurseMapRecord().adding(BurnoutMapSamples.profile, BurnoutMapSamples.record.latest!!)
+    /**
+     * The sample nurse's first (and only) result, from the Quick check the free snapshot starts
+     * on: her five work answers and items 1, 2, 5 and 7 of her latest answers.
+     */
+    val firstResult: NurseMapRecord get() {
+        val p = BurnoutMapSamples.profile
+        val profile = NurseMap.quickProfile(p.sex, p.age, p.hoursPerWeek, p.setting, p.yearsInNursing)
+        val answers = NurseMap.quickAnswers(listOf(2, 2, 3, 2))
+        val e = NurseMap.evaluate(profile, answers)
+        val result = NurseMapResult(
+            NurseStoreSampleData.today, e.cbiScore, e.likelihood, e.percentile, e.level,
+            check = com.burnoutguard.core.MapCheck.QUICK,
+        )
+        return NurseMapRecord().adding(profile, result)
+    }
 
     /** Late morning on the store screenshots' day. */
     val now: ZonedDateTime = ZonedDateTime.of(2026, 11, 29, 10, 0, 0, 0, ZoneId.of("America/New_York"))

@@ -70,6 +70,48 @@ class NurseMapGoldenTest {
     }
 
     @Test
+    fun quickCasesMatchTheReference() {
+        assertEquals(NurseMap.QUICK_ITEMS, golden.getJSONArray("quickItems").let { a -> (0 until a.length()).map { a.getInt(it) } })
+        assertEquals(NurseMap.QUICK_AGE_MINUS_YEARS, golden.getInt("quickAgeMinusYears"))
+        val cases = golden.getJSONArray("quickCases")
+        assertEquals(5, cases.length())
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val name = c.getString("name")
+            val input = c.getJSONObject("input")
+            val built = NurseMap.quickProfile(
+                sex = NurseSex.fromRawValue(input.getString("sex"))!!,
+                age = input.getInt("age"),
+                hoursPerWeek = input.getInt("hoursPerWeek"),
+                setting = CareSetting.fromRawValue(input.getString("setting"))!!,
+                years = if (input.isNull("yearsInNursing")) null else input.getInt("yearsInNursing"),
+            )
+            assertEquals("$name profile", profile(c.getJSONObject("profile")), built)
+            val four = input.getJSONArray("answers").let { a -> (0 until a.length()).map { a.getInt(it) } }
+            val answers = NurseMap.quickAnswers(four)
+            val expectedAnswers = c.getJSONArray("answers").let { a -> (0 until a.length()).map { if (a.isNull(it)) null else a.getInt(it) } }
+            assertEquals("$name answers", expectedAnswers, answers)
+            val e = c.getJSONObject("expected")
+            val got = NurseMap.evaluate(built, answers)
+            near("$name LP", e.getDouble("linearPredictor"), got.linearPredictor)
+            near("$name p", e.getDouble("likelihood"), got.likelihood)
+            near("$name percentile", e.getDouble("percentile"), got.percentile)
+            near("$name score", e.getDouble("cbiScore"), got.cbiScore)
+            assertEquals("$name level", e.getInt("level"), got.level.number)
+            val plan = e.getJSONArray("plan").let { a -> (0 until a.length()).map { a.getString(it) } }
+            assertEquals("$name plan", plan, got.plan.map { it.id })
+            val factors = e.getJSONArray("factors")
+            assertEquals("$name factor count", factors.length(), got.factors.size)
+            for (j in 0 until factors.length()) {
+                val f = factors.getJSONObject(j)
+                assertEquals("$name factor $j", f.getString("id"), got.factors[j].id.rawValue)
+                near("$name ${f.getString("id")} term", f.getDouble("term"), got.factors[j].term)
+                near("$name ${f.getString("id")} multiplier", f.getDouble("multiplier"), got.factors[j].multiplier)
+            }
+        }
+    }
+
+    @Test
     fun percentileCasesMatchTheReference() {
         val cases = golden.getJSONArray("percentileCases")
         assertEquals(11, cases.length())
@@ -371,6 +413,58 @@ class NurseMapTest {
     }
 
     @Test
+    fun cbiScoreIsTheMeanOfTheAnsweredItems() {
+        assertEquals(50.0, NurseMap.cbiScore(listOf(2, 2, null, null, 2, null, 2)), 0.0)
+        assertEquals(62.5, NurseMap.cbiScore(NurseMap.quickAnswers(listOf(2, 3, 2, 3))), 0.0)
+        // Item 4 still reverses when answered.
+        assertEquals(25.0, NurseMap.cbiScore(listOf(1, 1, null, 3, 1, null, null)), 0.0)
+        assertEquals(listOf(1, 2, null, null, 3, null, 4), NurseMap.quickAnswers(listOf(1, 2, 3, 4)))
+        for (bad in listOf(listOf(1, 1, 1, null, null, null, null), List<Int?>(7) { null }, listOf(1, 1, 1, 1))) {
+            try {
+                NurseMap.cbiScore(bad)
+                fail("accepted $bad")
+            } catch (_: IllegalArgumentException) {
+            }
+        }
+    }
+
+    @Test
+    fun theQuickProfileFillsInTheRest() {
+        val p = NurseMap.quickProfile(NurseSex.MALE, 25, 36, CareSetting.NOT_PATIENT_FACING)
+        assertEquals(0, p.yearsInNursing)
+        assertFalse(p.directCare)
+        assertNull(p.shiftLength)
+        assertNull(p.breaks)
+        assertNull(p.patientsPerNurse)
+        assertEquals(50, NurseMap.quickProfile(NurseSex.FEMALE, 80, 36, CareSetting.HOSPITAL).yearsInNursing)
+        assertTrue(NurseMap.quickProfile(NurseSex.FEMALE, 40, 36, CareSetting.OUTPATIENT, years = 5).directCare)
+    }
+
+    @Test
+    fun aQuickCheckKeepsTheFullChecksAnswers() {
+        val full = NurseProfile(NurseSex.FEMALE, 40, 12, 40, CareSetting.HOSPITAL, false, ShiftLength.TWELVE_PLUS, BreakAccess.RARELY_NEVER, 7)
+        val quick = NurseMap.quickProfile(NurseSex.FEMALE, 41, 48, CareSetting.HOSPITAL, years = 13, previous = full)
+        // The five Quick questions are the new answers; the rest is kept.
+        assertEquals(NurseProfile(NurseSex.FEMALE, 41, 13, 48, CareSetting.HOSPITAL, false, ShiftLength.TWELVE_PLUS, BreakAccess.RARELY_NEVER, 7), quick)
+        // "Not sure" stays unknown, and staffing is dropped where the new setting doesn't ask it.
+        val unsure = full.copy(breaks = null)
+        val moved = NurseMap.quickProfile(NurseSex.FEMALE, 41, 48, CareSetting.OUTPATIENT, years = 13, previous = unsure)
+        assertNull(moved.breaks)
+        assertNull(moved.patientsPerNurse)
+        assertEquals(ShiftLength.TWELVE_PLUS, moved.shiftLength)
+        assertFalse(moved.directCare)
+        // Kept answers count in the estimate, as they would in a Full check.
+        val answers = NurseMap.quickAnswers(listOf(2, 2, 2, 2))
+        assertEquals(NurseMap.evaluate(quick, answers).likelihood, NurseMap.likelihood(quick).likelihood, 0.0)
+        assertTrue(NurseMap.likelihood(quick).factors.any { it.id == MapFactorId.SHIFT })
+        // A new user gets the reference profile exactly.
+        assertEquals(
+            NurseMap.quickProfile(NurseSex.FEMALE, 41, 48, CareSetting.HOSPITAL, 13),
+            NurseMap.quickProfile(NurseSex.FEMALE, 41, 48, CareSetting.HOSPITAL, 13, previous = null),
+        )
+    }
+
+    @Test
     fun inputsOutsideTheirRangesAreRejected() {
         fun rejects(block: () -> Unit) = try {
             block(); fail("accepted")
@@ -500,6 +594,23 @@ class NurseMapRecordTest {
         assertFalse(record.retakeDue(day.adding(13)))
         assertTrue(record.retakeDue(day.adding(14)))
         assertFalse(NurseMapRecord().retakeDue(day))
+    }
+
+    @Test
+    fun theCheckIsSavedExportedAndOldResultsReadAsFull() {
+        val day = DayKey(2026, 4, 1)
+        val quick = NurseMapResult(day, 62.5, 0.6, 80.0, MapLevel.STRAINED, check = MapCheck.QUICK)
+        val record = NurseMapRecord().adding(profile, quick)
+        assertEquals(MapCheck.QUICK, NurseMapRecord.decode(record.encode()).latest?.check)
+        val exported = JSONObject(DataExport.toJson(StoredData(nurseMap = record))).getJSONObject("nurseMap")
+        assertEquals("quick", exported.getJSONArray("results").getJSONObject(0).getString("check"))
+        assertEquals("full", JSONObject(NurseMapRecord().adding(profile, result(day)).encode()).getJSONArray("results").getJSONObject(0).getString("check"))
+        // Saved before the Quick check existed: no "check" key.
+        val old = "{\"results\":[{\"date\":\"2026-01-05\",\"cbiScore\":50.0,\"likelihood\":0.5,\"percentile\":60.0,\"level\":3}]}"
+        val back = NurseMapRecord.decode(old)
+        assertEquals(1, back.results.size)
+        assertEquals(MapCheck.FULL, back.latest?.check)
+        assertEquals(MapCheck.FULL, MapCheck.fromRawValue("something else"))
     }
 
     @Test

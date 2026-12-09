@@ -67,6 +67,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
@@ -214,6 +215,57 @@ fun DrawScope.drawCarePlant(level: Int, colors: PlantColors, fromLevel: Int = le
         drawPlant(level.coerceAtLeast(1), fromLevel.coerceIn(1, level.coerceAtLeast(1)), grow.coerceIn(0f, 1f), colors)
     }
 }
+
+/**
+ * Shiftbloom's welcome (docs/SHIFTBLOOM-POLISH.md §1): the plant sprouting, each part 0 to 1.
+ * [pot] fades and rises the pot in, [seed] drops the seed into the soil, [grow] draws the stem
+ * upward and unfolds two leaves (level 1 to level 3), and [sparkle] pops a sparkle at the top.
+ * All at 1 is the level 3 plant with its sparkle. Fills the draw area like [drawCarePlant] with
+ * the sky above the sparkle left out.
+ */
+fun DrawScope.drawSproutingPlant(pot: Float, seed: Float, grow: Float, sparkle: Float, colors: PlantColors) {
+    val top = WELCOME_SKY
+    val s = min(size.width / 100f, size.height / (100f - top))
+    withTransform({
+        translate((size.width - 100f * s) / 2f, (size.height - (100f - top) * s) / 2f - top * s)
+        scale(s, s, pivot = Offset.Zero)
+    }) {
+        // The pot: fades in while rising 10 points.
+        if (pot > 0f) {
+            withTransform({ translate(0f, (1f - pot) * 10f) }) {
+                drawContext.canvas.saveLayer(
+                    androidx.compose.ui.geometry.Rect(0f, 0f, 100f, 100f),
+                    androidx.compose.ui.graphics.Paint().apply { alpha = pot },
+                )
+                drawPot(colors)
+                drawContext.canvas.restore()
+            }
+        }
+        // The seed drops into the soil, then gives way to the stem.
+        val seedAlpha = (seed * 3f).coerceAtMost(1f) * (1f - (grow * 2f).coerceAtMost(1f))
+        if (seed > 0f && seedAlpha > 0f) {
+            val fall = seed * seed
+            val y = (POT_TOP - 34f) + (30.4f) * fall
+            withTransform({ rotate(-12f, pivot = Offset(50f, y + 2.6f)) }) {
+                drawOval(colors.seed.copy(alpha = seedAlpha), topLeft = Offset(45.5f, y), size = Size(9f, 5.4f))
+            }
+        }
+        // The stem draws upward, then the two leaves unfold as it reaches level 3.
+        if (grow > 0f) {
+            val reveal = (grow / 0.6f).coerceAtMost(1f)
+            val unfold = ((grow - 0.35f) / 0.65f).coerceIn(0f, 1f)
+            clipRect(top = POT_TOP - 1f - 36f * reveal, bottom = 100f) { drawGrowth(3, 1, unfold, colors) }
+        }
+        // A small sparkle pops just above the top, overshooting a little.
+        if (sparkle > 0f) {
+            val pop = if (sparkle < 0.6f) sparkle / 0.6f * 1.25f else 1.25f - 0.25f * (sparkle - 0.6f) / 0.4f
+            drawSparkle(Offset(58f, POT_TOP - 1f - stemHeight(3) - 7f), 4.6f * pop, colors.sparkle)
+        }
+    }
+}
+
+/** Sky left out above the welcome's plant: room for the seed to fall and the sparkle. */
+private const val WELCOME_SKY = 36f
 
 /** Draws the plant in the 100 x 100 box at the origin. */
 fun DrawScope.drawPlant(level: Int, fromLevel: Int, grow: Float, c: PlantColors) {

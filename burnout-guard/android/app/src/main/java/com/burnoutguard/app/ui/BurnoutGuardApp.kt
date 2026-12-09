@@ -115,6 +115,7 @@ import com.burnoutguard.app.ui.screens.shiftsLately
 import com.burnoutguard.app.ui.theme.NurseSection
 import com.burnoutguard.core.CheckIn
 import com.burnoutguard.core.DayKey
+import com.burnoutguard.core.MapCheck
 import com.burnoutguard.core.NurseMapRecord
 import com.burnoutguard.core.NurseMapResult
 import com.burnoutguard.app.ui.screens.ShiftSleepScreen
@@ -145,6 +146,8 @@ object Routes {
     // Shiftbloom's burnout map (docs/NURSE-MAP.md).
     const val MAP = "map"
     const val MAP_QUESTIONS = "map/questions"
+    /** "Take the Full check for the most accurate map": the Full check, without the choice. */
+    const val MAP_QUESTIONS_FULL = "map/questions/full"
     const val MAP_HOW = "map/how"
     const val MAP_RESEARCH = "map/research"
     const val MAP_RECOVERY = "map/recovery"
@@ -365,13 +368,16 @@ private fun NurseSnapshot(
                 onStep(SnapshotStep.DONE)
             },
         )
+        // The free snapshot starts on the Quick check (docs/NURSE-MAP.md §12).
         SnapshotStep.QUESTIONS -> BurnoutMapQuestionsScreen(
             initial = saved.profile,
             onCancel = { onStep(null) },
-            onDone = { profile, answers, comparison ->
-                val e = viewModel.saveNurseMap(profile, answers, comparison)
+            defaultCheck = MapCheck.QUICK,
+            onlyQuickAnswered = saved.onlyQuickAnswered,
+            onDone = { profile, answers, comparison, check ->
+                val e = viewModel.saveNurseMap(profile, answers, comparison, check)
                 answered = NurseMapRecord().adding(
-                    profile, NurseMapResult(today, e.cbiScore, e.likelihood, e.percentile, e.level, comparison),
+                    profile, NurseMapResult(today, e.cbiScore, e.likelihood, e.percentile, e.level, comparison, check),
                 ).encode()
                 onStep(SnapshotStep.RESULT)
             },
@@ -888,6 +894,7 @@ private fun androidx.navigation.NavGraphBuilder.burnoutMapRoutes(nav: NavHostCon
             onScheduleBreak = viewModel::scheduleBreakReminder,
             onPlanChange = viewModel::saveNurseMapPlan,
             onWhatHelps = { nav.navigate(Routes.MAP_HELPS) },
+            onTakeFullCheck = { nav.navigate(Routes.MAP_QUESTIONS_FULL) },
         )
     }
     composable(Routes.MAP_HELPS) {
@@ -903,20 +910,27 @@ private fun androidx.navigation.NavGraphBuilder.burnoutMapRoutes(nav: NavHostCon
             onOpenTalk = { nav.navigate(Routes.MAP_TALK) },
         )
     }
-    composable(Routes.MAP_QUESTIONS) {
-        val record by viewModel.nurseMap.collectAsStateWithLifecycle()
-        BurnoutMapQuestionsScreen(
-            initial = record.profile,
-            onCancel = { nav.popBackStack() },
-            onDone = { profile, answers, comparison ->
-                viewModel.saveNurseMap(profile, answers, comparison)
-                nav.navigate(Routes.MAP) {
-                    // Back from the map goes to where the questions were opened from.
-                    popUpTo(Routes.MAP_QUESTIONS) { inclusive = true }
-                    launchSingleTop = true
-                }
-            },
-        )
+    // The questions: the choice first (a retake selects the last check used, a first map the
+    // Full check), or the Full check straight away from "Take the Full check".
+    for ((route, startWith) in listOf(Routes.MAP_QUESTIONS to null, Routes.MAP_QUESTIONS_FULL to MapCheck.FULL)) {
+        composable(route) {
+            val record by viewModel.nurseMap.collectAsStateWithLifecycle()
+            BurnoutMapQuestionsScreen(
+                initial = record.profile,
+                onCancel = { nav.popBackStack() },
+                defaultCheck = record.latest?.check ?: MapCheck.FULL,
+                startWith = startWith,
+                onlyQuickAnswered = record.onlyQuickAnswered,
+                onDone = { profile, answers, comparison, check ->
+                    viewModel.saveNurseMap(profile, answers, comparison, check)
+                    nav.navigate(Routes.MAP) {
+                        // Back from the map goes to where the questions were opened from.
+                        popUpTo(route) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
     }
     composable(Routes.MAP_HOW) { BurnoutMapHowScreen(onBack = { nav.popBackStack() }) }
     composable(Routes.MAP_RESEARCH) { ResearchChartsScreen(onBack = { nav.popBackStack() }) }
@@ -970,6 +984,7 @@ private fun androidx.navigation.NavGraphBuilder.nurseTabRoutes(
             onSeeDetails = { nav.navigate(Routes.MAP_PROJECTION) },
             onOpenMap = { nav.navigate(Routes.MAP) },
             onHowItWorks = { nav.navigate(Routes.MAP_HOW) },
+            onTakeFullCheck = { nav.navigate(Routes.MAP_QUESTIONS_FULL) },
             goodThings = goodThings,
             onWriteGoodThings = viewModel::openGoodThings,
             onOpenSource = { nav.navigate(Routes.sources(it)) },

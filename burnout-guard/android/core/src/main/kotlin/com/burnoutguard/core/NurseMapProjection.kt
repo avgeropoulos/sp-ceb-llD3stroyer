@@ -144,10 +144,10 @@ object NurseMapProjections {
     /** r(w) = min(w / rampWeeks, 1). */
     fun ramp(week: Int, model: NurseMapModel = NurseMapModel.bundled): Double = min(week / model.projection.rampWeeks, 1.0)
 
-    /** `project()` from the seven answers. */
+    /** `project()` from the seven answers (null for an item the Quick check did not ask). */
     fun project(
         profile: NurseProfile,
-        answers: List<Int>,
+        answers: List<Int?>,
         daysPerWeek: Int,
         changes: List<WorkChange>,
         model: NurseMapModel = NurseMapModel.bundled,

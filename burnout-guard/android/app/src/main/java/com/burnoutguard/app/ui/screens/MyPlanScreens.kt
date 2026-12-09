@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -62,6 +63,7 @@ import com.burnoutguard.app.ui.theme.Burnout
 import com.burnoutguard.app.ui.theme.NurseSection
 import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.GoodThingsRecord
+import com.burnoutguard.core.MapCheck
 import com.burnoutguard.core.MapLevel
 import com.burnoutguard.core.NurseMap
 import com.burnoutguard.core.NurseMapModel
@@ -117,11 +119,12 @@ private const val ALL_SEGMENT_NAMES_MAX_FONT_SCALE = 1.3f
 /**
  * "Where you are": the level chip, "How you feel" (four level segments with a marker at
  * the score), "Your work load" (lighter to heavier, with a marker at the percentile) and a
- * one-sentence takeaway. Screen readers hear one summary.
+ * one-sentence takeaway. Screen readers hear one summary. After a Quick check: "From a Quick
+ * check" and a link to the Full check ([onTakeFullCheck]; docs/NURSE-MAP.md §12).
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun WhereYouAreCard(result: NurseMapResult, modifier: Modifier = Modifier) {
+fun WhereYouAreCard(result: NurseMapResult, modifier: Modifier = Modifier, onTakeFullCheck: () -> Unit = {}) {
     val score = NurseMap.rounded(result.cbiScore).coerceIn(0, 100)
     val pct = WhereYouAre.percent(result)
     val segment = WhereYouAre.segment(result.cbiScore)
@@ -129,7 +132,40 @@ fun WhereYouAreCard(result: NurseMapResult, modifier: Modifier = Modifier) {
     val loadText = stringResource(loadRes, loadValue)
     val takeaway = stringResource(WhereYouAre.takeaway(result.level, pct))
     val summary = stringResource(R.string.where_cd, score, segment.title, loadText, takeaway)
-    BgCard(modifier.clearAndSetSemantics { contentDescription = summary }, spacing = 12) {
+    // One summary for screen readers: the whole card, or (after a Quick check, so the link
+    // stays its own button) everything above the note.
+    val quick = result.check == MapCheck.QUICK
+    val readAsOne = Modifier.clearAndSetSemantics { contentDescription = summary }
+    BgCard(if (quick) modifier else modifier.then(readAsOne), spacing = 12) {
+        WhereYouAreSummary(result, score, pct, segment, loadText, takeaway, if (quick) readAsOne else Modifier)
+        if (quick) {
+            CardDivider()
+            Column {
+                SecondaryText(stringResource(R.string.where_from_quick))
+                LinkButton(
+                    stringResource(R.string.where_take_full),
+                    onTakeFullCheck,
+                    Modifier.offset(x = (-12).dp),
+                    color = Burnout.section(NurseSection.PLAN).ink,
+                )
+            }
+        }
+    }
+}
+
+/** The card's meters and takeaway, read as one summary. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun WhereYouAreSummary(
+    result: NurseMapResult,
+    score: Int,
+    pct: Int,
+    segment: MapLevel,
+    loadText: String,
+    takeaway: String,
+    modifier: Modifier,
+) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // The chip moves under the eyebrow when both don't fit (large text).
         androidx.compose.foundation.layout.FlowRow(
             Modifier.fillMaxWidth(),
@@ -293,6 +329,8 @@ fun MyPlanScreen(
     onSeeDetails: () -> Unit = {},
     onOpenMap: () -> Unit = {},
     onHowItWorks: () -> Unit = {},
+    /** "Take the Full check for the most accurate map", after a Quick check. */
+    onTakeFullCheck: () -> Unit = {},
     model: NurseMapModel = NurseMapModel.bundled,
     /** Three good things (docs/NURSE-SHIFTS.md part 2); null hides the card. */
     goodThings: GoodThingsRecord? = null,
@@ -328,7 +366,7 @@ fun MyPlanScreen(
             WellnessDisclaimer()
             return@NurseTabScreen
         }
-        WhereYouAreCard(latest)
+        WhereYouAreCard(latest, onTakeFullCheck = onTakeFullCheck)
         if (latest.level == MapLevel.HEAVY) CrisisCard()
         PlanCard(NurseMap.plan(latest.level), onOpenStep, onScheduleBreak)
         goodThingsCard()

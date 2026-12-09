@@ -167,7 +167,7 @@ class BurnoutMapLargeTextTest {
 
     @Test
     fun questions() {
-        show { BurnoutMapQuestionsScreen(BurnoutMapSamples.profile, {}, { _, _, _ -> }) }
+        show { BurnoutMapQuestionsScreen(BurnoutMapSamples.profile, {}, startWith = com.burnoutguard.core.MapCheck.FULL) { _, _, _, _ -> } }
         check("questions-work")
         compose.onNodeWithText("Rarely or never").performScrollTo()
         check("questions-work-end")

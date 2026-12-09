@@ -31,10 +31,11 @@
     <!-- Onboarding -->
     <string name="onboarding_welcome_line1">A one-minute morning check-in for people with demanding jobs.</string>
     <string name="onboarding_welcome_line2">Five quick questions each morning. Over time, the app notices patterns in your own answers and offers one gentle nudge a day.</string>
-    <!-- Shiftbloom (docs/PRODUCT-nurse.md; the title and first line from docs/SHIFTBLOOM-GROWTH.md part 4). -->
-    <string name="onboarding_welcome_title_nurse">Welcome to Shiftbloom</string>
-    <string name="onboarding_welcome_line1_nurse">Burnout care for nurses, built around every shift.</string>
-    <string name="onboarding_welcome_line2_nurse">A few quick questions each day, whenever you wake up. Over time, the app notices patterns in your own answers and offers one gentle nudge a day.</string>
+    <!-- Shiftbloom: the animated welcome replaces the first page (docs/SHIFTBLOOM-POLISH.md section 1). -->
+    <string name="welcome_title">Welcome to Shiftbloom</string>
+    <string name="welcome_line">Burnout care for nurses, built around every shift.</string>
+    <string name="welcome_small">Your plant grows every time you look after yourself.</string>
+    <string name="welcome_start">Let\'s start</string>
     <string name="onboarding_privacy_title">Private by design</string>
     <string name="onboarding_privacy_device">Your check-ins stay on this phone. No account, no cloud sync.</string>
     <string name="onboarding_privacy_optional">Anonymous, aggregated insights are optional and off unless you turn them on.</string>
@@ -550,6 +551,14 @@
     <string name="map_q_patients_not_sure">Not sure of the number</string>
     <string name="map_q_comparison_note">Not part of your score. It is the national survey\'s own question, so you can compare yourself with US nurses.</string>
     <string name="map_q_show">Show my map</string>
+    <!-- Quick check and Full check (docs/NURSE-MAP.md section 12) -->
+    <string name="map_check_title">Burnout map</string>
+    <string name="map_check_quick">Quick check</string>
+    <string name="map_check_quick_line">9 questions, about a minute. Nearly as accurate.</string>
+    <string name="map_check_full">Full check</string>
+    <string name="map_check_full_line">17 questions, about 3 minutes. The most accurate, and it unlocks shift, break and staffing advice.</string>
+    <string name="where_from_quick">From a Quick check</string>
+    <string name="where_take_full">Take the Full check for the most accurate map</string>
 
     <string name="map_title">Your burnout map</string>
     <string name="map_axis_x">Your work load compared with US nurses</string>
