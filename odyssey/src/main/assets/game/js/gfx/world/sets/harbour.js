@@ -42,19 +42,29 @@ export function build(api) {
       const lx = dz / dl; // the face looks to the left of the path (into the harbour, then out to sea)
       const lz = -dx / dl;
       if (i) s += pts[i].distanceTo(pts[i - 1]);
+      // damp the relief where the path turns sharply (the headland tip), or the face folds over
+      let turn = 0;
+      if (i > 0 && i < pts.length - 1) {
+        const ax = pts[i].x - pts[i - 1].x;
+        const az = pts[i].z - pts[i - 1].z;
+        const bx = pts[i + 1].x - pts[i].x;
+        const bz = pts[i + 1].z - pts[i].z;
+        turn = Math.acos(Math.max(-1, Math.min(1, (ax * bx + az * bz) / (Math.hypot(ax, az) * Math.hypot(bx, bz) || 1))));
+      }
+      const damp = Math.max(0.1, Math.min(1, 1 - turn * 2.5));
       const top = 30 + 6 * N.noise2(s * 0.03, 3.3) + 3 * N.noise2(s * 0.11, 8.1);
       rows.forEach((y0, j) => {
         const y = Math.min(y0, top);
         // strata ledges and buttresses push the face in and out; it leans back as it rises
         const ledge = Math.abs(((y + 0.7 * N.noise2(s * 0.05, 1.7)) / 4.3) % 1 - 0.5) * 1.6;
-        const d = 1.6 * N.noise2(s * 0.09, y * 0.07 + 5) + 0.8 * N.noise2(s * 0.3, y * 0.25) + ledge - Math.max(0, y) * 0.1;
+        const d = (1.6 * N.noise2(s * 0.09, y * 0.07 + 5) + 0.8 * N.noise2(s * 0.3, y * 0.25) + ledge - Math.max(0, y) * 0.1) * damp;
         let x = pts[i].x + lx * d;
         let z = pts[i].z + lz * d;
         let yy = y;
         if (j === rows.length - 1 || y0 >= top) {
           // the crest rolls back from the brink
-          x -= lx * 1.6;
-          z -= lz * 1.6;
+          x -= lx * 1.6 * damp;
+          z -= lz * 1.6 * damp;
           yy = top + 1.2;
         }
         pos.push(x, yy, z);

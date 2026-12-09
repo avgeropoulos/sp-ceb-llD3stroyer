@@ -340,7 +340,7 @@ export function build(api) {
   const bronzeMat = kit.mat('hallBronze', { color: 0xd8a868, metalness: 0.85, roughness: 0.38 });
   const dayMat = kit.glowMat(new THREE.Color(1.0, 0.94, 0.82).multiplyScalar(1.5));
 
-  const soot = (y) => 1 - 0.5 * sstep(4.2, 6, y);
+  const soot = (y) => 0.86 - 0.5 * sstep(3.8, 6, y);
 
   // --- Floor ---
   {
@@ -658,7 +658,7 @@ export function build(api) {
       const c = top[(k + 1) % 4];
       const base = pos.length / 3;
       pos.push(a[0], H, a[1], c[0], H, c[1], c[0] * 1.15 + off[0], 0, c[1] * 1.0 + off[1] + HEARTH[1] * 0.0, a[0] * 1.15 + off[0], 0, a[1] + off[1]);
-      col.push(0.045, 0.04, 0.03, 0.045, 0.04, 0.03, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+      col.push(0.022, 0.02, 0.015, 0.022, 0.02, 0.015, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
       idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
     }
     const g = new THREE.BufferGeometry();
@@ -726,7 +726,7 @@ export function build(api) {
     },
     update(dt, t) {
       fx[0].intensity = 55 * kit.flicker(t, 0);
-      fx[1].intensity = 14 * kit.flicker(t, 4.2);
+      fx[1].intensity = 9 * kit.flicker(t, 4.2);
     },
   };
 }

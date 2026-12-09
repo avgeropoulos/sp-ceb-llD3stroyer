@@ -38,7 +38,7 @@ export const PRESETS = {
   // firelights carry the scene: only a dim, warm ambient here (tint warms the hemisphere light),
   // almost no sun, and the exposure raised so firelight reads.
   cave: { elev: 40, az: [0.3, 0.9], turbidity: 6, rayleigh: 1.5, mie: 0.005, mieG: 0.8, exposure: 1.55, fog: 0.0004, sun: 0.0, hemi: 0.1, env: 0.1, clouds: 0, cloudDensity: 0.4, haze: 0.4, tint: [1.4, 1.1, 0.85] },
-  hall: { elev: 50, az: [0.4, 0.8], turbidity: 5, rayleigh: 1.4, mie: 0.0045, mieG: 0.8, exposure: 1.5, fog: 0.0003, sun: 0.0, hemi: 0.07, env: 0.05, clouds: 0, cloudDensity: 0.4, haze: 0.4, tint: [1.5, 1.1, 0.8] },
+  hall: { elev: 50, az: [0.4, 0.8], turbidity: 5, rayleigh: 1.4, mie: 0.0045, mieG: 0.8, exposure: 1.1, fog: 0.0003, sun: 0.0, hemi: 0.07, env: 0.05, clouds: 0, cloudDensity: 0.4, haze: 0.4, tint: [1.5, 1.1, 0.8] },
 };
 
 // Constants of three's Sky shader.

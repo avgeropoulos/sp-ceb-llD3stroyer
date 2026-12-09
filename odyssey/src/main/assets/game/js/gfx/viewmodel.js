@@ -694,6 +694,17 @@ export function createViewmodel(ctx) {
   }
 
   function guardFor(kind, raise, out) {
+    if (kind === 'bow') return bowHand(out);
+    if (kind === 'fists') {
+      slerpPose(out, FISTS.rLow, FISTS.rHigh, easeInOutSine(raise));
+      return out;
+    }
+    if (kind === 'discus') {
+      const pl = ctx.player;
+      const w = pl && pl.discusWindup > 0 ? pl.discusWindup : 0;
+      slerpPose(out, DISCUS_POSES.hold, DISCUS_POSES.wind, easeInOutSine(w));
+      return out;
+    }
     // The hilt grip holds the sword as the player holds the phone (docs-hilt-grip.md §E.2).
     const hilt = kind === 'sword' && !!ctx.input && ctx.input.grip === 'hilt';
     if (kind === 'spear') slerpPose(out, live.spearLow, live.spearHigh, raise);
@@ -735,6 +746,27 @@ export function createViewmodel(ctx) {
     for (let i = 1; i < 4; i++) keysReleaseMotion[i].t = keysRelease[i].t + shift;
     return keysReleaseMotion;
   }
+  const keysHook = [
+    { t: 0, pose: fromPose },
+    { t: 0.06, pose: FISTS.hookCock },
+    { t: TIMING.hook.strike, pose: FISTS.hookHit },
+    { t: 0.22, pose: FISTS.hookFollow },
+    { t: TIMING.hook.total, pose: guard },
+    { t: 10, pose: guard },
+  ];
+  const keysJab = [
+    { t: 0, pose: leftGuard },
+    { t: TIMING.jab.strike, pose: FISTS.jabOut },
+    { t: TIMING.jab.total, pose: leftGuard },
+    { t: 10, pose: leftGuard },
+  ];
+  const keysDiscus = [
+    { t: 0, pose: fromPose },
+    { t: 0.07, pose: DISCUS_POSES.release },
+    { t: 0.28, pose: DISCUS_POSES.follow },
+    { t: 0.62, pose: guard },
+    { t: 10, pose: guard },
+  ];
   const keysDraw = [
     { t: 0, pose: fromPose },
     { t: 0.2, pose: POSES.drawLow },
@@ -829,6 +861,12 @@ export function createViewmodel(ctx) {
         if (!st.released && t >= a.hideAt) st.released = true;
         if (st.shown === 'spear' && st.released) st.shown = null;
         break;
+      case 'hook':
+        keyed(keysHook, t, hand);
+        break;
+      case 'discusRelease':
+        keyed(keysDiscus, t, hand);
+        break;
       case 'fall':
         // The sword arm goes limp: the hand drops out of view, slowly at first (gravity).
         slerpPose(hand, fromPose, st.shown === 'spear' ? POSES.drawLowSpear : POSES.drawLow, easeInQuad(clamp(t / a.dur, 0, 1)));
@@ -853,7 +891,154 @@ export function createViewmodel(ctx) {
 
   function targetShown() {
     if (st.weapon === 'spear') return st.hasSpear ? 'spear' : null;
+    if (st.weapon === 'discus') {
+      const pl = ctx.player;
+      return pl && pl.hasDiscus === false ? null : 'discus';
+    }
+    if (st.weapon === 'bow' || st.weapon === 'fists') return st.weapon;
     return 'sword';
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // The left hand off the aspis (the bow, the fists, out of view) and the bow's string hand
+
+  function leftModeFor(shown) {
+    if (shown === 'bow') return 'bow';
+    if (shown === 'fists') return 'fists';
+    if (st.weapon === 'discus' || shown === 'discus') return 'down';
+    const pl = ctx.player;
+    return pl && pl.loadout && pl.loadout.shield === false ? 'down' : 'shield';
+  }
+
+  function copyPose(out, src) {
+    out.p.copy(src.p);
+    out.q.copy(src.q);
+    return out;
+  }
+
+  /** The left hand this frame (leftPose) and the bow riding it (bowPose). Runs after updateShield. */
+  function updateLeft(dt, pdt, raise) {
+    shieldHand.q.copy(shieldPose.q).multiply(LEFT_GRIP_Q);
+    shieldHand.p.copy(LEFT_GRIP).applyQuaternion(shieldPose.q).add(shieldPose.p);
+    const mode = leftModeFor(st.shown);
+    if (!st.leftInit) {
+      st.leftInit = true;
+      st.leftMode = mode;
+      st.leftBlend = 1;
+    } else if (mode !== st.leftMode) {
+      copyPose(leftFrom, leftPose);
+      st.leftMode = mode;
+      st.leftBlend = 0;
+    }
+    if (st.leftBlend < 1) st.leftBlend = Math.min(1, st.leftBlend + dt / 0.3);
+    // The bow comes up to shoot (a draw, and a while after each arrow) and goes down at rest.
+    const pl = ctx.player;
+    const want = (pl && pl.state === 'aim' && pl.weapon === 'bow') || st.looseT < 0.9 ? 1 : 0;
+    st.bowRaise = want > st.bowRaise ? Math.min(1, st.bowRaise + pdt / 0.12) : Math.max(0, st.bowRaise - pdt / 0.4);
+    if (st.looseT < 10) st.looseT += pdt;
+    slerpPose(bowPose, BOW_POSES.rest, BOW_POSES.draw, easeInOutSine(st.bowRaise));
+    if (mode === 'shield') copyPose(leftTarget, shieldHand);
+    else if (mode === 'bow') copyPose(leftTarget, bowPose);
+    else if (mode === 'fists') {
+      slerpPose(leftGuard, FISTS.lLow, FISTS.lHigh, easeInOutSine(raise));
+      const j = st.leftArm;
+      if (j) {
+        j.t += pdt;
+        if (j.t >= j.dur) st.leftArm = null;
+        else keyed(keysJab, j.t, leftGuard);
+      }
+      copyPose(leftTarget, leftGuard);
+    } else copyPose(leftTarget, LEFT_DOWN);
+    if (st.fallen && mode !== 'shield') {
+      const k = easeInQuad(clamp(st.fallT / FALL.dur, 0, 1));
+      leftTarget.p.y -= FALL.drop * k;
+      leftTarget.p.x -= FALL.outX * k;
+    }
+    if (st.leftBlend < 1) slerpPose(leftPose, leftFrom, leftTarget, smootherstep(st.leftBlend));
+    else copyPose(leftPose, leftTarget);
+    if (mode === 'bow') copyPose(bowPose, leftPose);
+  }
+
+  /** The string hand: on the nock, drawn to the anchor, or loosing and fetching the next arrow. */
+  function bowHand(out) {
+    const pl = ctx.player;
+    const d = easeInOutSine(pl && pl.bowDraw > 0 ? pl.bowDraw : 0);
+    _a.fromArray(BOW.nock).applyQuaternion(bowPose.q).add(bowPose.p); // the braced nock (rig)
+    _e.set(0, 1, 0).applyQuaternion(bowPose.q); // the bow's up
+    const tau = st.looseT;
+    let w = d;
+    if (tau < TIMING.bow.nock) {
+      // The release flings the hand back past the ear, then it goes down to the quiver and brings
+      // the next arrow up onto the string.
+      if (tau < 0.07) {
+        out.p.copy(looseFrom).addScaledVector(_c.set(0.05, 0.025, 0.08), easeOutQuad(tau / 0.07));
+        w = 1;
+      } else if (tau < 0.2) {
+        _c.copy(looseFrom).add(_d.set(0.05, 0.025, 0.08));
+        out.p.lerpVectors(_c, QUIVER, smootherstep((tau - 0.07) / 0.13));
+        w = 1 - smootherstep((tau - 0.07) / 0.13);
+      } else {
+        out.p.lerpVectors(QUIVER, _a, smootherstep((tau - 0.2) / (TIMING.bow.nock - 0.2)));
+        w = 0;
+      }
+    } else {
+      out.p.lerpVectors(_a, BOW_ANCHOR, d);
+    }
+    _b.lerpVectors(STRING_WRIST.rest, STRING_WRIST.draw, w);
+    basisQuat(_e, _b, out.q);
+    return out;
+  }
+
+  // Bends the bow to the string, places the nocked arrow and the discus (after the bones).
+  const _restQ = new THREE.Quaternion();
+  function placeRanged(shown) {
+    bow.visible = st.visible && shown === 'bow';
+    disc.visible = st.visible && shown === 'discus';
+    if (disc.visible) {
+      disc.position.copy(DISC_IN_HAND).applyQuaternion(hand.q).add(hand.p);
+      disc.quaternion.copy(hand.q);
+    }
+    nocked.visible = false;
+    if (!bow.visible) return;
+    bow.position.copy(bowPose.p);
+    bow.quaternion.copy(bowPose.q);
+    const pl = ctx.player;
+    const tau = st.looseT;
+    const drawing = !!pl && pl.bowDraw > 0 && !st.arm && tau >= TIMING.bow.nock;
+    _a.fromArray(BOW.nock).applyQuaternion(bowPose.q).add(bowPose.p);
+    if (drawing) stringNock.copy(hand.p);
+    else {
+      stringNock.copy(_a);
+      if (tau < 0.6) {
+        // The loosed string snaps forward past the brace and rings down.
+        const osc = -0.03 * Math.cos(tau * 62) * Math.exp(-tau * 14);
+        _b.set(0, 0, 1).applyQuaternion(bowPose.q);
+        stringNock.addScaledVector(_b, osc);
+      }
+    }
+    // The string's middle in the bow frame; the limbs follow its pull.
+    _restQ.copy(bowPose.q).invert();
+    _c.copy(stringNock).sub(bowPose.p).applyQuaternion(_restQ);
+    const bend = clamp((_c.z - BOW.nock[2]) / BOW.drawLen, -0.12, 1);
+    if (Math.abs(bend - st.lastBend) > 1e-4 || Math.abs(_c.x - nockBow[0]) + Math.abs(_c.y - nockBow[1]) + Math.abs(_c.z - nockBow[2]) > 1e-4) {
+      nockBow[0] = _c.x;
+      nockBow[1] = _c.y;
+      nockBow[2] = _c.z;
+      st.lastBend = bend;
+      bendBow(bowData, bend, nockBow);
+    }
+    // The next arrow: on the string, or in the hand on its way from the quiver.
+    const arrowsLeft = !pl || ctx.mode === 'training' || !(pl.arrows <= 0);
+    if (!arrowsLeft || tau < 0.2) return;
+    const from = tau < TIMING.bow.nock ? hand.p : stringNock;
+    arrowRest.fromArray(BOW.rest).applyQuaternion(bowPose.q).add(bowPose.p);
+    _d.subVectors(arrowRest, from);
+    if (_d.lengthSq() < 1e-8) return;
+    _d.normalize();
+    nocked.position.copy(from).addScaledVector(_d, ARROW_LEN);
+    _d.negate();
+    nocked.quaternion.setFromUnitVectors(_b.set(0, 0, 1), _d);
+    nocked.visible = st.visible;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -936,6 +1121,10 @@ export function createViewmodel(ctx) {
     ik.Z.crossVectors(ik.X, ik.Y);
     setBone(bones[0], ik.S, ik.X, ik.Y, ik.Z);
 
+    if (st.leftMode !== 'shield' || st.leftBlend < 1) {
+      leftArmIK();
+      return;
+    }
     // Left arm: hand and forearm ride the aspis; the upper arm reaches back to the shoulder.
     _q.copy(shieldPose.q).multiply(LEFT_GRIP_Q);
     gx.set(1, 0, 0).applyQuaternion(_q);
@@ -955,6 +1144,28 @@ export function createViewmodel(ctx) {
     _e.copy(ik.Y);
     _a.subVectors(SL, ik.E).normalize();
     ik.S.copy(ik.E).addScaledVector(_a, L1);
+    ik.Y.subVectors(ik.E, ik.S).normalize();
+    _a.crossVectors(_e, ik.Y);
+    if (_a.lengthSq() > 1e-5) ik.hingeL.copy(_a).normalize();
+    ik.X.copy(ik.hingeL).addScaledVector(ik.Y, -ik.hingeL.dot(ik.Y)).normalize();
+    ik.Z.crossVectors(ik.X, ik.Y);
+    setBone(bones[3], ik.S, ik.X, ik.Y, ik.Z);
+  }
+
+  /** The left arm off the aspis: two-bone IK to leftPose (the bow grip, a fist, out of view). */
+  function leftArmIK() {
+    gx.set(1, 0, 0).applyQuaternion(leftPose.q);
+    gy.set(0, 1, 0).applyQuaternion(leftPose.q);
+    gz.set(0, 0, 1).applyQuaternion(leftPose.q);
+    setBone(bones[5], leftPose.p, gx, gy, gz);
+    ik.W.copy(WRIST_L).applyQuaternion(leftPose.q).add(leftPose.p);
+    _d.copy(gz).addScaledVector(gx, -0.25).normalize().multiplyScalar(L2).add(ik.W).addScaledVector(POLE_L, 0.12);
+    solveElbow(SL, ik.W, _d, ik.S, ik.E);
+    ik.Y.subVectors(ik.W, ik.E).normalize();
+    ik.X.copy(gy).multiplyScalar(-1).addScaledVector(ik.Y, gy.dot(ik.Y)).normalize();
+    ik.Z.crossVectors(ik.X, ik.Y);
+    setBone(bones[4], ik.E, ik.X, ik.Y, ik.Z);
+    _e.copy(ik.Y);
     ik.Y.subVectors(ik.E, ik.S).normalize();
     _a.crossVectors(_e, ik.Y);
     if (_a.lengthSq() > 1e-5) ik.hingeL.copy(_a).normalize();
@@ -1029,6 +1240,8 @@ export function createViewmodel(ctx) {
       shieldOff.r.z += FALL.roll * k;
       shieldOff.r.y += FALL.yaw * k;
     }
+    // Coming back onto the arm (from the bow or the fists), the aspis rises from below.
+    if (st.leftMode === 'shield' && st.leftBlend < 1) shieldOff.p.y -= 0.45 * (1 - smootherstep(st.leftBlend));
     slerpPose(shieldPose, framing.shield.low, framing.shield.high, easeInOutSine(raise));
     shieldPose.p.x += framing.dxShield;
     shieldPose.p.add(shieldOff.p);
@@ -1303,13 +1516,14 @@ export function createViewmodel(ctx) {
       if (!st.arm) st.shown = target;
     }
     const a0 = st.arm;
-    const busy = st.fallen || (a0 && (a0.kind === 'draw' || a0.kind === 'throwRelease' || (a0.kind === 'throwWindup')));
+    const busy = st.fallen || (a0 && (a0.kind === 'draw' || a0.kind === 'throwRelease' || a0.kind === 'throwWindup' || a0.kind === 'discusRelease'));
     if (target !== st.shown && !busy) {
       if (target === null) st.shown = null;
       else play('draw');
     }
 
     const raise = updateShield(pdt);
+    updateLeft(dt, pdt, raise);
     guardFor(st.shown, raise, guard);
     hand.p.copy(guard.p);
     hand.q.copy(guard.q);
@@ -1354,6 +1568,8 @@ export function createViewmodel(ctx) {
 
     shield.position.copy(shieldPose.p);
     shield.quaternion.copy(shieldPose.q);
+    shield.visible = st.leftMode === 'shield';
+    placeRanged(shown);
 
     // Arrow quiver.
     let dirty = false;
@@ -1387,7 +1603,7 @@ export function createViewmodel(ctx) {
 
   return {
     setWeapon(w) {
-      st.weapon = w === 'spear' ? 'spear' : 'sword';
+      st.weapon = w === 'spear' || w === 'bow' || w === 'fists' || w === 'discus' ? w : 'sword';
     },
     setHasSpear(b) {
       st.hasSpear = !!b;
@@ -1418,6 +1634,11 @@ export function createViewmodel(ctx) {
       st.snap = 0.2;
       st.overlay.vignette = 0;
       st.overlay.hurt = 0;
+      st.leftArm = null;
+      st.leftInit = false;
+      st.leftBlend = 1;
+      st.bowRaise = 0;
+      st.looseT = Infinity;
       const pl = ctx.player;
       if (pl && pl.pos) {
         st.prevX = pl.pos.x;
@@ -1434,7 +1655,11 @@ export function createViewmodel(ctx) {
     update,
     /** Debug/test view of the internal state (not part of the contract). */
     get debug() {
-      return { shown: st.shown, arm: st.arm && { kind: st.arm.kind, t: st.arm.t }, arrows: stuckCount, raise: st.raise, hand, shieldPose, fallen: st.fallen, visible: st.visible, poses: POSES, portrait: framing.portrait };
+      return {
+        shown: st.shown, arm: st.arm && { kind: st.arm.kind, t: st.arm.t }, arrows: stuckCount, raise: st.raise, hand, shieldPose, fallen: st.fallen,
+        visible: st.visible, poses: POSES, portrait: framing.portrait,
+        leftMode: st.leftMode, leftPose, bowPose, bowRaise: st.bowRaise, looseT: st.looseT, bend: st.lastBend, nocked: nocked.visible,
+      };
     },
   };
 }
