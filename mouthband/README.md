@@ -54,3 +54,20 @@ files from the APK at a private https address, so the microphone works).
 * **Save WAV** goes to the phone's Downloads folder.
 
 The APK is signed with the fixed key in `mouthbandapp/signing/`, so each build installs over the last.
+
+## Computer app (Windows, Mac, Linux)
+
+`desktop/` is an Electron app that shows this folder in its own window at `app://mouthband/`.
+
+* **Install**: download it from the `mouth-band` release: `MouthBand-windows-setup.exe`,
+  `MouthBand-mac-arm64.dmg` (Apple Silicon), `MouthBand-mac-x64.dmg` (Intel) or `MouthBand-linux.AppImage`.
+* **Updates**: the app checks the release's `mouthband-desktop.json` when it opens.
+  * When only the studio changed (the usual case), **Update** downloads `mouthband-web.json`, checks each file's
+    SHA-256, keeps it in the app's data folder and reloads. This takes a second, and songs are kept.
+  * When the app itself changed (`mouthband.shell` in `desktop/package.json` was raised), **Update app**
+    downloads the new installer. On Windows it runs it, and on Linux it replaces the AppImage and restarts.
+    On a Mac it opens the new disk image so you can drag the app into Applications.
+* CI (`.github/workflows/mouthband-desktop.yml`) builds all three and publishes them on every push to this branch.
+  Raise `mouthband.shell` whenever `main.js`, `preload.js` or `updater.js` change.
+
+Run it locally with `cd desktop && npm install && npm start`. Tests: `node desktop/test/updater.test.js`.

@@ -1,0 +1,121 @@
+name: Build Mouth Band for computers
+
+# Every push that changes Mouth Band builds the computer apps (Windows, Mac, Linux) and publishes
+# them with the studio's update pack to the "mouth-band" release, next to the Android app. The apps
+# read mouthband-desktop.json there and update themselves (see desktop/updater.js).
+on:
+  push:
+    branches: [ccr-a86ea485-l5vca3]
+    paths:
+      - "mouthband/**"
+      - "desktop/**"
+      - ".github/workflows/mouthband-desktop.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One build at a time, in order, so an older build never replaces a newer one.
+concurrency:
+  group: mouthband-desktop
+  cancel-in-progress: false
+
+env:
+  BUILD: ${{ github.run_number }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test the listening engine
+        run: node mouthband/test/engine.test.js
+      - name: Test the desktop updater
+        run: node desktop/test/updater.test.js
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: --linux
+          - os: windows-latest
+            target: --win
+          - os: macos-latest
+            target: --mac
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Stamp the build number
+        run: node pack.js "$BUILD" out
+      - name: Build the app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder ${{ matrix.target }} --publish never
+      - run: ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mouthband-${{ matrix.os }}
+          path: |
+            desktop/dist/MouthBand-*.exe
+            desktop/dist/MouthBand-*.dmg
+            desktop/dist/MouthBand-*.AppImage
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Write the update pack
+        run: node desktop/pack.js "$BUILD" out && ls -la out
+      - name: Publish to Mouth Band's update channel
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mouth-band
+          name: "Mouth Band - downloads and in-app updates"
+          prerelease: false
+          # Never take GitHub's "latest" release: other apps update from it.
+          make_latest: false
+          body: |
+            **Mouth Band**: beatbox, hum and sing your song into drums, bass, guitar and about 60 other sounds.
+
+            | Device | Download |
+            |---|---|
+            | Android phone | **MouthBand.apk** |
+            | Windows | **MouthBand-windows-setup.exe** |
+            | Mac with Apple Silicon (M1 and newer) | **MouthBand-mac-arm64.dmg** |
+            | Mac with Intel | **MouthBand-mac-x64.dmg** |
+            | Linux | **MouthBand-linux.AppImage** (make it executable, then run it) |
+
+            After the first install, the apps update themselves: an Update bar appears when there is a new version.
+
+            Windows: if SmartScreen warns you, click More info → Run anyway. Mac: open the .dmg and drag Mouth Band to
+            Applications. The first time, right-click it → Open (or System Settings → Privacy & Security → Open Anyway),
+            because it isn't from the App Store. Android: open the .apk on the phone and allow installing apps if asked.
+
+            Built from ${{ github.sha }}.
+          files: out/*

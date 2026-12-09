@@ -157,6 +157,8 @@ details{font-size:15px}summary{cursor:pointer;min-height:44px;display:flex;align
 {
 const ME = window.MouthEngine, S = window.MouthSynth, $ = s => document.querySelector(s);
 const ANDROID = window.MouthBandAndroid || null; // set inside the Android app
+const DESK = window.MouthBandDesktop || null; // set inside the Windows / Mac / Linux app
+const NATIVE = ANDROID || DESK;
 const KEY = 'mouthband.v2', ROWS = ['hat', 'snare', 'kick'], STEP = 0.25;
 const COL = { 'Drums': '#ff5a36', 'Bass': 'light-dark(#2b3fd6,#7f8dff)', 'Guitars': '#e9a800', 'Keys': '#0aa5b5', 'Synths': '#9b4dff', 'Strings': '#c2410c',
   'Brass & wind': '#e0467c', 'Mallets & world': '#14a37f', 'Choir & voice': '#6b7cff', 'Your voice': '#f06292' };
@@ -845,28 +847,42 @@ $('#measure').onclick = async () => {
   toast(`Latency fix set to ${P.lat} ms. If you record with Bluetooth headphones, add about 150 ms.`, 6000);
 };
 
-/* ---------- updates (Android app only) ---------- */
-let updBusy = false;
+/* ---------- updates (inside the Android and computer apps) ---------- */
+let updBusy = false, updKind = 'web';
 window.mbUpdate = (state, a, b) => {
   const bar = $('#upd'), txt = bar.querySelector('span'), go = $('#updGo');
+  const ready = (msg, label) => { bar.hidden = false; txt.textContent = msg; go.disabled = false; go.textContent = label; };
   if (state === 'checked') {
-    if (a > b) { bar.hidden = false; txt.textContent = 'A new version of Mouth Band is ready.'; go.disabled = false; go.textContent = 'Update'; }
+    if (a > b) { updKind = 'web'; ready('A new version of Mouth Band is ready.', 'Update'); }
     else if (window.mbManualCheck) toast(a < 0 ? 'Could not reach GitHub. Check your internet and try again.' : 'You have the newest version.');
     window.mbManualCheck = false;
+  } else if (state === 'shell') {
+    updKind = 'app'; window.mbManualCheck = false;
+    ready('A new version of the Mouth Band app is out.', 'Update app');
   } else if (state === 'progress') {
-    bar.hidden = false; go.disabled = true; go.textContent = a + '%'; txt.textContent = a >= 100 ? 'Almost done: tap Install when Android asks.' : 'Downloading the update…';
+    bar.hidden = false; go.disabled = true; go.textContent = a + '%';
+    txt.textContent = a >= 100 ? (ANDROID ? 'Almost done: tap Install when Android asks.' : 'Almost done…') : 'Downloading the update…';
+  } else if (state === 'installed') {
+    bar.hidden = false; go.disabled = true; go.textContent = '✓'; txt.textContent = 'Updated. Restarting the studio…';
+  } else if (state === 'mac-dmg') {
+    updBusy = false; ready('Drag Mouth Band into Applications (replace the old one), then open it again.', 'Update app');
   } else {
-    updBusy = false; go.disabled = false; go.textContent = 'Update';
-    txt.textContent = state === 'permission' ? 'Allow Mouth Band to install apps, then come back and tap Update.'
-      : state === 'cancelled' ? 'Update cancelled. Tap Update to try again.' : 'The update did not work (' + (a || 'unknown error') + '). Tap to try again.';
+    updBusy = false;
+    ready(state === 'permission' ? 'Allow Mouth Band to install apps, then come back and tap Update.'
+      : state === 'cancelled' ? 'Update cancelled. Tap Update to try again.' : 'The update did not work (' + (a || 'unknown error') + '). Tap to try again.', updKind === 'app' ? 'Update app' : 'Update');
   }
 };
 window.mbPaused = () => { if (T && !rec) stopTransport(); };
-if (ANDROID) {
-  $('#appver').hidden = false; $('#ver').textContent = ANDROID.version();
-  $('#updGo').onclick = () => { if (updBusy) return; updBusy = true; stopTransport(); ANDROID.installUpdate(); };
-  $('#chk').onclick = () => { window.mbManualCheck = true; ANDROID.checkUpdate(); };
-  setTimeout(() => ANDROID.checkUpdate(), 1500);
+if (NATIVE) {
+  if (DESK) DESK.onUpdate((...a) => window.mbUpdate(...a));
+  $('#appver').hidden = false; $('#ver').textContent = NATIVE.version();
+  $('#updGo').onclick = () => {
+    if (updBusy) return; updBusy = true; stopTransport();
+    if (updKind === 'app' && DESK) DESK.installApp(); else NATIVE.installUpdate();
+  };
+  $('#chk').onclick = () => { window.mbManualCheck = true; NATIVE.checkUpdate(); };
+  setTimeout(() => NATIVE.checkUpdate(), 1500);
+  if (DESK && DESK.justUpdated()) setTimeout(() => toast('Mouth Band is updated to version ' + DESK.justUpdated() + '.'), 600);
 }
 
 render(); loadTakes(); save();

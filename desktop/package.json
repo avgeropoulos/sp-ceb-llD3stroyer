@@ -1,0 +1,96 @@
+{
+  "name": "mouth-band",
+  "productName": "Mouth Band",
+  "version": "1.0.0",
+  "description": "Beatbox, hum and sing your song into drums, bass, guitar and more.",
+  "main": "main.js",
+  "private": true,
+  "license": "UNLICENSED",
+  "author": "Mouth Band",
+  "mouthband": {
+    "shell": 1
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "com.mouthband.desktop",
+    "productName": "Mouth Band",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "updater.js",
+      "build-info.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../mouthband",
+        "to": "web",
+        "filter": [
+          "index.html",
+          "engine.js",
+          "synth.js"
+        ]
+      }
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.music",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "artifactName": "MouthBand-mac-${arch}.${ext}",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Mouth Band listens to your beatboxing, humming and singing to turn them into instruments."
+      }
+    },
+    "dmg": {
+      "title": "Mouth Band"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "MouthBand-windows-setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Mouth Band"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Audio",
+      "artifactName": "MouthBand-linux.${ext}"
+    },
+    "publish": null
+  }
+}

@@ -72,13 +72,26 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: mouth-band
-          name: "Mouth Band - in-app updates"
+          name: "Mouth Band - downloads and in-app updates"
           prerelease: false
+          # Never take GitHub's "latest" release: other apps update from it.
           make_latest: false
           body: |
-            The update channel for Mouth Band (beatbox and hum your song into drums, bass and guitar).
-            The app's Update button installs the newest build from here. To install by hand, download
-            **MouthBand.apk** on your phone, open it, and allow "install unknown apps" for your browser if asked.
+            **Mouth Band**: beatbox, hum and sing your song into drums, bass, guitar and about 60 other sounds.
+
+            | Device | Download |
+            |---|---|
+            | Android phone | **MouthBand.apk** |
+            | Windows | **MouthBand-windows-setup.exe** |
+            | Mac with Apple Silicon (M1 and newer) | **MouthBand-mac-arm64.dmg** |
+            | Mac with Intel | **MouthBand-mac-x64.dmg** |
+            | Linux | **MouthBand-linux.AppImage** (make it executable, then run it) |
+
+            After the first install, the apps update themselves: an Update bar appears when there is a new version.
+
+            Windows: if SmartScreen warns you, click More info → Run anyway. Mac: open the .dmg and drag Mouth Band to
+            Applications. The first time, right-click it → Open (or System Settings → Privacy & Security → Open Anyway),
+            because it isn't from the App Store. Android: open the .apk on the phone and allow installing apps if asked.
 
             Built from ${{ github.sha }}.
           files: |
