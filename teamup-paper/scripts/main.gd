@@ -52,6 +52,8 @@ var ores_dug := 0             # (the ORE FINDER counts them)
 var treasure: Treasure        # BURIED TREASURE at home (treasure.gd)
 var treasure_dug := 0         # ... and how many chests you've dug up (saved)
 var bowl_best := 0            # BOMB BOWLING: the most pins with one bomb (saved)
+var goal_best := 0            # GOAL KICK: the most goals in a row (saved)
+var goal_kick: GoalKick        # GOAL KICK at home (goalkick.gd)
 var alley: BombAlley           # BOMB BOWLING at home (alley.gd)
 var zippy_wins := 0           # ... and how many races you've won (saved)
 var bunny_caught := 0         # ... and how many times you've caught him (saved)
@@ -459,6 +461,9 @@ func enter_home() -> void:
 	alley = BombAlley.new()
 	level.add_child(alley)
 	alley.setup(self, level)
+	goal_kick = GoalKick.new()
+	level.add_child(goal_kick)
+	goal_kick.setup(self, level)
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
 		play_scene("intro")
@@ -900,6 +905,8 @@ func _step_home(dt: float) -> void:
 		wheel.step(dt)
 	if alley and is_instance_valid(alley) and not attacked and not (race and race.racing()):
 		alley.step(dt)
+	if goal_kick and is_instance_valid(goal_kick) and not attacked and not (race and race.racing()):
+		goal_kick.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -1605,7 +1612,7 @@ func slot_undo(n: int) -> void:
 ## Everything about this run, so SAVE & QUIT comes back to the same spot.
 func save_data(in_level := true) -> Dictionary:
 	var d := {"v": 2, "level": level.world if level else "meadow", "cleared_w": cleared_w.duplicate(), "time": Time.get_unix_time_from_system(),
-		"hearts": hearts, "coins": coins, "ores": ores.duplicate(), "gear": gear.duplicate(), "fish": fish.duplicate(), "garden": garden.duplicate(true), "garden_picked": garden_picked, "boss_wins": boss_wins.duplicate(), "robot_t": robot_t, "bunny_caught": bunny_caught, "zippy_wins": zippy_wins, "bowl_best": bowl_best, "treasure_dug": treasure_dug, "beaten": beaten,
+		"hearts": hearts, "coins": coins, "ores": ores.duplicate(), "gear": gear.duplicate(), "fish": fish.duplicate(), "garden": garden.duplicate(true), "garden_picked": garden_picked, "boss_wins": boss_wins.duplicate(), "robot_t": robot_t, "bunny_caught": bunny_caught, "zippy_wins": zippy_wins, "bowl_best": bowl_best, "goal_best": goal_best, "treasure_dug": treasure_dug, "beaten": beaten,
 		"super": super_charge, "cleared": cleared, "human": human if in_level else "rocco", "in_level": in_level,
 		"mon": mon_line, "mon_xp": mon_xp.duplicate(), "team": team.duplicate(), "heroes_seen": heroes_seen.duplicate(), "scenes_seen": scenes_seen.duplicate(),
 		"home": home.data() if home else home_saved}
@@ -1697,6 +1704,7 @@ func _apply_save(d: Dictionary) -> void:
 	bunny_caught = maxi(0, int(d.get("bunny_caught", 0)))
 	zippy_wins = maxi(0, int(d.get("zippy_wins", 0)))
 	bowl_best = clampi(int(d.get("bowl_best", 0)), 0, BombAlley.PINS)
+	goal_best = clampi(int(d.get("goal_best", 0)), 0, 9999)
 	treasure_dug = maxi(0, int(d.get("treasure_dug", 0)))
 	var bw: Dictionary = _dict(d.get("boss_wins", {}))
 	for k in bw:

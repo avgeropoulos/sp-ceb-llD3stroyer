@@ -1271,6 +1271,24 @@ you ran (`kick`); it rolls at `ROLL` and goes BOOM where it passes closest to th
 gem). Step `REARM` away and the pins and the bomb come back. Your best is saved (`bowl_best`). `spot` looks for a
 flat free strip clear of NIBBLES, ZIPPY, the cannon and the wheel (`lane_free`). Test: `tests/alley_check.gd`.
 
+## 6 sports decorations (74 in all)
+
+LITTLE GOAL, BOMB BALL, BASKET HOOP, WINNERS' PODIUM, GOLD CUP and SCOREBOARD (`Decor.ITEMS`, models at the end
+of `scripts/decor.gd`, icons `art/decor_<id>.png`).
+
+## GOAL KICK (home, `scripts/goalkick.gd`)
+
+A little football pitch at home: a bomb ball waits on the white spot (it never moves by itself) and a wooden
+KRAG **keeper** slides from post to post on the goal line (`keeper_off`, `KEEP_SPAN`). Run into the ball and you
+KICK it the way you ran. When it crosses the line (`DIST` away): between the posts and past the keeper is a
+**GOAL!** (`GOAL_COINS`, plus `ROW_COINS` for every goal already in your row; every `GEM_EVERY`th in a row a gem),
+into the keeper is SAVED, wide (or the `FUSE` running out) is MISSED, and the row starts again. The keeper gets
+faster with your row (`keeper_speed`, never past `KEEP_MAX`). Step `REARM` away for a new ball. Your longest row
+is saved (`goal_best`). `spot` keeps clear of BOMB BOWLING, the rocket, the signs and the other things at home
+(`pitch_free`). Test: `tests/goal_check.gd`.
+
+The TROPHY PLAZA now has 5 rows (`Trophies.ROWS`, room for 30 bosses).
+
 ## More PETS at home: POLLY and WISP (`scripts/pet.gd`)
 
 * `HomePet.KINDS`: **PIP** the baby dino (beat REX KRAG), **POLLY** the parrot (beat CAPTAIN KRAG: she flies

@@ -83,6 +83,13 @@ const ITEMS := [
 	{"id": "krag_pin", "name": "KRAG PIN", "coins": 6, "h": 1.3},
 	{"id": "bomb_statue", "name": "BLUE BOMB STATUE", "coins": 25, "h": 1.5},
 	{"id": "popcorn", "name": "POPCORN CART", "coins": 18, "paint": true, "h": 1.6},
+	# sports things
+	{"id": "toy_goal", "name": "LITTLE GOAL", "coins": 14, "h": 1.2},
+	{"id": "bomb_ball", "name": "BOMB BALL", "coins": 10, "h": 1.0},
+	{"id": "hoop", "name": "BASKET HOOP", "coins": 16, "paint": true, "h": 1.8},
+	{"id": "podium", "name": "WINNERS' PODIUM", "coins": 20, "paint": true, "h": 0.9},
+	{"id": "gold_cup", "name": "GOLD CUP", "coins": 30, "h": 1.2},
+	{"id": "scoreboard", "name": "SCOREBOARD", "coins": 22, "h": 1.6},
 ]
 
 
@@ -736,3 +743,60 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.sph(0.09), Vector3(-0.24 + (k % 4) * 0.16, 0.88 + (k / 4) * 0.12, 0.05 * (k % 2)), Color("fff2a0"), Vector3.ONE, Vector3.ZERO, false)
 			paint(r, Toys.box(Vector3(0.92, 0.1, 0.62)), Vector3(0, 1.45, 0), Color("e8413b"))
 			P.call(r, Toys.box(Vector3(0.3, 0.11, 0.63)), Vector3(0, 1.45, 0), Color("fffaf0"))
+		"toy_goal":   # a little football goal with a net
+			for sd in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.04, 0.04, 1.0, 6), Vector3(sd * 0.44, 0.5, 0.2), Color("fdfdff"))
+				P.call(r, Toys.box(Vector3(0.04, 0.04, 0.5)), Vector3(sd * 0.44, 1.0, -0.05), Color("fdfdff"))
+				P.call(r, Toys.box(Vector3(0.03, 1.0, 0.03)), Vector3(sd * 0.44, 0.5, -0.3), Color("e8eef8"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.94, 0.07, 0.07)), Vector3(0, 1.0, 0.2), Color("fdfdff"))
+			for k in 5:
+				P.call(r, Toys.box(Vector3(0.025, 1.0, 0.025)), Vector3(-0.3 + k * 0.15, 0.5, -0.3), Color("e8eef8"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 3:
+				P.call(r, Toys.box(Vector3(0.88, 0.025, 0.025)), Vector3(0, 0.25 + k * 0.3, -0.3), Color("e8eef8"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.9, 0.03, 0.5)), Vector3(0, 0.015, -0.05), Color("58b84e"))
+		"bomb_ball":   # a bomb with football patches, on a little tee (it never goes off)
+			P.call(r, Toys.cyl(0.3, 0.36, 0.1, 12), Vector3(0, 0.05, 0), Color("fdfdff"))
+			P.call(r, Toys.sph(0.4), Vector3(0, 0.5, 0), Color("2f6fe0"))
+			for k in 5:
+				var a := k * TAU / 5
+				P.call(r, Toys.sph(0.13), Vector3(cos(a) * 0.3, 0.6, sin(a) * 0.3), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.1, 0.1, 0.12, 8), Vector3(0, 0.92, 0), METAL)
+			P.call(r, Toys.cyl(0.022, 0.022, 0.2, 5), Vector3(0, 1.06, 0), Color("f4e3b0"))
+			P.call(r, Toys.sph(0.06), Vector3(0, 1.18, 0), Color("ffb02e"), Vector3.ONE, Vector3.ZERO, false, 2.0)
+		"hoop":   # a basketball hoop on a pole, with a ball
+			P.call(r, Toys.cyl(0.2, 0.26, 0.1, 10), Vector3(0, 0.05, -0.3), METAL)
+			P.call(r, Toys.cyl(0.05, 0.05, 1.5, 8), Vector3(0, 0.75, -0.3), METAL)
+			paint(r, Toys.box(Vector3(0.8, 0.56, 0.06)), Vector3(0, 1.46, -0.24), Color("fdfdff"))
+			P.call(r, Toys.box(Vector3(0.3, 0.22, 0.07)), Vector3(0, 1.36, -0.235), Color("e8413b"))
+			P.call(r, Toys.cyl(0.2, 0.2, 0.04, 12), Vector3(0, 1.25, 0.0), Color("ff7a2e"))
+			P.call(r, Toys.cyl(0.13, 0.19, 0.26, 8), Vector3(0, 1.11, 0.0), Color("e8eef8"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.16), Vector3(0.3, 0.16, 0.2), Color("ff8a3a"))
+		"podium":   # 1-2-3 steps for the winners
+			paint(r, Toys.box(Vector3(0.32, 0.8, 0.5)), Vector3(0, 0.4, 0), Color("ffd23a"))
+			P.call(r, Toys.box(Vector3(0.32, 0.56, 0.5)), Vector3(-0.32, 0.28, 0), Color("c9ccd6"))
+			P.call(r, Toys.box(Vector3(0.32, 0.36, 0.5)), Vector3(0.32, 0.18, 0), Color("c98a4a"))
+			P.call(r, Toys.box(Vector3(0.06, 0.22, 0.02)), Vector3(0, 0.5, 0.255), Color("14142a"), Vector3.ONE, Vector3.ZERO, false)
+			for dx in [-0.04, 0.04]:
+				P.call(r, Toys.box(Vector3(0.05, 0.18, 0.02)), Vector3(-0.32 + dx, 0.34, 0.255), Color("14142a"), Vector3.ONE, Vector3.ZERO, false)
+			for dx in [-0.08, 0.0, 0.08]:
+				P.call(r, Toys.box(Vector3(0.045, 0.14, 0.02)), Vector3(0.32 + dx, 0.2, 0.255), Color("14142a"), Vector3.ONE, Vector3.ZERO, false)
+		"gold_cup":   # a big shiny cup with two handles
+			P.call(r, Toys.box(Vector3(0.5, 0.2, 0.5)), Vector3(0, 0.1, 0), DWOOD)
+			P.call(r, Toys.cyl(0.07, 0.16, 0.3, 10), Vector3(0, 0.35, 0), GOLD_C)
+			P.call(r, Toys.cyl(0.32, 0.12, 0.5, 14), Vector3(0, 0.75, 0), GOLD_C)
+			P.call(r, Toys.cyl(0.34, 0.34, 0.05, 14), Vector3(0, 1.0, 0), Color("fff2a0"))
+			for sd in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.16, 0.05, 0.05)), Vector3(sd * 0.36, 0.9, 0), GOLD_C)
+				P.call(r, Toys.box(Vector3(0.05, 0.3, 0.05)), Vector3(sd * 0.43, 0.76, 0), GOLD_C)
+				P.call(r, Toys.box(Vector3(0.2, 0.05, 0.05)), Vector3(sd * 0.32, 0.62, 0), GOLD_C)
+			P.call(r, Toys.sph(0.07), Vector3(0, 0.76, 0.24), Color("e8413b"), Vector3(1, 1, 0.5), Vector3.ZERO, false, 1.0)
+		"scoreboard":   # a scoreboard on two legs: 3 - 0
+			for sd in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.04, 0.05, 0.8, 6), Vector3(sd * 0.36, 0.4, 0), METAL)
+			P.call(r, Toys.box(Vector3(0.96, 0.7, 0.12)), Vector3(0, 1.15, 0), Color("23233a"))
+			P.call(r, Toys.box(Vector3(1.0, 0.08, 0.14)), Vector3(0, 1.53, 0), Color("ffd23a"))
+			for seg in [[-0.28, 1.32, 0.2, 0.05], [-0.28, 1.15, 0.2, 0.05], [-0.28, 0.98, 0.2, 0.05], [-0.19, 1.23, 0.05, 0.2], [-0.19, 1.06, 0.05, 0.2]]:   # 3
+				P.call(r, Toys.box(Vector3(seg[2], seg[3], 0.02)), Vector3(seg[0], seg[1], 0.065), Color("ffe14a"), Vector3.ONE, Vector3.ZERO, false, 1.5)
+			for seg in [[0.28, 1.32, 0.2, 0.05], [0.28, 0.98, 0.2, 0.05], [0.19, 1.15, 0.05, 0.36], [0.37, 1.15, 0.05, 0.36]]:   # 0
+				P.call(r, Toys.box(Vector3(seg[2], seg[3], 0.02)), Vector3(seg[0], seg[1], 0.065), Color("ff6a5a"), Vector3.ONE, Vector3.ZERO, false, 1.5)
+			P.call(r, Toys.box(Vector3(0.1, 0.04, 0.02)), Vector3(0, 1.15, 0.065), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)
