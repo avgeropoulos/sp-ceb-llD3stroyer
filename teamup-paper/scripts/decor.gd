@@ -90,6 +90,13 @@ const ITEMS := [
 	{"id": "podium", "name": "WINNERS' PODIUM", "coins": 20, "paint": true, "h": 0.9},
 	{"id": "gold_cup", "name": "GOLD CUP", "coins": 30, "h": 1.2},
 	{"id": "scoreboard", "name": "SCOREBOARD", "coins": 22, "h": 1.6},
+	# wild west things
+	{"id": "hay_bale", "name": "HAY BALE", "coins": 6, "h": 0.8},
+	{"id": "wagon_wheel", "name": "WAGON WHEEL", "coins": 10, "h": 1.2},
+	{"id": "tnt_barrel", "name": "TNT BARREL", "coins": 14, "h": 1.3},
+	{"id": "water_tower", "name": "WATER TOWER", "coins": 24, "h": 1.8},
+	{"id": "camp_fire", "name": "STONE FIRE PIT", "coins": 16, "h": 0.9},
+	{"id": "cowboy_hat", "name": "HAT ON A POST", "coins": 12, "paint": true, "h": 1.3},
 ]
 
 
@@ -800,3 +807,51 @@ static func _furniture(r: Node3D, id: String) -> void:
 			for seg in [[0.28, 1.32, 0.2, 0.05], [0.28, 0.98, 0.2, 0.05], [0.19, 1.15, 0.05, 0.36], [0.37, 1.15, 0.05, 0.36]]:   # 0
 				P.call(r, Toys.box(Vector3(seg[2], seg[3], 0.02)), Vector3(seg[0], seg[1], 0.065), Color("ff6a5a"), Vector3.ONE, Vector3.ZERO, false, 1.5)
 			P.call(r, Toys.box(Vector3(0.1, 0.04, 0.02)), Vector3(0, 1.15, 0.065), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)
+		"hay_bale":   # a yellow bale tied with two ropes
+			P.call(r, Toys.box(Vector3(0.9, 0.6, 0.6)), Vector3(0, 0.3, 0), Color("e8c84a"))
+			for sx in [-0.22, 0.22]:
+				P.call(r, Toys.box(Vector3(0.05, 0.62, 0.62)), Vector3(sx, 0.3, 0), Color("a86a3a"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 5:
+				P.call(r, Toys.box(Vector3(0.03, 0.16, 0.03)), Vector3(-0.36 + k * 0.18, 0.66, 0.1 * (k % 2) - 0.05), Color("f4dc70"), Vector3.ONE, Vector3(0, 0, 0.3 - 0.15 * k), false)
+		"wagon_wheel":   # a wooden wheel leaning on a post
+			P.call(r, Toys.cyl(0.05, 0.06, 1.0, 6), Vector3(0, 0.5, -0.2), WOOD)
+			var wh := Toys.piv(r, Vector3(0, 0.52, 0.02))
+			wh.rotation = Vector3(-0.25, 0, 0)
+			for k in 12:   # the rim, as a ring of short planks
+				var a := k * TAU / 12
+				P.call(wh, Toys.box(Vector3(0.27, 0.08, 0.08)), Vector3(cos(a) * 0.46, sin(a) * 0.46, 0), DWOOD, Vector3.ONE, Vector3(0, 0, a + PI / 2))
+			for k in 4:
+				P.call(wh, Toys.box(Vector3(0.9, 0.05, 0.05)), Vector3.ZERO, WOOD, Vector3.ONE, Vector3(0, 0, k * PI / 4), false)
+			P.call(wh, Toys.cyl(0.09, 0.09, 0.12, 10), Vector3.ZERO, METAL, Vector3.ONE, Vector3(PI / 2, 0, 0))
+		"tnt_barrel":   # a red TNT barrel (it never goes off at home)
+			P.call(r, Toys.cyl(0.38, 0.38, 0.9, 12), Vector3(0, 0.45, 0), Color("d8372e"))
+			P.call(r, Toys.cyl(0.4, 0.4, 0.07, 12), Vector3(0, 0.12, 0), Color("3a2a22"))
+			P.call(r, Toys.cyl(0.4, 0.4, 0.07, 12), Vector3(0, 0.78, 0), Color("3a2a22"))
+			P.call(r, Toys.cyl(0.395, 0.395, 0.26, 12), Vector3(0, 0.45, 0), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)
+			for j in [-1, 0, 1]:
+				P.call(r, Toys.box(Vector3(0.06, 0.18, 0.02)), Vector3(sin(j * 0.25) * 0.4, 0.45, cos(j * 0.25) * 0.4), Color("23233a"), Vector3.ONE, Vector3(0, j * 0.25, 0), false)
+			P.call(r, Toys.cyl(0.025, 0.025, 0.26, 5), Vector3(0, 1.02, 0), Color("f4e3b0"))
+			P.call(r, Toys.sph(0.07), Vector3(0, 1.17, 0), Color("ffb02e"), Vector3.ONE, Vector3.ZERO, false, 2.0)
+		"water_tower":   # a little water tower on four legs
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.04, 0.05, 1.0, 5), Vector3(sx * 0.3, 0.5, sz * 0.3), DWOOD, Vector3.ONE, Vector3(sz * 0.08, 0, -sx * 0.08))
+			P.call(r, Toys.cyl(0.42, 0.4, 0.5, 12), Vector3(0, 1.22, 0), WOOD)
+			P.call(r, Toys.cyl(0.43, 0.43, 0.05, 12), Vector3(0, 1.1, 0), METAL)
+			P.call(r, Toys.cyl(0.43, 0.43, 0.05, 12), Vector3(0, 1.34, 0), METAL)
+			P.call(r, Toys.cyl(0.0, 0.48, 0.3, 12), Vector3(0, 1.62, 0), Color("c45c3a"))
+			P.call(r, Toys.box(Vector3(0.05, 0.5, 0.05)), Vector3(0.44, 0.9, 0), METAL, Vector3.ONE, Vector3(0, 0, 0.2), false)
+		"camp_fire":   # logs in a ring of stones, with a glowing flame
+			for k in 7:
+				var a := k * TAU / 7
+				P.call(r, Toys.sph(0.11), Vector3(cos(a) * 0.4, 0.07, sin(a) * 0.4), Color("9aa3ad"), Vector3(1, 0.7, 1))
+			for k in 3:
+				P.call(r, Toys.cyl(0.06, 0.06, 0.6, 6), Vector3(0, 0.12, 0), DWOOD, Vector3.ONE, Vector3(PI / 2 - 0.3, k * TAU / 3, 0))
+			P.call(r, Toys.cyl(0.0, 0.2, 0.55, 8), Vector3(0, 0.45, 0), Color("ff8a2e"), Vector3.ONE, Vector3.ZERO, false, 2.0)
+			P.call(r, Toys.cyl(0.0, 0.11, 0.36, 6), Vector3(0.03, 0.4, 0.03), Color("ffe14a"), Vector3.ONE, Vector3.ZERO, false, 2.5)
+		"cowboy_hat":   # a cowboy hat hanging on a wooden post
+			P.call(r, Toys.cyl(0.06, 0.07, 1.0, 6), Vector3(0, 0.5, 0), WOOD)
+			P.call(r, Toys.box(Vector3(0.5, 0.06, 0.08)), Vector3(0, 0.7, 0), WOOD)
+			paint(r, Toys.cyl(0.42, 0.42, 0.04, 16), Vector3(0, 1.02, 0), Color("6e4526"))
+			paint(r, Toys.cyl(0.18, 0.24, 0.24, 12), Vector3(0, 1.14, 0), Color("6e4526"))
+			P.call(r, Toys.cyl(0.245, 0.245, 0.06, 12), Vector3(0, 1.06, 0), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
