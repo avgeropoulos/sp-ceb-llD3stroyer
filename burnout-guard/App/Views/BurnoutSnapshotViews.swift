@@ -23,7 +23,8 @@ struct BurnoutSnapshotFlow: View {
             }
         }
         .sheet(isPresented: $askingQuestions) {
-            BurnoutMapQuestionsView()
+            // The free snapshot starts on the Quick check (docs/NURSE-MAP.md §12).
+            BurnoutMapQuestionsView(isSnapshot: true)
         }
     }
 

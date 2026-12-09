@@ -224,7 +224,7 @@ public extension NurseMap {
     }
 
     /// The same, scoring the seven answers first.
-    static func project(profile: NurseProfile, answers: [Int], daysPerWeek: Int, changes: [NurseWorkChange],
+    static func project(profile: NurseProfile, answers: [Int?], daysPerWeek: Int, changes: [NurseWorkChange],
                         model: NurseMapModel = .bundled) throws -> NurseMapProjection {
         project(profile: profile, score: try cbiScore(answers), daysPerWeek: daysPerWeek, changes: changes, model: model)
     }

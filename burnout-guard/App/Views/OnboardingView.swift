@@ -2,16 +2,31 @@ import SwiftUI
 
 struct OnboardingView: View {
     @Environment(AppModel.self) private var model
-    @State private var page = 0
+    /// The nurse app starts on page 1: its welcome is the sprouting one.
+    @State private var page = AppInfo.isNurse ? 1 : 0
     @State private var wantsReminder = true
     @State private var reminderTime = Calendar.current.date(from: DateComponents(hour: 7, minute: 30)) ?? Date()
+
+    /// Nurse app only: the animated welcome runs first, once (docs/SHIFTBLOOM-POLISH.md §1).
+    @State private var showsSproutWelcome = AppInfo.isNurse
 
     private let lastPage = 4
 
     var body: some View {
+        if showsSproutWelcome {
+            SproutWelcomeView { withAnimation { showsSproutWelcome = false } }
+        } else {
+            pages
+        }
+    }
+
+    private var pages: some View {
         VStack(spacing: 0) {
             TabView(selection: $page) {
-                welcome.tag(0)
+                // Nurse app: the sprouting welcome replaces the static first page.
+                if !AppInfo.isNurse {
+                    welcome.tag(0)
+                }
                 story(FounderProfile.story[0], symbol: "stethoscope").tag(1)
                 story(FounderProfile.story[1], symbol: "heart.text.square").tag(2)
                 privacy.tag(3)

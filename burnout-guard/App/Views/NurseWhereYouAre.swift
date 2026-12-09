@@ -19,6 +19,21 @@ struct WhereYouAreCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
+            WhereYouAreSummary(evaluation: evaluation, takeaway: takeaway)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(summary)
+            QuickCheckNote()
+        }
+        .card()
+    }
+}
+
+private struct WhereYouAreSummary: View {
+    let evaluation: NurseMapEvaluation
+    let takeaway: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
             WhereYouAreTopRow(level: evaluation.level)
             FeelMeter(score: evaluation.cbiScore)
             WorkLoadMeter(percentile: evaluation.percentile)
@@ -27,9 +42,31 @@ struct WhereYouAreCard: View {
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .card()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(summary)
+    }
+}
+
+/// After a Quick check: "From a Quick check" and a link to the Full check (docs/NURSE-MAP.md §12).
+private struct QuickCheckNote: View {
+    @Environment(AppModel.self) private var model
+    @State private var takingFullCheck = false
+
+    var body: some View {
+        if model.lastMapCheck == .quick {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(NurseMapCheck.fromQuickCheck)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondaryText)
+                Button(NurseMapCheck.takeFullCheck) { takingFullCheck = true }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+                    .multilineTextAlignment(.leading)
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(.isLink)
+            }
+            .sheet(isPresented: $takingFullCheck) {
+                BurnoutMapQuestionsView(upgrade: true)
+            }
+        }
     }
 }
 

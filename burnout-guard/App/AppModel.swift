@@ -236,13 +236,26 @@ final class AppModel {
         NurseMap.isRetakeDue(lastResult: nurseMapResults.last?.date, now: Date())
     }
 
+    /// The check the newest result used, if there is one (docs/NURSE-MAP.md §12).
+    var lastMapCheck: NurseMapCheck? { nurseMapResults.last?.check }
+
+    /// The last Quick check's 7-item answers (nil where not asked), kept in memory only, so a
+    /// Full check taken next can start from them.
+    private(set) var lastQuickAnswers: [Int?]?
+
     /// Scores the answers, saves the profile and result on this phone, and returns the result.
+    /// A Quick check's profile takes its 5 work answers and keeps what the saved profile already
+    /// knew; only what isn't known is filled in as the reference does (NurseMap.quickProfile).
     @discardableResult
-    func saveNurseMap(profile: NurseProfile, answers: [Int], comparison: Int?) -> NurseMapEvaluation? {
-        let clean: NurseProfile = profile.normalized
+    func saveNurseMap(profile: NurseProfile, answers: [Int?], comparison: Int?,
+                      check: NurseMapCheck = .full) -> NurseMapEvaluation? {
+        let asked: NurseProfile = check == .quick ? NurseMap.quickProfile(from: profile, saved: nurseProfile) : profile
+        let clean: NurseProfile = asked.normalized
         do {
             let evaluation = try NurseMap.evaluate(profile: clean, answers: answers)
-            try store.saveNurseMap(profile: clean, result: NurseMapResult(evaluation, date: Date(), comparison: comparison))
+            let result = NurseMapResult(evaluation, date: Date(), comparison: comparison, check: check)
+            try store.saveNurseMap(profile: clean, result: result)
+            lastQuickAnswers = check == .quick ? answers : nil
             reload()
             recordCare(.mapResult)
             return evaluation
@@ -701,6 +714,7 @@ final class AppModel {
         } catch {
             errorMessage = "Your data couldn't be deleted. Please try again."
         }
+        lastQuickAnswers = nil
         if AppInfo.isNurse {
             ReminderScheduler.cancelShiftSleepReminders()
             ReminderScheduler.cancelMyShiftsReminders()

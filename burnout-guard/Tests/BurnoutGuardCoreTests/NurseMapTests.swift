@@ -228,4 +228,149 @@ final class NurseMapTests: XCTestCase {
         XCTAssertNil(data.nurseProfile)
         XCTAssertTrue(data.nurseMapResults.isEmpty)
     }
+
+    // MARK: Quick check (docs/NURSE-MAP.md section 12)
+
+    func testQuickConstantsMatchTheReference() throws {
+        let g = try golden()
+        XCTAssertEqual(NurseMap.quickItems, g["quickItems"] as? [Int])
+        XCTAssertEqual(NurseMap.quickAgeMinusYears, g["quickAgeMinusYears"] as? Int)
+        XCTAssertEqual(NurseMapCheck.quick.items, NurseMap.quickItems)
+        XCTAssertEqual(NurseMapCheck.full.items, Array(0..<7))
+    }
+
+    func testQuickCases() throws {
+        let cases = try XCTUnwrap(golden()["quickCases"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(cases.count, 5)
+        for c in cases {
+            let name = c["name"] as! String
+            let input = c["input"] as! [String: Any]
+            let built = NurseMap.quickProfile(sex: NurseSex(rawValue: input["sex"] as! String)!,
+                                              age: input["age"] as! Int,
+                                              hoursPerWeek: input["hoursPerWeek"] as! Int,
+                                              setting: NurseSetting(rawValue: input["setting"] as! String)!,
+                                              yearsInNursing: input["yearsInNursing"] as? Int)
+            XCTAssertEqual(built, profile(c["profile"] as! [String: Any]), "\(name) profile")
+            let answers = try NurseMap.quickAnswers(input["answers"] as! [Int])
+            let expectedAnswers: [Int?] = (c["answers"] as! [Any]).map { $0 as? Int }
+            XCTAssertEqual(answers, expectedAnswers, "\(name) answers")
+            let e = c["expected"] as! [String: Any]
+            let result = try NurseMap.evaluate(profile: built, answers: answers)
+            XCTAssertEqual(result.linearPredictor, num(e["linearPredictor"]), accuracy: tol, "\(name) lp")
+            XCTAssertEqual(result.likelihood, num(e["likelihood"]), accuracy: tol, "\(name) p")
+            XCTAssertEqual(result.percentile, num(e["percentile"]), accuracy: tol, "\(name) percentile")
+            XCTAssertEqual(result.cbiScore, num(e["cbiScore"]), accuracy: tol, "\(name) score")
+            XCTAssertEqual(result.level.rawValue, e["level"] as! Int, "\(name) level")
+            XCTAssertEqual(result.plan.map(\.rawValue), e["plan"] as! [String], "\(name) plan")
+            let factors = e["factors"] as! [[String: Any]]
+            XCTAssertEqual(result.factors.map(\.id), factors.map { $0["id"] as! String }, "\(name) factor order")
+            for (a, f) in zip(result.factors, factors) {
+                XCTAssertEqual(a.term, num(f["term"]), accuracy: tol, "\(name) \(a.id) term")
+            }
+        }
+    }
+
+    func testScoreSkipsUnaskedItemsAndNeedsFour() throws {
+        XCTAssertEqual(try NurseMap.cbiScore([2, 3, nil, nil, 2, nil, 3]), 62.5)
+        XCTAssertEqual(try NurseMap.cbiScore([nil, nil, nil, 0, 4, 4, 4]), 100)
+        XCTAssertThrowsError(try NurseMap.cbiScore([2, 3, nil, nil, 2, nil, nil])) {
+            XCTAssertEqual($0 as? NurseMapError, .answersNeeded)
+        }
+        XCTAssertThrowsError(try NurseMap.cbiScore([2, 3, nil, nil, 5, nil, 1])) {
+            XCTAssertEqual($0 as? NurseMapError, .answerOutOfRange)
+        }
+        XCTAssertThrowsError(try NurseMap.quickAnswers([1, 2, 3]))
+        XCTAssertEqual(NurseMap.quickProfile(sex: .male, age: 20, hoursPerWeek: 36, setting: .outpatient).yearsInNursing, 0)
+        XCTAssertEqual(NurseMap.quickProfile(sex: .male, age: 80, hoursPerWeek: 36, setting: .outpatient).yearsInNursing, 50)
+        XCTAssertFalse(NurseMap.quickProfile(sex: .other, age: 40, hoursPerWeek: 36, setting: .notPatientFacing).directCare)
+        var full = NurseProfile.typical
+        full.shiftLength = .twelvePlus
+        full.breaks = .rarelyNever
+        full.patientsPerNurse = 7
+        full.directCare = false
+        let quick = NurseMap.quickProfile(from: full)
+        XCTAssertNil(quick.shiftLength)
+        XCTAssertEqual(quick.breaks, .unknown)
+        XCTAssertNil(quick.patientsPerNurse)
+        XCTAssertTrue(quick.directCare)
+        XCTAssertEqual(quick.yearsInNursing, full.yearsInNursing)
+    }
+
+    func testResultsRecordTheCheckAndOldResultsAreFull() throws {
+        let old = #"{"date":0,"cbiScore":50,"likelihood":0.5,"percentile":60,"level":3,"comparison":2}"#
+        let decoded = try JSONDecoder().decode(NurseMapResult.self, from: Data(old.utf8))
+        XCTAssertEqual(decoded.check, .full)
+        XCTAssertEqual(decoded.comparison, 2)
+        let unknown = #"{"date":0,"cbiScore":50,"likelihood":0.5,"percentile":60,"level":3,"check":"later"}"#
+        XCTAssertEqual(try JSONDecoder().decode(NurseMapResult.self, from: Data(unknown.utf8)).check, .full)
+
+        let quick = NurseMapResult(date: Date(timeIntervalSince1970: 0), cbiScore: 62.5, likelihood: 0.6,
+                                   percentile: 90, level: .strained, check: .quick)
+        let text = String(decoding: try JSONEncoder().encode(quick), as: UTF8.self)
+        XCTAssertTrue(text.contains(#""check":"quick""#))
+        XCTAssertFalse(text.contains("comparison"))
+        XCTAssertEqual(try JSONDecoder().decode(NurseMapResult.self, from: Data(text.utf8)), quick)
+
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("nurse-map-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let store = CheckInStore(fileURL: url)
+        try store.saveNurseMap(profile: .typical, result: quick)
+        let exported = String(decoding: try store.exportJSON(), as: UTF8.self)
+        XCTAssertTrue(exported.contains("\"check\""))
+        XCTAssertTrue(exported.contains("quick"))
+    }
+
+    func testStartingCheck() {
+        XCTAssertEqual(NurseMapCheck.starting(last: nil, isSnapshot: true), .quick)
+        XCTAssertEqual(NurseMapCheck.starting(last: .full, isSnapshot: true), .quick)
+        XCTAssertEqual(NurseMapCheck.starting(last: nil, isSnapshot: false), .full)
+        XCTAssertEqual(NurseMapCheck.starting(last: .quick, isSnapshot: false), .quick)
+        XCTAssertEqual(NurseMapCheck.starting(last: .full, isSnapshot: false), .full)
+        XCTAssertTrue(NurseMapCheck.full.asksComparison)
+        XCTAssertFalse(NurseMapCheck.quick.asksComparison)
+        for text in NurseMapCheck.allCases.map(\.line) + [NurseMapCheck.fromQuickCheck, NurseMapCheck.takeFullCheck] {
+            XCTAssertFalse(text.contains("\u{2014}"), text)
+        }
+    }
+
+    func testQuickCheckKeepsWhatAnEarlierFullCheckKnew() throws {
+        var answered = NurseProfile.typical
+        answered.age = 30
+        answered.yearsInNursing = 4
+        answered.hoursPerWeek = 48
+        answered.setting = .otherInpatient
+
+        // A new user gets the reference's quick profile exactly.
+        XCTAssertEqual(NurseMap.quickProfile(from: answered, saved: nil), NurseMap.quickProfile(from: answered))
+
+        var full = NurseProfile.typical
+        full.directCare = false
+        full.shiftLength = .twelvePlus
+        full.breaks = .rarelyNever
+        full.patientsPerNurse = 8
+        let merged = NurseMap.quickProfile(from: answered, saved: full)
+        XCTAssertEqual(merged.age, 30)
+        XCTAssertEqual(merged.yearsInNursing, 4)
+        XCTAssertEqual(merged.hoursPerWeek, 48)
+        XCTAssertEqual(merged.setting, .otherInpatient)
+        XCTAssertFalse(merged.directCare)
+        XCTAssertEqual(merged.shiftLength, .twelvePlus)
+        XCTAssertEqual(merged.breaks, .rarelyNever)
+        XCTAssertEqual(merged.patientsPerNurse, 8)
+
+        // What wasn't known stays filled in from the quick profile.
+        var partial = NurseProfile.typical
+        partial.shiftLength = .about10
+        let filled = NurseMap.quickProfile(from: answered, saved: partial)
+        XCTAssertEqual(filled.shiftLength, .about10)
+        XCTAssertEqual(filled.breaks, .unknown)
+        XCTAssertNil(filled.patientsPerNurse)
+        XCTAssertTrue(filled.directCare)
+
+        // The merged profile scores with the earlier answers' factors.
+        let e = try NurseMap.evaluate(profile: merged.normalized, answers: try NurseMap.quickAnswers([2, 3, 2, 3]))
+        XCTAssertTrue(e.factors.contains { $0.kind == .shift })
+        XCTAssertTrue(e.factors.contains { $0.kind == .breaks })
+        XCTAssertTrue(e.factors.contains { $0.kind == .staffing })
+    }
 }

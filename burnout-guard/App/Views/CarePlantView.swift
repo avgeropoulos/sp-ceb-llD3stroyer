@@ -23,6 +23,8 @@ struct CarePlantView: View {
 /// The drawing itself, animatable between levels. Decorative on its own.
 struct CarePlant: View, Animatable {
     var growth: Double
+    /// How much of the level 1 seed shows (0 to 1). The welcome hides it until its seed lands.
+    var seed: Double = 1
     @Environment(\.colorScheme) private var colorScheme
 
     var animatableData: Double {
@@ -31,7 +33,7 @@ struct CarePlant: View, Animatable {
     }
 
     var body: some View {
-        let painter = PlantPainter(growth: growth, dark: colorScheme == .dark)
+        let painter = PlantPainter(growth: growth, dark: colorScheme == .dark, seed: seed)
         return Canvas { context, size in
             painter.paint(&context, size: size)
         }
@@ -43,6 +45,7 @@ struct CarePlant: View, Animatable {
 struct PlantPainter {
     let growth: Double
     let dark: Bool
+    var seed: Double = 1
 
     private var stemColor: Color { dark ? Color(red: 0x8F / 255, green: 0xD3 / 255, blue: 0xC6 / 255) : PlantColors.green }
     private var ink: Color { Theme.ink(.today) }
@@ -77,7 +80,7 @@ struct PlantPainter {
 
     /// Level 1 only: a small brown seed in the soil and a single tiny sprout line.
     private func drawSeed(_ context: inout GraphicsContext) {
-        let visible: Double = min(1, max(0, 2 - growth))
+        let visible: Double = min(1, max(0, 2 - growth)) * seed
         guard visible > 0 else { return }
         var layer = context
         layer.opacity = visible

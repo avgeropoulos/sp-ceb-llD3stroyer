@@ -249,6 +249,51 @@ public extension NurseMapEvaluation {
     }
 }
 
+/// Which questions a result came from (docs/NURSE-MAP.md section 12).
+public enum NurseMapCheck: String, Codable, CaseIterable, Sendable {
+    /// 9 questions: 5 about work and items 1, 2, 5 and 7.
+    case quick
+    /// 17 questions: all 9 about work, all 7 items and the national comparison question.
+    case full
+
+    public var title: String {
+        switch self {
+        case .quick: return "Quick check"
+        case .full: return "Full check"
+        }
+    }
+
+    /// The line under the title on the choice screen.
+    public var line: String {
+        switch self {
+        case .quick: return "9 questions, about a minute. Nearly as accurate."
+        case .full: return "17 questions, about 3 minutes. The most accurate, and it unlocks shift, break and staffing advice."
+        }
+    }
+
+    /// The feelings items this check asks, as indices into the 7.
+    public var items: [Int] {
+        switch self {
+        case .quick: return NurseMap.quickItems
+        case .full: return Array(0..<7)
+        }
+    }
+
+    /// True when the check ends with the national comparison question.
+    public var asksComparison: Bool { self == .full }
+
+    /// The check a new set of questions starts on: the free snapshot starts on the Quick
+    /// check, a retake on the check used last time, and a first map on the Full check.
+    public static func starting(last: NurseMapCheck?, isSnapshot: Bool) -> NurseMapCheck {
+        if isSnapshot { return .quick }
+        return last ?? .full
+    }
+
+    /// "From a Quick check" on the Where you are card, and its link.
+    public static let fromQuickCheck = "From a Quick check"
+    public static let takeFullCheck = "Take the Full check for the most accurate map"
+}
+
 /// One saved result. The last 24 are kept on the phone.
 public struct NurseMapResult: Codable, Equatable, Sendable {
     public var date: Date
@@ -258,20 +303,51 @@ public struct NurseMapResult: Codable, Equatable, Sendable {
     public var level: NurseMapLevel
     /// The national comparison answer (index 0..4), if given.
     public var comparison: Int?
+    /// Which check the answers came from. Results saved before the Quick check are Full checks.
+    public var check: NurseMapCheck
 
     public init(date: Date, cbiScore: Double, likelihood: Double, percentile: Double,
-                level: NurseMapLevel, comparison: Int? = nil) {
+                level: NurseMapLevel, comparison: Int? = nil, check: NurseMapCheck = .full) {
         self.date = date
         self.cbiScore = cbiScore
         self.likelihood = likelihood
         self.percentile = percentile
         self.level = level
         self.comparison = comparison
+        self.check = check
     }
 
-    public init(_ evaluation: NurseMapEvaluation, date: Date, comparison: Int? = nil) {
+    public init(_ evaluation: NurseMapEvaluation, date: Date, comparison: Int? = nil, check: NurseMapCheck = .full) {
         self.init(date: date, cbiScore: evaluation.cbiScore, likelihood: evaluation.likelihood,
-                  percentile: evaluation.percentile, level: evaluation.level, comparison: comparison)
+                  percentile: evaluation.percentile, level: evaluation.level, comparison: comparison, check: check)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case date, cbiScore, likelihood, percentile, level, comparison, check
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        date = try c.decode(Date.self, forKey: .date)
+        cbiScore = try c.decode(Double.self, forKey: .cbiScore)
+        likelihood = try c.decode(Double.self, forKey: .likelihood)
+        percentile = try c.decode(Double.self, forKey: .percentile)
+        level = try c.decode(NurseMapLevel.self, forKey: .level)
+        comparison = try c.decodeIfPresent(Int.self, forKey: .comparison)
+        // Results saved before the Quick check have no check: they were all Full checks.
+        let raw: String? = try c.decodeIfPresent(String.self, forKey: .check)
+        check = raw.flatMap(NurseMapCheck.init(rawValue:)) ?? .full
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(date, forKey: .date)
+        try c.encode(cbiScore, forKey: .cbiScore)
+        try c.encode(likelihood, forKey: .likelihood)
+        try c.encode(percentile, forKey: .percentile)
+        try c.encode(level, forKey: .level)
+        try c.encodeIfPresent(comparison, forKey: .comparison)
+        try c.encode(check, forKey: .check)
     }
 }
 
@@ -305,15 +381,68 @@ public enum NurseMap {
 
     // MARK: Up axis
 
-    /// Mean of the seven item scores (25 per step; item 4 reversed). 0...100.
-    public static func cbiScore(_ answers: [Int]) throws -> Double {
+    /// Mean of the answered item scores (25 per step; item 4 reversed). 0...100.
+    /// An item not asked (nil, the Quick check) is left out; at least 4 must be answered.
+    public static func cbiScore(_ answers: [Int?]) throws -> Double {
         guard answers.count == 7 else { throw NurseMapError.answersNeeded }
         var total = 0.0
-        for (i, a) in answers.enumerated() {
+        var given = 0
+        for (i, answer) in answers.enumerated() {
+            guard let a = answer else { continue }
             guard (0...4).contains(a) else { throw NurseMapError.answerOutOfRange }
             total += i == 3 ? Double(100 - 25 * a) : Double(25 * a)
+            given += 1
         }
-        return total / 7
+        guard given >= minimumAnswers else { throw NurseMapError.answersNeeded }
+        return total / Double(given)
+    }
+
+    // MARK: Quick check (docs/NURSE-MAP.md section 12)
+
+    /// At least this many of the 7 items must be answered.
+    public static let minimumAnswers = 4
+    /// The Quick check's items, as indices into the 7: items 1, 2, 5 and 7.
+    public static let quickItems = [0, 1, 4, 6]
+    /// Weighted median of age minus years in nursing (NSSRN 2022), for a Quick check without years.
+    public static let quickAgeMinusYears = 27
+
+    /// The Quick check's 4 answers placed into the 7-item list, nil elsewhere.
+    public static func quickAnswers(_ four: [Int]) throws -> [Int?] {
+        guard four.count == quickItems.count else { throw NurseMapError.answersNeeded }
+        var out: [Int?] = Array(repeating: nil, count: 7)
+        for (k, i) in quickItems.enumerated() { out[i] = four[k] }
+        return out
+    }
+
+    /// A full profile from the Quick check's work questions. Direct care is assumed unless the
+    /// setting is not patient-facing; shift, breaks and staffing stay unknown. Without
+    /// `yearsInNursing`, it is age minus `quickAgeMinusYears`, kept to 0...50.
+    public static func quickProfile(sex: NurseSex, age: Int, hoursPerWeek: Int, setting: NurseSetting,
+                                    yearsInNursing: Int? = nil) -> NurseProfile {
+        let years: Int = yearsInNursing ?? min(max(age - quickAgeMinusYears, 0), 50)
+        return NurseProfile(sex: sex, age: age, yearsInNursing: years, hoursPerWeek: hoursPerWeek,
+                            setting: setting, directCare: setting != .notPatientFacing,
+                            shiftLength: nil, breaks: .unknown, patientsPerNurse: nil)
+    }
+
+    /// The Quick check's profile from the answers the user gave on its work page.
+    public static func quickProfile(from profile: NurseProfile) -> NurseProfile {
+        quickProfile(sex: profile.sex, age: profile.age, hoursPerWeek: profile.hoursPerWeek,
+                     setting: profile.setting, yearsInNursing: profile.yearsInNursing)
+    }
+
+    /// The profile to save after a Quick check. The 5 work answers come from `answered`; a
+    /// saved profile keeps what an earlier check already knew (direct care, shift length,
+    /// breaks, patients per nurse), and only what isn't known is filled in as `quickProfile`
+    /// does. With no saved profile this is `quickProfile(from: answered)` exactly.
+    public static func quickProfile(from answered: NurseProfile, saved: NurseProfile?) -> NurseProfile {
+        var merged = quickProfile(from: answered)
+        guard let saved else { return merged }
+        merged.directCare = saved.directCare
+        merged.shiftLength = saved.shiftLength ?? merged.shiftLength
+        merged.breaks = saved.breaks != .unknown ? saved.breaks : merged.breaks
+        merged.patientsPerNurse = saved.patientsPerNurse ?? merged.patientsPerNurse
+        return merged
     }
 
     /// The published band name for a score: "low", "moderate", "high" or "severe".
@@ -436,7 +565,7 @@ public enum NurseMap {
         NurseMapLevel.allCases.reversed().filter { $0 <= level }.flatMap(\.addedSteps)
     }
 
-    public static func evaluate(profile: NurseProfile, answers: [Int],
+    public static func evaluate(profile: NurseProfile, answers: [Int?],
                                 model: NurseMapModel = .bundled) throws -> NurseMapEvaluation {
         guard profile.isValid else { throw NurseMapError.profileOutOfRange }
         let score = try cbiScore(answers)
