@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 6 and Workshop.page(g) == 0, "six pages of gear")
+				check(Workshop.pages() == 7 and Workshop.page(g) == 0, "seven pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 48, "48 pieces of gear")
+				check(Workshop.ITEMS.size() == 56, "56 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -162,6 +162,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 4, "then the fifth (SUPER MAGNET)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 5, "then the sixth (LONG FREEZE)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 6, "then the seventh (BIG SPOUT)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -379,6 +381,51 @@ func _process(_dt: float) -> bool:
 			check(g.coins == 3, "PET BACKPACK: PIP digs up 3 coins, not 1 (%d)" % g.coins)
 			pp.queue_free()
 			check(absf(Workshop.dash_mult(g) - 1.2) < 0.001, "DINO SADDLE: DASH runs faster")
+			# the seventh page: GEYSERS, TRAINS and the TOY BOX
+			g.gear = {"bigspout": 2, "busygeyser": 2, "splashpurse": 1}
+			var gy := Geysers.new()
+			g.level.add_child(gy)
+			gy.setup(g, g.level)
+			var g1: Dictionary = gy.add(Lc.position + Vector3(-30, 0, 0))
+			fz.stuck_t = 0
+			fz.time_stop = false
+			fz.dying = -1.0
+			fz.hp = 99
+			fz.position = g1.pos + Vector3(0.3, 0, 0)
+			g.coins = 0
+			var keep7: Vector3 = Lc.position
+			Lc.position = g1.pos + Vector3(0.2, 0.05, 0.1)
+			Lc.vel = Vector3.ZERO
+			gy.erupt(g1)
+			gy.step(1.0 / 60)
+			check(absf(Lc.vel.y - (Geysers.BOUNCE + 6.0)) < 0.01, "BIG SPOUT: thrown higher (%.1f)" % Lc.vel.y)
+			check(gy.tossed == 1 and g.coins == 3, "SPLASH PURSE: 3 coins for a bad guy on a geyser (%d)" % g.coins)
+			for i in int(Geysers.UP * 60) + 3:
+				gy.step(1.0 / 60)
+			check(g1.state == "rest" and absf(g1.t - Geysers.REST * 0.5) < 0.1, "BUSY GEYSERS: half the rest (%.1f)" % g1.t)
+			gy.queue_free()
+			Lc.position = keep7
+			Lc.vel = Vector3.ZERO
+			g.gear = {"express": 2, "cowcatcher": 2, "heavytrain": 1, "goldticket": 1}
+			var tr := Trains.new()
+			g.level.add_child(tr)
+			tr.setup(g, g.level)
+			var t1: Dictionary = tr.add(Lc.position + Vector3(0, 0, -30), Vector3(1, 0, 0), 10.0)
+			fz.hp = 99
+			fz.safe_t = 0
+			fz.vel = Vector3.ZERO
+			fz.position = t1.pos + Vector3(5, 0, Trains.HALF_W + 1.0)
+			g.coins = 0
+			tr.pull(t1)
+			for i in int(Trains.RUN * 60) + 3:
+				tr.step(1.0 / 60)
+			check(tr.run_over == 1, "COWCATCHER: a bad guy just beside the track is bonked too")
+			check(fz.hp == 99 - Trains.DMG - 3, "HEAVY TRAIN: 3 harder (%d)" % fz.hp)
+			check(g.coins == 3, "GOLDEN TICKET: 3 coins (%d)" % g.coins)
+			check(t1.state == "rest" and absf(t1.t - Trains.REST * 0.4) < 0.1, "EXPRESS TRAIN: ready sooner (%.1f)" % t1.t)
+			tr.queue_free()
+			g.gear = {"toybox": 2}
+			check(Workshop.toy_coins(g) == 4, "TOY BOX: 4 coins when a decoration plays")
 			g.gear = {"boombank": 2}
 			g.coins = 0
 			Workshop.pay_boom(g, g.leader().position, 2)

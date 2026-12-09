@@ -104,6 +104,10 @@ func play(c: Vector3i) -> void:
 		return
 	used[c] = true
 	plays += 1
+	var pay: int = Workshop.toy_coins(game)
+	if pay > 0:   # TOY BOX
+		game.coins += pay
+		game.fx.text(Vector3(c.x + 0.5, c.y + 2.4, c.z + 0.5), "+%d" % pay, Color("ffd23a"), 44, 0.9)
 	var info: Dictionary = TOYS[d.id]
 	var a := {"cell": c, "node": d.node, "t": 0.0, "fuse": float(info.get("fuse", 0.0)), "info": info, "count": 0}
 	live.append(a)

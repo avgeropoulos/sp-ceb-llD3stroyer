@@ -143,7 +143,7 @@ func step(dt: float) -> void:
 					var along: float = rel.dot(dir)
 					var side: float = (rel - dir * along).length()
 					var extra: float = float(f.hw) * 0.5 if f.is_boss else 0.0
-					if side > HALF_W + extra or absf(along) > HALF_L + extra:
+					if side > HALF_W + Workshop.train_wide(game) + extra or absf(along) > HALF_L + extra:
 						continue
 					c.hit.append(f)
 					if f.kind == "steamkrag":
@@ -153,12 +153,16 @@ func step(dt: float) -> void:
 							boss_hits += 1
 					elif not f.is_boss:
 						f.safe_t = 0
-						f.hurt(DMG, game)
+						f.hurt(DMG + Workshop.train_dmg(game), game)
 						if is_instance_valid(f) and f.dying < 0:
 							f.vel += dir * PUSH + Vector3(0, 6, 0)
 						run_over += 1
+						var pay: int = Workshop.train_coins(game)
+						if pay > 0:   # GOLDEN TICKET
+							game.coins += pay
+							game.fx.text(tp + Vector3(0, 3.0, 0), "+%d" % pay, Color("ffd23a"), 54, 1.0)
 				if k >= 1.0:
 					tn.visible = false
 					tn.position = Vector3.ZERO
 					c.state = "rest"
-					c.t = REST
+					c.t = REST * Workshop.train_rest(game)

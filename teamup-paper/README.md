@@ -1555,6 +1555,12 @@ is saved (`goal_best`). `spot` keeps clear of BOMB BOWLING, the rocket, the sign
 
 The TROPHY PLAZA now has 5 rows (`Trophies.ROWS`, room for 30 bosses).
 
+## Workshop page 7 (56 pieces)
+
+BIG SPOUT (`geyser_up`), BUSY GEYSERS (`geyser_rest`), SPLASH PURSE (`geyser_coins`), EXPRESS TRAIN (`train_rest`),
+COWCATCHER (`train_wide`), HEAVY TRAIN (`train_dmg`), GOLDEN TICKET (`train_coins`) and TOY BOX (`toy_coins`: coins
+when a decoration at home plays). The LASSO now also works on ROBO, BUZZ, CLOCK, ROCKET, BLAZE and STEAM KRAG.
+
 ## 2 more PETS: FIZZ and SPLISH (8 in all)
 
 * **FIZZ** the tiny firework (beat ROCKET KRAG) pops out 5 coins every 55 s; **SPLISH** the rubber duck (beat BLAZE

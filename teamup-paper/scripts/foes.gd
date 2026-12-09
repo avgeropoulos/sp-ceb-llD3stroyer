@@ -1036,7 +1036,7 @@ func train_hit(game) -> void:
 		return
 	safe_t = 0
 	bonks += 1
-	solid_t = TRAIN_STUN
+	solid_t = TRAIN_STUN + Workshop.dizzy_more(game)
 	state = "lit"
 	state_t = 0
 	harmless = true
@@ -1084,7 +1084,7 @@ func geyser_hit(game) -> void:
 		return
 	safe_t = 0
 	soaks += 1
-	solid_t = SOAK_STUN
+	solid_t = SOAK_STUN + Workshop.dizzy_more(game)
 	state = "lit"
 	state_t = 0
 	harmless = true
@@ -1130,7 +1130,7 @@ func cracker_hit(game) -> void:
 		return
 	safe_t = 0
 	bangs += 1
-	solid_t = CRACKER_STUN
+	solid_t = CRACKER_STUN + Workshop.dizzy_more(game)
 	state = "lit"
 	state_t = 0
 	harmless = true
@@ -1173,7 +1173,7 @@ func clock_hit(game) -> void:
 		return
 	safe_t = 0
 	freezes += 1
-	solid_t = CLOCK_STUN
+	solid_t = CLOCK_STUN + Workshop.dizzy_more(game)
 	state = "lit"
 	state_t = 0
 	harmless = true
@@ -1216,7 +1216,7 @@ func honey_hit(game) -> void:
 		return
 	safe_t = 0
 	stucks += 1
-	solid_t = HONEY_STUN
+	solid_t = HONEY_STUN + Workshop.dizzy_more(game)
 	state = "lit"
 	state_t = 0
 	harmless = true
@@ -1262,7 +1262,7 @@ func magnet_hit(game) -> void:
 		return
 	safe_t = 0
 	sticks += 1
-	solid_t = MAGNET_STUN
+	solid_t = MAGNET_STUN + Workshop.dizzy_more(game)
 	state = "lit"
 	state_t = 0
 	harmless = true

@@ -124,6 +124,22 @@ const ITEMS := [
 		"levels": [{"stone": 30, "emerald": 4}, {"gold": 10, "emerald": 6, "sapphire": 5}]},
 	{"id": "saddle", "name": "DINO SADDLE", "what": "DASH THE DINO runs faster", "color": "c4925a",
 		"levels": [{"iron": 12, "sapphire": 3}, {"iron": 16, "gold": 8, "sapphire": 6}]},
+	{"id": "bigspout", "name": "BIG SPOUT", "what": "GEYSERS throw you higher", "color": "7fd4ff",
+		"levels": [{"stone": 30, "sapphire": 3}, {"gold": 10, "sapphire": 6, "diamond": 4}]},
+	{"id": "busygeyser", "name": "BUSY GEYSERS", "what": "GEYSERS go up more often", "color": "bfeaff",
+		"levels": [{"iron": 12, "sapphire": 3}, {"iron": 16, "sapphire": 6, "emerald": 4}]},
+	{"id": "splashpurse", "name": "SPLASH PURSE", "what": "+3 coins for a bad guy on a GEYSER", "color": "3f8fff",
+		"levels": [{"gold": 8, "sapphire": 3}, {"gold": 12, "sapphire": 6, "ruby": 4}]},
+	{"id": "express", "name": "EXPRESS TRAIN", "what": "TRAIN LEVERS are ready sooner", "color": "e8413b",
+		"levels": [{"iron": 14, "gold": 6}, {"iron": 18, "gold": 10, "sapphire": 5}]},
+	{"id": "cowcatcher", "name": "COWCATCHER", "what": "TRAINS bonk a wider path", "color": "ffd23a",
+		"levels": [{"iron": 16, "ruby": 3}, {"iron": 20, "ruby": 6, "sapphire": 5}]},
+	{"id": "heavytrain", "name": "HEAVY TRAIN", "what": "TRAINS bonk harder", "color": "3a3f4f",
+		"levels": [{"stone": 35, "iron": 12}, {"iron": 18, "diamond": 5, "amethyst": 5}]},
+	{"id": "goldticket", "name": "GOLDEN TICKET", "what": "+3 coins for a bad guy a TRAIN bonks", "color": "ffc21e",
+		"levels": [{"gold": 8, "amethyst": 3}, {"gold": 12, "amethyst": 6, "sapphire": 5}]},
+	{"id": "toybox", "name": "TOY BOX", "what": "+2 coins when a decoration plays", "color": "ff8fc0",
+		"levels": [{"gold": 6, "emerald": 3}, {"gold": 10, "emerald": 6, "sapphire": 4}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -369,6 +385,46 @@ static func pet_more(game) -> int:
 ## DINO SADDLE: DASH THE DINO runs this much faster.
 static func dash_mult(game) -> float:
 	return 1.0 + 0.1 * level(game, "saddle")
+
+
+## BIG SPOUT: how much faster a GEYSER throws you up.
+static func geyser_up(game) -> float:
+	return 3.0 * level(game, "bigspout")
+
+
+## BUSY GEYSERS: GEYSERS rest this much of their usual time.
+static func geyser_rest(game) -> float:
+	return 1.0 - 0.25 * level(game, "busygeyser")
+
+
+## SPLASH PURSE: coins for every bad guy a GEYSER throws.
+static func geyser_coins(game) -> int:
+	return 3 * level(game, "splashpurse")
+
+
+## EXPRESS TRAIN: TRAIN LEVERS rest this much of their usual time.
+static func train_rest(game) -> float:
+	return 1.0 - 0.3 * level(game, "express")
+
+
+## COWCATCHER: how much wider a TRAIN's path is (blocks, each side).
+static func train_wide(game) -> float:
+	return 0.6 * level(game, "cowcatcher")
+
+
+## HEAVY TRAIN: how much harder a TRAIN bonks.
+static func train_dmg(game) -> int:
+	return 3 * level(game, "heavytrain")
+
+
+## GOLDEN TICKET: coins for every bad guy a TRAIN bonks.
+static func train_coins(game) -> int:
+	return 3 * level(game, "goldticket")
+
+
+## TOY BOX: coins when a decoration at home plays its sound.
+static func toy_coins(game) -> int:
+	return 2 * level(game, "toybox")
 
 
 ## PET SNACKS: pets wait this much of their usual time between finds.

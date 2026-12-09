@@ -106,7 +106,7 @@ func step(dt: float) -> void:
 				if c.t <= 0:
 					w.visible = false
 					c.state = "rest"
-					c.t = REST
+					c.t = REST * Workshop.geyser_rest(game)
 					continue
 				if absf(l.position.x - at.x) > 45.0 or absf(l.position.z - at.z) > 45.0:
 					continue
@@ -115,7 +115,7 @@ func step(dt: float) -> void:
 						and Vector2(l.position.x - at.x, l.position.z - at.z).length() < R:
 					c.whee = true
 					rides += 1
-					l.vel.y = BOUNCE
+					l.vel.y = BOUNCE + Workshop.geyser_up(game)
 					l.on_floor = false
 					game.sfx("jump", -2)
 					game.fx.text(l.position + Vector3(0, 2.0, 0), "WHEE!", Color("9fe8ff"), 60, 0.8)
@@ -140,3 +140,7 @@ func step(dt: float) -> void:
 						if is_instance_valid(f) and f.dying < 0:
 							f.vel.y = 9.0
 						tossed += 1
+						var pay: int = Workshop.geyser_coins(game)
+						if pay > 0:   # SPLASH PURSE
+							game.coins += pay
+							game.fx.text(at + Vector3(0, 3.0, 0), "+%d" % pay, Color("ffd23a"), 54, 1.0)
