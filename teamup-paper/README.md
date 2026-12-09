@@ -1426,6 +1426,19 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 * The painting castle builds a second (and third) GALLERY WALL when there are more worlds than wall spots
   (`HOME_CACHE_V` 12).
 
+## World 31: TRAIN TOWN (`train`) and STEAM KRAG
+
+* A green railway town (`train`, after SPLASH PARK): **stations** (`Level._station`), **water towers**
+  (`_rail_tower`), parked **wagons** (`_wagon`), **signals** (`_signal`) and **TRAIN LEVERS**, each with a flat
+  straight track `TRACK_LEN` long (`_train_spot`, `train_spots` = [lever, direction, length]).
+* **TRAIN LEVERS** (`scripts/train.gd`, class `Trains`, `main.gd` `trains` / `trains_now()`): touch the lever
+  (`pull(c)`) and a toy train runs down the track in `RUN` s, then the lever rests `REST` s. A bad guy within
+  `HALF_W` of the track takes `DMG` and is pushed along; the train never hurts you. Nothing moves by itself.
+* **STEAM KRAG** (a driver's cap and a chimney: `"chimney"` in `toys.gd` / `gen_art.py`) is TOO HEAVY to hurt. His
+  yard has 4 levers whose tracks all cross the middle (`_make_trains`); a train on the track he's standing on
+  bonks him for `TRAIN_STUN` s (`train_hit`), and hits count double meanwhile.
+* Test: `tests/train_check.gd`.
+
 ## World 30: SPLASH PARK (`splash`) and BLAZE KRAG
 
 * A sandy water park (`splash`, after FIREWORK FESTIVAL): **paddling pools** (`Level._pool`), **water slides**

@@ -367,6 +367,9 @@ func _ready_level() -> void:
 		geysers = Geysers.new()
 		level.add_child(geysers)
 		geysers.setup(self, level)
+		trains = Trains.new()
+		level.add_child(trains)
+		trains.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -2405,6 +2408,8 @@ func _step(dt: float) -> void:
 		crackers.step(dt)
 	if geysers and is_instance_valid(geysers):
 		geysers.step(dt)
+	if trains and is_instance_valid(trains):
+		trains.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2429,6 +2434,17 @@ var thumpers: Thumpers
 
 ## The BLUE SWITCH and its blue coins (every open world): see blueswitch.gd.
 var blue_switch: BlueSwitch
+
+
+## TRAIN LEVERS (TRAIN TOWN, STEAM KRAG's yard): see train.gd.
+var trains: Trains
+
+func trains_now() -> Trains:
+	if trains == null or not is_instance_valid(trains):
+		trains = Trains.new()
+		level.add_child(trains)
+		trains.setup(self, level)
+	return trains
 
 
 ## GEYSERS (SPLASH PARK, BLAZE KRAG's pool): see geyser.gd.

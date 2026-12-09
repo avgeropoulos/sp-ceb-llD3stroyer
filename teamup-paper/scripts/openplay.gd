@@ -214,6 +214,8 @@ static func _star_mesh() -> ArrayMesh:
 func _make_star(id: String) -> void:
 	if stars.has(id) or got.has(id):
 		return
+	if not objective(id).has("pos"):   # (a world without this challenge)
+		return
 	var s := star_model()
 	s.position = objective(id).pos
 	add_child(s)
@@ -224,7 +226,8 @@ func _drop_star(id: String, why: String) -> void:
 	_make_star(id)
 	game.sfx("item")
 	game.hud.say("A STAR APPEARED!", why, 2.4)
-	game.fx.burst(objective(id).pos, Color("ffe14a"), 18, 5, 6)
+	if objective(id).has("pos"):
+		game.fx.burst(objective(id).pos, Color("ffe14a"), 18, 5, 6)
 
 
 func step(dt: float) -> void:

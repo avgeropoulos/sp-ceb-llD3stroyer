@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -132,6 +132,10 @@ const INFO := {
 		"sky": ["2a9ef0", "c8f0ff", "8ad0f0"], "fog": "c8ecff", "sun": "fff6e0", "ambient": "e0f0f8",
 		"map": Vector3(210, 0, 104), "top": "sand", "side": "sandstone", "boss_hp": 145,
 		"hello": "Splash! Pools, water slides and GEYSERS that shoot up by themselves. Stand on one: WHEE! Get BLAZE KRAG onto one and his fire goes out!"},
+	"train": {"name": "31-1  TRAIN TOWN", "short": "TRAIN TOWN", "song": "meadow", "after": "splash",
+		"sky": ["4a9fe8", "ffe6b0", "ffc890"], "fog": "ffe8c8", "sun": "fff0c0", "ambient": "f4ead8",
+		"map": Vector3(226, 0, 112), "top": "grass_top", "side": "grass_side", "boss_hp": 150,
+		"hello": "All aboard! Stations, water towers and TRAIN LEVERS. Touch a lever: TOOT TOOT! A train runs down its track and bonks the bad guys. Get STEAM KRAG on a track!"},
 }
 
 ## The home island on the sky map.
