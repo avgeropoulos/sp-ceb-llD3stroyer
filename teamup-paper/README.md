@@ -1600,6 +1600,11 @@ BIG SPOUT (`geyser_up`), BUSY GEYSERS (`geyser_rest`), SPLASH PURSE (`geyser_coi
 COWCATCHER (`train_wide`), HEAVY TRAIN (`train_dmg`), GOLDEN TICKET (`train_coins`) and TOY BOX (`toy_coins`: coins
 when a decoration at home plays). The LASSO now also works on ROBO, BUZZ, CLOCK, ROCKET, BLAZE and STEAM KRAG.
 
+## 2 more PETS: CHUFF and TROT (10 in all)
+
+* **CHUFF** the tiny steam engine (beat STEAM KRAG) puffs out 6 coins every 60 s; **TROT** the pony (beat KNIGHT
+  KRAG) digs up 2 ore every 75 s (`HomePet.KINDS`, models `engine()` / `pony()`, `tests/pet_check.gd`).
+
 ## 2 more PETS: FIZZ and SPLISH (8 in all)
 
 * **FIZZ** the tiny firework (beat ROCKET KRAG) pops out 5 coins every 55 s; **SPLISH** the rubber duck (beat BLAZE

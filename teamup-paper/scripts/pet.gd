@@ -10,6 +10,8 @@ extends Node3D
 ##   TOCK the cuckoo      (CLOCK KRAG, World 28)   flaps after you, finds 4 coins now and then
 ##   FIZZ the firework    (ROCKET KRAG, World 29)  zips after you, pops out 5 coins now and then
 ##   SPLISH the duck      (BLAZE KRAG, World 30)   waddles after you, finds a SAPPHIRE now and then
+##   CHUFF the engine     (STEAM KRAG, World 31)   rolls after you, puffs out 6 coins now and then
+##   TROT the pony        (KNIGHT KRAG, World 32)  trots after you, digs up ore now and then
 ##
 ## They follow whoever you steer, sit (or hover) and look at you when you stop, and give you
 ## a heart when you come close to pet them. Each keeps its own place in the line.
@@ -23,8 +25,10 @@ const KINDS := {
 	"tock": {"name": "TOCK", "world": "clock", "color": "ffb48a", "fly": 1.0, "every": 65.0, "coins": 4, "found": "TOCK found 4 coins!"},
 	"fizz": {"name": "FIZZ", "world": "festival", "color": "ff6ad0", "fly": 1.1, "every": 55.0, "coins": 5, "found": "FIZZ popped out 5 coins!"},
 	"splish": {"name": "SPLISH", "world": "splash", "color": "ffd23a", "fly": 0.0, "every": 90.0, "sapphire": true, "found": "SPLISH found a SAPPHIRE!"},
+	"chuff": {"name": "CHUFF", "world": "train", "color": "ff8a6a", "fly": 0.0, "every": 60.0, "coins": 6, "found": "CHUFF puffed out 6 coins!"},
+	"trot": {"name": "TROT", "world": "knight", "color": "f0d9a8", "fly": 0.0, "every": 75.0, "ore": true, "found": "TROT dug up some ore!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -158,6 +162,48 @@ static func cuckoo() -> Node3D:
 	return n
 
 
+## CHUFF: a tiny red steam engine with a face.
+static func engine() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.cyl(0.2, 0.2, 0.5, 10), Vector3(0, 0.34, 0.06), Color("e8413b"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+	P.part(n, P.box(Vector3(0.42, 0.42, 0.26)), Vector3(0, 0.42, -0.26), Color("c42f2a"))
+	P.part(n, P.box(Vector3(0.48, 0.05, 0.32)), Vector3(0, 0.65, -0.26), Color("23233a"))
+	P.part(n, P.box(Vector3(0.44, 0.08, 0.7)), Vector3(0, 0.14, -0.02), Color("23233a"))
+	P.part(n, P.cyl(0.09, 0.06, 0.2, 8), Vector3(0, 0.62, 0.2), Color("23233a"))
+	P.part(n, P.sph(0.07), Vector3(0, 0.5, -0.02), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.cyl(0.19, 0.19, 0.03, 10), Vector3(0, 0.34, 0.32), Color("ffe9c8"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+	for s in [-1, 1]:
+		P.part(n, P.sph(0.035), Vector3(s * 0.07, 0.38, 0.34), Color("1e2a44"), Vector3.ONE, Vector3.ZERO, false)
+		for z in [-0.24, 0.0, 0.24]:
+			P.part(n, P.cyl(0.1, 0.1, 0.05, 8), Vector3(s * 0.22, 0.1, z), Color("3a3f4f"), Vector3.ONE, Vector3(0, 0, PI / 2), false)
+	P.part(n, P.box(Vector3(0.1, 0.025, 0.02)), Vector3(0, 0.28, 0.34), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+	return n
+
+
+## TROT: a little cream pony with a red saddle blanket and a brown mane.
+static func pony() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	var C := Color("f0d9a8")
+	var M := Color("8a5a35")
+	P.part(n, P.sph(0.24), Vector3(0, 0.42, -0.04), C, Vector3(0.85, 0.8, 1.3))
+	for s in [-1, 1]:
+		for z in [-0.2, 0.16]:
+			P.part(n, P.cyl(0.05, 0.045, 0.3, 6), Vector3(s * 0.11, 0.15, z), C)
+			P.part(n, P.cyl(0.05, 0.05, 0.05, 6), Vector3(s * 0.11, 0.025, z), M, Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.sph(0.03), Vector3(s * 0.08, 0.74, 0.36), Color("1e2a44"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.cyl(0.0, 0.04, 0.1, 4), Vector3(s * 0.07, 0.88, 0.24), C)
+	P.part(n, P.cyl(0.09, 0.11, 0.3, 8), Vector3(0, 0.6, 0.2), C, Vector3.ONE, Vector3(0.5, 0, 0))
+	P.part(n, P.sph(0.14), Vector3(0, 0.74, 0.3), C, Vector3(0.85, 0.85, 1.25))
+	P.part(n, P.sph(0.08), Vector3(0, 0.7, 0.44), Color("ffe9d0"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.box(Vector3(0.05, 0.3, 0.2)), Vector3(0, 0.72, 0.13), M, Vector3.ONE, Vector3(0.5, 0, 0), false)
+	P.part(n, P.cyl(0.03, 0.01, 0.3, 5), Vector3(0, 0.4, -0.38), M, Vector3.ONE, Vector3(-0.9, 0, 0))
+	P.part(n, P.box(Vector3(0.42, 0.04, 0.26)), Vector3(0, 0.6, -0.06), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.box(Vector3(0.43, 0.02, 0.06)), Vector3(0, 0.615, -0.06), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+	return n
+
+
 static func ghost() -> Node3D:
 	var P := Toys
 	var n := Node3D.new()
@@ -193,6 +239,10 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = sparkler()
 		"splish":
 			body = duck()
+		"chuff":
+			body = engine()
+		"trot":
+			body = pony()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)
