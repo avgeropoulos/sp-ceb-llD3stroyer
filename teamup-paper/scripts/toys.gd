@@ -1731,6 +1731,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"captainkrag": {"skin": "efb24a", "shell": "7a2a2a", "hair": "mane", "hc": "23252e", "size": 1.4, "extra": ["pirate", "spikes", "brows", "cuffs"]},
 	"boomkrag": {"skin": "efb24a", "shell": "2f5fae", "hair": "mane", "hc": "3f8fff", "size": 1.4, "extra": ["fuse", "spikes", "brows", "cuffs"]},
 }
 
@@ -1841,6 +1842,11 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "pirate" in L.extra:   # CAPTAIN KRAG: a black pirate hat with a white skull dot, and an eye patch
+		part(head, sph(0.5), Vector3(0, 0.36, 0), Color("23252e"), Vector3(1.25, 0.22, 0.9))
+		part(head, sph(0.34), Vector3(0, 0.5, 0), Color("23252e"), Vector3(1.0, 0.75, 0.8))
+		part(head, sph(0.1), Vector3(0, 0.52, 0.26), Color.WHITE, Vector3(1, 1, 0.5), Vector3.ZERO, false)
+		part(head, sph(0.1), Vector3(0.16, 0.1, 0.36), Color("23252e"), Vector3(1.1, 1.1, 0.4), Vector3.ZERO, false)
 	if "horns" in L.extra:
 		for s in [-1, 1]:
 			part(head, cyl(0.0, 0.09, 0.35, 8), Vector3(s * 0.28, 0.32, -0.05), Color("f7ecc8"), Vector3.ONE, Vector3(0, 0, -s * 0.5))

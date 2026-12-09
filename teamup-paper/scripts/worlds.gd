@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -84,6 +84,10 @@ const INFO := {
 		"sky": ["060a24", "232a6a", "10163c"], "fog": "1c2356", "sun": "e6ecff", "ambient": "b4bef0",
 		"map": Vector3(18, 0, 104), "top": "road", "side": "stone_brick", "boss_hp": 100,
 		"hello": "The city at night! Climb the skyscrapers... and SHADOW KRAG hides in the dark. Switch on a SPOTLIGHT!"},
+	"pirate": {"name": "19-1  PIRATE COVE", "short": "PIRATE COVE", "song": "cozy", "after": "city",
+		"sky": ["2a8fe0", "8fd6ff", "d8f4ff"], "fog": "bfe8ff", "sun": "fff6d8", "ambient": "e8f4ff",
+		"map": Vector3(34, 0, 112), "top": "sand", "side": "planks", "boss_hp": 100,
+		"hello": "Ahoy! Pirate ships, treasure and palm islands... and CAPTAIN KRAG in his armour. Fire the CANNONS at him!"},
 }
 
 ## The home island on the sky map.

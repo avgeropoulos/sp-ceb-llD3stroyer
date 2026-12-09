@@ -166,6 +166,14 @@ func hurt(n: int, game) -> void:
 		return
 	if kind == "shadowkrag":   # caught in the light: every hit counts double
 		n *= 2
+	if kind == "captainkrag":
+		if armoured():   # anchor armour: only a cannonball gets through
+			flash_t = 0.12
+			safe_t = 0.3
+			game.sfx("bonk", -4)
+			game.fx.text(position + Vector3(0, height + 0.6, 0), "CLANG!", Color("9fd0ff"), 56, 0.8)
+			return
+		n *= 2   # dizzy from a cannonball: every hit counts double
 	if kind == "titankrag":
 		if not titan_small():   # a giant: stomps and shots just bounce off
 			flash_t = 0.12
@@ -896,6 +904,108 @@ func _shadow_look(dt: float, game, lead: Actor) -> void:
 			sprite.modulate = Color(0.55, 0.5, 0.95, 0.45) if want == 1 else Color.WHITE
 
 
+## CAPTAIN KRAG wears ANCHOR ARMOUR: stomps and shots go CLANG. His castle has 4 CANNONS.
+## Touch a loaded one and it fires a cannonball at him: BOOM! He's dizzy for CANNON_STUN s
+## and hits count double. That cannon takes CANNON_LOAD s to load again.
+const CANNON_LOAD := 7.0
+const CANNON_STUN := 4.0
+const CANNON_HIT := 3          # (doubled, like every hit while he's dizzy)
+const CANNON_FLY := 0.5
+var ball: Node3D = null        # the cannonball in the air
+var ball_t := -1.0
+var ball_from := Vector3.ZERO
+
+func armoured() -> bool:
+	return kind == "captainkrag" and solid_t <= 0
+
+
+func _make_cannons() -> void:
+	for p: Vector3 in lamp_spots():
+		var n := Node3D.new()
+		level.add_child(n)
+		n.position = p
+		for s in [-1, 1]:   # wheels
+			Toys.part(n, Toys.cyl(0.34, 0.34, 0.14, 12), Vector3(s * 0.42, 0.34, 0), Color("6a4a2a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+		var barrel := Toys.piv(n, Vector3(0, 0.62, 0))
+		Toys.part(barrel, Toys.cyl(0.26, 0.36, 1.3, 14), Vector3(0, 0.12, -0.35), Color("2f5fae"), Vector3.ONE, Vector3(-PI / 2 + 0.35, 0, 0))
+		Toys.part(barrel, Toys.sph(0.38), Vector3(0, 0, 0.3), Color("2f5fae"))
+		var tip := Label3D.new()
+		tip.text = "CANNON\ntouch me!"
+		tip.font_size = 44
+		tip.outline_size = 14
+		tip.pixel_size = 0.008
+		tip.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		tip.modulate = Color("9fd0ff")
+		tip.outline_modulate = Color(0.1, 0.08, 0.2)
+		tip.position.y = 2.3
+		n.add_child(tip)
+		lamps.append({"pos": p, "node": n, "barrel": barrel, "tip": tip, "on": 0.0})
+	ball = Node3D.new()
+	level.add_child(ball)
+	Toys.part(ball, Toys.sph(0.34), Vector3.ZERO, Color("23252e"))
+	ball.visible = false
+
+
+func _fire_cannon(l: Dictionary, game) -> void:
+	l.on = CANNON_LOAD
+	l.tip.text = "LOADING..."
+	l.tip.modulate = Color(1, 1, 1, 0.6)
+	ball_t = 0.0
+	ball_from = l.pos + Vector3(0, 1.0, 0)
+	ball.position = ball_from
+	ball.visible = true
+	game.sfx("thunder", -4)
+	game.fx.shake = 0.3
+	game.fx.burst(ball_from, Color("e8e8f0"), 14, 4, 3)
+	game.fx.text(l.pos + Vector3(0, 2.6, 0), "BOOM!", Color("ffd23a"), 64, 0.8)
+
+
+func _captain_look(dt: float, game, lead: Actor) -> void:
+	if lamps.is_empty():
+		_make_cannons()
+	var fighting := state != "sleep" and dying < 0
+	for l in lamps:
+		var to := Vector3(position.x - l.pos.x, 0, position.z - l.pos.z)
+		if to.length() > 0.5:   # every cannon keeps pointing at him
+			l.barrel.rotation.y = atan2(-to.x, -to.z)
+		if l.on > 0:
+			l.on -= dt
+			if l.on <= 0:
+				l.on = 0.0
+				l.tip.text = "CANNON\ntouch me!"
+				l.tip.modulate = Color("9fd0ff")
+		elif fighting and ball_t < 0 and Vector2(lead.position.x - l.pos.x, lead.position.z - l.pos.z).length() < LAMP_TOUCH and absf(lead.position.y - l.pos.y) < 3.0:
+			_fire_cannon(l, game)
+	if ball_t >= 0:
+		ball_t += dt
+		var k := minf(ball_t / CANNON_FLY, 1.0)
+		ball.position = ball_from.lerp(position + Vector3(0, 1.2, 0), k) + Vector3(0, sin(k * PI) * 1.6, 0)
+		if k >= 1.0:
+			ball_t = -1.0
+			ball.visible = false
+			if dying < 0 and state != "heap":
+				game.fx.burst(position + Vector3(0, 1.3, 0), Color("ffb02e"), 26, 6, 5)
+				game.fx.shake = 0.5
+				solid_t = CANNON_STUN
+				state = "lit"
+				state_t = 0
+				harmless = true
+				alert.visible = false
+				vel = Vector3.ZERO
+				safe_t = 0
+				hurt(CANNON_HIT, game)
+				if dying < 0:
+					game.hud.say("DIRECT HIT!", "CAPTAIN KRAG is dizzy! Stomp him now!", 2.0)
+	if solid_t > 0:
+		solid_t -= dt
+		if solid_t <= 0 and dying < 0:   # he shakes it off
+			harmless = false
+			if state == "lit":
+				state = "walk"
+				state_t = 0
+			game.sfx("alert", -4)
+
+
 ## TITAN KRAG is TOO BIG to hurt. After two attacks he runs out of puff and SHRINKS: for
 ## TITAN_TINY s a little Titan Krag runs away from you. Stomp him then (every hit counts 3x)!
 const TITAN_BIG := 1.4
@@ -1462,6 +1572,8 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 		_titan_look(dt)
 	if kind == "shadowkrag":
 		_shadow_look(dt, game, lead)
+	if kind == "captainkrag":
+		_captain_look(dt, game, lead)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)

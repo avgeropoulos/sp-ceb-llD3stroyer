@@ -1073,6 +1073,21 @@ with a pool of light (`LAMP_R`). If he walks into the light he turns solid and d
 `SHADOW_STUN` s): hits count double. Then he slips back into the dark and smashes that light (`LAMP_COOL` s until
 it mends). Art: `art/shadowkrag_*.png`. Tests: `tests/city_check.gd`, `boss_check` (switches a light on for him).
 
+## World 19: PIRATE COVE and CAPTAIN KRAG
+
+`pirate` ("19-1  PIRATE COVE", after THE BIG CITY): sandy islands in a shallow sea you can wade through
+(`WATER` where the ground is low), palms, barrels, little treasure piles and wooden **pirate ships**
+(`Level._pirate_ship`, spots in `Level.ships`): a deck to walk on (the bow is a little staircase), rail posts, a
+mast with a white sail and a black flag, and gold on the raised back deck. Bad guys: scorpions, bombers,
+hoppers, skellies, buzzers, spikies.
+
+**CAPTAIN KRAG** (`captainkrag`, foes.gd `_captain_look`; pirate hat + eye patch) wears armour: stomps and shots
+go "CLANG!" (`armoured()`). His castle has 4 blue CANNONS (`_make_cannons`, the same 4 spots as the spotlights,
+they keep pointing at him). Touch a loaded one (`_fire_cannon`): a cannonball flies at him (`CANNON_FLY` s), hurts
+him (`CANNON_HIT`, doubled) and leaves him dizzy (`state` "lit", `solid_t` = `CANNON_STUN` s) while every hit
+counts double. That cannon loads for `CANNON_LOAD` s. Art: `art/captainkrag_*.png`. Tests: `tests/pirate_check.gd`,
+`boss_check`/`open_check` (set `solid_t` so their hits count).
+
 ### Less memory, fewer triangles
 
 * In the 3D TOYS look a character's pictures aren't shown, so `Actor.reskin` loads only the first one

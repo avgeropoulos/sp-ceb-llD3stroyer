@@ -57,6 +57,8 @@ const INFO := {
 		"hint": "He's TOO BIG to hurt! When he runs out of puff he SHRINKS: stomp the little guy!"},
 	"shadowkrag": {"name": "SHADOW KRAG", "attacks": ["wand", "stomp", "teleport", "ring", "spin"], "speed": 2.6, "big": true,
 		"hint": "Your hits go right through him! Touch a SPOTLIGHT and lead him into the light!"},
+	"captainkrag": {"name": "CAPTAIN KRAG", "attacks": ["balls", "stomp", "spin", "balls", "fire"], "speed": 2.4, "big": true,
+		"hint": "His armour goes CLANG! Touch a CANNON to shoot him, then stomp while he's dizzy!"},
 	"drykrag": {"name": "DRY KRAG", "attacks": ["bluefire", "bones", "stomp"], "speed": 2.0, "big": true, "rebuild": true,
 		"hint": "A skeleton King Krag! He might not stay down..."},
 }
@@ -65,7 +67,7 @@ const INFO := {
 const BY_WORLD := {"meadow": "kragjr", "frost": "zippo", "dunes": "rocko", "swamp": "drykragjr", "moon": "maestro",
 	"lava": "drykrag", "candy": "glamma", "beach": "bruto", "jungle": "specs", "cloud": "kingkrag",
 	"toys": "toykrag", "crystal": "crystalkrag", "wonder": "wonderkrag",
-	"bombs": "boomkrag", "fort": "stonekrag", "volcano": "bullkrag", "giant": "titankrag", "city": "shadowkrag"}
+	"bombs": "boomkrag", "fort": "stonekrag", "volcano": "bullkrag", "giant": "titankrag", "city": "shadowkrag", "pirate": "captainkrag"}
 const KRAGLINGS := ["zippo", "rocko", "maestro", "glamma", "bruto", "specs", "tiny"]
 
 
