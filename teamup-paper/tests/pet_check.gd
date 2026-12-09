@@ -141,6 +141,30 @@ func _process(_dt: float) -> bool:
 						x.step(1.0 / 60)
 				check(int(g.ores.iron) + int(g.ores.gold) + int(g.ores.diamond) == ore0 + 2 and more[0].ores_found == 1, "BOLT digs up 2 ore now and then")
 				check(g.coins == c0 + 2 + 4, "BUZZY brings 2 coins and TOCK finds 4")
+				# FIZZ (FIREWORK FESTIVAL) and SPLISH (SPLASH PARK)
+				g.cleared_w["festival"] = 1
+				g.cleared_w["splash"] = 1
+				check(HomePet.owned(g).slice(6) == ["fizz", "splish"], "ROCKET and BLAZE KRAG bring FIZZ and SPLISH (%s)" % str(HomePet.owned(g)))
+				var two := []
+				for i in 2:
+					var x := HomePet.new()
+					g.level.add_child(x)
+					x.setup(g, g.level, ["fizz", "splish"][i], 6 + i)
+					two.append(x)
+				check(two[0].tag.text == "FIZZ" and two[1].tag.text == "SPLISH", "their names are over them")
+				for i in 500:
+					for x in two:
+						x.step(1.0 / 60)
+				check(two[0].body.position.y > 0.7 and two[1].body.position.y < 0.5, "FIZZ flies and SPLISH waddles")
+				var s0: int = int(g.ores.sapphire)
+				c0 = g.coins
+				for x in two:
+					x.dig_t = 0.05
+				for i in 10:
+					for x in two:
+						x.step(1.0 / 60)
+				check(g.coins == c0 + 5, "FIZZ pops out 5 coins (%d)" % (g.coins - c0))
+				check(int(g.ores.sapphire) == s0 + 1 and two[1].gems_found == 1, "SPLISH finds a SAPPHIRE")
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

@@ -1537,6 +1537,11 @@ is saved (`goal_best`). `spot` keeps clear of BOMB BOWLING, the rocket, the sign
 
 The TROPHY PLAZA now has 5 rows (`Trophies.ROWS`, room for 30 bosses).
 
+## 2 more PETS: FIZZ and SPLISH (8 in all)
+
+* **FIZZ** the tiny firework (beat ROCKET KRAG) pops out 5 coins every 55 s; **SPLISH** the rubber duck (beat BLAZE
+  KRAG) finds 1 SAPPHIRE every 90 s. Models: `HomePet.sparkler()`, `duck()`.
+
 ## 3 more PETS: BOLT, BUZZY and TOCK (6 in all, `scripts/pet.gd`)
 
 * **BOLT** the tiny one-wheeled robot (beat ROBO KRAG) digs up 2 ORE (iron, gold or diamond) every 70 s,

@@ -8,6 +8,8 @@ extends Node3D
 ##   BOLT the tiny robot  (ROBO KRAG, World 26)    rolls after you, digs up ORE now and then
 ##   BUZZY the bee        (BUZZ KRAG, World 27)    buzzes beside you, brings 2 coins of honey money
 ##   TOCK the cuckoo      (CLOCK KRAG, World 28)   flaps after you, finds 4 coins now and then
+##   FIZZ the firework    (ROCKET KRAG, World 29)  zips after you, pops out 5 coins now and then
+##   SPLISH the duck      (BLAZE KRAG, World 30)   waddles after you, finds a SAPPHIRE now and then
 ##
 ## They follow whoever you steer, sit (or hover) and look at you when you stop, and give you
 ## a heart when you come close to pet them. Each keeps its own place in the line.
@@ -19,8 +21,10 @@ const KINDS := {
 	"bolt": {"name": "BOLT", "world": "factory", "color": "9fd8ff", "fly": 0.0, "every": 70.0, "ore": true, "found": "BOLT dug up some ore!"},
 	"buzzy": {"name": "BUZZY", "world": "hive", "color": "ffd23a", "fly": 1.2, "every": 50.0, "coins": 2, "found": "BUZZY brought honey money!"},
 	"tock": {"name": "TOCK", "world": "clock", "color": "ffb48a", "fly": 1.0, "every": 65.0, "coins": 4, "found": "TOCK found 4 coins!"},
+	"fizz": {"name": "FIZZ", "world": "festival", "color": "ff6ad0", "fly": 1.1, "every": 55.0, "coins": 5, "found": "FIZZ popped out 5 coins!"},
+	"splish": {"name": "SPLISH", "world": "splash", "color": "ffd23a", "fly": 0.0, "every": 90.0, "sapphire": true, "found": "SPLISH found a SAPPHIRE!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -109,6 +113,35 @@ static func bee() -> Node3D:
 	return n
 
 
+static func sparkler() -> Node3D:   # FIZZ: a tiny flying firework rocket with a glowing spark
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.cyl(0.13, 0.13, 0.36, 10), Vector3(0, 0.34, 0), Color("ff6ad0"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+	P.part(n, P.cyl(0.135, 0.135, 0.08, 10), Vector3(0, 0.34, 0.0), Color("fdfdff"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+	P.part(n, P.cyl(0.0, 0.14, 0.2, 10), Vector3(0, 0.34, 0.28), Color("ffd23a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+	for s in [-1, 1]:
+		P.part(n, P.sph(0.03), Vector3(s * 0.06, 0.4, 0.2), Color("1e2a44"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.box(Vector3(0.14, 0.02, 0.14)), Vector3(s * 0.16, 0.34, -0.14), Color("7fd4ff"), Vector3.ONE, Vector3(0, 0, s * 0.4))
+	P.part(n, P.sph(0.07), Vector3(0, 0.34, -0.24), Color("ffb84a"), Vector3.ONE, Vector3.ZERO, false, 1.6)
+	P.part(n, P.sph(0.04), Vector3(0, 0.34, -0.34), Color("ffe98a"), Vector3.ONE, Vector3.ZERO, false, 1.6)
+	return n
+
+
+static func duck() -> Node3D:   # SPLISH: a yellow rubber duck
+	var P := Toys
+	var n := Node3D.new()
+	var Y := Color("ffd23a")
+	P.part(n, P.sph(0.24), Vector3(0, 0.24, 0), Y, Vector3(1, 0.85, 1.25))
+	P.part(n, P.sph(0.16), Vector3(0, 0.52, 0.14), Y)
+	P.part(n, P.box(Vector3(0.14, 0.04, 0.12)), Vector3(0, 0.49, 0.32), Color("ff8a2a"))
+	P.part(n, P.cyl(0.0, 0.08, 0.14, 6), Vector3(0, 0.34, -0.3), Y, Vector3.ONE, Vector3(-0.9, 0, 0))
+	for s in [-1, 1]:
+		P.part(n, P.sph(0.03), Vector3(s * 0.08, 0.57, 0.26), Color("1e2a44"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.sph(0.14), Vector3(s * 0.2, 0.26, -0.02), Color("f2b81e"), Vector3(0.3, 0.7, 1.1))
+		P.part(n, P.box(Vector3(0.1, 0.03, 0.14)), Vector3(s * 0.09, 0.02, 0.06), Color("ff8a2a"))
+	return n
+
+
 static func cuckoo() -> Node3D:
 	var P := Toys
 	var n := Node3D.new()
@@ -156,6 +189,10 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = bee()
 		"tock":
 			body = cuckoo()
+		"fizz":
+			body = sparkler()
+		"splish":
+			body = duck()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)
@@ -211,7 +248,7 @@ func step(dt: float) -> void:
 	if fly > 0:   # POLLY and WISP hover and bob
 		body.position.y = fly + sin(t * 3.0 + slot) * 0.15
 		body.rotation.x = -0.2 if moving else 0.0
-		var flap: bool = kind in ["polly", "buzzy", "tock"]
+		var flap: bool = kind in ["polly", "buzzy", "tock", "fizz"]
 		body.rotation.z = sin(t * (14.0 if flap else 2.0)) * (0.12 if flap else 0.08)
 	else:
 		body.position.y = absf(sin(t * 11.0)) * 0.22 if moving else 0.0
@@ -232,6 +269,9 @@ func step(dt: float) -> void:
 			if info.has("gem"):
 				var gem: String = GEMS[rng.randi_range(0, GEMS.size() - 1)]
 				game.ores[gem] = int(game.ores.get(gem, 0)) + 1 + Workshop.pet_more(game)
+				gems_found += 1
+			elif info.has("sapphire"):
+				game.ores["sapphire"] = int(game.ores.get("sapphire", 0)) + 1 + Workshop.pet_more(game)
 				gems_found += 1
 			elif info.has("ore"):
 				var ore: String = ORES[rng.randi_range(0, ORES.size() - 1)]
