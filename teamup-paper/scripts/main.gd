@@ -319,8 +319,17 @@ func _ready_level() -> void:
 			boss = f
 			f.hp = int(world_info().boss_hp)
 			f.max_hp = f.hp
+	_make_coin_cloud()
 	for ci in level.coin_spots.size():
-		var c := level.prop("coin", level.coin_spots[ci] - Vector3(0, 0.35, 0), 0.7)
+		var c: Node3D
+		if coin_cloud:   # all the coins are one drawing (see _make_coin_cloud): the node only says where it is
+			c = Node3D.new()
+			c.position = level.coin_spots[ci] - Vector3(0, 0.35, 0)
+			level.add_child(c)
+			_set_coin(coin_cloud, ci, c.transform)
+			c.tree_exiting.connect(_coin_gone.bind(coin_cloud, ci))
+		else:
+			c = level.prop("coin", level.coin_spots[ci] - Vector3(0, 0.35, 0), 0.7)
 		c.set_meta("i", ci)
 		coin_nodes.append(c)
 	if level.bonus:
@@ -4053,8 +4062,55 @@ func _update_shots(dt: float) -> void:
 
 const COIN_SPIN_FAR := 80.0    # coins farther than this aren't drawn, so they don't spin or get checked
 
+## The toy look draws every coin of a level as ONE MultiMesh (2 draw calls) instead of one
+## mesh per coin (it was about 90 draw calls a frame). Each coin still has a plain Node3D in
+## `coin_nodes` for where it is; _update_coins copies its spin into the MultiMesh, and when
+## the node goes (collected, or taken in a save) its picture shrinks to nothing.
+var coin_cloud: MultiMeshInstance3D
+static var coin_cloud_on := true
+
+func _make_coin_cloud() -> void:
+	coin_cloud = null
+	if not Look.toy or not coin_cloud_on or level.coin_spots.is_empty():
+		return
+	var tpl := Toys.prop("coin", 0.7)
+	var meshes: Array = []
+	for ch in tpl.get_children():
+		if ch is MeshInstance3D:
+			meshes.append(ch)
+	if meshes.size() != 1 or not (meshes[0] as MeshInstance3D).transform.is_equal_approx(Transform3D.IDENTITY) or (meshes[0] as MeshInstance3D).material_override != null:
+		tpl.free()   # (not one glued mesh: draw the coins the plain way)
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = (meshes[0] as MeshInstance3D).mesh
+	mm.instance_count = level.coin_spots.size()
+	coin_xf.resize(mm.instance_count)
+	coin_xf.fill(Transform3D.IDENTITY)
+	coin_cloud = MultiMeshInstance3D.new()
+	coin_cloud.multimesh = mm
+	coin_cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	coin_cloud.custom_aabb = AABB(Vector3(-8, -8, -8), Vector3(level.sx + 16, level.sy + 24, level.sz + 16))
+	level.add_child(coin_cloud)
+	tpl.free()
+
+
+var coin_xf: Array = []        # what each coin's picture is set to (a headless run can't read it back from the MultiMesh)
+
+func _set_coin(cloud: MultiMeshInstance3D, ci: int, xf: Transform3D) -> void:
+	if is_instance_valid(cloud) and cloud.multimesh and ci < cloud.multimesh.instance_count:
+		cloud.multimesh.set_instance_transform(ci, xf)
+		if cloud == coin_cloud and ci < coin_xf.size():
+			coin_xf[ci] = xf
+
+
+func _coin_gone(cloud: MultiMeshInstance3D, ci: int) -> void:
+	_set_coin(cloud, ci, Transform3D(Basis.from_scale(Vector3(0.0001, 0.0001, 0.0001)), Vector3(0, -500, 0)))
+
+
 func _update_coins(dt: float) -> void:
 	var t := play_t
+	var cloud: MultiMesh = coin_cloud.multimesh if coin_cloud and is_instance_valid(coin_cloud) else null
 	var people := [leader(), follower()]
 	var reach := Workshop.coin_reach(self)   # COIN MAGNET: coins fly to you from farther away
 	var lead_at := leader().position + Vector3(0, leader().height * 0.5, 0)
@@ -4069,6 +4125,8 @@ func _update_coins(dt: float) -> void:
 			c.scale.x = cos(t * 3.5 + i * 0.7)
 		else:
 			c.rotation.y = t * 3.0 + i * 0.7
+			if cloud:
+				_set_coin(coin_cloud, int(c.get_meta("i")), c.transform)
 		if d2 > near2 and c.position.distance_squared_to(foll_at) > 9.0:   # nobody is near it
 			continue
 		for p in people:
@@ -4076,6 +4134,8 @@ func _update_coins(dt: float) -> void:
 			var cd := cc.distance_to(p.position + Vector3(0, p.height * 0.5, 0))
 			if cd >= 0.9 and cd < reach and p == people[0]:
 				c.position += (lead_at - cc).normalized() * minf(cd, 14.0 * dt)
+				if cloud:
+					_set_coin(coin_cloud, int(c.get_meta("i")), c.transform)
 			if cd < 0.9:
 				coins += 1
 				coins_taken.append(int(c.get_meta("i")))

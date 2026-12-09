@@ -1407,6 +1407,14 @@ HAY BALE, WAGON WHEEL, TNT BARREL (it never goes off at home), WATER TOWER, STON
 LITTLE GOAL, BOMB BALL, BASKET HOOP, WINNERS' PODIUM, GOLD CUP and SCOREBOARD (`Decor.ITEMS`, models at the end
 of `scripts/decor.gd`, icons `art/decor_<id>.png`).
 
+## Coin cloud (`main.gd` `_make_coin_cloud`)
+
+In the toy look every coin in a level is one instance of a single `MultiMesh` (`coin_cloud`), so 100 coins are one
+draw call instead of 100. The coin nodes stay as plain `Node3D`s (position, spin, magnet pull, pick-up all work on
+them as before); `_set_coin` copies a coin's transform into the cloud and into `coin_xf` (a mirror the tests read,
+because the headless renderer can't read a MultiMesh back), and `_coin_gone` shrinks a picked-up coin to nothing.
+`Main.coin_cloud_on = false` goes back to one mesh per coin. Test: `tests/coincloud_check.gd`.
+
 ## BOP THE KRAGS (home, `scripts/bop.gd`)
 
 Six barrels in two rows and a star button in front (`BopGame`, `main.gd` `bop`). Step on the star: a `TIME` s
