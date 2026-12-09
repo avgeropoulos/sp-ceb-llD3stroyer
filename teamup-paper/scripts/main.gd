@@ -3397,6 +3397,23 @@ func _mon_attack(h: Hero, target: Foe) -> void:
 				target.time_stop = true
 				fx.text(target.position + Vector3(0, target.height + 0.8, 0), "TICK!", Color("9fe8ff"), 44, 0.7)
 			sfx("mine", -6)
+		"rocket":   # a pop shot: it also hurts the bad guys standing next to the one it's aimed at
+			spawn_shot("sparkle", from, aim * 17.0, h, dmg)
+			if target:
+				for f2 in foes:
+					if is_instance_valid(f2) and f2 != target and f2.dying < 0 and not f2.is_boss and f2.position.distance_to(target.position) < POP_R:
+						f2.hurt(POP_DMG, self)
+						fx.burst(f2.position + Vector3(0, f2.height * 0.5, 0), Color("ffd23a"), 6, 5)
+				fx.burst(target.position + Vector3(0, target.height * 0.6, 0), Color("ff6ad0"), 10, 6)
+				fx.text(target.position + Vector3(0, target.height + 0.8, 0), "POP!", Color("ff6ad0"), 44, 0.6)
+			sfx("jump2", -6)
+		"whale":   # a spout: the bad guy it's aimed at is shot up in the air
+			spawn_shot("water", from, aim * 15.0, h, dmg)
+			if target and not target.is_boss:
+				target.vel.y = maxf(target.vel.y, SPOUT_UP)
+				fx.burst(target.position + Vector3(0, 0.2, 0), Color("7fd4ff"), 10, 6)
+				fx.text(target.position + Vector3(0, target.height + 0.8, 0), "SPLASH!", Color("7fd4ff"), 44, 0.6)
+			sfx("swap", -6)
 		"dino":   # a chomp: a short, hard bite (more damage the closer the bad guy is)
 			var near: bool = target != null and target.position.distance_to(h.position) < DINO_BITE
 			spawn_shot("rock", from, aim * 17.0, h, dmg + (DINO_EXTRA if near else 0))
@@ -3634,7 +3651,7 @@ func _thunderbolt() -> void:
 			for f in foes:
 				if is_instance_valid(f) and f.dying < 0 and f.position.distance_to(at) < 7.5:
 					f.hurt(power - (1 if f.is_boss else 0), self)
-		"rock", "ghost", "bird", "mind", "ice", "bug", "dragon", "fairy", "poison", "steel", "fight", "sound", "bomb", "star", "cactus", "kicker", "bee", "robot", "clock", "dino":
+		"rock", "ghost", "bird", "mind", "ice", "bug", "dragon", "fairy", "poison", "steel", "fight", "sound", "bomb", "star", "cactus", "kicker", "bee", "robot", "clock", "dino", "rocket", "whale":
 			_new_super(m.line, at, power)
 		_:
 			sfx("thunder")
@@ -3656,12 +3673,15 @@ const BEE_STICK := 2.0         # the bee partner's honey: a bad guy is stuck thi
 const CLOCK_FREEZE := 1.5      # the clock partner's tick shot: a bad guy is frozen this long (its SUPER: 3 times that)
 const DINO_BITE := 5.0         # the dino partner's CHOMP bites DINO_EXTRA harder on a bad guy this close
 const DINO_EXTRA := 2
+const POP_R := 3.5             # the firework partner's POP also hits bad guys this close to its target ...
+const POP_DMG := 2             # ... this hard
+const SPOUT_UP := 11.0         # the whale partner's SPOUT shoots a bad guy up this fast
 const ROBOT_TUG := 1.5         # the robot partner's magnet bolt pulls a bad guy this far (its SUPER: all the way in)
 
 ## The SUPERs of the newer partners (they reach all round, not just left and right).
 func _new_super(line: String, at: Vector3, power: int) -> void:
 	var reach := {"rock": 12.0, "ghost": 14.0, "bird": 9.0, "mind": 18.0, "ice": 12.0, "bug": 14.0, "dragon": 15.0, "fairy": 8.0,
-		"poison": 12.0, "steel": 13.0, "fight": 7.0, "sound": 16.0, "bomb": 9.0, "star": 16.0, "cactus": 13.0, "kicker": 11.0, "bee": 12.0, "robot": 13.0, "clock": 14.0, "dino": 10.0}[line] as float
+		"poison": 12.0, "steel": 13.0, "fight": 7.0, "sound": 16.0, "bomb": 9.0, "star": 16.0, "cactus": 13.0, "kicker": 11.0, "bee": 12.0, "robot": 13.0, "clock": 14.0, "dino": 10.0, "rocket": 15.0, "whale": 12.0}[line] as float
 	match line:
 		"rock":
 			sfx("slam")
@@ -3745,6 +3765,19 @@ func _new_super(line: String, at: Vector3, power: int) -> void:
 			fx.ring(at, reach * 0.66)
 			fx.ring(at, reach * 0.33)
 			fx.text(at + Vector3(0, 2.6, 0.4), "TIME STOP!", Color("9fe8ff"), 80, 1.4)
+		"rocket":
+			sfx("slam")
+			fx.ring(at, reach)
+			for i in 8:   # fireworks all round
+				var a := i * TAU / 8
+				fx.burst(at + Vector3(cos(a) * reach * 0.55, 3.0 + (i % 3) * 1.5, sin(a) * reach * 0.55), [Color("ff6ad0"), Color("ffd23a"), Color("7fd4ff"), Color("8fe07a")][i % 4], 14, 8, 3, 1.0)
+			fx.text(at + Vector3(0, 2.6, 0.4), "GRAND FINALE!", Color("ff6ad0"), 80, 1.4)
+		"whale":
+			sfx("swap")
+			fx.shake = 0.6
+			fx.ring(at, reach)
+			fx.ring(at, reach * 0.5)
+			fx.text(at + Vector3(0, 2.6, 0.4), "BIG SPLASH!", Color("7fd4ff"), 80, 1.4)
 		"dino":
 			sfx("slam")
 			fx.shake = 1.0
@@ -3808,6 +3841,14 @@ func _new_super(line: String, at: Vector3, power: int) -> void:
 				if not f.is_boss:
 					f.stuck_t = CLOCK_FREEZE * 3.0
 					f.time_stop = true
+			"rocket":   # a firework each
+				fx.burst(f.position + Vector3(0, f.height + 0.5, 0), Color("ffd23a"), 12, 7)
+			"whale":   # washed away from the middle, and up
+				fx.burst(f.position + Vector3(0, 0.3, 0), Color("7fd4ff"), 12, 6)
+				if not f.is_boss:
+					var away: Vector3 = f.position - at
+					away.y = 0
+					f.vel += away.normalized() * 9.0 + Vector3(0, 8, 0)
 			"dino":   # thrown up in the air
 				fx.burst(f.position + Vector3(0, 0.3, 0), Color("b08a60"), 12, 6)
 				if not f.is_boss:

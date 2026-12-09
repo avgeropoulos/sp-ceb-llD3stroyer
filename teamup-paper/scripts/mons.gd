@@ -7,7 +7,7 @@ class_name Mons
 ## prickly cactus, football critter, honey bee, magnet robot). Evolving takes a while: Lv 7 and Lv 14 (Sparky: Lv 10).
 
 const ORDER := ["water", "grass", "fire", "spark", "rock", "ghost", "bird", "mind", "ice", "bug", "dragon", "fairy",
-	"poison", "steel", "fight", "sound", "bomb", "star", "cactus", "kicker", "bee", "robot", "clock", "dino"]
+	"poison", "steel", "fight", "sound", "bomb", "star", "cactus", "kicker", "bee", "robot", "clock", "dino", "rocket", "whale"]
 
 const LINES := {
 	"water": {"names": ["SPLASHY", "TIDAL", "HYDRO"], "type": "WATER", "color": Color("3f9fe0"),
@@ -106,6 +106,14 @@ const LINES := {
 		"action": "CHOMP", "super": "DINO STOMP", "evolve": [7, 14],
 		"speed": [6.3, 6.5, 6.7], "jump": [13.0, 13.2, 13.4],
 		"about": "Little dinosaur. Its CHOMP bites hard up close. SUPER: a giant stomp throws everybody in the air!"},
+	"rocket": {"names": ["POPLET", "SPARKLO", "FIREWORX"], "type": "FIREWORK", "color": Color("ff6ad0"),
+		"action": "POP SHOT", "super": "GRAND FINALE", "evolve": [7, 14],
+		"speed": [6.4, 6.6, 6.8], "jump": [13.6, 13.8, 14.0],
+		"about": "Little firework. Its shot goes POP and hits the bad guys standing next to it too. SUPER: a sky full of fireworks!"},
+	"whale": {"names": ["SPOUTY", "WHALEO", "GEYZAR"], "type": "SPLASH", "color": Color("5ab8ff"),
+		"action": "SPOUT", "super": "BIG SPLASH", "evolve": [7, 14],
+		"speed": [5.9, 6.1, 6.3], "jump": [13.0, 13.2, 13.4],
+		"about": "Baby whale. Its SPOUT shoots a bad guy up in the air. SUPER: a giant wave washes everybody away!"},
 }
 
 const MAX_LEVEL := 20

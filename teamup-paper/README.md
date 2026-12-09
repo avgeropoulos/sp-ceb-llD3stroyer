@@ -1183,6 +1183,14 @@ PICK YOUR PARTNER now has 2 rows of 9 (`Hud.PARTNER_COLS`).
 * **PET SNACKS** (2 levels): pets find coins and gems 25% faster a level (`pet_wait`).
 * Test: `workshop_check.gd`.
 
+## 2 more partners (26 lines): POPLET the firework and SPOUTY the whale
+
+* `rocket`: **POPLET / SPARKLO / FIREWORX**. POP SHOT = a shot that also does `POP_DMG` to the bad guys within `POP_R`
+  of its target; SUPER **GRAND FINALE** (reach 15, fireworks). Looks: `PartnerLooks._rocket`.
+* `whale`: **SPOUTY / WHALEO / GEYZAR**. SPOUT = a water shot, and its target is shot up at `SPOUT_UP`; SUPER
+  **BIG SPLASH** (reach 12, washes everybody away from the middle). Looks: `PartnerLooks._whale`.
+* PICK YOUR PARTNER is 2 rows of 13 now (`Hud.PARTNER_COLS`).
+
 ## 2 more partners (24 lines): TICKLET the alarm clock and DINOBIT the dinosaur
 
 * `clock`: **TICKLET / TOCKLE / CHRONOX**. TICK SHOT = a shot, and the bad guy it's aimed at is frozen in time for

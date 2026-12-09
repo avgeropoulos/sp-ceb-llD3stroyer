@@ -18,7 +18,7 @@ const NAMES := {"melt": "MELT THE ICE", "spark": "POWER THE DOOR", "grow": "GROW
 const NEED_TEXT := {"melt": "FIRE power", "spark": "ELECTRIC power", "grow": "WATER or GRASS power", "smash": "STRONG ARM",
 	"kick": "ROCCO's wall kick"}
 ## Who can do it: partner lines (heroes.mon.line) or hero characters (Hero.who).
-const LINES := {"melt": ["fire", "dragon", "poison", "bomb"], "spark": ["spark", "mind", "ghost", "sound", "star", "robot", "clock"], "grow": ["water", "grass", "fairy", "bug", "cactus", "bee", "dino"],
+const LINES := {"melt": ["fire", "dragon", "poison", "bomb"], "spark": ["spark", "mind", "ghost", "sound", "star", "robot", "clock", "rocket"], "grow": ["water", "grass", "fairy", "bug", "cactus", "bee", "dino", "whale"],
 	"smash": ["rock", "steel", "fight", "kicker"], "kick": []}
 const HEROES := {"melt": [], "spark": [], "grow": [], "smash": ["blocky", "alix", "brawlo"], "kick": ["rocco"]}
 const COLORS := {"melt": Color("ff6a2a"), "spark": Color("ffd23a"), "grow": Color("4cd06a"), "smash": Color("b08a60"),

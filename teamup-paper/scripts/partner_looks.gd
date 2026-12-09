@@ -164,6 +164,10 @@ static func build(b: Node3D, p: Dictionary, line: String, stage: int, mega := fa
 			_clock(b, p, stage)
 		"dino":
 			_dino(b, p, stage)
+		"rocket":
+			_rocket(b, p, stage)
+		"whale":
+			_whale(b, p, stage)
 	if mega:
 		_mega_extras(b, p, line)
 
@@ -1049,6 +1053,73 @@ static func _clock(b: Node3D, p: Dictionary, st: int) -> void:
 		p["glow"].append(pt(head, Toys.sph(0.05), Vector3(0, 0.46, 0), Color("9fe8ff"), Vector3.ONE, Vector3.ZERO, false, 1.5))
 		p["glow"].back().set_meta("base", Vector3.ONE)
 		eye_glow(p, head, 0.03, 0.17, 0.09, Color("9fe8ff"))
+
+
+static func _rocket(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color(["ff6ad0", "ff4a8a", "c04aff"][st])
+	var W := Color("fdfdff")
+	var G := Color("ffd23a")
+	var ib: Array = base(b, p, [1.0, 1.2, 1.4][st], 0.44)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	pt(core, Toys.cyl(0.24, 0.26, 0.5, 14), Vector3.ZERO, C)   # a firework tube for a body
+	for y in [-0.12, 0.12]:
+		pt(core, Toys.cyl(0.255, 0.265, 0.09, 14), Vector3(0, y, 0), W, Vector3.ONE, Vector3.ZERO, false)
+	if st >= 1:   # gold stars on its tummy
+		pt(core, Toys.sph(0.05), Vector3(0, 0.0, 0.25), G, Vector3(1, 1, 0.4), Vector3.ZERO, false)
+	quad_legs(p, inner, C.darkened(0.25), 0.055, 0.16, 0.15, 0.12)
+	var tail := tail_at(p, core, Vector3(0, -0.1, -0.24))   # its fuse, with a spark on the end
+	pt(tail, Toys.cyl(0.018, 0.018, 0.26, 5), Vector3(0, 0.06, -0.1), Color("6e4526"), Vector3.ONE, Vector3(-0.9, 0, 0))
+	p["glow"].append(pt(tail, Toys.sph(0.05 + st * 0.012), Vector3(0, 0.16, -0.2), Color("ffb84a"), Vector3.ONE, Vector3.ZERO, false, 1.6))
+	p["glow"].back().set_meta("base", Vector3.ONE)
+	var head := head_at(p, inner, Vector3(0, 0.82, 0.06))
+	pt(head, Toys.sph(0.21), Vector3.ZERO, W)
+	pt(head, Toys.cyl(0.0, 0.2, 0.3 + st * 0.04, 12), Vector3(0, 0.24, 0), G)   # a pointy party-hat nose cone
+	pt(head, Toys.sph(0.04), Vector3(0, 0.41 + st * 0.02, 0), C)
+	Toys.eyes(head, 0.02, 0.17, 0.09, 0.065, st == 2)
+	pt(head, Toys.sph(0.035), Vector3(0, -0.08, 0.19), Color("2b2b3a"), Vector3(1.5, 0.6, 0.5), Vector3.ZERO, false)
+	for sx in [-1, 1]:   # rosy cheeks
+		pt(head, Toys.sph(0.04), Vector3(sx * 0.14, -0.05, 0.14), Color("ff9fc0"), Vector3(1, 0.7, 0.5), Vector3.ZERO, false)
+	if st == 2:   # FIREWORX: fins, and sparks round its head
+		for sx in [-1, 1]:
+			pt(core, Toys.box(Vector3(0.04, 0.3, 0.22)), Vector3(sx * 0.27, -0.1, -0.08), G, Vector3.ONE, Vector3(0, 0, sx * 0.3))
+		for k in 3:
+			var a := k * TAU / 3
+			p["glow"].append(pt(head, Toys.sph(0.035), Vector3(sin(a) * 0.3, 0.3, cos(a) * 0.3), [Color("7fd4ff"), Color("8fe07a"), Color("ffd23a")][k], Vector3.ONE, Vector3.ZERO, false, 1.5))
+			p["glow"].back().set_meta("base", Vector3.ONE)
+		eye_glow(p, head, 0.02, 0.18, 0.09, Color("ffd23a"))
+
+
+static func _whale(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color(["6cc4ff", "4a9fef", "3a6fd8"][st])
+	var BL := Color("eaf6ff")
+	var ib: Array = base(b, p, [1.0, 1.22, 1.45][st], 0.4)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	pt(core, Toys.sph(0.34), Vector3(0, 0, 0.04), C, Vector3(1.0, 0.85, 1.25))   # one big round whale
+	pt(core, Toys.sph(0.3), Vector3(0, -0.07, 0.08), BL, Vector3(0.92, 0.8, 1.2), Vector3.ZERO, false)   # a pale tummy
+	for sx in [-1, 1]:   # flippers
+		pt(core, Toys.sph(0.12), Vector3(sx * 0.32, -0.1, 0.06), C.darkened(0.12), Vector3(1.2, 0.3, 0.8), Vector3(0, 0, sx * 0.5))
+	quad_legs(p, inner, C.darkened(0.2), 0.05, 0.1, 0.16, 0.16)
+	var tail := tail_at(p, core, Vector3(0, 0.0, -0.36))   # a tail with two flukes
+	pt(tail, Toys.cyl(0.05, 0.12, 0.26, 8), Vector3(0, 0.04, -0.1), C, Vector3.ONE, Vector3(-PI / 2 - 0.35, 0, 0))
+	for sx in [-1, 1]:
+		pt(tail, Toys.sph(0.1), Vector3(sx * 0.1, 0.14, -0.24), C, Vector3(1.3, 0.35, 0.8), Vector3(0, sx * 0.5, 0))
+	var head := head_at(p, inner, Vector3(0, 0.46, 0.3))
+	Toys.eyes(head, 0.04, 0.2, 0.2, 0.06, st == 2)
+	pt(head, Toys.sph(0.04), Vector3(0, -0.08, 0.3), Color("2b2b3a"), Vector3(1.8, 0.5, 0.5), Vector3.ZERO, false)   # a smile
+	for k in 1 + st:   # its spout: little balls of water going up
+		pt(head, Toys.sph(0.06 - k * 0.01), Vector3((k % 2) * 0.06 - 0.03, 0.3 + k * 0.11, -0.1), Color("cfefff"), Vector3.ONE, Vector3.ZERO, false)
+	pt(head, Toys.cyl(0.03, 0.04, 0.08, 6), Vector3(0, 0.22, -0.1), C.darkened(0.2))
+	if st >= 1:   # spots
+		for sx in [-1, 1]:
+			pt(core, Toys.sph(0.05), Vector3(sx * 0.2, 0.2, -0.1), BL, Vector3(1, 0.4, 1), Vector3.ZERO, false)
+	if st == 2:   # GEYZAR: a little crown of water, and glowing eyes
+		for k in 5:
+			var a := k * TAU / 5
+			p["glow"].append(pt(head, Toys.sph(0.04), Vector3(sin(a) * 0.14, 0.34, -0.1 + cos(a) * 0.14), Color("9fe8ff"), Vector3.ONE, Vector3.ZERO, false, 1.4))
+			p["glow"].back().set_meta("base", Vector3.ONE)
+		eye_glow(p, head, 0.04, 0.21, 0.2, Color("9fe8ff"))
 
 
 static func _dino(b: Node3D, p: Dictionary, st: int) -> void:
