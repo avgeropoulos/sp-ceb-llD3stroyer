@@ -1481,6 +1481,14 @@ them as before); `_set_coin` copies a coin's transform into the cloud and into `
 because the headless renderer can't read a MultiMesh back), and `_coin_gone` shrinks a picked-up coin to nothing.
 `Main.coin_cloud_on = false` goes back to one mesh per coin. Test: `tests/coincloud_check.gd`.
 
+## Decorations that do something (`scripts/hometoys.gd`)
+
+Walk up to one at home (not while building) and it wobbles and makes its sound: the **FIRECRACKER BOX** counts
+3, 2, 1 and shoots real fireworks (it never hurts and the box stays), the **BIG ROCKET** sends one up, the
+**GOLDEN BELL** goes DONG!, the **BIG DRUM** BOOM!, the **ALARM CLOCK** RIIING!, the **CUCKOO CLOCK** CUCKOO!, the
+**STOP CLOCK** TICK TOCK!, the **TOY ROBOT** BEEP BOOP! and the **BUZZY BEE** BZZZ! (`HomeToys.TOYS`). It's ready
+again once you've stepped `AWAY` from it. Test: `tests/hometoys_check.gd`.
+
 ## BOP THE KRAGS (home, `scripts/bop.gd`)
 
 Six barrels in two rows and a star button in front (`BopGame`, `main.gd` `bop`). Step on the star: a `TIME` s

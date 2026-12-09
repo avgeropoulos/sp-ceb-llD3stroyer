@@ -1,0 +1,120 @@
+class_name HomeToys
+extends Node
+## Decorations that DO something when you walk up to them at home:
+##
+##   FIRECRACKER BOX  3, 2, 1... BANG! and real fireworks (it never hurts, and it's still there after)
+##   BIG ROCKET       WHOOSH! a firework goes up
+##   GOLDEN BELL      DONG!        BIG DRUM       BOOM!
+##   ALARM CLOCK      RIIING!      CUCKOO CLOCK   CUCKOO!
+##   STOP CLOCK       TICK TOCK!   TOY ROBOT      BEEP BOOP!
+##   BUZZY BEE        BZZZ!
+##
+## Each one wobbles and says its sound. It's ready again once you've stepped away from it.
+
+const TOYS := {
+	"cracker_box": {"say": "BANG!", "color": "ffd23a", "sfx": "slam", "fuse": 1.5, "rockets": 3},
+	"toy_firework": {"say": "WHOOSH!", "color": "9fd0ff", "sfx": "jump2", "rockets": 1},
+	"gold_bell": {"say": "DONG!", "color": "ffd23a", "sfx": "item"},
+	"big_drum": {"say": "BOOM!", "color": "ff8a6a", "sfx": "stomp"},
+	"alarm_clock": {"say": "RIIING!", "color": "ff6a5a", "sfx": "alert"},
+	"cuckoo_clock": {"say": "CUCKOO!", "color": "7fd4ff", "sfx": "swap"},
+	"toy_stopwatch": {"say": "TICK TOCK!", "color": "9fe8ff", "sfx": "mine"},
+	"toy_robot": {"say": "BEEP BOOP!", "color": "7fd4ff", "sfx": "zap"},
+	"toy_bee": {"say": "BZZZ!", "color": "ffd23e", "sfx": "coin"},
+}
+const NEAR := 1.15             # walk this close to set it off
+const AWAY := 1.9              # ... and this far away before it works again
+const WOBBLE := 0.6
+
+var game
+var used := {}                 # Vector3i -> true: set off, waiting for you to step away
+var live: Array = []           # {cell, node, t, fuse, info}: wobbling (or burning down) right now
+var plays := 0                 # (for the test)
+var bangs := 0
+
+
+func setup(g) -> void:
+	game = g
+
+
+func step(dt: float) -> void:
+	var home = game.home
+	if home == null or not is_instance_valid(home):
+		return
+	var l = game.leader()
+	var p: Vector3 = l.position
+	# ones that are playing
+	for a in live.duplicate():
+		var n: Node3D = a.node
+		if not is_instance_valid(n) or not home.decor.has(a.cell):
+			live.erase(a)
+			continue
+		a.t += dt
+		if a.fuse > 0:   # the firecracker box: its fuse burns down first
+			a.fuse -= dt
+			n.rotation.z = sin(a.t * 40.0) * 0.07
+			var num := ceili(a.fuse / 0.5)
+			if num != a.count and num >= 1:
+				a.count = num
+				game.fx.text(n.position + Vector3(0, 1.8, 0), str(num), Color("fff2a0"), 64, 0.5)
+				game.sfx("mine", -6)
+			if a.fuse <= 0:
+				a.t = 0.0
+				_go(a)
+			continue
+		var k: float = 1.0 - a.t / WOBBLE
+		if k <= 0:
+			n.rotation.z = 0
+			n.scale = Vector3.ONE
+			live.erase(a)
+			continue
+		n.rotation.z = sin(a.t * 30.0) * 0.14 * k
+		n.scale = Vector3.ONE * (1.0 + 0.12 * k * absf(sin(a.t * 15.0)))
+	# stepped away: ready again
+	for c: Vector3i in used.keys():
+		if Vector2(c.x + 0.5 - p.x, c.z + 0.5 - p.z).length() > AWAY or not home.decor.has(c):
+			used.erase(c)
+	if home.mode != "" or game.state != "home":
+		return
+	# walk up to one
+	var base := Vector3i(floori(p.x), floori(p.y + 0.1), floori(p.z))
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			for dy in range(-1, 2):
+				var c := base + Vector3i(dx, dy, dz)
+				if used.has(c) or not home.decor.has(c):
+					continue
+				var d: Dictionary = home.decor[c]
+				if not TOYS.has(d.id) or Vector2(c.x + 0.5 - p.x, c.z + 0.5 - p.z).length() > NEAR:
+					continue
+				play(c)
+
+
+## Set one off (the decoration in this cell).
+func play(c: Vector3i) -> void:
+	var d: Dictionary = game.home.decor.get(c, {})
+	if d.is_empty() or not TOYS.has(d.id):
+		return
+	used[c] = true
+	plays += 1
+	var info: Dictionary = TOYS[d.id]
+	var a := {"cell": c, "node": d.node, "t": 0.0, "fuse": float(info.get("fuse", 0.0)), "info": info, "count": 0}
+	live.append(a)
+	if a.fuse <= 0:
+		_go(a)
+	else:
+		game.sfx("alert", -8)
+
+
+func _go(a: Dictionary) -> void:
+	var info: Dictionary = a.info
+	var at: Vector3 = Vector3(a.cell) + Vector3(0.5, 0, 0.5)
+	game.sfx(info.sfx, -4)
+	game.fx.text(at + Vector3(0, 2.0, 0), info.say, Color(info.color), 60, 0.9)
+	game.fx.burst(at + Vector3(0, 0.8, 0), Color(info.color), 10, 4, 6)
+	var rockets := int(info.get("rockets", 0))
+	if rockets > 0:
+		bangs += 1
+		if game.fireworks and is_instance_valid(game.fireworks) and game.fireworks.live_nodes() < Fireworks.MAX_LIVE - 6:
+			for k in rockets:
+				game.fireworks._launch(at + Vector3(-0.3 + k * 0.3, 0.8, 0), "star")

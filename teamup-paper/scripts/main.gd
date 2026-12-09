@@ -56,6 +56,7 @@ var goal_best := 0            # GOAL KICK: the most goals in a row (saved)
 var goal_kick: GoalKick        # GOAL KICK at home (goalkick.gd)
 var bop_best := 0             # BOP THE KRAGS: the most bops in one round (saved)
 var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
+var home_toys: HomeToys        # decorations that do something when you walk up to them (hometoys.gd)
 var alley: BombAlley           # BOMB BOWLING at home (alley.gd)
 var zippy_wins := 0           # ... and how many races you've won (saved)
 var bunny_caught := 0         # ... and how many times you've caught him (saved)
@@ -499,6 +500,9 @@ func enter_home() -> void:
 	bop = BopGame.new()
 	level.add_child(bop)
 	bop.setup(self, level)
+	home_toys = HomeToys.new()
+	level.add_child(home_toys)
+	home_toys.setup(self)
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
 		play_scene("intro")
@@ -944,6 +948,8 @@ func _step_home(dt: float) -> void:
 		goal_kick.step(dt)
 	if bop and is_instance_valid(bop) and not attacked and not (race and race.racing()):
 		bop.step(dt)
+	if home_toys and is_instance_valid(home_toys):
+		home_toys.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
