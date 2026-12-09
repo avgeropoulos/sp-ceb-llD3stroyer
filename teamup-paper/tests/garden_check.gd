@@ -84,6 +84,11 @@ func _process(_dt: float) -> bool:
 				Garden.now_override += 2700.0
 				check(Garden.harvest(g, 3) == 500 and g.hearts == g.max_hearts(), "STAR FRUIT: 500 coins and full hearts")
 				check(g.garden_picked == 2, "it counts what you pick")
+				# the workshop's WATERING CAN waters a seed the moment it's planted
+				g.gear["can"] = 1
+				check(Garden.plant(g, 7, "carrot") and g.garden[7].wet and not Garden.water(g, 7), "the WATERING CAN waters new seeds")
+				g.gear.erase("can")
+				g.garden[7] = {}
 				# every crop grows and can be drawn, small to ripe
 				for k in Garden.CROPS.size():
 					check(Garden.plant(g, k, Garden.CROPS[k].id), "plant %s" % Garden.CROPS[k].id)

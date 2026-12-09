@@ -63,6 +63,8 @@ static func plant(game, i: int, id: String) -> bool:
 		return false
 	game.coins -= int(c.seed)
 	game.garden[i] = {"crop": id, "at": now(), "wet": false}
+	if Workshop.level(game, "can") > 0:   # the WATERING CAN (workshop): watered as it's planted
+		water(game, i)
 	game.sfx("item", -6)
 	return true
 

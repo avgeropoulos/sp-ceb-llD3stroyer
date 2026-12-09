@@ -60,6 +60,7 @@ static func total_caught(game) -> int:
 ## GLOW FISH only come at night. `r` is a random number 0..1.
 static func pick(game, r: float, night: bool) -> Dictionary:
 	var luck := 1.0 + minf(total_caught(game), 60) / 30.0   # 1x .. 3x for the rare ones
+	luck += 0.75 * Workshop.level(game, "rod")              # a better FISHING ROD (workshop)
 	var total := 0.0
 	var ws := []
 	for it in FISH:
@@ -167,7 +168,7 @@ static func advance(game, dt: float, press: bool) -> void:
 				f.t = 0.0
 				f.reel = 1.0 / float(f.fish.taps)
 				game.sfx("coin", -6)
-			elif f.t > BITE_TIME:
+			elif f.t > BITE_TIME + 0.3 * Workshop.level(game, "rod"):
 				_say(game, "IT GOT AWAY!")
 				_cast(game)
 		"reel":

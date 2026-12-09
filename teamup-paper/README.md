@@ -855,7 +855,8 @@ Test: `tests/crash_check.gd`.
 * The **WORKSHOP** is a little building at home (`Level.WORKSHOP_SPOT`). Walk in to open its menu: tap a card to
   pick it, tap again to MAKE. Each thing has 2-3 levels and costs ores:
   PICKAXE (digs faster), HEART CONTAINER (+1 heart each), SPRING BOOTS (jump higher), COIN MAGNET (coins fly to
-  you), ARMOR (safe longer after a hit), LUCKY CHARM (bad guys drop more coins). Saved as `gear`.
+  you), ARMOR (safe longer after a hit), LUCKY CHARM (bad guys drop more coins), FISHING ROD (rare fish bite
+  more and wait longer) and WATERING CAN (seeds are watered as you plant them). Saved as `gear`.
 * `game.max_hearts()` replaces the old `MAX_HEARTS` everywhere. Test: `tests/workshop_check.gd`.
 
 ### The big memory fix (why the game closed by itself)

@@ -8,6 +8,8 @@ class_name Workshop
 ##   COIN MAGNET      coins fly to you from farther away
 ##   ARMOR            safe for longer after a hit
 ##   LUCKY CHARM      bad guys drop extra coins
+##   FISHING ROD      rare fish bite more often and wait longer for your tap (fishing.gd)
+##   WATERING CAN     every seed you plant is watered at once (garden.gd)
 ##
 ## The building stands on `Level.WORKSHOP_SPOT` (east of the plot, south of the ARCADE); its
 ## blocks are locked. Walk in through the door to open the menu (state "workshop").
@@ -26,8 +28,12 @@ const ITEMS := [
 		"levels": [{"iron": 10}, {"diamond": 4, "emerald": 3}]},
 	{"id": "charm", "name": "LUCKY CHARM", "what": "Bad guys drop more coins", "color": "e0a800",
 		"levels": [{"gold": 8}, {"gold": 10, "emerald": 4, "ruby": 4}]},
+	{"id": "rod", "name": "FISHING ROD", "what": "More rare fish bite", "color": "2f9fd6",
+		"levels": [{"iron": 6, "emerald": 2}, {"gold": 6, "ruby": 4}]},
+	{"id": "can", "name": "WATERING CAN", "what": "Seeds water themselves", "color": "3fb0a0",
+		"levels": [{"stone": 15, "iron": 8, "emerald": 2}]},
 ]
-const COLS := 3
+const COLS := 4
 
 
 static func find(id: String) -> Dictionary:
@@ -167,7 +173,7 @@ static func _sign(lv: Level, text: String, pos: Vector3, fs: int, col: Color) ->
 # ------------------------------------------------------------------ the menu (state "workshop")
 static func rect(hud, i: int) -> Rect2:
 	var s: Vector2 = hud.size
-	var w := minf(360.0, (s.x - 80.0) / COLS - 16.0)
+	var w := minf(300.0, (s.x - 40.0) / COLS - 16.0)
 	var h := minf(250.0, (s.y - 190.0) / 2.0 - 14.0)
 	var x0 := (s.x - (w + 16.0) * COLS + 16.0) * 0.5
 	return Rect2(x0 + (i % COLS) * (w + 16.0), 116 + (i / COLS) * (h + 14.0), w, h)
@@ -227,9 +233,9 @@ static func draw(game, hud) -> void:
 		var lv := level(game, it.id)
 		var top: int = it.levels.size()
 		hud.paper_card(r, Color(it.color), 52, sel, Color(0.97, 0.94, 0.86))
-		hud.txt(it.name, Vector2(r.position.x, r.position.y + 37), 26 if r.size.x > 300 else 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 6)
+		hud.txt(it.name, Vector2(r.position.x, r.position.y + 37), 24 if r.size.x > 290 else 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 6)
 		var dark := Color(0.13, 0.09, 0.18)
-		hud.txt(it.what, Vector2(r.position.x, r.position.y + 84), 22, dark, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 0)
+		hud.txt(it.what, Vector2(r.position.x, r.position.y + 84), 20 if r.size.x > 290 else 18, dark, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 0)
 		# level pips
 		var px := r.position.x + r.size.x * 0.5 - top * 17.0
 		for k in top:
@@ -240,14 +246,15 @@ static func draw(game, hud) -> void:
 			hud.txt("ALL DONE!", Vector2(r.position.x, y + 34), 28, Color("2f9a4c"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 0)
 			continue
 		var c: Dictionary = it.levels[lv]
-		var cw := c.size() * 84.0
+		var step := minf(84.0, (r.size.x - 16.0) / c.size())
+		var cw := c.size() * step
 		var cx := r.position.x + (r.size.x - cw) * 0.5
 		for k in c:
 			var have: bool = int(game.ores.get(k, 0)) >= int(c[k])
 			hud.draw_texture_rect(hud.img("t_" + k), Rect2(cx, y, 34, 34), false)
 			hud.draw_rect(Rect2(cx, y, 34, 34), dark, false, 2.0)
 			hud.txt(str(int(c[k])), Vector2(cx + 40, y + 28), 26, Color("2f9a4c") if have else Color("d0342c"), HORIZONTAL_ALIGNMENT_LEFT, -1, 0)
-			cx += 84
+			cx += step
 		var ok := can_make(game, it.id)
 		var label := ("TAP AGAIN: MAKE!" if sel else "MAKE") if ok else "NEED MORE"
 		var bw := minf(230.0, r.size.x - 40.0)

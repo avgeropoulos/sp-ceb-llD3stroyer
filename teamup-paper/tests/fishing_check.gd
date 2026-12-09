@@ -103,6 +103,15 @@ func _process(_dt: float) -> bool:
 			for i in 4000:
 				seen[Fishing.pick(g, i / 4000.0, true).id] = true
 			check(seen.size() == Fishing.FISH.size(), "every kind can bite at night (%d of %d)" % [seen.size(), Fishing.FISH.size()])
+			# the workshop's FISHING ROD makes rare fish (weight < 9) bite more often
+			var rare := [0, 0]
+			for lv in 2:
+				g.gear["rod"] = lv * 2
+				for i in 2000:
+					if Fishing.pick(g, i / 2000.0, false).w < 9:
+						rare[lv] += 1
+			g.gear.erase("rod")
+			check(rare[1] > rare[0] * 1.3, "a better rod, more rare fish (%d then %d)" % [rare[0], rare[1]])
 			# land every kind: ores from the chest, the master prize once
 			var gold0: int = g.ores.gold
 			var got_master := 0
