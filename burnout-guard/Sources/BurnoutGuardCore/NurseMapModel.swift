@@ -31,6 +31,24 @@ public struct NurseMapModel: Decodable, Equatable, Sendable {
         public let observed: Double
     }
 
+    /// One sex's share in an age band of survey.bySexAge, with its 95% interval.
+    public struct SexAgeShare: Decodable, Equatable, Sendable {
+        public let n: Int
+        public let high: Double
+        public let lo: Double
+        public let hi: Double
+    }
+
+    /// One age band of survey.bySexAge (docs/NURSE-MAP.md §13). maxAge is nil for the top band.
+    public struct SexAgeRow: Decodable, Equatable, Sendable {
+        public let label: String
+        public let minAge: Int
+        public let maxAge: Int?
+        public let women: SexAgeShare
+        public let men: SexAgeShare
+        public let all: SexAgeShare
+    }
+
     public struct Survey: Decodable, Equatable, Sendable {
         public let name: String
         public let publisher: String
@@ -45,6 +63,8 @@ public struct NurseMapModel: Decodable, Equatable, Sendable {
         public let bySetting: [Group]
         public let byWeeklyHours: [Group]
         public let bySex: [Group]
+        /// Optional so an older model file still decodes; "Nurses like you" is hidden without it.
+        public let bySexAge: [SexAgeRow]?
         public let coefficients: [String: Coefficient]
         public let auc: Double
         public let cvAuc: [Double]

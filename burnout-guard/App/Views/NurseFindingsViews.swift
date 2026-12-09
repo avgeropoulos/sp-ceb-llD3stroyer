@@ -101,13 +101,17 @@ private struct FindingBars: View {
 private struct FindingBarRow: View {
     let bar: NurseFinding.Bar
     let color: Color
+    /// Wide enough for "60 or older women" (gender-age) in two lines at most.
+    @ScaledMetric(relativeTo: .footnote) private var labelWidth: CGFloat = 104
 
     var body: some View {
         HStack(spacing: 8) {
             Text(bar.label)
                 .font(.footnote)
                 .foregroundStyle(Theme.text)
-                .frame(width: 96, alignment: .leading)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: labelWidth, alignment: .leading)
             GeometryReader { geo in
                 Capsule()
                     .fill(color.opacity(0.85))

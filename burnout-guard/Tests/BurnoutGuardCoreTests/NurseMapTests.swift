@@ -373,4 +373,41 @@ final class NurseMapTests: XCTestCase {
         XCTAssertTrue(e.factors.contains { $0.kind == .breaks })
         XCTAssertTrue(e.factors.contains { $0.kind == .staffing })
     }
+
+    // MARK: - Nurses like you (docs/NURSE-MAP.md §13)
+
+    func testLikeYouCases() throws {
+        let cases = try XCTUnwrap(golden()["likeYouCases"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(cases.count, 9)
+        for c in cases {
+            let sex = NurseSex(rawValue: c["sex"] as! String)!
+            let age = c["age"] as! Int
+            let name = "\(sex.rawValue) \(age)"
+            let e = c["expected"] as! [String: Any]
+            let r = try XCTUnwrap(NurseMap.nursesLikeYou(sex: sex, age: age), name)
+            XCTAssertEqual(r.band, e["band"] as? String, name)
+            XCTAssertEqual(r.share, num(e["share"]), accuracy: tol, "\(name) share")
+            XCTAssertEqual(r.lo, num(e["lo"]), accuracy: tol, "\(name) lo")
+            XCTAssertEqual(r.hi, num(e["hi"]), accuracy: tol, "\(name) hi")
+            if e["otherShare"] is NSNull || e["otherShare"] == nil {
+                XCTAssertNil(r.otherShare, name)
+            } else {
+                XCTAssertEqual(try XCTUnwrap(r.otherShare, name), num(e["otherShare"]), accuracy: tol, "\(name) other")
+            }
+            XCTAssertEqual(r.text, e["text"] as? String, name)
+            XCTAssertFalse(r.text.contains("\u{2014}"), name)
+        }
+    }
+
+    func testLikeYouIsHiddenWithoutTheTable() throws {
+        let url = root.appendingPathComponent("evidence/nurse-map/model.json")
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        var survey = try XCTUnwrap(json["survey"] as? [String: Any])
+        survey.removeValue(forKey: "bySexAge")
+        json["survey"] = survey
+        let model = try NurseMapModel.decode(JSONSerialization.data(withJSONObject: json))
+        XCTAssertNil(model.survey.bySexAge)
+        XCTAssertNil(NurseMap.nursesLikeYou(sex: .female, age: 40, model: model))
+        XCTAssertNotNil(NurseMapModel.bundled.survey.bySexAge)
+    }
 }

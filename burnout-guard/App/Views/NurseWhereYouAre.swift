@@ -22,6 +22,7 @@ struct WhereYouAreCard: View {
             WhereYouAreSummary(evaluation: evaluation, takeaway: takeaway)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(summary)
+            NursesLikeYouLine()
             QuickCheckNote()
         }
         .card()
@@ -41,6 +42,34 @@ private struct WhereYouAreSummary: View {
                 .font(.headline)
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// "Nurses like you" (docs/NURSE-MAP.md §13): the survey's share for the saved profile's sex
+/// and age band, with a small note that it is a group figure. Hidden without a profile or
+/// when the model has no sex-by-age table. Also on the free snapshot.
+struct NursesLikeYouLine: View {
+    @Environment(AppModel.self) private var model
+
+    private var likeYou: NursesLikeYou? {
+        guard let profile = model.nurseProfile else { return nil }
+        return NurseMap.nursesLikeYou(sex: profile.sex, age: profile.age)
+    }
+
+    var body: some View {
+        if let likeYou {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(likeYou.text)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(NursesLikeYou.note)
+                    .font(.caption)
+                    .foregroundStyle(Theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
         }
     }
 }

@@ -103,7 +103,8 @@ private struct BurnoutSnapshotScreen: View {
     }
 }
 
-/// The map, the level card (with the 988 line at level 4) and the percentile sentence.
+/// The map, the level card (with the 988 line at level 4), the percentile sentence and
+/// "Nurses like you" (docs/NURSE-MAP.md §13).
 private struct SnapshotResultSection: View {
     let evaluation: NurseMapEvaluation
 
@@ -115,11 +116,15 @@ private struct SnapshotResultSection: View {
             if evaluation.level == .heavy {
                 CrisisNotice()
             }
-            Text(NurseSnapshot.percentileSentence(evaluation.percentile))
-                .font(.headline)
-                .foregroundStyle(Theme.text)
-                .fixedSize(horizontal: false, vertical: true)
-                .card()
+            VStack(alignment: .leading, spacing: 12) {
+                Text(NurseSnapshot.percentileSentence(evaluation.percentile))
+                    .font(.headline)
+                    .foregroundStyle(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                NursesLikeYouLine()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
         }
     }
 }

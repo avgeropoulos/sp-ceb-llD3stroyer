@@ -32,4 +32,17 @@ final class NurseFindingsTests: XCTestCase {
         XCTAssertEqual(pandemic.figure, "\(Int((y2021.high * 100).rounded()))%")
         XCTAssertEqual(pandemic.compare?.last?.value ?? 0, y2021.high, accuracy: 1e-4)
     }
+
+    func testGenderAgeFindingMatchesTheSexAgeTable() throws {
+        let card = try XCTUnwrap(NurseFindings.bundled.hard.first { $0.id == "gender-age" })
+        let bars = try XCTUnwrap(card.compare)
+        XCTAssertEqual(bars.count, 4)
+        XCTAssertEqual(Set(bars).count, 4)
+        let rows = try XCTUnwrap(NurseMapModel.bundled.survey.bySexAge)
+        let young = try XCTUnwrap(rows.first), old = try XCTUnwrap(rows.last)
+        let expected = [young.women.high, young.men.high, old.women.high, old.men.high]
+        for (bar, value) in zip(bars, expected) {
+            XCTAssertEqual(bar.value, value, accuracy: 1e-4, bar.label)
+        }
+    }
 }
