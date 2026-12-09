@@ -253,6 +253,10 @@ func tick(dt: float, game) -> void:
 
 
 # ------------------------------------------------------------------ open worlds: walk any way
+const FAR_HIDE := 66.0
+var far_hidden := false
+
+
 func _tick_open(dt: float, game, lead: Actor) -> void:
 	var to := lead.position - position
 	var flat := Vector3(to.x, 0, to.z)
@@ -260,7 +264,13 @@ func _tick_open(dt: float, game, lead: Actor) -> void:
 	if grabbed:
 		return   # in someone's hands (grab.gd moves it)
 	if not is_boss and not ambush and dist > 40 and kind != "kingbombo":
+		if model and far_hidden != (dist > FAR_HIDE):
+			far_hidden = dist > FAR_HIDE   # a 3D toy is 20 parts: don't draw it when it's a dot in the mist
+			model.visible = not far_hidden
 		return   # far away: sleep (saves time on the tablet)
+	if far_hidden:
+		far_hidden = false
+		model.visible = true
 	state_t += dt
 	match kind:
 		"kingbombo":

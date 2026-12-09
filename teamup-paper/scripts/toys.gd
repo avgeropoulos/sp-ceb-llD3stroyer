@@ -191,9 +191,196 @@ static func build(kind: String) -> Node3D:
 	p["seed"] = randf() * 10.0   # so not everyone blinks at the same moment
 	root.set_meta("p", p)
 	root.set_meta("kind", kind)
+	bake_character(root)
 	for mi in _all_meshes(root):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return root
+
+
+# ------------------------------------------------------------------ gluing a toy into one piece
+## A toy that doesn't move its parts (a tree, a flower, a sign) is glued into ONE mesh: the
+## colours go into the corners (vertex colours) and the ink outline is a second surface. A
+## tree was 9 parts = 18 things to draw; glued it is 2. A level has hundreds of them, so
+## this is most of what the 3D TOYS look had to draw. Glued meshes are kept by `key` and
+## shared. Glowing or see-through parts are left as they are.
+static var bake_on := true
+static var _baked := {}
+## The glued toys' paint: the colour is in the corners, and so is how much it glows (UV.x),
+## so glowing parts (coins, clouds, lanterns) are glued in with the rest.
+const BAKE_SHADER := """
+shader_type spatial;
+render_mode diffuse_lambert_wrap;
+varying float glow;   // (the engine already turns the corner colours into light values: no sRGB step here)
+void vertex() {
+	glow = UV.x;
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.8;
+	SPECULAR = 0.25;
+	EMISSION = COLOR.rgb * glow;
+}
+"""
+static var _bake_mat: ShaderMaterial
+
+
+static func bake_mat() -> ShaderMaterial:
+	if _bake_mat == null:
+		var sh := Shader.new()
+		sh.code = BAKE_SHADER
+		_bake_mat = ShaderMaterial.new()
+		_bake_mat.shader = sh
+	return _bake_mat
+
+
+static func _can_glue(mi: MeshInstance3D) -> bool:
+	var m := mi.material_override as StandardMaterial3D
+	return m != null and mi.mesh != null and mi.visible and mi.mesh.get_surface_count() == 1 \
+		and (not m.emission_enabled or m.emission.is_equal_approx(m.albedo_color)) and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and m.albedo_texture == null \
+		and m.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED and m.cull_mode == BaseMaterial3D.CULL_BACK
+
+
+static func bake(r: Node3D, _key := "") -> void:
+	if not bake_on:
+		return
+	var parts := []
+	for mi in _all_meshes(r):
+		if _can_glue(mi):
+			parts.append(mi)
+	_glue(r, parts)
+
+
+## A character: its arms, legs and head still move, so only the parts that sit together on
+## one joint are glued (a head's hair, nose, ears and hat become one piece). Anything the
+## poses move by itself (everything in the "p" list, the blinking eyes) is left alone.
+static func bake_character(root: Node3D) -> void:
+	if not bake_on:
+		return
+	var keep := {}
+	_collect(root.get_meta("p", {}), keep)
+	var stack: Array = [root]
+	while not stack.is_empty():
+		var nd: Node = stack.pop_back()
+		var parts := []
+		for c in nd.get_children():
+			if c is MeshInstance3D and c.get_child_count() == 0 and not keep.has(c) and _can_glue(c):
+				parts.append(c)
+			else:
+				stack.append(c)
+		_glue(nd, parts)
+
+
+static func _collect(v, keep: Dictionary) -> void:
+	if v is Node:
+		keep[v] = true
+	elif v is Array:
+		for x in v:
+			_collect(x, keep)
+	elif v is Dictionary:
+		for k in v:
+			_collect(v[k], keep)
+
+
+## Glues `parts` (meshes somewhere under `r`) into one mesh that becomes a child of `r`.
+static func _glue(r: Node3D, parts: Array) -> void:
+	if parts.size() < 2:
+		return
+	# the same parts in the same places are the same glued mesh (shared)
+	var sig := []
+	var xs := []
+	var shadows := false
+	for mi in parts:
+		var x := Transform3D.IDENTITY
+		var nd: Node3D = mi
+		while nd != r:
+			x = nd.transform * x
+			nd = nd.get_parent()
+		xs.append(x)
+		var m: StandardMaterial3D = mi.material_override
+		sig.append([mi.mesh.get_instance_id(), x, m.get_instance_id()])
+		shadows = shadows or mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var key := hash(sig)
+	if not _baked.has(key):
+		var bv := PackedVector3Array()
+		var bn := PackedVector3Array()
+		var bc := PackedColorArray()
+		var bu := PackedVector2Array()
+		var bi := PackedInt32Array()
+		var ov := PackedVector3Array()
+		var on := PackedVector3Array()
+		var oi := PackedInt32Array()
+		for k in parts.size():
+			var mi: MeshInstance3D = parts[k]
+			var x: Transform3D = xs[k]
+			var arr: Array = mi.mesh.surface_get_arrays(0)
+			var v: PackedVector3Array = x * (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+			var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			var nb := x.basis.inverse().transposed()
+			for i in nrm.size():
+				nrm[i] = (nb * nrm[i]).normalized()
+			var idx := PackedInt32Array()
+			if arr[Mesh.ARRAY_INDEX] != null:
+				idx = arr[Mesh.ARRAY_INDEX]
+			else:
+				idx.resize(v.size())
+				for i in v.size():
+					idx[i] = i
+			if x.basis.determinant() < 0:   # mirrored: turn the triangles round
+				for i in range(0, idx.size() - 2, 3):
+					var sw := idx[i]
+					idx[i] = idx[i + 1]
+					idx[i + 1] = sw
+			var m: StandardMaterial3D = mi.material_override
+			var cols := PackedColorArray()
+			cols.resize(v.size())
+			cols.fill(Color(m.albedo_color, 1.0))
+			var uv := PackedVector2Array()
+			uv.resize(v.size())
+			uv.fill(Vector2(m.emission_energy_multiplier if m.emission_enabled else 0.0, 0))
+			var base := bv.size()
+			var n0 := bi.size()
+			bi.resize(n0 + idx.size())
+			for i in idx.size():
+				bi[n0 + i] = idx[i] + base
+			bv.append_array(v)
+			bn.append_array(nrm)
+			bc.append_array(cols)
+			bu.append_array(uv)
+			if m.next_pass != null:
+				base = ov.size()
+				n0 = oi.size()
+				oi.resize(n0 + idx.size())
+				for i in idx.size():
+					oi[n0 + i] = idx[i] + base
+				ov.append_array(v)
+				on.append_array(nrm)
+		var mesh := ArrayMesh.new()
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = bv
+		a[Mesh.ARRAY_NORMAL] = bn
+		a[Mesh.ARRAY_COLOR] = bc
+		a[Mesh.ARRAY_TEX_UV] = bu
+		a[Mesh.ARRAY_INDEX] = bi
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		mesh.surface_set_material(0, bake_mat())
+		if not ov.is_empty():
+			var b := []
+			b.resize(Mesh.ARRAY_MAX)
+			b[Mesh.ARRAY_VERTEX] = ov
+			b[Mesh.ARRAY_NORMAL] = on
+			b[Mesh.ARRAY_INDEX] = oi
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
+			mesh.surface_set_material(1, outline_mat())
+		_baked[key] = mesh
+	for mi in parts:
+		mi.get_parent().remove_child(mi)
+		mi.free()
+	var one := MeshInstance3D.new()
+	one.name = "Glued"
+	one.mesh = _baked[key]
+	one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	r.add_child(one)
 
 
 static func _all_meshes(n: Node) -> Array:
@@ -954,6 +1141,18 @@ static func prop(kind: String, size: float) -> Node3D:
 			for z in [-0.14, 0.14]:
 				part(r, sph(0.09), Vector3(0.36, 0.72, z), Color("8a5a35"), Vector3(0.6, 1.6, 0.5))
 			part(r, cyl(0.03, 0.03, 0.3, 6), Vector3(-0.42, 0.62, 0), Color("c48a4a"), Vector3.ONE, Vector3(0, 0, 0.8))
+	bake(r, "%s|%.2f" % [kind, size])
+	r.set_meta("kind", kind)
+	# little things aren't drawn from far away (they'd be a few dots in the mist)
+	var far := 0.0
+	if kind.begins_with("flower") or kind in ["bush", "snowpile", "desert_rock"]:
+		far = 55.0
+	elif kind in ["coin", "heart"]:
+		far = 75.0
+	if far > 0:
+		for mi in _all_meshes(r):
+			mi.visibility_range_end = far
+			mi.visibility_range_end_margin = 4.0
 	for mi in _all_meshes(r):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if kind.begins_with("tree") or kind.begins_with("pine") or kind.begins_with("cactus") or kind in ["flag", "sign", "snowman", "palm", "rocket"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return r

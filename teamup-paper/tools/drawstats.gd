@@ -23,6 +23,31 @@ func _process(_d: float) -> bool:
 			rs.get_rendering_info(rs.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), rs.get_rendering_info(rs.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
 			rs.get_rendering_info(rs.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), root.get_tree().get_node_count(),
 			rs.get_rendering_info(rs.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0, rs.get_rendering_info(rs.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0])
+		# who makes the draw calls: every visible mesh, grouped by its top node's script (or class) and name
+		var who := {}
+		var stack: Array = [root]
+		while not stack.is_empty():
+			var nd: Node = stack.pop_back()
+			if nd is Node3D and not nd.visible:
+				continue
+			for c in nd.get_children():
+				stack.append(c)
+			if nd is GeometryInstance3D:
+				var surf := 1
+				if nd is MeshInstance3D and nd.mesh:
+					surf = nd.mesh.get_surface_count()
+				var top: Node = nd
+				while top.get_parent() and top.get_parent() != g and top.get_parent() != g.level and top.get_parent() != root:
+					top = top.get_parent()
+				var key: String = (top.get_script().resource_path.get_file() if top.get_script() else top.get_class()) + "/" + nd.get_class()
+				if not top.get_script():
+					var nm := str(top.name).rstrip("0123456789@_")
+					key += " " + nm + (" <" + str(top.get_meta("kind", "")) + ">")
+				who[key] = who.get(key, 0) + surf
+		var wk := who.keys()
+		wk.sort_custom(func(x, y): return who[x] > who[y])
+		for k in wk.slice(0, 22):
+			print("  WHO %5d  %s" % [who[k], k])
 		var by := {}
 		var total := 0
 		var count := 0

@@ -875,3 +875,17 @@ Test: `tests/crash_check.gd`.
   FISH, KING WHISKERS...). GLOW FISH only bite at night. The more you catch, the luckier you get with rare ones.
 * Each fish pays coins (double the first time). The **FISH BOOK** shows every kind you've caught; catching them
   all pays the MASTER FISHER prize. Saved as `fish`. Test: `tests/fishing_check.gd`.
+
+### The big lag fix: glued toys (`Toys.bake`, `Toys.bake_character`)
+
+* In the 3D TOYS look every toy was built from loose parts, each drawn twice (paint, then the ink outline): a
+  tree was 18 things to draw, a bad guy about 40. A level drew about **2,460** things every frame.
+* Toys that don't move their parts (trees, flowers, signs, coins, clouds) are now glued into **one mesh**: the
+  colours (and the glow, in `UV.x`) live in the corners, the ink outline is a second surface. The same toy at
+  the same size shares its mesh (`_baked`).
+* Characters keep the parts their poses move (everything in their `"p"` list, their blinking eyes); the parts
+  that sit together on one joint are glued (564 pieces down to 165 across the cast).
+* Little things (flowers, bushes, coins, hearts) aren't drawn from far away (`visibility_range_end`), and a
+  sleeping far-away bad guy's toy is hidden past `Foe.FAR_HIDE`.
+* Result on MEADOW MINE: about 2,460 → 1,200 things drawn per frame, looking exactly the same.
+  `tools/drawstats.gd` prints the numbers and who draws what. Test: `tests/glue_check.gd`.

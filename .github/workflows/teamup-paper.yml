@@ -58,6 +58,8 @@ jobs:
           ! grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' import.log
           timeout 120s godot --headless --path teamup-paper --script res://tests/save_check.gd 2>&1 | tee test-save.log
           grep -q 'TEST PASSED' test-save.log
+          timeout 120s godot --headless --path teamup-paper --script res://tests/glue_check.gd 2>&1 | tee test-glue.log
+          grep -q 'TEST PASSED' test-glue.log
           timeout 120s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/crash_check.gd 2>&1 | tee test-crash.log
           grep -q 'TEST PASSED' test-crash.log
           for look in paper toy; do
