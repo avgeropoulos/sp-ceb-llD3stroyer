@@ -764,7 +764,7 @@ func dismount(h: Hero, run_away := false) -> void:
 
 
 func ride_speed() -> float:
-	return SURF_SPEED if surfing else (1.45 if riding else 1.0)
+	return SURF_SPEED if surfing else (1.45 * Workshop.dash_mult(game) if riding else 1.0)
 
 
 func ride_jump() -> float:

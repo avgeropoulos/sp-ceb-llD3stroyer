@@ -56,8 +56,10 @@ func add(p: Vector3) -> Dictionary:
 ## TIME STOP: every bad guy near you freezes (CLOCK KRAG too).
 func stop(c: Dictionary) -> void:
 	stops += 1
-	c.wait = REST
-	left = FREEZE
+	c.wait = REST * Workshop.clock_rest(game)
+	c["rest"] = c.wait
+	left = FREEZE + Workshop.clock_more(game)
+	var pay := 0
 	var l = game.leader()
 	game.sfx("item", -2)
 	game.fx.burst(c.pos + Vector3(0, 1.6, 0), Color("9fe8ff"), 30, 7, 6)
@@ -68,10 +70,14 @@ func stop(c: Dictionary) -> void:
 		if f.kind == "clockkrag":
 			f.clock_hit(game)
 		elif not f.is_boss and f.position.distance_to(l.position) < REACH:
-			f.stuck_t = FREEZE
+			f.stuck_t = left
 			f.time_stop = true
 			f.vel = Vector3.ZERO
 			frozen += 1
+			pay += Workshop.freeze_coins(game)
+	if pay > 0:   # TICK TOCK PURSE
+		game.coins += pay
+		game.fx.text(l.position + Vector3(0, 2.4, 0), "+%d" % pay, Color("ffd23a"), 54, 1.0)
 
 
 func step(dt: float) -> void:
@@ -90,7 +96,7 @@ func step(dt: float) -> void:
 			continue
 		if c.wait > 0:   # winding itself up again
 			c.wait -= dt
-			(c.hand as Node3D).rotation.z = -TAU * (1.0 - c.wait / REST)
+			(c.hand as Node3D).rotation.z = -TAU * (1.0 - c.wait / float(c.get("rest", REST)))
 			_tint(c, Color("8d93a3") if c.wait > 0 else Color("ffffff"))
 			if c.wait <= 0:
 				(c.hand as Node3D).rotation.z = 0

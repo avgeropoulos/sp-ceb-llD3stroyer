@@ -58,7 +58,8 @@ func light(c: Dictionary) -> void:
 	if c.state != "ready":
 		return
 	c.state = "lit"
-	c.t = FUSE
+	c.t = FUSE - Workshop.fuse_less(game)
+	c["fuse"] = c.t
 	c.count = 0
 	lit += 1
 	(c.spark as Node3D).visible = true
@@ -68,13 +69,15 @@ func light(c: Dictionary) -> void:
 func _boom(c: Dictionary) -> void:
 	booms += 1
 	c.state = "gone"
-	c.t = BACK
+	c.t = BACK * Workshop.back_mult(game)
 	(c.node as Node3D).visible = false
 	(c.spark as Node3D).visible = false
 	var at: Vector3 = c.pos
 	game.sfx("slam", -2)
 	game.fx.shake = maxf(game.fx.shake, 0.5)
-	game.fx.ring(at, BLAST)
+	var reach: float = BLAST + Workshop.cracker_more(game)
+	var pay := 0
+	game.fx.ring(at, reach)
 	game.fx.burst(at + Vector3(0, 0.6, 0), Color("ffd23a"), 30, 9, 4)
 	game.fx.burst(at + Vector3(0, 0.6, 0), Color("ff4f6d"), 20, 7, 6)
 	game.fx.text(at + Vector3(0, 2.4, 0), "BANG!", Color("ffd23a"), 90, 1.2)
@@ -88,15 +91,19 @@ func _boom(c: Dictionary) -> void:
 		if absf(f.position.y - at.y) > 5.0:
 			continue
 		if f.kind == "rocketkrag":
-			if d < BOSS_R + f.hw * 0.5:
+			if d < BOSS_R + Workshop.cracker_more(game) + f.hw * 0.5:
 				var b0: int = f.bangs
 				f.cracker_hit(game)
 				if f.bangs > b0:
 					boss_hits += 1
-		elif not f.is_boss and d < BLAST:
+		elif not f.is_boss and d < reach:
 			f.safe_t = 0
 			f.hurt(DMG, game)
 			blasted += 1
+			pay += Workshop.cracker_coins(game)
+	if pay > 0:   # PARTY BOX
+		game.coins += pay
+		game.fx.text(at + Vector3(0, 3.2, 0), "+%d" % pay, Color("ffd23a"), 54, 1.0)
 
 
 func step(dt: float) -> void:
@@ -109,11 +116,12 @@ func step(dt: float) -> void:
 		match c.state:
 			"lit":   # (a lit fuse burns down wherever you are)
 				c.t -= dt
-				var k: float = 1.0 - c.t / FUSE
+				var fuse: float = float(c.get("fuse", FUSE))
+				var k: float = 1.0 - c.t / fuse
 				n.rotation.z = sin(c.t * 40.0) * 0.06 * (0.4 + k)
 				n.scale = Vector3.ONE * (1.0 + 0.12 * k + 0.05 * sin(c.t * 22.0))
 				(c.spark as Node3D).scale = Vector3.ONE * (0.8 + 0.5 * absf(sin(c.t * 30.0)))
-				var num := ceili(c.t / (FUSE / 3.0))
+				var num := ceili(c.t / (fuse / 3.0))
 				if num != c.count and num >= 1:
 					c.count = num
 					game.fx.text(at + Vector3(0, 2.0, 0), str(num), Color("fff2a0"), 70, 0.6)

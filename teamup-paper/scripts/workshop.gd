@@ -108,6 +108,22 @@ const ITEMS := [
 		"levels": [{"iron": 12, "ruby": 3}, {"gold": 10, "ruby": 6, "emerald": 5}]},
 	{"id": "boptimer", "name": "LONG ROUND", "what": "BOP THE KRAGS: 5 s more", "color": "c9a25a",
 		"levels": [{"stone": 30, "emerald": 3}, {"gold": 8, "emerald": 6, "amethyst": 6}]},
+	{"id": "longfreeze", "name": "LONG FREEZE", "what": "STOP CLOCKS freeze 2 s longer", "color": "9fe8ff",
+		"levels": [{"iron": 14, "diamond": 3}, {"gold": 10, "diamond": 6, "amethyst": 5}]},
+	{"id": "quickwind", "name": "QUICK WIND", "what": "STOP CLOCKS are ready sooner", "color": "ffc21e",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "ruby": 5}]},
+	{"id": "bigbang", "name": "BIG BANG", "what": "FIRECRACKERS: bigger BANG", "color": "e8413b",
+		"levels": [{"stone": 30, "ruby": 3}, {"iron": 16, "ruby": 6, "amethyst": 5}]},
+	{"id": "shortfuse", "name": "SHORT FUSE", "what": "FIRECRACKERS go BANG sooner", "color": "6e4526",
+		"levels": [{"stone": 25, "iron": 10}, {"iron": 14, "gold": 8, "ruby": 4}]},
+	{"id": "partybox", "name": "PARTY BOX", "what": "+3 coins for a bad guy in a BANG", "color": "ffd23a",
+		"levels": [{"gold": 8, "ruby": 3}, {"gold": 12, "ruby": 6, "emerald": 5}]},
+	{"id": "tickpurse", "name": "TICK TOCK PURSE", "what": "+2 coins for every frozen bad guy", "color": "b48bff",
+		"levels": [{"gold": 8, "amethyst": 3}, {"gold": 12, "amethyst": 6, "diamond": 4}]},
+	{"id": "petbag", "name": "PET BACKPACK", "what": "Pets find 1 more each time", "color": "5fc45a",
+		"levels": [{"stone": 30, "emerald": 4}, {"gold": 10, "emerald": 6, "diamond": 5}]},
+	{"id": "saddle", "name": "DINO SADDLE", "what": "DASH THE DINO runs faster", "color": "c4925a",
+		"levels": [{"iron": 12, "emerald": 3}, {"iron": 16, "gold": 8, "emerald": 6}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -313,6 +329,46 @@ static func bop_coins(game) -> int:
 ## LONG ROUND: how much longer a round of BOP THE KRAGS is (seconds).
 static func bop_time(game) -> float:
 	return 5.0 * level(game, "boptimer")
+
+
+## LONG FREEZE: how much longer a STOP CLOCK freezes the bad guys (seconds).
+static func clock_more(game) -> float:
+	return 2.0 * level(game, "longfreeze")
+
+
+## QUICK WIND: STOP CLOCKS rest this much of their usual time.
+static func clock_rest(game) -> float:
+	return 1.0 - 0.25 * level(game, "quickwind")
+
+
+## BIG BANG: how much bigger a FIRECRACKER BOX's blast is (blocks).
+static func cracker_more(game) -> float:
+	return 1.0 * level(game, "bigbang")
+
+
+## SHORT FUSE: how much shorter a FIRECRACKER BOX's fuse is (seconds).
+static func fuse_less(game) -> float:
+	return 0.5 * level(game, "shortfuse")
+
+
+## PARTY BOX: coins for every bad guy a FIRECRACKER BOX blows away.
+static func cracker_coins(game) -> int:
+	return 3 * level(game, "partybox")
+
+
+## TICK TOCK PURSE: coins for every bad guy a STOP CLOCK freezes.
+static func freeze_coins(game) -> int:
+	return 2 * level(game, "tickpurse")
+
+
+## PET BACKPACK: how many more coins (or ores, or gems) a pet finds each time.
+static func pet_more(game) -> int:
+	return level(game, "petbag")
+
+
+## DINO SADDLE: DASH THE DINO runs this much faster.
+static func dash_mult(game) -> float:
+	return 1.0 + 0.1 * level(game, "saddle")
 
 
 ## PET SNACKS: pets wait this much of their usual time between finds.

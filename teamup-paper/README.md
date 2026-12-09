@@ -1200,6 +1200,17 @@ PICK YOUR PARTNER now has 2 rows of 9 (`Hud.PARTNER_COLS`).
 * PICK YOUR PARTNER is 2 rows of 10 now (`Hud.PARTNER_COLS`). Pictures: `tools/render_mons.gd -- cactus kicker`,
   then `tools/sticker_mons.py`.
 
+## 8 more workshop pieces (48 in all: 6 full pages)
+
+* **LONG FREEZE** (2 levels): STOP CLOCKS freeze 2 s longer a level (`Workshop.clock_more`). **QUICK WIND** (2):
+  they wind up 25% faster a level (`clock_rest`). **TICK TOCK PURSE** (2): 2 coins for every bad guy a clock
+  freezes (`freeze_coins`).
+* **BIG BANG** (2): a FIRECRACKER BOX's blast is 1 block bigger a level (`cracker_more`). **SHORT FUSE** (2): its
+  fuse is 0.5 s shorter a level (`fuse_less`). **PARTY BOX** (2): 3 coins for every bad guy in the BANG
+  (`cracker_coins`). QUICK DELIVERY also brings new boxes sooner.
+* **PET BACKPACK** (2): every pet finds 1 more each time (`pet_more`). **DINO SADDLE** (2): DASH THE DINO runs 10%
+  faster a level (`dash_mult`).
+
 ## 8 more workshop pieces (40 in all: 5 full pages)
 
 * **SUPER MAGNET** (2 levels): GIANT MAGNETS pull from 2 blocks farther a level (`Workshop.magnet_pull`).

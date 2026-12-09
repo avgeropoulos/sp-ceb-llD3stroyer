@@ -231,15 +231,15 @@ func step(dt: float) -> void:
 			dig_t = float(info.every) * Workshop.pet_wait(game)
 			if info.has("gem"):
 				var gem: String = GEMS[rng.randi_range(0, GEMS.size() - 1)]
-				game.ores[gem] = int(game.ores.get(gem, 0)) + 1
+				game.ores[gem] = int(game.ores.get(gem, 0)) + 1 + Workshop.pet_more(game)
 				gems_found += 1
 			elif info.has("ore"):
 				var ore: String = ORES[rng.randi_range(0, ORES.size() - 1)]
-				game.ores[ore] = int(game.ores.get(ore, 0)) + 2
+				game.ores[ore] = int(game.ores.get(ore, 0)) + 2 + Workshop.pet_more(game)
 				ores_found += 1
 			else:
-				coins_dug += int(info.coins)
-				game.coins += int(info.coins)
+				coins_dug += int(info.coins) + Workshop.pet_more(game)
+				game.coins += int(info.coins) + Workshop.pet_more(game)
 			game.fx.burst(pos + Vector3(0, 0.2 + fly, 0), Color("96663f") if fly == 0.0 else Color(info.color), 10, 3, 4)
 			game.fx.text(pos + Vector3(0, 1.6 + fly, 0), info.found, Color("ffd23a"), 44, 1.2)
 			game.sfx("coin", -4)

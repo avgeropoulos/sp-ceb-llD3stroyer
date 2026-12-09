@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 5 and Workshop.page(g) == 0, "five pages of gear")
+				check(Workshop.pages() == 6 and Workshop.page(g) == 0, "six pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 40, "40 pieces of gear")
+				check(Workshop.ITEMS.size() == 48, "48 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -160,6 +160,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 3, "then the fourth (KICKING BOOTS)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 4, "then the fifth (SUPER MAGNET)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 5, "then the sixth (LONG FREEZE)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -313,6 +315,55 @@ func _process(_dt: float) -> bool:
 				bp.step(1.0 / 60)
 				check(bp.t < 0, "... and over 10 s later")
 				Lb.position = keep
+			# the sixth page: STOP CLOCKS, FIRECRACKERS, pets and DASH
+			g.gear = {"longfreeze": 2, "quickwind": 2, "tickpurse": 1}
+			var sc := StopClocks.new()
+			g.level.add_child(sc)
+			sc.setup(g, g.level)
+			var Lc = g.leader()
+			var c1: Dictionary = sc.add(Lc.position + Vector3(30, 0, 0))
+			var fz := Foe.new()
+			g.level.add_child(fz)
+			fz.init(g.level, "grumbler", Lc.position + Vector3(3, 0, 0))
+			fz.position = Lc.position + Vector3(3, 0, 0)
+			fz.set_meta("spawn", -1)
+			g.foes.append(fz)
+			g.coins = 0
+			sc.stop(c1)
+			check(absf(fz.stuck_t - (StopClocks.FREEZE + 4.0)) < 0.01, "LONG FREEZE: frozen 4 s longer (%.1f)" % fz.stuck_t)
+			check(absf(c1.wait - StopClocks.REST * 0.5) < 0.01, "QUICK WIND: the clock is ready in half the time (%.1f)" % c1.wait)
+			check(g.coins == 2 * sc.frozen and sc.frozen >= 1, "TICK TOCK PURSE: 2 coins for every frozen bad guy (%d for %d)" % [g.coins, sc.frozen])
+			sc.queue_free()
+			g.gear = {"bigbang": 2, "shortfuse": 2, "partybox": 1}
+			var ck := Crackers.new()
+			g.level.add_child(ck)
+			ck.setup(g, g.level)
+			var b1: Dictionary = ck.add(Lc.position + Vector3(0, 0, 30))
+			fz.stuck_t = 0
+			fz.time_stop = false
+			fz.position = b1.pos + Vector3(Crackers.BLAST + 1.5, 0, 0)
+			var fhp: int = fz.hp
+			g.coins = 0
+			ck.light(b1)
+			check(absf(b1.t - (Crackers.FUSE - 1.0)) < 0.01, "SHORT FUSE: 1 s shorter (%.1f)" % b1.t)
+			for i in int((Crackers.FUSE - 1.0) * 60) + 3:
+				ck.step(1.0 / 60)
+			check(ck.booms == 1 and ck.blasted == 1 and (fz.hp < fhp or fz.dying >= 0), "BIG BANG: the blast reaches 2 blocks farther")
+			check(g.coins >= 3, "PARTY BOX: 3 coins for a bad guy in the BANG (%d)" % g.coins)
+			ck.queue_free()
+			g.gear = {"petbag": 2, "saddle": 2}
+			g.cleared_w["dino"] = 1
+			var pp := HomePet.new()
+			g.level.add_child(pp)
+			pp.setup(g, g.level)
+			g.coins = 0
+			pp.dig_t = 0.01
+			Lc.position = pp.pos + Vector3(2.0, 0, 0)
+			for i in 5:
+				pp.step(1.0 / 60)
+			check(g.coins == 3, "PET BACKPACK: PIP digs up 3 coins, not 1 (%d)" % g.coins)
+			pp.queue_free()
+			check(absf(Workshop.dash_mult(g) - 1.2) < 0.001, "DINO SADDLE: DASH runs faster")
 			g.gear = {"boombank": 2}
 			g.coins = 0
 			Workshop.pay_boom(g, g.leader().position, 2)
