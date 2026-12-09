@@ -284,6 +284,29 @@ async function boot() {
     ctx.player.reset({ mode });
   }
 
+  function titleScene() {
+    try {
+      const m = ctx.world.setScene({ base: 'sea', sets: ['ship'], time: 'dusk' }) || {};
+      const ship = ctx.world.set && ctx.world.set('ship');
+      if (ship) {
+        if (ship.setSail) ship.setSail(1);
+        if (ship.setRowing) ship.setRowing(1);
+      }
+      // Only the benches ahead of the camera (it stands at z 1.5, looking toward the bow).
+      const spots = Array.isArray(m.rowers) ? m.rowers.filter((r) => r[2] < 0.8) : [];
+      for (const s of spots) {
+        const a = ctx.ai.spawnNpc('spartan', s[0], s[2], { team: 'greek', facing: Math.PI, scripted: true, variant: 'rower', seed: Math.round(s[2] * 10 + s[0] * 3) + 40 });
+        if (a) {
+          a.pos.y = Number.isFinite(s[1]) ? s[1] : 0;
+          ctx.ai.playClip(a, 'row', { loop: true });
+        }
+      }
+    } catch (err) {
+      hook.errors.push(`title scene: ${err && (err.stack || err)}`);
+      ctx.world.setTimeOfDay('afternoon');
+    }
+  }
+
   ctx.setMode = (mode, opts = {}) => {
     const prev = ctx.mode;
     if (mode === 'paused') {
@@ -310,8 +333,8 @@ async function boot() {
       ctx.voyage.show({ to: opts.to ?? 1 });
     } else if (mode === 'title') {
       resetAll('title');
-      ctx.world.setTimeOfDay('afternoon');
-      ctx.world.setArmyDensity(1);
+      // The title: on the deck of the black ship at evening, the crew at the oars, the wine-dark sea.
+      titleScene();
       ctx.audio.setAmbience('calm');
       ctx.audio.setMusic('title');
     }

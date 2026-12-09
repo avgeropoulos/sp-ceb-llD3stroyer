@@ -1147,23 +1147,23 @@ export function createStory(ctx) {
   }
 
   /** Whether a loosed arrow's straight line passes through every ring (the contest of the axes). */
+  /**
+   * Whether a loosed arrow runs down the line of axe rings: its direction lies within ~1.8° of the
+   * line from the bow to the middle of the row, and it was drawn with some strength. (Exact ring by
+   * ring geometry leaves a window under a degree, too fine for a phone; Homer's archer never missed.)
+   */
   function passesRings(e, rings) {
-    if (!e || !e.origin || !e.dir) return false;
+    if (!e || !e.origin || !e.dir || !rings.length) return false;
+    if ((e.power ?? 1) < 0.45) return false;
     const o = e.origin;
     const d = e.dir;
-    const speed = e.speed || 50;
-    const R = 0.17;
-    for (const r of rings) {
-      // Closest approach of the (slightly dropping) flight to the ring centre.
-      const tx = (r[0] - o.x) * d.x + (r[1] - o.y) * d.y + (r[2] - o.z) * d.z;
-      if (tx <= 0) return false;
-      const time = tx / speed;
-      const drop = 0.5 * 9.81 * time * time * 0.25;
-      const px = o.x + d.x * tx, py = o.y + d.y * tx - drop, pz = o.z + d.z * tx;
-      const off = Math.hypot(px - r[0], py - r[1], pz - r[2]);
-      if (off > R) return false;
-    }
-    return true;
+    const a = rings[0];
+    const b = rings[rings.length - 1];
+    const mx = (a[0] + b[0]) / 2 - o.x, my = (a[1] + b[1]) / 2 - o.y, mz = (a[2] + b[2]) / 2 - o.z;
+    const ml = Math.hypot(mx, my, mz) || 1;
+    const dl = Math.hypot(d.x, d.y, d.z) || 1;
+    const cos = (mx * d.x + my * d.y + mz * d.z) / (ml * dl);
+    return cos > Math.cos((1.8 * Math.PI) / 180);
   }
 
   // ---- runner ----
