@@ -1,8 +1,6 @@
 package com.burnoutguard.app.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -80,7 +78,18 @@ fun SnapshotScreen(
 ) {
     val latest = record.latest
     val projection = record.planProjection(SNAPSHOT_PLAN, model)
-    AppScreen(title = stringResource(R.string.snapshot_title)) {
+    // docs/SHIFTBLOOM-FIRST-WEEK.md D.15: "Start my 12-week plan" stays visible, pinned to the bottom.
+    AppScreen(
+        title = stringResource(R.string.snapshot_title),
+        bottomBar = if (latest == null || projection == null) {
+            null
+        } else {
+            {
+                PrimaryButton(stringResource(R.string.snapshot_start_plan), onStartPlan)
+                LinkButton(stringResource(R.string.snapshot_not_now), onNotNow, Modifier.align(Alignment.CenterHorizontally))
+            }
+        },
+    ) {
         if (latest == null || projection == null) {
             PrimaryButton(stringResource(R.string.snapshot_start_plan), onStartPlan)
             LinkButton(stringResource(R.string.snapshot_not_now), onNotNow, Modifier.align(Alignment.CenterHorizontally))
@@ -130,11 +139,7 @@ fun SnapshotScreen(
             SectionTitle(stringResource(R.string.snapshot_helps_title))
             WhatHelpsTopRows(record, 3, model)
         }
-        // 6. On to the plan, or not now.
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            PrimaryButton(stringResource(R.string.snapshot_start_plan), onStartPlan)
-            LinkButton(stringResource(R.string.snapshot_not_now), onNotNow, Modifier.align(Alignment.CenterHorizontally))
-        }
+        // 6. On to the plan, or not now: pinned under the page.
         WellnessDisclaimer()
     }
 }

@@ -274,7 +274,7 @@ class ShiftbloomGrowthTest {
         BitmapFactory.decodeFile(file.path, options)
         assertEquals(1080, options.outWidth)
         assertEquals(1350, options.outHeight)
-        assertEquals("Leafy. Level 4. 8 day streak. 320 care points. 6 milestones", leafy.summary)
+        assertEquals("Leafy. Stage 4. 8 day streak. 320 care points. 6 milestones", leafy.summary)
 
         // "Share my progress" opens the share sheet with it. (One test: FileProvider keeps its
         // paths for the whole run, and each Robolectric test has its own cache folder.)

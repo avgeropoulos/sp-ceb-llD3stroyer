@@ -276,21 +276,21 @@ class QuickCheckTest {
     // -----------------------------------------------------------------------------------------
 
     @Test
-    fun theWelcomeRunsOnceBeforeTheOnboarding() {
+    fun theWelcomeIsTheWholeOnboarding() {
+        var finishes = 0
         val restoration = StateRestorationTester(compose)
-        restoration.setContent { BurnoutGuardTheme(darkTheme = false) { OnboardingScreen { _, _, _, _ -> } } }
+        restoration.setContent { BurnoutGuardTheme(darkTheme = false) { OnboardingScreen { _, _, _, _ -> finishes++ } } }
         compose.onNode(hasText("Welcome to Shiftbloom") and isHeading()).assertIsDisplayed()
         compose.onNodeWithText("Burnout care for nurses, built around every shift.").assertIsDisplayed()
         compose.onNodeWithText("Your plant grows every time you look after yourself.").assertIsDisplayed()
-        compose.onNodeWithText("Let's start").performClick()
-        // The story follows, and the old static welcome page is gone (no second "Welcome").
-        compose.onNodeWithText(FounderProfile.story.first().title).assertIsDisplayed()
-        compose.onNodeWithText("Welcome to Shiftbloom").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Page 1 of 4").assertExists()
-        // Coming back to the screen (rotation, process death) doesn't show it again.
+        // Coming back to the screen (rotation, process death) keeps it.
         restoration.emulateSavedInstanceStateRestore()
-        compose.onNodeWithText("Let's start").assertDoesNotExist()
-        compose.onNodeWithText(FounderProfile.story.first().title).assertIsDisplayed()
+        compose.onNodeWithText("Let's start").assertIsDisplayed()
+        // "Let's start" finishes onboarding (docs/SHIFTBLOOM-FIRST-WEEK.md A.3): no story or privacy pages.
+        compose.onNodeWithText("Let's start").performClick()
+        assertEquals(1, finishes)
+        compose.onNodeWithText(FounderProfile.story.first().title).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Page 1 of 4").assertDoesNotExist()
     }
 
     @Test

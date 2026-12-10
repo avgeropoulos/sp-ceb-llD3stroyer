@@ -268,6 +268,8 @@ fun AppScreen(
     title: String?,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    /** Pinned under the scrolling content, above the navigation bar (Shiftbloom's snapshot button). */
+    bottomBar: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -279,7 +281,7 @@ fun AppScreen(
         if (onBack != null) BackRow(onBack)
         Column(
             Modifier
-                .fillMaxSize()
+                .then(if (bottomBar != null) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxSize())
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(top = if (onBack == null) 16.dp else 0.dp, bottom = 24.dp),
@@ -287,7 +289,19 @@ fun AppScreen(
         ) {
             if (title != null) ScreenTitle(title)
             content()
-            Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            if (bottomBar == null) Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+        }
+        if (bottomBar != null) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Burnout.colors.background)
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 8.dp, bottom = 12.dp)
+                    .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                content = bottomBar,
+            )
         }
     }
 }

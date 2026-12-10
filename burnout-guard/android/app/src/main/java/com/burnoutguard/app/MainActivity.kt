@@ -50,6 +50,8 @@ class MainActivity : ComponentActivity() {
         appUpdates.attach(updateLauncher)
         try {
             ContentUpdateWorker.schedule(this)
+            // Shiftbloom: the daily reminder resync (nothing in Burnout Guard).
+            com.burnoutguard.app.reminders.ReminderResyncWorker.schedule(this)
             if (container.testBuildUpdater.enabled) TestBuildCheckWorker.schedule(this)
         } catch (_: IllegalStateException) {
             // WorkManager isn't available (only in some test setups).

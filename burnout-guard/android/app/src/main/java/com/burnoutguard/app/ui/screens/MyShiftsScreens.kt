@@ -137,6 +137,10 @@ fun MyShiftsCard(
     onImport: (() -> Unit)? = null,
     /** "Add to your calendar" (docs/NURSE-CALENDAR.md part 2), shown while the strip has a shift; null hides the row. */
     onExport: (() -> Unit)? = null,
+    /** "Thinking of picking up a shift?" (docs/SHIFTBLOOM-FIRST-WEEK.md E.19): Should I pick up this shift? for any day; null hides it. */
+    onPickUpAny: (() -> Unit)? = null,
+    /** E.19: the one-time Next shift widget tip, shown after the first shift saved; null hides it. */
+    onDismissWidgetTip: (() -> Unit)? = null,
 ) {
     val today = DayKey(now.toLocalDate())
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -154,10 +158,12 @@ fun MyShiftsCard(
         onExport?.let {
             CalendarRow(R.drawable.ic_open_in_new, stringResource(R.string.cal_export_row), null, it, enabled = com.burnoutguard.core.ShiftCalendarFile.shifts(roster, today).isNotEmpty())
         }
+        onDismissWidgetTip?.let { WidgetTip(it) }
         nextScheduledShift(roster, commute, now)?.let { next ->
             NextShiftLine(next.rosterShift(today), next.plan, now) { onLoadShift(next.rosterShift(today)) }
         }
         alerts.forEach { AlertRow(it, onOpenSource) }
+        onPickUpAny?.let { CalendarRow(R.drawable.ic_clock, stringResource(R.string.shifts_pick_up_row), null, it) }
         CardDivider()
         RemindersSwitch(roster.remindBeforeEachShift, onSetReminders)
     }
@@ -266,6 +272,31 @@ private fun DayTile(date: DayKey, shift: RosterShift?, isToday: Boolean, width: 
             Spacer(Modifier.size(18.dp))
             Text(stringResource(R.string.shifts_off), style = MaterialTheme.typography.labelSmall, color = colors.secondaryText, maxLines = 1, softWrap = false)
         }
+    }
+}
+
+/** The one-time tip after the first shift is saved (E.19), with "OK" to put it away. */
+@Composable
+private fun WidgetTip(onDismiss: () -> Unit) {
+    val sleep = Burnout.section(NurseSection.SLEEP)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(sleep.tint)
+            .padding(start = 12.dp, end = 4.dp, top = 10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Top, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+            DecorativeIcon(R.drawable.ic_sparkle, Modifier.padding(top = 2.dp).size(20.dp), tint = sleep.ink)
+            Spacer(Modifier.width(10.dp))
+            Text(
+                stringResource(R.string.shifts_widget_tip),
+                Modifier.weight(1f).padding(end = 8.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Burnout.colors.text,
+            )
+        }
+        com.burnoutguard.app.ui.components.LinkButton(stringResource(R.string.ok), onDismiss, Modifier.align(Alignment.End), color = sleep.ink)
     }
 }
 

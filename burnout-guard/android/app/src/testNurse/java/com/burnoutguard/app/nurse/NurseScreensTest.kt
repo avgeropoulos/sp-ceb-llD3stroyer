@@ -138,13 +138,17 @@ class NurseScreensTest {
 
     @Test
     fun onboardingWelcomesNurses() {
-        compose.setContent { BurnoutGuardTheme(darkTheme = false) { OnboardingScreen { _, _, _, _ -> } } }
-        // The sprouting welcome comes first (docs/SHIFTBLOOM-POLISH.md §1), then the story.
+        var finished: List<Any>? = null
+        compose.setContent { BurnoutGuardTheme(darkTheme = false) { OnboardingScreen { w, a, h, m -> finished = listOf(w, a, h, m) } } }
+        // Only the sprouting welcome (docs/SHIFTBLOOM-POLISH.md §1, docs/SHIFTBLOOM-FIRST-WEEK.md A.3):
+        // no founder story, no privacy page and no reminder page; the snapshot intro follows.
         assertShown("Welcome to Shiftbloom")
         assertShown("Burnout care for nurses, built around every shift.")
         assertShown("Your plant grows every time you look after yourself.")
         compose.onNodeWithText("Let's start").performClick()
-        assertShown(com.burnoutguard.core.FounderProfile.story.first().title)
+        // Finished with no reminder: it is offered on Today after the first check-in (A.4).
+        assertEquals(listOf(false, false, 7, 30), finished)
+        compose.onNodeWithText(com.burnoutguard.core.FounderProfile.story.first().title).assertDoesNotExist()
     }
 
     private val breakNudge = Nudge(

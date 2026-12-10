@@ -10,6 +10,8 @@
     <string name="paywall_title">Subscribe to Shiftbloom</string>
     <string name="settings_notifications_off">Notifications are turned off for Shiftbloom. You can allow them in your phone\'s settings.</string>
     <string name="settings_team">Bring Shiftbloom to your team</string>
+    <!-- docs/SHIFTBLOOM-FIRST-WEEK.md A.3: the founder story lives in Settings > About. -->
+    <string name="settings_our_story">Why Shiftbloom exists</string>
     <string name="settings_team_subject">Shiftbloom for our team</string>
     <string name="update_available">A new version of Shiftbloom is available.</string>
     <string name="test_update_permission">Allow Shiftbloom to install updates (the switch that just opened), then come back and tap Update.</string>
@@ -27,7 +29,14 @@
     </plurals>
     <string name="checkin_energy_title">How is your energy right now?</string>
     <string name="trends_empty_body">Your trends appear here after your first few check-ins.</string>
-    <string name="trends_strain_explained">Strain is a 0 to 100 summary of your own answers (higher means a tougher day). It is a wellness summary, not a medical measure.</string>
+    <!-- docs/SHIFTBLOOM-FIRST-WEEK.md C.8: the check-in's 0 to 100 score is the "day score". -->
+    <string name="trends_strain">Day score</string>
+    <string name="trends_strain_explained">Day score is a 0 to 100 summary of your own check-ins (higher means a tougher day). It is a wellness summary, not a medical measure.</string>
+    <string name="week_review_strain">Average day score: %1$d</string>
+    <string name="week_review_strain_previous">Average day score: %1$d (the week before: %2$d)</string>
+    <string name="outlook_building">Your day score may be building</string>
+    <string name="how_1">What goes in: only your own day scores, the 0 to 100 summary of your check-in answers.</string>
+    <string name="whatif_average_now">Your average day score over your last 30 days of check-ins: %1$d.</string>
     <string name="pattern_rising">Check-ins have been getting tougher across the week.</string>
     <string name="pattern_improving">Check-ins have been getting lighter this week.</string>
     <string name="week_review_focus_check_in">Check in on a few days so next week has something to show.</string>

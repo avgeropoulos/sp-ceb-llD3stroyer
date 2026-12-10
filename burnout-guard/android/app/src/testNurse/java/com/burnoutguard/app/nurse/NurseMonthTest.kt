@@ -104,8 +104,8 @@ class NurseMonthTest {
             }
         }
         assertEquals(
-            "Your month, December. Here's your month so far. Check-ins: 5 of 5 days. Average strain: ${MonthRecap.strainValue(checkIns.first().strain, null)}. " +
-                "Shifts: 1 (1 night, 0 of 12 hours or more). Meal breaks: 1 of 1 shift. Three good things: 1 noted. Recovery sessions: 1.",
+            "Your month, December. Here's your month so far. Check-ins: 5 of 5 days. Average day score: ${MonthRecap.strainValue(checkIns.first().strain, null)}. " +
+                "Shifts: 1 shift: 1 night, 0 of them 12 hours or longer. Meal breaks: 1 of 1 shift. Three good things: 1 noted. Recovery sessions: 1.",
             recap.accessibilitySummary,
         )
         val card = compose.onNodeWithContentDescription(recap.accessibilitySummary)

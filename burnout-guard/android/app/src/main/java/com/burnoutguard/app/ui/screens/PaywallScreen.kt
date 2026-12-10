@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -267,6 +268,8 @@ private fun PersonalHeader(record: NurseMapRecord, projection: NurseMapProjectio
     val date = today.adding(PLAN_DAYS).shortDate()
     val s0 = NurseMap.rounded(projection.startScore)
     val plan12 = NurseMap.rounded(projection.plan.endScore)
+    // The plan projected (the saved one, else the snapshot's): its days when it has no work changes.
+    val practiceDays = (record.plan ?: SNAPSHOT_PLAN).takeIf { it.workChanges.isEmpty() }?.daysPerWeek
     BgCard(spacing = 10) {
         ProjectionChart(
             projection,
@@ -279,6 +282,9 @@ private fun PersonalHeader(record: NurseMapRecord, projection: NurseMapProjectio
         Text(
             if (end == start && plan12 >= s0) {
                 stringResource(R.string.paywall_plan_summary_no_change, start.number)
+            } else if (end == start && practiceDays != null) {
+                // docs/SHIFTBLOOM-FIRST-WEEK.md D.14: the sentence names the practice days it assumes.
+                pluralStringResource(R.plurals.paywall_plan_summary_practice, practiceDays, start.number, plan12, date, s0, practiceDays)
             } else if (end == start) {
                 stringResource(R.string.paywall_plan_summary_same, start.number, plan12, date, s0)
             } else {

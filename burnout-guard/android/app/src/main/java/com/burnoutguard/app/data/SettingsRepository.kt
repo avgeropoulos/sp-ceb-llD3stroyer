@@ -26,6 +26,13 @@ data class AppSettings(
     val weeklyRecapEnabled: Boolean = false,
     /** Shiftbloom: "Skip for now" was chosen on the snapshot intro (docs/NURSE-HOOK.md), so it is not offered again. */
     val snapshotSkipped: Boolean = false,
+    /**
+     * Shiftbloom (docs/SHIFTBLOOM-FIRST-WEEK.md A.4): onboarding finished without a reminder, so
+     * Today offers "Same time tomorrow?" once after the first check-in. Either answer clears it.
+     */
+    val reminderCardPending: Boolean = false,
+    /** Shiftbloom (E.19): the Next shift widget tip was shown, after the first shift saved to My shifts. */
+    val widgetTipShown: Boolean = false,
 )
 
 class SettingsRepository(
@@ -42,6 +49,8 @@ class SettingsRepository(
         val reminderMinute = intPreferencesKey("reminderMinute")
         val weeklyRecap = booleanPreferencesKey("weeklyRecapEnabled")
         val snapshotSkipped = booleanPreferencesKey("snapshotSkipped")
+        val reminderCardPending = booleanPreferencesKey("reminderCardPending")
+        val widgetTipShown = booleanPreferencesKey("widgetTipShown")
     }
 
     val settings: Flow<AppSettings> = store.data
@@ -56,6 +65,8 @@ class SettingsRepository(
                 reminderMinute = p[Keys.reminderMinute] ?: 30,
                 weeklyRecapEnabled = p[Keys.weeklyRecap] ?: false,
                 snapshotSkipped = p[Keys.snapshotSkipped] ?: false,
+                reminderCardPending = p[Keys.reminderCardPending] ?: false,
+                widgetTipShown = p[Keys.widgetTipShown] ?: false,
             )
         }
 
@@ -67,6 +78,8 @@ class SettingsRepository(
     suspend fun setReminderEnabled(value: Boolean) = store.edit { it[Keys.reminderEnabled] = value }
     suspend fun setWeeklyRecapEnabled(value: Boolean) = store.edit { it[Keys.weeklyRecap] = value }
     suspend fun setSnapshotSkipped(value: Boolean) = store.edit { it[Keys.snapshotSkipped] = value }
+    suspend fun setReminderCardPending(value: Boolean) = store.edit { it[Keys.reminderCardPending] = value }
+    suspend fun setWidgetTipShown(value: Boolean) = store.edit { it[Keys.widgetTipShown] = value }
 
     suspend fun setReminderTime(hour: Int, minute: Int) = store.edit {
         it[Keys.reminderHour] = hour.coerceIn(0, 23)

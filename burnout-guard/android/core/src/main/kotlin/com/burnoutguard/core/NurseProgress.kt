@@ -87,6 +87,13 @@ data class CareReward(
     val levelFrom: Int?,
     val level: Int,
     val levelName: String,
+    /**
+     * A quiet day (the date has a hard-shift entry, docs/SHIFTBLOOM-FIRST-WEEK.md A.1): the
+     * event still counts, but nothing shows (no toast, no goal moment, no level-up sheet).
+     */
+    val quiet: Boolean = false,
+    /** On a quiet day, the level before when the level rose: the level-up waits for a later date. */
+    val heldLevelFrom: Int? = null,
 )
 
 object NurseProgress {
@@ -185,21 +192,49 @@ object NurseProgress {
      * is already reached), whether it opens the goal moment (today's points reach the goal and the
      * moment was not shown on this day yet) and the level before when the level rose above
      * [levelSeen] (the highest level already celebrated). Null when it added nothing.
+     *
+     * [quiet]: the day has a hard-shift entry. The points still count, but there is no goal
+     * moment and no level-up ([CareReward.quiet] hides the toast too); a level that rose is kept
+     * in [CareReward.heldLevelFrom] for [pendingLevelUp] on a later date.
      */
-    fun reward(before: List<CareEvent>, event: CareEvent, today: DayKey, goal: Int, goalMomentDay: DayKey?, levelSeen: Int): CareReward? {
+    fun reward(
+        before: List<CareEvent>,
+        event: CareEvent,
+        today: DayKey,
+        goal: Int,
+        goalMomentDay: DayKey?,
+        levelSeen: Int,
+        quiet: Boolean = false,
+    ): CareReward? {
         val after = before + event
         val was = progress(before, today, goal)
         val now = progress(after, today, goal)
         val points = now.total - was.total
         if (points <= 0) return null
+        val rose = if (now.level > was.level && now.level > levelSeen) was.level else null
+        if (quiet) {
+            return CareReward(
+                points = points, goalMoment = false, today = now.today, goal = goal, streak = now.streak,
+                shieldEarned = false, levelFrom = null, level = now.level, levelName = now.levelName,
+                quiet = true, heldLevelFrom = rose,
+            )
+        }
         val goalMoment = now.goalMet && event.date == today && goalMomentDay != today
         return CareReward(
             points = points, goalMoment = goalMoment, today = now.today, goal = goal, streak = now.streak,
             shieldEarned = goalMoment && shieldEarnedToday(after, today, goal),
-            levelFrom = if (now.level > was.level && now.level > levelSeen) was.level else null,
+            levelFrom = rose,
             level = now.level, levelName = now.levelName,
         )
     }
+
+    /**
+     * A level-up held back on a quiet day, to show when the app opens: the level celebrated last
+     * ([levelSeen]) when [progress] is above it, unless [quietToday] (today has a hard-shift entry
+     * too). Quiet rewards leave [levelSeen] where it was, so the rise waits for a later date.
+     */
+    fun pendingLevelUp(progress: CareProgress, levelSeen: Int, quietToday: Boolean): Int? =
+        if (!quietToday && progress.level > levelSeen) levelSeen.coerceAtLeast(1) else null
 
     /** The most recent missed day a shield covered in the last 7 days, if it was not shown yet ([seen] is the last one shown). */
     fun shieldToShow(progress: CareProgress, today: DayKey, seen: DayKey?): DayKey? =
@@ -261,8 +296,14 @@ object NurseProgress {
     /** The goal ring for screen readers: "10 of 20 care points today". */
     fun ringDescription(today: Int, goal: Int): String = "$today of $goal care points today"
 
-    /** The plant for screen readers: "Your plant: Leafy, level 4". */
-    fun plantLabel(name: String, level: Int): String = "Your plant: $name, level $level"
+    /** The plant for screen readers: "Your plant: Leafy, stage 4". Plant levels are called stages; burnout keeps "Level". */
+    fun plantLabel(name: String, level: Int): String = "Your plant: $name, stage $level"
+
+    /** "Stage 4: Leafy" on Your progress. */
+    fun levelLine(progress: CareProgress): String = "Stage ${progress.level}: ${progress.levelName}"
+
+    /** The small caption under the goal ring on Today's strip. */
+    const val RING_CAPTION = "Today"
 
     /** "You grew to Blooming!" */
     fun levelUpTitle(name: String): String = "You grew to $name!"

@@ -39,6 +39,7 @@ import com.burnoutguard.core.ShiftRoster
 import com.burnoutguard.core.ShiftSleepItemId
 import com.burnoutguard.core.ShiftSleepSettings
 import java.time.ZoneId
+import androidx.work.ExistingWorkPolicy
 import com.burnoutguard.core.AnonymousWeeklyInsight
 import com.burnoutguard.core.BodySignal
 import com.burnoutguard.core.CheckIn
@@ -209,6 +210,11 @@ class AppViewModel(
     val yesterdaysScheduledShift: StateFlow<ShiftType?> = combine(shiftRoster, today) { roster, day -> roster?.checkInShift(day) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** B.7: the check-in's preselected shift length, from yesterday's roster times. */
+    val yesterdaysScheduledLength: StateFlow<ShiftLength?> =
+        combine(shiftRoster, today) { roster, day -> roster?.let { com.burnoutguard.core.FirstWeek.checkInLength(it, day) } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     /** Shiftbloom's "Three good things": null until read. Empty in Burnout Guard. */
     val goodThings: StateFlow<GoodThingsRecord?> =
         (if (AppEdition.isNurse) goodThingsRepository.record else flowOf(GoodThingsRecord()))
@@ -350,6 +356,8 @@ class AppViewModel(
                 val saved = shiftRosterRepository.update { NurseCalendar.adding(it.loaded(day, keepFrom), shifts) }
                 recordCare(CareKind.SLEEP_PLAN)
                 if (saved.remindBeforeEachShift) scheduleRosterReminders(saved, plannerCommute(), now)
+                syncRosterTimedReminders(now)
+                noteShiftSaved()
                 container.refreshNextShiftWidget()
             } catch (_: Exception) {
                 _errorMessage.value = container.string(R.string.error_save)
@@ -366,7 +374,15 @@ class AppViewModel(
      * session's free look and "After a hard shift" stay free but earn nothing until then.
      */
     fun setProgressAccess(on: Boolean) {
+        val was = _progressAccess.value
         _progressAccess.value = on && AppEdition.isNurse
+        // The app opened with access: a level-up held on an earlier hard-shift day shows now.
+        if (!was && _progressAccess.value) {
+            viewModelScope.launch {
+                progressStart?.join()
+                showHeldLevelUp()?.join()
+            }
+        }
     }
 
     /** The saved log, goal and switches: null until read (and always in Burnout Guard). */
@@ -460,17 +476,21 @@ class AppViewModel(
         if (!AppEdition.isNurse || !_progressAccess.value) return null
         return viewModelScope.launch {
             try {
+                // A day with a hard-shift entry is quiet (docs/SHIFTBLOOM-FIRST-WEEK.md A.1): the
+                // event counts, so the streak holds, but nothing is celebrated. A level-up waits.
+                val quiet = isQuietDay(day)
                 var reward: CareReward? = null
                 nurseProgressRepository.update { record ->
                     reward = null
                     if (record.events.count { it.date == day && it.kind == kind } >= kind.perDay) return@update record
                     val event = CareEvent(day, kind)
-                    val r = NurseProgress.reward(record.events, event, day, record.goal, record.goalMomentDay, record.levelSeen)
+                    val r = NurseProgress.reward(record.events, event, day, record.goal, record.goalMomentDay, record.levelSeen, quiet)
                     reward = r
                     record.copy(
                         events = record.events + event,
                         goalMomentDay = if (r?.goalMoment == true) day else record.goalMomentDay,
-                        levelSeen = maxOf(record.levelSeen, r?.level ?: record.levelSeen),
+                        // A quiet level-up is not seen yet: it shows on a later date.
+                        levelSeen = if (r?.quiet == true) record.levelSeen else maxOf(record.levelSeen, r?.level ?: record.levelSeen),
                     )
                 }
                 reward?.moments()?.let { moments ->
@@ -480,6 +500,37 @@ class AppViewModel(
                 throw e
             } catch (_: Exception) {
                 // Care points are a nice-to-have; nothing to tell the user.
+            }
+        }
+    }
+
+    /** True when [day] has a saved "After a hard shift" entry: no celebrations that day. */
+    private suspend fun isQuietDay(day: DayKey): Boolean =
+        withContext(Dispatchers.IO) { nurseToolsRepository.current().hardShifts.any { it.date == day } }
+
+    /**
+     * A level-up held back on a hard-shift day (docs/SHIFTBLOOM-FIRST-WEEK.md A.1): shown when the
+     * app is opened (or comes back) on a later date that is not quiet itself. Its job, for tests.
+     */
+    fun showHeldLevelUp(): kotlinx.coroutines.Job? {
+        if (!AppEdition.isNurse || !_progressAccess.value) return null
+        return viewModelScope.launch {
+            try {
+                val day = clock()
+                val quiet = isQuietDay(day)
+                var moment: CareMoment? = null
+                nurseProgressRepository.update { record ->
+                    moment = null
+                    val progress = NurseProgress.progress(record.events, day, record.goal)
+                    val from = NurseProgress.pendingLevelUp(progress, record.levelSeen, quiet) ?: return@update record
+                    moment = CareMoment.LevelUp(from, progress.level, progress.levelName)
+                    record.copy(levelSeen = progress.level)
+                }
+                moment?.let { _careMoments.value = _careMoments.value + QueuedCareMoment(nextMomentId++, it) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Shown on a later open at worst.
             }
         }
     }
@@ -560,7 +611,12 @@ class AppViewModel(
         viewModelScope.launch {
             try {
                 val saved = nurseProgressRepository.update { it.copy(reminderEnabled = on && allowed) }
-                if (saved.reminderEnabled) scheduler.scheduleStreakReminder() else scheduler.cancelStreakReminder()
+                if (saved.reminderEnabled) {
+                    val (roster, commute) = container.rosterAndCommute()
+                    scheduler.scheduleStreakReminder(target = container.streakReminderTime(roster, commute, ZonedDateTime.now()))
+                } else {
+                    scheduler.cancelStreakReminder()
+                }
             } catch (_: IllegalStateException) {
                 // WorkManager isn't available (only in some test setups).
             } catch (_: Exception) {
@@ -623,7 +679,11 @@ class AppViewModel(
 
     fun refreshForNewDay() {
         val now = clock()
-        if (now != _today.value) _today.value = now
+        if (now != _today.value) {
+            _today.value = now
+            // Back on a new day: a level-up held on a hard-shift day can show now.
+            showHeldLevelUp()
+        }
     }
 
     fun saveCheckIn(
@@ -733,6 +793,8 @@ class AppViewModel(
         val scheduler = container.reminderScheduler
         val plan = settings.plan
         val results = mutableMapOf<PlannerReminder, PlannerReminderResult>()
+        // "Remind me before each shift" already reminds about this shift: one reminder, not two.
+        val covered = shiftRoster.value?.coversPlannerShift(settings, now) == true
         for (reminder in PlannerReminder.entries) {
             if (!reminder.isOn(settings)) {
                 cancelPlannerReminder(reminder)
@@ -742,6 +804,9 @@ class AppViewModel(
             results[reminder] = if (minute == null) {
                 cancelPlannerReminder(reminder)
                 PlannerReminderResult.PASSED
+            } else if (covered && settings.timeOf(minute, now.zone).isAfter(now)) {
+                cancelPlannerReminder(reminder)
+                PlannerReminderResult.SET
             } else {
                 try {
                     scheduler.scheduleShiftReminder(reminder.kind, settings.timeOf(minute, now.zone))
@@ -783,6 +848,8 @@ class AppViewModel(
                 // A shift added (not "Off").
                 if (shift != null) recordCare(CareKind.SLEEP_PLAN)
                 if (saved.remindBeforeEachShift) scheduleRosterReminders(saved, plannerCommute(), now)
+                syncRosterTimedReminders(now)
+                if (shift != null) noteShiftSaved()
                 container.refreshNextShiftWidget()
             } catch (_: Exception) {
                 _errorMessage.value = container.string(R.string.error_save)
@@ -803,6 +870,8 @@ class AppViewModel(
             try {
                 val saved = shiftRosterRepository.update { it.copy(remindBeforeEachShift = on && allowed) }
                 if (saved.remindBeforeEachShift) scheduleRosterReminders(saved, plannerCommute(), now)
+                // The planner's own reminders step aside for a covered shift, or come back.
+                syncRosterTimedReminders(now)
             } catch (_: Exception) {
                 _errorMessage.value = container.string(R.string.error_save)
             }
@@ -851,7 +920,7 @@ class AppViewModel(
         viewModelScope.launch {
             try {
                 val saved = goodThingsRepository.update { it.copy(reminderEnabled = enabled && allowed) }
-                if (saved.reminderEnabled) scheduler.scheduleGoodThingsReminder(saved.reminderHour, saved.reminderMinute)
+                if (saved.reminderEnabled) scheduleGoodThings(saved.reminderHour, saved.reminderMinute)
                 else scheduler.cancelGoodThingsReminder()
             } catch (_: IllegalStateException) {
                 // WorkManager isn't available (only in some test setups).
@@ -867,13 +936,21 @@ class AppViewModel(
         viewModelScope.launch {
             try {
                 val saved = goodThingsRepository.update { it.copy(reminderHour = hour.coerceIn(0, 23), reminderMinute = minute.coerceIn(0, 59)) }
-                if (saved.reminderEnabled) container.reminderScheduler.scheduleGoodThingsReminder(saved.reminderHour, saved.reminderMinute)
+                if (saved.reminderEnabled) scheduleGoodThings(saved.reminderHour, saved.reminderMinute)
             } catch (_: IllegalStateException) {
                 // WorkManager isn't available (only in some test setups).
             } catch (_: Exception) {
                 _errorMessage.value = container.string(R.string.error_save)
             }
         }
+    }
+
+    /** The evening reminder at [hour]:[minute], moved or skipped around the roster (B.6). */
+    private suspend fun scheduleGoodThings(hour: Int, minute: Int) {
+        val (roster, commute) = container.rosterAndCommute()
+        container.reminderScheduler.scheduleGoodThingsReminder(
+            hour, minute, target = eveningReminderTime(roster, commute, hour, minute, ZonedDateTime.now()),
+        )
     }
 
     // Nurse tools (docs/NURSE-TOOLS.md)
@@ -1053,8 +1130,35 @@ class AppViewModel(
             val allowed = wantsReminder && container.reminderScheduler.canPostNotifications()
             settingsRepository.setReminderEnabled(allowed)
             if (allowed) container.reminderScheduler.scheduleMorningReminder(hour, minute)
+            // Shiftbloom (docs/SHIFTBLOOM-FIRST-WEEK.md A.4): the reminder is offered on Today after the first check-in.
+            if (AppEdition.isNurse && !allowed) settingsRepository.setReminderCardPending(true)
             settingsRepository.setHasOnboarded(true)
         }
+    }
+
+    /**
+     * Today's "Same time tomorrow?" card (A.4): "Remind me" ([remind], permission already asked)
+     * turns on the daily reminder at [hour]:[minute]; "Not now" doesn't. Either answer hides the
+     * card for good. Returns false when the reminder couldn't be turned on (notifications off).
+     */
+    fun answerReminderCard(remind: Boolean, hour: Int, minute: Int): Boolean {
+        val scheduler = container.reminderScheduler
+        val allowed = remind && scheduler.canPostNotifications()
+        viewModelScope.launch {
+            try {
+                settingsRepository.setReminderCardPending(false)
+                if (allowed) {
+                    settingsRepository.setReminderTime(hour, minute)
+                    settingsRepository.setReminderEnabled(true)
+                    scheduler.scheduleMorningReminder(hour, minute)
+                }
+            } catch (_: IllegalStateException) {
+                // WorkManager isn't available (only in some test setups).
+            } catch (_: Exception) {
+                _errorMessage.value = container.string(R.string.error_save)
+            }
+        }
+        return allowed || !remind
     }
 
     /** Returns false (and leaves the reminder off) when notifications aren't allowed. */
@@ -1106,6 +1210,67 @@ class AppViewModel(
 
     /** Shiftbloom: one reminder 4 hours from now. Its time, or null if notifications are off. */
     fun scheduleBreakReminder(): ZonedDateTime? = container.reminderScheduler.scheduleBreakReminder()
+
+    /**
+     * Shiftbloom's break nudge (docs/SHIFTBLOOM-FIRST-WEEK.md B.5): with a shift in My shifts that
+     * hasn't started yet or is under way, 4 hours into it (or 4 hours from now once that has
+     * passed); otherwise 4 hours from now. Its time, or null if notifications are off.
+     */
+    fun scheduleShiftBreakReminder(now: ZonedDateTime = ZonedDateTime.now()): ZonedDateTime? {
+        val roster = shiftRoster.value ?: return scheduleBreakReminder()
+        val target = rosterBreakReminder(roster, plannerCommuteNow(), now) ?: return scheduleBreakReminder()
+        return container.reminderScheduler.scheduleBreakReminderAt(target)
+    }
+
+    /** The planner's commute as already read (the default until then). */
+    fun plannerCommuteNow(): Int = shiftSleep.value?.settings?.commute ?: ShiftSleepSettings.DEFAULT_COMMUTE
+
+    /**
+     * D.14: subscribing from the snapshot or the personal paywall without a saved plan saves the
+     * snapshot's plan (5 days a week, no changes), so My plan shows what the paywall promised.
+     */
+    fun saveSnapshotPlanIfNone(plan: NurseMapPlan): kotlinx.coroutines.Job? {
+        if (!AppEdition.isNurse) return null
+        return viewModelScope.launch {
+            try {
+                val record = nurseMapRepository.current()
+                if (record.plan == null && record.latest != null) nurseMapRepository.savePlan(plan)
+            } catch (_: Exception) {
+                _errorMessage.value = container.string(R.string.error_save)
+            }
+        }
+    }
+
+    private val _widgetTip = MutableStateFlow(false)
+    /** E.19: the one-time Next shift widget tip, after the first shift saved to My shifts. */
+    val widgetTip: StateFlow<Boolean> = _widgetTip.asStateFlow()
+
+    fun dismissWidgetTip() {
+        _widgetTip.value = false
+    }
+
+    /** Shows the widget tip once: the first time a shift is saved to My shifts. */
+    private suspend fun noteShiftSaved() {
+        // Off the main thread: settings are read and written while the roster save goes on.
+        val first = withContext(Dispatchers.IO) {
+            if (settingsRepository.current().widgetTipShown) {
+                false
+            } else {
+                settingsRepository.setWidgetTipShown(true)
+                true
+            }
+        }
+        if (first) _widgetTip.value = true
+    }
+
+    /** After a roster change: the evening and planner reminders follow the new shifts (B.6). */
+    private suspend fun syncRosterTimedReminders(now: ZonedDateTime) {
+        try {
+            withContext(Dispatchers.IO) { container.syncRosterTimedReminders(ExistingWorkPolicy.REPLACE, keepRunning = true, now = now) }
+        } catch (_: IllegalStateException) {
+            // WorkManager isn't available (only in some test setups).
+        }
+    }
 
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {

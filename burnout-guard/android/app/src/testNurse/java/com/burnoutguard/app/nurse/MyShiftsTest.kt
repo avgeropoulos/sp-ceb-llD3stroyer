@@ -122,7 +122,7 @@ class MyShiftsTest {
         tap("Source: " + EvidenceLibrary.entry("rest-after-nights")!!.shortSource)
         tap("Source: " + EvidenceLibrary.entry("quick-returns")!!.shortSource)
         assertEquals(listOf("night-run-fatigue", "rest-after-nights", "quick-returns"), sources)
-        compose.onNodeWithText("Add your next shifts to plan sleep around each one.").assertDoesNotExist()
+        compose.onNodeWithText("Add your next shifts, or import them from your calendar in one tap.").assertDoesNotExist()
     }
 
     @Test
@@ -144,7 +144,7 @@ class MyShiftsTest {
     fun theStripAndTheDaySheetSave() {
         sleepTab(ShiftRoster())
         shown("My shifts")
-        shown("Add your next shifts to plan sleep around each one.")
+        shown("Add your next shifts, or import them from your calendar in one tap.")
         // Today first, with "Today" for screen readers; every tile says what it holds.
         compose.onNodeWithContentDescription("Today, Sat, Dec 5, Off").performScrollTo().performClick()
         compose.waitForIdle()

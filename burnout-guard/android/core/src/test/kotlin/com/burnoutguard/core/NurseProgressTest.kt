@@ -196,7 +196,7 @@ class NurseProgressTest {
         assertEquals("Daily goal met!", NurseProgress.GOAL_MET)
         assertEquals("You earned a shield. It protects your streak on a day you can't make it.", NurseProgress.SHIELD_EARNED)
         assertEquals("10 of 20 care points today", NurseProgress.ringDescription(10, 20))
-        assertEquals("Your plant: Leafy, level 4", NurseProgress.plantLabel("Leafy", 4))
+        assertEquals("Your plant: Leafy, stage 4", NurseProgress.plantLabel("Leafy", 4))
         assertEquals("You grew to Blooming!", NurseProgress.levelUpTitle("Blooming"))
         val lines = (2..13).map(NurseProgress::levelUpLine)
         assertEquals(

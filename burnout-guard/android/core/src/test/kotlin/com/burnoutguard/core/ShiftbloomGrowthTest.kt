@@ -118,9 +118,9 @@ class ShiftbloomGrowthTest {
         assertEquals(listOf("1 day streak", "10 care points"), ShiftbloomGrowth.cardChips(1, 10, 0).map { it.text })
         assertEquals(listOf("3 day streak", "60 care points", "1 milestone"), ShiftbloomGrowth.cardChips(3, 60, 1).map { it.text })
         assertEquals(listOf("0 care points"), ShiftbloomGrowth.cardChips(0, 0, 0).map { it.text })
-        assertEquals("Level 4", ShiftbloomGrowth.cardLevelLine(4))
+        assertEquals("Stage 4", ShiftbloomGrowth.cardLevelLine(4))
         assertEquals(
-            "Leafy. Level 4. 8 day streak. 320 care points. 6 milestones",
+            "Leafy. Stage 4. 8 day streak. 320 care points. 6 milestones",
             ShiftbloomGrowth.cardSummary("Leafy", 4, ShiftbloomGrowth.cardChips(8, 320, 6)),
         )
     }

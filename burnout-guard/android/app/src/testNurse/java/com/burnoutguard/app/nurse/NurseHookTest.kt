@@ -30,6 +30,7 @@ import com.burnoutguard.app.ui.screens.SnapshotIntroScreen
 import com.burnoutguard.app.ui.screens.SnapshotScreen
 import com.burnoutguard.app.ui.screens.TodayScreen
 import com.burnoutguard.app.ui.screens.defaultShiftSleep
+import com.burnoutguard.app.ui.screens.planProjection
 import com.burnoutguard.app.ui.screens.rolledForward
 import com.burnoutguard.app.ui.theme.BurnoutGuardTheme
 import com.burnoutguard.core.DayKey
@@ -100,14 +101,15 @@ class NurseHookTest {
         }
         shown("Your burnout snapshot")
         shown(r.latest!!.level.wording)
-        shown("Your work pattern is heavier than about 96% of US nurses'.")
+        shown("Your work load is heavier than 96 of 100 US nurses.")
         shown("Among US women nurses aged 30 to 39, 59% felt burned out a few times a week or more in 2021 (men the same age: 56%).")
         shown("A national survey figure, not a prediction about you.")
         val p = NurseMapProjections.project(r.profile!!, r.latest!!.cbiScore, 5, emptyList())
         shown("If nothing changes: about ${NurseMap.rounded(p.startScore)}. Practicing 5 days a week: about ${NurseMap.rounded(p.plan.endScore)} by Feb 27.")
         shown("What helps most for you")
-        tap("Start my 12-week plan")
-        tap("Not now")
+        // "Start my 12-week plan" stays on screen, pinned under the page (docs/SHIFTBLOOM-FIRST-WEEK.md D.15).
+        compose.onNodeWithText("Start my 12-week plan").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Not now").assertIsDisplayed().performClick()
         assertEquals(1, plan)
         assertEquals(1, notNow)
     }
@@ -117,7 +119,7 @@ class NurseHookTest {
         compose.setContent {
             BurnoutGuardTheme(darkTheme = false) { SnapshotScreen(record(percentile = 30.4), today, onStartPlan = {}, onNotNow = {}) }
         }
-        shown("Your work pattern is lighter than about 70% of US nurses'.")
+        shown("Your work load is lighter than 70 of 100 US nurses.")
     }
 
     @Test
@@ -132,7 +134,7 @@ class NurseHookTest {
                 )
             }
         }
-        tap("After a hard shift? Take a moment. It's free.")
+        tap("Had a hard shift? Take a moment (free)")
         assertEquals(1, opened)
     }
 
@@ -168,6 +170,25 @@ class NurseHookTest {
         val r = record(percentile = 96.0, plan = NurseMapPlan(0))
         paywall(r)
         shown("Level ${r.latest!!.level.number} now. Add practice days to your plan to see where it could take you.")
+    }
+
+    /** docs/SHIFTBLOOM-FIRST-WEEK.md D.14: when the level stays, the sentence names the practice days it assumes. */
+    @Test
+    fun aSameLevelPlanNamesItsPracticeDays() {
+        // A record whose plan keeps the level but lowers the score.
+        val latest = BurnoutMapSamples.record.latest!!
+        val r = (20..95 step 5).map { score ->
+            NurseMapRecord().adding(BurnoutMapSamples.profile, latest.copy(date = today, cbiScore = score.toDouble()))
+        }.first { rec ->
+            val p = rec.planProjection()!!
+            p.plan.endLevel == p.startLevel && NurseMap.rounded(p.plan.endScore) < NurseMap.rounded(p.startScore)
+        }
+        val p = r.planProjection()!!
+        paywall(r)
+        shown(
+            "Level ${p.startLevel.number} now. Practicing 5 days a week: about ${NurseMap.rounded(p.plan.endScore)} of 100 by Feb 27, " +
+                "down from ${NurseMap.rounded(p.startScore)}.",
+        )
     }
 
     @Test

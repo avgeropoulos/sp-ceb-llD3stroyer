@@ -31,7 +31,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -55,6 +57,7 @@ import com.burnoutguard.app.ui.components.Eyebrow
 import com.burnoutguard.app.ui.components.NurseTabScreen
 import com.burnoutguard.app.ui.components.SectionTile
 import com.burnoutguard.app.ui.theme.NurseSection
+import com.burnoutguard.core.FirstWeek
 import com.burnoutguard.core.NurseMap
 import com.burnoutguard.core.PlanStep
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -157,14 +160,28 @@ fun TodayScreen(
     /** The day a shield kept the streak going, shown once as a quiet row: null hides it. */
     shieldUsedOn: DayKey? = null,
     onShieldRowShown: () -> Unit = {},
+    /**
+     * Shiftbloom (docs/SHIFTBLOOM-FIRST-WEEK.md A.4): the one-time "Same time tomorrow?" card,
+     * shown once today's check-in is saved. [onAnswerReminder] gets "Remind me" (true, with the
+     * time, permission already asked) or "Not now" (false) and returns false when it couldn't be set.
+     */
+    offerReminder: Boolean = false,
+    onAnswerReminder: (remind: Boolean, hour: Int, minute: Int) -> Boolean = { _, _, _ -> true },
+    /** B.5: My shifts has a shift ahead (or under way), so the break nudge's reminder is 4 hours into it. */
+    breakIntoShift: Boolean = false,
+    /** B.6: a roster shift is under way, so "Three good things tonight?" waits. */
+    shiftInProgress: Boolean = false,
+    /** D.13: "Only have a minute? One-minute breathing" under Your next step. */
+    onOpenOneMinuteBreathing: () -> Unit = onStartBreathing,
 ) {
     if (nurse) {
         NurseToday(
-            today, checkIn, nudge, streak, outlook, onStartCheckIn, onStartBreathing, onScheduleLunch, onScheduleBreak,
+            today, checkIn, nudge, onStartCheckIn, onStartBreathing, onScheduleLunch, onScheduleBreak,
             updateBanner, onUpdate, onRestartForUpdate, hour, burnoutMap, onOpenBurnoutMap, onRetakeBurnoutMap,
             onOpenResearch, onOpenStep, onOpenMyPlan, onOpenUnwind, onOpenSleep, onOpenSettings,
             goodThingsDone, onWriteGoodThings, onOpenHardShift, showHardShiftCard, onHardShiftOk,
             newMilestone, onOpenMilestone, onMilestoneShown, progress, onOpenProgress, shieldUsedOn, onShieldRowShown,
+            offerReminder, onAnswerReminder, breakIntoShift, shiftInProgress, onOpenOneMinuteBreathing,
         )
     } else {
         AppScreen(title = stringResource(R.string.tab_today)) {
@@ -227,16 +244,16 @@ fun greeting(hour: Int): Int = when (hour) {
 }
 
 /**
- * Shiftbloom's Today: the check-in, today's nudge, your next step, four quick
- * tiles, the finding of the day and the streak. Everything else lives in its own tab.
+ * Shiftbloom's Today: the check-in, then "Hard shift?", then one next step (today's nudge, or
+ * Your next step when there is none), four quick tiles and the finding of the day. The care
+ * streak is on the progress strip; everything else lives in its own tab
+ * (docs/SHIFTBLOOM-FIRST-WEEK.md C.10, D.12).
  */
 @Composable
 private fun NurseToday(
     today: DayKey,
     checkIn: CheckIn?,
     nudge: Nudge?,
-    streak: Int,
-    outlook: Outlook,
     onStartCheckIn: () -> Unit,
     onStartBreathing: () -> Unit,
     onScheduleLunch: () -> Boolean,
@@ -266,6 +283,11 @@ private fun NurseToday(
     onOpenProgress: () -> Unit,
     shieldUsedOn: DayKey?,
     onShieldRowShown: () -> Unit,
+    offerReminder: Boolean,
+    onAnswerReminder: (Boolean, Int, Int) -> Boolean,
+    breakIntoShift: Boolean,
+    shiftInProgress: Boolean,
+    onOpenOneMinuteBreathing: () -> Unit,
 ) {
     NurseTabScreen(
         NurseSection.TODAY,
@@ -278,28 +300,28 @@ private fun NurseToday(
         // Under the header, above the check-in card.
         progress?.let { ProgressStrip(it, onOpenProgress) }
         shieldUsedOn?.let { ShieldUsedRow(it, onShieldRowShown) }
-        if (checkIn != null) {
-            TodaySummary(checkIn, onEdit = onStartCheckIn)
-            if (nudge != null) NudgeCard(nudge, onStartBreathing, onScheduleLunch, onScheduleBreak)
-        } else {
-            CheckInPrompt(onStartCheckIn)
-        }
+        if (checkIn != null) TodaySummary(checkIn, onEdit = onStartCheckIn) else CheckInPrompt(onStartCheckIn)
+        // Directly under the check-in card, free for everyone.
+        onOpenHardShift?.let { HardShiftTodayRow(it) }
+        if (checkIn != null) ReminderOfferCard(offerReminder, onAnswerReminder)
         if (showHardShiftCard && onOpenHardShift != null) HardShiftNextDayCard(onHardShiftOk, onOpenHardShift)
         newMilestone?.let { NewMilestoneRow(it, onOpenMilestone, onMilestoneShown) }
-        NextStepCard(burnoutMap, onOpenStep, onScheduleBreak, onOpenMyPlan, onOpenQuestions)
+        // One next step after the check-in: today's nudge, or Your next step when there is none.
+        if (checkIn != null && nudge != null) {
+            NudgeCard(nudge, onStartBreathing, onScheduleLunch, onScheduleBreak, breakIntoShift = breakIntoShift)
+        } else {
+            NextStepCard(burnoutMap, onOpenStep, onScheduleBreak, onOpenMyPlan, onOpenQuestions, onOpenOneMinuteBreathing)
+        }
         QuickTiles(
             onUnwind = onOpenUnwind,
             onBreathe = onStartBreathing,
             onSleep = onOpenSleep,
             onMap = if (burnoutMap.latest == null) onOpenQuestions else onOpenBurnoutMap,
         )
-        // After 18:00, until tonight's three good things are written (docs/NURSE-SHIFTS.md part 2).
-        if (goodThingsDone != null && ThreeGoodThings.showsTodayRow(hour, goodThingsDone)) GoodThingsTodayRow(onWriteGoodThings)
+        // After 18:00, until tonight's three good things are written (docs/NURSE-SHIFTS.md part 2),
+        // and not while a roster shift is under way.
+        if (goodThingsDone != null && !shiftInProgress && ThreeGoodThings.showsTodayRow(hour, goodThingsDone)) GoodThingsTodayRow(onWriteGoodThings)
         FindingOfTheDayCard(today, onOpenResearch)
-        StreakLine(streak)
-        OutlookRemaining(outlook)
-        // Always at the bottom, free for everyone.
-        onOpenHardShift?.let { HardShiftTodayRow(it) }
         WellnessDisclaimer(Modifier.padding(top = 8.dp))
     }
 }
@@ -312,6 +334,7 @@ private fun NextStepCard(
     onScheduleBreak: () -> ZonedDateTime?,
     onOpenMyPlan: () -> Unit,
     onOpenQuestions: () -> Unit,
+    onOpenOneMinuteBreathing: () -> Unit,
 ) {
     val context = LocalContext.current
     val step = record.latest?.let { NurseMap.plan(it.level).firstOrNull() }
@@ -344,9 +367,65 @@ private fun NextStepCard(
                 else -> onOpenStep(step)
             }
         })
+        // Something short under Start (docs/SHIFTBLOOM-FIRST-WEEK.md D.13), unless the step is that already.
+        if (step != null && step != PlanStep.BREATHING_1) {
+            LinkButton(stringResource(R.string.next_step_one_minute), onOpenOneMinuteBreathing, Modifier.align(Alignment.CenterHorizontally), color = ink)
+        }
         if (step != null) {
             LinkButton(stringResource(R.string.next_step_see_plan), onOpenMyPlan, Modifier.align(Alignment.CenterHorizontally), color = ink)
         }
+    }
+}
+
+/**
+ * "Same time tomorrow?" (docs/SHIFTBLOOM-FIRST-WEEK.md A.4): once, after the first check-in. The
+ * time is now, rounded to 15 minutes; tapping it picks another. "Remind me" asks for notification
+ * permission and turns the daily reminder on; "Not now" doesn't. Either answer hides it for good
+ * (a reminder that couldn't be set says so until Today is left).
+ */
+@Composable
+private fun ReminderOfferCard(offered: Boolean, onAnswer: (Boolean, Int, Int) -> Boolean) {
+    val context = LocalContext.current
+    val start = remember { LocalTime.now().let { FirstWeek.roundedReminderMinute(it.hour * 60 + it.minute) } }
+    var minuteOfDay by rememberSaveable { androidx.compose.runtime.mutableIntStateOf(start) }
+    var failed by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val request = rememberNotificationPermissionRequest { allowed ->
+        failed = !onAnswer(allowed, minuteOfDay / 60, minuteOfDay % 60) || !allowed
+    }
+    if (failed) {
+        BgCard {
+            Text(
+                stringResource(R.string.reminder_card_failed),
+                color = Burnout.colors.accent,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        return
+    }
+    if (!offered) return
+    val time = reminderTimeText(context, ZonedDateTime.now().with(LocalTime.of(minuteOfDay / 60, minuteOfDay % 60)))
+    BgCard(spacing = 10) {
+        Text(
+            stringResource(R.string.reminder_card_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(stringResource(R.string.reminder_card_line, time), style = MaterialTheme.typography.bodyLarge)
+        val pickDescription = stringResource(R.string.reminder_card_pick_cd, time)
+        LinkButton(
+            time,
+            {
+                android.app.TimePickerDialog(
+                    context, { _, h, m -> minuteOfDay = h * 60 + m }, minuteOfDay / 60, minuteOfDay % 60,
+                    android.text.format.DateFormat.is24HourFormat(context),
+                ).show()
+            },
+            Modifier.semantics { contentDescription = pickDescription },
+        )
+        PrimaryButton(stringResource(R.string.reminder_card_accept), request)
+        LinkButton(stringResource(R.string.reminder_card_decline), { onAnswer(false, minuteOfDay / 60, minuteOfDay % 60) }, Modifier.align(Alignment.CenterHorizontally))
     }
 }
 
@@ -442,6 +521,8 @@ fun NudgeCard(
     onStartBreathing: () -> Unit,
     onScheduleLunch: () -> Boolean,
     onScheduleBreak: () -> ZonedDateTime? = { null },
+    /** Shiftbloom (B.5): the break reminder goes 4 hours into the next shift in My shifts. */
+    breakIntoShift: Boolean = false,
 ) {
     val context = LocalContext.current
     var lunchStatus by rememberSaveable(nudge.id) { mutableStateOfNullableString() }
@@ -508,7 +589,10 @@ fun NudgeCard(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 } else {
-                    PrimaryButton(stringResource(R.string.nudge_remind_break), requestBreakPermission)
+                    PrimaryButton(
+                        stringResource(if (breakIntoShift) R.string.nudge_remind_break_shift else R.string.nudge_remind_break),
+                        requestBreakPermission,
+                    )
                 }
             }
             NudgeAction.NONE -> Unit

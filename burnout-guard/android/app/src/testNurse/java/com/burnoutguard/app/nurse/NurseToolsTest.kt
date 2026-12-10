@@ -444,6 +444,8 @@ class NurseToolsTest {
         // Opening it (or its breathing) never ends the first session's free look; paid screens do.
         assertFalse(endsFreeLook(Routes.HARD_SHIFT))
         assertFalse(endsFreeLook(Routes.HARD_SHIFT_BREATHING))
+        // Its sources too (docs/SHIFTBLOOM-FIRST-WEEK.md follow-up): a source tapped inside it keeps the free look.
+        assertFalse(endsFreeLook(Routes.SOURCES))
         assertTrue(endsFreeLook(Routes.PLAN))
         assertTrue(endsFreeLook(Routes.PAY_SETTINGS))
     }

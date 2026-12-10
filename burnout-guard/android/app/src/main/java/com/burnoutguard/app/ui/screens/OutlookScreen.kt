@@ -1,6 +1,7 @@
 package com.burnoutguard.app.ui.screens
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
@@ -91,7 +93,10 @@ fun OutlookContent(
     onOpenWhatIf: (WhatIfKind) -> Unit,
     onOpenSource: (String) -> Unit,
     nurse: Boolean = AppEdition.isNurse,
+    /** Shiftbloom (docs/SHIFTBLOOM-FIRST-WEEK.md E.18): a run of nights or a short gap ahead in My shifts. */
+    headsUp: String? = null,
 ) {
+    headsUp?.let { HeadsUpLine(it) }
     SectionTitle(stringResource(R.string.outlook_week_ahead))
     WeekAheadCard(outlook, onHowItWorks)
 
@@ -102,6 +107,24 @@ fun OutlookContent(
 
     CareersSection(savedField, onOpenSource, nurse)
     WellnessDisclaimer()
+}
+
+/** One line at the top of Outlook, in the Today tint, when My shifts has a hard stretch ahead. */
+@Composable
+private fun HeadsUpLine(text: String) {
+    val colors = Burnout.section(com.burnoutguard.app.ui.theme.NurseSection.TODAY)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(colors.tint, RoundedCornerShape(14.dp))
+            .semantics(mergeDescendants = true) {}
+            .padding(12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        DecorativeIcon(R.drawable.ic_moon, Modifier.padding(top = 2.dp).size(20.dp), tint = colors.ink)
+        androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = Burnout.colors.text)
+    }
 }
 
 @Composable

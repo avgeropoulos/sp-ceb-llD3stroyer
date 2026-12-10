@@ -20,7 +20,10 @@ import com.burnoutguard.app.data.GoodThingsRepository
 import com.burnoutguard.app.data.NurseToolsRepository
 import com.burnoutguard.app.data.ShiftRosterRepository
 import com.burnoutguard.app.data.ShiftSleepRepository
+import com.burnoutguard.core.NurseProgress
+import com.burnoutguard.core.ShiftRoster
 import com.burnoutguard.core.ShiftSleepSettings
+import java.time.ZonedDateTime
 import com.burnoutguard.app.reminders.ReminderScheduler
 import com.burnoutguard.app.updates.AppUpdateController
 import com.burnoutguard.app.updates.TestBuildUpdater
@@ -91,38 +94,84 @@ class AppContainer(context: Context) {
 
     /**
      * Shiftbloom: brings the evening "Three good things" reminder, the shift sleep planner's
-     * reminders, the "Remind me before each shift" reminders, the streak reminder and the licence and certification reminders in line with what is saved (after a time or time-zone
-     * change, or an app update). Nothing in Burnout Guard.
+     * reminders, the "Remind me before each shift" reminders, the streak reminder and the licence
+     * and certification reminders in line with what is saved (after a time or time-zone change, an
+     * app update, or once a day from [ReminderResyncWorker], so the 14 days of per-shift reminders
+     * move on even when the app isn't opened). With [keepRunning] (the daily resync) a reminder
+     * that is going off right now is neither cancelled nor replaced. Nothing in Burnout Guard.
      */
-    suspend fun syncNurseReminders(policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP) {
+    suspend fun syncNurseReminders(
+        policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP,
+        keepRunning: Boolean = false,
+        now: ZonedDateTime = ZonedDateTime.now(),
+    ) {
         if (!AppEdition.isNurse) return
         val scheduler = reminderScheduler
-        val goodThings = goodThingsRepository.current()
-        if (goodThings.reminderEnabled) {
-            scheduler.scheduleGoodThingsReminder(goodThings.reminderHour, goodThings.reminderMinute, policy)
-        } else {
-            scheduler.cancelGoodThingsReminder()
-        }
-        // The shift sleep planner's two reminders: its times are local clock times, so after a
-        // time-zone change they move with the clock like the others (a passed one is left off).
         val planner = shiftSleepRepository.current()
-        if (planner != null) {
-            val zone = java.time.ZonedDateTime.now().zone
-            for (reminder in PlannerReminder.entries) {
-                val minute = planner.plan?.minute(reminder.item)
-                if (reminder.isOn(planner) && minute != null) scheduler.scheduleShiftReminder(reminder.kind, planner.timeOf(minute, zone))
-            }
-        }
+        val commute = planner?.commute ?: ShiftSleepSettings.DEFAULT_COMMUTE
         val roster = shiftRosterRepository.current()
+        syncRosterTimedReminders(policy, keepRunning, now)
         if (roster.remindBeforeEachShift) {
-            val commute = planner?.commute ?: ShiftSleepSettings.DEFAULT_COMMUTE
-            scheduler.scheduleRosterReminders(rosterReminders(roster, commute, java.time.ZonedDateTime.now()))
+            scheduler.scheduleRosterReminders(rosterReminders(roster, commute, now), keepRunning)
         } else {
             scheduler.cancelRosterReminders()
         }
-        scheduler.scheduleCredentialReminders(credentialReminders(nurseToolsRepository.current(), java.time.ZonedDateTime.now()))
-        if (nurseProgressRepository.current().reminderEnabled) scheduler.scheduleStreakReminder(policy) else scheduler.cancelStreakReminder()
+        scheduler.scheduleCredentialReminders(credentialReminders(nurseToolsRepository.current(), now), keepRunning)
     }
+
+    /**
+     * Shiftbloom: the reminders whose time depends on the roster (docs/SHIFTBLOOM-FIRST-WEEK.md
+     * B.6): the evening Three good things and streak reminders, moved or skipped around shifts and
+     * their sleep, and the planner's two reminders, skipped for a shift that "Remind me before
+     * each shift" already covers. Called again whenever the roster changes.
+     */
+    suspend fun syncRosterTimedReminders(
+        policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE,
+        keepRunning: Boolean = false,
+        now: ZonedDateTime = ZonedDateTime.now(),
+    ) {
+        if (!AppEdition.isNurse) return
+        val scheduler = reminderScheduler
+        val planner = shiftSleepRepository.current()
+        val commute = planner?.commute ?: ShiftSleepSettings.DEFAULT_COMMUTE
+        val roster = shiftRosterRepository.current()
+        val goodThings = goodThingsRepository.current()
+        if (goodThings.reminderEnabled) {
+            scheduler.scheduleGoodThingsReminder(
+                goodThings.reminderHour, goodThings.reminderMinute, policy,
+                target = eveningReminderTime(roster, commute, goodThings.reminderHour, goodThings.reminderMinute, now),
+                keepRunning = keepRunning,
+            )
+        } else {
+            scheduler.cancelGoodThingsReminder()
+        }
+        if (nurseProgressRepository.current().reminderEnabled) {
+            scheduler.scheduleStreakReminder(policy, target = streakReminderTime(roster, commute, now), keepRunning = keepRunning)
+        } else {
+            scheduler.cancelStreakReminder()
+        }
+        // The shift sleep planner's two reminders: its times are local clock times, so after a
+        // time-zone change they move with the clock like the others (a passed one is left off).
+        if (planner != null) {
+            val covered = roster.coversPlannerShift(planner, now)
+            for (reminder in PlannerReminder.entries) {
+                val minute = planner.plan?.minute(reminder.item)
+                when {
+                    !reminder.isOn(planner) || minute == null -> Unit
+                    covered -> scheduler.cancelShiftReminder(reminder.kind)
+                    else -> scheduler.scheduleShiftReminder(reminder.kind, planner.timeOf(minute, now.zone), keepRunning)
+                }
+            }
+        }
+    }
+
+    /** The saved roster and the planner's commute (the per-shift sleep plans use it). */
+    suspend fun rosterAndCommute(): Pair<ShiftRoster, Int> =
+        shiftRosterRepository.current() to (shiftSleepRepository.current()?.commute ?: ShiftSleepSettings.DEFAULT_COMMUTE)
+
+    /** The streak reminder's next time: 19:00, moved or skipped around the roster (B.6). */
+    fun streakReminderTime(roster: ShiftRoster, commute: Int, now: ZonedDateTime): ZonedDateTime =
+        eveningReminderTime(roster, commute, NurseProgress.REMINDER_HOUR, NurseProgress.REMINDER_MINUTE, now)
 
     val subscriptionManager: SubscriptionManager by lazy {
         SubscriptionManager(appContext, applicationScope, reminderScheduler, isDebugBuild = BuildConfig.DEBUG)

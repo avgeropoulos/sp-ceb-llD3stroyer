@@ -68,22 +68,20 @@ private const val PAGES = 5
  * optional morning reminder. [onFinish] gets whether notifications may be
  * shown (permission already asked) and the chosen time.
  *
- * Shiftbloom: the sprouting welcome ([WelcomeScreen], docs/SHIFTBLOOM-POLISH.md §1) runs once in
- * place of the first page, then the other four pages follow.
+ * Shiftbloom (docs/SHIFTBLOOM-FIRST-WEEK.md A.3): only the sprouting welcome ([WelcomeScreen],
+ * docs/SHIFTBLOOM-POLISH.md §1); the snapshot intro and its questions follow. The founder story
+ * moved to Settings > About, and the reminder is offered on Today after the first check-in, so
+ * onboarding finishes with no reminder.
  */
 @Composable
 fun OnboardingScreen(
     onFinish: (wantsReminder: Boolean, allowed: Boolean, hour: Int, minute: Int) -> Unit,
 ) {
-    val nurse = AppEdition.isNurse
-    var welcomed by rememberSaveable { mutableStateOf(false) }
-    if (nurse && !welcomed) {
-        WelcomeScreen(onStart = { welcomed = true })
+    if (AppEdition.isNurse) {
+        WelcomeScreen(onStart = { onFinish(false, false, 7, 30) })
         return
     }
-    // Shiftbloom's welcome took the place of the first page.
-    val firstPage = if (nurse) 1 else 0
-    val pages = PAGES - firstPage
+    val pages = PAGES
     val pager = rememberPagerState { pages }
     val scope = rememberCoroutineScope()
     var wantsReminder by rememberSaveable { mutableStateOf(true) }
@@ -99,7 +97,7 @@ fun OnboardingScreen(
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { index ->
-            when (val page = index + firstPage) {
+            when (val page = index) {
                 0 -> OnboardingPage(
                     R.drawable.ic_shield,
                     stringResource(R.string.app_name),

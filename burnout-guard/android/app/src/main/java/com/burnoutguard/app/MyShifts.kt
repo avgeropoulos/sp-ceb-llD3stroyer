@@ -10,6 +10,7 @@ import com.burnoutguard.core.ShiftSchedule
 import com.burnoutguard.core.ShiftSleepPlanner
 import com.burnoutguard.core.ShiftRoster
 import com.burnoutguard.core.ShiftSleepItemId
+import com.burnoutguard.core.reminderSchedule
 import java.time.ZonedDateTime
 
 /*
@@ -58,4 +59,56 @@ fun rosterReminders(roster: ShiftRoster, commute: Int, now: ZonedDateTime): List
                 if (at.isAfter(now)) RosterReminder(kind, planned.shift.day + 1, at) else null
             }
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// docs/SHIFTBLOOM-FIRST-WEEK.md B: roster-aware timing (the rules are in :core's FirstWeek)
+// ---------------------------------------------------------------------------------------------
+
+/** Minutes from midnight of [now]'s date. */
+private fun minuteOfDay(now: ZonedDateTime): Int = now.hour * 60 + now.minute
+
+/**
+ * B.5: when the break nudge's reminder fires with a roster: 4 hours after the start of the shift
+ * under way or the next one, or 4 hours from [now] once that mark has passed. Null with no such
+ * shift (then the plain "in 4 hours" applies).
+ */
+fun rosterBreakReminder(roster: ShiftRoster, commute: Int, now: ZonedDateTime): ZonedDateTime? {
+    val today = DayKey(now.toLocalDate())
+    val result = roster.reminderSchedule(today, commute)
+    val shift = com.burnoutguard.core.FirstWeek.breakShift(result, minuteOfDay(now)) ?: return null
+    val mark = timeOfShiftMinute(today, 0, shift.absoluteStart, now).plus(com.burnoutguard.app.reminders.ReminderTimes.BREAK_DELAY)
+    return if (mark.isAfter(now)) mark else now.plus(com.burnoutguard.app.reminders.ReminderTimes.BREAK_DELAY)
+}
+
+/** B.6: true while a roster shift is under way at [now] (Today hides "Three good things tonight?"). */
+fun rosterShiftInProgress(roster: ShiftRoster, commute: Int, now: ZonedDateTime): Boolean {
+    val today = DayKey(now.toLocalDate())
+    return com.burnoutguard.core.FirstWeek.shiftInProgress(roster.reminderSchedule(today, commute), minuteOfDay(now)) != null
+}
+
+/**
+ * B.6: the next time an evening reminder set for [hour]:[minute] fires after [now]: at that time,
+ * unless a roster shift or its sleep window covers it; then 1 hour after the sleep, if that is
+ * still the same evening before 23:00, otherwise not that day. With no roster, the plain next time.
+ */
+fun eveningReminderTime(roster: ShiftRoster, commute: Int, hour: Int, minute: Int, now: ZonedDateTime): ZonedDateTime {
+    val today = DayKey(now.toLocalDate())
+    val result = roster.reminderSchedule(today, commute)
+    if (result.shifts.isEmpty()) return com.burnoutguard.app.reminders.ReminderTimes.nextDaily(now, hour, minute)
+    val busy = com.burnoutguard.core.FirstWeek.busyStretches(result)
+    val at = com.burnoutguard.core.FirstWeek.nextEveningReminderMinute(hour.coerceIn(0, 23) * 60 + minute.coerceIn(0, 59), minuteOfDay(now), busy)
+    return timeOfShiftMinute(today, 0, at, now)
+}
+
+/**
+ * True when "Remind me before each shift" already covers the planner's shift (the same date, kind
+ * and start), so the planner's own caffeine and wind-down reminders are skipped: one each, not two.
+ */
+fun ShiftRoster.coversPlannerShift(planner: com.burnoutguard.core.ShiftSleepSettings, now: ZonedDateTime): Boolean {
+    if (!remindBeforeEachShift) return false
+    val day = planner.startDay.daysSince(DayKey(now.toLocalDate()))
+    if (day !in -1 until ShiftSchedule.HORIZON_DAYS) return false
+    val saved = on(planner.startDay) ?: return false
+    return saved.kind == planner.kind && saved.start == planner.start
 }

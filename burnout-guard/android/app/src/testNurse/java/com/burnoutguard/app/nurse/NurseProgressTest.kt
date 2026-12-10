@@ -107,7 +107,7 @@ class NurseProgressTest {
     fun theStripShowsThePlantLevelRingStreakAndShieldsAndOpensYourProgress() {
         var opened = 0
         todayScreen(progress(), onOpen = { opened++ })
-        compose.onNodeWithContentDescription("Your plant: Leafy, level 4", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Your plant: Leafy, stage 4", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Leafy", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("20 of 200 to Budding", useUnmergedTree = true).assertExists()
         compose.onNodeWithContentDescription("10 of 20 care points today", useUnmergedTree = true).assertExists()
@@ -189,7 +189,7 @@ class NurseProgressTest {
         compose.mainClock.advanceTimeBy(5_000)
         compose.onNodeWithText("You grew to Blooming!").assertExists()
         compose.onNodeWithText("Look at you bloom.").assertExists()
-        compose.onNodeWithContentDescription("Your plant: Blooming, level 6").assertExists()
+        compose.onNodeWithContentDescription("Your plant: Blooming, stage 6").assertExists()
         assertEquals(listOf(1L, 2L), done)
         compose.onNodeWithText("Keep going").performClick()
         compose.mainClock.advanceTimeBy(100)
@@ -234,7 +234,7 @@ class NurseProgressTest {
             }
         }
         compose.onNodeWithText("Your progress").assertExists()
-        compose.onNodeWithContentDescription("Your plant: Leafy, level 4").assertExists()
+        compose.onNodeWithContentDescription("Your plant: Leafy, stage 4").assertExists()
         compose.onNodeWithText("320").assertExists()
         compose.onNodeWithContentDescription("Monday: 10 care points").performScrollTo().assertExists()
         compose.onNodeWithContentDescription("Sunday: 35 care points").assertExists()
@@ -324,8 +324,13 @@ class NurseProgressTest {
         await { vm.careProgress.value?.takeIf { it.today == 40 } }
         vm.saveGoodThings(realToday, listOf(GoodThing("A colleague helped me")))
         vm.addCeEntry(CeEntry("ce1", "rn", realToday.adding(-20), "Sepsis update", "ANCC", 2.0))
+        await { vm.careProgress.value?.takeIf { it.today == 55 } }
+        // After a hard shift: it counts, but the day goes quiet (no toast, docs/SHIFTBLOOM-FIRST-WEEK.md A.1).
+        val before = vm.careMoments.value.size
         vm.saveHardShift(listOf("Tired"), "")
         await { vm.careProgress.value?.takeIf { it.today == 65 } }
+        idle()
+        assertEquals(before, vm.careMoments.value.size)
         val record = runBlocking { repo.current() }
         assertEquals(1, record.events.count { it.kind == CareKind.CHECK_IN })
         assertEquals(2, record.events.count { it.kind == CareKind.SESSION })
@@ -334,7 +339,7 @@ class NurseProgressTest {
         assertEquals(realToday, record.goalMomentDay)
         assertEquals(2, record.levelSeen)
 
-        // What showed: the toast, the goal moment once (the session that reached 20), more toasts, and Sprout at 65.
+        // What showed: the toast, the goal moment once (the session that reached 20), more toasts, and Sprout at 55.
         val shown = vm.careMoments.value.map { it.moment }
         assertEquals(CareMoment.Toast(10, 1), shown.first())
         assertEquals(1, shown.count { it is CareMoment.GoalMet })

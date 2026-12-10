@@ -82,7 +82,7 @@ class MonthRecapTest {
     fun strainUsesTrendsScoreWithoutLastMonth() {
         val checkIns = listOf(entry(day(1), sleep = 1), entry(day(2), sleep = 3), entry(day(3), sleep = 5))
         val expected = NurseMap.rounded(checkIns.sumOf { it.strain } / 3)
-        assertEquals("$expected", value(recap(checkIns), "Average strain"))
+        assertEquals("$expected", value(recap(checkIns), "Average day score"))
     }
 
     @Test
@@ -102,11 +102,11 @@ class MonthRecapTest {
     @Test
     fun strainAgainstLastMonth() {
         val same = recap(days(20..30, month = 11) + days(1..3))
-        assertEquals("${strainOf(4)}, about the same as last month", value(same, "Average strain"))
+        assertEquals("${strainOf(4)}, about the same as last month", value(same, "Average day score"))
 
         val heavier = recap(days(20..30, month = 11, sleep = 5) + days(1..3, sleep = 1))
         val diff = MonthRecap.whole(entry(day(1), sleep = 1).strain - entry(day(1), sleep = 5).strain)
-        assertEquals("${strainOf(1)}, up $diff from last month", value(heavier, "Average strain"))
+        assertEquals("${strainOf(1)}, up $diff from last month", value(heavier, "Average day score"))
         assertEquals("Here's your month so far.", heavier.headline)
     }
 
@@ -118,7 +118,7 @@ class MonthRecapTest {
             (1..3).map { entry(day(it, month = 1, year = 2027), sleep = 5) }
         val r = recap(checkIns, today = jan)
         assertEquals("January", r.monthName)
-        assertTrue(value(r, "Average strain")!!.contains("down"))
+        assertTrue(value(r, "Average day score")!!.contains("down"))
         assertEquals("A lighter month than the last one.", r.headline)
     }
 
@@ -134,13 +134,13 @@ class MonthRecapTest {
             maps = maps,
         )
         assertEquals("Your map score came down 8 points this month.", r.headline)
-        assertEquals("54 to 46", value(r, "Burnout map"))
+        assertEquals("54 to 46", value(r, "Burnout map score"))
     }
 
     @Test
     fun mapResultsAreOrderedByDate() {
         val r = recap(days(1..3), maps = listOf(map(46.0, day(20)), map(54.0, day(2))))
-        assertEquals("54 to 46", value(r, "Burnout map"))
+        assertEquals("54 to 46", value(r, "Burnout map score"))
         assertEquals("Your map score came down 8 points this month.", r.headline)
     }
 
@@ -148,14 +148,14 @@ class MonthRecapTest {
     fun mapFallOfFourIsNotTheHeadline() {
         val r = recap(days(1..3), maps = listOf(map(50.0, day(1)), map(46.0, day(2))))
         assertEquals("Here's your month so far.", r.headline)
-        assertEquals("50 to 46", value(r, "Burnout map"))
+        assertEquals("50 to 46", value(r, "Burnout map score"))
     }
 
     @Test
     fun mapRisingIsNotTheHeadline() {
         val r = recap(days(1..3), maps = listOf(map(40.0, day(1)), map(52.0, day(2))))
         assertEquals("Here's your month so far.", r.headline)
-        assertEquals("40 to 52", value(r, "Burnout map"))
+        assertEquals("40 to 52", value(r, "Burnout map score"))
     }
 
     @Test
@@ -168,7 +168,7 @@ class MonthRecapTest {
     fun noLighterHeadlineWithoutLastMonth() {
         // A low strain with nothing last month is not "lighter".
         val r = recap(days(1..3, sleep = 5))
-        assertEquals("${strainOf(5)}", value(r, "Average strain"))
+        assertEquals("${strainOf(5)}", value(r, "Average day score"))
         assertEquals("Here's your month so far.", r.headline)
     }
 
@@ -197,7 +197,7 @@ class MonthRecapTest {
     fun rowHiding() {
         val r = recap(days(1..3))
         assertFalse(r.isEarly)
-        assertEquals(listOf("Check-ins", "Average strain"), r.rows.map { it.label })
+        assertEquals(listOf("Check-ins", "Average day score"), r.rows.map { it.label })
     }
 
     @Test
@@ -216,16 +216,16 @@ class MonthRecapTest {
             maps = listOf(map(60.0, day(1)), map(57.0, day(4)), map(70.0, day(30, month = 11))),
         )
         assertEquals(
-            listOf("Check-ins", "Average strain", "Shifts", "Meal breaks", "Three good things", "Recovery sessions", "Burnout map"),
+            listOf("Check-ins", "Average day score", "Shifts", "Meal breaks", "Three good things", "Recovery sessions", "Burnout map score"),
             r.rows.map { it.label },
         )
         assertTrue(r.rows.size <= 7)
         assertEquals("4 of 24 days", value(r, "Check-ins"))
-        assertEquals("3 (2 nights, 2 of 12 hours or more)", value(r, "Shifts"))
+        assertEquals("3 shifts: 2 nights, 2 of them 12 hours or longer", value(r, "Shifts"))
         assertEquals("1 of 2 shifts", value(r, "Meal breaks"))
         assertEquals("2 noted", value(r, "Three good things"))
         assertEquals("2", value(r, "Recovery sessions"))
-        assertEquals("60 to 57", value(r, "Burnout map"))
+        assertEquals("60 to 57", value(r, "Burnout map score"))
         assertTrue(r.accessibilitySummary.startsWith("Your month, December. Here's your month so far. Check-ins: 4 of 24 days."))
     }
 
@@ -239,7 +239,7 @@ class MonthRecapTest {
             hardShifts = listOf(day(2), day(2), day(20), day(28, month = 11), day(25)),
         )
         assertEquals("2", value(r, "Hard shifts"))
-        assertEquals(listOf("Check-ins", "Average strain", "Three good things", "Hard shifts", "Recovery sessions"), r.rows.map { it.label })
+        assertEquals(listOf("Check-ins", "Average day score", "Three good things", "Hard shifts", "Recovery sessions"), r.rows.map { it.label })
         assertEquals("1", value(recap(base, hardShifts = listOf(day(1))), "Hard shifts"))
         // Not counted while early in the month.
         assertNull(value(recap(days(1..2), hardShifts = listOf(day(1))), "Hard shifts"))
@@ -249,20 +249,20 @@ class MonthRecapTest {
             goodThings = listOf(good(day(2), 1)), sessions = listOf(day(2)),
             maps = listOf(map(60.0, day(1)), map(57.0, day(4))), hardShifts = listOf(day(3)),
         )
-        assertEquals(listOf("Check-ins", "Average strain", "Shifts", "Meal breaks", "Three good things", "Hard shifts", "Recovery sessions"), full.rows.map { it.label })
+        assertEquals(listOf("Check-ins", "Average day score", "Shifts", "Meal breaks", "Three good things", "Hard shifts", "Recovery sessions"), full.rows.map { it.label })
     }
 
     @Test
     fun singularShiftWording() {
         val checkIns = listOf(entry(day(1), shift = ShiftType.NIGHT, meal = true)) + days(2..3)
         val r = recap(checkIns)
-        assertEquals("1 (1 night, 0 of 12 hours or more)", value(r, "Shifts"))
+        assertEquals("1 shift: 1 night, 0 of them 12 hours or longer", value(r, "Shifts"))
         assertEquals("1 of 1 shift", value(r, "Meal breaks"))
     }
 
     @Test
     fun oneMapResultHidesMapRow() {
-        assertNull(value(recap(days(1..3), maps = listOf(map(60.0, day(1)))), "Burnout map"))
+        assertNull(value(recap(days(1..3), maps = listOf(map(60.0, day(1)))), "Burnout map score"))
     }
 
     @Test

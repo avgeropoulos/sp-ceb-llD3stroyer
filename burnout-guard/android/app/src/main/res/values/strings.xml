@@ -78,6 +78,8 @@
     <string name="nudge_lunch_failed">Couldn\'t set a reminder. It may be past 12:30, or notifications are turned off.</string>
     <!-- Shiftbloom: a break reminder a few hours from now. %1$s is a time such as 3:45 PM. -->
     <string name="nudge_remind_break">Remind me in 4 hours</string>
+    <!-- Shiftbloom (docs/SHIFTBLOOM-FIRST-WEEK.md B.5): with a shift in My shifts, the break reminder is 4 hours into it. -->
+    <string name="nudge_remind_break_shift">Remind me 4 hours into my next shift</string>
     <string name="nudge_break_set">Reminder set for %1$s.</string>
     <string name="nudge_break_failed">Couldn\'t set a reminder. Notifications may be turned off.</string>
     <string name="nudge_time_off">Next step: check your time-off balance and pick a date.</string>
@@ -821,8 +823,8 @@
     <string name="snapshot_intro_start">Start</string>
     <string name="snapshot_intro_skip">Skip for now</string>
     <string name="snapshot_title">Your burnout snapshot</string>
-    <string name="snapshot_heavier">Your work pattern is heavier than about %1$d%% of US nurses\'.</string>
-    <string name="snapshot_lighter">Your work pattern is lighter than about %1$d%% of US nurses\'.</string>
+    <string name="snapshot_heavier">Your work load is heavier than %1$d of 100 US nurses.</string>
+    <string name="snapshot_lighter">Your work load is lighter than %1$d of 100 US nurses.</string>
     <string name="snapshot_proj_title">Where you could be in 12 weeks</string>
     <string name="snapshot_proj_line">If nothing changes: about %1$d. Practicing 5 days a week: about %2$d by %3$s.</string>
     <string name="snapshot_helps_title">What helps most for you</string>
@@ -835,6 +837,11 @@
     <string name="paywall_plan_ready_join">Join nurses who are planning rest around every shift.</string>
     <string name="paywall_plan_summary">Level %1$d now. With your plan, about Level %2$d by %3$s.</string>
     <string name="paywall_plan_summary_same">Level %1$d now. With your plan, about %2$d of 100 by %3$s, down from %4$d.</string>
+    <!-- docs/SHIFTBLOOM-FIRST-WEEK.md D.14: a plan with no work changes names its practice days. -->
+    <plurals name="paywall_plan_summary_practice">
+        <item quantity="one">Level %1$d now. Practicing %5$d day a week: about %2$d of 100 by %3$s, down from %4$d.</item>
+        <item quantity="other">Level %1$d now. Practicing %5$d days a week: about %2$d of 100 by %3$s, down from %4$d.</item>
+    </plurals>
     <string name="paywall_plan_summary_no_change">Level %1$d now. Add practice days to your plan to see where it could take you.</string>
     <string name="paywall_plan_chart_cd">If nothing changes, about %1$d. With your plan, about %2$d by week 12.</string>
     <string name="paywall_benefit_plan">Your 12-week plan, with guided sessions that get stronger as you need them</string>
@@ -900,6 +907,15 @@
     <string name="next_step_see_plan">See my plan</string>
     <string name="next_step_none_title">Find out where you stand</string>
     <string name="next_step_none_line">About a minute, then a plan made for you.</string>
+    <!-- docs/SHIFTBLOOM-FIRST-WEEK.md D.13: something short under Start. -->
+    <string name="next_step_one_minute">Only have a minute? One-minute breathing</string>
+    <!-- docs/SHIFTBLOOM-FIRST-WEEK.md A.4: one card on Today after the first check-in. -->
+    <string name="reminder_card_title">Same time tomorrow?</string>
+    <string name="reminder_card_line">A gentle reminder at %1$s, or pick another time.</string>
+    <string name="reminder_card_accept">Remind me</string>
+    <string name="reminder_card_decline">Not now</string>
+    <string name="reminder_card_pick_cd">Pick another time, now %1$s</string>
+    <string name="reminder_card_failed">Couldn\'t set a reminder. Notifications may be turned off. You can turn it on in Settings.</string>
     <string name="tile_unwind">Unwind</string>
     <string name="tile_breathe">Breathe for a minute</string>
     <string name="tile_sleep">Sleep plan</string>
@@ -946,7 +962,10 @@
     <string name="map_plot_key" formatted="false">Dashed line: the US median. Shaded strip: the top 25% of US nurses\' work load.</string>
     <!-- Shiftbloom: My shifts on the Sleep tab (docs/NURSE-SHIFTS.md part 1). -->
     <string name="shifts_title">My shifts</string>
-    <string name="shifts_empty">Add your next shifts to plan sleep around each one.</string>
+    <string name="shifts_empty">Add your next shifts, or import them from your calendar in one tap.</string>
+    <!-- docs/SHIFTBLOOM-FIRST-WEEK.md E.19 -->
+    <string name="shifts_pick_up_row">Thinking of picking up a shift?</string>
+    <string name="shifts_widget_tip">Tip: add the Next shift widget to your home screen to see your sleep window at a glance.</string>
     <string name="shifts_label_day">Day</string>
     <string name="shifts_label_eve">Eve</string>
     <string name="shifts_label_night">Night</string>
@@ -1075,7 +1094,7 @@
     <string name="hard_row_cd">Hard shift? Take a moment</string>
     <string name="hard_link">After a hard shift</string>
     <!-- Shiftbloom's paywall: "After a hard shift" stays free for everyone (docs/NURSE-TOOLS.md part 3). -->
-    <string name="paywall_hard_shift">After a hard shift? Take a moment. It\'s free.</string>
+    <string name="paywall_hard_shift">Had a hard shift? Take a moment (free)</string>
     <string name="hard_checkin_link">Was it a hard shift? Take a moment.</string>
     <string name="hard_step">Step %1$d of %2$d</string>
     <string name="hard_1_title">Take a moment.</string>

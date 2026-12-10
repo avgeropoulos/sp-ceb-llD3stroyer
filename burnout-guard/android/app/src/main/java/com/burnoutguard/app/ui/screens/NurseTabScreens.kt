@@ -108,6 +108,10 @@ fun SleepTabScreen(
     /** My shifts' "Import from your calendar" and "Add to your calendar" (docs/NURSE-CALENDAR.md); null hides each row. */
     onImportCalendar: (() -> Unit)? = null,
     onExportCalendar: (() -> Unit)? = null,
+    /** My shifts' "Thinking of picking up a shift?" (docs/SHIFTBLOOM-FIRST-WEEK.md E.19); null hides it. */
+    onPickUpAny: (() -> Unit)? = null,
+    /** The one-time Next shift widget tip, after the first shift saved; null hides it. */
+    onDismissWidgetTip: (() -> Unit)? = null,
 ) {
     NurseTabScreen(
         NurseSection.SLEEP,
@@ -138,6 +142,8 @@ fun SleepTabScreen(
             onPickUp = onPickUp,
             onImport = onImportCalendar,
             onExport = onExportCalendar,
+            onPickUpAny = onPickUpAny,
+            onDismissWidgetTip = onDismissWidgetTip,
         )
         val next = nextScheduledShift(roster, commute, now)?.rosterShift(DayKey(now.toLocalDate()))
         ShiftSleepContent(saved, latestShift, onChange, onOpenSource, now, nextScheduled = next, load = load)
@@ -238,7 +244,13 @@ fun InsightsTabScreen(
         )
         when (page) {
             InsightsPage.TRENDS -> TrendsContent(checkIns, today, report, weekReview, onOpenWeekReview, showBurnoutMap = false)
-            InsightsPage.OUTLOOK -> OutlookContent(outlook, savedField, onHowItWorks, onOpenWhatIf, onOpenSource)
+            InsightsPage.OUTLOOK -> {
+                // E.18: a run of nights or a short gap in the next 7 days of My shifts.
+                val headsUp = remember(roster, today) {
+                    com.burnoutguard.core.FirstWeek.outlookHeadsUp(roster.schedule(today, ShiftSleepSettings.DEFAULT_COMMUTE))
+                }
+                OutlookContent(outlook, savedField, onHowItWorks, onOpenWhatIf, onOpenSource, headsUp = headsUp)
+            }
         }
     }
 }

@@ -78,6 +78,8 @@ fun CheckInFlowScreen(
     nurse: Boolean = AppEdition.isNurse,
     /** Shiftbloom: yesterday's shift from My shifts, preselected when there is no saved answer. */
     scheduledShift: ShiftType? = null,
+    /** Shiftbloom: yesterday's shift length band from My shifts' times (docs/SHIFTBLOOM-FIRST-WEEK.md B.7). */
+    scheduledLength: ShiftLength? = null,
     /**
      * Shiftbloom: when today's mood is the lowest, the last step links to "After a hard
      * shift" (docs/NURSE-TOOLS.md part 3). It gets the answers when they are complete (to save
@@ -108,7 +110,12 @@ fun CheckInFlowScreen(
     var shift by rememberSaveable {
         mutableStateOf(existing?.shift?.rawValue ?: scheduledShift?.takeIf { nurse && it != ShiftType.OFF }?.rawValue)
     }
-    var shiftLength by rememberSaveable { mutableStateOf(existing?.shiftLength?.rawValue) }
+    var shiftLength by rememberSaveable {
+        mutableStateOf(
+            existing?.shiftLength?.rawValue
+                ?: scheduledLength?.takeIf { nurse && existing?.shift == null && scheduledShift != null && scheduledShift != ShiftType.OFF }?.rawValue,
+        )
+    }
     var mealBreak by rememberSaveable { mutableStateOf(existing?.tookLunchBreak) }
     var stayedLate by rememberSaveable { mutableStateOf(existing?.stayedLate) }
 

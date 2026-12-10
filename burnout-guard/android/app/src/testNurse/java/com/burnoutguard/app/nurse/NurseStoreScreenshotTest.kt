@@ -165,9 +165,9 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
     // Dark theme
     // -----------------------------------------------------------------------------------------
 
-    /** Today in the dark theme, scrolled to "Your next step" and the quick tiles. */
+    /** Today in the dark theme, scrolled to today's one next step (the nudge) and the quick tiles. */
     @Test
-    fun todayDark() = shoot("8-today-dark", tab = 0, dark = true, prepare = { scrollToTop("Your next step", 60f) }) { NurseToday() }
+    fun todayDark() = shoot("8-today-dark", tab = 0, dark = true, prepare = { scrollToTop("Today's nudge", 60f) }) { NurseToday() }
 
     @Test
     fun myPlanDark() = shoot("9-my-plan-dark", tab = 1, dark = true) { NursePlan() }

@@ -31,6 +31,9 @@ data class MonthRecap(
     companion object {
         const val TITLE = "Your month"
         const val EARLY_LINE = "Check in a few more days to see your month take shape."
+        /** The check-in's 0 to 100 score is the "day score" (docs/SHIFTBLOOM-FIRST-WEEK.md C.8). */
+        const val DAY_SCORE_LABEL = "Average day score"
+        const val MAP_LABEL = "Burnout map score"
         internal const val MINIMUM_CHECK_INS = 3
         internal const val MAX_ROWS = 7
         internal const val STRAIN_GAP = 2
@@ -79,13 +82,13 @@ data class MonthRecap(
             val strain = TrendAnalyzer.mean(month.map { it.strain }) ?: 0.0
             val lastStrain = TrendAnalyzer.mean(last.map { it.strain })
             val change = lastStrain?.let { strain - it }
-            rows += Row("Average strain", strainValue(strain, change))
+            rows += Row(DAY_SCORE_LABEL, strainValue(strain, change))
 
             val shifts = month.filter { it.workedShift }
             if (shifts.isNotEmpty()) {
                 val nights = shifts.count { it.shift == ShiftType.NIGHT }
                 val long = shifts.count { it.shiftLength == ShiftLength.TWELVE_PLUS }
-                rows += Row("Shifts", "${shifts.size} ($nights ${if (nights == 1) "night" else "nights"}, $long of 12 hours or more)")
+                rows += Row("Shifts", shiftsValue(shifts.size, nights, long))
             }
 
             val answered = shifts.filter { it.tookLunchBreak != null }
@@ -111,7 +114,7 @@ data class MonthRecap(
                 val a = NurseMap.rounded(maps.first().cbiScore)
                 val b = NurseMap.rounded(maps.last().cbiScore)
                 mapFall = a - b
-                rows += Row("Burnout map", "$a to $b")
+                rows += Row(MAP_LABEL, "$a to $b")
             }
 
             val headline = when {
@@ -123,6 +126,13 @@ data class MonthRecap(
             }
 
             return MonthRecap(monthName, headline, rows.take(MAX_ROWS), isEarly = false)
+        }
+
+        /** "12 shifts: 4 nights, 3 of them 12 hours or longer", with "1 shift" and "1 night" for one. */
+        fun shiftsValue(shifts: Int, nights: Int, long: Int): String {
+            val s = if (shifts == 1) "1 shift" else "$shifts shifts"
+            val n = if (nights == 1) "1 night" else "$nights nights"
+            return "$s: $n, $long of them 12 hours or longer"
         }
 
         /** "41, down 3 from last month", "41, about the same as last month", or "41" with no last month. */

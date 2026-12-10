@@ -6,10 +6,12 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkerParameters
 import com.burnoutguard.app.BurnoutGuardApplication
 import com.burnoutguard.app.credentialReminderText
+import com.burnoutguard.app.eveningReminderTime
 import com.burnoutguard.app.streakReminderText
 import com.burnoutguard.core.DayKey
 import java.time.Duration
 import java.time.Instant
+import java.time.ZonedDateTime
 
 /** Shows one reminder, then schedules the next one for repeating reminders. */
 class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -48,7 +50,12 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 val record = container.goodThingsRepository.current()
                 if (!record.reminderEnabled) return Result.success()
                 if (late <= MAX_LATE) Notifications.post(applicationContext, kind)
-                scheduler.scheduleGoodThingsReminder(record.reminderHour, record.reminderMinute, ExistingWorkPolicy.APPEND_OR_REPLACE)
+                // The next evening, moved or skipped around the roster's shifts and sleep.
+                val (roster, commute) = container.rosterAndCommute()
+                scheduler.scheduleGoodThingsReminder(
+                    record.reminderHour, record.reminderMinute, ExistingWorkPolicy.APPEND_OR_REPLACE,
+                    target = eveningReminderTime(roster, commute, record.reminderHour, record.reminderMinute, ZonedDateTime.now()),
+                )
             }
             ReminderKind.STREAK -> {
                 val record = container.nurseProgressRepository.current()
@@ -56,7 +63,11 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 // Worked out now: nothing is sent on a day the user has already been active.
                 val text = streakReminderText(record, DayKey.today())
                 if (text != null && late <= MAX_LATE) Notifications.post(applicationContext, kind, text = text)
-                scheduler.scheduleStreakReminder(ExistingWorkPolicy.APPEND_OR_REPLACE)
+                val (roster, commute) = container.rosterAndCommute()
+                scheduler.scheduleStreakReminder(
+                    ExistingWorkPolicy.APPEND_OR_REPLACE,
+                    target = container.streakReminderTime(roster, commute, ZonedDateTime.now()),
+                )
             }
             ReminderKind.ROSTER_CAFFEINE, ReminderKind.ROSTER_WIND_DOWN -> {
                 if (!container.shiftRosterRepository.current().remindBeforeEachShift) return Result.success()

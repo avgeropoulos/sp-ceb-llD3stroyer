@@ -101,7 +101,8 @@ class NurseNavTest {
     @Composable
     private fun Today(record: NurseMapRecord = NurseMapRecord(), onOpenSettings: () -> Unit = {}, onStep: (PlanStep) -> Unit = {}, onQuestions: () -> Unit = {}, onPlan: () -> Unit = {}) =
         TodayScreen(
-            today = today, checkIn = NurseStoreSampleData.checkIns.last(), nudge = NurseStoreSampleData.nudge, streak = 3,
+            // No nudge today, so the one next step after the check-in is Your next step (docs/SHIFTBLOOM-FIRST-WEEK.md D.12).
+            today = today, checkIn = NurseStoreSampleData.checkIns.last(), nudge = null, streak = 3,
             outlook = Outlook.NeedMoreData(3, 14, 11), errorMessage = null, onDismissError = {}, onStartCheckIn = {},
             onStartBreathing = {}, onScheduleLunch = { false }, hour = 10, burnoutMap = record,
             onOpenStep = onStep, onRetakeBurnoutMap = onQuestions, onOpenMyPlan = onPlan, onOpenSettings = onOpenSettings,

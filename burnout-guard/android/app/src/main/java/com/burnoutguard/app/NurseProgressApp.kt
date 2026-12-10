@@ -33,8 +33,8 @@ sealed interface CareMoment {
     data class LevelUp(val from: Int, val to: Int, val name: String) : CareMoment
 }
 
-/** The moments an action's reward shows, in order. */
-fun CareReward.moments(): List<CareMoment> = buildList {
+/** The moments an action's reward shows, in order. None on a quiet (hard-shift) day. */
+fun CareReward.moments(): List<CareMoment> = if (quiet) emptyList() else buildList {
     add(if (goalMoment) CareMoment.GoalMet(today, goal, streak, shieldEarned) else CareMoment.Toast(points, level))
     levelFrom?.let { add(CareMoment.LevelUp(it, level, levelName)) }
 }

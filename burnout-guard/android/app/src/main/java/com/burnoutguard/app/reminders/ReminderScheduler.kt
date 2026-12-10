@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.burnoutguard.app.data.AppSettings
 import java.time.Instant
@@ -69,6 +70,9 @@ data class RosterReminder(val kind: ReminderKind, val slot: Int, val target: Zon
 /** What happened when a shift sleep planner reminder was asked for. */
 enum class PlannerReminderResult { SET, PASSED, NOTIFICATIONS_OFF }
 
+/** The two "Remind me before each shift" kinds. */
+private val ROSTER_KINDS = listOf(ReminderKind.ROSTER_CAFFEINE, ReminderKind.ROSTER_WIND_DOWN)
+
 /**
  * Schedules the app's local reminders with WorkManager. Each repeating
  * reminder is a one-off job for its next local time that, when it runs,
@@ -107,6 +111,19 @@ class ReminderScheduler(
     }
 
     /**
+     * Shiftbloom's break nudge with a roster (docs/SHIFTBLOOM-FIRST-WEEK.md B.5): one reminder at
+     * [target] (4 hours into the next shift). A second tap replaces the first. Returns [target],
+     * or null (and schedules nothing) if notifications aren't allowed or it has passed.
+     */
+    fun scheduleBreakReminderAt(target: ZonedDateTime): ZonedDateTime? {
+        if (!canPostNotifications()) return null
+        val now = now()
+        if (!target.isAfter(now)) return null
+        enqueue(ReminderKind.BREAK, now, target, ExistingWorkPolicy.REPLACE)
+        return target
+    }
+
+    /**
      * Shiftbloom: one reminder [ReminderTimes.BREAK_DELAY] from now, on the
      * same channel as the other reminders. A second tap replaces the first. Returns
      * when it will fire, or null (and schedules nothing) if notifications aren't allowed.
@@ -124,9 +141,11 @@ class ReminderScheduler(
      * earlier one of the same [kind] ([ReminderKind.SHIFT_CAFFEINE] or
      * [ReminderKind.SHIFT_WIND_DOWN]). Nothing is scheduled when [target] has passed or
      * notifications aren't allowed (any earlier one of the kind is cancelled then too).
+     * With [keepRunning] (the daily resync), one that is going off right now is left alone.
      */
-    fun scheduleShiftReminder(kind: ReminderKind, target: ZonedDateTime): PlannerReminderResult {
+    fun scheduleShiftReminder(kind: ReminderKind, target: ZonedDateTime, keepRunning: Boolean = false): PlannerReminderResult {
         require(kind == ReminderKind.SHIFT_CAFFEINE || kind == ReminderKind.SHIFT_WIND_DOWN) { "not a planner reminder" }
+        if (keepRunning && isRunning(kind.workName)) return PlannerReminderResult.SET
         val now = now()
         if (!target.isAfter(now)) {
             cancelShiftReminder(kind)
@@ -145,34 +164,44 @@ class ReminderScheduler(
     /**
      * Shiftbloom's "Remind me before each shift": replaces every reminder set earlier
      * by the switch with [reminders] (those whose time has passed are left out). Returns false,
-     * and schedules nothing, when notifications aren't allowed.
+     * and schedules nothing, when notifications aren't allowed. With [keepRunning] (the daily
+     * resync), a reminder that is going off right now is neither cancelled nor replaced.
      */
-    fun scheduleRosterReminders(reminders: List<RosterReminder>): Boolean {
-        cancelRosterReminders()
+    fun scheduleRosterReminders(reminders: List<RosterReminder>, keepRunning: Boolean = false): Boolean {
+        val running = if (keepRunning) runningSlots(ROSTER_KINDS) else emptySet()
+        cancelRosterReminders(except = running)
         if (!canPostNotifications()) return false
         val now = now()
         reminders.filter { it.kind.isRoster && it.slot in 0 until ReminderKind.ROSTER_SLOTS && it.target.isAfter(now) }
+            .filter { it.kind.workName(it.slot) !in running }
             .forEach { enqueue(it.kind, now, it.target, ExistingWorkPolicy.REPLACE, it.slot) }
         return true
     }
 
-    /** Cancels every reminder set by "Remind me before each shift". */
-    fun cancelRosterReminders() {
-        for (kind in listOf(ReminderKind.ROSTER_CAFFEINE, ReminderKind.ROSTER_WIND_DOWN)) {
-            for (slot in 0 until ReminderKind.ROSTER_SLOTS) workManager.cancelUniqueWork(kind.workName(slot))
+    /** Cancels every reminder set by "Remind me before each shift" (but the work names in [except]). */
+    fun cancelRosterReminders(except: Set<String> = emptySet()) {
+        for (kind in ROSTER_KINDS) {
+            for (slot in 0 until ReminderKind.ROSTER_SLOTS) {
+                val name = kind.workName(slot)
+                if (name !in except) workManager.cancelUniqueWork(name)
+            }
         }
     }
 
     /**
      * Shiftbloom's licence and certification reminders: replaces every one set before
      * with [reminders] (those whose time has passed are left out). Returns false, and schedules
-     * nothing, when notifications aren't allowed.
+     * nothing, when notifications aren't allowed. With [keepRunning] (the daily resync), one that
+     * is going off right now is neither cancelled nor replaced.
      */
-    fun scheduleCredentialReminders(reminders: List<CredentialReminder>): Boolean {
-        cancelCredentialReminders()
+    fun scheduleCredentialReminders(reminders: List<CredentialReminder>, keepRunning: Boolean = false): Boolean {
+        val running = if (keepRunning) runningSlots(listOf(ReminderKind.CREDENTIAL)) else emptySet()
+        cancelCredentialReminders(except = running)
         if (!canPostNotifications()) return false
         val now = now()
-        reminders.filter { it.slot in 0 until ReminderKind.CREDENTIAL_SLOTS && it.target.isAfter(now) }.forEach {
+        reminders.filter { it.slot in 0 until ReminderKind.CREDENTIAL_SLOTS && it.target.isAfter(now) }
+            .filter { ReminderKind.CREDENTIAL.workName(it.slot) !in running }
+            .forEach {
             enqueue(
                 ReminderKind.CREDENTIAL, now, it.target, ExistingWorkPolicy.REPLACE, it.slot,
                 extra = { data -> data.putString(ReminderWorker.KEY_CREDENTIAL, it.credentialId).putInt(ReminderWorker.KEY_DAYS, it.days) },
@@ -181,15 +210,29 @@ class ReminderScheduler(
         return true
     }
 
-    /** Cancels every licence and certification reminder. */
-    fun cancelCredentialReminders() {
-        for (slot in 0 until ReminderKind.CREDENTIAL_SLOTS) workManager.cancelUniqueWork(ReminderKind.CREDENTIAL.workName(slot))
+    /** Cancels every licence and certification reminder (but the work names in [except]). */
+    fun cancelCredentialReminders(except: Set<String> = emptySet()) {
+        for (slot in 0 until ReminderKind.CREDENTIAL_SLOTS) {
+            val name = ReminderKind.CREDENTIAL.workName(slot)
+            if (name !in except) workManager.cancelUniqueWork(name)
+        }
     }
 
-    /** Shiftbloom's "Three good things": the next [hour]:[minute], then each evening. */
-    fun scheduleGoodThingsReminder(hour: Int, minute: Int, policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
+    /**
+     * Shiftbloom's "Three good things": the next [hour]:[minute], then each evening. [target]
+     * moves it around the roster's shifts and sleep (docs/SHIFTBLOOM-FIRST-WEEK.md B.6); with
+     * [keepRunning] (the daily resync) one going off right now is left to reschedule itself.
+     */
+    fun scheduleGoodThingsReminder(
+        hour: Int,
+        minute: Int,
+        policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE,
+        target: ZonedDateTime? = null,
+        keepRunning: Boolean = false,
+    ) {
+        if (keepRunning && isRunning(ReminderKind.GOOD_THINGS.workName)) return
         val now = now()
-        enqueue(ReminderKind.GOOD_THINGS, now, ReminderTimes.nextDaily(now, hour, minute), policy)
+        enqueue(ReminderKind.GOOD_THINGS, now, target ?: ReminderTimes.nextDaily(now, hour, minute), policy)
     }
 
     fun cancelGoodThingsReminder() = workManager.cancelUniqueWork(ReminderKind.GOOD_THINGS.workName)
@@ -198,11 +241,16 @@ class ReminderScheduler(
      * Shiftbloom's "Streak reminder": the next 19:00, then each evening. Whether it is
      * sent is decided when it goes off (a streak above 0 and no points yet today).
      */
-    fun scheduleStreakReminder(policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
+    fun scheduleStreakReminder(
+        policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE,
+        target: ZonedDateTime? = null,
+        keepRunning: Boolean = false,
+    ) {
+        if (keepRunning && isRunning(ReminderKind.STREAK.workName)) return
         val now = now()
         enqueue(
             ReminderKind.STREAK, now,
-            ReminderTimes.nextDaily(now, com.burnoutguard.core.NurseProgress.REMINDER_HOUR, com.burnoutguard.core.NurseProgress.REMINDER_MINUTE),
+            target ?: ReminderTimes.nextDaily(now, com.burnoutguard.core.NurseProgress.REMINDER_HOUR, com.burnoutguard.core.NurseProgress.REMINDER_MINUTE),
             policy,
         )
     }
@@ -235,6 +283,20 @@ class ReminderScheduler(
         }
         if (settings.weeklyRecapEnabled) scheduleWeeklyRecap(policy) else cancelWeeklyRecap()
     }
+
+    /** True while the unique work [name] is running (its notification is going out right now). */
+    private fun isRunning(name: String): Boolean = try {
+        workManager.getWorkInfosForUniqueWork(name).get().any { it.state == WorkInfo.State.RUNNING }
+    } catch (e: InterruptedException) {
+        Thread.currentThread().interrupt()
+        false
+    } catch (_: java.util.concurrent.ExecutionException) {
+        false
+    }
+
+    /** The work names of [kinds]' slots that are running right now. */
+    private fun runningSlots(kinds: List<ReminderKind>): Set<String> =
+        kinds.flatMap { kind -> (0 until kind.slotCount).map { kind.workName(it) } }.filterTo(mutableSetOf(), ::isRunning)
 
     internal fun enqueue(
         kind: ReminderKind,

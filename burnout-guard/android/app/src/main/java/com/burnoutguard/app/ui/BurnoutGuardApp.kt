@@ -122,6 +122,7 @@ import com.burnoutguard.core.NurseMapResult
 import com.burnoutguard.app.ui.screens.ShiftSleepScreen
 import com.burnoutguard.app.ui.screens.SnapshotIntroScreen
 import com.burnoutguard.app.ui.screens.SnapshotScreen
+import com.burnoutguard.app.ui.screens.SNAPSHOT_PLAN
 import com.burnoutguard.core.GuidedSessions
 import com.burnoutguard.core.PlanStep
 import com.burnoutguard.core.WhatIfKind
@@ -201,12 +202,13 @@ object Routes {
 
 /**
  * True when opening [route] ends the first session's free look (and brings up the paywall).
- * Today, the check-in, breathing, Unwind and "After a hard shift" (free for everyone) don't.
+ * Today, the check-in, breathing, Unwind, "After a hard shift" (free for everyone) and the
+ * sources it links to don't.
  */
 fun endsFreeLook(route: String?): Boolean =
     route != null && route != Routes.TODAY && route != Routes.CHECK_IN && route != Routes.BREATHING &&
         route != Routes.MAP_UNWIND && UnwindGame.entries.none { it.route == route } &&
-        route != Routes.HARD_SHIFT && route != Routes.HARD_SHIFT_BREATHING
+        route != Routes.HARD_SHIFT && route != Routes.HARD_SHIFT_BREATHING && route != Routes.SOURCES
 
 private data class Tab(val route: String, val label: Int, val icon: Int, val section: NurseSection? = null)
 
@@ -319,6 +321,16 @@ private fun AppRoot(
     var freeHardShift by rememberSaveable { mutableStateOf(false) }
     val openHardShift = if (AppEdition.isNurse) ({ freeHardShift = true }) else null
     val map = nurseMap
+    // docs/SHIFTBLOOM-FIRST-WEEK.md D.14: the personal paywall (with a map result) was shown, so a
+    // subscription bought there keeps its plan (5 days a week) when no plan is saved yet.
+    var personalPaywallShown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(hasAccess, personalPaywallShown) {
+        if (AppEdition.isNurse && hasAccess && personalPaywallShown) {
+            viewModel.saveSnapshotPlanIfNone(SNAPSHOT_PLAN)
+            personalPaywallShown = false
+        }
+    }
+    val onPersonalPaywall = { personalPaywallShown = true }
     when {
         saved == null || loaded == null -> Loading()
         !saved.hasOnboarded -> OnboardingScreen { wants, allowed, hour, minute ->
@@ -331,11 +343,15 @@ private fun AppRoot(
         // No access and no map result yet: the snapshot intro, once.
         AppEdition.isNurse && map != null && snapshotStep != SnapshotStep.DONE &&
             (snapshotStep != null || (map.latest == null && !saved.snapshotSkipped)) ->
-            NurseSnapshot(viewModel, subscriptions, map, today, snapshotStep, openHardShift) { snapshotStep = it }
+            NurseSnapshot(viewModel, subscriptions, map, today, snapshotStep, openHardShift, onPersonalPaywall) { snapshotStep = it }
         loaded.isEmpty() -> CheckInFlowScreen(existing = null, canCancel = false, onCancel = {}) { answers ->
             viewModel.save(answers, firstCheckIn = true)
         }
-        else -> Paywall(subscriptions, onBack = null, nurseMap = map ?: NurseMapRecord(), today = today, onAfterHardShift = openHardShift)
+        else -> {
+            val record = map ?: NurseMapRecord()
+            if (AppEdition.isNurse && record.latest != null) LaunchedEffect(Unit) { onPersonalPaywall() }
+            Paywall(subscriptions, onBack = null, nurseMap = record, today = today, onAfterHardShift = openHardShift)
+        }
     }
 }
 
@@ -400,6 +416,7 @@ private fun NurseSnapshot(
     today: DayKey,
     step: String?,
     onAfterHardShift: (() -> Unit)?,
+    onPersonalPaywall: () -> Unit,
     onStep: (String?) -> Unit,
 ) {
     // The result as just answered, so the snapshot never waits for the save.
@@ -413,11 +430,13 @@ private fun NurseSnapshot(
                 onStep(SnapshotStep.DONE)
             },
         )
-        // The free snapshot starts on the Quick check (docs/NURSE-MAP.md §12).
+        // The free snapshot starts the Quick check directly, without the Quick or Full choice
+        // (docs/NURSE-MAP.md §12, docs/SHIFTBLOOM-FIRST-WEEK.md A.3).
         SnapshotStep.QUESTIONS -> BurnoutMapQuestionsScreen(
             initial = saved.profile,
             onCancel = { onStep(null) },
             defaultCheck = MapCheck.QUICK,
+            startWith = MapCheck.QUICK,
             onlyQuickAnswered = saved.onlyQuickAnswered,
             onDone = { profile, answers, comparison, check ->
                 val e = viewModel.saveNurseMap(profile, answers, comparison, check)
@@ -433,7 +452,10 @@ private fun NurseSnapshot(
             onStartPlan = { onStep(SnapshotStep.PAYWALL) },
             onNotNow = { onStep(SnapshotStep.DONE) },
         )
-        else -> Paywall(subscriptions, onBack = null, nurseMap = record, today = today, onAfterHardShift = onAfterHardShift)
+        else -> {
+            if (record.latest != null) LaunchedEffect(Unit) { onPersonalPaywall() }
+            Paywall(subscriptions, onBack = null, nurseMap = record, today = today, onAfterHardShift = onAfterHardShift)
+        }
     }
 }
 
@@ -606,6 +628,11 @@ private fun MainTabs(
                 val newMilestone by viewModel.newMilestone.collectAsStateWithLifecycle()
                 val progress by viewModel.careProgress.collectAsStateWithLifecycle()
                 val shieldUsed by viewModel.shieldUsed.collectAsStateWithLifecycle()
+                val savedSettings by viewModel.settings.collectAsStateWithLifecycle()
+                val roster by viewModel.shiftRoster.collectAsStateWithLifecycle()
+                val plannerSaved by viewModel.shiftSleep.collectAsStateWithLifecycle()
+                val commute = plannerSaved?.settings?.commute ?: com.burnoutguard.core.ShiftSleepSettings.DEFAULT_COMMUTE
+                val now = java.time.ZonedDateTime.now()
                 TodayScreen(
                     today = today,
                     checkIn = checkIn,
@@ -617,7 +644,8 @@ private fun MainTabs(
                     onStartCheckIn = { nav.navigate(Routes.CHECK_IN) },
                     onStartBreathing = { nav.navigate(Routes.BREATHING) },
                     onScheduleLunch = viewModel::scheduleLunchReminder,
-                    onScheduleBreak = viewModel::scheduleBreakReminder,
+                    // Shiftbloom: the break nudge aims 4 hours into the next shift in My shifts (B.5).
+                    onScheduleBreak = if (nurse) ({ viewModel.scheduleShiftBreakReminder() }) else viewModel::scheduleBreakReminder,
                     updateBanner = updateBanner.withoutTestBuild(),
                     onUpdate = onUpdate,
                     onRestartForUpdate = appUpdates::completeUpdate,
@@ -655,6 +683,11 @@ private fun MainTabs(
                     onOpenProgress = { nav.navigate(Routes.PROGRESS) },
                     shieldUsedOn = if (nurse && !firstSession) shieldUsed else null,
                     onShieldRowShown = { viewModel.shieldUsedShown() },
+                    offerReminder = nurse && savedSettings?.reminderCardPending == true,
+                    onAnswerReminder = viewModel::answerReminderCard,
+                    breakIntoShift = nurse && roster?.let { com.burnoutguard.app.rosterBreakReminder(it, commute, now) } != null,
+                    shiftInProgress = nurse && roster?.let { com.burnoutguard.app.rosterShiftInProgress(it, commute, now) } == true,
+                    onOpenOneMinuteBreathing = { nav.navigate(Routes.BREATHING) },
                 )
             }
             // Shiftbloom's Unwind games (docs/PRODUCT-nurse.md). Burnout Guard has no such screens.
@@ -754,8 +787,10 @@ private fun MainTabs(
             composable(Routes.CHECK_IN) {
                 val existing by viewModel.todaysCheckIn.collectAsStateWithLifecycle()
                 val scheduled by viewModel.yesterdaysScheduledShift.collectAsStateWithLifecycle()
+                val scheduledLength by viewModel.yesterdaysScheduledLength.collectAsStateWithLifecycle()
                 CheckInFlowScreen(
                     existing = existing, canCancel = true, onCancel = { nav.popBackStack() }, scheduledShift = scheduled,
+                    scheduledLength = scheduledLength,
                     // Shiftbloom: the lowest mood offers "After a hard shift", saving the check-in first when it is complete.
                     onHardShift = if (nurse) {
                         { answers ->
@@ -1065,6 +1100,7 @@ private fun androidx.navigation.NavGraphBuilder.nurseTabRoutes(
         val checkIns by viewModel.checkIns.collectAsStateWithLifecycle()
         val today by viewModel.today.collectAsStateWithLifecycle()
         val roster by viewModel.shiftRoster.collectAsStateWithLifecycle()
+        val widgetTip by viewModel.widgetTip.collectAsStateWithLifecycle()
         val shiftSleep = stored
         val loadedRoster = roster
         if (shiftSleep != null && loadedRoster != null) {
@@ -1084,6 +1120,8 @@ private fun androidx.navigation.NavGraphBuilder.nurseTabRoutes(
                 onSetShiftReminders = { viewModel.setRosterReminders(it) },
                 onPickUp = { nav.navigate(Routes.pickUp(it)) },
                 onImportCalendar = { nav.navigate(Routes.CALENDAR_IMPORT) },
+                onPickUpAny = { nav.navigate(Routes.pickUp()) },
+                onDismissWidgetTip = if (widgetTip) viewModel::dismissWidgetTip else null,
                 onExportCalendar = {
                     ShiftCalendarShare.share(
                         context, loadedRoster, shiftSleep.settings?.commute ?: com.burnoutguard.core.ShiftSleepSettings.DEFAULT_COMMUTE,

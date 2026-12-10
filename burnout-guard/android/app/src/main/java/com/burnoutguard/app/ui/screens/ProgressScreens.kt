@@ -81,6 +81,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -512,6 +513,9 @@ fun LevelBar(fraction: Float, modifier: Modifier = Modifier, height: Dp = 6.dp) 
 // Today: the progress strip and the shield row
 // ---------------------------------------------------------------------------------------------
 
+/** The "Today" caption under the strip's ring, for tests (TalkBack reads the ring's own label). */
+const val RING_CAPTION_TAG = "ringCaption"
+
 /** Under the Today header: the plant, the level and its bar, the goal ring, and the streak and shields. Opens Your progress. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -536,7 +540,17 @@ fun ProgressStrip(progress: CareProgress, onOpen: () -> Unit, modifier: Modifier
                 Text(NurseProgress.barLine(progress), style = MaterialTheme.typography.bodySmall, color = Burnout.colors.secondaryText)
             }
             Spacer(Modifier.width(12.dp))
-            GoalRing(progress.today, progress.goal)
+            // A small "Today" under the ring says what it counts (C.11); the ring keeps its own label.
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                GoalRing(progress.today, progress.goal)
+                Text(
+                    NurseProgress.RING_CAPTION,
+                    Modifier.clearAndSetSemantics { testTag = RING_CAPTION_TAG },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Burnout.colors.secondaryText,
+                    maxLines = 1,
+                )
+            }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -977,7 +991,8 @@ fun YourProgressScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             CarePlant(progress.level, Modifier.size(width = 200.dp, height = 124.dp), label = NurseProgress.plantLabel(progress.levelName, progress.level), crop = true)
-            Text(progress.levelName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Burnout.colors.text)
+            // Plant levels are "stages" (docs/SHIFTBLOOM-FIRST-WEEK.md C.9): "Stage 4: Leafy".
+            Text(NurseProgress.levelLine(progress), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Burnout.colors.text)
             LevelBar(NurseProgress.barFraction(progress), height = 8.dp)
             Text(NurseProgress.barLine(progress), style = MaterialTheme.typography.bodyMedium, color = Burnout.colors.secondaryText)
         }
