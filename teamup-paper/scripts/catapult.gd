@@ -120,15 +120,16 @@ func _land(c: Dictionary) -> void:
 				f.rock_hit(game)
 				if f.clonks > c0:
 					boss_hits += 1
-		elif not f.is_boss and d < BLAST:
+		elif not f.is_boss and d < BLAST + Workshop.rock_wide(game):
 			f.safe_t = 0
-			f.hurt(DMG, game)
+			f.hurt(DMG + Workshop.rock_dmg(game), game)
 			if is_instance_valid(f) and f.dying < 0:
 				f.vel.y = 8.0
 			squashed += 1
-			pay += 0
+			pay += Workshop.rock_coins(game)
 	if pay > 0:
 		game.coins += pay
+		game.fx.text(at + Vector3(0, 2.0, 0), "+%d" % pay, Color("ffd23a"), 56, 1.0)
 
 
 func step(dt: float) -> void:
@@ -151,11 +152,11 @@ func step(dt: float) -> void:
 					_land(c)
 					r.visible = false
 					c.state = "rest"
-					c.t = REST
+					c.t = REST * Workshop.catapult_rest(game)
 			"rest":
 				c.t -= dt
 				var a: Node3D = c.arm
-				a.rotation.x = lerpf(-0.25, 1.1, clampf(c.t / REST, 0.0, 1.0))
+				a.rotation.x = lerpf(-0.25, 1.1, clampf(c.t / (REST * Workshop.catapult_rest(game)), 0.0, 1.0))
 				if c.t <= 0 and Vector2(l.position.x - at.x, l.position.z - at.z).length() > TOUCH * 1.3:
 					c.state = "ready"
 					a.rotation.x = -0.25

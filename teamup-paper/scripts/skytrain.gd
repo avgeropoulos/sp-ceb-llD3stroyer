@@ -173,7 +173,7 @@ func step(dt: float) -> void:
 	tip.visible = not riding and not rolling
 	if riding:
 		ride_t += dt
-		u += dt / LAP
+		u += dt / (LAP * Workshop.sky_lap(game))
 		if u >= 1.0:   # back at the station: a whole lap
 			u = 0.0
 			riding = false
@@ -182,10 +182,11 @@ func step(dt: float) -> void:
 			_place()
 			l.position = spot + out * 2.4 + Vector3(0, 0.3, 0)
 			l.vel = Vector3.ZERO
-			game.coins += LAP_COINS
+			var pay: int = LAP_COINS + Workshop.sky_coins(game)
+			game.coins += pay
 			game.sfx("item")
-			game.fx.text(l.position + Vector3(0, 2.2, 0), "+%d" % LAP_COINS, Color("ffd23a"), 60, 1.2)
-			game.hud.say("WHAT A RIDE!", "A whole lap on the SKY TRAIN: +%d coins!" % LAP_COINS, 2.4)
+			game.fx.text(l.position + Vector3(0, 2.2, 0), "+%d" % pay, Color("ffd23a"), 60, 1.2)
+			game.hud.say("WHAT A RIDE!", "A whole lap on the SKY TRAIN: +%d coins!" % pay, 2.4)
 			return
 		_place()
 		l.position = seat()

@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 7 and Workshop.page(g) == 0, "seven pages of gear")
+				check(Workshop.pages() == 8 and Workshop.page(g) == 0, "eight pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 56, "56 pieces of gear")
+				check(Workshop.ITEMS.size() == 64, "64 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -164,6 +164,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 5, "then the sixth (LONG FREEZE)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 6, "then the seventh (BIG SPOUT)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 7, "then the eighth (FAST CRANK)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -433,6 +435,27 @@ func _process(_dt: float) -> bool:
 			check(g.coins == 3, "GOLDEN TICKET: 3 coins (%d)" % g.coins)
 			check(t1.state == "rest" and absf(t1.t - Trains.REST * 0.4) < 0.1, "EXPRESS TRAIN: ready sooner (%.1f)" % t1.t)
 			tr.queue_free()
+			g.gear = {"fastcrank": 2, "bigrock": 2, "heavyrock": 1, "knightpurse": 1}
+			var ct := Catapults.new()
+			g.level.add_child(ct)
+			ct.setup(g, g.level)
+			var cp1: Dictionary = ct.add(Lc.position + Vector3(0, 0, -30), Lc.position + Vector3(9, 0, -30))
+			fz.hp = 99
+			fz.safe_t = 0
+			fz.vel = Vector3.ZERO
+			fz.position = cp1.target + Vector3(Catapults.BLAST + 1.0, 0, 0)
+			g.coins = 0
+			ct.fire(cp1)
+			for i in int(Catapults.FLY * 60) + 3:
+				ct.step(1.0 / 60)
+			check(ct.squashed == 1, "BIG ROCK: a bad guy just outside the patch is squashed too")
+			check(fz.hp == 99 - Catapults.DMG - 3, "HEAVY ROCK: 3 harder (%d)" % fz.hp)
+			check(g.coins == 3, "KNIGHT'S PURSE: 3 coins (%d)" % g.coins)
+			check(cp1.state == "rest" and absf(cp1.t - Catapults.REST * 0.4) < 0.1, "FAST CRANK: ready sooner (%.1f)" % cp1.t)
+			ct.queue_free()
+			g.gear = {"longbolt": 2, "farbolt": 1, "skypass": 2, "fastsky": 2}
+			check(Workshop.bolt_more(g) == 2 and absf(Workshop.bolt_far(g) - 2.0) < 0.01, "LONG and FAR LIGHTNING")
+			check(Workshop.sky_coins(g) == 10 and absf(Workshop.sky_lap(g) - 0.6) < 0.01, "SKY TRAIN PASS and FAST SKY TRAIN")
 			g.gear = {"toybox": 2}
 			check(Workshop.toy_coins(g) == 4, "TOY BOX: 4 coins when a decoration plays")
 			g.gear = {"boombank": 2}

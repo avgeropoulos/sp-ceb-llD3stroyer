@@ -1594,6 +1594,11 @@ phones can load as one texture. Keep it a grid when adding blocks.
   rails are baked into one mesh. The train is `Trains.build_train`. `main.gd` `sky_train`.
 * Test: `tests/skytrain_check.gd`.
 
+## Workshop page 8 (64 pieces)
+
+FAST CRANK (`catapult_rest`), BIG ROCK (`rock_wide`), HEAVY ROCK (`rock_dmg`), KNIGHT'S PURSE (`rock_coins`), LONG
+LIGHTNING (`bolt_more`), FAR LIGHTNING (`bolt_far`), SKY TRAIN PASS (`sky_coins`) and FAST SKY TRAIN (`sky_lap`).
+
 ## Workshop page 7 (56 pieces)
 
 BIG SPOUT (`geyser_up`), BUSY GEYSERS (`geyser_rest`), SPLASH PURSE (`geyser_coins`), EXPRESS TRAIN (`train_rest`),

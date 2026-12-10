@@ -140,6 +140,22 @@ const ITEMS := [
 		"levels": [{"gold": 8, "amethyst": 3}, {"gold": 12, "amethyst": 6, "sapphire": 5}]},
 	{"id": "toybox", "name": "TOY BOX", "what": "+2 coins when a decoration plays", "color": "ff8fc0",
 		"levels": [{"gold": 6, "emerald": 3}, {"gold": 10, "emerald": 6, "sapphire": 4}]},
+	{"id": "fastcrank", "name": "FAST CRANK", "what": "CATAPULTS are ready sooner", "color": "b88a55",
+		"levels": [{"stone": 30, "iron": 10}, {"iron": 18, "gold": 8, "sapphire": 5}]},
+	{"id": "bigrock", "name": "BIG ROCK", "what": "CATAPULT rocks squash a wider patch", "color": "8a8e96",
+		"levels": [{"stone": 40, "ruby": 3}, {"stone": 60, "ruby": 6, "amethyst": 5}]},
+	{"id": "heavyrock", "name": "HEAVY ROCK", "what": "CATAPULT rocks hit harder", "color": "5a606a",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "sapphire": 5}]},
+	{"id": "knightpurse", "name": "KNIGHT'S PURSE", "what": "+3 coins for a bad guy a rock squashes", "color": "ffc21e",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "longbolt", "name": "LONG LIGHTNING", "what": "THUNDER jumps to more bad guys", "color": "fff27a",
+		"levels": [{"gold": 8, "amethyst": 3}, {"gold": 12, "amethyst": 6, "diamond": 5}]},
+	{"id": "farbolt", "name": "FAR LIGHTNING", "what": "THUNDER jumps farther", "color": "b48bff",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "ruby": 5}]},
+	{"id": "skypass", "name": "SKY TRAIN PASS", "what": "+5 coins for a SKY TRAIN lap", "color": "7fd4ff",
+		"levels": [{"iron": 12, "gold": 6}, {"iron": 16, "gold": 10, "sapphire": 5}]},
+	{"id": "fastsky", "name": "FAST SKY TRAIN", "what": "The SKY TRAIN goes faster", "color": "e8413b",
+		"levels": [{"iron": 14, "ruby": 3}, {"iron": 18, "ruby": 6, "emerald": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -420,6 +436,46 @@ static func train_dmg(game) -> int:
 ## GOLDEN TICKET: coins for every bad guy a TRAIN bonks.
 static func train_coins(game) -> int:
 	return 3 * level(game, "goldticket")
+
+
+## FAST CRANK: CATAPULTS wind back in this much of their usual time.
+static func catapult_rest(game) -> float:
+	return 1.0 - 0.3 * level(game, "fastcrank")
+
+
+## BIG ROCK: how much wider a CATAPULT rock's landing is (blocks).
+static func rock_wide(game) -> float:
+	return 0.8 * level(game, "bigrock")
+
+
+## HEAVY ROCK: how much harder a rock hits.
+static func rock_dmg(game) -> int:
+	return 3 * level(game, "heavyrock")
+
+
+## KNIGHT'S PURSE: coins for every bad guy a rock squashes.
+static func rock_coins(game) -> int:
+	return 3 * level(game, "knightpurse")
+
+
+## LONG LIGHTNING: how many more bad guys THUNDER jumps to.
+static func bolt_more(game) -> int:
+	return level(game, "longbolt")
+
+
+## FAR LIGHTNING: how much farther THUNDER jumps (blocks).
+static func bolt_far(game) -> float:
+	return 2.0 * level(game, "farbolt")
+
+
+## SKY TRAIN PASS: more coins for a whole lap.
+static func sky_coins(game) -> int:
+	return 5 * level(game, "skypass")
+
+
+## FAST SKY TRAIN: a lap takes this much of its usual time.
+static func sky_lap(game) -> float:
+	return 1.0 - 0.2 * level(game, "fastsky")
 
 
 ## TOY BOX: coins when a decoration at home plays its sound.

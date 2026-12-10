@@ -414,9 +414,9 @@ func bolt_hit(f: Foe) -> void:
 	var done := [f]
 	var at := f.position + Vector3(0, f.height * 0.6, 0)
 	game.fx.burst(at, Color("fff27a"), 12, 5, 4)
-	for hop in CHAIN:
+	for hop in CHAIN + Workshop.bolt_more(game):
 		var best: Foe = null
-		var bd := CHAIN_R
+		var bd: float = CHAIN_R + Workshop.bolt_far(game)
 		for x in game.foes:
 			if not is_instance_valid(x) or x.dying >= 0 or not x.alive or done.has(x):
 				continue
