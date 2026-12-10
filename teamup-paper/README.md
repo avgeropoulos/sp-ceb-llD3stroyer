@@ -1549,6 +1549,11 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 frosty rink decorations (134 in all)
+
+BIG PUCK (CLACK!), HOCKEY GOAL (GOAL!), COCOA STAND (SLURP!) (the three noisy ones are `HomeToys`), HOCKEY STICKS,
+SNOW FORT (all five paintable) and ICE PENGUIN (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
 ## 6 pinball decorations (128 in all)
 
 BUMPER (BOING!), FLIPPER and SCORE SIGN (DING DING!) (all three paintable), BIG PINBALL, NEON STAR (glows) and BALL

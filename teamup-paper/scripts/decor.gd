@@ -153,6 +153,13 @@ const ITEMS := [
 	{"id": "neon_star", "name": "NEON STAR", "coins": 18, "h": 2.0},
 	{"id": "score_sign", "name": "SCORE SIGN", "coins": 20, "paint": true, "h": 2.2},
 	{"id": "ball_plunger", "name": "BALL LAUNCHER", "coins": 18, "h": 1.2},
+	# frosty rink things
+	{"id": "toy_puck", "name": "BIG PUCK", "coins": 14, "paint": true, "h": 0.6},
+	{"id": "hockey_goal", "name": "HOCKEY GOAL", "coins": 22, "paint": true, "h": 1.5},
+	{"id": "hockey_sticks", "name": "HOCKEY STICKS", "coins": 14, "paint": true, "h": 1.6},
+	{"id": "ice_penguin", "name": "ICE PENGUIN", "coins": 24, "h": 1.5},
+	{"id": "snow_fort", "name": "SNOW FORT", "coins": 20, "paint": true, "h": 1.7},
+	{"id": "cocoa_stand", "name": "COCOA STAND", "coins": 26, "paint": true, "h": 2.3},
 ]
 
 
@@ -1364,3 +1371,60 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.cyl(0.22, 0.22, 0.08, 12), Vector3(0, 0.74, 0), Color("e8413b"))
 			P.call(r, Toys.sph(0.2), Vector3(0, 0.98, 0), Color("c4cede"))
 			P.call(r, Toys.sph(0.06), Vector3(-0.07, 1.08, 0.12), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)
+		"toy_puck":   # a giant hockey puck: black, a coloured band, a gold dot on top
+			P.call(r, Toys.cyl(0.6, 0.6, 0.4, 20), Vector3(0, 0.2, 0), Color("23233a"))
+			paint(r, Toys.cyl(0.61, 0.61, 0.12, 20), Vector3(0, 0.2, 0), Color("fdfdff"))
+			P.call(r, Toys.cyl(0.32, 0.32, 0.03, 14), Vector3(0, 0.41, 0), GOLD_C, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.16, 0.16, 0.03, 10), Vector3(0, 0.425, 0), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+		"hockey_goal":   # a hockey goal: a coloured frame, a white net and a puck in it
+			for sx in [-1.0, 1.0]:
+				paint(r, Toys.box(Vector3(0.12, 1.3, 0.12)), Vector3(sx * 0.8, 0.65, 0.3), Color("e8413b"))
+				paint(r, Toys.box(Vector3(0.08, 0.08, 0.8)), Vector3(sx * 0.8, 0.04, -0.1), Color("e8413b"))
+			paint(r, Toys.box(Vector3(1.72, 0.12, 0.12)), Vector3(0, 1.3, 0.3), Color("e8413b"))
+			P.call(r, Toys.box(Vector3(1.6, 1.3, 0.05)), Vector3(0, 0.62, -0.3), Color("fdfdff"), Vector3.ONE, Vector3(-0.42, 0, 0), false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.04, 1.2, 0.7)), Vector3(sx * 0.78, 0.6, -0.05), Color("eef2fa"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.16, 0.16, 0.1, 12), Vector3(0.2, 0.05, 0.1), Color("23233a"))
+		"hockey_sticks":   # two crossed hockey sticks on a stand, with a puck
+			P.call(r, Toys.box(Vector3(0.9, 0.12, 0.4)), Vector3(0, 0.06, 0), DWOOD)
+			for sx in [-1.0, 1.0]:
+				var st := Toys.piv(r, Vector3(0, 0.12, 0))
+				st.rotation.z = sx * 0.42
+				P.call(st, Toys.box(Vector3(0.08, 1.5, 0.06)), Vector3(0, 0.75, sx * 0.04), WOOD)
+				paint(st, Toys.box(Vector3(0.1, 0.34, 0.07)), Vector3(0, 1.3, sx * 0.04), Color("e8413b"))
+				P.call(st, Toys.box(Vector3(0.4, 0.1, 0.06)), Vector3(-sx * 0.18, 0.06, sx * 0.04), Color("23233a"))
+			P.call(r, Toys.cyl(0.14, 0.14, 0.09, 12), Vector3(0, 0.17, 0.12), Color("23233a"))
+		"ice_penguin":   # a penguin carved out of clear blue ice, on a snowy block
+			P.call(r, Toys.box(Vector3(0.8, 0.24, 0.7)), Vector3(0, 0.12, 0), Color("f4f8ff"))
+			P.call(r, Toys.sph(0.36), Vector3(0, 0.68, 0), Color("9fdcff"), Vector3(1.0, 1.3, 0.9))
+			P.call(r, Toys.sph(0.24), Vector3(0, 1.2, 0), Color("bfe6ff"))
+			P.call(r, Toys.sph(0.2), Vector3(0, 0.66, 0.2), Color("e4f6ff"), Vector3(1.0, 1.5, 0.6), Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.0, 0.07, 0.18, 6), Vector3(0, 1.17, 0.26), Color("7fd4ff"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.12), Vector3(sx * 0.36, 0.72, 0), Color("7fd4ff"), Vector3(0.4, 1.8, 0.9), Vector3(0, 0, sx * 0.3), false)
+				P.call(r, Toys.sph(0.09), Vector3(sx * 0.16, 0.28, 0.12), Color("7fd4ff"), Vector3(1.2, 0.5, 1.6), Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.035), Vector3(sx * 0.1, 1.26, 0.2), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false, 1.2)
+		"snow_fort":   # a little snow fort: a round wall with battlements, a door and a flag
+			P.call(r, Toys.cyl(0.7, 0.78, 0.8, 14), Vector3(0, 0.4, 0), Color("f4f8ff"))
+			for k in 6:
+				var a := TAU * k / 6.0
+				P.call(r, Toys.box(Vector3(0.26, 0.24, 0.2)), Vector3(sin(a) * 0.62, 0.92, cos(a) * 0.62), Color("e4eefa"), Vector3.ONE, Vector3(0, a, 0))
+			P.call(r, Toys.box(Vector3(0.34, 0.5, 0.06)), Vector3(0, 0.25, 0.75), Color("5a6a8a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.03, 0.03, 0.9, 6), Vector3(0, 1.2, 0), DWOOD)
+			paint(r, Toys.box(Vector3(0.4, 0.26, 0.03)), Vector3(0.22, 1.5, 0), Color("e8413b"))
+		"cocoa_stand":   # a hot cocoa stand: a counter, a striped roof and two steaming mugs
+			P.call(r, Toys.box(Vector3(1.3, 0.8, 0.6)), Vector3(0, 0.4, 0), WOOD)
+			P.call(r, Toys.box(Vector3(1.4, 0.08, 0.7)), Vector3(0, 0.84, 0), DWOOD)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.04, 0.04, 1.0, 6), Vector3(sx * 0.6, 1.36, -0.24), DWOOD)
+			for k in 5:
+				var cc: Color = Color("e8413b") if k % 2 == 0 else Color("fdfdff")
+				if k % 2 == 0:
+					paint(r, Toys.box(Vector3(0.3, 0.08, 0.9)), Vector3(-0.6 + k * 0.3, 1.9, 0), cc, Vector3.ONE, Vector3(0.2, 0, 0))
+				else:
+					P.call(r, Toys.box(Vector3(0.3, 0.08, 0.9)), Vector3(-0.6 + k * 0.3, 1.9, 0), cc, Vector3.ONE, Vector3(0.2, 0, 0))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.11, 0.09, 0.2, 10), Vector3(sx * 0.3, 0.98, 0.1), Color("fdfdff"))
+				P.call(r, Toys.cyl(0.09, 0.09, 0.02, 10), Vector3(sx * 0.3, 1.08, 0.1), Color("6a3a1a"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.06), Vector3(sx * 0.3, 1.24, 0.1), Color("f4f6ff"), Vector3(1, 1.4, 1), Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.045), Vector3(sx * 0.3 + 0.04, 1.38, 0.1), Color("f4f6ff"), Vector3.ONE, Vector3.ZERO, false)
