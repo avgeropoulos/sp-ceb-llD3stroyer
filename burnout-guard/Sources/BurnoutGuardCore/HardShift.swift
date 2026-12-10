@@ -90,9 +90,16 @@ public enum HardShift {
         feelings.filter(picked.contains)
     }
 
-    /// Saves an entry for `date`, replacing that date's entry. Sorted by date.
+    /// Saves an entry for `date`, replacing that date's entry. Sorted by date. The flow always ends on
+    /// Save and starts empty, so a second pass that day without a note or feelings keeps the earlier
+    /// note and feelings rather than wiping them.
     public static func saving(_ entry: HardShiftEntry, in entries: [HardShiftEntry]) -> [HardShiftEntry] {
-        (entries.filter { $0.date != entry.date } + [entry]).sorted { $0.date < $1.date }
+        var next = entry
+        if let earlier = entries.first(where: { $0.date == entry.date }) {
+            if next.note == nil { next.note = earlier.note }
+            if next.feelings.isEmpty { next.feelings = earlier.feelings }
+        }
+        return (entries.filter { $0.date != entry.date } + [next]).sorted { $0.date < $1.date }
     }
 
     /// The next day's card: yesterday has a saved entry that was not answered with "I'm OK".

@@ -167,6 +167,20 @@ final class NurseCalendarTests: XCTestCase {
         XCTAssertEqual(NurseCalendar.seenAdding([.firstCheckIn, .streak7], to: ["firstCheckIn"]), ["firstCheckIn", "streak7"])
     }
 
+    func testSeenMilestonesStayReachedWhenACountFalls() {
+        // 10 shifts planned was reached and seen; saving My shifts later dropped old shifts to 6.
+        let now = NurseCalendar.milestones(MilestoneStats(checkInDates: [DayKey(year: 2026, month: 12, day: 1)],
+                                                          plannedShifts: 6))
+        XCTAssertFalse(now.reached.contains(.shiftsPlanned10))
+        let kept = NurseCalendar.keepingSeen(now, seen: ["firstCheckIn", "shiftsPlanned10", "unknownId"])
+        XCTAssertEqual(kept.reached, [.firstCheckIn, .shiftsPlanned10])
+        XCTAssertEqual(kept.next, .checkIns7)
+        XCTAssertEqual(kept.values, now.values)
+        XCTAssertTrue(NurseCalendar.unseen(reached: kept.reached, seen: ["firstCheckIn", "shiftsPlanned10"]).isEmpty)
+        // Nothing seen: unchanged.
+        XCTAssertEqual(NurseCalendar.keepingSeen(now, seen: []), now)
+    }
+
     // MARK: - .ics
 
     private let today = DayKey(year: 2026, month: 12, day: 7)

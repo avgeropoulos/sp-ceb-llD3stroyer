@@ -78,7 +78,10 @@ final class AppModel {
     /// Nurse app: the day a shield was last used, shown once on Today after the app opens.
     private(set) var shieldUsedDay: DayKey?
     /// Nurse app: true while the subscriber's tabs show. Actions earn points only then.
-    @ObservationIgnored private(set) var progressActive = false
+    private var progressActive: Bool { activeTabViews > 0 }
+    /// How many subscriber tab views are showing. A count, because when the tabs are rebuilt
+    /// (newer content, `.id(content.version)`) the new one can appear before the old one disappears.
+    @ObservationIgnored private var activeTabViews = 0
     /// Nurse app: the access last passed to the Next shift widget; nil until the subscription has loaded.
     @ObservationIgnored private var widgetAccess: Bool?
     /// Days a week the user chose on each What if screen (nil = the engine's default).
@@ -497,8 +500,9 @@ final class AppModel {
                        plannedShifts: store.data.myShifts.count, hardShifts: hardShifts.count)
     }
 
+    /// Milestones already seen stay reached, even when a count falls back (old shifts are dropped).
     var milestoneResult: MilestoneResult {
-        NurseCalendar.milestones(milestoneStats)
+        NurseCalendar.keepingSeen(NurseCalendar.milestones(milestoneStats), seen: seenMilestones)
     }
 
     /// Reached milestones, newest first.
@@ -794,7 +798,7 @@ final class AppModel {
     /// The subscriber's tabs are showing: rebuild earlier events once, note a used shield and set the reminder.
     func activateProgress() {
         guard AppInfo.isNurse else { return }
-        progressActive = true
+        activeTabViews += 1
         if (try? store.backfillCareEventsIfNeeded()) == true {
             careEvents = store.data.careEvents
             updateCareProgress()
@@ -805,7 +809,7 @@ final class AppModel {
 
     /// Access lapsed: actions stop earning points (they stay free where they were free).
     func deactivateProgress() {
-        progressActive = false
+        activeTabViews = max(0, activeTabViews - 1)
     }
 
     /// Records one action. Nothing is recorded outside the subscriber's nurse tabs. Shows the toast,

@@ -399,6 +399,16 @@ public enum NurseCalendar {
         }
     }
 
+    /// `result` with every milestone already seen counted as reached, so a badge stays once earned
+    /// (My shifts drops old shifts when it is saved, so the planned-shifts count can fall back under
+    /// 10). The "Next" goal is chosen again from what is left.
+    public static func keepingSeen(_ result: MilestoneResult, seen: [String]) -> MilestoneResult {
+        let seenIDs = Set(seen)
+        let reached = MilestoneID.allCases.filter { result.reached.contains($0) || seenIDs.contains($0.rawValue) }
+        let next = MilestoneID.allCases.first { !reached.contains($0) && $0 != .hardShiftCare }
+        return MilestoneResult(reached: reached, next: next, values: result.values)
+    }
+
     /// Reached milestones not in `seen`, newest first.
     public static func unseen(reached: [MilestoneID], seen: [String]) -> [MilestoneID] {
         badgeOrder(reached: reached.filter { !seen.contains($0.rawValue) }, seen: seen)

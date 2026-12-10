@@ -93,6 +93,12 @@ struct PaywallView: View {
                 .font(.footnote)
                 #endif
 
+                // Nurse app: After a hard shift is free for everyone (docs/NURSE-TOOLS.md part 3),
+                // so it stays reachable when access has lapsed.
+                if AppInfo.isNurse {
+                    HardShiftTodayRow()
+                }
+
                 WellnessDisclaimer()
             }
             .padding(.horizontal, 24)
