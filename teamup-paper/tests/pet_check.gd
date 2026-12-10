@@ -189,6 +189,18 @@ func _process(_dt: float) -> bool:
 						x.step(1.0 / 60)
 				check(g.coins == c0 + 6, "CHUFF puffs out 6 coins (%d)" % (g.coins - c0))
 				check(int(g.ores.iron) + int(g.ores.gold) + int(g.ores.diamond) == ore0 + 2 and last[1].ores_found == 1, "TROT digs up 2 ore")
+				# DING (PINBALL PALACE)
+				g.cleared_w["pinball"] = 1
+				check(HomePet.owned(g).slice(10) == ["ding"], "PINBALL KRAG brings DING (%s)" % str(HomePet.owned(g)))
+				var dg := HomePet.new()
+				g.level.add_child(dg)
+				dg.setup(g, g.level, "ding", 10)
+				check(dg.tag.text == "DING", "his name is over him")
+				c0 = g.coins
+				dg.dig_t = 0.05
+				for i in 10:
+					dg.step(1.0 / 60)
+				check(g.coins == c0 + 7, "DING rings up 7 coins (%d)" % (g.coins - c0))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

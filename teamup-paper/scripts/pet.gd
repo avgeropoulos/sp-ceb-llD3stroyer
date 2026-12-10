@@ -12,6 +12,7 @@ extends Node3D
 ##   SPLISH the duck      (BLAZE KRAG, World 30)   waddles after you, finds a SAPPHIRE now and then
 ##   CHUFF the engine     (STEAM KRAG, World 31)   rolls after you, puffs out 6 coins now and then
 ##   TROT the pony        (KNIGHT KRAG, World 32)  trots after you, digs up ore now and then
+##   DING the pinball     (PINBALL KRAG, World 33) rolls after you, rings up 7 coins now and then
 ##
 ## They follow whoever you steer, sit (or hover) and look at you when you stop, and give you
 ## a heart when you come close to pet them. Each keeps its own place in the line.
@@ -27,8 +28,9 @@ const KINDS := {
 	"splish": {"name": "SPLISH", "world": "splash", "color": "ffd23a", "fly": 0.0, "every": 90.0, "sapphire": true, "found": "SPLISH found a SAPPHIRE!"},
 	"chuff": {"name": "CHUFF", "world": "train", "color": "ff8a6a", "fly": 0.0, "every": 60.0, "coins": 6, "found": "CHUFF puffed out 6 coins!"},
 	"trot": {"name": "TROT", "world": "knight", "color": "f0d9a8", "fly": 0.0, "every": 75.0, "ore": true, "found": "TROT dug up some ore!"},
+	"ding": {"name": "DING", "world": "pinball", "color": "dfe6f4", "fly": 0.0, "every": 60.0, "coins": 7, "found": "DING! DING rang up 7 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -181,6 +183,23 @@ static func engine() -> Node3D:
 	return n
 
 
+## DING: a shiny steel pinball with a face, little red shoes and a gold star on top.
+static func pinball() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.sph(0.3), Vector3(0, 0.36, 0), Color("c4cede"))
+	P.part(n, P.sph(0.1), Vector3(-0.1, 0.52, 0.2), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)
+	for s in [-1, 1]:
+		P.part(n, P.sph(0.045), Vector3(s * 0.1, 0.4, 0.27), Color("1e2a44"), Vector3(1, 1.3, 0.6), Vector3.ZERO, false)
+		P.part(n, P.sph(0.04), Vector3(s * 0.18, 0.31, 0.23), Color("ff9fc0"), Vector3(1, 0.7, 0.5), Vector3.ZERO, false)
+		P.part(n, P.sph(0.09), Vector3(s * 0.13, 0.06, 0.06), Color("e8413b"), Vector3(1, 0.6, 1.4))
+	P.part(n, P.sph(0.035), Vector3(0, 0.3, 0.29), Color("1e2a44"), Vector3(1.6, 0.6, 0.5), Vector3.ZERO, false)
+	for k in 5:
+		var a := TAU * k / 5.0
+		P.part(n, P.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.06, 0.7 + cos(a) * 0.06, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -a), false)
+	return n
+
+
 ## TROT: a little cream pony with a red saddle blanket and a brown mane.
 static func pony() -> Node3D:
 	var P := Toys
@@ -243,6 +262,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = engine()
 		"trot":
 			body = pony()
+		"ding":
+			body = pinball()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)
