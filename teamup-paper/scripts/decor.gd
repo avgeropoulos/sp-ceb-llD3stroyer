@@ -181,6 +181,13 @@ const ITEMS := [
 	{"id": "towel_rack", "name": "TOWEL RACK", "coins": 18, "paint": true, "h": 1.5},
 	{"id": "toy_shower", "name": "SHOWER", "coins": 24, "h": 2.2},
 	{"id": "shampoo", "name": "SHAMPOO BOTTLE", "coins": 14, "paint": true, "h": 1.3},
+	# fun house things
+	{"id": "toy_punchbox", "name": "PUNCH BOX", "coins": 22, "paint": true, "h": 1.2},
+	{"id": "funny_mirror", "name": "FUNNY MIRROR", "coins": 20, "paint": true, "h": 2.0},
+	{"id": "ball_pit", "name": "BALL PIT", "coins": 24, "paint": true, "h": 0.7},
+	{"id": "jack_box", "name": "JACK-IN-THE-BOX", "coins": 22, "paint": true, "h": 1.7},
+	{"id": "mini_tent", "name": "STRIPED TENT", "coins": 26, "paint": true, "h": 1.9},
+	{"id": "juggle_pins", "name": "JUGGLING PINS", "coins": 12, "h": 0.9},
 ]
 
 
@@ -1613,3 +1620,61 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.cyl(0.08, 0.08, 0.2, 8), Vector3(0, 1.03, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.1, 0.06, 0.3)), Vector3(0, 1.15, 0.08), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 			P.call(r, Toys.sph(0.07), Vector3(0, 0.44, 0.3), Color("ff9fd0"), Vector3(1, 1, 0.3), Vector3.ZERO, false)
+		"toy_punchbox":   # a little punch box: a striped box with a boxing glove on a short spring
+			paint(r, Toys.box(Vector3(0.8, 0.8, 0.7)), Vector3(0, 0.4, -0.2), Color("3f6fd8"))
+			for k in 3:
+				P.call(r, Toys.box(Vector3(0.82, 0.1, 0.72)), Vector3(0, 0.18 + k * 0.24, -0.2), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.16, 0.16, 0.5)), Vector3(0, 0.5, 0.36), Color("c4cede"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.3), Vector3(0, 0.5, 0.72), Color("e8413b"), Vector3(1, 1, 1.1))
+			P.call(r, Toys.sph(0.12), Vector3(0.26, 0.48, 0.68), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.22, 0.22, 0.14, 10), Vector3(0, 0.5, 0.42), Color("fdfdf4"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+		"funny_mirror":   # a funny mirror: a wavy sheet of glass in a fat frame on two feet
+			paint(r, Toys.box(Vector3(1.0, 1.9, 0.12)), Vector3(0, 1.0, 0), Color("ffc21e"))
+			P.call(r, Toys.box(Vector3(0.8, 1.66, 0.14)), Vector3(0, 1.0, 0), Color("bfe8ff"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 3:
+				P.call(r, Toys.box(Vector3(0.5 - k * 0.1, 0.05, 0.15)), Vector3(-0.08 + k * 0.08, 0.6 + k * 0.4, 0), Color("fdfdff"), Vector3.ONE, Vector3(0, 0, 0.5), false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.16, 0.1, 0.6)), Vector3(sx * 0.4, 0.05, 0), DWOOD)
+			P.call(r, Toys.sph(0.12), Vector3(0, 2.0, 0), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+		"ball_pit":   # a ball pit: a round soft rim full of coloured balls
+			paint(r, Toys.cyl(0.9, 0.9, 0.4, 16), Vector3(0, 0.2, 0), Color("3f6fd8"))
+			P.call(r, Toys.cyl(0.78, 0.78, 0.42, 16), Vector3(0, 0.2, 0), Color("2a4a9a"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 14:
+				var a := k * 2.4
+				var rr := 0.12 + 0.55 * fposmod(k * 0.37, 1.0)
+				P.call(r, Toys.sph(0.15), Vector3(cos(a) * rr, 0.42 + 0.05 * (k % 3), sin(a) * rr), [Color("e8413b"), Color("ffd23a"), Color("3fbf5f"), Color("5ec8ff"), Color("ff9fd0")][k % 5], Vector3.ONE, Vector3.ZERO, false)
+		"jack_box":   # a jack-in-the-box: a box with a crank, a spring, and a smiling head in a pointed hat
+			paint(r, Toys.box(Vector3(0.8, 0.7, 0.8)), Vector3(0, 0.35, 0), Color("3fbf5f"))
+			P.call(r, Toys.box(Vector3(0.82, 0.1, 0.82)), Vector3(0, 0.35, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.8, 0.05, 0.8)), Vector3(0, 0.95, -0.42), Color("3fbf5f"), Vector3.ONE, Vector3(-1.2, 0, 0))   # the lid, flipped open
+			P.call(r, Toys.cyl(0.04, 0.04, 0.3, 6), Vector3(0.52, 0.4, 0), METAL, Vector3.ONE, Vector3(0, 0, PI / 2), false)
+			P.call(r, Toys.sph(0.07), Vector3(0.68, 0.4, 0), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 3:
+				P.call(r, Toys.cyl(0.14, 0.14, 0.05, 10), Vector3(0, 0.76 + k * 0.1, 0), METAL, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.26), Vector3(0, 1.26, 0), Color("ffe9c8"))
+			P.call(r, Toys.cyl(0.0, 0.2, 0.36, 10), Vector3(0, 1.62, 0), Color("e8413b"))
+			P.call(r, Toys.sph(0.06), Vector3(0, 1.82, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.06), Vector3(0, 1.24, 0.26), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)   # a red nose
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.035), Vector3(sx * 0.1, 1.32, 0.23), Color("1e2a44"), Vector3.ONE, Vector3.ZERO, false)
+		"mini_tent":   # a striped tent: a round wall, a pointed roof in two colours, a flag
+			paint(r, Toys.cyl(0.8, 0.8, 0.8, 12), Vector3(0, 0.4, 0), Color("e8413b"))
+			for k in 6:
+				var a2 := k * TAU / 6.0
+				P.call(r, Toys.box(Vector3(0.28, 0.8, 0.04)), Vector3(sin(a2) * 0.79, 0.4, cos(a2) * 0.79), Color("fdfdf4"), Vector3.ONE, Vector3(0, a2, 0), false)
+			P.call(r, Toys.box(Vector3(0.4, 0.6, 0.05)), Vector3(0, 0.3, 0.8), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)   # the way in
+			paint(r, Toys.cyl(0.0, 0.95, 0.8, 12), Vector3(0, 1.2, 0), Color("e8413b"))
+			P.call(r, Toys.cyl(0.96, 0.96, 0.08, 12), Vector3(0, 0.82, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.03, 0.3, 0.03)), Vector3(0, 1.72, 0), METAL, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.24, 0.14, 0.02)), Vector3(0.12, 1.8, 0), Color("3f6fd8"), Vector3.ONE, Vector3.ZERO, false)
+		"juggle_pins":   # three juggling pins and two balls
+			for k in 3:
+				var pin := Toys.piv(r, Vector3(-0.4 + k * 0.4, 0, 0.1 * (k % 2)))
+				pin.rotation.z = [0.0, 0.0, -1.35][k]
+				pin.position.y = [0.0, 0.0, 0.14][k]
+				P.call(pin, Toys.cyl(0.05, 0.12, 0.4, 10), Vector3(0, 0.2, 0), Color("fdfdf4"))
+				P.call(pin, Toys.sph(0.14), Vector3(0, 0.46, 0), [Color("e8413b"), Color("3f6fd8"), Color("ffd23a")][k], Vector3(1, 1.3, 1))
+				P.call(pin, Toys.cyl(0.04, 0.06, 0.24, 8), Vector3(0, 0.72, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(pin, Toys.sph(0.05), Vector3(0, 0.85, 0), [Color("e8413b"), Color("3f6fd8"), Color("ffd23a")][k], Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.12), Vector3(-0.2, 0.12, 0.45), Color("3fbf5f"))
+			P.call(r, Toys.sph(0.12), Vector3(0.25, 0.12, -0.35), Color("ff9fd0"))

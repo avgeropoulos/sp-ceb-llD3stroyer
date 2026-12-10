@@ -1652,6 +1652,11 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 fun house decorations (158 in all)
+
+PUNCH BOX (POW!), JACK-IN-THE-BOX (SPROING!), BALL PIT (PLOP PLOP!) (the three noisy ones are `HomeToys`), FUNNY
+MIRROR, STRIPED TENT (all five paintable) and JUGGLING PINS (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
 ## 6 bubble bath decorations (152 in all)
 
 RUBBER DUCK (QUACK!), BUBBLE TUB (SPLASH!), SHOWER (SPLISH!) (the three noisy ones are `HomeToys`), BAR OF SOAP,
@@ -1813,6 +1818,10 @@ LIGHTNING (`bolt_more`), FAR LIGHTNING (`bolt_far`), SKY TRAIN PASS (`sky_coins`
 BIG SPOUT (`geyser_up`), BUSY GEYSERS (`geyser_rest`), SPLASH PURSE (`geyser_coins`), EXPRESS TRAIN (`train_rest`),
 COWCATCHER (`train_wide`), HEAVY TRAIN (`train_dmg`), GOLDEN TICKET (`train_coins`) and TOY BOX (`toy_coins`: coins
 when a decoration at home plays). The LASSO now also works on ROBO, BUZZ, CLOCK, ROCKET, BLAZE and STEAM KRAG.
+
+## 1 more PET: POPSY (16 in all)
+
+* **POPSY** the tiny jack-in-the-box (beat GIGGLE KRAG) pops up with a gem every 80 s (`HomePet.jack()`).
 
 ## 1 more PET: QUACKERS (15 in all)
 

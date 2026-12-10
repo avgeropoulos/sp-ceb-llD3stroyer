@@ -33,10 +33,11 @@ const KINDS := {
 	"ding": {"name": "DING", "world": "pinball", "color": "dfe6f4", "fly": 0.0, "every": 60.0, "coins": 7, "found": "DING! DING rang up 7 coins!"},
 	"waddles": {"name": "WADDLES", "world": "rink", "color": "bfe6ff", "fly": 0.0, "every": 60.0, "coins": 8, "found": "WADDLES slid you 8 coins!"},
 	"dotty": {"name": "DOTTY", "world": "games", "color": "fdfdf4", "fly": 0.0, "every": 80.0, "gem": true, "found": "DOTTY rolled a six: a gem!"},
+	"popsy": {"name": "POPSY", "world": "funhouse", "color": "3fbf5f", "fly": 0.0, "every": 80.0, "gem": true, "found": "SPROING! POPSY popped up with a gem!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -206,6 +207,24 @@ static func pinball() -> Node3D:
 	return n
 
 
+## POPSY: a tiny jack-in-the-box: a green box on feet, a spring, a smiling head in a red pointed hat.
+static func jack() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.box(Vector3(0.4, 0.3, 0.4)), Vector3(0, 0.23, 0), Color("3fbf5f"))
+	P.part(n, P.box(Vector3(0.41, 0.06, 0.41)), Vector3(0, 0.23, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+	for k in 2:
+		P.part(n, P.cyl(0.07, 0.07, 0.04, 8), Vector3(0, 0.41 + k * 0.06, 0), Color("c4cede"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.sph(0.17), Vector3(0, 0.64, 0), Color("ffe9c8"))
+	P.part(n, P.cyl(0.0, 0.13, 0.24, 8), Vector3(0, 0.88, 0), Color("e8413b"))
+	P.part(n, P.sph(0.04), Vector3(0, 1.01, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.sph(0.04), Vector3(0, 0.62, 0.17), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+	for s in [-1, 1]:
+		P.part(n, P.sph(0.03), Vector3(s * 0.07, 0.68, 0.15), Color("1e2a44"), Vector3(1, 1.3, 0.5), Vector3.ZERO, false)
+		P.part(n, P.sph(0.08), Vector3(s * 0.12, 0.05, 0.05), Color("e8413b"), Vector3(1, 0.6, 1.4))
+	return n
+
+
 ## QUACKERS: a little rubber duck with a shower cap.
 static func bath_duck() -> Node3D:
 	var P := Toys
@@ -345,6 +364,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = ball()
 		"quackers":
 			body = bath_duck()
+		"popsy":
+			body = jack()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

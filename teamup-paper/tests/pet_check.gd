@@ -249,6 +249,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					qk.step(1.0 / 60)
 				check(g.coins == c0 + 10, "QUACKERS finds you 10 coins (%d)" % (g.coins - c0))
+				# POPSY (FUN HOUSE)
+				g.cleared_w["funhouse"] = 1
+				check(HomePet.owned(g).slice(15) == ["popsy"], "GIGGLE KRAG brings POPSY (%s)" % str(HomePet.owned(g)))
+				var pp := HomePet.new()
+				g.level.add_child(pp)
+				pp.setup(g, g.level, "popsy", 15)
+				check(pp.tag.text == "POPSY", "her name is over her")
+				var gems10: int = int(g.ores.emerald) + int(g.ores.ruby) + int(g.ores.amethyst)
+				pp.dig_t = 0.05
+				for i in 10:
+					pp.step(1.0 / 60)
+				check(int(g.ores.emerald) + int(g.ores.ruby) + int(g.ores.amethyst) == gems10 + 1, "POPSY pops up with a gem")
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")
