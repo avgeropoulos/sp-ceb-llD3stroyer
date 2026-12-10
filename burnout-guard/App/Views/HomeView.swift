@@ -98,7 +98,8 @@ struct CheckInPromptCard: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(AppInfo.isNurse ? "Hello" : "Good morning")
                 .font(.title2.weight(.semibold))
-            Text("Five quick questions about sleep, energy, mood, your body, and yesterday's downtime.")
+            Text(AppInfo.isNurse ? FirstWeek.checkInDescription
+                 : "Five quick questions about sleep, energy, mood, your body, and yesterday's downtime.")
                 .foregroundStyle(.secondary)
             Button("Start today's check-in", action: start)
                 .buttonStyle(PrimaryButtonStyle())
@@ -160,6 +161,40 @@ private struct ScoreTile: View {
     }
 }
 
+/// The break nudge's button. Nurse app: with My shifts, 4 hours into the current or next shift
+/// (docs/SHIFTBLOOM-FIRST-WEEK.md B.5); otherwise 4 hours from now.
+private struct NudgeBreakReminderButton: View {
+    @Environment(AppModel.self) private var model
+    @Binding var status: String?
+
+    private var target: Date? { AppInfo.isNurse ? model.breakReminderDate() : nil }
+
+    var body: some View {
+        Button(FirstWeek.breakButton(hasShift: target != nil)) {
+            let at: Date? = AppInfo.isNurse ? model.breakReminderDate() : nil
+            Task { await schedule(at: at) }
+        }
+        .buttonStyle(PrimaryButtonStyle())
+    }
+
+    private func schedule(at date: Date?) async {
+        let when: Date?
+        if let date {
+            when = await ReminderScheduler.scheduleBreakReminder(at: date)
+        } else {
+            when = await ReminderScheduler.scheduleBreakReminder()
+        }
+        if let when {
+            let time: String = Calendar.current.isDateInToday(when)
+                ? when.formatted(date: .omitted, time: .shortened)
+                : when.formatted(.dateTime.weekday(.wide).hour().minute())
+            status = "Reminder set for \(time)."
+        } else {
+            status = "Couldn't set a reminder. Notifications may be turned off."
+        }
+    }
+}
+
 /// The day's single nudge.
 struct NudgeCard: View {
     let nudge: Nudge
@@ -204,16 +239,7 @@ struct NudgeCard: View {
                         .font(.subheadline)
                         .foregroundStyle(Theme.accent)
                 } else {
-                    Button("Remind me in 4 hours") {
-                        Task {
-                            if let when = await ReminderScheduler.scheduleBreakReminder() {
-                                lunchStatus = "Reminder set for \(when.formatted(date: .omitted, time: .shortened))."
-                            } else {
-                                lunchStatus = "Couldn't set a reminder. Notifications may be turned off."
-                            }
-                        }
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
+                    NudgeBreakReminderButton(status: $lunchStatus)
                 }
             case .planTimeOff:
                 Text("Next step: check your time-off balance and pick a date.")

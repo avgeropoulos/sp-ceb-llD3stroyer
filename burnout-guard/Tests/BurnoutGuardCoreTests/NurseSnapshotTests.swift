@@ -4,10 +4,10 @@ import XCTest
 /// The free burnout snapshot and the personal paywall's wording (docs/NURSE-HOOK.md parts 1 and 2).
 final class NurseSnapshotTests: XCTestCase {
     func testPercentileSentence() {
-        XCTAssertEqual(NurseSnapshot.percentileSentence(62.4), "Your work pattern is heavier than about 62% of US nurses'.")
-        XCTAssertEqual(NurseSnapshot.percentileSentence(50), "Your work pattern is heavier than about 50% of US nurses'.")
-        XCTAssertEqual(NurseSnapshot.percentileSentence(30.2), "Your work pattern is lighter than about 70% of US nurses'.")
-        XCTAssertEqual(NurseSnapshot.percentileSentence(49.6), "Your work pattern is heavier than about 50% of US nurses'.")
+        XCTAssertEqual(NurseSnapshot.percentileSentence(62.4), "Your work load is heavier than 62 of 100 US nurses.")
+        XCTAssertEqual(NurseSnapshot.percentileSentence(50), "Your work load is heavier than 50 of 100 US nurses.")
+        XCTAssertEqual(NurseSnapshot.percentileSentence(30.2), "Your work load is lighter than 70 of 100 US nurses.")
+        XCTAssertEqual(NurseSnapshot.percentileSentence(49.6), "Your work load is heavier than 50 of 100 US nurses.")
     }
 
     func testSnapshotProjectionUsesFiveDaysAndNoChanges() throws {
@@ -37,7 +37,7 @@ final class NurseSnapshotTests: XCTestCase {
         let start = p.startLevel.rawValue
         let end = try XCTUnwrap(p.scenario(.plan)).endLevel.rawValue
         if start == end {
-            XCTAssertEqual(summary, "Level \(start) now. With your plan, about \(plan12) of 100 by Feb 27, down from \(s0).")
+            XCTAssertEqual(summary, "Level \(start) now. Practicing 5 days a week: about \(plan12) of 100 by Feb 27, down from \(s0).")
         } else {
             XCTAssertEqual(summary, "Level \(start) now. With your plan, about Level \(end) by Feb 27.")
         }

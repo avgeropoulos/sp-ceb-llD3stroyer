@@ -81,7 +81,7 @@ public enum ShiftSchedule {
     public static let horizonDays = 14
 
     public static let title = "My shifts"
-    public static let emptyLine = "Add your next shifts to plan sleep around each one."
+    public static let emptyLine = "Add your next shifts, or import them from your calendar in one tap."
     public static let reminderSwitch = "Remind me before each shift"
 
     /// The schedule for any order of shifts (at most one per day). Shifts the planner

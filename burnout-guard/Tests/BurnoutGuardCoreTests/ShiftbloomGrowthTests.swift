@@ -181,10 +181,10 @@ final class ShiftbloomGrowthTests: XCTestCase {
         XCTAssertEqual(ShiftbloomGrowth.cardChips(streak: 1, total: 10, milestones: 1).map(\.text),
                        ["1 day streak", "10 care points", "1 milestone"])
         XCTAssertEqual(ShiftbloomGrowth.cardChips(streak: 0, total: 0, milestones: 0).map(\.text), ["0 care points"])
-        XCTAssertEqual(ShiftbloomGrowth.cardLevelLine(6), "Level 6")
+        XCTAssertEqual(ShiftbloomGrowth.cardLevelLine(6), "Stage 6")
         let chips = ShiftbloomGrowth.cardChips(streak: 12, total: 1240, milestones: 4)
         XCTAssertEqual(ShiftbloomGrowth.cardSummary(levelName: "Blooming", level: 6, chips: chips),
-                       "Blooming. Level 6. 12 day streak. 1240 care points. 4 milestones")
+                       "Blooming. Stage 6. 12 day streak. 1240 care points. 4 milestones")
     }
 
     /// No em dashes anywhere in the new wording (PRODUCT-v2/v3).

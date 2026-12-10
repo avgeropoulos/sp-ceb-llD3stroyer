@@ -68,27 +68,53 @@ extension ReminderScheduler {
     // MARK: - Three good things
 
     static let threeGoodThingsID = "three-good-things"
+    /// Nurse app: one reminder a day instead of the daily repeat, when the roster moves or skips some days
+    /// (docs/SHIFTBLOOM-FIRST-WEEK.md B.6).
+    static let threeGoodThingsDayPrefix = "three-good-things-day-"
 
-    /// Every day at the chosen time. Tapping it opens the entry screen. Returns false if not allowed.
-    static func scheduleThreeGoodThingsReminder(hour: Int, minute: Int) async -> Bool {
-        let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [threeGoodThingsID])
-        guard await requestPermission() else { return false }
+    private static var allThreeGoodThingsIdentifiers: [String] {
+        [threeGoodThingsID] + (0..<FirstWeek.reminderDays).map { "\(threeGoodThingsDayPrefix)\($0)" }
+    }
+
+    private static func threeGoodThingsContent() -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = ThreeGoodThings.notificationTitle
         content.body = ThreeGoodThings.notificationBody
         content.sound = .default
         content.userInfo = ["open": "threeGoodThings"]
+        return content
+    }
+
+    /// Every day at the chosen time. Tapping it opens the entry screen. Returns false if not allowed.
+    static func scheduleThreeGoodThingsReminder(hour: Int, minute: Int) async -> Bool {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: allThreeGoodThingsIdentifiers)
+        guard await requestPermission() else { return false }
         let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: hour, minute: minute), repeats: true)
         do {
-            try await center.add(UNNotificationRequest(identifier: threeGoodThingsID, content: content, trigger: trigger))
+            try await center.add(UNNotificationRequest(identifier: threeGoodThingsID, content: threeGoodThingsContent(),
+                                                       trigger: trigger))
             return true
         } catch {
             return false
         }
     }
 
+    /// One reminder at each date (at most one a day, for the next 7 days), replacing the daily repeat.
+    static func scheduleThreeGoodThingsReminders(at dates: [Date]) async -> Bool {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: allThreeGoodThingsIdentifiers)
+        guard await requestPermission() else { return false }
+        for (index, date) in dates.prefix(FirstWeek.reminderDays).enumerated() {
+            let parts: DateComponents = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+            try? await center.add(UNNotificationRequest(identifier: "\(threeGoodThingsDayPrefix)\(index)",
+                                                        content: threeGoodThingsContent(), trigger: trigger))
+        }
+        return true
+    }
+
     static func cancelThreeGoodThingsReminder() {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [threeGoodThingsID])
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: allThreeGoodThingsIdentifiers)
     }
 }

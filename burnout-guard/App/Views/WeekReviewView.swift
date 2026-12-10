@@ -91,11 +91,7 @@ struct WeekReviewView: View {
                         Text("Stayed late: \(review.stayedLateShifts) of \(review.shiftsWorked) shifts")
                     }
                     if let strain = review.averageStrain {
-                        if let previous = review.previousAverageStrain {
-                            Text("Average strain: \(whole(strain)) (the week before: \(whole(previous)))")
-                        } else {
-                            Text("Average strain: \(whole(strain))")
-                        }
+                        Text(WeekReviewText.average(strain, previous: review.previousAverageStrain))
                     }
                     if let s = oneDecimal(review.averageSleep), let e = oneDecimal(review.averageEnergy),
                        let m = oneDecimal(review.averageMood) {
@@ -134,5 +130,16 @@ struct WeekReviewView: View {
         .screenBackground()
         .navigationTitle("Your week in review")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The week's average check-in score. Shiftbloom calls it "day score" (docs/SHIFTBLOOM-FIRST-WEEK.md C.8).
+enum WeekReviewText {
+    static func average(_ strain: Double, previous: Double?) -> String {
+        if AppInfo.isNurse {
+            return FirstWeek.weekAverage(whole(strain), previous: previous.map(whole))
+        }
+        guard let previous else { return "Average strain: \(whole(strain))" }
+        return "Average strain: \(whole(strain)) (the week before: \(whole(previous)))"
     }
 }

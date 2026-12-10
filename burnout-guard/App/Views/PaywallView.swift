@@ -23,7 +23,7 @@ struct PaywallView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 if let personalProjection {
-                    PersonalPaywallHeader(projection: personalProjection)
+                    PersonalPaywallHeader(projection: personalProjection, plan: model.paywallPlan)
                 } else {
                     Image(systemName: "shield.lefthalf.filled")
                         .font(.system(size: 40, weight: .light))
@@ -86,6 +86,12 @@ struct PaywallView: View {
                 }
                 .font(.footnote)
 
+                // Nurse app: After a hard shift is free for everyone (docs/NURSE-TOOLS.md part 3), so it stays
+                // reachable without access (docs/SHIFTBLOOM-FIRST-WEEK.md A.2).
+                if AppInfo.isNurse {
+                    PaywallHardShiftButton()
+                }
+
                 #if DEBUG
                 Button("Continue without subscribing (debug builds only)") {
                     subscriptions.debugBypass = true
@@ -93,18 +99,14 @@ struct PaywallView: View {
                 .font(.footnote)
                 #endif
 
-                // Nurse app: After a hard shift is free for everyone (docs/NURSE-TOOLS.md part 3),
-                // so it stays reachable when access has lapsed.
-                if AppInfo.isNurse {
-                    HardShiftTodayRow()
-                }
-
                 WellnessDisclaimer()
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 24)
         }
         .screenBackground()
+        // Nurse app: a purchase from here keeps the snapshot's plan when none is saved (D.14).
+        .onAppear { if AppInfo.isNurse { model.paywallShown = true } }
         .alert("Subscription", isPresented: Binding(
             get: { subscriptions.errorMessage != nil },
             set: { if !$0 { subscriptions.errorMessage = nil } }
@@ -181,6 +183,7 @@ private struct PaywallBenefits: View {
 /// first three plan steps, from the latest map result.
 private struct PersonalPaywallHeader: View {
     let projection: NurseMapProjection
+    let plan: NurseMapPlanChoice
 
     private var endDate: String {
         NurseSnapshot.endDate(from: Date()).formatted(.dateTime.month(.abbreviated).day())
@@ -199,7 +202,7 @@ private struct PersonalPaywallHeader: View {
             }
             .padding(.top, 32)
             VStack(alignment: .leading, spacing: 12) {
-                Text(NurseSnapshot.paywallSummary(projection, date: endDate))
+                Text(NurseSnapshot.paywallSummary(projection, date: endDate, plan: plan))
                     .font(.headline)
                     .fixedSize(horizontal: false, vertical: true)
                 ProjectionMiniChart(projection: projection)
@@ -242,6 +245,20 @@ private struct PaywallPlanStepRow: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// "Had a hard shift? Take a moment (free)": opens After a hard shift, which needs no access.
+private struct PaywallHardShiftButton: View {
+    @State private var showing = false
+
+    var body: some View {
+        Button(FirstWeek.paywallHardShift) { showing = true }
+            .font(.footnote.weight(.semibold))
+            .frame(minHeight: 44, alignment: .leading)
+            .sheet(isPresented: $showing) {
+                HardShiftFlowView()
+            }
     }
 }
 

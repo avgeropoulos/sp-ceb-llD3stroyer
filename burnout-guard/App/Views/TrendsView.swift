@@ -28,6 +28,9 @@ struct TrendsContent: View {
 
         var id: String { rawValue }
 
+        /// Shiftbloom calls the check-in's 0 to 100 score "Day score" (docs/SHIFTBLOOM-FIRST-WEEK.md C.8).
+        var title: String { self == .strain && AppInfo.isNurse ? FirstWeek.dayScore : rawValue }
+
         func value(_ checkIn: CheckIn) -> Double {
             switch self {
             case .strain: return checkIn.strain
@@ -76,16 +79,16 @@ struct TrendsContent: View {
     private var chart: some View {
         VStack(alignment: .leading, spacing: 12) {
             Picker("Measure", selection: $metric) {
-                ForEach(Metric.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(Metric.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
 
             Chart(entries) { checkIn in
                 LineMark(x: .value("Day", checkIn.day.date(), unit: .day),
-                         y: .value(metric.rawValue, metric.value(checkIn)))
+                         y: .value(metric.title, metric.value(checkIn)))
                     .interpolationMethod(.monotone)
                 PointMark(x: .value("Day", checkIn.day.date(), unit: .day),
-                          y: .value(metric.rawValue, metric.value(checkIn)))
+                          y: .value(metric.title, metric.value(checkIn)))
             }
             .foregroundStyle(Theme.accent)
             .chartYScale(domain: metric.domain)
@@ -93,7 +96,8 @@ struct TrendsContent: View {
             .frame(height: 200)
 
             if metric == .strain {
-                Text("Strain is a 0–100 summary of your own five answers (higher means a tougher morning). It is not a clinical measure.")
+                Text(AppInfo.isNurse ? FirstWeek.dayScoreExplanation
+                     : "Strain is a 0–100 summary of your own five answers (higher means a tougher morning). It is not a clinical measure.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

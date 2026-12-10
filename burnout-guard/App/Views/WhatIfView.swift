@@ -117,6 +117,13 @@ private struct ReadyEstimate: View {
         }
     }
 
+    /// Shiftbloom says "day score" (docs/SHIFTBLOOM-FIRST-WEEK.md C.8).
+    private var averageLine: String {
+        let now: Int = whole(estimate.averageNow)
+        return AppInfo.isNurse ? FirstWeek.whatIfAverage(now)
+            : "Your average strain over your last 30 days of check-ins: \(now)."
+    }
+
     private func points(_ value: Double) -> String {
         value < 10 ? String(format: "%.1f", value) : "\(whole(value))"
     }
@@ -125,7 +132,7 @@ private struct ReadyEstimate: View {
         let low = whole(min(estimate.averageAfterLow, estimate.averageAfterHigh))
         let high = whole(max(estimate.averageAfterLow, estimate.averageAfterHigh))
         VStack(alignment: .leading, spacing: 10) {
-            Text("Your average strain over your last 30 days of check-ins: \(whole(estimate.averageNow)).")
+            Text(averageLine)
             Text("With this change: about \(whole(estimate.averageAfter)) (likely between \(low) and \(high)).")
                 .font(.headline)
             Text("Heavier-than-usual days in a month: about \(whole(estimate.heavierNow)) now, about \(whole(estimate.heavierAfter)) with this change.")

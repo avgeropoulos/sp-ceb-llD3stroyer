@@ -57,7 +57,7 @@ private struct CareStripTopRow: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 16) {
                     CarePlantView(level: progress.level, name: progress.levelName)
-                    CareGoalRing(progress: progress, size: 56)
+                    CaptionedGoalRing(progress: progress)
                 }
                 CareLevelSummary(progress: progress)
             }
@@ -65,8 +65,23 @@ private struct CareStripTopRow: View {
             HStack(alignment: .center, spacing: 12) {
                 CarePlantView(level: progress.level, name: progress.levelName)
                 CareLevelSummary(progress: progress)
-                CareGoalRing(progress: progress, size: 56)
+                CaptionedGoalRing(progress: progress)
             }
+        }
+    }
+}
+
+/// The ring with a small "Today" under it (docs/SHIFTBLOOM-FIRST-WEEK.md C.11). The ring's label stays.
+private struct CaptionedGoalRing: View {
+    let progress: CareProgress
+
+    var body: some View {
+        VStack(spacing: 4) {
+            CareGoalRing(progress: progress, size: 56)
+            Text(NurseProgress.ringCaption)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(Theme.secondaryText)
+                .accessibilityHidden(true)
         }
     }
 }

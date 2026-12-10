@@ -41,7 +41,9 @@ struct BurnoutMapQuestionsView: View {
         loaded = true
         if let saved = model.nurseProfile { profile = saved }
         check = upgrade ? .full : NurseMapCheck.starting(last: model.lastMapCheck, isSnapshot: isSnapshot)
-        stage = upgrade ? .work : .choice
+        // The free snapshot starts the Quick check at once; retakes and the map's entry points keep the choice
+        // (docs/SHIFTBLOOM-FIRST-WEEK.md A.3).
+        stage = upgrade || isSnapshot ? .work : .choice
     }
 
     private func finish(_ answers: [Int?], _ comparison: Int?) {

@@ -183,6 +183,60 @@ final class NurseProgressTests: XCTestCase {
         XCTAssertFalse(reward.goalMoment)
     }
 
+    /// A date with a hard-shift entry (docs/SHIFTBLOOM-FIRST-WEEK.md A.1): the event counts, nothing shows,
+    /// and a level-up waits for a later date.
+    func testQuietRewardHoldsTheLevelUp() {
+        let before = NurseProgress.progress(events: events(.checkIn, from: today.adding(days: -4), days: 4), today: today, goal: 10)
+        let after = NurseProgress.progress(events: events(.checkIn, from: today.adding(days: -4), days: 5), today: today, goal: 10)
+        let loud = NurseProgress.reward(before: before, after: after, goalMomentShownToday: false)
+        XCTAssertTrue(loud.goalMoment)
+        XCTAssertEqual(loud.levelUpFrom, 1)
+
+        let quiet = NurseProgress.reward(before: before, after: after, goalMomentShownToday: false, quiet: true)
+        XCTAssertEqual(quiet.points, 10)
+        XCTAssertTrue(quiet.quiet)
+        XCTAssertFalse(quiet.goalMoment)
+        XCTAssertFalse(quiet.showsToast)
+        XCTAssertNil(quiet.levelUpFrom)
+        XCTAssertFalse(quiet.levelUp)
+        XCTAssertTrue(quiet.isEmpty)
+        XCTAssertEqual(quiet.heldLevelUpFrom, 1)
+        XCTAssertEqual(quiet.progress, after)
+
+        // No level rise: nothing held.
+        let small = NurseProgress.reward(before: after, after: after, goalMomentShownToday: false, quiet: true)
+        XCTAssertNil(small.heldLevelUpFrom)
+        XCTAssertTrue(small.isEmpty)
+
+        // The lower level wins when two are held.
+        XCTAssertEqual(NurseProgress.pendingLevelUp(held: 2, waiting: 1), 1)
+        XCTAssertEqual(NurseProgress.pendingLevelUp(held: 3, waiting: nil), 3)
+        XCTAssertEqual(NurseProgress.pendingLevelUp(held: nil, waiting: 2), 2)
+        XCTAssertNil(NurseProgress.pendingLevelUp(held: nil, waiting: nil))
+
+        // Shown on a later date that is not quiet, as a level-up on its own.
+        let tomorrow = today.adding(days: 1)
+        XCTAssertNil(NurseProgress.pendingLevelUpReward(from: 1, heldOn: today, today: today, quietToday: false, progress: after))
+        XCTAssertNil(NurseProgress.pendingLevelUpReward(from: 1, heldOn: today, today: tomorrow, quietToday: true, progress: after))
+        XCTAssertNil(NurseProgress.pendingLevelUpReward(from: nil, heldOn: today, today: tomorrow, quietToday: false, progress: after))
+        XCTAssertNil(NurseProgress.pendingLevelUpReward(from: 2, heldOn: today, today: tomorrow, quietToday: false, progress: after))
+        let later = NurseProgress.pendingLevelUpReward(from: 1, heldOn: today, today: tomorrow, quietToday: false, progress: after)
+        XCTAssertEqual(later?.levelUpFrom, 1)
+        XCTAssertEqual(later?.points, 0)
+        XCTAssertEqual(later?.showsToast, false)
+        XCTAssertEqual(later?.goalMoment, false)
+        XCTAssertEqual(later?.levelUp, true)
+    }
+
+    func testStageWordingAndRingCaption() {
+        let p = NurseProgress.progress(events: events(.checkIn, from: today.adding(days: -30), days: 31), today: today, goal: 20)
+        XCTAssertEqual(NurseProgress.levelLine(p), "Stage \(p.level): \(p.levelName)")
+        XCTAssertEqual(NurseProgress.plantLabel(name: "Leafy", level: 4), "Your plant: Leafy, stage 4")
+        XCTAssertEqual(NurseProgress.levelUpTitle("Blooming"), "You grew to Blooming!")
+        XCTAssertEqual(NurseProgress.ringCaption, "Today")
+        XCTAssertTrue(NurseProgress.stripAccessibility(p).contains(", stage \(p.level)"))
+    }
+
     func testGoalMomentLinesWithoutShield() {
         let before = NurseProgress.progress(events: [], today: today, goal: 10)
         let after = NurseProgress.progress(events: [CareEvent(date: today, kind: .checkIn)], today: today, goal: 10)
@@ -219,9 +273,9 @@ final class NurseProgressTests: XCTestCase {
         XCTAssertEqual(NurseProgress.daysText(1), "1 day")
         XCTAssertEqual(NurseProgress.daysText(12), "12 days")
         XCTAssertEqual(NurseProgress.shieldsHeldText(1), "1 of 2")
-        XCTAssertEqual(NurseProgress.levelLine(p), "Seedling, level 3")
+        XCTAssertEqual(NurseProgress.levelLine(p), "Stage 3: Seedling")
         XCTAssertEqual(NurseProgress.atRiskLine, "Any small step today keeps your streak.")
-        XCTAssertEqual(NurseProgress.plantLabel(p), "Your plant: Seedling, level 3")
+        XCTAssertEqual(NurseProgress.plantLabel(p), "Your plant: Seedling, stage 3")
         XCTAssertEqual(NurseProgress.toastText(10), "+10 care points")
         XCTAssertEqual(NurseProgress.goalSettingTitle, "Daily care goal")
         XCTAssertEqual(NurseProgress.goalSettingHelp, "Small is fine. A check-in and one breath count.")

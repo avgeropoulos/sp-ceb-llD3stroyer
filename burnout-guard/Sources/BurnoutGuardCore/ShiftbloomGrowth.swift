@@ -214,8 +214,8 @@ public enum ShiftbloomGrowth {
         "I've been using Shiftbloom to plan sleep around my shifts and keep burnout in check. Thought you might like it: \(link)"
     }
 
-    /// "Level {n}" under the level name.
-    public static func cardLevelLine(_ level: Int) -> String { "Level \(level)" }
+    /// "Stage {n}" under the plant stage name (plant levels are called stages).
+    public static func cardLevelLine(_ level: Int) -> String { "Stage \(level)" }
 
     /// Up to 3 chips: "{streak} day streak" (while there is a streak), "{total} care points", and
     /// "{milestones} milestones" only with 1 or more ("1 milestone" for one).

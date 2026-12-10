@@ -76,7 +76,7 @@ final class MonthRecapTests: XCTestCase {
         let checkIns = [entry(day(1), sleep: 1), entry(day(2), sleep: 3), entry(day(3), sleep: 5)]
         let r = recap(checkIns)
         let expected = NurseMap.whole(checkIns.map(\.strain).reduce(0, +) / 3)
-        XCTAssertEqual(value(r, "Average strain"), "\(expected)")
+        XCTAssertEqual(value(r, "Average day score"), "\(expected)")
     }
 
     func testStrainDeltaWording() {
@@ -91,11 +91,11 @@ final class MonthRecapTests: XCTestCase {
 
     func testStrainAgainstLastMonth() {
         let same = recap(days(20...30, month: 11) + days(1...3))
-        XCTAssertEqual(value(same, "Average strain"), "\(NurseMap.whole(entry(day(1)).strain)), about the same as last month")
+        XCTAssertEqual(value(same, "Average day score"), "\(NurseMap.whole(entry(day(1)).strain)), about the same as last month")
 
         let heavier = recap(days(20...30, month: 11, sleep: 5) + days(1...3, sleep: 1))
         let diff = NurseMap.whole(entry(day(1), sleep: 1).strain - entry(day(1), sleep: 5).strain)
-        XCTAssertEqual(value(heavier, "Average strain"), "\(NurseMap.whole(entry(day(1), sleep: 1).strain)), up \(diff) from last month")
+        XCTAssertEqual(value(heavier, "Average day score"), "\(NurseMap.whole(entry(day(1), sleep: 1).strain)), up \(diff) from last month")
         XCTAssertEqual(heavier.headline, "Here's your month so far.")
     }
 
@@ -106,7 +106,7 @@ final class MonthRecapTests: XCTestCase {
             + (1...3).map { entry(day($0, month: 1, year: 2027), sleep: 5) }
         let r = recap(checkIns, today: jan)
         XCTAssertEqual(r.monthName, "January")
-        XCTAssertTrue(value(r, "Average strain")?.contains("down") ?? false)
+        XCTAssertTrue(value(r, "Average day score")?.contains("down") ?? false)
         XCTAssertEqual(r.headline, "A lighter month than the last one.")
     }
 
@@ -118,13 +118,13 @@ final class MonthRecapTests: XCTestCase {
         let r = recap(days(1...30, month: 11, sleep: 1) + days(1...22, sleep: 5),
                       goodThings: [good(day(3), 3), good(day(4), 3), good(day(5), 3), good(day(6), 3)], maps: maps)
         XCTAssertEqual(r.headline, "Your map score came down 8 points this month.")
-        XCTAssertEqual(value(r, "Burnout map"), "54 to 46")
+        XCTAssertEqual(value(r, "Burnout map score"), "54 to 46")
     }
 
     func testMapFallOfFourIsNotTheHeadline() {
         let r = recap(days(1...3), maps: [map(50, day(1)), map(46, day(2))])
         XCTAssertEqual(r.headline, "Here's your month so far.")
-        XCTAssertEqual(value(r, "Burnout map"), "50 to 46")
+        XCTAssertEqual(value(r, "Burnout map score"), "50 to 46")
     }
 
     func testHeadlineLighterMonth() {
@@ -154,7 +154,7 @@ final class MonthRecapTests: XCTestCase {
     func testRowHiding() {
         let r = recap(days(1...3))
         XCTAssertFalse(r.isEarly)
-        XCTAssertEqual(r.rows.map(\.label), ["Check-ins", "Average strain"])
+        XCTAssertEqual(r.rows.map(\.label), ["Check-ins", "Average day score"])
     }
 
     func testAllRowsInOrder() {
@@ -169,28 +169,28 @@ final class MonthRecapTests: XCTestCase {
                       goodThings: [good(day(2), 2), good(day(29, month: 11), 3)],
                       sessions: [day(1), day(3), day(3), day(30, month: 11), day(25)],
                       maps: [map(60, day(1)), map(57, day(4)), map(70, day(30, month: 11))])
-        XCTAssertEqual(r.rows.map(\.label), ["Check-ins", "Average strain", "Shifts", "Meal breaks",
-                                             "Three good things", "Recovery sessions", "Burnout map"])
+        XCTAssertEqual(r.rows.map(\.label), ["Check-ins", "Average day score", "Shifts", "Meal breaks",
+                                             "Three good things", "Recovery sessions", "Burnout map score"])
         XCTAssertLessThanOrEqual(r.rows.count, 7)
         XCTAssertEqual(value(r, "Check-ins"), "4 of 24 days")
-        XCTAssertEqual(value(r, "Shifts"), "3 (2 nights, 2 of 12 hours or more)")
+        XCTAssertEqual(value(r, "Shifts"), "3 shifts: 2 nights, 2 of them 12 hours or longer")
         XCTAssertEqual(value(r, "Meal breaks"), "1 of 2 shifts")
         XCTAssertEqual(value(r, "Three good things"), "2 noted")
         XCTAssertEqual(value(r, "Recovery sessions"), "2")
-        XCTAssertEqual(value(r, "Burnout map"), "60 to 57")
+        XCTAssertEqual(value(r, "Burnout map score"), "60 to 57")
         XCTAssertEqual(r.accessibilitySummary.hasPrefix("Your month, December. Here's your month so far. Check-ins: 4 of 24 days."), true)
     }
 
     func testSingularShiftWording() {
         let checkIns = [entry(day(1), shift: .night, meal: true)] + days(2...3)
         let r = recap(checkIns)
-        XCTAssertEqual(value(r, "Shifts"), "1 (1 night, 0 of 12 hours or more)")
+        XCTAssertEqual(value(r, "Shifts"), "1 shift: 1 night, 0 of them 12 hours or longer")
         XCTAssertEqual(value(r, "Meal breaks"), "1 of 1 shift")
     }
 
     func testOneMapResultHidesMapRow() {
         let r = recap(days(1...3), maps: [map(60, day(1))])
-        XCTAssertNil(value(r, "Burnout map"))
+        XCTAssertNil(value(r, "Burnout map score"))
     }
 
     func testNoEmDashes() {
@@ -207,7 +207,7 @@ final class MonthRecapTests: XCTestCase {
         XCTAssertNil(value(none, "Hard shifts"))
         let r = MonthRecap.make(today: today, checkIns: days(1...3), goodThings: [good(day(2), 1)], sessions: [day(2)],
                                 mapResults: [], hardShifts: [day(3), day(10), day(25), day(30, month: 11)], calendar: utc)
-        XCTAssertEqual(r.rows.map(\.label), ["Check-ins", "Average strain", "Three good things", "Hard shifts",
+        XCTAssertEqual(r.rows.map(\.label), ["Check-ins", "Average day score", "Three good things", "Hard shifts",
                                              "Recovery sessions"])
         XCTAssertEqual(value(r, "Hard shifts"), "2")
         XCTAssertTrue(r.accessibilitySummary.contains("Hard shifts: 2."))
@@ -215,7 +215,7 @@ final class MonthRecapTests: XCTestCase {
         let checkIns = [entry(day(1), shift: .night, length: .twelvePlus, meal: false)] + days(2...4)
         let full = MonthRecap.make(today: today, checkIns: checkIns, goodThings: [good(day(2), 2)], sessions: [day(1)],
                                    mapResults: [map(60, day(1)), map(57, day(4))], hardShifts: [day(1)], calendar: utc)
-        XCTAssertEqual(full.rows.map(\.label), ["Check-ins", "Average strain", "Shifts", "Meal breaks",
+        XCTAssertEqual(full.rows.map(\.label), ["Check-ins", "Average day score", "Shifts", "Meal breaks",
                                                 "Three good things", "Hard shifts", "Recovery sessions"])
     }
 

@@ -395,9 +395,12 @@ struct GoodThingsTonightTodayRow: View {
     @Environment(AppModel.self) private var model
     @Environment(NurseNavigation.self) private var navigation
 
+    /// Hidden while a roster shift is under way (docs/SHIFTBLOOM-FIRST-WEEK.md B.6).
     private var shows: Bool {
-        let hour: Int = Calendar.current.component(.hour, from: Date())
+        let now = Date()
+        let hour: Int = Calendar.current.component(.hour, from: now)
         return ThreeGoodThings.showsTodayRow(hour: hour, done: model.goodThingsDoneTonight)
+            && !model.rosterShiftInProgress(now: now)
     }
 
     var body: some View {

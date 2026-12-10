@@ -56,7 +56,11 @@ struct CareCelebrationVisibility: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onAppear { CareCelebrationWindow.shared.attach(model: model) }
+            .onAppear {
+                CareCelebrationWindow.shared.attach(model: model)
+                // A level-up held from a quiet day can be waiting before the window is attached.
+                if model.careReward != nil { show(true) }
+            }
             .onChange(of: model.careReward?.id) { _, id in show(id != nil) }
     }
 

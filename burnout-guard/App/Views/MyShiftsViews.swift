@@ -22,6 +22,8 @@ struct MyShiftsCard: View {
             MyShiftsCalendarRows()
             #endif
             MyShiftsSummary()
+            MyShiftsWidgetTip()
+            MyShiftsPickUpRow()
             MyShiftsReminderToggle()
         }
         .card()
@@ -282,6 +284,71 @@ private struct ShiftAlertSource: View {
             }
             .buttonStyle(.plain)
         }
+    }
+}
+
+// MARK: - Surface the good stuff (docs/SHIFTBLOOM-FIRST-WEEK.md E.19)
+
+/// "Thinking of picking up a shift?": opens "Should I pick up this shift?".
+private struct MyShiftsPickUpRow: View {
+    var body: some View {
+        NavigationLink {
+            ExtraShiftView(date: nil, onFinish: nil)
+        } label: {
+            HStack(spacing: 8) {
+                Text(FirstWeek.pickUpRow)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.ink(.sleep))
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.ink(.sleep))
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Once, after the first shift is saved: the Next shift widget tip, until closed.
+private struct MyShiftsWidgetTip: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if model.showsWidgetTip {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "rectangle.on.rectangle")
+                    .foregroundStyle(Theme.ink(.sleep))
+                    .accessibilityHidden(true)
+                Text(FirstWeek.widgetTip)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                MyShiftsWidgetTipClose { model.dismissWidgetTip() }
+            }
+            .padding(12)
+            .background(Theme.tint(.sleep), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+    }
+}
+
+private struct MyShiftsWidgetTipClose: View {
+    let close: () -> Void
+
+    var body: some View {
+        Button(action: close) {
+            Image(systemName: "xmark")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.secondaryText)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Close tip")
     }
 }
 

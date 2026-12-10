@@ -97,7 +97,7 @@ struct SettingsView: View {
             }
 
             Section("About") {
-                NavigationLink("Our story") { FounderStoryView() }
+                NavigationLink(FounderStoryView.title) { FounderStoryView() }
                 NavigationLink("Sources") { SourcesView() }
                 if let feedback = feedbackURL {
                     Link("Send feedback", destination: feedback)
@@ -255,6 +255,12 @@ struct InsightsPreviewView: View {
 }
 
 struct FounderStoryView: View {
+    /// Shiftbloom: "Why Shiftbloom exists", moved here from onboarding (docs/SHIFTBLOOM-FIRST-WEEK.md A.3).
+    static var title: String { AppInfo.isNurse ? FirstWeek.founderStoryTitle : "Our story" }
+
+    /// Shiftbloom writes the founder's name without a dash before it.
+    private var byline: String { AppInfo.isNurse ? FounderProfile.byline : "\u{2014} \(FounderProfile.byline)" }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -263,14 +269,14 @@ struct FounderStoryView: View {
                         .font(.title2.weight(.semibold))
                     ForEach(screen.paragraphs, id: \.self) { Text($0) }
                 }
-                Text("— \(FounderProfile.byline)")
+                Text(byline)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.accent)
             }
             .padding(20)
         }
         .screenBackground()
-        .navigationTitle("Our story")
+        .navigationTitle(Self.title)
         .navigationBarTitleDisplayMode(.inline)
     }
 }

@@ -113,9 +113,13 @@ public struct CareReward: Equatable, Sendable {
     public var levelUpFrom: Int?
     /// The state after the action.
     public var progress: CareProgress
+    /// A quiet day (a date with a hard-shift entry, docs/SHIFTBLOOM-FIRST-WEEK.md A.1): nothing shows.
+    public var quiet: Bool = false
+    /// On a quiet day, the level before when the level rose: the level-up waits for a later date.
+    public var heldLevelUpFrom: Int?
 
-    /// The toast shows when points were added and the goal moment does not.
-    public var showsToast: Bool { points > 0 && !goalMoment }
+    /// The toast shows when points were added and the goal moment does not, and the day is not quiet.
+    public var showsToast: Bool { points > 0 && !goalMoment && !quiet }
     public var levelUp: Bool { levelUpFrom != nil }
     /// Anything to show at all.
     public var isEmpty: Bool { !showsToast && !goalMoment && !levelUp }
@@ -240,11 +244,37 @@ public enum NurseProgress {
 
     /// What to show after an action: compare the state before and after it.
     /// `goalMomentShownToday`: the goal moment already opened today (it shows once a day).
-    public static func reward(before: CareProgress, after: CareProgress, goalMomentShownToday: Bool) -> CareReward {
+    /// `quiet`: today has a hard-shift entry, so the event still counts but nothing shows: no toast, no goal
+    /// moment and no level-up. A level-up is kept in `heldLevelUpFrom` for a later date.
+    public static func reward(before: CareProgress, after: CareProgress, goalMomentShownToday: Bool,
+                              quiet: Bool = false) -> CareReward {
         let points = max(0, after.total - before.total)
+        let rose: Int? = after.level > before.level ? before.level : nil
+        if quiet {
+            return CareReward(points: points, goalMoment: false, shieldEarned: after.shields > before.shields,
+                              levelUpFrom: nil, progress: after, quiet: true, heldLevelUpFrom: rose)
+        }
         let goalMoment = points > 0 && !before.goalMet && after.goalMet && !goalMomentShownToday
         return CareReward(points: points, goalMoment: goalMoment, shieldEarned: after.shields > before.shields,
-                          levelUpFrom: after.level > before.level ? before.level : nil, progress: after)
+                          levelUpFrom: rose, progress: after)
+    }
+
+    /// A held level-up joined with one already waiting: the lower level, so the sheet names the whole rise.
+    public static func pendingLevelUp(held: Int?, waiting: Int?) -> Int? {
+        switch (held, waiting) {
+        case let (a?, b?): return min(a, b)
+        case let (a?, nil): return a
+        case let (nil, b?): return b
+        default: return nil
+        }
+    }
+
+    /// The level-up held back on a quiet day, to show now: only on a later date than the one it was held on,
+    /// not on another quiet day, and only while the level is still above the one it rose from.
+    public static func pendingLevelUpReward(from: Int?, heldOn: DayKey?, today: DayKey, quietToday: Bool,
+                                            progress: CareProgress) -> CareReward? {
+        guard let from, let heldOn, heldOn < today, !quietToday, progress.level > from else { return nil }
+        return CareReward(points: 0, goalMoment: false, shieldEarned: false, levelUpFrom: from, progress: progress)
     }
 
     /// The evening reminder is due today: a streak to keep and no points yet today.
@@ -366,8 +396,8 @@ public enum NurseProgress {
     /// "Keep your {n} day streak going"
     public static func reminderTitle(_ streak: Int) -> String { "Keep your \(streak) day streak going" }
 
-    /// "Your plant: {name}, level {n}"
-    public static func plantLabel(name: String, level: Int) -> String { "Your plant: \(name), level \(level)" }
+    /// "Your plant: {name}, stage {n}". Plant levels are called stages; burnout keeps "Level".
+    public static func plantLabel(name: String, level: Int) -> String { "Your plant: \(name), stage \(level)" }
 
     public static func plantLabel(_ p: CareProgress) -> String { plantLabel(name: p.levelName, level: p.level) }
 
@@ -377,8 +407,11 @@ public enum NurseProgress {
     /// "1 of 2" shields held, on Your progress.
     public static func shieldsHeldText(_ n: Int) -> String { "\(n) of \(shieldMax)" }
 
-    /// "Leafy, level 4" on Your progress.
-    public static func levelLine(_ p: CareProgress) -> String { "\(p.levelName), level \(p.level)" }
+    /// "Stage 4: Leafy" on Your progress.
+    public static func levelLine(_ p: CareProgress) -> String { "Stage \(p.level): \(p.levelName)" }
+
+    /// The small caption under the goal ring on Today's strip.
+    public static let ringCaption = "Today"
 
     private static let weekdayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 

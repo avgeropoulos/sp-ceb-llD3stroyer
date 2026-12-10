@@ -14,7 +14,10 @@ struct OnboardingView: View {
 
     var body: some View {
         if showsSproutWelcome {
-            SproutWelcomeView { withAnimation { showsSproutWelcome = false } }
+            // Shiftbloom's onboarding is the sprouting welcome only: the snapshot intro and its questions come
+            // next, the reminder after the first check-in, and the founder story is in Settings
+            // (docs/SHIFTBLOOM-FIRST-WEEK.md A.3).
+            SproutWelcomeView { model.hasOnboarded = true }
         } else {
             pages
         }

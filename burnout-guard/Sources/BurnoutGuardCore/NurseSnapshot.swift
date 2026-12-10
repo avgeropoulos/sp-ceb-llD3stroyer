@@ -25,14 +25,14 @@ public enum NurseSnapshot {
     public static let payBenefit = "Hours, overtime and pay estimates from your shifts"
     public static let credentialsBenefit = "Licence and certification reminders"
 
-    /// "Your work pattern is heavier than about 62% of US nurses'." or, below 50,
-    /// "Your work pattern is lighter than about 70% of US nurses'."
+    /// "Your work load is heavier than 62 of 100 US nurses." or, below 50,
+    /// "Your work load is lighter than 70 of 100 US nurses." (docs/SHIFTBLOOM-FIRST-WEEK.md D.15)
     public static func percentileSentence(_ percentile: Double) -> String {
         let pct: Int = NurseMap.whole(percentile)
         if pct < 50 {
-            return "Your work pattern is lighter than about \(100 - pct)% of US nurses'."
+            return "Your work load is lighter than \(100 - pct) of 100 US nurses."
         }
-        return "Your work pattern is heavier than about \(pct)% of US nurses'."
+        return "Your work load is heavier than \(pct) of 100 US nurses."
     }
 
     /// The snapshot's projection: 5 practice days a week and no work changes.
@@ -58,9 +58,11 @@ public enum NurseSnapshot {
         return "If nothing changes: about \(s0). Practicing 5 days a week: about \(plan12) by \(date)."
     }
 
-    /// "Level 3 now. With your plan, about Level 2 by Feb 27." or, when the level stays,
-    /// "Level 3 now. With your plan, about 55 of 100 by Feb 27, down from 62."
-    public static func paywallSummary(_ p: NurseMapProjection, date: String) -> String {
+    /// "Level 3 now. With your plan, about Level 2 by Feb 27." or, when the level stays, a sentence that
+    /// names the practice days (docs/SHIFTBLOOM-FIRST-WEEK.md D.14):
+    /// "Level 3 now. Practicing 5 days a week: about 55 of 100 by Feb 27, down from 62."
+    /// A plan with work changes keeps "With your plan, about 55 of 100 by Feb 27, down from 62."
+    public static func paywallSummary(_ p: NurseMapProjection, date: String, plan: NurseMapPlanChoice = NurseSnapshot.plan) -> String {
         let start: Int = p.startLevel.rawValue
         let planLine: NurseMapScenario? = p.scenario(.plan)
         let end: Int = planLine?.endLevel.rawValue ?? start
@@ -70,9 +72,22 @@ public enum NurseSnapshot {
             if plan12 >= s0 {
                 return "Level \(start) now. Add practice days to your plan to see where it could take you."
             }
-            return "Level \(start) now. With your plan, about \(plan12) of 100 by \(date), down from \(s0)."
+            return "Level \(start) now. \(practiceLead(plan)) about \(plan12) of 100 by \(date), down from \(s0)."
         }
         return "Level \(start) now. With your plan, about Level \(end) by \(date)."
+    }
+
+    /// "Practicing 5 days a week:" ("1 day a week" for one), or "With your plan," when the plan has work changes.
+    static func practiceLead(_ plan: NurseMapPlanChoice) -> String {
+        guard plan.changes.isEmpty else { return "With your plan," }
+        let days: String = plan.daysPerWeek == 1 ? "1 day" : "\(plan.daysPerWeek) days"
+        return "Practicing \(days) a week:"
+    }
+
+    /// The plan to save when someone subscribes from the snapshot or the personal paywall without a saved
+    /// plan: the snapshot's, so the plan does not look worse after paying. Nil when one is saved already.
+    public static func planToSave(hasSavedPlan: Bool, hasMapResult: Bool) -> NurseMapPlanChoice? {
+        hasSavedPlan || !hasMapResult ? nil : plan
     }
 
     /// The first three steps of the plan for a level.

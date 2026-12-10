@@ -23,6 +23,10 @@ final class AppModel {
         static let streakReminder = "careStreakReminderEnabled"
         static let goalMomentDay = "careGoalMomentDay"
         static let shieldShownThrough = "careShieldShownThrough"
+        static let levelUpPendingFrom = "careLevelUpPendingFrom"
+        static let levelUpPendingDay = "careLevelUpPendingDay"
+        static let reminderOfferMinute = "reminderOfferMinute"
+        static let widgetTipShown = "nextShiftWidgetTipShown"
     }
 
     @ObservationIgnored private let store: CheckInStore
@@ -77,6 +81,18 @@ final class AppModel {
     var careReward: CareRewardItem?
     /// Nurse app: the day a shield was last used, shown once on Today after the app opens.
     private(set) var shieldUsedDay: DayKey?
+    /// Nurse app: the reminder offered on Today after the first check-in ("Same time tomorrow?"), as a minute
+    /// of the day, until it is answered (docs/SHIFTBLOOM-FIRST-WEEK.md A.4).
+    private(set) var reminderOfferMinute: Int?
+    /// Nurse app: the one-time tip about the Next shift widget, after the first shift is saved (E.19).
+    private(set) var showsWidgetTip = false
+    /// Nurse app: the first session's free look at the tabs after the free first check-in (E.20). Memory only,
+    /// so the paywall comes on the next launch or when the user leaves Today.
+    private(set) var freeLook = false
+    /// Nurse app: the paywall showed in this app session, so a purchase came from it (D.14).
+    @ObservationIgnored var paywallShown = false
+    /// How many Today pages show during the free look.
+    @ObservationIgnored var freeLookTodayViews = 0
     /// Nurse app: true while the subscriber's tabs show. Actions earn points only then.
     private var progressActive: Bool { activeTabViews > 0 }
     /// How many subscriber tab views are showing. A count, because when the tabs are rebuilt
@@ -98,8 +114,16 @@ final class AppModel {
     /// Optional Sunday evening notification. Off unless the user turns it on.
     var weeklyRecapEnabled: Bool { didSet { defaults.set(weeklyRecapEnabled, forKey: Keys.weeklyRecap) } }
     /// Nurse app: where the free burnout snapshot before the paywall stands. nil until it is offered.
+    /// `.plan` is kept for this app session only (docs/SHIFTBLOOM-FIRST-WEEK.md E.20), so a relaunch goes on to
+    /// the first check-in and its free look, as on Android.
     var snapshotStage: NurseSnapshotStage? {
-        didSet { defaults.set(snapshotStage?.rawValue, forKey: Keys.snapshotStage) }
+        didSet {
+            guard snapshotStage != .plan else {
+                defaults.removeObject(forKey: Keys.snapshotStage)
+                return
+            }
+            defaults.set(snapshotStage?.rawValue, forKey: Keys.snapshotStage)
+        }
     }
     /// Nurse app: "Remind me before each shift". Off unless the user turns it on.
     var myShiftsRemindersEnabled: Bool {
@@ -138,7 +162,10 @@ final class AppModel {
         reminderHour = defaults.object(forKey: Keys.reminderHour) as? Int ?? 7
         reminderMinute = defaults.object(forKey: Keys.reminderMinute) as? Int ?? 30
         weeklyRecapEnabled = defaults.bool(forKey: Keys.weeklyRecap)
+        // A `.plan` stored by an earlier version is not kept across launches.
         snapshotStage = defaults.string(forKey: Keys.snapshotStage).flatMap(NurseSnapshotStage.init(rawValue:))
+            .flatMap { $0 == .plan ? nil : $0 }
+        reminderOfferMinute = defaults.object(forKey: Keys.reminderOfferMinute) as? Int
         myShiftsRemindersEnabled = defaults.bool(forKey: Keys.myShiftsReminders)
         goodThingsReminderEnabled = defaults.bool(forKey: Keys.goodThingsReminder)
         goodThingsReminderHour = defaults.object(forKey: Keys.goodThingsHour) as? Int ?? ThreeGoodThings.defaultReminderHour
@@ -189,12 +216,15 @@ final class AppModel {
         }
         noteNewMilestones()
         noteShieldUsed()
+        showPendingLevelUp()
         refreshStreakReminder()
+        if AppInfo.isNurse { refreshGoodThingsReminder() }
     }
 
     func saveCheckIn(sleep: Int, energy: Int, mood: Int, bodySignals: Set<BodySignal>, hadDowntime: Bool,
                      tookLunchBreak: Bool? = nil, shift: ShiftType? = nil, shiftLength: ShiftLength? = nil,
                      stayedLate: Bool? = nil) {
+        let firstCheckIn: Bool = checkIns.isEmpty
         let checkIn = CheckIn(day: today, sleep: sleep, energy: energy, mood: mood,
                               bodySignals: bodySignals, hadDowntime: hadDowntime, tookLunchBreak: tookLunchBreak,
                               shift: shift, shiftLength: shiftLength, stayedLate: stayedLate)
@@ -213,6 +243,7 @@ final class AppModel {
         }
         reload()
         if saved { recordCare(.checkIn) }
+        if saved && firstCheckIn { offerReminder() }
         if shareAnonymousInsights, let insight = insightPreview {
             Task { await InsightsUploader.sendIfNeeded(insight) }
         }
@@ -325,8 +356,12 @@ final class AppModel {
     /// The personal paywall's projection: the saved plan if there is one, otherwise the snapshot's.
     var paywallProjection: NurseMapProjection? {
         guard let result = nurseMapResults.last, let profile = nurseProfile else { return nil }
-        let plan: NurseMapPlanChoice = NurseSnapshot.paywallPlan(saved: hasSavedMapPlan ? nurseMapPlan : nil)
-        return NurseMap.project(profile: profile, score: result.cbiScore, plan: plan)
+        return NurseMap.project(profile: profile, score: result.cbiScore, plan: paywallPlan)
+    }
+
+    /// The plan the personal paywall projects with: the saved plan if there is one, otherwise the snapshot's.
+    var paywallPlan: NurseMapPlanChoice {
+        NurseSnapshot.paywallPlan(saved: hasSavedMapPlan ? nurseMapPlan : nil)
     }
 
     // MARK: - Shift sleep planner (nurse app)
@@ -352,6 +387,7 @@ final class AppModel {
         if commuteChanged {
             refreshMyShiftsReminders()
             refreshNextShiftWidget()
+            refreshRosterTimedReminders()
         }
     }
 
@@ -389,17 +425,27 @@ final class AppModel {
         ShiftRoster.checkInShift(myShifts, today: today)
     }
 
+    /// The check-in's preselected length: from yesterday's roster times, if any (docs/SHIFTBLOOM-FIRST-WEEK.md B.7).
+    var scheduledShiftLengthYesterday: ShiftLength? {
+        FirstWeek.checkInLength(myShifts, today: today)
+    }
+
     /// Saves a day's shift, or clears it ("Off") when `shift` is nil, then moves the reminders.
     func setShift(_ shift: RosterShift?, on date: DayKey) {
         do {
+            let wasEmpty: Bool = store.data.myShifts.isEmpty
             try store.saveMyShifts(ShiftRoster.setting(shift, on: date, in: myShifts))
             myShifts = loadedRoster()
-            if shift != nil { recordCare(.sleepPlan) }
+            if shift != nil {
+                recordCare(.sleepPlan)
+                if wasEmpty { noteFirstShiftSaved() }
+            }
         } catch {
             errorMessage = "Your shifts couldn't be saved. Please try again."
         }
         refreshMyShiftsReminders()
         refreshNextShiftWidget()
+        refreshRosterTimedReminders()
     }
 
     /// Turns "Remind me before each shift" on or off.
@@ -471,8 +517,10 @@ final class AppModel {
         }
         refreshMyShiftsReminders()
         refreshNextShiftWidget()
+        refreshRosterTimedReminders()
         let added: Int = store.data.myShifts.count - before
         if added > 0 { recordCare(.sleepPlan) }
+        if added > 0 && before == 0 { noteFirstShiftSaved() }
         return added
     }
 
@@ -574,6 +622,8 @@ final class AppModel {
     }
 
     /// Schedules the daily evening reminder at the chosen time, or cancels it when the switch is off.
+    /// Nurse app: when a roster shift or its sleep window covers that time in the next 7 days, one reminder
+    /// a day instead, moved or skipped (docs/SHIFTBLOOM-FIRST-WEEK.md B.6).
     func refreshGoodThingsReminder() {
         guard goodThingsReminderEnabled else {
             ReminderScheduler.cancelThreeGoodThingsReminder()
@@ -581,7 +631,14 @@ final class AppModel {
         }
         let hour: Int = goodThingsReminderHour
         let minute: Int = goodThingsReminderMinute
-        Task { _ = await ReminderScheduler.scheduleThreeGoodThingsReminder(hour: hour, minute: minute) }
+        let now = Date()
+        let schedule: ShiftScheduleResult = rosterReminderSchedule(now: now)
+        guard AppInfo.isNurse, FirstWeek.rosterMovesReminder(minute: hour * 60 + minute, result: schedule, now: now) else {
+            Task { _ = await ReminderScheduler.scheduleThreeGoodThingsReminder(hour: hour, minute: minute) }
+            return
+        }
+        let dates: [Date] = FirstWeek.goodThingsReminderDates(minute: hour * 60 + minute, result: schedule, now: now)
+        Task { _ = await ReminderScheduler.scheduleThreeGoodThingsReminders(at: dates) }
     }
 
     // MARK: - Hours and pay (nurse app, docs/NURSE-TOOLS.md part 1)
@@ -680,7 +737,7 @@ final class AppModel {
         refreshCredentialReminders()
     }
 
-    /// Replaces every credential reminder: 9:00 on the days the engine gives, soonest first, at most 20.
+    /// Replaces every credential reminder: 9:00 on the days the engine gives, soonest first, at most 12.
     func refreshCredentialReminders() {
         guard AppInfo.isNurse else { return }
         let plan: [CredentialReminder] = NurseTools.reminderPlan(credentials, ceEntries: ceEntries, today: DayKey(Date()))
@@ -754,11 +811,17 @@ final class AppModel {
             shieldUsedDay = nil
             defaults.removeObject(forKey: Keys.goalMomentDay)
             defaults.removeObject(forKey: Keys.shieldShownThrough)
+            defaults.removeObject(forKey: Keys.levelUpPendingFrom)
+            defaults.removeObject(forKey: Keys.levelUpPendingDay)
+            reminderOfferMinute = nil
+            defaults.removeObject(forKey: Keys.reminderOfferMinute)
+            showsWidgetTip = false
             // The review dates go too; today counts as the first open again.
             try? reviewStore.deleteAll()
             noteFirstOpen()
         }
         reload()
+        if AppInfo.isNurse { refreshGoodThingsReminder() }
     }
 
     func exportData() -> Data {
@@ -804,6 +867,7 @@ final class AppModel {
             updateCareProgress()
         }
         noteShieldUsed()
+        showPendingLevelUp()
         refreshStreakReminder()
     }
 
@@ -821,8 +885,11 @@ final class AppModel {
         careEvents = store.data.careEvents
         updateCareProgress()
         let shownToday: Bool = defaults.string(forKey: Keys.goalMomentDay) == today.description
-        let reward: CareReward = NurseProgress.reward(before: before, after: careProgress, goalMomentShownToday: shownToday)
+        // A date with a hard-shift entry is quiet: the event counts, nothing shows (docs/SHIFTBLOOM-FIRST-WEEK.md A.1).
+        let reward: CareReward = NurseProgress.reward(before: before, after: careProgress, goalMomentShownToday: shownToday,
+                                                      quiet: isQuietDay)
         if reward.goalMoment { defaults.set(today.description, forKey: Keys.goalMomentDay) }
+        if let held = reward.heldLevelUpFrom { holdLevelUp(from: held) }
         if !reward.isEmpty { careReward = CareRewardItem(reward: reward) }
         refreshStreakReminder()
     }
@@ -837,10 +904,12 @@ final class AppModel {
     }
 
     /// True when today's 19:00 streak reminder should be waiting: switched on, a streak, no points yet today.
+    /// It moves after a roster shift or its sleep window, or skips the day (docs/SHIFTBLOOM-FIRST-WEEK.md B.6).
     private func streakReminderDue(now: Date) -> Date? {
         guard AppInfo.isNurse, progressActive, streakReminderEnabled, DayKey(now) == today,
               NurseProgress.reminderDue(careProgress),
-              let fire = Calendar.current.date(bySettingHour: NurseProgress.reminderHour, minute: 0, second: 0, of: now),
+              let fire = FirstWeek.eveningReminderDate(minute: FirstWeek.streakReminderMinute, day: 0,
+                                                       result: rosterReminderSchedule(now: now), today: now),
               fire > now else { return nil }
         return fire
     }
@@ -884,6 +953,155 @@ extension AppModel {
         guard ReviewPolicy.shouldAsk(state, moment: moment, today: today) else { return false }
         try? reviewStore.recordAsk(on: today)
         return true
+    }
+}
+
+// MARK: - Shiftbloom first week (docs/SHIFTBLOOM-FIRST-WEEK.md)
+
+extension AppModel {
+    // MARK: A.1 Quiet on a hard-shift day
+
+    /// Today has an After a hard shift entry: care events count, but nothing celebrates.
+    var isQuietDay: Bool { hardShifts.contains { $0.date == today } }
+
+    /// Keeps a level-up from a quiet day for the next app open on a later date.
+    fileprivate func holdLevelUp(from level: Int) {
+        let waiting: Int? = defaults.object(forKey: Keys.levelUpPendingFrom) as? Int
+        guard let from = NurseProgress.pendingLevelUp(held: level, waiting: waiting) else { return }
+        defaults.set(from, forKey: Keys.levelUpPendingFrom)
+        defaults.set(today.description, forKey: Keys.levelUpPendingDay)
+    }
+
+    /// On an app open on a later date (not a quiet one): the level-up that waited shows now.
+    func showPendingLevelUp() {
+        guard AppInfo.isNurse, progressActive, careReward == nil else { return }
+        let from: Int? = defaults.object(forKey: Keys.levelUpPendingFrom) as? Int
+        let heldOn: DayKey? = defaults.string(forKey: Keys.levelUpPendingDay).flatMap { DayKey(string: $0) }
+        guard from != nil, let heldOn, heldOn < today, !isQuietDay else { return }
+        defaults.removeObject(forKey: Keys.levelUpPendingFrom)
+        defaults.removeObject(forKey: Keys.levelUpPendingDay)
+        if let reward = NurseProgress.pendingLevelUpReward(from: from, heldOn: heldOn, today: today, quietToday: false,
+                                                           progress: careProgress) {
+            careReward = CareRewardItem(reward: reward)
+        }
+    }
+
+    // MARK: A.4 The reminder after the first check-in
+
+    /// The first check-in was saved: offer a reminder at this time, rounded to 15 minutes.
+    fileprivate func offerReminder(now: Date = Date()) {
+        guard AppInfo.isNurse, !reminderEnabled else { return }
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: now)
+        let minute: Int = FirstWeek.roundedReminderMinute((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
+        reminderOfferMinute = minute
+        defaults.set(minute, forKey: Keys.reminderOfferMinute)
+    }
+
+    /// The offer shows on Today while it is unanswered and the daily reminder is off.
+    var showsReminderOffer: Bool {
+        AppInfo.isNurse && reminderOfferMinute != nil && !reminderEnabled
+    }
+
+    /// The offered time, today.
+    var reminderOfferTime: Date {
+        let minute: Int = reminderOfferMinute ?? (reminderHour * 60 + reminderMinute)
+        return Calendar.current.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: Date()) ?? Date()
+    }
+
+    /// "Remind me" or "Not now": either hides the card for good. Accepting asks for notifications first.
+    func answerReminderOffer(accept: Bool, time: Date) {
+        reminderOfferMinute = nil
+        defaults.removeObject(forKey: Keys.reminderOfferMinute)
+        guard accept else { return }
+        Task {
+            guard await ReminderScheduler.requestPermission() else { return }
+            reminderTime = time
+            reminderEnabled = true
+            await ReminderScheduler.scheduleMorningReminder(hour: reminderHour, minute: reminderMinute)
+        }
+    }
+
+    // MARK: B.5 and B.6 Roster-aware timing
+
+    /// My shifts from yesterday on (a night shift still running), for reminders and the break nudge.
+    func rosterReminderSchedule(now: Date = Date()) -> ShiftScheduleResult {
+        guard AppInfo.isNurse else { return ShiftSchedule.schedule([]) }
+        return ShiftRoster.reminderSchedule(myShifts, today: DayKey(now), commute: plannerCommute)
+    }
+
+    /// When the break nudge's reminder fires: 4 hours into the current or next shift. Nil without a roster.
+    func breakReminderDate(now: Date = Date()) -> Date? {
+        FirstWeek.breakReminderDate(rosterReminderSchedule(now: now), now: now)
+    }
+
+    /// A roster shift is under way now: Today hides "Three good things tonight?".
+    func rosterShiftInProgress(now: Date = Date()) -> Bool {
+        FirstWeek.shiftInProgress(rosterReminderSchedule(now: now), now: now) != nil
+    }
+
+    /// The roster changed: the evening reminders move around the new shifts.
+    fileprivate func refreshRosterTimedReminders() {
+        guard AppInfo.isNurse else { return }
+        refreshGoodThingsReminder()
+        refreshStreakReminder()
+    }
+
+    // MARK: D.14 The plan after paying
+
+    /// Access began. After a purchase from the snapshot or the personal paywall without a saved plan, the
+    /// snapshot's plan (5 days, no changes) is saved, so the plan does not look worse after paying.
+    func accessGranted() {
+        freeLook = false
+        guard AppInfo.isNurse, paywallShown else { return }
+        paywallShown = false
+        if let plan = NurseSnapshot.planToSave(hasSavedPlan: hasSavedMapPlan, hasMapResult: !nurseMapResults.isEmpty) {
+            setMapPlan(plan)
+        }
+    }
+
+    // MARK: E.18 Outlook heads-up
+
+    var outlookHeadsUp: String? {
+        AppInfo.isNurse ? FirstWeek.outlookHeadsUp(shiftSchedule) : nil
+    }
+
+    // MARK: E.19 The widget tip
+
+    fileprivate func noteFirstShiftSaved() {
+        guard AppInfo.isNurse, !defaults.bool(forKey: Keys.widgetTipShown) else { return }
+        defaults.set(true, forKey: Keys.widgetTipShown)
+        showsWidgetTip = true
+    }
+
+    func dismissWidgetTip() {
+        showsWidgetTip = false
+    }
+
+    // MARK: E.20 The free look after the first check-in
+
+    /// The free first check-in is being saved: the tabs show for the rest of this app session.
+    func startFreeLook() {
+        guard AppInfo.isNurse else { return }
+        freeLook = true
+    }
+
+    /// Leaving Today (another tab or a pushed screen) ends the free look, and the paywall comes up.
+    func endFreeLook() {
+        freeLook = false
+    }
+
+    func freeLookTodayAppeared() {
+        freeLookTodayViews += 1
+    }
+
+    /// Today's page went away. A rebuild shows a new page at once, so the look ends only if none is back shortly.
+    func freeLookTodayDisappeared() {
+        freeLookTodayViews = max(0, freeLookTodayViews - 1)
+        guard freeLook else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(300))
+            if freeLookTodayViews == 0 { endFreeLook() }
+        }
     }
 }
 

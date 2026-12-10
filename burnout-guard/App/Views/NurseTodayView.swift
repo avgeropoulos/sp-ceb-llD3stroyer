@@ -8,6 +8,7 @@ import SwiftUI
 struct NurseTodayView: View {
     @Environment(AppModel.self) private var model
     @Environment(ContentUpdater.self) private var content
+    @Environment(NurseNavigation.self) private var navigation
     @State private var showingCheckIn = false
 
     private var header: NurseSectionHeader {
@@ -23,28 +24,64 @@ struct NurseTodayView: View {
                 if let update = content.appUpdate {
                     AppUpdateBanner(message: update.message, storeURL: update.storeURL)
                 }
-                CareProgressStrip()
-                ShieldUsedTodayRow()
+                TodayProgressRows(firstSession: navigation.firstSession)
                 TodayCheckInSection { showingCheckIn = true }
+                // Directly under the check-in card (docs/SHIFTBLOOM-FIRST-WEEK.md D.12).
+                HardShiftTodayRow()
+                ReminderOfferCard()
                 HardShiftFollowUpCard()
-                NewMilestoneTodayRow()
-                NextStepCard()
+                TodayMilestoneRow(firstSession: navigation.firstSession)
+                TodayNextUp()
                 QuickTilesGrid()
                 GoodThingsTonightTodayRow()
                 FindingOfTheDayCard()
-                TodayStreakLine(streak: model.report.checkInStreak)
-                HardShiftTodayRow()
                 WellnessDisclaimer()
                     .padding(.top, 8)
             }
             .sheet(isPresented: $showingCheckIn) {
                 CheckInFlowView()
             }
+            .modifier(FreeLookTodayTracking(active: navigation.firstSession))
         }
     }
 }
 
-/// Today's check-in card (or the prompt), then the day's nudge.
+/// The care points strip and the shield row, left out in the first session's free look.
+private struct TodayProgressRows: View {
+    let firstSession: Bool
+
+    var body: some View {
+        if !firstSession {
+            CareProgressStrip()
+            ShieldUsedTodayRow()
+        }
+    }
+}
+
+/// The one-time "New milestone" row, left out in the free look.
+private struct TodayMilestoneRow: View {
+    let firstSession: Bool
+
+    var body: some View {
+        if !firstSession {
+            NewMilestoneTodayRow()
+        }
+    }
+}
+
+/// In the free look, Today's page going away (another tab or a pushed screen) ends it.
+private struct FreeLookTodayTracking: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { if active { model.freeLookTodayAppeared() } }
+            .onDisappear { if active { model.freeLookTodayDisappeared() } }
+    }
+}
+
+/// Today's check-in card, or the prompt.
 private struct TodayCheckInSection: View {
     @Environment(AppModel.self) private var model
     let openCheckIn: () -> Void
@@ -52,23 +89,80 @@ private struct TodayCheckInSection: View {
     var body: some View {
         if let checkIn = model.todaysCheckIn {
             TodaySummaryCard(checkIn: checkIn, edit: openCheckIn)
-            if let nudge = model.todaysNudge {
-                NudgeCard(nudge: nudge)
-            }
         } else {
             CheckInPromptCard(start: openCheckIn)
         }
     }
 }
 
-private struct TodayStreakLine: View {
-    let streak: Int
+/// One next step (docs/SHIFTBLOOM-FIRST-WEEK.md D.12): after today's check-in, the day's nudge, or Your next
+/// step when today has no nudge; before it, Your next step.
+private struct TodayNextUp: View {
+    @Environment(AppModel.self) private var model
 
     var body: some View {
-        if streak > 1 {
-            Label("\(streak) days in a row", systemImage: "calendar")
+        if model.todaysCheckIn != nil, let nudge = model.todaysNudge {
+            NudgeCard(nudge: nudge)
+        } else {
+            NextStepCard()
+        }
+    }
+}
+
+/// "Same time tomorrow?" once, after the first check-in (docs/SHIFTBLOOM-FIRST-WEEK.md A.4).
+private struct ReminderOfferCard: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if model.showsReminderOffer && model.todaysCheckIn != nil {
+            ReminderOfferContent(offered: model.reminderOfferTime)
+        }
+    }
+}
+
+private struct ReminderOfferContent: View {
+    @Environment(AppModel.self) private var model
+    @State private var time: Date
+
+    init(offered: Date) {
+        _time = State(initialValue: offered)
+    }
+
+    private var line: String {
+        FirstWeek.reminderLine(time: time.formatted(date: .omitted, time: .shortened))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(FirstWeek.reminderTitle)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(Theme.text)
+            Text(line)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute)
+                .foregroundStyle(Theme.text)
+            ReminderOfferButtons(accept: { model.answerReminderOffer(accept: true, time: time) },
+                                 decline: { model.answerReminderOffer(accept: false, time: time) })
+        }
+        .card()
+    }
+}
+
+private struct ReminderOfferButtons: View {
+    let accept: () -> Void
+    let decline: () -> Void
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Button(FirstWeek.reminderAccept, action: accept)
+                .buttonStyle(PrimaryButtonStyle())
+            Button(action: decline) {
+                TextLinkLabel(text: FirstWeek.reminderDecline, section: .today)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.plain)
         }
     }
 }
@@ -97,6 +191,7 @@ private struct NextStepPlanned: View {
             NurseEyebrow(text: NurseLayout.nextStepEyebrow, section: .plan)
             NextStepText(title: step.title, line: step.line)
             PlanStepStartButton(step: step)
+            OneMinuteBreathingLink()
             Button { navigation.tab = .plan } label: {
                 TextLinkLabel(text: "See my plan", section: .plan)
             }
@@ -116,10 +211,27 @@ private struct NextStepFindOut: View {
             NextStepText(title: NurseLayout.findOutTitle, line: NurseLayout.findOutLine)
             Button("Start") { askingQuestions = true }
                 .buttonStyle(PrimaryButtonStyle())
+            OneMinuteBreathingLink()
         }
         .card()
         .sheet(isPresented: $askingQuestions) {
             BurnoutMapQuestionsView()
+        }
+    }
+}
+
+/// "Only have a minute? One-minute breathing" under Start (docs/SHIFTBLOOM-FIRST-WEEK.md D.13).
+private struct OneMinuteBreathingLink: View {
+    @State private var showing = false
+
+    var body: some View {
+        Button { showing = true } label: {
+            TextLinkLabel(text: FirstWeek.oneMinuteLink, section: .plan)
+                .multilineTextAlignment(.leading)
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $showing) {
+            BreathingView()
         }
     }
 }

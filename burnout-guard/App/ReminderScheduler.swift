@@ -86,16 +86,23 @@ enum ReminderScheduler {
 
     /// Nurse edition: one reminder a few hours from now to take a break on shift. Returns when it will fire.
     static func scheduleBreakReminder(inHours hours: Double = 4) async -> Date? {
-        guard await requestPermission() else { return nil }
+        await scheduleBreakReminder(at: Date().addingTimeInterval(hours * 3600))
+    }
+
+    /// Nurse edition: the break reminder at a set time, such as 4 hours into the next shift
+    /// (docs/SHIFTBLOOM-FIRST-WEEK.md B.5). Returns when it will fire, or nil if it couldn't be set.
+    static func scheduleBreakReminder(at date: Date) async -> Date? {
+        let interval: TimeInterval = date.timeIntervalSinceNow
+        guard interval > 0, await requestPermission() else { return nil }
         let content = UNMutableNotificationContent()
         content.title = "Time for a break"
         content.body = "If you can, step away for a few minutes: food, water, a breath."
         content.sound = .default
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: hours * 3600, repeats: false)
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
         do {
             try await UNUserNotificationCenter.current().add(
                 UNNotificationRequest(identifier: "break-reminder", content: content, trigger: trigger))
-            return Date().addingTimeInterval(hours * 3600)
+            return date
         } catch {
             return nil
         }

@@ -3,7 +3,7 @@ import UserNotifications
 
 // Nurse app only (docs/NURSE-TOOLS.md part 2): reminders before a licence or certification expires,
 // at 9:00 on the days the engine gives (90, 30 and 7 days before). Local notifications only.
-// iOS keeps at most 64 pending notifications per app, so the soonest 20 are scheduled
+// iOS keeps at most 64 pending notifications per app, so the soonest 12 are scheduled
 // (NurseTools.reminderPlan) and the list is replaced whenever credentials change or the Learn tab opens.
 
 extension ReminderScheduler {

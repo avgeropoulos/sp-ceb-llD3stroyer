@@ -26,6 +26,9 @@ struct OutlookContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
+            if let headsUp = model.outlookHeadsUp {
+                OutlookHeadsUpRow(text: headsUp)
+            }
             Text("Your week ahead")
                 .font(.title2.weight(.semibold))
             WeekAheadSection(outlook: model.outlook)
@@ -33,7 +36,8 @@ struct OutlookContent: View {
             Text("What if")
                 .font(.title2.weight(.semibold))
                 .padding(.top, 8)
-            Text("Estimates of how one small change might shift your strain, from research and your own check-ins.")
+            Text(AppInfo.isNurse ? FirstWeek.whatIfLine
+                 : "Estimates of how one small change might shift your strain, from research and your own check-ins.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             ForEach(WhatIfKind.allCases, id: \.self) { kind in
@@ -84,6 +88,25 @@ struct OutlookContent: View {
     }
 }
 
+/// Shiftbloom: one line when My shifts has a run of nights or a quick return in the next 7 days
+/// (docs/SHIFTBLOOM-FIRST-WEEK.md E.18).
+private struct OutlookHeadsUpRow: View {
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle")
+                .foregroundStyle(Theme.warm)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+}
+
 private struct WeekAheadSection: View {
     let outlook: Outlook
 
@@ -117,7 +140,7 @@ private struct ReadyOutlook: View {
     private var headline: String {
         switch forecast.weekLevel {
         case .steady: return "A steady week ahead"
-        case .building: return "Strain may be building"
+        case .building: return AppInfo.isNurse ? FirstWeek.outlookBuilding : "Strain may be building"
         case .heavyStretch: return "A heavier stretch may be ahead"
         }
     }
@@ -233,8 +256,9 @@ private struct ReadyOutlook: View {
 }
 
 struct HowOutlookWorksView: View {
-    private let paragraphs = [
-        ("What goes in", "Only your own daily strain scores, the 0 to 100 summary of your morning answers."),
+    private let paragraphs: [(String, String)] = [
+        ("What goes in", AppInfo.isNurse ? FirstWeek.outlookInput
+            : "Only your own daily strain scores, the 0 to 100 summary of your morning answers."),
         ("How it projects", "It compares two simple methods on your own history, a gently fading trend and your average for the last week, and uses whichever has predicted your past days better."),
         ("How accuracy is measured", "It hides each recent day, predicts it from the days before, and compares. That is the accuracy figure you see."),
         ("What the range means", "About 8 in 10 days should land inside it. 'Heavier than usual' means your own top quarter of days, and never below 40."),

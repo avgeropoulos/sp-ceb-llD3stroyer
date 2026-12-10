@@ -86,10 +86,14 @@ private struct BurnoutSnapshotScreen: View {
                     SnapshotProjectionCard(projection: projection)
                 }
                 SnapshotHelpsCard(items: Array(model.whatHelps.prefix(3)))
-                SnapshotButtons(startPlan: startPlan, notNow: notNow)
+                SnapshotNotNowButton(notNow: notNow)
                 WellnessDisclaimer()
             }
             .padding(20)
+        }
+        // "Start my 12-week plan" stays in view, pinned to the bottom (docs/SHIFTBLOOM-FIRST-WEEK.md D.15).
+        .safeAreaInset(edge: .bottom) {
+            SnapshotStartPlanBar(startPlan: startPlan)
         }
         .screenBackground()
     }
@@ -182,18 +186,27 @@ private struct SnapshotHelpsCard: View {
     }
 }
 
-private struct SnapshotButtons: View {
-    let startPlan: () -> Void
+private struct SnapshotNotNowButton: View {
     let notNow: () -> Void
 
     var body: some View {
-        VStack(spacing: 12) {
-            Button(NurseSnapshot.startPlan, action: startPlan)
-                .buttonStyle(PrimaryButtonStyle())
-            Button(NurseSnapshot.notNow, action: notNow)
-                .font(.headline)
-                .frame(maxWidth: .infinity)
-        }
-        .padding(.top, 4)
+        Button(NurseSnapshot.notNow, action: notNow)
+            .font(.headline)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .padding(.top, 4)
+    }
+}
+
+/// The pinned bar with "Start my 12-week plan", on the screen's background.
+private struct SnapshotStartPlanBar: View {
+    let startPlan: () -> Void
+
+    var body: some View {
+        Button(NurseSnapshot.startPlan, action: startPlan)
+            .buttonStyle(PrimaryButtonStyle())
+            .padding(.horizontal, 20)
+            .padding(.top, 10)
+            .padding(.bottom, 8)
+            .background(Theme.background.ignoresSafeArea(edges: .bottom))
     }
 }

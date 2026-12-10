@@ -73,6 +73,10 @@ struct RootView: View {
                 } else {
                     MainTabView()
                 }
+            } else if model.freeLook {
+                // Nurse app only: after the free first check-in, the tabs for the rest of this app session, until
+                // the user leaves Today (docs/SHIFTBLOOM-FIRST-WEEK.md E.20).
+                NurseMainTabView(firstSession: true)
             } else if model.showsSnapshot(hasAccess: subscriptions.hasAccess) {
                 // Nurse app only: the free burnout snapshot, before the first check-in.
                 BurnoutSnapshotFlow()
@@ -95,6 +99,10 @@ struct RootView: View {
                 Task { await subscriptions.refreshEntitlement() }
                 Task { await content.checkIfDue() }
             }
+        }
+        // Nurse app: a purchase from the snapshot or the personal paywall keeps the snapshot's plan (D.14).
+        .onChange(of: subscriptions.hasAccess) { _, hasAccess in
+            if hasAccess { model.accessGranted() }
         }
         // Nurse app: the Next shift widget shows the next shift only with access (docs/SHIFTBLOOM-POLISH.md part 2).
         .onChange(of: widgetAccess, initial: true) { _, access in
@@ -126,6 +134,13 @@ enum WidgetLink {
 struct FirstCheckInView: View {
     @State private var showingCheckIn = false
 
+    private var description: String {
+        guard AppInfo.isNurse else {
+            return "Five quick questions about last night and yesterday. It takes about a minute, and it's free."
+        }
+        return FirstWeek.checkInDescription + " It takes about a minute, and it's free."
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Spacer()
@@ -135,7 +150,7 @@ struct FirstCheckInView: View {
                 .accessibilityHidden(true)
             Text("Try your first check-in")
                 .font(.largeTitle.weight(.semibold))
-            Text("Five quick questions about last night and yesterday. It takes about a minute, and it's free.")
+            Text(description)
                 .foregroundStyle(.secondary)
             Spacer()
             Button("Start") { showingCheckIn = true }
@@ -144,7 +159,7 @@ struct FirstCheckInView: View {
         .padding(24)
         .screenBackground()
         .sheet(isPresented: $showingCheckIn) {
-            CheckInFlowView()
+            CheckInFlowView(isFirstFree: true)
         }
     }
 }

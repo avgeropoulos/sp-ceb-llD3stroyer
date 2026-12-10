@@ -4,6 +4,8 @@ import SwiftUI
 struct CheckInFlowView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    /// The free first check-in before the paywall: in Shiftbloom, saving it starts the free look at the tabs.
+    private let isFirstFree: Bool
 
     @State private var step = 0
     @State private var sleep: Int?
@@ -20,6 +22,10 @@ struct CheckInFlowView: View {
     @State private var stayedLate: Bool?
 
     private var stepCount: Int { AppInfo.isNurse ? 6 : 5 }
+
+    init(isFirstFree: Bool = false) {
+        self.isFirstFree = isFirstFree
+    }
 
     var body: some View {
         NavigationStack {
@@ -181,6 +187,7 @@ struct CheckInFlowView: View {
         if step < stepCount - 1 {
             withAnimation { step += 1 }
         } else if let sleep, let energy, let mood, let downtime {
+            if isFirstFree { model.startFreeLook() }
             if AppInfo.isNurse {
                 let worked = shift != nil && shift != .off
                 model.saveCheckIn(sleep: sleep, energy: energy, mood: mood, bodySignals: signals,
@@ -200,9 +207,11 @@ struct CheckInFlowView: View {
     private func prefill() {
         guard sleep == nil else { return }
         guard let existing = model.todaysCheckIn else {
-            // Nurse edition: yesterday's shift from My shifts (Day, Evening or Night), if any.
+            // Nurse edition: yesterday's shift from My shifts (Day, Evening or Night), if any, and its length band
+            // from the roster times (docs/SHIFTBLOOM-FIRST-WEEK.md B.7).
             if AppInfo.isNurse && shift == nil {
                 shift = model.scheduledShiftYesterday
+                shiftLength = model.scheduledShiftLengthYesterday
             }
             return
         }

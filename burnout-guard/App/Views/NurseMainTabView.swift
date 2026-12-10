@@ -18,6 +18,13 @@ final class NurseNavigation {
     /// The Three good things entry sheet (docs/NURSE-SHIFTS.md part 2), opened from My plan,
     /// the Today row or the evening reminder.
     var writingGoodThings = false
+    /// The first session's free look without a subscription (docs/SHIFTBLOOM-FIRST-WEEK.md E.20): Today
+    /// leaves out care points, and leaving Today brings up the paywall.
+    let firstSession: Bool
+
+    init(firstSession: Bool = false) {
+        self.firstSession = firstSession
+    }
 }
 
 extension NurseSection {
@@ -34,10 +41,14 @@ extension NurseSection {
 
 struct NurseMainTabView: View {
     @Environment(AppModel.self) private var model
-    @State private var navigation = NurseNavigation()
+    @State private var navigation: NurseNavigation
+    /// The free look after the free first check-in: no care points, and no subscriber's progress.
+    private let firstSession: Bool
 
     @MainActor
-    init() {
+    init(firstSession: Bool = false) {
+        self.firstSession = firstSession
+        _navigation = State(initialValue: NurseNavigation(firstSession: firstSession))
         // Unselected tabs use the secondary text colour; the selected one uses its tab's ink.
         UITabBar.appearance().unselectedItemTintColor = Theme.uiSecondaryText
     }
@@ -66,15 +77,27 @@ struct NurseMainTabView: View {
                 openGoodThingsIfPending()
             }
             .onAppear(perform: openGoodThingsIfPending)
-            // Care points (docs/NURSE-PROGRESS.md): only while the subscriber's tabs show.
-            .onAppear { model.activateProgress() }
-            .onDisappear { model.deactivateProgress() }
+            // Care points (docs/NURSE-PROGRESS.md): only while the subscriber's tabs show, not in the free look.
+            .onAppear(perform: appear)
+            .onDisappear(perform: disappear)
+            // Leaving Today in the free look ends it (docs/SHIFTBLOOM-FIRST-WEEK.md E.20).
+            .onChange(of: navigation.tab) { _, tab in
+                if firstSession && tab != .today { model.endFreeLook() }
+            }
             .modifier(CareCelebrationVisibility())
             .alert("Something went wrong", isPresented: errorShown) {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(model.errorMessage ?? "")
             }
+    }
+
+    private func appear() {
+        if !firstSession { model.activateProgress() }
+    }
+
+    private func disappear() {
+        if !firstSession { model.deactivateProgress() }
     }
 
     private func openSleepIfPending() {

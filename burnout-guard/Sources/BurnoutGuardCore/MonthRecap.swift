@@ -24,6 +24,9 @@ public struct MonthRecap: Equatable, Sendable {
 
     public static let title = "Your month"
     public static let earlyLine = "Check in a few more days to see your month take shape."
+    /// The check-in's 0 to 100 score is the "day score" (docs/SHIFTBLOOM-FIRST-WEEK.md C.8).
+    public static let dayScoreLabel = "Average day score"
+    public static let mapLabel = "Burnout map score"
     static let minimumCheckIns = 3
     static let maxRows = 7
     static let strainGap = 2
@@ -72,13 +75,13 @@ public struct MonthRecap: Equatable, Sendable {
         let strain = TrendAnalyzer.mean(month.map(\.strain)) ?? 0
         let lastStrain = TrendAnalyzer.mean(last.map(\.strain))
         let change = lastStrain.map { strain - $0 }
-        rows.append(Row("Average strain", strainValue(strain, change: change)))
+        rows.append(Row(dayScoreLabel, strainValue(strain, change: change)))
 
         let shifts = month.filter(\.workedShift)
         if !shifts.isEmpty {
             let nights = shifts.filter { $0.shift == .night }.count
             let long = shifts.filter { $0.shiftLength == .twelvePlus }.count
-            rows.append(Row("Shifts", "\(shifts.count) (\(nights) \(nights == 1 ? "night" : "nights"), \(long) of 12 hours or more)"))
+            rows.append(Row("Shifts", shiftsValue(shifts: shifts.count, nights: nights, long: long)))
         }
 
         let answered = shifts.filter { $0.tookLunchBreak != nil }
@@ -104,7 +107,7 @@ public struct MonthRecap: Equatable, Sendable {
             let a = NurseMap.whole(first.cbiScore)
             let b = NurseMap.whole(latest.cbiScore)
             mapFall = a - b
-            rows.append(Row("Burnout map", "\(a) to \(b)"))
+            rows.append(Row(mapLabel, "\(a) to \(b)"))
         }
 
         let headline: String
@@ -130,6 +133,13 @@ public struct MonthRecap: Equatable, Sendable {
         let x = whole(abs(change))
         if x < strainGap { return a + ", about the same as last month" }
         return a + (change < 0 ? ", down \(x) from last month" : ", up \(x) from last month")
+    }
+
+    /// "12 shifts: 4 nights, 3 of them 12 hours or longer", with "1 shift" and "1 night" for one.
+    static func shiftsValue(shifts: Int, nights: Int, long: Int) -> String {
+        let s: String = shifts == 1 ? "1 shift" : "\(shifts) shifts"
+        let n: String = nights == 1 ? "1 night" : "\(nights) nights"
+        return "\(s): \(n), \(long) of them 12 hours or longer"
     }
 
     static func previousMonth(of day: DayKey) -> (year: Int, month: Int) {

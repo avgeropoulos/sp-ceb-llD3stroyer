@@ -76,7 +76,7 @@ private struct ShareCardPlant: View {
     }
 }
 
-/// "Blooming" in large bold type, "Level 6" under it.
+/// "Blooming" in large bold type, "Stage 6" under it.
 private struct ShareCardLevel: View {
     let name: String
     let level: Int

@@ -140,8 +140,8 @@ extension NurseTools {
     }
 
     /// iOS keeps at most 64 pending notifications per app, shared with the check-in, My shifts,
-    /// Three good things and planner reminders (up to about 38 together), so credentials use at most 20.
-    public static let maxCredentialReminders = 20
+    /// Three good things and planner reminders, so credentials use at most 12 (NotificationBudget).
+    public static let maxCredentialReminders = NotificationBudget.credentials
 
     /// Every credential's reminders after today (90, 30 and 7 days before expiry, reminders on),
     /// soonest first and at most `limit`. The ones left out are scheduled on a later app open.
