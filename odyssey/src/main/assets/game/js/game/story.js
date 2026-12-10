@@ -499,7 +499,7 @@ export function createStory(ctx) {
       }
       // Dawn: he rolls the stone away and sits in the doorway, feeling the sheep.
       cyc.hasGoal = true;
-      cyc.gx = door[0];
+      cyc.gx = door[0] - 1.4; // to one side of the mouth: the flock (and Odysseus) pass beside him
       cyc.gz = door[2] + 2.5;
       cyc.goalRun = false;
       cyc.goalR = 0.4;
@@ -516,7 +516,9 @@ export function createStory(ctx) {
       cyc.hasGoal = false;
       faceTo(cyc, door[0], door[2] + 10);
       yield say('cyclopsRam');
-      objective('Slip out past him when his hands sweep away', { marker: [door[0], 0, door[2] - 1] });
+      // The cave mouth: the walk-able ground ends just inside the rolled-back stone.
+      const mouth = [door[0], 0, door[2] + 0.7];
+      objective('Slip out past him when his hands sweep away', { marker: mouth });
       // He sweeps the doorway every few seconds; the player must pass in the gap.
       let sweeping = false;
       task(function* sweep() {
@@ -534,7 +536,7 @@ export function createStory(ctx) {
           sweeping = false;
         }
       });
-      yield () => player().pos.z < door[2] - 0.5;
+      yield () => distTo(mouth) < 1.3 || player().pos.z < door[2] + 0.4;
       void sweeping;
       clearObjective();
       yield say('cyclopsTaunt');

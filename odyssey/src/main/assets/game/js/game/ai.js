@@ -1951,6 +1951,19 @@ export function createAI(ctx) {
       let moved = Math.sqrt(mx * mx + mz * mz) / gdt;
       if (moved > 6) moved = 6;
       a.speed += (moved - a.speed) * ka;
+      // Wedged (wanting to walk, not moving, e.g. between a table and the wall): after 1.5 s step
+      // toward the middle of the ground, past whatever holds it.
+      if (!a.scripted && a.vx * a.vx + a.vz * a.vz > 0.36 && a.speed < 0.12) {
+        a.stuckT = (a.stuckT || 0) + gdt;
+        if (a.stuckT > 1.5) {
+          const cx = (F.xMin + F.xMax) / 2 - a.pos.x, cz = (F.zMin + F.zMax) / 2 - a.pos.z;
+          const cd = Math.sqrt(cx * cx + cz * cz) || 1;
+          a.pos.x += (cx / cd) * 1.2;
+          a.pos.z += (cz / cd) * 1.2;
+          worldConstraints(a);
+          a.stuckT = 0;
+        }
+      } else a.stuckT = 0;
       turn(a, gdt);
       if (a.role !== 'dummy' && a.role !== 'helot') updateGuard(a, gdt);
       if (a.targetIsPlayer && a.team === 'persian') {
