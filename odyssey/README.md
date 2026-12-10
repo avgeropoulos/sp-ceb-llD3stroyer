@@ -1,18 +1,36 @@
 # Odyssey
 
-A first-person 3D sword-and-shield game for Android, following Odysseus home from Troy, after
-Homer's *Odyssey*. It is built on the engine of **Thermopylae** (`spartan/`), so it plays the
-same way: the same xiphos and spear, the same bronze aspis, and the same motion, touch and
-button controls.
+A first-person 3D game for Android that takes you through Homer's *Odyssey* as Odysseus, from the
+fall of Troy home to Ithaca, in the order the poem tells it happened. It is built on the engine of
+**Thermopylae** (`spartan/`) and keeps its sword, spear and shield fighting and its motion, touch and
+button controls, and adds the bow, bare fists and the discus.
 
-You are Odysseus. You sack Ismarus and hold the beach when the Cicones come back "as many as the
-leaves and flowers in spring". You stand with your companions against Polyphemus, the
-one-eyed son of Poseidon, and against the Laestrygonians, giants who hurl boulders from the
-cliffs. At the House of Hades you hold the shades of the dead away from the blood with your
-sword. At last, home on Ithaca with Telemachus at your side, you turn on the Suitors in your own
-hall, and then on their kinsmen, until Athena commands peace.
+The voyage is twelve chapters, each a place from the poem with its own task, not a wave of foes:
 
-Unlike Thermopylae, the voyage can be won.
+| | Chapter | Book | What you do |
+|---|---|---|---|
+| I | Ismarus | IX | Sack the Cicones' town, hold the shore when they return, get your men to the ships. |
+| II | The Lotus-Eaters | IX | Find the three men who ate the lotus and drag them back to the ships. |
+| III | The Cyclops | IX | Give Polyphemus the wine of Maron, blind him with the olive stake, escape under the rams. |
+| IV | The Laestrygonians | X | Run the gauntlet of boulders to your ship and cut its cable with your sword. |
+| V | Circe | X | Take the moly from Hermes, then rush at Circe with your sword while shielding her spells. |
+| VI | The House of Hades | XI | Keep the shades from the blood with your sword until Tiresias comes. |
+| VII | The Sirens | XII | Bound to the mast: keep your eyes on the sea while the Sirens sing. |
+| VIII | Scylla and Charybdis | XII | Strike Scylla's six heads before they snatch your rowers. |
+| IX | Scheria | VIII | Hurl the discus past every Phaeacian mark. |
+| X | Irus | XVIII | A beggar at your own door: box the bully Irus. |
+| XI | The Bow | XXI–XXII | String the bow, shoot through the twelve axes, then turn on the suitors. |
+| XII | Laertes | XXIV | Stand with your father and your son against the suitors' kinsmen, until Athena makes peace. |
+
+Between chapters a sea chart painted like a black-figure vase shows your black ship sailing the
+next leg on the real map of the Mediterranean, while the parts Homer only tells are told. Every line
+is spoken (the phone's text-to-speech, a voice per speaker) with its Homeric Greek and the Book and
+line it comes from. Gear gained on the way carries on: the wine of Maron, a year at Circe's table
+(+25 health), the sword of Euryalus (+30% sword damage), helmet and shield from the storeroom.
+The look follows the Late Bronze Age: boar's-tusk helmets, linen chitons, painted round shields,
+the composite bow, black ships with painted eyes, megaron halls with red columns and frescoes.
+
+See [STORY.md](STORY.md) for the design.
 
 ![Title screen](../docs/odyssey-title.jpg)
 
@@ -139,72 +157,54 @@ a foe and turns with him, and your strikes and spears go at him.
 * C recenters. Esc or P pauses.
 * Z and X turn the lock to the next foe on the left or right (the hilt grip's thumb swipe).
 
-## Fighting
+## Fighting and weapons
 
-Everything from Thermopylae carries over: watch for the wind-up and its red chevron, block with
-the shield (just before the blow lands for a perfect block, which staggers him and makes your
-next hit a critical), go round wicker shields with an overhead chop, a hard stab or a bash, bash
-foes into the sea, and raise the shield and face the volley when the arrows come.
+Everything from Thermopylae's sword and shield carries over: watch for the wind-up and its red
+chevron, block with the shield (just before the blow lands for a perfect block, which staggers him
+and makes your next hit a critical), and raise the shield against arrows and boulders. The
+**might of Athena** (the RAGE ring; V on a keyboard) still doubles your blows for a few seconds.
 
-* **The might of Athena** (the rage). Fighting fills the red ring around **RAGE**; tap it when it
-  glows (V on a keyboard). For 8 seconds you strike twice as hard, every cut catches each foe in
-  front of you, blows hurt you half as much, and every kill heals you. It grows on the voyage:
+Each chapter arms you as Homer does: sword, aspis and spears on the beaches, the bow in the hall,
+bare fists against Irus, a stone discus at the Phaeacian games, nothing at all at the mast.
 
-  | When | Rage | What it adds |
-  |---|---|---|
-  | Ismarus | The might of Athena | 8 s, double damage, half the harm, +6 health a kill |
-  | The Wanderings | Fury of the sea-roamer | 10 s, and every kill adds a second |
-  | Ithaca | Wrath of Odysseus | fills 1.5× faster, +10 health a kill |
-  | The kinsmen | The aegis of Athena | 12 s, 2.5× damage, a third of the harm, arrows cannot touch you, and the war cry hurls back every foe within 4 m |
-* **Gifts of the gods.** At every respite you pick one of three gifts for your rage: Blood of
-  Herakles, Bolt of Zeus, Ares' Reach, Bronze Skin, Wrath of Achilles, Shield of Apollo, Alalai!,
-  Sandals of Hermes, Fire of Hephaestus, Second Wind, Cunning of Odysseus (combos lengthen the
-  rage), Spear of Achilles (raging kills give back spears), Vengeance and the Gorgon's Gaze.
-* **The Cyclops** is a giant 3.6 m tall with an olive-wood club. His blows are slow and come from
-  far off (watch for the wind-up), and they break a normal block: only a perfect block stops
-  them cleanly. He takes a great deal of killing; your companions help.
-* **The Laestrygonians** are giants too, and while you fight them their kin throw **boulders**
-  down from the clifftops. "Shields up!": a raised shield, facing the front, takes a boulder,
-  but one that lands on you hurts far more than an arrow, and the Shield of Apollo does not
-  stop it.
-* **The shades** of the dead are grey and quick, and come on in a crowd.
-* **On Ithaca** you have only Telemachus and Philoetius beside you, and Eumaeus the swineherd
-  runs you spears from the storeroom. Once Melanthius has armed the Suitors, they come at you
-  from behind as well as in front.
+* **The bow** (a composite bow of horn and sinew). Hold **THROW** (labelled DRAW) to draw, release
+  to loose: the longer the draw, the faster and harder the arrow (up to a head-shot critical). A tap,
+  swipe or stroke is a quick shot. In motion control, a wind-up draws and the next swing looses. The
+  quiver count shows by the weapon button; with no arrows left you go back to the sword.
+* **Fists.** Hooks and jabs; SHIELD raises both forearms as a guard, and a perfect guard counters with
+  a knockdown.
+* **The discus.** Hold HURL to wind up, release to throw; throw high (about 35°) and hard to go
+  past the marks.
+* **Swap** (Q on a keyboard) cycles through what the chapter gives you.
 
 ## The voyage
 
-| Part | Place | What happens |
-|---|---|---|
-| I | Ismarus (morning) | Sack the city of the Cicones (Book 9.39-61). |
-| I | The Cicones return (dusk) | Their kin come down from inland with a chieftain and bowmen. |
-| II | The Cyclops (dusk) | Polyphemus. "Nobody is my name." |
-| II | The Laestrygonians (noon) | Giants, and boulders from the cliffs (Book 10.80-132). |
-| II | The House of Hades (the Underworld) | The shades come thronging out of Erebus (Book 11). |
-| III | Ithaca (afternoon) | The Suitors; the storeroom; the kinsmen led by Eupeithes (Books 22 and 24). It ends with Athena's command and the peace. |
-
-Each place ends with Homer's own words on a card. The spoken lines are in English (the phone's
-text-to-speech), with the Homeric Greek above them as a subtitle; book and line are given for
-each one in `game/campaign.js`.
-
-**Continue** on the title screen starts from the furthest part you have reached.
+The chapters are listed at the top. Each one opens with a card (its Book and place), sets its tasks
+in a line at the top of the screen, with a gold beam over where to go, and ends with Homer's own
+words. Fail a task (fall, or let the shades drink the blood) and you can try that chapter again.
+**Continue** on the title screen starts from the furthest chapter you have reached; the sea chart
+comes between chapters, with **Skip** to go straight on.
 
 ## How it's built
 
 The Odyssey is a fork of Thermopylae's game (`spartan/src/main/assets/game/`): plain JavaScript
-on three.js, with no build step, in a small Kotlin WebView host. `spartan/DESIGN.md` is the
-engine's design, and `odyssey/DESIGN.md` starts with what the Odyssey changes. In short:
+on three.js, with no build step, in a small Kotlin WebView host. `STORY.md` is the design of the
+story mode; `spartan/DESIGN.md` is the engine's.
 
-* `js/game/campaign.js`: the voyage (places, waves, lines, end cards, `victory`).
-* `js/game/waves.js`: the campaign state machine. It now has a leader of the companions per part
-  (Eurylochus, then Telemachus), ally slots per place, foes from behind in ordinary waves, boulder
-  volleys, lines spoken as a place ends, and a `victory` event at the end of the voyage.
-* `js/gfx/characters/kinds.js`: the new foes (Cicones and their chieftain, the Cyclops, the
-  Laestrygonian giants, the shades, the Suitors and their ringleaders). The Cyclops' single eye is
-  painted in `atlas.js`.
-* `js/game/combat.js`: the boulders, which share the arrow volley's flight slots.
-* `js/gfx/world/sky.js`: an `underworld` sky.
-* The music is Thermopylae's soundtrack (an ancient-Greek idiom that fits Homer just as well).
+* `js/game/chapters.js`: the chapters, every spoken line (with Greek and citation), end cards, the
+  places and legs of the voyage map, and the rewards.
+* `js/game/story.js`: the story director. Each chapter is a script (a generator) that sets the scene,
+  spawns people, speaks lines, sets objectives and waits on them; it stands where Thermopylae's wave
+  director stood (`ctx.waves`).
+* `js/ui/voyage.js`: the black-figure sea chart between chapters. `js/ui/story-hud.js`: objectives,
+  cards, the marker distance.
+* `js/gfx/world/sets/`: one set per place (the Cicones' town, the Lotus-Eaters' shore, the Cyclops'
+  cave, the Laestrygonian harbour, Aiaia, the grove of Persephone, the ship, the Sirens' isle, the
+  strait, Scheria's games, the courtyard, the megaron, Laertes' orchard), shown with
+  `world.setScene({ base, sets, time })`.
+* `js/gfx/characters/`: the Homeric people (companions in boar's-tusk helmets, Telemachus, Circe,
+  Hermes, Athena, Tiresias, the Lotus-Eaters, Irus, the Phaeacians, the kinsmen) and Scylla.
+* `js/game/player.js`, `js/gfx/viewmodel.js`: the bow, fists and discus, and the per-chapter loadout.
 
 ### Building and testing
 

@@ -440,7 +440,7 @@ export function createStory(ctx) {
       cyc.state = 'sleep';
       yield 1;
       objective('Take the olive stake from the fire', { marker: stake });
-      yield reach(stake, 1.8);
+      yield reach(stake, 2.2);
       const p = player();
       if (p.setLoadout) p.setLoadout({ sword: false, shield: false, spears: 1, bow: false, arrows: 0, weapon: 'spear', stake: true });
       yield say('cyclopsStake');
@@ -904,7 +904,7 @@ export function createStory(ctx) {
         play(a, 'cheer');
       }
       yield say('scheriaGames', 'euryalusTaunt', 'scheriaStone');
-      objective('Hurl the discus past every Phaeacian mark', { sub: `Their best: ${best.toFixed(1)} m` });
+      objective('Hurl the discus past every Phaeacian mark', { sub: `Their best: ${best.toFixed(1)} m`, marker: marks[marks.length - 1] });
       let tries = 0;
       let bestThrow = 0;
       let landed = null;
@@ -988,7 +988,9 @@ export function createStory(ctx) {
       play(antinous, 'sit', { loop: true });
       yield say('bowFail', 'bowAsk', 'bowString', 'bowThunder');
       // The contest: one arrow straight down the line of the twelve rings.
-      objective('Shoot through the twelve axes', { sub: 'Aim down the line of rings. Draw fully, then loose.', marker: rings[0] });
+      // He shot from where he sat, on his stool at the threshold (21.420).
+      p.moveLocked = true;
+      objective('Shoot through the twelve axes', { sub: 'Aim down the line of rings. Draw fully, then loose.', marker: rings[rings.length - 1] });
       let through = false;
       let loosed = null;
       on('playerArrow', (e) => {
@@ -1008,6 +1010,7 @@ export function createStory(ctx) {
         }
       }
       S.stats.axeTries = tries;
+      p.moveLocked = false;
       ev.emit('storyFx', { kind: 'axes' });
       yield say('bowThrough');
       clearObjective();
