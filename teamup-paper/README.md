@@ -1441,6 +1441,11 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 * The painting castle builds a second (and third) GALLERY WALL when there are more worlds than wall spots
   (`HOME_CACHE_V` 12).
 
+## BUMPER PARK at home
+
+Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (`Bumpers.home_spots`, `main.gd`
+`home_bumpers`): bounce from one to the next. They are there from the start. Test: `tests/bumperpark_check.gd`.
+
 ## World 33: PINBALL PALACE (`pinball`) and PINBALL KRAG
 
 * A giant blue pinball table at night (`pinball`, after KNIGHTS' FAIR): **BUMPERS** on gold rings

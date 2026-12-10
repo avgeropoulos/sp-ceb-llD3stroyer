@@ -56,6 +56,7 @@ var goal_best := 0            # GOAL KICK: the most goals in a row (saved)
 var goal_kick: GoalKick        # GOAL KICK at home (goalkick.gd)
 var bop_best := 0             # BOP THE KRAGS: the most bops in one round (saved)
 var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
+var home_bumpers: Bumpers      # the BUMPER PARK at home: three pinball bumpers in a triangle (bumper.gd)
 var sky_train: SkyTrain        # the SKY TRAIN: a ride round a loop in the sky over your home (skytrain.gd)
 var home_toys: HomeToys        # decorations that do something when you walk up to them (hometoys.gd)
 var alley: BombAlley           # BOMB BOWLING at home (alley.gd)
@@ -519,6 +520,15 @@ func enter_home() -> void:
 	sky_train = SkyTrain.new()
 	level.add_child(sky_train)
 	sky_train.setup(self, level, SkyTrain.home_spot(level, home_cannon.spot))
+	home_bumpers = Bumpers.new()   # the BUMPER PARK: three bumpers to bounce between
+	level.add_child(home_bumpers)
+	home_bumpers.setup(self, level)
+	var keep_off: Array = [home_cannon.spot, sky_train.spot, Bunny.spot(level), Race.start_spot(level)]
+	keep_off.append(PrizeWheel.spot(level))   # ... and not on top of the other games
+	for sp2 in [BombAlley.spot(level), GoalKick.spot(level), BopGame.spot(level)]:
+		keep_off.append(sp2[0])
+	for bp: Vector3 in Bumpers.home_spots(level, keep_off):
+		home_bumpers.add(bp)
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
 		play_scene("intro")
@@ -968,6 +978,8 @@ func _step_home(dt: float) -> void:
 		home_toys.step(dt)
 	if sky_train and is_instance_valid(sky_train) and not attacked and not (race and race.racing()) and not home_cannon.inside and home_cannon.fly_t < 0:
 		sky_train.step(dt)
+	if home_bumpers and is_instance_valid(home_bumpers) and home.mode == "" and not attacked and not (race and race.racing()) and not home_cannon.inside and home_cannon.fly_t < 0 and not (sky_train and sky_train.riding):
+		home_bumpers.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return

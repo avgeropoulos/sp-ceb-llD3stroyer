@@ -32,6 +32,37 @@ func setup(g, lv: Level) -> void:
 		add(p)
 
 
+## The BUMPER PARK at home: 3 bumpers in a triangle on a flat, empty patch (so you can bounce
+## from one to the next), away from the other things there. [] if there's no room.
+const PARK_SIDE := 5.0
+
+static func home_spots(lv: Level, avoid: Array) -> Array:
+	var s := Vector3(Level.HOME_OX + 10, Level.HOME_GY, Level.HOME_OZ + 6.8)
+	for off: Vector2i in [Vector2i(-21, -8), Vector2i(26, 10), Vector2i(-23, 12), Vector2i(24, -8), Vector2i(16, 22), Vector2i(-16, 22), Vector2i(4, 23), Vector2i(-6, -19), Vector2i(30, 0), Vector2i(-28, 0), Vector2i(34, 14), Vector2i(-32, 16), Vector2i(12, -22), Vector2i(-18, -22)]:
+		var x := int(s.x) + off.x
+		var z := int(s.z) + off.y
+		var g := lv.ground_below(x + 0.5, z + 0.5, s.y + 3.0)
+		var p := Vector3(x + 0.5, g, z + 0.5)
+		if g < -50 or absf(g - s.y) > 2.5:
+			continue
+		var ok := true
+		for a: Vector3 in avoid:
+			if p.distance_to(a) < 10.0:
+				ok = false
+		for dx in range(-5, 6):
+			for dz in range(-5, 6):
+				if ok and not Bunny._free(lv, p + Vector3(dx, 0, dz)):
+					ok = false
+		if not ok:
+			continue
+		var out := []
+		for k in 3:
+			var a2 := TAU * k / 3.0
+			out.append(p + Vector3(sin(a2), 0, cos(a2)) * (PARK_SIDE / sqrt(3.0)))
+		return out
+	return []
+
+
 func add(p: Vector3) -> Dictionary:
 	var P := Toys
 	var n := Node3D.new()
