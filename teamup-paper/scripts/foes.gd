@@ -1014,11 +1014,12 @@ func armoured() -> bool:
 	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag"] and solid_t <= 0
 
 
-## DOMINO KRAG is built like a brick: TOO STURDY to hurt. His table has 4 rows of DOMINOES
+## DOMINO KRAG is built like a brick: TOO STURDY to hurt. His table has 4 rows of 5 DOMINOES
 ## (domino.gd), all pointing at the middle. Touch the first domino of a row: they topple one after
 ## another, and if one lands on him: TIMBER! Dizzy for DOMINO_STUN s (hits count double), then
 ## he's up again.
 const DOMINO_STUN := 4.5
+const BOSS_ROW := 5            # dominoes in each of his rows (the last one lands just short of the middle)
 var domino_bonks := 0          # (for the test)
 
 func _make_dominoes(game) -> void:
@@ -1028,8 +1029,8 @@ func _make_dominoes(game) -> void:
 		var d := mid - p
 		d.y = 0
 		d = d.normalized()   # the row starts just far enough out for its last domino to land in the middle
-		var p1 := mid - d * (Dominoes.GAP * 3 + Dominoes.H - 0.6)
-		lamps.append({"pos": p1, "on": 0.0, "row": game.dominoes_now().add_row(p1, d, 4)})
+		var p1 := mid - d * (Dominoes.GAP * (BOSS_ROW - 1) + Dominoes.H + 0.8)
+		lamps.append({"pos": p1, "on": 0.0, "row": game.dominoes_now().add_row(p1, d, BOSS_ROW)})
 
 
 ## A domino of this row fell on him. True when it knocked him dizzy.

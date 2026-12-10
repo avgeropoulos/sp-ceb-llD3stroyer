@@ -159,11 +159,12 @@ func _process(_dt: float) -> bool:
 		check(k.lamps.size() == 4 and h.rows.size() == n0 + 4, "4 rows of DOMINOES on his table (%d)" % k.lamps.size())
 		for l in k.lamps:
 			var t: Dictionary = l.row
-			check(t.n == 4, "4 dominoes in each")
-			for q in 4:
+			check(t.n == Foe.BOSS_ROW, "%d dominoes in each" % Foe.BOSS_ROW)
+			check(h.at(t, Foe.BOSS_ROW - 1).distance_to(Vector3(mid.x, h.at(t, 0).y, mid.z)) > 2.8, "the rows leave the middle clear")
+			for q in Foe.BOSS_ROW:
 				var a: Vector3 = h.at(t, q)
 				check(ar.grow(-1.0).has_point(Vector2(a.x, a.z)), "the dominoes are inside his table")
-			var endp: Vector3 = h.at(t, 3) + t.dir * Dominoes.H
+			var endp: Vector3 = h.at(t, Foe.BOSS_ROW - 1) + t.dir * Dominoes.H
 			check(Vector2(endp.x - mid.x, endp.z - mid.z).length() < 3.5, "every row points at the middle (%.1f)" % Vector2(endp.x - mid.x, endp.z - mid.z).length())
 		check(k.armoured(), "he's TOO STURDY")
 		var hpk: int = k.hp
@@ -179,7 +180,7 @@ func _process(_dt: float) -> bool:
 		check(k.domino_bonks == 0 and k.armoured(), "dominoes that aren't falling do nothing")
 		# ... but knock the row over while he's in the middle
 		check(h.push(b0, 0, 1.0), "knock a row over")
-		tick(h, int((Dominoes.NEXT * 4 + Dominoes.FALL) * 60) + 10)
+		tick(h, int((Dominoes.NEXT * Foe.BOSS_ROW + Dominoes.FALL) * 60) + 10)
 		check(k.domino_bonks == 1 and h.boss_hits == 1, "the last domino lands on him: TIMBER! (%d)" % k.domino_bonks)
 		check(not k.armoured() and k.state == "lit" and k.harmless, "... he's dizzy (state %s)" % k.state)
 		check(k.hp == hpk - Foe.CANNON_HIT * 2, "... and it hurts him (%d -> %d)" % [hpk, k.hp])

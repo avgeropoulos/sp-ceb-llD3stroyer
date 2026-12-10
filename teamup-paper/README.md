@@ -1469,7 +1469,7 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   one over (`NEXT` s later), and so on. Every bad guy one lands on (`_land`) takes `DMG` and pays `PAY` coin. They
   never hurt you, and after `REST` s on the floor they stand up again (`UP` s).
 * **DOMINO KRAG** (a domino on his head: `"dominohat"` in `toys.gd` / `gen_art.py`) is TOO STURDY to hurt. His table
-  has 4 rows of 4 that all point at the middle (`_make_dominoes`); a domino that lands on him (`domino_hit`):
+  has 4 rows of `BOSS_ROW` that all point at the middle (`_make_dominoes`); a domino that lands on him (`domino_hit`):
   TIMBER! Dizzy for `DOMINO_STUN` s, and hits count double meanwhile.
 * Test: `tests/games_check.gd`.
 
