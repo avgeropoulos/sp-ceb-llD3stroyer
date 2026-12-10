@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 14 and Workshop.page(g) == 0, "fourteen pages of gear")
+				check(Workshop.pages() == 15 and Workshop.page(g) == 0, "fifteen pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 112, "112 pieces of gear")
+				check(Workshop.ITEMS.size() == 120, "120 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -178,6 +178,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 12, "then the thirteenth (LONG BUBBLES)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 13, "then the fourteenth (LONG SPRING)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 14, "then the fifteenth (BIG GONG)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -571,6 +573,27 @@ func _process(_dt: float) -> bool:
 				pbx.step(1.0 / 60)
 			check(bx.state == "ready", "QUICK WIND-UP: ready 1.8 s sooner (%s)" % bx.state)
 			pbx.queue_free()
+			g.gear = {"biggong": 2, "loudgong": 2, "gongpurse": 1, "softmallet": 2, "longbong": 2, "echo": 1, "luckypurse": 1, "luckybank": 2}
+			check(absf(Workshop.gong_far(g) - 3.0) < 0.01 and Workshop.gong_dmg(g) == 4 and Workshop.gong_coins(g) == 1 and absf(Workshop.gong_cool(g) - 2.4) < 0.01, "the GONG pieces: bigger, louder, a purse, a soft mallet")
+			check(absf(Workshop.gong_stun(g) - 2.0) < 0.01 and Workshop.gong_echo(g) == 1 and Workshop.lucky_coins(g) == 2 and Workshop.lucky_more(g) == 6, "... LONG BONG, ECHO and the LUCKY GONG pieces")
+			var gx := Gongs.new()
+			g.level.add_child(gx)
+			gx.setup(g, g.level)
+			var gb: Dictionary = gx.add(keep10 + Vector3(0, 0, -40), Gongs.RING)
+			check(absf(gx.reach(gb) - (Gongs.RING + 3.0)) < 0.01, "BIG GONG: the ring goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(gx.bong(gb), "bong")
+			var one_ring: int = int(gx.reach(gb) / Gongs.SPEED * 60) + 3
+			for i in one_ring:
+				gx.step(1.0 / 60)
+			check(gb.state == "ring", "ECHO: it rings a second time (%s)" % gb.state)
+			for i in one_ring:
+				gx.step(1.0 / 60)
+			check(gb.state == "cool", "... then it's done")
+			for i in int((Gongs.COOL - 2.4) * 60) + 4:
+				gx.step(1.0 / 60)
+			check(gb.state == "ready", "SOFT MALLET: ready 2.4 s sooner (%s)" % gb.state)
+			gx.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

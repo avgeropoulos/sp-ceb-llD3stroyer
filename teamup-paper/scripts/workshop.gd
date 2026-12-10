@@ -252,6 +252,22 @@ const ITEMS := [
 		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
 	{"id": "bigtile", "name": "BIG TILE", "what": "DOTSO's TOPPLE reaches a bad guy farther away", "color": "fdfdf4",
 		"levels": [{"iron": 12, "sapphire": 3}, {"iron": 16, "sapphire": 6, "diamond": 4}]},
+	{"id": "biggong", "name": "BIG GONG", "what": "A GONG's ring of sound goes farther", "color": "ffc21e",
+		"levels": [{"gold": 10, "sapphire": 3}, {"gold": 14, "sapphire": 6, "diamond": 4}]},
+	{"id": "loudgong", "name": "LOUD GONG", "what": "A GONG's ring hits bad guys harder", "color": "e89a1a",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "gongpurse", "name": "GONG PURSE", "what": "+1 coin for every bad guy a GONG's ring reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "sapphire": 3}, {"gold": 12, "sapphire": 6, "emerald": 5}]},
+	{"id": "softmallet", "name": "SOFT MALLET", "what": "GONGS are ready to ring again sooner", "color": "9cff9a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longbong", "name": "LONG BONG", "what": "A GONG's ring makes bad guys hold still longer", "color": "c8a0ff",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "echo", "name": "ECHO", "what": "Every GONG rings one more time by itself", "color": "9fe0ff",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "luckypurse", "name": "LUCKY PURSE", "what": "+2 coins for every paying bong on the LUCKY GONG at home", "color": "ffd23a",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "luckybank", "name": "LUCKY BANK", "what": "3 more bongs on the LUCKY GONG pay every visit", "color": "ffe36a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -572,6 +588,41 @@ static func sky_coins(game) -> int:
 ## FAST SKY TRAIN: a lap takes this much of its usual time.
 static func sky_lap(game) -> float:
 	return 1.0 - 0.2 * level(game, "fastsky")
+
+
+## BIG GONG / LOUD GONG / GONG PURSE / SOFT MALLET / LONG BONG / ECHO (GONGS).
+static func gong_far(game) -> float:
+	return 1.5 * level(game, "biggong")
+
+
+static func gong_dmg(game) -> int:
+	return 2 * level(game, "loudgong")
+
+
+static func gong_coins(game) -> int:
+	return level(game, "gongpurse")
+
+
+static func gong_cool(game) -> float:
+	return 1.2 * level(game, "softmallet")
+
+
+static func gong_stun(game) -> float:
+	return 1.0 * level(game, "longbong")
+
+
+static func gong_echo(game) -> int:
+	return level(game, "echo")
+
+
+## LUCKY PURSE: more coins for every paying bong on the LUCKY GONG at home.
+static func lucky_coins(game) -> int:
+	return 2 * level(game, "luckypurse")
+
+
+## LUCKY BANK: how many more bongs on the LUCKY GONG pay every visit.
+static func lucky_more(game) -> int:
+	return 3 * level(game, "luckybank")
 
 
 ## LONG SPRING / IRON GLOVE / GLOVE PURSE / QUICK WIND-UP (PUNCH BOXES).

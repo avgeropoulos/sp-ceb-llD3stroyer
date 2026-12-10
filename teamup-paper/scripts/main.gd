@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_gong: Gongs   # the LUCKY GONG at home: ring it for coins (gong.gd)
 var home_puncher: PunchBoxes   # the PUNCH BAG at home: punch the bag for coins (punchbox.gd)
 var home_pucks: Pucks          # the PUCK POND at home: two pucks and a hockey goal (puck.gd)
 var home_bumpers: Bumpers      # the BUMPER PARK at home: three pinball bumpers in a triangle (bumper.gd)
@@ -398,6 +399,9 @@ func _ready_level() -> void:
 		punchers = PunchBoxes.new()
 		level.add_child(punchers)
 		punchers.setup(self, level)
+		gongs = Gongs.new()
+		level.add_child(gongs)
+		gongs.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -602,6 +606,15 @@ func enter_home() -> void:
 	if pb.size() == 2:
 		var box: Dictionary = home_puncher.add(pb[0], pb[1], PunchBoxes.REACH)
 		home_puncher.add_bag(pb[0] + pb[1] * (PunchBoxes.REACH - 0.2))
+		for k in 4:
+			keep_off.append(pb[0] + pb[1] * (k * 3.0))
+	home_gong = Gongs.new()   # the LUCKY GONG: ring it for coins
+	level.add_child(home_gong)
+	home_gong.setup(self, level)
+	home_gong.home_fun = true
+	var gs: Array = Gongs.home_spot(level, keep_off)
+	if gs.size() == 1:
+		home_gong.add(gs[0], Gongs.RING)
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
 		play_scene("intro")
@@ -1063,6 +1076,8 @@ func _step_home(dt: float) -> void:
 			home_bubbler.step(dt)
 		if home_puncher and is_instance_valid(home_puncher):
 			home_puncher.step(dt)
+		if home_gong and is_instance_valid(home_gong):
+			home_gong.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -2533,6 +2548,8 @@ func _step(dt: float) -> void:
 		bubblers.step(dt)
 	if punchers and is_instance_valid(punchers):
 		punchers.step(dt)
+	if gongs and is_instance_valid(gongs):
+		gongs.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2557,6 +2574,17 @@ var thumpers: Thumpers
 
 ## The BLUE SWITCH and its blue coins (every open world): see blueswitch.gd.
 var blue_switch: BlueSwitch
+
+
+## GONGS (NINJA GARDEN, NINJA KRAG's dojo): see gong.gd.
+var gongs: Gongs
+
+func gongs_now() -> Gongs:
+	if gongs == null or not is_instance_valid(gongs):
+		gongs = Gongs.new()
+		level.add_child(gongs)
+		gongs.setup(self, level)
+	return gongs
 
 
 ## PUNCH BOXES (FUN HOUSE, GIGGLE KRAG's fun house): see punchbox.gd.

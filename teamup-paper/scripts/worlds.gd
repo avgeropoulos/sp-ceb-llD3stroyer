@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -164,6 +164,10 @@ const INFO := {
 		"sky": ["5a2a8a", "c86ad0", "ffc890"], "fog": "b070c0", "sun": "ffe0b0", "ambient": "f4dcf0",
 		"map": Vector3(338, 0, 104), "top": "planks", "side": "planks", "boss_hp": 185,
 		"hello": "A giant fun house! Touch a PUNCH BOX and its boxing glove springs out: POW! GIGGLE KRAG is TOO SILLY... until a glove gets him!"},
+	"ninja": {"name": "39-1  NINJA GARDEN", "short": "NINJA GARDEN", "song": "cozy", "after": "funhouse",
+		"sky": ["f08a6a", "ffd2b0", "ffe8c8"], "fog": "ffd8c0", "sun": "fff0d0", "ambient": "f8e8e0",
+		"map": Vector3(354, 0, 112), "top": "grass_top", "side": "grass_side", "boss_hp": 190,
+		"hello": "A quiet garden with big golden GONGS! Touch one: BONG! The ring of sound makes bad guys hold still. NINJA KRAG is TOO SNEAKY... until a gong gets him!"},
 }
 
 ## The home island on the sky map.

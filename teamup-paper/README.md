@@ -1468,6 +1468,25 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (`Bumpers.home_spots`, `main.gd`
 `home_bumpers`): bounce from one to the next. They are there from the start. Test: `tests/bumperpark_check.gd`.
 
+## World 39: NINJA GARDEN (`ninja`) and NINJA KRAG
+
+* A quiet garden at sunrise (`ninja`, after FUN HOUSE): **GONGS** on round stone pads (`Level._gong_spot`,
+  `gong_spots`), **red gates** (`_red_gate`), **cherry trees** (`_cherry_tree`), **stone lanterns** (`_stone_lamp`)
+  and **bamboo** (`_bamboo`).
+* **GONGS** (`scripts/gong.gd`, class `Gongs`, `main.gd` `gongs` / `gongs_now()`): touch one (`step`, within `R`):
+  BONG! A ring of sound grows `RING` blocks all round (`bong`, `_reach_foes`): every bad guy it reaches takes `DMG`,
+  holds still for `STUN` s (`stuck_t`) and pays `PAY` coin. It never hurts you. Then the gong shakes for `COOL` s
+  (red light).
+* **NINJA KRAG** (a red headband: `"headband"` in `toys.gd` / `gen_art.py`) is TOO SNEAKY to hurt. His dojo has 4
+  gongs (`_make_gongs`, `BOSS_RING`); a ring that reaches him (`gong_hit`): BONG! Dizzy for `GONG_STUN` s, and hits
+  count double meanwhile.
+* **The LUCKY GONG at home** (`main.gd` `home_gong`, `Gongs.home_spot`, `home_fun`): a bong pays `HOME_PAY` coins,
+  `HOME_MAX` times a visit. Test: `tests/luckygong_check.gd`.
+* Workshop page 15 (120 pieces): BIG GONG (`gong_far`), LOUD GONG (`gong_dmg`), GONG PURSE (`gong_coins`), SOFT
+  MALLET (`gong_cool`), LONG BONG (`gong_stun`), ECHO (`gong_echo`), LUCKY PURSE (`lucky_coins`) and LUCKY BANK
+  (`lucky_more`).
+* Test: `tests/ninja_check.gd`.
+
 ## World 38: FUN HOUSE (`funhouse`) and GIGGLE KRAG
 
 * A fairground yard at dusk (`funhouse`, after BUBBLE BATH): **PUNCH BOXES** at the start of striped lanes
