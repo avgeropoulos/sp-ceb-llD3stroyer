@@ -18,6 +18,9 @@ const COOL := 0.3              # seconds after it stops before it can be pushed 
 const HOME_T := 6.0
 const DMG := 4
 const PAY := 1
+const GOAL_PAY := 3            # a puck in a goal (the PUCK POND at home)
+const GOAL_MAX := 6            # ... pays this many times a visit
+const GOAL_R := 1.3
 
 var game
 var level: Level
@@ -28,6 +31,9 @@ var boss_hits := 0
 var walls := 0
 var went_home := 0
 var paid := 0
+var goals: Array = []          # {pos, node}: hockey goals a puck can be slid into (home)
+var goals_scored := 0
+var goal_paid := 0
 
 
 func setup(g, lv: Level) -> void:
@@ -35,6 +41,64 @@ func setup(g, lv: Level) -> void:
 	level = lv
 	for p: Vector3 in lv.puck_spots:
 		add(p)
+
+
+## The PUCK POND at home: [puck, puck, goal] on the first free flat patch that isn't near `avoid`.
+static func home_spots(lv: Level, avoid: Array) -> Array:
+	var s := Vector3(Level.HOME_OX + 10, Level.HOME_GY, Level.HOME_OZ + 6.8)
+	for off: Vector2i in [Vector2i(26, 10), Vector2i(-23, 12), Vector2i(-21, -8), Vector2i(24, -8), Vector2i(-16, 22), Vector2i(16, 22), Vector2i(4, 23), Vector2i(30, 0), Vector2i(-28, 0), Vector2i(-6, -19), Vector2i(34, 14), Vector2i(-32, 16), Vector2i(12, -22), Vector2i(-18, -22), Vector2i(38, -6), Vector2i(-36, -6), Vector2i(0, 30)]:
+		var x := int(s.x) + off.x
+		var z := int(s.z) + off.y
+		var g := lv.ground_below(x + 0.5, z + 0.5, s.y + 3.0)
+		var p := Vector3(x + 0.5, g, z + 0.5)
+		if g < -50 or absf(g - s.y) > 2.5:
+			continue
+		var ok := true
+		for a: Vector3 in avoid:
+			if p.distance_to(a) < 11.0:
+				ok = false
+		for dx in range(-5, 6):
+			for dz in range(-5, 6):
+				if ok and not Bunny._free(lv, p + Vector3(dx, 0, dz)):
+					ok = false
+		if ok:
+			return [p + Vector3(-1.5, 0, 2.5), p + Vector3(1.5, 0, 2.5), p + Vector3(0, 0, -4.0)]
+	return []
+
+
+## A hockey goal (red frame, white net; you can walk through it). Its mouth faces +z.
+func add_goal(p: Vector3) -> Dictionary:
+	var P := Toys
+	var n := Node3D.new()
+	add_child(n)
+	n.position = p
+	for sx in [-1.0, 1.0]:
+		P.part(n, P.box(Vector3(0.16, 1.5, 0.16)), Vector3(sx * 1.3, 0.75, 0), Color("e8413b"))
+		P.part(n, P.box(Vector3(0.1, 0.1, 1.0)), Vector3(sx * 1.3, 0.05, -0.5), Color("e8413b"))
+	P.part(n, P.box(Vector3(2.76, 0.16, 0.16)), Vector3(0, 1.5, 0), Color("e8413b"))
+	P.part(n, P.box(Vector3(2.6, 1.4, 0.06)), Vector3(0, 0.72, -1.0), Color("fdfdff"), Vector3.ONE, Vector3(-0.25, 0, 0), false)
+	P.part(n, P.box(Vector3(2.4, 0.04, 2.2)), Vector3(0, 0.02, 1.2), Color("bfe6ff"), Vector3.ONE, Vector3.ZERO, false)   # an icy patch in front
+	P.bake(n)
+	var d := {"pos": p, "node": n}
+	goals.append(d)
+	return d
+
+
+func _score(c: Dictionary, gl: Dictionary) -> void:
+	goals_scored += 1
+	var at: Vector3 = gl.pos
+	game.fx.burst(at + Vector3(0, 0.8, 0), Color("ffd23a"), 24, 6, 5)
+	game.fx.text(at + Vector3(0, 2.4, 0), "GOAL!", Color("ffd23a"), 80, 1.2)
+	game.sfx("clear" if goals_scored == 1 else "item", -4)
+	if goal_paid < GOAL_MAX:
+		goal_paid += 1
+		game.coins += GOAL_PAY
+		game.sfx("coin", -2)
+	c.at = c.home   # the puck pops back to its spot
+	c.state = "rest"
+	c.t = 0.0
+	c.cool = COOL
+	(c.node as Node3D).position = c.home
 
 
 func add(p: Vector3) -> Dictionary:
@@ -123,6 +187,14 @@ func step(dt: float) -> void:
 		var node: Node3D = c.node
 		node.position = at
 		node.rotation.y += dt * 9.0
+		var scored := false
+		for gl: Dictionary in goals:
+			if Vector2(at.x - gl.pos.x, at.z - gl.pos.z).length() < GOAL_R and absf(at.y - gl.pos.y) < 1.0:
+				_score(c, gl)
+				scored = true
+				break
+		if scored:
+			continue
 		var stopped := false
 		for f in game.foes:
 			if not is_instance_valid(f) or f.dying >= 0 or not f.alive:

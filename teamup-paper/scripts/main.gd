@@ -56,6 +56,7 @@ var goal_best := 0            # GOAL KICK: the most goals in a row (saved)
 var goal_kick: GoalKick        # GOAL KICK at home (goalkick.gd)
 var bop_best := 0             # BOP THE KRAGS: the most bops in one round (saved)
 var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
+var home_pucks: Pucks          # the PUCK POND at home: two pucks and a hockey goal (puck.gd)
 var home_bumpers: Bumpers      # the BUMPER PARK at home: three pinball bumpers in a triangle (bumper.gd)
 var sky_train: SkyTrain        # the SKY TRAIN: a ride round a loop in the sky over your home (skytrain.gd)
 var home_toys: HomeToys        # decorations that do something when you walk up to them (hometoys.gd)
@@ -532,6 +533,16 @@ func enter_home() -> void:
 		keep_off.append(sp2[0])
 	for bp: Vector3 in Bumpers.home_spots(level, keep_off):
 		home_bumpers.add(bp)
+		keep_off.append(bp)
+	home_pucks = Pucks.new()   # the PUCK POND: slide a puck into the goal
+	level.add_child(home_pucks)
+	home_pucks.setup(self, level)
+	var pond: Array = Pucks.home_spots(level, keep_off)
+	for k in pond.size():
+		if k < 2:
+			home_pucks.add(pond[k])
+		else:
+			home_pucks.add_goal(pond[k])
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
 		play_scene("intro")
@@ -983,6 +994,8 @@ func _step_home(dt: float) -> void:
 		sky_train.step(dt)
 	if home_bumpers and is_instance_valid(home_bumpers) and home.mode == "" and not attacked and not (race and race.racing()) and not home_cannon.inside and home_cannon.fly_t < 0 and not (sky_train and sky_train.riding):
 		home_bumpers.step(dt)
+		if home_pucks and is_instance_valid(home_pucks):
+			home_pucks.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return

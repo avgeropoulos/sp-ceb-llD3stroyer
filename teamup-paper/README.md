@@ -1465,6 +1465,12 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   double meanwhile.
 * Test: `tests/rink_check.gd`.
 
+### The PUCK POND at home
+
+Two pucks and a hockey goal near the house (`Pucks.home_spots`, `add_goal`, `main.gd` `home_pucks`): run into a
+puck so it slides into the goal: GOAL! The first `GOAL_MAX` goals a visit pay `GOAL_PAY` coins, and the puck pops
+back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
+
 ## World 33: PINBALL PALACE (`pinball`) and PINBALL KRAG
 
 * A giant blue pinball table at night (`pinball`, after KNIGHTS' FAIR): **BUMPERS** on gold rings
