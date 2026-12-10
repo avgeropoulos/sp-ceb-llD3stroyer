@@ -40,6 +40,8 @@ const TOYS := {
 	"toy_punchbox": {"say": "POW!", "color": "e8413b", "sfx": "bonk"},
 	"jack_box": {"say": "SPROING!", "color": "3fbf5f", "sfx": "jump2"},
 	"ball_pit": {"say": "PLOP PLOP!", "color": "5ec8ff", "sfx": "swap"},
+	"mini_gong": {"say": "BONG!", "color": "ffc21e", "sfx": "slam"},
+	"ninja_dummy": {"say": "HI-YA!", "color": "e8413b", "sfx": "bonk"},
 	"bath_tub": {"say": "SPLASH!", "color": "9fe0ff", "sfx": "item"},
 	"toy_shower": {"say": "SPLISH!", "color": "5ec8ff", "sfx": "item"},
 	"spring_horse": {"say": "BOING BOING!", "color": "e8413b", "sfx": "jump2"},

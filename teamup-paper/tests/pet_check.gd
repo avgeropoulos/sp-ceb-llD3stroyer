@@ -261,6 +261,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					pp.step(1.0 / 60)
 				check(int(g.ores.emerald) + int(g.ores.ruby) + int(g.ores.amethyst) == gems10 + 1, "POPSY pops up with a gem")
+				# MOCHI (NINJA GARDEN)
+				g.cleared_w["ninja"] = 1
+				check(HomePet.owned(g).slice(16) == ["mochi"], "NINJA KRAG brings MOCHI (%s)" % str(HomePet.owned(g)))
+				var mo := HomePet.new()
+				g.level.add_child(mo)
+				mo.setup(g, g.level, "mochi", 16)
+				check(mo.tag.text == "MOCHI", "her name is over her")
+				var coins11: int = g.coins
+				mo.dig_t = 0.05
+				for i in 10:
+					mo.step(1.0 / 60)
+				check(g.coins == coins11 + 11, "MOCHI finds 11 coins (%d)" % (g.coins - coins11))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

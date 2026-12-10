@@ -1671,6 +1671,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 ninja garden decorations (164 in all)
+
+LITTLE GONG (BONG!), NINJA DUMMY (HI-YA!) (the two noisy ones are `HomeToys`), RED GATE, BAMBOO POT (those four
+paintable), CHERRY TREE and STONE LANTERN (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: MOCHI (17 in all)
+
+* **MOCHI** the tiny ninja cat (beat NINJA KRAG) finds 11 coins every 60 s (`HomePet.ninja_cat()`).
+
 ## 6 fun house decorations (158 in all)
 
 PUNCH BOX (POW!), JACK-IN-THE-BOX (SPROING!), BALL PIT (PLOP PLOP!) (the three noisy ones are `HomeToys`), FUNNY

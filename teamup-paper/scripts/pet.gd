@@ -34,10 +34,11 @@ const KINDS := {
 	"waddles": {"name": "WADDLES", "world": "rink", "color": "bfe6ff", "fly": 0.0, "every": 60.0, "coins": 8, "found": "WADDLES slid you 8 coins!"},
 	"dotty": {"name": "DOTTY", "world": "games", "color": "fdfdf4", "fly": 0.0, "every": 80.0, "gem": true, "found": "DOTTY rolled a six: a gem!"},
 	"popsy": {"name": "POPSY", "world": "funhouse", "color": "3fbf5f", "fly": 0.0, "every": 80.0, "gem": true, "found": "SPROING! POPSY popped up with a gem!"},
+	"mochi": {"name": "MOCHI", "world": "ninja", "color": "3a3f5a", "fly": 0.0, "every": 60.0, "coins": 11, "found": "HI-YA! MOCHI the ninja cat found 11 coins!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -207,6 +208,25 @@ static func pinball() -> Node3D:
 	return n
 
 
+## MOCHI: a tiny ninja cat: a dark blue kitten with a red headband, white paws and a curly tail.
+static func ninja_cat() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.sph(0.2), Vector3(0, 0.26, -0.05), Color("3a3f5a"), Vector3(1, 0.9, 1.3))
+	P.part(n, P.sph(0.19), Vector3(0, 0.52, 0.14), Color("3a3f5a"))
+	for s in [-1, 1]:
+		P.part(n, P.cyl(0.0, 0.07, 0.14, 4), Vector3(s * 0.11, 0.72, 0.12), Color("3a3f5a"))
+		P.part(n, P.sph(0.035), Vector3(s * 0.075, 0.54, 0.3), Color("ffe36a"), Vector3(1, 1.2, 0.5), Vector3.ZERO, false)
+		P.part(n, P.sph(0.065), Vector3(s * 0.1, 0.06, 0.1), Color("fdfdf4"), Vector3(1, 0.7, 1.3))
+		P.part(n, P.sph(0.065), Vector3(s * 0.1, 0.06, -0.2), Color("fdfdf4"), Vector3(1, 0.7, 1.3))
+	P.part(n, P.cyl(0.195, 0.195, 0.06, 12), Vector3(0, 0.61, 0.14), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.box(Vector3(0.05, 0.04, 0.2)), Vector3(0.04, 0.61, -0.12), Color("e8413b"), Vector3.ONE, Vector3(0.4, 0.3, 0), false)
+	P.part(n, P.sph(0.03), Vector3(0, 0.49, 0.33), Color("ff9fd0"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.cyl(0.035, 0.045, 0.3, 6), Vector3(0, 0.42, -0.32), Color("3a3f5a"), Vector3.ONE, Vector3(-0.6, 0, 0))
+	P.part(n, P.sph(0.05), Vector3(0, 0.56, -0.4), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+	return n
+
+
 ## POPSY: a tiny jack-in-the-box: a green box on feet, a spring, a smiling head in a red pointed hat.
 static func jack() -> Node3D:
 	var P := Toys
@@ -366,6 +386,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = bath_duck()
 		"popsy":
 			body = jack()
+		"mochi":
+			body = ninja_cat()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)
