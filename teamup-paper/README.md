@@ -1577,6 +1577,12 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 game night decorations (140 in all)
+
+BIG DOMINO (CLACK!), BIG DIE (ROLL!), GAME CHIPS (CHING!) (the three noisy ones are `HomeToys`), CHESS PAWN,
+CHECKERS TABLE and HOUSE OF CARDS; the die, pawn and chips are paintable (`Decor.ITEMS`, models at the end of
+`scripts/decor.gd`).
+
 ## 6 frosty rink decorations (134 in all)
 
 BIG PUCK (CLACK!), HOCKEY GOAL (GOAL!), COCOA STAND (SLURP!) (the three noisy ones are `HomeToys`), HOCKEY STICKS,
@@ -1705,6 +1711,10 @@ LIGHTNING (`bolt_more`), FAR LIGHTNING (`bolt_far`), SKY TRAIN PASS (`sky_coins`
 BIG SPOUT (`geyser_up`), BUSY GEYSERS (`geyser_rest`), SPLASH PURSE (`geyser_coins`), EXPRESS TRAIN (`train_rest`),
 COWCATCHER (`train_wide`), HEAVY TRAIN (`train_dmg`), GOLDEN TICKET (`train_coins`) and TOY BOX (`toy_coins`: coins
 when a decoration at home plays). The LASSO now also works on ROBO, BUZZ, CLOCK, ROCKET, BLAZE and STEAM KRAG.
+
+## 1 more PET: DOTTY (13 in all)
+
+* **DOTTY** the little die (beat DOMINO KRAG) rolls you a gem every 80 s (`HomePet.die()`).
 
 ## 1 more PET: WADDLES (12 in all)
 

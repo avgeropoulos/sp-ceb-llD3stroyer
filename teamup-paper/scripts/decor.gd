@@ -160,6 +160,13 @@ const ITEMS := [
 	{"id": "ice_penguin", "name": "ICE PENGUIN", "coins": 24, "h": 1.5},
 	{"id": "snow_fort", "name": "SNOW FORT", "coins": 20, "paint": true, "h": 1.7},
 	{"id": "cocoa_stand", "name": "COCOA STAND", "coins": 26, "paint": true, "h": 2.3},
+	# game night things
+	{"id": "big_domino", "name": "BIG DOMINO", "coins": 14, "h": 1.7},
+	{"id": "big_die", "name": "BIG DIE", "coins": 16, "paint": true, "h": 1.1},
+	{"id": "chess_pawn", "name": "CHESS PAWN", "coins": 16, "paint": true, "h": 1.6},
+	{"id": "checker_table", "name": "CHECKERS TABLE", "coins": 24, "h": 1.0},
+	{"id": "chip_stack", "name": "GAME CHIPS", "coins": 12, "paint": true, "h": 0.9},
+	{"id": "card_house", "name": "HOUSE OF CARDS", "coins": 22, "h": 1.8},
 ]
 
 
@@ -1428,3 +1435,54 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.09, 0.09, 0.02, 10), Vector3(sx * 0.3, 1.08, 0.1), Color("6a3a1a"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.06), Vector3(sx * 0.3, 1.24, 0.1), Color("f4f6ff"), Vector3(1, 1.4, 1), Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.045), Vector3(sx * 0.3 + 0.04, 1.38, 0.1), Color("f4f6ff"), Vector3.ONE, Vector3.ZERO, false)
+		"big_domino":   # a giant domino standing on end: 5 dots over 3
+			P.call(r, Toys.box(Vector3(0.8, 1.5, 0.24)), Vector3(0, 0.75, 0), Color("fdfdf4"))
+			P.call(r, Toys.box(Vector3(0.68, 0.05, 0.26)), Vector3(0, 0.75, 0), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			for side in [-1.0, 1.0]:
+				for d: Vector2 in [Vector2(-0.2, 1.3), Vector2(0.2, 1.3), Vector2(0, 1.12), Vector2(-0.2, 0.94), Vector2(0.2, 0.94), Vector2(-0.2, 0.56), Vector2(0, 0.38), Vector2(0.2, 0.2)]:
+					P.call(r, Toys.cyl(0.07, 0.07, 0.02, 8), Vector3(d.x, d.y, side * 0.125), Color("23233a"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+		"big_die":   # a big die, tipped up on one corner edge
+			var die := Toys.piv(r, Vector3(0, 0.56, 0))
+			die.rotation = Vector3(0.0, 0.5, 0.0)
+			paint(die, Toys.box(Vector3(0.9, 0.9, 0.9)), Vector3.ZERO, Color("fdfdf4"))
+			for d: Vector2 in [Vector2(-0.24, 0.24), Vector2(0, 0), Vector2(0.24, -0.24)]:   # three on the front
+				P.call(die, Toys.cyl(0.08, 0.08, 0.02, 8), Vector3(d.x, d.y, 0.455), Color("23233a"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			for d: Vector2 in [Vector2(-0.24, 0.24), Vector2(0.24, 0.24), Vector2(-0.24, -0.24), Vector2(0.24, -0.24), Vector2(0, 0)]:   # five on top
+				P.call(die, Toys.cyl(0.08, 0.08, 0.02, 8), Vector3(d.x, 0.455, d.y), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			for d: Vector2 in [Vector2(-0.22, 0.22), Vector2(0.22, -0.22)]:   # two on the side
+				P.call(die, Toys.cyl(0.08, 0.08, 0.02, 8), Vector3(0.455, d.x, d.y), Color("23233a"), Vector3.ONE, Vector3(0, 0, PI / 2), false)
+		"chess_pawn":   # a chess pawn: a wide foot, a thin neck, a collar and a round head
+			paint(r, Toys.cyl(0.4, 0.46, 0.18, 14), Vector3(0, 0.09, 0), Color("fdfdf4"))
+			paint(r, Toys.cyl(0.16, 0.32, 0.7, 12), Vector3(0, 0.53, 0), Color("fdfdf4"))
+			paint(r, Toys.cyl(0.26, 0.26, 0.08, 12), Vector3(0, 0.92, 0), Color("fdfdf4"))
+			paint(r, Toys.sph(0.28), Vector3(0, 1.22, 0), Color("fdfdf4"))
+		"checker_table":   # a little table with a checker board and a game going on
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.box(Vector3(0.08, 0.6, 0.08)), Vector3(sx * 0.46, 0.3, sz * 0.46), DWOOD)
+			P.call(r, Toys.box(Vector3(1.14, 0.08, 1.14)), Vector3(0, 0.64, 0), WOOD)
+			for cx in 4:
+				for cz in 4:
+					P.call(r, Toys.box(Vector3(0.25, 0.02, 0.25)), Vector3(-0.375 + cx * 0.25, 0.69, -0.375 + cz * 0.25), Color("e8413b") if (cx + cz) % 2 == 0 else Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			for d: Vector3 in [Vector3(-0.375, 0, -0.375), Vector3(0.125, 0, -0.375), Vector3(-0.125, 0, 0.125), Vector3(0.375, 0, 0.375), Vector3(-0.375, 0, 0.375)]:
+				P.call(r, Toys.cyl(0.09, 0.09, 0.05, 10), Vector3(d.x, 0.73, d.z), Color("fdfdf4") if d.z < 0 else Color("ffd23a"))
+		"chip_stack":   # two stacks of game chips, one taller than the other
+			for k in 6:
+				if k % 2 == 0:
+					paint(r, Toys.cyl(0.26, 0.26, 0.1, 14), Vector3(-0.2, 0.05 + k * 0.1, 0), Color("e8413b"))
+				else:
+					P.call(r, Toys.cyl(0.26, 0.26, 0.1, 14), Vector3(-0.2, 0.05 + k * 0.1, 0), Color("fdfdf4"))
+			for k in 3:
+				P.call(r, Toys.cyl(0.26, 0.26, 0.1, 14), Vector3(0.36, 0.05 + k * 0.1, 0.12), [Color("3f7fe0"), Color("fdfdf4"), Color("3fbf5f")][k])
+			P.call(r, Toys.cyl(0.26, 0.26, 0.1, 14), Vector3(0.1, 0.05, 0.5), GOLD_C, Vector3.ONE, Vector3.ZERO)
+		"card_house":   # a house of cards: two tents below, one on top
+			for lvl in 2:
+				for t2 in (2 - lvl):
+					var bx: float = (-0.36 + t2 * 0.72) if lvl == 0 else 0.0
+					var by: float = lvl * 0.82
+					for sx in [-1.0, 1.0]:
+						var card := Toys.piv(r, Vector3(bx + sx * 0.17, by + 0.4, 0))
+						card.rotation.z = sx * 0.4
+						P.call(card, Toys.box(Vector3(0.04, 0.84, 0.56)), Vector3.ZERO, Color("fdfdf4"))
+						P.call(card, Toys.box(Vector3(0.045, 0.2, 0.2)), Vector3(0, 0.0, 0), Color("e8413b") if (t2 + lvl) % 2 == 0 else Color("23233a"), Vector3.ONE, Vector3(PI / 4, 0, 0), false)
+			P.call(r, Toys.box(Vector3(0.9, 0.04, 0.56)), Vector3(0, 0.8, 0), Color("f4f0e0"))   # the card lying across the two tents

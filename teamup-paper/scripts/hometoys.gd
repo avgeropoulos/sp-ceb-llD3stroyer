@@ -34,6 +34,9 @@ const TOYS := {
 	"ball_plunger": {"say": "SPROING!", "color": "c4cede", "sfx": "swap"},
 	"score_sign": {"say": "DING DING!", "color": "ffd23a", "sfx": "coin"},
 	"toy_puck": {"say": "CLACK!", "color": "eaf6ff", "sfx": "bonk"},
+	"big_die": {"say": "ROLL!", "color": "fdfdf4", "sfx": "swap"},
+	"big_domino": {"say": "CLACK!", "color": "fdfdf4", "sfx": "bonk"},
+	"chip_stack": {"say": "CHING!", "color": "ffd23a", "sfx": "coin"},
 	"cocoa_stand": {"say": "SLURP!", "color": "c08a5a", "sfx": "item"},
 	"hockey_goal": {"say": "GOAL!", "color": "ffd23a", "sfx": "coin"},
 }

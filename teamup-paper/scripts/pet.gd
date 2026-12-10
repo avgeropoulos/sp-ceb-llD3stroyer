@@ -14,6 +14,7 @@ extends Node3D
 ##   TROT the pony        (KNIGHT KRAG, World 32)  trots after you, digs up ore now and then
 ##   DING the pinball     (PINBALL KRAG, World 33) rolls after you, rings up 7 coins now and then
 ##   WADDLES the penguin  (HOCKEY KRAG, World 34)  waddles after you, slides you 8 coins now and then
+##   DOTTY the die        (DOMINO KRAG, World 35)  tumbles after you, rolls you a gem now and then
 ##
 ## They follow whoever you steer, sit (or hover) and look at you when you stop, and give you
 ## a heart when you come close to pet them. Each keeps its own place in the line.
@@ -31,8 +32,9 @@ const KINDS := {
 	"trot": {"name": "TROT", "world": "knight", "color": "f0d9a8", "fly": 0.0, "every": 75.0, "ore": true, "found": "TROT dug up some ore!"},
 	"ding": {"name": "DING", "world": "pinball", "color": "dfe6f4", "fly": 0.0, "every": 60.0, "coins": 7, "found": "DING! DING rang up 7 coins!"},
 	"waddles": {"name": "WADDLES", "world": "rink", "color": "bfe6ff", "fly": 0.0, "every": 60.0, "coins": 8, "found": "WADDLES slid you 8 coins!"},
+	"dotty": {"name": "DOTTY", "world": "games", "color": "fdfdf4", "fly": 0.0, "every": 80.0, "gem": true, "found": "DOTTY rolled a six: a gem!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -202,6 +204,23 @@ static func pinball() -> Node3D:
 	return n
 
 
+## DOTTY: a little white die with a face on the front, dots on top and red feet.
+static func die() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.box(Vector3(0.46, 0.46, 0.46)), Vector3(0, 0.34, 0), Color("fdfdf4"))
+	for s in [-1, 1]:
+		P.part(n, P.sph(0.045), Vector3(s * 0.1, 0.4, 0.235), Color("1e2a44"), Vector3(1, 1.3, 0.5), Vector3.ZERO, false)
+		P.part(n, P.sph(0.04), Vector3(s * 0.16, 0.3, 0.235), Color("ff9fc0"), Vector3(1, 0.7, 0.4), Vector3.ZERO, false)
+		P.part(n, P.sph(0.09), Vector3(s * 0.13, 0.06, 0.06), Color("e8413b"), Vector3(1, 0.6, 1.4))
+		P.part(n, P.cyl(0.045, 0.045, 0.02, 8), Vector3(0.235, 0.34 + s * 0.1, s * 0.1), Color("23233a"), Vector3.ONE, Vector3(0, 0, PI / 2), false)
+		P.part(n, P.cyl(0.045, 0.045, 0.02, 8), Vector3(-0.235, 0.34, s * 0.12), Color("23233a"), Vector3.ONE, Vector3(0, 0, PI / 2), false)
+	P.part(n, P.sph(0.03), Vector3(0, 0.29, 0.235), Color("1e2a44"), Vector3(1.6, 0.6, 0.5), Vector3.ZERO, false)
+	for d: Vector2 in [Vector2(-0.12, -0.12), Vector2(0.12, 0.12), Vector2(0, 0), Vector2(-0.12, 0.12), Vector2(0.12, -0.12)]:
+		P.part(n, P.cyl(0.045, 0.045, 0.02, 8), Vector3(d.x, 0.575, d.y), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+	return n
+
+
 ## WADDLES: a little penguin in a red hockey helmet, with a tiny stick.
 static func penguin() -> Node3D:
 	var P := Toys
@@ -288,6 +307,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = pinball()
 		"waddles":
 			body = penguin()
+		"dotty":
+			body = die()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

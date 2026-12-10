@@ -213,6 +213,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					wd.step(1.0 / 60)
 				check(g.coins == c0 + 8, "WADDLES slides you 8 coins (%d)" % (g.coins - c0))
+				# DOTTY (GAME NIGHT)
+				g.cleared_w["games"] = 1
+				check(HomePet.owned(g).slice(12) == ["dotty"], "DOMINO KRAG brings DOTTY (%s)" % str(HomePet.owned(g)))
+				var dt2 := HomePet.new()
+				g.level.add_child(dt2)
+				dt2.setup(g, g.level, "dotty", 12)
+				check(dt2.tag.text == "DOTTY", "her name is over her")
+				var gems9: int = int(g.ores.emerald) + int(g.ores.ruby) + int(g.ores.amethyst)
+				dt2.dig_t = 0.05
+				for i in 10:
+					dt2.step(1.0 / 60)
+				check(int(g.ores.emerald) + int(g.ores.ruby) + int(g.ores.amethyst) == gems9 + 1, "DOTTY rolls you a gem")
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")
