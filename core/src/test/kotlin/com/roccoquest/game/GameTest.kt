@@ -521,6 +521,159 @@ class GameTest {
         assertEquals(1, g.levelIndex)
     }
 
+    // ---------------------------------------------------------------- Nova & Bolt
+
+    /** Starts Nova & Bolt's tour from the title screen (the fourth button), optionally at [level]. */
+    private fun duoGame(level: Int = 0, storage: Storage = Storage.Memory()): Game {
+        if (level > 0) storage.save("duo_level", level + 1)
+        val g = Game(Input(), storage = storage).apply { viewW = 427f }
+        repeat(30) { g.update(dt) }
+        g.input.tapX = 320f; g.input.tap = true; g.update(dt)
+        assertTrue(g.duo)
+        assertEquals(level, g.levelIndex)
+        repeat(140) { g.update(dt) }
+        assertEquals(Game.State.PLAYING, g.state)
+        return g
+    }
+
+    private fun press(g: Game, set: (Boolean) -> Unit) { set(true); g.update(dt); set(false); g.update(dt) }
+
+    @Test fun duoTourHas100Levels() {
+        val all = DuoLevels.all
+        assertEquals(100, all.size)
+        assertEquals((1..100).map { it.toString() }, all.map { it.label })
+        for (def in all) {
+            assertEquals(LEVEL_ROWS, def.rows.size)
+            assertTrue(def.rows.all { it.length == def.rows[0].length })
+            assertEquals(1, def.rows.sumOf { r -> r.count { it == '@' } }, "${def.label} has one start")
+            assertTrue(def.rows.any { r -> r.any { it in "FE" } }, "${def.label} has an exit")
+            // Every Skip-a-Doo toilet leads to an exit further along.
+            val entries = def.rows.flatMap { r -> r.indices.filter { r[it] == 'T' } }
+            val exits = def.rows.flatMap { r -> r.indices.filter { r[it] == 'U' } }
+            for (t in entries) assertTrue(exits.any { it > t }, "${def.label} toilet at $t has an exit")
+        }
+        for (n in 10..100 step 10) {
+            val d = all[n - 1]
+            assertEquals(Theme.CASTLE, d.theme, "level $n is a castle")
+            assertTrue(d.rows.any { 'K' in it } && d.rows.any { 'A' in it } && d.rows.any { 'E' in it })
+        }
+        for (n in 5..95 step 10) assertTrue(all[n - 1].rows.any { 'J' in it }, "Krag Jr. in level $n")
+        assertEquals(24, all[99].bossHp)
+        // The levels are the same every time.
+        assertEquals(all[41].rows, DuoLevels.build(42).rows)
+    }
+
+    @Test fun novaAndBoltSwapAndCoverForEachOther() {
+        val g = duoGame()
+        g.entities.removeAll { it is Enemy }
+        assertEquals(Duo.NOVA, g.activeChar)
+        press(g) { g.input.swap = it }
+        assertEquals(Duo.BOLT, g.activeChar)
+
+        // A hit knocks out the leader and the partner takes over.
+        g.hurtHero()
+        assertEquals(Duo.NOVA, g.activeChar)
+        assertTrue(!g.partnerUp)
+        assertEquals(Game.State.PLAYING, g.state)
+        press(g) { g.input.swap = it }
+        assertEquals(Duo.NOVA, g.activeChar, "no swapping while Bolt is knocked out")
+
+        // Any power-up brings the partner back.
+        val item = PowerItem(g.hero.x + 30, 12f * TILE, Item.MUSHROOM)
+        g.spawn(item)
+        run(g, 0.7f)
+        g.hero.x = item.x; g.hero.y = item.y + item.h - g.hero.h
+        run(g, 0.05f)
+        assertTrue(g.partnerUp)
+
+        // With both out of action, it's a lost life.
+        g.hero.invuln = 0f; g.hurtHero()
+        g.hero.invuln = 0f; g.hurtHero()
+        assertEquals(Game.State.DYING, g.state)
+    }
+
+    @Test fun novaHoversAndBoltDoubleJumps() {
+        fun fallTime(hover: Boolean, who: Int): Float {
+            val g = duoGame()
+            g.entities.removeAll { it is Enemy }
+            if (g.activeChar != who) press(g) { g.input.swap = it }
+            g.hero.y = 2f * TILE
+            g.hero.vy = 0f
+            g.hero.onGround = false
+            g.input.jump = hover
+            var t = 0f
+            while (!g.hero.onGround && t < 5f) { g.update(dt); t += dt }
+            g.input.jump = false
+            return t
+        }
+        assertTrue(fallTime(true, Duo.NOVA) > fallTime(false, Duo.NOVA) + 0.5f, "Nova's jetpack slows her fall")
+
+        val g = duoGame()
+        g.entities.removeAll { it is Enemy }
+        press(g) { g.input.swap = it }
+        assertEquals(Duo.BOLT, g.activeChar)
+        g.input.jump = true; run(g, 0.5f); g.input.jump = false; run(g, 0.05f)
+        val vyBefore = g.hero.vy
+        g.input.jump = true; g.update(dt)
+        assertTrue(g.hero.vy < -200f && g.hero.vy < vyBefore, "Bolt jumps again in mid-air")
+        g.input.jump = false
+    }
+
+    @Test fun novaLasersAndBoltLassos() {
+        val g = duoGame()
+        g.entities.removeAll { it is Enemy }
+        g.hero.facing = 1
+        val foe = Grumbler(g.hero.x + 60, g.hero.bottom).also { it.active = true }
+        g.entities += foe
+        press(g) { g.input.fire = it }
+        assertTrue(g.entities.any { it is Laser })
+        run(g, 0.4f)
+        assertTrue(foe.dying || foe.removed, "the laser zapped the grumbler")
+
+        press(g) { g.input.swap = it }
+        val coin = Coin(g.hero.x + 40, g.hero.y)
+        g.entities += coin
+        val coins = g.coins
+        press(g) { g.input.fire = it }
+        assertTrue(g.entities.any { it is Lasso })
+        run(g, 0.6f)
+        assertTrue(coin.removed && g.coins == coins + 1, "the lasso grabbed the coin")
+    }
+
+    @Test fun duoProgressIsSavedAndBossLevelEndsAtTheDoor() {
+        val storage = Storage.Memory()
+        val g = duoGame(level = 9, storage = storage)
+        assertEquals("10", g.level.def.label)
+        assertEquals(10, g.duoSavedLevel() + 1)
+        g.entities.removeAll { it is Enemy }
+        g.hero.invuln = 1000f
+        val door = g.entities.first { it is Door }
+        g.hero.x = door.x; g.hero.y = door.y + door.h - g.hero.h
+        run(g, 2f)
+        assertEquals(10, g.levelIndex, "on to level 11")
+        // Continuing later picks up where we left off.
+        val g2 = Game(Input(), storage = storage).apply { viewW = 427f }
+        repeat(30) { g2.update(dt) }
+        g2.input.tapX = 320f; g2.input.tap = true; g2.update(dt)
+        assertTrue(g2.duo)
+        assertEquals(10, g2.levelIndex)
+    }
+
+    @Test fun beatingLevel100FinishesTheTour() {
+        val g = duoGame(level = 99)
+        assertEquals("KRAG'S LAST HOEDOWN", g.level.def.name)
+        g.entities.removeAll { it is Enemy }
+        g.hero.invuln = 1000f
+        val door = g.entities.first { it is Door }
+        g.hero.x = door.x; g.hero.y = door.y + door.h - g.hero.h
+        run(g, 2f)
+        assertEquals(Game.State.ALL_CLEAR, g.state)
+        run(g, 3.2f)
+        g.input.tap = true; g.update(dt)
+        assertEquals(Game.State.TITLE, g.state)
+        assertTrue(!g.duo)
+    }
+
     /** Renders a few frames to build/screens for eyeballing. */
     @Test fun screenshots() {
         val dir = File("build/screens").apply { mkdirs() }
@@ -529,6 +682,25 @@ class GameTest {
             val img = BufferedImage((g.viewW * scale).toInt(), (VIEW_H * scale).toInt(), BufferedImage.TYPE_INT_ARGB)
             g.render(AwtGfx(img, scale))
             ImageIO.write(img, "png", File(dir, "$name.png"))
+        }
+        // Nova & Bolt
+        val duo = Game(Input()).apply { viewW = 427f }
+        repeat(30) { duo.update(dt) }
+        duo.input.tapX = 320f; duo.input.tap = true; duo.update(dt)
+        repeat(20) { duo.update(dt) }
+        shot(duo, "duo-0-intro")
+        for (n in listOf(1, 2, 3, 5, 10, 42, 100)) {
+            duo.startLevel(n - 1)
+            repeat(140) { duo.update(dt) }
+            duo.hero.invuln = 0f
+            duo.input.right = true; run(duo, 0.8f); duo.input.right = false
+            duo.input.fire = true; duo.update(dt); duo.input.fire = false
+            run(duo, 0.1f)
+            shot(duo, "duo-level-$n")
+            duo.input.swap = true; duo.update(dt); duo.input.swap = false
+            duo.input.jump = true; run(duo, 0.6f)
+            shot(duo, "duo-level-$n-swap")
+            duo.input.jump = false
         }
         val title = Game(Input()).apply { viewW = 427f }
         title.update(dt)

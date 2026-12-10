@@ -45,10 +45,12 @@ class LevelDef(
     val num: Int,
     /** King Krag's hit points, for castle levels. */
     val bossHp: Int = 10,
+    /** Overrides the usual "world-level" label (Nova & Bolt's levels are numbered 1-100). */
+    private val customLabel: String? = null,
 ) {
     /** Bonus Wonder World levels are shown as world "★". */
     val worldLabel get() = if (world == Levels.BONUS_WORLD) "\u2605" else world.toString()
-    val label get() = "$worldLabel-$num"
+    val label get() = customLabel ?: "$worldLabel-$num"
 }
 
 /**
@@ -84,8 +86,9 @@ class LevelBuilder(private val w: Int) {
     fun clouds(x0: Int, x1: Int, y: Int) = fill(x0, x1, y, y, 'O')
     fun lava(x0: Int, x1: Int) = fill(x0, x1, 13, LEVEL_ROWS - 1, 'L')
     fun flagAndCastle(x: Int) = at(x, 12, 'X').at(x, 3, 'F').at(x + 4, 12, 'C')
-    fun build(name: String, theme: Theme, world: Int, num: Int, bossHp: Int = 10) =
-        LevelDef(name, theme, g.map { String(it) }, world, num, bossHp)
+    fun charAt(x: Int, y: Int): Char = if (x in 0 until w && y in 0 until LEVEL_ROWS) g[y][x] else '.'
+    fun build(name: String, theme: Theme, world: Int, num: Int, bossHp: Int = 10, label: String? = null) =
+        LevelDef(name, theme, g.map { String(it) }, world, num, bossHp, label)
 }
 
 object Levels {

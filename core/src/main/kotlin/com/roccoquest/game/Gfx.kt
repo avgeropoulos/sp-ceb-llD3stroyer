@@ -74,6 +74,8 @@ class Input {
     @Volatile var run = false
     @Volatile var pause = false
     @Volatile var musicToggle = false
+    /** Nova & Bolt: switch which hero leads. */
+    @Volatile var swap = false
     /** Set on any new touch / key press; consumed by menus. */
     @Volatile var tap = false
     /** Horizontal position (virtual pixels) of the last tap, for on-screen menu buttons. */
