@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -148,6 +148,10 @@ const INFO := {
 		"sky": ["6fa8e8", "dff0ff", "c4dcf4"], "fog": "e0eeff", "sun": "f4f8ff", "ambient": "e6eef8",
 		"map": Vector3(274, 0, 104), "top": "snow_top", "side": "snow_side", "boss_hp": 165,
 		"hello": "A giant ice rink! Run into a big black PUCK and it slides away: aim it at the bad guys! HOCKEY KRAG is TOO PADDED... until a puck bonks him!"},
+	"games": {"name": "35-1  GAME NIGHT", "short": "GAME NIGHT", "song": "theme", "after": "rink",
+		"sky": ["3a2440", "8a4a6a", "ffb48a"], "fog": "6a3a5a", "sun": "ffe0b0", "ambient": "ffe6d0",
+		"map": Vector3(290, 0, 112), "top": "planks", "side": "planks", "boss_hp": 170,
+		"hello": "A giant games table! Touch a DOMINO and the whole row falls over: CLACK CLACK CLACK! DOMINO KRAG is TOO STURDY... until the dominoes fall on him!"},
 }
 
 ## The home island on the sky map.

@@ -1459,6 +1459,20 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (`Bumpers.home_spots`, `main.gd`
 `home_bumpers`): bounce from one to the next. They are there from the start. Test: `tests/bumperpark_check.gd`.
 
+## World 35: GAME NIGHT (`games`) and DOMINO KRAG
+
+* A giant wooden games table at sunset (`games`, after FROSTY RINK): rows of **DOMINOES** on black-and-white
+  strips (`Level._domino_spot`, `domino_rows` = [first domino, direction]), giant **dice** (`_giant_die`), **chess
+  pawns** (`_chess_pawn`), **checker boards** (`_checker_board`) and stacks of **game chips** (`_chip_stack`).
+* **DOMINOES** (`scripts/domino.gd`, class `Dominoes`, `main.gd` `dominoes` / `dominoes_now()`): a row of `N`
+  stands still until you touch one (`push(row, k, sign)`); it topples away from you (`FALL` s) and knocks the next
+  one over (`NEXT` s later), and so on. Every bad guy one lands on (`_land`) takes `DMG` and pays `PAY` coin. They
+  never hurt you, and after `REST` s on the floor they stand up again (`UP` s).
+* **DOMINO KRAG** (a domino on his head: `"dominohat"` in `toys.gd` / `gen_art.py`) is TOO STURDY to hurt. His table
+  has 4 rows of 4 that all point at the middle (`_make_dominoes`); a domino that lands on him (`domino_hit`):
+  TIMBER! Dizzy for `DOMINO_STUN` s, and hits count double meanwhile.
+* Test: `tests/games_check.gd`.
+
 ## World 34: FROSTY RINK (`rink`) and HOCKEY KRAG
 
 * A snowy park of ice rinks (`rink`, after PINBALL PALACE): **PUCKS** on the red dot of little 7 x 7 rinks

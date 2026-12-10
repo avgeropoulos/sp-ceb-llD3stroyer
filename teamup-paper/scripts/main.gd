@@ -382,6 +382,9 @@ func _ready_level() -> void:
 		pucks = Pucks.new()
 		level.add_child(pucks)
 		pucks.setup(self, level)
+		dominoes = Dominoes.new()
+		level.add_child(dominoes)
+		dominoes.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -2456,6 +2459,8 @@ func _step(dt: float) -> void:
 		bumpers.step(dt)
 	if pucks and is_instance_valid(pucks):
 		pucks.step(dt)
+	if dominoes and is_instance_valid(dominoes):
+		dominoes.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2480,6 +2485,17 @@ var thumpers: Thumpers
 
 ## The BLUE SWITCH and its blue coins (every open world): see blueswitch.gd.
 var blue_switch: BlueSwitch
+
+
+## DOMINOES (GAME NIGHT, DOMINO KRAG's table): see domino.gd.
+var dominoes: Dominoes
+
+func dominoes_now() -> Dominoes:
+	if dominoes == null or not is_instance_valid(dominoes):
+		dominoes = Dominoes.new()
+		level.add_child(dominoes)
+		dominoes.setup(self, level)
+	return dominoes
 
 
 ## PUCKS (FROSTY RINK, HOCKEY KRAG's rink): see puck.gd.
