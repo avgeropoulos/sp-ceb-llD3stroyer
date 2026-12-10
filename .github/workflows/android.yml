@@ -25,7 +25,7 @@ jobs:
         run: ./gradlew :core:test --console=plain
 
       - name: Run Mouth Band listening tests
-        run: node mouthband/test/engine.test.js
+        run: node mouthband/test/engine.test.js && node mouthband/test/score.js
 
       - name: Build APK
         run: ./gradlew :app:assembleDebug --console=plain

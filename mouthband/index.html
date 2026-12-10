@@ -589,9 +589,13 @@ function analyse(tid, sid, x, sr, pre, align, over) {
       c.audio = key; delete AUD[key].peaks;
       done(over ? 'Added on top of your take. Tap ▶ to hear it.' : 'Got your take. Tap ▶ to hear it.'); return;
     }
-    let ev = kind === 'drum' ? ME.transcribeDrums(x, sr, P.calib).map(h => ({ t: h.t, type: h.type, vel: h.vel })) : ME.transcribeNotes(x, sr);
+    let ev = kind === 'drum' ? ME.transcribeDrums(x, sr, P.calib).map(h => ({ t: h.t, type: h.type, vel: h.vel, fv: h.fv.map(v => Math.round(v * 1000) / 1000) })) : ME.transcribeNotes(x, sr);
     const off = align && ev.length ? ev[0].t : pre;
-    ev = ev.map(e => Object.assign(e, { t: Math.max(0, (e.t - off) * bps) }, e.dur ? { dur: e.dur * bps } : {})).filter(e => e.t < L - 0.06);
+    ev = ev.map(e => Object.assign(e, { t: (e.t - off) * bps }, e.dur ? { dur: e.dur * bps } : {}));
+    // If the whole take sits a bit early or late (the delay setting is off), line it up before snapping.
+    const shift = P.quant > 0 ? ME.gridOffset(ev.map(e => e.t), STEP) : 0;
+    if (Math.abs(shift) > 0.02) ev.forEach(e => { e.t -= shift; });
+    ev = ev.map(e => Object.assign(e, { t: Math.max(0, e.t) })).filter(e => e.t < L - 0.06);
     if (!ev.length) { say(tid, 'Heard nothing clear. Try again a little louder and closer to the mic.'); return; }
     pushHist(sid, tid);
     c.ev = over ? c.ev.concat(ev) : ev;
@@ -715,6 +719,20 @@ function draw(tr, key) {
 function round(g, x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); }
 function drawAll() { const k = curKey(); P.tracks.forEach(t => draw(t, k)); }
 
+// Learn from fixes: a hit you changed by hand becomes an example of your sound, a little after you stop tapping.
+let learnT = null;
+function learnFix(sid, tid) {
+  clearTimeout(learnT);
+  learnT = setTimeout(() => {
+    const c = sec(sid).clips[tid]; if (!c) return;
+    const fixed = c.ev.filter(e => e.fixed && e.fv);
+    if (!fixed.length) return;
+    if (!P.calib || P.calib.v !== 2) P.calib = { v: 2, samples: { kick: [], snare: [], hat: [] } };
+    for (const e of fixed) { const l = P.calib.samples[e.type]; l.push(e.fv); if (l.length > 40) l.shift(); delete e.fixed; }
+    save();
+    if (['kick', 'snare', 'hat'].every(k => P.calib.samples[k].length >= 2)) say(tid, 'Thanks! It learned from your fixes.');
+  }, 2500);
+}
 function laneTap(tr, ev) {
   const kind = kindOf(tr);
   if (P.sel !== tr.id) { P.sel = tr.id; save(); renderTracks(); return; } // first tap picks the track
@@ -726,7 +744,11 @@ function laneTap(tr, ev) {
   pushHist(s.id, tr.id);
   if (kind === 'drum') {
     const row = ROWS[Math.max(0, Math.min(2, Math.floor(y * 3)))], hit = d.find(e => e.type === row && beat >= e.t - 0.06 && beat <= e.t + STEP + 0.02);
-    if (hit) { const order = ['kick', 'snare', 'hat'], nx = order.indexOf(hit.type) + 1; if (nx >= 3) c.ev.splice(hit.i, 1); else c.ev[hit.i].type = order[nx]; }
+    if (hit) {
+      const order = ['kick', 'snare', 'hat'], nx = order.indexOf(hit.type) + 1, src = c.ev[hit.i];
+      if (nx >= 3) c.ev.splice(hit.i, 1); else { src.type = order[nx]; src.fixed = true; }
+      learnFix(s.id, tr.id);
+    }
     else c.ev.push({ t: Math.floor(beat / STEP) * STEP, type: row, vel: 0.85 });
   } else {
     const [lo, hi] = laneRange(d), m = Math.round(hi - y * (hi - lo + 1) + 0.5);
@@ -895,7 +917,7 @@ function renderTracks() {
       </div>
       <div class="meter" aria-hidden="true"><i></i></div>
       <p class="info" aria-live="polite"></p>
-      ${kind === 'drum' ? `<div class="teach" hidden><p></p></div><div class="row"><button class="teachb${P.calib ? '' : ''}">🎓 Teach my sounds</button><span class="sub">${P.calib ? 'It knows your sounds. Teach again any time.' : 'Say each sound 4 times, so it learns your voice.'}</span></div>` : ''}
+      ${kind === 'drum' ? `<div class="teach" hidden><p></p></div><div class="row"><button class="teachb${P.calib ? '' : ''}">🎓 Teach my sounds</button><span class="sub">${P.calib && P.calib.v === 2 && ['kick', 'snare', 'hat'].every(k => (P.calib.samples[k] || []).length >= 2) ? 'It knows your sounds. Teach again any time.' : 'Say each sound 4 times, so it learns your voice.'}</span></div>` : ''}
       ${kind === 'pitch' ? `<div class="row"><div class="seg" role="group" aria-label="Play as">${[['notes', 'Notes'], ['chords', 'Chords'], ['octaves', 'Big (octaves)']].map(([m, l]) => `<button data-m="${m}" aria-pressed="${tr.mode === m}">${l}</button>`).join('')}</div>
         <span class="sub">Octave</span><button data-o="-1" aria-label="Octave down">−</button><button data-o="1" aria-label="Octave up">+</button></div>` : ''}
       <details class="more"><summary>More: volume, effects, load a recording…</summary>

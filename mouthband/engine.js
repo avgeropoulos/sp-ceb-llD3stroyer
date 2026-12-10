@@ -160,9 +160,12 @@
   // how noisy it is, and how quickly it dies away.
   ME.drumFeatures = function (x, sr, t) {
     const N = 2048, start = Math.max(0, Math.round(t * sr)), m = magSpectrum(x, start, N);
+    // Only what is new: take away what was already sounding just before the hit (the "oom" of a
+    // "boom" still ringing under the next "ts", say), so close hits don't blur into each other.
+    const before = start >= N / 4 ? magSpectrum(x, Math.max(0, start - N / 2 - Math.round(0.004 * sr)), N / 2) : null;
     let tot = 0, cen = 0, low = 0, mid = 0, high = 0, lg = 0, n = 0;
     for (let i = 1; i < m.length; i++) {
-      const f = i * sr / N, p = m[i] * m[i];
+      const f = i * sr / N, b = before ? before[Math.min(before.length - 1, i >> 1)] * 2 : 0, p = Math.max(0, m[i] * m[i] - b * b * 1.2);
       if (f > 11000) break;
       tot += p; cen += f * p;
       if (f < 250) low += p; else if (f < 1800) mid += p; else if (f > 4500) high += p;
@@ -184,19 +187,29 @@
   // calib is either the old {kick:[mean], ...} or {v:2, samples:{kick:[[vec], ...], ...}} from "Teach my sounds".
   ME.classifyDrum = function (f, calib) {
     const v = ME.featVec(f);
-    if (calib && calib.v === 2 && calib.samples) {
+    if (calib && calib.v === 2 && calib.samples && ['kick', 'snare', 'hat'].every(k => (calib.samples[k] || []).length >= 2)) {
       const all = [];
-      for (const k of ['kick', 'snare', 'hat']) for (const s of calib.samples[k] || []) all.push([k, s]);
-      if (all.length >= 3) {
+      for (const k of ['kick', 'snare', 'hat']) for (const s of calib.samples[k] || []) if (s.length === v.length) all.push([k, s]);
+      if (all.length >= 6) {
         const D = v.length, mu = new Array(D).fill(0), sd = new Array(D).fill(0);
         for (const [, s] of all) for (let i = 0; i < D; i++) mu[i] += s[i] / all.length;
         for (const [, s] of all) for (let i = 0; i < D; i++) sd[i] += (s[i] - mu[i]) ** 2 / all.length;
         for (let i = 0; i < D; i++) sd[i] = Math.sqrt(sd[i]) + 0.15;
-        const near = all.map(([k, s]) => { let d = 0; for (let i = 0; i < D; i++) d += ((v[i] - s[i]) / sd[i]) ** 2; return [d, k]; })
-          .sort((a, b) => a[0] - b[0]).slice(0, Math.min(5, all.length));
-        const vote = {};
-        for (const [d, k] of near) vote[k] = (vote[k] || 0) + 1 / (0.05 + Math.sqrt(d));
-        return Object.keys(vote).sort((a, b) => vote[b] - vote[a])[0];
+        // Each sound's score is how close its two nearest examples are, so a sound with more
+        // examples (a snare taught as both "ka" and "psh") doesn't win just by numbers.
+        const W = [1, 1, 1, 1, 1, 1, 0.5]; // decay matters less: a hit right after can cut it short
+        const per = {};
+        for (const [k, s] of all) {
+          let d = 0; for (let i = 0; i < D; i++) d += W[i] * ((v[i] - s[i]) / sd[i]) ** 2;
+          (per[k] = per[k] || []).push(d);
+        }
+        let best = 'snare', bs = Infinity;
+        for (const [k, ds] of Object.entries(per)) {
+          ds.sort((a, b) => a - b);
+          const sc = ds.length > 1 ? (ds[0] + ds[1]) / 2 : ds[0];
+          if (sc < bs) { bs = sc; best = k; }
+        }
+        return best;
       }
     }
     if (calib && Array.isArray(calib.kick) && Array.isArray(calib.snare) && Array.isArray(calib.hat)) {
@@ -209,15 +222,15 @@
       return best;
     }
     // No teaching yet: rules that fit most people's "boom", "ka"/"psh" and "ts".
-    if (f.low > 0.3 || f.cent < 900 || (f.low + (f.mid || 0) > 0.75 && f.high < 0.08)) return 'kick';
-    if (f.cent > 5000 || f.high > 0.45) return 'hat';
+    if (f.low > 0.25 || f.cent < 650) return 'kick';
+    if (f.cent > 5800 || f.high > 0.66) return 'hat';
     return 'snare';
   };
 
   ME.transcribeDrums = function (x, sr, calib) {
     return ME.detectOnsets(x, sr).map(o => {
       const f = ME.drumFeatures(x, sr, o.t);
-      return { t: o.t, type: ME.classifyDrum(f, calib), vel: Math.min(1, 0.45 + 0.6 * o.peak), f };
+      return { t: o.t, type: ME.classifyDrum(f, calib), vel: Math.min(1, 0.45 + 0.6 * o.peak), f, fv: ME.featVec(f) };
     });
   };
 
@@ -349,6 +362,19 @@
   };
 
   ME.quantizeTime = (t, step, amt) => t + (Math.round(t / step) * step - t) * amt;
+
+  // How far a whole take sits off the grid (in the same units as `times`), when the hits agree on it:
+  // a delay setting that is a little off makes everything land late, and snapping would then pull
+  // hits onto the wrong step. Returns 0 when the hits don't agree (a loose or swung take).
+  ME.gridOffset = function (times, step) {
+    if (times.length < 4) return 0;
+    let c = 0, s = 0;
+    for (const t of times) { const a = 2 * Math.PI * t / step; c += Math.cos(a); s += Math.sin(a); }
+    const R = Math.hypot(c, s) / times.length;
+    if (R < 0.6) return 0;
+    const off = Math.atan2(s, c) / (2 * Math.PI) * step;
+    return Math.abs(off) < step * 0.45 ? off : 0;
+  };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = ME;
   else root.MouthEngine = ME;

@@ -47,3 +47,11 @@ console.log('notes ok:', notes.map(n => Math.round(n.midi)).join(' '));
   assert.strictEqual(n.length, 1); assert.strictEqual(Math.round(n[0].midi), 57);
   console.log('octave fix ok');
 }
+
+// A take that sits 50 ms late on the grid is lined back up; a loose one is left alone.
+{
+  const step = 0.25, on = [0, 1, 2, 3, 4, 6, 8, 9].map(k => k * step + 0.05 * 1.6);
+  assert(Math.abs(ME.gridOffset(on, step) - 0.08) < 0.01);
+  assert.strictEqual(ME.gridOffset([0, 0.13, 0.31, 0.52, 0.66, 0.9], step), 0);
+  console.log('grid offset ok');
+}

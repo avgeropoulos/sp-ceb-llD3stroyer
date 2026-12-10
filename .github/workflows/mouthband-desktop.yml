@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "22"
       - name: Test the listening engine
-        run: node mouthband/test/engine.test.js
+        run: node mouthband/test/engine.test.js && node mouthband/test/score.js
       - name: Test the desktop updater
         run: node desktop/test/updater.test.js
 
