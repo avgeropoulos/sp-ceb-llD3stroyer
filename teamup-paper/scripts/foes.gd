@@ -172,7 +172,7 @@ func hurt(n: int, game) -> void:
 		return
 	if kind in ["shadowkrag", "spookkrag"]:   # caught in the light: every hit counts double
 		n *= 2
-	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag"]:
+	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag"]:
 		if kind == "stiltkrag" and armoured() and game.tramp_air:   # a stomp from a trampoline bounce
 			timber(game)
 			return
@@ -180,7 +180,7 @@ func hurt(n: int, game) -> void:
 			flash_t = 0.12
 			safe_t = 0.3
 			game.sfx("bonk", -4)
-			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!", "clockkrag": "DODGED!", "rocketkrag": "TOO JUMPY!", "blazekrag": "TOO HOT!", "steamkrag": "TOO HEAVY!", "knightkrag": "TOO SHINY!"}[kind], Color("9fd0ff"), 56, 0.8)
+			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!", "clockkrag": "DODGED!", "rocketkrag": "TOO JUMPY!", "blazekrag": "TOO HOT!", "steamkrag": "TOO HEAVY!", "knightkrag": "TOO SHINY!", "pinballkrag": "TOO BOUNCY!"}[kind], Color("9fd0ff"), 56, 0.8)
 			return
 		n *= 2   # dizzy from a cannonball: every hit counts double
 	if kind == "titankrag":
@@ -1011,7 +1011,67 @@ var ball_from := Vector3.ZERO
 const EGG_RUN := 0.9
 
 func armoured() -> bool:
-	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag"] and solid_t <= 0
+	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag"] and solid_t <= 0
+
+
+## PINBALL KRAG is all rubber and springs: TOO BOUNCY to hurt. His table has 4 BUMPERS
+## (bumper.gd). He CHARGES at you: get a bumper between you and him. If he runs into one while
+## he's charging (or spinning) he's bounced right back: BOING! Dizzy for BUMP_STUN s (hits count
+## double), then he's up again.
+const BUMP_STUN := 4.5
+var boings := 0                # (for the test)
+
+func _make_bumpers(game) -> void:
+	for p: Vector3 in lamp_spots():
+		lamps.append({"pos": p, "on": 0.0, "bumper": game.bumpers_now().add(p)})
+
+
+## He ran into this bumper.
+func bumper_hit(game, c: Dictionary) -> void:
+	if dying >= 0 or state == "sleep" or solid_t > 0:
+		return
+	safe_t = 0
+	boings += 1
+	solid_t = BUMP_STUN + Workshop.dizzy_more(game)
+	var away: Vector3 = position - (c.pos as Vector3)
+	away.y = 0
+	away = away.normalized() if away.length() > 0.05 else -heading
+	position += away * 1.2
+	var ar: Rect2 = level.arena
+	position.x = clampf(position.x, ar.position.x + 1.6, ar.end.x - 0.6)
+	position.z = clampf(position.z, ar.position.y + 1.6, ar.end.y - 0.6)
+	state = "lit"
+	state_t = 0
+	harmless = true
+	alert.visible = false
+	vel = Vector3.ZERO
+	game.bumpers_now().flash(c)
+	game.fx.shake = 0.8
+	game.fx.burst(position + Vector3(0, height * 0.6, 0), Color("ff5aa8"), 26, 7, 5)
+	game.fx.text(position + Vector3(0, height + 1.0, 0), "BOING!", Color("ffd23a"), 80, 1.2)
+	game.sfx("jump2")
+	hurt(CANNON_HIT, game)
+	if dying < 0:
+		game.hud.say("BOING!", "He bounced off the bumper! Stomp PINBALL KRAG now!", 2.0)
+
+
+func _pinball_look(dt: float, game, _lead: Actor) -> void:
+	if lamps.is_empty():
+		_make_bumpers(game)
+	if solid_t > 0:
+		solid_t -= dt
+		if solid_t <= 0 and dying < 0:   # back on his feet
+			harmless = false
+			if state == "lit":
+				state = "walk"
+				state_t = 0
+			game.sfx("alert", -4)
+	elif dying < 0 and state in ["charge", "spin"]:
+		for l in lamps:
+			var c: Dictionary = l.bumper
+			if Vector2(position.x - c.pos.x, position.z - c.pos.z).length() < Bumpers.R + hw + 0.2:
+				bumper_hit(game, c)
+				break
 
 
 ## KNIGHT KRAG wears a suit of armour: TOO SHINY to hurt. His yard has 4 CATAPULTS (catapult.gd),
@@ -2431,6 +2491,8 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 		_steam_look(dt, game, lead)
 	if kind == "knightkrag":
 		_knight_look(dt, game, lead)
+	if kind == "pinballkrag":
+		_pinball_look(dt, game, lead)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)

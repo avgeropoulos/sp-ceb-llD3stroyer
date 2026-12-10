@@ -1441,6 +1441,19 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 * The painting castle builds a second (and third) GALLERY WALL when there are more worlds than wall spots
   (`HOME_CACHE_V` 12).
 
+## World 33: PINBALL PALACE (`pinball`) and PINBALL KRAG
+
+* A giant blue pinball table at night (`pinball`, after KNIGHTS' FAIR): **BUMPERS** on gold rings
+  (`Level._bumper_spot`, `bumper_spots`), giant **steel balls** (`_steel_ball`), neon **ramps** (`_pin_ramp`),
+  **flippers** (`_flipper`) and **star lights** (`_star_light`).
+* **BUMPERS** (`scripts/bumper.gd`, class `Bumpers`, `main.gd` `bumpers` / `bumpers_now()`): a bumper never moves.
+  Run or jump into one (`bounce_hero(c)`): BOING! You're bounced away at `BOUNCE` with a hop, never hurt; the first
+  `PAY_MAX` bounces off each one pay `PAY` coin. A bad guy that touches one takes `DMG` and is bounced away.
+* **PINBALL KRAG** (a red bumper for a hat: `"bumpercap"` in `toys.gd` / `gen_art.py`) is TOO BOUNCY to hurt. His
+  table has 4 bumpers (`_make_bumpers`); when he CHARGES (or spins) into one he's bounced back and dizzy for
+  `BUMP_STUN` s (`bumper_hit`), and hits count double meanwhile.
+* Test: `tests/pinball_check.gd`.
+
 ## World 32: KNIGHTS' FAIR (`knight`) and KNIGHT KRAG
 
 * A grassy fairground (`knight`, after TRAIN TOWN): striped **tents** (`Level._fair_tent`), **banners** on tall

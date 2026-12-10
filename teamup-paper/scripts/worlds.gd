@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -140,6 +140,10 @@ const INFO := {
 		"sky": ["3f8fe8", "cfe8ff", "a8d4f0"], "fog": "d8ecff", "sun": "fff8e0", "ambient": "eef0f4",
 		"map": Vector3(242, 0, 104), "top": "grass_top", "side": "stone_brick", "boss_hp": 155,
 		"hello": "Hear ye! Striped tents, banners and CATAPULTS. Touch a catapult: TWANG! Its rock lands on the red X. Get KNIGHT KRAG onto the X!"},
+	"pinball": {"name": "33-1  PINBALL PALACE", "short": "PINBALL PALACE", "song": "theme", "after": "knight",
+		"sky": ["08102e", "1c3a8a", "5ad0ff"], "fog": "1c2a70", "sun": "e0f0ff", "ambient": "c8d8ff",
+		"map": Vector3(258, 0, 112), "top": "wool_blue", "side": "wool_black", "boss_hp": 160,
+		"hello": "You're inside a giant pinball table! Run into a BUMPER: BOING! PINBALL KRAG is TOO BOUNCY... until he charges into one!"},
 }
 
 ## The home island on the sky map.
