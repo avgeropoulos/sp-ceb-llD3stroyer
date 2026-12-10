@@ -33,7 +33,12 @@ const DEG = Math.PI / 180;
  * Pushes a standing capsule (radius r, feet at y) out of every box collider that reaches its
  * body (STORY.md sets: walls, tables, the hearth), along the shallower side. Shared with the player.
  */
-export function pushOutOfBoxes(p, r, y, list) {
+/**
+ * Pushes a capsule (radius r, feet at y) out of every box collider it overlaps. With `slide` > 0 (an
+ * AI walker), it also slides that far along the face it hit, toward the nearer corner, so a foe
+ * walking into a hearth or a table goes round it instead of pressing on it.
+ */
+export function pushOutOfBoxes(p, r, y, list, slide = 0) {
   for (let i = 0; i < list.length; i++) {
     const c = list[i];
     if (c.type !== 'box' || c.walk === false) continue;
@@ -44,6 +49,10 @@ export function pushOutOfBoxes(p, r, y, list) {
     const dl = p.x - x0, dr = x1 - p.x, dn = p.z - z0, df = z1 - p.z;
     const m = Math.min(dl, dr, dn, df);
     if (m === dl) p.x = x0; else if (m === dr) p.x = x1; else if (m === dn) p.z = z0; else p.z = z1;
+    if (slide > 0) {
+      if (m === dn || m === df) p.x += p.x < (x0 + x1) / 2 ? -slide : slide;
+      else p.z += p.z < (z0 + z1) / 2 ? -slide : slide;
+    }
   }
 }
 const PI = Math.PI;
@@ -1813,7 +1822,11 @@ export function createAI(ctx) {
     if (p.x > F.xMax) p.x = F.xMax;
     if (p.z < F.zMin) p.z = F.zMin;
     if (p.z > F.zMax) p.z = F.zMax;
-    if (boxes) pushOutOfBoxes(p, a.radius || RADIUS, a.groundY, boxes);
+    if (boxes) {
+      // Slide by what the walker meant to cover this frame (its intended speed, not its blocked one).
+      const want = Math.sqrt(a.vx * a.vx + a.vz * a.vz) * (F.gdt || 1 / 60);
+      pushOutOfBoxes(p, a.radius || RADIUS, a.groundY, boxes, want > 0.003 ? Math.min(0.06, want) : 0);
+    }
   }
 
   function turn(a, gdt) {

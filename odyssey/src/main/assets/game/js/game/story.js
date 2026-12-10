@@ -594,7 +594,8 @@ export function createStory(ctx) {
       ev.emit('storyItem', { name: 'Moly', desc: 'Black at the root, white in flower. Her drugs cannot touch you.' });
       vanish(hermes);
       objective('Go to Circe\'s house', { marker: circeAt });
-      const circe = npc('circe', circeAt[0], circeAt[2] - 1.5, { team: 'persian', hp: 300, facing: 0, name: 'Circe' });
+      // A goddess: no blade can kill her. She yields after three blows (10.321-324).
+      const circe = npc('circe', circeAt[0], circeAt[2] - 1.5, { team: 'persian', hp: 100000, facing: 0, name: 'Circe' });
       yield reach(circeAt, 6);
       facePlayer(circe);
       yield say('circeCup');
@@ -608,7 +609,7 @@ export function createStory(ctx) {
       on('hit', (e) => {
         if (e && e.target === circe && e.byPlayer) {
           blows++;
-          circe.hp = Math.max(circe.hp, 200);
+          circe.hp = circe.maxHp;
         }
       });
       task(function* spells() {
