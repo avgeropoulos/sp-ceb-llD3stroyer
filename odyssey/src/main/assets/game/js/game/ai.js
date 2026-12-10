@@ -643,7 +643,7 @@ export function createAI(ctx) {
     const isBash = kind === 'bash';
 
     // §7 Bash: an actor bashed within the last 2.5 s only takes damage and a flinch, unless
-    // the bash completes Shield Wall. (combat may already have stamped lastBashedAt = now.)
+    // the bash completes Shield of Ajax. (combat may already have stamped lastBashedAt = now.)
     if (isBash) {
       const since = now - a.lastBashedAt;
       const wall = hit.combo === 'wall' || hit.wall === true;

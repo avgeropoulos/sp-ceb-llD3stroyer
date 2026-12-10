@@ -80,9 +80,11 @@ const CHAIN_IDLE = 4.0; // s of game time without a player hit before the chain 
 const LOCK_SIDES_EVERY = 0.1; // s (pdt): lockSides is recomputed at most this often
 const THREAT_MEMORY = 4; // foes remembered as having lost the lock to a threat switch (≥ threatReturn / threatGap)
 
-const SPEED_FWD = 2.3;
-const SPEED_BACK = 1.5;
-const SPEED_STRAFE = 1.9;
+const SPEED_FWD = 3.8; // m/s at a part push: a quick jog
+const SPEED_SPRINT = 7.0; // m/s with the stick (or W) pushed fully forward: a sprint
+const SPRINT_FROM = 0.7; // the stick past this ramps from the jog to the sprint
+const SPEED_BACK = 2.2;
+const SPEED_STRAFE = 3.0;
 
 const ATTACK_TIMING = { slash: TIMING.slash, thrust: TIMING.thrust, spearThrust: TIMING.spearThrust, bash: TIMING.bash };
 const DIPPING_KINDS = { slash: true, thrust: true, spearThrust: true };
@@ -1486,7 +1488,9 @@ export function createPlayer(ctx) {
     if (rageLeft > 0) mul *= perks.moveMul;
     const sy = Math.sin(player.yaw);
     const cy = Math.cos(player.yaw);
-    const fwd = mz * (mz > 0 ? SPEED_FWD : SPEED_BACK) * mul;
+    let fwdSpeed = mz > 0 ? SPEED_FWD : SPEED_BACK;
+    if (mz > SPRINT_FROM && mul >= 1) fwdSpeed += ((mz - SPRINT_FROM) / (1 - SPRINT_FROM)) * (SPEED_SPRINT - SPEED_FWD) / mz;
+    const fwd = mz * fwdSpeed * mul;
     const str = mx * SPEED_STRAFE * mul;
     // forward = (-sin, -cos), right = (cos, -sin)
     const tvx = -sy * fwd + cy * str;
@@ -1508,7 +1512,7 @@ export function createPlayer(ctx) {
     }
 
     // Motion mode: drift back to the line slot after a pause in the fighting.
-    if (motionMode() && player.alive && !player.moveLocked && mx === 0 && mz === 0 && player.state === 'idle' && ptime - lastAttackAt > DRIFT_DELAY) {
+    if (!ctx.story && motionMode() && player.alive && !player.moveLocked && mx === 0 && mz === 0 && player.state === 'idle' && ptime - lastAttackAt > DRIFT_DELAY) {
       const d = Math.hypot(player.pos.x, player.pos.z);
       if (d > 1e-4) {
         const s = Math.min(d, DRIFT_SPEED * dt) / d;

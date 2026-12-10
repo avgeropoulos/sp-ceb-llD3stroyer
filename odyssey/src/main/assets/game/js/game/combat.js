@@ -56,7 +56,7 @@ const MAX_BLEEDS = 24;
 const SPEAR_EMBED = 0.32;
 const ARROW_EMBED = 0.12;
 const PLAYER_ARROW_LIMIT = 3;
-const EXECUTE_HP = 0.35; // Hoplite's Answer finishes a staggered foe at ≤ 35% hp…
+const EXECUTE_HP = 0.35; // Death of Hector finishes a staggered foe at ≤ 35% hp…
 const EXECUTE_MUL = 2.0; // …and otherwise strikes for double damage
 const HEAVY_BASH_STAGGER = 0.5; // a heavy enemy (the captain) shrugs off a bash this fast
 

@@ -157,10 +157,10 @@ export const STEPS = [
     voice: 'Take up the spear.',
     demo: () => [idle(0.9), { kind: 'thrust' }, idle(0.45), { kind: 'thrust' }, idle(0.6), { kind: 'throw' }, idle(0.4)],
     demoHilt: () => [idle(0.9), { kind: 'thrust' }, idle(0.45), { kind: 'thrust' }, idle(0.6), { kind: 'throw' }, idle(0.4)] },
-  { id: 'twin', title: 'Twin Fangs', n: 1,
+  { id: 'twin', title: 'The Dioscuri', n: 1,
     motion: 'Slash right, then left, fast, into the dummy.', touch: 'Swipe right, then left, fast.', buttons: 'Tap →, then ←, fast.',
     hilt: 'Cut right, then left, fast, into the dummy.',
-    voice: 'Right and left, quick as a viper. Twin Fangs.',
+    voice: 'Right and left, quick as a viper. The Dioscuri.',
     demo: () => [idle(0.3), swing(0, { arc: 1.0, speed: 9 }), swing(PI, { arc: 1.0, speed: 9 }), idle(0.4)],
     demoHilt: () => [idle(0.3), swing(0, { arc: 1.0, speed: 9 }), swing(PI, { arc: 1.0, speed: 9 }), idle(0.4)] },
 ];

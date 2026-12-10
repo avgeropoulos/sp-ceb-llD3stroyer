@@ -407,9 +407,9 @@ try {
     await t.ev(() => window.__ui.emit('spearImpact', { projectile: {}, target: null, point: { x: 2.4, y: 0, z: -17.2 }, normal: { x: 0, y: 1, z: 0 }, water: false }));
     check('spear: switch, 2 thrusts, throw within 2 m of the far target', wide && (await t.has('#training', 'is-done')));
     await t.step(90);
-    await t.ev(() => window.__ui.emit('combo', { id: 'twin', name: 'Twin Fangs', bonus: 150 }));
+    await t.ev(() => window.__ui.emit('combo', { id: 'twin', name: 'The Dioscuri', bonus: 150 }));
     await t.step(90);
-    check('Twin Fangs → the Agoge is done (end card)', await t.has('#training', 'is-finished'));
+    check('The Dioscuri → the Agoge is done (end card)', await t.has('#training', 'is-finished'));
     await t.click('#training [data-act="battle"]');
     log = await t.log();
     check('end card → To the Hot Gates = battle day 1', JSON.stringify(log.modes.at(-1)) === JSON.stringify(['battle', { day: 1 }]) && !(await t.has('#training', 'is-on')));

@@ -489,7 +489,7 @@ export function createMenus(ctx) {
                 <li><b>The might of Athena</b>: fighting fills the ring around <b>RAGE</b>. When it glows, tap it: for 8 seconds you strike twice as hard, every cut catches each foe before you and staggers him, blows hurt you half as much, and each kill heals you. It grows on the voyage: longer in the Wanderings (kills feed it), faster to fill on Ithaca, and against the kinsmen arrows cannot touch you and your war cry hurls back every foe around you.</li>
                 <li><b>Gifts of the gods</b>: at every respite, pick one of three gifts for your rage (tap it, or press 1, 2 or 3). You keep it for the battle.</li>
                 <li><b>Throw</b>: with a spear in hand, hold Throw to wind up, then release. It flies at the foe you face.</li>
-                <li><b>Combos</b>: tap → then ← for Twin Fangs, ↑ then ↓ for Odysseus’ Cleave, the two lower corners for the Cross of Ares.</li>
+                <li><b>Combos</b>: tap → then ← for The Dioscuri, ↑ then ↓ for Sacker of Cities, the two lower corners for the Claws of Scylla.</li>
               </ul>
             </div>
           </div>

@@ -50,7 +50,7 @@ await check('slowMo holds its scale for its real duration (60 Hz and 30 Hz)', 's
       const f = window.__fx;
       f.fx.reset();
       const t0 = f.ctx.time.now;
-      f.emit('combo', { id: 'storm', name: 'Storm of Bronze', mult: 2.4, slowMo: [0.5, 0.4], bonus: 240 });
+      f.emit('combo', { id: 'storm', name: 'Storm of Zeus', mult: 2.4, slowMo: [0.5, 0.4], bonus: 240 });
       const s0 = f.state();
       const run = f.run(Math.round(0.6 / dt), dt).map((s) => ({ t: s.now - t0, scale: s.scale, rt: s.playerRealtime, gdt: s.gdt }));
       return { s0, run };

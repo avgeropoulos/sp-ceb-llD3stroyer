@@ -1576,18 +1576,18 @@ The view is not rotated. player calls `combat.throwSpear({ origin, velocity, pow
 
 ```js
 export const COMBOS = [   // rows; 'either order' combos are two rows with the same id
-  { id:'twin',   name:'Twin Fangs',          seq:[Rish, Lish],             mult:1.5, flow:true },
-  { id:'twin',   name:'Twin Fangs',          seq:[Lish, Rish],             mult:1.5, flow:true },
+  { id:'twin',   name:'The Dioscuri',          seq:[Rish, Lish],             mult:1.5, flow:true },
+  { id:'twin',   name:'The Dioscuri',          seq:[Lish, Rish],             mult:1.5, flow:true },
   { id:'fury',   name:'Fury of Lakedaimon',  seq:[Rish, Lish, Rish],       mult:1.8, flow:true, effect:'sweep', arc:1.75 },
   { id:'fury',   name:'Fury of Lakedaimon',  seq:[Lish, Rish, Lish],       mult:1.8, flow:true, effect:'sweep', arc:1.75 },
-  { id:'storm',  name:'Storm of Bronze',     seq:[Rish, Lish, Rish, Lish], mult:2.4, flow:true, effect:'sweep', arc:1.75, slowMo:[0.5, 0.4] },
-  { id:'storm',  name:'Storm of Bronze',     seq:[Lish, Rish, Lish, Rish], mult:2.4, flow:true, effect:'sweep', arc:1.75, slowMo:[0.5, 0.4] },
+  { id:'storm',  name:'Storm of Zeus',     seq:[Rish, Lish, Rish, Lish], mult:2.4, flow:true, effect:'sweep', arc:1.75, slowMo:[0.5, 0.4] },
+  { id:'storm',  name:'Storm of Zeus',     seq:[Lish, Rish, Lish, Rish], mult:2.4, flow:true, effect:'sweep', arc:1.75, slowMo:[0.5, 0.4] },
   { id:'cleave', name:"Leonidas' Cleave",    seq:[Uish, Dish],             mult:2.2, slow:true, breakGuard:true, slowMo:[0.35, 0.5] },
-  { id:'xcut',   name:'Cross of Ares',       seq:[{DR}, {DL}],             mult:1.7, bleed:{ dps:6, dur:3 } },
-  { id:'xcut',   name:'Cross of Ares',       seq:[{DL}, {DR}],             mult:1.7, bleed:{ dps:6, dur:3 } },
-  { id:'answer', name:"The Hoplite's Answer", seq:[{B}, {T}],              mult:1.3, effect:'execute' },
-  { id:'drive',  name:'Phalanx Drive',       seq:[{T}, {T}, {T}],          mult:1.6, knockback:2.5 },
-  { id:'wall',   name:'Shield Wall',         seq:[{B}, {B}],               mult:1.0, effect:'stagger_all', radius:2.5 },
+  { id:'xcut',   name:'Claws of Scylla',       seq:[{DR}, {DL}],             mult:1.7, bleed:{ dps:6, dur:3 } },
+  { id:'xcut',   name:'Claws of Scylla',       seq:[{DL}, {DR}],             mult:1.7, bleed:{ dps:6, dur:3 } },
+  { id:'answer', name:"The Death of Hector", seq:[{B}, {T}],              mult:1.3, effect:'execute' },
+  { id:'drive',  name:'Charge of the Myrmidons',       seq:[{T}, {T}, {T}],          mult:1.6, knockback:2.5 },
+  { id:'wall',   name:'Shield of Ajax',         seq:[{B}, {B}],               mult:1.0, effect:'stagger_all', radius:2.5 },
 ]   // each row also has desc and bonus = round(100·mult)
 export const COMBO_WINDOWS = {   // frozen; seconds between consecutive attack starts
   touch:  { chain: 1.25, flow: 0.6, step: 1.25 },
@@ -1620,7 +1620,7 @@ export class ComboTracker {
   Cleave as the Agoge teaches it chops about 2.5 s after its uppercut, so the chain window is
   2.6 s, which only the Cleave can use: two other swings 2.5 s apart are no combo.
 * With no setWindows the tracker has window 1.25 s and no flow or step limit.
-* `execute` (the Hoplite's Answer) finishes a staggered target at ≤ 35% HP; otherwise it deals
+* `execute` (the Death of Hector) finishes a staggered target at ≤ 35% HP; otherwise it deals
   ×2 damage.
 
 **Who does what.**
@@ -2702,7 +2702,7 @@ intro lines, Leonidas' battle lines, and Dienekes' too on Day 3, the first volle
     9. Survive a volley with the shield up.
     10. Switch to the spear and thrust ×2, then throw ×1 so it lands within 2 m of the far
         target.
-    11. Twin Fangs ×1.
+    11. The Dioscuri ×1.
   * **Mirrored setup** (motion slashes only, steps 2–4): each slash is compared with what the
     instruction asks at that moment. Step 2 asks right until two rights have counted, then left;
     step 3 asks D; step 4 asks U. Only R/L-ish slashes (step 2) or U/D-ish ones (steps 3–4) tell.

@@ -469,7 +469,7 @@ try {
     return { moves: A.moves(), labels: [...labels], impacts: R.evs('spearImpact').map((e) => e.target).join(','), done: A.has('is-done') || A.title() !== 'The dory', next: A.waitNext(A.idx()), title: A.title() };
   });
   check('XII: the cock-back reads "Armed"', r.labels.some((l) => /^Armed/.test(l)), r.labels.join(' | '));
-  check('XII: the throw hits the far target → XIII Twin Fangs', /windup,throw/.test(r.moves) && r.done && r.title === 'Twin Fangs', JSON.stringify(r));
+  check('XII: the throw hits the far target → XIII The Dioscuri', /windup,throw/.test(r.moves) && r.done && r.title === 'The Dioscuri', JSON.stringify(r));
 
   // ------------------------------------------------------------ XIII twin
   r = await ev((R, g, ctx, a, A) => {
@@ -491,7 +491,7 @@ try {
       done: ctx.settings.hiltAgogeDone, saved: JSON.parse(localStorage.getItem('odyssey.settings') || '{}').hiltAgogeDone,
     };
   });
-  check('XIII: right, left → Twin Fangs → the end card', r.finished, JSON.stringify(r));
+  check('XIII: right, left → The Dioscuri → the end card', r.finished, JSON.stringify(r));
   check('finishing the hilt Agoge sets hiltAgogeDone (saved)', r.done === true && r.saved === true, JSON.stringify(r));
   await shot('15-end');
 

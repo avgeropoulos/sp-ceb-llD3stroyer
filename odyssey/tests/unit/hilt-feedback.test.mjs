@@ -482,7 +482,7 @@ test('no hilt slow-mo for a spear kill, a bleed kill, an AI kill, during a volle
 
 test('hilt slow-mo merges with a combo slow-mo and never starts under the spear cam', () => {
   const r = rig({ grip: 'hilt' });
-  r.ev.emit('combo', { id: 'storm', name: 'Storm of Bronze', mult: 2.4, slowMo: [0.5, 0.4], bonus: 240 });
+  r.ev.emit('combo', { id: 'storm', name: 'Storm of Zeus', mult: 2.4, slowMo: [0.5, 0.4], bonus: 240 });
   assert.equal(r.t.scale, 0.5);
   r.swing(0.9);
   r.kill(r.foe(0, 2));

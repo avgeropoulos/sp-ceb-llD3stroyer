@@ -179,7 +179,7 @@ try {
     await run('windupPlayer', 'enemyWindup', { actor: levy, timeToStrike: 0.9, targetIsPlayer: true });
     await run('windupCaptain', 'enemyWindup', { actor: captain, timeToStrike: 1.1, targetIsPlayer: true });
     await run('windupAlly', 'enemyWindup', { actor: levy, timeToStrike: 0.9, targetIsPlayer: false });
-    await run('combo', 'combo', { id: 'storm', name: 'Storm of Bronze', bonus: 240 });
+    await run('combo', 'combo', { id: 'storm', name: 'Storm of Zeus', bonus: 240 });
     await run('waveStart', 'waveStart', { day: 1, phase: 0, wave: 1, title: 'Wave 1' });
     await run('weaponSwitch', 'weaponSwitch', { weapon: 'spear' });
     await run('voiceLeonidas', 'voice', { text: 'Come and take them.', speaker: 'Leonidas', greek: 'ΜΟΛΩΝ ΛΑΒΕ' });

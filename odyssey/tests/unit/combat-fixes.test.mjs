@@ -1,5 +1,5 @@
 // Regression tests for the combat fixer's review fixes (game/combat.js, game/player.js,
-// game/combos.js): the Hoplite's Answer only finishes weakened foes, heavy enemies shrug off a
+// game/combos.js): the Death of Hector only finishes weakened foes, heavy enemies shrug off a
 // bash, volleys are blocked only when facing them, the chain caps at 3 and lapses, Twin/Fury/Storm
 // need flowing swings (with a wider motion window), dropSpears/refillSpears(total), and the
 // noThrowLock flag. Runs the real player + combat on the headless gameplay harness.
@@ -45,9 +45,9 @@ function answer(power = 0.5) {
   return h.events('combo').map((e) => e.payload.id);
 }
 
-// ---- 1. Hoplite's Answer and heavy bash stagger ------------------------------------------------
+// ---- 1. Death of Hector and heavy bash stagger ------------------------------------------------
 
-test("combat: the Hoplite's Answer only finishes a weakened (≤ 35% hp) foe; otherwise ×2", () => {
+test("combat: the Death of Hector only finishes a weakened (≤ 35% hp) foe; otherwise ×2", () => {
   h.reset();
   const full = spawnAt('levy', 0, 1.3, { hp: 400 });
   assert.deepEqual(answer(), ['answer']);
@@ -100,7 +100,7 @@ test('combat: a heavy foe (the captain) takes a 0.5 s bash stagger and is never 
   assert.equal(lv.hitsTaken[0].stagger, 1.1);
   assert.equal(lv.hitsTaken[0].knockdown, true);
 
-  // stats.bashStagger overrides; a heavy flag on the actor works too; Shield Wall is capped as well.
+  // stats.bashStagger overrides; a heavy flag on the actor works too; Shield of Ajax is capped as well.
   h.reset();
   const odd = spawnAt('levy', 0, 1.3);
   odd.stats = { bashStagger: 0.7 };
@@ -318,7 +318,7 @@ function slashes(dirs, gap) {
   return h.events('combo').map((e) => e.payload.id);
 }
 
-test('player: touch Twin Fangs needs ≤ 0.6 s between swings; the bonus follows', () => {
+test('player: touch The Dioscuri needs ≤ 0.6 s between swings; the bonus follows', () => {
   h.reset();
   spawnAt('levy', 0, 1.6);
   assert.deepEqual(slashes([0, PI, 0], 0.5), ['twin', 'fury']);

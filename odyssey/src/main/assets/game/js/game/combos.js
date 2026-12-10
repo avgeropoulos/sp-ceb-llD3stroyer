@@ -24,18 +24,18 @@ function row(r) {
  * `chain` window; every other row within `step`.
  */
 export const COMBOS = [
-  row({ id: 'twin', name: 'Twin Fangs', seq: [Rish, Lish], mult: 1.5, flow: true, desc: 'Slash right, then left.' }),
-  row({ id: 'twin', name: 'Twin Fangs', seq: [Lish, Rish], mult: 1.5, flow: true, desc: 'Slash left, then right.' }),
-  row({ id: 'fury', name: 'Fury of Ithaca', seq: [Rish, Lish, Rish], mult: 1.8, flow: true, effect: 'sweep', arc: 1.75, desc: 'Three alternating slashes: the last sweeps every foe before you.' }),
-  row({ id: 'fury', name: 'Fury of Ithaca', seq: [Lish, Rish, Lish], mult: 1.8, flow: true, effect: 'sweep', arc: 1.75, desc: 'Three alternating slashes: the last sweeps every foe before you.' }),
-  row({ id: 'storm', name: 'Storm of Bronze', seq: [Rish, Lish, Rish, Lish], mult: 2.4, flow: true, effect: 'sweep', arc: 1.75, slowMo: [0.5, 0.4], desc: 'Four alternating slashes in a storm of bronze.' }),
-  row({ id: 'storm', name: 'Storm of Bronze', seq: [Lish, Rish, Lish, Rish], mult: 2.4, flow: true, effect: 'sweep', arc: 1.75, slowMo: [0.5, 0.4], desc: 'Four alternating slashes in a storm of bronze.' }),
-  row({ id: 'cleave', name: "Odysseus' Cleave", seq: [Uish, Dish], mult: 2.2, slow: true, breakGuard: true, slowMo: [0.35, 0.5], desc: 'An uppercut, then an overhead chop that splits any guard.' }),
-  row({ id: 'xcut', name: 'Cross of Ares', seq: [DR, DL], mult: 1.7, bleed: { dps: 6, dur: 3 }, desc: 'Two crossing diagonal downward cuts. The wound bleeds.' }),
-  row({ id: 'xcut', name: 'Cross of Ares', seq: [DL, DR], mult: 1.7, bleed: { dps: 6, dur: 3 }, desc: 'Two crossing diagonal downward cuts. The wound bleeds.' }),
-  row({ id: 'answer', name: "The Hoplite's Answer", seq: [B, T], mult: 1.3, effect: 'execute', desc: 'Bash, then thrust: a staggered foe is finished.' }),
-  row({ id: 'drive', name: 'Phalanx Drive', seq: [T, T, T], mult: 1.6, knockback: 2.5, desc: 'Three thrusts drive the foe back.' }),
-  row({ id: 'wall', name: 'Shield Wall', seq: [B, B], mult: 1.0, effect: 'stagger_all', radius: 2.5, desc: 'Two bashes: everyone around you staggers.' }),
+  row({ id: 'twin', name: 'The Dioscuri', seq: [Rish, Lish], mult: 1.5, flow: true, desc: 'Slash right, then left.' }),
+  row({ id: 'twin', name: 'The Dioscuri', seq: [Lish, Rish], mult: 1.5, flow: true, desc: 'Slash left, then right.' }),
+  row({ id: 'fury', name: 'Rage of Ajax', seq: [Rish, Lish, Rish], mult: 1.8, flow: true, effect: 'sweep', arc: 1.75, desc: 'Three alternating slashes: the last sweeps every foe before you.' }),
+  row({ id: 'fury', name: 'Rage of Ajax', seq: [Lish, Rish, Lish], mult: 1.8, flow: true, effect: 'sweep', arc: 1.75, desc: 'Three alternating slashes: the last sweeps every foe before you.' }),
+  row({ id: 'storm', name: 'Storm of Zeus', seq: [Rish, Lish, Rish, Lish], mult: 2.4, flow: true, effect: 'sweep', arc: 1.75, slowMo: [0.5, 0.4], desc: 'Four alternating slashes in a storm of bronze.' }),
+  row({ id: 'storm', name: 'Storm of Zeus', seq: [Lish, Rish, Lish, Rish], mult: 2.4, flow: true, effect: 'sweep', arc: 1.75, slowMo: [0.5, 0.4], desc: 'Four alternating slashes in a storm of bronze.' }),
+  row({ id: 'cleave', name: "Sacker of Cities", seq: [Uish, Dish], mult: 2.2, slow: true, breakGuard: true, slowMo: [0.35, 0.5], desc: 'An uppercut, then an overhead chop that splits any guard.' }),
+  row({ id: 'xcut', name: 'Claws of Scylla', seq: [DR, DL], mult: 1.7, bleed: { dps: 6, dur: 3 }, desc: 'Two crossing diagonal downward cuts. The wound bleeds.' }),
+  row({ id: 'xcut', name: 'Claws of Scylla', seq: [DL, DR], mult: 1.7, bleed: { dps: 6, dur: 3 }, desc: 'Two crossing diagonal downward cuts. The wound bleeds.' }),
+  row({ id: 'answer', name: "The Death of Hector", seq: [B, T], mult: 1.3, effect: 'execute', desc: 'Bash, then thrust: a staggered foe is finished.' }),
+  row({ id: 'drive', name: 'Charge of the Myrmidons', seq: [T, T, T], mult: 1.6, knockback: 2.5, desc: 'Three thrusts drive the foe back.' }),
+  row({ id: 'wall', name: 'Shield of Ajax', seq: [B, B], mult: 1.0, effect: 'stagger_all', radius: 2.5, desc: 'Two bashes: everyone around you staggers.' }),
 ];
 
 /**

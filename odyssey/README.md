@@ -77,7 +77,7 @@ little forward, so you can see the screen.
 | **Shield bash** | Thumb on the glass, then punch forward. |
 | **Change foe** | The view locks onto a foe and turns to face him by itself. Swipe your thumb across the glass, left or right, to turn to the next foe that way. Swipes made while the phone is still swinging don't count. |
 | **Throw the spear** | Tap the weapon button (top right) to take the spear. Cock the phone back behind your shoulder like a javelin (a buzz tells you it's armed), then snap it forward, fist closed. The spear flies at the foe you're locked onto, and the camera follows it in slow motion until the phone is back at your guard. |
-| **Combos** | As in the window grip: right-left (Twin Fangs), right-left-right, up then down (Odysseus' Cleave), bash then stab, and more. |
+| **Combos** | As in the window grip: right-left (The Dioscuri), right-left-right, up then down (Sacker of Cities), bash then stab, and more. |
 
 You can't see the screen while you swing, so the phone tells you with vibrations: one knock for a
 hit, a rattle when his shield took it, a knock and a long buzz for a kill, one long buzz when you're
@@ -107,7 +107,7 @@ blade points where you look.
 | **Shield bash** | With the shield up, push the phone forward. |
 | **Throw the spear** | With the spear in hand, raise the phone beside your head, then throw overhand. The camera follows the spear in slow motion: look back at the phone to watch it fly. |
 | **Look around** | Turn your body. Swings don't move the view. |
-| **Combos** | Chain strikes without returning to guard: right-left (Twin Fangs), right-left-right (Fury of Ithaca), up then down (Odysseus' Cleave), bash then stab (the Hoplite's Answer), and more. |
+| **Combos** | Chain strikes without returning to guard: right-left (The Dioscuri), right-left-right (Rage of Ajax), up then down (Sacker of Cities), bash then stab (the Death of Hector), and more. |
 
 The corner buttons are **pause** (top left), **sword/spear** with your spear count (top right)
 and **recenter** (top middle).
@@ -144,8 +144,8 @@ a foe and turns with him, and your strikes and spears go at him.
 * **Change foe:** tap a foe on screen to face him, swipe sideways on the open ground, or tap
   **‹ FOE** / **FOE ›** above the sword pad.
 * With a spear in hand, hold **THROW** to wind up and release it: the spear flies at the foe you face.
-* Combos: → then ← (Twin Fangs), ↑ then ↓ (Odysseus' Cleave), the two lower corners (the Cross of
-  Ares), STAB three times (Phalanx Drive), BASH then STAB (the Hoplite's Answer).
+* Combos: → then ← (The Dioscuri), ↑ then ↓ (Sacker of Cities), the two lower corners (the Cross of
+  Ares), STAB three times (Charge of the Myrmidons), BASH then STAB (the Death of Hector).
 
 ### Keyboard and mouse (in a desktop browser)
 

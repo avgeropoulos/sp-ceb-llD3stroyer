@@ -153,7 +153,7 @@ try {
   await tap('.ctl-cut-left');
   await step(40);
   const combos = await evs('combo');
-  check('→ then ← makes Twin Fangs', combos.some((c) => c.id === 'twin'), JSON.stringify(combos));
+  check('→ then ← makes The Dioscuri', combos.some((c) => c.id === 'twin'), JSON.stringify(combos));
 
   // ---- shield and bash ----
   await untilIdle();
