@@ -169,7 +169,7 @@ func _give() -> void:
 			got = "ALL YOUR HEARTS BACK!"
 	game.fx.text(pos + Vector3(0, 4.0, 0), got, Color(s.c), 60, 1.8)
 	game.fx.burst(pos + Vector3(0, 2.2, 0.3), Color(s.c), 30 if s.has("diamond") else 16, 6, 6)
-	game.sfx("star" if s.has("diamond") else "coin", -2)
+	game.sfx("item" if s.has("diamond") else "coin", -2)
 	game.save_game(false)
 
 

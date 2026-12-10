@@ -1740,6 +1740,14 @@ func _partner_tap(p: Vector2) -> void:
 			return
 
 
+## Like txt(), but the letters shrink until the words fit in `width` (never cut off).
+func txt_fit(s: String, pos: Vector2, fs: int, color: Color, width: float, outline := 8) -> void:
+	var sz := fs
+	while sz > 9 and font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > width - 6.0:
+		sz -= 1
+	txt(s, pos, sz, color, HORIZONTAL_ALIGNMENT_CENTER, width, mini(outline, maxi(0, sz / 3)) if outline > 0 else 0)
+
+
 func _draw_partner() -> void:
 	var s := size
 	draw_rect(Rect2(Vector2.ZERO, s), Color(0.05, 0.08, 0.15, 0.5))
@@ -1757,12 +1765,12 @@ func _draw_partner() -> void:
 		var r := partner_rect(i)
 		var sel: bool = game.partner_sel == i
 		paper_card(r, info.color, 34, sel)
-		txt(info.type, Vector2(r.position.x, r.position.y + 26), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 6)
+		txt_fit(info.type, Vector2(r.position.x, r.position.y + 26), 20, Color.WHITE, r.size.x, 6)
 		var bob := sin(title_t * 4 + i) * 4 if sel else 0.0
 		var fh := r.size.y - 34 - 74
 		fit(img(Mons.face(l, st)), Rect2(r.position.x + 8, r.position.y + 38 + bob, r.size.x - 16, fh))
 		var y := r.position.y + 38 + fh + 24
-		txt(Mons.name_of(l, st), Vector2(r.position.x, y), 22, Color(0.13, 0.09, 0.18), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 0)
+		txt_fit(Mons.name_of(l, st), Vector2(r.position.x, y), 22, Color(0.13, 0.09, 0.18), r.size.x, 0)
 		y += 24
 		txt("Lv %d" % lv, Vector2(r.position.x, y), 20, Color("3f7fd9"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 0)
 		y += 8

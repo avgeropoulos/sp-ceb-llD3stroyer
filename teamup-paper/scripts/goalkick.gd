@@ -222,7 +222,7 @@ func _end(what: String) -> void:
 			var gems: int = 1 + Workshop.bonus_gems(game)
 			game.ores[k] = int(game.ores.get(k, 0)) + gems
 			said = "%d IN A ROW!!! +%d COINS +%d GEM%s" % [row, got, gems, "" if gems == 1 else "S"]
-			game.sfx("star", -2)
+			game.sfx("item", -2)
 		else:
 			game.sfx("coin")
 		game.fx.text(at, said, Color("ffe14a"), 60, 1.6)

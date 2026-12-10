@@ -168,7 +168,7 @@ func step(dt: float) -> void:
 			all_got += 1
 			game.coins += BONUS
 			game.fx.text(l.position + Vector3(0, 2.6, 0), "ALL %d! +%d" % [coins.size(), BONUS], Color("ffe14a"), 64, 1.4)
-			game.sfx("star")
+			game.sfx("item")
 			_end()
 		elif t >= time:
 			_end()

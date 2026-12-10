@@ -65,8 +65,9 @@ static func home_spot(lv: Level, avoid: Array) -> Array:
 					ok = false
 			var side := Vector3(-dir.z, 0, dir.x)
 			for k in range(-2, int(ceilf(len)) + 2):
-				for w in range(-2, 3):
-					if ok and not Bunny._free(lv, p + dir * k + side * w):
+				for w in range(-3, 4):
+					var q := p + dir * k + side * w   # free ground, and nothing overhead (a domino is tall)
+					if ok and (not Bunny._free(lv, q) or lv.get_cell(floori(q.x), floori(q.y + 0.1) + 2, floori(q.z)) != Level.AIR or lv.get_cell(floori(q.x), floori(q.y + 0.1) + 3, floori(q.z)) != Level.AIR):
 						ok = false
 			if ok:
 				return [p, dir]

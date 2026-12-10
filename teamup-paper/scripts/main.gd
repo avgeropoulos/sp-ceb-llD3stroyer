@@ -535,6 +535,12 @@ func enter_home() -> void:
 	keep_off.append(PrizeWheel.spot(level))   # ... and not on top of the other games
 	for sp2 in [BombAlley.spot(level), GoalKick.spot(level), BopGame.spot(level)]:
 		keep_off.append(sp2[0])
+		if sp2.size() > 1 and sp2[1] is Vector3:   # ... all along their lanes
+			for k in range(1, 4):
+				keep_off.append(sp2[0] + sp2[1] * (k * 4.0))
+	keep_off.append(Vector3(Level.HOME_OX + Level.PORTAL_X, Level.HOME_GY, Level.HOME_OZ + 6.5))   # the rocket pad
+	for sg in level.signs:
+		keep_off.append(sg[0])
 	for bp: Vector3 in Bumpers.home_spots(level, keep_off):
 		home_bumpers.add(bp)
 		keep_off.append(bp)
@@ -1324,7 +1330,9 @@ func _setup_audio() -> void:
 
 func sfx(name: String, vol: float = 0.0) -> void:
 	if not sfx_cache.has(name):
-		sfx_cache[name] = load("res://sfx/%s.wav" % name)
+		sfx_cache[name] = load("res://sfx/%s.wav" % name) if ResourceLoader.exists("res://sfx/%s.wav" % name) else null
+	if sfx_cache[name] == null:   # no such sound: stay quiet, never an error
+		return
 	for p in sfx_players:
 		if not p.playing:
 			p.stream = sfx_cache[name]
@@ -3887,7 +3895,7 @@ func _new_super(line: String, at: Vector3, power: int) -> void:
 			fx.burst(at + Vector3(0, 0.8, 0), Color.WHITE, 16, 6, 5)
 			fx.text(at + Vector3(0, 2.6, 0.4), "KA-BOOM!", Color("7fb8ff"), 88, 1.4)
 		"star":
-			sfx("star")
+			sfx("item")
 			for i in 8:   # stars fall all around
 				var sp := at + Vector3(randf_range(-reach, reach) * 0.6, randf_range(3, 7), randf_range(-reach, reach) * 0.6)
 				fx.burst(sp, Color("ffe14a"), 5, 2, 14, 1.3)

@@ -234,7 +234,7 @@ func _boom() -> void:
 			var gems: int = 1 + Workshop.bonus_gems(game)
 			game.ores[k] = int(game.ores.get(k, 0)) + gems
 			said = "STRIKE!!! +%d COINS +%d GEM%s" % [got, gems, "" if gems == 1 else "S"]
-			game.sfx("star", -2)
+			game.sfx("item", -2)
 		game.coins += got
 		game.fx.text(at, said, Color("ffe14a"), 64 if down == PINS else 56, 1.8)
 		if down > best:
