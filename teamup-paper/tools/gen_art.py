@@ -961,6 +961,16 @@ def shot_water():
     p.done("shot_water", border=1.5)
 
 
+def shot_boomer():
+    """A BOOMERANG FLOWER boomerang."""
+    p = Pen(40, 40)
+    p.limb(8, 28, 20, 12, 4.5, rgb("#3fbf5f"))
+    p.limb(20, 12, 32, 28, 4.5, rgb("#3fbf5f"))
+    p.oval(8, 28, 4, 4, rgb("#ffe36a"))
+    p.oval(32, 28, 4, 4, rgb("#ffe36a"))
+    p.done("shot_boomer", border=1.5)
+
+
 def shot_gold():
     """A GOLD FLOWER ball."""
     p = Pen(40, 40)
@@ -1415,7 +1425,7 @@ def star():
 def power_items():
     """Power-ups (pw_<kind>.png): flowers, mushrooms, the rainbow star, caps and the propeller."""
     W_ = rgb("#ffffff")
-    for kind, petal, mid in (("fire", "#ff5a3a", "#ffd23a"), ("ice", "#6ec8ff", "#e9f8ff"), ("bomb", "#2e3550", "#5aa8ff"), ("gold", "#ffc21a", "#fff6c0"), ("thunder", "#8a5cff", "#fff27a")):
+    for kind, petal, mid in (("fire", "#ff5a3a", "#ffd23a"), ("ice", "#6ec8ff", "#e9f8ff"), ("bomb", "#2e3550", "#5aa8ff"), ("gold", "#ffc21a", "#fff6c0"), ("thunder", "#8a5cff", "#fff27a"), ("boomerang", "#3fbf5f", "#ffe9a8")):
         p = Pen(64, 64)
         p.limb(32, 40, 32, 60, 4, rgb("#3fae4a"))
         p.oval(24, 52, 8, 3.5, rgb("#4cc85a"))
@@ -2624,7 +2634,7 @@ def main():
     krag_jr("kragjr_hurt", 0, hurt=True)
     bosses()
     # bits
-    shot_water(); shot_fire(); new_shots(); new_shots_2(); shot_bomb(); shot_gold(); coin(); heart(); heart("heart_empty", "#5b4b63"); spark_shot(); arrow(); spikeball()
+    shot_water(); shot_fire(); new_shots(); new_shots_2(); shot_bomb(); shot_gold(); shot_boomer(); coin(); heart(); heart("heart_empty", "#5b4b63"); spark_shot(); arrow(); spikeball()
     tree("tree_a"); tree("tree_b", "#3b9d52", "#62c76a"); tree("tree_c", "#7fbf3f", "#a7dc5c")
     bush(); flower("flower_pink", "#ff8fc0"); flower("flower_blue", "#7fb8ff"); flower("flower_white", "#ffffff")
     cloud(); flag(); dennis()

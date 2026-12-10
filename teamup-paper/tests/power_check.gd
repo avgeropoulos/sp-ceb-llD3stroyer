@@ -368,6 +368,41 @@ func _process(_dt: float) -> bool:
 		check(t1.hp < 50, "the bolt hits the bad guy in front")
 		check(t2.hp == 50 - Powers.CHAIN_DMG and t3.hp == 50 - Powers.CHAIN_DMG and p.zaps == 2, "ZAP! It jumps on to the two near it (%d, %d)" % [t2.hp, t3.hp])
 		check(t_far.hp == 50, "... but not to one far away")
+		# BOOMERANG FLOWER: out through the bad guys, and back again
+		for x in g.foes.duplicate():
+			if is_instance_valid(x) and x.position.distance_to(L().position) < 30.0:
+				g.foes.erase(x)
+				x.queue_free()
+		for sh in g.shots.duplicate():
+			sh.node.queue_free()
+		g.shots.clear()
+		p.give("boomerang")
+		check(p.power == "boomerang" and Powers.NAMES.boomerang == "BOOMERANG FLOWER" and "boomerang" in Powers.KINDS, "the BOOMERANG FLOWER is a power")
+		check(ResourceLoader.exists("res://art/pw_boomerang.png") and ResourceLoader.exists("res://art/shot_boomer.png"), "its pictures are there")
+		var b1 := dummy(Vector3(0, 0, 3.0))
+		var b2 := dummy(Vector3(0, 0, 5.5))
+		var b_side := dummy(Vector3(6.0, 0, 3.0))
+		for x in [b1, b2, b_side]:
+			x.hp = 50
+		L().facing = Vector3.BACK
+		L().action_t = 0
+		g._action(L())
+		check(g.shots.size() == 1 and g.shots.back().kind == "boomer", "ACTION throws a boomerang (%d)" % g.shots.size())
+		L().action_t = 0
+		g._action(L())
+		check(g.shots.size() == 1, "only one at a time")
+		for i in int(Powers.BOOMER_OUT * 60) + 1:
+			g._update_shots(1.0 / 60)
+		check(b1.hp == 50 - Powers.BOOMER_DMG and b2.hp == 50 - Powers.BOOMER_DMG, "it goes through both bad guys in front (%d, %d)" % [b1.hp, b2.hp])
+		check(g.shots.size() == 1, "... and is still flying")
+		for i in 200:
+			g._update_shots(1.0 / 60)
+		check(b1.hp == 50 - Powers.BOOMER_DMG * 2 and b2.hp == 50 - Powers.BOOMER_DMG * 2 and p.boomer_hits == 4, "it hits them again on the way back (%d, %d)" % [b1.hp, b2.hp])
+		check(b_side.hp == 50, "... but not one off to the side")
+		check(g.shots.is_empty() and p.boomer_caught == 1, "then you catch it")
+		for x in [b1, b2, b_side]:
+			g.foes.erase(x)
+			x.queue_free()
 		var hearts4: int = g.hearts
 		g.hurt_t = 0
 		g.hurt_hero(L().position + Vector3(1, 0, 0))

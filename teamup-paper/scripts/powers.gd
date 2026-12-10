@@ -18,16 +18,16 @@ extends Node3D
 ##   BLUE CAP       see-through: bad guys can't touch you, and pushing into a wall walks you
 ##                  right through it (to the other side, never inside it) (15 s)
 
-const KINDS := ["fire", "ice", "mushroom", "mini", "star", "wing", "propeller", "metal", "life", "vanish", "bomb", "gold", "thunder"]
+const KINDS := ["fire", "ice", "mushroom", "mini", "star", "wing", "propeller", "metal", "life", "vanish", "bomb", "gold", "thunder", "boomerang"]
 const NAMES := {"fire": "FIRE FLOWER", "ice": "ICE FLOWER", "mushroom": "SUPER MUSHROOM", "mini": "MINI MUSHROOM",
-	"star": "SUPER STAR", "wing": "WING CAP", "propeller": "PROPELLER", "metal": "METAL CAP", "life": "LIFE MUSHROOM", "vanish": "BLUE CAP", "bomb": "BOOM FLOWER", "gold": "GOLD FLOWER", "thunder": "THUNDER FLOWER"}
+	"star": "SUPER STAR", "wing": "WING CAP", "propeller": "PROPELLER", "metal": "METAL CAP", "life": "LIFE MUSHROOM", "vanish": "BLUE CAP", "bomb": "BOOM FLOWER", "gold": "GOLD FLOWER", "thunder": "THUNDER FLOWER", "boomerang": "BOOMERANG FLOWER"}
 const HINTS := {"fire": "ACTION throws fireballs!", "ice": "ACTION freezes bad guys!", "mushroom": "Big! One free hit. Bump blocks to smash them!",
 	"mini": "Tiny! Super high jumps!", "star": "Rainbow power! Run into bad guys!", "wing": "Hold JUMP to fly!",
 	"propeller": "JUMP in the air for a big spin!", "metal": "Nothing can hurt you!", "life": "All hearts back!",
-	"vanish": "See-through! Push into a wall to walk through it!", "bomb": "ACTION throws bombs! BOOM!", "gold": "ACTION throws gold! Bad guys turn into COINS!", "thunder": "ACTION throws lightning! It jumps from bad guy to bad guy!"}
+	"vanish": "See-through! Push into a wall to walk through it!", "bomb": "ACTION throws bombs! BOOM!", "gold": "ACTION throws gold! Bad guys turn into COINS!", "thunder": "ACTION throws lightning! It jumps from bad guy to bad guy!", "boomerang": "ACTION throws a boomerang! It comes back to you!"}
 const TIME := {"mini": 15.0, "star": 12.0, "wing": 12.0, "propeller": 15.0, "metal": 12.0, "vanish": 15.0}
 const COLORS := {"fire": Color("ff5a3a"), "ice": Color("7fd8ff"), "mushroom": Color("e8413b"), "mini": Color("3f7fd9"),
-	"star": Color("ffd23a"), "wing": Color("ffffff"), "propeller": Color("ffb020"), "metal": Color("b8c4cf"), "life": Color("3fc06a"), "vanish": Color("3f8fff"), "bomb": Color("5a7fff"), "gold": Color("ffd23a"), "thunder": Color("b48bff")}
+	"star": Color("ffd23a"), "wing": Color("ffffff"), "propeller": Color("ffb020"), "metal": Color("b8c4cf"), "life": Color("3fc06a"), "vanish": Color("3f8fff"), "bomb": Color("5a7fff"), "gold": Color("ffd23a"), "thunder": Color("b48bff"), "boomerang": Color("4cd06a")}
 ## Items that slide along the ground (like the mushrooms in the 2D game).
 const SLIDERS := ["mushroom", "mini", "life"]
 const FREEZE_TIME := 4.5
@@ -81,9 +81,9 @@ static func item_model(kind: String) -> Node3D:
 	var W := Color.WHITE
 	n.scale = Vector3.ONE * 1.5   # easy to see from far away
 	match kind:
-		"fire", "ice", "bomb", "gold", "thunder":
-			var petal: Color = {"fire": Color("ff5a3a"), "ice": Color("6ec8ff"), "bomb": Color("2e3550"), "gold": Color("ffc21a"), "thunder": Color("8a5cff")}[kind]
-			var mid: Color = {"fire": Color("ffd23a"), "ice": Color("e9f8ff"), "bomb": Color("5aa8ff"), "gold": Color("fff6c0"), "thunder": Color("fff27a")}[kind]
+		"fire", "ice", "bomb", "gold", "thunder", "boomerang":
+			var petal: Color = {"fire": Color("ff5a3a"), "ice": Color("6ec8ff"), "bomb": Color("2e3550"), "gold": Color("ffc21a"), "thunder": Color("8a5cff"), "boomerang": Color("3fbf5f")}[kind]
+			var mid: Color = {"fire": Color("ffd23a"), "ice": Color("e9f8ff"), "bomb": Color("5aa8ff"), "gold": Color("fff6c0"), "thunder": Color("fff27a"), "boomerang": Color("ffe9a8")}[kind]
 			P.part(n, P.cyl(0.04, 0.05, 0.4, 8), Vector3(0, 0.2, 0), Color("3fae4a"))
 			for s in [-1, 1]:
 				P.part(n, P.sph(0.1), Vector3(s * 0.12, 0.16, 0), Color("4cc85a"), Vector3(1.2, 0.35, 0.7), Vector3(0, 0, s * 0.4))
@@ -169,7 +169,7 @@ func spawn_item(kind: String, pos: Vector3, pop := false) -> Dictionary:
 func place_items() -> void:
 	if not level.open or level.is_home or level.bonus:
 		return
-	var order := ["bomb", "mushroom", "star", "gold", "wing", "ice", "propeller", "metal", "vanish", "mini", "life", "fire", "thunder"]
+	var order := ["bomb", "mushroom", "star", "gold", "wing", "ice", "propeller", "metal", "vanish", "mini", "life", "fire", "thunder", "boomerang"]
 	var k := {"meadow": 0, "frost": 3, "dunes": 6}.get(level.world, 0) as int
 	var spots: Array[Vector3] = []
 	spots.append(level.start_pos + Vector3(4, 0.05, -4))
@@ -193,7 +193,7 @@ func place_items() -> void:
 func from_block(top: Vector3) -> bool:
 	if randf() > 0.55:
 		return false
-	var pick := ["fire", "fire", "fire", "bomb", "bomb", "mushroom", "fire", "mushroom", "ice", "star", "wing", "propeller", "mini", "metal", "life", "vanish", "gold", "gold", "thunder", "thunder"]
+	var pick := ["fire", "fire", "fire", "bomb", "bomb", "mushroom", "fire", "mushroom", "ice", "star", "wing", "propeller", "mini", "metal", "life", "vanish", "gold", "gold", "thunder", "thunder", "boomerang", "boomerang"]
 	if game.hearts <= 2:
 		pick.append_array(["life", "life"])
 	spawn_item(pick.pick_random(), top - Vector3(0, 0.1, 0), true)
@@ -283,7 +283,7 @@ func block_power() -> int:
 func on_hurt() -> bool:
 	if power in ["star", "metal", "vanish"]:
 		return true
-	if power in ["mushroom", "fire", "ice", "bomb", "gold", "thunder"]:
+	if power in ["mushroom", "fire", "ice", "bomb", "gold", "thunder", "boomerang"]:
 		game.hud.say("OOF!", "The power-up saved you!", 1.2)
 		game.sfx("hurt")
 		lose()
@@ -318,8 +318,21 @@ func is_frozen(f: Foe) -> bool:
 
 ## ACTION with a flower: throw a fireball / ice ball (true = done, skip the normal move).
 func on_action(h: Hero) -> bool:
-	if power not in ["fire", "ice", "bomb", "gold", "thunder"] or h.action_t > 0:
+	if power not in ["fire", "ice", "bomb", "gold", "thunder", "boomerang"] or h.action_t > 0:
 		return false
+	if power == "boomerang":   # BOOMERANG FLOWER: one boomerang: out through the bad guys, and back to you
+		if boomerangs_out() >= 1:
+			return true
+		h.action_t = 0.25
+		var of := Vector3(h.facing.x, 0, h.facing.z)
+		of = Vector3.RIGHT if of.length() < 0.1 else of.normalized()
+		var ofrom := h.position + Vector3(0, h.height * 0.6, 0) + of * 0.4
+		game.spawn_shot("boomer", ofrom, of * BOOMER_SPEED, h, BOOMER_DMG)
+		game.shots.back()["life"] = BOOMER_OUT * 2.0 + 4.0
+		game.shots.back()["out"] = BOOMER_OUT
+		game.sfx("swap", -3)
+		game.fx.burst(ofrom, Color("9cff9a"), 5, 2.5, 2)
+		return true
 	if power == "bomb":   # BOOM FLOWER: lob a bomb in an arc (two out at most); it blows up where it lands
 		if bombs_out() >= MAX_BOMBS + Workshop.more_bombs(game):
 			return true
@@ -408,6 +421,46 @@ const CHAIN := 3               # THUNDER FLOWER: the bolt jumps on to this many 
 const CHAIN_R := 7.0           # ... each within this far of the last one ...
 const CHAIN_DMG := 2           # ... and does this much to each
 var zaps := 0                  # (for the test)
+
+## BOOMERANG FLOWER: the boomerang flies out for BOOMER_OUT s (slowing down), then comes back
+## to whoever threw it. It goes through bad guys and walls: each bad guy is hit once on the way
+## out and once more on the way back. Only one is out at a time.
+const BOOMER_SPEED := 15.0
+const BOOMER_OUT := 0.7
+const BOOMER_BACK := 16.0
+const BOOMER_DMG := 3
+var boomer_hits := 0           # (for the test)
+var boomer_caught := 0
+
+func boomerangs_out() -> int:
+	var n := 0
+	for sh in game.shots:
+		if sh.kind == "boomer":
+			n += 1
+	return n
+
+
+## One step of a boomerang (main.gd `_update_shots`): true = it's back (or lost): take it away.
+func boomer_step(sh: Dictionary, dt: float) -> bool:
+	var s: Node3D = sh.node
+	var own = sh.owner
+	s.rotation.y += dt * 22.0
+	if float(sh.out) > 0:
+		sh.out = float(sh.out) - dt
+		var v: Vector3 = sh.vel
+		s.position += v * dt * clampf(float(sh.out) / BOOMER_OUT + 0.25, 0.25, 1.0)
+		if float(sh.out) <= 0:
+			sh.hit = []   # the way back: everybody can be hit once more
+		return false
+	if not is_instance_valid(own):
+		return true
+	var to: Vector3 = own.position + Vector3(0, own.height * 0.6, 0) - s.position
+	if to.length() < 0.8:
+		boomer_caught += 1
+		game.sfx("item", -8)
+		return true
+	s.position += to.normalized() * minf(BOOMER_BACK * dt, to.length())
+	return false
 
 ## THUNDER FLOWER: the bolt hit this bad guy: lightning jumps on from it to the nearest ones.
 func bolt_hit(f: Foe) -> void:
@@ -608,6 +661,8 @@ func _show(h: Hero) -> void:
 			tint = Color(0.55, 0.85, 1.0, 0.3)
 		"bomb":
 			tint = Color(0.3, 0.42, 1.0, 0.32)
+		"boomerang":
+			tint = Color(0.4, 0.95, 0.5, 0.3)
 		"thunder":
 			tint = Color(0.72, 0.5, 1.0, 0.34)
 			if int(t * 10) % 5 == 0 and h.visible:   # a crackle of sparks

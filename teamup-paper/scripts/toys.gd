@@ -1107,6 +1107,10 @@ static func prop(kind: String, size: float) -> Node3D:
 		"shot_fire":
 			part(r, sph(0.2), Vector3(0, 0.27, 0), Color("ff7a2a"), Vector3.ONE, Vector3.ZERO, false, 1.6)
 			part(r, sph(0.12), Vector3(0, 0.27, 0.1), Color("ffe36a"), Vector3.ONE, Vector3.ZERO, false, 2.0)
+		"shot_boomer":   # a BOOMERANG FLOWER boomerang: a green V with yellow tips
+			for s9 in [-1.0, 1.0]:
+				part(r, box(Vector3(0.34, 0.07, 0.12)), Vector3(s9 * 0.12, 0.25, -0.02), Color("3fbf5f"), Vector3.ONE, Vector3(0, s9 * 0.6, 0))
+				part(r, box(Vector3(0.1, 0.075, 0.125)), Vector3(s9 * 0.23, 0.25, -0.1), Color("ffe36a"), Vector3.ONE, Vector3(0, s9 * 0.6, 0), false)
 		"shot_gold":   # a GOLD FLOWER ball: shiny gold with a twinkle
 			part(r, sph(0.2), Vector3(0, 0.27, 0), Color("ffc21a"), Vector3.ONE, Vector3.ZERO, false, 1.2)
 			part(r, sph(0.08), Vector3(-0.06, 0.34, 0.12), Color("fffbe0"), Vector3.ONE, Vector3.ZERO, false, 2.0)
