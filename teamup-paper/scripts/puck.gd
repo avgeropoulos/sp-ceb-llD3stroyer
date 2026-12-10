@@ -123,6 +123,8 @@ func push(c: Dictionary, dir: Vector3) -> bool:
 	dir.y = 0
 	if c.state == "slide" or float(c.cool) > 0 or dir.length() < 0.05:
 		return false
+	if not room((c.at as Vector3) + dir.normalized() * (R + 0.25)):   # up against a wall or an edge: it stays put, quietly
+		return false
 	c.dir = dir.normalized()
 	c.left = FAR + Workshop.puck_far(game)
 	c.state = "slide"

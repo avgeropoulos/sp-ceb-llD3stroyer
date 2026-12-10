@@ -135,6 +135,16 @@ func _process(_dt: float) -> bool:
 	check(h.push(c1, Vector3.RIGHT), "push another one at a wall")
 	tick(h, 60)
 	check(c1.state != "slide" and c1.at.x < a1.x + 2.5 and c1.at.x > a1.x + 1.0 and h.walls >= 1, "the wall stops it (%.2f)" % (c1.at.x - a1.x))
+	# up against the wall it can't be pushed into the wall (and makes no noise about it)
+	var n_push: int = h.pushes
+	var n_wall: int = h.walls
+	for i in 40:
+		c1.cool = 0.0
+		lead.position = (c1.at as Vector3) + Vector3(-(Pucks.R + lead.hw + 0.2), 0.05, 0)
+		tick(h, 1)
+	check(h.pushes == n_push and h.walls == n_wall and c1.state != "slide", "leaning on a puck that's against a wall does nothing")
+	check(h.push(c1, Vector3.LEFT), "... but it can still be pushed back the other way")
+	lead.position = a1 + Vector3(0, 20, 0)
 	g.invincible = true
 	# ---------------- HOCKEY KRAG
 	var k: Foe = null
