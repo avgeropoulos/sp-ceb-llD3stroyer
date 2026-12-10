@@ -1074,6 +1074,8 @@
     <string name="hard_row">Hard shift?</string>
     <string name="hard_row_cd">Hard shift? Take a moment</string>
     <string name="hard_link">After a hard shift</string>
+    <!-- Shiftbloom's paywall: "After a hard shift" stays free for everyone (docs/NURSE-TOOLS.md part 3). -->
+    <string name="paywall_hard_shift">After a hard shift? Take a moment. It\'s free.</string>
     <string name="hard_checkin_link">Was it a hard shift? Take a moment.</string>
     <string name="hard_step">Step %1$d of %2$d</string>
     <string name="hard_1_title">Take a moment.</string>

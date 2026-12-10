@@ -13,9 +13,15 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.work.ExistingWorkPolicy
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.testing.WorkManagerTestInitHelper
 import com.burnoutguard.app.AppViewModel
 import com.burnoutguard.app.BurnoutGuardApplication
 import com.burnoutguard.app.PlannerReminder
+import com.burnoutguard.app.reminders.ReminderKind
+import com.burnoutguard.app.timeOf
 import com.burnoutguard.app.reminders.PlannerReminderResult
 import com.burnoutguard.app.ui.screens.LibraryScreen
 import com.burnoutguard.app.ui.screens.PaywallScreen
@@ -112,6 +118,22 @@ class NurseHookTest {
             BurnoutGuardTheme(darkTheme = false) { SnapshotScreen(record(percentile = 30.4), today, onStartPlan = {}, onNotNow = {}) }
         }
         shown("Your work pattern is lighter than about 70% of US nurses'.")
+    }
+
+    @Test
+    fun afterAHardShiftIsReachableFromThePaywall() {
+        var opened = 0
+        compose.setContent {
+            BurnoutGuardTheme(darkTheme = false) {
+                PaywallScreen(
+                    plans = emptyList(), isPurchasing = false, errorMessage = null, showDebugBypass = false,
+                    onPurchase = {}, onReload = {}, onRestore = {}, onOpenTerms = {}, onOpenPrivacy = {},
+                    onDebugBypass = {}, onDismissError = {}, today = today, onAfterHardShift = { opened++ },
+                )
+            }
+        }
+        tap("After a hard shift? Take a moment. It's free.")
+        assertEquals(1, opened)
     }
 
     private fun paywall(r: NurseMapRecord) = compose.setContent {
@@ -305,6 +327,23 @@ class NurseHookTest {
         val export = JSONObject(runBlocking { app.container.checkInRepository.exportJson(shiftSleep = repo.current()) })
         assertEquals("night", export.getJSONObject("shiftSleep").getString("kind"))
         assertEquals(30, export.getJSONObject("shiftSleep").getInt("commute"))
+        // After a time-zone change (TimeChangeReceiver), the caffeine reminder follows the local clock.
+        WorkManagerTestInitHelper.initializeTestWorkManager(app)
+        shadowOf(app as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        runBlocking { repo.save(tomorrow) }
+        val zoneBefore = java.util.TimeZone.getDefault()
+        try {
+            val tokyo = ZoneId.of("Asia/Tokyo")
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone(tokyo))
+            runBlocking { app.container.syncNurseReminders(ExistingWorkPolicy.REPLACE) }
+            val minute = tomorrow.plan!!.minute(com.burnoutguard.core.ShiftSleepItemId.CAFFEINE_CUTOFF)!!
+            val expected = java.time.Duration.between(java.time.Instant.now(), tomorrow.timeOf(minute, tokyo).toInstant()).toMillis()
+            val delay = WorkManager.getInstance(app).getWorkInfosForUniqueWork(ReminderKind.SHIFT_CAFFEINE.workName).get()
+                .single { it.state == WorkInfo.State.ENQUEUED }.initialDelayMillis
+            assertTrue("delay $delay, expected about $expected", kotlin.math.abs(delay - expected) < 120_000)
+        } finally {
+            java.util.TimeZone.setDefault(zoneBefore)
+        }
         viewModel.deleteAllData().settle()
         await { if (runBlocking { repo.current() } == null) Unit else null }
         assertFalse(runBlocking { app.container.checkInRepository.exportJson(shiftSleep = repo.current()) }.contains("shiftSleep"))

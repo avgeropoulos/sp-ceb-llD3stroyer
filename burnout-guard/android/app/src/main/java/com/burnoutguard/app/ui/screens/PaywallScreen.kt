@@ -92,6 +92,8 @@ fun PaywallScreen(
     nurseMap: NurseMapRecord = NurseMapRecord(),
     /** The day the plan's 12 weeks count from. */
     today: DayKey = DayKey.today(),
+    /** Shiftbloom: opens "After a hard shift", free for everyone (null hides the row). */
+    onAfterHardShift: (() -> Unit)? = null,
 ) {
     val nurse = AppEdition.isNurse
     val projection = if (nurse) nurseMap.planProjection() else null
@@ -203,6 +205,11 @@ fun PaywallScreen(
             LinkButton(stringResource(R.string.paywall_restore), onRestore)
             LinkButton(stringResource(R.string.paywall_terms_link), onOpenTerms)
             LinkButton(stringResource(R.string.paywall_privacy_link), onOpenPrivacy)
+        }
+
+        // Shiftbloom: "After a hard shift" is free for everyone, so it is reachable without a plan.
+        if (nurse && onAfterHardShift != null) {
+            LinkButton(stringResource(R.string.paywall_hard_shift), onAfterHardShift)
         }
 
         if (showDebugBypass) {

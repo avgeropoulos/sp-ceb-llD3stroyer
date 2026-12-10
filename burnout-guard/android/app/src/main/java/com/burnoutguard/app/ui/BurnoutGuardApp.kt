@@ -1,5 +1,6 @@
 package com.burnoutguard.app.ui
 
+import androidx.activity.compose.BackHandler
 import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -314,6 +315,9 @@ private fun AppRoot(
     val today by viewModel.today.collectAsStateWithLifecycle()
     // Shiftbloom's free snapshot (docs/NURSE-HOOK.md part 1): which page, while it is on screen.
     var snapshotStep by rememberSaveable { mutableStateOf<String?>(null) }
+    // Shiftbloom: "After a hard shift" opened from the paywall (free for everyone).
+    var freeHardShift by rememberSaveable { mutableStateOf(false) }
+    val openHardShift = if (AppEdition.isNurse) ({ freeHardShift = true }) else null
     val map = nurseMap
     when {
         saved == null || loaded == null -> Loading()
@@ -322,17 +326,57 @@ private fun AppRoot(
         }
         isLoading -> Loading()
         hasAccess || grace -> MainTabs(viewModel, subscriptions, contentUpdater, appUpdates, openRequests, onOpenHandled, firstSession = !hasAccess)
+        AppEdition.isNurse && freeHardShift -> FreeHardShift(viewModel, onClose = { freeHardShift = false })
         AppEdition.isNurse && map == null -> Loading()
         // No access and no map result yet: the snapshot intro, once.
         AppEdition.isNurse && map != null && snapshotStep != SnapshotStep.DONE &&
             (snapshotStep != null || (map.latest == null && !saved.snapshotSkipped)) ->
-            NurseSnapshot(viewModel, subscriptions, map, today, snapshotStep) { snapshotStep = it }
+            NurseSnapshot(viewModel, subscriptions, map, today, snapshotStep, openHardShift) { snapshotStep = it }
         loaded.isEmpty() -> CheckInFlowScreen(existing = null, canCancel = false, onCancel = {}) { answers ->
             viewModel.save(answers, firstCheckIn = true)
         }
-        else -> Paywall(subscriptions, onBack = null, nurseMap = map ?: NurseMapRecord(), today = today)
+        else -> Paywall(subscriptions, onBack = null, nurseMap = map ?: NurseMapRecord(), today = today, onAfterHardShift = openHardShift)
     }
 }
+
+/**
+ * "After a hard shift" without a subscription (it is free for everyone): opened from the
+ * paywall, with its breathing session and sources over it. "Plan tonight's sleep" needs a plan,
+ * so it goes back to the paywall.
+ */
+@Composable
+private fun FreeHardShift(viewModel: AppViewModel, onClose: () -> Unit) {
+    // Over the steps, so the feelings and note chosen so far are kept: "breathing" or a source id.
+    var over by rememberSaveable { mutableStateOf<String?>(null) }
+    Box(Modifier.fillMaxSize()) {
+        HardShiftScreen(
+            onClose = onClose,
+            onOpenBreathing = { over = FREE_BREATHING },
+            onOpenSleep = onClose,
+            onSave = viewModel::saveHardShift,
+            onOpenSource = { over = it },
+        )
+        when (val shown = over) {
+            null -> Unit
+            FREE_BREATHING -> {
+                BackHandler { over = null }
+                GuidedSessionScreen(
+                    session = GuidedSessions.pacedBreathing,
+                    onComplete = viewModel::recordBreathingSession,
+                    onClose = { over = null },
+                )
+            }
+            else -> {
+                BackHandler { over = null }
+                Box(Modifier.fillMaxSize().background(Burnout.colors.background)) {
+                    SourcesScreen(shown, onBack = { over = null })
+                }
+            }
+        }
+    }
+}
+
+private const val FREE_BREATHING = "breathing"
 
 /** The snapshot's pages (null is the intro). */
 private object SnapshotStep {
@@ -355,6 +399,7 @@ private fun NurseSnapshot(
     saved: NurseMapRecord,
     today: DayKey,
     step: String?,
+    onAfterHardShift: (() -> Unit)?,
     onStep: (String?) -> Unit,
 ) {
     // The result as just answered, so the snapshot never waits for the save.
@@ -388,7 +433,7 @@ private fun NurseSnapshot(
             onStartPlan = { onStep(SnapshotStep.PAYWALL) },
             onNotNow = { onStep(SnapshotStep.DONE) },
         )
-        else -> Paywall(subscriptions, onBack = null, nurseMap = record, today = today)
+        else -> Paywall(subscriptions, onBack = null, nurseMap = record, today = today, onAfterHardShift = onAfterHardShift)
     }
 }
 
@@ -419,6 +464,7 @@ private fun Paywall(
     onBack: (() -> Unit)?,
     nurseMap: NurseMapRecord = NurseMapRecord(),
     today: DayKey = DayKey.today(),
+    onAfterHardShift: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -440,6 +486,7 @@ private fun Paywall(
         onBack = onBack,
         nurseMap = nurseMap,
         today = today,
+        onAfterHardShift = onAfterHardShift,
     )
 }
 
@@ -488,6 +535,11 @@ private fun MainTabs(
             // Shiftbloom's Next shift widget: the Sleep tab.
             Routes.SLEEP -> {
                 if (nurse) nav.selectTab(Routes.SLEEP)
+                onOpenHandled()
+            }
+            // Shiftbloom's licence and certification reminders: the Learn tab.
+            Routes.LEARN -> {
+                if (nurse) nav.selectTab(Routes.LEARN)
                 onOpenHandled()
             }
             // The widget's "Check in" button: straight into the check-in flow, over Today.

@@ -273,9 +273,13 @@ class AppViewModel(
             .catch { emit(null) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** The milestones card: null until read (and always in Burnout Guard). */
-    val milestones: StateFlow<MilestoneResult?> = milestoneStats.map { stats -> stats?.let(Milestones::milestones) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /**
+     * The milestones card: null until read (and always in Burnout Guard). Badges already
+     * announced stay reached even when a count falls later (old shifts are trimmed from My shifts).
+     */
+    val milestones: StateFlow<MilestoneResult?> = combine(milestoneStats, seenMilestones) { stats, seen ->
+        stats?.let { Milestones.keepingSeen(Milestones.milestones(it), seen) }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _newMilestone = MutableStateFlow<Milestone?>(null)
     /**
@@ -976,6 +980,8 @@ class AppViewModel(
                     add { settingsRepository.setSnapshotSkipped(false) }
                     // The first open and the store review asks (never in the export).
                     add { container.reviewRepository.clear() }
+                    // The shifts (.ics) and progress card last shared, left in the cache.
+                    add { withContext(Dispatchers.IO) { container.deleteSharedFiles() } }
                 }
                 add { shiftSleepRepository.clear() }
                 add { nurseMapRepository.clear() }

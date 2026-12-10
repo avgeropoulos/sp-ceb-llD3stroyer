@@ -375,6 +375,17 @@ object Milestones {
         )
     }
 
+    /**
+     * [result] with every milestone already [seen] counted as reached, so a badge stays once
+     * earned (My shifts drops old shifts when it is saved, so the planned-shifts count can fall
+     * back under 10). The "Next" goal is chosen again from what is left; the values are unchanged.
+     */
+    fun keepingSeen(result: MilestoneResult, seen: Collection<String>): MilestoneResult {
+        val reached = Milestone.entries.filter { it in result.reached || it.id in seen }
+        val next = Milestone.entries.firstOrNull { it !in reached && it.isGoal }
+        return MilestoneResult(reached, next, result.values)
+    }
+
     /** Reached milestones not in [seen], in table order. */
     fun unseen(reached: List<Milestone>, seen: Collection<String>): List<Milestone> = reached.filter { it.id !in seen }
 

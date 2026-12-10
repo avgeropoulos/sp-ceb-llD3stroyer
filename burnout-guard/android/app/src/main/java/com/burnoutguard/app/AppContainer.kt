@@ -90,8 +90,8 @@ class AppContainer(context: Context) {
         }
 
     /**
-     * Shiftbloom: brings the evening "Three good things" reminder, the "Remind me
-     * before each shift" reminders, the streak reminder and the licence and certification reminders in line with what is saved (after a time or time-zone
+     * Shiftbloom: brings the evening "Three good things" reminder, the shift sleep planner's
+     * reminders, the "Remind me before each shift" reminders, the streak reminder and the licence and certification reminders in line with what is saved (after a time or time-zone
      * change, or an app update). Nothing in Burnout Guard.
      */
     suspend fun syncNurseReminders(policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP) {
@@ -103,9 +103,19 @@ class AppContainer(context: Context) {
         } else {
             scheduler.cancelGoodThingsReminder()
         }
+        // The shift sleep planner's two reminders: its times are local clock times, so after a
+        // time-zone change they move with the clock like the others (a passed one is left off).
+        val planner = shiftSleepRepository.current()
+        if (planner != null) {
+            val zone = java.time.ZonedDateTime.now().zone
+            for (reminder in PlannerReminder.entries) {
+                val minute = planner.plan?.minute(reminder.item)
+                if (reminder.isOn(planner) && minute != null) scheduler.scheduleShiftReminder(reminder.kind, planner.timeOf(minute, zone))
+            }
+        }
         val roster = shiftRosterRepository.current()
         if (roster.remindBeforeEachShift) {
-            val commute = shiftSleepRepository.current()?.commute ?: ShiftSleepSettings.DEFAULT_COMMUTE
+            val commute = planner?.commute ?: ShiftSleepSettings.DEFAULT_COMMUTE
             scheduler.scheduleRosterReminders(rosterReminders(roster, commute, java.time.ZonedDateTime.now()))
         } else {
             scheduler.cancelRosterReminders()
@@ -153,6 +163,17 @@ class AppContainer(context: Context) {
     }
 
     fun string(id: Int): String = appContext.getString(id)
+
+    /**
+     * Shiftbloom's Delete: the last shared copies of My shifts (.ics) and the progress card,
+     * which stay in the app's cache after sharing. Nothing in Burnout Guard.
+     */
+    fun deleteSharedFiles() {
+        if (!AppEdition.isNurse) return
+        for (dir in listOf(com.burnoutguard.app.calendar.ShiftCalendarShare.DIR, com.burnoutguard.app.growth.ProgressShare.DIR)) {
+            File(appContext.cacheDir, dir).deleteRecursively()
+        }
+    }
 
     /** Redraws the home-screen widget (after a check-in is saved or everything is deleted). */
     fun refreshWidget() {

@@ -255,7 +255,10 @@ class NurseCalendarTest {
         // Exported while there are any; Delete clears them and the calendar choice.
         val export = JSONObject(runBlocking { container.checkInRepository.exportJson(seenMilestones = calendars.current().seenMilestones) })
         assertEquals("firstCheckIn", export.getJSONArray("seenMilestones").getString(0))
+        // A shared copy of the shifts is left in the cache: Delete removes it.
+        val shared = java.io.File(app.cacheDir, "shared-shifts/my-shifts.ics").apply { parentFile!!.mkdirs(); writeText("BEGIN:VCALENDAR") }
         third.deleteAllData().settle()
+        assertFalse(shared.exists())
         val cleared = runBlocking { calendars.current() }
         assertNull(cleared.chosenCalendars)
         assertTrue(cleared.seenMilestones.isEmpty())

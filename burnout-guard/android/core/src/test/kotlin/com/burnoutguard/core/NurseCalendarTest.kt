@@ -299,4 +299,17 @@ class MilestonesTest {
         val json = JSONObject(DataExport.toJson(StoredData(seenMilestones = listOf("firstCheckIn", "checkIns7"))))
         assertEquals(listOf("firstCheckIn", "checkIns7"), json.getJSONArray("seenMilestones").let { a -> (0 until a.length()).map { a.getString(it) } })
     }
+
+    @Test
+    fun seenBadgesStayReachedWhenACountFalls() {
+        // Ten planned shifts were announced; trimming old shifts takes the count back to 4.
+        val fewer = Milestones.milestones(MilestoneStats(checkInDates = run(1), plannedShifts = 4))
+        assertFalse(Milestone.SHIFTS_PLANNED_10 in fewer.reached)
+        val kept = Milestones.keepingSeen(fewer, listOf("firstCheckIn", "shiftsPlanned10"))
+        assertEquals(listOf(Milestone.FIRST_CHECK_IN, Milestone.SHIFTS_PLANNED_10), kept.reached)
+        assertEquals(Milestone.CHECK_INS_7, kept.next)
+        assertEquals(4, kept.values.plannedShifts)
+        // Nothing seen: exactly the engine's result.
+        assertEquals(fewer, Milestones.keepingSeen(fewer, emptyList()))
+    }
 }

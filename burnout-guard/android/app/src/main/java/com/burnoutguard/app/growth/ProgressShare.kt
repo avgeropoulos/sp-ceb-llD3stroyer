@@ -57,7 +57,8 @@ data class ShareCardData(
 }
 
 object ProgressShare {
-    private const val DIR = "shared-progress"
+    /** The cache folder the card is shared from (Delete empties it). */
+    const val DIR = "shared-progress"
     private const val MIME_IMAGE = "image/png"
     private const val MIME_TEXT = "text/plain"
 

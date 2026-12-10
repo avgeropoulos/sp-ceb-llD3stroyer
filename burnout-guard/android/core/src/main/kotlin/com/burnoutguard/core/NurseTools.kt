@@ -605,9 +605,23 @@ data class NurseToolsRecord(
 
     fun status(credential: Credential, today: DayKey): CredentialStatus = NurseTools.credentialStatus(credential, ceEntries, today)
 
-    /** Saves a hard-shift entry for [date] (one per date; saving again replaces it). */
-    fun savingHardShift(entry: HardShiftEntry): NurseToolsRecord =
-        copy(hardShifts = (hardShifts.filter { it.date != entry.date } + entry).sortedBy { it.date })
+    /**
+     * Saves a hard-shift entry for its date (one per date). Saving again that day replaces only
+     * what was given: empty feelings or a blank note keep the earlier ones, so a second pass
+     * through the screen never wipes what was written the first time.
+     */
+    fun savingHardShift(entry: HardShiftEntry): NurseToolsRecord {
+        val earlier = hardShifts.firstOrNull { it.date == entry.date }
+        val merged = if (earlier == null) {
+            entry
+        } else {
+            entry.copy(
+                feelings = entry.feelings.ifEmpty { earlier.feelings },
+                note = entry.note.ifBlank { earlier.note },
+            )
+        }
+        return copy(hardShifts = (hardShifts.filter { it.date != entry.date } + merged).sortedBy { it.date })
+    }
 
     /** Today's quiet card: shown the day after a saved entry, until "I'm OK". */
     fun showsHardShiftCard(today: DayKey): Boolean =

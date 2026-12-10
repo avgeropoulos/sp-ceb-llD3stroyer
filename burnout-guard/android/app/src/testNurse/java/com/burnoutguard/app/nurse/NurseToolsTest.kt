@@ -366,6 +366,17 @@ class NurseToolsTest {
     }
 
     @Test
+    fun todaysReminderSurvivesARescheduleBefore9() {
+        // The app starts at 8:00 on the day of the 30-day reminder: every reminder is set again,
+        // and today's 9:00 must still be one of them (it is gone once 9:00 has passed).
+        val record = NurseToolsRecord(credentials = listOf(Credential("bls", "BLS", today.adding(30))))
+        val early = ZonedDateTime.of(2026, 12, 6, 8, 0, 0, 0, zone)
+        assertEquals(listOf(30, 7), credentialReminders(record, early).map { it.days })
+        assertEquals(ZonedDateTime.of(2026, 12, 6, 9, 0, 0, 0, zone), credentialReminders(record, early).first().target)
+        assertEquals(listOf(7), credentialReminders(record, now).map { it.days })
+    }
+
+    @Test
     fun theReminderSaysWhatIsLeft() {
         val day = DayKey(2027, 5, 31)
         assertEquals(

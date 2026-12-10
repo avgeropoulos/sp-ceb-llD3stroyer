@@ -24,17 +24,16 @@ val CREDENTIAL_REMINDER_TIME: LocalTime = LocalTime.of(9, 0)
 const val MAX_CREDENTIAL_REMINDERS = ReminderKind.CREDENTIAL_SLOTS / 3
 
 /**
- * The reminders for every credential whose switch is on: 9:00 on the dates the engine gives
- * (90, 30 and 7 days before expiry), still ahead of [now]. Credentials are placed by expiry, so
- * slot = place * 3 + the reminder's index (0 for 90 days, 1 for 30, 2 for 7).
+ * The reminders for every credential whose switch is on: 9:00 on the reminder dates (90, 30 and
+ * 7 days before expiry), still ahead of [now]. Today's 9:00 counts while it is still ahead: the
+ * engine's reminder dates start tomorrow, and rescheduling (every app start) before 9:00 must not
+ * drop today's. Credentials are placed by expiry, so slot = place * 3 + the reminder's index
+ * (0 for 90 days, 1 for 30, 2 for 7).
  */
 fun credentialReminders(record: NurseToolsRecord, now: ZonedDateTime): List<CredentialReminder> {
-    val today = DayKey(now.toLocalDate())
     return record.sortedCredentials.filter { it.reminders }.take(MAX_CREDENTIAL_REMINDERS).flatMapIndexed { place, credential ->
-        val dates = record.status(credential, today).reminders
         NurseTools.REMIND_DAYS.mapIndexedNotNull { i, days ->
             val date = credential.expires.adding(-days)
-            if (date !in dates) return@mapIndexedNotNull null
             val at = ZonedDateTime.of(date.date, CREDENTIAL_REMINDER_TIME, now.zone)
             if (at.isAfter(now)) CredentialReminder(place * 3 + i, credential.id, days, at) else null
         }

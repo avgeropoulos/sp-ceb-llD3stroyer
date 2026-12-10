@@ -311,4 +311,20 @@ class NurseToolsTest {
         assertFalse(record.showsHardShiftCard(today))
         assertEquals(listOf("Sad", "Shaken", "Numb", "Angry", "Guilty", "Exhausted", "OK, actually"), HardShiftFeeling.entries.map { it.label })
     }
+
+    @Test
+    fun savingAgainTheSameDayKeepsWhatWasWritten() {
+        var record = NurseToolsRecord().savingHardShift(HardShiftEntry(today, listOf("sad", "numb"), "Lost a patient in bed 4"))
+        // A second pass with nothing chosen or written keeps both.
+        record = record.savingHardShift(HardShiftEntry(today, emptyList(), "  "))
+        assertEquals(listOf(HardShiftEntry(today, listOf("sad", "numb"), "Lost a patient in bed 4")), record.hardShifts)
+        // New feelings replace the old ones; the note stays.
+        record = record.savingHardShift(HardShiftEntry(today, listOf("ok"), ""))
+        assertEquals(listOf(HardShiftEntry(today, listOf("ok"), "Lost a patient in bed 4")), record.hardShifts)
+        // A new note replaces the old one; another day is its own entry.
+        record = record.savingHardShift(HardShiftEntry(today, emptyList(), "Talked to my charge nurse"))
+        record = record.savingHardShift(HardShiftEntry(today.adding(1), emptyList(), ""))
+        assertEquals(HardShiftEntry(today, listOf("ok"), "Talked to my charge nurse"), record.hardShifts.first())
+        assertEquals(2, record.hardShifts.size)
+    }
 }

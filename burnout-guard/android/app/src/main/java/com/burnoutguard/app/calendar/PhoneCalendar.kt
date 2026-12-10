@@ -122,7 +122,8 @@ object ShiftCalendarShare {
     /** Declared in the nurse app's manifest (src/nurse/AndroidManifest.xml). */
     fun authority(context: Context): String = "${context.packageName}.shifts"
 
-    private const val DIR = "shared-shifts"
+    /** The cache folder the file is shared from (Delete empties it). */
+    const val DIR = "shared-shifts"
 
     /**
      * Writes the file to the app's cache and returns an ACTION_SEND intent for it (text/calendar,
