@@ -648,25 +648,31 @@ function bronzeSpear(c, o = {}) {
  * head: tusk | bronze | leather | bare; chiton tile; cloak tile or null; bronze corslet; greaves; sword at the hip.
  */
 const COMPANION_LOOKS = [
-  { head: 'tusk', chiton: 'linenPlain', cloak: 'woolRed', corslet: true, greaves: true, sword: true },
-  { head: 'bare', chiton: 'tunicOchre', cloak: 'feltDark' },
-  { head: 'bronze', chiton: 'linenPurple', cloak: null, corslet: true, greaves: true },
-  { head: 'leather', chiton: 'tunicBlue', cloak: 'wool' },
-  { head: 'tusk', chiton: 'tunicOchre', cloak: null, sword: true },
-  { head: 'bare', chiton: 'linenPlain', cloak: 'woolRed', sword: true },
-  { head: 'bronze', chiton: 'tunicBlue', cloak: 'wool', greaves: true },
-  { head: 'tusk', chiton: 'linenPurple', cloak: 'feltDark', corslet: true },
-  { head: 'bare', chiton: 'wool', cloak: 'woolRed' },
-  { head: 'leather', chiton: 'linenPlain', cloak: null, corslet: true, sword: true },
-  { head: 'bronze', chiton: 'tunicOchre', cloak: 'woolRed', greaves: true, sword: true },
-  { head: 'bare', chiton: 'tunicBlue', cloak: null },
+  // The heroes of the Trojan War as vase painters drew them: a crested bronze helmet (the
+  // Corinthian, or the cheek-pieced helm with its horsehair crest, Il. 3.336-337), a linen or
+  // bronze corslet over a crimson chiton with its strips (pteruges), greaves, a crimson cloak.
+  { head: 'corinthian', thorax: 'linen', chiton: 'crimson', cloak: 'crimson', greaves: true },
+  { head: 'corinthian', thorax: 'bronze', chiton: 'crimson', cloak: 'crimson', greaves: true },
+  { head: 'crested', thorax: 'linen', chiton: 'crimson', cloak: 'woolRed', greaves: true },
+  { head: 'corinthian', thorax: 'linen', chiton: 'linenPlain', cloak: null, greaves: true },
+  { head: 'corinthian', thorax: 'bronze', chiton: 'crimson', cloak: 'crimson', greaves: true, sword: true },
+  { head: 'plumed', thorax: 'linen', chiton: 'crimson', cloak: 'crimson', greaves: true },
+  { head: 'corinthian', thorax: 'linen', chiton: 'crimson', cloak: 'crimson', greaves: true },
+  { head: 'corinthian', thorax: 'bronze', chiton: 'linenPlain', cloak: null, greaves: true },
+  { head: 'crested', thorax: 'bronze', chiton: 'crimson', cloak: 'crimson', greaves: true },
+  { head: 'corinthian', thorax: 'linen', chiton: 'crimson', cloak: 'woolRed', greaves: true },
+  { head: 'corinthian', thorax: 'bronze', chiton: 'crimson', cloak: 'crimson', greaves: true, sword: true },
+  { head: 'crested', thorax: 'linen', chiton: 'linenPlain', cloak: 'crimson', greaves: true },
 ];
 
 /** Head, hair and beard of a Homeric man; headgear by name. */
 function homericHead(c, o) {
   const bare = o.head === 'bare' || !o.head;
   buildHead(c, { face: o.face || 'faceG', beard: o.beard === undefined ? 'greek' : o.beard, beardTile: o.beardTile, hair: bare ? 'curly' : o.hair || 'long', hairTile: o.hairTile, ears: bare ? false : o.ears ?? false });
-  if (o.head === 'tusk') boarTuskHelmet(c);
+  if (o.head === 'corinthian') corinthian(c, 'horsehair');
+  else if (o.head === 'crested') homericHelm(c, { cheeks: true, crest: true });
+  else if (o.head === 'plumed') homericHelm(c, { cheeks: true, plume: true });
+  else if (o.head === 'tusk') boarTuskHelmet(c);
   else if (o.head === 'bronze') homericHelm(c, { cheeks: !!o.cheeks, crest: !!o.crest, plume: !!o.plume });
   else if (o.head === 'leather') kyne(c, 'leather');
 }
@@ -710,13 +716,14 @@ export function variantFor(kind, opts, seed) {
     const rower = opts.variant === 'rower';
     const weapon = rower ? 'none' : opts.weapon === 'xiphos' || opts.weapon === 'sword' ? 'xiphos' : 'dory';
     const skin = lookI % 3 === 1 ? 'skinG2' : 'skinG';
-    const head = rower ? (look.head === 'leather' ? 'leather' : 'bare') : look.head;
-    const corslet = look.corslet && !rower;
+    const head = rower ? 'bare' : look.head;
+    const corslet = look.thorax === 'bronze' && !rower;
+    const linen = look.thorax === 'linen' && !rower;
     return {
       key: `spartan:${lookI}:${rower ? 'rower' : blazon + ':' + weapon}`,
       spec: {
         kind, H, shoulders: 1.04, bulk: 1.03, weapon, look: lookI,
-        tiles: { hips: look.chiton, trunk: corslet ? 'bronze' : look.chiton, skin, sleeve: look.chiton, thigh: skin, shin: skin, foot: lookI % 2 ? 'leather' : skin, neck: skin },
+        tiles: { hips: look.chiton, trunk: corslet ? 'bronze' : linen ? 'linen' : look.chiton, skin, sleeve: look.chiton, thigh: skin, shin: skin, foot: lookI % 2 ? 'leather' : skin, neck: skin },
         sleeve: 'short', greaves: look.greaves && !rower,
         ...(rower ? { right: null, left: null, weaponLen: null, style: 'civil' } : {}),
         head: (c) => homericHead(c, { head, face: 'faceG', beard: lookI % 4 === 3 ? 'short' : 'greek', cheeks: lookI === 6 }),
@@ -724,6 +731,7 @@ export function variantFor(kind, opts, seed) {
           skirt(c, look.chiton, 1.035, 0.66, 0.16, 0.2, { thick: 0.008, flare: 0.07 });
           if (corslet) band(c, 'bronzeDark', 0.985, 1.035, 0.158, 0.106, -0.004, B.pelvis, { extra: { boneFn: c.torsoBone } });
           else band(c, 'leatherDark', 0.995, 1.02, 0.155, 0.104, -0.004, B.pelvis, { extra: { boneFn: c.torsoBone } });
+          if (corslet || linen) pteruges(c);
           if (look.cloak && !rower) cloak(c, look.cloak, { yBot: 0.9 });
           if (look.sword && !rower) scabbard(c, 1);
           if (rower) return;
