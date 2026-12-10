@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 8 and Workshop.page(g) == 0, "eight pages of gear")
+				check(Workshop.pages() == 9 and Workshop.page(g) == 0, "nine pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 64, "64 pieces of gear")
+				check(Workshop.ITEMS.size() == 72, "72 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -166,6 +166,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 6, "then the seventh (BIG SPOUT)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 7, "then the eighth (FAST CRANK)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 8, "then the ninth (SUPER SPRINGS)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -456,6 +458,25 @@ func _process(_dt: float) -> bool:
 			g.gear = {"longbolt": 2, "farbolt": 1, "skypass": 2, "fastsky": 2}
 			check(Workshop.bolt_more(g) == 2 and absf(Workshop.bolt_far(g) - 2.0) < 0.01, "LONG and FAR LIGHTNING")
 			check(Workshop.sky_coins(g) == 10 and absf(Workshop.sky_lap(g) - 0.6) < 0.01, "SKY TRAIN PASS and FAST SKY TRAIN")
+			g.gear = {"superspring": 2, "bumperbank": 1, "goldbumper": 2, "hardrubber": 1}
+			var bm := Bumpers.new()
+			g.level.add_child(bm)
+			bm.setup(g, g.level)
+			var keep8: Vector3 = Lc.position
+			var bp1: Dictionary = bm.add(Lc.position + Vector3(0, 0, -30))
+			g.coins = 0
+			for i in 12:
+				bp1.cool = 0.0
+				Lc.position = bp1.pos + Vector3(Bumpers.R + Lc.hw + 0.2, 0.05, 0)
+				bm.bounce_hero(bp1)
+			check(absf(Lc.vel.y - (Bumpers.HOP + 6.0)) < 0.01, "SUPER SPRINGS: a higher hop (%.1f)" % Lc.vel.y)
+			check(g.coins == (Bumpers.PAY_MAX + 5) * (Bumpers.PAY + 2), "BUMPER BANK and GOLDEN BUMPERS: 10 bounces pay 3 each (%d)" % g.coins)
+			check(Workshop.bumper_dmg(g) == 3, "HARD RUBBER: 3 harder")
+			bm.queue_free()
+			Lc.position = keep8
+			Lc.vel = Vector3.ZERO
+			g.gear = {"bigboomer": 2, "farboomer": 2, "twinboomer": 1, "boomerpurse": 1}
+			check(Workshop.boomer_dmg(g) == 4 and absf(Workshop.boomer_far(g) - 0.5) < 0.01 and Workshop.boomer_more(g) == 1 and Workshop.boomer_coins(g) == 2, "the four BOOMERANG pieces")
 			g.gear = {"toybox": 2}
 			check(Workshop.toy_coins(g) == 4, "TOY BOX: 4 coins when a decoration plays")
 			g.gear = {"boombank": 2}

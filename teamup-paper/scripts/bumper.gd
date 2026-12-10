@@ -102,7 +102,7 @@ func bounce_hero(c: Dictionary) -> bool:
 	var away := Vector3(l.position.x - at.x, 0, l.position.z - at.z)
 	away = away.normalized() if away.length() > 0.05 else -Vector3(l.facing.x, 0, l.facing.z).normalized()
 	l.position = Vector3(at.x, l.position.y, at.z) + away * (R + TOUCH + l.hw + 0.05)
-	l.vel = Vector3(away.x * BOUNCE, HOP, away.z * BOUNCE)
+	l.vel = Vector3(away.x * BOUNCE, HOP + Workshop.bumper_hop(game), away.z * BOUNCE)
 	l.slam = ""
 	l.long_t = 0
 	l.trick = ""
@@ -112,10 +112,11 @@ func bounce_hero(c: Dictionary) -> bool:
 	game.sfx("jump2", -2)
 	game.fx.burst(at + Vector3(0, 0.8, 0) + away * R, Color("ffd23a"), 8, 4, 3)
 	game.fx.text(at + Vector3(0, 2.2, 0), "BOING!", Color("ff5aa8"), 56, 0.6)
-	if int(c.paid) < PAY_MAX:
+	if int(c.paid) < PAY_MAX + Workshop.bumper_pays(game):
 		c.paid = int(c.paid) + 1
-		paid += PAY
-		game.coins += PAY
+		var pay: int = PAY + Workshop.bumper_coins(game)
+		paid += pay
+		game.coins += pay
 		game.sfx("coin", -4)
 	return true
 
@@ -147,7 +148,7 @@ func step(dt: float) -> void:
 			if d.length() < R + f.hw + 0.1:
 				var away := Vector3(d.x, 0, d.y).normalized() if d.length() > 0.05 else Vector3.RIGHT
 				f.safe_t = 0
-				f.hurt(DMG, game)
+				f.hurt(DMG + Workshop.bumper_dmg(game), game)
 				if is_instance_valid(f) and f.dying < 0:
 					f.position += away * 0.6
 					f.vel = away * BOUNCE * 0.7 + Vector3(0, HOP, 0)

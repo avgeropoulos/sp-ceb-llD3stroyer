@@ -321,15 +321,16 @@ func on_action(h: Hero) -> bool:
 	if power not in ["fire", "ice", "bomb", "gold", "thunder", "boomerang"] or h.action_t > 0:
 		return false
 	if power == "boomerang":   # BOOMERANG FLOWER: one boomerang: out through the bad guys, and back to you
-		if boomerangs_out() >= 1:
+		if boomerangs_out() >= 1 + Workshop.boomer_more(game):
 			return true
 		h.action_t = 0.25
 		var of := Vector3(h.facing.x, 0, h.facing.z)
 		of = Vector3.RIGHT if of.length() < 0.1 else of.normalized()
 		var ofrom := h.position + Vector3(0, h.height * 0.6, 0) + of * 0.4
-		game.spawn_shot("boomer", ofrom, of * BOOMER_SPEED, h, BOOMER_DMG)
-		game.shots.back()["life"] = BOOMER_OUT * 2.0 + 4.0
-		game.shots.back()["out"] = BOOMER_OUT
+		var out_t: float = BOOMER_OUT + Workshop.boomer_far(game)
+		game.spawn_shot("boomer", ofrom, of * BOOMER_SPEED, h, BOOMER_DMG + Workshop.boomer_dmg(game))
+		game.shots.back()["life"] = out_t * 2.0 + 4.0
+		game.shots.back()["out"] = out_t
 		game.sfx("swap", -3)
 		game.fx.burst(ofrom, Color("9cff9a"), 5, 2.5, 2)
 		return true
@@ -448,7 +449,7 @@ func boomer_step(sh: Dictionary, dt: float) -> bool:
 	if float(sh.out) > 0:
 		sh.out = float(sh.out) - dt
 		var v: Vector3 = sh.vel
-		s.position += v * dt * clampf(float(sh.out) / BOOMER_OUT + 0.25, 0.25, 1.0)
+		s.position += v * dt * clampf(float(sh.out) / BOOMER_OUT + 0.25, 0.25, 1.0)   # (a LONG THROW flies at full speed for longer)
 		if float(sh.out) <= 0:
 			sh.hit = []   # the way back: everybody can be hit once more
 		return false

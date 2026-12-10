@@ -4280,6 +4280,8 @@ func _update_shots(dt: float) -> void:
 							sh.hit.append(f)
 							f.hurt(int(sh.dmg), self)
 							powers.boomer_hits += 1
+							if Workshop.boomer_coins(self) > 0:
+								coins += Workshop.boomer_coins(self)
 							fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color("9cff9a"), 8, 3)
 							continue
 						if sh.kind == "ice" or sh.kind == "spike":   # ice and steel spikes go through: each bad guy is hit once

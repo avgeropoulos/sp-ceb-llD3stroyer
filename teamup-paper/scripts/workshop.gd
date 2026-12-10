@@ -156,6 +156,22 @@ const ITEMS := [
 		"levels": [{"iron": 12, "gold": 6}, {"iron": 16, "gold": 10, "sapphire": 5}]},
 	{"id": "fastsky", "name": "FAST SKY TRAIN", "what": "The SKY TRAIN goes faster", "color": "e8413b",
 		"levels": [{"iron": 14, "ruby": 3}, {"iron": 18, "ruby": 6, "emerald": 5}]},
+	{"id": "superspring", "name": "SUPER SPRINGS", "what": "BUMPERS bounce you higher", "color": "ff5aa8",
+		"levels": [{"iron": 12, "gold": 6}, {"iron": 16, "gold": 10, "sapphire": 5}]},
+	{"id": "bumperbank", "name": "BUMPER BANK", "what": "Each BUMPER pays 5 more times", "color": "ffc21e",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "goldbumper", "name": "GOLDEN BUMPERS", "what": "+1 coin for every paying bounce", "color": "ffd23a",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "amethyst": 5}]},
+	{"id": "hardrubber", "name": "HARD RUBBER", "what": "BUMPERS hit bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "sapphire": 5}]},
+	{"id": "bigboomer", "name": "BIG BOOMERANG", "what": "BOOMERANGS hit harder", "color": "3fbf5f",
+		"levels": [{"stone": 30, "emerald": 3}, {"iron": 16, "emerald": 6, "diamond": 5}]},
+	{"id": "farboomer", "name": "LONG THROW", "what": "BOOMERANGS fly farther", "color": "9cff9a",
+		"levels": [{"iron": 12, "emerald": 3}, {"iron": 16, "emerald": 6, "amethyst": 5}]},
+	{"id": "twinboomer", "name": "TWIN BOOMERANGS", "what": "Throw 2 BOOMERANGS at a time", "color": "ffe36a",
+		"levels": [{"gold": 14, "emerald": 8, "sapphire": 6}]},
+	{"id": "boomerpurse", "name": "BOOMERANG PURSE", "what": "+2 coins for every BOOMERANG hit", "color": "ffc21e",
+		"levels": [{"gold": 8, "amethyst": 3}, {"gold": 12, "amethyst": 6, "ruby": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -476,6 +492,46 @@ static func sky_coins(game) -> int:
 ## FAST SKY TRAIN: a lap takes this much of its usual time.
 static func sky_lap(game) -> float:
 	return 1.0 - 0.2 * level(game, "fastsky")
+
+
+## SUPER SPRINGS: how much higher a BUMPER bounces you.
+static func bumper_hop(game) -> float:
+	return 3.0 * level(game, "superspring")
+
+
+## BUMPER BANK: how many more bounces off each BUMPER pay.
+static func bumper_pays(game) -> int:
+	return 5 * level(game, "bumperbank")
+
+
+## GOLDEN BUMPERS: more coins for every paying bounce.
+static func bumper_coins(game) -> int:
+	return level(game, "goldbumper")
+
+
+## HARD RUBBER: how much harder a BUMPER hits a bad guy.
+static func bumper_dmg(game) -> int:
+	return 3 * level(game, "hardrubber")
+
+
+## BIG BOOMERANG: how much harder a BOOMERANG hits.
+static func boomer_dmg(game) -> int:
+	return 2 * level(game, "bigboomer")
+
+
+## LONG THROW: how much longer a BOOMERANG flies out (seconds).
+static func boomer_far(game) -> float:
+	return 0.25 * level(game, "farboomer")
+
+
+## TWIN BOOMERANGS: how many more BOOMERANGS can be out.
+static func boomer_more(game) -> int:
+	return level(game, "twinboomer")
+
+
+## BOOMERANG PURSE: coins for every BOOMERANG hit.
+static func boomer_coins(game) -> int:
+	return 2 * level(game, "boomerpurse")
 
 
 ## TOY BOX: coins when a decoration at home plays its sound.

@@ -1631,6 +1631,12 @@ phones can load as one texture. Keep it a grid when adding blocks.
   rails are baked into one mesh. The train is `Trains.build_train`. `main.gd` `sky_train`.
 * Test: `tests/skytrain_check.gd`.
 
+## Workshop page 9 (72 pieces)
+
+SUPER SPRINGS (`bumper_hop`), BUMPER BANK (`bumper_pays`), GOLDEN BUMPERS (`bumper_coins`), HARD RUBBER
+(`bumper_dmg`), BIG BOOMERANG (`boomer_dmg`), LONG THROW (`boomer_far`), TWIN BOOMERANGS (`boomer_more`) and
+BOOMERANG PURSE (`boomer_coins`).
+
 ## Workshop page 8 (64 pieces)
 
 FAST CRANK (`catapult_rest`), BIG ROCK (`rock_wide`), HEAVY ROCK (`rock_dmg`), KNIGHT'S PURSE (`rock_coins`), LONG
