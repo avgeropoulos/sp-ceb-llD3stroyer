@@ -60,6 +60,67 @@ class Game(
     private var coinRain = 0f
     private var flyerRain = 0f
 
+    // ---------------------------------------------------------------- Nova & Bolt: 100 levels
+    /** Playing Nova & Bolt's 100-level tour instead of Rocco's quest. */
+    var duo = false
+        private set
+    /** Who is in front: [Duo.NOVA] or [Duo.BOLT]. */
+    var activeChar = Duo.NOVA
+        private set
+    /** False while the partner is knocked out (a power-up brings them back). */
+    var partnerUp = true
+        private set
+    private var hoverFuel = 0f
+    private var hovering = false
+    private var doubleJumped = false
+    private var prevSwap = false
+    private val trailN = 14
+    private val trailX = FloatArray(trailN)
+    private val trailB = FloatArray(trailN)
+    private val trailF = IntArray(trailN)
+    private val trailAir = BooleanArray(trailN)
+    private var trailI = 0
+    private var trailWalk = false
+
+    /** The level list being played. */
+    val levels: List<LevelDef> get() = if (duo) DuoLevels.all else Levels.all
+    fun duoSavedLevel() = storage.load("duo_level") - 1
+
+    private fun startDuo() {
+        duo = true
+        slot = 0
+        val saved = duoSavedLevel()
+        activeChar = Duo.NOVA
+        partnerUp = true
+        if (saved < 0) {
+            newGame(0)
+        } else {
+            val savedScore = storage.load("duo_score")
+            val savedLives = storage.load("duo_lives").coerceAtLeast(3)
+            newGame(saved)
+            score = savedScore
+            lives = savedLives
+            saveDuo()
+        }
+    }
+
+    private fun saveDuo() {
+        storage.save("duo_level", levelIndex + 1)
+        storage.save("duo_score", score)
+        storage.save("duo_lives", lives)
+    }
+
+    /** Switches which of the two heroes is in front. */
+    fun swapHeroes() {
+        if (!duo || !partnerUp || state != State.PLAYING) return
+        activeChar = 1 - activeChar
+        hovering = false
+        hero.flash = 0.3f
+        puff(hero.cx - 8, hero.cy - 8)
+        sfx(Sound.KICK)
+        say(hero.cx, hero.y - 6, if (activeChar == Duo.NOVA) "Nova, go!" else "Yee-haw, Bolt!", 1.2f)
+    }
+
     val bestScore get() = storage.load("best")
     val wonderUnlocked get() = storage.load("wonder") == 1
     private val bonusStart get() = Levels.all.indexOfFirst { it.world == Levels.BONUS_WORLD }
@@ -86,9 +147,13 @@ class Game(
         if (saved < 0) {
             newGame(0)
         } else {
+            // Read these before newGame(), which saves the fresh score and lives over them.
+            val savedScore = storage.load("slot${n}_score")
+            val savedLives = storage.load("slot${n}_lives").coerceAtLeast(3)
             newGame(saved)
-            score = storage.load("slot${n}_score")
-            lives = storage.load("slot${n}_lives").coerceAtLeast(3)
+            score = savedScore
+            lives = savedLives
+            saveSlot()
         }
     }
 
@@ -151,12 +216,13 @@ class Game(
         score = 0
         coins = 0
         lives = 3
+        partnerUp = true
         hero = Hero(0f, 0f)
         startLevel(fromLevel)
     }
 
     /** Index of the first level in the current world (where a continue restarts). */
-    private fun worldStart(): Int = Levels.all.indexOfFirst { it.world == level.def.world }
+    private fun worldStart(): Int = levels.indexOfFirst { it.world == level.def.world }
 
     private fun setState(s: State) {
         state = s
@@ -165,8 +231,10 @@ class Game(
 
     fun startLevel(index: Int) {
         levelIndex = index
-        level = Level(Levels.all[index])
-        val power = hero.power
+        level = Level(levels[index])
+        val power = if (duo) Power.BIG else hero.power
+        hovering = false
+        doubleJumped = false
         entities.clear(); pending.clear(); particles.clear(); bumps.clear(); collapse.clear()
         flagX = -1f
         castleX = -1f
@@ -212,13 +280,14 @@ class Game(
                 'C' -> { castleX = px; castleBase = bottom }
             }
         }
-        saveSlot()
+        if (duo) saveDuo() else saveSlot()
+        for (i in 0 until trailN) { trailX[i] = hero.x; trailB[i] = hero.bottom; trailF[i] = 1; trailAir[i] = false }
         setState(State.INTRO)
     }
 
     /** Goes to the next level, or to the final screen after the last one. */
     private fun advance() {
-        if (levelIndex + 1 >= Levels.all.size) {
+        if (levelIndex + 1 >= levels.size) {
             saveBest()
             setState(State.ALL_CLEAR)
         } else {
@@ -233,6 +302,7 @@ class Game(
             setState(State.GAME_OVER)
         } else {
             hero.power = Power.SMALL
+            partnerUp = true
             startLevel(levelIndex)
         }
     }
@@ -251,6 +321,9 @@ class Game(
         prevJump = input.jump
         prevFire = input.fire
         prevPause = input.pause
+        val swapPressed = input.swap && !prevSwap
+        prevSwap = input.swap
+        Controls.showSwap = duo && state == State.PLAYING
         val tap = input.tap
         input.tap = false
         val tapX = input.tapX
@@ -263,13 +336,20 @@ class Game(
 
         when (state) {
             State.TITLE -> if (tap && stateTime > 0.3f) {
-                val buttons = if (wonderUnlocked) 4 else 3
+                val buttons = titleButtons()
                 val i = if (tapX < 0) 0 else ((tapX - titleButtonsX()) / titleButtonW()).toInt().coerceIn(0, buttons - 1)
-                if (i == 3) { slot = 0; newGame(bonusStart) } else startSlot(i + 1)
+                duo = false
+                when {
+                    i == 3 -> startDuo()
+                    i == 4 -> { slot = 0; newGame(bonusStart) }
+                    else -> startSlot(i + 1)
+                }
             }
             State.INTRO -> if (stateTime > 2.2f) setState(State.PLAYING)
             State.PLAYING -> {
+                if (swapPressed) swapHeroes()
                 updateHero(dt, jumpPressed, firePressed, downPressed)
+                if (duo) recordTrail()
                 if (wonderMode) updateWonder(dt)
                 updateGuests(dt)
                 updateWorld(dt)
@@ -313,6 +393,8 @@ class Game(
                 if (stateTime > 3f && tap) startLevel(bonusStart) // on to the bonus Wonder World
             }
             State.ALL_CLEAR -> if (stateTime > 3f && tap) {
+                if (duo) storage.save("duo_level", 0) // the tour starts over next time
+                duo = false
                 hero = Hero(0f, 0f); level = Level(Levels.all[0]); camX = 0f; setState(State.TITLE)
             }
         }
@@ -423,7 +505,7 @@ class Game(
         h.shellDash = h.power == Power.SHELL && running && h.onGround && abs(h.vx) > 140f && !h.crouching
 
         // Hold down on the ground to crouch (big Rocco stays down under low ceilings).
-        val wantCrouch = input.down && h.onGround && !h.slamming
+        val wantCrouch = input.down && h.onGround && !h.slamming && !duo
         if (wantCrouch && !h.crouching) h.crouching = true
         if (!wantCrouch && h.crouching && !(h.power.isBig && ceilingAbove(h))) h.crouching = false
         if (h.crouching && h.onGround) dir = 0
@@ -442,7 +524,9 @@ class Game(
             h.vx = 0f
         } else if (dir != 0) {
             val acc = if (!h.onGround) 420f else if (slippery) 260f else 600f
-            h.vx += dir * acc * dt
+            // Nova can hover for a while, so don't let air speed creep past the top speed.
+            val cap = if (running) Hero.RUN_SPEED else Hero.MAX_SPEED
+            if (!duo || h.vx * dir < cap) h.vx += dir * acc * dt
             if (h.onGround && h.vx * dir < 0) h.vx += dir * acc * dt // skid
             h.facing = dir
         } else {
@@ -459,7 +543,9 @@ class Game(
 
         h.coyote = if (h.onGround) 0.1f else h.coyote - dt
         h.jumpBuffer = if (jumpPressed) 0.12f else h.jumpBuffer - dt
+        var groundJump = false
         if (h.jumpBuffer > 0 && h.coyote > 0 && !h.slamming) {
+            groundJump = true
             h.vy = (if (mini) -300f else Hero.JUMP_V) - abs(h.vx) * 0.15f
             h.jumpBuffer = 0f
             h.coyote = 0f
@@ -467,6 +553,20 @@ class Game(
             sfx(Sound.JUMP)
         }
         h.jumpHeld = input.jump
+        if (duo) {
+            if (h.onGround) { hoverFuel = Duo.FUEL; doubleJumped = false }
+            // Bolt's spring legs: jump again in mid-air.
+            if (activeChar == Duo.BOLT && jumpPressed && !groundJump && !h.onGround && !doubleJumped && !h.slamming) {
+                doubleJumped = true
+                h.vy = Hero.JUMP_V * 0.92f
+                h.jumpBuffer = 0f
+                puff(h.cx - 8, h.bottom - 6)
+                sfx(Sound.JUMP)
+            }
+            // Nova's jetpack: hold JUMP while falling to hover.
+            hovering = activeChar == Duo.NOVA && !h.onGround && input.jump && h.vy > -20f && hoverFuel > 0 && !h.slamming
+            if (hovering) hoverFuel -= dt
+        }
         if (h.slamming) {
             if (h.slamPause > 0) { h.slamPause -= dt; h.vy = 0f } else h.vy = 480f
         } else {
@@ -474,6 +574,7 @@ class Game(
             var maxFall = 420f
             if (mini) { grav *= 0.55f; maxFall = 200f } // Mini Rocco floats
             if (wonderMode) grav *= 0.75f
+            if (hovering) { grav = 300f; maxFall = 30f }
             h.vy = min(h.vy + grav * dt, maxFall)
         }
 
@@ -503,6 +604,19 @@ class Game(
             h.vx = 0f
             sfx(Sound.KICK)
             say(h.cx, h.y - 6, "Gotcha!")
+        } else if (duo && firePressed && !h.slamming) {
+            fun count(pred: (Entity) -> Boolean) = entities.count(pred) + pending.count(pred)
+            if (activeChar == Duo.NOVA) {
+                if (count { it is Laser } < 3) {
+                    spawn(Laser(if (h.facing > 0) h.x + h.w else h.x - 14, h.y + 9, h.facing))
+                    sfx(Sound.ZAP)
+                    h.throwAnim = 0.18f
+                }
+            } else if (count { it is Boomerang } == 0) {
+                spawn(Lasso(if (h.facing > 0) h.x + h.w else h.x - 12, h.y + 2, h.facing))
+                sfx(Sound.KICK)
+                h.throwAnim = 0.35f
+            }
         } else if (firePressed && h.power == Power.HAMMER && !h.slamming && h.throwAnim <= 0) {
             swingHammer(h)
             h.throwAnim = 0.3f
@@ -793,6 +907,18 @@ class Game(
             sfx(Sound.ONEUP)
             return
         }
+        if (duo) {
+            // Nova & Bolt keep their own gear: power-ups bring a knocked-out partner back.
+            if (item.kind == Item.STAR) h.starTime = Hero.STAR_TIME
+            else if (!partnerUp) {
+                partnerUp = true
+                say(h.cx, h.y - 6, "${Duo.names[1 - activeChar]} is back!")
+            }
+            h.flash = 0.6f
+            addScore(1000, item.cx, item.y)
+            sfx(Sound.POWERUP)
+            return
+        }
         when (item.kind) {
             Item.MUSHROOM -> if (!h.power.isBig) h.power = Power.BIG
             Item.FIRE -> h.power = Power.FIRE
@@ -814,6 +940,19 @@ class Game(
     fun hurtHero() {
         val h = hero
         if (h.invuln > 0 || h.starTime > 0 || state != State.PLAYING) return
+        if (duo) {
+            if (!partnerUp) { die(); return }
+            // The leader is knocked out and the partner takes over.
+            partnerUp = false
+            val out = activeChar
+            activeChar = 1 - activeChar
+            hovering = false
+            h.invuln = 2f
+            sfx(Sound.HURT)
+            say(h.cx, h.y - 6, "Take over, ${Duo.names[activeChar]}!")
+            if (out == Duo.NOVA) debris(h.cx - 4, h.y, 0xFFFF8A1F.toInt()) else debris(h.cx - 4, h.y, 0xFF8FA6BF.toInt())
+            return
+        }
         when {
             h.power.canThrow -> h.power = Power.BIG
             h.power == Power.BIG -> h.power = Power.SMALL
@@ -828,7 +967,8 @@ class Game(
         hero.crouching = false
         hero.slamming = false
         hero.starTime = 0f
-        hero.power = Power.SMALL
+        hero.power = if (duo) Power.BIG else Power.SMALL
+        hovering = false
         hero.vy = -330f
         hero.invuln = 0f
         sfx(Sound.DIE)
@@ -873,7 +1013,7 @@ class Game(
     /** Captain Zap and Ring-Ding Frog drop in every now and then. */
     private fun updateGuests(dt: Float) {
         zapTimer -= dt
-        if (zapTimer <= 0) {
+        if (zapTimer <= 0 && !duo) { // Nova is the space hero on Nova & Bolt's tour
             zapTimer = 30f
             val target = entities.filterIsInstance<Enemy>().firstOrNull {
                 it.active && !it.dying && isOnScreen(it) && it !is Krag && it !is KragJr && it !is KragFlame && it !is Podoboo
@@ -1029,15 +1169,17 @@ class Game(
                         if (state == State.PLAYING || state == State.AXE || state == State.DYING) {
                             val canGrab = grabbableKrag() != null
                             Controls.draw(
-                                gfx, input, viewW, hero.power.canThrow || canGrab,
+                                gfx, input, viewW, hero.power.canThrow || canGrab || duo,
                                 when {
                                     canGrab -> "GRAB"
+                                    duo -> if (activeChar == Duo.NOVA) "LASER" else "LASSO"
                                     hero.power == Power.HAMMER -> "SMASH"
                                     else -> "FIRE"
                                 },
                             )
                         }
                         Controls.drawPause(gfx, viewW, musicOn)
+                        if (duo && state == State.PLAYING) Controls.drawSwap(gfx, input, viewW, partnerUp)
                     }
                 }
                 if (bossBannerTime > 0) {
@@ -1306,22 +1448,63 @@ class Game(
             if (e.x + e.w < cam - 32 || e.x > cam + viewW + 32) continue
             e.draw(this, gfx, -cam)
         }
-        if (state != State.DOOR || hero.visible) hero.draw(gfx, -cam, state == State.DYING, time)
+        if (duo) drawDuo(gfx, -cam)
+        else if (state != State.DOOR || hero.visible) hero.draw(gfx, -cam, state == State.DYING, time)
         for (p in particles) p.draw(this, gfx, -cam)
+    }
+
+    /** Remembers where the leader has been, so the partner can follow a few steps behind. */
+    private fun recordTrail() {
+        trailI = (trailI + 1) % trailN
+        trailX[trailI] = hero.x
+        trailB[trailI] = hero.bottom
+        trailF[trailI] = hero.facing
+        trailAir[trailI] = !hero.onGround
+        trailWalk = abs(hero.vx) > 5f
+    }
+
+    private fun drawDuo(gfx: Gfx, ox: Float) {
+        val h = hero
+        if (!h.visible || (state == State.DOOR && stateTime > 0.4f)) return
+        val dead = state == State.DYING
+        // The partner tags along behind (unless knocked out).
+        if (partnerUp && !dead) {
+            val i = (trailI + 1) % trailN // oldest sample
+            val f = trailF[i]
+            val px = trailX[i] - f * 6f
+            Duo.draw(gfx, 1 - activeChar, px - 2 + ox, trailB[i] - 24f, f, time + 0.3f, trailWalk, trailAir[i], false, false)
+        }
+        if (h.invuln > 0 && ((h.invuln * 20).toInt() % 2 == 0)) return
+        val sx = h.cx - 8 + ox
+        val sy = h.bottom - 24f
+        if (h.starTime > 0) {
+            val glow = listOf(0xFFFFE14D, 0xFFFF6FB5, 0xFF6FD3FF, 0xFF7ED957)[(time * 10).toInt() % 4].toInt()
+            gfx.oval(sx - 3, sy - 3, 22f, 30f, argb(110, glow))
+        }
+        Duo.draw(
+            gfx, activeChar, sx, sy, h.facing, time,
+            walking = abs(h.vx) > 5f, inAir = !h.onGround, firing = h.throwAnim > 0, hovering = hovering, dead = dead,
+        )
+        if (h.flash > 0) gfx.oval(sx - 2, sy - 2, 20f, 28f, argb((h.flash * 300).toInt().coerceIn(0, 200), 0xFFF3A0))
     }
 
     private fun renderHud(gfx: Gfx) {
         val white = 0xFFFFFFFF.toInt()
-        gfx.shadowText("ROCCO", 14f, 13f, 9f, white)
+        if (duo) {
+            Duo.head(gfx, activeChar, 14f, 4f, false)
+            Duo.head(gfx, 1 - activeChar, 30f, 4f, !partnerUp)
+            gfx.shadowText(Duo.names[activeChar], 46f, 13f, 9f, 0xFFFFD21F.toInt())
+        } else gfx.shadowText("ROCCO", 14f, 13f, 9f, white)
         gfx.shadowText(score.toString().padStart(6, '0'), 14f, 25f, 9f, white)
         val cx = viewW * 0.30f
         gfx.sprite(Sprites.coin, cx - 4, 10f, w = 12f, h = 12f)
         gfx.shadowText("x" + coins.toString().padStart(2, '0'), cx + 8, 20f, 9f, white)
         val wx = viewW * 0.52f
-        gfx.shadowText("WORLD", wx, 13f, 9f, white, 1)
+        gfx.shadowText(if (duo) "LEVEL" else "WORLD", wx, 13f, 9f, white, 1)
         gfx.shadowText(level.def.label, wx, 25f, 9f, white, 1)
         val lx = viewW * 0.72f
-        gfx.sprite(Sprites.smallStand, lx - 6, 8f, w = 12f, h = 12f)
+        if (duo) Duo.head(gfx, Duo.BOLT, lx - 6, 9f, false)
+        else gfx.sprite(Sprites.smallStand, lx - 6, 8f, w = 12f, h = 12f)
         gfx.shadowText("x$lives", lx + 8, 20f, 9f, white)
 
         val krag = entities.firstOrNull { it is Krag } as Krag?
@@ -1355,13 +1538,21 @@ class Game(
         gfx.text("♥", cx + 108, ground - 30 - (time * 10) % 10, 10f, 0xFFFF6FB5.toInt(), 1)
 
         gfx.shadowText("Save Princess Rosalie from King Krag!", cx, 130f, 10f, 0xFFFFFFFF.toInt(), 1)
-        // Save slots (and Wonder World once unlocked)
-        val n = if (wonderUnlocked) 4 else 3
+        // Save slots, Nova & Bolt's 100 levels, and Wonder World once unlocked
+        val n = titleButtons()
         val bw = titleButtonW()
         val x0 = titleButtonsX()
         for (i in 0 until n) {
             val bx = x0 + i * bw
             if (i == 3) {
+                gfx.rect(bx + 3, 134f, bw - 6, 30f, 0xDD10183A.toInt())
+                gfx.rect(bx + 5, 136f, bw - 10, 26f, 0xDD2A4FBF.toInt())
+                gfx.shadowText("NOVA & BOLT", bx + bw / 2, 146f, 8f, 0xFFFFD21F.toInt(), 1)
+                val dl = duoSavedLevel()
+                gfx.shadowText(if (dl < 0) "100 LEVELS" else "LEVEL ${dl + 1}", bx + bw / 2, 158f, 8f, 0xFFFFFFFF.toInt(), 1)
+                continue
+            }
+            if (i == 4) {
                 gfx.rect(bx + 3, 134f, bw - 6, 30f, argb(220, rainbow(time)))
                 gfx.shadowText("\u2605 WONDER", bx + bw / 2, 146f, 9f, 0xFFFFFFFF.toInt(), 1)
                 gfx.shadowText("WORLD", bx + bw / 2, 158f, 9f, 0xFFFFFFFF.toInt(), 1)
@@ -1381,13 +1572,26 @@ class Game(
 
     private val titleKrag = Krag(0f, 13f * TILE).also { it.onGround = true }
 
-    private fun titleButtonW() = 86f
-    private fun titleButtonsX() = viewW / 2 - (if (wonderUnlocked) 4 else 3) * titleButtonW() / 2
+    private fun titleButtons() = if (wonderUnlocked) 5 else 4
+    private fun titleButtonW() = min(86f, (viewW - 12f) / titleButtons())
+    private fun titleButtonsX() = viewW / 2 - titleButtons() * titleButtonW() / 2
 
     private fun renderIntro(gfx: Gfx) {
         gfx.rect(0f, 0f, viewW, VIEW_H, 0xFF000000.toInt())
         renderHud(gfx)
         val cx = viewW / 2
+        if (duo) {
+            gfx.text("LEVEL ${level.def.label} / ${DuoLevels.COUNT}", cx, 96f, 16f, 0xFFFFFFFF.toInt(), 1)
+            gfx.text("NOVA & BOLT TEAM UP!", cx, 70f, 11f, 0xFF6FD3FF.toInt(), 1)
+            gfx.text(level.def.name, cx, 116f, 11f, 0xFFFFD21F.toInt(), 1)
+            Duo.draw(gfx, activeChar, cx - 40, 126f, 1, time, false, false, false, false)
+            if (partnerUp) Duo.draw(gfx, 1 - activeChar, cx - 60, 126f, 1, time, false, false, false, false)
+            gfx.text("x  $lives", cx - 8, 146f, 12f, 0xFFFFFFFF.toInt())
+            if (level.def.rows.any { 'J' in it }) gfx.text("Watch the skies... Krag Jr. is coming!", cx, 196f, 9f, 0xFFFFD93D.toInt(), 1)
+            if (level.def.rows.any { 'K' in it }) gfx.text("King Krag awaits! Laser him, lasso him, or grab the axe!", cx, 180f, 9f, 0xFFFF8A8A.toInt(), 1)
+            gfx.text("SWAP switches heroes  -  Nova hovers, Bolt double-jumps", cx, 214f, 8f, 0xFFDDDDDD.toInt(), 1)
+            return
+        }
         gfx.text("WORLD ${level.def.label}", cx, 96f, 16f, 0xFFFFFFFF.toInt(), 1)
         if (level.def.world == Levels.BONUS_WORLD) {
             gfx.text("BONUS: WONDER WORLD", cx, 70f, 11f, argb(255, rainbow(time)), 1)
@@ -1482,6 +1686,15 @@ class Game(
 
     private fun renderAllClear(gfx: Gfx) {
         gfx.rect(0f, 54f, viewW, 104f, 0xAA000000.toInt())
+        if (duo) {
+            gfx.shadowText("ALL 100 LEVELS CLEARED!", viewW / 2, 80f, 18f, argb(255, rainbow(time)), 1)
+            gfx.shadowText("Nova & Bolt did it together!", viewW / 2, 98f, 10f, 0xFFFFFFFF.toInt(), 1)
+            Duo.draw(gfx, Duo.NOVA, viewW / 2 - 20, 104f, 1, time, false, (time * 2).toInt() % 2 == 0, false, true)
+            Duo.draw(gfx, Duo.BOLT, viewW / 2 + 4, 104f, -1, time, false, (time * 2).toInt() % 2 == 1, true, false)
+            gfx.shadowText("Final score: $score   Best: $bestScore", viewW / 2, 142f, 10f, 0xFFFFD21F.toInt(), 1)
+            if (stateTime > 3f) gfx.shadowText("Tap to return to the title", viewW / 2, 154f, 8f, 0xFFFFFFFF.toInt(), 1)
+            return
+        }
         gfx.shadowText("WONDER WORLD CLEARED!", viewW / 2, 86f, 18f, argb(255, rainbow(time)), 1)
         gfx.shadowText("Rocco is a true superstar!", viewW / 2, 106f, 11f, 0xFFFFFFFF.toInt(), 1)
         gfx.shadowText("Final score: $score   Best: $bestScore", viewW / 2, 126f, 10f, 0xFFFFD21F.toInt(), 1)

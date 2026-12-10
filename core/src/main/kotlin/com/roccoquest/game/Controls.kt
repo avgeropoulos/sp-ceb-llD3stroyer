@@ -12,12 +12,16 @@ object Controls {
     val jump = Button("JUMP", 0f, 194f, 26f)
     val pause = Button("II", 0f, 14f, 10f)
     val music = Button("M", 0f, 14f, 10f)
+    val swap = Button("SWAP", 0f, 150f, 14f)
+    /** Set by the game while Nova & Bolt are playing. */
+    @Volatile var showSwap = false
 
     fun layout(viewW: Float) {
         fire.cx = viewW - 96f
         jump.cx = viewW - 36f
         pause.cx = viewW - 16f
         music.cx = viewW - 42f
+        swap.cx = viewW - 66f
     }
 
     /** Where each finger first touched down, to detect a downward swipe. */
@@ -39,12 +43,14 @@ object Controls {
         var f = false
         var p = false
         var m = false
+        var s = false
         for (i in 0 until count) {
             val x = xs[i]
             val y = ys[i]
             if (hypot(x - pause.cx, y - pause.cy) < pause.r * 1.3f) { p = true; continue }
             if (hypot(x - music.cx, y - music.cy) < music.r * 1.3f) { m = true; continue }
             if (y < 120f) continue
+            if (showSwap && hypot(x - swap.cx, y - swap.cy) < swap.r * 1.25f) { s = true; continue }
             val swiped = y - startY.getOrPut(ids[i]) { y } > SWIPE
             if (swiped) { d = true; continue }
             if (x < viewW / 2) {
@@ -63,6 +69,14 @@ object Controls {
         input.pause = p
         input.musicToggle = m
         input.down = d
+        input.swap = s
+    }
+
+    /** The SWAP button that switches between Nova and Bolt (dimmed while the partner is out). */
+    fun drawSwap(gfx: Gfx, input: Input, viewW: Float, enabled: Boolean) {
+        layout(viewW)
+        button(gfx, swap, input.swap)
+        gfx.text("SWAP", swap.cx, swap.cy + 3, 7f, if (enabled) 0xDDFFFFFF.toInt() else 0x66FFFFFF, 1)
     }
 
     fun draw(gfx: Gfx, input: Input, viewW: Float, showFire: Boolean, fireLabel: String = "FIRE") {

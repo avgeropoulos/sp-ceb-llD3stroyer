@@ -698,8 +698,8 @@ class PowerItem(x: Float, y: Float, val kind: Item) : Entity(x + 1, y, 14f, 16f)
 }
 
 /** Rocco's boomerang: flies out, curves back to him, and grabs coins on the way. */
-class Boomerang(x: Float, y: Float, private val dir: Int) : Entity(x, y, 12f, 9f) {
-    private var t = 0f
+open class Boomerang(x: Float, y: Float, private val dir: Int) : Entity(x, y, 12f, 9f) {
+    protected var t = 0f
     private val hit = HashSet<Entity>()
     init { vx = dir * 280f; active = true }
 

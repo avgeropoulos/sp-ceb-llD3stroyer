@@ -32,6 +32,27 @@ There are three worlds with four levels each:
 | ★-1 | Wonder Meadow | **Bonus**, unlocked by rescuing the princess. Harder, with a Wonder Flower. |
 | ★-2 | Wonder Skies | **Bonus** sky level with Wonder mode, and a last showdown with Krag Jr. |
 
+### Nova & Bolt: 100 levels
+
+The fourth button on the title screen starts a separate tour of **100 levels** starring two new
+heroes who team up:
+
+* **Nova**, a space cadet in an orange suit and a bubble helmet. Hold **JUMP** in mid-air to hover
+  on her jetpack. **LASER** fires a beam straight ahead.
+* **Bolt**, a tin robot cowboy in a red hat. His spring legs give him a **double jump**, and
+  **LASSO** throws a rope loop that comes back to him and grabs coins on the way.
+
+One hero leads and the other follows. Tap **SWAP** (or press Q / Tab / a shoulder button) to switch.
+When the leader gets hit, the partner takes over. Any power-up brings the knocked-out partner back,
+and if you're hit with nobody left to take over, you lose a life.
+
+The levels are built from a fixed seed, so each one is the same every time, and they get longer and
+harder as you go. They come in ten groups of ten (meadows, mines, skies, deserts, snow, starry
+nights...). Level 5 of each group ends with a Krag Jr. fight, and every 10th level is a castle
+with King Krag on a bridge. Hit him with lasers or the lasso, or get past him to the axe, then
+leave by the door. Level 100, **Krag's Last Hoedown**, has both bosses. Progress is saved at the
+start of every level, and the button shows where you're up to.
+
 Power-ups come out of `?` blocks:
 
 * **Super Mushroom**: Rocco grows big and can smash bricks.
@@ -103,7 +124,8 @@ waves, a triangle bass and noise drums, so there are no audio files. Tap the **�
 * **JUMP** (hold it to jump higher) and **FIRE** on the right.
 * **II** in the top-right corner pauses the game, and **♪** turns the music on or off.
 * Keyboards and game controllers also work: arrow keys or WASD, Shift to run,
-  Down or S to crouch/slam, Space to jump, X to fire, M for music.
+  Down or S to crouch/slam, Space to jump, X to fire, M for music, and Q or Tab to swap
+  Nova and Bolt.
 
 ## Installing on your phone
 
@@ -136,3 +158,5 @@ You can also open the folder in Android Studio and press Run.
   renderer, sound effects that are synthesized at startup, and a streaming music player.
 
 Levels are built in `core/.../Level.kt` with a small builder, so adding a new one is a few lines.
+Nova & Bolt's 100 levels are generated in `DuoLevels.kt`, and the two heroes (art, laser and
+lasso) live in `Duo.kt`.
