@@ -237,6 +237,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					bn.step(1.0 / 60)
 				check(g.coins == c0 + 9, "BOUNCY bounces you 9 coins (%d)" % (g.coins - c0))
+				# QUACKERS (BUBBLE BATH)
+				g.cleared_w["bath"] = 1
+				check(HomePet.owned(g).slice(14) == ["quackers"], "MUCKY KRAG brings QUACKERS (%s)" % str(HomePet.owned(g)))
+				var qk := HomePet.new()
+				g.level.add_child(qk)
+				qk.setup(g, g.level, "quackers", 14)
+				check(qk.tag.text == "QUACKERS", "his name is over him")
+				c0 = g.coins
+				qk.dig_t = 0.05
+				for i in 10:
+					qk.step(1.0 / 60)
+				check(g.coins == c0 + 10, "QUACKERS finds you 10 coins (%d)" % (g.coins - c0))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

@@ -1620,6 +1620,12 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 bubble bath decorations (152 in all)
+
+RUBBER DUCK (QUACK!), BUBBLE TUB (SPLASH!), SHOWER (SPLISH!) (the three noisy ones are `HomeToys`), BAR OF SOAP,
+TOWEL RACK and SHAMPOO BOTTLE; all but the shower are paintable (`Decor.ITEMS`, models at the end of
+`scripts/decor.gd`).
+
 ## 6 playground decorations (146 in all)
 
 TOY SEESAW (BOING!), SPRING HORSE (BOING BOING!), MERRY-GO-ROUND (WHEEE!) (the three noisy ones are `HomeToys`),
@@ -1775,6 +1781,10 @@ LIGHTNING (`bolt_more`), FAR LIGHTNING (`bolt_far`), SKY TRAIN PASS (`sky_coins`
 BIG SPOUT (`geyser_up`), BUSY GEYSERS (`geyser_rest`), SPLASH PURSE (`geyser_coins`), EXPRESS TRAIN (`train_rest`),
 COWCATCHER (`train_wide`), HEAVY TRAIN (`train_dmg`), GOLDEN TICKET (`train_coins`) and TOY BOX (`toy_coins`: coins
 when a decoration at home plays). The LASSO now also works on ROBO, BUZZ, CLOCK, ROCKET, BLAZE and STEAM KRAG.
+
+## 1 more PET: QUACKERS (15 in all)
+
+* **QUACKERS** the rubber duck in a shower cap (beat MUCKY KRAG) finds you 10 coins every 60 s (`HomePet.duck()`).
 
 ## 1 more PET: BOUNCY (14 in all)
 
