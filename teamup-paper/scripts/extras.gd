@@ -12,7 +12,7 @@ extends Node3D
 const COINS_STAR := 100
 ## The friend with a star quest in each world ("race" needs the spiral mountain path).
 const QUEST := {"meadow": "race", "frost": "chicks", "dunes": "chicks", "swamp": "chicks", "moon": "race",
-	"lava": "race", "candy": "chicks", "beach": "chicks", "jungle": "race", "cloud": "chicks", "toys": "race", "crystal": "chicks", "wonder": "race", "bombs": "race", "fort": "chicks", "volcano": "race", "giant": "chicks", "city": "race", "pirate": "chicks", "dino": "race", "spooky": "chicks", "disco": "race", "circus": "chicks", "sports": "race", "west": "chicks", "factory": "race", "hive": "chicks", "clock": "race", "festival": "chicks", "splash": "race", "train": "chicks", "knight": "race", "pinball": "chicks", "rink": "race", "games": "chicks", "playground": "race", "bath": "chicks", "funhouse": "race", "ninja": "chicks"}
+	"lava": "race", "candy": "chicks", "beach": "chicks", "jungle": "race", "cloud": "chicks", "toys": "race", "crystal": "chicks", "wonder": "race", "bombs": "race", "fort": "chicks", "volcano": "race", "giant": "chicks", "city": "race", "pirate": "chicks", "dino": "race", "spooky": "chicks", "disco": "race", "circus": "chicks", "sports": "race", "west": "chicks", "factory": "race", "hive": "chicks", "clock": "race", "festival": "chicks", "splash": "race", "train": "chicks", "knight": "race", "pinball": "chicks", "rink": "race", "games": "chicks", "playground": "race", "bath": "chicks", "funhouse": "race", "ninja": "chicks", "windy": "race"}
 const DASH_WORLDS := ["meadow", "dunes", "candy", "beach", "jungle", "cloud", "toys", "bombs", "fort", "giant", "city", "pirate", "dino"]
 const CHICKS := 5
 const RACER_SPEED := 5.0         # blocks a second up the path (Rocco runs 5.6, sprints faster)
@@ -35,6 +35,8 @@ const HINTS := {
 	"wonder": ["Wonder King Krag does WONDERFUL tricks!", "When he gets GIANT, run away first!"],
 	"bombs": ["BLUE BOMBS stay put: just don't stand next to one!", "Lead BOOM KRAG to his own bombs!"],
 	"fort": ["When a SLABBY falls flat, pound its back!", "Watch the sky when STONE KRAG roars: rocks fall!"],
+	"windy": ["See a BIG FAN? Touch it: WHOOSH! It blows down the striped lane.", "Every bad guy in the wind is blown away, and pays a coin.",
+		"When its light is red the fan is resting. Wait for green!", "BALLOON KRAG is TOO FLOATY. Wait till he's in front of a fan, then touch it!"],
 	"ninja": ["See a golden GONG? Touch it: BONG! A ring of sound spreads out all round.", "Every bad guy the ring reaches holds still for a bit, and pays a coin.",
 		"When its light is red the gong is still shaking. Wait for green!", "NINJA KRAG is TOO SNEAKY. Wait till he's near a gong, then ring it!"],
 	"funhouse": ["See a striped PUNCH BOX? Touch it and a boxing glove springs out: POW!", "The glove flies down the striped lane. Every bad guy in it pays a coin.",

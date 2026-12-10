@@ -1468,6 +1468,25 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (`Bumpers.home_spots`, `main.gd`
 `home_bumpers`): bounce from one to the next. They are there from the start. Test: `tests/bumperpark_check.gd`.
 
+## World 40: WINDY HILL (`windy`) and BALLOON KRAG
+
+* A breezy hill (`windy`, after NINJA GARDEN): **BIG FANS** at the start of striped lanes (`Level._fan_spot`,
+  `fan_spots` = [where it stands, direction]), **windmills** (`_windmill`), **kites on poles** (`_kite_pole`),
+  **pinwheels** (`_pinwheel`) and **hay bales** (`_hay_bale`).
+* **BIG FANS** (`scripts/fan.gd`, class `Fans`, `main.gd` `fans` / `fans_now()`): touch one (`step`, within `R`) and
+  it blows `REACH` blocks down its lane for `BLOW` s (`blow`, `in_lane`, `_wind`): every bad guy in the wind takes
+  `DMG` once, pays `PAY` coin and is blown along (`PUSH` blocks a second, never into a wall or off an edge), and can't
+  hurt you meanwhile. The wind never pushes you. Then the fan rests for `COOL` s (red light).
+* **BALLOON KRAG** (a party balloon tied to his shell: `"balloon"` in `toys.gd` / `gen_art.py`) is TOO FLOATY to
+  hurt. His yard has 4 fans pointing at the middle (`_make_fans`); wind that reaches him (`wind_hit`): WHOOSH! Dizzy
+  for `WIND_STUN` s, and hits count double meanwhile.
+* **The KITE FAN at home** (`main.gd` `home_fan`, `Fans.home_spot`, `add_kite`): the fan blows a kite up; when it
+  gets to the top (`KITE_TOP`) it pays `HOME_PAY` coins, `HOME_MAX` times a visit. Test: `tests/kitefan_check.gd`.
+* Workshop page 16 (128 pieces): BIGGER FAN (`fan_far`), WIDE WIND (`fan_wide`), STRONG WIND (`fan_dmg`), WIND PURSE
+  (`fan_coins`), LONG GUST (`fan_time`), QUICK REST (`fan_cool`), KITE PURSE (`kite_coins`) and KITE BANK
+  (`kite_more`).
+* Test: `tests/windy_check.gd`.
+
 ## World 39: NINJA GARDEN (`ninja`) and NINJA KRAG
 
 * A quiet garden at sunrise (`ninja`, after FUN HOUSE): **GONGS** on round stone pads (`Level._gong_spot`,

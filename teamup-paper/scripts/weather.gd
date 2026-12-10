@@ -6,7 +6,7 @@ extends Node3D
 
 const KINDS := {
 	"home": ["rain", "snow"], "meadow": ["rain"], "jungle": ["rain"], "swamp": ["rain"], "beach": ["rain"],
-	"frost": ["snow"], "dunes": ["sand"], "lava": ["embers"], "candy": ["sparkles"], "cloud": ["stardust"], "toys": ["sparkles"], "crystal": ["stardust"], "wonder": ["sparkles"], "bombs": ["rain"], "fort": ["rain"], "volcano": ["embers"], "giant": ["sparkles"], "city": ["stardust"], "spooky": ["stardust"], "disco": ["sparkles"], "circus": ["sparkles"], "sports": [], "west": [], "factory": [], "hive": [], "clock": [], "festival": [], "splash": [], "train": [], "knight": [], "rink": ["snow"], "games": [], "playground": [], "bath": ["sparkles"], "funhouse": ["sparkles"], "ninja": ["sparkles"], "pinball": ["sparkles"],
+	"frost": ["snow"], "dunes": ["sand"], "lava": ["embers"], "candy": ["sparkles"], "cloud": ["stardust"], "toys": ["sparkles"], "crystal": ["stardust"], "wonder": ["sparkles"], "bombs": ["rain"], "fort": ["rain"], "volcano": ["embers"], "giant": ["sparkles"], "city": ["stardust"], "spooky": ["stardust"], "disco": ["sparkles"], "circus": ["sparkles"], "sports": [], "west": [], "factory": [], "hive": [], "clock": [], "festival": [], "splash": [], "train": [], "knight": [], "rink": ["snow"], "games": [], "playground": [], "bath": ["sparkles"], "funhouse": ["sparkles"], "ninja": ["sparkles"], "windy": [], "pinball": ["sparkles"],
 	"moon": ["stardust"],
 }
 ## Ambient kinds stay on most of the time; rain and snow come and go.

@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_fan: Fans   # the KITE FAN at home: blow the kite up high for coins (fan.gd)
 var home_gong: Gongs   # the LUCKY GONG at home: ring it for coins (gong.gd)
 var home_puncher: PunchBoxes   # the PUNCH BAG at home: punch the bag for coins (punchbox.gd)
 var home_pucks: Pucks          # the PUCK POND at home: two pucks and a hockey goal (puck.gd)
@@ -402,6 +403,9 @@ func _ready_level() -> void:
 		gongs = Gongs.new()
 		level.add_child(gongs)
 		gongs.setup(self, level)
+		fans = Fans.new()
+		level.add_child(fans)
+		fans.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -615,6 +619,15 @@ func enter_home() -> void:
 	var gs: Array = Gongs.home_spot(level, keep_off)
 	if gs.size() == 1:
 		home_gong.add(gs[0], Gongs.RING)
+		keep_off.append(gs[0])
+	home_fan = Fans.new()   # the KITE FAN: blow the kite up high for coins
+	level.add_child(home_fan)
+	home_fan.setup(self, level)
+	home_fan.home_fun = true
+	var fs: Array = Fans.home_spot(level, keep_off)
+	if fs.size() == 2:
+		home_fan.add(fs[0], fs[1], Fans.REACH)
+		home_fan.add_kite(fs[0] + fs[1] * (Fans.REACH - 1.0))
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
 		play_scene("intro")
@@ -1078,6 +1091,8 @@ func _step_home(dt: float) -> void:
 			home_puncher.step(dt)
 		if home_gong and is_instance_valid(home_gong):
 			home_gong.step(dt)
+		if home_fan and is_instance_valid(home_fan):
+			home_fan.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -2550,6 +2565,8 @@ func _step(dt: float) -> void:
 		punchers.step(dt)
 	if gongs and is_instance_valid(gongs):
 		gongs.step(dt)
+	if fans and is_instance_valid(fans):
+		fans.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2574,6 +2591,17 @@ var thumpers: Thumpers
 
 ## The BLUE SWITCH and its blue coins (every open world): see blueswitch.gd.
 var blue_switch: BlueSwitch
+
+
+## BIG FANS (WINDY HILL, BALLOON KRAG's yard): see fan.gd.
+var fans: Fans
+
+func fans_now() -> Fans:
+	if fans == null or not is_instance_valid(fans):
+		fans = Fans.new()
+		level.add_child(fans)
+		fans.setup(self, level)
+	return fans
 
 
 ## GONGS (NINJA GARDEN, NINJA KRAG's dojo): see gong.gd.

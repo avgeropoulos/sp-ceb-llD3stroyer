@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -168,6 +168,10 @@ const INFO := {
 		"sky": ["f08a6a", "ffd2b0", "ffe8c8"], "fog": "ffd8c0", "sun": "fff0d0", "ambient": "f8e8e0",
 		"map": Vector3(354, 0, 112), "top": "grass_top", "side": "grass_side", "boss_hp": 190,
 		"hello": "A quiet garden with big golden GONGS! Touch one: BONG! The ring of sound makes bad guys hold still. NINJA KRAG is TOO SNEAKY... until a gong gets him!"},
+	"windy": {"name": "40-1  WINDY HILL", "short": "WINDY HILL", "song": "meadow", "after": "ninja",
+		"sky": ["4aa8f0", "bfe6ff", "e8f6ff"], "fog": "d8f0ff", "sun": "fff6dc", "ambient": "e4f0fa",
+		"map": Vector3(370, 0, 104), "top": "grass_top", "side": "grass_side", "boss_hp": 195,
+		"hello": "A breezy hill with windmills and kites! Touch a BIG FAN: WHOOSH! It blows the bad guys away. BALLOON KRAG is TOO FLOATY... until the wind gets him!"},
 }
 
 ## The home island on the sky map.

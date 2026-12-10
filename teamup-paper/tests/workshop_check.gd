@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 15 and Workshop.page(g) == 0, "fifteen pages of gear")
+				check(Workshop.pages() == 16 and Workshop.page(g) == 0, "sixteen pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 120, "120 pieces of gear")
+				check(Workshop.ITEMS.size() == 128, "128 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -180,6 +180,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 13, "then the fourteenth (LONG SPRING)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 14, "then the fifteenth (BIG GONG)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 15, "then the sixteenth (BIGGER FAN)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -594,6 +596,27 @@ func _process(_dt: float) -> bool:
 				gx.step(1.0 / 60)
 			check(gb.state == "ready", "SOFT MALLET: ready 2.4 s sooner (%s)" % gb.state)
 			gx.queue_free()
+			g.gear = {"bigfan": 2, "widewind": 2, "strongwind": 2, "windpurse": 1, "longgust": 2, "fastfan": 2, "kitepurse": 1, "kitebank": 2}
+			check(absf(Workshop.fan_far(g) - 3.0) < 0.01 and absf(Workshop.fan_wide(g) - 1.0) < 0.01 and Workshop.fan_dmg(g) == 4 and Workshop.fan_coins(g) == 1, "the BIG FAN pieces: farther, wider, stronger, a purse")
+			check(absf(Workshop.fan_time(g) - 1.5) < 0.01 and absf(Workshop.fan_cool(g) - 2.0) < 0.01 and Workshop.kite_coins(g) == 2 and Workshop.kite_more(g) == 6, "... LONG GUST, QUICK REST and the KITE pieces")
+			var fx2 := Fans.new()
+			g.level.add_child(fx2)
+			fx2.setup(g, g.level)
+			var fb: Dictionary = fx2.add(keep10 + Vector3(0, 0, -40), Vector3.RIGHT, Fans.REACH)
+			check(fx2.in_lane(fb, (fb.pos as Vector3) + Vector3.RIGHT * (Fans.REACH + 2.5), 0.0), "BIGGER FAN: the wind goes 3 blocks farther")
+			check(fx2.in_lane(fb, (fb.pos as Vector3) + Vector3.RIGHT * 4.0 + Vector3(0, 0, Fans.WIDE + 0.8), 0.0), "WIDE WIND: a block wider")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(fx2.blow(fb), "blow")
+			for i in int(Fans.BLOW * 60) + 4:
+				fx2.step(1.0 / 60)
+			check(fb.state == "blow", "LONG GUST: still blowing after the usual time (%s)" % fb.state)
+			for i in int(1.5 * 60):
+				fx2.step(1.0 / 60)
+			check(fb.state == "cool", "... then it rests")
+			for i in int((Fans.COOL - 2.0) * 60) + 4:
+				fx2.step(1.0 / 60)
+			check(fb.state == "ready", "QUICK REST: ready 2 s sooner (%s)" % fb.state)
+			fx2.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO
