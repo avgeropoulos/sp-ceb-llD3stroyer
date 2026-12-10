@@ -15,6 +15,7 @@ import android.provider.MediaStore
 import android.util.Base64
 import android.view.View
 import android.view.WindowInsets
+import android.widget.FrameLayout
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
@@ -47,9 +48,14 @@ class MainActivity : Activity() {
 
         web = WebView(this)
         web.setBackgroundColor(DECK)
-        setContentView(web)
-        // Android 15 draws apps under the status and navigation bars: keep the page clear of them.
-        web.setOnApplyWindowInsetsListener { v, insets -> padForBars(v, insets); insets }
+        // Android 15 draws apps under the status bar, the camera cut-out and the navigation bar.
+        // A WebView ignores its own padding, so the page sits in a frame that is padded clear of them.
+        val frame = FrameLayout(this)
+        frame.setBackgroundColor(DECK)
+        frame.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        setContentView(frame)
+        frame.setOnApplyWindowInsetsListener { v, insets -> padForBars(v, insets); insets }
+        frame.requestApplyInsets()
 
         with(web.settings) {
             javaScriptEnabled = true
@@ -228,7 +234,7 @@ class MainActivity : Activity() {
     companion object {
         /** The page's private address; nothing is fetched from it, every request is answered from the APK. */
         const val HOST = "appassets.androidplatform.net"
-        const val DECK = 0xFF2B3FD6.toInt()
+        const val DECK = 0xFF121318.toInt()
         const val REQ_MIC = 1
         const val REQ_FILE = 2
         const val REQ_STORAGE = 3
