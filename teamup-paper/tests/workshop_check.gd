@@ -235,7 +235,7 @@ func _process(_dt: float) -> bool:
 			check(HomeBase.block_cost(Level.SAPPHIRE_BLOCK) == {"sapphire": 1}, "a SAPPHIRE BLOCK costs 1 sapphire")
 			for t in [Level.SAPPHIRE, Level.SAPPHIRE_BLOCK, Level.HONEY_BLOCK, Level.COPPER, Level.NEON, Level.HAY, Level.BONE, Level.FIREWORK_BLOCK]:
 				check(ResourceLoader.exists("res://art/t_%s.png" % Hud._tex_name(t)), "a picture for %s" % Level.NAMES[t])
-			for t in [Level.POOL_TILE, Level.RAIL, Level.STEEL, Level.CLOCK_BLOCK, Level.STRIPES, Level.TURF]:
+			for t in [Level.POOL_TILE, Level.RAIL, Level.STEEL, Level.CLOCK_BLOCK, Level.STRIPES, Level.TURF, Level.CASTLE_WALL, Level.BANNER_BLOCK, Level.FELT, Level.STAR_BLOCK]:
 				check(ResourceLoader.exists("res://art/t_%s.png" % Hud._tex_name(t)), "a picture for %s" % Level.NAMES[t])
 			check(Level.NAMES.size() == Level.BLOCK_TYPES and Level.HITS.size() == Level.BLOCK_TYPES and Level.FACES.size() == Level.BLOCK_TYPES and Level.COLORS.size() == Level.BLOCK_TYPES, "every block has a name, hits, faces and a colour")
 			for fc: Array in Level.FACES:

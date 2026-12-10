@@ -1262,6 +1262,69 @@ def newest_blocks():
     save(im, "turf")
 
 
+def fair_blocks():
+    """CASTLE WALL and BANNER (KNIGHTS' FAIR), FELT and STAR (PINBALL PALACE)."""
+    rnd = random.Random(99)
+
+    def save(im, name):
+        im.resize((64, 64), Image.NEAREST).save(os.path.join(OUT, "t_" + name + ".png"))
+
+    # castle wall: big pale grey stones with dark joints and a little moss
+    im = Image.new("RGB", (16, 16), (164, 168, 178))
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            v = rnd.randint(-9, 9)
+            c = (164 + v, 168 + v, 178 + v)
+            xx = (x + (4 if (y // 8) % 2 else 0)) % 8
+            if y % 8 == 0 or xx == 0:
+                c = (98, 102, 114)
+            elif y % 8 == 1 or xx == 1:
+                c = (196 + v, 200 + v, 210 + v)
+            px[x, y] = c
+    for x, y in ((3, 6), (4, 7), (12, 14), (13, 14), (10, 3)):
+        px[x, y] = (96, 160, 84)
+    save(im, "castle_wall")
+    # banner: red cloth with a gold band and a gold diamond
+    im = Image.new("RGB", (16, 16), (216, 58, 58))
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            v = rnd.randint(-6, 6)
+            c = (216 + v, 58 + v, 58 + v)
+            if y in (1, 14):
+                c = (255, 210, 58)
+            elif abs(x - 7.5) + abs(y - 7.5) < 4:
+                c = (255, 214, 70) if abs(x - 7.5) + abs(y - 7.5) > 2 else (250, 240, 200)
+            px[x, y] = c
+    save(im, "banner_block")
+    # felt: smooth deep blue table felt with a few lighter specks
+    im = Image.new("RGB", (16, 16), (42, 86, 200))
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            v = rnd.randint(-5, 5)
+            px[x, y] = (42 + v, 86 + v, 200 + v)
+    for i in range(10):
+        px[rnd.randint(0, 15), rnd.randint(0, 15)] = (86, 130, 232)
+    save(im, "felt")
+    # star: a red bumper top with a white star and a gold rim
+    im = Image.new("RGB", (16, 16), (232, 65, 59))
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            v = rnd.randint(-5, 5)
+            c = (232 + v, 65 + v, 59 + v)
+            if x in (0, 15) or y in (0, 15):
+                c = (255, 210, 58)
+            px[x, y] = c
+    for x, y in ((7, 3), (8, 3), (7, 4), (8, 4), (6, 5), (7, 5), (8, 5), (9, 5), (3, 6), (4, 6), (5, 6), (6, 6), (7, 6), (8, 6), (9, 6), (10, 6), (11, 6), (12, 6),
+                 (4, 7), (5, 7), (6, 7), (7, 7), (8, 7), (9, 7), (10, 7), (11, 7), (5, 8), (6, 8), (7, 8), (8, 8), (9, 8), (10, 8),
+                 (5, 9), (6, 9), (7, 9), (8, 9), (9, 9), (10, 9), (4, 10), (5, 10), (6, 10), (9, 10), (10, 10), (11, 10), (4, 11), (5, 11), (10, 11), (11, 11), (3, 12), (4, 12), (11, 12), (12, 12)):
+        px[x, y] = (253, 253, 255)
+    save(im, "star_block")
+
+
 def newer_blocks():
     """Blocks from the newer worlds: HONEY, COPPER, NEON, HAY, BONE and FIREWORK."""
     rnd = random.Random(77)
@@ -1370,6 +1433,7 @@ def textures():
     tex("sapphire", STONE, speck=(112, 116, 124), specks=30, ore=(60, 110, 240), seed=111)
     newer_blocks()
     newest_blocks()
+    fair_blocks()
     tex("bedrock", (60, 60, 70), speck=(30, 30, 38), specks=60, seed=9)
     # brick
     im = Image.new("RGB", (16, 16), (196, 92, 58))
@@ -1582,7 +1646,8 @@ ATLAS = ["grass_top", "grass_side", "dirt", "stone", "iron", "gold", "diamond", 
          "lava", "basalt", "frosting_top", "frosting_side", "cake", "candy_cane", "water", "cloud",
          "lantern", "emerald", "ruby", "amethyst", "amethyst_block",
          "sapphire", "sapphire_block", "honey_block", "copper", "neon", "hay", "bone", "firework_block",
-         "pool_tile", "rail", "steel", "clock_block", "stripes", "turf"]
+         "pool_tile", "rail", "steel", "clock_block", "stripes", "turf",
+         "castle_wall", "banner_block", "felt", "star_block"]
 
 
 def world_textures():

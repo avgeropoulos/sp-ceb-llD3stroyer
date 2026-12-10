@@ -16,15 +16,17 @@ enum { AIR, GRASS, DIRT, STONE, IRON, GOLD, DIAMOND, BEDROCK, BRICK, MYSTERY, US
 	SNOW, ICE, SAND, SANDSTONE, LOG, LEAVES, WOOL_GREEN, WOOL_BLACK, ROAD, SWAMP_GRASS, MUD, MOON_DUST, MOON_ROCK,
 	LAVA, BASALT, FROSTING, CAKE, CANDY_CANE, WATER, CLOUD, LANTERN, EMERALD, RUBY, AMETHYST, AMETHYST_BLOCK,
 	SAPPHIRE, SAPPHIRE_BLOCK, HONEY_BLOCK, COPPER, NEON, HAY, BONE, FIREWORK_BLOCK,
-	POOL_TILE, RAIL, STEEL, CLOCK_BLOCK, STRIPES, TURF }
+	POOL_TILE, RAIL, STEEL, CLOCK_BLOCK, STRIPES, TURF,
+	CASTLE_WALL, BANNER_BLOCK, FELT, STAR_BLOCK }
 const NAMES := ["", "GRASS", "DIRT", "STONE", "IRON", "GOLD", "DIAMOND", "BEDROCK", "BRICK", "?", "BLOCK",
 	"PLANKS", "RED", "BLUE", "YELLOW", "WHITE", "WINDOW", "IRON", "GOLD", "DIAMOND", "STONE BRICK",
 	"SNOW", "ICE", "SAND", "SANDSTONE", "LOG", "LEAVES", "GREEN", "BLACK", "ROAD", "SWAMP GRASS", "MUD", "MOON DUST", "MOON ROCK",
 	"LAVA", "BASALT", "FROSTING", "CAKE", "CANDY CANE", "WATER", "CLOUD", "LANTERN", "EMERALD", "RUBY", "AMETHYST", "AMETHYST",
 	"SAPPHIRE", "SAPPHIRE", "HONEY", "COPPER", "NEON", "HAY", "BONE", "FIREWORK",
-	"POOL TILE", "RAIL", "STEEL", "CLOCK", "STRIPES", "TURF"]
+	"POOL TILE", "RAIL", "STEEL", "CLOCK", "STRIPES", "TURF",
+	"CASTLE WALL", "BANNER", "FELT", "STAR"]
 ## How many pickaxe hits each block takes (999 = can't be mined).
-const HITS := [0, 1, 1, 2, 3, 3, 4, 999, 2, 999, 999, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 2, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 2, 999, 2, 1, 1, 2, 999, 1, 1, 4, 4, 4, 2, 4, 2, 1, 2, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1]
+const HITS := [0, 1, 1, 2, 3, 3, 4, 999, 2, 999, 999, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 2, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 2, 999, 2, 1, 1, 2, 999, 1, 1, 4, 4, 4, 2, 4, 2, 1, 2, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1]
 ## Atlas tile for the top, sides and bottom of each block type.
 const FACES := [[0, 0, 0], [0, 1, 2], [2, 2, 2], [3, 3, 3], [4, 4, 4], [5, 5, 5], [6, 6, 6], [7, 7, 7], [8, 8, 8], [9, 9, 9], [10, 10, 10],
 	[11, 11, 11], [12, 12, 12], [13, 13, 13], [14, 14, 14], [15, 15, 15], [16, 16, 16], [17, 17, 17], [18, 18, 18], [19, 19, 19], [20, 20, 20],
@@ -32,17 +34,19 @@ const FACES := [[0, 0, 0], [0, 1, 2], [2, 2, 2], [3, 3, 3], [4, 4, 4], [5, 5, 5]
 	[32, 33, 34], [34, 34, 34], [35, 36, 36], [36, 36, 36],
 	[37, 37, 37], [38, 38, 38], [39, 40, 41], [41, 41, 41], [42, 42, 42], [43, 43, 43], [44, 44, 44], [45, 45, 45], [46, 46, 46], [47, 47, 47], [48, 48, 48], [49, 49, 49],
 	[50, 50, 50], [51, 51, 51], [52, 52, 52], [53, 53, 53], [54, 54, 54], [55, 55, 55], [56, 56, 56], [57, 57, 57],
-	[58, 58, 58], [59, 11, 11], [60, 60, 60], [61, 61, 61], [62, 62, 62], [63, 63, 63]]
+	[58, 58, 58], [59, 11, 11], [60, 60, 60], [61, 61, 61], [62, 62, 62], [63, 63, 63],
+	[64, 64, 64], [65, 65, 65], [66, 66, 66], [67, 67, 67]]
 const COLORS := [Color.WHITE, Color("60be50"), Color("96663f"), Color("8a8e96"), Color("dfbaa0"), Color("ffd23c"), Color("5ae6e6"), Color("3c3c46"), Color("c45c3a"), Color("2cbec8"), Color("967860"),
 	Color("c4925a"), Color("de423c"), Color("3e6edc"), Color("face3c"), Color("ececf0"), Color("96d2f5"), Color("dcdce2"), Color("ffce3a"), Color("60e8e6"), Color("96989e"),
 	Color("eef4fc"), Color("96d2f0"), Color("ecce8c"), Color("d6aa6a"), Color("70502e"), Color("3e9a44"), Color("4cb048"), Color("34343e"), Color("4a4c52"),
 	Color("4a6046"), Color("543e3a"), Color("c4c6ce"), Color("96989e"),
 	Color("ff8a2a"), Color("4a424c"), Color("faa8ce"), Color("ecc48c"), Color("e83440"), Color("3a96de"), Color("f4f8ff"), Color("ffd678"), Color("3ad66a"), Color("f0405a"), Color("b06ae8"), Color("b86cf0"),
 	Color("3c6ef0"), Color("4478f4"), Color("ffb81e"), Color("d8804a"), Color("ff5ad0"), Color("e6c85a"), Color("f0ead8"), Color("d8323c"),
-	Color("8fd4f0"), Color("a8845a"), Color("9aa3b0"), Color("f4f0e0"), Color("f08080"), Color("4aa84a")]
-const ATLAS_TILES := 64       # pictures in art/atlas.png
+	Color("8fd4f0"), Color("a8845a"), Color("9aa3b0"), Color("f4f0e0"), Color("f08080"), Color("4aa84a"),
+	Color("a4a8b2"), Color("d83a3a"), Color("2a56c8"), Color("e8413b")]
+const ATLAS_TILES := 80       # pictures in art/atlas.png
 const ATLAS_COLS := 16        # ... in rows of 16 (one long row got wider than some phones can load: 4096 px)
-const BLOCK_TYPES := 60       # block kinds (AIR .. TURF)
+const BLOCK_TYPES := 64       # block kinds (AIR .. STAR_BLOCK)
 const HOME_W := 44            # the OLD home plot was 44 x 10 (old saves are moved into the middle of the new one)
 const PORTAL_X := 40.5
 ## The home world: a big land with the flat build plot in the middle, rolling hills,
@@ -1490,7 +1494,7 @@ func generate_bonus(w: String, kind: String = "sky") -> void:
 	hmap.resize(sx * sz)
 	hmap.fill(0)
 	var top: int = {"meadow": GRASS, "frost": SNOW, "dunes": SAND, "swamp": LOG, "moon": IRON_BLOCK, "lava": STONE_BRICK,
-		"candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS, "bombs": GRASS, "fort": GRASS, "volcano": BASALT, "giant": GRASS, "city": ROAD, "pirate": SAND, "dino": GRASS, "spooky": SWAMP_GRASS, "disco": WOOL_BLACK, "circus": GRASS, "sports": GRASS, "west": SAND, "factory": STONE_BRICK, "hive": GRASS, "clock": STONE_BRICK, "festival": GRASS, "splash": SAND, "train": GRASS, "knight": GRASS, "pinball": WOOL_BLUE}.get(w, GRASS)
+		"candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS, "bombs": GRASS, "fort": GRASS, "volcano": BASALT, "giant": GRASS, "city": ROAD, "pirate": SAND, "dino": GRASS, "spooky": SWAMP_GRASS, "disco": WOOL_BLACK, "circus": GRASS, "sports": GRASS, "west": SAND, "factory": STONE_BRICK, "hive": GRASS, "clock": STONE_BRICK, "festival": GRASS, "splash": SAND, "train": GRASS, "knight": GRASS, "pinball": FELT}.get(w, GRASS)
 	var side: int = {"meadow": DIRT, "frost": ICE, "dunes": SANDSTONE, "swamp": PLANKS, "moon": STONE, "lava": BRICK,
 		"candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE, "wonder": WOOL_YELLOW, "bombs": DIRT, "fort": STONE, "volcano": BRICK, "giant": DIRT, "city": STONE, "pirate": SANDSTONE, "dino": DIRT, "spooky": DIRT, "disco": WOOL_BLUE, "circus": DIRT, "sports": DIRT, "west": SANDSTONE, "factory": STONE, "hive": DIRT, "clock": STONE, "festival": DIRT, "splash": SANDSTONE, "train": DIRT, "knight": DIRT, "pinball": STEEL}.get(w, DIRT)
 	match kind:
@@ -2259,7 +2263,7 @@ func generate_open(w: String) -> void:
 	rng.seed = {"meadow": 2026, "frost": 4242, "dunes": 9001, "swamp": 6666, "moon": 1969,
 		"lava": 6161, "candy": 7777, "beach": 8181, "jungle": 9393, "cloud": 1010, "toys": 4680, "crystal": 4681, "wonder": 1313, "bombs": 1414, "fort": 1515, "volcano": 1616, "giant": 1717, "city": 1818, "pirate": 1919, "dino": 2020, "spooky": 2121, "disco": 2222, "circus": 2323, "sports": 2424, "west": 2525, "factory": 2626, "hive": 2727, "clock": 2828, "festival": 2930, "splash": 3030, "train": 3131, "knight": 3232, "pinball": 3333}[w]
 	top_block = {"meadow": GRASS, "frost": SNOW, "dunes": SAND, "swamp": SWAMP_GRASS, "moon": MOON_DUST,
-		"lava": BASALT, "candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS, "bombs": GRASS, "fort": GRASS, "volcano": BASALT, "giant": GRASS, "city": ROAD, "pirate": SAND, "dino": GRASS, "spooky": SWAMP_GRASS, "disco": WOOL_BLACK, "circus": GRASS, "sports": GRASS, "west": SAND, "factory": STONE_BRICK, "hive": GRASS, "clock": STONE_BRICK, "festival": GRASS, "splash": SAND, "train": GRASS, "knight": GRASS, "pinball": WOOL_BLUE}[w]
+		"lava": BASALT, "candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS, "bombs": GRASS, "fort": GRASS, "volcano": BASALT, "giant": GRASS, "city": ROAD, "pirate": SAND, "dino": GRASS, "spooky": SWAMP_GRASS, "disco": WOOL_BLACK, "circus": GRASS, "sports": GRASS, "west": SAND, "factory": STONE_BRICK, "hive": GRASS, "clock": STONE_BRICK, "festival": GRASS, "splash": SAND, "train": GRASS, "knight": GRASS, "pinball": FELT}[w]
 	sub_block = {"meadow": DIRT, "frost": DIRT, "dunes": SANDSTONE, "swamp": MUD, "moon": MOON_ROCK,
 		"lava": BASALT, "candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE, "wonder": WOOL_YELLOW, "bombs": DIRT, "fort": STONE, "volcano": BASALT, "giant": DIRT, "city": STONE, "pirate": SANDSTONE, "dino": DIRT, "spooky": DIRT, "disco": WOOL_BLUE, "circus": DIRT, "sports": DIRT, "west": SANDSTONE, "factory": STONE, "hive": DIRT, "clock": STONE, "festival": DIRT, "splash": SANDSTONE, "train": DIRT, "knight": DIRT, "pinball": STEEL}[w]
 	var theme: int = {"meadow": PLANKS, "frost": SNOW, "dunes": SANDSTONE, "swamp": LOG, "moon": IRON_BLOCK,

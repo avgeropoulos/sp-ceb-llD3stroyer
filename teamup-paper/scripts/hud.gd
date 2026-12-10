@@ -1133,7 +1133,8 @@ static func _tex_name(t: int) -> String:
 		"swamp_top", "mud", "moon_top", "moon_rock",
 		"lava", "basalt", "frosting_top", "cake", "candy_cane", "water", "cloud", "lantern", "emerald", "ruby", "amethyst", "amethyst_block",
 		"sapphire", "sapphire_block", "honey_block", "copper", "neon", "hay", "bone", "firework_block",
-		"pool_tile", "rail", "steel", "clock_block", "stripes", "turf"][t]
+		"pool_tile", "rail", "steel", "clock_block", "stripes", "turf",
+		"castle_wall", "banner_block", "felt", "star_block"][t]
 
 
 func _pal_rect(i: int, n: int) -> Rect2:

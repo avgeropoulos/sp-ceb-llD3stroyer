@@ -1090,6 +1090,11 @@ him (`CANNON_HIT`, doubled) and leaves him dizzy (`state` "lit", `solid_t` = `CA
 counts double. That cannon loads for `CANNON_LOAD` s. Art: `art/captainkrag_*.png`. Tests: `tests/pirate_check.gd`,
 `boss_check`/`open_check` (set `solid_t` so their hits count).
 
+## 4 more world blocks (64 block kinds)
+
+CASTLE WALL and BANNER (beat KNIGHTS' FAIR), FELT and STAR (beat PINBALL PALACE): free building blocks
+(`gen_art.fair_blocks()`). The atlas is 5 rows of 16 now (`Level.ATLAS_TILES` 80).
+
 ## 6 more world blocks (60 block kinds)
 
 STRIPES (beat BIG TOP CIRCUS), TURF (sports), CLOCK (clock), POOL TILE (splash), RAIL and STEEL (train): free
