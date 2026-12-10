@@ -7,7 +7,7 @@ class_name Mons
 ## prickly cactus, football critter, honey bee, magnet robot). Evolving takes a while: Lv 7 and Lv 14 (Sparky: Lv 10).
 
 const ORDER := ["water", "grass", "fire", "spark", "rock", "ghost", "bird", "mind", "ice", "bug", "dragon", "fairy",
-	"poison", "steel", "fight", "sound", "bomb", "star", "cactus", "kicker", "bee", "robot", "clock", "dino", "rocket", "whale"]
+	"poison", "steel", "fight", "sound", "bomb", "star", "cactus", "kicker", "bee", "robot", "clock", "dino", "rocket", "whale", "train", "knight"]
 
 const LINES := {
 	"water": {"names": ["SPLASHY", "TIDAL", "HYDRO"], "type": "WATER", "color": Color("3f9fe0"),
@@ -110,6 +110,14 @@ const LINES := {
 		"action": "POP SHOT", "super": "GRAND FINALE", "evolve": [7, 14],
 		"speed": [6.4, 6.6, 6.8], "jump": [13.6, 13.8, 14.0],
 		"about": "Little firework. Its shot goes POP and hits the bad guys standing next to it too. SUPER: a sky full of fireworks!"},
+	"train": {"names": ["TOOTLE", "TOOTRAIN", "EXPRESSO"], "type": "STEAM", "color": Color("ff8a6a"),
+		"action": "WHISTLE", "super": "FULL STEAM", "evolve": [7, 14],
+		"speed": [6.6, 6.9, 7.2], "jump": [12.8, 13.0, 13.2],
+		"about": "Little engine, and fast! Its WHISTLE blows a bad guy backwards. SUPER: steam blows everybody away!"},
+	"knight": {"names": ["SQUIRE", "SIR SHINE", "LORD LANCE"], "type": "KNIGHT", "color": Color("c4cede"),
+		"action": "LANCE", "super": "ROYAL CHARGE", "evolve": [7, 14],
+		"speed": [5.8, 6.0, 6.2], "jump": [13.2, 13.4, 13.6],
+		"about": "Tiny knight in shiny armour. Its LANCE goes through every bad guy in its way. SUPER: CLANG! A royal charge!"},
 	"whale": {"names": ["SPOUTY", "WHALEO", "GEYZAR"], "type": "SPLASH", "color": Color("5ab8ff"),
 		"action": "SPOUT", "super": "BIG SPLASH", "evolve": [7, 14],
 		"speed": [5.9, 6.1, 6.3], "jump": [13.0, 13.2, 13.4],

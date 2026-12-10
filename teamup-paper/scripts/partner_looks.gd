@@ -168,6 +168,10 @@ static func build(b: Node3D, p: Dictionary, line: String, stage: int, mega := fa
 			_rocket(b, p, stage)
 		"whale":
 			_whale(b, p, stage)
+		"train":
+			_train(b, p, stage)
+		"knight":
+			_knight(b, p, stage)
 	if mega:
 		_mega_extras(b, p, line)
 
@@ -1088,6 +1092,77 @@ static func _rocket(b: Node3D, p: Dictionary, st: int) -> void:
 			p["glow"].append(pt(head, Toys.sph(0.035), Vector3(sin(a) * 0.3, 0.3, cos(a) * 0.3), [Color("7fd4ff"), Color("8fe07a"), Color("ffd23a")][k], Vector3.ONE, Vector3.ZERO, false, 1.5))
 			p["glow"].back().set_meta("base", Vector3.ONE)
 		eye_glow(p, head, 0.02, 0.18, 0.09, Color("ffd23a"))
+
+
+static func _train(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color(["ff7a5a", "e8413b", "b02a3a"][st])
+	var K := Color("2b2b3a")
+	var G := Color("ffd23a")
+	var ib: Array = base(b, p, [1.0, 1.2, 1.42][st], 0.4)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	pt(core, Toys.cyl(0.24, 0.24, 0.56, 14), Vector3(0, 0, 0.02), C, Vector3.ONE, Vector3(PI / 2, 0, 0))   # a boiler for a body
+	pt(core, Toys.box(Vector3(0.46, 0.4, 0.24)), Vector3(0, 0.1, -0.26), C.darkened(0.15))   # the cab
+	pt(core, Toys.box(Vector3(0.52, 0.05, 0.3)), Vector3(0, 0.32, -0.26), K)
+	for y in [-0.14, 0.16]:
+		pt(core, Toys.cyl(0.25, 0.25, 0.05, 14), Vector3(0, 0, y), G, Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+	quad_legs(p, inner, K, 0.06, 0.12, 0.17, 0.16)
+	var tail := tail_at(p, core, Vector3(0, -0.05, -0.4))   # a coupling hook
+	pt(tail, Toys.cyl(0.03, 0.03, 0.16, 6), Vector3(0, 0, -0.06), K, Vector3.ONE, Vector3(PI / 2, 0, 0))
+	pt(tail, Toys.sph(0.05), Vector3(0, 0, -0.15), G)
+	var head := head_at(p, inner, Vector3(0, 0.44, 0.32))
+	pt(head, Toys.cyl(0.23, 0.23, 0.06, 14), Vector3(0, 0, 0.0), Color("ffe9c8"), Vector3.ONE, Vector3(PI / 2, 0, 0))   # its round face
+	Toys.eyes(head, 0.03, 0.05, 0.1, 0.055, st == 2)
+	pt(head, Toys.sph(0.035), Vector3(0, -0.09, 0.05), K, Vector3(1.8, 0.6, 0.5), Vector3.ZERO, false)
+	for sx in [-1, 1]:
+		pt(head, Toys.sph(0.04), Vector3(sx * 0.14, -0.05, 0.03), Color("ff9fa8"), Vector3(1, 0.7, 0.5), Vector3.ZERO, false)
+	pt(head, Toys.cyl(0.1, 0.07, 0.22 + st * 0.04, 10), Vector3(0, 0.3, -0.12), K)   # the chimney
+	pt(head, Toys.cyl(0.115, 0.115, 0.04, 10), Vector3(0, 0.42 + st * 0.02, -0.12), G, Vector3.ONE, Vector3.ZERO, false)
+	for k in 1 + st:   # puffs of steam
+		pt(head, Toys.sph(0.07 + k * 0.015), Vector3((k % 2) * 0.08 - 0.04, 0.54 + k * 0.12, -0.14 - k * 0.05), Color("f4f6ff"), Vector3.ONE, Vector3.ZERO, false)
+	if st >= 1:   # a cowcatcher
+		pt(core, Toys.box(Vector3(0.4, 0.1, 0.08)), Vector3(0, -0.2, 0.32), G, Vector3.ONE, Vector3(0.5, 0, 0))
+	if st == 2:   # EXPRESSO: a headlamp that glows, and gold wings on the cab
+		p["glow"].append(pt(head, Toys.sph(0.05), Vector3(0, 0.2, 0.04), Color("fff6c0"), Vector3.ONE, Vector3.ZERO, false, 1.8))
+		p["glow"].back().set_meta("base", Vector3.ONE)
+		for sx in [-1, 1]:
+			pt(core, Toys.box(Vector3(0.03, 0.14, 0.3)), Vector3(sx * 0.26, 0.12, -0.2), G, Vector3.ONE, Vector3(0.4, 0, 0))
+		eye_glow(p, head, 0.03, 0.06, 0.1, Color("fff6c0"))
+
+
+static func _knight(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color(["c4cede", "aab8d0", "e8d48a"][st])   # steel, steel, then gold armour
+	var D := C.darkened(0.25)
+	var R := Color(["e8413b", "3f7fe0", "8a3fd0"][st])
+	var ib: Array = base(b, p, [1.0, 1.2, 1.4][st], 0.42)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	pt(core, Toys.sph(0.26), Vector3.ZERO, C, Vector3(1, 1.05, 0.9))   # a round breastplate
+	pt(core, Toys.cyl(0.25, 0.25, 0.05, 14), Vector3(0, -0.1, 0), D, Vector3.ONE, Vector3.ZERO, false)
+	pt(core, Toys.sph(0.06), Vector3(0, 0.04, 0.23), R, Vector3(1, 1, 0.4), Vector3.ZERO, false)   # its badge
+	quad_legs(p, inner, D, 0.055, 0.16, 0.15, 0.12)
+	var tail := tail_at(p, core, Vector3(0, 0.08, -0.22))   # a little cape
+	pt(tail, Toys.box(Vector3(0.34 + st * 0.04, 0.36 + st * 0.05, 0.03)), Vector3(0, -0.1, -0.06), R, Vector3.ONE, Vector3(0.35, 0, 0))
+	for sx in [-1, 1]:   # shoulder plates
+		pt(core, Toys.sph(0.1), Vector3(sx * 0.26, 0.14, 0), D, Vector3(1, 0.7, 1))
+	pt(core, Toys.cyl(0.02, 0.02, 0.7 + st * 0.1, 6), Vector3(0.32, 0.05, 0.16), Color("8a5a35"), Vector3.ONE, Vector3(PI / 2 - 0.2, 0, 0))   # its lance
+	pt(core, Toys.cyl(0.0, 0.05, 0.16, 6), Vector3(0.32, 0.14 + st * 0.01, 0.56 + st * 0.05), C, Vector3.ONE, Vector3(PI / 2 - 0.2, 0, 0), false)
+	var head := head_at(p, inner, Vector3(0, 0.78, 0.04))
+	pt(head, Toys.sph(0.22), Vector3.ZERO, C, Vector3(1, 1.05, 1))   # a helmet
+	pt(head, Toys.box(Vector3(0.3, 0.1, 0.06)), Vector3(0, 0.0, 0.18), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)   # the visor slit ...
+	Toys.eyes(head, 0.0, 0.2, 0.08, 0.05, st == 2)   # ... with two eyes peeping out
+	pt(head, Toys.cyl(0.225, 0.225, 0.04, 14), Vector3(0, 0.09, 0), D, Vector3.ONE, Vector3.ZERO, false)
+	for k in 3 + st:   # a plume
+		pt(head, Toys.sph(0.07 - k * 0.008), Vector3(0, 0.24 + k * 0.045, -0.02 - k * 0.07), R, Vector3.ONE, Vector3.ZERO, false)
+	if st >= 1:   # a shield on its side
+		pt(core, Toys.cyl(0.16, 0.16, 0.04, 12), Vector3(-0.3, 0.0, 0.1), R, Vector3.ONE, Vector3(PI / 2, 0.5, 0))
+		pt(core, Toys.sph(0.05), Vector3(-0.32, 0.0, 0.13), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+	if st == 2:   # LORD LANCE: a crown round the helmet, and glowing eyes
+		for k in 5:
+			var a := k * TAU / 5
+			p["glow"].append(pt(head, Toys.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.2, 0.2, cos(a) * 0.2), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false, 1.3))
+			p["glow"].back().set_meta("base", Vector3.ONE)
+		eye_glow(p, head, 0.0, 0.21, 0.08, Color("9fe8ff"))
 
 
 static func _whale(b: Node3D, p: Dictionary, st: int) -> void:

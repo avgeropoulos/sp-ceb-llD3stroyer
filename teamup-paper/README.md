@@ -1190,6 +1190,14 @@ PICK YOUR PARTNER now has 2 rows of 9 (`Hud.PARTNER_COLS`).
 * **PET SNACKS** (2 levels): pets find coins and gems 25% faster a level (`pet_wait`).
 * Test: `workshop_check.gd`.
 
+## 2 more partners (28 lines): TOOTLE the engine and SQUIRE the knight
+
+* `train`: **TOOTLE / TOOTRAIN / EXPRESSO**. WHISTLE = a shot, and its target is blown back at `TOOT_PUSH`; SUPER
+  **FULL STEAM** (reach 13, blows everybody away from the middle). Looks: `PartnerLooks._train`.
+* `knight`: **SQUIRE / SIR SHINE / LORD LANCE**. LANCE = a `"spike"` shot that goes through every bad guy in its
+  way; SUPER **ROYAL CHARGE** (reach 11). Looks: `PartnerLooks._knight`.
+* PICK YOUR PARTNER is 2 rows of 14 now (`Hud.PARTNER_COLS`).
+
 ## 2 more partners (26 lines): POPLET the firework and SPOUTY the whale
 
 * `rocket`: **POPLET / SPARKLO / FIREWORX**. POP SHOT = a shot that also does `POP_DMG` to the bad guys within `POP_R`
