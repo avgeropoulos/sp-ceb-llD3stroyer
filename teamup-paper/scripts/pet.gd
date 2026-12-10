@@ -207,7 +207,7 @@ static func pinball() -> Node3D:
 
 
 ## QUACKERS: a little rubber duck with a shower cap.
-static func duck() -> Node3D:
+static func bath_duck() -> Node3D:
 	var P := Toys
 	var n := Node3D.new()
 	P.part(n, P.sph(0.24), Vector3(0, 0.24, -0.02), Color("ffd23a"), Vector3(0.9, 0.8, 1.2))
@@ -344,7 +344,7 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 		"bouncy":
 			body = ball()
 		"quackers":
-			body = duck()
+			body = bath_duck()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

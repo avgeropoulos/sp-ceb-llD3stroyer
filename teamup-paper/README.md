@@ -1784,7 +1784,7 @@ when a decoration at home plays). The LASSO now also works on ROBO, BUZZ, CLOCK,
 
 ## 1 more PET: QUACKERS (15 in all)
 
-* **QUACKERS** the rubber duck in a shower cap (beat MUCKY KRAG) finds you 10 coins every 60 s (`HomePet.duck()`).
+* **QUACKERS** the rubber duck in a shower cap (beat MUCKY KRAG) finds you 10 coins every 60 s (`HomePet.bath_duck()`).
 
 ## 1 more PET: BOUNCY (14 in all)
 
