@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"hockeykrag": {"skin": "5ab8ff", "shell": "e8413b", "hair": "none", "hc": "", "size": 1.45, "extra": ["hockeymask", "spikes", "brows", "cuffs"]},
 	"pinballkrag": {"skin": "ff5aa8", "shell": "3f5fe0", "hair": "none", "hc": "", "size": 1.45, "extra": ["bumpercap", "spikes", "brows", "cuffs"]},
 	"knightkrag": {"skin": "c4cede", "shell": "b02a2a", "hair": "none", "hc": "", "size": 1.45, "extra": ["helmet", "spikes", "brows", "cuffs"]},
 	"steamkrag": {"skin": "7a8494", "shell": "2e7fd8", "hair": "none", "hc": "", "size": 1.45, "extra": ["chimney", "spikes", "brows", "cuffs"]},
@@ -1911,6 +1912,13 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "hockeymask" in L.extra:   # HOCKEY KRAG: a white goalie helmet with a red stripe and a cage over his face
+		part(head, sph(0.36), Vector3(0, 0.3, -0.04), Color("fdfdff"), Vector3(1.05, 0.8, 1.0))
+		part(head, box(Vector3(0.12, 0.3, 0.6)), Vector3(0, 0.46, -0.04), Color("e8413b"))
+		for k in 3:
+			part(head, box(Vector3(0.5, 0.035, 0.035)), Vector3(0, 0.02 + k * 0.1, 0.34), Color("9aa3b0"), Vector3.ONE, Vector3.ZERO, false)
+		for k in [-1, 0, 1]:
+			part(head, box(Vector3(0.035, 0.3, 0.035)), Vector3(k * 0.17, 0.12, 0.34), Color("9aa3b0"), Vector3.ONE, Vector3.ZERO, false)
 	if "bumpercap" in L.extra:   # PINBALL KRAG: a red pinball bumper for a hat, with a gold band and a white star
 		part(head, cyl(0.26, 0.3, 0.16, 14), Vector3(0, 0.44, -0.02), Color("f4f6ff"))
 		part(head, cyl(0.4, 0.4, 0.14, 16), Vector3(0, 0.58, -0.02), Color("e8413b"))

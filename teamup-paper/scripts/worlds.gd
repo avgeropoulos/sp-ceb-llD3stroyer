@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -144,6 +144,10 @@ const INFO := {
 		"sky": ["08102e", "1c3a8a", "5ad0ff"], "fog": "1c2a70", "sun": "e0f0ff", "ambient": "c8d8ff",
 		"map": Vector3(258, 0, 112), "top": "wool_blue", "side": "wool_black", "boss_hp": 160,
 		"hello": "You're inside a giant pinball table! Run into a BUMPER: BOING! PINBALL KRAG is TOO BOUNCY... until he charges into one!"},
+	"rink": {"name": "34-1  FROSTY RINK", "short": "FROSTY RINK", "song": "snow", "after": "pinball",
+		"sky": ["6fa8e8", "dff0ff", "c4dcf4"], "fog": "e0eeff", "sun": "f4f8ff", "ambient": "e6eef8",
+		"map": Vector3(274, 0, 104), "top": "snow_top", "side": "snow_side", "boss_hp": 165,
+		"hello": "A giant ice rink! Run into a big black PUCK and it slides away: aim it at the bad guys! HOCKEY KRAG is TOO PADDED... until a puck bonks him!"},
 }
 
 ## The home island on the sky map.

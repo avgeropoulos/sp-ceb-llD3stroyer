@@ -378,6 +378,9 @@ func _ready_level() -> void:
 		bumpers = Bumpers.new()
 		level.add_child(bumpers)
 		bumpers.setup(self, level)
+		pucks = Pucks.new()
+		level.add_child(pucks)
+		pucks.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -2438,6 +2441,8 @@ func _step(dt: float) -> void:
 		catapults.step(dt)
 	if bumpers and is_instance_valid(bumpers):
 		bumpers.step(dt)
+	if pucks and is_instance_valid(pucks):
+		pucks.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2462,6 +2467,17 @@ var thumpers: Thumpers
 
 ## The BLUE SWITCH and its blue coins (every open world): see blueswitch.gd.
 var blue_switch: BlueSwitch
+
+
+## PUCKS (FROSTY RINK, HOCKEY KRAG's rink): see puck.gd.
+var pucks: Pucks
+
+func pucks_now() -> Pucks:
+	if pucks == null or not is_instance_valid(pucks):
+		pucks = Pucks.new()
+		level.add_child(pucks)
+		pucks.setup(self, level)
+	return pucks
 
 
 ## BUMPERS (PINBALL PALACE, PINBALL KRAG's table): see bumper.gd.

@@ -172,7 +172,7 @@ func hurt(n: int, game) -> void:
 		return
 	if kind in ["shadowkrag", "spookkrag"]:   # caught in the light: every hit counts double
 		n *= 2
-	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag"]:
+	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag"]:
 		if kind == "stiltkrag" and armoured() and game.tramp_air:   # a stomp from a trampoline bounce
 			timber(game)
 			return
@@ -180,7 +180,7 @@ func hurt(n: int, game) -> void:
 			flash_t = 0.12
 			safe_t = 0.3
 			game.sfx("bonk", -4)
-			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!", "clockkrag": "DODGED!", "rocketkrag": "TOO JUMPY!", "blazekrag": "TOO HOT!", "steamkrag": "TOO HEAVY!", "knightkrag": "TOO SHINY!", "pinballkrag": "TOO BOUNCY!"}[kind], Color("9fd0ff"), 56, 0.8)
+			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!", "clockkrag": "DODGED!", "rocketkrag": "TOO JUMPY!", "blazekrag": "TOO HOT!", "steamkrag": "TOO HEAVY!", "knightkrag": "TOO SHINY!", "pinballkrag": "TOO BOUNCY!", "hockeykrag": "TOO PADDED!"}[kind], Color("9fd0ff"), 56, 0.8)
 			return
 		n *= 2   # dizzy from a cannonball: every hit counts double
 	if kind == "titankrag":
@@ -1011,7 +1011,58 @@ var ball_from := Vector3.ZERO
 const EGG_RUN := 0.9
 
 func armoured() -> bool:
-	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag"] and solid_t <= 0
+	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag"] and solid_t <= 0
+
+
+## HOCKEY KRAG wears thick goalie pads: TOO PADDED to hurt. His rink has 4 giant PUCKS (puck.gd).
+## Run into a puck and it slides away from you: slide one into him. BONK! Dizzy for PUCK_STUN s
+## (hits count double), then he's up again.
+const PUCK_STUN := 4.5
+var puck_bonks := 0            # (for the test)
+
+func _make_pucks(game) -> void:
+	for p: Vector3 in lamp_spots():
+		lamps.append({"pos": p, "on": 0.0, "puck": game.pucks_now().add(p)})
+
+
+## This puck slid into him. True when it knocked him dizzy.
+func puck_hit(game, c: Dictionary) -> bool:
+	if dying >= 0 or state == "sleep" or solid_t > 0:
+		return false
+	safe_t = 0
+	puck_bonks += 1
+	solid_t = PUCK_STUN + Workshop.dizzy_more(game)
+	var away: Vector3 = c.dir
+	position += away * 0.8
+	var ar: Rect2 = level.arena
+	position.x = clampf(position.x, ar.position.x + 1.6, ar.end.x - 0.6)
+	position.z = clampf(position.z, ar.position.y + 1.6, ar.end.y - 0.6)
+	state = "lit"
+	state_t = 0
+	harmless = true
+	alert.visible = false
+	vel = Vector3.ZERO
+	game.fx.shake = 0.8
+	game.fx.burst(position + Vector3(0, height * 0.6, 0), Color("bfe6ff"), 26, 7, 5)
+	game.fx.text(position + Vector3(0, height + 1.0, 0), "BONK!", Color("ffd23a"), 80, 1.2)
+	game.sfx("bonk")
+	hurt(CANNON_HIT, game)
+	if dying < 0:
+		game.hud.say("BONK!", "The puck knocked him over! Stomp HOCKEY KRAG now!", 2.0)
+	return true
+
+
+func _hockey_look(dt: float, game, _lead: Actor) -> void:
+	if lamps.is_empty():
+		_make_pucks(game)
+	if solid_t > 0:
+		solid_t -= dt
+		if solid_t <= 0 and dying < 0:   # back on his feet
+			harmless = false
+			if state == "lit":
+				state = "walk"
+				state_t = 0
+			game.sfx("alert", -4)
 
 
 ## PINBALL KRAG is all rubber and springs: TOO BOUNCY to hurt. His table has 4 BUMPERS
@@ -2493,6 +2544,8 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 		_knight_look(dt, game, lead)
 	if kind == "pinballkrag":
 		_pinball_look(dt, game, lead)
+	if kind == "hockeykrag":
+		_hockey_look(dt, game, lead)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)

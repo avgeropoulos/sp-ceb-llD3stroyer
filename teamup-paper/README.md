@@ -1451,6 +1451,20 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (`Bumpers.home_spots`, `main.gd`
 `home_bumpers`): bounce from one to the next. They are there from the start. Test: `tests/bumperpark_check.gd`.
 
+## World 34: FROSTY RINK (`rink`) and HOCKEY KRAG
+
+* A snowy park of ice rinks (`rink`, after PINBALL PALACE): **PUCKS** on the red dot of little 7 x 7 rinks
+  (`Level._puck_spot`, `puck_spots`), **hockey goals** (`_rink_goal`), **snow forts** (`_rink_fort`), **ice arches**
+  (`_rink_arch`) and **rink lamps** (`_rink_lamp`).
+* **PUCKS** (`scripts/puck.gd`, class `Pucks`, `main.gd` `pucks` / `pucks_now()`): a puck sits still until you run
+  into it (`push(c, dir)`); then it slides straight away from you at `SLIDE`, up to `FAR` blocks, until a wall or
+  an edge (`room`). Every bad guy in its way takes `DMG` (once a slide) and pays `PAY` coin. It never hurts you; you
+  can push it again where it stopped, and after `HOME_T` s alone it pops back to its dot.
+* **HOCKEY KRAG** (a white goalie helmet: `"hockeymask"` in `toys.gd` / `gen_art.py`) is TOO PADDED to hurt. His
+  rink has 4 pucks (`_make_pucks`); slide one into him (`puck_hit`): BONK! Dizzy for `PUCK_STUN` s, and hits count
+  double meanwhile.
+* Test: `tests/rink_check.gd`.
+
 ## World 33: PINBALL PALACE (`pinball`) and PINBALL KRAG
 
 * A giant blue pinball table at night (`pinball`, after KNIGHTS' FAIR): **BUMPERS** on gold rings
