@@ -1459,6 +1459,20 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (`Bumpers.home_spots`, `main.gd`
 `home_bumpers`): bounce from one to the next. They are there from the start. Test: `tests/bumperpark_check.gd`.
 
+## World 37: BUBBLE BATH (`bath`) and MUCKY KRAG
+
+* A giant tiled bathroom (`bath`, after PLAYGROUND): **BUBBLE BLOWERS** on blue mats with a fan of shiny tiles
+  in front (`Level._bubbler_spot`, `bubbler_spots` = [where it stands, direction]), giant **rubber ducks**
+  (`_rubber_duck`), **soap bars** (`_soap_bar`), **shampoo bottles** (`_shampoo`) and **sponges** (`_bath_sponge`).
+* **BUBBLE BLOWERS** (`scripts/bubbler.gd`, class `Bubblers`, `main.gd` `bubblers` / `bubblers_now()`): touch one
+  (`step`, within `R`) and it blows a fan of bubbles (`blow`, `in_fan`: `REACH` long, `HALF` radians each side) for
+  `BLOW` s. Every bad guy they reach (`_catch`) is stuck for `TRAP` s (`Foe.stuck_t`), takes `DMG` and pays `PAY`
+  coin. They never hurt you. Then the blower fills up for `COOL` s (red light).
+* **MUCKY KRAG** (mud and a rubber duck on his head: `"mudsplat"` in `toys.gd` / `gen_art.py`) is TOO MUDDY to hurt.
+  His bathroom has 4 blowers pointing at the middle (`_make_bubblers`); bubbles that reach him (`bubble_hit`):
+  SQUEAKY CLEAN! Dizzy for `BUBBLE_STUN` s, and hits count double meanwhile.
+* Test: `tests/bath_check.gd`.
+
 ## World 36: PLAYGROUND (`playground`) and TEETER KRAG
 
 * A giant sunny playground (`playground`, after GAME NIGHT): **SEESAWS** in strips of sand with a red X where the
@@ -1470,7 +1484,7 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   little hop (`BOUNCE`) and flings the ball (`launch`): `FLY` s in the air, `THROW` blocks past the plank, leaning
   up to `AIM` blocks towards a bad guy out in front. Every bad guy within `BLAST` of where it lands (`_land`) takes
   `DMG` and pays `PAY` coin. It never hurts you, and after `REST` s a new ball is on the plank.
-* **TEETER KRAG** (a propeller beanie: `"beanie"` in `toys.gd` / `gen_art.py`) is TOO HEAVY to hurt. His yard has 4
+* **TEETER KRAG** (a propeller beanie: `"beanie"` in `toys.gd` / `gen_art.py`) is TOO STRONG to hurt. His yard has 4
   seesaws aimed at the middle (`_make_seesaws`); a ball that lands within `BOSS_BLAST` of him (`seesaw_hit`):
   KA-BONK! Dizzy for `SEESAW_STUN` s, and hits count double meanwhile.
 * Test: `tests/playground_check.gd`.
@@ -1503,6 +1517,12 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   rink has 4 pucks (`_make_pucks`); slide one into him (`puck_hit`): BONK! Dizzy for `PUCK_STUN` s, and hits count
   double meanwhile.
 * Test: `tests/rink_check.gd`.
+
+### The BUBBLE POP at home
+
+A BUBBLE BLOWER near the house (`Bubblers.home_spot`, `main.gd` `home_bubbler`, `home_fun`): touch it and every blow
+leaves `HOME_N` PRIZE BUBBLES floating in its lane (`_prizes`) for `HOME_LAST` s. Walk into one to pop it
+(`_pop_step`): `HOME_PAY` coin each, the first `HOME_MAX` a visit. Test: `tests/bubblepop_check.gd`.
 
 ### The SEESAW TOSS at home
 
@@ -1717,6 +1737,12 @@ phones can load as one texture. Keep it a grid when adding blocks.
 * The track's height (`ys`, `N` points) is the ramp profile, lifted wherever a hill is in the way; the sleepers and
   rails are baked into one mesh. The train is `Trains.build_train`. `main.gd` `sky_train`.
 * Test: `tests/skytrain_check.gd`.
+
+## Workshop page 13 (104 pieces)
+
+LONG BUBBLES (`bubble_far`), STICKY BUBBLES (`bubble_trap`), SOAPY BUBBLES (`bubble_dmg`), BUBBLE PURSE
+(`bubble_coins`), QUICK REFILL (`bubble_cool`), MORE BUBBLES (`pop_count`), POP PURSE (`pop_coins`) and POP BANK
+(`pop_more`).
 
 ## Workshop page 12 (96 pieces)
 

@@ -1,6 +1,6 @@
 extends SceneTree
 ## World 36 PLAYGROUND: SEESAWS (seesaw.gd), swing sets, slides, sandboxes, monkey bars, and
-## TEETER KRAG, who is TOO HEAVY until a seesaw ball lands on him.
+## TEETER KRAG, who is TOO STRONG until a seesaw ball lands on him.
 ## Run: godot --headless --fixed-fps 60 --path . --script res://tests/playground_check.gd [-- toy]
 
 var f := 0
@@ -181,7 +181,7 @@ func _process(_dt: float) -> bool:
 			check(ar.grow(-0.5).has_point(Vector2(he.x, he.z)), "the seesaws are inside his yard")
 			check(Vector2(h.landing(t).x - mid.x, h.landing(t).z - mid.z).length() < 0.5, "every one is aimed at the middle")
 			check(float(t.throw) > 3.0, "... from a good way off (%.1f)" % float(t.throw))
-		check(k.armoured(), "he's TOO HEAVY")
+		check(k.armoured(), "he's TOO STRONG")
 		var hpk: int = k.hp
 		k.safe_t = 0
 		k.hurt(3, g)

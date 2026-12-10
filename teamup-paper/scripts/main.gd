@@ -58,6 +58,7 @@ var bop_best := 0             # BOP THE KRAGS: the most bops in one round (saved
 var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
+var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
 var home_pucks: Pucks          # the PUCK POND at home: two pucks and a hockey goal (puck.gd)
 var home_bumpers: Bumpers      # the BUMPER PARK at home: three pinball bumpers in a triangle (bumper.gd)
 var sky_train: SkyTrain        # the SKY TRAIN: a ride round a loop in the sky over your home (skytrain.gd)
@@ -390,6 +391,9 @@ func _ready_level() -> void:
 		seesaws = Seesaws.new()
 		level.add_child(seesaws)
 		seesaws.setup(self, level)
+		bubblers = Bubblers.new()
+		level.add_child(bubblers)
+		bubblers.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -575,6 +579,15 @@ func enter_home() -> void:
 	if toss.size() == 2:
 		var saw: Dictionary = home_seesaws.add(toss[0], toss[1], Seesaws.THROW)
 		home_seesaws.add_basket(home_seesaws.landing(saw))
+		for k in 4:
+			keep_off.append(toss[0] + toss[1] * (k * 3.0))
+	home_bubbler = Bubblers.new()   # the BUBBLE POP: blow prize bubbles and pop them
+	level.add_child(home_bubbler)
+	home_bubbler.setup(self, level)
+	home_bubbler.home_fun = true
+	var pop: Array = Bubblers.home_spot(level, keep_off)
+	if pop.size() == 2:
+		home_bubbler.add(pop[0], pop[1], Bubblers.REACH)
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
 		play_scene("intro")
@@ -1032,6 +1045,8 @@ func _step_home(dt: float) -> void:
 			home_dominoes.step(dt)
 		if home_seesaws and is_instance_valid(home_seesaws):
 			home_seesaws.step(dt)
+		if home_bubbler and is_instance_valid(home_bubbler):
+			home_bubbler.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -2498,6 +2513,8 @@ func _step(dt: float) -> void:
 		dominoes.step(dt)
 	if seesaws and is_instance_valid(seesaws):
 		seesaws.step(dt)
+	if bubblers and is_instance_valid(bubblers):
+		bubblers.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2522,6 +2539,17 @@ var thumpers: Thumpers
 
 ## The BLUE SWITCH and its blue coins (every open world): see blueswitch.gd.
 var blue_switch: BlueSwitch
+
+
+## BUBBLE BLOWERS (BUBBLE BATH, MUCKY KRAG's bathroom): see bubbler.gd.
+var bubblers: Bubblers
+
+func bubblers_now() -> Bubblers:
+	if bubblers == null or not is_instance_valid(bubblers):
+		bubblers = Bubblers.new()
+		level.add_child(bubblers)
+		bubblers.setup(self, level)
+	return bubblers
 
 
 ## SEESAWS (PLAYGROUND, TEETER KRAG's yard): see seesaw.gd.

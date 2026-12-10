@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -155,7 +155,11 @@ const INFO := {
 	"playground": {"name": "36-1  PLAYGROUND", "short": "PLAYGROUND", "song": "meadow", "after": "games",
 		"sky": ["3f9be6", "bfe8ff", "8fd0f0"], "fog": "c8ecff", "sun": "fff4d0", "ambient": "e6f2ff",
 		"map": Vector3(306, 0, 104), "top": "grass_top", "side": "grass_side", "boss_hp": 175,
-		"hello": "A giant playground! Jump on the high end of a SEESAW and the ball flies off: BOING! TEETER KRAG is TOO HEAVY... until a ball lands on him!"},
+		"hello": "A giant playground! Jump on the high end of a SEESAW and the ball flies off: BOING! TEETER KRAG is TOO STRONG... until a ball lands on him!"},
+	"bath": {"name": "37-1  BUBBLE BATH", "short": "BUBBLE BATH", "song": "silly", "after": "playground",
+		"sky": ["7fc8f0", "e6f6ff", "ffd6ea"], "fog": "e0f4ff", "sun": "ffffff", "ambient": "f0f8ff",
+		"map": Vector3(322, 0, 112), "top": "planks", "side": "planks", "boss_hp": 180,
+		"hello": "A giant bathroom! Touch a BUBBLE BLOWER and it blows bubbles: bad guys get stuck in them! MUCKY KRAG is TOO MUDDY... until the bubbles wash him!"},
 }
 
 ## The home island on the sky map.

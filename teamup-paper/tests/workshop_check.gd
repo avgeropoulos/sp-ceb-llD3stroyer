@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 12 and Workshop.page(g) == 0, "twelve pages of gear")
+				check(Workshop.pages() == 13 and Workshop.page(g) == 0, "thirteen pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 96, "96 pieces of gear")
+				check(Workshop.ITEMS.size() == 104, "104 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -174,6 +174,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 10, "then the eleventh (HEAVY DOMINOES)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 11, "then the twelfth (HEAVY BALL)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 12, "then the thirteenth (LONG BUBBLES)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -534,6 +536,22 @@ func _process(_dt: float) -> bool:
 				sw.step(1.0 / 60)
 			check(saw.state == "ready", "QUICK BALL: a new one rolls up 1.8 s sooner (%s)" % saw.state)
 			sw.queue_free()
+			g.gear = {"longbubbles": 2, "stickybubbles": 1, "soapybubbles": 2, "bubblepurse": 2, "quickrefill": 2, "morebubbles": 2, "poppurse": 1, "popbank": 2}
+			check(absf(Workshop.bubble_far(g) - 4.0) < 0.01 and absf(Workshop.bubble_trap(g) - 1.5) < 0.01 and Workshop.bubble_dmg(g) == 6 and Workshop.bubble_coins(g) == 2 and absf(Workshop.bubble_cool(g) - 2.4) < 0.01, "the BUBBLE pieces: longer, stickier, soapier, a purse, a quick refill")
+			check(Workshop.pop_count(g) == 2 and Workshop.pop_coins(g) == 1 and Workshop.pop_more(g) == 10, "... and the PRIZE BUBBLE pieces")
+			var bb := Bubblers.new()
+			g.level.add_child(bb)
+			bb.setup(g, g.level)
+			var blw: Dictionary = bb.add(keep10 + Vector3(0, 0, -40), Vector3.RIGHT, Bubblers.REACH)
+			check(bb.in_fan(blw, (blw.pos as Vector3) + Vector3.RIGHT * (Bubblers.REACH + 3.5), 0.0), "LONG BUBBLES: they reach 4 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(bb.blow(blw), "blow")
+			for i in int(Bubblers.BLOW * 60) + 2:
+				bb.step(1.0 / 60)
+			for i in int((Bubblers.COOL - 2.4) * 60) + 4:
+				bb.step(1.0 / 60)
+			check(blw.state == "ready", "QUICK REFILL: full 2.4 s sooner (%s)" % blw.state)
+			bb.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

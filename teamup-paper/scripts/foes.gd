@@ -172,7 +172,7 @@ func hurt(n: int, game) -> void:
 		return
 	if kind in ["shadowkrag", "spookkrag"]:   # caught in the light: every hit counts double
 		n *= 2
-	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag"]:
+	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag", "muckykrag"]:
 		if kind == "stiltkrag" and armoured() and game.tramp_air:   # a stomp from a trampoline bounce
 			timber(game)
 			return
@@ -180,7 +180,7 @@ func hurt(n: int, game) -> void:
 			flash_t = 0.12
 			safe_t = 0.3
 			game.sfx("bonk", -4)
-			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!", "clockkrag": "DODGED!", "rocketkrag": "TOO JUMPY!", "blazekrag": "TOO HOT!", "steamkrag": "TOO HEAVY!", "knightkrag": "TOO SHINY!", "pinballkrag": "TOO BOUNCY!", "hockeykrag": "TOO PADDED!", "dominokrag": "TOO STURDY!", "teeterkrag": "TOO HEAVY!"}[kind], Color("9fd0ff"), 56, 0.8)
+			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!", "clockkrag": "DODGED!", "rocketkrag": "TOO JUMPY!", "blazekrag": "TOO HOT!", "steamkrag": "TOO HEAVY!", "knightkrag": "TOO SHINY!", "pinballkrag": "TOO BOUNCY!", "hockeykrag": "TOO PADDED!", "dominokrag": "TOO STURDY!", "teeterkrag": "TOO STRONG!", "muckykrag": "TOO MUDDY!"}[kind], Color("9fd0ff"), 56, 0.8)
 			return
 		n *= 2   # dizzy from a cannonball: every hit counts double
 	if kind == "titankrag":
@@ -1011,10 +1011,60 @@ var ball_from := Vector3.ZERO
 const EGG_RUN := 0.9
 
 func armoured() -> bool:
-	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag"] and solid_t <= 0
+	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag", "muckykrag"] and solid_t <= 0
 
 
-## TEETER KRAG is the biggest kid on the playground: TOO HEAVY to hurt. His yard has 4 SEESAWS
+## MUCKY KRAG is covered in slippery mud: TOO MUDDY to hurt. His bathroom has 4 BUBBLE BLOWERS
+## (bubbler.gd), all pointing at the middle. Touch one while he's in front of it: the bubbles
+## wash him. SQUEAKY CLEAN! Dizzy for BUBBLE_STUN s (hits count double), then he's mucky again.
+const BUBBLE_STUN := 4.5
+var washes := 0                # (for the test)
+
+func _make_bubblers(game) -> void:
+	var ar: Rect2 = level.arena
+	var mid := Vector3(ar.get_center().x, level.arena_y, ar.get_center().y)
+	for p: Vector3 in lamp_spots():
+		var d := mid - p
+		d.y = 0
+		lamps.append({"pos": p, "on": 0.0, "blower": game.bubblers_now().add(p, d.normalized(), d.length() + 3.0)})
+
+
+## A blower's bubbles reached him. True when they washed him dizzy.
+func bubble_hit(game) -> bool:
+	if dying >= 0 or state == "sleep" or solid_t > 0:
+		return false
+	safe_t = 0
+	washes += 1
+	solid_t = BUBBLE_STUN + Workshop.dizzy_more(game)
+	state = "lit"
+	state_t = 0
+	harmless = true
+	alert.visible = false
+	vel = Vector3.ZERO
+	game.fx.shake = 0.6
+	game.fx.burst(position + Vector3(0, height * 0.6, 0), Color("dff4ff"), 30, 6, 6)
+	game.fx.text(position + Vector3(0, height + 1.0, 0), "SQUEAKY CLEAN!", Color("9fe0ff"), 76, 1.2)
+	game.sfx("item")
+	hurt(CANNON_HIT, game)
+	if dying < 0:
+		game.hud.say("SQUEAKY CLEAN!", "The bubbles washed him! Stomp MUCKY KRAG now!", 2.0)
+	return true
+
+
+func _mucky_look(dt: float, game, _lead: Actor) -> void:
+	if lamps.is_empty():
+		_make_bubblers(game)
+	if solid_t > 0:
+		solid_t -= dt
+		if solid_t <= 0 and dying < 0:   # mucky again
+			harmless = false
+			if state == "lit":
+				state = "walk"
+				state_t = 0
+			game.sfx("alert", -4)
+
+
+## TEETER KRAG is the biggest kid on the playground: TOO STRONG to hurt. His yard has 4 SEESAWS
 ## (seesaw.gd), each with a big ball on its low end, all aimed at the middle. Jump on the high
 ## end of one: the ball flies at him. KA-BONK! Dizzy for SEESAW_STUN s (hits count double),
 ## then he's up again.
@@ -2655,6 +2705,8 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 		_domino_look(dt, game, lead)
 	if kind == "teeterkrag":
 		_teeter_look(dt, game, lead)
+	if kind == "muckykrag":
+		_mucky_look(dt, game, lead)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)

@@ -220,6 +220,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "tossbank", "name": "TOSS BANK", "what": "3 more SEESAW TOSSES pay every visit", "color": "ffe36a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "longbubbles", "name": "LONG BUBBLES", "what": "BUBBLE BLOWERS blow farther", "color": "9fe0ff",
+		"levels": [{"iron": 12, "sapphire": 3}, {"iron": 16, "sapphire": 6, "diamond": 4}]},
+	{"id": "stickybubbles", "name": "STICKY BUBBLES", "what": "bad guys stay stuck in a bubble longer", "color": "ff9fd0",
+		"levels": [{"gold": 8, "amethyst": 3}, {"gold": 12, "amethyst": 6, "emerald": 5}]},
+	{"id": "soapybubbles", "name": "SOAPY BUBBLES", "what": "bubbles hit bad guys harder", "color": "dff4ff",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "bubblepurse", "name": "BUBBLE PURSE", "what": "+1 coin for every bad guy stuck in a bubble", "color": "ffc21e",
+		"levels": [{"gold": 8, "sapphire": 3}, {"gold": 12, "sapphire": 6, "emerald": 5}]},
+	{"id": "quickrefill", "name": "QUICK REFILL", "what": "BUBBLE BLOWERS fill up sooner", "color": "9cff9a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "morebubbles", "name": "MORE BUBBLES", "what": "+1 PRIZE BUBBLE every blow at home", "color": "ffe36a",
+		"levels": [{"iron": 12, "gold": 6}, {"iron": 16, "gold": 10, "amethyst": 5}]},
+	{"id": "poppurse", "name": "POP PURSE", "what": "+1 coin for every paying PRIZE BUBBLE at home", "color": "ffd23a",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "popbank", "name": "POP BANK", "what": "5 more PRIZE BUBBLES pay every visit", "color": "ffe36a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -540,6 +556,42 @@ static func sky_coins(game) -> int:
 ## FAST SKY TRAIN: a lap takes this much of its usual time.
 static func sky_lap(game) -> float:
 	return 1.0 - 0.2 * level(game, "fastsky")
+
+
+## MORE BUBBLES: more PRIZE BUBBLES every blow at home.
+static func pop_count(game) -> int:
+	return level(game, "morebubbles")
+
+
+## POP PURSE: more coins for every paying PRIZE BUBBLE at home.
+static func pop_coins(game) -> int:
+	return level(game, "poppurse")
+
+
+## POP BANK: how many more PRIZE BUBBLES pay every visit.
+static func pop_more(game) -> int:
+	return 5 * level(game, "popbank")
+
+
+## LONG BUBBLES / STICKY BUBBLES / SOAPY BUBBLES / BUBBLE PURSE / QUICK REFILL (BUBBLE BLOWERS).
+static func bubble_far(game) -> float:
+	return 2.0 * level(game, "longbubbles")
+
+
+static func bubble_trap(game) -> float:
+	return 1.5 * level(game, "stickybubbles")
+
+
+static func bubble_dmg(game) -> int:
+	return 3 * level(game, "soapybubbles")
+
+
+static func bubble_coins(game) -> int:
+	return level(game, "bubblepurse")
+
+
+static func bubble_cool(game) -> float:
+	return 1.2 * level(game, "quickrefill")
 
 
 ## HEAVY BALL: how much harder a SEESAW ball hits a bad guy.

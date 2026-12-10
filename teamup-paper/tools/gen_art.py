@@ -2395,6 +2395,7 @@ BOSS_LOOK = {
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
     "stonekrag": dict(skin="#c9c2b0", shell="#7a8088", hair="mane", hc="#4fae5a", extra=["spikes", "horns", "brows", "cuffs"]),
     "bullkrag": dict(skin="#c9603a", shell="#3a2c3a", hair="mane", hc="#ffb02e", extra=["spikes", "horns", "brows", "cuffs"]),
+    "muckykrag": dict(skin="#8a6a42", shell="#5a4226", hair="none", hc="", extra=["mudsplat", "spikes", "brows", "cuffs"]),
     "teeterkrag": dict(skin="#ff9a3a", shell="#3f6fd8", hair="none", hc="", extra=["beanie", "spikes", "brows", "cuffs"]),
     "dominokrag": dict(skin="#f4f0e0", shell="#23233a", hair="none", hc="", extra=["dominohat", "spikes", "brows", "cuffs"]),
     "hockeykrag": dict(skin="#5ab8ff", shell="#e8413b", hair="none", hc="", extra=["hockeymask", "spikes", "brows", "cuffs"]),
@@ -2524,6 +2525,13 @@ def turtle_boss(name, kind, frame):
         p.line([(cx + 17, hy0 - 3), (cx + 22, hy0 - 2)], INK, 1.6)
     if "bandana" in L["extra"]:
         p.rect(cx - 7, hy0 - 6, cx + 21, hy0 - 1, rgb("#e8413b"), r=1.5)
+    if "mudsplat" in L["extra"]:   # MUCKY KRAG: a blob of mud on his head, and a rubber duck stuck in it
+        p.oval(cx + 7, hy0 - 7, 10, 4, rgb("#5a4226"))
+        p.oval(cx + 15, hy0 - 3, 2, 3, rgb("#5a4226"))
+        p.oval(cx - 1, hy0 - 4, 2, 3, rgb("#5a4226"))
+        p.oval(cx + 7, hy0 - 13, 4, 3, rgb("#ffd23a"))
+        p.oval(cx + 9, hy0 - 17, 3, 3, rgb("#ffd23a"))
+        p.rect(cx + 12, hy0 - 17, cx + 14, hy0 - 16, rgb("#ff7a2e"), r=0, ink=False)
     if "beanie" in L["extra"]:   # TEETER KRAG: a striped beanie with a little propeller
         p.oval(cx + 7, hy0 - 8, 9, 5, rgb("#ff5a4a"))
         p.rect(cx - 2, hy0 - 7, cx + 16, hy0 - 5, rgb("#ffd23a"), r=0, ink=False)

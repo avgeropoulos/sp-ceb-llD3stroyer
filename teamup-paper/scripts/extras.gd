@@ -12,7 +12,7 @@ extends Node3D
 const COINS_STAR := 100
 ## The friend with a star quest in each world ("race" needs the spiral mountain path).
 const QUEST := {"meadow": "race", "frost": "chicks", "dunes": "chicks", "swamp": "chicks", "moon": "race",
-	"lava": "race", "candy": "chicks", "beach": "chicks", "jungle": "race", "cloud": "chicks", "toys": "race", "crystal": "chicks", "wonder": "race", "bombs": "race", "fort": "chicks", "volcano": "race", "giant": "chicks", "city": "race", "pirate": "chicks", "dino": "race", "spooky": "chicks", "disco": "race", "circus": "chicks", "sports": "race", "west": "chicks", "factory": "race", "hive": "chicks", "clock": "race", "festival": "chicks", "splash": "race", "train": "chicks", "knight": "race", "pinball": "chicks", "rink": "race", "games": "chicks", "playground": "race"}
+	"lava": "race", "candy": "chicks", "beach": "chicks", "jungle": "race", "cloud": "chicks", "toys": "race", "crystal": "chicks", "wonder": "race", "bombs": "race", "fort": "chicks", "volcano": "race", "giant": "chicks", "city": "race", "pirate": "chicks", "dino": "race", "spooky": "chicks", "disco": "race", "circus": "chicks", "sports": "race", "west": "chicks", "factory": "race", "hive": "chicks", "clock": "race", "festival": "chicks", "splash": "race", "train": "chicks", "knight": "race", "pinball": "chicks", "rink": "race", "games": "chicks", "playground": "race", "bath": "chicks"}
 const DASH_WORLDS := ["meadow", "dunes", "candy", "beach", "jungle", "cloud", "toys", "bombs", "fort", "giant", "city", "pirate", "dino"]
 const CHICKS := 5
 const RACER_SPEED := 5.0         # blocks a second up the path (Rocco runs 5.6, sprints faster)
@@ -35,8 +35,10 @@ const HINTS := {
 	"wonder": ["Wonder King Krag does WONDERFUL tricks!", "When he gets GIANT, run away first!"],
 	"bombs": ["BLUE BOMBS stay put: just don't stand next to one!", "Lead BOOM KRAG to his own bombs!"],
 	"fort": ["When a SLABBY falls flat, pound its back!", "Watch the sky when STONE KRAG roars: rocks fall!"],
+	"bath": ["See a blue BUBBLE BLOWER? Touch it and bubbles fly out of the funnel!", "A bad guy the bubbles reach is stuck in a bubble. Each one pays a coin.",
+		"When its light is red the blower is filling up. Wait for green!", "MUCKY KRAG is TOO MUDDY. Wait till he's in front of a blower, then touch it!"],
 	"playground": ["See a SEESAW with a red ball on it? Jump on the high end: BOING!", "The ball lands on the red X, or on a bad guy standing out in front. Each one pays a coin.",
-		"A new ball rolls onto the seesaw after a little while.", "TEETER KRAG is TOO HEAVY. Wait till he's in front of a seesaw, then jump on it!"],
+		"A new ball rolls onto the seesaw after a little while.", "TEETER KRAG is TOO STRONG. Wait till he's in front of a seesaw, then jump on it!"],
 	"games": ["See a row of giant DOMINOES? Touch one: CLACK CLACK CLACK!", "A domino squashes the bad guy it lands on. Each one pays a coin.",
 		"The dominoes stand up again after a little while.", "DOMINO KRAG is TOO STURDY. Wait till he's in the middle, then knock a row over on him!"],
 	"rink": ["See a big black PUCK? Run into it and it slides away from you!", "A sliding puck bonks every bad guy in its way. Each one pays a coin.",
