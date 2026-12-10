@@ -149,7 +149,7 @@ func launch(s: Dictionary) -> bool:
 	var side := Vector3(-dir.z, 0, dir.x)
 	var from := ball_end(s)
 	var to := landing(s)
-	var best := AIM + 0.01
+	var best: float = AIM + Workshop.seesaw_aim(game) + 0.01
 	for f in game.foes:   # lean towards a bad guy out in front
 		if not is_instance_valid(f) or f.dying >= 0 or not f.alive or f.state == "sleep":
 			continue
@@ -182,10 +182,11 @@ func _land(s: Dictionary) -> void:
 	game.fx.burst(at + Vector3(0, 0.3, 0), Color("ff5a4a"), 14, 5, 4)
 	if home_toss and basket != null and Vector2(at.x - basket.position.x, at.z - basket.position.z).length() < 1.0:
 		tosses += 1   # in the basket!
-		if toss_paid < HOME_MAX:
+		if toss_paid < HOME_MAX + Workshop.toss_more(game):
 			toss_paid += 1
-			game.coins += HOME_PAY
-			game.fx.text(at + Vector3(0, 1.6, 0), "SWISH! +%d" % HOME_PAY, Color("ffd23a"), 64, 1.2)
+			var win: int = HOME_PAY + Workshop.toss_coins(game)
+			game.coins += win
+			game.fx.text(at + Vector3(0, 1.6, 0), "SWISH! +%d" % win, Color("ffd23a"), 64, 1.2)
 			game.sfx("coin")
 		else:
 			game.fx.text(at + Vector3(0, 1.6, 0), "SWISH!", Color("fdfdf4"), 56, 1.0)
@@ -199,13 +200,14 @@ func _land(s: Dictionary) -> void:
 			if f.kind == "teeterkrag" and d < BOSS_BLAST + f.hw and f.seesaw_hit(game):
 				boss_hits += 1
 			continue
-		if d > BLAST + f.hw:
+		if d > BLAST + Workshop.seesaw_blast(game) + f.hw:
 			continue
 		f.safe_t = 0
-		f.hurt(DMG, game)
+		f.hurt(DMG + Workshop.seesaw_dmg(game), game)
 		foe_hits += 1
-		paid += PAY
-		game.coins += PAY
+		var pay: int = PAY + Workshop.seesaw_coins(game)
+		paid += pay
+		game.coins += pay
 		game.fx.burst(f.position + Vector3(0, 0.5, 0), Color("ffd23a"), 8, 4, 3)
 
 
@@ -222,7 +224,7 @@ func step(dt: float) -> void:
 					continue
 				if Vector2(l.position.x - h.x, l.position.z - h.z).length() < R + l.hw:
 					if launch(s):
-						l.vel.y = BOUNCE
+						l.vel.y = BOUNCE + Workshop.seesaw_hop(game)
 			"fly":
 				s.t = float(s.t) + dt
 				var u := clampf(float(s.t) / FLY, 0.0, 1.0)
@@ -237,7 +239,7 @@ func step(dt: float) -> void:
 					(s.ball as Node3D).visible = false
 			"rest":
 				s.t = float(s.t) + dt
-				if float(s.t) >= REST:
+				if float(s.t) >= REST - Workshop.seesaw_rest(game):
 					s.state = "ready"
 					reloads += 1
 					(s.plank as Node3D).rotation.x = TILT

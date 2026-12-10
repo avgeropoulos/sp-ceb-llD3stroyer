@@ -204,6 +204,22 @@ const ITEMS := [
 		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
 	{"id": "slapwax", "name": "STICK WAX", "what": "PUCKY's SLAP SHOT slides bad guys farther", "color": "bfe6ff",
 		"levels": [{"iron": 12, "sapphire": 3}, {"iron": 16, "sapphire": 6, "diamond": 4}]},
+	{"id": "heavyball", "name": "HEAVY BALL", "what": "SEESAW balls hit bad guys harder", "color": "ff5a4a",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "bigball", "name": "BIG BALL", "what": "SEESAW balls hit bad guys farther from where they land", "color": "ff8a6a",
+		"levels": [{"iron": 12, "gold": 6}, {"iron": 16, "gold": 10, "amethyst": 5}]},
+	{"id": "smartball", "name": "SMART BALL", "what": "SEESAW balls lean farther towards a bad guy", "color": "9cd8ff",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "ballpurse", "name": "BALL PURSE", "what": "+1 coin for every bad guy a SEESAW ball hits", "color": "ffc21e",
+		"levels": [{"gold": 8, "sapphire": 3}, {"gold": 12, "sapphire": 6, "emerald": 5}]},
+	{"id": "quickball", "name": "QUICK BALL", "what": "a new SEESAW ball rolls up sooner", "color": "9cff9a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "springplank", "name": "SPRINGY PLANK", "what": "a SEESAW hops you higher", "color": "ffd23a",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "tosspurse", "name": "TOSS PURSE", "what": "+2 coins for every paying SEESAW TOSS at home", "color": "ffd23a",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "tossbank", "name": "TOSS BANK", "what": "3 more SEESAW TOSSES pay every visit", "color": "ffe36a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -524,6 +540,46 @@ static func sky_coins(game) -> int:
 ## FAST SKY TRAIN: a lap takes this much of its usual time.
 static func sky_lap(game) -> float:
 	return 1.0 - 0.2 * level(game, "fastsky")
+
+
+## HEAVY BALL: how much harder a SEESAW ball hits a bad guy.
+static func seesaw_dmg(game) -> int:
+	return 3 * level(game, "heavyball")
+
+
+## BIG BALL: how much farther from where it lands a SEESAW ball hits bad guys.
+static func seesaw_blast(game) -> float:
+	return 0.5 * level(game, "bigball")
+
+
+## SMART BALL: how much farther a SEESAW ball leans towards a bad guy.
+static func seesaw_aim(game) -> float:
+	return 1.5 * level(game, "smartball")
+
+
+## BALL PURSE: more coins for every bad guy a SEESAW ball hits.
+static func seesaw_coins(game) -> int:
+	return level(game, "ballpurse")
+
+
+## QUICK BALL: how much sooner a new SEESAW ball rolls up (seconds).
+static func seesaw_rest(game) -> float:
+	return 0.9 * level(game, "quickball")
+
+
+## SPRINGY PLANK: how much higher a SEESAW hops you.
+static func seesaw_hop(game) -> float:
+	return 2.5 * level(game, "springplank")
+
+
+## TOSS PURSE: more coins for every paying SEESAW TOSS at home.
+static func toss_coins(game) -> int:
+	return 2 * level(game, "tosspurse")
+
+
+## TOSS BANK: how many more SEESAW TOSSES pay every visit.
+static func toss_more(game) -> int:
+	return 3 * level(game, "tossbank")
 
 
 ## HEAVY DOMINOES: how much harder a DOMINO squashes a bad guy.

@@ -1718,6 +1718,11 @@ phones can load as one texture. Keep it a grid when adding blocks.
   rails are baked into one mesh. The train is `Trains.build_train`. `main.gd` `sky_train`.
 * Test: `tests/skytrain_check.gd`.
 
+## Workshop page 12 (96 pieces)
+
+HEAVY BALL (`seesaw_dmg`), BIG BALL (`seesaw_blast`), SMART BALL (`seesaw_aim`), BALL PURSE (`seesaw_coins`), QUICK
+BALL (`seesaw_rest`), SPRINGY PLANK (`seesaw_hop`), TOSS PURSE (`toss_coins`) and TOSS BANK (`toss_more`).
+
 ## Workshop page 11 (88 pieces)
 
 HEAVY DOMINOES (`domino_dmg`), WIDE DOMINOES (`domino_wide`), DOMINO PURSE (`domino_coins`), QUICK SET-UP

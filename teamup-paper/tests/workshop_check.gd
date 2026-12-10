@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 11 and Workshop.page(g) == 0, "eleven pages of gear")
+				check(Workshop.pages() == 12 and Workshop.page(g) == 0, "twelve pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 88, "88 pieces of gear")
+				check(Workshop.ITEMS.size() == 96, "96 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -172,6 +172,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 9, "then the tenth (WAXED PUCKS)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 10, "then the eleventh (HEAVY DOMINOES)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 11, "then the twelfth (HEAVY BALL)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -513,6 +515,27 @@ func _process(_dt: float) -> bool:
 			check(drow.state == "up", "QUICK SET-UP: it stands up 2.4 s sooner (%s)" % drow.state)
 			dm.queue_free()
 			Lc.position = keep10
+			g.gear = {"heavyball": 2, "bigball": 1, "smartball": 2, "ballpurse": 2, "quickball": 2, "springplank": 1, "tosspurse": 1, "tossbank": 2}
+			check(Workshop.seesaw_dmg(g) == 6 and absf(Workshop.seesaw_blast(g) - 0.5) < 0.01 and absf(Workshop.seesaw_aim(g) - 3.0) < 0.01 and Workshop.seesaw_coins(g) == 2, "the SEESAW pieces: harder, bigger, smarter, a purse")
+			check(absf(Workshop.seesaw_rest(g) - 1.8) < 0.01 and absf(Workshop.seesaw_hop(g) - 2.5) < 0.01 and Workshop.toss_coins(g) == 2 and Workshop.toss_more(g) == 6, "... quicker, springier, and the TOSS pieces")
+			var sw := Seesaws.new()
+			g.level.add_child(sw)
+			sw.setup(g, g.level)
+			var saw: Dictionary = sw.add(keep10 + Vector3(0, 0, -40), Vector3.RIGHT, Seesaws.THROW)
+			Lc.position = sw.high_end(saw) + Vector3(0, 1.2, 0)
+			Lc.vel = Vector3(0, -4, 0)
+			sw.step(1.0 / 60)
+			check(saw.state == "fly" and absf(Lc.vel.y - (Seesaws.BOUNCE + 2.5)) < 0.01, "SPRINGY PLANK: a higher hop (%.1f)" % Lc.vel.y)
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			for i in int(Seesaws.FLY * 60) + 4:
+				sw.step(1.0 / 60)
+			check(saw.state == "rest", "the ball is down")
+			for i in int((Seesaws.REST - 1.8) * 60) + 4:
+				sw.step(1.0 / 60)
+			check(saw.state == "ready", "QUICK BALL: a new one rolls up 1.8 s sooner (%s)" % saw.state)
+			sw.queue_free()
+			Lc.position = keep10
+			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO
 			g.gear = {"toybox": 2}
 			check(Workshop.toy_coins(g) == 4, "TOY BOX: 4 coins when a decoration plays")
