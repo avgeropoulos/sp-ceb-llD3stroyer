@@ -172,6 +172,10 @@ static func build(b: Node3D, p: Dictionary, line: String, stage: int, mega := fa
 			_train(b, p, stage)
 		"knight":
 			_knight(b, p, stage)
+		"pinball":
+			_pinball(b, p, stage)
+		"puck":
+			_puck(b, p, stage)
 	if mega:
 		_mega_extras(b, p, line)
 
@@ -1128,6 +1132,72 @@ static func _train(b: Node3D, p: Dictionary, st: int) -> void:
 		for sx in [-1, 1]:
 			pt(core, Toys.box(Vector3(0.03, 0.14, 0.3)), Vector3(sx * 0.26, 0.12, -0.2), G, Vector3.ONE, Vector3(0.4, 0, 0))
 		eye_glow(p, head, 0.03, 0.06, 0.1, Color("fff6c0"))
+
+
+static func _pinball(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color(["dfe6f4", "c4cede", "ffd86a"][st])   # silver, silver, then a gold ball
+	var R := Color(["e8413b", "3f5fe0", "b02ad0"][st])
+	var K := Color("2b2b3a")
+	var ib: Array = base(b, p, [1.0, 1.2, 1.4][st], 0.4)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	pt(core, Toys.sph(0.29), Vector3.ZERO, C)   # a shiny ball for a body
+	pt(core, Toys.sph(0.07), Vector3(-0.17, 0.17, 0.08), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)
+	quad_legs(p, inner, R, 0.06, 0.13, 0.12, 0.12)
+	var tail := tail_at(p, core, Vector3(0, -0.02, -0.26))   # a spring with a ball on the end
+	for k in 3:
+		pt(tail, Toys.cyl(0.05, 0.05, 0.025, 8), Vector3(0, 0, -0.03 - k * 0.045), K, Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+	pt(tail, Toys.sph(0.06), Vector3(0, 0, -0.2), R)
+	var head := head_at(p, inner, Vector3(0, 0.5, 0.2))
+	Toys.eyes(head, 0.0, 0.1, 0.1, 0.055, st == 2)
+	pt(head, Toys.sph(0.035), Vector3(0, -0.1, 0.1), K, Vector3(1.8, 0.6, 0.5), Vector3.ZERO, false)
+	for sx in [-1, 1]:
+		pt(head, Toys.sph(0.04), Vector3(sx * 0.17, -0.06, 0.06), Color("ff9fc0"), Vector3(1, 0.7, 0.5), Vector3.ZERO, false)
+	pt(head, Toys.cyl(0.13, 0.15, 0.08, 12), Vector3(0, 0.2, -0.16), Color("f4f6ff"))   # a bumper for a hat
+	pt(head, Toys.cyl(0.21, 0.21, 0.07, 14), Vector3(0, 0.27, -0.16), R)
+	pt(head, Toys.cyl(0.215, 0.215, 0.025, 14), Vector3(0, 0.25, -0.16), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+	pt(head, Toys.sph(0.05), Vector3(0, 0.33, -0.16), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)
+	if st >= 1:   # little flippers for arms
+		for sx in [-1, 1]:
+			pt(core, Toys.box(Vector3(0.22, 0.07, 0.09)), Vector3(sx * 0.33, 0.0, 0.06), R, Vector3.ONE, Vector3(0, 0, sx * 0.5))
+	if st == 2:   # JACKPOT: a ring of lights round the hat, and glowing eyes
+		for k in 6:
+			var a := k * TAU / 6
+			p["glow"].append(pt(head, Toys.sph(0.035), Vector3(sin(a) * 0.23, 0.27, -0.16 + cos(a) * 0.23), Color(["ffe14a", "7fd4ff", "ff9fc0"][k % 3]), Vector3.ONE, Vector3.ZERO, false, 1.6))
+			p["glow"].back().set_meta("base", Vector3.ONE)
+		eye_glow(p, head, 0.0, 0.11, 0.1, Color("fff6c0"))
+
+
+static func _puck(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color("2b2b3a")
+	var R := Color(["e8413b", "3f7fe0", "ffd23a"][st])
+	var W := Color("fdfdff")
+	var ib: Array = base(b, p, [1.0, 1.2, 1.4][st], 0.38)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	pt(core, Toys.cyl(0.28, 0.28, 0.3, 16), Vector3.ZERO, C)   # a fat puck for a body
+	pt(core, Toys.cyl(0.285, 0.285, 0.08, 16), Vector3(0, 0, 0), W, Vector3.ONE, Vector3.ZERO, false)
+	quad_legs(p, inner, R, 0.06, 0.14, 0.13, 0.1)
+	var tail := tail_at(p, core, Vector3(0, 0.0, -0.26))   # a tiny scarf end
+	pt(tail, Toys.box(Vector3(0.1, 0.05, 0.18)), Vector3(0, 0, -0.08), R)
+	pt(core, Toys.cyl(0.02, 0.02, 0.6 + st * 0.08, 6), Vector3(0.34, 0.06, 0.08), Color("c4925a"), Vector3.ONE, Vector3(0.5, 0, 0))   # its stick
+	pt(core, Toys.box(Vector3(0.05, 0.05, 0.2)), Vector3(0.34, -0.2 - st * 0.03, 0.02), C)
+	var head := head_at(p, inner, Vector3(0, 0.46, 0.06))
+	pt(head, Toys.sph(0.21), Vector3(0, 0.08, 0), R, Vector3(1.05, 0.75, 1.05))   # a helmet
+	pt(head, Toys.box(Vector3(0.06, 0.1, 0.36)), Vector3(0, 0.21, 0), W, Vector3.ONE, Vector3.ZERO, false)
+	pt(head, Toys.cyl(0.27, 0.27, 0.12, 16), Vector3(0, -0.06, 0), Color("ffe9c8"))   # its face, under the helmet
+	Toys.eyes(head, -0.05, 0.25, 0.09, 0.05, st == 2)
+	pt(head, Toys.sph(0.03), Vector3(0, -0.11, 0.26), C, Vector3(1.8, 0.6, 0.5), Vector3.ZERO, false)
+	for sx in [-1, 1]:
+		pt(head, Toys.sph(0.035), Vector3(sx * 0.16, -0.09, 0.21), Color("ff9fa8"), Vector3(1, 0.7, 0.5), Vector3.ZERO, false)
+	if st >= 1:   # shoulder pads
+		for sx in [-1, 1]:
+			pt(core, Toys.sph(0.1), Vector3(sx * 0.27, 0.14, 0), W, Vector3(1, 0.7, 1))
+	if st == 2:   # SLAPSHOT: an icy sparkle trail behind the stick, and glowing eyes
+		for k in 3:
+			p["glow"].append(pt(core, Toys.sph(0.045 - k * 0.008), Vector3(0.34 + k * 0.06, -0.16 + k * 0.03, 0.2 - k * 0.12), Color("bfe6ff"), Vector3.ONE, Vector3.ZERO, false, 1.6))
+			p["glow"].back().set_meta("base", Vector3.ONE)
+		eye_glow(p, head, -0.05, 0.26, 0.09, Color("9fe8ff"))
 
 
 static func _knight(b: Node3D, p: Dictionary, st: int) -> void:

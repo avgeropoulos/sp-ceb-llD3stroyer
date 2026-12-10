@@ -1195,6 +1195,14 @@ PICK YOUR PARTNER now has 2 rows of 9 (`Hud.PARTNER_COLS`).
 * **PET SNACKS** (2 levels): pets find coins and gems 25% faster a level (`pet_wait`).
 * Test: `workshop_check.gd`.
 
+## 2 more partners (30 lines): BUMPLE the pinball and PUCKY the puck
+
+* `pinball`: **BUMPLE / BUMPSTER / JACKPOT**. PING = a shot, and its target is bounced up at `PING_UP`; SUPER
+  **MULTIBALL** (reach 12, pings everybody up). Looks: `PartnerLooks._pinball`.
+* `puck`: **PUCKY / SLAPPY / SLAPSHOT**. SLAP SHOT = a very fast shot, and its target slides away at `SLAP_PUSH`;
+  SUPER **POWER PLAY** (reach 12, everybody slides away). Looks: `PartnerLooks._puck`.
+* PICK YOUR PARTNER is 2 rows of 15 now (`Hud.PARTNER_COLS`).
+
 ## 2 more partners (28 lines): TOOTLE the engine and SQUIRE the knight
 
 * `train`: **TOOTLE / TOOTRAIN / EXPRESSO**. WHISTLE = a shot, and its target is blown back at `TOOT_PUSH`; SUPER

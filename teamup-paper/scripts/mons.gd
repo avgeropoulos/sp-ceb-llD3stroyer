@@ -7,7 +7,7 @@ class_name Mons
 ## prickly cactus, football critter, honey bee, magnet robot). Evolving takes a while: Lv 7 and Lv 14 (Sparky: Lv 10).
 
 const ORDER := ["water", "grass", "fire", "spark", "rock", "ghost", "bird", "mind", "ice", "bug", "dragon", "fairy",
-	"poison", "steel", "fight", "sound", "bomb", "star", "cactus", "kicker", "bee", "robot", "clock", "dino", "rocket", "whale", "train", "knight"]
+	"poison", "steel", "fight", "sound", "bomb", "star", "cactus", "kicker", "bee", "robot", "clock", "dino", "rocket", "whale", "train", "knight", "pinball", "puck"]
 
 const LINES := {
 	"water": {"names": ["SPLASHY", "TIDAL", "HYDRO"], "type": "WATER", "color": Color("3f9fe0"),
@@ -114,6 +114,14 @@ const LINES := {
 		"action": "WHISTLE", "super": "FULL STEAM", "evolve": [7, 14],
 		"speed": [6.6, 6.9, 7.2], "jump": [12.8, 13.0, 13.2],
 		"about": "Little engine, and fast! Its WHISTLE blows a bad guy backwards. SUPER: steam blows everybody away!"},
+	"pinball": {"names": ["BUMPLE", "BUMPSTER", "JACKPOT"], "type": "BOUNCY", "color": Color("ff5aa8"),
+		"action": "PING", "super": "MULTIBALL", "evolve": [7, 14],
+		"speed": [6.2, 6.4, 6.6], "jump": [13.6, 13.9, 14.2],
+		"about": "A bouncy silver ball with a bumper hat. Its PING bounces a bad guy up in the air. SUPER: MULTIBALL pings everybody!"},
+	"puck": {"names": ["PUCKY", "SLAPPY", "SLAPSHOT"], "type": "HOCKEY", "color": Color("bfe6ff"),
+		"action": "SLAP SHOT", "super": "POWER PLAY", "evolve": [7, 14],
+		"speed": [6.4, 6.7, 7.0], "jump": [12.8, 13.0, 13.2],
+		"about": "A little hockey puck with a helmet and a stick. Its SLAP SHOT is super fast and slides a bad guy away. SUPER: POWER PLAY!"},
 	"knight": {"names": ["SQUIRE", "SIR SHINE", "LORD LANCE"], "type": "KNIGHT", "color": Color("c4cede"),
 		"action": "LANCE", "super": "ROYAL CHARGE", "evolve": [7, 14],
 		"speed": [5.8, 6.0, 6.2], "jump": [13.2, 13.4, 13.6],
