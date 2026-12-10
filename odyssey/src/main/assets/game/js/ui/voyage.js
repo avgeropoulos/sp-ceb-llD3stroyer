@@ -105,8 +105,8 @@ export function createVoyage(ctx) {
     if (ctx.platform && ctx.platform.voice) ctx.platform.voice.stop();
     const to = S.to;
     if (to > CHAPTERS.length) {
-      const p = ctx.player;
-      ctx.events.emit('victory', { day: CHAPTERS.length, wave: 0, kills: p ? p.kills : 0, score: p ? p.score : 0, title: 'Ithaca' });
+      const T = ctx.voyageTotals || { kills: 0, score: 0 };
+      ctx.events.emit('victory', { day: CHAPTERS.length, wave: 0, kills: T.kills, score: T.score, title: 'Ithaca' });
       ctx.setMode('gameover');
     } else ctx.setMode('battle', { day: to });
   }

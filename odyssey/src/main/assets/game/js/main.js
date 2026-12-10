@@ -250,6 +250,7 @@ async function boot() {
   ctx.story = ctx.waves;
   ctx.hud = createHud(ctx);
   ctx.storyHud = createStoryHud(ctx);
+  ctx.voyageTotals = { kills: 0, score: 0 };
   ctx.voyage = createVoyage(ctx);
   // The story hides Odysseus' own arms while he is bound to the mast (the Sirens).
   let vmHidden = false;
@@ -327,6 +328,7 @@ async function boot() {
         ctx.training.start();
       }
     } else if (mode === 'voyage') {
+      if ((opts.to ?? 1) <= 1) ctx.voyageTotals = { kills: 0, score: 0 };
       resetAll('title');
       ctx.audio.setAmbience('calm');
       ctx.audio.setMusic?.('title');
@@ -372,6 +374,9 @@ async function boot() {
   ctx.events.on('chapterComplete', (e) => {
     if (ctx.mode !== 'battle') return;
     const n = (e && e.number) || ctx.waves.day || 1;
+    // The voyage's tally, for the victory screen at the end.
+    ctx.voyageTotals.kills += (e && e.kills) || 0;
+    ctx.voyageTotals.score += (e && e.score) || 0;
     ctx.setMode('voyage', { to: n + 1 });
   });
 
