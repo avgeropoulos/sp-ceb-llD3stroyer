@@ -90,9 +90,9 @@ func _score(c: Dictionary, gl: Dictionary) -> void:
 	game.fx.burst(at + Vector3(0, 0.8, 0), Color("ffd23a"), 24, 6, 5)
 	game.fx.text(at + Vector3(0, 2.4, 0), "GOAL!", Color("ffd23a"), 80, 1.2)
 	game.sfx("clear" if goals_scored == 1 else "item", -4)
-	if goal_paid < GOAL_MAX:
+	if goal_paid < GOAL_MAX + Workshop.pond_more(game):
 		goal_paid += 1
-		game.coins += GOAL_PAY
+		game.coins += GOAL_PAY + Workshop.pond_coins(game)
 		game.sfx("coin", -2)
 	c.at = c.home   # the puck pops back to its spot
 	c.state = "rest"
@@ -124,7 +124,7 @@ func push(c: Dictionary, dir: Vector3) -> bool:
 	if c.state == "slide" or float(c.cool) > 0 or dir.length() < 0.05:
 		return false
 	c.dir = dir.normalized()
-	c.left = FAR
+	c.left = FAR + Workshop.puck_far(game)
 	c.state = "slide"
 	c.t = 0.0
 	c.hit = []
@@ -167,7 +167,7 @@ func step(dt: float) -> void:
 				push(c, away)
 			elif c.state == "stop":
 				c.t = float(c.t) + dt
-				if float(c.t) >= HOME_T:   # nobody wants it: back to its red dot
+				if float(c.t) >= HOME_T - Workshop.puck_home(game):   # nobody wants it: back to its red dot
 					game.fx.burst(at + Vector3(0, 0.3, 0), Color("eaf6ff"), 10, 4, 3)
 					c.at = c.home
 					c.state = "rest"
@@ -176,7 +176,7 @@ func step(dt: float) -> void:
 					went_home += 1
 			continue
 		var dir: Vector3 = c.dir
-		var d := minf(SLIDE * dt, float(c.left))
+		var d := minf((SLIDE + Workshop.puck_fast(game)) * dt, float(c.left))
 		var nxt := at + dir * d
 		if not room(nxt + dir * R):
 			_stop(c, level.solid(int(floorf((nxt + dir * R).x)), int(floorf(at.y + 0.3)), int(floorf((nxt + dir * R).z))))
@@ -201,7 +201,7 @@ func step(dt: float) -> void:
 				continue
 			if absf(f.position.y - at.y) > 1.5 + (f.height if f.is_boss else 0.0):
 				continue
-			if Vector2(f.position.x - at.x, f.position.z - at.z).length() > R + f.hw + 0.15:
+			if Vector2(f.position.x - at.x, f.position.z - at.z).length() > R + f.hw + 0.15 + (0.0 if f.is_boss else Workshop.puck_wide(game)):
 				continue
 			if f.is_boss:
 				if f.kind == "hockeykrag" and f.puck_hit(game, c):
@@ -212,10 +212,11 @@ func step(dt: float) -> void:
 				continue
 			(c.hit as Array).append(f.get_instance_id())
 			f.safe_t = 0
-			f.hurt(DMG, game)
+			f.hurt(DMG + Workshop.puck_dmg(game), game)
 			foe_hits += 1
-			paid += PAY
-			game.coins += PAY
+			var pay: int = PAY + Workshop.puck_coins(game)
+			paid += pay
+			game.coins += pay
 			if is_instance_valid(f) and f.dying < 0:
 				f.vel = dir * 5.0 + Vector3(0, 5.0, 0)
 			game.fx.burst(at + Vector3(0, 0.5, 0), Color("ffd23a"), 8, 4, 3)

@@ -1656,6 +1656,11 @@ phones can load as one texture. Keep it a grid when adding blocks.
   rails are baked into one mesh. The train is `Trains.build_train`. `main.gd` `sky_train`.
 * Test: `tests/skytrain_check.gd`.
 
+## Workshop page 10 (80 pieces)
+
+WAXED PUCKS (`puck_fast`), LONG SLIDE (`puck_far`), HEAVY PUCKS (`puck_dmg`), WIDE PUCKS (`puck_wide`), PUCK PURSE
+(`puck_coins`), PUCK WHISTLE (`puck_home`), GOAL PURSE (`pond_coins`) and GOAL BANK (`pond_more`).
+
 ## Workshop page 9 (72 pieces)
 
 SUPER SPRINGS (`bumper_hop`), BUMPER BANK (`bumper_pays`), GOLDEN BUMPERS (`bumper_coins`), HARD RUBBER

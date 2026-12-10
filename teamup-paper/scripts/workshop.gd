@@ -172,6 +172,22 @@ const ITEMS := [
 		"levels": [{"gold": 14, "emerald": 8, "sapphire": 6}]},
 	{"id": "boomerpurse", "name": "BOOMERANG PURSE", "what": "+2 coins for every BOOMERANG hit", "color": "ffc21e",
 		"levels": [{"gold": 8, "amethyst": 3}, {"gold": 12, "amethyst": 6, "ruby": 5}]},
+	{"id": "fastpuck", "name": "WAXED PUCKS", "what": "PUCKS slide faster", "color": "bfe6ff",
+		"levels": [{"iron": 12, "sapphire": 3}, {"iron": 16, "sapphire": 6, "diamond": 4}]},
+	{"id": "farpuck", "name": "LONG SLIDE", "what": "PUCKS slide 6 blocks farther", "color": "7fd4ff",
+		"levels": [{"stone": 40, "iron": 10}, {"iron": 16, "gold": 8, "sapphire": 5}]},
+	{"id": "heavypuck", "name": "HEAVY PUCKS", "what": "PUCKS hit bad guys harder", "color": "5a6a8a",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "widepuck", "name": "WIDE PUCKS", "what": "PUCKS bonk bad guys farther to the side", "color": "c4cede",
+		"levels": [{"iron": 12, "gold": 6}, {"iron": 16, "gold": 10, "amethyst": 5}]},
+	{"id": "puckpurse", "name": "PUCK PURSE", "what": "+1 coin for every PUCK bonk", "color": "ffc21e",
+		"levels": [{"gold": 8, "sapphire": 3}, {"gold": 12, "sapphire": 6, "emerald": 5}]},
+	{"id": "homingpuck", "name": "PUCK WHISTLE", "what": "PUCKS pop back to their dot sooner", "color": "9cff9a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "goalpurse", "name": "GOAL PURSE", "what": "+2 coins for every paying GOAL at home", "color": "ffd23a",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "goalbank", "name": "GOAL BANK", "what": "4 more GOALS pay every visit", "color": "ffe36a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -492,6 +508,46 @@ static func sky_coins(game) -> int:
 ## FAST SKY TRAIN: a lap takes this much of its usual time.
 static func sky_lap(game) -> float:
 	return 1.0 - 0.2 * level(game, "fastsky")
+
+
+## WAXED PUCKS: how much faster a PUCK slides.
+static func puck_fast(game) -> float:
+	return 3.0 * level(game, "fastpuck")
+
+
+## LONG SLIDE: how much farther a PUCK slides.
+static func puck_far(game) -> float:
+	return 6.0 * level(game, "farpuck")
+
+
+## HEAVY PUCKS: how much harder a PUCK hits a bad guy.
+static func puck_dmg(game) -> int:
+	return 3 * level(game, "heavypuck")
+
+
+## WIDE PUCKS: how much farther to the side a PUCK bonks bad guys.
+static func puck_wide(game) -> float:
+	return 0.3 * level(game, "widepuck")
+
+
+## PUCK PURSE: more coins for every PUCK bonk.
+static func puck_coins(game) -> int:
+	return level(game, "puckpurse")
+
+
+## PUCK WHISTLE: how much sooner a PUCK pops back to its dot (seconds).
+static func puck_home(game) -> float:
+	return 2.0 * level(game, "homingpuck")
+
+
+## GOAL PURSE: more coins for every paying GOAL at home.
+static func pond_coins(game) -> int:
+	return 2 * level(game, "goalpurse")
+
+
+## GOAL BANK: how many more GOALS pay every visit.
+static func pond_more(game) -> int:
+	return 4 * level(game, "goalbank")
 
 
 ## SUPER SPRINGS: how much higher a BUMPER bounces you.

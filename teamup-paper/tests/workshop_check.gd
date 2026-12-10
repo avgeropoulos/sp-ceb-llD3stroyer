@@ -60,7 +60,7 @@ func _process(_dt: float) -> bool:
 				check(Workshop.level(g, "pick") == 0, "still level 0")
 				# every piece, every level
 				for k in g.ores:
-					g.ores[k] = 900
+					g.ores[k] = 2000
 				var sp0: float = g._power_speed()
 				check(Workshop.super_mult(g) == 1.0 and Workshop.more_bombs(g) == 0, "no battery or bomb bag yet")
 				g.robot_t = 0.0
@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 9 and Workshop.page(g) == 0, "nine pages of gear")
+				check(Workshop.pages() == 10 and Workshop.page(g) == 0, "ten pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 72, "72 pieces of gear")
+				check(Workshop.ITEMS.size() == 80, "80 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -168,6 +168,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 7, "then the eighth (FAST CRANK)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 8, "then the ninth (SUPER SPRINGS)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 9, "then the tenth (WAXED PUCKS)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -477,6 +479,20 @@ func _process(_dt: float) -> bool:
 			Lc.vel = Vector3.ZERO
 			g.gear = {"bigboomer": 2, "farboomer": 2, "twinboomer": 1, "boomerpurse": 1}
 			check(Workshop.boomer_dmg(g) == 4 and absf(Workshop.boomer_far(g) - 0.5) < 0.01 and Workshop.boomer_more(g) == 1 and Workshop.boomer_coins(g) == 2, "the four BOOMERANG pieces")
+			g.gear = {"fastpuck": 2, "farpuck": 1, "heavypuck": 2, "widepuck": 1, "puckpurse": 2, "homingpuck": 2, "goalpurse": 1, "goalbank": 2}
+			check(absf(Workshop.puck_fast(g) - 6.0) < 0.01 and absf(Workshop.puck_far(g) - 6.0) < 0.01 and Workshop.puck_dmg(g) == 6 and absf(Workshop.puck_wide(g) - 0.3) < 0.01, "the PUCK pieces: faster, farther, harder, wider")
+			check(Workshop.puck_coins(g) == 2 and absf(Workshop.puck_home(g) - 4.0) < 0.01 and Workshop.pond_coins(g) == 2 and Workshop.pond_more(g) == 8, "... the purses, the whistle and the GOAL pieces")
+			var pk := Pucks.new()
+			g.level.add_child(pk)
+			pk.setup(g, g.level)
+			var keep9: Vector3 = Lc.position
+			var pc1: Dictionary = pk.add(Lc.position + Vector3(0, 0, -30))
+			Lc.position = keep9 + Vector3(0, 40, 0)
+			pk.push(pc1, Vector3.RIGHT)
+			check(absf(float(pc1.left) - (Pucks.FAR + 6.0)) < 0.01, "LONG SLIDE: 6 blocks farther (%.1f)" % float(pc1.left))
+			pk.queue_free()
+			Lc.position = keep9
+			Lc.vel = Vector3.ZERO
 			g.gear = {"toybox": 2}
 			check(Workshop.toy_coins(g) == 4, "TOY BOX: 4 coins when a decoration plays")
 			g.gear = {"boombank": 2}
