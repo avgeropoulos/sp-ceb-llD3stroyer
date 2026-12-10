@@ -275,11 +275,11 @@ class NativeBridge(private val activity: Activity, initialOrientation: String?) 
         ""
     }
 
-    /** Looks for a newer version of the app; the answer arrives as an `appupdate` event. */
+    /** The player asked to look for a newer version; the answer arrives as an `appupdate` event. */
     @JavascriptInterface
     fun checkForUpdate() {
         try {
-            updater?.check()
+            updater?.check(manual = true)
         } catch (e: Throwable) {
             Log.w(TAG, e)
         }

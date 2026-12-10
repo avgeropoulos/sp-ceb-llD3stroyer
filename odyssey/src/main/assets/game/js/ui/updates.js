@@ -3,6 +3,7 @@
  * newer APK at launch; when there is one, this offers it on the title screen (never mid-fight).
  * Update downloads it and opens Android's installer, where the player confirms; saved progress is
  * kept because every build is signed with the same key. On the web it stays hidden.
+ * Settings › Display also has an Updates row: the version installed and a button to check now.
  */
 
 /**
@@ -33,6 +34,37 @@ export function updateView(st) {
       return { title: 'Update failed', text: st.error || 'Something went wrong.', action: 'Retry', progress: null };
     default:
       return null;
+  }
+}
+
+/**
+ * What the Settings row says for an updater state, or null to leave the row out (no updater).
+ * @param {{state:string, enabled?:boolean, installedName?:string, name?:string, progress?:number, error?:string}} st
+ * @returns {{text:string, action:string|null, busy:boolean}|null}
+ */
+export function settingsView(st) {
+  if (!st || !st.enabled) return null;
+  const mine = st.installedName ? `Version ${st.installedName}` : 'This version';
+  const next = st.name ? ` ${st.name}` : '';
+  switch (st.state) {
+    case 'checking':
+      return { text: 'Looking for a newer version…', action: null, busy: true };
+    case 'current':
+      return { text: `${mine} · You have the latest version`, action: 'Check', busy: false };
+    case 'available':
+      return { text: `Version${next} is ready to download`, action: 'Update', busy: false };
+    case 'downloading':
+      return { text: `Downloading${next}… ${Math.round(Math.max(0, Math.min(1, Number(st.progress) || 0)) * 100)}%`, action: null, busy: true };
+    case 'ready':
+      return { text: `Version${next} downloaded`, action: 'Install', busy: false };
+    case 'permission':
+      return { text: 'Allow installs from Odyssey in Android, then come back', action: 'Try again', busy: false };
+    case 'offline':
+      return { text: st.error || 'Couldn’t reach the update server', action: 'Check', busy: false };
+    case 'error':
+      return { text: st.error || 'The update failed', action: 'Retry', busy: false };
+    default:
+      return { text: mine, action: 'Check', busy: false };
   }
 }
 
@@ -99,17 +131,50 @@ export function createUpdates(ctx) {
     render();
   });
 
+  // ---- Settings › Display: "Updates" row ----
+  const settingsPage = ctx.overlay.querySelector('#menus [data-screen="settings"] [data-page="display"]');
+  let row = null;
+  let rowText = null;
+  let rowBtn = null;
+  if (settingsPage) {
+    row = document.createElement('div');
+    row.className = 'mn-field mn-field-act mn-updates';
+    row.innerHTML = '<div class="mn-fl"><b>Updates</b><small></small></div><div class="mn-fc"><button type="button" class="mn-btn mn-small"></button></div>';
+    rowText = row.querySelector('small');
+    rowBtn = row.querySelector('button');
+    settingsPage.appendChild(row);
+    rowBtn.addEventListener('click', (e) => {
+      press(e);
+      dismissed = '';
+      if (st.state === 'available' || st.state === 'ready' || st.state === 'permission' || st.state === 'error') updates.install();
+      else updates.check();
+    });
+  }
+
+  function renderRow() {
+    if (!row) return;
+    const view = settingsView(st);
+    row.style.display = view ? '' : 'none';
+    if (!view) return;
+    rowText.textContent = view.text;
+    rowBtn.style.display = view.action ? '' : 'none';
+    rowBtn.textContent = view.action || '';
+  }
+
   updates.onChange((next) => {
     st = next;
     render();
+    renderRow();
   });
   render();
+  renderRow();
 
   return {
     /** Re-reads the state from the host (e.g. after a test changes it). */
     refresh() {
       st = updates.state();
       render();
+      renderRow();
     },
   };
 }

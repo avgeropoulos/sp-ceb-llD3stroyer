@@ -43,6 +43,16 @@ class AppUpdater(private val activity: Activity, private val report: (String) ->
         0L
     }
 
+    /** Version name of the running app, e.g. "1.499". */
+    val installedName: String = try {
+        activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: ""
+    } catch (e: Throwable) {
+        ""
+    }
+
+    /** When the last check finished (elapsed realtime), to look again after a long time away. */
+    @Volatile private var checkedAt = 0L
+
     @Volatile private var state = STATE_IDLE
     @Volatile private var available = 0L
     @Volatile private var availableName = ""
@@ -62,6 +72,7 @@ class AppUpdater(private val activity: Activity, private val report: (String) ->
         val o = JSONObject()
         o.put("state", state)
         o.put("installed", installedCode)
+        o.put("installedName", installedName)
         o.put("available", available)
         o.put("name", availableName)
         o.put("notes", notes)
@@ -72,7 +83,7 @@ class AppUpdater(private val activity: Activity, private val report: (String) ->
     }
 
     /** Looks for a newer build in the background (quietly does nothing for local builds). */
-    fun check() {
+    fun check(manual: Boolean = false) {
         val url = manifestUrl ?: return
         if (!begin()) return
         thread(name = "app-update-check", isDaemon = true) {
@@ -97,10 +108,17 @@ class AppUpdater(private val activity: Activity, private val report: (String) ->
                     setState(STATE_CURRENT)
                 }
             } catch (e: Throwable) {
-                // No network or no release yet: try again next launch, without bothering the player.
+                // No network or no release yet: an automatic check stays quiet and tries again later;
+                // a check the player asked for says it couldn't reach the server.
                 Log.w(TAG, "update check failed: $e")
-                setState(STATE_IDLE)
+                if (manual) {
+                    error = "Couldn't reach the update server. Check your connection."
+                    setState(STATE_OFFLINE)
+                } else {
+                    setState(STATE_IDLE)
+                }
             } finally {
+                checkedAt = android.os.SystemClock.elapsedRealtime()
                 end()
             }
         }
@@ -138,6 +156,9 @@ class AppUpdater(private val activity: Activity, private val report: (String) ->
     /** The player came back (e.g. from the "install unknown apps" settings): carry on if allowed now. */
     fun onResume() {
         if (state == STATE_PERMISSION && canInstall()) launchInstaller()
+        // Back after a long time away: look again, quietly, unless an update is already on offer.
+        val idle = state == STATE_IDLE || state == STATE_CURRENT || state == STATE_OFFLINE
+        if (idle && checkedAt > 0L && android.os.SystemClock.elapsedRealtime() - checkedAt > RECHECK_AFTER_MS) check()
     }
 
     // ---- Internals ----
@@ -292,6 +313,8 @@ class AppUpdater(private val activity: Activity, private val report: (String) ->
         const val STATE_READY = "ready"
         const val STATE_PERMISSION = "permission"
         const val STATE_ERROR = "error"
+        const val STATE_OFFLINE = "offline"
+        const val RECHECK_AFTER_MS = 60L * 60L * 1000L
 
         /** Where the downloaded APK lives; [UpdateFileProvider] serves exactly this file. */
         fun apkFile(context: android.content.Context): File = File(File(context.cacheDir, "updates"), "Odyssey.apk")

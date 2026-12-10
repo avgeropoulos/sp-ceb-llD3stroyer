@@ -50,6 +50,10 @@ available**: tap **Update**, then **Install** in Android's installer. The new ve
 over the old one and keeps your progress and settings. The first time, Android asks you to allow
 Odyssey to install apps ("Allow from this source"); turn it on and go back.
 
+The game looks at launch, and again when you come back to it after an hour or more. To look
+right away, open **Settings › Display › Updates**: it shows the version you have, and **Check**
+says whether a newer one is out (then **Update** downloads it there too).
+
 The game needs Android 7 or newer with an up-to-date Android System WebView, and a gyroscope for
 the motion controls. Touch controls work on any phone.
 
