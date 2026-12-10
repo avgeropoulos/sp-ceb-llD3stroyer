@@ -167,6 +167,13 @@ const ITEMS := [
 	{"id": "checker_table", "name": "CHECKERS TABLE", "coins": 24, "h": 1.0},
 	{"id": "chip_stack", "name": "GAME CHIPS", "coins": 12, "paint": true, "h": 0.9},
 	{"id": "card_house", "name": "HOUSE OF CARDS", "coins": 22, "h": 1.8},
+	# playground things
+	{"id": "toy_seesaw", "name": "TOY SEESAW", "coins": 18, "paint": true, "h": 1.0},
+	{"id": "swing_set", "name": "SWING SET", "coins": 26, "paint": true, "h": 2.2},
+	{"id": "toy_slide", "name": "LITTLE SLIDE", "coins": 24, "paint": true, "h": 1.7},
+	{"id": "sand_box", "name": "SANDBOX", "coins": 16, "h": 0.6},
+	{"id": "spring_horse", "name": "SPRING HORSE", "coins": 20, "paint": true, "h": 1.2},
+	{"id": "merry_go", "name": "MERRY-GO-ROUND", "coins": 28, "paint": true, "h": 1.1},
 ]
 
 
@@ -1486,3 +1493,67 @@ static func _furniture(r: Node3D, id: String) -> void:
 						P.call(card, Toys.box(Vector3(0.04, 0.84, 0.56)), Vector3.ZERO, Color("fdfdf4"))
 						P.call(card, Toys.box(Vector3(0.045, 0.2, 0.2)), Vector3(0, 0.0, 0), Color("e8413b") if (t2 + lvl) % 2 == 0 else Color("23233a"), Vector3.ONE, Vector3(PI / 4, 0, 0), false)
 			P.call(r, Toys.box(Vector3(0.9, 0.04, 0.56)), Vector3(0, 0.8, 0), Color("f4f0e0"))   # the card lying across the two tents
+		"toy_seesaw":   # a little seesaw: a blue post, a tipped plank with two seats and handles
+			P.call(r, Toys.box(Vector3(0.24, 0.42, 0.3)), Vector3(0, 0.21, 0), Color("3f6fd8"))
+			var plank := Toys.piv(r, Vector3(0, 0.44, 0))
+			plank.rotation.z = 0.3
+			paint(plank, Toys.box(Vector3(1.7, 0.08, 0.34)), Vector3.ZERO, Color("ffc21e"))
+			for sx in [-1.0, 1.0]:
+				P.call(plank, Toys.box(Vector3(0.34, 0.05, 0.36)), Vector3(sx * 0.66, 0.06, 0), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(plank, Toys.box(Vector3(0.05, 0.2, 0.24)), Vector3(sx * 0.42, 0.14, 0), Color("3f6fd8"), Vector3.ONE, Vector3.ZERO, false)
+		"swing_set":   # a swing set: an A-frame at each end, a bar on top, two seats on their chains
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					var leg := Toys.piv(r, Vector3(sx * 0.9, 1.0, sz * 0.3))
+					leg.rotation.x = sz * 0.3
+					paint(leg, Toys.box(Vector3(0.09, 2.05, 0.09)), Vector3.ZERO, Color("3f6fd8"))
+			paint(r, Toys.box(Vector3(1.95, 0.1, 0.1)), Vector3(0, 1.98, 0), Color("3f6fd8"))
+			for sx in [-0.42, 0.42]:
+				for dx in [-0.16, 0.16]:
+					P.call(r, Toys.box(Vector3(0.025, 1.4, 0.025)), Vector3(sx + dx, 1.25, 0), METAL, Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.box(Vector3(0.42, 0.05, 0.2)), Vector3(sx, 0.54, 0), Color("e8413b") if sx < 0 else Color("ffc21e"))
+		"toy_slide":   # a little slide: a ladder up the back, a platform, and a chute down the front
+			for sz in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.07, 1.25, 0.07)), Vector3(-0.62, 0.62, sz * 0.24), Color("3f6fd8"))
+				P.call(r, Toys.box(Vector3(0.07, 1.6, 0.07)), Vector3(-0.2, 0.8, sz * 0.24), Color("3f6fd8"))
+				P.call(r, Toys.box(Vector3(0.05, 0.3, 0.05)), Vector3(-0.41, 1.5, sz * 0.24), Color("3f6fd8"), Vector3(9, 0.25, 1), Vector3.ZERO, false)
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.05, 0.05, 0.5)), Vector3(-0.64, 0.22 + k * 0.28, 0), METAL, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.5, 0.06, 0.52)), Vector3(-0.41, 1.2, 0), WOOD)
+			var chute := Toys.piv(r, Vector3(0.38, 0.62, 0))
+			chute.rotation.z = -0.78
+			paint(chute, Toys.box(Vector3(1.7, 0.06, 0.46)), Vector3.ZERO, Color("ffc21e"))
+			for sz in [-1.0, 1.0]:
+				paint(chute, Toys.box(Vector3(1.7, 0.16, 0.04)), Vector3(0, 0.08, sz * 0.24), Color("e8413b"))
+		"sand_box":   # a sandbox: a wooden frame full of sand, a sand castle, a bucket and a spade
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.1, 0.24, 1.6)), Vector3(sx * 0.75, 0.12, 0), WOOD)
+				P.call(r, Toys.box(Vector3(1.6, 0.24, 0.1)), Vector3(0, 0.12, sx * 0.75), WOOD)
+			P.call(r, Toys.box(Vector3(1.42, 0.16, 1.42)), Vector3(0, 0.08, 0), Color("f1d78a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.2, 0.26, 0.24, 10), Vector3(-0.3, 0.28, -0.25), Color("e6c56a"))
+			P.call(r, Toys.cyl(0.1, 0.14, 0.18, 8), Vector3(-0.3, 0.49, -0.25), Color("e6c56a"))
+			P.call(r, Toys.cyl(0.0, 0.05, 0.14, 4), Vector3(-0.3, 0.64, -0.25), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.17, 0.12, 0.24, 10), Vector3(0.35, 0.28, 0.25), Color("3f7fe0"))
+			P.call(r, Toys.box(Vector3(0.04, 0.04, 0.4)), Vector3(0.05, 0.19, 0.42), Color("e8413b"), Vector3.ONE, Vector3(0, 0.7, 0), false)
+		"spring_horse":   # a spring horse: a fat spring, a little horse on top with a handle
+			for k in 4:
+				P.call(r, Toys.cyl(0.13, 0.13, 0.05, 10), Vector3(0, 0.06 + k * 0.1, 0), METAL, Vector3.ONE, Vector3.ZERO, k == 0)
+			paint(r, Toys.sph(0.3), Vector3(0, 0.64, 0), Color("e8413b"), Vector3(0.7, 0.75, 1.35))
+			paint(r, Toys.sph(0.17), Vector3(0, 0.98, 0.38), Color("e8413b"), Vector3(0.8, 1.0, 1.2))
+			P.call(r, Toys.box(Vector3(0.14, 0.3, 0.14)), Vector3(0, 0.82, 0.3), Color("e8413b"), Vector3.ONE, Vector3(0.5, 0, 0), false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.03), Vector3(sx * 0.1, 1.02, 0.5), Color("1e2a44"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.cyl(0.0, 0.04, 0.1, 4), Vector3(sx * 0.08, 1.17, 0.32), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.44, 0.04, 0.04)), Vector3(0, 0.95, 0.2), Color("ffc21e"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.05, 0.1, 0.2)), Vector3(0, 1.12, 0.28), Color("ffc21e"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.06, 0.2, 0.06)), Vector3(0, 0.66, -0.42), Color("ffc21e"), Vector3.ONE, Vector3(-0.6, 0, 0), false)
+		"merry_go":   # a merry-go-round: a round deck in pie slices, a post and four curved rails
+			paint(r, Toys.cyl(0.85, 0.85, 0.12, 16), Vector3(0, 0.2, 0), Color("e8413b"))
+			P.call(r, Toys.cyl(0.2, 0.3, 0.14, 10), Vector3(0, 0.07, 0), METAL)
+			for k in 4:
+				var a := TAU * k / 4.0
+				P.call(r, Toys.box(Vector3(0.5, 0.02, 0.5)), Vector3(sin(a) * 0.42, 0.265, cos(a) * 0.42), Color("ffc21e") if k % 2 == 0 else Color("3f6fd8"), Vector3.ONE, Vector3(0, a + PI / 4, 0), false)
+				P.call(r, Toys.box(Vector3(0.04, 0.7, 0.04)), Vector3(sin(a) * 0.7, 0.6, cos(a) * 0.7), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.box(Vector3(0.04, 0.04, 0.7)), Vector3(sin(a) * 0.35, 0.94, cos(a) * 0.35), Color("fdfdf4"), Vector3.ONE, Vector3(0, a, 0), false)
+			P.call(r, Toys.cyl(0.07, 0.07, 0.8, 8), Vector3(0, 0.62, 0), Color("fdfdf4"))
+			P.call(r, Toys.sph(0.1), Vector3(0, 1.04, 0), Color("ffc21e"), Vector3.ONE, Vector3.ZERO, false)

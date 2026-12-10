@@ -33,8 +33,9 @@ const KINDS := {
 	"ding": {"name": "DING", "world": "pinball", "color": "dfe6f4", "fly": 0.0, "every": 60.0, "coins": 7, "found": "DING! DING rang up 7 coins!"},
 	"waddles": {"name": "WADDLES", "world": "rink", "color": "bfe6ff", "fly": 0.0, "every": 60.0, "coins": 8, "found": "WADDLES slid you 8 coins!"},
 	"dotty": {"name": "DOTTY", "world": "games", "color": "fdfdf4", "fly": 0.0, "every": 80.0, "gem": true, "found": "DOTTY rolled a six: a gem!"},
+	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -204,6 +205,20 @@ static func pinball() -> Node3D:
 	return n
 
 
+## BOUNCY: a little red playground ball with a white stripe, a happy face and yellow sneakers.
+static func ball() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.sph(0.27), Vector3(0, 0.36, 0), Color("ff5a4a"))
+	P.part(n, P.cyl(0.273, 0.273, 0.07, 14), Vector3(0, 0.36, 0), Color("fdfdf4"), Vector3.ONE, Vector3(0, 0, 0.5), false)
+	for s in [-1, 1]:
+		P.part(n, P.sph(0.045), Vector3(s * 0.1, 0.43, 0.25), Color("1e2a44"), Vector3(1, 1.3, 0.5), Vector3.ZERO, false)
+		P.part(n, P.sph(0.04), Vector3(s * 0.17, 0.33, 0.23), Color("ffb0c8"), Vector3(1, 0.7, 0.4), Vector3.ZERO, false)
+		P.part(n, P.sph(0.09), Vector3(s * 0.13, 0.06, 0.06), Color("ffd23a"), Vector3(1, 0.6, 1.4))
+	P.part(n, P.sph(0.035), Vector3(0, 0.32, 0.265), Color("1e2a44"), Vector3(1.6, 0.6, 0.5), Vector3.ZERO, false)
+	return n
+
+
 ## DOTTY: a little white die with a face on the front, dots on top and red feet.
 static func die() -> Node3D:
 	var P := Toys
@@ -309,6 +324,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = penguin()
 		"dotty":
 			body = die()
+		"bouncy":
+			body = ball()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

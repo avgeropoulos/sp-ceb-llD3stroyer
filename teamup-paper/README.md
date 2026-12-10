@@ -1600,6 +1600,11 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 playground decorations (146 in all)
+
+TOY SEESAW (BOING!), SPRING HORSE (BOING BOING!), MERRY-GO-ROUND (WHEEE!) (the three noisy ones are `HomeToys`),
+SWING SET, LITTLE SLIDE (all five paintable) and SANDBOX (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
 ## 6 game night decorations (140 in all)
 
 BIG DOMINO (CLACK!), BIG DIE (ROLL!), GAME CHIPS (CHING!) (the three noisy ones are `HomeToys`), CHESS PAWN,
@@ -1739,6 +1744,10 @@ LIGHTNING (`bolt_more`), FAR LIGHTNING (`bolt_far`), SKY TRAIN PASS (`sky_coins`
 BIG SPOUT (`geyser_up`), BUSY GEYSERS (`geyser_rest`), SPLASH PURSE (`geyser_coins`), EXPRESS TRAIN (`train_rest`),
 COWCATCHER (`train_wide`), HEAVY TRAIN (`train_dmg`), GOLDEN TICKET (`train_coins`) and TOY BOX (`toy_coins`: coins
 when a decoration at home plays). The LASSO now also works on ROBO, BUZZ, CLOCK, ROCKET, BLAZE and STEAM KRAG.
+
+## 1 more PET: BOUNCY (14 in all)
+
+* **BOUNCY** the little red ball (beat TEETER KRAG) bounces you 9 coins every 60 s (`HomePet.ball()`).
 
 ## 1 more PET: DOTTY (13 in all)
 

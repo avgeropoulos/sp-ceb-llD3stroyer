@@ -225,6 +225,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					dt2.step(1.0 / 60)
 				check(int(g.ores.emerald) + int(g.ores.ruby) + int(g.ores.amethyst) == gems9 + 1, "DOTTY rolls you a gem")
+				# BOUNCY (PLAYGROUND)
+				g.cleared_w["playground"] = 1
+				check(HomePet.owned(g).slice(13) == ["bouncy"], "TEETER KRAG brings BOUNCY (%s)" % str(HomePet.owned(g)))
+				var bn := HomePet.new()
+				g.level.add_child(bn)
+				bn.setup(g, g.level, "bouncy", 13)
+				check(bn.tag.text == "BOUNCY", "his name is over him")
+				c0 = g.coins
+				bn.dig_t = 0.05
+				for i in 10:
+					bn.step(1.0 / 60)
+				check(g.coins == c0 + 9, "BOUNCY bounces you 9 coins (%d)" % (g.coins - c0))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")
