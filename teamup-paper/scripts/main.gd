@@ -3552,7 +3552,7 @@ func _mon_attack(h: Hero, target: Foe) -> void:
 		"pinball":   # a ping: the bad guy it's aimed at is bounced up in the air
 			spawn_shot("rock", from, aim * 17.0, h, dmg)
 			if target and not target.is_boss:
-				target.vel += Vector3(0, PING_UP, 0)
+				target.vel += Vector3(0, PING_UP + Workshop.ping_up(self), 0)
 				fx.burst(target.position + Vector3(0, target.height * 0.6, 0), Color("ff5aa8"), 10, 5)
 				fx.text(target.position + Vector3(0, target.height + 0.8, 0), "PING!", Color("ffd23a"), 44, 0.6)
 			sfx("jump2", -8)
@@ -3561,7 +3561,7 @@ func _mon_attack(h: Hero, target: Foe) -> void:
 			if target and not target.is_boss:
 				var back2: Vector3 = target.position - h.position
 				back2.y = 0
-				target.vel += back2.normalized() * SLAP_PUSH
+				target.vel += back2.normalized() * (SLAP_PUSH + Workshop.slap_push(self))
 				fx.burst(target.position + Vector3(0, 0.3, 0), Color("eaf6ff"), 10, 5)
 				fx.text(target.position + Vector3(0, target.height + 0.8, 0), "CLACK!", Color("bfe6ff"), 44, 0.6)
 			sfx("bonk", -8)

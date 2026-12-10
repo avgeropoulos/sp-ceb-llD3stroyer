@@ -188,6 +188,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "goalbank", "name": "GOAL BANK", "what": "4 more GOALS pay every visit", "color": "ffe36a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "heavydomino", "name": "HEAVY DOMINOES", "what": "DOMINOES squash bad guys harder", "color": "fdfdf4",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "widedomino", "name": "WIDE DOMINOES", "what": "DOMINOES squash bad guys farther to the side", "color": "c4cede",
+		"levels": [{"iron": 12, "gold": 6}, {"iron": 16, "gold": 10, "amethyst": 5}]},
+	{"id": "dominopurse", "name": "DOMINO PURSE", "what": "+1 coin for every bad guy a DOMINO squashes", "color": "ffc21e",
+		"levels": [{"gold": 8, "sapphire": 3}, {"gold": 12, "sapphire": 6, "emerald": 5}]},
+	{"id": "quicksetup", "name": "QUICK SET-UP", "what": "DOMINOES stand up again sooner", "color": "9cff9a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "runpurse", "name": "RUN PURSE", "what": "+2 coins for every paying DOMINO RUN at home", "color": "ffd23a",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "runbank", "name": "RUN BANK", "what": "3 more DOMINO RUNS pay every visit", "color": "ffe36a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "pingspring", "name": "PING SPRING", "what": "BUMPLE's PING bounces bad guys higher", "color": "ff5aa8",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "slapwax", "name": "STICK WAX", "what": "PUCKY's SLAP SHOT slides bad guys farther", "color": "bfe6ff",
+		"levels": [{"iron": 12, "sapphire": 3}, {"iron": 16, "sapphire": 6, "diamond": 4}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -508,6 +524,46 @@ static func sky_coins(game) -> int:
 ## FAST SKY TRAIN: a lap takes this much of its usual time.
 static func sky_lap(game) -> float:
 	return 1.0 - 0.2 * level(game, "fastsky")
+
+
+## HEAVY DOMINOES: how much harder a DOMINO squashes a bad guy.
+static func domino_dmg(game) -> int:
+	return 3 * level(game, "heavydomino")
+
+
+## WIDE DOMINOES: how much farther to the side a DOMINO squashes bad guys.
+static func domino_wide(game) -> float:
+	return 0.35 * level(game, "widedomino")
+
+
+## DOMINO PURSE: more coins for every bad guy a DOMINO squashes.
+static func domino_coins(game) -> int:
+	return level(game, "dominopurse")
+
+
+## QUICK SET-UP: how much sooner DOMINOES stand up again (seconds).
+static func domino_rest(game) -> float:
+	return 1.2 * level(game, "quicksetup")
+
+
+## RUN PURSE: more coins for every paying DOMINO RUN at home.
+static func run_coins(game) -> int:
+	return 2 * level(game, "runpurse")
+
+
+## RUN BANK: how many more DOMINO RUNS pay every visit.
+static func run_more(game) -> int:
+	return 3 * level(game, "runbank")
+
+
+## PING SPRING: how much higher BUMPLE's PING bounces a bad guy.
+static func ping_up(game) -> float:
+	return 3.0 * level(game, "pingspring")
+
+
+## STICK WAX: how much faster PUCKY's SLAP SHOT slides a bad guy away.
+static func slap_push(game) -> float:
+	return 4.0 * level(game, "slapwax")
 
 
 ## WAXED PUCKS: how much faster a PUCK slides.

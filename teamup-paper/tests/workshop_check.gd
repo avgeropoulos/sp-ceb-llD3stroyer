@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 10 and Workshop.page(g) == 0, "ten pages of gear")
+				check(Workshop.pages() == 11 and Workshop.page(g) == 0, "eleven pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 80, "80 pieces of gear")
+				check(Workshop.ITEMS.size() == 88, "88 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -170,6 +170,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 8, "then the ninth (SUPER SPRINGS)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 9, "then the tenth (WAXED PUCKS)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 10, "then the eleventh (HEAVY DOMINOES)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -492,6 +494,25 @@ func _process(_dt: float) -> bool:
 			check(absf(float(pc1.left) - (Pucks.FAR + 6.0)) < 0.01, "LONG SLIDE: 6 blocks farther (%.1f)" % float(pc1.left))
 			pk.queue_free()
 			Lc.position = keep9
+			Lc.vel = Vector3.ZERO
+			g.gear = {"heavydomino": 2, "widedomino": 1, "dominopurse": 2, "quicksetup": 2, "runpurse": 1, "runbank": 2, "pingspring": 1, "slapwax": 2}
+			check(Workshop.domino_dmg(g) == 6 and absf(Workshop.domino_wide(g) - 0.35) < 0.01 and Workshop.domino_coins(g) == 2 and absf(Workshop.domino_rest(g) - 2.4) < 0.01, "the DOMINO pieces: harder, wider, a purse, a quicker set-up")
+			check(Workshop.run_coins(g) == 2 and Workshop.run_more(g) == 6 and absf(Workshop.ping_up(g) - 3.0) < 0.01 and absf(Workshop.slap_push(g) - 8.0) < 0.01, "... the RUN pieces, PING SPRING and STICK WAX")
+			var dm := Dominoes.new()
+			g.level.add_child(dm)
+			dm.setup(g, g.level)
+			var keep10: Vector3 = Lc.position
+			var drow: Dictionary = dm.add_row(Lc.position + Vector3(0, 0, -40), Vector3.RIGHT, 3)
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			dm.push(drow, 0, 1.0)
+			for i in int((Dominoes.NEXT * 3 + Dominoes.FALL) * 60) + 5:
+				dm.step(1.0 / 60)
+			check(drow.state == "down", "a row is down")
+			for i in int((Dominoes.REST - 2.4 + Dominoes.UP) * 60) + 5:
+				dm.step(1.0 / 60)
+			check(drow.state == "up", "QUICK SET-UP: it stands up 2.4 s sooner (%s)" % drow.state)
+			dm.queue_free()
+			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			g.gear = {"toybox": 2}
 			check(Workshop.toy_coins(g) == 4, "TOY BOX: 4 coins when a decoration plays")

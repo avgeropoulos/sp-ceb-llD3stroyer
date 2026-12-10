@@ -1690,6 +1690,11 @@ phones can load as one texture. Keep it a grid when adding blocks.
   rails are baked into one mesh. The train is `Trains.build_train`. `main.gd` `sky_train`.
 * Test: `tests/skytrain_check.gd`.
 
+## Workshop page 11 (88 pieces)
+
+HEAVY DOMINOES (`domino_dmg`), WIDE DOMINOES (`domino_wide`), DOMINO PURSE (`domino_coins`), QUICK SET-UP
+(`domino_rest`), RUN PURSE (`run_coins`), RUN BANK (`run_more`), PING SPRING (`ping_up`) and STICK WAX (`slap_push`).
+
 ## Workshop page 10 (80 pieces)
 
 WAXED PUCKS (`puck_fast`), LONG SLIDE (`puck_far`), HEAVY PUCKS (`puck_dmg`), WIDE PUCKS (`puck_wide`), PUCK PURSE

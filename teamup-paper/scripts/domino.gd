@@ -175,7 +175,7 @@ func _land(row: Dictionary, j: int) -> void:
 		var rel: Vector3 = f.position - a0
 		var along := rel.dot(dir)
 		var across := absf(rel.dot(side))
-		if along < -f.hw - 0.1 or along > reach + f.hw + 0.2 or across > W * 0.5 + f.hw + 0.1:
+		if along < -f.hw - 0.1 or along > reach + f.hw + 0.2 or across > W * 0.5 + f.hw + 0.1 + (0.0 if f.is_boss else Workshop.domino_wide(game)):
 			continue
 		if f.is_boss:
 			if f.kind == "dominokrag" and f.domino_hit(game, row):
@@ -185,10 +185,11 @@ func _land(row: Dictionary, j: int) -> void:
 			continue
 		(row.hit as Array).append(f.get_instance_id())
 		f.safe_t = 0
-		f.hurt(DMG, game)
+		f.hurt(DMG + Workshop.domino_dmg(game), game)
 		foe_hits += 1
-		paid += PAY
-		game.coins += PAY
+		var pay: int = PAY + Workshop.domino_coins(game)
+		paid += pay
+		game.coins += pay
 		game.fx.burst(f.position + Vector3(0, 0.5, 0), Color("ffd23a"), 8, 4, 3)
 
 
@@ -225,13 +226,13 @@ func step(dt: float) -> void:
 						var endp := at(row, order[-1])
 						game.fx.text(endp + Vector3(0, 2.6, 0), "ALL DOWN!", Color("ffd23a"), 70, 1.2)
 						game.sfx("item", -4)
-						if runs_paid < HOME_MAX:
+						if runs_paid < HOME_MAX + Workshop.run_more(game):
 							runs_paid += 1
-							game.coins += HOME_PAY
+							game.coins += HOME_PAY + Workshop.run_coins(game)
 							game.sfx("coin", -2)
 			"down":
 				row.t = float(row.t) + dt
-				if float(row.t) >= REST:
+				if float(row.t) >= REST - Workshop.domino_rest(game):
 					row.state = "rise"
 					row.t = 0.0
 			"rise":
