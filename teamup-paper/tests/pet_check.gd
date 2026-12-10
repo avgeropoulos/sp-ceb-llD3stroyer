@@ -273,6 +273,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					mo.step(1.0 / 60)
 				check(g.coins == coins11 + 11, "MOCHI finds 11 coins (%d)" % (g.coins - coins11))
+				# PUFF (WINDY HILL)
+				g.cleared_w["windy"] = 1
+				check(HomePet.owned(g).slice(17) == ["puff"], "BALLOON KRAG brings PUFF (%s)" % str(HomePet.owned(g)))
+				var pf := HomePet.new()
+				g.level.add_child(pf)
+				pf.setup(g, g.level, "puff", 17)
+				check(pf.tag.text == "PUFF", "his name is over him")
+				var coins12: int = g.coins
+				pf.dig_t = 0.05
+				for i in 10:
+					pf.step(1.0 / 60)
+				check(g.coins == coins12 + 12, "PUFF blows 12 coins your way (%d)" % (g.coins - coins12))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

@@ -195,6 +195,13 @@ const ITEMS := [
 	{"id": "stone_lantern", "name": "STONE LANTERN", "coins": 18, "h": 1.4},
 	{"id": "bamboo_pot", "name": "BAMBOO POT", "coins": 14, "paint": true, "h": 1.8},
 	{"id": "ninja_dummy", "name": "NINJA DUMMY", "coins": 20, "paint": true, "h": 1.6},
+	# windy hill things
+	{"id": "desk_fan", "name": "BIG FAN", "coins": 22, "paint": true, "h": 1.6},
+	{"id": "toy_windmill", "name": "WINDMILL", "coins": 30, "paint": true, "h": 2.6},
+	{"id": "kite_stand", "name": "KITE", "coins": 18, "paint": true, "h": 2.4},
+	{"id": "pinwheel_pot", "name": "PINWHEELS", "coins": 12, "h": 1.2},
+	{"id": "hay_stack", "name": "HAY BALES", "coins": 14, "h": 1.1},
+	{"id": "weather_vane", "name": "WEATHER VANE", "coins": 20, "h": 2.2},
 ]
 
 
@@ -1743,3 +1750,52 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.box(Vector3(0.07, 0.06, 0.3)), Vector3(0.05, 1.48, -0.36), Color("e8413b"), Vector3.ONE, Vector3(0.3, 0.2, 0), false)
 			for sx in [-1.0, 1.0]:
 				P.call(r, Toys.box(Vector3(0.07, 0.02, 0.02)), Vector3(sx * 0.09, 1.4, 0.22), Color("1e2a44"), Vector3.ONE, Vector3(0, 0, sx * 0.4), false)
+		"desk_fan":   # a big fan: a foot, a post, a round cage with four blades
+			P.call(r, Toys.box(Vector3(0.8, 0.16, 0.6)), Vector3(0, 0.08, 0), Color("3a3f4f"))
+			paint(r, Toys.box(Vector3(0.18, 0.7, 0.18)), Vector3(0, 0.5, -0.05), Color("3f6fd8"))
+			paint(r, Toys.cyl(0.62, 0.62, 0.18, 18), Vector3(0, 1.05, 0), Color("3f6fd8"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.cyl(0.54, 0.54, 0.2, 18), Vector3(0, 1.05, 0), Color("23233a"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.2, 0.46, 0.03)), Vector3(sin(k * PI / 2) * 0.27, 1.05 + cos(k * PI / 2) * 0.27, 0.12), Color("dff4ff"), Vector3.ONE, Vector3(0, 0.3, -k * PI / 2), false)
+			P.call(r, Toys.sph(0.1), Vector3(0, 1.05, 0.14), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+		"toy_windmill":   # a windmill: a white tower, a red roof, four sails
+			paint(r, Toys.cyl(0.4, 0.55, 1.6, 8), Vector3(0, 0.8, 0), Color("fdfdf4"))
+			P.call(r, Toys.box(Vector3(0.3, 0.5, 0.05)), Vector3(0, 0.25, 0.5), DWOOD, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.0, 0.55, 0.6, 8), Vector3(0, 1.9, 0), Color("e8413b"))
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.2, 0.9, 0.03)), Vector3(sin(k * PI / 2 + 0.4) * 0.5, 1.6 + cos(k * PI / 2 + 0.4) * 0.5, 0.48), WOOD, Vector3.ONE, Vector3(0, 0, -(k * PI / 2 + 0.4)), false)
+			P.call(r, Toys.sph(0.08), Vector3(0, 1.6, 0.5), DWOOD, Vector3.ONE, Vector3.ZERO, false)
+		"kite_stand":   # a kite on a stick: a coloured diamond with a tail of bows
+			P.call(r, Toys.cyl(0.04, 0.05, 1.6, 6), Vector3(0, 0.8, 0), WOOD)
+			P.call(r, Toys.cyl(0.2, 0.22, 0.1, 10), Vector3(0, 0.05, 0), DWOOD, Vector3.ONE, Vector3.ZERO, false)
+			paint(r, Toys.box(Vector3(0.6, 0.6, 0.04)), Vector3(0, 1.9, 0.05), Color("e8413b"), Vector3.ONE, Vector3(0, 0, PI / 4))
+			P.call(r, Toys.box(Vector3(0.82, 0.03, 0.05)), Vector3(0, 1.9, 0.08), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.03, 0.82, 0.05)), Vector3(0, 1.9, 0.08), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 3:
+				P.call(r, Toys.box(Vector3(0.16, 0.08, 0.03)), Vector3(0.06 * (1 if k % 2 == 0 else -1), 1.38 - k * 0.18, 0.1), [Color("ffd23a"), Color("3f6fd8"), Color("3fbf5f")][k], Vector3.ONE, Vector3.ZERO, false)
+		"pinwheel_pot":   # three pinwheels in a little pot
+			P.call(r, Toys.cyl(0.26, 0.2, 0.3, 10), Vector3(0, 0.15, 0), Color("c8733a"))
+			for k in 3:
+				var px: float = [-0.14, 0.14, 0.0][k]
+				var pz: float = [0.0, 0.04, -0.12][k]
+				var ph: float = [0.8, 0.65, 0.95][k]
+				P.call(r, Toys.cyl(0.02, 0.02, ph, 6), Vector3(px, 0.3 + ph * 0.5, pz), Color("3fbf5f"), Vector3.ONE, Vector3.ZERO, false)
+				for j in 4:
+					P.call(r, Toys.box(Vector3(0.1, 0.18, 0.02)), Vector3(px + sin(j * PI / 2 + k) * 0.09, 0.3 + ph + cos(j * PI / 2 + k) * 0.09, pz + 0.03), [Color("e8413b"), Color("ffd23a"), Color("3f6fd8"), Color("ff9fd0")][j], Vector3.ONE, Vector3(0, 0, -(j * PI / 2 + k)), false)
+		"hay_stack":   # two round hay bales and a little one on top
+			for k in 2:
+				P.call(r, Toys.cyl(0.35, 0.35, 0.6, 14), Vector3(-0.32 + k * 0.64, 0.35, 0), Color("e8c860"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+				P.call(r, Toys.cyl(0.36, 0.36, 0.06, 14), Vector3(-0.32 + k * 0.64, 0.35, 0.2), Color("c8a040"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			P.call(r, Toys.box(Vector3(0.5, 0.3, 0.4)), Vector3(0, 0.85, 0), Color("f0d070"))
+			P.call(r, Toys.box(Vector3(0.52, 0.04, 0.42)), Vector3(0, 0.85, 0), Color("a0622a"), Vector3.ONE, Vector3.ZERO, false)
+		"weather_vane":   # a weather vane: a tall post, N-E-S-W arms and a little rooster arrow
+			P.call(r, Toys.cyl(0.04, 0.05, 2.0, 6), Vector3(0, 1.0, 0), METAL)
+			P.call(r, Toys.cyl(0.18, 0.22, 0.1, 10), Vector3(0, 0.05, 0), DWOOD, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.7, 0.03, 0.03)), Vector3(0, 1.6, 0), METAL, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.03, 0.03, 0.7)), Vector3(0, 1.6, 0), METAL, Vector3.ONE, Vector3.ZERO, false)
+			for k in 4:
+				P.call(r, Toys.sph(0.05), Vector3([0.36, -0.36, 0, 0][k], 1.6, [0, 0, 0.36, -0.36][k]), GOLD_C, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.7, 0.04, 0.03)), Vector3(0, 1.95, 0), GOLD_C, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.0, 0.1, 0.16, 4), Vector3(0.38, 1.95, 0), GOLD_C, Vector3.ONE, Vector3(0, 0, -PI / 2), false)
+			P.call(r, Toys.sph(0.14), Vector3(-0.2, 2.1, 0), GOLD_C, Vector3(1.2, 1, 0.4))
+			P.call(r, Toys.box(Vector3(0.1, 0.18, 0.03)), Vector3(-0.35, 2.12, 0), GOLD_C, Vector3.ONE, Vector3(0, 0, 0.5), false)

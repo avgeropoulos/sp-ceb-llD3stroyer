@@ -1690,6 +1690,16 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 windy hill decorations (170 in all)
+
+BIG FAN (WHOOSH!), WINDMILL (CREAK CREAK!) (the two noisy ones are `HomeToys`), KITE (those three paintable),
+PINWHEELS, HAY BALES and WEATHER VANE (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: PUFF (18 in all)
+
+* **PUFF** the little cloud (beat BALLOON KRAG) floats after you and blows 12 coins your way every 60 s
+  (`HomePet.cloud_pet()`).
+
 ## 6 ninja garden decorations (164 in all)
 
 LITTLE GONG (BONG!), NINJA DUMMY (HI-YA!) (the two noisy ones are `HomeToys`), RED GATE, BAMBOO POT (those four
