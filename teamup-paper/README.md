@@ -1487,6 +1487,12 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   double meanwhile.
 * Test: `tests/rink_check.gd`.
 
+### The DOMINO RUN at home
+
+A row of `HOME_N` dominoes near the house (`Dominoes.home_spot`, `main.gd` `home_dominoes`, `home_run`): walk into
+either end and the whole run goes: ALL DOWN! The first `HOME_MAX` whole runs a visit pay `HOME_PAY` coins (half a
+run pays nothing). There from the start. Test: `tests/dominorun_check.gd`.
+
 ### The PUCK POND at home
 
 Two pucks and a hockey goal near the house (`Pucks.home_spots`, `add_goal`, `main.gd` `home_pucks`): run into a

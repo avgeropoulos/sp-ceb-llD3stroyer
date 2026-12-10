@@ -21,6 +21,9 @@ const REST := 4.0
 const UP := 0.6                # seconds they take to stand up again
 const DMG := 5
 const PAY := 1
+const HOME_N := 8              # the DOMINO RUN at home: this many in the row
+const HOME_PAY := 4            # ... knocking them ALL down pays this
+const HOME_MAX := 5            # ... this many times a visit
 
 var game
 var level: Level
@@ -31,6 +34,9 @@ var foe_hits := 0
 var boss_hits := 0
 var paid := 0
 var stood_up := 0
+var home_run := false          # true for the row at home: a whole row down pays HOME_PAY
+var runs_done := 0
+var runs_paid := 0
 
 
 func setup(g, lv: Level) -> void:
@@ -38,6 +44,33 @@ func setup(g, lv: Level) -> void:
 	level = lv
 	for r: Array in lv.domino_rows:
 		add_row(r[0], r[1], N)
+
+
+## The DOMINO RUN at home: [first domino, direction] on the first free flat strip that isn't near `avoid`.
+static func home_spot(lv: Level, avoid: Array) -> Array:
+	var s := Vector3(Level.HOME_OX + 10, Level.HOME_GY, Level.HOME_OZ + 6.8)
+	var len := GAP * (HOME_N - 1) + H + 1.0
+	for off: Vector2i in [Vector2i(-23, 12), Vector2i(24, -8), Vector2i(26, 10), Vector2i(-21, -8), Vector2i(16, 22), Vector2i(-16, 22), Vector2i(4, 23), Vector2i(-28, 0), Vector2i(30, 0), Vector2i(-6, -19), Vector2i(-32, 16), Vector2i(34, 14), Vector2i(12, -22), Vector2i(-18, -22), Vector2i(38, -6), Vector2i(-36, -6), Vector2i(0, 30), Vector2i(-10, 30), Vector2i(10, 30)]:
+		var x := int(s.x) + off.x
+		var z := int(s.z) + off.y
+		var g := lv.ground_below(x + 0.5, z + 0.5, s.y + 3.0)
+		var p := Vector3(x + 0.5, g, z + 0.5)
+		if g < -50 or absf(g - s.y) > 2.5:
+			continue
+		for dir: Vector3 in [Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.FORWARD]:
+			var ok := true
+			var mid := p + dir * (len * 0.5)
+			for a: Vector3 in avoid:
+				if mid.distance_to(a) < len * 0.5 + 6.0:
+					ok = false
+			var side := Vector3(-dir.z, 0, dir.x)
+			for k in range(-2, int(ceilf(len)) + 2):
+				for w in range(-2, 3):
+					if ok and not Bunny._free(lv, p + dir * k + side * w):
+						ok = false
+			if ok:
+				return [p, dir]
+	return []
 
 
 ## Where domino k of this row stands.
@@ -186,6 +219,15 @@ func step(dt: float) -> void:
 				if int(row.landed) >= order.size():
 					row.state = "down"
 					row.t = 0.0
+					if home_run and order.size() == int(row.n):   # the whole run, end to end
+						runs_done += 1
+						var endp := at(row, order[-1])
+						game.fx.text(endp + Vector3(0, 2.6, 0), "ALL DOWN!", Color("ffd23a"), 70, 1.2)
+						game.sfx("item", -4)
+						if runs_paid < HOME_MAX:
+							runs_paid += 1
+							game.coins += HOME_PAY
+							game.sfx("coin", -2)
 			"down":
 				row.t = float(row.t) + dt
 				if float(row.t) >= REST:

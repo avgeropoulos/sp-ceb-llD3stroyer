@@ -56,6 +56,7 @@ var goal_best := 0            # GOAL KICK: the most goals in a row (saved)
 var goal_kick: GoalKick        # GOAL KICK at home (goalkick.gd)
 var bop_best := 0             # BOP THE KRAGS: the most bops in one round (saved)
 var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
+var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_pucks: Pucks          # the PUCK POND at home: two pucks and a hockey goal (puck.gd)
 var home_bumpers: Bumpers      # the BUMPER PARK at home: three pinball bumpers in a triangle (bumper.gd)
 var sky_train: SkyTrain        # the SKY TRAIN: a ride round a loop in the sky over your home (skytrain.gd)
@@ -546,6 +547,14 @@ func enter_home() -> void:
 			home_pucks.add(pond[k])
 		else:
 			home_pucks.add_goal(pond[k])
+		keep_off.append(pond[k])
+	home_dominoes = Dominoes.new()   # the DOMINO RUN: knock the whole row over
+	level.add_child(home_dominoes)
+	home_dominoes.setup(self, level)
+	home_dominoes.home_run = true
+	var run: Array = Dominoes.home_spot(level, keep_off)
+	if run.size() == 2:
+		home_dominoes.add_row(run[0], run[1], Dominoes.HOME_N)
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
 		play_scene("intro")
@@ -999,6 +1008,8 @@ func _step_home(dt: float) -> void:
 		home_bumpers.step(dt)
 		if home_pucks and is_instance_valid(home_pucks):
 			home_pucks.step(dt)
+		if home_dominoes and is_instance_valid(home_dominoes):
+			home_dominoes.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
