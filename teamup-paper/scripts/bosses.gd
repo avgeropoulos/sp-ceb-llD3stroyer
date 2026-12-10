@@ -69,6 +69,8 @@ const INFO := {
 		"hint": "TOO TALL! Bounce on a TRAMPOLINE and land on his head!"},
 	"champkrag": {"name": "CHAMP KRAG", "attacks": ["charge", "stomp", "balls", "charge", "spin"], "speed": 2.7, "big": true,
 		"hint": "TOO TOUGH! Run into a BOMB BALL to kick it at him!"},
+	"gigglekrag": {"name": "GIGGLE KRAG", "attacks": ["charge", "stomp", "balls", "charge", "spin"], "speed": 2.6, "big": true,
+		"hint": "TOO SILLY! Touch a PUNCH BOX when he's in front of it: POW!"},
 	"muckykrag": {"name": "MUCKY KRAG", "attacks": ["charge", "stomp", "balls", "charge", "spin"], "speed": 2.6, "big": true,
 		"hint": "TOO MUDDY! Touch a BUBBLE BLOWER when he's in front of it: SQUEAKY CLEAN!"},
 	"teeterkrag": {"name": "TEETER KRAG", "attacks": ["charge", "stomp", "balls", "charge", "spin"], "speed": 2.6, "big": true,
@@ -103,7 +105,7 @@ const INFO := {
 const BY_WORLD := {"meadow": "kragjr", "frost": "zippo", "dunes": "rocko", "swamp": "drykragjr", "moon": "maestro",
 	"lava": "drykrag", "candy": "glamma", "beach": "bruto", "jungle": "specs", "cloud": "kingkrag",
 	"toys": "toykrag", "crystal": "crystalkrag", "wonder": "wonderkrag",
-	"bombs": "boomkrag", "fort": "stonekrag", "volcano": "bullkrag", "giant": "titankrag", "city": "shadowkrag", "pirate": "captainkrag", "dino": "rexkrag", "spooky": "spookkrag", "disco": "discokrag", "circus": "stiltkrag", "sports": "champkrag", "west": "banditkrag", "factory": "robokrag", "hive": "buzzkrag", "clock": "clockkrag", "festival": "rocketkrag", "splash": "blazekrag", "train": "steamkrag", "knight": "knightkrag", "pinball": "pinballkrag", "rink": "hockeykrag", "games": "dominokrag", "playground": "teeterkrag", "bath": "muckykrag"}
+	"bombs": "boomkrag", "fort": "stonekrag", "volcano": "bullkrag", "giant": "titankrag", "city": "shadowkrag", "pirate": "captainkrag", "dino": "rexkrag", "spooky": "spookkrag", "disco": "discokrag", "circus": "stiltkrag", "sports": "champkrag", "west": "banditkrag", "factory": "robokrag", "hive": "buzzkrag", "clock": "clockkrag", "festival": "rocketkrag", "splash": "blazekrag", "train": "steamkrag", "knight": "knightkrag", "pinball": "pinballkrag", "rink": "hockeykrag", "games": "dominokrag", "playground": "teeterkrag", "bath": "muckykrag", "funhouse": "gigglekrag"}
 const KRAGLINGS := ["zippo", "rocko", "maestro", "glamma", "bruto", "specs", "tiny"]
 
 

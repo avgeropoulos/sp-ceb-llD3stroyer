@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 13 and Workshop.page(g) == 0, "thirteen pages of gear")
+				check(Workshop.pages() == 14 and Workshop.page(g) == 0, "fourteen pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 104, "104 pieces of gear")
+				check(Workshop.ITEMS.size() == 112, "112 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -176,6 +176,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 11, "then the twelfth (HEAVY BALL)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 12, "then the thirteenth (LONG BUBBLES)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 13, "then the fourteenth (LONG SPRING)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -552,6 +554,23 @@ func _process(_dt: float) -> bool:
 				bb.step(1.0 / 60)
 			check(blw.state == "ready", "QUICK REFILL: full 2.4 s sooner (%s)" % blw.state)
 			bb.queue_free()
+			g.gear = {"longspring": 2, "ironglove": 2, "glovepurse": 1, "fastcrank2": 2, "bagpurse": 1, "bagbank": 2, "bubblewand": 2, "bigtile": 1}
+			check(absf(Workshop.punch_far(g) - 3.0) < 0.01 and Workshop.punch_dmg(g) == 6 and Workshop.punch_coins(g) == 1 and absf(Workshop.punch_cool(g) - 1.8) < 0.01, "the PUNCH BOX pieces: longer, harder, a purse, a quick wind-up")
+			check(Workshop.bag_coins(g) == 2 and Workshop.bag_more(g) == 6 and absf(Workshop.bubbly_stick(g) - 2.0) < 0.01 and absf(Workshop.topple_far(g) - 1.5) < 0.01, "... the PUNCH BAG pieces, BUBBLE WAND and BIG TILE")
+			var pbx := PunchBoxes.new()
+			g.level.add_child(pbx)
+			pbx.setup(g, g.level)
+			var bx: Dictionary = pbx.add(keep10 + Vector3(0, 0, -40), Vector3.RIGHT, PunchBoxes.REACH)
+			check(pbx.in_lane(bx, (bx.pos as Vector3) + Vector3.RIGHT * (PunchBoxes.REACH + 2.5), 0.0), "LONG SPRING: the glove reaches 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(pbx.punch(bx), "punch")
+			for i in int((PunchBoxes.WIND + PunchBoxes.OUT + PunchBoxes.HOLD + PunchBoxes.BACK) * 60) + 4:
+				pbx.step(1.0 / 60)
+			check(bx.state == "cool", "the glove is back")
+			for i in int((PunchBoxes.COOL - 1.8) * 60) + 4:
+				pbx.step(1.0 / 60)
+			check(bx.state == "ready", "QUICK WIND-UP: ready 1.8 s sooner (%s)" % bx.state)
+			pbx.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

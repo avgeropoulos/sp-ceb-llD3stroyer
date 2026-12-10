@@ -1468,6 +1468,23 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (`Bumpers.home_spots`, `main.gd`
 `home_bumpers`): bounce from one to the next. They are there from the start. Test: `tests/bumperpark_check.gd`.
 
+## World 38: FUN HOUSE (`funhouse`) and GIGGLE KRAG
+
+* A fairground yard at dusk (`funhouse`, after BUBBLE BATH): **PUNCH BOXES** at the start of striped lanes
+  (`Level._punch_spot`, `punch_spots` = [where it stands, direction]), **funny mirrors** (`_fun_mirror`), **ball
+  pits** (`_ball_pit`), little **tents** (`_fun_tent`) and giant **jack-in-the-boxes** (`_jack_box`).
+* **PUNCH BOXES** (`scripts/punchbox.gd`, class `PunchBoxes`, `main.gd` `punchers` / `punchers_now()`): touch one
+  (`step`, within `R`) and after `WIND` s its glove springs `REACH` blocks down the lane (`punch`, `in_lane`,
+  `_pow`): every bad guy in it takes `DMG`, is knocked flying (`KNOCK`) and pays `PAY` coin. It never hurts you.
+  Then the box winds up for `COOL` s (red light).
+* **GIGGLE KRAG** (a jester hat: `"jesterhat"` in `toys.gd` / `gen_art.py`) is TOO SILLY to hurt. His fun house has 4
+  punch boxes pointing at the middle (`_make_punchers`); a glove that reaches him (`punch_hit`): POW! Dizzy for
+  `PUNCH_STUN` s, and hits count double meanwhile.
+* Workshop page 14 (112 pieces): LONG SPRING (`punch_far`), IRON GLOVE (`punch_dmg`), GLOVE PURSE (`punch_coins`),
+  QUICK WIND-UP (`punch_cool`), BAG PURSE (`bag_coins`), BAG BANK (`bag_more`), BUBBLE WAND (`bubbly_stick`) and BIG
+  TILE (`topple_far`).
+* Test: `tests/funhouse_check.gd`.
+
 ## World 37: BUBBLE BATH (`bath`) and MUCKY KRAG
 
 * A giant tiled bathroom (`bath`, after PLAYGROUND): **BUBBLE BLOWERS** on blue mats with a fan of shiny tiles
@@ -1526,6 +1543,12 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   rink has 4 pucks (`_make_pucks`); slide one into him (`puck_hit`): BONK! Dizzy for `PUCK_STUN` s, and hits count
   double meanwhile.
 * Test: `tests/rink_check.gd`.
+
+### The PUNCH BAG at home
+
+A PUNCH BOX and a striped bag on a post near the house (`PunchBoxes.home_spot`, `add_bag`, `main.gd`
+`home_puncher`, `home_fun`): touch the box and the glove punches the bag, which swings: POW! pays `HOME_PAY` coins,
+the first `HOME_MAX` times a visit. Test: `tests/punchbag_check.gd`.
 
 ### The BUBBLE POP at home
 

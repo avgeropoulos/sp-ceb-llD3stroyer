@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_puncher: PunchBoxes   # the PUNCH BAG at home: punch the bag for coins (punchbox.gd)
 var home_pucks: Pucks          # the PUCK POND at home: two pucks and a hockey goal (puck.gd)
 var home_bumpers: Bumpers      # the BUMPER PARK at home: three pinball bumpers in a triangle (bumper.gd)
 var sky_train: SkyTrain        # the SKY TRAIN: a ride round a loop in the sky over your home (skytrain.gd)
@@ -394,6 +395,9 @@ func _ready_level() -> void:
 		bubblers = Bubblers.new()
 		level.add_child(bubblers)
 		bubblers.setup(self, level)
+		punchers = PunchBoxes.new()
+		level.add_child(punchers)
+		punchers.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -588,6 +592,16 @@ func enter_home() -> void:
 	var pop: Array = Bubblers.home_spot(level, keep_off)
 	if pop.size() == 2:
 		home_bubbler.add(pop[0], pop[1], Bubblers.REACH)
+		for k in 4:
+			keep_off.append(pop[0] + pop[1] * (k * 3.0))
+	home_puncher = PunchBoxes.new()   # the PUNCH BAG: punch the bag for coins
+	level.add_child(home_puncher)
+	home_puncher.setup(self, level)
+	home_puncher.home_fun = true
+	var pb: Array = PunchBoxes.home_spot(level, keep_off)
+	if pb.size() == 2:
+		var box: Dictionary = home_puncher.add(pb[0], pb[1], PunchBoxes.REACH)
+		home_puncher.add_bag(pb[0] + pb[1] * (PunchBoxes.REACH - 0.2))
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
 		play_scene("intro")
@@ -1047,6 +1061,8 @@ func _step_home(dt: float) -> void:
 			home_seesaws.step(dt)
 		if home_bubbler and is_instance_valid(home_bubbler):
 			home_bubbler.step(dt)
+		if home_puncher and is_instance_valid(home_puncher):
+			home_puncher.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -2515,6 +2531,8 @@ func _step(dt: float) -> void:
 		seesaws.step(dt)
 	if bubblers and is_instance_valid(bubblers):
 		bubblers.step(dt)
+	if punchers and is_instance_valid(punchers):
+		punchers.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2539,6 +2557,17 @@ var thumpers: Thumpers
 
 ## The BLUE SWITCH and its blue coins (every open world): see blueswitch.gd.
 var blue_switch: BlueSwitch
+
+
+## PUNCH BOXES (FUN HOUSE, GIGGLE KRAG's fun house): see punchbox.gd.
+var punchers: PunchBoxes
+
+func punchers_now() -> PunchBoxes:
+	if punchers == null or not is_instance_valid(punchers):
+		punchers = PunchBoxes.new()
+		level.add_child(punchers)
+		punchers.setup(self, level)
+	return punchers
 
 
 ## BUBBLE BLOWERS (BUBBLE BATH, MUCKY KRAG's bathroom): see bubbler.gd.
@@ -3625,7 +3654,7 @@ func _mon_attack(h: Hero, target: Foe) -> void:
 		"bubble":   # a bubble: the bad guy it's aimed at is stuck in it for a moment
 			spawn_shot("rock", from, aim * 15.0, h, dmg)
 			if target and not target.is_boss:
-				target.stuck_t = maxf(target.stuck_t, BUBBLE_STICK)
+				target.stuck_t = maxf(target.stuck_t, BUBBLE_STICK + Workshop.bubbly_stick(self))
 				fx.burst(target.position + Vector3(0, target.height * 0.6, 0), Color("dff4ff"), 10, 4)
 				fx.text(target.position + Vector3(0, target.height + 0.8, 0), "BUBBLED!", Color("9fe0ff"), 44, 0.6)
 			sfx("item", -8)
@@ -3633,7 +3662,7 @@ func _mon_attack(h: Hero, target: Foe) -> void:
 			spawn_shot("rock", from, aim * 18.0, h, dmg)
 			if target and not target.is_boss:
 				for f2 in foes:
-					if is_instance_valid(f2) and f2 != target and f2.dying < 0 and not f2.is_boss and f2.position.distance_to(target.position) < TOPPLE_R:
+					if is_instance_valid(f2) and f2 != target and f2.dying < 0 and not f2.is_boss and f2.position.distance_to(target.position) < TOPPLE_R + Workshop.topple_far(self):
 						f2.hurt(dmg, self)
 						fx.text(f2.position + Vector3(0, f2.height + 0.8, 0), "CLACK!", Color("fdfdf4"), 44, 0.6)
 						break

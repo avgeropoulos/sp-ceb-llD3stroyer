@@ -236,6 +236,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "popbank", "name": "POP BANK", "what": "5 more PRIZE BUBBLES pay every visit", "color": "ffe36a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "longspring", "name": "LONG SPRING", "what": "PUNCH BOX gloves reach farther", "color": "c4cede",
+		"levels": [{"iron": 12, "sapphire": 3}, {"iron": 16, "sapphire": 6, "diamond": 4}]},
+	{"id": "ironglove", "name": "IRON GLOVE", "what": "PUNCH BOX gloves hit bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "glovepurse", "name": "GLOVE PURSE", "what": "+1 coin for every bad guy a glove punches", "color": "ffc21e",
+		"levels": [{"gold": 8, "sapphire": 3}, {"gold": 12, "sapphire": 6, "emerald": 5}]},
+	{"id": "fastcrank2", "name": "QUICK WIND-UP", "what": "PUNCH BOXES wind back up sooner", "color": "9cff9a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "bagpurse", "name": "BAG PURSE", "what": "+2 coins for every paying punch on the PUNCH BAG at home", "color": "ffd23a",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "bagbank", "name": "BAG BANK", "what": "3 more punches on the PUNCH BAG pay every visit", "color": "ffe36a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bubblewand", "name": "BUBBLE WAND", "what": "BUBBLY's BUBBLE holds a bad guy longer", "color": "9fe0ff",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "bigtile", "name": "BIG TILE", "what": "DOTSO's TOPPLE reaches a bad guy farther away", "color": "fdfdf4",
+		"levels": [{"iron": 12, "sapphire": 3}, {"iron": 16, "sapphire": 6, "diamond": 4}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -556,6 +572,43 @@ static func sky_coins(game) -> int:
 ## FAST SKY TRAIN: a lap takes this much of its usual time.
 static func sky_lap(game) -> float:
 	return 1.0 - 0.2 * level(game, "fastsky")
+
+
+## LONG SPRING / IRON GLOVE / GLOVE PURSE / QUICK WIND-UP (PUNCH BOXES).
+static func punch_far(game) -> float:
+	return 1.5 * level(game, "longspring")
+
+
+static func punch_dmg(game) -> int:
+	return 3 * level(game, "ironglove")
+
+
+static func punch_coins(game) -> int:
+	return level(game, "glovepurse")
+
+
+static func punch_cool(game) -> float:
+	return 0.9 * level(game, "fastcrank2")
+
+
+## BAG PURSE: more coins for every paying punch on the PUNCH BAG at home.
+static func bag_coins(game) -> int:
+	return 2 * level(game, "bagpurse")
+
+
+## BAG BANK: how many more punches on the PUNCH BAG pay every visit.
+static func bag_more(game) -> int:
+	return 3 * level(game, "bagbank")
+
+
+## BUBBLE WAND: how much longer BUBBLY's BUBBLE holds a bad guy (seconds).
+static func bubbly_stick(game) -> float:
+	return 1.0 * level(game, "bubblewand")
+
+
+## BIG TILE: how much farther DOTSO's TOPPLE reaches.
+static func topple_far(game) -> float:
+	return 1.5 * level(game, "bigtile")
 
 
 ## MORE BUBBLES: more PRIZE BUBBLES every blow at home.
