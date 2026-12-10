@@ -146,6 +146,13 @@ const ITEMS := [
 	{"id": "hay_knight", "name": "HAY KNIGHT", "coins": 14, "h": 1.7},
 	{"id": "shield_rack", "name": "SHIELD RACK", "coins": 16, "paint": true, "h": 1.2},
 	{"id": "knight_armor", "name": "SUIT OF ARMOUR", "coins": 26, "h": 1.9},
+	# pinball palace things
+	{"id": "toy_bumper", "name": "BUMPER", "coins": 22, "paint": true, "h": 1.3},
+	{"id": "big_pinball", "name": "BIG PINBALL", "coins": 14, "h": 1.2},
+	{"id": "toy_flipper", "name": "FLIPPER", "coins": 16, "paint": true, "h": 0.8},
+	{"id": "neon_star", "name": "NEON STAR", "coins": 18, "h": 2.0},
+	{"id": "score_sign", "name": "SCORE SIGN", "coins": 20, "paint": true, "h": 2.2},
+	{"id": "ball_plunger", "name": "BALL LAUNCHER", "coins": 18, "h": 1.2},
 ]
 
 
@@ -1310,3 +1317,50 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.sph(0.08 - k * 0.012), Vector3(0, 1.8 + k * 0.05, -0.04 - k * 0.08), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
 			P.call(r, Toys.cyl(0.025, 0.025, 1.8, 6), Vector3(0.5, 0.95, 0.06), DWOOD)
 			P.call(r, Toys.cyl(0.0, 0.06, 0.22, 6), Vector3(0.5, 1.92, 0.06), Color("c4cede"), Vector3.ONE, Vector3.ZERO, false)
+		"toy_bumper":   # a pinball bumper: white base, gold band, a red cap with a star
+			P.call(r, Toys.cyl(0.5, 0.56, 0.4, 16), Vector3(0, 0.2, 0), Color("f4f6ff"))
+			P.call(r, Toys.cyl(0.54, 0.54, 0.1, 16), Vector3(0, 0.26, 0), GOLD_C, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.34, 0.34, 0.4, 12), Vector3(0, 0.6, 0), Color("c4cede"))
+			paint(r, Toys.cyl(0.62, 0.62, 0.2, 16), Vector3(0, 0.9, 0), Color("e8413b"))
+			paint(r, Toys.cyl(0.3, 0.5, 0.14, 16), Vector3(0, 1.07, 0), Color("ff6a5a"))
+			for k in 5:
+				var a := TAU * k / 5.0
+				P.call(r, Toys.box(Vector3(0.09, 0.03, 0.26)), Vector3(sin(a) * 0.1, 1.15, cos(a) * 0.1), Color("fdfdff"), Vector3.ONE, Vector3(0, a, 0), false)
+		"big_pinball":   # a big shiny steel ball on a little stand
+			P.call(r, Toys.cyl(0.3, 0.36, 0.1, 12), Vector3(0, 0.05, 0), METAL)
+			P.call(r, Toys.sph(0.52), Vector3(0, 0.6, 0), Color("c4cede"))
+			P.call(r, Toys.sph(0.16), Vector3(-0.18, 0.86, 0.3), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.07), Vector3(0.22, 0.42, 0.4), Color("e4eaf4"), Vector3.ONE, Vector3.ZERO, false)
+		"toy_flipper":   # a pinball flipper: a fat red bar on a gold pin, tipped up
+			P.call(r, Toys.cyl(0.2, 0.24, 0.3, 12), Vector3(-0.5, 0.15, 0), METAL)
+			var fl := Toys.piv(r, Vector3(-0.5, 0.4, 0))
+			fl.rotation.z = 0.3
+			paint(fl, Toys.box(Vector3(1.2, 0.2, 0.3)), Vector3(0.55, 0, 0), Color("e8413b"))
+			paint(fl, Toys.cyl(0.2, 0.2, 0.2, 12), Vector3(0, 0, 0), Color("e8413b"))
+			paint(fl, Toys.cyl(0.14, 0.14, 0.2, 10), Vector3(1.15, 0, 0), Color("e8413b"))
+			P.call(fl, Toys.cyl(0.1, 0.1, 0.24, 10), Vector3(0, 0, 0), GOLD_C, Vector3.ONE, Vector3.ZERO, false)
+			P.call(fl, Toys.box(Vector3(1.0, 0.04, 0.32)), Vector3(0.55, 0.1, 0), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)
+		"neon_star":   # a glowing star on a tall pole
+			P.call(r, Toys.cyl(0.2, 0.24, 0.1, 10), Vector3(0, 0.05, 0), METAL)
+			P.call(r, Toys.cyl(0.045, 0.045, 1.4, 6), Vector3(0, 0.75, 0), METAL)
+			for k in 5:
+				var a := TAU * k / 5.0
+				P.call(r, Toys.cyl(0.0, 0.14, 0.42, 4), Vector3(sin(a) * 0.26, 1.62 + cos(a) * 0.26, 0), Color("ffe14a"), Vector3.ONE, Vector3(0, 0, -a), false, 1.6)
+			P.call(r, Toys.sph(0.2), Vector3(0, 1.62, 0), Color("fff6c0"), Vector3(1, 1, 0.5), Vector3.ZERO, false, 1.8)
+		"score_sign":   # a score board: a dark screen with bright lights, on two legs
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.05, 0.05, 1.0, 6), Vector3(sx * 0.5, 0.5, 0), METAL)
+			paint(r, Toys.box(Vector3(1.4, 0.8, 0.16)), Vector3(0, 1.4, 0), Color("3f5fe0"))
+			P.call(r, Toys.box(Vector3(1.2, 0.56, 0.04)), Vector3(0, 1.4, 0.08), Color("16182c"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 4:   # four glowing digits
+				P.call(r, Toys.box(Vector3(0.16, 0.34, 0.03)), Vector3(-0.39 + k * 0.26, 1.4, 0.1), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false, 1.5)
+			for k in 6:   # little lights along the top
+				P.call(r, Toys.sph(0.05), Vector3(-0.6 + k * 0.24, 1.84, 0.04), [Color("ff5aa8"), Color("7fd4ff"), Color("8fe07a")][k % 3], Vector3.ONE, Vector3.ZERO, false, 1.5)
+		"ball_plunger":   # a ball launcher: a spring, a red knob and a steel ball waiting on top
+			P.call(r, Toys.box(Vector3(0.5, 0.2, 0.5)), Vector3(0, 0.1, 0), METAL)
+			for k in 4:
+				P.call(r, Toys.cyl(0.16, 0.16, 0.05, 10), Vector3(0, 0.28 + k * 0.12, 0), Color("c4cede"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.05, 0.05, 0.5, 6), Vector3(0, 0.45, 0), Color("8a8e96"))
+			P.call(r, Toys.cyl(0.22, 0.22, 0.08, 12), Vector3(0, 0.74, 0), Color("e8413b"))
+			P.call(r, Toys.sph(0.2), Vector3(0, 0.98, 0), Color("c4cede"))
+			P.call(r, Toys.sph(0.06), Vector3(-0.07, 1.08, 0.12), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)

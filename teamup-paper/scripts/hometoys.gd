@@ -30,6 +30,9 @@ const TOYS := {
 	"rail_lever": {"say": "CLUNK!", "color": "c4cede", "sfx": "mine"},
 	"toy_catapult": {"say": "TWANG!", "color": "ffd23a", "sfx": "swap"},
 	"knight_armor": {"say": "CLANK!", "color": "c4cede", "sfx": "mine"},
+	"toy_bumper": {"say": "BOING!", "color": "ff5aa8", "sfx": "jump2"},
+	"ball_plunger": {"say": "SPROING!", "color": "c4cede", "sfx": "swap"},
+	"score_sign": {"say": "DING DING!", "color": "ffd23a", "sfx": "coin"},
 }
 const NEAR := 1.15             # walk this close to set it off
 const AWAY := 1.9              # ... and this far away before it works again

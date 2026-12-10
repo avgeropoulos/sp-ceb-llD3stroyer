@@ -1519,6 +1519,11 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 pinball decorations (128 in all)
+
+BUMPER (BOING!), FLIPPER and SCORE SIGN (DING DING!) (all three paintable), BIG PINBALL, NEON STAR (glows) and BALL
+LAUNCHER (SPROING!; the three noisy ones are `HomeToys`) (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
 ## 6 knights' fair decorations (122 in all)
 
 FAIR TENT, BANNER and SHIELD RACK (paintable), HAY KNIGHT, TOY CATAPULT (TWANG!) and SUIT OF ARMOUR (CLANK!; both
