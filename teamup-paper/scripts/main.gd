@@ -386,6 +386,9 @@ func _ready_level() -> void:
 		dominoes = Dominoes.new()
 		level.add_child(dominoes)
 		dominoes.setup(self, level)
+		seesaws = Seesaws.new()
+		level.add_child(seesaws)
+		seesaws.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -2480,6 +2483,8 @@ func _step(dt: float) -> void:
 		pucks.step(dt)
 	if dominoes and is_instance_valid(dominoes):
 		dominoes.step(dt)
+	if seesaws and is_instance_valid(seesaws):
+		seesaws.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2504,6 +2509,17 @@ var thumpers: Thumpers
 
 ## The BLUE SWITCH and its blue coins (every open world): see blueswitch.gd.
 var blue_switch: BlueSwitch
+
+
+## SEESAWS (PLAYGROUND, TEETER KRAG's yard): see seesaw.gd.
+var seesaws: Seesaws
+
+func seesaws_now() -> Seesaws:
+	if seesaws == null or not is_instance_valid(seesaws):
+		seesaws = Seesaws.new()
+		level.add_child(seesaws)
+		seesaws.setup(self, level)
+	return seesaws
 
 
 ## DOMINOES (GAME NIGHT, DOMINO KRAG's table): see domino.gd.

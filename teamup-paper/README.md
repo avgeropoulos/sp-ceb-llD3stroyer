@@ -1459,6 +1459,23 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (`Bumpers.home_spots`, `main.gd`
 `home_bumpers`): bounce from one to the next. They are there from the start. Test: `tests/bumperpark_check.gd`.
 
+## World 36: PLAYGROUND (`playground`) and TEETER KRAG
+
+* A giant sunny playground (`playground`, after GAME NIGHT): **SEESAWS** in strips of sand with a red X where the
+  ball lands (`Level._seesaw_spot`, `seesaw_spots` = [middle of the plank, direction]), **swing sets**
+  (`_swing_set`), **slides** you can climb (`_play_slide`), **sandboxes** (`_sandbox`) and **monkey bars**
+  (`_monkey_bars`).
+* **SEESAWS** (`scripts/seesaw.gd`, class `Seesaws`, `main.gd` `seesaws` / `seesaws_now()`): a plank with a red ball
+  on its low end; it stands still until you land on the high end (`step`: falling, within `R`), which gives you a
+  little hop (`BOUNCE`) and flings the ball (`launch`): `FLY` s in the air, `THROW` blocks past the plank, leaning
+  up to `AIM` blocks towards a bad guy out in front. Every bad guy within `BLAST` of where it lands (`_land`) takes
+  `DMG` and pays `PAY` coin. It never hurts you, and after `REST` s a new ball is on the plank.
+* **TEETER KRAG** (a propeller beanie: `"beanie"` in `toys.gd` / `gen_art.py`) is TOO HEAVY to hurt. His yard has 4
+  seesaws aimed at the middle (`_make_seesaws`); a ball that lands within `BOSS_BLAST` of him (`seesaw_hit`):
+  KA-BONK! Dizzy for `SEESAW_STUN` s, and hits count double meanwhile.
+* Test: `tests/playground_check.gd`.
+* The TROPHY PLAZA at home is wider now (`Level.TROPHY_SPOT` 24 x 20, `Trophies.COLS` 8: room for 48 bosses).
+
 ## World 35: GAME NIGHT (`games`) and DOMINO KRAG
 
 * A giant wooden games table at sunset (`games`, after FROSTY RINK): rows of **DOMINOES** on black-and-white
