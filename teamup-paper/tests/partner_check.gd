@@ -43,15 +43,20 @@ func check(ok: bool, why: String) -> void:
 func _process(_dt: float) -> bool:
 	f += 1
 	if f == 5:
-		check(Mons.ORDER.size() == 30, "there should be 30 partner lines")
+		check(Mons.ORDER.size() == 32, "there should be 32 partner lines")
 		check(a.mon_xp.size() == Mons.ORDER.size(), "every line should have XP")
+		var seen_names := {}
+		for ln in Mons.ORDER:
+			for nm in Mons.LINES[ln].names:
+				check(not seen_names.has(nm), "two partners are both called %s" % nm)
+				seen_names[nm] = true
 		a.slot_pick(1)
 		check(a.state == "partner", "a new file should open PICK YOUR PARTNER (got %s)" % a.state)
 		a.partner_from = ""   # straight into 1-1 (tests/home_check.gd covers the home)
 		var di: int = Mons.ORDER.find("dragon")
 		a.partner_tap(di)   # look at the dragon
 		check(a.state == "partner" and a.partner_sel == di, "one tap should only pick")
-		check(a.hud.partner_rect(29).end.y < a.hud.go_rect().position.y and a.hud.partner_rect(14).end.x <= a.hud.size.x and a.hud.partner_rect(0).position.x >= 0, "30 cards should fit above GO")
+		check(a.hud.partner_rect(31).end.y < a.hud.go_rect().position.y and a.hud.partner_rect(15).end.x <= a.hud.size.x and a.hud.partner_rect(0).position.x >= 0, "32 cards should fit above GO")
 		a.partner_tap(di)   # tap again = go
 		check(a.state == "play" and a.heroes.mon.line == "dragon" and a.heroes.mon.stage == 0, "should start with DRAKLET")
 		a.invincible = true

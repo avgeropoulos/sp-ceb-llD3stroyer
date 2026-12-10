@@ -176,6 +176,10 @@ static func build(b: Node3D, p: Dictionary, line: String, stage: int, mega := fa
 			_pinball(b, p, stage)
 		"puck":
 			_puck(b, p, stage)
+		"bubble":
+			_bubble(b, p, stage)
+		"domino":
+			_domino(b, p, stage)
 	if mega:
 		_mega_extras(b, p, line)
 
@@ -986,7 +990,7 @@ static func _kicker(b: Node3D, p: Dictionary, st: int) -> void:
 		aura(p, b, 0.9, 0.6, Color("ffe14a"), 6, 0.045)
 
 
-## BUZZLET / BUMBLOW / QUEENBUZZ: a fat striped bee with see-through wings, feelers and a
+## BIZZY / BUMBLOW / QUEENBUZZ: a fat striped bee with see-through wings, feelers and a
 ## stinger; it gets a fluffy collar and bigger wings, then a little crown and a gold glow.
 static func _bee(b: Node3D, p: Dictionary, st: int) -> void:
 	var C := Color(["ffd84a", "ffc21e", "ffb400"][st])
@@ -1166,6 +1170,70 @@ static func _pinball(b: Node3D, p: Dictionary, st: int) -> void:
 			p["glow"].append(pt(head, Toys.sph(0.035), Vector3(sin(a) * 0.23, 0.27, -0.16 + cos(a) * 0.23), Color(["ffe14a", "7fd4ff", "ff9fc0"][k % 3]), Vector3.ONE, Vector3.ZERO, false, 1.6))
 			p["glow"].back().set_meta("base", Vector3.ONE)
 		eye_glow(p, head, 0.0, 0.11, 0.1, Color("fff6c0"))
+
+
+## BUBBLY / SUDSY / BIG SUDS: a wobbly soap bubble with a rubber-duck hat; more little bubbles as it grows.
+static func _bubble(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color(["9fe0ff", "7fd0ff", "bfa8ff"][st])
+	var W := Color("fdfdff")
+	var Y := Color("ffd23a")
+	var ib: Array = base(b, p, [1.0, 1.2, 1.4][st], 0.42)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	pt(core, Toys.sph(0.3), Vector3.ZERO, C)   # the bubble
+	pt(core, Toys.sph(0.07), Vector3(-0.12, 0.16, 0.2), W, Vector3(1, 1.3, 0.5), Vector3.ZERO, false)   # its shine
+	quad_legs(p, inner, C.darkened(0.2), 0.06, 0.14, 0.13, 0.1)
+	var tail := tail_at(p, core, Vector3(0, -0.05, -0.28))   # a little bubble trailing behind
+	pt(tail, Toys.sph(0.08), Vector3(0, 0, -0.08), C)
+	var head := head_at(p, inner, Vector3(0, 0.5, 0.04))
+	Toys.eyes(head, -0.1, 0.27, 0.1, 0.055, st == 2)
+	pt(head, Toys.sph(0.03), Vector3(0, -0.2, 0.28), Color("2b2b3a"), Vector3(1.8, 0.6, 0.5), Vector3.ZERO, false)
+	for sx in [-1, 1]:
+		pt(head, Toys.sph(0.04), Vector3(sx * 0.17, -0.17, 0.23), Color("ff9fc8"), Vector3(1, 0.7, 0.5), Vector3.ZERO, false)
+	pt(head, Toys.sph(0.11), Vector3(0, 0.22, -0.02), Y, Vector3(1.2, 0.8, 1.3))   # the rubber-duck hat
+	pt(head, Toys.sph(0.075), Vector3(0, 0.33, 0.06), Y)
+	pt(head, Toys.box(Vector3(0.07, 0.03, 0.07)), Vector3(0, 0.32, 0.15), Color("ff7a2e"), Vector3.ONE, Vector3.ZERO, false)
+	if st >= 1:   # little bubbles on its shoulders
+		for sx in [-1, 1]:
+			pt(core, Toys.sph(0.1), Vector3(sx * 0.3, 0.16, -0.04), W)
+	if st == 2:   # BIG SUDS: a crown of glowing bubbles, and glowing eyes
+		for k in 4:
+			var a := k * TAU / 4 + 0.4
+			p["glow"].append(pt(core, Toys.sph(0.05), Vector3(cos(a) * 0.36, 0.3, sin(a) * 0.36), Color("dff4ff"), Vector3.ONE, Vector3.ZERO, false, 1.6))
+			p["glow"].back().set_meta("base", Vector3.ONE)
+		eye_glow(p, head, -0.1, 0.28, 0.1, Color("9fe8ff"))
+
+
+## DOTSO / DOUBLE SIX / TIMBER: a little domino on two feet; more dots as it grows.
+static func _domino(b: Node3D, p: Dictionary, st: int) -> void:
+	var C := Color("fdfdf4")
+	var K := Color("23233a")
+	var R := Color(["e8413b", "3f7fe0", "ffd23a"][st])
+	var ib: Array = base(b, p, [1.0, 1.2, 1.4][st], 0.36)
+	var inner: Node3D = ib[0]
+	var core: Node3D = ib[1]
+	pt(core, Toys.box(Vector3(0.42, 0.4, 0.2)), Vector3(0, 0.0, 0), C)   # the bottom half of the tile
+	pt(core, Toys.box(Vector3(0.36, 0.03, 0.21)), Vector3(0, 0.2, 0), K, Vector3.ONE, Vector3.ZERO, false)
+	var dots: Array = [[Vector2(0, 0)], [Vector2(-0.1, 0.1), Vector2(0.1, -0.1), Vector2(0, 0)], [Vector2(-0.11, 0.12), Vector2(0.11, 0.12), Vector2(-0.11, 0), Vector2(0.11, 0), Vector2(-0.11, -0.12), Vector2(0.11, -0.12)]][st]
+	for d: Vector2 in dots:
+		pt(core, Toys.cyl(0.04, 0.04, 0.02, 8), Vector3(d.x, d.y, 0.105), K, Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+	quad_legs(p, inner, R, 0.06, 0.14, 0.13, 0.1)
+	var tail := tail_at(p, core, Vector3(0, 0.0, -0.12))
+	pt(tail, Toys.box(Vector3(0.08, 0.08, 0.1)), Vector3(0, 0, -0.05), R)
+	var head := head_at(p, inner, Vector3(0, 0.42, 0.0))
+	pt(head, Toys.box(Vector3(0.42, 0.4, 0.2)), Vector3(0, 0.0, 0), C)   # the top half is its face
+	Toys.eyes(head, 0.04, 0.105, 0.09, 0.05, st == 2)
+	pt(head, Toys.sph(0.03), Vector3(0, -0.08, 0.105), K, Vector3(1.8, 0.6, 0.5), Vector3.ZERO, false)
+	for sx in [-1, 1]:
+		pt(head, Toys.sph(0.035), Vector3(sx * 0.14, -0.06, 0.1), Color("ff9fa8"), Vector3(1, 0.7, 0.5), Vector3.ZERO, false)
+	pt(head, Toys.box(Vector3(0.44, 0.06, 0.22)), Vector3(0, 0.2, 0), R)   # a coloured cap
+	if st >= 1:   # a second cap stripe
+		pt(head, Toys.box(Vector3(0.3, 0.06, 0.16)), Vector3(0, 0.26, 0), C)
+	if st == 2:   # TIMBER: glowing dots falling behind it, and glowing eyes
+		for k in 3:
+			p["glow"].append(pt(core, Toys.sph(0.045 - k * 0.008), Vector3(-0.1 + k * 0.1, 0.2 - k * 0.12, -0.2 - k * 0.08), Color("ffe36a"), Vector3.ONE, Vector3.ZERO, false, 1.6))
+			p["glow"].back().set_meta("base", Vector3.ONE)
+		eye_glow(p, head, 0.04, 0.115, 0.09, Color("ffe36a"))
 
 
 static func _puck(b: Node3D, p: Dictionary, st: int) -> void:

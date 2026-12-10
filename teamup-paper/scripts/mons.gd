@@ -7,7 +7,7 @@ class_name Mons
 ## prickly cactus, football critter, honey bee, magnet robot). Evolving takes a while: Lv 7 and Lv 14 (Sparky: Lv 10).
 
 const ORDER := ["water", "grass", "fire", "spark", "rock", "ghost", "bird", "mind", "ice", "bug", "dragon", "fairy",
-	"poison", "steel", "fight", "sound", "bomb", "star", "cactus", "kicker", "bee", "robot", "clock", "dino", "rocket", "whale", "train", "knight", "pinball", "puck"]
+	"poison", "steel", "fight", "sound", "bomb", "star", "cactus", "kicker", "bee", "robot", "clock", "dino", "rocket", "whale", "train", "knight", "pinball", "puck", "bubble", "domino"]
 
 const LINES := {
 	"water": {"names": ["SPLASHY", "TIDAL", "HYDRO"], "type": "WATER", "color": Color("3f9fe0"),
@@ -90,7 +90,7 @@ const LINES := {
 		"action": "POWER SHOT", "super": "HAT TRICK", "evolve": [7, 14],
 		"speed": [6.3, 6.5, 6.7], "jump": [13.2, 13.4, 13.6],
 		"about": "Football critter. Fast and kicks a hard ball. SUPER: GOAL! GOAL! GOAL! Three big hits!"},
-	"bee": {"names": ["BUZZLET", "BUMBLOW", "QUEENBUZZ"], "type": "HONEY", "color": Color("ffc21e"),
+	"bee": {"names": ["BIZZY", "BUMBLOW", "QUEENBUZZ"], "type": "HONEY", "color": Color("ffc21e"),
 		"action": "HONEY BLOB", "super": "HONEY FLOOD", "evolve": [7, 14],
 		"speed": [6.2, 6.4, 6.6], "jump": [13.6, 13.8, 14.0],
 		"about": "Honey bee. Its honey blob makes a bad guy STUCK. SUPER: a flood of honey sticks everybody!"},
@@ -118,6 +118,14 @@ const LINES := {
 		"action": "PING", "super": "MULTIBALL", "evolve": [7, 14],
 		"speed": [6.2, 6.4, 6.6], "jump": [13.6, 13.9, 14.2],
 		"about": "A bouncy silver ball with a bumper hat. Its PING bounces a bad guy up in the air. SUPER: MULTIBALL pings everybody!"},
+	"bubble": {"names": ["BUBBLY", "SUDSY", "BIG SUDS"], "type": "BUBBLE", "color": Color("9fe0ff"),
+		"action": "BUBBLE", "super": "BUBBLE BATH", "evolve": [7, 14],
+		"speed": [6.0, 6.2, 6.4], "jump": [13.8, 14.1, 14.4],
+		"about": "A wobbly soap bubble with a rubber-duck hat. Its BUBBLE traps a bad guy for a moment. SUPER: BUBBLE BATH traps everybody!"},
+	"domino": {"names": ["DOTSO", "DOUBLE SIX", "TIMBER"], "type": "DOMINO", "color": Color("fdfdf4"),
+		"action": "TOPPLE", "super": "CHAIN REACTION", "evolve": [7, 14],
+		"speed": [6.1, 6.3, 6.5], "jump": [13.0, 13.2, 13.4],
+		"about": "A little domino on two feet. Its TOPPLE knocks one bad guy into the next. SUPER: CHAIN REACTION, CLACK CLACK CLACK!"},
 	"puck": {"names": ["PUCKY", "SLAPPY", "SLAPSHOT"], "type": "HOCKEY", "color": Color("bfe6ff"),
 		"action": "SLAP SHOT", "super": "POWER PLAY", "evolve": [7, 14],
 		"speed": [6.4, 6.7, 7.0], "jump": [12.8, 13.0, 13.2],

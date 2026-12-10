@@ -1195,6 +1195,15 @@ PICK YOUR PARTNER now has 2 rows of 9 (`Hud.PARTNER_COLS`).
 * **PET SNACKS** (2 levels): pets find coins and gems 25% faster a level (`pet_wait`).
 * Test: `workshop_check.gd`.
 
+## 2 more partners (32 lines): BUBBLY the bubble and DOTSO the domino
+
+* `bubble`: **BUBBLY / SUDSY / BIG SUDS**. BUBBLE = a shot, and its target is stuck in a bubble for `BUBBLE_STICK` s;
+  SUPER **BUBBLE BATH** (reach 12, everybody is stuck 1 s longer). Looks: `PartnerLooks._bubble`.
+* `domino`: **DOTSO / DOUBLE SIX / TIMBER**. TOPPLE = a shot that also hits one bad guy within `TOPPLE_R` of its
+  target; SUPER **CHAIN REACTION** (reach 14). Looks: `PartnerLooks._domino`.
+* The PICK YOUR PARTNER screen is 2 rows of 16 cards now (`Hud.PARTNER_COLS`).
+* The bee's first form is called **BIZZY** now (the beetle was already BUZZLET: two cards had the same name).
+
 ## 2 more partners (30 lines): BUMPLE the pinball and PUCKY the puck
 
 * `pinball`: **BUMPLE / BUMPSTER / JACKPOT**. PING = a shot, and its target is bounced up at `PING_UP`; SUPER
@@ -1228,9 +1237,9 @@ PICK YOUR PARTNER now has 2 rows of 9 (`Hud.PARTNER_COLS`).
   `DINO_BITE`; SUPER **DINO STOMP** (reach 10, throws everybody up in the air). Looks: `PartnerLooks._dino`.
 * PICK YOUR PARTNER is 2 rows of 12 now (`Hud.PARTNER_COLS`).
 
-## 2 more partners (22 lines): BUZZLET the bee and BEEPO the magnet robot
+## 2 more partners (22 lines): BIZZY the bee and BEEPO the magnet robot
 
-* `bee`: **BUZZLET / BUMBLOW / QUEENBUZZ**. HONEY BLOB = a shot, and the bad guy it's aimed at is STUCK for
+* `bee`: **BIZZY / BUMBLOW / QUEENBUZZ**. HONEY BLOB = a shot, and the bad guy it's aimed at is STUCK for
   `BEE_STICK` s (`Foe.stuck_t`, never a boss); SUPER **HONEY FLOOD** (reach 12, everybody stuck twice as long).
   Looks: `PartnerLooks._bee`.
 * `robot`: **BEEPO / WHIRRO / GIGABEEP**. MAGNET BOLT = a shot that tugs the bad guy `ROBOT_TUG` blocks towards
