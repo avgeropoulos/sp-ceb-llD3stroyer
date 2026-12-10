@@ -8,7 +8,7 @@
  * or CHAPTERS.length + 1 for the homecoming.
  */
 import { CHAPTERS, LEGS, LINES, PLACES, REWARDS } from '../game/chapters.js';
-import { lineSeconds } from '../game/story.js';
+import { lineSeconds, voiceLine } from '../game/story.js';
 import { clamp } from '../core/math.js';
 
 // Map units: x 0..1000 ↔ lon −8..30, y 0..620 ↔ lat 46..30.
@@ -429,7 +429,7 @@ export function createVoyage(ctx) {
       const b = S.pts[S.seg + 1];
       const len = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y) * 1.08);
       // Pace the leg to the telling: the ship takes about as long as the lines.
-      const total = S.lines.reduce((s, k) => s + lineSeconds(LINES[k]), 0);
+      const total = S.lines.reduce((s, k) => s + lineSeconds(voiceLine(k)), 0);
       const legLen = S.pts.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - S.pts[i].x, p.y - S.pts[i].y), 0) || 1;
       const speed = Math.max(SHIP_SPEED * 0.35, Math.min(SHIP_SPEED, legLen / Math.max(4, total * 0.85)));
       S.segT += (speed * dt) / len;
@@ -452,8 +452,9 @@ export function createVoyage(ctx) {
           grk.textContent = L.greek || '';
           txt.textContent = L.text;
           cite.textContent = L.cite ? `Odyssey ${L.cite}` : '';
-          ctx.events.emit('voice', { key, text: L.text, speaker: L.speaker, greek: L.greek, map: true });
-          S.lineLeft = lineSeconds(L) + 0.4;
+          const v = voiceLine(key);
+          ctx.events.emit('voice', { ...v, map: true });
+          S.lineLeft = lineSeconds(v) + 0.4;
         }
       }
     }

@@ -12,6 +12,7 @@
  */
 import * as THREE from 'three';
 import { CHAPTERS, LINES, END_CARDS, REWARDS, chapterNumber } from './chapters.js';
+import { clipFor } from './voiceclips.js';
 import { ALLY_SLOTS } from './campaign.js';
 import { clamp, yawTo, angleDiff } from '../core/math.js';
 
@@ -20,9 +21,22 @@ const VOICE_GAP = 0.35;
 const END_CARD_SECONDS = 7;
 const PI = Math.PI;
 
-/** Seconds a line holds the voice queue (spoken by text-to-speech). */
+/** Seconds a line holds the voice queue: its recorded clip's length, else a text-to-speech estimate. */
 export function lineSeconds(line) {
+  const c = line && (line.clip || (line.key && clipFor(line.key)));
+  if (c && c.dur > 0) return c.dur + VOICE_GAP;
   return 0.7 + 0.062 * String((line && line.text) || '').length + VOICE_GAP;
+}
+
+/** The voice payload of line `key` (game/chapters.js LINES), with its recorded clip if there is one. */
+export function voiceLine(key) {
+  const L = LINES[key];
+  if (!L) return null;
+  const out = { key, text: L.text, speaker: L.speaker };
+  if (L.greek) out.greek = L.greek;
+  const clip = clipFor(key);
+  if (clip) out.clip = clip;
+  return out;
 }
 
 /** 1-based chapter number clamped to the campaign. */
@@ -125,11 +139,7 @@ export function createStory(ctx) {
 
   // ---- voice ----
   function line(key) {
-    const L = LINES[key];
-    if (!L) return null;
-    const out = { key, text: L.text, speaker: L.speaker };
-    if (L.greek) out.greek = L.greek;
-    return out;
+    return voiceLine(key);
   }
   /** Queues lines; returns a waiter that is done when the last has been said. */
   function say(...keys) {
@@ -294,6 +304,18 @@ export function createStory(ctx) {
     let n = 0;
     for (const a of ctx.actors) if (a.alive && a.team === 'persian' && (a.role === 'melee' || a.role === 'archer')) n++;
     return n;
+  }
+
+  /** Asks audio to decode, ahead of need, the recorded clips of every line a chapter's script names. */
+  function prefetchLines(script) {
+    const a = ctx.audio;
+    if (!script || !a || typeof a.preloadVoice !== 'function') return;
+    const files = [];
+    for (const m of String(script).matchAll(/'([A-Za-z0-9_]+)'/g)) {
+      const clip = LINES[m[1]] && clipFor(m[1]);
+      if (clip && !files.includes(clip.file)) files.push(clip.file);
+    }
+    if (files.length) a.preloadVoice(files);
   }
 
   // ---- chapter scripts ----
@@ -1248,6 +1270,7 @@ export function createStory(ctx) {
     card(c.title, c.kicker, c.book, 4.5);
     ev.emit('chapterStart', { chapter: S.index + 1, id: c.id, title: c.title, tier: c.tier });
     S.gen = scripts[c.id] ? scripts[c.id]() : (function* none() {})();
+    prefetchLines(scripts[c.id]);
     S.main = { gen: S.gen, waiter: wait(1.2) };
     on('playerDeath', onDeath);
     on('swing', () => {

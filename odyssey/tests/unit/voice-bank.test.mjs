@@ -2,6 +2,7 @@
 // and the campaign's VOICE table (§13). The Odyssey has no recorded lines yet: every line is
 // spoken in English by text-to-speech, under its Homeric Greek.
 // node --test odyssey/tests/unit/voice-bank.test.mjs
+import { LINES } from '../../src/main/assets/game/js/game/chapters.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -31,11 +32,13 @@ test('pickVoiceLine cycles through the variants a speaker has a clip for', () =>
   assert.deepEqual(clipFiles(bank, ['k'], ['X', 'Y']), ['a-x.ogg', 'a-y.ogg', 'b-x.ogg']);
 });
 
-test('the bank is empty and frozen, and no Thermopylae clips ship', () => {
+test('the old battle bank is empty and frozen; only the story clips ship', () => {
   assert.ok(Object.isFrozen(VOICEBANK));
   assert.deepEqual(Object.keys(VOICEBANK), []);
   for (const key of Object.keys(VOICE)) assert.equal(pickVoiceLine(VOICEBANK, key, VOICE[key].speaker, 0), null);
-  assert.equal(fs.existsSync(path.join(GAME, 'audio/voice')), false);
+  for (const f of fs.readdirSync(path.join(GAME, 'audio/voice'))) {
+    assert.ok(LINES[f.replace(/\.ogg$/, '')], 'clip of a story line: ' + f);
+  }
 });
 
 test('every line has a known speaker with a voice and a place; battle barks belong to the leaders', () => {
