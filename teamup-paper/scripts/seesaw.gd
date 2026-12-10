@@ -25,6 +25,8 @@ const BOSS_BLAST := 2.8
 const REST := 3.0
 const DMG := 5
 const PAY := 1
+const HOME_PAY := 4            # the SEESAW TOSS at home: a ball in the basket pays this
+const HOME_MAX := 5            # ... this many times a visit
 
 var game
 var level: Level
@@ -35,6 +37,51 @@ var foe_hits := 0
 var boss_hits := 0
 var paid := 0
 var reloads := 0
+var home_toss := false         # true for the one at home: a ball in the basket pays HOME_PAY
+var tosses := 0
+var toss_paid := 0
+var basket: Node3D
+
+
+## The SEESAW TOSS at home: a flat free strip near the house for the seesaw and its basket.
+## [the middle of the plank, the way the ball flies], or [] when there's no room.
+static func home_spot(lv: Level, avoid: Array) -> Array:
+	var s := Vector3(Level.HOME_OX + 10, Level.HOME_GY, Level.HOME_OZ + 6.8)
+	var len := LEN * 0.5 + THROW + 2.0
+	for off: Vector2i in [Vector2i(26, 10), Vector2i(-23, 12), Vector2i(24, -8), Vector2i(-21, -8), Vector2i(16, 22), Vector2i(-16, 22), Vector2i(4, 23), Vector2i(-28, 0), Vector2i(30, 0), Vector2i(-6, -19), Vector2i(-32, 16), Vector2i(34, 14), Vector2i(12, -22), Vector2i(-18, -22), Vector2i(38, -6), Vector2i(-36, -6), Vector2i(0, 30), Vector2i(-10, 30), Vector2i(10, 30), Vector2i(20, 30), Vector2i(-20, 30), Vector2i(40, 6), Vector2i(-40, 6)]:
+		var x := int(s.x) + off.x
+		var z := int(s.z) + off.y
+		var g := lv.ground_below(x + 0.5, z + 0.5, s.y + 3.0)
+		var p := Vector3(x + 0.5, g, z + 0.5)
+		if g < -50 or absf(g - s.y) > 2.5:
+			continue
+		for dir: Vector3 in [Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.FORWARD]:
+			var ok := true
+			var mid := p + dir * (len * 0.5 - 1.0)
+			for a: Vector3 in avoid:
+				if mid.distance_to(a) < len * 0.5 + 6.0:
+					ok = false
+			var side := Vector3(-dir.z, 0, dir.x)
+			for k in range(-4, int(ceilf(len)) + 2):
+				for w in range(-2, 3):
+					var q := p + dir * k + side * w   # free ground, and nothing overhead (the ball flies high)
+					if ok and (not Bunny._free(lv, q) or lv.get_cell(floori(q.x), floori(q.y + 0.1) + 2, floori(q.z)) != Level.AIR or lv.get_cell(floori(q.x), floori(q.y + 0.1) + 3, floori(q.z)) != Level.AIR):
+						ok = false
+			if ok:
+				return [p, dir]
+	return []
+
+
+## The basket of the SEESAW TOSS: a wide wicker basket where the ball comes down.
+func add_basket(p: Vector3) -> void:
+	var P := Toys
+	basket = Node3D.new()
+	add_child(basket)
+	basket.position = p
+	P.part(basket, P.cyl(1.15, 0.9, 0.5, 14), Vector3(0, 0.25, 0), Color("c8873a"))
+	P.part(basket, P.cyl(1.2, 1.2, 0.1, 14), Vector3(0, 0.52, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(basket, P.cyl(0.95, 0.95, 0.04, 14), Vector3(0, 0.5, 0), Color("6a4520"), Vector3.ONE, Vector3.ZERO, false)
+	P.bake(basket)
 
 
 func setup(g, lv: Level) -> void:
@@ -133,6 +180,15 @@ func _land(s: Dictionary) -> void:
 		game.sfx("slam", -4)
 		game.fx.shake = maxf(game.fx.shake, 0.35)
 	game.fx.burst(at + Vector3(0, 0.3, 0), Color("ff5a4a"), 14, 5, 4)
+	if home_toss and basket != null and Vector2(at.x - basket.position.x, at.z - basket.position.z).length() < 1.0:
+		tosses += 1   # in the basket!
+		if toss_paid < HOME_MAX:
+			toss_paid += 1
+			game.coins += HOME_PAY
+			game.fx.text(at + Vector3(0, 1.6, 0), "SWISH! +%d" % HOME_PAY, Color("ffd23a"), 64, 1.2)
+			game.sfx("coin")
+		else:
+			game.fx.text(at + Vector3(0, 1.6, 0), "SWISH!", Color("fdfdf4"), 56, 1.0)
 	for f in game.foes:
 		if not is_instance_valid(f) or f.dying >= 0 or not f.alive:
 			continue

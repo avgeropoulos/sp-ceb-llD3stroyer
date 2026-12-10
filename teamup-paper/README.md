@@ -1504,6 +1504,12 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   double meanwhile.
 * Test: `tests/rink_check.gd`.
 
+### The SEESAW TOSS at home
+
+A seesaw and a wicker basket near the house (`Seesaws.home_spot`, `main.gd` `home_seesaws`, `home_toss`): jump on
+the high end and the ball lands in the basket (`add_basket`): SWISH! pays `HOME_PAY` coins, the first `HOME_MAX`
+times a visit. It keeps clear of the other home games (`keep_off`). Test: `tests/seesawtoss_check.gd`.
+
 ### The DOMINO RUN at home
 
 A row of `HOME_N` dominoes near the house (`Dominoes.home_spot`, `main.gd` `home_dominoes`, `home_run`): walk into

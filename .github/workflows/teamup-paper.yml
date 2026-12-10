@@ -165,6 +165,8 @@ jobs:
             grep -q 'TEST PASSED' test-puckpond-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/dominorun_check.gd -- $look 2>&1 | tee test-dominorun-$look.log
             grep -q 'TEST PASSED' test-dominorun-$look.log
+            timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/seesawtoss_check.gd -- $look 2>&1 | tee test-seesawtoss-$look.log
+            grep -q 'TEST PASSED' test-seesawtoss-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/coincloud_check.gd -- $look 2>&1 | tee test-coincloud-$look.log
             grep -q 'TEST PASSED' test-coincloud-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/smooth_check.gd -- $look 2>&1 | tee test-smooth-$look.log
