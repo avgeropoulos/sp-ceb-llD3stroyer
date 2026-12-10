@@ -201,6 +201,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					dg.step(1.0 / 60)
 				check(g.coins == c0 + 7, "DING rings up 7 coins (%d)" % (g.coins - c0))
+				# WADDLES (FROSTY RINK)
+				g.cleared_w["rink"] = 1
+				check(HomePet.owned(g).slice(11) == ["waddles"], "HOCKEY KRAG brings WADDLES (%s)" % str(HomePet.owned(g)))
+				var wd := HomePet.new()
+				g.level.add_child(wd)
+				wd.setup(g, g.level, "waddles", 11)
+				check(wd.tag.text == "WADDLES", "his name is over him")
+				c0 = g.coins
+				wd.dig_t = 0.05
+				for i in 10:
+					wd.step(1.0 / 60)
+				check(g.coins == c0 + 8, "WADDLES slides you 8 coins (%d)" % (g.coins - c0))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

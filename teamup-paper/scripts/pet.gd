@@ -13,6 +13,7 @@ extends Node3D
 ##   CHUFF the engine     (STEAM KRAG, World 31)   rolls after you, puffs out 6 coins now and then
 ##   TROT the pony        (KNIGHT KRAG, World 32)  trots after you, digs up ore now and then
 ##   DING the pinball     (PINBALL KRAG, World 33) rolls after you, rings up 7 coins now and then
+##   WADDLES the penguin  (HOCKEY KRAG, World 34)  waddles after you, slides you 8 coins now and then
 ##
 ## They follow whoever you steer, sit (or hover) and look at you when you stop, and give you
 ## a heart when you come close to pet them. Each keeps its own place in the line.
@@ -29,8 +30,9 @@ const KINDS := {
 	"chuff": {"name": "CHUFF", "world": "train", "color": "ff8a6a", "fly": 0.0, "every": 60.0, "coins": 6, "found": "CHUFF puffed out 6 coins!"},
 	"trot": {"name": "TROT", "world": "knight", "color": "f0d9a8", "fly": 0.0, "every": 75.0, "ore": true, "found": "TROT dug up some ore!"},
 	"ding": {"name": "DING", "world": "pinball", "color": "dfe6f4", "fly": 0.0, "every": 60.0, "coins": 7, "found": "DING! DING rang up 7 coins!"},
+	"waddles": {"name": "WADDLES", "world": "rink", "color": "bfe6ff", "fly": 0.0, "every": 60.0, "coins": 8, "found": "WADDLES slid you 8 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -200,6 +202,26 @@ static func pinball() -> Node3D:
 	return n
 
 
+## WADDLES: a little penguin in a red hockey helmet, with a tiny stick.
+static func penguin() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.sph(0.24), Vector3(0, 0.3, 0), Color("2a3350"), Vector3(1.0, 1.25, 0.95))
+	P.part(n, P.sph(0.19), Vector3(0, 0.27, 0.1), Color("fdfdff"), Vector3(0.9, 1.25, 0.7), Vector3.ZERO, false)
+	P.part(n, P.sph(0.18), Vector3(0, 0.66, 0), Color("2a3350"))
+	P.part(n, P.sph(0.14), Vector3(0, 0.63, 0.08), Color("fdfdff"), Vector3(1.0, 0.9, 0.7), Vector3.ZERO, false)
+	P.part(n, P.cyl(0.0, 0.05, 0.12, 6), Vector3(0, 0.62, 0.22), Color("ff9f2e"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+	P.part(n, P.sph(0.19), Vector3(0, 0.72, -0.02), Color("e8413b"), Vector3(1.02, 0.7, 1.02))   # his helmet
+	P.part(n, P.box(Vector3(0.05, 0.1, 0.3)), Vector3(0, 0.84, -0.02), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)
+	for s in [-1, 1]:
+		P.part(n, P.sph(0.03), Vector3(s * 0.07, 0.66, 0.17), Color("1e2a44"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.sph(0.09), Vector3(s * 0.25, 0.34, 0), Color("2a3350"), Vector3(0.4, 1.7, 0.9), Vector3(0, 0, s * 0.35), false)
+		P.part(n, P.sph(0.08), Vector3(s * 0.1, 0.04, 0.08), Color("ff9f2e"), Vector3(1.1, 0.5, 1.6))
+	P.part(n, P.box(Vector3(0.03, 0.5, 0.03)), Vector3(0.3, 0.26, 0.1), Color("c4925a"), Vector3.ONE, Vector3(0.5, 0, 0))   # his stick
+	P.part(n, P.box(Vector3(0.14, 0.04, 0.04)), Vector3(0.24, 0.04, 0.22), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+	return n
+
+
 ## TROT: a little cream pony with a red saddle blanket and a brown mane.
 static func pony() -> Node3D:
 	var P := Toys
@@ -264,6 +286,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = pony()
 		"ding":
 			body = pinball()
+		"waddles":
+			body = penguin()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

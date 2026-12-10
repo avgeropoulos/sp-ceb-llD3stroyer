@@ -1673,6 +1673,10 @@ BIG SPOUT (`geyser_up`), BUSY GEYSERS (`geyser_rest`), SPLASH PURSE (`geyser_coi
 COWCATCHER (`train_wide`), HEAVY TRAIN (`train_dmg`), GOLDEN TICKET (`train_coins`) and TOY BOX (`toy_coins`: coins
 when a decoration at home plays). The LASSO now also works on ROBO, BUZZ, CLOCK, ROCKET, BLAZE and STEAM KRAG.
 
+## 1 more PET: WADDLES (12 in all)
+
+* **WADDLES** the penguin in a hockey helmet (beat HOCKEY KRAG) slides you 8 coins every 60 s (`HomePet.penguin()`).
+
 ## 1 more PET: DING (11 in all)
 
 * **DING** the pinball (beat PINBALL KRAG) rings up 7 coins every 60 s (`HomePet.pinball()`).
