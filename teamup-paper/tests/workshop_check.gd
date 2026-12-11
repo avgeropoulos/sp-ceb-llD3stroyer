@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 40 and Workshop.page(g) == 0, "forty pages of gear")
+				check(Workshop.pages() == 41 and Workshop.page(g) == 0, "forty-one pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 320, "320 pieces of gear")
+				check(Workshop.ITEMS.size() == 328, "328 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -230,6 +230,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 38, "then the thirty-ninth (BIG ACORN)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 39, "then the fortieth (BIG SACK)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 40, "then the forty-first (BIG HORN)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1168,6 +1170,27 @@ func _process(_dt: float) -> bool:
 				fpx_.step(1.0 / 60)
 			check(fpkx_.state == "ready", "QUICK PUFF: ready 2.4 s sooner (%s)" % fpkx_.state)
 			fpx_.queue_free()
+			g.gear = {"bighorn": 2, "brighthorn": 2, "hornpurse": 1, "quickhorn": 2, "longglitter": 2, "doublehorn": 1, "unipurse": 1, "unibank": 2}
+			check(absf(Workshop.glim_far(g) - 3.0) < 0.01 and Workshop.glim_dmg(g) == 4 and Workshop.glim_coins(g) == 1 and absf(Workshop.glim_cool(g) - 2.4) < 0.01, "the MAGIC HORN pieces: farther, harder, a purse, a quick horn")
+			check(absf(Workshop.glim_stun(g) - 2.0) < 0.01 and Workshop.glim_echo(g) == 1 and Workshop.uni_coins(g) == 2 and Workshop.uni_more(g) == 6, "... LONG GLITTER, DOUBLE HORN and the MAGIC HORN pieces")
+			var mhx_ := MagicHorns.new()
+			g.level.add_child(mhx_)
+			mhx_.setup(g, g.level)
+			var mhkx_: Dictionary = mhx_.add(keep10 + Vector3(0, 0, -40), MagicHorns.RING)
+			check(absf(mhx_.reach(mhkx_) - (MagicHorns.RING + 3.0)) < 0.01, "BIG HORN: the sparkles go 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(mhx_.shimmer(mhkx_), "shimmer")
+			var one_uni_shimmer: int = int(mhx_.reach(mhkx_) / MagicHorns.SPEED * 60) + 3
+			for i in one_uni_shimmer:
+				mhx_.step(1.0 / 60)
+			check(mhkx_.state == "ring", "DOUBLE HORN: it shimmers a second time (%s)" % mhkx_.state)
+			for i in one_uni_shimmer:
+				mhx_.step(1.0 / 60)
+			check(mhkx_.state == "cool", "... then it's done")
+			for i in int((MagicHorns.COOL - 2.4) * 60) + 4:
+				mhx_.step(1.0 / 60)
+			check(mhkx_.state == "ready", "QUICK HORN: ready 2.4 s sooner (%s)" % mhkx_.state)
+			mhx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

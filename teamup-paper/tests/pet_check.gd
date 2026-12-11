@@ -573,6 +573,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					mfn.step(1.0 / 60)
 				check(g.coins == coins41 + 25, "MUFFIN finds 25 coins (%d)" % (g.coins - coins41))
+				# STARLA (UNICORN MEADOW)
+				g.cleared_w["unicorn"] = 1
+				check(HomePet.owned(g).slice(42) == ["starla"], "UNICORN KRAG brings STARLA (%s)" % str(HomePet.owned(g)))
+				var stl := HomePet.new()
+				g.level.add_child(stl)
+				stl.setup(g, g.level, "starla", 42)
+				check(stl.tag.text == "STARLA", "its name is over it")
+				var coins42: int = g.coins
+				stl.dig_t = 0.05
+				for i in 10:
+					stl.step(1.0 / 60)
+				check(g.coins == coins42 + 25, "STARLA finds 25 coins (%d)" % (g.coins - coins42))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

@@ -668,6 +668,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "bakebank", "name": "BAKE BANK", "what": "The FLOUR PUFFER at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bighorn", "name": "BIG HORN", "what": "A MAGIC HORN's sparkles go farther", "color": "ffd23a",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "brighthorn", "name": "BRIGHT HORN", "what": "A MAGIC HORN hits bad guys harder", "color": "ff8ad8",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "hornpurse", "name": "HORN PURSE", "what": "+1 coin for every bad guy a MAGIC HORN reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickhorn", "name": "QUICK HORN", "what": "MAGIC HORNS fill up again sooner", "color": "3a6ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longglitter", "name": "LONG GLITTER", "what": "Bad guys stay glittered longer", "color": "c88aff",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublehorn", "name": "DOUBLE HORN", "what": "Every MAGIC HORN shimmers one more time by itself", "color": "5ec04a",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "unipurse", "name": "UNICORN PURSE", "what": "+2 coins every time the MAGIC HORN at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "unibank", "name": "UNICORN BANK", "what": "The MAGIC HORN at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1023,6 +1039,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG HORN / BRIGHT HORN / HORN PURSE / QUICK HORN / LONG GLITTER / DOUBLE HORN (MAGIC HORNS).
+static func glim_far(game) -> float:
+	return 1.5 * level(game, "bighorn")
+
+
+static func glim_dmg(game) -> int:
+	return 2 * level(game, "brighthorn")
+
+
+static func glim_coins(game) -> int:
+	return level(game, "hornpurse")
+
+
+static func glim_cool(game) -> float:
+	return 1.2 * level(game, "quickhorn")
+
+
+static func glim_stun(game) -> float:
+	return 1.0 * level(game, "longglitter")
+
+
+static func glim_echo(game) -> int:
+	return level(game, "doublehorn")
+
+
+## UNICORN PURSE: more coins every time the MAGIC HORN at home pays.
+static func uni_coins(game) -> int:
+	return 2 * level(game, "unipurse")
+
+
+## UNICORN BANK: how many more times the MAGIC HORN at home pays every visit.
+static func uni_more(game) -> int:
+	return 3 * level(game, "unibank")
 
 
 ## BIG SACK / STRONG PUFF / PUFF PURSE / QUICK PUFF / LONG FLOUR / DOUBLE PUFF (FLOUR PUFFERS).

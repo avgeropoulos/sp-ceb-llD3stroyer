@@ -1477,6 +1477,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 65: UNICORN MEADOW (`unicorn`) and UNICORN KRAG
+
+* A magic meadow (`unicorn`, after BAKERY) on grass with a yellow road: **MAGIC HORNS** on round cloud pads with a
+  rainbow edge (`Level._glim_spot`, `glim_spots`), **rainbow arches** you can walk under (`_rainbow_arch`), fluffy
+  **cloud puffs** (`_cloud_puff`) and gold **star posts** (`_star_post`).
+* **MAGIC HORNS** (`scripts/magichorn.gd`, class `MagicHorns`, `main.gd` `glims` / `glims_now()`): touch one (`step`,
+  within `R`): SHIMMER! The horn spins and a ring of rainbow sparkles spreads out to `RING` (`SPEED` blocks a second):
+  every bad guy it reaches takes `DMG` and is GLITTERED for `STUN` s (`stuck_t`, `glittered`: rainbow sparkles spin
+  over its head), and pays `PAY` coin. It never hurts you. Then it fills up again for `COOL` s (red light).
+* **UNICORN KRAG** (lavender shell, a golden horn and a rainbow mane) is TOO SPARKLY to hurt. His rainbow field has 4
+  magic horns (`_make_glims`, `BOSS_RING`); sparkles that reach him (`glim_hit`): SHIMMER! He's dizzy for `GLIM_STUN`
+  s, and hits count double meanwhile.
+* **The MAGIC HORN at home** (`main.gd` `home_glim`, `MagicHorns.home_spot`, `home_fun`: a magic horn by a little toy
+  unicorn): every shimmer pays `HOME_PAY` coins (MAGIC!), `HOME_MAX` times a visit. Test: `tests/magichorn_check.gd`.
+* Workshop page 41 (328 pieces): BIG HORN (`glim_far`), BRIGHT HORN (`glim_dmg`), HORN PURSE (`glim_coins`), QUICK HORN
+  (`glim_cool`), LONG GLITTER (`glim_stun`), DOUBLE HORN (`glim_echo`: shimmers once more), UNICORN PURSE
+  (`uni_coins`) and UNICORN BANK (`uni_more`).
+* Test: `tests/unicorn_check.gd`.
+
 ## World 64: BAKERY (`bakery`) and BAKER KRAG
 
 * A bakery garden (`bakery`, after TREEHOUSE FOREST) on grass with a stone path: **FLOUR PUFFERS** on round frosting
@@ -2160,6 +2179,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 unicorn meadow decorations (320 in all)
+
+ROCKING UNICORN (NEIGH! GIDDY UP, UNICORN!), RAINBOW SLIDE (WHEEE! RAINBOW RIDE!) (the two noisy ones are `HomeToys`),
+MAGIC WAND, CLOUD CUSHION, RAINBOW RUG and CRYSTAL HEART (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: STARLA (43 in all)
+
+* **STARLA** the baby unicorn (beat UNICORN KRAG) trots after you and finds 25 coins every 60 s (`HomePet.pony_pal()`).
 
 ## 6 bakery decorations (314 in all)
 

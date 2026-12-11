@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -268,6 +268,10 @@ const INFO := {
 		"sky": ["e8a0c8", "ffe0f0", "fff4e0"], "fog": "fbe8ee", "sun": "fff4e0", "ambient": "f8ece8",
 		"map": Vector3(754, 0, 104), "top": "grass_top", "side": "grass_side", "boss_hp": 310,
 		"hello": "Mmm, it smells yummy! A BAKERY garden with giant cakes, bread loaves and cookie jars! See a big sack of flour on a table? Touch it: POOF! The flour covers bad guys. BAKER KRAG is TOO CRUSTY... until the flour makes him sneeze!"},
+	"unicorn": {"name": "65-1  UNICORN MEADOW", "short": "UNICORNS", "song": "meadow", "after": "bakery",
+		"sky": ["8ab8ff", "e8d8ff", "ffe8f4"], "fog": "f0e4ff", "sun": "fff4f8", "ambient": "f0e8fc",
+		"map": Vector3(770, 0, 112), "top": "grass_top", "side": "grass_side", "boss_hp": 315,
+		"hello": "Ooh, magic! A UNICORN MEADOW with rainbow arches, fluffy clouds and star posts, and a yellow road! See a golden horn on a cloud? Touch it: SHIMMER! Rainbow sparkles spin bad guys round. UNICORN KRAG is TOO SPARKLY... until the magic gets him!"},
 }
 
 ## The home island on the sky map.

@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_glim: MagicHorns   # the MAGIC HORN at home: shimmer it for coins (magichorn.gd)
 var home_flour: FlourPuffers   # the FLOUR PUFFER at home: puff it for coins (flourpuff.gd)
 var home_nut: AcornPoppers   # the ACORN POPPER at home: pop it for coins (acornpop.gd)
 var home_jack: Jackhammers   # the JACKHAMMER at home: start it for coins (jackhammer.gd)
@@ -502,6 +503,9 @@ func _ready_level() -> void:
 		flours = FlourPuffers.new()
 		level.add_child(flours)
 		flours.setup(self, level)
+		glims = MagicHorns.new()
+		level.add_child(glims)
+		glims.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -918,6 +922,14 @@ func enter_home() -> void:
 	if fp2.size() == 1:
 		home_flour.add(fp2[0], FlourPuffers.RING)
 		keep_off.append(fp2[0])
+	home_glim = MagicHorns.new()   # the MAGIC HORN: shimmer it for coins
+	level.add_child(home_glim)
+	home_glim.setup(self, level)
+	home_glim.home_fun = true
+	var mh2: Array = MagicHorns.home_spot(level, keep_off)
+	if mh2.size() == 1:
+		home_glim.add(mh2[0], MagicHorns.RING)
+		keep_off.append(mh2[0])
 	_far_hide_home_games()
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
@@ -1432,6 +1444,8 @@ func _step_home(dt: float) -> void:
 			home_nut.step(dt)
 		if home_flour and is_instance_valid(home_flour):
 			home_flour.step(dt)
+		if home_glim and is_instance_valid(home_glim):
+			home_glim.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -2954,6 +2968,8 @@ func _step(dt: float) -> void:
 		nuts.step(dt)
 	if flours and is_instance_valid(flours):
 		flours.step(dt)
+	if glims and is_instance_valid(glims):
+		glims.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2986,7 +3002,7 @@ const HOME_GAME_FAR := 60.0
 const HOME_LABEL_FAR := 40.0
 
 func _far_hide_home_games() -> void:
-	for h in [home_flour, home_nut, home_jack, home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
+	for h in [home_glim, home_flour, home_nut, home_jack, home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
 			home_pucks, home_bumpers, home_dominoes, home_seesaws, home_bubbler]:
 		if h == null or not is_instance_valid(h):
 			continue
@@ -3005,6 +3021,17 @@ func _far_hide_home_games() -> void:
 		if nd is Label3D and (nd as Label3D).visibility_range_end == 0.0:
 			(nd as Label3D).visibility_range_end = HOME_LABEL_FAR
 			(nd as Label3D).visibility_range_end_margin = 4.0
+
+
+## MAGIC HORNS (UNICORN MEADOW, UNICORN KRAG's rainbow field): see magichorn.gd.
+var glims: MagicHorns
+
+func glims_now() -> MagicHorns:
+	if glims == null or not is_instance_valid(glims):
+		glims = MagicHorns.new()
+		level.add_child(glims)
+		glims.setup(self, level)
+	return glims
 
 
 ## FLOUR PUFFERS (BAKERY, BAKER KRAG's kitchen): see flourpuff.gd.
