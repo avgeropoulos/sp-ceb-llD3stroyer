@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 24 and Workshop.page(g) == 0, "twenty-four pages of gear")
+				check(Workshop.pages() == 25 and Workshop.page(g) == 0, "twenty-five pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 192, "192 pieces of gear")
+				check(Workshop.ITEMS.size() == 200, "200 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -198,6 +198,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 22, "then the twenty-third (BIG POP)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 23, "then the twenty-fourth (BIG SPORES)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 24, "then the twenty-fifth (BIG FROST)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -800,6 +802,27 @@ func _process(_dt: float) -> bool:
 				sx_.step(1.0 / 60)
 			check(sb_.state == "ready", "QUICK SPORES: ready 2.4 s sooner (%s)" % sb_.state)
 			sx_.queue_free()
+			g.gear = {"bigfrost": 2, "hardfrost": 2, "frostpurse": 1, "quickfrost": 2, "longchill": 2, "doublefrost": 1, "cartpurse": 1, "cartbank": 2}
+			check(absf(Workshop.cone_far(g) - 3.0) < 0.01 and Workshop.cone_dmg(g) == 4 and Workshop.cone_coins(g) == 1 and absf(Workshop.cone_cool(g) - 2.4) < 0.01, "the FROST CONE pieces: farther, harder, a purse, quick frost")
+			check(absf(Workshop.cone_stun(g) - 2.0) < 0.01 and Workshop.cone_echo(g) == 1 and Workshop.cart_coins(g) == 2 and Workshop.cart_more(g) == 6, "... LONG CHILL, DOUBLE BLAST and the SUNDAE STAND pieces")
+			var fx_ := FrostCones.new()
+			g.level.add_child(fx_)
+			fx_.setup(g, g.level)
+			var fb_: Dictionary = fx_.add(keep10 + Vector3(0, 0, -40), FrostCones.RING)
+			check(absf(fx_.reach(fb_) - (FrostCones.RING + 3.0)) < 0.01, "BIG FROST: the frost goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(fx_.blast(fb_), "blast")
+			var one_blast: int = int(fx_.reach(fb_) / FrostCones.SPEED * 60) + 3
+			for i in one_blast:
+				fx_.step(1.0 / 60)
+			check(fb_.state == "ring", "DOUBLE BLAST: it blasts a second time (%s)" % fb_.state)
+			for i in one_blast:
+				fx_.step(1.0 / 60)
+			check(fb_.state == "cool", "... then it's done")
+			for i in int((FrostCones.COOL - 2.4) * 60) + 4:
+				fx_.step(1.0 / 60)
+			check(fb_.state == "ready", "QUICK FROST: ready 2.4 s sooner (%s)" % fb_.state)
+			fx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

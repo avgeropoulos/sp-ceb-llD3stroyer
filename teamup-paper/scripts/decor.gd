@@ -258,6 +258,13 @@ const ITEMS := [
 	{"id": "tree_stump", "name": "TREE STUMP", "coins": 12, "h": 0.8},
 	{"id": "snail_statue", "name": "SNAIL STATUE", "coins": 18, "paint": true, "h": 0.9},
 	{"id": "toadstool_seats", "name": "TOADSTOOL SEATS", "coins": 20, "paint": true, "h": 0.7},
+	# ice cream island things
+	{"id": "ice_cream_truck", "name": "ICE CREAM TRUCK", "coins": 30, "paint": true, "h": 1.7},
+	{"id": "milkshake", "name": "GIANT MILKSHAKE", "coins": 20, "paint": true, "h": 1.6},
+	{"id": "giant_popsicle", "name": "GIANT POPSICLE", "coins": 16, "paint": true, "h": 1.6},
+	{"id": "sprinkle_donut", "name": "SPRINKLE DONUT", "coins": 18, "paint": true, "h": 0.5},
+	{"id": "cone_lamp", "name": "CONE LAMP", "coins": 18, "h": 1.5},
+	{"id": "scoop_chair", "name": "SCOOP CHAIR", "coins": 22, "paint": true, "h": 0.9},
 ]
 
 
@@ -2188,6 +2195,54 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
+		"ice_cream_truck":   # a little ice cream truck with a giant cone on the roof
+			paint(r, Toys.box(Vector3(1.5, 0.8, 0.8)), Vector3(0, 0.6, 0), Color("fdfdf4"))
+			P.call(r, Toys.box(Vector3(1.52, 0.12, 0.82)), Vector3(0, 0.3, 0), Color("ff9fc0"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.5, 0.55, 0.78)), Vector3(0.95, 0.48, 0), Color("ff9fc0"))
+			P.call(r, Toys.box(Vector3(0.04, 0.3, 0.6)), Vector3(1.2, 0.62, 0), Color("a8e8ff"), Vector3.ONE, Vector3.ZERO, false, 0.3)
+			P.call(r, Toys.box(Vector3(0.7, 0.36, 0.04)), Vector3(-0.15, 0.68, 0.41), Color("5ab8ff"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-0.5, 0.85]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.17, 0.17, 0.1, 12), Vector3(sx, 0.17, sz * 0.4), Color("3a3f4f"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.cyl(0.2, 0.04, 0.45, 12), Vector3(-0.2, 1.22, 0), Color("d89a50"), Vector3.ONE, Vector3(PI, 0, 0))
+			P.call(r, Toys.sph(0.24), Vector3(-0.2, 1.5, 0), Color("ff9fc0"))
+			P.call(r, Toys.sph(0.07), Vector3(-0.2, 1.74, 0), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+		"milkshake":   # a giant pink milkshake in a tall glass with cream, a cherry and a straw
+			P.call(r, Toys.cyl(0.38, 0.28, 1.0, 16), Vector3(0, 0.5, 0), Color("ff9fc0"))
+			P.call(r, Toys.cyl(0.4, 0.4, 0.05, 16), Vector3(0, 0.98, 0), Color("dff4ff"), Vector3.ONE, Vector3.ZERO, false, 0.2)
+			for k in 3:
+				P.call(r, Toys.sph(0.3 - k * 0.07), Vector3(0, 1.1 + k * 0.14, 0), Color("fdfdf4"), Vector3(1, 0.7, 1))
+			P.call(r, Toys.sph(0.08), Vector3(0, 1.48, 0), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.035, 0.035, 0.8, 8), Vector3(0.14, 1.3, 0.05), Color("5ab8ff"), Vector3.ONE, Vector3(0, 0, -0.3), false)
+		"giant_popsicle":   # a giant two-colour popsicle on its stick, stuck in a stand
+			P.call(r, Toys.cyl(0.3, 0.34, 0.12, 12), Vector3(0, 0.06, 0), Color("a8e8ff"))
+			P.call(r, Toys.box(Vector3(0.14, 0.5, 0.06)), Vector3(0, 0.35, 0), Color("e8c890"))
+			paint(r, Toys.box(Vector3(0.5, 0.45, 0.22)), Vector3(0, 0.82, 0), Color("ff8a2a"))
+			paint(r, Toys.box(Vector3(0.5, 0.45, 0.22)), Vector3(0, 1.27, 0), Color("ff5aa8"))
+			P.call(r, Toys.sph(0.25), Vector3(0, 1.48, 0), Color("ff5aa8"), Vector3(1, 0.3, 0.44))
+			P.call(r, Toys.box(Vector3(0.06, 0.3, 0.01)), Vector3(-0.15, 1.1, 0.115), Color("ffffff"), Vector3.ONE, Vector3.ZERO, false, 0.6)
+		"sprinkle_donut":   # a big pink donut with sprinkles, flat on the floor
+			paint(r, Toys.cyl(0.6, 0.6, 0.3, 20), Vector3(0, 0.15, 0), Color("d89a50"))
+			P.call(r, Toys.cyl(0.58, 0.58, 0.08, 20), Vector3(0, 0.31, 0), Color("ff9fc0"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.2, 0.2, 0.34, 14), Vector3(0, 0.18, 0), Color("6a4a30"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 14:
+				var a := k * 2.4
+				var rr := 0.3 + 0.18 * float(k % 3) / 2.0
+				P.call(r, Toys.box(Vector3(0.09, 0.025, 0.025)), Vector3(cos(a) * rr, 0.36, sin(a) * rr), Color(["5ab8ff", "ffd23a", "5ef08a", "fdfdf4"][k % 4]), Vector3.ONE, Vector3(0, a, 0), false)
+		"cone_lamp":   # an ice cream cone lamp: the scoop glows
+			P.call(r, Toys.cyl(0.22, 0.26, 0.08, 12), Vector3(0, 0.04, 0), Color("a86a30"))
+			P.call(r, Toys.cyl(0.26, 0.05, 0.9, 12), Vector3(0, 0.55, 0), Color("d89a50"))
+			for k in 3:
+				P.call(r, Toys.cyl(0.11 + k * 0.06, 0.11 + k * 0.06, 0.04, 12), Vector3(0, 0.35 + k * 0.25, 0), Color("a86a30"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.3), Vector3(0, 1.12, 0), Color("bfe8ff"), Vector3.ONE, Vector3.ZERO, true, 0.8)
+			P.call(r, Toys.sph(0.07), Vector3(0, 1.43, 0), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false, 0.4)
+		"scoop_chair":   # a squishy chair shaped like a big scoop of ice cream in a bowl
+			P.call(r, Toys.cyl(0.45, 0.3, 0.3, 16), Vector3(0, 0.15, 0), Color("d89a50"))
+			paint(r, Toys.sph(0.55), Vector3(0, 0.45, 0), Color("bfe8ff"), Vector3(1, 0.6, 1))
+			paint(r, Toys.sph(0.4), Vector3(0, 0.62, -0.3), Color("bfe8ff"), Vector3(1.2, 0.9, 0.6))
+			for k in 6:
+				var a := k * 1.1
+				P.call(r, Toys.box(Vector3(0.08, 0.02, 0.02)), Vector3(cos(a) * 0.25, 0.75, sin(a) * 0.2), Color(["ff5aa8", "ffd23a", "5ef08a"][k % 3]), Vector3.ONE, Vector3(0, a, 0), false)
 		"mushroom_house":   # a fairy house: a fat mushroom stalk with a door and windows, and a big spotted cap
 			P.call(r, Toys.cyl(0.42, 0.5, 1.0, 16), Vector3(0, 0.5, 0), Color("fdf4e0"))
 			P.call(r, Toys.box(Vector3(0.3, 0.5, 0.06)), Vector3(0, 0.27, 0.46), Color("8a5a35"), Vector3.ONE, Vector3.ZERO, false)

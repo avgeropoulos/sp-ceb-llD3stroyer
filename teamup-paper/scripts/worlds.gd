@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -204,6 +204,10 @@ const INFO := {
 		"sky": ["4a7a5a", "8cc09c", "e0f4d0"], "fog": "c8e8c0", "sun": "fff4c8", "ambient": "e8f8e0",
 		"map": Vector3(498, 0, 104), "top": "grass_top", "side": "grass_side", "boss_hp": 230,
 		"hello": "A deep green forest full of giant mushrooms! See a SHRINK SHROOM? Squish it: PFFF! Its spores make bad guys TINY. SHROOM KRAG is TOO BIG... until the spores get him!"},
+	"icecream": {"name": "49-1  ICE CREAM ISLAND", "short": "ICE CREAM ISLAND", "song": "desert", "after": "shroom",
+		"sky": ["5ac8ff", "a8e8ff", "fff4f8"], "fog": "d8f0ff", "sun": "fffce8", "ambient": "fff8f0",
+		"map": Vector3(514, 0, 112), "top": "sand", "side": "sandstone", "boss_hp": 235,
+		"hello": "A sunny island full of giant ice creams! See a FROST CONE? Touch it: BRRR! Its frost freezes bad guys in blocks of ice. SCOOP KRAG is TOO STICKY... until the frost gets him!"},
 }
 
 ## The home island on the sky map.

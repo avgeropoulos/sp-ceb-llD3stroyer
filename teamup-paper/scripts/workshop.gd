@@ -412,6 +412,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "patchbank", "name": "PATCH BANK", "what": "The SHROOM PATCH at home pays 3 more times every visit", "color": "fdf4e0",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigfrost", "name": "BIG FROST", "what": "A FROST CONE's frost goes farther", "color": "a8e8ff",
+		"levels": [{"gold": 10, "sapphire": 3}, {"gold": 14, "sapphire": 6, "diamond": 4}]},
+	{"id": "hardfrost", "name": "HARD FROST", "what": "A FROST CONE's frost hits bad guys harder", "color": "5ab8ff",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "frostpurse", "name": "FROST PURSE", "what": "+1 coin for every bad guy a FROST CONE's frost reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "sapphire": 3}, {"gold": 12, "sapphire": 6, "emerald": 5}]},
+	{"id": "quickfrost", "name": "QUICK FROST", "what": "FROST CONES fill up again sooner", "color": "9cff9a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longchill", "name": "LONG CHILL", "what": "Bad guys stay frozen longer", "color": "dff4ff",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublefrost", "name": "DOUBLE BLAST", "what": "Every FROST CONE blasts one more time by itself", "color": "5ef08a",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "cartpurse", "name": "CART PURSE", "what": "+2 coins every time the SUNDAE STAND at home pays", "color": "ff9fc0",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "cartbank", "name": "CART BANK", "what": "The SUNDAE STAND at home pays 3 more times every visit", "color": "fdfdf4",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -767,6 +783,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG FROST / HARD FROST / FROST PURSE / QUICK FROST / LONG CHILL / DOUBLE BLAST (FROST CONES).
+static func cone_far(game) -> float:
+	return 1.5 * level(game, "bigfrost")
+
+
+static func cone_dmg(game) -> int:
+	return 2 * level(game, "hardfrost")
+
+
+static func cone_coins(game) -> int:
+	return level(game, "frostpurse")
+
+
+static func cone_cool(game) -> float:
+	return 1.2 * level(game, "quickfrost")
+
+
+static func cone_stun(game) -> float:
+	return 1.0 * level(game, "longchill")
+
+
+static func cone_echo(game) -> int:
+	return level(game, "doublefrost")
+
+
+## CART PURSE: more coins every time the SUNDAE STAND at home pays.
+static func cart_coins(game) -> int:
+	return 2 * level(game, "cartpurse")
+
+
+## CART BANK: how many more times the SUNDAE STAND at home pays every visit.
+static func cart_more(game) -> int:
+	return 3 * level(game, "cartbank")
 
 
 ## BIG SPORES / HARD SPORES / SPORE PURSE / QUICK SPORES / LONG SHRINK / DOUBLE PUFF (SHRINK SHROOMS).

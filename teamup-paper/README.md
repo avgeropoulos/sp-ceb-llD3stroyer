@@ -1477,6 +1477,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 49: ICE CREAM ISLAND (`icecream`) and SCOOP KRAG
+
+* A sunny sandy island (`icecream`, after MUSHROOM FOREST) with a white path: **FROST CONES** on round icy pads
+  (`Level._cone_spot`, `cone_spots`), giant **ice cream cones** (`_cone_tower`), giant **popsicles** (`_popsicle`)
+  and **sundae cups** (`_sundae`).
+* **FROST CONES** (`scripts/frostcone.gd`, class `FrostCones`, `main.gd` `cones` / `cones_now()`): touch one
+  (`step`, within `R`): BRRR! Its scoops wobble and a ring of frost spreads out to `RING` (`SPEED` blocks a second):
+  every bad guy it reaches takes `DMG`, is FROZEN in a block of ice for `STUN` s (`stuck_t`, `chillers`), then thaws,
+  and pays `PAY` coin. It never hurts you. Then it fills up again for `COOL` s (red light).
+* **SCOOP KRAG** (a pink shell and a scoop of ice cream with hot fudge on his head) is TOO STICKY to hurt. His
+  ice cream parlour has 4 cones (`_make_cones`, `BOSS_RING`); frost that reaches him (`cone_hit`): BRRR! He's dizzy
+  for `CHILL_STUN` s, and hits count double meanwhile.
+* **The SUNDAE STAND at home** (`main.gd` `home_cone`, `FrostCones.home_spot`, `home_fun`: a frost cone by a striped
+  ice cream cart): every blast pays `HOME_PAY` coins, `HOME_MAX` times a visit. Test: `tests/sundae_check.gd`.
+* Workshop page 25 (200 pieces): BIG FROST (`cone_far`), HARD FROST (`cone_dmg`), FROST PURSE (`cone_coins`),
+  QUICK FROST (`cone_cool`), LONG CHILL (`cone_stun`), DOUBLE BLAST (`cone_echo`: blasts once more), CART PURSE
+  (`cart_coins`) and CART BANK (`cart_more`).
+* Test: `tests/icecream_check.gd`.
+
 ## World 48: MUSHROOM FOREST (`shroom`) and SHROOM KRAG
 
 * A mossy forest floor (`shroom`, after PARTY TOWN) with a plank path: **SHRINK SHROOMS** on round mossy pads
@@ -1850,6 +1869,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 ice cream island decorations (224 in all)
+
+ICE CREAM TRUCK (DING DING! ICE CREAM!), GIANT MILKSHAKE (SLUUURP!) (the two noisy ones are `HomeToys`), GIANT
+POPSICLE, SPRINKLE DONUT, CONE LAMP and SCOOP CHAIR (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: SUNDAE (27 in all)
+
+* **SUNDAE** the little seal (beat SCOOP KRAG) finds 17 coins every 60 s (`HomePet.baby_seal()`).
 
 ## 6 mushroom forest decorations (218 in all)
 

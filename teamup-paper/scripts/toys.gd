@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"scoopkrag": {"skin": "c88a50", "shell": "ff9fc0", "hair": "none", "hc": "", "size": 1.6, "extra": ["scoophat", "spikes", "brows", "cuffs"]},
 	"shroomkrag": {"skin": "9acd5a", "shell": "e8413b", "hair": "none", "hc": "", "size": 1.6, "extra": ["mushcap", "spikes", "brows", "cuffs"]},
 	"partykrag": {"skin": "ff9a3a", "shell": "ff5aa8", "hair": "none", "hc": "", "size": 1.5, "extra": ["partyhat", "spikes", "brows", "cuffs"]},
 	"pajamakrag": {"skin": "6ab04a", "shell": "4a5ac8", "hair": "none", "hc": "", "size": 1.5, "extra": ["nightcap", "spikes", "brows", "cuffs"]},
@@ -1926,6 +1927,13 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "scoophat" in L.extra:   # SCOOP KRAG: a big scoop of ice cream on his head, with fudge and a cherry
+		part(head, sph(0.42), Vector3(0, 0.5, -0.04), Color("fff0e0"), Vector3(1, 0.75, 1))
+		for k in 5:
+			var a := k * TAU / 5.0
+			part(head, sph(0.1), Vector3(cos(a) * 0.36, 0.38, sin(a) * 0.36 - 0.04), Color("6a3a1a"), Vector3(1, 1.4, 1), Vector3.ZERO, false)
+		part(head, sph(0.32), Vector3(0, 0.66, -0.04), Color("6a3a1a"), Vector3(1, 0.4, 1), Vector3.ZERO, false)
+		part(head, sph(0.1), Vector3(0, 0.84, -0.04), Color("e8413b"))
 	if "mushcap" in L.extra:   # SHROOM KRAG: a big red mushroom cap with white spots for a hat
 		part(head, sph(0.5), Vector3(0, 0.52, -0.04), Color("e8413b"), Vector3(1, 0.5, 1))
 		for k in 5:

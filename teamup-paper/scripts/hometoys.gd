@@ -55,6 +55,8 @@ const TOYS := {
 	"teddy_bear": {"say": "BIG HUG!", "color": "b07a4a", "sfx": "item"},
 	"birthday_cake": {"say": "HAPPY BIRTHDAY!", "color": "ff9fc0", "sfx": "coin"},
 	"mushroom_house": {"say": "TINY FAIRIES SAY HI!", "color": "e8413b", "sfx": "item"},
+	"ice_cream_truck": {"say": "DING DING! ICE CREAM!", "color": "ff9fc0", "sfx": "coin"},
+	"milkshake": {"say": "SLUUURP!", "color": "ff9fc0", "sfx": "jump2"},
 	"garden_gnome": {"say": "HELLO THERE!", "color": "3a7ad0", "sfx": "jump2"},
 	"pinata": {"say": "WHACK! CANDY!", "color": "ff5aa8", "sfx": "stomp"},
 	"toy_sheep": {"say": "BAAAA!", "color": "fdfdf4", "sfx": "jump"},
