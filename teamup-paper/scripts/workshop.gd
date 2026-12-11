@@ -476,6 +476,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "ovenbank", "name": "OVEN BANK", "what": "The PIZZA OVEN at home pays 3 more times every visit", "color": "fdfdf4",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigwrap", "name": "BIG WRAP", "what": "A MUMMY JAR's ring goes farther", "color": "fdf4e0",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "tightwrap", "name": "TIGHT WRAP", "what": "A MUMMY JAR hits bad guys harder", "color": "e8c890",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "wrappurse", "name": "WRAP PURSE", "what": "+1 coin for every bad guy a MUMMY JAR reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickwrap", "name": "QUICK WRAP", "what": "MUMMY JARS fill up again sooner", "color": "3a6ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longwrap", "name": "LONG WRAP", "what": "Bad guys stay wrapped up longer", "color": "fdf4e0",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublewrap", "name": "DOUBLE WRAP", "what": "Every MUMMY JAR wraps one more time by itself", "color": "5ef08a",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "jarpurse", "name": "JAR PURSE", "what": "+2 coins every time the MUMMY JAR at home pays", "color": "ffd23a",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "jarbank", "name": "JAR BANK", "what": "The MUMMY JAR at home pays 3 more times every visit", "color": "e8c890",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -831,6 +847,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG WRAP / TIGHT WRAP / WRAP PURSE / QUICK WRAP / LONG WRAP / DOUBLE WRAP (MUMMY JARS).
+static func jar_far(game) -> float:
+	return 1.5 * level(game, "bigwrap")
+
+
+static func jar_dmg(game) -> int:
+	return 2 * level(game, "tightwrap")
+
+
+static func jar_coins(game) -> int:
+	return level(game, "wrappurse")
+
+
+static func jar_cool(game) -> float:
+	return 1.2 * level(game, "quickwrap")
+
+
+static func jar_stun(game) -> float:
+	return 1.0 * level(game, "longwrap")
+
+
+static func jar_echo(game) -> int:
+	return level(game, "doublewrap")
+
+
+## JAR PURSE: more coins every time the MUMMY JAR at home pays.
+static func mummy_coins(game) -> int:
+	return 2 * level(game, "jarpurse")
+
+
+## JAR BANK: how many more times the MUMMY JAR at home pays every visit.
+static func mummy_more(game) -> int:
+	return 3 * level(game, "jarbank")
 
 
 ## BIG BAKE / HOT OVEN / PIZZA PURSE / QUICK BAKE / LONG SQUASH / DOUBLE BAKE (PIZZA OVENS).

@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 28 and Workshop.page(g) == 0, "twenty-eight pages of gear")
+				check(Workshop.pages() == 29 and Workshop.page(g) == 0, "twenty-nine pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 224, "224 pieces of gear")
+				check(Workshop.ITEMS.size() == 232, "232 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -206,6 +206,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 26, "then the twenty-seventh (BIG BEAM)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 27, "then the twenty-eighth (BIG BAKE)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 28, "then the twenty-ninth (BIG WRAP)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -892,6 +894,27 @@ func _process(_dt: float) -> bool:
 				zx_.step(1.0 / 60)
 			check(zb_.state == "ready", "QUICK BAKE: ready 2.4 s sooner (%s)" % zb_.state)
 			zx_.queue_free()
+			g.gear = {"bigwrap": 2, "tightwrap": 2, "wrappurse": 1, "quickwrap": 2, "longwrap": 2, "doublewrap": 1, "jarpurse": 1, "jarbank": 2}
+			check(absf(Workshop.jar_far(g) - 3.0) < 0.01 and Workshop.jar_dmg(g) == 4 and Workshop.jar_coins(g) == 1 and absf(Workshop.jar_cool(g) - 2.4) < 0.01, "the MUMMY JAR pieces: farther, harder, a purse, a quick wrap")
+			check(absf(Workshop.jar_stun(g) - 2.0) < 0.01 and Workshop.jar_echo(g) == 1 and Workshop.mummy_coins(g) == 2 and Workshop.mummy_more(g) == 6, "... LONG WRAP, DOUBLE WRAP and the MUMMY JAR pieces")
+			var mx_ := MummyJars.new()
+			g.level.add_child(mx_)
+			mx_.setup(g, g.level)
+			var mb_: Dictionary = mx_.add(keep10 + Vector3(0, 0, -40), MummyJars.RING)
+			check(absf(mx_.reach(mb_) - (MummyJars.RING + 3.0)) < 0.01, "BIG WRAP: the ring goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(mx_.open_jar(mb_), "wrap")
+			var one_wrap: int = int(mx_.reach(mb_) / MummyJars.SPEED * 60) + 3
+			for i in one_wrap:
+				mx_.step(1.0 / 60)
+			check(mb_.state == "ring", "DOUBLE WRAP: it wraps a second time (%s)" % mb_.state)
+			for i in one_wrap:
+				mx_.step(1.0 / 60)
+			check(mb_.state == "cool", "... then it's done")
+			for i in int((MummyJars.COOL - 2.4) * 60) + 4:
+				mx_.step(1.0 / 60)
+			check(mb_.state == "ready", "QUICK WRAP: ready 2.4 s sooner (%s)" % mb_.state)
+			mx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

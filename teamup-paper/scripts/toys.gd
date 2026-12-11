@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"pharaohkrag": {"skin": "6abf4b", "shell": "3a6ae8", "hair": "none", "hc": "", "size": 1.6, "extra": ["pharaohhat", "spikes", "brows", "cuffs"]},
 	"pizzakrag": {"skin": "6abf4b", "shell": "e8413b", "hair": "none", "hc": "", "size": 1.6, "extra": ["pizzahat", "spikes", "brows", "cuffs"]},
 	"zorpkrag": {"skin": "8aff8a", "shell": "b48cff", "hair": "none", "hc": "", "size": 1.6, "extra": ["zorpears", "spikes", "brows", "cuffs"]},
 	"paintkrag": {"skin": "ffb070", "shell": "5ab8ff", "hair": "none", "hc": "", "size": 1.6, "extra": ["beret", "spikes", "brows", "cuffs"]},
@@ -1930,6 +1931,13 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "pharaohhat" in L.extra:   # PHARAOH KRAG: a striped gold and blue pharaoh's headdress
+		part(head, sph(0.42), Vector3(0, 0.36, -0.06), Color("ffd23a"), Vector3(1.05, 0.7, 1.0))
+		for sx in [-1.0, 1.0]:
+			part(head, box(Vector3(0.16, 0.5, 0.22)), Vector3(sx * 0.38, 0.0, 0.02), Color("ffd23a"))
+			for k in 3:
+				part(head, box(Vector3(0.17, 0.05, 0.23)), Vector3(sx * 0.38, 0.17 - k * 0.15, 0.02), Color("3a6ae8"), Vector3.ONE, Vector3.ZERO, false)
+		part(head, sph(0.07), Vector3(0, 0.6, 0.3), Color("3a6ae8"), Vector3.ONE, Vector3.ZERO, false)
 	if "pizzahat" in L.extra:   # PIZZA KRAG: a tall puffy white chef's hat
 		part(head, cyl(0.24, 0.24, 0.3, 14), Vector3(0, 0.58, -0.04), Color("fdfdf4"))
 		part(head, sph(0.3), Vector3(0, 0.82, -0.04), Color("fdfdf4"), Vector3(1.1, 0.75, 1.1))

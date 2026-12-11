@@ -1477,6 +1477,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 53: PYRAMID SANDS (`pyramid`) and PHARAOH KRAG
+
+* A hot sandy desert (`pyramid`, after PIZZA PLAZA) with a yellow path: **MUMMY JARS** on round gold and sandstone
+  pads (`Level._jar_spot`, `jar_spots`), little stepped **pyramids** you can climb (`_pyramid`), gold-tipped
+  **obelisks** (`_obelisk`) and low **picture walls** (`_glyph_wall`).
+* **MUMMY JARS** (`scripts/mummyjar.gd`, class `MummyJars`, `main.gd` `jars` / `jars_now()`): touch one (`step`, within
+  `R`): WHOOSH! The cat's head lid pops up and a ring of bandages spreads out to `RING` (`SPEED` blocks a second):
+  every bad guy it reaches takes `DMG` and is WRAPPED UP like a mummy for `STUN` s (`stuck_t`, `wrapped`: white
+  bandages sized to it), and pays `PAY` coin. It never hurts you. Then it fills up again for `COOL` s (red light).
+* **PHARAOH KRAG** (a blue shell and a striped gold and blue headdress) is TOO ROYAL to hurt. His tomb has 4 jars
+  (`_make_jars`, `BOSS_RING`); a ring that reaches him (`jar_hit`): WHOOSH! He spins round all wrapped up for
+  `WRAP_STUN` s, and hits count double meanwhile.
+* **The MUMMY JAR at home** (`main.gd` `home_jar`, `MummyJars.home_spot`, `home_fun`: a jar by a little gold pyramid):
+  every ring pays `HOME_PAY` coins (TREASURE!), `HOME_MAX` times a visit. Test: `tests/mummyjar_check.gd`.
+* Workshop page 29 (232 pieces): BIG WRAP (`jar_far`), TIGHT WRAP (`jar_dmg`), WRAP PURSE (`jar_coins`), QUICK WRAP
+  (`jar_cool`), LONG WRAP (`jar_stun`), DOUBLE WRAP (`jar_echo`: wraps once more), JAR PURSE (`mummy_coins`) and
+  JAR BANK (`mummy_more`).
+* Test: `tests/pyramid_check.gd`.
+
 ## World 52: PIZZA PLAZA (`pizza`) and PIZZA KRAG
 
 * A sunny pizza town (`pizza`, after ALIEN PLANET) with a red path: **PIZZA OVENS** on round red and white tiled

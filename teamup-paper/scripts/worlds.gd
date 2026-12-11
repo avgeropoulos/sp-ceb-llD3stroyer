@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -220,6 +220,10 @@ const INFO := {
 		"sky": ["4aa8ff", "9fd8ff", "fff0d0"], "fog": "ffe8c8", "sun": "fff4d0", "ambient": "fff0e0",
 		"map": Vector3(562, 0, 104), "top": "grass_top", "side": "dirt", "boss_hp": 250,
 		"hello": "A sunny pizza town with giant pizza slices, cheese and tomatoes everywhere! See a little brick oven? Touch it: DING! A giant pizza lands SPLAT on the bad guys. PIZZA KRAG is TOO CHEESY... until a pizza lands on him!"},
+	"pyramid": {"name": "53-1  PYRAMID SANDS", "short": "PYRAMID SANDS", "song": "desert", "after": "pizza",
+		"sky": ["ff9a3a", "ffd080", "fff0c8"], "fog": "ffe0b0", "sun": "fff0c0", "ambient": "fff0d8",
+		"map": Vector3(578, 0, 112), "top": "sand", "side": "sandstone", "boss_hp": 255,
+		"hello": "Hot sand, old pyramids and tall gold obelisks! See a big old jar with a cat's head lid? Touch it: WHOOSH! Its bandages wrap bad guys up like mummies. PHARAOH KRAG is TOO ROYAL... until the bandages get him!"},
 }
 
 ## The home island on the sky map.
