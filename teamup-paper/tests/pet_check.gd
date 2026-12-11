@@ -741,6 +741,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					flb.step(1.0 / 60)
 				check(g.coins == coins55 + 34, "FLUTTERBY finds 34 coins (%d)" % (g.coins - coins55))
+				# GLIMMER (NIGHT FOREST)
+				g.cleared_w["nightforest"] = 1
+				check(HomePet.owned(g).slice(56) == ["glimmer"], "OWL KRAG brings GLIMMER (%s)" % str(HomePet.owned(g)))
+				var glm := HomePet.new()
+				g.level.add_child(glm)
+				glm.setup(g, g.level, "glimmer", 56)
+				check(glm.tag.text == "GLIMMER", "its name is over it")
+				var coins56: int = g.coins
+				glm.dig_t = 0.05
+				for i in 10:
+					glm.step(1.0 / 60)
+				check(g.coins == coins56 + 35, "GLIMMER finds 35 coins (%d)" % (g.coins - coins56))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

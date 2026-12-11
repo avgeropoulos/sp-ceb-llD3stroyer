@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"owlkrag": {"skin": "6ab04a", "shell": "3a4a8a", "hair": "none", "hc": "", "size": 1.6, "extra": ["owlhood", "spikes", "brows", "cuffs"]},
 	"rainbowkrag": {"skin": "6ab04a", "shell": "c88aff", "hair": "none", "hc": "", "size": 1.6, "extra": ["beaniecap", "spikes", "brows", "cuffs"]},
 	"chocokrag": {"skin": "6ab04a", "shell": "8a5a3a", "hair": "none", "hc": "", "size": 1.6, "extra": ["chocohat", "spikes", "brows", "cuffs"]},
 	"pixelkrag": {"skin": "6ab04a", "shell": "e8413b", "hair": "none", "hc": "", "size": 1.6, "extra": ["gamerheadset", "spikes", "brows", "cuffs"]},
@@ -1956,6 +1957,13 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "owlhood" in L.extra:   # OWL KRAG: a feathery brown owl hood with pointy ear tufts and big yellow owl eyes
+		part(head, sph(0.56), Vector3(0, 0.25, -0.05), Color("8a5a3a"), Vector3(1, 0.8, 1))
+		for sx in [-1.0, 1.0]:
+			part(head, cyl(0.0, 0.14, 0.3, 4), Vector3(sx * 0.32, 0.72, 0.0), Color("6a4a2a"), Vector3.ONE, Vector3(0, 0, sx * -0.35))
+			part(head, cyl(0.15, 0.15, 0.04, 16), Vector3(sx * 0.2, 0.5, 0.42), Color("ffd23a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			part(head, cyl(0.07, 0.07, 0.05, 12), Vector3(sx * 0.2, 0.5, 0.43), Color("23233a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		part(head, cyl(0.0, 0.07, 0.14, 4), Vector3(0, 0.38, 0.5), Color("ff9a2e"), Vector3.ONE, Vector3(PI / 2 + 0.4, 0, 0))
 	if "beaniecap" in L.extra:   # RAINBOW KRAG: a rainbow striped propeller cap
 		var bands := ["e8413b", "ffd23a", "5ec04a", "3a8ae8"]
 		for k in 4:

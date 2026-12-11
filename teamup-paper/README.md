@@ -1479,6 +1479,26 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 79: NIGHT FOREST (`nightforest`) and OWL KRAG
+
+* A night forest (`nightforest`, after RAINBOW HILLS) on a dark forest floor with a plank path and stardust in
+  the air: **FIREFLY JARS** on round blue pads with a black edge and little glowing lanterns (`Level._ffly_spot`,
+  `ffly_spots`), **glow mushrooms** (`_glow_shroom`), **owl stumps** (`_owl_stump`) and **moon stones** with a
+  lantern on top (`_moon_stone`).
+* **FIREFLY JARS** (`scripts/fireflyjar.gd`, class `FireflyJars`, `main.gd` `fflies` / `fflies_now()`): touch one
+  (`step`, within `R`): GLOW! The fireflies swirl up and a wave of firefly light spreads out to `RING` (`SPEED` blocks
+  a second): every bad guy it reaches takes `DMG` and gets SNOOZED for `STUN` s (`stuck_t`, `snoozed`: little glowing
+  fireflies round its head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s (red
+  light).
+* **OWL KRAG** (dark blue shell, a feathery owl hood with ear tufts and big yellow owl eyes) is TOO SHADOWY to hurt.
+  His night forest has 4 firefly jars (`_make_fflies`, `BOSS_RING`); a flicker that reaches him (`ffly_hit`): GLOW!
+  He's all lit up and sleepy for `FFLY_STUN` s, and hits count double meanwhile.
+* **The FIREFLY JAR at home** (`main.gd` `home_ffly`, `FireflyJars.home_spot`, `home_fun`: a firefly jar with a little
+  owl and a moon lamp): every flicker pays `HOME_PAY` coins (NIGHT NIGHT!), `HOME_MAX` times a visit. Test:
+  `tests/fireflyjar_check.gd`.
+* Workshop page 55 (440 pieces): BIG JAR (`ffly_far`), STRONG JAR (`ffly_dmg`), FIREFLY PURSE (`ffly_coins`), QUICK JAR (`ffly_cool`), LONG SNOOZE (`ffly_stun`), DOUBLE GLOW (`ffly_echo`), DUSK PURSE (`dusk_coins`), DUSK BANK (`dusk_more`).
+* Test: `tests/nightforest_check.gd`.
+
 ## World 78: RAINBOW HILLS (`rainbowhills`) and RAINBOW KRAG
 
 * Rainbow hills (`rainbowhills`, after CHOCOLATE FACTORY) on green grass with a white path and sparkles in the
@@ -2442,6 +2462,17 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 night forest decorations (404 in all)
+
+STAR PROJECTOR (TWINKLE TWINKLE, LITTLE STAR!), HOOT OWL (HOO HOO! NIGHT NIGHT!) (the two noisy ones are
+`HomeToys`), FIREFLY LANTERN, MUSHROOM STOOL, BAT HOUSE and MOON RUG (`Decor.ITEMS`, models at the end of
+`scripts/decor.gd`).
+
+## 1 more PET: GLIMMER (57 in all)
+
+* **GLIMMER** the firefly (beat OWL KRAG) buzzes after you with a glowing tail and finds 35 coins every 60 s
+  (`HomePet.firefly_bug()`).
 
 ## 6 rainbow hills decorations (398 in all)
 

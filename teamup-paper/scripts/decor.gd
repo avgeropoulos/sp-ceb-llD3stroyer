@@ -468,6 +468,13 @@ const ITEMS := [
 	{"id": "cloud_couch", "name": "CLOUD COUCH", "coins": 16, "h": 0.7},
 	{"id": "rainbow_windsock", "name": "RAINBOW WINDSOCK", "coins": 12, "h": 1.8},
 	{"id": "stripe_rug", "name": "RAINBOW STRIPE RUG", "coins": 10, "paint": true, "h": 0.05},
+	# night forest things
+	{"id": "star_projector", "name": "STAR PROJECTOR", "coins": 22, "h": 0.6},
+	{"id": "hoot_owl", "name": "HOOT OWL", "coins": 18, "h": 1.4},
+	{"id": "firefly_lantern", "name": "FIREFLY LANTERN", "coins": 16, "h": 1.6},
+	{"id": "mushroom_stool", "name": "MUSHROOM STOOL", "coins": 12, "h": 0.6},
+	{"id": "bat_house", "name": "BAT HOUSE", "coins": 14, "h": 1.7},
+	{"id": "moon_rug", "name": "MOON RUG", "coins": 10, "paint": true, "h": 0.05},
 ]
 
 
@@ -2481,6 +2488,57 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"star_projector":   # a little round night light that shines stars and a moon up the walls
+			P.call(r, Toys.cyl(0.26, 0.3, 0.1, 18), Vector3(0, 0.05, 0), Color("3a4a8a"))
+			P.call(r, Toys.sph(0.26), Vector3(0, 0.22, 0), Color("5a6ab8"), Vector3(1, 0.9, 1))
+			for k in 8:
+				var a := TAU * k / 8.0
+				P.call(r, Toys.sph(0.035), Vector3(cos(a) * 0.2, 0.3 + sin(k * 1.3) * 0.06, sin(a) * 0.2), Color("ffe88a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.06), Vector3(0, 0.47, 0), Color("ffe88a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.0, 0.08, 0.06, 5), Vector3(0, 0.52, 0), Color("ffe88a"), Vector3.ONE, Vector3.ZERO, false)
+		"hoot_owl":   # a round brown owl with big yellow eyes on a branch post
+			P.call(r, Toys.cyl(0.18, 0.22, 0.06, 14), Vector3(0, 0.03, 0), Color("6a4a2a"))
+			P.call(r, Toys.cyl(0.05, 0.06, 0.7, 8), Vector3(0, 0.38, 0), Color("8a5a2a"))
+			P.call(r, Toys.box(Vector3(0.6, 0.07, 0.08)), Vector3(0, 0.73, 0), Color("8a5a2a"))
+			P.call(r, Toys.sph(0.24), Vector3(0, 0.98, 0), Color("a86a3a"), Vector3(1, 1.15, 0.95))
+			P.call(r, Toys.sph(0.16), Vector3(0, 0.92, 0.12), Color("e8c898"), Vector3(1, 1.1, 0.6))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.08, 0.08, 0.04, 14), Vector3(sx * 0.09, 1.08, 0.2), Color("ffd23a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+				P.call(r, Toys.cyl(0.04, 0.04, 0.05, 12), Vector3(sx * 0.09, 1.08, 0.21), Color("23233a"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+				P.call(r, Toys.cyl(0.0, 0.05, 0.12, 4), Vector3(sx * 0.13, 1.27, 0.0), Color("8a5a3a"), Vector3.ONE, Vector3(0, 0, sx * -0.3))
+				P.call(r, Toys.sph(0.04), Vector3(sx * 0.06, 0.76, 0.08), Color("ff9a2e"))
+			P.call(r, Toys.cyl(0.0, 0.04, 0.08, 4), Vector3(0, 1.0, 0.25), Color("ff9a2e"), Vector3.ONE, Vector3(PI / 2 + 0.3, 0, 0))
+		"firefly_lantern":   # a tall post with a glass lantern full of glowing fireflies
+			P.call(r, Toys.cyl(0.18, 0.2, 0.06, 14), Vector3(0, 0.03, 0), Color("3a3a4a"))
+			P.call(r, Toys.cyl(0.03, 0.03, 1.2, 8), Vector3(0, 0.63, 0), Color("3a3a4a"))
+			P.call(r, Toys.box(Vector3(0.26, 0.04, 0.26)), Vector3(0, 1.25, 0), Color("3a3a4a"))
+			P.call(r, Toys.box(Vector3(0.22, 0.28, 0.22)), Vector3(0, 1.41, 0), Color("a8d8c8"))
+			P.call(r, Toys.cyl(0.0, 0.2, 0.12, 4), Vector3(0, 1.61, 0), Color("3a3a4a"), Vector3.ONE, Vector3(0, PI / 4, 0))
+			for k in 5:
+				P.call(r, Toys.sph(0.03), Vector3(sin(k * 2.3) * 0.06, 1.32 + k * 0.04, cos(k * 1.9) * 0.06), Color("e8ff8a"), Vector3.ONE, Vector3.ZERO, false)
+		"mushroom_stool":   # a little red mushroom with white spots to sit on
+			P.call(r, Toys.cyl(0.12, 0.15, 0.4, 14), Vector3(0, 0.2, 0), Color("f4ece0"))
+			P.call(r, Toys.sph(0.32), Vector3(0, 0.44, 0), Color("e8413b"), Vector3(1, 0.5, 1))
+			for k in 6:
+				var a := TAU * k / 6.0
+				P.call(r, Toys.sph(0.05), Vector3(cos(a) * 0.2, 0.53, sin(a) * 0.2), Color("fdfdf4"), Vector3(1, 0.5, 1))
+			P.call(r, Toys.sph(0.05), Vector3(0, 0.6, 0), Color("fdfdf4"), Vector3(1, 0.5, 1))
+		"bat_house":   # a little wooden bat house on a pole, with a sleepy bat hanging under it
+			P.call(r, Toys.cyl(0.18, 0.2, 0.06, 14), Vector3(0, 0.03, 0), Color("6a4a2a"))
+			P.call(r, Toys.cyl(0.04, 0.04, 1.2, 8), Vector3(0, 0.63, 0), Color("8a5a2a"))
+			P.call(r, Toys.box(Vector3(0.36, 0.4, 0.2)), Vector3(0, 1.35, 0.03), Color("a86a3a"))
+			P.call(r, Toys.box(Vector3(0.28, 0.05, 0.28)), Vector3(-0.11, 1.62, 0.03), Color("6a3a1a"), Vector3.ONE, Vector3(0, 0, 0.6))
+			P.call(r, Toys.box(Vector3(0.28, 0.05, 0.28)), Vector3(0.11, 1.62, 0.03), Color("6a3a1a"), Vector3.ONE, Vector3(0, 0, -0.6))
+			P.call(r, Toys.box(Vector3(0.22, 0.04, 0.01)), Vector3(0, 1.2, 0.14), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.06), Vector3(0.1, 1.07, 0.12), Color("4a3a5a"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.0, 0.07, 0.1, 3), Vector3(0.1 + sx * 0.06, 1.05, 0.12), Color("4a3a5a"), Vector3(1, 1, 0.3), Vector3(0, 0, PI))
+		"moon_rug":   # a round night blue rug with a yellow moon and stars
+			paint(r, Toys.cyl(0.6, 0.6, 0.03, 24), Vector3(0, 0.015, 0), Color("2a3a7a"))
+			P.call(r, Toys.cyl(0.18, 0.18, 0.035, 18), Vector3(-0.15, 0.02, -0.05), Color("ffe88a"))
+			P.call(r, Toys.cyl(0.15, 0.15, 0.04, 18), Vector3(-0.07, 0.025, -0.1), Color("2a3a7a"))
+			for k in 6:
+				P.call(r, Toys.sph(0.04), Vector3(0.15 + sin(k * 1.9) * 0.25, 0.03, cos(k * 2.3) * 0.3), Color("ffe88a"), Vector3(1, 0.3, 1), Vector3.ZERO, false)
 		"sun_catcher":   # a sparkly glass star hanging from a stand, throwing rainbow dots
 			P.call(r, Toys.cyl(0.22, 0.25, 0.06, 16), Vector3(0, 0.03, 0), Color("fdfdf4"))
 			P.call(r, Toys.cyl(0.025, 0.025, 1.4, 8), Vector3(-0.25, 0.7, 0), Color("c8a878"))

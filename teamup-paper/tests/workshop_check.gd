@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 54 and Workshop.page(g) == 0, "fifty-four pages of gear")
+				check(Workshop.pages() == 55 and Workshop.page(g) == 0, "fifty-five pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 432, "432 pieces of gear")
+				check(Workshop.ITEMS.size() == 440, "440 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -258,6 +258,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 52, "then the fifty-third (BIG CHOC)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 53, "then the fifty-fourth (BIG PRISM)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 54, "then the fifty-fifth (BIG JAR)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1490,6 +1492,27 @@ func _process(_dt: float) -> bool:
 				prx_.step(1.0 / 60)
 			check(prkx_.state == "ready", "QUICK PRISM: ready 2.4 s sooner (%s)" % prkx_.state)
 			prx_.queue_free()
+			g.gear = {"bigjar": 2, "strongjar": 2, "bugpurse": 1, "quickjar": 2, "longsnooze": 2, "doublejar": 1, "duskpurse": 1, "duskbank": 2}
+			check(absf(Workshop.ffly_far(g) - 3.0) < 0.01 and Workshop.ffly_dmg(g) == 4 and Workshop.ffly_coins(g) == 1 and absf(Workshop.ffly_cool(g) - 2.4) < 0.01, "the FIREFLY JAR pieces: farther, harder, a purse, a quick jar")
+			check(absf(Workshop.ffly_stun(g) - 2.0) < 0.01 and Workshop.ffly_echo(g) == 1 and Workshop.dusk_coins(g) == 2 and Workshop.dusk_more(g) == 6, "... LONG SNOOZE, DOUBLE GLOW and the FIREFLY JAR pieces")
+			var fjx_ := FireflyJars.new()
+			g.level.add_child(fjx_)
+			fjx_.setup(g, g.level)
+			var fjkx_: Dictionary = fjx_.add(keep10 + Vector3(0, 0, -40), FireflyJars.RING)
+			check(absf(fjx_.reach(fjkx_) - (FireflyJars.RING + 3.0)) < 0.01, "BIG JAR: the firefly light goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(fjx_.flicker(fjkx_), "flicker")
+			var one_ffly_flicker: int = int(fjx_.reach(fjkx_) / FireflyJars.SPEED * 60) + 3
+			for i in one_ffly_flicker:
+				fjx_.step(1.0 / 60)
+			check(fjkx_.state == "ring", "DOUBLE GLOW: it flickers a second time (%s)" % fjkx_.state)
+			for i in one_ffly_flicker:
+				fjx_.step(1.0 / 60)
+			check(fjkx_.state == "cool", "... then it's done")
+			for i in int((FireflyJars.COOL - 2.4) * 60) + 4:
+				fjx_.step(1.0 / 60)
+			check(fjkx_.state == "ready", "QUICK JAR: ready 2.4 s sooner (%s)" % fjkx_.state)
+			fjx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

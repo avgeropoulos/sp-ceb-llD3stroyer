@@ -892,6 +892,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "huebank", "name": "HUE BANK", "what": "The RAINBOW PRISM at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigjar", "name": "BIG JAR", "what": "A FIREFLY JAR's fireflies go farther", "color": "e8ff8a",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "strongjar", "name": "STRONG JAR", "what": "A FIREFLY JAR hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "bugpurse", "name": "FIREFLY PURSE", "what": "+1 coin for every bad guy a FIREFLY JAR reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickjar", "name": "QUICK JAR", "what": "FIREFLY JARS get ready again sooner", "color": "3a6ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longsnooze", "name": "LONG SNOOZE", "what": "Bad guys stay sleepy longer", "color": "8a9ac8",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublejar", "name": "DOUBLE GLOW", "what": "Every FIREFLY JAR flickers one more time by itself", "color": "c8ff5a",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "duskpurse", "name": "DUSK PURSE", "what": "+2 coins every time the FIREFLY JAR at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "duskbank", "name": "DUSK BANK", "what": "The FIREFLY JAR at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1247,6 +1263,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG JAR / STRONG JAR / FIREFLY PURSE / QUICK JAR / LONG SNOOZE / DOUBLE GLOW (FIREFLY JARS).
+static func ffly_far(game) -> float:
+	return 1.5 * level(game, "bigjar")
+
+
+static func ffly_dmg(game) -> int:
+	return 2 * level(game, "strongjar")
+
+
+static func ffly_coins(game) -> int:
+	return level(game, "bugpurse")
+
+
+static func ffly_cool(game) -> float:
+	return 1.2 * level(game, "quickjar")
+
+
+static func ffly_stun(game) -> float:
+	return 1.0 * level(game, "longsnooze")
+
+
+static func ffly_echo(game) -> int:
+	return level(game, "doublejar")
+
+
+## DUSK PURSE: more coins every time the FIREFLY JAR at home pays.
+static func dusk_coins(game) -> int:
+	return 2 * level(game, "duskpurse")
+
+
+## DUSK BANK: how many more times the FIREFLY JAR at home pays every visit.
+static func dusk_more(game) -> int:
+	return 3 * level(game, "duskbank")
 
 
 ## BIG PRISM / STRONG PRISM / PRISM PURSE / QUICK PRISM / LONG RAINBOW / DOUBLE PRISM (RAINBOW PRISMS).
