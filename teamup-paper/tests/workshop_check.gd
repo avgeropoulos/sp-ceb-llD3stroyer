@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 45 and Workshop.page(g) == 0, "forty-five pages of gear")
+				check(Workshop.pages() == 46 and Workshop.page(g) == 0, "forty-six pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 360, "360 pieces of gear")
+				check(Workshop.ITEMS.size() == 368, "368 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -240,6 +240,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 43, "then the forty-fourth (BIG FLAG)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 44, "then the forty-fifth (BIG LANTERN)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 45, "then the forty-sixth (BIG BELL)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1283,6 +1285,27 @@ func _process(_dt: float) -> bool:
 				clx_.step(1.0 / 60)
 			check(clkx_.state == "ready", "QUICK LANTERN: ready 2.4 s sooner (%s)" % clkx_.state)
 			clx_.queue_free()
+			g.gear = {"bigbell": 2, "loudbell": 2, "bellpurse": 1, "quickbell": 2, "longjingle": 2, "doublebell": 1, "elfpurse": 1, "elfbank": 2}
+			check(absf(Workshop.bell_far(g) - 3.0) < 0.01 and Workshop.bell_dmg(g) == 4 and Workshop.bell_coins(g) == 1 and absf(Workshop.bell_cool(g) - 2.4) < 0.01, "the JINGLE BELL pieces: farther, harder, a purse, a quick bell")
+			check(absf(Workshop.bell_stun(g) - 2.0) < 0.01 and Workshop.bell_echo(g) == 1 and Workshop.elf_coins(g) == 2 and Workshop.elf_more(g) == 6, "... LONG JINGLE, DOUBLE BELL and the JINGLE BELL pieces")
+			var jbx_ := JingleBells.new()
+			g.level.add_child(jbx_)
+			jbx_.setup(g, g.level)
+			var jbkx_: Dictionary = jbx_.add(keep10 + Vector3(0, 0, -40), JingleBells.RING)
+			check(absf(jbx_.reach(jbkx_) - (JingleBells.RING + 3.0)) < 0.01, "BIG BELL: the ring goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(jbx_.jingle(jbkx_), "jingle")
+			var one_bell_ring: int = int(jbx_.reach(jbkx_) / JingleBells.SPEED * 60) + 3
+			for i in one_bell_ring:
+				jbx_.step(1.0 / 60)
+			check(jbkx_.state == "ring", "DOUBLE BELL: it jingles a second time (%s)" % jbkx_.state)
+			for i in one_bell_ring:
+				jbx_.step(1.0 / 60)
+			check(jbkx_.state == "cool", "... then it's done")
+			for i in int((JingleBells.COOL - 2.4) * 60) + 4:
+				jbx_.step(1.0 / 60)
+			check(jbkx_.state == "ready", "QUICK BELL: ready 2.4 s sooner (%s)" % jbkx_.state)
+			jbx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

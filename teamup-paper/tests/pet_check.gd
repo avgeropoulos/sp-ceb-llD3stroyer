@@ -633,6 +633,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					cub.step(1.0 / 60)
 				check(g.coins == coins46 + 27, "CUBBY finds 27 coins (%d)" % (g.coins - coins46))
+				# BLINKY (NORTH POLE)
+				g.cleared_w["northpole"] = 1
+				check(HomePet.owned(g).slice(47) == ["blinky"], "ELF KRAG brings BLINKY (%s)" % str(HomePet.owned(g)))
+				var bly := HomePet.new()
+				g.level.add_child(bly)
+				bly.setup(g, g.level, "blinky", 47)
+				check(bly.tag.text == "BLINKY", "its name is over it")
+				var coins47: int = g.coins
+				bly.dig_t = 0.05
+				for i in 10:
+					bly.step(1.0 / 60)
+				check(g.coins == coins47 + 28, "BLINKY finds 28 coins (%d)" % (g.coins - coins47))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

@@ -88,6 +88,8 @@ const TOYS := {
 	"toy_police_car": {"say": "WEE-OO WEE-OO! POLICE CAR!", "color": "3a8ae8", "sfx": "jump"},
 	"toy_gokart": {"say": "VROOM VROOM! FIRST PLACE!", "color": "e8413b", "sfx": "jump"},
 	"toy_canoe": {"say": "ROW, ROW, ROW YOUR BOAT!", "color": "c0603a", "sfx": "jump2"},
+	"toy_sleigh": {"say": "JINGLE ALL THE WAY! WHEEE!", "color": "e8413b", "sfx": "jump"},
+	"xmas_tree": {"say": "TWINKLE TWINKLE! MERRY CHRISTMAS!", "color": "5ec04a", "sfx": "coin"},
 	"owl_post": {"say": "HOO HOO! GOODNIGHT, CAMPERS!", "color": "8a6a4a", "sfx": "coin"},
 	"start_lights": {"say": "3... 2... 1... GO!", "color": "5ef08a", "sfx": "coin"},
 	"jail_cell": {"say": "CLANK! YOU'RE IN TOY JAIL!", "color": "9aa0ad", "sfx": "coin"},

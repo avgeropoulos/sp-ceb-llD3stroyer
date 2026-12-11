@@ -1477,6 +1477,26 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 70: NORTH POLE (`northpole`) and ELF KRAG
+
+* A snowy toy village (`northpole`, after CAMPSITE, falling snow) with snowy pine trees and a plank path: **JINGLE BELLS**
+  on round green pads with a red and white edge (`Level._bell_spot`, `bell_spots`), **presents** (`_present_box`),
+  **candy cane posts** (`_candy_post`) and little **Christmas trees** with a gold star (`_xmas_tree`).
+* **JINGLE BELLS** (`scripts/jinglebell.gd`, class `JingleBells`, `main.gd` `bells` / `bells_now()`): touch one (`step`,
+  within `R`): JINGLE! The bell swings and a ring of jingling spreads out to `RING` (`SPEED` blocks a second): every
+  bad guy it reaches takes `DMG` and is JINGLED for `STUN` s (`stuck_t`, `jingled`: little gold bells circling over its
+  head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s (red light).
+* **ELF KRAG** (green shell and a tall pointy elf hat with a white pompom) is TOO JOLLY to hurt. His toy workshop has 4
+  jingle bells (`_make_bells`, `BOSS_RING`); a ring that reaches him (`bell_hit`): JINGLE! He dances to the bells for
+  `BELL_STUN` s, and hits count double meanwhile.
+* **The JINGLE BELL at home** (`main.gd` `home_bell`, `JingleBells.home_spot`, `home_fun`: a jingle bell by a little
+  pile of presents): every jingle pays `HOME_PAY` coins (MERRY CHRISTMAS!), `HOME_MAX` times a visit. Test:
+  `tests/jinglebell_check.gd`.
+* Workshop page 46 (368 pieces): BIG BELL (`bell_far`), LOUD BELL (`bell_dmg`), BELL PURSE (`bell_coins`), QUICK BELL
+  (`bell_cool`), LONG JINGLE (`bell_stun`), DOUBLE BELL (`bell_echo`: jingles once more), ELF PURSE (`elf_coins`) and
+  ELF BANK (`elf_more`).
+* Test: `tests/northpole_check.gd`.
+
 ## World 69: CAMPSITE (`campsite`) and BEAR KRAG
 
 * A woodland campsite (`campsite`, after GO-KART RACEWAY) on grass with a dirt path: **CAMP LANTERNS** on round plank
@@ -2258,6 +2278,17 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 north pole decorations (350 in all)
+
+TOY SLEIGH (JINGLE ALL THE WAY! WHEEE!), CHRISTMAS TREE (TWINKLE TWINKLE! MERRY CHRISTMAS!) (the two noisy ones are
+`HomeToys`), GIFT STACK, SNOW GLOBE, GINGERBREAD HOUSE and MILK AND COOKIES (`Decor.ITEMS`, models at the end of
+`scripts/decor.gd`).
+
+## 1 more PET: BLINKY (48 in all)
+
+* **BLINKY** the little reindeer (beat ELF KRAG) trots after you with a glowing red nose and finds 28 coins every 60 s
+  (`HomePet.baby_reindeer()`).
 
 ## 6 campsite decorations (344 in all)
 

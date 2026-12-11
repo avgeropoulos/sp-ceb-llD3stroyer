@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -288,6 +288,10 @@ const INFO := {
 		"sky": ["3a5aa8", "a8c0e8", "f8d8a8"], "fog": "e8dcc8", "sun": "ffe8c0", "ambient": "eee6dc",
 		"map": Vector3(834, 0, 112), "top": "grass_top", "side": "grass_side", "boss_hp": 335,
 		"hello": "Welcome to the CAMPSITE! Tents, campfires and log seats in the woods! See a glowing CAMP LANTERN? Touch it: FLASH! Bad guys see stars. BEAR KRAG is TOO GRUMPY... until the lantern shines on him!"},
+	"northpole": {"name": "70-1  NORTH POLE", "short": "NORTH POLE", "song": "snow", "after": "campsite",
+		"sky": ["5a7ad0", "c8d8f8", "f4f8ff"], "fog": "e8f0ff", "sun": "fff4f0", "ambient": "eaf0f8",
+		"map": Vector3(850, 0, 104), "top": "snow_top", "side": "snow_side", "boss_hp": 340,
+		"hello": "Ho ho ho! Welcome to the NORTH POLE! Presents, candy canes and Christmas trees in the snow! See a golden JINGLE BELL? Touch it: JINGLE! Bad guys dance. ELF KRAG is TOO JOLLY... until the bells ring by him!"},
 }
 
 ## The home island on the sky map.

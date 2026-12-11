@@ -748,6 +748,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "tentbank", "name": "TENT BANK", "what": "The CAMP LANTERN at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigbell", "name": "BIG BELL", "what": "A JINGLE BELL's ring goes farther", "color": "ffd23a",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "loudbell", "name": "LOUD BELL", "what": "A JINGLE BELL hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "bellpurse", "name": "BELL PURSE", "what": "+1 coin for every bad guy a JINGLE BELL reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickbell", "name": "QUICK BELL", "what": "JINGLE BELLS get ready again sooner", "color": "3a6ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longjingle", "name": "LONG JINGLE", "what": "Bad guys stay jingled longer", "color": "5ec04a",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublebell", "name": "DOUBLE BELL", "what": "Every JINGLE BELL jingles one more time by itself", "color": "5ec04a",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "elfpurse", "name": "ELF PURSE", "what": "+2 coins every time the JINGLE BELL at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "elfbank", "name": "ELF BANK", "what": "The JINGLE BELL at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1103,6 +1119,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG BELL / LOUD BELL / BELL PURSE / QUICK BELL / LONG JINGLE / DOUBLE BELL (JINGLE BELLS).
+static func bell_far(game) -> float:
+	return 1.5 * level(game, "bigbell")
+
+
+static func bell_dmg(game) -> int:
+	return 2 * level(game, "loudbell")
+
+
+static func bell_coins(game) -> int:
+	return level(game, "bellpurse")
+
+
+static func bell_cool(game) -> float:
+	return 1.2 * level(game, "quickbell")
+
+
+static func bell_stun(game) -> float:
+	return 1.0 * level(game, "longjingle")
+
+
+static func bell_echo(game) -> int:
+	return level(game, "doublebell")
+
+
+## ELF PURSE: more coins every time the JINGLE BELL at home pays.
+static func elf_coins(game) -> int:
+	return 2 * level(game, "elfpurse")
+
+
+## ELF BANK: how many more times the JINGLE BELL at home pays every visit.
+static func elf_more(game) -> int:
+	return 3 * level(game, "elfbank")
 
 
 ## BIG LANTERN / BRIGHT LANTERN / LANTERN PURSE / QUICK LANTERN / LONG SHINE / DOUBLE LANTERN (CAMP LANTERNS).
