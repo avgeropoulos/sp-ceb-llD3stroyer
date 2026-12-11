@@ -6,6 +6,10 @@ extends Control
 
 var game
 var font: Font
+var island_page := 0       # which page of island buttons the map shows
+var page_follow := ""      # the island whose page we last jumped to ("*..." = the page was turned by hand)
+const ISLAND_ROWS := 3
+const ARROW_W := 56.0
 var tex := {}
 
 # touch state
@@ -164,6 +168,8 @@ func _input(event: InputEvent) -> void:
 			if game.state == "home" and game.home and game.home.mode != "" and _palette_tap(e.position):
 				return
 			if game.state == "map" and game.sky:   # island buttons, or tap an island itself
+				if island_arrow_tap(e.position):
+					return
 				var ib := island_button_at(e.position)
 				if ib != "":
 					game.sky.fly_to(ib)
@@ -1248,9 +1254,26 @@ func _draw_map_info() -> void:
 			txt("LOCKED - " + ni.why, Vector2(0, 160), 28, Color("ffb0a8"), HORIZONTAL_ALIGNMENT_CENTER, s.x, 8)
 	# a button for every island along the bottom: tap one and the rocket flies there by itself
 	var n: int = sky.order.size()
+	var follow: String = sky.auto_to if sky.auto_to != "" else sky.near_id
+	if page_follow == "*":
+		page_follow = "*" + follow   # turned the page by hand: don't jump back for this island
+	elif follow != "" and follow != page_follow and page_follow != "*" + follow:   # show the page of the island we're at
+		show_island_page(sky.order.find(follow), n)
+		page_follow = follow
+	elif follow == "" and not page_follow.begins_with("*"):
+		page_follow = ""
+	for dir in [-1, 1]:
+		var ar := island_arrow_rect(dir, n)
+		if ar.has_area():
+			card(ar, Color("e8a23a"))
+			txt("<" if dir < 0 else ">", Vector2(ar.position.x, ar.position.y + ar.size.y * 0.5 + 14), 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, ar.size.x, 8)
+	if island_pages(n) > 1:
+		txt("%d / %d" % [clampi(island_page, 0, island_pages(n) - 1) + 1, island_pages(n)], Vector2(0, size.y - 14.0 - ISLAND_ROWS * 62.0 - 6.0), 20, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, size.x, 5)
 	for i in n:
 		var id: String = sky.order[i]
 		var r := island_button_rect(i, n)
+		if not r.has_area():
+			continue
 		var ok: bool = sky.can_land(id)
 		var col := Color("3fc06a") if id == "home" else (Color("3f7fd9") if ok else Color(0.35, 0.38, 0.45))
 		var picked: bool = sky.auto_to == id or sky.near_id == id
@@ -1258,36 +1281,70 @@ func _draw_map_info() -> void:
 			card(r.grow(5), Color("ffd23a"))
 		card(r, col, picked)
 		var label: String = sky.short_name(id) if ok else "LOCKED"
-		txt(label, Vector2(r.position.x, r.position.y + r.size.y * 0.5 + 8), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 6)
+		var fs := int(clampf((r.size.x - 8.0) / (label.length() * 0.6), 12.0, 22.0))   # long names get smaller letters to fit
+		txt(label, Vector2(r.position.x, r.position.y + r.size.y * 0.5 + fs * 0.36), fs, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 6)
 
 
 ## The island buttons sit in a row along the bottom middle (between the stick and LAND).
 ## The island buttons along the bottom: one row if they fit between the stick and LAND,
 ## else two rows (there are lots of worlds now).
 ## How many rows the map's island buttons take.
+## With lots of worlds they come in PAGES of ISLAND_ROWS rows, with < and > arrows at the ends
+## (`island_page`; it jumps to the page of the island the rocket is near), so the map stays in view.
 func island_rows(n: int) -> int:
 	var room := size.x - 560.0
 	var per := maxi(1, int((room + 10.0) / 120.0))
-	var rows := 1 if n <= per else 2
-	var cap := maxi(1, int((size.x - 30.0) / 110.0))   # how many 100-wide buttons fit across the screen
-	if rows == 2 and n > cap * 2:   # lots of worlds: a third (fourth...) row, never off the screen
-		rows = int(ceil(float(n) / cap))
-	return rows
+	return 1 if n <= per else ISLAND_ROWS
 
 
+## How many island buttons go in a row of a page (the arrows take ARROW_W at each end).
+func island_per_row() -> int:
+	return maxi(2, int((size.x - 560.0 - 2.0 * (ARROW_W + 10.0) + 10.0) / 110.0))
+
+
+func island_pages(n: int) -> int:
+	if island_rows(n) == 1:
+		return 1
+	return maxi(1, int(ceil(float(n) / (island_per_row() * ISLAND_ROWS))))
+
+
+## Where island button i is on screen; an empty Rect2 if it's on another page.
 func island_button_rect(i: int, n: int) -> Rect2:
 	var room := size.x - 560.0
-	var rows := island_rows(n)
-	var in_row := int(ceil(float(n) / rows))
-	var w := clampf((room + 10.0) / in_row - 10.0, 100.0, 190.0)
-	var row := i / in_row
-	var col := i % in_row
-	var count := in_row if row < rows - 1 else n - in_row * (rows - 1)
+	if island_rows(n) == 1:
+		var w1 := clampf((room + 10.0) / n - 10.0, 100.0, 190.0)
+		var total1 := n * (w1 + 10.0) - 10.0
+		return Rect2((size.x - total1) * 0.5 + i * (w1 + 10.0), size.y - 86.0, w1, 64.0)
+	var per_row := island_per_row()
+	var per_page := per_row * ISLAND_ROWS
+	var page := clampi(island_page, 0, island_pages(n) - 1)
+	if i / per_page != page:
+		return Rect2()
+	var j := i % per_page
+	var on_page := mini(per_page, n - page * per_page)
+	var row := j / per_row
+	var col := j % per_row
+	var count := mini(per_row, on_page - row * per_row)
+	var w := clampf((room - 2.0 * (ARROW_W + 10.0) + 10.0) / per_row - 10.0, 100.0, 190.0)
 	var total := count * (w + 10.0) - 10.0
 	var x0 := (size.x - total) * 0.5
-	var h := 64.0 if rows == 1 else 52.0
-	var y := size.y - 86.0 if rows == 1 else size.y - 132.0 + (row - (rows - 2)) * 62.0
-	return Rect2(x0 + col * (w + 10.0), y, w, h)
+	return Rect2(x0 + col * (w + 10.0), size.y - 70.0 - (ISLAND_ROWS - 1 - row) * 62.0, w, 52.0)
+
+
+## The < (dir -1) and > (dir 1) page arrows at the ends of the island buttons; empty with one page.
+func island_arrow_rect(dir: int, n: int) -> Rect2:
+	if island_pages(n) <= 1:
+		return Rect2()
+	var room := size.x - 560.0
+	var h := ISLAND_ROWS * 62.0 - 10.0
+	var x := (size.x - room) * 0.5 if dir < 0 else (size.x + room) * 0.5 - ARROW_W
+	return Rect2(x, size.y - 18.0 - h, ARROW_W, h)
+
+
+## Show the page with island i on it.
+func show_island_page(i: int, n: int) -> void:
+	if island_rows(n) > 1:
+		island_page = clampi(i / (island_per_row() * ISLAND_ROWS), 0, island_pages(n) - 1)
 
 
 func island_button_at(p: Vector2) -> String:
@@ -1295,9 +1352,25 @@ func island_button_at(p: Vector2) -> String:
 		return ""
 	var n: int = game.sky.order.size()
 	for i in n:
-		if island_button_rect(i, n).grow(6).has_point(p):
+		var r := island_button_rect(i, n)
+		if r.has_area() and r.grow(6).has_point(p):
 			return game.sky.order[i]
 	return ""
+
+
+## Tapped a page arrow? Turn the page (round and round) and say true.
+func island_arrow_tap(p: Vector2) -> bool:
+	if game.sky == null:
+		return false
+	var n: int = game.sky.order.size()
+	var pages := island_pages(n)
+	for dir in [-1, 1]:
+		var r := island_arrow_rect(dir, n)
+		if r.has_area() and r.grow(6).has_point(p):
+			island_page = posmod(clampi(island_page, 0, pages - 1) + dir, pages)
+			page_follow = "*"   # stay on this page till the rocket gets near another island
+			return true
+	return false
 
 
 func update_showing() -> bool:

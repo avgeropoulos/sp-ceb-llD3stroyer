@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 51 and Workshop.page(g) == 0, "fifty-one pages of gear")
+				check(Workshop.pages() == 52 and Workshop.page(g) == 0, "fifty-two pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 408, "408 pieces of gear")
+				check(Workshop.ITEMS.size() == 416, "416 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -252,6 +252,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 49, "then the fiftieth (BIG SONAR)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 50, "then the fifty-first (BIG TELE)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 51, "then the fifty-second (BIG BUTTON)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1421,6 +1423,27 @@ func _process(_dt: float) -> bool:
 				tlx_.step(1.0 / 60)
 			check(tlkx_.state == "ready", "QUICK TELE: ready 2.4 s sooner (%s)" % tlkx_.state)
 			tlx_.queue_free()
+			g.gear = {"bigbtn": 2, "strongbtn": 2, "btnpurse": 1, "quickbtn": 2, "longpixel": 2, "doublebtn": 1, "pixelpurse": 1, "pixelbank": 2}
+			check(absf(Workshop.btn_far(g) - 3.0) < 0.01 and Workshop.btn_dmg(g) == 4 and Workshop.btn_coins(g) == 1 and absf(Workshop.btn_cool(g) - 2.4) < 0.01, "the GAME BUTTON pieces: farther, harder, a purse, a quick button")
+			check(absf(Workshop.btn_stun(g) - 2.0) < 0.01 and Workshop.btn_echo(g) == 1 and Workshop.pixel_coins(g) == 2 and Workshop.pixel_more(g) == 6, "... LONG PIXEL, DOUBLE BLIP and the GAME BUTTON pieces")
+			var gbx_ := GameButtons.new()
+			g.level.add_child(gbx_)
+			gbx_.setup(g, g.level)
+			var gbkx_: Dictionary = gbx_.add(keep10 + Vector3(0, 0, -40), GameButtons.RING)
+			check(absf(gbx_.reach(gbkx_) - (GameButtons.RING + 3.0)) < 0.01, "BIG BUTTON: the pixel wave goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(gbx_.blip(gbkx_), "blip")
+			var one_btn_blip: int = int(gbx_.reach(gbkx_) / GameButtons.SPEED * 60) + 3
+			for i in one_btn_blip:
+				gbx_.step(1.0 / 60)
+			check(gbkx_.state == "ring", "DOUBLE BLIP: it blips a second time (%s)" % gbkx_.state)
+			for i in one_btn_blip:
+				gbx_.step(1.0 / 60)
+			check(gbkx_.state == "cool", "... then it's done")
+			for i in int((GameButtons.COOL - 2.4) * 60) + 4:
+				gbx_.step(1.0 / 60)
+			check(gbkx_.state == "ready", "QUICK BUTTON: ready 2.4 s sooner (%s)" % gbkx_.state)
+			gbx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

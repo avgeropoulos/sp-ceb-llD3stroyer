@@ -447,6 +447,13 @@ const ITEMS := [
 	{"id": "moon_globe", "name": "MOON GLOBE", "coins": 14, "h": 1.0},
 	{"id": "star_map", "name": "STAR MAP", "coins": 12, "paint": true, "h": 1.4},
 	{"id": "astro_snacks", "name": "SPACE SNACK BOX", "coins": 10, "h": 0.6},
+	# pixel park things
+	{"id": "arcade_cabinet", "name": "ARCADE CABINET", "coins": 26, "h": 1.8},
+	{"id": "pixel_heart", "name": "PIXEL HEART", "coins": 16, "h": 0.8},
+	{"id": "giant_controller", "name": "GIANT CONTROLLER", "coins": 18, "h": 0.5},
+	{"id": "high_score_board", "name": "HIGH SCORE BOARD", "coins": 14, "h": 1.6},
+	{"id": "pixel_rug", "name": "PIXEL RUG", "coins": 10, "paint": true, "h": 0.05},
+	{"id": "coin_stack", "name": "PIXEL COIN STACK", "coins": 12, "h": 0.9},
 ]
 
 
@@ -2460,6 +2467,55 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"arcade_cabinet":   # a tall arcade game cabinet with a glowing screen, a joystick and buttons
+			P.call(r, Toys.box(Vector3(0.7, 1.7, 0.6)), Vector3(0, 0.85, 0), Color("3a3ac8"))
+			P.call(r, Toys.box(Vector3(0.72, 0.2, 0.62)), Vector3(0, 1.62, 0.01), Color("e8413b"))
+			P.call(r, Toys.box(Vector3(0.5, 0.4, 0.02)), Vector3(0, 1.2, 0.3), Color("1a1a2a"), Vector3.ONE, Vector3.ZERO, false)
+			var pc := ["ffd23a", "5ec04a", "e8413b", "8ad8ff"]
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.06, 0.06, 0.01)), Vector3(-0.15 + k * 0.1, 1.15 + (k % 2) * 0.12, 0.32), Color(pc[k]), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.72, 0.08, 0.3)), Vector3(0, 0.88, 0.35), Color("23233a"))
+			P.call(r, Toys.cyl(0.02, 0.02, 0.12, 6), Vector3(-0.15, 0.98, 0.38), Color("b8bcc8"))
+			P.call(r, Toys.sph(0.045), Vector3(-0.15, 1.05, 0.38), Color("e8413b"))
+			for k in 2:
+				P.call(r, Toys.cyl(0.04, 0.04, 0.03, 10), Vector3(0.08 + k * 0.12, 0.93, 0.38), Color(["ffd23a", "3a8ae8"][k]))
+		"pixel_heart":   # a big blocky red heart made of little cubes, on a stand
+			P.call(r, Toys.box(Vector3(0.5, 0.08, 0.3)), Vector3(0, 0.04, 0), Color("23233a"))
+			var rows := ["0110110", "1111111", "1111111", "0111110", "0011100", "0001000"]
+			for y in rows.size():
+				for x in 7:
+					if rows[y][x] == "1":
+						P.call(r, Toys.box(Vector3(0.11, 0.11, 0.12)), Vector3((x - 3) * 0.11, 0.67 - y * 0.11, 0), Color("ff5a7a" if x == 1 and y == 1 else "e8314b"))
+		"giant_controller":   # a giant game controller lying on the floor
+			P.call(r, Toys.box(Vector3(1.0, 0.18, 0.5)), Vector3(0, 0.09, 0), Color("4a4a5a"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.25, 0.25, 0.18, 16), Vector3(sx * 0.5, 0.09, 0.05), Color("4a4a5a"))
+			P.call(r, Toys.box(Vector3(0.24, 0.05, 0.08)), Vector3(-0.42, 0.2, 0.02), Color("23233a"))
+			P.call(r, Toys.box(Vector3(0.08, 0.05, 0.24)), Vector3(-0.42, 0.2, 0.02), Color("23233a"))
+			var bc := ["e8413b", "ffd23a", "5ec04a", "3a8ae8"]
+			for k in 4:
+				var a := TAU * k / 4.0
+				P.call(r, Toys.cyl(0.045, 0.045, 0.05, 10), Vector3(0.42 + cos(a) * 0.09, 0.2, 0.02 + sin(a) * 0.09), Color(bc[k]))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.08, 0.03, 0.04)), Vector3(sx * 0.07, 0.19, 0.05), Color("b8bcc8"))
+		"high_score_board":   # a black score board on two legs with bright yellow numbers
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.08, 1.0, 0.08)), Vector3(sx * 0.4, 0.5, 0), Color("6a6a7a"))
+			P.call(r, Toys.box(Vector3(1.0, 0.6, 0.1)), Vector3(0, 1.2, 0), Color("1a1a2a"))
+			P.call(r, Toys.box(Vector3(1.04, 0.1, 0.12)), Vector3(0, 1.52, 0), Color("e8413b"))
+			for row in 3:
+				for k in 5:
+					P.call(r, Toys.box(Vector3(0.1, 0.1, 0.01)), Vector3(-0.3 + k * 0.15, 1.36 - row * 0.15, 0.06), Color(["ffd23a", "5ef08a", "8ad8ff"][row]), Vector3(0.8, 0.7, 1), Vector3.ZERO, false)
+		"pixel_rug":   # a flat rug of colorful squares, like a game screen
+			var rc := ["e8413b", "3a8ae8", "ffd23a", "5ec04a"]
+			for x in 5:
+				for z in 4:
+					paint(r, Toys.box(Vector3(0.24, 0.03, 0.24)), Vector3((x - 2) * 0.24, 0.015, (z - 1.5) * 0.24), Color(rc[(x + z * 2) % 4]))
+		"coin_stack":   # a tall stack of big blocky gold coins
+			for k in 6:
+				P.call(r, Toys.cyl(0.24, 0.24, 0.1, 8), Vector3(sin(k * 1.7) * 0.03, 0.06 + k * 0.12, cos(k * 1.3) * 0.03), Color("ffd23a" if k % 2 == 0 else "f0b82a"))
+			P.call(r, Toys.cyl(0.2, 0.2, 0.06, 8), Vector3(0.1, 0.8, 0.05), Color("ffd23a"), Vector3.ONE, Vector3(PI / 2, 0, 0.3))
+			P.call(r, Toys.box(Vector3(0.05, 0.2, 0.02)), Vector3(0.1, 0.8, 0.09), Color("f0b82a"), Vector3.ONE, Vector3(0, 0, 0.3), false)
 		"space_radio":   # a silver radio box with a dish on top and blinking lights
 			P.call(r, Toys.box(Vector3(0.6, 0.5, 0.4)), Vector3(0, 0.25, 0), Color("b8c0c8"))
 			P.call(r, Toys.box(Vector3(0.4, 0.2, 0.02)), Vector3(0, 0.3, 0.2), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)

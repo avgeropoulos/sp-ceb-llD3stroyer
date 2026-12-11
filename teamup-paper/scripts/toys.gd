@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"pixelkrag": {"skin": "6ab04a", "shell": "e8413b", "hair": "none", "hc": "", "size": 1.6, "extra": ["gamerheadset", "spikes", "brows", "cuffs"]},
 	"astrokrag": {"skin": "6ab04a", "shell": "8a5aff", "hair": "none", "hc": "", "size": 1.6, "extra": ["spacehelmet", "spikes", "brows", "cuffs"]},
 	"subkrag": {"skin": "6ab04a", "shell": "3ab8e8", "hair": "none", "hc": "", "size": 1.6, "extra": ["divehelmet", "spikes", "brows", "cuffs"]},
 	"coasterkrag": {"skin": "efb24a", "shell": "ff8ac0", "hair": "none", "hc": "", "size": 1.6, "extra": ["ridehelmet", "spikes", "brows", "cuffs"]},
@@ -1953,6 +1954,14 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "gamerheadset" in L.extra:   # PIXEL KRAG: a big black gamer headset with red ear cups, green lights and a mic
+		part(head, box(Vector3(1.12, 0.1, 0.22)), Vector3(0, 0.56, 0.05), Color("23233a"))
+		for sx in [-1.0, 1.0]:
+			part(head, box(Vector3(0.1, 0.4, 0.2)), Vector3(sx * 0.56, 0.38, 0.05), Color("23233a"))
+			part(head, cyl(0.2, 0.2, 0.14, 16), Vector3(sx * 0.6, 0.1, 0.05), Color("e8413b"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			part(head, sph(0.05), Vector3(sx * 0.68, 0.1, 0.05), Color("3ae86a"))
+		part(head, box(Vector3(0.05, 0.05, 0.45)), Vector3(0.55, -0.08, 0.3), Color("23233a"), Vector3.ONE, Vector3(0, 0.4, 0))
+		part(head, sph(0.07), Vector3(0.45, -0.08, 0.52), Color("4a4a5a"))
 	if "spacehelmet" in L.extra:   # ASTRO KRAG: a round glass space helmet with a white rim and an antenna
 		var glass := StandardMaterial3D.new()
 		glass.albedo_color = Color(0.8, 0.9, 1.0, 0.3)

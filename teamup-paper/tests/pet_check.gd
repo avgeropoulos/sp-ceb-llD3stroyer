@@ -705,6 +705,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					cmo.step(1.0 / 60)
 				check(g.coins == coins52 + 31, "COSMO finds 31 coins (%d)" % (g.coins - coins52))
+				# BYTE (PIXEL PARK)
+				g.cleared_w["pixelpark"] = 1
+				check(HomePet.owned(g).slice(53) == ["byte"], "PIXEL KRAG brings BYTE (%s)" % str(HomePet.owned(g)))
+				var byt := HomePet.new()
+				g.level.add_child(byt)
+				byt.setup(g, g.level, "byte", 53)
+				check(byt.tag.text == "BYTE", "its name is over it")
+				var coins53: int = g.coins
+				byt.dig_t = 0.05
+				for i in 10:
+					byt.step(1.0 / 60)
+				check(g.coins == coins53 + 32, "BYTE finds 32 coins (%d)" % (g.coins - coins53))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

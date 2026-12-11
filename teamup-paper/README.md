@@ -1479,6 +1479,24 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 76: PIXEL PARK (`pixelpark`) and PIXEL KRAG
+
+* A pixel park (`pixelpark`, after SPACE STATION) on a green lawn with a yellow path and sparkles in the air:
+  **GAME BUTTONS** on round black pads with a red and blue checkered edge (`Level._btn_spot`, `btn_spots`), blocky
+  **pixel trees** (`_pixel_tree`), shiny **power cubes** (`_power_cube`) and **joystick statues** (`_joystick`).
+* **GAME BUTTONS** (`scripts/gamebutton.gd`, class `GameButtons`, `main.gd` `btns` / `btns_now()`): touch one (`step`,
+  within `R`): BLIP! A ring of pixels pops up and a wave of pixels spreads out to `RING` (`SPEED` blocks a second):
+  every bad guy it reaches takes `DMG` and gets PIXELED for `STUN` s (`stuck_t`, `pixeled`: little colored squares
+  round its head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s (red light).
+* **PIXEL KRAG** (red shell, a black gamer headset with red ear cups and a mic) is TOO GLITCHY to hurt. His pixel park
+  has 4 game buttons (`_make_btns`, `BOSS_RING`); a blip that reaches him (`btn_hit`): BLIP! He's all scrambled for
+  `BTN_STUN` s, and hits count double meanwhile.
+* **The GAME BUTTON at home** (`main.gd` `home_btn`, `GameButtons.home_spot`, `home_fun`: a game button with a little
+  joystick and a high score screen): every blip pays `HOME_PAY` coins (HIGH SCORE!), `HOME_MAX` times a visit. Test:
+  `tests/gamebutton_check.gd`.
+* Workshop page 52 (416 pieces): BIG BUTTON (`btn_far`), STRONG BUTTON (`btn_dmg`), BUTTON PURSE (`btn_coins`), QUICK BUTTON (`btn_cool`), LONG PIXEL (`btn_stun`), DOUBLE BLIP (`btn_echo`), PIXEL PURSE (`pixel_coins`), PIXEL BANK (`pixel_more`).
+* Test: `tests/pixelpark_check.gd`.
+
 ## World 75: SPACE STATION (`spacestation`) and ASTRO KRAG
 
 * A space station (`spacestation`, after SUBMARINE BAY) on moon dust with a steel path and stardust in the air:
@@ -2377,6 +2395,24 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## The map's island buttons come in pages
+
+There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map they come in pages of
+`HUD.ISLAND_ROWS` (3) rows with orange < and > arrows at the ends (round and round, `island_page`,
+`island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
+(`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
+`tests/map_check.gd`.
+
+## 6 pixel park decorations (386 in all)
+
+ARCADE CABINET (PRESS START! GAME ON!), PIXEL HEART (EXTRA LIFE!) (the two noisy ones are `HomeToys`),
+GIANT CONTROLLER, HIGH SCORE BOARD, PIXEL RUG and PIXEL COIN STACK (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: BYTE (54 in all)
+
+* **BYTE** the pixel puppy (beat PIXEL KRAG) trots after you, all made of little cubes, and finds 32 coins every 60 s
+  (`HomePet.pixel_pup()`).
 
 ## 6 space station decorations (380 in all)
 

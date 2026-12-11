@@ -844,6 +844,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "deckbank", "name": "DECK BANK", "what": "The TELEPORTER PAD at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigbtn", "name": "BIG BUTTON", "what": "A GAME BUTTON's pixel wave goes farther", "color": "e8413b",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "strongbtn", "name": "STRONG BUTTON", "what": "A GAME BUTTON hits bad guys harder", "color": "c83a2a",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "btnpurse", "name": "BUTTON PURSE", "what": "+1 coin for every bad guy a GAME BUTTON reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickbtn", "name": "QUICK BUTTON", "what": "GAME BUTTONS get ready again sooner", "color": "3a6ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longpixel", "name": "LONG PIXEL", "what": "Bad guys stay scrambled longer", "color": "5ec04a",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublebtn", "name": "DOUBLE BLIP", "what": "Every GAME BUTTON blips one more time by itself", "color": "c88aff",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "pixelpurse", "name": "PIXEL PURSE", "what": "+2 coins every time the GAME BUTTON at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "pixelbank", "name": "PIXEL BANK", "what": "The GAME BUTTON at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1199,6 +1215,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG BUTTON / STRONG BUTTON / BUTTON PURSE / QUICK BUTTON / LONG PIXEL / DOUBLE BLIP (GAME BUTTONS).
+static func btn_far(game) -> float:
+	return 1.5 * level(game, "bigbtn")
+
+
+static func btn_dmg(game) -> int:
+	return 2 * level(game, "strongbtn")
+
+
+static func btn_coins(game) -> int:
+	return level(game, "btnpurse")
+
+
+static func btn_cool(game) -> float:
+	return 1.2 * level(game, "quickbtn")
+
+
+static func btn_stun(game) -> float:
+	return 1.0 * level(game, "longpixel")
+
+
+static func btn_echo(game) -> int:
+	return level(game, "doublebtn")
+
+
+## PIXEL PURSE: more coins every time the GAME BUTTON at home pays.
+static func pixel_coins(game) -> int:
+	return 2 * level(game, "pixelpurse")
+
+
+## PIXEL BANK: how many more times the GAME BUTTON at home pays every visit.
+static func pixel_more(game) -> int:
+	return 3 * level(game, "pixelbank")
 
 
 ## BIG TELE / STRONG TELE / TELE PURSE / QUICK TELE / LONG BEAM / DOUBLE TELE (TELEPORTER PADS).
