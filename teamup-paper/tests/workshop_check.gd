@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 56 and Workshop.page(g) == 0, "fifty-six pages of gear")
+				check(Workshop.pages() == 57 and Workshop.page(g) == 0, "fifty-seven pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 448, "448 pieces of gear")
+				check(Workshop.ITEMS.size() == 456, "456 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -262,6 +262,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 54, "then the fifty-fifth (BIG JAR)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 55, "then the fifty-sixth (BIG YARN)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 56, "then the fifty-seventh (BIG PROPELLER)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1536,6 +1538,27 @@ func _process(_dt: float) -> bool:
 				ybx_.step(1.0 / 60)
 			check(ybkx_.state == "ready", "QUICK YARN: ready 2.4 s sooner (%s)" % ybkx_.state)
 			ybx_.queue_free()
+			g.gear = {"bigprop": 2, "strongprop": 2, "proppurse": 1, "quickprop": 2, "longsweep": 2, "doublewhirl": 1, "jetpurse": 1, "jetbank": 2}
+			check(absf(Workshop.propel_far(g) - 3.0) < 0.01 and Workshop.propel_dmg(g) == 4 and Workshop.propel_coins(g) == 1 and absf(Workshop.propel_cool(g) - 2.4) < 0.01, "the PROPELLER pieces: farther, harder, a purse, a quick propeller")
+			check(absf(Workshop.propel_stun(g) - 2.0) < 0.01 and Workshop.propel_echo(g) == 1 and Workshop.jet_coins(g) == 2 and Workshop.jet_more(g) == 6, "... LONG GUST, DOUBLE WHIRL and the PROPELLER pieces")
+			var ppx_ := Propellers.new()
+			g.level.add_child(ppx_)
+			ppx_.setup(g, g.level)
+			var ppkx_: Dictionary = ppx_.add(keep10 + Vector3(0, 0, -40), Propellers.RING)
+			check(absf(ppx_.reach(ppkx_) - (Propellers.RING + 3.0)) < 0.01, "BIG PROPELLER: the wind goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(ppx_.whirl(ppkx_), "whirl")
+			var one_prop_whirl: int = int(ppx_.reach(ppkx_) / Propellers.SPEED * 60) + 3
+			for i in one_prop_whirl:
+				ppx_.step(1.0 / 60)
+			check(ppkx_.state == "ring", "DOUBLE WHIRL: it whirls a second time (%s)" % ppkx_.state)
+			for i in one_prop_whirl:
+				ppx_.step(1.0 / 60)
+			check(ppkx_.state == "cool", "... then it's done")
+			for i in int((Propellers.COOL - 2.4) * 60) + 4:
+				ppx_.step(1.0 / 60)
+			check(ppkx_.state == "ready", "QUICK PROPELLER: ready 2.4 s sooner (%s)" % ppkx_.state)
+			ppx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

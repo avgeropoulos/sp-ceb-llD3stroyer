@@ -482,6 +482,13 @@ const ITEMS := [
 	{"id": "kitty_bed", "name": "KITTY BED", "coins": 16, "paint": true, "h": 0.5},
 	{"id": "yarn_basket", "name": "YARN BASKET", "coins": 12, "h": 0.6},
 	{"id": "fish_poster", "name": "FISH POSTER", "coins": 10, "h": 1.3},
+	# sky airport things
+	{"id": "toy_jet", "name": "TOY JET", "coins": 22, "h": 0.8},
+	{"id": "tower_radio", "name": "TOWER RADIO", "coins": 16, "h": 0.6},
+	{"id": "hot_air_balloon", "name": "HOT AIR BALLOON", "coins": 26, "paint": true, "h": 2.2},
+	{"id": "luggage_cart", "name": "LUGGAGE CART", "coins": 14, "h": 0.9},
+	{"id": "windsock_pole", "name": "WIND SOCK", "coins": 10, "h": 1.8},
+	{"id": "runway_rug", "name": "RUNWAY RUG", "coins": 10, "h": 0.05},
 ]
 
 
@@ -2495,6 +2502,55 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"toy_jet":   # a shiny blue toy jet with wings, a tail fin and a round window
+			P.call(r, Toys.cyl(0.18, 0.12, 1.1, 14), Vector3(0, 0.4, 0), Color("3a6ae8"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.sph(0.18), Vector3(0, 0.4, 0.55), Color("3a6ae8"), Vector3(1, 1, 1.3))
+			P.call(r, Toys.sph(0.1), Vector3(0, 0.5, 0.52), Color("8ad8ff"), Vector3(1, 0.7, 1.2))
+			P.call(r, Toys.box(Vector3(1.3, 0.05, 0.3)), Vector3(0, 0.38, 0.05), Color("fdfdf4"))
+			P.call(r, Toys.box(Vector3(0.5, 0.04, 0.18)), Vector3(0, 0.45, -0.5), Color("fdfdf4"))
+			P.call(r, Toys.box(Vector3(0.04, 0.3, 0.2)), Vector3(0, 0.6, -0.52), Color("e8413b"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.06, 0.06, 0.22, 10), Vector3(sx * 0.35, 0.31, 0.08), Color("b8bcc8"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.box(Vector3(0.04, 0.2, 0.04)), Vector3(0, 0.12, 0.3), Color("6a6a7a"))
+			P.call(r, Toys.box(Vector3(0.5, 0.04, 0.04)), Vector3(0, 0.12, -0.15), Color("6a6a7a"))
+			P.call(r, Toys.box(Vector3(0.6, 0.04, 0.5)), Vector3(0, 0.02, 0), Color("6a6a7a"))
+		"tower_radio":   # a little control tower radio with a microphone and blinking lights
+			P.call(r, Toys.box(Vector3(0.6, 0.35, 0.35)), Vector3(0, 0.18, 0), Color("6a6a7a"))
+			P.call(r, Toys.box(Vector3(0.5, 0.15, 0.02)), Vector3(0, 0.24, 0.18), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			var lc := ["e8413b", "5ec04a", "ffd23a"]
+			for k in 3:
+				P.call(r, Toys.sph(0.03), Vector3(-0.15 + k * 0.15, 0.08, 0.18), Color(lc[k]), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.01, 0.01, 0.4, 4), Vector3(0.22, 0.55, 0), Color("b8bcc8"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.015, 0.015, 0.25, 6), Vector3(-0.2, 0.45, 0.05), Color("23233a"), Vector3.ONE, Vector3(0.3, 0, 0))
+			P.call(r, Toys.sph(0.05), Vector3(-0.2, 0.58, 0.09), Color("23233a"))
+		"hot_air_balloon":   # a striped hot air balloon tied over a little basket
+			P.call(r, Toys.box(Vector3(0.4, 0.3, 0.4)), Vector3(0, 0.15, 0), Color("c8963a"))
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.01, 0.01, 0.6, 4), Vector3(sx * 0.17, 0.6, sz * 0.17), Color("8a5a3a"), Vector3.ONE, Vector3.ZERO, false)
+			paint(r, Toys.sph(0.6), Vector3(0, 1.5, 0), Color("e8413b"), Vector3(1, 1.15, 1))
+			for k in 4:
+				P.call(r, Toys.sph(0.6), Vector3(0, 1.5, 0), Color("ffd23a"), Vector3(0.08, 1.17, 1.02), Vector3(0, k * PI / 4, 0), false)
+			P.call(r, Toys.cyl(0.2, 0.12, 0.2, 14), Vector3(0, 0.88, 0), Color("e8413b"))
+		"luggage_cart":   # a little airport cart with a red and a yellow suitcase
+			P.call(r, Toys.box(Vector3(0.8, 0.06, 0.5)), Vector3(0, 0.15, 0), Color("b8bcc8"))
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.07, 0.07, 0.05, 12), Vector3(sx * 0.3, 0.07, sz * 0.22), Color("23233a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			P.call(r, Toys.cyl(0.02, 0.02, 0.6, 6), Vector3(-0.4, 0.45, 0), Color("b8bcc8"))
+			P.call(r, Toys.box(Vector3(0.45, 0.32, 0.18)), Vector3(0.05, 0.34, 0), Color("e8413b"))
+			P.call(r, Toys.box(Vector3(0.3, 0.25, 0.16)), Vector3(0.05, 0.63, 0), Color("ffd23a"))
+			P.call(r, Toys.box(Vector3(0.12, 0.04, 0.04)), Vector3(0.05, 0.78, 0), Color("23233a"))
+		"windsock_pole":   # a pole with an orange and white striped wind sock blowing out
+			P.call(r, Toys.cyl(0.04, 0.05, 1.8, 8), Vector3(0, 0.9, 0), Color("b8bcc8"))
+			for k in 4:
+				P.call(r, Toys.cyl(0.14 - k * 0.022, 0.14 - k * 0.025, 0.16, 12), Vector3(0.12 + k * 0.16, 1.68 - k * 0.02, 0), Color("ff9a2e" if k % 2 == 0 else "fdfdf4"), Vector3.ONE, Vector3(0, 0, PI / 2))
+		"runway_rug":   # a grey runway rug with white dashes and lights on the edges
+			P.call(r, Toys.box(Vector3(2.4, 0.04, 0.9)), Vector3(0, 0.02, 0), Color("6a6a7a"))
+			for k in 5:
+				P.call(r, Toys.box(Vector3(0.24, 0.01, 0.07)), Vector3(-0.96 + k * 0.48, 0.045, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.sph(0.03), Vector3(-0.96 + k * 0.48, 0.05, sz * 0.4), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
 		"cat_tower":   # a tall cat tree with fuzzy platforms, a cubby and a dangling toy
 			P.call(r, Toys.box(Vector3(0.8, 0.1, 0.6)), Vector3(0, 0.05, 0), Color("c8a878"))
 			P.call(r, Toys.cyl(0.08, 0.08, 1.6, 10), Vector3(-0.2, 0.85, 0), Color("e8d0a0"))

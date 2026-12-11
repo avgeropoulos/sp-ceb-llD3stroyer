@@ -1464,6 +1464,7 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
   CANYON draws 13% fewer triangles.
 * The painting castle builds a second (and third) GALLERY WALL when there are more worlds than wall spots
   (`HOME_CACHE_V` 12).
+* With 81 worlds the castle also hangs a high row on both side walls, in between the windows (`_castle_home`).
 
 ## BUMPER PARK at home
 
@@ -1478,6 +1479,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
 * Home games (`main.gd` `_far_hide_home_games`) aren't drawn past `HOME_GAME_FAR` (60), and name signs past
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
+
+## World 81: SKY AIRPORT (`airport`) and PILOT KRAG
+
+* Sky airport (`airport`, after KITTY TOWN) on a windy green airfield with a grey runway: **PROPELLERS** on round
+  steel landing pads with a yellow and black edge (`Level._propel_spot`, `propel_spots`), **wind socks**
+  (`_wind_sock`), **suitcase piles** (`_suitcase_pile`) and little **control towers** (`_control_tower`).
+* **PROPELLERS** (`scripts/propeller.gd`, class `Propellers`, `main.gd` `propellers` / `propellers_now()`): touch one
+  (`step`, within `R`): WHIRR! The propeller zooms up spinning and a gust of wind spreads out to `RING` (`SPEED`
+  blocks a second): every bad guy it reaches takes `DMG` and gets WINDSWEPT for `STUN` s (`stuck_t`, `windswept`: a
+  little propeller spins over its head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL`
+  s (red light).
+* **PILOT KRAG** (blue shell, a brown leather pilot cap with big yellow goggles and a white scarf) is TOO
+  HIGH-FLYING to hurt. His sky airport has 4 propellers (`_make_propellers`, `BOSS_RING`); a whirl that reaches him
+  (`propel_hit`): WHIRR! He's all windswept for `PROPEL_STUN` s, and hits count double meanwhile.
+* **The PROPELLER at home** (`main.gd` `home_prop`, `Propellers.home_spot`, `home_fun`: a propeller with a little
+  toy plane and a wind sock): every whirl pays `HOME_PAY` coins (ZOOM ZOOM!), `HOME_MAX` times a visit. Test:
+  `tests/propeller_check.gd`.
+* Workshop page 57 (456 pieces): BIG PROPELLER (`propel_far`), STRONG PROPELLER (`propel_dmg`), PROP PURSE (`propel_coins`), QUICK PROPELLER (`propel_cool`), LONG GUST (`propel_stun`), DOUBLE WHIRL (`propel_echo`), JET PURSE (`jet_coins`), JET BANK (`jet_more`).
+* Test: `tests/airport_check.gd`.
 
 ## World 80: KITTY TOWN (`kittytown`) and KITTY KRAG
 
@@ -2480,6 +2500,16 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 sky airport decorations (416 in all)
+
+TOY JET (NEEEOW! ZOOM!), TOWER RADIO (READY FOR TAKE OFF!) (the two noisy ones are `HomeToys`), HOT AIR BALLOON,
+LUGGAGE CART, WIND SOCK and RUNWAY RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: PIPER (59 in all)
+
+* **PIPER** the little pilot bird (beat PILOT KRAG) flutters after you in a brown pilot cap with yellow goggles and
+  finds 37 coins every 60 s (`HomePet.pilot_bird()`).
 
 ## 6 kitty town decorations (410 in all)
 

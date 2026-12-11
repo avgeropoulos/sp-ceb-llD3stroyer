@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -332,6 +332,10 @@ const INFO := {
 		"sky": ["f4a8c8", "ffd8e8", "fff0f8"], "fog": "ffe0f0", "sun": "fff8f0", "ambient": "f8f0f4",
 		"map": Vector3(1010, 0, 104), "top": "grass_top", "side": "dirt", "boss_hp": 390,
 		"hello": "Welcome to KITTY TOWN! Scratching posts, fish bowls and cat beds! See a big pink YARN BALL on a cushion? Touch it: MEOW! Its yarn ties bad guys in knots. KITTY KRAG is TOO PURRFECT... until a yarn ball's yarn gets him!"},
+	"airport": {"name": "81-1  SKY AIRPORT", "short": "SKY AIRPORT", "song": "meadow", "after": "kittytown",
+		"sky": ["5aa8f0", "a8d8ff", "eef8ff"], "fog": "d8ecff", "sun": "fffcf0", "ambient": "f0f4ff",
+		"map": Vector3(1026, 0, 112), "top": "grass_top", "side": "dirt", "boss_hp": 400,
+		"hello": "Welcome to the SKY AIRPORT! Wind socks, suitcases and little control towers! See a big red PROPELLER on a landing pad? Touch it: WHIRR! Its wind spins bad guys round. PILOT KRAG is TOO HIGH-FLYING... until a propeller's wind gets him!"},
 }
 
 ## The home island on the sky map.
