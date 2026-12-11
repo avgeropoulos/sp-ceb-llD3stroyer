@@ -172,7 +172,7 @@ func hurt(n: int, game) -> void:
 		return
 	if kind in ["shadowkrag", "spookkrag"]:   # caught in the light: every hit counts double
 		n *= 2
-	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag", "muckykrag", "gigglekrag", "ninjakrag", "balloonkrag"]:
+	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag", "muckykrag", "gigglekrag", "ninjakrag", "balloonkrag", "junkkrag"]:
 		if kind == "stiltkrag" and armoured() and game.tramp_air:   # a stomp from a trampoline bounce
 			timber(game)
 			return
@@ -180,7 +180,7 @@ func hurt(n: int, game) -> void:
 			flash_t = 0.12
 			safe_t = 0.3
 			game.sfx("bonk", -4)
-			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!", "clockkrag": "DODGED!", "rocketkrag": "TOO JUMPY!", "blazekrag": "TOO HOT!", "steamkrag": "TOO HEAVY!", "knightkrag": "TOO SHINY!", "pinballkrag": "TOO BOUNCY!", "hockeykrag": "TOO PADDED!", "dominokrag": "TOO STURDY!", "teeterkrag": "TOO STRONG!", "muckykrag": "TOO MUDDY!", "gigglekrag": "TOO SILLY!", "ninjakrag": "TOO SNEAKY!", "balloonkrag": "TOO FLOATY!"}[kind], Color("9fd0ff"), 56, 0.8)
+			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!", "clockkrag": "DODGED!", "rocketkrag": "TOO JUMPY!", "blazekrag": "TOO HOT!", "steamkrag": "TOO HEAVY!", "knightkrag": "TOO SHINY!", "pinballkrag": "TOO BOUNCY!", "hockeykrag": "TOO PADDED!", "dominokrag": "TOO STURDY!", "teeterkrag": "TOO STRONG!", "muckykrag": "TOO MUDDY!", "gigglekrag": "TOO SILLY!", "ninjakrag": "TOO SNEAKY!", "balloonkrag": "TOO FLOATY!", "junkkrag": "TOO RUSTY!"}[kind], Color("9fd0ff"), 56, 0.8)
 			return
 		n *= 2   # dizzy from a cannonball: every hit counts double
 	if kind == "titankrag":
@@ -1011,7 +1011,53 @@ var ball_from := Vector3.ZERO
 const EGG_RUN := 0.9
 
 func armoured() -> bool:
-	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag", "muckykrag", "gigglekrag", "ninjakrag", "balloonkrag"] and solid_t <= 0
+	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag", "muckykrag", "gigglekrag", "ninjakrag", "balloonkrag", "junkkrag"] and solid_t <= 0
+
+
+## JUNK KRAG wears a suit of old scrap: TOO RUSTY to hurt. His scrapyard has 4 BIG MAGNETS
+## (scrapmag.gd). Switch one on while he's near it: CLANG! It yanks the scrap right off him:
+## dizzy for SCRAPMAG_STUN s (hits count double), then he's rusty again.
+const SCRAPMAG_STUN := 4.5
+var clangs := 0                # (for the test)
+
+func _make_scrapmags(game) -> void:
+	for p: Vector3 in lamp_spots():
+		lamps.append({"pos": p, "on": 0.0, "smag": game.scrapmags_now().add(p, ScrapMagnets.BOSS_RANGE)})
+
+
+## A magnet's pull reached him. True when it knocked him dizzy.
+func scrapmag_hit(game) -> bool:
+	if dying >= 0 or state == "sleep" or solid_t > 0:
+		return false
+	safe_t = 0
+	clangs += 1
+	solid_t = SCRAPMAG_STUN + Workshop.dizzy_more(game)
+	state = "lit"
+	state_t = 0
+	harmless = true
+	alert.visible = false
+	vel = Vector3.ZERO
+	game.fx.shake = 0.9
+	game.fx.burst(position + Vector3(0, height * 0.6, 0), Color("c4cede"), 26, 7, 5)
+	game.fx.text(position + Vector3(0, height + 1.0, 0), "CLANG!", Color("ffd23a"), 90, 1.2)
+	game.sfx("slam")
+	hurt(CANNON_HIT, game)
+	if dying < 0:
+		game.hud.say("CLANG!", "The magnet pulled his scrap off! Stomp JUNK KRAG now!", 2.0)
+	return true
+
+
+func _junk_look(dt: float, game, _lead: Actor) -> void:
+	if lamps.is_empty():
+		_make_scrapmags(game)
+	if solid_t > 0:
+		solid_t -= dt
+		if solid_t <= 0 and dying < 0:   # rusty again
+			harmless = false
+			if state == "lit":
+				state = "walk"
+				state_t = 0
+			game.sfx("alert", -4)
 
 
 ## BALLOON KRAG bobs about under a party balloon: TOO FLOATY to hurt. His yard has 4 BIG FANS
@@ -2859,6 +2905,8 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 		_ninja_look(dt, game, lead)
 	if kind == "balloonkrag":
 		_balloon_look(dt, game, lead)
+	if kind == "junkkrag":
+		_junk_look(dt, game, lead)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)

@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 16 and Workshop.page(g) == 0, "sixteen pages of gear")
+				check(Workshop.pages() == 17 and Workshop.page(g) == 0, "seventeen pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 128, "128 pieces of gear")
+				check(Workshop.ITEMS.size() == 136, "136 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -182,6 +182,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 14, "then the fifteenth (BIG GONG)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 15, "then the sixteenth (BIGGER FAN)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 16, "then the seventeenth (BIGGER MAGNET)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -617,6 +619,26 @@ func _process(_dt: float) -> bool:
 				fx2.step(1.0 / 60)
 			check(fb.state == "ready", "QUICK REST: ready 2 s sooner (%s)" % fb.state)
 			fx2.queue_free()
+			g.gear = {"bigscrapmag": 2, "longpull": 2, "hardclank": 2, "scrappurse": 1, "superglue": 2, "coolcoil": 2, "coinmagpurse": 1, "coinmagbank": 2}
+			check(absf(Workshop.scrapmag_far(g) - 3.0) < 0.01 and absf(Workshop.scrapmag_time(g) - 1.5) < 0.01 and Workshop.scrapmag_dmg(g) == 4 and Workshop.scrapmag_coins(g) == 1, "the BIG MAGNET pieces: farther, longer, harder, a purse")
+			check(absf(Workshop.scrapmag_stick(g) - 2.0) < 0.01 and absf(Workshop.scrapmag_cool(g) - 2.4) < 0.01 and Workshop.coinmag_coins(g) == 2 and Workshop.coinmag_more(g) == 6, "... SUPER STICK, COOL COIL and the COIN MAGNET pieces")
+			var mx := ScrapMagnets.new()
+			g.level.add_child(mx)
+			mx.setup(g, g.level)
+			var mb: Dictionary = mx.add(keep10 + Vector3(0, 0, -40), ScrapMagnets.RANGE)
+			check(absf(mx.reach(mb) - (ScrapMagnets.RANGE + 3.0)) < 0.01, "BIGGER MAGNET: it pulls from 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(mx.pull(mb), "pull")
+			for i in int(ScrapMagnets.PULL * 60) + 4:
+				mx.step(1.0 / 60)
+			check(mb.state == "pull", "LONG PULL: still pulling after the usual time (%s)" % mb.state)
+			for i in int(1.5 * 60):
+				mx.step(1.0 / 60)
+			check(mb.state == "cool", "... then it cools down")
+			for i in int((ScrapMagnets.COOL - 2.4) * 60) + 4:
+				mx.step(1.0 / 60)
+			check(mb.state == "ready", "COOL COIL: ready 2.4 s sooner (%s)" % mb.state)
+			mx.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

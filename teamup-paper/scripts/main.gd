@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_magnet: ScrapMagnets   # the COIN MAGNET at home: switch it on and coins fly in (scrapmag.gd)
 var home_fan: Fans   # the KITE FAN at home: blow the kite up high for coins (fan.gd)
 var home_gong: Gongs   # the LUCKY GONG at home: ring it for coins (gong.gd)
 var home_puncher: PunchBoxes   # the PUNCH BAG at home: punch the bag for coins (punchbox.gd)
@@ -406,6 +407,9 @@ func _ready_level() -> void:
 		fans = Fans.new()
 		level.add_child(fans)
 		fans.setup(self, level)
+		scrapmags = ScrapMagnets.new()
+		level.add_child(scrapmags)
+		scrapmags.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -628,6 +632,15 @@ func enter_home() -> void:
 	if fs.size() == 2:
 		home_fan.add(fs[0], fs[1], Fans.REACH)
 		home_fan.add_kite(fs[0] + fs[1] * (Fans.REACH - 1.0))
+		for k in 4:
+			keep_off.append(fs[0] + fs[1] * (k * 3.0))
+	home_magnet = ScrapMagnets.new()   # the COIN MAGNET: switch it on and coins fly in
+	level.add_child(home_magnet)
+	home_magnet.setup(self, level)
+	home_magnet.home_fun = true
+	var ms: Array = ScrapMagnets.home_spot(level, keep_off)
+	if ms.size() == 1:
+		home_magnet.add(ms[0], ScrapMagnets.RANGE)
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
 		play_scene("intro")
@@ -1093,6 +1106,8 @@ func _step_home(dt: float) -> void:
 			home_gong.step(dt)
 		if home_fan and is_instance_valid(home_fan):
 			home_fan.step(dt)
+		if home_magnet and is_instance_valid(home_magnet):
+			home_magnet.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -2567,6 +2582,8 @@ func _step(dt: float) -> void:
 		gongs.step(dt)
 	if fans and is_instance_valid(fans):
 		fans.step(dt)
+	if scrapmags and is_instance_valid(scrapmags):
+		scrapmags.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2591,6 +2608,17 @@ var thumpers: Thumpers
 
 ## The BLUE SWITCH and its blue coins (every open world): see blueswitch.gd.
 var blue_switch: BlueSwitch
+
+
+## BIG MAGNETS (JUNKYARD, JUNK KRAG's scrapyard): see scrapmag.gd.
+var scrapmags: ScrapMagnets
+
+func scrapmags_now() -> ScrapMagnets:
+	if scrapmags == null or not is_instance_valid(scrapmags):
+		scrapmags = ScrapMagnets.new()
+		level.add_child(scrapmags)
+		scrapmags.setup(self, level)
+	return scrapmags
 
 
 ## BIG FANS (WINDY HILL, BALLOON KRAG's yard): see fan.gd.

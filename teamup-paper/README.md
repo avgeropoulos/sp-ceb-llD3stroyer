@@ -1468,6 +1468,25 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (`Bumpers.home_spots`, `main.gd`
 `home_bumpers`): bounce from one to the next. They are there from the start. Test: `tests/bumperpark_check.gd`.
 
+## World 41: JUNKYARD (`junk`) and JUNK KRAG
+
+* A big junkyard at sunset (`junk`, after WINDY HILL): **BIG MAGNETS** on round steel pads (`Level._magnet_spot`,
+  `scrapmag_spots`), **scrap heaps** (`_scrap_heap`), **old cars** (`_old_car`), **tyre stacks** (`_tyre_stack`) and
+  **oil barrels** (`_oil_barrel`).
+* **BIG MAGNETS** (`scripts/scrapmag.gd`, class `ScrapMagnets`, `main.gd` `scrapmags` / `scrapmags_now()`): touch one (`step`,
+  within `R`) and it pulls for `PULL` s (`pull`, `_tug`): every bad guy within `RANGE` takes `DMG` once, pays `PAY`
+  coin and slides in (`SPEED`, never into a wall or off an edge), and can't hurt you meanwhile; ones that reach it
+  stick for `STICK` s. It never pulls you. Then it cools down for `COOL` s (red light).
+* **JUNK KRAG** (an old tin pot for a helmet: `"pothat"` in `toys.gd` / `gen_art.py`) is TOO RUSTY to hurt. His
+  scrapyard has 4 scrapmags (`_make_scrapmags`, `BOSS_RANGE`); a magnet switched on while he's near (`scrapmag_hit`):
+  CLANG! Dizzy for `SCRAPMAG_STUN` s, and hits count double meanwhile.
+* **The COIN MAGNET at home** (`main.gd` `home_magnet`, `ScrapMagnets.home_spot`, `home_fun`): switching it on pulls in
+  `HOME_PAY` coins, `HOME_MAX` times a visit. Test: `tests/coinmagnet_check.gd`.
+* Workshop page 17 (136 pieces): BIGGER MAGNET (`scrapmag_far`), LONG PULL (`scrapmag_time`), HARD CLANK
+  (`scrapmag_dmg`), SCRAP PURSE (`scrapmag_coins`), SUPER STICK (`scrapmag_stick`), COOL COIL (`scrapmag_cool`), MAGNET
+  PURSE (`coinmag_coins`) and MAGNET BANK (`coinmag_more`).
+* Test: `tests/junk_check.gd`.
+
 ## World 40: WINDY HILL (`windy`) and BALLOON KRAG
 
 * A breezy hill (`windy`, after NINJA GARDEN): **BIG FANS** at the start of striped lanes (`Level._fan_spot`,

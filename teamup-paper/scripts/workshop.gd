@@ -284,6 +284,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "kitebank", "name": "KITE BANK", "what": "The KITE at home pays 3 more times every visit", "color": "ffe36a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigscrapmag", "name": "BIGGER MAGNET", "what": "A BIG MAGNET pulls from farther away", "color": "e8413b",
+		"levels": [{"iron": 12, "sapphire": 3}, {"iron": 16, "sapphire": 6, "diamond": 4}]},
+	{"id": "longpull", "name": "LONG PULL", "what": "BIG MAGNETS pull for longer", "color": "c8a0ff",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "hardclank", "name": "HARD CLANK", "what": "A BIG MAGNET hits bad guys harder", "color": "c4cede",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "scrappurse", "name": "SCRAP PURSE", "what": "+1 coin for every bad guy a BIG MAGNET pulls", "color": "ffd23a",
+		"levels": [{"gold": 8, "sapphire": 3}, {"gold": 12, "sapphire": 6, "emerald": 5}]},
+	{"id": "superglue", "name": "SUPER STICK", "what": "Bad guys stay stuck to a BIG MAGNET longer", "color": "9fe0ff",
+		"levels": [{"iron": 10, "emerald": 3}, {"iron": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "coolcoil", "name": "COOL COIL", "what": "BIG MAGNETS are ready again sooner", "color": "9cff9a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "coinmagpurse", "name": "MAGNET PURSE", "what": "+2 coins every time the COIN MAGNET at home pays", "color": "ffd23a",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "coinmagbank", "name": "MAGNET BANK", "what": "The COIN MAGNET at home pays 3 more times every visit", "color": "ffe36a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -604,6 +620,41 @@ static func sky_coins(game) -> int:
 ## FAST SKY TRAIN: a lap takes this much of its usual time.
 static func sky_lap(game) -> float:
 	return 1.0 - 0.2 * level(game, "fastsky")
+
+
+## BIGGER MAGNET / LONG PULL / HARD CLANK / SCRAP PURSE / SUPER STICK / COOL COIL (BIG MAGNETS).
+static func scrapmag_far(game) -> float:
+	return 1.5 * level(game, "bigscrapmag")
+
+
+static func scrapmag_time(game) -> float:
+	return 0.75 * level(game, "longpull")
+
+
+static func scrapmag_dmg(game) -> int:
+	return 2 * level(game, "hardclank")
+
+
+static func scrapmag_coins(game) -> int:
+	return level(game, "scrappurse")
+
+
+static func scrapmag_stick(game) -> float:
+	return 1.0 * level(game, "superglue")
+
+
+static func scrapmag_cool(game) -> float:
+	return 1.2 * level(game, "coolcoil")
+
+
+## MAGNET PURSE: more coins every time the COIN MAGNET at home pays.
+static func coinmag_coins(game) -> int:
+	return 2 * level(game, "coinmagpurse")
+
+
+## MAGNET BANK: how many more times the COIN MAGNET at home pays every visit.
+static func coinmag_more(game) -> int:
+	return 3 * level(game, "coinmagbank")
 
 
 ## BIGGER FAN / WIDE WIND / STRONG WIND / WIND PURSE / LONG GUST / QUICK REST (BIG FANS).
