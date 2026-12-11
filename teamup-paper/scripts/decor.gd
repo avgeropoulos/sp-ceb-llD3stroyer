@@ -328,6 +328,13 @@ const ITEMS := [
 	{"id": "giant_tire", "name": "GIANT TYRE", "coins": 14, "paint": true, "h": 0.9},
 	{"id": "gas_pump", "name": "GAS PUMP", "coins": 20, "paint": true, "h": 1.5},
 	{"id": "tool_chest", "name": "TOOL CHEST", "coins": 16, "paint": true, "h": 1.1},
+	# gooey gulch things
+	{"id": "slime_blob", "name": "SLIME BUDDY", "coins": 24, "paint": true, "h": 1.0},
+	{"id": "goo_fountain", "name": "GOO FOUNTAIN", "coins": 26, "h": 1.4},
+	{"id": "goo_lamp", "name": "GOO LAMP", "coins": 16, "h": 1.3},
+	{"id": "slime_drum", "name": "SLIME DRUM", "coins": 14, "paint": true, "h": 1.1},
+	{"id": "hazard_sign", "name": "SLIPPERY SIGN", "coins": 10, "h": 1.6},
+	{"id": "slime_jar", "name": "SLIME JAR", "coins": 12, "h": 0.8},
 ]
 
 
@@ -2258,6 +2265,50 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
+		"slime_blob":   # a big friendly see-through slime with a happy face and a shiny spot
+			paint(r, Toys.sph(0.5), Vector3(0, 0.42, 0), Color("7ef04a"), Vector3(1.15, 0.85, 1.1))
+			P.call(r, Toys.sph(0.12), Vector3(-0.22, 0.68, 0.28), Color("e8ffd8"), Vector3(1, 0.7, 0.5), Vector3.ZERO, false, 0.7)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.07), Vector3(sx * 0.15, 0.5, 0.5), Color("23233a"), Vector3(1, 1.3, 0.5), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.07), Vector3(0, 0.34, 0.56), Color("23233a"), Vector3(1.4, 0.6, 0.4), Vector3.ZERO, false)
+			for k in 4:
+				var a := k * TAU / 4.0 + 0.4
+				P.call(r, Toys.sph(0.1), Vector3(cos(a) * 0.55, 0.06, sin(a) * 0.5), Color("7ef04a"), Vector3(1.2, 0.5, 1.2))
+		"goo_fountain":   # a stone bowl with a blob of green goo bubbling up out of the middle
+			P.call(r, Toys.cyl(0.6, 0.48, 0.35, 18), Vector3(0, 0.18, 0), Color("9aa3ad"))
+			P.call(r, Toys.cyl(0.52, 0.52, 0.04, 18), Vector3(0, 0.36, 0), Color("7ef04a"), Vector3.ONE, Vector3.ZERO, false, 0.5)
+			P.call(r, Toys.cyl(0.08, 0.1, 0.6, 10), Vector3(0, 0.66, 0), Color("9aa3ad"))
+			P.call(r, Toys.sph(0.22), Vector3(0, 1.08, 0), Color("7ef04a"), Vector3(1, 0.8, 1), Vector3.ZERO, false, 0.5)
+			for k in 5:
+				var a := k * TAU / 5.0
+				P.call(r, Toys.sph(0.07), Vector3(cos(a) * 0.2, 0.95 - 0.12 * (k % 2), sin(a) * 0.2), Color("c8ff8a"), Vector3(1, 1.5, 1), Vector3.ZERO, false, 0.5)
+		"goo_lamp":   # a tall lamp full of floating green goo bubbles
+			P.call(r, Toys.cyl(0.22, 0.28, 0.25, 14), Vector3(0, 0.13, 0), Color("6a6f80"))
+			P.call(r, Toys.cyl(0.18, 0.2, 0.8, 14), Vector3(0, 0.65, 0), Color("b8f8c0"), Vector3.ONE, Vector3.ZERO, false, 0.4)
+			P.call(r, Toys.cyl(0.12, 0.2, 0.2, 14), Vector3(0, 1.15, 0), Color("6a6f80"))
+			for k in 4:
+				P.call(r, Toys.sph(0.07 + 0.02 * (k % 2)), Vector3(0.06 * ((k % 3) - 1), 0.4 + k * 0.17, 0.16), Color("3ac85a"), Vector3(1, 1, 0.5), Vector3.ZERO, false, 0.8)
+		"slime_drum":   # a striped drum with green slime spilling over the top
+			paint(r, Toys.cyl(0.36, 0.36, 0.95, 16), Vector3(0, 0.48, 0), Color("3a3f4f"))
+			for y in [0.3, 0.7]:
+				P.call(r, Toys.cyl(0.37, 0.37, 0.1, 16), Vector3(0, y, 0), Color("ffd23a"))
+			P.call(r, Toys.cyl(0.34, 0.34, 0.06, 16), Vector3(0, 0.97, 0), Color("7ef04a"), Vector3.ONE, Vector3.ZERO, false, 0.5)
+			for k in 3:
+				var a := k * TAU / 3.0
+				P.call(r, Toys.sph(0.07), Vector3(cos(a) * 0.36, 0.85 - 0.1 * k, sin(a) * 0.36), Color("7ef04a"), Vector3(1, 2.2, 1), Vector3.ZERO, false, 0.5)
+		"hazard_sign":   # a yellow diamond sign on a post: a little slipping stick figure
+			P.call(r, Toys.box(Vector3(0.36, 0.08, 0.36)), Vector3(0, 0.04, 0), Color("6a6f80"))
+			P.call(r, Toys.cyl(0.04, 0.04, 1.2, 8), Vector3(0, 0.62, 0), Color("8a90a8"))
+			P.call(r, Toys.box(Vector3(0.5, 0.5, 0.04)), Vector3(0, 1.28, 0.03), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, PI / 4))
+			P.call(r, Toys.box(Vector3(0.56, 0.56, 0.03)), Vector3(0, 1.28, 0.0), Color("23233a"), Vector3.ONE, Vector3(0, 0, PI / 4))
+			P.call(r, Toys.sph(0.05), Vector3(-0.04, 1.4, 0.06), Color("23233a"), Vector3(1, 1, 0.4), Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.04, 0.2, 0.02)), Vector3(0.0, 1.27, 0.06), Color("23233a"), Vector3.ONE, Vector3(0, 0, -0.6), false)
+			P.call(r, Toys.box(Vector3(0.2, 0.04, 0.02)), Vector3(0.02, 1.13, 0.06), Color("7ef04a"), Vector3.ONE, Vector3.ZERO, false)
+		"slime_jar":   # a glass jar of glowing green slime with a cork lid
+			P.call(r, Toys.cyl(0.25, 0.25, 0.46, 16), Vector3(0, 0.23, 0), Color("7ef04a"), Vector3.ONE, Vector3.ZERO, true, 0.6)
+			P.call(r, Toys.cyl(0.26, 0.26, 0.12, 16), Vector3(0, 0.52, 0), Color("dceeff"), Vector3.ONE, Vector3.ZERO, true, 0.4)
+			P.call(r, Toys.box(Vector3(0.05, 0.3, 0.02)), Vector3(-0.12, 0.26, 0.24), Color("e8ffd8"), Vector3.ONE, Vector3.ZERO, false, 0.7)
+			P.call(r, Toys.cyl(0.2, 0.22, 0.14, 14), Vector3(0, 0.65, 0), Color("c9a06a"))
 		"monster_truck":   # a little monster truck with huge wheels
 			for sx in [-1.0, 1.0]:
 				for sz in [-1.0, 1.0]:

@@ -1125,7 +1125,7 @@ func _home_scenery(ground_tex := "grass_top", trees: Array = ["tree_a", "tree_b"
 
 
 # ------------------------------------------------------------------ open worlds
-const OPEN_WORLDS := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks"]
+const OPEN_WORLDS := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey"]
 const OPEN_S := 96
 const STAR_COINS := 40        # coins to collect for the COIN HUNT star
 
@@ -1187,6 +1187,7 @@ const FOES_BY_WORLD := {
 	"robolab": ["roller", "spiky", "hopper", "roller", "grumbler", "spiky", "roller", "hopper"],
 	"skatepark": ["hopper", "roller", "grumbler", "hopper", "roller", "spiky", "hopper", "roller"],
 	"trucks": ["roller", "grumbler", "roller", "spiky", "hopper", "roller", "grumbler", "spiky"],
+	"gooey": ["hopper", "grumbler", "roller", "hopper", "spiky", "grumbler", "hopper", "roller"],
 	"crystal": ["buzzer", "boohoo", "skelly", "spiky", "mummy", "bomber", "boohoo", "skelly"],
 	"default": ["grumbler", "buzzer", "hopper", "bomber", "skelly", "spiky", "boohoo", "mummy"],
 }
@@ -1542,9 +1543,9 @@ func generate_bonus(w: String, kind: String = "sky") -> void:
 	hmap.resize(sx * sz)
 	hmap.fill(0)
 	var top: int = {"meadow": GRASS, "frost": SNOW, "dunes": SAND, "swamp": LOG, "moon": IRON_BLOCK, "lava": STONE_BRICK,
-		"candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS, "bombs": GRASS, "fort": GRASS, "volcano": BASALT, "giant": GRASS, "city": ROAD, "pirate": SAND, "dino": GRASS, "spooky": SWAMP_GRASS, "disco": WOOL_BLACK, "circus": GRASS, "sports": GRASS, "west": SAND, "factory": STONE_BRICK, "hive": GRASS, "clock": STONE_BRICK, "festival": GRASS, "splash": SAND, "train": GRASS, "knight": GRASS, "pinball": FELT, "rink": SNOW, "games": PLANKS, "playground": GRASS, "bath": WOOL_WHITE, "funhouse": SANDSTONE, "ninja": GRASS, "windy": GRASS, "junk": GRASS, "farm": GRASS, "wizard": GRASS, "safari": SAND, "reef": SAND, "dream": WOOL_BLUE, "party": GRASS, "shroom": GRASS, "icecream": SAND, "artpark": GRASS, "alien": MOON_DUST, "pizza": GRASS, "pyramid": SAND, "dragon": GRASS, "herocity": GRASS, "robolab": GRASS, "skatepark": GRASS, "trucks": GRASS}.get(w, GRASS)
+		"candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS, "bombs": GRASS, "fort": GRASS, "volcano": BASALT, "giant": GRASS, "city": ROAD, "pirate": SAND, "dino": GRASS, "spooky": SWAMP_GRASS, "disco": WOOL_BLACK, "circus": GRASS, "sports": GRASS, "west": SAND, "factory": STONE_BRICK, "hive": GRASS, "clock": STONE_BRICK, "festival": GRASS, "splash": SAND, "train": GRASS, "knight": GRASS, "pinball": FELT, "rink": SNOW, "games": PLANKS, "playground": GRASS, "bath": WOOL_WHITE, "funhouse": SANDSTONE, "ninja": GRASS, "windy": GRASS, "junk": GRASS, "farm": GRASS, "wizard": GRASS, "safari": SAND, "reef": SAND, "dream": WOOL_BLUE, "party": GRASS, "shroom": GRASS, "icecream": SAND, "artpark": GRASS, "alien": MOON_DUST, "pizza": GRASS, "pyramid": SAND, "dragon": GRASS, "herocity": GRASS, "robolab": GRASS, "skatepark": GRASS, "trucks": GRASS, "gooey": GRASS}.get(w, GRASS)
 	var side: int = {"meadow": DIRT, "frost": ICE, "dunes": SANDSTONE, "swamp": PLANKS, "moon": STONE, "lava": BRICK,
-		"candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE, "wonder": WOOL_YELLOW, "bombs": DIRT, "fort": STONE, "volcano": BRICK, "giant": DIRT, "city": STONE, "pirate": SANDSTONE, "dino": DIRT, "spooky": DIRT, "disco": WOOL_BLUE, "circus": DIRT, "sports": DIRT, "west": SANDSTONE, "factory": STONE, "hive": DIRT, "clock": STONE, "festival": DIRT, "splash": SANDSTONE, "train": DIRT, "knight": DIRT, "pinball": STEEL, "rink": ICE, "games": LOG, "playground": DIRT, "bath": STONE_BRICK, "funhouse": SAND, "ninja": DIRT, "windy": DIRT, "junk": DIRT, "farm": DIRT, "wizard": DIRT, "safari": SANDSTONE, "reef": SANDSTONE, "dream": WOOL_WHITE, "party": DIRT, "shroom": DIRT, "icecream": SANDSTONE, "artpark": DIRT, "alien": MOON_ROCK, "pizza": DIRT, "pyramid": SANDSTONE, "dragon": DIRT, "herocity": DIRT, "robolab": STONE, "skatepark": DIRT, "trucks": DIRT}.get(w, DIRT)
+		"candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE, "wonder": WOOL_YELLOW, "bombs": DIRT, "fort": STONE, "volcano": BRICK, "giant": DIRT, "city": STONE, "pirate": SANDSTONE, "dino": DIRT, "spooky": DIRT, "disco": WOOL_BLUE, "circus": DIRT, "sports": DIRT, "west": SANDSTONE, "factory": STONE, "hive": DIRT, "clock": STONE, "festival": DIRT, "splash": SANDSTONE, "train": DIRT, "knight": DIRT, "pinball": STEEL, "rink": ICE, "games": LOG, "playground": DIRT, "bath": STONE_BRICK, "funhouse": SAND, "ninja": DIRT, "windy": DIRT, "junk": DIRT, "farm": DIRT, "wizard": DIRT, "safari": SANDSTONE, "reef": SANDSTONE, "dream": WOOL_WHITE, "party": DIRT, "shroom": DIRT, "icecream": SANDSTONE, "artpark": DIRT, "alien": MOON_ROCK, "pizza": DIRT, "pyramid": SANDSTONE, "dragon": DIRT, "herocity": DIRT, "robolab": STONE, "skatepark": DIRT, "trucks": DIRT, "gooey": DIRT}.get(w, DIRT)
 	match kind:
 		"slide":
 			_bonus_slide(w, top, side)
@@ -1898,6 +1899,7 @@ const COURSE := {
 	"robolab": {"H": 30, "turns": 1.5, "path": STEEL, "kc": 2.5, "bridges": true},
 	"skatepark": {"H": 30, "turns": 1.5, "path": ROAD, "kc": 2.5, "bridges": true},
 	"trucks": {"H": 30, "turns": 1.5, "path": MUD, "kc": 2.5, "bridges": true},
+	"gooey": {"H": 30, "turns": 1.5, "path": SWAMP_GRASS, "kc": 2.5, "bridges": true},
 }
 const RAMP_R0 := 15.5   # the path starts this far from the middle of the mountain (south side) ...
 const RAMP_R1 := 5.5    # ... and winds in to the flat top
@@ -2334,15 +2336,15 @@ func generate_open(w: String) -> void:
 	sz = OPEN_S
 	width = sx
 	rng.seed = {"meadow": 2026, "frost": 4242, "dunes": 9001, "swamp": 6666, "moon": 1969,
-		"lava": 6161, "candy": 7777, "beach": 8181, "jungle": 9393, "cloud": 1010, "toys": 4680, "crystal": 4681, "wonder": 1313, "bombs": 1414, "fort": 1515, "volcano": 1616, "giant": 1717, "city": 1818, "pirate": 1919, "dino": 2020, "spooky": 2121, "disco": 2222, "circus": 2323, "sports": 2424, "west": 2525, "factory": 2626, "hive": 2727, "clock": 2828, "festival": 2930, "splash": 3030, "train": 3131, "knight": 3232, "pinball": 3333, "rink": 3434, "games": 3541, "playground": 3636, "bath": 3737, "funhouse": 3838, "ninja": 3939, "windy": 4040, "junk": 4141, "farm": 4242, "wizard": 4343, "safari": 4444, "reef": 4545, "dream": 4646, "party": 4747, "shroom": 4848, "icecream": 4949, "artpark": 5050, "alien": 5153, "pizza": 5252, "pyramid": 5353, "dragon": 5454, "herocity": 5555, "robolab": 5656, "skatepark": 5757, "trucks": 5858}[w]
+		"lava": 6161, "candy": 7777, "beach": 8181, "jungle": 9393, "cloud": 1010, "toys": 4680, "crystal": 4681, "wonder": 1313, "bombs": 1414, "fort": 1515, "volcano": 1616, "giant": 1717, "city": 1818, "pirate": 1919, "dino": 2020, "spooky": 2121, "disco": 2222, "circus": 2323, "sports": 2424, "west": 2525, "factory": 2626, "hive": 2727, "clock": 2828, "festival": 2930, "splash": 3030, "train": 3131, "knight": 3232, "pinball": 3333, "rink": 3434, "games": 3541, "playground": 3636, "bath": 3737, "funhouse": 3838, "ninja": 3939, "windy": 4040, "junk": 4141, "farm": 4242, "wizard": 4343, "safari": 4444, "reef": 4545, "dream": 4646, "party": 4747, "shroom": 4848, "icecream": 4949, "artpark": 5050, "alien": 5153, "pizza": 5252, "pyramid": 5353, "dragon": 5454, "herocity": 5555, "robolab": 5656, "skatepark": 5757, "trucks": 5858, "gooey": 5961}[w]
 	top_block = {"meadow": GRASS, "frost": SNOW, "dunes": SAND, "swamp": SWAMP_GRASS, "moon": MOON_DUST,
-		"lava": BASALT, "candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS, "bombs": GRASS, "fort": GRASS, "volcano": BASALT, "giant": GRASS, "city": ROAD, "pirate": SAND, "dino": GRASS, "spooky": SWAMP_GRASS, "disco": WOOL_BLACK, "circus": GRASS, "sports": GRASS, "west": SAND, "factory": STONE_BRICK, "hive": GRASS, "clock": STONE_BRICK, "festival": GRASS, "splash": SAND, "train": GRASS, "knight": GRASS, "pinball": FELT, "rink": SNOW, "games": PLANKS, "playground": GRASS, "bath": WOOL_WHITE, "funhouse": SANDSTONE, "ninja": GRASS, "windy": GRASS, "junk": DIRT, "farm": GRASS, "wizard": SWAMP_GRASS, "safari": GRASS, "reef": SAND, "dream": WOOL_BLUE, "party": GRASS, "shroom": GRASS, "icecream": SAND, "artpark": GRASS, "alien": MOON_DUST, "pizza": GRASS, "pyramid": SAND, "dragon": GRASS, "herocity": GRASS, "robolab": GRASS, "skatepark": GRASS, "trucks": GRASS}[w]
+		"lava": BASALT, "candy": FROSTING, "beach": SAND, "jungle": GRASS, "cloud": CLOUD, "toys": WOOL_GREEN, "crystal": STONE, "wonder": GRASS, "bombs": GRASS, "fort": GRASS, "volcano": BASALT, "giant": GRASS, "city": ROAD, "pirate": SAND, "dino": GRASS, "spooky": SWAMP_GRASS, "disco": WOOL_BLACK, "circus": GRASS, "sports": GRASS, "west": SAND, "factory": STONE_BRICK, "hive": GRASS, "clock": STONE_BRICK, "festival": GRASS, "splash": SAND, "train": GRASS, "knight": GRASS, "pinball": FELT, "rink": SNOW, "games": PLANKS, "playground": GRASS, "bath": WOOL_WHITE, "funhouse": SANDSTONE, "ninja": GRASS, "windy": GRASS, "junk": DIRT, "farm": GRASS, "wizard": SWAMP_GRASS, "safari": GRASS, "reef": SAND, "dream": WOOL_BLUE, "party": GRASS, "shroom": GRASS, "icecream": SAND, "artpark": GRASS, "alien": MOON_DUST, "pizza": GRASS, "pyramid": SAND, "dragon": GRASS, "herocity": GRASS, "robolab": GRASS, "skatepark": GRASS, "trucks": GRASS, "gooey": GRASS}[w]
 	sub_block = {"meadow": DIRT, "frost": DIRT, "dunes": SANDSTONE, "swamp": MUD, "moon": MOON_ROCK,
-		"lava": BASALT, "candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE, "wonder": WOOL_YELLOW, "bombs": DIRT, "fort": STONE, "volcano": BASALT, "giant": DIRT, "city": STONE, "pirate": SANDSTONE, "dino": DIRT, "spooky": DIRT, "disco": WOOL_BLUE, "circus": DIRT, "sports": DIRT, "west": SANDSTONE, "factory": STONE, "hive": DIRT, "clock": STONE, "festival": DIRT, "splash": SANDSTONE, "train": DIRT, "knight": DIRT, "pinball": STEEL, "rink": ICE, "games": LOG, "playground": DIRT, "bath": STONE_BRICK, "funhouse": SAND, "ninja": DIRT, "windy": DIRT, "junk": DIRT, "farm": DIRT, "wizard": DIRT, "safari": DIRT, "reef": SANDSTONE, "dream": WOOL_WHITE, "party": DIRT, "shroom": DIRT, "icecream": SANDSTONE, "artpark": DIRT, "alien": MOON_ROCK, "pizza": DIRT, "pyramid": SANDSTONE, "dragon": DIRT, "herocity": DIRT, "robolab": STONE, "skatepark": DIRT, "trucks": DIRT}[w]
+		"lava": BASALT, "candy": CAKE, "beach": SANDSTONE, "jungle": DIRT, "cloud": CLOUD, "toys": WOOL_BLUE, "crystal": STONE, "wonder": WOOL_YELLOW, "bombs": DIRT, "fort": STONE, "volcano": BASALT, "giant": DIRT, "city": STONE, "pirate": SANDSTONE, "dino": DIRT, "spooky": DIRT, "disco": WOOL_BLUE, "circus": DIRT, "sports": DIRT, "west": SANDSTONE, "factory": STONE, "hive": DIRT, "clock": STONE, "festival": DIRT, "splash": SANDSTONE, "train": DIRT, "knight": DIRT, "pinball": STEEL, "rink": ICE, "games": LOG, "playground": DIRT, "bath": STONE_BRICK, "funhouse": SAND, "ninja": DIRT, "windy": DIRT, "junk": DIRT, "farm": DIRT, "wizard": DIRT, "safari": DIRT, "reef": SANDSTONE, "dream": WOOL_WHITE, "party": DIRT, "shroom": DIRT, "icecream": SANDSTONE, "artpark": DIRT, "alien": MOON_ROCK, "pizza": DIRT, "pyramid": SANDSTONE, "dragon": DIRT, "herocity": DIRT, "robolab": STONE, "skatepark": DIRT, "trucks": DIRT, "gooey": DIRT}[w]
 	var theme: int = {"meadow": PLANKS, "frost": SNOW, "dunes": SANDSTONE, "swamp": LOG, "moon": IRON_BLOCK,
-		"lava": STONE_BRICK, "candy": CANDY_CANE, "beach": PLANKS, "jungle": LOG, "cloud": GOLD_BLOCK, "toys": WOOL_RED, "crystal": DIAMOND_BLOCK, "wonder": WOOL_WHITE, "bombs": WOOL_BLUE, "fort": STONE_BRICK, "volcano": BRICK, "giant": LOG, "city": IRON_BLOCK, "pirate": PLANKS, "dino": LOG, "spooky": STONE_BRICK, "disco": GOLD_BLOCK, "circus": WOOL_RED, "sports": WOOL_BLUE, "west": PLANKS, "factory": IRON_BLOCK, "hive": GOLD_BLOCK, "clock": GOLD_BLOCK, "festival": WOOL_RED, "splash": WOOL_BLUE, "train": LOG, "knight": STONE_BRICK, "pinball": GOLD_BLOCK, "rink": WOOL_RED, "games": WOOL_YELLOW, "playground": WOOL_YELLOW, "bath": WOOL_BLUE, "funhouse": WOOL_RED, "ninja": PLANKS, "windy": PLANKS, "junk": IRON_BLOCK, "farm": PLANKS, "wizard": STONE_BRICK, "safari": SANDSTONE, "reef": SAPPHIRE_BLOCK, "dream": STAR_BLOCK, "party": CAKE, "shroom": WOOL_RED, "icecream": FROSTING, "artpark": WOOL_YELLOW, "alien": NEON, "pizza": BRICK, "pyramid": SANDSTONE, "dragon": STONE_BRICK, "herocity": BRICK, "robolab": COPPER, "skatepark": STRIPES, "trucks": WOOL_BLACK}[w]
+		"lava": STONE_BRICK, "candy": CANDY_CANE, "beach": PLANKS, "jungle": LOG, "cloud": GOLD_BLOCK, "toys": WOOL_RED, "crystal": DIAMOND_BLOCK, "wonder": WOOL_WHITE, "bombs": WOOL_BLUE, "fort": STONE_BRICK, "volcano": BRICK, "giant": LOG, "city": IRON_BLOCK, "pirate": PLANKS, "dino": LOG, "spooky": STONE_BRICK, "disco": GOLD_BLOCK, "circus": WOOL_RED, "sports": WOOL_BLUE, "west": PLANKS, "factory": IRON_BLOCK, "hive": GOLD_BLOCK, "clock": GOLD_BLOCK, "festival": WOOL_RED, "splash": WOOL_BLUE, "train": LOG, "knight": STONE_BRICK, "pinball": GOLD_BLOCK, "rink": WOOL_RED, "games": WOOL_YELLOW, "playground": WOOL_YELLOW, "bath": WOOL_BLUE, "funhouse": WOOL_RED, "ninja": PLANKS, "windy": PLANKS, "junk": IRON_BLOCK, "farm": PLANKS, "wizard": STONE_BRICK, "safari": SANDSTONE, "reef": SAPPHIRE_BLOCK, "dream": STAR_BLOCK, "party": CAKE, "shroom": WOOL_RED, "icecream": FROSTING, "artpark": WOOL_YELLOW, "alien": NEON, "pizza": BRICK, "pyramid": SANDSTONE, "dragon": STONE_BRICK, "herocity": BRICK, "robolab": COPPER, "skatepark": STRIPES, "trucks": WOOL_BLACK, "gooey": WOOL_GREEN}[w]
 	var foe2: String = {"meadow": "grumbler", "frost": "penguin", "dunes": "scorpion", "swamp": "skelly", "moon": "grumbler",
-		"lava": "grumbler", "candy": "hopper", "beach": "scorpion", "jungle": "hopper", "cloud": "grumbler", "toys": "roller", "crystal": "skelly", "wonder": "hopper", "bombs": "grumbler", "fort": "grumbler", "volcano": "grumbler", "giant": "hopper", "city": "roller", "pirate": "skelly", "dino": "hopper", "spooky": "boohoo", "disco": "hopper", "circus": "roller", "sports": "grumbler", "west": "scorpion", "factory": "roller", "hive": "grumbler", "clock": "roller", "festival": "hopper", "splash": "penguin", "train": "roller", "knight": "skelly", "pinball": "roller", "rink": "penguin", "games": "roller", "playground": "hopper", "bath": "hopper", "funhouse": "roller", "ninja": "skelly", "windy": "hopper", "junk": "roller", "farm": "hopper", "wizard": "skelly", "safari": "roller", "reef": "hopper", "dream": "skelly", "party": "hopper", "shroom": "skelly", "icecream": "hopper", "artpark": "roller", "alien": "spiky", "pizza": "roller", "pyramid": "skelly", "dragon": "hopper", "herocity": "roller", "robolab": "spiky", "skatepark": "hopper", "trucks": "roller"}[w]
+		"lava": "grumbler", "candy": "hopper", "beach": "scorpion", "jungle": "hopper", "cloud": "grumbler", "toys": "roller", "crystal": "skelly", "wonder": "hopper", "bombs": "grumbler", "fort": "grumbler", "volcano": "grumbler", "giant": "hopper", "city": "roller", "pirate": "skelly", "dino": "hopper", "spooky": "boohoo", "disco": "hopper", "circus": "roller", "sports": "grumbler", "west": "scorpion", "factory": "roller", "hive": "grumbler", "clock": "roller", "festival": "hopper", "splash": "penguin", "train": "roller", "knight": "skelly", "pinball": "roller", "rink": "penguin", "games": "roller", "playground": "hopper", "bath": "hopper", "funhouse": "roller", "ninja": "skelly", "windy": "hopper", "junk": "roller", "farm": "hopper", "wizard": "skelly", "safari": "roller", "reef": "hopper", "dream": "skelly", "party": "hopper", "shroom": "skelly", "icecream": "hopper", "artpark": "roller", "alien": "spiky", "pizza": "roller", "pyramid": "skelly", "dragon": "hopper", "herocity": "roller", "robolab": "spiky", "skatepark": "hopper", "trucks": "roller", "gooey": "grumbler"}[w]
 	var mirror := w in ["frost", "moon", "candy", "cloud", "crystal"]
 	var P := func(x: int, z: int) -> Vector2i: return Vector2i(sx - 1 - x if mirror else x, z)
 	var start: Vector2i = P.call(48, 86)
@@ -2396,6 +2398,8 @@ func generate_open(w: String) -> void:
 				h = 6.0 + floorf(absf(n.get_noise_2d(floorf(x / 6.0) * 6.0, floorf(z / 6.0) * 6.0)) * 4.0)
 			elif w == "fort":   # big square stone terraces, like the floors of a fortress
 				h = 6.0 + floorf(absf(n.get_noise_2d(floorf(x / 8.0) * 8.0, floorf(z / 8.0) * 8.0)) * 5.0)
+			elif w == "gooey":   # a gooey green gulch, in soft wide steps
+				h = 6.0 + floorf(absf(n.get_noise_2d(floorf(x / 18.0) * 18.0, floorf(z / 18.0) * 18.0)) * 3.0)
 			elif w == "trucks":   # a bumpy muddy rally field, in big wide steps
 				h = 6.0 + floorf(absf(n.get_noise_2d(floorf(x / 22.0) * 22.0, floorf(z / 22.0) * 22.0)) * 3.0)
 			elif w == "skatepark":   # a sunny skate park, in low wide steps
@@ -2577,7 +2581,7 @@ func generate_open(w: String) -> void:
 	var gem: int = EMERALD if w in ["meadow", "swamp", "jungle", "candy", "toys", "wonder", "bombs"] else RUBY
 	if w in ["moon", "cloud", "crystal", "fort", "giant", "city", "pirate", "spooky"]:
 		gem = AMETHYST   # purple gems in these worlds
-	if w in ["disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks"]:
+	if w in ["disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey"]:
 		gem = SAPPHIRE   # blue gems in the newest worlds
 	for i in 7:
 		var o := _free_spot(10)
@@ -2589,7 +2593,7 @@ func generate_open(w: String) -> void:
 				for dy in 2:
 					set_cell(o.x + dx, g + dy, o.y + dz, [IRON, GOLD, STONE, DIAMOND, gem][rng.randi() % 5] if rng.randf() < 0.6 else STONE)
 	# trees
-	for i in {"meadow": 34, "frost": 26, "dunes": 0, "swamp": 0, "moon": 0, "jungle": 60, "beach": 0, "lava": 0, "candy": 0, "cloud": 0, "toys": 0, "crystal": 0, "wonder": 0, "bombs": 22, "fort": 14, "volcano": 0, "giant": 18, "city": 0, "pirate": 0, "dino": 16, "spooky": 0, "disco": 0, "circus": 8, "sports": 10, "west": 0, "factory": 0, "hive": 14, "clock": 0, "festival": 10, "splash": 0, "train": 14, "knight": 16, "pinball": 0, "rink": 0, "games": 0, "playground": 8, "bath": 0, "funhouse": 0, "ninja": 0, "windy": 0, "junk": 0, "farm": 12, "wizard": 18, "safari": 0, "reef": 0, "dream": 0, "party": 0, "shroom": 0, "icecream": 0, "artpark": 0, "alien": 0, "pizza": 20, "pyramid": 0, "dragon": 24, "herocity": 20, "robolab": 16, "skatepark": 24, "trucks": 14}[w]:
+	for i in {"meadow": 34, "frost": 26, "dunes": 0, "swamp": 0, "moon": 0, "jungle": 60, "beach": 0, "lava": 0, "candy": 0, "cloud": 0, "toys": 0, "crystal": 0, "wonder": 0, "bombs": 22, "fort": 14, "volcano": 0, "giant": 18, "city": 0, "pirate": 0, "dino": 16, "spooky": 0, "disco": 0, "circus": 8, "sports": 10, "west": 0, "factory": 0, "hive": 14, "clock": 0, "festival": 10, "splash": 0, "train": 14, "knight": 16, "pinball": 0, "rink": 0, "games": 0, "playground": 8, "bath": 0, "funhouse": 0, "ninja": 0, "windy": 0, "junk": 0, "farm": 12, "wizard": 18, "safari": 0, "reef": 0, "dream": 0, "party": 0, "shroom": 0, "icecream": 0, "artpark": 0, "alien": 0, "pizza": 20, "pyramid": 0, "dragon": 24, "herocity": 20, "robolab": 16, "skatepark": 24, "trucks": 14, "gooey": 14}[w]:
 		var o := _free_spot(4)
 		if o.x < 3 or o.y < 3 or o.x > sx - 4 or o.y > sz - 4:
 			continue
@@ -2671,13 +2675,13 @@ func generate_open(w: String) -> void:
 	signs = [[start_pos + Vector3(-3, 0, -2), hello + "\nFind 5 STARS to open\nKrag Jr.'s castle!"]]
 	_build_mesh_nodes()
 	var tex: String = {"meadow": "grass_top", "frost": "snow_top", "dunes": "sand", "swamp": "swamp_top", "moon": "moon_top",
-		"lava": "basalt", "candy": "frosting_top", "beach": "water", "jungle": "grass_top", "cloud": "", "toys": "", "crystal": "", "wonder": "grass_top", "bombs": "grass_top", "fort": "grass_top", "volcano": "basalt", "giant": "grass_top", "city": "road", "pirate": "water", "dino": "grass_top", "spooky": "", "disco": "", "circus": "grass_top", "sports": "grass_top", "west": "sand", "factory": "stone_brick", "hive": "grass_top", "clock": "stone_brick", "festival": "grass_top", "splash": "sand", "train": "grass_top", "knight": "grass_top", "pinball": "", "rink": "snow_top", "games": "", "playground": "grass_top", "bath": "", "funhouse": "", "ninja": "grass_top", "windy": "grass_top", "junk": "grass_top", "farm": "grass_top", "wizard": "swamp_top", "safari": "grass_top", "reef": "water", "dream": "", "party": "grass_top", "shroom": "grass_top", "icecream": "sand", "artpark": "grass_top", "alien": "moon_top", "pizza": "grass_top", "pyramid": "sand", "dragon": "grass_top", "herocity": "grass_top", "robolab": "grass_top", "skatepark": "grass_top", "trucks": "grass_top"}[w]
+		"lava": "basalt", "candy": "frosting_top", "beach": "water", "jungle": "grass_top", "cloud": "", "toys": "", "crystal": "", "wonder": "grass_top", "bombs": "grass_top", "fort": "grass_top", "volcano": "basalt", "giant": "grass_top", "city": "road", "pirate": "water", "dino": "grass_top", "spooky": "", "disco": "", "circus": "grass_top", "sports": "grass_top", "west": "sand", "factory": "stone_brick", "hive": "grass_top", "clock": "stone_brick", "festival": "grass_top", "splash": "sand", "train": "grass_top", "knight": "grass_top", "pinball": "", "rink": "snow_top", "games": "", "playground": "grass_top", "bath": "", "funhouse": "", "ninja": "grass_top", "windy": "grass_top", "junk": "grass_top", "farm": "grass_top", "wizard": "swamp_top", "safari": "grass_top", "reef": "water", "dream": "", "party": "grass_top", "shroom": "grass_top", "icecream": "sand", "artpark": "grass_top", "alien": "moon_top", "pizza": "grass_top", "pyramid": "sand", "dragon": "grass_top", "herocity": "grass_top", "robolab": "grass_top", "skatepark": "grass_top", "trucks": "grass_top", "gooey": "grass_top"}[w]
 	var trees: Array = {"meadow": ["tree_a", "tree_b", "tree_c"], "frost": ["pine_a", "pine_b"], "dunes": ["palm", "cactus_a"],
 		"swamp": ["pine_b", "tree_c"], "moon": ["desert_rock"], "lava": ["desert_rock"], "candy": ["tree_c", "tree_b"],
-		"beach": ["palm", "palm", "tree_c"], "jungle": ["tree_b", "palm", "tree_a"], "cloud": [], "toys": ["tree_c", "tree_a"], "crystal": ["desert_rock"], "wonder": ["tree_c", "tree_b"], "bombs": ["tree_a", "tree_b"], "fort": ["tree_b", "tree_a"], "volcano": ["desert_rock"], "giant": ["tree_a", "tree_b"], "city": [], "pirate": ["palm", "palm"], "dino": ["palm", "tree_b", "palm"], "spooky": ["desert_rock"], "disco": [], "circus": ["tree_a", "tree_c"], "sports": ["tree_a", "tree_b"], "west": ["cactus_a", "cactus_b", "desert_rock"], "factory": [], "hive": ["tree_c", "tree_a"], "clock": [], "festival": ["tree_a", "tree_c"], "splash": ["palm", "palm"], "train": ["tree_a", "tree_b"], "knight": ["tree_a", "tree_c"], "pinball": [], "rink": ["pine_a", "pine_b"], "games": [], "playground": ["tree_a", "tree_b", "tree_c"], "bath": [], "funhouse": [], "ninja": [], "windy": [], "junk": [], "farm": ["tree_a", "tree_b", "tree_c"], "wizard": ["tree_b", "tree_c"], "safari": [], "reef": ["palm", "palm"], "dream": [], "party": ["tree_c", "tree_a"], "shroom": ["tree_b", "tree_a"], "icecream": ["palm", "palm", "tree_c"], "artpark": ["tree_c", "tree_a"], "alien": ["desert_rock"], "pizza": ["tree_a", "tree_c"], "pyramid": ["palm", "desert_rock"], "dragon": ["tree_b", "tree_c"], "herocity": ["tree_a", "tree_b"], "robolab": ["tree_c"], "skatepark": ["tree_a", "tree_c"], "trucks": ["tree_b"]}[w]
+		"beach": ["palm", "palm", "tree_c"], "jungle": ["tree_b", "palm", "tree_a"], "cloud": [], "toys": ["tree_c", "tree_a"], "crystal": ["desert_rock"], "wonder": ["tree_c", "tree_b"], "bombs": ["tree_a", "tree_b"], "fort": ["tree_b", "tree_a"], "volcano": ["desert_rock"], "giant": ["tree_a", "tree_b"], "city": [], "pirate": ["palm", "palm"], "dino": ["palm", "tree_b", "palm"], "spooky": ["desert_rock"], "disco": [], "circus": ["tree_a", "tree_c"], "sports": ["tree_a", "tree_b"], "west": ["cactus_a", "cactus_b", "desert_rock"], "factory": [], "hive": ["tree_c", "tree_a"], "clock": [], "festival": ["tree_a", "tree_c"], "splash": ["palm", "palm"], "train": ["tree_a", "tree_b"], "knight": ["tree_a", "tree_c"], "pinball": [], "rink": ["pine_a", "pine_b"], "games": [], "playground": ["tree_a", "tree_b", "tree_c"], "bath": [], "funhouse": [], "ninja": [], "windy": [], "junk": [], "farm": ["tree_a", "tree_b", "tree_c"], "wizard": ["tree_b", "tree_c"], "safari": [], "reef": ["palm", "palm"], "dream": [], "party": ["tree_c", "tree_a"], "shroom": ["tree_b", "tree_a"], "icecream": ["palm", "palm", "tree_c"], "artpark": ["tree_c", "tree_a"], "alien": ["desert_rock"], "pizza": ["tree_a", "tree_c"], "pyramid": ["palm", "desert_rock"], "dragon": ["tree_b", "tree_c"], "herocity": ["tree_a", "tree_b"], "robolab": ["tree_c"], "skatepark": ["tree_a", "tree_c"], "trucks": ["tree_b"], "gooey": ["tree_c"]}[w]
 	var hills: Array = {"meadow": ["hill_a", "hill_b", "hill_c"], "frost": ["hill_snow", "hill_snow", "hill_c"], "dunes": ["hill_sand"],
 		"swamp": ["hill_b", "hill_c"], "moon": ["hill_snow"], "lava": ["hill_b"], "candy": ["hill_c", "hill_a"],
-		"beach": ["hill_sand", "hill_a"], "jungle": ["hill_b", "hill_a"], "cloud": [], "toys": ["hill_a", "hill_c"], "crystal": ["hill_snow"], "wonder": ["hill_c", "hill_a"], "bombs": ["hill_a", "hill_b"], "fort": ["hill_b", "hill_c"], "volcano": ["hill_b"], "giant": ["hill_a", "hill_c"], "city": ["hill_b", "hill_c"], "pirate": ["hill_sand", "hill_a"], "dino": ["hill_b", "hill_a"], "spooky": ["hill_snow"], "disco": [], "circus": ["hill_a", "hill_c"], "sports": ["hill_a", "hill_b"], "west": ["hill_sand"], "factory": ["hill_b", "hill_c"], "hive": ["hill_a", "hill_c"], "clock": ["hill_b", "hill_c"], "festival": ["hill_a", "hill_b"], "splash": ["hill_sand", "hill_a"], "train": ["hill_a", "hill_b"], "knight": ["hill_a", "hill_c"], "pinball": [], "rink": ["hill_snow", "hill_snow"], "games": [], "playground": ["hill_a", "hill_b", "hill_c"], "bath": [], "funhouse": [], "ninja": ["hill_a", "hill_b", "hill_c"], "windy": ["hill_a", "hill_b", "hill_c"], "junk": ["hill_a", "hill_b", "hill_c"], "farm": ["hill_a", "hill_b", "hill_c"], "wizard": ["hill_b", "hill_c"], "safari": ["hill_sand", "hill_a"], "reef": ["hill_sand", "hill_sand"], "dream": ["hill_c", "hill_a"], "party": ["hill_a", "hill_b"], "shroom": ["hill_b", "hill_c"], "icecream": ["hill_sand", "hill_a"], "artpark": ["hill_a", "hill_c"], "alien": ["hill_snow"], "pizza": ["hill_a", "hill_b"], "pyramid": ["hill_sand"], "dragon": ["hill_b", "hill_c"], "herocity": ["hill_a", "hill_c"], "robolab": ["hill_a", "hill_b"], "skatepark": ["hill_b", "hill_c"], "trucks": ["hill_a", "hill_b", "hill_c"]}[w]
+		"beach": ["hill_sand", "hill_a"], "jungle": ["hill_b", "hill_a"], "cloud": [], "toys": ["hill_a", "hill_c"], "crystal": ["hill_snow"], "wonder": ["hill_c", "hill_a"], "bombs": ["hill_a", "hill_b"], "fort": ["hill_b", "hill_c"], "volcano": ["hill_b"], "giant": ["hill_a", "hill_c"], "city": ["hill_b", "hill_c"], "pirate": ["hill_sand", "hill_a"], "dino": ["hill_b", "hill_a"], "spooky": ["hill_snow"], "disco": [], "circus": ["hill_a", "hill_c"], "sports": ["hill_a", "hill_b"], "west": ["hill_sand"], "factory": ["hill_b", "hill_c"], "hive": ["hill_a", "hill_c"], "clock": ["hill_b", "hill_c"], "festival": ["hill_a", "hill_b"], "splash": ["hill_sand", "hill_a"], "train": ["hill_a", "hill_b"], "knight": ["hill_a", "hill_c"], "pinball": [], "rink": ["hill_snow", "hill_snow"], "games": [], "playground": ["hill_a", "hill_b", "hill_c"], "bath": [], "funhouse": [], "ninja": ["hill_a", "hill_b", "hill_c"], "windy": ["hill_a", "hill_b", "hill_c"], "junk": ["hill_a", "hill_b", "hill_c"], "farm": ["hill_a", "hill_b", "hill_c"], "wizard": ["hill_b", "hill_c"], "safari": ["hill_sand", "hill_a"], "reef": ["hill_sand", "hill_sand"], "dream": ["hill_c", "hill_a"], "party": ["hill_a", "hill_b"], "shroom": ["hill_b", "hill_c"], "icecream": ["hill_sand", "hill_a"], "artpark": ["hill_a", "hill_c"], "alien": ["hill_snow"], "pizza": ["hill_a", "hill_b"], "pyramid": ["hill_sand"], "dragon": ["hill_b", "hill_c"], "herocity": ["hill_a", "hill_c"], "robolab": ["hill_a", "hill_b"], "skatepark": ["hill_b", "hill_c"], "trucks": ["hill_a", "hill_b", "hill_c"], "gooey": ["hill_a", "hill_b", "hill_c"]}[w]
 	_home_scenery(tex, trees, hills)
 	rebuild()
 
@@ -2695,6 +2699,19 @@ func _world_extras(w: String) -> void:
 			for i in 5:
 				_block_mushroom(_free_spot(4), [WOOL_RED, WOOL_BLUE, WOOL_YELLOW][i % 3])
 			_flower_patches(8, ["flower_pink", "flower_blue", "flower_white", "flower_pink", "bush"])
+		"gooey":   # GOO CANNONS on round striped pads, slime barrels, goo puddles and warning signs
+			for i in 500:
+				if goo_spots.size() < 10:
+					_goo_spot(_free_spot(5), i)
+			for i in 300:
+				if slime_barrels < 10:
+					_slime_barrel(_free_spot(3), i)
+			for i in 300:
+				if warning_signs < 6:
+					_warning_sign(_free_spot(3), i)
+			for i in 300:
+				if goo_puddles < 6:
+					_goo_puddle(_free_spot(4), i)
 		"trucks":   # AIR HORNS on round checkered pads, tyre stacks, finish flags and mud pits
 			for i in 500:
 				if horn_spots.size() < 10:
@@ -3588,6 +3605,83 @@ func _flower_patches(count: int, kinds: Array) -> void:
 
 
 ## A big Minecraft-style mushroom: a white stalk with a coloured cap.
+## GOOEY GULCH: a GOO CANNON (goocannon.gd) in the middle of a round green pad with a yellow and black edge.
+var goo_spots: Array = []     # Vector3
+var slime_barrels := 0
+var warning_signs := 0
+var goo_puddles := 0
+
+func _goo_spot(o: Vector2i, _i: int) -> void:
+	if not _factory_ok(o, 6) or _dog_lane(o, 6.0):
+		return
+	var g := ground_at(o.x, o.y)
+	for p: Vector3 in goo_spots:   # not too close to another one
+		if Vector2(p.x, p.z).distance_to(Vector2(o)) < 18.0:
+			return
+	for dx in range(-4, 5):
+		for dz in range(-4, 5):
+			var x := o.x + dx
+			var z := o.y + dz
+			if ground_at(x, z) != g or get_cell(x, g, z) != AIR or get_cell(x, g + 1, z) != AIR or get_cell(x, g - 1, z) in [WATER, LAVA, AIR] or locked.has(Vector3i(x, g - 1, z)) or locked.has(Vector3i(x, g, z)):
+				return
+	for dx in range(-3, 4):
+		for dz in range(-3, 4):
+			var d2 := dx * dx + dz * dz
+			if d2 <= 10:
+				set_cell(o.x + dx, g - 1, o.y + dz, (WOOL_YELLOW if (dx + dz) % 2 == 0 else WOOL_BLACK) if d2 > 5 else WOOL_GREEN)
+	goo_spots.append(Vector3(o.x + 0.5, g, o.y + 0.5))
+	keep_out.append([Vector2(o), 5.0])
+
+
+## GOOEY GULCH: a green slime barrel (2 high) with a black lid, sometimes knocked over on its side.
+func _slime_barrel(o: Vector2i, i: int) -> void:
+	if not _factory_ok(o, 3) or _dog_lane(o, 2.0):
+		return
+	var g := ground_at(o.x, o.y)
+	if get_cell(o.x, g, o.y) != AIR or get_cell(o.x, g + 2, o.y) != AIR or get_cell(o.x + 1, g, o.y) != AIR:
+		return
+	if i % 4 == 0:   # tipped over
+		_air_put(o.x, g, o.y, WOOL_GREEN)
+		_air_put(o.x + 1, g, o.y, WOOL_BLACK)
+	else:
+		_air_put(o.x, g, o.y, WOOL_GREEN)
+		_air_put(o.x, g + 1, o.y, WOOL_BLACK)
+	slime_barrels += 1
+	keep_out.append([Vector2(o), 1.5])
+
+
+## GOOEY GULCH: a warning sign: a black post with a yellow sign at the top.
+func _warning_sign(o: Vector2i, i: int) -> void:
+	if not _factory_ok(o, 3) or _dog_lane(o, 2.0):
+		return
+	var g := ground_at(o.x, o.y)
+	if get_cell(o.x, g, o.y) != AIR or get_cell(o.x, g + 3, o.y) != AIR or get_cell(o.x + 1, g + 2, o.y) != AIR:
+		return
+	for y in 2:
+		_air_put(o.x, g + y, o.y, WOOL_BLACK)
+	_air_put(o.x, g + 2, o.y, WOOL_YELLOW)
+	_air_put(o.x + (1 if i % 2 == 0 else 0), g + 2, o.y + (0 if i % 2 == 0 else 1), WOOL_YELLOW)
+	warning_signs += 1
+	keep_out.append([Vector2(o), 1.5])
+
+
+## GOOEY GULCH: a goo puddle: the ground turns to bright green slime in a little blob.
+func _goo_puddle(o: Vector2i, _i: int) -> void:
+	if not _factory_ok(o, 4) or _dog_lane(o, 3.0):
+		return
+	var g := ground_at(o.x, o.y)
+	for dx in range(-2, 3):
+		for dz in range(-2, 3):
+			if ground_at(o.x + dx, o.y + dz) != g or get_cell(o.x + dx, g, o.y + dz) != AIR or locked.has(Vector3i(o.x + dx, g - 1, o.y + dz)):
+				return
+	for dx in range(-2, 3):
+		for dz in range(-2, 3):
+			if dx * dx + dz * dz <= 5:
+				set_cell(o.x + dx, g - 1, o.y + dz, WOOL_GREEN)
+	goo_puddles += 1
+	keep_out.append([Vector2(o), 2.5])
+
+
 ## MONSTER TRUCK RALLY: an AIR HORN (airhorn.gd) in the middle of a round red pad with a checkered edge.
 var horn_spots: Array = []     # Vector3
 var tire_stacks := 0

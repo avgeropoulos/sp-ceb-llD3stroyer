@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -244,6 +244,10 @@ const INFO := {
 		"sky": ["5a9ae8", "a8d0f0", "f4f0e0"], "fog": "e8e0d0", "sun": "fff4d8", "ambient": "f4f0e8",
 		"map": Vector3(658, 0, 104), "top": "grass_top", "side": "dirt", "boss_hp": 280,
 		"hello": "A muddy MONSTER TRUCK RALLY with tyre stacks, finish flags and mud pits! See a big shiny horn on a red post? Touch it: HONK! The noise makes bad guys see stars. TRUCK KRAG is TOO REVVED UP... until a honk gets him!"},
+	"gooey": {"name": "59-1  GOOEY GULCH", "short": "GOOEY GULCH", "song": "silly", "after": "trucks",
+		"sky": ["4ab88a", "a8e8c0", "f0fff0"], "fog": "d8f0e0", "sun": "f4fff0", "ambient": "eef8ee",
+		"map": Vector3(674, 0, 112), "top": "grass_top", "side": "dirt", "boss_hp": 285,
+		"hello": "A slimy GOOEY GULCH with slime barrels, goo puddles and warning signs! See a fat green cannon on a striped barrel? Touch it: BLORP! The sticky slime glues bad guys down. GOOP KRAG is TOO GOOEY... until the slime gets him!"},
 }
 
 ## The home island on the sky map.

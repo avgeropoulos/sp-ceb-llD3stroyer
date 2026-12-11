@@ -501,6 +501,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					tb.step(1.0 / 60)
 				check(g.coins == coins35 + 22, "TURBO finds 22 coins (%d)" % (g.coins - coins35))
+				# SQUISH (GOOEY GULCH)
+				g.cleared_w["gooey"] = 1
+				check(HomePet.owned(g).slice(36) == ["squish"], "GOOP KRAG brings SQUISH (%s)" % str(HomePet.owned(g)))
+				var sqp := HomePet.new()
+				g.level.add_child(sqp)
+				sqp.setup(g, g.level, "squish", 36)
+				check(sqp.tag.text == "SQUISH", "its name is over it")
+				var coins36: int = g.coins
+				sqp.dig_t = 0.05
+				for i in 10:
+					sqp.step(1.0 / 60)
+				check(g.coins == coins36 + 22, "SQUISH finds 22 coins (%d)" % (g.coins - coins36))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

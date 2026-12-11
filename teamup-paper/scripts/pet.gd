@@ -54,10 +54,11 @@ const KINDS := {
 	"bleep": {"name": "BLEEP", "world": "robolab", "color": "6ad8ff", "fly": 0.5, "every": 60.0, "coins": 21, "found": "BLEEP BLOOP! BLEEP the little robot found 21 coins!"},
 	"ollie": {"name": "OLLIE", "world": "skatepark", "color": "5ef08a", "fly": 0.0, "every": 60.0, "coins": 21, "found": "RADICAL! OLLIE the turtle found 21 coins!"},
 	"turbo": {"name": "TURBO", "world": "trucks", "color": "e8413b", "fly": 0.0, "every": 60.0, "coins": 22, "found": "VROOM! TURBO the little toy car found 22 coins!"},
+	"squish": {"name": "SQUISH", "world": "gooey", "color": "7ef04a", "fly": 0.0, "every": 60.0, "coins": 22, "found": "BLORP! SQUISH the little slime found 22 coins!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -224,6 +225,19 @@ static func pinball() -> Node3D:
 	for k in 5:
 		var a := TAU * k / 5.0
 		P.part(n, P.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.06, 0.7 + cos(a) * 0.06, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -a), false)
+	return n
+
+
+## SQUISH: a little round see-through green slime with big eyes and a shiny spot.
+static func slime_pal() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.sph(0.2), Vector3(0, 0.16, 0), Color("7ef04a"), Vector3(1.2, 0.85, 1.1), Vector3.ZERO, true, 0.5)
+	P.part(n, P.sph(0.05), Vector3(-0.1, 0.26, 0.1), Color("e8ffd8"), Vector3(1, 0.7, 0.5), Vector3.ZERO, false, 0.7)
+	for sx in [-1.0, 1.0]:
+		P.part(n, P.sph(0.045), Vector3(sx * 0.07, 0.2, 0.19), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.sph(0.025), Vector3(sx * 0.07, 0.2, 0.225), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.sph(0.06), Vector3(0, 0.36, -0.02), Color("7ef04a"), Vector3(1, 1.4, 1), Vector3.ZERO, false, 0.5)
 	return n
 
 
@@ -783,6 +797,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = skate_turtle()
 		"turbo":
 			body = toy_car()
+		"squish":
+			body = slime_pal()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

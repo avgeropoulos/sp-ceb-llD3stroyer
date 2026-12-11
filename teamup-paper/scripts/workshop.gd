@@ -572,6 +572,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "truckbank", "name": "TRUCK BANK", "what": "The AIR HORN at home pays 3 more times every visit", "color": "e8413b",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigblorp", "name": "BIG BLORP", "what": "A GOO CANNON's slime goes farther", "color": "7ef04a",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "gloopyblorp", "name": "GLOOPY BLORP", "what": "A GOO CANNON hits bad guys harder", "color": "3ac85a",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "blorppurse", "name": "BLORP PURSE", "what": "+1 coin for every bad guy a GOO CANNON reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickblorp", "name": "QUICK BLORP", "what": "GOO CANNONS fill up again sooner", "color": "3a6ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longgoo", "name": "LONG GOO", "what": "Bad guys stay slimed longer", "color": "7ef04a",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doubleblorp", "name": "DOUBLE BLORP", "what": "Every GOO CANNON blorps one more time by itself", "color": "c8ff8a",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "gooeypurse", "name": "GOOEY PURSE", "what": "+2 coins every time the GOO CANNON at home pays", "color": "3ac85a",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "gooeybank", "name": "GOOEY BANK", "what": "The GOO CANNON at home pays 3 more times every visit", "color": "7ef04a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -927,6 +943,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG BLORP / GLOOPY BLORP / BLORP PURSE / QUICK BLORP / LONG GOO / DOUBLE BLORP (GOO CANNONS).
+static func goo_far(game) -> float:
+	return 1.5 * level(game, "bigblorp")
+
+
+static func goo_dmg(game) -> int:
+	return 2 * level(game, "gloopyblorp")
+
+
+static func goo_coins(game) -> int:
+	return level(game, "blorppurse")
+
+
+static func goo_cool(game) -> float:
+	return 1.2 * level(game, "quickblorp")
+
+
+static func goo_stun(game) -> float:
+	return 1.0 * level(game, "longgoo")
+
+
+static func goo_echo(game) -> int:
+	return level(game, "doubleblorp")
+
+
+## GOOEY PURSE: more coins every time the GOO CANNON at home pays.
+static func gulch_coins(game) -> int:
+	return 2 * level(game, "gooeypurse")
+
+
+## GOOEY BANK: how many more times the GOO CANNON at home pays every visit.
+static func gulch_more(game) -> int:
+	return 3 * level(game, "gooeybank")
 
 
 ## BIG HONK / LOUD HONK / HONK PURSE / QUICK HONK / LONG STARS / DOUBLE HONK (AIR HORNS).

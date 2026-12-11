@@ -1477,6 +1477,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 59: GOOEY GULCH (`gooey`) and GOOP KRAG
+
+* A soft green gulch (`gooey`, after MONSTER TRUCK RALLY) with a swampy path: **GOO CANNONS** on round green pads with a
+  yellow and black edge (`Level._goo_spot`, `goo_spots`), green **slime barrels** (`_slime_barrel`), yellow **warning
+  signs** (`_warning_sign`) and bright green **goo puddles** (`_goo_puddle`).
+* **GOO CANNONS** (`scripts/goocannon.gd`, class `GooCannons`, `main.gd` `goos` / `goos_now()`): touch one (`step`,
+  within `R`): BLORP! The cannon wobbles and a ring of sticky slime spreads out to `RING` (`SPEED` blocks a second):
+  every bad guy it reaches takes `DMG` and is SLIMED for `STUN` s (`stuck_t`, `slimed`: a see-through goo blob sits
+  round it), and pays `PAY` coin. It never hurts you. Then it fills up again for `COOL` s (red light).
+* **GOOP KRAG** (green, with a blob of goop on his head) is TOO GOOEY to hurt. His slime pit has 4 goo cannons
+  (`_make_goo_cannons`, `BOSS_RING`); slime that reaches him (`goo_hit`): BLORP! He wriggles, stuck, for `GOO_STUN` s,
+  and hits count double meanwhile.
+* **The GOO CANNON at home** (`main.gd` `home_goo`, `GooCannons.home_spot`, `home_fun`: a cannon by a little bubbling
+  slime tub): every blorp pays `HOME_PAY` coins (GOOEY!), `HOME_MAX` times a visit. Test: `tests/goocannon_check.gd`.
+* Workshop page 35 (280 pieces): BIG BLORP (`goo_far`), GLOOPY BLORP (`goo_dmg`), BLORP PURSE (`goo_coins`), QUICK
+  BLORP (`goo_cool`), LONG GOO (`goo_stun`), DOUBLE BLORP (`goo_echo`: blorps once more), GOOEY PURSE (`gulch_coins`)
+  and GOOEY BANK (`gulch_more`).
+* Test: `tests/gooey_check.gd`.
+
 ## World 58: MONSTER TRUCK RALLY (`trucks`) and TRUCK KRAG
 
 * A bumpy muddy rally field (`trucks`, after SKATE PARK) with a mud path: **AIR HORNS** on round red pads with a
@@ -2046,6 +2065,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 gooey gulch decorations (284 in all)
+
+SLIME BUDDY (BLORP! HI FRIEND!), GOO FOUNTAIN (SPLOOSH!) (the two noisy ones are `HomeToys`), GOO LAMP, SLIME DRUM,
+SLIPPERY SIGN and SLIME JAR (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: SQUISH (37 in all)
+
+* **SQUISH** the little slime (beat GOOP KRAG) bounces after you and finds 22 coins every 60 s (`HomePet.slime_pal()`).
 
 ## 6 monster truck rally decorations (278 in all)
 
