@@ -79,6 +79,7 @@ const CHAIN_MAX = 3.0;
 const CHAIN_STEP = 0.1;
 const CHAIN_IDLE = 4.0; // s of game time without a player hit before the chain drops back to 1
 const LOCK_SIDES_EVERY = 0.1; // s (pdt): lockSides is recomputed at most this often
+const FREE_HOLD = 1.2; // s after a look drag lifts before the buttons layout's lock may return (to a foe in view)
 const THREAT_MEMORY = 4; // foes remembered as having lost the lock to a threat switch (≥ threatReturn / threatGap)
 
 const SPEED_FWD = 3.8; // m/s at a part push: a quick jog
@@ -188,7 +189,9 @@ export function createPlayer(ctx) {
   let idleT = 0;
   let idleFrame = false;
 
-  // Lock-on (the hilt grip, §C). lockMode: 'off' (touch, window, dead) | 'target' | 'front' | 'hold'.
+  // Lock-on (the hilt grip, §C). lockMode: 'off' (touch, window, dead) | 'target' | 'front' | 'hold'
+  // | 'free' (the player drags the view in the buttons layout: no spring, no acquisition until FREE_HOLD after the lift;
+  // once a drag has taken the view, a lost lock with no foe to acquire also leaves it free until a recenter or a phase).
   const spring = new YawSpring(LOCK);
   const lockSides = { left: null, right: null }; // what a swipe would pick now (mutated in place)
   const threatLost = new Array(THREAT_MEMORY).fill(null); // foes that lost the lock to a threat switch …
@@ -203,6 +206,8 @@ export function createPlayer(ctx) {
   let boonOffer = null;
   let perks = applyBoons(tierRow, boons);
   let lockMode = 'off';
+  let freeLeft = 0; // 'free' (a look drag in the buttons layout): s after the finger lifts before a lock may return
+  let viewTaken = false; // a look drag took the view since the last recenter / phase: a lost lock leaves it free, not 'front'
   let lockDesired = 0; // the spring's goal
   let lockBearing = 0; // the target's low-passed bearing
   let lockKeep = LOCK.keepRange; // the current lock is kept within this
@@ -461,6 +466,7 @@ export function createPlayer(ctx) {
     spring.reset(player.yaw);
     recenterLeft = 0;
     lockMode = 'front';
+    viewTaken = false;
     lockDesired = 0;
     lockHold = 0;
     lockFar = 0;
@@ -510,6 +516,17 @@ export function createPlayer(ctx) {
       return;
     }
     if (!lockOn()) enterLock();
+    if (lockMode === 'free') {
+      // The view stays where the player left it; a foe in front of it is locked once the finger
+      // has been off the glass for FREE_HOLD.
+      if (ctx.input && ctx.input.dragging) freeLeft = FREE_HOLD;
+      else freeLeft -= dt;
+      if (freeLeft > 1e-9) return;
+      freeLeft = 0;
+      const a = acquire(ctx.actors, player.pos, player.yaw, LOCK);
+      if (a) lockTo(a, 'acquire', false);
+      return;
+    }
     const t = lockTarget;
     if (t) {
       if (!t.alive || t.state === 'dead') dropLock('death', 'hold', LOCK.deathHold);
@@ -525,7 +542,12 @@ export function createPlayer(ctx) {
     lockHold = 0;
     const a = acquire(ctx.actors, player.pos, player.yaw, LOCK);
     if (a) lockTo(a, 'acquire', false);
-    else lockMode = 'front';
+    else if (viewTaken) {
+      // The player has been looking around (a drag): no foe to face, so the view stays where the
+      // last lock left it instead of swinging back to the front.
+      lockMode = 'free';
+      freeLeft = 0;
+    } else lockMode = 'front';
   }
 
   // What a swipe would pick now, for the HUD's side arrows (at most every LOCK_SIDES_EVERY s).
@@ -545,6 +567,10 @@ export function createPlayer(ctx) {
   // the animated chest), the front, or the held bearing. Frozen (and yaw not written) while the
   // spear cam owns the camera, so the eye pose it eases back to holds still.
   function stepLockYaw(dt, overridden) {
+    if (lockMode === 'free') {
+      spring.reset(player.yaw);
+      return;
+    }
     const t = lockTarget;
     if (t) {
       const k = dt > 0 ? 1 - Math.exp(-dt / LOCK.bearingTau) : 0;
@@ -652,7 +678,10 @@ export function createPlayer(ctx) {
     if (!lockControl() || !player.alive) return false;
     if (!lockOn()) enterLock();
     if (actor && isLockable(actor)) lockTo(actor, 'acquire', true);
-    else dropLock('clear', 'front', 0);
+    else {
+      viewTaken = false;
+      dropLock('clear', 'front', 0);
+    }
     return !!actor && lockTarget === actor;
   }
 
@@ -1462,13 +1491,27 @@ export function createPlayer(ctx) {
     const lock = lockOn();
     const motion = motionMode() || lock;
     const overridden = cameraOverridden();
-    const dy = Number.isFinite(inp.lookYaw) ? inp.lookYaw : 0;
-    const dp = Number.isFinite(inp.lookPitch) ? inp.lookPitch : 0;
+    let dy = Number.isFinite(inp.lookYaw) ? inp.lookYaw : 0;
+    let dp = Number.isFinite(inp.lookPitch) ? inp.lookPitch : 0;
+    // A finger dragging the view (the buttons layout's look zone): its own channel, so the gyro's
+    // look (lookYaw) still never turns a locked view.
+    const gy = Number.isFinite(inp.dragYaw) ? inp.dragYaw : 0;
+    const gp = Number.isFinite(inp.dragPitch) ? inp.dragPitch : 0;
     inp.lookYaw = 0;
     inp.lookPitch = 0;
+    inp.dragYaw = 0;
+    inp.dragPitch = 0;
     if (!player.alive) return;
-    if (lock) stepLockYaw(dt, overridden); // the hilt grip ignores look input
+    if (lock && !overridden && (gy !== 0 || gp !== 0 || inp.dragging)) freeLook();
+    const free = lock && lockMode === 'free';
+    if (free && !overridden) {
+      player.yaw = wrapAngle(player.yaw + gy);
+      player.pitch = clamp(player.pitch + gp, -LOOK_PITCH_LIMIT, LOOK_PITCH_LIMIT);
+      spring.reset(player.yaw);
+    } else if (lock) stepLockYaw(dt, overridden); // the hilt grip ignores look input
     else if (!overridden) {
+      dy += gy;
+      dp += gp;
       player.yaw = wrapAngle(player.yaw + dy);
       if (!motion) player.pitch = clamp(player.pitch + dp, -LOOK_PITCH_LIMIT, LOOK_PITCH_LIMIT);
     }
@@ -1491,7 +1534,7 @@ export function createPlayer(ctx) {
       player.yaw = wrapAngle(player.yaw + step);
     }
 
-    if (motion) {
+    if (motion && !(lock && lockMode === 'free')) {
       // A steady, slightly lowered pitch (eased back after a recenter or a mode change). Gyro never
       // looks in pitch, and no foe pulls it: the attack turns instead (the hilt lock turns only yaw).
       const step = MOTION_PITCH_RATE * dt;
@@ -1932,10 +1975,21 @@ export function createPlayer(ctx) {
    * grip it drops the lock instead (lockOn 'clear') and faces the front for recenterHold before
    * acquiring again; the spring stays the only yaw writer there.
    */
+  /** A look drag takes the view from the lock (buttons layout): mode 'free' until FREE_HOLD after the lift. */
+  function freeLook() {
+    freeLeft = FREE_HOLD;
+    viewTaken = true;
+    if (lockMode === 'free') return;
+    recenterLeft = 0;
+    lockFast = false;
+    dropLock('free', 'free', 0);
+  }
+
   function recenter() {
     if (!lockControl()) recenterLeft = 0.25;
     else if (player.alive) {
       if (!lockOn()) enterLock();
+      viewTaken = false;
       dropLock('clear', 'front', LOCK.recenterHold);
     }
     try {
@@ -2012,6 +2066,7 @@ export function createPlayer(ctx) {
 
   // Phase changes and a new day clear the lock behind the fade (§C.7).
   const clearLockForPhase = () => {
+    viewTaken = false;
     if (lockOn()) dropLock('clear', 'front', 0);
   };
   ev.on('phase', clearLockForPhase);
@@ -2024,6 +2079,7 @@ export function createPlayer(ctx) {
   ev.on('enemyWindup', (e) => {
     if (!e || !e.targetIsPlayer || !lockOn() || !lockControl() || !player.alive) return;
     if (ctx.settings && ctx.settings.lockAuto === false) return;
+    if (lockMode === 'free' && ctx.input && ctx.input.dragging) return; // never yank a view under the finger
     const x = e.actor;
     if (!x || x === lockTarget || !isLockable(x)) return;
     if (Math.abs(angleTo(x)) <= LOCK.threatAngle) return;

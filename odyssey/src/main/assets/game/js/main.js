@@ -56,6 +56,7 @@ const DEFAULT_SETTINGS = {
   sensitivityHilt: 1.0, // the hilt grip's own sensitivity; `sensitivity` stays the window grip's
   motionFlipXHilt: false, // the hilt grip's own mirrored-setup flips (flipKeys); motionFlipX/Y stay the window grip's
   motionFlipYHilt: false,
+  dragLook: true, // buttons layout: drag the middle of the screen to look around
   lockAuto: true, // hilt: the lock turns to an attacker the shield can't cover
   hiltFingerStrip: 44, // px (44–120): the finger-side reject strip, widened by the Palaestra grip check
   hiltAgogeDone: false, // the hilt Palaestra has been finished once
@@ -164,6 +165,9 @@ async function boot() {
       moveZ: 0,
       lookYaw: 0,
       lookPitch: 0,
+      dragYaw: 0, // buttons layout: a finger dragging the view (rad, consumed by the player each frame)
+      dragPitch: 0,
+      dragging: 0, // look drags held
       shieldHeld: false,
       shieldPressedAt: -10,
       phoneSettled: true,

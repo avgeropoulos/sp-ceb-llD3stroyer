@@ -61,6 +61,7 @@ export const FIELDS = [
   { tab: 'controls', key: 'grip', type: 'seg', label: 'Grip', hint: 'Motion: how you hold the phone', options: [['hilt', 'Hilt (upright)'], ['window', 'Window (sideways)']], motionOnly: true },
   { tab: 'controls', key: 'sensitivity', type: 'range', label: 'Sensitivity', hint: 'Motion: higher lets gentler swings count', min: SENSITIVITY_MIN, max: SENSITIVITY_MAX, step: 0.05, fmt: (v) => `${v.toFixed(2)}×`, motionOnly: true, keyOf: sensitivityKey },
   { tab: 'controls', key: 'gyroLook', type: 'toggle', label: 'Gyro look', hint: 'Motion: turn your body to turn the view', hintHilt: 'Hilt grip: the view locks onto your foe', motionOnly: true },
+  { tab: 'controls', key: 'dragLook', type: 'toggle', label: 'Drag to look', hint: 'Buttons: drag the middle of the screen to look around', buttonsOnly: true },
   { tab: 'controls', key: 'lockAuto', type: 'toggle', label: 'Auto-turn', hint: 'Hilt grip and Buttons: turn to a foe attacking from behind', lockOnly: true },
   { tab: 'controls', key: 'motionFlipX', type: 'toggle', label: 'Swap swing left/right', hint: 'Motion: if your slashes come out mirrored', motionOnly: true, keyOf: (s) => flipKeys(s).x },
   { tab: 'controls', key: 'motionFlipY', type: 'toggle', label: 'Swap swing up/down', hint: 'Motion: if chops come out as uppercuts', motionOnly: true, keyOf: (s) => flipKeys(s).y },
@@ -718,6 +719,7 @@ export function createMenus(ctx) {
       }
       if (f.motionOnly) row.classList.toggle('is-off', !motion || (f.hintHilt !== undefined && hilt));
       if (f.lockOnly) row.classList.toggle('is-off', !hilt && settings.control !== 'buttons');
+      if (f.buttonsOnly) row.classList.toggle('is-off', settings.control !== 'buttons');
       if (f.hintHilt) {
         const small = row.querySelector('small');
         const hint = hilt ? f.hintHilt : f.hint;

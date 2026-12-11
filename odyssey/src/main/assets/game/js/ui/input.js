@@ -43,6 +43,16 @@ export const INPUT = Object.freeze({
   aimSwipeMs: 600,        // …within this long,
   aimSwipeRatio: 1.2,     // …and |dx| ≥ this·|dy|
   maxMouseStep: 300,      // px per mousemove; larger jumps are discarded
+  // Buttons layout, the look zone: a drag that starts in the middle band of the screen turns the
+  // view (it takes the view off the lock until the finger lifts). The band is kept clear of
+  // every control by dragClearPx, so a thumb slipping off a button never turns the view.
+  dragLookX0: 0.26,       // the band's left edge (share of the width; the band is symmetric)…
+  dragLookX1: 0.74,       // …its right edge,
+  dragLookTop: 0.14,      // …top (below the health bar and the objective's line)…
+  dragLookBottom: 1,      // …and bottom
+  dragClearPx: 22,        // a touch this close to a control stays the control's side of the glass
+  dragStartPx: 16,        // a touch becomes a look drag once it has moved this far (≥ aimTapPx: a tap on a foe stays a tap)
+  dragLookPerPx: 0.0055,  // rad/px
   // Hilt layout reject strips, for a right hand (mirrored with ctl-left):
   hiltTopStrip: 12,
   hiltBottomStrip: 24,    // the fist's lower fingers
@@ -257,6 +267,7 @@ export function createInput(ctx) {
   root.className = 'ctl-touch';
   root.innerHTML = `
     <div class="ctl-surface"></div>
+    <div class="ctl-lookzone" aria-hidden="true"></div>
     <div class="ctl-stick-home"></div>
     <div class="ctl-stick"><div class="ctl-stick-ring"></div><div class="ctl-stick-knob"></div></div>
     <button class="ctl-btn ctl-pause" aria-label="Pause">${ICONS.pause}</button>
@@ -432,6 +443,9 @@ export function createInput(ctx) {
     input.moveZ = 0;
     input.lookYaw = 0;
     input.lookPitch = 0;
+    input.dragYaw = 0;
+    input.dragPitch = 0;
+    setDragging(0);
     input.shieldHeld = false;
     drawStick(homeX, homeY, 0, 0, false);
     drawThrow(-1);
@@ -446,6 +460,7 @@ export function createInput(ctx) {
       pool.push(t);
     }
     trackers.clear();
+    setDragging(0);
     stickPtr = null;
     stickX = stickZ = 0;
     drawStick(homeX, homeY, 0, 0, false);
@@ -536,6 +551,34 @@ export function createInput(ctx) {
   }
 
   // ---- touch zones on the surface ----
+  // The buttons layout's controls that a look drag keeps clear of (measured on demand: they move
+  // with the safe area, the weapon and the rage).
+  const dragAvoid = Array.from(root.querySelectorAll('.ctl-btn, .ctl-shield, .ctl-bash, .ctl-throw, .ctl-pad, .ctl-tgt, .ctl-rage, .ctl-stick-home'));
+  function inDragLook(x, y) {
+    if (settings.dragLook === false) return false;
+    const x0 = INPUT.dragLookX0 * vw, x1 = INPUT.dragLookX1 * vw;
+    if (x < x0 || x > x1 || y < INPUT.dragLookTop * vh || y > INPUT.dragLookBottom * vh) return false;
+    const c = INPUT.dragClearPx;
+    for (let i = 0; i < dragAvoid.length; i++) {
+      const el = dragAvoid[i];
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue; // hidden (THROW without a ranged weapon)
+      if (x >= r.left - c && x <= r.right + c && y >= r.top - c && y <= r.bottom + c) return false;
+    }
+    // The stick's ring around its home, which is wider than the anchor element.
+    if (Math.hypot(x - homeX, y - homeY) <= INPUT.stickRadius + INPUT.stickGrabPx + c) return false;
+    return true;
+  }
+  function setDragging(n) {
+    input.dragging = n;
+    root.classList.toggle('ctl-looking', n > 0);
+  }
+  function endDrag(t) {
+    if (t.state !== 'look') return;
+    t.state = '';
+    setDragging(Math.max(0, (input.dragging || 0) - 1));
+  }
+
   function inStickZone(x) {
     return mirrored ? x > vw * 0.58 : x < vw * 0.42;
   }
@@ -570,6 +613,7 @@ export function createInput(ctx) {
         return;
       }
       t.kind = 'aim';
+      t.state = inDragLook(x, y) ? 'canLook' : '';
       return;
     }
     if (layout === 'motion') {
@@ -626,6 +670,11 @@ export function createInput(ctx) {
     stickX = stickOut[0];
     stickZ = stickOut[1];
     drawStick(t.x0, t.y0, ox, oy, true);
+  }
+
+  function addDrag(dx, dy) {
+    input.dragYaw -= dx * INPUT.dragLookPerPx;
+    input.dragPitch -= dy * INPUT.dragLookPerPx;
   }
 
   function addLook(dx, dy, perPx) {
@@ -766,9 +815,16 @@ export function createInput(ctx) {
     const t = trackers.get(e.pointerId);
     if (!t) return;
     if (t.kind === 'aim') {
+      const px = t.x, py = t.y;
       t.x = e.clientX;
       t.y = e.clientY;
       t.travel = Math.max(t.travel, Math.hypot(t.x - t.x0, t.y - t.y0));
+      if (t.state === 'canLook' && t.travel >= INPUT.dragStartPx) {
+        // From here the touch turns the view; the travel so far is applied at once (no lag).
+        t.state = 'look';
+        setDragging((input.dragging || 0) + 1);
+        addDrag(t.x - t.x0, t.y - t.y0);
+      } else if (t.state === 'look') addDrag(t.x - px, t.y - py);
     } else if (t.kind === 'stick') {
       moveStick(t, e.clientX, e.clientY);
     } else if (t.kind === 'swipe') {
@@ -805,8 +861,10 @@ export function createInput(ctx) {
       if (t.state === 'pending' && t.travel < INPUT.tapMaxPx && e.timeStamp - t.t0 < INPUT.tapMaxMs) {
         push({ type: 'thrust', power: 0.6, src: 'touch' });
       }
-    } else if (t.kind === 'aim' && !cancelled) {
-      aimRelease(t, e.clientX, e.clientY, e.timeStamp);
+    } else if (t.kind === 'aim') {
+      // A look drag ends with the view where it is: no tap, no foe switch.
+      if (t.state === 'look') endDrag(t);
+      else if (!cancelled) aimRelease(t, e.clientX, e.clientY, e.timeStamp);
     } else if (t.kind === 'hud') {
       t.el.classList.remove('is-down');
       if (!cancelled && inside(t.el, e.clientX, e.clientY, 8)) t.el.click();

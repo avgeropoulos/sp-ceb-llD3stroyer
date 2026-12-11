@@ -123,8 +123,8 @@ test('curtainOpacity: in, hold, out, then clear', () => {
 
 test('settings UI covers every §9 field', () => {
   const keys = FIELDS.map((f) => f.key).sort();
-  assert.deepEqual(keys, ['aimAssist', 'blood', 'cameraMotion', 'control', 'difficulty', 'grip', 'gyroLook', 'haptics', 'helmetView', 'leftHanded', 'lockAuto', 'master', 'motionFlipX', 'motionFlipY', 'music', 'quality', 'sensitivity', 'sensorDebug', 'sfx', 'voice'].sort());
-  assert.equal(keys.length, 20);
+  assert.deepEqual(keys, ['aimAssist', 'blood', 'cameraMotion', 'control', 'difficulty', 'dragLook', 'grip', 'gyroLook', 'haptics', 'helmetView', 'leftHanded', 'lockAuto', 'master', 'motionFlipX', 'motionFlipY', 'music', 'quality', 'sensitivity', 'sensorDebug', 'sfx', 'voice'].sort());
+  assert.equal(keys.length, 21);
   assert.deepEqual(FIELDS.find((f) => f.key === 'cameraMotion').options.map((o) => o[0]), ['full', 'reduced', 'off']);
   assert.deepEqual(FIELDS.find((f) => f.key === 'difficulty').options.map((o) => o[0]), ['story', 'hero', 'legend']);
   assert.equal(new Set(FIELDS.map((f) => f.key)).size, FIELDS.length, 'no duplicate keys');
@@ -145,6 +145,7 @@ test('settings UI covers every §9 field', () => {
   // The hilt grip's rows (docs-hilt-grip.md §A.1): Grip is a motion row; Auto-turn greys outside the
   // lock-on camera (the hilt grip and the buttons control).
   assert.deepEqual(FIELDS.filter((f) => f.lockOnly).map((f) => f.key), ['lockAuto']);
+  assert.deepEqual(FIELDS.filter((f) => f.buttonsOnly).map((f) => f.key), ['dragLook']);
   assert.deepEqual(FIELDS.find((f) => f.key === 'control').options.map((o) => o[0]), ['motion', 'touch', 'buttons']);
   assert.deepEqual(FIELDS.find((f) => f.key === 'grip').options.map((o) => o[0]), ['hilt', 'window']);
   for (const k of ['motionFlipX', 'motionFlipY']) {
