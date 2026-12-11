@@ -2,6 +2,8 @@ package com.burnoutguard.app.nurse
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -260,11 +262,10 @@ class UnwindTest {
                 )
             }
         }
-        compose.onNodeWithText("$59.99").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("$6.99").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Save 28%").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("$5.00 a month, billed yearly").performScrollTo().assertIsDisplayed()
+        // SB-08: no typed-in prices in Shiftbloom; the rows wait for Google Play.
+        compose.onAllNodesWithText("Loading prices...").assertCountEquals(2)
+        compose.onNodeWithText("$59.99").assertDoesNotExist()
+        compose.onNodeWithText("$6.99").assertDoesNotExist()
         compose.onNodeWithText("About two months free").assertDoesNotExist()
-        compose.onNodeWithText("Free for 7 days, then $59.99 per year.", substring = true).performScrollTo().assertIsDisplayed()
     }
 }

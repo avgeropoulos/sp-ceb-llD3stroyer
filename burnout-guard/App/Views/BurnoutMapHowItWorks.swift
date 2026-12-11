@@ -140,7 +140,7 @@ private struct ProjectionsCard: View {
             "The change builds evenly over \(weeks) weeks, then holds.",
             "Practice above \(days) days a week adds nothing.",
             "Work changes are links from the survey and studies, not proven causes.",
-            "Every value stays between 0 and 100. Burnout Guard itself has not been tested in a trial."
+            "Every value stays between 0 and 100. Shiftbloom itself has not been tested in a trial."
         ]
     }
 

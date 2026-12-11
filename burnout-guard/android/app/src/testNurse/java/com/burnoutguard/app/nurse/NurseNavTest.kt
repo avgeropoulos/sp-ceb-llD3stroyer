@@ -160,14 +160,12 @@ class NurseNavTest {
 
     @Test
     fun headersGreetByTheTimeOfDay() {
-        assertEquals(R.string.header_good_morning, greeting(5))
-        assertEquals(R.string.header_good_morning, greeting(11))
-        assertEquals(R.string.header_good_afternoon, greeting(12))
-        assertEquals(R.string.header_good_afternoon, greeting(16))
-        assertEquals(R.string.header_good_evening, greeting(17))
-        assertEquals(R.string.header_good_evening, greeting(4))
+        // SB-06a: Shiftbloom says "Hello" at any hour; the time-of-day greetings are Burnout Guard's.
+        for (hour in listOf(4, 5, 11, 12, 16, 17)) assertEquals(R.string.today_good_morning, greeting(hour))
+        assertEquals(R.string.header_good_morning, greeting(7, nurse = false))
+        assertEquals(R.string.header_good_evening, greeting(20, nurse = false))
         show { Today() }
-        compose.onNodeWithText("Good morning").assertIsDisplayed()
+        compose.onNodeWithText("Hello").assertIsDisplayed()
         compose.onNodeWithText("Sunday, November 29").assertIsDisplayed()
     }
 
@@ -294,7 +292,7 @@ class NurseNavTest {
         compose.onNodeWithContentDescription("How you feel:", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Your plan").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("What helps most for you").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("If nothing changes: about", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("In trials of similar programs", substring = true).performScrollTo().assertIsDisplayed()
         listOf("See the full map", "Retake the questions", "How this works").forEach {
             compose.onNodeWithText(it).performScrollTo().assertIsDisplayed()
         }

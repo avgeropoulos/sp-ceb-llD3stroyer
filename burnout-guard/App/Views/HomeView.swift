@@ -174,17 +174,27 @@ private struct ScoreTilesRow: View {
 
     @ViewBuilder
     private var tiles: some View {
-        ScoreTile(label: "Sleep", value: checkIn.sleep)
-        ScoreTile(label: "Energy", value: checkIn.energy)
-        ScoreTile(label: "Mood", value: checkIn.mood)
+        ScoreTile(label: "Sleep", value: checkIn.sleep, words: CheckInWords.sleep)
+        ScoreTile(label: "Energy", value: checkIn.energy, words: CheckInWords.energy)
+        ScoreTile(label: "Mood", value: checkIn.mood, words: CheckInWords.mood)
     }
 }
 
 private struct ScoreTile: View {
     let label: String
     let value: Int
+    /// The answer words; Shiftbloom shows "4 of 5" with the word under it (docs/SHIFTBLOOM-TRUST.md SB-02b).
+    let words: [String]
 
     var body: some View {
+        if AppInfo.isNurse {
+            NurseScoreTile(label: label, value: value, words: words)
+        } else {
+            generalTile
+        }
+    }
+
+    private var generalTile: some View {
         VStack(spacing: 4) {
             Text("\(value)")
                 .font(.title2.weight(.semibold))
@@ -197,6 +207,32 @@ private struct ScoreTile: View {
         .background(Theme.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label) \(value) out of 5")
+    }
+}
+
+/// Shiftbloom's tile: "Energy", "4 of 5" and "Good"; read as "Energy, 4 of 5, Good".
+private struct NurseScoreTile: View {
+    let label: String
+    let value: Int
+    let words: [String]
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(Theme.secondaryText)
+            Text(CheckInWords.tileValue(value))
+                .font(.title3.weight(.semibold))
+            Text(CheckInWords.word(words, value))
+                .font(.caption)
+                .foregroundStyle(Theme.secondaryText)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .background(Theme.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(CheckInWords.accessibilityLabel(title: label, value: value, words: words))
     }
 }
 
@@ -218,7 +254,9 @@ private struct NudgeBreakReminderButton: View {
 
     private func schedule(at date: Date?) async {
         let when: Date?
-        if let date {
+        if AppInfo.isNurse {
+            when = await model.scheduleBreakReminder(at: date)
+        } else if let date {
             when = await ReminderScheduler.scheduleBreakReminder(at: date)
         } else {
             when = await ReminderScheduler.scheduleBreakReminder()
@@ -262,6 +300,8 @@ struct NudgeCard: View {
                     Text(lunchStatus)
                         .font(.subheadline)
                         .foregroundStyle(Theme.accent)
+                } else if AppInfo.isNurse {
+                    NurseLunchReminderButton(status: $lunchStatus)
                 } else {
                     Button("Remind me at 12:30") {
                         Task {
@@ -298,5 +338,28 @@ struct NudgeCard: View {
         .sheet(isPresented: $showingBreathing) {
             BreathingView()
         }
+    }
+}
+
+/// Shiftbloom's lunch nudge: the time in the phone's own clock format (docs/SHIFTBLOOM-TRUST.md SB-06a). A lunch
+/// time inside a planned sleep window is not set; the button shows the failure line instead (SB-06b).
+private struct NurseLunchReminderButton: View {
+    @Environment(AppModel.self) private var model
+    @Binding var status: String?
+
+    private var time: String { ReminderTimeText.string(hour: 12, minute: 30) }
+
+    var body: some View {
+        Button(ReminderCopy.remindAt(time)) {
+            let label: String = time
+            Task {
+                var scheduled = false
+                if !model.lunchFallsInSleep() && !model.isTimeOff(Date()) {
+                    scheduled = await ReminderScheduler.scheduleLunchReminder()
+                }
+                status = scheduled ? ReminderCopy.reminderSet(label) : ReminderCopy.reminderFailed(label)
+            }
+        }
+        .buttonStyle(PrimaryButtonStyle())
     }
 }

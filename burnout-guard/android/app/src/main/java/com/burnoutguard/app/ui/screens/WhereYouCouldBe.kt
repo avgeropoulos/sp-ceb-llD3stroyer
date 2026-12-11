@@ -119,8 +119,11 @@ fun WhereYouCouldBeCard(
     BgCard(spacing = 12) {
         SectionTitle(stringResource(R.string.map_proj_title))
         SecondaryText(stringResource(R.string.map_proj_intro), small = true)
-        ChartMeaning(stringResource(R.string.map_proj_meaning, NurseMap.rounded(projection.startScore), NurseMap.rounded(projection.plan.endScore)))
+        // SB-02b: the trials' range, not one number about this user; the plan's own band under the chart.
+        ProjectionHeadline()
+        Text(practiceLineText(plan, projection.applied.size), style = MaterialTheme.typography.bodyMedium)
         ProjectionChart(projection, Modifier.fillMaxWidth())
+        SecondaryText(planRangeCaptionText(projection), small = true)
         projection.scenarios.forEach { scenario ->
             CardDivider()
             ScenarioRow(scenario, projection.startLevel)
@@ -284,6 +287,8 @@ internal fun ProjectionChart(
     lines: Set<ProjectionScenarioId> = ProjectionScenarioId.entries.toSet(),
     /** False draws the lines without their bands. */
     bands: Boolean = true,
+    /** The lines whose band is drawn (SB-02: the plan line only on the snapshot and paywall); null for all of [lines]. */
+    bandLines: Set<ProjectionScenarioId>? = null,
     height: Dp = 230.dp,
     /** What screen readers hear instead of the drawing; the three-line summary by default. */
     description: String? = null,
@@ -339,7 +344,7 @@ internal fun ProjectionChart(
 
             // Bands first (program, then plan), then the lines on top.
             listOf(projection.program to colors.warm.copy(alpha = 0.16f), projection.plan to colors.accent.copy(alpha = 0.16f))
-                .filter { bands && it.first.id in lines }
+                .filter { bands && it.first.id in lines && (bandLines == null || it.first.id in bandLines) }
                 .forEach { (s, fill) ->
                 val band = Path().apply {
                     s.points.forEachIndexed { i, p -> if (i == 0) moveTo(px(p.week), py(p.high)) else lineTo(px(p.week), py(p.high)) }

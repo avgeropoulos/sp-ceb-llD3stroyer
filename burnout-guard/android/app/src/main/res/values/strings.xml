@@ -528,7 +528,7 @@
     <string name="map_q_age">Age</string>
     <string name="map_q_age_hint">Whole years, 18 to 80</string>
     <string name="map_q_years">Years in nursing</string>
-    <string name="map_q_years_hint">Since your first RN licence, 0 to 50</string>
+    <string name="map_q_years_hint">Since your first RN license, 0 to 50</string>
     <string name="map_q_hours">Hours a week</string>
     <string name="map_q_hours_hint">Usual hours worked, including extra shifts, 0 to 100</string>
     <string name="map_q_number_error">Enter a whole number from %1$d to %2$d.</string>
@@ -1055,12 +1055,12 @@
     <string name="pickup_add">Add to my shifts</string>
     <string name="pickup_not_now">Not this time</string>
     <string name="pickup_no_days">Every day in the next two weeks already has a shift.</string>
-    <string name="cred_title">My licence and certifications</string>
-    <string name="cred_empty">Keep your licence and certifications in one place, with reminders before they expire.</string>
+    <string name="cred_title">My license and certifications</string>
+    <string name="cred_empty">Keep your license and certifications in one place, with reminders before they expire.</string>
     <string name="cred_add">Add</string>
-    <string name="cred_add_title">Add a licence or certification</string>
+    <string name="cred_add_title">Add a license or certification</string>
     <string name="cred_name">Name</string>
-    <string name="cred_expires_on">Expiry date</string>
+    <string name="cred_expires_on">Expiration date</string>
     <!-- "Expires Jun 30, 2027". -->
     <string name="cred_expires">Expires %1$s</string>
     <string name="cred_ce_optional">Continuing education (optional)</string>
@@ -1069,7 +1069,7 @@
     <string name="cred_cycle_years">%1$d years</string>
     <string name="cred_cycle_less">Shorter cycle</string>
     <string name="cred_cycle_more">Longer cycle</string>
-    <string name="cred_help">Requirements differ by state and licence. Check your board of nursing for yours.</string>
+    <string name="cred_help">Requirements differ by state and license. Check your board of nursing for yours.</string>
     <string name="cred_save">Save</string>
     <!-- For screen readers: name, expiry, status chip and the CE progress if any. -->
     <string name="cred_row_cd">%1$s. %2$s. %3$s</string>
@@ -1099,7 +1099,7 @@
     <string name="hard_checkin_link">Was it a hard shift? Take a moment.</string>
     <string name="hard_step">Step %1$d of %2$d</string>
     <string name="hard_1_title">Take a moment.</string>
-    <string name="hard_1_body">If you can, stop for a few breaths. If someone died, many teams take a short pause to honour the person and the care they were given. You can do it alone, right now.</string>
+    <string name="hard_1_body">If you can, stop for a few breaths. If someone died, many teams take a short pause to honor the person and the care they were given. You can do it alone, right now.</string>
     <string name="hard_1_begin">Begin the pause</string>
     <string name="hard_1_running">Pausing. %1$d seconds left</string>
     <string name="hard_1_done">Thank you for taking that moment.</string>
@@ -1128,7 +1128,7 @@
     <string name="hard_card_ok">I\'m OK</string>
     <string name="hard_card_moment">Take a moment</string>
     <string name="paywall_benefit_pay">Hours, overtime and pay estimates from your shifts</string>
-    <string name="paywall_benefit_credentials">Licence and certification reminders</string>
+    <string name="paywall_benefit_credentials">License and certification reminders</string>
     <!-- Shiftbloom: import shifts from your calendar, add them to your calendar, and milestones (docs/NURSE-CALENDAR.md). Milestone badges, lines and the "Next" text come from :core (Milestones). -->
     <string name="cal_import_row">Import from your calendar</string>
     <string name="cal_import_line">One tap each time your roster changes.</string>
@@ -1219,4 +1219,94 @@
     <string name="growth_invite_line">Know someone running on empty? Send them Shiftbloom.</string>
     <string name="growth_card_wordmark" translatable="false">Shiftbloom</string>
     <string name="growth_card_tagline">Burnout care for nurses</string>
+    <!-- Shiftbloom's trust release (docs/SHIFTBLOOM-TRUST.md). Nurse wording whose format arguments differ from the general app's. -->
+    <!-- SB-01: My shifts alerts with two or more sources. -->
+    <string name="shifts_sources_row">Sources: %1$s</string>
+    <string name="shifts_sources_title_nurse">Sources</string>
+    <!-- SB-02: one score story. -->
+    <string name="week_review_strain_down_nurse">Average day strain: %1$d, down %2$d from the week before (lighter)</string>
+    <string name="week_review_strain_up_nurse">Average day strain: %1$d, up %2$d from the week before (tougher)</string>
+    <string name="week_review_strain_same_nurse">Average day strain: %1$d, about the same as the week before</string>
+    <string name="map_proj_headline_nurse">In trials of similar programs, scores went down by about %1$d to %2$d points on average. Your plan line is an estimate, not a prediction for you.</string>
+    <string name="map_proj_plan_range_nurse">Your plan line by week 12: between %1$d and %2$d.</string>
+    <plurals name="map_practice_line_nurse">
+        <item quantity="one">Your plan: practicing %1$d day a week.</item>
+        <item quantity="other">Your plan: practicing %1$d days a week.</item>
+    </plurals>
+    <plurals name="map_practice_days_nurse">
+        <item quantity="one">%1$d day a week</item>
+        <item quantity="other">%1$d days a week</item>
+    </plurals>
+    <plurals name="map_practice_line_changes_nurse">
+        <item quantity="one">Your plan: practicing %1$s, plus %2$d work change.</item>
+        <item quantity="other">Your plan: practicing %1$s, plus %2$d work changes.</item>
+    </plurals>
+    <string name="map_level_note_nurse">Level %1$d because your work load is heavier than %2$d of 100 US nurses, even though your score alone is in %3$s.</string>
+    <string name="map_score_line_nurse">Your score: %1$d (%2$s, %3$s).</string>
+    <string name="map_score_was_nurse">It was %1$d on your %2$s on %3$s.</string>
+    <string name="today_tile_value_nurse">%1$d of 5</string>
+    <string name="today_score_cd_nurse">%1$s, %2$d of 5, %3$s</string>
+    <!-- SB-03: an honest privacy promise. -->
+    <string name="privacy_promise_nurse">Your answers never leave this phone. No account. Your employer can\'t see them.</string>
+    <string name="settings_privacy_purchases_nurse">Purchases go through Google Play.</string>
+    <string name="settings_team_email_nurse">Email us.</string>
+    <!-- SB-04: nobody is locked out of their own data. -->
+    <string name="your_title_nurse">Your Shiftbloom</string>
+    <string name="your_status_trial_ended_nurse">Your free trial has ended. Your data is still here, on this phone.</string>
+    <string name="your_status_lapsed_nurse">Your subscription has ended. Your data is still here, on this phone.</string>
+    <string name="your_status_never_nurse">Your data is here, on this phone. These stay free.</string>
+    <string name="your_status_offline_nurse">We couldn\'t check your subscription. Connect to the internet and tap Try again. Everything below still works.</string>
+    <string name="your_try_again_nurse">Try again</string>
+    <string name="your_still_free_nurse">Still free</string>
+    <string name="your_row_check_in_nurse">Today\'s check-in</string>
+    <string name="your_row_hard_shift_nurse">After a hard shift</string>
+    <string name="your_row_good_things_nurse">Three good things</string>
+    <string name="your_row_shifts_nurse">My shifts</string>
+    <string name="your_row_licenses_nurse">My license and certifications</string>
+    <string name="your_row_history_nurse">Your history</string>
+    <string name="your_row_settings_nurse">Settings</string>
+    <string name="your_row_export_nurse">Export my data</string>
+    <string name="your_row_delete_nurse">Delete all my data</string>
+    <string name="see_plans_nurse">See plans</string>
+    <string name="read_only_line_nurse">Editing is part of a Shiftbloom plan.</string>
+    <!-- SB-06a: the device's time format. -->
+    <string name="nudge_remind_lunch_nurse">Remind me at %1$s</string>
+    <string name="nudge_lunch_set_nurse">Reminder set for %1$s.</string>
+    <string name="nudge_lunch_failed_nurse">Couldn\'t set a reminder. It may be past %1$s, or notifications are turned off.</string>
+    <string name="settings_weekly_recap_footer_nurse">A note on Sundays at %1$s to look back at your week in Trends.</string>
+    <string name="cred_reminders_line_nurse">At %1$s, 90, 30 and 7 days before.</string>
+    <!-- SB-08: a shorter, honest paywall. -->
+    <plurals name="paywall_title_trial_days_nurse">
+        <item quantity="one">Try Shiftbloom free for %1$d day</item>
+        <item quantity="other">Try Shiftbloom free for %1$d days</item>
+    </plurals>
+    <string name="paywall_timeline_day5_nurse">%1$s: we remind you the trial is ending.</string>
+    <string name="paywall_timeline_end_nurse">%1$s: your subscription starts at %2$s %3$s unless you cancel before then.</string>
+    <string name="paywall_a_year_nurse">a year</string>
+    <string name="paywall_a_month_nurse">a month</string>
+    <string name="paywall_terms_trial_nurse">Free until %1$s. Then %2$s %3$s, renewing until you cancel in Google Play. Cancel at least a day before %1$s and you won\'t be charged.</string>
+    <string name="paywall_terms_nurse">%1$s %2$s, renewing until you cancel in Google Play.</string>
+    <string name="paywall_loading_prices_nurse">Loading prices...</string>
+    <string name="paywall_prices_failed_nurse">Prices couldn\'t be loaded. Check your connection and try again.</string>
+    <string name="paywall_try_again_nurse">Try again</string>
+    <string name="paywall_benefit_sleep_nurse">Sleep planned around every shift</string>
+    <string name="paywall_benefit_pickup_nurse">Should I pick up this shift? Hours and pay</string>
+    <string name="paywall_benefit_license_nurse">License and CE reminders</string>
+    <string name="paywall_benefit_plan_nurse">Your 12-week plan, a minute at a time</string>
+    <string name="paywall_start_trial_nurse">Start free trial</string>
+    <string name="paywall_export_nurse">Export my data</string>
+    <string name="paywall_delete_nurse">Delete all my data</string>
+    <!-- SB-10: Simple mode and Time off. -->
+    <string name="settings_simple_mode_nurse">Simple mode</string>
+    <string name="settings_simple_mode_footer_nurse">Hide the plant, points and streak.</string>
+    <string name="levelup_simple_offer_nurse">Prefer it simpler? You can hide the plant and points.</string>
+    <string name="levelup_keep_nurse">Keep it</string>
+    <string name="levelup_hide_nurse">Hide them</string>
+    <string name="settings_time_off_nurse">Time off</string>
+    <string name="settings_time_off_footer_nurse">Pause your streak and quiet reminders while you\'re away. License reminders stay on.</string>
+    <string name="time_off_from_nurse">From</string>
+    <string name="time_off_to_nurse">To</string>
+    <string name="time_off_save_nurse">Save</string>
+    <string name="time_off_end_now_nurse">End time off now</string>
+    <string name="today_time_off_nurse">Time off from %1$s to %2$s. Your streak is paused and reminders are quiet.</string>
 </resources>

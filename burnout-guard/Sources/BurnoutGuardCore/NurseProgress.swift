@@ -175,7 +175,12 @@ public enum NurseProgress {
     /// A day is active when it earned any points. A missed day uses a shield when one is held
     /// (the streak carries on), otherwise the streak ends. A shield is earned each time the streak
     /// reaches a multiple of 7 (at most 2 held). Today, until active, neither adds nor breaks it.
-    public static func progress(events: [CareEvent], today: DayKey, goal: Int) -> CareProgress {
+    ///
+    /// Time off (docs/SHIFTBLOOM-TRUST.md, SB-10): a day inside one of `timeOff` pauses the streak. When it
+    /// earned points it still counts; when it earned none it neither breaks the streak nor uses a shield.
+    /// Today inside time off is never at risk. Points, the total and the level are unchanged.
+    public static func progress(events: [CareEvent], today: DayKey, goal: Int,
+                                timeOff: [TimeOffRange] = []) -> CareProgress {
         let pts = dayPoints(events)
         let total = pts.filter { $0.key <= today }.reduce(0) { $0 + $1.value }
         var streak = 0, best = 0, shields = 0
@@ -190,6 +195,8 @@ public enum NurseProgress {
                     streak += 1
                     best = max(best, streak)
                     if streak % shieldEvery == 0 { shields = min(shieldMax, shields + 1) }
+                } else if offset < span && TimeOffRange.contains(start.adding(days: offset), in: timeOff) {
+                    // Paused: no break, no shield used.
                 } else if offset < span {
                     if streak > 0 && shields > 0 {
                         shields -= 1
@@ -206,7 +213,7 @@ public enum NurseProgress {
         let week = (0..<7).map { pts[today.adding(days: $0 - 6)] ?? 0 }
         return CareProgress(total: total, today: todayPoints, goal: goal, goalMet: todayPoints >= goal,
                             streak: streak, bestStreak: best, shields: shields, shieldedDays: used,
-                            atRisk: streak > 0 && todayPoints == 0, level: level.number, levelName: level.name,
+                            atRisk: streak > 0 && todayPoints == 0 && !TimeOffRange.contains(today, in: timeOff), level: level.number, levelName: level.name,
                             levelFloor: level.floor, nextLevelAt: level.next, week: week)
     }
 
@@ -428,5 +435,52 @@ public enum NurseProgress {
     /// "Monday: 20 points" for a week column.
     public static func weekColumnAccessibility(_ day: DayKey, points: Int) -> String {
         "\(weekdayName(day)): \(points) points"
+    }
+}
+
+// MARK: - Time off (docs/SHIFTBLOOM-TRUST.md, SB-10)
+
+/// An inclusive range of days off. Past ranges are kept so the streak stays right.
+public struct TimeOffRange: Codable, Equatable, Hashable, Sendable {
+    public var start: DayKey
+    public var end: DayKey
+
+    public init(start: DayKey, end: DayKey) {
+        self.start = min(start, end)
+        self.end = max(start, end)
+    }
+
+    public func contains(_ day: DayKey) -> Bool { start <= day && day <= end }
+
+    public static func contains(_ day: DayKey, in ranges: [TimeOffRange]) -> Bool {
+        ranges.contains { $0.contains(day) }
+    }
+
+    /// The range `day` falls in, if any.
+    public static func current(_ day: DayKey, in ranges: [TimeOffRange]) -> TimeOffRange? {
+        ranges.last { $0.contains(day) }
+    }
+
+    /// Saves `range`, replacing any range that overlaps it, sorted by start. Days before `today` that an
+    /// overlapping range covered stay time off (and so do any it covered before `range` starts), so moving
+    /// "From" on an ongoing range never changes the streak's past.
+    public static func saving(_ range: TimeOffRange, in ranges: [TimeOffRange], today: DayKey) -> [TimeOffRange] {
+        let others = ranges.filter { $0.end < range.start || $0.start > range.end }
+        let keepUntil: DayKey = min(range.start, today).adding(days: -1)
+        let pastParts: [TimeOffRange] = ranges.compactMap { r in
+            guard !others.contains(r), r.start <= keepUntil else { return nil }
+            return TimeOffRange(start: r.start, end: min(r.end, keepUntil))
+        }
+        return (others + pastParts + [range]).sorted { $0.start < $1.start }
+    }
+
+    /// "End time off now": the range covering `today` ends yesterday (or goes when it started today).
+    /// Past ranges stay as they were.
+    public static func ending(on today: DayKey, in ranges: [TimeOffRange]) -> [TimeOffRange] {
+        ranges.compactMap { r in
+            guard r.contains(today) else { return r }
+            guard r.start < today else { return nil }
+            return TimeOffRange(start: r.start, end: today.adding(days: -1))
+        }
     }
 }

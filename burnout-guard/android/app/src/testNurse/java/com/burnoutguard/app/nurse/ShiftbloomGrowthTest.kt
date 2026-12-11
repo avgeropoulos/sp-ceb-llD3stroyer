@@ -382,11 +382,9 @@ class ShiftbloomGrowthTest {
                 )
             }
         }
-        val headline = compose.onNodeWithText("Your 12-week plan is ready").fetchSemanticsNode().positionInRoot.y
-        val join = compose.onNodeWithText("Join nurses who are planning rest around every shift.")
-        join.assertExists()
-        assertTrue(headline < join.fetchSemanticsNode().positionInRoot.y)
-        compose.onNodeWithText("Join", substring = true).assertExists()
+        compose.onNodeWithText("Your 12-week plan is ready").assertExists()
+        // SB-08 drops the join line from the shorter paywall; still no user count anywhere.
+        compose.onNodeWithText("Join nurses who are planning rest around every shift.").assertDoesNotExist()
     }
 
     private fun <T : Any> await(read: () -> T?): T {

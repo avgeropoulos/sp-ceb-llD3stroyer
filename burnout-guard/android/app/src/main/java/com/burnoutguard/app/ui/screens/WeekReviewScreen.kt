@@ -124,8 +124,13 @@ private fun WeekReview.rows(nurse: Boolean): List<String> = buildList {
     val previous = previousAverageStrain
     if (strain != null) {
         add(
-            if (previous != null) stringResource(R.string.week_review_strain_previous, strain.whole(), previous.whole())
-            else stringResource(R.string.week_review_strain, strain.whole()),
+            if (previous != null && AppEdition.isNurse) {
+                weekStrainNurse(strain, previous)
+            } else if (previous != null) {
+                stringResource(R.string.week_review_strain_previous, strain.whole(), previous.whole())
+            } else {
+                stringResource(R.string.week_review_strain, strain.whole())
+            },
         )
     }
     val sleep = averageSleep
@@ -142,4 +147,22 @@ private fun WeekReview.rows(nurse: Boolean): List<String> = buildList {
     add(stringResource(R.string.week_review_breathing, breathingSessions))
     lightestDay?.let { add(stringResource(R.string.week_review_lightest, it.weekdayLong())) }
     heaviestDay?.let { add(stringResource(R.string.week_review_toughest, it.weekdayLong())) }
+}
+
+/** The gap under which two averages read "about the same" (the same as Your month's). */
+private const val WEEK_STRAIN_GAP = 2
+
+/**
+ * Shiftbloom (docs/SHIFTBLOOM-TRUST.md SB-02b): "Average day strain: 41, down 3 from the week
+ * before (lighter)", "up 3 ... (tougher)", or "about the same as the week before".
+ */
+@Composable
+internal fun weekStrainNurse(strain: Double, previous: Double): String {
+    val change = strain - previous
+    val x = com.burnoutguard.core.NurseMap.rounded(kotlin.math.abs(change))
+    return when {
+        x < WEEK_STRAIN_GAP -> stringResource(R.string.week_review_strain_same_nurse, strain.whole())
+        change < 0 -> stringResource(R.string.week_review_strain_down_nurse, strain.whole(), x)
+        else -> stringResource(R.string.week_review_strain_up_nurse, strain.whole(), x)
+    }
 }

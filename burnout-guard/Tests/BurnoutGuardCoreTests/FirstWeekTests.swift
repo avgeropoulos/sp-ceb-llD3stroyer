@@ -138,7 +138,8 @@ final class FirstWeekTests: XCTestCase {
         XCTAssertEqual(NurseTools.maxCredentialReminders, 12)
         XCTAssertEqual(NotificationBudget.goodThingsOneOffs, 7)
         XCTAssertEqual(FirstWeek.reminderDays, 7)
-        XCTAssertEqual(NotificationBudget.worstCase, 30 + 12 + 7 + 9)
+        XCTAssertEqual(NotificationBudget.checkInOneOffs, 5)
+        XCTAssertEqual(NotificationBudget.worstCase, 30 + 12 + 7 + 5 + 8)
         XCTAssertLessThan(NotificationBudget.worstCase, NotificationBudget.iOSLimit)
     }
 
@@ -183,9 +184,11 @@ final class FirstWeekTests: XCTestCase {
     // MARK: - D.14 The plan after paying
 
     func testPaywallSentenceNamesThePracticeDays() {
-        XCTAssertEqual(NurseSnapshot.practiceLead(NurseSnapshot.plan), "Practicing 5 days a week:")
-        XCTAssertEqual(NurseSnapshot.practiceLead(NurseMapPlanChoice(daysPerWeek: 1, changes: [])), "Practicing 1 day a week:")
-        XCTAssertEqual(NurseSnapshot.planToSave(hasSavedPlan: false, hasMapResult: true), NurseSnapshot.plan)
+        // SB-02: one plan everywhere; the snapshot's separate 5-day plan is gone.
+        XCTAssertEqual(NurseSnapshot.plan, NurseMapPlanChoice.standard)
+        XCTAssertEqual(NurseMap.practiceLine(NurseSnapshot.plan), "Your plan: practicing 3 days a week.")
+        XCTAssertEqual(NurseMap.practiceLine(NurseMapPlanChoice(daysPerWeek: 1, changes: [])), "Your plan: practicing 1 day a week.")
+        XCTAssertEqual(NurseSnapshot.planToSave(hasSavedPlan: false, hasMapResult: true), .standard)
         XCTAssertNil(NurseSnapshot.planToSave(hasSavedPlan: true, hasMapResult: true))
         XCTAssertNil(NurseSnapshot.planToSave(hasSavedPlan: false, hasMapResult: false))
     }
@@ -193,13 +196,20 @@ final class FirstWeekTests: XCTestCase {
     // MARK: - Wording
 
     func testDayScoreAndOtherWording() {
-        XCTAssertEqual(FirstWeek.dayScore, "Day score")
-        XCTAssertEqual(FirstWeek.dayScoreExplanation,
-                       "Day score is a 0 to 100 summary of your own check-ins (higher means a tougher day). It is a wellness summary, not a medical measure.")
-        XCTAssertEqual(FirstWeek.weekAverage(41, previous: 44), "Average day score: 41 (the week before: 44)")
-        XCTAssertEqual(FirstWeek.weekAverage(41, previous: nil), "Average day score: 41")
-        XCTAssertEqual(FirstWeek.whatIfAverage(41), "Your average day score over your last 30 days of check-ins: 41.")
-        XCTAssertEqual(MonthRecap.dayScoreLabel, "Average day score")
+        XCTAssertEqual(FirstWeek.dayStrain, "Day strain")
+        XCTAssertEqual(FirstWeek.dayStrainExplanation,
+                       "Day strain is a 0 to 100 summary of your own check-ins. Higher means a tougher day, lower means a lighter one. It is a wellness summary, not a medical measure.")
+        XCTAssertEqual(FirstWeek.weekAverage(41, previous: 44), "Average day strain: 41, down 3 from the week before (lighter)")
+        XCTAssertEqual(FirstWeek.weekAverage(44, previous: 41), "Average day strain: 44, up 3 from the week before (tougher)")
+        XCTAssertEqual(FirstWeek.weekAverage(41, previous: 42), "Average day strain: 41, about the same as the week before")
+        XCTAssertEqual(FirstWeek.weekAverage(41, previous: nil), "Average day strain: 41")
+        XCTAssertEqual(FirstWeek.whatIfAverage(41), "Your average day strain over your last 30 days of check-ins: 41.")
+        XCTAssertEqual(FirstWeek.outlookBuilding, "Your day strain may be building")
+        XCTAssertEqual(MonthRecap.dayStrainLabel, "Average day strain")
+        XCTAssertEqual(MonthRecap.strainValue(41, change: -3), "41, down 3 from last month (lighter)")
+        XCTAssertEqual(MonthRecap.strainValue(41, change: 3), "41, up 3 from last month (tougher)")
+        XCTAssertEqual(MonthRecap.strainValue(41, change: 1), "41, about the same as last month")
+        XCTAssertEqual(FirstWeek.oneMinuteLink, "Reset for 1 minute")
         XCTAssertEqual(MonthRecap.mapLabel, "Burnout map score")
         XCTAssertEqual(MonthRecap.shiftsValue(shifts: 1, nights: 1, long: 0), "1 shift: 1 night, 0 of them 12 hours or longer")
         XCTAssertEqual(MonthRecap.shiftsValue(shifts: 12, nights: 4, long: 3), "12 shifts: 4 nights, 3 of them 12 hours or longer")
@@ -213,7 +223,7 @@ final class FirstWeekTests: XCTestCase {
         let texts: [String] = [
             FirstWeek.paywallHardShift, FirstWeek.founderStoryTitle, FirstWeek.reminderTitle,
             FirstWeek.reminderLine(time: "7:30 AM"), FirstWeek.breakButtonPlain, FirstWeek.breakButtonRoster,
-            FirstWeek.dayScore, FirstWeek.dayScoreExplanation, FirstWeek.averageDayScore, FirstWeek.outlookBuilding,
+            FirstWeek.dayStrain, FirstWeek.dayStrainExplanation, FirstWeek.averageDayStrain, FirstWeek.outlookBuilding,
             FirstWeek.whatIfLine, FirstWeek.outlookInput, FirstWeek.oneMinuteLink, FirstWeek.checkInDescription,
             FirstWeek.headsUpLine("3 nights in a row"), FirstWeek.pickUpRow, FirstWeek.widgetTip,
             NurseProgress.levelLine(.empty()), NurseProgress.plantLabel(name: "Seed", level: 1),

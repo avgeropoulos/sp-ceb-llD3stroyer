@@ -6,7 +6,7 @@ import Foundation
 
 /// The Trends chart's spoken summary and per-point values.
 public enum TrendSpoken {
-    /// "Day score, last 7 days: 5 check-ins. Lowest 32, highest 61, most recent 45, out of 100."
+    /// "Day strain, last 7 days: 5 check-ins. Lowest 32, highest 61, most recent 45, out of 100."
     /// `values` are oldest first; `outOf` is the top of the scale (5 or 100).
     public static func summary(measure: String, values: [Double], windowDays: Int, outOf: Int) -> String {
         let opening = "\(measure), last \(windowDays) days"

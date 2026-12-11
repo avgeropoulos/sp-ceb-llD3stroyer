@@ -40,6 +40,9 @@ public struct StoredData: Codable, Equatable, Sendable {
     public var careEvents: [CareEvent] = []
     /// Nurse app: true once earlier events were rebuilt from the data already stored (§1). Left out until then.
     public var careBackfillDone = false
+    /// Nurse app: Time off ranges, past ones kept so the streak stays right (docs/SHIFTBLOOM-TRUST.md SB-10).
+    /// Exported and deleted with everything else. Left out when empty.
+    public var timeOff: [TimeOffRange] = []
 
     public init() {}
 
@@ -49,6 +52,7 @@ public struct StoredData: Codable, Equatable, Sendable {
         case paySettings, credentials, ceEntries, hardShifts
         case seenMilestones, calendarIds
         case careEvents, careBackfillDone
+        case timeOff
     }
 
     public init(from decoder: Decoder) throws {
@@ -79,6 +83,7 @@ public struct StoredData: Codable, Equatable, Sendable {
         // Files written before care points have neither.
         careEvents = try c.decodeIfPresent([CareEvent].self, forKey: .careEvents) ?? []
         careBackfillDone = try c.decodeIfPresent(Bool.self, forKey: .careBackfillDone) ?? false
+        timeOff = try c.decodeIfPresent([TimeOffRange].self, forKey: .timeOff) ?? []
     }
 
     /// The same keys as before My shifts and Three good things; the new lists only when they have entries,
@@ -103,6 +108,7 @@ public struct StoredData: Codable, Equatable, Sendable {
         if !calendarIds.isEmpty { try c.encode(calendarIds, forKey: .calendarIds) }
         if !careEvents.isEmpty { try c.encode(careEvents, forKey: .careEvents) }
         if careBackfillDone { try c.encode(careBackfillDone, forKey: .careBackfillDone) }
+        if !timeOff.isEmpty { try c.encode(timeOff, forKey: .timeOff) }
     }
 }
 
@@ -283,6 +289,31 @@ public final class CheckInStore {
     }
 
     /// Remembers the calendars chosen for the import, by id.
+    /// Replaces the Time off ranges.
+    public func saveTimeOff(_ ranges: [TimeOffRange]) throws {
+        var next = data
+        next.timeOff = ranges.sorted { $0.start < $1.start }
+        try persist(next)
+    }
+
+    /// SB-01: renames a saved credential called exactly "RN licence" or "LPN/LVN licence" to the US spelling.
+    /// Returns true when something changed. Any other name is left alone.
+    @discardableResult
+    public func migrateCredentialSpelling() throws -> Bool {
+        var next = data
+        var changed = false
+        for i in next.credentials.indices {
+            let fixed: String = ShiftbloomTrust.migratedCredentialName(next.credentials[i].name)
+            if fixed != next.credentials[i].name {
+                next.credentials[i].name = fixed
+                changed = true
+            }
+        }
+        guard changed else { return false }
+        try persist(next)
+        return true
+    }
+
     public func saveCalendarIds(_ ids: [String]) throws {
         var next = data
         next.calendarIds = ids

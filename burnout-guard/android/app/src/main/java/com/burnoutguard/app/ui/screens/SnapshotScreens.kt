@@ -34,6 +34,7 @@ import com.burnoutguard.core.NurseMapProjection
 import com.burnoutguard.core.NurseMapProjections
 import com.burnoutguard.core.NurseMapRecord
 import com.burnoutguard.core.NursesLikeYou
+import com.burnoutguard.core.ProjectionScenarioId
 
 /*
  * The free burnout snapshot (docs/NURSE-HOOK.md, part 1), Shiftbloom only:
@@ -42,8 +43,6 @@ import com.burnoutguard.core.NursesLikeYou
  * the snapshot is an existing piece of the map (NURSE-MAP.md §5, §8, §9, §10).
  */
 
-/** The snapshot's plan: 5 practice days a week, no work changes. */
-val SNAPSHOT_PLAN = NurseMapPlan(daysPerWeek = 5)
 
 /** From this system font scale up, the snapshot's map takes the card's full width. */
 private const val LARGE_TEXT_FONT_SCALE = 1.5f
@@ -64,11 +63,15 @@ fun SnapshotIntroScreen(onStart: () -> Unit, onSkip: () -> Unit) {
     }
 }
 
-/** The plan a paywall or snapshot projects with: the saved plan when there is one, else [SNAPSHOT_PLAN]. */
+/**
+ * The one projection the snapshot, the paywall, My plan and Where you could be show
+ * (docs/SHIFTBLOOM-TRUST.md SB-02): the saved plan when there is one, else the standard plan
+ * ([NurseMapProjections.activePlan]). The only caller of project() for these screens.
+ */
 fun NurseMapRecord.planProjection(plan: NurseMapPlan? = this.plan, model: NurseMapModel = NurseMapModel.bundled): NurseMapProjection? {
     val latest = latest ?: return null
     val profile = profile ?: return null
-    return NurseMapProjections.project(profile, latest.cbiScore, plan ?: SNAPSHOT_PLAN, model)
+    return NurseMapProjections.project(profile, latest.cbiScore, NurseMapProjections.activePlan(plan), model)
 }
 
 /** "Your burnout snapshot": the map, the level card, where you sit, where you could be and what helps. */
@@ -81,7 +84,7 @@ fun SnapshotScreen(
     model: NurseMapModel = NurseMapModel.bundled,
 ) {
     val latest = record.latest
-    val projection = record.planProjection(SNAPSHOT_PLAN, model)
+    val projection = record.planProjection(model = model)
     // docs/SHIFTBLOOM-FIRST-WEEK.md D.15: "Start my 12-week plan" stays visible, pinned to the bottom.
     AppScreen(
         title = stringResource(R.string.snapshot_title),
@@ -108,7 +111,7 @@ fun SnapshotScreen(
             }
         }
         // 2. The level card; level 4 adds the 988 line.
-        LevelCard(latest)
+        LevelCard(latest, previous = record.previousResult, showScore = true)
         if (latest.level == MapLevel.HEAVY) CrisisCard()
         // 3. Where the work pattern sits among US nurses.
         val pct = NurseMap.rounded(latest.percentile)
@@ -120,19 +123,13 @@ fun SnapshotScreen(
         // 3b. Nurses like you: the survey's share for the user's sex and age (docs/NURSE-MAP.md §13).
         val likeYou = remember(record.profile, model) { record.profile?.let { NursesLikeYou.of(it.sex, it.age, model) } }
         if (likeYou != null) NursesLikeYouLine(likeYou)
-        // 4. Where you could be in 12 weeks, practicing 5 days a week.
+        // 4. Where you could be in 12 weeks, with the one plan every screen uses (SB-02).
         BgCard(spacing = 12) {
             SectionTitle(stringResource(R.string.snapshot_proj_title))
-            Text(
-                stringResource(
-                    R.string.snapshot_proj_line,
-                    NurseMap.rounded(projection.startScore),
-                    NurseMap.rounded(projection.plan.endScore),
-                    today.adding(PLAN_DAYS).shortDate(),
-                ),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            ProjectionChart(projection, Modifier.fillMaxWidth())
+            ProjectionHeadline()
+            Text(practiceLineText(NurseMapProjections.activePlan(record.plan), projection.applied.size), style = MaterialTheme.typography.bodyLarge)
+            ProjectionChart(projection, Modifier.fillMaxWidth(), bandLines = setOf(ProjectionScenarioId.PLAN))
+            SecondaryText(planRangeCaptionText(projection), small = true)
             projection.scenarios.forEach { scenario ->
                 CardDivider()
                 ScenarioRow(scenario, projection.startLevel)

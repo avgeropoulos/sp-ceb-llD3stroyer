@@ -1,7 +1,7 @@
 import XCTest
 @testable import BurnoutGuardCore
 
-/// Hours and pay, "Should I pick up this shift?", licence and certifications and After a hard shift
+/// Hours and pay, "Should I pick up this shift?", license and certifications and After a hard shift
 /// (docs/NURSE-TOOLS.md). Replays every case in evidence/golden/nurse_tools_cases.json
 /// (tools/nurse_tools_engine.py), then the wording, the pay periods, the roster and the store.
 final class NurseToolsTests: XCTestCase {
@@ -238,7 +238,7 @@ final class NurseToolsTests: XCTestCase {
         XCTAssertEqual(CredentialText.pace(1.5), "1.5 hours a month to finish on time")
         XCTAssertNil(CredentialText.pace(0))
         XCTAssertNil(CredentialText.pace(nil))
-        XCTAssertEqual(CredentialText.reminderTitle(name: "RN licence", daysBefore: 30), "RN licence expires in 30 days")
+        XCTAssertEqual(CredentialText.reminderTitle(name: "RN license", daysBefore: 30), "RN license expires in 30 days")
         XCTAssertEqual(CredentialText.reminderBody(ceRemaining: nil), "Renewal coming up. Open the app to see what's left.")
         XCTAssertEqual(CredentialText.reminderBody(ceRemaining: 0), "Renewal coming up. Open the app to see what's left.")
         XCTAssertEqual(CredentialText.reminderBody(ceRemaining: 12.5), "12.5 CE hours still to go. Open the app to plan them.")
@@ -249,7 +249,7 @@ final class NurseToolsTests: XCTestCase {
 
     func testCredentialSortingCycleAndNextReminder() {
         let today = DayKey(year: 2026, month: 12, day: 6)
-        let rn = Credential(id: "rn", name: "RN licence", expires: DayKey(year: 2027, month: 6, day: 30), ceHoursRequired: 30)
+        let rn = Credential(id: "rn", name: "RN license", expires: DayKey(year: 2027, month: 6, day: 30), ceHoursRequired: 30)
         let bls = Credential(id: "bls", name: "BLS", expires: DayKey(year: 2027, month: 2, day: 1))
         XCTAssertEqual(NurseTools.sortedCredentials([rn, bls]).map(\.id), ["bls", "rn"])
         let entries = [CEEntry(credentialId: "rn", date: DayKey(year: 2025, month: 6, day: 30), hours: 20),
@@ -268,7 +268,7 @@ final class NurseToolsTests: XCTestCase {
 
     func testReminderPlanIsSoonestFirstAndCapped() {
         let today = DayKey(year: 2026, month: 12, day: 6)
-        let rn = Credential(id: "rn", name: "RN licence", expires: DayKey(year: 2027, month: 6, day: 30), ceHoursRequired: 30)
+        let rn = Credential(id: "rn", name: "RN license", expires: DayKey(year: 2027, month: 6, day: 30), ceHoursRequired: 30)
         let bls = Credential(id: "bls", name: "BLS", expires: DayKey(year: 2027, month: 2, day: 1))
         var off = Credential(id: "acls", name: "ACLS", expires: DayKey(year: 2027, month: 1, day: 1))
         off.remindersOn = false
@@ -338,7 +338,7 @@ final class NurseToolsTests: XCTestCase {
         }
 
         let today = DayKey(year: 2026, month: 12, day: 6)
-        let rn = Credential(id: "rn", name: "RN licence", expires: DayKey(year: 2027, month: 6, day: 30), ceHoursRequired: 30)
+        let rn = Credential(id: "rn", name: "RN license", expires: DayKey(year: 2027, month: 6, day: 30), ceHoursRequired: 30)
         try store.savePaySettings(PaySettings(baseRateCents: 4250, periodStart: today))
         try store.saveCredential(rn)
         try store.saveCredential(Credential(id: "bls", name: "BLS", expires: DayKey(year: 2027, month: 2, day: 1)))

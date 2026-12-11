@@ -100,6 +100,12 @@ struct ShiftSleepPlannerSections: View {
                 continue
             }
             let when: Date = ShiftSleepPlanner.date(ofMinute: minute, startDay: current.start)
+            // Quiet on time off (docs/SHIFTBLOOM-TRUST.md 0.4); Today's Time off line says reminders are quiet.
+            guard !model.isTimeOff(when) else {
+                ReminderScheduler.cancelShiftSleepReminder(reminder)
+                reminderStatus[reminder] = nil
+                continue
+            }
             let result: ShiftSleepReminderResult = await ReminderScheduler.scheduleShiftSleepReminder(reminder, at: when)
             reminderStatus[reminder] = result.message
         }

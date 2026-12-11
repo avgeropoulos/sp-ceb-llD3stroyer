@@ -386,6 +386,7 @@ private struct ProgramActions: View {
 /// The existing 4-hour break reminder.
 private struct BreakReminderButton: View {
     @State private var status: String?
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -404,7 +405,7 @@ private struct BreakReminderButton: View {
     }
 
     private func schedule() async {
-        if let when = await ReminderScheduler.scheduleBreakReminder() {
+        if let when = await model.scheduleBreakReminder() {
             status = "Reminder set for \(when.formatted(date: .omitted, time: .shortened))."
         } else {
             status = "Couldn't set a reminder. Notifications may be turned off."

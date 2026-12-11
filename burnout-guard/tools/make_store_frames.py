@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Captioned store screenshots for Shiftbloom (docs/STORE-LISTING.md).
 
-Each frame is a headline and a short line over the section colour, with a real app
+Each frame is a headline and a short line over the section color, with a real app
 screenshot (from the Robolectric store screenshots) in a phone frame. Rendered with the
 pre-installed Chromium through tools/render_icons.js's approach.
 
@@ -32,12 +32,12 @@ TONES = {  # tint, ink (docs/NURSE-NAV.md)
 
 # order, file name, screenshot, tone, headline, line
 FRAMES = [
-    ("01-snapshot", "19-snapshot.png", "plan", "Know where you stand.", "A free burnout snapshot in 2 minutes, next to 41,000+ US nurses."),
+    ("01-snapshot", "19-snapshot.png", "plan", "Know where you stand.", "A free burnout snapshot in about a minute, next to 41,000+ US nurses."),
     ("02-sleep", "21-my-shifts.png", "sleep", "Sleep around every shift.", "Your roster in, a sleep plan out, with reminders."),
     ("03-plan", "2-my-plan.png", "plan", "A plan made for you.", "12 weeks of steps that get stronger as you need them."),
     ("04-grow", "30-today-progress.png", "today", "Watch your care grow.", "Care points, streaks and a plant that grows with you."),
     ("05-pick-up", "25-should-i-pick-up.png", "insights", "Should I pick up this shift?", "The extra pay, next to what it does to your work load."),
-    ("06-licence", "26-licence-and-certifications.png", "learn", "Licence and CE, sorted.", "RN licence, BLS, ACLS and CE hours, with reminders."),
+    ("06-license", "26-license-and-certifications.png", "learn", "License and CE, sorted.", "RN license, BLS, ACLS and CE hours, with reminders."),
     ("07-hard-shift", "27-after-a-hard-shift.png", "today", "After a hard shift.", "A calm pause and next steps. Free for everyone."),
     ("08-research", "15-good-news.png", "learn", "Research you can check.", "Every number links to a published source."),
 ]

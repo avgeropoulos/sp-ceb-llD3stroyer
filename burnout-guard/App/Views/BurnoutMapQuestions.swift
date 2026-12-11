@@ -242,7 +242,7 @@ private struct AboutYouSection: View {
             Stepper(value: $profile.yearsInNursing, in: NurseProfile.yearsRange) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Years in nursing: \(profile.yearsInNursing)")
-                    Text("Since your first RN licence")
+                    Text("Since your first RN license")
                         .font(.caption)
                         .foregroundStyle(Theme.secondaryText)
                 }

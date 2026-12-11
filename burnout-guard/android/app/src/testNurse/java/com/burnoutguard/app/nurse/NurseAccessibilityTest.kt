@@ -256,8 +256,7 @@ class NurseAccessibilityTest {
         described("With your plan")
         reachable("Yearly")
         reachable("Monthly")
-        // Before Google Play's prices load, the main button reloads them.
-        reachable("Try loading plans again")
+        // Before Google Play's prices load, the rows say so (SB-08) and the button waits.
         check("paywall-buttons")
         reachable("Restore purchases")
         reachable("Terms")
@@ -320,7 +319,13 @@ class NurseAccessibilityTest {
                 onHowItWorks = {}, onOpenWhatIf = {}, onOpenSource = {},
             )
         }
-        described("likely between")
+        // SB-02b: each day reads its range, with no "likely" about this user.
+        described(", between ")
+        // (Research findings quoted on the page, such as "likely to leave", are about studies, not her.)
+        assertTrue(
+            compose.onAllNodesWithContentDescription("likely between", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(compose.onAllNodesWithText("Likely heavier", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         check("insights-outlook")
     }
 

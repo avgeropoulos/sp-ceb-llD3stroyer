@@ -16,6 +16,8 @@ struct TrendsView: View {
 
 /// Trends without its screen: shown in TrendsView and, in the nurse app, in Insights.
 struct TrendsContent: View {
+    /// Shiftbloom's Insights only: the row that opens the burnout map, with the dated score (SB-02a).
+    var showsMapRow: Bool = false
     @Environment(AppModel.self) private var model
     @State private var windowDays = 7
     @State private var metric = Metric.strain
@@ -28,8 +30,8 @@ struct TrendsContent: View {
 
         var id: String { rawValue }
 
-        /// Shiftbloom calls the check-in's 0 to 100 score "Day score" (docs/SHIFTBLOOM-FIRST-WEEK.md C.8).
-        var title: String { self == .strain && AppInfo.isNurse ? FirstWeek.dayScore : rawValue }
+        /// Shiftbloom calls the check-in's 0 to 100 score "Day strain" (docs/SHIFTBLOOM-TRUST.md SB-02b).
+        var title: String { self == .strain && AppInfo.isNurse ? FirstWeek.dayStrain : rawValue }
 
         func value(_ checkIn: CheckIn) -> Double {
             switch self {
@@ -75,6 +77,9 @@ struct TrendsContent: View {
                 averages
                 noticed
             }
+            if showsMapRow && AppInfo.isNurse {
+                TrendsMapRow()
+            }
             WellnessDisclaimer()
         }
     }
@@ -105,7 +110,7 @@ struct TrendsContent: View {
                                                     windowDays: windowDays, outOf: metric.outOf))
 
             if metric == .strain {
-                Text(AppInfo.isNurse ? FirstWeek.dayScoreExplanation
+                Text(AppInfo.isNurse ? FirstWeek.dayStrainExplanation
                      : "Strain is a 0–100 summary of your own five answers (higher means a tougher morning). It is not a clinical measure.")
                     .font(.footnote)
                     .foregroundStyle(Theme.secondaryText)
@@ -171,6 +176,37 @@ struct TrendsContent: View {
         case .longShiftRun(let shifts): return "\(shifts) shifts of 12 hours or more this week."
         case .steady: return "Nothing stands out. Things look steady."
         }
+    }
+}
+
+/// Shiftbloom: opens the burnout map, with the latest score, its check and its date when there is one.
+private struct TrendsMapRow: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        NavigationLink { BurnoutMapHome() } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Burnout map")
+                        .font(.headline)
+                        .foregroundStyle(Theme.text)
+                    if model.nurseMapResults.isEmpty {
+                        Text("Where am I on the burnout map?")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.secondaryText)
+                    } else {
+                        MapScoreLines(results: model.nurseMapResults)
+                    }
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(Theme.secondaryText)
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
+        }
+        .buttonStyle(.plain)
     }
 }
 

@@ -282,7 +282,9 @@ class QuickCheckTest {
         restoration.setContent { BurnoutGuardTheme(darkTheme = false) { OnboardingScreen { _, _, _, _ -> finishes++ } } }
         compose.onNode(hasText("Welcome to Shiftbloom") and isHeading()).assertIsDisplayed()
         compose.onNodeWithText("Burnout care for nurses, built around every shift.").assertIsDisplayed()
-        compose.onNodeWithText("Your plant grows every time you look after yourself.").assertIsDisplayed()
+        // SB-03: the privacy promise, under the welcome line.
+        compose.onNodeWithText("Your answers never leave this phone. No account. Your employer can't see them.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Your plant grows every time you look after yourself.").performScrollTo().assertIsDisplayed()
         // Coming back to the screen (rotation, process death) keeps it.
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("Let's start").assertIsDisplayed()

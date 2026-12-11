@@ -95,7 +95,8 @@ class WhatHelpsTest {
             compose.onNode(hasTexts(name(item), "about $n points lower")).performScrollTo().assertIsDisplayed()
         }
         val program = items.first { it.id == HelpId.PROGRAM }
-        compose.onNodeWithText("likely ${NurseMap.rounded(program.low)} to ${NurseMap.rounded(program.high)}").assertExists()
+        // SB-02b: no "likely" about the trials' range.
+        compose.onNodeWithText("about ${NurseMap.rounded(program.low)} to ${NurseMap.rounded(program.high)} points in trials").assertExists()
         compose.onNode(hasTexts(name(program), "Trials, pooled")).assertExists()
         compose.onNode(hasTexts(name(items.first { it.id == HelpId.STAFFING }), "Surveys, pooled")).assertExists()
         compose.onNode(hasTexts(name(items.first { it.id == HelpId.BREAKS }), "Survey link")).assertExists()
@@ -332,6 +333,6 @@ class WhatHelpsTest {
         compose.onNodeWithText("Week 12 with your plan", substring = true).assertDoesNotExist()
         compose.onAllNodesWithText("See the numbers")[1].performScrollTo().performClick()
         compose.onNodeWithText("Week 12 with your plan", substring = true).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("With your plan, your score could go from", substring = true).assertExists()
+        compose.onNodeWithText("In trials of similar programs", substring = true).assertExists()
     }
 }

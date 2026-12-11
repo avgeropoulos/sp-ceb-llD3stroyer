@@ -117,12 +117,12 @@ A separate app in each store (its own listing, subscription and reviews), built 
 the same code. Graphics: `store/nurse-play-icon-512.png`,
 `store/nurse-play-feature-graphic-1024x500.png`, screenshots in
 `android/store/screenshots/nurse/`. Every icon and feature graphic is drawn by
-`python3 tools/make_icons.py`; change the shapes or colours there and run it again.
+`python3 tools/make_icons.py`; change the shapes or colors there and run it again.
 
 ## Description (both stores)
 
 ```
-Shiftbloom is a one-minute check-in made for nurses, built to fit around any shift: days, evenings or nights.
+Your answers never leave your phone. Shiftbloom is a one-minute check-in made for nurses, built to fit around any shift: days, evenings or nights.
 
 Start with a free burnout snapshot. In about a minute, see where your answers sit compared with nurses across the US, what is weighing on you most, and where you could be in 12 weeks with a plan.
 
@@ -135,7 +135,7 @@ WHAT YOU GET
 • My shifts: enter your roster once to get a sleep plan and reminders for every shift, with a heads-up about long runs of nights and short gaps between shifts
 • Three good things: a two-minute evening reflection studied in healthcare workers
 • Hours and pay: hours, overtime and an estimate of your pay from your shifts, and "Should I pick up this shift?" showing the extra pay next to what it does to your work load
-• Licence and certifications: RN licence, BLS, ACLS and more in one place, with continuing education hours and reminders before they expire
+• License and certifications: RN license, BLS, ACLS and more in one place, with continuing education hours and reminders before they expire
 • After a hard shift: a calm pause and next steps, free for everyone
 • A one-minute check-in that works after any shift, with an optional reminder
 • Nudges for daytime sleep after nights, recovery between long shifts, and a "remind me in 4 hours" break reminder
@@ -144,20 +144,21 @@ WHAT YOU GET
 • "What if" estimates: see how a real meal break, more downtime or better sleep might shift your week
 • Short articles on night shifts, 12-hour shifts, breaks on shift and recovering between shifts, written by a physician
 • Research you can check, including studies of nurse staffing and shift length: every number links to its source
-• Unwind for a minute: three light games for a short break (bubble pop, calm match, breathing garden)
+• Unwind for a minute: three light games for a short break
 • Your burnout map: see where your answers sit, built from a national survey of US nurses and published studies of staffing, shift length and breaks, with a plan that steps up from games and breathing to guided relaxation and talking with someone
 
 IT'S NOT JUST YOU
 Research links nurse burnout with staffing, long shifts and missed breaks. Shiftbloom helps you look after yourself, and is honest that individual habits are only part of the picture.
 
 PRIVATE BY DESIGN
-• No account and no sign-up
-• Your check-ins are stored only on your phone and left out of backups. Your employer never sees them.
+• Your answers never leave your phone. Your employer never sees them.
+• No account, no sign-up, no cloud backups of your answers
 • No ads, no analytics, no tracking
 • Export or delete everything at any time
+• Online only for research updates, app updates, purchases and ratings
 
 SUBSCRIPTION
-Shiftbloom is $6.99 a month or $59.99 a year (US prices), with a 7-day free trial for new subscribers. Subscriptions renew automatically until cancelled in your App Store or Google Play account settings, at least 24 hours before the end of the current period.
+Shiftbloom is $6.99 a month or $59.99 a year (US prices), with a 7-day free trial for new subscribers. Subscriptions renew automatically until canceled in your App Store or Google Play account settings, at least 24 hours before the end of the current period.
 
 Terms of Use: https://avgeropoulos.github.io/sp-ceb-llD3stroyer/terms.html
 Privacy Policy: https://avgeropoulos.github.io/sp-ceb-llD3stroyer/privacy.html
@@ -171,16 +172,32 @@ Shiftbloom is not a medical device and does not diagnose, treat, cure, or preven
 | --- | --- |
 | Name (30) | Shiftbloom: Nurse Burnout Care |
 | Subtitle (30) | Calmer shifts, better sleep |
-| Promotional text (170) | Free burnout snapshot: see where you stand next to US nurses and where you could be in 12 weeks. Plus a sleep planner for every shift. Private by design. |
+| Promotional text (170) | Free burnout snapshot: see where you stand next to US nurses and where you could be in 12 weeks. Plus sleep help for every shift. Your answers never leave your phone. |
 | Keywords (100) | nurse,nursing,burnout,shift,night shift,12 hour,RN,stress,sleep,wellness,check-in,recovery |
 | Bundle ID | com.burnoutguard.nurse |
 | Subscriptions | com.burnoutguard.nurse.monthly ($6.99), com.burnoutguard.nurse.yearly ($59.99), one group, 7-day free introductory offer each |
 | Marketing URL | https://avgeropoulos.github.io/sp-ceb-llD3stroyer/nurse.html |
 | Support, privacy | same as Burnout Guard |
 
-Privacy label, age rating and review notes: as for Burnout Guard. Add to the review
-notes: "Shiftbloom is a separate edition of Burnout Guard for nurses, with
-shift questions, nurse-specific research and articles."
+**App Privacy ("nutrition label"): Data Not Collected.** This is true for
+Shiftbloom as built (SB-03 in `docs/SHIFTBLOOM-TRUST.md`):
+- Answers, check-ins, shifts, licenses and every other thing the user enters stay on
+  the phone. Nothing is sent to us or anyone else.
+- There is no "Share anonymous insights" setting, and the insights uploader is not
+  compiled into the Shiftbloom target, so the app cannot send insights.
+- The only network use: the signed research content download (GitHub Pages, no
+  identifiers, cookies or query parameters), the App Store purchase and subscription
+  check, and the App Store's own review prompt (`requestReview`). The iOS update check
+  reads the version list inside the downloaded content, so it makes no extra request.
+- Feedback emails are optional and user-initiated, which Apple lets you leave out.
+
+Confirm this yourself before submitting, after the network audit in SB-03 (recorded in
+`docs/RELEASING.md`); you are the one attesting to it.
+
+Age rating and review notes: as for Burnout Guard. Add to the review notes:
+"Shiftbloom is a separate edition of Burnout Guard for nurses, with shift questions,
+nurse-specific research and articles. Answers never leave the device. There is no
+account and no data sharing setting."
 
 Apple guideline 4.3 (spam) discourages near-duplicate apps. The nurse app has its own
 audience, questions, nudges, research and articles. If review pushes back, the
@@ -196,3 +213,29 @@ supports both).
 | Package | com.burnoutguard.nurse |
 | Subscription | product `burnout_guard_premium`, base plans `monthly` ($6.99) and `yearly` ($59.99) with 7-day free trials (its own, in this app's listing) |
 | Website | https://avgeropoulos.github.io/sp-ceb-llD3stroyer/nurse.html |
+
+**Forms:**
+- **Health apps declaration, content rating, target audience, ads:** as for Burnout
+  Guard.
+- **Data safety: no data collected, no data shared.** This is true for Shiftbloom as
+  built (SB-03 in `docs/SHIFTBLOOM-TRUST.md`):
+  - answers, check-ins, shifts, licenses and every other thing the user enters stay on
+    the phone, and nothing is sent to us or anyone else;
+  - Shiftbloom has no "Share anonymous insights" setting, and Android has no uploader;
+  - "Encrypted in transit": not applicable, as no user data is sent;
+  - "Way to request deletion": Settings > "Delete all my data" deletes everything on
+    the phone.
+- **The network calls that remain**, none of which carries user data:
+  - the signed research content download from GitHub Pages, at most once a day, with no
+    account, identifier, query parameters or cookies;
+  - the Google Play in-app update check;
+  - Google Play Billing (purchases and subscription status), whose library may send
+    Google diagnostic information about itself;
+  - the Google Play In-App Review prompt (Shiftbloom only; Burnout Guard has none).
+
+  The last three are Google Play services. Check Google's current guidance on how to
+  declare Play Billing and In-App Review when you fill in the form. The general notes
+  in "Data safety" in `android/README.md` also apply, except that Shiftbloom has no
+  insights switch.
+- Confirm the answers against the network audit in SB-03 (recorded in
+  `docs/RELEASING.md`) before submitting.

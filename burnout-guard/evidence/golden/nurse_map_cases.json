@@ -4028,5 +4028,533 @@
   4,
   6
  ],
- "quickAgeMinusYears": 27
+ "quickAgeMinusYears": 27,
+ "standardPlan": {
+  "daysPerWeek": 3,
+  "changes": []
+ },
+ "trialRange": {
+  "low": 3,
+  "high": 28
+ },
+ "projectionSummaryCases": [
+  {
+   "name": "typical-3-days",
+   "expected": {
+    "startScore": 50,
+    "trialRange": {
+     "low": 3,
+     "high": 28
+    },
+    "lines": [
+     {
+      "id": "none",
+      "endScore": 50,
+      "endLow": 50,
+      "endHigh": 50,
+      "endLevel": 3
+     },
+     {
+      "id": "program",
+      "endScore": 34,
+      "endLow": 22,
+      "endHigh": 47,
+      "endLevel": 1
+     },
+     {
+      "id": "plan",
+      "endScore": 42,
+      "endLow": 36,
+      "endHigh": 48,
+      "endLevel": 2
+     }
+    ]
+   }
+  },
+  {
+   "name": "heavy-all-changes",
+   "expected": {
+    "startScore": 75,
+    "trialRange": {
+     "low": 3,
+     "high": 28
+    },
+    "lines": [
+     {
+      "id": "none",
+      "endScore": 75,
+      "endLow": 75,
+      "endHigh": 75,
+      "endLevel": 4
+     },
+     {
+      "id": "program",
+      "endScore": 59,
+      "endLow": 47,
+      "endHigh": 72,
+      "endLevel": 3
+     },
+     {
+      "id": "plan",
+      "endScore": 43,
+      "endLow": 30,
+      "endHigh": 55,
+      "endLevel": 3
+     }
+    ]
+   }
+  },
+  {
+   "name": "breaks-only-daily",
+   "expected": {
+    "startScore": 61,
+    "trialRange": {
+     "low": 3,
+     "high": 28
+    },
+    "lines": [
+     {
+      "id": "none",
+      "endScore": 61,
+      "endLow": 61,
+      "endHigh": 61,
+      "endLevel": 3
+     },
+     {
+      "id": "program",
+      "endScore": 45,
+      "endLow": 32,
+      "endHigh": 58,
+      "endLevel": 2
+     },
+     {
+      "id": "plan",
+      "endScore": 43,
+      "endLow": 30,
+      "endHigh": 56,
+      "endLevel": 2
+     }
+    ]
+   }
+  },
+  {
+   "name": "no-practice-hours",
+   "expected": {
+    "startScore": 57,
+    "trialRange": {
+     "low": 3,
+     "high": 28
+    },
+    "lines": [
+     {
+      "id": "none",
+      "endScore": 57,
+      "endLow": 57,
+      "endHigh": 57,
+      "endLevel": 3
+     },
+     {
+      "id": "program",
+      "endScore": 41,
+      "endLow": 29,
+      "endHigh": 54,
+      "endLevel": 3
+     },
+     {
+      "id": "plan",
+      "endScore": 52,
+      "endLow": 52,
+      "endHigh": 52,
+      "endLevel": 3
+     }
+    ]
+   }
+  },
+  {
+   "name": "unavailable-changes-ignored",
+   "expected": {
+    "startScore": 25,
+    "trialRange": {
+     "low": 3,
+     "high": 28
+    },
+    "lines": [
+     {
+      "id": "none",
+      "endScore": 25,
+      "endLow": 25,
+      "endHigh": 25,
+      "endLevel": 1
+     },
+     {
+      "id": "program",
+      "endScore": 9,
+      "endLow": 0,
+      "endHigh": 22,
+      "endLevel": 1
+     },
+     {
+      "id": "plan",
+      "endScore": 20,
+      "endLow": 16,
+      "endHigh": 24,
+      "endLevel": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "floor-clamp",
+   "expected": {
+    "startScore": 4,
+    "trialRange": {
+     "low": 3,
+     "high": 28
+    },
+    "lines": [
+     {
+      "id": "none",
+      "endScore": 4,
+      "endLow": 4,
+      "endHigh": 4,
+      "endLevel": 2
+     },
+     {
+      "id": "program",
+      "endScore": 0,
+      "endLow": 0,
+      "endHigh": 0,
+      "endLevel": 2
+     },
+     {
+      "id": "plan",
+      "endScore": 0,
+      "endLow": 0,
+      "endHigh": 0,
+      "endLevel": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "severe-unknowns",
+   "expected": {
+    "startScore": 100,
+    "trialRange": {
+     "low": 3,
+     "high": 28
+    },
+    "lines": [
+     {
+      "id": "none",
+      "endScore": 100,
+      "endLow": 100,
+      "endHigh": 100,
+      "endLevel": 4
+     },
+     {
+      "id": "program",
+      "endScore": 84,
+      "endLow": 72,
+      "endHigh": 97,
+      "endLevel": 4
+     },
+     {
+      "id": "plan",
+      "endScore": 88,
+      "endLow": 80,
+      "endHigh": 96,
+      "endLevel": 4
+     }
+    ]
+   }
+  },
+  {
+   "name": "typical-standard-plan",
+   "profile": {
+    "sex": "female",
+    "age": 45,
+    "yearsInNursing": 15,
+    "hoursPerWeek": 40,
+    "setting": "hospital",
+    "directCare": true,
+    "shiftLength": "unknown",
+    "breaks": "unknown",
+    "patientsPerNurse": null
+   },
+   "answers": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "daysPerWeek": 3,
+   "changes": [],
+   "expected": {
+    "startScore": 50,
+    "trialRange": {
+     "low": 3,
+     "high": 28
+    },
+    "lines": [
+     {
+      "id": "none",
+      "endScore": 50,
+      "endLow": 50,
+      "endHigh": 50,
+      "endLevel": 3
+     },
+     {
+      "id": "program",
+      "endScore": 34,
+      "endLow": 22,
+      "endHigh": 47,
+      "endLevel": 1
+     },
+     {
+      "id": "plan",
+      "endScore": 42,
+      "endLow": 36,
+      "endHigh": 48,
+      "endLevel": 2
+     }
+    ]
+   }
+  },
+  {
+   "name": "bumped-standard-plan",
+   "profile": {
+    "sex": "female",
+    "age": 27,
+    "yearsInNursing": 3,
+    "hoursPerWeek": 72,
+    "setting": "hospital",
+    "directCare": true,
+    "shiftLength": "twelvePlus",
+    "breaks": "rarelyNever",
+    "patientsPerNurse": 12
+   },
+   "answers": [
+    1,
+    1,
+    1,
+    3,
+    1,
+    1,
+    1
+   ],
+   "daysPerWeek": 3,
+   "changes": [],
+   "expected": {
+    "startScore": 25,
+    "trialRange": {
+     "low": 3,
+     "high": 28
+    },
+    "lines": [
+     {
+      "id": "none",
+      "endScore": 25,
+      "endLow": 25,
+      "endHigh": 25,
+      "endLevel": 2
+     },
+     {
+      "id": "program",
+      "endScore": 9,
+      "endLow": 0,
+      "endHigh": 22,
+      "endLevel": 2
+     },
+     {
+      "id": "plan",
+      "endScore": 17,
+      "endLow": 11,
+      "endHigh": 23,
+      "endLevel": 2
+     }
+    ]
+   }
+  },
+  {
+   "name": "severe-standard-plan",
+   "profile": {
+    "sex": "female",
+    "age": 41,
+    "yearsInNursing": 12,
+    "hoursPerWeek": 40,
+    "setting": "hospital",
+    "directCare": true,
+    "shiftLength": "unknown",
+    "breaks": "unknown",
+    "patientsPerNurse": null
+   },
+   "answers": [
+    4,
+    4,
+    4,
+    0,
+    4,
+    4,
+    4
+   ],
+   "daysPerWeek": 3,
+   "changes": [],
+   "expected": {
+    "startScore": 100,
+    "trialRange": {
+     "low": 3,
+     "high": 28
+    },
+    "lines": [
+     {
+      "id": "none",
+      "endScore": 100,
+      "endLow": 100,
+      "endHigh": 100,
+      "endLevel": 4
+     },
+     {
+      "id": "program",
+      "endScore": 84,
+      "endLow": 72,
+      "endHigh": 97,
+      "endLevel": 4
+     },
+     {
+      "id": "plan",
+      "endScore": 92,
+      "endLow": 86,
+      "endHigh": 98,
+      "endLevel": 4
+     }
+    ]
+   }
+  }
+ ],
+ "levelNoteCases": [
+  {
+   "score": 20.0,
+   "percentile": 50.0,
+   "expected": {
+    "level": 1,
+    "scoreLevel": 1,
+    "bumped": false,
+    "percentWhole": 50
+   }
+  },
+  {
+   "score": 20.0,
+   "percentile": 74.99,
+   "expected": {
+    "level": 1,
+    "scoreLevel": 1,
+    "bumped": false,
+    "percentWhole": 75
+   }
+  },
+  {
+   "score": 20.0,
+   "percentile": 75.0,
+   "expected": {
+    "level": 2,
+    "scoreLevel": 1,
+    "bumped": true,
+    "percentWhole": 75
+   }
+  },
+  {
+   "score": 34.99,
+   "percentile": 80.0,
+   "expected": {
+    "level": 2,
+    "scoreLevel": 1,
+    "bumped": true,
+    "percentWhole": 80
+   }
+  },
+  {
+   "score": 35.0,
+   "percentile": 74.6,
+   "expected": {
+    "level": 2,
+    "scoreLevel": 2,
+    "bumped": false,
+    "percentWhole": 75
+   }
+  },
+  {
+   "score": 38.0,
+   "percentile": 75.2,
+   "expected": {
+    "level": 3,
+    "scoreLevel": 2,
+    "bumped": true,
+    "percentWhole": 75
+   }
+  },
+  {
+   "score": 49.99,
+   "percentile": 96.4,
+   "expected": {
+    "level": 3,
+    "scoreLevel": 2,
+    "bumped": true,
+    "percentWhole": 96
+   }
+  },
+  {
+   "score": 50.0,
+   "percentile": 90.0,
+   "expected": {
+    "level": 3,
+    "scoreLevel": 3,
+    "bumped": false,
+    "percentWhole": 90
+   }
+  },
+  {
+   "score": 74.99,
+   "percentile": 99.0,
+   "expected": {
+    "level": 3,
+    "scoreLevel": 3,
+    "bumped": false,
+    "percentWhole": 99
+   }
+  },
+  {
+   "score": 75.0,
+   "percentile": 99.0,
+   "expected": {
+    "level": 4,
+    "scoreLevel": 4,
+    "bumped": false,
+    "percentWhole": 99
+   }
+  },
+  {
+   "score": 0.0,
+   "percentile": 100.0,
+   "expected": {
+    "level": 2,
+    "scoreLevel": 1,
+    "bumped": true,
+    "percentWhole": 100
+   }
+  },
+  {
+   "score": 100.0,
+   "percentile": 0.0,
+   "expected": {
+    "level": 4,
+    "scoreLevel": 4,
+    "bumped": false,
+    "percentWhole": 0
+   }
+  }
+ ]
 }

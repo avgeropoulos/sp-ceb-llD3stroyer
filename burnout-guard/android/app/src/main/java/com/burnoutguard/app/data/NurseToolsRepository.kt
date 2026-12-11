@@ -4,7 +4,9 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.burnoutguard.core.ShiftbloomTrust
 import com.burnoutguard.core.NurseToolsRecord
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
@@ -40,4 +42,23 @@ class NurseToolsRepository(private val store: DataStore<Preferences>) {
     suspend fun clear() {
         store.edit { it.remove(key) }
     }
+
+    /**
+     * docs/SHIFTBLOOM-TRUST.md SB-01: once, after the update, a saved credential named exactly
+     * "RN licence" or "LPN/LVN licence" gets the US spelling. Nothing else the user wrote changes.
+     */
+    suspend fun migrateUsSpelling() {
+        store.edit { prefs ->
+            if (prefs[usSpellingDone] == true) return@edit
+            val text = prefs[key]
+            if (text != null) {
+                val record = NurseToolsRecord.decode(text)
+                val renamed = record.credentials.map { it.copy(name = ShiftbloomTrust.usCredentialName(it.name)) }
+                if (renamed != record.credentials) prefs[key] = record.copy(credentials = renamed).encode()
+            }
+            prefs[usSpellingDone] = true
+        }
+    }
+
+    private val usSpellingDone = booleanPreferencesKey("usSpellingMigrated")
 }

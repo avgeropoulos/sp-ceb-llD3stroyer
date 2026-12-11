@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Reference implementation of the nurse tools (docs/NURSE-TOOLS.md): hours and pay,
-"Should I pick up this shift?", and licence and certification tracking.
+"Should I pick up this shift?", and license and certification tracking.
 
 Swift and Kotlin must match the golden cases (money to the cent, hours to the minute):
 
@@ -127,7 +127,7 @@ def extra_shift(model, profile, shifts, extra, settings):
 
 
 # ---------------------------------------------------------------------------------------------
-# Licence and certifications
+# License and certifications
 # ---------------------------------------------------------------------------------------------
 
 REMIND_DAYS = [90, 30, 7]
@@ -205,12 +205,12 @@ def golden():
         ("other-week", prof, three, N("2026-12-14"), S),
     ]
     creds = [
-        ("rn-licence-on-track", {"id": "rn", "name": "RN licence", "expires": "2027-06-30", "ceHoursRequired": 30,
+        ("rn-license-on-track", {"id": "rn", "name": "RN license", "expires": "2027-06-30", "ceHoursRequired": 30,
                                  "cycleYears": 2},
          [{"date": "2025-08-01", "hours": 10, "credentialId": "rn"}, {"date": "2026-03-15", "hours": 7.5, "credentialId": "rn"},
           {"date": "2025-06-30", "hours": 20, "credentialId": "rn"}, {"date": "2026-04-01", "hours": 3, "credentialId": "bls"}],
          "2026-12-06"),
-        ("due-soon-done", {"id": "rn", "name": "RN licence", "expires": "2026-12-31", "ceHoursRequired": 15,
+        ("due-soon-done", {"id": "rn", "name": "RN license", "expires": "2026-12-31", "ceHoursRequired": 15,
                            "cycleYears": 2}, [{"date": "2026-01-10", "hours": 16, "credentialId": "rn"}], "2026-12-06"),
         ("bls-no-ce", {"id": "bls", "name": "BLS", "expires": "2027-02-01", "ceHoursRequired": None}, [], "2026-12-06"),
         ("expired", {"id": "acls", "name": "ACLS", "expires": "2026-11-30", "ceHoursRequired": 8, "cycleYears": 2},

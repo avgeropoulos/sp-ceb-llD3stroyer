@@ -174,19 +174,23 @@ class AppContainer(context: Context) {
         eveningReminderTime(roster, commute, NurseProgress.REMINDER_HOUR, NurseProgress.REMINDER_MINUTE, now)
 
     val subscriptionManager: SubscriptionManager by lazy {
-        SubscriptionManager(appContext, applicationScope, reminderScheduler, isDebugBuild = BuildConfig.DEBUG)
+        SubscriptionManager(
+            appContext, applicationScope, reminderScheduler, isDebugBuild = BuildConfig.DEBUG,
+            accessStore = if (AppEdition.isNurse) settingsRepository else null,
+        )
             .also(::keepNextShiftWidgetAccess)
     }
 
     /**
      * Shiftbloom: the Next shift widget shows shifts only with access. It can't ask
      * Google Play itself, so once the app knows (not while it is still loading) the answer is
-     * saved for it, and the widget redraws when it changes.
+     * saved for it, and the widget redraws when it changes. It reads the same access state as
+     * the app (docs/SHIFTBLOOM-TRUST.md 0.2), so the 72-hour offline grace counts here too.
      */
     private fun keepNextShiftWidgetAccess(subscriptions: SubscriptionManager) {
         if (!AppEdition.isNurse) return
         applicationScope.launch {
-            combine(subscriptions.hasAccess, subscriptions.isLoading) { access, loading -> if (loading) null else access }
+            combine(subscriptions.accessState, subscriptions.isLoading) { access, loading -> if (loading) null else access?.hasAccess }
                 .filterNotNull()
                 .distinctUntilChanged()
                 .collect { access ->

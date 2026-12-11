@@ -16,6 +16,9 @@ sealed interface WidgetState {
     /** "Checked in today", and "{n} mornings in a row" when [streak] is not null. */
     data class CheckedIn(val streak: Int?) : WidgetState
 
+    /** The same, with no streak line when [simpleMode] is on (Shiftbloom's Simple mode, SB-10). */
+    fun withoutStreak(simpleMode: Boolean): WidgetState = if (simpleMode && this is CheckedIn) CheckedIn(null) else this
+
     companion object {
         /** The streak line is hidden below 2 mornings. */
         fun of(checkedInToday: Boolean, streak: Int): WidgetState =

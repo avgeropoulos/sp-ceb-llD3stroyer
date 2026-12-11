@@ -43,28 +43,36 @@ struct SettingsView: View {
     private var settingsForm: some View {
         @Bindable var model = model
         return Form {
-            Section("Morning reminder") {
-                Toggle("Daily reminder", isOn: $model.reminderEnabled)
-                if model.reminderEnabled {
-                    DatePicker("Time", selection: $model.reminderTime, displayedComponents: .hourAndMinute)
+            if AppInfo.isNurse {
+                Section {
+                    reminderRows
+                } header: {
+                    Text("Morning reminder")
+                } footer: {
+                    // The recap's time in the phone's own clock format (docs/SHIFTBLOOM-TRUST.md SB-06a).
+                    Text(ReminderCopy.weeklyRecapFooter(ReminderTimeText.string(hour: ReminderScheduler.weeklyRecapHour,
+                                                                                minute: 0)))
                 }
-                Toggle("Sunday week in review", isOn: $model.weeklyRecapEnabled)
-                if reminderDenied {
-                    Text("Notifications are turned off for Burnout Guard. You can allow them in the Settings app.")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondaryText)
-                }
+            } else {
+                Section("Morning reminder") { reminderRows }
             }
 
             if AppInfo.isNurse && subscriptions.hasAccess {
                 CareGoalSettingsSection()
             }
 
+            if AppInfo.isNurse {
+                TimeOffSettingsSection()
+            }
+
             Section {
-                Label(privacyNote, systemImage: "lock.shield")
-                    .font(.footnote)
-                Toggle("Share anonymous insights", isOn: $model.shareAnonymousInsights)
-                NavigationLink("What would be shared") { InsightsPreviewView() }
+                // Burnout Guard only: Shiftbloom has no insights setting (docs/SHIFTBLOOM-TRUST.md SB-03).
+                if !AppInfo.isNurse {
+                    Label(privacyNote, systemImage: "lock.shield")
+                        .font(.footnote)
+                    Toggle("Share anonymous insights", isOn: $model.shareAnonymousInsights)
+                    NavigationLink("What would be shared") { InsightsPreviewView() }
+                }
                 Button("Export my data") {
                     exportDocument = JSONExportDocument(data: model.exportData())
                     showingExporter = true
@@ -73,7 +81,11 @@ struct SettingsView: View {
             } header: {
                 Text("Privacy")
             } footer: {
-                Text("Anonymous insights are optional and off by default. They never include your name, your device, or individual check-ins.")
+                if AppInfo.isNurse {
+                    Text("\(PrivacyCopy.settingsFooter) \(PrivacyCopy.purchasesIOS)")
+                } else {
+                    Text("Anonymous insights are optional and off by default. They never include your name, your device, or individual check-ins.")
+                }
             }
 
             Section("Subscription") {
@@ -89,7 +101,11 @@ struct SettingsView: View {
                     Link("Bring \(AppInfo.name) to your team", destination: mail)
                 }
             } footer: {
-                Text("Team plans are being set up. Employers would only ever see group summaries from people who opt in, never anyone's own check-ins.")
+                if AppInfo.isNurse {
+                    TeamFooter(email: supportURL)
+                } else {
+                    Text("Team plans are being set up. Employers would only ever see group summaries from people who opt in, never anyone's own check-ins.")
+                }
             }
 
             if AppInfo.isNurse {
@@ -145,13 +161,37 @@ struct SettingsView: View {
         .navigationDestination(for: EvidenceLink.self) { SourceDetailView(entryID: $0.id) }
         .onChange(of: model.weeklyRecapEnabled) { _, enabled in updateRecap(enabled: enabled) }
         .fileExporter(isPresented: $showingExporter, document: exportDocument,
-                      contentType: .json, defaultFilename: "burnout-guard-export") { _ in
+                      contentType: .json, defaultFilename: AppInfo.isNurse ? "shiftbloom-export" : "burnout-guard-export") { _ in
             exportDocument = nil
         }
         .confirmationDialog("Delete every check-in from this phone? This can't be undone.",
                             isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete all my data", role: .destructive) { model.deleteAllData() }
         }
+    }
+
+    @ViewBuilder
+    private var reminderRows: some View {
+        @Bindable var model = model
+        Toggle("Daily reminder", isOn: $model.reminderEnabled)
+        if model.reminderEnabled {
+            DatePicker("Time", selection: $model.reminderTime, displayedComponents: .hourAndMinute)
+        }
+        Toggle("Sunday week in review", isOn: $model.weeklyRecapEnabled)
+        if reminderDenied {
+            Text("Notifications are turned off for \(AppInfo.name). You can allow them in the Settings app.")
+                .font(.footnote)
+                .foregroundStyle(Theme.secondaryText)
+        }
+    }
+
+    /// Shiftbloom's "Email us": the same address as Send feedback (docs/SHIFTBLOOM-TRUST.md SB-03).
+    private var supportURL: URL? {
+        let links = ContentLibrary.current.links
+        var parts = URLComponents()
+        parts.scheme = "mailto"
+        parts.path = links.supportEmail ?? links.teamsEmail
+        return parts.url
     }
 
     /// An email to the support address with the app and iOS version only, nothing about the user.
@@ -177,7 +217,8 @@ struct SettingsView: View {
             }
             if await ReminderScheduler.requestPermission() {
                 reminderDenied = false
-                await ReminderScheduler.scheduleWeeklyRecap()
+                // Shiftbloom moves or skips the recap around the roster and Time off (SB-06b).
+                if AppInfo.isNurse { model.refreshWeeklyRecap() } else { await ReminderScheduler.scheduleWeeklyRecap() }
             } else {
                 reminderDenied = true
                 model.weeklyRecapEnabled = false
@@ -195,7 +236,12 @@ struct SettingsView: View {
             }
             if await ReminderScheduler.requestPermission() {
                 reminderDenied = false
-                await ReminderScheduler.scheduleMorningReminder(hour: hour, minute: minute)
+                // Shiftbloom moves or skips the check-in reminder around the roster and Time off (SB-06b).
+                if AppInfo.isNurse {
+                    model.refreshMorningReminder()
+                } else {
+                    await ReminderScheduler.scheduleMorningReminder(hour: hour, minute: minute)
+                }
             } else {
                 reminderDenied = true
                 model.reminderEnabled = false
@@ -204,7 +250,29 @@ struct SettingsView: View {
     }
 }
 
-/// Shows the exact weekly summary that opting in would share.
+/// "Want this for your unit? Email us." with "Email us" as a link (Shiftbloom).
+private struct TeamFooter: View {
+    let email: URL?
+
+    /// One Text, so it wraps at any text size, with the period after the link.
+    private var footer: AttributedString {
+        var text = AttributedString(PrivacyCopy.teamFooter)
+        guard let email else { return text }
+        var link = AttributedString(PrivacyCopy.teamEmail)
+        link.link = email
+        text += AttributedString(" ")
+        text += link
+        text += AttributedString(".")
+        return text
+    }
+
+    var body: some View {
+        Text(footer)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Shows the exact weekly summary that opting in would share. Burnout Guard only: Shiftbloom has no route here.
 struct InsightsPreviewView: View {
     @Environment(AppModel.self) private var model
 

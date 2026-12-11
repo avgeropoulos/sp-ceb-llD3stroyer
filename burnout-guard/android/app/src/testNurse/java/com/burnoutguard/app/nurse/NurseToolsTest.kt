@@ -278,8 +278,8 @@ class NurseToolsTest {
     fun theEmptyCardInvitesToAdd() {
         var added = 0
         show { CredentialsCard(NurseToolsRecord(), today, onAdd = { added++ }, onOpen = {}) }
-        shown("My licence and certifications")
-        shown("Keep your licence and certifications in one place, with reminders before they expire.")
+        shown("My license and certifications")
+        shown("Keep your license and certifications in one place, with reminders before they expire.")
         tap("Add")
         assertEquals(1, added)
     }
@@ -405,7 +405,7 @@ class NurseToolsTest {
         var breathing = 0
         show { HardShiftScreen(onClose = {}, onOpenBreathing = { breathing++ }, onOpenSleep = {}, onSave = { f, n -> saved = f to n }, onOpenSource = {}) }
         shown("Take a moment.")
-        shown("If you can, stop for a few breaths. If someone died, many teams take a short pause to honour the person and the care they were given. You can do it alone, right now.")
+        shown("If you can, stop for a few breaths. If someone died, many teams take a short pause to honor the person and the care they were given. You can do it alone, right now.")
         compose.onNodeWithText("Source: ", substring = true).performScrollTo().assertExists()
         compose.mainClock.autoAdvance = false
         tap("Begin the pause")
@@ -550,11 +550,13 @@ class NurseToolsTest {
                 onReload = {}, onRestore = {}, onOpenTerms = {}, onOpenPrivacy = {}, onDebugBypass = {}, onDismissError = {},
             )
         }
-        val sleep = compose.onNodeWithText("Shift sleep planner: when to sleep, nap and stop caffeine around every shift").performScrollTo().fetchSemanticsNode().boundsInRoot.top
-        val payLine = compose.onNodeWithText("Hours, overtime and pay estimates from your shifts").performScrollTo().fetchSemanticsNode().boundsInRoot.top
-        val cred = compose.onNodeWithText("Licence and certification reminders").performScrollTo().fetchSemanticsNode().boundsInRoot.top
-        val checkIn = compose.onNodeWithText("One-minute check-in that fits around any shift").performScrollTo().fetchSemanticsNode().boundsInRoot.top
-        assertTrue(sleep < payLine && payLine < cred && cred < checkIn)
+        // SB-08: four benefits, in this order.
+        compose.onNodeWithText("Sleep planned around every shift").performScrollTo()
+        val sleep = compose.onNodeWithText("Sleep planned around every shift").fetchSemanticsNode().positionInRoot.y
+        val payLine = compose.onNodeWithText("Should I pick up this shift? Hours and pay").fetchSemanticsNode().positionInRoot.y
+        val cred = compose.onNodeWithText("License and CE reminders").fetchSemanticsNode().positionInRoot.y
+        val plan = compose.onNodeWithText("Your 12-week plan, a minute at a time").fetchSemanticsNode().positionInRoot.y
+        assertTrue("$sleep $payLine $cred $plan", sleep < payLine && payLine < cred && cred < plan)
     }
 
     // -----------------------------------------------------------------------------------------
@@ -571,7 +573,7 @@ class NurseToolsTest {
         val viewModel = AppViewModel(app.container, clock = { realToday })
         val repo = app.container.nurseToolsRepository
         viewModel.savePaySettings(pay)
-        viewModel.saveCredential(Credential("rn", "RN licence", realToday.adding(40), 20.0))
+        viewModel.saveCredential(Credential("rn", "RN license", realToday.adding(40), 20.0))
         viewModel.addCeEntry(CeEntry("a", "rn", realToday.adding(-5), "Pain", "ANCC", 2.5))
         viewModel.saveHardShift(listOf("sad"), "A long night")
         await { runBlocking { repo.current() }.takeIf { it.hardShifts.isNotEmpty() && it.ceEntries.isNotEmpty() && it.credentials.isNotEmpty() && it.paySettings != null } }
@@ -580,7 +582,7 @@ class NurseToolsTest {
         await { work.getWorkInfosForUniqueWork(ReminderKind.CREDENTIAL.workName(1)).get().lastOrNull()?.takeIf { it.state == WorkInfo.State.ENQUEUED } }
         val export = JSONObject(runBlocking { app.container.checkInRepository.exportJson(nurseTools = repo.current()) })
         assertEquals(4250, export.getJSONObject("paySettings").getInt("baseRateCents"))
-        assertEquals("RN licence", export.getJSONArray("credentials").getJSONObject(0).getString("name"))
+        assertEquals("RN license", export.getJSONArray("credentials").getJSONObject(0).getString("name"))
         assertEquals(2.5, export.getJSONArray("ceEntries").getJSONObject(0).getDouble("hours"), 0.0)
         assertEquals(HardShiftEntry(realToday, listOf("sad"), "A long night").note, export.getJSONArray("hardShifts").getJSONObject(0).getString("note"))
 

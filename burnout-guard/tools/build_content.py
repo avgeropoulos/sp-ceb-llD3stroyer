@@ -74,8 +74,12 @@ def edition_articles(edition):
     for i in data['reuse']:
         if i not in general:
             fail('nurse articles reuse unknown article ' + i)
+    # An edition's own article with the id of a reused one replaces it in place (for example the
+    # nurse copy of "burnout", which names Shiftbloom), so the reading order stays the same.
+    own = {a['id']: a for a in data['articles']}
     return {'disclaimer': data.get('disclaimer') or load('articles.json')['disclaimer'],
-            'articles': data['articles'] + [general[i] for i in data['reuse']]}
+            'articles': [a for a in data['articles'] if a['id'] not in data['reuse']] +
+                        [own.get(i, general[i]) for i in data['reuse']]}
 
 
 def validate_evidence(data):

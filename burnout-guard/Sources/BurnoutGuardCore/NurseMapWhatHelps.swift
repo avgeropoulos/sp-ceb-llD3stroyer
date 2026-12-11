@@ -77,10 +77,11 @@ public struct NurseHelpItem: Equatable, Sendable, Identifiable {
     /// "about 16 points lower", whole numbers.
     public var pointsLine: String { NurseHelpItem.pointsPhrase(points) }
 
-    /// "likely 3 to 28", or nil when the row has no range.
+    /// "about 3 to 28 points in trials", or nil when the row has no range. It describes the trials, not
+    /// the user, so it never says "likely" (docs/SHIFTBLOOM-TRUST.md SB-02b).
     public var rangeLine: String? {
         guard showsRange else { return nil }
-        return "likely \(NurseMap.whole(low)) to \(NurseMap.whole(high))"
+        return "about \(NurseMap.whole(low)) to \(NurseMap.whole(high)) points in trials"
     }
 
     /// The row as it should be read aloud.
@@ -177,7 +178,7 @@ public extension NurseMap {
     static let whatHelpsTitle = "What helps you most"
     static let whatHelpsUnit = "Points lower on your burnout score (0 to 100)"
     static let whatHelpsNoMapPrompt = "Take the 2-minute map to see which work changes would help you most"
-    static let whatHelpsFooter = "Points are estimates on the up axis of your map, from studies of nurses. Trials test a program directly; surveys show links, not proof. Burnout Guard itself has not been tested in a trial."
+    static let whatHelpsFooter = "Points are estimates on the up axis of your map, from studies of nurses. Trials test a program directly; surveys show links, not proof. Shiftbloom itself has not been tested in a trial."
 
     /// Nurses out of 100 with high burnout if the newest national rate had this odds ratio applied.
     static func perHundred(_ oddsRatio: Double, model: NurseMapModel = .bundled) -> Double {

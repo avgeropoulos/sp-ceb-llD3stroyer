@@ -6,7 +6,10 @@ import Foundation
 enum InsightsUploader {
     private static let lastWeekKey = "lastSharedInsightWeek"
 
+    /// Shiftbloom (the NURSE target): an empty function, so no network code for insights compiles into the
+    /// nurse app at all (docs/SHIFTBLOOM-TRUST.md SB-03).
     static func sendIfNeeded(_ insight: AnonymousWeeklyInsight, defaults: UserDefaults = .standard) async {
+        #if !NURSE
         guard let endpoint = AppLinks.insightsEndpoint,
               defaults.string(forKey: lastWeekKey) != insight.week,
               let body = try? JSONEncoder().encode(insight) else { return }
@@ -21,5 +24,6 @@ enum InsightsUploader {
         guard let (_, response) = try? await session.data(for: request),
               let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return }
         defaults.set(insight.week, forKey: lastWeekKey)
+        #endif
     }
 }

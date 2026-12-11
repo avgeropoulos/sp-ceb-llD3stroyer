@@ -6,7 +6,11 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.burnoutguard.app.AppEdition
 import com.burnoutguard.app.data.AppSettings
+import com.burnoutguard.core.DayKey
+import com.burnoutguard.core.ReminderClass
+import com.burnoutguard.core.TrialOffer
 import java.time.Instant
 import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
@@ -44,6 +48,17 @@ enum class ReminderKind(val workName: String, val notificationId: Int) {
     fun workName(slot: Int): String = if (slotCount > 1) "$workName-$slot" else workName
 
     val isRoster: Boolean get() = this == ROSTER_CAFFEINE || this == ROSTER_WIND_DOWN
+
+    /**
+     * How the reminder behaves on the roster and during Time off in Shiftbloom
+     * (docs/SHIFTBLOOM-TRUST.md 0.4). Burnout Guard never reads it.
+     */
+    val reminderClass: ReminderClass
+        get() = when (this) {
+            MORNING, WEEKLY_RECAP, GOOD_THINGS, STREAK -> ReminderClass.NON_URGENT
+            CREDENTIAL, TRIAL_ENDING -> ReminderClass.ESSENTIAL
+            LUNCH, BREAK, SHIFT_CAFFEINE, SHIFT_WIND_DOWN, ROSTER_CAFFEINE, ROSTER_WIND_DOWN -> ReminderClass.USER_TIMED
+        }
 
     /** How many ids the kind owns: one for most, a fixed range for the per-shift and per-credential kinds. */
     val slotCount: Int
@@ -91,9 +106,10 @@ class ReminderScheduler(
 
     fun canPostNotifications(): Boolean = Notifications.canPost(context)
 
-    fun scheduleMorningReminder(hour: Int, minute: Int, policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
+    /** [target]: Shiftbloom's moved time around the roster (docs/SHIFTBLOOM-TRUST.md SB-06b), else the next [hour]:[minute]. */
+    fun scheduleMorningReminder(hour: Int, minute: Int, policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE, target: ZonedDateTime? = null) {
         val now = now()
-        enqueue(ReminderKind.MORNING, now, ReminderTimes.nextDaily(now, hour, minute), policy)
+        enqueue(ReminderKind.MORNING, now, target ?: ReminderTimes.nextDaily(now, hour, minute), policy)
     }
 
     fun cancelMorningReminder() = workManager.cancelUniqueWork(ReminderKind.MORNING.workName)
@@ -257,17 +273,29 @@ class ReminderScheduler(
 
     fun cancelStreakReminder() = workManager.cancelUniqueWork(ReminderKind.STREAK.workName)
 
-    fun scheduleWeeklyRecap(policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
+    /** [target]: Shiftbloom's moved time on the recap's own Sunday, else the next Sunday at 18:00. */
+    fun scheduleWeeklyRecap(policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE, target: ZonedDateTime? = null) {
         val now = now()
-        enqueue(ReminderKind.WEEKLY_RECAP, now, ReminderTimes.nextWeekly(now), policy)
+        enqueue(ReminderKind.WEEKLY_RECAP, now, target ?: ReminderTimes.nextWeekly(now), policy)
     }
 
     fun cancelWeeklyRecap() = workManager.cancelUniqueWork(ReminderKind.WEEKLY_RECAP.workName)
 
-    /** "Your free trial ends in 2 days", five days after [trialStart]. */
-    fun scheduleTrialReminder(trialStart: Instant) {
+    /**
+     * "Your free trial ends in 2 days", five days after [trialStart]. Shiftbloom
+     * (docs/SHIFTBLOOM-TRUST.md SB-08): on [TrialOffer.reminderDay] of the offer's free period
+     * ([freeTrialPeriod], ISO-8601), at the purchase's time of day; 5 days when it can't be read.
+     */
+    fun scheduleTrialReminder(trialStart: Instant, freeTrialPeriod: String? = null) {
         val now = now()
-        val target = trialStart.plus(java.time.Duration.ofDays(ReminderTimes.TRIAL_REMINDER_DAYS)).atZone(now.zone)
+        val startAt = trialStart.atZone(now.zone)
+        val start = DayKey(startAt.toLocalDate())
+        val end = if (AppEdition.isNurse) TrialOffer.endDay(start, freeTrialPeriod) else null
+        val target = if (end != null) {
+            startAt.plusDays(TrialOffer.reminderDay(start, end).daysSince(start).toLong())
+        } else {
+            trialStart.plus(java.time.Duration.ofDays(ReminderTimes.TRIAL_REMINDER_DAYS)).atZone(now.zone)
+        }
         if (!target.isAfter(now)) return
         enqueue(ReminderKind.TRIAL_ENDING, now, target, ExistingWorkPolicy.KEEP)
     }

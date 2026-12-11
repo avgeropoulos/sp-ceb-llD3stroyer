@@ -145,8 +145,12 @@ object NurseProgress {
      * A missed day uses a shield when one is held (the streak carries on), otherwise the streak
      * ends. A shield is earned each time the streak reaches a multiple of 7 (at most 2 held).
      * Today, until it is active, neither adds to nor breaks the streak.
+     *
+     * Time off (docs/SHIFTBLOOM-TRUST.md SB-10, `time_off` in tools/nurse_progress_engine.py): a
+     * day inside one of [timeOff] with points still counts; without points it is skipped (no
+     * break, no shield used). Today inside time off is never at risk.
      */
-    fun progress(events: List<CareEvent>, today: DayKey, goal: Int): CareProgress {
+    fun progress(events: List<CareEvent>, today: DayKey, goal: Int, timeOff: List<TimeOffRange> = emptyList()): CareProgress {
         val pts = dayPoints(events)
         val total = pts.filterKeys { it <= today }.values.sum()
         var streak = 0
@@ -160,6 +164,8 @@ object NurseProgress {
                     streak++
                     best = maxOf(best, streak)
                     if (streak % SHIELD_EVERY == 0) shields = minOf(SHIELD_MAX, shields + 1)
+                } else if (d < today && TimeOffRange.covers(timeOff, d)) {
+                    // Paused: no break, no shield used.
                 } else if (d < today) {
                     if (streak > 0 && shields > 0) {
                         shields--
@@ -177,15 +183,15 @@ object NurseProgress {
         return CareProgress(
             total = total, today = todayPts, goal = goal, goalMet = todayPts >= goal,
             streak = streak, bestStreak = best, shields = shields, shieldedDays = used,
-            atRisk = streak > 0 && todayPts == 0,
+            atRisk = streak > 0 && todayPts == 0 && !TimeOffRange.covers(timeOff, today),
             level = level.level, levelName = level.name, levelFloor = level.floor, nextLevelAt = level.next,
             week = (0 until 7).map { pts[weekStart.adding(it)] ?: 0 },
         )
     }
 
     /** True when a shield was earned today: today's points took the streak to a multiple of 7 with room for one more. */
-    fun shieldEarnedToday(events: List<CareEvent>, today: DayKey, goal: Int): Boolean =
-        progress(events, today, goal).shields > progress(events.filter { it.date != today }, today, goal).shields
+    fun shieldEarnedToday(events: List<CareEvent>, today: DayKey, goal: Int, timeOff: List<TimeOffRange> = emptyList()): Boolean =
+        progress(events, today, goal, timeOff).shields > progress(events.filter { it.date != today }, today, goal, timeOff).shields
 
     /**
      * What adding [event] to [before] did: the points it added (0 when the day's cap for its kind
@@ -205,10 +211,11 @@ object NurseProgress {
         goalMomentDay: DayKey?,
         levelSeen: Int,
         quiet: Boolean = false,
+        timeOff: List<TimeOffRange> = emptyList(),
     ): CareReward? {
         val after = before + event
-        val was = progress(before, today, goal)
-        val now = progress(after, today, goal)
+        val was = progress(before, today, goal, timeOff)
+        val now = progress(after, today, goal, timeOff)
         val points = now.total - was.total
         if (points <= 0) return null
         val rose = if (now.level > was.level && now.level > levelSeen) was.level else null
@@ -222,7 +229,7 @@ object NurseProgress {
         val goalMoment = now.goalMet && event.date == today && goalMomentDay != today
         return CareReward(
             points = points, goalMoment = goalMoment, today = now.today, goal = goal, streak = now.streak,
-            shieldEarned = goalMoment && shieldEarnedToday(after, today, goal),
+            shieldEarned = goalMoment && shieldEarnedToday(after, today, goal, timeOff),
             levelFrom = rose,
             level = now.level, levelName = now.levelName,
         )

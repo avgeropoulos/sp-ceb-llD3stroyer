@@ -43,7 +43,7 @@ public enum HardShift {
 
     // Step 1
     public static let pauseTitle = "Take a moment."
-    public static let pauseBody = "If you can, stop for a few breaths. If someone died, many teams take a short pause to honour the person and the care they were given. You can do it alone, right now."
+    public static let pauseBody = "If you can, stop for a few breaths. If someone died, many teams take a short pause to honor the person and the care they were given. You can do it alone, right now."
     public static let pauseButton = "Begin the pause"
     public static let pauseSeconds = 45
 

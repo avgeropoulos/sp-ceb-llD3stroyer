@@ -61,35 +61,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        Group {
-            if !model.hasOnboarded {
-                OnboardingView()
-            } else if subscriptions.isLoading {
-                ProgressView()
-            } else if subscriptions.hasAccess {
-                if AppInfo.isNurse {
-                    // Nurse app only: five tabs with their own colours (docs/NURSE-NAV.md).
-                    NurseMainTabView()
-                } else {
-                    MainTabView()
-                }
-            } else if model.freeLook {
-                // Nurse app only: after the free first check-in, the tabs for the rest of this app session, until
-                // the user leaves Today (docs/SHIFTBLOOM-FIRST-WEEK.md E.20).
-                NurseMainTabView(firstSession: true)
-            } else if model.showsSnapshot(hasAccess: subscriptions.hasAccess) {
-                // Nurse app only: the free burnout snapshot, before the first check-in.
-                BurnoutSnapshotFlow()
-            } else if model.snapshotStage == .plan {
-                // Nurse app only: "Start my 12-week plan" on the snapshot.
-                PaywallView()
-            } else if model.checkIns.isEmpty {
-                // Try one check-in before being asked to subscribe.
-                FirstCheckInView()
-            } else {
-                PaywallView()
-            }
-        }
+        RootRouteView(route: route)
         // Rebuild the screens when newer content arrives, so they show it at once.
         .id(content.version)
         .animation(.default, value: model.hasOnboarded)
@@ -116,10 +88,58 @@ struct RootView: View {
         }
     }
 
+    /// The branch order lives in core (RootRoute.resolve) so it is unit-tested. Burnout Guard passes its own
+    /// access as before (docs/SHIFTBLOOM-TRUST.md SB-04).
+    private var route: RootRoute {
+        let access: AccessState = AppInfo.isNurse ? subscriptions.accessState
+            : (subscriptions.hasAccess ? .active : .neverSubscribed)
+        return RootRoute.resolve(hasOnboarded: model.hasOnboarded, isLoading: subscriptions.isLoading, access: access,
+                                 freeLook: model.freeLook,
+                                 showsSnapshot: model.showsSnapshot(hasAccess: access.hasAccess),
+                                 snapshotStage: model.snapshotStage?.rawValue, hasCheckIns: !model.checkIns.isEmpty,
+                                 isNurse: AppInfo.isNurse)
+    }
+
     /// The access once the subscription has loaded (nil before), in the nurse app only.
     private var widgetAccess: Bool? {
         guard AppInfo.isNurse, !subscriptions.isLoading else { return nil }
         return subscriptions.hasAccess
+    }
+}
+
+/// One view per route, so RootView's body stays small.
+private struct RootRouteView: View {
+    let route: RootRoute
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        switch route {
+        case .onboarding:
+            OnboardingView()
+        case .loading:
+            ProgressView()
+        case .main:
+            // Nurse app only: five tabs with their own colours (docs/NURSE-NAV.md).
+            if AppInfo.isNurse { NurseMainTabView() } else { MainTabView() }
+        case .freeLook:
+            // Nurse app only: after the free first check-in, the tabs for the rest of this app session, until
+            // the user leaves Today (docs/SHIFTBLOOM-FIRST-WEEK.md E.20).
+            NurseMainTabView(firstSession: true)
+        case .snapshot:
+            // Nurse app only: the free burnout snapshot, before the first check-in.
+            BurnoutSnapshotFlow()
+        case .planPaywall:
+            // Nurse app only: "Start my 12-week plan" on the snapshot. Closing it goes on as "Not now".
+            PaywallView(onClose: { model.snapshotStage = .skipped })
+        case .firstCheckIn:
+            // Try one check-in before being asked to subscribe.
+            FirstCheckInView()
+        case .yourShiftbloom:
+            // Nurse app only: no one is locked out of their own data (docs/SHIFTBLOOM-TRUST.md SB-04).
+            YourShiftbloomView()
+        case .paywall:
+            PaywallView()
+        }
     }
 }
 

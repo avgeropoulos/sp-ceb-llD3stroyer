@@ -12,6 +12,9 @@ object AppLinks {
     val TERMS: String get() = ContentLibrary.current.termsUrl
     val PRIVACY: String get() = ContentLibrary.current.privacyUrl
 
+    /** Shiftbloom's team footer "Email us" (docs/SHIFTBLOOM-TRUST.md SB-03): the support inbox, else the teams one. */
+    val SUPPORT_EMAIL: String get() = ContentLibrary.current.supportEmail.ifBlank { ContentLibrary.current.teamsEmail }
+
     /** Where "Bring Burnout Guard to your team" emails go. */
     val TEAMS_EMAIL: String get() = ContentLibrary.current.teamsEmail
 

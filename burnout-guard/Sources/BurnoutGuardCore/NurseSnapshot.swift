@@ -5,8 +5,8 @@ import Foundation
 // projections (NurseMapProjection.swift). Estimates, not predictions.
 
 public enum NurseSnapshot {
-    /// The snapshot's plan: 5 practice days a week and no work changes.
-    public static let plan = NurseMapPlanChoice(daysPerWeek: 5, changes: [])
+    /// The snapshot's plan: the standard plan every screen uses (docs/SHIFTBLOOM-TRUST.md SB-02).
+    public static let plan = NurseMapPlanChoice.standard
     /// 12 weeks.
     public static let horizonDays = 84
 
@@ -23,7 +23,7 @@ public enum NurseSnapshot {
     public static let sleepBenefit = "Shift sleep planner: when to sleep, nap and stop caffeine around every shift"
     /// After the shift sleep planner line (docs/NURSE-TOOLS.md part 4).
     public static let payBenefit = "Hours, overtime and pay estimates from your shifts"
-    public static let credentialsBenefit = "Licence and certification reminders"
+    public static let credentialsBenefit = "License and certification reminders"
 
     /// "Your work load is heavier than 62 of 100 US nurses." or, below 50,
     /// "Your work load is lighter than 70 of 100 US nurses." (docs/SHIFTBLOOM-FIRST-WEEK.md D.15)
@@ -35,15 +35,15 @@ public enum NurseSnapshot {
         return "Your work load is heavier than \(pct) of 100 US nurses."
     }
 
-    /// The snapshot's projection: 5 practice days a week and no work changes.
-    public static func projection(profile: NurseProfile, score: Double,
+    /// The snapshot's projection: the saved plan, else the standard plan, as on every other screen.
+    public static func projection(profile: NurseProfile, score: Double, saved: NurseMapPlanChoice? = nil,
                                   model: NurseMapModel = .bundled) -> NurseMapProjection {
-        NurseMap.project(profile: profile, score: score, plan: plan, model: model)
+        NurseMap.project(profile: profile, score: score, plan: NurseMap.activePlan(saved: saved), model: model)
     }
 
-    /// The paywall's plan: the saved plan if there is one, otherwise the snapshot's.
+    /// The paywall's plan: the saved plan if there is one, otherwise the standard plan.
     public static func paywallPlan(saved: NurseMapPlanChoice?) -> NurseMapPlanChoice {
-        saved ?? plan
+        NurseMap.activePlan(saved: saved)
     }
 
     /// Today plus 12 weeks.
@@ -51,43 +51,10 @@ public enum NurseSnapshot {
         calendar.date(byAdding: .day, value: horizonDays, to: now) ?? now.addingTimeInterval(Double(horizonDays) * 86_400)
     }
 
-    /// "If nothing changes: about 52. Practicing 5 days a week: about 39 by Feb 27."
-    public static func projectionLine(_ p: NurseMapProjection, date: String) -> String {
-        let s0: Int = NurseMap.whole(p.startScore)
-        let plan12: Int = NurseMap.whole(p.scenario(.plan)?.endScore ?? p.startScore)
-        return "If nothing changes: about \(s0). Practicing 5 days a week: about \(plan12) by \(date)."
-    }
-
-    /// "Level 3 now. With your plan, about Level 2 by Feb 27." or, when the level stays, a sentence that
-    /// names the practice days (docs/SHIFTBLOOM-FIRST-WEEK.md D.14):
-    /// "Level 3 now. Practicing 5 days a week: about 55 of 100 by Feb 27, down from 62."
-    /// A plan with work changes keeps "With your plan, about 55 of 100 by Feb 27, down from 62."
-    public static func paywallSummary(_ p: NurseMapProjection, date: String, plan: NurseMapPlanChoice = NurseSnapshot.plan) -> String {
-        let start: Int = p.startLevel.rawValue
-        let planLine: NurseMapScenario? = p.scenario(.plan)
-        let end: Int = planLine?.endLevel.rawValue ?? start
-        if end == start {
-            let s0: Int = NurseMap.whole(p.startScore)
-            let plan12: Int = NurseMap.whole(planLine?.endScore ?? p.startScore)
-            if plan12 >= s0 {
-                return "Level \(start) now. Add practice days to your plan to see where it could take you."
-            }
-            return "Level \(start) now. \(practiceLead(plan)) about \(plan12) of 100 by \(date), down from \(s0)."
-        }
-        return "Level \(start) now. With your plan, about Level \(end) by \(date)."
-    }
-
-    /// "Practicing 5 days a week:" ("1 day a week" for one), or "With your plan," when the plan has work changes.
-    static func practiceLead(_ plan: NurseMapPlanChoice) -> String {
-        guard plan.changes.isEmpty else { return "With your plan," }
-        let days: String = plan.daysPerWeek == 1 ? "1 day" : "\(plan.daysPerWeek) days"
-        return "Practicing \(days) a week:"
-    }
-
     /// The plan to save when someone subscribes from the snapshot or the personal paywall without a saved
-    /// plan: the snapshot's, so the plan does not look worse after paying. Nil when one is saved already.
+    /// plan: the standard plan they were shown. Nil when one is saved already.
     public static func planToSave(hasSavedPlan: Bool, hasMapResult: Bool) -> NurseMapPlanChoice? {
-        hasSavedPlan || !hasMapResult ? nil : plan
+        hasSavedPlan || !hasMapResult ? nil : .standard
     }
 
     /// The first three steps of the plan for a level.

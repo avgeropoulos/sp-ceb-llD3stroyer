@@ -78,7 +78,10 @@ struct OnboardingView: View {
         OnboardingPage(symbol: "lock.shield", title: "Private by design") {
             Label("Your check-ins stay on this phone. No account, no cloud sync.", systemImage: "iphone")
             Label("The app downloads updates to its research and articles, and never sends anything about you.", systemImage: "arrow.down.circle")
-            Label("Anonymous, aggregated insights are optional and off unless you turn them on.", systemImage: "hand.raised")
+            // Burnout Guard only: Shiftbloom has no insights setting (docs/SHIFTBLOOM-TRUST.md SB-03).
+            if !AppInfo.isNurse {
+                Label("Anonymous, aggregated insights are optional and off unless you turn them on.", systemImage: "hand.raised")
+            }
             Label("You can export or delete everything at any time.", systemImage: "trash")
             WellnessDisclaimer()
                 .padding(.top, 8)
@@ -104,7 +107,12 @@ struct OnboardingView: View {
                 let allowed = await ReminderScheduler.requestPermission()
                 model.reminderEnabled = allowed
                 if allowed {
-                    await ReminderScheduler.scheduleMorningReminder(hour: hour, minute: minute)
+                    // Shiftbloom plans through the model, so this never races its roster and Time off planning.
+                    if AppInfo.isNurse {
+                        model.refreshMorningReminder()
+                    } else {
+                        await ReminderScheduler.scheduleMorningReminder(hour: hour, minute: minute)
+                    }
                 }
             }
         }

@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
@@ -33,7 +34,20 @@ data class AppSettings(
     val reminderCardPending: Boolean = false,
     /** Shiftbloom (E.19): the Next shift widget tip was shown, after the first shift saved to My shifts. */
     val widgetTipShown: Boolean = false,
+    /** Shiftbloom (docs/SHIFTBLOOM-TRUST.md 0.2): Google Play has said yes at least once. */
+    val everHadAccess: Boolean = false,
+    /** The last access Google Play confirmed came from a free trial. */
+    val lastAccessWasTrial: Boolean = false,
+    /** When Google Play last said yes (epoch milliseconds), or null. */
+    val lastAccessConfirmedAt: Long? = null,
+    /** When the free trial bought on this phone ends (epoch milliseconds), from its offer's own period; null when unknown. */
+    val trialEndsAt: Long? = null,
 )
+
+/** The access facts for the export, or null when there are none. */
+fun AppSettings.storedAccess(): com.burnoutguard.core.StoredAccess? =
+    if (!everHadAccess && lastAccessConfirmedAt == null) null
+    else com.burnoutguard.core.StoredAccess(everHadAccess, lastAccessWasTrial, lastAccessConfirmedAt?.let(java.time.Instant::ofEpochMilli))
 
 class SettingsRepository(
     private val store: DataStore<Preferences>,
@@ -51,6 +65,10 @@ class SettingsRepository(
         val snapshotSkipped = booleanPreferencesKey("snapshotSkipped")
         val reminderCardPending = booleanPreferencesKey("reminderCardPending")
         val widgetTipShown = booleanPreferencesKey("widgetTipShown")
+        val everHadAccess = booleanPreferencesKey("everHadAccess")
+        val lastAccessWasTrial = booleanPreferencesKey("lastAccessWasTrial")
+        val lastAccessConfirmedAt = longPreferencesKey("lastAccessConfirmedAt")
+        val trialEndsAt = longPreferencesKey("trialEndsAt")
     }
 
     val settings: Flow<AppSettings> = store.data
@@ -67,6 +85,10 @@ class SettingsRepository(
                 snapshotSkipped = p[Keys.snapshotSkipped] ?: false,
                 reminderCardPending = p[Keys.reminderCardPending] ?: false,
                 widgetTipShown = p[Keys.widgetTipShown] ?: false,
+                everHadAccess = p[Keys.everHadAccess] ?: false,
+                lastAccessWasTrial = p[Keys.lastAccessWasTrial] ?: false,
+                lastAccessConfirmedAt = p[Keys.lastAccessConfirmedAt],
+                trialEndsAt = p[Keys.trialEndsAt],
             )
         }
 
@@ -80,6 +102,30 @@ class SettingsRepository(
     suspend fun setSnapshotSkipped(value: Boolean) = store.edit { it[Keys.snapshotSkipped] = value }
     suspend fun setReminderCardPending(value: Boolean) = store.edit { it[Keys.reminderCardPending] = value }
     suspend fun setWidgetTipShown(value: Boolean) = store.edit { it[Keys.widgetTipShown] = value }
+
+    /**
+     * Google Play said yes at [at]; [wasTrial] when the active purchase came from a free trial
+     * (null keeps what is saved). A purchase with a trial saves [trialEndsAt]; any other answer clears it.
+     */
+    suspend fun recordAccessConfirmed(at: Long, wasTrial: Boolean?, trialEndsAt: Long? = null) = store.edit {
+        it[Keys.everHadAccess] = true
+        it[Keys.lastAccessConfirmedAt] = at
+        if (wasTrial != null) it[Keys.lastAccessWasTrial] = wasTrial
+        when {
+            wasTrial == true && trialEndsAt != null -> it[Keys.trialEndsAt] = trialEndsAt
+            wasTrial != null -> it.remove(Keys.trialEndsAt)
+        }
+    }
+
+    suspend fun setLastAccessWasTrial(value: Boolean) = store.edit { it[Keys.lastAccessWasTrial] = value }
+
+    /** Delete all my data: the stored access facts go too. */
+    suspend fun clearAccess() = store.edit {
+        it.remove(Keys.everHadAccess)
+        it.remove(Keys.lastAccessWasTrial)
+        it.remove(Keys.lastAccessConfirmedAt)
+        it.remove(Keys.trialEndsAt)
+    }
 
     suspend fun setReminderTime(hour: Int, minute: Int) = store.edit {
         it[Keys.reminderHour] = hour.coerceIn(0, 23)

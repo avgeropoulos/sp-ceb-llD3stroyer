@@ -525,7 +525,7 @@ fun BurnoutMapScreen(
             }
         }
 
-        LevelCard(latest)
+        LevelCard(latest, previous = record.previousResult, showScore = true)
         WhatHelpsButton(onWhatHelps)
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ValueTile(stringResource(R.string.map_score_label), stringResource(R.string.map_score_value, NurseMap.rounded(latest.cbiScore)), Modifier.weight(1f).fillMaxHeight())
@@ -611,7 +611,13 @@ private fun ValueTile(label: String, value: String, modifier: Modifier = Modifie
 }
 
 @Composable
-internal fun LevelCard(result: NurseMapResult) {
+internal fun LevelCard(
+    result: NurseMapResult,
+    /** SB-02: the result before [result], for the history line under the score. */
+    previous: NurseMapResult? = null,
+    /** SB-02: show "Your score: 54 (Full check, Nov 28)." in the card (the snapshot). */
+    showScore: Boolean = false,
+) {
     val color = levelColor(result.level)
     Row(
         Modifier
@@ -636,8 +642,31 @@ internal fun LevelCard(result: NurseMapResult) {
                     )
                 }
             }
+            // SB-02b: why the level is above the score's own band, under the chip.
+            levelNoteText(result)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) }
+            if (showScore) ScoreStoryLines(result, previous)
             Text(result.level.wording, style = MaterialTheme.typography.bodyLarge)
             SecondaryText(NurseMapText.scoreBandSentence(result.cbiScore), small = true)
+        }
+    }
+}
+
+/**
+ * SB-04: the burnout map results without a plan, read-only: each result (newest first) as its
+ * level card with the score, its check and date, and the history line. The map's tools (the
+ * plan, Where you could be, a new check) are part of a plan: one "See plans" line.
+ */
+@Composable
+fun MapResultsReadOnlyScreen(record: NurseMapRecord, onSeePlans: () -> Unit, onBack: () -> Unit) {
+    AppScreen(title = stringResource(R.string.trends_map_row), onBack = onBack) {
+        val results = record.results
+        if (results.isEmpty()) SecondaryText(stringResource(R.string.map_card_title))
+        for (i in results.indices.reversed()) {
+            LevelCard(results[i], previous = results.getOrNull(i - 1), showScore = true)
+        }
+        BgCard(spacing = 8) {
+            SecondaryText(stringResource(R.string.read_only_line_nurse))
+            PrimaryButton(stringResource(R.string.see_plans_nurse), onSeePlans)
         }
     }
 }

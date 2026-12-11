@@ -12,6 +12,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import com.burnoutguard.app.AppEdition
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -153,8 +156,14 @@ fun SettingsScreen(
     onSetStreakReminder: (Boolean) -> Boolean = { false },
     /** Shiftbloom's "Invite a nurse friend" (docs/SHIFTBLOOM-GROWTH.md part 3): null hides it. */
     onInvite: (() -> Unit)? = null,
+    /** Shiftbloom's Simple mode switch (docs/SHIFTBLOOM-TRUST.md SB-10): null hides it. */
+    simpleMode: Boolean? = null,
+    onSetSimpleMode: (Boolean) -> Unit = {},
+    /** Shiftbloom's Time off row (SB-10): null hides it. */
+    onOpenTimeOff: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val nurse = AppEdition.isNurse
     var notificationsDenied by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     var noEmailAppFor by rememberSaveable { mutableStateOf<String?>(null) }
@@ -185,7 +194,11 @@ fun SettingsScreen(
             SwitchRow(stringResource(R.string.settings_weekly_recap), settings.weeklyRecapEnabled) { on ->
                 if (on) requestForRecap() else onSetWeeklyRecap(false)
             }
-            SecondaryText(stringResource(R.string.settings_weekly_recap_footer), small = true)
+            SecondaryText(
+                // Shiftbloom (SB-06a): 18:00 in the phone's own clock format.
+                if (nurse) stringResource(R.string.settings_weekly_recap_footer_nurse, formatTime(context, 18, 0)) else stringResource(R.string.settings_weekly_recap_footer),
+                small = true,
+            )
             if (notificationsDenied) {
                 SecondaryText(stringResource(R.string.settings_notifications_off), Modifier.padding(top = 8.dp), small = true)
                 LinkButton(stringResource(R.string.settings_open_notification_settings), { openNotificationSettings(context) })
@@ -194,18 +207,26 @@ fun SettingsScreen(
 
         careGoal?.let { goal ->
             SectionTitle(stringResource(R.string.progress_goal_setting))
-            CareGoalSettings(goal, onSetCareGoal, streakReminder) { on -> if (on) requestForStreak() else onSetStreakReminder(false) }
+            CareGoalSettings(
+                goal, onSetCareGoal, streakReminder, { on -> if (on) requestForStreak() else onSetStreakReminder(false) },
+                simpleMode = simpleMode, onSimpleMode = onSetSimpleMode, onOpenTimeOff = onOpenTimeOff,
+            )
         }
 
         SectionTitle(stringResource(R.string.settings_privacy))
         BgCard(spacing = 4) {
             SecondaryText(stringResource(R.string.settings_privacy_storage), small = true)
-            SecondaryText(stringResource(R.string.privacy_downloads), small = true)
-            SwitchRow(stringResource(R.string.settings_share_insights), settings.shareAnonymousInsights, onCheckedChange = onSetShareInsights)
-            NavRow(stringResource(R.string.settings_what_would_be_shared), onOpenInsights)
-            NavRow(stringResource(R.string.settings_export), { exporter.launch("burnout-guard-export.json") })
+            if (nurse) {
+                // SB-03: a promise that is literally true; purchases are the one network call it doesn't cover.
+                SecondaryText(stringResource(R.string.settings_privacy_purchases_nurse), small = true)
+            } else {
+                SecondaryText(stringResource(R.string.privacy_downloads), small = true)
+                SwitchRow(stringResource(R.string.settings_share_insights), settings.shareAnonymousInsights, onCheckedChange = onSetShareInsights)
+                NavRow(stringResource(R.string.settings_what_would_be_shared), onOpenInsights)
+            }
+            NavRow(stringResource(R.string.settings_export), { exporter.launch(exportFileName()) })
             NavRow(stringResource(R.string.settings_delete), { confirmingDelete = true }, color = MaterialTheme.colorScheme.error)
-            SecondaryText(stringResource(R.string.settings_privacy_footer), Modifier.padding(top = 4.dp), small = true)
+            if (!nurse) SecondaryText(stringResource(R.string.settings_privacy_footer), Modifier.padding(top = 4.dp), small = true)
         }
 
         SectionTitle(stringResource(R.string.settings_subscription))
@@ -226,7 +247,11 @@ fun SettingsScreen(
         BgCard(spacing = 4) {
             val subject = stringResource(R.string.settings_team_subject)
             NavRow(stringResource(R.string.settings_team), { emailTeam(context, subject) })
-            SecondaryText(stringResource(R.string.settings_team_footer), small = true)
+            if (nurse) {
+                TeamFooterNurse { emailTeam(context, subject, AppLinks.SUPPORT_EMAIL) }
+            } else {
+                SecondaryText(stringResource(R.string.settings_team_footer), small = true)
+            }
         }
 
         SectionTitle(stringResource(R.string.settings_about))
@@ -349,9 +374,22 @@ private fun sendFeedback(context: Context): Boolean = try {
     false
 }
 
-private fun emailTeam(context: Context, subject: String) {
+/** The export's file name: "shiftbloom-export.json" in Shiftbloom. */
+fun exportFileName(): String = if (AppEdition.isNurse) "shiftbloom-export.json" else "burnout-guard-export.json"
+
+/** SB-03: "Want this for your unit? Email us.", with "Email us." (period included) a link to the support inbox. */
+@Composable
+private fun TeamFooterNurse(onEmail: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        SecondaryText(stringResource(R.string.settings_team_footer), small = true)
+        Spacer(Modifier.width(4.dp))
+        LinkButton(stringResource(R.string.settings_team_email_nurse), onEmail)
+    }
+}
+
+private fun emailTeam(context: Context, subject: String, address: String = AppLinks.TEAMS_EMAIL) {
     val intent = Intent(Intent.ACTION_SENDTO, "mailto:".toUri())
-        .putExtra(Intent.EXTRA_EMAIL, arrayOf(AppLinks.TEAMS_EMAIL))
+        .putExtra(Intent.EXTRA_EMAIL, arrayOf(address))
         .putExtra(Intent.EXTRA_SUBJECT, subject)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     try {

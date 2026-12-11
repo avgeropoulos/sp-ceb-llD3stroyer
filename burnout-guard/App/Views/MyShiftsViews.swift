@@ -9,6 +9,9 @@ import SwiftUI
 struct MyShiftsCard: View {
     @Environment(AppModel.self) private var model
     @State private var editing: ShiftDayEdit?
+    /// The "Your Shiftbloom" home without a plan (docs/SHIFTBLOOM-TRUST.md SB-04): the strip and alerts only,
+    /// no editing, with one "See plans" row.
+    var readOnly: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -16,21 +19,32 @@ struct MyShiftsCard: View {
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(Theme.text)
                 .accessibilityAddTraits(.isHeader)
-            MyShiftsStrip { day in editing = ShiftDayEdit(date: day) }
+            MyShiftsStrip { day in if !readOnly { editing = ShiftDayEdit(date: day) } }
             #if NURSE
             // Your calendar (docs/NURSE-CALENDAR.md parts 1 and 2), nurse app only.
-            MyShiftsCalendarRows()
+            if !readOnly { MyShiftsCalendarRows() }
             #endif
             MyShiftsSummary()
-            MyShiftsWidgetTip()
-            MyShiftsPickUpRow()
-            MyShiftsReminderToggle()
+            if readOnly {
+                ReadOnlyPlansRow()
+            } else {
+                MyShiftsEditingRows()
+            }
         }
         .card()
         .sheet(item: $editing) { edit in
             ShiftDaySheet(date: edit.date)
         }
         .onAppear { model.refreshMyShiftsReminders() }
+    }
+}
+
+/// The widget tip, "Thinking of picking up a shift?" and the reminder switch: with a plan only.
+private struct MyShiftsEditingRows: View {
+    var body: some View {
+        MyShiftsWidgetTip()
+        MyShiftsPickUpRow()
+        MyShiftsReminderToggle()
     }
 }
 
@@ -256,9 +270,7 @@ struct ShiftAlertRow: View {
                     .font(.subheadline)
                     .foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
-                ForEach(alert.evidenceIDs, id: \.self) { id in
-                    ShiftAlertSource(entryID: id)
-                }
+                ShiftAlertSources(entryIDs: alert.evidenceIDs)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -267,23 +279,62 @@ struct ShiftAlertRow: View {
     }
 }
 
-private struct ShiftAlertSource: View {
-    let entryID: String
+/// One source: "Source: Kubo et al., 2022", opening its page. Two or more: one row, "Sources: A and B",
+/// opening a short list, so the 44pt targets don't stack with gaps (docs/SHIFTBLOOM-TRUST.md SB-01).
+private struct ShiftAlertSources: View {
+    let entryIDs: [String]
+
+    private var entries: [EvidenceEntry] { entryIDs.compactMap { EvidenceLibrary.entry($0) } }
 
     var body: some View {
-        if let entry = EvidenceLibrary.entry(entryID) {
+        let found = entries
+        if found.count == 1, let entry = found.first {
             NavigationLink {
                 SourceDetailView(entryID: entry.id)
             } label: {
-                Text("Source: \(entry.shortSource)")
-                    .font(.caption)
-                    .foregroundStyle(Theme.ink(.today))
-                    .multilineTextAlignment(.leading)
-                    .frame(minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
+                ShiftAlertSourceLabel(text: ShiftbloomTrust.sourcesRow([entry.shortSource]))
+            }
+            .buttonStyle(.plain)
+        } else if found.count > 1 {
+            NavigationLink {
+                ShiftAlertSourcesList(entryIDs: found.map(\.id))
+            } label: {
+                ShiftAlertSourceLabel(text: ShiftbloomTrust.sourcesRow(found.map(\.shortSource)))
             }
             .buttonStyle(.plain)
         }
+    }
+}
+
+private struct ShiftAlertSourceLabel: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(Theme.ink(.today))
+            .multilineTextAlignment(.leading)
+            .frame(minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+    }
+}
+
+/// The sources of one alert, each opening its existing source page.
+struct ShiftAlertSourcesList: View {
+    let entryIDs: [String]
+
+    var body: some View {
+        List(entryIDs, id: \.self) { id in
+            if let entry = EvidenceLibrary.entry(id) {
+                NavigationLink {
+                    SourceDetailView(entryID: entry.id)
+                } label: {
+                    Text(entry.shortSource)
+                }
+            }
+        }
+        .navigationTitle("Sources")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

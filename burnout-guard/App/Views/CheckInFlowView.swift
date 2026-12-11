@@ -37,13 +37,13 @@ struct CheckInFlowView: View {
                     switch step {
                     case 0:
                         ScaleQuestion(title: "How did you sleep?", value: $sleep,
-                                      labels: ["Very poorly", "Poorly", "Okay", "Well", "Very well"])
+                                      labels: CheckInWords.sleep)
                     case 1:
                         ScaleQuestion(title: "How is your energy this morning?", value: $energy,
-                                      labels: ["Drained", "Low", "Okay", "Good", "Full"])
+                                      labels: CheckInWords.energy)
                     case 2:
                         ScaleQuestion(title: "How is your mood?", value: $mood,
-                                      labels: ["Very low", "Low", "Okay", "Good", "Great"])
+                                      labels: CheckInWords.mood)
                     case 3:
                         signalsQuestion
                     case 4 where AppInfo.isNurse:

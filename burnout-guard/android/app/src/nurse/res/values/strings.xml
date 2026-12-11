@@ -29,14 +29,14 @@
     </plurals>
     <string name="checkin_energy_title">How is your energy right now?</string>
     <string name="trends_empty_body">Your trends appear here after your first few check-ins.</string>
-    <!-- docs/SHIFTBLOOM-FIRST-WEEK.md C.8: the check-in's 0 to 100 score is the "day score". -->
-    <string name="trends_strain">Day score</string>
-    <string name="trends_strain_explained">Day score is a 0 to 100 summary of your own check-ins (higher means a tougher day). It is a wellness summary, not a medical measure.</string>
-    <string name="week_review_strain">Average day score: %1$d</string>
-    <string name="week_review_strain_previous">Average day score: %1$d (the week before: %2$d)</string>
-    <string name="outlook_building">Your day score may be building</string>
-    <string name="how_1">What goes in: only your own day scores, the 0 to 100 summary of your check-in answers.</string>
-    <string name="whatif_average_now">Your average day score over your last 30 days of check-ins: %1$d.</string>
+    <!-- docs/SHIFTBLOOM-TRUST.md SB-02b: the check-in's 0 to 100 summary is the "day strain", with a direction word. -->
+    <string name="trends_strain">Day strain</string>
+    <string name="trends_strain_explained">Day strain is a 0 to 100 summary of your own check-ins. Higher means a tougher day, lower means a lighter one. It is a wellness summary, not a medical measure.</string>
+    <string name="week_review_strain">Average day strain: %1$d</string>
+    <string name="week_review_strain_previous">Average day strain: %1$d (the week before: %2$d)</string>
+    <string name="outlook_building">Your day strain may be building</string>
+    <string name="how_1">What goes in: only your own day strain, the 0 to 100 summary of your check-in answers.</string>
+    <string name="whatif_average_now">Your average day strain over your last 30 days of check-ins: %1$d.</string>
     <string name="pattern_rising">Check-ins have been getting tougher across the week.</string>
     <string name="pattern_improving">Check-ins have been getting lighter this week.</string>
     <string name="week_review_focus_check_in">Check in on a few days so next week has something to show.</string>
@@ -55,4 +55,33 @@
     <string name="widget_shift_preview_when" translatable="false">Night, Tue 7:00\u00A0PM</string>
     <string name="widget_shift_preview_sleep" translatable="false">Sleep 8:00\u00A0AM to 3:00\u00A0PM</string>
     <string name="widget_shift_preview_caffeine" translatable="false">Last caffeine 2:00\u00A0AM</string>
+    <!-- docs/SHIFTBLOOM-TRUST.md SB-01: US English and the right name everywhere. -->
+    <string name="cred_title">My license and certifications</string>
+    <string name="cred_empty">Keep your license and certifications in one place, with reminders before they expire.</string>
+    <string name="cred_add_title">Add a license or certification</string>
+    <string name="cred_expires_on">Expiration date</string>
+    <string name="cred_help">Requirements differ by state and license. Check your board of nursing for yours.</string>
+    <string name="paywall_benefit_credentials">License and certification reminders</string>
+    <string name="map_q_years_hint">Since your first RN license, 0 to 50</string>
+    <string name="hard_1_body">If you can, stop for a few breaths. If someone died, many teams take a short pause to honor the person and the care they were given. You can do it alone, right now.</string>
+    <string name="helps_footer">Points are estimates on the up axis of your map, from studies of nurses. Trials test a program directly; surveys show links, not proof. Shiftbloom itself has not been tested in a trial.</string>
+    <string name="map_proj_disclaimer">Estimates from studies of nurses, not a prediction for you. The program line is the average change in trials of burnout programs. Your plan uses the same trials, scaled by how often you plan to practice, plus the work changes you picked, using the survey links on this map. Shiftbloom itself has not been tested in a trial.</string>
+    <!-- SB-08 shows its own terms (paywall_terms_trial_nurse, paywall_terms_nurse); these stay for the format check. -->
+    <string name="paywall_terms_trial">Free for 7 days, then %1$s %2$s, renewing until you cancel in Google Play.</string>
+    <string name="paywall_terms">Renews until you cancel in Google Play.</string>
+    <!-- SB-02b: no "likely" about this user. -->
+    <string name="map_proj_numbers_program">Week 12 with a typical program: about %1$d (between %2$d and %3$d).</string>
+    <string name="map_proj_numbers_plan">Week 12 with your plan: about %1$d (between %2$d and %3$d).</string>
+    <string name="helps_range">about %1$d to %2$d points in trials</string>
+    <string name="outlook_day_cd">%1$s: about %2$d, between %3$d and %4$d.</string>
+    <string name="outlook_likely_heavier">Probably heavier</string>
+    <string name="whatif_average_after">With this change: about %1$d (between %2$d and %3$d).</string>
+    <string name="whatif_research_note">Studies measured short breaks or breathing practice against fatigue or stress, not this score, so the estimate assumes the effect on you is somewhere between none and the size seen in studies, with about half as the middle guess.</string>
+    <!-- SB-03: the privacy footer and the team footer. -->
+    <string name="settings_privacy_storage">The app only downloads updated research content and checks for updates. Nothing you enter is sent.</string>
+    <string name="settings_team_footer">Want this for your unit?</string>
+    <!-- SB-06a: a neutral greeting on the check-in widget. -->
+    <string name="widget_good_morning">Hello</string>
+    <!-- SB-15: the 1-minute reset. -->
+    <string name="next_step_one_minute">Reset for 1 minute</string>
 </resources>

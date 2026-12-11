@@ -105,6 +105,12 @@ data class NurseMapPlan(val daysPerWeek: Int = DEFAULT_DAYS, val workChanges: Li
         const val DEFAULT_DAYS = 3
         val DAYS_RANGE = 0..7
 
+        /** STANDARD_PLAN_DAYS in tools/nurse_map_engine.py: the plan every screen projects with when none is saved (SB-02). */
+        const val STANDARD_PLAN_DAYS = 3
+
+        /** 3 days a week, no work changes (golden `standardPlan`). */
+        val STANDARD = NurseMapPlan(STANDARD_PLAN_DAYS, emptyList())
+
         /** Reads what [toValue] wrote; unknown changes are dropped and days are kept in range. */
         fun fromValue(value: Map<String, Any?>): NurseMapPlan? = try {
             val days = (value["daysPerWeek"] as Double?)?.toInt()?.coerceIn(DAYS_RANGE) ?: DEFAULT_DAYS
@@ -208,4 +214,45 @@ object NurseMapProjections {
     /** For the chart and the saved plan. */
     fun project(profile: NurseProfile, startScore: Double, plan: NurseMapPlan, model: NurseMapModel = NurseMapModel.bundled): NurseMapProjection =
         project(profile, startScore, plan.daysPerWeek, plan.workChanges, model)
+
+    // -----------------------------------------------------------------------------------------
+    // Trust release (docs/SHIFTBLOOM-TRUST.md, SB-02): one plan, whole numbers. The reference is
+    // trial_range, projection_summary and STANDARD_PLAN_DAYS in tools/nurse_map_engine.py.
+    // -----------------------------------------------------------------------------------------
+
+    /** The plan every screen projects with: the saved one, else [NurseMapPlan.STANDARD]. */
+    fun activePlan(saved: NurseMapPlan?): NurseMapPlan = saved ?: NurseMapPlan.STANDARD
+
+    /** X and Y of the headline: the pooled trial effect's 95% interval in score points (`trial_range`). */
+    fun trialRange(model: NurseMapModel = NurseMapModel.bundled): TrialRange {
+        val pr = model.projection
+        return TrialRange(
+            low = NurseMap.rounded(-pr.programGHi * pr.scoreSD),
+            high = NurseMap.rounded(-pr.programGLo * pr.scoreSD),
+        )
+    }
+
+    /** The whole numbers shown with a projection (`projection_summary`). */
+    fun summary(projection: NurseMapProjection, model: NurseMapModel = NurseMapModel.bundled): ProjectionSummary = ProjectionSummary(
+        startScore = NurseMap.rounded(projection.startScore),
+        trialRange = trialRange(model),
+        lines = projection.scenarios.map { sc ->
+            val end = sc.points.last()
+            ProjectionSummaryLine(sc.id, NurseMap.rounded(end.score), NurseMap.rounded(end.low), NurseMap.rounded(end.high), sc.endLevel)
+        },
+    )
 }
+
+/** The trial range in whole score points, smaller first (golden `trialRange`). */
+data class TrialRange(val low: Int, val high: Int)
+
+/** One line's week-12 value with its band, as whole numbers. */
+data class ProjectionSummaryLine(val id: ProjectionScenarioId, val endScore: Int, val endLow: Int, val endHigh: Int, val endLevel: MapLevel)
+
+data class ProjectionSummary(val startScore: Int, val trialRange: TrialRange, val lines: List<ProjectionSummaryLine>) {
+    val plan: ProjectionSummaryLine get() = lines.first { it.id == ProjectionScenarioId.PLAN }
+}
+
+/** Why the level is what it is (`level_note`): bumped when the work-pattern rule raised it. */
+data class LevelNote(val level: MapLevel, val scoreLevel: MapLevel, val bumped: Boolean, val percentWhole: Int)
+

@@ -46,7 +46,7 @@ private struct SleepLockedCard: View {
         }
         .card()
         .sheet(isPresented: $showingPaywall) {
-            PaywallView()
+            PaywallView(onClose: { showingPaywall = false })
         }
         .onChange(of: subscriptions.hasAccess) { _, hasAccess in
             if hasAccess { showingPaywall = false }

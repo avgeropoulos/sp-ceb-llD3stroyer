@@ -61,7 +61,10 @@ class BurnoutGuardWidget : GlanceAppWidget() {
     private suspend fun loadState(context: Context): WidgetState {
         val app = context.applicationContext as? BurnoutGuardApplication ?: return WidgetState.NotCheckedIn
         return try {
-            WidgetState.of(app.container.checkInRepository.checkIns(), DayKey.today())
+            val state = WidgetState.of(app.container.checkInRepository.checkIns(), DayKey.today())
+            // Shiftbloom's Simple mode (docs/SHIFTBLOOM-TRUST.md SB-10): no streak anywhere, the widget included.
+            val simple = com.burnoutguard.app.AppEdition.isNurse && app.container.nurseProgressRepository.current().simpleMode
+            state.withoutStreak(simple)
         } catch (_: Exception) {
             WidgetState.NotCheckedIn
         }

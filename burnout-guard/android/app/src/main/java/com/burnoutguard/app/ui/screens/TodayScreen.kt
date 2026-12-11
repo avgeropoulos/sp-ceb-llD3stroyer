@@ -40,6 +40,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.burnoutguard.app.AppEdition
 import com.burnoutguard.app.R
+import com.burnoutguard.core.TimeOffRange
+import com.burnoutguard.app.ui.shortDate
+import androidx.compose.ui.text.style.TextAlign
 import com.burnoutguard.app.reminders.Notifications
 import com.burnoutguard.app.ui.components.AppScreen
 import com.burnoutguard.app.ui.components.BgCard
@@ -171,8 +174,12 @@ fun TodayScreen(
     breakIntoShift: Boolean = false,
     /** B.6: a roster shift is under way, so "Three good things tonight?" waits. */
     shiftInProgress: Boolean = false,
-    /** D.13: "Only have a minute? One-minute breathing" under Your next step. */
+    /** D.13 and SB-15: "Reset for 1 minute" under Your next step. */
     onOpenOneMinuteBreathing: () -> Unit = onStartBreathing,
+    /** SB-10: Simple mode hides the progress strip and the streak's shield row. */
+    simpleMode: Boolean = false,
+    /** SB-10: the Time off range today falls in, for its line; null hides it. */
+    timeOff: TimeOffRange? = null,
 ) {
     if (nurse) {
         NurseToday(
@@ -182,6 +189,7 @@ fun TodayScreen(
             goodThingsDone, onWriteGoodThings, onOpenHardShift, showHardShiftCard, onHardShiftOk,
             newMilestone, onOpenMilestone, onMilestoneShown, progress, onOpenProgress, shieldUsedOn, onShieldRowShown,
             offerReminder, onAnswerReminder, breakIntoShift, shiftInProgress, onOpenOneMinuteBreathing,
+            simpleMode, timeOff,
         )
     } else {
         AppScreen(title = stringResource(R.string.tab_today)) {
@@ -236,8 +244,12 @@ private fun OutlookRemaining(outlook: Outlook) {
     }
 }
 
-/** "Good morning" (5:00 to 11:59), "Good afternoon" (12:00 to 16:59), otherwise "Good evening". */
-fun greeting(hour: Int): Int = when (hour) {
+/**
+ * "Good morning" (5:00 to 11:59), "Good afternoon" (12:00 to 16:59), otherwise "Good evening".
+ * Shiftbloom says "Hello" at any hour (docs/SHIFTBLOOM-TRUST.md SB-06a): a nurse waking at 15:00
+ * for a night shift is not having her afternoon.
+ */
+fun greeting(hour: Int, nurse: Boolean = AppEdition.isNurse): Int = if (nurse) R.string.today_good_morning else when (hour) {
     in 5..11 -> R.string.header_good_morning
     in 12..16 -> R.string.header_good_afternoon
     else -> R.string.header_good_evening
@@ -288,6 +300,8 @@ private fun NurseToday(
     breakIntoShift: Boolean,
     shiftInProgress: Boolean,
     onOpenOneMinuteBreathing: () -> Unit,
+    simpleMode: Boolean,
+    timeOff: TimeOffRange?,
 ) {
     NurseTabScreen(
         NurseSection.TODAY,
@@ -297,9 +311,12 @@ private fun NurseToday(
         illustration = Illustration.WELCOME,
     ) {
         UpdateBannerCard(updateBanner, onUpdate, onRestartForUpdate)
-        // Under the header, above the check-in card.
-        progress?.let { ProgressStrip(it, onOpenProgress) }
-        shieldUsedOn?.let { ShieldUsedRow(it, onShieldRowShown) }
+        timeOff?.let { TimeOffTodayLine(it, today) }
+        // Under the header, above the check-in card. Simple mode (SB-10) hides both.
+        if (!simpleMode) {
+            progress?.let { ProgressStrip(it, onOpenProgress) }
+            shieldUsedOn?.let { ShieldUsedRow(it, onShieldRowShown) }
+        }
         if (checkIn != null) TodaySummary(checkIn, onEdit = onStartCheckIn) else CheckInPrompt(onStartCheckIn)
         // Directly under the check-in card, free for everyone.
         onOpenHardShift?.let { HardShiftTodayRow(it) }
@@ -480,9 +497,9 @@ private fun TodaySummary(checkIn: CheckIn, onEdit: () -> Unit) {
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ScoreTile(stringResource(R.string.today_sleep), checkIn.sleep, Modifier.weight(1f))
-            ScoreTile(stringResource(R.string.today_energy), checkIn.energy, Modifier.weight(1f))
-            ScoreTile(stringResource(R.string.today_mood), checkIn.mood, Modifier.weight(1f))
+            ScoreTile(stringResource(R.string.today_sleep), checkIn.sleep, Modifier.weight(1f), SLEEP_WORDS)
+            ScoreTile(stringResource(R.string.today_energy), checkIn.energy, Modifier.weight(1f), ENERGY_WORDS)
+            ScoreTile(stringResource(R.string.today_mood), checkIn.mood, Modifier.weight(1f), MOOD_WORDS)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             DecorativeIcon(R.drawable.ic_leaf, Modifier.size(18.dp), tint = Burnout.colors.secondaryText)
@@ -499,8 +516,20 @@ private fun TodaySummary(checkIn: CheckIn, onEdit: () -> Unit) {
     }
 }
 
+private val SLEEP_WORDS = listOf(R.string.checkin_sleep_1, R.string.checkin_sleep_2, R.string.checkin_sleep_3, R.string.checkin_sleep_4, R.string.checkin_sleep_5)
+private val ENERGY_WORDS = listOf(R.string.checkin_energy_1, R.string.checkin_energy_2, R.string.checkin_energy_3, R.string.checkin_energy_4, R.string.checkin_energy_5)
+private val MOOD_WORDS = listOf(R.string.checkin_mood_1, R.string.checkin_mood_2, R.string.checkin_mood_3, R.string.checkin_mood_4, R.string.checkin_mood_5)
+
+/**
+ * One answer of today's check-in. Shiftbloom (docs/SHIFTBLOOM-TRUST.md SB-02b) shows "4 of 5"
+ * with the answer's word under it, read as "Energy, 4 of 5, Good"; Burnout Guard keeps the bare number.
+ */
 @Composable
-private fun ScoreTile(label: String, value: Int, modifier: Modifier = Modifier) {
+private fun ScoreTile(label: String, value: Int, modifier: Modifier = Modifier, words: List<Int> = emptyList()) {
+    if (AppEdition.isNurse && value in 1..words.size) {
+        NurseScoreTile(label, value, stringResource(words[value - 1]), modifier)
+        return
+    }
     val description = stringResource(R.string.today_score_cd, label, value)
     Column(
         modifier
@@ -513,6 +542,46 @@ private fun ScoreTile(label: String, value: Int, modifier: Modifier = Modifier) 
         SecondaryText(label, small = true)
     }
 }
+
+@Composable
+private fun NurseScoreTile(label: String, value: Int, word: String, modifier: Modifier) {
+    val description = stringResource(R.string.today_score_cd_nurse, label, value, word)
+    Column(
+        modifier
+            .background(Burnout.colors.background, RoundedCornerShape(12.dp))
+            .padding(vertical = 10.dp, horizontal = 4.dp)
+            .clearAndSetSemantics { contentDescription = description },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        SecondaryText(label, small = true)
+        Text(stringResource(R.string.today_tile_value_nurse, value), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Text(word, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+    }
+}
+
+/** SB-10: "Time off from Dec 20 to Jan 10. Your streak is paused and reminders are quiet." */
+@Composable
+private fun TimeOffTodayLine(range: TimeOffRange, today: DayKey) {
+    val (from, to) = timeOffDates(range, today)
+    BgCard(spacing = 4) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            DecorativeIcon(R.drawable.ic_moon, Modifier.size(18.dp), tint = Burnout.colors.secondaryText)
+            Text(stringResource(R.string.today_time_off_nurse, from, to), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
+        }
+    }
+}
+
+/**
+ * The two dates of a Time off line: medium dates without the year ("Dec 20" to "Jan 10", read
+ * as the coming weeks). The year is added only when that would be ambiguous: a date more than
+ * about six months from today.
+ */
+fun timeOffDates(range: TimeOffRange, today: DayKey, locale: java.util.Locale = java.util.Locale.getDefault()): Pair<String, String> {
+    val far = kotlin.math.abs(range.start.daysSince(today)) > HALF_YEAR || kotlin.math.abs(range.end.daysSince(today)) > HALF_YEAR
+    return if (far) range.start.mediumDate(locale) to range.end.mediumDate(locale) else range.start.shortDate(locale) to range.end.shortDate(locale)
+}
+
+private const val HALF_YEAR = 182
 
 /** The day's single nudge. */
 @Composable
@@ -565,12 +634,12 @@ fun NudgeCard(
                 val status = lunchStatus
                 if (status != null) {
                     Text(
-                        stringResource(if (status == LUNCH_SET) R.string.nudge_lunch_set else R.string.nudge_lunch_failed),
+                        lunchText(context, if (status == LUNCH_SET) R.string.nudge_lunch_set else R.string.nudge_lunch_failed),
                         color = Burnout.colors.accent,
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 } else {
-                    PrimaryButton(stringResource(R.string.nudge_remind_lunch), requestPermission)
+                    PrimaryButton(lunchText(context, R.string.nudge_remind_lunch), requestPermission)
                 }
             }
             NudgeAction.PLAN_TIME_OFF -> Text(
@@ -602,6 +671,21 @@ fun NudgeCard(
             CardDivider()
             SupportResources(Modifier.fillMaxWidth())
         }
+    }
+}
+
+/**
+ * The lunch nudge's words. Shiftbloom (SB-06a) writes 12:30 in the phone's own clock format
+ * ("12:30 PM" or "12:30"); Burnout Guard keeps its words.
+ */
+@Composable
+private fun lunchText(context: Context, general: Int): String {
+    if (!AppEdition.isNurse) return stringResource(general)
+    val time = formatTime(context, 12, 30)
+    return when (general) {
+        R.string.nudge_lunch_set -> stringResource(R.string.nudge_lunch_set_nurse, time)
+        R.string.nudge_lunch_failed -> stringResource(R.string.nudge_lunch_failed_nurse, time)
+        else -> stringResource(R.string.nudge_remind_lunch_nurse, time)
     }
 }
 

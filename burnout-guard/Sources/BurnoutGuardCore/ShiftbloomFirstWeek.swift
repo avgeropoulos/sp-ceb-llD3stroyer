@@ -166,29 +166,38 @@ public enum FirstWeek {
         return lengthBand(minutes: ShiftSleepPlanner.shiftLength(start: s.start, end: s.end))
     }
 
-    // MARK: - C.8 Day score
+    // MARK: - C.8 Day strain (renamed from "day score" in docs/SHIFTBLOOM-TRUST.md SB-02b)
 
-    public static let dayScore = "Day score"
-    public static let dayScoreExplanation = "Day score is a 0 to 100 summary of your own check-ins (higher means a tougher day). It is a wellness summary, not a medical measure."
-    public static let averageDayScore = "Average day score"
-    public static let outlookBuilding = "Day score may be building"
-    public static let whatIfLine = "Estimates of how one small change might shift your day score, from research and your own check-ins."
-    public static let outlookInput = "Only your own day scores, the 0 to 100 summary of your check-in answers."
+    public static let dayStrain = "Day strain"
+    public static let dayStrainExplanation = "Day strain is a 0 to 100 summary of your own check-ins. Higher means a tougher day, lower means a lighter one. It is a wellness summary, not a medical measure."
+    public static let averageDayStrain = "Average day strain"
+    public static let outlookBuilding = "Your day strain may be building"
+    public static let whatIfLine = "Estimates of how one small change might shift your day strain, from research and your own check-ins."
+    /// Shown under the "What goes in" heading, so the heading is not repeated (Android's how_1 has it inline).
+    public static let outlookInput = "Only your own day strain, the 0 to 100 summary of your check-in answers."
+    /// A change smaller than this, in whole points, is "about the same" (the same gap as Your month).
+    public static let strainGap = 2
 
-    /// "Your average day score over your last 30 days of check-ins: 41."
+    /// "Your average day strain over your last 30 days of check-ins: 41."
     public static func whatIfAverage(_ score: Int) -> String {
-        "Your average day score over your last 30 days of check-ins: \(score)."
+        "Your average day strain over your last 30 days of check-ins: \(score)."
     }
 
-    /// "Average day score: 41 (the week before: 44)" or "Average day score: 41".
+    /// "Average day strain: 41, down 3 from the week before (lighter)", "..., up 3 from the week before
+    /// (tougher)", "Average day strain: 41, about the same as the week before", or "Average day strain: 41".
     public static func weekAverage(_ score: Int, previous: Int?) -> String {
-        guard let previous else { return "\(averageDayScore): \(score)" }
-        return "\(averageDayScore): \(score) (the week before: \(previous))"
+        let lead = "\(averageDayStrain): \(score)"
+        guard let previous else { return lead }
+        let change: Int = score - previous
+        if abs(change) < strainGap { return lead + ", about the same as the week before" }
+        return change < 0
+            ? lead + ", down \(-change) from the week before (lighter)"
+            : lead + ", up \(change) from the week before (tougher)"
     }
 
     // MARK: - D.13 Something short
 
-    public static let oneMinuteLink = "Only have a minute? One-minute breathing"
+    public static let oneMinuteLink = "Reset for 1 minute"
 
     // MARK: - E.16 The check-in description
 
@@ -228,14 +237,17 @@ public enum NotificationBudget {
     public static let iOSLimit = 64
     /// My shifts: caffeine and wind-down for yesterday's shift and each of the 14 strip days.
     public static let myShifts = 2 * ShiftRoster.reminderDays.count
-    /// Licence and certification reminders, soonest first.
+    /// License and certification reminders, soonest first.
     public static let credentials = 12
     /// Three good things one-offs when the roster moves or skips an evening (the daily repeat otherwise).
     public static let goodThingsOneOffs = 7
-    /// One each: morning check-in, lunch break, break reminder, weekly recap, trial ending, streak reminder,
-    /// the planner's caffeine and wind-down, and the Three good things daily repeat (counted although it
-    /// never coexists with the one-offs).
-    public static let singles = 9
+    /// Daily check-in one-offs when the roster or time off moves or skips a morning (the daily repeat
+    /// otherwise), docs/SHIFTBLOOM-TRUST.md SB-06b.
+    public static let checkInOneOffs = 5
+    /// One each: lunch break, break reminder, weekly recap, trial ending, streak reminder, the planner's
+    /// caffeine and wind-down, and the Three good things daily repeat (counted although it never coexists
+    /// with the one-offs). The morning check-in is counted in `checkInOneOffs`.
+    public static let singles = 8
 
-    public static var worstCase: Int { myShifts + credentials + goodThingsOneOffs + singles }
+    public static var worstCase: Int { myShifts + credentials + goodThingsOneOffs + checkInOneOffs + singles }
 }

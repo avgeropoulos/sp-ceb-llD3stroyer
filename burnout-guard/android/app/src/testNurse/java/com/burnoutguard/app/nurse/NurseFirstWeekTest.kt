@@ -126,10 +126,11 @@ class NurseFirstWeekTest {
         var opened = 0
         today(nudge = null, onOneMinute = { opened++ })
         compose.onNodeWithText("Your next step").performScrollTo()
-        compose.onNodeWithText("Only have a minute? One-minute breathing").performScrollTo().performClick()
+        // SB-15: "Reset for 1 minute".
+        compose.onNodeWithText("Reset for 1 minute").performScrollTo().performClick()
         assertEquals(1, opened)
         // Under Start.
-        assertTrue(y("Start") < y("Only have a minute? One-minute breathing"))
+        assertTrue(y("Start") < y("Reset for 1 minute"))
     }
 
     // B.5

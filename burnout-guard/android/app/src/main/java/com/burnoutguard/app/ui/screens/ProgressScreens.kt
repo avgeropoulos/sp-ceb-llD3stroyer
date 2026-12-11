@@ -99,6 +99,7 @@ import com.burnoutguard.app.ui.components.CardDivider
 import com.burnoutguard.app.ui.components.DecorativeIcon
 import com.burnoutguard.app.ui.components.Eyebrow
 import com.burnoutguard.app.ui.components.NavRow
+import com.burnoutguard.app.ui.components.LinkButton
 import com.burnoutguard.app.ui.components.PrimaryButton
 import com.burnoutguard.app.ui.components.SecondaryText
 import com.burnoutguard.app.ui.components.SwitchRow
@@ -625,12 +626,22 @@ fun BoxScope.CareMomentsHost(
     onShare: (() -> Unit)? = null,
     /** A happy moment ended: the goal moment closed, or "Keep going" (the store review policy decides). */
     onReview: (ReviewMoment) -> Unit = {},
+    /** SB-10 Simple mode: no toast, goal moment, confetti or level-up sheet; each moment just ends. */
+    simpleMode: Boolean = false,
+    /** SB-10: the one-time Simple mode offer on the level-up sheet (true: "Hide them"); null hides it. */
+    onSimpleOffer: ((Boolean) -> Unit)? = null,
+    /**
+     * SB-10: a level-up sheet with the offer was shown. Called once, as it appears, so the offer
+     * is used up however the sheet closes ("Keep going", a tap outside or Back).
+     */
+    onSimpleOfferShown: () -> Unit = {},
 ) {
     val head = moments.firstOrNull()
     var toast by remember { mutableStateOf<QueuedCareMoment?>(null) }
     var toastVisible by remember { mutableStateOf(false) }
     val latestDone by rememberUpdatedState(onDone)
     val latestReview by rememberUpdatedState(onReview)
+    val latestOfferShown by rememberUpdatedState(onSimpleOfferShown)
     // Each moment ends once, even if it is tapped as its time runs out.
     val ended = remember { mutableSetOf<Long>() }
     val done: (Long) -> Unit = { id -> if (ended.add(id)) latestDone(id) }
@@ -640,8 +651,12 @@ fun BoxScope.CareMomentsHost(
             latestReview(moment)
         }
     }
-    LaunchedEffect(head?.id) {
+    LaunchedEffect(head?.id, simpleMode) {
         val item = head ?: return@LaunchedEffect
+        if (simpleMode) {
+            done(item.id)
+            return@LaunchedEffect
+        }
         if (item.moment is CareMoment.Toast) {
             toast = item
             toastVisible = true
@@ -665,16 +680,26 @@ fun BoxScope.CareMomentsHost(
             (toast?.moment as? CareMoment.Toast)?.let { CareToast(it.points, it.level) }
         }
     }
-    if (head != null) {
+    if (head != null && !simpleMode) {
         val id = head.id
         when (val m = head.moment) {
             is CareMoment.GoalMet -> key(id) {
                 GoalMoment(m, onDismiss = { doneAfter(id, ReviewMoment.GOAL_MET) }, reduceMotion = reduceMotion, onShare = onShare)
             }
             is CareMoment.LevelUp -> key(id) {
+                // The sheet keeps the offer it appeared with, though saving that it was shown
+                // takes the offer away from any later sheet.
+                val offer = remember { onSimpleOffer }
+                if (offer != null) LaunchedEffect(Unit) { latestOfferShown() }
                 LevelUpSheet(
                     m, onDismiss = { done(id) }, reduceMotion = reduceMotion, onShare = onShare,
                     onKeepGoing = { doneAfter(id, ReviewMoment.LEVEL_UP) },
+                    onSimpleOffer = offer?.let { answer ->
+                        { hide: Boolean ->
+                            answer(hide)
+                            if (hide) done(id)
+                        }
+                    },
                 )
             }
             is CareMoment.Toast -> Unit
@@ -884,8 +909,14 @@ fun LevelUpSheet(
     onShare: (() -> Unit)? = null,
     /** "Keep going" (it closes the sheet). */
     onKeepGoing: () -> Unit = onDismiss,
+    /**
+     * SB-10: "Prefer it simpler? You can hide the plant and points." with "Keep it" and "Hide
+     * them" (true), on the first level-up sheet only; null hides it.
+     */
+    onSimpleOffer: ((Boolean) -> Unit)? = null,
 ) {
     val view = LocalView.current
+    var offerOpen by remember { mutableStateOf(onSimpleOffer != null) }
     val dismiss by rememberUpdatedState(onDismiss)
     val growth = remember { Animatable(grow ?: 0f) }
     val appear = remember { Animatable(if (grow != null) 1f else 0f) }
@@ -960,7 +991,28 @@ fun LevelUpSheet(
             Spacer(Modifier.height(4.dp))
             PrimaryButton(stringResource(R.string.progress_keep_going), onKeepGoing)
             if (onShare != null) ShareTextButton(onShare)
+            if (offerOpen && onSimpleOffer != null) SimpleModeOffer { hide ->
+                offerOpen = false
+                onSimpleOffer(hide)
+            }
             Spacer(Modifier.height(bottomSpace))
+        }
+    }
+}
+
+/** SB-10: the one-time Simple mode offer, under "Keep going". */
+@Composable
+private fun SimpleModeOffer(onAnswer: (Boolean) -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            stringResource(R.string.levelup_simple_offer_nurse),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            color = Burnout.colors.secondaryText,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LinkButton(stringResource(R.string.levelup_keep_nurse), { onAnswer(false) })
+            LinkButton(stringResource(R.string.levelup_hide_nurse), { onAnswer(true) })
         }
     }
 }
@@ -1199,7 +1251,17 @@ private fun WeekColumns(week: List<Int>, goal: Int, today: DayKey) {
 /** "Daily care goal": 10, 20, 30 or 50, the help line, then the "Streak reminder" switch. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CareGoalSettings(goal: Int, onGoal: (Int) -> Unit, reminder: Boolean, onReminder: (Boolean) -> Unit) {
+fun CareGoalSettings(
+    goal: Int,
+    onGoal: (Int) -> Unit,
+    reminder: Boolean,
+    onReminder: (Boolean) -> Unit,
+    /** SB-10: the Simple mode switch; null hides it. */
+    simpleMode: Boolean? = null,
+    onSimpleMode: (Boolean) -> Unit = {},
+    /** SB-10: the Time off row; null hides it. */
+    onOpenTimeOff: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     val ink = Burnout.section(NurseSection.TODAY).ink
     BgCard(spacing = 8) {
@@ -1234,6 +1296,16 @@ fun CareGoalSettings(goal: Int, onGoal: (Int) -> Unit, reminder: Boolean, onRemi
             stringResource(R.string.progress_streak_reminder_footer, formatTime(context, NurseProgress.REMINDER_HOUR, NurseProgress.REMINDER_MINUTE)),
             small = true,
         )
+        if (simpleMode != null) {
+            CardDivider()
+            SwitchRow(stringResource(R.string.settings_simple_mode_nurse), simpleMode, onCheckedChange = onSimpleMode)
+            SecondaryText(stringResource(R.string.settings_simple_mode_footer_nurse), small = true)
+        }
+        if (onOpenTimeOff != null) {
+            CardDivider()
+            NavRow(stringResource(R.string.settings_time_off_nurse), onOpenTimeOff)
+            SecondaryText(stringResource(R.string.settings_time_off_footer_nurse), small = true)
+        }
     }
 }
 

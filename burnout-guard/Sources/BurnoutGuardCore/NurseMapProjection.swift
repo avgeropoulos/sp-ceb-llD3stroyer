@@ -35,7 +35,9 @@ public struct NurseMapPlanChoice: Codable, Equatable, Sendable {
         self.changes = NurseWorkChange.allCases.filter { changes.contains($0) }
     }
 
-    public static let standard = NurseMapPlanChoice()
+    /// The one plan every screen projects with when none is saved: 3 days a week, no work changes
+    /// (docs/SHIFTBLOOM-TRUST.md SB-02, the engine's STANDARD_PLAN_DAYS and golden `standardPlan`).
+    public static let standard = NurseMapPlanChoice(daysPerWeek: 3, changes: [])
 
     private enum CodingKeys: String, CodingKey { case daysPerWeek, changes }
 
@@ -120,7 +122,7 @@ public struct NurseMapProjection: Equatable, Sendable {
 
     public static let title = "Where you could be"
 
-    public static let disclaimer = "Estimates from studies of nurses, not a prediction for you. The program line is the average change in trials of burnout programs. Your plan uses the same trials, scaled by how often you plan to practice, plus the work changes you picked, using the survey links on this map. Burnout Guard itself has not been tested in a trial."
+    public static let disclaimer = "Estimates from studies of nurses, not a prediction for you. The program line is the average change in trials of burnout programs. Your plan uses the same trials, scaled by how often you plan to practice, plus the work changes you picked, using the survey links on this map. Shiftbloom itself has not been tested in a trial."
 
     /// "If nothing changes, about 50. With a typical program, about 34 by week 12. With your plan, about 40 by week 12."
     public var accessibilitySummary: String {
@@ -233,5 +235,140 @@ public extension NurseMap {
     static func project(profile: NurseProfile, score: Double, plan: NurseMapPlanChoice,
                         model: NurseMapModel = .bundled) -> NurseMapProjection {
         project(profile: profile, score: score, daysPerWeek: plan.daysPerWeek, changes: plan.changes, model: model)
+    }
+}
+
+// MARK: - One score story (docs/SHIFTBLOOM-TRUST.md SB-02)
+// tools/nurse_map_engine.py `trial_range`, `projection_summary` and `level_note` are the reference; these
+// must match `trialRange`, `projectionSummaryCases` and `levelNoteCases` exactly (whole numbers).
+
+/// X and Y of the projection headline: the pooled trial effect's interval in score points, smaller first.
+public struct NurseMapTrialRange: Equatable, Sendable {
+    public let low: Int
+    public let high: Int
+}
+
+/// One line's week-12 numbers, rounded once here so no screen rounds on its own.
+public struct NurseMapLineSummary: Equatable, Sendable {
+    public let kind: NurseMapScenario.Kind
+    public let endScore: Int
+    public let endLow: Int
+    public let endHigh: Int
+    public let endLevel: NurseMapLevel
+}
+
+public struct NurseMapProjectionSummary: Equatable, Sendable {
+    public let startScore: Int
+    public let trialRange: NurseMapTrialRange
+    /// none, program, plan.
+    public let lines: [NurseMapLineSummary]
+
+    public func line(_ kind: NurseMapScenario.Kind) -> NurseMapLineSummary? {
+        lines.first { $0.kind == kind }
+    }
+}
+
+/// Why the level is what it is: `bumped` when the work-pattern rule raised it above the score's own level.
+public struct NurseMapLevelNote: Equatable, Sendable {
+    public let level: NurseMapLevel
+    public let scoreLevel: NurseMapLevel
+    public let bumped: Bool
+    public let percentWhole: Int
+}
+
+public extension NurseMap {
+    /// The plan every projection uses: the saved one, else the standard plan.
+    static func activePlan(saved: NurseMapPlanChoice?) -> NurseMapPlanChoice {
+        saved ?? .standard
+    }
+
+    /// The trial range from the model (3 to 28 with the bundled model).
+    static func trialRange(model: NurseMapModel = .bundled) -> NurseMapTrialRange {
+        let pr: NurseMapModel.Projection = model.projection
+        return NurseMapTrialRange(low: whole(-pr.programGHi * pr.scoreSD), high: whole(-pr.programGLo * pr.scoreSD))
+    }
+
+    static var trialRange: NurseMapTrialRange { trialRange() }
+
+    /// Today's score, the trial range and each line's week-12 value and band, as whole numbers.
+    static func projectionSummary(_ p: NurseMapProjection, model: NurseMapModel = .bundled) -> NurseMapProjectionSummary {
+        let lines: [NurseMapLineSummary] = p.scenarios.map { sc in
+            let end: NurseMapProjectionPoint? = sc.points.last
+            return NurseMapLineSummary(kind: sc.kind, endScore: whole(end?.score ?? p.startScore),
+                                       endLow: whole(end?.low ?? p.startScore), endHigh: whole(end?.high ?? p.startScore),
+                                       endLevel: sc.endLevel)
+        }
+        return NurseMapProjectionSummary(startScore: whole(p.startScore), trialRange: trialRange(model: model), lines: lines)
+    }
+
+    /// The level, the level from the score alone, and whether the work pattern raised it.
+    static func levelNote(score: Double, percentile: Double) -> NurseMapLevelNote {
+        let lvl: NurseMapLevel = level(score: score, percentile: percentile)
+        let alone: NurseMapLevel = level(score: score, percentile: 0)
+        return NurseMapLevelNote(level: lvl, scoreLevel: alone, bumped: lvl != alone, percentWhole: whole(percentile))
+    }
+
+    // MARK: Copy builders (nurse)
+
+    /// The projection headline on the snapshot, the paywall's first screen and Where you could be.
+    static func headline(_ range: NurseMapTrialRange = trialRange) -> String {
+        "In trials of similar programs, scores went down by about \(range.low) to \(range.high) points on average. Your plan line is an estimate, not a prediction for you."
+    }
+
+    static var headline: String { headline() }
+
+    /// "Your plan line by week 12: between 36 and 48."
+    static func planRangeCaption(_ summary: NurseMapProjectionSummary) -> String {
+        let plan: NurseMapLineSummary? = summary.line(.plan)
+        let low: Int = plan?.endLow ?? summary.startScore
+        let high: Int = plan?.endHigh ?? summary.startScore
+        return "Your plan line by week 12: between \(low) and \(high)."
+    }
+
+    /// "Your plan: practicing 3 days a week." ("1 day a week" for one), with ", plus 2 work changes" when
+    /// the plan has changes ("1 work change" for one).
+    static func practiceLine(_ plan: NurseMapPlanChoice) -> String {
+        let days: String = plan.daysPerWeek == 1 ? "1 day" : "\(plan.daysPerWeek) days"
+        let lead = "Your plan: practicing \(days) a week"
+        let k: Int = plan.changes.count
+        guard k > 0 else { return lead + "." }
+        return lead + ", plus \(k == 1 ? "1 work change" : "\(k) work changes")."
+    }
+
+    /// "Level 3 because your work load is heavier than 75 of 100 US nurses, even though your score alone is
+    /// in Watch." Nil unless the level was bumped.
+    static func levelNoteLine(_ note: NurseMapLevelNote) -> String? {
+        guard note.bumped else { return nil }
+        return "Level \(note.level.rawValue) because your work load is heavier than \(note.percentWhole) of 100 US nurses, even though your score alone is in \(note.scoreLevel.name)."
+    }
+
+    /// "Your score: 54 (Full check, Nov 28)."
+    static func scoreLine(latest: NurseMapResult, now: Date = Date(), locale: Locale = .current,
+                          calendar: Calendar = .current) -> String {
+        "Your score: \(whole(latest.cbiScore)) (\(latest.check.title), \(resultDate(latest, now: now, locale: locale, calendar: calendar)))."
+    }
+
+    /// "It was 56 on your Quick check on Nov 20." Nil when there is no previous result or the whole scores match.
+    static func scoreHistoryLine(latest: NurseMapResult, previous: NurseMapResult?, now: Date = Date(),
+                                 locale: Locale = .current, calendar: Calendar = .current) -> String? {
+        guard let previous, whole(previous.cbiScore) != whole(latest.cbiScore) else { return nil }
+        let date: String = resultDate(previous, now: now, locale: locale, calendar: calendar)
+        return "It was \(whole(previous.cbiScore)) on your \(previous.check.title) on \(date)."
+    }
+
+    /// The score line, then the history line when there is one.
+    static func scoreLines(_ results: [NurseMapResult], now: Date = Date(), locale: Locale = .current,
+                           calendar: Calendar = .current) -> [String] {
+        guard let latest = results.last else { return [] }
+        let previous: NurseMapResult? = results.count >= 2 ? results[results.count - 2] : nil
+        return [scoreLine(latest: latest, now: now, locale: locale, calendar: calendar),
+                scoreHistoryLine(latest: latest, previous: previous, now: now, locale: locale, calendar: calendar)]
+            .compactMap { $0 }
+    }
+
+    /// "Nov 28", with the year when it is not this year.
+    private static func resultDate(_ r: NurseMapResult, now: Date, locale: Locale, calendar: Calendar) -> String {
+        ShiftbloomTrust.paywallDate(DayKey(r.date, calendar: calendar), today: DayKey(now, calendar: calendar),
+                                    locale: locale, calendar: calendar)
     }
 }

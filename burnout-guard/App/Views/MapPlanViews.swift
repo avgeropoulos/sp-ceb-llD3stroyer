@@ -108,6 +108,7 @@ struct PlanStepLabel: View {
 /// Uses the existing break reminder (ReminderScheduler.scheduleBreakReminder).
 private struct ProtectBreakRow: View {
     @Binding var status: String?
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -126,7 +127,7 @@ private struct ProtectBreakRow: View {
     }
 
     private func schedule() async {
-        if let when = await ReminderScheduler.scheduleBreakReminder() {
+        if let when = await model.scheduleBreakReminder() {
             status = "Reminder set for \(when.formatted(date: .omitted, time: .shortened))."
         } else {
             status = "Couldn't set a reminder. Notifications may be turned off."
@@ -137,6 +138,7 @@ private struct ProtectBreakRow: View {
 /// "Start" on Today's "Your next step": opens a plan step exactly as its row in the plan does.
 struct PlanStepStartButton: View {
     let step: NurseMapPlanStep
+    @Environment(AppModel.self) private var model
 
     @State private var session: GuidedSessionChoice?
     @State private var showingUnwind = false
@@ -193,7 +195,7 @@ struct PlanStepStartButton: View {
     }
 
     private func scheduleBreak() async {
-        if let when = await ReminderScheduler.scheduleBreakReminder() {
+        if let when = await model.scheduleBreakReminder() {
             breakStatus = "Reminder set for \(when.formatted(date: .omitted, time: .shortened))."
         } else {
             breakStatus = "Couldn't set a reminder. Notifications may be turned off."

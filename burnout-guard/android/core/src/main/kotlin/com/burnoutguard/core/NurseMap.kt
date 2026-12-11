@@ -541,6 +541,13 @@ object NurseMap {
         return MapLevel.of(level)
     }
 
+    /** `level_note` in tools/nurse_map_engine.py (SB-02): the level, the level from the score alone, and the rounded percentile. */
+    fun levelNote(score: Double, percentile: Double): LevelNote {
+        val level = level(score, percentile)
+        val alone = level(score, 0.0)
+        return LevelNote(level, alone, level != alone, rounded(percentile))
+    }
+
     fun plan(level: MapLevel): List<PlanStep> = (level.number downTo 1).flatMap { PLAN_BY_LEVEL.getValue(it) }
 
     fun evaluate(profile: NurseProfile, answers: List<Int?>, model: NurseMapModel = NurseMapModel.bundled): NurseMapEvaluation {
@@ -650,8 +657,8 @@ data class NurseMapRecord(
      */
     val onlyQuickAnswered: Boolean get() = profile != null && results.isNotEmpty() && results.none { it.check == MapCheck.FULL }
 
-    /** The plan's choices as saved, or the defaults (3 days a week, no work changes). */
-    val planOrDefault: NurseMapPlan get() = plan ?: NurseMapPlan()
+    /** The plan's choices as saved, or the standard plan (3 days a week, no work changes; SB-02). */
+    val planOrDefault: NurseMapPlan get() = NurseMapProjections.activePlan(plan)
 
     /** True when the last result is [NurseMap.RETAKE_AFTER_DAYS] days old or more. */
     fun retakeDue(today: DayKey): Boolean = latest?.let { today.daysSince(it.date) >= NurseMap.RETAKE_AFTER_DAYS } ?: false

@@ -134,7 +134,7 @@ struct WeekReviewView: View {
     }
 }
 
-/// The week's average check-in score. Shiftbloom calls it "day score" (docs/SHIFTBLOOM-FIRST-WEEK.md C.8).
+/// The week's average check-in score. Shiftbloom calls it "day strain" (docs/SHIFTBLOOM-TRUST.md SB-02b).
 enum WeekReviewText {
     static func average(_ strain: Double, previous: Double?) -> String {
         if AppInfo.isNurse {

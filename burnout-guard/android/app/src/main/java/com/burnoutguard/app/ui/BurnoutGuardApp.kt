@@ -74,7 +74,17 @@ import com.burnoutguard.app.ui.screens.OnboardingScreen
 import com.burnoutguard.app.ui.screens.OutlookScreen
 import com.burnoutguard.app.ui.screens.PaywallScreen
 import com.burnoutguard.app.ui.screens.SettingsScreen
+import com.burnoutguard.app.ui.screens.TimeOffScreen
+import com.burnoutguard.app.ui.screens.GoodThingsCard
+import com.burnoutguard.app.ui.screens.MyShiftsCard
+import com.burnoutguard.app.ui.screens.CredentialsCard
+import com.burnoutguard.app.ui.screens.MapResultsReadOnlyScreen
+import com.burnoutguard.app.ui.screens.previousResult
+import com.burnoutguard.app.ui.screens.YourShiftbloomScreen
+import com.burnoutguard.app.ui.components.AppScreen
+import com.burnoutguard.core.AccessState
 import com.burnoutguard.app.ui.screens.SourcesScreen
+import com.burnoutguard.app.ui.screens.AlertSourcesScreen
 import com.burnoutguard.app.ui.screens.TodayScreen
 import com.burnoutguard.app.ui.screens.TrendsScreen
 import com.burnoutguard.app.ui.screens.UnwindGame
@@ -124,7 +134,6 @@ import com.burnoutguard.core.NurseMapResult
 import com.burnoutguard.app.ui.screens.ShiftSleepScreen
 import com.burnoutguard.app.ui.screens.SnapshotIntroScreen
 import com.burnoutguard.app.ui.screens.SnapshotScreen
-import com.burnoutguard.app.ui.screens.SNAPSHOT_PLAN
 import com.burnoutguard.core.GuidedSessions
 import com.burnoutguard.core.PlanStep
 import com.burnoutguard.core.WhatIfKind
@@ -199,6 +208,13 @@ object Routes {
 
     fun article(id: String) = "article/$id"
     fun sources(entry: String? = null) = if (entry == null) "sources" else "sources?entry=$entry"
+
+    /** SB-01: the sources of one My shifts alert (evidence ids, comma-separated). */
+    const val ALERT_SOURCES = "alert-sources/{ids}"
+
+    /** SB-10: Time off, from Settings. */
+    const val TIME_OFF = "time-off"
+    fun alertSources(ids: List<String>) = "alert-sources/${ids.joinToString(",")}"
     fun whatIf(kind: WhatIfKind) = "whatif/${kind.name}"
 }
 
@@ -323,7 +339,12 @@ private fun AppRoot(
     saved: AppSettings?,
     loaded: List<CheckIn>?,
 ) {
-    val hasAccess by subscriptions.hasAccess.collectAsStateWithLifecycle()
+    val subscribed by subscriptions.hasAccess.collectAsStateWithLifecycle()
+    // Shiftbloom (docs/SHIFTBLOOM-TRUST.md 0.2): one access state, shared with the Next shift
+    // widget. A nurse on a ward with no signal keeps her app for 72 hours after Google Play last
+    // said yes, and it ends on time. Burnout Guard reads Google Play as before.
+    val accessState by subscriptions.accessState.collectAsStateWithLifecycle()
+    val access = if (AppEdition.isNurse) accessState else null
     val isLoading by subscriptions.isLoading.collectAsStateWithLifecycle()
     val grace by viewModel.firstCheckInGrace.collectAsStateWithLifecycle()
     val nurseMap by viewModel.loadedNurseMap.collectAsStateWithLifecycle()
@@ -334,37 +355,227 @@ private fun AppRoot(
     var freeHardShift by rememberSaveable { mutableStateOf(false) }
     val openHardShift = if (AppEdition.isNurse) ({ freeHardShift = true }) else null
     val map = nurseMap
+    val facts = RootFacts(
+        nurse = AppEdition.isNurse,
+        settingsLoaded = saved != null,
+        checkInsLoaded = loaded != null,
+        hasOnboarded = saved?.hasOnboarded == true,
+        billingLoading = isLoading,
+        subscribed = subscribed,
+        firstCheckInGrace = grace,
+        hasCheckIns = !loaded.isNullOrEmpty(),
+        access = access,
+        freeHardShift = freeHardShift,
+        mapLoaded = map != null,
+        mapHasResult = map?.latest != null,
+        snapshotSkipped = saved?.snapshotSkipped == true,
+        snapshotStep = snapshotStep,
+    )
+    val hasAccess = facts.hasAccess
     // docs/SHIFTBLOOM-FIRST-WEEK.md D.14: the personal paywall (with a map result) was shown, so a
-    // subscription bought there keeps its plan (5 days a week) when no plan is saved yet.
+    // subscription bought there keeps its plan (the standard plan, 3 days a week; SB-02) when no plan is saved yet.
     var personalPaywallShown by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(hasAccess, personalPaywallShown) {
         if (AppEdition.isNurse && hasAccess && personalPaywallShown) {
-            viewModel.saveSnapshotPlanIfNone(SNAPSHOT_PLAN)
+            viewModel.saveSnapshotPlanIfNone(com.burnoutguard.core.NurseMapPlan.STANDARD)
             personalPaywallShown = false
         }
     }
     val onPersonalPaywall = { personalPaywallShown = true }
-    when {
-        saved == null || loaded == null -> Loading()
-        !saved.hasOnboarded -> OnboardingScreen { wants, allowed, hour, minute ->
+    when (rootRoute(facts)) {
+        RootRoute.LOADING -> Loading()
+        RootRoute.ONBOARDING -> OnboardingScreen { wants, allowed, hour, minute ->
             viewModel.completeOnboarding(wants && allowed, hour, minute)
         }
-        isLoading -> Loading()
-        hasAccess || grace -> MainTabs(viewModel, subscriptions, contentUpdater, appUpdates, openRequests, onOpenHandled, firstSession = !hasAccess)
-        AppEdition.isNurse && freeHardShift -> FreeHardShift(viewModel, onClose = { freeHardShift = false })
-        AppEdition.isNurse && map == null -> Loading()
-        // No access and no map result yet: the snapshot intro, once.
-        AppEdition.isNurse && map != null && snapshotStep != SnapshotStep.DONE &&
-            (snapshotStep != null || (map.latest == null && !saved.snapshotSkipped)) ->
-            NurseSnapshot(viewModel, subscriptions, map, today, snapshotStep, openHardShift, onPersonalPaywall) { snapshotStep = it }
-        loaded.isEmpty() -> CheckInFlowScreen(existing = null, canCancel = false, onCancel = {}) { answers ->
+        RootRoute.MAIN_TABS -> MainTabs(viewModel, subscriptions, contentUpdater, appUpdates, openRequests, onOpenHandled, firstSession = !hasAccess)
+        RootRoute.FREE_HARD_SHIFT -> FreeHardShift(viewModel, onClose = { freeHardShift = false })
+        RootRoute.SNAPSHOT -> NurseSnapshot(viewModel, subscriptions, map ?: NurseMapRecord(), today, snapshotStep, openHardShift, onPersonalPaywall) { snapshotStep = it }
+        RootRoute.FIRST_CHECK_IN -> CheckInFlowScreen(existing = null, canCancel = false, onCancel = {}) { answers ->
             viewModel.save(answers, firstCheckIn = true)
         }
-        else -> {
-            val record = map ?: NurseMapRecord()
-            if (AppEdition.isNurse && record.latest != null) LaunchedEffect(Unit) { onPersonalPaywall() }
-            Paywall(subscriptions, onBack = null, nurseMap = record, today = today, onAfterHardShift = openHardShift)
+        // Shiftbloom (SB-04): never a bare paywall; the free home, with "See plans".
+        RootRoute.YOUR_SHIFTBLOOM -> YourShiftbloom(
+            viewModel, subscriptions, contentUpdater, appUpdates, access ?: AccessState.NEVER_SUBSCRIBED, map ?: NurseMapRecord(), today, onPersonalPaywall,
+        )
+        RootRoute.PAYWALL -> Paywall(subscriptions, onBack = null, nurseMap = map ?: NurseMapRecord(), today = today, onAfterHardShift = openHardShift)
+    }
+}
+
+/**
+ * Shiftbloom's "Your Shiftbloom" (docs/SHIFTBLOOM-TRUST.md SB-04) with the free screens it opens:
+ * today's check-in, After a hard shift, Three good things, My shifts and the license list and
+ * detail (read-only), Trends with the map results (read-only), Settings with Time off, the story
+ * and the sources, Export and Delete. Every source link opens its source. "See plans" opens the
+ * paywall, which closes back here.
+ */
+@Composable
+internal fun YourShiftbloom(
+    viewModel: AppViewModel,
+    subscriptions: SubscriptionManager,
+    contentUpdater: ContentUpdater,
+    appUpdates: AppUpdateController,
+    access: AccessState,
+    map: NurseMapRecord,
+    today: DayKey,
+    onPersonalPaywall: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var stack by rememberSaveable { mutableStateOf("") }
+    val page = FreePages.top(stack)
+    val open: (String) -> Unit = { stack = FreePages.open(stack, it) }
+    val back = { stack = FreePages.back(stack) }
+    val seePlans = { open(FreePages.PLANS) }
+    val openSource: (String) -> Unit = { open(FreePages.sources(it)) }
+    val openAlertSources: (List<String>) -> Unit = { open(FreePages.alertSources(it)) }
+    if (page != null) BackHandler { back() }
+    when {
+        page == null -> YourShiftbloomScreen(
+            state = access,
+            onCheckIn = { open(FreePages.CHECK_IN) },
+            onHardShift = { open(FreePages.HARD_SHIFT) },
+            onGoodThings = { open(FreePages.GOOD_THINGS) },
+            onShifts = { open(FreePages.SHIFTS) },
+            onLicenses = { open(FreePages.LICENSES) },
+            onHistory = { open(FreePages.HISTORY) },
+            onSettings = { open(FreePages.SETTINGS) },
+            onExport = { uri -> viewModel.exportData(context.contentResolver, uri) },
+            onDelete = { deleteAndRecheck(viewModel, subscriptions, scope) },
+            onSeePlans = seePlans,
+            onRetry = {
+                scope.launch {
+                    subscriptions.refreshEntitlement()
+                    subscriptions.loadProducts()
+                }
+            },
+        )
+        page == FreePages.CHECK_IN -> {
+            val existing by viewModel.todaysCheckIn.collectAsStateWithLifecycle()
+            val scheduled by viewModel.yesterdaysScheduledShift.collectAsStateWithLifecycle()
+            val scheduledLength by viewModel.yesterdaysScheduledLength.collectAsStateWithLifecycle()
+            CheckInFlowScreen(
+                existing = existing, canCancel = true, onCancel = back, scheduledShift = scheduled, scheduledLength = scheduledLength,
+                onHardShift = { answers ->
+                    if (answers != null) viewModel.save(answers)
+                    stack = FreePages.replace(stack, FreePages.HARD_SHIFT)
+                },
+            ) { answers ->
+                viewModel.save(answers)
+                back()
+            }
         }
+        page == FreePages.HARD_SHIFT -> FreeHardShift(viewModel, onClose = back)
+        page == FreePages.GOOD_THINGS -> {
+            val goodThings by viewModel.goodThings.collectAsStateWithLifecycle()
+            var writing by rememberSaveable { mutableStateOf(false) }
+            goodThings?.let { record ->
+                AppScreen(title = stringResource(R.string.your_row_good_things_nurse), onBack = back) {
+                    GoodThingsCard(
+                        record, today, onWrite = { writing = true }, onOpenSource = openSource,
+                        onSetReminder = viewModel::setGoodThingsReminder, onSetReminderTime = viewModel::setGoodThingsReminderTime,
+                    )
+                }
+                if (writing) {
+                    GoodThingsSheet(record.entry(today), onDismiss = { writing = false }) { items ->
+                        viewModel.saveGoodThings(today, items)
+                        writing = false
+                    }
+                }
+            }
+        }
+        page == FreePages.SHIFTS -> {
+            val roster by viewModel.shiftRoster.collectAsStateWithLifecycle()
+            val planner by viewModel.shiftSleep.collectAsStateWithLifecycle()
+            AppScreen(title = stringResource(R.string.your_row_shifts_nurse), onBack = back) {
+                roster?.let {
+                    MyShiftsCard(
+                        it, planner?.settings?.commute ?: com.burnoutguard.core.ShiftSleepSettings.DEFAULT_COMMUTE, java.time.ZonedDateTime.now(),
+                        onSaveShift = { _, _ -> }, onSetReminders = { false }, onLoadShift = {}, onOpenSource = openSource,
+                        onOpenSources = openAlertSources, readOnly = true, onSeePlans = seePlans,
+                    )
+                }
+            }
+        }
+        page == FreePages.LICENSES -> {
+            val tools by viewModel.nurseTools.collectAsStateWithLifecycle()
+            AppScreen(title = stringResource(R.string.your_row_licenses_nurse), onBack = back) {
+                tools?.let { CredentialsCard(it, today, onAdd = seePlans, onOpen = { id -> open(FreePages.license(id)) }, readOnly = true, onSeePlans = seePlans) }
+            }
+        }
+        FreePages.licenseId(page) != null -> {
+            val tools by viewModel.nurseTools.collectAsStateWithLifecycle()
+            val record = tools
+            val credential = record?.credential(FreePages.licenseId(page).orEmpty())
+            if (record != null && credential != null) {
+                CredentialDetailScreen(
+                    credential = credential, record = record, today = today,
+                    onAddCe = {}, onRenew = {}, onDelete = {}, onSetReminders = { false }, onBack = back,
+                    readOnly = true, onSeePlans = seePlans,
+                )
+            } else if (record != null) {
+                // Deleted meanwhile (Delete all my data): back to the list.
+                LaunchedEffect(Unit) { back() }
+            }
+        }
+        page == FreePages.HISTORY -> {
+            val checkIns by viewModel.checkIns.collectAsStateWithLifecycle()
+            val report by viewModel.report.collectAsStateWithLifecycle()
+            Column(Modifier.fillMaxSize().background(Burnout.colors.background)) {
+                BackRowFree(back)
+                TrendsScreen(
+                    checkIns, today, report,
+                    burnoutMapLatest = map.latest,
+                    burnoutMapPrevious = map.previousResult,
+                    // The map results stay readable (SB-04); the map's tools are part of a plan.
+                    onOpenBurnoutMap = { open(FreePages.MAP_RESULTS) },
+                )
+            }
+        }
+        page == FreePages.MAP_RESULTS -> MapResultsReadOnlyScreen(map, onSeePlans = seePlans, onBack = back)
+        page == FreePages.SETTINGS -> SettingsHost(
+            viewModel, subscriptions, contentUpdater, appUpdates,
+            onOpenInsights = {},
+            onOpenStory = { open(FreePages.STORY) },
+            onOpenSources = { open(FreePages.sources()) },
+            onOpenTimeOff = { open(FreePages.TIME_OFF) },
+            onBack = back,
+        )
+        page == FreePages.TIME_OFF -> TimeOffHost(viewModel, onBack = back)
+        page == FreePages.STORY -> FounderStoryScreen(onBack = back)
+        FreePages.alertSourceIds(page) != null ->
+            AlertSourcesScreen(FreePages.alertSourceIds(page).orEmpty(), onOpenSource = openSource, onBack = back)
+        FreePages.sourcesFocus(page) != null -> Box(Modifier.fillMaxSize().background(Burnout.colors.background)) {
+            SourcesScreen(FreePages.sourcesFocus(page)?.ifEmpty { null }, onBack = back)
+        }
+        page == FreePages.PLANS -> {
+            if (map.latest != null) LaunchedEffect(Unit) { onPersonalPaywall() }
+            Paywall(
+                subscriptions, onBack = back, nurseMap = map, today = today,
+                onAfterHardShift = { stack = FreePages.replace(stack, FreePages.HARD_SHIFT) }, viewModel = viewModel,
+            )
+        }
+        else -> LaunchedEffect(page) { back() }
+    }
+}
+
+/**
+ * Delete all my data. Shiftbloom's Delete also clears the stored access facts (0.2), so it asks
+ * Google Play again straight away: a subscriber keeps her plan when Play answers. With no signal
+ * nothing can confirm it, so she has the free home until it does (her paid data is gone anyway).
+ */
+private fun deleteAndRecheck(viewModel: AppViewModel, subscriptions: SubscriptionManager, scope: kotlinx.coroutines.CoroutineScope) {
+    val delete = viewModel.deleteAllData()
+    if (!AppEdition.isNurse) return
+    scope.launch {
+        delete.join()
+        subscriptions.refreshEntitlement()
+    }
+}
+
+@Composable
+private fun BackRowFree(onBack: () -> Unit) {
+    Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
+        com.burnoutguard.app.ui.components.LinkButton(stringResource(R.string.back), onBack, Modifier.padding(horizontal = 8.dp))
     }
 }
 
@@ -413,7 +624,7 @@ private object SnapshotStep {
     const val RESULT = "result"
     const val PAYWALL = "paywall"
     /** Skipped, or "Not now": on to the first check-in. */
-    const val DONE = "done"
+    const val DONE = SNAPSHOT_DONE
 }
 
 /**
@@ -467,7 +678,11 @@ private fun NurseSnapshot(
         )
         else -> {
             if (record.latest != null) LaunchedEffect(Unit) { onPersonalPaywall() }
-            Paywall(subscriptions, onBack = null, nurseMap = record, today = today, onAfterHardShift = onAfterHardShift)
+            // SB-04: the plan's paywall can be closed; closing it is "Not now" (on to the first check-in).
+            Paywall(
+                subscriptions, onBack = { onStep(SnapshotStep.DONE) }, nurseMap = record, today = today,
+                onAfterHardShift = onAfterHardShift, viewModel = viewModel,
+            )
         }
     }
 }
@@ -500,9 +715,12 @@ private fun Paywall(
     nurseMap: NurseMapRecord = NurseMapRecord(),
     today: DayKey = DayKey.today(),
     onAfterHardShift: (() -> Unit)? = null,
+    /** Shiftbloom: Export and Delete under Restore, with no plan needed (SB-04). */
+    viewModel: AppViewModel? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val productsState by subscriptions.productsState.collectAsStateWithLifecycle()
     val plans by subscriptions.plans.collectAsStateWithLifecycle()
     val purchasing by subscriptions.isPurchasing.collectAsStateWithLifecycle()
     val error by subscriptions.errorMessage.collectAsStateWithLifecycle()
@@ -522,6 +740,9 @@ private fun Paywall(
         nurseMap = nurseMap,
         today = today,
         onAfterHardShift = onAfterHardShift,
+        productsState = productsState,
+        onExport = viewModel?.let { vm -> { uri: android.net.Uri -> vm.exportData(context.contentResolver, uri) } },
+        onDelete = viewModel?.let { vm -> { vm.deleteAllData(); Unit } },
     )
 }
 
@@ -647,6 +868,7 @@ private fun MainTabs(
                 val tools by viewModel.nurseTools.collectAsStateWithLifecycle()
                 val newMilestone by viewModel.newMilestone.collectAsStateWithLifecycle()
                 val progress by viewModel.careProgress.collectAsStateWithLifecycle()
+                val progressRecord by viewModel.progressRecord.collectAsStateWithLifecycle()
                 val shieldUsed by viewModel.shieldUsed.collectAsStateWithLifecycle()
                 val savedSettings by viewModel.settings.collectAsStateWithLifecycle()
                 val roster by viewModel.shiftRoster.collectAsStateWithLifecycle()
@@ -708,6 +930,9 @@ private fun MainTabs(
                     breakIntoShift = nurse && roster?.let { com.burnoutguard.app.rosterBreakReminder(it, commute, now) } != null,
                     shiftInProgress = nurse && roster?.let { com.burnoutguard.app.rosterShiftInProgress(it, commute, now) } == true,
                     onOpenOneMinuteBreathing = { nav.navigate(Routes.BREATHING) },
+                    // SB-10: Simple mode and the Time off line.
+                    simpleMode = nurse && progressRecord?.simpleMode == true,
+                    timeOff = if (nurse) progressRecord?.timeOff?.let { com.burnoutguard.core.TimeOffRange.current(it, today) } else null,
                 )
             }
             // Shiftbloom's Unwind games (docs/PRODUCT-nurse.md). Burnout Guard has no such screens.
@@ -758,6 +983,7 @@ private fun MainTabs(
                     val milestones by viewModel.milestones.collectAsStateWithLifecycle()
                     val seenMilestones by viewModel.seenMilestones.collectAsStateWithLifecycle()
                     val progress by viewModel.careProgress.collectAsStateWithLifecycle()
+                    val insightsProgressRecord by viewModel.progressRecord.collectAsStateWithLifecycle()
                     InsightsTabScreen(
                         page = insightsPage,
                         onPage = { insightsPage = it },
@@ -784,8 +1010,8 @@ private fun MainTabs(
                         // Milestones are for subscribers.
                         milestones = if (firstSession) null else milestones,
                         seenMilestones = seenMilestones,
-                        // Care points are for subscribers.
-                        progress = if (firstSession) null else progress,
+                        // Care points are for subscribers; Simple mode (SB-10) hides the Your progress tile.
+                        progress = if (firstSession || insightsProgressRecord?.simpleMode == true) null else progress,
                         onOpenProgress = { nav.navigate(Routes.PROGRESS) },
                     )
                 }
@@ -845,6 +1071,7 @@ private fun MainTabs(
                     checkIns, today, report, weekReview,
                     onOpenWeekReview = { nav.navigate(Routes.WEEK_REVIEW) },
                     burnoutMapLatest = burnoutMap.latest,
+                    burnoutMapPrevious = burnoutMap.previousResult,
                     onOpenBurnoutMap = { nav.navigate(if (burnoutMap.latest == null) Routes.MAP_QUESTIONS else Routes.MAP) },
                 )
             }
@@ -897,79 +1124,32 @@ private fun MainTabs(
                 SourcesScreen(entry.arguments?.getString("entry"), onBack = { nav.popBackStack() })
             }
             composable(Routes.SETTINGS) {
-                val settings by viewModel.settings.collectAsStateWithLifecycle()
-                val progressRecord by viewModel.progressRecord.collectAsStateWithLifecycle()
-                val subscriptionError by subscriptions.errorMessage.collectAsStateWithLifecycle()
-                val scope = rememberCoroutineScope()
-                val contentVersion by contentUpdater.contentVersion.collectAsStateWithLifecycle()
-                val contentChecked by contentUpdater.lastChecked.collectAsStateWithLifecycle()
-                var checkingContent by remember { mutableStateOf(false) }
-                var contentResult by rememberSaveable { mutableStateOf<ContentUpdater.Result?>(null) }
-                var checkingApp by remember { mutableStateOf(false) }
-                var appChecked by rememberSaveable { mutableStateOf(false) }
-                settings?.let { saved ->
-                    SettingsScreen(
-                        settings = saved,
-                        onSetReminderEnabled = viewModel::setReminderEnabled,
-                        onSetReminderTime = viewModel::setReminderTime,
-                        onSetWeeklyRecap = viewModel::setWeeklyRecapEnabled,
-                        onSetShareInsights = { viewModel.setShareAnonymousInsights(it) },
-                        onOpenInsights = { nav.navigate(Routes.INSIGHTS) },
-                        onExport = { uri -> viewModel.exportData(context.contentResolver, uri) },
-                        onDeleteAll = viewModel::deleteAllData,
-                        onRestore = { scope.launch { subscriptions.restore() } },
-                        subscriptionError = subscriptionError,
-                        onDismissSubscriptionError = subscriptions::clearError,
-                        onOpenStory = { nav.navigate(Routes.STORY) },
-                        onOpenSources = { nav.navigate(Routes.sources()) },
-                        updates = UpdatesUiState(
-                            contentVersion = contentVersion,
-                            contentChecked = contentChecked,
-                            checkingContent = checkingContent,
-                            contentResult = contentResult,
-                            appBanner = updateBanner,
-                            checkingApp = checkingApp,
-                            appChecked = appChecked,
-                        ),
-                        onCheckContent = {
-                            scope.launch {
-                                checkingContent = true
-                                contentResult = contentUpdater.checkNow()
-                                checkingContent = false
-                            }
-                        },
-                        onCheckApp = {
-                            scope.launch {
-                                checkingApp = true
-                                appUpdates.check()
-                                checkingApp = false
-                                appChecked = true
-                            }
-                        },
-                        onUpdate = onUpdate,
-                        onRestartForUpdate = appUpdates::completeUpdate,
-                        // Shiftbloom: a pushed screen from the gear, with a back button.
-                        onBack = if (nurse) ({ nav.popBackStack() }) else null,
-                        // Shiftbloom's "Daily care goal" and "Streak reminder" (docs/NURSE-PROGRESS.md).
-                        careGoal = if (nurse) progressRecord?.goal else null,
-                        onSetCareGoal = { viewModel.setCareGoal(it) },
-                        streakReminder = progressRecord?.reminderEnabled == true,
-                        onSetStreakReminder = viewModel::setStreakReminder,
-                        // Shiftbloom's "Invite a nurse friend" (docs/SHIFTBLOOM-GROWTH.md).
-                        onInvite = if (nurse) ({ ProgressShare.invite(context) }) else null,
-                    )
-                }
+                SettingsHost(
+                    viewModel, subscriptions, contentUpdater, appUpdates,
+                    onOpenInsights = { nav.navigate(Routes.INSIGHTS) },
+                    onOpenStory = { nav.navigate(Routes.STORY) },
+                    onOpenSources = { nav.navigate(Routes.sources()) },
+                    onOpenTimeOff = { nav.navigate(Routes.TIME_OFF) },
+                    // Shiftbloom: a pushed screen from the gear, with a back button.
+                    onBack = if (nurse) ({ nav.popBackStack() }) else null,
+                )
             }
-            composable(Routes.INSIGHTS) {
-                val settings by viewModel.settings.collectAsStateWithLifecycle()
-                val insight by viewModel.insightPreview.collectAsStateWithLifecycle()
-                settings?.let { saved ->
-                    InsightsPreviewScreen(
-                        settings = saved,
-                        insight = insight,
-                        onSetField = { viewModel.setProfessionalField(it) },
-                        onBack = { nav.popBackStack() },
-                    )
+            if (nurse) {
+                composable(Routes.TIME_OFF) { TimeOffHost(viewModel, onBack = { nav.popBackStack() }) }
+            }
+            // Shiftbloom has no insights setting, so its preview is not reachable (SB-03).
+            if (!nurse) {
+                composable(Routes.INSIGHTS) {
+                    val settings by viewModel.settings.collectAsStateWithLifecycle()
+                    val insight by viewModel.insightPreview.collectAsStateWithLifecycle()
+                    settings?.let { saved ->
+                        InsightsPreviewScreen(
+                            settings = saved,
+                            insight = insight,
+                            onSetField = { viewModel.setProfessionalField(it) },
+                            onBack = { nav.popBackStack() },
+                        )
+                    }
                 }
             }
             composable(Routes.STORY) { FounderStoryScreen(onBack = { nav.popBackStack() }) }
@@ -978,11 +1158,16 @@ private fun MainTabs(
     // Shiftbloom: "+10 care points", the goal moment and the level-up sheet, over every screen.
     if (nurse) {
         val moments by viewModel.careMoments.collectAsStateWithLifecycle()
+        val careRecord by viewModel.progressRecord.collectAsStateWithLifecycle()
         CareMomentsHost(
             moments,
             onDone = viewModel::careMomentDone,
             onShare = { ProgressShare.shareProgress(context, viewModel.shareCardData()) },
             onReview = { viewModel.reviewMoment(it, context as? Activity) },
+            // SB-10: nothing celebrates in Simple mode; the first level-up sheet offers it once.
+            simpleMode = careRecord?.simpleMode == true,
+            onSimpleOffer = if (careRecord?.simpleOfferShown == false) ({ hide -> viewModel.simpleOfferAnswered(hide) }) else null,
+            onSimpleOfferShown = { viewModel.simpleOfferAnswered(hide = false) },
         )
     }
     }
@@ -1068,6 +1253,107 @@ private fun NavHostController.openPlanStep(step: PlanStep) {
     }
 }
 
+/** Settings, with what it reads and does; shared by the tabs and Your Shiftbloom (SB-04). */
+@Composable
+private fun SettingsHost(
+    viewModel: AppViewModel,
+    subscriptions: SubscriptionManager,
+    contentUpdater: ContentUpdater,
+    appUpdates: AppUpdateController,
+    onOpenInsights: () -> Unit,
+    onOpenStory: () -> Unit,
+    onOpenSources: () -> Unit,
+    onOpenTimeOff: () -> Unit,
+    onBack: (() -> Unit)?,
+) {
+    val nurse = AppEdition.isNurse
+    val context = LocalContext.current
+    val updateBanner by appUpdates.banner.collectAsStateWithLifecycle()
+    val onUpdate = rememberUpdateHandler(appUpdates)
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val progressRecord by viewModel.progressRecord.collectAsStateWithLifecycle()
+    val subscriptionError by subscriptions.errorMessage.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val contentVersion by contentUpdater.contentVersion.collectAsStateWithLifecycle()
+    val contentChecked by contentUpdater.lastChecked.collectAsStateWithLifecycle()
+    var checkingContent by remember { mutableStateOf(false) }
+    var contentResult by rememberSaveable { mutableStateOf<ContentUpdater.Result?>(null) }
+    var checkingApp by remember { mutableStateOf(false) }
+    var appChecked by rememberSaveable { mutableStateOf(false) }
+    settings?.let { saved ->
+        SettingsScreen(
+            settings = saved,
+            onSetReminderEnabled = viewModel::setReminderEnabled,
+            onSetReminderTime = viewModel::setReminderTime,
+            onSetWeeklyRecap = viewModel::setWeeklyRecapEnabled,
+            onSetShareInsights = { viewModel.setShareAnonymousInsights(it) },
+            onOpenInsights = onOpenInsights,
+            onExport = { uri -> viewModel.exportData(context.contentResolver, uri) },
+            onDeleteAll = { deleteAndRecheck(viewModel, subscriptions, scope) },
+            onRestore = { scope.launch { subscriptions.restore() } },
+            subscriptionError = subscriptionError,
+            onDismissSubscriptionError = subscriptions::clearError,
+            onOpenStory = onOpenStory,
+            onOpenSources = onOpenSources,
+            updates = UpdatesUiState(
+                contentVersion = contentVersion,
+                contentChecked = contentChecked,
+                checkingContent = checkingContent,
+                contentResult = contentResult,
+                appBanner = updateBanner,
+                checkingApp = checkingApp,
+                appChecked = appChecked,
+            ),
+            onCheckContent = {
+                scope.launch {
+                    checkingContent = true
+                    contentResult = contentUpdater.checkNow()
+                    checkingContent = false
+                }
+            },
+            onCheckApp = {
+                scope.launch {
+                    checkingApp = true
+                    appUpdates.check()
+                    checkingApp = false
+                    appChecked = true
+                }
+            },
+            onUpdate = onUpdate,
+            onRestartForUpdate = appUpdates::completeUpdate,
+            onBack = onBack,
+            // Shiftbloom's "Daily care goal" and "Streak reminder" (docs/NURSE-PROGRESS.md).
+            careGoal = if (nurse) progressRecord?.goal else null,
+            onSetCareGoal = { viewModel.setCareGoal(it) },
+            streakReminder = progressRecord?.reminderEnabled == true,
+            onSetStreakReminder = viewModel::setStreakReminder,
+            // Shiftbloom's "Invite a nurse friend" (docs/SHIFTBLOOM-GROWTH.md).
+            onInvite = if (nurse) ({ ProgressShare.invite(context) }) else null,
+            // Shiftbloom's Simple mode and Time off (docs/SHIFTBLOOM-TRUST.md SB-10).
+            simpleMode = if (nurse) progressRecord?.simpleMode == true else null,
+            onSetSimpleMode = { viewModel.setSimpleMode(it) },
+            onOpenTimeOff = if (nurse) onOpenTimeOff else null,
+        )
+    }
+}
+
+/** SB-10: Time off, from Settings. */
+@Composable
+private fun TimeOffHost(viewModel: AppViewModel, onBack: () -> Unit) {
+    val record by viewModel.progressRecord.collectAsStateWithLifecycle()
+    val today by viewModel.today.collectAsStateWithLifecycle()
+    val ranges = record?.timeOff.orEmpty()
+    // The current range, else the next one coming up.
+    val current = com.burnoutguard.core.TimeOffRange.current(ranges, today) ?: ranges.filter { it.start > today }.minByOrNull { it.start }
+    TimeOffScreen(
+        current = current,
+        today = today,
+        onSave = { a, b -> viewModel.saveTimeOff(a, b) },
+        onEndNow = { viewModel.endTimeOffNow() },
+        onBack = onBack,
+    )
+}
+
 /** Shiftbloom's My plan, Sleep and Learn tabs, and the screens only they open (docs/NURSE-NAV.md). */
 private fun androidx.navigation.NavGraphBuilder.nurseTabRoutes(
     nav: NavHostController,
@@ -1142,6 +1428,7 @@ private fun androidx.navigation.NavGraphBuilder.nurseTabRoutes(
                 onImportCalendar = { nav.navigate(Routes.CALENDAR_IMPORT) },
                 onPickUpAny = { nav.navigate(Routes.pickUp()) },
                 onDismissWidgetTip = if (widgetTip) viewModel::dismissWidgetTip else null,
+                onOpenSources = { nav.navigate(Routes.alertSources(it)) },
                 onExportCalendar = {
                     ShiftCalendarShare.share(
                         context, loadedRoster, shiftSleep.settings?.commute ?: com.burnoutguard.core.ShiftSleepSettings.DEFAULT_COMMUTE,
@@ -1150,6 +1437,10 @@ private fun androidx.navigation.NavGraphBuilder.nurseTabRoutes(
                 },
             )
         }
+    }
+    composable(Routes.ALERT_SOURCES, arguments = listOf(navArgument("ids") { type = NavType.StringType })) { entry ->
+        val ids = entry.arguments?.getString("ids").orEmpty().split(',').filter { it.isNotBlank() }
+        AlertSourcesScreen(ids, onOpenSource = { nav.navigate(Routes.sources(it)) }, onBack = { nav.popBackStack() })
     }
     composable(Routes.CALENDAR_IMPORT) {
         val roster by viewModel.shiftRoster.collectAsStateWithLifecycle()

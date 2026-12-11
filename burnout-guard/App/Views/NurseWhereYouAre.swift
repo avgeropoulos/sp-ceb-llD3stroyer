@@ -22,10 +22,30 @@ struct WhereYouAreCard: View {
             WhereYouAreSummary(evaluation: evaluation, takeaway: takeaway)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(summary)
+            WhereYouAreScore(evaluation: evaluation)
             NursesLikeYouLine()
             QuickCheckNote()
         }
         .card()
+    }
+}
+
+/// The dated score lines and, when the work pattern raised the level, why (docs/SHIFTBLOOM-TRUST.md SB-02).
+private struct WhereYouAreScore: View {
+    let evaluation: NurseMapEvaluation
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            MapScoreLines(results: model.nurseMapResults)
+            if let note = NurseMap.levelNoteLine(NurseMap.levelNote(score: evaluation.cbiScore,
+                                                                    percentile: evaluation.percentile)) {
+                Text(note)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }
 

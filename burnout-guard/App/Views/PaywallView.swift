@@ -1,10 +1,21 @@
 import StoreKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct PaywallView: View {
     @Environment(SubscriptionManager.self) private var subscriptions
     @Environment(AppModel.self) private var model
     @State private var selectedID = SubscriptionManager.yearlyID
+    /// Shiftbloom: a close button when set (docs/SHIFTBLOOM-TRUST.md SB-04). Burnout Guard never passes it.
+    var onClose: (() -> Void)?
+
+    var body: some View {
+        if AppInfo.isNurse {
+            NursePaywall(onClose: onClose)
+        } else {
+            generalBody
+        }
+    }
 
     /// Nurse app with a map result: the personal header (docs/NURSE-HOOK.md part 2).
     private var personalProjection: NurseMapProjection? {
@@ -19,7 +30,8 @@ struct PaywallView: View {
         subscriptions.products.first { $0.id == selectedID }
     }
 
-    var body: some View {
+    /// Burnout Guard's paywall, unchanged.
+    private var generalBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 if let personalProjection {
@@ -109,23 +121,17 @@ struct PaywallView: View {
         }
     }
 
-    /// Shown only until the store's prices load.
-    static var monthlyFallback: String { AppInfo.isNurse ? "$6.99" : "$9.99" }
-    static var yearlyFallback: String { AppInfo.isNurse ? "$59.99" : "$99.00" }
+    /// Burnout Guard only, until the store's prices load. Shiftbloom never shows a price that didn't come from
+    /// the store (docs/SHIFTBLOOM-TRUST.md SB-08).
+    static let monthlyFallback = "$9.99"
+    static let yearlyFallback = "$99.00"
 
-    /// The yearly saving and per-month price, from the store's own prices.
-    /// Burnout Guard: "About two months free · ..."; Shiftbloom: "Save 28% · ...".
+    /// The yearly saving and per-month price, from the store's own prices (Burnout Guard).
     private var yearlyNote: String {
         let yearly = subscriptions.products.first { $0.id == SubscriptionManager.yearlyID }
-        let monthly = subscriptions.products.first { $0.id == SubscriptionManager.monthlyID }
-        guard let yearly else {
-            return AppInfo.isNurse ? "Save 28% · $5.00 a month, billed yearly"
-                                   : "About two months free · $8.25 a month, billed yearly"
-        }
+        guard let yearly else { return "About two months free · $8.25 a month, billed yearly" }
         let perMonth = (yearly.price / 12).formatted(yearly.priceFormatStyle)
-        guard AppInfo.isNurse else { return "About two months free · \(perMonth) a month, billed yearly" }
-        let saving = monthly.map { Self.savingPercent(yearly: yearly.price, monthly: $0.price) } ?? 28
-        return "Save \(saving)% · \(perMonth) a month, billed yearly"
+        return "About two months free · \(perMonth) a month, billed yearly"
     }
 
     /// Percent saved by paying yearly instead of 12 monthly payments, rounded half away from zero.
@@ -207,38 +213,39 @@ private struct PaywallBenefits: View {
     }
 }
 
-/// "Your 12-week plan is ready": a summary card with a small two-line chart and the
-/// first three plan steps, from the latest map result.
+/// "Your 12-week plan is ready" (Shiftbloom): the privacy promise, the dated score, the trial range
+/// headline, the practice line and the chart with the plan line's band (docs/SHIFTBLOOM-TRUST.md SB-02, SB-03,
+/// SB-08). The first three plan steps come further down.
 private struct PersonalPaywallHeader: View {
     let projection: NurseMapProjection
     let plan: NurseMapPlanChoice
-
-    private var endDate: String {
-        NurseSnapshot.endDate(from: Date()).formatted(.dateTime.month(.abbreviated).day())
-    }
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(NurseSnapshot.paywallTitle)
+                Text(PaywallCopy.personalTitle)
                     .font(.largeTitle.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
-                // Shiftbloom (docs/SHIFTBLOOM-GROWTH.md part 4); no user count until there is a real one.
-                Text(ShiftbloomGrowth.paywallJoinLine)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
+                PaywallPrivacyLine()
             }
             .padding(.top, 32)
             VStack(alignment: .leading, spacing: 12) {
-                Text(NurseSnapshot.paywallSummary(projection, date: endDate, plan: plan))
-                    .font(.headline)
-                    .fixedSize(horizontal: false, vertical: true)
-                ProjectionMiniChart(projection: projection)
+                MapScoreLines(results: model.nurseMapResults)
+                ProjectionHeadlineBlock(projection: projection, plan: plan)
             }
             .card()
-            PaywallPlanSteps(steps: NurseSnapshot.firstSteps(projection.startLevel))
         }
+    }
+}
+
+/// "Your answers never leave this phone. No account. Your employer can't see them."
+private struct PaywallPrivacyLine: View {
+    var body: some View {
+        Text(ShiftbloomGrowth.privacyLine)
+            .font(.subheadline)
+            .foregroundStyle(Theme.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -376,5 +383,288 @@ private struct TrialTimeline: View {
             }
         }
         .card()
+    }
+}
+
+// MARK: - Shiftbloom's paywall (docs/SHIFTBLOOM-TRUST.md SB-04 and SB-08)
+
+/// The offer for one product, from the store only: its price, its period and its free phase.
+private struct NurseOffer {
+    let price: String?
+    let period: PaywallPeriod
+    /// Nil when the offer has no free phase, or this Apple ID can't use it: the trial wording is hidden.
+    let trialEnd: DayKey?
+    let trialReminder: DayKey?
+    let trialDays: Int?
+    let today: DayKey
+
+    @MainActor
+    init(_ subscriptions: SubscriptionManager, id: String, today: DayKey = DayKey(Date())) {
+        self.today = today
+        price = subscriptions.products.first { $0.id == id }?.displayPrice
+        period = id == SubscriptionManager.yearlyID ? .year : .month
+        let trial = subscriptions.trialEligible ? subscriptions.trialPeriod(for: id) : nil
+        let end: DayKey? = trial.flatMap { TrialOffer.endDay(start: today, unit: $0.unit, value: $0.value) }
+        trialEnd = end
+        trialReminder = end.map { TrialOffer.reminderDay(start: today, end: $0) }
+        trialDays = end.map { $0.days(since: today) }
+    }
+
+    func date(_ day: DayKey) -> String { ShiftbloomTrust.paywallDate(day, today: today) }
+
+    /// The terms under the buttons, or nil until the price has loaded.
+    var terms: String? {
+        guard let price else { return nil }
+        return PaywallCopy.terms(price: price, end: trialEnd.map(date), period: period, platform: .ios)
+    }
+}
+
+private struct NursePaywall: View {
+    let onClose: (() -> Void)?
+    @Environment(SubscriptionManager.self) private var subscriptions
+    @Environment(AppModel.self) private var model
+    @State private var selectedID = SubscriptionManager.yearlyID
+
+    /// The title's free days come from the yearly offer (else the monthly one), never from the selected plan,
+    /// so choosing Monthly doesn't change the title.
+    private var titleTrialDays: Int? {
+        NurseOffer(subscriptions, id: SubscriptionManager.yearlyID).trialDays
+            ?? NurseOffer(subscriptions, id: SubscriptionManager.monthlyID).trialDays
+    }
+
+    var body: some View {
+        let offer = NurseOffer(subscriptions, id: selectedID)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                NursePaywallTop(trialDays: titleTrialDays, onClose: onClose)
+                NursePaywallPrices(selectedID: $selectedID)
+                NursePaywallBuyButton(selectedID: selectedID, offer: offer)
+                if let terms = offer.terms {
+                    Text(terms)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if offer.trialEnd != nil {
+                    NurseTrialTimeline(offer: offer)
+                }
+                NursePaywallBenefits()
+                if let projection = model.paywallProjection {
+                    PaywallPlanSteps(steps: NurseSnapshot.firstSteps(projection.startLevel))
+                }
+                PaywallFooterLinks(restore: { Task { await subscriptions.restore() } })
+                PaywallDataButtons()
+                PaywallHardShiftButton()
+                #if DEBUG
+                Button("Continue without subscribing (debug builds only)") {
+                    subscriptions.debugBypass = true
+                }
+                .font(.footnote)
+                #endif
+                WellnessDisclaimer()
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
+        }
+        .screenBackground()
+        // A purchase from here keeps the plan it showed when none is saved (D.14).
+        .onAppear { model.paywallShown = true }
+        .onChange(of: subscriptions.hasAccess) { _, hasAccess in
+            if hasAccess { onClose?() }
+        }
+        .alert("Subscription", isPresented: Binding(
+            get: { subscriptions.errorMessage != nil },
+            set: { if !$0 { subscriptions.errorMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(subscriptions.errorMessage ?? "")
+        }
+    }
+}
+
+/// The close button, the title, the privacy line and, with a map result, the personal header.
+private struct NursePaywallTop: View {
+    let trialDays: Int?
+    let onClose: (() -> Void)?
+    @Environment(AppModel.self) private var model
+
+    private var title: String {
+        if let days = trialDays { return PaywallCopy.trialTitle(days: days) }
+        return PaywallCopy.plainTitle
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let onClose {
+                PaywallCloseButton(action: onClose)
+            }
+            if let projection = model.paywallProjection {
+                PersonalPaywallHeader(projection: projection, plan: model.paywallPlan)
+            } else {
+                PaywallIcon()
+                Text(title)
+                    .font(.largeTitle.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                PaywallPrivacyLine()
+            }
+        }
+    }
+}
+
+private struct PaywallCloseButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        HStack {
+            Spacer()
+            Button(action: action) {
+                Image(systemName: "xmark")
+                    .font(.headline)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Close")
+        }
+        .padding(.top, 8)
+    }
+}
+
+/// Both prices with equal weight, from the store only: "Loading prices..." until they load, or the error line
+/// with Try again.
+private struct NursePaywallPrices: View {
+    @Binding var selectedID: String
+    @Environment(SubscriptionManager.self) private var subscriptions
+
+    private func price(_ id: String) -> String {
+        subscriptions.products.first { $0.id == id }?.displayPrice ?? PaywallCopy.loadingPrices
+    }
+
+    var body: some View {
+        if subscriptions.productsFailed && subscriptions.products.isEmpty {
+            NursePricesFailed()
+        } else {
+            PlanRow(title: "Yearly", price: price(SubscriptionManager.yearlyID), period: "per year", note: nil,
+                    isSelected: selectedID == SubscriptionManager.yearlyID) {
+                selectedID = SubscriptionManager.yearlyID
+            }
+            PlanRow(title: "Monthly", price: price(SubscriptionManager.monthlyID), period: "per month", note: nil,
+                    isSelected: selectedID == SubscriptionManager.monthlyID) {
+                selectedID = SubscriptionManager.monthlyID
+            }
+        }
+    }
+}
+
+private struct NursePricesFailed: View {
+    @Environment(SubscriptionManager.self) private var subscriptions
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(PaywallCopy.pricesFailed)
+                .foregroundStyle(Theme.text)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(PaywallCopy.tryAgain) { Task { await subscriptions.loadProducts() } }
+                .frame(minHeight: 44)
+                .disabled(subscriptions.productsLoading)
+        }
+        .card()
+    }
+}
+
+/// Disabled until the selected product has loaded from the store.
+private struct NursePaywallBuyButton: View {
+    let selectedID: String
+    let offer: NurseOffer
+    @Environment(SubscriptionManager.self) private var subscriptions
+
+    private var selected: Product? { subscriptions.products.first { $0.id == selectedID } }
+
+    var body: some View {
+        Button {
+            if let selected { Task { await subscriptions.purchase(selected) } }
+        } label: {
+            if subscriptions.isPurchasing {
+                ProgressView()
+            } else {
+                Text(offer.trialEnd != nil ? "Start free trial" : "Subscribe")
+            }
+        }
+        .buttonStyle(PrimaryButtonStyle())
+        .disabled(subscriptions.isPurchasing || selected == nil)
+    }
+}
+
+/// Today, the reminder 2 days before the end, and the end, with real dates from the store's offer.
+private struct NurseTrialTimeline: View {
+    let offer: NurseOffer
+
+    private var steps: [(String, String)] {
+        var out: [(String, String)] = [("lock.open", PaywallCopy.timelineToday)]
+        if let reminder = offer.trialReminder {
+            out.append(("bell", PaywallCopy.timelineReminder(offer.date(reminder))))
+        }
+        if let end = offer.trialEnd, let price = offer.price {
+            out.append(("calendar", PaywallCopy.timelineEnd(offer.date(end), price: price, period: offer.period)))
+        }
+        return out
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(steps, id: \.1) { symbol, text in
+                Label(text, systemImage: symbol)
+                    .font(.subheadline)
+            }
+        }
+        .card()
+    }
+}
+
+/// The four benefits, then the always-free line from the one constant (ShiftbloomFree.alwaysFreeLine).
+private struct NursePaywallBenefits: View {
+    private let symbols = ["bed.double", "clock.badge.checkmark", "checkmark.seal", "map"]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(Array(PaywallCopy.benefits.enumerated()), id: \.offset) { i, text in
+                Label(text, systemImage: symbols[i % symbols.count])
+            }
+            Text(ShiftbloomFree.alwaysFreeLine)
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 4)
+        }
+    }
+}
+
+/// "Export my data" and "Delete all my data" under Restore: they work at once, with no subscription
+/// (docs/SHIFTBLOOM-TRUST.md SB-04). Delete keeps its confirmation.
+private struct PaywallDataButtons: View {
+    @Environment(AppModel.self) private var model
+    @State private var exportDocument: JSONExportDocument?
+    @State private var showingExporter = false
+    @State private var confirmingDelete = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button(YourShiftbloomCopy.exportRow) {
+                exportDocument = JSONExportDocument(data: model.exportData())
+                showingExporter = true
+            }
+            .frame(minHeight: 44)
+            Button(YourShiftbloomCopy.deleteRow, role: .destructive) { confirmingDelete = true }
+                .frame(minHeight: 44)
+        }
+        .font(.footnote)
+        .fileExporter(isPresented: $showingExporter, document: exportDocument,
+                      contentType: .json, defaultFilename: "shiftbloom-export") { _ in
+            exportDocument = nil
+        }
+        .confirmationDialog("Delete every check-in from this phone? This can't be undone.",
+                            isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button(YourShiftbloomCopy.deleteRow, role: .destructive) { model.deleteAllData() }
+        }
     }
 }

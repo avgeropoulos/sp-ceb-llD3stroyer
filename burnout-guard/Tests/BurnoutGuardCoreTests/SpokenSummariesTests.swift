@@ -9,8 +9,8 @@ final class SpokenSummariesTests: XCTestCase {
     // MARK: - Trends
 
     func testTrendSummaryWithSeveralCheckIns() {
-        let text = TrendSpoken.summary(measure: "Day score", values: [40.4, 32, 61.6, 45], windowDays: 7, outOf: 100)
-        XCTAssertEqual(text, "Day score, last 7 days: 4 check-ins. Lowest 32, highest 62, most recent 45, out of 100.")
+        let text = TrendSpoken.summary(measure: "Day strain", values: [40.4, 32, 61.6, 45], windowDays: 7, outOf: 100)
+        XCTAssertEqual(text, "Day strain, last 7 days: 4 check-ins. Lowest 32, highest 62, most recent 45, out of 100.")
     }
 
     func testTrendSummaryWithOneCheckIn() {

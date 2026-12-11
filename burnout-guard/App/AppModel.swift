@@ -27,6 +27,7 @@ final class AppModel {
         static let levelUpPendingDay = "careLevelUpPendingDay"
         static let reminderOfferMinute = "reminderOfferMinute"
         static let widgetTipShown = "nextShiftWidgetTipShown"
+        static let simpleMode = "careSimpleMode"
     }
 
     @ObservationIgnored private let store: CheckInStore
@@ -57,7 +58,7 @@ final class AppModel {
     private(set) var goodThings: [GoodThingsEntry] = []
     /// Nurse app: Pay settings for Hours and pay (docs/NURSE-TOOLS.md part 1), if saved.
     private(set) var paySettings: PaySettings?
-    /// Nurse app: licence and certifications, and continuing education hours (part 2).
+    /// Nurse app: license and certifications, and continuing education hours (part 2).
     private(set) var credentials: [Credential] = []
     private(set) var ceEntries: [CEEntry] = []
     /// Nurse app: the line under a credential's reminder switch, if the last scheduling failed.
@@ -100,6 +101,10 @@ final class AppModel {
     @ObservationIgnored private var activeTabViews = 0
     /// Nurse app: the access last passed to the Next shift widget; nil until the subscription has loaded.
     @ObservationIgnored private var widgetAccess: Bool?
+    /// SB-06b: the last check-in and weekly recap planning, so each new plan waits for the one before it and
+    /// two plans never interleave their remove and add calls.
+    @ObservationIgnored fileprivate var morningPlanning: Task<Void, Never>?
+    @ObservationIgnored fileprivate var recapPlanning: Task<Void, Never>?
     /// Days a week the user chose on each What if screen (nil = the engine's default).
     var whatIfDays: [WhatIfKind: (current: Int, target: Int)] = [:]
     var errorMessage: String?
@@ -144,6 +149,25 @@ final class AppModel {
     }
     /// Nurse app: "Streak reminder" in Settings. Off unless the user turns it on.
     var streakReminderEnabled: Bool { didSet { defaults.set(streakReminderEnabled, forKey: Keys.streakReminder) } }
+    /// Nurse app: Simple mode hides the plant, points, streak and celebrations. Care events are still recorded,
+    /// so turning it off shows the true total (docs/SHIFTBLOOM-TRUST.md SB-10).
+    var simpleMode: Bool {
+        didSet {
+            defaults.set(simpleMode, forKey: Keys.simpleMode)
+            // Level-ups are hidden in Simple mode, so one held from a quiet day never shows later as stale.
+            if simpleMode {
+                careReward = nil
+                defaults.removeObject(forKey: Keys.levelUpPendingFrom)
+                defaults.removeObject(forKey: Keys.levelUpPendingDay)
+            }
+        }
+    }
+    /// Nurse app: Time off ranges, past ones kept (SB-10).
+    private(set) var timeOff: [TimeOffRange] = []
+
+    /// For the extensions in this file, which can't see the private `defaults` name across types.
+    fileprivate func defaultsBool(_ key: String) -> Bool { defaults.bool(forKey: key) }
+    fileprivate func defaultsSet(_ value: Bool, _ key: String) { defaults.set(value, forKey: key) }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -156,7 +180,8 @@ final class AppModel {
         today = now
         report = TrendAnalyzer.report(checkIns: [], today: now)
         hasOnboarded = defaults.bool(forKey: Keys.onboarded)
-        shareAnonymousInsights = defaults.bool(forKey: Keys.shareInsights)
+        // Shiftbloom ignores an old stored true: there is no such setting in the nurse app.
+        shareAnonymousInsights = AppInfo.isNurse ? false : defaults.bool(forKey: Keys.shareInsights)
         professionalField = defaults.string(forKey: Keys.field) ?? ""
         reminderEnabled = defaults.bool(forKey: Keys.reminderEnabled)
         reminderHour = defaults.object(forKey: Keys.reminderHour) as? Int ?? 7
@@ -172,16 +197,23 @@ final class AppModel {
         goodThingsReminderMinute = defaults.object(forKey: Keys.goodThingsMinute) as? Int ?? ThreeGoodThings.defaultReminderMinute
         careGoal = NurseProgress.validGoal(defaults.object(forKey: Keys.careGoal) as? Int ?? NurseProgress.defaultGoal)
         streakReminderEnabled = defaults.bool(forKey: Keys.streakReminder)
+        simpleMode = AppInfo.isNurse && defaults.bool(forKey: Keys.simpleMode)
         if AppInfo.isNurse && professionalField.isEmpty {
             professionalField = ProfessionalField.nursing.rawValue
         }
 
+        var loaded = false
         do {
             try store.load()
+            loaded = true
         } catch {
             errorMessage = "Your saved check-ins couldn't be read."
         }
+        // Not on a failed load: the data is empty then, and the rename must wait for a launch that reads it.
+        let renamed: Bool = loaded && migrateCredentialSpellingOnce()
         reload()
+        // Pending license reminders carry the old name in their title until they are planned again.
+        if renamed { refreshCredentialReminders() }
         noteNewMilestones()
         noteFirstOpen()
     }
@@ -218,7 +250,11 @@ final class AppModel {
         noteShieldUsed()
         showPendingLevelUp()
         refreshStreakReminder()
-        if AppInfo.isNurse { refreshGoodThingsReminder() }
+        if AppInfo.isNurse {
+            refreshGoodThingsReminder()
+            refreshMorningReminder()
+            refreshWeeklyRecap()
+        }
     }
 
     func saveCheckIn(sleep: Int, energy: Int, mood: Int, bodySignals: Set<BodySignal>, hadDowntime: Bool,
@@ -244,7 +280,8 @@ final class AppModel {
         reload()
         if saved { recordCare(.checkIn) }
         if saved && firstCheckIn { offerReminder() }
-        if shareAnonymousInsights, let insight = insightPreview {
+        // Shiftbloom has no insights setting and never sends (docs/SHIFTBLOOM-TRUST.md SB-03).
+        if !AppInfo.isNurse, shareAnonymousInsights, let insight = insightPreview {
             Task { await InsightsUploader.sendIfNeeded(insight) }
         }
     }
@@ -347,19 +384,19 @@ final class AppModel {
         }
     }
 
-    /// The snapshot's projection: 5 practice days a week and no work changes.
+    /// The snapshot's projection: the same plan as every other screen (docs/SHIFTBLOOM-TRUST.md SB-02).
     var snapshotProjection: NurseMapProjection? {
         guard let result = nurseMapResults.last, let profile = nurseProfile else { return nil }
-        return NurseSnapshot.projection(profile: profile, score: result.cbiScore)
+        return NurseSnapshot.projection(profile: profile, score: result.cbiScore, saved: hasSavedMapPlan ? nurseMapPlan : nil)
     }
 
-    /// The personal paywall's projection: the saved plan if there is one, otherwise the snapshot's.
+    /// The personal paywall's projection: the saved plan if there is one, otherwise the standard plan.
     var paywallProjection: NurseMapProjection? {
         guard let result = nurseMapResults.last, let profile = nurseProfile else { return nil }
         return NurseMap.project(profile: profile, score: result.cbiScore, plan: paywallPlan)
     }
 
-    /// The plan the personal paywall projects with: the saved plan if there is one, otherwise the snapshot's.
+    /// The plan the personal paywall projects with: the saved plan if there is one, otherwise the standard plan.
     var paywallPlan: NurseMapPlanChoice {
         NurseSnapshot.paywallPlan(saved: hasSavedMapPlan ? nurseMapPlan : nil)
     }
@@ -465,7 +502,10 @@ final class AppModel {
         let now = Date()
         // From `now`'s day (not a stale `today`), with yesterday's night shift for this morning's wind-down.
         let schedule: ShiftScheduleResult = ShiftRoster.reminderSchedule(myShifts, today: DayKey(now), commute: plannerCommute)
+        // Quiet on Time off (docs/SHIFTBLOOM-TRUST.md SB-10).
+        let off: [TimeOffRange] = timeOff
         let moments: [ShiftReminderMoment] = ShiftRoster.reminderMoments(schedule, now: now)
+            .filter { !TimeOffRange.contains(DayKey($0.date), in: off) }
         Task {
             let allowed: Bool = await ReminderScheduler.scheduleMyShiftsReminders(moments)
             myShiftsReminderStatus = allowed ? nil : ShiftSleepReminderResult.notAllowed.message
@@ -633,11 +673,15 @@ final class AppModel {
         let minute: Int = goodThingsReminderMinute
         let now = Date()
         let schedule: ShiftScheduleResult = rosterReminderSchedule(now: now)
-        guard AppInfo.isNurse, FirstWeek.rosterMovesReminder(minute: hour * 60 + minute, result: schedule, now: now) else {
+        let days: Int = FirstWeek.reminderDays
+        guard AppInfo.isNurse, QuietReminders.rosterMoves(minute: hour * 60 + minute, result: schedule, now: now, days: days,
+                                                          timeOff: timeOff) else {
             Task { _ = await ReminderScheduler.scheduleThreeGoodThingsReminder(hour: hour, minute: minute) }
             return
         }
-        let dates: [Date] = FirstWeek.goodThingsReminderDates(minute: hour * 60 + minute, result: schedule, now: now)
+        // Moved or skipped by the roster, and quiet on Time off (docs/SHIFTBLOOM-TRUST.md SB-06b and SB-10).
+        let dates: [Date] = QuietReminders.dates(minute: hour * 60 + minute, result: schedule, now: now, days: days,
+                                                 timeOff: timeOff)
         Task { _ = await ReminderScheduler.scheduleThreeGoodThingsReminders(at: dates) }
     }
 
@@ -682,7 +726,7 @@ final class AppModel {
         return (before, after)
     }
 
-    // MARK: - Licence and certifications (nurse app, part 2)
+    // MARK: - License and certifications (nurse app, part 2)
 
     var sortedCredentials: [Credential] { NurseTools.sortedCredentials(credentials) }
 
@@ -694,13 +738,13 @@ final class AppModel {
         credentials.first { $0.id == id }
     }
 
-    /// Adds or updates a credential ("Renewed" saves a new expiry and keeps the old entries).
+    /// Adds or updates a credential ("Renewed" saves a new expiration date and keeps the old entries).
     func saveCredential(_ credential: Credential) {
         do {
             try store.saveCredential(credential)
             credentials = store.data.credentials
         } catch {
-            errorMessage = "Your licence or certification couldn't be saved. Please try again."
+            errorMessage = "Your license or certification couldn't be saved. Please try again."
         }
         refreshCredentialReminders()
     }
@@ -711,7 +755,7 @@ final class AppModel {
             credentials = store.data.credentials
             ceEntries = store.data.ceEntries
         } catch {
-            errorMessage = "Your licence or certification couldn't be deleted. Please try again."
+            errorMessage = "Your license or certification couldn't be deleted. Please try again."
         }
         refreshCredentialReminders()
     }
@@ -816,16 +860,25 @@ final class AppModel {
             reminderOfferMinute = nil
             defaults.removeObject(forKey: Keys.reminderOfferMinute)
             showsWidgetTip = false
+            // The access record goes too; it is refreshed from the store (docs/SHIFTBLOOM-TRUST.md 0.2).
+            AccessRecord.clear(defaults: defaults)
             // The review dates go too; today counts as the first open again.
             try? reviewStore.deleteAll()
             noteFirstOpen()
         }
         reload()
-        if AppInfo.isNurse { refreshGoodThingsReminder() }
+        if AppInfo.isNurse {
+            refreshGoodThingsReminder()
+            refreshMorningReminder()
+            refreshWeeklyRecap()
+        }
     }
 
     func exportData() -> Data {
-        (try? store.exportJSON()) ?? Data("{}".utf8)
+        let data: Data = (try? store.exportJSON()) ?? Data("{}".utf8)
+        guard AppInfo.isNurse else { return data }
+        // Shiftbloom: the access record kept on this phone is part of Export (docs/SHIFTBLOOM-TRUST.md 0.2).
+        return AccessRecord.adding(to: data, defaults: defaults)
     }
 
     private func reload() {
@@ -848,6 +901,7 @@ final class AppModel {
         outlook = OutlookEngine.outlook(checkIns: checkIns, today: today)
         todaysNudge = store.nudge(on: today)
         careEvents = store.data.careEvents
+        timeOff = store.data.timeOff
         updateCareProgress()
         refreshNextShiftWidget()
     }
@@ -855,7 +909,7 @@ final class AppModel {
     // MARK: - Care points, streaks and your plant (nurse app, docs/NURSE-PROGRESS.md)
 
     private func updateCareProgress() {
-        careProgress = NurseProgress.progress(events: careEvents, today: today, goal: careGoal)
+        careProgress = NurseProgress.progress(events: careEvents, today: today, goal: careGoal, timeOff: timeOff)
     }
 
     /// The subscriber's tabs are showing: rebuild earlier events once, note a used shield and set the reminder.
@@ -889,8 +943,9 @@ final class AppModel {
         let reward: CareReward = NurseProgress.reward(before: before, after: careProgress, goalMomentShownToday: shownToday,
                                                       quiet: isQuietDay)
         if reward.goalMoment { defaults.set(today.description, forKey: Keys.goalMomentDay) }
-        if let held = reward.heldLevelUpFrom { holdLevelUp(from: held) }
-        if !reward.isEmpty { careReward = CareRewardItem(reward: reward) }
+        if let held = reward.heldLevelUpFrom, !simpleMode { holdLevelUp(from: held) }
+        // Simple mode: the event counts, nothing shows (no toast, goal moment or level-up).
+        if !reward.isEmpty && !simpleMode { careReward = CareRewardItem(reward: reward) }
         refreshStreakReminder()
     }
 
@@ -908,8 +963,10 @@ final class AppModel {
     private func streakReminderDue(now: Date) -> Date? {
         guard AppInfo.isNurse, progressActive, streakReminderEnabled, DayKey(now) == today,
               NurseProgress.reminderDue(careProgress),
-              let fire = FirstWeek.eveningReminderDate(minute: FirstWeek.streakReminderMinute, day: 0,
-                                                       result: rosterReminderSchedule(now: now), today: now),
+              // Simple mode keeps reminders (SB-10), so the streak reminder the user switched on stays.
+              !TimeOffRange.contains(today, in: timeOff),
+              let fire = QuietReminders.fireDate(minute: FirstWeek.streakReminderMinute, day: 0,
+                                                 result: rosterReminderSchedule(now: now), today: now),
               fire > now else { return nil }
         return fire
     }
@@ -974,7 +1031,7 @@ extension AppModel {
 
     /// On an app open on a later date (not a quiet one): the level-up that waited shows now.
     func showPendingLevelUp() {
-        guard AppInfo.isNurse, progressActive, careReward == nil else { return }
+        guard AppInfo.isNurse, progressActive, careReward == nil, !simpleMode else { return }
         let from: Int? = defaults.object(forKey: Keys.levelUpPendingFrom) as? Int
         let heldOn: DayKey? = defaults.string(forKey: Keys.levelUpPendingDay).flatMap { DayKey(string: $0) }
         guard from != nil, let heldOn, heldOn < today, !isQuietDay else { return }
@@ -1017,7 +1074,7 @@ extension AppModel {
             guard await ReminderScheduler.requestPermission() else { return }
             reminderTime = time
             reminderEnabled = true
-            await ReminderScheduler.scheduleMorningReminder(hour: reminderHour, minute: reminderMinute)
+            refreshMorningReminder()
         }
     }
 
@@ -1034,6 +1091,27 @@ extension AppModel {
         FirstWeek.breakReminderDate(rosterReminderSchedule(now: now), now: now)
     }
 
+    /// Shiftbloom: today's 12:30 lunch reminder falls inside a planned sleep window (docs/SHIFTBLOOM-TRUST.md 0.4).
+    /// SB-10 and spec 0.4: user-timed reminders (break, lunch, the planner's caffeine and wind-down) are quiet on a
+    /// time-off day. Always false in Burnout Guard.
+    func isTimeOff(_ date: Date) -> Bool {
+        AppInfo.isNurse && TimeOffRange.contains(DayKey(date), in: timeOff)
+    }
+
+    /// The break reminder at `date` (or 4 hours from now), unless it would fire on time off. Returns when it
+    /// fires, or nil when it was not set.
+    func scheduleBreakReminder(at date: Date? = nil) async -> Date? {
+        let when: Date = date ?? Date().addingTimeInterval(4 * 3600)
+        guard !isTimeOff(when) else { return nil }
+        return await ReminderScheduler.scheduleBreakReminder(at: when)
+    }
+
+    func lunchFallsInSleep(now: Date = Date()) -> Bool {
+        guard AppInfo.isNurse,
+              let lunch = Calendar.current.date(bySettingHour: 12, minute: 30, second: 0, of: now) else { return false }
+        return RosterState.at(result: rosterReminderSchedule(now: now), now: lunch) == .sleeping
+    }
+
     /// A roster shift is under way now: Today hides "Three good things tonight?".
     func rosterShiftInProgress(now: Date = Date()) -> Bool {
         FirstWeek.shiftInProgress(rosterReminderSchedule(now: now), now: now) != nil
@@ -1044,6 +1122,8 @@ extension AppModel {
         guard AppInfo.isNurse else { return }
         refreshGoodThingsReminder()
         refreshStreakReminder()
+        refreshMorningReminder()
+        refreshWeeklyRecap()
     }
 
     // MARK: D.14 The plan after paying
@@ -1102,6 +1182,206 @@ extension AppModel {
             try? await Task.sleep(for: .milliseconds(300))
             if freeLookTodayViews == 0 { endFreeLook() }
         }
+    }
+}
+
+// MARK: - Shiftbloom trust release (docs/SHIFTBLOOM-TRUST.md)
+
+extension AppModel {
+    // MARK: SB-01 Saved credentials renamed once
+
+    /// "RN licence" and "LPN/LVN licence", exactly, become the US spelling. Once, keyed by a flag. True when a
+    /// saved name changed.
+    fileprivate func migrateCredentialSpellingOnce() -> Bool {
+        guard AppInfo.isNurse, !defaultsBool(AppModelKeys.credentialSpellingFixed) else { return false }
+        guard let changed = try? store.migrateCredentialSpelling() else { return false }
+        defaultsSet(true, AppModelKeys.credentialSpellingFixed)
+        return changed
+    }
+
+    // MARK: SB-06b Non-urgent reminders on the roster, and quiet on Time off
+
+    /// The daily check-in: a daily repeat, or one-offs for the next 5 days when the roster or Time off moves or
+    /// skips one (QuietReminders). Burnout Guard keeps its daily repeat.
+    func refreshMorningReminder(now: Date = Date()) {
+        guard reminderEnabled else {
+            chainMorning { ReminderScheduler.cancelMorningReminder() }
+            return
+        }
+        let hour: Int = reminderHour
+        let minute: Int = reminderMinute
+        let days: Int = QuietReminders.checkInDays
+        let schedule: ShiftScheduleResult = rosterReminderSchedule(now: now)
+        guard AppInfo.isNurse, QuietReminders.rosterMoves(minute: hour * 60 + minute, result: schedule, now: now,
+                                                          days: days, timeOff: timeOff,
+                                                          timeOffDays: QuietReminders.timeOffDays) else {
+            chainMorning { await ReminderScheduler.scheduleMorningReminder(hour: hour, minute: minute) }
+            return
+        }
+        let dates: [Date] = QuietReminders.dates(minute: hour * 60 + minute, result: schedule, now: now, days: days,
+                                                 timeOff: timeOff)
+        chainMorning { await ReminderScheduler.scheduleMorningReminders(at: dates) }
+    }
+
+    /// Runs `work` after the check-in planning before it has finished.
+    private func chainMorning(_ work: @escaping @MainActor () async -> Void) {
+        let previous: Task<Void, Never>? = morningPlanning
+        morningPlanning = Task { @MainActor in
+            await previous?.value
+            await work()
+        }
+    }
+
+    /// Runs `work` after the weekly recap planning before it has finished.
+    private func chainRecap(_ work: @escaping @MainActor () async -> Void) {
+        let previous: Task<Void, Never>? = recapPlanning
+        recapPlanning = Task { @MainActor in
+            await previous?.value
+            await work()
+        }
+    }
+
+    /// The Sunday recap at 18:00: the weekly repeat, or one one-off for the next Sunday when the roster or Time
+    /// off moves or skips it.
+    func refreshWeeklyRecap(now: Date = Date()) {
+        guard weeklyRecapEnabled else {
+            chainRecap { ReminderScheduler.cancelWeeklyRecap() }
+            return
+        }
+        let minute: Int = ReminderScheduler.weeklyRecapHour * 60
+        guard AppInfo.isNurse,
+              let next = QuietReminders.weeklyRecapDate(minute: minute, result: rosterReminderSchedule(now: now), now: now,
+                                                        timeOff: timeOff),
+              next.fire != next.planned else {
+            chainRecap { await ReminderScheduler.scheduleWeeklyRecap() }
+            return
+        }
+        let fire: Date? = next.fire
+        chainRecap { await ReminderScheduler.scheduleWeeklyRecap(at: fire) }
+    }
+
+    // MARK: SB-10 Time off
+
+    /// The range today falls in, if any.
+    var currentTimeOff: TimeOffRange? { TimeOffRange.current(today, in: timeOff) }
+
+    /// The next range that has not ended yet (today's, or one still ahead), for the Time off screen.
+    var upcomingTimeOff: TimeOffRange? {
+        timeOff.filter { $0.end >= today }.min { $0.start < $1.start }
+    }
+
+    func saveTimeOff(_ range: TimeOffRange) {
+        writeTimeOff(TimeOffRange.saving(range, in: timeOff, today: today))
+    }
+
+    /// "End time off now": past days stay paused, from today on it is over.
+    func endTimeOffNow() {
+        writeTimeOff(TimeOffRange.ending(on: today, in: timeOff))
+    }
+
+    private func writeTimeOff(_ ranges: [TimeOffRange]) {
+        do {
+            try store.saveTimeOff(ranges)
+        } catch {
+            errorMessage = "Your time off couldn't be saved. Please try again."
+        }
+        timeOff = store.data.timeOff
+        updateCareProgress()
+        refreshTimeOffReminders()
+    }
+
+    /// Every non-urgent and user-timed reminder is planned again; license and trial reminders are untouched.
+    private func refreshTimeOffReminders() {
+        refreshMorningReminder()
+        refreshWeeklyRecap()
+        refreshGoodThingsReminder()
+        refreshStreakReminder()
+        refreshMyShiftsReminders()
+        // Lunch, break and the planner's reminders keep their time, so one already set on a day now off is removed.
+        let off: [TimeOffRange] = timeOff
+        Task { await ReminderScheduler.quietUserTimedReminders(timeOff: off) }
+    }
+
+    // MARK: SB-10 Simple mode offer
+
+    /// The first level-up sheet offers Simple mode once.
+    var showsSimpleModeOffer: Bool {
+        AppInfo.isNurse && !simpleMode && !defaultsBool(AppModelKeys.simpleModeOffered)
+    }
+
+    /// "Keep it" or "Hide them": either way the offer never shows again.
+    func answerSimpleModeOffer(hide: Bool) {
+        defaultsSet(true, AppModelKeys.simpleModeOffered)
+        if hide { simpleMode = true }
+    }
+}
+
+/// The UserDefaults keys the trust release reads from outside the class body.
+enum AppModelKeys {
+    static let simpleModeOffered = "careSimpleModeOffered"
+    static let credentialSpellingFixed = "credentialSpellingMigrated"
+}
+
+/// Shiftbloom: what the phone remembers about access (docs/SHIFTBLOOM-TRUST.md 0.2), in UserDefaults on this
+/// phone only. Written by SubscriptionManager.refreshEntitlement(), included in Export, cleared by Delete.
+enum AccessRecord {
+    static let everHadAccessKey = "everHadAccess"
+    static let lastAccessWasTrialKey = "lastAccessWasTrial"
+    static let lastAccessConfirmedAtKey = "lastAccessConfirmedAt"
+
+    struct Values {
+        var everHadAccess: Bool
+        var lastAccessWasTrial: Bool
+        var lastConfirmedAt: Date?
+    }
+
+    static func load(defaults: UserDefaults = .standard) -> Values {
+        Values(everHadAccess: defaults.bool(forKey: everHadAccessKey),
+               lastAccessWasTrial: defaults.bool(forKey: lastAccessWasTrialKey),
+               lastConfirmedAt: defaults.object(forKey: lastAccessConfirmedAtKey) as? Date)
+    }
+
+    /// The store confirmed access now.
+    static func confirm(wasTrial: Bool, now: Date = Date(), defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: everHadAccessKey)
+        defaults.set(wasTrial, forKey: lastAccessWasTrialKey)
+        defaults.set(now, forKey: lastAccessConfirmedAtKey)
+    }
+
+    /// Set once the record has been seeded from the store's history (or found already there). Not cleared by
+    /// Delete all my data, so a deleted record is not rebuilt.
+    static let seededKey = "accessRecordSeeded"
+
+    /// True while the one-time seed from the store's history has not run yet.
+    static func needsSeed(defaults: UserDefaults = .standard) -> Bool {
+        !defaults.bool(forKey: seededKey)
+    }
+
+    /// Once: a subscription or trial that ended before this record existed. Fills only what is unset, and never
+    /// the confirmed time, since nothing was confirmed now.
+    static func seed(pastAccess: Bool, wasTrial: Bool, defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: seededKey)
+        guard pastAccess, !defaults.bool(forKey: everHadAccessKey) else { return }
+        defaults.set(true, forKey: everHadAccessKey)
+        defaults.set(wasTrial, forKey: lastAccessWasTrialKey)
+    }
+
+    static func clear(defaults: UserDefaults = .standard) {
+        for key in [everHadAccessKey, lastAccessWasTrialKey, lastAccessConfirmedAtKey] {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
+    /// The export with an "access" object added.
+    static func adding(to export: Data, defaults: UserDefaults = .standard) -> Data {
+        guard var object = (try? JSONSerialization.jsonObject(with: export)) as? [String: Any] else { return export }
+        let values: Values = load(defaults: defaults)
+        var access: [String: Any] = [everHadAccessKey: values.everHadAccess, lastAccessWasTrialKey: values.lastAccessWasTrial]
+        if let date = values.lastConfirmedAt {
+            access[lastAccessConfirmedAtKey] = ISO8601DateFormatter().string(from: date)
+        }
+        object["access"] = access
+        return (try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys])) ?? export
     }
 }
 

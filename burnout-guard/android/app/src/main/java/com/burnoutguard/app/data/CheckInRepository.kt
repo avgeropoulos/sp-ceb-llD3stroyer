@@ -105,10 +105,13 @@ class CheckInRepository(private val db: BurnoutGuardDatabase) {
         nurseTools: NurseToolsRecord = NurseToolsRecord(),
         seenMilestones: List<String> = emptyList(),
         careEvents: List<com.burnoutguard.core.CareEvent> = emptyList(),
+        timeOff: List<com.burnoutguard.core.TimeOffRange> = emptyList(),
+        simpleMode: Boolean = false,
+        access: com.burnoutguard.core.StoredAccess? = null,
     ): String = DataExport.toJson(
         storedData().copy(
             nurseMap = nurseMap, shiftSleep = shiftSleep, myShifts = myShifts, goodThings = goodThings, nurseTools = nurseTools,
-            seenMilestones = seenMilestones, careEvents = careEvents,
+            seenMilestones = seenMilestones, careEvents = careEvents, timeOff = timeOff, simpleMode = simpleMode, access = access,
         ),
     )
 }

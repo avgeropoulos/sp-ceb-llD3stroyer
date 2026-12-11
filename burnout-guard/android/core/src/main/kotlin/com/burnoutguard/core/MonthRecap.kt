@@ -31,8 +31,8 @@ data class MonthRecap(
     companion object {
         const val TITLE = "Your month"
         const val EARLY_LINE = "Check in a few more days to see your month take shape."
-        /** The check-in's 0 to 100 score is the "day score" (docs/SHIFTBLOOM-FIRST-WEEK.md C.8). */
-        const val DAY_SCORE_LABEL = "Average day score"
+        /** The check-in's 0 to 100 summary is the "day strain" (docs/SHIFTBLOOM-TRUST.md SB-02b). */
+        const val DAY_STRAIN_LABEL = "Average day strain"
         const val MAP_LABEL = "Burnout map score"
         internal const val MINIMUM_CHECK_INS = 3
         internal const val MAX_ROWS = 7
@@ -82,7 +82,7 @@ data class MonthRecap(
             val strain = TrendAnalyzer.mean(month.map { it.strain }) ?: 0.0
             val lastStrain = TrendAnalyzer.mean(last.map { it.strain })
             val change = lastStrain?.let { strain - it }
-            rows += Row(DAY_SCORE_LABEL, strainValue(strain, change))
+            rows += Row(DAY_STRAIN_LABEL, strainValue(strain, change))
 
             val shifts = month.filter { it.workedShift }
             if (shifts.isNotEmpty()) {
@@ -135,13 +135,13 @@ data class MonthRecap(
             return "$s: $n, $long of them 12 hours or longer"
         }
 
-        /** "41, down 3 from last month", "41, about the same as last month", or "41" with no last month. */
+        /** "41, down 3 from last month (lighter)", "41, up 3 from last month (tougher)", "41, about the same as last month", or "41" with no last month. */
         fun strainValue(strain: Double, change: Double?): String {
             val a = "${whole(strain)}"
             if (change == null) return a
             val x = whole(abs(change))
             if (x < STRAIN_GAP) return "$a, about the same as last month"
-            return a + if (change < 0) ", down $x from last month" else ", up $x from last month"
+            return a + if (change < 0) ", down $x from last month (lighter)" else ", up $x from last month (tougher)"
         }
 
         internal fun previousMonth(day: DayKey): Pair<Int, Int> =

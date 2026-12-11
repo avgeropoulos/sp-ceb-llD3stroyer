@@ -1,12 +1,26 @@
 package com.burnoutguard.app.nurse
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.burnoutguard.app.DayChoice
 import com.burnoutguard.app.STORE_SCREENSHOT_HOUR
 import com.burnoutguard.app.StoreSamples
@@ -16,15 +30,6 @@ import com.burnoutguard.app.ui.screens.BurnoutMapScreen
 import com.burnoutguard.app.ui.screens.CalmMatchScreen
 import com.burnoutguard.app.ui.screens.FindingsScreen
 import com.burnoutguard.app.ui.screens.GoodThingsEntryContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.unit.dp
 import com.burnoutguard.app.ui.screens.InsightsPage
 import com.burnoutguard.app.ui.screens.InsightsTabScreen
 import com.burnoutguard.app.ui.screens.LearnTabScreen
@@ -44,6 +49,8 @@ import com.burnoutguard.core.BreakAccess
 import com.burnoutguard.core.CareSetting
 import com.burnoutguard.core.CheckIn
 import com.burnoutguard.core.DayKey
+import com.burnoutguard.core.GoodThing
+import com.burnoutguard.core.GoodThingsEntry
 import com.burnoutguard.core.MatchGame
 import com.burnoutguard.core.NudgeAction
 import com.burnoutguard.core.NudgeEngine
@@ -55,11 +62,9 @@ import com.burnoutguard.core.NurseProfile
 import com.burnoutguard.core.NurseSex
 import com.burnoutguard.core.Outlook
 import com.burnoutguard.core.OutlookEngine
-import com.burnoutguard.core.GoodThing
-import com.burnoutguard.core.GoodThingsEntry
 import com.burnoutguard.core.RosterShift
-import com.burnoutguard.core.ShiftRoster
 import com.burnoutguard.core.ShiftLength
+import com.burnoutguard.core.ShiftRoster
 import com.burnoutguard.core.ShiftSleepKind
 import com.burnoutguard.core.ShiftSleepSettings
 import com.burnoutguard.core.ShiftType
@@ -76,7 +81,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.robolectric.annotation.Config
 
 /**
@@ -224,8 +228,7 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
     /** My plan's "See details": the sample nurse planning 5 practice days, better breaks, shorter shifts and a 40-hour week. */
     @Test
     fun whereYouCouldBe() = shoot("17-where-you-could-be") {
-        val record = BurnoutMapSamples.record.copy(plan = NurseMapPlan(5, listOf(WorkChange.BREAKS, WorkChange.SHIFT, WorkChange.HOURS)))
-        ProjectionDetailsScreen(record, onBack = {})
+        ProjectionDetailsScreen(BurnoutMapSamples.demo, onBack = {})
     }
 
     /** "What helps you most": the sample nurse's ranked list, with better breaks already in the plan. */
@@ -235,20 +238,20 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
         WhatHelpsScreen(record, onBack = {})
     }
 
-    /** The free burnout snapshot: the sample nurse's first map result, before the paywall. */
+    /** The burnout snapshot, from the one demo record (SB-02a). */
     @Test
     fun snapshot() = shoot("19-snapshot") {
-        SnapshotScreen(NurseHookSamples.firstResult, today = data.today, onStartPlan = {}, onNotNow = {})
+        SnapshotScreen(BurnoutMapSamples.demo, today = data.today, onStartPlan = {}, onNotNow = {})
     }
 
     /** The personal paywall: "Your 12-week plan is ready", from the sample nurse's map and plan. */
     @Test
     fun yourPlanPaywall() = shoot("20-your-plan-paywall") {
         PaywallScreen(
-            plans = emptyList(), isPurchasing = false, errorMessage = null, showDebugBypass = false,
+            plans = BurnoutMapSamples.plans, isPurchasing = false, errorMessage = null, showDebugBypass = false,
             onPurchase = {}, onReload = {}, onRestore = {}, onOpenTerms = {}, onOpenPrivacy = {},
             onDebugBypass = {}, onDismissError = {},
-            nurseMap = NurseHookSamples.firstResult, today = data.today,
+            nurseMap = BurnoutMapSamples.demo, today = data.today,
         )
     }
 
@@ -302,19 +305,65 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
         Insights(InsightsPage.TRENDS, pay = NurseToolsSamples.pay)
     }
 
-    /** "Should I pick up this shift?": a fourth night after three in a row tips the week into overtime. */
+    /** "Should I pick up this shift?": a fourth night after the roster's three in a row, on a day with no shift (SB-02a). */
     @Test
     fun shouldIPickUp() = shoot("25-should-i-pick-up") {
         com.burnoutguard.app.ui.screens.PickUpScreen(
-            roster = NurseToolsSamples.threeNights, settings = NurseToolsSamples.pay, map = BurnoutMapSamples.record, commute = 30,
-            now = NurseHookSamples.now, initialDate = NurseStoreSampleData.today.adding(4), onAdd = {}, onBack = {}, onOpenSource = {},
+            roster = NurseHookSamples.roster, settings = NurseToolsSamples.pay, map = BurnoutMapSamples.demo, commute = 30,
+            now = NurseHookSamples.now, initialDate = PICK_UP_DAY, onAdd = {}, onBack = {}, onOpenSource = {},
             initialKind = ShiftSleepKind.NIGHT,
         )
     }
 
-    /** My licence and certifications at the top of Learn: an RN licence with CE, BLS and ACLS. */
+    /**
+     * SB-02a: every picture comes from one demo data set. The score on the snapshot, paywall,
+     * My plan and Where you could be pictures is the same whole number with its check and date,
+     * the pick-up day is not a rostered day, and the paywall's plan range is Where you could be's.
+     */
     @Test
-    fun licenceAndCertifications() = shoot("26-licence-and-certifications", tab = 4) {
+    fun oneDemoDataSetAcrossThePictures() {
+        val demo = BurnoutMapSamples.demo
+        val latest = demo.latest!!
+        assertEquals(com.burnoutguard.core.MapCheck.FULL, latest.check)
+        assertEquals(com.burnoutguard.core.MapCheck.QUICK, demo.results[demo.results.size - 2].check)
+        assertEquals(null, NurseHookSamples.roster.on(PICK_UP_DAY))
+        val scoreLine = "Your score: ${NurseMap.rounded(latest.cbiScore)} (Full check, ${latest.date.date.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.US)} ${latest.date.day})."
+        val plan = com.burnoutguard.core.NurseMapProjections.summary(
+            com.burnoutguard.core.NurseMapProjections.project(demo.profile!!, latest.cbiScore, demo.plan!!),
+        ).plan
+        val range = "Your plan line by week 12: between ${plan.endLow} and ${plan.endHigh}."
+        var screen by androidx.compose.runtime.mutableStateOf(0)
+        compose.setContent {
+            com.burnoutguard.app.ui.theme.BurnoutGuardTheme(darkTheme = false) {
+                when (screen) {
+                    0 -> SnapshotScreen(demo, today = data.today, onStartPlan = {}, onNotNow = {})
+                    1 -> PaywallScreen(
+                        plans = BurnoutMapSamples.plans, isPurchasing = false, errorMessage = null, showDebugBypass = false,
+                        onPurchase = {}, onReload = {}, onRestore = {}, onOpenTerms = {}, onOpenPrivacy = {},
+                        onDebugBypass = {}, onDismissError = {}, nurseMap = demo, today = data.today,
+                    )
+                    2 -> MyPlanScreen(demo, today = data.today, onOpenSettings = {}, onStart = {}, onOpenStep = {}, goodThings = com.burnoutguard.core.GoodThingsRecord())
+                    else -> ProjectionDetailsScreen(demo, onBack = {})
+                }
+            }
+        }
+        for (i in 0..3) {
+            screen = i
+            compose.waitForIdle()
+            val texts = compose.onAllNodes(androidx.compose.ui.test.hasText("Your score", substring = true) or androidx.compose.ui.test.hasContentDescription("Your score", substring = true))
+                .fetchSemanticsNodes()
+                .flatMap { n ->
+                    n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }.orEmpty().map { it.text } +
+                        n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { null }.orEmpty()
+                }
+            assertTrue("screen $i: $texts", texts.any { it.contains(scoreLine) })
+            if (i == 1 || i == 3) compose.onNodeWithText(range).performScrollTo()
+        }
+    }
+
+    /** My license and certifications at the top of Learn: an RN license with CE, BLS and ACLS. */
+    @Test
+    fun licenseAndCertifications() = shoot("26-license-and-certifications", tab = 4) {
         LearnTabScreen(
             onOpenSettings = {}, onOpenGoodNews = {}, onOpenHardTruths = {}, onOpenResearch = {},
             onOpenArticle = {}, onOpenSource = {}, onOpenWhatHelps = {}, onOpenShiftSleep = {},
@@ -448,7 +497,7 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
     @androidx.compose.runtime.Composable
     private fun NursePlan() {
         MyPlanScreen(
-            BurnoutMapSamples.record, today = data.today, onOpenSettings = {}, onStart = {}, onOpenStep = {},
+            BurnoutMapSamples.demo, today = data.today, onOpenSettings = {}, onStart = {}, onOpenStep = {},
             goodThings = com.burnoutguard.core.GoodThingsRecord(),
         )
     }
@@ -487,6 +536,9 @@ class NurseStoreScreenshotTest : StoreScreenshotTest() {
 
     private companion object {
         const val CALM_MATCH_SEED = 20261129L
+
+        /** The pick-up picture's day: after the roster's three nights, with no shift of its own. */
+        val PICK_UP_DAY: DayKey = NurseStoreSampleData.today.adding(5)
     }
 }
 
@@ -513,8 +565,22 @@ object BurnoutMapSamples {
         val hours = listOf(36, 40, 48, 58, 64, 54, 46)[i]
         val p = profile.copy(hoursPerWeek = hours)
         val e = NurseMap.evaluate(p, answers)
-        record.adding(profile, NurseMapResult(NurseStoreSampleData.today.adding(-ago), e.cbiScore, e.likelihood, e.percentile, e.level, comparison = 3))
+        // The one before the latest was a Quick check, then a Full check (docs/SHIFTBLOOM-TRUST.md SB-02a).
+        val check = if (i == history.size - 2) com.burnoutguard.core.MapCheck.QUICK else com.burnoutguard.core.MapCheck.FULL
+        record.adding(profile, NurseMapResult(NurseStoreSampleData.today.adding(-ago), e.cbiScore, e.likelihood, e.percentile, e.level, comparison = 3, check = check))
     }
+
+    /**
+     * The one demo record the snapshot, paywall, My plan and Where you could be pictures share
+     * (SB-02a): this history, with 5 practice days and the three work changes in the plan.
+     */
+    val demo: NurseMapRecord = record.copy(plan = NurseMapPlan(5, listOf(WorkChange.BREAKS, WorkChange.SHIFT, WorkChange.HOURS)))
+
+    /** The store's prices as Google Play would give them, for the paywall picture. */
+    val plans: List<com.burnoutguard.app.billing.Plan> = listOf(
+        com.burnoutguard.app.billing.Plan("yearly", "$59.99", "$5.00", hasFreeTrial = true, priceAmountMicros = 59_990_000, priceCurrencyCode = "USD", freeTrialPeriod = "P7D"),
+        com.burnoutguard.app.billing.Plan("monthly", "$6.99", null, hasFreeTrial = true, priceAmountMicros = 6_990_000, priceCurrencyCode = "USD", freeTrialPeriod = "P7D"),
+    )
 }
 
 /** The snapshot, paywall and shift sleep planner pictures (docs/NURSE-HOOK.md). */
@@ -583,10 +649,10 @@ object NurseToolsSamples {
         r.setting(date, RosterShift.defaults(date, ShiftSleepKind.NIGHT))
     }
 
-    /** An RN licence with CE on track, BLS coming up and ACLS due soon. */
+    /** An RN license with CE on track, BLS coming up and ACLS due soon. */
     val credentials = com.burnoutguard.core.NurseToolsRecord(
         credentials = listOf(
-            com.burnoutguard.core.Credential("rn", "RN licence", DayKey(2027, 6, 30), 30.0),
+            com.burnoutguard.core.Credential("rn", "RN license", DayKey(2027, 6, 30), 30.0),
             com.burnoutguard.core.Credential("bls", "BLS", DayKey(2027, 1, 15)),
             com.burnoutguard.core.Credential("acls", "ACLS", DayKey(2026, 12, 20)),
         ),

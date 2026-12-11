@@ -46,7 +46,7 @@ private struct InsightsPageContent: View {
 
     var body: some View {
         switch page {
-        case .trends: TrendsContent()
+        case .trends: TrendsContent(showsMapRow: true)
         case .outlook: OutlookContent()
         }
     }
@@ -64,8 +64,15 @@ private struct MonthRecapCard: View {
                         hardShifts: model.hardShifts.map(\.date))
     }
 
+    /// The dated score lines under the map row (docs/SHIFTBLOOM-TRUST.md SB-02a), or none without that row.
+    private func scoreLines(_ recap: MonthRecap) -> [String] {
+        guard recap.rows.contains(where: { $0.label == MonthRecap.mapLabel }) else { return [] }
+        return NurseMap.scoreLines(model.nurseMapResults)
+    }
+
     var body: some View {
         let recap = currentRecap
+        let lines = scoreLines(recap)
         VStack(alignment: .leading, spacing: 12) {
             MonthRecapTitle(monthName: recap.monthName)
             if !recap.isEarly {
@@ -74,6 +81,12 @@ private struct MonthRecapCard: View {
                     .foregroundStyle(Theme.text)
             }
             MonthRecapRows(rows: recap.rows)
+            ForEach(lines, id: \.self) { line in
+                Text(line)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if recap.isEarly {
                 Text(recap.headline)
                     .font(.subheadline)
@@ -84,7 +97,7 @@ private struct MonthRecapCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.tint(.insights), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(recap.accessibilitySummary)
+        .accessibilityLabel(([recap.accessibilitySummary] + lines).joined(separator: " "))
     }
 }
 

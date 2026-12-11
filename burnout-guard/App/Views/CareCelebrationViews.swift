@@ -83,7 +83,8 @@ struct CareCelebrationLayer: View {
     var body: some View {
         ZStack {
             Color.clear
-            if let item = model.careReward {
+            // Simple mode: no toast, goal moment, confetti or level-up (docs/SHIFTBLOOM-TRUST.md SB-10).
+            if !model.simpleMode, let item = model.careReward {
                 CareCelebrationRun(item: item)
                     .id(item.id)
             }
@@ -369,12 +370,29 @@ private struct LevelUpSheet: View {
                 Button(NurseProgress.keepGoing, action: keepGoing)
                     .buttonStyle(PrimaryButtonStyle())
                 ShareTextButton(action: share)
+                if offersSimpleMode {
+                    SimpleModeOffer(answer: answerOffer)
+                }
             }
             .padding(24)
         }
         .screenBackground()
         .sensoryFeedback(.success, trigger: appeared)
-        .onAppear { appeared = true }
+        .onAppear {
+            appeared = true
+            // Shown once: the offer counts as made as soon as this first sheet shows it.
+            offersSimpleMode = model.showsSimpleModeOffer
+            if offersSimpleMode { model.answerSimpleModeOffer(hide: false) }
+        }
+    }
+
+    /// Simple mode is offered once, on the first level-up sheet (docs/SHIFTBLOOM-TRUST.md SB-10).
+    @State private var offersSimpleMode = false
+
+    private func answerOffer(hide: Bool) {
+        model.answerSimpleModeOffer(hide: hide)
+        offersSimpleMode = false
+        if hide { dismiss() }
     }
 
     /// "Keep going": close, then maybe ask for a review once the sheet has gone.
@@ -392,6 +410,29 @@ private struct LevelUpSheet: View {
     private func share() {
         ProgressShare.share(progress: progress, milestones: model.milestonesReachedCount,
                             in: CareCelebrationWindow.shared.hostWindow)
+    }
+}
+
+/// "Prefer it simpler? You can hide the plant and points." with "Keep it" and "Hide them".
+private struct SimpleModeOffer: View {
+    let answer: (Bool) -> Void
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Text(TimeOffCopy.simpleOffer)
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondaryText)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 24) {
+                Button(TimeOffCopy.keepIt) { answer(false) }
+                    .frame(minHeight: 44)
+                Button(TimeOffCopy.hideThem) { answer(true) }
+                    .frame(minHeight: 44)
+            }
+            .font(.subheadline.weight(.semibold))
+        }
+        .padding(.top, 8)
     }
 }
 

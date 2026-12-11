@@ -478,7 +478,7 @@ data class Credential(
         const val MAX_NAME = 60
 
         /** The quick picks; any other name is allowed too. */
-        val QUICK_PICKS = listOf("RN licence", "LPN/LVN licence", "BLS", "ACLS", "PALS", "NRP", "TNCC", "Specialty certification")
+        val QUICK_PICKS = listOf("RN license", "LPN/LVN license", "BLS", "ACLS", "PALS", "NRP", "TNCC", "Specialty certification")
 
         internal fun fromValue(v: Map<String, Any?>): Credential? {
             val id = v["id"] as? String ?: return null

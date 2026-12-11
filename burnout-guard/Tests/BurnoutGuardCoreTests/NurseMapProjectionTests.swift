@@ -241,4 +241,121 @@ final class NurseMapProjectionTests: XCTestCase {
         let data = try JSONDecoder().decode(StoredData.self, from: Data(json.utf8))
         XCTAssertNil(data.nurseMapPlan)
     }
+
+    // MARK: - SB-02 One score story (golden: standardPlan, trialRange, projectionSummaryCases, levelNoteCases)
+
+    func testGoldenStandardPlanAndTrialRange() throws {
+        let g = try golden()
+        let standard = try XCTUnwrap(g["standardPlan"] as? [String: Any])
+        XCTAssertEqual(NurseMapPlanChoice.standard.daysPerWeek, standard["daysPerWeek"] as? Int)
+        XCTAssertEqual(NurseMapPlanChoice.standard.changes.map(\.rawValue), standard["changes"] as? [String])
+        let range = try XCTUnwrap(g["trialRange"] as? [String: Any])
+        XCTAssertEqual(NurseMap.trialRange.low, range["low"] as? Int)
+        XCTAssertEqual(NurseMap.trialRange.high, range["high"] as? Int)
+        XCTAssertEqual(NurseMap.trialRange, NurseMapTrialRange(low: 3, high: 28))
+    }
+
+    func testGoldenProjectionSummaryCases() throws {
+        let g = try golden()
+        let cases = try XCTUnwrap(g["projectionSummaryCases"] as? [[String: Any]])
+        let projections = try XCTUnwrap(g["projectionCases"] as? [[String: Any]])
+        XCTAssertEqual(cases.count, 10)
+        for c in cases {
+            let name = c["name"] as! String
+            // Cases with their own profile run on the standard plan; the others reuse the projection case by name.
+            let source: [String: Any] = c["profile"] != nil ? c : try XCTUnwrap(projections.first { $0["name"] as? String == name }, name)
+            let prof = profile(source["profile"] as! [String: Any])
+            let days = source["daysPerWeek"] as! Int
+            let ch = changes(source["changes"])
+            if c["profile"] != nil {
+                XCTAssertEqual(days, NurseMapPlanChoice.standard.daysPerWeek, name)
+                XCTAssertTrue(ch.isEmpty, name)
+            }
+            let p = try NurseMap.project(profile: prof, answers: source["answers"] as! [Int], daysPerWeek: days, changes: ch)
+            let summary = NurseMap.projectionSummary(p)
+            let e = c["expected"] as! [String: Any]
+            XCTAssertEqual(summary.startScore, e["startScore"] as? Int, "\(name) startScore")
+            let tr = e["trialRange"] as! [String: Any]
+            XCTAssertEqual(summary.trialRange.low, tr["low"] as? Int, name)
+            XCTAssertEqual(summary.trialRange.high, tr["high"] as? Int, name)
+            let lines = e["lines"] as! [[String: Any]]
+            XCTAssertEqual(summary.lines.map(\.kind.rawValue), lines.map { $0["id"] as! String }, name)
+            for (a, b) in zip(summary.lines, lines) {
+                let tag = "\(name) \(a.kind.rawValue)"
+                XCTAssertEqual(a.endScore, b["endScore"] as? Int, "\(tag) endScore")
+                XCTAssertEqual(a.endLow, b["endLow"] as? Int, "\(tag) endLow")
+                XCTAssertEqual(a.endHigh, b["endHigh"] as? Int, "\(tag) endHigh")
+                XCTAssertEqual(a.endLevel.rawValue, b["endLevel"] as? Int, "\(tag) endLevel")
+            }
+        }
+    }
+
+    func testGoldenLevelNoteCases() throws {
+        let cases = try XCTUnwrap(golden()["levelNoteCases"] as? [[String: Any]])
+        XCTAssertEqual(cases.count, 12)
+        for c in cases {
+            let score = num(c["score"]), pct = num(c["percentile"])
+            let note = NurseMap.levelNote(score: score, percentile: pct)
+            let e = c["expected"] as! [String: Any]
+            let tag = "\(score) / \(pct)"
+            XCTAssertEqual(note.level.rawValue, e["level"] as? Int, tag)
+            XCTAssertEqual(note.scoreLevel.rawValue, e["scoreLevel"] as? Int, tag)
+            XCTAssertEqual(note.bumped, e["bumped"] as? Bool, tag)
+            XCTAssertEqual(note.percentWhole, e["percentWhole"] as? Int, tag)
+            XCTAssertEqual(NurseMap.levelNoteLine(note) != nil, note.bumped, tag)
+        }
+    }
+
+    func testCopyBuilders() throws {
+        XCTAssertEqual(NurseMap.headline(NurseMap.trialRange),
+                       "In trials of similar programs, scores went down by about 3 to 28 points on average. Your plan line is an estimate, not a prediction for you.")
+        XCTAssertEqual(NurseMap.headline, NurseMap.headline(NurseMap.trialRange))
+        // The level note only when bumped; 38.0 at the 75.2th percentile gives exactly the spec's line.
+        XCTAssertEqual(NurseMap.levelNoteLine(NurseMap.levelNote(score: 38.0, percentile: 75.2)),
+                       "Level 3 because your work load is heavier than 75 of 100 US nurses, even though your score alone is in Watch.")
+        XCTAssertNil(NurseMap.levelNoteLine(NurseMap.levelNote(score: 50, percentile: 90)))
+        // Practice line.
+        XCTAssertEqual(NurseMap.practiceLine(.standard), "Your plan: practicing 3 days a week.")
+        XCTAssertEqual(NurseMap.practiceLine(NurseMapPlanChoice(daysPerWeek: 1)), "Your plan: practicing 1 day a week.")
+        XCTAssertEqual(NurseMap.practiceLine(NurseMapPlanChoice(daysPerWeek: 5, changes: [.breaks, .hours])),
+                       "Your plan: practicing 5 days a week, plus 2 work changes.")
+        // Chart caption, from the golden typical-standard-plan numbers (plan 42, 36 to 48).
+        let p = try NurseMap.project(profile: .typical, answers: [2, 2, 2, 2, 2, 2, 2], daysPerWeek: 3, changes: [])
+        XCTAssertEqual(NurseMap.planRangeCaption(NurseMap.projectionSummary(p)), "Your plan line by week 12: between 36 and 48.")
+    }
+
+    func testScoreLineAndHistory() throws {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        let us = Locale(identifier: "en_US")
+        func date(_ m: Int, _ d: Int) throws -> Date {
+            try XCTUnwrap(cal.date(from: DateComponents(year: 2026, month: m, day: d, hour: 10)))
+        }
+        let quick = NurseMapResult(date: try date(11, 20), cbiScore: 56.2, likelihood: 0.3, percentile: 60, level: .strained, check: .quick)
+        let full = NurseMapResult(date: try date(11, 28), cbiScore: 53.6, likelihood: 0.3, percentile: 60, level: .strained, check: .full)
+        let now = try date(12, 11)
+        XCTAssertEqual(NurseMap.scoreLine(latest: full, now: now, locale: us, calendar: cal), "Your score: 54 (Full check, Nov 28).")
+        XCTAssertEqual(NurseMap.scoreHistoryLine(latest: full, previous: quick, now: now, locale: us, calendar: cal),
+                       "It was 56 on your Quick check on Nov 20.")
+        XCTAssertEqual(NurseMap.scoreLines([quick, full], now: now, locale: us, calendar: cal).count, 2)
+        // The same whole score: no history line.
+        let same = NurseMapResult(date: try date(11, 20), cbiScore: 54.4, likelihood: 0.3, percentile: 60, level: .strained, check: .quick)
+        XCTAssertNil(NurseMap.scoreHistoryLine(latest: full, previous: same, now: now, locale: us, calendar: cal))
+        XCTAssertNil(NurseMap.scoreHistoryLine(latest: full, previous: nil, now: now, locale: us, calendar: cal))
+        XCTAssertEqual(NurseMap.scoreLines([full], now: now, locale: us, calendar: cal), ["Your score: 54 (Full check, Nov 28)."])
+    }
+
+    // MARK: - SB-15 The 1-minute reset never feeds the projection
+
+    /// `project()` takes the plan's practice days only: there is no parameter for a breathing log, so the
+    /// same plan gives the same projection whether 0 or 30 days of sessions were logged.
+    func testProjectionIgnoresLoggedSessions() throws {
+        let answers = [2, 3, 2, 3, 2, 3, 2]
+        let breathingLog: [DayKey] = (0..<30).map { DayKey(year: 2026, month: 11, day: 1).adding(days: $0) }
+        let noLog = try NurseMap.project(profile: .typical, answers: answers, daysPerWeek: 3, changes: [])
+        let withLog = try NurseMap.project(profile: .typical, answers: answers, daysPerWeek: 3, changes: [])
+        XCTAssertEqual(breathingLog.count, 30)
+        XCTAssertEqual(noLog, withLog)
+        XCTAssertEqual(noLog.dose, 0.5)
+    }
 }

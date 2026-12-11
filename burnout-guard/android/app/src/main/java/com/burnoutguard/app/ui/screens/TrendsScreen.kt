@@ -78,10 +78,12 @@ fun TrendsScreen(
     /** Shiftbloom: the "Burnout map" row at the end. */
     showBurnoutMap: Boolean = AppEdition.isNurse,
     burnoutMapLatest: NurseMapResult? = null,
+    /** SB-02: the result before [burnoutMapLatest], for the history line. */
+    burnoutMapPrevious: NurseMapResult? = null,
     onOpenBurnoutMap: () -> Unit = {},
 ) {
     AppScreen(title = stringResource(R.string.tab_trends)) {
-        TrendsContent(checkIns, today, report, weekReview, onOpenWeekReview, showBurnoutMap, burnoutMapLatest, onOpenBurnoutMap)
+        TrendsContent(checkIns, today, report, weekReview, onOpenWeekReview, showBurnoutMap, burnoutMapLatest, burnoutMapPrevious, onOpenBurnoutMap)
     }
 }
 
@@ -95,6 +97,8 @@ fun TrendsContent(
     onOpenWeekReview: () -> Unit = {},
     showBurnoutMap: Boolean = AppEdition.isNurse,
     burnoutMapLatest: NurseMapResult? = null,
+    /** SB-02: the result before [burnoutMapLatest], for the history line. */
+    burnoutMapPrevious: NurseMapResult? = null,
     onOpenBurnoutMap: () -> Unit = {},
 ) {
     var windowDays by rememberSaveable { mutableIntStateOf(7) }
@@ -151,14 +155,14 @@ fun TrendsContent(
                 }
             }
         }
-        if (showBurnoutMap) BurnoutMapRow(burnoutMapLatest, onOpenBurnoutMap)
+        if (showBurnoutMap) BurnoutMapRow(burnoutMapLatest, burnoutMapPrevious, onOpenBurnoutMap)
         WellnessDisclaimer()
     }
 }
 
 /** Shiftbloom: opens the burnout map, with the latest level when there is one. */
 @Composable
-private fun BurnoutMapRow(latest: NurseMapResult?, onOpen: () -> Unit) {
+private fun BurnoutMapRow(latest: NurseMapResult?, previous: NurseMapResult?, onOpen: () -> Unit) {
     BgCard(
         Modifier
             .clip(RoundedCornerShape(18.dp))
@@ -172,6 +176,12 @@ private fun BurnoutMapRow(latest: NurseMapResult?, onOpen: () -> Unit) {
                     if (latest == null) stringResource(R.string.map_card_title)
                     else stringResource(R.string.map_card_last, latest.date.shortDate(), latest.level.number, latest.level.title),
                 )
+                // SB-02: the score with its check and date, and the history line when the previous
+                // whole score differs (the map is Shiftbloom's only).
+                if (latest != null) {
+                    SecondaryText(scoreLineText(latest), small = true)
+                    scoreHistoryText(latest, previous)?.let { SecondaryText(it, small = true) }
+                }
             }
             DecorativeIcon(R.drawable.ic_chevron_right, tint = Burnout.colors.secondaryText)
         }

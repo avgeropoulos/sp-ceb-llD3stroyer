@@ -11,10 +11,10 @@ struct NurseTodayView: View {
     @Environment(NurseNavigation.self) private var navigation
     @State private var showingCheckIn = false
 
+    /// "Hello" at any hour: a nurse may start a night shift at 19:00 (docs/SHIFTBLOOM-TRUST.md SB-06a).
     private var header: NurseSectionHeader {
-        let hour: Int = Calendar.current.component(.hour, from: Date())
         let date: String = model.today.date().formatted(.dateTime.weekday(.wide).month(.wide).day())
-        return NurseSectionHeader(section: .today, title: NurseLayout.greeting(hour: hour),
+        return NurseSectionHeader(section: .today, title: NurseLayout.nurseGreeting,
                                   subtitle: date, illustration: .welcome)
     }
 
@@ -25,6 +25,7 @@ struct NurseTodayView: View {
                     AppUpdateBanner(message: update.message, storeURL: update.storeURL)
                 }
                 TodayProgressRows(firstSession: navigation.firstSession)
+                TimeOffTodayLine()
                 TodayCheckInSection { showingCheckIn = true }
                 // Directly under the check-in card (docs/SHIFTBLOOM-FIRST-WEEK.md D.12).
                 HardShiftTodayRow()
@@ -46,12 +47,14 @@ struct NurseTodayView: View {
     }
 }
 
-/// The care points strip and the shield row, left out in the first session's free look.
+/// The care points strip and the shield row, left out in the first session's free look and in Simple mode
+/// (docs/SHIFTBLOOM-TRUST.md SB-10).
 private struct TodayProgressRows: View {
     let firstSession: Bool
+    @Environment(AppModel.self) private var model
 
     var body: some View {
-        if !firstSession {
+        if !firstSession && !model.simpleMode {
             CareProgressStrip()
             ShieldUsedTodayRow()
         }
@@ -221,7 +224,8 @@ private struct NextStepFindOut: View {
     }
 }
 
-/// "Only have a minute? One-minute breathing" under Start (docs/SHIFTBLOOM-FIRST-WEEK.md D.13).
+/// "Reset for 1 minute" under Start (docs/SHIFTBLOOM-TRUST.md SB-15): the one-minute breathing, a session care
+/// event as before. It never feeds the projection, which uses only the plan's practice days.
 private struct OneMinuteBreathingLink: View {
     @State private var showing = false
 

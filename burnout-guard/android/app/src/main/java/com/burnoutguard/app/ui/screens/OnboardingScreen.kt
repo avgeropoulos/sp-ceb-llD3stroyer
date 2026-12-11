@@ -120,7 +120,8 @@ fun OnboardingScreen(
                 }
                 3 -> OnboardingPage(R.drawable.ic_lock, stringResource(R.string.onboarding_privacy_title)) {
                     IconLine(R.drawable.ic_phone, stringResource(R.string.onboarding_privacy_device))
-                    IconLine(R.drawable.ic_hand, stringResource(R.string.onboarding_privacy_optional))
+                    // General only (docs/SHIFTBLOOM-TRUST.md SB-03); Shiftbloom's onboarding never shows this page.
+                    if (!AppEdition.isNurse) IconLine(R.drawable.ic_hand, stringResource(R.string.onboarding_privacy_optional))
                     IconLine(R.drawable.ic_shield, stringResource(R.string.privacy_downloads))
                     IconLine(R.drawable.ic_trash, stringResource(R.string.onboarding_privacy_delete))
                     WellnessDisclaimer(Modifier.padding(top = 8.dp))
@@ -299,6 +300,8 @@ fun WelcomeScreen(
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(stringResource(R.string.welcome_line), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                // docs/SHIFTBLOOM-TRUST.md SB-03: the privacy promise, under the welcome line.
+                Text(stringResource(R.string.privacy_promise_nurse), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                 Text(
                     stringResource(R.string.welcome_small),
                     style = MaterialTheme.typography.bodyMedium,

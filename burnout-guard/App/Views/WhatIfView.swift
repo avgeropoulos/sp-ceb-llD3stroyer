@@ -117,7 +117,7 @@ private struct ReadyEstimate: View {
         }
     }
 
-    /// Shiftbloom says "day score" (docs/SHIFTBLOOM-FIRST-WEEK.md C.8).
+    /// Shiftbloom says "day strain" (docs/SHIFTBLOOM-TRUST.md SB-02b).
     private var averageLine: String {
         let now: Int = whole(estimate.averageNow)
         return AppInfo.isNurse ? FirstWeek.whatIfAverage(now)

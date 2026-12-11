@@ -70,7 +70,7 @@ final class NurseMapWhatHelpsTests: XCTestCase {
         let items = NurseMap.whatHelps(profile: nil)
         XCTAssertEqual(items.map(\.kind), [.program])
         XCTAssertEqual(items[0].pointsLine, "about 16 points lower")
-        XCTAssertEqual(items[0].rangeLine, "likely 3 to 28")
+        XCTAssertEqual(items[0].rangeLine, "about 3 to 28 points in trials")
         XCTAssertEqual(items[0].evidence.label, "Trials, pooled")
         XCTAssertNil(items[0].workChange)
     }

@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.burnoutguard.app.data.AppSettings
+import com.burnoutguard.app.data.storedAccess
 import com.burnoutguard.app.data.NurseProgressRecord
 import com.burnoutguard.app.growth.ShareCardData
 import com.burnoutguard.core.ReviewMoment
@@ -102,6 +103,41 @@ enum class PlannerReminder(val kind: ReminderKind, val item: ShiftSleepItemId) {
 }
 
 /** A planner minute (from midnight of the shift's start day) as a local date and time. */
+/** SB-10: the parts of [ranges] before [day]. */
+internal fun pastTimeOff(ranges: List<com.burnoutguard.core.TimeOffRange>, day: DayKey): List<com.burnoutguard.core.TimeOffRange> = ranges.mapNotNull { r ->
+    when {
+        r.end < day -> r
+        r.start < day -> com.burnoutguard.core.TimeOffRange(r.start, day.adding(-1))
+        else -> null
+    }
+}
+
+/**
+ * SB-10: the Time off ranges after "Save" with [start] to [end] on [day]. The days before [day]
+ * stay exactly as they were (past ranges are kept, and no past day is paused afterwards, which
+ * would repair a broken streak). The new range starts on [day] at the earliest; when a range is
+ * current, it is edited in place, keeping its own start. A range wholly in the past saves nothing.
+ */
+internal fun timeOffAfterSave(
+    ranges: List<com.burnoutguard.core.TimeOffRange>,
+    start: DayKey,
+    end: DayKey,
+    day: DayKey,
+): List<com.burnoutguard.core.TimeOffRange> {
+    val lo = minOf(start, end)
+    val hi = maxOf(start, end)
+    if (hi < day) return ranges
+    val past = pastTimeOff(ranges, day)
+    val current = com.burnoutguard.core.TimeOffRange.current(ranges, day)
+    val result = if (current != null && current.start < day && lo <= day) {
+        // The current range goes on from its own start: its past part is replaced by the whole.
+        past.filterNot { it.start == current.start } + com.burnoutguard.core.TimeOffRange(current.start, hi)
+    } else {
+        past + com.burnoutguard.core.TimeOffRange(maxOf(lo, day), hi)
+    }
+    return result.distinct().sortedBy { it.start }
+}
+
 fun ShiftSleepSettings.timeOf(minute: Int, zone: ZoneId): ZonedDateTime =
     startDay.date.atStartOfDay().plusMinutes(minute.toLong()).atZone(zone)
 
@@ -393,7 +429,7 @@ class AppViewModel(
 
     /** Today's progress: null until read (and always in Burnout Guard). */
     val careProgress: StateFlow<CareProgress?> = combine(progressRecord, today) { record, day ->
-        record?.let { NurseProgress.progress(it.events, day, it.goal) }
+        record?.let { NurseProgress.progress(it.events, day, it.goal, it.timeOff) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private var nextMomentId = 0L
@@ -422,6 +458,21 @@ class AppViewModel(
         }
     }
 
+    /** SB-01: the one-time US spelling of saved credential names. Its job, for tests. */
+    val usSpellingMigration: kotlinx.coroutines.Job? = if (AppEdition.isNurse) {
+        viewModelScope.launch {
+            try {
+                nurseToolsRepository.migrateUsSpelling()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Tried again on the next start.
+            }
+        }
+    } else {
+        null
+    }
+
     /** The one-time rebuild of earlier events from stored data, then the shield row. Its job, for tests. */
     val progressStart: kotlinx.coroutines.Job? = if (AppEdition.isNurse) {
         viewModelScope.launch {
@@ -429,7 +480,7 @@ class AppViewModel(
                 backfillCareEvents()
                 val record = nurseProgressRepository.current()
                 val day = clock()
-                _shieldUsed.value = NurseProgress.shieldToShow(NurseProgress.progress(record.events, day, record.goal), day, record.shieldSeen)
+                _shieldUsed.value = NurseProgress.shieldToShow(NurseProgress.progress(record.events, day, record.goal, record.timeOff), day, record.shieldSeen)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -480,11 +531,13 @@ class AppViewModel(
                 // event counts, so the streak holds, but nothing is celebrated. A level-up waits.
                 val quiet = isQuietDay(day)
                 var reward: CareReward? = null
+                var simple = false
                 nurseProgressRepository.update { record ->
                     reward = null
+                    simple = record.simpleMode
                     if (record.events.count { it.date == day && it.kind == kind } >= kind.perDay) return@update record
                     val event = CareEvent(day, kind)
-                    val r = NurseProgress.reward(record.events, event, day, record.goal, record.goalMomentDay, record.levelSeen, quiet)
+                    val r = NurseProgress.reward(record.events, event, day, record.goal, record.goalMomentDay, record.levelSeen, quiet, record.timeOff)
                     reward = r
                     record.copy(
                         events = record.events + event,
@@ -493,7 +546,8 @@ class AppViewModel(
                         levelSeen = if (r?.quiet == true) record.levelSeen else maxOf(record.levelSeen, r?.level ?: record.levelSeen),
                     )
                 }
-                reward?.moments()?.let { moments ->
+                // SB-10: Simple mode records the event but celebrates nothing.
+                if (!simple) reward?.moments()?.let { moments ->
                     _careMoments.value = _careMoments.value + moments.map { QueuedCareMoment(nextMomentId++, it) }
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -521,7 +575,7 @@ class AppViewModel(
                 var moment: CareMoment? = null
                 nurseProgressRepository.update { record ->
                     moment = null
-                    val progress = NurseProgress.progress(record.events, day, record.goal)
+                    val progress = NurseProgress.progress(record.events, day, record.goal, record.timeOff)
                     val from = NurseProgress.pendingLevelUp(progress, record.levelSeen, quiet) ?: return@update record
                     moment = CareMoment.LevelUp(from, progress.level, progress.levelName)
                     record.copy(levelSeen = progress.level)
@@ -563,7 +617,7 @@ class AppViewModel(
             try {
                 val day = clock()
                 val review = container.reviewRepository.current()
-                val progress = nurseProgressRepository.current().let { NurseProgress.progress(it.events, day, it.goal) }
+                val progress = nurseProgressRepository.current().let { NurseProgress.progress(it.events, day, it.goal, it.timeOff) }
                 val state = ReviewState(
                     firstOpen = review.firstOpen ?: day,
                     asks = review.asks,
@@ -1022,6 +1076,52 @@ class AppViewModel(
         }
     }
 
+    // -----------------------------------------------------------------------------------------
+    // Simple mode and Time off (docs/SHIFTBLOOM-TRUST.md SB-10)
+    // -----------------------------------------------------------------------------------------
+
+    /** Simple mode on or off; care events are still recorded either way. Returns the save's job. */
+    fun setSimpleMode(on: Boolean): kotlinx.coroutines.Job? {
+        if (!AppEdition.isNurse) return null
+        return viewModelScope.launch {
+            nurseProgressRepository.update { it.copy(simpleMode = on, simpleOfferShown = true) }
+            // Nothing celebrates while it is on.
+            if (on) _careMoments.value = emptyList()
+            // The check-in widget's streak line follows the switch.
+            container.refreshWidget()
+        }
+    }
+
+    /**
+     * The Simple mode offer on the first level-up sheet was answered ("Hide them" turns Simple
+     * mode on), or just shown (false, as for "Keep it"): either way it is not offered again.
+     */
+    fun simpleOfferAnswered(hide: Boolean): kotlinx.coroutines.Job? =
+        if (hide) setSimpleMode(true) else viewModelScope.launch { nurseProgressRepository.update { it.copy(simpleOfferShown = true) } }
+
+    /**
+     * Saves a Time off range from [start] to [end] (both included). Days already past can't be
+     * paused afterwards (that would rewrite the streak), so a new range starts today at the
+     * earliest, and editing the current range keeps its own start. It replaces the current and
+     * upcoming ones; the days already past stay as they were, so the streak stays right.
+     */
+    fun saveTimeOff(start: DayKey, end: DayKey): kotlinx.coroutines.Job? {
+        if (!AppEdition.isNurse) return null
+        val day = clock()
+        return viewModelScope.launch {
+            nurseProgressRepository.update { record -> record.copy(timeOff = timeOffAfterSave(record.timeOff, start, end, day)) }
+        }
+    }
+
+    /** "End time off now": the current range ends yesterday (or goes, if it started today). Upcoming ranges go too. */
+    fun endTimeOffNow(): kotlinx.coroutines.Job? {
+        if (!AppEdition.isNurse) return null
+        val day = clock()
+        return viewModelScope.launch {
+            nurseProgressRepository.update { record -> record.copy(timeOff = pastTimeOff(record.timeOff, day)) }
+        }
+    }
+
     /** Returns the delete's job, so callers (tests) can wait for every store to be cleared. */
     fun deleteAllData(): kotlinx.coroutines.Job {
         if (AppEdition.isNurse) {
@@ -1047,8 +1147,10 @@ class AppViewModel(
                         _newMilestone.value = null
                         milestonesAtOpen = emptyList()
                     }
-                    // The care points log and what was shown (the goal and the reminder switch stay).
+                    // The care points log, Time off and what was shown (the goal, the reminder switch and Simple mode stay).
                     add { nurseProgressRepository.clear() }
+                    // The stored access facts (docs/SHIFTBLOOM-TRUST.md 0.2).
+                    add { settingsRepository.clearAccess() }
                     add {
                         _careMoments.value = emptyList()
                         _shieldUsed.value = null
@@ -1091,6 +1193,9 @@ class AppViewModel(
                     nurseTools = if (AppEdition.isNurse) nurseToolsRepository.current() else NurseToolsRecord(),
                     seenMilestones = if (AppEdition.isNurse) nurseCalendarRepository.current().seenMilestones else emptyList(),
                     careEvents = if (AppEdition.isNurse) nurseProgressRepository.current().events else emptyList(),
+                    timeOff = if (AppEdition.isNurse) nurseProgressRepository.current().timeOff else emptyList(),
+                    simpleMode = AppEdition.isNurse && nurseProgressRepository.current().simpleMode,
+                    access = if (AppEdition.isNurse) settingsRepository.current().storedAccess() else null,
                 )
                 withContext(Dispatchers.IO) {
                     resolver.openOutputStream(uri, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
@@ -1121,7 +1226,10 @@ class AppViewModel(
 
     // Settings
 
-    fun setShareAnonymousInsights(value: Boolean) = viewModelScope.launch { settingsRepository.setShareAnonymousInsights(value) }
+    /** Shiftbloom has no insights setting (docs/SHIFTBLOOM-TRUST.md SB-03): a no-op there. */
+    fun setShareAnonymousInsights(value: Boolean) = viewModelScope.launch {
+        if (!AppEdition.isNurse) settingsRepository.setShareAnonymousInsights(value)
+    }
     fun setProfessionalField(value: String) = viewModelScope.launch { settingsRepository.setProfessionalField(value) }
 
     fun completeOnboarding(wantsReminder: Boolean, hour: Int, minute: Int) {
@@ -1227,7 +1335,7 @@ class AppViewModel(
 
     /**
      * D.14: subscribing from the snapshot or the personal paywall without a saved plan saves the
-     * snapshot's plan (5 days a week, no changes), so My plan shows what the paywall promised.
+     * standard plan (3 days a week, no changes; SB-02), so My plan shows what the paywall promised.
      */
     fun saveSnapshotPlanIfNone(plan: NurseMapPlan): kotlinx.coroutines.Job? {
         if (!AppEdition.isNurse) return null

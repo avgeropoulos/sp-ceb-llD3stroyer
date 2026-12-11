@@ -8,6 +8,8 @@ import SwiftUI
 enum SproutWelcomeText {
     static let title = ShiftbloomGrowth.welcomeTitle
     static let line = ShiftbloomGrowth.welcomeLine
+    /// The privacy promise under the welcome line (docs/SHIFTBLOOM-TRUST.md SB-03).
+    static let privacy = ShiftbloomGrowth.privacyLine
     static let small = "Your plant grows every time you look after yourself."
     static let start = "Let's start"
 }
@@ -161,6 +163,10 @@ private struct SproutWelcomeTexts: View {
                 .font(.title3)
                 .foregroundStyle(Theme.text)
                 .accessibilitySortPriority(2)
+            Text(SproutWelcomeText.privacy)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.text)
+                .accessibilitySortPriority(1.5)
             Text(SproutWelcomeText.small)
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondaryText)

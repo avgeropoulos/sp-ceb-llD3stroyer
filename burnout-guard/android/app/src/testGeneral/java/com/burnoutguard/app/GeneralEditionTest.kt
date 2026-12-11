@@ -141,4 +141,33 @@ class GeneralEditionTest {
         compose.onNodeWithText("$8.25 a month, billed yearly").performScrollTo().assertExists()
         compose.onNodeWithText("Save", substring = true).assertDoesNotExist()
     }
+
+    /** docs/SHIFTBLOOM-TRUST.md SB-03: Burnout Guard keeps its insights setting. */
+    @Test
+    fun settingsStillShowTheInsightsSwitch() {
+        Locale.setDefault(Locale.US)
+        compose.setContent {
+            BurnoutGuardTheme(darkTheme = false) {
+                com.burnoutguard.app.ui.screens.SettingsScreen(
+                    settings = com.burnoutguard.app.data.AppSettings(hasOnboarded = true),
+                    onSetReminderEnabled = { true }, onSetReminderTime = { _, _ -> }, onSetWeeklyRecap = { true },
+                    onSetShareInsights = {}, onOpenInsights = {}, onExport = {}, onDeleteAll = {}, onRestore = {},
+                    subscriptionError = null, onDismissSubscriptionError = {}, onOpenStory = {}, onOpenSources = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Share anonymous insights").performScrollTo().assertExists()
+        compose.onNodeWithText("What would be shared").performScrollTo().assertExists()
+        compose.onNodeWithText("A note on Sundays at 18:00 to look back at your week in Trends.").performScrollTo().assertExists()
+        compose.onNodeWithText("Simple mode").assertDoesNotExist()
+        compose.onNodeWithText("Time off").assertDoesNotExist()
+    }
+
+    /** SB-06a: the general app keeps its time-of-day greeting; Shiftbloom's paywall and home are not here. */
+    @Test
+    fun theGreetingStillFollowsTheTimeOfDay() {
+        assertEquals(R.string.header_good_morning, com.burnoutguard.app.ui.screens.greeting(7))
+        assertEquals("Good morning", context.getString(com.burnoutguard.app.ui.screens.greeting(7)))
+        assertEquals("Good morning", context.getString(R.string.widget_good_morning))
+    }
 }

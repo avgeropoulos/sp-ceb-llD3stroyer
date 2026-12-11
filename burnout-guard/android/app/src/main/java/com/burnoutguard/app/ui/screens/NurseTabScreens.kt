@@ -112,6 +112,8 @@ fun SleepTabScreen(
     onPickUpAny: (() -> Unit)? = null,
     /** The one-time Next shift widget tip, after the first shift saved; null hides it. */
     onDismissWidgetTip: (() -> Unit)? = null,
+    /** SB-01: an alert's "Sources: A and B" row. */
+    onOpenSources: (List<String>) -> Unit = { ids -> ids.firstOrNull()?.let(onOpenSource) },
 ) {
     NurseTabScreen(
         NurseSection.SLEEP,
@@ -144,6 +146,7 @@ fun SleepTabScreen(
             onExport = onExportCalendar,
             onPickUpAny = onPickUpAny,
             onDismissWidgetTip = onDismissWidgetTip,
+            onOpenSources = onOpenSources,
         )
         val next = nextScheduledShift(roster, commute, now)?.rosterShift(DayKey(now.toLocalDate()))
         ShiftSleepContent(saved, latestShift, onChange, onOpenSource, now, nextScheduled = next, load = load)
@@ -228,7 +231,7 @@ fun InsightsTabScreen(
         val recap = remember(today, checkIns, goodThings, sessions, mapResults, hardShifts) {
             MonthRecap.make(today, checkIns, goodThings, sessions, mapResults, hardShifts)
         }
-        MonthRecapCard(recap)
+        MonthRecapCard(recap, mapLatest = mapResults.lastOrNull())
         progress?.let {
             com.burnoutguard.app.ui.components.SectionRowTile(
                 stringResource(R.string.progress_title), R.drawable.ic_leaf, NurseSection.TODAY, onOpenProgress,
@@ -258,12 +261,14 @@ fun InsightsTabScreen(
 /**
  * "Your month": the month so far on the Insights tint, with the title and month name in the
  * Insights ink, the headline in bold and the rows as label (secondary) and value (primary).
- * TalkBack reads it as one summary.
+ * TalkBack reads it as one summary. With a map score row, the latest score with its check and
+ * date ("Your score: 54 (Full check, Nov 28).", SB-02) follows the rows.
  */
 @Composable
-fun MonthRecapCard(recap: MonthRecap, modifier: Modifier = Modifier) {
+fun MonthRecapCard(recap: MonthRecap, modifier: Modifier = Modifier, mapLatest: com.burnoutguard.core.NurseMapResult? = null) {
     val colors = Burnout.section(NurseSection.INSIGHTS)
-    val summary = recap.accessibilitySummary
+    val scoreLine = mapLatest?.takeIf { recap.rows.any { it.label == MonthRecap.MAP_LABEL } }?.let { scoreLineText(it) }
+    val summary = listOfNotNull(recap.accessibilitySummary, scoreLine).joinToString(" ")
     Column(
         modifier
             .fillMaxWidth()
@@ -307,6 +312,7 @@ fun MonthRecapCard(recap: MonthRecap, modifier: Modifier = Modifier) {
                 }
             }
         }
+        scoreLine?.let { Text(it, color = Burnout.colors.secondaryText, style = MaterialTheme.typography.bodyMedium) }
         if (recap.isEarly) {
             Text(recap.headline, color = Burnout.colors.secondaryText, style = MaterialTheme.typography.bodyMedium)
         }

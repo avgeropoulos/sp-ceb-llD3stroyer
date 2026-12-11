@@ -231,7 +231,7 @@ class BurnoutMapLargeTextTest {
         check("plan-top")
         compose.onNodeWithText("What helps most for you").performScrollTo()
         check("plan-what-helps")
-        compose.onNodeWithText("If nothing changes: about", substring = true).performScrollTo()
+        compose.onNodeWithText("In trials of similar programs", substring = true).performScrollTo()
         check("plan-could-be")
     }
 

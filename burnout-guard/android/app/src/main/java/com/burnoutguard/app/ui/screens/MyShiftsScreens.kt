@@ -64,6 +64,10 @@ import com.burnoutguard.app.ui.components.Eyebrow
 import com.burnoutguard.app.ui.components.OptionRow
 import com.burnoutguard.app.ui.components.PrimaryButton
 import com.burnoutguard.app.ui.components.SecondaryText
+import com.burnoutguard.app.ui.components.AppScreen
+import com.burnoutguard.app.ui.components.LinkButton
+import com.burnoutguard.app.ui.components.NavRow
+import com.burnoutguard.core.ShiftbloomTrust
 import com.burnoutguard.app.ui.components.SwitchRow
 import com.burnoutguard.app.ui.longHeading
 import com.burnoutguard.app.ui.theme.Burnout
@@ -141,6 +145,15 @@ fun MyShiftsCard(
     onPickUpAny: (() -> Unit)? = null,
     /** E.19: the one-time Next shift widget tip, shown after the first shift saved; null hides it. */
     onDismissWidgetTip: (() -> Unit)? = null,
+    /** SB-01: an alert's "Sources: A and B" row opens the list of its sources. */
+    onOpenSources: (List<String>) -> Unit = { ids -> ids.firstOrNull()?.let(onOpenSource) },
+    /**
+     * SB-04: read-only (Your Shiftbloom without a plan): the strip and alerts show, but no day
+     * opens for editing, the reminder switch and the extra rows are hidden, and one line says
+     * editing is part of a plan.
+     */
+    readOnly: Boolean = false,
+    onSeePlans: () -> Unit = {},
 ) {
     val today = DayKey(now.toLocalDate())
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -149,9 +162,18 @@ fun MyShiftsCard(
 
     BgCard(spacing = 12) {
         Eyebrow(stringResource(R.string.shifts_title), NurseSection.SLEEP)
-        ShiftStrip(roster, today) { editing = it.toString() }
+        ShiftStrip(roster, today, enabled = !readOnly) { editing = it.toString() }
         if (roster.upcoming(today).isEmpty()) {
             Text(stringResource(R.string.shifts_empty), style = MaterialTheme.typography.bodyLarge)
+        }
+        if (readOnly) {
+            nextScheduledShift(roster, commute, now)?.let { next ->
+                NextShiftLine(next.rosterShift(today), next.plan, now) { onSeePlans() }
+            }
+            alerts.forEach { AlertRow(it, onOpenSource, onOpenSources) }
+            CardDivider()
+            ReadOnlyRow(onSeePlans)
+            return@BgCard
         }
         onImport?.let { CalendarRow(R.drawable.ic_calendar, stringResource(R.string.cal_import_row), stringResource(R.string.cal_import_line), it) }
         // Disabled while the strip has no shift (today or later) to add.
@@ -162,7 +184,7 @@ fun MyShiftsCard(
         nextScheduledShift(roster, commute, now)?.let { next ->
             NextShiftLine(next.rosterShift(today), next.plan, now) { onLoadShift(next.rosterShift(today)) }
         }
-        alerts.forEach { AlertRow(it, onOpenSource) }
+        alerts.forEach { AlertRow(it, onOpenSource, onOpenSources) }
         onPickUpAny?.let { CalendarRow(R.drawable.ic_clock, stringResource(R.string.shifts_pick_up_row), null, it) }
         CardDivider()
         RemindersSwitch(roster.remindBeforeEachShift, onSetReminders)
@@ -205,21 +227,21 @@ private fun visibleDays(): Int {
 
 /** The next 14 days, today first, scrolling sideways. */
 @Composable
-private fun ShiftStrip(roster: ShiftRoster, today: DayKey, onOpenDay: (DayKey) -> Unit) {
+private fun ShiftStrip(roster: ShiftRoster, today: DayKey, enabled: Boolean = true, onOpenDay: (DayKey) -> Unit) {
     val gap = 6.dp
     val count = visibleDays()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width: Dp = (maxWidth - gap * (count - 1)) / count
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(gap)) {
             ShiftRoster.stripDays(today).forEach { date ->
-                DayTile(date, roster.on(date), isToday = date == today, width = width) { onOpenDay(date) }
+                DayTile(date, roster.on(date), isToday = date == today, width = width, enabled = enabled) { onOpenDay(date) }
             }
         }
     }
 }
 
 @Composable
-private fun DayTile(date: DayKey, shift: RosterShift?, isToday: Boolean, width: Dp, onClick: () -> Unit) {
+private fun DayTile(date: DayKey, shift: RosterShift?, isToday: Boolean, width: Dp, enabled: Boolean = true, onClick: () -> Unit) {
     val context = LocalContext.current
     val sleep = Burnout.section(NurseSection.SLEEP)
     val colors = Burnout.colors
@@ -241,12 +263,19 @@ private fun DayTile(date: DayKey, shift: RosterShift?, isToday: Boolean, width: 
             .clip(shape)
             .background(if (shift != null) sleep.tint else colors.background)
             .then(if (isToday) Modifier.border(2.dp, sleep.ink, shape) else Modifier)
-            .clickable(role = Role.Button, onClickLabel = editLabel, onClick = onClick)
-            .clearAndSetSemantics {
-                contentDescription = description
-                role = Role.Button
-                onClick(label = editLabel) { onClick(); true }
-            }
+            .then(
+                if (enabled) {
+                    Modifier
+                        .clickable(role = Role.Button, onClickLabel = editLabel, onClick = onClick)
+                        .clearAndSetSemantics {
+                            contentDescription = description
+                            role = Role.Button
+                            onClick(label = editLabel) { onClick(); true }
+                        }
+                } else {
+                    Modifier.clearAndSetSemantics { contentDescription = description }
+                },
+            )
             .padding(horizontal = 2.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -367,41 +396,63 @@ private fun NextShiftLine(shift: RosterShift, plan: com.burnoutguard.core.ShiftS
     }
 }
 
-/** One alert in the Today tint, with its source lines. */
+/**
+ * One alert in the Today tint. One source keeps its "Source: ..." line; two or more share one
+ * row, "Sources: A and B" (docs/SHIFTBLOOM-TRUST.md SB-01), that opens the list of them, so the
+ * rows never stack with gaps between their touch targets.
+ */
 @Composable
-internal fun AlertRow(alert: ShiftAlert, onOpenSource: (String) -> Unit) {
+internal fun AlertRow(alert: ShiftAlert, onOpenSource: (String) -> Unit, onOpenSources: (List<String>) -> Unit = { ids -> ids.firstOrNull()?.let(onOpenSource) }) {
     val todayColors = Burnout.section(NurseSection.TODAY)
+    val entries = alert.evidenceIds.mapNotNull { EvidenceLibrary.entry(it) }
     Row(
         Modifier
             .fillMaxWidth()
             .background(todayColors.tint, RoundedCornerShape(14.dp))
-            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = if (alert.evidenceIds.isEmpty()) 12.dp else 0.dp),
+            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = if (entries.isEmpty()) 12.dp else 0.dp),
     ) {
         DecorativeIcon(alert.kind.icon, Modifier.padding(top = 2.dp).size(20.dp), tint = todayColors.ink)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(alert.text, style = MaterialTheme.typography.bodyMedium, color = Burnout.colors.text)
-            val entries = alert.evidenceIds.mapNotNull { EvidenceLibrary.entry(it) }
             if (entries.isNotEmpty()) {
-                Column {
-                    entries.forEach { entry ->
-                        Box(
-                            Modifier
-                                .heightIn(min = 48.dp)
-                                .clickable(role = Role.Button) { onOpenSource(entry.id) },
-                            contentAlignment = Alignment.CenterStart,
-                        ) {
-                            Text(
-                                stringResource(R.string.chart_source, entry.shortSource),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = todayColors.ink,
-                            )
-                        }
-                    }
+                val text = if (entries.size == 1) {
+                    stringResource(R.string.chart_source, entries[0].shortSource)
+                } else {
+                    stringResource(R.string.shifts_sources_row, ShiftbloomTrust.joinNames(entries.map { it.shortSource }))
+                }
+                Box(
+                    Modifier
+                        .heightIn(min = 48.dp)
+                        .clickable(role = Role.Button) { if (entries.size == 1) onOpenSource(entries[0].id) else onOpenSources(entries.map { it.id }) },
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = todayColors.ink)
                 }
             }
         }
+    }
+}
+
+/** SB-01: the sources of one My shifts alert, each row opening its own source page. */
+@Composable
+fun AlertSourcesScreen(ids: List<String>, onOpenSource: (String) -> Unit, onBack: () -> Unit) {
+    AppScreen(title = stringResource(R.string.shifts_sources_title_nurse), onBack = onBack) {
+        BgCard(spacing = 0) {
+            ids.mapNotNull { EvidenceLibrary.entry(it) }.forEachIndexed { i, entry ->
+                if (i > 0) CardDivider()
+                NavRow(entry.shortSource, { onOpenSource(entry.id) })
+            }
+        }
+    }
+}
+
+/** SB-04: "Editing is part of a Shiftbloom plan." with "See plans", on a read-only screen. */
+@Composable
+fun ReadOnlyRow(onSeePlans: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SecondaryText(stringResource(R.string.read_only_line_nurse))
+        LinkButton(stringResource(R.string.see_plans_nurse), onSeePlans)
     }
 }
 

@@ -34,13 +34,16 @@ struct ProjectionStyle {
 // MARK: - The card
 
 /// Shown below the level card when there is a result and a saved profile.
+/// `showsScore` adds the dated score lines (SB-02a) where no level card sits above the card.
 struct MapProjectionCard: View {
+    var showsScore: Bool = false
     @Environment(AppModel.self) private var model
 
     var body: some View {
         if let projection = model.mapProjection {
             MapProjectionContent(projection: projection, plan: model.nurseMapPlan,
-                                 available: model.mapWorkChangesAvailable) { plan in
+                                 available: model.mapWorkChangesAvailable,
+                                 scoreResults: showsScore ? model.nurseMapResults : []) { plan in
                 model.setMapPlan(plan)
             }
         }
@@ -51,6 +54,8 @@ private struct MapProjectionContent: View {
     let projection: NurseMapProjection
     let plan: NurseMapPlanChoice
     let available: [NurseWorkChange]
+    /// The map results for the dated score lines, or empty to leave them out.
+    let scoreResults: [NurseMapResult]
     let update: (NurseMapPlanChoice) -> Void
 
     var body: some View {
@@ -58,8 +63,15 @@ private struct MapProjectionContent: View {
             Text(NurseMapProjection.title)
                 .font(.headline)
                 .foregroundStyle(Theme.text)
-            MeaningLine(text: ProjectionText.meaning(projection))
+            if !scoreResults.isEmpty {
+                MapScoreLines(results: scoreResults)
+            }
+            // One honest range, not a one-number headline (docs/SHIFTBLOOM-TRUST.md SB-02b).
+            MeaningLine(text: NurseMap.headline)
             ProjectionChart(projection: projection)
+            Text(NurseMap.planRangeCaption(NurseMap.projectionSummary(projection)))
+                .font(.footnote)
+                .foregroundStyle(Theme.secondaryText)
             ProjectionRows(projection: projection)
             ProjectionPlanControls(plan: plan, available: available, update: update)
             ProjectionEndMap(projection: projection)
@@ -76,16 +88,6 @@ private struct MapProjectionContent: View {
 
 /// Plain sentences for the projection card.
 private enum ProjectionText {
-    static func meaning(_ p: NurseMapProjection) -> String {
-        let start: Int = NurseMap.whole(p.startScore)
-        guard let plan = p.scenario(.plan) else { return "" }
-        let end: Int = NurseMap.whole(plan.endScore)
-        if end < start {
-            return "With your plan, your score could be about \(end) by week 12 instead of \(start) today. Lower is better."
-        }
-        return "Pick practice days or a work change below to see how your plan could move your score down from \(start)."
-    }
-
     static func line(_ p: NurseMapProjection, _ s: NurseMapScenario) -> String {
         guard let last = s.points.last else { return s.kind.name }
         let mid: String = String(format: "%.1f", last.score)
@@ -171,9 +173,10 @@ private struct ProjectionCanvas: View {
 }
 
 /// The personal paywall's small chart (docs/NURSE-HOOK.md part 2): "If nothing changes"
-/// and "Your plan" only, without bands.
+/// and "Your plan" only. With `bands`, the plan line has its band (docs/SHIFTBLOOM-TRUST.md SB-02b).
 struct ProjectionMiniChart: View {
     let projection: NurseMapProjection
+    var bands: Bool = false
 
     private var lines: [NurseMapScenario] {
         projection.scenarios.filter { $0.kind != .program }
@@ -181,13 +184,16 @@ struct ProjectionMiniChart: View {
 
     private var summary: String {
         let none: Int = NurseMap.whole(projection.scenario(.nothingChanges)?.endScore ?? projection.startScore)
+        guard !bands else {
+            return "If nothing changes, about \(none). " + NurseMap.planRangeCaption(NurseMap.projectionSummary(projection))
+        }
         let plan: Int = NurseMap.whole(projection.scenario(.plan)?.endScore ?? projection.startScore)
         return "If nothing changes, about \(none). With your plan, about \(plan) by week 12."
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            MiniProjectionCanvas(scenarios: lines)
+            MiniProjectionCanvas(scenarios: lines, bands: bands)
                 .frame(height: 120)
                 .frame(maxWidth: .infinity)
             MiniProjectionLegend(kinds: lines.map(\.kind))
@@ -200,6 +206,7 @@ struct ProjectionMiniChart: View {
 
 private struct MiniProjectionCanvas: View {
     let scenarios: [NurseMapScenario]
+    var bands: Bool = false
 
     private var weeks: Int { scenarios.first?.points.last?.week ?? 12 }
 
@@ -207,6 +214,11 @@ private struct MiniProjectionCanvas: View {
         Canvas { context, size in
             let painter = ProjectionPainter(size: size, weeks: weeks)
             painter.drawAxes(in: &context)
+            if bands {
+                for scenario in scenarios where scenario.kind == .plan {
+                    painter.drawBand(in: &context, scenario: scenario)
+                }
+            }
             for scenario in scenarios {
                 painter.drawLine(in: &context, scenario: scenario)
             }

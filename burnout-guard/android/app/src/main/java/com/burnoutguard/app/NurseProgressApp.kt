@@ -16,7 +16,7 @@ import com.burnoutguard.core.NurseProgress
  * streak, or the user has already earned points today.
  */
 fun streakReminderText(record: NurseProgressRecord, today: DayKey): Pair<String, String>? {
-    val progress = NurseProgress.progress(record.events, today, record.goal)
+    val progress = NurseProgress.progress(record.events, today, record.goal, record.timeOff)
     if (!NurseProgress.remindsTonight(progress)) return null
     return NurseProgress.reminderTitle(progress.streak) to NurseProgress.REMINDER_BODY
 }

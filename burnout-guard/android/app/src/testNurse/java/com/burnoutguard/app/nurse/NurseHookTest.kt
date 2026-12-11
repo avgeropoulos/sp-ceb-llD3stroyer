@@ -104,8 +104,14 @@ class NurseHookTest {
         shown("Your work load is heavier than 96 of 100 US nurses.")
         shown("Among US women nurses aged 30 to 39, 59% felt burned out a few times a week or more in 2021 (men the same age: 56%).")
         shown("A national survey figure, not a prediction about you.")
-        val p = NurseMapProjections.project(r.profile!!, r.latest!!.cbiScore, 5, emptyList())
-        shown("If nothing changes: about ${NurseMap.rounded(p.startScore)}. Practicing 5 days a week: about ${NurseMap.rounded(p.plan.endScore)} by Feb 27.")
+        // SB-02: the standard plan (3 days a week), the trials' range and the plan's own band.
+        val p = NurseMapProjections.project(r.profile!!, r.latest!!.cbiScore, 3, emptyList())
+        val s = NurseMapProjections.summary(p).plan
+        shown("Your score: ${NurseMap.rounded(r.latest!!.cbiScore)} (Full check, Dec 5).")
+        shown("In trials of similar programs, scores went down by about 3 to 28 points on average. Your plan line is an estimate, not a prediction for you.")
+        shown("Your plan: practicing 3 days a week.")
+        shown("Your plan line by week 12: between ${s.endLow} and ${s.endHigh}.")
+        compose.onNodeWithText("Practicing 5 days a week", substring = true).assertDoesNotExist()
         shown("What helps most for you")
         // "Start my 12-week plan" stays on screen, pinned under the page (docs/SHIFTBLOOM-FIRST-WEEK.md D.15).
         compose.onNodeWithText("Start my 12-week plan").assertIsDisplayed().performClick()
@@ -153,53 +159,50 @@ class NurseHookTest {
         val r = record(percentile = 96.0)
         paywall(r)
         shown("Your 12-week plan is ready")
-        // The trial title moves down to above the button.
-        shown("Try Shiftbloom free for 7 days")
-        NurseMap.plan(r.latest!!.level).take(3).forEach { shown(it.title) }
+        shown("Your answers never leave this phone. No account. Your employer can't see them.")
+        shown("In trials of similar programs, scores went down by about 3 to 28 points on average. Your plan line is an estimate, not a prediction for you.")
+        // SB-08: four benefits, then the always-free line.
         val order = listOf(
-            "Your 12-week plan, with guided sessions that get stronger as you need them",
-            "Shift sleep planner: when to sleep, nap and stop caffeine around every shift",
-            "One-minute check-in that fits around any shift",
-            "7- and 30-day trends from your own answers",
-        ).map { text -> compose.onNodeWithText(text).fetchSemanticsNode().positionInRoot.y }
+            "Sleep planned around every shift",
+            "Should I pick up this shift? Hours and pay",
+            "License and CE reminders",
+            "Your 12-week plan, a minute at a time",
+            com.burnoutguard.core.ShiftbloomFree.ALWAYS_FREE_LINE,
+        ).map { text -> compose.onNodeWithText(text).performScrollTo().fetchSemanticsNode().positionInRoot.y }
         assertEquals(order.sorted(), order)
+        compose.onNodeWithText("Physician-written articles on stress and recovery").assertDoesNotExist()
+        compose.onNodeWithText("Care points, streaks and a plant that grows as you look after yourself").assertDoesNotExist()
+    }
+
+    /** SB-02: no plan saved means the standard plan, the same one Where you could be uses. */
+    @Test
+    fun thePaywallAndWhereYouCouldBeProjectTheSamePlan() {
+        val r = record(percentile = 96.0)
+        val paywallPlan = r.planProjection()!!
+        val whereYouCouldBe = NurseMapProjections.project(r.profile!!, r.latest!!.cbiScore, r.planOrDefault)
+        assertEquals(whereYouCouldBe, paywallPlan)
+        assertEquals(NurseMapPlan.STANDARD, r.planOrDefault)
+        // A saved plan of 5 days: both use 5.
+        val five = r.copy(plan = NurseMapPlan(5))
+        assertEquals(5, five.planOrDefault.daysPerWeek)
+        assertEquals(NurseMapProjections.project(r.profile!!, r.latest!!.cbiScore, 5, emptyList()), five.planProjection())
     }
 
     @Test
-    fun aPlanWithNoPracticeAsksForPracticeDays() {
-        val r = record(percentile = 96.0, plan = NurseMapPlan(0))
-        paywall(r)
-        shown("Level ${r.latest!!.level.number} now. Add practice days to your plan to see where it could take you.")
-    }
-
-    /** docs/SHIFTBLOOM-FIRST-WEEK.md D.14: when the level stays, the sentence names the practice days it assumes. */
-    @Test
-    fun aSameLevelPlanNamesItsPracticeDays() {
-        // A record whose plan keeps the level but lowers the score.
-        val latest = BurnoutMapSamples.record.latest!!
-        val r = (20..95 step 5).map { score ->
-            NurseMapRecord().adding(BurnoutMapSamples.profile, latest.copy(date = today, cbiScore = score.toDouble()))
-        }.first { rec ->
-            val p = rec.planProjection()!!
-            p.plan.endLevel == p.startLevel && NurseMap.rounded(p.plan.endScore) < NurseMap.rounded(p.startScore)
-        }
-        val p = r.planProjection()!!
-        paywall(r)
-        shown(
-            "Level ${p.startLevel.number} now. Practicing 5 days a week: about ${NurseMap.rounded(p.plan.endScore)} of 100 by Feb 27, " +
-                "down from ${NurseMap.rounded(p.startScore)}.",
-        )
+    fun aOneDayPlanSaysOneDay() {
+        paywall(record(percentile = 96.0, plan = NurseMapPlan(1)))
+        shown("Your plan: practicing 1 day a week.")
     }
 
     @Test
-    fun withoutAMapResultThePaywallKeepsItsHeaderAndAddsTheSleepPlanner() {
+    fun withoutAMapResultThePaywallKeepsItsHeaderAndTheFourBenefits() {
         paywall(NurseMapRecord())
-        shown("Try Shiftbloom free for 7 days")
+        // Before the store answers there is no trial to name, so the title makes no promise.
+        shown("Subscribe to Shiftbloom")
         compose.onNodeWithText("Your 12-week plan is ready").assertDoesNotExist()
-        compose.onNodeWithText("Your 12-week plan, with guided sessions that get stronger as you need them").assertDoesNotExist()
-        val sleep = compose.onNodeWithText("Shift sleep planner: when to sleep, nap and stop caffeine around every shift").fetchSemanticsNode().positionInRoot.y
-        val checkIn = compose.onNodeWithText("One-minute check-in that fits around any shift").fetchSemanticsNode().positionInRoot.y
-        assertTrue(sleep < checkIn)
+        val sleep = compose.onNodeWithText("Sleep planned around every shift").performScrollTo().fetchSemanticsNode().positionInRoot.y
+        val license = compose.onNodeWithText("License and CE reminders").fetchSemanticsNode().positionInRoot.y
+        assertTrue(sleep < license)
     }
 
     @Test

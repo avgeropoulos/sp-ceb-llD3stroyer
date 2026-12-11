@@ -86,6 +86,7 @@ class MyShiftsTest {
     private val saves = mutableListOf<Pair<DayKey, RosterShift?>>()
     private val plannerChanges = mutableListOf<ShiftSleepSettings>()
     private val sources = mutableListOf<String>()
+    private val sourceLists = mutableListOf<List<String>>()
 
     private fun sleepTab(roster: ShiftRoster, saved: ShiftSleepSettings? = null, onReminders: (Boolean) -> Boolean = { false }) =
         compose.setContent {
@@ -95,6 +96,7 @@ class MyShiftsTest {
                     onChange = { plannerChanges += it; emptyMap() },
                     onOpenSource = { sources += it }, onSeePlans = {}, onOpenSettings = {}, lately = null, now = now,
                     roster = roster, onSaveShift = { d, s -> saves += d to s }, onSetShiftReminders = onReminders,
+                    onOpenSources = { sourceLists += listOf(it) },
                 )
             }
         }
@@ -117,11 +119,15 @@ class MyShiftsTest {
         shown("3 nights in a row from Sunday. Fatigue tends to build by the second and third night. Only 24 hours off after. A longer break after a run of nights went with less exhaustion.")
         shown("Only 7 hours between Friday and Saturday shifts. Short gaps between shifts are linked with shorter sleep and fatigue.")
         shown("Tuesday's shift starts before the one before it ends. Check the times.")
-        // Each alert's sources.
-        tap("Source: " + EvidenceLibrary.entry("night-run-fatigue")!!.shortSource)
-        tap("Source: " + EvidenceLibrary.entry("rest-after-nights")!!.shortSource)
+        // SB-01: the run of nights has two sources on one row, "Sources: A and B", which opens their list;
+        // the quick return keeps its single "Source:" row.
+        val night = EvidenceLibrary.entry("night-run-fatigue")!!.shortSource
+        val rest = EvidenceLibrary.entry("rest-after-nights")!!.shortSource
+        compose.onNodeWithText("Source: $night").assertDoesNotExist()
+        tap("Sources: $night and $rest")
         tap("Source: " + EvidenceLibrary.entry("quick-returns")!!.shortSource)
-        assertEquals(listOf("night-run-fatigue", "rest-after-nights", "quick-returns"), sources)
+        assertEquals(listOf("quick-returns"), sources)
+        assertEquals(listOf(listOf("night-run-fatigue", "rest-after-nights")), sourceLists)
         compose.onNodeWithText("Add your next shifts, or import them from your calendar in one tap.").assertDoesNotExist()
     }
 
@@ -138,6 +144,7 @@ class MyShiftsTest {
         compose.onNodeWithText("A longer break after a run of nights", substring = true).assertDoesNotExist()
         shown("Only less than an hour between Monday and Tuesday shifts. Short gaps between shifts are linked with shorter sleep and fatigue.")
         compose.onNodeWithText("Source: " + EvidenceLibrary.entry("rest-after-nights")!!.shortSource).assertDoesNotExist()
+        compose.onNodeWithText("Sources:", substring = true).assertDoesNotExist()
     }
 
     @Test

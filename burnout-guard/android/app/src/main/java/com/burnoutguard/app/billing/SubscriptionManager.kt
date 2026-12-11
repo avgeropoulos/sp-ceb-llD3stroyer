@@ -16,8 +16,12 @@ import com.android.billingclient.api.QueryPurchasesParams
 import com.android.billingclient.api.acknowledgePurchase
 import com.android.billingclient.api.queryProductDetails
 import com.android.billingclient.api.queryPurchasesAsync
+import com.burnoutguard.app.AppEdition
 import com.burnoutguard.app.R
+import com.burnoutguard.app.data.AppSettings
+import com.burnoutguard.app.data.SettingsRepository
 import com.burnoutguard.app.reminders.ReminderScheduler
+import com.burnoutguard.core.AccessState
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
@@ -26,12 +30,16 @@ import java.util.Currency
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
@@ -50,9 +58,18 @@ data class Plan(
     val priceAmountMicros: Long,
     /** ISO 4217 code of [priceAmountMicros], for example "USD". */
     val priceCurrencyCode: String,
-    internal val offerToken: String,
-    internal val details: ProductDetails,
+    internal val offerToken: String = "",
+    /** Null only for plans made in tests (a purchase then reloads the products). */
+    internal val details: ProductDetails? = null,
+    /**
+     * The free phase's billing period (ISO-8601, for example "P7D") of the trial offer, or null
+     * with no trial. Shiftbloom's paywall dates the trial from it (docs/SHIFTBLOOM-TRUST.md SB-08).
+     */
+    val freeTrialPeriod: String? = null,
 )
+
+/** Where loading the plans from Google Play stands. */
+enum class ProductsState { LOADING, LOADED, FAILED }
 
 /**
  * Google Play Billing (Play Billing Library 9): one subscription product with
@@ -65,12 +82,34 @@ class SubscriptionManager(
     private val scope: CoroutineScope,
     private val reminders: ReminderScheduler,
     private val isDebugBuild: Boolean,
+    /** Shiftbloom: where the access facts are kept (docs/SHIFTBLOOM-TRUST.md 0.2). Null in Burnout Guard. */
+    private val accessStore: SettingsRepository? = null,
 ) : PurchasesUpdatedListener {
 
     companion object {
         const val PRODUCT_ID = "burnout_guard_premium"
         const val MONTHLY = "monthly"
         const val YEARLY = "yearly"
+        /** The trial length used only when the offer's own period could not be read. */
+        private const val TRIAL_DAYS_FALLBACK = 7L
+
+        /** When a free trial bought at [purchaseTime] with the free phase [isoPeriod] ends; null when the period can't be read. */
+        fun trialEndsAt(purchaseTime: Long, isoPeriod: String?, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Long? {
+            val start = Instant.ofEpochMilli(purchaseTime).atZone(zone)
+            val startDay = com.burnoutguard.core.DayKey(start.toLocalDate())
+            val endDay = com.burnoutguard.core.TrialOffer.endDay(startDay, isoPeriod) ?: return null
+            return start.plusDays(endDay.daysSince(startDay).toLong()).toInstant().toEpochMilli()
+        }
+
+        /**
+         * True when a purchase that was saved as a trial has become a paid one by [now]: its free
+         * period (saved at purchase in [trialEndsAt]) is over. With no saved end, the fallback length.
+         */
+        fun trialIsOver(lastWasTrial: Boolean, trialEndsAt: Long?, purchaseTime: Long, now: Long): Boolean {
+            if (!lastWasTrial) return false
+            val end = trialEndsAt ?: (purchaseTime + java.time.Duration.ofDays(TRIAL_DAYS_FALLBACK).toMillis())
+            return now >= end
+        }
     }
 
     private val _plans = MutableStateFlow<List<Plan>>(emptyList())
@@ -78,6 +117,16 @@ class SubscriptionManager(
 
     private val _isSubscribed = MutableStateFlow(false)
     val isSubscribed: StateFlow<Boolean> = _isSubscribed.asStateFlow()
+
+    private val _entitlement = MutableStateFlow<Boolean?>(null)
+
+    /** What Google Play last said: null until asked, or when asking failed (offline). */
+    val entitlement: StateFlow<Boolean?> = _entitlement.asStateFlow()
+
+    private val _productsState = MutableStateFlow(ProductsState.LOADING)
+
+    /** Whether the plans are loading, loaded or failed (Shiftbloom's paywall shows each). */
+    val productsState: StateFlow<ProductsState> = _productsState.asStateFlow()
 
     private val _isLoading = MutableStateFlow(true)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -96,6 +145,20 @@ class SubscriptionManager(
     val hasAccess: StateFlow<Boolean> = combine(_isSubscribed, _debugBypass) { subscribed, bypass -> subscribed || bypass }
         .stateIn(scope, SharingStarted.Eagerly, false)
 
+    /**
+     * Shiftbloom (docs/SHIFTBLOOM-TRUST.md 0.2): the one access state the app's root and the Next
+     * shift widget read, from what Google Play said, the facts stored on the phone and the clock
+     * (the 72-hour offline grace ends on time, with nothing else changing). Null in Burnout Guard,
+     * and until the stored facts are read.
+     */
+    val accessState: StateFlow<AccessState?> =
+        if (accessStore == null || !AppEdition.isNurse) {
+            MutableStateFlow<AccessState?>(null).asStateFlow()
+        } else {
+            accessStates(_entitlement, _debugBypass, accessStore.settings) { Instant.now() }
+                .stateIn(scope, SharingStarted.Eagerly, null)
+        }
+
     private val client: BillingClient = BillingClient.newBuilder(context)
         .setListener(this)
         .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
@@ -107,6 +170,7 @@ class SubscriptionManager(
 
     /** Set while a purchase that starts with the free trial is in Google Play's sheet. */
     private var launchedTrialOffer = false
+    private var launchedTrialPeriod: String? = null
 
     fun setDebugBypass(value: Boolean) {
         if (isDebugBuild) _debugBypass.value = value
@@ -153,8 +217,9 @@ class SubscriptionManager(
     }
 
     suspend fun loadProducts() {
+        _productsState.value = ProductsState.LOADING
         if (!connect()) {
-            _errorMessage.value = context.getString(R.string.subscription_error_load)
+            loadFailed()
             return
         }
         val params = QueryProductDetailsParams.newBuilder()
@@ -170,10 +235,18 @@ class SubscriptionManager(
         val result = client.queryProductDetails(params)
         val details = result.productDetailsList.orEmpty().firstOrNull { it.productId == PRODUCT_ID }
         val plans = details?.let(::plansFrom).orEmpty()
-        if (result.billingResult.responseCode != BillingClient.BillingResponseCode.OK || plans.isEmpty()) {
-            _errorMessage.value = context.getString(R.string.subscription_error_load)
-        }
         _plans.value = plans
+        if (result.billingResult.responseCode != BillingClient.BillingResponseCode.OK || plans.isEmpty()) {
+            loadFailed()
+        } else {
+            _productsState.value = ProductsState.LOADED
+        }
+    }
+
+    /** Shiftbloom's paywall says so in place (with Try again); Burnout Guard keeps its alert. */
+    private fun loadFailed() {
+        _productsState.value = ProductsState.FAILED
+        if (!AppEdition.isNurse) _errorMessage.value = context.getString(R.string.subscription_error_load)
     }
 
     /**
@@ -181,22 +254,58 @@ class SubscriptionManager(
      * Returns false if Google Play couldn't be asked.
      */
     suspend fun refreshEntitlement(): Boolean {
-        if (!connect()) return false
+        if (!connect()) {
+            _entitlement.value = null
+            return false
+        }
         val result = client.queryPurchasesAsync(
             QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build()
         )
-        if (result.billingResult.responseCode != BillingClient.BillingResponseCode.OK) return false
+        if (result.billingResult.responseCode != BillingClient.BillingResponseCode.OK) {
+            _entitlement.value = null
+            return false
+        }
         val active = result.purchasesList.filter { it.isActiveSubscription() }
         active.forEach { acknowledgeIfNeeded(it) }
         _isSubscribed.value = active.isNotEmpty()
+        _entitlement.value = active.isNotEmpty()
+        if (active.isNotEmpty()) recordAccess(active.maxOf { it.purchaseTime }, wasTrial = null)
+        // License reminders are the user's own dates: they keep firing whatever the access (SB-04).
         if (active.isEmpty()) reminders.cancelTrialReminder()
         return true
+    }
+
+    /**
+     * Shiftbloom: Google Play said yes. [wasTrial] is known at purchase (Plan.hasFreeTrial), and
+     * then the trial's end is saved from the offer's own free period ([trialPeriod]). Later checks
+     * pass null: a trial purchase past that saved end has become a paid one, so the next lapse
+     * reads "Your subscription has ended".
+     */
+    private suspend fun recordAccess(purchaseTime: Long, wasTrial: Boolean?, trialPeriod: String? = null) {
+        val store = accessStore ?: return
+        if (!AppEdition.isNurse) return
+        try {
+            val now = System.currentTimeMillis()
+            if (wasTrial != null) {
+                val ends = if (wasTrial) trialEndsAt(purchaseTime, trialPeriod) else null
+                store.recordAccessConfirmed(now, wasTrial, ends)
+            } else {
+                val saved = store.current()
+                val trialOver = trialIsOver(saved.lastAccessWasTrial, saved.trialEndsAt, purchaseTime, now)
+                store.recordAccessConfirmed(now, if (trialOver) false else null)
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Only the home's status line depends on it.
+        }
     }
 
     /** Opens Google Play's purchase sheet for [basePlanId], with the free trial when it is offered. */
     fun purchase(activity: Activity, basePlanId: String) {
         val plan = _plans.value.firstOrNull { it.basePlanId == basePlanId }
-        if (plan == null) {
+        val details = plan?.details
+        if (plan == null || details == null) {
             scope.launch { loadProducts() }
             return
         }
@@ -211,13 +320,14 @@ class SubscriptionManager(
                 .setProductDetailsParamsList(
                     listOf(
                         BillingFlowParams.ProductDetailsParams.newBuilder()
-                            .setProductDetails(plan.details)
+                            .setProductDetails(details)
                             .setOfferToken(plan.offerToken)
                             .build()
                     )
                 )
                 .build()
             launchedTrialOffer = plan.hasFreeTrial
+            launchedTrialPeriod = plan.freeTrialPeriod
             val result = client.launchBillingFlow(activity, params)
             when (result.responseCode) {
                 BillingClient.BillingResponseCode.OK -> Unit // The outcome arrives in onPurchasesUpdated.
@@ -254,8 +364,10 @@ class SubscriptionManager(
                 Purchase.PurchaseState.PURCHASED -> {
                     acknowledgeIfNeeded(purchase)
                     _isSubscribed.value = true
+                    _entitlement.value = true
+                    recordAccess(purchase.purchaseTime, wasTrial = launchedTrialOffer, trialPeriod = launchedTrialPeriod)
                     if (launchedTrialOffer) {
-                        reminders.scheduleTrialReminder(Instant.ofEpochMilli(purchase.purchaseTime))
+                        reminders.scheduleTrialReminder(Instant.ofEpochMilli(purchase.purchaseTime), launchedTrialPeriod)
                     }
                 }
                 Purchase.PurchaseState.PENDING ->
@@ -309,6 +421,7 @@ class SubscriptionManager(
                     null
                 },
                 hasFreeTrial = trial != null,
+                freeTrialPeriod = trial?.pricingPhases?.pricingPhaseList?.firstOrNull { it.priceAmountMicros == 0L }?.billingPeriod,
                 priceAmountMicros = recurring.priceAmountMicros,
                 priceCurrencyCode = recurring.priceCurrencyCode,
                 offerToken = chosen.offerToken,
@@ -350,3 +463,29 @@ internal fun yearlySavingsPercent(monthlyMicros: Long, yearlyMicros: Long): Int?
 internal fun yearlySavingsPercent(monthly: Plan, yearly: Plan): Int? =
     if (monthly.priceCurrencyCode != yearly.priceCurrencyCode) null
     else yearlySavingsPercent(monthly.priceAmountMicros, yearly.priceAmountMicros)
+
+/**
+ * Shiftbloom's access state (0.2) from Google Play's answer ([entitlement], null when it could
+ * not be asked), the debug switch and the stored facts. While the offline grace is what keeps
+ * access, it is worked out again the moment the grace runs out.
+ */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+internal fun accessStates(
+    entitlement: Flow<Boolean?>,
+    debugBypass: Flow<Boolean>,
+    stored: Flow<AppSettings>,
+    now: () -> Instant,
+): Flow<AccessState> = combine(entitlement, debugBypass, stored) { e, bypass, s -> Triple(e, bypass, s) }
+    .transformLatest { (e, bypass, s) ->
+        val confirmed = s.lastAccessConfirmedAt?.let(Instant::ofEpochMilli)
+        while (true) {
+            val at = now()
+            val state = AccessState.resolve(e, s.everHadAccess, s.lastAccessWasTrial, confirmed, at, debugBypass = bypass)
+            emit(state)
+            // Only the offline grace changes with the clock alone.
+            if (e != null || bypass || confirmed == null || state != AccessState.ACTIVE) break
+            val left = java.time.Duration.between(at, confirmed.plus(AccessState.OFFLINE_GRACE)).toMillis()
+            delay(left.coerceAtLeast(0L) + 1)
+        }
+    }
+    .distinctUntilChanged()

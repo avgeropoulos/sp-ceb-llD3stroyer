@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Licence and certifications (docs/NURSE-TOOLS.md part 2), Shiftbloom only, for subscribers:
+// License and certifications (docs/NURSE-TOOLS.md part 2), Shiftbloom only, for subscribers:
 // the card at the top of Learn, a credential's detail, adding one, adding CE hours and "Renewed".
 // Status and pace come from NurseTools.credentialStatus, the wording from CredentialText.
 // No state rules are built in. Everything stays on the phone.
@@ -30,22 +30,29 @@ private extension CredentialState {
 
 // MARK: - The card
 
-/// Subscribers only. Rows sorted by expiry; each opens its detail.
+/// Subscribers, or read-only on the "Your Shiftbloom" home (docs/SHIFTBLOOM-TRUST.md SB-04).
+/// Rows sorted by expiry; each opens its detail.
 struct CredentialsCard: View {
     @Binding var open: CredentialRoute?
+    /// No add, edit or delete; one "See plans" row instead. Saved reminders keep firing.
+    var readOnly: Bool = false
     @Environment(SubscriptionManager.self) private var subscriptions
     @Environment(AppModel.self) private var model
     @State private var adding = false
 
     var body: some View {
-        if subscriptions.hasAccess {
+        if subscriptions.hasAccess || readOnly {
             VStack(alignment: .leading, spacing: 12) {
                 Text(CredentialText.title)
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(Theme.text)
                     .accessibilityAddTraits(.isHeader)
                 CredentialRows(open: $open)
-                CredentialAddButton { adding = true }
+                if readOnly {
+                    ReadOnlyPlansRow()
+                } else {
+                    CredentialAddButton { adding = true }
+                }
             }
             .card()
             .sheet(isPresented: $adding) {
@@ -91,7 +98,7 @@ private struct CredentialAddButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Add a licence or certification")
+        .accessibilityLabel("Add a license or certification")
     }
 }
 
@@ -183,12 +190,14 @@ private struct CredentialProgress: View {
 /// the pace line, "Renewed" and "Delete".
 struct CredentialDetailView: View {
     let id: String
+    /// The "Your Shiftbloom" home: no CE entries added, no Renewed, no Delete, no switch changes.
+    var readOnly: Bool = false
     @Environment(AppModel.self) private var model
 
     var body: some View {
         Group {
             if let credential = model.credential(id: id) {
-                CredentialDetailList(credential: credential, status: model.credentialStatus(credential))
+                CredentialDetailList(credential: credential, status: model.credentialStatus(credential), readOnly: readOnly)
             } else {
                 Color.clear
             }
@@ -201,14 +210,20 @@ struct CredentialDetailView: View {
 private struct CredentialDetailList: View {
     let credential: Credential
     let status: CredentialStatus
+    let readOnly: Bool
     @State private var addingCE = false
     @State private var renewing = false
 
     var body: some View {
         List {
             CredentialSummarySection(credential: credential, status: status)
-            CredentialCESection(credential: credential, status: status) { addingCE = true }
-            CredentialActionsSection(credential: credential) { renewing = true }
+                .disabled(readOnly)
+            CredentialCESection(credential: credential, status: status, readOnly: readOnly) { addingCE = true }
+            if readOnly {
+                Section { ReadOnlyPlansRow() }
+            } else {
+                CredentialActionsSection(credential: credential) { renewing = true }
+            }
         }
         .scrollContentBackground(.hidden)
         .navigationTitle(credential.name)
@@ -268,10 +283,21 @@ private struct CredentialReminderSwitch: View {
 private struct CredentialCESection: View {
     let credential: Credential
     let status: CredentialStatus
+    var readOnly: Bool = false
     let add: () -> Void
     @Environment(AppModel.self) private var model
 
     private var entries: [CEEntry] { NurseTools.cycleEntries(credential, ceEntries: model.ceEntries) }
+
+    /// Swipe to delete, except read-only.
+    private var deleteAction: ((IndexSet) -> Void)? {
+        guard !readOnly else { return nil }
+        let ids: [String] = entries.map(\.id)
+        let appModel: AppModel = self.model
+        return { offsets in
+            for i in offsets { appModel.deleteCEEntry(id: ids[i]) }
+        }
+    }
 
     var body: some View {
         Section {
@@ -286,11 +312,11 @@ private struct CredentialCESection: View {
             ForEach(entries) { entry in
                 CEEntryRow(entry: entry)
             }
-            .onDelete { offsets in
-                for i in offsets { model.deleteCEEntry(id: entries[i].id) }
+            .onDelete(perform: deleteAction)
+            if !readOnly {
+                Button(CredentialText.addCE, action: add)
+                    .frame(minHeight: 44)
             }
-            Button(CredentialText.addCE, action: add)
-                .frame(minHeight: 44)
         } footer: {
             Text(CredentialText.helpLine)
         }
@@ -515,7 +541,7 @@ private struct RenewCredentialSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                DatePicker("New expiry date", selection: $expires, displayedComponents: .date)
+                DatePicker("New expiration date", selection: $expires, displayedComponents: .date)
             }
             .navigationTitle(CredentialText.renewed)
             .navigationBarTitleDisplayMode(.inline)

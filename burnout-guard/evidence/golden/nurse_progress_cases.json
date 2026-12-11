@@ -3466,5 +3466,573 @@
     13000
    ]
   }
+ ],
+ "timeOffCases": [
+  {
+   "name": "time-off-gap-paused",
+   "events": [
+    {
+     "date": "2026-12-01",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-02",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-03",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-04",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-05",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-12",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-13",
+     "kind": "checkIn"
+    }
+   ],
+   "today": "2026-12-13",
+   "goal": 20,
+   "timeOff": [
+    {
+     "start": "2026-12-06",
+     "end": "2026-12-11"
+    }
+   ],
+   "expected": {
+    "total": 70,
+    "today": 10,
+    "goal": 20,
+    "goalMet": false,
+    "streak": 7,
+    "bestStreak": 7,
+    "shields": 1,
+    "shieldedDays": [],
+    "atRisk": false,
+    "level": 2,
+    "levelName": "Sprout",
+    "levelFloor": 50,
+    "nextLevelAt": 150,
+    "week": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     10,
+     10
+    ]
+   }
+  },
+  {
+   "name": "time-off-active-days-count",
+   "events": [
+    {
+     "date": "2026-12-01",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-02",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-03",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-04",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-05",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-06",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-07",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-08",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-09",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-10",
+     "kind": "checkIn"
+    }
+   ],
+   "today": "2026-12-10",
+   "goal": 10,
+   "timeOff": [
+    {
+     "start": "2026-12-04",
+     "end": "2026-12-08"
+    }
+   ],
+   "expected": {
+    "total": 100,
+    "today": 10,
+    "goal": 10,
+    "goalMet": true,
+    "streak": 10,
+    "bestStreak": 10,
+    "shields": 1,
+    "shieldedDays": [],
+    "atRisk": false,
+    "level": 2,
+    "levelName": "Sprout",
+    "levelFloor": 50,
+    "nextLevelAt": 150,
+    "week": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ]
+   }
+  },
+  {
+   "name": "time-off-today-not-at-risk",
+   "events": [
+    {
+     "date": "2026-12-14",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-15",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-16",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-17",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-18",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-19",
+     "kind": "checkIn"
+    }
+   ],
+   "today": "2026-12-20",
+   "goal": 20,
+   "timeOff": [
+    {
+     "start": "2026-12-20",
+     "end": "2027-01-10"
+    }
+   ],
+   "expected": {
+    "total": 60,
+    "today": 0,
+    "goal": 20,
+    "goalMet": false,
+    "streak": 6,
+    "bestStreak": 6,
+    "shields": 0,
+    "shieldedDays": [],
+    "atRisk": false,
+    "level": 2,
+    "levelName": "Sprout",
+    "levelFloor": 50,
+    "nextLevelAt": 150,
+    "week": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     0
+    ]
+   }
+  },
+  {
+   "name": "time-off-keeps-shields",
+   "events": [
+    {
+     "date": "2026-11-01",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-11-02",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-11-03",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-11-04",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-11-05",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-11-06",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-11-07",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-11-20",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-11-21",
+     "kind": "checkIn"
+    }
+   ],
+   "today": "2026-11-21",
+   "goal": 10,
+   "timeOff": [
+    {
+     "start": "2026-11-08",
+     "end": "2026-11-19"
+    }
+   ],
+   "expected": {
+    "total": 90,
+    "today": 10,
+    "goal": 10,
+    "goalMet": true,
+    "streak": 9,
+    "bestStreak": 9,
+    "shields": 1,
+    "shieldedDays": [],
+    "atRisk": false,
+    "level": 2,
+    "levelName": "Sprout",
+    "levelFloor": 50,
+    "nextLevelAt": 150,
+    "week": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     10,
+     10
+    ]
+   }
+  },
+  {
+   "name": "time-off-gap-after-ends-breaks",
+   "events": [
+    {
+     "date": "2026-12-01",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-02",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-03",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-08",
+     "kind": "checkIn"
+    }
+   ],
+   "today": "2026-12-08",
+   "goal": 10,
+   "timeOff": [
+    {
+     "start": "2026-12-04",
+     "end": "2026-12-05"
+    }
+   ],
+   "expected": {
+    "total": 40,
+    "today": 10,
+    "goal": 10,
+    "goalMet": true,
+    "streak": 1,
+    "bestStreak": 3,
+    "shields": 0,
+    "shieldedDays": [],
+    "atRisk": false,
+    "level": 1,
+    "levelName": "Seed",
+    "levelFloor": 0,
+    "nextLevelAt": 50,
+    "week": [
+     10,
+     10,
+     0,
+     0,
+     0,
+     0,
+     10
+    ]
+   }
+  },
+  {
+   "name": "time-off-shield-after",
+   "events": [
+    {
+     "date": "2026-10-01",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-10-02",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-10-03",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-10-04",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-10-05",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-10-06",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-10-07",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-10-12",
+     "kind": "checkIn"
+    }
+   ],
+   "today": "2026-10-12",
+   "goal": 10,
+   "timeOff": [
+    {
+     "start": "2026-10-08",
+     "end": "2026-10-10"
+    }
+   ],
+   "expected": {
+    "total": 80,
+    "today": 10,
+    "goal": 10,
+    "goalMet": true,
+    "streak": 8,
+    "bestStreak": 8,
+    "shields": 0,
+    "shieldedDays": [
+     "2026-10-11"
+    ],
+    "atRisk": false,
+    "level": 2,
+    "levelName": "Sprout",
+    "levelFloor": 50,
+    "nextLevelAt": 150,
+    "week": [
+     10,
+     10,
+     0,
+     0,
+     0,
+     0,
+     10
+    ]
+   }
+  },
+  {
+   "name": "time-off-two-ranges",
+   "events": [
+    {
+     "date": "2026-09-01",
+     "kind": "session"
+    },
+    {
+     "date": "2026-09-02",
+     "kind": "session"
+    },
+    {
+     "date": "2026-09-05",
+     "kind": "session"
+    },
+    {
+     "date": "2026-09-09",
+     "kind": "session"
+    }
+   ],
+   "today": "2026-09-09",
+   "goal": 10,
+   "timeOff": [
+    {
+     "start": "2026-09-03",
+     "end": "2026-09-04"
+    },
+    {
+     "start": "2026-09-06",
+     "end": "2026-09-08"
+    }
+   ],
+   "expected": {
+    "total": 40,
+    "today": 10,
+    "goal": 10,
+    "goalMet": true,
+    "streak": 4,
+    "bestStreak": 4,
+    "shields": 0,
+    "shieldedDays": [],
+    "atRisk": false,
+    "level": 1,
+    "levelName": "Seed",
+    "levelFloor": 0,
+    "nextLevelAt": 50,
+    "week": [
+     0,
+     0,
+     10,
+     0,
+     0,
+     0,
+     10
+    ]
+   }
+  },
+  {
+   "name": "time-off-empty-is-unchanged",
+   "events": [
+    {
+     "date": "2026-12-01",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-02",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-03",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-06",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-07",
+     "kind": "checkIn"
+    }
+   ],
+   "today": "2026-12-07",
+   "goal": 10,
+   "timeOff": [],
+   "expected": {
+    "total": 50,
+    "today": 10,
+    "goal": 10,
+    "goalMet": true,
+    "streak": 2,
+    "bestStreak": 3,
+    "shields": 0,
+    "shieldedDays": [],
+    "atRisk": false,
+    "level": 2,
+    "levelName": "Sprout",
+    "levelFloor": 50,
+    "nextLevelAt": 150,
+    "week": [
+     10,
+     10,
+     10,
+     0,
+     0,
+     10,
+     10
+    ]
+   }
+  },
+  {
+   "name": "time-off-future-range-ignored",
+   "events": [
+    {
+     "date": "2026-12-01",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-02",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-03",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-06",
+     "kind": "checkIn"
+    },
+    {
+     "date": "2026-12-07",
+     "kind": "checkIn"
+    }
+   ],
+   "today": "2026-12-07",
+   "goal": 10,
+   "timeOff": [
+    {
+     "start": "2026-12-20",
+     "end": "2027-01-10"
+    }
+   ],
+   "expected": {
+    "total": 50,
+    "today": 10,
+    "goal": 10,
+    "goalMet": true,
+    "streak": 2,
+    "bestStreak": 3,
+    "shields": 0,
+    "shieldedDays": [],
+    "atRisk": false,
+    "level": 2,
+    "levelName": "Sprout",
+    "levelFloor": 50,
+    "nextLevelAt": 150,
+    "week": [
+     10,
+     10,
+     10,
+     0,
+     0,
+     10,
+     10
+    ]
+   }
+  }
  ]
 }

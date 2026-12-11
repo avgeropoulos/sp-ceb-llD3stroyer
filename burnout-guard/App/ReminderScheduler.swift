@@ -7,6 +7,7 @@ enum ReminderScheduler {
     private static let lunchID = "lunch-break"
     private static let recapID = "weekly-recap"
     private static let trialID = "trial-ending"
+    private static let breakID = "break-reminder"
 
     static func requestPermission() async -> Bool {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
@@ -20,12 +21,37 @@ enum ReminderScheduler {
         content.sound = .default
         let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: hour, minute: minute), repeats: true)
         let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [morningID])
+        center.removePendingNotificationRequests(withIdentifiers: allMorningIdentifiers)
         try? await center.add(UNNotificationRequest(identifier: morningID, content: content, trigger: trigger))
     }
 
     static func cancelMorningReminder() {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [morningID])
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: allMorningIdentifiers)
+    }
+
+    /// Shiftbloom: the daily check-in, one-offs `morning-check-in-0`...`-4` for the next 5 days, when the roster
+    /// or Time off moves or skips one (docs/SHIFTBLOOM-TRUST.md SB-06b). Replaces the daily repeat.
+    static func scheduleMorningReminders(at dates: [Date]) async {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: allMorningIdentifiers)
+        for (index, date) in dates.prefix(NotificationBudget.checkInOneOffs).enumerated() {
+            let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+            try? await center.add(UNNotificationRequest(identifier: "\(morningID)-\(index)", content: morningContent(),
+                                                        trigger: trigger))
+        }
+    }
+
+    private static var allMorningIdentifiers: [String] {
+        [morningID] + (0..<NotificationBudget.checkInOneOffs).map { "\(morningID)-\($0)" }
+    }
+
+    private static func morningContent() -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        content.title = AppInfo.isNurse ? "Time for your check-in" : "Morning check-in"
+        content.body = AppInfo.isNurse ? "A few quick questions. About a minute." : "Five quick questions. About a minute."
+        content.sound = .default
+        return content
     }
 
     /// One reminder at 12:30 today. Returns false if it's already past that
@@ -52,14 +78,14 @@ enum ReminderScheduler {
         }
     }
 
+    /// The recap's hour on Sundays.
+    static let weeklyRecapHour = 18
+
     /// Sundays at 18:00: "Your week in review". Opens the Trends tab.
     static func scheduleWeeklyRecap() async {
-        let content = UNMutableNotificationContent()
-        content.title = "Your week in review"
-        content.body = "See how your week went in Trends."
-        content.sound = .default
-        content.userInfo = ["open": "trends"]
-        let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: 18, minute: 0, weekday: 1), repeats: true)
+        let content = recapContent()
+        let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: weeklyRecapHour, minute: 0, weekday: 1),
+                                                    repeats: true)
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [recapID])
         try? await center.add(UNNotificationRequest(identifier: recapID, content: content, trigger: trigger))
@@ -69,9 +95,38 @@ enum ReminderScheduler {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [recapID])
     }
 
-    /// Two days before a 7-day free trial ends (5 days after it starts).
-    static func scheduleTrialReminder(trialStart: Date) async {
-        let fireDate = trialStart.addingTimeInterval(5 * 86_400)
+    /// Shiftbloom: one recap for the next Sunday, moved by the roster, or none when it skips that Sunday
+    /// (docs/SHIFTBLOOM-TRUST.md SB-06b). The app plans the next one on its next open.
+    static func scheduleWeeklyRecap(at date: Date?) async {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [recapID])
+        guard let date else { return }
+        let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+        try? await center.add(UNNotificationRequest(identifier: recapID, content: recapContent(), trigger: trigger))
+    }
+
+    private static func recapContent() -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        content.title = "Your week in review"
+        content.body = "See how your week went in Trends."
+        content.sound = .default
+        content.userInfo = ["open": "trends"]
+        return content
+    }
+
+    /// Two days before a 7-day free trial ends (5 days after it starts). Shiftbloom passes the day from the
+    /// store's offer (TrialOffer.reminderDay), at the time of day the trial started.
+    static func scheduleTrialReminder(trialStart: Date, reminderDay: DayKey? = nil) async {
+        let fireDate: Date
+        if let reminderDay {
+            let calendar = Calendar.current
+            let time = calendar.dateComponents([.hour, .minute], from: trialStart)
+            fireDate = calendar.date(bySettingHour: time.hour ?? 9, minute: time.minute ?? 0, second: 0,
+                                     of: reminderDay.date(in: calendar)) ?? trialStart.addingTimeInterval(5 * 86_400)
+        } else {
+            fireDate = trialStart.addingTimeInterval(5 * 86_400)
+        }
         guard fireDate > Date() else { return }
         let content = UNMutableNotificationContent()
         content.title = "Your free trial ends in 2 days"
@@ -101,11 +156,31 @@ enum ReminderScheduler {
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
         do {
             try await UNUserNotificationCenter.current().add(
-                UNNotificationRequest(identifier: "break-reminder", content: content, trigger: trigger))
+                UNNotificationRequest(identifier: breakID, content: content, trigger: trigger))
             return date
         } catch {
             return nil
         }
+    }
+
+    /// SB-10: removes any pending lunch, break or planner reminder whose next fire falls on a time-off day.
+    static func quietUserTimedReminders(timeOff: [TimeOffRange]) async {
+        guard !timeOff.isEmpty else { return }
+        let ids: Set<String> = Set([lunchID, breakID] + ShiftSleepReminder.allCases.map(\.identifier))
+        let center = UNUserNotificationCenter.current()
+        let pending: [UNNotificationRequest] = await center.pendingNotificationRequests()
+        let quiet: [String] = pending.compactMap { request in
+            guard ids.contains(request.identifier), let fire = nextFire(request.trigger),
+                  TimeOffRange.contains(DayKey(fire), in: timeOff) else { return nil }
+            return request.identifier
+        }
+        if !quiet.isEmpty { center.removePendingNotificationRequests(withIdentifiers: quiet) }
+    }
+
+    private static func nextFire(_ trigger: UNNotificationTrigger?) -> Date? {
+        if let calendar = trigger as? UNCalendarNotificationTrigger { return calendar.nextTriggerDate() }
+        if let interval = trigger as? UNTimeIntervalNotificationTrigger { return interval.nextTriggerDate() }
+        return nil
     }
 
     static func cancelTrialReminder() {

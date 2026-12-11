@@ -665,10 +665,10 @@
  ],
  "credentialCases": [
   {
-   "name": "rn-licence-on-track",
+   "name": "rn-license-on-track",
    "credential": {
     "id": "rn",
-    "name": "RN licence",
+    "name": "RN license",
     "expires": "2027-06-30",
     "ceHoursRequired": 30,
     "cycleYears": 2
@@ -713,7 +713,7 @@
    "name": "due-soon-done",
    "credential": {
     "id": "rn",
-    "name": "RN licence",
+    "name": "RN license",
     "expires": "2026-12-31",
     "ceHoursRequired": 15,
     "cycleYears": 2

@@ -7,7 +7,11 @@ import Foundation
 public enum NurseLayout {
     // MARK: - Today
 
-    /// "Good morning" from 5:00 to 11:59, "Good afternoon" from 12:00 to 16:59,
+    /// Shiftbloom's Today header at any hour: a nurse may be starting a night shift at 19:00 or waking at
+    /// 15:00, so a time-of-day greeting is often wrong (docs/SHIFTBLOOM-TRUST.md SB-06a).
+    public static let nurseGreeting = "Hello"
+
+    /// Burnout Guard only. "Good morning" from 5:00 to 11:59, "Good afternoon" from 12:00 to 16:59,
     /// otherwise "Good evening".
     public static func greeting(hour: Int) -> String {
         switch hour {

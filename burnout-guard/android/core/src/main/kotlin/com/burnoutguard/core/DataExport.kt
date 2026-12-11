@@ -35,6 +35,12 @@ data class StoredData(
     val seenMilestones: List<String> = emptyList(),
     /** Shiftbloom's care points log (docs/NURSE-PROGRESS.md §1): one row per action. */
     val careEvents: List<CareEvent> = emptyList(),
+    /** Shiftbloom's Time off ranges (docs/SHIFTBLOOM-TRUST.md SB-10). */
+    val timeOff: List<TimeOffRange> = emptyList(),
+    /** Shiftbloom's Simple mode switch (SB-10); written only when on. */
+    val simpleMode: Boolean = false,
+    /** Shiftbloom's stored access facts (SB-04): written only once there are any. */
+    val access: StoredAccess? = null,
 ) {
     /** Adds the check-in, replacing any existing one for the same day. */
     fun saving(checkIn: CheckIn): StoredData =
@@ -50,6 +56,15 @@ data class StoredData(
     /** IDs of nudges shown in the [days] days before [day]. [day] itself is not included. */
     fun recentNudgeIds(before: DayKey, days: Int = 3): List<String> =
         nudges.filter { before.daysSince(it.day) in 1..days }.map { it.nudge.id }
+}
+
+/** What Shiftbloom keeps about access (docs/SHIFTBLOOM-TRUST.md 0.2), on the phone only. */
+data class StoredAccess(val everHadAccess: Boolean, val lastAccessWasTrial: Boolean, val lastAccessConfirmedAt: java.time.Instant?) {
+    fun toValue(): Map<String, Any> = buildMap {
+        put("everHadAccess", everHadAccess)
+        put("lastAccessWasTrial", lastAccessWasTrial)
+        lastAccessConfirmedAt?.let { put("lastAccessConfirmedAt", DateTimeFormatter.ISO_INSTANT.format(it.truncatedTo(ChronoUnit.SECONDS))) }
+    }
 }
 
 /** The user's full data as JSON, for the "Export my data" option. */
@@ -118,6 +133,10 @@ object DataExport {
                         .map { mapOf("date" to it.date.toString(), "kind" to it.kind.id) },
                 )
             }
+            // Trust release (docs/SHIFTBLOOM-TRUST.md SB-04, SB-10): each only when it holds something.
+            if (data.timeOff.isNotEmpty()) put("timeOff", data.timeOff.sortedBy { it.start }.map { it.toValue() })
+            if (data.simpleMode) put("simpleMode", true)
+            data.access?.let { put("access", it.toValue()) }
         }
     )
 

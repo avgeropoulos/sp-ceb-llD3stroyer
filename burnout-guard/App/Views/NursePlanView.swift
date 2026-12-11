@@ -112,22 +112,22 @@ private struct PlanWhereYouCouldBeCard: View {
     }
 }
 
-/// The small two-line chart, one sentence, and "See details".
+/// The trial range headline, the small chart with the plan line's band and its caption, and "See details"
+/// (docs/SHIFTBLOOM-TRUST.md SB-02b: a range, not a one-number headline).
 private struct PlanProjectionSummary: View {
     let projection: NurseMapProjection
-
-    private var endDate: String {
-        NurseSnapshot.endDate(from: Date()).formatted(.dateTime.month(.abbreviated).day())
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             NurseEyebrow(text: NurseMapProjection.title, section: .plan)
-            ProjectionMiniChart(projection: projection)
-            Text(NurseLayout.whereYouCouldBeLine(projection, date: endDate))
+            Text(NurseMap.headline)
                 .font(.subheadline)
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
+            ProjectionMiniChart(projection: projection, bands: true)
+            Text(NurseMap.planRangeCaption(NurseMap.projectionSummary(projection)))
+                .font(.footnote)
+                .foregroundStyle(Theme.secondaryText)
             NavigationLink { MapProjectionScreen() } label: {
                 TextLinkLabel(text: "See details", section: .plan)
             }
@@ -142,7 +142,7 @@ private struct MapProjectionScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                MapProjectionCard()
+                MapProjectionCard(showsScore: true)
                 WellnessDisclaimer()
             }
             .padding(20)

@@ -99,10 +99,16 @@ struct BurnoutMapResultView: View {
 
 struct LevelCard: View {
     let evaluation: NurseMapEvaluation
+    @Environment(AppModel.self) private var model
 
     private var heading: String { "Level \(evaluation.level.rawValue): \(evaluation.level.name)" }
     private var scoreLine: String {
         "Your score: \(NurseMap.whole(evaluation.cbiScore)) of 100. \(NurseMap.scoreBandSentence(evaluation.cbiScore))"
+    }
+
+    /// Why the level is above the score's own (docs/SHIFTBLOOM-TRUST.md SB-02b), only when it is.
+    private var levelNote: String? {
+        NurseMap.levelNoteLine(NurseMap.levelNote(score: evaluation.cbiScore, percentile: evaluation.percentile))
     }
 
     var body: some View {
@@ -116,10 +122,24 @@ struct LevelCard: View {
                     .font(.title3.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
             }
+            if let levelNote {
+                Text(levelNote)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text(evaluation.level.message)
-            Text(scoreLine)
-                .font(.footnote)
-                .foregroundStyle(Theme.secondaryText)
+            if model.nurseMapResults.isEmpty {
+                Text(scoreLine)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondaryText)
+            } else {
+                // The latest result with its check and date, and the one before when the whole score differs (SB-02a).
+                MapScoreLines(results: model.nurseMapResults)
+                Text(NurseMap.scoreBandSentence(evaluation.cbiScore))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondaryText)
+            }
         }
         .card()
     }

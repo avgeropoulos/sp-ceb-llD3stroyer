@@ -131,6 +131,9 @@ fun WhereYouAreCard(
     modifier: Modifier = Modifier,
     onTakeFullCheck: () -> Unit = {},
     profile: NurseProfile? = null,
+    /** SB-02: the result before [result]; with [showScore], the score line and its history line show. */
+    previous: NurseMapResult? = null,
+    showScore: Boolean = false,
 ) {
     val score = NurseMap.rounded(result.cbiScore).coerceIn(0, 100)
     val pct = WhereYouAre.percent(result)
@@ -140,14 +143,15 @@ fun WhereYouAreCard(
     val takeaway = stringResource(WhereYouAre.takeaway(result.level, pct))
     val likeYou = remember(profile?.sex, profile?.age) { profile?.let { NursesLikeYou.of(it.sex, it.age) } }
     val likeYouNote = stringResource(R.string.like_you_note)
-    val summary = stringResource(R.string.where_cd, score, segment.title, loadText, takeaway) +
+    val scoreStory = if (showScore) listOfNotNull(scoreLineText(result), scoreHistoryText(result, previous), levelNoteText(result)).joinToString(" ") + " " else ""
+    val summary = scoreStory + stringResource(R.string.where_cd, score, segment.title, loadText, takeaway) +
         (likeYou?.let { " ${it.text} $likeYouNote" } ?: "")
     // One summary for screen readers: the whole card, or (after a Quick check, so the link
     // stays its own button) everything above the note.
     val quick = result.check == MapCheck.QUICK
     val readAsOne = Modifier.clearAndSetSemantics { contentDescription = summary }
     BgCard(if (quick) modifier else modifier.then(readAsOne), spacing = 12) {
-        WhereYouAreSummary(result, score, pct, segment, loadText, takeaway, likeYou, if (quick) readAsOne else Modifier)
+        WhereYouAreSummary(result, score, pct, segment, loadText, takeaway, likeYou, if (quick) readAsOne else Modifier, if (showScore) previous else null, showScore)
         if (quick) {
             CardDivider()
             Column {
@@ -175,6 +179,8 @@ private fun WhereYouAreSummary(
     takeaway: String,
     likeYou: NursesLikeYou?,
     modifier: Modifier,
+    previous: NurseMapResult? = null,
+    showScore: Boolean = false,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // The chip moves under the eyebrow when both don't fit (large text).
@@ -186,6 +192,11 @@ private fun WhereYouAreSummary(
         ) {
             Eyebrow(stringResource(R.string.where_title), NurseSection.PLAN, Modifier.padding(end = 8.dp))
             LevelChip(result.level)
+        }
+        // SB-02: the score with its check and date, the history line, and why the level was raised.
+        if (showScore) {
+            levelNoteText(result)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) }
+            ScoreStoryLines(result, previous)
         }
         MeterTitle(stringResource(R.string.where_feel))
         FeelMeter(result.cbiScore, score, segment)
@@ -390,7 +401,7 @@ fun MyPlanScreen(
             WellnessDisclaimer()
             return@NurseTabScreen
         }
-        WhereYouAreCard(latest, onTakeFullCheck = onTakeFullCheck, profile = record.profile)
+        WhereYouAreCard(latest, onTakeFullCheck = onTakeFullCheck, profile = record.profile, previous = record.previousResult, showScore = true)
         if (latest.level == MapLevel.HEAVY) CrisisCard()
         PlanCard(NurseMap.plan(latest.level), onOpenStep, onScheduleBreak)
         goodThingsCard()
@@ -430,23 +441,23 @@ private fun CardHeading(title: String, link: String, onLink: () -> Unit) {
 /** "Where you could be": the paywall's small two-line chart and one sentence. */
 @Composable
 private fun CouldBeCard(record: NurseMapRecord, today: DayKey, onSeeDetails: () -> Unit, model: NurseMapModel) {
-    val projection = record.planProjection(record.planOrDefault, model) ?: return
+    val projection = record.planProjection(model = model) ?: return
     val s0 = NurseMap.rounded(projection.startScore)
     val plan12 = NurseMap.rounded(projection.plan.endScore)
     BgCard(spacing = 10) {
         CardHeading(stringResource(R.string.map_proj_title), stringResource(R.string.plan_see_details), onSeeDetails)
-        Text(
-            stringResource(R.string.plan_could_be_line, s0, plan12, today.adding(PLAN_DAYS).shortDate()),
-            style = MaterialTheme.typography.bodyLarge,
-        )
+        // SB-02b: the trials' range and the plan's own band, never one number about this user.
+        ProjectionHeadline()
+        Text(practiceLineText(record.planOrDefault, projection.applied.size), style = MaterialTheme.typography.bodyMedium)
         ProjectionChart(
             projection,
             Modifier.fillMaxWidth(),
             lines = setOf(ProjectionScenarioId.NONE, ProjectionScenarioId.PLAN),
-            bands = false,
+            bandLines = setOf(ProjectionScenarioId.PLAN),
             height = 140.dp,
             description = stringResource(R.string.paywall_plan_chart_cd, s0, plan12),
         )
+        SecondaryText(planRangeCaptionText(projection), small = true)
     }
 }
 
@@ -500,6 +511,8 @@ fun ProjectionDetailsScreen(
     val profile = record.profile
     AppScreen(title = null, onBack = onBack) {
         if (latest != null && profile != null) {
+            // SB-02: the same score, with its check and date, as the snapshot, paywall and My plan.
+            ScoreStoryLines(latest, record.previousResult)
             WhereYouCouldBeCard(profile, latest.cbiScore, plan, onPlanChange = { edited = it; onPlanChange(it) }, model = model)
         }
         WellnessDisclaimer()

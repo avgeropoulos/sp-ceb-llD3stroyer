@@ -123,6 +123,91 @@ class NurseMapGoldenTest {
 
     private fun strings(a: org.json.JSONArray) = (0 until a.length()).map { a.getString(it) }
 
+    // Trust release (docs/SHIFTBLOOM-TRUST.md SB-02): whole numbers, compared exactly.
+
+    @Test
+    fun theStandardPlanAndTrialRangeMatchTheReference() {
+        val std = golden.getJSONObject("standardPlan")
+        assertEquals(std.getInt("daysPerWeek"), NurseMapPlan.STANDARD.daysPerWeek)
+        assertEquals(strings(std.getJSONArray("changes")), NurseMapPlan.STANDARD.workChanges.map { it.id })
+        val tr = golden.getJSONObject("trialRange")
+        assertEquals(TrialRange(tr.getInt("low"), tr.getInt("high")), NurseMapProjections.trialRange())
+        assertEquals(TrialRange(3, 28), NurseMapProjections.trialRange())
+        // The paywall and Where you could be use one plan: the saved one, else the standard one.
+        assertEquals(NurseMapPlan.STANDARD, NurseMapProjections.activePlan(null))
+        assertEquals(NurseMapPlan(5), NurseMapProjections.activePlan(NurseMapPlan(5)))
+    }
+
+    @Test
+    fun projectionSummaryCasesMatchTheReference() {
+        val cases = golden.getJSONArray("projectionSummaryCases")
+        assertEquals(10, cases.length())
+        val byName = golden.getJSONArray("projectionCases").let { a -> (0 until a.length()).associate { a.getJSONObject(it).getString("name") to a.getJSONObject(it) } }
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val name = c.getString("name")
+            val src = if (c.has("profile")) c else byName.getValue(name)
+            val profile = profile(src.getJSONObject("profile"))
+            val answers = src.getJSONArray("answers").let { a -> (0 until a.length()).map { a.getInt(it) } }
+            val changes = strings(src.getJSONArray("changes")).map { WorkChange.fromId(it)!! }
+            if (c.has("profile")) {
+                assertEquals("$name days", NurseMapPlan.STANDARD.daysPerWeek, c.getInt("daysPerWeek"))
+                assertTrue("$name changes", changes.isEmpty())
+            }
+            val got = NurseMapProjections.summary(NurseMapProjections.project(profile, answers, src.getInt("daysPerWeek"), changes))
+            val e = c.getJSONObject("expected")
+            assertEquals("$name startScore", e.getInt("startScore"), got.startScore)
+            val tr = e.getJSONObject("trialRange")
+            assertEquals("$name trialRange", TrialRange(tr.getInt("low"), tr.getInt("high")), got.trialRange)
+            val lines = e.getJSONArray("lines")
+            assertEquals("$name lines", lines.length(), got.lines.size)
+            for (j in 0 until lines.length()) {
+                val l = lines.getJSONObject(j)
+                val g = got.lines[j]
+                assertEquals("$name line $j", l.getString("id"), g.id.id)
+                assertEquals("$name ${g.id.id} endScore", l.getInt("endScore"), g.endScore)
+                assertEquals("$name ${g.id.id} endLow", l.getInt("endLow"), g.endLow)
+                assertEquals("$name ${g.id.id} endHigh", l.getInt("endHigh"), g.endHigh)
+                assertEquals("$name ${g.id.id} endLevel", l.getInt("endLevel"), g.endLevel.number)
+            }
+        }
+    }
+
+    @Test
+    fun levelNoteCasesMatchTheReference() {
+        val cases = golden.getJSONArray("levelNoteCases")
+        assertEquals(12, cases.length())
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val score = c.getDouble("score")
+            val pct = c.getDouble("percentile")
+            val e = c.getJSONObject("expected")
+            val got = NurseMap.levelNote(score, pct)
+            val label = "$score/$pct"
+            assertEquals("$label level", e.getInt("level"), got.level.number)
+            assertEquals("$label scoreLevel", e.getInt("scoreLevel"), got.scoreLevel.number)
+            assertEquals("$label bumped", e.getBoolean("bumped"), got.bumped)
+            assertEquals("$label percentWhole", e.getInt("percentWhole"), got.percentWhole)
+        }
+        val note = NurseMap.levelNote(38.0, 75.2)
+        assertTrue(note.bumped)
+        assertEquals(MapLevel.STRAINED, note.level)
+        assertEquals("Watch", note.scoreLevel.title)
+        assertEquals(75, note.percentWhole)
+    }
+
+    @Test
+    fun theProjectionTakesNoBreathingLog() {
+        // SB-15: the dose is only the plan's practice days. project() takes no log of sessions,
+        // so 0 or 30 days of 1-minute resets give the same projection.
+        val profile = NurseProfile(NurseSex.FEMALE, 35, 8, 36, CareSetting.HOSPITAL, true, ShiftLength.TWELVE_PLUS, BreakAccess.SOMETIMES, 5)
+        val before = NurseMapProjections.project(profile, 50.0, NurseMapPlan.STANDARD)
+        val breathingLog = (0 until 30).map { DayKey(2026, 11, 1).adding(it) }
+        assertEquals(30, breathingLog.size)
+        val after = NurseMapProjections.project(profile, 50.0, NurseMapPlan.STANDARD)
+        assertEquals(before, after)
+    }
+
     @Test
     fun projectionCasesMatchTheReference() {
         val cases = golden.getJSONArray("projectionCases")

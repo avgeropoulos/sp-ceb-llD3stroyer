@@ -1,5 +1,5 @@
 {
- "note": "Shiftbloom articles. 'reuse' lists articles taken from ../articles.json (shown after these). The physician whose name is on them must review and approve every one.",
+ "note": "Shiftbloom articles. 'reuse' lists articles taken from ../articles.json (shown after these). An article here with the id of a reused one replaces it in place. The physician whose name is on them must review and approve every one.",
  "reuse": [
   "stress-response",
   "slow-breathing",
@@ -65,6 +65,18 @@
     "Research on recovery from work points to psychological detachment, mentally switching off from work, as one of the most important parts. Across thousands of workers, switching off in time off went with less exhaustion and better sleep.",
     "A small ritual can help mark the end of a shift: a song in the car, a change of clothes, a short walk, or a minute of slow breathing before you go in the door. Some nurses jot down anything still on their mind before leaving, so it can wait until the next shift.",
     "On days off, try to keep at least one fully off: no extra shift, no work messages. Shiftbloom's daily question about real downtime is there to help you notice how often that is happening."
+   ]
+  },
+  {
+   "id": "burnout",
+   "title": "What burnout is, and what it is not",
+   "summary": "A workplace phenomenon with three recognizable parts.",
+   "minutes": 2,
+   "paragraphs": [
+    "The World Health Organization describes burnout in its International Classification of Diseases as an occupational phenomenon, resulting from chronic workplace stress that has not been successfully managed. It is specifically not classified as a medical condition.",
+    "The description has three parts: feelings of energy depletion or exhaustion, increased mental distance from your job or feelings of negativity or cynicism about it, and a reduced sense of professional effectiveness.",
+    "Two things follow from that definition. First, burnout is about the fit between a person and their work, so it is not a personal failing, and individual habits are only part of the picture. Workload, control, and support matter a great deal.",
+    "Second, feeling exhausted or low can have many causes, and an app cannot sort them out. Shiftbloom is a tool for noticing patterns in your own check-ins. If you have been feeling persistently down, hopeless, or unlike yourself, please talk with a clinician or someone you trust."
    ]
   }
  ]

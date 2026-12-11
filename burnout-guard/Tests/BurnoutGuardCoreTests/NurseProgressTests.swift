@@ -64,6 +64,48 @@ final class NurseProgressTests: XCTestCase {
         }
     }
 
+    func testGoldenTimeOffCases() throws {
+        let cases = try XCTUnwrap(golden()["timeOffCases"] as? [[String: Any]])
+        XCTAssertEqual(cases.count, 9)
+        for c in cases {
+            let name = c["name"] as! String
+            let events: [CareEvent] = try (c["events"] as! [[String: Any]]).map {
+                CareEvent(date: try day($0["date"]), kind: try XCTUnwrap(CareEventKind(rawValue: $0["kind"] as! String)))
+            }
+            let ranges: [TimeOffRange] = try (c["timeOff"] as! [[String: Any]]).map {
+                TimeOffRange(start: try day($0["start"]), end: try day($0["end"]))
+            }
+            let p = NurseProgress.progress(events: events, today: try day(c["today"]), goal: c["goal"] as! Int, timeOff: ranges)
+            let e = c["expected"] as! [String: Any]
+            XCTAssertEqual(p.total, e["total"] as? Int, name)
+            XCTAssertEqual(p.today, e["today"] as? Int, name)
+            XCTAssertEqual(p.goal, e["goal"] as? Int, name)
+            XCTAssertEqual(p.goalMet, e["goalMet"] as? Bool, name)
+            XCTAssertEqual(p.streak, e["streak"] as? Int, name)
+            XCTAssertEqual(p.bestStreak, e["bestStreak"] as? Int, name)
+            XCTAssertEqual(p.shields, e["shields"] as? Int, name)
+            XCTAssertEqual(p.shieldedDays.map(\.description), e["shieldedDays"] as? [String], name)
+            XCTAssertEqual(p.atRisk, e["atRisk"] as? Bool, name)
+            XCTAssertEqual(p.level, e["level"] as? Int, name)
+            XCTAssertEqual(p.levelName, e["levelName"] as? String, name)
+            XCTAssertEqual(p.levelFloor, e["levelFloor"] as? Int, name)
+            XCTAssertEqual(p.nextLevelAt, e["nextLevelAt"] as? Int, name)
+            XCTAssertEqual(p.week, e["week"] as? [Int], name)
+        }
+    }
+
+    /// SB-15: finishing the 1-minute reset records exactly one `session` event (10 points, capped at 2 a day).
+    func testOneMinuteResetAddsOneSessionEvent() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("reset-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let store = CheckInStore(fileURL: url)
+        XCTAssertTrue(try store.addCareEvent(CareEvent(date: today, kind: .session)))
+        XCTAssertEqual(store.data.careEvents.filter { $0.kind == .session }.count, 1)
+        XCTAssertEqual(CareEventKind.session.points, 10)
+        let p = NurseProgress.progress(events: store.data.careEvents, today: today, goal: 20)
+        XCTAssertEqual(p.today, 10)
+    }
+
     func testGoldenLevelCases() throws {
         let cases = try XCTUnwrap(golden()["levelCases"] as? [[String: Any]])
         XCTAssertEqual(cases.count, 10)

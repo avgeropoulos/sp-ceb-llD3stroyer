@@ -136,13 +136,11 @@ private struct SnapshotResultSection: View {
     }
 }
 
-/// "Where you could be in 12 weeks": 5 practice days a week and no work changes.
+/// "Where you could be in 12 weeks": the same plan as every screen, the saved one or the standard plan
+/// (docs/SHIFTBLOOM-TRUST.md SB-02), with the trial range and the plan line's band.
 private struct SnapshotProjectionCard: View {
     let projection: NurseMapProjection
-
-    private var endDate: String {
-        NurseSnapshot.endDate(from: Date()).formatted(.dateTime.month(.abbreviated).day())
-    }
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -150,17 +148,36 @@ private struct SnapshotProjectionCard: View {
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
                 .foregroundStyle(Theme.text)
-            Text(NurseSnapshot.projectionLine(projection, date: endDate))
-                .font(.subheadline)
-                .foregroundStyle(Theme.text)
-                .fixedSize(horizontal: false, vertical: true)
-            ProjectionChart(projection: projection)
+            ProjectionHeadlineBlock(projection: projection, plan: model.paywallPlan)
             ProjectionRows(projection: projection)
             Text(NurseMapProjection.disclaimer)
                 .font(.footnote)
                 .foregroundStyle(Theme.secondaryText)
         }
         .card()
+    }
+}
+
+/// The projection headline, the practice line, the chart with the plan line's band and its caption.
+/// Shared by the snapshot and the personal paywall (docs/SHIFTBLOOM-TRUST.md SB-02b).
+struct ProjectionHeadlineBlock: View {
+    let projection: NurseMapProjection
+    let plan: NurseMapPlanChoice
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(NurseMap.headline)
+                .font(.subheadline)
+                .foregroundStyle(Theme.text)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(NurseMap.practiceLine(plan))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.text)
+            ProjectionMiniChart(projection: projection, bands: true)
+            Text(NurseMap.planRangeCaption(NurseMap.projectionSummary(projection)))
+                .font(.footnote)
+                .foregroundStyle(Theme.secondaryText)
+        }
     }
 }
 

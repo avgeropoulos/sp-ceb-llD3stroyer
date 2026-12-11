@@ -172,7 +172,7 @@ class ShiftbloomFirstWeekTest {
         // The ids don't change (the golden cases and the seen list use them).
         assertEquals("streak7", Milestone.STREAK_7.id)
         assertEquals("streak30", Milestone.STREAK_30.id)
-        assertEquals("Average day score", MonthRecap.DAY_SCORE_LABEL)
+        assertEquals("Average day strain", MonthRecap.DAY_STRAIN_LABEL)
         assertEquals("Burnout map score", MonthRecap.MAP_LABEL)
     }
 
@@ -212,7 +212,7 @@ class ShiftbloomFirstWeekTest {
     fun noEmDashes() {
         val words = listOf(
             FirstWeek.outlookHeadsUp(ShiftSchedule.schedule(listOf(night(1), night(2), night(3))))!!,
-            MonthRecap.shiftsValue(2, 1, 1), MonthRecap.DAY_SCORE_LABEL, MonthRecap.MAP_LABEL,
+            MonthRecap.shiftsValue(2, 1, 1), MonthRecap.DAY_STRAIN_LABEL, MonthRecap.MAP_LABEL,
             Milestone.STREAK_7.badge, Milestone.STREAK_30.badge,
         )
         assertTrue(words.none { '—' in it })

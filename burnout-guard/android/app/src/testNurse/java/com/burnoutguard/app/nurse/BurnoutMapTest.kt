@@ -316,7 +316,7 @@ class BurnoutMapTest {
         compose.onNodeWithText(
             "Estimates from studies of nurses, not a prediction for you.", substring = true,
         ).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Burnout Guard itself has not been tested in a trial.", substring = true).assertExists()
+        compose.onNodeWithText("Shiftbloom itself has not been tested in a trial.", substring = true).assertExists()
         assertTrue(compose.onAllNodesWithText("now Level 3 → Level", substring = true).fetchSemanticsNodes().size == 3)
         // The defaults: 3 days a week and no work changes.
         compose.onNodeWithContentDescription(projectionSummary(profile, score, NurseMapPlan())).assertExists()

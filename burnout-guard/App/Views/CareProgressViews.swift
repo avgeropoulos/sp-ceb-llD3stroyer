@@ -235,6 +235,13 @@ struct YourProgressLinkRow: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        // Simple mode hides the Your progress link (docs/SHIFTBLOOM-TRUST.md SB-10).
+        if !model.simpleMode {
+            link
+        }
+    }
+
+    private var link: some View {
         NavigationLink {
             YourProgressView()
         } label: {
@@ -555,6 +562,12 @@ struct CareGoalSettingsSection: View {
             Text(NurseProgress.goalSettingHelp)
         }
         .onChange(of: model.streakReminderEnabled) { _, on in update(on) }
+        // Simple mode hides the plant, points, streak and celebrations (docs/SHIFTBLOOM-TRUST.md SB-10).
+        Section {
+            Toggle(TimeOffCopy.simpleMode, isOn: $model.simpleMode)
+        } footer: {
+            Text(TimeOffCopy.simpleModeFooter)
+        }
     }
 
     private func update(_ on: Bool) {

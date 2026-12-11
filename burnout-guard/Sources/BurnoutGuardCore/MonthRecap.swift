@@ -24,8 +24,8 @@ public struct MonthRecap: Equatable, Sendable {
 
     public static let title = "Your month"
     public static let earlyLine = "Check in a few more days to see your month take shape."
-    /// The check-in's 0 to 100 score is the "day score" (docs/SHIFTBLOOM-FIRST-WEEK.md C.8).
-    public static let dayScoreLabel = "Average day score"
+    /// The check-in's 0 to 100 score is the "day strain" (docs/SHIFTBLOOM-TRUST.md SB-02b).
+    public static let dayStrainLabel = "Average day strain"
     public static let mapLabel = "Burnout map score"
     static let minimumCheckIns = 3
     static let maxRows = 7
@@ -75,7 +75,7 @@ public struct MonthRecap: Equatable, Sendable {
         let strain = TrendAnalyzer.mean(month.map(\.strain)) ?? 0
         let lastStrain = TrendAnalyzer.mean(last.map(\.strain))
         let change = lastStrain.map { strain - $0 }
-        rows.append(Row(dayScoreLabel, strainValue(strain, change: change)))
+        rows.append(Row(dayStrainLabel, strainValue(strain, change: change)))
 
         let shifts = month.filter(\.workedShift)
         if !shifts.isEmpty {
@@ -126,13 +126,14 @@ public struct MonthRecap: Equatable, Sendable {
         return MonthRecap(monthName: monthName, headline: headline, rows: Array(rows.prefix(maxRows)), isEarly: false)
     }
 
-    /// "41, down 3 from last month", "41, about the same as last month", or "41" with no last month.
+    /// "41, down 3 from last month (lighter)", "41, up 3 from last month (tougher)",
+    /// "41, about the same as last month", or "41" with no last month.
     static func strainValue(_ strain: Double, change: Double?) -> String {
         let a = "\(whole(strain))"
         guard let change else { return a }
         let x = whole(abs(change))
         if x < strainGap { return a + ", about the same as last month" }
-        return a + (change < 0 ? ", down \(x) from last month" : ", up \(x) from last month")
+        return a + (change < 0 ? ", down \(x) from last month (lighter)" : ", up \(x) from last month (tougher)")
     }
 
     /// "12 shifts: 4 nights, 3 of them 12 hours or longer", with "1 shift" and "1 night" for one.

@@ -10,45 +10,38 @@ final class NurseSnapshotTests: XCTestCase {
         XCTAssertEqual(NurseSnapshot.percentileSentence(49.6), "Your work load is heavier than 50 of 100 US nurses.")
     }
 
-    func testSnapshotProjectionUsesFiveDaysAndNoChanges() throws {
+    /// SB-02: the snapshot, the paywall and Where you could be project with one plan, the saved one or the
+    /// standard plan (3 days a week, no changes).
+    func testSnapshotProjectionUsesTheStandardPlan() throws {
         var profile = NurseProfile.typical
         profile.hoursPerWeek = 48
         profile.breaks = .rarelyNever
         let answers = [3, 3, 3, 3, 3, 3, 3]
         let score = try NurseMap.cbiScore(answers)
         let p = NurseSnapshot.projection(profile: profile, score: score)
-        let reference = try NurseMap.project(profile: profile, answers: answers, daysPerWeek: 5, changes: [])
+        let reference = try NurseMap.project(profile: profile, answers: answers, daysPerWeek: 3, changes: [])
         XCTAssertEqual(p, reference)
         XCTAssertEqual(p.workPoints, 0)
-        XCTAssertEqual(NurseSnapshot.paywallPlan(saved: nil), NurseSnapshot.plan)
+        XCTAssertEqual(NurseSnapshot.paywallPlan(saved: nil), .standard)
         let saved = NurseMapPlanChoice(daysPerWeek: 2, changes: [.hours])
         XCTAssertEqual(NurseSnapshot.paywallPlan(saved: saved), saved)
     }
 
-    func testProjectionAndPaywallLines() throws {
-        let answers = [3, 3, 3, 3, 3, 3, 3]
-        let p = NurseSnapshot.projection(profile: .typical, score: try NurseMap.cbiScore(answers))
-        let s0 = NurseMap.whole(p.startScore)
-        let plan12 = NurseMap.whole(try XCTUnwrap(p.scenario(.plan)).endScore)
-        XCTAssertEqual(NurseSnapshot.projectionLine(p, date: "Feb 27"),
-                       "If nothing changes: about \(s0). Practicing 5 days a week: about \(plan12) by Feb 27.")
-
-        let summary = NurseSnapshot.paywallSummary(p, date: "Feb 27")
-        let start = p.startLevel.rawValue
-        let end = try XCTUnwrap(p.scenario(.plan)).endLevel.rawValue
-        if start == end {
-            XCTAssertEqual(summary, "Level \(start) now. Practicing 5 days a week: about \(plan12) of 100 by Feb 27, down from \(s0).")
-        } else {
-            XCTAssertEqual(summary, "Level \(start) now. With your plan, about Level \(end) by Feb 27.")
-        }
-
-        // A plan with no practice keeps the level, so the score sentence is used.
-        let none = NurseMap.project(profile: .typical, score: 60, plan: NurseMapPlanChoice(daysPerWeek: 0, changes: []))
-        XCTAssertEqual(NurseSnapshot.paywallSummary(none, date: "Mar 1"),
-                       "Level \(none.startLevel.rawValue) now. Add practice days to your plan to see where it could take you.")
-        // Strained (52) moving into Watch.
-        let moving = NurseMap.project(profile: .typical, score: 52, plan: NurseMapPlanChoice(daysPerWeek: 7, changes: []))
-        XCTAssertEqual(NurseSnapshot.paywallSummary(moving, date: "Mar 1"), "Level 3 now. With your plan, about Level 2 by Mar 1.")
+    func testPaywallAndWhereYouCouldBeShareOneProjection() throws {
+        let profile = NurseProfile.typical
+        let score = 58.0
+        // No saved plan: point for point the same.
+        let paywall = NurseMap.project(profile: profile, score: score, plan: NurseSnapshot.paywallPlan(saved: nil))
+        let whereYouCouldBe = NurseMap.project(profile: profile, score: score, plan: NurseMap.activePlan(saved: nil))
+        XCTAssertEqual(paywall, whereYouCouldBe)
+        XCTAssertEqual(NurseSnapshot.projection(profile: profile, score: score), whereYouCouldBe)
+        // A saved plan of 5 days: both use 5.
+        let five = NurseMapPlanChoice(daysPerWeek: 5, changes: [])
+        XCTAssertEqual(NurseSnapshot.paywallPlan(saved: five).daysPerWeek, 5)
+        XCTAssertEqual(NurseMap.activePlan(saved: five).daysPerWeek, 5)
+        XCTAssertEqual(NurseMap.project(profile: profile, score: score, plan: NurseSnapshot.paywallPlan(saved: five)),
+                       NurseMap.project(profile: profile, score: score, plan: NurseMap.activePlan(saved: five)))
+        XCTAssertEqual(NurseSnapshot.planToSave(hasSavedPlan: false, hasMapResult: true), .standard)
     }
 
     func testEndDateAndSteps() throws {

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.burnoutguard.app.AppEdition
 import com.burnoutguard.app.R
 import com.burnoutguard.app.billing.Plan
+import com.burnoutguard.app.billing.ProductsState
 import com.burnoutguard.app.billing.SubscriptionManager
 import com.burnoutguard.app.billing.yearlySavingsPercent
 import com.burnoutguard.app.ui.components.AppScreen
@@ -96,7 +97,20 @@ fun PaywallScreen(
     today: DayKey = DayKey.today(),
     /** Shiftbloom: opens "After a hard shift", free for everyone (null hides the row). */
     onAfterHardShift: (() -> Unit)? = null,
+    /** Shiftbloom: where loading the prices stands (SB-08). */
+    productsState: ProductsState = if (plans.isEmpty()) ProductsState.LOADING else ProductsState.LOADED,
+    /** Shiftbloom: "Export my data" and "Delete all my data" under Restore (SB-04); null hides each. */
+    onExport: ((android.net.Uri) -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
 ) {
+    // Shiftbloom has its own, shorter paywall (docs/SHIFTBLOOM-TRUST.md SB-08); Burnout Guard's is below, unchanged.
+    if (AppEdition.isNurse) {
+        NursePaywallScreen(
+            plans, productsState, isPurchasing, errorMessage, showDebugBypass, onPurchase, onReload, onRestore,
+            onOpenTerms, onOpenPrivacy, onDebugBypass, onDismissError, onBack, nurseMap, today, onAfterHardShift, onExport, onDelete,
+        )
+        return
+    }
     val nurse = AppEdition.isNurse
     val projection = if (nurse) nurseMap.planProjection() else null
     var selectedId by rememberSaveable { mutableStateOf(SubscriptionManager.YEARLY) }
@@ -275,7 +289,7 @@ private fun PersonalHeader(record: NurseMapRecord, projection: NurseMapProjectio
     val s0 = NurseMap.rounded(projection.startScore)
     val plan12 = NurseMap.rounded(projection.plan.endScore)
     // The plan projected (the saved one, else the snapshot's): its days when it has no work changes.
-    val practiceDays = (record.plan ?: SNAPSHOT_PLAN).takeIf { it.workChanges.isEmpty() }?.daysPerWeek
+    val practiceDays = (record.plan ?: com.burnoutguard.core.NurseMapPlan.STANDARD).takeIf { it.workChanges.isEmpty() }?.daysPerWeek
     BgCard(spacing = 10) {
         ProjectionChart(
             projection,

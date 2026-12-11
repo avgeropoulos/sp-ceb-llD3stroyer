@@ -554,12 +554,34 @@ private fun CeProgress(status: CredentialStatus, required: Double) {
     }
 }
 
-/** "My licence and certifications": one row per credential, sorted by expiry; or the empty state with "Add". */
+/**
+ * "My license and certifications": one row per credential, sorted by expiration; or the empty
+ * state with "Add". [readOnly] (Your Shiftbloom without a plan, docs/SHIFTBLOOM-TRUST.md SB-04):
+ * each row opens its detail read-only, Add is hidden, and one line says editing is part of a
+ * plan. Reminders already set keep firing.
+ */
 @Composable
-fun CredentialsCard(record: NurseToolsRecord, today: DayKey, onAdd: () -> Unit, onOpen: (String) -> Unit) {
+fun CredentialsCard(
+    record: NurseToolsRecord,
+    today: DayKey,
+    onAdd: () -> Unit,
+    onOpen: (String) -> Unit,
+    readOnly: Boolean = false,
+    onSeePlans: () -> Unit = {},
+) {
     BgCard(spacing = 10) {
         Eyebrow(stringResource(R.string.cred_title), NurseSection.LEARN)
         val credentials = record.sortedCredentials
+        if (readOnly) {
+            if (credentials.isEmpty()) Text(stringResource(R.string.cred_empty), style = MaterialTheme.typography.bodyLarge)
+            credentials.forEachIndexed { i, credential ->
+                if (i > 0) CardDivider()
+                CredentialRow(credential, record.status(credential, today)) { onOpen(credential.id) }
+            }
+            CardDivider()
+            ReadOnlyRow(onSeePlans)
+            return@BgCard
+        }
         if (credentials.isEmpty()) {
             Text(stringResource(R.string.cred_empty), style = MaterialTheme.typography.bodyLarge)
             PrimaryButton(stringResource(R.string.cred_add), onAdd)
@@ -583,7 +605,7 @@ fun CredentialsCard(record: NurseToolsRecord, today: DayKey, onAdd: () -> Unit, 
 }
 
 @Composable
-private fun CredentialRow(credential: Credential, status: CredentialStatus, onClick: () -> Unit) {
+private fun CredentialRow(credential: Credential, status: CredentialStatus, onClick: (() -> Unit)?) {
     val expires = stringResource(R.string.cred_expires, credential.expires.mediumDate())
     val required = credential.ceHoursRequired
     val description = stringResource(
@@ -594,12 +616,17 @@ private fun CredentialRow(credential: Credential, status: CredentialStatus, onCl
         Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .clearAndSetSemantics {
-                contentDescription = description
-                role = Role.Button
-                onClick { onClick(); true }
-            }
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(role = Role.Button, onClick = onClick).clearAndSetSemantics {
+                        contentDescription = description
+                        role = Role.Button
+                        onClick { onClick(); true }
+                    }
+                } else {
+                    Modifier.clearAndSetSemantics { contentDescription = description }
+                },
+            )
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -611,8 +638,10 @@ private fun CredentialRow(credential: Credential, status: CredentialStatus, onCl
             }
             if (required != null) CeProgress(status, required)
         }
-        Spacer(Modifier.width(8.dp))
-        DecorativeIcon(R.drawable.ic_chevron_right, Modifier.size(20.dp), tint = Burnout.colors.secondaryText)
+        if (onClick != null) {
+            Spacer(Modifier.width(8.dp))
+            DecorativeIcon(R.drawable.ic_chevron_right, Modifier.size(20.dp), tint = Burnout.colors.secondaryText)
+        }
     }
 }
 
@@ -676,7 +705,10 @@ fun AddCredentialScreen(today: DayKey, onSave: (Credential) -> Unit, onBack: () 
 
 /**
  * A credential's detail: the expiry and the cycle, the CE entries in this cycle with "Add CE
- * hours", the pace line, the reminder switch, "Renewed" and "Delete".
+ * hours", the pace line, the reminder switch, "Renewed" and "Delete". [readOnly] (Your
+ * Shiftbloom without a plan, SB-04): everything shows, but "Add CE hours", the switch, "Renewed"
+ * and "Delete" are hidden; the reminder line stays while its reminders are on, and one line says
+ * editing is part of a plan.
  */
 @Composable
 fun CredentialDetailScreen(
@@ -688,6 +720,8 @@ fun CredentialDetailScreen(
     onDelete: () -> Unit,
     onSetReminders: (Boolean) -> Boolean,
     onBack: () -> Unit,
+    readOnly: Boolean = false,
+    onSeePlans: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val status = record.status(credential, today)
@@ -724,7 +758,11 @@ fun CredentialDetailScreen(
                     Text(stringResource(R.string.cred_ce_hours, NurseTools.ceNumber(entry.hours)), style = MaterialTheme.typography.bodyLarge)
                 }
             }
-            PrimaryButton(stringResource(R.string.cred_add_ce), { addingCe = true })
+            if (!readOnly) PrimaryButton(stringResource(R.string.cred_add_ce), { addingCe = true })
+        }
+        if (readOnly) {
+            CredentialReadOnlyFooter(credential, onSeePlans)
+            return@AppScreen
         }
         BgCard(spacing = 4) {
             var on by remember(credential.reminders) { mutableStateOf(credential.reminders) }
@@ -735,7 +773,8 @@ fun CredentialDetailScreen(
                     on = false
                 }
             }
-            SecondaryText(stringResource(R.string.cred_reminders_line), small = true)
+            // SB-06a: 9:00 in the phone's own clock format.
+            SecondaryText(stringResource(R.string.cred_reminders_line_nurse, formatTime(LocalContext.current, 9, 0)), small = true)
         }
         PrimaryButton(stringResource(R.string.cred_renewed), {
             pickDate(context, NurseTools.addYears(credential.expires, credential.cycleYears)) { onRenew(it) }
@@ -764,6 +803,19 @@ fun CredentialDetailScreen(
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+}
+
+/** The read-only detail's end: the reminder line while its reminders are on, and "See plans". */
+@Composable
+private fun CredentialReadOnlyFooter(credential: Credential, onSeePlans: () -> Unit) {
+    BgCard(spacing = 8) {
+        if (credential.reminders) {
+            SecondaryText(stringResource(R.string.cred_reminders_line_nurse, formatTime(LocalContext.current, 9, 0)), small = true)
+            CardDivider()
+        }
+        ReadOnlyRow(onSeePlans)
+    }
+    SecondaryText(stringResource(R.string.cred_help), small = true)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -117,7 +117,7 @@
      "The World Health Organization describes burnout in its International Classification of Diseases as an occupational phenomenon, resulting from chronic workplace stress that has not been successfully managed. It is specifically not classified as a medical condition.",
      "The description has three parts: feelings of energy depletion or exhaustion, increased mental distance from your job or feelings of negativity or cynicism about it, and a reduced sense of professional effectiveness.",
      "Two things follow from that definition. First, burnout is about the fit between a person and their work, so it is not a personal failing, and individual habits are only part of the picture. Workload, control, and support matter a great deal.",
-     "Second, feeling exhausted or low can have many causes, and an app cannot sort them out. Burnout Guard is a tool for noticing patterns in your own check-ins. If you have been feeling persistently down, hopeless, or unlike yourself, please talk with a clinician or someone you trust."
+     "Second, feeling exhausted or low can have many causes, and an app cannot sort them out. Shiftbloom is a tool for noticing patterns in your own check-ins. If you have been feeling persistently down, hopeless, or unlike yourself, please talk with a clinician or someone you trust."
     ],
     "summary": "A workplace phenomenon with three recognizable parts.",
     "title": "What burnout is, and what it is not"
@@ -924,7 +924,7 @@
     ],
     "topic": "helps",
     "url": "https://pubmed.ncbi.nlm.nih.gov/40887448/",
-    "wording": "After a hospital's code blue team began taking a short pause to honour a patient who died, staff described it as a humanizing and helpful way to cope. Measured changes in compassion fatigue were small and not statistically clear."
+    "wording": "After a hospital's code blue team began taking a short pause to honor a patient who died, staff described it as a humanizing and helpful way to cope. Measured changes in compassion fatigue were small and not statistically clear."
    },
    {
     "causal": false,
@@ -1103,5 +1103,5 @@
   "terms": "https://avgeropoulos.github.io/sp-ceb-llD3stroyer/terms.html"
  },
  "updateMessage": "A new version of Shiftbloom is available.",
- "version": 202612090416
+ "version": 202612111416
 }

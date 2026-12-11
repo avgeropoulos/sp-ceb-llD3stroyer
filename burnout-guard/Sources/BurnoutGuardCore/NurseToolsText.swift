@@ -80,14 +80,14 @@ public enum PayText {
 }
 
 public enum CredentialText {
-    public static let title = "My licence and certifications"
-    public static let emptyLine = "Keep your licence and certifications in one place, with reminders before they expire."
+    public static let title = "My license and certifications"
+    public static let emptyLine = "Keep your license and certifications in one place, with reminders before they expire."
     public static let add = "Add"
     public static let addCE = "Add CE hours"
     public static let renewed = "Renewed"
     public static let delete = "Delete"
-    public static let helpLine = "Requirements differ by state and licence. Check your board of nursing for yours."
-    public static let quickPicks = ["RN licence", "LPN/LVN licence", "BLS", "ACLS", "PALS", "NRP", "TNCC",
+    public static let helpLine = "Requirements differ by state and license. Check your board of nursing for yours."
+    public static let quickPicks = ["RN license", "LPN/LVN license", "BLS", "ACLS", "PALS", "NRP", "TNCC",
                                     "Specialty certification"]
     public static let reminderHour = 9
     public static let defaultReminderBody = "Renewal coming up. Open the app to see what's left."

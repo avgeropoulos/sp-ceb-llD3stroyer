@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.burnoutguard.core.CareEvent
 import com.burnoutguard.core.DayKey
 import com.burnoutguard.core.NurseProgress
+import com.burnoutguard.core.TimeOffRange
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -36,6 +37,12 @@ data class NurseProgressRecord(
     val levelSeen: Int = 1,
     /** The last shielded day Today's quiet row was shown for. */
     val shieldSeen: DayKey? = null,
+    /** Simple mode (docs/SHIFTBLOOM-TRUST.md SB-10): hides the plant, points and streak. Off by default. */
+    val simpleMode: Boolean = false,
+    /** Time off ranges, past ones kept so the streak stays right (SB-10). Exported; cleared by Delete. */
+    val timeOff: List<TimeOffRange> = emptyList(),
+    /** The Simple mode offer on the first level-up sheet was shown (once). */
+    val simpleOfferShown: Boolean = false,
 )
 
 /**
@@ -52,6 +59,9 @@ class NurseProgressRepository(private val store: DataStore<Preferences>) {
         val goalMomentDay = stringPreferencesKey("goalMomentDay")
         val levelSeen = intPreferencesKey("levelSeen")
         val shieldSeen = stringPreferencesKey("shieldSeen")
+        val simpleMode = booleanPreferencesKey("simpleMode")
+        val timeOff = stringPreferencesKey("timeOff")
+        val simpleOfferShown = booleanPreferencesKey("simpleOfferShown")
     }
 
     val record: Flow<NurseProgressRecord> = store.data
@@ -70,9 +80,17 @@ class NurseProgressRepository(private val store: DataStore<Preferences>) {
         return saved
     }
 
-    /** Delete: the events and what was shown go; the goal and the reminder switch stay, and the history is not rebuilt again. */
+    /**
+     * Delete: the events, Time off and what was shown go; the goal, the reminder switch and Simple
+     * mode (preferences) stay, and the history is not rebuilt again.
+     */
     suspend fun clear() {
-        update { NurseProgressRecord(backfilled = true, goal = it.goal, reminderEnabled = it.reminderEnabled) }
+        update {
+            NurseProgressRecord(
+                backfilled = true, goal = it.goal, reminderEnabled = it.reminderEnabled,
+                simpleMode = it.simpleMode, simpleOfferShown = it.simpleOfferShown,
+            )
+        }
     }
 
     private fun read(prefs: Preferences) = NurseProgressRecord(
@@ -83,6 +101,9 @@ class NurseProgressRepository(private val store: DataStore<Preferences>) {
         goalMomentDay = prefs[Keys.goalMomentDay]?.let(DayKey::parse),
         levelSeen = prefs[Keys.levelSeen] ?: 1,
         shieldSeen = prefs[Keys.shieldSeen]?.let(DayKey::parse),
+        simpleMode = prefs[Keys.simpleMode] ?: false,
+        timeOff = TimeOffRange.decodeList(prefs[Keys.timeOff]),
+        simpleOfferShown = prefs[Keys.simpleOfferShown] ?: false,
     )
 
     private fun write(prefs: MutablePreferences, r: NurseProgressRecord) {
@@ -93,5 +114,9 @@ class NurseProgressRepository(private val store: DataStore<Preferences>) {
         r.goalMomentDay?.let { prefs[Keys.goalMomentDay] = it.toString() } ?: prefs.remove(Keys.goalMomentDay)
         prefs[Keys.levelSeen] = r.levelSeen
         r.shieldSeen?.let { prefs[Keys.shieldSeen] = it.toString() } ?: prefs.remove(Keys.shieldSeen)
+        prefs[Keys.simpleMode] = r.simpleMode
+        if (r.timeOff.isEmpty()) prefs.remove(Keys.timeOff) else prefs[Keys.timeOff] = TimeOffRange.encodeList(r.timeOff)
+        prefs[Keys.simpleOfferShown] = r.simpleOfferShown
     }
+
 }
