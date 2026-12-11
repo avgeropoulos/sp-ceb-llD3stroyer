@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -212,6 +212,10 @@ const INFO := {
 		"sky": ["6ab0ff", "b8dcff", "fff8e8"], "fog": "d8ecff", "sun": "fffce0", "ambient": "fff8f0",
 		"map": Vector3(530, 0, 104), "top": "grass_top", "side": "grass_side", "boss_hp": 240,
 		"hello": "A big bright park full of giant crayons and splats of paint! See a PAINT BUCKET? Touch it: SPLASH! Its paint makes bad guys spin round and round. PAINT KRAG is TOO ARTSY... until the paint gets him!"},
+	"alien": {"name": "51-1  ALIEN PLANET", "short": "ALIEN PLANET", "song": "moon", "after": "artpark",
+		"sky": ["2a1a4a", "6a3a9a", "c8a8ff"], "fog": "8a6ab8", "sun": "e8fff0", "ambient": "e0d8ff",
+		"map": Vector3(546, 0, 112), "top": "moon_top", "side": "moon_rock", "boss_hp": 245,
+		"hello": "A strange purple planet with glowing crystals and funny alien plants! See a UFO on a landing pad? Touch the pad: ZWOOP! Its beam lifts bad guys up into the sky. ZORP KRAG is TOO SPACEY... until a beam gets him!"},
 }
 
 ## The home island on the sky map.

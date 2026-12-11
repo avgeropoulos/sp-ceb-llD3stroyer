@@ -444,6 +444,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "easelbank", "name": "EASEL BANK", "what": "The PAINT EASEL at home pays 3 more times every visit", "color": "fdfdf4",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigbeam", "name": "BIG BEAM", "what": "A UFO BEAM goes farther", "color": "7dff8a",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "hardbeam", "name": "HARD BEAM", "what": "A UFO BEAM hits bad guys harder", "color": "b48cff",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "beampurse", "name": "BEAM PURSE", "what": "+1 coin for every bad guy a UFO BEAM reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickbeam", "name": "QUICK BEAM", "what": "UFO BEAMS charge up again sooner", "color": "9cff9a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longlift", "name": "LONG LIFT", "what": "Bad guys float in the beam longer", "color": "c8ffd0",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublebeam", "name": "DOUBLE BEAM", "what": "Every UFO BEAM beams one more time by itself", "color": "5ef08a",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "padpurse", "name": "PAD PURSE", "what": "+2 coins every time the UFO PAD at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "padbank", "name": "PAD BANK", "what": "The UFO PAD at home pays 3 more times every visit", "color": "b8c0d8",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -799,6 +815,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG BEAM / HARD BEAM / BEAM PURSE / QUICK BEAM / LONG LIFT / DOUBLE BEAM (UFO BEAMS).
+static func ufo_far(game) -> float:
+	return 1.5 * level(game, "bigbeam")
+
+
+static func ufo_dmg(game) -> int:
+	return 2 * level(game, "hardbeam")
+
+
+static func ufo_coins(game) -> int:
+	return level(game, "beampurse")
+
+
+static func ufo_cool(game) -> float:
+	return 1.2 * level(game, "quickbeam")
+
+
+static func ufo_stun(game) -> float:
+	return 1.0 * level(game, "longlift")
+
+
+static func ufo_echo(game) -> int:
+	return level(game, "doublebeam")
+
+
+## PAD PURSE: more coins every time the UFO PAD at home pays.
+static func pad_coins(game) -> int:
+	return 2 * level(game, "padpurse")
+
+
+## PAD BANK: how many more times the UFO PAD at home pays every visit.
+static func pad_more(game) -> int:
+	return 3 * level(game, "padbank")
 
 
 ## BIG SPLASH / HARD SPLASH / PAINT PURSE / QUICK SPLASH / LONG SPIN / DOUBLE SPLASH (PAINT BUCKETS).

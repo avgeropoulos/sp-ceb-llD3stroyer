@@ -1477,6 +1477,26 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 51: ALIEN PLANET (`alien`) and ZORP KRAG
+
+* A dusty purple planet (`alien`, after ART PARK) with a green path: **UFO BEAMS** on round landing pads
+  (`Level._ufo_spot`, `ufo_spots`), glowing **crystal spires** (`_alien_spire`), funny **alien plants**
+  (`_alien_plant`) and low **crater rims** (`_crater_ring`).
+* **UFO BEAMS** (`scripts/ufopad.gd`, class `UfoPads`, `main.gd` `ufos` / `ufos_now()`): touch the pad (`step`,
+  within `R`): ZWOOP! The UFO spins and a ring of beam light spreads out to `RING` (`SPEED` blocks a second): every
+  bad guy it reaches takes `DMG`, is BEAMED UP `LIFT` blocks in a see-through green beam for `STUN` s (`stuck_t`,
+  `beamed`), then drops back down, and pays `PAY` coin. It never hurts you. Then it charges up again for `COOL` s
+  (red light).
+* **ZORP KRAG** (a purple shell and two glowing alien antennae) is TOO SPACEY to hurt. His space base has 4 pads
+  (`_make_ufos`, `BOSS_RING`); a beam that reaches him (`ufo_hit`): ZWOOP! He's dizzy for `BEAM_STUN` s, and hits
+  count double meanwhile.
+* **The UFO PAD at home** (`main.gd` `home_ufo`, `UfoPads.home_spot`, `home_fun`: a UFO beam by a little rocket):
+  every beam pays `HOME_PAY` coins, `HOME_MAX` times a visit. Test: `tests/ufopad_check.gd`.
+* Workshop page 27 (216 pieces): BIG BEAM (`ufo_far`), HARD BEAM (`ufo_dmg`), BEAM PURSE (`ufo_coins`), QUICK BEAM
+  (`ufo_cool`), LONG LIFT (`ufo_stun`), DOUBLE BEAM (`ufo_echo`: beams once more), PAD PURSE (`pad_coins`) and PAD
+  BANK (`pad_more`).
+* Test: `tests/alien_check.gd`.
+
 ## World 50: ART PARK (`artpark`) and PAINT KRAG
 
 * A big bright park (`artpark`, after ICE CREAM ISLAND) with a white path: **PAINT BUCKETS** on round painted pads

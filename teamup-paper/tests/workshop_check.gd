@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 26 and Workshop.page(g) == 0, "twenty-six pages of gear")
+				check(Workshop.pages() == 27 and Workshop.page(g) == 0, "twenty-seven pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 208, "208 pieces of gear")
+				check(Workshop.ITEMS.size() == 216, "216 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -202,6 +202,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 24, "then the twenty-fifth (BIG FROST)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 25, "then the twenty-sixth (BIG SPLASH)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 26, "then the twenty-seventh (BIG BEAM)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -846,6 +848,27 @@ func _process(_dt: float) -> bool:
 				ax_.step(1.0 / 60)
 			check(ab_.state == "ready", "QUICK SPLASH: ready 2.4 s sooner (%s)" % ab_.state)
 			ax_.queue_free()
+			g.gear = {"bigbeam": 2, "hardbeam": 2, "beampurse": 1, "quickbeam": 2, "longlift": 2, "doublebeam": 1, "padpurse": 1, "padbank": 2}
+			check(absf(Workshop.ufo_far(g) - 3.0) < 0.01 and Workshop.ufo_dmg(g) == 4 and Workshop.ufo_coins(g) == 1 and absf(Workshop.ufo_cool(g) - 2.4) < 0.01, "the UFO BEAM pieces: farther, harder, a purse, a quick beam")
+			check(absf(Workshop.ufo_stun(g) - 2.0) < 0.01 and Workshop.ufo_echo(g) == 1 and Workshop.pad_coins(g) == 2 and Workshop.pad_more(g) == 6, "... LONG LIFT, DOUBLE BEAM and the UFO PAD pieces")
+			var ux_ := UfoPads.new()
+			g.level.add_child(ux_)
+			ux_.setup(g, g.level)
+			var ub_: Dictionary = ux_.add(keep10 + Vector3(0, 0, -40), UfoPads.RING)
+			check(absf(ux_.reach(ub_) - (UfoPads.RING + 3.0)) < 0.01, "BIG BEAM: the beam goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(ux_.beam(ub_), "beam")
+			var one_beam: int = int(ux_.reach(ub_) / UfoPads.SPEED * 60) + 3
+			for i in one_beam:
+				ux_.step(1.0 / 60)
+			check(ub_.state == "ring", "DOUBLE BEAM: it beams a second time (%s)" % ub_.state)
+			for i in one_beam:
+				ux_.step(1.0 / 60)
+			check(ub_.state == "cool", "... then it's done")
+			for i in int((UfoPads.COOL - 2.4) * 60) + 4:
+				ux_.step(1.0 / 60)
+			check(ub_.state == "ready", "QUICK BEAM: ready 2.4 s sooner (%s)" % ub_.state)
+			ux_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO
