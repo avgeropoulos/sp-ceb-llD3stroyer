@@ -1782,6 +1782,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 coral reef decorations (200 in all)
+
+TOY OCTOPUS (BLUB BLUB!), FISH TANK (BLOOP!) (the two noisy ones are `HomeToys`), TOY SUBMARINE, CORAL LAMP,
+GIANT SEA SHELL and STARFISH RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: SNIPPY (23 in all)
+
+* **SNIPPY** the little crab (beat OCTO KRAG) finds 14 coins in the sand every 60 s (`HomePet.little_crab()`).
+
 ## 6 safari savanna decorations (194 in all)
 
 TOY ELEPHANT (TOOT TOOOOT!), BONGO DRUMS (BONGO BONGO!) (the two noisy ones are `HomeToys`), TOY GIRAFFE, SAFARI JEEP

@@ -333,6 +333,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					zg.step(1.0 / 60)
 				check(g.coins == coins21 + 13, "ZIGGY finds 13 coins (%d)" % (g.coins - coins21))
+				# SNIPPY (CORAL REEF)
+				g.cleared_w["reef"] = 1
+				check(HomePet.owned(g).slice(22) == ["snippy"], "OCTO KRAG brings SNIPPY (%s)" % str(HomePet.owned(g)))
+				var sn := HomePet.new()
+				g.level.add_child(sn)
+				sn.setup(g, g.level, "snippy", 22)
+				check(sn.tag.text == "SNIPPY", "his name is over him")
+				var coins22: int = g.coins
+				sn.dig_t = 0.05
+				for i in 10:
+					sn.step(1.0 / 60)
+				check(g.coins == coins22 + 14, "SNIPPY finds 14 coins (%d)" % (g.coins - coins22))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

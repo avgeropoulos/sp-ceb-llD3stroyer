@@ -51,6 +51,8 @@ const TOYS := {
 	"toy_cauldron": {"say": "BLUB BLUB BLUB!", "color": "5ef08a", "sfx": "item"},
 	"frog_statue": {"say": "RIBBIT!", "color": "6ab04a", "sfx": "jump"},
 	"toy_elephant": {"say": "TOOT TOOOOT!", "color": "9aa3b5", "sfx": "item"},
+	"toy_octopus": {"say": "BLUB BLUB!", "color": "e86a9a", "sfx": "jump"},
+	"fish_tank": {"say": "BLOOP!", "color": "6ac8f0", "sfx": "coin"},
 	"bongo_drum": {"say": "BONGO BONGO!", "color": "e8a030", "sfx": "stomp"},
 	"bath_tub": {"say": "SPLASH!", "color": "9fe0ff", "sfx": "item"},
 	"toy_shower": {"say": "SPLISH!", "color": "5ec8ff", "sfx": "item"},
