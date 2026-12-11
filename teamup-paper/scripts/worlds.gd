@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -200,6 +200,10 @@ const INFO := {
 		"sky": ["ff8ac8", "ffc8e0", "fff0f8"], "fog": "ffd8ec", "sun": "fff8e0", "ambient": "fff0f4",
 		"map": Vector3(482, 0, 112), "top": "grass_top", "side": "grass_side", "boss_hp": 225,
 		"hello": "Everybody's invited! Big presents, balloons, cakes and PARTY POPPERS! Pull one: POP! Its confetti ties a balloon on bad guys and they float away. PARTY KRAG is TOO BOUNCY... until a popper gets him!"},
+	"shroom": {"name": "48-1  MUSHROOM FOREST", "short": "MUSHROOM FOREST", "song": "meadow", "after": "party",
+		"sky": ["4a7a5a", "8cc09c", "e0f4d0"], "fog": "c8e8c0", "sun": "fff4c8", "ambient": "e8f8e0",
+		"map": Vector3(498, 0, 104), "top": "grass_top", "side": "grass_side", "boss_hp": 230,
+		"hello": "A deep green forest full of giant mushrooms! See a SHRINK SHROOM? Squish it: PFFF! Its spores make bad guys TINY. SHROOM KRAG is TOO BIG... until the spores get him!"},
 }
 
 ## The home island on the sky map.

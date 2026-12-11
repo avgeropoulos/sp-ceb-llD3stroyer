@@ -1477,6 +1477,26 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 48: MUSHROOM FOREST (`shroom`) and SHROOM KRAG
+
+* A mossy forest floor (`shroom`, after PARTY TOWN) with a plank path: **SHRINK SHROOMS** on round mossy pads
+  (`Level._shroom_spot`, `shroom_spots`), giant block mushrooms (`_block_mushroom`), mossy **fallen logs**
+  (`_fallen_log`) and **fairy rings** of little toadstools (`_toadstool_ring`).
+* **SHRINK SHROOMS** (`scripts/shroom.gd`, class `ShrinkShrooms`, `main.gd` `shrooms` / `shrooms_now()`): touch one
+  (`step`, within `R`): PFFF! Its cap squishes and a ring of spores spreads out to `RING` (`SPEED` blocks a second):
+  every bad guy it reaches takes `DMG`, SHRINKS to `TINY` of its size for `STUN` s (`stuck_t`, `shrinkers`), then
+  grows back, and pays `PAY` coin. It never hurts you. Then it grows more spores for `COOL` s (red light).
+* **SHROOM KRAG** (a red shell and a spotted mushroom cap) is TOO BIG to hurt. His mushroom grove has 4 shrooms
+  (`_make_shrooms`, `BOSS_RING`); spores that reach him (`shroom_hit`): PFFF! He's dizzy for `SHRINK_STUN` s, and
+  hits count double meanwhile.
+* **The SHROOM PATCH at home** (`main.gd` `home_shroom`, `ShrinkShrooms.home_spot`, `home_fun`: a shrink shroom with
+  little toadstools all round): every puff pays `HOME_PAY` coins, `HOME_MAX` times a visit. Test:
+  `tests/shroompatch_check.gd`.
+* Workshop page 24 (192 pieces): BIG SPORES (`shroom_far`), HARD SPORES (`shroom_dmg`), SPORE PURSE (`shroom_coins`),
+  QUICK SPORES (`shroom_cool`), LONG SHRINK (`shroom_stun`), DOUBLE PUFF (`shroom_echo`: puffs once more), PATCH
+  PURSE (`patch_coins`) and PATCH BANK (`patch_more`).
+* Test: `tests/shroom_check.gd`.
+
 ## World 47: PARTY TOWN (`party`) and PARTY KRAG
 
 * A big party lawn (`party`, after DREAMLAND) with a red carpet path: **PARTY POPPERS** on round yellow pads
@@ -1830,6 +1850,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 mushroom forest decorations (218 in all)
+
+MUSHROOM HOUSE (TINY FAIRIES SAY HI!), GARDEN GNOME (HELLO THERE!) (the two noisy ones are `HomeToys`), MUSHROOM LAMP,
+TREE STUMP, SNAIL STATUE and TOADSTOOL SEATS (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: BUTTON (26 in all)
+
+* **BUTTON** the little walking mushroom (beat SHROOM KRAG) finds 17 coins every 60 s (`HomePet.little_mushroom()`).
 
 ## 6 party town decorations (212 in all)
 

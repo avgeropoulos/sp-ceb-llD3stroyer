@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 23 and Workshop.page(g) == 0, "twenty-three pages of gear")
+				check(Workshop.pages() == 24 and Workshop.page(g) == 0, "twenty-four pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 184, "184 pieces of gear")
+				check(Workshop.ITEMS.size() == 192, "192 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -196,6 +196,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 21, "then the twenty-second (BIG LULLABY)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 22, "then the twenty-third (BIG POP)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 23, "then the twenty-fourth (BIG SPORES)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -777,6 +779,27 @@ func _process(_dt: float) -> bool:
 				px_.step(1.0 / 60)
 			check(pb.state == "ready", "QUICK POP: ready 2.4 s sooner (%s)" % pb.state)
 			px_.queue_free()
+			g.gear = {"bigspore": 2, "hardspore": 2, "sporepurse": 1, "quickspore": 2, "longshrink": 2, "doublespore": 1, "patchpurse": 1, "patchbank": 2}
+			check(absf(Workshop.shroom_far(g) - 3.0) < 0.01 and Workshop.shroom_dmg(g) == 4 and Workshop.shroom_coins(g) == 1 and absf(Workshop.shroom_cool(g) - 2.4) < 0.01, "the SHRINK SHROOM pieces: farther, harder, a purse, quick spores")
+			check(absf(Workshop.shroom_stun(g) - 2.0) < 0.01 and Workshop.shroom_echo(g) == 1 and Workshop.patch_coins(g) == 2 and Workshop.patch_more(g) == 6, "... LONG SHRINK, DOUBLE PUFF and the SHROOM PATCH pieces")
+			var sx_ := ShrinkShrooms.new()
+			g.level.add_child(sx_)
+			sx_.setup(g, g.level)
+			var sb_: Dictionary = sx_.add(keep10 + Vector3(0, 0, -40), ShrinkShrooms.RING)
+			check(absf(sx_.reach(sb_) - (ShrinkShrooms.RING + 3.0)) < 0.01, "BIG SPORES: the spores go 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(sx_.puff(sb_), "puff")
+			var one_puff: int = int(sx_.reach(sb_) / ShrinkShrooms.SPEED * 60) + 3
+			for i in one_puff:
+				sx_.step(1.0 / 60)
+			check(sb_.state == "ring", "DOUBLE PUFF: it puffs a second time (%s)" % sb_.state)
+			for i in one_puff:
+				sx_.step(1.0 / 60)
+			check(sb_.state == "cool", "... then it's done")
+			for i in int((ShrinkShrooms.COOL - 2.4) * 60) + 4:
+				sx_.step(1.0 / 60)
+			check(sb_.state == "ready", "QUICK SPORES: ready 2.4 s sooner (%s)" % sb_.state)
+			sx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

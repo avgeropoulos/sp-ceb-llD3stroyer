@@ -251,6 +251,13 @@ const ITEMS := [
 	{"id": "present_pile", "name": "PRESENT PILE", "coins": 20, "paint": true, "h": 1.1},
 	{"id": "gumball_machine", "name": "GUMBALL MACHINE", "coins": 26, "paint": true, "h": 1.5},
 	{"id": "cupcake_lamp", "name": "CUPCAKE LAMP", "coins": 18, "h": 1.3},
+	# mushroom forest things
+	{"id": "mushroom_house", "name": "MUSHROOM HOUSE", "coins": 28, "paint": true, "h": 1.9},
+	{"id": "mushroom_lamp", "name": "MUSHROOM LAMP", "coins": 18, "h": 1.4},
+	{"id": "garden_gnome", "name": "GARDEN GNOME", "coins": 16, "paint": true, "h": 1.2},
+	{"id": "tree_stump", "name": "TREE STUMP", "coins": 12, "h": 0.8},
+	{"id": "snail_statue", "name": "SNAIL STATUE", "coins": 18, "paint": true, "h": 0.9},
+	{"id": "toadstool_seats", "name": "TOADSTOOL SEATS", "coins": 20, "paint": true, "h": 0.7},
 ]
 
 
@@ -2181,6 +2188,62 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
+		"mushroom_house":   # a fairy house: a fat mushroom stalk with a door and windows, and a big spotted cap
+			P.call(r, Toys.cyl(0.42, 0.5, 1.0, 16), Vector3(0, 0.5, 0), Color("fdf4e0"))
+			P.call(r, Toys.box(Vector3(0.3, 0.5, 0.06)), Vector3(0, 0.27, 0.46), Color("8a5a35"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.03), Vector3(0.09, 0.27, 0.5), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+			for a in [-0.9, 0.9]:
+				P.call(r, Toys.cyl(0.09, 0.09, 0.05, 10), Vector3(sin(a) * 0.44, 0.72, cos(a) * 0.44), Color("ffe08a"), Vector3.ONE, Vector3(PI / 2, a, 0), false, 0.8)
+			paint(r, Toys.sph(0.85), Vector3(0, 1.25, 0), Color("e8413b"), Vector3(1, 0.6, 1))
+			P.call(r, Toys.cyl(0.8, 0.8, 0.05, 18), Vector3(0, 1.2, 0), Color("fdf4e0"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 8:
+				var a := k * TAU / 8.0
+				var rr := 0.62 if k % 2 == 0 else 0.4
+				var up := 1.25 + 0.51 * sqrt(1.0 - (rr / 0.85) * (rr / 0.85))
+				P.call(r, Toys.sph(0.13), Vector3(cos(a) * rr, up, sin(a) * rr), Color("fdfdf4"), Vector3(1, 0.5, 1), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.14), Vector3(0, 1.76, 0), Color("fdfdf4"), Vector3(1, 0.5, 1), Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.06, 0.06, 0.3, 8), Vector3(0.3, 1.7, -0.2), Color("8a8a8a"), Vector3.ONE, Vector3.ZERO, false)
+		"mushroom_lamp":   # three glowing blue mushrooms of different sizes
+			for k in 3:
+				var at := Vector3([-0.22, 0.2, 0.02][k], 0, [0.1, 0.05, -0.2][k])
+				var hh: float = [0.7, 0.5, 1.0][k]
+				P.call(r, Toys.cyl(0.05, 0.07, hh, 8), at + Vector3(0, hh * 0.5, 0), Color("e8f4ff"), Vector3.ONE, Vector3.ZERO, false, 0.4)
+				P.call(r, Toys.sph([0.2, 0.16, 0.26][k]), at + Vector3(0, hh, 0), Color(["5ab8ff", "8ae8ff", "b48cff"][k]), Vector3(1, 0.6, 1), Vector3.ZERO, true, 0.9)
+		"garden_gnome":   # a little garden gnome with a pointy red hat and a white beard
+			P.call(r, Toys.cyl(0.24, 0.28, 0.1, 12), Vector3(0, 0.05, 0), Color("6a6a6a"))
+			paint(r, Toys.cyl(0.16, 0.24, 0.45, 12), Vector3(0, 0.32, 0), Color("3a7ad0"))
+			P.call(r, Toys.box(Vector3(0.36, 0.05, 0.36)), Vector3(0, 0.34, 0), Color("4a3020"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.16), Vector3(0, 0.66, 0.02), Color("f8c8a0"))
+			P.call(r, Toys.sph(0.14), Vector3(0, 0.55, 0.1), Color("fdfdf4"), Vector3(1, 1.3, 0.8))
+			P.call(r, Toys.sph(0.05), Vector3(0, 0.66, 0.17), Color("ff9a8a"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.025), Vector3(sx * 0.06, 0.72, 0.14), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			paint(r, Toys.cyl(0.0, 0.18, 0.45, 12), Vector3(0, 0.96, -0.02), Color("e8413b"), Vector3.ONE, Vector3(-0.2, 0, 0))
+		"tree_stump":   # a mossy tree stump with rings on top and a little mushroom
+			P.call(r, Toys.cyl(0.4, 0.46, 0.55, 14), Vector3(0, 0.28, 0), Color("8a5a35"))
+			P.call(r, Toys.cyl(0.41, 0.41, 0.03, 14), Vector3(0, 0.56, 0), Color("e8c890"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 2:
+				P.call(r, Toys.cyl(0.25 - k * 0.12, 0.25 - k * 0.12, 0.035, 14), Vector3(0, 0.565, 0), Color("c8a070"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.2), Vector3(-0.3, 0.1, 0.25), Color("5a9a4a"), Vector3(1.2, 0.5, 1))
+			P.call(r, Toys.cyl(0.03, 0.03, 0.18, 6), Vector3(0.36, 0.09, 0.22), Color("fdf4e0"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.09), Vector3(0.36, 0.18, 0.22), Color("e8413b"), Vector3(1, 0.6, 1), Vector3.ZERO, false)
+		"snail_statue":   # a friendly snail with a big swirly shell
+			paint(r, Toys.sph(0.2), Vector3(0.05, 0.12, 0), Color("c8e070"), Vector3(2.6, 0.6, 1))
+			P.call(r, Toys.cyl(0.08, 0.1, 0.4, 10), Vector3(0.5, 0.28, 0), Color("c8e070"), Vector3.ONE, Vector3(0, 0, -0.3))
+			for sz in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.015, 0.015, 0.2, 4), Vector3(0.58, 0.55, sz * 0.05), Color("c8e070"), Vector3.ONE, Vector3(sz * 0.3, 0, -0.3), false)
+				P.call(r, Toys.sph(0.035), Vector3(0.62, 0.65, sz * 0.08), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			paint(r, Toys.sph(0.36), Vector3(-0.1, 0.48, 0), Color("ffb020"), Vector3(1, 1, 0.7))
+			for k in 3:
+				P.call(r, Toys.cyl(0.26 - k * 0.08, 0.26 - k * 0.08, 0.04, 16), Vector3(-0.1 + k * 0.02, 0.5 + k * 0.02, 0.24), Color(["c86a10", "ffd23a", "c86a10"][k]), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+		"toadstool_seats":   # a little round toadstool table with two toadstool stools
+			var tops := [[Vector3(0, 0, 0), 0.38, 0.55, "e8413b"], [Vector3(-0.6, 0, 0.3), 0.22, 0.35, "ffb020"], [Vector3(0.6, 0, 0.3), 0.22, 0.35, "b48cff"]]
+			for tp in tops:
+				P.call(r, Toys.cyl(0.08, 0.11, tp[2], 10), tp[0] + Vector3(0, tp[2] * 0.5, 0), Color("fdf4e0"))
+				paint(r, Toys.cyl(tp[1] * 0.85, tp[1], 0.12, 14), tp[0] + Vector3(0, tp[2] + 0.06, 0), Color(tp[3]))
+				for k in 4:
+					var a := k * TAU / 4.0 + 0.4
+					P.call(r, Toys.sph(0.04), tp[0] + Vector3(cos(a) * tp[1] * 0.6, tp[2] + 0.13, sin(a) * tp[1] * 0.6), Color("fdfdf4"), Vector3(1, 0.4, 1), Vector3.ZERO, false)
 		"birthday_cake":   # a big three-layer birthday cake with drippy icing and candles
 			for k in 3:
 				var rr := 0.55 - k * 0.14

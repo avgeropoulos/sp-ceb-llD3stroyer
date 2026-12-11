@@ -396,6 +396,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "cakebank", "name": "CAKE BANK", "what": "The PARTY CAKE at home pays 3 more times every visit", "color": "f0c890",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigspore", "name": "BIG SPORES", "what": "A SHRINK SHROOM's spores go farther", "color": "c8ff8a",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "hardspore", "name": "HARD SPORES", "what": "A SHRINK SHROOM's spores hit bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "sporepurse", "name": "SPORE PURSE", "what": "+1 coin for every bad guy a SHRINK SHROOM's spores reach", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickspore", "name": "QUICK SPORES", "what": "SHRINK SHROOMS grow their spores again sooner", "color": "9cff9a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longshrink", "name": "LONG SHRINK", "what": "Bad guys stay tiny longer", "color": "b4ffe8",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublespore", "name": "DOUBLE PUFF", "what": "Every SHRINK SHROOM puffs one more time by itself", "color": "5ef08a",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "patchpurse", "name": "PATCH PURSE", "what": "+2 coins every time the SHROOM PATCH at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "patchbank", "name": "PATCH BANK", "what": "The SHROOM PATCH at home pays 3 more times every visit", "color": "fdf4e0",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -751,6 +767,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG SPORES / HARD SPORES / SPORE PURSE / QUICK SPORES / LONG SHRINK / DOUBLE PUFF (SHRINK SHROOMS).
+static func shroom_far(game) -> float:
+	return 1.5 * level(game, "bigspore")
+
+
+static func shroom_dmg(game) -> int:
+	return 2 * level(game, "hardspore")
+
+
+static func shroom_coins(game) -> int:
+	return level(game, "sporepurse")
+
+
+static func shroom_cool(game) -> float:
+	return 1.2 * level(game, "quickspore")
+
+
+static func shroom_stun(game) -> float:
+	return 1.0 * level(game, "longshrink")
+
+
+static func shroom_echo(game) -> int:
+	return level(game, "doublespore")
+
+
+## PATCH PURSE: more coins every time the SHROOM PATCH at home pays.
+static func patch_coins(game) -> int:
+	return 2 * level(game, "patchpurse")
+
+
+## PATCH BANK: how many more times the SHROOM PATCH at home pays every visit.
+static func patch_more(game) -> int:
+	return 3 * level(game, "patchbank")
 
 
 ## BIG POP / HARD POP / PARTY PURSE / QUICK POP / LONG FLOAT / DOUBLE POP (PARTY POPPERS).

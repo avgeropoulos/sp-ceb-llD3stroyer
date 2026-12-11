@@ -161,6 +161,8 @@ jobs:
             grep -q 'TEST PASSED' test-dream-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/party_check.gd -- $look 2>&1 | tee test-party-$look.log
             grep -q 'TEST PASSED' test-party-$look.log
+            timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/shroom_check.gd -- $look 2>&1 | tee test-shroom-$look.log
+            grep -q 'TEST PASSED' test-shroom-$look.log
             for w in meadow circus west factory; do
               timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/blue_check.gd -- $look $w 2>&1 | tee test-blue-$look-$w.log
               grep -q 'TEST PASSED' test-blue-$look-$w.log
@@ -211,6 +213,8 @@ jobs:
             grep -q 'TEST PASSED' test-dreambox-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/partycake_check.gd -- $look 2>&1 | tee test-partycake-$look.log
             grep -q 'TEST PASSED' test-partycake-$look.log
+            timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/shroompatch_check.gd -- $look 2>&1 | tee test-shroompatch-$look.log
+            grep -q 'TEST PASSED' test-shroompatch-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/coincloud_check.gd -- $look 2>&1 | tee test-coincloud-$look.log
             grep -q 'TEST PASSED' test-coincloud-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/smooth_check.gd -- $look 2>&1 | tee test-smooth-$look.log
@@ -221,6 +225,8 @@ jobs:
             grep -q 'TEST PASSED' test-volcano-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/party_check.gd -- $look 2>&1 | tee test-party-$look.log
             grep -q 'TEST PASSED' test-party-$look.log
+            timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/shroom_check.gd -- $look 2>&1 | tee test-shroom-$look.log
+            grep -q 'TEST PASSED' test-shroom-$look.log
             timeout 180s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/fuzz_check.gd -- $look 2>&1 | tee test-fuzz-$look.log
             grep -q 'TEST PASSED' test-fuzz-$look.log
             ! grep -q 'SCRIPT ERROR' test-fuzz-$look.log
@@ -238,7 +244,7 @@ jobs:
             grep -q 'TEST PASSED' test-home-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/foes_check.gd -- $look 2>&1 | tee test-foes-$look.log
             grep -q 'TEST PASSED' test-foes-$look.log
-            for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs fort volcano giant city pirate dino spooky disco circus sports west factory hive clock festival splash train knight pinball rink games playground bath funhouse ninja windy junk farm wizard safari reef dream party; do
+            for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs fort volcano giant city pirate dino spooky disco circus sports west factory hive clock festival splash train knight pinball rink games playground bath funhouse ninja windy junk farm wizard safari reef dream party shroom; do
               timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/open_check.gd -- $look $world 2>&1 | tee test-open-$world-$look.log
               grep -q 'TEST PASSED' test-open-$world-$look.log
             done
@@ -299,7 +305,7 @@ jobs:
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/cave_check.gd -- $look 2>&1 | tee test-cave-$look.log
             grep -q 'TEST PASSED' test-cave-$look.log
           done
-          for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs fort volcano giant city pirate dino spooky disco circus sports west factory hive clock festival splash train knight pinball rink games playground bath funhouse ninja windy junk farm wizard safari reef dream party; do
+          for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs fort volcano giant city pirate dino spooky disco circus sports west factory hive clock festival splash train knight pinball rink games playground bath funhouse ninja windy junk farm wizard safari reef dream party shroom; do
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/course_check.gd -- $world 2>&1 | tee test-course-$world.log
             grep -q 'TEST PASSED' test-course-$world.log
           done

@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_shroom: ShrinkShrooms   # the SHROOM PATCH at home: puff the shroom for coins (shroom.gd)
 var home_popper: PartyPoppers   # the PARTY CAKE at home: pull the popper for coins (popper.gd)
 var home_lull: MusicBoxes   # the DREAM BOX at home: wind it for coins (musicbox.gd)
 var home_clam: GiantClams   # the PEARL CLAM at home: open it for coins (giantclam.gd)
@@ -434,6 +435,9 @@ func _ready_level() -> void:
 		poppers = PartyPoppers.new()
 		level.add_child(poppers)
 		poppers.setup(self, level)
+		shrooms = ShrinkShrooms.new()
+		level.add_child(shrooms)
+		shrooms.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -714,6 +718,14 @@ func enter_home() -> void:
 	if pp.size() == 1:
 		home_popper.add(pp[0], PartyPoppers.RING)
 		keep_off.append(pp[0])
+	home_shroom = ShrinkShrooms.new()   # the SHROOM PATCH: puff the shroom for coins
+	level.add_child(home_shroom)
+	home_shroom.setup(self, level)
+	home_shroom.home_fun = true
+	var hs: Array = ShrinkShrooms.home_spot(level, keep_off)
+	if hs.size() == 1:
+		home_shroom.add(hs[0], ShrinkShrooms.RING)
+		keep_off.append(hs[0])
 	_far_hide_home_games()
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
@@ -1194,6 +1206,8 @@ func _step_home(dt: float) -> void:
 			home_lull.step(dt)
 		if home_popper and is_instance_valid(home_popper):
 			home_popper.step(dt)
+		if home_shroom and is_instance_valid(home_shroom):
+			home_shroom.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -2682,6 +2696,8 @@ func _step(dt: float) -> void:
 		lulls.step(dt)
 	if poppers and is_instance_valid(poppers):
 		poppers.step(dt)
+	if shrooms and is_instance_valid(shrooms):
+		shrooms.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2714,7 +2730,7 @@ const HOME_GAME_FAR := 60.0
 const HOME_LABEL_FAR := 40.0
 
 func _far_hide_home_games() -> void:
-	for h in [home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
+	for h in [home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
 			home_pucks, home_bumpers, home_dominoes, home_seesaws, home_bubbler]:
 		if h == null or not is_instance_valid(h):
 			continue
@@ -2733,6 +2749,17 @@ func _far_hide_home_games() -> void:
 		if nd is Label3D and (nd as Label3D).visibility_range_end == 0.0:
 			(nd as Label3D).visibility_range_end = HOME_LABEL_FAR
 			(nd as Label3D).visibility_range_end_margin = 4.0
+
+
+## SHRINK SHROOMS (MUSHROOM FOREST, SHROOM KRAG's mushroom grove): see shroom.gd.
+var shrooms: ShrinkShrooms
+
+func shrooms_now() -> ShrinkShrooms:
+	if shrooms == null or not is_instance_valid(shrooms):
+		shrooms = ShrinkShrooms.new()
+		level.add_child(shrooms)
+		shrooms.setup(self, level)
+	return shrooms
 
 
 ## PARTY POPPERS (PARTY TOWN, PARTY KRAG's party hall): see popper.gd.
