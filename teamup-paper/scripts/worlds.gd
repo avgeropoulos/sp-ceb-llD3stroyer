@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -240,6 +240,10 @@ const INFO := {
 		"sky": ["ff8ac8", "ffc8a8", "fff0d8"], "fog": "ffe0e8", "sun": "fffce8", "ambient": "fff0f4",
 		"map": Vector3(642, 0, 112), "top": "grass_top", "side": "dirt", "boss_hp": 275,
 		"hello": "A sunny SKATE PARK with half pipes, grind rails and graffiti walls! See a big red boombox with a music note over it? Touch it: JAM! Its music makes bad guys dance. SKATER KRAG is TOO RAD... until the music gets him!"},
+	"trucks": {"name": "58-1  MONSTER TRUCK RALLY", "short": "TRUCK RALLY", "song": "krag", "after": "skatepark",
+		"sky": ["5a9ae8", "a8d0f0", "f4f0e0"], "fog": "e8e0d0", "sun": "fff4d8", "ambient": "f4f0e8",
+		"map": Vector3(658, 0, 104), "top": "grass_top", "side": "dirt", "boss_hp": 280,
+		"hello": "A muddy MONSTER TRUCK RALLY with tyre stacks, finish flags and mud pits! See a big shiny horn on a red post? Touch it: HONK! The noise makes bad guys see stars. TRUCK KRAG is TOO REVVED UP... until a honk gets him!"},
 }
 
 ## The home island on the sky map.

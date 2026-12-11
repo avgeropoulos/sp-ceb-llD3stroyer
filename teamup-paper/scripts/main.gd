@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_horn: AirHorns   # the AIR HORN at home: honk it for coins (airhorn.gd)
 var home_boombox: Boomboxes   # the BOOMBOX at home: jam it for coins (boombox.gd)
 var home_coil: ZapCoils   # the ZAP COIL at home: zap it for coins (zapcoil.gd)
 var home_beacon: HeroBeacons   # the HERO BEACON at home: flash it for coins (herobeacon.gd)
@@ -474,6 +475,9 @@ func _ready_level() -> void:
 		boomboxes = Boomboxes.new()
 		level.add_child(boomboxes)
 		boomboxes.setup(self, level)
+		horns = AirHorns.new()
+		level.add_child(horns)
+		horns.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -834,6 +838,14 @@ func enter_home() -> void:
 	if bb2.size() == 1:
 		home_boombox.add(bb2[0], Boomboxes.RING)
 		keep_off.append(bb2[0])
+	home_horn = AirHorns.new()   # the AIR HORN: honk it for coins
+	level.add_child(home_horn)
+	home_horn.setup(self, level)
+	home_horn.home_fun = true
+	var ah2: Array = AirHorns.home_spot(level, keep_off)
+	if ah2.size() == 1:
+		home_horn.add(ah2[0], AirHorns.RING)
+		keep_off.append(ah2[0])
 	_far_hide_home_games()
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
@@ -1334,6 +1346,8 @@ func _step_home(dt: float) -> void:
 			home_coil.step(dt)
 		if home_boombox and is_instance_valid(home_boombox):
 			home_boombox.step(dt)
+		if home_horn and is_instance_valid(home_horn):
+			home_horn.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -2842,6 +2856,8 @@ func _step(dt: float) -> void:
 		coils.step(dt)
 	if boomboxes and is_instance_valid(boomboxes):
 		boomboxes.step(dt)
+	if horns and is_instance_valid(horns):
+		horns.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2874,7 +2890,7 @@ const HOME_GAME_FAR := 60.0
 const HOME_LABEL_FAR := 40.0
 
 func _far_hide_home_games() -> void:
-	for h in [home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
+	for h in [home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
 			home_pucks, home_bumpers, home_dominoes, home_seesaws, home_bubbler]:
 		if h == null or not is_instance_valid(h):
 			continue
@@ -2893,6 +2909,17 @@ func _far_hide_home_games() -> void:
 		if nd is Label3D and (nd as Label3D).visibility_range_end == 0.0:
 			(nd as Label3D).visibility_range_end = HOME_LABEL_FAR
 			(nd as Label3D).visibility_range_end_margin = 4.0
+
+
+## AIR HORNS (MONSTER TRUCK RALLY, TRUCK KRAG's rally ring): see airhorn.gd.
+var horns: AirHorns
+
+func horns_now() -> AirHorns:
+	if horns == null or not is_instance_valid(horns):
+		horns = AirHorns.new()
+		level.add_child(horns)
+		horns.setup(self, level)
+	return horns
 
 
 ## BOOMBOXES (SKATE PARK, SKATER KRAG's skate bowl): see boombox.gd.

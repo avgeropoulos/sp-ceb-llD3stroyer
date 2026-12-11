@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 33 and Workshop.page(g) == 0, "thirty-three pages of gear")
+				check(Workshop.pages() == 34 and Workshop.page(g) == 0, "thirty-four pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 264, "264 pieces of gear")
+				check(Workshop.ITEMS.size() == 272, "272 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -216,6 +216,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 31, "then the thirty-second (BIG ZAP)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 32, "then the thirty-third (BIG BEAT)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 33, "then the thirty-fourth (BIG HONK)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1007,6 +1009,27 @@ func _process(_dt: float) -> bool:
 				bx_.step(1.0 / 60)
 			check(bkx_.state == "ready", "FAST BEAT: ready 2.4 s sooner (%s)" % bkx_.state)
 			bx_.queue_free()
+			g.gear = {"bighonk": 2, "loudhonk": 2, "honkpurse": 1, "quickhonk": 2, "longstars": 2, "doublehonk": 1, "truckpurse": 1, "truckbank": 2}
+			check(absf(Workshop.horn_far(g) - 3.0) < 0.01 and Workshop.horn_dmg(g) == 4 and Workshop.horn_coins(g) == 1 and absf(Workshop.horn_cool(g) - 2.4) < 0.01, "the AIR HORN pieces: farther, harder, a purse, a quick honk")
+			check(absf(Workshop.horn_stun(g) - 2.0) < 0.01 and Workshop.horn_echo(g) == 1 and Workshop.rally_coins(g) == 2 and Workshop.rally_more(g) == 6, "... LONG STARS, DOUBLE HONK and the AIR HORN pieces")
+			var hx_ := AirHorns.new()
+			g.level.add_child(hx_)
+			hx_.setup(g, g.level)
+			var hkx_: Dictionary = hx_.add(keep10 + Vector3(0, 0, -40), AirHorns.RING)
+			check(absf(hx_.reach(hkx_) - (AirHorns.RING + 3.0)) < 0.01, "BIG HONK: the honk goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(hx_.honk(hkx_), "honk")
+			var one_truck_honk: int = int(hx_.reach(hkx_) / AirHorns.SPEED * 60) + 3
+			for i in one_truck_honk:
+				hx_.step(1.0 / 60)
+			check(hkx_.state == "ring", "DOUBLE HONK: it honks a second time (%s)" % hkx_.state)
+			for i in one_truck_honk:
+				hx_.step(1.0 / 60)
+			check(hkx_.state == "cool", "... then it's done")
+			for i in int((AirHorns.COOL - 2.4) * 60) + 4:
+				hx_.step(1.0 / 60)
+			check(hkx_.state == "ready", "QUICK HONK: ready 2.4 s sooner (%s)" % hkx_.state)
+			hx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

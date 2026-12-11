@@ -1477,6 +1477,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 58: MONSTER TRUCK RALLY (`trucks`) and TRUCK KRAG
+
+* A bumpy muddy rally field (`trucks`, after SKATE PARK) with a mud path: **AIR HORNS** on round red pads with a
+  checkered edge (`Level._horn_spot`, `horn_spots`), black **tyre stacks** (`_tire_stack`), black and white **finish
+  flags** (`_finish_flag`) and squishy **mud pits** (`_mud_pit`).
+* **AIR HORNS** (`scripts/airhorn.gd`, class `AirHorns`, `main.gd` `horns` / `horns_now()`): touch one (`step`, within
+  `R`): HONK! The horn shakes and a ring of loud honk spreads out to `RING` (`SPEED` blocks a second): every bad guy it
+  reaches takes `DMG` and is DAZED for `STUN` s (`stuck_t`, `dazed`: little stars spin round its head), and pays `PAY`
+  coin. It never hurts you. Then it pumps up again for `COOL` s (red light).
+* **TRUCK KRAG** (a blue shell, racing goggles and two giant tyres) is TOO REVVED UP to hurt. His rally ring has 4 horns
+  (`_make_horns`, `BOSS_RING`); a honk that reaches him (`horn_hit`): HONK! He wobbles about seeing stars for
+  `HONK_STUN` s, and hits count double meanwhile.
+* **The AIR HORN at home** (`main.gd` `home_horn`, `AirHorns.home_spot`, `home_fun`: a horn by a little toy monster
+  truck): every honk pays `HOME_PAY` coins (BIG AIR!), `HOME_MAX` times a visit. Test: `tests/airhorn_check.gd`.
+* Workshop page 34 (272 pieces): BIG HONK (`horn_far`), LOUD HONK (`horn_dmg`), HONK PURSE (`horn_coins`), QUICK HONK
+  (`horn_cool`), LONG STARS (`horn_stun`), DOUBLE HONK (`horn_echo`: honks once more), TRUCK PURSE (`rally_coins`) and
+  TRUCK BANK (`rally_more`).
+* Test: `tests/trucks_check.gd`.
+
 ## World 57: SKATE PARK (`skatepark`) and SKATER KRAG
 
 * A sunny skate park (`skatepark`, after ROBOT LAB) with a road path: **BOOMBOXES** on round green and yellow pads
