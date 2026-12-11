@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -208,6 +208,10 @@ const INFO := {
 		"sky": ["5ac8ff", "a8e8ff", "fff4f8"], "fog": "d8f0ff", "sun": "fffce8", "ambient": "fff8f0",
 		"map": Vector3(514, 0, 112), "top": "sand", "side": "sandstone", "boss_hp": 235,
 		"hello": "A sunny island full of giant ice creams! See a FROST CONE? Touch it: BRRR! Its frost freezes bad guys in blocks of ice. SCOOP KRAG is TOO STICKY... until the frost gets him!"},
+	"artpark": {"name": "50-1  ART PARK", "short": "ART PARK", "song": "theme", "after": "icecream",
+		"sky": ["6ab0ff", "b8dcff", "fff8e8"], "fog": "d8ecff", "sun": "fffce0", "ambient": "fff8f0",
+		"map": Vector3(530, 0, 104), "top": "grass_top", "side": "grass_side", "boss_hp": 240,
+		"hello": "A big bright park full of giant crayons and splats of paint! See a PAINT BUCKET? Touch it: SPLASH! Its paint makes bad guys spin round and round. PAINT KRAG is TOO ARTSY... until the paint gets him!"},
 }
 
 ## The home island on the sky map.

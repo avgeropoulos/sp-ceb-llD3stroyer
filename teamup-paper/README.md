@@ -1477,6 +1477,27 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 50: ART PARK (`artpark`) and PAINT KRAG
+
+* A big bright park (`artpark`, after ICE CREAM ISLAND) with a white path: **PAINT BUCKETS** on round painted pads
+  (`Level._bucket_spot`, `bucket_spots`), giant **crayons** (`_crayon`), flat **paint splats** on the grass
+  (`_paint_splat`) and giant **paint pots** with a brush (`_paint_pot`).
+* **PAINT BUCKETS** (`scripts/paintbucket.gd`, class `PaintBuckets`, `main.gd` `buckets` / `buckets_now()`): touch one
+  (`step`, within `R`): SPLASH! It tips over and a ring of paint spreads out to `RING` (`SPEED` blocks a second):
+  every bad guy it reaches takes `DMG`, SPINS round and round (`Actor.spin`, side flips) in a puddle of paint for
+  `STUN` s (`stuck_t`, `spinners`), then stops, and pays `PAY` coin. It never hurts you. Then it fills up again for
+  `COOL` s (red light).
+* **PAINT KRAG** (a blue shell and a red artist's beret) is TOO ARTSY to hurt. His art studio has 4 buckets
+  (`_make_buckets`, `BOSS_RING`); paint that reaches him (`bucket_hit`): SPLASH! He's dizzy for `PAINT_STUN` s,
+  and hits count double meanwhile.
+* **The PAINT EASEL at home** (`main.gd` `home_bucket`, `PaintBuckets.home_spot`, `home_fun`: a paint bucket by an
+  easel with a picture on it): every splash pays `HOME_PAY` coins, `HOME_MAX` times a visit. Test:
+  `tests/easel_check.gd`.
+* Workshop page 26 (208 pieces): BIG SPLASH (`bucket_far`), HARD SPLASH (`bucket_dmg`), PAINT PURSE
+  (`bucket_coins`), QUICK SPLASH (`bucket_cool`), LONG SPIN (`bucket_stun`), DOUBLE SPLASH (`bucket_echo`: splashes
+  once more), EASEL PURSE (`easel_coins`) and EASEL BANK (`easel_more`).
+* Test: `tests/artpark_check.gd`.
+
 ## World 49: ICE CREAM ISLAND (`icecream`) and SCOOP KRAG
 
 * A sunny sandy island (`icecream`, after MUSHROOM FOREST) with a white path: **FROST CONES** on round icy pads
@@ -1869,6 +1890,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 art park decorations (230 in all)
+
+ARTIST EASEL (WHAT A PICTURE!), TWISTY SCULPTURE (OOOH, ART!) (the two noisy ones are `HomeToys`), CRAYON BOX,
+PALETTE RUG, PAINT CANS and GIANT PENCIL (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: DOODLE (28 in all)
+
+* **DOODLE** the rainbow chameleon (beat PAINT KRAG) finds 18 coins every 60 s (`HomePet.rainbow_chameleon()`).
 
 ## 6 ice cream island decorations (224 in all)
 

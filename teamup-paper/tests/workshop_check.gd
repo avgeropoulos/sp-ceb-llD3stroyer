@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 25 and Workshop.page(g) == 0, "twenty-five pages of gear")
+				check(Workshop.pages() == 26 and Workshop.page(g) == 0, "twenty-six pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 200, "200 pieces of gear")
+				check(Workshop.ITEMS.size() == 208, "208 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -200,6 +200,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 23, "then the twenty-fourth (BIG SPORES)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 24, "then the twenty-fifth (BIG FROST)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 25, "then the twenty-sixth (BIG SPLASH)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -823,6 +825,27 @@ func _process(_dt: float) -> bool:
 				fx_.step(1.0 / 60)
 			check(fb_.state == "ready", "QUICK FROST: ready 2.4 s sooner (%s)" % fb_.state)
 			fx_.queue_free()
+			g.gear = {"bigsplash": 2, "hardsplash": 2, "paintpurse": 1, "quicksplash": 2, "longspin": 2, "doublesplash": 1, "easelpurse": 1, "easelbank": 2}
+			check(absf(Workshop.bucket_far(g) - 3.0) < 0.01 and Workshop.bucket_dmg(g) == 4 and Workshop.bucket_coins(g) == 1 and absf(Workshop.bucket_cool(g) - 2.4) < 0.01, "the PAINT BUCKET pieces: farther, harder, a purse, a quick splash")
+			check(absf(Workshop.bucket_stun(g) - 2.0) < 0.01 and Workshop.bucket_echo(g) == 1 and Workshop.easel_coins(g) == 2 and Workshop.easel_more(g) == 6, "... LONG SPIN, DOUBLE SPLASH and the PAINT EASEL pieces")
+			var ax_ := PaintBuckets.new()
+			g.level.add_child(ax_)
+			ax_.setup(g, g.level)
+			var ab_: Dictionary = ax_.add(keep10 + Vector3(0, 0, -40), PaintBuckets.RING)
+			check(absf(ax_.reach(ab_) - (PaintBuckets.RING + 3.0)) < 0.01, "BIG SPLASH: the paint goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(ax_.splash(ab_), "splash")
+			var one_splash: int = int(ax_.reach(ab_) / PaintBuckets.SPEED * 60) + 3
+			for i in one_splash:
+				ax_.step(1.0 / 60)
+			check(ab_.state == "ring", "DOUBLE SPLASH: it splashes a second time (%s)" % ab_.state)
+			for i in one_splash:
+				ax_.step(1.0 / 60)
+			check(ab_.state == "cool", "... then it's done")
+			for i in int((PaintBuckets.COOL - 2.4) * 60) + 4:
+				ax_.step(1.0 / 60)
+			check(ab_.state == "ready", "QUICK SPLASH: ready 2.4 s sooner (%s)" % ab_.state)
+			ax_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

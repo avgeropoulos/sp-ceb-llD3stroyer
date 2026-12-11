@@ -45,10 +45,11 @@ const KINDS := {
 	"sprinkles": {"name": "SPRINKLES", "world": "party", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 16, "found": "YIP YIP! SPRINKLES the party pup found 16 coins!"},
 	"button": {"name": "BUTTON", "world": "shroom", "color": "e8413b", "fly": 0.0, "every": 60.0, "coins": 17, "found": "BOING! BUTTON the little mushroom found 17 coins!"},
 	"sundae": {"name": "SUNDAE", "world": "icecream", "color": "fdfdf4", "fly": 0.0, "every": 60.0, "coins": 17, "found": "ARF ARF! SUNDAE the little seal found 17 coins!"},
+	"doodle": {"name": "DOODLE", "world": "artpark", "color": "5ef08a", "fly": 0.0, "every": 60.0, "coins": 18, "found": "BLINK BLINK! DOODLE the chameleon found 18 coins!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -215,6 +216,25 @@ static func pinball() -> Node3D:
 	for k in 5:
 		var a := TAU * k / 5.0
 		P.part(n, P.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.06, 0.7 + cos(a) * 0.06, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -a), false)
+	return n
+
+
+## DOODLE: a little rainbow chameleon with big round eyes and a curly tail.
+static func rainbow_chameleon() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	var cs := ["5ef08a", "5ab8ff", "b48cff", "ff5aa8"]
+	for k in 4:   # a body of rainbow stripes
+		P.part(n, P.sph(0.13), Vector3(0, 0.2, 0.14 - k * 0.1), Color(cs[k]), Vector3(1, 0.85, 0.8))
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			P.part(n, P.cyl(0.03, 0.03, 0.14, 6), Vector3(sx * 0.09, 0.07, sz * 0.1 - 0.04), Color("4ac070"))
+		P.part(n, P.sph(0.07), Vector3(sx * 0.1, 0.32, 0.26), Color("5ef08a"))
+		P.part(n, P.sph(0.035), Vector3(sx * 0.13, 0.33, 0.3), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.sph(0.13), Vector3(0, 0.25, 0.26), Color("5ef08a"), Vector3(1, 0.85, 1.1))
+	P.part(n, P.box(Vector3(0.1, 0.015, 0.02)), Vector3(0, 0.19, 0.39), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.cyl(0.03, 0.05, 0.2, 6), Vector3(0, 0.2, -0.32), Color("ff5aa8"), Vector3.ONE, Vector3(-1.2, 0, 0), false)
+	P.part(n, P.cyl(0.08, 0.08, 0.03, 10), Vector3(0, 0.12, -0.42), Color("ff5aa8"), Vector3.ONE, Vector3(0, 0, PI / 2), false)
 	return n
 
 
@@ -600,6 +620,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = little_mushroom()
 		"sundae":
 			body = baby_seal()
+		"doodle":
+			body = rainbow_chameleon()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

@@ -428,6 +428,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "cartbank", "name": "CART BANK", "what": "The SUNDAE STAND at home pays 3 more times every visit", "color": "fdfdf4",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigsplash", "name": "BIG SPLASH", "what": "A PAINT BUCKET's paint goes farther", "color": "ff5aa8",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "diamond": 4}]},
+	{"id": "hardsplash", "name": "HARD SPLASH", "what": "A PAINT BUCKET's paint hits bad guys harder", "color": "5ab8ff",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "paintpurse", "name": "PAINT PURSE", "what": "+1 coin for every bad guy a PAINT BUCKET's paint reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "ruby": 3}, {"gold": 12, "ruby": 6, "emerald": 5}]},
+	{"id": "quicksplash", "name": "QUICK SPLASH", "what": "PAINT BUCKETS fill up again sooner", "color": "9cff9a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longspin", "name": "LONG SPIN", "what": "Bad guys spin round longer", "color": "b48cff",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublesplash", "name": "DOUBLE SPLASH", "what": "Every PAINT BUCKET splashes one more time by itself", "color": "5ef08a",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "easelpurse", "name": "EASEL PURSE", "what": "+2 coins every time the PAINT EASEL at home pays", "color": "c8945a",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "easelbank", "name": "EASEL BANK", "what": "The PAINT EASEL at home pays 3 more times every visit", "color": "fdfdf4",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -783,6 +799,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG SPLASH / HARD SPLASH / PAINT PURSE / QUICK SPLASH / LONG SPIN / DOUBLE SPLASH (PAINT BUCKETS).
+static func bucket_far(game) -> float:
+	return 1.5 * level(game, "bigsplash")
+
+
+static func bucket_dmg(game) -> int:
+	return 2 * level(game, "hardsplash")
+
+
+static func bucket_coins(game) -> int:
+	return level(game, "paintpurse")
+
+
+static func bucket_cool(game) -> float:
+	return 1.2 * level(game, "quicksplash")
+
+
+static func bucket_stun(game) -> float:
+	return 1.0 * level(game, "longspin")
+
+
+static func bucket_echo(game) -> int:
+	return level(game, "doublesplash")
+
+
+## EASEL PURSE: more coins every time the PAINT EASEL at home pays.
+static func easel_coins(game) -> int:
+	return 2 * level(game, "easelpurse")
+
+
+## EASEL BANK: how many more times the PAINT EASEL at home pays every visit.
+static func easel_more(game) -> int:
+	return 3 * level(game, "easelbank")
 
 
 ## BIG FROST / HARD FROST / FROST PURSE / QUICK FROST / LONG CHILL / DOUBLE BLAST (FROST CONES).

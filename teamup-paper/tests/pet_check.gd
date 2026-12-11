@@ -393,6 +393,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					su.step(1.0 / 60)
 				check(g.coins == coins26 + 17, "SUNDAE finds 17 coins (%d)" % (g.coins - coins26))
+				# DOODLE (ART PARK)
+				g.cleared_w["artpark"] = 1
+				check(HomePet.owned(g).slice(27) == ["doodle"], "PAINT KRAG brings DOODLE (%s)" % str(HomePet.owned(g)))
+				var dd := HomePet.new()
+				g.level.add_child(dd)
+				dd.setup(g, g.level, "doodle", 27)
+				check(dd.tag.text == "DOODLE", "his name is over him")
+				var coins27: int = g.coins
+				dd.dig_t = 0.05
+				for i in 10:
+					dd.step(1.0 / 60)
+				check(g.coins == coins27 + 18, "DOODLE finds 18 coins (%d)" % (g.coins - coins27))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

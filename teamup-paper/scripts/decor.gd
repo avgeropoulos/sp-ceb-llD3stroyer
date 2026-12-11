@@ -265,6 +265,13 @@ const ITEMS := [
 	{"id": "sprinkle_donut", "name": "SPRINKLE DONUT", "coins": 18, "paint": true, "h": 0.5},
 	{"id": "cone_lamp", "name": "CONE LAMP", "coins": 18, "h": 1.5},
 	{"id": "scoop_chair", "name": "SCOOP CHAIR", "coins": 22, "paint": true, "h": 0.9},
+	# art park things
+	{"id": "artist_easel", "name": "ARTIST EASEL", "coins": 20, "h": 1.7},
+	{"id": "crayon_box", "name": "CRAYON BOX", "coins": 18, "paint": true, "h": 1.2},
+	{"id": "palette_rug", "name": "PALETTE RUG", "coins": 16, "h": 0.1},
+	{"id": "paint_cans", "name": "PAINT CANS", "coins": 14, "h": 0.7},
+	{"id": "twisty_sculpture", "name": "TWISTY SCULPTURE", "coins": 26, "paint": true, "h": 1.8},
+	{"id": "giant_pencil", "name": "GIANT PENCIL", "coins": 16, "paint": true, "h": 1.9},
 ]
 
 
@@ -2195,6 +2202,51 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
+		"artist_easel":   # a wooden easel with a sunny picture on it
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.06, 1.7, 0.06)), Vector3(sx * 0.32, 0.82, 0.1), Color("c8945a"), Vector3.ONE, Vector3(-0.15, 0, sx * -0.12))
+			P.call(r, Toys.box(Vector3(0.06, 1.5, 0.06)), Vector3(0, 0.72, -0.25), Color("c8945a"), Vector3.ONE, Vector3(0.35, 0, 0))
+			P.call(r, Toys.box(Vector3(0.8, 0.05, 0.12)), Vector3(0, 0.72, 0.18), Color("a86a30"), Vector3.ONE, Vector3(-0.15, 0, 0), false)
+			P.call(r, Toys.box(Vector3(0.9, 0.7, 0.05)), Vector3(0, 1.12, 0.2), Color("fdfdf4"), Vector3.ONE, Vector3(-0.15, 0, 0))
+			P.call(r, Toys.box(Vector3(0.84, 0.3, 0.02)), Vector3(0, 1.25, 0.24), Color("8ad0ff"), Vector3.ONE, Vector3(-0.15, 0, 0), false)
+			P.call(r, Toys.sph(0.12), Vector3(-0.22, 1.3, 0.26), Color("ffd23a"), Vector3(1, 1, 0.2), Vector3(-0.15, 0, 0), false, 0.3)
+			P.call(r, Toys.box(Vector3(0.84, 0.2, 0.02)), Vector3(0, 0.88, 0.25), Color("5ef08a"), Vector3.ONE, Vector3(-0.15, 0, 0), false)
+			P.call(r, Toys.box(Vector3(0.12, 0.2, 0.02)), Vector3(0.22, 1.02, 0.25), Color("e8413b"), Vector3.ONE, Vector3(-0.15, 0, 0), false)
+		"crayon_box":   # a big open box of crayons
+			paint(r, Toys.box(Vector3(0.9, 0.6, 0.4)), Vector3(0, 0.3, 0), Color("ffd23a"))
+			P.call(r, Toys.box(Vector3(0.92, 0.14, 0.42)), Vector3(0, 0.42, 0), Color("5ef08a"), Vector3.ONE, Vector3.ZERO, false)
+			var cs := ["e8413b", "ff8a2a", "ffd23a", "5ef08a", "5ab8ff", "b48cff", "ff5aa8"]
+			for k in 7:
+				var x := -0.36 + k * 0.12
+				var hh := 0.5 + 0.1 * float(k % 3)
+				P.call(r, Toys.cyl(0.05, 0.05, hh, 8), Vector3(x, 0.4 + hh * 0.5, 0), Color(cs[k]))
+				P.call(r, Toys.cyl(0.0, 0.05, 0.1, 8), Vector3(x, 0.45 + hh, 0), Color(cs[k]), Vector3.ONE, Vector3.ZERO, false)
+		"palette_rug":   # a rug shaped like a painter's palette, with blobs of paint
+			P.call(r, Toys.cyl(0.85, 0.85, 0.04, 22), Vector3(0, 0.02, 0), Color("e8c890"), Vector3(1.2, 1, 0.85))
+			P.call(r, Toys.cyl(0.16, 0.16, 0.05, 12), Vector3(0.55, 0.025, 0.3), Color("a07850"), Vector3.ONE, Vector3.ZERO, false)
+			var blobs := [[-0.6, -0.1, "e8413b"], [-0.35, -0.45, "ffd23a"], [0.05, -0.55, "5ef08a"], [0.45, -0.4, "5ab8ff"], [-0.5, 0.35, "b48cff"], [-0.1, 0.45, "fdfdf4"]]
+			for bl in blobs:
+				P.call(r, Toys.sph(0.14), Vector3(bl[0], 0.05, bl[1]), Color(bl[2]), Vector3(1, 0.35, 1), Vector3.ZERO, false)
+		"paint_cans":   # three paint cans, one with a brush resting on it
+			var cans := [[Vector3(-0.3, 0, 0), "e8413b"], [Vector3(0.3, 0, 0.05), "5ab8ff"], [Vector3(0, 0, -0.32), "ffd23a"]]
+			for c in cans:
+				P.call(r, Toys.cyl(0.2, 0.2, 0.42, 14), c[0] + Vector3(0, 0.21, 0), Color("dfe4ee"))
+				P.call(r, Toys.cyl(0.2, 0.2, 0.2, 14), c[0] + Vector3(0, 0.2, 0), Color(c[1]), Vector3(1.02, 1, 1.02), Vector3.ZERO, false)
+				P.call(r, Toys.cyl(0.18, 0.18, 0.02, 14), c[0] + Vector3(0, 0.43, 0), Color(c[1]), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.05, 0.5, 0.05)), Vector3(-0.3, 0.6, 0), Color("c8945a"), Vector3.ONE, Vector3(0, 0, 0.5), false)
+			P.call(r, Toys.box(Vector3(0.09, 0.12, 0.06)), Vector3(-0.42, 0.82, 0), Color("e8413b"), Vector3.ONE, Vector3(0, 0, 0.5), false)
+		"twisty_sculpture":   # a twisty modern sculpture: blocks spiralling up on a plinth
+			P.call(r, Toys.box(Vector3(0.6, 0.3, 0.6)), Vector3(0, 0.15, 0), Color("fdfdf4"))
+			var tc := ["e8413b", "ff8a2a", "ffd23a", "5ef08a", "5ab8ff", "b48cff"]
+			for k in 6:
+				paint(r, Toys.box(Vector3(0.36, 0.2, 0.18)), Vector3(0, 0.42 + k * 0.22, 0), Color(tc[k]), Vector3.ONE, Vector3(0, k * 0.5, 0.15 * sin(k)))
+			P.call(r, Toys.sph(0.14), Vector3(0, 1.75, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, true, 0.4)
+		"giant_pencil":   # a giant yellow pencil standing on its eraser
+			P.call(r, Toys.cyl(0.16, 0.16, 0.2, 6), Vector3(0, 0.1, 0), Color("ff9fc0"))
+			P.call(r, Toys.cyl(0.165, 0.165, 0.12, 6), Vector3(0, 0.26, 0), Color("b8bcc8"), Vector3.ONE, Vector3.ZERO, false)
+			paint(r, Toys.cyl(0.16, 0.16, 1.2, 6), Vector3(0, 0.92, 0), Color("ffd23a"))
+			P.call(r, Toys.cyl(0.04, 0.16, 0.3, 6), Vector3(0, 1.67, 0), Color("e8c890"))
+			P.call(r, Toys.cyl(0.0, 0.045, 0.08, 6), Vector3(0, 1.86, 0), Color("3a3f4f"), Vector3.ONE, Vector3.ZERO, false)
 		"ice_cream_truck":   # a little ice cream truck with a giant cone on the roof
 			paint(r, Toys.box(Vector3(1.5, 0.8, 0.8)), Vector3(0, 0.6, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(1.52, 0.12, 0.82)), Vector3(0, 0.3, 0), Color("ff9fc0"), Vector3.ONE, Vector3.ZERO, false)
