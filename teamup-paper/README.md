@@ -1479,6 +1479,26 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 77: CHOCOLATE FACTORY (`chocofactory`) and CHOCO KRAG
+
+* A chocolate factory (`chocofactory`, after PIXEL PARK) on a chocolate floor with a candy cane path and sparkles
+  in the air: **CHOCOLATE FOUNTAINS** on round pink pads with a red and white candy edge (`Level._choc_spot`,
+  `choc_spots`), **chocolate bars** in red wrappers (`_choco_bar`), **candy cane poles** (`_candy_pole`) and iron
+  **cocoa vats** (`_cocoa_vat`).
+* **CHOCOLATE FOUNTAINS** (`scripts/chocofountain.gd`, class `ChocoFountains`, `main.gd` `chocs` / `chocs_now()`): touch
+  one (`step`, within `R`): SPLOSH! A ring of chocolate splashes up and a wave of chocolate spreads out to `RING`
+  (`SPEED` blocks a second): every bad guy it reaches takes `DMG` and gets FUDGED for `STUN` s (`stuck_t`, `fudged`:
+  little chocolate drops round its head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL`
+  s (red light).
+* **CHOCO KRAG** (brown shell, a tall chocolate top hat with a pink band) is TOO SUGARY to hurt. His chocolate factory
+  has 4 chocolate fountains (`_make_chocs`, `BOSS_RING`); a splosh that reaches him (`choc_hit`): SPLOSH! He's all
+  fudgy for `CHOC_STUN` s, and hits count double meanwhile.
+* **The CHOCOLATE FOUNTAIN at home** (`main.gd` `home_choc`, `ChocoFountains.home_spot`, `home_fun`: a chocolate
+  fountain with strawberries and a marshmallow): every splosh pays `HOME_PAY` coins (YUMMY!), `HOME_MAX` times a
+  visit. Test: `tests/chocofountain_check.gd`.
+* Workshop page 53 (424 pieces): BIG CHOC (`choc_far`), STRONG CHOC (`choc_dmg`), CHOC PURSE (`choc_coins`), QUICK CHOC (`choc_cool`), LONG FUDGE (`choc_stun`), DOUBLE CHOC (`choc_echo`), CHOCO PURSE (`choco_coins`), CHOCO BANK (`choco_more`).
+* Test: `tests/chocofactory_check.gd`.
+
 ## World 76: PIXEL PARK (`pixelpark`) and PIXEL KRAG
 
 * A pixel park (`pixelpark`, after SPACE STATION) on a green lawn with a yellow path and sparkles in the air:
@@ -2403,6 +2423,17 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 chocolate factory decorations (392 in all)
+
+CHOCOLATE BUNNY (MUNCH MUNCH! YUM!), TOY CONVEYOR BELT (CLUNK CLUNK! MORE CHOCOLATE!) (the two noisy ones are
+`HomeToys`), GIANT LOLLIPOP, COCOA MUG, CHOCOLATE BAR BENCH and CANDY WRAPPER RUG (`Decor.ITEMS`, models at the end
+of `scripts/decor.gd`).
+
+## 1 more PET: MALLOW (55 in all)
+
+* **MALLOW** the marshmallow bear (beat CHOCO KRAG) squishes after you with chocolate on its head and finds 33 coins
+  every 60 s (`HomePet.marsh_bear()`).
 
 ## 6 pixel park decorations (386 in all)
 

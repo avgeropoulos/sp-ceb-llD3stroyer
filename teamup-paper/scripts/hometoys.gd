@@ -101,6 +101,8 @@ const TOYS := {
 	"toy_astronaut": {"say": "ONE SMALL HOP FOR ROCCO!", "color": "ffc83a", "sfx": "jump"},
 	"arcade_cabinet": {"say": "PRESS START! GAME ON!", "color": "3a8ae8", "sfx": "item"},
 	"pixel_heart": {"say": "EXTRA LIFE!", "color": "e8314b", "sfx": "coin"},
+	"choco_bunny": {"say": "MUNCH MUNCH! YUM!", "color": "a86a3a", "sfx": "coin"},
+	"toy_conveyor": {"say": "CLUNK CLUNK! MORE CHOCOLATE!", "color": "e8413b", "sfx": "item"},
 	"xmas_tree": {"say": "TWINKLE TWINKLE! MERRY CHRISTMAS!", "color": "5ec04a", "sfx": "coin"},
 	"owl_post": {"say": "HOO HOO! GOODNIGHT, CAMPERS!", "color": "8a6a4a", "sfx": "coin"},
 	"start_lights": {"say": "3... 2... 1... GO!", "color": "5ef08a", "sfx": "coin"},

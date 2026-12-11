@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 52 and Workshop.page(g) == 0, "fifty-two pages of gear")
+				check(Workshop.pages() == 53 and Workshop.page(g) == 0, "fifty-three pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 416, "416 pieces of gear")
+				check(Workshop.ITEMS.size() == 424, "424 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -254,6 +254,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 50, "then the fifty-first (BIG TELE)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 51, "then the fifty-second (BIG BUTTON)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 52, "then the fifty-third (BIG CHOC)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1444,6 +1446,27 @@ func _process(_dt: float) -> bool:
 				gbx_.step(1.0 / 60)
 			check(gbkx_.state == "ready", "QUICK BUTTON: ready 2.4 s sooner (%s)" % gbkx_.state)
 			gbx_.queue_free()
+			g.gear = {"bigchoc": 2, "strongchoc": 2, "chocpurse": 1, "quickchoc": 2, "longfudge": 2, "doublechoc": 1, "chocopurse": 1, "chocobank": 2}
+			check(absf(Workshop.choc_far(g) - 3.0) < 0.01 and Workshop.choc_dmg(g) == 4 and Workshop.choc_coins(g) == 1 and absf(Workshop.choc_cool(g) - 2.4) < 0.01, "the CHOCOLATE FOUNTAIN pieces: farther, harder, a purse, a quick choc")
+			check(absf(Workshop.choc_stun(g) - 2.0) < 0.01 and Workshop.choc_echo(g) == 1 and Workshop.choco_coins(g) == 2 and Workshop.choco_more(g) == 6, "... LONG FUDGE, DOUBLE CHOC and the CHOCOLATE FOUNTAIN pieces")
+			var chx_ := ChocoFountains.new()
+			g.level.add_child(chx_)
+			chx_.setup(g, g.level)
+			var chkx_: Dictionary = chx_.add(keep10 + Vector3(0, 0, -40), ChocoFountains.RING)
+			check(absf(chx_.reach(chkx_) - (ChocoFountains.RING + 3.0)) < 0.01, "BIG CHOC: the chocolate wave goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(chx_.splosh(chkx_), "splosh")
+			var one_choc_splosh: int = int(chx_.reach(chkx_) / ChocoFountains.SPEED * 60) + 3
+			for i in one_choc_splosh:
+				chx_.step(1.0 / 60)
+			check(chkx_.state == "ring", "DOUBLE CHOC: it sploshes a second time (%s)" % chkx_.state)
+			for i in one_choc_splosh:
+				chx_.step(1.0 / 60)
+			check(chkx_.state == "cool", "... then it's done")
+			for i in int((ChocoFountains.COOL - 2.4) * 60) + 4:
+				chx_.step(1.0 / 60)
+			check(chkx_.state == "ready", "QUICK CHOC: ready 2.4 s sooner (%s)" % chkx_.state)
+			chx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

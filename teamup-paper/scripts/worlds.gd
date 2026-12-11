@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -316,6 +316,10 @@ const INFO := {
 		"sky": ["4a8ae8", "8ac8ff", "c8e8ff"], "fog": "b8d8ff", "sun": "fff8e0", "ambient": "e8f0f8",
 		"map": Vector3(946, 0, 104), "top": "grass_top", "side": "grass_side", "boss_hp": 370,
 		"hello": "Welcome to PIXEL PARK! Pixel trees, power cubes and joystick statues! See a big red GAME BUTTON? Touch it: BLIP! Its pixels scramble bad guys. PIXEL KRAG is TOO GLITCHY... until a game button's pixel wave zaps him!"},
+	"chocofactory": {"name": "77-1  CHOCOLATE FACTORY", "short": "CHOCO FACTORY", "song": "silly", "after": "pixelpark",
+		"sky": ["8a5a3a", "e8b88a", "f8e0c8"], "fog": "e8c8a8", "sun": "fff0e0", "ambient": "f0e0d0",
+		"map": Vector3(962, 0, 112), "top": "mud", "side": "cake", "boss_hp": 375,
+		"hello": "Welcome to the CHOCOLATE FACTORY! Chocolate bars, cocoa vats and candy cane poles! See a CHOCOLATE FOUNTAIN on a pink cake? Touch it: SPLOSH! Its chocolate makes bad guys all fudgy. CHOCO KRAG is TOO SUGARY... until a chocolate fountain's wave gets him!"},
 }
 
 ## The home island on the sky map.

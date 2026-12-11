@@ -717,6 +717,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					byt.step(1.0 / 60)
 				check(g.coins == coins53 + 32, "BYTE finds 32 coins (%d)" % (g.coins - coins53))
+				# MALLOW (CHOCOLATE FACTORY)
+				g.cleared_w["chocofactory"] = 1
+				check(HomePet.owned(g).slice(54) == ["mallow"], "CHOCO KRAG brings MALLOW (%s)" % str(HomePet.owned(g)))
+				var mlw := HomePet.new()
+				g.level.add_child(mlw)
+				mlw.setup(g, g.level, "mallow", 54)
+				check(mlw.tag.text == "MALLOW", "its name is over it")
+				var coins54: int = g.coins
+				mlw.dig_t = 0.05
+				for i in 10:
+					mlw.step(1.0 / 60)
+				check(g.coins == coins54 + 33, "MALLOW finds 33 coins (%d)" % (g.coins - coins54))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

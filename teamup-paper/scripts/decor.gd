@@ -454,6 +454,13 @@ const ITEMS := [
 	{"id": "high_score_board", "name": "HIGH SCORE BOARD", "coins": 14, "h": 1.6},
 	{"id": "pixel_rug", "name": "PIXEL RUG", "coins": 10, "paint": true, "h": 0.05},
 	{"id": "coin_stack", "name": "PIXEL COIN STACK", "coins": 12, "h": 0.9},
+	# chocolate factory things
+	{"id": "choco_bunny", "name": "CHOCOLATE BUNNY", "coins": 20, "h": 1.1},
+	{"id": "toy_conveyor", "name": "TOY CONVEYOR BELT", "coins": 22, "h": 0.7},
+	{"id": "giant_lollipop", "name": "GIANT LOLLIPOP", "coins": 14, "h": 1.7},
+	{"id": "cocoa_mug", "name": "COCOA MUG", "coins": 12, "h": 0.8},
+	{"id": "choco_bench", "name": "CHOCOLATE BAR BENCH", "coins": 16, "h": 0.6},
+	{"id": "wrapper_rug", "name": "CANDY WRAPPER RUG", "coins": 10, "paint": true, "h": 0.05},
 ]
 
 
@@ -2467,6 +2474,56 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"choco_bunny":   # a big chocolate bunny sitting up, with a pink bow and a shiny gold foil bottom
+			P.call(r, Toys.cyl(0.3, 0.32, 0.12, 18), Vector3(0, 0.06, 0), Color("ffd23a"))
+			P.call(r, Toys.sph(0.3), Vector3(0, 0.38, 0), Color("7a4a2a"), Vector3(1, 1.15, 0.95))
+			P.call(r, Toys.sph(0.2), Vector3(0, 0.76, 0.04), Color("7a4a2a"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.07), Vector3(sx * 0.08, 1.02, 0.0), Color("7a4a2a"), Vector3(0.8, 2.4, 0.6), Vector3(0, 0, sx * -0.15))
+				P.call(r, Toys.sph(0.03), Vector3(sx * 0.08, 0.8, 0.21), Color("3a1a0a"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.07), Vector3(sx * 0.12, 0.56, 0.22), Color("8a5a3a"))
+			P.call(r, Toys.sph(0.04), Vector3(0, 0.74, 0.23), Color("f48ab8"))
+			P.call(r, Toys.sph(0.06), Vector3(-0.06, 0.6, 0.17), Color("f48ab8"), Vector3(1.2, 0.8, 0.6))
+			P.call(r, Toys.sph(0.06), Vector3(0.06, 0.6, 0.17), Color("f48ab8"), Vector3(1.2, 0.8, 0.6))
+		"toy_conveyor":   # a little factory conveyor belt carrying chocolates, with a big red button
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.08, 0.4, 0.4)), Vector3(sx * 0.5, 0.2, 0), Color("8a8a9a"))
+			P.call(r, Toys.box(Vector3(1.1, 0.06, 0.36)), Vector3(0, 0.42, 0), Color("23233a"))
+			for k in 4:
+				P.call(r, Toys.cyl(0.05, 0.05, 0.38, 10), Vector3(-0.42 + k * 0.28, 0.38, 0), Color("b8bcc8"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			for k in 3:
+				P.call(r, Toys.box(Vector3(0.16, 0.1, 0.16)), Vector3(-0.3 + k * 0.3, 0.5, 0), Color(["6a3a1a", "a86a3a", "6a3a1a"][k]))
+			P.call(r, Toys.box(Vector3(0.2, 0.3, 0.2)), Vector3(0.55, 0.15, 0.32), Color("4a4a5a"))
+			P.call(r, Toys.cyl(0.06, 0.07, 0.06, 12), Vector3(0.55, 0.33, 0.32), Color("e8413b"))
+		"giant_lollipop":   # a giant swirly lollipop on a white stick
+			P.call(r, Toys.cyl(0.18, 0.2, 0.08, 14), Vector3(0, 0.04, 0), Color("f48ab8"))
+			P.call(r, Toys.cyl(0.04, 0.04, 1.2, 8), Vector3(0, 0.64, 0), Color("fdfdf4"))
+			P.call(r, Toys.cyl(0.4, 0.4, 0.1, 24), Vector3(0, 1.36, 0), Color("f48ab8"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			for k in 3:
+				P.call(r, Toys.cyl(0.32 - k * 0.1, 0.32 - k * 0.1, 0.11 + k * 0.005, 22), Vector3(0, 1.36, 0.002 * k), Color(["fdfdf4", "e8413b", "ffd23a"][k]), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.cyl(0.07, 0.07, 0.13, 12), Vector3(0, 1.36, 0.006), Color("8ad8ff"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		"cocoa_mug":   # a big mug of hot cocoa with marshmallows
+			P.call(r, Toys.cyl(0.32, 0.28, 0.6, 20), Vector3(0, 0.3, 0), Color("e8413b"))
+			P.call(r, Toys.cyl(0.29, 0.29, 0.02, 20), Vector3(0, 0.6, 0), Color("6a3a1a"))
+			P.call(r, Toys.cyl(0.33, 0.33, 0.06, 20), Vector3(0, 0.15, 0), Color("fdfdf4"))
+			P.call(r, Toys.cyl(0.12, 0.12, 0.08, 14), Vector3(0.36, 0.33, 0), Color("e8413b"), Vector3(1, 1.6, 1), Vector3(PI / 2, 0, 0))
+			for k in 4:
+				var a := TAU * k / 4.0 + 0.4
+				P.call(r, Toys.box(Vector3(0.09, 0.07, 0.09)), Vector3(cos(a) * 0.14, 0.64, sin(a) * 0.14), Color("fdfdf4"), Vector3.ONE, Vector3(0, a, 0.2))
+		"choco_bench":   # a bench that is a giant chocolate bar with squares, a bite out of one end
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.1, 0.3, 0.4)), Vector3(sx * 0.5, 0.15, 0), Color("4a2a10"))
+			for k in 5:
+				var wide := 0.22 if k < 4 else 0.14
+				P.call(r, Toys.box(Vector3(wide, 0.14, 0.44)), Vector3(-0.48 + k * 0.24 - (0.04 if k == 4 else 0.0), 0.37, 0), Color("7a4a2a"))
+			P.call(r, Toys.box(Vector3(0.5, 0.15, 0.46)), Vector3(-0.38, 0.36, 0), Color("e8413b"))
+			P.call(r, Toys.box(Vector3(0.52, 0.04, 0.48)), Vector3(-0.38, 0.36, 0), Color("ffd23a"))
+		"wrapper_rug":   # a flat rug like a giant candy wrapper, twisted at both ends
+			paint(r, Toys.box(Vector3(1.0, 0.03, 0.6)), Vector3(0, 0.015, 0), Color("e8413b"))
+			paint(r, Toys.box(Vector3(0.6, 0.035, 0.3)), Vector3(0, 0.02, 0), Color("fdfdf4"))
+			for sx in [-1.0, 1.0]:
+				for tw in [-1.0, 1.0]:
+					P.call(r, Toys.box(Vector3(0.34, 0.03, 0.12)), Vector3(sx * 0.62, 0.017, tw * 0.1), Color("ffd23a"), Vector3.ONE, Vector3(0, tw * sx * 0.45, 0))
 		"arcade_cabinet":   # a tall arcade game cabinet with a glowing screen, a joystick and buttons
 			P.call(r, Toys.box(Vector3(0.7, 1.7, 0.6)), Vector3(0, 0.85, 0), Color("3a3ac8"))
 			P.call(r, Toys.box(Vector3(0.72, 0.2, 0.62)), Vector3(0, 1.62, 0.01), Color("e8413b"))
