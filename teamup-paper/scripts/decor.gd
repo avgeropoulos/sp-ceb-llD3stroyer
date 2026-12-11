@@ -377,6 +377,13 @@ const ITEMS := [
 	{"id": "cloud_cushion", "name": "CLOUD CUSHION", "coins": 12, "h": 0.5},
 	{"id": "rainbow_rug", "name": "RAINBOW RUG", "coins": 14, "h": 0.1},
 	{"id": "crystal_heart", "name": "CRYSTAL HEART", "coins": 16, "h": 1.0},
+	# puppy park things
+	{"id": "toy_doghouse", "name": "TOY DOG HOUSE", "coins": 28, "paint": true, "h": 1.1},
+	{"id": "ball_launcher", "name": "BALL LAUNCHER", "coins": 24, "h": 1.0},
+	{"id": "dog_bowl", "name": "DOG BOWL", "coins": 10, "paint": true, "h": 0.3},
+	{"id": "dog_bed", "name": "DOG BED", "coins": 14, "paint": true, "h": 0.4},
+	{"id": "paw_rug", "name": "PAW PRINT RUG", "coins": 12, "h": 0.1},
+	{"id": "biscuit_jar", "name": "BISCUIT JAR", "coins": 12, "h": 0.8},
 ]
 
 
@@ -2307,6 +2314,43 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
+		"toy_doghouse":   # a little dog house with a red roof, a round door and a name sign
+			paint(r, Toys.box(Vector3(0.8, 0.6, 0.8)), Vector3(0, 0.3, 0), Color("c99a5a"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.58, 0.08, 0.95)), Vector3(sx * 0.21, 0.78, 0), Color("e8413b"), Vector3.ONE, Vector3(0, 0, -sx * 0.7))
+			P.call(r, Toys.box(Vector3(0.36, 0.4, 0.02)), Vector3(0, 0.2, 0.41), Color("3a2a1a"))
+			P.call(r, Toys.cyl(0.18, 0.18, 0.02, 14), Vector3(0, 0.4, 0.41), Color("3a2a1a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.box(Vector3(0.36, 0.1, 0.02)), Vector3(0, 0.66, 0.41), Color("fdfdf4"))
+		"ball_launcher":   # a tennis ball launcher with a ball in the cup
+			P.call(r, Toys.box(Vector3(0.5, 0.5, 0.5)), Vector3(0, 0.25, 0), Color("3a8ae8"))
+			P.call(r, Toys.cyl(0.18, 0.14, 0.45, 12), Vector3(0, 0.6, 0.1), Color("ffb02e"), Vector3.ONE, Vector3(0.4, 0, 0))
+			P.call(r, Toys.sph(0.13), Vector3(0, 0.85, 0.2), Color("d8f04a"))
+			P.call(r, Toys.box(Vector3(0.2, 0.06, 0.02)), Vector3(0, 0.3, 0.26), Color("5ef08a"), Vector3.ONE, Vector3.ZERO, false)
+		"dog_bowl":   # a dog bowl full of biscuits
+			paint(r, Toys.cyl(0.32, 0.26, 0.16, 16), Vector3(0, 0.08, 0), Color("e8413b"))
+			P.call(r, Toys.cyl(0.26, 0.26, 0.04, 16), Vector3(0, 0.15, 0), Color("a8692e"))
+			for k in 5:
+				var a := k * TAU / 5.0
+				P.call(r, Toys.box(Vector3(0.08, 0.04, 0.05)), Vector3(cos(a) * 0.14, 0.18, sin(a) * 0.14), Color("c98a4a"), Vector3.ONE, Vector3(0, a, 0))
+		"dog_bed":   # a soft round dog bed with a bone pillow
+			paint(r, Toys.cyl(0.55, 0.5, 0.22, 18), Vector3(0, 0.11, 0), Color("3a8ae8"))
+			P.call(r, Toys.cyl(0.42, 0.42, 0.08, 18), Vector3(0, 0.2, 0), Color("fdfdf4"))
+			P.call(r, Toys.cyl(0.05, 0.05, 0.3, 8), Vector3(0, 0.27, 0), Color("fdfdf4"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.07), Vector3(sx * 0.16, 0.27, 0), Color("fdfdf4"))
+		"paw_rug":   # a round rug with big paw prints
+			P.call(r, Toys.cyl(0.7, 0.7, 0.02, 24), Vector3(0, 0.01, 0), Color("6ad8ff"))
+			for k in 2:
+				var at := Vector3(-0.22 + k * 0.44, 0.03, -0.1 + k * 0.2)
+				P.call(r, Toys.cyl(0.13, 0.13, 0.01, 12), at, Color("fdfdf4"))
+				for t in 3:
+					P.call(r, Toys.cyl(0.05, 0.05, 0.01, 8), at + Vector3(-0.1 + t * 0.1, 0, -0.17 + absf(t - 1) * 0.04), Color("fdfdf4"))
+		"biscuit_jar":   # a glass jar of bone biscuits with a red lid
+			P.call(r, Toys.cyl(0.22, 0.22, 0.5, 14), Vector3(0, 0.25, 0), Color("bfe6ff"), Vector3.ONE, Vector3.ZERO, true, 0.4)
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.18, 0.06, 0.06)), Vector3(0.04 * (k % 2), 0.1 + k * 0.1, 0.05 * (k % 3) - 0.05), Color("c98a4a"), Vector3.ONE, Vector3(0, k * 0.8, 0))
+			P.call(r, Toys.cyl(0.24, 0.24, 0.08, 14), Vector3(0, 0.54, 0), Color("e8413b"))
+			P.call(r, Toys.sph(0.06), Vector3(0, 0.62, 0), Color("e8413b"))
 		"rocking_unicorn":   # a white rocking unicorn with a rainbow mane and a golden horn
 			for sx in [-1.0, 1.0]:
 				P.call(r, Toys.box(Vector3(0.06, 0.1, 1.2)), Vector3(sx * 0.2, 0.08, 0), Color("ff8ad8"), Vector3.ONE, Vector3.ZERO)

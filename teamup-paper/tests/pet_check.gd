@@ -585,6 +585,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					stl.step(1.0 / 60)
 				check(g.coins == coins42 + 25, "STARLA finds 25 coins (%d)" % (g.coins - coins42))
+				# WAGGY (PUPPY PARK)
+				g.cleared_w["puppy"] = 1
+				check(HomePet.owned(g).slice(43) == ["waggy"], "PUPPY KRAG brings WAGGY (%s)" % str(HomePet.owned(g)))
+				var wgy := HomePet.new()
+				g.level.add_child(wgy)
+				wgy.setup(g, g.level, "waggy", 43)
+				check(wgy.tag.text == "WAGGY", "its name is over it")
+				var coins43: int = g.coins
+				wgy.dig_t = 0.05
+				for i in 10:
+					wgy.step(1.0 / 60)
+				check(g.coins == coins43 + 26, "WAGGY finds 26 coins (%d)" % (g.coins - coins43))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

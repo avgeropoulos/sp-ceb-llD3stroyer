@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 41 and Workshop.page(g) == 0, "forty-one pages of gear")
+				check(Workshop.pages() == 42 and Workshop.page(g) == 0, "forty-two pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 328, "328 pieces of gear")
+				check(Workshop.ITEMS.size() == 336, "336 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -232,6 +232,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 39, "then the fortieth (BIG SACK)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 40, "then the forty-first (BIG HORN)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 41, "then the forty-second (BIG BONE)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1191,6 +1193,27 @@ func _process(_dt: float) -> bool:
 				mhx_.step(1.0 / 60)
 			check(mhkx_.state == "ready", "QUICK HORN: ready 2.4 s sooner (%s)" % mhkx_.state)
 			mhx_.queue_free()
+			g.gear = {"bigbone": 2, "loudsqueak": 2, "squeakpurse": 1, "quicksqueak": 2, "longlick": 2, "doublesqueak": 1, "dogpurse": 1, "dogbank": 2}
+			check(absf(Workshop.pup_far(g) - 3.0) < 0.01 and Workshop.pup_dmg(g) == 4 and Workshop.pup_coins(g) == 1 and absf(Workshop.pup_cool(g) - 2.4) < 0.01, "the SQUEAKY BONE pieces: farther, harder, a purse, a quick squeak")
+			check(absf(Workshop.pup_stun(g) - 2.0) < 0.01 and Workshop.pup_echo(g) == 1 and Workshop.dog_coins(g) == 2 and Workshop.dog_more(g) == 6, "... LONG LICK, DOUBLE SQUEAK and the SQUEAKY BONE pieces")
+			var sqx_ := SqueakyBones.new()
+			g.level.add_child(sqx_)
+			sqx_.setup(g, g.level)
+			var sqkx_: Dictionary = sqx_.add(keep10 + Vector3(0, 0, -40), SqueakyBones.RING)
+			check(absf(sqx_.reach(sqkx_) - (SqueakyBones.RING + 3.0)) < 0.01, "BIG BONE: the squeak goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(sqx_.squeak(sqkx_), "squeak")
+			var one_dog_squeak: int = int(sqx_.reach(sqkx_) / SqueakyBones.SPEED * 60) + 3
+			for i in one_dog_squeak:
+				sqx_.step(1.0 / 60)
+			check(sqkx_.state == "ring", "DOUBLE SQUEAK: it squeaks a second time (%s)" % sqkx_.state)
+			for i in one_dog_squeak:
+				sqx_.step(1.0 / 60)
+			check(sqkx_.state == "cool", "... then it's done")
+			for i in int((SqueakyBones.COOL - 2.4) * 60) + 4:
+				sqx_.step(1.0 / 60)
+			check(sqkx_.state == "ready", "QUICK SQUEAK: ready 2.4 s sooner (%s)" % sqkx_.state)
+			sqx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

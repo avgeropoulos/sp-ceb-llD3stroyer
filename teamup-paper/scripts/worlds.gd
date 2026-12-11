@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -272,6 +272,10 @@ const INFO := {
 		"sky": ["8ab8ff", "e8d8ff", "ffe8f4"], "fog": "f0e4ff", "sun": "fff4f8", "ambient": "f0e8fc",
 		"map": Vector3(770, 0, 112), "top": "grass_top", "side": "grass_side", "boss_hp": 315,
 		"hello": "Ooh, magic! A UNICORN MEADOW with rainbow arches, fluffy clouds and star posts, and a yellow road! See a golden horn on a cloud? Touch it: SHIMMER! Rainbow sparkles spin bad guys round. UNICORN KRAG is TOO SPARKLY... until the magic gets him!"},
+	"puppy": {"name": "66-1  PUPPY PARK", "short": "PUPPY PARK", "song": "cozy", "after": "unicorn",
+		"sky": ["5aa8f0", "cde8ff", "f4f8e0"], "fog": "dcecf4", "sun": "fff4d8", "ambient": "e8f0e8",
+		"map": Vector3(786, 0, 104), "top": "grass_top", "side": "grass_side", "boss_hp": 320,
+		"hello": "Woof woof! A PUPPY PARK with dog kennels, tennis balls and giant bones! See a big squeaky bone on a dog bed? Touch it: SQUEAK! Puppies come running and lick the bad guys. PUPPY KRAG is TOO FLUFFY... until the squeak gets him!"},
 }
 
 ## The home island on the sky map.

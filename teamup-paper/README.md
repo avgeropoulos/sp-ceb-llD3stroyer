@@ -1477,6 +1477,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 66: PUPPY PARK (`puppy`) and PUPPY KRAG
+
+* A dog park (`puppy`, after UNICORN MEADOW) on grass with a sandy path: **SQUEAKY BONES** on round sandy pads with a
+  blue and white edge (`Level._pup_spot`, `pup_spots`), dog **kennels** (`_kennel`), **tennis ball piles**
+  (`_ball_pile`) and giant **bone posts** (`_bone_post`).
+* **SQUEAKY BONES** (`scripts/squeaky.gd`, class `SqueakyBones`, `main.gd` `pups` / `pups_now()`): touch one (`step`,
+  within `R`): SQUEAK! The bone squishes and a ring of squeak spreads out to `RING` (`SPEED` blocks a second): every
+  bad guy it reaches takes `DMG` and is LICKED for `STUN` s (`stuck_t`, `licked`: little pink hearts float round its
+  head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s (red light).
+* **PUPPY KRAG** (a fluffy brown puppy suit with floppy ears) is TOO FLUFFY to hurt. His dog park has 4 squeaky bones
+  (`_make_pups`, `BOSS_RING`); a squeak that reaches him (`pup_hit`): SQUEAK! He chases his tail for `PUP_STUN` s, and
+  hits count double meanwhile.
+* **The SQUEAKY BONE at home** (`main.gd` `home_pup`, `SqueakyBones.home_spot`, `home_fun`: a squeaky bone by a little
+  toy dog house): every squeak pays `HOME_PAY` coins (GOOD BOY!), `HOME_MAX` times a visit. Test: `tests/squeaky_check.gd`.
+* Workshop page 42 (336 pieces): BIG BONE (`pup_far`), LOUD SQUEAK (`pup_dmg`), SQUEAK PURSE (`pup_coins`), QUICK
+  SQUEAK (`pup_cool`), LONG LICK (`pup_stun`), DOUBLE SQUEAK (`pup_echo`: squeaks once more), DOGGY PURSE
+  (`dog_coins`) and DOGGY BANK (`dog_more`).
+* Test: `tests/puppy_check.gd`.
+
 ## World 65: UNICORN MEADOW (`unicorn`) and UNICORN KRAG
 
 * A magic meadow (`unicorn`, after BAKERY) on grass with a yellow road: **MAGIC HORNS** on round cloud pads with a
@@ -2179,6 +2198,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 puppy park decorations (326 in all)
+
+TOY DOG HOUSE (WOOF WOOF! COME ON IN!), BALL LAUNCHER (FETCH! GO GET THE BALL!) (the two noisy ones are `HomeToys`),
+DOG BOWL, DOG BED, PAW PRINT RUG and BISCUIT JAR (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: WAGGY (44 in all)
+
+* **WAGGY** the puppy (beat PUPPY KRAG) bounds after you and digs up 26 coins every 60 s (`HomePet.waggy_pup()`).
 
 ## 6 unicorn meadow decorations (320 in all)
 

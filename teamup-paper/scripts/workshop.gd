@@ -684,6 +684,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "unibank", "name": "UNICORN BANK", "what": "The MAGIC HORN at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigbone", "name": "BIG BONE", "what": "A SQUEAKY BONE's squeak goes farther", "color": "fdfdf4",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "loudsqueak", "name": "LOUD SQUEAK", "what": "A SQUEAKY BONE hits bad guys harder", "color": "6ad8ff",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "squeakpurse", "name": "SQUEAK PURSE", "what": "+1 coin for every bad guy a SQUEAKY BONE reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quicksqueak", "name": "QUICK SQUEAK", "what": "SQUEAKY BONES get ready again sooner", "color": "3a6ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longlick", "name": "LONG LICK", "what": "Bad guys stay licked longer", "color": "ff8ac0",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublesqueak", "name": "DOUBLE SQUEAK", "what": "Every SQUEAKY BONE squeaks one more time by itself", "color": "5ec04a",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "dogpurse", "name": "DOGGY PURSE", "what": "+2 coins every time the SQUEAKY BONE at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "dogbank", "name": "DOGGY BANK", "what": "The SQUEAKY BONE at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1039,6 +1055,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG BONE / LOUD SQUEAK / SQUEAK PURSE / QUICK SQUEAK / LONG LICK / DOUBLE SQUEAK (SQUEAKY BONES).
+static func pup_far(game) -> float:
+	return 1.5 * level(game, "bigbone")
+
+
+static func pup_dmg(game) -> int:
+	return 2 * level(game, "loudsqueak")
+
+
+static func pup_coins(game) -> int:
+	return level(game, "squeakpurse")
+
+
+static func pup_cool(game) -> float:
+	return 1.2 * level(game, "quicksqueak")
+
+
+static func pup_stun(game) -> float:
+	return 1.0 * level(game, "longlick")
+
+
+static func pup_echo(game) -> int:
+	return level(game, "doublesqueak")
+
+
+## DOGGY PURSE: more coins every time the SQUEAKY BONE at home pays.
+static func dog_coins(game) -> int:
+	return 2 * level(game, "dogpurse")
+
+
+## DOGGY BANK: how many more times the SQUEAKY BONE at home pays every visit.
+static func dog_more(game) -> int:
+	return 3 * level(game, "dogbank")
 
 
 ## BIG HORN / BRIGHT HORN / HORN PURSE / QUICK HORN / LONG GLITTER / DOUBLE HORN (MAGIC HORNS).
