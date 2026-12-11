@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 27 and Workshop.page(g) == 0, "twenty-seven pages of gear")
+				check(Workshop.pages() == 28 and Workshop.page(g) == 0, "twenty-eight pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 216, "216 pieces of gear")
+				check(Workshop.ITEMS.size() == 224, "224 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -204,6 +204,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 25, "then the twenty-sixth (BIG SPLASH)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 26, "then the twenty-seventh (BIG BEAM)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 27, "then the twenty-eighth (BIG BAKE)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -869,6 +871,27 @@ func _process(_dt: float) -> bool:
 				ux_.step(1.0 / 60)
 			check(ub_.state == "ready", "QUICK BEAM: ready 2.4 s sooner (%s)" % ub_.state)
 			ux_.queue_free()
+			g.gear = {"bigbake": 2, "hotoven": 2, "pizzapurse": 1, "quickbake": 2, "longsquash": 2, "doublebake": 1, "ovenpurse": 1, "ovenbank": 2}
+			check(absf(Workshop.oven_far(g) - 3.0) < 0.01 and Workshop.oven_dmg(g) == 4 and Workshop.oven_coins(g) == 1 and absf(Workshop.oven_cool(g) - 2.4) < 0.01, "the PIZZA OVEN pieces: farther, harder, a purse, a quick bake")
+			check(absf(Workshop.oven_stun(g) - 2.0) < 0.01 and Workshop.oven_echo(g) == 1 and Workshop.pizza_coins(g) == 2 and Workshop.pizza_more(g) == 6, "... LONG SQUASH, DOUBLE BAKE and the PIZZA OVEN pieces")
+			var zx_ := PizzaOvens.new()
+			g.level.add_child(zx_)
+			zx_.setup(g, g.level)
+			var zb_: Dictionary = zx_.add(keep10 + Vector3(0, 0, -40), PizzaOvens.RING)
+			check(absf(zx_.reach(zb_) - (PizzaOvens.RING + 3.0)) < 0.01, "BIG BAKE: the ring goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(zx_.bake(zb_), "bake")
+			var one_bake: int = int(zx_.reach(zb_) / PizzaOvens.SPEED * 60) + 3
+			for i in one_bake:
+				zx_.step(1.0 / 60)
+			check(zb_.state == "ring", "DOUBLE BAKE: it bakes a second time (%s)" % zb_.state)
+			for i in one_bake:
+				zx_.step(1.0 / 60)
+			check(zb_.state == "cool", "... then it's done")
+			for i in int((PizzaOvens.COOL - 2.4) * 60) + 4:
+				zx_.step(1.0 / 60)
+			check(zb_.state == "ready", "QUICK BAKE: ready 2.4 s sooner (%s)" % zb_.state)
+			zx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

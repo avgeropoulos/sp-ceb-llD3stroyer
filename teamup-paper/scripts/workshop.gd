@@ -460,6 +460,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "padbank", "name": "PAD BANK", "what": "The UFO PAD at home pays 3 more times every visit", "color": "b8c0d8",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigbake", "name": "BIG BAKE", "what": "A PIZZA OVEN's ring goes farther", "color": "ffd23a",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "hotoven", "name": "HOT OVEN", "what": "A PIZZA OVEN hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "pizzapurse", "name": "PIZZA PURSE", "what": "+1 coin for every bad guy a PIZZA OVEN reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickbake", "name": "QUICK BAKE", "what": "PIZZA OVENS heat up again sooner", "color": "ff8a2a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longsquash", "name": "LONG SQUASH", "what": "Bad guys stay squashed flat longer", "color": "e8b070",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublebake", "name": "DOUBLE BAKE", "what": "Every PIZZA OVEN bakes one more time by itself", "color": "5ef08a",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "ovenpurse", "name": "OVEN PURSE", "what": "+2 coins every time the PIZZA OVEN at home pays", "color": "c86a3a",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "ovenbank", "name": "OVEN BANK", "what": "The PIZZA OVEN at home pays 3 more times every visit", "color": "fdfdf4",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -815,6 +831,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG BAKE / HOT OVEN / PIZZA PURSE / QUICK BAKE / LONG SQUASH / DOUBLE BAKE (PIZZA OVENS).
+static func oven_far(game) -> float:
+	return 1.5 * level(game, "bigbake")
+
+
+static func oven_dmg(game) -> int:
+	return 2 * level(game, "hotoven")
+
+
+static func oven_coins(game) -> int:
+	return level(game, "pizzapurse")
+
+
+static func oven_cool(game) -> float:
+	return 1.2 * level(game, "quickbake")
+
+
+static func oven_stun(game) -> float:
+	return 1.0 * level(game, "longsquash")
+
+
+static func oven_echo(game) -> int:
+	return level(game, "doublebake")
+
+
+## OVEN PURSE: more coins every time the PIZZA OVEN at home pays.
+static func pizza_coins(game) -> int:
+	return 2 * level(game, "ovenpurse")
+
+
+## OVEN BANK: how many more times the PIZZA OVEN at home pays every visit.
+static func pizza_more(game) -> int:
+	return 3 * level(game, "ovenbank")
 
 
 ## BIG BEAM / HARD BEAM / BEAM PURSE / QUICK BEAM / LONG LIFT / DOUBLE BEAM (UFO BEAMS).

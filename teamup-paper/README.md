@@ -1477,6 +1477,27 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 52: PIZZA PLAZA (`pizza`) and PIZZA KRAG
+
+* A sunny pizza town (`pizza`, after ALIEN PLANET) with a red path: **PIZZA OVENS** on round red and white tiled
+  pads (`Level._oven_spot`, `oven_spots`), giant flat **pizza slices** you can run across (`_pizza_slice`),
+  **cheese blocks** (`_cheese_block`) and big **tomatoes** (`_tomato`).
+* **PIZZA OVENS** (`scripts/pizzaoven.gd`, class `PizzaOvens`, `main.gd` `ovens` / `ovens_now()`): touch one (`step`,
+  within `R`): DING! The pizza on top spins up and a ring spreads out to `RING` (`SPEED` blocks a second): every bad
+  guy it reaches takes `DMG`, gets a giant pizza on its head and is SQUASHED flat (`FLAT`) for `STUN` s (`stuck_t`,
+  `squashed`; its own scale comes back after), and pays `PAY` coin. It never hurts you. Then it heats up again for
+  `COOL` s (red light).
+* **PIZZA KRAG** (a red shell and a tall white chef's hat) is TOO CHEESY to hurt. His kitchen has 4 ovens
+  (`_make_ovens`, `BOSS_RING`); a ring that reaches him (`oven_hit`): SPLAT! He's squashed and stuck in cheese for
+  `CHEESE_STUN` s, and hits count double meanwhile.
+* **The PIZZA OVEN at home** (`main.gd` `home_oven`, `PizzaOvens.home_spot`, `home_fun`: an oven by a little table
+  with a checked cloth): every pizza pays `HOME_PAY` coins (MAMMA MIA!), `HOME_MAX` times a visit. Test:
+  `tests/pizzaoven_check.gd`.
+* Workshop page 28 (224 pieces): BIG BAKE (`oven_far`), HOT OVEN (`oven_dmg`), PIZZA PURSE (`oven_coins`), QUICK
+  BAKE (`oven_cool`), LONG SQUASH (`oven_stun`), DOUBLE BAKE (`oven_echo`: bakes once more), OVEN PURSE
+  (`pizza_coins`) and OVEN BANK (`pizza_more`).
+* Test: `tests/pizza_check.gd`.
+
 ## World 51: ALIEN PLANET (`alien`) and ZORP KRAG
 
 * A dusty purple planet (`alien`, after ART PARK) with a green path: **UFO BEAMS** on round landing pads
