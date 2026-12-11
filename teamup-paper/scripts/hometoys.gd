@@ -53,6 +53,8 @@ const TOYS := {
 	"toy_elephant": {"say": "TOOT TOOOOT!", "color": "9aa3b5", "sfx": "item"},
 	"toy_octopus": {"say": "BLUB BLUB!", "color": "e86a9a", "sfx": "jump"},
 	"teddy_bear": {"say": "BIG HUG!", "color": "b07a4a", "sfx": "item"},
+	"birthday_cake": {"say": "HAPPY BIRTHDAY!", "color": "ff9fc0", "sfx": "coin"},
+	"pinata": {"say": "WHACK! CANDY!", "color": "ff5aa8", "sfx": "stomp"},
 	"toy_sheep": {"say": "BAAAA!", "color": "fdfdf4", "sfx": "jump"},
 	"fish_tank": {"say": "BLOOP!", "color": "6ac8f0", "sfx": "coin"},
 	"bongo_drum": {"say": "BONGO BONGO!", "color": "e8a030", "sfx": "stomp"},

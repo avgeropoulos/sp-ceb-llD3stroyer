@@ -42,10 +42,11 @@ const KINDS := {
 	"ziggy": {"name": "ZIGGY", "world": "safari", "color": "fdfdf4", "fly": 0.0, "every": 60.0, "coins": 13, "found": "NEIGH! ZIGGY the baby zebra found 13 coins in the grass!"},
 	"snippy": {"name": "SNIPPY", "world": "reef", "color": "ff6a4a", "fly": 0.0, "every": 60.0, "coins": 14, "found": "SNIP SNIP! SNIPPY the little crab found 14 coins in the sand!"},
 	"snoozy": {"name": "SNOOZY", "world": "dream", "color": "c8a8ff", "fly": 1.0, "every": 60.0, "coins": 15, "found": "HOO HOO! SNOOZY the sleepy owl found 15 coins!"},
+	"sprinkles": {"name": "SPRINKLES", "world": "party", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 16, "found": "YIP YIP! SPRINKLES the party pup found 16 coins!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -212,6 +213,26 @@ static func pinball() -> Node3D:
 	for k in 5:
 		var a := TAU * k / 5.0
 		P.part(n, P.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.06, 0.7 + cos(a) * 0.06, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -a), false)
+	return n
+
+
+## SPRINKLES: a little cream puppy in a pointy party hat, with floppy ears and a wagging tail.
+static func party_pup() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.sph(0.2), Vector3(0, 0.26, -0.04), Color("f4dcb0"), Vector3(0.9, 0.85, 1.25))
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			P.part(n, P.cyl(0.05, 0.05, 0.18, 6), Vector3(sx * 0.1, 0.09, sz * 0.13 - 0.04), Color("f4dcb0"))
+		P.part(n, P.sph(0.08), Vector3(sx * 0.16, 0.48, 0.14), Color("c8945a"), Vector3(0.5, 1.2, 0.8))
+		P.part(n, P.sph(0.03), Vector3(sx * 0.07, 0.54, 0.3), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.sph(0.17), Vector3(0, 0.5, 0.16), Color("f4dcb0"))
+	P.part(n, P.sph(0.08), Vector3(0, 0.45, 0.3), Color("fdf0dc"), Vector3(1.2, 0.9, 0.9))
+	P.part(n, P.sph(0.035), Vector3(0, 0.49, 0.38), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.cyl(0.03, 0.03, 0.18, 6), Vector3(0, 0.36, -0.24), Color("f4dcb0"), Vector3.ONE, Vector3(-0.8, 0, 0), false)
+	P.part(n, P.cyl(0.01, 0.1, 0.24, 10), Vector3(0, 0.76, 0.14), Color("5ab8ff"))
+	P.part(n, P.cyl(0.07, 0.08, 0.03, 10), Vector3(0, 0.7, 0.14), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.sph(0.04), Vector3(0, 0.89, 0.14), Color("ff5aa8"), Vector3.ONE, Vector3.ZERO, false)
 	return n
 
 
@@ -535,6 +556,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = little_crab()
 		"snoozy":
 			body = sleepy_owl()
+		"sprinkles":
+			body = party_pup()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

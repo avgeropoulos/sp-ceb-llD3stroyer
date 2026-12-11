@@ -1831,6 +1831,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 party town decorations (212 in all)
+
+BIRTHDAY CAKE (HAPPY BIRTHDAY!), PINATA (WHACK! CANDY!) (the two noisy ones are `HomeToys`), BALLOON BUNCH,
+PRESENT PILE, GUMBALL MACHINE and CUPCAKE LAMP (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: SPRINKLES (25 in all)
+
+* **SPRINKLES** the party pup (beat PARTY KRAG) finds 16 coins every 60 s (`HomePet.party_pup()`).
+
 ## 6 dreamland decorations (206 in all)
 
 TEDDY BEAR (BIG HUG!), TOY SHEEP (BAAAA!) (the two noisy ones are `HomeToys`), MOON LAMP, STAR MOBILE, ROCKING HORSE
