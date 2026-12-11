@@ -52,10 +52,11 @@ const KINDS := {
 	"ember": {"name": "EMBER", "world": "dragon", "color": "ff8a2a", "fly": 0.6, "every": 60.0, "coins": 20, "found": "PUFF PUFF! EMBER the baby dragon found 20 coins!"},
 	"capey": {"name": "CAPEY", "world": "herocity", "color": "e8413b", "fly": 0.0, "every": 60.0, "coins": 20, "found": "WOOF! SUPER CAPEY found 20 coins!"},
 	"bleep": {"name": "BLEEP", "world": "robolab", "color": "6ad8ff", "fly": 0.5, "every": 60.0, "coins": 21, "found": "BLEEP BLOOP! BLEEP the little robot found 21 coins!"},
+	"ollie": {"name": "OLLIE", "world": "skatepark", "color": "5ef08a", "fly": 0.0, "every": 60.0, "coins": 21, "found": "RADICAL! OLLIE the turtle found 21 coins!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -222,6 +223,24 @@ static func pinball() -> Node3D:
 	for k in 5:
 		var a := TAU * k / 5.0
 		P.part(n, P.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.06, 0.7 + cos(a) * 0.06, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -a), false)
+	return n
+
+
+## OLLIE: a little green turtle riding a skateboard, with a backwards cap.
+static func skate_turtle() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.box(Vector3(0.24, 0.03, 0.5)), Vector3(0, 0.07, 0), Color("ff5ab4"))
+	for sz in [-1.0, 1.0]:
+		for sx in [-1.0, 1.0]:
+			P.part(n, P.sph(0.035), Vector3(sx * 0.08, 0.035, sz * 0.17), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.sph(0.15), Vector3(0, 0.2, -0.02), Color("4a8a3a"), Vector3(1, 0.7, 1.15))
+	P.part(n, P.sph(0.1), Vector3(0, 0.14, -0.02), Color("c8e88a"), Vector3(1.3, 0.4, 1.4))
+	P.part(n, P.sph(0.08), Vector3(0, 0.25, 0.18), Color("7ac85a"))
+	for sx in [-1.0, 1.0]:
+		P.part(n, P.sph(0.022), Vector3(sx * 0.04, 0.28, 0.25), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.cyl(0.075, 0.08, 0.05, 10), Vector3(0, 0.32, 0.17), Color("6ad8ff"))
+	P.part(n, P.box(Vector3(0.08, 0.015, 0.07)), Vector3(0, 0.31, 0.1), Color("6ad8ff"))
 	return n
 
 
@@ -743,6 +762,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = cape_pup()
 		"bleep":
 			body = hover_bot()
+		"ollie":
+			body = skate_turtle()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

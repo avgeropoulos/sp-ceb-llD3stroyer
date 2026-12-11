@@ -2028,6 +2028,16 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 skate park decorations (272 in all)
+
+SKATE RAMP (WHEEE! KICKFLIP!), BIG SPEAKER (BOOM BOOM! DANCE TIME!) (the two noisy ones are `HomeToys`), GRAFFITI
+BOARD, TRAFFIC CONE, SKATE HELMET and GIANT SNEAKER (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: OLLIE (35 in all)
+
+* **OLLIE** the little turtle on a skateboard (beat SKATER KRAG) rolls after you and finds 21 coins every 60 s
+  (`HomePet.skate_turtle()`).
+
 ## 6 robot lab decorations (266 in all)
 
 ROBOT BUDDY (BEEP BOOP! HELLO FRIEND!), PLASMA BALL (BZZZT! SPARKLY!) (the two noisy ones are `HomeToys`), CONTROL

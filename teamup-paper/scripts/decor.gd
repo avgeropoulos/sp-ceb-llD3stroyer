@@ -314,6 +314,13 @@ const ITEMS := [
 	{"id": "oil_can", "name": "OIL CAN", "coins": 10, "paint": true, "h": 0.8},
 	{"id": "lab_flasks", "name": "LAB FLASKS", "coins": 16, "h": 1.0},
 	{"id": "robot_arm", "name": "ROBOT ARM", "coins": 24, "paint": true, "h": 1.7},
+	# skate park things
+	{"id": "skate_ramp", "name": "SKATE RAMP", "coins": 24, "paint": true, "h": 0.9},
+	{"id": "big_speaker", "name": "BIG SPEAKER", "coins": 22, "paint": true, "h": 1.6},
+	{"id": "graffiti_board", "name": "GRAFFITI BOARD", "coins": 16, "h": 1.4},
+	{"id": "traffic_cone", "name": "TRAFFIC CONE", "coins": 8, "h": 0.8},
+	{"id": "skate_helmet", "name": "SKATE HELMET", "coins": 14, "paint": true, "h": 0.6},
+	{"id": "giant_sneaker", "name": "GIANT SNEAKER", "coins": 20, "paint": true, "h": 0.8},
 ]
 
 
@@ -2244,6 +2251,48 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
+		"skate_ramp":   # a little wooden kicker ramp with a skateboard on it
+			paint(r, Toys.box(Vector3(1.0, 0.08, 1.2)), Vector3(0, 0.32, 0), Color("c89a6a"), Vector3.ONE, Vector3(0.5, 0, 0))
+			P.call(r, Toys.box(Vector3(1.0, 0.6, 0.08)), Vector3(0, 0.3, -0.52), Color("a8743a"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.06, 0.55, 1.1)), Vector3(sx * 0.5, 0.25, -0.02), Color("a8743a"), Vector3(1, 1, 1), Vector3(0.5, 0, 0))
+			P.call(r, Toys.box(Vector3(0.24, 0.04, 0.7)), Vector3(0, 0.42, 0.05), Color("5ef08a"), Vector3.ONE, Vector3(0.5, 0, 0))
+			for sz in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.04), Vector3(0, 0.38 + sz * 0.15, 0.05 - sz * 0.27), Color("ffd23a"), Vector3(2.5, 1, 1), Vector3.ZERO, false)
+		"big_speaker":   # a tall black speaker with two big round speakers
+			paint(r, Toys.box(Vector3(0.7, 1.4, 0.6)), Vector3(0, 0.7, 0), Color("3a3f4f"))
+			for k in 2:
+				var y := 0.45 + k * 0.6
+				var rr := 0.25 if k == 0 else 0.16
+				P.call(r, Toys.cyl(rr, rr, 0.04, 18), Vector3(0, y, 0.3), Color("23233a"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+				P.call(r, Toys.cyl(rr * 0.4, rr * 0.4, 0.06, 12), Vector3(0, y, 0.31), Color("8a90a8"), Vector3.ONE, Vector3(PI / 2, 0, 0), false, 0.5)
+			P.call(r, Toys.box(Vector3(0.4, 0.05, 0.02)), Vector3(0, 1.3, 0.305), Color("ff5ab4"), Vector3.ONE, Vector3.ZERO, false, 0.8)
+		"graffiti_board":   # a board on legs, sprayed with bright colours and a big star
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.08, 1.2, 0.08)), Vector3(sx * 0.5, 0.6, 0), Color("6a6f80"))
+			P.call(r, Toys.box(Vector3(1.2, 0.8, 0.06)), Vector3(0, 0.95, 0), Color("fdf8f0"))
+			var gc := ["ff5ab4", "6ad8ff", "5ef08a", "ffd23a"]
+			for k in 4:
+				P.call(r, Toys.sph(0.2), Vector3(-0.4 + k * 0.27, 0.85 + 0.12 * sin(k * 2.1), 0.035), Color(gc[k]), Vector3(1.3, 0.8, 0.1), Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.16, 0.16, 0.02, 5), Vector3(0.1, 1.12, 0.045), Color("e8413b"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+		"traffic_cone":   # an orange traffic cone with white stripes
+			P.call(r, Toys.box(Vector3(0.5, 0.06, 0.5)), Vector3(0, 0.03, 0), Color("ff8a2a"))
+			P.call(r, Toys.cyl(0.04, 0.2, 0.7, 14), Vector3(0, 0.4, 0), Color("ff8a2a"))
+			P.call(r, Toys.cyl(0.145, 0.163, 0.08, 14), Vector3(0, 0.3, 0), Color("fdfdf4"))
+			P.call(r, Toys.cyl(0.1, 0.118, 0.08, 14), Vector3(0, 0.5, 0), Color("fdfdf4"))
+		"skate_helmet":   # a shiny round skate helmet on a little stand
+			P.call(r, Toys.cyl(0.08, 0.15, 0.25, 10), Vector3(0, 0.12, 0), Color("6a6f80"))
+			paint(r, Toys.sph(0.3), Vector3(0, 0.32, 0), Color("3a6ae8"), Vector3(1, 0.8, 1.15), Vector3.ZERO, true, 0.6)
+			P.call(r, Toys.box(Vector3(0.04, 0.05, 0.5)), Vector3(0, 0.55, 0), Color("fdfdf4"))
+			P.call(r, Toys.cyl(0.07, 0.07, 0.02, 5), Vector3(0.22, 0.4, 0.1), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, PI / 2), false)
+		"giant_sneaker":   # a huge high-top sneaker with laces
+			P.call(r, Toys.box(Vector3(0.55, 0.12, 1.1)), Vector3(0, 0.06, 0.05), Color("fdfdf4"))
+			paint(r, Toys.box(Vector3(0.5, 0.3, 0.95)), Vector3(0, 0.27, 0.05), Color("e8413b"))
+			paint(r, Toys.box(Vector3(0.5, 0.42, 0.45)), Vector3(0, 0.55, -0.2), Color("e8413b"))
+			P.call(r, Toys.sph(0.26), Vector3(0, 0.22, 0.48), Color("fdfdf4"), Vector3(1, 0.6, 0.6))
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.34, 0.03, 0.04)), Vector3(0, 0.36 + k * 0.1, 0.03 - k * 0.07), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.07, 0.07, 0.02, 5), Vector3(0.26, 0.35, 0.05), Color("fdfdf4"), Vector3.ONE, Vector3(0, 0, PI / 2), false)
 		"robot_buddy":   # a friendly boxy robot with a screen face and an antenna
 			for sx in [-1.0, 1.0]:
 				P.call(r, Toys.box(Vector3(0.18, 0.4, 0.22)), Vector3(sx * 0.15, 0.2, 0), Color("6a6f80"))

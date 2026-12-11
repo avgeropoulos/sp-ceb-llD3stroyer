@@ -70,6 +70,8 @@ const TOYS := {
 	"phone_booth": {"say": "RING RING! HERO HOTLINE!", "color": "e8413b", "sfx": "item"},
 	"robot_buddy": {"say": "BEEP BOOP! HELLO FRIEND!", "color": "8a90a8", "sfx": "swap"},
 	"plasma_ball": {"say": "BZZZT! SPARKLY!", "color": "a83aa8", "sfx": "zap"},
+	"skate_ramp": {"say": "WHEEE! KICKFLIP!", "color": "5ef08a", "sfx": "jump2"},
+	"big_speaker": {"say": "BOOM BOOM! DANCE TIME!", "color": "ff5ab4", "sfx": "slam"},
 	"milkshake": {"say": "SLUUURP!", "color": "ff9fc0", "sfx": "jump2"},
 	"garden_gnome": {"say": "HELLO THERE!", "color": "3a7ad0", "sfx": "jump2"},
 	"pinata": {"say": "WHACK! CANDY!", "color": "ff5aa8", "sfx": "stomp"},

@@ -477,6 +477,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					bl.step(1.0 / 60)
 				check(g.coins == coins33 + 21, "BLEEP finds 21 coins (%d)" % (g.coins - coins33))
+				# OLLIE (SKATE PARK)
+				g.cleared_w["skatepark"] = 1
+				check(HomePet.owned(g).slice(34) == ["ollie"], "SKATER KRAG brings OLLIE (%s)" % str(HomePet.owned(g)))
+				var ol := HomePet.new()
+				g.level.add_child(ol)
+				ol.setup(g, g.level, "ollie", 34)
+				check(ol.tag.text == "OLLIE", "his name is over him")
+				var coins34: int = g.coins
+				ol.dig_t = 0.05
+				for i in 10:
+					ol.step(1.0 / 60)
+				check(g.coins == coins34 + 21, "OLLIE finds 21 coins (%d)" % (g.coins - coins34))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")
