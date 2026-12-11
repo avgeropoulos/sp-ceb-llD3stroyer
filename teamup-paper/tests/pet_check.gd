@@ -405,6 +405,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					dd.step(1.0 / 60)
 				check(g.coins == coins27 + 18, "DOODLE finds 18 coins (%d)" % (g.coins - coins27))
+				# ZIP (ALIEN PLANET)
+				g.cleared_w["alien"] = 1
+				check(HomePet.owned(g).slice(28) == ["zip"], "ZORP KRAG brings ZIP (%s)" % str(HomePet.owned(g)))
+				var zp := HomePet.new()
+				g.level.add_child(zp)
+				zp.setup(g, g.level, "zip", 28)
+				check(zp.tag.text == "ZIP", "his name is over him")
+				var coins28: int = g.coins
+				zp.dig_t = 0.05
+				for i in 10:
+					zp.step(1.0 / 60)
+				check(g.coins == coins28 + 18, "ZIP finds 18 coins (%d)" % (g.coins - coins28))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

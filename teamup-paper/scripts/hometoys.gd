@@ -58,6 +58,8 @@ const TOYS := {
 	"ice_cream_truck": {"say": "DING DING! ICE CREAM!", "color": "ff9fc0", "sfx": "coin"},
 	"artist_easel": {"say": "WHAT A PICTURE!", "color": "8ad0ff", "sfx": "item"},
 	"twisty_sculpture": {"say": "OOOH, ART!", "color": "b48cff", "sfx": "jump2"},
+	"flying_saucer": {"say": "BEEP BOOP!", "color": "7dff8a", "sfx": "zap"},
+	"alien_statue": {"say": "HELLO, EARTHLING!", "color": "7dff8a", "sfx": "item"},
 	"milkshake": {"say": "SLUUURP!", "color": "ff9fc0", "sfx": "jump2"},
 	"garden_gnome": {"say": "HELLO THERE!", "color": "3a7ad0", "sfx": "jump2"},
 	"pinata": {"say": "WHACK! CANDY!", "color": "ff5aa8", "sfx": "stomp"},

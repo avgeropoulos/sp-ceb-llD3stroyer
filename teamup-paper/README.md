@@ -1911,6 +1911,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 alien planet decorations (236 in all)
+
+FLYING SAUCER (BEEP BOOP!), ALIEN STATUE (HELLO, EARTHLING!) (the two noisy ones are `HomeToys`), CRYSTAL CLUSTER,
+SATELLITE DISH, SPACE PLANT and MOON ROCK SEAT (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: ZIP (29 in all)
+
+* **ZIP** the little three-eyed alien (beat ZORP KRAG) finds 18 coins every 60 s (`HomePet.baby_alien()`).
+
 ## 6 art park decorations (230 in all)
 
 ARTIST EASEL (WHAT A PICTURE!), TWISTY SCULPTURE (OOOH, ART!) (the two noisy ones are `HomeToys`), CRAYON BOX,

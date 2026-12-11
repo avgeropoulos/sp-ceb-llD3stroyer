@@ -272,6 +272,13 @@ const ITEMS := [
 	{"id": "paint_cans", "name": "PAINT CANS", "coins": 14, "h": 0.7},
 	{"id": "twisty_sculpture", "name": "TWISTY SCULPTURE", "coins": 26, "paint": true, "h": 1.8},
 	{"id": "giant_pencil", "name": "GIANT PENCIL", "coins": 16, "paint": true, "h": 1.9},
+	# alien planet things
+	{"id": "flying_saucer", "name": "FLYING SAUCER", "coins": 26, "h": 1.4},
+	{"id": "alien_statue", "name": "ALIEN STATUE", "coins": 22, "paint": true, "h": 1.6},
+	{"id": "crystal_cluster", "name": "CRYSTAL CLUSTER", "coins": 20, "h": 1.3},
+	{"id": "satellite_dish", "name": "SATELLITE DISH", "coins": 18, "paint": true, "h": 1.5},
+	{"id": "space_plant", "name": "SPACE PLANT", "coins": 14, "h": 1.2},
+	{"id": "moon_rock_seat", "name": "MOON ROCK SEAT", "coins": 12, "h": 0.6},
 ]
 
 
@@ -2202,6 +2209,49 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
+		"flying_saucer":   # a little flying saucer on three legs, with lights all round
+			for k in 3:
+				var a := k * TAU / 3.0
+				P.call(r, Toys.cyl(0.03, 0.03, 0.75, 6), Vector3(cos(a) * 0.4, 0.35, sin(a) * 0.4), Color("8a90a8"), Vector3.ONE, Vector3(sin(a) * 0.3, 0, -cos(a) * 0.3), false)
+			P.call(r, Toys.sph(0.75), Vector3(0, 0.85, 0), Color("b8c0d8"), Vector3(1, 0.28, 1))
+			P.call(r, Toys.sph(0.34), Vector3(0, 1.02, 0), Color("9fffd0"), Vector3(1, 0.8, 1), Vector3.ZERO, true, 0.4)
+			P.call(r, Toys.sph(0.11), Vector3(0, 1.1, 0.12), Color("7dff8a"))
+			var lc := ["ff8ac8", "ffd23a", "5ab8ff", "7dff8a"]
+			for k in 10:
+				var a := k * TAU / 10.0
+				P.call(r, Toys.sph(0.08), Vector3(cos(a) * 0.74, 0.85, sin(a) * 0.74), Color(lc[k % 4]), Vector3.ONE, Vector3.ZERO, false, 0.9)
+		"alien_statue":   # a big friendly green alien waving, with antennae
+			P.call(r, Toys.box(Vector3(0.6, 0.2, 0.6)), Vector3(0, 0.1, 0), Color("8a90a8"))
+			paint(r, Toys.sph(0.26), Vector3(0, 0.55, 0), Color("7dff8a"), Vector3(1, 1.3, 0.9))
+			paint(r, Toys.sph(0.3), Vector3(0, 1.08, 0), Color("7dff8a"), Vector3(1.1, 0.95, 1))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.09), Vector3(sx * 0.13, 1.1, 0.24), Color("23233a"), Vector3(1, 1.3, 0.6), Vector3.ZERO, false)
+				P.call(r, Toys.cyl(0.02, 0.02, 0.3, 6), Vector3(sx * 0.14, 1.45, 0), Color("4ac070"), Vector3.ONE, Vector3(0, 0, -sx * 0.4), false)
+				P.call(r, Toys.sph(0.06), Vector3(sx * 0.21, 1.6, 0), Color("fff4a8"), Vector3.ONE, Vector3.ZERO, false, 0.9)
+			P.call(r, Toys.cyl(0.05, 0.05, 0.45, 8), Vector3(0.36, 0.86, 0), Color("7dff8a"), Vector3.ONE, Vector3(0, 0, -0.6))
+			P.call(r, Toys.cyl(0.05, 0.05, 0.35, 8), Vector3(-0.3, 0.5, 0), Color("7dff8a"), Vector3.ONE, Vector3(0, 0, -0.3))
+			P.call(r, Toys.box(Vector3(0.14, 0.03, 0.02)), Vector3(0, 0.95, 0.29), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+		"crystal_cluster":   # a glowing cluster of purple crystals on a rock
+			P.call(r, Toys.sph(0.4), Vector3(0, 0.12, 0), Color("6a6f80"), Vector3(1.2, 0.5, 1))
+			var cr := [[0.0, 0.0, 1.1, 0.0], [0.22, 0.08, 0.7, 0.5], [-0.2, 0.1, 0.8, -0.45], [0.05, -0.22, 0.6, 0.35], [-0.12, -0.18, 0.5, -0.3]]
+			for c in cr:
+				P.call(r, Toys.cyl(0.0, 0.11, float(c[2]), 6), Vector3(c[0], 0.2 + float(c[2]) * 0.5, c[1]), Color("b48cff"), Vector3.ONE, Vector3(float(c[1]) * 2.0, 0, -float(c[0]) * 2.0), true, 0.5)
+		"satellite_dish":   # a white dish pointing up at the stars
+			P.call(r, Toys.box(Vector3(0.5, 0.12, 0.5)), Vector3(0, 0.06, 0), Color("8a90a8"))
+			P.call(r, Toys.cyl(0.06, 0.06, 0.7, 8), Vector3(0, 0.45, 0), Color("b8bcc8"))
+			paint(r, Toys.cyl(0.55, 0.12, 0.25, 18), Vector3(0.05, 0.95, 0), Color("fdfdf4"), Vector3.ONE, Vector3(0, 0, -0.5))
+			P.call(r, Toys.cyl(0.02, 0.02, 0.45, 6), Vector3(0.2, 1.2, 0), Color("8a90a8"), Vector3.ONE, Vector3(0, 0, -0.5), false)
+			P.call(r, Toys.sph(0.05), Vector3(0.31, 1.4, 0), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false, 0.9)
+		"space_plant":   # a funny alien plant: curly stalks with glowing bulbs
+			P.call(r, Toys.cyl(0.25, 0.2, 0.3, 12), Vector3(0, 0.15, 0), Color("6a6f80"))
+			var sp := [[0.0, 0.0, 0.9, "7dff8a"], [0.14, 0.06, 0.65, "5ab8ff"], [-0.13, -0.05, 0.75, "ff8ac8"]]
+			for c in sp:
+				P.call(r, Toys.cyl(0.03, 0.03, float(c[2]), 6), Vector3(c[0], 0.3 + float(c[2]) * 0.5, c[1]), Color("4ac070"), Vector3.ONE, Vector3(c[1] * 2.0, 0, -c[0] * 2.0), false)
+				P.call(r, Toys.sph(0.1), Vector3(float(c[0]) * 1.6, 0.32 + float(c[2]), float(c[1]) * 1.6), Color(c[3]), Vector3.ONE, Vector3.ZERO, true, 0.7)
+		"moon_rock_seat":   # a bumpy grey moon rock to sit on, with little craters
+			P.call(r, Toys.sph(0.45), Vector3(0, 0.28, 0), Color("b8bcc8"), Vector3(1.2, 0.65, 1))
+			for c in [[0.2, 0.15], [-0.25, 0.05], [0.0, -0.3], [-0.1, 0.32]]:
+				P.call(r, Toys.cyl(0.08, 0.08, 0.02, 10), Vector3(c[0], 0.56, c[1]), Color("8a90a8"), Vector3.ONE, Vector3.ZERO, false)
 		"artist_easel":   # a wooden easel with a sunny picture on it
 			for sx in [-1.0, 1.0]:
 				P.call(r, Toys.box(Vector3(0.06, 1.7, 0.06)), Vector3(sx * 0.32, 0.82, 0.1), Color("c8945a"), Vector3.ONE, Vector3(-0.15, 0, sx * -0.12))
