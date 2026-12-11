@@ -148,7 +148,8 @@ func _process(_dt: float) -> bool:
 			check(g.state == "home", "BACK stops fishing")
 			check(g.leader().position.distance_to(g.home.dock_back()) < 0.5, "you stand back on the dock")
 			var d := Saves.read(1)
-			check(int(d.get("fish", {}).get("king", 0)) == 1, "the fish are saved with the file")
+			# (the first fish above is random, so KING may have been caught twice: compare with the game's own count)
+			check(int(d.get("fish", {}).get("king", 0)) >= 1 and int(d.get("fish", {}).get("king", 0)) == int(g.fish.get("king", 0)), "the fish are saved with the file")
 			g.fish = {}
 			d["fish"]["nonsense"] = 5
 			g._apply_save(d)
