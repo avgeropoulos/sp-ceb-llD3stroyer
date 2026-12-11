@@ -184,9 +184,11 @@ bare fists against Irus, a stone discus at the Phaeacian games, nothing at all a
 ## The voyage
 
 The chapters are listed at the top. Each one opens with a card (its Book and place), sets its tasks
-in a line at the top of the screen, with a gold beam over where to go, and ends with Homer's own
+in a line at the top of the screen, with a gold beam over where to go (and a bronze arrow at the
+edge of the screen when it is behind you or out of view), and ends with Homer's own
 words. Fail a task (fall, or let the shades drink the blood) and you can try that chapter again.
-**Continue** on the title screen starts from the furthest chapter you have reached; the sea chart
+**Continue** on the title screen starts from the furthest chapter you have reached, and
+**Chapters** replays any chapter up to there; the sea chart
 comes between chapters, with **Skip** to go straight on.
 
 ## How it's built

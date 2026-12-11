@@ -27,6 +27,7 @@ export function createStoryHud(ctx) {
       <div class="sh-card-s"></div>
     </div>
     <div class="sh-item"><b></b><span></span></div>
+    <div class="sh-way" aria-hidden="true"><svg viewBox="-20 -20 40 40"><path d="M14 0 L-8 -11 L-3 0 L-8 11 Z"/></svg><span></span></div>
     <div class="sh-curtain"></div>
     <div class="sh-flash"></div>`;
   (ctx.overlay || document.body).appendChild(root);
@@ -43,6 +44,12 @@ export function createStoryHud(ctx) {
   const itemEl = q('.sh-item');
   const curtainEl = q('.sh-curtain');
   const flashEl = q('.sh-flash');
+  const wayEl = q('.sh-way');
+  const wayArrow = q('.sh-way svg');
+  const wayDist = q('.sh-way span');
+  let wayOn = false;
+  let wayLast = '';
+  const wayV = new THREE.Vector3();
 
   let objective = null;
   let lastSub = '';
@@ -209,9 +216,64 @@ export function createStoryHud(ctx) {
         objSub.textContent = r > 2 ? (sub ? `${sub} · ${r} m` : `${r} m`) : sub;
       }
     }
+    updateWay(playing);
     if (objective && objective.progress && Array.isArray(objective.progress)) {
       const p = objective.progress;
       objFill.style.width = `${Math.round(clamp(p[0] / Math.max(1, p[1]), 0, 1) * 100)}%`;
+    }
+  }
+
+  /**
+   * The waymark: a bronze arrow at the edge of the screen pointing to the objective's marker while
+   * it is off screen or behind (the beacon itself shows when it is in view).
+   */
+  function updateWay(playing) {
+    const cam = ctx.camera;
+    const st = ctx.waves;
+    const pt = playing && objective && cam && st && st.markerPoint ? st.markerPoint() : null;
+    let show = false;
+    if (pt) {
+      cam.updateMatrixWorld();
+      wayV.set(pt.x, pt.y + 1.2, pt.z).applyMatrix4(cam.matrixWorldInverse);
+      const front = wayV.z < -0.2;
+      const W = root.clientWidth || window.innerWidth;
+      const H = root.clientHeight || window.innerHeight;
+      let nx = 0;
+      let ny = 0;
+      if (front) {
+        const v = wayV.clone().applyMatrix4(cam.projectionMatrix);
+        nx = v.x;
+        ny = v.y;
+      }
+      const onScreen = front && Math.abs(nx) < 0.92 && Math.abs(ny) < 0.88;
+      if (!onScreen) {
+        // Direction on screen: in front, from the projection; behind, mostly to the side it is on.
+        let ax = front ? nx : wayV.x;
+        let ay = front ? ny : Math.min(0, wayV.y) * 0.25 - 0.05;
+        if (!front && Math.abs(ax) < 0.05) ax = ax < 0 ? -0.05 : 0.05;
+        const a = Math.atan2(ay, ax);
+        const rx = W / 2 - 46;
+        const ry = H / 2 - 56;
+        // Where the ray from the centre meets the edge (a rounded rectangle of the screen).
+        const c = Math.cos(a);
+        const sn = Math.sin(a);
+        const k = Math.min(rx / Math.max(1e-4, Math.abs(c)), ry / Math.max(1e-4, Math.abs(sn)));
+        const x = W / 2 + c * k;
+        const y = H / 2 - sn * k;
+        wayEl.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`;
+        wayArrow.style.transform = `rotate(${(-a * 180 / Math.PI).toFixed(1)}deg)`;
+        const d = st.markerDistance ? st.markerDistance() : null;
+        const txt = d !== null && d > 2 ? `${Math.round(d)} m` : '';
+        if (txt !== wayLast) {
+          wayLast = txt;
+          wayDist.textContent = txt;
+        }
+        show = true;
+      }
+    }
+    if (show !== wayOn) {
+      wayOn = show;
+      wayEl.classList.toggle('is-on', show);
     }
   }
 

@@ -11,7 +11,7 @@ const chapterTitle = (n) => (CHAPTERS[clamp(n | 0, 1, CHAPTERS.length) - 1] || C
 import { HILT_RELEASED, effectiveGrip, appOrientation, sensitivityKey, flipKeys } from '../core/grip.js';
 import { SENSITIVITY_MIN, SENSITIVITY_MAX } from '../motion/gestures.js';
 
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const roman = (n) => ROMAN[n] || String(n);
 const groupDigits = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
@@ -260,6 +260,7 @@ export function createMenus(ctx) {
           <div class="mn-ctlpick mn-grippick"><span class="mn-ctlpick-l">Grip</span>
             <div class="mn-seg" data-field="grip"><button type="button" data-v="hilt">Hilt</button><button type="button" data-v="window">Window</button></div></div>
           <div class="mn-title-pair">
+            <button type="button" class="mn-btn mn-quiet mn-chapters-btn" data-act="chapters">Chapters</button>
             <button type="button" class="mn-btn mn-quiet" data-act="howto">How to play</button>
             <button type="button" class="mn-btn mn-quiet" data-act="settings">Settings</button>
           </div>
@@ -428,6 +429,41 @@ export function createMenus(ctx) {
   // How to play opens on the tab of the control in use.
   let howtoTab = null;
   const controlTab = () => (settings.control === 'motion' || settings.control === 'buttons' ? settings.control : 'touch');
+
+  // Chapters: replay any chapter the voyage has reached (each starts from its leg on the map).
+  function buildChapters() {
+    const s = screen('chapters', 'mn-settings mn-chapters mn-dim', `
+      <div class="mn-panel mn-panel-full">
+        <header class="mn-head">
+          <h2 class="mn-h">Chapters</h2>
+          <button type="button" class="mn-btn mn-back" data-act="back">Back</button>
+        </header>
+        <div class="mn-meander mn-meander-thin"></div>
+        <div class="mn-body"><div class="mn-chap-grid"></div></div>
+      </div>`);
+    const grid = s.querySelector('.mn-chap-grid');
+    CHAPTERS.forEach((c, i) => {
+      const b = el('button', 'mn-chap');
+      b.type = 'button';
+      b.dataset.act = 'chapter';
+      b.dataset.n = String(i + 1);
+      b.innerHTML = '<span class="mn-chap-n"></span><span class="mn-chap-t"><b></b><small></small></span>';
+      b.querySelector('.mn-chap-n').textContent = roman(i + 1);
+      b.querySelector('b').textContent = c.title;
+      b.querySelector('small').textContent = `${c.kicker} · ${c.book}`;
+      grid.appendChild(b);
+    });
+  }
+
+  function renderChapters() {
+    const reached = loadProgress();
+    for (const b of screens.chapters.querySelectorAll('.mn-chap')) {
+      const n = +b.dataset.n;
+      b.disabled = n > reached;
+      b.classList.toggle('is-locked', n > reached);
+      b.classList.toggle('is-next', n === reached);
+    }
+  }
 
   function buildHowto() {
     const card = (svg, title, text, warn) => `<figure class="mn-card">${svg}<figcaption><b>${title}</b><span>${text}</span>${warn ? `<em>${warn}</em>` : ''}</figcaption></figure>`;
@@ -606,6 +642,7 @@ export function createMenus(ctx) {
   buildGameOver();
   buildSettings();
   buildHowto();
+  buildChapters();
   buildSafety();
   buildNotice();
   buildGrip();
@@ -872,6 +909,7 @@ export function createMenus(ctx) {
     const cont = s.querySelector('.mn-continue');
     cont.classList.toggle('is-hidden', reached <= 1);
     cont.querySelector('small').textContent = chapterTitle(reached);
+    s.querySelector('.mn-chapters-btn').classList.toggle('is-hidden', reached <= 1);
     probeMotion();
   }
 
@@ -1008,8 +1046,19 @@ export function createMenus(ctx) {
         break;
       case 'continue':
         sfx('uiConfirm');
-        startFlow('voyage', { to: loadProgress() }, name);
+        startFlow('voyage', { to: loadProgress(), fresh: true }, name);
         break;
+      case 'chapters':
+        sfx('uiTap');
+        renderChapters();
+        push('chapters');
+        break;
+      case 'chapter': {
+        const n = clamp(+b.dataset.n || 1, 1, loadProgress());
+        sfx('uiConfirm');
+        startFlow('voyage', { to: n, fresh: true }, name);
+        break;
+      }
       case 'agoge':
         sfx('uiConfirm');
         startFlow('training', {}, name);

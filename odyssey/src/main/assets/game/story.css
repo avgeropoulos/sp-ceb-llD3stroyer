@@ -240,3 +240,43 @@
   text-shadow: 0 1px 2px #000;
 }
 .vy-gear b { display: block; font-weight: normal; color: #e2c88a; letter-spacing: 0.25em; font-size: 10px; text-transform: uppercase; }
+
+/* The waymark: points to the objective while its marker is off screen (ui/story-hud.js). */
+.sh-way {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+.sh-way.is-on { opacity: 1; }
+#story-hud.is-off .sh-way,
+#story-hud.is-paused .sh-way { opacity: 0; }
+.sh-way svg {
+  position: absolute;
+  left: -23px;
+  top: -23px;
+  width: 46px;
+  height: 46px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+}
+.sh-way path {
+  fill: #e3b85a;
+  stroke: #3a210f;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.sh-way span {
+  position: absolute;
+  left: -30px;
+  top: 24px;
+  width: 60px;
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--cream, #f3e4c4);
+  text-shadow: 0 1px 2px #000, 0 0 6px #000;
+}

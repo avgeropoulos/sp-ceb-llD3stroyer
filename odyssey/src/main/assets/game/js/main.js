@@ -328,7 +328,7 @@ async function boot() {
         ctx.training.start();
       }
     } else if (mode === 'voyage') {
-      if ((opts.to ?? 1) <= 1) ctx.voyageTotals = { kills: 0, score: 0 };
+      if ((opts.to ?? 1) <= 1 || opts.fresh) ctx.voyageTotals = { kills: 0, score: 0 };
       resetAll('title');
       ctx.audio.setAmbience('calm');
       ctx.audio.setMusic?.('title');
