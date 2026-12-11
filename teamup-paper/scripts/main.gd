@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_book: StoryBooks   # the POP-UP BOOK at home: open it for coins (storybook.gd)
 var home_bell: JingleBells   # the JINGLE BELL at home: ring it for coins (jinglebell.gd)
 var home_camp: CampLanterns   # the CAMP LANTERN at home: shine it for coins (camplight.gd)
 var home_zoom: RaceFlags   # the CHECKERED FLAG at home: wave it for coins (raceflag.gd)
@@ -526,6 +527,9 @@ func _ready_level() -> void:
 		bells = JingleBells.new()
 		level.add_child(bells)
 		bells.setup(self, level)
+		books = StoryBooks.new()
+		level.add_child(books)
+		books.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -990,6 +994,14 @@ func enter_home() -> void:
 	if jb2.size() == 1:
 		home_bell.add(jb2[0], JingleBells.RING)
 		keep_off.append(jb2[0])
+	home_book = StoryBooks.new()   # the POP-UP BOOK: open it for coins
+	level.add_child(home_book)
+	home_book.setup(self, level)
+	home_book.home_fun = true
+	var sb2: Array = StoryBooks.home_spot(level, keep_off)
+	if sb2.size() == 1:
+		home_book.add(sb2[0], StoryBooks.RING)
+		keep_off.append(sb2[0])
 	_far_hide_home_games()
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
@@ -1516,6 +1528,8 @@ func _step_home(dt: float) -> void:
 			home_camp.step(dt)
 		if home_bell and is_instance_valid(home_bell):
 			home_bell.step(dt)
+		if home_book and is_instance_valid(home_book):
+			home_book.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -3050,6 +3064,8 @@ func _step(dt: float) -> void:
 		camps.step(dt)
 	if bells and is_instance_valid(bells):
 		bells.step(dt)
+	if books and is_instance_valid(books):
+		books.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -3082,7 +3098,7 @@ const HOME_GAME_FAR := 60.0
 const HOME_LABEL_FAR := 40.0
 
 func _far_hide_home_games() -> void:
-	for h in [home_bell, home_camp, home_zoom, home_cop, home_pup, home_glim, home_flour, home_nut, home_jack, home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
+	for h in [home_book, home_bell, home_camp, home_zoom, home_cop, home_pup, home_glim, home_flour, home_nut, home_jack, home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
 			home_pucks, home_bumpers, home_dominoes, home_seesaws, home_bubbler]:
 		if h == null or not is_instance_valid(h):
 			continue
@@ -3101,6 +3117,17 @@ func _far_hide_home_games() -> void:
 		if nd is Label3D and (nd as Label3D).visibility_range_end == 0.0:
 			(nd as Label3D).visibility_range_end = HOME_LABEL_FAR
 			(nd as Label3D).visibility_range_end_margin = 4.0
+
+
+## POP-UP BOOKS (STORYBOOK LIBRARY, BOOKWORM KRAG's library): see storybook.gd.
+var books: StoryBooks
+
+func books_now() -> StoryBooks:
+	if books == null or not is_instance_valid(books):
+		books = StoryBooks.new()
+		level.add_child(books)
+		books.setup(self, level)
+	return books
 
 
 ## JINGLE BELLS (NORTH POLE, ELF KRAG's toy workshop): see jinglebell.gd.

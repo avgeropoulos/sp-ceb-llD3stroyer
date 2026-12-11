@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -292,6 +292,10 @@ const INFO := {
 		"sky": ["5a7ad0", "c8d8f8", "f4f8ff"], "fog": "e8f0ff", "sun": "fff4f0", "ambient": "eaf0f8",
 		"map": Vector3(850, 0, 104), "top": "snow_top", "side": "snow_side", "boss_hp": 340,
 		"hello": "Ho ho ho! Welcome to the NORTH POLE! Presents, candy canes and Christmas trees in the snow! See a golden JINGLE BELL? Touch it: JINGLE! Bad guys dance. ELF KRAG is TOO JOLLY... until the bells ring by him!"},
+	"library": {"name": "71-1  STORYBOOK LIBRARY", "short": "LIBRARY", "song": "cozy", "after": "northpole",
+		"sky": ["4a8ae0", "c4dcf8", "f4f0e4"], "fog": "e4e8f0", "sun": "fff4e0", "ambient": "eceae4",
+		"map": Vector3(866, 0, 112), "top": "grass_top", "side": "grass_side", "boss_hp": 345,
+		"hello": "Once upon a time... the STORYBOOK LIBRARY! Book stacks, bookshelves and globes in a garden! See a giant open book? Touch it: POP! A paper monster pops out and bad guys get a fright. BOOKWORM KRAG is TOO CLEVER... until a pop-up book surprises him!"},
 }
 
 ## The home island on the sky map.

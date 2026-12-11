@@ -1477,6 +1477,26 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 71: STORYBOOK LIBRARY (`library`) and BOOKWORM KRAG
+
+* A library garden (`library`, after NORTH POLE) on grass with a stone path: **POP-UP BOOKS** on round plank pads with
+  a blue and yellow edge (`Level._book_spot`, `book_spots`), **book stacks** (`_book_stack`), **bookshelves**
+  (`_book_shelf`) and **globes** on stands (`_globe_stand`).
+* **POP-UP BOOKS** (`scripts/storybook.gd`, class `StoryBooks`, `main.gd` `books` / `books_now()`): touch one (`step`,
+  within `R`): POP! A paper monster pops up and a ring of flying pages spreads out to `RING` (`SPEED` blocks a second):
+  every bad guy it reaches takes `DMG` and is SURPRISED for `STUN` s (`stuck_t`, `surprised`: little pages fluttering
+  over its head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s (red light).
+* **BOOKWORM KRAG** (blue shell, round glasses and a square graduation cap with a gold tassel) is TOO CLEVER to hurt.
+  His library has 4 pop-up books (`_make_books`, `BOSS_RING`); a pop that reaches him (`book_hit`): POP! He shakes with
+  fright for `BOOK_STUN` s, and hits count double meanwhile.
+* **The POP-UP BOOK at home** (`main.gd` `home_book`, `StoryBooks.home_spot`, `home_fun`: a pop-up book by a little
+  pile of storybooks): every pop pays `HOME_PAY` coins (THE END!), `HOME_MAX` times a visit. Test:
+  `tests/storybook_check.gd`.
+* Workshop page 47 (376 pieces): BIG BOOK (`book_far`), SCARY BOOK (`book_dmg`), BOOK PURSE (`book_coins`), QUICK BOOK
+  (`book_cool`), LONG STORY (`book_stun`), DOUBLE BOOK (`book_echo`: pops once more), SHELF PURSE (`shelf_coins`) and
+  SHELF BANK (`shelf_more`).
+* Test: `tests/library_check.gd`.
+
 ## World 70: NORTH POLE (`northpole`) and ELF KRAG
 
 * A snowy toy village (`northpole`, after CAMPSITE, falling snow) with snowy pine trees and a plank path: **JINGLE BELLS**
@@ -2278,6 +2298,17 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 storybook library decorations (356 in all)
+
+TOY BOOKWORM (HELLO! LET'S READ A STORY!), ABC BLOCKS (A, B, C! EASY AS 1, 2, 3!) (the two noisy ones are
+`HomeToys`), BOOK TOWER, WORLD GLOBE, READING BEANBAG and GIANT PENCIL (`Decor.ITEMS`, models at the end of
+`scripts/decor.gd`).
+
+## 1 more PET: HOOTIE (49 in all)
+
+* **HOOTIE** the little owl (beat BOOKWORM KRAG) hops after you in round glasses and finds 28 coins every 60 s
+  (`HomePet.book_owl()`).
 
 ## 6 north pole decorations (350 in all)
 

@@ -412,6 +412,13 @@ const ITEMS := [
 	{"id": "snow_globe", "name": "SNOW GLOBE", "coins": 18, "h": 0.9},
 	{"id": "gingerbread_house", "name": "GINGERBREAD HOUSE", "coins": 22, "h": 0.9},
 	{"id": "milk_cookies", "name": "MILK AND COOKIES", "coins": 8, "h": 0.4},
+	# storybook library things
+	{"id": "toy_bookworm", "name": "TOY BOOKWORM", "coins": 22, "h": 0.8},
+	{"id": "abc_blocks", "name": "ABC BLOCKS", "coins": 14, "h": 0.8},
+	{"id": "book_tower", "name": "BOOK TOWER", "coins": 16, "h": 1.2},
+	{"id": "world_globe", "name": "WORLD GLOBE", "coins": 18, "h": 1.1},
+	{"id": "reading_beanbag", "name": "READING BEANBAG", "coins": 16, "paint": true, "h": 0.7},
+	{"id": "giant_pencil", "name": "GIANT PENCIL", "coins": 12, "h": 1.5},
 ]
 
 
@@ -2342,6 +2349,47 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
+		"toy_bookworm":   # a smiley green bookworm with round glasses poking out of a book
+			P.call(r, Toys.box(Vector3(0.6, 0.12, 0.44)), Vector3(0, 0.06, 0), Color("e8413b"))
+			P.call(r, Toys.box(Vector3(0.56, 0.1, 0.42)), Vector3(0.01, 0.1, 0), Color("fdfdf4"))
+			for k in 3:
+				P.call(r, Toys.sph(0.12 - k * 0.01), Vector3(0, 0.2 + k * 0.16, -0.04 + k * 0.05), Color("5ec04a"))
+			P.call(r, Toys.sph(0.14), Vector3(0, 0.66, 0.12), Color("6ad04a"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.055, 0.055, 0.02, 12), Vector3(sx * 0.06, 0.69, 0.25), Color("23233a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+				P.call(r, Toys.cyl(0.04, 0.04, 0.02, 12), Vector3(sx * 0.06, 0.69, 0.255), Color("fdfdf4"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+				P.call(r, Toys.sph(0.018), Vector3(sx * 0.06, 0.69, 0.27), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.1, 0.02, 0.02)), Vector3(0, 0.6, 0.26), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+		"abc_blocks":   # three wooden letter blocks: A, B and C
+			var bc := [Color("e8413b"), Color("3a8ae8"), Color("5ec04a")]
+			var at := [Vector3(-0.17, 0.15, 0), Vector3(0.17, 0.15, 0.02), Vector3(0, 0.45, 0.01)]
+			for k in 3:
+				P.call(r, Toys.box(Vector3(0.3, 0.3, 0.3)), at[k], Color("f4d8a8"), Vector3.ONE, Vector3(0, k * 0.2, 0))
+				P.call(r, Toys.box(Vector3(0.18, 0.18, 0.02)), (at[k] as Vector3) + Vector3(0, 0, 0.15), bc[k], Vector3.ONE, Vector3(0, k * 0.2, 0), false)
+		"book_tower":   # a wobbly tower of big colourful books
+			var cols := ["e8413b", "3a8ae8", "ffd23a", "5ec04a", "ff8ac0", "8a5ae8", "ff7a1a"]
+			for k in 7:
+				P.call(r, Toys.box(Vector3(0.6 - (k % 3) * 0.06, 0.14, 0.44 - (k % 2) * 0.04)), Vector3(0.03 * ((k % 3) - 1), 0.07 + k * 0.15, 0), Color(cols[k]), Vector3.ONE, Vector3(0, (k % 4 - 1.5) * 0.15, 0))
+				P.call(r, Toys.box(Vector3(0.54 - (k % 3) * 0.06, 0.1, 0.4 - (k % 2) * 0.04)), Vector3(0.03 * ((k % 3) - 1) + 0.04, 0.07 + k * 0.15, 0), Color("fdfdf4"), Vector3.ONE, Vector3(0, (k % 4 - 1.5) * 0.15, 0))
+		"world_globe":   # a spinning world globe on a wooden stand
+			P.call(r, Toys.cyl(0.22, 0.26, 0.08, 14), Vector3(0, 0.04, 0), Color("8a5a2a"))
+			P.call(r, Toys.cyl(0.04, 0.04, 0.45, 8), Vector3(0, 0.3, 0), Color("8a5a2a"))
+			P.call(r, Toys.sph(0.32), Vector3(0, 0.78, 0), Color("3a8ae8"))
+			for k in 4:
+				var a := k * 1.7
+				P.call(r, Toys.sph(0.12), Vector3(cos(a) * 0.24, 0.78 + sin(k * 2.1) * 0.15, sin(a) * 0.24), Color("5ec04a"), Vector3(1.2, 0.8, 1.2))
+			P.call(r, Toys.cyl(0.36, 0.36, 0.03, 20), Vector3(0, 0.78, 0), Color("ffd23a"), Vector3.ONE, Vector3(PI / 2, 0, 0.4))
+		"reading_beanbag":   # a squishy beanbag with a little open book on it
+			paint(r, Toys.sph(0.4), Vector3(0, 0.28, 0), Color("ff8ac0"), Vector3(1.1, 0.7, 1.1))
+			paint(r, Toys.sph(0.3), Vector3(0, 0.45, -0.2), Color("ff8ac0"), Vector3(1.1, 0.9, 0.7), Vector3.ZERO, 0.9)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.14, 0.02, 0.18)), Vector3(sx * 0.07, 0.56, 0.12), Color("fdfdf4"), Vector3.ONE, Vector3(0, 0, sx * 0.15))
+		"giant_pencil":   # a giant yellow pencil standing up, with a pink rubber on top
+			P.call(r, Toys.cyl(0.0, 0.1, 0.2, 6), Vector3(0, 0.1, 0), Color("f4d8a8"), Vector3.ONE, Vector3(PI, 0, 0))
+			P.call(r, Toys.cyl(0.0, 0.04, 0.08, 6), Vector3(0, 0.04, 0), Color("23233a"), Vector3.ONE, Vector3(PI, 0, 0))
+			P.call(r, Toys.cyl(0.1, 0.1, 1.0, 6), Vector3(0, 0.7, 0), Color("ffd23a"))
+			P.call(r, Toys.cyl(0.105, 0.105, 0.1, 6), Vector3(0, 1.25, 0), Color("b8bcc8"))
+			P.call(r, Toys.cyl(0.1, 0.1, 0.14, 6), Vector3(0, 1.37, 0), Color("ff8ac0"))
 		"toy_sleigh":   # a red sleigh with curly gold runners and a sack of toys
 			paint(r, Toys.box(Vector3(0.6, 0.3, 0.9)), Vector3(0, 0.35, 0), Color("e8413b"))
 			paint(r, Toys.box(Vector3(0.6, 0.3, 0.12)), Vector3(0, 0.55, -0.4), Color("e8413b"))

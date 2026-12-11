@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"bookkrag": {"skin": "efb24a", "shell": "3a6ae8", "hair": "none", "hc": "", "size": 1.6, "extra": ["bookcap", "spikes", "brows", "cuffs"]},
 	"elfkrag": {"skin": "efb24a", "shell": "4a9a3a", "hair": "none", "hc": "", "size": 1.6, "extra": ["elfhat", "spikes", "brows", "cuffs"]},
 	"bearkrag": {"skin": "efb24a", "shell": "8a5a2a", "hair": "none", "hc": "", "size": 1.6, "extra": ["bearhat", "spikes", "brows", "cuffs"]},
 	"speedkrag": {"skin": "efb24a", "shell": "e8413b", "hair": "none", "hc": "", "size": 1.6, "extra": ["racehelmet", "spikes", "brows", "cuffs"]},
@@ -1948,6 +1949,13 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "bookcap" in L.extra:   # BOOKWORM KRAG: a square black graduation cap with a gold tassel and round glasses
+		part(head, cyl(0.36, 0.38, 0.16, 18), Vector3(0, 0.34, -0.02), Color("23233a"))
+		part(head, box(Vector3(0.9, 0.06, 0.9)), Vector3(0, 0.45, -0.02), Color("23233a"), Vector3.ONE, Vector3(0, PI / 4, 0))
+		part(head, sph(0.05), Vector3(0, 0.5, -0.02), Color("ffd23a"))
+		part(head, box(Vector3(0.03, 0.24, 0.03)), Vector3(0.3, 0.34, 0.25), Color("ffd23a"))
+		for sx in [-1.0, 1.0]:
+			part(head, cyl(0.1, 0.1, 0.03, 14), Vector3(sx * 0.13, 0.04, 0.42), Color("23233a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
 	if "elfhat" in L.extra:   # ELF KRAG: a tall floppy green elf hat with a red band and a white pompom
 		part(head, cyl(0.42, 0.42, 0.1, 18), Vector3(0, 0.3, -0.02), Color("e8413b"))
 		part(head, cyl(0.02, 0.38, 0.7, 14), Vector3(0, 0.7, -0.1), Color("4a9a3a"), Vector3.ONE, Vector3(-0.35, 0, 0))

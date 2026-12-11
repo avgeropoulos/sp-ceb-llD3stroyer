@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 46 and Workshop.page(g) == 0, "forty-six pages of gear")
+				check(Workshop.pages() == 47 and Workshop.page(g) == 0, "forty-seven pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 368, "368 pieces of gear")
+				check(Workshop.ITEMS.size() == 376, "376 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -242,6 +242,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 44, "then the forty-fifth (BIG LANTERN)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 45, "then the forty-sixth (BIG BELL)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 46, "then the forty-seventh (BIG BOOK)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1306,6 +1308,27 @@ func _process(_dt: float) -> bool:
 				jbx_.step(1.0 / 60)
 			check(jbkx_.state == "ready", "QUICK BELL: ready 2.4 s sooner (%s)" % jbkx_.state)
 			jbx_.queue_free()
+			g.gear = {"bigbook": 2, "scarybook": 2, "bookpurse": 1, "quickbook": 2, "longstory": 2, "doublebook": 1, "shelfpurse": 1, "shelfbank": 2}
+			check(absf(Workshop.book_far(g) - 3.0) < 0.01 and Workshop.book_dmg(g) == 4 and Workshop.book_coins(g) == 1 and absf(Workshop.book_cool(g) - 2.4) < 0.01, "the POP-UP BOOK pieces: farther, harder, a purse, a quick book")
+			check(absf(Workshop.book_stun(g) - 2.0) < 0.01 and Workshop.book_echo(g) == 1 and Workshop.shelf_coins(g) == 2 and Workshop.shelf_more(g) == 6, "... LONG STORY, DOUBLE BOOK and the POP-UP BOOK pieces")
+			var sbx_ := StoryBooks.new()
+			g.level.add_child(sbx_)
+			sbx_.setup(g, g.level)
+			var sbkx_: Dictionary = sbx_.add(keep10 + Vector3(0, 0, -40), StoryBooks.RING)
+			check(absf(sbx_.reach(sbkx_) - (StoryBooks.RING + 3.0)) < 0.01, "BIG BOOK: the pages go 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(sbx_.popup(sbkx_), "pop up")
+			var one_book_pop: int = int(sbx_.reach(sbkx_) / StoryBooks.SPEED * 60) + 3
+			for i in one_book_pop:
+				sbx_.step(1.0 / 60)
+			check(sbkx_.state == "ring", "DOUBLE BOOK: it popups a second time (%s)" % sbkx_.state)
+			for i in one_book_pop:
+				sbx_.step(1.0 / 60)
+			check(sbkx_.state == "cool", "... then it's done")
+			for i in int((StoryBooks.COOL - 2.4) * 60) + 4:
+				sbx_.step(1.0 / 60)
+			check(sbkx_.state == "ready", "QUICK BOOK: ready 2.4 s sooner (%s)" % sbkx_.state)
+			sbx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO
