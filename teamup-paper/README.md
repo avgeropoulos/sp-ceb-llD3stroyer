@@ -1516,7 +1516,7 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
 * Workshop page 23 (184 pieces): BIG POP (`popper_far`), HARD POP (`popper_dmg`), PARTY PURSE (`popper_coins`),
   QUICK POP (`popper_cool`), LONG FLOAT (`popper_stun`), DOUBLE POP (`popper_echo`: pops once more), CAKE PURSE
   (`cake_coins`) and CAKE BANK (`cake_more`).
-* Test: `tests/party_check.gd`.
+* Test: `tests/partytown_check.gd`.
 
 ## World 46: DREAMLAND (`dream`) and PAJAMA KRAG
 

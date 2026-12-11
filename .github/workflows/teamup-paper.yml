@@ -159,8 +159,8 @@ jobs:
             grep -q 'TEST PASSED' test-reef-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/dream_check.gd -- $look 2>&1 | tee test-dream-$look.log
             grep -q 'TEST PASSED' test-dream-$look.log
-            timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/party_check.gd -- $look 2>&1 | tee test-party-$look.log
-            grep -q 'TEST PASSED' test-party-$look.log
+            timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/partytown_check.gd -- $look 2>&1 | tee test-partytown-$look.log
+            grep -q 'TEST PASSED' test-partytown-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/shroom_check.gd -- $look 2>&1 | tee test-shroom-$look.log
             grep -q 'TEST PASSED' test-shroom-$look.log
             for w in meadow circus west factory; do
@@ -225,8 +225,6 @@ jobs:
             grep -q 'TEST PASSED' test-volcano-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/party_check.gd -- $look 2>&1 | tee test-party-$look.log
             grep -q 'TEST PASSED' test-party-$look.log
-            timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/shroom_check.gd -- $look 2>&1 | tee test-shroom-$look.log
-            grep -q 'TEST PASSED' test-shroom-$look.log
             timeout 180s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/fuzz_check.gd -- $look 2>&1 | tee test-fuzz-$look.log
             grep -q 'TEST PASSED' test-fuzz-$look.log
             ! grep -q 'SCRIPT ERROR' test-fuzz-$look.log
