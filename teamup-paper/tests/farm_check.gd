@@ -1,6 +1,6 @@
 extends SceneTree
-## World 42 SUNNY FARM: SPRINKLERS (sprinkler.gd), red gates, cherry trees, stone lanterns, bamboo,
-## and FARMER KRAG, who is TOO MUDDY until a sprinkler's ring reaches him.
+## World 42 SUNNY FARM: SPRINKLERS (sprinkler.gd), red barns, crop patches, scarecrows, hay bales,
+## and FARMER KRAG, who is TOO MUDDY until a sprinkler's spray reaches him.
 ## Run: godot --headless --fixed-fps 60 --path . --script res://tests/farm_check.gd [-- toy]
 
 var f := 0
@@ -84,7 +84,7 @@ func _process(_dt: float) -> bool:
 	lead.position = p0 + Vector3(6, 0.05, 0)
 	lead.vel = Vector3.ZERO
 	tick(h, 120)
-	check(h.sprays == 0 and b0.state == "ready" and b0.green.visible and not b0.red.visible, "a sprinkler never rings by itself (green light)")
+	check(h.sprays == 0 and b0.state == "ready" and b0.green.visible and not b0.red.visible, "a sprinkler never sprays by itself (green light)")
 	# bad guys: one near, one at the edge of the ring, one too far, one high up
 	var d1 := dummy(p0 + Vector3(3, 0.01, 0))
 	var d2 := dummy(p0 + Vector3(0, 0.01, -(Sprinklers.RING - 0.5)))
@@ -97,7 +97,7 @@ func _process(_dt: float) -> bool:
 	var hearts0: int = g.hearts
 	lead.position = p0 + Vector3(Sprinklers.R * 0.5, 0.05, 0)
 	tick(h, 1)
-	check(h.sprays == 1 and b0.state == "ring" and b0.red.visible and b0.wave.visible, "touch it: BONG (red light, a ring)")
+	check(h.sprays == 1 and b0.state == "ring" and b0.red.visible and b0.wave.visible, "touch it: SPLOOSH (red light, a ring of water)")
 	check(d2.hp == hp2, "the ring hasn't reached the far one yet")
 	tick(h, ring_n)
 	check(b0.state == "cool" and not b0.wave.visible, "the ring spreads out and is gone (%s)" % b0.state)
@@ -109,7 +109,7 @@ func _process(_dt: float) -> bool:
 	check(h.foe_hits == 2 and h.paid == 2 * Sprinklers.PAY, "each one pays a coin")
 	check(g.hearts == hearts0, "the ring never hurts you")
 	tick(h, 30)
-	check(h.sprays == 1 and h.foe_hits == 2, "it can't ring while it's shaking, and nobody is hit twice")
+	check(h.sprays == 1 and h.foe_hits == 2, "it can't spray while it's filling up, and nobody is hit twice")
 	lead.position = p0 + Vector3(6, 0.05, 0)
 	tick(h, int(Sprinklers.COOL * 60))
 	check(b0.state == "ready" and h.dries == 1 and b0.green.visible, "then it's ready again (green light)")
