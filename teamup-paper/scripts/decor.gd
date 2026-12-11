@@ -510,6 +510,13 @@ const ITEMS := [
 	{"id": "juice_jug", "name": "JUICE JUG", "coins": 12, "h": 0.6},
 	{"id": "breakfast_table", "name": "BREAKFAST TABLE", "coins": 24, "paint": true, "h": 0.8},
 	{"id": "egg_rug", "name": "FRIED EGG RUG", "coins": 10, "h": 0.05},
+	# super market things
+	{"id": "toy_till", "name": "TOY TILL", "coins": 16, "h": 0.5},
+	{"id": "toy_cart", "name": "TOY SHOPPING CART", "coins": 18, "h": 0.8},
+	{"id": "fruit_stand", "name": "FRUIT STAND", "coins": 20, "h": 1.0},
+	{"id": "snack_shelf", "name": "SNACK SHELF", "coins": 18, "paint": true, "h": 1.4},
+	{"id": "shop_sign", "name": "OPEN SIGN", "coins": 10, "h": 1.4},
+	{"id": "checkout_rug", "name": "CHECKOUT RUG", "coins": 10, "h": 0.05},
 ]
 
 
@@ -2523,6 +2530,51 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"toy_till":   # a little pink toy cash register with a coin drawer and big buttons
+			P.call(r, Toys.box(Vector3(0.5, 0.22, 0.4)), Vector3(0, 0.11, 0), Color("ff8ac8"))
+			P.call(r, Toys.box(Vector3(0.44, 0.06, 0.2)), Vector3(0, 0.25, 0.06), Color("fdfdf4"), Vector3.ONE, Vector3(-0.3, 0, 0))
+			var bc := ["e8413b", "ffd23a", "3a8ae8", "5ec04a"]
+			for k in 4:
+				P.call(r, Toys.cyl(0.035, 0.035, 0.03, 10), Vector3(-0.15 + k * 0.1, 0.29, 0.07), Color(bc[k]), Vector3.ONE, Vector3(-0.3, 0, 0))
+			P.call(r, Toys.box(Vector3(0.24, 0.14, 0.04)), Vector3(0, 0.38, -0.14), Color("23233a"))
+			P.call(r, Toys.box(Vector3(0.4, 0.06, 0.02)), Vector3(0, 0.07, 0.21), Color("ffd23a"))
+		"toy_cart":   # a little red shopping cart with wheels and a loaf of bread in it
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.05, 0.05, 0.04, 10), Vector3(sx * 0.2, 0.05, sz * 0.15), Color("23233a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			P.call(r, Toys.box(Vector3(0.5, 0.04, 0.36)), Vector3(0, 0.15, 0), Color("b8bcc8"))
+			P.call(r, Toys.box(Vector3(0.55, 0.3, 0.4)), Vector3(0, 0.38, 0), Color("e8413b"))
+			P.call(r, Toys.box(Vector3(0.5, 0.26, 0.35)), Vector3(0, 0.42, 0), Color("c8281e"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.02, 0.02, 0.4, 6), Vector3(-0.35, 0.62, 0), Color("3a6ae8"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.sph(0.12), Vector3(0.05, 0.55, 0), Color("d89a4a"), Vector3(1.6, 0.8, 0.9))
+		"fruit_stand":   # a wooden stand with a striped roof and three crates of fruit
+			P.call(r, Toys.box(Vector3(1.0, 0.5, 0.5)), Vector3(0, 0.25, 0), Color("a86a3a"))
+			var fc := ["e8413b", "ff9a2e", "5ec04a"]
+			for k in 3:
+				for m in 3:
+					P.call(r, Toys.sph(0.07), Vector3(-0.3 + k * 0.3 + (m - 1) * 0.07, 0.55, (m % 2) * 0.08 - 0.04), Color(fc[k]))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.025, 0.025, 0.6, 6), Vector3(sx * 0.45, 0.8, -0.2), Color("a86a3a"))
+			for k in 5:
+				P.call(r, Toys.box(Vector3(0.22, 0.04, 0.5)), Vector3(-0.44 + k * 0.22, 1.1, -0.05), Color("e8413b" if k % 2 == 0 else "fdfdf4"), Vector3.ONE, Vector3(-0.25, 0, 0))
+		"snack_shelf":   # a little shelf full of colourful snack boxes and cans
+			paint(r, Toys.box(Vector3(0.9, 1.3, 0.35)), Vector3(0, 0.65, -0.05), Color("3a8ae8"))
+			var sc := ["e8413b", "ffd23a", "5ec04a", "ff9a2e", "c88aff", "fdfdf4"]
+			for row in 3:
+				P.call(r, Toys.box(Vector3(0.84, 0.03, 0.3)), Vector3(0, 0.2 + row * 0.4, 0.05), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+				for k in 4:
+					P.call(r, Toys.box(Vector3(0.14, 0.24, 0.1)), Vector3(-0.3 + k * 0.2, 0.34 + row * 0.4, 0.16), Color(sc[(row * 2 + k) % 6]), Vector3.ONE, Vector3.ZERO, false)
+		"shop_sign":   # a green OPEN sign on a pole, with a little red and white awning
+			P.call(r, Toys.cyl(0.25, 0.28, 0.06, 14), Vector3(0, 0.03, 0), Color("6a6a7a"))
+			P.call(r, Toys.cyl(0.03, 0.03, 1.0, 8), Vector3(0, 0.55, 0), Color("6a6a7a"))
+			P.call(r, Toys.box(Vector3(0.7, 0.3, 0.05)), Vector3(0, 1.15, 0), Color("5ec04a"))
+			P.call(r, Toys.box(Vector3(0.6, 0.18, 0.02)), Vector3(0, 1.15, 0.03), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.08, 0.1, 0.01)), Vector3(-0.18 + k * 0.12, 1.15, 0.045), Color("2a8a3a"), Vector3.ONE, Vector3.ZERO, false)
+		"checkout_rug":   # a long checkout belt rug in black with yellow stripes
+			P.call(r, Toys.box(Vector3(2.0, 0.04, 0.7)), Vector3(0, 0.02, 0), Color("3a3a4a"))
+			for k in 6:
+				P.call(r, Toys.box(Vector3(0.06, 0.01, 0.6)), Vector3(-0.85 + k * 0.34, 0.045, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
 		"pancake_tower":   # a tall stack of pancakes on a plate with butter and syrup dripping down
 			P.call(r, Toys.cyl(0.4, 0.35, 0.04, 18), Vector3(0, 0.02, 0), Color("fdfdf4"))
 			for k in 6:

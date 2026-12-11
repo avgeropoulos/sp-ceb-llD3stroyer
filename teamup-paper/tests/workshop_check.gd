@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 60 and Workshop.page(g) == 0, "sixty pages of gear")
+				check(Workshop.pages() == 61 and Workshop.page(g) == 0, "sixty-one pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 480, "480 pieces of gear")
+				check(Workshop.ITEMS.size() == 488, "488 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -270,6 +270,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 58, "then the fifty-ninth (BIG FROG)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 59, "then the sixtieth (BIG TOASTER)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 60, "then the sixty-first (BIG REGISTER)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1628,6 +1630,27 @@ func _process(_dt: float) -> bool:
 				ttx_.step(1.0 / 60)
 			check(ttkx_.state == "ready", "QUICK TOASTER: ready 2.4 s sooner (%s)" % ttkx_.state)
 			ttx_.queue_free()
+			g.gear = {"bigreg": 2, "strongreg": 2, "regpurse": 1, "quickreg": 2, "longtag": 2, "doublereg": 1, "shoppurse": 1, "shopbank": 2}
+			check(absf(Workshop.cash_far(g) - 3.0) < 0.01 and Workshop.cash_dmg(g) == 4 and Workshop.cash_coins(g) == 1 and absf(Workshop.cash_cool(g) - 2.4) < 0.01, "the CASH REGISTER pieces: farther, harder, a purse, a quick register")
+			check(absf(Workshop.cash_stun(g) - 2.0) < 0.01 and Workshop.cash_echo(g) == 1 and Workshop.shop_coins(g) == 2 and Workshop.shop_more(g) == 6, "... STICKY TAGS, DOUBLE CHING and the CASH REGISTER pieces")
+			var crx_ := CashRegs.new()
+			g.level.add_child(crx_)
+			crx_.setup(g, g.level)
+			var crkx_: Dictionary = crx_.add(keep10 + Vector3(0, 0, -40), CashRegs.RING)
+			check(absf(crx_.reach(crkx_) - (CashRegs.RING + 3.0)) < 0.01, "BIG REGISTER: the ring goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(crx_.ching(crkx_), "ching")
+			var one_cash_ching: int = int(crx_.reach(crkx_) / CashRegs.SPEED * 60) + 3
+			for i in one_cash_ching:
+				crx_.step(1.0 / 60)
+			check(crkx_.state == "ring", "DOUBLE CHING: it chings a second time (%s)" % crkx_.state)
+			for i in one_cash_ching:
+				crx_.step(1.0 / 60)
+			check(crkx_.state == "cool", "... then it's done")
+			for i in int((CashRegs.COOL - 2.4) * 60) + 4:
+				crx_.step(1.0 / 60)
+			check(crkx_.state == "ready", "QUICK REGISTER: ready 2.4 s sooner (%s)" % crkx_.state)
+			crx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

@@ -80,10 +80,11 @@ const KINDS := {
 	"chewy": {"name": "CHEWY", "world": "gumland", "color": "5ec04a", "fly": 0.0, "every": 60.0, "coins": 38, "found": "BOING! CHEWY the gumdrop found 38 coins!"},
 	"hopsy": {"name": "HOPSY", "world": "frogpond", "color": "5ec04a", "fly": 0.0, "every": 60.0, "coins": 39, "found": "RIBBIT! HOPSY the baby frog found 39 coins!"},
 	"chirpy": {"name": "CHIRPY", "world": "breakfast", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 40, "found": "CHEEP CHEEP! CHIRPY the chick found 40 coins!"},
+	"nutmeg": {"name": "NUTMEG", "world": "market", "color": "e8b060", "fly": 0.0, "every": 60.0, "coins": 41, "found": "SQUEAK! NUTMEG the hamster found 41 coins!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo", "freckles", "dozer", "hazel", "muffin", "starla", "waggy", "sniffy", "shelby", "cubby", "blinky", "hootie", "binky", "swirly", "ottie", "cosmo", "byte", "mallow", "flutterby", "glimmer", "mittens", "piper", "chewy", "hopsy", "chirpy"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo", "freckles", "dozer", "hazel", "muffin", "starla", "waggy", "sniffy", "shelby", "cubby", "blinky", "hootie", "binky", "swirly", "ottie", "cosmo", "byte", "mallow", "flutterby", "glimmer", "mittens", "piper", "chewy", "hopsy", "chirpy", "nutmeg"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -250,6 +251,21 @@ static func pinball() -> Node3D:
 	for k in 5:
 		var a := TAU * k / 5.0
 		P.part(n, P.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.06, 0.7 + cos(a) * 0.06, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -a), false)
+	return n
+
+
+## NUTMEG: a round little golden hamster with a white tummy, pink ears and puffy cheeks.
+static func hamster() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.sph(0.16), Vector3(0, 0.15, 0), Color("e8b060"), Vector3(1.05, 0.9, 1.15))
+	P.part(n, P.sph(0.1), Vector3(0, 0.12, 0.1), Color("fdfdf4"), Vector3(1.1, 0.9, 0.7))
+	for sx in [-1.0, 1.0]:
+		P.part(n, P.sph(0.045), Vector3(sx * 0.1, 0.29, 0.02), Color("ff8ac8"), Vector3(1, 1, 0.5))
+		P.part(n, P.sph(0.022), Vector3(sx * 0.06, 0.22, 0.17), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.sph(0.055), Vector3(sx * 0.09, 0.14, 0.13), Color("f8d89a"))
+		P.part(n, P.sph(0.03), Vector3(sx * 0.07, 0.02, 0.1), Color("ff8ac8"), Vector3(1, 0.6, 1.3))
+	P.part(n, P.sph(0.018), Vector3(0, 0.18, 0.2), Color("ff8ac8"), Vector3.ONE, Vector3.ZERO, false)
 	return n
 
 
@@ -1326,6 +1342,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = baby_frog()
 		"chirpy":
 			body = fluffy_chick()
+		"nutmeg":
+			body = hamster()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

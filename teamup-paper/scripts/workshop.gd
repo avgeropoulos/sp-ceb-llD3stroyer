@@ -988,6 +988,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "brunchbank", "name": "BRUNCH BANK", "what": "The TOASTER at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigreg", "name": "BIG REGISTER", "what": "A CASH REGISTER's ring goes farther", "color": "3a8ae8",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "strongreg", "name": "STRONG REGISTER", "what": "A CASH REGISTER hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "regpurse", "name": "TILL PURSE", "what": "+1 coin for every bad guy a CASH REGISTER reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickreg", "name": "QUICK REGISTER", "what": "CASH REGISTERS get ready again sooner", "color": "5ec04a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longtag", "name": "STICKY TAGS", "what": "Bad guys stay price tagged longer", "color": "fdfdf4",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublereg", "name": "DOUBLE CHING", "what": "Every CASH REGISTER chings one more time by itself", "color": "ffb43a",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "shoppurse", "name": "SHOP PURSE", "what": "+2 coins every time the CASH REGISTER at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "shopbank", "name": "SHOP BANK", "what": "The CASH REGISTER at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1343,6 +1359,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG REGISTER / STRONG REGISTER / TILL PURSE / QUICK REGISTER / STICKY TAGS / DOUBLE CHING (CASH REGISTERS).
+static func cash_far(game) -> float:
+	return 1.5 * level(game, "bigreg")
+
+
+static func cash_dmg(game) -> int:
+	return 2 * level(game, "strongreg")
+
+
+static func cash_coins(game) -> int:
+	return level(game, "regpurse")
+
+
+static func cash_cool(game) -> float:
+	return 1.2 * level(game, "quickreg")
+
+
+static func cash_stun(game) -> float:
+	return 1.0 * level(game, "longtag")
+
+
+static func cash_echo(game) -> int:
+	return level(game, "doublereg")
+
+
+## SHOP PURSE: more coins every time the CASH REGISTER at home pays.
+static func shop_coins(game) -> int:
+	return 2 * level(game, "shoppurse")
+
+
+## SHOP BANK: how many more times the CASH REGISTER at home pays every visit.
+static func shop_more(game) -> int:
+	return 3 * level(game, "shopbank")
 
 
 ## BIG TOASTER / STRONG TOASTER / TOAST PURSE / QUICK TOASTER / LONG BUTTER / DOUBLE TOAST (TOASTERS).

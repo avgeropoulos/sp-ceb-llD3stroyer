@@ -1480,6 +1480,24 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 85: SUPER MARKET (`market`) and SHOPPER KRAG
+
+* Super market (`market`, after BREAKFAST TOWN) on a big tiled shop floor with a white aisle: **CASH REGISTERS** on
+  round blue counter mats with a red and yellow edge (`Level._cash_spot`, `cash_spots`), **fruit crates**
+  (`_fruit_crate`), **can stacks** (`_can_stack`) and **shopping carts** (`_shopping_cart`).
+* **CASH REGISTERS** (`scripts/cashreg.gd`, class `CashRegs`, `main.gd` `cashregs` / `cashregs_now()`): touch one
+  (`step`, within `R`): CHA-CHING! A gold coin jumps out and a ring of price tags flies out to `RING` (`SPEED` blocks
+  a second): every bad guy it reaches takes `DMG` and gets PRICE TAGGED for `STUN` s (`stuck_t`, `tagged`: a little
+  price tag on its head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s (red light).
+* **SHOPPER KRAG** (blue shell, a red shopping basket on his head) is TOO BUSY SHOPPING to hurt. His super market has
+  4 cash registers (`_make_cashregs`, `BOSS_RING`); a ching that reaches him (`cash_hit`): CHA-CHING! He's all price
+  tagged for `CASHREG_STUN` s, and hits count double meanwhile.
+* **The CASH REGISTER at home** (`main.gd` `home_till`, `CashRegs.home_spot`, `home_fun`: with a little shopping basket
+  full of fruit): every ching pays `HOME_PAY` coins (KER-CHING!), `HOME_MAX` times a visit. Test:
+  `tests/cashreg_check.gd`.
+* Workshop page 61 (488 pieces): BIG REGISTER (`cash_far`), STRONG REGISTER (`cash_dmg`), TILL PURSE (`cash_coins`), QUICK REGISTER (`cash_cool`), STICKY TAGS (`cash_stun`), DOUBLE CHING (`cash_echo`), SHOP PURSE (`shop_coins`), SHOP BANK (`shop_more`).
+* Test: `tests/market_check.gd`.
+
 ## World 84: BREAKFAST TOWN (`breakfast`) and WAFFLE KRAG
 
 * Breakfast town (`breakfast`, after FROGGY POND) on a big wooden kitchen table with a white napkin path: **TOASTERS**
@@ -2554,6 +2572,16 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 super market decorations (440 in all)
+
+TOY TILL (BEEP BEEP! CHA-CHING!), TOY SHOPPING CART (SQUEAK SQUEAK! SHOPPING!) (the two noisy ones are `HomeToys`), FRUIT
+STAND, SNACK SHELF, OPEN SIGN and CHECKOUT RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: NUTMEG (63 in all)
+
+* **NUTMEG** the hamster (beat SHOPPER KRAG) scurries after you, round and golden with puffy cheeks, and finds 41
+  coins every 60 s (`HomePet.hamster()`).
 
 ## 6 breakfast town decorations (434 in all)
 
