@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_frog: BigFrogs   # the BIG FROG at home: ribbit it for coins (bigfrog.gd)
 var home_gum: Gumballs   # the GUMBALL MACHINE at home: pop it for coins (gumball.gd)
 var home_prop: Propellers   # the PROPELLER at home: whirl it for coins (propeller.gd)
 var home_yarn: YarnBalls   # the YARN BALL at home: tangle it for coins (yarnball.gd)
@@ -574,6 +575,9 @@ func _ready_level() -> void:
 		gumballs = Gumballs.new()
 		level.add_child(gumballs)
 		gumballs.setup(self, level)
+		bigfrogs = BigFrogs.new()
+		level.add_child(bigfrogs)
+		bigfrogs.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -1134,6 +1138,14 @@ func enter_home() -> void:
 	if gm2.size() == 1:
 		home_gum.add(gm2[0], Gumballs.RING)
 		keep_off.append(gm2[0])
+	home_frog = BigFrogs.new()   # the BIG FROG: ribbit it for coins
+	level.add_child(home_frog)
+	home_frog.setup(self, level)
+	home_frog.home_fun = true
+	var fg2: Array = BigFrogs.home_spot(level, keep_off)
+	if fg2.size() == 1:
+		home_frog.add(fg2[0], BigFrogs.RING)
+		keep_off.append(fg2[0])
 	_far_hide_home_games()
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
@@ -1684,6 +1696,8 @@ func _step_home(dt: float) -> void:
 			home_prop.step(dt)
 		if home_gum and is_instance_valid(home_gum):
 			home_gum.step(dt)
+		if home_frog and is_instance_valid(home_frog):
+			home_frog.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -3242,6 +3256,8 @@ func _step(dt: float) -> void:
 		propellers.step(dt)
 	if gumballs and is_instance_valid(gumballs):
 		gumballs.step(dt)
+	if bigfrogs and is_instance_valid(bigfrogs):
+		bigfrogs.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -3274,7 +3290,7 @@ const HOME_GAME_FAR := 60.0
 const HOME_LABEL_FAR := 40.0
 
 func _far_hide_home_games() -> void:
-	for h in [home_gum, home_prop, home_yarn, home_ffly, home_prism, home_choc, home_btn, home_tele, home_sonar, home_cup, home_hat, home_book, home_bell, home_camp, home_zoom, home_cop, home_pup, home_glim, home_flour, home_nut, home_jack, home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
+	for h in [home_frog, home_gum, home_prop, home_yarn, home_ffly, home_prism, home_choc, home_btn, home_tele, home_sonar, home_cup, home_hat, home_book, home_bell, home_camp, home_zoom, home_cop, home_pup, home_glim, home_flour, home_nut, home_jack, home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
 			home_pucks, home_bumpers, home_dominoes, home_seesaws, home_bubbler]:
 		if h == null or not is_instance_valid(h):
 			continue
@@ -3293,6 +3309,17 @@ func _far_hide_home_games() -> void:
 		if nd is Label3D and (nd as Label3D).visibility_range_end == 0.0:
 			(nd as Label3D).visibility_range_end = HOME_LABEL_FAR
 			(nd as Label3D).visibility_range_end_margin = 4.0
+
+
+## BIG FROGS (FROGGY POND, FROG KRAG's froggy pond): see bigfrog.gd.
+var bigfrogs: BigFrogs
+
+func bigfrogs_now() -> BigFrogs:
+	if bigfrogs == null or not is_instance_valid(bigfrogs):
+		bigfrogs = BigFrogs.new()
+		level.add_child(bigfrogs)
+		bigfrogs.setup(self, level)
+	return bigfrogs
 
 
 ## GUMBALL MACHINES (GUMBALL LAND, GUMBALL KRAG's gumball land): see gumball.gd.

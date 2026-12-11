@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 58 and Workshop.page(g) == 0, "fifty-eight pages of gear")
+				check(Workshop.pages() == 59 and Workshop.page(g) == 0, "fifty-nine pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 464, "464 pieces of gear")
+				check(Workshop.ITEMS.size() == 472, "472 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -266,6 +266,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 56, "then the fifty-seventh (BIG PROPELLER)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 57, "then the fifty-eighth (BIG GUM)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 58, "then the fifty-ninth (BIG FROG)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1582,6 +1584,27 @@ func _process(_dt: float) -> bool:
 				gmx_.step(1.0 / 60)
 			check(gmkx_.state == "ready", "QUICK GUM: ready 2.4 s sooner (%s)" % gmkx_.state)
 			gmx_.queue_free()
+			g.gear = {"bigfrogup": 2, "strongfrog": 2, "frogpurse": 1, "quickfrog": 2, "longcroak": 2, "doublefrog": 1, "croakpurse": 1, "croakbank": 2}
+			check(absf(Workshop.frog_far(g) - 3.0) < 0.01 and Workshop.frog_dmg(g) == 4 and Workshop.frog_coins(g) == 1 and absf(Workshop.frog_cool(g) - 2.4) < 0.01, "the BIG FROG pieces: farther, harder, a purse, a quick frog")
+			check(absf(Workshop.frog_stun(g) - 2.0) < 0.01 and Workshop.frog_echo(g) == 1 and Workshop.croak_coins(g) == 2 and Workshop.croak_more(g) == 6, "... LONG SOAK, DOUBLE CROAK and the BIG FROG pieces")
+			var fgx_ := BigFrogs.new()
+			g.level.add_child(fgx_)
+			fgx_.setup(g, g.level)
+			var fgkx_: Dictionary = fgx_.add(keep10 + Vector3(0, 0, -40), BigFrogs.RING)
+			check(absf(fgx_.reach(fgkx_) - (BigFrogs.RING + 3.0)) < 0.01, "BIG FROG: the splash goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(fgx_.ribbit(fgkx_), "ribbit")
+			var one_frog_ribbit: int = int(fgx_.reach(fgkx_) / BigFrogs.SPEED * 60) + 3
+			for i in one_frog_ribbit:
+				fgx_.step(1.0 / 60)
+			check(fgkx_.state == "ring", "DOUBLE CROAK: it ribbits a second time (%s)" % fgkx_.state)
+			for i in one_frog_ribbit:
+				fgx_.step(1.0 / 60)
+			check(fgkx_.state == "cool", "... then it's done")
+			for i in int((BigFrogs.COOL - 2.4) * 60) + 4:
+				fgx_.step(1.0 / 60)
+			check(fgkx_.state == "ready", "QUICK FROG: ready 2.4 s sooner (%s)" % fgkx_.state)
+			fgx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

@@ -496,6 +496,13 @@ const ITEMS := [
 	{"id": "bubble_chair", "name": "BUBBLE CHAIR", "coins": 20, "paint": true, "h": 1.0},
 	{"id": "sweet_lamp", "name": "LOLLIPOP LAMP", "coins": 14, "h": 1.6},
 	{"id": "gumball_rug", "name": "GUMBALL RUG", "coins": 10, "h": 0.05},
+	# froggy pond things
+	{"id": "frog_fountain", "name": "FROG FOUNTAIN", "coins": 22, "h": 0.9},
+	{"id": "ringding_toy", "name": "RING-DING FROG TOY", "coins": 20, "h": 0.8},
+	{"id": "lily_lamp", "name": "LILY LAMP", "coins": 14, "h": 1.2},
+	{"id": "cattail_vase", "name": "CATTAIL VASE", "coins": 10, "h": 1.2},
+	{"id": "frog_stool", "name": "FROG STOOL", "coins": 12, "paint": true, "h": 0.5},
+	{"id": "pond_rug", "name": "POND RUG", "coins": 10, "h": 0.05},
 ]
 
 
@@ -2509,6 +2516,54 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"frog_fountain":   # a stone pond bowl with a green frog spitting a stream of water
+			P.call(r, Toys.cyl(0.5, 0.45, 0.25, 20), Vector3(0, 0.12, 0), Color("8a8e96"))
+			P.call(r, Toys.cyl(0.43, 0.43, 0.02, 20), Vector3(0, 0.24, 0), Color("3a8ae8"))
+			P.call(r, Toys.sph(0.16), Vector3(-0.2, 0.38, 0), Color("5ec04a"), Vector3(1, 0.8, 1))
+			for sz in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.06), Vector3(-0.15, 0.52, sz * 0.07), Color("5ec04a"))
+				P.call(r, Toys.sph(0.03), Vector3(-0.11, 0.54, sz * 0.07), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 5:
+				P.call(r, Toys.sph(0.04), Vector3(-0.02 + k * 0.08, 0.44 + sin(k * 0.7) * 0.14 - k * 0.03, 0), Color("8ad8ff"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.12, 0.12, 0.02, 12), Vector3(0.22, 0.26, 0.15), Color("4aa83a"))
+		"ringding_toy":   # a blue singing frog toy with racing goggles and a big grin: RING DING!
+			P.call(r, Toys.cyl(0.3, 0.32, 0.08, 16), Vector3(0, 0.04, 0), Color("e8413b"))
+			P.call(r, Toys.sph(0.16), Vector3(0, 0.28, 0), Color("4a8ad8"), Vector3(0.9, 1.1, 0.8))
+			P.call(r, Toys.sph(0.17), Vector3(0, 0.55, 0.02), Color("4a8ad8"), Vector3(1.15, 0.9, 1))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.08), Vector3(sx * 0.1, 0.68, 0.08), Color("fdfdf4"))
+				P.call(r, Toys.sph(0.04), Vector3(sx * 0.1, 0.69, 0.15), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.cyl(0.05, 0.05, 0.25, 6), Vector3(sx * 0.15, 0.08, 0.05), Color("4a8ad8"), Vector3.ONE, Vector3(0, 0, sx * 0.3))
+			P.call(r, Toys.sph(0.19), Vector3(0, 0.71, -0.07), Color("6a4a2a"), Vector3(1.05, 0.45, 0.95))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.05, 0.05, 0.03, 12), Vector3(sx * 0.08, 0.79, 0.04), Color("ffd23a"), Vector3.ONE, Vector3(PI / 2 - 0.5, 0, 0))
+			P.call(r, Toys.box(Vector3(0.2, 0.04, 0.02)), Vector3(0, 0.49, 0.18), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+		"lily_lamp":   # a lamp with a pink water lily flower for a shade
+			P.call(r, Toys.cyl(0.25, 0.25, 0.05, 16), Vector3(0, 0.03, 0), Color("4aa83a"))
+			P.call(r, Toys.cyl(0.03, 0.03, 0.85, 8), Vector3(0, 0.45, 0), Color("4aa83a"))
+			for k in 6:
+				var a := TAU * k / 6.0
+				P.call(r, Toys.sph(0.14), Vector3(cos(a) * 0.14, 0.95, sin(a) * 0.14), Color("ff8ac8"), Vector3(0.6, 1, 0.6), Vector3(sin(a) * 0.5, 0, -cos(a) * 0.5))
+			P.call(r, Toys.sph(0.09), Vector3(0, 0.95, 0), Color("ffd23a"))
+		"cattail_vase":   # a tall blue vase full of brown cattails
+			P.call(r, Toys.cyl(0.12, 0.16, 0.45, 14), Vector3(0, 0.23, 0), Color("3a6ae8"))
+			for k in 4:
+				var a := k * 1.6
+				P.call(r, Toys.cyl(0.012, 0.012, 0.7, 4), Vector3(cos(a) * 0.06, 0.75, sin(a) * 0.06), Color("4aa83a"), Vector3.ONE, Vector3(sin(a) * 0.15, 0, cos(a) * 0.15), false)
+				P.call(r, Toys.cyl(0.035, 0.035, 0.18, 8), Vector3(cos(a) * 0.1, 1.05 + (k % 2) * 0.05, sin(a) * 0.1), Color("8a5a3a"))
+		"frog_stool":   # a round green stool with frog eyes on the edge
+			paint(r, Toys.cyl(0.25, 0.22, 0.4, 16), Vector3(0, 0.2, 0), Color("5ec04a"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.07), Vector3(sx * 0.1, 0.42, 0.18), Color("fdfdf4"))
+				P.call(r, Toys.sph(0.035), Vector3(sx * 0.1, 0.43, 0.24), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.2, 0.02, 0.01)), Vector3(0, 0.3, 0.25), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+		"pond_rug":   # a round blue pond rug with lily pads and a little pink flower
+			P.call(r, Toys.cyl(0.9, 0.9, 0.04, 28), Vector3(0, 0.02, 0), Color("3a8ae8"))
+			for k in 5:
+				var a := k * 1.3
+				var d := 0.3 + (k % 3) * 0.17
+				P.call(r, Toys.cyl(0.14, 0.14, 0.01, 14), Vector3(cos(a) * d, 0.045, sin(a) * d), Color("4aa83a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.05), Vector3(0.3, 0.06, 0), Color("ff8ac8"), Vector3(1, 0.5, 1), Vector3.ZERO, false)
 		"bubble_blower":   # a pink pump on a stand blowing a big bubble gum bubble
 			P.call(r, Toys.cyl(0.25, 0.3, 0.12, 16), Vector3(0, 0.06, 0), Color("3a8ae8"))
 			P.call(r, Toys.cyl(0.12, 0.12, 0.45, 12), Vector3(0, 0.33, 0), Color("ff6ab4"))

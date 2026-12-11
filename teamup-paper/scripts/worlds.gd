@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland", "frogpond"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -340,6 +340,10 @@ const INFO := {
 		"sky": ["ff9ad2", "ffd8f0", "fff4fa"], "fog": "ffe4f4", "sun": "fff8fc", "ambient": "fbe8f4",
 		"map": Vector3(1042, 0, 104), "top": "frosting_top", "side": "frosting_side", "boss_hp": 410,
 		"hello": "Welcome to GUMBALL LAND! Giant gumballs, gumdrops and candy jars! See a red GUMBALL MACHINE on a blue mat? Touch it: POP! Its sticky gum glues bad guys down. GUMBALL KRAG is TOO STRETCHY... until a gumball machine's gum gets him!"},
+	"frogpond": {"name": "83-1  FROGGY POND", "short": "FROGGY POND", "song": "cozy", "after": "gumland",
+		"sky": ["7ac8e8", "c8ecd8", "f0fff0"], "fog": "d8f0e0", "sun": "fffcf0", "ambient": "eef8f0",
+		"map": Vector3(1058, 0, 112), "top": "swamp_top", "side": "swamp_side", "boss_hp": 420,
+		"hello": "Welcome to the FROGGY POND! Cattails, mossy logs and frog rocks! See a BIG FROG on a lily pad? Touch it: RIBBIT! Its splash makes bad guys all soggy. FROG KRAG is TOO SLIPPERY... until a big frog's splash gets him!"},
 }
 
 ## The home island on the sky map.

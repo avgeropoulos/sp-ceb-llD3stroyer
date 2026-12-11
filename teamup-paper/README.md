@@ -1480,6 +1480,24 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 83: FROGGY POND (`frogpond`) and FROG KRAG
+
+* Froggy pond (`frogpond`, after GUMBALL LAND) on a soggy green pond meadow with a plank boardwalk: **BIG FROGS** on
+  round green lily pads with a yellow flower edge (`Level._frog_spot`, `frog_spots`), **cattails** (`_cattail`),
+  **frog rocks** (`_frog_rock`) and **mossy logs** (`_mossy_log`).
+* **BIG FROGS** (`scripts/bigfrog.gd`, class `BigFrogs`, `main.gd` `bigfrogs` / `bigfrogs_now()`): touch one (`step`,
+  within `R`): RIBBIT! Its throat bubble puffs up and a splash of pond water spreads out to `RING` (`SPEED` blocks a
+  second): every bad guy it reaches takes `DMG` and gets SOGGY for `STUN` s (`stuck_t`, `soggy`: a little lily pad on
+  its head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s (red light).
+* **FROG KRAG** (green shell, a green frog hat with big round eyes on top) is TOO SLIPPERY to hurt. His froggy pond
+  has 4 big frogs (`_make_bigfrogs`, `BOSS_RING`); a ribbit that reaches him (`frog_hit`): RIBBIT! He's all soggy for
+  `BIGFROG_STUN` s, and hits count double meanwhile.
+* **The BIG FROG at home** (`main.gd` `home_frog`, `BigFrogs.home_spot`, `home_fun`: with a little pond, a lily pad
+  and a cattail): every ribbit pays `HOME_PAY` coins (CROAK CROAK!), `HOME_MAX` times a visit. Test:
+  `tests/bigfrog_check.gd`.
+* Workshop page 59 (472 pieces): BIG FROG (`frog_far`), STRONG FROG (`frog_dmg`), FROG PURSE (`frog_coins`), QUICK FROG (`frog_cool`), LONG SOAK (`frog_stun`), DOUBLE CROAK (`frog_echo`), CROAK PURSE (`croak_coins`), CROAK BANK (`croak_more`).
+* Test: `tests/frogpond_check.gd`.
+
 ## World 82: GUMBALL LAND (`gumland`) and GUMBALL KRAG
 
 * Gumball land (`gumland`, after SKY AIRPORT) on a pink frosting field with a yellow path and sparkles in the air:
@@ -2518,6 +2536,16 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 froggy pond decorations (428 in all)
+
+FROG FOUNTAIN (RIBBIT! SPLASH!), RING-DING FROG TOY (RING DING DING DING!) (the two noisy ones are `HomeToys`), LILY
+LAMP, CATTAIL VASE, FROG STOOL and POND RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: HOPSY (61 in all)
+
+* **HOPSY** the baby frog (beat FROG KRAG) hops after you with big eyes on top and pink cheeks, and finds 39 coins
+  every 60 s (`HomePet.baby_frog()`).
 
 ## 6 gumball land decorations (422 in all)
 
