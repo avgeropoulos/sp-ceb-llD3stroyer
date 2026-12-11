@@ -1477,6 +1477,26 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 67: POLICE STATION (`police`) and ROBBER KRAG
+
+* A little town (`police`, after PUPPY PARK) on grass with a road: **POLICE SIRENS** on round stone pads with a blue
+  and black edge (`Level._cop_spot`, `cop_spots`), parked **police cars** (`_police_car`), **traffic cones**
+  (`_traffic_cone`) and **street lights** (`_street_light`).
+* **POLICE SIRENS** (`scripts/siren.gd`, class `PoliceSirens`, `main.gd` `cops` / `cops_now()`): touch one (`step`,
+  within `R`): WEE-OO! The light spins and a ring of flashing light spreads out to `RING` (`SPEED` blocks a second):
+  every bad guy it reaches takes `DMG` and is HALTED for `STUN` s (`stuck_t`, `halted`: a little STOP sign over its
+  head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s (red light).
+* **ROBBER KRAG** (grey shell, a striped beanie and a robber's eye mask) is TOO TRICKY to hurt. His police yard has 4
+  police sirens (`_make_cops`, `BOSS_RING`); a wail that reaches him (`cop_hit`): WEE-OO! He shakes with his hands up
+  for `COP_STUN` s, and hits count double meanwhile.
+* **The POLICE SIREN at home** (`main.gd` `home_cop`, `PoliceSirens.home_spot`, `home_fun`: a police siren by a little
+  toy police car): every wail pays `HOME_PAY` coins (GOOD JOB, OFFICER!), `HOME_MAX` times a visit. Test:
+  `tests/siren_check.gd`.
+* Workshop page 43 (344 pieces): BIG SIREN (`cop_far`), LOUD SIREN (`cop_dmg`), SIREN PURSE (`cop_coins`), QUICK SIREN
+  (`cop_cool`), LONG HALT (`cop_stun`), DOUBLE SIREN (`cop_echo`: wails once more), POLICE PURSE (`police_coins`) and
+  POLICE BANK (`police_more`).
+* Test: `tests/police_check.gd`.
+
 ## World 66: PUPPY PARK (`puppy`) and PUPPY KRAG
 
 * A dog park (`puppy`, after UNICORN MEADOW) on grass with a sandy path: **SQUEAKY BONES** on round sandy pads with a
@@ -2198,6 +2218,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 police station decorations (332 in all)
+
+TOY POLICE CAR (WEE-OO WEE-OO! POLICE CAR!), TOY JAIL (CLANK! YOU'RE IN TOY JAIL!) (the two noisy ones are `HomeToys`),
+BIG BADGE, STOP SIGN, POLICE DESK and DONUT BOX (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: SNIFFY (45 in all)
+
+* **SNIFFY** the police pup (beat ROBBER KRAG) trots after you and sniffs out 26 coins every 60 s (`HomePet.police_pup()`).
 
 ## 6 puppy park decorations (326 in all)
 

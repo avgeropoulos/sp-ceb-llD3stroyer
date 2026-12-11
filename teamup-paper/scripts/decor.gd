@@ -384,6 +384,13 @@ const ITEMS := [
 	{"id": "dog_bed", "name": "DOG BED", "coins": 14, "paint": true, "h": 0.4},
 	{"id": "paw_rug", "name": "PAW PRINT RUG", "coins": 12, "h": 0.1},
 	{"id": "biscuit_jar", "name": "BISCUIT JAR", "coins": 12, "h": 0.8},
+	# police station things
+	{"id": "toy_police_car", "name": "TOY POLICE CAR", "coins": 28, "h": 0.9},
+	{"id": "jail_cell", "name": "TOY JAIL", "coins": 22, "h": 1.3},
+	{"id": "big_badge", "name": "BIG BADGE", "coins": 14, "h": 1.1},
+	{"id": "stop_sign", "name": "STOP SIGN", "coins": 12, "h": 1.4},
+	{"id": "police_desk", "name": "POLICE DESK", "coins": 18, "paint": true, "h": 0.8},
+	{"id": "donut_box", "name": "DONUT BOX", "coins": 10, "h": 0.3},
 ]
 
 
@@ -2314,6 +2321,52 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
+		"toy_police_car":   # a black and white police car with a blue and red light bar
+			P.call(r, Toys.box(Vector3(1.2, 0.3, 0.6)), Vector3(0, 0.3, 0), Color("fdfdf4"))
+			P.call(r, Toys.box(Vector3(1.22, 0.12, 0.62)), Vector3(0, 0.2, 0), Color("23233a"))
+			P.call(r, Toys.box(Vector3(0.6, 0.24, 0.56)), Vector3(-0.05, 0.57, 0), Color("23233a"))
+			P.call(r, Toys.box(Vector3(0.5, 0.18, 0.58)), Vector3(-0.05, 0.58, 0), Color("bfe6ff"))
+			P.call(r, Toys.box(Vector3(0.14, 0.08, 0.16)), Vector3(-0.05, 0.73, -0.1), Color("3a8ae8"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.14, 0.08, 0.16)), Vector3(-0.05, 0.73, 0.1), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.13, 0.13, 0.08, 12), Vector3(sx * 0.38, 0.13, sz * 0.31), Color("23233a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		"jail_cell":   # a little toy jail with grey bars and a gold lock
+			P.call(r, Toys.box(Vector3(0.9, 0.08, 0.6)), Vector3(0, 0.04, 0), Color("5a5f6f"))
+			P.call(r, Toys.box(Vector3(0.9, 0.08, 0.6)), Vector3(0, 1.2, 0), Color("5a5f6f"))
+			for k in 7:
+				P.call(r, Toys.cyl(0.025, 0.025, 1.12, 6), Vector3(-0.42 + k * 0.14, 0.62, 0.28), Color("9aa0ad"))
+				P.call(r, Toys.cyl(0.025, 0.025, 1.12, 6), Vector3(-0.42 + k * 0.14, 0.62, -0.28), Color("9aa0ad"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.05, 1.12, 0.6)), Vector3(sx * 0.45, 0.62, 0), Color("9aa0ad"))
+			P.call(r, Toys.box(Vector3(0.12, 0.14, 0.05)), Vector3(0.14, 0.6, 0.31), Color("ffd23e"))
+		"big_badge":   # a giant gold police star badge on a stand
+			P.call(r, Toys.box(Vector3(0.4, 0.06, 0.3)), Vector3(0, 0.03, 0), Color("2a4fb8"))
+			P.call(r, Toys.cyl(0.04, 0.04, 0.4, 8), Vector3(0, 0.25, 0), Color("2a4fb8"))
+			for k in 6:
+				var a := k * TAU / 6.0
+				P.call(r, Toys.box(Vector3(0.12, 0.3, 0.05)), Vector3(sin(a) * 0.14, 0.75 + cos(a) * 0.14, 0), Color("ffc21e"), Vector3.ONE, Vector3(0, 0, -a))
+				P.call(r, Toys.sph(0.04), Vector3(sin(a) * 0.3, 0.75 + cos(a) * 0.3, 0), Color("ffc21e"))
+			P.call(r, Toys.cyl(0.18, 0.18, 0.06, 16), Vector3(0, 0.75, 0), Color("ffd23e"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.cyl(0.1, 0.1, 0.02, 16), Vector3(0, 0.75, 0.035), Color("2a4fb8"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+		"stop_sign":   # a red STOP sign on a pole
+			P.call(r, Toys.cyl(0.04, 0.05, 1.0, 8), Vector3(0, 0.5, 0), Color("9aa0ad"))
+			P.call(r, Toys.cyl(0.3, 0.3, 0.04, 8), Vector3(0, 1.1, 0.03), Color("e8413b"), Vector3.ONE, Vector3(PI / 2, PI / 8, 0))
+			P.call(r, Toys.box(Vector3(0.36, 0.09, 0.02)), Vector3(0, 1.1, 0.06), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+		"police_desk":   # a front desk with a bell and a little blue light
+			paint(r, Toys.box(Vector3(1.1, 0.7, 0.45)), Vector3(0, 0.35, 0), Color("2a4fb8"))
+			P.call(r, Toys.box(Vector3(1.16, 0.05, 0.5)), Vector3(0, 0.72, 0), Color("c99a5a"))
+			P.call(r, Toys.box(Vector3(0.5, 0.12, 0.02)), Vector3(0, 0.45, 0.23), Color("ffd23e"))
+			P.call(r, Toys.cyl(0.07, 0.09, 0.07, 12), Vector3(0.35, 0.78, 0), Color("ffd23e"))
+			P.call(r, Toys.sph(0.07), Vector3(-0.38, 0.8, 0), Color("3a8ae8"), Vector3.ONE, Vector3.ZERO, false)
+		"donut_box":   # an open box of donuts with sprinkles
+			P.call(r, Toys.box(Vector3(0.7, 0.1, 0.5)), Vector3(0, 0.05, 0), Color("ff8ac0"))
+			P.call(r, Toys.box(Vector3(0.7, 0.4, 0.03)), Vector3(0, 0.25, -0.26), Color("ff8ac0"), Vector3.ONE, Vector3(-0.3, 0, 0))
+			var icing := [Color("ff5aa8"), Color("6b3a1a"), Color("fdfdf4"), Color("ffd23e"), Color("6ad8ff"), Color("ff5aa8")]
+			for k in 6:
+				var at := Vector3(-0.22 + (k % 3) * 0.22, 0.13, -0.1 + (k / 3) * 0.2)
+				P.call(r, Toys.cyl(0.09, 0.09, 0.05, 12), at, Color("e8b060"))
+				P.call(r, Toys.cyl(0.085, 0.085, 0.02, 12), at + Vector3(0, 0.03, 0), icing[k])
 		"toy_doghouse":   # a little dog house with a red roof, a round door and a name sign
 			paint(r, Toys.box(Vector3(0.8, 0.6, 0.8)), Vector3(0, 0.3, 0), Color("c99a5a"))
 			for sx in [-1.0, 1.0]:

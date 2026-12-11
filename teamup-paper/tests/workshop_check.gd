@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 42 and Workshop.page(g) == 0, "forty-two pages of gear")
+				check(Workshop.pages() == 43 and Workshop.page(g) == 0, "forty-three pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 336, "336 pieces of gear")
+				check(Workshop.ITEMS.size() == 344, "344 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -234,6 +234,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 40, "then the forty-first (BIG HORN)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 41, "then the forty-second (BIG BONE)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 42, "then the forty-third (BIG SIREN)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1214,6 +1216,27 @@ func _process(_dt: float) -> bool:
 				sqx_.step(1.0 / 60)
 			check(sqkx_.state == "ready", "QUICK SQUEAK: ready 2.4 s sooner (%s)" % sqkx_.state)
 			sqx_.queue_free()
+			g.gear = {"bigsiren": 2, "loudsiren": 2, "sirenpurse": 1, "quicksiren": 2, "longhalt": 2, "doublesiren": 1, "policepurse": 1, "policebank": 2}
+			check(absf(Workshop.cop_far(g) - 3.0) < 0.01 and Workshop.cop_dmg(g) == 4 and Workshop.cop_coins(g) == 1 and absf(Workshop.cop_cool(g) - 2.4) < 0.01, "the POLICE SIREN pieces: farther, harder, a purse, a quick siren")
+			check(absf(Workshop.cop_stun(g) - 2.0) < 0.01 and Workshop.cop_echo(g) == 1 and Workshop.police_coins(g) == 2 and Workshop.police_more(g) == 6, "... LONG HALT, DOUBLE SIREN and the POLICE SIREN pieces")
+			var psx_ := PoliceSirens.new()
+			g.level.add_child(psx_)
+			psx_.setup(g, g.level)
+			var pskx_: Dictionary = psx_.add(keep10 + Vector3(0, 0, -40), PoliceSirens.RING)
+			check(absf(psx_.reach(pskx_) - (PoliceSirens.RING + 3.0)) < 0.01, "BIG SIREN: the light goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(psx_.wail(pskx_), "wail")
+			var one_cop_wail: int = int(psx_.reach(pskx_) / PoliceSirens.SPEED * 60) + 3
+			for i in one_cop_wail:
+				psx_.step(1.0 / 60)
+			check(pskx_.state == "ring", "DOUBLE SIREN: it wails a second time (%s)" % pskx_.state)
+			for i in one_cop_wail:
+				psx_.step(1.0 / 60)
+			check(pskx_.state == "cool", "... then it's done")
+			for i in int((PoliceSirens.COOL - 2.4) * 60) + 4:
+				psx_.step(1.0 / 60)
+			check(pskx_.state == "ready", "QUICK SIREN: ready 2.4 s sooner (%s)" % pskx_.state)
+			psx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

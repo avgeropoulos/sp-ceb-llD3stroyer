@@ -597,6 +597,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					wgy.step(1.0 / 60)
 				check(g.coins == coins43 + 26, "WAGGY finds 26 coins (%d)" % (g.coins - coins43))
+				# SNIFFY (POLICE STATION)
+				g.cleared_w["police"] = 1
+				check(HomePet.owned(g).slice(44) == ["sniffy"], "ROBBER KRAG brings SNIFFY (%s)" % str(HomePet.owned(g)))
+				var snf := HomePet.new()
+				g.level.add_child(snf)
+				snf.setup(g, g.level, "sniffy", 44)
+				check(snf.tag.text == "SNIFFY", "its name is over it")
+				var coins44: int = g.coins
+				snf.dig_t = 0.05
+				for i in 10:
+					snf.step(1.0 / 60)
+				check(g.coins == coins44 + 26, "SNIFFY finds 26 coins (%d)" % (g.coins - coins44))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

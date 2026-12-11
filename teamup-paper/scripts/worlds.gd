@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -276,6 +276,10 @@ const INFO := {
 		"sky": ["5aa8f0", "cde8ff", "f4f8e0"], "fog": "dcecf4", "sun": "fff4d8", "ambient": "e8f0e8",
 		"map": Vector3(786, 0, 104), "top": "grass_top", "side": "grass_side", "boss_hp": 320,
 		"hello": "Woof woof! A PUPPY PARK with dog kennels, tennis balls and giant bones! See a big squeaky bone on a dog bed? Touch it: SQUEAK! Puppies come running and lick the bad guys. PUPPY KRAG is TOO FLUFFY... until the squeak gets him!"},
+	"police": {"name": "67-1  POLICE STATION", "short": "POLICE", "song": "krag", "after": "puppy",
+		"sky": ["4a90e0", "c0dcf8", "eef4fc"], "fog": "dce8f4", "sun": "fff4e0", "ambient": "e8eef4",
+		"map": Vector3(802, 0, 112), "top": "grass_top", "side": "grass_side", "boss_hp": 325,
+		"hello": "Calling all heroes! A POLICE STATION town with police cars, traffic cones and street lights! See a red and blue police light? Touch it: WEE-OO! Bad guys freeze with a STOP sign. ROBBER KRAG is TOO TRICKY... until the siren catches him!"},
 }
 
 ## The home island on the sky map.
