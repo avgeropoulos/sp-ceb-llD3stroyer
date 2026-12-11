@@ -361,9 +361,22 @@ public extension NurseMap {
                            calendar: Calendar = .current) -> [String] {
         guard let latest = results.last else { return [] }
         let previous: NurseMapResult? = results.count >= 2 ? results[results.count - 2] : nil
-        return [scoreLine(latest: latest, now: now, locale: locale, calendar: calendar),
-                scoreHistoryLine(latest: latest, previous: previous, now: now, locale: locale, calendar: calendar)]
+        return scoreLines(latest: latest, previous: previous, now: now, locale: locale, calendar: calendar)
+    }
+
+    /// One result's score line, then its history line against `previous` when the whole scores differ.
+    static func scoreLines(latest: NurseMapResult, previous: NurseMapResult?, now: Date = Date(),
+                           locale: Locale = .current, calendar: Calendar = .current) -> [String] {
+        [scoreLine(latest: latest, now: now, locale: locale, calendar: calendar),
+         scoreHistoryLine(latest: latest, previous: previous, now: now, locale: locale, calendar: calendar)]
             .compactMap { $0 }
+    }
+
+    /// The read-only results page (SB-04): every saved result, newest first, each with the one before it.
+    static func resultHistory(_ results: [NurseMapResult]) -> [NurseMapHistoryEntry] {
+        results.indices.reversed().map { i in
+            NurseMapHistoryEntry(index: i, result: results[i], previous: i > 0 ? results[i - 1] : nil)
+        }
     }
 
     /// "Nov 28", with the year when it is not this year.
@@ -371,4 +384,14 @@ public extension NurseMap {
         ShiftbloomTrust.paywallDate(DayKey(r.date, calendar: calendar), today: DayKey(now, calendar: calendar),
                                     locale: locale, calendar: calendar)
     }
+}
+
+/// One saved map result on the read-only results page, with the result before it for the history line.
+public struct NurseMapHistoryEntry: Identifiable, Equatable, Sendable {
+    /// The result's place in date order (0 is the oldest), stable while the list is on screen.
+    public let index: Int
+    public let result: NurseMapResult
+    public let previous: NurseMapResult?
+
+    public var id: Int { index }
 }

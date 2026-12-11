@@ -133,14 +133,14 @@ private struct ReadyEstimate: View {
         let high = whole(max(estimate.averageAfterLow, estimate.averageAfterHigh))
         VStack(alignment: .leading, spacing: 10) {
             Text(averageLine)
-            Text("With this change: about \(whole(estimate.averageAfter)) (likely between \(low) and \(high)).")
+            Text(OwnNumbersCopy.whatIfAfter(about: whole(estimate.averageAfter), low: low, high: high, nurse: AppInfo.isNurse))
                 .font(.headline)
             Text("Heavier-than-usual days in a month: about \(whole(estimate.heavierNow)) now, about \(whole(estimate.heavierAfter)) with this change.")
             Text(sourceLine)
                 .font(.footnote)
                 .foregroundStyle(Theme.secondaryText)
             if estimate.source != .yours {
-                Text("Studies measured short breaks or breathing practice against fatigue or stress, not this score, so the estimate assumes the effect on you is somewhere between none and the size seen in studies, most likely about half.")
+                Text(OwnNumbersCopy.whatIfResearchNote(nurse: AppInfo.isNurse))
                     .font(.footnote)
                     .foregroundStyle(Theme.secondaryText)
             }

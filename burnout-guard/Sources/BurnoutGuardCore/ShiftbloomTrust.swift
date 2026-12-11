@@ -310,6 +310,34 @@ public enum ReminderCopy {
     }
 }
 
+// MARK: - SB-02b No "likely" about the user's own numbers
+
+/// The words for estimates made from the user's own check-ins (What if, Outlook). Shiftbloom gives the range
+/// without "likely", as the Android app does; Burnout Guard keeps its words. `nurse` is the edition.
+public enum OwnNumbersCopy {
+    /// "With this change: about 38 (between 33 and 42)." Burnout Guard: "... (likely between 33 and 42)."
+    public static func whatIfAfter(about: Int, low: Int, high: Int, nurse: Bool) -> String {
+        let between: String = nurse ? "between" : "likely between"
+        return "With this change: about \(about) (\(between) \(min(low, high)) and \(max(low, high)))."
+    }
+
+    /// What if's note when the estimate leans on studies.
+    public static func whatIfResearchNote(nurse: Bool) -> String {
+        let lead = "Studies measured short breaks or breathing practice against fatigue or stress, not this score, so the estimate assumes the effect on you is somewhere between none and the size seen in studies"
+        return lead + (nurse ? ", with about half as the middle guess." : ", most likely about half.")
+    }
+
+    /// The Outlook day's tag: "Probably heavier" in Shiftbloom, "Likely heavier" in Burnout Guard,
+    /// "Could be heavier", or nil on an ordinary day.
+    public static func outlookTag(_ tag: DayTag, nurse: Bool) -> String? {
+        switch tag {
+        case .likelyHeavier: return nurse ? "Probably heavier" : "Likely heavier"
+        case .possiblyHeavier: return "Could be heavier"
+        case .none: return nil
+        }
+    }
+}
+
 // MARK: - SB-03 The privacy promise
 
 public extension ShiftbloomGrowth {
@@ -325,6 +353,9 @@ public enum PrivacyCopy {
     public static let teamRow = "Bring Shiftbloom to your team"
     public static let teamFooter = "Want this for your unit?"
     public static let teamEmail = "Email us"
+
+    /// The whole footer as it reads: "Want this for your unit? Email us." ("Email us" is the link).
+    public static var teamFooterLine: String { "\(teamFooter) \(teamEmail)." }
 }
 
 // MARK: - SB-08 The trial end date and the paywall's words

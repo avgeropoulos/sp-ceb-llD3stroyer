@@ -102,9 +102,6 @@ struct LevelCard: View {
     @Environment(AppModel.self) private var model
 
     private var heading: String { "Level \(evaluation.level.rawValue): \(evaluation.level.name)" }
-    private var scoreLine: String {
-        "Your score: \(NurseMap.whole(evaluation.cbiScore)) of 100. \(NurseMap.scoreBandSentence(evaluation.cbiScore))"
-    }
 
     /// Why the level is above the score's own (docs/SHIFTBLOOM-TRUST.md SB-02b), only when it is.
     private var levelNote: String? {
@@ -129,17 +126,12 @@ struct LevelCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Text(evaluation.level.message)
-            if model.nurseMapResults.isEmpty {
-                Text(scoreLine)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondaryText)
-            } else {
-                // The latest result with its check and date, and the one before when the whole score differs (SB-02a).
-                MapScoreLines(results: model.nurseMapResults)
-                Text(NurseMap.scoreBandSentence(evaluation.cbiScore))
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondaryText)
-            }
+            // The latest result with its check and date, and the one before when the whole score differs (SB-02a).
+            // The score never shows without its check and date.
+            MapScoreLines(results: model.nurseMapResults)
+            Text(NurseMap.scoreBandSentence(evaluation.cbiScore))
+                .font(.footnote)
+                .foregroundStyle(Theme.secondaryText)
         }
         .card()
     }

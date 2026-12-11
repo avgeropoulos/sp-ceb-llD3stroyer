@@ -36,22 +36,34 @@ final class SpokenSummariesTests: XCTestCase {
 
     func testOutlookDayOrdinary() {
         let day = outlookDay(expected: 44.6, low: 38.2, high: 51.5, tag: .none)
-        XCTAssertNil(day.tagSpoken)
-        XCTAssertEqual(day.spoken(weekday: "Monday"), "Monday: about 45, likely between 38 and 52.")
+        XCTAssertNil(day.tagSpoken(nurse: false))
+        XCTAssertEqual(day.spoken(weekday: "Monday", nurse: false), "Monday: about 45, likely between 38 and 52.")
     }
 
     func testOutlookDayTagsAreSpoken() {
         let likely = outlookDay(expected: 70, low: 60, high: 80, tag: .likelyHeavier)
-        XCTAssertEqual(likely.spoken(weekday: "Friday"),
+        XCTAssertEqual(likely.spoken(weekday: "Friday", nurse: false),
                        "Friday: about 70, likely between 60 and 80. Likely heavier than usual.")
         let possibly = outlookDay(expected: 55, low: 45, high: 65, tag: .possiblyHeavier)
-        XCTAssertEqual(possibly.tagSpoken, "Could be heavier than usual")
+        XCTAssertEqual(possibly.tagSpoken(nurse: false), "Could be heavier than usual")
+    }
+
+    /// Shiftbloom never says "likely" about the user's own numbers (docs/SHIFTBLOOM-TRUST.md SB-02b).
+    func testOutlookDayInShiftbloomSaysNoLikely() {
+        let likely = outlookDay(expected: 70, low: 60, high: 80, tag: .likelyHeavier)
+        XCTAssertEqual(likely.spoken(weekday: "Friday", nurse: true),
+                       "Friday: about 70, between 60 and 80. Probably heavier than usual.")
+        let possibly = outlookDay(expected: 55, low: 45, high: 65, tag: .possiblyHeavier)
+        XCTAssertEqual(possibly.spoken(weekday: "Monday", nurse: true),
+                       "Monday: about 55, between 45 and 65. Could be heavier than usual.")
+        let ordinary = outlookDay(expected: 98, low: 100, high: 96, tag: .none)
+        XCTAssertEqual(ordinary.spoken(weekday: "Sunday", nurse: true), "Sunday: about 98, between 96 and 100.")
     }
 
     func testOutlookDayRangeIsInOrder() {
         // A clamped interval can come out reversed; the spoken range always runs low to high.
         let day = outlookDay(expected: 98, low: 100, high: 96, tag: .none)
-        XCTAssertEqual(day.spoken(weekday: "Sunday"), "Sunday: about 98, likely between 96 and 100.")
+        XCTAssertEqual(day.spoken(weekday: "Sunday", nurse: false), "Sunday: about 98, likely between 96 and 100.")
     }
 
     // MARK: - Your progress: this week

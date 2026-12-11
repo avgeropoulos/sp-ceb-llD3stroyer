@@ -29,21 +29,23 @@ public enum TrendSpoken {
 }
 
 extension OutlookDay {
-    /// "Likely heavier than usual", "Could be heavier than usual", or nil on an ordinary day.
-    public var tagSpoken: String? {
-        switch tag {
-        case .likelyHeavier: return "Likely heavier than usual"
-        case .possiblyHeavier: return "Could be heavier than usual"
-        case .none: return nil
-        }
+    /// "Likely heavier than usual" ("Probably heavier than usual" in Shiftbloom, which never says "likely"
+    /// about the user's own numbers, docs/SHIFTBLOOM-TRUST.md SB-02b), "Could be heavier than usual", or nil
+    /// on an ordinary day.
+    public var tagSpoken: String? { tagSpoken(nurse: Edition.current == .nurse) }
+
+    public func tagSpoken(nurse: Bool) -> String? {
+        OwnNumbersCopy.outlookTag(tag, nurse: nurse).map { $0 + " than usual" }
     }
 
-    /// "Monday: about 45, likely between 38 and 52. Likely heavier than usual."
-    public func spoken(weekday: String) -> String {
+    /// "Monday: about 45, likely between 38 and 52. Likely heavier than usual." In Shiftbloom:
+    /// "Monday: about 45, between 38 and 52. Probably heavier than usual."
+    public func spoken(weekday: String, nurse: Bool = Edition.current == .nurse) -> String {
         let lowEnd = TrendSpoken.whole(min(low, high))
         let highEnd = TrendSpoken.whole(max(low, high))
-        let line = "\(weekday): about \(TrendSpoken.whole(expected)), likely between \(lowEnd) and \(highEnd)."
-        guard let tagSpoken else { return line }
+        let between = nurse ? "between" : "likely between"
+        let line = "\(weekday): about \(TrendSpoken.whole(expected)), \(between) \(lowEnd) and \(highEnd)."
+        guard let tagSpoken = tagSpoken(nurse: nurse) else { return line }
         return line + " " + tagSpoken + "."
     }
 }

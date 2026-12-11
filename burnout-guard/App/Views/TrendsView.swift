@@ -18,6 +18,8 @@ struct TrendsView: View {
 struct TrendsContent: View {
     /// Shiftbloom's Insights only: the row that opens the burnout map, with the dated score (SB-02a).
     var showsMapRow: Bool = false
+    /// "Your Shiftbloom" history: the map row opens the read-only results instead of the map (SB-04).
+    var mapRowReadOnly: Bool = false
     @Environment(AppModel.self) private var model
     @State private var windowDays = 7
     @State private var metric = Metric.strain
@@ -78,7 +80,7 @@ struct TrendsContent: View {
                 noticed
             }
             if showsMapRow && AppInfo.isNurse {
-                TrendsMapRow()
+                TrendsMapRow(readOnly: mapRowReadOnly)
             }
             WellnessDisclaimer()
         }
@@ -180,11 +182,22 @@ struct TrendsContent: View {
 }
 
 /// Shiftbloom: opens the burnout map, with the latest score, its check and its date when there is one.
+/// Read-only, it opens the saved results without a plan (MapResultsReadOnlyView).
 private struct TrendsMapRow: View {
+    var readOnly: Bool = false
     @Environment(AppModel.self) private var model
 
+    @ViewBuilder
+    private var destination: some View {
+        if readOnly {
+            MapResultsReadOnlyView()
+        } else {
+            BurnoutMapHome()
+        }
+    }
+
     var body: some View {
-        NavigationLink { BurnoutMapHome() } label: {
+        NavigationLink { destination } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Burnout map")

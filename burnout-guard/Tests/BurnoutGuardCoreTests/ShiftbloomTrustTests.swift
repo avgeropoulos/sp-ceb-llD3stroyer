@@ -307,6 +307,7 @@ final class ShiftbloomTrustTests: XCTestCase {
         XCTAssertEqual(PrivacyCopy.purchasesIOS, "Purchases go through the App Store.")
         XCTAssertEqual(PrivacyCopy.teamFooter, "Want this for your unit?")
         XCTAssertEqual(PrivacyCopy.teamEmail, "Email us")
+        XCTAssertEqual(PrivacyCopy.teamFooterLine, "Want this for your unit? Email us.")
         XCTAssertEqual(PrivacyCopy.teamRow, "Bring Shiftbloom to your team")
     }
 
@@ -435,5 +436,38 @@ final class ShiftbloomTrustTests: XCTestCase {
         XCTAssertEqual(CheckInWords.word(CheckInWords.sleep, 0), "")
         XCTAssertEqual(CheckInWords.sleep.count, 5)
         XCTAssertEqual(CheckInWords.mood.count, 5)
+    }
+
+    // MARK: - SB-02b No "likely" about the user's own numbers (the Android wording)
+
+    func testOwnNumbersCopyInShiftbloom() {
+        XCTAssertEqual(OwnNumbersCopy.whatIfAfter(about: 38, low: 33, high: 42, nurse: true),
+                       "With this change: about 38 (between 33 and 42).")
+        // A reversed range still reads low to high.
+        XCTAssertEqual(OwnNumbersCopy.whatIfAfter(about: 38, low: 42, high: 33, nurse: true),
+                       "With this change: about 38 (between 33 and 42).")
+        XCTAssertEqual(OwnNumbersCopy.whatIfResearchNote(nurse: true),
+                       "Studies measured short breaks or breathing practice against fatigue or stress, not this score, so the estimate assumes the effect on you is somewhere between none and the size seen in studies, with about half as the middle guess.")
+        XCTAssertEqual(OwnNumbersCopy.outlookTag(.likelyHeavier, nurse: true), "Probably heavier")
+        XCTAssertEqual(OwnNumbersCopy.outlookTag(.possiblyHeavier, nurse: true), "Could be heavier")
+        XCTAssertNil(OwnNumbersCopy.outlookTag(.none, nurse: true))
+        let nurseTexts: [String] = [
+            OwnNumbersCopy.whatIfAfter(about: 38, low: 33, high: 42, nurse: true),
+            OwnNumbersCopy.whatIfResearchNote(nurse: true),
+            OwnNumbersCopy.outlookTag(.likelyHeavier, nurse: true) ?? "",
+            OwnNumbersCopy.outlookTag(.possiblyHeavier, nurse: true) ?? ""
+        ]
+        for text in nurseTexts {
+            XCTAssertFalse(text.lowercased().contains("likely"), text)
+            XCTAssertFalse(text.contains("\u{2014}"), text)
+        }
+    }
+
+    func testOwnNumbersCopyInBurnoutGuardIsUnchanged() {
+        XCTAssertEqual(OwnNumbersCopy.whatIfAfter(about: 38, low: 33, high: 42, nurse: false),
+                       "With this change: about 38 (likely between 33 and 42).")
+        XCTAssertEqual(OwnNumbersCopy.whatIfResearchNote(nurse: false),
+                       "Studies measured short breaks or breathing practice against fatigue or stress, not this score, so the estimate assumes the effect on you is somewhere between none and the size seen in studies, most likely about half.")
+        XCTAssertEqual(OwnNumbersCopy.outlookTag(.likelyHeavier, nurse: false), "Likely heavier")
     }
 }

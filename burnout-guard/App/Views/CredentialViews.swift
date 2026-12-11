@@ -190,7 +190,8 @@ private struct CredentialProgress: View {
 /// the pace line, "Renewed" and "Delete".
 struct CredentialDetailView: View {
     let id: String
-    /// The "Your Shiftbloom" home: no CE entries added, no Renewed, no Delete, no switch changes.
+    /// The "Your Shiftbloom" home: no Add CE hours, no Renewed, no Delete and no reminder switch; the reminder
+    /// line stays while reminders are on.
     var readOnly: Bool = false
     @Environment(AppModel.self) private var model
 
@@ -216,8 +217,7 @@ private struct CredentialDetailList: View {
 
     var body: some View {
         List {
-            CredentialSummarySection(credential: credential, status: status)
-                .disabled(readOnly)
+            CredentialSummarySection(credential: credential, status: status, readOnly: readOnly)
             CredentialCESection(credential: credential, status: status, readOnly: readOnly) { addingCE = true }
             if readOnly {
                 Section { ReadOnlyPlansRow() }
@@ -236,9 +236,12 @@ private struct CredentialDetailList: View {
     }
 }
 
+/// Read-only (docs/SHIFTBLOOM-TRUST.md SB-04): no switch; the reminder line stays while reminders are on,
+/// since saved reminders keep firing.
 private struct CredentialSummarySection: View {
     let credential: Credential
     let status: CredentialStatus
+    var readOnly: Bool = false
 
     var body: some View {
         Section {
@@ -246,8 +249,28 @@ private struct CredentialSummarySection: View {
                 .frame(minHeight: 44, alignment: .leading)
             Text(CredentialText.cycle(credential.cycleYears))
                 .foregroundStyle(Theme.text)
-            CredentialReminderSwitch(credential: credential)
+            if readOnly {
+                if credential.remindersOn {
+                    CredentialRemindersLine()
+                }
+            } else {
+                CredentialReminderSwitch(credential: credential)
+            }
         }
+    }
+}
+
+/// "At 9:00 AM, 90, 30 and 7 days before." in the phone's own clock format (SB-06a).
+private struct CredentialRemindersLine: View {
+    private var line: String {
+        ReminderCopy.licenseRemindersLine(ReminderTimeText.string(hour: CredentialText.reminderHour, minute: 0))
+    }
+
+    var body: some View {
+        Text(line)
+            .font(.footnote)
+            .foregroundStyle(Theme.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -271,6 +294,7 @@ private struct CredentialReminderSwitch: View {
             Toggle("Remind me before it expires", isOn: isOn)
                 .tint(Theme.accent)
                 .foregroundStyle(Theme.text)
+            CredentialRemindersLine()
             if credential.remindersOn, let status = model.credentialReminderStatus {
                 Text(status)
                     .font(.footnote)

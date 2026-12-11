@@ -178,17 +178,11 @@ private struct FreeLicensesView: View {
     }
 }
 
-/// Trends (Day strain) and burnout map results, read-only.
+/// Trends (Day strain) and the burnout map row, read-only: the row opens the saved results (SB-04).
 private struct FreeHistoryView: View {
-    @Environment(AppModel.self) private var model
-
     var body: some View {
         FreeScreen(title: FreeFeature.history.homeRows.first ?? "") {
-            if !model.nurseMapResults.isEmpty {
-                MapScoreLines(results: model.nurseMapResults)
-                    .card()
-            }
-            TrendsContent()
+            TrendsContent(showsMapRow: true, mapRowReadOnly: true)
         }
     }
 }

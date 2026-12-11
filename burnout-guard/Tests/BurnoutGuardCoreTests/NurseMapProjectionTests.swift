@@ -345,6 +345,35 @@ final class NurseMapProjectionTests: XCTestCase {
         XCTAssertEqual(NurseMap.scoreLines([full], now: now, locale: us, calendar: cal), ["Your score: 54 (Full check, Nov 28)."])
     }
 
+    /// SB-04: the read-only results page lists every result newest first, each with its own dated score line
+    /// and its history line against the result before it.
+    func testResultHistoryNewestFirstWithDatedLines() throws {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        let us = Locale(identifier: "en_US")
+        func date(_ m: Int, _ d: Int) throws -> Date {
+            try XCTUnwrap(cal.date(from: DateComponents(year: 2026, month: m, day: d, hour: 10)))
+        }
+        let first = NurseMapResult(date: try date(10, 2), cbiScore: 61, likelihood: 0.3, percentile: 60, level: .strained, check: .full)
+        let quick = NurseMapResult(date: try date(11, 20), cbiScore: 56.2, likelihood: 0.3, percentile: 60, level: .strained, check: .quick)
+        let full = NurseMapResult(date: try date(11, 28), cbiScore: 53.6, likelihood: 0.3, percentile: 60, level: .strained, check: .full)
+        let now = try date(12, 11)
+        let history = NurseMap.resultHistory([first, quick, full])
+        XCTAssertEqual(history.map(\.result), [full, quick, first])
+        XCTAssertEqual(history.map(\.id), [2, 1, 0])
+        XCTAssertEqual(history.map(\.previous), [quick, first, nil])
+        XCTAssertEqual(NurseMap.scoreLines(latest: history[0].result, previous: history[0].previous, now: now, locale: us, calendar: cal),
+                       ["Your score: 54 (Full check, Nov 28).", "It was 56 on your Quick check on Nov 20."])
+        XCTAssertEqual(NurseMap.scoreLines(latest: history[1].result, previous: history[1].previous, now: now, locale: us, calendar: cal),
+                       ["Your score: 56 (Quick check, Nov 20).", "It was 61 on your Full check on Oct 2."])
+        XCTAssertEqual(NurseMap.scoreLines(latest: history[2].result, previous: history[2].previous, now: now, locale: us, calendar: cal),
+                       ["Your score: 61 (Full check, Oct 2)."])
+        // The newest entry says the same as every other screen's score lines.
+        XCTAssertEqual(NurseMap.scoreLines(latest: full, previous: quick, now: now, locale: us, calendar: cal),
+                       NurseMap.scoreLines([first, quick, full], now: now, locale: us, calendar: cal))
+        XCTAssertTrue(NurseMap.resultHistory([]).isEmpty)
+    }
+
     // MARK: - SB-15 The 1-minute reset never feeds the projection
 
     /// `project()` takes the plan's practice days only: there is no parameter for a breathing log, so the

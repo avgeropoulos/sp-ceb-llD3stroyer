@@ -242,7 +242,7 @@ private struct ReadyOutlook: View {
     }
 }
 
-/// One day of the outlook: the date, about how heavy, the likely range and a heavier tag.
+/// One day of the outlook: the date, about how heavy, the range and a heavier tag.
 /// In a row at standard sizes; stacked at accessibility sizes so nothing is squeezed.
 private struct OutlookDayRow: View {
     let day: OutlookDay
@@ -283,15 +283,13 @@ private struct OutlookDayRow: View {
             .foregroundStyle(Theme.secondaryText)
     }
 
+    /// "Probably heavier" in Shiftbloom (no "likely" about the user's own numbers, SB-02b).
     @ViewBuilder
     private var tagText: some View {
-        switch day.tag {
-        case .likelyHeavier:
-            Text("Likely heavier").font(.caption.weight(.semibold)).foregroundStyle(Theme.warm)
-        case .possiblyHeavier:
-            Text("Could be heavier").font(.caption).foregroundStyle(Theme.warm)
-        case .none:
-            EmptyView()
+        if let tag = OwnNumbersCopy.outlookTag(day.tag, nurse: AppInfo.isNurse) {
+            Text(tag)
+                .font(day.tag == .likelyHeavier ? Font.caption.weight(.semibold) : Font.caption)
+                .foregroundStyle(Theme.warm)
         }
     }
 }
