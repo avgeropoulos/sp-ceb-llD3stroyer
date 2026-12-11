@@ -8,7 +8,7 @@
  * or CHAPTERS.length + 1 for the homecoming.
  */
 import { CHAPTERS, LEGS, LINES, PLACES, REWARDS } from '../game/chapters.js';
-import { lineSeconds, voiceLine } from '../game/story.js';
+import { lineSeconds, ttsHold, voiceLine } from '../game/story.js';
 import { clamp } from '../core/math.js';
 
 // Map units: x 0..1000 ↔ lon −8..30, y 0..620 ↔ lat 46..30.
@@ -94,7 +94,7 @@ export function createVoyage(ctx) {
   const cite = q('.vy-cite');
 
   let base = null; // the painted chart (offscreen), redrawn on resize
-  const S = { shown: false, to: 1, leg: null, pts: [], seg: 0, segT: 0, lines: [], li: -1, lineLeft: 0, t: 0, done: false, cam: { x: 500, y: 310, z: 1 }, camT: { x: 500, y: 310, z: 1 }, wake: [] };
+  const S = { shown: false, to: 1, leg: null, pts: [], seg: 0, segT: 0, lines: [], li: -1, lineLeft: 0, said: null, saidAt: 0, t: 0, done: false, cam: { x: 500, y: 310, z: 1 }, camT: { x: 500, y: 310, z: 1 }, wake: [] };
 
   btnGo.addEventListener('click', go);
   btnSkip.addEventListener('click', skip);
@@ -116,8 +116,15 @@ export function createVoyage(ctx) {
     S.seg = Math.max(0, S.pts.length - 2);
     S.segT = 1;
     S.li = S.lines.length;
+    S.said = null;
+    root.classList.add('is-told');
     finish();
     if (ctx.platform && ctx.platform.voice) ctx.platform.voice.stop();
+  }
+  /** False when recorded lines can't play here: they are spoken by TTS, which takes longer. */
+  function clipsPlay() {
+    const a = ctx.audio;
+    return !a || typeof a.canPlayClips !== 'function' || a.canPlayClips();
   }
   function finish() {
     S.done = true;
@@ -137,6 +144,8 @@ export function createVoyage(ctx) {
     S.lines = S.leg.lines.filter((k) => LINES[k]);
     S.li = -1;
     S.lineLeft = 0.8;
+    S.said = null;
+    root.classList.remove('is-told');
     S.t = 0;
     S.done = false;
     S.wake.length = 0;
@@ -159,7 +168,12 @@ export function createVoyage(ctx) {
 
   function hide() {
     S.shown = false;
+    S.said = null;
     root.classList.remove('is-shown');
+    // Give back the chart (2000x1240, ~10 MB) and the full-screen canvas for the battles, where
+    // the map is never seen; show() -> resize() repaints both (~30 ms behind the transition).
+    canvas.width = canvas.height = 0;
+    base = null;
   }
 
   /** The gear gained so far, at the top left. */
@@ -199,15 +213,30 @@ export function createVoyage(ctx) {
       canvas.width = w;
       canvas.height = h;
     }
-    if (!base) base = paintChart();
+    // The place names are baked into the chart: repaint it when the screen's fit changes their size.
+    const k = labelScale();
+    if (base && base.labelK !== k) base = null;
+    if (!base) base = paintChart(k);
     frameLeg(true);
   }
   window.addEventListener('resize', () => S.shown && resize());
 
-  /** The chart itself (2000×1240), painted once. */
-  function paintChart() {
+  /**
+   * How much larger than 10/9 map units to bake the place names. The whole map fits a phone in
+   * landscape at ~0.6 CSS px per map unit, which left the English names at 5-6 px; this brings
+   * them to about 8 px at the widest framing (and 11+ px once the leg zooms in) on short screens,
+   * and leaves big screens as drawn.
+   */
+  function labelScale() {
+    const fit = Math.min(window.innerWidth / 1000, window.innerHeight / 620) || 1;
+    return Math.round(clamp(0.9 / fit, 1, 1.6) * 20) / 20;
+  }
+
+  /** The chart itself (2000×1240), painted once per show (labels scaled by `lk`). */
+  function paintChart(lk = 1) {
     const W = 2000, H = 1240;
     const c = document.createElement('canvas');
+    c.labelK = lk;
     c.width = W;
     c.height = H;
     const x = c.getContext('2d');
@@ -329,20 +358,21 @@ export function createVoyage(ctx) {
       x.strokeStyle = CREAM;
       x.lineWidth = 1;
       x.stroke();
-      x.font = '600 10px "Palatino Linotype", Palatino, Georgia, serif';
+      x.font = `600 ${(10 * lk).toFixed(1)}px "Palatino Linotype", Palatino, Georgia, serif`;
       const [dx, dy, al] = LABEL_AT[k] || [0, 15, 'center'];
       x.textAlign = al;
-      const lx = p.x + dx;
-      const ly = p.y + dy;
+      // Offsets grow with the text so the names keep clear of their dots.
+      const lx = p.x + dx * (al === 'center' ? 1 : lk);
+      const ly = p.y + dy * (dy < 0 ? lk : 1) + (dy >= 0 ? (lk - 1) * 6 : 0);
       x.lineWidth = 3;
       x.strokeStyle = 'rgba(196,105,58,0.85)';
       x.strokeText(p.greek, lx, ly);
       x.fillStyle = CREAM;
       x.fillText(p.greek, lx, ly);
-      x.font = 'italic 9px "Palatino Linotype", Palatino, Georgia, serif';
-      x.strokeText(p.name, lx, ly + 10);
+      x.font = `italic ${(9 * lk).toFixed(1)}px "Palatino Linotype", Palatino, Georgia, serif`;
+      x.strokeText(p.name, lx, ly + 10 * lk);
       x.fillStyle = BLACK;
-      x.fillText(p.name, lx, ly + 10);
+      x.fillText(p.name, lx, ly + 10 * lk);
     }
     x.textAlign = 'center';
     x.font = 'italic 12px "Palatino Linotype", Palatino, Georgia, serif';
@@ -429,7 +459,7 @@ export function createVoyage(ctx) {
       const b = S.pts[S.seg + 1];
       const len = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y) * 1.08);
       // Pace the leg to the telling: the ship takes about as long as the lines.
-      const total = S.lines.reduce((s, k) => s + lineSeconds(voiceLine(k)), 0);
+      const total = S.lines.reduce((s, k) => s + lineSeconds(voiceLine(k), clipsPlay()), 0);
       const legLen = S.pts.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - S.pts[i].x, p.y - S.pts[i].y), 0) || 1;
       const speed = Math.max(SHIP_SPEED * 0.35, Math.min(SHIP_SPEED, legLen / Math.max(4, total * 0.85)));
       S.segT += (speed * dt) / len;
@@ -443,6 +473,10 @@ export function createVoyage(ctx) {
     // Tell.
     if (S.li < S.lines.length) {
       S.lineLeft -= dt;
+      // A line audio had to speak by TTS after all holds the telling for its own length.
+      // (Only while it holds: 0 means no fallback, and the 0.4 s breath must not become a floor.)
+      const hold = S.said ? ttsHold(S.said, S.t - S.saidAt) : 0;
+      if (hold > 0) S.lineLeft = Math.max(S.lineLeft, hold + 0.4);
       if (S.lineLeft <= 0) {
         S.li++;
         if (S.li < S.lines.length) {
@@ -452,9 +486,14 @@ export function createVoyage(ctx) {
           grk.textContent = L.greek || '';
           txt.textContent = L.text;
           cite.textContent = L.cite ? `Odyssey ${L.cite}` : '';
-          const v = voiceLine(key);
-          ctx.events.emit('voice', { ...v, map: true });
-          S.lineLeft = lineSeconds(v) + 0.4;
+          const v = { ...voiceLine(key), map: true };
+          ctx.events.emit('voice', v);
+          S.said = v;
+          S.saidAt = S.t;
+          S.lineLeft = Math.max(lineSeconds(v, clipsPlay()), ttsHold(v, 0)) + 0.4;
+        } else {
+          // The telling is over: the empty text panel would only cover the lower map.
+          root.classList.add('is-told');
         }
       }
     }

@@ -106,6 +106,8 @@ export function createUpdates(ctx) {
     const view = updateView(st);
     const show = !!view && dismissed !== key();
     root.classList.toggle('is-on', show);
+    // The title compacts around it on a short screen (style.css, .mn-title.has-update).
+    if (title) title.classList.toggle('has-update', show);
     if (!view) return;
     // textContent only: the notes and error text come from outside the game.
     h.textContent = view.title;

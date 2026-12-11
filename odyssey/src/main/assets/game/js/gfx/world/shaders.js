@@ -17,6 +17,29 @@ import { SKY_GLSL } from './sky.js';
 const LUMA = 'vec3( 0.2126, 0.7152, 0.0722 )';
 
 /**
+ * The program cache key: every option that changes the GLSL text, and nothing else. three looks
+ * the program up by this key before onBeforeCompile runs, so materials with the same patch options
+ * share one compiled program (each still gets its own uniforms, as onBeforeCompile runs per
+ * material). Keying on the material name instead compiled byte-identical programs per set
+ * material. aoDirect is baked into the source as a literal, so it is part of the key; an `extra`
+ * patch is arbitrary code, so those keep their own key.
+ * @param {object} opts patchMaterial options
+ */
+export function worldProgramKey(opts) {
+  const fog = opts.fog;
+  const ground = opts.ground;
+  const parts = [
+    fog ? 1 : 0,
+    fog && fog.perFragment ? 1 : 0,
+    opts.ao ? (opts.aoDirect ?? 0.3).toFixed(3) : '-',
+    ground ? (ground.splatMap ? 2 : 1) : 0,
+    opts.wind ? 1 : 0,
+    opts.foliage ? 1 : 0,
+  ];
+  return `world:${parts.join(',')}${opts.extra ? `:${opts.key}` : ''}`;
+}
+
+/**
  * @param {THREE.Material} mat
  * @param {{ key: string, fog?: { uniforms: object, scale?: number, perFragment?: boolean },
  *   ao?: boolean, aoDirect?: number, ground?: { mean: number, splatMap?: THREE.Texture, splatNormal?: THREE.Texture, splatScale?: number, antiTile?: number },
@@ -42,7 +65,8 @@ export function patchMaterial(mat, opts) {
     uniforms.wWindAmp = { value: opts.wind.amp ?? 1 };
   }
   mat.userData.worldUniforms = uniforms;
-  mat.customProgramCacheKey = () => `world:${opts.key}`;
+  const progKey = worldProgramKey(opts);
+  mat.customProgramCacheKey = () => progKey;
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     let vs = shader.vertexShader;

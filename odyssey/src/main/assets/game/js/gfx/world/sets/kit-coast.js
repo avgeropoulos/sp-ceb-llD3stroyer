@@ -279,7 +279,13 @@ export function coastMaterials(api) {
   const leaf = new THREE.MeshStandardMaterial({
     name: 'coastLeaves', map: leaves, alphaTest: 0.45, alphaToCoverage: a2c, side: THREE.DoubleSide, roughness: 0.9, metalness: 0, vertexColors: true,
   });
-  api.patch(leaf, { key: 'coastLeaves', fog: {}, ao: true, foliage: true, wind: { time: api.time, amp: 0.55 } });
+  // At low the leaves cast no shadows (see Batch), so nothing darkens the inside of a crown: the cards'
+  // per-card occlusion (darker toward the centre and underside) takes more of the sun instead.
+  const lowLeaf = api.quality === 'low';
+  api.patch(leaf, {
+    key: lowLeaf ? 'coastLeavesLow' : 'coastLeaves', fog: {}, ao: true, aoDirect: lowLeaf ? 0.75 : undefined,
+    foliage: true, wind: { time: api.time, amp: 0.55 },
+  });
   const bronze = new THREE.MeshStandardMaterial({ name: 'coastBronze', color: 0xffffff, roughness: 0.36, metalness: 0.85, vertexColors: true });
   api.patch(bronze, { key: 'coastBronze', fog: {}, ao: true });
   const wet = new THREE.MeshStandardMaterial({ name: 'coastWet', color: 0xffffff, roughness: 0.14, metalness: 0, vertexColors: true });
@@ -353,6 +359,38 @@ function makeSmokeMaterial(api) {
 }
 
 // ---------------------------------------------------------------------------------------
+// Per-quality budget for the leaf canopies
+// ---------------------------------------------------------------------------------------
+
+/**
+ * Leaf cards are the costliest draw in the green sets: overlapping alpha-tested, double-sided
+ * cards several layers deep, where discard turns off the tile GPUs' early depth rejection. Lower
+ * qualities keep a share of each canopy's cards (`keep`) and make the survivors a little larger
+ * (`size`) so the crowns still read full; the fill cost goes as keep · size².
+ */
+export const LEAF_BUDGET = Object.freeze({
+  low: Object.freeze({ keep: 0.6, size: 1.18 }),
+  medium: Object.freeze({ keep: 0.8, size: 1.06 }),
+  high: Object.freeze({ keep: 1, size: 1 }),
+});
+export const leafBudget = (quality) => LEAF_BUDGET[quality] || LEAF_BUDGET.medium;
+
+/**
+ * Whether card k of a canopy survives at share `keep`, evenly spread over the cards (Bresenham,
+ * phased so card 0 always stays and no canopy goes bare). The cards sit at random depths in the
+ * crown, so this thins every layer alike: the inner, darker cards that give a crown its depth stay
+ * in proportion (keeping only the outer shell reads hollow).
+ */
+export const keepCard = (k, keep) => keep >= 1 || Math.floor((k + 1) * keep + 1 - keep) > Math.floor(k * keep + 1 - keep);
+
+/**
+ * Leaves draw after the rest of the opaque scene (alpha-tested materials sort with the opaques), so
+ * trunks, walls and ground in front have already written depth and hidden leaf fragments are
+ * rejected before their texture fetch and lighting.
+ */
+const LEAF_ORDER = 5;
+
+// ---------------------------------------------------------------------------------------
 // Batches
 // ---------------------------------------------------------------------------------------
 
@@ -362,14 +400,17 @@ class Batch {
   constructor(kit, mat, o) {
     this.kit = kit;
     this.mat = mat;
-    this.cast = !!o.cast;
+    // At low the leaf cards cast no sun shadows: alpha-tested cards re-drawn into the shadow map
+    // every frame were most of its cost (trunks, walls and houses are opaque and cheap, and their
+    // long shadows carry the dusk and noon looks, so they keep casting).
+    this.cast = !!o.cast && !(kit.api.quality === 'low' && mat === kit.M.leaf);
     this.receive = o.receive !== false;
     this.uv = o.uv || 0;
     this.sway = !!o.sway;
     this.name = o.name || mat.name;
     this.ao = o.ao;
     this.parts = [];
-    this.order = o.order;
+    this.order = o.order ?? (mat === kit.M.leaf ? LEAF_ORDER : undefined);
   }
 
   /**
@@ -668,13 +709,14 @@ export function createKit(api, seed = 1) {
   };
 
   // --- Leaf canopies (M.leaf) ---
+  const LEAF = leafBudget(api.quality);
   /**
    * Cards scattered in an ellipsoid (cx, cy, cz, radii rx, ry, rz) from atlas quadrant q.
    * o: { n, size, tint, hang (vertical hanging cards), up (normal bias) }
    */
   kit.canopy = (b, cx, cy, cz, rx, ry, rz, q, o = {}) => {
     const n = o.n ?? 12;
-    const size = o.size ?? 1.6;
+    const size = (o.size ?? 1.6) * LEAF.size;
     const tint = o.tint || [1, 1, 1];
     const u0 = (q % 2) * 0.5;
     const v0 = q < 2 ? 0.5 : 0; // canvas row 0 is the top of the texture (flipY)
@@ -719,7 +761,6 @@ export function createKit(api, seed = 1) {
       const hx = s * 0.5;
       const hy = s * 0.5 * (o.hang ? 1.5 : 1);
       const yoff = o.hang ? -hy * 0.6 : 0;
-      const base = pos.length / 3;
       const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
       const flip = R.next() < 0.5;
       const nb = o.up ?? 0.5;
@@ -741,8 +782,27 @@ export function createKit(api, seed = 1) {
         col.push(tint[0] * tj, tint[1] * tj, tint[2] * tj);
         aoA.push(a0);
       }
-      idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
     }
+    // Every card is generated (so the kit's seeded random stream, and with it the rest of the set,
+    // colliders included, is the same at every quality); the ones this quality drops are cut here.
+    let w = 0;
+    for (let k = 0; k < n; k++) {
+      if (!keepCard(k, LEAF.keep)) continue;
+      if (w !== k) {
+        for (let i = 0; i < 12; i++) pos[w * 12 + i] = pos[k * 12 + i];
+        for (let i = 0; i < 12; i++) nor[w * 12 + i] = nor[k * 12 + i];
+        for (let i = 0; i < 12; i++) col[w * 12 + i] = col[k * 12 + i];
+        for (let i = 0; i < 8; i++) uv[w * 8 + i] = uv[k * 8 + i];
+        for (let i = 0; i < 4; i++) sw[w * 4 + i] = sw[k * 4 + i];
+        for (let i = 0; i < 4; i++) aoA[w * 4 + i] = aoA[k * 4 + i];
+      }
+      const base = w * 4;
+      idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      w++;
+    }
+    pos.length = nor.length = col.length = w * 12;
+    uv.length = w * 8;
+    sw.length = aoA.length = w * 4;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));

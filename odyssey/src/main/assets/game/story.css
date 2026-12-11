@@ -59,12 +59,25 @@
   transition: width 0.25s linear;
 }
 
+/* The cards' own layer (story-hud.js): above #controls (z 20), below the Agoge and the menus. */
+#story-cards {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 21;
+  font-family: var(--serif);
+}
+
 /* A chapter card: a terracotta band with black-figure lettering and a meander rule. */
 .sh-card {
   position: absolute;
   left: 50%;
   top: 48%;
   transform: translate(-50%, -50%) scale(0.98);
+  /* max-content: at left:50% an auto width shrink-wraps to the half screen on the right, so the
+     max-width below never applied and a quote wrapped at 50vw. */
+  box-sizing: border-box;
+  width: max-content;
   max-width: min(86vw, 760px);
   padding: 16px 38px 18px;
   text-align: center;
@@ -171,6 +184,8 @@
   border-top: 1px solid rgba(201, 162, 74, 0.6);
   border-bottom: 1px solid rgba(201, 162, 74, 0.6);
 }
+/* Told out (or skipped): the empty panel would only hide the lower third of the chart. */
+#voyage.is-told .vy-text { display: none; }
 .vy-speaker {
   font-size: 11px;
   letter-spacing: 0.3em;
@@ -206,23 +221,36 @@
 }
 .vy-top-k { font-size: 11px; letter-spacing: 0.35em; text-transform: uppercase; color: #e2c88a; }
 .vy-top-t { font-size: 24px; letter-spacing: 0.08em; }
-.vy-btns {
-  position: absolute;
-  right: calc(var(--safe-r) + 16px);
-  top: calc(var(--safe-t) + 12px);
-  display: flex;
-  gap: 8px;
-}
+/* The buttons sit apart: Skip (short) in the top right beside the leg title, and Sail on (long:
+   "Sail on · Scylla and Charybdis") at the bottom, where the told-out text panel was, so it never
+   covers the title on a phone. */
+.vy-btns { display: contents; }
 .vy-btn {
+  position: absolute;
   pointer-events: auto;
+  min-height: 44px;
   font-family: var(--serif);
-  font-size: 14px;
+  font-size: 15px;
   letter-spacing: 0.1em;
-  padding: 9px 16px;
+  padding: 10px 18px;
   color: #1b100a;
   background: linear-gradient(180deg, #f0d58f, #c9a24a);
   border: 1px solid #1b100a;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.vy-btn[data-act="skip"] {
+  right: calc(var(--safe-r) + 12px);
+  top: calc(var(--safe-t) + 10px);
+  min-width: 76px;
+}
+.vy-btn[data-act="go"] {
+  left: 50%;
+  bottom: calc(var(--safe-b) + 22px);
+  transform: translateX(-50%);
+  max-width: 88vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .vy-btn.is-ghost {
   color: #f3e4c4;

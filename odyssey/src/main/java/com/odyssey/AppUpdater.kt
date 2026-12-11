@@ -13,9 +13,11 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.lang.ref.WeakReference
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 /**
@@ -27,6 +29,10 @@ import kotlin.concurrent.thread
  *
  * State changes are reported to the page through [report] as JSON (see [stateJson]).
  * Network work runs on its own thread; [install]'s installer launch runs on the UI thread.
+ *
+ * MainActivity makes a new updater in every onCreate, but a job's thread can outlive its Activity.
+ * So only one job runs per process (see [busy]), and a job started by an older updater hands its
+ * state and the installer launch to the newest one ([current]).
  */
 class AppUpdater(private val activity: Activity, private val report: (String) -> Unit) {
     private val manifestUrl: String? = run {
@@ -62,10 +68,12 @@ class AppUpdater(private val activity: Activity, private val report: (String) ->
     @Volatile private var apkSize = -1L
     @Volatile private var progress = 0.0
     @Volatile private var error = ""
-    private val busy = Any()
-    private var working = false
 
     private val apkFile: File get() = apkFile(activity)
+
+    init {
+        current = WeakReference(this)
+    }
 
     /** `{"state":…,"installed":…,"available":…,"name":…,"notes":…,"progress":…,"error":…}`. */
     fun stateJson(): String {
@@ -105,6 +113,7 @@ class AppUpdater(private val activity: Activity, private val report: (String) ->
                 } else {
                     // Up to date: a downloaded APK, if any, has been installed (or overtaken).
                     apkFile.delete()
+                    partFile(activity).delete()
                     setState(STATE_CURRENT)
                 }
             } catch (e: Throwable) {
@@ -119,6 +128,9 @@ class AppUpdater(private val activity: Activity, private val report: (String) ->
                 }
             } finally {
                 checkedAt = android.os.SystemClock.elapsedRealtime()
+                // The newest updater adopted our state before this was set, and its own check was
+                // skipped while we ran: without this it would never look again on a long resume.
+                live().checkedAt = checkedAt
                 end()
             }
         }
@@ -138,13 +150,13 @@ class AppUpdater(private val activity: Activity, private val report: (String) ->
                 progress = 0.0
                 error = ""
                 setState(STATE_DOWNLOADING)
-                val digest = download(link, apkFile)
-                if (apkSha256.isNotEmpty() && digest != apkSha256) throw IOException("the download was corrupted")
+                download(link, apkFile)
                 setState(STATE_READY)
-                activity.runOnUiThread { launchInstaller() }
+                // The Activity that started this may be gone by now: open the installer from the newest.
+                val live = live()
+                live.activity.runOnUiThread { live.launchInstaller() }
             } catch (e: Throwable) {
                 Log.w(TAG, "update download failed", e)
-                apkFile.delete()
                 error = "Download failed. Check your connection and try again."
                 setState(STATE_ERROR)
             } finally {
@@ -213,18 +225,40 @@ class AppUpdater(private val activity: Activity, private val report: (String) ->
     private fun canInstall(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.O || Api26.canRequestPackageInstalls(activity)
 
-    private fun begin(): Boolean = synchronized(busy) {
-        if (working) false else {
-            working = true
-            true
-        }
-    }
+    private fun begin(): Boolean = busy.compareAndSet(false, true)
 
-    private fun end() = synchronized(busy) { working = false }
+    private fun end() = busy.set(false)
 
     private fun setState(s: String) {
         state = s
+        publish()
+    }
+
+    /** Reports our state, and passes it on to the newest updater if this one belongs to an older Activity. */
+    private fun publish() {
         report(stateJson())
+        val live = live()
+        if (live !== this) {
+            live.adopt(this)
+            live.report(live.stateJson())
+        }
+    }
+
+    /** The updater of the newest Activity (this one if it is the newest or the reference is gone). */
+    private fun live(): AppUpdater = current?.get() ?: this
+
+    /** Takes over the update state of [from], an older updater whose job is still running. */
+    private fun adopt(from: AppUpdater) {
+        available = from.available
+        availableName = from.availableName
+        notes = from.notes
+        apkUrl = from.apkUrl
+        apkSha256 = from.apkSha256
+        apkSize = from.apkSize
+        progress = from.progress
+        error = from.error
+        checkedAt = from.checkedAt
+        state = from.state
     }
 
     private fun open(url: String): HttpURLConnection {
@@ -253,9 +287,26 @@ class AppUpdater(private val activity: Activity, private val report: (String) ->
         }
     }
 
-    /** Downloads [url] to [dest], reporting progress, and returns the file's SHA-256 in hex. */
-    private fun download(url: String, dest: File): String {
+    /**
+     * Downloads [url] to a temporary file next to [dest] and renames it to [dest] only once its size
+     * and SHA-256 check out, so [dest] (what the installer reads) is never a partial or unchecked file.
+     */
+    private fun download(url: String, dest: File) {
         dest.parentFile?.mkdirs()
+        val part = File(dest.path + ".part")
+        try {
+            val digest = fetchTo(url, part)
+            if (apkSha256.isNotEmpty() && digest != apkSha256) throw IOException("the download was corrupted")
+            // Same directory, so this is an atomic rename(2) that replaces any older APK.
+            if (!part.renameTo(dest)) throw IOException("couldn't move the download into place")
+        } finally {
+            // Leftovers of a failed download (after a successful rename there is nothing to delete).
+            part.delete()
+        }
+    }
+
+    /** Downloads [url] to [dest], reporting progress, and returns the file's SHA-256 in hex. */
+    private fun fetchTo(url: String, dest: File): String {
         val c = open(url)
         try {
             val total = if (apkSize > 0) apkSize else c.contentLength.toLong()
@@ -276,7 +327,7 @@ class AppUpdater(private val activity: Activity, private val report: (String) ->
                             progress = (done.toDouble() / total).coerceIn(0.0, 1.0)
                             if (progress - lastReport >= 0.04) {
                                 lastReport = progress
-                                report(stateJson())
+                                publish()
                             }
                         }
                     }
@@ -316,8 +367,17 @@ class AppUpdater(private val activity: Activity, private val report: (String) ->
         const val STATE_OFFLINE = "offline"
         const val RECHECK_AFTER_MS = 60L * 60L * 1000L
 
+        /** Set while a check or download runs, for the whole process: a job outlives its Activity. */
+        private val busy = AtomicBoolean(false)
+
+        /** The updater of the newest Activity; jobs started by older ones report through it. */
+        @Volatile private var current: WeakReference<AppUpdater>? = null
+
         /** Where the downloaded APK lives; [UpdateFileProvider] serves exactly this file. */
         fun apkFile(context: android.content.Context): File = File(File(context.cacheDir, "updates"), "Odyssey.apk")
+
+        /** Where a download in progress goes before it is checked and renamed to [apkFile]. */
+        private fun partFile(context: android.content.Context): File = File(apkFile(context).path + ".part")
 
         @Suppress("DEPRECATION")
         private fun versionCodeOf(info: PackageInfo): Long =

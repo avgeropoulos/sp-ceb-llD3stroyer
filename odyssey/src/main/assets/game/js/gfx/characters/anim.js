@@ -20,6 +20,7 @@ import { CH, N, UPPER, STYLES, CLIPS, GETUP_FROM, clipKeys } from './poses.js';
 const PI = Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const smooth = (t) => t * t * (3 - 2 * t);
+const noop = () => {};
 
 // module scratch (updates run one at a time)
 const _e = new THREE.Euler();
@@ -243,6 +244,12 @@ const CONTACTS = [
 export class Animator {
   constructor(cfg) {
     this.bones = cfg.bones;
+    // Every bone quaternion write (hundreds a frame) would otherwise fire three's onQuaternionChange,
+    // which recomputes the bone's .rotation Euler (a matrix and atan2/asin) that nothing reads:
+    // bones are posed and read only through .quaternion. So a bone's .rotation goes stale; code
+    // that ever needs it must call rotation.setFromQuaternion itself. Roots keep the callback
+    // (their rotation.y is read below), and so does anything not in cfg.bones.
+    for (const b of this.bones) b.quaternion._onChange(noop);
     this.rest = cfg.rest;
     this.style = cfg.style;
     this.st = STYLES[cfg.style] || STYLES.levy;

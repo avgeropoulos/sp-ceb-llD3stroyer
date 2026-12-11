@@ -78,13 +78,33 @@ export const VOICE_PLACES = {
   Anticlea: { x: 0, z: -5, pan: 0, gain: 1, wet: 0.5 },
 };
 const DEFAULT_PLACE = { x: 0, z: -2, pan: 0, gain: 0.95, wet: 0.14 };
-// s: a line whose clip is still loading after this long is dropped. At most waves' VOICE_GAP (0.35 s),
-// or the next line, scheduled from the clip's length, would cut a late line's end.
+// s: a line whose clip is still loading after this long is not started late (the next line, scheduled
+// from the clip's length, would cut its end): it is spoken by TTS instead, and the payload's
+// ttsSeconds tells the queue (game/story.js) to hold for the English.
 const VOICE_LATE = 0.3;
-// Bytes of decoded clips kept (least recently used go first). The whole bank (~64 s of mono float32,
-// ~11.6 MB at 48 kHz) fits, so a day's preload never evicts the lines it just asked for.
+// Bytes of decoded clips kept. The bank is far larger (140 lines, ~880 s: ~170 MB of mono float32 at
+// 48 kHz) and one chapter alone can pass this (the Cyclops: ~114 s, ~21 MB), so a chapter's preload
+// is fed in a window of PRELOAD_SHARE of it, topped up as its lines are said (see preloadVoice).
 const CLIP_CACHE = 16 * 1048576;
+const PRELOAD_SHARE = 0.65;
+const PRELOAD_GUESS_S = 3; // s: assumed length of a preloaded clip given without its duration
 const HOLD_REWIND = 0.15; // s: a line cut by the pause menu resumes this far before the cut
+
+/**
+ * Which of two decoded voice clips the cache drops first (true: `a` before `b`). Lines already
+ * said go first, least recently used first. Then lines preloaded for an earlier chapter (`gen`
+ * below the current preload's). Last, the current chapter's own preload, from the line wanted
+ * LATEST: the opening lines are needed first and must not be the ones thrown out.
+ */
+export function evictsBefore(a, b, gen) {
+  const pa = a.plays > 0, pb = b.plays > 0;
+  if (pa !== pb) return pa;
+  if (pa) return a.used < b.used;
+  const oa = (a.gen || 0) < gen, ob = (b.gen || 0) < gen;
+  if (oa !== ob) return oa;
+  if (oa) return a.used < b.used;
+  return (a.idx || 0) > (b.idx || 0);
+}
 
 /** Ambience beds: layer → level. */
 export const AMBIENCE = {
@@ -1357,6 +1377,10 @@ export function createAudio(ctx) {
   let speech = null; // the clip being said: { v, entry, src, g, out, sg, t0 }
   let held = null; // the line the pause menu cut: { v, entry, offset }
   let waiting = null; // a line whose clip is still loading: { v, sp, at }
+  // The current preload (a chapter's lines in script order), fed into the cache a window at a time.
+  let plan = []; // [{ file, dur }]
+  let planAt = 0; // next index of `plan` to queue
+  let planGen = 0; // bumps with every preloadVoice: entries carry the gen and index they were wanted at
   let ttsUntil = 0; // now() until which a TTS line may still be talking
 
   const voiceOff = () => !!ctx.settings && ctx.settings.voice === false;
@@ -1378,7 +1402,7 @@ export function createAudio(ctx) {
       e.used = now();
       return e.promise;
     }
-    e = { file, buf: null, bytes: 0, used: now(), plays: 0, failed: false, promise: null };
+    e = { file, buf: null, bytes: 0, used: now(), plays: 0, failed: false, promise: null, gen: 0, idx: 0, est: 0 };
     clips.set(file, e);
     const entry = e;
     e.promise = Promise.resolve()
@@ -1411,15 +1435,15 @@ export function createAudio(ctx) {
   }
 
   /**
-   * Keeps decoded clips under CLIP_CACHE: lines already spoken go first (least recently used
-   * first), then preloaded ones still waiting for their turn. The line being said stays.
+   * Keeps decoded clips under CLIP_CACHE, in evictsBefore's order. The line being said (or held by
+   * the pause menu) stays.
    */
   function trimClips() {
     while (clipBytes > CLIP_CACHE) {
       let victim = null;
       for (const e of clips.values()) {
         if (!e.buf || (speech && speech.entry === e) || (held && held.entry === e)) continue;
-        if (!victim || (e.plays > 0) > (victim.plays > 0) || ((e.plays > 0) === (victim.plays > 0) && e.used < victim.used)) victim = e;
+        if (!victim || evictsBefore(e, victim, planGen)) victim = e;
       }
       if (!victim) return;
       clipBytes -= victim.bytes;
@@ -1497,6 +1521,7 @@ export function createAudio(ctx) {
     entry.used = now();
     entry.plays++;
     vstats.started++;
+    feedPlan(); // a preloaded line is being said: room for the next ones in the window
     duckFor(buf.duration - offset);
     if (log.length >= 200) log.shift();
     log.push({ name: 'voice', key: v.key || null, speaker: v.speaker, file: entry.file, volume: place.gain, pan, offset, t });
@@ -1522,19 +1547,27 @@ export function createAudio(ctx) {
       (entry) => {
         if (waiting !== w) return; // another line, the pause menu or voices off came first
         waiting = null;
-        if (now() - w.at > VOICE_LATE * 1000) vstats.late++;
-        else if (!startClip(w.v, entry, 0)) sayTts(w.v, w.sp);
+        const lag = now() - w.at;
+        if (lag > VOICE_LATE * 1000) {
+          // Too late to start the clip on its schedule: say it in English rather than lose it.
+          vstats.late++;
+          sayTts(w.v, w.sp, lag / 1000);
+        } else if (!startClip(w.v, entry, 0)) sayTts(w.v, w.sp);
       },
       () => {
         if (waiting !== w) return;
         waiting = null;
-        sayTts(w.v, w.sp);
+        sayTts(w.v, w.sp, (now() - w.at) / 1000);
       },
     );
   }
 
-  /** The English line through platform TTS (no-op there unless settings.voice). */
-  function sayTts(v, sp) {
+  /**
+   * The English line through platform TTS (no-op there unless settings.voice). `lag`: seconds since
+   * the line was handed over (a clip that failed or came late). Stamps v.ttsSeconds, the seconds
+   * from the hand-over until the English ends, so the queue that sent it can wait for it.
+   */
+  function sayTts(v, sp, lag = 0) {
     const text = v.text == null ? '' : String(v.text);
     if (!text) return;
     if (ac) cutSpeech();
@@ -1549,6 +1582,9 @@ export function createAudio(ctx) {
     }
     const secs = 0.5 + text.length / (14 * sp.rate);
     ttsUntil = now() + secs * 1000;
+    try {
+      v.ttsSeconds = secs + Math.max(0, lag);
+    } catch { /* a frozen payload */ }
     // Duck the music and the world while someone speaks (TTS lives outside WebAudio).
     if (ac && !voiceOff()) duckFor(secs - 0.25);
   }
@@ -1594,12 +1630,27 @@ export function createAudio(ctx) {
     if (offset < s.entry.buf.duration - 0.3) held = { v: s.v, entry: s.entry, offset: Math.max(0, offset - HOLD_REWIND) };
   }
 
+  /** A fresh start (story chapter, waves day, restart from the pause menu): what was being said is over. */
+  function dropSpeech() {
+    if (ttsUntil > now()) stopTts();
+    if (!ac) return;
+    held = null;
+    waiting = null;
+    cutSpeech();
+  }
+
   function onMode(m) {
+    // TTS lives outside WebAudio: stop it in the pause menu (pause button, back, blur) even with no
+    // AudioContext. The English line is not taken up again on Resume (the subtitle has gone too).
+    if (m && m.mode === 'paused' && ttsUntil > now()) stopTts();
     if (!ac) return;
     try {
       if (m.mode === 'paused') {
         holdSpeech();
-      } else if ((m.mode === 'battle' || m.mode === 'training') && m.prev === 'paused') {
+      } else if ((m.mode === 'battle' || m.mode === 'training') && m.prev === 'paused' && m.resume !== false) {
+        // Resume takes the cut line up again. Restart also leaves the pause menu into battle, but
+        // the new chapter's chapterStart/dayStart (emitted before this) has already dropped `held`;
+        // m.resume, when main.js sends it, says so directly.
         const h = held;
         held = null;
         if (h && h.entry) startClip(h.v, h.entry, h.offset);
@@ -1614,14 +1665,51 @@ export function createAudio(ctx) {
     }
   }
 
-  /** Decodes clips ahead of need (waves asks for a battle's barks and lines at each dayStart). */
+  /**
+   * Decodes clips ahead of need, in the order given (the order they will be said): waves asks for a
+   * battle's barks and lines at each dayStart, the story for a chapter's lines. Items are file names
+   * or { file, dur }. A new call replaces the last one's plan. Only a window of about PRELOAD_SHARE
+   * of the cache is decoded at once (a chapter can be larger than the whole cache, and decoding it
+   * all would evict its own opening lines); startClip tops it up as lines are said.
+   */
   function preloadVoice(files) {
     if (!ac || voiceOff() || clipsBroken() || !Array.isArray(files) || typeof fetch !== 'function') return;
+    planGen++;
+    plan = [];
+    planAt = 0;
     for (const f of files) {
-      if (typeof f !== 'string' || !f) continue;
-      const e = clips.get(f);
-      if (e) e.plays = 0; // wanted again soon: not among the first to be evicted
-      loadClip(f);
+      const file = typeof f === 'string' ? f : f && typeof f.file === 'string' ? f.file : '';
+      if (!file || plan.some((p) => p.file === file)) continue;
+      plan.push({ file, dur: f && Number(f.dur) > 0 ? Number(f.dur) : PRELOAD_GUESS_S });
+    }
+    feedPlan();
+  }
+
+  /** Decoded (or estimated, while loading) bytes of the current plan's lines not yet said. */
+  function aheadBytes() {
+    let b = 0;
+    for (const e of clips.values()) if (e.gen === planGen && e.plays === 0 && !e.failed) b += e.buf ? e.bytes : e.est;
+    return b;
+  }
+
+  /** Queues the plan's next lines while the window has room (at least one). */
+  function feedPlan() {
+    if (!ac || planAt >= plan.length || voiceOff() || clipsBroken()) return;
+    const budget = CLIP_CACHE * PRELOAD_SHARE;
+    let ahead = aheadBytes();
+    while (planAt < plan.length) {
+      const { file, dur } = plan[planAt];
+      const e = clips.get(file);
+      const est = e && e.buf ? e.bytes : dur * ac.sampleRate * 4; // mono float32
+      if (ahead > 0 && ahead + est > budget) break;
+      planAt++;
+      ahead += est;
+      loadClip(file);
+      const entry = clips.get(file);
+      entry.gen = planGen;
+      entry.idx = planAt;
+      entry.est = est;
+      entry.plays = 0; // wanted again soon: not among the first to be evicted
     }
   }
 
@@ -1772,12 +1860,10 @@ export function createAudio(ctx) {
       // Without the recording, the procedural lastStand loop is rendered before the Kolonos.
       if (num(d.day, 1) >= 3 && !cueAvailable('lastStand')) queue('loop', 'lastStand', 2);
       // A new day, or a restart from the pause menu: whatever was being said is over.
-      if (ac) {
-        held = null;
-        waiting = null;
-        cutSpeech();
-      }
+      dropSpeech();
     },
+    // The story's chapters (a start, a retry, or Restart from the pause menu) likewise.
+    chapterStart: dropSpeech,
     voice: sayLine,
     modeChanged: onMode,
   };

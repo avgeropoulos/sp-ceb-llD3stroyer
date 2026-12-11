@@ -148,6 +148,22 @@ export function curtainOpacity(t, a, h, o) {
 }
 
 /**
+ * The on-screen controls' layout, from the classes input.js puts on #controls: 'hilt' (motion in
+ * the fist, portrait), 'motion' (window grip: only the top row), 'buttons' or 'touch' with '-left'
+ * when mirrored, or 'none' (touch layout on a screen without touch: nothing drawn).
+ * @param {{contains(c:string):boolean}|null} cl a classList
+ * @returns {string}
+ */
+export function ctlLayoutKey(cl) {
+  if (!cl) return 'none';
+  if (cl.contains('ctl-hilt')) return 'hilt';
+  if (cl.contains('ctl-motion')) return 'motion';
+  const side = cl.contains('ctl-left') ? '-left' : '';
+  if (cl.contains('ctl-buttons')) return `buttons${side}`;
+  return cl.contains('ctl-hastouch') ? `touch${side}` : 'none';
+}
+
+/**
  * Creates the HUD.
  * @param {object} ctx shared context (§4)
  * @returns {{ update(dt:number):void, reset():void, banner(text:string, sub?:string, seconds?:number):void }}
@@ -335,6 +351,8 @@ export function createHud(ctx) {
   };
   let chevOn = false;         // a wind-up chevron is on screen (this frame)
   let portrait = vh > vw;
+  let ctlEl = null;           // #controls (input.js), found on first use
+  let ctlClass = null;        // its className when #hud[data-ctl] was last written
 
   // ---- helpers ----
   function setText(el, key, text) {
@@ -1278,6 +1296,21 @@ export function createHud(ctx) {
   }
 
   // ---- API ----
+  /**
+   * Publishes the on-screen controls' layout as #hud[data-ctl] (ctlLayoutKey), so the landscape
+   * subtitles keep to a lane between the control clusters and the health bar clears the motion
+   * RAGE button (style.css). It reads the classes input.js puts on #controls, so it follows the
+   * layout that is actually drawn (touch controls only show on a touch screen).
+   */
+  function updateCtlLayout() {
+    if (!ctlEl) ctlEl = document.getElementById('controls');
+    const cls = ctlEl ? ctlEl.className : '';
+    if (cls === ctlClass) return;
+    ctlClass = cls;
+    const key = ctlLayoutKey(ctlEl ? ctlEl.classList : null);
+    if (root.dataset.ctl !== key) root.dataset.ctl = key;
+  }
+
   function update(dt) {
     const mode = ctx.mode;
     const show = mode === 'battle' || mode === 'training' || mode === 'paused';
@@ -1297,6 +1330,7 @@ export function createHud(ctx) {
       cinematic = cine;
       root.classList.toggle('is-cinematic', cine);
     }
+    updateCtlLayout();
     const uiDt = mode === 'paused' ? 0 : dt;
     const gdt = mode === 'paused' ? 0 : ctx.time.gdt;
     updateStats(p, mode);

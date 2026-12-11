@@ -20,18 +20,25 @@ export function createStoryHud(ctx) {
       <div class="sh-obj-sub"></div>
       <div class="sh-obj-bar"><i></i></div>
     </div>
-    <div class="sh-card">
-      <div class="sh-card-k"></div>
-      <div class="sh-card-t"></div>
-      <div class="sh-card-rule"></div>
-      <div class="sh-card-s"></div>
-    </div>
     <div class="sh-item"><b></b><span></span></div>
     <div class="sh-way" aria-hidden="true"><svg viewBox="-20 -20 40 40"><path d="M14 0 L-8 -11 L-3 0 L-8 11 Z"/></svg><span></span></div>
     <div class="sh-curtain"></div>
     <div class="sh-flash"></div>`;
   (ctx.overlay || document.body).appendChild(root);
-  const q = (s) => root.querySelector(s);
+  // The cards get a layer of their own above #controls: a quote in the middle of a landscape
+  // screen runs under RAGE and the sword pad, and dimming the controls alone (below) would still
+  // draw them over the text. The layer takes no touches, so the controls under it keep working.
+  const cardLayer = document.createElement('div');
+  cardLayer.id = 'story-cards';
+  cardLayer.innerHTML = `
+    <div class="sh-card">
+      <div class="sh-card-k"></div>
+      <div class="sh-card-t"></div>
+      <div class="sh-card-rule"></div>
+      <div class="sh-card-s"></div>
+    </div>`;
+  (ctx.overlay || document.body).appendChild(cardLayer);
+  const q = (s) => root.querySelector(s) || cardLayer.querySelector(s);
   const objEl = q('.sh-obj');
   const objText = q('.sh-obj-text');
   const objSub = q('.sh-obj-sub');
@@ -157,7 +164,20 @@ export function createStoryHud(ctx) {
     }
   }
 
+  // While a card is up the controls dim like in a cutscene (style.css, #controls.is-carded), so
+  // the card reads as the thing to look at. Its own class: input.js owns is-cinematic.
+  let ctlEl = null;
+  let dimmed = false;
+  function setCardDim(on) {
+    if (on === dimmed) return;
+    if (!ctlEl) ctlEl = document.getElementById('controls');
+    if (!ctlEl) return;
+    dimmed = on;
+    ctlEl.classList.toggle('is-carded', on);
+  }
+
   const hideAll = () => {
+    setCardDim(false);
     objective = null;
     objEl.classList.remove('is-shown');
     cardEl.classList.remove('is-shown');
@@ -182,6 +202,7 @@ export function createStoryHud(ctx) {
       cardLeft -= dt;
       if (cardLeft <= CARD_FADE) cardEl.classList.remove('is-shown');
     }
+    setCardDim(cardLeft > CARD_FADE);
     if (itemLeft > 0) {
       itemLeft -= dt;
       if (itemLeft <= 0.5) itemEl.classList.remove('is-shown');

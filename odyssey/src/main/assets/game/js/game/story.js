@@ -18,14 +18,35 @@ import { clamp, yawTo, angleDiff } from '../core/math.js';
 
 const GAME_OVER_DELAY = 3.2;
 const VOICE_GAP = 0.35;
+const BARK_STALE = 4; // s: a bark still waiting behind a line this long is dropped
 const END_CARD_SECONDS = 7;
 const PI = Math.PI;
+/** player.gear with nothing earned (player.js): stop() puts it back, so story gear never leaks. */
+const DEFAULT_GEAR = Object.freeze({ swordMul: 1, bowMul: 1, bowPierce: false, armor: 0, maxHpBonus: 0 });
 
-/** Seconds a line holds the voice queue: its recorded clip's length, else a text-to-speech estimate. */
-export function lineSeconds(line) {
+/** Rough length of a line spoken by text-to-speech (as waves.js voiceSeconds). */
+const ttsGuess = (line) => 0.7 + 0.062 * String((line && line.text) || '').length;
+
+/**
+ * Seconds a line holds the voice queue: its recorded clip's length and a breath, else a
+ * text-to-speech estimate. `clips` false: recorded lines can't play here (audio.canPlayClips()),
+ * so the English is spoken instead and gets at least its own length (TTS is QUEUE_FLUSH: the
+ * next line would cut it).
+ */
+export function lineSeconds(line, clips = true) {
   const c = line && (line.clip || (line.key && clipFor(line.key)));
-  if (c && c.dur > 0) return c.dur + VOICE_GAP;
-  return 0.7 + 0.062 * String((line && line.text) || '').length + VOICE_GAP;
+  if (c && c.dur > 0) return clips ? c.dur + VOICE_GAP : Math.max(c.dur, ttsGuess(line)) + VOICE_GAP;
+  return ttsGuess(line) + VOICE_GAP;
+}
+
+/**
+ * Seconds still to hold the queue for a line emitted `ago` seconds back, given what audio did with
+ * it: audio stamps `ttsSeconds` on the payload when it falls back to TTS for that one line (a failed
+ * fetch or decode, a context that isn't running), possibly a while after the emit. 0: no change.
+ */
+export function ttsHold(line, ago) {
+  const s = line && Number(line.ttsSeconds);
+  return s > 0 ? s + VOICE_GAP - ago : 0;
 }
 
 /** The voice payload of line `key` (game/chapters.js LINES), with its recorded clip if there is one. */
@@ -149,22 +170,43 @@ export function createStory(ctx) {
     }
     return { done: () => voiceQ.length === 0 && voiceBusy <= 0 };
   }
-  /** Says one line at once, over whatever is queued (barks). */
+  /** False when recorded lines can't play here: every line is then spoken by TTS. */
+  function clipsPlay() {
+    const a = ctx.audio;
+    return !a || typeof a.canPlayClips !== 'function' || a.canPlayClips();
+  }
+  // The line last handed to audio and when (S.t): a TTS fallback on it can lengthen its hold.
+  let saying = null;
+  let sayingAt = 0;
+  function emitLine(l) {
+    ev.emit('voice', l);
+    saying = l;
+    sayingAt = S.t;
+    voiceBusy = Math.max(voiceBusy, lineSeconds(l, clipsPlay()), ttsHold(l, 0));
+  }
+  /**
+   * Says one line soon (barks: gameplay feedback). When nothing is being said it goes at once;
+   * otherwise it waits at the head of the queue for the line being said to end rather than cutting
+   * it off. Only one bark waits: a newer one replaces it, and it is dropped if still waiting
+   * after BARK_STALE seconds (the moment it answered has passed).
+   */
   function bark(key) {
     const l = line(key);
-    if (!l || voiceBusy > 1.2) return;
-    ev.emit('voice', l);
-    voiceBusy = Math.max(voiceBusy, lineSeconds(l));
+    if (!l) return;
+    if (voiceBusy <= VOICE_GAP && !voiceQ.length) {
+      emitLine(l);
+      return;
+    }
+    l.bark = S.t;
+    if (voiceQ.length && voiceQ[0].bark !== undefined) voiceQ[0] = l;
+    else voiceQ.unshift(l);
   }
   function stepVoice(dt) {
     if (voiceBusy > 0) voiceBusy -= dt;
-    if (voiceBusy <= 0 && voiceQ.length) {
-      const l = voiceQ.shift();
-      ev.emit('voice', l);
-      voiceBusy = lineSeconds(l);
-    }
+    if (saying) voiceBusy = Math.max(voiceBusy, ttsHold(saying, S.t - sayingAt));
+    while (voiceQ.length && voiceQ[0].bark !== undefined && S.t - voiceQ[0].bark > BARK_STALE) voiceQ.shift();
+    if (voiceBusy <= 0 && voiceQ.length) emitLine(voiceQ.shift());
   }
-
   // ---- objective ----
   function objective(text, opts = {}) {
     S.objective = { text, sub: opts.sub || '', progress: opts.progress || null };
@@ -259,6 +301,11 @@ export function createStory(ctx) {
     ev.on(name, fn);
     cleanups.push(() => ev.off && ev.off(name, fn));
   }
+  /** The hero's gear as player.js makes it: nothing earned. */
+  function resetGear() {
+    const p = player();
+    if (p && p.gear) Object.assign(p.gear, DEFAULT_GEAR);
+  }
   function gear(patch) {
     const p = player();
     if (p && p.gear) Object.assign(p.gear, patch);
@@ -271,22 +318,24 @@ export function createStory(ctx) {
   function persistentGear() {
     return {};
   }
+  /**
+   * Puts back the gear the earlier chapters earned, from nothing: the totals are rebuilt on every
+   * start, so a retry or a replay never adds a reward twice, and a chapter's own gear() buffs
+   * (the bow's pierce) do not outlive it. Call before loadout(): setLoadout sets maxHp from it.
+   */
   function applyEarnedGear() {
     const p = player();
     if (!p || !p.gear) return;
+    resetGear();
     for (let i = 0; i < S.index; i++) {
       const r = REWARDS[CHAPTERS[i].id];
       if (r && r.gear) {
         for (const [k, v] of Object.entries(r.gear)) {
-          if (k === 'maxHpBonus') p.gear.maxHpBonus = (p.gear.maxHpBonus || 0) + v;
-          else if (k === 'armor') p.gear.armor = Math.max(p.gear.armor || 0, v);
+          if (k === 'maxHpBonus') p.gear.maxHpBonus += v;
+          else if (k === 'armor') p.gear.armor = Math.max(p.gear.armor, v);
           else p.gear[k] = v;
         }
       }
-    }
-    if (p.gear.maxHpBonus > 0 && p.maxHp < 100 + p.gear.maxHpBonus) {
-      p.maxHp = 100 + p.gear.maxHpBonus;
-      p.hp = p.maxHp;
     }
   }
   function allies(slots = ALLY_SLOTS) {
@@ -306,14 +355,18 @@ export function createStory(ctx) {
     return n;
   }
 
-  /** Asks audio to decode, ahead of need, the recorded clips of every line a chapter's script names. */
+  /**
+   * Asks audio to decode, ahead of need, the recorded clips of every line a chapter's script names,
+   * in script order and with their lengths: audio decodes a window of them at a time from the
+   * first (a chapter's lines can outgrow its cache).
+   */
   function prefetchLines(script) {
     const a = ctx.audio;
     if (!script || !a || typeof a.preloadVoice !== 'function') return;
     const files = [];
     for (const m of String(script).matchAll(/'([A-Za-z0-9_]+)'/g)) {
       const clip = LINES[m[1]] && clipFor(m[1]);
-      if (clip && !files.includes(clip.file)) files.push(clip.file);
+      if (clip && !files.some((f) => f.file === clip.file)) files.push({ file: clip.file, dur: clip.dur });
     }
     if (files.length) a.preloadVoice(files);
   }
@@ -421,7 +474,13 @@ export function createStory(ctx) {
       }
       yield say('cyclopsCave');
       // Polyphemus comes in from the door and shuts it.
-      const cyc = npc('cyclops', door[0], door[2] - 2, { team: 'persian', hp: 1700, facing: 0, name: 'Polyphemus' });
+      // He cannot die here (Homer blinds him, he does not kill him): the script waits on him walking
+      // to his seat and to the door, so a dead Polyphemus would leave the chapter with no way on.
+      // Like Circe, every blow is healed at once; the large pool covers any single blow.
+      const cyc = npc('cyclops', door[0], door[2] - 2, { team: 'persian', hp: 1e5, facing: 0, name: 'Polyphemus' });
+      on('hit', (e) => {
+        if (e && e.target === cyc && cyc.alive) cyc.hp = cyc.maxHp;
+      });
       cyc.gx = seat[0];
       cyc.gz = seat[2];
       cyc.hasGoal = true;
@@ -480,7 +539,7 @@ export function createStory(ctx) {
       blinded = true;
       clearObjective();
       ctx.events.emit('storyFx', { kind: 'blind', at: headAt() });
-      cyc.hp = Math.max(cyc.hp, 1200);
+      cyc.hp = cyc.maxHp;
       yield say('cyclopsBlind', 'cyclopsScream');
       play(cyc, 'getup');
       yield 1.6;
@@ -1257,14 +1316,15 @@ export function createStory(ctx) {
     S.crowd = [];
     voiceQ.length = 0;
     voiceBusy = 0;
+    saying = null;
     const c = S.chapter;
     S.markers = (ctx.world && ctx.world.setScene ? ctx.world.setScene(c.scene) : {}) || {};
     const p = player();
     if (p) {
       p.moveLocked = false;
       p.aimAssistOff = false;
-      loadout(c.loadout);
       applyEarnedGear();
+      loadout(c.loadout);
     }
     if (ctx.viewmodel && ctx.viewmodel.setHidden) ctx.viewmodel.setHidden(false);
     card(c.title, c.kicker, c.book, 4.5);
@@ -1294,12 +1354,16 @@ export function createStory(ctx) {
     S.tasks = [];
     voiceQ.length = 0;
     voiceBusy = 0;
+    saying = null;
     clearObjective();
     const p = player();
     if (p) {
       p.moveLocked = false;
       p.aimAssistOff = false;
     }
+    // Every mode change stops the story before player.reset() (main.js resetAll), so clearing the
+    // gear here keeps it out of the Palaestra and the title, and start() rebuilds it for a chapter.
+    resetGear();
   }
 
   function update(gdt) {

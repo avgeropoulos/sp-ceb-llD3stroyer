@@ -18,6 +18,7 @@ import { createCombat } from './game/combat.js';
 import { createAI } from './game/ai.js';
 import { createPlayer } from './game/player.js';
 import { createStory } from './game/story.js';
+import { CHAPTERS } from './game/chapters.js';
 import { createStoryHud } from './ui/story-hud.js';
 import { createVoyage } from './ui/voyage.js';
 import { createHud } from './ui/hud.js';
@@ -334,6 +335,7 @@ async function boot() {
       ctx.audio.setAmbience('calm');
       ctx.audio.setMusic?.('title');
       ctx.voyage.show({ to: opts.to ?? 1 });
+      prewarmChapter(opts.to ?? 1);
     } else if (mode === 'title') {
       resetAll('title');
       // The title: on the deck of the black ship at evening, the crew at the oars, the wine-dark sea.
@@ -663,6 +665,100 @@ async function boot() {
   for (const dispose of probes) dispose();
   bootProgress('Sing, Muse!', 1);
 
+  // ---- Pre-warm the next chapter behind the voyage chart ----
+  // Sets are built lazily and hidden, after the boot pre-warm, so each chapter's set materials
+  // used to compile on its first battle frame (0.5-0.8 s). While the chart is up (no 3D draw)
+  // build the chapter's sets, show its scene and lighting (program keys depend on them),
+  // compile in parallel, then draw one hidden frame with everything in the sets shown, so the
+  // shadow pass's depth programs and anything a chapter reveals mid-fight (the Sirens, Scylla)
+  // compile too. The battle's own setScene then finds it all built and compiled.
+  let prewarmJob = Promise.resolve();
+  let prewarmToken = 0;
+  let scyllaProbe = null;
+  function prewarmChapter(n) {
+    const ch = CHAPTERS[n - 1];
+    if (!ch || !ch.scene) return;
+    const token = ++prewarmToken;
+    const stale = () => token !== prewarmToken || ctx.mode !== 'voyage';
+    prewarmJob = (async () => {
+      const cleanup = [];
+      try {
+        // One step per frame, after the chart has painted, so its opening is not held up.
+        await nextFrame();
+        for (const name of ch.scene.sets || []) {
+          if (stale()) return;
+          ctx.world.prebuildSet(name);
+          await nextFrame();
+        }
+        if (stale()) return;
+        ctx.world.setScene(ch.scene);
+        // Hidden parts of the sets (revealed mid-chapter) are shown only for the draw below, so a
+        // battle that starts while the compile is still running never sees them.
+        const reveal = () => {
+          const undo = [];
+          for (const name of ch.scene.sets || []) {
+            const s = ctx.world.set(name);
+            if (!s) continue;
+            s.group.traverse((o) => {
+              if (!o.visible && !o.isLight) {
+                o.visible = true;
+                undo.push(o);
+              }
+            });
+          }
+          return () => {
+            for (const o of undo) o.visible = false;
+          };
+        };
+        // Scylla is spawned mid-chapter: a hidden probe (compile() takes invisible objects too).
+        // Each head clones its skin material and disposes it with the head, which releases the
+        // program, so the probe is kept (out of the scene, never disposed) to hold it for her.
+        let probe = null;
+        if (ch.id === 'scylla') {
+          if (!scyllaProbe) scyllaProbe = ctx.characters.create('scyllaHead', {});
+          probe = scyllaProbe;
+          probe.root.position.set(0, 0, -8);
+          probe.root.visible = false;
+          scene.add(probe.root);
+          cleanup.push(() => scene.remove(probe.root));
+        }
+        ctx.player.applyCamera(camera);
+        camera.updateMatrixWorld();
+        if (renderer.compileAsync) await renderer.compileAsync(scene, camera);
+        if (stale()) return;
+        // The draw below uploads only what it sees; the rest of the sets' textures would upload on
+        // the battle's first frames (tens of ms each on a phone).
+        if (renderer.initTexture) {
+          const seen = new Set();
+          scene.traverse((o) => {
+            const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+            for (const m of mats) {
+              for (const k in m) {
+                const t = m[k];
+                if (t && t.isTexture && !t.isRenderTargetTexture && !seen.has(t)) {
+                  seen.add(t);
+                  renderer.initTexture(t);
+                }
+              }
+            }
+          });
+        }
+        const hide = reveal();
+        if (probe) probe.root.visible = true;
+        try {
+          renderer.render(scene, camera);
+        } finally {
+          hide();
+          if (probe) probe.root.visible = false;
+        }
+      } catch (err) {
+        hook.errors.push(`prewarm chapter ${n}: ${err && (err.stack || err)}`);
+      } finally {
+        for (const undo of cleanup) undo();
+      }
+    })();
+  }
+
   // ---- Test hooks (DESIGN.md §14) ----
   Object.assign(hook, {
     ctx,
@@ -676,6 +772,8 @@ async function boot() {
     synth: (script, opts) => synthesize(script, opts),
     startBattle: (day = 1, entry = 0) => ctx.setMode('battle', { day, entry }),
     startTraining: () => ctx.setMode('training'),
+    /** Resolves when the voyage chart's pre-warm of the next chapter has finished. */
+    prewarmDone: () => prewarmJob,
     spawn: (kind, x, z, opts = {}) => ctx.ai.spawnEnemy(kind, x, z, opts),
     /** Shows a scene (STORY.md): { base, sets, time }; returns its markers. */
     scene: (cfg) => ctx.world.setScene(cfg),

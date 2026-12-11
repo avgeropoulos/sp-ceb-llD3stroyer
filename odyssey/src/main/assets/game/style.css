@@ -1334,13 +1334,21 @@ html, body {
 #controls.ctl-buttons.ctl-left .ctl-swap { right: auto; left: calc(var(--safe-l) + 12px); }
 
 /* Motion layout: the resting-thumb tip. */
+/* is-carded: a story card is up (story-hud.js); it is drawn above the controls, and they step back. */
 #controls.is-cinematic .ctl-btn,
 #controls.is-cinematic .ctl-stick,
 #controls.is-cinematic .ctl-shield,
 #controls.is-cinematic .ctl-bash,
 #controls.is-cinematic .ctl-throw,
 #controls.is-cinematic .ctl-key,
-#controls.is-cinematic .ctl-rage { opacity: 0.18; }
+#controls.is-cinematic .ctl-rage,
+#controls.is-carded .ctl-btn,
+#controls.is-carded .ctl-stick,
+#controls.is-carded .ctl-shield,
+#controls.is-carded .ctl-bash,
+#controls.is-carded .ctl-throw,
+#controls.is-carded .ctl-key,
+#controls.is-carded .ctl-rage { opacity: 0.18; }
 
 /* Spartan rage (game/rage.js): the RAGE button's ring is the meter. Dim while it fills, glowing and
    pulsing when full, burning (the ring drains) while raging, when the screen's edges run red. */
@@ -1731,7 +1739,9 @@ html, body {
 .mn-row-btns .mn-btn { min-width: 170px; }
 
 /* Title. */
-.mn-title { justify-content: space-between; padding-top: calc(var(--safe-t) + clamp(10px, 5vh, 48px)); }
+/* overflow-y: a safety net if the column ever outgrows a short screen (the update banner adds a
+   row): with space-between the overflow is at the bottom, where scrolling reaches it. */
+.mn-title { justify-content: space-between; padding-top: calc(var(--safe-t) + clamp(10px, 5vh, 48px)); overflow-x: hidden; overflow-y: auto; }
 .mn-veil {
   position: absolute;
   inset: 0;
@@ -1927,7 +1937,14 @@ input[type='range']::-moz-range-thumb {
   flex: none;
 }
 .mn-head .mn-h { margin: 0; font-size: clamp(18px, 5.6vh, 28px); white-space: nowrap; }
-.mn-tabs { display: flex; flex: 1; justify-content: center; gap: 2px; }
+/* min-width: 0 lets the row shrink below its tabs' width (else the header pushes Back off a narrow
+   screen); what still does not fit scrolls. The auto margins centre the tabs while they fit and
+   fall to 0 when they overflow, so the first tab stays reachable (justify-content would push it
+   out to the left, beyond the scroll). */
+.mn-tabs { display: flex; flex: 1; justify-content: center; gap: 2px; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.mn-tabs::-webkit-scrollbar { display: none; }
+.mn-tabs > :first-child { margin-left: auto; }
+.mn-tabs > :last-child { margin-right: auto; }
 .mn-tabs button {
   min-height: 48px;
   padding: 0 clamp(8px, 1.6vw, 18px);
@@ -1941,7 +1958,15 @@ input[type='range']::-moz-range-thumb {
   color: rgba(233, 220, 192, 0.65);
 }
 .mn-tabs button.is-on { color: var(--bronze-hi); border-bottom-color: var(--bronze); }
-.mn-back { min-width: 96px; }
+.mn-back { flex: none; min-width: 96px; }
+/* Narrow landscape phones (740 px, less a cutout): the header's title, four tabs and Back only fit
+   with tighter tabs. */
+@media (orientation: landscape) and (max-width: 820px) {
+  .mn-head { gap: 8px; }
+  .mn-head .mn-h { font-size: 18px; }
+  .mn-tabs button { padding: 0 7px; letter-spacing: 0.1em; }
+  .mn-back { min-width: 84px; }
+}
 .mn-body {
   flex: 1;
   min-height: 0;
@@ -2243,6 +2268,29 @@ input[type='range']::-moz-range-thumb {
   .hud-banner-s { max-width: 50vw; margin: 0 auto; }
 }
 
+/* Landscape: #controls draws over the HUD, so the subtitles keep to the lane between the control
+   clusters (#hud[data-ctl], hud.js). From each edge: touch, the SHIELD/BASH column on the stick
+   side (to 208px) and THROW on the swipe side (to 88px); buttons, SHIELD/BASH (to 198px) and RAGE
+   beside the sword pad (to 284px). Motion has only the top row and keeps the centred column. */
+@media (orientation: landscape) {
+  #hud[data-ctl^="touch"] .hud-subs,
+  #hud[data-ctl^="buttons"] .hud-subs { width: auto; max-width: 720px; margin: 0 auto; transform: none; }
+  #hud[data-ctl="touch"] .hud-subs { left: calc(var(--safe-l) + 216px); right: calc(var(--safe-r) + 96px); }
+  #hud[data-ctl="touch-left"] .hud-subs { left: calc(var(--safe-l) + 96px); right: calc(var(--safe-r) + 216px); }
+  #hud[data-ctl="buttons"] .hud-subs { left: calc(var(--safe-l) + 206px); right: calc(var(--safe-r) + 292px); }
+  #hud[data-ctl="buttons-left"] .hud-subs { left: calc(var(--safe-l) + 292px); right: calc(var(--safe-r) + 206px); }
+  /* Motion: RAGE sits at 50% - 87px, left of the recentre button. A left cutout pushes the health
+     bar right (it starts at safe-l + 74px + helmet 29px), so it stops 8px short of RAGE. */
+  #hud[data-ctl="motion"] .hud-hp { width: max(80px, min(clamp(130px, 22vw, 240px), calc(50vw - var(--safe-l) - 198px))); }
+}
+/* A short landscape screen has room for one line of talk between the controls: the newest. */
+@media (orientation: landscape) and (max-height: 420px) {
+  .hud-sub:first-child { display: none; }
+  /* The buttons lane is the narrowest (about 240px on a 740px phone): a smaller face keeps a long
+     line below the objective. */
+  #hud[data-ctl^="buttons"] .hud-sub-l { padding: 4px 10px 5px; font-size: 14px; line-height: 1.25; }
+}
+
 /* ----------------------------- App update banner ----------------------------- */
 /* Sits in the title screen's column, between the logo and the buttons (ui/updates.js). */
 #app-update {
@@ -2295,6 +2343,15 @@ input[type='range']::-moz-range-thumb {
 }
 #app-update .upd-btn:active { transform: scale(0.97); }
 #app-update .upd-btn:focus-visible { outline: 2px solid var(--bronze-hi); outline-offset: 2px; }
+/* Short landscape: the banner takes the epigraph's place, so the three rows of buttons stay on
+   screen (ui/updates.js sets has-update while it shows). */
+@media (orientation: landscape) and (max-height: 420px) {
+  .mn-title.has-update { padding-top: calc(var(--safe-t) + 8px); }
+  .mn-title.has-update .mn-epigraph { display: none; }
+  #app-update { padding: 6px 6px 6px 12px; }
+  .upd-h { font-size: 13px; }
+  .upd-t { margin-top: 0; line-height: 1.25; }
+}
 
 /* ======================================================================================
    Portrait: the hilt grip (docs-hilt-grip.md §E.3, §E.5). The bottom of the screen is behind the
