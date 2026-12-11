@@ -1951,6 +1951,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 pyramid sands decorations (248 in all)
+
+MUMMY CASE (MUMMY SAYS HI!), CAMEL TOY (HUMPH HUMPH!) (the two noisy ones are `HomeToys`), SPHINX STATUE,
+GOLD PYRAMID, TALL OBELISK and TREASURE URN (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: SCARAB (31 in all)
+
+* **SCARAB** the shiny blue beetle (beat PHARAOH KRAG) finds 19 coins every 60 s (`HomePet.scarab_beetle()`).
+
 ## 6 pizza plaza decorations (242 in all)
 
 PIZZA OVEN (PIZZA'S READY!), SPINNING PIZZA (MAMMA MIA!) (the two noisy ones are `HomeToys`), CAFE TABLE,

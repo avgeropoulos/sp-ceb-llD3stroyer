@@ -48,10 +48,11 @@ const KINDS := {
 	"doodle": {"name": "DOODLE", "world": "artpark", "color": "5ef08a", "fly": 0.0, "every": 60.0, "coins": 18, "found": "BLINK BLINK! DOODLE the chameleon found 18 coins!"},
 	"zip": {"name": "ZIP", "world": "alien", "color": "7dff8a", "fly": 0.0, "every": 60.0, "coins": 18, "found": "BEEP BOOP! ZIP the little alien found 18 coins!"},
 	"pepper": {"name": "PEPPER", "world": "pizza", "color": "e8413b", "fly": 0.0, "every": 60.0, "coins": 19, "found": "SQUEAK! PEPPER the mouse found 19 coins!"},
+	"scarab": {"name": "SCARAB", "world": "pyramid", "color": "3a6ae8", "fly": 0.0, "every": 60.0, "coins": 19, "found": "CLICK CLICK! SCARAB the beetle found 19 coins!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -218,6 +219,23 @@ static func pinball() -> Node3D:
 	for k in 5:
 		var a := TAU * k / 5.0
 		P.part(n, P.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.06, 0.7 + cos(a) * 0.06, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -a), false)
+	return n
+
+
+## SCARAB: a shiny blue beetle with a gold sun on its back and little wiggly legs.
+static func scarab_beetle() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.sph(0.2), Vector3(0, 0.16, -0.02), Color("3a6ae8"), Vector3(1, 0.6, 1.2), Vector3.ZERO, true, 0.15)
+	P.part(n, P.box(Vector3(0.015, 0.04, 0.4)), Vector3(0, 0.27, -0.02), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.sph(0.07), Vector3(0, 0.27, -0.04), Color("ffd23a"), Vector3(1, 0.3, 1), Vector3.ZERO, false, 0.5)
+	P.part(n, P.sph(0.1), Vector3(0, 0.15, 0.22), Color("2a4ab8"), Vector3(1.1, 0.8, 0.9))
+	for sx in [-1.0, 1.0]:
+		P.part(n, P.sph(0.03), Vector3(sx * 0.05, 0.19, 0.3), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.sph(0.016), Vector3(sx * 0.05, 0.19, 0.325), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.cyl(0.01, 0.01, 0.12, 4), Vector3(sx * 0.05, 0.25, 0.3), Color("23233a"), Vector3.ONE, Vector3(0.6, 0, -sx * 0.3), false)
+		for k in 3:
+			P.part(n, P.cyl(0.015, 0.015, 0.14, 4), Vector3(sx * 0.18, 0.05, -0.1 + k * 0.1), Color("23233a"), Vector3.ONE, Vector3(0, 0, sx * 1.1), false)
 	return n
 
 
@@ -665,6 +683,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = baby_alien()
 		"pepper":
 			body = pizza_mouse()
+		"scarab":
+			body = scarab_beetle()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

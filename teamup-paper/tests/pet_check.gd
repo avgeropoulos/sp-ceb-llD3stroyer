@@ -429,6 +429,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					pz.step(1.0 / 60)
 				check(g.coins == coins29 + 19, "PEPPER finds 19 coins (%d)" % (g.coins - coins29))
+				# SCARAB (PYRAMID SANDS)
+				g.cleared_w["pyramid"] = 1
+				check(HomePet.owned(g).slice(30) == ["scarab"], "PHARAOH KRAG brings SCARAB (%s)" % str(HomePet.owned(g)))
+				var sb := HomePet.new()
+				g.level.add_child(sb)
+				sb.setup(g, g.level, "scarab", 30)
+				check(sb.tag.text == "SCARAB", "his name is over him")
+				var coins30: int = g.coins
+				sb.dig_t = 0.05
+				for i in 10:
+					sb.step(1.0 / 60)
+				check(g.coins == coins30 + 19, "SCARAB finds 19 coins (%d)" % (g.coins - coins30))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

@@ -62,6 +62,8 @@ const TOYS := {
 	"alien_statue": {"say": "HELLO, EARTHLING!", "color": "7dff8a", "sfx": "item"},
 	"pizza_oven": {"say": "PIZZA'S READY!", "color": "ff8a2a", "sfx": "coin"},
 	"spinning_pizza": {"say": "MAMMA MIA!", "color": "ffd23a", "sfx": "jump2"},
+	"mummy_case": {"say": "MUMMY SAYS HI!", "color": "ffd23a", "sfx": "swap"},
+	"camel_toy": {"say": "HUMPH HUMPH!", "color": "d8a868", "sfx": "jump2"},
 	"milkshake": {"say": "SLUUURP!", "color": "ff9fc0", "sfx": "jump2"},
 	"garden_gnome": {"say": "HELLO THERE!", "color": "3a7ad0", "sfx": "jump2"},
 	"pinata": {"say": "WHACK! CANDY!", "color": "ff5aa8", "sfx": "stomp"},

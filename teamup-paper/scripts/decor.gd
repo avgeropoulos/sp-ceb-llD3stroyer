@@ -286,6 +286,13 @@ const ITEMS := [
 	{"id": "cheese_wedge", "name": "CHEESE WEDGE", "coins": 14, "h": 0.8},
 	{"id": "pizza_rug", "name": "PIZZA RUG", "coins": 16, "h": 0.1},
 	{"id": "pasta_bowl", "name": "PASTA BOWL", "coins": 16, "paint": true, "h": 0.7},
+	# pyramid sands things
+	{"id": "mummy_case", "name": "MUMMY CASE", "coins": 26, "h": 1.8},
+	{"id": "sphinx_statue", "name": "SPHINX STATUE", "coins": 24, "paint": true, "h": 1.1},
+	{"id": "gold_pyramid", "name": "GOLD PYRAMID", "coins": 20, "h": 1.2},
+	{"id": "tall_obelisk", "name": "TALL OBELISK", "coins": 16, "paint": true, "h": 2.0},
+	{"id": "camel_toy", "name": "CAMEL TOY", "coins": 18, "h": 1.2},
+	{"id": "treasure_urn", "name": "TREASURE URN", "coins": 14, "h": 0.9},
 ]
 
 
@@ -2216,6 +2223,55 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
+		"mummy_case":   # a standing gold mummy case with a friendly painted face
+			P.call(r, Toys.box(Vector3(0.6, 0.1, 0.4)), Vector3(0, 0.05, 0), Color("e8c890"))
+			P.call(r, Toys.sph(0.34), Vector3(0, 0.75, 0), Color("ffd23a"), Vector3(0.95, 2.0, 0.6))
+			P.call(r, Toys.sph(0.22), Vector3(0, 1.45, 0.06), Color("3a6ae8"), Vector3(1.2, 1.1, 0.8))
+			P.call(r, Toys.sph(0.16), Vector3(0, 1.42, 0.16), Color("e8b070"), Vector3(1, 1.15, 0.6))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.035), Vector3(sx * 0.06, 1.46, 0.25), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.5, 0.05, 0.04)), Vector3(0, 0.45 + k * 0.18, 0.2 - absf(k - 1.5) * 0.01), Color("3a6ae8"), Vector3(1.0 - k * 0.06, 1, 1), Vector3.ZERO, false)
+		"sphinx_statue":   # a little lying-down sphinx
+			P.call(r, Toys.box(Vector3(0.6, 0.12, 1.1)), Vector3(0, 0.06, 0), Color("e8c890"))
+			paint(r, Toys.box(Vector3(0.5, 0.35, 0.8)), Vector3(0, 0.3, -0.1), Color("e8b070"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.13, 0.12, 0.4)), Vector3(sx * 0.16, 0.18, 0.42), Color("e8b070"))
+			paint(r, Toys.box(Vector3(0.32, 0.36, 0.3)), Vector3(0, 0.65, 0.2), Color("e8b070"))
+			P.call(r, Toys.box(Vector3(0.46, 0.4, 0.2)), Vector3(0, 0.62, 0.12), Color("3a6ae8"))
+			for k in 3:
+				P.call(r, Toys.box(Vector3(0.47, 0.04, 0.21)), Vector3(0, 0.5 + k * 0.12, 0.12), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.03), Vector3(sx * 0.07, 0.7, 0.36), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+		"gold_pyramid":   # a shiny gold pyramid with a glowing tip
+			P.call(r, Toys.cyl(0.0, 0.75, 1.0, 4), Vector3(0, 0.5, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, PI / 4, 0))
+			P.call(r, Toys.cyl(0.0, 0.2, 0.26, 4), Vector3(0, 0.95, 0), Color("fff4a8"), Vector3.ONE, Vector3(0, PI / 4, 0), false, 0.6)
+			P.call(r, Toys.box(Vector3(0.16, 0.26, 0.02)), Vector3(0, 0.15, 0.37), Color("8a5a2a"), Vector3.ONE, Vector3.ZERO, false)
+		"tall_obelisk":   # a tall sandstone obelisk with picture writing and a gold tip
+			P.call(r, Toys.box(Vector3(0.5, 0.14, 0.5)), Vector3(0, 0.07, 0), Color("e8c890"))
+			paint(r, Toys.cyl(0.14, 0.22, 1.6, 4), Vector3(0, 0.94, 0), Color("e8c890"), Vector3.ONE, Vector3(0, PI / 4, 0))
+			P.call(r, Toys.cyl(0.0, 0.14, 0.24, 4), Vector3(0, 1.86, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, PI / 4, 0))
+			for k in 4:
+				P.call(r, Toys.sph(0.04), Vector3(0, 0.5 + k * 0.28, 0.18 - k * 0.012), [Color("3a6ae8"), Color("e8413b"), Color("3a6ae8"), Color("5ef08a")][k], Vector3(1, 1, 0.3), Vector3.ZERO, false)
+		"camel_toy":   # a funny toy camel with two humps
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.05, 0.04, 0.55, 6), Vector3(sx * 0.13, 0.28, sz * 0.22), Color("c8945a"))
+			P.call(r, Toys.sph(0.25), Vector3(0, 0.66, 0), Color("d8a868"), Vector3(0.9, 0.7, 1.4))
+			P.call(r, Toys.sph(0.14), Vector3(0, 0.88, -0.15), Color("d8a868"))
+			P.call(r, Toys.sph(0.14), Vector3(0, 0.88, 0.15), Color("d8a868"))
+			P.call(r, Toys.cyl(0.06, 0.07, 0.4, 8), Vector3(0, 0.85, 0.42), Color("d8a868"), Vector3.ONE, Vector3(0.5, 0, 0))
+			P.call(r, Toys.sph(0.1), Vector3(0, 1.05, 0.55), Color("d8a868"), Vector3(1, 0.9, 1.3))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.025), Vector3(sx * 0.06, 1.09, 0.63), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.3, 0.04, 0.4)), Vector3(0, 0.98, 0), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+		"treasure_urn":   # a round urn full of gold coins
+			P.call(r, Toys.sph(0.32), Vector3(0, 0.36, 0), Color("c86a3a"), Vector3(1, 1.05, 1))
+			P.call(r, Toys.cyl(0.2, 0.2, 0.16, 14), Vector3(0, 0.72, 0), Color("c86a3a"))
+			P.call(r, Toys.cyl(0.33, 0.33, 0.05, 16), Vector3(0, 0.38, 0), Color("3a6ae8"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 5:
+				var a := k * TAU / 5.0
+				P.call(r, Toys.cyl(0.06, 0.06, 0.02, 10), Vector3(cos(a) * 0.08, 0.82 + 0.02 * (k % 2), sin(a) * 0.08), Color("ffd23a"), Vector3.ONE, Vector3(0.3, a, 0), false, 0.3)
 		"pizza_oven":   # a brick dome pizza oven with a fire inside and a chimney
 			P.call(r, Toys.cyl(0.62, 0.66, 0.3, 18), Vector3(0, 0.15, 0), Color("b8bcc8"))
 			P.call(r, Toys.sph(0.56), Vector3(0, 0.3, 0), Color("c86a3a"), Vector3(1, 0.95, 1))
