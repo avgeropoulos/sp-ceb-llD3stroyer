@@ -3,10 +3,10 @@ class_name Trophies
 ## Beat a boss in its world and its statue stands there for good; win its rematch in the
 ## BOSS ARENA and the pedestal turns to gold. Nothing to tap: it's a place to walk round.
 
-const COLS := 8
+const COLS := 10
 const GAP_X := 3
 const GAP_Z := 3
-const ROWS := 9                # room for 72 bosses
+const ROWS := 9                # room for 90 bosses
 
 
 ## Every boss, in the order you meet them (TINY KRAG is the meadow's second boss).

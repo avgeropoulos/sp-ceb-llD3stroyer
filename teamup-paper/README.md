@@ -974,6 +974,8 @@ after 4 s. Code: `Extras._make_shell` / `surf_on` / `surf_off` / `on_touch` / `_
 
 ### The TROPHY PLAZA at home (`scripts/trophies.gd`)
 
+* Now 10 pedestals across (`Level.TROPHY_SPOT` 30 x 29, `Trophies.COLS` 10, `ROWS` 9: room for 90 bosses).
+
 North of the BOSS ARENA (`Level.TROPHY_SPOT`, under a gold arch) stands a pedestal for every boss in the game
 (17). Beat a boss in its world and its **statue** stands there for good, with its name; win its rematch in the
 BOSS ARENA and the pedestal turns to **gold**. Bosses you haven't beaten show a "?". The sign counts

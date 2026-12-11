@@ -68,7 +68,7 @@ const GARDEN_SPOT := Rect2i(88, 146, 15, 11)
 ## The same for the BOSS ARENA (bossgate.gd), north of the arcade.
 const BOSS_SPOT := Rect2i(148, 68, 14, 14)
 ## The same for the TROPHY PLAZA (trophies.gd), north of the boss arena.
-const TROPHY_SPOT := Rect2i(142, 39, 24, 29)
+const TROPHY_SPOT := Rect2i(136, 39, 30, 29)
 ## The painting castle (x, z, width, depth) in the north hills, door facing the plot.
 const CASTLE := Rect2i(80, 14, 32, 26)
 const MINE := Vector3i(44, 0, 104)       # the mine entrance west of the plot (y = ground there)
