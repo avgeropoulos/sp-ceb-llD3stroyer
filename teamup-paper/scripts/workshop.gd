@@ -876,6 +876,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "chocobank", "name": "CHOCO BANK", "what": "The CHOCOLATE FOUNTAIN at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigprism", "name": "BIG PRISM", "what": "A RAINBOW PRISM's light goes farther", "color": "c88aff",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "strongprism", "name": "STRONG PRISM", "what": "A RAINBOW PRISM hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "prismpurse", "name": "PRISM PURSE", "what": "+1 coin for every bad guy a RAINBOW PRISM reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickprism", "name": "QUICK PRISM", "what": "RAINBOW PRISMS get ready again sooner", "color": "3a6ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longrainbow", "name": "LONG RAINBOW", "what": "Bad guys stay rainbowed longer", "color": "5ec04a",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doubleprism", "name": "DOUBLE PRISM", "what": "Every RAINBOW PRISM gleams one more time by itself", "color": "ff9a2e",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "huepurse", "name": "HUE PURSE", "what": "+2 coins every time the RAINBOW PRISM at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "huebank", "name": "HUE BANK", "what": "The RAINBOW PRISM at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1231,6 +1247,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG PRISM / STRONG PRISM / PRISM PURSE / QUICK PRISM / LONG RAINBOW / DOUBLE PRISM (RAINBOW PRISMS).
+static func prism_far(game) -> float:
+	return 1.5 * level(game, "bigprism")
+
+
+static func prism_dmg(game) -> int:
+	return 2 * level(game, "strongprism")
+
+
+static func prism_coins(game) -> int:
+	return level(game, "prismpurse")
+
+
+static func prism_cool(game) -> float:
+	return 1.2 * level(game, "quickprism")
+
+
+static func prism_stun(game) -> float:
+	return 1.0 * level(game, "longrainbow")
+
+
+static func prism_echo(game) -> int:
+	return level(game, "doubleprism")
+
+
+## HUE PURSE: more coins every time the RAINBOW PRISM at home pays.
+static func hue_coins(game) -> int:
+	return 2 * level(game, "huepurse")
+
+
+## HUE BANK: how many more times the RAINBOW PRISM at home pays every visit.
+static func hue_more(game) -> int:
+	return 3 * level(game, "huebank")
 
 
 ## BIG CHOC / STRONG CHOC / CHOC PURSE / QUICK CHOC / LONG FUDGE / DOUBLE CHOC (CHOCOLATE FOUNTAINS).

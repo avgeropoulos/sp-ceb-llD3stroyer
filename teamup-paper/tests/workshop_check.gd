@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 53 and Workshop.page(g) == 0, "fifty-three pages of gear")
+				check(Workshop.pages() == 54 and Workshop.page(g) == 0, "fifty-four pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 424, "424 pieces of gear")
+				check(Workshop.ITEMS.size() == 432, "432 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -256,6 +256,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 51, "then the fifty-second (BIG BUTTON)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 52, "then the fifty-third (BIG CHOC)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 53, "then the fifty-fourth (BIG PRISM)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1467,6 +1469,27 @@ func _process(_dt: float) -> bool:
 				chx_.step(1.0 / 60)
 			check(chkx_.state == "ready", "QUICK CHOC: ready 2.4 s sooner (%s)" % chkx_.state)
 			chx_.queue_free()
+			g.gear = {"bigprism": 2, "strongprism": 2, "prismpurse": 1, "quickprism": 2, "longrainbow": 2, "doubleprism": 1, "huepurse": 1, "huebank": 2}
+			check(absf(Workshop.prism_far(g) - 3.0) < 0.01 and Workshop.prism_dmg(g) == 4 and Workshop.prism_coins(g) == 1 and absf(Workshop.prism_cool(g) - 2.4) < 0.01, "the RAINBOW PRISM pieces: farther, harder, a purse, a quick prism")
+			check(absf(Workshop.prism_stun(g) - 2.0) < 0.01 and Workshop.prism_echo(g) == 1 and Workshop.hue_coins(g) == 2 and Workshop.hue_more(g) == 6, "... LONG RAINBOW, DOUBLE PRISM and the RAINBOW PRISM pieces")
+			var prx_ := Prisms.new()
+			g.level.add_child(prx_)
+			prx_.setup(g, g.level)
+			var prkx_: Dictionary = prx_.add(keep10 + Vector3(0, 0, -40), Prisms.RING)
+			check(absf(prx_.reach(prkx_) - (Prisms.RING + 3.0)) < 0.01, "BIG PRISM: the rainbow light goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(prx_.gleam(prkx_), "gleam")
+			var one_prism_gleam: int = int(prx_.reach(prkx_) / Prisms.SPEED * 60) + 3
+			for i in one_prism_gleam:
+				prx_.step(1.0 / 60)
+			check(prkx_.state == "ring", "DOUBLE PRISM: it gleams a second time (%s)" % prkx_.state)
+			for i in one_prism_gleam:
+				prx_.step(1.0 / 60)
+			check(prkx_.state == "cool", "... then it's done")
+			for i in int((Prisms.COOL - 2.4) * 60) + 4:
+				prx_.step(1.0 / 60)
+			check(prkx_.state == "ready", "QUICK PRISM: ready 2.4 s sooner (%s)" % prkx_.state)
+			prx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

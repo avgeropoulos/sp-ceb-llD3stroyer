@@ -1479,6 +1479,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 78: RAINBOW HILLS (`rainbowhills`) and RAINBOW KRAG
+
+* Rainbow hills (`rainbowhills`, after CHOCOLATE FACTORY) on green grass with a white path and sparkles in the
+  air: **RAINBOW PRISMS** on round white pads with a rainbow edge (`Level._prism_spot`, `prism_spots`), **rainbow
+  flowers** (`_rainbow_flower`), **pots of gold** (`_pot_gold`) and **color arches** to walk under (`_color_arch`).
+* **RAINBOW PRISMS** (`scripts/prism.gd`, class `Prisms`, `main.gd` `prisms` / `prisms_now()`): touch one (`step`,
+  within `R`): GLEAM! A ring of rainbow lights floats up and a wave of rainbow light spreads out to `RING` (`SPEED`
+  blocks a second): every bad guy it reaches takes `DMG` and gets RAINBOWED for `STUN` s (`stuck_t`, `rainbowed`:
+  little rainbow dots round its head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL`
+  s (red light).
+* **RAINBOW KRAG** (purple shell, a rainbow striped propeller cap) is TOO COLORFUL to hurt. His rainbow hills have 4
+  rainbow prisms (`_make_prisms`, `BOSS_RING`); a gleam that reaches him (`prism_hit`): GLEAM! He's all rainbowed
+  for `PRISM_STUN` s, and hits count double meanwhile.
+* **The RAINBOW PRISM at home** (`main.gd` `home_prism`, `Prisms.home_spot`, `home_fun`: a rainbow prism with a pot of
+  gold and a little cloud): every gleam pays `HOME_PAY` coins (SO PRETTY!), `HOME_MAX` times a visit. Test:
+  `tests/prism_check.gd`.
+* Workshop page 54 (432 pieces): BIG PRISM (`prism_far`), STRONG PRISM (`prism_dmg`), PRISM PURSE (`prism_coins`), QUICK PRISM (`prism_cool`), LONG RAINBOW (`prism_stun`), DOUBLE PRISM (`prism_echo`), HUE PURSE (`hue_coins`), HUE BANK (`hue_more`).
+* Test: `tests/rainbowhills_check.gd`.
+
 ## World 77: CHOCOLATE FACTORY (`chocofactory`) and CHOCO KRAG
 
 * A chocolate factory (`chocofactory`, after PIXEL PARK) on a chocolate floor with a candy cane path and sparkles
@@ -2423,6 +2442,17 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 rainbow hills decorations (398 in all)
+
+SUN CATCHER (SPARKLE SPARKLE! RAINBOWS!), POT OF GOLD (CLINK CLINK! LUCKY ME!) (the two noisy ones are `HomeToys`),
+RAINBOW BRIDGE, CLOUD COUCH, RAINBOW WINDSOCK and RAINBOW STRIPE RUG (`Decor.ITEMS`, models at the end of
+`scripts/decor.gd`).
+
+## 1 more PET: FLUTTERBY (56 in all)
+
+* **FLUTTERBY** the rainbow butterfly (beat RAINBOW KRAG) flutters after you on rainbow striped wings and finds 34
+  coins every 60 s (`HomePet.rainbow_fly()`).
 
 ## 6 chocolate factory decorations (392 in all)
 

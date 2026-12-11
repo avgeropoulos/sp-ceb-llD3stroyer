@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -320,6 +320,10 @@ const INFO := {
 		"sky": ["8a5a3a", "e8b88a", "f8e0c8"], "fog": "e8c8a8", "sun": "fff0e0", "ambient": "f0e0d0",
 		"map": Vector3(962, 0, 112), "top": "mud", "side": "cake", "boss_hp": 375,
 		"hello": "Welcome to the CHOCOLATE FACTORY! Chocolate bars, cocoa vats and candy cane poles! See a CHOCOLATE FOUNTAIN on a pink cake? Touch it: SPLOSH! Its chocolate makes bad guys all fudgy. CHOCO KRAG is TOO SUGARY... until a chocolate fountain's wave gets him!"},
+	"rainbowhills": {"name": "78-1  RAINBOW HILLS", "short": "RAINBOW HILLS", "song": "meadow", "after": "chocofactory",
+		"sky": ["5a9ae8", "a8d8ff", "f8e8ff"], "fog": "d8e8ff", "sun": "fffae8", "ambient": "f0f0ff",
+		"map": Vector3(978, 0, 104), "top": "grass_top", "side": "wool_blue", "boss_hp": 380,
+		"hello": "Welcome to RAINBOW HILLS! Rainbow flowers, color arches and pots of gold! See a sparkly RAINBOW PRISM? Touch it: GLEAM! Its rainbow light dazzles bad guys. RAINBOW KRAG is TOO COLORFUL... until a rainbow prism's light gets him!"},
 }
 
 ## The home island on the sky map.
