@@ -172,7 +172,7 @@ func hurt(n: int, game) -> void:
 		return
 	if kind in ["shadowkrag", "spookkrag"]:   # caught in the light: every hit counts double
 		n *= 2
-	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag", "muckykrag", "gigglekrag", "ninjakrag", "balloonkrag", "junkkrag", "farmkrag", "wizkrag", "lionkrag", "octokrag", "pajamakrag"]:
+	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag", "muckykrag", "gigglekrag", "ninjakrag", "balloonkrag", "junkkrag", "farmkrag", "wizkrag", "lionkrag", "octokrag", "pajamakrag", "partykrag"]:
 		if kind == "stiltkrag" and armoured() and game.tramp_air:   # a stomp from a trampoline bounce
 			timber(game)
 			return
@@ -180,7 +180,7 @@ func hurt(n: int, game) -> void:
 			flash_t = 0.12
 			safe_t = 0.3
 			game.sfx("bonk", -4)
-			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!", "clockkrag": "DODGED!", "rocketkrag": "TOO JUMPY!", "blazekrag": "TOO HOT!", "steamkrag": "TOO HEAVY!", "knightkrag": "TOO SHINY!", "pinballkrag": "TOO BOUNCY!", "hockeykrag": "TOO PADDED!", "dominokrag": "TOO STURDY!", "teeterkrag": "TOO STRONG!", "muckykrag": "TOO MUDDY!", "gigglekrag": "TOO SILLY!", "ninjakrag": "TOO SNEAKY!", "balloonkrag": "TOO FLOATY!", "junkkrag": "TOO RUSTY!", "farmkrag": "TOO MUDDY!", "wizkrag": "TOO MAGICAL!", "lionkrag": "TOO WILD!", "octokrag": "TOO SLIPPERY!", "pajamakrag": "TOO WIDE AWAKE!"}[kind], Color("9fd0ff"), 56, 0.8)
+			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!", "clockkrag": "DODGED!", "rocketkrag": "TOO JUMPY!", "blazekrag": "TOO HOT!", "steamkrag": "TOO HEAVY!", "knightkrag": "TOO SHINY!", "pinballkrag": "TOO BOUNCY!", "hockeykrag": "TOO PADDED!", "dominokrag": "TOO STURDY!", "teeterkrag": "TOO STRONG!", "muckykrag": "TOO MUDDY!", "gigglekrag": "TOO SILLY!", "ninjakrag": "TOO SNEAKY!", "balloonkrag": "TOO FLOATY!", "junkkrag": "TOO RUSTY!", "farmkrag": "TOO MUDDY!", "wizkrag": "TOO MAGICAL!", "lionkrag": "TOO WILD!", "octokrag": "TOO SLIPPERY!", "pajamakrag": "TOO WIDE AWAKE!", "partykrag": "TOO BOUNCY!"}[kind], Color("9fd0ff"), 56, 0.8)
 			return
 		n *= 2   # dizzy from a cannonball: every hit counts double
 	if kind == "titankrag":
@@ -1011,7 +1011,55 @@ var ball_from := Vector3.ZERO
 const EGG_RUN := 0.9
 
 func armoured() -> bool:
-	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag", "muckykrag", "gigglekrag", "ninjakrag", "balloonkrag", "junkkrag", "farmkrag", "wizkrag", "lionkrag", "octokrag", "pajamakrag"] and solid_t <= 0
+	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag", "muckykrag", "gigglekrag", "ninjakrag", "balloonkrag", "junkkrag", "farmkrag", "wizkrag", "lionkrag", "octokrag", "pajamakrag", "partykrag"] and solid_t <= 0
+
+
+## PARTY KRAG bounces about on springy party shoes: TOO BOUNCY to hurt. His party hall has 4 PARTY
+## POPPERS (popper.gd). Pull one while he's near it: POP! He's tangled up in streamers: dizzy for
+## FLOAT_STUN s (hits count double), then he's bouncy again.
+const FLOAT_STUN := 4.5
+var pops := 0                 # (for the test)
+
+func _make_poppers(game) -> void:
+	for p: Vector3 in lamp_spots():
+		lamps.append({"pos": p, "on": 0.0, "popper": game.poppers_now().add(p, PartyPoppers.BOSS_RING)})
+
+
+## A party popper's confetti reached him. True when it knocked him dizzy.
+func popper_hit(game) -> bool:
+	if dying >= 0 or state == "sleep" or solid_t > 0:
+		return false
+	safe_t = 0
+	pops += 1
+	solid_t = FLOAT_STUN + Workshop.dizzy_more(game)
+	state = "lit"
+	state_t = 0
+	harmless = true
+	alert.visible = false
+	vel = Vector3.ZERO
+	game.fx.shake = 0.9
+	game.fx.burst(position + Vector3(0, height * 0.6, 0), Color("ff5aa8"), 26, 7, 5)
+	game.fx.text(position + Vector3(0, height + 1.0, 0), "POP!", Color("ff5aa8"), 90, 1.2)
+	game.sfx("slam")
+	hurt(CANNON_HIT, game)
+	if dying < 0:
+		game.hud.say("POP!", "PARTY KRAG is tangled in streamers! Stomp him now!", 2.0)
+	return true
+
+
+func _party_look(dt: float, game, _lead: Actor) -> void:
+	if lamps.is_empty():
+		_make_poppers(game)
+	if solid_t > 0:
+		solid_t -= dt
+		rotation.z = 0.2 * sin(solid_t * 10.0) * minf(solid_t, 1.0)   # wobbling, all tangled up
+		if solid_t <= 0 and dying < 0:   # bouncy again
+			harmless = false
+			rotation.z = 0.0
+			if state == "lit":
+				state = "walk"
+				state_t = 0
+			game.sfx("alert", -4)
 
 
 ## PAJAMA KRAG won't go to bed: TOO WIDE AWAKE to hurt. His bedroom has 4 MUSIC BOXES (musicbox.gd).
@@ -3150,6 +3198,8 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 		_reef_look(dt, game, lead)
 	if kind == "pajamakrag":
 		_dream_look(dt, game, lead)
+	if kind == "partykrag":
+		_party_look(dt, game, lead)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)

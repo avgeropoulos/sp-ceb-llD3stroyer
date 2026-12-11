@@ -380,6 +380,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "dreambank", "name": "DREAM BANK", "what": "The DREAM BOX at home pays 3 more times every visit", "color": "b48cff",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigpop", "name": "BIG POP", "what": "A PARTY POPPER's confetti goes farther", "color": "ff5aa8",
+		"levels": [{"gold": 10, "sapphire": 3}, {"gold": 14, "sapphire": 6, "diamond": 4}]},
+	{"id": "hardpop", "name": "HARD POP", "what": "A PARTY POPPER's confetti hits bad guys harder", "color": "ffd23a",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "partypurse", "name": "PARTY PURSE", "what": "+1 coin for every bad guy a PARTY POPPER's confetti reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "sapphire": 3}, {"gold": 12, "sapphire": 6, "emerald": 5}]},
+	{"id": "quickpop", "name": "QUICK POP", "what": "PARTY POPPERS are loaded again sooner", "color": "9cff9a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longfloat", "name": "LONG FLOAT", "what": "Bad guys float on their balloons longer", "color": "5ab8ff",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublepop", "name": "DOUBLE POP", "what": "Every PARTY POPPER pops one more time by itself", "color": "5ef08a",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "cakepurse", "name": "CAKE PURSE", "what": "+2 coins every time the PARTY CAKE at home pays", "color": "ff9fc0",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "cakebank", "name": "CAKE BANK", "what": "The PARTY CAKE at home pays 3 more times every visit", "color": "f0c890",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -735,6 +751,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG POP / HARD POP / PARTY PURSE / QUICK POP / LONG FLOAT / DOUBLE POP (PARTY POPPERS).
+static func popper_far(game) -> float:
+	return 1.5 * level(game, "bigpop")
+
+
+static func popper_dmg(game) -> int:
+	return 2 * level(game, "hardpop")
+
+
+static func popper_coins(game) -> int:
+	return level(game, "partypurse")
+
+
+static func popper_cool(game) -> float:
+	return 1.2 * level(game, "quickpop")
+
+
+static func popper_stun(game) -> float:
+	return 1.0 * level(game, "longfloat")
+
+
+static func popper_echo(game) -> int:
+	return level(game, "doublepop")
+
+
+## CAKE PURSE: more coins every time the PARTY CAKE at home pays.
+static func cake_coins(game) -> int:
+	return 2 * level(game, "cakepurse")
+
+
+## CAKE BANK: how many more times the PARTY CAKE at home pays every visit.
+static func cake_more(game) -> int:
+	return 3 * level(game, "cakebank")
 
 
 ## BIG LULLABY / DREAMY BONK / LULLABY PURSE / QUICK TUNE / LONG NAP / DOUBLE SONG (MUSIC BOXES).

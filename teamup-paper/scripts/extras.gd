@@ -12,7 +12,7 @@ extends Node3D
 const COINS_STAR := 100
 ## The friend with a star quest in each world ("race" needs the spiral mountain path).
 const QUEST := {"meadow": "race", "frost": "chicks", "dunes": "chicks", "swamp": "chicks", "moon": "race",
-	"lava": "race", "candy": "chicks", "beach": "chicks", "jungle": "race", "cloud": "chicks", "toys": "race", "crystal": "chicks", "wonder": "race", "bombs": "race", "fort": "chicks", "volcano": "race", "giant": "chicks", "city": "race", "pirate": "chicks", "dino": "race", "spooky": "chicks", "disco": "race", "circus": "chicks", "sports": "race", "west": "chicks", "factory": "race", "hive": "chicks", "clock": "race", "festival": "chicks", "splash": "race", "train": "chicks", "knight": "race", "pinball": "chicks", "rink": "race", "games": "chicks", "playground": "race", "bath": "chicks", "funhouse": "race", "ninja": "chicks", "windy": "race", "junk": "chicks", "farm": "chicks", "wizard": "race", "safari": "chicks", "reef": "race", "dream": "chicks"}
+	"lava": "race", "candy": "chicks", "beach": "chicks", "jungle": "race", "cloud": "chicks", "toys": "race", "crystal": "chicks", "wonder": "race", "bombs": "race", "fort": "chicks", "volcano": "race", "giant": "chicks", "city": "race", "pirate": "chicks", "dino": "race", "spooky": "chicks", "disco": "race", "circus": "chicks", "sports": "race", "west": "chicks", "factory": "race", "hive": "chicks", "clock": "race", "festival": "chicks", "splash": "race", "train": "chicks", "knight": "race", "pinball": "chicks", "rink": "race", "games": "chicks", "playground": "race", "bath": "chicks", "funhouse": "race", "ninja": "chicks", "windy": "race", "junk": "chicks", "farm": "chicks", "wizard": "race", "safari": "chicks", "reef": "race", "dream": "chicks", "party": "race"}
 const DASH_WORLDS := ["meadow", "dunes", "candy", "beach", "jungle", "cloud", "toys", "bombs", "fort", "giant", "city", "pirate", "dino"]
 const CHICKS := 5
 const RACER_SPEED := 5.0         # blocks a second up the path (Rocco runs 5.6, sprints faster)
@@ -35,6 +35,8 @@ const HINTS := {
 	"wonder": ["Wonder King Krag does WONDERFUL tricks!", "When he gets GIANT, run away first!"],
 	"bombs": ["BLUE BOMBS stay put: just don't stand next to one!", "Lead BOOM KRAG to his own bombs!"],
 	"fort": ["When a SLABBY falls flat, pound its back!", "Watch the sky when STONE KRAG roars: rocks fall!"],
+	"party": ["See a giant PARTY POPPER? Touch it: POP!", "Every bad guy its confetti reaches gets a balloon and floats up, and pays a coin!",
+		"When its light is red it's loading up. Wait for green!", "PARTY KRAG is TOO BOUNCY. Wait till he's near a popper, then touch it!"],
 	"dream": ["See a pink MUSIC BOX? Touch it: LA LA LAAA!", "Every bad guy its lullaby reaches falls asleep, and pays a coin!",
 		"When its light is red it's winding up. Wait for green!", "PAJAMA KRAG is TOO WIDE AWAKE. Wait till he's near a music box, then touch it!"],
 	"reef": ["See a big blue GIANT CLAM? Touch it: SNAP!", "Every bad guy its bubbles reach gets wrapped up in a pearl, and pays a coin!",

@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 22 and Workshop.page(g) == 0, "twenty-two pages of gear")
+				check(Workshop.pages() == 23 and Workshop.page(g) == 0, "twenty-three pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 176, "176 pieces of gear")
+				check(Workshop.ITEMS.size() == 184, "184 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -194,6 +194,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 20, "then the twenty-first (BIG CLAM)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 21, "then the twenty-second (BIG LULLABY)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 22, "then the twenty-third (BIG POP)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -754,6 +756,27 @@ func _process(_dt: float) -> bool:
 				lx_.step(1.0 / 60)
 			check(lb.state == "ready", "QUICK TUNE: ready 2.4 s sooner (%s)" % lb.state)
 			lx_.queue_free()
+			g.gear = {"bigpop": 2, "hardpop": 2, "partypurse": 1, "quickpop": 2, "longfloat": 2, "doublepop": 1, "cakepurse": 1, "cakebank": 2}
+			check(absf(Workshop.popper_far(g) - 3.0) < 0.01 and Workshop.popper_dmg(g) == 4 and Workshop.popper_coins(g) == 1 and absf(Workshop.popper_cool(g) - 2.4) < 0.01, "the PARTY POPPER pieces: farther, harder, a purse, a quick pop")
+			check(absf(Workshop.popper_stun(g) - 2.0) < 0.01 and Workshop.popper_echo(g) == 1 and Workshop.cake_coins(g) == 2 and Workshop.cake_more(g) == 6, "... LONG FLOAT, DOUBLE POP and the PARTY CAKE pieces")
+			var px_ := PartyPoppers.new()
+			g.level.add_child(px_)
+			px_.setup(g, g.level)
+			var pb: Dictionary = px_.add(keep10 + Vector3(0, 0, -40), PartyPoppers.RING)
+			check(absf(px_.reach(pb) - (PartyPoppers.RING + 3.0)) < 0.01, "BIG POP: the confetti goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(px_.bang(pb), "bang")
+			var one_pop: int = int(px_.reach(pb) / PartyPoppers.SPEED * 60) + 3
+			for i in one_pop:
+				px_.step(1.0 / 60)
+			check(pb.state == "ring", "DOUBLE POP: it pops a second time (%s)" % pb.state)
+			for i in one_pop:
+				px_.step(1.0 / 60)
+			check(pb.state == "cool", "... then it's done")
+			for i in int((PartyPoppers.COOL - 2.4) * 60) + 4:
+				px_.step(1.0 / 60)
+			check(pb.state == "ready", "QUICK POP: ready 2.4 s sooner (%s)" % pb.state)
+			px_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

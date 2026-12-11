@@ -1477,6 +1477,27 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 47: PARTY TOWN (`party`) and PARTY KRAG
+
+* A big party lawn (`party`, after DREAMLAND) with a red carpet path: **PARTY POPPERS** on round yellow pads
+  (`Level._popper_spot`, `popper_spots`), big wrapped **presents** (`_present`), **balloon posts** (`_balloon_post`)
+  and **party cakes** with a lit candle (`_party_cake`).
+* **PARTY POPPERS** (`scripts/popper.gd`, class `PartyPoppers`, `main.gd` `poppers` / `poppers_now()`): touch one
+  (`step`, within `R`): POP! Its paper top flies up and a ring of confetti spreads out to `RING` (`SPEED` blocks a
+  second): every bad guy it reaches takes `DMG`, gets a BALLOON tied on and FLOATS UP `FLOAT_UP` blocks for `STUN` s
+  (`stuck_t`, `floaters`), then drifts back down, and pays `PAY` coin. It never hurts you. Then it loads up again
+  for `COOL` s (red light).
+* **PARTY KRAG** (a pink shell and a pointy party hat) is TOO BOUNCY to hurt. His party hall has 4 poppers
+  (`_make_poppers`, `BOSS_RING`); confetti that reaches him (`popper_hit`): POP! He's tangled in streamers: dizzy
+  for `FLOAT_STUN` s, and hits count double meanwhile.
+* **The PARTY CAKE at home** (`main.gd` `home_popper`, `PartyPoppers.home_spot`, `home_fun`: a popper by a two-layer
+  birthday cake with candles): every pop pays `HOME_PAY` coins, `HOME_MAX` times a visit. Test:
+  `tests/partycake_check.gd`.
+* Workshop page 23 (184 pieces): BIG POP (`popper_far`), HARD POP (`popper_dmg`), PARTY PURSE (`popper_coins`),
+  QUICK POP (`popper_cool`), LONG FLOAT (`popper_stun`), DOUBLE POP (`popper_echo`: pops once more), CAKE PURSE
+  (`cake_coins`) and CAKE BANK (`cake_more`).
+* Test: `tests/party_check.gd`.
+
 ## World 46: DREAMLAND (`dream`) and PAJAMA KRAG
 
 * A sleepy starry night (`dream`, after CORAL REEF): soft blue blanket hills, **MUSIC BOXES** on round starry pads

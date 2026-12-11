@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -196,6 +196,10 @@ const INFO := {
 		"sky": ["1a1440", "3a2a78", "7a5ab8"], "fog": "4a3a88", "sun": "fff4d0", "ambient": "c8c0f0",
 		"map": Vector3(466, 0, 104), "top": "wool_blue", "side": "wool_white", "boss_hp": 220,
 		"hello": "A sleepy starry night with pillow hills and MUSIC BOXES! Touch one: LA LA LAAA! Its lullaby puts bad guys to sleep. PAJAMA KRAG is TOO WIDE AWAKE... until a music box sends him to sleep!"},
+	"party": {"name": "47-1  PARTY TOWN", "short": "PARTY TOWN", "song": "silly", "after": "dream",
+		"sky": ["ff8ac8", "ffc8e0", "fff0f8"], "fog": "ffd8ec", "sun": "fff8e0", "ambient": "fff0f4",
+		"map": Vector3(482, 0, 112), "top": "grass_top", "side": "grass_side", "boss_hp": 225,
+		"hello": "Everybody's invited! Big presents, balloons, cakes and PARTY POPPERS! Pull one: POP! Its confetti ties a balloon on bad guys and they float away. PARTY KRAG is TOO BOUNCY... until a popper gets him!"},
 }
 
 ## The home island on the sky map.
