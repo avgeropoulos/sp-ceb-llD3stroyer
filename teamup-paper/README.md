@@ -1468,6 +1468,23 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (`Bumpers.home_spots`, `main.gd`
 `home_bumpers`): bounce from one to the next. They are there from the start. Test: `tests/bumperpark_check.gd`.
 
+## World 45: CORAL REEF (`reef`) and OCTO KRAG
+
+* A bright sandy sea floor (`reef`, after SAFARI SAVANNA): **GIANT CLAMS** on round blue pads (`Level._clam_spot`,
+  `clam_spots`), lumps of **coral** (`_coral`), tall **seaweed** (`_kelp`) and smooth **shell rocks** (`_reef_rock`).
+* **GIANT CLAMS** (`scripts/giantclam.gd`, class `GiantClams`, `main.gd` `clams` / `clams_now()`): touch one (`step`,
+  within `R`): SNAP! The shell slams shut and a ring of bubbles spreads out to `RING` (`SPEED` blocks a second): every
+  bad guy it reaches takes `DMG`, is wrapped up in a PEARL for `STUN` s (`stuck_t`, `pearls`: hidden, a wobbling pearl
+  in its place) and pays `PAY` coin. It never hurts you. Then the clam stays shut for `COOL` s (red light).
+* **OCTO KRAG** (pink, with a pirate bandana) is TOO SLIPPERY to hurt. His grotto has 4 clams (`_make_clams`,
+  `BOSS_RING`); a snap that reaches him (`clam_hit`): SNAP! He's dizzy for `PEARL_STUN` s, and hits count double meanwhile.
+* **The PEARL CLAM at home** (`main.gd` `home_clam`, `GiantClams.home_spot`, `home_fun`: shells and starfish round it):
+  every snap pays `HOME_PAY` coins, `HOME_MAX` times a visit. Test: `tests/pearlclam_check.gd`.
+* Workshop page 21 (168 pieces): BIG CLAM (`clam_far`), HARD SNAP (`clam_dmg`), CLAM PURSE (`clam_coins`), QUICK SNAP
+  (`clam_cool`), LONG PEARL (`clam_stun`), DOUBLE SNAP (`clam_echo`: snaps once more), PEARL PURSE (`pearl_coins`) and
+  PEARL BANK (`pearl_more`).
+* Test: `tests/reef_check.gd`.
+
 ## World 44: SAFARI SAVANNA (`safari`) and LION KRAG
 
 * A wide sunny savanna (`safari`, after WIZARD WOODS): **JUNGLE DRUMS** on round sandstone pads (`Level._drum_spot`,

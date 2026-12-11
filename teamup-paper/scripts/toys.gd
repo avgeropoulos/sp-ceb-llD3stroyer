@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"octokrag": {"skin": "e86a9a", "shell": "7a3a9a", "hair": "none", "hc": "e86a9a", "size": 1.5, "extra": ["bandana", "brows", "cuffs"]},
 	"lionkrag": {"skin": "e8c060", "shell": "a06a2a", "hair": "mane", "hc": "e8862a", "size": 1.5, "extra": ["spikes", "brows", "cuffs"]},
 	"wizkrag": {"skin": "6ab04a", "shell": "5a3aa0", "hair": "mane", "hc": "fdfdf4", "size": 1.5, "extra": ["wizhat", "spikes", "brows", "cuffs"]},
 	"farmkrag": {"skin": "c89a5a", "shell": "6e4527", "hair": "none", "hc": "", "size": 1.5, "extra": ["strawhat", "spikes", "brows", "cuffs"]},

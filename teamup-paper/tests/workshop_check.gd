@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 20 and Workshop.page(g) == 0, "twenty pages of gear")
+				check(Workshop.pages() == 21 and Workshop.page(g) == 0, "twenty-one pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 160, "160 pieces of gear")
+				check(Workshop.ITEMS.size() == 168, "168 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -190,6 +190,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 18, "then the nineteenth (BIG ORB)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 19, "then the twentieth (BIG DRUM)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 20, "then the twenty-first (BIG CLAM)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -687,6 +689,27 @@ func _process(_dt: float) -> bool:
 				ox.step(1.0 / 60)
 			check(ob.state == "ready", "QUICK CHARGE: ready 2.4 s sooner (%s)" % ob.state)
 			ox.queue_free()
+			g.gear = {"bigclam": 2, "hardsnap": 2, "clampurse": 1, "quicksnap": 2, "longpearl": 2, "doublesnap": 1, "pearlpurse": 1, "pearlbank": 2}
+			check(absf(Workshop.clam_far(g) - 3.0) < 0.01 and Workshop.clam_dmg(g) == 4 and Workshop.clam_coins(g) == 1 and absf(Workshop.clam_cool(g) - 2.4) < 0.01, "the GIANT CLAM pieces: farther, harder, a purse, a quick snap")
+			check(absf(Workshop.clam_stun(g) - 2.0) < 0.01 and Workshop.clam_echo(g) == 1 and Workshop.pearl_coins(g) == 2 and Workshop.pearl_more(g) == 6, "... LONG PEARL, DOUBLE SNAP and the PEARL CLAM pieces")
+			var cx_ := GiantClams.new()
+			g.level.add_child(cx_)
+			cx_.setup(g, g.level)
+			var cb: Dictionary = cx_.add(keep10 + Vector3(0, 0, -40), GiantClams.RING)
+			check(absf(cx_.reach(cb) - (GiantClams.RING + 3.0)) < 0.01, "BIG CLAM: the bubbles go 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(cx_.snap(cb), "snap")
+			var one_snap: int = int(cx_.reach(cb) / GiantClams.SPEED * 60) + 3
+			for i in one_snap:
+				cx_.step(1.0 / 60)
+			check(cb.state == "ring", "DOUBLE SNAP: it snaps a second time (%s)" % cb.state)
+			for i in one_snap:
+				cx_.step(1.0 / 60)
+			check(cb.state == "cool", "... then it's done")
+			for i in int((GiantClams.COOL - 2.4) * 60) + 4:
+				cx_.step(1.0 / 60)
+			check(cb.state == "ready", "QUICK SNAP: ready 2.4 s sooner (%s)" % cb.state)
+			cx_.queue_free()
 			g.gear = {"bigdrum": 2, "loudboom": 2, "drumpurse": 1, "quickbeat": 2, "longdance": 2, "doubleboom": 1, "bongopurse": 1, "bongobank": 2}
 			check(absf(Workshop.drum_far(g) - 3.0) < 0.01 and Workshop.drum_dmg(g) == 4 and Workshop.drum_coins(g) == 1 and absf(Workshop.drum_cool(g) - 2.4) < 0.01, "the JUNGLE DRUM pieces: farther, louder, a purse, a quick beat")
 			check(absf(Workshop.drum_stun(g) - 2.0) < 0.01 and Workshop.drum_echo(g) == 1 and Workshop.bongo_coins(g) == 2 and Workshop.bongo_more(g) == 6, "... LONG DANCE, DOUBLE BOOM and the BONGO DRUMS pieces")

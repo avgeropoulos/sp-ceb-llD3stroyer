@@ -348,6 +348,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "bongobank", "name": "BONGO BANK", "what": "The BONGO DRUMS at home pay 3 more times every visit", "color": "ffe36a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigclam", "name": "BIG CLAM", "what": "A GIANT CLAM's bubbles go farther", "color": "4a8ad8",
+		"levels": [{"gold": 10, "sapphire": 3}, {"gold": 14, "sapphire": 6, "diamond": 4}]},
+	{"id": "hardsnap", "name": "HARD SNAP", "what": "A GIANT CLAM's snap hits bad guys harder", "color": "9fe0ff",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "clampurse", "name": "CLAM PURSE", "what": "+1 coin for every bad guy a GIANT CLAM's bubbles reach", "color": "ffd23a",
+		"levels": [{"gold": 8, "sapphire": 3}, {"gold": 12, "sapphire": 6, "emerald": 5}]},
+	{"id": "quicksnap", "name": "QUICK SNAP", "what": "GIANT CLAMS open again sooner", "color": "9cff9a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longpearl", "name": "LONG PEARL", "what": "Bad guys stay wrapped in pearls longer", "color": "fdf4f8",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublesnap", "name": "DOUBLE SNAP", "what": "Every GIANT CLAM snaps one more time by itself", "color": "5a9ae8",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "pearlpurse", "name": "PEARL PURSE", "what": "+2 coins every time the PEARL CLAM at home pays", "color": "ffc8d8",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "pearlbank", "name": "PEARL BANK", "what": "The PEARL CLAM at home pays 3 more times every visit", "color": "ffe36a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -703,6 +719,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG CLAM / HARD SNAP / CLAM PURSE / QUICK SNAP / LONG PEARL / DOUBLE SNAP (GIANT CLAMS).
+static func clam_far(game) -> float:
+	return 1.5 * level(game, "bigclam")
+
+
+static func clam_dmg(game) -> int:
+	return 2 * level(game, "hardsnap")
+
+
+static func clam_coins(game) -> int:
+	return level(game, "clampurse")
+
+
+static func clam_cool(game) -> float:
+	return 1.2 * level(game, "quicksnap")
+
+
+static func clam_stun(game) -> float:
+	return 1.0 * level(game, "longpearl")
+
+
+static func clam_echo(game) -> int:
+	return level(game, "doublesnap")
+
+
+## PEARL PURSE: more coins every time the PEARL CLAM at home pays.
+static func pearl_coins(game) -> int:
+	return 2 * level(game, "pearlpurse")
+
+
+## PEARL BANK: how many more times the PEARL CLAM at home pays every visit.
+static func pearl_more(game) -> int:
+	return 3 * level(game, "pearlbank")
 
 
 ## BIG ORB / STRONG ZAP / ORB PURSE / QUICK CHARGE / LONG FROG / DOUBLE ZAP (MAGIC ORBS).
