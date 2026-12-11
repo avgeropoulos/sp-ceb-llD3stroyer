@@ -335,6 +335,13 @@ const ITEMS := [
 	{"id": "slime_drum", "name": "SLIME DRUM", "coins": 14, "paint": true, "h": 1.1},
 	{"id": "hazard_sign", "name": "SLIPPERY SIGN", "coins": 10, "h": 1.6},
 	{"id": "slime_jar", "name": "SLIME JAR", "coins": 12, "h": 0.8},
+	# movie studio things
+	{"id": "stage_light", "name": "STAGE LIGHT", "coins": 22, "h": 1.7},
+	{"id": "clapperboard", "name": "CLAPPERBOARD", "coins": 14, "h": 1.0},
+	{"id": "walk_star", "name": "STAR TILE", "coins": 12, "paint": true, "h": 0.2},
+	{"id": "directors_chair", "name": "DIRECTOR'S CHAIR", "coins": 18, "paint": true, "h": 1.3},
+	{"id": "movie_poster", "name": "MOVIE POSTER", "coins": 16, "h": 1.7},
+	{"id": "film_projector", "name": "FILM PROJECTOR", "coins": 24, "h": 1.2},
 ]
 
 
@@ -2265,6 +2272,56 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
+		"stage_light":   # a big round spotlight on a stand, shining a little beam
+			P.call(r, Toys.cyl(0.3, 0.34, 0.08, 16), Vector3(0, 0.04, 0), Color("3a3f4f"))
+			P.call(r, Toys.cyl(0.04, 0.04, 1.0, 8), Vector3(0, 0.55, 0), Color("6a6f80"))
+			P.call(r, Toys.box(Vector3(0.6, 0.05, 0.05)), Vector3(0, 1.05, 0), Color("6a6f80"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.05, 0.4, 0.05)), Vector3(sx * 0.28, 1.25, 0), Color("6a6f80"))
+			P.call(r, Toys.cyl(0.24, 0.2, 0.5, 16), Vector3(0, 1.35, 0.05), Color("23233a"), Vector3.ONE, Vector3(PI / 2 - 0.3, 0, 0))
+			P.call(r, Toys.cyl(0.2, 0.2, 0.03, 16), Vector3(0, 1.43, 0.3), Color("fff4a8"), Vector3.ONE, Vector3(PI / 2 - 0.3, 0, 0), false, 0.95)
+		"clapperboard":   # a giant black and white clapperboard standing up
+			P.call(r, Toys.box(Vector3(0.9, 0.65, 0.08)), Vector3(0, 0.33, 0), Color("23233a"))
+			for k in 3:
+				P.call(r, Toys.box(Vector3(0.7, 0.03, 0.02)), Vector3(0, 0.2 + k * 0.14, 0.05), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.92, 0.14, 0.09)), Vector3(0, 0.72, 0), Color("fdfdf4"))
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.1, 0.15, 0.1)), Vector3(-0.33 + k * 0.22, 0.72, 0), Color("23233a"), Vector3.ONE, Vector3(0, 0, 0.5))
+			P.call(r, Toys.box(Vector3(0.92, 0.14, 0.09)), Vector3(0.05, 0.9, 0), Color("fdfdf4"), Vector3.ONE, Vector3(0, 0, 0.3))
+		"walk_star":   # a pink tile with a big gold star on it, like a movie star's
+			paint(r, Toys.box(Vector3(0.9, 0.08, 0.9)), Vector3(0, 0.04, 0), Color("e88ab8"))
+			for k in 5:
+				var a := k * TAU / 5.0
+				P.call(r, Toys.box(Vector3(0.12, 0.04, 0.36)), Vector3(sin(a) * 0.16, 0.1, cos(a) * 0.16), Color("ffd23a"), Vector3.ONE, Vector3(0, a, 0), false, 0.8)
+			P.call(r, Toys.cyl(0.12, 0.12, 0.04, 10), Vector3(0, 0.1, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false, 0.8)
+		"directors_chair":   # a wooden director's chair with a red seat and back
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.06, 1.2, 0.06)), Vector3(sx * 0.3, 0.6, -0.2), Color("c9a06a"))
+				P.call(r, Toys.box(Vector3(0.06, 0.6, 0.06)), Vector3(sx * 0.3, 0.3, 0.2), Color("c9a06a"))
+				P.call(r, Toys.box(Vector3(0.06, 0.06, 0.5)), Vector3(sx * 0.3, 0.75, 0.0), Color("c9a06a"))
+				P.call(r, Toys.box(Vector3(0.06, 0.7, 0.06)), Vector3(sx * 0.3, 0.25, 0.0), Color("c9a06a"), Vector3.ONE, Vector3(0.6, 0, 0))
+			paint(r, Toys.box(Vector3(0.6, 0.05, 0.42)), Vector3(0, 0.6, 0), Color("e8413b"))
+			paint(r, Toys.box(Vector3(0.6, 0.3, 0.04)), Vector3(0, 1.0, -0.2), Color("e8413b"))
+			P.call(r, Toys.box(Vector3(0.36, 0.08, 0.02)), Vector3(0, 1.0, -0.17), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+		"movie_poster":   # a movie poster on a stand: KRAG with a big red title
+			P.call(r, Toys.box(Vector3(0.5, 0.08, 0.3)), Vector3(0, 0.04, 0), Color("3a3f4f"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.06, 0.4, 0.06)), Vector3(sx * 0.2, 0.25, -0.02), Color("3a3f4f"))
+			P.call(r, Toys.box(Vector3(0.8, 1.25, 0.06)), Vector3(0, 0.95, 0), Color("ffd23a"))
+			P.call(r, Toys.box(Vector3(0.68, 1.1, 0.02)), Vector3(0, 0.95, 0.04), Color("2a2a5a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.5, 0.12, 0.02)), Vector3(0, 1.34, 0.055), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.18), Vector3(0, 0.9, 0.05), Color("2f8a3c"), Vector3(1, 1, 0.3), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.12), Vector3(0, 1.1, 0.055), Color("efb24a"), Vector3(1, 1, 0.3), Vector3.ZERO, false)
+			for k in 3:
+				P.call(r, Toys.sph(0.03), Vector3(-0.22 + k * 0.22, 0.5, 0.055), Color("fff4a8"), Vector3(1, 1, 0.3), Vector3.ZERO, false, 0.9)
+		"film_projector":   # an old film projector with two big reels on top and a lens
+			P.call(r, Toys.box(Vector3(0.5, 0.45, 0.7)), Vector3(0, 0.45, 0), Color("6a6f80"))
+			P.call(r, Toys.box(Vector3(0.6, 0.22, 0.5)), Vector3(0, 0.11, 0), Color("3a3f4f"))
+			P.call(r, Toys.cyl(0.1, 0.13, 0.25, 12), Vector3(0, 0.45, 0.45), Color("23233a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.cyl(0.09, 0.09, 0.02, 12), Vector3(0, 0.45, 0.58), Color("fff4a8"), Vector3.ONE, Vector3(PI / 2, 0, 0), false, 0.9)
+			for sz in [-0.18, 0.2]:
+				P.call(r, Toys.cyl(0.26, 0.26, 0.06, 18), Vector3(0, 0.98, sz), Color("23233a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+				P.call(r, Toys.cyl(0.08, 0.08, 0.08, 8), Vector3(0, 0.98, sz), Color("d8dde8"), Vector3.ONE, Vector3(0, 0, PI / 2))
 		"slime_blob":   # a big friendly see-through slime with a happy face and a shiny spot
 			paint(r, Toys.sph(0.5), Vector3(0, 0.42, 0), Color("7ef04a"), Vector3(1.15, 0.85, 1.1))
 			P.call(r, Toys.sph(0.12), Vector3(-0.22, 0.68, 0.28), Color("e8ffd8"), Vector3(1, 0.7, 0.5), Vector3.ZERO, false, 0.7)

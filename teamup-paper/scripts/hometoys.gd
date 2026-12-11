@@ -76,6 +76,8 @@ const TOYS := {
 	"traffic_light": {"say": "GREEN MEANS GO!", "color": "5ef08a", "sfx": "alert"},
 	"slime_blob": {"say": "BLORP! HI FRIEND!", "color": "7ef04a", "sfx": "jump2"},
 	"goo_fountain": {"say": "SPLOOSH!", "color": "7ef04a", "sfx": "slam"},
+	"stage_light": {"say": "LIGHTS! CAMERA! ACTION!", "color": "fff4a8", "sfx": "zap"},
+	"clapperboard": {"say": "TAKE ONE! ACTION!", "color": "fdfdf4", "sfx": "bonk"},
 	"milkshake": {"say": "SLUUURP!", "color": "ff9fc0", "sfx": "jump2"},
 	"garden_gnome": {"say": "HELLO THERE!", "color": "3a7ad0", "sfx": "jump2"},
 	"pinata": {"say": "WHACK! CANDY!", "color": "ff5aa8", "sfx": "stomp"},

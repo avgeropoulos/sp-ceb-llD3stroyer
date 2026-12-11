@@ -92,7 +92,7 @@ func _process(_dt: float) -> bool:
 				check(p0.distance_to(g.home_beacon.list[0].pos) > 6.0, "... away from the HERO BEACON")
 				check(p0.distance_to(g.home_coil.list[0].pos) > 6.0, "... away from the ZAP COIL")
 				check(p0.distance_to(g.home_boombox.list[0].pos) > 6.0, "... away from the BOOMBOX")
-				check(p0.distance_to(g.home_horn.list[0].pos) > 6.0, "... and away from the GOO CANNON")
+				check(p0.distance_to(g.home_horn.list[0].pos) > 6.0, "... and away from the AIR HORN")
 				for op: Vector3 in [PrizeWheel.spot(g.level), BombAlley.spot(g.level)[0], GoalKick.spot(g.level)[0], BopGame.spot(g.level)[0]]:
 					check(p0.distance_to(op) > 6.0, "not on top of another game (%.1f)" % p0.distance_to(op))
 				check(p0.distance_to(L.position) < 80.0, "not far from the house (%.1f)" % p0.distance_to(L.position))

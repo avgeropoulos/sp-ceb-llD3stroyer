@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -248,6 +248,10 @@ const INFO := {
 		"sky": ["4ab88a", "a8e8c0", "f0fff0"], "fog": "d8f0e0", "sun": "f4fff0", "ambient": "eef8ee",
 		"map": Vector3(674, 0, 112), "top": "grass_top", "side": "dirt", "boss_hp": 285,
 		"hello": "A slimy GOOEY GULCH with slime barrels, goo puddles and warning signs! See a fat green cannon on a striped barrel? Touch it: BLORP! The sticky slime glues bad guys down. GOOP KRAG is TOO GOOEY... until the slime gets him!"},
+	"studio": {"name": "60-1  MOVIE STUDIO", "short": "MOVIE STUDIO", "song": "theme", "after": "gooey",
+		"sky": ["4a5ab8", "a8b0f0", "fff0e0"], "fog": "e0dcf4", "sun": "fff0d8", "ambient": "eee8f8",
+		"map": Vector3(690, 0, 104), "top": "grass_top", "side": "dirt", "boss_hp": 290,
+		"hello": "Lights, camera, action! A MOVIE STUDIO with film reels, director's chairs and red carpets! See a big movie camera on a tripod? Touch it: SAY CHEESE! The flash dazzles bad guys. MOVIE KRAG is TOO FAMOUS... until the flash gets him!"},
 }
 
 ## The home island on the sky map.

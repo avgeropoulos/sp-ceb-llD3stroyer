@@ -588,6 +588,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "gooeybank", "name": "GOOEY BANK", "what": "The GOO CANNON at home pays 3 more times every visit", "color": "7ef04a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "megaflash", "name": "MEGA FLASH", "what": "A FLASH CAMERA's flash goes farther", "color": "fff4a8",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "brightflash", "name": "BRIGHT FLASH", "what": "A FLASH CAMERA hits bad guys harder", "color": "ffd23a",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "flashpurse", "name": "FLASH PURSE", "what": "+1 coin for every bad guy a FLASH CAMERA reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "speedyflash", "name": "SPEEDY FLASH", "what": "FLASH CAMERAS charge up again sooner", "color": "3a6ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longdazzle", "name": "LONG DAZZLE", "what": "Bad guys stay dazzled longer", "color": "ff8ad8",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "encoreflash", "name": "ENCORE FLASH", "what": "Every FLASH CAMERA snaps one more time by itself", "color": "fffbe0",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "moviepurse", "name": "MOVIE PURSE", "what": "+2 coins every time the FLASH CAMERA at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "moviebank", "name": "MOVIE BANK", "what": "The FLASH CAMERA at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -943,6 +959,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## MEGA FLASH / BRIGHT FLASH / FLASH PURSE / SPEEDY FLASH / LONG DAZZLE / ENCORE FLASH (FLASH CAMERAS).
+static func flash_far(game) -> float:
+	return 1.5 * level(game, "megaflash")
+
+
+static func flash_dmg(game) -> int:
+	return 2 * level(game, "brightflash")
+
+
+static func flash_coins(game) -> int:
+	return level(game, "flashpurse")
+
+
+static func flash_cool(game) -> float:
+	return 1.2 * level(game, "speedyflash")
+
+
+static func flash_stun(game) -> float:
+	return 1.0 * level(game, "longdazzle")
+
+
+static func flash_echo(game) -> int:
+	return level(game, "encoreflash")
+
+
+## MOVIE PURSE: more coins every time the FLASH CAMERA at home pays.
+static func studio_coins(game) -> int:
+	return 2 * level(game, "moviepurse")
+
+
+## MOVIE BANK: how many more times the FLASH CAMERA at home pays every visit.
+static func studio_more(game) -> int:
+	return 3 * level(game, "moviebank")
 
 
 ## BIG BLORP / GLOOPY BLORP / BLORP PURSE / QUICK BLORP / LONG GOO / DOUBLE BLORP (GOO CANNONS).

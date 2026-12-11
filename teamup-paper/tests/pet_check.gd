@@ -513,6 +513,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					sqp.step(1.0 / 60)
 				check(g.coins == coins36 + 22, "SQUISH finds 22 coins (%d)" % (g.coins - coins36))
+				# ROLLO (MOVIE STUDIO)
+				g.cleared_w["studio"] = 1
+				check(HomePet.owned(g).slice(37) == ["rollo"], "MOVIE KRAG brings ROLLO (%s)" % str(HomePet.owned(g)))
+				var rl := HomePet.new()
+				g.level.add_child(rl)
+				rl.setup(g, g.level, "rollo", 37)
+				check(rl.tag.text == "ROLLO", "its name is over it")
+				var coins37: int = g.coins
+				rl.dig_t = 0.05
+				for i in 10:
+					rl.step(1.0 / 60)
+				check(g.coins == coins37 + 23, "ROLLO finds 23 coins (%d)" % (g.coins - coins37))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

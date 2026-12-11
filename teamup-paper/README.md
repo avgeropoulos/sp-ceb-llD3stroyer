@@ -1477,6 +1477,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 60: MOVIE STUDIO (`studio`) and MOVIE KRAG
+
+* A movie studio lot (`studio`, after GOOEY GULCH) with a road: **FLASH CAMERAS** on round red pads with an edge of
+  yellow and white lights (`Level._flash_spot`, `flash_spots`), giant **film reels** (`_film_reel`), **director's
+  chairs** (`_director_chair`) and **red carpets** with gold posts (`_red_carpet`).
+* **FLASH CAMERAS** (`scripts/flashcam.gd`, class `FlashCams`, `main.gd` `flashcams` / `flashcams_now()`): touch one
+  (`step`, within `R`): SAY CHEESE! The camera nods and a ring of bright flash spreads out to `RING` (`SPEED` blocks a
+  second): every bad guy it reaches takes `DMG` and is DAZZLED for `STUN` s (`stuck_t`, `dazzled`: white and pink
+  sparkles twinkle round its head), and pays `PAY` coin. It never hurts you. Then it charges up again for `COOL` s (red light).
+* **MOVIE KRAG** (red shell, gold hair, sunglasses and a beret) is TOO FAMOUS to hurt. His film set has 4 cameras
+  (`_make_flash_cams`, `BOSS_RING`); a flash that reaches him (`flash_hit`): CHEESE! He totters about for `FLASH_STUN` s,
+  and hits count double meanwhile.
+* **The FLASH CAMERA at home** (`main.gd` `home_flash`, `FlashCams.home_spot`, `home_fun`: a camera by a little
+  clapperboard): every snap pays `HOME_PAY` coins (MOVIE STAR!), `HOME_MAX` times a visit. Test: `tests/flashcam_check.gd`.
+* Workshop page 36 (288 pieces): MEGA FLASH (`flash_far`), BRIGHT FLASH (`flash_dmg`), FLASH PURSE (`flash_coins`),
+  SPEEDY FLASH (`flash_cool`), LONG DAZZLE (`flash_stun`), ENCORE FLASH (`flash_echo`: snaps once more), MOVIE PURSE
+  (`studio_coins`) and MOVIE BANK (`studio_more`).
+* Test: `tests/studio_check.gd`.
+
 ## World 59: GOOEY GULCH (`gooey`) and GOOP KRAG
 
 * A soft green gulch (`gooey`, after MONSTER TRUCK RALLY) with a swampy path: **GOO CANNONS** on round green pads with a
@@ -2065,6 +2084,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 movie studio decorations (290 in all)
+
+STAGE LIGHT (LIGHTS! CAMERA! ACTION!), CLAPPERBOARD (TAKE ONE! ACTION!) (the two noisy ones are `HomeToys`), STAR TILE,
+DIRECTOR'S CHAIR, MOVIE POSTER and FILM PROJECTOR (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: ROLLO (38 in all)
+
+* **ROLLO** the little film reel (beat MOVIE KRAG) rolls after you and finds 23 coins every 60 s (`HomePet.reel_pal()`).
 
 ## 6 gooey gulch decorations (284 in all)
 

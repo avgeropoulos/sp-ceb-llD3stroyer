@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 35 and Workshop.page(g) == 0, "thirty-five pages of gear")
+				check(Workshop.pages() == 36 and Workshop.page(g) == 0, "thirty-six pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 280, "280 pieces of gear")
+				check(Workshop.ITEMS.size() == 288, "288 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -220,6 +220,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 33, "then the thirty-fourth (BIG HONK)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 34, "then the thirty-fifth (BIG BLORP)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 35, "then the thirty-sixth (MEGA FLASH)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1053,6 +1055,27 @@ func _process(_dt: float) -> bool:
 				gox_.step(1.0 / 60)
 			check(gokx_.state == "ready", "QUICK BLORP: ready 2.4 s sooner (%s)" % gokx_.state)
 			gox_.queue_free()
+			g.gear = {"megaflash": 2, "brightflash": 2, "flashpurse": 1, "speedyflash": 2, "longdazzle": 2, "encoreflash": 1, "moviepurse": 1, "moviebank": 2}
+			check(absf(Workshop.flash_far(g) - 3.0) < 0.01 and Workshop.flash_dmg(g) == 4 and Workshop.flash_coins(g) == 1 and absf(Workshop.flash_cool(g) - 2.4) < 0.01, "the FLASH CAMERA pieces: farther, harder, a purse, a speedy flash")
+			check(absf(Workshop.flash_stun(g) - 2.0) < 0.01 and Workshop.flash_echo(g) == 1 and Workshop.studio_coins(g) == 2 and Workshop.studio_more(g) == 6, "... LONG DAZZLE, ENCORE FLASH and the FLASH CAMERA pieces")
+			var fcx_ := FlashCams.new()
+			g.level.add_child(fcx_)
+			fcx_.setup(g, g.level)
+			var fckx_: Dictionary = fcx_.add(keep10 + Vector3(0, 0, -40), FlashCams.RING)
+			check(absf(fcx_.reach(fckx_) - (FlashCams.RING + 3.0)) < 0.01, "MEGA FLASH: the flash goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(fcx_.cheese(fckx_), "cheese")
+			var one_movie_flash: int = int(fcx_.reach(fckx_) / FlashCams.SPEED * 60) + 3
+			for i in one_movie_flash:
+				fcx_.step(1.0 / 60)
+			check(fckx_.state == "ring", "ENCORE FLASH: it cheeses a second time (%s)" % fckx_.state)
+			for i in one_movie_flash:
+				fcx_.step(1.0 / 60)
+			check(fckx_.state == "cool", "... then it's done")
+			for i in int((FlashCams.COOL - 2.4) * 60) + 4:
+				fcx_.step(1.0 / 60)
+			check(fckx_.state == "ready", "SPEEDY FLASH: ready 2.4 s sooner (%s)" % fckx_.state)
+			fcx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO
