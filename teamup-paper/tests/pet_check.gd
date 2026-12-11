@@ -441,6 +441,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					sb.step(1.0 / 60)
 				check(g.coins == coins30 + 19, "SCARAB finds 19 coins (%d)" % (g.coins - coins30))
+				# EMBER (DRAGON PEAKS)
+				g.cleared_w["dragon"] = 1
+				check(HomePet.owned(g).slice(31) == ["ember"], "DRAGON KRAG brings EMBER (%s)" % str(HomePet.owned(g)))
+				var em := HomePet.new()
+				g.level.add_child(em)
+				em.setup(g, g.level, "ember", 31)
+				check(em.tag.text == "EMBER", "her name is over her")
+				var coins31: int = g.coins
+				em.dig_t = 0.05
+				for i in 10:
+					em.step(1.0 / 60)
+				check(g.coins == coins31 + 20, "EMBER finds 20 coins (%d)" % (g.coins - coins31))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

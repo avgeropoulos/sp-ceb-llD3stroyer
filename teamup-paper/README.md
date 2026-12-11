@@ -1971,6 +1971,16 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 dragon peaks decorations (254 in all)
+
+DRAGON STATUE (ROAAAR!), FIRE BOWL (NICE AND WARM!) (the two noisy ones are `HomeToys`), DRAGON EGG NEST, GOLD
+HOARD, KNIGHT SHIELD and BONE BENCH (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: EMBER (32 in all)
+
+* **EMBER** the little baby dragon (beat DRAGON KRAG) flies along beside you and finds 20 coins every 60 s
+  (`HomePet.baby_dragon()`).
+
 ## 6 pyramid sands decorations (248 in all)
 
 MUMMY CASE (MUMMY SAYS HI!), CAMEL TOY (HUMPH HUMPH!) (the two noisy ones are `HomeToys`), SPHINX STATUE,

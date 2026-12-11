@@ -293,6 +293,13 @@ const ITEMS := [
 	{"id": "tall_obelisk", "name": "TALL OBELISK", "coins": 16, "paint": true, "h": 2.0},
 	{"id": "camel_toy", "name": "CAMEL TOY", "coins": 18, "h": 1.2},
 	{"id": "treasure_urn", "name": "TREASURE URN", "coins": 14, "h": 0.9},
+	# dragon peaks things
+	{"id": "dragon_statue", "name": "DRAGON STATUE", "coins": 28, "paint": true, "h": 1.7},
+	{"id": "dragon_egg_nest", "name": "DRAGON EGG NEST", "coins": 22, "h": 0.9},
+	{"id": "gold_hoard", "name": "GOLD HOARD", "coins": 20, "h": 0.7},
+	{"id": "knight_shield", "name": "KNIGHT SHIELD", "coins": 16, "paint": true, "h": 1.3},
+	{"id": "bone_bench", "name": "BONE BENCH", "coins": 14, "h": 0.6},
+	{"id": "fire_bowl", "name": "FIRE BOWL", "coins": 18, "h": 1.0},
 ]
 
 
@@ -2223,6 +2230,63 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
+		"dragon_statue":   # a friendly green dragon sitting up, with wings and a curly tail
+			P.call(r, Toys.box(Vector3(0.8, 0.15, 0.7)), Vector3(0, 0.075, 0), Color("8a90a8"))
+			paint(r, Toys.sph(0.32), Vector3(0, 0.5, 0), Color("4ac070"), Vector3(1, 1.15, 0.95))
+			P.call(r, Toys.sph(0.22), Vector3(0, 0.45, 0.16), Color("ffe08a"), Vector3(0.9, 1.1, 0.6))
+			paint(r, Toys.sph(0.24), Vector3(0, 1.02, 0.1), Color("4ac070"), Vector3(1, 0.95, 1.1))
+			P.call(r, Toys.sph(0.13), Vector3(0, 0.98, 0.3), Color("4ac070"), Vector3(1, 0.8, 1.1))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.05), Vector3(sx * 0.1, 1.1, 0.3), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.cyl(0.0, 0.05, 0.18, 6), Vector3(sx * 0.12, 1.28, 0.02), Color("ffd23a"), Vector3.ONE, Vector3(-0.3, 0, -sx * 0.3), false)
+				P.call(r, Toys.sph(0.3), Vector3(sx * 0.35, 0.8, -0.22), Color("a83aa8"), Vector3(1.0, 0.8, 0.08), Vector3(0, sx * 0.6, sx * 0.5))
+				P.call(r, Toys.sph(0.09), Vector3(sx * 0.16, 0.18, 0.22), Color("4ac070"), Vector3(1, 0.7, 1.3))
+			for k in 4:
+				P.call(r, Toys.sph(0.08 - k * 0.012), Vector3(0.12 + k * 0.1, 0.22 + 0.03 * k, -0.3 - k * 0.06), Color("4ac070"))
+		"dragon_egg_nest":   # a twig nest with three big spotted dragon eggs
+			P.call(r, Toys.cyl(0.55, 0.45, 0.22, 14), Vector3(0, 0.11, 0), Color("8a5a2a"))
+			for k in 8:
+				var a := k * TAU / 8.0
+				P.call(r, Toys.cyl(0.03, 0.03, 0.45, 5), Vector3(cos(a) * 0.5, 0.22, sin(a) * 0.5), Color("a8743a"), Vector3.ONE, Vector3(0.3, a, PI / 2), false)
+			var ec := [["fdf8e8", "5ef08a"], ["ffe0e8", "e8413b"], ["e0f0ff", "3a6ae8"]]
+			for k in 3:
+				var a := k * TAU / 3.0
+				var p := Vector3(cos(a) * 0.2, 0.42, sin(a) * 0.2)
+				P.call(r, Toys.sph(0.18), p, Color(ec[k][0]), Vector3(1, 1.3, 1))
+				P.call(r, Toys.sph(0.05), p + Vector3(cos(a) * 0.17, 0.05, sin(a) * 0.17), Color(ec[k][1]), Vector3(1, 1, 0.4), Vector3.ZERO, false)
+		"gold_hoard":   # a dragon's pile of gold coins with a jewel on top
+			P.call(r, Toys.sph(0.55), Vector3(0, 0.12, 0), Color("ffd23a"), Vector3(1, 0.45, 1), Vector3.ZERO, true, 0.2)
+			for k in 9:
+				var a := k * 2.3
+				var rr := 0.15 + 0.05 * (k % 4)
+				P.call(r, Toys.cyl(0.08, 0.08, 0.03, 10), Vector3(cos(a) * rr, 0.3 + 0.03 * (k % 3), sin(a) * rr), Color("ffe066"), Vector3.ONE, Vector3(0.4 * sin(a), 0, 0.4 * cos(a)), false, 0.3)
+			P.call(r, Toys.sph(0.1), Vector3(0, 0.44, 0), Color("e8413b"), Vector3(1, 1.2, 1), Vector3.ZERO, true, 0.5)
+			P.call(r, Toys.box(Vector3(0.2, 0.14, 0.14)), Vector3(0.35, 0.22, 0.2), Color("8a5a2a"), Vector3.ONE, Vector3(0, 0.5, 0))
+		"knight_shield":   # a big knight's shield on a stand, with a dragon on it
+			P.call(r, Toys.box(Vector3(0.5, 0.1, 0.4)), Vector3(0, 0.05, 0), Color("8a5a2a"))
+			P.call(r, Toys.box(Vector3(0.06, 0.5, 0.06)), Vector3(0, 0.3, -0.08), Color("8a5a2a"))
+			paint(r, Toys.cyl(0.42, 0.42, 0.08, 18), Vector3(0, 0.85, 0), Color("3a6ae8"), Vector3(1, 1, 1.25), Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.cyl(0.44, 0.44, 0.06, 18), Vector3(0, 0.85, -0.02), Color("ffd23a"), Vector3(1, 1, 1.25), Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.sph(0.12), Vector3(0, 0.88, 0.06), Color("4ac070"), Vector3(1.4, 1, 0.3), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.07), Vector3(0.16, 1.0, 0.06), Color("4ac070"), Vector3(1, 1, 0.3), Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.09), Vector3(sx * 0.12, 0.98, 0.05), Color("a83aa8"), Vector3(1.2, 0.6, 0.2), Vector3(0, 0, sx * 0.5), false)
+		"bone_bench":   # a bench made of big white bones
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.07, 0.07, 0.45, 8), Vector3(sx * 0.45, 0.22, 0), Color("f4ecd8"))
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.sph(0.08), Vector3(sx * 0.45 + sz * 0.05, 0.02, sz * 0.05), Color("f4ecd8"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.12, 0.12, 1.2, 10), Vector3(0, 0.5, 0), Color("f4ecd8"), Vector3(1, 1, 1.7), Vector3(0, 0, PI / 2))
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.sph(0.12), Vector3(sx * 0.62, 0.5, sz * 0.1), Color("f4ecd8"))
+		"fire_bowl":   # a stone bowl on a stand with a cheery fire in it
+			P.call(r, Toys.cyl(0.18, 0.28, 0.5, 10), Vector3(0, 0.25, 0), Color("6a6f80"))
+			P.call(r, Toys.cyl(0.42, 0.25, 0.25, 14), Vector3(0, 0.62, 0), Color("8a90a8"))
+			for k in 5:
+				var a := k * TAU / 5.0
+				P.call(r, Toys.cyl(0.0, 0.1, 0.3, 6), Vector3(cos(a) * 0.15, 0.85, sin(a) * 0.15), Color("ff8a2a"), Vector3.ONE, Vector3.ZERO, false, 0.9)
+			P.call(r, Toys.cyl(0.0, 0.14, 0.42, 6), Vector3(0, 0.92, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false, 0.9)
 		"mummy_case":   # a standing gold mummy case with a friendly painted face
 			P.call(r, Toys.box(Vector3(0.6, 0.1, 0.4)), Vector3(0, 0.05, 0), Color("e8c890"))
 			P.call(r, Toys.sph(0.34), Vector3(0, 0.75, 0), Color("ffd23a"), Vector3(0.95, 2.0, 0.6))
