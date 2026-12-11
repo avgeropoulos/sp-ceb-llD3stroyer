@@ -657,6 +657,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					hoo.step(1.0 / 60)
 				check(g.coins == coins48 + 28, "HOOTIE finds 28 coins (%d)" % (g.coins - coins48))
+				# BINKY (MAGIC SHOW)
+				g.cleared_w["magicshow"] = 1
+				check(HomePet.owned(g).slice(49) == ["binky"], "MAGICIAN KRAG brings BINKY (%s)" % str(HomePet.owned(g)))
+				var bnk := HomePet.new()
+				g.level.add_child(bnk)
+				bnk.setup(g, g.level, "binky", 49)
+				check(bnk.tag.text == "BINKY", "its name is over it")
+				var coins49: int = g.coins
+				bnk.dig_t = 0.05
+				for i in 10:
+					bnk.step(1.0 / 60)
+				check(g.coins == coins49 + 29, "BINKY finds 29 coins (%d)" % (g.coins - coins49))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

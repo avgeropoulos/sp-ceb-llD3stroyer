@@ -1477,6 +1477,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 72: MAGIC SHOW (`magicshow`) and MAGICIAN KRAG
+
+* A magic show garden (`magicshow`, after STORYBOOK LIBRARY) on grass with a plank path and sparkles in the air:
+  **MAGIC HATS** on round felt pads with a purple and black edge (`Level._hat_spot`, `hat_spots`), striped **magic boxes**
+  with a star on top (`_magic_box`), giant **playing cards** (`_card_stand`) and little red **stage curtains** (`_curtain_wall`).
+* **MAGIC HATS** (`scripts/magichat.gd`, class `MagicHats`, `main.gd` `hats` / `hats_now()`): touch one (`step`, within
+  `R`): TA-DA! A bunny jumps out of the hat and a ring of sparkles spreads out to `RING` (`SPEED` blocks a second): every
+  bad guy it reaches takes `DMG` and gets BUNNY EARS for `STUN` s (`stuck_t`, `bunnied`), and pays `PAY` coin. It never
+  hurts you. Then it gets ready again for `COOL` s (red light).
+* **MAGICIAN KRAG** (purple shell, a tall black top hat with a red band and a wand) is TOO TRICKSY to hurt. His magic show
+  has 4 magic hats (`_make_hats`, `BOSS_RING`); a trick that reaches him (`hat_hit`): TA-DA! He wobbles in bunny ears for
+  `HAT_STUN` s, and hits count double meanwhile.
+* **The MAGIC HAT at home** (`main.gd` `home_hat`, `MagicHats.home_spot`, `home_fun`: a magic hat with a wand and a deck
+  of cards): every trick pays `HOME_PAY` coins (AMAZING!), `HOME_MAX` times a visit. Test: `tests/magichat_check.gd`.
+* Workshop page 48 (384 pieces): BIG HAT (`hat_far`), TALL HAT (`hat_dmg`), HAT PURSE (`hat_coins`), SWIFT HAT
+  (`hat_cool`), LONG POOF (`hat_stun`), TWIN HAT (`hat_echo`: one more trick), SHOW PURSE (`show_coins`) and SHOW BANK
+  (`show_more`).
+* Test: `tests/magicshow_check.gd`.
+
 ## World 71: STORYBOOK LIBRARY (`library`) and BOOKWORM KRAG
 
 * A library garden (`library`, after NORTH POLE) on grass with a stone path: **POP-UP BOOKS** on round plank pads with
@@ -2299,10 +2318,20 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 magic show decorations (362 in all)
+
+TOP HAT BUNNY (TA-DA! I'M A MAGIC BUNNY!), TRICK BOX (ABRACADABRA!) (the two noisy ones are `HomeToys`), MAGIC TRUNK,
+STAGE CURTAIN, DOVE CAGE and MAGIC CAPE (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: BINKY (50 in all)
+
+* **BINKY** the magic bunny (beat MAGICIAN KRAG) hops after you in a tiny top hat and finds 29 coins every 60 s
+  (`HomePet.magic_bunny()`).
+
 ## 6 storybook library decorations (356 in all)
 
 TOY BOOKWORM (HELLO! LET'S READ A STORY!), ABC BLOCKS (A, B, C! EASY AS 1, 2, 3!) (the two noisy ones are
-`HomeToys`), BOOK TOWER, WORLD GLOBE, READING BEANBAG and GIANT PENCIL (`Decor.ITEMS`, models at the end of
+`HomeToys`), BOOK TOWER, WORLD GLOBE, READING BEANBAG and GIANT CRAYON (`Decor.ITEMS`, models at the end of
 `scripts/decor.gd`).
 
 ## 1 more PET: HOOTIE (49 in all)

@@ -91,6 +91,8 @@ const TOYS := {
 	"toy_sleigh": {"say": "JINGLE ALL THE WAY! WHEEE!", "color": "e8413b", "sfx": "jump"},
 	"toy_bookworm": {"say": "HELLO! LET'S READ A STORY!", "color": "5ec04a", "sfx": "jump2"},
 	"abc_blocks": {"say": "A, B, C! EASY AS 1, 2, 3!", "color": "3a8ae8", "sfx": "coin"},
+	"hat_bunny": {"say": "TA-DA! I'M A MAGIC BUNNY!", "color": "a85ae8", "sfx": "jump2"},
+	"trick_box": {"say": "ABRACADABRA!", "color": "ffd23a", "sfx": "coin"},
 	"xmas_tree": {"say": "TWINKLE TWINKLE! MERRY CHRISTMAS!", "color": "5ec04a", "sfx": "coin"},
 	"owl_post": {"say": "HOO HOO! GOODNIGHT, CAMPERS!", "color": "8a6a4a", "sfx": "coin"},
 	"start_lights": {"say": "3... 2... 1... GO!", "color": "5ef08a", "sfx": "coin"},

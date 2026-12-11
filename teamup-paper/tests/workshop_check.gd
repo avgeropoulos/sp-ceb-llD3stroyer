@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 47 and Workshop.page(g) == 0, "forty-seven pages of gear")
+				check(Workshop.pages() == 48 and Workshop.page(g) == 0, "forty-eight pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 376, "376 pieces of gear")
+				check(Workshop.ITEMS.size() == 384, "384 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -244,6 +244,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 45, "then the forty-sixth (BIG BELL)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 46, "then the forty-seventh (BIG BOOK)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 47, "then the forty-eighth (BIG HAT)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1329,6 +1331,27 @@ func _process(_dt: float) -> bool:
 				sbx_.step(1.0 / 60)
 			check(sbkx_.state == "ready", "QUICK BOOK: ready 2.4 s sooner (%s)" % sbkx_.state)
 			sbx_.queue_free()
+			g.gear = {"bighat": 2, "tallhat": 2, "hatpurse": 1, "swifthat": 2, "longpoof": 2, "twinhat": 1, "showpurse": 1, "showbank": 2}
+			check(absf(Workshop.hat_far(g) - 3.0) < 0.01 and Workshop.hat_dmg(g) == 4 and Workshop.hat_coins(g) == 1 and absf(Workshop.hat_cool(g) - 2.4) < 0.01, "the MAGIC HAT pieces: farther, harder, a purse, a swift hat")
+			check(absf(Workshop.hat_stun(g) - 2.0) < 0.01 and Workshop.hat_echo(g) == 1 and Workshop.show_coins(g) == 2 and Workshop.show_more(g) == 6, "... LONG POOF, TWIN HAT and the MAGIC HAT pieces")
+			var mgx_ := MagicHats.new()
+			g.level.add_child(mgx_)
+			mgx_.setup(g, g.level)
+			var mgkx_: Dictionary = mgx_.add(keep10 + Vector3(0, 0, -40), MagicHats.RING)
+			check(absf(mgx_.reach(mgkx_) - (MagicHats.RING + 3.0)) < 0.01, "BIG HAT: the sparkles go 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(mgx_.tada(mgkx_), "ta-da")
+			var one_hat_trick: int = int(mgx_.reach(mgkx_) / MagicHats.SPEED * 60) + 3
+			for i in one_hat_trick:
+				mgx_.step(1.0 / 60)
+			check(mgkx_.state == "ring", "TWIN HAT: it tadas a second time (%s)" % mgkx_.state)
+			for i in one_hat_trick:
+				mgx_.step(1.0 / 60)
+			check(mgkx_.state == "cool", "... then it's done")
+			for i in int((MagicHats.COOL - 2.4) * 60) + 4:
+				mgx_.step(1.0 / 60)
+			check(mgkx_.state == "ready", "SWIFT HAT: ready 2.4 s sooner (%s)" % mgkx_.state)
+			mgx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO
