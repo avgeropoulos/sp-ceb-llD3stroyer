@@ -223,6 +223,13 @@ const ITEMS := [
 	{"id": "wizard_hat", "name": "WIZARD HAT", "coins": 16, "paint": true, "h": 1.6},
 	{"id": "spell_book", "name": "SPELL BOOK", "coins": 14, "h": 1.1},
 	{"id": "star_lamp", "name": "STAR LAMP", "coins": 18, "h": 1.8},
+	# safari savanna things
+	{"id": "toy_elephant", "name": "TOY ELEPHANT", "coins": 26, "paint": true, "h": 1.3},
+	{"id": "bongo_drum", "name": "BONGO DRUMS", "coins": 18, "paint": true, "h": 0.9},
+	{"id": "toy_giraffe", "name": "TOY GIRAFFE", "coins": 24, "paint": true, "h": 1.9},
+	{"id": "safari_jeep", "name": "SAFARI JEEP", "coins": 28, "paint": true, "h": 1.1},
+	{"id": "acacia_tree", "name": "ACACIA TREE", "coins": 20, "h": 1.9},
+	{"id": "lion_rock", "name": "LION ROCK", "coins": 22, "h": 1.4},
 ]
 
 
@@ -1975,3 +1982,62 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.cyl(0.05, 0.06, 1.3, 8), Vector3(0, 0.7, 0), Color("5a3aa0"))
 			P.call(r, Toys.box(Vector3(0.3, 0.3, 0.08)), Vector3(0, 1.55, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, PI / 4), true, 1.2)
 			P.call(r, Toys.box(Vector3(0.3, 0.3, 0.08)), Vector3(0, 1.55, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, true, 1.2)
+		"toy_elephant":   # a chubby grey toy elephant with big ears and a curly trunk
+			paint(r, Toys.sph(0.42), Vector3(0, 0.62, -0.05), Color("9aa3b5"), Vector3(1.0, 0.9, 1.2))
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.11, 0.12, 0.35, 10), Vector3(sx * 0.22, 0.18, sz * 0.25 - 0.05), Color("8a93a5"))
+				paint(r, Toys.sph(0.26), Vector3(sx * 0.32, 0.92, 0.28), Color("9aa3b5"), Vector3(0.3, 1.0, 0.9))
+				P.call(r, Toys.sph(0.05), Vector3(sx * 0.12, 0.98, 0.5), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			paint(r, Toys.sph(0.26), Vector3(0, 0.9, 0.36), Color("9aa3b5"))
+			for k in 4:
+				P.call(r, Toys.sph(0.09 - k * 0.012), Vector3(0, 0.75 - k * 0.12, 0.55 + k * 0.04), Color("9aa3b5"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.04, 0.16, 0.04)), Vector3(0.12, 0.72, 0.56), Color("fdfdf4"), Vector3.ONE, Vector3(0.6, 0, 0), false)
+		"bongo_drum":   # two bongo drums joined together, one big and one little
+			for k in 2:
+				var x := -0.2 + k * 0.42
+				var rr: float = [0.26, 0.2][k]
+				paint(r, Toys.cyl(rr, rr * 0.85, 0.6 - k * 0.1, 12), Vector3(x, 0.3 - k * 0.05, 0), Color("e8a030"))
+				P.call(r, Toys.cyl(rr + 0.01, rr + 0.01, 0.04, 12), Vector3(x, 0.61 - k * 0.1, 0), Color("f4e6c8"))
+				P.call(r, Toys.cyl(rr + 0.03, rr + 0.03, 0.06, 12), Vector3(x, 0.55 - k * 0.1, 0), Color("6e4527"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.2, 0.12, 0.12)), Vector3(0.0, 0.35, 0), Color("6e4527"))
+		"toy_giraffe":   # a tall spotty toy giraffe with a long neck and little horns
+			paint(r, Toys.box(Vector3(0.36, 0.3, 0.6)), Vector3(0, 0.62, 0), Color("f0c050"))
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.05, 0.05, 0.5, 8), Vector3(sx * 0.12, 0.25, sz * 0.22), Color("f0c050"))
+			paint(r, Toys.box(Vector3(0.14, 0.85, 0.14)), Vector3(0, 1.15, 0.25), Color("f0c050"), Vector3.ONE, Vector3(0.25, 0, 0))
+			paint(r, Toys.box(Vector3(0.18, 0.18, 0.3)), Vector3(0, 1.6, 0.42), Color("f0c050"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.02, 0.02, 0.12, 6), Vector3(sx * 0.05, 1.75, 0.36), Color("8a5a35"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.03), Vector3(sx * 0.05, 1.82, 0.36), Color("8a5a35"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.03), Vector3(sx * 0.07, 1.64, 0.53), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 6:
+				P.call(r, Toys.box(Vector3(0.1, 0.1, 0.02)), Vector3([-0.1, 0.08, -0.05, 0.1, 0.0, -0.12][k], [0.7, 0.62, 0.55, 0.72, 1.0, 1.25][k], [0.31, 0.31, 0.31, 0.31, 0.33, 0.35][k]), Color("a0602a"), Vector3.ONE, Vector3.ZERO, false)
+		"safari_jeep":   # a little green safari jeep with a spare wheel on the back
+			paint(r, Toys.box(Vector3(0.7, 0.32, 1.1)), Vector3(0, 0.42, 0), Color("6a8a3a"))
+			P.call(r, Toys.box(Vector3(0.66, 0.06, 0.4)), Vector3(0, 0.9, -0.15), Color("f0e0c0"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.04, 0.32, 0.04)), Vector3(sx * 0.3, 0.74, 0.02), METAL, Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.box(Vector3(0.04, 0.32, 0.04)), Vector3(sx * 0.3, 0.74, -0.32), METAL, Vector3.ONE, Vector3.ZERO, false)
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.17, 0.17, 0.12, 12), Vector3(sx * 0.36, 0.17, sz * 0.36), Color("2b2b33"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			P.call(r, Toys.box(Vector3(0.6, 0.2, 0.03)), Vector3(0, 0.7, 0.36), Color("9fe0ff"), Vector3.ONE, Vector3(-0.3, 0, 0), false)
+			P.call(r, Toys.cyl(0.16, 0.16, 0.1, 12), Vector3(0, 0.45, -0.6), Color("2b2b33"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.05), Vector3(sx * 0.22, 0.48, 0.56), Color("ffe36a"), Vector3.ONE, Vector3.ZERO, false, 1.0)
+		"acacia_tree":   # a little acacia tree: a thin bent trunk and a wide flat top
+			P.call(r, Toys.cyl(0.3, 0.34, 0.12, 10), Vector3(0, 0.06, 0), Color("c8733a"))
+			P.call(r, Toys.cyl(0.06, 0.08, 1.2, 8), Vector3(0, 0.7, 0), Color("8a5a35"), Vector3.ONE, Vector3(0, 0, 0.12))
+			P.call(r, Toys.cyl(0.04, 0.05, 0.4, 6), Vector3(0.15, 1.2, 0), Color("8a5a35"), Vector3.ONE, Vector3(0, 0, -0.6))
+			P.call(r, Toys.cyl(0.7, 0.75, 0.16, 14), Vector3(0.05, 1.42, 0), Color("6a9a3a"))
+			P.call(r, Toys.cyl(0.45, 0.6, 0.12, 14), Vector3(0.1, 1.55, 0), Color("7aac44"))
+		"lion_rock":   # a big round rock with a proud little lion statue on top
+			P.call(r, Toys.sph(0.5), Vector3(0, 0.3, 0), Color("a8a090"), Vector3(1.2, 0.7, 1.0))
+			paint(r, Toys.sph(0.2), Vector3(0, 0.82, 0), Color("e8c060"), Vector3(1.0, 0.9, 1.3))
+			P.call(r, Toys.sph(0.2), Vector3(0, 1.08, 0.18), Color("e8862a"))
+			P.call(r, Toys.sph(0.13), Vector3(0, 1.08, 0.28), Color("e8c060"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.025), Vector3(sx * 0.05, 1.12, 0.4), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.03), Vector3(0, 1.05, 0.41), Color("8a3a3a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.02, 0.02, 0.3, 6), Vector3(0, 0.85, -0.32), Color("e8c060"), Vector3.ONE, Vector3(-0.8, 0, 0), false)

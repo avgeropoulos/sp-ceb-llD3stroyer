@@ -60,7 +60,7 @@ func _process(_dt: float) -> bool:
 				check(Workshop.level(g, "pick") == 0, "still level 0")
 				# every piece, every level
 				for k in g.ores:
-					g.ores[k] = 2000
+					g.ores[k] = 9000
 				var sp0: float = g._power_speed()
 				check(Workshop.super_mult(g) == 1.0 and Workshop.more_bombs(g) == 0, "no battery or bomb bag yet")
 				g.robot_t = 0.0
@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 19 and Workshop.page(g) == 0, "nineteen pages of gear")
+				check(Workshop.pages() == 20 and Workshop.page(g) == 0, "twenty pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 152, "152 pieces of gear")
+				check(Workshop.ITEMS.size() == 160, "160 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -188,6 +188,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 17, "then the eighteenth (BIG SPRAY)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 18, "then the nineteenth (BIG ORB)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 19, "then the twentieth (BIG DRUM)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -685,6 +687,27 @@ func _process(_dt: float) -> bool:
 				ox.step(1.0 / 60)
 			check(ob.state == "ready", "QUICK CHARGE: ready 2.4 s sooner (%s)" % ob.state)
 			ox.queue_free()
+			g.gear = {"bigdrum": 2, "loudboom": 2, "drumpurse": 1, "quickbeat": 2, "longdance": 2, "doubleboom": 1, "bongopurse": 1, "bongobank": 2}
+			check(absf(Workshop.drum_far(g) - 3.0) < 0.01 and Workshop.drum_dmg(g) == 4 and Workshop.drum_coins(g) == 1 and absf(Workshop.drum_cool(g) - 2.4) < 0.01, "the JUNGLE DRUM pieces: farther, louder, a purse, a quick beat")
+			check(absf(Workshop.drum_stun(g) - 2.0) < 0.01 and Workshop.drum_echo(g) == 1 and Workshop.bongo_coins(g) == 2 and Workshop.bongo_more(g) == 6, "... LONG DANCE, DOUBLE BOOM and the BONGO DRUMS pieces")
+			var dx_ := JungleDrums.new()
+			g.level.add_child(dx_)
+			dx_.setup(g, g.level)
+			var db: Dictionary = dx_.add(keep10 + Vector3(0, 0, -40), JungleDrums.RING)
+			check(absf(dx_.reach(db) - (JungleDrums.RING + 3.0)) < 0.01, "BIG DRUM: the beat goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(dx_.boom(db), "boom")
+			var one_boom: int = int(dx_.reach(db) / JungleDrums.SPEED * 60) + 3
+			for i in one_boom:
+				dx_.step(1.0 / 60)
+			check(db.state == "ring", "DOUBLE BOOM: it booms a second time (%s)" % db.state)
+			for i in one_boom:
+				dx_.step(1.0 / 60)
+			check(db.state == "cool", "... then it's done")
+			for i in int((JungleDrums.COOL - 2.4) * 60) + 4:
+				dx_.step(1.0 / 60)
+			check(db.state == "ready", "QUICK BEAT: ready 2.4 s sooner (%s)" % db.state)
+			dx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

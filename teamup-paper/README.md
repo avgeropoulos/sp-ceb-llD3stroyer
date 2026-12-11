@@ -1468,6 +1468,24 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (`Bumpers.home_spots`, `main.gd`
 `home_bumpers`): bounce from one to the next. They are there from the start. Test: `tests/bumperpark_check.gd`.
 
+## World 44: SAFARI SAVANNA (`safari`) and LION KRAG
+
+* A wide sunny savanna (`safari`, after WIZARD WOODS): **JUNGLE DRUMS** on round sandstone pads (`Level._drum_spot`,
+  `drum_spots`), flat-topped **acacia trees** (`_acacia`), **termite mounds** (`_termite_mound`) and piles of big
+  **rocks** (`_safari_rock`).
+* **JUNGLE DRUMS** (`scripts/jungledrum.gd`, class `JungleDrums`, `main.gd` `drums` / `drums_now()`): touch one (`step`,
+  within `R`): BOOM BOOM! A ring of beat spreads out to `RING` (`SPEED` blocks a second): every bad guy it reaches takes
+  `DMG`, DANCES on the spot for `STUN` s (`stuck_t`, `dancers`: it spins and bobs and can't hurt you) and pays `PAY`
+  coin. It never hurts you. Then the drum rests for `COOL` s (red light).
+* **LION KRAG** (a big orange mane) is TOO WILD to hurt. His den has 4 drums (`_make_drums`, `BOSS_RING`); a beat that
+  reaches him (`drum_hit`): BOOM BOOM! He dances: dizzy for `DANCE_STUN` s, and hits count double meanwhile.
+* **The BONGO DRUMS at home** (`main.gd` `home_drum`, `JungleDrums.home_spot`, `home_fun`: a big drum and a little one):
+  every beat pays `HOME_PAY` coins, `HOME_MAX` times a visit. Test: `tests/bongo_check.gd`.
+* Workshop page 20 (160 pieces): BIG DRUM (`drum_far`), LOUD BOOM (`drum_dmg`), DRUM PURSE (`drum_coins`), QUICK BEAT
+  (`drum_cool`), LONG DANCE (`drum_stun`), DOUBLE BOOM (`drum_echo`: booms once more), BONGO PURSE (`bongo_coins`) and
+  BONGO BANK (`bongo_more`).
+* Test: `tests/safari_check.gd`.
+
 ## World 43: WIZARD WOODS (`wizard`) and WIZARD KRAG
 
 * An enchanted wood at night (`wizard`, after SUNNY FARM): **MAGIC ORBS** on round purple pads (`Level._orb_spot`,
@@ -1746,6 +1764,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 safari savanna decorations (194 in all)
+
+TOY ELEPHANT (TOOT TOOOOT!), BONGO DRUMS (BONGO BONGO!) (the two noisy ones are `HomeToys`), TOY GIRAFFE, SAFARI JEEP
+(those four paintable), ACACIA TREE and LION ROCK (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: ZIGGY (22 in all)
+
+* **ZIGGY** the baby zebra (beat LION KRAG) finds 13 coins in the grass every 60 s (`HomePet.baby_zebra()`).
 
 ## 6 wizard woods decorations (188 in all)
 

@@ -50,6 +50,8 @@ const TOYS := {
 	"chicken_coop": {"say": "BAWK BAWK!", "color": "fdfdf4", "sfx": "item"},
 	"toy_cauldron": {"say": "BLUB BLUB BLUB!", "color": "5ef08a", "sfx": "item"},
 	"frog_statue": {"say": "RIBBIT!", "color": "6ab04a", "sfx": "jump"},
+	"toy_elephant": {"say": "TOOT TOOOOT!", "color": "9aa3b5", "sfx": "item"},
+	"bongo_drum": {"say": "BONGO BONGO!", "color": "e8a030", "sfx": "stomp"},
 	"bath_tub": {"say": "SPLASH!", "color": "9fe0ff", "sfx": "item"},
 	"toy_shower": {"say": "SPLISH!", "color": "5ec8ff", "sfx": "item"},
 	"spring_horse": {"say": "BOING BOING!", "color": "e8413b", "sfx": "jump2"},

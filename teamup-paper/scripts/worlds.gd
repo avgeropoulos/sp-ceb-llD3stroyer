@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -184,6 +184,10 @@ const INFO := {
 		"sky": ["1a1040", "4a2a80", "2a1a5a"], "fog": "3a2a6a", "sun": "f0e4ff", "ambient": "d0c4f4",
 		"map": Vector3(418, 0, 112), "top": "swamp_top", "side": "stone_brick", "boss_hp": 210,
 		"hello": "A magic wood with wizard towers and MAGIC ORBS! Touch one: ZAP! Bad guys turn into frogs for a bit. WIZARD KRAG is TOO MAGICAL... until an orb turns him into a frog!"},
+	"safari": {"name": "44-1  SAFARI SAVANNA", "short": "SAFARI SAVANNA", "song": "desert", "after": "wizard",
+		"sky": ["f0a050", "f8d090", "fff0d0"], "fog": "f4d8a8", "sun": "fff4d0", "ambient": "f8ecd8",
+		"map": Vector3(434, 0, 104), "top": "grass_top", "side": "grass_side", "boss_hp": 210,
+		"hello": "A wide sunny savanna with acacia trees and big JUNGLE DRUMS! Touch one: BOOM BOOM! The beat makes bad guys dance. LION KRAG is TOO WILD... until a drum makes him dance!"},
 }
 
 ## The home island on the sky map.

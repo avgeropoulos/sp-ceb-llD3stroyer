@@ -321,6 +321,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					rb.step(1.0 / 60)
 				check(int(g.ores.emerald) + int(g.ores.ruby) + int(g.ores.amethyst) == gems20 + 1, "RIBBY finds a gem")
+				# ZIGGY (SAFARI SAVANNA)
+				g.cleared_w["safari"] = 1
+				check(HomePet.owned(g).slice(21) == ["ziggy"], "LION KRAG brings ZIGGY (%s)" % str(HomePet.owned(g)))
+				var zg := HomePet.new()
+				g.level.add_child(zg)
+				zg.setup(g, g.level, "ziggy", 21)
+				check(zg.tag.text == "ZIGGY", "her name is over her")
+				var coins21: int = g.coins
+				zg.dig_t = 0.05
+				for i in 10:
+					zg.step(1.0 / 60)
+				check(g.coins == coins21 + 13, "ZIGGY finds 13 coins (%d)" % (g.coins - coins21))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

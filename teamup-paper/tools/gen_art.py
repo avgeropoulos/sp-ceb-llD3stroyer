@@ -2395,6 +2395,7 @@ BOSS_LOOK = {
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
     "stonekrag": dict(skin="#c9c2b0", shell="#7a8088", hair="mane", hc="#4fae5a", extra=["spikes", "horns", "brows", "cuffs"]),
     "bullkrag": dict(skin="#c9603a", shell="#3a2c3a", hair="mane", hc="#ffb02e", extra=["spikes", "horns", "brows", "cuffs"]),
+    "lionkrag": dict(skin="#e8c060", shell="#a06a2a", hair="mane", hc="#e8862a", extra=["spikes", "brows", "cuffs"]),
     "wizkrag": dict(skin="#6ab04a", shell="#5a3aa0", hair="mane", hc="#fdfdf4", extra=["wizhat", "spikes", "brows", "cuffs"]),
     "farmkrag": dict(skin="#c89a5a", shell="#6e4527", hair="none", hc="", extra=["strawhat", "spikes", "brows", "cuffs"]),
     "junkkrag": dict(skin="#b8733a", shell="#8a90a0", hair="none", hc="", extra=["pothat", "spikes", "brows", "cuffs"]),

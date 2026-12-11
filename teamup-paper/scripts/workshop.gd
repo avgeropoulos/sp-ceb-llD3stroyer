@@ -332,6 +332,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "wishbank", "name": "WISH BANK", "what": "The WISHING ORB at home pays 3 more times every visit", "color": "ffe36a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigdrum", "name": "BIG DRUM", "what": "A JUNGLE DRUM's beat goes farther", "color": "c8413b",
+		"levels": [{"gold": 10, "sapphire": 3}, {"gold": 14, "sapphire": 6, "diamond": 4}]},
+	{"id": "loudboom", "name": "LOUD BOOM", "what": "A JUNGLE DRUM's beat hits bad guys harder", "color": "e8a030",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "drumpurse", "name": "DRUM PURSE", "what": "+1 coin for every bad guy a JUNGLE DRUM's beat reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "sapphire": 3}, {"gold": 12, "sapphire": 6, "emerald": 5}]},
+	{"id": "quickbeat", "name": "QUICK BEAT", "what": "JUNGLE DRUMS are ready again sooner", "color": "9cff9a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longdance", "name": "LONG DANCE", "what": "Bad guys dance longer", "color": "ff9fc0",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doubleboom", "name": "DOUBLE BOOM", "what": "Every JUNGLE DRUM booms one more time by itself", "color": "9fe0ff",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "bongopurse", "name": "BONGO PURSE", "what": "+2 coins every time the BONGO DRUMS at home pay", "color": "ffb020",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "bongobank", "name": "BONGO BANK", "what": "The BONGO DRUMS at home pay 3 more times every visit", "color": "ffe36a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -652,6 +668,41 @@ static func sky_coins(game) -> int:
 ## FAST SKY TRAIN: a lap takes this much of its usual time.
 static func sky_lap(game) -> float:
 	return 1.0 - 0.2 * level(game, "fastsky")
+
+
+## BIG DRUM / LOUD BOOM / DRUM PURSE / QUICK BEAT / LONG DANCE / DOUBLE BOOM (JUNGLE DRUMS).
+static func drum_far(game) -> float:
+	return 1.5 * level(game, "bigdrum")
+
+
+static func drum_dmg(game) -> int:
+	return 2 * level(game, "loudboom")
+
+
+static func drum_coins(game) -> int:
+	return level(game, "drumpurse")
+
+
+static func drum_cool(game) -> float:
+	return 1.2 * level(game, "quickbeat")
+
+
+static func drum_stun(game) -> float:
+	return 1.0 * level(game, "longdance")
+
+
+static func drum_echo(game) -> int:
+	return level(game, "doubleboom")
+
+
+## BONGO PURSE: more coins every time the BONGO DRUMS at home pay.
+static func bongo_coins(game) -> int:
+	return 2 * level(game, "bongopurse")
+
+
+## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
+static func bongo_more(game) -> int:
+	return 3 * level(game, "bongobank")
 
 
 ## BIG ORB / STRONG ZAP / ORB PURSE / QUICK CHARGE / LONG FROG / DOUBLE ZAP (MAGIC ORBS).

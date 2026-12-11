@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_drum: JungleDrums   # the BONGO DRUMS at home: bang them for coins (jungledrum.gd)
 var home_orb: MagicOrbs   # the WISHING ORB at home: make a wish for coins (magicorb.gd)
 var home_sprinkler: Sprinklers   # the FLOWER SPRINKLER at home: water the flowers for coins (sprinkler.gd)
 var home_magnet: ScrapMagnets   # the COIN MAGNET at home: switch it on and coins fly in (scrapmag.gd)
@@ -418,6 +419,9 @@ func _ready_level() -> void:
 		orbs = MagicOrbs.new()
 		level.add_child(orbs)
 		orbs.setup(self, level)
+		drums = JungleDrums.new()
+		level.add_child(drums)
+		drums.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -666,6 +670,14 @@ func enter_home() -> void:
 	if wo.size() == 1:
 		home_orb.add(wo[0], MagicOrbs.RING)
 		keep_off.append(wo[0])
+	home_drum = JungleDrums.new()   # the BONGO DRUMS: bang them for coins
+	level.add_child(home_drum)
+	home_drum.setup(self, level)
+	home_drum.home_fun = true
+	var bd: Array = JungleDrums.home_spot(level, keep_off)
+	if bd.size() == 1:
+		home_drum.add(bd[0], JungleDrums.RING)
+		keep_off.append(bd[0])
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
 		play_scene("intro")
@@ -1137,6 +1149,8 @@ func _step_home(dt: float) -> void:
 			home_sprinkler.step(dt)
 		if home_orb and is_instance_valid(home_orb):
 			home_orb.step(dt)
+		if home_drum and is_instance_valid(home_drum):
+			home_drum.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -2617,6 +2631,8 @@ func _step(dt: float) -> void:
 		sprinklers.step(dt)
 	if orbs and is_instance_valid(orbs):
 		orbs.step(dt)
+	if drums and is_instance_valid(drums):
+		drums.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2641,6 +2657,17 @@ var thumpers: Thumpers
 
 ## The BLUE SWITCH and its blue coins (every open world): see blueswitch.gd.
 var blue_switch: BlueSwitch
+
+
+## JUNGLE DRUMS (SAFARI SAVANNA, LION KRAG's den): see jungledrum.gd.
+var drums: JungleDrums
+
+func drums_now() -> JungleDrums:
+	if drums == null or not is_instance_valid(drums):
+		drums = JungleDrums.new()
+		level.add_child(drums)
+		drums.setup(self, level)
+	return drums
 
 
 ## MAGIC ORBS (WIZARD WOODS, WIZARD KRAG's tower): see magicorb.gd.
