@@ -12,7 +12,7 @@ extends Node3D
 const COINS_STAR := 100
 ## The friend with a star quest in each world ("race" needs the spiral mountain path).
 const QUEST := {"meadow": "race", "frost": "chicks", "dunes": "chicks", "swamp": "chicks", "moon": "race",
-	"lava": "race", "candy": "chicks", "beach": "chicks", "jungle": "race", "cloud": "chicks", "toys": "race", "crystal": "chicks", "wonder": "race", "bombs": "race", "fort": "chicks", "volcano": "race", "giant": "chicks", "city": "race", "pirate": "chicks", "dino": "race", "spooky": "chicks", "disco": "race", "circus": "chicks", "sports": "race", "west": "chicks", "factory": "race", "hive": "chicks", "clock": "race", "festival": "chicks", "splash": "race", "train": "chicks", "knight": "race", "pinball": "chicks", "rink": "race", "games": "chicks", "playground": "race", "bath": "chicks", "funhouse": "race", "ninja": "chicks", "windy": "race", "junk": "chicks"}
+	"lava": "race", "candy": "chicks", "beach": "chicks", "jungle": "race", "cloud": "chicks", "toys": "race", "crystal": "chicks", "wonder": "race", "bombs": "race", "fort": "chicks", "volcano": "race", "giant": "chicks", "city": "race", "pirate": "chicks", "dino": "race", "spooky": "chicks", "disco": "race", "circus": "chicks", "sports": "race", "west": "chicks", "factory": "race", "hive": "chicks", "clock": "race", "festival": "chicks", "splash": "race", "train": "chicks", "knight": "race", "pinball": "chicks", "rink": "race", "games": "chicks", "playground": "race", "bath": "chicks", "funhouse": "race", "ninja": "chicks", "windy": "race", "junk": "chicks", "farm": "chicks"}
 const DASH_WORLDS := ["meadow", "dunes", "candy", "beach", "jungle", "cloud", "toys", "bombs", "fort", "giant", "city", "pirate", "dino"]
 const CHICKS := 5
 const RACER_SPEED := 5.0         # blocks a second up the path (Rocco runs 5.6, sprints faster)
@@ -35,6 +35,8 @@ const HINTS := {
 	"wonder": ["Wonder King Krag does WONDERFUL tricks!", "When he gets GIANT, run away first!"],
 	"bombs": ["BLUE BOMBS stay put: just don't stand next to one!", "Lead BOOM KRAG to his own bombs!"],
 	"fort": ["When a SLABBY falls flat, pound its back!", "Watch the sky when STONE KRAG roars: rocks fall!"],
+	"farm": ["See a SPRINKLER on a green pipe? Touch it: SPLOOSH! The water sprays out all round.", "Every bad guy the spray reaches slips, holds still for a bit, and pays a coin.",
+		"When its light is red the sprinkler is filling up. Wait for green!", "FARMER KRAG is TOO MUDDY. Wait till he's near a sprinkler, then turn it on!"],
 	"junk": ["See a red BIG MAGNET? Touch it: ZZZZT! It pulls the bad guys in.", "Every bad guy it pulls pays a coin, and the ones it catches stick to it.",
 		"When its light is red the magnet is cooling down. Wait for green!", "JUNK KRAG is TOO RUSTY. Wait till he's near a magnet, then switch it on!"],
 	"windy": ["See a BIG FAN? Touch it: WHOOSH! It blows down the striped lane.", "Every bad guy in the wind is blown away, and pays a coin.",

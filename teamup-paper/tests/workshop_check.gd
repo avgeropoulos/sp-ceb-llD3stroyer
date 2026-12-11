@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 17 and Workshop.page(g) == 0, "seventeen pages of gear")
+				check(Workshop.pages() == 18 and Workshop.page(g) == 0, "eighteen pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 136, "136 pieces of gear")
+				check(Workshop.ITEMS.size() == 144, "144 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -184,6 +184,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 15, "then the sixteenth (BIGGER FAN)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 16, "then the seventeenth (BIGGER MAGNET)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 17, "then the eighteenth (BIG SPRAY)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -639,6 +641,27 @@ func _process(_dt: float) -> bool:
 				mx.step(1.0 / 60)
 			check(mb.state == "ready", "COOL COIL: ready 2.4 s sooner (%s)" % mb.state)
 			mx.queue_free()
+			g.gear = {"bigspray": 2, "hardspray": 2, "spraypurse": 1, "quickfill": 2, "slippy": 2, "twirl": 1, "flowerpurse": 1, "flowerbank": 2}
+			check(absf(Workshop.spray_far(g) - 3.0) < 0.01 and Workshop.spray_dmg(g) == 4 and Workshop.spray_coins(g) == 1 and absf(Workshop.spray_cool(g) - 2.4) < 0.01, "the SPRINKLER pieces: farther, harder, a purse, a quick fill")
+			check(absf(Workshop.spray_stun(g) - 2.0) < 0.01 and Workshop.spray_echo(g) == 1 and Workshop.flower_coins(g) == 2 and Workshop.flower_more(g) == 6, "... SLIPPY SPLASH, TWIRL and the FLOWER SPRINKLER pieces")
+			var sx := Sprinklers.new()
+			g.level.add_child(sx)
+			sx.setup(g, g.level)
+			var sb: Dictionary = sx.add(keep10 + Vector3(0, 0, -40), Sprinklers.RING)
+			check(absf(sx.reach(sb) - (Sprinklers.RING + 3.0)) < 0.01, "BIG SPRAY: the spray goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(sx.spray(sb), "spray")
+			var one_spray: int = int(sx.reach(sb) / Sprinklers.SPEED * 60) + 3
+			for i in one_spray:
+				sx.step(1.0 / 60)
+			check(sb.state == "ring", "TWIRL: it sprays a second time (%s)" % sb.state)
+			for i in one_spray:
+				sx.step(1.0 / 60)
+			check(sb.state == "cool", "... then it's done")
+			for i in int((Sprinklers.COOL - 2.4) * 60) + 4:
+				sx.step(1.0 / 60)
+			check(sb.state == "ready", "QUICK FILL: ready 2.4 s sooner (%s)" % sb.state)
+			sx.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

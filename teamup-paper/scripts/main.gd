@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_sprinkler: Sprinklers   # the FLOWER SPRINKLER at home: water the flowers for coins (sprinkler.gd)
 var home_magnet: ScrapMagnets   # the COIN MAGNET at home: switch it on and coins fly in (scrapmag.gd)
 var home_fan: Fans   # the KITE FAN at home: blow the kite up high for coins (fan.gd)
 var home_gong: Gongs   # the LUCKY GONG at home: ring it for coins (gong.gd)
@@ -410,6 +411,9 @@ func _ready_level() -> void:
 		scrapmags = ScrapMagnets.new()
 		level.add_child(scrapmags)
 		scrapmags.setup(self, level)
+		sprinklers = Sprinklers.new()
+		level.add_child(sprinklers)
+		sprinklers.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -641,6 +645,15 @@ func enter_home() -> void:
 	var ms: Array = ScrapMagnets.home_spot(level, keep_off)
 	if ms.size() == 1:
 		home_magnet.add(ms[0], ScrapMagnets.RANGE)
+		keep_off.append(ms[0])
+	home_sprinkler = Sprinklers.new()   # the FLOWER SPRINKLER: water the flowers for coins
+	level.add_child(home_sprinkler)
+	home_sprinkler.setup(self, level)
+	home_sprinkler.home_fun = true
+	var sp: Array = Sprinklers.home_spot(level, keep_off)
+	if sp.size() == 1:
+		home_sprinkler.add(sp[0], Sprinklers.RING)
+		keep_off.append(sp[0])
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
 		play_scene("intro")
@@ -1108,6 +1121,8 @@ func _step_home(dt: float) -> void:
 			home_fan.step(dt)
 		if home_magnet and is_instance_valid(home_magnet):
 			home_magnet.step(dt)
+		if home_sprinkler and is_instance_valid(home_sprinkler):
+			home_sprinkler.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -2584,6 +2599,8 @@ func _step(dt: float) -> void:
 		fans.step(dt)
 	if scrapmags and is_instance_valid(scrapmags):
 		scrapmags.step(dt)
+	if sprinklers and is_instance_valid(sprinklers):
+		sprinklers.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2608,6 +2625,17 @@ var thumpers: Thumpers
 
 ## The BLUE SWITCH and its blue coins (every open world): see blueswitch.gd.
 var blue_switch: BlueSwitch
+
+
+## SPRINKLERS (SUNNY FARM, FARMER KRAG's farmyard): see sprinkler.gd.
+var sprinklers: Sprinklers
+
+func sprinklers_now() -> Sprinklers:
+	if sprinklers == null or not is_instance_valid(sprinklers):
+		sprinklers = Sprinklers.new()
+		level.add_child(sprinklers)
+		sprinklers.setup(self, level)
+	return sprinklers
 
 
 ## BIG MAGNETS (JUNKYARD, JUNK KRAG's scrapyard): see scrapmag.gd.

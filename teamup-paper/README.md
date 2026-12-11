@@ -1468,6 +1468,25 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (`Bumpers.home_spots`, `main.gd`
 `home_bumpers`): bounce from one to the next. They are there from the start. Test: `tests/bumperpark_check.gd`.
 
+## World 42: SUNNY FARM (`farm`) and FARMER KRAG
+
+* A sunny farm (`farm`, after JUNKYARD): **SPRINKLERS** on round stone pads (`Level._sprinkler_spot`,
+  `sprinkler_spots`), **red barns** (`_barn`), **crop patches** (`_crop_patch`: leafy carrot tops or yellow corn),
+  **scarecrows** (`_scarecrow`) and hay bales (`_hay_bale`, from WINDY HILL).
+* **SPRINKLERS** (`scripts/sprinkler.gd`, class `Sprinklers`, `main.gd` `sprinklers` / `sprinklers_now()`): touch one
+  (`step`, within `R`): SPLOOSH! A ring of water sprays out to `RING` (`SPEED` blocks a second): every bad guy it reaches
+  takes `DMG`, slips and holds still for `STUN` s (`stuck_t`) and pays `PAY` coin. It never hurts you. Then it fills up
+  again for `COOL` s (red light).
+* **FARMER KRAG** (a big straw hat: `"strawhat"` in `toys.gd` / `gen_art.py`) is TOO MUDDY to hurt. His farmyard has
+  4 sprinklers (`_make_sprinklers`, `BOSS_RING`); a spray that reaches him (`sprinkler_hit`): SPLOOSH! Dizzy for
+  `SPLASH_STUN` s, and hits count double meanwhile.
+* **The FLOWER SPRINKLER at home** (`main.gd` `home_sprinkler`, `Sprinklers.home_spot`, `home_fun`, with its own flower
+  bed): every spray pays `HOME_PAY` coins, `HOME_MAX` times a visit. Test: `tests/flowersprinkler_check.gd`.
+* Workshop page 18 (144 pieces): BIG SPRAY (`spray_far`), HARD SPRAY (`spray_dmg`), SPRAY PURSE (`spray_coins`), QUICK
+  FILL (`spray_cool`), SLIPPY SPLASH (`spray_stun`), TWIRL (`spray_echo`: sprays once more), FLOWER PURSE
+  (`flower_coins`) and FLOWER BANK (`flower_more`).
+* Test: `tests/farm_check.gd`.
+
 ## World 41: JUNKYARD (`junk`) and JUNK KRAG
 
 * A big junkyard at sunset (`junk`, after WINDY HILL): **BIG MAGNETS** on round steel pads (`Level._magnet_spot`,

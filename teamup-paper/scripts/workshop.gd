@@ -300,6 +300,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "coinmagbank", "name": "MAGNET BANK", "what": "The COIN MAGNET at home pays 3 more times every visit", "color": "ffe36a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigspray", "name": "BIG SPRAY", "what": "A SPRINKLER sprays farther", "color": "8fd8ff",
+		"levels": [{"iron": 10, "sapphire": 3}, {"iron": 14, "sapphire": 6, "diamond": 4}]},
+	{"id": "hardspray", "name": "HARD SPRAY", "what": "A SPRINKLER's spray hits bad guys harder", "color": "3f7fd9",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "spraypurse", "name": "SPRAY PURSE", "what": "+1 coin for every bad guy a SPRINKLER sprays", "color": "ffd23a",
+		"levels": [{"gold": 8, "sapphire": 3}, {"gold": 12, "sapphire": 6, "emerald": 5}]},
+	{"id": "quickfill", "name": "QUICK FILL", "what": "SPRINKLERS are ready again sooner", "color": "9cff9a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "slippy", "name": "SLIPPY SPLASH", "what": "Sprayed bad guys slip and hold still longer", "color": "c8a0ff",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "twirl", "name": "TWIRL", "what": "Every SPRINKLER sprays one more time by itself", "color": "9fe0ff",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "flowerpurse", "name": "FLOWER PURSE", "what": "+2 coins every time the FLOWER SPRINKLER at home pays", "color": "ff5c9a",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "flowerbank", "name": "FLOWER BANK", "what": "The FLOWER SPRINKLER at home pays 3 more times every visit", "color": "ffe36a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -620,6 +636,41 @@ static func sky_coins(game) -> int:
 ## FAST SKY TRAIN: a lap takes this much of its usual time.
 static func sky_lap(game) -> float:
 	return 1.0 - 0.2 * level(game, "fastsky")
+
+
+## BIG SPRAY / HARD SPRAY / SPRAY PURSE / QUICK FILL / SLIPPY SPLASH / TWIRL (SPRINKLERS).
+static func spray_far(game) -> float:
+	return 1.5 * level(game, "bigspray")
+
+
+static func spray_dmg(game) -> int:
+	return 2 * level(game, "hardspray")
+
+
+static func spray_coins(game) -> int:
+	return level(game, "spraypurse")
+
+
+static func spray_cool(game) -> float:
+	return 1.2 * level(game, "quickfill")
+
+
+static func spray_stun(game) -> float:
+	return 1.0 * level(game, "slippy")
+
+
+static func spray_echo(game) -> int:
+	return level(game, "twirl")
+
+
+## FLOWER PURSE: more coins every time the FLOWER SPRINKLER at home pays.
+static func flower_coins(game) -> int:
+	return 2 * level(game, "flowerpurse")
+
+
+## FLOWER BANK: how many more times the FLOWER SPRINKLER at home pays every visit.
+static func flower_more(game) -> int:
+	return 3 * level(game, "flowerbank")
 
 
 ## BIGGER MAGNET / LONG PULL / HARD CLANK / SCRAP PURSE / SUPER STICK / COOL COIL (BIG MAGNETS).
