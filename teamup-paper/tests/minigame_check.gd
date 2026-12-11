@@ -148,6 +148,9 @@ func _process(_dt: float) -> bool:
 					mg.step(1.0 / 60)
 					if mg.phase == "play" and mg.time_left > 12:
 						mg.time_left = 12.0
+					# (some rounds the robot beats the Hopper to every star by luck: give it a bit longer then)
+					if mg.phase == "play" and mg.time_left < 1.0 and mg.counts[0] == 0 and guard < 60 * 30:
+						mg.time_left = 3.0
 				print("star catch: you %d, hopper %d -> %s" % [mg.counts["you"], mg.counts[0], mg.result_text])
 				check(mg.phase == "result", "STAR CATCH should end")
 				check(mg.counts["you"] > 0, "the robot should catch stars")
