@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -228,6 +228,10 @@ const INFO := {
 		"sky": ["6a5acd", "c890d8", "ffd0a0"], "fog": "e8c0c8", "sun": "ffe0b0", "ambient": "f0e0f0",
 		"map": Vector3(594, 0, 104), "top": "grass_top", "side": "dirt", "boss_hp": 260,
 		"hello": "Green valleys, giant bone arches and tall rock spires! See a big spotted egg in a nest? Touch it: PUFF! A baby dragon pops out and makes bad guys all TOASTY. DRAGON KRAG is TOO SCALY... until a puff gets him!"},
+	"herocity": {"name": "55-1  HERO CITY", "short": "HERO CITY", "song": "theme", "after": "dragon",
+		"sky": ["3a8aff", "8ac8ff", "e8f4ff"], "fog": "d8ecff", "sun": "fffce8", "ambient": "f0f4ff",
+		"map": Vector3(610, 0, 112), "top": "grass_top", "side": "dirt", "boss_hp": 265,
+		"hello": "A sunny park in the middle of HERO CITY, with phone booths and lamp posts! See a big spotlight with a gold star? Touch it: FLASH! Its hero light catches bad guys in a net. CAPE KRAG is TOO SUPER... until a flash gets him!"},
 }
 
 ## The home island on the sky map.

@@ -508,6 +508,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "nestbank", "name": "NEST BANK", "what": "The DRAGON EGG at home pays 3 more times every visit", "color": "8a5a2a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigflash", "name": "BIG FLASH", "what": "A HERO BEACON's light goes farther", "color": "ffd23a",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "superflash", "name": "SUPER FLASH", "what": "A HERO BEACON hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "heropurse", "name": "HERO PURSE", "what": "+1 coin for every bad guy a HERO BEACON reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickflash", "name": "QUICK FLASH", "what": "HERO BEACONS charge up again sooner", "color": "3a6ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "strongnet", "name": "STRONG NET", "what": "Bad guys stay caught in the net longer", "color": "c8c8d8",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doubleflash", "name": "DOUBLE FLASH", "what": "Every HERO BEACON flashes one more time by itself", "color": "fff4a8",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "capepurse", "name": "CAPE PURSE", "what": "+2 coins every time the HERO BEACON at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "capebank", "name": "CAPE BANK", "what": "The HERO BEACON at home pays 3 more times every visit", "color": "3a6ae8",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -863,6 +879,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG FLASH / SUPER FLASH / HERO PURSE / QUICK FLASH / STRONG NET / DOUBLE FLASH (HERO BEACONS).
+static func beacon_far(game) -> float:
+	return 1.5 * level(game, "bigflash")
+
+
+static func beacon_dmg(game) -> int:
+	return 2 * level(game, "superflash")
+
+
+static func beacon_coins(game) -> int:
+	return level(game, "heropurse")
+
+
+static func beacon_cool(game) -> float:
+	return 1.2 * level(game, "quickflash")
+
+
+static func beacon_stun(game) -> float:
+	return 1.0 * level(game, "strongnet")
+
+
+static func beacon_echo(game) -> int:
+	return level(game, "doubleflash")
+
+
+## CAPE PURSE: more coins every time the HERO BEACON at home pays.
+static func signal_coins(game) -> int:
+	return 2 * level(game, "capepurse")
+
+
+## CAPE BANK: how many more times the HERO BEACON at home pays every visit.
+static func signal_more(game) -> int:
+	return 3 * level(game, "capebank")
 
 
 ## BIG PUFF / HOT PUFF / EGG PURSE / QUICK HATCH / LONG TOAST / DOUBLE PUFF (DRAGON EGGS).

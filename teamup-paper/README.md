@@ -1477,6 +1477,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 55: HERO CITY (`herocity`) and CAPE KRAG
+
+* A sunny park in the middle of a big city (`herocity`, after DRAGON PEAKS) with a blue path: **HERO BEACONS** on
+  round blue and yellow pads (`Level._beacon_spot`, `beacon_spots`), blue **phone booths** (`_phone_booth`), **lamp
+  posts** (`_lamp_post`) and brick **flower planters** (`_planter`).
+* **HERO BEACONS** (`scripts/herobeacon.gd`, class `HeroBeacons`, `main.gd` `beacons` / `beacons_now()`): touch one
+  (`step`, within `R`): FLASH! The spotlight spins and a ring of hero light spreads out to `RING` (`SPEED` blocks a
+  second): every bad guy it reaches takes `DMG` and is CAUGHT in a hero net for `STUN` s (`stuck_t`, `netted`), and
+  pays `PAY` coin. It never hurts you. Then it charges up again for `COOL` s (red light).
+* **CAPE KRAG** (a blue shell, a big red cape and a black mask) is TOO SUPER to hurt. His hideout has 4 beacons
+  (`_make_beacons`, `BOSS_RING`); a flash that reaches him (`beacon_hit`): FLASH! He wobbles about tangled up for
+  `NET_STUN` s, and hits count double meanwhile.
+* **The HERO BEACON at home** (`main.gd` `home_beacon`, `HeroBeacons.home_spot`, `home_fun`: a beacon by a red cape on a
+  stand): every flash pays `HOME_PAY` coins (HERO TIME!), `HOME_MAX` times a visit. Test: `tests/herobeacon_check.gd`.
+* Workshop page 31 (248 pieces): BIG FLASH (`beacon_far`), SUPER FLASH (`beacon_dmg`), HERO PURSE (`beacon_coins`),
+  QUICK FLASH (`beacon_cool`), STRONG NET (`beacon_stun`), DOUBLE FLASH (`beacon_echo`: flashes once more), CAPE PURSE
+  (`signal_coins`) and CAPE BANK (`signal_more`).
+* Test: `tests/herocity_check.gd`.
+
 ## World 54: DRAGON PEAKS (`dragon`) and DRAGON KRAG
 
 * Green dragon valleys under a purple sunset (`dragon`, after PYRAMID SANDS) with a red path: **DRAGON EGGS** on round

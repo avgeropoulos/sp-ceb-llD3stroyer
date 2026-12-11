@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 30 and Workshop.page(g) == 0, "thirty pages of gear")
+				check(Workshop.pages() == 31 and Workshop.page(g) == 0, "thirty-one pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 240, "240 pieces of gear")
+				check(Workshop.ITEMS.size() == 248, "248 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -210,6 +210,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 28, "then the twenty-ninth (BIG WRAP)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 29, "then the thirtieth (BIG PUFF)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 30, "then the thirty-first (BIG FLASH)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -938,6 +940,27 @@ func _process(_dt: float) -> bool:
 				dg_.step(1.0 / 60)
 			check(dk_.state == "ready", "QUICK HATCH: ready 2.4 s sooner (%s)" % dk_.state)
 			dg_.queue_free()
+			g.gear = {"bigflash": 2, "superflash": 2, "heropurse": 1, "quickflash": 2, "strongnet": 2, "doubleflash": 1, "capepurse": 1, "capebank": 2}
+			check(absf(Workshop.beacon_far(g) - 3.0) < 0.01 and Workshop.beacon_dmg(g) == 4 and Workshop.beacon_coins(g) == 1 and absf(Workshop.beacon_cool(g) - 2.4) < 0.01, "the HERO BEACON pieces: farther, harder, a purse, a quick flash")
+			check(absf(Workshop.beacon_stun(g) - 2.0) < 0.01 and Workshop.beacon_echo(g) == 1 and Workshop.signal_coins(g) == 2 and Workshop.signal_more(g) == 6, "... STRONG NET, DOUBLE FLASH and the HERO BEACON pieces")
+			var hg_ := HeroBeacons.new()
+			g.level.add_child(hg_)
+			hg_.setup(g, g.level)
+			var hk_: Dictionary = hg_.add(keep10 + Vector3(0, 0, -40), HeroBeacons.RING)
+			check(absf(hg_.reach(hk_) - (HeroBeacons.RING + 3.0)) < 0.01, "BIG FLASH: the light goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(hg_.flash(hk_), "flash")
+			var one_hero_flash: int = int(hg_.reach(hk_) / HeroBeacons.SPEED * 60) + 3
+			for i in one_hero_flash:
+				hg_.step(1.0 / 60)
+			check(hk_.state == "ring", "DOUBLE FLASH: it flashes a second time (%s)" % hk_.state)
+			for i in one_hero_flash:
+				hg_.step(1.0 / 60)
+			check(hk_.state == "cool", "... then it's done")
+			for i in int((HeroBeacons.COOL - 2.4) * 60) + 4:
+				hg_.step(1.0 / 60)
+			check(hk_.state == "ready", "QUICK FLASH: ready 2.4 s sooner (%s)" % hk_.state)
+			hg_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO
