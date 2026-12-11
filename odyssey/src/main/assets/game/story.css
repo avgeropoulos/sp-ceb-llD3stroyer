@@ -13,11 +13,12 @@
 
 .sh-obj {
   position: absolute;
-  top: calc(var(--safe-t) + 44px);
+  /* Below the top rows of the HUD (health on the left, score and kills on the right). */
+  top: calc(var(--safe-t) + 64px);
   left: 50%;
   transform: translate(-50%, -6px);
   min-width: 240px;
-  max-width: min(78vw, 620px);
+  max-width: min(64vw, 560px);
   padding: 7px 18px 8px;
   text-align: center;
   color: var(--cream, #f3e4c4);
@@ -62,7 +63,7 @@
 .sh-card {
   position: absolute;
   left: 50%;
-  top: 30%;
+  top: 48%;
   transform: translate(-50%, -50%) scale(0.98);
   max-width: min(86vw, 760px);
   padding: 16px 38px 18px;

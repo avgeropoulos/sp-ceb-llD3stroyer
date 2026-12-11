@@ -83,7 +83,10 @@ export function createStoryHud(ctx) {
     cardEl.classList.toggle('is-quote', !!c.quote || String(c.title || '').length > 40);
     cardEl.classList.remove('is-shown');
     // Restart the entrance on the next frame.
-    requestAnimationFrame(() => cardEl.classList.add('is-shown'));
+    // Only if it is still due: a long frame can outlast a short card, which would then stay up.
+    requestAnimationFrame(() => {
+      if (cardLeft > CARD_FADE) cardEl.classList.add('is-shown');
+    });
     cardLeft = Math.max(1.5, c.seconds || 4);
   });
 
