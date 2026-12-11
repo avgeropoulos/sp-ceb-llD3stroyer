@@ -690,6 +690,7 @@ func enter_home() -> void:
 	if pc.size() == 1:
 		home_clam.add(pc[0], GiantClams.RING)
 		keep_off.append(pc[0])
+	_far_hide_home_games()
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
 		play_scene("intro")
@@ -2673,6 +2674,33 @@ var thumpers: Thumpers
 
 ## The BLUE SWITCH and its blue coins (every open world): see blueswitch.gd.
 var blue_switch: BlueSwitch
+
+
+## The home games are spread all round the yard. One that's far away is only a few dots in the
+## mist, but it still cost the phone a draw for every part: so they aren't drawn past HOME_GAME_FAR.
+const HOME_GAME_FAR := 60.0
+const HOME_LABEL_FAR := 40.0
+
+func _far_hide_home_games() -> void:
+	for h in [home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
+			home_pucks, home_bumpers, home_dominoes, home_seesaws, home_bubbler]:
+		if h == null or not is_instance_valid(h):
+			continue
+		var stack: Array = [h]
+		while not stack.is_empty():
+			var nd: Node = stack.pop_back()
+			stack.append_array(nd.get_children())
+			if nd is GeometryInstance3D and (nd as GeometryInstance3D).visibility_range_end == 0.0:
+				(nd as GeometryInstance3D).visibility_range_end = HOME_GAME_FAR
+				(nd as GeometryInstance3D).visibility_range_end_margin = 4.0
+	# name signs over things: from far away they're too small to read anyway
+	var stack2: Array = [level]
+	while not stack2.is_empty():
+		var nd: Node = stack2.pop_back()
+		stack2.append_array(nd.get_children())
+		if nd is Label3D and (nd as Label3D).visibility_range_end == 0.0:
+			(nd as Label3D).visibility_range_end = HOME_LABEL_FAR
+			(nd as Label3D).visibility_range_end_margin = 4.0
 
 
 ## GIANT CLAMS (CORAL REEF, OCTO KRAG's grotto): see giantclam.gd.

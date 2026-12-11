@@ -773,15 +773,10 @@ func _make_paintings() -> void:
 		# the quad faces +z: out of the wall
 		canvas.position.z = 0.03
 		n.add_child(canvas)
-		for side in [[Vector3(0, PAINT_H * 0.5 + 0.1, 0.06), Vector3(PAINT_W + 0.4, 0.2, 0.12)], [Vector3(0, -PAINT_H * 0.5 - 0.1, 0.06), Vector3(PAINT_W + 0.4, 0.2, 0.12)],
-				[Vector3(PAINT_W * 0.5 + 0.1, 0, 0.06), Vector3(0.2, PAINT_H + 0.4, 0.12)], [Vector3(-PAINT_W * 0.5 - 0.1, 0, 0.06), Vector3(0.2, PAINT_H + 0.4, 0.12)]]:
-			var b := MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = side[1]
-			b.mesh = bm
-			b.material_override = gold
-			b.position = side[0]
-			n.add_child(b)
+		var b := MeshInstance3D.new()   # the gold frame: its 4 sides are one mesh (one draw, not four)
+		b.mesh = _frame_mesh()
+		b.material_override = gold
+		n.add_child(b)
 		var lbl := Label3D.new()
 		lbl.text = String(Worlds.info(id).get("short", id.to_upper()))
 		lbl.font_size = 40
@@ -789,6 +784,7 @@ func _make_paintings() -> void:
 		lbl.pixel_size = 0.008
 		lbl.modulate = Color("ffe48a")
 		lbl.position = Vector3(0, -PAINT_H * 0.5 - 0.45, 0.08)
+		lbl.double_sided = false   # never mirror-writing from behind a pillar
 
 		n.add_child(lbl)
 		var lock := Label3D.new()
@@ -797,10 +793,32 @@ func _make_paintings() -> void:
 		lock.pixel_size = 0.008
 		lock.modulate = Color("ffffff")
 		lock.position = Vector3(0, 0, 0.1)
+		lock.double_sided = false
 
 		n.add_child(lock)
 		frames.append({"id": id, "node": n, "canvas": canvas, "lock": lock, "locked": null, "slot": slot})
+		for gi in [canvas, b, lbl, lock]:   # they hang inside the castle: not drawn from far outside it
+			(gi as GeometryInstance3D).visibility_range_end = PAINT_FAR
+			(gi as GeometryInstance3D).visibility_range_end_margin = 4.0
 	_refresh_paintings()
+
+
+## Paintings aren't drawn from further away than this (the castle walls hide them anyway).
+const PAINT_FAR := 55.0
+static var _frame: ArrayMesh
+
+## The 4 sides of a painting's gold frame, glued into one mesh (shared by every painting).
+static func _frame_mesh() -> ArrayMesh:
+	if _frame == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for side in [[Vector3(0, PAINT_H * 0.5 + 0.1, 0.06), Vector3(PAINT_W + 0.4, 0.2, 0.12)], [Vector3(0, -PAINT_H * 0.5 - 0.1, 0.06), Vector3(PAINT_W + 0.4, 0.2, 0.12)],
+				[Vector3(PAINT_W * 0.5 + 0.1, 0, 0.06), Vector3(0.2, PAINT_H + 0.4, 0.12)], [Vector3(-PAINT_W * 0.5 - 0.1, 0, 0.06), Vector3(0.2, PAINT_H + 0.4, 0.12)]]:
+			var bm := BoxMesh.new()
+			bm.size = side[1]
+			st.append_from(bm, 0, Transform3D(Basis(), side[0]))
+		_frame = st.commit()
+	return _frame
 
 
 ## Updates which paintings are locked (worlds unlock as you beat them).

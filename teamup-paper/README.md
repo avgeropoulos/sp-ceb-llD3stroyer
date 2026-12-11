@@ -1468,6 +1468,15 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (`Bumpers.home_spots`, `main.gd`
 `home_bumpers`): bounce from one to the next. They are there from the start. Test: `tests/bumperpark_check.gd`.
 
+## Faster home (about 28% fewer draw calls)
+
+* The painting castle hangs a painting for every world (45 now). Each frame's 4 gold sides are one shared mesh
+  (`HomeBase._frame_mesh`), and the paintings aren't drawn past `HomeBase.PAINT_FAR` (55 blocks: the castle walls
+  hide them anyway; the whole hall is about 38 across). Their signs are one-sided (no mirror-writing from behind).
+* Home games (`main.gd` `_far_hide_home_games`) aren't drawn past `HOME_GAME_FAR` (60), and name signs past
+  `HOME_LABEL_FAR` (40).
+* Standing at the start of the home: 1,137 → 821 draw calls a frame.
+
 ## World 45: CORAL REEF (`reef`) and OCTO KRAG
 
 * A bright sandy sea floor (`reef`, after SAFARI SAVANNA): **GIANT CLAMS** on round blue pads (`Level._clam_spot`,
