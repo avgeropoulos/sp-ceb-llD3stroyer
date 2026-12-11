@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -256,6 +256,10 @@ const INFO := {
 		"sky": ["5a8ae8", "b0d0f0", "fff4e8"], "fog": "e8e4e0", "sun": "fff4e0", "ambient": "f4eee8",
 		"map": Vector3(706, 0, 112), "top": "grass_top", "side": "dirt", "boss_hp": 295,
 		"hello": "Wee-oo wee-oo! A FIRE STATION with hydrants, fire poles and brick training towers! See a big red hydrant with a gold nozzle? Touch it: SPLOOSH! The water soaks bad guys. SMOKY KRAG is TOO SMOKY... until the water gets him!"},
+	"construction": {"name": "62-1  CONSTRUCTION SITE", "short": "CONSTRUCTION", "song": "krag", "after": "firestation",
+		"sky": ["6a9ae0", "c0d8f0", "fff0d8"], "fog": "ece4d4", "sun": "fff0d0", "ambient": "f4ece0",
+		"map": Vector3(722, 0, 104), "top": "dirt", "side": "dirt", "boss_hp": 300,
+		"hello": "Hard hats on! A dusty CONSTRUCTION SITE with steel girders, dirt piles and cement mixers! See a big yellow jackhammer? Touch it: RAT-A-TAT! The rumble shakes bad guys up. DIGGER KRAG is TOO HARD-HATTED... until the rumble gets him!"},
 }
 
 ## The home island on the sky map.

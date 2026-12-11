@@ -1477,6 +1477,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 62: CONSTRUCTION SITE (`construction`) and DIGGER KRAG
+
+* A dusty building site (`construction`, after FIRE STATION) on dirt with a road: **JACKHAMMERS** on round stone pads
+  with a yellow and black edge (`Level._jack_spot`, `jack_spots`), steel **girder stacks** (`_girder_stack`), **dirt
+  piles** (`_dirt_pile`) and **cement mixers** (`_cement_mixer`).
+* **JACKHAMMERS** (`scripts/jackhammer.gd`, class `Jackhammers`, `main.gd` `jacks` / `jacks_now()`): touch one (`step`,
+  within `R`): RAT-A-TAT! The jackhammer rattles and a ring of rumble spreads out to `RING` (`SPEED` blocks a second):
+  every bad guy it reaches takes `DMG` and is SHAKEN for `STUN` s (`stuck_t`, `shaken`: brown dust puffs whirl round
+  its feet), and pays `PAY` coin. It never hurts you. Then it cools down again for `COOL` s (red light).
+* **DIGGER KRAG** (orange shell, a big yellow hard hat with a lamp) is TOO HARD-HATTED to hurt. His dig site has 4
+  jackhammers (`_make_jacks`, `BOSS_RING`); a rumble that reaches him (`jack_hit`): RAT-A-TAT! He rattles all over for
+  `JACK_STUN` s, and hits count double meanwhile.
+* **The JACKHAMMER at home** (`main.gd` `home_jack`, `Jackhammers.home_spot`, `home_fun`: a jackhammer by a little toy
+  digger): every rattle pays `HOME_PAY` coins (DIG IT!), `HOME_MAX` times a visit. Test: `tests/jackhammer_check.gd`.
+* Workshop page 38 (304 pieces): BIG JACK (`jack_far`), HARD JACK (`jack_dmg`), JACK PURSE (`jack_coins`), QUICK JACK
+  (`jack_cool`), LONG SHAKE (`jack_stun`), DOUBLE JACK (`jack_echo`: rattles once more), SITE PURSE (`site_coins`) and
+  SITE BANK (`site_more`).
+* Test: `tests/construction_check.gd`.
+
 ## World 61: FIRE STATION (`firestation`) and SMOKY KRAG
 
 * A fire station yard (`firestation`, after MOVIE STUDIO) with a road: **FIRE HOSES** on round white pads with a red
@@ -2103,6 +2122,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 construction site decorations (302 in all)
+
+TOY DIGGER (BEEP BEEP! DIG DIG DIG!), TOY CRANE (LIFT IT UP HIGH!) (the two noisy ones are `HomeToys`), WHEELBARROW,
+BRICK PILE, ROAD BARRIER and CEMENT BAGS (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: DOZER (40 in all)
+
+* **DOZER** the tiny bulldozer (beat DIGGER KRAG) trundles after you and digs up 24 coins every 60 s (`HomePet.mini_dozer()`).
 
 ## 6 fire station decorations (296 in all)
 

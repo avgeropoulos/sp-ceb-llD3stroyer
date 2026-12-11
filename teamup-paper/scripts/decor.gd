@@ -349,6 +349,13 @@ const ITEMS := [
 	{"id": "extinguisher", "name": "EXTINGUISHER", "coins": 12, "h": 1.0},
 	{"id": "hose_reel", "name": "HOSE REEL", "coins": 16, "h": 1.1},
 	{"id": "fire_ladder", "name": "FIRE LADDER", "coins": 14, "h": 1.7},
+	# construction site things
+	{"id": "toy_digger", "name": "TOY DIGGER", "coins": 30, "paint": true, "h": 1.3},
+	{"id": "toy_crane", "name": "TOY CRANE", "coins": 26, "h": 1.7},
+	{"id": "wheelbarrow", "name": "WHEELBARROW", "coins": 14, "paint": true, "h": 0.8},
+	{"id": "brick_pile", "name": "BRICK PILE", "coins": 12, "h": 0.7},
+	{"id": "road_barrier", "name": "ROAD BARRIER", "coins": 12, "h": 1.0},
+	{"id": "cement_bag", "name": "CEMENT BAGS", "coins": 10, "h": 0.6},
 ]
 
 
@@ -2279,6 +2286,46 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
+		"toy_digger":   # a yellow digger with tracks, a cab and a big scoop arm
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.22, 0.3, 1.1)), Vector3(sx * 0.36, 0.15, 0), Color("23233a"))
+			paint(r, Toys.box(Vector3(0.8, 0.3, 0.9)), Vector3(0, 0.45, -0.05), Color("ffd23a"))
+			paint(r, Toys.box(Vector3(0.5, 0.45, 0.45)), Vector3(-0.1, 0.82, -0.15), Color("ffd23a"))
+			P.call(r, Toys.box(Vector3(0.4, 0.3, 0.02)), Vector3(-0.1, 0.85, 0.08), Color("bfe6ff"), Vector3.ONE, Vector3.ZERO, false, 0.4)
+			P.call(r, Toys.box(Vector3(0.12, 0.12, 0.7)), Vector3(0.25, 0.85, 0.5), Color("ffb02e"), Vector3.ONE, Vector3(0.5, 0, 0))
+			P.call(r, Toys.box(Vector3(0.12, 0.12, 0.5)), Vector3(0.25, 0.75, 0.95), Color("ffb02e"), Vector3.ONE, Vector3(-0.9, 0, 0))
+			P.call(r, Toys.box(Vector3(0.35, 0.25, 0.25)), Vector3(0.25, 0.42, 1.08), Color("6a6f80"), Vector3.ONE, Vector3(0.3, 0, 0))
+		"toy_crane":   # a tall yellow crane with a hook hanging down
+			P.call(r, Toys.box(Vector3(0.6, 0.15, 0.6)), Vector3(0, 0.08, 0), Color("6a6f80"))
+			for k in 5:
+				P.call(r, Toys.box(Vector3(0.18, 0.28, 0.18)), Vector3(0, 0.3 + k * 0.28, 0), Color("ffd23a" if k % 2 == 0 else "ffb02e"))
+			P.call(r, Toys.box(Vector3(1.4, 0.14, 0.14)), Vector3(0.4, 1.6, 0), Color("ffd23a"))
+			P.call(r, Toys.box(Vector3(0.25, 0.25, 0.25)), Vector3(-0.35, 1.5, 0), Color("6a6f80"))
+			P.call(r, Toys.cyl(0.015, 0.015, 0.6, 4), Vector3(0.95, 1.25, 0), Color("23233a"))
+			P.call(r, Toys.box(Vector3(0.12, 0.14, 0.06)), Vector3(0.95, 0.9, 0), Color("e8413b"))
+		"wheelbarrow":   # a wheelbarrow full of dirt with one wheel at the front
+			paint(r, Toys.box(Vector3(0.55, 0.3, 0.8)), Vector3(0, 0.45, 0), Color("3a8ae8"))
+			P.call(r, Toys.box(Vector3(0.48, 0.06, 0.7)), Vector3(0, 0.6, 0), Color("a8805a"))
+			P.call(r, Toys.sph(0.22), Vector3(0, 0.62, 0), Color("a8805a"), Vector3(1, 0.4, 1.4))
+			P.call(r, Toys.cyl(0.16, 0.16, 0.1, 14), Vector3(0, 0.16, 0.5), Color("23233a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.05, 0.05, 0.6)), Vector3(sx * 0.22, 0.4, -0.55), Color("c9a06a"), Vector3.ONE, Vector3(-0.3, 0, 0))
+				P.call(r, Toys.box(Vector3(0.05, 0.3, 0.05)), Vector3(sx * 0.2, 0.15, -0.2), Color("6a6f80"))
+		"brick_pile":   # a neat pile of red bricks
+			for k in 3:
+				for j in 3 - k:
+					P.call(r, Toys.box(Vector3(0.36, 0.18, 0.5)), Vector3(-0.38 + j * 0.38 + k * 0.19, 0.1 + k * 0.19, 0), Color("c9583a" if (j + k) % 2 == 0 else "b84a30"))
+		"road_barrier":   # a white barrier with red stripes and a flashing orange light
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.08, 0.7, 0.3)), Vector3(sx * 0.45, 0.35, 0), Color("6a6f80"))
+			P.call(r, Toys.box(Vector3(1.1, 0.25, 0.06)), Vector3(0, 0.62, 0), Color("fdfdf4"))
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.12, 0.26, 0.07)), Vector3(-0.39 + k * 0.26, 0.62, 0), Color("e8413b"), Vector3.ONE, Vector3(0, 0, 0.6))
+			P.call(r, Toys.sph(0.08), Vector3(0.45, 0.82, 0), Color("ffb02e"), Vector3.ONE, Vector3.ZERO, false, 0.9)
+		"cement_bag":   # two grey cement bags stacked up
+			for k in 2:
+				P.call(r, Toys.box(Vector3(0.7, 0.2, 0.45)), Vector3(0.05 * k, 0.11 + k * 0.21, 0), Color("c9c2b0"), Vector3.ONE, Vector3(0, 0.2 * k, 0))
+				P.call(r, Toys.box(Vector3(0.3, 0.12, 0.02)), Vector3(0.05 * k, 0.12 + k * 0.21, 0.23), Color("e8413b"), Vector3.ONE, Vector3(0, 0.2 * k, 0), false)
 		"fire_truck":   # a little red fire truck with a ladder on top and a light
 			paint(r, Toys.box(Vector3(0.8, 0.5, 1.5)), Vector3(0, 0.45, -0.1), Color("e8413b"))
 			paint(r, Toys.box(Vector3(0.8, 0.4, 0.5)), Vector3(0, 0.75, 0.55), Color("e8413b"))

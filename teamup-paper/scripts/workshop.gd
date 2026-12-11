@@ -620,6 +620,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "firebank", "name": "FIRE BANK", "what": "The FIRE HOSE at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigjack", "name": "BIG JACK", "what": "A JACKHAMMER's rumble goes farther", "color": "ffd23a",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "hardjack", "name": "HARD JACK", "what": "A JACKHAMMER hits bad guys harder", "color": "8a90a8",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "jackpurse", "name": "JACK PURSE", "what": "+1 coin for every bad guy a JACKHAMMER reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickjack", "name": "QUICK JACK", "what": "JACKHAMMERS cool down again sooner", "color": "3a6ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longshake", "name": "LONG SHAKE", "what": "Bad guys stay shaken longer", "color": "c9a06a",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublejack", "name": "DOUBLE JACK", "what": "Every JACKHAMMER rattles one more time by itself", "color": "ffb02e",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "sitepurse", "name": "SITE PURSE", "what": "+2 coins every time the JACKHAMMER at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "sitebank", "name": "SITE BANK", "what": "The JACKHAMMER at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -975,6 +991,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG JACK / HARD JACK / JACK PURSE / QUICK JACK / LONG SHAKE / DOUBLE JACK (JACKHAMMERS).
+static func jack_far(game) -> float:
+	return 1.5 * level(game, "bigjack")
+
+
+static func jack_dmg(game) -> int:
+	return 2 * level(game, "hardjack")
+
+
+static func jack_coins(game) -> int:
+	return level(game, "jackpurse")
+
+
+static func jack_cool(game) -> float:
+	return 1.2 * level(game, "quickjack")
+
+
+static func jack_stun(game) -> float:
+	return 1.0 * level(game, "longshake")
+
+
+static func jack_echo(game) -> int:
+	return level(game, "doublejack")
+
+
+## SITE PURSE: more coins every time the JACKHAMMER at home pays.
+static func site_coins(game) -> int:
+	return 2 * level(game, "sitepurse")
+
+
+## SITE BANK: how many more times the JACKHAMMER at home pays every visit.
+static func site_more(game) -> int:
+	return 3 * level(game, "sitebank")
 
 
 ## BIG HOSE / POWER HOSE / HOSE PURSE / QUICK HOSE / LONG SOAK / DOUBLE HOSE (FIRE HOSES).

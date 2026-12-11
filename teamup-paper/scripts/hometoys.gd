@@ -80,6 +80,8 @@ const TOYS := {
 	"clapperboard": {"say": "TAKE ONE! ACTION!", "color": "fdfdf4", "sfx": "bonk"},
 	"fire_truck": {"say": "WEE-OO WEE-OO!", "color": "e8413b", "sfx": "alert"},
 	"fire_bell": {"say": "DING DING DING!", "color": "ffb02e", "sfx": "coin"},
+	"toy_digger": {"say": "BEEP BEEP! DIG DIG DIG!", "color": "ffd23a", "sfx": "break"},
+	"toy_crane": {"say": "LIFT IT UP HIGH!", "color": "ffd23a", "sfx": "jump2"},
 	"milkshake": {"say": "SLUUURP!", "color": "ff9fc0", "sfx": "jump2"},
 	"garden_gnome": {"say": "HELLO THERE!", "color": "3a7ad0", "sfx": "jump2"},
 	"pinata": {"say": "WHACK! CANDY!", "color": "ff5aa8", "sfx": "stomp"},

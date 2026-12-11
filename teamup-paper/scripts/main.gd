@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_jack: Jackhammers   # the JACKHAMMER at home: start it for coins (jackhammer.gd)
 var home_hose: FireHoses   # the FIRE HOSE at home: turn it on for coins (firehose.gd)
 var home_flash: FlashCams   # the FLASH CAMERA at home: snap it for coins (flashcam.gd)
 var home_goo: GooCannons   # the GOO CANNON at home: fire it for coins (goocannon.gd)
@@ -490,6 +491,9 @@ func _ready_level() -> void:
 		hoses = FireHoses.new()
 		level.add_child(hoses)
 		hoses.setup(self, level)
+		jacks = Jackhammers.new()
+		level.add_child(jacks)
+		jacks.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -882,6 +886,14 @@ func enter_home() -> void:
 	if fh2.size() == 1:
 		home_hose.add(fh2[0], FireHoses.RING)
 		keep_off.append(fh2[0])
+	home_jack = Jackhammers.new()   # the JACKHAMMER: start it for coins
+	level.add_child(home_jack)
+	home_jack.setup(self, level)
+	home_jack.home_fun = true
+	var jh2: Array = Jackhammers.home_spot(level, keep_off)
+	if jh2.size() == 1:
+		home_jack.add(jh2[0], Jackhammers.RING)
+		keep_off.append(jh2[0])
 	_far_hide_home_games()
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
@@ -1390,6 +1402,8 @@ func _step_home(dt: float) -> void:
 			home_flash.step(dt)
 		if home_hose and is_instance_valid(home_hose):
 			home_hose.step(dt)
+		if home_jack and is_instance_valid(home_jack):
+			home_jack.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -2906,6 +2920,8 @@ func _step(dt: float) -> void:
 		flashcams.step(dt)
 	if hoses and is_instance_valid(hoses):
 		hoses.step(dt)
+	if jacks and is_instance_valid(jacks):
+		jacks.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2938,7 +2954,7 @@ const HOME_GAME_FAR := 60.0
 const HOME_LABEL_FAR := 40.0
 
 func _far_hide_home_games() -> void:
-	for h in [home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
+	for h in [home_jack, home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
 			home_pucks, home_bumpers, home_dominoes, home_seesaws, home_bubbler]:
 		if h == null or not is_instance_valid(h):
 			continue
@@ -2957,6 +2973,17 @@ func _far_hide_home_games() -> void:
 		if nd is Label3D and (nd as Label3D).visibility_range_end == 0.0:
 			(nd as Label3D).visibility_range_end = HOME_LABEL_FAR
 			(nd as Label3D).visibility_range_end_margin = 4.0
+
+
+## JACKHAMMERS (CONSTRUCTION SITE, DIGGER KRAG's dig site): see jackhammer.gd.
+var jacks: Jackhammers
+
+func jacks_now() -> Jackhammers:
+	if jacks == null or not is_instance_valid(jacks):
+		jacks = Jackhammers.new()
+		level.add_child(jacks)
+		jacks.setup(self, level)
+	return jacks
 
 
 ## FIRE HOSES (FIRE STATION, SMOKY KRAG's fire yard): see firehose.gd.

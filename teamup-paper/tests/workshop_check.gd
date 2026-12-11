@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 37 and Workshop.page(g) == 0, "thirty-seven pages of gear")
+				check(Workshop.pages() == 38 and Workshop.page(g) == 0, "thirty-eight pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 296, "296 pieces of gear")
+				check(Workshop.ITEMS.size() == 304, "304 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -224,6 +224,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 35, "then the thirty-sixth (MEGA FLASH)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 36, "then the thirty-seventh (BIG HOSE)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 37, "then the thirty-eighth (BIG JACK)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1099,6 +1101,27 @@ func _process(_dt: float) -> bool:
 				fhx_.step(1.0 / 60)
 			check(fhkx_.state == "ready", "QUICK HOSE: ready 2.4 s sooner (%s)" % fhkx_.state)
 			fhx_.queue_free()
+			g.gear = {"bigjack": 2, "hardjack": 2, "jackpurse": 1, "quickjack": 2, "longshake": 2, "doublejack": 1, "sitepurse": 1, "sitebank": 2}
+			check(absf(Workshop.jack_far(g) - 3.0) < 0.01 and Workshop.jack_dmg(g) == 4 and Workshop.jack_coins(g) == 1 and absf(Workshop.jack_cool(g) - 2.4) < 0.01, "the JACKHAMMER pieces: farther, harder, a purse, a quick jack")
+			check(absf(Workshop.jack_stun(g) - 2.0) < 0.01 and Workshop.jack_echo(g) == 1 and Workshop.site_coins(g) == 2 and Workshop.site_more(g) == 6, "... LONG SHAKE, DOUBLE JACK and the JACKHAMMER pieces")
+			var jhx_ := Jackhammers.new()
+			g.level.add_child(jhx_)
+			jhx_.setup(g, g.level)
+			var jhkx_: Dictionary = jhx_.add(keep10 + Vector3(0, 0, -40), Jackhammers.RING)
+			check(absf(jhx_.reach(jhkx_) - (Jackhammers.RING + 3.0)) < 0.01, "BIG JACK: the rumble goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(jhx_.rattle(jhkx_), "rattle")
+			var one_site_rattle: int = int(jhx_.reach(jhkx_) / Jackhammers.SPEED * 60) + 3
+			for i in one_site_rattle:
+				jhx_.step(1.0 / 60)
+			check(jhkx_.state == "ring", "DOUBLE JACK: it rattles a second time (%s)" % jhkx_.state)
+			for i in one_site_rattle:
+				jhx_.step(1.0 / 60)
+			check(jhkx_.state == "cool", "... then it's done")
+			for i in int((Jackhammers.COOL - 2.4) * 60) + 4:
+				jhx_.step(1.0 / 60)
+			check(jhkx_.state == "ready", "QUICK JACK: ready 2.4 s sooner (%s)" % jhkx_.state)
+			jhx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO
