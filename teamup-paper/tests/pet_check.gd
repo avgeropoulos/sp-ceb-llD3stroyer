@@ -465,6 +465,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					cp.step(1.0 / 60)
 				check(g.coins == coins32 + 20, "CAPEY finds 20 coins (%d)" % (g.coins - coins32))
+				# BLEEP (ROBOT LAB)
+				g.cleared_w["robolab"] = 1
+				check(HomePet.owned(g).slice(33) == ["bleep"], "BOLT KRAG brings BLEEP (%s)" % str(HomePet.owned(g)))
+				var bl := HomePet.new()
+				g.level.add_child(bl)
+				bl.setup(g, g.level, "bleep", 33)
+				check(bl.tag.text == "BLEEP", "its name is over it")
+				var coins33: int = g.coins
+				bl.dig_t = 0.05
+				for i in 10:
+					bl.step(1.0 / 60)
+				check(g.coins == coins33 + 21, "BLEEP finds 21 coins (%d)" % (g.coins - coins33))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

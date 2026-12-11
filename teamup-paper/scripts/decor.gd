@@ -307,6 +307,13 @@ const ITEMS := [
 	{"id": "hero_mask_sign", "name": "HERO MASK SIGN", "coins": 16, "paint": true, "h": 1.4},
 	{"id": "fire_hydrant", "name": "FIRE HYDRANT", "coins": 12, "paint": true, "h": 0.8},
 	{"id": "star_trophy", "name": "STAR TROPHY", "coins": 24, "h": 1.1},
+	# robot lab things
+	{"id": "robot_buddy", "name": "ROBOT BUDDY", "coins": 26, "paint": true, "h": 1.5},
+	{"id": "plasma_ball", "name": "PLASMA BALL", "coins": 22, "h": 1.1},
+	{"id": "control_panel", "name": "CONTROL PANEL", "coins": 18, "paint": true, "h": 1.2},
+	{"id": "oil_can", "name": "OIL CAN", "coins": 10, "paint": true, "h": 0.8},
+	{"id": "lab_flasks", "name": "LAB FLASKS", "coins": 16, "h": 1.0},
+	{"id": "robot_arm", "name": "ROBOT ARM", "coins": 24, "paint": true, "h": 1.7},
 ]
 
 
@@ -2237,6 +2244,63 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
+		"robot_buddy":   # a friendly boxy robot with a screen face and an antenna
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.18, 0.4, 0.22)), Vector3(sx * 0.15, 0.2, 0), Color("6a6f80"))
+				P.call(r, Toys.box(Vector3(0.24, 0.08, 0.3)), Vector3(sx * 0.15, 0.04, 0.04), Color("3a3f4f"))
+				paint(r, Toys.cyl(0.06, 0.06, 0.4, 8), Vector3(sx * 0.4, 0.66, 0), Color("8a90a8"), Vector3.ONE, Vector3(0, 0, sx * 0.4))
+				P.call(r, Toys.sph(0.08), Vector3(sx * 0.48, 0.48, 0), Color("6a6f80"))
+			paint(r, Toys.box(Vector3(0.6, 0.5, 0.4)), Vector3(0, 0.65, 0), Color("8a90a8"))
+			for k in 3:
+				P.call(r, Toys.sph(0.04), Vector3(-0.12 + k * 0.12, 0.7, 0.21), Color(["e8413b", "ffd23a", "4ac070"][k]), Vector3.ONE, Vector3.ZERO, false, 0.6)
+			paint(r, Toys.box(Vector3(0.46, 0.36, 0.38)), Vector3(0, 1.1, 0), Color("d8dde8"))
+			P.call(r, Toys.box(Vector3(0.36, 0.22, 0.02)), Vector3(0, 1.1, 0.2), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.04), Vector3(sx * 0.08, 1.13, 0.215), Color("6ad8ff"), Vector3(1, 1, 0.4), Vector3.ZERO, false, 0.8)
+			P.call(r, Toys.box(Vector3(0.12, 0.03, 0.02)), Vector3(0, 1.04, 0.215), Color("6ad8ff"), Vector3.ONE, Vector3.ZERO, false, 0.8)
+			P.call(r, Toys.cyl(0.015, 0.015, 0.25, 5), Vector3(0, 1.4, 0), Color("6a6f80"))
+			P.call(r, Toys.sph(0.06), Vector3(0, 1.54, 0), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false, 0.7)
+		"plasma_ball":   # a glass ball full of purple and blue sparks on a black stand
+			P.call(r, Toys.cyl(0.2, 0.3, 0.35, 12), Vector3(0, 0.175, 0), Color("23233a"))
+			P.call(r, Toys.sph(0.36), Vector3(0, 0.7, 0), Color("4a3a8a"), Vector3.ONE, Vector3.ZERO, true, 0.4)
+			for k in 10:   # sparks crackling over the glass
+				var a := k * TAU / 10.0
+				var e := 0.5 * sin(k * 1.7)
+				var d := Vector3(cos(a) * cos(e), sin(e), sin(a) * cos(e))
+				P.call(r, Toys.box(Vector3(0.03, 0.16, 0.03)), Vector3(0, 0.7, 0) + d * 0.35, Color(["e8a8ff", "6ad8ff"][k % 2]), Vector3.ONE, Vector3(0.6 * cos(k * 2.3), -a, 0.6 * sin(k * 1.3)), false, 0.9)
+			P.call(r, Toys.sph(0.06), Vector3(0, 1.07, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false, 0.9)
+		"control_panel":   # a sloped desk full of buttons, dials and a big red button
+			paint(r, Toys.box(Vector3(0.9, 0.6, 0.5)), Vector3(0, 0.3, 0), Color("8a90a8"))
+			paint(r, Toys.box(Vector3(0.9, 0.08, 0.5)), Vector3(0, 0.68, 0.04), Color("8a90a8"), Vector3.ONE, Vector3(0.45, 0, 0))
+			for k in 4:
+				P.call(r, Toys.cyl(0.04, 0.04, 0.05, 8), Vector3(-0.3 + k * 0.14, 0.74, 0.12), Color(["4ac070", "ffd23a", "3a6ae8", "4ac070"][k]), Vector3.ONE, Vector3(0.45, 0, 0), false, 0.6)
+			P.call(r, Toys.cyl(0.08, 0.08, 0.06, 12), Vector3(0.28, 0.76, 0.1), Color("e8413b"), Vector3.ONE, Vector3(0.45, 0, 0), false, 0.6)
+			P.call(r, Toys.box(Vector3(0.6, 0.35, 0.05)), Vector3(0, 1.0, -0.2), Color("23233a"))
+			P.call(r, Toys.box(Vector3(0.5, 0.25, 0.02)), Vector3(0, 1.0, -0.17), Color("4ac070"), Vector3.ONE, Vector3.ZERO, false, 0.7)
+		"oil_can":   # a little oil can with a long spout
+			paint(r, Toys.cyl(0.2, 0.24, 0.4, 12), Vector3(0, 0.2, 0), Color("4ac070"))
+			P.call(r, Toys.cyl(0.08, 0.18, 0.15, 12), Vector3(0, 0.47, 0), Color("8a90a8"))
+			P.call(r, Toys.cyl(0.015, 0.035, 0.45, 6), Vector3(0.15, 0.58, 0), Color("8a90a8"), Vector3.ONE, Vector3(0, 0, -0.9))
+			P.call(r, Toys.cyl(0.03, 0.03, 0.3, 6), Vector3(-0.14, 0.42, 0), Color("6a6f80"), Vector3.ONE, Vector3(0, 0, PI / 2))
+		"lab_flasks":   # a little table with three bubbly coloured flasks
+			P.call(r, Toys.box(Vector3(0.8, 0.06, 0.45)), Vector3(0, 0.5, 0), Color("d8dde8"))
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.025, 0.025, 0.5, 6), Vector3(sx * 0.35, 0.25, sz * 0.18), Color("8a90a8"))
+			var fc := ["4ac070", "e8413b", "6ad8ff"]
+			for k in 3:
+				var x := -0.25 + k * 0.25
+				P.call(r, Toys.sph(0.11), Vector3(x, 0.64, 0), Color(fc[k]), Vector3(1, 0.9, 1), Vector3.ZERO, true, 0.5)
+				P.call(r, Toys.cyl(0.035, 0.035, 0.18, 8), Vector3(x, 0.8, 0), Color("e8f4ff"), Vector3.ONE, Vector3.ZERO, false, 0.4)
+				P.call(r, Toys.sph(0.03), Vector3(x + 0.02, 0.94, 0), Color(fc[k]), Vector3.ONE, Vector3.ZERO, false, 0.8)
+		"robot_arm":   # a big yellow factory robot arm with a claw
+			P.call(r, Toys.cyl(0.35, 0.4, 0.2, 14), Vector3(0, 0.1, 0), Color("3a3f4f"))
+			paint(r, Toys.box(Vector3(0.2, 0.8, 0.2)), Vector3(0, 0.55, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, 0.3))
+			P.call(r, Toys.sph(0.14), Vector3(-0.12, 0.95, 0), Color("3a3f4f"))
+			paint(r, Toys.box(Vector3(0.16, 0.7, 0.16)), Vector3(0.12, 1.2, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -1.0))
+			P.call(r, Toys.sph(0.1), Vector3(0.42, 1.42, 0), Color("3a3f4f"))
+			for sz in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.05, 0.22, 0.05)), Vector3(0.52, 1.32, sz * 0.07), Color("8a90a8"), Vector3.ONE, Vector3(sz * 0.4, 0, 0.3))
 		"hero_statue":   # a hero standing proud, fists on hips, cape flying
 			P.call(r, Toys.box(Vector3(0.8, 0.2, 0.8)), Vector3(0, 0.1, 0), Color("8a90a8"))
 			for sx in [-1.0, 1.0]:

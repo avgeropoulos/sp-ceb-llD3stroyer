@@ -2009,6 +2009,16 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 robot lab decorations (266 in all)
+
+ROBOT BUDDY (BEEP BOOP! HELLO FRIEND!), PLASMA BALL (BZZZT! SPARKLY!) (the two noisy ones are `HomeToys`), CONTROL
+PANEL, OIL CAN, LAB FLASKS and ROBOT ARM (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: BLEEP (34 in all)
+
+* **BLEEP** the little hover robot (beat BOLT KRAG) floats along beside you and finds 21 coins every 60 s
+  (`HomePet.hover_bot()`).
+
 ## 6 hero city decorations (260 in all)
 
 HERO STATUE (TO THE RESCUE!), PHONE BOOTH (RING RING! HERO HOTLINE!) (the two noisy ones are `HomeToys`), COMIC

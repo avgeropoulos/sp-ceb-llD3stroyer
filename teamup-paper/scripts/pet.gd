@@ -51,10 +51,11 @@ const KINDS := {
 	"scarab": {"name": "SCARAB", "world": "pyramid", "color": "3a6ae8", "fly": 0.0, "every": 60.0, "coins": 19, "found": "CLICK CLICK! SCARAB the beetle found 19 coins!"},
 	"ember": {"name": "EMBER", "world": "dragon", "color": "ff8a2a", "fly": 0.6, "every": 60.0, "coins": 20, "found": "PUFF PUFF! EMBER the baby dragon found 20 coins!"},
 	"capey": {"name": "CAPEY", "world": "herocity", "color": "e8413b", "fly": 0.0, "every": 60.0, "coins": 20, "found": "WOOF! SUPER CAPEY found 20 coins!"},
+	"bleep": {"name": "BLEEP", "world": "robolab", "color": "6ad8ff", "fly": 0.5, "every": 60.0, "coins": 21, "found": "BLEEP BLOOP! BLEEP the little robot found 21 coins!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -221,6 +222,21 @@ static func pinball() -> Node3D:
 	for k in 5:
 		var a := TAU * k / 5.0
 		P.part(n, P.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.06, 0.7 + cos(a) * 0.06, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -a), false)
+	return n
+
+
+## BLEEP: a little round hover robot with a screen face, an antenna and a propeller.
+static func hover_bot() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.sph(0.17), Vector3(0, 0.22, 0), Color("d8dde8"), Vector3(1, 0.9, 1))
+	P.part(n, P.box(Vector3(0.2, 0.12, 0.02)), Vector3(0, 0.24, 0.16), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+	for sx in [-1.0, 1.0]:
+		P.part(n, P.sph(0.025), Vector3(sx * 0.05, 0.25, 0.175), Color("6ad8ff"), Vector3.ONE, Vector3.ZERO, false, 0.8)
+		P.part(n, P.sph(0.06), Vector3(sx * 0.18, 0.2, 0), Color("8a90a8"), Vector3(0.5, 1, 1))
+	P.part(n, P.cyl(0.015, 0.015, 0.14, 5), Vector3(0, 0.44, 0), Color("6a6f80"))
+	P.part(n, P.box(Vector3(0.28, 0.015, 0.05)), Vector3(0, 0.51, 0), Color("e8413b"))
+	P.part(n, P.cyl(0.08, 0.02, 0.08, 8), Vector3(0, 0.04, 0), Color("6ad8ff"), Vector3.ONE, Vector3.ZERO, false, 0.6)
 	return n
 
 
@@ -725,6 +741,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = baby_dragon()
 		"capey":
 			body = cape_pup()
+		"bleep":
+			body = hover_bot()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)
