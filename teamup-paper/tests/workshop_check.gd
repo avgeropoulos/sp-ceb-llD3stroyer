@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 43 and Workshop.page(g) == 0, "forty-three pages of gear")
+				check(Workshop.pages() == 44 and Workshop.page(g) == 0, "forty-four pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 344, "344 pieces of gear")
+				check(Workshop.ITEMS.size() == 352, "352 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -236,6 +236,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 41, "then the forty-second (BIG BONE)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 42, "then the forty-third (BIG SIREN)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 43, "then the forty-fourth (BIG FLAG)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1237,6 +1239,27 @@ func _process(_dt: float) -> bool:
 				psx_.step(1.0 / 60)
 			check(pskx_.state == "ready", "QUICK SIREN: ready 2.4 s sooner (%s)" % pskx_.state)
 			psx_.queue_free()
+			g.gear = {"bigflag": 2, "fastflag": 2, "flagpurse": 1, "quickflag": 2, "longskid": 2, "doubleflag": 1, "trackpurse": 1, "trackbank": 2}
+			check(absf(Workshop.zoom_far(g) - 3.0) < 0.01 and Workshop.zoom_dmg(g) == 4 and Workshop.zoom_coins(g) == 1 and absf(Workshop.zoom_cool(g) - 2.4) < 0.01, "the CHECKERED FLAG pieces: farther, harder, a purse, a quick flag")
+			check(absf(Workshop.zoom_stun(g) - 2.0) < 0.01 and Workshop.zoom_echo(g) == 1 and Workshop.track_coins(g) == 2 and Workshop.track_more(g) == 6, "... LONG SKID, DOUBLE FLAG and the CHECKERED FLAG pieces")
+			var ksx_ := RaceFlags.new()
+			g.level.add_child(ksx_)
+			ksx_.setup(g, g.level)
+			var kskx_: Dictionary = ksx_.add(keep10 + Vector3(0, 0, -40), RaceFlags.RING)
+			check(absf(ksx_.reach(kskx_) - (RaceFlags.RING + 3.0)) < 0.01, "BIG FLAG: the wind goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(ksx_.vroom(kskx_), "vroom")
+			var one_flag_wave: int = int(ksx_.reach(kskx_) / RaceFlags.SPEED * 60) + 3
+			for i in one_flag_wave:
+				ksx_.step(1.0 / 60)
+			check(kskx_.state == "ring", "DOUBLE FLAG: it vrooms a second time (%s)" % kskx_.state)
+			for i in one_flag_wave:
+				ksx_.step(1.0 / 60)
+			check(kskx_.state == "cool", "... then it's done")
+			for i in int((RaceFlags.COOL - 2.4) * 60) + 4:
+				ksx_.step(1.0 / 60)
+			check(kskx_.state == "ready", "QUICK FLAG: ready 2.4 s sooner (%s)" % kskx_.state)
+			ksx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

@@ -172,7 +172,7 @@ func hurt(n: int, game) -> void:
 		return
 	if kind in ["shadowkrag", "spookkrag"]:   # caught in the light: every hit counts double
 		n *= 2
-	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag", "muckykrag", "gigglekrag", "ninjakrag", "balloonkrag", "junkkrag", "farmkrag", "wizkrag", "lionkrag", "octokrag", "pajamakrag", "partykrag", "shroomkrag", "scoopkrag", "paintkrag", "zorpkrag", "pizzakrag", "pharaohkrag", "dragonkrag", "capekrag", "boltkrag", "skaterkrag", "truckkrag", "goopkrag", "moviekrag", "smokykrag", "diggerkrag", "squirrelkrag", "bakerkrag", "unicornkrag", "puppykrag", "robberkrag"]:
+	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag", "muckykrag", "gigglekrag", "ninjakrag", "balloonkrag", "junkkrag", "farmkrag", "wizkrag", "lionkrag", "octokrag", "pajamakrag", "partykrag", "shroomkrag", "scoopkrag", "paintkrag", "zorpkrag", "pizzakrag", "pharaohkrag", "dragonkrag", "capekrag", "boltkrag", "skaterkrag", "truckkrag", "goopkrag", "moviekrag", "smokykrag", "diggerkrag", "squirrelkrag", "bakerkrag", "unicornkrag", "puppykrag", "robberkrag", "speedkrag"]:
 		if kind == "stiltkrag" and armoured() and game.tramp_air:   # a stomp from a trampoline bounce
 			timber(game)
 			return
@@ -180,7 +180,7 @@ func hurt(n: int, game) -> void:
 			flash_t = 0.12
 			safe_t = 0.3
 			game.sfx("bonk", -4)
-			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!", "clockkrag": "DODGED!", "rocketkrag": "TOO JUMPY!", "blazekrag": "TOO HOT!", "steamkrag": "TOO HEAVY!", "knightkrag": "TOO SHINY!", "pinballkrag": "TOO BOUNCY!", "hockeykrag": "TOO PADDED!", "dominokrag": "TOO STURDY!", "teeterkrag": "TOO STRONG!", "muckykrag": "TOO MUDDY!", "gigglekrag": "TOO SILLY!", "ninjakrag": "TOO SNEAKY!", "balloonkrag": "TOO FLOATY!", "junkkrag": "TOO RUSTY!", "farmkrag": "TOO MUDDY!", "wizkrag": "TOO MAGICAL!", "lionkrag": "TOO WILD!", "octokrag": "TOO SLIPPERY!", "pajamakrag": "TOO WIDE AWAKE!", "partykrag": "TOO BOUNCY!", "shroomkrag": "TOO BIG!", "scoopkrag": "TOO STICKY!", "paintkrag": "TOO ARTSY!", "zorpkrag": "TOO SPACEY!", "pizzakrag": "TOO CHEESY!", "pharaohkrag": "TOO ROYAL!", "dragonkrag": "TOO SCALY!", "capekrag": "TOO SUPER!", "boltkrag": "TOO METAL!", "skaterkrag": "TOO RAD!", "truckkrag": "TOO REVVED UP!", "goopkrag": "TOO GOOEY!", "moviekrag": "TOO FAMOUS!", "smokykrag": "TOO SMOKY!", "diggerkrag": "TOO HARD-HATTED!", "squirrelkrag": "TOO BUSHY!", "bakerkrag": "TOO CRUSTY!", "unicornkrag": "TOO SPARKLY!", "puppykrag": "TOO FLUFFY!", "robberkrag": "TOO TRICKY!"}[kind], Color("9fd0ff"), 56, 0.8)
+			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!", "clockkrag": "DODGED!", "rocketkrag": "TOO JUMPY!", "blazekrag": "TOO HOT!", "steamkrag": "TOO HEAVY!", "knightkrag": "TOO SHINY!", "pinballkrag": "TOO BOUNCY!", "hockeykrag": "TOO PADDED!", "dominokrag": "TOO STURDY!", "teeterkrag": "TOO STRONG!", "muckykrag": "TOO MUDDY!", "gigglekrag": "TOO SILLY!", "ninjakrag": "TOO SNEAKY!", "balloonkrag": "TOO FLOATY!", "junkkrag": "TOO RUSTY!", "farmkrag": "TOO MUDDY!", "wizkrag": "TOO MAGICAL!", "lionkrag": "TOO WILD!", "octokrag": "TOO SLIPPERY!", "pajamakrag": "TOO WIDE AWAKE!", "partykrag": "TOO BOUNCY!", "shroomkrag": "TOO BIG!", "scoopkrag": "TOO STICKY!", "paintkrag": "TOO ARTSY!", "zorpkrag": "TOO SPACEY!", "pizzakrag": "TOO CHEESY!", "pharaohkrag": "TOO ROYAL!", "dragonkrag": "TOO SCALY!", "capekrag": "TOO SUPER!", "boltkrag": "TOO METAL!", "skaterkrag": "TOO RAD!", "truckkrag": "TOO REVVED UP!", "goopkrag": "TOO GOOEY!", "moviekrag": "TOO FAMOUS!", "smokykrag": "TOO SMOKY!", "diggerkrag": "TOO HARD-HATTED!", "squirrelkrag": "TOO BUSHY!", "bakerkrag": "TOO CRUSTY!", "unicornkrag": "TOO SPARKLY!", "puppykrag": "TOO FLUFFY!", "robberkrag": "TOO TRICKY!", "speedkrag": "TOO SPEEDY!"}[kind], Color("9fd0ff"), 56, 0.8)
 			return
 		n *= 2   # dizzy from a cannonball: every hit counts double
 	if kind == "titankrag":
@@ -1011,7 +1011,55 @@ var ball_from := Vector3.ZERO
 const EGG_RUN := 0.9
 
 func armoured() -> bool:
-	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag", "muckykrag", "gigglekrag", "ninjakrag", "balloonkrag", "junkkrag", "farmkrag", "wizkrag", "lionkrag", "octokrag", "pajamakrag", "partykrag", "shroomkrag", "scoopkrag", "paintkrag", "zorpkrag", "pizzakrag", "pharaohkrag", "dragonkrag", "capekrag", "boltkrag", "skaterkrag", "truckkrag", "goopkrag", "moviekrag", "smokykrag", "diggerkrag", "squirrelkrag", "bakerkrag", "unicornkrag", "puppykrag", "robberkrag"] and solid_t <= 0
+	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag", "muckykrag", "gigglekrag", "ninjakrag", "balloonkrag", "junkkrag", "farmkrag", "wizkrag", "lionkrag", "octokrag", "pajamakrag", "partykrag", "shroomkrag", "scoopkrag", "paintkrag", "zorpkrag", "pizzakrag", "pharaohkrag", "dragonkrag", "capekrag", "boltkrag", "skaterkrag", "truckkrag", "goopkrag", "moviekrag", "smokykrag", "diggerkrag", "squirrelkrag", "bakerkrag", "unicornkrag", "puppykrag", "robberkrag", "speedkrag"] and solid_t <= 0
+
+
+## SPEEDY KRAG zooms about in his racing helmet: he's TOO SPEEDY to hurt. His race track has 4 CHECKERED FLAGS
+## (raceflag.gd). Wave one while he's near it: VROOM! He thinks the race is over, spins out and he's dizzy for
+## ZOOM_STUN s (hits count double), then he's speedy again.
+const ZOOM_STUN := 4.5
+var spinouts := 0                 # (for the test)
+
+func _make_zooms(game) -> void:
+	for p: Vector3 in lamp_spots():
+		lamps.append({"pos": p, "on": 0.0, "zoom": game.zooms_now().add(p, RaceFlags.BOSS_RING)})
+
+
+## A checkered flag's vroom reached him. True when it knocked him dizzy.
+func zoom_hit(game) -> bool:
+	if dying >= 0 or state == "sleep" or solid_t > 0:
+		return false
+	safe_t = 0
+	spinouts += 1
+	solid_t = ZOOM_STUN + Workshop.dizzy_more(game)
+	state = "lit"
+	state_t = 0
+	harmless = true
+	alert.visible = false
+	vel = Vector3.ZERO
+	game.fx.shake = 0.9
+	game.fx.burst(position + Vector3(0, height * 0.6, 0), Color("fdfdf4"), 26, 7, 5)
+	game.fx.text(position + Vector3(0, height + 1.0, 0), "VROOM!", Color("ffd23a"), 90, 1.2)
+	game.sfx("slam")
+	hurt(CANNON_HIT, game)
+	if dying < 0:
+		game.hud.say("VROOM!", "SPEEDY KRAG spun out! Stomp him now!", 2.0)
+	return true
+
+
+func _speedy_look(dt: float, game, _lead: Actor) -> void:
+	if lamps.is_empty():
+		_make_zooms(game)
+	if solid_t > 0:
+		solid_t -= dt
+		rotation.y += dt * 10.0 * minf(solid_t, 1.0)   # spinning out round and round
+		if solid_t <= 0 and dying < 0:   # speedy again
+			harmless = false
+			rotation.z = 0.0
+			if state == "lit":
+				state = "walk"
+				state_t = 0
+			game.sfx("alert", -4)
 
 
 ## ROBBER KRAG dodges everything with his sneaky robber tricks: he's TOO TRICKY to hurt. His police yard has 4 POLICE
@@ -4200,6 +4248,8 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 		_puppy_look(dt, game, lead)
 	if kind == "robberkrag":
 		_robber_look(dt, game, lead)
+	if kind == "speedkrag":
+		_speedy_look(dt, game, lead)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)

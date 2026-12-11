@@ -716,6 +716,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "policebank", "name": "POLICE BANK", "what": "The POLICE SIREN at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigflag", "name": "BIG FLAG", "what": "A CHECKERED FLAG's wind goes farther", "color": "fdfdf4",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "fastflag", "name": "FAST FLAG", "what": "A CHECKERED FLAG hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "flagpurse", "name": "FLAG PURSE", "what": "+1 coin for every bad guy a CHECKERED FLAG reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickflag", "name": "QUICK FLAG", "what": "CHECKERED FLAGS get ready again sooner", "color": "3a6ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longskid", "name": "LONG SKID", "what": "Bad guys stay spun out longer", "color": "23233a",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doubleflag", "name": "DOUBLE FLAG", "what": "Every CHECKERED FLAG waves one more time by itself", "color": "5ec04a",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "trackpurse", "name": "TRACK PURSE", "what": "+2 coins every time the CHECKERED FLAG at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "trackbank", "name": "TRACK BANK", "what": "The CHECKERED FLAG at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1071,6 +1087,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG FLAG / FAST FLAG / FLAG PURSE / QUICK FLAG / LONG SKID / DOUBLE FLAG (CHECKERED FLAGS).
+static func zoom_far(game) -> float:
+	return 1.5 * level(game, "bigflag")
+
+
+static func zoom_dmg(game) -> int:
+	return 2 * level(game, "fastflag")
+
+
+static func zoom_coins(game) -> int:
+	return level(game, "flagpurse")
+
+
+static func zoom_cool(game) -> float:
+	return 1.2 * level(game, "quickflag")
+
+
+static func zoom_stun(game) -> float:
+	return 1.0 * level(game, "longskid")
+
+
+static func zoom_echo(game) -> int:
+	return level(game, "doubleflag")
+
+
+## TRACK PURSE: more coins every time the CHECKERED FLAG at home pays.
+static func track_coins(game) -> int:
+	return 2 * level(game, "trackpurse")
+
+
+## TRACK BANK: how many more times the CHECKERED FLAG at home pays every visit.
+static func track_more(game) -> int:
+	return 3 * level(game, "trackbank")
 
 
 ## BIG SIREN / LOUD SIREN / SIREN PURSE / QUICK SIREN / LONG HALT / DOUBLE SIREN (POLICE SIRENS).

@@ -391,6 +391,13 @@ const ITEMS := [
 	{"id": "stop_sign", "name": "STOP SIGN", "coins": 12, "h": 1.4},
 	{"id": "police_desk", "name": "POLICE DESK", "coins": 18, "paint": true, "h": 0.8},
 	{"id": "donut_box", "name": "DONUT BOX", "coins": 10, "h": 0.3},
+	# go-kart raceway things
+	{"id": "toy_gokart", "name": "TOY GO-KART", "coins": 28, "paint": true, "h": 0.7},
+	{"id": "start_lights", "name": "START LIGHTS", "coins": 22, "h": 1.7},
+	{"id": "tyre_stack", "name": "TYRE STACK", "coins": 10, "h": 0.8},
+	{"id": "finish_arch", "name": "FINISH ARCH", "coins": 24, "h": 1.6},
+	{"id": "race_helmet", "name": "RACE HELMET", "coins": 14, "paint": true, "h": 1.1},
+	{"id": "pit_toolbox", "name": "PIT TOOLBOX", "coins": 12, "paint": true, "h": 0.6},
 ]
 
 
@@ -2321,6 +2328,50 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
+		"toy_gokart":   # a little red go-kart with a seat, a steering wheel and big black tyres
+			paint(r, Toys.box(Vector3(0.6, 0.12, 1.1)), Vector3(0, 0.2, 0), Color("e8413b"))
+			P.call(r, Toys.box(Vector3(0.66, 0.1, 0.2)), Vector3(0, 0.22, 0.6), Color("ffd23a"))
+			P.call(r, Toys.box(Vector3(0.36, 0.3, 0.1)), Vector3(0, 0.4, -0.25), Color("23233a"))
+			P.call(r, Toys.box(Vector3(0.36, 0.06, 0.3)), Vector3(0, 0.29, -0.12), Color("23233a"))
+			P.call(r, Toys.cyl(0.04, 0.04, 0.3, 6), Vector3(0, 0.38, 0.18), Color("8a90a8"), Vector3.ONE, Vector3(-0.8, 0, 0))
+			P.call(r, Toys.cyl(0.11, 0.11, 0.03, 12), Vector3(0, 0.49, 0.1), Color("23233a"), Vector3.ONE, Vector3(-0.8, 0, 0))
+			P.call(r, Toys.box(Vector3(0.6, 0.04, 0.12)), Vector3(0, 0.6, -0.38), Color("23233a"))
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.15, 0.15, 0.14, 12), Vector3(sx * 0.37, 0.15, sz * 0.38), Color("23233a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+					P.call(r, Toys.cyl(0.07, 0.07, 0.15, 8), Vector3(sx * 0.37, 0.15, sz * 0.38), Color("b8bcc8"), Vector3.ONE, Vector3(0, 0, PI / 2), false)
+		"start_lights":   # race start lights on a gantry: red, red, yellow, green
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.05, 0.06, 1.5, 8), Vector3(sx * 0.6, 0.75, 0), Color("8a90a8"))
+			P.call(r, Toys.box(Vector3(1.3, 0.3, 0.2)), Vector3(0, 1.5, 0), Color("23233a"))
+			var lamp := [Color("e8413b"), Color("e8413b"), Color("ffd23e"), Color("5ef08a")]
+			for k in 4:
+				P.call(r, Toys.cyl(0.1, 0.1, 0.03, 12), Vector3(-0.42 + k * 0.28, 1.5, 0.11), lamp[k], Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+		"tyre_stack":   # three black tyres stacked up, with a red and white one on top
+			for k in 3:
+				P.call(r, Toys.cyl(0.36, 0.36, 0.24, 16), Vector3(0, 0.12 + k * 0.25, 0), Color("23233a" if k < 2 else "e8413b"))
+			P.call(r, Toys.cyl(0.37, 0.37, 0.06, 16), Vector3(0, 0.62, 0), Color("fdfdf4"))
+			P.call(r, Toys.cyl(0.17, 0.17, 0.02, 12), Vector3(0, 0.76, 0), Color("3a3f4f"), Vector3.ONE, Vector3.ZERO, false)
+		"finish_arch":   # a FINISH arch with a black and white checked top
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.16, 1.3, 0.16)), Vector3(sx * 0.7, 0.65, 0), Color("fdfdf4"))
+			for fx in 10:
+				for fy in 2:
+					P.call(r, Toys.box(Vector3(0.16, 0.16, 0.12)), Vector3(-0.72 + fx * 0.16, 1.36 + fy * 0.16, 0), Color("fdfdf4" if (fx + fy) % 2 == 0 else "23233a"))
+		"race_helmet":   # a shiny racing helmet on a little stand
+			P.call(r, Toys.cyl(0.2, 0.24, 0.1, 12), Vector3(0, 0.05, 0), Color("3a3f4f"))
+			P.call(r, Toys.cyl(0.04, 0.04, 0.4, 8), Vector3(0, 0.3, 0), Color("3a3f4f"))
+			paint(r, Toys.sph(0.32), Vector3(0, 0.75, 0), Color("e8413b"), Vector3(1, 0.95, 1.05))
+			P.call(r, Toys.box(Vector3(0.08, 0.04, 0.68)), Vector3(0, 1.06, 0), Color("fdfdf4"))
+			P.call(r, Toys.box(Vector3(0.44, 0.16, 0.06)), Vector3(0, 0.76, 0.3), Color("23233a"), Vector3.ONE, Vector3.ZERO, true, 0.2)
+		"pit_toolbox":   # a red pit toolbox on wheels with a spanner on top
+			paint(r, Toys.box(Vector3(0.6, 0.45, 0.4)), Vector3(0, 0.3, 0), Color("e8413b"))
+			for k in 3:
+				P.call(r, Toys.box(Vector3(0.5, 0.02, 0.02)), Vector3(0, 0.18 + k * 0.13, 0.21), Color("b8bcc8"))
+			P.call(r, Toys.box(Vector3(0.4, 0.04, 0.06)), Vector3(0.02, 0.55, 0), Color("b8bcc8"), Vector3.ONE, Vector3(0, 0.4, 0))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.05), Vector3(sx * 0.24, 0.04, 0.14), Color("23233a"))
+				P.call(r, Toys.sph(0.05), Vector3(sx * 0.24, 0.04, -0.14), Color("23233a"))
 		"toy_police_car":   # a black and white police car with a blue and red light bar
 			P.call(r, Toys.box(Vector3(1.2, 0.3, 0.6)), Vector3(0, 0.3, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(1.22, 0.12, 0.62)), Vector3(0, 0.2, 0), Color("23233a"))

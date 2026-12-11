@@ -86,6 +86,8 @@ const TOYS := {
 	"rocking_unicorn": {"say": "NEIGH! GIDDY UP, UNICORN!", "color": "ff8ad8", "sfx": "jump2"},
 	"toy_doghouse": {"say": "WOOF WOOF! COME ON IN!", "color": "e8413b", "sfx": "coin"},
 	"toy_police_car": {"say": "WEE-OO WEE-OO! POLICE CAR!", "color": "3a8ae8", "sfx": "jump"},
+	"toy_gokart": {"say": "VROOM VROOM! FIRST PLACE!", "color": "e8413b", "sfx": "jump"},
+	"start_lights": {"say": "3... 2... 1... GO!", "color": "5ef08a", "sfx": "coin"},
 	"jail_cell": {"say": "CLANK! YOU'RE IN TOY JAIL!", "color": "9aa0ad", "sfx": "coin"},
 	"ball_launcher": {"say": "FETCH! GO GET THE BALL!", "color": "d8f04a", "sfx": "jump"},
 	"rainbow_slide": {"say": "WHEEE! RAINBOW RIDE!", "color": "c88aff", "sfx": "coin"},

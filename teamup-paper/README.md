@@ -1477,6 +1477,26 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 68: GO-KART RACEWAY (`raceway`) and SPEEDY KRAG
+
+* A race park (`raceway`, after POLICE STATION) on grass with a road: **CHECKERED FLAGS** on round road pads with a
+  black and white edge (`Level._zoom_spot`, `zoom_spots`), parked **go-karts** (`_race_kart`), **tyre walls**
+  (`_tyre_wall`) and **finish posts** (`_finish_post`).
+* **CHECKERED FLAGS** (`scripts/raceflag.gd`, class `RaceFlags`, `main.gd` `zooms` / `zooms_now()`): touch one (`step`,
+  within `R`): VROOM! The flag waves and a ring of racing wind spreads out to `RING` (`SPEED` blocks a second): every
+  bad guy it reaches takes `DMG` and SPINS OUT for `STUN` s (`stuck_t`, `spunout`: little tyres spinning over its
+  head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s (red light).
+* **SPEEDY KRAG** (red shell and a red racing helmet with a dark visor) is TOO SPEEDY to hurt. His race track has 4
+  checkered flags (`_make_zooms`, `BOSS_RING`); a wave that reaches him (`zoom_hit`): VROOM! He spins out for
+  `ZOOM_STUN` s, and hits count double meanwhile.
+* **The CHECKERED FLAG at home** (`main.gd` `home_zoom`, `RaceFlags.home_spot`, `home_fun`: a checkered flag by a little
+  toy go-kart): every wave pays `HOME_PAY` coins (YOU WIN THE RACE!), `HOME_MAX` times a visit. Test:
+  `tests/raceflag_check.gd`.
+* Workshop page 44 (352 pieces): BIG FLAG (`zoom_far`), FAST FLAG (`zoom_dmg`), FLAG PURSE (`zoom_coins`), QUICK FLAG
+  (`zoom_cool`), LONG SKID (`zoom_stun`), DOUBLE FLAG (`zoom_echo`: waves once more), TRACK PURSE (`track_coins`) and
+  TRACK BANK (`track_more`).
+* Test: `tests/raceway_check.gd`.
+
 ## World 67: POLICE STATION (`police`) and ROBBER KRAG
 
 * A little town (`police`, after PUPPY PARK) on grass with a road: **POLICE SIRENS** on round stone pads with a blue
@@ -2218,6 +2238,16 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 go-kart raceway decorations (338 in all)
+
+TOY GO-KART (VROOM VROOM! FIRST PLACE!), START LIGHTS (3... 2... 1... GO!) (the two noisy ones are `HomeToys`),
+TYRE STACK, FINISH ARCH, RACE HELMET and PIT TOOLBOX (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: SHELBY (46 in all)
+
+* **SHELBY** the racing turtle (beat SPEEDY KRAG) zooms after you in a red helmet and finds 27 coins every 60 s
+  (`HomePet.race_turtle()`).
 
 ## 6 police station decorations (332 in all)
 
