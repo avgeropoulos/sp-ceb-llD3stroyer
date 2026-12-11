@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland", "frogpond"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland", "frogpond", "breakfast"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -344,6 +344,10 @@ const INFO := {
 		"sky": ["7ac8e8", "c8ecd8", "f0fff0"], "fog": "d8f0e0", "sun": "fffcf0", "ambient": "eef8f0",
 		"map": Vector3(1058, 0, 112), "top": "swamp_top", "side": "swamp_side", "boss_hp": 420,
 		"hello": "Welcome to the FROGGY POND! Cattails, mossy logs and frog rocks! See a BIG FROG on a lily pad? Touch it: RIBBIT! Its splash makes bad guys all soggy. FROG KRAG is TOO SLIPPERY... until a big frog's splash gets him!"},
+	"breakfast": {"name": "84-1  BREAKFAST TOWN", "short": "BREAKFAST TOWN", "song": "cozy", "after": "frogpond",
+		"sky": ["8ad0f8", "d8f0ff", "fff8e0"], "fog": "fff0d8", "sun": "fff8e0", "ambient": "fff4e8",
+		"map": Vector3(1074, 0, 104), "top": "planks", "side": "planks", "boss_hp": 430,
+		"hello": "Welcome to BREAKFAST TOWN! Pancakes, juice and cereal boxes! See a shiny TOASTER on a yellow plate? Touch it: POP-UP! Its warm butter makes bad guys slip and stop. WAFFLE KRAG is TOO CRISPY... until a toaster's butter gets him!"},
 }
 
 ## The home island on the sky map.

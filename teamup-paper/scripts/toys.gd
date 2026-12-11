@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"wafflekrag": {"skin": "6ab04a", "shell": "d89a4a", "hair": "none", "hc": "", "size": 1.6, "extra": ["wafflehat", "spikes", "brows", "cuffs"]},
 	"frogkrag": {"skin": "6ab04a", "shell": "4aa83a", "hair": "none", "hc": "", "size": 1.6, "extra": ["froghat", "spikes", "brows", "cuffs"]},
 	"gumballkrag": {"skin": "6ab04a", "shell": "ff6ab4", "hair": "none", "hc": "", "size": 1.6, "extra": ["gumcap", "spikes", "brows", "cuffs"]},
 	"pilotkrag": {"skin": "6ab04a", "shell": "3a6ae8", "hair": "none", "hc": "", "size": 1.6, "extra": ["pilotcap", "spikes", "brows", "cuffs"]},
@@ -1961,6 +1962,13 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "wafflehat" in L.extra:   # WAFFLE KRAG: a stack of 3 waffles on his head with a pat of butter and syrup
+		for k in 3:
+			part(head, cyl(0.42, 0.42, 0.1, 16), Vector3(0, 0.5 + k * 0.11, -0.05), Color("d89a4a" if k % 2 == 0 else "e8b060"))
+		for gx in [-0.2, 0.0, 0.2]:
+			part(head, box(Vector3(0.04, 0.02, 0.7)), Vector3(gx, 0.78, -0.05), Color("a86a2a"))
+		part(head, box(Vector3(0.2, 0.08, 0.2)), Vector3(0, 0.82, -0.05), Color("ffe680"))
+		part(head, cyl(0.1, 0.1, 0.25, 8), Vector3(0.38, 0.55, 0.1), Color("c8641a"))
 	if "froghat" in L.extra:   # FROG KRAG: a green frog hat with big round eyes on top
 		part(head, sph(0.5), Vector3(0, 0.32, -0.05), Color("5ec04a"), Vector3(1.05, 0.5, 1.05))
 		for sx in [-1.0, 1.0]:

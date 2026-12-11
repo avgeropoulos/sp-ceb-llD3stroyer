@@ -503,6 +503,13 @@ const ITEMS := [
 	{"id": "cattail_vase", "name": "CATTAIL VASE", "coins": 10, "h": 1.2},
 	{"id": "frog_stool", "name": "FROG STOOL", "coins": 12, "paint": true, "h": 0.5},
 	{"id": "pond_rug", "name": "POND RUG", "coins": 10, "h": 0.05},
+	# breakfast town things
+	{"id": "pancake_tower", "name": "PANCAKE TOWER", "coins": 18, "h": 0.9},
+	{"id": "egg_timer", "name": "EGG TIMER", "coins": 12, "h": 0.4},
+	{"id": "cereal_bowl", "name": "CEREAL BOWL", "coins": 10, "h": 0.4},
+	{"id": "juice_jug", "name": "JUICE JUG", "coins": 12, "h": 0.6},
+	{"id": "breakfast_table", "name": "BREAKFAST TABLE", "coins": 24, "paint": true, "h": 0.8},
+	{"id": "egg_rug", "name": "FRIED EGG RUG", "coins": 10, "h": 0.05},
 ]
 
 
@@ -2516,6 +2523,50 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"pancake_tower":   # a tall stack of pancakes on a plate with butter and syrup dripping down
+			P.call(r, Toys.cyl(0.4, 0.35, 0.04, 18), Vector3(0, 0.02, 0), Color("fdfdf4"))
+			for k in 6:
+				P.call(r, Toys.cyl(0.3, 0.3, 0.1, 18), Vector3(0, 0.09 + k * 0.11, 0), Color("e8b060" if k % 2 == 0 else "d89a4a"))
+			P.call(r, Toys.cyl(0.31, 0.29, 0.03, 18), Vector3(0, 0.73, 0), Color("c8641a"))
+			for k in 4:
+				var a := TAU * k / 4.0 + 0.4
+				P.call(r, Toys.cyl(0.035, 0.03, 0.25 + (k % 2) * 0.15, 6), Vector3(cos(a) * 0.29, 0.6 - (k % 2) * 0.07, sin(a) * 0.29), Color("c8641a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.14, 0.07, 0.14)), Vector3(0, 0.78, 0), Color("ffe680"), Vector3.ONE, Vector3(0, 0.5, 0))
+		"egg_timer":   # a little egg-shaped kitchen timer with a white face and a red dial
+			P.call(r, Toys.sph(0.17), Vector3(0, 0.2, 0), Color("ffd23a"), Vector3(1, 1.2, 1))
+			P.call(r, Toys.cyl(0.11, 0.11, 0.02, 16), Vector3(0, 0.22, 0.16), Color("fdfdf4"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.box(Vector3(0.02, 0.09, 0.01)), Vector3(0, 0.25, 0.18), Color("e8413b"), Vector3.ONE, Vector3(0, 0, 0.6), false)
+			P.call(r, Toys.cyl(0.05, 0.05, 0.05, 10), Vector3(0, 0.42, 0), Color("e8413b"))
+		"cereal_bowl":   # a blue bowl of crunchy cereal hoops in milk, with a spoon
+			P.call(r, Toys.cyl(0.32, 0.2, 0.22, 18), Vector3(0, 0.11, 0), Color("3a8ae8"))
+			P.call(r, Toys.cyl(0.29, 0.29, 0.02, 18), Vector3(0, 0.21, 0), Color("fdfdf4"))
+			var cc := ["ff9a2e", "e8413b", "ffd23a", "5ec04a", "c88aff"]
+			for k in 9:
+				var a := k * 2.4
+				var d := 0.05 + (k % 3) * 0.08
+				P.call(r, Toys.cyl(0.04, 0.04, 0.02, 8), Vector3(cos(a) * d, 0.235, sin(a) * d), Color(cc[k % 5]), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.04, 0.02, 0.4)), Vector3(0.18, 0.28, -0.05), Color("b8bcc8"), Vector3.ONE, Vector3(0.4, 0.4, 0))
+		"juice_jug":   # a glass jug of orange juice with a handle
+			P.call(r, Toys.cyl(0.15, 0.17, 0.45, 16), Vector3(0, 0.23, 0), Color("ff9a2e"))
+			P.call(r, Toys.cyl(0.16, 0.16, 0.08, 16), Vector3(0, 0.49, 0), Color("d8f0ff"))
+			P.call(r, Toys.cyl(0.03, 0.03, 0.06, 6), Vector3(0.12, 0.52, 0), Color("d8f0ff"), Vector3.ONE, Vector3(0, 0, -0.8))
+			P.call(r, Toys.cyl(0.11, 0.11, 0.04, 12), Vector3(-0.2, 0.28, 0), Color("d8f0ff"), Vector3(1, 1, 0.5), Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.sph(0.05), Vector3(0.06, 0.3, 0.17), Color("5ec04a"), Vector3(1, 1, 0.3), Vector3.ZERO, false)
+		"breakfast_table":   # a little round table with a checked cloth, two plates and a flower
+			paint(r, Toys.cyl(0.55, 0.55, 0.06, 20), Vector3(0, 0.72, 0), Color("e8413b"))
+			P.call(r, Toys.cyl(0.08, 0.1, 0.7, 10), Vector3(0, 0.35, 0), Color("a86a3a"))
+			P.call(r, Toys.cyl(0.3, 0.32, 0.04, 16), Vector3(0, 0.02, 0), Color("a86a3a"))
+			for k in 8:
+				var a := TAU * k / 8.0
+				P.call(r, Toys.box(Vector3(0.12, 0.01, 0.12)), Vector3(cos(a) * 0.4, 0.755, sin(a) * 0.4), Color("fdfdf4"), Vector3.ONE, Vector3(0, -a, 0), false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.14, 0.12, 0.02, 14), Vector3(sx * 0.25, 0.77, 0.05), Color("fdfdf4"))
+				P.call(r, Toys.cyl(0.07, 0.07, 0.015, 12), Vector3(sx * 0.25, 0.785, 0.05), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.04, 0.05, 0.14, 8), Vector3(0, 0.82, -0.2), Color("8ad8ff"))
+			P.call(r, Toys.sph(0.06), Vector3(0, 0.95, -0.2), Color("ff8ac8"))
+		"egg_rug":   # a big rug shaped like a fried egg
+			P.call(r, Toys.cyl(0.9, 0.9, 0.04, 26), Vector3(0, 0.02, 0), Color("fdfdf4"), Vector3(1.2, 1, 0.9))
+			P.call(r, Toys.cyl(0.32, 0.32, 0.06, 20), Vector3(0.12, 0.04, 0.05), Color("ffc83a"))
 		"frog_fountain":   # a stone pond bowl with a green frog spitting a stream of water
 			P.call(r, Toys.cyl(0.5, 0.45, 0.25, 20), Vector3(0, 0.12, 0), Color("8a8e96"))
 			P.call(r, Toys.cyl(0.43, 0.43, 0.02, 20), Vector3(0, 0.24, 0), Color("3a8ae8"))

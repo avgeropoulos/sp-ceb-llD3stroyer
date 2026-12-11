@@ -972,6 +972,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "croakbank", "name": "CROAK BANK", "what": "The BIG FROG at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigtoast", "name": "BIG TOASTER", "what": "A TOASTER's butter goes farther", "color": "ffb43a",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "strongtoast", "name": "STRONG TOASTER", "what": "A TOASTER hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "toastpurse", "name": "TOAST PURSE", "what": "+1 coin for every bad guy a TOASTER reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quicktoast", "name": "QUICK TOASTER", "what": "TOASTERS get ready again sooner", "color": "3a8ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longbutter", "name": "LONG BUTTER", "what": "Bad guys stay buttered longer", "color": "ffe680",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doubletoast", "name": "DOUBLE TOAST", "what": "Every TOASTER pops one more time by itself", "color": "d89a4a",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "brunchpurse", "name": "BRUNCH PURSE", "what": "+2 coins every time the TOASTER at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "brunchbank", "name": "BRUNCH BANK", "what": "The TOASTER at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1327,6 +1343,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG TOASTER / STRONG TOASTER / TOAST PURSE / QUICK TOASTER / LONG BUTTER / DOUBLE TOAST (TOASTERS).
+static func toast_far(game) -> float:
+	return 1.5 * level(game, "bigtoast")
+
+
+static func toast_dmg(game) -> int:
+	return 2 * level(game, "strongtoast")
+
+
+static func toast_coins(game) -> int:
+	return level(game, "toastpurse")
+
+
+static func toast_cool(game) -> float:
+	return 1.2 * level(game, "quicktoast")
+
+
+static func toast_stun(game) -> float:
+	return 1.0 * level(game, "longbutter")
+
+
+static func toast_echo(game) -> int:
+	return level(game, "doubletoast")
+
+
+## BRUNCH PURSE: more coins every time the TOASTER at home pays.
+static func brunch_coins(game) -> int:
+	return 2 * level(game, "brunchpurse")
+
+
+## BRUNCH BANK: how many more times the TOASTER at home pays every visit.
+static func brunch_more(game) -> int:
+	return 3 * level(game, "brunchbank")
 
 
 ## BIG FROG / STRONG FROG / FROG PURSE / QUICK FROG / LONG SOAK / DOUBLE CROAK (BIG FROGS).

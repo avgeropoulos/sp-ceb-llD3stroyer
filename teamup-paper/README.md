@@ -1480,6 +1480,24 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 84: BREAKFAST TOWN (`breakfast`) and WAFFLE KRAG
+
+* Breakfast town (`breakfast`, after FROGGY POND) on a big wooden kitchen table with a white napkin path: **TOASTERS**
+  on round yellow plates with a red and white checked edge (`Level._toast_spot`, `toast_spots`), **pancake stacks**
+  (`_pancake_stack`), **juice glasses** (`_juice_glass`) and red **cereal boxes** (`_cereal_box`).
+* **TOASTERS** (`scripts/toaster.gd`, class `Toasters`, `main.gd` `toasters` / `toasters_now()`): touch one (`step`,
+  within `R`): POP-UP! Two slices of toast jump out and a splash of warm butter spreads out to `RING` (`SPEED` blocks a
+  second): every bad guy it reaches takes `DMG` and gets BUTTERED for `STUN` s (`stuck_t`, `buttered`: a pat of butter
+  on its head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s (red light).
+* **WAFFLE KRAG** (golden shell, a stack of 3 waffles on his head with a pat of butter) is TOO CRISPY to hurt. His
+  breakfast town has 4 toasters (`_make_toasters`, `BOSS_RING`); a pop that reaches him (`toast_hit`): POP-UP! He's
+  all buttered for `TOASTER_STUN` s, and hits count double meanwhile.
+* **The TOASTER at home** (`main.gd` `home_toast`, `Toasters.home_spot`, `home_fun`: with a plate of toast and a little
+  jar of jam): every pop pays `HOME_PAY` coins (CRUNCH CRUNCH!), `HOME_MAX` times a visit. Test:
+  `tests/toaster_check.gd`.
+* Workshop page 60 (480 pieces): BIG TOASTER (`toast_far`), STRONG TOASTER (`toast_dmg`), TOAST PURSE (`toast_coins`), QUICK TOASTER (`toast_cool`), LONG BUTTER (`toast_stun`), DOUBLE TOAST (`toast_echo`), BRUNCH PURSE (`brunch_coins`), BRUNCH BANK (`brunch_more`).
+* Test: `tests/breakfast_check.gd`.
+
 ## World 83: FROGGY POND (`frogpond`) and FROG KRAG
 
 * Froggy pond (`frogpond`, after GUMBALL LAND) on a soggy green pond meadow with a plank boardwalk: **BIG FROGS** on
@@ -2536,6 +2554,16 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 breakfast town decorations (434 in all)
+
+PANCAKE TOWER (FLIP FLIP! YUM!), EGG TIMER (DING! BREAKFAST TIME!) (the two noisy ones are `HomeToys`), CEREAL BOWL,
+JUICE JUG, BREAKFAST TABLE and FRIED EGG RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: CHIRPY (62 in all)
+
+* **CHIRPY** the chick (beat WAFFLE KRAG) toddles after you, all fluffy and yellow with a bit of eggshell on its head,
+  and finds 40 coins every 60 s (`HomePet.fluffy_chick()`).
 
 ## 6 froggy pond decorations (428 in all)
 
