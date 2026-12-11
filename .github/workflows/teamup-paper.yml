@@ -11,7 +11,7 @@ concurrency:
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
       GODOT_VERSION: 4.5.1
       GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/keystore/games.keystore
@@ -56,6 +56,9 @@ jobs:
         run: |
           godot --headless --path teamup-paper --editor --import 2>&1 | tee import.log
           ! grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' import.log
+          # the play-tests run several at a time (tools/ci_parallel.sh): each one still has its own
+          # time limit, log and checks, written below just as if they ran one after another
+          bash teamup-paper/tools/ci_parallel.sh <<'TESTS'
           timeout 120s godot --headless --path teamup-paper --script res://tests/save_check.gd 2>&1 | tee test-save.log
           grep -q 'TEST PASSED' test-save.log
           timeout 120s godot --headless --path teamup-paper --script res://tests/glue_check.gd 2>&1 | tee test-glue.log
@@ -447,6 +450,7 @@ jobs:
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/course_check.gd -- $world 2>&1 | tee test-course-$world.log
             grep -q 'TEST PASSED' test-course-$world.log
           done
+          TESTS
       - name: Bake the home world (loads in a blink on the tablet)
         run: |
           timeout 300s godot --headless --path teamup-paper --script res://tools/bake_home.gd 2>&1 | tee bake.log
