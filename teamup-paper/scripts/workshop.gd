@@ -812,6 +812,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "fairbank", "name": "FAIR BANK", "what": "The SPINNING TEACUP at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigsonar", "name": "BIG SONAR", "what": "A SONAR BUOY's ping goes farther", "color": "3ab8e8",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "loudsonar", "name": "LOUD SONAR", "what": "A SONAR BUOY hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "sonarpurse", "name": "SONAR PURSE", "what": "+1 coin for every bad guy a SONAR BUOY reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quicksonar", "name": "QUICK SONAR", "what": "SONAR BUOYS get ready again sooner", "color": "3a6ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longping", "name": "LONG PING", "what": "Bad guys' ears ring longer", "color": "8ad8ff",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublesonar", "name": "DOUBLE SONAR", "what": "Every SONAR BUOY pings one more time by itself", "color": "3ab8e8",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "baypurse", "name": "BAY PURSE", "what": "+2 coins every time the SONAR BUOY at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "baybank", "name": "BAY BANK", "what": "The SONAR BUOY at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1167,6 +1183,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG SONAR / LOUD SONAR / SONAR PURSE / QUICK SONAR / LONG PING / DOUBLE SONAR (SONAR BUOYS).
+static func sonar_far(game) -> float:
+	return 1.5 * level(game, "bigsonar")
+
+
+static func sonar_dmg(game) -> int:
+	return 2 * level(game, "loudsonar")
+
+
+static func sonar_coins(game) -> int:
+	return level(game, "sonarpurse")
+
+
+static func sonar_cool(game) -> float:
+	return 1.2 * level(game, "quicksonar")
+
+
+static func sonar_stun(game) -> float:
+	return 1.0 * level(game, "longping")
+
+
+static func sonar_echo(game) -> int:
+	return level(game, "doublesonar")
+
+
+## BAY PURSE: more coins every time the SONAR BUOY at home pays.
+static func bay_coins(game) -> int:
+	return 2 * level(game, "baypurse")
+
+
+## BAY BANK: how many more times the SONAR BUOY at home pays every visit.
+static func bay_more(game) -> int:
+	return 3 * level(game, "baybank")
 
 
 ## BIG CUP / FAST CUP / CUP PURSE / QUICK CUP / LONG WHIRL / DOUBLE CUP (SPINNING TEACUPS).

@@ -112,6 +112,7 @@ func _island(id: String, pos: Vector3) -> void:
 		"toys": [["tree_c", -2.6, -2.4, 2.4], ["rocket", 2.2, -2.0, 1.8], ["flower_blue", -1.2, 2.4, 1.0], ["flag", 2.6, 2.6, 2.2]],
 		"fort": [["tree_b", -2.6, -2.4, 2.6], ["desert_rock", 2.0, -2.0, 1.6], ["bush", -1.2, 2.4, 1.0], ["flag", 2.6, 2.6, 2.2]],
 		"volcano": [["desert_rock", -2.4, -2.2, 2.4], ["spikeball", 2.0, -2.0, 1.2], ["desert_rock", -1.2, 2.4, 1.2], ["flag", 2.6, 2.6, 2.2]],
+		"subbay": [["palm", 2.2, 1.6, 2.4], ["palm", -2.0, -1.8, 2.2]],
 		"themepark": [["tree_a", 2.2, 1.6, 2.4], ["tree_b", -2.0, -1.8, 2.2]],
 		"magicshow": [["tree_b", 2.2, 1.6, 2.4], ["tree_c", -2.0, -1.8, 2.2]],
 		"library": [["tree_a", 2.2, 1.6, 2.4], ["tree_c", -2.0, -1.8, 2.2]],

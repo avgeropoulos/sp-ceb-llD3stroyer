@@ -1477,6 +1477,26 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 74: SUBMARINE BAY (`subbay`) and SUB KRAG
+
+* A sandy bay (`subbay`, after THEME PARK) with palm trees and a plank boardwalk: **SONAR BUOYS** on round pool tile
+  pads with a blue and white edge (`Level._sonar_spot`, `sonar_spots`), **dock crates** (`_dock_crate`), big **red
+  buoys** with a light on top (`_red_buoy`) and mossy **sea rocks** (`_sea_rock`).
+* **SONAR BUOYS** (`scripts/sonar.gd`, class `SonarBuoys`, `main.gd` `sonars` / `sonars_now()`): touch one (`step`,
+  within `R`): PING! The dish turns and a ring of sound spreads out to `RING` (`SPEED` blocks a second): every bad guy
+  it reaches takes `DMG` and gets PINGED for `STUN` s (`stuck_t`, `pinged`: little blue rings over its head), and pays
+  `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s (red light).
+* **SUB KRAG** (blue shell, a brass diving helmet with a glass bubble) is TOO SALTY to hurt. His submarine bay has 4
+  sonar buoys (`_make_sonars`, `BOSS_RING`); a ping that reaches him (`sonar_hit`): PING! His helmet rings for
+  `SONAR_STUN` s, and hits count double meanwhile.
+* **The SONAR BUOY at home** (`main.gd` `home_sonar`, `SonarBuoys.home_spot`, `home_fun`: a sonar buoy with a toy
+  periscope and a life ring): every ping pays `HOME_PAY` coins (FOUND TREASURE!), `HOME_MAX` times a visit. Test:
+  `tests/sonar_check.gd`.
+* Workshop page 50 (400 pieces): BIG SONAR (`sonar_far`), LOUD SONAR (`sonar_dmg`), SONAR PURSE (`sonar_coins`), QUICK
+  SONAR (`sonar_cool`), LONG PING (`sonar_stun`), DOUBLE SONAR (`sonar_echo`: one more ping), BAY PURSE (`bay_coins`)
+  and BAY BANK (`bay_more`).
+* Test: `tests/subbay_check.gd`.
+
 ## World 73: THEME PARK (`themepark`) and COASTER KRAG
 
 * A theme park (`themepark`, after MAGIC SHOW) on grass with a stone path: **SPINNING TEACUPS** on round blue pads with
@@ -2336,6 +2356,17 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 submarine bay decorations (374 in all)
+
+SONAR SCREEN (PING... PING... I FOUND YOU!), DIVING HELMET (BLUB BLUB BLUB!) (the two noisy ones are `HomeToys`),
+PORTHOLE WINDOW, LIFE RING, TOY PERISCOPE and MESSAGE IN A BOTTLE (`Decor.ITEMS`, models at the end of
+`scripts/decor.gd`).
+
+## 1 more PET: OTTIE (52 in all)
+
+* **OTTIE** the sea otter (beat SUB KRAG) waddles after you hugging a clam shell and finds 30 coins every 60 s
+  (`HomePet.sea_otter()`).
 
 ## 6 theme park decorations (368 in all)
 

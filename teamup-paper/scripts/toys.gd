@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"subkrag": {"skin": "6ab04a", "shell": "3ab8e8", "hair": "none", "hc": "", "size": 1.6, "extra": ["divehelmet", "spikes", "brows", "cuffs"]},
 	"coasterkrag": {"skin": "efb24a", "shell": "ff8ac0", "hair": "none", "hc": "", "size": 1.6, "extra": ["ridehelmet", "spikes", "brows", "cuffs"]},
 	"magickrag": {"skin": "6ab04a", "shell": "a85ae8", "hair": "none", "hc": "", "size": 1.6, "extra": ["magictop", "spikes", "brows", "cuffs"]},
 	"bookkrag": {"skin": "efb24a", "shell": "3a6ae8", "hair": "none", "hc": "", "size": 1.6, "extra": ["bookcap", "spikes", "brows", "cuffs"]},
@@ -1951,6 +1952,20 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "divehelmet" in L.extra:   # SUB KRAG: a brass diving helmet: a round glass bubble with a brass rim and bolts
+		var glass := StandardMaterial3D.new()
+		glass.albedo_color = Color(0.7, 0.9, 1.0, 0.3)
+		glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var gb := MeshInstance3D.new()
+		gb.mesh = sph(0.62)
+		gb.material_override = glass
+		gb.position = Vector3(0, 0.06, 0.1)
+		head.add_child(gb)
+		part(head, cyl(0.6, 0.64, 0.14, 20), Vector3(0, -0.46, 0.1), Color("c8963a"))
+		part(head, cyl(0.12, 0.12, 0.16, 12), Vector3(0, 0.66, 0.1), Color("c8963a"))
+		for k in 4:
+			var a := TAU * k / 4.0 + PI / 4
+			part(head, sph(0.06), Vector3(cos(a) * 0.62, -0.42, 0.1 + sin(a) * 0.62), Color("ffd23a"))
 	if "ridehelmet" in L.extra:   # COASTER KRAG: a round red and yellow ride helmet with big goggles
 		part(head, sph(0.44), Vector3(0, 0.12, -0.04), Color("e8413b"), Vector3(1, 0.8, 1))
 		part(head, box(Vector3(0.12, 0.3, 0.8)), Vector3(0, 0.32, -0.04), Color("ffd23a"))

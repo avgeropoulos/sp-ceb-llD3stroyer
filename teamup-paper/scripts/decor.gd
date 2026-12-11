@@ -433,6 +433,13 @@ const ITEMS := [
 	{"id": "ferris_wheel", "name": "TOY FERRIS WHEEL", "coins": 24, "h": 1.7},
 	{"id": "ring_toss", "name": "RING TOSS", "coins": 12, "h": 0.8},
 	{"id": "ticket_stand", "name": "TICKET STAND", "coins": 14, "paint": true, "h": 1.5},
+	# submarine bay things
+	{"id": "sonar_screen", "name": "SONAR SCREEN", "coins": 22, "h": 1.0},
+	{"id": "diving_helmet", "name": "DIVING HELMET", "coins": 20, "h": 0.9},
+	{"id": "porthole", "name": "PORTHOLE WINDOW", "coins": 14, "h": 1.0},
+	{"id": "life_ring", "name": "LIFE RING", "coins": 10, "h": 1.1},
+	{"id": "toy_periscope", "name": "TOY PERISCOPE", "coins": 16, "paint": true, "h": 1.5},
+	{"id": "message_bottle", "name": "MESSAGE IN A BOTTLE", "coins": 12, "h": 0.7},
 ]
 
 
@@ -2446,6 +2453,51 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"sonar_screen":   # a round green sonar screen with a sweeping line and blips, on a little desk
+			P.call(r, Toys.box(Vector3(0.7, 0.5, 0.45)), Vector3(0, 0.25, 0), Color("6a7a8a"))
+			P.call(r, Toys.box(Vector3(0.6, 0.45, 0.2)), Vector3(0, 0.72, -0.08), Color("4a5a6a"), Vector3.ONE, Vector3(-0.25, 0, 0))
+			P.call(r, Toys.cyl(0.2, 0.2, 0.03, 20), Vector3(0, 0.74, 0.04), Color("1a4a2a"), Vector3.ONE, Vector3(PI / 2 - 0.25, 0, 0))
+			P.call(r, Toys.box(Vector3(0.18, 0.015, 0.01)), Vector3(0.08, 0.76, 0.06), Color("5ef08a"), Vector3.ONE, Vector3(-0.25, 0, 0.5), false)
+			for k in 3:
+				P.call(r, Toys.sph(0.025), Vector3(-0.1 + k * 0.08, 0.7 + (k % 2) * 0.08, 0.06), Color("5ef08a"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 3:
+				P.call(r, Toys.cyl(0.03, 0.03, 0.03, 10), Vector3(-0.2 + k * 0.2, 0.52, 0.2), Color(["e8413b", "ffd23a", "5ec04a"][k]), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		"diving_helmet":   # an old brass diving helmet with round glass windows and bolts
+			P.call(r, Toys.cyl(0.36, 0.4, 0.14, 20), Vector3(0, 0.07, 0), Color("c8963a"))
+			P.call(r, Toys.sph(0.36), Vector3(0, 0.46, 0), Color("d8a64a"))
+			P.call(r, Toys.cyl(0.17, 0.17, 0.08, 18), Vector3(0, 0.46, 0.36), Color("c8963a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.cyl(0.13, 0.13, 0.09, 18), Vector3(0, 0.46, 0.37), Color("8ad8ff"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.08, 0.08, 0.05, 14), Vector3(sx * 0.33, 0.48, 0.05), Color("8ad8ff"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			for k in 6:
+				var a := TAU * k / 6.0
+				P.call(r, Toys.sph(0.03), Vector3(cos(a) * 0.38, 0.12, sin(a) * 0.38), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.06, 0.06, 0.1, 10), Vector3(0, 0.84, 0), Color("c8963a"))
+		"porthole":   # a round ship window with a brass rim, showing the deep blue sea and a little fish
+			P.call(r, Toys.box(Vector3(0.12, 0.1, 0.5)), Vector3(0, 0.05, 0), Color("6a7a8a"))
+			P.call(r, Toys.cyl(0.4, 0.4, 0.1, 22), Vector3(0, 0.55, 0), Color("c8963a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.cyl(0.32, 0.32, 0.11, 22), Vector3(0, 0.55, 0), Color("2a6ab8"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.sph(0.07), Vector3(0.04, 0.52, 0.06), Color("ff9a2e"), Vector3(1.4, 1, 0.5))
+			P.call(r, Toys.cyl(0.0, 0.05, 0.06, 6), Vector3(-0.09, 0.52, 0.06), Color("ff9a2e"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			for k in 8:
+				var a := TAU * k / 8.0
+				P.call(r, Toys.sph(0.03), Vector3(cos(a) * 0.36, 0.55 + sin(a) * 0.36, 0.06), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+		"life_ring":   # a red and white life ring hanging on a wooden post
+			P.call(r, Toys.box(Vector3(0.12, 1.0, 0.12)), Vector3(0, 0.5, -0.22), Color("8a5a2a"))
+			for k in 12:
+				var a := TAU * k / 12.0
+				P.call(r, Toys.sph(0.09), Vector3(cos(a) * 0.28, 0.62 + sin(a) * 0.28, 0.06), Color("e8413b" if (k / 3) % 2 == 0 else "fdfdf4"))
+		"toy_periscope":   # a tall yellow toy periscope poking up out of a little blue sea
+			paint(r, Toys.cyl(0.32, 0.36, 0.12, 18), Vector3(0, 0.06, 0), Color("3a8ae8"))
+			P.call(r, Toys.cyl(0.06, 0.06, 1.2, 10), Vector3(0, 0.66, 0), Color("ffd23a"))
+			P.call(r, Toys.box(Vector3(0.14, 0.14, 0.3)), Vector3(0, 1.3, 0.08), Color("ffd23a"))
+			P.call(r, Toys.cyl(0.05, 0.05, 0.02, 12), Vector3(0, 1.3, 0.23), Color("23233a"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+		"message_bottle":   # a green glass bottle lying on the sand with a rolled-up note inside
+			P.call(r, Toys.cyl(0.3, 0.34, 0.06, 16), Vector3(0, 0.03, 0), Color("f4dca0"))
+			P.call(r, Toys.cyl(0.12, 0.12, 0.4, 14), Vector3(0, 0.18, 0), Color("6ac08a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			P.call(r, Toys.cyl(0.04, 0.1, 0.12, 12), Vector3(0.26, 0.18, 0), Color("6ac08a"), Vector3.ONE, Vector3(0, 0, -PI / 2))
+			P.call(r, Toys.cyl(0.045, 0.045, 0.06, 10), Vector3(0.35, 0.18, 0), Color("8a5a2a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			P.call(r, Toys.cyl(0.06, 0.06, 0.26, 10), Vector3(-0.02, 0.18, 0.0), Color("f4e8c8"), Vector3.ONE, Vector3(0, 0, PI / 2), false)
 		"toy_carousel":   # a little merry-go-round: a striped roof, gold poles and ponies
 			P.call(r, Toys.cyl(0.55, 0.58, 0.12, 20), Vector3(0, 0.06, 0), Color("ffd23a"))
 			P.call(r, Toys.cyl(0.08, 0.08, 1.0, 10), Vector3(0, 0.6, 0), Color("ffd23a"))

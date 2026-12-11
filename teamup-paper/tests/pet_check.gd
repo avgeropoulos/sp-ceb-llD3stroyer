@@ -681,6 +681,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					swl.step(1.0 / 60)
 				check(g.coins == coins50 + 29, "SWIRLY finds 29 coins (%d)" % (g.coins - coins50))
+				# OTTIE (SUBMARINE BAY)
+				g.cleared_w["subbay"] = 1
+				check(HomePet.owned(g).slice(51) == ["ottie"], "SUB KRAG brings OTTIE (%s)" % str(HomePet.owned(g)))
+				var ott := HomePet.new()
+				g.level.add_child(ott)
+				ott.setup(g, g.level, "ottie", 51)
+				check(ott.tag.text == "OTTIE", "its name is over it")
+				var coins51: int = g.coins
+				ott.dig_t = 0.05
+				for i in 10:
+					ott.step(1.0 / 60)
+				check(g.coins == coins51 + 30, "OTTIE finds 30 coins (%d)" % (g.coins - coins51))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

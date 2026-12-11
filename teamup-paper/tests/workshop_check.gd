@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 49 and Workshop.page(g) == 0, "forty-nine pages of gear")
+				check(Workshop.pages() == 50 and Workshop.page(g) == 0, "fifty pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 392, "392 pieces of gear")
+				check(Workshop.ITEMS.size() == 400, "400 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -248,6 +248,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 47, "then the forty-eighth (BIG HAT)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 48, "then the forty-ninth (BIG CUP)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 49, "then the fiftieth (BIG SONAR)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1375,6 +1377,27 @@ func _process(_dt: float) -> bool:
 				tcx_.step(1.0 / 60)
 			check(tckx_.state == "ready", "QUICK CUP: ready 2.4 s sooner (%s)" % tckx_.state)
 			tcx_.queue_free()
+			g.gear = {"bigsonar": 2, "loudsonar": 2, "sonarpurse": 1, "quicksonar": 2, "longping": 2, "doublesonar": 1, "baypurse": 1, "baybank": 2}
+			check(absf(Workshop.sonar_far(g) - 3.0) < 0.01 and Workshop.sonar_dmg(g) == 4 and Workshop.sonar_coins(g) == 1 and absf(Workshop.sonar_cool(g) - 2.4) < 0.01, "the SONAR BUOY pieces: farther, harder, a purse, a quick sonar")
+			check(absf(Workshop.sonar_stun(g) - 2.0) < 0.01 and Workshop.sonar_echo(g) == 1 and Workshop.bay_coins(g) == 2 and Workshop.bay_more(g) == 6, "... LONG PING, DOUBLE SONAR and the SONAR BUOY pieces")
+			var snx_ := SonarBuoys.new()
+			g.level.add_child(snx_)
+			snx_.setup(g, g.level)
+			var snkx_: Dictionary = snx_.add(keep10 + Vector3(0, 0, -40), SonarBuoys.RING)
+			check(absf(snx_.reach(snkx_) - (SonarBuoys.RING + 3.0)) < 0.01, "BIG SONAR: the ping goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(snx_.ping(snkx_), "ping")
+			var one_sonar_ping: int = int(snx_.reach(snkx_) / SonarBuoys.SPEED * 60) + 3
+			for i in one_sonar_ping:
+				snx_.step(1.0 / 60)
+			check(snkx_.state == "ring", "DOUBLE SONAR: it pings a second time (%s)" % snkx_.state)
+			for i in one_sonar_ping:
+				snx_.step(1.0 / 60)
+			check(snkx_.state == "cool", "... then it's done")
+			for i in int((SonarBuoys.COOL - 2.4) * 60) + 4:
+				snx_.step(1.0 / 60)
+			check(snkx_.state == "ready", "QUICK SONAR: ready 2.4 s sooner (%s)" % snkx_.state)
+			snx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO
