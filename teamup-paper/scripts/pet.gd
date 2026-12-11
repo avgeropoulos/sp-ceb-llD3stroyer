@@ -47,10 +47,11 @@ const KINDS := {
 	"sundae": {"name": "SUNDAE", "world": "icecream", "color": "fdfdf4", "fly": 0.0, "every": 60.0, "coins": 17, "found": "ARF ARF! SUNDAE the little seal found 17 coins!"},
 	"doodle": {"name": "DOODLE", "world": "artpark", "color": "5ef08a", "fly": 0.0, "every": 60.0, "coins": 18, "found": "BLINK BLINK! DOODLE the chameleon found 18 coins!"},
 	"zip": {"name": "ZIP", "world": "alien", "color": "7dff8a", "fly": 0.0, "every": 60.0, "coins": 18, "found": "BEEP BOOP! ZIP the little alien found 18 coins!"},
+	"pepper": {"name": "PEPPER", "world": "pizza", "color": "e8413b", "fly": 0.0, "every": 60.0, "coins": 19, "found": "SQUEAK! PEPPER the mouse found 19 coins!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -217,6 +218,24 @@ static func pinball() -> Node3D:
 	for k in 5:
 		var a := TAU * k / 5.0
 		P.part(n, P.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.06, 0.7 + cos(a) * 0.06, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -a), false)
+	return n
+
+
+## PEPPER: a little grey mouse in a tiny red chef's scarf, holding a crumb of cheese.
+static func pizza_mouse() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.sph(0.16), Vector3(0, 0.16, -0.02), Color("b8bcc8"), Vector3(1, 0.9, 1.25))
+	P.part(n, P.sph(0.11), Vector3(0, 0.25, 0.2), Color("b8bcc8"), Vector3(1, 0.95, 1.1))
+	P.part(n, P.sph(0.03), Vector3(0, 0.24, 0.32), Color("ff9fc0"), Vector3.ONE, Vector3.ZERO, false)
+	for sx in [-1.0, 1.0]:
+		P.part(n, P.sph(0.075), Vector3(sx * 0.1, 0.36, 0.16), Color("b8bcc8"), Vector3(1, 1, 0.4))
+		P.part(n, P.sph(0.05), Vector3(sx * 0.1, 0.36, 0.17), Color("ff9fc0"), Vector3(1, 1, 0.4), Vector3.ZERO, false)
+		P.part(n, P.sph(0.022), Vector3(sx * 0.045, 0.29, 0.29), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.sph(0.035), Vector3(sx * 0.08, 0.03, 0.08), Color("ff9fc0"), Vector3(1, 0.6, 1.3), Vector3.ZERO, false)
+	P.part(n, P.cyl(0.11, 0.11, 0.04, 12), Vector3(0, 0.19, 0.16), Color("e8413b"), Vector3.ONE, Vector3(0.3, 0, 0), false)
+	P.part(n, P.cyl(0.015, 0.01, 0.3, 6), Vector3(0, 0.14, -0.3), Color("ff9fc0"), Vector3.ONE, Vector3(-1.1, 0, 0), false)
+	P.part(n, P.box(Vector3(0.09, 0.07, 0.07)), Vector3(0.12, 0.12, 0.26), Color("ffd23a"), Vector3.ONE, Vector3(0, 0.4, 0), false)
 	return n
 
 
@@ -644,6 +663,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = rainbow_chameleon()
 		"zip":
 			body = baby_alien()
+		"pepper":
+			body = pizza_mouse()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

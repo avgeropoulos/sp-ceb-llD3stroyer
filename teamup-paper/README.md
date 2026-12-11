@@ -1932,6 +1932,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 pizza plaza decorations (242 in all)
+
+PIZZA OVEN (PIZZA'S READY!), SPINNING PIZZA (MAMMA MIA!) (the two noisy ones are `HomeToys`), CAFE TABLE,
+CHEESE WEDGE, PIZZA RUG and PASTA BOWL (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: PEPPER (30 in all)
+
+* **PEPPER** the little mouse in a chef's scarf (beat PIZZA KRAG) finds 19 coins every 60 s (`HomePet.pizza_mouse()`).
+
 ## 6 alien planet decorations (236 in all)
 
 FLYING SAUCER (BEEP BOOP!), ALIEN STATUE (HELLO, EARTHLING!) (the two noisy ones are `HomeToys`), CRYSTAL CLUSTER,
