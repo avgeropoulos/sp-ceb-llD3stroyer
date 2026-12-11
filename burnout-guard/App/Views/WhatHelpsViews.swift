@@ -73,6 +73,7 @@ private struct WhatHelpsHeader: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(NurseMap.whatHelpsTitle)
                 .font(.title2.weight(.bold))
+                .accessibilityAddTraits(.isHeader)
                 .foregroundStyle(Theme.text)
             Text("Ranked for you from studies of nurses. The longest bar is the biggest drop.")
                 .font(.subheadline)
@@ -168,19 +169,33 @@ struct HelpRowInfo: View {
 
 private struct HelpPointsLine: View {
     let item: NurseHelpItem
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(item.pointsLine)
-                .font(.title3.weight(.bold))
-                .foregroundStyle(Theme.accent)
-            if let range = item.rangeLine {
-                Text("(\(range))")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.secondaryText)
+        // The chip goes under the points at accessibility sizes, so the points are not squeezed.
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 6) {
+                points
+                EvidenceChip(evidence: item.evidence)
             }
-            Spacer(minLength: 4)
-            EvidenceChip(evidence: item.evidence)
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                points
+                Spacer(minLength: 4)
+                EvidenceChip(evidence: item.evidence)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var points: some View {
+        Text(item.pointsLine)
+            .font(.title3.weight(.bold))
+            .foregroundStyle(Theme.accent)
+        if let range = item.rangeLine {
+            Text("(\(range))")
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondaryText)
         }
     }
 }
@@ -234,6 +249,7 @@ private struct HelpWhisker: View {
 
 struct EvidenceChip: View {
     let evidence: NurseHelpEvidence
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var symbol: String {
         switch evidence {
@@ -250,8 +266,9 @@ struct EvidenceChip: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(Theme.accent.opacity(0.12), in: Capsule())
-            .lineLimit(1)
-            .fixedSize()
+            // One line beside the points; free to wrap when it sits on its own line at accessibility sizes.
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+            .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
     }
 }
 

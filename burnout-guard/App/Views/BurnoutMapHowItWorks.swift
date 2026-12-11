@@ -13,6 +13,7 @@ struct BurnoutMapHowItWorks: View {
                 SourcesCard()
                 Text("What the research shows")
                     .font(.title3.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
                     .padding(.top, 8)
                 NurseResearchCharts()
                 WellnessDisclaimer()
@@ -98,7 +99,7 @@ private struct LevelsCard: View {
             Text("Scores under 35 are Steady, 35 to 49 Watch, 50 to 74 Strained, and 75 or more Heavy. If your work pattern is higher than 75% of US nurses', a Steady or Watch level moves up one.")
             Text("Studies using this questionnaire call scores of 50 to 74 moderate, 75 to 99 high and 100 severe. The line at 35 is this app's own early-warning line, not a published cut-off.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
         }
         .card()
     }
@@ -174,7 +175,7 @@ private struct ProjectionBullets: View {
                     Text("•").accessibilityHidden(true)
                     Text(item)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
             }
         }
@@ -241,11 +242,11 @@ private struct SourcesCard: View {
             ForEach(studyCitations, id: \.self) { citation in
                 Text(citation)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
             Text("Last checked \(model.checkedOn).")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
         }
         .card()
     }

@@ -151,7 +151,7 @@ struct FirstCheckInView: View {
             Text("Try your first check-in")
                 .font(.largeTitle.weight(.semibold))
             Text(description)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             Spacer()
             Button("Start") { showingCheckIn = true }
                 .buttonStyle(PrimaryButtonStyle())

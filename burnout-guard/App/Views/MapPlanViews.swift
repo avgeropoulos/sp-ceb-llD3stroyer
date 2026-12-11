@@ -15,7 +15,7 @@ struct MapPlanList: View {
                 .font(.headline)
             Text("Start with the first step. The ones below it still help.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             ForEach(plan) { step in
                 planRow(step)
             }
@@ -71,20 +71,20 @@ struct PlanStepLabel: View {
         HStack(spacing: 12) {
             Image(systemName: PlanStepLabel.symbol(step))
                 .foregroundStyle(Theme.accent)
-                .frame(width: 28)
+                .iconColumn()
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(step.title)
                     .foregroundStyle(.primary)
                 Text(step.line)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
             .multilineTextAlignment(.leading)
             Spacer()
             Image(systemName: "chevron.right")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
                 .accessibilityHidden(true)
         }
         .padding(.vertical, 4)
@@ -238,7 +238,7 @@ struct InterventionEvidenceView: View {
                 .foregroundStyle(Theme.accent)
             Text("\(intervention.design). \(intervention.shortSource).")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             if let url = URL(string: intervention.url) {
                 Link("Open the source", destination: url)
                     .font(.caption)
@@ -266,7 +266,7 @@ struct StaffingEvidenceView: View {
                     .font(.subheadline)
                 Text("Pooled by this app from: \(f.studies.map(\.label).joined(separator: "; ")).")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
     }
@@ -282,6 +282,7 @@ struct PlanRecoveryView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Plan some recovery")
                     .font(.title2.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
                 RecoveryCard(title: "Time off",
                              text: "Look at your next four weeks and choose one stretch of days off to protect.") {
                     EmptyView()

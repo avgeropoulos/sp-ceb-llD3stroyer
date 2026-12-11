@@ -73,15 +73,19 @@ struct CheckInFlowView: View {
     }
 
     private var signalsQuestion: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Anything you notice in your body?")
-                .font(.title2.weight(.semibold))
-            Text("Select any that apply, or none. This is a note for yourself, not a symptom check.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            ForEach(BodySignal.allCases, id: \.self) { signal in
-                OptionRow(title: signal.label, isSelected: signals.contains(signal)) {
-                    if signals.contains(signal) { signals.remove(signal) } else { signals.insert(signal) }
+        // Scrolls so every option stays reachable at large text sizes.
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Anything you notice in your body?")
+                    .font(.title2.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Text("Select any that apply, or none. This is a note for yourself, not a symptom check.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondaryText)
+                ForEach(BodySignal.allCases, id: \.self) { signal in
+                    OptionRow(title: signal.label, isSelected: signals.contains(signal)) {
+                        if signals.contains(signal) { signals.remove(signal) } else { signals.insert(signal) }
+                    }
                 }
             }
         }
@@ -92,12 +96,13 @@ struct CheckInFlowView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Yesterday's recovery")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                 Text("Did you get real downtime yesterday?")
                     .font(.title2.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
                 Text("Time that felt like your own, with work properly switched off.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                 OptionRow(title: "Yes", isSelected: downtime == true) { downtime = true }
                 OptionRow(title: "Not really", isSelected: downtime == false) { downtime = false }
 
@@ -118,7 +123,7 @@ struct CheckInFlowView: View {
                     .padding(.top, 10)
                 Text("Optional. It helps the What if tool learn from your own days.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                 OptionRow(title: "Yes", isSelected: lunchChoice == 0) { lunchChoice = lunchChoice == 0 ? nil : 0 }
                 OptionRow(title: "No", isSelected: lunchChoice == 1) { lunchChoice = lunchChoice == 1 ? nil : 1 }
                 OptionRow(title: "Didn't work yesterday", isSelected: lunchChoice == 2) { lunchChoice = lunchChoice == 2 ? nil : 2 }
@@ -130,9 +135,10 @@ struct CheckInFlowView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Yesterday's shift")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                 Text("Did you work a shift yesterday?")
                     .font(.title2.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
                 ForEach([(ShiftType.off, "Day off"), (.day, "Day shift"), (.evening, "Evening shift"), (.night, "Night shift")],
                         id: \.0) { value, label in
                     OptionRow(title: label, isSelected: shift == value) {
@@ -150,7 +156,7 @@ struct CheckInFlowView: View {
                         .padding(.top, 10)
                     Text("Optional. They help the app notice runs of long shifts and missed breaks.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                     ForEach([(ShiftLength.upTo8, "8 hours or less"), (.about10, "About 10 hours"), (.twelvePlus, "12 hours or more")],
                             id: \.0) { value, label in
                         OptionRow(title: label, isSelected: shiftLength == value) {
@@ -234,11 +240,15 @@ private struct ScaleQuestion: View {
     let labels: [String]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(title)
-                .font(.title2.weight(.semibold))
-            ForEach(Array(labels.enumerated()).reversed(), id: \.offset) { index, label in
-                OptionRow(title: label, isSelected: value == index + 1) { value = index + 1 }
+        // Scrolls so all five answers stay reachable at large text sizes.
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(title)
+                    .font(.title2.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(Array(labels.enumerated()).reversed(), id: \.offset) { index, label in
+                    OptionRow(title: label, isSelected: value == index + 1) { value = index + 1 }
+                }
             }
         }
     }
@@ -253,9 +263,12 @@ private struct OptionRow: View {
         Button(action: action) {
             HStack {
                 Text(title)
+                    .multilineTextAlignment(.leading)
                 Spacer()
+                // The selected trait says this; the symbol's own name would only add noise.
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Theme.accent : Color.secondary)
+                    .foregroundStyle(isSelected ? Theme.accent : Theme.secondaryText)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)

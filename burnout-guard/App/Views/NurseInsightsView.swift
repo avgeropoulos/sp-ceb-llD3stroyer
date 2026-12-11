@@ -37,7 +37,7 @@ private struct InsightsPicker: View {
             Text("Trends").tag(InsightsPage.trends)
             Text("Outlook").tag(InsightsPage.outlook)
         }
-        .pickerStyle(.segmented)
+        .adaptivePickerStyle()
     }
 }
 

@@ -53,6 +53,7 @@ private struct PlanFindOutCard: View {
             Text(NurseLayout.findOutTitle)
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(Theme.text)
+                .accessibilityAddTraits(.isHeader)
             NurseIllustration(kind: .map, maxHeight: 150)
             Text(NurseLayout.planIntroLine)
                 .foregroundStyle(Theme.text)
@@ -202,7 +203,7 @@ private struct PlanLinkRow: View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
                 .foregroundStyle(Theme.ink(.plan))
-                .frame(width: 28)
+                .iconColumn()
                 .accessibilityHidden(true)
             Text(title)
                 .foregroundStyle(Theme.text)

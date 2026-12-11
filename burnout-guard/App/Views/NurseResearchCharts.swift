@@ -14,10 +14,11 @@ struct NurseResearchView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text("From a national survey of US registered nurses and our own pooled analysis of published studies. These show links, not cause.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                 NurseFindingsSection()
                 Text("The charts")
                     .font(.title2.weight(.bold))
+                    .accessibilityAddTraits(.isHeader)
                     .padding(.top, 8)
                 NurseResearchCharts()
                 WellnessDisclaimer()

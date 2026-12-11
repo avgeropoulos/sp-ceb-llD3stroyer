@@ -184,7 +184,7 @@ private struct PastGoodThingsRowLabel: View {
         HStack(spacing: 12) {
             Image(systemName: "list.bullet")
                 .foregroundStyle(Theme.ink(.plan))
-                .frame(width: 28)
+                .iconColumn()
                 .accessibilityHidden(true)
             Text(ThreeGoodThings.seePastEntries)
                 .foregroundStyle(Theme.text)

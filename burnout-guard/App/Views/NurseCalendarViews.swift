@@ -36,7 +36,7 @@ private struct CalendarRowLabel: View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
                 .foregroundStyle(Theme.ink(.sleep))
-                .frame(width: 24)
+                .iconColumn(24)
                 .accessibilityHidden(true)
             CalendarRowText(title: title, line: line)
             Spacer(minLength: 8)
@@ -335,7 +335,7 @@ private struct ImportedShiftRow: View {
                     Text(k.label).tag(k)
                 }
             }
-            .pickerStyle(.segmented)
+            .adaptivePickerStyle()
             .disabled(!isOn)
         }
         .padding(.vertical, 4)

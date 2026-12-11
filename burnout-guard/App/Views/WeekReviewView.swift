@@ -43,7 +43,7 @@ struct WeekReviewCard: View {
                         .foregroundStyle(.primary)
                     Text(review.rangeText)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                     Text(review.headlineText)
                         .font(.subheadline)
                         .foregroundStyle(.primary)
@@ -51,7 +51,7 @@ struct WeekReviewCard: View {
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .accessibilityHidden(true)
             }
             .card()
@@ -79,9 +79,10 @@ struct WeekReviewView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(review.rangeText)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                     Text(review.headlineText)
                         .font(.title3.weight(.semibold))
+                        .accessibilityAddTraits(.isHeader)
                 }
 
                 VStack(alignment: .leading, spacing: 10) {

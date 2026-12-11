@@ -56,10 +56,11 @@ private struct BurnoutMapIntro: View {
             NurseIllustration(kind: .map, maxHeight: 170)
             Text("Where am I on the burnout map?")
                 .font(.title2.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
             Text("Answer a few questions about your work and seven about how you've been feeling. The map shows where your answers sit compared with research on US nurses, and gives you a plan to match. A Quick check takes about a minute.")
             Text("Your answers stay on this phone. The map is a reflection tool, not a diagnosis.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             Button("Start", action: start)
                 .buttonStyle(PrimaryButtonStyle())
         }
@@ -113,11 +114,12 @@ struct LevelCard: View {
                     .accessibilityHidden(true)
                 Text(heading)
                     .font(.title3.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
             }
             Text(evaluation.level.message)
             Text(scoreLine)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
         }
         .card()
     }
@@ -155,7 +157,7 @@ private struct WhyYouAreHere: View {
                 .font(.headline)
             Text("How each part of your work pattern compares with a typical US nurse's, as odds of feeling burned out a few times a week or more.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             if evaluation.shownFactors.isEmpty {
                 Text("Close to typical")
                     .font(.subheadline.weight(.semibold))
@@ -166,7 +168,7 @@ private struct WhyYouAreHere: View {
             }
             Text("These come from survey and study averages. They show links, not cause.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
         }
         .card()
     }
@@ -187,7 +189,7 @@ private struct FactorRow: View {
                     .font(.subheadline)
                 Text(factor.kind.typical)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
         .accessibilityElement(children: .combine)
@@ -244,7 +246,7 @@ private struct NationalComparison: View {
             MeaningLine(text: meaning)
             Text(NurseMap.comparisonQuestion)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             ForEach(bars) { bar in
                 ComparisonBarRow(bar: bar)
             }
@@ -252,7 +254,7 @@ private struct NationalComparison: View {
                 .font(.subheadline)
             Text("Source: HRSA, 2022 National Sample Survey of Registered Nurses, answers about 2021.")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             SeeTheNumbers {
                 Text(patternLine)
                     .font(.caption)

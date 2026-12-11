@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// A choice of check (docs/NURSE-MAP.md §12), then two short pages: "About your work"
 /// (prefilled from last time) and "How you've been feeling" (one question at a time).
@@ -163,7 +164,7 @@ private struct WorkProfileForm: View {
             Section {
                 Text("A few facts about your work. Your answers stay on this phone.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
             AboutYouSection(profile: $profile)
             if check == .quick {
@@ -243,7 +244,7 @@ private struct AboutYouSection: View {
                     Text("Years in nursing: \(profile.yearsInNursing)")
                     Text("Since your first RN licence")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
             }
             Stepper(value: $profile.hoursPerWeek, in: NurseProfile.hoursRange) {
@@ -251,7 +252,7 @@ private struct AboutYouSection: View {
                     Text("Hours a week: \(profile.hoursPerWeek)")
                     Text("Usual hours worked, including extra shifts")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
             }
         }
@@ -362,16 +363,22 @@ private struct FeelingsPage: View {
                 FeelingsHeader(index: index, total: total, isComparison: isComparison)
                 Text(question)
                     .font(.title3.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
                 if let help {
                     Text(help)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
                 AnswerList(choices: choices, selected: answers[slot]) { choose($0) }
                 FeelingsNav(isLast: isLast, canFinish: isComplete, hasAnswer: answers[slot] != nil,
                             back: goBack, next: { index += 1 }, finish: submit)
             }
             .padding(20)
+        }
+        // The page moves on by itself after an answer: tell VoiceOver the content changed.
+        .onChange(of: index) { _, _ in
+            UIAccessibility.post(notification: .screenChanged, argument: nil)
         }
     }
 
@@ -400,13 +407,13 @@ private struct FeelingsHeader: View {
         VStack(alignment: .leading, spacing: 18) {
             Text("Question \(index + 1) of \(total)")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             ProgressView(value: Double(index + 1), total: Double(total))
                 .tint(Theme.accent)
             if isComparison {
                 Text("One more, to compare with nurses nationally. It isn't part of your score.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
     }
@@ -440,6 +447,7 @@ private struct AnswerButton: View {
                 if isSelected {
                     Image(systemName: "checkmark")
                         .foregroundStyle(Theme.accent)
+                        .accessibilityHidden(true)
                 }
             }
             .padding(14)
@@ -475,6 +483,7 @@ private struct FeelingsNav: View {
             }
             Button("Back", action: back)
                 .font(.headline)
+                .frame(minHeight: 44)
         }
         .padding(.top, 8)
     }

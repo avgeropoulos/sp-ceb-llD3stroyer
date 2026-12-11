@@ -171,8 +171,10 @@ private struct PauseTimer: View {
 
 private struct FeelingsStep: View {
     @Binding var feelings: Set<String>
+    /// Grows with the text size (capped so one column always fits), so long words are not cut.
+    @ScaledMetric(relativeTo: .subheadline) private var chipWidth: CGFloat = 120
 
-    private let columns: [GridItem] = [GridItem(.adaptive(minimum: 120), spacing: 8)]
+    private var columns: [GridItem] { [GridItem(.adaptive(minimum: min(chipWidth, 280)), spacing: 8)] }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -200,9 +202,13 @@ private struct FeelingChip: View {
             Text(title)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(isSelected ? Theme.background : Theme.ink(.today))
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 12)
+                .padding(.vertical, 4)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .background(isSelected ? Theme.ink(.today) : Theme.tint(.today), in: Capsule())
+                .background(isSelected ? Theme.ink(.today) : Theme.tint(.today),
+                            in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -248,7 +254,7 @@ private struct SmallThingRow: View {
             HStack(spacing: 12) {
                 Image(systemName: symbol)
                     .foregroundStyle(Theme.ink(.today))
-                    .frame(width: 28)
+                    .iconColumn()
                     .accessibilityHidden(true)
                 Text(title)
                     .foregroundStyle(Theme.text)

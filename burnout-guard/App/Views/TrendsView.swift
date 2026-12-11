@@ -41,6 +41,9 @@ struct TrendsContent: View {
         }
 
         var domain: ClosedRange<Double> { self == .strain ? 0...100 : 1...5 }
+
+        /// The top of the scale, for VoiceOver: "out of 100" or "out of 5".
+        var outOf: Int { self == .strain ? 100 : 5 }
     }
 
     private var summary: WindowSummary {
@@ -61,7 +64,7 @@ struct TrendsContent: View {
                 Text("7 days").tag(7)
                 Text("30 days").tag(30)
             }
-            .pickerStyle(.segmented)
+            .adaptivePickerStyle()
 
             if entries.isEmpty {
                 ContentUnavailableView("No check-ins yet", systemImage: "chart.xyaxis.line",
@@ -81,25 +84,31 @@ struct TrendsContent: View {
             Picker("Measure", selection: $metric) {
                 ForEach(Metric.allCases) { Text($0.title).tag($0) }
             }
-            .pickerStyle(.segmented)
+            .adaptivePickerStyle()
 
             Chart(entries) { checkIn in
                 LineMark(x: .value("Day", checkIn.day.date(), unit: .day),
                          y: .value(metric.title, metric.value(checkIn)))
                     .interpolationMethod(.monotone)
+                    .accessibilityLabel(checkIn.day.date().formatted(.dateTime.weekday(.wide).month(.wide).day()))
+                    .accessibilityValue(TrendSpoken.value(metric.value(checkIn), outOf: metric.outOf))
+                // The line already reads each day; the dots would repeat it.
                 PointMark(x: .value("Day", checkIn.day.date(), unit: .day),
                           y: .value(metric.title, metric.value(checkIn)))
+                    .accessibilityHidden(true)
             }
             .foregroundStyle(Theme.accent)
             .chartYScale(domain: metric.domain)
             .chartXScale(domain: model.today.adding(days: -(windowDays - 1)).date()...model.today.date())
             .frame(height: 200)
+            .accessibilityLabel(TrendSpoken.summary(measure: metric.title, values: entries.map(metric.value),
+                                                    windowDays: windowDays, outOf: metric.outOf))
 
             if metric == .strain {
                 Text(AppInfo.isNurse ? FirstWeek.dayScoreExplanation
                      : "Strain is a 0–100 summary of your own five answers (higher means a tougher morning). It is not a clinical measure.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
         .card()
@@ -109,6 +118,7 @@ struct TrendsContent: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Last \(windowDays) days")
                 .font(.headline)
+                .accessibilityAddTraits(.isHeader)
             row("Check-ins", "\(summary.checkIns) of \(windowDays)")
             row("Average sleep", format(summary.averageSleep, suffix: " / 5"))
             row("Average energy", format(summary.averageEnergy, suffix: " / 5"))
@@ -122,6 +132,7 @@ struct TrendsContent: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("What your check-ins show")
                 .font(.headline)
+                .accessibilityAddTraits(.isHeader)
             ForEach(Array(model.report.patterns.enumerated()), id: \.offset) { _, pattern in
                 Label(describe(pattern), systemImage: "circle.fill")
                     .labelStyle(BulletLabelStyle())
@@ -132,11 +143,13 @@ struct TrendsContent: View {
 
     private func row(_ label: String, _ value: String) -> some View {
         HStack {
-            Text(label).foregroundStyle(.secondary)
+            Text(label).foregroundStyle(Theme.secondaryText)
             Spacer()
             Text(value)
+                .multilineTextAlignment(.trailing)
         }
         .font(.subheadline)
+        .accessibilityElement(children: .combine)
     }
 
     private func format(_ value: Double?, suffix: String) -> String {
@@ -165,8 +178,10 @@ private struct BulletLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             configuration.icon
-                .font(.system(size: 6))
+                .font(.caption2)
+                .imageScale(.small)
                 .foregroundStyle(Theme.accent)
+                .accessibilityHidden(true)
             configuration.title
                 .font(.subheadline)
         }

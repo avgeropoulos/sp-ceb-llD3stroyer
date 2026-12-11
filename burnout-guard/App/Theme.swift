@@ -103,8 +103,39 @@ struct Card: ViewModifier {
     }
 }
 
+/// A fixed-width column for a row's leading icon that grows with Dynamic Type, so a large
+/// symbol never overlaps the text beside it.
+struct IconColumn: ViewModifier {
+    @ScaledMetric private var width: CGFloat
+
+    init(width: CGFloat) {
+        _width = ScaledMetric(wrappedValue: width, relativeTo: .body)
+    }
+
+    func body(content: Content) -> some View {
+        content.frame(width: width)
+    }
+}
+
+/// Segmented at standard text sizes; a menu at accessibility sizes, where segments get cut off.
+struct AdaptivePickerStyle: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    func body(content: Content) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            content.pickerStyle(.menu)
+        } else {
+            content.pickerStyle(.segmented)
+        }
+    }
+}
+
 extension View {
     func card() -> some View { modifier(Card()) }
+
+    func iconColumn(_ width: CGFloat = 28) -> some View { modifier(IconColumn(width: width)) }
+
+    func adaptivePickerStyle() -> some View { modifier(AdaptivePickerStyle()) }
 
     func screenBackground() -> some View {
         background(Theme.background.ignoresSafeArea())
@@ -130,7 +161,7 @@ struct WellnessDisclaimer: View {
     var body: some View {
         Text("\(AppInfo.name) offers general wellness education. It is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. For medical advice, diagnosis, or treatment, talk with a healthcare professional.")
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.secondaryText)
     }
 }
 
@@ -139,9 +170,10 @@ struct SupportResources: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Need more support?")
                 .font(.subheadline.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
             Text("If things feel like more than a rough patch, consider talking with your own clinician or your workplace's employee assistance program. If you are in crisis or thinking about harming yourself, call or text 988 in the US, or contact your local emergency number.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
         }
     }
 }

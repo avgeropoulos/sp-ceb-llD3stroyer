@@ -272,12 +272,12 @@ private struct ProjectionPainter {
             path.move(to: CGPoint(x: left, y: y))
             path.addLine(to: CGPoint(x: left + plotWidth, y: y))
             context.stroke(path, with: .color(ruleColor), lineWidth: 0.75)
-            let name = Text(level.name).font(.caption2).foregroundStyle(Theme.secondaryText.opacity(0.8))
+            let name = Text(level.name).font(.caption2).foregroundStyle(Theme.secondaryText)
             context.draw(name, at: CGPoint(x: left + 4, y: y - 2), anchor: .bottomLeading)
             let value = Text("\(Int(score))").font(.caption2).foregroundStyle(Theme.secondaryText)
             context.draw(value, at: CGPoint(x: left - 4, y: y), anchor: .trailing)
         }
-        let steady = Text(NurseMapLevel.steady.name).font(.caption2).foregroundStyle(Theme.secondaryText.opacity(0.8))
+        let steady = Text(NurseMapLevel.steady.name).font(.caption2).foregroundStyle(Theme.secondaryText)
         context.draw(steady, at: CGPoint(x: left + 4, y: yPos(0) - 2), anchor: .bottomLeading)
     }
 

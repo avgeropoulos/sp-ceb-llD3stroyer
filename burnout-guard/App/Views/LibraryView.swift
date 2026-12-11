@@ -20,7 +20,7 @@ struct LibrarySections: View {
         Section {
             Text("Short findings from published research. Tap one to see the source.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
                 .listRowBackground(Color.clear)
         } header: {
             Text("By the numbers")
@@ -47,10 +47,10 @@ struct LibrarySections: View {
                             .font(.headline)
                         Text(article.summary)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                         Text("\(article.minutes) min read")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                     }
                     .padding(.vertical, 4)
                 }
@@ -82,7 +82,7 @@ struct ArticleView: View {
                     .font(.title.weight(.semibold))
                 Text("By \(article.byline) · \(article.minutes) min read")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                 ForEach(article.paragraphs, id: \.self) { paragraph in
                     Text(paragraph)
                         .lineSpacing(4)
@@ -90,7 +90,7 @@ struct ArticleView: View {
                 Divider()
                 Text(ArticleLibrary.disclaimer)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
             .padding(20)
         }

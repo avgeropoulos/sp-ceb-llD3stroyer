@@ -106,7 +106,7 @@ private struct ExtraShiftInputs: View {
                     Text(k.label).tag(k)
                 }
             }
-            .pickerStyle(.segmented)
+            .adaptivePickerStyle()
             MinuteOfDayPicker(title: "Starts", date: day, minute: $start)
             MinuteOfDayPicker(title: "Ends", date: day, minute: $end)
             if end <= start {

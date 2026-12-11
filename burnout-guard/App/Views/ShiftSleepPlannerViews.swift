@@ -128,7 +128,7 @@ private struct ShiftSleepInputsCard: View {
                     Text(k.label).tag(k)
                 }
             }
-            .pickerStyle(.segmented)
+            .adaptivePickerStyle()
             DatePicker("Starts", selection: $inputs.start, displayedComponents: [.date, .hourAndMinute])
             ShiftEndPicker(inputs: $inputs)
             Stepper(value: $inputs.commute, in: ShiftSleepPlanner.commuteRange, step: ShiftSleepPlanner.commuteStep) {
@@ -220,16 +220,26 @@ struct ShiftSleepResult: View {
 private struct ShiftSleepRow: View {
     let item: ShiftSleepItem
     let clock: PlanClock
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .subheadline) private var timeWidth: CGFloat = 96
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            ShiftSleepTimeLabel(item: item, clock: clock)
-                .frame(width: 96, alignment: .leading)
-            Image(systemName: ShiftSleepRow.symbol(item.id))
-                .foregroundStyle(Theme.accent)
-                .frame(width: 24)
-                .accessibilityHidden(true)
-            ShiftSleepRowText(id: item.id)
+        // At accessibility sizes the time goes above the text, so neither is squeezed.
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 6) {
+                ShiftSleepTimeLabel(item: item, clock: clock)
+                ShiftSleepRowText(id: item.id)
+            }
+        } else {
+            HStack(alignment: .top, spacing: 12) {
+                ShiftSleepTimeLabel(item: item, clock: clock)
+                    .frame(width: timeWidth, alignment: .leading)
+                Image(systemName: ShiftSleepRow.symbol(item.id))
+                    .foregroundStyle(Theme.accent)
+                    .iconColumn(24)
+                    .accessibilityHidden(true)
+                ShiftSleepRowText(id: item.id)
+            }
         }
     }
 
@@ -269,6 +279,7 @@ private struct ShiftSleepTimeLabel: View {
             }
         }
         .foregroundStyle(Theme.text)
+        .accessibilityElement(children: .combine)
     }
 }
 

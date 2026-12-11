@@ -43,9 +43,12 @@ private struct MilestonesContent: View {
 
 private struct MilestoneBadgeGrid: View {
     let ids: [MilestoneID]
+    /// Grows with the text size, so large text gets one badge per row.
+    @ScaledMetric(relativeTo: .footnote) private var minimumWidth: CGFloat = 140
 
     private var columns: [GridItem] {
-        [GridItem(.adaptive(minimum: 140), spacing: 8, alignment: .leading)]
+        // Capped below the narrowest card, so one column always fits.
+        [GridItem(.adaptive(minimum: min(minimumWidth, 280)), spacing: 8, alignment: .leading)]
     }
 
     var body: some View {
@@ -65,11 +68,12 @@ private struct MilestoneBadge: View {
         Label(id.badge, systemImage: "rosette")
             .font(.footnote.weight(.semibold))
             .foregroundStyle(Theme.ink(.insights))
-            .lineLimit(2)
+            // Wraps instead of cutting off at large text sizes.
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.tint(.insights), in: Capsule())
+            .background(Theme.tint(.insights), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .accessibilityLabel(id.badge + ". " + id.line)
     }
 }

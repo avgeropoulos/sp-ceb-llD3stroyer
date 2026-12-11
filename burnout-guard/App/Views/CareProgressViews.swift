@@ -197,6 +197,7 @@ private struct CareShieldsLabel: View {
             ForEach(0..<count, id: \.self) { _ in
                 Image(systemName: "shield.fill")
                     .foregroundStyle(Theme.ink(.today))
+                    .accessibilityHidden(true)
             }
             Text(NurseProgress.shieldsText(count))
                 .foregroundStyle(Theme.text)
@@ -356,6 +357,10 @@ private struct CareWeekCard: View {
             NurseEyebrow(text: NurseProgress.weekTitle, section: .today)
             CareWeekColumns(progress: progress, days: NurseProgress.weekDays(today: today))
                 .frame(height: 120)
+                // One element: the goal summary, then each day's points.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(NurseProgress.weekTitle)
+                .accessibilityValue(NurseProgress.weekAccessibility(progress, today: today))
             CareWeekLetters(days: NurseProgress.weekDays(today: today))
         }
         .card()
@@ -374,7 +379,6 @@ private struct CareWeekColumns: View {
                 HStack(alignment: .bottom, spacing: 10) {
                     ForEach(0..<7, id: \.self) { i in
                         CareWeekColumn(points: progress.week[i], top: top, height: proxy.size.height, met: progress.week[i] >= progress.goal)
-                            .accessibilityLabel(NurseProgress.weekColumnAccessibility(days[i], points: progress.week[i]))
                     }
                 }
                 CareGoalLine()
@@ -402,7 +406,6 @@ private struct CareWeekColumn: View {
             .frame(height: barHeight)
             .frame(maxWidth: .infinity)
             .opacity(points == 0 ? 0.3 : 1)
-            .accessibilityElement()
     }
 }
 
@@ -544,7 +547,7 @@ struct CareGoalSettingsSection: View {
             if denied {
                 Text("Notifications are turned off for \(AppInfo.name). You can allow them in the Settings app.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
         } header: {
             Text(NurseProgress.goalSettingTitle)

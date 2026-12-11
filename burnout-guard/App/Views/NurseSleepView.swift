@@ -37,6 +37,7 @@ private struct SleepLockedCard: View {
             Text("Plan sleep around every shift")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(Theme.text)
+                .accessibilityAddTraits(.isHeader)
             Text("When to stop caffeine, wind down and sleep, from published sleep research.")
                 .foregroundStyle(Theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -74,6 +75,7 @@ private struct ShiftsLatelyRows: View {
                 Text(row)
                     .font(.subheadline)
                     .foregroundStyle(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .card()

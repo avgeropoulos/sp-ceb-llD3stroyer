@@ -31,28 +31,30 @@ struct OutlookContent: View {
             }
             Text("Your week ahead")
                 .font(.title2.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
             WeekAheadSection(outlook: model.outlook)
 
             Text("What if")
                 .font(.title2.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
                 .padding(.top, 8)
             Text(AppInfo.isNurse ? FirstWeek.whatIfLine
                  : "Estimates of how one small change might shift your strain, from research and your own check-ins.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             ForEach(WhatIfKind.allCases, id: \.self) { kind in
                 NavigationLink(value: kind) {
                     HStack {
                         Image(systemName: kind.symbol)
                             .foregroundStyle(Theme.accent)
-                            .frame(width: 28)
+                            .iconColumn()
                             .accessibilityHidden(true)
                         Text(kind.title)
                             .foregroundStyle(.primary)
                         Spacer()
                         Image(systemName: "chevron.right")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                             .accessibilityHidden(true)
                     }
                     .card()
@@ -70,12 +72,12 @@ struct OutlookContent: View {
                             .foregroundStyle(.primary)
                         Text("Published findings on cutting hours, leaving and retiring early.")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                     }
                     Spacer()
                     Image(systemName: "chevron.right")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                         .accessibilityHidden(true)
                 }
                 .card()
@@ -119,7 +121,7 @@ private struct WeekAheadSection: View {
                 ProgressView(value: Double(min(have, need)), total: Double(need))
                 Text("It appears once there are 14 check-ins from the last 90 days, so it is based on enough of your own mornings. \(outlook.remaining) to go.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
             .card()
         case .needRecentData(let have, let need):
@@ -170,9 +172,10 @@ private struct ReadyOutlook: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(headline)
                     .font(.title3.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
                 Text(direction)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
 
             Chart {
@@ -195,7 +198,7 @@ private struct ReadyOutlook: View {
                     .annotation(position: .top, alignment: .leading) {
                         Text("Heavier than usual")
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                     }
             }
             .chartYScale(domain: 0...100)
@@ -207,28 +210,12 @@ private struct ReadyOutlook: View {
             .frame(height: 200)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(forecast.days.map { d in
-                "\(d.day.date().formatted(.dateTime.weekday(.wide))): about \(whole(d.expected)), likely between \(whole(d.low)) and \(whole(d.high))."
+                d.spoken(weekday: d.day.date().formatted(.dateTime.weekday(.wide)))
             }.joined(separator: " "))
 
             VStack(spacing: 8) {
                 ForEach(forecast.days) { d in
-                    HStack {
-                        Text(d.day.date().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
-                            .frame(minWidth: 90, alignment: .leading)
-                        Text("about \(whole(d.expected))")
-                        Text("\(whole(min(d.low, d.high))) to \(whole(max(d.low, d.high)))")
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        switch d.tag {
-                        case .likelyHeavier:
-                            Text("Likely heavier").font(.caption.weight(.semibold)).foregroundStyle(Theme.warm)
-                        case .possiblyHeavier:
-                            Text("Could be heavier").font(.caption).foregroundStyle(Theme.warm)
-                        case .none:
-                            EmptyView()
-                        }
-                    }
-                    .font(.subheadline)
+                    OutlookDayRow(day: d)
                 }
             }
 
@@ -238,20 +225,74 @@ private struct ReadyOutlook: View {
             if let acc = forecast.accuracy {
                 Text("Tested on your last \(acc.evaluated) check-ins, this outlook was typically off by about \(whole(acc.typicalError)) points, and within 10 points \(whole(acc.within10 * 100))% of the time.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             } else {
                 Text("There isn't enough history yet to test how accurate this is for you.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
 
             Text("The outlook extends the trend in your own check-ins. It is a general wellness estimate, not a diagnosis or a prediction of any medical condition.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             NavigationLink("How this works") { HowOutlookWorksView() }
                 .font(.subheadline)
         }
         .card()
+    }
+}
+
+/// One day of the outlook: the date, about how heavy, the likely range and a heavier tag.
+/// In a row at standard sizes; stacked at accessibility sizes so nothing is squeezed.
+private struct OutlookDayRow: View {
+    let day: OutlookDay
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 2) {
+                    dateText
+                    HStack(spacing: 8) { valueTexts }
+                    tagText
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack {
+                    dateText
+                        .frame(minWidth: 90, alignment: .leading)
+                    valueTexts
+                    Spacer()
+                    tagText
+                }
+            }
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(day.spoken(weekday: day.day.date().formatted(.dateTime.weekday(.wide))))
+    }
+
+    private var dateText: some View {
+        Text(day.day.date().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+    }
+
+    @ViewBuilder
+    private var valueTexts: some View {
+        Text("about \(whole(day.expected))")
+        Text("\(whole(min(day.low, day.high))) to \(whole(max(day.low, day.high)))")
+            .foregroundStyle(Theme.secondaryText)
+    }
+
+    @ViewBuilder
+    private var tagText: some View {
+        switch day.tag {
+        case .likelyHeavier:
+            Text("Likely heavier").font(.caption.weight(.semibold)).foregroundStyle(Theme.warm)
+        case .possiblyHeavier:
+            Text("Could be heavier").font(.caption).foregroundStyle(Theme.warm)
+        case .none:
+            EmptyView()
+        }
     }
 }
 

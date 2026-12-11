@@ -25,7 +25,7 @@ struct HomeView: View {
 
                     Text(model.today.date().formatted(.dateTime.weekday(.wide).month().day()))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
 
                     if let checkIn = model.todaysCheckIn {
                         if let nudge = model.todaysNudge {
@@ -39,7 +39,7 @@ struct HomeView: View {
                     if model.report.checkInStreak > 1 {
                         Label("\(model.report.checkInStreak) \(AppInfo.isNurse ? "days" : "mornings") in a row", systemImage: "calendar")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                     }
 
                     if case .needMoreData = model.outlook.status, model.outlook.remaining > 0 {
@@ -48,7 +48,7 @@ struct HomeView: View {
                               : "Your outlook appears after \(model.outlook.remaining) more check-ins.",
                               systemImage: "chart.line.uptrend.xyaxis")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                     }
 
                     WellnessDisclaimer()
@@ -78,15 +78,33 @@ struct AppUpdateBanner: View {
     let message: String
     let storeURL: URL
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack {
-            Text(message)
-                .font(.subheadline)
-            Spacer()
-            Link("Update", destination: storeURL)
-                .font(.subheadline.weight(.semibold))
+        // Side by side; the link under the message at accessibility text sizes.
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(message)
+                        .fixedSize(horizontal: false, vertical: true)
+                    updateLink
+                }
+            } else {
+                HStack {
+                    Text(message)
+                    Spacer()
+                    updateLink
+                }
+            }
         }
+        .font(.subheadline)
         .card()
+    }
+
+    private var updateLink: some View {
+        Link("Update", destination: storeURL)
+            .font(.subheadline.weight(.semibold))
+            .frame(minHeight: 44)
     }
 }
 
@@ -98,9 +116,10 @@ struct CheckInPromptCard: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(AppInfo.isNurse ? "Hello" : "Good morning")
                 .font(.title2.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
             Text(AppInfo.isNurse ? FirstWeek.checkInDescription
                  : "Five quick questions about sleep, energy, mood, your body, and yesterday's downtime.")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             Button("Start today's check-in", action: start)
                 .buttonStyle(PrimaryButtonStyle())
         }
@@ -118,26 +137,46 @@ struct TodaySummaryCard: View {
             HStack {
                 Text("This morning")
                     .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button("Edit", action: edit)
                     .font(.subheadline)
+                    .frame(minHeight: 44)
+                    .accessibilityLabel("Edit today's check-in")
             }
-            HStack(spacing: 12) {
-                ScoreTile(label: "Sleep", value: checkIn.sleep)
-                ScoreTile(label: "Energy", value: checkIn.energy)
-                ScoreTile(label: "Mood", value: checkIn.mood)
-            }
+            ScoreTilesRow(checkIn: checkIn)
             Label(checkIn.hadDowntime ? "Had downtime yesterday" : "No real downtime yesterday",
                   systemImage: checkIn.hadDowntime ? "leaf" : "leaf.circle")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             if !checkIn.bodySignals.isEmpty {
                 Text(BodySignal.allCases.filter(checkIn.bodySignals.contains).map(\.label).joined(separator: " · "))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
         .card()
+    }
+}
+
+/// Sleep, energy and mood side by side; stacked at accessibility text sizes so the labels fit.
+private struct ScoreTilesRow: View {
+    let checkIn: CheckIn
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(spacing: 8) { tiles }
+        } else {
+            HStack(spacing: 12) { tiles }
+        }
+    }
+
+    @ViewBuilder
+    private var tiles: some View {
+        ScoreTile(label: "Sleep", value: checkIn.sleep)
+        ScoreTile(label: "Energy", value: checkIn.energy)
+        ScoreTile(label: "Mood", value: checkIn.mood)
     }
 }
 
@@ -151,7 +190,7 @@ private struct ScoreTile: View {
                 .font(.title2.weight(.semibold))
             Text(label)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
@@ -208,10 +247,11 @@ struct NudgeCard: View {
                 .foregroundStyle(Theme.warm)
             Text(nudge.title)
                 .font(.title3.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
             Text(nudge.body)
             Text(nudge.reason)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
 
             switch nudge.action {
             case .breathing:

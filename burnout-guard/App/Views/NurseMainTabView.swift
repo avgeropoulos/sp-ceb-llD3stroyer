@@ -269,6 +269,7 @@ struct NurseEyebrow: View {
         Text(text)
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Theme.ink(section))
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

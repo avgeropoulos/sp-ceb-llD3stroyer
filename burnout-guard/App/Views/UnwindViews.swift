@@ -46,25 +46,25 @@ struct UnwindCard: View {
                 .font(.headline)
             Text("Three light games for a short break. No scores to beat.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             ForEach(UnwindGame.allCases) { game in
                 Button { playing = game } label: {
                     HStack(spacing: 12) {
                         Image(systemName: game.symbol)
                             .foregroundStyle(Theme.accent)
-                            .frame(width: 28)
+                            .iconColumn()
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(game.title).foregroundStyle(.primary)
                             Text(game.subtitle)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.secondaryText)
                                 .multilineTextAlignment(.leading)
                         }
                         Spacer()
                         Image(systemName: "chevron.right")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                             .accessibilityHidden(true)
                     }
                     .padding(.vertical, 4)
@@ -340,6 +340,7 @@ struct CalmMatchView: View {
 struct BreathingGardenView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var garden = BreathGarden()
     @State private var hint: String?
     @State private var recorded = false
@@ -351,9 +352,11 @@ struct BreathingGardenView: View {
                     ForEach(0..<BreathGarden.goal, id: \.self) { i in
                         Image(systemName: i < garden.flowers ? "camera.macro" : "circle.dotted")
                             .font(.title2)
-                            .foregroundStyle(i < garden.flowers ? Theme.warm : Color.secondary)
+                            .foregroundStyle(i < garden.flowers ? Theme.warm : Theme.secondaryText)
                     }
                 }
+                // Six icons in a row: capped so they still fit across at the largest text sizes.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(garden.flowers) of \(BreathGarden.goal) flowers")
 
@@ -364,7 +367,7 @@ struct BreathingGardenView: View {
                         .font(.title2.weight(.semibold))
                     Circle()
                         .fill(Theme.accent.opacity(0.55))
-                        .frame(width: 220, height: 220)
+                        .frame(width: circleSize, height: circleSize)
                         .scaleEffect(circleScale)
                         .animation(circleAnimation, value: garden.isHolding)
                         .gesture(
@@ -378,14 +381,18 @@ struct BreathingGardenView: View {
                         .accessibilityAddTraits(.isButton)
                     Text(hint ?? "Hold the circle to breathe in. Let go to breathe out.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
             }
             .padding(24)
         }
     }
+
+    /// Smaller at accessibility text sizes, so the words around it keep their room.
+    private var circleSize: CGFloat { dynamicTypeSize.isAccessibilitySize ? 150 : 220 }
 
     private var circleScale: CGFloat {
         if reduceMotion { return 1 }

@@ -394,8 +394,10 @@ struct AddCredentialSheet: View {
 
 private struct CredentialNameSection: View {
     @Binding var name: String
+    /// Grows with the text size (capped so one column always fits), so long names are not cut.
+    @ScaledMetric(relativeTo: .subheadline) private var chipWidth: CGFloat = 120
 
-    private let columns: [GridItem] = [GridItem(.adaptive(minimum: 120), spacing: 8)]
+    private var columns: [GridItem] { [GridItem(.adaptive(minimum: min(chipWidth, 280)), spacing: 8)] }
 
     var body: some View {
         Section {

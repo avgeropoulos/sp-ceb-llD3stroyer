@@ -51,15 +51,17 @@ private struct SnapshotIntroView: View {
                     .padding(.top, 24)
                 Text(NurseSnapshot.introTitle)
                     .font(.largeTitle.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
                     .foregroundStyle(Theme.text)
                 Text(NurseSnapshot.introBody)
                     .foregroundStyle(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
                 Button("Start", action: start)
                     .buttonStyle(PrimaryButtonStyle())
                     .padding(.top, 8)
                 Button("Skip for now", action: skip)
                     .font(.headline)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, minHeight: 44)
             }
             .padding(24)
         }
@@ -77,6 +79,7 @@ private struct BurnoutSnapshotScreen: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text(NurseSnapshot.title)
                     .font(.largeTitle.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
                     .foregroundStyle(Theme.text)
                     .padding(.top, 24)
                 if let evaluation = model.latestMapEvaluation {
@@ -145,6 +148,7 @@ private struct SnapshotProjectionCard: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(NurseSnapshot.projectionTitle)
                 .font(.headline)
+                .accessibilityAddTraits(.isHeader)
                 .foregroundStyle(Theme.text)
             Text(NurseSnapshot.projectionLine(projection, date: endDate))
                 .font(.subheadline)
@@ -174,6 +178,7 @@ private struct SnapshotHelpsCard: View {
         VStack(alignment: .leading, spacing: 18) {
             Text(NurseSnapshot.whatHelpsTitle)
                 .font(.headline)
+                .accessibilityAddTraits(.isHeader)
                 .foregroundStyle(Theme.text)
             Text(NurseMap.whatHelpsUnit)
                 .font(.subheadline.weight(.semibold))

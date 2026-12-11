@@ -114,7 +114,7 @@ private struct GuidedPlayer: View {
                     .accessibilityAddTraits(.updatesFrequently)
                 Text(finished ? "Today is in your breathing log." : remainingText)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .monospacedDigit()
                 GuidedControls(running: $running, finished: finished) { dismiss() }
             }

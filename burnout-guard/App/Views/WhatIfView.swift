@@ -138,20 +138,20 @@ private struct ReadyEstimate: View {
             Text("Heavier-than-usual days in a month: about \(whole(estimate.heavierNow)) now, about \(whole(estimate.heavierAfter)) with this change.")
             Text(sourceLine)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             if estimate.source != .yours {
                 Text("Studies measured short breaks or breathing practice against fatigue or stress, not this score, so the estimate assumes the effect on you is somewhere between none and the size seen in studies, most likely about half.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
             if let direct = estimate.directShare {
                 Text("About \(points(direct)) points of this comes straight from how the score is built; the rest is how your other answers tend to differ.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
             Text("An estimate, not a promise. Patterns in your own check-ins are not proof of cause.")
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
         }
         .card()
     }

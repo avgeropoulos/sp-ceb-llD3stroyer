@@ -46,7 +46,7 @@ struct SourcesView: View {
                             NavigationLink(value: EvidenceLink(id: entry.id)) {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(entry.wording).font(.subheadline)
-                                    Text(entry.shortSource).font(.caption).foregroundStyle(.secondary)
+                                    Text(entry.shortSource).font(.caption).foregroundStyle(Theme.secondaryText)
                                 }
                             }
                         }
@@ -75,13 +75,13 @@ struct SourceDetailView: View {
                     Text("Type of study: \(entry.design)")
                     Text(entry.citation)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                     if let url = URL(string: entry.url) {
                         Link("Open the source", destination: url)
                     }
                     Text("Read in: \(entry.source).")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
                 .padding(20)
             }
@@ -144,7 +144,7 @@ struct ByTheNumbersSection: View {
                         NavigationLink(value: EvidenceLink(id: entry.id)) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(entry.wording).font(.subheadline)
-                                Text(entry.shortSource).font(.caption).foregroundStyle(.secondary)
+                                Text(entry.shortSource).font(.caption).foregroundStyle(Theme.secondaryText)
                             }
                             .padding(.vertical, 2)
                         }

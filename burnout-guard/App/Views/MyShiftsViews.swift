@@ -474,7 +474,7 @@ private struct ShiftKindPicker: View {
             }
             Text("Off").tag(ShiftSleepKind?.none)
         }
-        .pickerStyle(.segmented)
+        .adaptivePickerStyle()
     }
 }
 

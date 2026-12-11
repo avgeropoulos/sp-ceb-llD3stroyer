@@ -23,7 +23,7 @@ struct NurseFindingsSection: View {
                     Text(t.title).tag(t)
                 }
             }
-            .pickerStyle(.segmented)
+            .adaptivePickerStyle()
             ForEach(tone.items) { item in
                 FindingCard(item: item, tone: tone)
             }
@@ -101,31 +101,97 @@ private struct FindingBars: View {
 private struct FindingBarRow: View {
     let bar: NurseFinding.Bar
     let color: Color
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Wide enough for "60 or older women" (gender-age) in two lines at most.
     @ScaledMetric(relativeTo: .footnote) private var labelWidth: CGFloat = 104
+    @ScaledMetric(relativeTo: .footnote) private var percentWidth: CGFloat = 40
 
     var body: some View {
-        HStack(spacing: 8) {
-            Text(bar.label)
-                .font(.footnote)
-                .foregroundStyle(Theme.text)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(width: labelWidth, alignment: .leading)
-            GeometryReader { geo in
-                Capsule()
-                    .fill(color.opacity(0.85))
-                    .frame(width: max(4, geo.size.width * bar.value))
+        Group {
+            // At accessibility sizes the label goes above its bar, so the bar keeps its width.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    labelText
+                    HStack(spacing: 8) {
+                        barShape
+                        percentText
+                    }
+                }
+            } else {
+                HStack(spacing: 8) {
+                    labelText
+                        .frame(width: labelWidth, alignment: .leading)
+                    barShape
+                    percentText
+                }
             }
-            .frame(height: 12)
-            Text(percent)
-                .font(.footnote.monospacedDigit().weight(.semibold))
-                .foregroundStyle(Theme.text)
-                .frame(width: 40, alignment: .trailing)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(bar.label): \(percent)")
+    }
+
+    private var labelText: some View {
+        Text(bar.label)
+            .font(.footnote)
+            .foregroundStyle(Theme.text)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var barShape: some View {
+        GeometryReader { geo in
+            Capsule()
+                .fill(color.opacity(0.85))
+                .frame(width: max(4, geo.size.width * bar.value))
+        }
+        .frame(height: 12)
+    }
+
+    private var percentText: some View {
+        Text(percent)
+            .font(.footnote.monospacedDigit().weight(.semibold))
+            .foregroundStyle(Theme.text)
+            .frame(minWidth: percentWidth, alignment: .trailing)
     }
 
     private var percent: String { "\(Int((bar.value * 100).rounded()))%" }
+}
+
+/// The big figure beside its headline; the headline under it at accessibility sizes.
+private struct FindingOfTheDayFigure: View {
+    let figure: String
+    let headline: String
+    let color: Color
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+                figureText
+                headlineText
+            }
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                figureText
+                headlineText
+            }
+        }
+    }
+
+    private var figureText: some View {
+        Text(figure)
+            .font(.system(.title, design: .rounded).weight(.heavy))
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+
+    private var headlineText: some View {
+        Text(headline)
+            .font(.headline)
+            .foregroundStyle(Theme.text)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+    }
 }
 
 /// Today: one finding a day, good news and hard truths taking turns.
@@ -141,17 +207,7 @@ struct FindingOfTheDayCard: View {
                       systemImage: pick.tone.symbol)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(pick.tone.color)
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text(pick.item.figure)
-                        .font(.system(.title, design: .rounded).weight(.heavy))
-                        .foregroundStyle(pick.tone.color)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    Text(pick.item.headline)
-                        .font(.headline)
-                        .foregroundStyle(Theme.text)
-                        .multilineTextAlignment(.leading)
-                }
+                FindingOfTheDayFigure(figure: pick.item.figure, headline: pick.item.headline, color: pick.tone.color)
                 Text("See all findings")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.accent)

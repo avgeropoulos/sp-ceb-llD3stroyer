@@ -52,7 +52,7 @@ struct SettingsView: View {
                 if reminderDenied {
                     Text("Notifications are turned off for Burnout Guard. You can allow them in the Settings app.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
             }
 
@@ -107,7 +107,7 @@ struct SettingsView: View {
                     if let checked = content.lastChecked {
                         Text("Checked \(checked.formatted(.relative(presentation: .named)))")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                     }
                     if let contentMessage {
                         Text(contentMessage)
@@ -131,7 +131,7 @@ struct SettingsView: View {
                     Link("\(update.message) Update in the App Store", destination: update.storeURL)
                 } else {
                     Text("App version \(ContentUpdater.installedVersion)")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
                 WellnessDisclaimer()
                 SupportResources()
@@ -232,13 +232,13 @@ struct InsightsPreviewView: View {
                     row("Days with downtime", insight.downtimeRange)
                 } else {
                     Text("Nothing would be shared yet. A week needs at least 4 check-ins.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
             }
             Section {
                 Text(model.shareAnonymousInsights ? "Sharing is on." : "Sharing is off. Nothing leaves this phone.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
         .navigationTitle("Anonymous insights")
@@ -249,7 +249,7 @@ struct InsightsPreviewView: View {
         HStack {
             Text(label)
             Spacer()
-            Text(value).foregroundStyle(.secondary)
+            Text(value).foregroundStyle(Theme.secondaryText)
         }
     }
 }
