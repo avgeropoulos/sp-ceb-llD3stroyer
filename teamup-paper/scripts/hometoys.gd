@@ -81,6 +81,8 @@ const TOYS := {
 	"fire_truck": {"say": "WEE-OO WEE-OO!", "color": "e8413b", "sfx": "alert"},
 	"fire_bell": {"say": "DING DING DING!", "color": "ffb02e", "sfx": "coin"},
 	"toy_digger": {"say": "BEEP BEEP! DIG DIG DIG!", "color": "ffd23a", "sfx": "break"},
+	"toy_treehouse": {"say": "TREEHOUSE CLUB! NO KRAGS ALLOWED!", "color": "5ec04a", "sfx": "coin"},
+	"tire_swing": {"say": "WHEEE! SWING HIGHER!", "color": "ffb02e", "sfx": "jump2"},
 	"toy_crane": {"say": "LIFT IT UP HIGH!", "color": "ffd23a", "sfx": "jump2"},
 	"milkshake": {"say": "SLUUURP!", "color": "ff9fc0", "sfx": "jump2"},
 	"garden_gnome": {"say": "HELLO THERE!", "color": "3a7ad0", "sfx": "jump2"},

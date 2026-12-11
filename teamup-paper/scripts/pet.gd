@@ -58,10 +58,11 @@ const KINDS := {
 	"rollo": {"name": "ROLLO", "world": "studio", "color": "23233a", "fly": 0.0, "every": 60.0, "coins": 23, "found": "ACTION! ROLLO the little film reel found 23 coins!"},
 	"freckles": {"name": "FRECKLES", "world": "firestation", "color": "fdfdf4", "fly": 0.0, "every": 60.0, "coins": 23, "found": "WOOF! FRECKLES the fire puppy found 23 coins!"},
 	"dozer": {"name": "DOZER", "world": "construction", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 24, "found": "BEEP BEEP! DOZER the little bulldozer dug up 24 coins!"},
+	"hazel": {"name": "HAZEL", "world": "treehouse", "color": "c98a4a", "fly": 0.0, "every": 60.0, "coins": 24, "found": "CHITTER CHITTER! HAZEL the squirrel found 24 coins with her acorns!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo", "freckles", "dozer"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo", "freckles", "dozer", "hazel"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -228,6 +229,24 @@ static func pinball() -> Node3D:
 	for k in 5:
 		var a := TAU * k / 5.0
 		P.part(n, P.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.06, 0.7 + cos(a) * 0.06, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -a), false)
+	return n
+
+
+## HAZEL: a little brown squirrel with a big fluffy tail curled up behind her, holding an acorn.
+static func squirrel_pal() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.sph(0.13), Vector3(0, 0.14, 0), Color("c98a4a"), Vector3(1, 1.1, 0.9))
+	P.part(n, P.sph(0.08), Vector3(0, 0.13, 0.09), Color("f0d8b0"), Vector3(0.9, 1.1, 0.5))
+	P.part(n, P.sph(0.1), Vector3(0, 0.33, 0.02), Color("c98a4a"))
+	for sx in [-1.0, 1.0]:
+		P.part(n, P.sph(0.04), Vector3(sx * 0.06, 0.43, 0.0), Color("a8692e"), Vector3(0.8, 1.5, 0.6))
+		P.part(n, P.sph(0.022), Vector3(sx * 0.04, 0.35, 0.09), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.sph(0.015), Vector3(0, 0.31, 0.11), Color("6a4a2a"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.sph(0.12), Vector3(0, 0.22, -0.17), Color("a8692e"), Vector3(0.8, 1.3, 0.7))
+	P.part(n, P.sph(0.1), Vector3(0, 0.4, -0.2), Color("a8692e"), Vector3(0.8, 1.0, 0.7))
+	P.part(n, P.sph(0.045), Vector3(0, 0.2, 0.13), Color("c98a4a"), Vector3(1, 1.2, 1))
+	P.part(n, P.sph(0.045), Vector3(0, 0.235, 0.13), Color("6a4a2a"), Vector3(1.05, 0.5, 1.05))
 	return n
 
 
@@ -857,6 +876,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = dal_pup()
 		"dozer":
 			body = mini_dozer()
+		"hazel":
+			body = squirrel_pal()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

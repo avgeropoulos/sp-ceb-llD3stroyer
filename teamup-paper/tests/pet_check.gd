@@ -549,6 +549,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					dzr.step(1.0 / 60)
 				check(g.coins == coins39 + 24, "DOZER finds 24 coins (%d)" % (g.coins - coins39))
+				# HAZEL (TREEHOUSE FOREST)
+				g.cleared_w["treehouse"] = 1
+				check(HomePet.owned(g).slice(40) == ["hazel"], "SQUIRREL KRAG brings HAZEL (%s)" % str(HomePet.owned(g)))
+				var hzl := HomePet.new()
+				g.level.add_child(hzl)
+				hzl.setup(g, g.level, "hazel", 40)
+				check(hzl.tag.text == "HAZEL", "its name is over it")
+				var coins40: int = g.coins
+				hzl.dig_t = 0.05
+				for i in 10:
+					hzl.step(1.0 / 60)
+				check(g.coins == coins40 + 24, "HAZEL finds 24 coins (%d)" % (g.coins - coins40))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

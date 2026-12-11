@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -260,6 +260,10 @@ const INFO := {
 		"sky": ["6a9ae0", "c0d8f0", "fff0d8"], "fog": "ece4d4", "sun": "fff0d0", "ambient": "f4ece0",
 		"map": Vector3(722, 0, 104), "top": "dirt", "side": "dirt", "boss_hp": 300,
 		"hello": "Hard hats on! A dusty CONSTRUCTION SITE with steel girders, dirt piles and cement mixers! See a big yellow jackhammer? Touch it: RAT-A-TAT! The rumble shakes bad guys up. DIGGER KRAG is TOO HARD-HATTED... until the rumble gets him!"},
+	"treehouse": {"name": "63-1  TREEHOUSE FOREST", "short": "TREEHOUSE", "song": "cozy", "after": "construction",
+		"sky": ["5aa0e8", "c8e8ff", "e8f8d8"], "fog": "d8ecd0", "sun": "fff4d0", "ambient": "e4f0dc",
+		"map": Vector3(738, 0, 112), "top": "grass_top", "side": "grass_side", "boss_hp": 305,
+		"hello": "A leafy TREEHOUSE FOREST with little trees, leaf piles and log piles! See a big acorn on a tree stump? Touch it: POP-POP! Acorns rain down and conk bad guys on the head. SQUIRREL KRAG is TOO BUSHY... until the acorns get him!"},
 }
 
 ## The home island on the sky map.

@@ -636,6 +636,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "sitebank", "name": "SITE BANK", "what": "The JACKHAMMER at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigacorn", "name": "BIG ACORN", "what": "An ACORN POPPER's acorns go farther", "color": "c98a4a",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "hardacorn", "name": "HARD ACORN", "what": "An ACORN POPPER hits bad guys harder", "color": "6a4a2a",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "acornpurse", "name": "ACORN PURSE", "what": "+1 coin for every bad guy an ACORN POPPER reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickacorn", "name": "QUICK ACORN", "what": "ACORN POPPERS fill up again sooner", "color": "3a6ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longconk", "name": "LONG CONK", "what": "Bad guys stay conked longer", "color": "ffb02e",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doubleacorn", "name": "DOUBLE POP", "what": "Every ACORN POPPER pops one more time by itself", "color": "5ec04a",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "treepurse", "name": "TREE PURSE", "what": "+2 coins every time the ACORN POPPER at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "treebank", "name": "TREE BANK", "what": "The ACORN POPPER at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -991,6 +1007,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG ACORN / HARD ACORN / ACORN PURSE / QUICK ACORN / LONG CONK / DOUBLE POP (ACORN POPPERS).
+static func nut_far(game) -> float:
+	return 1.5 * level(game, "bigacorn")
+
+
+static func nut_dmg(game) -> int:
+	return 2 * level(game, "hardacorn")
+
+
+static func nut_coins(game) -> int:
+	return level(game, "acornpurse")
+
+
+static func nut_cool(game) -> float:
+	return 1.2 * level(game, "quickacorn")
+
+
+static func nut_stun(game) -> float:
+	return 1.0 * level(game, "longconk")
+
+
+static func nut_echo(game) -> int:
+	return level(game, "doubleacorn")
+
+
+## TREE PURSE: more coins every time the ACORN POPPER at home pays.
+static func tree_coins(game) -> int:
+	return 2 * level(game, "treepurse")
+
+
+## TREE BANK: how many more times the ACORN POPPER at home pays every visit.
+static func tree_more(game) -> int:
+	return 3 * level(game, "treebank")
 
 
 ## BIG JACK / HARD JACK / JACK PURSE / QUICK JACK / LONG SHAKE / DOUBLE JACK (JACKHAMMERS).

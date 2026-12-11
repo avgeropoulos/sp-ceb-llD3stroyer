@@ -1477,6 +1477,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 63: TREEHOUSE FOREST (`treehouse`) and SQUIRREL KRAG
+
+* A leafy forest (`treehouse`, after CONSTRUCTION SITE) on grass with a plank path: **ACORN POPPERS** on round plank
+  pads with a green and yellow edge (`Level._nut_spot`, `nut_spots`), little **trees** (`_tree_fort`), **leaf piles**
+  (`_leaf_pile`) and **log piles** (`_log_pile`).
+* **ACORN POPPERS** (`scripts/acornpop.gd`, class `AcornPoppers`, `main.gd` `nuts` / `nuts_now()`): touch one (`step`,
+  within `R`): POP-POP! The big acorn wiggles and a ring of falling acorns spreads out to `RING` (`SPEED` blocks a
+  second): every bad guy it reaches takes `DMG` and is CONKED for `STUN` s (`stuck_t`, `conked`: little acorns spin
+  over its head), and pays `PAY` coin. It never hurts you. Then it fills up again for `COOL` s (red light).
+* **SQUIRREL KRAG** (brown shell, squirrel ears and an acorn cap) is TOO BUSHY to hurt. His treetop has 4 acorn
+  poppers (`_make_nuts`, `BOSS_RING`); acorns that reach him (`nut_hit`): POP-POP! He wobbles for `NUT_STUN` s, and
+  hits count double meanwhile.
+* **The ACORN POPPER at home** (`main.gd` `home_nut`, `AcornPoppers.home_spot`, `home_fun`: an acorn popper by a little
+  toy treehouse): every pop pays `HOME_PAY` coins (NUTTY!), `HOME_MAX` times a visit. Test: `tests/acornpop_check.gd`.
+* Workshop page 39 (312 pieces): BIG ACORN (`nut_far`), HARD ACORN (`nut_dmg`), ACORN PURSE (`nut_coins`), QUICK ACORN
+  (`nut_cool`), LONG CONK (`nut_stun`), DOUBLE POP (`nut_echo`: pops once more), TREE PURSE (`tree_coins`) and
+  TREE BANK (`tree_more`).
+* Test: `tests/treehouse_check.gd`.
+
 ## World 62: CONSTRUCTION SITE (`construction`) and DIGGER KRAG
 
 * A dusty building site (`construction`, after FIRE STATION) on dirt with a road: **JACKHAMMERS** on round stone pads
@@ -2122,6 +2141,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 treehouse forest decorations (308 in all)
+
+TOY TREEHOUSE (TREEHOUSE CLUB! NO KRAGS ALLOWED!), TIRE SWING (WHEEE! SWING HIGHER!) (the two noisy ones are
+`HomeToys`), BIRDHOUSE, ACORN PILE, LOG BENCH and LITTLE PINE TREE (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: HAZEL (41 in all)
+
+* **HAZEL** the squirrel (beat SQUIRREL KRAG) scampers after you and finds 24 coins every 60 s (`HomePet.squirrel_pal()`).
 
 ## 6 construction site decorations (302 in all)
 
