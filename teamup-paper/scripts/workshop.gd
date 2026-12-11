@@ -540,6 +540,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "robobank", "name": "ROBO BANK", "what": "The ZAP COIL at home pays 3 more times every visit", "color": "c87a3a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigbeat", "name": "BIG BEAT", "what": "A BOOMBOX's music goes farther", "color": "ff5ab4",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "loudbeat", "name": "LOUD BEAT", "what": "A BOOMBOX hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "beatpurse", "name": "BEAT PURSE", "what": "+1 coin for every bad guy a BOOMBOX reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "fastbeat", "name": "FAST BEAT", "what": "BOOMBOXES are ready again sooner", "color": "6ad8ff",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longgroove", "name": "LONG GROOVE", "what": "Bad guys keep dancing longer", "color": "5ef08a",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublebeat", "name": "DOUBLE BEAT", "what": "Every BOOMBOX jams one more time by itself", "color": "ff5ab4",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "skatepurse", "name": "SKATE PURSE", "what": "+2 coins every time the BOOMBOX at home pays", "color": "5ef08a",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "skatebank", "name": "SKATE BANK", "what": "The BOOMBOX at home pays 3 more times every visit", "color": "e8413b",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -895,6 +911,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG BEAT / LOUD BEAT / BEAT PURSE / FAST BEAT / LONG GROOVE / DOUBLE BEAT (BOOMBOXES).
+static func boombox_far(game) -> float:
+	return 1.5 * level(game, "bigbeat")
+
+
+static func boombox_dmg(game) -> int:
+	return 2 * level(game, "loudbeat")
+
+
+static func boombox_coins(game) -> int:
+	return level(game, "beatpurse")
+
+
+static func boombox_cool(game) -> float:
+	return 1.2 * level(game, "fastbeat")
+
+
+static func boombox_stun(game) -> float:
+	return 1.0 * level(game, "longgroove")
+
+
+static func boombox_echo(game) -> int:
+	return level(game, "doublebeat")
+
+
+## SKATE PURSE: more coins every time the BOOMBOX at home pays.
+static func park_coins(game) -> int:
+	return 2 * level(game, "skatepurse")
+
+
+## SKATE BANK: how many more times the BOOMBOX at home pays every visit.
+static func park_more(game) -> int:
+	return 3 * level(game, "skatebank")
 
 
 ## BIG ZAP / POWER ZAP / BOLT PURSE / FAST COIL / LONG JOLT / TWIN ZAP (ZAP COILS).

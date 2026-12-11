@@ -69,6 +69,8 @@ const INFO := {
 		"hint": "TOO TALL! Bounce on a TRAMPOLINE and land on his head!"},
 	"champkrag": {"name": "CHAMP KRAG", "attacks": ["charge", "stomp", "balls", "charge", "spin"], "speed": 2.7, "big": true,
 		"hint": "TOO TOUGH! Run into a BOMB BALL to kick it at him!"},
+	"skaterkrag": {"name": "SKATER KRAG", "attacks": ["charge", "spin", "balls", "charge", "stomp"], "speed": 3.2, "big": true,
+		"hint": "TOO RAD! Jam a BOOMBOX when he's near it: JAM!"},
 	"boltkrag": {"name": "BOLT KRAG", "attacks": ["charge", "stomp", "balls", "spin", "stomp"], "speed": 3.0, "big": true,
 		"hint": "TOO METAL! Zap a ZAP COIL when he's near it: ZAP!"},
 	"capekrag": {"name": "CAPE KRAG", "attacks": ["charge", "stomp", "balls", "spin", "charge"], "speed": 3.0, "big": true,
@@ -141,7 +143,7 @@ const INFO := {
 const BY_WORLD := {"meadow": "kragjr", "frost": "zippo", "dunes": "rocko", "swamp": "drykragjr", "moon": "maestro",
 	"lava": "drykrag", "candy": "glamma", "beach": "bruto", "jungle": "specs", "cloud": "kingkrag",
 	"toys": "toykrag", "crystal": "crystalkrag", "wonder": "wonderkrag",
-	"bombs": "boomkrag", "fort": "stonekrag", "volcano": "bullkrag", "giant": "titankrag", "city": "shadowkrag", "pirate": "captainkrag", "dino": "rexkrag", "spooky": "spookkrag", "disco": "discokrag", "circus": "stiltkrag", "sports": "champkrag", "west": "banditkrag", "factory": "robokrag", "hive": "buzzkrag", "clock": "clockkrag", "festival": "rocketkrag", "splash": "blazekrag", "train": "steamkrag", "knight": "knightkrag", "pinball": "pinballkrag", "rink": "hockeykrag", "games": "dominokrag", "playground": "teeterkrag", "bath": "muckykrag", "funhouse": "gigglekrag", "ninja": "ninjakrag", "windy": "balloonkrag", "junk": "junkkrag", "farm": "farmkrag", "wizard": "wizkrag", "safari": "lionkrag", "reef": "octokrag", "dream": "pajamakrag", "party": "partykrag", "shroom": "shroomkrag", "icecream": "scoopkrag", "artpark": "paintkrag", "alien": "zorpkrag", "pizza": "pizzakrag", "pyramid": "pharaohkrag", "dragon": "dragonkrag", "herocity": "capekrag", "robolab": "boltkrag"}
+	"bombs": "boomkrag", "fort": "stonekrag", "volcano": "bullkrag", "giant": "titankrag", "city": "shadowkrag", "pirate": "captainkrag", "dino": "rexkrag", "spooky": "spookkrag", "disco": "discokrag", "circus": "stiltkrag", "sports": "champkrag", "west": "banditkrag", "factory": "robokrag", "hive": "buzzkrag", "clock": "clockkrag", "festival": "rocketkrag", "splash": "blazekrag", "train": "steamkrag", "knight": "knightkrag", "pinball": "pinballkrag", "rink": "hockeykrag", "games": "dominokrag", "playground": "teeterkrag", "bath": "muckykrag", "funhouse": "gigglekrag", "ninja": "ninjakrag", "windy": "balloonkrag", "junk": "junkkrag", "farm": "farmkrag", "wizard": "wizkrag", "safari": "lionkrag", "reef": "octokrag", "dream": "pajamakrag", "party": "partykrag", "shroom": "shroomkrag", "icecream": "scoopkrag", "artpark": "paintkrag", "alien": "zorpkrag", "pizza": "pizzakrag", "pyramid": "pharaohkrag", "dragon": "dragonkrag", "herocity": "capekrag", "robolab": "boltkrag", "skatepark": "skaterkrag"}
 const KRAGLINGS := ["zippo", "rocko", "maestro", "glamma", "bruto", "specs", "tiny"]
 
 

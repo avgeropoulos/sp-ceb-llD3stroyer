@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"skaterkrag": {"skin": "6abf4b", "shell": "ff5ab4", "hair": "none", "hc": "", "size": 1.6, "extra": ["skatecap", "spikes", "brows", "cuffs"]},
 	"boltkrag": {"skin": "6abf4b", "shell": "8a90a8", "hair": "none", "hc": "", "size": 1.6, "extra": ["robohelm", "spikes", "brows", "cuffs"]},
 	"capekrag": {"skin": "6abf4b", "shell": "3a6ae8", "hair": "none", "hc": "", "size": 1.6, "extra": ["herocape", "spikes", "brows", "cuffs"]},
 	"dragonkrag": {"skin": "4ac070", "shell": "a83aa8", "hair": "none", "hc": "", "size": 1.6, "extra": ["dragonwings", "spikes", "brows", "cuffs"]},
@@ -1934,6 +1935,13 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "skatecap" in L.extra:   # SKATER KRAG: a backwards cap and a big skateboard under his feet
+		part(head, cyl(0.36, 0.38, 0.18, 14), Vector3(0, 0.34, 0), Color("6ad8ff"))
+		part(head, box(Vector3(0.34, 0.04, 0.3)), Vector3(0, 0.27, -0.38), Color("6ad8ff"))
+		part(root, box(Vector3(0.9, 0.08, 1.9)), Vector3(0, 0.05, 0), Color("5ef08a"))
+		for sz in [-1.0, 1.0]:
+			for sx in [-1.0, 1.0]:
+				part(root, sph(0.12), Vector3(sx * 0.32, -0.04, sz * 0.7), Color("ffd23a"))
 	if "robohelm" in L.extra:   # BOLT KRAG: a steel robot helmet with an antenna and a blinking light
 		part(head, box(Vector3(0.7, 0.22, 0.66)), Vector3(0, 0.3, 0), Color("8a90a8"))
 		part(head, cyl(0.03, 0.03, 0.4, 6), Vector3(0, 0.6, 0), Color("6a6f80"))

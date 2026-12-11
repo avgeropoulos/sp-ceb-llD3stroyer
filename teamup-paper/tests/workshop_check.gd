@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 32 and Workshop.page(g) == 0, "thirty-two pages of gear")
+				check(Workshop.pages() == 33 and Workshop.page(g) == 0, "thirty-three pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 256, "256 pieces of gear")
+				check(Workshop.ITEMS.size() == 264, "264 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -214,6 +214,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 30, "then the thirty-first (BIG FLASH)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 31, "then the thirty-second (BIG ZAP)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 32, "then the thirty-third (BIG BEAT)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -984,6 +986,27 @@ func _process(_dt: float) -> bool:
 				rz_.step(1.0 / 60)
 			check(rk_.state == "ready", "FAST COIL: ready 2.4 s sooner (%s)" % rk_.state)
 			rz_.queue_free()
+			g.gear = {"bigbeat": 2, "loudbeat": 2, "beatpurse": 1, "fastbeat": 2, "longgroove": 2, "doublebeat": 1, "skatepurse": 1, "skatebank": 2}
+			check(absf(Workshop.boombox_far(g) - 3.0) < 0.01 and Workshop.boombox_dmg(g) == 4 and Workshop.boombox_coins(g) == 1 and absf(Workshop.boombox_cool(g) - 2.4) < 0.01, "the BOOMBOX pieces: farther, harder, a purse, a fast beat")
+			check(absf(Workshop.boombox_stun(g) - 2.0) < 0.01 and Workshop.boombox_echo(g) == 1 and Workshop.park_coins(g) == 2 and Workshop.park_more(g) == 6, "... LONG GROOVE, DOUBLE BEAT and the BOOMBOX pieces")
+			var bx_ := Boomboxes.new()
+			g.level.add_child(bx_)
+			bx_.setup(g, g.level)
+			var bkx_: Dictionary = bx_.add(keep10 + Vector3(0, 0, -40), Boomboxes.RING)
+			check(absf(bx_.reach(bkx_) - (Boomboxes.RING + 3.0)) < 0.01, "BIG BEAT: the music goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(bx_.jam(bkx_), "jam")
+			var one_skate_beat: int = int(bx_.reach(bkx_) / Boomboxes.SPEED * 60) + 3
+			for i in one_skate_beat:
+				bx_.step(1.0 / 60)
+			check(bkx_.state == "ring", "DOUBLE BEAT: it jams a second time (%s)" % bkx_.state)
+			for i in one_skate_beat:
+				bx_.step(1.0 / 60)
+			check(bkx_.state == "cool", "... then it's done")
+			for i in int((Boomboxes.COOL - 2.4) * 60) + 4:
+				bx_.step(1.0 / 60)
+			check(bkx_.state == "ready", "FAST BEAT: ready 2.4 s sooner (%s)" % bkx_.state)
+			bx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

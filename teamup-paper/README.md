@@ -1477,6 +1477,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 57: SKATE PARK (`skatepark`) and SKATER KRAG
+
+* A sunny skate park (`skatepark`, after ROBOT LAB) with a road path: **BOOMBOXES** on round green and yellow pads
+  (`Level._boombox_spot`, `boombox_spots`), little **half pipes** (`_half_pipe`), iron **grind rails** (`_grind_rail`)
+  and striped **graffiti walls** (`_graffiti_wall`).
+* **BOOMBOXES** (`scripts/boombox.gd`, class `Boomboxes`, `main.gd` `boomboxes` / `boomboxes_now()`): touch one
+  (`step`, within `R`): JAM! The music note spins and a ring of loud music spreads out to `RING` (`SPEED` blocks a
+  second): every bad guy it reaches takes `DMG` and has to DANCE for `STUN` s (`stuck_t`, `grooving`: music notes bob
+  round it), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s (red light).
+* **SKATER KRAG** (a pink shell, a backwards cap and a big skateboard) is TOO RAD to hurt. His skate bowl has 4
+  boomboxes (`_make_boomboxes`, `BOSS_RING`); music that reaches him (`boombox_hit`): JAM! He dances about for
+  `GROOVE_STUN` s, and hits count double meanwhile.
+* **The BOOMBOX at home** (`main.gd` `home_boombox`, `Boomboxes.home_spot`, `home_fun`: a boombox by a skateboard): every
+  jam pays `HOME_PAY` coins (SICK TRICK!), `HOME_MAX` times a visit. Test: `tests/boombox_check.gd`.
+* Workshop page 33 (264 pieces): BIG BEAT (`boombox_far`), LOUD BEAT (`boombox_dmg`), BEAT PURSE (`boombox_coins`),
+  FAST BEAT (`boombox_cool`), LONG GROOVE (`boombox_stun`), DOUBLE BEAT (`boombox_echo`: jams once more), SKATE PURSE
+  (`park_coins`) and SKATE BANK (`park_more`).
+* Test: `tests/skatepark_check.gd`.
+
 ## World 56: ROBOT LAB (`robolab`) and BOLT KRAG
 
 * The yard of a big robot lab (`robolab`, after HERO CITY) with a steel path: **ZAP COILS** on round steel and copper
