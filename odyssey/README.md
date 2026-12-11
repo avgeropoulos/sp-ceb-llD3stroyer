@@ -188,7 +188,8 @@ in a line at the top of the screen, with a gold beam over where to go (and a bro
 edge of the screen when it is behind you or out of view), and ends with Homer's own
 words. Fail a task (fall, or let the shades drink the blood) and you can try that chapter again.
 **Continue** on the title screen starts from the furthest chapter you have reached, and
-**Chapters** replays any chapter up to there; the sea chart
+**Chapters** replays any chapter up to there. **Settings › Game › Difficulty** sets how hard
+blows land on you: **Story** (half), **Hero** (as designed) or **Legend** (two fifths more). The sea chart
 comes between chapters, with **Skip** to go straight on.
 
 ## How it's built

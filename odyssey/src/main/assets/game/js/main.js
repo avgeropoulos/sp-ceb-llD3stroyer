@@ -31,6 +31,7 @@ const MANUAL = params.get('manual') === '1';
 
 const DEFAULT_SETTINGS = {
   control: 'touch',
+  difficulty: 'hero', // 'story' | 'hero' | 'legend': damage the player takes (game/player.js)
   sensitivity: 1.0,
   gyroLook: true,
   aimAssist: true,

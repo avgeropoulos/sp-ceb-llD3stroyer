@@ -56,6 +56,7 @@ export function pauseKicker(w) {
  * Gyro look is greyed in the hilt grip, where the view locks onto the foe (`hintHilt`).
  */
 export const FIELDS = [
+  { tab: 'game', key: 'difficulty', type: 'seg', label: 'Difficulty', hint: 'How hard the blows you take land', options: [['story', 'Story'], ['hero', 'Hero'], ['legend', 'Legend']] },
   { tab: 'controls', key: 'control', type: 'seg', label: 'Controls', options: [['motion', 'Motion'], ['touch', 'Touch'], ['buttons', 'Buttons']] },
   { tab: 'controls', key: 'grip', type: 'seg', label: 'Grip', hint: 'Motion: how you hold the phone', options: [['hilt', 'Hilt (upright)'], ['window', 'Window (sideways)']], motionOnly: true },
   { tab: 'controls', key: 'sensitivity', type: 'range', label: 'Sensitivity', hint: 'Motion: higher lets gentler swings count', min: SENSITIVITY_MIN, max: SENSITIVITY_MAX, step: 0.05, fmt: (v) => `${v.toFixed(2)}×`, motionOnly: true, keyOf: sensitivityKey },
@@ -65,18 +66,18 @@ export const FIELDS = [
   { tab: 'controls', key: 'motionFlipY', type: 'toggle', label: 'Swap swing up/down', hint: 'Motion: if chops come out as uppercuts', motionOnly: true, keyOf: (s) => flipKeys(s).y },
   { tab: 'controls', key: 'aimAssist', type: 'toggle', label: 'Aim assist', hint: 'Touch and keyboard: turn toward your foe' },
   { tab: 'controls', key: 'leftHanded', type: 'toggle', label: 'Left-handed', hint: 'Mirror the touch layout and demos' },
-  { tab: 'controls', key: 'haptics', type: 'toggle', label: 'Haptics', hint: 'Feel every blow' },
+  { tab: 'game', key: 'haptics', type: 'toggle', label: 'Haptics', hint: 'Feel every blow' },
   { tab: 'sound', key: 'master', type: 'range', label: 'Master volume', min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
   { tab: 'sound', key: 'music', type: 'range', label: 'Music', min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
   { tab: 'sound', key: 'sfx', type: 'range', label: 'Effects', min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
   { tab: 'sound', key: 'voice', type: 'toggle', label: 'Voices', hint: 'Spoken lines (subtitles always show)' },
   { tab: 'display', key: 'quality', type: 'seg', label: 'Quality', hint: 'Applies after restart', options: [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Med'], ['high', 'High']] },
-  { tab: 'display', key: 'blood', type: 'toggle', label: 'Blood', hint: 'Blood and wounds' },
+  { tab: 'game', key: 'blood', type: 'toggle', label: 'Blood', hint: 'Blood and wounds' },
   { tab: 'display', key: 'helmetView', type: 'toggle', label: 'Helmet view', hint: 'See through the Corinthian eye-slits' },
   { tab: 'display', key: 'sensorDebug', type: 'toggle', label: 'Sensor meter', hint: 'Show live motion readings' },
 ];
 
-const TABS = [['controls', 'Controls'], ['sound', 'Sound'], ['display', 'Display']];
+const TABS = [['controls', 'Controls'], ['game', 'Game'], ['sound', 'Sound'], ['display', 'Display']];
 
 // ---- inline SVG diagrams (stroke = currentColor, accents via classes) ----
 const PHONE = (x, y, w = 64, h = 36) => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="6" class="d-phone"/><rect x="${x - w / 2 + 6}" y="${y - h / 2 + 4}" width="${w - 12}" height="${h - 8}" rx="2" class="d-glass"/>`;

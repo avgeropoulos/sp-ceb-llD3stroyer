@@ -1721,6 +1721,8 @@ export function createPlayer(ctx) {
       if (perks.arrowProof && info.kind === 'arrow') return; // the last stand: arrows cannot touch him
       amount *= perks.takenMul;
     }
+    // Settings › Difficulty: Story halves what the player takes, Legend adds two fifths.
+    amount *= difficultyTakenMul(ctx.settings && ctx.settings.difficulty);
     // Armour from the storeroom (Od. 22.101-125): gear.armor turns that fraction of the blow.
     const armor = player.gear ? Number(player.gear.armor) : 0;
     if (armor > 0) amount *= 1 - clamp(armor, 0, 0.9);
@@ -1964,4 +1966,9 @@ export function createPlayer(ctx) {
   });
 
   return player;
+}
+
+/** Damage taken by the player at a difficulty: story 0.5, hero 1, legend 1.4. */
+export function difficultyTakenMul(d) {
+  return d === 'story' ? 0.5 : d === 'legend' ? 1.4 : 1;
 }
