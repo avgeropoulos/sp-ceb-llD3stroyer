@@ -1477,6 +1477,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 61: FIRE STATION (`firestation`) and SMOKY KRAG
+
+* A fire station yard (`firestation`, after MOVIE STUDIO) with a road: **FIRE HOSES** on round white pads with a red
+  and yellow edge (`Level._hose_spot`, `hose_spots`), red **hydrants** with iron caps (`_hydrant_post`), gold **fire
+  poles** (`_fire_pole`) and brick **training towers** with a window (`_training_tower`).
+* **FIRE HOSES** (`scripts/firehose.gd`, class `FireHoses`, `main.gd` `hoses` / `hoses_now()`): touch one (`step`,
+  within `R`): SPLOOSH! The nozzle shakes and a ring of water spreads out to `RING` (`SPEED` blocks a second): every
+  bad guy it reaches takes `DMG` and is SOAKED for `STUN` s (`stuck_t`, `soaked`: a little grey rain cloud sits over
+  its head), and pays `PAY` coin. It never hurts you. Then it fills up again for `COOL` s (red light).
+* **SMOKY KRAG** (grey, in a puffy cloud of smoke) is TOO SMOKY to hurt. His fire yard has 4 hoses (`_make_hoses`,
+  `BOSS_RING`); water that reaches him (`hose_hit`): SPLOOSH! He shakes the water off for `HOSE_STUN` s, and hits
+  count double meanwhile.
+* **The FIRE HOSE at home** (`main.gd` `home_hose`, `FireHoses.home_spot`, `home_fun`: a hydrant by a little toy fire
+  truck): every sploosh pays `HOME_PAY` coins (HERO!), `HOME_MAX` times a visit. Test: `tests/firehose_check.gd`.
+* Workshop page 37 (296 pieces): BIG HOSE (`hose_far`), POWER HOSE (`hose_dmg`), HOSE PURSE (`hose_coins`), QUICK HOSE
+  (`hose_cool`), LONG SOAK (`hose_stun`), DOUBLE HOSE (`hose_echo`: splooshes once more), FIRE PURSE (`station_coins`)
+  and FIRE BANK (`station_more`).
+* Test: `tests/firestation_check.gd`.
+
 ## World 60: MOVIE STUDIO (`studio`) and MOVIE KRAG
 
 * A movie studio lot (`studio`, after GOOEY GULCH) with a road: **FLASH CAMERAS** on round red pads with an edge of
@@ -2084,6 +2103,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 fire station decorations (296 in all)
+
+FIRE TRUCK (WEE-OO WEE-OO!), FIRE BELL (DING DING DING!) (the two noisy ones are `HomeToys`), FIRE HELMET,
+EXTINGUISHER, HOSE REEL and FIRE LADDER (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: FRECKLES (39 in all)
+
+* **FRECKLES** the spotty fire puppy (beat SMOKY KRAG) runs after you and finds 23 coins every 60 s (`HomePet.dal_pup()`).
 
 ## 6 movie studio decorations (290 in all)
 

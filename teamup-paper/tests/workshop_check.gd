@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 36 and Workshop.page(g) == 0, "thirty-six pages of gear")
+				check(Workshop.pages() == 37 and Workshop.page(g) == 0, "thirty-seven pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 288, "288 pieces of gear")
+				check(Workshop.ITEMS.size() == 296, "296 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -222,6 +222,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 34, "then the thirty-fifth (BIG BLORP)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 35, "then the thirty-sixth (MEGA FLASH)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 36, "then the thirty-seventh (BIG HOSE)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1076,6 +1078,27 @@ func _process(_dt: float) -> bool:
 				fcx_.step(1.0 / 60)
 			check(fckx_.state == "ready", "SPEEDY FLASH: ready 2.4 s sooner (%s)" % fckx_.state)
 			fcx_.queue_free()
+			g.gear = {"bighose": 2, "powerhose": 2, "hosepurse": 1, "quickhose": 2, "longsoak": 2, "doublehose": 1, "firepurse": 1, "firebank": 2}
+			check(absf(Workshop.hose_far(g) - 3.0) < 0.01 and Workshop.hose_dmg(g) == 4 and Workshop.hose_coins(g) == 1 and absf(Workshop.hose_cool(g) - 2.4) < 0.01, "the FIRE HOSE pieces: farther, harder, a purse, a quick hose")
+			check(absf(Workshop.hose_stun(g) - 2.0) < 0.01 and Workshop.hose_echo(g) == 1 and Workshop.station_coins(g) == 2 and Workshop.station_more(g) == 6, "... LONG SOAK, DOUBLE HOSE and the FIRE HOSE pieces")
+			var fhx_ := FireHoses.new()
+			g.level.add_child(fhx_)
+			fhx_.setup(g, g.level)
+			var fhkx_: Dictionary = fhx_.add(keep10 + Vector3(0, 0, -40), FireHoses.RING)
+			check(absf(fhx_.reach(fhkx_) - (FireHoses.RING + 3.0)) < 0.01, "BIG HOSE: the water goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(fhx_.sploosh(fhkx_), "sploosh")
+			var one_fire_sploosh: int = int(fhx_.reach(fhkx_) / FireHoses.SPEED * 60) + 3
+			for i in one_fire_sploosh:
+				fhx_.step(1.0 / 60)
+			check(fhkx_.state == "ring", "DOUBLE HOSE: it splooshes a second time (%s)" % fhkx_.state)
+			for i in one_fire_sploosh:
+				fhx_.step(1.0 / 60)
+			check(fhkx_.state == "cool", "... then it's done")
+			for i in int((FireHoses.COOL - 2.4) * 60) + 4:
+				fhx_.step(1.0 / 60)
+			check(fhkx_.state == "ready", "QUICK HOSE: ready 2.4 s sooner (%s)" % fhkx_.state)
+			fhx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

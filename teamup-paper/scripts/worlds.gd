@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -252,6 +252,10 @@ const INFO := {
 		"sky": ["4a5ab8", "a8b0f0", "fff0e0"], "fog": "e0dcf4", "sun": "fff0d8", "ambient": "eee8f8",
 		"map": Vector3(690, 0, 104), "top": "grass_top", "side": "dirt", "boss_hp": 290,
 		"hello": "Lights, camera, action! A MOVIE STUDIO with film reels, director's chairs and red carpets! See a big movie camera on a tripod? Touch it: SAY CHEESE! The flash dazzles bad guys. MOVIE KRAG is TOO FAMOUS... until the flash gets him!"},
+	"firestation": {"name": "61-1  FIRE STATION", "short": "FIRE STATION", "song": "meadow", "after": "studio",
+		"sky": ["5a8ae8", "b0d0f0", "fff4e8"], "fog": "e8e4e0", "sun": "fff4e0", "ambient": "f4eee8",
+		"map": Vector3(706, 0, 112), "top": "grass_top", "side": "dirt", "boss_hp": 295,
+		"hello": "Wee-oo wee-oo! A FIRE STATION with hydrants, fire poles and brick training towers! See a big red hydrant with a gold nozzle? Touch it: SPLOOSH! The water soaks bad guys. SMOKY KRAG is TOO SMOKY... until the water gets him!"},
 }
 
 ## The home island on the sky map.

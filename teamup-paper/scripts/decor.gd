@@ -342,6 +342,13 @@ const ITEMS := [
 	{"id": "directors_chair", "name": "DIRECTOR'S CHAIR", "coins": 18, "paint": true, "h": 1.3},
 	{"id": "movie_poster", "name": "MOVIE POSTER", "coins": 16, "h": 1.7},
 	{"id": "film_projector", "name": "FILM PROJECTOR", "coins": 24, "h": 1.2},
+	# fire station things
+	{"id": "fire_truck", "name": "FIRE TRUCK", "coins": 30, "paint": true, "h": 1.2},
+	{"id": "fire_bell", "name": "FIRE BELL", "coins": 18, "h": 1.5},
+	{"id": "fire_helmet", "name": "FIRE HELMET", "coins": 14, "paint": true, "h": 0.7},
+	{"id": "extinguisher", "name": "EXTINGUISHER", "coins": 12, "h": 1.0},
+	{"id": "hose_reel", "name": "HOSE REEL", "coins": 16, "h": 1.1},
+	{"id": "fire_ladder", "name": "FIRE LADDER", "coins": 14, "h": 1.7},
 ]
 
 
@@ -2272,6 +2279,51 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
+		"fire_truck":   # a little red fire truck with a ladder on top and a light
+			paint(r, Toys.box(Vector3(0.8, 0.5, 1.5)), Vector3(0, 0.45, -0.1), Color("e8413b"))
+			paint(r, Toys.box(Vector3(0.8, 0.4, 0.5)), Vector3(0, 0.75, 0.55), Color("e8413b"))
+			P.call(r, Toys.box(Vector3(0.7, 0.24, 0.02)), Vector3(0, 0.82, 0.805), Color("bfe6ff"), Vector3.ONE, Vector3.ZERO, false, 0.4)
+			P.call(r, Toys.box(Vector3(0.82, 0.06, 1.5)), Vector3(0, 0.35, -0.1), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				for sz in [-0.55, 0.5]:
+					P.call(r, Toys.cyl(0.18, 0.18, 0.14, 14), Vector3(sx * 0.42, 0.18, sz), Color("23233a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+				P.call(r, Toys.box(Vector3(0.05, 0.05, 1.1)), Vector3(sx * 0.18, 0.76, -0.25), Color("d8dde8"))
+			for k in 5:
+				P.call(r, Toys.box(Vector3(0.36, 0.04, 0.04)), Vector3(0, 0.76, -0.7 + k * 0.22), Color("d8dde8"))
+			P.call(r, Toys.box(Vector3(0.3, 0.1, 0.12)), Vector3(0, 1.0, 0.55), Color("4a8aff"), Vector3.ONE, Vector3.ZERO, false, 0.9)
+		"fire_bell":   # a big shiny brass bell hanging from a red frame
+			P.call(r, Toys.box(Vector3(0.7, 0.1, 0.4)), Vector3(0, 0.05, 0), Color("6a6f80"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.08, 1.4, 0.08)), Vector3(sx * 0.3, 0.75, 0), Color("e8413b"))
+			P.call(r, Toys.box(Vector3(0.7, 0.08, 0.1)), Vector3(0, 1.42, 0), Color("e8413b"))
+			P.call(r, Toys.cyl(0.12, 0.28, 0.4, 16), Vector3(0, 1.1, 0), Color("ffb02e"), Vector3.ONE, Vector3.ZERO, true, 0.6)
+			P.call(r, Toys.sph(0.07), Vector3(0, 0.86, 0), Color("c9772e"))
+		"fire_helmet":   # a big red fire helmet with a gold badge and a long back brim
+			paint(r, Toys.sph(0.4), Vector3(0, 0.2, 0), Color("e8413b"), Vector3(1, 0.9, 1.1))
+			paint(r, Toys.cyl(0.5, 0.5, 0.06, 20), Vector3(0, 0.1, -0.08), Color("e8413b"), Vector3(1, 1, 1.25))
+			P.call(r, Toys.box(Vector3(0.06, 0.12, 0.7)), Vector3(0, 0.52, 0), Color("c9302b"))
+			P.call(r, Toys.box(Vector3(0.24, 0.26, 0.05)), Vector3(0, 0.42, 0.38), Color("ffd23a"), Vector3.ONE, Vector3(-0.4, 0, 0), true, 0.6)
+		"extinguisher":   # a red fire extinguisher with a black hose and a silver handle
+			P.call(r, Toys.cyl(0.18, 0.18, 0.7, 14), Vector3(0, 0.35, 0), Color("e8413b"))
+			P.call(r, Toys.sph(0.18), Vector3(0, 0.7, 0), Color("e8413b"))
+			P.call(r, Toys.cyl(0.05, 0.05, 0.12, 8), Vector3(0, 0.88, 0), Color("d8dde8"))
+			P.call(r, Toys.box(Vector3(0.3, 0.04, 0.06)), Vector3(0.05, 0.95, 0), Color("d8dde8"), Vector3.ONE, Vector3(0, 0, 0.2))
+			P.call(r, Toys.cyl(0.03, 0.03, 0.6, 6), Vector3(0.2, 0.6, 0.05), Color("23233a"), Vector3.ONE, Vector3(0, 0, -0.2))
+			P.call(r, Toys.box(Vector3(0.22, 0.2, 0.02)), Vector3(0, 0.38, 0.18), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+		"hose_reel":   # a big reel of yellow hose on a red stand
+			P.call(r, Toys.box(Vector3(0.7, 0.08, 0.4)), Vector3(0, 0.04, 0), Color("6a6f80"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.06, 0.8, 0.1)), Vector3(sx * 0.3, 0.45, 0), Color("e8413b"))
+			P.call(r, Toys.cyl(0.35, 0.35, 0.48, 20), Vector3(0, 0.6, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			P.call(r, Toys.cyl(0.4, 0.4, 0.04, 20), Vector3(0.25, 0.6, 0), Color("e8413b"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			P.call(r, Toys.cyl(0.4, 0.4, 0.04, 20), Vector3(-0.25, 0.6, 0), Color("e8413b"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			P.call(r, Toys.cyl(0.06, 0.06, 0.5, 8), Vector3(0, 0.25, 0.32), Color("ffd23a"), Vector3.ONE, Vector3(0.9, 0, 0))
+			P.call(r, Toys.cyl(0.05, 0.03, 0.15, 8), Vector3(0, 0.08, 0.55), Color("ffb02e"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		"fire_ladder":   # a tall silver ladder leaning up
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.06, 1.6, 0.06)), Vector3(sx * 0.22, 0.8, -0.1), Color("d8dde8"), Vector3.ONE, Vector3(-0.15, 0, 0), true, 0.6)
+			for k in 6:
+				P.call(r, Toys.box(Vector3(0.44, 0.04, 0.04)), Vector3(0, 0.2 + k * 0.25, -0.07 - k * 0.0375), Color("e8413b"))
 		"stage_light":   # a big round spotlight on a stand, shining a little beam
 			P.call(r, Toys.cyl(0.3, 0.34, 0.08, 16), Vector3(0, 0.04, 0), Color("3a3f4f"))
 			P.call(r, Toys.cyl(0.04, 0.04, 1.0, 8), Vector3(0, 0.55, 0), Color("6a6f80"))

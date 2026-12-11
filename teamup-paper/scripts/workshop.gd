@@ -604,6 +604,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "moviebank", "name": "MOVIE BANK", "what": "The FLASH CAMERA at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bighose", "name": "BIG HOSE", "what": "A FIRE HOSE's water goes farther", "color": "6ad8ff",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "powerhose", "name": "POWER HOSE", "what": "A FIRE HOSE hits bad guys harder", "color": "3a8ae8",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "hosepurse", "name": "HOSE PURSE", "what": "+1 coin for every bad guy a FIRE HOSE reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickhose", "name": "QUICK HOSE", "what": "FIRE HOSES fill up again sooner", "color": "e8413b",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longsoak", "name": "LONG SOAK", "what": "Bad guys stay soaked longer", "color": "6ad8ff",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublehose", "name": "DOUBLE HOSE", "what": "Every FIRE HOSE splooshes one more time by itself", "color": "bfe6ff",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "firepurse", "name": "FIRE PURSE", "what": "+2 coins every time the FIRE HOSE at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "firebank", "name": "FIRE BANK", "what": "The FIRE HOSE at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -959,6 +975,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG HOSE / POWER HOSE / HOSE PURSE / QUICK HOSE / LONG SOAK / DOUBLE HOSE (FIRE HOSES).
+static func hose_far(game) -> float:
+	return 1.5 * level(game, "bighose")
+
+
+static func hose_dmg(game) -> int:
+	return 2 * level(game, "powerhose")
+
+
+static func hose_coins(game) -> int:
+	return level(game, "hosepurse")
+
+
+static func hose_cool(game) -> float:
+	return 1.2 * level(game, "quickhose")
+
+
+static func hose_stun(game) -> float:
+	return 1.0 * level(game, "longsoak")
+
+
+static func hose_echo(game) -> int:
+	return level(game, "doublehose")
+
+
+## FIRE PURSE: more coins every time the FIRE HOSE at home pays.
+static func station_coins(game) -> int:
+	return 2 * level(game, "firepurse")
+
+
+## FIRE BANK: how many more times the FIRE HOSE at home pays every visit.
+static func station_more(game) -> int:
+	return 3 * level(game, "firebank")
 
 
 ## MEGA FLASH / BRIGHT FLASH / FLASH PURSE / SPEEDY FLASH / LONG DAZZLE / ENCORE FLASH (FLASH CAMERAS).

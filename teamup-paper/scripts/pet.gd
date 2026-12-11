@@ -56,10 +56,11 @@ const KINDS := {
 	"turbo": {"name": "TURBO", "world": "trucks", "color": "e8413b", "fly": 0.0, "every": 60.0, "coins": 22, "found": "VROOM! TURBO the little toy car found 22 coins!"},
 	"squish": {"name": "SQUISH", "world": "gooey", "color": "7ef04a", "fly": 0.0, "every": 60.0, "coins": 22, "found": "BLORP! SQUISH the little slime found 22 coins!"},
 	"rollo": {"name": "ROLLO", "world": "studio", "color": "23233a", "fly": 0.0, "every": 60.0, "coins": 23, "found": "ACTION! ROLLO the little film reel found 23 coins!"},
+	"freckles": {"name": "FRECKLES", "world": "firestation", "color": "fdfdf4", "fly": 0.0, "every": 60.0, "coins": 23, "found": "WOOF! FRECKLES the fire puppy found 23 coins!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo", "freckles"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -226,6 +227,25 @@ static func pinball() -> Node3D:
 	for k in 5:
 		var a := TAU * k / 5.0
 		P.part(n, P.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.06, 0.7 + cos(a) * 0.06, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -a), false)
+	return n
+
+
+## FRECKLES: a little white spotty fire puppy with floppy black ears and a tiny red fire helmet.
+static func dal_pup() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.sph(0.16), Vector3(0, 0.2, 0), Color("fdfdf4"), Vector3(0.9, 0.8, 1.3))
+	P.part(n, P.sph(0.12), Vector3(0, 0.34, 0.18), Color("fdfdf4"))
+	for v: Vector3 in [Vector3(0.1, 0.24, -0.05), Vector3(-0.08, 0.28, 0.06), Vector3(0.04, 0.2, -0.17), Vector3(0.07, 0.4, 0.22)]:
+		P.part(n, P.sph(0.035), v + v.normalized() * 0.04, Color("23233a"), Vector3(1, 1, 0.5), Vector3.ZERO, false)
+	for sx in [-1.0, 1.0]:
+		P.part(n, P.sph(0.05), Vector3(sx * 0.11, 0.32, 0.17), Color("23233a"), Vector3(0.6, 1.4, 0.6))
+		P.part(n, P.sph(0.025), Vector3(sx * 0.045, 0.37, 0.29), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+		for sz in [-1.0, 1.0]:
+			P.part(n, P.cyl(0.035, 0.035, 0.12, 6), Vector3(sx * 0.08, 0.06, sz * 0.12), Color("fdfdf4"))
+	P.part(n, P.sph(0.03), Vector3(0, 0.32, 0.3), Color("23233a"))
+	P.part(n, P.sph(0.09), Vector3(0, 0.45, 0.16), Color("e8413b"), Vector3(1, 0.6, 1.2))
+	P.part(n, P.box(Vector3(0.04, 0.04, 0.12)), Vector3(0, 0.22, -0.22), Color("fdfdf4"), Vector3.ONE, Vector3(-0.6, 0, 0))
 	return n
 
 
@@ -816,6 +836,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = slime_pal()
 		"rollo":
 			body = reel_pal()
+		"freckles":
+			body = dal_pup()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

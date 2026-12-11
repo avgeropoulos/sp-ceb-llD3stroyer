@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"smokykrag": {"skin": "c9c2b0", "shell": "5a5f6a", "hair": "mane", "hc": "8a90a8", "size": 1.6, "extra": ["smokyhat", "spikes", "brows", "cuffs"]},
 	"moviekrag": {"skin": "efb24a", "shell": "e8413b", "hair": "mane", "hc": "ffd23a", "size": 1.6, "extra": ["moviehat", "spikes", "brows", "cuffs"]},
 	"goopkrag": {"skin": "8ad84a", "shell": "3ac85a", "hair": "none", "hc": "", "size": 1.6, "extra": ["goophat", "spikes", "brows", "cuffs"]},
 	"truckkrag": {"skin": "6abf4b", "shell": "3a6ae8", "hair": "none", "hc": "", "size": 1.6, "extra": ["truckhat", "spikes", "brows", "cuffs"]},
@@ -1938,6 +1939,10 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "smokyhat" in L.extra:   # SMOKY KRAG: a puffy grey smoke cloud round his head
+		for k in 5:
+			var a := k * TAU / 5.0
+			part(head, sph(0.2), Vector3(cos(a) * 0.38, 0.38 + 0.06 * (k % 2), sin(a) * 0.3 - 0.05), Color("9aa3ad"), Vector3.ONE, Vector3.ZERO, true, 0.4)
 	if "moviehat" in L.extra:   # MOVIE KRAG: big movie star sunglasses and a black beret
 		part(head, box(Vector3(0.7, 0.05, 0.06)), Vector3(0, 0.14, 0.36), Color("23233a"))
 		for sx in [-1.0, 1.0]:

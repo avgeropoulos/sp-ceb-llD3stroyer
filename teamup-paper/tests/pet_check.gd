@@ -525,6 +525,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					rl.step(1.0 / 60)
 				check(g.coins == coins37 + 23, "ROLLO finds 23 coins (%d)" % (g.coins - coins37))
+				# FRECKLES (FIRE STATION)
+				g.cleared_w["firestation"] = 1
+				check(HomePet.owned(g).slice(38) == ["freckles"], "SMOKY KRAG brings FRECKLES (%s)" % str(HomePet.owned(g)))
+				var frk := HomePet.new()
+				g.level.add_child(frk)
+				frk.setup(g, g.level, "freckles", 38)
+				check(frk.tag.text == "FRECKLES", "its name is over it")
+				var coins38: int = g.coins
+				frk.dig_t = 0.05
+				for i in 10:
+					frk.step(1.0 / 60)
+				check(g.coins == coins38 + 23, "FRECKLES finds 23 coins (%d)" % (g.coins - coins38))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")
