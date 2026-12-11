@@ -82,6 +82,8 @@ const TOYS := {
 	"fire_bell": {"say": "DING DING DING!", "color": "ffb02e", "sfx": "coin"},
 	"toy_digger": {"say": "BEEP BEEP! DIG DIG DIG!", "color": "ffd23a", "sfx": "break"},
 	"toy_treehouse": {"say": "TREEHOUSE CLUB! NO KRAGS ALLOWED!", "color": "5ec04a", "sfx": "coin"},
+	"stand_mixer": {"say": "WHIRRRR! MIX MIX MIX!", "color": "ff8ac0", "sfx": "jump"},
+	"cupcake_tower": {"say": "SPRINKLES ON TOP! YUM!", "color": "6ad8ff", "sfx": "coin"},
 	"tire_swing": {"say": "WHEEE! SWING HIGHER!", "color": "ffb02e", "sfx": "jump2"},
 	"toy_crane": {"say": "LIFT IT UP HIGH!", "color": "ffd23a", "sfx": "jump2"},
 	"milkshake": {"say": "SLUUURP!", "color": "ff9fc0", "sfx": "jump2"},

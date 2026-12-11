@@ -59,10 +59,11 @@ const KINDS := {
 	"freckles": {"name": "FRECKLES", "world": "firestation", "color": "fdfdf4", "fly": 0.0, "every": 60.0, "coins": 23, "found": "WOOF! FRECKLES the fire puppy found 23 coins!"},
 	"dozer": {"name": "DOZER", "world": "construction", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 24, "found": "BEEP BEEP! DOZER the little bulldozer dug up 24 coins!"},
 	"hazel": {"name": "HAZEL", "world": "treehouse", "color": "c98a4a", "fly": 0.0, "every": 60.0, "coins": 24, "found": "CHITTER CHITTER! HAZEL the squirrel found 24 coins with her acorns!"},
+	"muffin": {"name": "MUFFIN", "world": "bakery", "color": "ff8ac0", "fly": 0.0, "every": 60.0, "coins": 25, "found": "YUM YUM! MUFFIN the cupcake baked up 25 coins!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo", "freckles", "dozer", "hazel"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo", "freckles", "dozer", "hazel", "muffin"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -229,6 +230,23 @@ static func pinball() -> Node3D:
 	for k in 5:
 		var a := TAU * k / 5.0
 		P.part(n, P.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.06, 0.7 + cos(a) * 0.06, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -a), false)
+	return n
+
+
+## MUFFIN: a little pink cupcake with frosting, sprinkles, a cherry and a happy face.
+static func cupcake_pal() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.cyl(0.16, 0.12, 0.2, 14), Vector3(0, 0.1, 0), Color("ff8ac0"))
+	P.part(n, P.sph(0.19), Vector3(0, 0.24, 0), Color("fdfdf4"), Vector3(1, 0.65, 1))
+	P.part(n, P.sph(0.12), Vector3(0, 0.33, 0), Color("fdfdf4"), Vector3(1, 0.7, 1))
+	P.part(n, P.sph(0.05), Vector3(0, 0.42, 0), Color("e8413b"))
+	for k in 5:
+		var a := k * TAU / 5.0 + 0.3
+		P.part(n, P.box(Vector3(0.04, 0.015, 0.015)), Vector3(cos(a) * 0.13, 0.3, sin(a) * 0.13), Color(["6ad8ff", "ffd23a", "5ec04a"][k % 3]), Vector3.ONE, Vector3(0, a, 0), false)
+	for sx in [-1.0, 1.0]:
+		P.part(n, P.sph(0.022), Vector3(sx * 0.05, 0.12, 0.14), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.box(Vector3(0.05, 0.012, 0.01)), Vector3(0, 0.07, 0.15), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
 	return n
 
 
@@ -878,6 +896,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = mini_dozer()
 		"hazel":
 			body = squirrel_pal()
+		"muffin":
+			body = cupcake_pal()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

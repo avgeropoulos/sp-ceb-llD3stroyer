@@ -363,6 +363,13 @@ const ITEMS := [
 	{"id": "acorn_pile", "name": "ACORN PILE", "coins": 10, "h": 0.5},
 	{"id": "log_bench", "name": "LOG BENCH", "coins": 12, "h": 0.6},
 	{"id": "pine_tree", "name": "LITTLE PINE TREE", "coins": 14, "h": 1.6},
+	# bakery things
+	{"id": "stand_mixer", "name": "STAND MIXER", "coins": 26, "paint": true, "h": 0.95},
+	{"id": "cupcake_tower", "name": "CUPCAKE TOWER", "coins": 24, "h": 1.3},
+	{"id": "bread_basket", "name": "BREAD BASKET", "coins": 12, "h": 0.6},
+	{"id": "rolling_pin", "name": "ROLLING PIN", "coins": 10, "h": 0.4},
+	{"id": "cookie_plate", "name": "COOKIE PLATE", "coins": 12, "h": 0.4},
+	{"id": "flour_sack", "name": "FLOUR SACK", "coins": 10, "h": 0.75},
 ]
 
 
@@ -2293,6 +2300,46 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
+		"stand_mixer":   # a shiny stand mixer with a bowl and a whisk
+			paint(r, Toys.box(Vector3(0.7, 0.12, 0.45)), Vector3(0, 0.06, 0), Color("ff8ac0"))
+			paint(r, Toys.box(Vector3(0.2, 0.7, 0.3)), Vector3(-0.25, 0.45, 0), Color("ff8ac0"))
+			paint(r, Toys.sph(0.26), Vector3(0.0, 0.85, 0), Color("ff8ac0"), Vector3(1.6, 0.8, 0.9))
+			P.call(r, Toys.cyl(0.2, 0.14, 0.26, 14), Vector3(0.12, 0.25, 0), Color("d8dde8"), Vector3.ONE, Vector3.ZERO, true, 0.6)
+			P.call(r, Toys.sph(0.16), Vector3(0.12, 0.38, 0), Color("fdfdf4"), Vector3(1, 0.4, 1))
+			P.call(r, Toys.cyl(0.02, 0.02, 0.3, 6), Vector3(0.18, 0.6, 0), Color("8a90a8"))
+		"cupcake_tower":   # three plates of cupcakes on a stand
+			P.call(r, Toys.cyl(0.04, 0.04, 1.1, 8), Vector3(0, 0.55, 0), Color("d8dde8"))
+			for k in 3:
+				var rr := 0.5 - k * 0.14
+				var y := 0.1 + k * 0.4
+				P.call(r, Toys.cyl(rr, rr, 0.03, 16), Vector3(0, y, 0), Color("fdfdf4"))
+				for c in 4 - k:
+					var a := c * TAU / float(4 - k)
+					var at := Vector3(cos(a) * (rr - 0.12), y + 0.08, sin(a) * (rr - 0.12))
+					P.call(r, Toys.cyl(0.07, 0.05, 0.1, 10), at, Color(["ff8ac0", "6ad8ff", "ffd23a"][(c + k) % 3]))
+					P.call(r, Toys.sph(0.08), at + Vector3(0, 0.08, 0), Color("fdfdf4"), Vector3(1, 0.8, 1))
+		"bread_basket":   # a wicker basket of bread loaves and a baguette
+			P.call(r, Toys.cyl(0.4, 0.32, 0.25, 14), Vector3(0, 0.13, 0), Color("c99a5a"))
+			P.call(r, Toys.sph(0.16), Vector3(-0.12, 0.28, 0.05), Color("d8a060"), Vector3(1.4, 0.8, 1))
+			P.call(r, Toys.sph(0.14), Vector3(0.14, 0.27, -0.08), Color("c98a4a"), Vector3(1.3, 0.8, 1))
+			P.call(r, Toys.cyl(0.05, 0.05, 0.7, 8), Vector3(0.05, 0.38, 0.08), Color("e8b070"), Vector3.ONE, Vector3(0, 0, 1.1))
+		"rolling_pin":   # a wooden rolling pin with red handles
+			P.call(r, Toys.cyl(0.1, 0.1, 0.7, 12), Vector3(0, 0.12, 0), Color("e8c48a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.04, 0.04, 0.18, 8), Vector3(sx * 0.44, 0.12, 0), Color("e8413b"), Vector3.ONE, Vector3(0, 0, PI / 2))
+		"cookie_plate":   # a plate of chocolate chip cookies
+			P.call(r, Toys.cyl(0.42, 0.36, 0.05, 18), Vector3(0, 0.03, 0), Color("fdfdf4"))
+			for k in 5:
+				var a := k * TAU / 5.0
+				var at := Vector3(cos(a) * 0.22, 0.08 + 0.02 * k, sin(a) * 0.22) if k < 4 else Vector3(0, 0.14, 0)
+				P.call(r, Toys.cyl(0.12, 0.12, 0.04, 12), at, Color("d8a060"))
+				P.call(r, Toys.sph(0.025), at + Vector3(0.04, 0.025, 0.02), Color("4a321a"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.025), at + Vector3(-0.05, 0.025, -0.03), Color("4a321a"), Vector3.ONE, Vector3.ZERO, false)
+		"flour_sack":   # a big sack of flour tied at the top, with a blue label
+			P.call(r, Toys.sph(0.32), Vector3(0, 0.32, 0), Color("f4ead8"), Vector3(1, 1.15, 0.85))
+			P.call(r, Toys.cyl(0.1, 0.15, 0.16, 10), Vector3(0, 0.7, 0), Color("f4ead8"))
+			P.call(r, Toys.cyl(0.11, 0.11, 0.04, 10), Vector3(0, 0.66, 0), Color("c98a4a"))
+			P.call(r, Toys.box(Vector3(0.34, 0.18, 0.02)), Vector3(0, 0.32, 0.27), Color("3a8ae8"), Vector3.ONE, Vector3.ZERO, false)
 		"toy_treehouse":   # a little wooden house on a trunk, with a red roof and a ladder
 			P.call(r, Toys.cyl(0.14, 0.18, 0.9, 10), Vector3(0, 0.45, 0), Color("8a5a2a"))
 			P.call(r, Toys.box(Vector3(0.9, 0.08, 0.9)), Vector3(0, 0.92, 0), Color("c99a5a"))

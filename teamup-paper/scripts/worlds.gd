@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -264,6 +264,10 @@ const INFO := {
 		"sky": ["5aa0e8", "c8e8ff", "e8f8d8"], "fog": "d8ecd0", "sun": "fff4d0", "ambient": "e4f0dc",
 		"map": Vector3(738, 0, 112), "top": "grass_top", "side": "grass_side", "boss_hp": 305,
 		"hello": "A leafy TREEHOUSE FOREST with little trees, leaf piles and log piles! See a big acorn on a tree stump? Touch it: POP-POP! Acorns rain down and conk bad guys on the head. SQUIRREL KRAG is TOO BUSHY... until the acorns get him!"},
+	"bakery": {"name": "64-1  BAKERY", "short": "BAKERY", "song": "silly", "after": "treehouse",
+		"sky": ["e8a0c8", "ffe0f0", "fff4e0"], "fog": "fbe8ee", "sun": "fff4e0", "ambient": "f8ece8",
+		"map": Vector3(754, 0, 104), "top": "grass_top", "side": "grass_side", "boss_hp": 310,
+		"hello": "Mmm, it smells yummy! A BAKERY garden with giant cakes, bread loaves and cookie jars! See a big sack of flour on a table? Touch it: POOF! The flour covers bad guys. BAKER KRAG is TOO CRUSTY... until the flour makes him sneeze!"},
 }
 
 ## The home island on the sky map.

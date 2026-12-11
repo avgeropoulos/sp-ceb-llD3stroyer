@@ -561,6 +561,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					hzl.step(1.0 / 60)
 				check(g.coins == coins40 + 24, "HAZEL finds 24 coins (%d)" % (g.coins - coins40))
+				# MUFFIN (BAKERY)
+				g.cleared_w["bakery"] = 1
+				check(HomePet.owned(g).slice(41) == ["muffin"], "BAKER KRAG brings MUFFIN (%s)" % str(HomePet.owned(g)))
+				var mfn := HomePet.new()
+				g.level.add_child(mfn)
+				mfn.setup(g, g.level, "muffin", 41)
+				check(mfn.tag.text == "MUFFIN", "its name is over it")
+				var coins41: int = g.coins
+				mfn.dig_t = 0.05
+				for i in 10:
+					mfn.step(1.0 / 60)
+				check(g.coins == coins41 + 25, "MUFFIN finds 25 coins (%d)" % (g.coins - coins41))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

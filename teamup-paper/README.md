@@ -1477,6 +1477,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 64: BAKERY (`bakery`) and BAKER KRAG
+
+* A bakery garden (`bakery`, after TREEHOUSE FOREST) on grass with a stone path: **FLOUR PUFFERS** on round frosting
+  pads with a red and white checked edge (`Level._flour_spot`, `flour_spots`), giant **cakes** with a candy cane candle
+  (`_cake_stack`), **bread loaves** (`_bread_loaf`) and **cookie jars** (`_cookie_jar`).
+* **FLOUR PUFFERS** (`scripts/flourpuff.gd`, class `FlourPuffers`, `main.gd` `flours` / `flours_now()`): touch one
+  (`step`, within `R`): POOF! The sack squashes and a ring of flour puffs out to `RING` (`SPEED` blocks a second):
+  every bad guy it reaches takes `DMG` and is FLOURED for `STUN` s (`stuck_t`, `floured`: a white cloud round it),
+  and pays `PAY` coin. It never hurts you. Then it fills up again for `COOL` s (red light).
+* **BAKER KRAG** (crusty shell, a tall white chef's hat) is TOO CRUSTY to hurt. His kitchen has 4 flour puffers
+  (`_make_flours`, `BOSS_RING`); flour that reaches him (`flour_hit`): AH-CHOO! He sneezes for `FLOUR_STUN` s, and
+  hits count double meanwhile.
+* **The FLOUR PUFFER at home** (`main.gd` `home_flour`, `FlourPuffers.home_spot`, `home_fun`: a flour puffer by a giant
+  toy cupcake): every puff pays `HOME_PAY` coins (YUMMY!), `HOME_MAX` times a visit. Test: `tests/flourpuff_check.gd`.
+* Workshop page 40 (320 pieces): BIG SACK (`flour_far`), STRONG PUFF (`flour_dmg`), PUFF PURSE (`flour_coins`), QUICK
+  PUFF (`flour_cool`), LONG FLOUR (`flour_stun`), DOUBLE PUFF (`flour_echo`: puffs once more), BAKE PURSE (`bake_coins`)
+  and BAKE BANK (`bake_more`).
+* Test: `tests/bakery_check.gd`.
+
 ## World 63: TREEHOUSE FOREST (`treehouse`) and SQUIRREL KRAG
 
 * A leafy forest (`treehouse`, after CONSTRUCTION SITE) on grass with a plank path: **ACORN POPPERS** on round plank
@@ -2141,6 +2160,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 bakery decorations (314 in all)
+
+STAND MIXER (WHIRRRR! MIX MIX MIX!), CUPCAKE TOWER (SPRINKLES ON TOP! YUM!) (the two noisy ones are `HomeToys`),
+BREAD BASKET, ROLLING PIN, COOKIE PLATE and FLOUR SACK (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: MUFFIN (42 in all)
+
+* **MUFFIN** the cupcake (beat BAKER KRAG) hops after you and finds 25 coins every 60 s (`HomePet.cupcake_pal()`).
 
 ## 6 treehouse forest decorations (308 in all)
 

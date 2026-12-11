@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 39 and Workshop.page(g) == 0, "thirty-nine pages of gear")
+				check(Workshop.pages() == 40 and Workshop.page(g) == 0, "forty pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 312, "312 pieces of gear")
+				check(Workshop.ITEMS.size() == 320, "320 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -228,6 +228,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 37, "then the thirty-eighth (BIG JACK)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 38, "then the thirty-ninth (BIG ACORN)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 39, "then the fortieth (BIG SACK)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1145,6 +1147,27 @@ func _process(_dt: float) -> bool:
 				apx_.step(1.0 / 60)
 			check(apkx_.state == "ready", "QUICK ACORN: ready 2.4 s sooner (%s)" % apkx_.state)
 			apx_.queue_free()
+			g.gear = {"bigsack": 2, "strongpuff": 2, "puffpurse": 1, "quickpuff": 2, "longflour": 2, "doublepuff": 1, "bakepurse": 1, "bakebank": 2}
+			check(absf(Workshop.flour_far(g) - 3.0) < 0.01 and Workshop.flour_dmg(g) == 4 and Workshop.flour_coins(g) == 1 and absf(Workshop.flour_cool(g) - 2.4) < 0.01, "the FLOUR PUFFER pieces: farther, harder, a purse, a quick puff")
+			check(absf(Workshop.flour_stun(g) - 2.0) < 0.01 and Workshop.flour_echo(g) == 1 and Workshop.bake_coins(g) == 2 and Workshop.bake_more(g) == 6, "... LONG FLOUR, DOUBLE PUFF and the FLOUR PUFFER pieces")
+			var fpx_ := FlourPuffers.new()
+			g.level.add_child(fpx_)
+			fpx_.setup(g, g.level)
+			var fpkx_: Dictionary = fpx_.add(keep10 + Vector3(0, 0, -40), FlourPuffers.RING)
+			check(absf(fpx_.reach(fpkx_) - (FlourPuffers.RING + 3.0)) < 0.01, "BIG SACK: the flour goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(fpx_.poof(fpkx_), "poof")
+			var one_bake_poof: int = int(fpx_.reach(fpkx_) / FlourPuffers.SPEED * 60) + 3
+			for i in one_bake_poof:
+				fpx_.step(1.0 / 60)
+			check(fpkx_.state == "ring", "DOUBLE PUFF: it puffs a second time (%s)" % fpkx_.state)
+			for i in one_bake_poof:
+				fpx_.step(1.0 / 60)
+			check(fpkx_.state == "cool", "... then it's done")
+			for i in int((FlourPuffers.COOL - 2.4) * 60) + 4:
+				fpx_.step(1.0 / 60)
+			check(fpkx_.state == "ready", "QUICK PUFF: ready 2.4 s sooner (%s)" % fpkx_.state)
+			fpx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

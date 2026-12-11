@@ -652,6 +652,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "treebank", "name": "TREE BANK", "what": "The ACORN POPPER at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigsack", "name": "BIG SACK", "what": "A FLOUR PUFFER's flour goes farther", "color": "f4ead8",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "strongpuff", "name": "STRONG PUFF", "what": "A FLOUR PUFFER hits bad guys harder", "color": "8a90a8",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "puffpurse", "name": "PUFF PURSE", "what": "+1 coin for every bad guy a FLOUR PUFFER reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickpuff", "name": "QUICK PUFF", "what": "FLOUR PUFFERS fill up again sooner", "color": "3a6ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longflour", "name": "LONG FLOUR", "what": "Bad guys stay floured longer", "color": "fdfdf4",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublepuff", "name": "DOUBLE PUFF", "what": "Every FLOUR PUFFER puffs one more time by itself", "color": "ff8ac0",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "bakepurse", "name": "BAKE PURSE", "what": "+2 coins every time the FLOUR PUFFER at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "bakebank", "name": "BAKE BANK", "what": "The FLOUR PUFFER at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1007,6 +1023,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG SACK / STRONG PUFF / PUFF PURSE / QUICK PUFF / LONG FLOUR / DOUBLE PUFF (FLOUR PUFFERS).
+static func flour_far(game) -> float:
+	return 1.5 * level(game, "bigsack")
+
+
+static func flour_dmg(game) -> int:
+	return 2 * level(game, "strongpuff")
+
+
+static func flour_coins(game) -> int:
+	return level(game, "puffpurse")
+
+
+static func flour_cool(game) -> float:
+	return 1.2 * level(game, "quickpuff")
+
+
+static func flour_stun(game) -> float:
+	return 1.0 * level(game, "longflour")
+
+
+static func flour_echo(game) -> int:
+	return level(game, "doublepuff")
+
+
+## BAKE PURSE: more coins every time the FLOUR PUFFER at home pays.
+static func bake_coins(game) -> int:
+	return 2 * level(game, "bakepurse")
+
+
+## BAKE BANK: how many more times the FLOUR PUFFER at home pays every visit.
+static func bake_more(game) -> int:
+	return 3 * level(game, "bakebank")
 
 
 ## BIG ACORN / HARD ACORN / ACORN PURSE / QUICK ACORN / LONG CONK / DOUBLE POP (ACORN POPPERS).
