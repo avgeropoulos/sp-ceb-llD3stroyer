@@ -489,6 +489,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					ol.step(1.0 / 60)
 				check(g.coins == coins34 + 21, "OLLIE finds 21 coins (%d)" % (g.coins - coins34))
+				# TURBO (MONSTER TRUCK RALLY)
+				g.cleared_w["trucks"] = 1
+				check(HomePet.owned(g).slice(35) == ["turbo"], "TRUCK KRAG brings TURBO (%s)" % str(HomePet.owned(g)))
+				var tb := HomePet.new()
+				g.level.add_child(tb)
+				tb.setup(g, g.level, "turbo", 35)
+				check(tb.tag.text == "TURBO", "its name is over it")
+				var coins35: int = g.coins
+				tb.dig_t = 0.05
+				for i in 10:
+					tb.step(1.0 / 60)
+				check(g.coins == coins35 + 22, "TURBO finds 22 coins (%d)" % (g.coins - coins35))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

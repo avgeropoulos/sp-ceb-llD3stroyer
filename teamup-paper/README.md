@@ -2047,6 +2047,16 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 monster truck rally decorations (278 in all)
+
+MONSTER TRUCK (VROOM VROOM!), TRAFFIC LIGHT (GREEN MEANS GO!) (the two noisy ones are `HomeToys`), CHECKERED FLAG,
+GIANT TYRE, GAS PUMP and TOOL CHEST (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: TURBO (36 in all)
+
+* **TURBO** the little wind-up toy car (beat TRUCK KRAG) zooms after you and finds 22 coins every 60 s
+  (`HomePet.toy_car()`).
+
 ## 6 skate park decorations (272 in all)
 
 SKATE RAMP (WHEEE! KICKFLIP!), BIG SPEAKER (BOOM BOOM! DANCE TIME!) (the two noisy ones are `HomeToys`), GRAFFITI

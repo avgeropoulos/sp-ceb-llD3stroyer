@@ -321,6 +321,13 @@ const ITEMS := [
 	{"id": "traffic_cone", "name": "TRAFFIC CONE", "coins": 8, "h": 0.8},
 	{"id": "skate_helmet", "name": "SKATE HELMET", "coins": 14, "paint": true, "h": 0.6},
 	{"id": "giant_sneaker", "name": "GIANT SNEAKER", "coins": 20, "paint": true, "h": 0.8},
+	# monster truck rally things
+	{"id": "monster_truck", "name": "MONSTER TRUCK", "coins": 30, "paint": true, "h": 1.3},
+	{"id": "traffic_light", "name": "TRAFFIC LIGHT", "coins": 18, "h": 1.9},
+	{"id": "checkered_flag", "name": "CHECKERED FLAG", "coins": 12, "h": 1.8},
+	{"id": "giant_tire", "name": "GIANT TYRE", "coins": 14, "paint": true, "h": 0.9},
+	{"id": "gas_pump", "name": "GAS PUMP", "coins": 20, "paint": true, "h": 1.5},
+	{"id": "tool_chest", "name": "TOOL CHEST", "coins": 16, "paint": true, "h": 1.1},
 ]
 
 
@@ -2251,6 +2258,52 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
+		"monster_truck":   # a little monster truck with huge wheels
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.32, 0.32, 0.26, 14), Vector3(sx * 0.48, 0.32, sz * 0.5), Color("23233a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+					P.call(r, Toys.cyl(0.14, 0.14, 0.28, 10), Vector3(sx * 0.48, 0.32, sz * 0.5), Color("d8dde8"), Vector3.ONE, Vector3(0, 0, PI / 2), true, 0.6)
+			paint(r, Toys.box(Vector3(0.8, 0.3, 1.3)), Vector3(0, 0.72, 0), Color("3a6ae8"))
+			paint(r, Toys.box(Vector3(0.7, 0.3, 0.6)), Vector3(0, 1.0, -0.1), Color("3a6ae8"))
+			P.call(r, Toys.box(Vector3(0.6, 0.22, 0.02)), Vector3(0, 1.0, 0.205), Color("bfe6ff"), Vector3.ONE, Vector3.ZERO, false, 0.4)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.07), Vector3(sx * 0.28, 0.76, 0.66), Color("fff4a8"), Vector3(1, 1, 0.4), Vector3.ZERO, false, 0.8)
+			P.call(r, Toys.box(Vector3(0.05, 0.08, 1.3)), Vector3(0.3, 0.88, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.05, 0.08, 1.3)), Vector3(-0.3, 0.88, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+		"traffic_light":   # a traffic light on a pole: red, yellow and green
+			P.call(r, Toys.box(Vector3(0.4, 0.08, 0.4)), Vector3(0, 0.04, 0), Color("6a6f80"))
+			P.call(r, Toys.cyl(0.05, 0.05, 1.0, 8), Vector3(0, 0.55, 0), Color("6a6f80"))
+			P.call(r, Toys.box(Vector3(0.32, 0.8, 0.3)), Vector3(0, 1.45, 0), Color("23233a"))
+			for k in 3:
+				P.call(r, Toys.sph(0.09), Vector3(0, 1.7 - k * 0.24, 0.15), Color(["e8413b", "ffd23a", "5ef08a"][k]), Vector3(1, 1, 0.4), Vector3.ZERO, false, 0.9)
+		"checkered_flag":   # a big black and white racing flag on a pole
+			P.call(r, Toys.box(Vector3(0.36, 0.08, 0.36)), Vector3(0, 0.04, 0), Color("6a6f80"))
+			P.call(r, Toys.cyl(0.035, 0.035, 1.75, 8), Vector3(-0.3, 0.88, 0), Color("d8dde8"))
+			for ix in 4:
+				for iy in 3:
+					P.call(r, Toys.box(Vector3(0.18, 0.16, 0.02)), Vector3(-0.17 + ix * 0.18, 1.6 - iy * 0.16, 0), Color("23233a" if (ix + iy) % 2 == 0 else "fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.06), Vector3(-0.3, 1.78, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, true, 0.5)
+		"giant_tire":   # a huge tyre lying down, painted on the inside
+			P.call(r, Toys.cyl(0.6, 0.6, 0.45, 20), Vector3(0, 0.25, 0), Color("23233a"))
+			paint(r, Toys.cyl(0.3, 0.3, 0.47, 16), Vector3(0, 0.25, 0), Color("ffd23a"))
+			for k in 10:
+				var a := k * TAU / 10.0
+				P.call(r, Toys.box(Vector3(0.1, 0.4, 0.1)), Vector3(cos(a) * 0.58, 0.25, sin(a) * 0.58), Color("3a3f4f"), Vector3.ONE, Vector3(0, -a, 0))
+		"gas_pump":   # an old red gas pump with a round top and a hose
+			paint(r, Toys.box(Vector3(0.5, 1.1, 0.4)), Vector3(0, 0.55, 0), Color("e8413b"))
+			P.call(r, Toys.cyl(0.22, 0.22, 0.12, 16), Vector3(0, 1.25, 0), Color("fdfdf4"), Vector3.ONE, Vector3(PI / 2, 0, 0), true, 0.5)
+			P.call(r, Toys.box(Vector3(0.36, 0.25, 0.02)), Vector3(0, 0.8, 0.205), Color("fdf8f0"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.03, 0.03, 0.55, 6), Vector3(0.28, 0.6, 0.1), Color("23233a"))
+			P.call(r, Toys.box(Vector3(0.08, 0.18, 0.08)), Vector3(0.28, 0.3, 0.1), Color("6a6f80"))
+		"tool_chest":   # a red rolling tool chest with drawers
+			paint(r, Toys.box(Vector3(0.8, 0.9, 0.45)), Vector3(0, 0.55, 0), Color("e8413b"))
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.7, 0.02, 0.02)), Vector3(0, 0.3 + k * 0.2, 0.235), Color("d8dde8"), Vector3.ONE, Vector3.ZERO, false, 0.5)
+				P.call(r, Toys.box(Vector3(0.2, 0.03, 0.03)), Vector3(0, 0.38 + k * 0.2, 0.24), Color("8a90a8"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.sph(0.05), Vector3(sx * 0.34, 0.05, sz * 0.17), Color("23233a"))
+			P.call(r, Toys.box(Vector3(0.3, 0.06, 0.06)), Vector3(0.1, 1.04, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0.4, 0))
 		"skate_ramp":   # a little wooden kicker ramp with a skateboard on it
 			paint(r, Toys.box(Vector3(1.0, 0.08, 1.2)), Vector3(0, 0.32, 0), Color("c89a6a"), Vector3.ONE, Vector3(0.5, 0, 0))
 			P.call(r, Toys.box(Vector3(1.0, 0.6, 0.08)), Vector3(0, 0.3, -0.52), Color("a8743a"))
