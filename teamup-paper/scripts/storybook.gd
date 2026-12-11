@@ -12,7 +12,7 @@ extends Node3D
 
 const R := 1.1                 # how close you have to be to ring it
 const RING := 7.0              # how far the ring goes
-const BOSS_RING := 9.0         # ... the ones in BOOKWORM KRAG's campsite
+const BOSS_RING := 9.0         # ... the ones in BOOKWORM KRAG's library
 const SPEED := 16.0            # how fast the ring spreads (blocks a second)
 const STUN := 3.0
 const COOL := 4.0
@@ -281,7 +281,7 @@ func step(dt: float) -> void:
 				w.scale = Vector3(float(b.rad), 1.0, float(b.rad))
 				(w.material_override as StandardMaterial3D).albedo_color.a = clampf(1.15 - float(b.rad) / reach(b), 0.0, 1.0)
 				(b.disc as Node3D).scale = Vector3.ONE * (1.0 + 0.6 * sin(minf(float(b.t) * 6.0, PI)))   # the paper monster pops up
-				(b.disc as Node3D).position.y = 1.4 + 0.1 * sin(minf(float(b.t) * 4.0, PI))
+				(b.disc as Node3D).position.y = 1.1 + 0.1 * sin(minf(float(b.t) * 4.0, PI))
 				if float(b.rad) >= reach(b):
 					w.visible = false
 					if int(b.echo) > 0:   # DOUBLE BOOK: it pops again

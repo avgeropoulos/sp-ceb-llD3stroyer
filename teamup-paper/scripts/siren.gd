@@ -280,7 +280,7 @@ func step(dt: float) -> void:
 				w.scale = Vector3(float(b.rad), 1.0, float(b.rad))
 				(w.material_override as StandardMaterial3D).albedo_color.a = clampf(1.15 - float(b.rad) / reach(b), 0.0, 1.0)
 				(b.disc as Node3D).rotation.y = float(b.t) * 16.0   # the light spins as it wails
-				(b.disc as Node3D).position.y = 1.4 + 0.1 * sin(minf(float(b.t) * 4.0, PI))
+				(b.disc as Node3D).position.y = 1.2 + 0.1 * sin(minf(float(b.t) * 4.0, PI))
 				if float(b.rad) >= reach(b):
 					w.visible = false
 					if int(b.echo) > 0:   # DOUBLE SIREN: it wails again
