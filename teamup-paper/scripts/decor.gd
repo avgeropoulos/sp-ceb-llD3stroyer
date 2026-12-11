@@ -209,6 +209,13 @@ const ITEMS := [
 	{"id": "junk_robot", "name": "JUNK ROBOT", "coins": 28, "paint": true, "h": 1.7},
 	{"id": "scrap_pile", "name": "SCRAP PILE", "coins": 14, "h": 0.9},
 	{"id": "old_sign", "name": "OLD SIGN", "coins": 16, "h": 1.8},
+	# sunny farm things
+	{"id": "toy_tractor", "name": "TOY TRACTOR", "coins": 26, "paint": true, "h": 1.2},
+	{"id": "chicken_coop", "name": "CHICKEN COOP", "coins": 24, "paint": true, "h": 1.6},
+	{"id": "watering_can", "name": "WATERING CAN", "coins": 12, "paint": true, "h": 0.8},
+	{"id": "milk_churn", "name": "MILK CHURN", "coins": 14, "paint": true, "h": 1.0},
+	{"id": "sunflower_pot", "name": "SUNFLOWERS", "coins": 16, "h": 1.8},
+	{"id": "farm_gate", "name": "FARM GATE", "coins": 18, "h": 1.2},
 ]
 
 
@@ -1861,3 +1868,55 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.box(Vector3(0.12, 0.24, 0.02)), Vector3(-0.3 + k * 0.2, 1.45 + 0.016 * (k - 1.5), 0.1), Color("23233a"), Vector3.ONE, Vector3(0, 0, 0.08), false)
 			for sx in [-1.0, 1.0]:
 				P.call(r, Toys.sph(0.03), Vector3(sx * 0.42, 1.45 + sx * 0.03, 0.1), METAL, Vector3.ONE, Vector3.ZERO, false)
+		"toy_tractor":   # a little red tractor: big back wheels, small front ones, a cab and a chimney
+			paint(r, Toys.box(Vector3(0.6, 0.35, 1.1)), Vector3(0, 0.5, 0.05), Color("e8413b"))
+			paint(r, Toys.box(Vector3(0.62, 0.55, 0.45)), Vector3(0, 0.95, -0.25), Color("e8413b"))
+			P.call(r, Toys.box(Vector3(0.5, 0.3, 0.02)), Vector3(0, 1.02, -0.02), Color("9fe0ff"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.7, 0.06, 0.55)), Vector3(0, 1.25, -0.25), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.05, 0.05, 0.35, 8), Vector3(0.15, 0.85, 0.4), METAL, Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.38, 0.38, 0.18, 14), Vector3(sx * 0.4, 0.38, -0.3), Color("2b2b33"), Vector3.ONE, Vector3(0, 0, PI / 2))
+				P.call(r, Toys.cyl(0.16, 0.16, 0.2, 10), Vector3(sx * 0.4, 0.38, -0.3), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, PI / 2), false)
+				P.call(r, Toys.cyl(0.2, 0.2, 0.14, 12), Vector3(sx * 0.36, 0.2, 0.45), Color("2b2b33"), Vector3.ONE, Vector3(0, 0, PI / 2))
+		"chicken_coop":   # a little wooden hen house on legs, with a ramp and a white hen peeking out
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.box(Vector3(0.08, 0.4, 0.08)), Vector3(sx * 0.4, 0.2, sz * 0.3), DWOOD)
+			paint(r, Toys.box(Vector3(0.95, 0.65, 0.75)), Vector3(0, 0.72, 0), Color("c8733a"))
+			P.call(r, Toys.box(Vector3(1.05, 0.08, 0.5)), Vector3(0, 1.17, -0.2), Color("e8413b"), Vector3.ONE, Vector3(0.5, 0, 0))
+			P.call(r, Toys.box(Vector3(1.05, 0.08, 0.5)), Vector3(0, 1.17, 0.2), Color("e8413b"), Vector3.ONE, Vector3(-0.5, 0, 0))
+			P.call(r, Toys.box(Vector3(0.32, 0.36, 0.02)), Vector3(0, 0.66, 0.38), Color("3a2a20"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.3, 0.04, 0.6)), Vector3(0, 0.25, 0.62), WOOD, Vector3.ONE, Vector3(-0.6, 0, 0))
+			P.call(r, Toys.sph(0.14), Vector3(0, 0.66, 0.42), Color("fdfdf4"))
+			P.call(r, Toys.box(Vector3(0.06, 0.08, 0.04)), Vector3(0, 0.8, 0.45), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.06, 0.04, 0.08)), Vector3(0, 0.66, 0.57), Color("ffb020"), Vector3.ONE, Vector3.ZERO, false)
+		"watering_can":   # a green watering can with a long spout and a handle
+			paint(r, Toys.cyl(0.26, 0.28, 0.5, 14), Vector3(0, 0.25, 0), Color("3cb85a"))
+			P.call(r, Toys.cyl(0.04, 0.05, 0.55, 8), Vector3(0, 0.42, 0.38), Color("3cb85a"), Vector3.ONE, Vector3(1.0, 0, 0))
+			P.call(r, Toys.cyl(0.08, 0.05, 0.06, 10), Vector3(0, 0.6, 0.6), Color("ffd23a"), Vector3.ONE, Vector3(1.0, 0, 0), false)
+			for sz in [-0.18, 0.08]:
+				P.call(r, Toys.box(Vector3(0.06, 0.24, 0.06)), Vector3(0, 0.6, sz), Color("2a8a44"))
+			P.call(r, Toys.box(Vector3(0.06, 0.06, 0.32)), Vector3(0, 0.72, -0.05), Color("2a8a44"))
+		"milk_churn":   # a shiny milk churn with a lid and two handles
+			paint(r, Toys.cyl(0.26, 0.3, 0.6, 14), Vector3(0, 0.3, 0), Color("dfe6f4"))
+			P.call(r, Toys.cyl(0.14, 0.26, 0.2, 14), Vector3(0, 0.7, 0), Color("dfe6f4"))
+			P.call(r, Toys.cyl(0.15, 0.15, 0.12, 12), Vector3(0, 0.86, 0), Color("c4cede"))
+			P.call(r, Toys.cyl(0.18, 0.18, 0.04, 12), Vector3(0, 0.94, 0), Color("3f7fd9"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.06, 0.16, 0.05)), Vector3(sx * 0.29, 0.7, 0), METAL, Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.27, 0.27, 0.06, 14), Vector3(0, 0.35, 0), Color("3f7fd9"), Vector3.ONE, Vector3.ZERO, false)
+		"sunflower_pot":   # three tall sunflowers in a clay pot
+			P.call(r, Toys.cyl(0.32, 0.24, 0.4, 12), Vector3(0, 0.2, 0), Color("c8733a"))
+			P.call(r, Toys.cyl(0.29, 0.29, 0.04, 12), Vector3(0, 0.39, 0), Color("5a3a22"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 3:
+				var at := Vector3([-0.2, 0.2, 0.0][k], 0, [0.06, 0.06, -0.1][k])
+				var hh: float = [1.0, 0.8, 1.2][k]
+				P.call(r, Toys.cyl(0.03, 0.03, hh, 6), at + Vector3(0, 0.4 + hh * 0.5, 0), Color("3cb85a"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.cyl(0.2, 0.2, 0.04, 14), at + Vector3(0, 0.42 + hh, 0.03), Color("ffd23a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+				P.call(r, Toys.cyl(0.09, 0.09, 0.06, 10), at + Vector3(0, 0.42 + hh, 0.06), Color("6e4527"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+		"farm_gate":   # a white farm gate with a cross brace, between two posts
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.14, 1.2, 0.14)), Vector3(sx * 0.75, 0.6, 0), DWOOD)
+			for k in 3:
+				P.call(r, Toys.box(Vector3(1.36, 0.1, 0.06)), Vector3(0, 0.3 + k * 0.32, 0), Color("fdfdf4"))
+			P.call(r, Toys.box(Vector3(1.5, 0.09, 0.05)), Vector3(0, 0.62, 0.03), Color("fdfdf4"), Vector3.ONE, Vector3(0, 0, 0.42))

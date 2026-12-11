@@ -1728,6 +1728,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 sunny farm decorations (182 in all)
+
+TOY TRACTOR (PUTT PUTT PUTT!), CHICKEN COOP (BAWK BAWK!) (the two noisy ones are `HomeToys`), WATERING CAN, MILK
+CHURN (those four paintable), SUNFLOWERS and FARM GATE (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: PIGGLES (20 in all)
+
+* **PIGGLES** the little pink pig (beat FARMER KRAG) sniffs out 12 coins every 60 s (`HomePet.farm_pig()`).
+
 ## 6 junkyard decorations (176 in all)
 
 SCRAP MAGNET (ZZZZT!), JUNK ROBOT (BEEP BOOP CLANK!) (the two noisy ones are `HomeToys`), TYRE SWING, OIL DRUM (those

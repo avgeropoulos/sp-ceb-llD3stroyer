@@ -46,6 +46,8 @@ const TOYS := {
 	"toy_windmill": {"say": "CREAK CREAK!", "color": "fdfdf4", "sfx": "swap"},
 	"junk_magnet": {"say": "ZZZZT!", "color": "9fe0ff", "sfx": "zap"},
 	"junk_robot": {"say": "BEEP BOOP CLANK!", "color": "c8733a", "sfx": "bonk"},
+	"toy_tractor": {"say": "PUTT PUTT PUTT!", "color": "e8413b", "sfx": "bonk"},
+	"chicken_coop": {"say": "BAWK BAWK!", "color": "fdfdf4", "sfx": "item"},
 	"bath_tub": {"say": "SPLASH!", "color": "9fe0ff", "sfx": "item"},
 	"toy_shower": {"say": "SPLISH!", "color": "5ec8ff", "sfx": "item"},
 	"spring_horse": {"say": "BOING BOING!", "color": "e8413b", "sfx": "jump2"},
