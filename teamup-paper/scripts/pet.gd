@@ -36,10 +36,11 @@ const KINDS := {
 	"popsy": {"name": "POPSY", "world": "funhouse", "color": "3fbf5f", "fly": 0.0, "every": 80.0, "gem": true, "found": "SPROING! POPSY popped up with a gem!"},
 	"mochi": {"name": "MOCHI", "world": "ninja", "color": "3a3f5a", "fly": 0.0, "every": 60.0, "coins": 11, "found": "HI-YA! MOCHI the ninja cat found 11 coins!"},
 	"puff": {"name": "PUFF", "world": "windy", "color": "f4fbff", "fly": 1.4, "every": 60.0, "coins": 12, "found": "WHOOSH! PUFF the little cloud blew 12 coins your way!"},
+	"bolts": {"name": "BOLTS", "world": "junk", "color": "c8733a", "fly": 0.0, "every": 80.0, "gem": true, "found": "BEEP! BOLTS dug a gem out of the scrap!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -206,6 +207,23 @@ static func pinball() -> Node3D:
 	for k in 5:
 		var a := TAU * k / 5.0
 		P.part(n, P.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.06, 0.7 + cos(a) * 0.06, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -a), false)
+	return n
+
+
+## BOLTS: a tiny junk robot dog: a tin-can body, a box head, a bolt nose and a spring tail.
+static func junk_dog() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.cyl(0.15, 0.15, 0.4, 10), Vector3(0, 0.25, -0.03), Color("c8733a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+	P.part(n, P.box(Vector3(0.26, 0.22, 0.24)), Vector3(0, 0.42, 0.2), Color("8a90a0"))
+	for s in [-1, 1]:
+		P.part(n, P.cyl(0.035, 0.035, 0.04, 8), Vector3(s * 0.07, 0.46, 0.33), Color("ffe36a"), Vector3.ONE, Vector3(PI / 2, 0, 0), false, 1.0)
+		P.part(n, P.box(Vector3(0.05, 0.12, 0.08)), Vector3(s * 0.15, 0.56, 0.18), Color("6a7080"), Vector3.ONE, Vector3(0, 0, s * 0.4))
+		P.part(n, P.cyl(0.035, 0.035, 0.12, 6), Vector3(s * 0.08, 0.06, 0.1), Color("6a7080"))
+		P.part(n, P.cyl(0.035, 0.035, 0.12, 6), Vector3(s * 0.08, 0.06, -0.16), Color("6a7080"))
+	P.part(n, P.sph(0.035), Vector3(0, 0.4, 0.33), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+	for k in 3:
+		P.part(n, P.cyl(0.04, 0.04, 0.025, 8), Vector3(0, 0.34 + k * 0.05, -0.27 - k * 0.02), Color("c4cede"), Vector3.ONE, Vector3.ZERO, false)
 	return n
 
 
@@ -408,6 +426,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = ninja_cat()
 		"puff":
 			body = cloud_pet()
+		"bolts":
+			body = junk_dog()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

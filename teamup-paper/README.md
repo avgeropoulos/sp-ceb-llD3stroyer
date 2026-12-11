@@ -1709,6 +1709,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 junkyard decorations (176 in all)
+
+SCRAP MAGNET (ZZZZT!), JUNK ROBOT (BEEP BOOP CLANK!) (the two noisy ones are `HomeToys`), TYRE SWING, OIL DRUM (those
+four paintable), SCRAP PILE and OLD SIGN (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: BOLTS (19 in all)
+
+* **BOLTS** the tiny junk robot dog (beat JUNK KRAG) digs a gem out of the scrap every 80 s (`HomePet.junk_dog()`).
+
 ## 6 windy hill decorations (170 in all)
 
 BIG FAN (WHOOSH!), WINDMILL (CREAK CREAK!) (the two noisy ones are `HomeToys`), KITE (those three paintable),
