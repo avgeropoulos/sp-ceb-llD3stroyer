@@ -316,6 +316,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "flowerbank", "name": "FLOWER BANK", "what": "The FLOWER SPRINKLER at home pays 3 more times every visit", "color": "ffe36a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigorb", "name": "BIG ORB", "what": "A MAGIC ORB's magic goes farther", "color": "b48cff",
+		"levels": [{"gold": 10, "amethyst": 3}, {"gold": 14, "amethyst": 6, "diamond": 4}]},
+	{"id": "strongzap", "name": "STRONG ZAP", "what": "A MAGIC ORB's zap hits bad guys harder", "color": "ffe36a",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "orbpurse", "name": "ORB PURSE", "what": "+1 coin for every bad guy a MAGIC ORB zaps", "color": "ffd23a",
+		"levels": [{"gold": 8, "sapphire": 3}, {"gold": 12, "sapphire": 6, "emerald": 5}]},
+	{"id": "quickcharge", "name": "QUICK CHARGE", "what": "MAGIC ORBS are ready again sooner", "color": "9cff9a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longfrog", "name": "LONG FROG", "what": "Zapped bad guys stay frogs longer", "color": "5ef08a",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublezap", "name": "DOUBLE ZAP", "what": "Every MAGIC ORB zaps one more time by itself", "color": "9fe0ff",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "wishpurse", "name": "WISH PURSE", "what": "+2 coins every time the WISHING ORB at home pays", "color": "ff9fc0",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "wishbank", "name": "WISH BANK", "what": "The WISHING ORB at home pays 3 more times every visit", "color": "ffe36a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -636,6 +652,41 @@ static func sky_coins(game) -> int:
 ## FAST SKY TRAIN: a lap takes this much of its usual time.
 static func sky_lap(game) -> float:
 	return 1.0 - 0.2 * level(game, "fastsky")
+
+
+## BIG ORB / STRONG ZAP / ORB PURSE / QUICK CHARGE / LONG FROG / DOUBLE ZAP (MAGIC ORBS).
+static func orb_far(game) -> float:
+	return 1.5 * level(game, "bigorb")
+
+
+static func orb_dmg(game) -> int:
+	return 2 * level(game, "strongzap")
+
+
+static func orb_coins(game) -> int:
+	return level(game, "orbpurse")
+
+
+static func orb_cool(game) -> float:
+	return 1.2 * level(game, "quickcharge")
+
+
+static func orb_stun(game) -> float:
+	return 1.0 * level(game, "longfrog")
+
+
+static func orb_echo(game) -> int:
+	return level(game, "doublezap")
+
+
+## WISH PURSE: more coins every time the WISHING ORB at home pays.
+static func wish_coins(game) -> int:
+	return 2 * level(game, "wishpurse")
+
+
+## WISH BANK: how many more times the WISHING ORB at home pays every visit.
+static func wish_more(game) -> int:
+	return 3 * level(game, "wishbank")
 
 
 ## BIG SPRAY / HARD SPRAY / SPRAY PURSE / QUICK FILL / SLIPPY SPLASH / TWIRL (SPRINKLERS).

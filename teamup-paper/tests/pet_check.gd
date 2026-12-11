@@ -309,6 +309,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					pg.step(1.0 / 60)
 				check(g.coins == coins19 + 12, "PIGGLES sniffs out 12 coins (%d)" % (g.coins - coins19))
+				# RIBBY (WIZARD WOODS)
+				g.cleared_w["wizard"] = 1
+				check(HomePet.owned(g).slice(20) == ["ribby"], "WIZARD KRAG brings RIBBY (%s)" % str(HomePet.owned(g)))
+				var rb := HomePet.new()
+				g.level.add_child(rb)
+				rb.setup(g, g.level, "ribby", 20)
+				check(rb.tag.text == "RIBBY", "his name is over him")
+				var gems20: int = int(g.ores.emerald) + int(g.ores.ruby) + int(g.ores.amethyst)
+				rb.dig_t = 0.05
+				for i in 10:
+					rb.step(1.0 / 60)
+				check(int(g.ores.emerald) + int(g.ores.ruby) + int(g.ores.amethyst) == gems20 + 1, "RIBBY finds a gem")
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

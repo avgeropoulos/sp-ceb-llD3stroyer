@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_orb: MagicOrbs   # the WISHING ORB at home: make a wish for coins (magicorb.gd)
 var home_sprinkler: Sprinklers   # the FLOWER SPRINKLER at home: water the flowers for coins (sprinkler.gd)
 var home_magnet: ScrapMagnets   # the COIN MAGNET at home: switch it on and coins fly in (scrapmag.gd)
 var home_fan: Fans   # the KITE FAN at home: blow the kite up high for coins (fan.gd)
@@ -414,6 +415,9 @@ func _ready_level() -> void:
 		sprinklers = Sprinklers.new()
 		level.add_child(sprinklers)
 		sprinklers.setup(self, level)
+		orbs = MagicOrbs.new()
+		level.add_child(orbs)
+		orbs.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -654,6 +658,14 @@ func enter_home() -> void:
 	if sp.size() == 1:
 		home_sprinkler.add(sp[0], Sprinklers.RING)
 		keep_off.append(sp[0])
+	home_orb = MagicOrbs.new()   # the WISHING ORB: make a wish for coins
+	level.add_child(home_orb)
+	home_orb.setup(self, level)
+	home_orb.home_fun = true
+	var wo: Array = MagicOrbs.home_spot(level, keep_off)
+	if wo.size() == 1:
+		home_orb.add(wo[0], MagicOrbs.RING)
+		keep_off.append(wo[0])
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
 		play_scene("intro")
@@ -1123,6 +1135,8 @@ func _step_home(dt: float) -> void:
 			home_magnet.step(dt)
 		if home_sprinkler and is_instance_valid(home_sprinkler):
 			home_sprinkler.step(dt)
+		if home_orb and is_instance_valid(home_orb):
+			home_orb.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -2601,6 +2615,8 @@ func _step(dt: float) -> void:
 		scrapmags.step(dt)
 	if sprinklers and is_instance_valid(sprinklers):
 		sprinklers.step(dt)
+	if orbs and is_instance_valid(orbs):
+		orbs.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2625,6 +2641,17 @@ var thumpers: Thumpers
 
 ## The BLUE SWITCH and its blue coins (every open world): see blueswitch.gd.
 var blue_switch: BlueSwitch
+
+
+## MAGIC ORBS (WIZARD WOODS, WIZARD KRAG's tower): see magicorb.gd.
+var orbs: MagicOrbs
+
+func orbs_now() -> MagicOrbs:
+	if orbs == null or not is_instance_valid(orbs):
+		orbs = MagicOrbs.new()
+		level.add_child(orbs)
+		orbs.setup(self, level)
+	return orbs
 
 
 ## SPRINKLERS (SUNNY FARM, FARMER KRAG's farmyard): see sprinkler.gd.

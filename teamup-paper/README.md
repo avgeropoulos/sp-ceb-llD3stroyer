@@ -1468,6 +1468,25 @@ worlds let it sit closer), with ground for at least `MIN_COINS` coins. Test: `te
 Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (`Bumpers.home_spots`, `main.gd`
 `home_bumpers`): bounce from one to the next. They are there from the start. Test: `tests/bumperpark_check.gd`.
 
+## World 43: WIZARD WOODS (`wizard`) and WIZARD KRAG
+
+* An enchanted wood at night (`wizard`, after SUNNY FARM): **MAGIC ORBS** on round purple pads (`Level._orb_spot`,
+  `orb_spots`), **wizard towers** (`_wiz_tower`: round stone towers with pointy purple roofs), **cauldrons** of green
+  potion (`_cauldron`) and **crystal clusters** (`_crystal_cluster`).
+* **MAGIC ORBS** (`scripts/magicorb.gd`, class `MagicOrbs`, `main.gd` `orbs` / `orbs_now()`): touch one (`step`, within
+  `R`): ZAP! A ring of magic spreads out to `RING` (`SPEED` blocks a second): every bad guy it reaches takes `DMG`, turns
+  into a FROG for `STUN` s (RIBBIT!, `stuck_t`: it holds still and can't hurt you) and pays `PAY` coin. It never hurts
+  you. Then it charges up again for `COOL` s (red light).
+* **WIZARD KRAG** (a tall pointy hat with stars: `"wizhat"` in `toys.gd` / `gen_art.py`) is TOO MAGICAL to hurt. His
+  tower has 4 orbs (`_make_orbs`, `BOSS_RING`); a zap that reaches him (`orb_hit`): RIBBIT! He's a frog: dizzy for
+  `FROG_STUN` s, and hits count double meanwhile.
+* **The WISHING ORB at home** (`main.gd` `home_orb`, `MagicOrbs.home_spot`, `home_fun`, with a ring of little stars):
+  every zap grants a wish of `HOME_PAY` coins, `HOME_MAX` times a visit. Test: `tests/wishingorb_check.gd`.
+* Workshop page 19 (152 pieces): BIG ORB (`orb_far`), STRONG ZAP (`orb_dmg`), ORB PURSE (`orb_coins`), QUICK CHARGE
+  (`orb_cool`), LONG FROG (`orb_stun`), DOUBLE ZAP (`orb_echo`: zaps once more), WISH PURSE (`wish_coins`) and WISH BANK
+  (`wish_more`).
+* Test: `tests/wizard_check.gd`.
+
 ## World 42: SUNNY FARM (`farm`) and FARMER KRAG
 
 * A sunny farm (`farm`, after JUNKYARD): **SPRINKLERS** on round stone pads (`Level._sprinkler_spot`,
@@ -1727,6 +1746,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 wizard woods decorations (188 in all)
+
+CAULDRON (BLUB BLUB BLUB!), FROG STATUE (RIBBIT!) (the two noisy ones are `HomeToys`), CRYSTAL BALL, WIZARD HAT (those
+four paintable), SPELL BOOK and STAR LAMP (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: RIBBY (21 in all)
+
+* **RIBBY** the little frog in a wizard hat (beat WIZARD KRAG) finds a gem every 80 s (`HomePet.wiz_frog()`).
 
 ## 6 sunny farm decorations (182 in all)
 

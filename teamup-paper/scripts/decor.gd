@@ -216,6 +216,13 @@ const ITEMS := [
 	{"id": "milk_churn", "name": "MILK CHURN", "coins": 14, "paint": true, "h": 1.0},
 	{"id": "sunflower_pot", "name": "SUNFLOWERS", "coins": 16, "h": 1.8},
 	{"id": "farm_gate", "name": "FARM GATE", "coins": 18, "h": 1.2},
+	# wizard woods things
+	{"id": "toy_cauldron", "name": "CAULDRON", "coins": 22, "paint": true, "h": 1.0},
+	{"id": "frog_statue", "name": "FROG STATUE", "coins": 20, "paint": true, "h": 1.0},
+	{"id": "crystal_ball", "name": "CRYSTAL BALL", "coins": 26, "paint": true, "h": 1.3},
+	{"id": "wizard_hat", "name": "WIZARD HAT", "coins": 16, "paint": true, "h": 1.6},
+	{"id": "spell_book", "name": "SPELL BOOK", "coins": 14, "h": 1.1},
+	{"id": "star_lamp", "name": "STAR LAMP", "coins": 18, "h": 1.8},
 ]
 
 
@@ -1920,3 +1927,51 @@ static func _furniture(r: Node3D, id: String) -> void:
 			for k in 3:
 				P.call(r, Toys.box(Vector3(1.36, 0.1, 0.06)), Vector3(0, 0.3 + k * 0.32, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(1.5, 0.09, 0.05)), Vector3(0, 0.62, 0.03), Color("fdfdf4"), Vector3.ONE, Vector3(0, 0, 0.42))
+		"toy_cauldron":   # a round black cauldron on three little legs, full of bubbling green potion
+			for k in 3:
+				var a := k * TAU / 3.0
+				P.call(r, Toys.cyl(0.05, 0.05, 0.2, 6), Vector3(cos(a) * 0.3, 0.1, sin(a) * 0.3), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			paint(r, Toys.sph(0.45), Vector3(0, 0.55, 0), Color("2b2b33"), Vector3(1.0, 0.8, 1.0))
+			P.call(r, Toys.cyl(0.4, 0.4, 0.06, 16), Vector3(0, 0.86, 0), Color("3a3f4f"))
+			P.call(r, Toys.cyl(0.34, 0.34, 0.04, 16), Vector3(0, 0.88, 0), Color("5ef08a"), Vector3.ONE, Vector3.ZERO, false, 0.6)
+			for k in 3:
+				P.call(r, Toys.sph(0.07 + 0.02 * k), Vector3(-0.12 + k * 0.12, 0.93 + 0.03 * k, 0.05 - 0.05 * k), Color("9cff9a"), Vector3.ONE, Vector3.ZERO, false, 0.6)
+		"frog_statue":   # a happy green frog sitting on a lily pad
+			P.call(r, Toys.cyl(0.5, 0.5, 0.06, 16), Vector3(0, 0.03, 0), Color("3cb85a"))
+			paint(r, Toys.sph(0.36), Vector3(0, 0.4, 0), Color("6ab04a"), Vector3(1.0, 0.85, 0.95))
+			for sx in [-1.0, 1.0]:
+				paint(r, Toys.sph(0.14), Vector3(sx * 0.17, 0.74, 0.12), Color("6ab04a"))
+				P.call(r, Toys.sph(0.09), Vector3(sx * 0.17, 0.78, 0.22), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.045), Vector3(sx * 0.17, 0.79, 0.3), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.12), Vector3(sx * 0.28, 0.12, 0.25), Color("6ab04a"), Vector3(1.0, 0.5, 1.3))
+			P.call(r, Toys.box(Vector3(0.3, 0.04, 0.02)), Vector3(0, 0.48, 0.34), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.12), Vector3(0, 0.3, 0.27), Color("e8f0b0"), Vector3(1.4, 1.0, 0.6), Vector3.ZERO, false)
+		"crystal_ball":   # a glowing purple crystal ball on a gold stand
+			P.call(r, Toys.cyl(0.3, 0.38, 0.12, 8), Vector3(0, 0.06, 0), Color("5a3aa0"))
+			P.call(r, Toys.cyl(0.14, 0.2, 0.45, 8), Vector3(0, 0.35, 0), GOLD_C)
+			paint(r, Toys.cyl(0.26, 0.16, 0.1, 8), Vector3(0, 0.62, 0), GOLD_C)
+			P.call(r, Toys.sph(0.34), Vector3(0, 0.95, 0), Color("b48cff"), Vector3.ONE, Vector3.ZERO, true, 0.5)
+			for k in 3:
+				var a := k * TAU / 3.0
+				P.call(r, Toys.sph(0.05), Vector3(cos(a) * 0.2, 0.95 + 0.1 * (k - 1), sin(a) * 0.2 + 0.1), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false, 1.0)
+		"wizard_hat":   # a tall pointy wizard hat with gold stars, on a little stand
+			P.call(r, Toys.cyl(0.04, 0.04, 0.6, 6), Vector3(0, 0.3, 0), DWOOD)
+			P.call(r, Toys.cyl(0.25, 0.3, 0.06, 10), Vector3(0, 0.03, 0), DWOOD)
+			paint(r, Toys.cyl(0.5, 0.5, 0.05, 18), Vector3(0, 0.62, 0), Color("5a3aa0"))
+			paint(r, Toys.cyl(0.02, 0.32, 0.9, 14), Vector3(0, 1.08, -0.04), Color("5a3aa0"), Vector3.ONE, Vector3(-0.12, 0, 0))
+			for k in 3:
+				P.call(r, Toys.sph(0.05), Vector3(0.14 * cos(k * 2.1), 0.85 + k * 0.17, 0.26 - k * 0.08), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false, 0.8)
+		"spell_book":   # a big open spell book on a stand, with a glowing star on one page
+			P.call(r, Toys.cyl(0.06, 0.08, 0.75, 8), Vector3(0, 0.38, 0), DWOOD)
+			P.call(r, Toys.cyl(0.25, 0.3, 0.06, 10), Vector3(0, 0.03, 0), DWOOD)
+			P.call(r, Toys.box(Vector3(0.7, 0.05, 0.45)), Vector3(0, 0.8, 0), Color("8a3a3a"), Vector3.ONE, Vector3(0.5, 0, 0))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.31, 0.03, 0.4)), Vector3(sx * 0.16, 0.85, 0.02), Color("f8f0d8"), Vector3.ONE, Vector3(0.5, 0, sx * -0.12))
+			P.call(r, Toys.sph(0.05), Vector3(0.17, 0.93, 0.0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false, 1.0)
+			for k in 3:
+				P.call(r, Toys.box(Vector3(0.2, 0.01, 0.02)), Vector3(-0.16, 0.89 - k * 0.04, 0.08 - k * 0.07), Color("5a3aa0"), Vector3.ONE, Vector3(0.5, 0, 0), false)
+		"star_lamp":   # a curly lamp post with a glowing star on top
+			P.call(r, Toys.cyl(0.25, 0.3, 0.08, 10), Vector3(0, 0.04, 0), METAL)
+			P.call(r, Toys.cyl(0.05, 0.06, 1.3, 8), Vector3(0, 0.7, 0), Color("5a3aa0"))
+			P.call(r, Toys.box(Vector3(0.3, 0.3, 0.08)), Vector3(0, 1.55, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, PI / 4), true, 1.2)
+			P.call(r, Toys.box(Vector3(0.3, 0.3, 0.08)), Vector3(0, 1.55, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, true, 1.2)

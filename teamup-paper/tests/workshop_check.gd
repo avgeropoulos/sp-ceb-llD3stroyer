@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 18 and Workshop.page(g) == 0, "eighteen pages of gear")
+				check(Workshop.pages() == 19 and Workshop.page(g) == 0, "nineteen pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 144, "144 pieces of gear")
+				check(Workshop.ITEMS.size() == 152, "152 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -186,6 +186,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 16, "then the seventeenth (BIGGER MAGNET)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 17, "then the eighteenth (BIG SPRAY)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 18, "then the nineteenth (BIG ORB)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -662,6 +664,27 @@ func _process(_dt: float) -> bool:
 				sx.step(1.0 / 60)
 			check(sb.state == "ready", "QUICK FILL: ready 2.4 s sooner (%s)" % sb.state)
 			sx.queue_free()
+			g.gear = {"bigorb": 2, "strongzap": 2, "orbpurse": 1, "quickcharge": 2, "longfrog": 2, "doublezap": 1, "wishpurse": 1, "wishbank": 2}
+			check(absf(Workshop.orb_far(g) - 3.0) < 0.01 and Workshop.orb_dmg(g) == 4 and Workshop.orb_coins(g) == 1 and absf(Workshop.orb_cool(g) - 2.4) < 0.01, "the MAGIC ORB pieces: farther, stronger, a purse, a quick charge")
+			check(absf(Workshop.orb_stun(g) - 2.0) < 0.01 and Workshop.orb_echo(g) == 1 and Workshop.wish_coins(g) == 2 and Workshop.wish_more(g) == 6, "... LONG FROG, DOUBLE ZAP and the WISHING ORB pieces")
+			var ox := MagicOrbs.new()
+			g.level.add_child(ox)
+			ox.setup(g, g.level)
+			var ob: Dictionary = ox.add(keep10 + Vector3(0, 0, -40), MagicOrbs.RING)
+			check(absf(ox.reach(ob) - (MagicOrbs.RING + 3.0)) < 0.01, "BIG ORB: the magic goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(ox.zap(ob), "zap")
+			var one_zap: int = int(ox.reach(ob) / MagicOrbs.SPEED * 60) + 3
+			for i in one_zap:
+				ox.step(1.0 / 60)
+			check(ob.state == "ring", "DOUBLE ZAP: it zaps a second time (%s)" % ob.state)
+			for i in one_zap:
+				ox.step(1.0 / 60)
+			check(ob.state == "cool", "... then it's done")
+			for i in int((MagicOrbs.COOL - 2.4) * 60) + 4:
+				ox.step(1.0 / 60)
+			check(ob.state == "ready", "QUICK CHARGE: ready 2.4 s sooner (%s)" % ob.state)
+			ox.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO
