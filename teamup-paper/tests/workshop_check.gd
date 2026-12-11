@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 57 and Workshop.page(g) == 0, "fifty-seven pages of gear")
+				check(Workshop.pages() == 58 and Workshop.page(g) == 0, "fifty-eight pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 456, "456 pieces of gear")
+				check(Workshop.ITEMS.size() == 464, "464 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -264,6 +264,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 55, "then the fifty-sixth (BIG YARN)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 56, "then the fifty-seventh (BIG PROPELLER)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 57, "then the fifty-eighth (BIG GUM)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1559,6 +1561,27 @@ func _process(_dt: float) -> bool:
 				ppx_.step(1.0 / 60)
 			check(ppkx_.state == "ready", "QUICK PROPELLER: ready 2.4 s sooner (%s)" % ppkx_.state)
 			ppx_.queue_free()
+			g.gear = {"biggum": 2, "stronggum": 2, "gumpurse": 1, "quickgum": 2, "longgum": 2, "doublegum": 1, "chewpurse": 1, "chewbank": 2}
+			check(absf(Workshop.gum_far(g) - 3.0) < 0.01 and Workshop.gum_dmg(g) == 4 and Workshop.gum_coins(g) == 1 and absf(Workshop.gum_cool(g) - 2.4) < 0.01, "the GUMBALL MACHINE pieces: farther, harder, a purse, a quick gum")
+			check(absf(Workshop.gum_stun(g) - 2.0) < 0.01 and Workshop.gum_echo(g) == 1 and Workshop.chew_coins(g) == 2 and Workshop.chew_more(g) == 6, "... LONG GUM, DOUBLE BUBBLE and the GUMBALL MACHINE pieces")
+			var gmx_ := Gumballs.new()
+			g.level.add_child(gmx_)
+			gmx_.setup(g, g.level)
+			var gmkx_: Dictionary = gmx_.add(keep10 + Vector3(0, 0, -40), Gumballs.RING)
+			check(absf(gmx_.reach(gmkx_) - (Gumballs.RING + 3.0)) < 0.01, "BIG GUM: the gum goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(gmx_.gumpop(gmkx_), "gumpop")
+			var one_gum_pop: int = int(gmx_.reach(gmkx_) / Gumballs.SPEED * 60) + 3
+			for i in one_gum_pop:
+				gmx_.step(1.0 / 60)
+			check(gmkx_.state == "ring", "DOUBLE BUBBLE: it gumpops a second time (%s)" % gmkx_.state)
+			for i in one_gum_pop:
+				gmx_.step(1.0 / 60)
+			check(gmkx_.state == "cool", "... then it's done")
+			for i in int((Gumballs.COOL - 2.4) * 60) + 4:
+				gmx_.step(1.0 / 60)
+			check(gmkx_.state == "ready", "QUICK GUM: ready 2.4 s sooner (%s)" % gmkx_.state)
+			gmx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

@@ -111,6 +111,8 @@ const TOYS := {
 	"squeaky_mouse": {"say": "SQUEAK SQUEAK!", "color": "b8bcc8", "sfx": "item"},
 	"toy_jet": {"say": "NEEEOW! ZOOM!", "color": "3a6ae8", "sfx": "jump2"},
 	"tower_radio": {"say": "READY FOR TAKE OFF!", "color": "5ec04a", "sfx": "item"},
+	"bubble_blower": {"say": "BLOW... POP!", "color": "ff6ab4", "sfx": "item"},
+	"gum_dispenser": {"say": "CLICK CLACK! A GUMBALL!", "color": "3a6ae8", "sfx": "jump"},
 	"xmas_tree": {"say": "TWINKLE TWINKLE! MERRY CHRISTMAS!", "color": "5ec04a", "sfx": "coin"},
 	"owl_post": {"say": "HOO HOO! GOODNIGHT, CAMPERS!", "color": "8a6a4a", "sfx": "coin"},
 	"start_lights": {"say": "3... 2... 1... GO!", "color": "5ef08a", "sfx": "coin"},

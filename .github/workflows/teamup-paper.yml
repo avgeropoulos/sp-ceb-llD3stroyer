@@ -229,6 +229,8 @@ jobs:
             grep -q 'TEST PASSED' test-kittytown-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/airport_check.gd -- $look 2>&1 | tee test-airport-$look.log
             grep -q 'TEST PASSED' test-airport-$look.log
+            timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/gumland_check.gd -- $look 2>&1 | tee test-gumland-$look.log
+            grep -q 'TEST PASSED' test-gumland-$look.log
             for w in meadow circus west factory; do
               timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/blue_check.gd -- $look $w 2>&1 | tee test-blue-$look-$w.log
               grep -q 'TEST PASSED' test-blue-$look-$w.log
@@ -347,6 +349,8 @@ jobs:
             grep -q 'TEST PASSED' test-yarnball-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/propeller_check.gd -- $look 2>&1 | tee test-propeller-$look.log
             grep -q 'TEST PASSED' test-propeller-$look.log
+            timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/gumball_check.gd -- $look 2>&1 | tee test-gumball-$look.log
+            grep -q 'TEST PASSED' test-gumball-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/coincloud_check.gd -- $look 2>&1 | tee test-coincloud-$look.log
             grep -q 'TEST PASSED' test-coincloud-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/smooth_check.gd -- $look 2>&1 | tee test-smooth-$look.log
@@ -374,7 +378,7 @@ jobs:
             grep -q 'TEST PASSED' test-home-$look.log
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/foes_check.gd -- $look 2>&1 | tee test-foes-$look.log
             grep -q 'TEST PASSED' test-foes-$look.log
-            for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs fort volcano giant city pirate dino spooky disco circus sports west factory hive clock festival splash train knight pinball rink games playground bath funhouse ninja windy junk farm wizard safari reef dream party shroom icecream artpark alien pizza pyramid dragon herocity robolab skatepark trucks gooey studio firestation construction treehouse bakery unicorn puppy police raceway campsite northpole library magicshow themepark subbay spacestation pixelpark chocofactory rainbowhills nightforest kittytown airport; do
+            for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs fort volcano giant city pirate dino spooky disco circus sports west factory hive clock festival splash train knight pinball rink games playground bath funhouse ninja windy junk farm wizard safari reef dream party shroom icecream artpark alien pizza pyramid dragon herocity robolab skatepark trucks gooey studio firestation construction treehouse bakery unicorn puppy police raceway campsite northpole library magicshow themepark subbay spacestation pixelpark chocofactory rainbowhills nightforest kittytown airport gumland; do
               timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/open_check.gd -- $look $world 2>&1 | tee test-open-$world-$look.log
               grep -q 'TEST PASSED' test-open-$world-$look.log
             done
@@ -435,7 +439,7 @@ jobs:
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/cave_check.gd -- $look 2>&1 | tee test-cave-$look.log
             grep -q 'TEST PASSED' test-cave-$look.log
           done
-          for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs fort volcano giant city pirate dino spooky disco circus sports west factory hive clock festival splash train knight pinball rink games playground bath funhouse ninja windy junk farm wizard safari reef dream party shroom icecream artpark alien pizza pyramid dragon herocity robolab skatepark trucks gooey studio firestation construction treehouse bakery unicorn puppy police raceway campsite northpole library magicshow themepark subbay spacestation pixelpark chocofactory rainbowhills nightforest kittytown airport; do
+          for world in meadow frost dunes swamp moon lava candy beach jungle cloud toys crystal wonder bombs fort volcano giant city pirate dino spooky disco circus sports west factory hive clock festival splash train knight pinball rink games playground bath funhouse ninja windy junk farm wizard safari reef dream party shroom icecream artpark alien pizza pyramid dragon herocity robolab skatepark trucks gooey studio firestation construction treehouse bakery unicorn puppy police raceway campsite northpole library magicshow themepark subbay spacestation pixelpark chocofactory rainbowhills nightforest kittytown airport gumland; do
             timeout 300s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/course_check.gd -- $world 2>&1 | tee test-course-$world.log
             grep -q 'TEST PASSED' test-course-$world.log
           done

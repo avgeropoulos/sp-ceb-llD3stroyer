@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"gumballkrag": {"skin": "6ab04a", "shell": "ff6ab4", "hair": "none", "hc": "", "size": 1.6, "extra": ["gumcap", "spikes", "brows", "cuffs"]},
 	"pilotkrag": {"skin": "6ab04a", "shell": "3a6ae8", "hair": "none", "hc": "", "size": 1.6, "extra": ["pilotcap", "spikes", "brows", "cuffs"]},
 	"kittykrag": {"skin": "6ab04a", "shell": "f48ab8", "hair": "none", "hc": "", "size": 1.6, "extra": ["catears", "spikes", "brows", "cuffs"]},
 	"owlkrag": {"skin": "6ab04a", "shell": "3a4a8a", "hair": "none", "hc": "", "size": 1.6, "extra": ["owlhood", "spikes", "brows", "cuffs"]},
@@ -1959,6 +1960,14 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "gumcap" in L.extra:   # GUMBALL KRAG: a pink cap with a big gum bubble on top and gumball spots
+		part(head, sph(0.5), Vector3(0, 0.3, -0.05), Color("ff6ab4"), Vector3(1.05, 0.5, 1.05))
+		part(head, box(Vector3(0.6, 0.06, 0.35)), Vector3(0, 0.3, 0.5), Color("ff6ab4"))
+		part(head, sph(0.3), Vector3(0, 0.75, -0.05), Color("ff8ac8"))
+		part(head, sph(0.08), Vector3(0.1, 0.86, 0.15), Color("ffd8ec"))
+		var gc := ["ffd23a", "3a8ae8", "5ec04a"]
+		for k in 3:
+			part(head, sph(0.07), Vector3(-0.3 + k * 0.3, 0.42, 0.35), Color(gc[k]))
 	if "pilotcap" in L.extra:   # PILOT KRAG: a brown leather pilot cap with big goggles and a white scarf
 		part(head, sph(0.5), Vector3(0, 0.3, -0.05), Color("8a5a3a"), Vector3(1.05, 0.55, 1.05))
 		part(head, box(Vector3(1.0, 0.07, 0.1)), Vector3(0, 0.42, 0.4), Color("3a3a4a"))

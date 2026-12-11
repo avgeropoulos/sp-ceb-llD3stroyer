@@ -1480,6 +1480,24 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 82: GUMBALL LAND (`gumland`) and GUMBALL KRAG
+
+* Gumball land (`gumland`, after SKY AIRPORT) on a pink frosting field with a yellow path and sparkles in the air:
+  **GUMBALL MACHINES** on round blue mats with a red and white candy edge (`Level._gum_spot`, `gum_spots`), **giant
+  gumballs** (`_giant_gumball`), **gumdrop piles** (`_gumdrop_pile`) and **candy jars** (`_candy_jar`).
+* **GUMBALL MACHINES** (`scripts/gumball.gd`, class `Gumballs`, `main.gd` `gumballs` / `gumballs_now()`): touch one
+  (`step`, within `R`): POP! A big pink gum bubble puffs up and a wave of sticky gum spreads out to `RING` (`SPEED`
+  blocks a second): every bad guy it reaches takes `DMG` and gets GUMMED for `STUN` s (`stuck_t`, `gummed`: a pink
+  gum bubble on its head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s (red light).
+* **GUMBALL KRAG** (pink shell, a pink cap with a big gum bubble on top and gumball spots) is TOO STRETCHY to hurt.
+  His gumball land has 4 gumball machines (`_make_gumballs`, `BOSS_RING`); a pop that reaches him (`gum_hit`): POP!
+  He's all gummed up for `GUM_STUN` s, and hits count double meanwhile.
+* **The GUMBALL MACHINE at home** (`main.gd` `home_gum`, `Gumballs.home_spot`, `home_fun`: with a little jar of
+  gumdrops and a pile of gumballs): every pop pays `HOME_PAY` coins (CHEW CHEW!), `HOME_MAX` times a visit. Test:
+  `tests/gumball_check.gd`.
+* Workshop page 58 (464 pieces): BIG GUM (`gum_far`), STRONG GUM (`gum_dmg`), GUM PURSE (`gum_coins`), QUICK GUM (`gum_cool`), LONG GUM (`gum_stun`), DOUBLE BUBBLE (`gum_echo`), CHEW PURSE (`chew_coins`), CHEW BANK (`chew_more`).
+* Test: `tests/gumland_check.gd`.
+
 ## World 81: SKY AIRPORT (`airport`) and PILOT KRAG
 
 * Sky airport (`airport`, after KITTY TOWN) on a windy green airfield with a grey runway: **PROPELLERS** on round
@@ -2500,6 +2518,16 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 gumball land decorations (422 in all)
+
+BUBBLE GUM BLOWER (BLOW... POP!), GUM DISPENSER (CLICK CLACK! A GUMBALL!) (the two noisy ones are `HomeToys`),
+GIANT GUMDROP, BUBBLE CHAIR, LOLLIPOP LAMP and GUMBALL RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: CHEWY (60 in all)
+
+* **CHEWY** the gumdrop (beat GUMBALL KRAG) bounces after you, all green and sugary with big eyes and tiny feet, and
+  finds 38 coins every 60 s (`HomePet.gumdrop_pal()`).
 
 ## 6 sky airport decorations (416 in all)
 

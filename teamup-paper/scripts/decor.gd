@@ -489,6 +489,13 @@ const ITEMS := [
 	{"id": "luggage_cart", "name": "LUGGAGE CART", "coins": 14, "h": 0.9},
 	{"id": "windsock_pole", "name": "WIND SOCK", "coins": 10, "h": 1.8},
 	{"id": "runway_rug", "name": "RUNWAY RUG", "coins": 10, "h": 0.05},
+	# gumball land things
+	{"id": "bubble_blower", "name": "BUBBLE GUM BLOWER", "coins": 18, "h": 1.0},
+	{"id": "gum_dispenser", "name": "GUM DISPENSER", "coins": 16, "h": 0.9},
+	{"id": "giant_gumdrop", "name": "GIANT GUMDROP", "coins": 12, "paint": true, "h": 0.8},
+	{"id": "bubble_chair", "name": "BUBBLE CHAIR", "coins": 20, "paint": true, "h": 1.0},
+	{"id": "sweet_lamp", "name": "LOLLIPOP LAMP", "coins": 14, "h": 1.6},
+	{"id": "gumball_rug", "name": "GUMBALL RUG", "coins": 10, "h": 0.05},
 ]
 
 
@@ -2502,6 +2509,52 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"bubble_blower":   # a pink pump on a stand blowing a big bubble gum bubble
+			P.call(r, Toys.cyl(0.25, 0.3, 0.12, 16), Vector3(0, 0.06, 0), Color("3a8ae8"))
+			P.call(r, Toys.cyl(0.12, 0.12, 0.45, 12), Vector3(0, 0.33, 0), Color("ff6ab4"))
+			P.call(r, Toys.cyl(0.03, 0.03, 0.3, 6), Vector3(0, 0.7, 0), Color("b8bcc8"))
+			P.call(r, Toys.box(Vector3(0.3, 0.06, 0.06)), Vector3(0, 0.86, 0), Color("e8413b"))
+			P.call(r, Toys.cyl(0.04, 0.04, 0.25, 8), Vector3(0.2, 0.45, 0), Color("ff6ab4"), Vector3.ONE, Vector3(0, 0, -PI / 2))
+			P.call(r, Toys.sph(0.28), Vector3(0.6, 0.48, 0), Color("ff8ac8"))
+			P.call(r, Toys.sph(0.07), Vector3(0.68, 0.58, 0.18), Color("ffd8ec"), Vector3.ONE, Vector3.ZERO, false)
+		"gum_dispenser":   # a tall blue gumball dispenser with a crank and a little coin slot
+			P.call(r, Toys.box(Vector3(0.4, 0.4, 0.35)), Vector3(0, 0.2, 0), Color("3a6ae8"))
+			P.call(r, Toys.box(Vector3(0.14, 0.1, 0.02)), Vector3(0, 0.12, 0.18), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.07, 0.07, 0.05, 12), Vector3(0, 0.3, 0.19), Color("b8bcc8"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.box(Vector3(0.14, 0.03, 0.03)), Vector3(0, 0.3, 0.22), Color("e8413b"), Vector3.ONE, Vector3(0, 0, 0.5))
+			var gc := ["ff6ab4", "ffd23a", "5ec04a", "ff9a2e", "c88aff", "e8413b"]
+			P.call(r, Toys.sph(0.16), Vector3(0, 0.58, 0), Color("ff6ab4"))   # a ball of gumballs (glass would hide them)
+			for k in 12:
+				var a := k * 2.4
+				var yy := -0.15 + (k % 4) * 0.1
+				var rr := sqrt(maxf(0.0, 0.04 - yy * yy * 0.9)) + 0.03
+				P.call(r, Toys.sph(0.07), Vector3(cos(a) * rr * 0.9, 0.58 + yy, sin(a) * rr * 0.9 + 0.03), Color(gc[k % 6]))
+			P.call(r, Toys.cyl(0.08, 0.12, 0.08, 12), Vector3(0, 0.82, 0), Color("3a6ae8"))
+		"giant_gumdrop":   # a big squishy gumdrop covered in sugar
+			paint(r, Toys.cyl(0.18, 0.4, 0.55, 18), Vector3(0, 0.28, 0), Color("5ec04a"))
+			paint(r, Toys.sph(0.2), Vector3(0, 0.55, 0), Color("5ec04a"), Vector3(1, 0.6, 1))
+			for k in 10:
+				var a := k * 2.4
+				P.call(r, Toys.box(Vector3(0.03, 0.03, 0.03)), Vector3(cos(a) * (0.22 + (k % 3) * 0.05), 0.15 + (k % 4) * 0.1, sin(a) * (0.22 + (k % 3) * 0.05) + 0.06), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+		"bubble_chair":   # a round bubble chair hanging open at the front, with a soft cushion
+			P.call(r, Toys.cyl(0.25, 0.3, 0.06, 16), Vector3(0, 0.03, 0), Color("b8bcc8"))
+			P.call(r, Toys.cyl(0.04, 0.04, 0.2, 8), Vector3(0, 0.15, 0), Color("b8bcc8"))
+			paint(r, Toys.sph(0.45), Vector3(0, 0.65, -0.08), Color("ff6ab4"), Vector3(1, 1, 0.75))
+			P.call(r, Toys.sph(0.36), Vector3(0, 0.62, 0.08), Color("ffd8ec"), Vector3(1, 0.95, 0.55))
+			P.call(r, Toys.cyl(0.3, 0.3, 0.1, 16), Vector3(0, 0.36, 0.06), Color("ffd23a"))
+		"sweet_lamp":   # a lamp that looks like a giant swirly lollipop
+			P.call(r, Toys.cyl(0.2, 0.25, 0.08, 14), Vector3(0, 0.04, 0), Color("fdfdf4"))
+			P.call(r, Toys.cyl(0.035, 0.035, 1.2, 8), Vector3(0, 0.62, 0), Color("fdfdf4"))
+			P.call(r, Toys.cyl(0.32, 0.32, 0.1, 22), Vector3(0, 1.32, 0), Color("ff6ab4"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			for k in 3:
+				P.call(r, Toys.cyl(0.26 - k * 0.08, 0.26 - k * 0.08, 0.11, 20), Vector3(0, 1.32, 0.002 * k), Color("fdfdf4" if k % 2 == 0 else "ff6ab4"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+		"gumball_rug":   # a round white rug covered in coloured gumball spots
+			P.call(r, Toys.cyl(0.9, 0.9, 0.04, 28), Vector3(0, 0.02, 0), Color("fdfdf4"))
+			var rc := ["ff6ab4", "ffd23a", "3a8ae8", "5ec04a", "ff9a2e", "c88aff", "e8413b"]
+			for k in 12:
+				var a := k * 2.39
+				var d := 0.2 + (k % 4) * 0.17
+				P.call(r, Toys.cyl(0.09, 0.09, 0.01, 12), Vector3(cos(a) * d, 0.045, sin(a) * d), Color(rc[k % 7]), Vector3.ONE, Vector3.ZERO, false)
 		"toy_jet":   # a shiny blue toy jet with wings, a tail fin and a round window
 			P.call(r, Toys.cyl(0.18, 0.12, 1.1, 14), Vector3(0, 0.4, 0), Color("3a6ae8"), Vector3.ONE, Vector3(PI / 2, 0, 0))
 			P.call(r, Toys.sph(0.18), Vector3(0, 0.4, 0.55), Color("3a6ae8"), Vector3(1, 1, 1.3))
