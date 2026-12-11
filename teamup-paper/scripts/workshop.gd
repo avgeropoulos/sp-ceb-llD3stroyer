@@ -828,6 +828,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "baybank", "name": "BAY BANK", "what": "The SONAR BUOY at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigtele", "name": "BIG TELE", "what": "A TELEPORTER PAD's beam goes farther", "color": "8a5aff",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "strongtele", "name": "STRONG TELE", "what": "A TELEPORTER PAD hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "telepurse", "name": "TELE PURSE", "what": "+1 coin for every bad guy a TELEPORTER PAD reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quicktele", "name": "QUICK TELE", "what": "TELEPORTER PADS get ready again sooner", "color": "3a6ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longbeam", "name": "LONG BEAM", "what": "Bad guys stay mixed up longer", "color": "c4a8ff",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doubletele", "name": "DOUBLE TELE", "what": "Every TELEPORTER PAD warps one more time by itself", "color": "8a5aff",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "deckpurse", "name": "DECK PURSE", "what": "+2 coins every time the TELEPORTER PAD at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "deckbank", "name": "DECK BANK", "what": "The TELEPORTER PAD at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1183,6 +1199,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG TELE / STRONG TELE / TELE PURSE / QUICK TELE / LONG BEAM / DOUBLE TELE (TELEPORTER PADS).
+static func tele_far(game) -> float:
+	return 1.5 * level(game, "bigtele")
+
+
+static func tele_dmg(game) -> int:
+	return 2 * level(game, "strongtele")
+
+
+static func tele_coins(game) -> int:
+	return level(game, "telepurse")
+
+
+static func tele_cool(game) -> float:
+	return 1.2 * level(game, "quicktele")
+
+
+static func tele_stun(game) -> float:
+	return 1.0 * level(game, "longbeam")
+
+
+static func tele_echo(game) -> int:
+	return level(game, "doubletele")
+
+
+## DECK PURSE: more coins every time the TELEPORTER PAD at home pays.
+static func deck_coins(game) -> int:
+	return 2 * level(game, "deckpurse")
+
+
+## DECK BANK: how many more times the TELEPORTER PAD at home pays every visit.
+static func deck_more(game) -> int:
+	return 3 * level(game, "deckbank")
 
 
 ## BIG SONAR / LOUD SONAR / SONAR PURSE / QUICK SONAR / LONG PING / DOUBLE SONAR (SONAR BUOYS).

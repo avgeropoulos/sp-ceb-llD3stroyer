@@ -440,6 +440,13 @@ const ITEMS := [
 	{"id": "life_ring", "name": "LIFE RING", "coins": 10, "h": 1.1},
 	{"id": "toy_periscope", "name": "TOY PERISCOPE", "coins": 16, "paint": true, "h": 1.5},
 	{"id": "message_bottle", "name": "MESSAGE IN A BOTTLE", "coins": 12, "h": 0.7},
+	# space station things
+	{"id": "space_radio", "name": "SPACE RADIO", "coins": 20, "h": 1.3},
+	{"id": "toy_astronaut", "name": "TOY ASTRONAUT", "coins": 22, "h": 1.1},
+	{"id": "planet_mobile", "name": "PLANET MOBILE", "coins": 18, "h": 1.8},
+	{"id": "moon_globe", "name": "MOON GLOBE", "coins": 14, "h": 1.0},
+	{"id": "star_map", "name": "STAR MAP", "coins": 12, "paint": true, "h": 1.4},
+	{"id": "astro_snacks", "name": "SPACE SNACK BOX", "coins": 10, "h": 0.6},
 ]
 
 
@@ -2453,6 +2460,63 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"space_radio":   # a silver radio box with a dish on top and blinking lights
+			P.call(r, Toys.box(Vector3(0.6, 0.5, 0.4)), Vector3(0, 0.25, 0), Color("b8c0c8"))
+			P.call(r, Toys.box(Vector3(0.4, 0.2, 0.02)), Vector3(0, 0.3, 0.2), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 3:
+				P.call(r, Toys.sph(0.03), Vector3(-0.12 + k * 0.12, 0.3, 0.22), Color(["e8413b", "ffd23a", "5ef08a"][k]), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.03, 0.03, 0.4, 8), Vector3(0.15, 0.7, 0), Color("8a8a9a"))
+			P.call(r, Toys.cyl(0.25, 0.04, 0.12, 18), Vector3(0.15, 0.95, 0.05), Color("e8e8f0"), Vector3.ONE, Vector3(0.6, 0, 0))
+			P.call(r, Toys.cyl(0.015, 0.015, 0.4, 6), Vector3(-0.2, 0.7, 0), Color("8a8a9a"))
+			P.call(r, Toys.sph(0.04), Vector3(-0.2, 0.92, 0), Color("e8413b"))
+		"toy_astronaut":   # a chubby toy astronaut in a white suit with a gold visor, waving a little flag
+			P.call(r, Toys.box(Vector3(0.36, 0.4, 0.26)), Vector3(0, 0.45, 0), Color("f4f4f8"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.13, 0.26, 0.15)), Vector3(sx * 0.1, 0.13, 0), Color("f4f4f8"))
+				P.call(r, Toys.box(Vector3(0.12, 0.08, 0.17)), Vector3(sx * 0.1, 0.04, 0.01), Color("8a8a9a"))
+			P.call(r, Toys.box(Vector3(0.1, 0.3, 0.12)), Vector3(-0.24, 0.5, 0), Color("f4f4f8"))
+			P.call(r, Toys.box(Vector3(0.1, 0.3, 0.12)), Vector3(0.26, 0.72, 0), Color("f4f4f8"), Vector3.ONE, Vector3(0, 0, 0.5))
+			P.call(r, Toys.cyl(0.015, 0.015, 0.4, 6), Vector3(0.36, 0.92, 0), Color("8a8a9a"))
+			P.call(r, Toys.box(Vector3(0.18, 0.12, 0.01)), Vector3(0.45, 1.05, 0), Color("e8413b"))
+			P.call(r, Toys.box(Vector3(0.24, 0.3, 0.12)), Vector3(0, 0.48, -0.18), Color("b8c0c8"))
+			P.call(r, Toys.box(Vector3(0.14, 0.1, 0.02)), Vector3(0, 0.5, 0.14), Color("3a8ae8"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.21), Vector3(0, 0.84, 0), Color("f4f4f8"))
+			P.call(r, Toys.sph(0.14), Vector3(0, 0.84, 0.15), Color("ffc83a"), Vector3(1.1, 0.85, 0.5))
+		"planet_mobile":   # colorful planets and a sun hanging from a stand
+			P.call(r, Toys.cyl(0.25, 0.28, 0.06, 16), Vector3(0, 0.03, 0), Color("4a4a6a"))
+			P.call(r, Toys.cyl(0.03, 0.03, 1.5, 8), Vector3(0, 0.78, 0), Color("8a8a9a"))
+			P.call(r, Toys.box(Vector3(1.0, 0.03, 0.03)), Vector3(0, 1.52, 0), Color("8a8a9a"))
+			P.call(r, Toys.sph(0.12), Vector3(0, 1.66, 0), Color("ffd23a"))
+			var pc := ["3a8ae8", "e8613b", "5ec04a", "c88aff"]
+			for k in 4:
+				var px := -0.45 + k * 0.3
+				P.call(r, Toys.cyl(0.006, 0.006, 0.3, 4), Vector3(px, 1.36, 0), Color("dcdcdc"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.08 + (k % 2) * 0.03), Vector3(px, 1.17, 0), Color(pc[k]))
+			P.call(r, Toys.cyl(0.16, 0.16, 0.01, 18), Vector3(-0.15, 1.17, 0), Color("ffd8a0"), Vector3.ONE, Vector3(0.4, 0, 0.3), false)
+		"moon_globe":   # a gray moon with craters on a little stand
+			P.call(r, Toys.cyl(0.2, 0.24, 0.06, 16), Vector3(0, 0.03, 0), Color("4a3a6a"))
+			P.call(r, Toys.cyl(0.03, 0.03, 0.25, 8), Vector3(0, 0.18, 0), Color("ffd23a"))
+			P.call(r, Toys.sph(0.32), Vector3(0, 0.62, 0), Color("c8c8d0"))
+			for k in 7:
+				var a := TAU * k / 7.0
+				P.call(r, Toys.sph(0.06 + (k % 3) * 0.02), Vector3(cos(a) * 0.24, 0.62 + sin(a * 2.0) * 0.18, sin(a) * 0.24 + 0.04), Color("9a9aa8"), Vector3(1, 1, 0.4))
+		"star_map":   # a dark blue star map on an easel, with stars and a dotted path
+			P.call(r, Toys.box(Vector3(0.06, 1.3, 0.06)), Vector3(-0.3, 0.65, -0.12), Color("8a5a2a"), Vector3.ONE, Vector3(-0.15, 0, 0))
+			P.call(r, Toys.box(Vector3(0.06, 1.3, 0.06)), Vector3(0.3, 0.65, -0.12), Color("8a5a2a"), Vector3.ONE, Vector3(-0.15, 0, 0))
+			P.call(r, Toys.box(Vector3(0.06, 1.0, 0.06)), Vector3(0, 0.5, -0.32), Color("8a5a2a"), Vector3.ONE, Vector3(0.35, 0, 0))
+			paint(r, Toys.box(Vector3(0.8, 0.6, 0.04)), Vector3(0, 0.95, -0.02), Color("1a2a5a"), Vector3.ONE, Vector3(-0.15, 0, 0))
+			for k in 9:
+				var sx := -0.32 + fmod(k * 0.37, 0.64)
+				var sy := 0.72 + fmod(k * 0.23, 0.46)
+				P.call(r, Toys.sph(0.022 + (k % 3) * 0.008), Vector3(sx, sy, 0.02 + (sy - 0.95) * 0.15), Color("ffe88a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.05), Vector3(0.22, 1.12, 0.05), Color("e8613b"))
+		"astro_snacks":   # a little box of space food pouches
+			P.call(r, Toys.box(Vector3(0.6, 0.3, 0.4)), Vector3(0, 0.15, 0), Color("e8e8f0"))
+			P.call(r, Toys.box(Vector3(0.62, 0.05, 0.42)), Vector3(0, 0.3, 0), Color("3a8ae8"))
+			var sc := ["e8413b", "5ec04a", "ffd23a"]
+			for k in 3:
+				P.call(r, Toys.box(Vector3(0.13, 0.22, 0.04)), Vector3(-0.17 + k * 0.17, 0.4, 0.02), Color("c8c8d0"), Vector3.ONE, Vector3(0, 0, (k - 1) * 0.15))
+				P.call(r, Toys.box(Vector3(0.1, 0.08, 0.01)), Vector3(-0.17 + k * 0.17, 0.4, 0.045), Color(sc[k]), Vector3.ONE, Vector3(0, 0, (k - 1) * 0.15), false)
 		"sonar_screen":   # a round green sonar screen with a sweeping line and blips, on a little desk
 			P.call(r, Toys.box(Vector3(0.7, 0.5, 0.45)), Vector3(0, 0.25, 0), Color("6a7a8a"))
 			P.call(r, Toys.box(Vector3(0.6, 0.45, 0.2)), Vector3(0, 0.72, -0.08), Color("4a5a6a"), Vector3.ONE, Vector3(-0.25, 0, 0))

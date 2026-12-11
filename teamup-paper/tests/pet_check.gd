@@ -693,6 +693,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					ott.step(1.0 / 60)
 				check(g.coins == coins51 + 30, "OTTIE finds 30 coins (%d)" % (g.coins - coins51))
+				# COSMO (SPACE STATION)
+				g.cleared_w["spacestation"] = 1
+				check(HomePet.owned(g).slice(52) == ["cosmo"], "ASTRO KRAG brings COSMO (%s)" % str(HomePet.owned(g)))
+				var cmo := HomePet.new()
+				g.level.add_child(cmo)
+				cmo.setup(g, g.level, "cosmo", 52)
+				check(cmo.tag.text == "COSMO", "its name is over it")
+				var coins52: int = g.coins
+				cmo.dig_t = 0.05
+				for i in 10:
+					cmo.step(1.0 / 60)
+				check(g.coins == coins52 + 31, "COSMO finds 31 coins (%d)" % (g.coins - coins52))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

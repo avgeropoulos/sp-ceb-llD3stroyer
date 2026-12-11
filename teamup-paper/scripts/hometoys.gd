@@ -97,6 +97,8 @@ const TOYS := {
 	"toy_coaster": {"say": "WHOOSH! HANDS UP!", "color": "e8413b", "sfx": "jump"},
 	"sonar_screen": {"say": "PING... PING... I FOUND YOU!", "color": "5ef08a", "sfx": "alert"},
 	"diving_helmet": {"say": "BLUB BLUB BLUB!", "color": "3ab8e8", "sfx": "jump2"},
+	"space_radio": {"say": "BEEP BOOP! HELLO, EARTH!", "color": "5ef08a", "sfx": "alert"},
+	"toy_astronaut": {"say": "ONE SMALL HOP FOR ROCCO!", "color": "ffc83a", "sfx": "jump"},
 	"xmas_tree": {"say": "TWINKLE TWINKLE! MERRY CHRISTMAS!", "color": "5ec04a", "sfx": "coin"},
 	"owl_post": {"say": "HOO HOO! GOODNIGHT, CAMPERS!", "color": "8a6a4a", "sfx": "coin"},
 	"start_lights": {"say": "3... 2... 1... GO!", "color": "5ef08a", "sfx": "coin"},

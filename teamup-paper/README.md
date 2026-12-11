@@ -1477,6 +1477,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 75: SPACE STATION (`spacestation`) and ASTRO KRAG
+
+* A space station (`spacestation`, after SUBMARINE BAY) on moon dust with a steel path and stardust in the air:
+  **TELEPORTER PADS** on round iron pads with a neon and black edge (`Level._tele_spot`, `tele_spots`), **control
+  panels** with glowing screens (`_control_panel`), white **model rockets** (`_rocket_model`) and **star windows**
+  (`_star_window`).
+* **TELEPORTER PADS** (`scripts/telepad.gd`, class `TelePads`, `main.gd` `teles` / `teles_now()`): touch one (`step`,
+  within `R`): WARP! A glowing ring spins up and a ring of light spreads out to `RING` (`SPEED` blocks a second): every
+  bad guy it reaches takes `DMG` and gets WARPED for `STUN` s (`stuck_t`, `warped`: little purple sparkles round its
+  head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s (red light).
+* **ASTRO KRAG** (purple shell, a glass space helmet with an antenna) is TOO COSMIC to hurt. His space station has 4
+  teleporter pads (`_make_teles`, `BOSS_RING`); a warp that reaches him (`tele_hit`): WARP! He's all mixed up for
+  `TELE_STUN` s, and hits count double meanwhile.
+* **The TELEPORTER PAD at home** (`main.gd` `home_tele`, `TelePads.home_spot`, `home_fun`: a teleporter pad with a model
+  rocket and a star chart): every warp pays `HOME_PAY` coins (BEAM ME UP!), `HOME_MAX` times a visit. Test:
+  `tests/telepad_check.gd`.
+* Workshop page 51 (408 pieces): BIG TELE (`tele_far`), STRONG TELE (`tele_dmg`), TELE PURSE (`tele_coins`), QUICK TELE (`tele_cool`), LONG BEAM (`tele_stun`), DOUBLE TELE (`tele_echo`), DECK PURSE (`deck_coins`), DECK BANK (`deck_more`).
+* Test: `tests/spacestation_check.gd`.
+
 ## World 74: SUBMARINE BAY (`subbay`) and SUB KRAG
 
 * A sandy bay (`subbay`, after THEME PARK) with palm trees and a plank boardwalk: **SONAR BUOYS** on round pool tile
@@ -2356,6 +2375,16 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 space station decorations (380 in all)
+
+SPACE RADIO (BEEP BOOP! HELLO, EARTH!), TOY ASTRONAUT (ONE SMALL HOP FOR ROCCO!) (the two noisy ones are `HomeToys`),
+PLANET MOBILE, MOON GLOBE, STAR MAP and SPACE SNACK BOX (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: COSMO (53 in all)
+
+* **COSMO** the space cat (beat ASTRO KRAG) floats after you in a glass helmet and finds 31 coins every 60 s
+  (`HomePet.space_cat()`).
 
 ## 6 submarine bay decorations (374 in all)
 

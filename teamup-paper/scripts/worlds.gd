@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -308,6 +308,10 @@ const INFO := {
 		"sky": ["2a7ad8", "8ad0f8", "e8f8ff"], "fog": "d8ecf4", "sun": "fff8e0", "ambient": "e4f0f4",
 		"map": Vector3(914, 0, 104), "top": "sand", "side": "sand", "boss_hp": 360,
 		"hello": "Welcome to SUBMARINE BAY! Sandy beaches, dock crates, red buoys and sea rocks! See a red and white buoy with a dish on top? Touch it: PING! The sound makes bad guys' ears ring. SUB KRAG is TOO SALTY... until a sonar buoy's ping rattles his helmet!"},
+	"spacestation": {"name": "75-1  SPACE STATION", "short": "SPACE STATION", "song": "moon", "after": "subbay",
+		"sky": ["0a0a2a", "2a2a6a", "6a6ab8"], "fog": "4a4a8a", "sun": "e8f0ff", "ambient": "d8d8f0",
+		"map": Vector3(930, 0, 112), "top": "moon_top", "side": "moon_rock", "boss_hp": 365,
+		"hello": "Welcome aboard the SPACE STATION! Control panels, model rockets and star windows! See a round metal pad with a glowing rim? Touch it: WARP! Its light mixes bad guys up. ASTRO KRAG is TOO COSMIC... until a teleporter pad's beam zaps him!"},
 }
 
 ## The home island on the sky map.
