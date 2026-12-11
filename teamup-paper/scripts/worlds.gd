@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -224,6 +224,10 @@ const INFO := {
 		"sky": ["ff9a3a", "ffd080", "fff0c8"], "fog": "ffe0b0", "sun": "fff0c0", "ambient": "fff0d8",
 		"map": Vector3(578, 0, 112), "top": "sand", "side": "sandstone", "boss_hp": 255,
 		"hello": "Hot sand, old pyramids and tall gold obelisks! See a big old jar with a cat's head lid? Touch it: WHOOSH! Its bandages wrap bad guys up like mummies. PHARAOH KRAG is TOO ROYAL... until the bandages get him!"},
+	"dragon": {"name": "54-1  DRAGON PEAKS", "short": "DRAGON PEAKS", "song": "krag", "after": "pyramid",
+		"sky": ["6a5acd", "c890d8", "ffd0a0"], "fog": "e8c0c8", "sun": "ffe0b0", "ambient": "f0e0f0",
+		"map": Vector3(594, 0, 104), "top": "grass_top", "side": "dirt", "boss_hp": 260,
+		"hello": "Green valleys, giant bone arches and tall rock spires! See a big spotted egg in a nest? Touch it: PUFF! A baby dragon pops out and makes bad guys all TOASTY. DRAGON KRAG is TOO SCALY... until a puff gets him!"},
 }
 
 ## The home island on the sky map.

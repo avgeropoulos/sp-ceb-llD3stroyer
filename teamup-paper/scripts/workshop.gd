@@ -492,6 +492,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "jarbank", "name": "JAR BANK", "what": "The MUMMY JAR at home pays 3 more times every visit", "color": "e8c890",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigpuff", "name": "BIG PUFF", "what": "A DRAGON EGG's puff goes farther", "color": "ff8a2a",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "hotpuff", "name": "HOT PUFF", "what": "A DRAGON EGG hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "eggpurse", "name": "EGG PURSE", "what": "+1 coin for every bad guy a DRAGON EGG reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickhatch", "name": "QUICK HATCH", "what": "DRAGON EGGS warm up again sooner", "color": "5ef08a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longtoast", "name": "LONG TOAST", "what": "Bad guys stay toasty longer", "color": "ffb36b",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublehatch", "name": "DOUBLE PUFF", "what": "Every DRAGON EGG puffs one more time by itself", "color": "fdf8e8",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "nestpurse", "name": "NEST PURSE", "what": "+2 coins every time the DRAGON EGG at home pays", "color": "a8743a",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "nestbank", "name": "NEST BANK", "what": "The DRAGON EGG at home pays 3 more times every visit", "color": "8a5a2a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -847,6 +863,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG PUFF / HOT PUFF / EGG PURSE / QUICK HATCH / LONG TOAST / DOUBLE PUFF (DRAGON EGGS).
+static func egg_far(game) -> float:
+	return 1.5 * level(game, "bigpuff")
+
+
+static func egg_dmg(game) -> int:
+	return 2 * level(game, "hotpuff")
+
+
+static func egg_coins(game) -> int:
+	return level(game, "eggpurse")
+
+
+static func egg_cool(game) -> float:
+	return 1.2 * level(game, "quickhatch")
+
+
+static func egg_stun(game) -> float:
+	return 1.0 * level(game, "longtoast")
+
+
+static func egg_echo(game) -> int:
+	return level(game, "doublehatch")
+
+
+## NEST PURSE: more coins every time the DRAGON EGG at home pays.
+static func nest_coins(game) -> int:
+	return 2 * level(game, "nestpurse")
+
+
+## NEST BANK: how many more times the DRAGON EGG at home pays every visit.
+static func nest_more(game) -> int:
+	return 3 * level(game, "nestbank")
 
 
 ## BIG WRAP / TIGHT WRAP / WRAP PURSE / QUICK WRAP / LONG WRAP / DOUBLE WRAP (MUMMY JARS).

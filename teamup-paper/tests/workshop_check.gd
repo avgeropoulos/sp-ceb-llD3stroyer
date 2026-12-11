@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 29 and Workshop.page(g) == 0, "twenty-nine pages of gear")
+				check(Workshop.pages() == 30 and Workshop.page(g) == 0, "thirty pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 232, "232 pieces of gear")
+				check(Workshop.ITEMS.size() == 240, "240 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -208,6 +208,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 27, "then the twenty-eighth (BIG BAKE)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 28, "then the twenty-ninth (BIG WRAP)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 29, "then the thirtieth (BIG PUFF)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -915,6 +917,27 @@ func _process(_dt: float) -> bool:
 				mx_.step(1.0 / 60)
 			check(mb_.state == "ready", "QUICK WRAP: ready 2.4 s sooner (%s)" % mb_.state)
 			mx_.queue_free()
+			g.gear = {"bigpuff": 2, "hotpuff": 2, "eggpurse": 1, "quickhatch": 2, "longtoast": 2, "doublehatch": 1, "nestpurse": 1, "nestbank": 2}
+			check(absf(Workshop.egg_far(g) - 3.0) < 0.01 and Workshop.egg_dmg(g) == 4 and Workshop.egg_coins(g) == 1 and absf(Workshop.egg_cool(g) - 2.4) < 0.01, "the DRAGON EGG pieces: farther, harder, a purse, a quick hatch")
+			check(absf(Workshop.egg_stun(g) - 2.0) < 0.01 and Workshop.egg_echo(g) == 1 and Workshop.nest_coins(g) == 2 and Workshop.nest_more(g) == 6, "... LONG TOAST, DOUBLE PUFF and the DRAGON EGG pieces")
+			var dg_ := DragonEggs.new()
+			g.level.add_child(dg_)
+			dg_.setup(g, g.level)
+			var dk_: Dictionary = dg_.add(keep10 + Vector3(0, 0, -40), DragonEggs.RING)
+			check(absf(dg_.reach(dk_) - (DragonEggs.RING + 3.0)) < 0.01, "BIG PUFF: the puff goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(dg_.hatch(dk_), "puff")
+			var one_dragon_puff: int = int(dg_.reach(dk_) / DragonEggs.SPEED * 60) + 3
+			for i in one_dragon_puff:
+				dg_.step(1.0 / 60)
+			check(dk_.state == "ring", "DOUBLE PUFF: it puffs a second time (%s)" % dk_.state)
+			for i in one_dragon_puff:
+				dg_.step(1.0 / 60)
+			check(dk_.state == "cool", "... then it's done")
+			for i in int((DragonEggs.COOL - 2.4) * 60) + 4:
+				dg_.step(1.0 / 60)
+			check(dk_.state == "ready", "QUICK HATCH: ready 2.4 s sooner (%s)" % dk_.state)
+			dg_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

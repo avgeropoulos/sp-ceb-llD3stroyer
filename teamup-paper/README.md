@@ -1477,6 +1477,26 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 54: DRAGON PEAKS (`dragon`) and DRAGON KRAG
+
+* Green dragon valleys under a purple sunset (`dragon`, after PYRAMID SANDS) with a red path: **DRAGON EGGS** on round
+  stone pads (`Level._egg_spot`, `egg_spots`), giant **bone arches** you can walk under (`_bone_arch`), **twig nests**
+  with coloured eggs (`_twig_nest`) and tall **rock spires** (`_rock_spire`).
+* **DRAGON EGGS** (`scripts/dragonegg.gd`, class `DragonEggs`, `main.gd` `eggs` / `eggs_now()`): touch one (`step`, within
+  `R`): PUFF! The top of the shell pops off, the baby dragon inside puffs, and a ring of warm puff spreads out to
+  `RING` (`SPEED` blocks a second): every bad guy it reaches takes `DMG` and gets TOASTY for `STUN` s (`stuck_t`,
+  `toasted`: little flames dance round it), and pays `PAY` coin. It never hurts you. Then it warms up again for
+  `COOL` s (red light).
+* **DRAGON KRAG** (a purple shell, bat wings and little gold horns) is TOO SCALY to hurt. His lair has 4 eggs
+  (`_make_eggs`, `BOSS_RING`); a puff that reaches him (`egg_hit`): PUFF! He wobbles about all toasty for
+  `TOAST_STUN` s, and hits count double meanwhile.
+* **The DRAGON EGG at home** (`main.gd` `home_egg`, `DragonEggs.home_spot`, `home_fun`: an egg by a little pile of dragon
+  gold): every puff pays `HOME_PAY` coins (DRAGON GOLD!), `HOME_MAX` times a visit. Test: `tests/dragonegg_check.gd`.
+* Workshop page 30 (240 pieces): BIG PUFF (`egg_far`), HOT PUFF (`egg_dmg`), EGG PURSE (`egg_coins`), QUICK HATCH
+  (`egg_cool`), LONG TOAST (`egg_stun`), DOUBLE PUFF (`egg_echo`: puffs once more), NEST PURSE (`nest_coins`) and NEST
+  BANK (`nest_more`).
+* Test: `tests/dragon_check.gd`.
+
 ## World 53: PYRAMID SANDS (`pyramid`) and PHARAOH KRAG
 
 * A hot sandy desert (`pyramid`, after PIZZA PLAZA) with a yellow path: **MUMMY JARS** on round gold and sandstone
