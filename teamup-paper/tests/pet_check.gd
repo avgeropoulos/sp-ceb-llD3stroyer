@@ -453,6 +453,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					em.step(1.0 / 60)
 				check(g.coins == coins31 + 20, "EMBER finds 20 coins (%d)" % (g.coins - coins31))
+				# CAPEY (HERO CITY)
+				g.cleared_w["herocity"] = 1
+				check(HomePet.owned(g).slice(32) == ["capey"], "CAPE KRAG brings CAPEY (%s)" % str(HomePet.owned(g)))
+				var cp := HomePet.new()
+				g.level.add_child(cp)
+				cp.setup(g, g.level, "capey", 32)
+				check(cp.tag.text == "CAPEY", "his name is over him")
+				var coins32: int = g.coins
+				cp.dig_t = 0.05
+				for i in 10:
+					cp.step(1.0 / 60)
+				check(g.coins == coins32 + 20, "CAPEY finds 20 coins (%d)" % (g.coins - coins32))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

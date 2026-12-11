@@ -1990,6 +1990,16 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 hero city decorations (260 in all)
+
+HERO STATUE (TO THE RESCUE!), PHONE BOOTH (RING RING! HERO HOTLINE!) (the two noisy ones are `HomeToys`), COMIC
+STACK, HERO MASK SIGN, FIRE HYDRANT and STAR TROPHY (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: CAPEY (33 in all)
+
+* **CAPEY** the little puppy in a red cape and hero mask (beat CAPE KRAG) trots after you and finds 20 coins every
+  60 s (`HomePet.cape_pup()`).
+
 ## 6 dragon peaks decorations (254 in all)
 
 DRAGON STATUE (ROAAAR!), FIRE BOWL (NICE AND WARM!) (the two noisy ones are `HomeToys`), DRAGON EGG NEST, GOLD

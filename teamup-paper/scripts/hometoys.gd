@@ -66,6 +66,8 @@ const TOYS := {
 	"camel_toy": {"say": "HUMPH HUMPH!", "color": "d8a868", "sfx": "jump2"},
 	"dragon_statue": {"say": "ROAAAR!", "color": "4ac070", "sfx": "break"},
 	"fire_bowl": {"say": "NICE AND WARM!", "color": "ff8a2a", "sfx": "item"},
+	"hero_statue": {"say": "TO THE RESCUE!", "color": "3a6ae8", "sfx": "zap"},
+	"phone_booth": {"say": "RING RING! HERO HOTLINE!", "color": "e8413b", "sfx": "item"},
 	"milkshake": {"say": "SLUUURP!", "color": "ff9fc0", "sfx": "jump2"},
 	"garden_gnome": {"say": "HELLO THERE!", "color": "3a7ad0", "sfx": "jump2"},
 	"pinata": {"say": "WHACK! CANDY!", "color": "ff5aa8", "sfx": "stomp"},
