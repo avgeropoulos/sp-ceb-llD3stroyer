@@ -1477,6 +1477,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 46: DREAMLAND (`dream`) and PAJAMA KRAG
+
+* A sleepy starry night (`dream`, after CORAL REEF): soft blue blanket hills, **MUSIC BOXES** on round starry pads
+  (`Level._lull_spot`, `lull_spots`), **pillow piles** (`_pillow_pile`), **night lamps** (`_night_lamp`) and stacks
+  of **toy blocks** (`_toy_stack`).
+* **MUSIC BOXES** (`scripts/musicbox.gd`, class `MusicBoxes`, `main.gd` `lulls` / `lulls_now()`): touch one (`step`,
+  within `R`): LA LA LAAA! The star on top spins and a ring of lullaby spreads out to `RING` (`SPEED` blocks a
+  second): every bad guy it reaches takes `DMG`, FALLS ASLEEP for `STUN` s (`stuck_t`, `sleepers`: it tips over onto
+  its side and snores "z") and pays `PAY` coin. It never hurts you. Then it winds up again for `COOL` s (red light).
+* **PAJAMA KRAG** (blue pyjamas and a floppy nightcap) is TOO WIDE AWAKE to hurt. His bedroom has 4 music boxes
+  (`_make_lulls`, `BOSS_RING`); a lullaby that reaches him (`lull_hit`): Zzz... He nods off: dizzy for `SLEEP_STUN`
+  s, and hits count double meanwhile.
+* **The DREAM BOX at home** (`main.gd` `home_lull`, `MusicBoxes.home_spot`, `home_fun`: a crescent moon on a stick
+  and two little clouds): every song pays `HOME_PAY` coins, `HOME_MAX` times a visit. Test: `tests/dreambox_check.gd`.
+* Workshop page 22 (176 pieces): BIG LULLABY (`lull_far`), DREAMY BONK (`lull_dmg`), LULLABY PURSE (`lull_coins`),
+  QUICK TUNE (`lull_cool`), LONG NAP (`lull_stun`), DOUBLE SONG (`lull_echo`: plays once more), DREAM PURSE
+  (`dream_coins`) and DREAM BANK (`dream_more`).
+* Test: `tests/dream_check.gd`.
+
 ## World 45: CORAL REEF (`reef`) and OCTO KRAG
 
 * A bright sandy sea floor (`reef`, after SAFARI SAVANNA): **GIANT CLAMS** on round blue pads (`Level._clam_spot`,

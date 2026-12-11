@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -192,6 +192,10 @@ const INFO := {
 		"sky": ["1a6ab0", "48b0d8", "a8e8f0"], "fog": "8ad0e0", "sun": "e8fcff", "ambient": "d0f0f8",
 		"map": Vector3(450, 0, 112), "top": "sand", "side": "sandstone", "boss_hp": 215,
 		"hello": "A bright coral reef with seaweed and GIANT CLAMS! Touch one: SNAP! Its bubbles wrap bad guys up in pearls. OCTO KRAG is TOO SLIPPERY... until a clam nips him!"},
+	"dream": {"name": "46-1  DREAMLAND", "short": "DREAMLAND", "song": "moon", "after": "reef",
+		"sky": ["1a1440", "3a2a78", "7a5ab8"], "fog": "4a3a88", "sun": "fff4d0", "ambient": "c8c0f0",
+		"map": Vector3(466, 0, 104), "top": "wool_blue", "side": "wool_white", "boss_hp": 220,
+		"hello": "A sleepy starry night with pillow hills and MUSIC BOXES! Touch one: LA LA LAAA! Its lullaby puts bad guys to sleep. PAJAMA KRAG is TOO WIDE AWAKE... until a music box sends him to sleep!"},
 }
 
 ## The home island on the sky map.

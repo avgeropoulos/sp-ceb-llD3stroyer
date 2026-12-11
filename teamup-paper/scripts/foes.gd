@@ -172,7 +172,7 @@ func hurt(n: int, game) -> void:
 		return
 	if kind in ["shadowkrag", "spookkrag"]:   # caught in the light: every hit counts double
 		n *= 2
-	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag", "muckykrag", "gigglekrag", "ninjakrag", "balloonkrag", "junkkrag", "farmkrag", "wizkrag", "lionkrag", "octokrag"]:
+	if kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag", "muckykrag", "gigglekrag", "ninjakrag", "balloonkrag", "junkkrag", "farmkrag", "wizkrag", "lionkrag", "octokrag", "pajamakrag"]:
 		if kind == "stiltkrag" and armoured() and game.tramp_air:   # a stomp from a trampoline bounce
 			timber(game)
 			return
@@ -180,7 +180,7 @@ func hurt(n: int, game) -> void:
 			flash_t = 0.12
 			safe_t = 0.3
 			game.sfx("bonk", -4)
-			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!", "clockkrag": "DODGED!", "rocketkrag": "TOO JUMPY!", "blazekrag": "TOO HOT!", "steamkrag": "TOO HEAVY!", "knightkrag": "TOO SHINY!", "pinballkrag": "TOO BOUNCY!", "hockeykrag": "TOO PADDED!", "dominokrag": "TOO STURDY!", "teeterkrag": "TOO STRONG!", "muckykrag": "TOO MUDDY!", "gigglekrag": "TOO SILLY!", "ninjakrag": "TOO SNEAKY!", "balloonkrag": "TOO FLOATY!", "junkkrag": "TOO RUSTY!", "farmkrag": "TOO MUDDY!", "wizkrag": "TOO MAGICAL!", "lionkrag": "TOO WILD!", "octokrag": "TOO SLIPPERY!"}[kind], Color("9fd0ff"), 56, 0.8)
+			game.fx.text(position + Vector3(0, height + 0.6, 0), {"captainkrag": "CLANG!", "rexkrag": "TOO FIERCE!", "discokrag": "TOO GROOVY!", "stiltkrag": "TOO TALL!", "champkrag": "TOO TOUGH!", "banditkrag": "TOO QUICK!", "robokrag": "STEEL!", "buzzkrag": "TOO FAST!", "clockkrag": "DODGED!", "rocketkrag": "TOO JUMPY!", "blazekrag": "TOO HOT!", "steamkrag": "TOO HEAVY!", "knightkrag": "TOO SHINY!", "pinballkrag": "TOO BOUNCY!", "hockeykrag": "TOO PADDED!", "dominokrag": "TOO STURDY!", "teeterkrag": "TOO STRONG!", "muckykrag": "TOO MUDDY!", "gigglekrag": "TOO SILLY!", "ninjakrag": "TOO SNEAKY!", "balloonkrag": "TOO FLOATY!", "junkkrag": "TOO RUSTY!", "farmkrag": "TOO MUDDY!", "wizkrag": "TOO MAGICAL!", "lionkrag": "TOO WILD!", "octokrag": "TOO SLIPPERY!", "pajamakrag": "TOO WIDE AWAKE!"}[kind], Color("9fd0ff"), 56, 0.8)
 			return
 		n *= 2   # dizzy from a cannonball: every hit counts double
 	if kind == "titankrag":
@@ -1011,7 +1011,55 @@ var ball_from := Vector3.ZERO
 const EGG_RUN := 0.9
 
 func armoured() -> bool:
-	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag", "muckykrag", "gigglekrag", "ninjakrag", "balloonkrag", "junkkrag", "farmkrag", "wizkrag", "lionkrag", "octokrag"] and solid_t <= 0
+	return kind in ["captainkrag", "rexkrag", "discokrag", "stiltkrag", "champkrag", "banditkrag", "robokrag", "buzzkrag", "clockkrag", "rocketkrag", "blazekrag", "steamkrag", "knightkrag", "pinballkrag", "hockeykrag", "dominokrag", "teeterkrag", "muckykrag", "gigglekrag", "ninjakrag", "balloonkrag", "junkkrag", "farmkrag", "wizkrag", "lionkrag", "octokrag", "pajamakrag"] and solid_t <= 0
+
+
+## PAJAMA KRAG won't go to bed: TOO WIDE AWAKE to hurt. His bedroom has 4 MUSIC BOXES (musicbox.gd).
+## Wind one while he's near it: LA LA LAAA! He nods off: dizzy for SLEEP_STUN s (hits count double),
+## then he wakes up again.
+const SLEEP_STUN := 4.5
+var naps := 0                 # (for the test)
+
+func _make_lulls(game) -> void:
+	for p: Vector3 in lamp_spots():
+		lamps.append({"pos": p, "on": 0.0, "lull": game.lulls_now().add(p, MusicBoxes.BOSS_RING)})
+
+
+## A music box's lullaby reached him. True when it knocked him dizzy.
+func lull_hit(game) -> bool:
+	if dying >= 0 or state == "sleep" or solid_t > 0:
+		return false
+	safe_t = 0
+	naps += 1
+	solid_t = SLEEP_STUN + Workshop.dizzy_more(game)
+	state = "lit"
+	state_t = 0
+	harmless = true
+	alert.visible = false
+	vel = Vector3.ZERO
+	game.fx.shake = 0.9
+	game.fx.burst(position + Vector3(0, height * 0.6, 0), Color("b48cff"), 26, 7, 5)
+	game.fx.text(position + Vector3(0, height + 1.0, 0), "Zzz...", Color("b48cff"), 90, 1.2)
+	game.sfx("slam")
+	hurt(CANNON_HIT, game)
+	if dying < 0:
+		game.hud.say("Zzz...", "PAJAMA KRAG nodded off! Stomp him now!", 2.0)
+	return true
+
+
+func _dream_look(dt: float, game, _lead: Actor) -> void:
+	if lamps.is_empty():
+		_make_lulls(game)
+	if solid_t > 0:
+		solid_t -= dt
+		rotation.z = 0.35 * sin(minf(solid_t, 1.0) * PI * 0.5)   # nodding off on his feet
+		if solid_t <= 0 and dying < 0:   # awake again
+			harmless = false
+			rotation.z = 0.0
+			if state == "lit":
+				state = "walk"
+				state_t = 0
+			game.sfx("alert", -4)
 
 
 ## LION KRAG roars and pounces: TOO WILD to hurt. His den has 4 JUNGLE DRUMS (jungledrum.gd).
@@ -3100,6 +3148,8 @@ func _boss_open(dt: float, game, lead: Actor) -> void:
 		_safari_look(dt, game, lead)
 	if kind == "octokrag":
 		_reef_look(dt, game, lead)
+	if kind == "pajamakrag":
+		_dream_look(dt, game, lead)
 	var info: Dictionary = Bosses.INFO[kind]
 	var ar: Rect2 = level.arena
 	var to := Vector3(lead.position.x - position.x, 0, lead.position.z - position.z)

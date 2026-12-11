@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"pajamakrag": {"skin": "6ab04a", "shell": "4a5ac8", "hair": "none", "hc": "", "size": 1.5, "extra": ["nightcap", "spikes", "brows", "cuffs"]},
 	"octokrag": {"skin": "e86a9a", "shell": "7a3a9a", "hair": "none", "hc": "e86a9a", "size": 1.5, "extra": ["bandana", "brows", "cuffs"]},
 	"lionkrag": {"skin": "e8c060", "shell": "a06a2a", "hair": "mane", "hc": "e8862a", "size": 1.5, "extra": ["spikes", "brows", "cuffs"]},
 	"wizkrag": {"skin": "6ab04a", "shell": "5a3aa0", "hair": "mane", "hc": "fdfdf4", "size": 1.5, "extra": ["wizhat", "spikes", "brows", "cuffs"]},
@@ -1923,6 +1924,11 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "nightcap" in L.extra:   # PAJAMA KRAG: a floppy striped nightcap with a white pompom
+		part(head, cyl(0.38, 0.38, 0.12, 14), Vector3(0, 0.34, -0.04), Color("fdfdf4"))
+		part(head, cyl(0.06, 0.34, 0.6, 14), Vector3(0, 0.62, -0.18), Color("4a5ac8"), Vector3.ONE, Vector3(-0.7, 0, 0))
+		part(head, cyl(0.2, 0.24, 0.08, 12), Vector3(0, 0.56, -0.12), Color("ffd23a"), Vector3.ONE, Vector3(-0.7, 0, 0), false)
+		part(head, sph(0.13), Vector3(0, 0.78, -0.48), Color("fdfdf4"))
 	if "wizhat" in L.extra:   # WIZARD KRAG: a tall pointy purple hat with gold stars
 		part(head, cyl(0.5, 0.5, 0.05, 16), Vector3(0, 0.3, -0.02), Color("5a3aa0"))
 		part(head, cyl(0.02, 0.36, 0.8, 14), Vector3(0, 0.72, -0.06), Color("5a3aa0"), Vector3.ONE, Vector3(-0.15, 0, 0))

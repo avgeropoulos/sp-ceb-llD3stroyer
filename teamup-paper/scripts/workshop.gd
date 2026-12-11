@@ -364,6 +364,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "pearlbank", "name": "PEARL BANK", "what": "The PEARL CLAM at home pays 3 more times every visit", "color": "ffe36a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "biglull", "name": "BIG LULLABY", "what": "A MUSIC BOX's lullaby goes farther", "color": "b48cff",
+		"levels": [{"gold": 10, "sapphire": 3}, {"gold": 14, "sapphire": 6, "diamond": 4}]},
+	{"id": "dreambonk", "name": "DREAMY BONK", "what": "A MUSIC BOX's lullaby hits bad guys harder", "color": "ff9fc0",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "lullpurse", "name": "LULLABY PURSE", "what": "+1 coin for every bad guy a MUSIC BOX's lullaby reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "sapphire": 3}, {"gold": 12, "sapphire": 6, "emerald": 5}]},
+	{"id": "quicktune", "name": "QUICK TUNE", "what": "MUSIC BOXES are wound up again sooner", "color": "9cff9a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longnap", "name": "LONG NAP", "what": "Bad guys sleep longer", "color": "9fe0ff",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublesong", "name": "DOUBLE SONG", "what": "Every MUSIC BOX plays one more time by itself", "color": "ffe36a",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "dreampurse", "name": "DREAM PURSE", "what": "+2 coins every time the DREAM BOX at home pays", "color": "ffc8d8",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "dreambank", "name": "DREAM BANK", "what": "The DREAM BOX at home pays 3 more times every visit", "color": "b48cff",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -719,6 +735,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG LULLABY / DREAMY BONK / LULLABY PURSE / QUICK TUNE / LONG NAP / DOUBLE SONG (MUSIC BOXES).
+static func lull_far(game) -> float:
+	return 1.5 * level(game, "biglull")
+
+
+static func lull_dmg(game) -> int:
+	return 2 * level(game, "dreambonk")
+
+
+static func lull_coins(game) -> int:
+	return level(game, "lullpurse")
+
+
+static func lull_cool(game) -> float:
+	return 1.2 * level(game, "quicktune")
+
+
+static func lull_stun(game) -> float:
+	return 1.0 * level(game, "longnap")
+
+
+static func lull_echo(game) -> int:
+	return level(game, "doublesong")
+
+
+## DREAM PURSE: more coins every time the DREAM BOX at home pays.
+static func dream_coins(game) -> int:
+	return 2 * level(game, "dreampurse")
+
+
+## DREAM BANK: how many more times the DREAM BOX at home pays every visit.
+static func dream_more(game) -> int:
+	return 3 * level(game, "dreambank")
 
 
 ## BIG CLAM / HARD SNAP / CLAM PURSE / QUICK SNAP / LONG PEARL / DOUBLE SNAP (GIANT CLAMS).

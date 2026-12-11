@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 21 and Workshop.page(g) == 0, "twenty-one pages of gear")
+				check(Workshop.pages() == 22 and Workshop.page(g) == 0, "twenty-two pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 168, "168 pieces of gear")
+				check(Workshop.ITEMS.size() == 176, "176 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -192,6 +192,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 19, "then the twentieth (BIG DRUM)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 20, "then the twenty-first (BIG CLAM)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 21, "then the twenty-second (BIG LULLABY)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -731,6 +733,27 @@ func _process(_dt: float) -> bool:
 				dx_.step(1.0 / 60)
 			check(db.state == "ready", "QUICK BEAT: ready 2.4 s sooner (%s)" % db.state)
 			dx_.queue_free()
+			g.gear = {"biglull": 2, "dreambonk": 2, "lullpurse": 1, "quicktune": 2, "longnap": 2, "doublesong": 1, "dreampurse": 1, "dreambank": 2}
+			check(absf(Workshop.lull_far(g) - 3.0) < 0.01 and Workshop.lull_dmg(g) == 4 and Workshop.lull_coins(g) == 1 and absf(Workshop.lull_cool(g) - 2.4) < 0.01, "the MUSIC BOX pieces: farther, harder, a purse, a quick tune")
+			check(absf(Workshop.lull_stun(g) - 2.0) < 0.01 and Workshop.lull_echo(g) == 1 and Workshop.dream_coins(g) == 2 and Workshop.dream_more(g) == 6, "... LONG NAP, DOUBLE SONG and the DREAM BOX pieces")
+			var lx_ := MusicBoxes.new()
+			g.level.add_child(lx_)
+			lx_.setup(g, g.level)
+			var lb: Dictionary = lx_.add(keep10 + Vector3(0, 0, -40), MusicBoxes.RING)
+			check(absf(lx_.reach(lb) - (MusicBoxes.RING + 3.0)) < 0.01, "BIG LULLABY: the lullaby goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(lx_.sing(lb), "sing")
+			var one_song: int = int(lx_.reach(lb) / MusicBoxes.SPEED * 60) + 3
+			for i in one_song:
+				lx_.step(1.0 / 60)
+			check(lb.state == "ring", "DOUBLE SONG: it plays a second time (%s)" % lb.state)
+			for i in one_song:
+				lx_.step(1.0 / 60)
+			check(lb.state == "cool", "... then it's done")
+			for i in int((MusicBoxes.COOL - 2.4) * 60) + 4:
+				lx_.step(1.0 / 60)
+			check(lb.state == "ready", "QUICK TUNE: ready 2.4 s sooner (%s)" % lb.state)
+			lx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO
