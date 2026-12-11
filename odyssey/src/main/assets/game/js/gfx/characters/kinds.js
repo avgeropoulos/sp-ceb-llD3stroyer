@@ -25,24 +25,24 @@ const smooth = (a, b, v) => {
  */
 export const KINDS = {
   spartan: { height: 1.80, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'greek', blazons: BLAZONS, chest: 0.74, head: 0.93 },
-  levy: { height: 1.74, weapon: 'persianSpear', shield: 'gerron', attackClip: 'thrust', style: 'levy', team: 'persian', variants: ['mede', 'kissian'], chest: 0.74, head: 0.93 },
-  sparabara: { height: 1.75, weapon: 'persianSpear', shield: 'spara', attackClip: 'thrust', style: 'sparabara', team: 'persian', chest: 0.74, head: 0.93 },
-  immortal: { height: 1.80, weapon: 'persianSpear', shield: 'gerron', attackClip: 'overhead', style: 'levy', team: 'persian', chest: 0.74, head: 0.93 },
+  levy: { height: 1.74, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'levy', team: 'persian', variants: ['mede', 'kissian'], chest: 0.74, head: 0.93 },
+  sparabara: { height: 1.75, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'sparabara', team: 'persian', chest: 0.74, head: 0.93 },
+  immortal: { height: 1.80, weapon: 'dory', shield: 'aspis', attackClip: 'overhead', style: 'levy', team: 'persian', chest: 0.74, head: 0.93 },
   archer: { height: 1.72, weapon: 'bow', shield: null, attackClip: 'shoot', style: 'archer', team: 'persian', chest: 0.74, head: 0.93 },
-  captain: { height: 1.95, weapon: 'sagaris', shield: null, attackClip: 'axe', style: 'captain', team: 'persian', heavy: true, chest: 0.74, head: 0.93 },
+  captain: { height: 1.95, weapon: 'xiphos', shield: null, attackClip: 'axe', style: 'captain', team: 'persian', heavy: true, chest: 0.74, head: 0.93 },
   dummy: { height: 1.75, weapon: null, shield: 'wicker', attackClip: null, style: 'dummy', team: 'persian', chest: 0.72, head: 0.97 },
   helot: { height: 1.70, weapon: 'bundle', shield: null, attackClip: null, style: 'helot', team: 'greek', chest: 0.74, head: 0.93 },
   // The Odyssey's foes. `team: 'persian'` is the engine's name for the side the player fights.
-  // Cicones of Ismarus (Od. 9.39-61): Thracian spearmen in fox-skin caps behind light wicker shields.
-  cicone: { height: 1.76, weapon: 'persianSpear', shield: 'gerron', attackClip: 'thrust', style: 'levy', team: 'persian', chest: 0.74, head: 0.93 },
-  // their war-chief, with a Thracian axe
-  chieftain: { height: 1.95, weapon: 'sagaris', shield: null, attackClip: 'axe', style: 'captain', team: 'persian', heavy: true, chest: 0.74, head: 0.93 },
+  // Cicones of Ismarus (Od. 9.39-61), Troy's Thracian allies: bronze spears and round shields.
+  cicone: { height: 1.76, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'levy', team: 'persian', chest: 0.74, head: 0.93 },
+  // their war-chief, bronze-clad, with a sword
+  chieftain: { height: 1.95, weapon: 'xiphos', shield: null, attackClip: 'axe', style: 'captain', team: 'persian', heavy: true, chest: 0.74, head: 0.93 },
   // Polyphemus (Od. 9.187-192): "a monstrous wonder, not like a bread-eating man"; an olive-wood club
   cyclops: { height: 3.6, weapon: 'club', shield: null, attackClip: 'axe', style: 'captain', team: 'persian', heavy: true, chest: 0.72, head: 0.93 },
   // the Laestrygonians (Od. 10.119-120): "not like men but like Giants"
   giant: { height: 2.9, weapon: 'club', shield: null, attackClip: 'axe', style: 'captain', team: 'persian', heavy: true, chest: 0.72, head: 0.93 },
   // shades of the dead at the House of Hades (Od. 11.36-43), grey as ash
-  shade: { height: 1.80, weapon: 'persianSpear', shield: 'gerron', attackClip: 'overhead', style: 'levy', team: 'persian', chest: 0.74, head: 0.93 },
+  shade: { height: 1.80, weapon: 'dory', shield: 'aspis', attackClip: 'overhead', style: 'levy', team: 'persian', chest: 0.74, head: 0.93 },
   // the Suitors in the hall (Od. 22), armed from the storeroom by Melanthius (22.142-146)
   suitor: { height: 1.78, weapon: 'persianSpear', shield: 'aspis', attackClip: 'thrust', style: 'levy', team: 'persian', blazons: BLAZONS, chest: 0.74, head: 0.93 },
   // their ringleaders: Antinous, Eurymachus, Amphinomus, Agelaus; and Eupeithes in Book 24
@@ -677,6 +677,89 @@ function homericHead(c, o) {
   else if (o.head === 'leather') kyne(c, 'leather');
 }
 
+/**
+ * A Bronze Age foe of Odysseus: the Cicones were Troy's Thracian allies (Il. 2.846-847,
+ * Od. 9.39-61) and fought as every hero of the Iliad did, with bronze spear and round shield.
+ * Set apart from Odysseus' crimson-cloaked crew by earth-coloured chitons, hide cloaks and
+ * leather, boar's-tusk or plain bronze caps. rank: 'levy' (spearman) | 'heavy' (bronze-clad).
+ */
+function homericFoe(kind, H, r, opts, rank) {
+  const heavy = rank === 'heavy' || r(4) < 0.18;
+  const scheme = Math.floor(r(2) * 4);
+  const chiton = ['tunicOchre', 'tunicBlue', 'linen', 'wool'][scheme];
+  const headI = Math.floor(r(3) * 4);
+  const head = heavy ? (r(5) < 0.5 ? 'crested' : 'bronzeCheek') : ['leather', 'tusk', 'bronzeCap', 'leather'][headI];
+  const cloakTile = heavy ? 'woolRed' : r(6) < 0.55 ? 'dogskin' : r(6) < 0.8 ? 'feltDark' : null;
+  const blazon = normBlazon(opts.blazon) || HOMERIC_BLAZONS[Math.floor(r(1) * HOMERIC_BLAZONS.length) % HOMERIC_BLAZONS.length];
+  const skin = scheme % 2 ? 'skinG2' : 'skinG';
+  return {
+    key: `foe:${kind}:${chiton}:${head}:${cloakTile || '-'}:${blazon}`,
+    spec: {
+      kind, H, shoulders: heavy ? 1.06 : 1.02, bulk: heavy ? 1.06 : 1.0,
+      tiles: { hips: chiton, trunk: heavy ? 'bronze' : chiton, skin, sleeve: chiton, thigh: skin, shin: skin, foot: r(7) < 0.5 ? 'leather' : skin, neck: skin },
+      sleeve: 'short', greaves: heavy,
+      head: (c) => {
+        if (head === 'bronzeCheek') homericHead(c, { head: 'bronze', face: 'faceG', beard: 'greek', cheeks: true, plume: true });
+        else if (head === 'bronzeCap') homericHead(c, { head: 'bronze', face: 'faceG', beard: 'short' });
+        else homericHead(c, { head, face: 'faceG', beard: scheme === 2 ? 'short' : 'greek' });
+      },
+      kit: (c) => {
+        skirt(c, chiton, 1.035, 0.64, 0.16, 0.2, { thick: 0.008, flare: 0.07 });
+        band(c, heavy ? 'bronzeDark' : 'leatherDark', 0.99, 1.03, 0.156, 0.104, -0.004, B.pelvis, { extra: { boneFn: c.torsoBone } });
+        if (heavy) pteruges(c);
+        if (cloakTile) cloak(c, cloakTile, { yBot: 0.9 });
+        homericArms(c, blazon, { length: 2.2, grip: 0.9 });
+      },
+    },
+  };
+}
+
+/** A Cicone bowman (Od. 9.54 fought "with bronze-tipped spears", their light men with the bow): bare-legged, a hide over the shoulder, a leather cap. */
+function homericArcher(kind, H, r) {
+  const scheme = Math.floor(r(2) * 3);
+  const chiton = ['tunicOchre', 'linen', 'wool'][scheme];
+  const capOn = r(3) < 0.6;
+  const skin = scheme % 2 ? 'skinG2' : 'skinG';
+  return {
+    key: `foe:${kind}:${chiton}:${capOn ? 'cap' : 'bare'}`,
+    spec: {
+      kind, H, shoulders: 0.98, bulk: 0.96,
+      tiles: { hips: chiton, trunk: chiton, skin, sleeve: chiton, thigh: skin, shin: skin, foot: skin, neck: skin },
+      sleeve: 'short',
+      head: (c) => homericHead(c, { head: capOn ? 'leather' : 'bare', face: 'faceG', beard: scheme === 1 ? 'short' : 'greek' }),
+      kit: (c) => {
+        skirt(c, chiton, 1.035, 0.7, 0.158, 0.19, { thick: 0.008, flare: 0.06 });
+        band(c, 'leatherDark', 0.995, 1.025, 0.155, 0.104, -0.004, B.pelvis, { extra: { boneFn: c.torsoBone } });
+        cloak(c, 'dogskin', { yBot: 1.05 });
+        bowParts(c.add, B.itemL, B.nock, { M: mat(c.U.itemL) }, c.lo);
+        arrowParts(c.add, B.weaponR, mat(c.U.weaponR), c.lo);
+        quiverAtHip(c, true);
+      },
+    },
+  };
+}
+
+/** The Cicones' war-leader: a plumed bronze helmet, a bronze corslet over purple, greaves, a lion-skin cloak and a sword. */
+function homericChief(kind, H) {
+  return {
+    key: `foe:${kind}`,
+    spec: {
+      kind, H, shoulders: 1.1, hips: 1.04, bulk: 1.12,
+      tiles: { hips: 'linenPurple', trunk: 'bronze', skin: 'skinG2', sleeve: 'linenPurple', thigh: 'skinG2', shin: 'skinG2', foot: 'leatherDark', neck: 'skinG2' },
+      sleeve: 'short', greaves: true,
+      head: (c) => homericHead(c, { head: 'bronze', face: 'faceG', beard: 'greek', cheeks: true, crest: true }),
+      kit: (c) => {
+        skirt(c, 'linenPurple', 1.035, 0.64, 0.17, 0.22, { thick: 0.01, flare: 0.06 });
+        band(c, 'bronzeDark', 0.985, 1.035, 0.165, 0.11, -0.004, B.pelvis, { extra: { boneFn: c.torsoBone } });
+        pteruges(c);
+        cloak(c, 'dogskin');
+        scabbard(c, -1);
+        xiphos(c);
+      },
+    },
+  };
+}
+
 // ---------------------------------------------------------------------------------------
 // Specs
 
@@ -704,6 +787,13 @@ function normBlazon(b) {
 export function variantFor(kind, opts, seed) {
   const r = (salt) => hash01(seed, salt);
   const H = KINDS[kind].height;
+  // The stock Thermopylae kinds (levy, sparabara, immortal, captain) are dressed as the
+  // Odyssey's Bronze Age foes so no Persian ever appears, whichever spawner names them.
+  if (kind === 'levy' || kind === 'sparabara') return homericFoe(kind, H, r, opts, 'levy');
+  if (kind === 'immortal') return homericFoe(kind, H, r, opts, 'heavy');
+  if (kind === 'cicone') return homericFoe(kind, H, r, opts, 'levy');
+  if (kind === 'archer') return homericArcher(kind, H, r);
+  if (kind === 'captain' || kind === 'chieftain') return homericChief(kind, H, r);
   if (kind === 'spartan') {
     // Odysseus' companions, Ithacan sailors and warriors of the Bronze Age (the kind keeps its
     // engine name). opts: look (0..11), blazon (a Homeric device), weapon: 'xiphos' (sword in
@@ -1187,7 +1277,8 @@ export function variantFor(kind, opts, seed) {
           skirt(c, 'ash', 1.035, 0.22, 0.162, 0.27, { thick: 0.008, flare: 0.14, depth: 0.76 });
           cloak(c, 'ash');
           spearParts(c.add, B.weaponR, { length: 2.1, grip: 0.84, butt: 'spike', headTile: 'ironDark', buttTile: 'ironDark', headLen: 0.25, shaftR: 0.0135 }, mat(c.U.weaponR), c.lo);
-          gerronParts(c.add, B.itemL, { M: mat(c.U.itemL), shape: 'violin', width: 0.48, height: 0.82 }, c.lo);
+          // the dead of Troy still bear their round shields (Od. 11.40-41)
+          aspisParts(c.add, B.itemL, { face: 'blazonSpiral', M: mat(c.U.itemL) }, c.lo);
         },
       },
     };

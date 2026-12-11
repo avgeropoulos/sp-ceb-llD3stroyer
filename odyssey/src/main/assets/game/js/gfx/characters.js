@@ -25,9 +25,9 @@ const RIGHT = { dory: 'spear', persianSpear: 'spear', sagaris: 'axe', bow: 'arro
 const LEFT = { aspis: 'aspis', gerron: 'grip', spara: 'grip', wicker: null };
 /** Reach of the carried weapon in front of / behind the fist (unit body metres), for laying it down. */
 const WEAPON_LEN = {
-  spartan: [1.45, 1.05], xiphos: [0.56, 0.12], levy: [1.2, 0.8], sparabara: [1.2, 0.8], immortal: [1.23, 0.82],
-  captain: [0.64, 0.16], helot: [1.5, 0.96],
-  cicone: [1.28, 0.82], chieftain: [0.69, 0.16], cyclops: [0.89, 0.16], giant: [0.79, 0.16], shade: [1.26, 0.84],
+  spartan: [1.45, 1.05], xiphos: [0.56, 0.12], levy: [1.34, 0.86], sparabara: [1.34, 0.86], immortal: [1.34, 0.86],
+  captain: [0.56, 0.12], helot: [1.5, 0.96],
+  cicone: [1.34, 0.86], chieftain: [0.56, 0.12], cyclops: [0.89, 0.16], giant: [0.79, 0.16], shade: [1.26, 0.84],
   suitor: [1.3, 0.9], lord: [0.56, 0.12],
   telemachus: [1.4, 0.95], herdsman: [1.2, 0.8], athena: [1.45, 1.05], kinsman: [1.35, 0.95], eupeithes: [1.35, 0.95],
 };

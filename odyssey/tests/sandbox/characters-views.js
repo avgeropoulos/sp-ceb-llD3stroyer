@@ -167,7 +167,7 @@ export async function run(view) {
   const updaters = [];
   let frozen = false;
 
-  const kindsAll = [
+  const kindsAll = params.get('kinds') ? params.get('kinds').split(',').map((k) => [k, {}]) : [
     ['spartan', {}], ['levy', { variant: 'mede' }], ['levy', { variant: 'kissian' }], ['sparabara', {}],
     ['immortal', {}], ['archer', {}], ['captain', {}], ['helot', {}], ['dummy', {}],
   ];
