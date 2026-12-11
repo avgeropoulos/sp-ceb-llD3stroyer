@@ -1810,6 +1810,15 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
 
+## 6 dreamland decorations (206 in all)
+
+TEDDY BEAR (BIG HUG!), TOY SHEEP (BAAAA!) (the two noisy ones are `HomeToys`), MOON LAMP, STAR MOBILE, ROCKING HORSE
+and DREAM CATCHER (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: SNOOZY (24 in all)
+
+* **SNOOZY** the sleepy owl (beat PAJAMA KRAG) flutters about and finds 15 coins every 60 s (`HomePet.sleepy_owl()`).
+
 ## 6 coral reef decorations (200 in all)
 
 TOY OCTOPUS (BLUB BLUB!), FISH TANK (BLOOP!) (the two noisy ones are `HomeToys`), TOY SUBMARINE, CORAL LAMP,

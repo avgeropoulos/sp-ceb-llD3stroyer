@@ -237,6 +237,13 @@ const ITEMS := [
 	{"id": "coral_lamp", "name": "CORAL LAMP", "coins": 18, "h": 1.5},
 	{"id": "sea_shell", "name": "GIANT SEA SHELL", "coins": 20, "paint": true, "h": 1.0},
 	{"id": "starfish_rug", "name": "STARFISH RUG", "coins": 14, "paint": true, "h": 0.1},
+	# dreamland things
+	{"id": "teddy_bear", "name": "TEDDY BEAR", "coins": 22, "paint": true, "h": 1.1},
+	{"id": "toy_sheep", "name": "TOY SHEEP", "coins": 20, "h": 0.9},
+	{"id": "moon_lamp", "name": "MOON LAMP", "coins": 18, "h": 1.5},
+	{"id": "star_mobile", "name": "STAR MOBILE", "coins": 20, "h": 1.9},
+	{"id": "rocking_horse", "name": "ROCKING HORSE", "coins": 26, "paint": true, "h": 1.3},
+	{"id": "dream_catcher", "name": "DREAM CATCHER", "coins": 16, "h": 1.7},
 ]
 
 
@@ -2095,6 +2102,78 @@ static func _furniture(r: Node3D, id: String) -> void:
 				paint(r, Toys.box(Vector3(0.16, 0.85, 0.1)), Vector3(sin(a) * 0.32, 0.45 + cos(a) * 0.28, 0), Color("ffc8a8"), Vector3.ONE, Vector3(0, 0, -a))
 				P.call(r, Toys.box(Vector3(0.03, 0.8, 0.12)), Vector3(sin(a + 0.2) * 0.36, 0.47 + cos(a + 0.2) * 0.3, 0), Color("e89a7a"), Vector3.ONE, Vector3(0, 0, -a - 0.2), false)
 			P.call(r, Toys.box(Vector3(0.3, 0.16, 0.16)), Vector3(0, 0.08, 0), Color("e89a7a"))
+		"teddy_bear":   # a cuddly brown teddy bear sitting down, with a red bow
+			paint(r, Toys.sph(0.32), Vector3(0, 0.34, 0), Color("b07a4a"), Vector3(1.0, 1.05, 0.9))
+			P.call(r, Toys.sph(0.18), Vector3(0, 0.3, 0.2), Color("e8c8a0"), Vector3(1.0, 1.2, 0.6))
+			paint(r, Toys.sph(0.24), Vector3(0, 0.82, 0.02), Color("b07a4a"))
+			P.call(r, Toys.sph(0.1), Vector3(0, 0.76, 0.22), Color("e8c8a0"), Vector3(1.2, 0.9, 0.8))
+			P.call(r, Toys.sph(0.035), Vector3(0, 0.8, 0.3), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				paint(r, Toys.sph(0.09), Vector3(sx * 0.18, 1.02, 0), Color("b07a4a"))
+				P.call(r, Toys.sph(0.03), Vector3(sx * 0.09, 0.88, 0.21), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+				paint(r, Toys.sph(0.11), Vector3(sx * 0.32, 0.4, 0.08), Color("b07a4a"), Vector3(0.8, 1.3, 0.8))
+				paint(r, Toys.sph(0.12), Vector3(sx * 0.18, 0.1, 0.26), Color("b07a4a"), Vector3(0.9, 0.8, 1.3))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.07), Vector3(sx * 0.08, 0.6, 0.2), Color("e8413b"), Vector3(1.2, 0.8, 0.6), Vector3.ZERO, false)
+		"toy_sheep":   # a fluffy white toy sheep with a black face and legs
+			for k in 7:
+				var a := k * TAU / 7.0
+				P.call(r, Toys.sph(0.2), Vector3(cos(a) * 0.18, 0.5 + sin(a * 2.0) * 0.05, sin(a) * 0.24), Color("fdfdf4"))
+			P.call(r, Toys.sph(0.26), Vector3(0, 0.56, 0), Color("fdfdf4"))
+			P.call(r, Toys.sph(0.14), Vector3(0, 0.62, 0.36), Color("3a3f4f"), Vector3(0.9, 1.1, 1.0))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.03), Vector3(sx * 0.06, 0.66, 0.48), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.box(Vector3(0.12, 0.05, 0.06)), Vector3(sx * 0.16, 0.66, 0.34), Color("3a3f4f"), Vector3.ONE, Vector3(0, 0, sx * 0.4), false)
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.04, 0.04, 0.32, 6), Vector3(sx * 0.12, 0.16, sz * 0.15), Color("3a3f4f"))
+		"moon_lamp":   # a glowing crescent moon on a little stand
+			P.call(r, Toys.cyl(0.22, 0.26, 0.1, 10), Vector3(0, 0.05, 0), Color("6a6aa0"))
+			P.call(r, Toys.cyl(0.03, 0.03, 0.72, 6), Vector3(0, 0.44, 0), Color("8a8aa0"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 11:   # a fat "C": thick in the middle, pointy at both tips
+				var a := 0.9 + k * 0.45
+				var thick := 0.05 + 0.11 * sin(float(k) / 10.0 * PI)
+				P.call(r, Toys.sph(thick), Vector3(cos(a) * 0.3, 1.0 + sin(a) * 0.3, 0), Color("ffe36a"), Vector3.ONE, Vector3.ZERO, true, 0.9)
+			P.call(r, Toys.sph(0.03), Vector3(-0.3, 1.06, 0.14), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+		"star_mobile":   # a hanging mobile: a pole with a hoop and little stars and moons on strings
+			P.call(r, Toys.cyl(0.22, 0.26, 0.08, 10), Vector3(0, 0.04, 0), Color("b48cff"))
+			P.call(r, Toys.cyl(0.03, 0.03, 1.7, 6), Vector3(-0.5, 0.85, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.6, 0.04, 0.04)), Vector3(-0.2, 1.7, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.4, 0.4, 0.04, 16), Vector3(0.1, 1.6, 0), Color("ff9fc0"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 5:
+				var a := k * TAU / 5.0
+				var at := Vector3(0.1 + cos(a) * 0.36, 0, sin(a) * 0.36)
+				var hang := 0.3 + 0.1 * (k % 2)
+				P.call(r, Toys.cyl(0.008, 0.008, hang, 4), at + Vector3(0, 1.6 - hang * 0.5, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.08), at + Vector3(0, 1.58 - hang, 0), Color(["ffd23a", "9fe0ff", "ffd23a", "ff9fc0", "ffe36a"][k]), Vector3(1, 1, 0.4), Vector3.ZERO, true, 0.4)
+		"rocking_horse":   # a wooden rocking horse on curved rockers
+			for sx in [-1.0, 1.0]:
+				for k in 7:
+					var a := -0.9 + k * 0.3
+					P.call(r, Toys.box(Vector3(0.05, 0.06, 0.2)), Vector3(sx * 0.18, 0.15 - cos(a) * 0.12 + 0.12, sin(a) * 0.6), Color("8a5a35"), Vector3.ONE, Vector3(-a * 0.5, 0, 0), false)
+				P.call(r, Toys.cyl(0.035, 0.035, 0.4, 6), Vector3(sx * 0.14, 0.38, 0.25), Color("8a5a35"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.cyl(0.035, 0.035, 0.4, 6), Vector3(sx * 0.14, 0.38, -0.25), Color("8a5a35"), Vector3.ONE, Vector3.ZERO, false)
+			paint(r, Toys.box(Vector3(0.32, 0.28, 0.72)), Vector3(0, 0.7, 0), Color("fdfdf4"))
+			paint(r, Toys.box(Vector3(0.18, 0.4, 0.18)), Vector3(0, 0.98, 0.3), Color("fdfdf4"), Vector3.ONE, Vector3(0.35, 0, 0))
+			paint(r, Toys.box(Vector3(0.2, 0.18, 0.32)), Vector3(0, 1.2, 0.44), Color("fdfdf4"))
+			P.call(r, Toys.box(Vector3(0.06, 0.4, 0.3)), Vector3(0, 1.08, 0.22), Color("e8413b"), Vector3.ONE, Vector3(0.35, 0, 0), false)
+			P.call(r, Toys.box(Vector3(0.36, 0.06, 0.3)), Vector3(0, 0.86, -0.05), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.06, 0.06, 0.25)), Vector3(0, 0.66, -0.45), Color("e8413b"), Vector3.ONE, Vector3(0.6, 0, 0), false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.03), Vector3(sx * 0.1, 1.25, 0.55), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+		"dream_catcher":   # a dream catcher: a hoop with a web, beads and feathers, on a stand
+			P.call(r, Toys.cyl(0.2, 0.24, 0.08, 10), Vector3(0, 0.04, 0), Color("8a5a35"))
+			P.call(r, Toys.cyl(0.03, 0.03, 0.9, 6), Vector3(0, 0.5, 0), Color("8a5a35"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 16:
+				var a := k * TAU / 16.0
+				P.call(r, Toys.box(Vector3(0.06, 0.12, 0.05)), Vector3(cos(a) * 0.32, 1.28 + sin(a) * 0.32, 0), Color("c8873a"), Vector3.ONE, Vector3(0, 0, a), false)
+			for k in 3:
+				P.call(r, Toys.box(Vector3(0.6, 0.012, 0.012)), Vector3(0, 1.28, 0.01), Color("fdfdf4"), Vector3.ONE, Vector3(0, 0, k * PI / 3.0), false)
+			P.call(r, Toys.sph(0.05), Vector3(0, 1.28, 0.02), Color("9fe0ff"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 3:
+				var x := -0.2 + k * 0.2
+				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
 		"starfish_rug":   # a big flat orange starfish rug
 			for k in 5:
 				var a := k * TAU / 5.0
