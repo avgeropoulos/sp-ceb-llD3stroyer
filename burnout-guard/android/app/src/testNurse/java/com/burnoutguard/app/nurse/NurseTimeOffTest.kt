@@ -68,7 +68,15 @@ class NurseTimeOffTest {
     @Before
     fun setUp() {
         Locale.setDefault(Locale.US)
-        WorkManagerTestInitHelper.initializeTestWorkManager(app)
+        // Real background threads instead of the test SynchronousExecutor, which runs every queued
+        // WorkManager task recursively on one stack and overflows once enough reminders are queued.
+        WorkManagerTestInitHelper.initializeTestWorkManager(
+            app,
+            androidx.work.Configuration.Builder()
+                .setExecutor(java.util.concurrent.Executors.newSingleThreadExecutor())
+                .setTaskExecutor(java.util.concurrent.Executors.newSingleThreadExecutor())
+                .build(),
+        )
         shadowOf(app as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
     }
 
@@ -159,9 +167,17 @@ class NurseTimeOffTest {
         app.getSystemService(NotificationManager::class.java).cancelAll()
         run(ReminderKind.MORNING)
         assertFalse(posted(ReminderKind.MORNING.notificationId))
-        val work = WorkManager.getInstance(app).getWorkInfosForUniqueWork(ReminderKind.MORNING.workName).get()
-            .single { it.state == WorkInfo.State.ENQUEUED }
-        val spec = androidx.work.impl.WorkManagerImpl.getInstance(app).workDatabase.workSpecDao().getWorkSpec(work.id.toString())
+        // Read WorkManager's database directly: a ListenableFuture.get() here can overflow the stack under Robolectric.
+        val dao = androidx.work.impl.WorkManagerImpl.getInstance(app).workDatabase.workSpecDao()
+        var enqueued = dao.getWorkSpecIdAndStatesForName(ReminderKind.MORNING.workName).filter { it.state == WorkInfo.State.ENQUEUED }
+        val deadline = System.currentTimeMillis() + 10_000
+        while (enqueued.isEmpty() && System.currentTimeMillis() < deadline) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            Thread.sleep(20)
+            enqueued = dao.getWorkSpecIdAndStatesForName(ReminderKind.MORNING.workName).filter { it.state == WorkInfo.State.ENQUEUED }
+        }
+        val work = enqueued.single()
+        val spec = dao.getWorkSpec(work.id)
         val target = java.time.Instant.ofEpochMilli(spec!!.input.getLong(ReminderWorker.KEY_TARGET, 0))
         assertEquals(realToday.date.atStartOfDay(zone).plusMinutes(moved.toLong()).toInstant(), target)
         credentialRun()
