@@ -37,6 +37,7 @@ import { LOCK, YawSpring, isLockable, inActors, acquire, nextInDirection } from 
 import { RAGE, RAGE_TIERS, rageTier, gainRage, canUnleash } from './rage.js';
 import { applyBoons, offerBoons, boonById } from './boons.js';
 import { pushOutOfBoxes } from './ai.js';
+import { motionScale, floored } from '../core/comfort.js';
 
 const G = 9.81;
 /** The order the swap button cycles through (skipping what the loadout lacks). */
@@ -85,6 +86,32 @@ const SPEED_SPRINT = 7.0; // m/s with the stick (or W) pushed fully forward: a s
 const SPRINT_FROM = 0.7; // the stick past this ramps from the jog to the sprint
 const SPEED_BACK = 2.2;
 const SPEED_STRAFE = 3.0;
+
+// Gait (applyCamera). One bob cycle (TAU of bobPhase) is two steps; a footfall lands at every
+// multiple of PI. The jog covers BOB_STRIDE metres a cycle. A sprint lengthens the stride by less
+// than it adds speed, so the cadence still climbs (2.5 → 3.9 cycles/s) and the feet drum faster
+// without the 10 steps/s a fixed stride would give at 7 m/s.
+const BOB_STRIDE = 1.5;
+const BOB_STRIDE_SPRINT = 1.8;
+const BOB_MAX = SPEED_SPRINT / SPEED_FWD; // the bob keeps growing past the jog, up to the sprint
+const EXERT_RISE = 2.5; // s of flat-out sprinting to be fully winded
+const EXERT_FALL = 4; // s to get the breath back from fully winded
+/** Field-of-view push (degrees) while sprinting at Full camera motion; none at LOW. */
+export const FOV_SPRINT = 4;
+/** The summed FOV kick channels are clamped to this range (degrees). */
+export const FOV_KICK_MIN = -2;
+export const FOV_KICK_MAX = 6;
+
+/** Sums named FOV kick channels (degrees) and clamps the total to [FOV_KICK_MIN, FOV_KICK_MAX]. */
+export function sumFovKick(channels, scale = 1) {
+  let sum = 0;
+  for (const k in channels) {
+    const v = channels[k];
+    if (Number.isFinite(v)) sum += v;
+  }
+  const v = sum * scale;
+  return v === 0 ? 0 : clamp(v, FOV_KICK_MIN, FOV_KICK_MAX); // (never -0: a 0° kick at Off)
+}
 
 const ATTACK_TIMING = { slash: TIMING.slash, thrust: TIMING.thrust, spearThrust: TIMING.spearThrust, bash: TIMING.bash };
 const DIPPING_KINDS = { slash: true, thrust: true, spearThrust: true };
@@ -142,6 +169,13 @@ export function createPlayer(ctx) {
   let speedSmooth = 0;
   let bobPhase = 0;
   let bobAmp = 0;
+  let sprintK = 0; // 0 at the jog .. 1 at full sprint speed (smoothed)
+  let exert = 0; // 0..1: winded after a sprint; the breath quickens and deepens
+  let breathPh = 0; // cycles: integrated so a changing rate never jumps the phase
+  // FOV kick channels (degrees, summed in player.fovKick): 'sprint' is eased here; 'push' is for
+  // the story's epic beats (setFovKick). Both are scaled by Camera motion.
+  const fovCh = { sprint: 0, push: 0 };
+  const gait = { phase: 0, amp: 0, sprint: 0, exert: 0 }; // read-only view for the viewmodel
   let pushX = 0;
   let pushZ = 0;
   let pushLeft = 0;
@@ -281,6 +315,16 @@ export function createPlayer(ctx) {
       return spring;
     },
 
+    /** Gait for the viewmodel's hands: bob phase (footfall at each multiple of PI), amp, sprint 0..1, exert 0..1. */
+    gait,
+    /** Degrees added to the camera's field of view: the channels summed, scaled by Camera motion, clamped. */
+    get fovKick() {
+      return sumFovKick(fovCh, motionScale(ctx.settings));
+    },
+    /** Sets a named FOV kick channel in degrees ('push' for the epic beats; 'sprint' is the player's own). */
+    setFovKick(name, deg) {
+      if (name !== 'sprint') fovCh[name] = Number.isFinite(deg) ? deg : 0;
+    },
     reset,
     update,
     applyCamera,
@@ -1526,8 +1570,39 @@ export function createPlayer(ctx) {
 
     const moved = Math.hypot(player.pos.x - x0, player.pos.z - z0);
     speedSmooth += (moved / dt - speedSmooth) * (1 - Math.exp(-10 * dt));
-    bobPhase = (bobPhase + moved * (TAU / 1.5)) % (TAU * 64);
-    bobAmp += (clamp(speedSmooth / SPEED_FWD, 0, 1) - bobAmp) * (1 - Math.exp(-8 * dt));
+    stepGait(dt, moved);
+  }
+
+  /**
+   * The body under the camera: bob phase and amplitude, the sprint, the breath. Emits 'footfall'
+   * { foot, speed } as bobPhase crosses each multiple of PI (audio plays the step from it, so the
+   * sound lands on the camera's foot-plant dip). A few flops a frame.
+   */
+  function stepGait(dt, moved) {
+    sprintK += (clamp((speedSmooth - SPEED_FWD) / (SPEED_SPRINT - SPEED_FWD), 0, 1) - sprintK) * (1 - Math.exp(-6 * dt));
+    let plant = 0; // 0, or the foot that planted this frame (±1)
+    if (moved < 1.5) {
+      // (a larger jump is a teleport or a reset, not a stride)
+      const prev = bobPhase;
+      bobPhase += moved * (TAU / lerp(BOB_STRIDE, BOB_STRIDE_SPRINT, sprintK));
+      const k = Math.floor(bobPhase / Math.PI);
+      if (k !== Math.floor(prev / Math.PI)) plant = k & 1 ? 1 : -1;
+      if (bobPhase >= TAU * 64) bobPhase -= TAU * 64; // a whole number of cycles: no footfall lost or doubled
+    }
+    bobAmp += (clamp(speedSmooth / SPEED_FWD, 0, BOB_MAX) - bobAmp) * (1 - Math.exp(-8 * dt));
+    if (sprintK > 0.5) exert = Math.min(1, exert + (dt * sprintK) / EXERT_RISE);
+    else exert = Math.max(0, exert - dt / EXERT_FALL);
+    breathPh = (breathPh + dt * lerp(0.24, 0.55, exert)) % 64;
+    // The sprint's FOV push eases in and out (~0.25 s); none at LOW, where every pixel counts and a
+    // projection change each frame is avoidable work.
+    const fovGoal = ctx.quality === 'low' ? 0 : FOV_SPRINT * smoothstep(0.15, 0.9, sprintK);
+    fovCh.sprint += (fovGoal - fovCh.sprint) * (1 - Math.exp(-4 * dt));
+    if (Math.abs(fovCh.sprint) < 1e-3 && fovGoal === 0) fovCh.sprint = 0;
+    gait.phase = bobPhase;
+    gait.amp = bobAmp;
+    gait.sprint = sprintK;
+    gait.exert = exert;
+    if (plant) ev.emit('footfall', { foot: plant, speed: speedSmooth }); // after gait is current
   }
 
   function separateFromActors() {
@@ -1600,6 +1675,11 @@ export function createPlayer(ctx) {
     speedSmooth = 0;
     bobPhase = 0;
     bobAmp = 0;
+    sprintK = 0;
+    exert = 0;
+    breathPh = 0;
+    fovCh.sprint = fovCh.push = 0;
+    gait.phase = gait.amp = gait.sprint = gait.exert = 0;
     pushX = pushZ = pushLeft = 0;
     yawImpulse = 0;
     recenterLeft = 0;
@@ -1624,6 +1704,10 @@ export function createPlayer(ctx) {
     ptime += dt;
     if (!player.alive) {
       deathT += dt;
+      // A sprint cut short by death: ease its FOV push out (no update reaches stepGait now, and
+      // gameover keeps the player as it fell).
+      fovCh.sprint *= Math.exp(-4 * dt);
+      if (Math.abs(fovCh.sprint) < 1e-3) fovCh.sprint = 0;
       drainActions();
       updateShield(dt);
       updateLook(dt);
@@ -1658,24 +1742,28 @@ export function createPlayer(ctx) {
       return;
     }
     const gy = groundY(player.pos.x, player.pos.z);
-    const breath = Math.sin(now * TAU * 0.24);
-    const walkY = bobAmp * 0.045 * (Math.cos(2 * bobPhase) - 1) * 0.5;
-    const walkX = bobAmp * 0.022 * Math.sin(bobPhase);
+    // Settings › Camera motion scales everything below that the player did not ask for.
+    const ms = motionScale(ctx.settings);
+    // Winded after a sprint: quicker (breathPh's rate) and up to 3x deeper breaths.
+    const breath = ms * (1 + 2 * exert) * Math.sin(breathPh * TAU);
+    // The head drops sharply as each foot plants (the cusp at every multiple of PI, where the
+    // footfall sounds) and rises smoothly through the stride.
+    const amp = ms * bobAmp;
+    const plant = 1 - Math.abs(Math.sin(bobPhase));
+    const walkY = -amp * 0.045 * plant * Math.sqrt(plant);
+    const walkX = amp * 0.022 * Math.sin(bobPhase);
     const crouch = 0.05 * player.shieldRaise;
     let eyeY = gy + EYE + 0.006 * breath + walkY - crouch;
     let pitch = player.pitch + 0.0025 * breath;
-    let roll = bobAmp * 0.006 * Math.sin(bobPhase);
+    let roll = amp * 0.006 * Math.sin(bobPhase);
 
-    // Hurt flinch: a quick kick that peaks after ~60 ms and settles.
+    // Hurt flinch: a quick kick that peaks after ~60 ms and settles. Even at Off it keeps 30%: the
+    // player must feel that a blow landed.
     const kt = now - kickAt;
-    if (kt >= 0 && kt < 0.6) {
-      const tau = 0.06;
-      const k = (kt / tau) * Math.exp(1 - kt / tau);
-      pitch += kickPitch * k;
-      roll += kickRoll * k;
-    }
-    let yaw = player.yaw;
-    if (kt >= 0 && kt < 0.6) yaw += kickYaw * (kt / 0.06) * Math.exp(1 - kt / 0.06);
+    const kick = kt >= 0 && kt < 0.6 ? floored(ms, 0.3) * (kt / 0.06) * Math.exp(1 - kt / 0.06) : 0;
+    pitch += kickPitch * kick;
+    roll += kickRoll * kick;
+    const yaw = player.yaw + kickYaw * kick;
 
     if (!player.alive) {
       const s = smoothstep(0, 1.1, deathT);

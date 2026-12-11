@@ -145,5 +145,7 @@ export function build(api) {
       men3: kit.mark(...men[2]),
       natives: kit.mark(...natives),
     },
+    // The grove's drowsy air: pollen and seed fluff drifting in the noon light.
+    ambient: { kind: 'pollen', count: 240, box: [10, 3.5, 10] },
   };
 }

@@ -987,6 +987,16 @@ html, body {
 #hud.is-cinematic .hud-arcs { opacity: 0; }
 .hud-chevs, .hud-arcs { transition: opacity 0.3s ease; }
 
+/* Calm (hud.js is-calm: no foe within 15 m, no blow for 4 s): the health, the spears and quiver,
+   and RAGE step back. They come back fast (0.15 s) on a blow, a lock or a wind-up. The objective
+   and the subtitles keep full opacity. Opacity only: the compositor's work, no repaint. */
+#hud .hud-top-l { transition-duration: 0.15s; }
+#hud.is-calm .hud-top-l { opacity: 0.3; transition-duration: 0.6s; }
+#hud.is-cinematic .hud-top-l { opacity: 0; } /* the letterbox hides it, calm or not */
+#hud.is-calm ~ #controls .ctl-rage:not(.is-ready):not(.is-on) { opacity: 0.3; transition: transform 0.08s ease, opacity 0.6s ease; }
+#hud.is-calm ~ #controls.is-carded .ctl-rage,
+#hud.is-calm ~ #controls.is-cinematic .ctl-rage { opacity: 0.18; }
+
 /* Sensor debug meter. */
 .hud-debug {
   position: absolute;
@@ -2575,3 +2585,17 @@ input[type='range']::-moz-range-thumb {
 .mn-chap-t b { font-size: 14px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
 .mn-chap-t small { margin-top: 2px; font-size: 11.5px; font-style: italic; color: rgba(233, 220, 192, 0.62); }
 .mn-chapters .mn-head .mn-back { margin-left: auto; }
+
+/* The dissolve through black between the voyage chart and a chapter (main.js ctx.transition,
+   hud.js Dissolve): opacity only, written per frame while it runs; it takes the touches then.
+   Idle it is hidden and has no layer of its own. */
+#dissolve {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #000;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+#dissolve.is-blocking { visibility: visible; pointer-events: auto; will-change: opacity; }

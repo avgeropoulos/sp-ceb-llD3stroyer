@@ -3,9 +3,11 @@
  * before the hall: the doorway with its great wooden doors and stone threshold, a porch whose red
  * columns taper downward, a colonnade along one side, the altar of Zeus of the Court, the old dog
  * Argos lying on the dung heap by the gate (17.290–300), and stone blocks where the suitors sit
- * round the ring where the beggar boxes Irus.
+ * round the ring where the beggar boxes Irus, and the fire pit where the goat paunches stuffed
+ * with fat and blood roast for the suppers, the winner's prize (18.44–49).
  */
 import { createKit } from './kit-coast.js';
+import { makeKit } from './kit-indoor.js';
 
 export function build(api) {
   const { THREE } = api;
@@ -165,7 +167,41 @@ export function build(api) {
     kit.col(x - 1.3, y - 0.2, z - 0.9, x + 1.6, y + 0.5, z + 1.3);
   }
 
+  // --- The fire pit by the porch: a stone ring, logs, and two spits of goat paunches (18.44) ---
+  const pit = [4.1, -10.7];
+  const pitY = py(pit[0], pit[1]);
+  {
+    const [x, z] = pit;
+    for (let i = 0; i < 11; i++) {
+      const a = (i / 11) * Math.PI * 2;
+      stone.add(kit.rockGeo(0.2, 0.7), { m: kit.T(x + Math.cos(a) * 0.72, pitY + 0.06, z + Math.sin(a) * 0.72, R.next() * 6.28), c: [0.62, 0.58, 0.54], j: 0.15, uv: 1.0 });
+    }
+    earth.add(new THREE.CylinderGeometry(0.62, 0.66, 0.06, 14), { m: kit.T(x, pitY + 0.02, z), c: [0.16, 0.14, 0.13] }); // ash bed
+    for (let i = 0; i < 5; i++) wood.add(new THREE.CylinderGeometry(0.06, 0.07, 0.95, 6), { m: kit.T(x, pitY + 0.12, z, (i / 5) * Math.PI, 1, 0, Math.PI / 2 - 0.25), c: [0.16, 0.11, 0.08] });
+    // Forked uprights and the spits across the fire, each with a dark roasting paunch.
+    for (const dz of [-0.22, 0.22]) {
+      for (const sx of [-1, 1]) wood.add(new THREE.CylinderGeometry(0.035, 0.04, 1.05, 5), { m: kit.T(x + sx * 0.95, pitY + 0.5, z + dz), c: [0.34, 0.24, 0.15] });
+      wood.add(new THREE.CylinderGeometry(0.018, 0.018, 2.1, 5), { m: kit.T(x, pitY + 0.98, z + dz, 0, 1, 0, Math.PI / 2), c: [0.3, 0.22, 0.14] });
+      earth.add(kit.rockGeo(0.2, 0.75), { m: kit.T(x - 0.1 + dz, pitY + 0.98, z + dz, R.next() * 6.28, [1.5, 1, 1]), c: [0.36, 0.16, 0.1] });
+    }
+    kit.col(x - 1.05, pitY - 0.1, z - 0.85, x + 1.05, pitY + 1.0, z + 0.85);
+    kit.smoke(x, pitY + 1.3, z, { height: 7, width: 1.4, n: 10, grey: 0.55, alpha: 0.35 });
+  }
+
   const group = kit.finish(new THREE.Group());
+  const ik = makeKit(api);
+  const fl = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const r = i === 0 ? 0 : 0.26;
+    fl.push({ pos: [pit[0] + Math.cos(a) * r, pitY + 0.1, pit[1] + Math.sin(a) * r], w: 0.5 - r * 0.6, h: 0.95 - r * 1.1, seed: i * 2.1 });
+  }
+  fl.push({ pos: [pit[0], pitY + 0.3, pit[1]], w: 1.9, h: 1.9, glow: true, seed: 5 });
+  group.add(ik.flames(fl));
+  const fx = api.fireLights;
+  const fireCol = new THREE.Color(1.0, 0.6, 0.3);
+  // At low the light holds steady (the flame billboards still flicker); the light count never changes.
+  const steady = api.quality === 'low';
   return {
     group,
     bounds: { minX: -7, maxX: 7, minZ: -14, maxZ: 6 },
@@ -175,6 +211,17 @@ export function build(api) {
       ring: kit.mark(ring[0], ring[1]),
       irus: kit.mark(ring[0], ring[1] - 3),
       door: kit.mark(0, FZ + 0.4),
+      fire: kit.mark(pit[0], pit[1]),
+    },
+    onShow() {
+      fx[0].position.set(pit[0], pitY + 0.8, pit[1]);
+      fx[0].color.copy(fireCol);
+      fx[0].distance = 14;
+      fx[0].decay = 2;
+      fx[0].intensity = 16;
+    },
+    update(dt, t) {
+      fx[0].intensity = steady ? 16 : 16 * ik.flicker(t, 1.3);
     },
   };
 }

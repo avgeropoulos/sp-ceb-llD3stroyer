@@ -178,5 +178,8 @@ export function build(api) {
       marks,
       crowd: kit.mark(-4.1, -2),
     },
+    // Dust off the trodden field, and gulls wheeling between the field and the harbour.
+    ambient: { kind: 'motes', count: 200, box: [12, 3, 12], colour: [0.82, 0.74, 0.58], lit: 1, alpha: 0.55, swirl: 0.8, size: 0.05, rise: 0.03 },
+    birds: { kind: 'gull', centre: [9, 0, -16], radius: 14, height: 12, n: 12 },
   };
 }

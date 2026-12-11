@@ -6,18 +6,20 @@
  * music cues (audio/music/*.ogg, listed in musicbank.js), decoded one at a time when wanted; the
  * procedural music loops of loops.js are rendered only when a cue can't be had.
  *
- * Graph: voices → sfx bus ─┐                      ┌→ convolver (the pass) → sfx bus
+ * Graph: voices → sfx bus ─┐                      ┌→ convolver (the place's room) → sfx bus
  *        music cues → hand → fade → music bus → duck ─┼→ master → limiter → out
  *        beds  → ambience bus → duck → muffle ─┘
  *        voice clips → pan → voice bus ─┘ (+ reverb send)
  *        distant host events → low-pass → ambience bus (+ reverb)
+ *        the Sirens' song → low-pass → pan → ambience bus
+ * A place (AMBIENCE) picks the beds, the room, the place's own sounds and how the beds pan.
  *
  * audio subscribes itself to the bus events (§12) and is the only caller of platform.voice.say.
  */
 import { createRng, clamp, lerp, smoothstep } from '../core/math.js';
 import { LEONIDAS_X } from '../game/campaign.js';
 import { SFX, SFX_NAMES, sfxLength, sfxRate, renderSfxGen } from './sfx.js';
-import { LOOPS, MUSIC_NAMES, AMBIENCE_LAYERS, loopLength, renderLoopGen, renderImpulse } from './loops.js';
+import { LOOPS, MUSIC_NAMES, AMBIENCE_LAYERS, ROOMS, loopLength, renderLoopGen, renderImpulse, roomImpulse } from './loops.js';
 import { MUSICBANK } from './musicbank.js';
 
 export { SFX, SFX_NAMES, LOOPS, MUSIC_NAMES, AMBIENCE_LAYERS, MUSICBANK };
@@ -106,23 +108,94 @@ export function evictsBefore(a, b, gen) {
   return (a.idx || 0) > (b.idx || 0);
 }
 
-/** Ambience beds: layer → level. */
-export const AMBIENCE = {
-  battle: { wind: 0.4, sea: 0.42, din: 0.85 },
-  calm: { wind: 0.55, sea: 0.62, cicadas: 0.4 },
-  none: {},
+const TAU = Math.PI * 2;
+
+// Where each bed of a coastal place lies: the sea to the east (+X), the host down the pass (−Z),
+// the scrub on the cliff (−X). dir: a world direction; amt: how far its centre pans; w: the
+// half-spread of its two copies. 'wide' (at sea): every bed all round.
+const COAST = {
+  sea: { dir: [1, 0], amt: 0.7, w: 0.25 },
+  din: { dir: [0, -1], amt: 0.6, w: 0.35 },
+  cicadas: { dir: [-1, 0], amt: 0.35, w: 0.5 },
 };
+const WIDE = { w: 0.85 };
+const CENTRE = { w: 0.6 };
+
+/**
+ * Places: { layers: bed → level, events: the place's own sounds (updateAmbientEvents), room:
+ * loops.js ROOMS name, bearing: bed → where it lies (or 'wide'), sfx: lazy one-shots to render
+ * when the place is entered }. The story names a place per chapter (game/story.js).
+ */
+export const AMBIENCE = {
+  coastBattle: { layers: { wind: 0.4, sea: 0.42, din: 0.85 }, events: ['drums', 'horns'], room: 'pass', bearing: COAST },
+  coastCalm: { layers: { wind: 0.55, sea: 0.62, cicadas: 0.4 }, events: ['gulls'], room: 'pass', bearing: COAST },
+  // The Phaeacians' games: a calm shore with the crowd watching from the side.
+  games: { layers: { wind: 0.5, sea: 0.5, cicadas: 0.3, murmur: 0.3 }, events: ['gulls'], room: 'pass', bearing: { ...COAST, murmur: { dir: [-1, 0], amt: 0.45, w: 0.4 } } },
+  orchard: { layers: { wind: 0.5, cicadas: 0.6, sea: 0.16 }, events: [], room: 'pass', bearing: COAST },
+  sea: { layers: { wind: 0.62, swell: 0.6, wash: 0.5 }, events: ['gulls'], room: 'sea', bearing: 'wide', sfx: ['oar', 'creak'] },
+  // The Sirens' water (Od. 12.168-169): the wind dropped, a windless calm; the oars and the wash carry it.
+  seaCalm: { layers: { wind: 0.14, swell: 0.5, wash: 0.6 }, events: [], room: 'sea', bearing: 'wide', sfx: ['oar', 'creak'] },
+  cave: { layers: { cave: 0.75 }, events: ['drips', 'bleats'], room: 'cave', bearing: {}, sfx: ['drip', 'bleat', 'crackle', 'snore'] },
+  underworld: { layers: { shades: 0.8, wind: 0.12 }, events: ['moans'], room: 'underworld', bearing: { shades: { circle: 40, amt: 0.5, w: 0.45 } }, sfx: ['moan'] },
+  hall: { layers: { murmur: 0.6, hearth: 0.32 }, events: [], room: 'hall', bearing: { hearth: { fire: true, amt: 0.6, w: 0.3 } }, sfx: ['crackle'] },
+  hallSilent: { layers: { hearth: 0.45 }, events: [], room: 'hall', bearing: { hearth: { fire: true, amt: 0.6, w: 0.3 } }, sfx: ['crackle'] },
+  // The courtyard before the hall: out of doors, the suitors' talk, a little wind.
+  courtyard: { layers: { murmur: 0.5, wind: 0.3, cicadas: 0.15 }, events: [], room: 'pass', bearing: COAST, sfx: ['crackle'] },
+  none: { layers: {}, events: [], room: 'pass', bearing: {} },
+};
+/** The old names main.js and the menus use: 'battle' is the chapter's own place if it has one. */
+export const AMBIENCE_ALIASES = { battle: 'coastBattle', calm: 'coastCalm' };
+
+/** The preset a setAmbience name stands for (unknown names: 'none'). */
+export function resolveAmbience(name, chapterPlace = null) {
+  if (name === 'battle' && chapterPlace && AMBIENCE[chapterPlace]) return chapterPlace;
+  const n = AMBIENCE_ALIASES[name] || name;
+  return Object.prototype.hasOwnProperty.call(AMBIENCE, n) ? n : 'none';
+}
+
+const CROWDS = new Set(['din', 'murmur']); // beds crowdSwell lifts
+const LOW_SKIP_SFX = new Set(['moan']); // not at LOW (the moans are off there)
+const BED_BUDGET = 6 * 1048576; // bytes of ambience loops kept (trimBeds)
+const FIRE_RANGE = 14; // m: fires heard crackling
+const SIREN_LP = 900, SIREN_LEVEL = 0.9;
+const VERB_RETURN = 0.55; // the reverb's return into the SFX bus, before the room's own trim
+/** Each room's return trim and how much wetter (or drier) the voices are in it. */
+export const ROOM_RETURN = { pass: 1, cave: 1.1, hall: 0.9, sea: 0.6, underworld: 1.15 };
+export const ROOM_VOICE = { pass: 1, cave: 1.6, hall: 1.15, sea: 0.5, underworld: 1.4 };
+const ROOM_XFADE = 1; // s: MEDIUM/HIGH crossfade between rooms
+
+/** Clamps setLure's amount (exported for tests). */
+export const lureAmount = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
 
 /** Combo stings are transposed by musical intervals so each combo has its own colour. */
 const COMBO_RATE = { twin: 1, fury: 1.125, storm: 1.335, cleave: 0.75, xcut: 1.189, answer: 0.89, drive: 0.84, wall: 0.75 };
 
 const MAX_VOICES = 24;
 const AI_VOL = 0.5; // AI-vs-AI events
-const LOW_HP = 0.3; // heartbeat below this fraction of max HP
+/** The heartbeat (and hud's low-HP vignette and drain) start below this fraction of max HP. */
+export const LOW_HP = 0.3;
+/** Heartbeat interval (s) at severity 0 (just under LOW_HP) and 1 (near death); hud matches it. */
+const HB_SLOW = 0.95, HB_FAST = 0.58;
 const MUSIC_FADE = 2.5, AMB_FADE = 3;
 const BUS_TRIM = { music: 0.8, ambience: 0.5 };
-const STRIDE = 0.75; // metres between footsteps
+// Footsteps come from the player's gait ('footfall', game/player.js), one per foot plant.
+// The ground under them: a surface's own step (rendered lazily, when a chapter sets it) or the
+// generic one until it is ready.
+export const SURFACE_STEP = Object.freeze({ sand: 'stepSand', grass: 'stepGrass', stone: 'stepStone', wood: 'stepWood' });
+const STONE_SETS = new Set(['cave', 'megaron', 'courtyard']);
+const GRASS_SETS = new Set(['aiaia', 'orchard', 'lotus']);
+/** The surface a chapter's scene ({ base, sets }) is walked on: sea → wood (the deck), else by set. */
+export function surfaceOf(scene) {
+  if (!scene) return null;
+  if (scene.base === 'sea') return 'wood';
+  const sets = scene.sets || [];
+  if (sets.some((n) => STONE_SETS.has(n))) return 'stone';
+  if (sets.some((n) => GRASS_SETS.has(n))) return 'grass';
+  if (scene.base === 'interior') return 'stone';
+  return 'sand';
+}
 const ALLY_X = [-4.2, -2.8, -1.4, 1.4, 2.8, 4.2]; // line slots that catch arrows on their shields
+const SFX_STEPS = new Set(Object.values(SURFACE_STEP));
 const PROJECTILE_KINDS = new Set(['spear', 'throw', 'spearThrow', 'projectile', 'arrow']);
 // Render order behind the title screen: UI first, then combat, then the rest.
 const SFX_ORDER = ['uiTap', 'uiConfirm', 'whoosh', 'whooshHeavy', 'flesh', 'fleshHeavy', 'clang', 'wicker', 'wood', 'parry', 'shieldUp',
@@ -146,6 +219,41 @@ const CUE_RATE = 48000;
 export const MUSIC_REF_LUFS = Object.freeze({ title: -16.4, battle: -16.0, lastStand: -20.8 });
 /** The music bus's gain while someone speaks: deeper under the recorded cues (louder peaks, LRA ~10 LU). */
 export const MUSIC_DUCK = Object.freeze({ synth: 0.55, file: 0.42 });
+
+/**
+ * The music follows the fight (battle and the Palaestra only): `level` 0..1 rises toward its
+ * target with `attack` and falls with `release` (time constants, s). The target is the hostiles
+ * within `near` metres (`full` of them is all of it) plus a hits term: each blow dealt, taken or
+ * blocked adds `hit`, up to `hitMax`, decaying with `hitDecay`. It drives the music's gain
+ * (`gain` at calm .. at full) and, above LOW, a low-pass on it (`tone` Hz at calm, open at full),
+ * so a lull lets the music sink back and a melee brings it forward. Updated every `every` frames.
+ */
+export const MUSIC_INTENSITY = Object.freeze({
+  near: 10, full: 4, hit: 0.22, hitMax: 0.6, hitDecay: 2.5, attack: 0.3, release: 6,
+  gain: Object.freeze([0.8, 1.15]), tone: 2200, every: 4,
+});
+
+/** Advances the music intensity `level` toward `target` over `dt` seconds (attack up, release down). */
+export function stepIntensity(level, target, dt) {
+  const I = MUSIC_INTENSITY;
+  if (!(dt > 0)) return level;
+  const tc = target > level ? I.attack : I.release;
+  return level + (target - level) * (1 - Math.exp(-dt / tc));
+}
+
+/** Target intensity for `near` hostiles close by and the hits term. */
+export function intensityTarget(near, hits) {
+  return clamp(near / MUSIC_INTENSITY.full + hits, 0, 1);
+}
+
+/** The music's gain at intensity `level`. */
+export const intensityGain = (level) => lerp(MUSIC_INTENSITY.gain[0], MUSIC_INTENSITY.gain[1], clamp(level, 0, 1));
+
+/** The music's low-pass (Hz) at intensity `level`: exponential from MUSIC_INTENSITY.tone to `open`. */
+export function intensityTone(level, open) {
+  const k = clamp(level, 0, 1);
+  return MUSIC_INTENSITY.tone * Math.pow(open / MUSIC_INTENSITY.tone, k);
+}
 const CUE_TAIL = 10; // s: a cue that gives way plays on from a copy this long, so its full buffer goes at once
 const CUE_WAIT = 3; // s: a wanted cue still loading after this long gets its procedural loop as a stand-in
 const WAIT_STEP = 0.1; // s: the most one tick adds to that wait (a stalled main thread can't render a stand-in either)
@@ -180,7 +288,7 @@ export function createAudio(ctx) {
     ac = null;
   }
 
-  const stats = { renderMs: 0, jobsDone: 0, bytes: 0, workers: 0, startedAt: now(), doneAt: 0, readyAt: {}, played: 0, stolen: 0, dropped: 0 };
+  const stats = { renderMs: 0, jobsDone: 0, bytes: 0, workers: 0, startedAt: now(), doneAt: 0, readyAt: {}, played: 0, stolen: 0, dropped: 0, bedsReleased: 0 };
   const log = [];
   let wantRunning = true; // false between suspend() and resume()
   let resumeAt = -1e9; // when unlock()/resume() last asked the context to run
@@ -188,7 +296,13 @@ export function createAudio(ctx) {
   // ------------------------------------------------------------------------------------------
   // Graph
 
-  let master, limiter, sfxBus, voiceBus, musicBus, musicDuck, ambBus, ambDuck, ambMuffle, verbIn, distIn, analyser = null;
+  let master, limiter, sfxBus, voiceBus, musicBus, musicTone = null, musicLift, musicDuck, ambBus, ambDuck, ambMuffle, verbIn, distIn, analyser = null;
+  // The reverb: cur { conv, ret, seconds }; old: the room fading out (MEDIUM/HIGH); swap: LOW's
+  // pending IR swap; pass: the boot convolver, kept (detached, it costs no CPU) because setting a
+  // convolver's buffer is a synchronous FFT on the main thread (~7 ms per 0.8 s of IR on a desktop,
+  // several times that on a phone): seven of the twelve chapters go back to it for free.
+  // ready: { name, v } a room's convolver built ahead, detached (preparePlace).
+  const room = { name: 'pass', want: 'pass', cur: null, old: null, oldUntil: 0, swap: null, pass: null, ready: null };
   const OPEN = ac ? Math.min(20000, ac.sampleRate * 0.45) : 20000; // an open low-pass
   if (ac) {
     try {
@@ -223,7 +337,18 @@ export function createAudio(ctx) {
     sfxBus = gain(1, master);
     voiceBus = gain(1, master);
     musicDuck = gain(1, master);
-    musicBus = gain(0.5, musicDuck);
+    // The fight's intensity shapes the music (MUSIC_INTENSITY): a gain before the duck and, above
+    // LOW, a low-pass before that, which dulls it in a lull. LOW keeps the gain only (one biquad
+    // less on the audio thread for the whole game).
+    musicLift = gain(1, musicDuck);
+    if (ctx.quality !== 'low') {
+      musicTone = ac.createBiquadFilter();
+      musicTone.type = 'lowpass';
+      musicTone.frequency.value = OPEN;
+      musicTone.Q.value = 0.5;
+      musicTone.connect(musicLift);
+    }
+    musicBus = gain(0.5, musicTone || musicLift);
     ambMuffle = ac.createBiquadFilter();
     ambMuffle.type = 'lowpass';
     ambMuffle.frequency.value = OPEN;
@@ -231,16 +356,14 @@ export function createAudio(ctx) {
     ambMuffle.connect(master);
     ambDuck = gain(1, ambMuffle);
     ambBus = gain(0.6, ambDuck);
-    // The pass between cliff and sea: a short stereo convolution reverb shared by all SFX.
-    const conv = ac.createConvolver();
-    conv.normalize = false;
-    const [l, r] = renderImpulse(ac.sampleRate, ctx.quality === 'low' ? 0.8 : 1.3);
+    // The pass between cliff and sea: a short stereo convolution reverb shared by all SFX (a place
+    // changes it with setRoom).
+    const [l, r] = renderImpulse(ac.sampleRate, roomImpulse('pass', ctx.quality));
     const ir = ac.createBuffer(2, l.length, ac.sampleRate);
     ir.copyToChannel(l, 0);
     ir.copyToChannel(r, 1);
-    conv.buffer = ir;
-    conv.connect(gain(0.55, sfxBus));
-    verbIn = gain(1, conv);
+    verbIn = gain(1);
+    room.pass = room.cur = makeVerb(ir, VERB_RETURN);
     // The Persian host far down the pass: dull and reverberant.
     const far = ac.createBiquadFilter();
     far.type = 'lowpass';
@@ -264,7 +387,7 @@ export function createAudio(ctx) {
 
   const busy = (key) => pool.some((s) => s.job && s.job.key === key);
 
-  function queue(kind, name, prio) {
+  function queue(kind, name, prio, opts = null) {
     if (!ac) return;
     const key = kind + ':' + name;
     if (bufs.has(key) || busy(key)) return;
@@ -276,7 +399,7 @@ export function createAudio(ctx) {
       }
       return;
     }
-    jobs.push({ key, kind, name, prio, seq: seq++, gen: null });
+    jobs.push({ key, kind, name, prio, seq: seq++, gen: null, opts });
     sortJobs();
     dispatch();
   }
@@ -300,6 +423,7 @@ export function createAudio(ctx) {
       for (const b of list) stats.bytes += b.length * b.numberOfChannels * 4;
       bufs.set(job.key, job.kind === 'sfx' ? list : list[0]);
       stats.readyAt[job.key] = Math.round(now() - stats.startedAt);
+      if (job.kind === 'loop' && LOOPS[job.name].kind === 'ambience') trimBeds();
     }
     stats.jobsDone++;
     const ws = waiters.get(job.key);
@@ -369,7 +493,7 @@ export function createAudio(ctx) {
       job.id = ++reqId;
       slot.sentAt = now();
       slot.turns = 0;
-      slot.w.postMessage({ id: job.id, kind: job.kind, name: job.name, sr: ac.sampleRate });
+      slot.w.postMessage({ id: job.id, kind: job.kind, name: job.name, sr: ac.sampleRate, opts: job.opts });
     }
   }
 
@@ -398,11 +522,19 @@ export function createAudio(ctx) {
       checkIdle();
     } else {
       stats.renderMs += res.ms;
-      const list = res.chans.map((data) => {
-        const b = ac.createBuffer(1, data.length, res.sr);
-        b.copyToChannel(data, 0);
-        return b;
-      });
+      let list;
+      if (job.kind === 'ir') {
+        // A room's IR: one stereo buffer.
+        const b = ac.createBuffer(2, res.chans[0].length, res.sr);
+        res.chans.forEach((data, c) => b.copyToChannel(data, c));
+        list = [b];
+      } else {
+        list = res.chans.map((data) => {
+          const b = ac.createBuffer(1, data.length, res.sr);
+          b.copyToChannel(data, 0);
+          return b;
+        });
+      }
       install(job, list);
     }
     dispatch();
@@ -411,7 +543,12 @@ export function createAudio(ctx) {
   /** Main-thread render of one job, writing straight into AudioBuffer memory. */
   function* mainJob(job) {
     const list = [];
-    if (job.kind === 'sfx') {
+    if (job.kind === 'ir') {
+      const chans = renderImpulse(ac.sampleRate, job.opts);
+      const b = ac.createBuffer(2, chans[0].length, ac.sampleRate);
+      chans.forEach((data, c) => b.copyToChannel(data, c));
+      list.push(b);
+    } else if (job.kind === 'sfx') {
       const sr = sfxRate(job.name, ac.sampleRate);
       for (let v = 0; v < SFX[job.name].variants; v++) {
         const b = ac.createBuffer(1, sfxLength(job.name, sr), sr);
@@ -468,18 +605,21 @@ export function createAudio(ctx) {
     const key = 'sfx:' + name;
     const list = bufs.get(key);
     if (list) return list;
-    if (!isGen(SFX[name].render)) {
+    // A place's lazy sounds are never rendered on the spot: the first call queues them (in the
+    // worker) and is dropped.
+    if (!isGen(SFX[name].render) && !SFX[name].lazy) {
       renderNow(name);
       return bufs.get(key);
     }
-    queue('sfx', name, -1);
+    queue('sfx', name, SFX[name].lazy ? 1 : -1);
     return null;
   }
 
   if (ac) {
     startWorkers();
     SFX_ORDER.forEach((name, i) => queue('sfx', name, i < 2 ? 0 : i < 16 ? 2 : 3));
-    for (const name of Object.keys(SFX)) queue('sfx', name, 3);
+    // The places' sounds (SFX lazy) render when a place or an emitter first wants them.
+    for (const name of Object.keys(SFX)) if (!SFX[name].lazy) queue('sfx', name, 3);
     for (const name of PRELOAD_LOOPS) queue('loop', name, 4);
     if (!canCue) for (const name of SYNTH_MUSIC_AT_BOOT) queue('loop', name, 4);
   }
@@ -673,7 +813,7 @@ export function createAudio(ctx) {
   // ------------------------------------------------------------------------------------------
   // Music. The cues are the recorded loops of musicbank.js, fetched and decoded when wanted (the
   // title already at boot), with a 48 kHz OfflineAudioContext, one at a time. Decoded, a cue is
-  // samples × channels × 4 bytes (battle: 46 MB in stereo), so only one is ever held: a cue that
+  // samples × channels × 4 bytes (battle: 23 MB from its mono file, 46 MB in stereo), so only one is ever held: a cue that
   // gives way is swapped, sample-aligned, for a copy of its next CUE_TAIL seconds and its buffer is
   // released before the next one is decoded; that copy fades out under the next cue. A cue that
   // can't be fetched or decoded, or is still loading CUE_WAIT s of running game after it was
@@ -687,13 +827,14 @@ export function createAudio(ctx) {
   const music = { want: 'none', waited: 0, tickAt: -1, cur: null, outs: [], ahead: null, synthWait: new Set(), history: [] };
   /** name → { name, entry, state: 'idle'|'loading'|'ready'|'failed', buf, loopEnd, why } */
   const cues = new Map(MUSIC_NAMES.map((name) => [name, { name, entry: MUSICBANK[name] || null, state: MUSICBANK[name] ? 'idle' : 'failed', buf: null, loopEnd: 0, why: '' }]));
-  const mstats = { decodes: 0, failed: 0, standIns: 0, bytes: 0, peak: 0, decodeMs: 0 };
+  const mstats = { decodes: 0, failed: 0, fallbacks: 0, standIns: 0, bytes: 0, peak: 0, decodeMs: 0 };
   const cueHeld = new Map(); // every decoded music buffer we hold (cues, copies) → bytes
   const ending = []; // cue sources handed off to their copy, until they have stopped: { name, src, hand, buf, at }
   let decoding = null; // the cue being fetched and decoded
-  let offline = null; // the 48 kHz OfflineAudioContext cues are decoded with
+  let offline = null; // { ch, ctx }: the 48 kHz OfflineAudioContext cues are decoded with
   let disposed = false;
-  // Low memory (DESIGN.md §15 'auto' picks low for ≤ 3 GB): cues are down-mixed to one channel.
+  // Low memory (DESIGN.md §15 'auto' picks low for ≤ 3 GB): a cue that had to come from its stereo
+  // fallback is down-mixed to one channel (the bank's own files are mono already).
   const deviceMemory = hasWindow && window.navigator ? num(window.navigator.deviceMemory, 8) : 8;
   const monoCues = ctx.quality === 'low' || deviceMemory <= 3;
 
@@ -931,13 +1072,15 @@ export function createAudio(ctx) {
     if (!disposed) pump();
   }
 
-  /** Decodes at 48 kHz whatever the game's context runs at. */
-  function decodeCue(data) {
+  /** Decodes at 48 kHz whatever the game's context runs at. `channels`: the file's (the offline
+   *  context's own channel count costs nothing much, but a mono cue gets a mono context). */
+  function decodeCue(data, channels) {
     let dc = null;
+    const ch = channels === 1 ? 1 : 2;
     if (OAC) {
       try {
-        offline = offline || new OAC(2, 1, CUE_RATE);
-        dc = offline;
+        offline = offline && offline.ch === ch ? offline : { ch, ctx: new OAC(ch, 1, CUE_RATE) };
+        dc = offline.ctx;
       } catch { /* no offline context after all */ }
     }
     if (!dc && ac.sampleRate === CUE_RATE) dc = ac;
@@ -965,7 +1108,35 @@ export function createAudio(ctx) {
     return m;
   }
 
-  /** Fetches and decodes a cue: one at a time, and only once no other cue's buffer is held. */
+  /** Fetches and decodes one file of a cue to exactly its loop; `channels` is what the bank says it holds. */
+  function fetchCue(c, file, channels) {
+    return Promise.resolve()
+      .then(() => fetch(gameUrl(file)))
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.arrayBuffer();
+      })
+      .then((data) => {
+        // The compressed file (~1 MB) is only needed until the decoder has it: drop our reference
+        // now, not when the chain settles, so it isn't held through the decode as well.
+        const p = decodeCue(data, channels);
+        data = null;
+        return p;
+      })
+      .then((buf) => {
+        if (buf.sampleRate !== CUE_RATE) throw new Error(`decoded at ${buf.sampleRate} Hz`);
+        // Exactly the loop; a decoder that left the end padding on gets loopEnd instead.
+        const extra = buf.length - c.entry.samples;
+        if (extra < 0 || extra >= 960) throw new Error(`decoded ${buf.length} samples, not ${c.entry.samples}`);
+        return buf;
+      });
+  }
+
+  /**
+   * Fetches and decodes a cue: one at a time, and only once no other cue's buffer is held. The bank's
+   * file is a mono variant (half the memory); if it can't be fetched or decoded, the stereo file it was
+   * derived from is tried once before the procedural stand-in.
+   */
   function load(c) {
     if (decoding || c.state !== 'idle' || ending.length) return;
     for (const o of cues.values()) if (o !== c && o.state === 'ready') return;
@@ -973,25 +1144,23 @@ export function createAudio(ctx) {
     decoding = c;
     const t0 = now();
     note('load', c.name);
-    Promise.resolve()
-      .then(() => fetch(gameUrl(c.entry.file)))
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.arrayBuffer();
-      })
-      .then(decodeCue)
-      .then((buf) => {
-        if (buf.sampleRate !== CUE_RATE) throw new Error(`decoded at ${buf.sampleRate} Hz`);
-        // Exactly the loop; a decoder that left the end padding on gets loopEnd instead.
-        const extra = buf.length - c.entry.samples;
-        if (extra < 0 || extra >= 960) throw new Error(`decoded ${buf.length} samples, not ${c.entry.samples}`);
-        return buf;
+    const e = c.entry;
+    fetchCue(c, e.file, e.channels)
+      .catch((err) => {
+        if (!e.fallback || e.fallback === e.file || disposed) throw err;
+        warnOnce(`music ${c.name}: ${e.file} unavailable (${(err && err.message) || err}); trying ${e.fallback}`);
+        mstats.fallbacks++;
+        note('fallback', c.name);
+        return fetchCue(c, e.fallback, 2);
       })
       .then(
         (buf) => {
           decoding = null;
           if (disposed) return;
           hold(buf);
+          // Only the stereo fallback can need this: stereo and mono are both held while it runs (the
+          // stereo is let go before anything else happens), as low as that can go without a decoder
+          // that down-mixes.
           if (monoCues && buf.numberOfChannels > 1) {
             try {
               buf = toMono(buf);
@@ -1000,7 +1169,7 @@ export function createAudio(ctx) {
             }
           }
           c.buf = buf;
-          c.loopEnd = buf.length > c.entry.samples ? c.entry.samples / CUE_RATE : 0;
+          c.loopEnd = buf.length > e.samples ? e.samples / CUE_RATE : 0;
           c.state = 'ready';
           mstats.decodes++;
           mstats.decodeMs = Math.round(now() - t0);
@@ -1127,6 +1296,7 @@ export function createAudio(ctx) {
       decodes: mstats.decodes,
       decodeMs: mstats.decodeMs,
       failures: mstats.failed,
+      fallbacks: mstats.fallbacks,
       standIns: mstats.standIns,
       duck: mix.musicDuck,
       /** The music duck's gain as the context computes it now (follows the ramp toward `duck`). */
@@ -1135,29 +1305,61 @@ export function createAudio(ctx) {
     };
   }
 
-  const amb = { kind: 'none', drumT: 6, hornT: 18, gullT: 4 };
-  const layers = AMBIENCE_LAYERS.map((name) => ({ name, want: 0, nodes: null, panC: 0 }));
+  // ------------------------------------------------------------------------------------------
+  // Places: the beds of AMBIENCE presets, their rooms, and the sounds a place makes by itself
+  // (drips, bleats, gulls, the host's drums, moans), plus emitters read from the world (fires,
+  // the ship's oars, a sleeper's snore) and the Sirens' song.
 
+  const lowQ = ctx.quality === 'low';
+  // A bed's loop at this quality: LOW renders the simpler variant where there is one.
+  const bedOf = (name) => (lowQ && LOOPS[name + 'Low'] ? name + 'Low' : name);
+  const amb = {
+    kind: 'none', preset: AMBIENCE.none, chapterPlace: null, t: 0,
+    drumT: 6, hornT: 18, gullT: 4, dripT: 2, bleatT: 8, moanT: 6, sleeper: null, snoreT: 1.5,
+  };
+  const layers = AMBIENCE_LAYERS.map((name) => ({ name, want: 0, scale: 1, nodes: null, level: 0, wantedAt: 0 }));
+  const layerOf = (name) => layers.find((L) => L.name === name);
+
+  /** Switches to a place (a preset name or an alias: see resolveAmbience). */
   function setAmbience(kind) {
-    amb.kind = AMBIENCE[kind] ? kind : 'none';
-    const mix = AMBIENCE[amb.kind];
+    const name = resolveAmbience(kind, amb.chapterPlace);
+    const changed = name !== amb.kind;
+    amb.kind = name;
+    amb.preset = AMBIENCE[name];
+    if (changed) {
+      // A new place's own sounds start a little after it fades in, not all on the first frame.
+      amb.dripT = 1 + rng.next() * 2;
+      amb.bleatT = 4 + rng.next() * 6;
+      amb.moanT = 3 + rng.next() * 4;
+      amb.gullT = 3 + rng.next() * 5;
+    }
+    const mix = amb.preset.layers;
     for (const L of layers) {
       L.want = mix[L.name] || 0;
+      if (L.want > 0) L.wantedAt = now();
       if (!ac) continue;
       if (L.want > 0) {
-        queue('loop', L.name, 1);
-        whenReady('loop:' + L.name, () => applyLayer(L));
+        const bed = bedOf(L.name);
+        queue('loop', bed, 1);
+        whenReady('loop:' + bed, () => applyLayer(L));
       } else {
         applyLayer(L);
       }
     }
+    if (!ac) return;
+    for (const name of amb.preset.sfx || []) if (!(lowQ && LOW_SKIP_SFX.has(name))) queue('sfx', name, 1);
+    setRoom(amb.preset.room);
+    trimBeds();
   }
 
-  function applyLayer(L) {
+  function applyLayer(L, fade = AMB_FADE) {
+    const target = L.want * L.scale;
     if (L.want > 0 && !L.nodes) {
-      const b = bufs.get('loop:' + L.name);
+      const b = bufs.get('loop:' + bedOf(L.name));
       if (!b) return;
-      const g = gain(0, ambBus);
+      // A crowd can swell (crowdSwell) on a gain of its own, apart from the bed's level ramps.
+      const sw = CROWDS.has(L.name) ? gain(1, ambBus) : null;
+      const g = gain(0, sw || ambBus);
       const t = ac.currentTime;
       const srcs = [], pans = [];
       // Two decorrelated copies of the mono bed, half a loop apart, make it wide.
@@ -1176,25 +1378,62 @@ export function createAudio(ctx) {
         s.start(t, k * b.duration * 0.5);
         srcs.push(s);
       }
-      L.nodes = { g, srcs, pans, lastPan: 9 };
+      L.nodes = { g, sw, srcs, pans, lastPan: 9 };
       L.level = -1;
       updateLayerPan(L, true);
     }
-    if (L.nodes && L.level !== L.want) {
+    if (L.nodes && L.level !== target) {
       const t = ac.currentTime;
       const p = L.nodes.g.gain;
       p.cancelScheduledValues(t);
       p.setValueAtTime(p.value, t);
-      p.linearRampToValueAtTime(L.want, t + AMB_FADE);
-      L.level = L.want;
+      p.linearRampToValueAtTime(target, t + fade);
+      L.level = target;
       if (L.want === 0) {
-        for (const s of L.nodes.srcs) {
+        const nodes = L.nodes;
+        for (const s of nodes.srcs) {
           try {
-            s.stop(t + AMB_FADE + 0.05);
+            s.stop(t + fade + 0.05);
           } catch { /* not started */ }
         }
+        // Faded out: take its nodes off the bus too.
+        nodes.srcs[0].onended = () => {
+          for (const n of [nodes.g, nodes.sw, ...nodes.pans]) if (n) n.disconnect();
+        };
         L.nodes = null;
       }
+    }
+  }
+
+  /** Bytes of the ambience loops held (beds and the Sirens' song). */
+  function bedBytes() {
+    let b = 0;
+    for (const [key, buf] of bufs) if (key.startsWith('loop:') && LOOPS[key.slice(5)].kind === 'ambience') b += buf.length * buf.numberOfChannels * 4;
+    return b;
+  }
+
+  /**
+   * Keeps the ambience loops under BED_BUDGET: beds no place wants now are released, the one
+   * wanted longest ago first (a bed still fading out keeps playing from its source). A place
+   * that wants one again renders it again, in the worker.
+   */
+  function trimBeds() {
+    let bytes = bedBytes();
+    if (bytes <= BED_BUDGET) return;
+    const wanted = new Set();
+    for (const L of layers) if (L.want > 0) wanted.add(bedOf(L.name));
+    if (lure.nodes || lure.target > 0) wanted.add(bedOf('sirens'));
+    const spare = layers.filter((L) => !wanted.has(bedOf(L.name)) && bufs.has('loop:' + bedOf(L.name))).sort((x, y) => x.wantedAt - y.wantedAt);
+    const drop = spare.map((L) => bedOf(L.name));
+    if (!wanted.has(bedOf('sirens')) && bufs.has('loop:' + bedOf('sirens'))) drop.unshift(bedOf('sirens'));
+    for (const name of drop) {
+      if (bytes <= BED_BUDGET) break;
+      const buf = bufs.get('loop:' + name);
+      const n = buf.length * buf.numberOfChannels * 4;
+      bufs.delete('loop:' + name);
+      bytes -= n;
+      stats.bytes -= n;
+      stats.bedsReleased++;
     }
   }
 
@@ -1207,19 +1446,48 @@ export function createAudio(ctx) {
     return (dx * e[0] + dz * e[2]) / rl;
   }
 
+  function camPos() {
+    const cam = ctx.camera;
+    const e = cam && cam.matrixWorld ? cam.matrixWorld.elements : null;
+    return e ? [e[12], e[13], e[14]] : [0, 1.6, 0];
+  }
+
+  /** The lit fire nearest the camera within `range` m: [light, distance], or null. */
+  function nearestFire(range) {
+    const fires = ctx.world && ctx.world.fireLights;
+    if (!fires) return null;
+    const [cx, , cz] = camPos();
+    let best = null, bd = range;
+    for (const l of fires) {
+      if (!(l.intensity > 0) || !l.position) continue;
+      const d = Math.hypot(l.position.x - cx, l.position.z - cz);
+      if (d < bd) {
+        bd = d;
+        best = l;
+      }
+    }
+    return best ? [best, bd] : null;
+  }
+
   function updateLayerPan(L, force) {
     if (!L.nodes || L.nodes.pans.length < 2) return;
-    let c = 0, w = 0.6;
-    if (L.name === 'sea') {
-      c = sideOf(1, 0) * 0.7; // the Gulf lies to the east (+X)
-      w = 0.25;
-    } else if (L.name === 'din') {
-      c = sideOf(0, -1) * 0.6; // the host comes from −Z
-      w = 0.35;
-    } else if (L.name === 'cicadas') {
-      c = sideOf(-1, 0) * 0.35; // the scrub on the cliff (−X)
-      w = 0.5;
+    const bearing = amb.preset.bearing;
+    const b = bearing === 'wide' ? WIDE : (bearing && bearing[L.name]) || CENTRE;
+    let c = 0;
+    if (b.dir) c = sideOf(b.dir[0], b.dir[1]) * b.amt;
+    else if (b.circle) {
+      // The pan centre walks slowly round the listener (the dead are everywhere and nowhere).
+      const a = TAU * amb.t / b.circle;
+      c = sideOf(Math.cos(a), Math.sin(a)) * b.amt;
+    } else if (b.fire) {
+      const f = nearestFire(30);
+      if (f) {
+        const [cx, , cz] = camPos();
+        const dx = f[0].position.x - cx, dz = f[0].position.z - cz;
+        c = f[1] > 0.5 ? clamp(sideOf(dx, dz) / f[1], -1, 1) * b.amt : 0;
+      }
     }
+    const w = b.w;
     if (!force && Math.abs(c - L.nodes.lastPan) < 0.02) return;
     L.nodes.lastPan = c;
     const t = ac.currentTime;
@@ -1238,24 +1506,431 @@ export function createAudio(ctx) {
     }
   }
 
+  const evAt = { x: 0, y: 0, z: 0 };
   function updateAmbientEvents(dt) {
-    if (amb.kind === 'battle') {
+    const ev = amb.preset.events;
+    if (!ev.length) return;
+    if (ev.includes('drums')) {
       amb.drumT -= dt;
       if (amb.drumT <= 0) {
         drumPattern(6 + Math.floor(rng.next() * 9), 0.46 + rng.next() * 0.14, 0, 0.5 + rng.next() * 0.35);
         amb.drumT = 14 + rng.next() * 22;
       }
+    }
+    if (ev.includes('horns')) {
       amb.hornT -= dt;
       if (amb.hornT <= 0) {
         playSfx('horn', { bus: 'distant', volume: 0.3 + rng.next() * 0.25, rate: 0.9 + rng.next() * 0.14, pan: sideOf(0, -1) * 0.5, prio: 0 });
         amb.hornT = 30 + rng.next() * 40;
       }
-    } else if (amb.kind === 'calm') {
+    }
+    if (ev.includes('gulls')) {
       amb.gullT -= dt;
       if (amb.gullT <= 0) {
-        playSfx('gull', { bus: 'ambience', volume: 0.35 + rng.next() * 0.4, rate: 0.9 + rng.next() * 0.2, pan: clamp(sideOf(1, 0) * 0.7 + (rng.next() - 0.5) * 0.5, -1, 1), send: 0.2, prio: 0 });
+        // On the coast they wheel over the sea (+X); at sea they are anywhere.
+        const c = amb.preset.bearing === 'wide' ? (rng.next() - 0.5) * 1.4 : sideOf(1, 0) * 0.7 + (rng.next() - 0.5) * 0.5;
+        playSfx('gull', { bus: 'ambience', volume: 0.35 + rng.next() * 0.4, rate: 0.9 + rng.next() * 0.2, pan: clamp(c, -1, 1), send: 0.2, prio: 0 });
         amb.gullT = 6 + rng.next() * 16;
       }
+    }
+    if (ev.includes('drips')) {
+      amb.dripT -= dt;
+      if (amb.dripT <= 0) {
+        // Water drips from the roof somewhere in the cave, placed so the walls answer it.
+        const [cx, , cz] = camPos();
+        evAt.x = cx + (rng.next() - 0.5) * 14;
+        evAt.y = 2.5 + rng.next() * 2;
+        evAt.z = cz + (rng.next() - 0.5) * 16;
+        playSfx('drip', { bus: 'ambience', at: evAt, volume: 0.4 + rng.next() * 0.5, rate: 0.85 + rng.next() * 0.3, send: 0.5, prio: 0 });
+        amb.dripT = 2 + rng.next() * 5;
+      }
+    }
+    if (ev.includes('bleats')) {
+      amb.bleatT -= dt;
+      if (amb.bleatT <= 0) {
+        // The ewes and rams in the fold (cave.js 'flock').
+        const set = ctx.world && ctx.world.set ? ctx.world.set('cave') : null;
+        const f = (set && set.markers && set.markers.flock) || [-6.6, 0, -7.4];
+        evAt.x = num(f[0], -6.6) + (rng.next() - 0.5) * 3;
+        evAt.y = 0.8;
+        evAt.z = num(f[2], -7.4) + (rng.next() - 0.5) * 4;
+        playSfx('bleat', { bus: 'ambience', at: evAt, volume: 0.45 + rng.next() * 0.4, rate: 0.9 + rng.next() * 0.2, send: 0.3, prio: 0 });
+        amb.bleatT = 8 + rng.next() * 12;
+      }
+    }
+    if (ev.includes('moans') && !lowQ) {
+      amb.moanT -= dt;
+      if (amb.moanT <= 0) {
+        // A shade moans somewhere out in the dark beyond the trench.
+        const [cx, , cz] = camPos();
+        evAt.x = cx + (rng.next() - 0.5) * 24;
+        evAt.y = 1.5;
+        evAt.z = cz - 12 - rng.next() * 22;
+        playSfx('moan', { bus: 'ambience', at: evAt, volume: 0.6 + rng.next() * 0.4, rate: 0.85 + rng.next() * 0.25, send: 0.5, prio: 0 });
+        amb.moanT = 6 + rng.next() * 9;
+      }
+    }
+  }
+
+  /** The giant asleep: a snore from where he lies, every ~4 s (setSleeper). */
+  function updateSleeper(dt) {
+    const p = amb.sleeper;
+    if (!p) return;
+    amb.snoreT -= dt;
+    if (amb.snoreT > 0) return;
+    evAt.x = num(p.x, num(p[0], 0));
+    evAt.y = num(p.y, num(p[1], 0)) + 1.2;
+    evAt.z = num(p.z, num(p[2], 0));
+    playSfx('snore', { bus: 'ambience', at: evAt, volume: 1, rate: 0.92 + rng.next() * 0.12, send: 0.35, prio: 0 });
+    amb.snoreT = 3.6 + rng.next() * 1;
+  }
+
+  // Fires (world.fireLights): crackles from each lit fire within FIRE_RANGE m, at its place.
+  const fireT = [0, 0];
+  function updateFires(dt) {
+    const fires = ctx.world && ctx.world.fireLights;
+    if (!fires || !fires.length) return;
+    if (lowQ) {
+      // LOW: the nearest fire only, half as often.
+      const f = nearestFire(FIRE_RANGE);
+      if (!f) return;
+      fireT[0] -= dt;
+      if (fireT[0] <= 0) {
+        crackleAt(f[0]);
+        fireT[0] = 2 * (0.15 + rng.next() * 0.35);
+      }
+      return;
+    }
+    const [cx, , cz] = camPos();
+    for (let i = 0; i < fires.length && i < fireT.length; i++) {
+      const l = fires[i];
+      if (!(l.intensity > 0) || !l.position || Math.hypot(l.position.x - cx, l.position.z - cz) > FIRE_RANGE) continue;
+      fireT[i] -= dt;
+      if (fireT[i] <= 0) {
+        crackleAt(l);
+        fireT[i] = 0.15 + rng.next() * 0.35;
+      }
+    }
+  }
+  function crackleAt(l) {
+    evAt.x = l.position.x;
+    evAt.y = l.position.y;
+    evAt.z = l.position.z;
+    playSfx('crackle', { bus: 'ambience', at: evAt, volume: 0.25 + rng.next() * 0.45, rate: 0.8 + rng.next() * 0.45, send: 0.15, prio: 0 });
+  }
+
+  // The ship (sea-and-sky's ship set: `stroke` = { phase, rowing }): two oars at each catch, the
+  // hull's groans, and the wash along the hull rising with the stroke.
+  const ship = { k: null, creakT: 4 };
+  function updateShip(dt) {
+    const set = ctx.world && ctx.world.set && ctx.world.scene === 'sea' ? ctx.world.set('ship') : null;
+    const st = set ? set.stroke : null;
+    const phase = st ? num(st.phase, NaN) : NaN;
+    if (!st || !Number.isFinite(phase)) {
+      ship.k = null;
+      return;
+    }
+    const rowing = clamp(num(st.rowing, 0), 0, 1);
+    const wash = layerOf('wash');
+    const scale = 0.35 + 0.65 * rowing;
+    if (wash && Math.abs(wash.scale - scale) > 0.05) {
+      wash.scale = scale;
+      if (wash.nodes) applyLayer(wash, 1);
+    }
+    const k = Math.floor(phase / TAU);
+    if (ship.k !== null && k !== ship.k && rowing > 0.05) {
+      if (lowQ) {
+        playSfx('oar', { volume: 0.55 * rowing, pan: 0, send: 0.1, prio: 0 });
+      } else {
+        // Port and starboard catch together, within a few tens of ms of each other.
+        playSfx('oar', { volume: 0.5 * rowing, pan: -0.65, delay: rng.next() * 0.03, send: 0.1, prio: 0 });
+        playSfx('oar', { volume: 0.5 * rowing, pan: 0.65, delay: rng.next() * 0.03, send: 0.1, prio: 0, variant: 1 + Math.floor(rng.next() * 2) });
+      }
+    }
+    ship.k = k;
+    ship.creakT -= dt;
+    if (ship.creakT <= 0) {
+      playSfx('creak', { volume: 0.3 + 0.3 * rng.next(), pan: (rng.next() - 0.5) * 1.2, rate: 0.85 + rng.next() * 0.3, send: 0.1, prio: 0, variant: lowQ ? 0 : undefined });
+      ship.creakT = 5 + rng.next() * 6;
+    }
+  }
+
+  // The Sirens' song (setLure): its own loop, low-pass and panner on the ambience bus.
+  const lure = { target: 0, at: null, nodes: null, quietSince: 0, duck: 1, lastPan: 9, lastLp: 0 };
+
+  function setLure(amount, at) {
+    lure.target = lureAmount(amount);
+    if (at) lure.at = at;
+    if (!ac || lure.target <= 0 || lure.nodes) return;
+    const bed = bedOf('sirens');
+    queue('loop', bed, 1);
+    whenReady('loop:' + bed, startSirens);
+  }
+
+  function startSirens() {
+    if (lure.nodes || lure.target <= 0) return;
+    const b = bufs.get('loop:' + bedOf('sirens'));
+    if (!b) return;
+    const src = ac.createBufferSource();
+    src.buffer = b;
+    src.loop = true;
+    const lp = ac.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = SIREN_LP;
+    lp.Q.value = 0.5;
+    const g = gain(0);
+    src.connect(lp);
+    lp.connect(g);
+    let out = g;
+    if (ac.createStereoPanner) {
+      out = ac.createStereoPanner();
+      g.connect(out);
+    }
+    out.connect(ambBus);
+    src.start(ac.currentTime);
+    lure.nodes = { src, lp, g, out };
+    lure.lastPan = 9;
+    lure.lastLp = 0;
+    lure.quietSince = 0;
+  }
+
+  function updateLure() {
+    const n = lure.nodes;
+    const a = lure.target;
+    lure.duck = 1 - 0.5 * Math.round(a * 20) / 20; // down to −6 dB, in steps (no ramp every frame)
+    if (!n) return;
+    const t = ac.currentTime;
+    const level = a > 0 ? SIREN_LEVEL * (0.25 + 0.75 * a) : 0;
+    if (Math.abs(n.g.gain.value - level) > 0.005 || n.lastLevel !== level) {
+      if (n.lastLevel !== level) n.g.gain.setTargetAtTime(level, t, 0.3);
+      n.lastLevel = level;
+    }
+    // The song opens from a muffled 900 Hz to the full band as it takes hold.
+    const lp = SIREN_LP * Math.pow(OPEN / SIREN_LP, a);
+    if (Math.abs(lp - lure.lastLp) > lure.lastLp * 0.04) {
+      lure.lastLp = lp;
+      n.lp.frequency.setTargetAtTime(lp, t, 0.25);
+    }
+    if (n.out !== n.g && lure.at) {
+      const [cx, , cz] = camPos();
+      const ax = num(lure.at.x, num(lure.at[0], 0)), az = num(lure.at.z, num(lure.at[2], 0));
+      const d = Math.hypot(ax - cx, az - cz);
+      const pan = d > 0.5 ? clamp(sideOf(ax - cx, az - cz) / d, -1, 1) * 0.8 : 0;
+      if (Math.abs(pan - lure.lastPan) > 0.02) {
+        lure.lastPan = pan;
+        n.out.pan.setTargetAtTime(pan, t, 0.15);
+      }
+    }
+    // Silent for a while: stop it, so its loop can be released.
+    if (a > 0) lure.quietSince = 0;
+    else if (!lure.quietSince) lure.quietSince = now();
+    else if (now() - lure.quietSince > 2500) {
+      try {
+        n.src.stop();
+        n.src.disconnect();
+        n.out.disconnect();
+      } catch { /* already stopped */ }
+      lure.nodes = null;
+      trimBeds();
+    }
+  }
+
+  /** A brief swell of the crowds now playing (+6 dB at amount 1): a cheer goes up. */
+  function crowdSwell(amount) {
+    if (!ac) return;
+    const a = clamp(num(amount, 1), 0, 1);
+    const t = ac.currentTime;
+    for (const L of layers) {
+      if (!L.nodes || !L.nodes.sw) continue;
+      const p = L.nodes.sw.gain;
+      p.cancelScheduledValues(t);
+      p.setValueAtTime(p.value, t);
+      p.linearRampToValueAtTime(1 + a, t + 0.25);
+      p.setTargetAtTime(1, t + 0.9, 0.6);
+    }
+  }
+
+  // Rooms: the convolution reverb every send goes through. LOW keeps one convolver and swaps its
+  // IR behind a short duck to silence; MEDIUM and HIGH crossfade into a second convolver for
+  // ROOM_XFADE s, then drop the old one. Its IR is rendered in the worker (renderImpulse).
+  function setRoom(name) {
+    if (!ac || !ROOMS[name]) return;
+    room.want = name;
+    if (name === room.name && !room.swap) return;
+    if (name === 'pass') {
+      swapRoom('pass', null);
+      return;
+    }
+    const key = 'ir:' + name;
+    if (room.ready && room.ready.name === name) {
+      swapRoom(name, null); // built ahead (preparePlace)
+      return;
+    }
+    if (!bufs.has(key)) queue('ir', name, 0, roomImpulse(name, ctx.quality));
+    whenReady(key, () => {
+      if (room.want === name && room.name !== name) swapRoom(name, bufs.get(key));
+    });
+  }
+
+  function makeVerb(buf, level) {
+    const conv = ac.createConvolver();
+    conv.normalize = false;
+    conv.buffer = buf;
+    const ret = gain(level, sfxBus);
+    conv.connect(ret);
+    verbIn.connect(conv);
+    return { conv, ret, seconds: buf.duration };
+  }
+
+  /** A kept convolver (the pass's, or one built ahead) back in the send path at `level`. */
+  function attachVerb(v, level) {
+    verbIn.connect(v.conv);
+    v.ret.connect(sfxBus);
+    const t = ac.currentTime;
+    v.ret.gain.cancelScheduledValues(t);
+    v.ret.gain.setValueAtTime(level, t);
+    return v;
+  }
+
+  /** Takes a convolver out of the send path (with no input it is not processed). */
+  function dropVerb(v) {
+    try {
+      verbIn.disconnect(v.conv);
+    } catch { /* not connected */ }
+    v.ret.disconnect();
+    if (v !== room.pass) v.conv.disconnect();
+  }
+
+  /** The convolver to switch to for room `name` (the kept pass, one built ahead, or null: build it). */
+  function keptVerb(name) {
+    if (name === 'pass') return room.pass;
+    const r = room.ready;
+    if (r && r.name === name) {
+      room.ready = null;
+      return r.v;
+    }
+    return null;
+  }
+
+  /**
+   * Gets a place ready ahead of need, e.g. behind the voyage chart: renders its beds, its lazy
+   * sounds and its room's IR in the worker, and builds the room's convolver detached, so the
+   * chapter's start pays no FFT on the main thread.
+   */
+  function preparePlace(place) {
+    const p = AMBIENCE[resolveAmbience(place)];
+    if (!ac || !p) return;
+    for (const bed of Object.keys(p.layers)) queue('loop', bedOf(bed), 2);
+    for (const name of p.sfx || []) if (!(lowQ && LOW_SKIP_SFX.has(name))) queue('sfx', name, 2);
+    const name = p.room;
+    if (name === 'pass' || name === room.name || (room.ready && room.ready.name === name)) return;
+    const key = 'ir:' + name;
+    if (!bufs.has(key)) queue('ir', name, 2, roomImpulse(name, ctx.quality));
+    whenReady(key, () => {
+      if (room.name === name || (room.ready && room.ready.name === name) || !bufs.has(key)) return;
+      if (room.ready) dropVerb(room.ready.v);
+      const v = makeVerb(bufs.get(key), 0);
+      dropVerb(v);
+      v.conv.connect(v.ret);
+      room.ready = { name, v };
+    });
+  }
+
+  function swapRoom(name, buf) {
+    if (!buf && name !== 'pass' && !(room.ready && room.ready.name === name)) return;
+    const t = ac.currentTime;
+    const level = VERB_RETURN * (ROOM_RETURN[name] ?? 1);
+    room.name = name;
+    if (lowQ) {
+      const p = room.cur.ret.gain;
+      p.cancelScheduledValues(t);
+      p.setValueAtTime(p.value, t);
+      p.linearRampToValueAtTime(0, t + 0.12);
+      room.swap = { at: now() + 140, buf, level, kept: keptVerb(name) };
+    } else {
+      if (room.old) dropVerb(room.old);
+      const old = room.cur;
+      const kept = keptVerb(name);
+      const nv = kept ? attachVerb(kept, 0) : makeVerb(buf, 0);
+      const po = old.ret.gain, pn = nv.ret.gain;
+      po.cancelScheduledValues(t);
+      po.setValueAtTime(po.value, t);
+      po.linearRampToValueAtTime(0, t + ROOM_XFADE);
+      pn.setValueAtTime(0, t);
+      pn.linearRampToValueAtTime(level, t + ROOM_XFADE);
+      room.old = old;
+      room.oldUntil = now() + ROOM_XFADE * 1000 + 100;
+      room.cur = nv;
+    }
+    // Only the room in use keeps its IR (the pass's convolver holds its own).
+    for (const k of [...bufs.keys()]) {
+      if (k.startsWith('ir:') && k !== 'ir:' + name) {
+        const b = bufs.get(k);
+        stats.bytes -= b.length * b.numberOfChannels * 4;
+        bufs.delete(k);
+      }
+    }
+  }
+
+  function updateRoom() {
+    if (room.swap && now() >= room.swap.at) {
+      // LOW: the return is silent now; a fresh convolver takes the new IR (one at a time).
+      const { buf, level, kept } = room.swap;
+      room.swap = null;
+      dropVerb(room.cur);
+      room.cur = kept ? attachVerb(kept, 0) : makeVerb(buf, 0);
+      const t = ac.currentTime;
+      room.cur.ret.gain.setValueAtTime(0, t);
+      room.cur.ret.gain.linearRampToValueAtTime(level, t + 0.3);
+    }
+    if (room.old && now() >= room.oldUntil) {
+      dropVerb(room.old);
+      room.old = null;
+    }
+  }
+
+  function placeStats() {
+    return {
+      preset: amb.kind,
+      chapterPlace: amb.chapterPlace,
+      layers: layers.filter((L) => L.nodes).map((L) => bedOf(L.name)),
+      room: room.name,
+      convolvers: (room.cur ? 1 : 0) + (room.old ? 1 : 0),
+      // The pass's convolver kept out of the path (no input: not processed).
+      dormant: (room.pass && room.cur !== room.pass && room.old !== room.pass ? 1 : 0) + (room.ready ? 1 : 0),
+      irSeconds: room.cur ? room.cur.seconds : 0,
+      bedBytes: ac ? bedBytes() : 0,
+      beds: [...bufs.keys()].filter((k) => k.startsWith('loop:') && LOOPS[k.slice(5)].kind === 'ambience').map((k) => k.slice(5)),
+      lure: lure.target,
+      sirens: !!lure.nodes,
+      sleeper: !!amb.sleeper,
+    };
+  }
+
+  /** The giant asleep at `pos` (a live position, or null when he wakes). */
+  function setSleeper(pos) {
+    amb.sleeper = pos || null;
+    amb.snoreT = 1.2;
+    if (pos && ac) queue('sfx', 'snore', 1);
+  }
+
+  /** A chapter's own place (story.js sends it with chapterStart): the 'battle' alias resolves to it. */
+  function onChapterStart(p) {
+    dropSpeech();
+    // Zeus' thunderbolt ends the last chapter (story-hud.js plays it): render it behind the fight.
+    if (p && p.id === 'laertes' && ac && !bufs.has('sfx:thunder')) queue('sfx', 'thunder', 1);
+    amb.chapterPlace = p && AMBIENCE[p.place] ? p.place : null;
+    amb.sleeper = null;
+    lure.target = 0;
+    ship.k = null;
+    if (amb.chapterPlace) setAmbience(amb.chapterPlace);
+  }
+
+  function placeMode(m) {
+    if (m && (m.mode === 'title' || m.mode === 'voyage' || m.mode === 'training')) {
+      amb.chapterPlace = null;
+      amb.sleeper = null;
+      lure.target = 0;
     }
   }
 
@@ -1263,7 +1938,62 @@ export function createAudio(ctx) {
   // Mix state: volumes, ducking, muffling, heartbeat
 
   const mix = { master: -1, sfx: -1, music: -1, duckUntil: 0, musicDuck: 1, ambDuck: 1, muffle: OPEN };
-  const hb = { on: false, next: 0, sev: 0 };
+  // The music's intensity (MUSIC_INTENSITY): level, the hits term, the frame count and the real
+  // time since the last update, and what was last sent (lift: gain, rounded; tone: Hz).
+  const intensity = { level: 0, hits: 0, frame: 0, acc: 0, lift: 1, tone: OPEN };
+
+  /** Every MUSIC_INTENSITY.every frames: the foes close by and the blows exchanged. */
+  function updateIntensity(d) {
+    const I = MUSIC_INTENSITY;
+    intensity.acc += d;
+    if (++intensity.frame < I.every) return;
+    intensity.frame = 0;
+    const dt = intensity.acc;
+    intensity.acc = 0;
+    const mode = ctx.mode;
+    let lift = 1;
+    let tone = OPEN;
+    if (mode === 'battle' || mode === 'training' || mode === 'paused') {
+      if (mode !== 'paused') {
+        intensity.hits *= Math.exp(-dt / I.hitDecay);
+        let near = 0;
+        const p = ctx.player && ctx.player.pos;
+        const actors = ctx.actors;
+        if (p && actors) {
+          const r2 = I.near * I.near;
+          for (let i = 0; i < actors.length; i++) {
+            const a = actors[i];
+            if (!a || !a.alive || a.team !== 'persian' || a.role === 'dummy' || !a.pos) continue; // not the crew, nor the Lotus-Eaters, Phaeacians or feasting suitors
+            const dx = a.pos.x - p.x;
+            const dz = a.pos.z - p.z;
+            if (dx * dx + dz * dz <= r2) near++;
+          }
+        }
+        intensity.level = stepIntensity(intensity.level, intensityTarget(near, intensity.hits), dt);
+      }
+      lift = Math.round(intensityGain(intensity.level) * 100) / 100;
+      tone = intensityTone(intensity.level, OPEN);
+    } else {
+      // Off the field (title, voyage, game over) the music plays as written.
+      intensity.level = 0;
+      intensity.hits = 0;
+    }
+    if (lift !== intensity.lift) {
+      // The level is already smoothed (attack/release): a short glide only hides the steps.
+      intensity.lift = lift;
+      setParam(musicLift.gain, lift, 0.15);
+    }
+    if (musicTone && Math.abs(tone - intensity.tone) > intensity.tone * 0.03) {
+      intensity.tone = tone;
+      setParam(musicTone.frequency, tone, 0.15);
+    }
+  }
+  /** A blow dealt, taken or blocked feeds the music's intensity. */
+  function intensityHit() {
+    intensity.hits = Math.min(MUSIC_INTENSITY.hitMax, intensity.hits + MUSIC_INTENSITY.hit);
+  }
+  // last: when the latest beat that has sounded began; iv: the interval after it; n: beats so far.
+  const hb = { on: false, next: 0, sev: 0, last: -1, iv: HB_SLOW, queued: -1, queuedIv: HB_SLOW, n: 0, felt: -1 };
 
   function setParam(p, v, tc = 0.04) {
     const t = ac.currentTime;
@@ -1289,7 +2019,8 @@ export function createAudio(ctx) {
     const t = ac.currentTime;
     const mode = ctx.mode;
     const speaking = t < mix.duckUntil;
-    const md = speaking ? (music.cur && music.cur.source === 'file' ? MUSIC_DUCK.file : MUSIC_DUCK.synth) : 1;
+    // The Sirens' song pulls the music down too (to −6 dB as it takes hold).
+    const md = Math.min(speaking ? (music.cur && music.cur.source === 'file' ? MUSIC_DUCK.file : MUSIC_DUCK.synth) : 1, lure.duck);
     const ad = (mode === 'paused' ? 0.45 : mode === 'gameover' ? 0.6 : 1) * (speaking ? 0.75 : 1);
     if (md !== mix.musicDuck) {
       mix.musicDuck = md;
@@ -1310,35 +2041,45 @@ export function createAudio(ctx) {
     }
   }
 
-  // Footsteps from the player's own travel (stick, lunges, drift back to the line). If another
-  // module plays 'step' itself, these stop so steps are never doubled.
-  const steps = { x: 0, z: 0, acc: 0, has: false, foot: 1, external: false };
+  // Footsteps from the player's gait (game/player.js 'footfall', one per foot plant: stick, lunges,
+  // drift back to the line). If another module plays a step itself, these stop so steps are never
+  // doubled.
+  const steps = { pending: false, foot: 1, speed: 0, external: false, surface: null };
+  function onFootfall(e) {
+    steps.pending = true;
+    steps.foot = e.foot === -1 ? -1 : 1;
+    steps.speed = num(e.speed, 0);
+  }
   function updateSteps() {
     const p = ctx.player;
-    const pos = p && p.pos;
     const mode = ctx.mode;
-    if (steps.external || !pos || (mode !== 'battle' && mode !== 'training') || p.alive === false) {
-      steps.has = false;
-      return;
+    const want = steps.pending;
+    steps.pending = false;
+    if (!want || steps.external || !p || (mode !== 'battle' && mode !== 'training') || p.alive === false) return;
+    // Heavier and nearer at a sprint (3.8 → 7 m/s), a touch brighter too.
+    const sprint = clamp((steps.speed - 3.8) / 3.2, 0, 1);
+    playSfx(stepName(), { volume: 0.4 * (1 + 0.5 * sprint), rate: 1 + 0.05 * sprint, pan: 0.12 * steps.foot, prio: 0, send: 0.05 });
+    // Winded after a sprint (player.gait.exert): a ragged breath between strides. Not at LOW.
+    const g = p.gait;
+    if (g && g.exert > 0.6 && !lowQ && amb.t >= breathAt) {
+      breathAt = amb.t + 1.1 + 0.8 * (1 - g.exert);
+      playSfx('breath', { volume: 0.25 + 0.25 * g.exert, prio: 1, send: 0.03 });
     }
-    const x = num(pos.x, 0), z = num(pos.z, 0);
-    if (!steps.has) {
-      steps.x = x;
-      steps.z = z;
-      steps.acc = STRIDE * 0.6;
-      steps.has = true;
-      return;
-    }
-    const d = Math.hypot(x - steps.x, z - steps.z);
-    steps.x = x;
-    steps.z = z;
-    if (d > 1.5) return; // a reset or a teleport, not a step
-    steps.acc += d;
-    if (steps.acc >= STRIDE) {
-      steps.acc -= STRIDE;
-      steps.foot = -steps.foot;
-      playSfx('step', { volume: 0.4, pan: 0.12 * steps.foot, prio: 0, send: 0.05 });
-    }
+  }
+  let breathAt = 0;
+  /** The step for the current surface once its variants are rendered, else the generic one. */
+  function stepName() {
+    const n = ctx.mode === 'training' ? null : SURFACE_STEP[steps.surface];
+    return n && bufs.has('sfx:' + n) ? n : 'step';
+  }
+  /** Sets the ground the player walks on: a SURFACE_STEP key, or a scene ({ base, sets }) to derive it from. */
+  function setSurface(v) {
+    const name = typeof v === 'string' || v == null ? v : surfaceOf(v);
+    steps.surface = SURFACE_STEP[name] ? name : null;
+    if (!ac) return;
+    // Render the variants now (in the worker), ahead of the first stride.
+    if (steps.surface && !bufs.has('sfx:' + SURFACE_STEP[steps.surface])) queue('sfx', SURFACE_STEP[steps.surface], 1);
+    if (!lowQ && !bufs.has('sfx:breath')) queue('sfx', 'breath', 2);
   }
 
   function updateHeartbeat() {
@@ -1352,6 +2093,7 @@ export function createAudio(ctx) {
     hb.sev = sev;
     if (sev <= 0) {
       hb.on = false;
+      hb.last = hb.queued = -1;
       return;
     }
     const t = ac.currentTime;
@@ -1359,10 +2101,39 @@ export function createAudio(ctx) {
       hb.on = true;
       hb.next = t + 0.05;
     }
-    if (hb.next < t + 0.12) {
-      playSfx('heartbeat', { volume: 0.55 + 0.45 * sev, rate: 1 + 0.08 * sev, delay: Math.max(0, hb.next - t), exact: true, prio: 4 });
-      hb.next = Math.max(hb.next, t) + lerp(0.95, 0.58, sev);
+    // A beat scheduled ahead has now sounded: it is the one hud's pulse and the haptic follow.
+    if (hb.queued >= 0 && hb.queued <= t) {
+      hb.last = hb.queued;
+      hb.iv = hb.queuedIv;
+      hb.queued = -1;
+      if (hb.felt !== hb.last) {
+        hb.felt = hb.last;
+        if (ctx.events) ctx.events.emit('heartbeat', { sev, n: hb.n });
+      }
     }
+    if (hb.next < t + 0.12) {
+      const at = Math.max(hb.next, t);
+      const iv = lerp(HB_SLOW, HB_FAST, sev);
+      playSfx('heartbeat', { volume: 0.55 + 0.45 * sev, rate: 1 + 0.08 * sev, delay: Math.max(0, hb.next - t), exact: true, prio: 4 });
+      hb.n++;
+      // Badly hurt: a short gasp in the gap after every 2nd beat (every 4th at LOW).
+      if (sev > 0.4 && hb.n % (lowQ ? 4 : 2) === 0) playSfx('breath', { volume: 0.3 + 0.3 * sev, delay: at - t + 0.5 * iv, prio: 2, send: 0.03 });
+      hb.queued = at;
+      hb.queuedIv = iv;
+      hb.next = at + iv;
+    }
+  }
+
+  /**
+   * 0..1 through the current heartbeat (since the last beat that sounded, over its interval), or
+   * null while there is no audible heartbeat (audio locked, suspended or unavailable; HP above
+   * LOW_HP). hud's low-HP pulse follows it so sight and sound beat together.
+   */
+  function heartbeatPhase() {
+    if (!ac || ac.state !== 'running' || !hb.on || hb.last < 0) return null;
+    const t = ac.currentTime;
+    if (hb.queued >= 0 && hb.queued <= t) return clamp((t - hb.queued) / hb.queuedIv, 0, 0.999);
+    return clamp((t - hb.last) / hb.iv, 0, 0.999);
   }
 
   // ------------------------------------------------------------------------------------------
@@ -1501,7 +2272,8 @@ export function createAudio(ctx) {
       g.connect(out);
     }
     out.connect(voiceBus);
-    const sg = gain(place.wet, verbIn);
+    // The room makes voices wetter (the cave) or drier (the open sea).
+    const sg = gain(place.wet * (ROOM_VOICE[room.name] ?? 1), verbIn);
     out.connect(sg);
     // A line resumed after the pause menu fades back in rather than clicking in mid-word.
     g.gain.setValueAtTime(0, t);
@@ -1734,6 +2506,7 @@ export function createAudio(ctx) {
   }
 
   const handlers = {
+    footfall: onFootfall,
     swing(p) {
       const power = clamp(num(p.power, 0.6), 0, 1);
       if (p.kind === 'throw') playSfx('whoosh', { volume: 0.25, rate: 0.7 });
@@ -1748,6 +2521,7 @@ export function createAudio(ctx) {
     hit(h) {
       if (!h.target) return;
       const kind = h.kind || 'melee';
+      if (kind !== 'bleed' && (isPlayer(h) || h.target === 'player' || h.target === ctx.player)) intensityHit();
       if (kind === 'bleed' || PROJECTILE_KINDS.has(kind)) return; // spearImpact / arrowHit sound those
       const mine = isPlayer(h);
       const at = h.point || posOf(h.target);
@@ -1776,6 +2550,7 @@ export function createAudio(ctx) {
     },
     block(b) {
       if (b.by === 'player') {
+        intensityHit();
         const name = b.kind === 'guardBreak' ? 'guardBreak' : b.perfect ? 'parry' : 'clang';
         playSfx(name, { volume: 1, prio: 4, pan: 0 });
         return;
@@ -1786,6 +2561,7 @@ export function createAudio(ctx) {
       if (s.up) playSfx('shieldUp', { volume: 0.8, prio: 2 });
     },
     playerHurt(p) {
+      intensityHit();
       const pan = clamp(-Math.sin(num(p.relYaw, 0)) * 0.6, -0.6, 0.6);
       playSfx('hurt', { volume: 1, prio: 5 });
       if (p.kind === 'arrow') playSfx('arrowThud', { volume: 0.9, pan, prio: 4 });
@@ -1863,9 +2639,12 @@ export function createAudio(ctx) {
       dropSpeech();
     },
     // The story's chapters (a start, a retry, or Restart from the pause menu) likewise.
-    chapterStart: dropSpeech,
+    chapterStart: onChapterStart,
     voice: sayLine,
-    modeChanged: onMode,
+    modeChanged(m) {
+      placeMode(m);
+      onMode(m);
+    },
   };
 
   /** The arrows that miss the player still rain down all along the line. */
@@ -1950,10 +2729,20 @@ export function createAudio(ctx) {
     tickMusic();
     if (ac.state !== 'running') return;
     const d = clamp(num(dt, 0), 0, 0.1);
+    amb.t += d;
     for (const L of layers) if (L.nodes) updateLayerPan(L, false);
+    updateRoom();
     updateSteps();
     updateHeartbeat();
-    updateAmbientEvents(d);
+    // A place's own sounds and its emitters stop behind the pause menu.
+    if (ctx.mode !== 'paused') {
+      updateAmbientEvents(d);
+      updateFires(d);
+      updateShip(d);
+      updateSleeper(d);
+    }
+    updateLure();
+    updateIntensity(d);
     updateMix();
   }
 
@@ -1982,7 +2771,7 @@ export function createAudio(ctx) {
 
   /** Public play() for other modules. One that plays 'step' itself takes over footsteps. */
   function play(name, opts) {
-    if (name === 'step') steps.external = true;
+    if (name === 'step' || SFX_STEPS.has(name)) steps.external = true;
     return playSfx(name, opts);
   }
 
@@ -1998,13 +2787,24 @@ export function createAudio(ctx) {
     prerender,
     preloadVoice,
     canPlayClips,
+    setRoom,
+    setSurface,
+    heartbeatPhase,
+    preparePlace,
+    setSleeper,
+    setLure,
+    crowdSwell,
     /** Queues a procedural loop (a bed, or a music cue's fallback) or an SFX for rendering ahead of need. */
     preload(name) {
-      if (LOOPS[name]) queue('loop', name, 2);
+      if (LOOPS[name]) queue('loop', bedOf(name), 2);
       else if (SFX[name]) queue('sfx', name, 2);
     },
     get context() {
       return ac;
+    },
+    /** Diagnostics: the music's intensity (level 0..1, its gain, its low-pass in Hz or null at LOW). */
+    get musicIntensity() {
+      return { level: intensity.level, lift: intensity.lift, tone: musicTone ? intensity.tone : null };
     },
     get state() {
       return ac ? ac.state : 'unavailable';
@@ -2022,6 +2822,7 @@ export function createAudio(ctx) {
         music: music.cur ? music.cur.name : 'none',
         cues: musicStats(),
         ambience: amb.kind,
+        place: placeStats(),
         heartbeat: hb.on,
         voice: {
           ...vstats,

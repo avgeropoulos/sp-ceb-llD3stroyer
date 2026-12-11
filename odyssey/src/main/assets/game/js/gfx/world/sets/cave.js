@@ -516,6 +516,11 @@ export function build(api) {
   return {
     group,
     preset: 'cave',
+    // Dust hanging in the light from the mouth (chinks while the stone shuts it), sparks from the hearth.
+    ambient: [
+      { kind: 'motes', count: 230, anchor: [0, 2.3, -10.5], box: [6, 4.6, 11], beam: { a: [0, 3.2, -16.5], b: [0, 0.4, -5], r: 2.8 } },
+      { kind: 'embers', count: 170, anchor: [HEARTH[0], 0.2, HEARTH[1]], box: [0.9, 3.4, 0.9] },
+    ],
     bounds: { minX: -8.2, maxX: 8.2, minZ: -13.6, maxZ: 13.0 },
     actorBounds: { minX: -8.2, maxX: 8.2, minZ: -13.6, maxZ: 13.0 },
     colliders,
@@ -552,7 +557,8 @@ export function build(api) {
       fx[1].decay = 1.6;
     },
     update(dt, t) {
-      fx[0].intensity = 62 * kit.flicker(t, 0);
+      const f = kit.flicker(t, 0);
+      fx[0].intensity = 62 * f;
       fx[0].position.x = HEARTH[0] + 0.06 * Math.sin(t * 5.1);
       // The upper fill: firelight on the roof, turning to daylight as the stone rolls aside.
       const d = Math.max(0, doorF);
@@ -560,6 +566,10 @@ export function build(api) {
       fx[1].color.copy(lightCol);
       fx[1].position.set(HEARTH[0] * (1 - d), 5.0 - 2.2 * d, HEARTH[1] - 1.5 - 13.5 * d);
       fx[1].intensity = (1 - d) * 14 * kit.flicker(t, 2.1) + d * 32;
+      if (api.ambient) {
+        api.ambient.flicker = f;
+        api.ambient.beamGain = 0.3 + 0.7 * d;
+      }
     },
   };
 }

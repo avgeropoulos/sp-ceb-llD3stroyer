@@ -21,7 +21,7 @@ import { createStory } from './game/story.js';
 import { CHAPTERS } from './game/chapters.js';
 import { createStoryHud } from './ui/story-hud.js';
 import { createVoyage } from './ui/voyage.js';
-import { createHud } from './ui/hud.js';
+import { createHud, Dissolve } from './ui/hud.js';
 import { createMenus } from './ui/menus.js';
 import { createInput } from './ui/input.js';
 import { createTraining } from './ui/training.js';
@@ -38,6 +38,7 @@ const DEFAULT_SETTINGS = {
   aimAssist: true,
   leftHanded: false,
   haptics: true,
+  cameraMotion: 'full', // 'full' | 'reduced' | 'off': head bob, sway and jolts (core/comfort.js)
   voice: true,
   blood: true,
   helmetView: true,
@@ -362,6 +363,24 @@ async function boot() {
     quietUntil = ctx.time.now + 2;
     ctx.events.emit('modeChanged', { mode, prev });
   };
+  // ---- The dissolve through black (hud.js Dissolve): the voyage chart and the chapters ----
+  // One full-screen black layer above everything, its opacity written per frame while it runs.
+  // Tests that step frames by hand (?manual=1) change modes at once.
+  const dissolveEl = document.createElement('div');
+  dissolveEl.id = 'dissolve';
+  document.body.appendChild(dissolveEl);
+  const dissolve = new Dissolve((op, blocking) => {
+    dissolveEl.style.opacity = String(op);
+    dissolveEl.classList.toggle('is-blocking', blocking);
+  }, { manual: MANUAL });
+  /**
+   * Runs fn (a mode change) behind a dissolve: out over opts.out, fn at full black, one frame
+   * rendered behind it, then hold and in (DISSOLVE). opts.instant runs fn now. Returns true if
+   * fn will run later.
+   */
+  ctx.transition = (fn, opts = {}) => dissolve.start(fn, opts);
+  Object.defineProperty(ctx, 'transitioning', { get: () => dissolve.active });
+
   ctx.resume = () => {
     if (ctx.mode === 'paused') ctx.setMode(pausedFrom, { resume: true });
   };
@@ -380,7 +399,10 @@ async function boot() {
     // The voyage's tally, for the victory screen at the end.
     ctx.voyageTotals.kills += (e && e.kills) || 0;
     ctx.voyageTotals.score += (e && e.score) || 0;
-    ctx.setMode('voyage', { to: n + 1 });
+    // Through black to the chart (unless the player paused and quit meanwhile).
+    ctx.transition(() => {
+      if (ctx.mode === 'battle' || ctx.mode === 'paused') ctx.setMode('voyage', { to: n + 1 });
+    });
   });
 
   let wasOverridden = false;
@@ -442,6 +464,21 @@ async function boot() {
   let goodWindows = 0;
   let lastDecrease = -100;
   let lastChange = -100;
+  // The player's FOV kick (the sprint push, the epic beats' 'push'; degrees, Camera motion scaled)
+  // rides on the framing's field of view. The projection is rebuilt only when it moved enough to
+  // see (0.05°), so a steady jog or a standing player costs nothing.
+  let baseFov = cameraFov(camera.aspect);
+  function fovKickNow() {
+    const k = ctx.player && ctx.player.fovKick;
+    return Number.isFinite(k) ? k : 0;
+  }
+  function applyFovKick() {
+    const fov = baseFov + fovKickNow();
+    if (Math.abs(fov - camera.fov) > 0.05 || (fov === baseFov && camera.fov !== baseFov)) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+  }
   function applySize() {
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -451,6 +488,8 @@ async function boot() {
     // A fixed horizontal field of view: ~100° across in landscape (55–70° vertical), ~46° across
     // in portrait (72–84° vertical), gfx/framing.js.
     camera.fov = cameraFov(camera.aspect);
+    baseFov = camera.fov;
+    camera.fov += fovKickNow(); // the sprint and epic-beat push ride on it (applyFovKick)
     camera.updateProjectionMatrix();
     vm.camera.aspect = w / h;
     vm.camera.updateProjectionMatrix();
@@ -589,6 +628,7 @@ async function boot() {
 
     ctx.player.applyCamera(camera);
     ctx.fx.applyCamera(camera);
+    applyFovKick();
     camera.updateMatrixWorld();
 
     ctx.world.update(dt, t.gdt);
@@ -596,6 +636,7 @@ async function boot() {
     ctx.hud.update(dt);
     ctx.storyHud.update(ctx.mode === 'paused' ? 0 : dt);
     ctx.menus.update(dt);
+    dissolve.update(dt);
     if (ctx.mode === 'voyage') {
       ctx.voyage.update(dt);
       return; // the chart covers the screen: no 3D draw

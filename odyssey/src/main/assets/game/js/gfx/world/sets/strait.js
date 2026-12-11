@@ -266,6 +266,8 @@ export function build(api) {
   return {
     group,
     ground: () => null,
+    // A cold, grey-green sea running between the rocks, breaking white in the wind off the cliff.
+    sea: { shallow: [0.06, 0.1, 0.085], deep: [0.012, 0.03, 0.026], chop: 0.42, whitecap: 0.85 },
     markers: {
       scyllaCave: [CAVE[0], CAVE[1], CAVE[2]],
       charybdis: [CHARYB[0], sea, CHARYB[1]],

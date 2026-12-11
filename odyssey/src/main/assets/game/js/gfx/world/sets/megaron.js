@@ -699,6 +699,11 @@ export function build(api) {
   return {
     group,
     preset: 'hall',
+    // Dust turning in the sunbeam from the smoke hole, and sparks going up from the hearth.
+    ambient: [
+      { kind: 'motes', count: 250, anchor: [0.8, 3.0, HEARTH[1] + 0.45], box: [4.4, 6, 4.4], beam: { a: [0, H, HEARTH[1]], b: [1.6, 0, HEARTH[1] + 0.9], r: 1.5 } },
+      { kind: 'embers', count: 150, anchor: [HEARTH[0], 0.35, HEARTH[1]], box: [1.1, 3.6, 1.1] },
+    ],
     bounds: { minX: -HX + 0.5, maxX: HX - 0.5, minZ: -HZ + 0.5, maxZ: HZ - 0.1 },
     actorBounds: { minX: -HX + 0.4, maxX: HX - 0.4, minZ: -HZ + 0.4, maxZ: HZ - 0.3 },
     colliders,
@@ -725,8 +730,10 @@ export function build(api) {
       fx[1].decay = 2;
     },
     update(dt, t) {
-      fx[0].intensity = 55 * kit.flicker(t, 0);
+      const f = kit.flicker(t, 0);
+      fx[0].intensity = 55 * f;
       fx[1].intensity = 9 * kit.flicker(t, 4.2);
+      if (api.ambient) api.ambient.flicker = f;
     },
   };
 }

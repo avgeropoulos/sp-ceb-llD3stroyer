@@ -229,6 +229,11 @@ export function build(api) {
   return {
     group,
     ground: () => null,
+    // 12.168–169: "the wind ceased, and there was a windless calm, and a god lulled the waves".
+    // Glassy, inky violet water without a whitecap, and no bird in the sky: an ominous absence
+    // (false overrides the ship's gulls).
+    sea: { shallow: [0.05, 0.035, 0.09], deep: [0.01, 0.004, 0.03], chop: 0.11, whitecap: 0, env: 0.6 },
+    birds: false,
     markers: {
       sirens: [ROCK[0] - 0.2, ROCK_TOP + 1.3 * SCALE, ROCK[1]],
       sirenA: [seats[0][0], seats[0][1] + 1.3 * SCALE, seats[0][2]],

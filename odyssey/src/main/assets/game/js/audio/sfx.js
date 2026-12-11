@@ -7,7 +7,7 @@
  */
 import { createRng } from '../core/math.js';
 import {
-  TAU, Biquad, OnePole, createNoise, adEnv, bell, envPts, vowelAt, addModes, makeModes, addThump,
+  TAU, Biquad, OnePole, createNoise, createBrown, adEnv, bell, envPts, vowelAt, addModes, makeModes, addThump,
   addNoiseBurst, addClick, addVoice, addPluck, addHarmonic, Reverb, processLinear, removeDC, normalize, fadeEnds,
   measure, noteFreq,
 } from './dsp.js';
@@ -23,6 +23,7 @@ const def = (name, spec) => {
   SFX[name] = { variants: 1, loud: 0.26, prio: 1, cap: 4, maxRate: 48000, ...spec };
 };
 const DARK = 32000;
+const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
 // ---------------------------------------------------------------------------------------------
 // Shared layers
@@ -611,6 +612,38 @@ def('drum', {
   },
 });
 
+/**
+ * Zeus' thunderbolt (story-hud.js, the last chapter): the crack overhead (white noise through a
+ * high shelf, torn by a few bright crackles) and the roll down the hills (brown noise under a
+ * 300 Hz low-pass, swelling in and decaying over ~3 s with a slow, uneven wobble). Lazy: only the
+ * last chapter wants it (audio.js queues it at that chapter's start), at 16 kHz (192 KB): the roll
+ * is all under 300 Hz and the crack keeps its bite up to 8 kHz.
+ */
+def('thunder', {
+  maxRate: 16000, dur: 3.0, loud: 0.3, prio: 6, cap: 1, lazy: true,
+  render(out, sr, rng, noise) {
+    const n = out.length;
+    const shelf = new Biquad().highshelf(sr, 2500, 9);
+    const crackLp = new Biquad().lowpass(sr, 7000, 0.7);
+    for (let i = 0, m = Math.round(0.6 * sr); i < m && i < n; i++) {
+      const t = i / sr;
+      out[i] += 0.9 * adEnv(t, 0.002, 0.07) * crackLp.process(shelf.process(noise()));
+    }
+    crackle(out, sr, rng, noise, { t0: 0.004, len: 0.16, count: 14, fLo: 1800, fHi: 5000, q: 1.4, amp: 0.55, decay: 3.5, tau: 0.002 });
+    const brown = createBrown(noise);
+    const lp = new Biquad().lowpass(sr, 300, 0.7);
+    const lp2 = new Biquad().lowpass(sr, 300, 0.7);
+    const p1 = rng.next() * TAU, p2 = rng.next() * TAU, p3 = rng.next() * TAU;
+    for (let i = 0; i < n; i++) {
+      const t = i / sr;
+      // The roll: rising over 80 ms behind the crack, then a 3 s decay that rumbles as it goes.
+      const env = (1 - Math.exp(-Math.max(0, t - 0.03) / 0.08)) * Math.exp(-t / 1.1);
+      const wobble = 0.62 + 0.22 * Math.sin(TAU * 0.9 * t + p1) + 0.12 * Math.sin(TAU * 2.3 * t + p2) + 0.08 * Math.sin(TAU * 3.7 * t + p3);
+      out[i] += 5.5 * env * wobble * lp2.process(lp.process(brown()));
+    }
+  },
+});
+
 // ---------------------------------------------------------------------------------------------
 // Player feedback and UI
 
@@ -648,6 +681,92 @@ def('step', {
     addThump(out, sr, 0, { f0: 80, ratio: 1.5, glide: 0.01, attack: 0.002, tau: 0.022, amp: 0.5 });
     addNoiseBurst(out, sr, 0, noise, { attack: 0.003, tau: 0.03, amp: 0.7, filter: new Biquad().lowpass(sr, 1200, 0.7) });
     crackle(out, sr, rng, noise, { t0: 0.004, len: 0.11, count: 22, fLo: 900, fHi: 3500, q: 1.5, amp: 0.2, decay: 2.5, tau: 0.002 });
+  },
+});
+
+// Footsteps by surface (audio.setSurface; a chapter's ground). Each is a heel strike, then the
+// toe rolling down 40-80 ms later, softer: one footfall of the gait. Rendered lazily, when a
+// chapter first walks on that ground. 24 kHz: nothing of a step lives above 12 kHz, and 16
+// variants at 32 kHz would eat a third of the lazy budget.
+const STEP_SPEC = { maxRate: 24000, dur: 0.28, variants: 4, loud: 0.12, prio: 0, cap: 2, lazy: true };
+const heelToe = (rng) => [0.004, 0.04 + rng.next() * 0.04, 0.55 + rng.next() * 0.25];
+
+def('stepSand', {
+  ...STEP_SPEC,
+  render(out, sr, rng, noise) {
+    // Bare feet in dry sand: a dull pad, then the grains hissing and crunching as they shift.
+    const [h, gap, toe] = heelToe(rng);
+    for (const [t0, a] of [[h, 1], [h + gap, toe]]) {
+      const n0 = Math.round(t0 * sr);
+      addThump(out, sr, n0, { f0: 70 + rng.next() * 15, ratio: 1.4, glide: 0.01, attack: 0.004, tau: 0.03, amp: 0.45 * a });
+      addNoiseBurst(out, sr, n0, noise, { attack: 0.006, tau: 0.045, amp: 0.9 * a, filter: new Biquad().bandpass(sr, 1100 + rng.next() * 500, 0.7) });
+      crackle(out, sr, rng, noise, { t0: t0 + 0.004, len: 0.09, count: 30, fLo: 1400, fHi: 4200, q: 1.2, amp: 0.12 * a, decay: 2, tau: 0.0012 });
+    }
+  },
+});
+
+def('stepGrass', {
+  ...STEP_SPEC,
+  render(out, sr, rng, noise) {
+    // Turf: a soft, damped thud under a rustle of blades brushing the shin.
+    const [h, gap, toe] = heelToe(rng);
+    for (const [t0, a] of [[h, 1], [h + gap, toe]]) {
+      const n0 = Math.round(t0 * sr);
+      addThump(out, sr, n0, { f0: 62 + rng.next() * 12, ratio: 1.3, glide: 0.012, attack: 0.005, tau: 0.035, amp: 0.5 * a });
+      addNoiseBurst(out, sr, n0, noise, { attack: 0.012, tau: 0.06, amp: 0.55 * a, filter: new Biquad().bandpass(sr, 1800 + rng.next() * 700, 0.9) });
+      crackle(out, sr, rng, noise, { t0: t0 + 0.01, len: 0.12, count: 14, fLo: 2000, fHi: 4500, q: 2.5, amp: 0.06 * a, decay: 1.5, tau: 0.002 });
+    }
+  },
+});
+
+def('stepStone', {
+  ...STEP_SPEC,
+  render(out, sr, rng, noise) {
+    // A sandal on flagstones: a hard heel tick with a short stony ring, grit under the sole.
+    const [h, gap, toe] = heelToe(rng);
+    for (const [t0, a] of [[h, 1], [h + gap * 0.8, toe * 0.8]]) {
+      const n0 = Math.round(t0 * sr);
+      addClick(out, sr, n0, noise, 1700 + rng.next() * 600, 1.6, 1.6 * a, 0.003);
+      addThump(out, sr, n0, { f0: 95 + rng.next() * 20, ratio: 1.6, glide: 0.006, attack: 0.001, tau: 0.018, amp: 0.4 * a });
+      addModes(out, sr, n0, [{ f: 520 + rng.next() * 80, amp: 0.12 * a, t60: 0.07 }, { f: 1180 + rng.next() * 120, amp: 0.07 * a, t60: 0.05 }], { attack: 0.0005 });
+      crackle(out, sr, rng, noise, { t0: t0 + 0.002, len: 0.05, count: 10, fLo: 1200, fHi: 3200, q: 2, amp: 0.08 * a, decay: 3, tau: 0.0012 });
+    }
+  },
+});
+
+def('stepWood', {
+  ...STEP_SPEC,
+  render(out, sr, rng, noise) {
+    // The ship's deck: a hollow knock of planks over the hold, a faint give at the pegs.
+    const [h, gap, toe] = heelToe(rng);
+    const base = 230 + rng.next() * 40; // high enough for a phone speaker to carry the knock
+    for (const [t0, a] of [[h, 1], [h + gap, toe]]) {
+      const n0 = Math.round(t0 * sr);
+      addThump(out, sr, n0, { f0: 85 + rng.next() * 10, ratio: 1.5, glide: 0.008, attack: 0.002, tau: 0.03, amp: 0.45 * a });
+      addModes(out, sr, n0, [{ f: base, amp: 0.4 * a, t60: 0.16 }, { f: base * 2.7, amp: 0.22 * a, t60: 0.1 }, { f: base * 5.1, amp: 0.1 * a, t60: 0.06 }], { attack: 0.001 });
+      addNoiseBurst(out, sr, n0, noise, { attack: 0.001, tau: 0.012, amp: 0.8 * a, filter: new Biquad().bandpass(sr, 1300, 1) });
+    }
+  },
+});
+
+def('breath', {
+  maxRate: 24000, dur: 0.9, variants: 3, loud: 0.1, prio: 1, cap: 1, lazy: true,
+  render(out, sr, rng, noise, v) {
+    // Winded through the helmet: a ragged in-breath, a catch, then the out-breath. Unvoiced: the
+    // glottis barely moves (f0 well under 1 Hz), so only the aspiration through the formants sounds.
+    const inLen = 0.3 + rng.next() * 0.08 + (v === 2 ? -0.08 : 0);
+    const gap = 0.05 + rng.next() * 0.04;
+    const outLen = 0.4 + rng.next() * 0.08;
+    const dur = inLen + gap + outLen;
+    const fm = [0, 0, 0, 0];
+    const path = [0, v === 1 ? 'o' : 'uh', inLen, 'a', inLen + gap, 'uh', dur, v === 1 ? 'u' : 'o'];
+    addVoice(out, sr, 0, {
+      dur, breath: 6, jitter: 0, shimmer: 0, rough: 0, oq: 1, tilt: 5000, presence: 4, air: 1.2, gain: 0.5, seed: 61 + v,
+      f0: () => 0.4,
+      amp: (t) => (t < inLen ? 0.75 * Math.sin(Math.PI * t / inLen) * (0.85 + 0.15 * Math.sin(TAU * 23 * t))
+        : t > inLen + gap ? Math.pow(Math.sin(Math.PI * (t - inLen - gap) / outLen), 0.7) : 0),
+      vowel: (t) => vowelAt(path, t, fm),
+    });
   },
 });
 
@@ -713,6 +832,140 @@ def('gull', {
     for (let i = 0; i < out.length; i++) {
       const x = lp.process(tmp[i]);
       out[i] += x + rv.process(x) * 0.25;
+    }
+  },
+});
+
+// ---------------------------------------------------------------------------------------------
+// Places (lazy: rendered when a place or an emitter first wants them, never at boot)
+
+def('drip', {
+  maxRate: DARK, dur: 0.3, variants: 4, loud: 0.13, prio: 0, cap: 3, lazy: true,
+  render(out, sr, rng, noise) {
+    // A drop into a pool: the tick of the impact, then the bubble it traps ringing up in pitch.
+    const f = 900 + rng.next() * 900;
+    const rise = 0.6 + rng.next() * 0.8;
+    addNoiseBurst(out, sr, 0, noise, { attack: 0.0002, tau: 0.0015, amp: 0.6, filter: new Biquad().bandpass(sr, 3000, 1) });
+    const n0 = Math.round((0.002 + rng.next() * 0.004) * sr);
+    let ph = 0;
+    for (let i = n0; i < out.length; i++) {
+      const t = (i - n0) / sr;
+      ph += TAU * f * (1 + rise * (1 - Math.exp(-t / 0.02))) / sr;
+      out[i] += 0.5 * Math.sin(ph) * adEnv(t, 0.0015, 0.018 + rng.next() * 0.0001);
+    }
+  },
+});
+
+def('bleat', {
+  maxRate: DARK, dur: 1.0, variants: 3, loud: 0.15, prio: 0, cap: 2, lazy: true,
+  render(out, sr, rng, noise, v) {
+    // A ewe in the fold: a nasal "meh-eh-eh" with the quaver of a sheep's voice.
+    const dur = 0.55 + rng.next() * 0.35;
+    const f = (v === 2 ? 210 : 290) + rng.next() * 90;
+    const q = 17 + rng.next() * 7;
+    const fm = [0, 0, 0, 0];
+    const path = [0, 'm', 0.06, 'e', dur * 0.6, 'ae', dur, 'e'];
+    addVoice(out, sr, 0, {
+      dur, breath: 0.35, jitter: 0.04, shimmer: 0.3, rough: 0.4, oq: 0.45, tilt: 2400, presence: 6, air: 0.5, gain: 0.8, seed: 31 + v,
+      f0: (t) => f * (1 + 0.05 * Math.sin(TAU * q * t)) * (1 - 0.12 * t / dur),
+      amp: (t) => smooth(t / 0.05) * smooth((dur - t) / 0.12) * (0.75 + 0.25 * Math.sin(TAU * q * t)),
+      vowel: (t) => vowelAt(path, t, fm),
+    });
+  },
+});
+
+def('snore', {
+  maxRate: DARK, dur: 2.6, variants: 2, loud: 0.15, prio: 0, cap: 1, lazy: true,
+  render(out, sr, rng, noise, v) {
+    // The giant asleep: a long rattling draw of breath through the soft palate, then the out-breath.
+    const inLen = 1.3 + rng.next() * 0.3, outLen = 0.9;
+    const flap = 26 + rng.next() * 8;
+    const lp = new Biquad().lowpass(sr, 700, 0.7), bp = new Biquad().bandpass(sr, 260, 1.6), lp2 = new Biquad().lowpass(sr, 1800, 0.7);
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sr;
+      const inE = t < inLen ? Math.sin(Math.PI * t / inLen) : 0;
+      const outE = t > inLen + 0.15 && t < inLen + 0.15 + outLen ? Math.sin(Math.PI * (t - inLen - 0.15) / outLen) : 0;
+      // The palate flaps open and shut: a pulse train that gates the breath.
+      const ph = (t * flap * (0.85 + 0.3 * t / inLen)) % 1;
+      const rattle = Math.exp(-ph * 5);
+      const x = noise();
+      out[i] += inE * (bp.process(x) * rattle * 3 + lp.process(x) * 0.6 * inE) * (v ? 0.8 : 1) + outE * lp2.process(x) * 0.3;
+    }
+  },
+});
+
+def('crackle', {
+  dur: 0.22, variants: 4, loud: 0.12, prio: 0, cap: 3, lazy: true,
+  render(out, sr, rng, noise) {
+    // A pop of sap in the burning wood and the sparks after it.
+    addNoiseBurst(out, sr, 0, noise, { attack: 0.0003, tau: 0.005, amp: 1.4, filter: new Biquad().bandpass(sr, 1100 + rng.next() * 1200, 1.1) });
+    crackle(out, sr, rng, noise, { t0: 0.004, len: 0.15, count: 6 + Math.floor(rng.next() * 8), fLo: 1300, fHi: 4500, q: 2, amp: 0.25, decay: 4, tau: 0.0012 });
+  },
+});
+
+def('oar', {
+  maxRate: DARK, dur: 0.75, variants: 3, loud: 0.13, prio: 0, cap: 4, lazy: true,
+  render(out, sr, rng, noise) {
+    // One stroke: the leather-bound oar creaking on its tholepin, then the blade's catch in the sea.
+    const cr = new Biquad().bandpass(sr, 700 + rng.next() * 500, 4), cr2 = new Biquad().bandpass(sr, 1500 + rng.next() * 600, 5);
+    const f = 55 + rng.next() * 30;
+    const len = 0.16 + rng.next() * 0.06;
+    let ph = 0;
+    for (let i = 0; i < len * sr; i++) {
+      const t = i / sr;
+      // Stick-slip: a train of tiny releases whose rate wanders as the load comes on.
+      ph += f * (1 + 0.4 * Math.sin(Math.PI * t / len)) / sr;
+      const pulse = ph % 1 < 0.08 ? 1 : 0;
+      const x = pulse * noise();
+      out[i] += Math.sin(Math.PI * t / len) * (cr.process(x) * 5 + cr2.process(x) * 2);
+    }
+    // The catch: a hollow plop and a splash.
+    const t0 = Math.round((0.2 + rng.next() * 0.05) * sr);
+    addThump(out, sr, t0, { f0: 160, ratio: 1.8, glide: 0.015, attack: 0.002, tau: 0.03, amp: 0.4 });
+    addNoiseBurst(out, sr, t0, noise, { attack: 0.004, tau: 0.07, amp: 1.2, filter: new Biquad().bandpass(sr, 1400 + rng.next() * 800, 0.8) });
+    addNoiseBurst(out, sr, t0 + Math.round(0.03 * sr), noise, { attack: 0.01, tau: 0.1, amp: 0.18, filter: new Biquad().highpass(sr, 3000, 0.7) });
+  },
+});
+
+def('creak', {
+  maxRate: DARK, dur: 1.4, variants: 2, loud: 0.12, prio: 0, cap: 1, lazy: true,
+  render(out, sr, rng, noise) {
+    // The hull working in the swell: planks groaning against their pegs.
+    const len = 0.8 + rng.next() * 0.4;
+    const f0 = 28 + rng.next() * 18;
+    const rs = [new Biquad().bandpass(sr, 310 + rng.next() * 80, 6), new Biquad().bandpass(sr, 720 + rng.next() * 160, 7), new Biquad().bandpass(sr, 1500, 5)];
+    let ph = 0;
+    for (let i = 0; i < len * sr; i++) {
+      const t = i / sr;
+      ph += f0 * (1 + 0.6 * Math.sin(Math.PI * t / len) + 0.1 * Math.sin(TAU * 3 * t)) / sr;
+      const x = (ph % 1 < 0.05 ? 1 : 0) * (0.6 + 0.4 * noise());
+      const e = Math.sin(Math.PI * t / len);
+      out[i] += e * (rs[0].process(x) * 4 + rs[1].process(x) * 2.5 + rs[2].process(x));
+    }
+  },
+});
+
+def('moan', {
+  maxRate: DARK, dur: 2.4, variants: 3, loud: 0.13, prio: 0, cap: 2, lazy: true,
+  *render(out, sr, rng, noise, v) {
+    // A shade at the trench: a breathy, falling moan, far off in the dark.
+    const dur = 1.4 + rng.next() * 0.6;
+    const f = (v === 1 ? 210 : 150) + rng.next() * 40;
+    const fm = [0, 0, 0, 0];
+    const dry = new Float32Array(out.length);
+    const path = [0, 'o', dur * 0.5, 'u', dur, 'm'];
+    addVoice(dry, sr, 0, {
+      dur, breath: 0.9, jitter: 0.06, shimmer: 0.2, rough: 0.2, oq: 0.7, tilt: 1400, presence: 2, air: 0.3, gain: 0.7, seed: 77 + v,
+      f0: (t) => f * (1 + 0.1 * Math.sin(Math.PI * Math.min(1, t / (dur * 0.4)))) * (1 - 0.3 * t / dur) * (1 + 0.015 * Math.sin(TAU * 4 * t)),
+      amp: (t) => smooth(t / 0.35) * smooth((dur - t) / 0.5),
+      vowel: (t) => vowelAt(path, t, fm),
+    });
+    yield;
+    const rv = new Reverb(sr, { room: 0.9, damp: 0.5 });
+    const lp = new Biquad().lowpass(sr, 2200, 0.7);
+    for (let i = 0; i < out.length; i++) {
+      const x = lp.process(dry[i]);
+      out[i] += x * 0.7 + rv.process(x) * 0.6;
     }
   },
 });

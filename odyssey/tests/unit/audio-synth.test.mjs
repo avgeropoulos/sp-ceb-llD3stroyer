@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { stats, spectrum, seam } from './audio-analysis.mjs';
 import { BANDS } from './audio-expect.mjs';
 import { SFX, SFX_NAMES, renderSfx, sfxLength, sfxRate } from '../../src/main/assets/game/js/audio/sfx.js';
-import { LOOPS, renderLoop, loopLength, renderImpulse } from '../../src/main/assets/game/js/audio/loops.js';
+import { LOOPS, BOOT_BEDS, MUSIC_NAMES, renderLoop, loopLength, renderImpulse } from '../../src/main/assets/game/js/audio/loops.js';
 import {
   Biquad, Reson, noteFreq, loopFreq, processCircular, addModes, normalize, measure, createNoise,
 } from '../../src/main/assets/game/js/audio/dsp.js';
@@ -61,13 +61,14 @@ test('sfx: every DESIGN.md name exists', () => {
 });
 
 test('sfx: every variant renders clean, balanced and in its spectral band', () => {
-  let bytes = 0;
+  let bytes = 0, lazyBytes = 0;
   for (const name of Object.keys(SFX)) {
     const spec = SFX[name];
     const sr = sfxRate(name, SR);
     for (let v = 0; v < spec.variants; v++) {
       const buf = renderSfx(name, sr, v);
-      bytes += buf.length * 4;
+      if (spec.lazy) lazyBytes += buf.length * 4;
+      else bytes += buf.length * 4;
       const s = stats(buf, sr);
       assert.equal(buf.length, sfxLength(name, sr));
       assert.equal(s.nan, 0, `${name}:${v} NaN`);
@@ -82,10 +83,15 @@ test('sfx: every variant renders clean, balanced and in its spectral band', () =
   // Loudness balance: impacts, whooshes, voices and UI stay within 10 dB of each other.
   const louds = Object.values(SFX).map((s) => s.loud);
   assert.ok(20 * Math.log10(Math.max(...louds) / Math.min(...louds)) < 10.5);
-  // Buffer memory at 48 kHz: SFX + every loop + the reverb IR stays under ~25 MB.
-  for (const name of Object.keys(LOOPS)) bytes += loopLength(name) * 4;
+  // Buffer memory at 48 kHz: the SFX rendered at boot + the boot beds and music loops + the reverb
+  // IR stays under ~25 MB. The places' sounds and beds render lazily: their one-shots stay small,
+  // and audio.js keeps the beds of any one place under its 6 MB budget (see audio-places).
+  for (const name of [...BOOT_BEDS, ...MUSIC_NAMES]) bytes += loopLength(name) * 4;
   bytes += Math.round(1.3 * SR) * 8;
   assert.ok(bytes / 1048576 <= 23, `buffer memory ${(bytes / 1048576).toFixed(1)} MB`);
+  // 3.5 MB for the places' one-shots, plus the last chapter's thunderbolt (0.19 MB at 16 kHz).
+  assert.ok(lazyBytes / 1048576 <= 3.7, `lazy one-shots ${(lazyBytes / 1048576).toFixed(2)} MB`);
+  for (const name of Object.keys(LOOPS)) assert.ok(!BOOT_BEDS.includes(name) || LOOPS[name].kind === 'ambience', name);
 });
 
 test('loops: periodic, seamless, unclipped and in band', () => {

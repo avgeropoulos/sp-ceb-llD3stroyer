@@ -100,15 +100,22 @@ export function createVoyage(ctx) {
   btnSkip.addEventListener('click', skip);
 
   function go() {
-    if (!S.shown) return;
+    if (!S.shown || ctx.transitioning) return;
     if (ctx.audio && ctx.audio.unlock) ctx.audio.unlock();
     if (ctx.platform && ctx.platform.voice) ctx.platform.voice.stop();
     const to = S.to;
-    if (to > CHAPTERS.length) {
-      const T = ctx.voyageTotals || { kills: 0, score: 0 };
-      ctx.events.emit('victory', { day: CHAPTERS.length, wave: 0, kills: T.kills, score: T.score, title: 'Ithaca' });
-      ctx.setMode('gameover');
-    } else ctx.setMode('battle', { day: to });
+    const sail = () => {
+      // The chart may have been left meanwhile (the back button during the fade).
+      if (!S.shown || ctx.mode !== 'voyage') return;
+      if (to > CHAPTERS.length) {
+        const T = ctx.voyageTotals || { kills: 0, score: 0 };
+        ctx.events.emit('victory', { day: CHAPTERS.length, wave: 0, kills: T.kills, score: T.score, title: 'Ithaca' });
+        ctx.setMode('gameover');
+      } else ctx.setMode('battle', { day: to });
+    };
+    // Through black into the chapter (main.js ctx.transition): its scene is built at full black.
+    if (typeof ctx.transition === 'function') ctx.transition(sail);
+    else sail();
   }
   function skip() {
     if (S.done) return go();

@@ -102,6 +102,9 @@ function itemPointsFor(shield, spec) {
   return [];
 }
 
+/** Game seconds: a giant's footfalls are at least this far apart (the gait's own pace is slower). */
+const STOMP_GAP = 0.25;
+
 /**
  * createCharacters(ctx) → { create(kind, opts), createProp(name), KINDS }.
  * Nothing is built until the first create/createProp (the constructor calls no module).
@@ -212,6 +215,26 @@ export function createCharacters(ctx) {
     let blood = 0;
     let disposed = false;
     let frozen = false;
+    // The Cyclops and the Laestrygonians shake the ground: a 'stomp' { pos } (gfx/fx.js) when a
+    // foot plants, i.e. the gait phase crosses a heel strike (0 for the left foot, 0.5 for the
+    // right, characters/anim.js gaitLayer). Only while really walking, never more than one per
+    // STOMP_GAP game seconds; the payload is reused (fx reads it at once).
+    const stomper = kind === 'cyclops' || kind === 'giant';
+    const stomp = stomper ? { pos: root.position, kind } : null;
+    let stompClock = 0;
+    let stompAt = -1;
+    const updateAnim = stomper
+      ? (gdt) => {
+          const g0 = anim.gait;
+          anim.update(gdt);
+          if (!(gdt > 0)) return;
+          stompClock += gdt;
+          if (anim.moveW < 0.5 || Math.abs(anim.speed) < 0.3) return;
+          if (Math.floor(g0 * 2) === Math.floor(anim.gait * 2) || stompClock - stompAt < STOMP_GAP) return;
+          stompAt = stompClock;
+          if (ctx.events) ctx.events.emit('stomp', stomp);
+        }
+      : (gdt) => anim.update(gdt);
     const visual = {
       root,
       mesh,
@@ -234,7 +257,7 @@ export function createCharacters(ctx) {
         get guard() {
           return anim.guard;
         },
-        update: (gdt) => anim.update(gdt),
+        update: updateAnim,
       },
       attach(object3d, socketName) {
         const bone = sockets[socketName] || sockets.chest;

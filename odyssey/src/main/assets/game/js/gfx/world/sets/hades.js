@@ -131,16 +131,20 @@ export function build(api) {
   kit.rock(rock, 2.5, -46, 3.0, { tint: [0.45, 0.42, 0.4], flat: 1.1 });
   for (let i = 0; i < 20; i++) kit.rock(rock, -8.7 + R.next() * 1.8, 8 - R.next() * 60, 0.3 + R.next() * 0.6, { tint: [0.6, 0.58, 0.55] });
 
-  // --- Low mist drifting where the shades gather ---
-  for (const [x, z] of [[-2, -24], [3, -28], [0, -33], [-4, -37], [4, -42], [1, -16]]) kit.smoke(x, gh(x, z) - 0.2, z, { height: 1.6, width: 6, n: 10, grey: 0.75, spread: 2, alpha: 0.22 });
+  // --- Low mist lying over the ground where the shades gather ---
+  const mist = buildMist(api, gh);
 
   // --- The ship drawn up at Ocean's edge, behind ---
   kit.beached(wood, earth, [{ x: 5.6, z: 16.5, yaw: -Math.PI / 2 - 0.08 }]);
 
   const group = kit.finish(new THREE.Group());
+  group.add(mist);
   return {
     group,
     preset: 'underworld',
+    // Ash sifting down through the murk, and bats flitting low and fast over the blood-pit.
+    ambient: { kind: 'ash', count: 260, box: [14, 5, 14], colour: [0.36, 0.33, 0.34], rise: -0.18, swirl: 0.7, alpha: 0.8 },
+    birds: { kind: 'bat', centre: [tx, gh(tx, tz), tz], radius: 6, height: 3.2, n: 12, speed: 7 },
     bounds: { minX: -7.5, maxX: 8.4, minZ: -30, maxZ: 10 },
     actorBounds: { minX: -8.3, maxX: 8.45, minZ: -42, maxZ: 14 },
     colliders: kit.colliders,
@@ -150,4 +154,101 @@ export function build(api) {
       tiresias: kit.mark(0.5, -12),
     },
   };
+}
+
+/** Mist layers: [height above the ground (m), opacity]. Lower layers are denser (height falloff). */
+const MIST_LAYERS = [[0.3, 0.85], [0.7, 0.6], [1.15, 0.35]];
+
+/**
+ * Ground mist: up to three horizontal sheets draped over the ground a little above it, from the
+ * open ground before the trench back to the rock where the rivers meet (z −10 … −45). One draw:
+ * a tiny ShaderMaterial that scrolls a tiling noise at two scales in world space, fading at the
+ * sheets' edges and near the eye (no depth texture: soft enough to hide where sheets meet the
+ * ground). It replaces six rising smoke columns, whose camera-facing puffs read as chimneys and
+ * overdrew the view; at low quality only the lowest sheet, at half strength.
+ */
+function buildMist(api, gh) {
+  const { THREE } = api;
+  const low = api.quality === 'low';
+  // Each sheet is a full-width layer of blended fill where the player stands in it: one at low
+  // (half strength), two at medium, three at high.
+  const layers = low ? [[MIST_LAYERS[0][0], MIST_LAYERS[0][1] * 0.5]] : api.quality === 'high' ? MIST_LAYERS : MIST_LAYERS.slice(0, 2);
+  const X0 = -9.5, X1 = 9.8, Z0 = -10, Z1 = -46, STEP = 1.2;
+  const nx = Math.ceil((X1 - X0) / STEP) + 1;
+  const nz = Math.ceil((Z0 - Z1) / STEP) + 1;
+  const pos = [];
+  const info = []; // layer opacity × edge fade, layer index (scroll offset)
+  const idx = [];
+  const sstep = (a, b, v) => {
+    const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  layers.forEach(([h, a], li) => {
+    const first = pos.length / 3;
+    for (let j = 0; j < nz; j++) {
+      const z = Z0 - (j / (nz - 1)) * (Z0 - Z1);
+      for (let i = 0; i < nx; i++) {
+        const x = X0 + (i / (nx - 1)) * (X1 - X0);
+        pos.push(x, gh(x, z) + h, z);
+        const edge = sstep(X0, X0 + 3, x) * sstep(X1, X1 - 3, x) * sstep(Z0, Z0 - 7, z) * sstep(Z1, Z1 + 5, z);
+        info.push(a * edge, li);
+      }
+    }
+    for (let j = 0; j < nz - 1; j++) {
+      for (let i = 0; i < nx - 1; i++) {
+        const k = first + j * nx + i;
+        idx.push(k, k + 1, k + nx, k + 1, k + nx + 1, k + nx); // facing up
+      }
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('info', new THREE.Float32BufferAttribute(info, 2));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  const m = new THREE.ShaderMaterial({
+    name: 'hadesMist',
+    // The fog's own colour (scene.fog.color, updated in place by setTimeOfDay): the mist is the
+    // murk made visible, a shade paler than the fog it thickens into.
+    uniforms: { map: { value: api.tex.get('waterNormal') }, uTime: api.time, uFog: { value: api.ctx.scene.fog.color } },
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    vertexShader: /* glsl */ `
+      attribute vec2 info;
+      varying float vA;
+      varying vec3 vP;
+      void main() {
+        vA = info.x;
+        vP = vec3( position.xz, info.y );
+        vec4 mv = modelViewMatrix * vec4( position, 1.0 );
+        // Thin out within a few metres of the eye, where a sheet would show as a hard plane.
+        vA *= smoothstep( 1.5, 6.0, length( mv.xyz ) );
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D map;
+      uniform float uTime;
+      uniform vec3 uFog;
+      varying float vA;
+      varying vec3 vP;
+      void main() {
+        // Banks and wisps from the sea's tiling wave-normal map (already resident; the cloud
+        // sprite is a single puff and tiles into a grid of blobs): a broad slope channel drifting
+        // one way, a finer one the other, each sheet offset so the layers never line up.
+        vec2 o = vec2( 0.37, 0.61 ) * vP.z;
+        float a = texture2D( map, vP.xy * 0.035 + o + uTime * vec2( 0.005, 0.002 ) ).x;
+        float b = texture2D( map, vP.xy * 0.11 - o + uTime * vec2( -0.004, 0.008 ) ).y;
+        float d = smoothstep( 0.3, 0.72, a * 0.65 + b * 0.35 ) * vA;
+        if ( d < 0.004 ) discard;
+        // Fog colour is already tone-mapped and is mixed in display space (as three's fog is):
+        // no tone mapping or colour-space conversion here.
+        gl_FragColor = vec4( uFog * 1.4 + vec3( 0.15, 0.14, 0.18 ), d );
+      }`,
+  });
+  const mesh = new THREE.Mesh(g, m);
+  mesh.name = 'hadesMist';
+  mesh.renderOrder = 2;
+  mesh.matrixAutoUpdate = false;
+  return mesh;
 }

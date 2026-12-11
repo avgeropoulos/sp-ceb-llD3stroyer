@@ -179,6 +179,8 @@ export function build(api) {
     bounds: { minX: -7.5, maxX: 8.4, minZ: -46, maxZ: 10 },
     actorBounds: { minX: -8.3, maxX: 8.45, minZ: -60, maxZ: 14 },
     colliders: kit.colliders,
+    // Gulls over the moored fleet inside the cliffs.
+    birds: { kind: 'gull', centre: [16, 0, -18], radius: 15, height: 14, n: 16 },
     markers: {
       start: kit.mark(1, 4),
       hawser: [+hawser.x.toFixed(2), +hawser.y.toFixed(2), +hawser.z.toFixed(2)],

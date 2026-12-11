@@ -28,18 +28,57 @@ export const PRESETS = {
   morning: { elev: 22, az: [0.36, 0.93], turbidity: 4.4, rayleigh: 1.5, mie: 0.0048, mieG: 0.82, exposure: 1.1, fog: 0.00072, sun: 3.3, hemi: 0.2, env: 0.5, clouds: 0, cloudDensity: 0.38, haze: 0.75 },
   noon: { elev: 58, az: [0.5, 0.35], turbidity: 3.6, rayleigh: 1.2, mie: 0.0042, mieG: 0.8, exposure: 0.92, fog: 0.00068, sun: 3.6, hemi: 0.2, env: 0.55, clouds: 0, cloudDensity: 0.35, haze: 0.7 },
   afternoon: { elev: 30, az: [0.66, -0.75], turbidity: 4.6, rayleigh: 1.45, mie: 0.0052, mieG: 0.83, exposure: 1.02, fog: 0.00075, sun: 3.4, hemi: 0.2, env: 0.52, clouds: 0, cloudDensity: 0.38, haze: 0.8 },
-  dusk: { elev: 4, az: [0.42, -0.91], turbidity: 5, rayleigh: 3.4, mie: 0.004, mieG: 0.9, exposure: 1.2, fog: 0.00095, sun: 4.4, hemi: 0.5, env: 1.1, clouds: 0.12, cloudDensity: 0.45, haze: 1, tint: [1.0, 0.74, 0.84] },
+  dusk: { elev: 4, az: [0.42, -0.91], turbidity: 5, rayleigh: 3.4, mie: 0.004, mieG: 0.9, exposure: 1.2, fog: 0.00095, sun: 4.4, hemi: 0.5, env: 1.1, clouds: 0.12, cloudDensity: 0.45, haze: 1, tint: [1.0, 0.74, 0.84],
+    // Homer's oînops póntos: under the low red sun the deep water turns the colour of dark wine.
+    seaShallow: [0.11, 0.05, 0.06], seaDeep: [0.03, 0.006, 0.014], chop: 0.34 },
   // Nightfall (the Night Raid): the sun just under the ridge, a cold blue sky, a dim warm horizon.
   nightfall: { elev: 0.6, az: [0.42, -0.91], turbidity: 5, rayleigh: 3.8, mie: 0.004, mieG: 0.9, exposure: 0.56, fog: 0.0014, sun: 0.9, hemi: 0.3, env: 0.55, clouds: 0.15, cloudDensity: 0.5, haze: 1, tint: [0.55, 0.6, 1.0] },
   // The Odyssey, Book 11: the edge of the world by the stream of Ocean, "shrouded in mist and
-  // cloud; never does the shining sun look down on them" (11.15-16). A dim, blood-red murk.
-  underworld: { elev: 1.2, az: [0.42, -0.91], turbidity: 8, rayleigh: 4.2, mie: 0.006, mieG: 0.9, exposure: 0.85, fog: 0.0036, sun: 0.8, hemi: 0.7, env: 0.8, clouds: 0.4, cloudDensity: 0.75, haze: 1, tint: [0.85, 0.42, 0.48] },
+  // cloud; never does the shining sun look down on them" (11.15-16). A grey-violet murk with no
+  // sun at all (disc 0, sun 0: the light is the sky's alone) and close fog. The hidden sun lies
+  // just over the sea to the north, thin-aired (low turbidity and mie) so it leaves no glare,
+  // only a faint dull-red band low round the horizon; the sea there is wine-dark.
+  underworld: {
+    elev: 3.5, az: [1, -0.2], turbidity: 4, rayleigh: 1.8, mie: 0.001, mieG: 0.4, exposure: 1.5, fog: 0.014, sun: 0, litSun: 0.8, disc: 0, hemi: 0.9, env: 0.7,
+    clouds: 0.5, cloudDensity: 0.8, haze: 1, tint: [0.85, 0.68, 1.0],
+    seaShallow: [0.07, 0.035, 0.05], seaDeep: [0.018, 0.005, 0.014], chop: 0.22,
+  },
   // Interiors (STORY.md: the Cyclops' cave, the megaron). The sky is hidden and the sets' two
   // firelights carry the scene: only a dim, warm ambient here (tint warms the hemisphere light),
   // almost no sun, and the exposure raised so firelight reads.
   cave: { elev: 40, az: [0.3, 0.9], turbidity: 6, rayleigh: 1.5, mie: 0.005, mieG: 0.8, exposure: 1.55, fog: 0.0004, sun: 0.0, hemi: 0.1, env: 0.1, clouds: 0, cloudDensity: 0.4, haze: 0.4, tint: [1.4, 1.1, 0.85] },
   hall: { elev: 50, az: [0.4, 0.8], turbidity: 5, rayleigh: 1.4, mie: 0.0045, mieG: 0.8, exposure: 1.1, fog: 0.0003, sun: 0.0, hemi: 0.07, env: 0.05, clouds: 0, cloudDensity: 0.4, haze: 0.4, tint: [1.5, 1.1, 0.8] },
 };
+
+/**
+ * The sea's look under a preset: body colours (shallows and deep water), chop (the wave normal
+ * map's strength) and whitecaps (0 calm .. 1 a fresh breeze). Presets and sets may give any of
+ * them (preset fields seaShallow, seaDeep, chop, whitecap, seaEnv; a set's `sea: { shallow, deep,
+ * chop, whitecap, env }` wins over the preset); what neither gives falls back to SEA_DEFAULTS, the
+ * look the water had before it changed with the hour.
+ */
+export const SEA_DEFAULTS = Object.freeze({ shallow: [0.05, 0.2, 0.19], deep: [0.006, 0.03, 0.045], chop: 0.3, whitecap: 0, env: 1 });
+
+/**
+ * Preset (+ optional set override) → { shallow, deep, chop, whitecap, env }. env weighs the sky's
+ * reflection: the place's own weight (env, 1 by default) times a brightness term, since a bright
+ * sky mirrored at full strength flattens the water to a white sheet: under one it drops by up to a
+ * fifth (skyAvg: the preset's mean sky radiance, exposure applied here).
+ * At low quality the whitecaps are off (a uniform at 0: the program is the same at every quality).
+ */
+export function seaLook(p, override, skyAvg, quality) {
+  const o = override || {};
+  const pick = (a, b, d) => (a !== undefined ? a : b !== undefined ? b : d);
+  const lum = skyAvg ? (0.2126 * skyAvg[0] + 0.7152 * skyAvg[1] + 0.0722 * skyAvg[2]) * (p.exposure || 1) : 0;
+  const t = clamp((lum - 0.15) / 0.35, 0, 1);
+  return {
+    shallow: pick(o.shallow, p.seaShallow, SEA_DEFAULTS.shallow),
+    deep: pick(o.deep, p.seaDeep, SEA_DEFAULTS.deep),
+    chop: pick(o.chop, p.chop, SEA_DEFAULTS.chop),
+    whitecap: quality === 'low' ? 0 : pick(o.whitecap, p.whitecap, SEA_DEFAULTS.whitecap),
+    env: pick(o.env, p.seaEnv, SEA_DEFAULTS.env) * (1 - 0.2 * t * t * (3 - 2 * t)),
+  };
+}
 
 // Constants of three's Sky shader.
 const TOTAL_RAYLEIGH = [5.804542996261093e-6, 1.3562911419845635e-5, 3.0265902468824876e-5];
@@ -252,6 +291,10 @@ export function createSky(ctx) {
     u.cloudSpeed.value = 0.00002;
     const t = p.tint || NO_TINT;
     u.skyTint.value.set(t[0], t[1], t[2]);
+    // The sun disc (a float uniform: no recompile). The env capture never shows it (it would
+    // print a hot spot into every reflection); the visible sky hides it where the preset says
+    // the sun never looks down (disc: 0, the underworld).
+    if (s !== envSky) u.showSunDisc.value = p.disc ?? 1;
   }
 
   /** Recomputes everything derived from a preset (no GPU work except uniforms). */

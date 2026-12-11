@@ -16,6 +16,7 @@ import { TimeControl, SPEAR_CAM, HITSTOP_REARM } from './fx/timectl.js';
 import { Shake } from './fx/shake.js';
 import { createParticles, PARTICLE_CAP } from './fx/particles.js';
 import { createDecals, DECAL_CAP } from './fx/decals.js';
+import { motionScale, floored } from '../core/comfort.js';
 
 export { TimeControl, SPEAR_CAM, HITSTOP_REARM, Shake, PARTICLE_CAP, DECAL_CAP };
 
@@ -44,6 +45,14 @@ export const SHAKE = Object.freeze({
  */
 export const MOTION_SHAKE = Object.freeze({ hit: 0.4, kill: 0.4, bash: 0.4, block: 0.6, perfect: 0.6, hurt: 1, guardBreak: 1, other: 0.5 });
 
+/** The story's big moments: the same patterns in both grips (HAPTICS and HAPTICS_HILT). */
+const BIG_MOMENTS = Object.freeze({
+  cyclopsRoar: Object.freeze([0, 120, 40, 90, 40, 260]),
+  thunderbolt: Object.freeze([0, 25, 30, 220, 80, 90]),
+  aegis: Object.freeze([0, 60, 60, 60, 60, 160]),
+  snatch: Object.freeze([0, 40, 50, 120]),
+});
+
 /** Gameplay haptics: [ms, strength] pulses or vibration patterns (DESIGN.md §11 table). */
 export const HAPTICS = Object.freeze({
   fleshHit: Object.freeze([22, 0.7]),
@@ -59,6 +68,17 @@ export const HAPTICS = Object.freeze({
   volleyWarning: Object.freeze([0, 20, 90, 20]),
   rage: Object.freeze([0, 60, 50, 60, 50, 160]),
   rageReady: Object.freeze([0, 25, 50, 25]),
+  // Low HP: a faint double tap on each heartbeat audio schedules ('heartbeat' event). Not in the hilt
+  // grip: the phone is the sword there, and a pulse on every beat would bury the strike cues.
+  heartbeat: Object.freeze([0, 14, 90, 10]),
+  // A giant's foot planting near the player ('stomp', within STOMP.tickRange): a faint tick. Not in
+  // the hilt grip either: a pulse on every stride would bury the strike cues.
+  stomp: Object.freeze([15, 0.45]),
+  // The story's big moments (storyFx through story-hud.js → fx.feel): long, shaped patterns, each
+  // the same in both grips. The blinded Cyclops' roar swells twice and breaks; the thunderbolt is a
+  // crack, the long boom and its roll; the aegis three even beats and a held one; Scylla's snatch
+  // a grab and a drag.
+  ...BIG_MOMENTS,
 });
 
 /**
@@ -86,12 +106,41 @@ export const HAPTICS_HILT = Object.freeze({
   lockTick: Object.freeze([30, 0.6]), // the lock moved to a foe (switch or acquire)
   lockNone: Object.freeze([0, 30, 70, 30]), // a swipe found nobody that way
   rearThreat: Object.freeze([0, 80, 60, 80]), // a wind-up at the player from beyond LOCK.threatAngle
+  ...BIG_MOMENTS,
 });
 
 /** Hilt: a haptic within this many real seconds of the last one is dropped, unless it is urgent. */
 export const HILT_HAPTIC_GAP = 0.04;
 /** Hilt rows that replace the one still playing instead of being dropped. */
-const HILT_URGENT = Object.freeze({ kill: true, hurt: true, perfect: true, rearThreat: true, rage: true });
+const HILT_URGENT = Object.freeze({ kill: true, hurt: true, perfect: true, rearThreat: true, rage: true, thunderbolt: true, cyclopsRoar: true });
+
+/**
+ * The last blow of a fight ('fightCleared' from game/story.js in the frame of the player's kill):
+ * [scale, real seconds] of slow motion with the hero at full speed, and a push-in of the field of
+ * view (degrees, through player.setFovKick('push'), which Camera motion scales; Off drops it).
+ * The push eases in over `pushIn` and back out over the last `pushOut` real seconds.
+ */
+export const LAST_BLOW = Object.freeze({ scale: 0.3, seconds: 0.7, push: -4, pushIn: 0.12, pushOut: 0.3 });
+
+/**
+ * A giant's footfall ('stomp' from gfx/characters.js): a rotational shake of amp·near/d radians
+ * (capped at amp, so at most 0.006 beyond 12 m) for `dur` seconds, none beyond `range`, and a
+ * haptic tick within `tickRange` metres.
+ */
+export const STOMP = Object.freeze({ amp: 0.016, near: 4.5, dur: 0.22, range: 30, tickRange: 8 });
+
+/** Stomp shake amplitude (radians, before Camera motion) at `d` metres. */
+export function stompShake(d) {
+  if (!(d >= 0) || d > STOMP.range) return 0;
+  return Math.min(STOMP.amp, (STOMP.amp * STOMP.near) / Math.max(d, 1e-3));
+}
+
+/** Push (degrees) `t` real seconds into a last-blow push-in that lasts `total` seconds. */
+export function lastBlowPush(t, total = LAST_BLOW.seconds) {
+  if (!(t >= 0) || t >= total) return 0;
+  const k = Math.min(smoothstep(0, LAST_BLOW.pushIn, t), 1 - smoothstep(total - LAST_BLOW.pushOut, total, t));
+  return k > 0 ? LAST_BLOW.push * k : 0;
+}
 
 /**
  * Slow motion in the hilt grip (§F.3), [scale, real seconds] with the hero at full speed: a
@@ -201,10 +250,15 @@ export function createFx(ctx) {
     haptic(row);
   }
 
-  /** Adds the SHAKE row `key`, scaled for motion mode. */
+  /**
+   * Adds the SHAKE row `key`, scaled for motion mode and Settings › Camera motion. A blow the player
+   * takes (hurt, guard break) keeps a quarter even at Off: it is how they know they were hit.
+   */
   function addShake(key) {
     const entry = SHAKE[key];
-    shake.add(entry[0] * motionMul(key), entry[1]);
+    const ms = motionScale(ctx.settings);
+    const comfort = key === 'hurt' || key === 'guardBreak' ? floored(ms, 0.25) : ms;
+    if (comfort > 0) shake.add(entry[0] * motionMul(key) * comfort, entry[1]);
   }
 
   /** Writes the event point (or the target's chest) into `out`. Returns false if none. */
@@ -619,6 +673,8 @@ export function createFx(ctx) {
   let hiltSlowAt = -1e9; // real time of the last hilt slow-mo
   let volleyImpacts = 0; // volleys in their impact phase
   let volleyUntil = -1e9; // gclock: no hilt slow-mo before this (the 'end' clears it; a net if it never comes)
+  let playerKillAt = -1; // time.now of the player's last kill (the last blow must be that frame's)
+  let pushT = -1; // real seconds into the last blow's push-in; < 0: none
 
   /**
    * Hilt slow motion (§F.3): the hero keeps full speed, at most one per minGap real seconds and
@@ -761,6 +817,7 @@ export function createFx(ctx) {
     const crit = tgt === lastHitTarget && lastHitCrit;
     if (tgt === lastHitTarget) lastHitTarget = null;
     if (!e.byPlayer) return;
+    playerKillAt = time.now; // the story's 'fightCleared' follows in this frame if it was the last foe
     if (cause !== 'bleed') {
       tc.hitStop(HITSTOP.kill);
       addShake('kill');
@@ -885,6 +942,40 @@ export function createFx(ctx) {
     }
   }
 
+  /**
+   * The last foe of a fight fell (game/story.js 'fightCleared', after combat's 'kill' in the same
+   * frame). Only the player's blow earns it: slow motion that merges with a hilt or crit slow-mo
+   * already running (TimeControl keeps the deeper scale and the longer remainder, never the sum), a
+   * push-in of the view and the sting. Not under the spear cam (it owns time and the camera) and
+   * not once the player has fallen.
+   */
+  function onFightCleared() {
+    if (playerKillAt !== time.now || tc.camActive) return;
+    const p = ctx.player;
+    if (p && (p.alive === false || p.hp <= 0)) return;
+    if (!tc.slowMo(LAST_BLOW.scale, LAST_BLOW.seconds, true)) return;
+    pushT = 0;
+    const a = ctx.audio;
+    if (a && typeof a.play === 'function') a.play('comboSting', { volume: 0.9, rate: 0.84, prio: 5, exact: true });
+  }
+
+  /**
+   * A giant's foot planted (gfx/characters.js 'stomp' { pos }): the ground carries it to the
+   * player. A shake by distance (Settings › Camera motion scales it) and, close by, a tick (the
+   * haptics setting gates it in platform.js).
+   */
+  function onStomp(e) {
+    const at = e && e.pos;
+    const p = ctx.player && ctx.player.pos;
+    if (!at || !p || tc.camActive) return;
+    const dx = at.x - p.x;
+    const dz = at.z - p.z;
+    const d = Math.sqrt(dx * dx + dz * dz);
+    const amp = stompShake(d) * motionScale(ctx.settings) * motionMul('other');
+    if (amp > 2e-4) shake.add(amp, STOMP.dur);
+    if (d <= STOMP.tickRange) feel('stomp');
+  }
+
   function onCombo(e) {
     if (e && Array.isArray(e.slowMo) && e.slowMo.length >= 2) tc.slowMo(e.slowMo[0], e.slowMo[1], true);
   }
@@ -949,6 +1040,7 @@ export function createFx(ctx) {
     feel('rage');
   });
   events.on('rageReady', () => feel('rageReady'));
+  events.on('heartbeat', () => feel('heartbeat')); // no HAPTICS_HILT row: feel() skips it in the hilt grip
   events.on('shield', onShield);
   events.on('spearThrown', onSpearThrown);
   events.on('volley', onVolley);
@@ -956,6 +1048,8 @@ export function createFx(ctx) {
   events.on('lockOn', onLockOn);
   events.on('enemyWindup', onEnemyWindup);
   events.on('gesture', onGesture);
+  events.on('fightCleared', onFightCleared);
+  events.on('stomp', onStomp);
 
   // --- camera ----------------------------------------------------------------------------------
 
@@ -1059,6 +1153,7 @@ export function createFx(ctx) {
       if (tc.camPhase === 'trail') computeTrail(dt);
       else if (tc.camPhase === 'impact') computeOrbit();
     }
+    if (pushT >= 0) updatePush(dt);
     shake.update(dt);
     updateDelayed(gdt);
     particles.update(gdt);
@@ -1066,8 +1161,20 @@ export function createFx(ctx) {
     refreshLights(dt);
   }
 
+  /** The last blow's push-in (real time): written only while it runs, then zeroed once. */
+  function updatePush(dt) {
+    pushT += dt;
+    const done = pushT >= LAST_BLOW.seconds || tc.camActive;
+    const p = ctx.player;
+    if (p && typeof p.setFovKick === 'function') p.setFovKick('push', done ? 0 : lastBlowPush(pushT));
+    if (done) pushT = -1;
+  }
+
   function reset() {
     const wasCam = tc.camActive;
+    if (pushT >= 0 && ctx.player && typeof ctx.player.setFovKick === 'function') ctx.player.setFovKick('push', 0);
+    pushT = -1;
+    playerKillAt = -1;
     tc.reset();
     shake.reset();
     particles.reset();
@@ -1112,10 +1219,15 @@ export function createFx(ctx) {
       decals.add(point, kind, size);
     },
     shake(intensity, duration = 0.2) {
-      shake.add((+intensity || 0) * motionMul('other'), +duration || 0.2);
+      const ms = motionScale(ctx.settings);
+      if (ms > 0) shake.add((+intensity || 0) * motionMul('other') * ms, +duration || 0.2);
     },
     hitStop(seconds) {
       return tc.hitStop(+seconds || 0);
+    },
+    /** Plays haptic row `key` (HAPTICS, or HAPTICS_HILT in the hilt grip): the story's big moments. */
+    feel(key) {
+      feel(key);
     },
     slowMo(scale, realSeconds, opts) {
       return tc.slowMo(+scale, +realSeconds, !!(opts && opts.playerRealtime));

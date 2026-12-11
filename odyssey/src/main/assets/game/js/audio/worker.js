@@ -3,11 +3,11 @@
  * to time-sliced rendering on the main thread if the worker can't start). Importing this file
  * anywhere other than a worker does nothing.
  *
- * Request: { id, kind: 'sfx'|'loop', name, sr, variants }
+ * Request: { id, kind: 'sfx'|'loop'|'ir', name, sr, opts } (opts: renderImpulse's, for 'ir')
  * Reply:   { id, kind, name, sr, chans: Float32Array[], ms } (chans transferred) or { id, error }
  */
 import { SFX, sfxLength, sfxRate, renderSfxGen } from './sfx.js';
-import { LOOPS, loopLength, renderLoopGen } from './loops.js';
+import { LOOPS, loopLength, renderLoopGen, renderImpulse } from './loops.js';
 
 function run(it) {
   while (!it.next().done);
@@ -24,6 +24,10 @@ function render(req) {
       chans.push(out);
     }
     return { id: req.id, kind: req.kind, name: req.name, sr, chans, ms: performance.now() - t0 };
+  }
+  if (req.kind === 'ir') {
+    // A room's stereo impulse response (audio.setRoom): rendered at the context's rate.
+    return { id: req.id, kind: req.kind, name: req.name, sr: req.sr, chans: renderImpulse(req.sr, req.opts), ms: performance.now() - t0 };
   }
   const out = new Float32Array(loopLength(req.name));
   run(renderLoopGen(req.name, out));

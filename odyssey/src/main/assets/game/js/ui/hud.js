@@ -6,6 +6,7 @@
 import { clamp, smoothstep } from '../core/math.js';
 import { sensitivityKey } from '../core/grip.js';
 import { boonById } from '../game/boons.js';
+import { LOW_HP } from '../audio/audio.js';
 import { GESTURE_DEFAULTS, GRIPS, SENSITIVITY_MIN, SENSITIVITY_MAX, slashThreshold } from '../motion/gestures.js';
 // Namespace import: a renamed export degrades to "no fade" instead of breaking the module graph.
 import * as campaign from '../game/campaign.js';
@@ -146,6 +147,105 @@ export function curtainOpacity(t, a, h, o) {
   if (t < a + h) return 1;
   return 1 - smoothstep(a + h, a + h + o, t);
 }
+
+/** Default timing (real seconds) of ctx.transition's dissolve through black (main.js). */
+export const DISSOLVE = Object.freeze({ out: 0.35, hold: 0.1, in: 0.9 });
+
+/**
+ * The dissolve through black between the voyage chart and a chapter (main.js ctx.transition): one
+ * full-screen black layer, only its opacity animated (curtainOpacity, the compositor's work alone).
+ * start(fn) fades out over `out`; at full black it calls fn (the mode change and its scene build),
+ * lets one frame render behind the black (the new scene's first, slowest frame), then holds and
+ * fades in. While it runs the layer takes the touches. `write(opacity, blocking)` is called only on
+ * change. With `manual` (tests stepping frames by hand) or opts.instant, fn runs at once.
+ */
+export class Dissolve {
+  constructor(write, { manual = false } = {}) {
+    this.write = write;
+    this.manual = manual;
+    this.t = -1; // real seconds into the dissolve; < 0: idle
+    this.fn = null;
+    this.wait = 0; // frames still to let render at full black after fn
+    this.o = DISSOLVE.out;
+    this.h = DISSOLVE.hold;
+    this.i = DISSOLVE.in;
+    this.shown = 0;
+    this.blocking = false;
+  }
+
+  get active() {
+    return this.t >= 0;
+  }
+
+  /**
+   * Starts a dissolve around fn. Returns true if it will run later behind the black, false if fn
+   * ran at once (manual, instant) or was dropped because a dissolve is already under way (a second
+   * tap on "Sail on" must not change modes twice).
+   */
+  start(fn, opts = {}) {
+    if (this.manual || opts.instant) {
+      fn();
+      return false;
+    }
+    if (this.t >= 0) return false;
+    this.fn = fn;
+    this.t = 0;
+    this.wait = 0;
+    this.o = opts.out ?? DISSOLVE.out;
+    this.h = opts.hold ?? DISSOLVE.hold;
+    this.i = opts.in ?? DISSOLVE.in;
+    this._show(0, true);
+    return true;
+  }
+
+  /** Advances by real `dt`. Call once per frame, rendered or not. */
+  update(dt) {
+    if (this.t < 0) return;
+    if (this.fn) {
+      this.t = Math.min(this.o, this.t + (dt > 0 ? dt : 0));
+      if (this.t < this.o) {
+        this._show(curtainOpacity(this.t, this.o, this.h, this.i), true);
+        return;
+      }
+      this._show(1, true);
+      const fn = this.fn;
+      this.fn = null;
+      this.wait = 1;
+      fn();
+      return;
+    }
+    if (this.wait > 0) {
+      this.wait--;
+      return;
+    }
+    this.t += dt > 0 ? dt : 0;
+    if (this.t >= this.o + this.h + this.i) {
+      this.t = -1;
+      this._show(0, false);
+      return;
+    }
+    this._show(curtainOpacity(this.t, this.o, this.h, this.i), true);
+  }
+
+  /** Drops a dissolve under way (fn included) and clears the black. */
+  cancel() {
+    this.t = -1;
+    this.fn = null;
+    this.wait = 0;
+    this._show(0, false);
+  }
+
+  _show(op, blocking) {
+    op = Math.round(op * 100) / 100;
+    if (op === this.shown && blocking === this.blocking) return;
+    this.shown = op;
+    this.blocking = blocking;
+    this.write(op, blocking);
+  }
+}
+
+/** Metres within which a living foe keeps the HUD from going calm, and the quiet it needs (s). */
+export const CALM = Object.freeze({ range: 15, quiet: 4 });
 
 /**
  * The on-screen controls' layout, from the classes input.js puts on #controls: 'hilt' (motion in
@@ -307,6 +407,13 @@ export function createHud(ctx) {
   const last = {};
   let visible = null;
   let cinematic = null;
+  // The story beat (game/story.js 'storyBeat') letterboxes like the spear cam; calm (no foe within
+  // CALM.range and no blow for CALM.quiet s) lets the health, quiver and RAGE step back.
+  let beatOn = false;
+  let calm = false;
+  let quietLeft = CALM.quiet;
+  let calmScan = 0;
+  let foeNear = false;
   let vw = window.innerWidth;
   let vh = window.innerHeight;
   window.addEventListener('resize', () => {
@@ -326,8 +433,8 @@ export function createHud(ctx) {
   let respite = { on: false, left: 0, elapsed: 0, armed: false, shownSec: -1, locked: null, lockShown: -1 };
   let hurt = 0;
   let hbPhase = 0;
-  const overlay = { vignette: 0, hurt: 0, helmet: false };
-  const sent = { vignette: -1, hurt: -1, helmet: null };
+  const overlay = { vignette: 0, hurt: 0, helmet: false, drain: 0 };
+  const sent = { vignette: -1, hurt: -1, helmet: null, drain: -1 };
   let dbgClock = 0;
   let daysSeen = 0;             // dayStart cards since the last reset (the first one needs no curtain)
   const curtain = { t: -1, a: 0, h: 0, o: 0, shown: 0 };
@@ -485,7 +592,27 @@ export function createHud(ctx) {
 
   // ---- events (transient effects only) ----
   const ev = ctx.events;
+  ev.on('storyBeat', (e) => {
+    beatOn = !!(e && e.on);
+  });
+  /** A blow, a lock or a wind-up: the HUD comes back at once and stays for CALM.quiet s. */
+  function stir() {
+    quietLeft = CALM.quiet;
+    if (calm) {
+      calm = false;
+      root.classList.remove('is-calm');
+    }
+  }
+  ev.on('lockOn', stir);
+  // A volley or the giants' boulders thrown from beyond CALM.range: the health must be readable.
+  ev.on('volley', (e) => {
+    if (e && (e.phase === 'warning' || e.phase === 'loosed')) stir();
+  });
+  ev.on('block', (e) => {
+    if (e && e.by === 'player') stir();
+  });
   ev.on('playerHurt', (e) => {
+    stir();
     const dmg = (e && e.damage) || 8;
     hurt = Math.max(hurt, clamp(0.45 + dmg / 25, 0.5, 1));
     if (e && Number.isFinite(e.relYaw)) {
@@ -500,6 +627,7 @@ export function createHud(ctx) {
 
   ev.on('enemyWindup', (e) => {
     if (!e || !e.targetIsPlayer || !e.actor) return;
+    stir();
     let c = null;
     for (const x of chevs) if (x.actor === e.actor) c = x;
     if (!c) for (const x of chevs) if (!x.actor) { c = x; break; }
@@ -661,6 +789,7 @@ export function createHud(ctx) {
     strike.settled = 0;
   }
   ev.on('hit', (e) => {
+    if (e && e.byPlayer) stir();
     if (!e || !e.byPlayer || strike.until < 0 || ctx.time.gnow > strike.until) return;
     strikeResult(e.killed ? 4 : e.guarded ? 2 : 3);
   });
@@ -1076,24 +1205,40 @@ export function createHud(ctx) {
     if (!vmod || typeof vmod.setOverlay !== 'function') return;
     const fp = mode === 'battle' || mode === 'training' || mode === 'paused';
     let vig = 0;
+    let drain = 0;
     if (fp && p && p.maxHp > 0) {
       const frac = clamp(p.hp / p.maxHp, 0, 1);
-      const low = p.alive === false || frac <= 0 ? 1 : smoothstep(0.45, 0.12, frac);
+      // One heartbeat: the same threshold and severity as audio's (LOW_HP), and the pulse rides
+      // the beat audio actually scheduled (heartbeatPhase), so the edge throbs with the lub-dub.
+      // Without sound (locked, off, no WebAudio) it keeps its own clock at the same rate.
+      const low = p.alive === false || frac <= 0 ? 1 : frac <= LOW_HP ? 0.25 + 0.75 * clamp(1 - frac / LOW_HP, 0, 1) : 0;
       if (low > 0) {
-        if (mode !== 'paused') hbPhase = (hbPhase + dt * (1.0 + 0.7 * low)) % 1;
-        const f = hbPhase;
-        const beat = Math.exp(-f * 11) + 0.65 * (f > 0.2 ? Math.exp(-(f - 0.2) * 11) : 0);
+        const a = ctx.audio;
+        const ap = a && typeof a.heartbeatPhase === 'function' ? a.heartbeatPhase() : null;
+        const period = 0.95 + (0.58 - 0.95) * low; // s: audio's beat interval at this severity
+        let f;
+        if (ap !== null && ap !== undefined && Number.isFinite(ap)) f = hbPhase = ap;
+        else {
+          if (mode !== 'paused') hbPhase = (hbPhase + dt / period) % 1;
+          f = hbPhase;
+        }
+        // The sample's dub comes 0.27 s after its lub: place the second swell there.
+        const dub = 0.27 / period;
+        const beat = Math.exp(-f * 11) + 0.65 * (f > dub ? Math.exp(-(f - dub) * 11) : 0);
         vig = clamp(low * (0.78 + 0.22 * beat), 0, 1);
+        drain = clamp(low * (0.85 + 0.15 * beat), 0, 1);
       }
     }
     if (mode !== 'paused') hurt = Math.max(0, hurt - dt / 0.5);
     overlay.vignette = vig;
     overlay.hurt = fp ? hurt : 0;
     overlay.helmet = fp && !!settings.helmetView;
-    if (Math.abs(overlay.vignette - sent.vignette) > 0.004 || Math.abs(overlay.hurt - sent.hurt) > 0.004 || overlay.helmet !== sent.helmet) {
+    overlay.drain = drain;
+    if (Math.abs(overlay.vignette - sent.vignette) > 0.004 || Math.abs(overlay.hurt - sent.hurt) > 0.004 || overlay.helmet !== sent.helmet || Math.abs(overlay.drain - sent.drain) > 0.004) {
       sent.vignette = overlay.vignette;
       sent.hurt = overlay.hurt;
       sent.helmet = overlay.helmet;
+      sent.drain = overlay.drain;
       vmod.setOverlay(overlay);
     }
   }
@@ -1311,6 +1456,35 @@ export function createHud(ctx) {
     if (root.dataset.ctl !== key) root.dataset.ctl = key;
   }
 
+  /**
+   * is-calm: in a battle, no living foe within CALM.range (scanned 4× a second) and no blow, lock or
+   * wind-up for CALM.quiet s. A class toggle only: style.css fades the health, quiver and RAGE
+   * (opacity, on the compositor), and stir() snaps them back.
+   */
+  function updateCalm(dt, p, mode) {
+    calmScan -= dt;
+    if (calmScan <= 0 && p && p.pos) {
+      calmScan = 0.25;
+      foeNear = false;
+      const r2 = CALM.range * CALM.range;
+      const actors = ctx.actors || [];
+      for (let i = 0; i < actors.length && !foeNear; i++) {
+        const a = actors[i];
+        if (!a || !a.alive || a.team !== 'persian' || a.role === 'dummy' || !a.pos) continue; // not the crew, nor the Lotus-Eaters, Phaeacians or feasting suitors
+        const dx = a.pos.x - p.pos.x;
+        const dz = a.pos.z - p.pos.z;
+        foeNear = dx * dx + dz * dz <= r2;
+      }
+    }
+    if (foeNear) quietLeft = CALM.quiet;
+    else if (quietLeft > 0) quietLeft -= dt;
+    const want = mode === 'battle' && !foeNear && quietLeft <= 0 && !!(p && p.alive !== false);
+    if (want !== calm) {
+      calm = want;
+      root.classList.toggle('is-calm', want);
+    }
+  }
+
   function update(dt) {
     const mode = ctx.mode;
     const show = mode === 'battle' || mode === 'training' || mode === 'paused';
@@ -1325,11 +1499,12 @@ export function createHud(ctx) {
     for (const el of pendingShow) el.classList.add('is-shown');
     pendingShow.length = 0;
 
-    const cine = !!(ctx.fx && ctx.fx.cameraOverridden);
+    const cine = !!(ctx.fx && ctx.fx.cameraOverridden) || (beatOn && mode !== 'training');
     if (cine !== cinematic) {
       cinematic = cine;
       root.classList.toggle('is-cinematic', cine);
     }
+    updateCalm(mode === 'paused' ? 0 : dt, p, mode);
     updateCtlLayout();
     const uiDt = mode === 'paused' ? 0 : dt;
     const gdt = mode === 'paused' ? 0 : ctx.time.gdt;
@@ -1359,6 +1534,12 @@ export function createHud(ctx) {
     volleyRaised = null;
     cinematic = null;
     root.classList.remove('is-cinematic');
+    beatOn = false;
+    calm = false;
+    quietLeft = CALM.quiet;
+    calmScan = 0;
+    foeNear = false;
+    root.classList.remove('is-calm');
     focusShown = false;
     focusEl.classList.remove('is-shown');
     lock.shown = false;

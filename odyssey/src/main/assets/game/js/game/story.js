@@ -49,6 +49,68 @@ export function ttsHold(line, ago) {
   return s > 0 ? s + VOICE_GAP - ago : 0;
 }
 
+/** A foe the story counts as fighting the player (STORY.md: what hostilesAlive() counts). */
+export const isHostile = (a) => !!a && a.alive && a.team === 'persian' && (a.role === 'melee' || a.role === 'archer');
+
+/**
+ * 'fightCleared' (the last blow, gfx/fx.js): the hostiles alive drop to 0, and at least `min`
+ * different ones were alive within the last `window` game seconds, so a lone straggler or a pair
+ * does not earn it. One per clear: the record empties at each clear.
+ */
+export const CLEAR = Object.freeze({ window: 20, min: 3 });
+
+/**
+ * Watches the hostiles for the moment the last one falls. step(t, actors) is called each playing
+ * frame and returns true on the frame of a clear that counts. Each living hostile's last-seen time
+ * is kept in a Map, so its size is the foes of one fight (emptied at each clear).
+ */
+export function createClearWatch(opts = CLEAR) {
+  const seen = new Map();
+  let prev = 0;
+  return {
+    step(t, actors) {
+      let n = 0;
+      for (let i = 0; i < actors.length; i++) {
+        const a = actors[i];
+        if (!isHostile(a)) continue;
+        n++;
+        seen.set(a, t);
+      }
+      const dropped = n === 0 && prev > 0;
+      prev = n;
+      if (!dropped) return false;
+      let recent = 0;
+      for (const at of seen.values()) if (t - at <= opts.window) recent++;
+      seen.clear();
+      return recent >= opts.min;
+    },
+    reset() {
+      seen.clear();
+      prev = 0;
+    },
+  };
+}
+
+/** Seconds a story beat's condition must hold (or be gone) before the letterbox follows it. */
+export const BEAT_HOLD = 0.4;
+
+/**
+ * Hysteresis for 'storyBeat': `st` { on, t } follows `want` once it has differed for BEAT_HOLD
+ * game seconds, so a line ending and the next starting, or a foe that dies as another spawns, does
+ * not flick the letterbox. Returns true when `st.on` changed.
+ */
+export function stepBeat(st, want, dt, hold = BEAT_HOLD) {
+  if (!!want === st.on) {
+    st.t = 0;
+    return false;
+  }
+  st.t += dt > 0 ? dt : 0;
+  if (st.t < hold - 1e-9) return false;
+  st.on = !!want;
+  st.t = 0;
+  return true;
+}
+
 /** The voice payload of line `key` (game/chapters.js LINES), with its recorded clip if there is one. */
 export function voiceLine(key) {
   const L = LINES[key];
@@ -59,6 +121,16 @@ export function voiceLine(key) {
   if (clip) out.clip = clip;
   return out;
 }
+
+/**
+ * Where each chapter is heard (audio.js AMBIENCE): its beds, its own sounds and its room. Sent with
+ * chapterStart, so the chapter's place is up from its first frame; the scripts change it as the
+ * story moves (the Bow: the feast's talk dies at the turn to violence).
+ */
+export const PLACES = Object.freeze({
+  ismarus: 'coastBattle', lotus: 'coastCalm', cyclops: 'cave', laestrygonians: 'coastBattle', circe: 'coastCalm',
+  hades: 'underworld', sirens: 'seaCalm', scylla: 'sea', scheria: 'games', irus: 'courtyard', bow: 'hall', laertes: 'orchard',
+});
 
 /** 1-based chapter number clamped to the campaign. */
 const clampChapter = (n) => clamp(Number.isFinite(n) ? Math.floor(n) : 1, 1, CHAPTERS.length);
@@ -97,6 +169,12 @@ export function createStory(ctx) {
   const voiceQ = [];
   let voiceBusy = 0;
   const cleanups = [];
+  const clearWatch = createClearWatch();
+  // The story beat (letterbox and the HUD stepping back, hud.js): the player held in place, or a
+  // line of the story told with nobody to fight.
+  const beat = { on: false, t: 0 };
+  const BEAT_ON = Object.freeze({ on: true });
+  const BEAT_OFF = Object.freeze({ on: false });
 
   // ---- the objective marker: a golden beam and ring over a point (or an actor) ----
   const marker = buildMarker();
@@ -178,9 +256,11 @@ export function createStory(ctx) {
   // The line last handed to audio and when (S.t): a TTS fallback on it can lengthen its hold.
   let saying = null;
   let sayingAt = 0;
-  function emitLine(l) {
+  let sayingBark = false; // the line being said is gameplay feedback, not the story told
+  function emitLine(l, isBark = false) {
     ev.emit('voice', l);
     saying = l;
+    sayingBark = isBark || l.bark !== undefined;
     sayingAt = S.t;
     voiceBusy = Math.max(voiceBusy, lineSeconds(l, clipsPlay()), ttsHold(l, 0));
   }
@@ -194,7 +274,7 @@ export function createStory(ctx) {
     const l = line(key);
     if (!l) return;
     if (voiceBusy <= VOICE_GAP && !voiceQ.length) {
-      emitLine(l);
+      emitLine(l, true);
       return;
     }
     l.bark = S.t;
@@ -349,10 +429,39 @@ export function createStory(ctx) {
     const a = ctx.audio;
     if (a && a.setAmbience) a.setAmbience(name);
   }
+  /** Optional audio calls (a build without them, or no audio, just skips them). */
+  function sound(fn, ...args) {
+    const a = ctx.audio;
+    if (a && typeof a[fn] === 'function') a[fn](...args);
+  }
   function hostilesAlive() {
     let n = 0;
-    for (const a of ctx.actors) if (a.alive && a.team === 'persian' && (a.role === 'melee' || a.role === 'archer')) n++;
+    for (const a of ctx.actors) if (isHostile(a)) n++;
     return n;
+  }
+
+  /** Living actors of the foes' side, story characters included (the letterbox must not hide them). */
+  function threatsAlive() {
+    let n = 0;
+    for (const a of ctx.actors) if (a && a.alive && a.team === 'persian' && a.role !== 'dummy') n++;
+    return n;
+  }
+
+  /** Emits 'storyBeat' { on } through the hysteresis (stepBeat). */
+  function updateBeat(dt) {
+    const p = player();
+    // Nobody to fight: not even a scripted threat (the blind Cyclops groping, Scylla's heads, Circe),
+    // which hostilesAlive() does not count but which can still strike while a line is told.
+    const telling = voiceBusy > 0 && !!saying && !sayingBark && threatsAlive() === 0;
+    // Bound but aiming (the bow at the axes): the shot needs the screen, not a letterbox.
+    const held = !!(p && p.moveLocked && p.weapon !== 'bow');
+    if (stepBeat(beat, S.state === 'playing' && (held || telling), dt)) ev.emit('storyBeat', beat.on ? BEAT_ON : BEAT_OFF);
+  }
+  function endBeat() {
+    beat.t = 0;
+    if (!beat.on) return;
+    beat.on = false;
+    ev.emit('storyBeat', BEAT_OFF);
   }
 
   /**
@@ -380,7 +489,7 @@ export function createStory(ctx) {
       const foes = mk(m, 'cicones', [0, 0, -30]);
       allies();
       music('battle');
-      ambience('battle');
+      ambience('coastBattle');
       yield say('ismarusSack');
       objective('Sack the town of the Cicones', { marker: town });
       let wave = band('cicone', 4, foes[0], foes[2] + 8, 3);
@@ -422,7 +531,7 @@ export function createStory(ctx) {
       const spots = ['men1', 'men2', 'men3'].map((k, i) => mk(m, k, [[-4, 0, -18], [4, 0, -28], [-2, 0, -38]][i]));
       const natives = mk(m, 'natives', [1, 0, -24]);
       music('title');
-      ambience('calm');
+      ambience('coastCalm');
       // The gentle Lotus-Eaters, and our three men among them, dazed.
       for (let i = 0; i < 4; i++) {
         const a = npc('lotophage', natives[0] + (i - 1.5) * 1.6, natives[2] + (i % 2) * 1.2, { team: 'neutral', facing: ctx.rng.next() * 2 * PI });
@@ -464,7 +573,7 @@ export function createStory(ctx) {
       player().pos.set(start[0], 0, start[2]);
       player().yaw = 0;
       music('title');
-      ambience('none');
+      ambience('cave');
       if (cave && cave.openDoor) cave.openDoor(1);
       // Twelve went up to the cave; six stand with Odysseus at the back.
       const men = [];
@@ -519,6 +628,7 @@ export function createStory(ctx) {
       cyc.hasFace = false;
       play(cyc, 'sleep', { loop: true });
       cyc.state = 'sleep';
+      sound('setSleeper', cyc.pos);
       yield 1;
       objective('Take the olive stake from the fire', { marker: stake });
       yield reach(stake, 2.2);
@@ -537,6 +647,7 @@ export function createStory(ctx) {
       });
       yield () => blinded || (distTo(headAt()) < 1.4 && S.stats.attacked);
       blinded = true;
+      sound('setSleeper', null);
       clearObjective();
       ctx.events.emit('storyFx', { kind: 'blind', at: headAt() });
       cyc.hp = cyc.maxHp;
@@ -629,7 +740,7 @@ export function createStory(ctx) {
       const hawser = mk(m, 'hawser', [7.5, 1.1, -42]);
       const giants = mk(m, 'giants', [0, 0, -40]);
       music('battle');
-      ambience('battle');
+      ambience('coastBattle');
       yield say('harbourArrive', 'giantsCome');
       objective('Run to your ship outside the harbour', { marker: hawser });
       bark('runShip');
@@ -665,7 +776,7 @@ export function createStory(ctx) {
       const circeAt = mk(m, 'circe', [0, 0, -30]);
       const ships = mk(m, 'ships', [3, 0, 8]);
       music('title');
-      ambience('calm');
+      ambience('coastCalm');
       const eury = npc('spartan', ships[0] - 1.5, ships[2] - 2, { team: 'greek', facing: PI, name: 'Eurylochus' });
       play(eury, 'weep', { loop: true });
       yield say('circeSwine', 'circeGo');
@@ -732,7 +843,7 @@ export function createStory(ctx) {
       const spawnAt = mk(m, 'shades', [0, 0, -28]);
       const tir = mk(m, 'tiresias', [0, 0, -12]);
       music('lastStand');
-      ambience('none');
+      ambience('underworld');
       yield say('hadesTrench', 'hadesHold');
       const LIMIT = 8;
       let drank = 0;
@@ -807,7 +918,9 @@ export function createStory(ctx) {
       p.moveLocked = true;
       seatRowers();
       music('title');
-      ambience('calm');
+      ambience('seaCalm');
+      // The song renders behind the opening lines (two voices at 16 kHz at LOW).
+      sound('preload', 'sirens');
       if (ctx.viewmodel && ctx.viewmodel.setHidden) ctx.viewmodel.setHidden(true);
       yield say('sirensWax', 'sirensCalm');
       // The island slides past on the right while the song pulls the gaze toward it.
@@ -850,8 +963,11 @@ export function createStory(ctx) {
         }
         progress([Math.round(resolve), 100], broke ? `Resolve · bound tighter ×${broke}` : 'Resolve');
         S.stats.resolve = resolve;
+        // The song from the island: strongest abreast, and louder in his ears as his resolve fails.
+        sound('setLure', clamp(Math.sin(Math.PI * f) * 0.75 + (1 - resolve / 100) * 0.25 + (looking ? 0.1 : 0), 0, 1), [sx, 2, sz]);
         yield 0.2;
       }
+      sound('setLure', 0);
       clearObjective();
       p.moveLocked = false;
       S.stats.broke = broke;
@@ -871,7 +987,7 @@ export function createStory(ctx) {
       const shipS = ctx.world.set && ctx.world.set('ship');
       if (shipS) { shipS.setSail && shipS.setSail(0.05); shipS.setRowing && shipS.setRowing(1); }
       music('lastStand');
-      ambience('battle');
+      ambience('sea');
       yield say('scyllaArm', 'scyllaWarn', 'charybdis');
       const DUR = 70;
       const end = S.t + DUR;
@@ -982,11 +1098,12 @@ export function createStory(ctx) {
       player().pos.set(line0[0], 0, line0[2]);
       player().yaw = 0;
       music('title');
-      ambience('calm');
+      ambience('games');
       for (let i = 0; i < 5; i++) {
         const a = npc('phaeacian', -6 + (i % 2) * 0.8, 2 - i * 1.5, { team: 'neutral', facing: PI / 2 });
         play(a, 'cheer');
       }
+      sound('crowdSwell', 0.7);
       yield say('scheriaGames', 'euryalusTaunt', 'scheriaStone');
       objective('Hurl the discus past every Phaeacian mark', { sub: `Their best: ${best.toFixed(1)} m`, marker: marks[marks.length - 1] });
       let tries = 0;
@@ -1020,7 +1137,7 @@ export function createStory(ctx) {
       player().pos.set(ring[0], 0, ring[2] + 3);
       player().yaw = 0;
       music('battle');
-      ambience('calm');
+      ambience('courtyard');
       // The suitors stand round in a ring.
       for (let i = 0; i < 7; i++) {
         const ang = (i / 7) * 2 * PI;
@@ -1029,6 +1146,7 @@ export function createStory(ctx) {
         S.crowd = S.crowd || [];
         S.crowd.push(a);
       }
+      sound('crowdSwell', 0.8);
       yield say('irusChallenge', 'antinousPrize', 'irusGird');
       const irus = enemy('irus', irusAt[0], irusAt[2], { name: 'Irus' });
       objective('Box the beggar Irus', { marker: irus });
@@ -1036,7 +1154,10 @@ export function createStory(ctx) {
         while (S.state === 'playing') {
           yield 3 + ctx.rng.next() * 3;
           const c = S.crowd[Math.floor(ctx.rng.next() * S.crowd.length)];
-          if (c && c.alive) play(c, 'cheer');
+          if (c && c.alive) {
+            play(c, 'cheer');
+            sound('crowdSwell', 0.4 + ctx.rng.next() * 0.4);
+          }
         }
       });
       bark('irusBox');
@@ -1059,7 +1180,7 @@ export function createStory(ctx) {
       p.aimAssistOff = true;
       gear({ bowMul: 1.5, bowPierce: true });
       music('title');
-      ambience('none');
+      ambience('hall');
       // The suitors feast at their tables.
       const suitors = [];
       for (let i = 0; i < 8; i++) {
@@ -1100,7 +1221,8 @@ export function createStory(ctx) {
       clearObjective();
       // The slaying of the suitors.
       music('lastStand');
-      ambience('battle');
+      // The feast's talk dies: only the hearth, and the fight.
+      ambience('hallSilent');
       yield say('stripped', 'anotherMark');
       if (p.setLoadout) p.setLoadout({ sword: true, shield: false, spears: 0, bow: true, arrows: 16, weapon: 'bow' });
       p.aimAssistOff = false;
@@ -1149,7 +1271,7 @@ export function createStory(ctx) {
       const foes = mk(m, 'kinsmen', [0, 0, -30]);
       const lae = mk(m, 'laertes', [-2.6, 0, 0]);
       music('lastStand');
-      ambience('battle');
+      ambience('orchard');
       const kin = [['telemachus', 'Telemachus'], ['laertes', 'Laertes'], ['herdsman', 'Eumaeus'], ['herdsman', 'Philoetius']];
       const xs = [-2.6, -1.4, 1.4, 2.6];
       let laertes = null;
@@ -1317,8 +1439,11 @@ export function createStory(ctx) {
     voiceQ.length = 0;
     voiceBusy = 0;
     saying = null;
+    clearWatch.reset();
+    endBeat();
     const c = S.chapter;
     S.markers = (ctx.world && ctx.world.setScene ? ctx.world.setScene(c.scene) : {}) || {};
+    sound('setSurface', c.scene); // the ground underfoot (sand, grass, stone, the deck): audio derives it
     const p = player();
     if (p) {
       p.moveLocked = false;
@@ -1328,7 +1453,7 @@ export function createStory(ctx) {
     }
     if (ctx.viewmodel && ctx.viewmodel.setHidden) ctx.viewmodel.setHidden(false);
     card(c.title, c.kicker, c.book, 4.5);
-    ev.emit('chapterStart', { chapter: S.index + 1, id: c.id, title: c.title, tier: c.tier });
+    ev.emit('chapterStart', { chapter: S.index + 1, id: c.id, title: c.title, tier: c.tier, place: PLACES[c.id] || null });
     S.gen = scripts[c.id] ? scripts[c.id]() : (function* none() {})();
     prefetchLines(scripts[c.id]);
     S.main = { gen: S.gen, waiter: wait(1.2) };
@@ -1355,6 +1480,8 @@ export function createStory(ctx) {
     voiceQ.length = 0;
     voiceBusy = 0;
     saying = null;
+    clearWatch.reset();
+    endBeat();
     clearObjective();
     const p = player();
     if (p) {
@@ -1376,12 +1503,16 @@ export function createStory(ctx) {
       // A player attack anywhere marks "attacked" for proximity objectives (stab the eye, cut the rope).
       // "attacked": a swing in the last 0.8 s (stab the eye, cut the rope).
       S.stats.attacked = S.t - (S.stats.swingAt ?? -9) < 0.8;
+      // The last blow: in the frame combat killed the last foe (fx checks it was the player's).
+      // Before the scripts step: the one waiting on that death may complete() the chapter now.
+      if (clearWatch.step(S.t, ctx.actors)) ev.emit('fightCleared', { t: S.t });
       if (S.main && stepGen(S.main)) S.main = null;
       for (let i = S.tasks.length - 1; i >= 0; i--) {
         if (S.state !== 'playing') break;
         if (stepGen(S.tasks[i])) S.tasks.splice(i, 1);
       }
     }
+    updateBeat(dt);
     if (S.state === 'failing' && S.t >= S.overAt) {
       S.state = 'over';
       const p = player();

@@ -4,6 +4,8 @@
  * covers the canvas at render scale whatever the vm camera does. Output is premultiplied and in
  * display space (no tone mapping). uPortrait (the hilt grip's portrait view, docs-hilt-grip.md
  * §E.2) switches the helmet to a portrait mask; it is a uniform, so there is no second program.
+ * uDrain (low HP) washes a cool grey in from the edges over the blood vignette's pass: the colour
+ * drains out of the world as the heartbeat takes over. LOW compiles a flat (non-radial) wash.
  */
 import * as THREE from 'three';
 
@@ -18,6 +20,7 @@ const fragmentShader = /* glsl */ `
 precision highp float;
 uniform float uVignette;
 uniform float uHurt;
+uniform float uDrain;
 uniform float uHelmet;
 uniform float uAspect;
 uniform float uPortrait;
@@ -97,6 +100,15 @@ void main() {
     float e = smoothstep(reach, reach + 0.6, r + (n - 0.5) * 0.45);
     float a = clamp(e * (0.55 + 0.45 * uVignette), 0.0, 0.92);
     vec3 blood = mix(vec3(0.32, 0.015, 0.01), vec3(0.12, 0.0, 0.0), smoothstep(0.3, 1.0, e));
+    // The drain: a cool grey over the scene (under the blood), strongest at the rim and reaching
+    // in toward the centre as uDrain grows. An overlay cannot desaturate what is under it, but a
+    // flat mid-grey at <= 28% pulls saturation and contrast down together, which reads the same.
+#if DRAIN_FLAT
+    float ad = 0.21 * uDrain;
+#else
+    float ad = 0.28 * uDrain * mix(0.45, 1.0, smoothstep(mix(0.9, 0.2, uDrain), 1.2, r));
+#endif
+    col = over(vec4(vec3(0.32, 0.34, 0.38) * ad, ad), col);
     col = over(vec4(blood * a, a), col);
   }
 
@@ -111,11 +123,13 @@ void main() {
 }`;
 
 /** Creates the overlay mesh (add it to vm.scene). */
-export function createOverlay() {
+export function createOverlay({ flatDrain = false } = {}) {
   const material = new THREE.ShaderMaterial({
+    defines: { DRAIN_FLAT: flatDrain ? 1 : 0 },
     uniforms: {
       uVignette: { value: 0 },
       uHurt: { value: 0 },
+      uDrain: { value: 0 },
       uHelmet: { value: 0 },
       uAspect: { value: 16 / 9 },
       uPortrait: { value: 0 },

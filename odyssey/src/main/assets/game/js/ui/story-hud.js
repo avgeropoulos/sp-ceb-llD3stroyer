@@ -123,6 +123,7 @@ export function createStoryHud(ctx) {
           fx.steam && fx.steam(at, 1.5);
         }
         fx && fx.shake(0.9, 0.6);
+        feel('cyclopsRoar');
         doFlash('rgba(255,120,40,0.45)');
         break;
       case 'cable':
@@ -131,6 +132,7 @@ export function createStoryHud(ctx) {
       case 'snatch':
         if (fx && at) fx.blood(at, { x: -1, y: 1, z: 0 }, 1.2);
         fx && fx.shake(0.5, 0.3);
+        feel('snatch');
         break;
       case 'mark':
         if (fx && at) fx.dust(at, 1.5);
@@ -140,6 +142,7 @@ export function createStoryHud(ctx) {
         break;
       case 'aegis':
         fx && fx.shake(0.6, 0.8);
+        feel('aegis');
         doFlash('rgba(200,220,255,0.55)');
         break;
       case 'laertesSpear':
@@ -149,12 +152,20 @@ export function createStoryHud(ctx) {
         fx && fx.shake(1.2, 0.9);
         doFlash('rgba(255,255,255,0.9)');
         if (fx && at) fx.dust(at, 3);
-        if (ctx.audio && ctx.audio.play) ctx.audio.play('shieldWall');
+        feel('thunderbolt');
+        // Zeus' bolt (Od. 24.539): the crack overhead and the long roll down the hills.
+        if (ctx.audio && ctx.audio.play) ctx.audio.play('thunder', { volume: 1, prio: 6, exact: true });
         break;
       default:
         break;
     }
   });
+
+  /** The big moment's haptic pattern (fx.feel picks the grip's row; platform.js the setting). */
+  function feel(key) {
+    const fx = ctx.fx;
+    if (fx && typeof fx.feel === 'function') fx.feel(key);
+  }
 
   function doFlash(color) {
     flash = 1;
@@ -166,8 +177,14 @@ export function createStoryHud(ctx) {
 
   // While a card is up the controls dim like in a cutscene (style.css, #controls.is-carded), so
   // the card reads as the thing to look at. Its own class: input.js owns is-cinematic.
+  // A story beat (game/story.js 'storyBeat': bound to the mast, a line told with nobody to fight)
+  // dims them the same way, under the letterbox hud.js draws.
   let ctlEl = null;
   let dimmed = false;
+  let beatOn = false;
+  ev.on('storyBeat', (e) => {
+    beatOn = !!(e && e.on);
+  });
   function setCardDim(on) {
     if (on === dimmed) return;
     if (!ctlEl) ctlEl = document.getElementById('controls');
@@ -177,6 +194,7 @@ export function createStoryHud(ctx) {
   }
 
   const hideAll = () => {
+    beatOn = false;
     setCardDim(false);
     objective = null;
     objEl.classList.remove('is-shown');
@@ -202,7 +220,7 @@ export function createStoryHud(ctx) {
       cardLeft -= dt;
       if (cardLeft <= CARD_FADE) cardEl.classList.remove('is-shown');
     }
-    setCardDim(cardLeft > CARD_FADE);
+    setCardDim(cardLeft > CARD_FADE || (beatOn && playing));
     if (itemLeft > 0) {
       itemLeft -= dt;
       if (itemLeft <= 0.5) itemEl.classList.remove('is-shown');

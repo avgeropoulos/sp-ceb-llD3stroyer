@@ -97,6 +97,8 @@ export function makeWaterMaterial(normalTex, time, patch) {
     wTime: time,
     wShallow: { value: new THREE.Color(0.05, 0.2, 0.19) },
     wDeep: { value: new THREE.Color(0.006, 0.03, 0.045) },
+    // 0 = no whitecaps (calm water, and always at low quality); see applySeaLook.
+    wWhitecap: { value: 0 },
   };
   patch(mat, {
     key: 'sea',
@@ -107,7 +109,7 @@ export function makeWaterMaterial(normalTex, time, patch) {
         '#include <begin_vertex>',
         '#include <begin_vertex>\nvDepth = depth;',
       );
-      sh.fragmentShader = `varying float vDepth;\nuniform float wTime;\nuniform vec3 wShallow;\nuniform vec3 wDeep;\n${sh.fragmentShader}`
+      sh.fragmentShader = `varying float vDepth;\nuniform float wTime;\nuniform vec3 wShallow;\nuniform vec3 wDeep;\nuniform float wWhitecap;\n${sh.fragmentShader}`
         .replace('#include <envmap_physical_pars_fragment>', seaEnvPars())
         .replace(
           '#include <color_fragment>',
@@ -116,7 +118,8 @@ export function makeWaterMaterial(normalTex, time, patch) {
         )
         .replace(
           '#include <normal_fragment_maps>',
-          `{
+          `float wCap = 0.0;
+          {
             vec2 wuv = vNormalMapUv;
             // Three layers at unrelated scales and angles so no tiling or wave direction lines up.
             vec3 n1 = texture2D( normalMap, mat2( 0.87, -0.5, 0.5, 0.87 ) * wuv + wTime * vec2( 0.011, 0.017 ) ).xyz * 2.0 - 1.0;
@@ -124,7 +127,16 @@ export function makeWaterMaterial(normalTex, time, patch) {
             vec3 n3 = texture2D( normalMap, wuv * 2.7 + wTime * vec2( -0.021, 0.013 ) ).xyz * 2.0 - 1.0;
             vec3 mapN = normalize( vec3( n1.xy + n2.xy * 0.6 + n3.xy * 0.5, n1.z * n2.z * n3.z ) );
             float vd = length( vViewPosition );
-            mapN.xy *= normalScale * mix( 1.0, 0.25, smoothstep( 15.0, 300.0, vd ) );
+            float far = smoothstep( 15.0, 300.0, vd );
+            // Whitecaps: where the summed layers slope steepest (wave crests meeting) the water
+            // breaks white. No extra fetch: the slope of the three samples already taken, the
+            // threshold lowered as the wind (wWhitecap) rises, thinned with distance where the
+            // normal layers average out. wWhitecap = 0 makes it vanish (low quality, calm seas).
+            float slope = length( n1.xy + n2.xy * 0.6 + n3.xy * 0.5 );
+            wCap = min( 1.0, wWhitecap * 1.2 ) * smoothstep( 0.62 - 0.44 * wWhitecap, 0.82 - 0.44 * wWhitecap, slope ) * mix( 1.0, 0.45, far );
+            diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.78, 0.8, 0.78 ), wCap );
+            roughnessFactor = mix( roughnessFactor, 0.6, wCap );
+            mapN.xy *= normalScale * mix( 1.0, 0.25, far );
             normal = normalize( tbn * mapN );
           }`,
         )
@@ -134,7 +146,9 @@ export function makeWaterMaterial(normalTex, time, patch) {
             float ndv = saturate( dot( normal, normalize( vViewPosition ) ) );
             float fres = 0.02 + 0.98 * pow( 1.0 - ndv, 5.0 );
             float body = 1.0 - exp( - vDepth * 1.6 );
-            diffuseColor.a = clamp( max( body, fres ) + 0.08, 0.0, 1.0 );
+            diffuseColor.a = clamp( max( max( body, fres ) + 0.08, wCap ), 0.0, 1.0 );
+            // Foam is matte: where it breaks, its lit white replaces the mirror of the sky.
+            outgoingLight = mix( outgoingLight, totalDiffuse, wCap * 0.85 );
           }
           #include <opaque_fragment>`,
         );
@@ -142,6 +156,19 @@ export function makeWaterMaterial(normalTex, time, patch) {
   });
   mat.userData.seaUniforms = uniforms;
   return mat;
+}
+
+/**
+ * Applies a sky.js seaLook to the water material: colours, whitecaps, chop and the weight of the
+ * sky's reflection. Uniforms and plain material values only, so the program never changes.
+ */
+export function applySeaLook(mat, look) {
+  const u = mat.userData.seaUniforms;
+  u.wShallow.value.setRGB(look.shallow[0], look.shallow[1], look.shallow[2]);
+  u.wDeep.value.setRGB(look.deep[0], look.deep[1], look.deep[2]);
+  u.wWhitecap.value = look.whitecap;
+  mat.normalScale.set(look.chop, look.chop);
+  mat.envMapIntensity = look.env;
 }
 
 /** Foam ribbon along the waterline, from the shore out over the water. */

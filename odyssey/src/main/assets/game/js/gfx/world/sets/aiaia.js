@@ -174,5 +174,7 @@ export function build(api) {
       house: door,
       circe: kit.mark(hx, z0 + 4.2),
     },
+    // Motes hanging gold in the low dusk light under the oaks.
+    ambient: { kind: 'pollen', count: 160, box: [10, 3.5, 10], colour: [1, 0.78, 0.45], swirl: 0.4, alpha: 1 },
   };
 }

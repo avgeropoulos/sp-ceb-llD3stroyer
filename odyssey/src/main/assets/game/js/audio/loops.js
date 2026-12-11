@@ -9,12 +9,15 @@
  * musicbank.js (audio/music/*.ogg) under these names; audio.js renders one of these music loops
  * only when its recording can't be fetched or decoded, or is late (DESIGN.md §11 audio/audio.js),
  * and trims each recording to the loudness of the loop it replaces. Ambience layers: 'wind',
- * 'sea', 'din' (the distant army), 'cicadas'; these are always procedural.
+ * 'sea', 'din' (the distant army), 'cicadas' (rendered at boot), and the places' beds 'swell' (the
+ * open sea), 'wash' (the hull), 'cave', 'murmur' (the suitors' hall), 'hearth', 'shades' and the
+ * Sirens' song, rendered only when a place wants them; these are always procedural. ROOMS are the
+ * convolution reverb's impulse responses (renderImpulse).
  */
 import { createRng } from '../core/math.js';
 import {
   TAU, Biquad, OnePole, Reson, createNoise, createPink, glottal, VOWELS, periodicWobble, loopFreq, noteFreq,
-  addHarmonic, addModes, addVoice, vowelAt, Reverb, processCircular, processCircularGen, wrapAdd, removeDC, normalize,
+  addHarmonic, addModes, addVoice, addNoiseBurst, vowelAt, Reverb, processCircular, processCircularGen, wrapAdd, removeDC, normalize,
   smooth01, adEnv,
 } from './dsp.js';
 
@@ -388,63 +391,172 @@ LOOPS.sea = {
   },
 };
 
-LOOPS.din = {
-  kind: 'ambience', sr: 16000, dur: 16, loud: 0.2,
-  *gen(out, sr, L, rng, noise) {
-    const n = out.length;
-    // Tens of thousands of men a few hundred metres away: babble, feet, shouts, metal.
-    for (let i = 0; i < n; i++) out[i] = noise();
-    const f1 = periodicWobble(rng, L, 3, 3, 9), f2 = periodicWobble(rng, L, 3, 3, 9), syl = periodicWobble(rng, L, 4, 30, 70);
-    const pink = { b0: 0, b1: 0, b2: 0 };
-    const r1 = new Biquad(), r2 = new Biquad(), r3 = new Biquad().bandpass(sr, 2400, 2), lp = new Biquad().lowpass(sr, 160, 0.7);
-    let br = 0;
-    yield* processCircularGen(out, sr * 2, (w, i) => {
-      const t = i / sr;
-      if ((i & 31) === 0) {
-        r1.bandpass(sr, 600 + 160 * f1(t), 2.2);
-        r2.bandpass(sr, 1350 + 350 * f2(t), 2.6);
+/**
+ * A crowd bed: formant babble, separate voices (shouts or talk), laughs, cups or bronze
+ * knocking, whispers and a drone, then distance. One recipe for the host far down the pass
+ * ('din'), the suitors at table ('murmur') and the dead at the trench ('shades').
+ *   babble: gain of the formant babble (0: none); f1/f1w/q1, f2/f2w/q2, f3/g3: its bands; syl: [kMin,
+ *     kMax] syllable cycles per loop and sylDepth; rumble: the crowd's low body.
+ *   voices: { count, f0: [lo, hi], dur: [lo, hi], gain, vowels, ... addVoice options }.
+ *   laughs: { count, gain }. knocks: { count, f: [lo, hi], t60: [lo, hi], gain }.
+ *   whispers: { count, gain }. drone: { f, gain }. lp: low-pass on the voices; space: space() opts.
+ */
+export function makeCrowd({ sr = 16000, dur = 16, loud = 0.2, babble = 2.2, f1 = 600, f1w = 160, q1 = 2.2, f2 = 1350, f2w = 350, q2 = 2.6,
+  f3 = 2400, g3 = 0.25, syl = [30, 70], sylDepth = 0.15, rumble = 0.7, voices = null, laughs = null, knocks = null, whispers = null,
+  drone = null, lp = 1800, space: sp = null }) {
+  return {
+    kind: 'ambience', sr, dur, loud,
+    *gen(out, sr, L, rng, noise) {
+      const n = out.length;
+      for (let i = 0; i < n; i++) out[i] = noise();
+      const w1 = periodicWobble(rng, L, 3, 3, 9), w2 = periodicWobble(rng, L, 3, 3, 9), sy = periodicWobble(rng, L, 4, syl[0], syl[1]);
+      if (babble > 0) {
+        const pink = { b0: 0, b1: 0, b2: 0 };
+        const r1 = new Biquad(), r2 = new Biquad(), r3 = new Biquad().bandpass(sr, f3, 2), lpR = new Biquad().lowpass(sr, 160, 0.7);
+        let br = 0;
+        yield* processCircularGen(out, sr * 2, (w, i) => {
+          const t = i / sr;
+          if ((i & 31) === 0) {
+            r1.bandpass(sr, f1 + f1w * w1(t), q1);
+            r2.bandpass(sr, f2 + f2w * w2(t), q2);
+          }
+          pink.b0 = 0.99765 * pink.b0 + w * 0.099046;
+          pink.b1 = 0.963 * pink.b1 + w * 0.2965164;
+          pink.b2 = 0.57 * pink.b2 + w * 1.0526913;
+          const p = (pink.b0 + pink.b1 + pink.b2 + w * 0.1848) * 0.2;
+          br = br * 0.995 + w * 0.07;
+          const b = (r1.process(p) * 1.4 + r2.process(p) * 0.8 + r3.process(p) * g3) * (1 - sylDepth + sylDepth * sy(t));
+          return b * babble + lpR.process(br) * rumble;
+        });
+      } else {
+        out.fill(0);
       }
-      pink.b0 = 0.99765 * pink.b0 + w * 0.099046;
-      pink.b1 = 0.963 * pink.b1 + w * 0.2965164;
-      pink.b2 = 0.57 * pink.b2 + w * 1.0526913;
-      const p = (pink.b0 + pink.b1 + pink.b2 + w * 0.1848) * 0.2;
-      br = br * 0.995 + w * 0.07;
-      const babble = (r1.process(p) * 1.4 + r2.process(p) * 0.8 + r3.process(p) * 0.25) * (0.85 + 0.15 * syl(t));
-      return babble * 2.2 + lp.process(br) * 0.7;
-    });
-    // Shouts carried on the wind.
-    const tmp = new Float32Array(n);
-    const fm = [0, 0, 0, 0];
-    const vs = ['a', 'o', 'e', 'ae', 'uh'];
-    for (let s = 0; s < 14; s++) {
-      const dur = 0.35 + rng.next() * 0.6;
-      const f = 140 + rng.next() * 130;
-      const path = [0, rng.pick(vs), dur * 0.6, rng.pick(vs)];
-      const ev = new Float32Array(Math.ceil(dur * sr) + 8);
-      addVoice(ev, sr, 0, {
-        dur, seed: 900 + s, breath: 0.3, jitter: 0.05, shimmer: 0.15, rough: 0.4, oq: 0.45, tilt: 2500, presence: 4, air: 0.3,
-        f0: (t) => f * (1 + 0.12 * Math.sin(Math.PI * t / dur)),
-        amp: (t) => Math.sin(Math.PI * Math.min(1, t / dur)),
-        vowel: (t) => vowelAt(path, t, fm),
-      });
-      wrapAdd(tmp, ev, Math.round(rng.next() * n), (0.4 + rng.next() * 0.6) * 0.035);
-    }
-    yield;
-    // Bronze and iron knocking together somewhere in the host.
-    for (let c = 0; c < 90; c++) {
-      const ev = new Float32Array(Math.round(0.25 * sr));
-      const f = 900 + rng.next() * 2600;
-      addModes(ev, sr, 0, [{ f, amp: 1, t60: 0.06 + rng.next() * 0.12, phase: 0 }, { f: f * (1.5 + rng.next()), amp: 0.5, t60: 0.05, phase: 0 }], { attack: 0.0005 });
-      wrapAdd(tmp, ev, Math.round(rng.next() * n), 0.04 * (0.2 + rng.next()));
-    }
-    yield;
-    const lpS = new Biquad().lowpass(sr, 1800, 0.7);
-    processCircular(tmp, sr, (x) => lpS.process(x));
-    for (let i = 0; i < n; i++) out[i] += tmp[i];
-    // Distance: a soft top and a wash of reverb from the valley walls.
-    yield* space(out, sr, { room: 0.85, damp: 0.5, wet: 0.45, lp: 2400, warm: 3 });
-  },
+      const tmp = new Float32Array(n);
+      const fm = [0, 0, 0, 0];
+      if (voices) {
+        // Separate voices: shouts carried on the wind, or the talk at the next table.
+        const vs = voices.vowels || ['a', 'o', 'e', 'ae', 'uh'];
+        for (let s = 0; s < voices.count; s++) {
+          const d = voices.dur[0] + rng.next() * (voices.dur[1] - voices.dur[0]);
+          const f = voices.f0[0] + rng.next() * (voices.f0[1] - voices.f0[0]);
+          const path = [0, rng.pick(vs), d * 0.6, rng.pick(vs)];
+          const ev = new Float32Array(Math.ceil(d * sr) + 8);
+          const rise = voices.rise == null ? 0.12 : voices.rise;
+          addVoice(ev, sr, 0, {
+            dur: d, seed: 900 + s, breath: voices.breath ?? 0.3, jitter: 0.05, shimmer: 0.15, rough: voices.rough ?? 0.4, oq: voices.oq ?? 0.45,
+            tilt: voices.tilt ?? 2500, presence: voices.presence ?? 4, air: voices.air ?? 0.3,
+            f0: (t) => f * (1 + rise * Math.sin(Math.PI * t / d)),
+            amp: (t) => Math.sin(Math.PI * Math.min(1, t / d)),
+            vowel: (t) => vowelAt(path, t, fm),
+          });
+          wrapAdd(tmp, ev, Math.round(rng.next() * n), (0.4 + rng.next() * 0.6) * voices.gain);
+        }
+        yield;
+      }
+      if (laughs) {
+        // Laughter: a falling run of breathy "ha"s.
+        for (let s = 0; s < laughs.count; s++) {
+          const d = 0.7 + rng.next() * 0.7;
+          const rate = 4.5 + rng.next() * 1.5;
+          const f = 170 + rng.next() * 110;
+          const v = rng.pick(['a', 'ae', 'uh']);
+          const ev = new Float32Array(Math.ceil(d * sr) + 8);
+          addVoice(ev, sr, 0, {
+            dur: d, seed: 700 + s, breath: 0.6, jitter: 0.06, shimmer: 0.2, rough: 0.3, oq: 0.5, tilt: 2800, presence: 5, air: 0.5,
+            f0: (t) => f * (1.15 - 0.3 * t / d),
+            amp: (t) => Math.pow(Math.max(0, Math.sin(Math.PI * rate * t)), 2) * Math.min(1, (d - t) / 0.2),
+            vowel: () => VOWELS[v],
+          });
+          wrapAdd(tmp, ev, Math.round(rng.next() * n), laughs.gain * (0.5 + rng.next() * 0.5));
+        }
+        yield;
+      }
+      if (knocks) {
+        // Bronze and iron knocking together in the host, or cups set down on the tables.
+        for (let c = 0; c < knocks.count; c++) {
+          const ev = new Float32Array(Math.round(0.25 * sr));
+          const f = knocks.f[0] + rng.next() * (knocks.f[1] - knocks.f[0]);
+          addModes(ev, sr, 0, [{ f, amp: 1, t60: knocks.t60[0] + rng.next() * (knocks.t60[1] - knocks.t60[0]), phase: 0 }, { f: f * (1.5 + rng.next()), amp: 0.5, t60: 0.05, phase: 0 }], { attack: 0.0005 });
+          wrapAdd(tmp, ev, Math.round(rng.next() * n), knocks.gain * (0.2 + rng.next()));
+        }
+        yield;
+      }
+      if (whispers) {
+        // The dead: unvoiced breath through a mouth that shapes no words, rising and falling.
+        const rs = [new Reson(), new Reson()], hp = new Biquad();
+        const names = ['a', 'o', 'u', 'e', 'i', 'uh'];
+        for (let s = 0; s < whispers.count; s++) {
+          const d = 0.6 + rng.next() * 1.4;
+          const A = VOWELS[rng.pick(names)], B = VOWELS[rng.pick(names)];
+          const rate = 2.5 + rng.next() * 3;
+          const ev = new Float32Array(Math.ceil(d * sr));
+          hp.highpass(sr, 500, 0.7);
+          rs[0].y1 = rs[0].y2 = rs[1].y1 = rs[1].y2 = 0;
+          for (let i = 0; i < ev.length; i++) {
+            const t = i / sr;
+            if ((i & 31) === 0) {
+              const u = smooth01(t / d);
+              rs[0].set(sr, A[0] + (B[0] - A[0]) * u, 160);
+              rs[1].set(sr, A[1] + (B[1] - A[1]) * u, 200);
+            }
+            const x = hp.process(noise());
+            const env = Math.sin(Math.PI * t / d) * (0.4 + 0.6 * Math.pow(Math.abs(Math.sin(Math.PI * rate * t)), 1.5));
+            ev[i] = (rs[0].process(x) * 0.7 + rs[1].process(x)) * env;
+          }
+          wrapAdd(tmp, ev, Math.round(rng.next() * n), whispers.gain * (0.4 + rng.next() * 0.6));
+        }
+        yield;
+      }
+      const lpS = new Biquad().lowpass(sr, lp, 0.7);
+      processCircular(tmp, sr, (x) => lpS.process(x));
+      for (let i = 0; i < n; i++) out[i] += tmp[i];
+      if (drone) {
+        // A drone under the ground, too low to place: it swells and ebbs.
+        const f = loopFreq(drone.f, L);
+        const sw = periodicWobble(rng, L, 3, 1, 4);
+        for (let i = 0; i < n; i++) {
+          const t = i / sr;
+          const a = drone.gain * (0.65 + 0.35 * sw(t));
+          out[i] += a * (Math.sin(TAU * f * t) + 0.45 * Math.sin(TAU * 2 * f * t + 0.7) + 0.18 * Math.sin(TAU * 3 * f * t + 1.9));
+        }
+      }
+      if (sp) yield* space(out, sr, sp);
+    },
+  };
+}
+
+// Tens of thousands of men a few hundred metres away: babble, feet, shouts, metal; a soft top
+// and a wash of reverb from the valley walls.
+LOOPS.din = makeCrowd({
+  voices: { count: 14, f0: [140, 270], dur: [0.35, 0.95], gain: 0.035 },
+  knocks: { count: 90, f: [900, 3500], t60: [0.06, 0.18], gain: 0.04 },
+  space: { room: 0.85, damp: 0.5, wet: 0.45, lp: 2400, warm: 3 },
+});
+
+// The suitors at their tables: nearer and brighter, faster syllables, talk at the next table,
+// laughter and cups set down. LOW renders the talk alone (no laughs, no cups) and fewer voices.
+const MURMUR = {
+  dur: 12, loud: 0.18, babble: 1.6, f1: 650, f1w: 200, q1: 1.6, f2: 1600, f2w: 420, q2: 2, f3: 2800, g3: 0.4, syl: [48, 84], sylDepth: 0.35, rumble: 0.35,
+  lp: 5000, space: { room: 0.7, damp: 0.45, wet: 0.22, lp: 6500, warm: 2 },
 };
+LOOPS.murmur = makeCrowd({
+  ...MURMUR,
+  voices: { count: 40, f0: [100, 210], dur: [0.3, 0.9], gain: 0.03, rough: 0.2, tilt: 2800, presence: 6, air: 0.5, breath: 0.2, oq: 0.55, rise: 0.08 },
+  laughs: { count: 6, gain: 0.05 },
+  knocks: { count: 26, f: [1900, 4800], t60: [0.05, 0.16], gain: 0.03 },
+});
+LOOPS.murmurLow = makeCrowd({
+  ...MURMUR,
+  voices: { count: 16, f0: [100, 210], dur: [0.3, 0.9], gain: 0.03, rough: 0.2, tilt: 2800, presence: 6, air: 0.5, breath: 0.2, oq: 0.55, rise: 0.08 },
+});
+
+// The shades at the trench: whispers without words over a 40 Hz drone, far and wet.
+LOOPS.shades = makeCrowd({
+  dur: 16, loud: 0.16, babble: 0, rumble: 0, lp: 3200,
+  whispers: { count: 34, gain: 0.5 },
+  drone: { f: 40, gain: 0.22 },
+  space: { room: 0.92, damp: 0.5, wet: 0.6, lp: 3800, warm: 4 },
+});
 
 LOOPS.cicadas = {
   kind: 'ambience', sr: 22050, dur: 12, loud: 0.16,
@@ -490,30 +602,220 @@ LOOPS.cicadas = {
   },
 };
 
+// The beds below render only when a place asks for them (audio.js AMBIENCE), never at boot.
+
+LOOPS.cave = {
+  kind: 'ambience', sr: 16000, dur: 12, loud: 0.13,
+  *gen(out, sr, L, rng, noise) {
+    const n = out.length;
+    // The cave's room tone: still air in a closed rock room, a low pressure that never settles,
+    // the hollow "shell" ring of its resonances (what a phone speaker actually carries), and far
+    // drips from the back of the cave lost in their own reverb.
+    const sw = periodicWobble(rng, L, 3, 1, 4), sw2 = periodicWobble(rng, L, 3, 1, 5);
+    const lp = new Biquad().lowpass(sr, 180, 0.7);
+    const modes = [[190, 7, 1], [330, 9, 0.8], [540, 10, 0.55], [870, 12, 0.3]].map(([f, q, a]) => [new Biquad().bandpass(sr, f, q), a]);
+    let br = 0;
+    for (let i = 0; i < n; i++) out[i] = noise();
+    processCircular(out, sr * 2, (w, i) => {
+      br = br * 0.996 + w * 0.06;
+      const t = i / sr;
+      let h = 0;
+      for (const [bq, a] of modes) h += bq.process(w) * a;
+      return lp.process(br) * (0.75 + 0.25 * sw(t)) * 0.45 + h * 1.4 * (0.7 + 0.3 * sw2(t));
+    });
+    yield;
+    const far = new Float32Array(n);
+    for (let c = 0; c < 9; c++) {
+      const ev = new Float32Array(Math.round(0.08 * sr));
+      const f = 900 + rng.next() * 900;
+      addModes(ev, sr, 0, [{ f, amp: 1, t60: 0.05, phase: 0 }], { attack: 0.0004 });
+      wrapAdd(far, ev, Math.round(rng.next() * n), 0.05 * (0.4 + rng.next()));
+    }
+    const lpF = new Biquad().lowpass(sr, 2500, 0.7);
+    processCircular(far, sr, (x) => lpF.process(x));
+    yield* space(far, sr, { room: 0.9, damp: 0.55, wet: 1.2, lp: 2200, warm: 4 });
+    for (let i = 0; i < n; i++) out[i] += far[i];
+  },
+};
+
+LOOPS.swell = {
+  kind: 'ambience', sr: 16000, dur: 16, loud: 0.19,
+  *gen(out, sr, L, rng, noise) {
+    const n = out.length;
+    // The open sea far from any shore: no breakers, only the heave, chop slapping on chop, and
+    // the hiss of whitecaps far off.
+    const heave = periodicWobble(rng, L, 3, 2, 5), chop = periodicWobble(rng, L, 5, 9, 30), hissW = periodicWobble(rng, L, 3, 2, 6);
+    const lp = new Biquad().lowpass(sr, 320, 0.7), bp = new Biquad(), hp = new Biquad().highpass(sr, 2400, 0.7);
+    let br = 0;
+    for (let i = 0; i < n; i++) out[i] = noise();
+    yield* processCircularGen(out, sr * 2, (w, i) => {
+      const t = i / sr;
+      if ((i & 31) === 0) bp.bandpass(sr, 520 + 260 * heave(t), 1.1);
+      br = br * 0.995 + w * 0.08;
+      const h = 0.5 + 0.5 * heave(t), c = Math.max(0, chop(t));
+      return lp.process(br) * (0.55 + 0.45 * h) * 0.6 + bp.process(w) * c * c * 0.9 + hp.process(w) * (0.04 + 0.05 * (0.5 + 0.5 * hissW(t)));
+    });
+  },
+};
+
+LOOPS.wash = {
+  kind: 'ambience', sr: 16000, dur: 8, loud: 0.16,
+  *gen(out, sr, L, rng, noise) {
+    // Water running along the hull and gurgling in the oar ports: a band of noise that rises and
+    // falls with the boat's way, and small bubbles.
+    const sw = periodicWobble(rng, L, 4, 2, 8);
+    const bp = new Biquad(), lp = new Biquad().lowpass(sr, 260, 0.7);
+    for (let i = 0; i < out.length; i++) out[i] = noise();
+    yield* processCircularGen(out, sr, (w, i) => {
+      const t = i / sr;
+      const g = 0.5 + 0.5 * sw(t);
+      if ((i & 31) === 0) bp.bandpass(sr, 900 + 700 * g, 0.8);
+      return bp.process(w) * (0.35 + 0.65 * g) + lp.process(w) * 0.5;
+    });
+    for (let c = 0; c < 40; c++) {
+      const ev = new Float32Array(Math.round(0.05 * sr));
+      const f = 500 + rng.next() * 1200;
+      // A bubble: a sine whose pitch rises as it closes.
+      for (let i = 0, ph = 0; i < ev.length; i++) {
+        const t = i / sr;
+        ph += TAU * f * (1 + 2.5 * t) / sr;
+        ev[i] = Math.sin(ph) * adEnv(t, 0.001, 0.012);
+      }
+      wrapAdd(out, ev, Math.round(rng.next() * out.length), 0.12 * (0.3 + rng.next()));
+    }
+  },
+};
+
+LOOPS.hearth = {
+  kind: 'ambience', sr: 22050, dur: 8, loud: 0.14,
+  *gen(out, sr, L, rng, noise) {
+    const n = out.length;
+    // A wood fire on a hearth: the soft roar of the flames, breathing, and small sap pops.
+    const sw = periodicWobble(rng, L, 4, 2, 9);
+    const lp = new Biquad().lowpass(sr, 340, 0.7), bp = new Biquad().bandpass(sr, 900, 0.7);
+    for (let i = 0; i < n; i++) out[i] = noise();
+    processCircular(out, sr, (w, i) => {
+      const g = 0.6 + 0.4 * sw(i / sr);
+      return lp.process(w) * g * 0.7 + bp.process(w) * g * g * 0.22;
+    });
+    yield;
+    for (let c = 0; c < 70; c++) {
+      const ev = new Float32Array(Math.round(0.03 * sr));
+      addNoiseBurst(ev, sr, 0, noise, { attack: 0.0002, tau: 0.002 + rng.next() * 0.004, amp: 1, filter: new Biquad().bandpass(sr, 1500 + rng.next() * 3500, 1.5) });
+      wrapAdd(out, ev, Math.round(rng.next() * n), 0.25 * Math.pow(rng.next(), 2));
+    }
+  },
+};
+
+/**
+ * The Sirens' song: three women's voices in close harmony without words, through a slow chain
+ * of chords; each chord a breath-long phrase that swells and fades, so the loop has no seam.
+ */
+function sirensLoop(sr, nVoices) {
+  const CHORDS = [['D4', 'F4', 'A4'], ['E4', 'G4', 'C5'], ['C4', 'F4', 'A4'], ['D4', 'G4', 'Bb4']];
+  const PH = 5.5; // s per chord
+  return {
+    kind: 'ambience', sr, dur: CHORDS.length * PH, loud: 0.15,
+    *gen(out, sr, L, rng) {
+      const fm = [0, 0, 0, 0];
+      const paths = [[0, 'a', 2.5, 'o', 5, 'a'], [0, 'o', 3, 'u', 5.5, 'o'], [0, 'e', 2, 'a', 5, 'o']];
+      for (let c = 0; c < CHORDS.length; c++) {
+        for (let v = 0; v < nVoices; v++) {
+          const note = CHORDS[c][v === 1 && nVoices === 2 ? 2 : v];
+          const d = PH + 1.2;
+          const f = noteFreq(note) * (1 + (rng.next() - 0.5) * 0.004);
+          const vr = 5 + rng.next() * 0.8, vp = rng.next() * TAU;
+          const path = paths[(v + c) % paths.length];
+          const ev = new Float32Array(Math.ceil(d * sr) + 8);
+          addVoice(ev, sr, 0, {
+            dur: d, seed: 4000 + c * 7 + v, breath: 0.18, jitter: 0.008, shimmer: 0.04, rough: 0, oq: 0.7, tilt: 3200, presence: 4, air: 0.6,
+            bw: [80, 100, 140, 200],
+            // A scoop up into each note, then a slow vibrato that opens as the phrase swells.
+            f0: (t) => f * (1 - 0.03 * Math.exp(-t / 0.12)) * (1 + 0.006 * Math.sin(TAU * vr * t + vp) * smooth01((t - 0.6) / 1.5)),
+            amp: (t) => smooth01(t / 1.1) * smooth01((d - t) / 1.2) * (0.85 + 0.15 * Math.sin(Math.PI * t / d)),
+            // Women's formants: the men's vowels raised by about 17%.
+            vowel: (t) => {
+              const o = vowelAt(path, t, fm);
+              for (let k = 0; k < 4; k++) o[k] *= 1.17;
+              return o;
+            },
+          });
+          wrapAdd(out, ev, Math.round((c * PH - 0.6) * sr), 0.5);
+          yield;
+        }
+      }
+      yield* space(out, sr, { room: 0.88, damp: 0.35, wet: 0.45, lp: 7000, warm: 4 });
+    },
+  };
+}
+LOOPS.sirens = sirensLoop(22050, 3);
+// LOW: two voices at 16 kHz (half the memory and under half the render).
+LOOPS.sirensLow = sirensLoop(16000, 2);
+
 /** Loop names by kind. */
 export const MUSIC_NAMES = ['title', 'battle', 'lastStand'];
-export const AMBIENCE_LAYERS = ['wind', 'sea', 'din', 'cicadas'];
+export const AMBIENCE_LAYERS = ['wind', 'sea', 'din', 'cicadas', 'swell', 'wash', 'cave', 'murmur', 'hearth', 'shades'];
+/** Beds that render at boot (behind the title screen); every other bed renders when a place wants it. */
+export const BOOT_BEDS = ['wind', 'sea', 'cicadas', 'din'];
 
 
 /**
- * A stereo impulse response for the convolution reverb of the open pass: a pre-delay, a few
- * early reflections off the cliff (stronger on the left), then a decaying diffuse tail whose
- * highs die away faster than its lows. Energy-normalized per channel.
+ * Rooms for the convolution reverb (audio.setRoom). seconds: the tail's length (60 dB); predelay:
+ * when the diffuse tail starts; refl: early reflections [t (s), left, right]; hfStart/hfTau/
+ * hfFloor: the tail's top falls from hfStart toward hfFloor with that time constant (a dark room
+ * loses its highs fast); density: below 1 the tail is grainy (sparse echoes in a vast space).
  */
-export function renderImpulse(sr, seconds = 1.3, seed = 5) {
-  const n = Math.round(seconds * sr);
+const PASS_REFL = [[0.011, 0.5, 0.25], [0.019, 0.42, 0.2], [0.031, 0.3, 0.12], [0.047, 0.22, 0.18], [0.063, 0.15, 0.1]];
+export const ROOMS = {
+  // The open pass between cliff and sea (the boot room): reflections off the cliff on the left.
+  pass: { seconds: 1.3, predelay: 0.008, refl: PASS_REFL, hfStart: 9000, hfTau: 0.35, hfFloor: 900, density: 1 },
+  // The Cyclops' cave: long, dark, many close reflections off the rock.
+  cave: { seconds: 2.4, predelay: 0.01, hfStart: 4500, hfTau: 0.22, hfFloor: 380, density: 1,
+    refl: [[0.009, 0.55, 0.45], [0.016, 0.42, 0.5], [0.024, 0.4, 0.34], [0.037, 0.3, 0.33], [0.052, 0.26, 0.2], [0.071, 0.18, 0.2]] },
+  // A timbered hall: a first reflection off the floor and tables at ~18 ms, a warm, woody tail.
+  hall: { seconds: 1.3, predelay: 0.006, hfStart: 6500, hfTau: 0.3, hfFloor: 1300, density: 1,
+    refl: [[0.018, 0.6, 0.55], [0.025, 0.28, 0.34], [0.038, 0.26, 0.22], [0.054, 0.18, 0.2]] },
+  // The open sea: nothing to reflect but the deck and the water; nearly dry.
+  sea: { seconds: 0.45, predelay: 0.003, hfStart: 9000, hfTau: 0.15, hfFloor: 2500, density: 1, refl: [[0.005, 0.18, 0.15]] },
+  // The edge of the world: a vast, sparse space, late to answer.
+  underworld: { seconds: 3.2, predelay: 0.06, hfStart: 5000, hfTau: 0.7, hfFloor: 600, density: 0.35,
+    refl: [[0.072, 0.3, 0.22], [0.097, 0.2, 0.28], [0.134, 0.16, 0.13]] },
+};
+/** The longest IR each quality renders (s): a convolver's cost grows with its IR. */
+export const ROOM_CAP = { low: 0.8, medium: 1.6, high: Infinity };
+
+/** The renderImpulse options for room `name` at `quality` (unknown rooms: the pass). */
+export function roomImpulse(name, quality) {
+  const r = ROOMS[name] || ROOMS.pass;
+  const cap = ROOM_CAP[quality] || ROOM_CAP.medium;
+  return { ...r, seconds: Math.min(r.seconds, cap) };
+}
+
+/**
+ * A stereo impulse response for the convolution reverb: a pre-delay, a few early reflections,
+ * then a decaying diffuse tail whose highs die away faster than its lows. Energy-normalized per
+ * channel. `opts` is a number of seconds (the pass) or { seconds, predelay, refl, hfStart, hfTau,
+ * hfFloor, density } (see ROOMS); missing fields are the pass's.
+ */
+export function renderImpulse(sr, opts = 1.3, seed = 5) {
+  const o = typeof opts === 'number' ? { ...ROOMS.pass, seconds: opts } : { ...ROOMS.pass, ...opts };
+  const { seconds, predelay, refl, hfStart, hfTau, hfFloor, density } = o;
+  const n = Math.max(1, Math.round(seconds * sr));
   const chans = [new Float32Array(n), new Float32Array(n)];
   const rng = createRng(seed);
-  const refl = [[0.011, 0.5, 0.25], [0.019, 0.42, 0.2], [0.031, 0.3, 0.12], [0.047, 0.22, 0.18], [0.063, 0.15, 0.1]];
   for (let c = 0; c < 2; c++) {
     const out = chans[c];
     const noise = createNoise(seed * 17 + c * 101);
-    const lp = new OnePole(sr, 9000);
+    const sparse = density < 1 ? createRng(seed * 31 + c) : null;
+    const boost = sparse ? 1 / Math.sqrt(density) : 1;
+    const lp = new OnePole(sr, hfStart);
     for (let i = 0; i < n; i++) {
       const t = i / sr;
-      if ((i & 63) === 0) lp.set(sr, 9000 * Math.exp(-t / 0.35) + 900);
-      const env = smooth01((t - 0.008) / 0.025) * Math.exp(-6.9 * t / seconds);
-      out[i] = lp.process(noise()) * env;
+      if ((i & 63) === 0) lp.set(sr, hfStart * Math.exp(-t / hfTau) + hfFloor);
+      const env = smooth01((t - predelay) / 0.025) * Math.exp(-6.9 * t / seconds);
+      let x = noise();
+      if (sparse) x = sparse.next() < density ? x * boost : 0;
+      out[i] = lp.process(x) * env;
     }
     for (const [t, l, r] of refl) {
       const j = Math.round((t + rng.next() * 0.002) * sr);

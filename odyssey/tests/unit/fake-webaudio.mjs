@@ -4,6 +4,7 @@
 // (or synthesized by a fill function, so 46 MB cues cost nothing until read), and decodeAudioData
 // returns what the fake "file" bytes describe. Used by tests/unit/music-cues.test.mjs.
 import { SFX } from '../../src/main/assets/game/js/audio/sfx.js';
+import { LOOPS, loopLength } from '../../src/main/assets/game/js/audio/loops.js';
 
 export class FakeParam {
   constructor(ctx, v) {
@@ -73,8 +74,10 @@ export class FakeNode {
     this.outs.add(n);
     return n;
   }
-  disconnect() {
-    this.outs.clear();
+  /** disconnect() drops every output; disconnect(node) only that one (as WebAudio does). */
+  disconnect(n) {
+    if (n) this.outs.delete(n);
+    else this.outs.clear();
   }
 }
 
@@ -302,9 +305,13 @@ export class FakeWorker {
   postMessage(req) {
     FakeWorker.requests.push(req);
     const reply = () => {
-      const n = req.kind === 'sfx' ? SFX[req.name].variants : 1;
-      const chans = Array.from({ length: n }, () => new Float32Array(16));
-      if (this.onmessage) this.onmessage({ data: { id: req.id, kind: req.kind, name: req.name, sr: req.kind === 'sfx' ? req.sr : 24000, chans, ms: 0 } });
+      // A room's IR (kind 'ir') comes back stereo, as long as its options ask.
+      const n = req.kind === 'sfx' ? SFX[req.name].variants : req.kind === 'ir' ? 2 : 1;
+      // FakeWorker.realLoops: loops come back at their true length and rate (memory budgets).
+      const real = req.kind === 'loop' && FakeWorker.realLoops;
+      const len = req.kind === 'ir' ? Math.round(req.opts.seconds * req.sr) : real ? loopLength(req.name) : 16;
+      const chans = Array.from({ length: n }, () => new Float32Array(len));
+      if (this.onmessage) this.onmessage({ data: { id: req.id, kind: req.kind, name: req.name, sr: req.kind === 'loop' ? (real ? LOOPS[req.name].sr : 24000) : req.sr, chans, ms: 0 } });
     };
     if (req.kind === 'loop' && FakeWorker.holdLoops) FakeWorker.held.push(reply);
     else setImmediate(reply);
@@ -319,6 +326,7 @@ FakeWorker.all = [];
 FakeWorker.requests = [];
 FakeWorker.held = [];
 FakeWorker.holdLoops = false;
+FakeWorker.realLoops = false;
 
 /**
  * Installs the fakes as globals (window, Worker, fetch, performance.now) and returns controls:

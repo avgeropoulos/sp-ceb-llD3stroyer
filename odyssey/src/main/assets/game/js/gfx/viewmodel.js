@@ -38,6 +38,7 @@ import {
   bowGeometry, bendBow, discusGeometry, BOW, DISCUS, ARROW_LEN,
 } from './viewmodel/meshes.js';
 import { createOverlay } from './viewmodel/overlay.js';
+import { motionScale, handScale } from '../core/comfort.js';
 import { createTrail } from './viewmodel/trail.js';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
 
@@ -350,7 +351,7 @@ export function createViewmodel(ctx) {
 
   const trail = createTrail(28);
   sway.add(trail.mesh);
-  const overlay = createOverlay();
+  const overlay = createOverlay({ flatDrain: low });
   scene.add(overlay);
 
   // Lights: own sun (no shadows) and sky fill; directions follow the main camera every update.
@@ -379,7 +380,7 @@ export function createViewmodel(ctx) {
     prevZ: 0,
     swayYaw: 0, swayYawV: 0, swayPitch: 0, swayPitchV: 0,
     speed: 0, bobPhase: 0, breath: 0, time: 0,
-    overlay: { vignette: 0, hurt: 0, helmet: false },
+    overlay: { vignette: 0, hurt: 0, helmet: false, drain: 0 },
     first: true,
     snap: 0.2,                 // seconds after reset during which weapon changes snap (no draw)
     lightScan: 0,
@@ -1473,15 +1474,23 @@ export function createViewmodel(ctx) {
       st.time += dt;
       if (dt > 0 && (!pl || !pl.pos)) st.speed *= Math.exp(-6 * dt);
     }
-    const bob = clamp(st.speed / 2.2, 0, 1);
-    const ph = st.bobPhase;
-    const br = Math.sin(st.breath * Math.PI * 2 * 0.23);
+    // The player's gait (game/player.js) drives the hands when it is there, so they dip with the
+    // camera's foot plants and swing harder in a sprint; else the rig's own travel phase.
+    const gait = pl && pl.gait;
+    const ph = gait ? gait.phase : st.bobPhase;
+    // Camera motion: the hands keep half their bob and sway at Off (they are held, not floating).
+    const hs = handScale(motionScale(ctx.settings));
+    const bob = clamp(st.speed / 2.2, 0, 1) * (gait ? 1 + 0.4 * gait.sprint : 1) * hs;
+    const br = Math.sin(st.breath * Math.PI * 2 * 0.23) * hs;
+    const swY = st.swayYaw * hs;
+    // With the gait, the hands drop on every foot plant (each multiple of PI), as the camera does.
+    const dip = gait ? 1 - Math.abs(Math.sin(ph)) : Math.abs(Math.cos(ph * 0.5));
     rigOff.p.set(
       Math.sin(ph * 0.5) * 0.011 * bob,
-      -Math.abs(Math.cos(ph * 0.5)) * 0.016 * bob + 0.008 * bob + br * 0.003,
+      -dip * 0.016 * bob + 0.008 * bob + br * 0.003,
       0,
     );
-    rigOff.r.set(st.swayPitch + br * 0.004 + 0.008 * bob * Math.cos(ph), st.swayYaw, Math.sin(ph * 0.5) * 0.012 * bob + st.swayYaw * 0.35);
+    rigOff.r.set(st.swayPitch * hs + br * 0.004 + 0.008 * bob * Math.cos(ph), swY, Math.sin(ph * 0.5) * 0.012 * bob + swY * 0.35);
     // Idle drift so the hands are never perfectly still.
     rigOff.r.x += Math.sin(st.time * 0.9) * 0.002 + Math.sin(st.time * 2.3) * 0.001;
     rigOff.r.y += Math.sin(st.time * 0.7 + 1) * 0.002;
@@ -1598,6 +1607,7 @@ export function createViewmodel(ctx) {
     const u = overlay.material.uniforms;
     u.uVignette.value = st.overlay.vignette;
     u.uHurt.value = st.overlay.hurt;
+    u.uDrain.value = st.overlay.drain;
     u.uHelmet.value = st.overlay.helmet ? 1 : 0;
     u.uAspect.value = cam.aspect || 16 / 9;
     u.uTime.value = st.time;
@@ -1640,6 +1650,7 @@ export function createViewmodel(ctx) {
       st.snap = 0.2;
       st.overlay.vignette = 0;
       st.overlay.hurt = 0;
+      st.overlay.drain = 0;
       st.leftArm = null;
       st.leftInit = false;
       st.leftBlend = 1;
@@ -1656,6 +1667,7 @@ export function createViewmodel(ctx) {
     setOverlay(o = {}) {
       if (typeof o.vignette === 'number') st.overlay.vignette = clamp(o.vignette, 0, 1);
       if (typeof o.hurt === 'number') st.overlay.hurt = clamp(o.hurt, 0, 1);
+      if (typeof o.drain === 'number') st.overlay.drain = clamp(o.drain, 0, 1);
       if (typeof o.helmet === 'boolean') st.overlay.helmet = o.helmet;
     },
     update,

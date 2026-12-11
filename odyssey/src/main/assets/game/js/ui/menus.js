@@ -67,6 +67,7 @@ export const FIELDS = [
   { tab: 'controls', key: 'aimAssist', type: 'toggle', label: 'Aim assist', hint: 'Touch and keyboard: turn toward your foe' },
   { tab: 'controls', key: 'leftHanded', type: 'toggle', label: 'Left-handed', hint: 'Mirror the touch layout and demos' },
   { tab: 'game', key: 'haptics', type: 'toggle', label: 'Haptics', hint: 'Feel every blow' },
+  { tab: 'game', key: 'cameraMotion', type: 'seg', label: 'Camera motion', hint: 'Head bob, sway and camera jolts', options: [['full', 'Full'], ['reduced', 'Reduced'], ['off', 'Off']] },
   { tab: 'sound', key: 'master', type: 'range', label: 'Master volume', min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
   { tab: 'sound', key: 'music', type: 'range', label: 'Music', min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
   { tab: 'sound', key: 'sfx', type: 'range', label: 'Effects', min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },

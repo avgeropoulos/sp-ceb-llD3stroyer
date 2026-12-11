@@ -1,9 +1,12 @@
 /**
  * Set 'ismarus' (Od. 9.39–61): Ismarus, town of the Cicones. A small walled town of rubble and
  * mudbrick houses with flat roofs toward −Z (z −23 … −51), wine jars, olive trees and sheep pens
- * on the open ground before it, and Odysseus' black ships beached behind the player (+Z).
+ * on the open ground before it, and Odysseus' black ships beached behind the player (+Z). The
+ * town is being sacked (9.40): two roofs burn under thick black smoke, and gulls wheel over the
+ * strand.
  */
 import { createKit } from './kit-coast.js';
+import { makeKit } from './kit-indoor.js';
 
 export function build(api) {
   const { THREE } = api;
@@ -114,8 +117,10 @@ export function build(api) {
     { x: 5.8, z: -39.6, w: 5.0, d: 4.4, door: 'w', h: 2.6, plaster: [0.8, 0.66, 0.5] },
     { x: 5.9, z: -45.4, w: 4.6, d: 4.0, door: 'w', h: 2.9 },
   ];
+  const roofs = [];
   for (const h of houses) {
     const r = kit.house(stone, earth, wood, h);
+    roofs.push(r.top);
     // a ladder up to the roof on some houses
     if (R.next() < 0.5) {
       const sx = h.door === 'e' ? h.x + h.w / 2 + 0.25 : h.x - h.w / 2 - 0.25;
@@ -150,7 +155,28 @@ export function build(api) {
   kit.smoke(5.6, gh(5.6, -39.6) + 2.9, -39.6, { height: 9, width: 2.2, n: 18, grey: 0.6, alpha: 0.45 });
   kit.smoke(-5.0, gh(-5, -42.6) + 3.1, -42.6, { height: 8, width: 2.0, n: 14, grey: 0.6, alpha: 0.4 });
 
+  // --- The sack: two burning roofs, the nearer one lighting the street ---
+  const burning = [0, 5].map((i) => ({ x: houses[i].x, z: houses[i].z, y: roofs[i], w: houses[i].w, d: houses[i].d }));
+  const fl = [];
+  burning.forEach((b, k) => {
+    for (let i = 0; i < 7; i++) {
+      const fx = b.x + (((i * 37) % 7) / 6 - 0.5) * b.w * 0.6;
+      const fz = b.z + (((i * 53) % 7) / 6 - 0.5) * b.d * 0.6;
+      const big = i % 3 === 0;
+      fl.push({ pos: [fx, b.y - 0.05, fz], w: big ? 1.9 : 1.2, h: big ? 3.6 : 2.3, seed: k * 11 + i * 1.7 });
+    }
+    fl.push({ pos: [b.x, b.y + 0.8, b.z], w: 6, h: 6, glow: true, seed: k * 3 });
+    // Burning thatch and timber: a thick, near-black column (the hearth smoke elsewhere is pale).
+    // Each puff is 6 m wide: at low, fewer (blended overdraw fills the screen up close).
+    kit.smoke(b.x, b.y + 2.2, b.z, { height: 24, width: 6, n: api.quality === 'low' ? 18 : 30, grey: 0.05, spread: 2, alpha: 1 });
+  });
+  const ik = makeKit(api);
+  const fire = new THREE.Color(1.0, 0.55, 0.25);
+  const steady = api.quality === 'low'; // at low the light holds steady (the flames still move)
+  const fx = api.fireLights;
+
   const group = kit.finish(new THREE.Group());
+  group.add(ik.flames(fl));
   return {
     group,
     bounds: { minX: -7.5, maxX: 8.4, minZ: -46, maxZ: 22 },
@@ -161,6 +187,20 @@ export function build(api) {
       town: kit.mark(0.6, -36.2),
       cicones: kit.mark(0.2, -55),
       archers: kit.mark(-7.5, -26.2),
+    },
+    // Dust kicked up over the strand and the fields, and gulls over the ships.
+    ambient: { kind: 'motes', count: 200, box: [12, 3, 12], colour: [0.78, 0.68, 0.52], lit: 1, alpha: 0.6, swirl: 0.8, size: 0.05, rise: 0.03 },
+    birds: { kind: 'gull', centre: [6, 0, -2], radius: 15, height: 11, n: 14 },
+    onShow() {
+      const b = burning[0];
+      fx[0].position.set(b.x, b.y + 1.2, b.z);
+      fx[0].color.copy(fire);
+      fx[0].distance = 22;
+      fx[0].decay = 2;
+      fx[0].intensity = 60;
+    },
+    update(dt, t) {
+      fx[0].intensity = steady ? 60 : 60 * ik.flicker(t, 0.7);
     },
   };
 }

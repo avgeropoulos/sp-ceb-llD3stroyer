@@ -9,15 +9,17 @@
 import * as THREE from 'three';
 import { damp } from '../core/math.js';
 import { createLayout, WALL, CLIFF_X } from './world/layout.js';
-import { createSky, PRESETS } from './world/sky.js';
+import { createSky, PRESETS, seaLook } from './world/sky.js';
 import { patchMaterial } from './world/shaders.js';
 import { CUTOUT_ALPHA } from './textures.js';
 import { buildTerrain } from './world/terrain.js';
 import { buildCliff } from './world/cliff.js';
-import { buildSeaGeometry, makeWaterMaterial, buildFoamGeometry, buildMountainGeometry } from './world/sea.js';
+import { buildSeaGeometry, makeWaterMaterial, applySeaLook, buildFoamGeometry, buildMountainGeometry } from './world/sea.js';
 import { buildRocks, buildVegetation, buildWall, buildSprings, makeSteamMaterial } from './world/props.js';
 import { buildHorde } from './world/horde.js';
 import { SETS } from './world/sets/index.js';
+import { createAmbient, mergeAmbient } from './world/ambient.js';
+import { createBirds, mergeBirds } from './world/birds.js';
 
 export { PRESETS as TIME_PRESETS };
 
@@ -192,14 +194,19 @@ export function createWorld(ctx) {
   ocean.receiveShadow = true;
   ocean.visible = false;
   root.add(ocean);
+  // Air: floating motes/embers/ash/pollen and a flock overhead, one draw each, built once with
+  // their one material each; scenes switch them by uniforms (setScene → configure).
+  const ambient = createAmbient(THREE, { quality, time, light: lit.light });
+  const birds = createBirds(THREE, { quality, time, light: lit.light, shade: lit.shade, fog: scene.fog });
+  root.add(ambient.mesh, birds.mesh);
   const outdoor = [terrain.mesh, ...cliff.meshes, sea, foam, mountains, rocks.near, rocks.far, veg.grass, veg.scrub, springs.pools, springs.crust, springs.steam].filter(Boolean);
   const mats = { terrain: terrainMat, cliff: cliffMat, rock: rockMat, wall: wallMat, grass: grassMat, scrub: scrubMat, sea: seaMat };
-  const setApi = { THREE, ctx, tex, patch, quality, layout, time, lit, mats, fireLights, oceanY: OCEAN_Y };
+  const setApi = { THREE, ctx, tex, patch, quality, layout, time, lit, mats, fireLights, oceanY: OCEAN_Y, ambient };
   const built = new Map();
   const active = [];
   const DEFAULT_BOUNDS = { minX: -7, maxX: 8.4, minZ: -6, maxZ: 9 };
   const DEFAULT_ACTOR_BOUNDS = { minX: -8.3, maxX: 8.45, minZ: -200, maxZ: 60 };
-  const scn = { base: 'coast', bounds: DEFAULT_BOUNDS, actorBounds: DEFAULT_ACTOR_BOUNDS, preset: null };
+  const scn = { base: 'coast', bounds: DEFAULT_BOUNDS, actorBounds: DEFAULT_ACTOR_BOUNDS, preset: null, sea: null };
 
   function getSet(name) {
     let s = built.get(name);
@@ -252,6 +259,7 @@ export function createWorld(ctx) {
     scn.bounds = DEFAULT_BOUNDS;
     scn.actorBounds = DEFAULT_ACTOR_BOUNDS;
     scn.preset = null;
+    scn.sea = null;
     colliders.length = 0;
     if (base === 'coast') colliders.push(...coastColliders);
     const markers = {};
@@ -264,9 +272,13 @@ export function createWorld(ctx) {
       if (s.actorBounds) scn.actorBounds = s.actorBounds;
       if (s.colliders) colliders.push(...s.colliders);
       if (s.preset) scn.preset = s.preset;
+      if (s.sea) scn.sea = s.sea;
       if (s.markers) Object.assign(markers, s.markers);
       if (s.onShow) s.onShow();
     }
+    ambient.configure(mergeAmbient(active.map((s) => s.ambient)), base === 'interior');
+    // A set with `birds: false` empties the sky whatever the others ask (the Sirens' silence).
+    birds.configure(active.some((s) => s.birds === false) ? null : mergeBirds(active.map((s) => s.birds)));
     skySys.setSurroundings(base);
     skySys.sky.visible = base !== 'interior';
     setTimeOfDay(cfg.time || scn.preset || phase);
@@ -313,7 +325,9 @@ export function createWorld(ctx) {
     // Unlit pieces (spears, dust, steam) take colours from the same light.
     const a = st.skyAvg;
     const sc = st.sunColor;
-    const li = st.sunIntensity;
+    // litSun: a preset with no sun (the underworld) may still give its unlit pieces (ash, bats,
+    // smoke) the dim light its murk has.
+    const li = p.litSun ?? st.sunIntensity;
     const lr = sc.r * li * 0.32 + a[0] * 2.2;
     const lg = sc.g * li * 0.32 + a[1] * 2.2;
     const lb = sc.b * li * 0.32 + a[2] * 2.2;
@@ -329,6 +343,8 @@ export function createWorld(ctx) {
     // Water mirrors the sky at full strength, independent of the ambient env intensity.
     seaMat.envMap = env;
     poolMat.envMap = env;
+    // The sea's colour, chop and whitecaps follow the hour and the place (uniforms only).
+    applySeaLook(seaMat, seaLook(p, scn.sea, st.skyAvg, quality));
     applyLight();
     followShadow(true);
   }
@@ -393,6 +409,8 @@ export function createWorld(ctx) {
       applyLight();
     }
     for (let i = 0; i < active.length; i++) if (active[i].update) active[i].update(r, time.value);
+    ambient.update(ctx.camera);
+    birds.update(ctx.camera);
     followShadow(false);
   }
 
@@ -463,6 +481,8 @@ export function createWorld(ctx) {
     sun,
     hemi,
     horde,
+    ambient,
+    birds,
     wall: { z: WALL.z, gap: [WALL.gapMinX, WALL.gapMaxX], height: WALL.height },
     springs: layout.springs.map((s) => ({ x: s.x, z: s.z, y: s.level })),
   };

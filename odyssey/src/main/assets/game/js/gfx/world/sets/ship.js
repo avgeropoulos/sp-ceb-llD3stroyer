@@ -7,7 +7,7 @@
  * on the starboard quarter. The deck the player stands on is the plane y = 0 (ocean at −1.2);
  * the hull rolls and pitches only a little about it. Oars sweep in update().
  *
- * Draw calls: hull, wood, oars, sail, eyes (+ shadow passes of the hull, wood and sail).
+ * Draw calls: hull, wood, oars, sail, eyes, wake (+ shadow passes of the hull, wood and sail).
  */
 import { makeKit, sstep } from './kit-indoor.js';
 
@@ -18,6 +18,12 @@ const BENCHES = 10;
 const BENCH_Z0 = -5.4;
 const BENCH_DZ = 1.2;
 const THWART_Y = 0.38;
+/** Stroke rate (rad/s of the stroke cycle): the oars, the wake's surge and the oar sounds share it. */
+export const STROKE_RATE = 2.1;
+/** Phase of the stroke at time t for the oar at z (each bench a little behind the one ahead). */
+export const oarPhase = (t, z) => t * STROKE_RATE - z * 0.05;
+/** Oar splashes per second at most, per quality: none at low (particles are fill there). */
+export const SPLASH_RATE = Object.freeze({ low: 0, medium: 2, high: 3 });
 
 const halfBeam = (z) => BEAM * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(z / HALF_L), 2.2)), 0.7);
 const keelY = (z) => -1.85 + 0.6 * Math.pow(Math.abs(z / HALF_L), 2.5);
@@ -87,6 +93,161 @@ function paintSail(g, w, h) {
   g.fillStyle = 'rgba(160,100,40,0.5)';
   g.fillRect(0, 0, w, 10);
   g.fillRect(0, h - 10, w, 10);
+}
+
+const OCEAN_Y = -1.2;
+
+/** Half width of the hull at the waterline (y = OCEAN_Y). */
+function waterHalf(z) {
+  if (Math.abs(z) >= HALF_L) return 0;
+  if (keelY(z) >= OCEAN_Y) return 0;
+  let lo = 0, hi = Math.PI / 2;
+  for (let i = 0; i < 20; i++) {
+    const m = (lo + hi) / 2;
+    if (hullPoint(z, m)[1] < OCEAN_Y) lo = m; else hi = m;
+  }
+  return hullPoint(z, lo)[0];
+}
+
+/**
+ * The wake, on the root group (it stays level while the hull rolls): two arms of the bow wave
+ * opening astern, white water curling at the cutwater and streaming aft along the sides, and the
+ * churned wash behind the stern. One unlit transparent ShaderMaterial over
+ * the shore-foam strip (its dense edge is the crest), scrolled aft as fast as the ship makes way;
+ * its alpha follows rowing (setRowing(0): the ship lies still and the wake dies away).
+ * Strips: uv.x metres along (scrolled), uv.y 0 at the crest … 1 at the trailing edge, aFade the
+ * opacity (fading in at the bow and out astern).
+ */
+function buildWake(api) {
+  const { THREE } = api;
+  const low = api.quality === 'low';
+  const pos = [];
+  const uv = [];
+  const fade = [];
+  const idx = [];
+  const Y = OCEAN_Y + 0.025;
+  const strip = (pts) => {
+    // pts: [[xa, za, xb, zb, along, fade, ya?, yb?]...], a = crest edge, b = trailing edge.
+    const first = pos.length / 3;
+    for (const [xa, za, xb, zb, d, f, ya = Y, yb = Y] of pts) {
+      pos.push(xa, ya, za, xb, yb, zb);
+      uv.push(d, 0, d, 1);
+      fade.push(f, f * 0.6);
+    }
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = first + i * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  };
+  const Z0 = -HALF_L - 0.9; // the cutwater at the waterline
+  const L = low ? 30 : 46;
+  // The arms' crests open at about 29° to the track: the divergent crests of a fast hull, a
+  // little wider than the 19.5° Kelvin cusp line, so they clear the bulwarks and the oar tips
+  // and are seen from the deck, not only by leaning over the side.
+  const K = 0.55;
+  for (const sx of [-1, 1]) {
+    // The bow wave's arm: crest outside, foam trailing in toward the hull.
+    const arm = [];
+    for (let d = 0; d <= L; d += d < 6 ? 1 : 3) {
+      const z = Z0 + d;
+      const xo = 0.2 + K * d;
+      const w = 0.6 + 0.12 * d;
+      const xi = Math.max(waterHalf(z) + 0.15, xo - w);
+      const f = sstep(0, 2.5, d) * (1 - sstep(L * 0.45, L, d)) * (0.85 - 0.25 * d / L);
+      arm.push([sx * xo, z, sx * xi, z, d, f]);
+    }
+    strip(arm);
+    // The curl and the wash along the side: white water standing against the planks at the
+    // cutwater, then streaming aft past the oars wide enough to be seen over the bulwarks.
+    const curl = [];
+    for (let z = Z0 + 0.3; z <= HALF_L + 0.5; z += 0.6) {
+      const h = Math.max(waterHalf(z), 0.05);
+      const bow = 1 - sstep(Z0 + 2, 2, z);
+      const f = sstep(Z0 + 0.3, Z0 + 1.2, z) * (1 - sstep(HALF_L - 3, HALF_L + 0.5, z)) * (0.5 + 0.4 * bow);
+      curl.push([sx * (h + 0.02), z, sx * (h + 1.5 + 0.5 * bow), z, z - Z0, f, Y + 0.06 * bow, Y]);
+    }
+    strip(curl);
+  }
+  if (!low) {
+    // Wash astern: churned water spreading behind the stern, between the arms.
+    for (const sx of [-1, 1]) {
+      const wash = [];
+      for (let z = HALF_L - 1.5; z <= HALF_L + 26; z += 2) {
+        const d = z - (HALF_L - 1.5);
+        const hw = Math.max(waterHalf(z), 0.4) + 0.12 * d;
+        wash.push([sx * hw, z, 0, z, z - Z0, sstep(0, 3, d) * (1 - sstep(10, 27.5, d)) * 0.6]);
+      }
+      strip(wash);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aFade', new THREE.Float32BufferAttribute(fade, 1));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  const uniforms = {
+    map: { value: api.tex.get('foam') },
+    uScroll: { value: 0 },
+    uRow: { value: 1 },
+    uLight: api.lit.light,
+    uShade: api.lit.shade,
+  };
+  const m = new THREE.ShaderMaterial({
+    name: 'shipWake',
+    uniforms,
+    side: THREE.DoubleSide, // the strips of both sides share one winding
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -2,
+    vertexShader: /* glsl */ `
+      attribute float aFade;
+      varying vec2 vUv;
+      varying float vF;
+      void main() {
+        vUv = uv;
+        vF = aFade;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D map;
+      uniform float uScroll;
+      uniform float uRow;
+      uniform vec3 uLight;
+      uniform vec3 uShade;
+      varying vec2 vUv;
+      varying float vF;
+      void main() {
+        // The foam strip runs along u; the water slides aft past the hull at the ship's speed.
+        float a = texture2D( map, vec2( ( vUv.x - uScroll ) * 0.09, vUv.y * 0.95 ) ).a * vF * uRow;
+        if ( a < 0.004 ) discard;
+        gl_FragColor = vec4( mix( uShade, uLight, 0.65 ), a );
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh = new THREE.Mesh(g, m);
+  mesh.name = 'shipWake';
+  mesh.renderOrder = -8; // over the ocean (−10), under everything else transparent
+  mesh.matrixAutoUpdate = false;
+  let row = 1;
+  return {
+    mesh,
+    update(dt, rowing, t) {
+      const d = Number.isFinite(dt) ? dt : 0;
+      // The way on her rises and falls with the stroke (a surge at each catch) and dies away
+      // over a few seconds when the oars stop.
+      row += (rowing - row) * Math.min(1, d * (rowing > row ? 1.2 : 0.5));
+      if (row < 0.002) row = 0;
+      uniforms.uRow.value = row;
+      mesh.visible = row > 0;
+      uniforms.uScroll.value += d * row * (2.6 + 0.6 * Math.sin(oarPhase(t, 0)));
+      if (uniforms.uScroll.value > 1e4) uniforms.uScroll.value -= 1e4;
+    },
+  };
 }
 
 export function build(api) {
@@ -294,7 +455,7 @@ export function build(api) {
   function poseOars(t) {
     for (let i = 0; i < oarPivots.length; i++) {
       const [x, y, z, sx] = oarPivots[i];
-      const ph = t * 2.1 - z * 0.05;
+      const ph = oarPhase(t, z);
       const sweep = Math.sin(ph) * 0.38 * rowing;
       const lift = (Math.cos(ph) > 0 ? 0.0 : 0.14 * -Math.cos(ph)) * rowing;
       // Yaw about the pin (blade swings fore and aft), then the oar's droop toward the sea.
@@ -305,11 +466,44 @@ export function build(api) {
       _p.set(x, y, z);
       _m.compose(_p, _q, _s);
       oars.setMatrixAt(i, _m);
+      // The catch: the blade drops into the sea as the lift ends (cos ph turns positive). One
+      // stroke in four per oar throws a splash, through the world's fx, rate-limited.
+      const k = Math.floor((ph + Math.PI / 2) / (Math.PI * 2));
+      if (k !== catches[i]) {
+        if (catches[i] !== undefined && splashRate > 0 && rowing > 0.3 && ((k + i * 3) & 3) === 0) splashAt(_q, x, y, z);
+        catches[i] = k;
+      }
     }
     oars.instanceMatrix.needsUpdate = true;
   }
+  const catches = [];
+  const splashRate = SPLASH_RATE[api.quality] ?? SPLASH_RATE.medium;
+  let splashBudget = 1;
+  let lastT = 0;
+  const _b = new THREE.Vector3();
+  const _w = { x: 0, y: 0, z: 0 };
+  function splashAt(q, x, y, z) {
+    if (splashBudget < 1) return;
+    const fx = api.ctx && api.ctx.fx;
+    if (!fx || !fx.splash || !group.visible) return;
+    splashBudget -= 1;
+    // The blade's centre, in the root group's (unrolled) frame, set on the water.
+    _b.set(OAR_OUT - 0.4, 0, 0).applyQuaternion(q);
+    _b.x += x;
+    _b.z += z;
+    _b.y = OCEAN_Y;
+    _b.applyMatrix4(group.matrixWorld);
+    _w.x = _b.x;
+    _w.y = _b.y;
+    _w.z = _b.z;
+    fx.splash(_w, 0.3);
+  }
   poseOars(0);
   oars.computeBoundingSphere();
+
+  // --- Wake: the bow wave's V, the curl at the waterline, the wash astern (one draw) ---
+  const wake = buildWake(api);
+  group.add(wake.mesh);
 
   // --- Sail: square linen sail hanging from the yard, bellied by a following wind ---
   const sailPivot = new THREE.Group();
@@ -382,13 +576,28 @@ export function build(api) {
     setRowing(f) {
       rowing = Math.min(1, Math.max(0, Number(f) || 0));
     },
+    /**
+     * The stroke as the oars draw it (cross-module contract with the audio's oar sounds): phase =
+     * oarPhase(t, 0) on the world clock (a catch each time it passes a multiple of 2π), rowing 0…1.
+     */
+    get stroke() {
+      return { phase: oarPhase(lastT, 0), rowing };
+    },
+    /** Birds: a few gulls keep company with the ship wherever it rows (the Sirens' set has none). */
+    birds: { kind: 'gull', followCamera: true, centre: [0, 0, 6], radius: 16, height: 11, n: 5 },
     /** 1 = sail set, 0 = furled to the yard (12.170: they took down the sail before the Sirens). */
     setSail,
     get sail() {
       return sailF;
     },
     update(dt, t) {
+      // Game-time step (0 while paused or in hit-stop): the wake and the splash budget follow the
+      // world clock, as the oars do, so nothing keeps moving behind the pause menu.
+      const gd = Number.isFinite(t) ? Math.min(0.25, Math.max(0, t - lastT)) : 0;
+      lastT = t;
+      splashBudget = Math.min(1, splashBudget + gd * splashRate);
       poseOars(t);
+      wake.update(gd, rowing, t);
       // A gentle roll and pitch about the deck line (the deck stays within ±2 cm of y = 0).
       hullGroup.rotation.set(0.0025 * Math.sin(t * 0.53), 0, 0.009 * Math.sin(t * 0.71 + 0.4));
       hullGroup.position.y = 0.006 * Math.sin(t * 0.9);

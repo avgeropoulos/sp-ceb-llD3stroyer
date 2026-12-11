@@ -159,5 +159,7 @@ export function build(api) {
       kinsmen: kit.mark(laneX, -41),
       house: house.door.map((v) => +v.toFixed(2)),
     },
+    // Pollen and gnats over the orchard rows in the afternoon sun.
+    ambient: { kind: 'pollen', count: 200, box: [10, 3.5, 10], colour: [1, 0.9, 0.6], swirl: 0.5 },
   };
 }

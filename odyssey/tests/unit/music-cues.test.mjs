@@ -17,16 +17,19 @@ const CUES = Object.keys(MUSICBANK);
 const SR = 48000;
 const FADE = 2.5;
 const TAIL_FRAMES = 10 * SR + 1;
+const CH = (cue) => MUSICBANK[cue].channels || 2;
+/** A decoded cue from the bank's own file (mono: half the stereo fallback's bytes). */
+const cueBytes = (cue) => MUSICBANK[cue].samples * CH(cue) * 4;
 const stereoBytes = (cue) => MUSICBANK[cue].samples * 2 * 4;
-const TAIL_BYTES = TAIL_FRAMES * 2 * 4;
+const TAIL_BYTES = TAIL_FRAMES * Math.max(...CUES.map(CH)) * 4;
 const LEO = 'audio/voice/test-leonidas.ogg';
 const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg}: ${a} vs ${b}`);
 
 /** A fresh engine on a fresh fake context. */
-function harness({ rate = SR, quality = 'medium', offline = true, state = 'running', files = {}, deviceMemory = 8 } = {}) {
+function harness({ rate = SR, quality = 'medium', offline = true, OAC = FakeOfflineAudioContext, state = 'running', files = {}, deviceMemory = 8 } = {}) {
   FakeAudioContext.rate = rate;
   FakeAudioContext.initialState = state;
-  window.OfflineAudioContext = offline ? FakeOfflineAudioContext : undefined;
+  window.OfflineAudioContext = offline ? OAC : undefined;
   window.navigator.deviceMemory = deviceMemory;
   FakeWorker.requests.length = 0;
   FakeWorker.held.length = 0;
@@ -36,7 +39,11 @@ function harness({ rate = SR, quality = 'medium', offline = true, state = 'runni
   fakes.state.fetched.length = 0;
   fakes.state.files.clear();
   fakes.state.gates.clear();
-  for (const cue of CUES) fakes.state.files.set(MUSICBANK[cue].file, fakeFile({ cue, channels: 2, length: MUSICBANK[cue].samples }));
+  for (const cue of CUES) {
+    const e = MUSICBANK[cue];
+    fakes.state.files.set(e.file, fakeFile({ cue, channels: CH(cue), length: e.samples }));
+    if (e.fallback) fakes.state.files.set(e.fallback, fakeFile({ cue, channels: 2, length: e.samples }));
+  }
   fakes.state.files.set(LEO, fakeFile({ clip: 'leo', channels: 1, length: 2 * SR }));
   for (const [k, v] of Object.entries(files)) fakes.state.files.set(k, v);
   const events = new EventBus();
@@ -84,7 +91,8 @@ test('the title is decoded at boot at 48 kHz, ahead of the title screen, and pla
   let c = h.cues();
   assert.deepEqual(c.ready, ['title'], 'the title cue is decoded ahead');
   assert.equal(c.playing, 'none');
-  assert.ok(fakes.state.fetched.some((u) => u.endsWith('/game/audio/music/title.ogg')), `fetched relative to the game root: ${fakes.state.fetched}`);
+  assert.ok(fakes.state.fetched.some((u) => u.endsWith('/game/' + MUSICBANK.title.file)), `fetched relative to the game root: ${fakes.state.fetched}`);
+  assert.ok(!fakes.state.fetched.some((u) => MUSICBANK.title.fallback && u.endsWith('/game/' + MUSICBANK.title.fallback)), 'not its stereo fallback');
   assert.equal(FakeOfflineAudioContext.decodes.length, 1, 'decoded by an OfflineAudioContext');
   assert.equal(FakeOfflineAudioContext.made[0].sampleRate, SR, '…at 48 kHz');
   assert.equal(h.ac.decodes.length, 0, 'never by the game context');
@@ -98,7 +106,7 @@ test('the title is decoded at boot at 48 kHz, ahead of the title screen, and pla
   assert.equal(src.loop, true);
   assert.equal(src.loopEnd, 0, 'the whole buffer loops (the decode is exactly the loop)');
   assert.equal(src.firstBuffer.length, MUSICBANK.title.samples);
-  assert.equal(src.firstBuffer.numberOfChannels, 2);
+  assert.equal(src.firstBuffer.numberOfChannels, CH('title'));
   const w = src.when;
   near(w, h.ac.currentTime + 0.05, 1e-9, 'starts at once');
   near(src.gainAt(w), 0, 1e-9, 'fades in from silence');
@@ -107,7 +115,7 @@ test('the title is decoded at boot at 48 kHz, ahead of the title screen, and pla
   c = h.cues();
   assert.equal(c.playing, 'title');
   assert.equal(c.source, 'file');
-  assert.equal(c.bytes, stereoBytes('title'));
+  assert.equal(c.bytes, cueBytes('title'));
   h.audio.dispose();
 });
 
@@ -125,19 +133,20 @@ test('a cue change crossfades from a copy of the old cue, whose buffer goes befo
   near(tail.when, T0 + 0.05, 1e-9, 'the copy starts at once');
   assert.ok(title.stopAt > tail.when && title.stopAt <= tail.when + 0.05, `the title's own source stops right after (${title.stopAt})`);
   near(tail.firstBuffer.length, TAIL_FRAMES, 0, 'tail length');
+  assert.equal(tail.firstBuffer.numberOfChannels, CH('title'), 'as many channels as the cue');
   const len = MUSICBANK.title.samples;
   const pos = ((tail.when - title.when) * SR) % len;
   const F = Math.floor(pos);
   near(tail.offset, (pos - F) / SR, 1e-12, 'the copy starts at the same sub-sample position');
   const fill = title.firstBuffer.fill;
   for (const k of [0, 1, 777, 123456, TAIL_FRAMES - 1]) {
-    for (const ch of [0, 1]) near(tail.firstBuffer.getChannelData(ch)[k], Math.fround(fill(ch, (F + k) % len)), 0, `tail frame ${k} ch ${ch}`);
+    for (let ch = 0; ch < CH('title'); ch++) near(tail.firstBuffer.getChannelData(ch)[k], Math.fround(fill(ch, (F + k) % len)), 0, `tail frame ${k} ch ${ch}`);
   }
   // A 20 ms crossfade between the two (the same samples); the cue's fade gain carries on unchanged.
   near(title.gainAt(tail.when + 0.01), cueLevel('title') * 0.5, 1e-6, 'old source half out');
   near(tail.gainAt(tail.when + 0.01), cueLevel('title') * 0.5, 1e-6, 'copy half in');
   near(tail.gainAt(tail.when + 0.03), cueLevel('title'), 1e-6, 'copy at the cue level');
-  assert.ok(!fakes.state.fetched.some((u) => u.endsWith('battle.ogg')), 'battle waits until the title buffer is gone');
+  assert.ok(!fakes.state.fetched.some((u) => u.endsWith(MUSICBANK.battle.file) || u.endsWith(MUSICBANK.battle.fallback)), 'battle waits until the title buffer is gone');
 
   await h.step(0.2);
   let c = h.cues();
@@ -145,7 +154,7 @@ test('a cue change crossfades from a copy of the old cue, whose buffer goes befo
   const ev = c.history.map((e) => `${e.ev}:${e.cue}`);
   const at = (s) => ev.indexOf(s);
   assert.ok(at('tail:title') < at('released:title') && at('released:title') < at('load:battle') && at('load:battle') < at('decoded:battle') && at('decoded:battle') < at('start:battle'), ev.join(' '));
-  assert.equal(c.bytes, stereoBytes('battle') + TAIL_BYTES);
+  assert.equal(c.bytes, cueBytes('battle') + TAIL_BYTES);
 
   // The crossfade: battle fades in while the copy fades out, over the same 2.5 s.
   const battle = h.cueSources('battle')[0];
@@ -159,10 +168,10 @@ test('a cue change crossfades from a copy of the old cue, whose buffer goes befo
   c = h.cues();
   assert.equal(c.playing, 'battle');
   assert.equal(c.outgoing, 0);
-  assert.equal(c.bytes, stereoBytes('battle'), 'only battle is held');
+  assert.equal(c.bytes, cueBytes('battle'), 'only battle is held');
   assert.equal(title.buffer, null, "the title's source let go of its buffer");
   assert.equal(tail.buffer, null);
-  assert.ok(c.peakBytes <= stereoBytes('battle') + TAIL_BYTES, `peak ${c.peakBytes}`);
+  assert.ok(c.peakBytes <= cueBytes('battle') + TAIL_BYTES, `peak ${c.peakBytes}`);
   assert.equal(h.peakHeld, 1, 'never two cues decoded at once');
   h.audio.dispose();
 });
@@ -182,13 +191,69 @@ test('Day 3 plays lastStand from its recording (no procedural render) at the old
   near(c.level, Math.pow(10, (MUSIC_REF_LUFS.lastStand - MUSICBANK.lastStand.lufs) / 20), 1e-12, 'level');
   assert.deepEqual(c.ready, ['lastStand']);
   assert.ok(!FakeWorker.requests.some((r) => r.kind === 'loop' && MUSICBANK[r.name]), 'no procedural music rendered');
-  assert.ok(c.peakBytes <= stereoBytes('battle') + TAIL_BYTES, `peak ${c.peakBytes}`);
+  assert.ok(c.peakBytes <= cueBytes('battle') + TAIL_BYTES, `peak ${c.peakBytes}`);
+  h.audio.dispose();
+});
+
+const BAD = () => [['404', 404], ['undecodable', fakeFile({ fail: true })], ['wrong length', fakeFile({ cue: 'battle', channels: 2, length: MUSICBANK.battle.samples - 1 })]];
+
+test('every cue plays a mono file with its stereo original as the fallback, decoded by a mono offline context', async () => {
+  for (const cue of CUES) {
+    assert.equal(MUSICBANK[cue].channels, 1, `${cue}: mono`);
+    assert.ok(MUSICBANK[cue].fallback && MUSICBANK[cue].fallback !== MUSICBANK[cue].file, `${cue}: a fallback file`);
+  }
+  const made = [];
+  const h = harness({
+    OAC: class extends FakeOfflineAudioContext {
+      constructor(ch, len, rate) {
+        super(ch, len, rate);
+        made.push(ch);
+      }
+    },
+  });
+  await settle();
+  h.audio.setMusic('title');
+  assert.deepEqual(made, [1], 'one 1-channel OfflineAudioContext');
+  const c = h.cues();
+  assert.equal(c.source, 'file');
+  assert.equal(c.bytes, MUSICBANK.title.samples * 4, 'half the stereo bytes');
+  assert.equal(c.peakBytes, MUSICBANK.title.samples * 4, 'and never more');
+  assert.equal(c.fallbacks, 0);
+  h.audio.dispose();
+});
+
+test('a mono file that cannot be fetched or decoded gives way to its stereo original, once', async () => {
+  for (const [why, file] of BAD()) {
+    const h = harness({ files: { [MUSICBANK.battle.file]: file } });
+    await settle();
+    h.audio.setMusic('title');
+    await h.step(4);
+    h.audio.setMusic('battle');
+    await h.step(4);
+    const c = h.cues();
+    assert.equal(c.playing, 'battle');
+    assert.equal(c.source, 'file', `${why}: battle plays from its stereo file`);
+    assert.deepEqual(c.failed, [], `${why}: nothing failed`);
+    assert.equal(c.fallbacks, 1, `${why}: one fallback`);
+    assert.equal(c.bytes, stereoBytes('battle'), `${why}: a stereo buffer`);
+    assert.equal(h.cueSources('battle')[0].firstBuffer.numberOfChannels, 2);
+    assert.equal(fakes.state.fetched.filter((u) => u.endsWith('/game/' + MUSICBANK.battle.fallback)).length, 1, `${why}: fetched once`);
+    h.audio.dispose();
+  }
+  // Low memory: a stereo fallback is down-mixed; stereo and mono are held only for the down-mix.
+  const h = harness({ quality: 'low', files: { [MUSICBANK.title.file]: 404 } });
+  await settle();
+  h.audio.setMusic('title');
+  const c = h.cues();
+  assert.equal(c.source, 'file');
+  assert.equal(c.bytes, MUSICBANK.title.samples * 4);
+  assert.equal(c.peakBytes, MUSICBANK.title.samples * 12);
   h.audio.dispose();
 });
 
 test('a cue that cannot be fetched or decoded falls back to its procedural loop; the others still play', async () => {
-  for (const [why, file] of [['404', 404], ['undecodable', fakeFile({ fail: true })], ['wrong length', fakeFile({ cue: 'battle', channels: 2, length: MUSICBANK.battle.samples - 1 })]]) {
-    const h = harness({ files: { [MUSICBANK.battle.file]: file } });
+  for (const [why, file] of BAD()) {
+    const h = harness({ files: { [MUSICBANK.battle.file]: file, [MUSICBANK.battle.fallback]: file } });
     await settle();
     h.audio.setMusic('title');
     await h.step(4);
@@ -299,7 +364,7 @@ test('music never goes through the 44.1 kHz context decoder', async () => {
   h.audio.dispose();
 });
 
-test('low memory down-mixes each cue to one channel right after decoding', async () => {
+test('low memory holds one channel per cue, with no down-mix (the files are mono)', async () => {
   for (const opts of [{ quality: 'low' }, { deviceMemory: 2 }]) {
     const h = harness(opts);
     await settle();
@@ -309,11 +374,11 @@ test('low memory down-mixes each cue to one channel right after decoding', async
     const c = h.cues();
     assert.equal(c.mono, true);
     assert.equal(c.bytes, MUSICBANK.title.samples * 4);
-    assert.equal(c.peakBytes, MUSICBANK.title.samples * 12, 'stereo and mono for the moment of the down-mix');
+    assert.equal(c.peakBytes, MUSICBANK.title.samples * 4, 'no stereo buffer, not even for a moment');
     h.audio.setMusic('battle');
     await h.step(4);
     assert.equal(h.cues().bytes, MUSICBANK.battle.samples * 4);
-    assert.ok(h.cues().peakBytes <= MUSICBANK.battle.samples * 12 + TAIL_FRAMES * 4);
+    assert.ok(h.cues().peakBytes <= MUSICBANK.battle.samples * 4 + TAIL_FRAMES * 4);
     h.audio.dispose();
   }
 });
@@ -332,7 +397,7 @@ test('a voice line ducks the music, deeper under a recorded cue', async () => {
   await h.step(2.5);
   assert.equal(h.cues().duck, 1, 'and the music comes back after the line');
   // Under the procedural loop the duck stays as it was.
-  const g = harness({ files: { [MUSICBANK.battle.file]: 404 } });
+  const g = harness({ files: { [MUSICBANK.battle.file]: 404, [MUSICBANK.battle.fallback]: 404 } });
   await settle();
   g.ctx.mode = 'battle';
   g.audio.setMusic('battle');
@@ -356,7 +421,7 @@ test('in a suspended context a cue that gives way is stopped and released at onc
   assert.equal(h.tails().length, 0, 'no copy: nobody hears it');
   assert.equal(h.cueSources('title')[0].buffer, null);
   assert.deepEqual(c.ready, ['battle']);
-  assert.equal(c.bytes, stereoBytes('battle'));
+  assert.equal(c.bytes, cueBytes('battle'));
   assert.equal(c.playing, 'battle');
   h.audio.dispose();
 });
@@ -394,9 +459,9 @@ test('the campaign holds one decoded cue at a time; peak decoded music stays far
   }
   let c = h.cues();
   assert.equal(h.peakHeld, 1, 'never two cues decoded at once');
-  assert.equal(c.bytes, stereoBytes('title'));
-  // The largest cue (battle, 46.1 MB) plus one 10 s copy (3.8 MB) of the cue it replaced.
-  assert.ok(c.peakBytes <= stereoBytes('battle') + TAIL_BYTES, `peak ${(c.peakBytes / 1e6).toFixed(1)} MB`);
+  assert.equal(c.bytes, cueBytes('title'));
+  // The largest cue (battle, 23 MB mono) plus one 10 s copy (1.9 MB) of the cue it replaced.
+  assert.ok(c.peakBytes <= cueBytes('battle') + TAIL_BYTES, `peak ${(c.peakBytes / 1e6).toFixed(1)} MB`);
   console.log(`# peak decoded music over the campaign: ${(c.peakBytes / 1e6).toFixed(2)} MB (${c.decodes} decodes)`);
   h.audio.dispose();
   assert.equal(h.cues().bytes, 0, 'dispose releases it all');
@@ -413,7 +478,7 @@ test('the campaign holds one decoded cue at a time; peak decoded music stays far
   c = s.cues();
   assert.equal(c.playing, 'lastStand');
   assert.equal(c.source, 'file');
-  assert.equal(c.bytes, stereoBytes('lastStand'));
+  assert.equal(c.bytes, cueBytes('lastStand'));
   assert.equal(s.peakHeld, 1, 'never two cues decoded at once');
   assert.ok(c.peakBytes < 60e6, `peak ${(c.peakBytes / 1e6).toFixed(1)} MB`);
   console.log(`# peak decoded music with cues switched every 0.05-0.3 s: ${(c.peakBytes / 1e6).toFixed(2)} MB`);
