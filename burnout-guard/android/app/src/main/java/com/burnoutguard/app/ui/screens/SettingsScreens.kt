@@ -231,6 +231,10 @@ fun SettingsScreen(
 
         SectionTitle(stringResource(R.string.settings_subscription))
         BgCard(spacing = 4) {
+            // Shiftbloom: Lifetime has no renewal date, so the row just says so.
+            if (nurse && settings.lifetimeOwned) {
+                ValueRow(stringResource(R.string.settings_plan_nurse), stringResource(R.string.settings_plan_lifetime_nurse), Modifier.padding(vertical = 12.dp))
+            }
             NavRow(stringResource(R.string.settings_manage_subscription), {
                 openUrl(context, AppLinks.manageSubscription(context.packageName, SubscriptionManager.PRODUCT_ID))
             }, trailing = R.drawable.ic_open_in_new)

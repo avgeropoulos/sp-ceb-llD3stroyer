@@ -60,6 +60,7 @@ import com.burnoutguard.app.ui.components.UpdateBannerCard
 import com.burnoutguard.app.updates.isTestBuild
 import com.burnoutguard.app.updates.withoutTestBuild
 import com.burnoutguard.app.ui.screens.ArticleScreen
+import com.burnoutguard.app.ui.screens.LifetimeOverSubscriptionDialog
 import com.burnoutguard.app.ui.screens.BreathingGardenScreen
 import com.burnoutguard.app.ui.screens.BreathingScreen
 import com.burnoutguard.app.ui.screens.BubblePopScreen
@@ -399,6 +400,7 @@ private fun AppRoot(
         )
         RootRoute.PAYWALL -> Paywall(subscriptions, onBack = null, nurseMap = map ?: NurseMapRecord(), today = today, onAfterHardShift = openHardShift)
     }
+    LifetimeOverSubscriptionNotice(subscriptions)
 }
 
 /**
@@ -724,6 +726,7 @@ private fun Paywall(
     val plans by subscriptions.plans.collectAsStateWithLifecycle()
     val purchasing by subscriptions.isPurchasing.collectAsStateWithLifecycle()
     val error by subscriptions.errorMessage.collectAsStateWithLifecycle()
+    val pending by subscriptions.purchasePending.collectAsStateWithLifecycle()
     PaywallScreen(
         plans = plans,
         isPurchasing = purchasing,
@@ -731,7 +734,8 @@ private fun Paywall(
         showDebugBypass = BuildConfig.DEBUG,
         onPurchase = { id -> (context as? Activity)?.let { subscriptions.purchase(it, id) } },
         onReload = { scope.launch { subscriptions.loadProducts() } },
-        onRestore = { scope.launch { subscriptions.restore() } },
+        // Shiftbloom's paywall shows a pending Lifetime in its own line, so Restore adds no alert.
+        onRestore = { scope.launch { subscriptions.restore(pendingShownInline = AppEdition.isNurse) } },
         onOpenTerms = { openUrl(context, AppLinks.TERMS) },
         onOpenPrivacy = { openUrl(context, AppLinks.PRIVACY) },
         onDebugBypass = { subscriptions.setDebugBypass(true) },
@@ -743,6 +747,25 @@ private fun Paywall(
         productsState = productsState,
         onExport = viewModel?.let { vm -> { uri: android.net.Uri -> vm.exportData(context.contentResolver, uri) } },
         onDelete = viewModel?.let { vm -> { vm.deleteAllData(); Unit } },
+        purchasePending = pending,
+    )
+}
+
+/**
+ * Shiftbloom: shown once, right after Lifetime is bought while a subscription still renews.
+ * It points to Google Play's subscription page and never cancels anything itself.
+ */
+@Composable
+private fun LifetimeOverSubscriptionNotice(subscriptions: SubscriptionManager) {
+    val show by subscriptions.lifetimeOverSubscription.collectAsStateWithLifecycle()
+    if (!AppEdition.isNurse || !show) return
+    val context = LocalContext.current
+    LifetimeOverSubscriptionDialog(
+        onManage = {
+            subscriptions.lifetimeNoticeShown()
+            openUrl(context, AppLinks.manageSubscription(context.packageName, SubscriptionManager.PRODUCT_ID))
+        },
+        onDismiss = subscriptions::lifetimeNoticeShown,
     )
 }
 

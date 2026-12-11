@@ -43,6 +43,15 @@ class NursePaywallTest {
         Plan("monthly", "$5.99", null, hasFreeTrial = false, priceAmountMicros = 5_990_000, priceCurrencyCode = "USD"),
     )
 
+    /** The new prices: $24.99 a year with a 14-day trial, $39.99 once, $3.99 a month. */
+    private val withLifetime = listOf(
+        Plan("yearly", "$24.99", "$2.08", hasFreeTrial = true, priceAmountMicros = 24_990_000, priceCurrencyCode = "USD", freeTrialPeriod = "P14D"),
+        Plan("monthly", "$3.99", null, hasFreeTrial = false, priceAmountMicros = 3_990_000, priceCurrencyCode = "USD"),
+        Plan("lifetime", "$39.99", null, hasFreeTrial = false, priceAmountMicros = 39_990_000, priceCurrencyCode = "USD"),
+    )
+
+    private val bought = mutableListOf<String>()
+
     @Before
     fun english() {
         Locale.setDefault(Locale.US)
@@ -55,15 +64,16 @@ class NursePaywallTest {
         state: ProductsState = if (plans.isEmpty()) ProductsState.LOADING else ProductsState.LOADED,
         record: NurseMapRecord = NurseMapRecord(),
         fontScale: Float = 1f,
+        pending: Boolean = false,
     ) = compose.setContent {
         BurnoutGuardTheme(darkTheme = false) {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = fontScale)) {
                 PaywallScreen(
                     plans = plans, isPurchasing = false, errorMessage = null, showDebugBypass = false,
-                    onPurchase = {}, onReload = { reloads++ }, onRestore = {}, onOpenTerms = {}, onOpenPrivacy = {},
+                    onPurchase = { bought += it }, onReload = { reloads++ }, onRestore = {}, onOpenTerms = {}, onOpenPrivacy = {},
                     onDebugBypass = {}, onDismissError = {}, nurseMap = record, today = today, productsState = state,
-                    onExport = {}, onDelete = {},
+                    onExport = {}, onDelete = {}, purchasePending = pending,
                 )
             }
         }
@@ -109,7 +119,8 @@ class NursePaywallTest {
     @Test
     fun beforePricesLoadNothingCostsAnything() {
         paywall(emptyList())
-        assertEquals(2, compose.onAllNodesWithText("Loading prices...").fetchSemanticsNodes().size)
+        // Yearly, Lifetime and Monthly all wait for Google Play.
+        assertEquals(3, compose.onAllNodesWithText("Loading prices...").fetchSemanticsNodes().size)
         assertTrue(allTexts().none { "$" in it })
         compose.onNode(hasClickAction() and hasText("Subscribe")).assertIsNotEnabled()
     }
@@ -131,6 +142,99 @@ class NursePaywallTest {
         // No scrolling: both prices are on the first screen.
         compose.onNodeWithText("$49.99").assertIsDisplayed()
         compose.onNodeWithText("$5.99").assertIsDisplayed()
+    }
+
+    @Test
+    fun at200PercentAllThreePlansFitAndWork() {
+        paywall(withLifetime, record = BurnoutMapSamples.demo, fontScale = 2f)
+        compose.onNodeWithText("$24.99").assertIsDisplayed()
+        compose.onNodeWithText("$39.99").assertIsDisplayed()
+        compose.onNodeWithText("$3.99").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Lifetime").performScrollTo().performClick()
+        compose.onNode(hasClickAction() and hasText("Buy once")).performScrollTo().performClick()
+        assertEquals(listOf("lifetime"), bought)
+    }
+
+    private fun top(text: String): Float = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
+
+    @Test
+    fun threeRowsYearlyLifetimeMonthlyWithYearlySelected() {
+        paywall(withLifetime)
+        // Monthly sits below the first screen: scroll it in, then compare where the rows are.
+        compose.onNodeWithText("Monthly").performScrollTo()
+        assertTrue(top("Yearly") < top("Lifetime"))
+        assertTrue(top("Lifetime") < top("Monthly"))
+        shown("Best value")
+        shown("Pay once")
+        shown("One payment. No subscription, nothing renews.")
+        // The per-month line from Google Play's price, and the trial from the offer (14 days, not 7).
+        shown("about $2.08 a month")
+        shown("14-day free trial")
+        shown("Try Shiftbloom free for 14 days")
+        compose.onNode(hasClickAction() and hasText("Start free trial")).performScrollTo().performClick()
+        assertEquals(listOf("yearly"), bought)
+        assertTrue(allTexts().none { it.contains("7 days") || it.contains("7-day") })
+    }
+
+    @Test
+    fun theButtonAndTermsFollowTheSelection() {
+        paywall(withLifetime)
+        shown("Free until Dec 25. Then $24.99 a year, renewing until you cancel in Google Play. Cancel at least a day before Dec 25 and you won't be charged.")
+
+        compose.onNodeWithText("Lifetime").performScrollTo().performClick()
+        compose.onNode(hasClickAction() and hasText("Buy once")).performScrollTo().assertIsDisplayed()
+        shown("One-time purchase of $39.99. No subscription, nothing renews. Restore it any time on this Google account.")
+        compose.onNodeWithText("Free until", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Today: full access, free.").assertDoesNotExist()
+        compose.onNodeWithText("Start free trial").assertDoesNotExist()
+
+        compose.onNodeWithText("Monthly").performScrollTo().performClick()
+        compose.onNode(hasClickAction() and hasText("Subscribe")).performScrollTo().performClick()
+        shown("$3.99 a month, renewing until you cancel in Google Play.")
+        assertEquals(listOf("monthly"), bought)
+
+        // The always-free list and the links stay whatever is selected.
+        shown(ShiftbloomFree.ALWAYS_FREE_LINE)
+        shown("Restore purchases")
+        shown("Terms")
+        shown("Privacy")
+    }
+
+    @Test
+    fun yearlyWithoutATrialSaysSubscribe() {
+        paywall(withLifetime.map { if (it.basePlanId == "yearly") it.copy(hasFreeTrial = false, freeTrialPeriod = null) else it })
+        compose.onNode(hasClickAction() and hasText("Subscribe")).performScrollTo().assertIsDisplayed()
+        shown("$24.99 a year, renewing until you cancel in Google Play.")
+        compose.onNodeWithText("free trial", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun noLifetimeRowWhenGooglePlayHasNone() {
+        paywall(plans)
+        compose.onNodeWithText("Lifetime").assertDoesNotExist()
+        compose.onNodeWithText("Pay once").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPendingPurchaseSaysSo() {
+        paywall(withLifetime, pending = true)
+        shown("Your purchase is pending. You'll get access once it's approved.")
+    }
+
+    @Test
+    fun buyingLifetimeOverASubscriptionPointsToGooglePlay() {
+        var managed = 0
+        var dismissed = 0
+        compose.setContent {
+            BurnoutGuardTheme(darkTheme = false) {
+                com.burnoutguard.app.ui.screens.LifetimeOverSubscriptionDialog(onManage = { managed++ }, onDismiss = { dismissed++ })
+            }
+        }
+        compose.onNodeWithText("You now have Shiftbloom for life. Your subscription will still renew until you cancel it.").assertIsDisplayed()
+        compose.onNodeWithText("Manage subscription").performClick()
+        compose.onNodeWithText("OK").performClick()
+        assertEquals(1, managed)
+        assertEquals(1, dismissed)
     }
 
     @Test

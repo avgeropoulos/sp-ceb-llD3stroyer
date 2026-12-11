@@ -13,6 +13,8 @@ struct SettingsView: View {
     @State private var showingManage = false
     @State private var reminderDenied = false
     @State private var showingRedeem = false
+    /// Shiftbloom: the plans, for a subscriber who wants Lifetime.
+    @State private var showingPlans = false
     @Environment(ContentUpdater.self) private var content
     @State private var contentMessage: String?
     @State private var checkingContent = false
@@ -89,6 +91,13 @@ struct SettingsView: View {
             }
 
             Section("Subscription") {
+                // Shiftbloom: "Lifetime" when owned, with no renewal date; otherwise as before.
+                if AppInfo.isNurse, let plan = LifetimeCopy.planRowValue(lifetime: subscriptions.ownsLifetime) {
+                    LabeledContent(LifetimeCopy.planRowTitle, value: plan)
+                } else if AppInfo.isNurse && subscriptions.isSubscribed {
+                    // A subscriber can still switch to Lifetime from here.
+                    Button(YourShiftbloomCopy.seePlans) { showingPlans = true }
+                }
                 Button("Manage subscription") { showingManage = true }
                 Button("Restore purchases") { Task { await subscriptions.restore() } }
                 Button("Redeem a code") { showingRedeem = true }
@@ -158,6 +167,9 @@ struct SettingsView: View {
         .onChange(of: model.reminderTime) { _, _ in updateReminder(enabled: model.reminderEnabled) }
         .manageSubscriptionsSheet(isPresented: $showingManage)
         .offerCodeRedemption(isPresented: $showingRedeem)
+        .sheet(isPresented: $showingPlans) {
+            PaywallView(onClose: { showingPlans = false })
+        }
         .navigationDestination(for: EvidenceLink.self) { SourceDetailView(entryID: $0.id) }
         .onChange(of: model.weeklyRecapEnabled) { _, enabled in updateRecap(enabled: enabled) }
         .fileExporter(isPresented: $showingExporter, document: exportDocument,

@@ -42,7 +42,10 @@ in-app growth features are in SHIFTBLOOM-GROWTH.md.
 
 ## 3. Pricing and trial
 
-- **Now:** $6.99 a month or $59.99 a year, with a 7-day free trial.
+- **Now:** $3.99 a month, $24.99 a year with a 14-day free trial, or Lifetime at $39.99
+  paid once (was $6.99 and $59.99 with a 7-day trial). Console steps are in
+  `docs/RELEASING.md`, and how to compare the plans is under "Pricing test" in
+  `docs/STORE-LISTING.md`.
 - **Decide: run a pricing test after the first ~200 trial starts.**
   - Option A is a 14-day trial. In RevenueCat's 2026 data, trials of 17 to 32 days
     converted best, so a longer trial is worth testing.
@@ -126,8 +129,8 @@ The app has no analytics by design, so measure with what the stores give for fre
 - [ ] Fill in the placeholders: legal name, support email, teams email.
 - [ ] Confirm the Copenhagen Burnout Inventory licence for commercial use.
 - [ ] Add the repository secrets for signing, and turn on GitHub Pages.
-- [ ] Create the products in both stores: monthly, yearly, the introductory trial and the
-  launch offer.
+- [ ] Create the products in both stores: monthly, yearly, Lifetime, the introductory
+  trial and the launch offer.
 - [ ] Prepare 50 offer codes for creators and 50 for nursing schools.
 - [ ] Get 10 to 20 nurses through a TestFlight or Play internal test, and fix whatever
   confuses them.

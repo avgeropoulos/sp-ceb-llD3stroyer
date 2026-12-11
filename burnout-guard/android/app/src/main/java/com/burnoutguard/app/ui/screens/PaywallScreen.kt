@@ -64,14 +64,11 @@ import com.burnoutguard.core.NurseMapProjection
 import com.burnoutguard.core.NurseMapRecord
 import com.burnoutguard.core.ProjectionScenarioId
 
-// Shown only until Google Play's prices load. Shiftbloom has its own prices
-// (docs/PRODUCT-nurse.md "Nurse pricing on the paywall").
-private val FALLBACK_YEARLY get() = if (AppEdition.isNurse) "$59.99" else "$99.00"
-private val FALLBACK_MONTHLY get() = if (AppEdition.isNurse) "$6.99" else "$9.99"
-private val FALLBACK_PER_MONTH get() = if (AppEdition.isNurse) "$5.00" else "$8.25"
-
-/** Shiftbloom's saving with the fallback prices: $59.99 against 12 x $6.99. */
-private const val NURSE_FALLBACK_SAVINGS = 28
+// Burnout Guard's prices, shown only until Google Play's load. Shiftbloom never shows a
+// typed-in price (its paywall is NursePaywallScreen, with "Loading prices..." instead).
+private const val FALLBACK_YEARLY = "$99.00"
+private const val FALLBACK_MONTHLY = "$9.99"
+private const val FALLBACK_PER_MONTH = "$8.25"
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -102,12 +99,15 @@ fun PaywallScreen(
     /** Shiftbloom: "Export my data" and "Delete all my data" under Restore (SB-04); null hides each. */
     onExport: ((android.net.Uri) -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
+    /** Shiftbloom: a Lifetime purchase is waiting for approval. */
+    purchasePending: Boolean = false,
 ) {
     // Shiftbloom has its own, shorter paywall (docs/SHIFTBLOOM-TRUST.md SB-08); Burnout Guard's is below, unchanged.
     if (AppEdition.isNurse) {
         NursePaywallScreen(
             plans, productsState, isPurchasing, errorMessage, showDebugBypass, onPurchase, onReload, onRestore,
             onOpenTerms, onOpenPrivacy, onDebugBypass, onDismissError, onBack, nurseMap, today, onAfterHardShift, onExport, onDelete,
+            purchasePending,
         )
         return
     }
@@ -252,7 +252,7 @@ fun PaywallScreen(
 
 /**
  * The yearly row's note. Burnout Guard: "About two months free". Shiftbloom:
- * "Save {p}%" worked out from the store prices, or 28% before they load. The line
+ * "Save {p}%" worked out from the store prices. The line
  * under it is "{yearly/12} a month, billed yearly" in both apps.
  */
 @Composable
@@ -260,7 +260,6 @@ private fun yearlyNote(plans: List<Plan>, monthly: Plan?, yearly: Plan?): String
     if (!AppEdition.isNurse) return stringResource(R.string.paywall_two_months_free)
     val savings = when {
         monthly != null && yearly != null -> yearlySavingsPercent(monthly, yearly)
-        plans.isEmpty() -> NURSE_FALLBACK_SAVINGS
         else -> null
     }
     // A yearly plan that costs as much as 12 months, or more, saves nothing worth a note.

@@ -1,7 +1,23 @@
 {
   "identifier": "B6A0C2E2",
   "nonRenewingSubscriptions": [],
-  "products": [],
+  "products": [
+    {
+      "displayPrice": "39.99",
+      "familyShareable": false,
+      "internalID": "6500000103",
+      "localizations": [
+        {
+          "description": "Full access for life, one payment",
+          "displayName": "Lifetime",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.burnoutguard.nurse.lifetime",
+      "referenceName": "Lifetime",
+      "type": "NonConsumable"
+    }
+  ],
   "settings": {
     "_failTransactionsEnabled": false,
     "_locale": "en_US",
@@ -17,7 +33,7 @@
         {
           "adHocOffers": [],
           "codeOffers": [],
-          "displayPrice": "6.99",
+          "displayPrice": "3.99",
           "familyShareable": false,
           "groupNumber": 2,
           "internalID": "6500000101",
@@ -43,7 +59,7 @@
         {
           "adHocOffers": [],
           "codeOffers": [],
-          "displayPrice": "59.99",
+          "displayPrice": "24.99",
           "familyShareable": false,
           "groupNumber": 1,
           "internalID": "6500000102",
@@ -51,7 +67,7 @@
             "internalID": "6500000112",
             "numberOfPeriods": 1,
             "paymentMode": "free",
-            "subscriptionPeriod": "P1W"
+            "subscriptionPeriod": "P2W"
           },
           "localizations": [
             {

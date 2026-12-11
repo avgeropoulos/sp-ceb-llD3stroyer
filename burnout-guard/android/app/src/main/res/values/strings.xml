@@ -1309,4 +1309,21 @@
     <string name="time_off_save_nurse">Save</string>
     <string name="time_off_end_now_nurse">End time off now</string>
     <string name="today_time_off_nurse">Time off from %1$s to %2$s. Your streak is paused and reminders are quiet.</string>
+    <!-- Shiftbloom's Lifetime purchase and three plan rows (prices always from Google Play). -->
+    <string name="paywall_best_value_nurse">Best value</string>
+    <string name="paywall_pay_once_nurse">Pay once</string>
+    <string name="paywall_lifetime_nurse">Lifetime</string>
+    <string name="paywall_lifetime_note_nurse">One payment. No subscription, nothing renews.</string>
+    <string name="paywall_one_time_nurse">one time</string>
+    <string name="paywall_about_per_month_nurse">about %1$s a month</string>
+    <plurals name="paywall_trial_days_free_nurse">
+        <item quantity="one">%1$d-day free trial</item>
+        <item quantity="other">%1$d-day free trial</item>
+    </plurals>
+    <string name="paywall_buy_once_nurse">Buy once</string>
+    <string name="paywall_title_lifetime_nurse">Get Shiftbloom</string>
+    <string name="paywall_terms_lifetime_nurse">One-time purchase of %1$s. No subscription, nothing renews. Restore it any time on this Google account.</string>
+    <string name="lifetime_over_subscription_nurse">You now have Shiftbloom for life. Your subscription will still renew until you cancel it.</string>
+    <string name="settings_plan_nurse">Plan</string>
+    <string name="settings_plan_lifetime_nurse">Lifetime</string>
 </resources>

@@ -1366,8 +1366,20 @@ enum AccessRecord {
         defaults.set(wasTrial, forKey: lastAccessWasTrialKey)
     }
 
+    /// A Lifetime purchase the store confirmed on this phone. Read only while the store can't be checked, so a
+    /// Lifetime owner keeps access offline past the 72 hours; cleared when the store answers without one.
+    static let lifetimeOwnedKey = "lifetimeOwned"
+
+    static func lifetimeOwned(defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: lifetimeOwnedKey)
+    }
+
+    static func setLifetimeOwned(_ owned: Bool, defaults: UserDefaults = .standard) {
+        if owned { defaults.set(true, forKey: lifetimeOwnedKey) } else { defaults.removeObject(forKey: lifetimeOwnedKey) }
+    }
+
     static func clear(defaults: UserDefaults = .standard) {
-        for key in [everHadAccessKey, lastAccessWasTrialKey, lastAccessConfirmedAtKey] {
+        for key in [everHadAccessKey, lastAccessWasTrialKey, lastAccessConfirmedAtKey, lifetimeOwnedKey] {
             defaults.removeObject(forKey: key)
         }
     }
@@ -1377,6 +1389,7 @@ enum AccessRecord {
         guard var object = (try? JSONSerialization.jsonObject(with: export)) as? [String: Any] else { return export }
         let values: Values = load(defaults: defaults)
         var access: [String: Any] = [everHadAccessKey: values.everHadAccess, lastAccessWasTrialKey: values.lastAccessWasTrial]
+        if lifetimeOwned(defaults: defaults) { access[lifetimeOwnedKey] = true }
         if let date = values.lastConfirmedAt {
             access[lastAccessConfirmedAtKey] = ISO8601DateFormatter().string(from: date)
         }

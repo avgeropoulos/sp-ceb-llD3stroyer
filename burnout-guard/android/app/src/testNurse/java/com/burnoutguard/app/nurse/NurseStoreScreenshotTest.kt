@@ -578,8 +578,9 @@ object BurnoutMapSamples {
 
     /** The store's prices as Google Play would give them, for the paywall picture. */
     val plans: List<com.burnoutguard.app.billing.Plan> = listOf(
-        com.burnoutguard.app.billing.Plan("yearly", "$59.99", "$5.00", hasFreeTrial = true, priceAmountMicros = 59_990_000, priceCurrencyCode = "USD", freeTrialPeriod = "P7D"),
-        com.burnoutguard.app.billing.Plan("monthly", "$6.99", null, hasFreeTrial = true, priceAmountMicros = 6_990_000, priceCurrencyCode = "USD", freeTrialPeriod = "P7D"),
+        com.burnoutguard.app.billing.Plan("yearly", "$24.99", "$2.08", hasFreeTrial = true, priceAmountMicros = 24_990_000, priceCurrencyCode = "USD", freeTrialPeriod = "P14D"),
+        com.burnoutguard.app.billing.Plan("monthly", "$3.99", null, hasFreeTrial = false, priceAmountMicros = 3_990_000, priceCurrencyCode = "USD"),
+        com.burnoutguard.app.billing.Plan("lifetime", "$39.99", null, hasFreeTrial = false, priceAmountMicros = 39_990_000, priceCurrencyCode = "USD"),
     )
 }
 

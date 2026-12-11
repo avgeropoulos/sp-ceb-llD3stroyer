@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
@@ -68,13 +69,102 @@ data class Plan(
     val freeTrialPeriod: String? = null,
 )
 
+/** Whether a one-time Lifetime purchase gives access (Shiftbloom only). */
+enum class LifetimeStatus { NONE, PENDING, OWNED }
+
+/** One purchase as Google Play reports it, reduced to what access depends on (so it can be tested without Play). */
+data class PurchaseFacts(
+    val products: List<String>,
+    val purchased: Boolean,
+    val pending: Boolean,
+    val acknowledged: Boolean,
+    val autoRenewing: Boolean = false,
+)
+
+/** What Google Play's purchases add up to. */
+data class PlayAccess(
+    val subscriptionActive: Boolean,
+    /** An active subscription that will renew (so buying Lifetime does not stop it). */
+    val subscriptionRenews: Boolean,
+    val lifetime: LifetimeStatus,
+) {
+    /** A verified Lifetime purchase is permanent access; a pending one is not yet. */
+    val hasAccess: Boolean get() = subscriptionActive || lifetime == LifetimeStatus.OWNED
+}
+
+/**
+ * Access from Google Play's purchases: [subscriptions] from the SUBS query, [oneTime] from the
+ * INAPP query. Lifetime counts once it is PURCHASED and acknowledged (the app acknowledges it
+ * first); a refunded or revoked one is simply no longer listed by Google Play.
+ */
+fun playAccess(subscriptions: List<PurchaseFacts>, oneTime: List<PurchaseFacts>): PlayAccess {
+    val subs = subscriptions.filter { SubscriptionManager.PRODUCT_ID in it.products && it.purchased }
+    val lifetime = oneTime.filter { SubscriptionManager.LIFETIME_PRODUCT_ID in it.products }
+    val status = when {
+        lifetime.any { it.purchased && it.acknowledged } -> LifetimeStatus.OWNED
+        lifetime.any { it.pending } -> LifetimeStatus.PENDING
+        else -> LifetimeStatus.NONE
+    }
+    return PlayAccess(subs.isNotEmpty(), subs.any { it.autoRenewing }, status)
+}
+
+/** What one Shiftbloom refresh decides from Google Play's answers (worked out without Play, so it can be tested). */
+data class LifetimeRefresh(
+    /** Google Play's answer for access: null when it could not be given for sure (offline or an acknowledge failed). */
+    val entitlement: Boolean?,
+    /** What to store as lifetimeOwned, or null to keep what is stored. */
+    val saveLifetime: Boolean?,
+    /** A Lifetime purchase is waiting for approval. */
+    val pending: Boolean,
+    /** Show "You now have Shiftbloom for life..." (Lifetime owned while a subscription still renews, not yet dismissed). */
+    val showNotice: Boolean,
+    /** False when Google Play couldn't fully answer (Restore then says to try again). */
+    val asked: Boolean,
+)
+
+/**
+ * Shiftbloom's refresh decision. [subscriptions] are the active SUBS purchases; [oneTime] the INAPP
+ * purchases (each with [PurchaseFacts.acknowledged] after this app tried to acknowledge it), only
+ * read when [inappOk]. Only Google Play listing no Lifetime clears [storedLifetime]. A Lifetime
+ * that is PURCHASED but could not be acknowledged, or an INAPP query that failed while Lifetime is
+ * stored, counts as "couldn't ask" (offline rules apply), never as a no.
+ */
+fun resolveLifetimeRefresh(
+    subscriptions: List<PurchaseFacts>,
+    inappOk: Boolean,
+    oneTime: List<PurchaseFacts>,
+    storedLifetime: Boolean,
+    noticeShown: Boolean,
+): LifetimeRefresh {
+    val listed = if (inappOk) oneTime.filter { SubscriptionManager.LIFETIME_PRODUCT_ID in it.products } else emptyList()
+    val access = playAccess(subscriptions, listed)
+    val owned = access.lifetime == LifetimeStatus.OWNED
+    val ackFailed = !owned && listed.any { it.purchased && !it.acknowledged }
+    val unsure = !inappOk || ackFailed
+    val entitlement = when {
+        access.hasAccess -> true
+        ackFailed -> null
+        !inappOk && storedLifetime -> null
+        // INAPP failed and nothing stored: the subscription's answer stands, as before Lifetime.
+        else -> false
+    }
+    return LifetimeRefresh(
+        entitlement = entitlement,
+        saveLifetime = if (unsure) null else owned,
+        pending = access.lifetime == LifetimeStatus.PENDING,
+        showNotice = owned && access.subscriptionRenews && !noticeShown,
+        asked = !unsure || access.hasAccess,
+    )
+}
+
 /** Where loading the plans from Google Play stands. */
 enum class ProductsState { LOADING, LOADED, FAILED }
 
 /**
  * Google Play Billing (Play Billing Library 9): one subscription product with
- * a monthly and a yearly base plan, each with a 7-day free-trial offer set up
- * in Play Console. Entitlement is read from Google Play every time the app
+ * a monthly and a yearly base plan (the trial offers and their length are set up
+ * in Play Console and read from the offer), plus, in Shiftbloom only, the one-time
+ * Lifetime product. Entitlement is read from Google Play every time the app
  * starts or comes back to the foreground; nothing is stored on a server.
  */
 class SubscriptionManager(
@@ -90,6 +180,10 @@ class SubscriptionManager(
         const val PRODUCT_ID = "burnout_guard_premium"
         const val MONTHLY = "monthly"
         const val YEARLY = "yearly"
+        /** Shiftbloom's one-time Lifetime purchase (an INAPP, non-consumable product; nurse flavor only). */
+        const val LIFETIME_PRODUCT_ID = "shiftbloom_lifetime"
+        /** The [Plan.basePlanId] the paywall uses for Lifetime. */
+        const val LIFETIME = "lifetime"
         /** The trial length used only when the offer's own period could not be read. */
         private const val TRIAL_DAYS_FALLBACK = 7L
 
@@ -130,6 +224,39 @@ class SubscriptionManager(
 
     private val _isLoading = MutableStateFlow(true)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    private val _purchasePending = MutableStateFlow(false)
+
+    /** Shiftbloom: a Lifetime purchase is waiting for approval (no access yet). */
+    val purchasePending: StateFlow<Boolean> = _purchasePending.asStateFlow()
+
+    private val _lifetimeOverSubscription = MutableStateFlow(false)
+
+    /**
+     * Shiftbloom: Lifetime was just bought while a subscription is still renewing. The app says so
+     * once, with a way to manage the subscription; it never cancels it.
+     */
+    val lifetimeOverSubscription: StateFlow<Boolean> = _lifetimeOverSubscription.asStateFlow()
+
+    fun lifetimeNoticeShown() {
+        _lifetimeOverSubscription.value = false
+        val store = accessStore ?: return
+        scope.launch {
+            try {
+                store.setLifetimeNoticeShown(true)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // At worst it is shown once more.
+            }
+        }
+    }
+
+    /** Refreshes and purchase handling never interleave (a resume and Play's listener can run at once). */
+    private val refreshMutex = Mutex()
+
+    /** Shiftbloom: the Lifetime product details could not be read (not "not set up"); retried on the next refresh. */
+    @Volatile private var lifetimePlanFailed = false
 
     private val _isPurchasing = MutableStateFlow(false)
     val isPurchasing: StateFlow<Boolean> = _isPurchasing.asStateFlow()
@@ -235,11 +362,52 @@ class SubscriptionManager(
         val result = client.queryProductDetails(params)
         val details = result.productDetailsList.orEmpty().firstOrNull { it.productId == PRODUCT_ID }
         val plans = details?.let(::plansFrom).orEmpty()
-        _plans.value = plans
+        // Shiftbloom's Lifetime is its own one-time product; without it the paywall shows the two plans.
+        _plans.value = if (plans.isNotEmpty() && AppEdition.isNurse) plans + listOfNotNull(loadLifetimePlan() ?: loadLifetimePlan()) else plans
         if (result.billingResult.responseCode != BillingClient.BillingResponseCode.OK || plans.isEmpty()) {
             loadFailed()
         } else {
             _productsState.value = ProductsState.LOADED
+        }
+    }
+
+    private suspend fun loadLifetimePlan(): Plan? {
+        val params = QueryProductDetailsParams.newBuilder()
+            .setProductList(
+                listOf(
+                    QueryProductDetailsParams.Product.newBuilder()
+                        .setProductId(LIFETIME_PRODUCT_ID)
+                        .setProductType(BillingClient.ProductType.INAPP)
+                        .build()
+                )
+            )
+            .build()
+        val result = client.queryProductDetails(params)
+        lifetimePlanFailed = result.billingResult.responseCode != BillingClient.BillingResponseCode.OK
+        if (lifetimePlanFailed) return null
+        val details = result.productDetailsList.orEmpty().firstOrNull { it.productId == LIFETIME_PRODUCT_ID } ?: return null
+        val offers = details.oneTimePurchaseOfferDetailsList.orEmpty()
+        // The base purchase option (no offer id) is the store price; else the first offer Google Play gives.
+        val offer = offers.firstOrNull { it.offerId == null } ?: offers.firstOrNull() ?: return null
+        return Plan(
+            basePlanId = LIFETIME,
+            formattedPrice = offer.formattedPrice,
+            perMonthPrice = null,
+            hasFreeTrial = false,
+            priceAmountMicros = offer.priceAmountMicros,
+            priceCurrencyCode = offer.priceCurrencyCode,
+            offerToken = offer.offerToken.orEmpty(),
+            details = details,
+        )
+    }
+
+    /** Shiftbloom: adds the Lifetime row when reading it failed earlier while the subscription plans loaded. */
+    private suspend fun reloadLifetimePlanIfMissing() {
+        if (!AppEdition.isNurse || !lifetimePlanFailed) return
+        if (_plans.value.isEmpty() || _plans.value.any { it.basePlanId == LIFETIME }) return
+        val plan = loadLifetimePlan() ?: return
+        _plans.update { current ->
+            if (current.isEmpty() || current.any { it.basePlanId == LIFETIME }) current else current + plan
         }
     }
 
@@ -254,6 +422,13 @@ class SubscriptionManager(
      * Returns false if Google Play couldn't be asked.
      */
     suspend fun refreshEntitlement(): Boolean {
+        val asked = refreshMutex.withLock { refreshLocked() }
+        if (asked) reloadLifetimePlanIfMissing()
+        return asked
+    }
+
+    /** [refreshEntitlement] while holding [refreshMutex]. */
+    private suspend fun refreshLocked(): Boolean {
         if (!connect()) {
             _entitlement.value = null
             return false
@@ -267,6 +442,7 @@ class SubscriptionManager(
         }
         val active = result.purchasesList.filter { it.isActiveSubscription() }
         active.forEach { acknowledgeIfNeeded(it) }
+        if (AppEdition.isNurse && accessStore != null) return refreshWithLifetime(active)
         _isSubscribed.value = active.isNotEmpty()
         _entitlement.value = active.isNotEmpty()
         if (active.isNotEmpty()) recordAccess(active.maxOf { it.purchaseTime }, wasTrial = null)
@@ -274,6 +450,69 @@ class SubscriptionManager(
         if (active.isEmpty()) reminders.cancelTrialReminder()
         return true
     }
+
+    /**
+     * Shiftbloom: the subscription plus the one-time Lifetime purchase. Lifetime is acknowledged
+     * here when it is not yet (on purchase and on restore), and it is saved on the phone so it
+     * outlasts the 72-hour offline rule. If Google Play can't list one-time purchases, the answer
+     * counts as "couldn't ask" unless a subscription is active.
+     */
+    private suspend fun refreshWithLifetime(activeSubs: List<Purchase>): Boolean {
+        val inapp = client.queryPurchasesAsync(
+            QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()
+        )
+        val inappOk = inapp.billingResult.responseCode == BillingClient.BillingResponseCode.OK
+        val oneTime = if (inappOk) inapp.purchasesList.filter { LIFETIME_PRODUCT_ID in it.products } else emptyList()
+        val oneTimeFacts = oneTime.map { it.facts(acknowledged = acknowledgeIfNeeded(it)) }
+        val stored = storedSettings()
+        val decision = resolveLifetimeRefresh(
+            subscriptions = activeSubs.map { it.facts(it.isAcknowledged) },
+            inappOk = inappOk,
+            oneTime = oneTimeFacts,
+            storedLifetime = stored?.lifetimeOwned ?: false,
+            noticeShown = stored?.lifetimeNoticeShown ?: false,
+        )
+        _purchasePending.value = decision.pending
+        if (decision.entitlement != null) _isSubscribed.value = decision.entitlement
+        _entitlement.value = decision.entitlement
+        decision.saveLifetime?.let { saveLifetime(it) }
+        val owned = decision.saveLifetime == true
+        when {
+            // Lifetime is never a trial, so a refund later reads "Your subscription has ended".
+            owned -> recordAccess(oneTime.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }.maxOf { it.purchaseTime }, wasTrial = false)
+            activeSubs.isNotEmpty() -> recordAccess(activeSubs.maxOf { it.purchaseTime }, wasTrial = null)
+        }
+        if (decision.showNotice) _lifetimeOverSubscription.value = true
+        if (activeSubs.isEmpty()) reminders.cancelTrialReminder()
+        return decision.asked
+    }
+
+    private suspend fun storedSettings(): AppSettings? = try {
+        accessStore?.current()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    private suspend fun saveLifetime(owned: Boolean) {
+        val store = accessStore ?: return
+        try {
+            if (store.current().lifetimeOwned != owned) store.setLifetimeOwned(owned)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Google Play is asked again on the next start or resume.
+        }
+    }
+
+    private fun Purchase.facts(acknowledged: Boolean) = PurchaseFacts(
+        products = products,
+        purchased = purchaseState == Purchase.PurchaseState.PURCHASED,
+        pending = purchaseState == Purchase.PurchaseState.PENDING,
+        acknowledged = acknowledged,
+        autoRenewing = isAutoRenewing,
+    )
 
     /**
      * Shiftbloom: Google Play said yes. [wasTrial] is known at purchase (Plan.hasFreeTrial), and
@@ -316,15 +555,10 @@ class SubscriptionManager(
                 _errorMessage.value = context.getString(R.string.subscription_error_purchase)
                 return@launch
             }
+            val productParams = BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(details)
+            if (plan.offerToken.isNotEmpty()) productParams.setOfferToken(plan.offerToken)
             val params = BillingFlowParams.newBuilder()
-                .setProductDetailsParamsList(
-                    listOf(
-                        BillingFlowParams.ProductDetailsParams.newBuilder()
-                            .setProductDetails(details)
-                            .setOfferToken(plan.offerToken)
-                            .build()
-                    )
-                )
+                .setProductDetailsParamsList(listOf(productParams.build()))
                 .build()
             launchedTrialOffer = plan.hasFreeTrial
             launchedTrialPeriod = plan.freeTrialPeriod
@@ -347,7 +581,7 @@ class SubscriptionManager(
     override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
         scope.launch {
             when (result.responseCode) {
-                BillingClient.BillingResponseCode.OK -> handlePurchases(purchases.orEmpty())
+                BillingClient.BillingResponseCode.OK -> refreshMutex.withLock { handlePurchases(purchases.orEmpty()) }
                 BillingClient.BillingResponseCode.USER_CANCELED -> Unit
                 BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> refreshEntitlement()
                 else -> _errorMessage.value = context.getString(R.string.subscription_error_purchase)
@@ -358,6 +592,24 @@ class SubscriptionManager(
     }
 
     private suspend fun handlePurchases(purchases: List<Purchase>) {
+        val lifetime = purchases.filter { AppEdition.isNurse && LIFETIME_PRODUCT_ID in it.products }
+        for (purchase in lifetime) {
+            when (purchase.purchaseState) {
+                Purchase.PurchaseState.PURCHASED -> {
+                    // A one-time, non-consumable purchase: acknowledged, never consumed.
+                    _purchasePending.value = false
+                    if (acknowledgeIfNeeded(purchase)) {
+                        saveLifetime(true)
+                        _isSubscribed.value = true
+                        _entitlement.value = true
+                        recordAccess(purchase.purchaseTime, wasTrial = false)
+                    }
+                }
+                // The paywall says so in its own line under the button (no second alert).
+                Purchase.PurchaseState.PENDING -> _purchasePending.value = true
+                else -> Unit
+            }
+        }
         val ours = purchases.filter { PRODUCT_ID in it.products }
         for (purchase in ours) {
             when (purchase.purchaseState) {
@@ -375,22 +627,39 @@ class SubscriptionManager(
                 else -> Unit
             }
         }
-        refreshEntitlement()
+        // Also raises the "still renews" notice once Lifetime is owned, however it arrived.
+        refreshLocked()
     }
 
-    /** Google Play refunds purchases that aren't acknowledged within 3 days. */
-    private suspend fun acknowledgeIfNeeded(purchase: Purchase) {
-        if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED || purchase.isAcknowledged) return
+    /**
+     * Google Play refunds purchases that aren't acknowledged within 3 days. True when the purchase
+     * is acknowledged now (already, or by this call).
+     */
+    private suspend fun acknowledgeIfNeeded(purchase: Purchase): Boolean {
+        if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) return false
+        // Google Play's list can still say "not acknowledged" just after this app acknowledged it.
+        if (purchase.isAcknowledged || purchase.purchaseToken in acknowledgedTokens) return true
         // If this fails it is retried on the next refresh (app start or resume).
-        client.acknowledgePurchase(
+        val result = client.acknowledgePurchase(
             AcknowledgePurchaseParams.newBuilder().setPurchaseToken(purchase.purchaseToken).build()
         )
+        val ok = result.responseCode == BillingClient.BillingResponseCode.OK
+        if (ok) acknowledgedTokens += purchase.purchaseToken
+        return ok
     }
 
-    suspend fun restore() {
+    private val acknowledgedTokens = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+    /**
+     * Restore purchases. [pendingShownInline]: the caller (Shiftbloom's paywall) already shows the
+     * pending line under its button, so a pending Lifetime gets no alert as well.
+     */
+    suspend fun restore(pendingShownInline: Boolean = false) {
         val ok = refreshEntitlement()
         if (!ok) {
             _errorMessage.value = context.getString(R.string.subscription_error_restore)
+        } else if (!_isSubscribed.value && _purchasePending.value) {
+            if (!pendingShownInline) _errorMessage.value = context.getString(R.string.subscription_error_pending)
         } else if (!_isSubscribed.value) {
             _errorMessage.value = context.getString(R.string.subscription_error_none_found)
         }
@@ -478,12 +747,15 @@ internal fun accessStates(
 ): Flow<AccessState> = combine(entitlement, debugBypass, stored) { e, bypass, s -> Triple(e, bypass, s) }
     .transformLatest { (e, bypass, s) ->
         val confirmed = s.lastAccessConfirmedAt?.let(Instant::ofEpochMilli)
+        // A Lifetime purchase saved on this phone is active offline for good (no 72-hour limit);
+        // only Google Play saying no (a refund) ends it.
+        val answer = if (e == null && s.lifetimeOwned) true else e
         while (true) {
             val at = now()
-            val state = AccessState.resolve(e, s.everHadAccess, s.lastAccessWasTrial, confirmed, at, debugBypass = bypass)
+            val state = AccessState.resolve(answer, s.everHadAccess, s.lastAccessWasTrial, confirmed, at, debugBypass = bypass)
             emit(state)
             // Only the offline grace changes with the clock alone.
-            if (e != null || bypass || confirmed == null || state != AccessState.ACTIVE) break
+            if (answer != null || bypass || confirmed == null || state != AccessState.ACTIVE) break
             val left = java.time.Duration.between(at, confirmed.plus(AccessState.OFFLINE_GRACE)).toMillis()
             delay(left.coerceAtLeast(0L) + 1)
         }

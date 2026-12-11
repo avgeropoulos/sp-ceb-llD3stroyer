@@ -72,6 +72,11 @@ struct RootView: View {
                 Task { await content.checkIfDue() }
             }
         }
+        // Shiftbloom only (Burnout Guard's root is unchanged): Lifetime bought while a subscription still renews,
+        // when the paywall closed before it showed.
+        #if NURSE
+        .modifier(RootLifetimeNotice())
+        #endif
         // Nurse app: a purchase from the snapshot or the personal paywall keeps the snapshot's plan (D.14).
         .onChange(of: subscriptions.hasAccess) { _, hasAccess in
             if hasAccess { model.accessGranted() }

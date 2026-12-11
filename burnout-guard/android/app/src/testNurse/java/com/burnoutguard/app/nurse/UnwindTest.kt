@@ -262,10 +262,11 @@ class UnwindTest {
                 )
             }
         }
-        // SB-08: no typed-in prices in Shiftbloom; the rows wait for Google Play.
-        compose.onAllNodesWithText("Loading prices...").assertCountEquals(2)
-        compose.onNodeWithText("$59.99").assertDoesNotExist()
-        compose.onNodeWithText("$6.99").assertDoesNotExist()
+        // SB-08: no typed-in prices in Shiftbloom; the rows (Yearly, Lifetime, Monthly) wait for Google Play.
+        compose.onAllNodesWithText("Loading prices...").assertCountEquals(3)
+        compose.onNodeWithText("$24.99").assertDoesNotExist()
+        compose.onNodeWithText("$39.99").assertDoesNotExist()
+        compose.onNodeWithText("$3.99").assertDoesNotExist()
         compose.onNodeWithText("About two months free").assertDoesNotExist()
     }
 }

@@ -84,4 +84,7 @@
     <string name="widget_good_morning">Hello</string>
     <!-- SB-15: the 1-minute reset. -->
     <string name="next_step_one_minute">Reset for 1 minute</string>
+    <!-- Restore and pending purchases cover Lifetime too. -->
+    <string name="subscription_error_none_found">No Shiftbloom purchase was found for this Google account.</string>
+    <string name="subscription_error_pending">Your purchase is pending. You\'ll get access once it\'s approved.</string>
 </resources>

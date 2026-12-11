@@ -142,6 +142,31 @@ class GeneralEditionTest {
         compose.onNodeWithText("Save", substring = true).assertDoesNotExist()
     }
 
+    /** Shiftbloom's Lifetime purchase is not part of Burnout Guard: no row, no "Buy once", even if a plan were given. */
+    @Test
+    fun paywallHasNoLifetimeRow() {
+        Locale.setDefault(Locale.US)
+        val plans = listOf(
+            com.burnoutguard.app.billing.Plan("yearly", "$99.00", "$8.25", hasFreeTrial = true, priceAmountMicros = 99_000_000, priceCurrencyCode = "USD"),
+            com.burnoutguard.app.billing.Plan("monthly", "$9.99", null, hasFreeTrial = true, priceAmountMicros = 9_990_000, priceCurrencyCode = "USD"),
+            com.burnoutguard.app.billing.Plan("lifetime", "$39.99", null, hasFreeTrial = false, priceAmountMicros = 39_990_000, priceCurrencyCode = "USD"),
+        )
+        compose.setContent {
+            BurnoutGuardTheme(darkTheme = false) {
+                PaywallScreen(
+                    plans = plans, isPurchasing = false, errorMessage = null, showDebugBypass = false,
+                    onPurchase = {}, onReload = {}, onRestore = {}, onOpenTerms = {}, onOpenPrivacy = {},
+                    onDebugBypass = {}, onDismissError = {},
+                )
+            }
+        }
+        compose.onNodeWithText("$99.00").performScrollTo().assertExists()
+        for (gone in listOf("Lifetime", "$39.99", "Pay once", "Buy once", "Best value")) {
+            compose.onNodeWithText(gone, substring = true).assertDoesNotExist()
+        }
+        assertEquals("burnout_guard_premium", com.burnoutguard.app.billing.SubscriptionManager.PRODUCT_ID)
+    }
+
     /** docs/SHIFTBLOOM-TRUST.md SB-03: Burnout Guard keeps its insights setting. */
     @Test
     fun settingsStillShowTheInsightsSwitch() {

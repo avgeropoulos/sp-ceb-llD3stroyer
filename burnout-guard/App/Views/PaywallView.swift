@@ -1,5 +1,6 @@
 import StoreKit
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 struct PaywallView: View {
@@ -388,22 +389,26 @@ private struct TrialTimeline: View {
 
 // MARK: - Shiftbloom's paywall (docs/SHIFTBLOOM-TRUST.md SB-04 and SB-08)
 
-/// The offer for one product, from the store only: its price, its period and its free phase.
+/// The offer for one plan, from the store only: its price, its period and its free phase.
 private struct NurseOffer {
+    let plan: PaywallPlan
     let price: String?
     let period: PaywallPeriod
-    /// Nil when the offer has no free phase, or this Apple ID can't use it: the trial wording is hidden.
+    /// Nil when the offer has no free phase, or this Apple ID can't use it (and always for Lifetime): the trial
+    /// wording is hidden.
     let trialEnd: DayKey?
     let trialReminder: DayKey?
     let trialDays: Int?
     let today: DayKey
 
     @MainActor
-    init(_ subscriptions: SubscriptionManager, id: String, today: DayKey = DayKey(Date())) {
+    init(_ subscriptions: SubscriptionManager, plan: PaywallPlan, today: DayKey = DayKey(Date())) {
+        self.plan = plan
         self.today = today
+        let id: String = SubscriptionManager.productID(for: plan)
         price = subscriptions.products.first { $0.id == id }?.displayPrice
-        period = id == SubscriptionManager.yearlyID ? .year : .month
-        let trial = subscriptions.trialEligible ? subscriptions.trialPeriod(for: id) : nil
+        period = plan.paywallPeriod ?? .year
+        let trial = subscriptions.trialEligible && plan.isSubscription ? subscriptions.trialPeriod(for: id) : nil
         let end: DayKey? = trial.flatMap { TrialOffer.endDay(start: today, unit: $0.unit, value: $0.value) }
         trialEnd = end
         trialReminder = end.map { TrialOffer.reminderDay(start: today, end: $0) }
@@ -412,10 +417,10 @@ private struct NurseOffer {
 
     func date(_ day: DayKey) -> String { ShiftbloomTrust.paywallDate(day, today: today) }
 
-    /// The terms under the buttons, or nil until the price has loaded.
+    /// The terms under the buttons for the selected plan, or nil until the price has loaded.
     var terms: String? {
         guard let price else { return nil }
-        return PaywallCopy.terms(price: price, end: trialEnd.map(date), period: period, platform: .ios)
+        return plan.terms(price: price, trialEnd: trialEnd.map(date), platform: .ios)
     }
 }
 
@@ -423,22 +428,31 @@ private struct NursePaywall: View {
     let onClose: (() -> Void)?
     @Environment(SubscriptionManager.self) private var subscriptions
     @Environment(AppModel.self) private var model
-    @State private var selectedID = SubscriptionManager.yearlyID
+    @State private var selected: PaywallPlan = .defaultSelection
 
     /// The title's free days come from the yearly offer (else the monthly one), never from the selected plan,
-    /// so choosing Monthly doesn't change the title.
+    /// so choosing Monthly or Lifetime doesn't change the title.
     private var titleTrialDays: Int? {
-        NurseOffer(subscriptions, id: SubscriptionManager.yearlyID).trialDays
-            ?? NurseOffer(subscriptions, id: SubscriptionManager.monthlyID).trialDays
+        NurseOffer(subscriptions, plan: .yearly).trialDays ?? NurseOffer(subscriptions, plan: .monthly).trialDays
+    }
+
+    /// The rows the store returned a product for, or all of them while prices load (a plan that isn't for sale
+    /// yet is hidden rather than left on "Loading prices...").
+    private var rows: [PaywallPlan] {
+        let ids = Set(subscriptions.products.map(\.id))
+        let available = Set(PaywallPlan.rows(nurse: true).filter { ids.contains(SubscriptionManager.productID(for: $0)) })
+        return PaywallPlan.visibleRows(nurse: true, available: available, loading: subscriptions.productsLoading)
     }
 
     var body: some View {
-        let offer = NurseOffer(subscriptions, id: selectedID)
+        let visible = rows
+        let plan = PaywallPlan.selection(selected, visible: visible)
+        let offer = NurseOffer(subscriptions, plan: plan)
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 NursePaywallTop(trialDays: titleTrialDays, onClose: onClose)
-                NursePaywallPrices(selectedID: $selectedID)
-                NursePaywallBuyButton(selectedID: selectedID, offer: offer)
+                NursePaywallPrices(rows: visible, selected: plan) { selected = $0 }
+                NursePaywallBuyButton(offer: offer)
                 if let terms = offer.terms {
                     Text(terms)
                         .font(.footnote)
@@ -468,11 +482,23 @@ private struct NursePaywall: View {
         }
         .screenBackground()
         // A purchase from here keeps the plan it showed when none is saved (D.14).
-        .onAppear { model.paywallShown = true }
-        .onChange(of: subscriptions.hasAccess) { _, hasAccess in
-            if hasAccess { onClose?() }
+        // Not for a subscriber opening the plans from Settings: accessGranted() would never reset it.
+        .onAppear {
+            if !subscriptions.hasAccess { model.paywallShown = true }
+            subscriptions.paywallsOnScreen += 1
         }
-        .alert("Subscription", isPresented: Binding(
+        .onDisappear { subscriptions.paywallsOnScreen = max(subscriptions.paywallsOnScreen - 1, 0) }
+        // Stays open while the Lifetime notice is up; closes once it is answered.
+        .onChange(of: subscriptions.hasAccess) { _, hasAccess in
+            if hasAccess && !subscriptions.lifetimeNoticePending { onClose?() }
+        }
+        .onChange(of: subscriptions.completedPurchases) { _, _ in
+            if subscriptions.hasAccess && !subscriptions.lifetimeNoticePending { onClose?() }
+        }
+        .modifier(LifetimeNoticeAlert(isActive: true, onDone: {
+            if subscriptions.hasAccess { onClose?() }
+        }))
+        .alert(LifetimeCopy.alertTitle, isPresented: Binding(
             get: { subscriptions.errorMessage != nil },
             set: { if !$0 { subscriptions.errorMessage = nil } }
         )) {
@@ -530,29 +556,123 @@ private struct PaywallCloseButton: View {
     }
 }
 
-/// Both prices with equal weight, from the store only: "Loading prices..." until they load, or the error line
-/// with Try again.
+/// Yearly, Lifetime and Monthly (PaywallPlan.rows), prices from the store only: "Loading prices..." until they
+/// load, or the error line with Try again.
 private struct NursePaywallPrices: View {
-    @Binding var selectedID: String
+    let rows: [PaywallPlan]
+    let selected: PaywallPlan
+    let select: (PaywallPlan) -> Void
     @Environment(SubscriptionManager.self) private var subscriptions
 
-    private func price(_ id: String) -> String {
-        subscriptions.products.first { $0.id == id }?.displayPrice ?? PaywallCopy.loadingPrices
+    var body: some View {
+        if rows.isEmpty || (subscriptions.productsFailed && subscriptions.products.isEmpty) {
+            NursePricesFailed()
+        } else {
+            ForEach(rows) { plan in
+                NursePlanRow(plan: plan, isSelected: selected == plan) { select(plan) }
+            }
+        }
+    }
+}
+
+/// One plan: the title and its chip, the store's price and the period, and the plan's lines (Yearly: the free
+/// trial when this Apple ID can use it, and about how much a month; Lifetime: nothing renews).
+private struct NursePlanRow: View {
+    let plan: PaywallPlan
+    let isSelected: Bool
+    let action: () -> Void
+    @Environment(SubscriptionManager.self) private var subscriptions
+
+    private var product: Product? {
+        subscriptions.products.first { $0.id == SubscriptionManager.productID(for: plan) }
+    }
+
+    private var lines: [String] {
+        var out: [String] = []
+        if plan == .yearly {
+            if let days = NurseOffer(subscriptions, plan: .yearly).trialDays { out.append(LifetimeCopy.trialNote(days: days)) }
+            if let product {
+                let perMonth = PaywallMath.monthlyEquivalent(yearly: product.price).formatted(product.priceFormatStyle)
+                out.append(LifetimeCopy.perMonth(perMonth))
+            }
+        }
+        if let subLine = plan.subLine { out.append(subLine) }
+        return out
     }
 
     var body: some View {
-        if subscriptions.productsFailed && subscriptions.products.isEmpty {
-            NursePricesFailed()
-        } else {
-            PlanRow(title: "Yearly", price: price(SubscriptionManager.yearlyID), period: "per year", note: nil,
-                    isSelected: selectedID == SubscriptionManager.yearlyID) {
-                selectedID = SubscriptionManager.yearlyID
+        Button(action: action) {
+            NursePlanRowContent(plan: plan, price: product?.displayPrice ?? PaywallCopy.loadingPrices, lines: lines)
+                .padding(16)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(isSelected ? Theme.accent : Color.clear, lineWidth: 2)
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// The name, chip and lines beside the price; everything in one column at accessibility text sizes.
+private struct NursePlanRowContent: View {
+    let plan: PaywallPlan
+    let price: String
+    let lines: [String]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 6) {
+                name
+                VStack(alignment: .leading, spacing: 2) { priceLines }
             }
-            PlanRow(title: "Monthly", price: price(SubscriptionManager.monthlyID), period: "per month", note: nil,
-                    isSelected: selectedID == SubscriptionManager.monthlyID) {
-                selectedID = SubscriptionManager.monthlyID
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(alignment: .top) {
+                name
+                Spacer(minLength: 8)
+                VStack(alignment: .trailing, spacing: 2) { priceLines }
             }
         }
+    }
+
+    private var name: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { title }
+                VStack(alignment: .leading, spacing: 4) { title }
+            }
+            ForEach(lines, id: \.self) { line in
+                Text(line)
+                    .font(.caption)
+                    .foregroundStyle(Theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .multilineTextAlignment(.leading)
+    }
+
+    @ViewBuilder
+    private var title: some View {
+        Text(plan.title).font(.headline)
+        if let chip = plan.chip {
+            Text(chip)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.warm)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 2)
+                .overlay { Capsule().stroke(Theme.warm, lineWidth: 1) }
+        }
+    }
+
+    @ViewBuilder
+    private var priceLines: some View {
+        Text(price).font(.headline)
+        Text(plan.period)
+            .font(.caption)
+            .foregroundStyle(Theme.secondaryText)
     }
 }
 
@@ -572,13 +692,14 @@ private struct NursePricesFailed: View {
     }
 }
 
-/// Disabled until the selected product has loaded from the store.
+/// "Start free trial", "Subscribe" or "Buy once" for the selected plan. Disabled until its product has loaded.
 private struct NursePaywallBuyButton: View {
-    let selectedID: String
     let offer: NurseOffer
     @Environment(SubscriptionManager.self) private var subscriptions
 
-    private var selected: Product? { subscriptions.products.first { $0.id == selectedID } }
+    private var selected: Product? {
+        subscriptions.products.first { $0.id == SubscriptionManager.productID(for: offer.plan) }
+    }
 
     var body: some View {
         Button {
@@ -587,7 +708,7 @@ private struct NursePaywallBuyButton: View {
             if subscriptions.isPurchasing {
                 ProgressView()
             } else {
-                Text(offer.trialEnd != nil ? "Start free trial" : "Subscribe")
+                Text(offer.plan.buttonTitle(hasTrial: offer.trialEnd != nil))
             }
         }
         .buttonStyle(PrimaryButtonStyle())
@@ -666,5 +787,61 @@ private struct PaywallDataButtons: View {
                             isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button(YourShiftbloomCopy.deleteRow, role: .destructive) { model.deleteAllData() }
         }
+    }
+}
+
+// MARK: - Lifetime bought while a subscription still renews
+
+/// "You now have Shiftbloom for life. Your subscription will still renew until you cancel it." once, with
+/// Manage subscription and OK. The subscription is never cancelled for them. `isActive` false leaves it to
+/// another screen (the root shows it only when no paywall is on screen).
+struct LifetimeNoticeAlert: ViewModifier {
+    let isActive: Bool
+    var onDone: (() -> Void)?
+    @Environment(SubscriptionManager.self) private var subscriptions
+    @Environment(\.openURL) private var openURL
+
+    func body(content: Content) -> some View {
+        content.alert(LifetimeCopy.stillRenewing, isPresented: Binding(
+            get: { isActive && subscriptions.lifetimeNoticePending },
+            set: { if !$0 { subscriptions.lifetimeNoticePending = false } }
+        )) {
+            Button(LifetimeCopy.manageSubscription) { manage() }
+            Button(LifetimeCopy.ok, role: .cancel) { onDone?() }
+        }
+    }
+
+    /// Waits for the alert to finish dismissing, then shows Apple's sheet; if there is no scene or StoreKit
+    /// can't present it, opens the subscriptions page instead, so the button always does something.
+    private func manage() {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            let scene = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .first { $0.activationState == .foregroundActive }
+            var shown = false
+            if let scene {
+                do {
+                    try await AppStore.showManageSubscriptions(in: scene)
+                    shown = true
+                } catch {
+                    // A presentation already in progress, or StoreKit unavailable: the page below instead.
+                }
+            }
+            if !shown, let url = URL(string: "https://apps.apple.com/account/subscriptions") {
+                openURL(url)
+            }
+            onDone?()
+        }
+    }
+}
+
+/// Shiftbloom's root: the notice above when Lifetime was bought and the paywall closed before it showed. Its
+/// own view, so only it (not the whole root) follows the paywalls on screen.
+struct RootLifetimeNotice: ViewModifier {
+    @Environment(SubscriptionManager.self) private var subscriptions
+
+    func body(content: Content) -> some View {
+        content.modifier(LifetimeNoticeAlert(isActive: subscriptions.paywallsOnScreen == 0))
     }
 }

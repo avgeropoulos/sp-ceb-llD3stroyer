@@ -96,12 +96,13 @@ internal fun NursePaywallScreen(
     onAfterHardShift: (() -> Unit)?,
     onExport: ((Uri) -> Unit)?,
     onDelete: (() -> Unit)?,
+    purchasePending: Boolean = false,
 ) {
     val projection = nurseMap.planProjection()
     var selectedId by rememberSaveable { mutableStateOf(SubscriptionManager.YEARLY) }
-    val yearly = plans.firstOrNull { it.basePlanId == SubscriptionManager.YEARLY }
-    val monthly = plans.firstOrNull { it.basePlanId == SubscriptionManager.MONTHLY }
-    val selected = if (selectedId == SubscriptionManager.YEARLY) yearly ?: monthly else monthly ?: yearly
+    val rows = NursePlanRows.of(plans)
+    val selected = rows.selected(selectedId)
+    val lifetimeSelected = selected?.basePlanId == SubscriptionManager.LIFETIME
     // The trial's end comes from the offer's free phase; without one, no trial wording at all.
     val trialEnd = selected?.takeIf { it.hasFreeTrial }?.let { TrialOffer.endDay(today, it.freeTrialPeriod) }
     val pricesShown = plans.isNotEmpty()
@@ -115,6 +116,7 @@ internal fun NursePaywallScreen(
             when {
                 projection != null -> stringResource(R.string.paywall_plan_ready)
                 trialEnd != null -> trialEnd.daysSince(today).let { pluralStringResource(R.plurals.paywall_title_trial_days_nurse, it, it) }
+                lifetimeSelected -> stringResource(R.string.paywall_title_lifetime_nurse)
                 else -> stringResource(R.string.paywall_title)
             },
             style = MaterialTheme.typography.headlineMedium,
@@ -124,9 +126,9 @@ internal fun NursePaywallScreen(
         // SB-03: the privacy promise, word for word.
         Text(stringResource(R.string.privacy_promise_nurse), style = MaterialTheme.typography.bodyLarge)
 
-        if (pricesFirst) Prices(yearly, monthly, selectedId, failed, onReload) { selectedId = it }
+        if (pricesFirst) Prices(rows, selected?.basePlanId, today, failed, onReload) { selectedId = it }
         if (projection != null) NursePersonalHeader(nurseMap, projection)
-        if (!pricesFirst) Prices(yearly, monthly, selectedId, failed, onReload) { selectedId = it }
+        if (!pricesFirst) Prices(rows, selected?.basePlanId, today, failed, onReload) { selectedId = it }
 
         if (trialEnd != null && selected != null) TrialTimeline(today, trialEnd, selected)
 
@@ -143,15 +145,15 @@ internal fun NursePaywallScreen(
                     strokeWidth = 2.dp,
                 )
             } else {
-                Text(
-                    stringResource(if (trialEnd != null) R.string.paywall_start_trial_nurse else R.string.paywall_subscribe),
-                    style = MaterialTheme.typography.titleMedium,
-                )
+                Text(stringResource(nurseButtonText(trialEnd != null, lifetimeSelected)), style = MaterialTheme.typography.titleMedium)
             }
         }
+        if (purchasePending) Text(stringResource(R.string.subscription_error_pending), style = MaterialTheme.typography.bodyMedium)
 
         // The terms sit under the buttons, from the selected plan's own price.
-        selected?.let { plan ->
+        if (selected != null && lifetimeSelected) {
+            SecondaryText(stringResource(R.string.paywall_terms_lifetime_nurse, selected.formattedPrice), small = true)
+        } else selected?.let { plan ->
             val period = stringResource(if (plan.basePlanId == SubscriptionManager.YEARLY) R.string.paywall_a_year_nurse else R.string.paywall_a_month_nurse)
             SecondaryText(
                 if (trialEnd != null) {
@@ -223,9 +225,14 @@ private fun NursePersonalHeader(record: NurseMapRecord, projection: NurseMapProj
     }
 }
 
-/** Both prices with equal weight, from Google Play only; "Loading prices..." until then, or the error with Try again. */
+/**
+ * The plan rows, in order: Yearly ("Best value", selected by default, with its trial when
+ * eligible), Lifetime ("Pay once") and Monthly, each at Google Play's price only; "Loading
+ * prices..." until then, or the error with Try again. Lifetime shows while loading and once
+ * Google Play has it.
+ */
 @Composable
-private fun Prices(yearly: Plan?, monthly: Plan?, selectedId: String, failed: Boolean, onReload: () -> Unit, onSelect: (String) -> Unit) {
+private fun Prices(rows: NursePlanRows, selectedId: String?, today: DayKey, failed: Boolean, onReload: () -> Unit, onSelect: (String) -> Unit) {
     if (failed) {
         BgCard(spacing = 8) {
             Text(stringResource(R.string.paywall_prices_failed_nurse), style = MaterialTheme.typography.bodyLarge)
@@ -234,19 +241,45 @@ private fun Prices(yearly: Plan?, monthly: Plan?, selectedId: String, failed: Bo
         return
     }
     val loading = stringResource(R.string.paywall_loading_prices_nurse)
+    val yearly = rows.yearly
+    val trialDays = yearly?.takeIf { it.hasFreeTrial }?.let { TrialOffer.endDay(today, it.freeTrialPeriod) }?.daysSince(today)
     NursePlanRow(
-        stringResource(R.string.paywall_yearly), yearly?.formattedPrice ?: loading, stringResource(R.string.paywall_per_year),
-        yearly?.perMonthPrice?.let { stringResource(R.string.paywall_per_month_billed_yearly, it) },
+        stringResource(R.string.paywall_yearly), stringResource(R.string.paywall_best_value_nurse),
+        yearly?.formattedPrice ?: loading, stringResource(R.string.paywall_per_year),
+        listOfNotNull(
+            yearly?.perMonthPrice?.let { stringResource(R.string.paywall_about_per_month_nurse, it) },
+            trialDays?.let { pluralStringResource(R.plurals.paywall_trial_days_free_nurse, it, it) },
+        ),
         selected = yearly != null && selectedId == SubscriptionManager.YEARLY, enabled = yearly != null,
     ) { onSelect(SubscriptionManager.YEARLY) }
+    if (rows.showsLifetime) {
+        val lifetime = rows.lifetime
+        NursePlanRow(
+            stringResource(R.string.paywall_lifetime_nurse), stringResource(R.string.paywall_pay_once_nurse),
+            lifetime?.formattedPrice ?: loading, stringResource(R.string.paywall_one_time_nurse),
+            listOf(stringResource(R.string.paywall_lifetime_note_nurse)),
+            selected = lifetime != null && selectedId == SubscriptionManager.LIFETIME, enabled = lifetime != null,
+        ) { onSelect(SubscriptionManager.LIFETIME) }
+    }
+    val monthly = rows.monthly
     NursePlanRow(
-        stringResource(R.string.paywall_monthly), monthly?.formattedPrice ?: loading, stringResource(R.string.paywall_per_month),
-        null, selected = monthly != null && selectedId == SubscriptionManager.MONTHLY, enabled = monthly != null,
+        stringResource(R.string.paywall_monthly), null, monthly?.formattedPrice ?: loading, stringResource(R.string.paywall_per_month),
+        emptyList(), selected = monthly != null && selectedId == SubscriptionManager.MONTHLY, enabled = monthly != null,
     ) { onSelect(SubscriptionManager.MONTHLY) }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NursePlanRow(title: String, price: String, period: String, subNote: String?, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun NursePlanRow(
+    title: String,
+    chip: String?,
+    price: String,
+    period: String,
+    notes: List<String>,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
     val colors = Burnout.colors
     Row(
         Modifier
@@ -259,8 +292,11 @@ private fun NursePlanRow(title: String, price: String, period: String, subNote: 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            if (subNote != null) SecondaryText(subNote, small = true)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                if (chip != null) PlanChip(chip, Modifier.align(Alignment.CenterVertically))
+            }
+            notes.forEach { SecondaryText(it, small = true) }
         }
         Spacer(Modifier.width(12.dp))
         Column(horizontalAlignment = Alignment.End) {
@@ -268,6 +304,19 @@ private fun NursePlanRow(title: String, price: String, period: String, subNote: 
             if (enabled) SecondaryText(period, small = true)
         }
     }
+}
+
+@Composable
+private fun PlanChip(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = Burnout.colors.onAccent,
+        modifier = modifier
+            .background(Burnout.colors.accent, RoundedCornerShape(50))
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+    )
 }
 
 /** Today, the reminder day (2 days before the end) and the end, from the offer's own period. */
@@ -312,6 +361,17 @@ internal fun EscapeHatch(onExport: ((Uri) -> Unit)?, onDelete: (() -> Unit)?) {
     }
 }
 
+/** "You now have Shiftbloom for life..." with Manage subscription and OK. */
+@Composable
+internal fun LifetimeOverSubscriptionDialog(onManage: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Text(stringResource(R.string.lifetime_over_subscription_nurse)) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok)) } },
+        dismissButton = { TextButton(onClick = onManage) { Text(stringResource(R.string.settings_manage_subscription)) } },
+    )
+}
+
 /** The delete confirmation, as in Settings. */
 @Composable
 internal fun DeleteAllDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
@@ -323,4 +383,41 @@ internal fun DeleteAllDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+/** Shiftbloom's paywall plans by row: Yearly, Lifetime, Monthly. */
+internal data class NursePlanRows(val yearly: Plan?, val lifetime: Plan?, val monthly: Plan?, private val loading: Boolean) {
+    /** Lifetime has a row while prices load and once Google Play has it (never a dead row after). */
+    val showsLifetime: Boolean get() = lifetime != null || loading
+
+    /** The plan ids in the order the rows show. */
+    val order: List<String> get() = listOfNotNull(
+        SubscriptionManager.YEARLY,
+        SubscriptionManager.LIFETIME.takeIf { showsLifetime },
+        SubscriptionManager.MONTHLY,
+    )
+
+    /** The plan the button buys: [selectedId] when it has loaded, else the first loaded row (Yearly by default). */
+    fun selected(selectedId: String): Plan? = when (selectedId) {
+        SubscriptionManager.YEARLY -> yearly
+        SubscriptionManager.LIFETIME -> lifetime
+        SubscriptionManager.MONTHLY -> monthly
+        else -> null
+    } ?: yearly ?: lifetime ?: monthly
+
+    companion object {
+        fun of(plans: List<Plan>) = NursePlanRows(
+            yearly = plans.firstOrNull { it.basePlanId == SubscriptionManager.YEARLY },
+            lifetime = plans.firstOrNull { it.basePlanId == SubscriptionManager.LIFETIME },
+            monthly = plans.firstOrNull { it.basePlanId == SubscriptionManager.MONTHLY },
+            loading = plans.isEmpty(),
+        )
+    }
+}
+
+/** The paywall button: "Start free trial" with a trial, "Buy once" for Lifetime, else "Subscribe". */
+internal fun nurseButtonText(trial: Boolean, lifetime: Boolean): Int = when {
+    lifetime -> R.string.paywall_buy_once_nurse
+    trial -> R.string.paywall_start_trial_nurse
+    else -> R.string.paywall_subscribe
 }

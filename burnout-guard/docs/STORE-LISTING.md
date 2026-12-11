@@ -157,8 +157,9 @@ PRIVATE BY DESIGN
 • Export or delete everything at any time
 • Online only for research updates, app updates, purchases and ratings
 
-SUBSCRIPTION
-Shiftbloom is $6.99 a month or $59.99 a year (US prices), with a 7-day free trial for new subscribers. Subscriptions renew automatically until canceled in your App Store or Google Play account settings, at least 24 hours before the end of the current period.
+PRICING
+Shiftbloom is $3.99 a month or $24.99 a year (US prices), with a free trial for new subscribers. Subscriptions renew automatically until canceled in your App Store or Google Play account settings, at least 24 hours before the end of the current period.
+Prefer to pay once? Shiftbloom Lifetime is a one-time purchase of $39.99 (US price). No subscription, nothing renews, and you can restore it on any phone signed in to the same Apple ID or Google account.
 
 Terms of Use: https://avgeropoulos.github.io/sp-ceb-llD3stroyer/terms.html
 Privacy Policy: https://avgeropoulos.github.io/sp-ceb-llD3stroyer/privacy.html
@@ -175,7 +176,8 @@ Shiftbloom is not a medical device and does not diagnose, treat, cure, or preven
 | Promotional text (170) | Free burnout snapshot: see where you stand next to US nurses and where you could be in 12 weeks. Plus sleep help for every shift. Your answers never leave your phone. |
 | Keywords (100) | nurse,nursing,burnout,shift,night shift,12 hour,RN,stress,sleep,wellness,check-in,recovery |
 | Bundle ID | com.burnoutguard.nurse |
-| Subscriptions | com.burnoutguard.nurse.monthly ($6.99), com.burnoutguard.nurse.yearly ($59.99), one group, 7-day free introductory offer each |
+| Subscriptions | com.burnoutguard.nurse.monthly ($3.99, keeps its 7-day free introductory offer), com.burnoutguard.nurse.yearly ($24.99, 14-day free introductory offer), one group |
+| In-app purchase | com.burnoutguard.nurse.lifetime, non-consumable, $39.99, reference name "Lifetime", display name "Shiftbloom Lifetime", description "Full access for life, one payment." |
 | Marketing URL | https://avgeropoulos.github.io/sp-ceb-llD3stroyer/nurse.html |
 | Support, privacy | same as Burnout Guard |
 
@@ -197,7 +199,14 @@ Confirm this yourself before submitting, after the network audit in SB-03 (recor
 Age rating and review notes: as for Burnout Guard. Add to the review notes:
 "Shiftbloom is a separate edition of Burnout Guard for nurses, with shift questions,
 nurse-specific research and articles. Answers never leave the device. There is no
-account and no data sharing setting."
+account and no data sharing setting.
+
+Purchases: two auto-renewing subscriptions in one group (Monthly and Yearly, each
+with a free introductory offer) and one non-consumable, Lifetime
+(com.burnoutguard.nurse.lifetime), which unlocks the same full access for good. The
+paywall lists Yearly, Lifetime and Monthly with the App Store's prices. Restore
+Purchases restores both subscriptions and Lifetime. The burnout snapshot and 'After a
+hard shift' stay free for everyone."
 
 Apple guideline 4.3 (spam) discourages near-duplicate apps. The nurse app has its own
 audience, questions, nudges, research and articles. If review pushes back, the
@@ -211,7 +220,8 @@ supports both).
 | App name (30) | Shiftbloom: Nurse Burnout Care |
 | Short description (80) | Free burnout snapshot for nurses, a 12-week plan and sleep help for every shift. |
 | Package | com.burnoutguard.nurse |
-| Subscription | product `burnout_guard_premium`, base plans `monthly` ($6.99) and `yearly` ($59.99) with 7-day free trials (its own, in this app's listing) |
+| Subscription | product `burnout_guard_premium`, base plans `monthly` ($3.99, 7-day free trial offer) and `yearly` ($24.99, 14-day free trial offer) (its own, in this app's listing) |
+| In-app product | `shiftbloom_lifetime`, one-time, $39.99, name "Shiftbloom Lifetime" (the app acknowledges it and never consumes it) |
 | Website | https://avgeropoulos.github.io/sp-ceb-llD3stroyer/nurse.html |
 
 **Forms:**
@@ -239,3 +249,21 @@ supports both).
   insights switch.
 - Confirm the answers against the network audit in SB-03 (recorded in
   `docs/RELEASING.md`) before submitting.
+
+## Pricing test
+
+There is no A/B test inside the app: Shiftbloom has no analytics and no servers, so it
+cannot split people into groups or report what they bought. Compare the plans with the
+stores' own numbers instead:
+
+- Watch sales and proceeds per product (Monthly, Yearly, Lifetime) in App Store Connect
+  (Sales and Trends, Subscriptions) and Play Console (Monetize > Financial reports and
+  the subscription and in-app product pages) for 4 to 6 weeks before changing anything.
+- Look at the mix as well as the total: if Lifetime mostly replaces Yearly, check that
+  proceeds still went up, since one Lifetime ($39.99) is less than two years of Yearly
+  ($49.98).
+- On Android, Play Console's price experiments for in-app products can test the Lifetime
+  price (for example $39.99 against $49.99) on a share of users. Apple has no equivalent
+  for in-app purchases, so on iOS change one price at a time and compare periods.
+- Change one thing at a time, and leave the trial length alone while a price is being
+  tested.

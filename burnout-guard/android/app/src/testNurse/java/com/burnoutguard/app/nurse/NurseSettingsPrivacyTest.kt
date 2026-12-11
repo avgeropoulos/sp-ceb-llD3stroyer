@@ -34,11 +34,11 @@ class NurseSettingsPrivacyTest {
         Settings.System.putString(context.contentResolver, Settings.System.TIME_12_24, "12")
     }
 
-    private fun settings(shareInsights: Boolean = true) = compose.setContent {
+    private fun settings(shareInsights: Boolean = true, lifetime: Boolean = false) = compose.setContent {
         BurnoutGuardTheme(darkTheme = false) {
             SettingsScreen(
                 // An old stored "on" is ignored: there is no switch to show it.
-                settings = AppSettings(hasOnboarded = true, shareAnonymousInsights = shareInsights, weeklyRecapEnabled = true),
+                settings = AppSettings(hasOnboarded = true, shareAnonymousInsights = shareInsights, weeklyRecapEnabled = true, lifetimeOwned = lifetime),
                 onSetReminderEnabled = { true }, onSetReminderTime = { _, _ -> }, onSetWeeklyRecap = { true },
                 onSetShareInsights = {}, onOpenInsights = {}, onExport = {}, onDeleteAll = {}, onRestore = {},
                 subscriptionError = null, onDismissSubscriptionError = {}, onOpenStory = {}, onOpenSources = {},
@@ -47,6 +47,22 @@ class NurseSettingsPrivacyTest {
     }
 
     private fun shown(text: String) = compose.onNodeWithText(text).performScrollTo()
+
+    @Test
+    fun thePlanRowSaysLifetimeWhenItIsOwned() {
+        settings(lifetime = true)
+        shown("Plan")
+        shown("Lifetime")
+        // The subscription links stay (a subscription bought before still renews until cancelled).
+        shown("Manage subscription")
+        shown("Restore purchases")
+    }
+
+    @Test
+    fun noPlanRowWithoutLifetime() {
+        settings()
+        compose.onNodeWithText("Lifetime").assertDoesNotExist()
+    }
 
     @Test
     fun settingsHasNoInsightsSwitchAndThePromiseIsTrue() {

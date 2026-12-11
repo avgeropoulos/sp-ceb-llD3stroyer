@@ -42,6 +42,13 @@ data class AppSettings(
     val lastAccessConfirmedAt: Long? = null,
     /** When the free trial bought on this phone ends (epoch milliseconds), from its offer's own period; null when unknown. */
     val trialEndsAt: Long? = null,
+    /**
+     * Shiftbloom: Google Play last said this account owns Lifetime (a one-time purchase). Kept so
+     * access outlasts the 72-hour offline rule; cleared when Google Play no longer lists it (a refund).
+     */
+    val lifetimeOwned: Boolean = false,
+    /** Shiftbloom: the "You now have Shiftbloom for life" notice was dismissed, so it is not shown again. */
+    val lifetimeNoticeShown: Boolean = false,
 )
 
 /** The access facts for the export, or null when there are none. */
@@ -69,6 +76,8 @@ class SettingsRepository(
         val lastAccessWasTrial = booleanPreferencesKey("lastAccessWasTrial")
         val lastAccessConfirmedAt = longPreferencesKey("lastAccessConfirmedAt")
         val trialEndsAt = longPreferencesKey("trialEndsAt")
+        val lifetimeOwned = booleanPreferencesKey("lifetimeOwned")
+        val lifetimeNoticeShown = booleanPreferencesKey("lifetimeNoticeShown")
     }
 
     val settings: Flow<AppSettings> = store.data
@@ -89,6 +98,8 @@ class SettingsRepository(
                 lastAccessWasTrial = p[Keys.lastAccessWasTrial] ?: false,
                 lastAccessConfirmedAt = p[Keys.lastAccessConfirmedAt],
                 trialEndsAt = p[Keys.trialEndsAt],
+                lifetimeOwned = p[Keys.lifetimeOwned] ?: false,
+                lifetimeNoticeShown = p[Keys.lifetimeNoticeShown] ?: false,
             )
         }
 
@@ -117,6 +128,9 @@ class SettingsRepository(
         }
     }
 
+    suspend fun setLifetimeOwned(value: Boolean) = store.edit { it[Keys.lifetimeOwned] = value }
+    suspend fun setLifetimeNoticeShown(value: Boolean) = store.edit { it[Keys.lifetimeNoticeShown] = value }
+
     suspend fun setLastAccessWasTrial(value: Boolean) = store.edit { it[Keys.lastAccessWasTrial] = value }
 
     /** Delete all my data: the stored access facts go too. */
@@ -125,6 +139,7 @@ class SettingsRepository(
         it.remove(Keys.lastAccessWasTrial)
         it.remove(Keys.lastAccessConfirmedAt)
         it.remove(Keys.trialEndsAt)
+        it.remove(Keys.lifetimeOwned)
     }
 
     suspend fun setReminderTime(hour: Int, minute: Int) = store.edit {
