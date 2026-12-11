@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -284,6 +284,10 @@ const INFO := {
 		"sky": ["3a86e8", "bcdcfc", "f0f6fc"], "fog": "dceaf8", "sun": "fff6e0", "ambient": "eaeef4",
 		"map": Vector3(818, 0, 104), "top": "grass_top", "side": "grass_side", "boss_hp": 330,
 		"hello": "Start your engines! A GO-KART RACEWAY with go-karts, tyre walls and finish posts! See a black and white flag? Touch it: VROOM! Bad guys spin out. SPEEDY KRAG is TOO SPEEDY... until the flag waves by him!"},
+	"campsite": {"name": "69-1  CAMPSITE", "short": "CAMPSITE", "song": "cozy", "after": "raceway",
+		"sky": ["3a5aa8", "a8c0e8", "f8d8a8"], "fog": "e8dcc8", "sun": "ffe8c0", "ambient": "eee6dc",
+		"map": Vector3(834, 0, 112), "top": "grass_top", "side": "grass_side", "boss_hp": 335,
+		"hello": "Welcome to the CAMPSITE! Tents, campfires and log seats in the woods! See a glowing CAMP LANTERN? Touch it: FLASH! Bad guys see stars. BEAR KRAG is TOO GRUMPY... until the lantern shines on him!"},
 }
 
 ## The home island on the sky map.

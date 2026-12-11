@@ -621,6 +621,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					shb.step(1.0 / 60)
 				check(g.coins == coins45 + 27, "SHELBY finds 27 coins (%d)" % (g.coins - coins45))
+				# CUBBY (CAMPSITE)
+				g.cleared_w["campsite"] = 1
+				check(HomePet.owned(g).slice(46) == ["cubby"], "BEAR KRAG brings CUBBY (%s)" % str(HomePet.owned(g)))
+				var cub := HomePet.new()
+				g.level.add_child(cub)
+				cub.setup(g, g.level, "cubby", 46)
+				check(cub.tag.text == "CUBBY", "its name is over it")
+				var coins46: int = g.coins
+				cub.dig_t = 0.05
+				for i in 10:
+					cub.step(1.0 / 60)
+				check(g.coins == coins46 + 27, "CUBBY finds 27 coins (%d)" % (g.coins - coins46))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

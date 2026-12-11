@@ -732,6 +732,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "trackbank", "name": "TRACK BANK", "what": "The CHECKERED FLAG at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "biglantern", "name": "BIG LANTERN", "what": "A CAMP LANTERN's light goes farther", "color": "ffe68a",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "brightlantern", "name": "BRIGHT LANTERN", "what": "A CAMP LANTERN hits bad guys harder", "color": "ffb02e",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "lanternpurse", "name": "LANTERN PURSE", "what": "+1 coin for every bad guy a CAMP LANTERN reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quicklantern", "name": "QUICK LANTERN", "what": "CAMP LANTERNS get ready again sooner", "color": "3a6ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longshine", "name": "LONG SHINE", "what": "Bad guys stay starstruck longer", "color": "8a5a2a",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublelantern", "name": "DOUBLE LANTERN", "what": "Every CAMP LANTERN shines one more time by itself", "color": "5ec04a",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "tentpurse", "name": "TENT PURSE", "what": "+2 coins every time the CAMP LANTERN at home pays", "color": "4a9a3a",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "tentbank", "name": "TENT BANK", "what": "The CAMP LANTERN at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1087,6 +1103,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG LANTERN / BRIGHT LANTERN / LANTERN PURSE / QUICK LANTERN / LONG SHINE / DOUBLE LANTERN (CAMP LANTERNS).
+static func camp_far(game) -> float:
+	return 1.5 * level(game, "biglantern")
+
+
+static func camp_dmg(game) -> int:
+	return 2 * level(game, "brightlantern")
+
+
+static func camp_coins(game) -> int:
+	return level(game, "lanternpurse")
+
+
+static func camp_cool(game) -> float:
+	return 1.2 * level(game, "quicklantern")
+
+
+static func camp_stun(game) -> float:
+	return 1.0 * level(game, "longshine")
+
+
+static func camp_echo(game) -> int:
+	return level(game, "doublelantern")
+
+
+## TENT PURSE: more coins every time the CAMP LANTERN at home pays.
+static func tent_coins(game) -> int:
+	return 2 * level(game, "tentpurse")
+
+
+## TENT BANK: how many more times the CAMP LANTERN at home pays every visit.
+static func tent_more(game) -> int:
+	return 3 * level(game, "tentbank")
 
 
 ## BIG FLAG / FAST FLAG / FLAG PURSE / QUICK FLAG / LONG SKID / DOUBLE FLAG (CHECKERED FLAGS).

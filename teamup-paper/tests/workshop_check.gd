@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 44 and Workshop.page(g) == 0, "forty-four pages of gear")
+				check(Workshop.pages() == 45 and Workshop.page(g) == 0, "forty-five pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 352, "352 pieces of gear")
+				check(Workshop.ITEMS.size() == 360, "360 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -238,6 +238,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 42, "then the forty-third (BIG SIREN)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 43, "then the forty-fourth (BIG FLAG)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 44, "then the forty-fifth (BIG LANTERN)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1260,6 +1262,27 @@ func _process(_dt: float) -> bool:
 				ksx_.step(1.0 / 60)
 			check(kskx_.state == "ready", "QUICK FLAG: ready 2.4 s sooner (%s)" % kskx_.state)
 			ksx_.queue_free()
+			g.gear = {"biglantern": 2, "brightlantern": 2, "lanternpurse": 1, "quicklantern": 2, "longshine": 2, "doublelantern": 1, "tentpurse": 1, "tentbank": 2}
+			check(absf(Workshop.camp_far(g) - 3.0) < 0.01 and Workshop.camp_dmg(g) == 4 and Workshop.camp_coins(g) == 1 and absf(Workshop.camp_cool(g) - 2.4) < 0.01, "the CAMP LANTERN pieces: farther, harder, a purse, a quick lantern")
+			check(absf(Workshop.camp_stun(g) - 2.0) < 0.01 and Workshop.camp_echo(g) == 1 and Workshop.tent_coins(g) == 2 and Workshop.tent_more(g) == 6, "... LONG SHINE, DOUBLE LANTERN and the CAMP LANTERN pieces")
+			var clx_ := CampLanterns.new()
+			g.level.add_child(clx_)
+			clx_.setup(g, g.level)
+			var clkx_: Dictionary = clx_.add(keep10 + Vector3(0, 0, -40), CampLanterns.RING)
+			check(absf(clx_.reach(clkx_) - (CampLanterns.RING + 3.0)) < 0.01, "BIG LANTERN: the light goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(clx_.shine(clkx_), "shine")
+			var one_camp_shine: int = int(clx_.reach(clkx_) / CampLanterns.SPEED * 60) + 3
+			for i in one_camp_shine:
+				clx_.step(1.0 / 60)
+			check(clkx_.state == "ring", "DOUBLE LANTERN: it shines a second time (%s)" % clkx_.state)
+			for i in one_camp_shine:
+				clx_.step(1.0 / 60)
+			check(clkx_.state == "cool", "... then it's done")
+			for i in int((CampLanterns.COOL - 2.4) * 60) + 4:
+				clx_.step(1.0 / 60)
+			check(clkx_.state == "ready", "QUICK LANTERN: ready 2.4 s sooner (%s)" % clkx_.state)
+			clx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

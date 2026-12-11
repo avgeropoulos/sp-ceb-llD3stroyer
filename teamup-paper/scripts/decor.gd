@@ -398,6 +398,13 @@ const ITEMS := [
 	{"id": "finish_arch", "name": "FINISH ARCH", "coins": 24, "h": 1.6},
 	{"id": "race_helmet", "name": "RACE HELMET", "coins": 14, "paint": true, "h": 1.1},
 	{"id": "pit_toolbox", "name": "PIT TOOLBOX", "coins": 12, "paint": true, "h": 0.6},
+	# campsite things
+	{"id": "toy_canoe", "name": "TOY CANOE", "coins": 24, "paint": true, "h": 0.5},
+	{"id": "owl_post", "name": "OWL POST", "coins": 20, "h": 1.5},
+	{"id": "camp_backpack", "name": "CAMP BACKPACK", "coins": 12, "paint": true, "h": 0.8},
+	{"id": "smores_plate", "name": "S'MORES PLATE", "coins": 10, "h": 0.3},
+	{"id": "camp_cooler", "name": "CAMP COOLER", "coins": 12, "paint": true, "h": 0.6},
+	{"id": "camp_sign", "name": "CAMP SIGNPOST", "coins": 14, "h": 1.4},
 ]
 
 
@@ -2328,6 +2335,48 @@ static func _furniture(r: Node3D, id: String) -> void:
 				P.call(r, Toys.cyl(0.008, 0.008, 0.2, 4), Vector3(x, 0.86, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.sph(0.04), Vector3(x, 0.78, 0), Color(["ff9fc0", "9fe0ff", "ffd23a"][k]), Vector3.ONE, Vector3.ZERO, false)
 				P.call(r, Toys.box(Vector3(0.07, 0.2, 0.02)), Vector3(x, 0.64, 0), Color(["b48cff", "fdfdf4", "b48cff"][k]), Vector3.ONE, Vector3.ZERO, false)
+		"toy_canoe":   # a little wooden canoe with a paddle across it
+			paint(r, Toys.sph(0.5), Vector3(0, 0.14, 0), Color("c0603a"), Vector3(0.55, 0.3, 2.2))
+			P.call(r, Toys.sph(0.44), Vector3(0, 0.2, 0), Color("6b3a1a"), Vector3(0.5, 0.22, 2.05))
+			for k in 2:
+				P.call(r, Toys.box(Vector3(0.46, 0.04, 0.1)), Vector3(0, 0.27, -0.3 + k * 0.6), Color("c99a5a"))
+			P.call(r, Toys.cyl(0.03, 0.03, 1.1, 6), Vector3(0.05, 0.36, 0), Color("c99a5a"), Vector3.ONE, Vector3(PI / 2, 0, 0.3))
+			P.call(r, Toys.box(Vector3(0.14, 0.03, 0.28)), Vector3(0.11, 0.41, 0.58), Color("c99a5a"), Vector3.ONE, Vector3(0, 0, 0.3))
+		"owl_post":   # a brown owl sitting on a wooden post
+			P.call(r, Toys.box(Vector3(0.18, 1.0, 0.18)), Vector3(0, 0.5, 0), Color("8a5a2a"))
+			P.call(r, Toys.sph(0.22), Vector3(0, 1.2, 0), Color("8a6a4a"), Vector3(1, 1.2, 0.9))
+			P.call(r, Toys.sph(0.14), Vector3(0, 1.16, 0.12), Color("e8d0a8"), Vector3(1, 1.2, 0.6))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.08), Vector3(sx * 0.09, 1.3, 0.16), Color("fdfdf4"))
+				P.call(r, Toys.sph(0.04), Vector3(sx * 0.09, 1.3, 0.22), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.box(Vector3(0.06, 0.1, 0.06)), Vector3(sx * 0.13, 1.47, 0), Color("8a6a4a"), Vector3.ONE, Vector3(0, 0, -sx * 0.3))
+			P.call(r, Toys.box(Vector3(0.05, 0.06, 0.06)), Vector3(0, 1.22, 0.22), Color("ffb02e"))
+		"camp_backpack":   # a big green hiking backpack with a rolled-up blanket on top
+			paint(r, Toys.box(Vector3(0.5, 0.6, 0.3)), Vector3(0, 0.3, 0), Color("4a9a3a"))
+			P.call(r, Toys.box(Vector3(0.36, 0.22, 0.1)), Vector3(0, 0.22, 0.19), Color("3a7a2a"))
+			P.call(r, Toys.cyl(0.1, 0.1, 0.54, 10), Vector3(0, 0.7, 0), Color("e8413b"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.06, 0.5, 0.04)), Vector3(sx * 0.15, 0.35, -0.17), Color("23233a"))
+		"smores_plate":   # a plate of s'mores: biscuits, chocolate and a fluffy marshmallow
+			P.call(r, Toys.cyl(0.36, 0.3, 0.04, 18), Vector3(0, 0.02, 0), Color("fdfdf4"))
+			for k in 3:
+				var a := k * TAU / 3.0
+				var at := Vector3(cos(a) * 0.17, 0.06, sin(a) * 0.17)
+				P.call(r, Toys.box(Vector3(0.14, 0.03, 0.14)), at, Color("d8a060"), Vector3.ONE, Vector3(0, a, 0))
+				P.call(r, Toys.box(Vector3(0.12, 0.02, 0.12)), at + Vector3(0, 0.025, 0), Color("6b3a1a"), Vector3.ONE, Vector3(0, a, 0))
+				P.call(r, Toys.cyl(0.06, 0.06, 0.06, 10), at + Vector3(0, 0.065, 0), Color("fdfdf4"))
+				P.call(r, Toys.box(Vector3(0.14, 0.03, 0.14)), at + Vector3(0, 0.11, 0), Color("d8a060"), Vector3.ONE, Vector3(0, a, 0))
+		"camp_cooler":   # a blue and white cooler box
+			paint(r, Toys.box(Vector3(0.7, 0.42, 0.42)), Vector3(0, 0.21, 0), Color("3a8ae8"))
+			P.call(r, Toys.box(Vector3(0.72, 0.1, 0.44)), Vector3(0, 0.46, 0), Color("fdfdf4"))
+			P.call(r, Toys.box(Vector3(0.3, 0.05, 0.06)), Vector3(0, 0.53, 0), Color("fdfdf4"))
+		"camp_sign":   # a wooden signpost with arrows: CAMP, LAKE and WOODS
+			P.call(r, Toys.box(Vector3(0.12, 1.3, 0.12)), Vector3(0, 0.65, 0), Color("8a5a2a"))
+			var arm := [Color("c99a5a"), Color("b0804a"), Color("c99a5a")]
+			for k in 3:
+				var dx := 0.22 if k % 2 == 0 else -0.22
+				P.call(r, Toys.box(Vector3(0.5, 0.14, 0.04)), Vector3(dx, 1.15 - k * 0.22, 0.07), arm[k], Vector3.ONE, Vector3(0, k * 0.3, 0))
+				P.call(r, Toys.box(Vector3(0.3, 0.03, 0.01)), Vector3(dx, 1.15 - k * 0.22, 0.095), Color("3a2a1a"), Vector3.ONE, Vector3(0, k * 0.3, 0), false)
 		"toy_gokart":   # a little red go-kart with a seat, a steering wheel and big black tyres
 			paint(r, Toys.box(Vector3(0.6, 0.12, 1.1)), Vector3(0, 0.2, 0), Color("e8413b"))
 			P.call(r, Toys.box(Vector3(0.66, 0.1, 0.2)), Vector3(0, 0.22, 0.6), Color("ffd23a"))

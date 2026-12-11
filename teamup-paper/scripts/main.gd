@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_camp: CampLanterns   # the CAMP LANTERN at home: shine it for coins (camplight.gd)
 var home_zoom: RaceFlags   # the CHECKERED FLAG at home: wave it for coins (raceflag.gd)
 var home_cop: PoliceSirens   # the POLICE SIREN at home: set it off for coins (siren.gd)
 var home_pup: SqueakyBones   # the SQUEAKY BONE at home: squeak it for coins (squeaky.gd)
@@ -518,6 +519,9 @@ func _ready_level() -> void:
 		zooms = RaceFlags.new()
 		level.add_child(zooms)
 		zooms.setup(self, level)
+		camps = CampLanterns.new()
+		level.add_child(camps)
+		camps.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -966,6 +970,14 @@ func enter_home() -> void:
 	if rf2.size() == 1:
 		home_zoom.add(rf2[0], RaceFlags.RING)
 		keep_off.append(rf2[0])
+	home_camp = CampLanterns.new()   # the CAMP LANTERN: shine it for coins
+	level.add_child(home_camp)
+	home_camp.setup(self, level)
+	home_camp.home_fun = true
+	var cl2: Array = CampLanterns.home_spot(level, keep_off)
+	if cl2.size() == 1:
+		home_camp.add(cl2[0], CampLanterns.RING)
+		keep_off.append(cl2[0])
 	_far_hide_home_games()
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
@@ -1488,6 +1500,8 @@ func _step_home(dt: float) -> void:
 			home_cop.step(dt)
 		if home_zoom and is_instance_valid(home_zoom):
 			home_zoom.step(dt)
+		if home_camp and is_instance_valid(home_camp):
+			home_camp.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -3018,6 +3032,8 @@ func _step(dt: float) -> void:
 		cops.step(dt)
 	if zooms and is_instance_valid(zooms):
 		zooms.step(dt)
+	if camps and is_instance_valid(camps):
+		camps.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -3050,7 +3066,7 @@ const HOME_GAME_FAR := 60.0
 const HOME_LABEL_FAR := 40.0
 
 func _far_hide_home_games() -> void:
-	for h in [home_zoom, home_cop, home_pup, home_glim, home_flour, home_nut, home_jack, home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
+	for h in [home_camp, home_zoom, home_cop, home_pup, home_glim, home_flour, home_nut, home_jack, home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
 			home_pucks, home_bumpers, home_dominoes, home_seesaws, home_bubbler]:
 		if h == null or not is_instance_valid(h):
 			continue
@@ -3069,6 +3085,17 @@ func _far_hide_home_games() -> void:
 		if nd is Label3D and (nd as Label3D).visibility_range_end == 0.0:
 			(nd as Label3D).visibility_range_end = HOME_LABEL_FAR
 			(nd as Label3D).visibility_range_end_margin = 4.0
+
+
+## CAMP LANTERNS (CAMPSITE, BEAR KRAG's campsite): see camplight.gd.
+var camps: CampLanterns
+
+func camps_now() -> CampLanterns:
+	if camps == null or not is_instance_valid(camps):
+		camps = CampLanterns.new()
+		level.add_child(camps)
+		camps.setup(self, level)
+	return camps
 
 
 ## CHECKERED FLAGS (GO-KART RACEWAY, SPEEDY KRAG's race track): see raceflag.gd.

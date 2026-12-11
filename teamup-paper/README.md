@@ -1477,6 +1477,26 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 69: CAMPSITE (`campsite`) and BEAR KRAG
+
+* A woodland campsite (`campsite`, after GO-KART RACEWAY) on grass with a dirt path: **CAMP LANTERNS** on round plank
+  pads with a yellow and log edge (`Level._camp_spot`, `camp_spots`), little **tents** (`_camp_tent`), **campfires**
+  (`_campfire`) and **log seats** (`_log_seat`).
+* **CAMP LANTERNS** (`scripts/camplight.gd`, class `CampLanterns`, `main.gd` `camps` / `camps_now()`): touch one (`step`,
+  within `R`): FLASH! The lantern swings and a ring of bright light spreads out to `RING` (`SPEED` blocks a second):
+  every bad guy it reaches takes `DMG` and is STARSTRUCK for `STUN` s (`stuck_t`, `starstruck`: little stars circling
+  over its head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s (red light).
+* **BEAR KRAG** (brown shell and a furry bear hood with round ears) is TOO GRUMPY to hurt. His campsite has 4 camp
+  lanterns (`_make_camps`, `BOSS_RING`); a light that reaches him (`camp_hit`): FLASH! He rubs his eyes for
+  `CAMP_STUN` s, and hits count double meanwhile.
+* **The CAMP LANTERN at home** (`main.gd` `home_camp`, `CampLanterns.home_spot`, `home_fun`: a camp lantern by a little
+  toy tent): every shine pays `HOME_PAY` coins (COSY CAMPFIRE!), `HOME_MAX` times a visit. Test:
+  `tests/camplight_check.gd`.
+* Workshop page 45 (360 pieces): BIG LANTERN (`camp_far`), BRIGHT LANTERN (`camp_dmg`), LANTERN PURSE (`camp_coins`),
+  QUICK LANTERN (`camp_cool`), LONG SHINE (`camp_stun`), DOUBLE LANTERN (`camp_echo`: shines once more), TENT PURSE
+  (`tent_coins`) and TENT BANK (`tent_more`).
+* Test: `tests/campsite_check.gd`.
+
 ## World 68: GO-KART RACEWAY (`raceway`) and SPEEDY KRAG
 
 * A race park (`raceway`, after POLICE STATION) on grass with a road: **CHECKERED FLAGS** on round road pads with a
@@ -2238,6 +2258,16 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 campsite decorations (344 in all)
+
+TOY CANOE (ROW, ROW, ROW YOUR BOAT!), OWL POST (HOO HOO! GOODNIGHT, CAMPERS!) (the two noisy ones are `HomeToys`),
+CAMP BACKPACK, S'MORES PLATE, CAMP COOLER and CAMP SIGNPOST (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: CUBBY (47 in all)
+
+* **CUBBY** the bear cub (beat BEAR KRAG) waddles after you in a red scarf and finds 27 coins every 60 s
+  (`HomePet.bear_cub()`).
 
 ## 6 go-kart raceway decorations (338 in all)
 
