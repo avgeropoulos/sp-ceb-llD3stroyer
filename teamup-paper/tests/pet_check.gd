@@ -669,6 +669,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					bnk.step(1.0 / 60)
 				check(g.coins == coins49 + 29, "BINKY finds 29 coins (%d)" % (g.coins - coins49))
+				# SWIRLY (THEME PARK)
+				g.cleared_w["themepark"] = 1
+				check(HomePet.owned(g).slice(50) == ["swirly"], "COASTER KRAG brings SWIRLY (%s)" % str(HomePet.owned(g)))
+				var swl := HomePet.new()
+				g.level.add_child(swl)
+				swl.setup(g, g.level, "swirly", 50)
+				check(swl.tag.text == "SWIRLY", "its name is over it")
+				var coins50: int = g.coins
+				swl.dig_t = 0.05
+				for i in 10:
+					swl.step(1.0 / 60)
+				check(g.coins == coins50 + 29, "SWIRLY finds 29 coins (%d)" % (g.coins - coins50))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 48 and Workshop.page(g) == 0, "forty-eight pages of gear")
+				check(Workshop.pages() == 49 and Workshop.page(g) == 0, "forty-nine pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 384, "384 pieces of gear")
+				check(Workshop.ITEMS.size() == 392, "392 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -246,6 +246,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 46, "then the forty-seventh (BIG BOOK)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 47, "then the forty-eighth (BIG HAT)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 48, "then the forty-ninth (BIG CUP)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1352,6 +1354,27 @@ func _process(_dt: float) -> bool:
 				mgx_.step(1.0 / 60)
 			check(mgkx_.state == "ready", "SWIFT HAT: ready 2.4 s sooner (%s)" % mgkx_.state)
 			mgx_.queue_free()
+			g.gear = {"bigcup": 2, "fastcup": 2, "cuppurse": 1, "quickcup": 2, "longwhirl": 2, "doublecup": 1, "fairpurse": 1, "fairbank": 2}
+			check(absf(Workshop.cup_far(g) - 3.0) < 0.01 and Workshop.cup_dmg(g) == 4 and Workshop.cup_coins(g) == 1 and absf(Workshop.cup_cool(g) - 2.4) < 0.01, "the SPINNING TEACUP pieces: farther, harder, a purse, a quick cup")
+			check(absf(Workshop.cup_stun(g) - 2.0) < 0.01 and Workshop.cup_echo(g) == 1 and Workshop.fair_coins(g) == 2 and Workshop.fair_more(g) == 6, "... LONG WHIRL, DOUBLE CUP and the SPINNING TEACUP pieces")
+			var tcx_ := TeaCups.new()
+			g.level.add_child(tcx_)
+			tcx_.setup(g, g.level)
+			var tckx_: Dictionary = tcx_.add(keep10 + Vector3(0, 0, -40), TeaCups.RING)
+			check(absf(tcx_.reach(tckx_) - (TeaCups.RING + 3.0)) < 0.01, "BIG CUP: the wind goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(tcx_.whirl(tckx_), "whirl")
+			var one_cup_spin: int = int(tcx_.reach(tckx_) / TeaCups.SPEED * 60) + 3
+			for i in one_cup_spin:
+				tcx_.step(1.0 / 60)
+			check(tckx_.state == "ring", "DOUBLE CUP: it whirls a second time (%s)" % tckx_.state)
+			for i in one_cup_spin:
+				tcx_.step(1.0 / 60)
+			check(tckx_.state == "cool", "... then it's done")
+			for i in int((TeaCups.COOL - 2.4) * 60) + 4:
+				tcx_.step(1.0 / 60)
+			check(tckx_.state == "ready", "QUICK CUP: ready 2.4 s sooner (%s)" % tckx_.state)
+			tcx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

@@ -1477,6 +1477,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 73: THEME PARK (`themepark`) and COASTER KRAG
+
+* A theme park (`themepark`, after MAGIC SHOW) on grass with a stone path: **SPINNING TEACUPS** on round blue pads with
+  a red and white edge (`Level._cup_spot`, `cup_spots`), striped **ticket booths** (`_ticket_booth`), **balloon posts**
+  (`_balloon_pole`) and **prize stands** with a star in the middle (`_prize_stand`).
+* **SPINNING TEACUPS** (`scripts/teacup.gd`, class `TeaCups`, `main.gd` `cups` / `cups_now()`): touch one (`step`,
+  within `R`): WHEEE! The teacup spins and a ring of wind spreads out to `RING` (`SPEED` blocks a second): every bad guy
+  it reaches takes `DMG` and gets WHIRLED for `STUN` s (`stuck_t`, `whirled`: little stars spinning round its head), and
+  pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s (red light).
+* **COASTER KRAG** (pink shell, a red and yellow ride helmet with goggles) is TOO TWIRLY to hurt. His theme park has 4
+  spinning teacups (`_make_cups`, `BOSS_RING`); a spin that reaches him (`cup_hit`): WHEEE! He's too dizzy to stand for
+  `CUP_STUN` s, and hits count double meanwhile.
+* **The SPINNING TEACUP at home** (`main.gd` `home_cup`, `TeaCups.home_spot`, `home_fun`: a teacup ride with a cotton
+  candy and a ticket): every spin pays `HOME_PAY` coins (FUN RIDE!), `HOME_MAX` times a visit. Test: `tests/teacup_check.gd`.
+* Workshop page 49 (392 pieces): BIG CUP (`cup_far`), FAST CUP (`cup_dmg`), CUP PURSE (`cup_coins`), QUICK CUP
+  (`cup_cool`), LONG WHIRL (`cup_stun`), DOUBLE CUP (`cup_echo`: one more spin), FAIR PURSE (`fair_coins`) and FAIR BANK
+  (`fair_more`).
+* Test: `tests/themepark_check.gd`.
+
 ## World 72: MAGIC SHOW (`magicshow`) and MAGICIAN KRAG
 
 * A magic show garden (`magicshow`, after STORYBOOK LIBRARY) on grass with a plank path and sparkles in the air:
@@ -2317,6 +2336,16 @@ back to its spot. There from the start. Test: `tests/puckpond_check.gd`.
   hit. His tower has 4 STOP CLOCKS (`_make_clocks`); touching one freezes him for `CLOCK_STUN` s (`clock_hit`), and
   hits count double meanwhile.
 * Test: `tests/clock_check.gd`.
+
+## 6 theme park decorations (368 in all)
+
+TOY CAROUSEL (ROUND AND ROUND WE GO!), TOY COASTER (WHOOSH! HANDS UP!) (the two noisy ones are `HomeToys`), COTTON
+CANDY STAND, TOY FERRIS WHEEL, RING TOSS and TICKET STAND (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: SWIRLY (51 in all)
+
+* **SWIRLY** the cotton candy lamb (beat COASTER KRAG) trots after you in a tiny party hat and finds 29 coins every
+  60 s (`HomePet.candy_lamb()`).
 
 ## 6 magic show decorations (362 in all)
 

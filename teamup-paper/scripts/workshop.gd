@@ -796,6 +796,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "showbank", "name": "SHOW BANK", "what": "The MAGIC HAT at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigcup", "name": "BIG CUP", "what": "A SPINNING TEACUP's wind goes farther", "color": "ff8ac0",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "fastcup", "name": "FAST CUP", "what": "A SPINNING TEACUP hits bad guys harder", "color": "3a8ae8",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "cuppurse", "name": "CUP PURSE", "what": "+1 coin for every bad guy a SPINNING TEACUP reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickcup", "name": "QUICK CUP", "what": "SPINNING TEACUPS get ready again sooner", "color": "3a6ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longwhirl", "name": "LONG WHIRL", "what": "Bad guys stay dizzy longer", "color": "ffd23a",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublecup", "name": "DOUBLE CUP", "what": "Every SPINNING TEACUP spins one more time by itself", "color": "ff8ac0",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "fairpurse", "name": "FAIR PURSE", "what": "+2 coins every time the SPINNING TEACUP at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "fairbank", "name": "FAIR BANK", "what": "The SPINNING TEACUP at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1151,6 +1167,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG CUP / FAST CUP / CUP PURSE / QUICK CUP / LONG WHIRL / DOUBLE CUP (SPINNING TEACUPS).
+static func cup_far(game) -> float:
+	return 1.5 * level(game, "bigcup")
+
+
+static func cup_dmg(game) -> int:
+	return 2 * level(game, "fastcup")
+
+
+static func cup_coins(game) -> int:
+	return level(game, "cuppurse")
+
+
+static func cup_cool(game) -> float:
+	return 1.2 * level(game, "quickcup")
+
+
+static func cup_stun(game) -> float:
+	return 1.0 * level(game, "longwhirl")
+
+
+static func cup_echo(game) -> int:
+	return level(game, "doublecup")
+
+
+## FAIR PURSE: more coins every time the SPINNING TEACUP at home pays.
+static func fair_coins(game) -> int:
+	return 2 * level(game, "fairpurse")
+
+
+## FAIR BANK: how many more times the SPINNING TEACUP at home pays every visit.
+static func fair_more(game) -> int:
+	return 3 * level(game, "fairbank")
 
 
 ## BIG HAT / TALL HAT / HAT PURSE / SWIFT HAT / LONG POOF / TWIN HAT (MAGIC HATS).

@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -300,6 +300,10 @@ const INFO := {
 		"sky": ["3a2a7a", "8a6ad0", "e4d4f8"], "fog": "d8ccf0", "sun": "fff0e0", "ambient": "e4dcf0",
 		"map": Vector3(882, 0, 104), "top": "grass_top", "side": "grass_side", "boss_hp": 350,
 		"hello": "Welcome to the MAGIC SHOW! Magic boxes, giant cards and red curtains! See a tall black top hat on a table? Touch it: TA-DA! A bunny jumps out and bad guys get bunny ears. MAGICIAN KRAG is TOO TRICKSY... until a magic hat's trick lands on him!"},
+	"themepark": {"name": "73-1  THEME PARK", "short": "THEME PARK", "song": "silly", "after": "magicshow",
+		"sky": ["3a9ae8", "a8d8ff", "fff0f8"], "fog": "f0e8f4", "sun": "fff8e0", "ambient": "f4ecf0",
+		"map": Vector3(898, 0, 112), "top": "grass_top", "side": "grass_side", "boss_hp": 355,
+		"hello": "Welcome to the THEME PARK! Ticket booths, balloons and prize stands! See a big pink teacup on a ride? Touch it: WHEEE! It spins so fast, bad guys get dizzy. COASTER KRAG is TOO TWIRLY... until a spinning teacup's wind catches him!"},
 }
 
 ## The home island on the sky map.

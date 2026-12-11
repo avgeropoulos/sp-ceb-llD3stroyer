@@ -426,6 +426,13 @@ const ITEMS := [
 	{"id": "stage_curtain", "name": "STAGE CURTAIN", "coins": 20, "paint": true, "h": 1.8},
 	{"id": "dove_cage", "name": "DOVE CAGE", "coins": 16, "h": 1.0},
 	{"id": "magic_cape", "name": "MAGIC CAPE", "coins": 14, "h": 1.5},
+	# theme park things
+	{"id": "toy_carousel", "name": "TOY CAROUSEL", "coins": 24, "h": 1.3},
+	{"id": "toy_coaster", "name": "TOY COASTER", "coins": 22, "h": 1.0},
+	{"id": "cotton_candy", "name": "COTTON CANDY STAND", "coins": 16, "h": 1.4},
+	{"id": "ferris_wheel", "name": "TOY FERRIS WHEEL", "coins": 24, "h": 1.7},
+	{"id": "ring_toss", "name": "RING TOSS", "coins": 12, "h": 0.8},
+	{"id": "ticket_stand", "name": "TICKET STAND", "coins": 14, "paint": true, "h": 1.5},
 ]
 
 
@@ -2439,6 +2446,66 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"toy_carousel":   # a little merry-go-round: a striped roof, gold poles and ponies
+			P.call(r, Toys.cyl(0.55, 0.58, 0.12, 20), Vector3(0, 0.06, 0), Color("ffd23a"))
+			P.call(r, Toys.cyl(0.08, 0.08, 1.0, 10), Vector3(0, 0.6, 0), Color("ffd23a"))
+			P.call(r, Toys.cyl(0.0, 0.62, 0.3, 12), Vector3(0, 1.18, 0), Color("e8413b"))
+			P.call(r, Toys.cyl(0.0, 0.5, 0.25, 12), Vector3(0, 1.22, 0), Color("fdfdf4"), Vector3.ONE, Vector3(0, PI / 12, 0))
+			P.call(r, Toys.sph(0.06), Vector3(0, 1.36, 0), Color("ffd23a"))
+			var pc := ["fdfdf4", "ff8ac0", "8ad8ff", "ffd23a"]
+			for k in 4:
+				var a := TAU * k / 4.0
+				var o := Vector3(cos(a) * 0.4, 0, sin(a) * 0.4)
+				P.call(r, Toys.cyl(0.02, 0.02, 0.95, 6), o + Vector3(0, 0.58, 0), Color("ffd23a"))
+				P.call(r, Toys.box(Vector3(0.1, 0.14, 0.26)), o + Vector3(0, 0.45 + (k % 2) * 0.1, 0), Color(pc[k]), Vector3.ONE, Vector3(0, -a, 0))
+				P.call(r, Toys.box(Vector3(0.08, 0.14, 0.08)), o + Vector3(0, 0.58 + (k % 2) * 0.1, 0) + Vector3(-sin(a), 0, cos(a)) * 0.12, Color(pc[k]), Vector3.ONE, Vector3(0, -a, 0))
+		"toy_coaster":   # a little roller coaster hill with a red car at the top
+			for k in 7:
+				var x := -0.6 + k * 0.2
+				var h := 0.75 * exp(-x * x * 4.0)
+				P.call(r, Toys.cyl(0.02, 0.02, h + 0.06, 6), Vector3(x, (h + 0.06) / 2.0, 0), Color("b8bcc8"))
+				P.call(r, Toys.box(Vector3(0.22, 0.04, 0.3)), Vector3(x, h + 0.08, 0), Color("3a8ae8"), Vector3.ONE, Vector3(0, 0, atan(-6.0 * x * exp(-x * x * 4.0))))
+			P.call(r, Toys.box(Vector3(0.24, 0.14, 0.24)), Vector3(0, 0.92, 0), Color("e8413b"))
+			P.call(r, Toys.sph(0.06), Vector3(0, 1.03, 0), Color("ffd23a"))
+		"cotton_candy":   # a cotton candy stand: a striped cart with big pink and blue clouds of candy
+			P.call(r, Toys.box(Vector3(0.7, 0.6, 0.45)), Vector3(0, 0.36, 0), Color("fdfdf4"))
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.1, 0.6, 0.46)), Vector3(-0.27 + k * 0.18, 0.36, 0), Color("ff8ac0"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.05, 0.05, 0.08, 10), Vector3(sx * 0.3, 0.04, 0.24), Color("23233a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.cyl(0.015, 0.015, 0.4, 6), Vector3(-0.15, 0.86, 0), Color("fdfdf4"))
+			P.call(r, Toys.sph(0.17), Vector3(-0.15, 1.12, 0), Color("ffb8dc"), Vector3(1, 1.2, 1))
+			P.call(r, Toys.cyl(0.015, 0.015, 0.36, 6), Vector3(0.17, 0.84, 0.05), Color("fdfdf4"))
+			P.call(r, Toys.sph(0.15), Vector3(0.17, 1.07, 0.05), Color("a8d8ff"), Vector3(1, 1.2, 1))
+		"ferris_wheel":   # a little ferris wheel with coloured seats on two legs
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.05, 1.0, 0.05)), Vector3(sx * 0.25, 0.48, 0.12), Color("b8bcc8"), Vector3.ONE, Vector3(0, 0, sx * 0.25))
+				P.call(r, Toys.box(Vector3(0.05, 1.0, 0.05)), Vector3(sx * 0.25, 0.48, -0.12), Color("b8bcc8"), Vector3.ONE, Vector3(0, 0, sx * 0.25))
+			for k in 24:
+				var a := TAU * k / 24.0
+				P.call(r, Toys.box(Vector3(0.05, 0.18, 0.05)), Vector3(cos(a) * 0.58, 0.95 + sin(a) * 0.58, 0), Color("e8413b"), Vector3.ONE, Vector3(0, 0, a))
+			P.call(r, Toys.cyl(0.08, 0.08, 0.3, 10), Vector3(0, 0.95, 0), Color("ffd23a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			var sc := ["ffd23a", "3a8ae8", "5ec04a", "ff8ac0", "e8413b", "a85ae8"]
+			for k in 6:
+				var a := TAU * k / 6.0
+				P.call(r, Toys.box(Vector3(0.03, 0.6, 0.03)), Vector3(cos(a) * 0.3, 0.95 + sin(a) * 0.3, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, a + PI / 2))
+				P.call(r, Toys.box(Vector3(0.16, 0.13, 0.2)), Vector3(cos(a) * 0.62, 0.84 + sin(a) * 0.62, 0), Color(sc[k]))
+		"ring_toss":   # a ring toss game: three bottles on a little table and rings to throw
+			P.call(r, Toys.box(Vector3(0.7, 0.4, 0.45)), Vector3(0, 0.2, 0), Color("e8413b"))
+			P.call(r, Toys.box(Vector3(0.74, 0.04, 0.49)), Vector3(0, 0.42, 0), Color("fdfdf4"))
+			for k in 3:
+				P.call(r, Toys.cyl(0.05, 0.06, 0.2, 10), Vector3(-0.22 + k * 0.22, 0.54, 0), Color("5ec04a"))
+				P.call(r, Toys.cyl(0.02, 0.03, 0.1, 8), Vector3(-0.22 + k * 0.22, 0.69, 0), Color("5ec04a"))
+			P.call(r, Toys.cyl(0.08, 0.08, 0.02, 14), Vector3(0.0, 0.52, 0), Color("ffd23a"))
+			P.call(r, Toys.cyl(0.08, 0.08, 0.02, 14), Vector3(0.22, 0.46, 0.14), Color("3a8ae8"))
+		"ticket_stand":   # a little ticket stand with a striped roof and a TICKETS sign
+			paint(r, Toys.box(Vector3(0.7, 0.9, 0.5)), Vector3(0, 0.45, 0), Color("3a8ae8"))
+			P.call(r, Toys.box(Vector3(0.5, 0.3, 0.02)), Vector3(0, 0.62, 0.26), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.74, 0.06, 0.6)), Vector3(0, 0.42, 0.06), Color("fdfdf4"))
+			for k in 5:
+				P.call(r, Toys.box(Vector3(0.16, 0.06, 0.66)), Vector3(-0.32 + k * 0.16, 1.0, 0.04), Color("e8413b" if k % 2 == 0 else "fdfdf4"), Vector3.ONE, Vector3(0.15, 0, 0))
+			P.call(r, Toys.box(Vector3(0.5, 0.18, 0.04)), Vector3(0, 1.2, 0), Color("ffd23a"))
+			P.call(r, Toys.box(Vector3(0.38, 0.05, 0.02)), Vector3(0, 1.2, 0.025), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
 		"magic_cape":   # a black magic cape with a red lining on a coat stand
 			P.call(r, Toys.cyl(0.18, 0.22, 0.06, 12), Vector3(0, 0.03, 0), Color("8a5a2a"))
 			P.call(r, Toys.cyl(0.03, 0.03, 1.4, 8), Vector3(0, 0.72, 0), Color("8a5a2a"))
