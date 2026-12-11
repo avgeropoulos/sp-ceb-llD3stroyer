@@ -1479,6 +1479,24 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 80: KITTY TOWN (`kittytown`) and KITTY KRAG
+
+* Kitty town (`kittytown`, after NIGHT FOREST) on a sunny lawn with a red path and sparkles in the air: **YARN
+  BALLS** on round blue cushions with a red and white edge (`Level._yarn_spot`, `yarn_spots`), **scratching posts**
+  (`_scratch_post`), **fish bowls** (`_fish_bowl`) and red **cat beds** (`_cat_bed`).
+* **YARN BALLS** (`scripts/yarnball.gd`, class `YarnBalls`, `main.gd` `yarns` / `yarns_now()`): touch one (`step`,
+  within `R`): MEOW! A ring of yarn hops up and a wave of yarn spreads out to `RING` (`SPEED` blocks a second): every
+  bad guy it reaches takes `DMG` and gets KNOTTED for `STUN` s (`stuck_t`, `knotted`: little yarn loops round its
+  head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s (red light).
+* **KITTY KRAG** (pink shell, a pink headband with pointy cat ears and a little bell) is TOO PURRFECT to hurt. His
+  kitty town has 4 yarn balls (`_make_yarns`, `BOSS_RING`); a tangle that reaches him (`yarn_hit`): MEOW! He's all
+  knotted for `YARN_STUN` s, and hits count double meanwhile.
+* **The YARN BALL at home** (`main.gd` `home_yarn`, `YarnBalls.home_spot`, `home_fun`: a yarn ball with a little fish
+  bowl and a toy mouse): every tangle pays `HOME_PAY` coins (PURR PURR!), `HOME_MAX` times a visit. Test:
+  `tests/yarnball_check.gd`.
+* Workshop page 56 (448 pieces): BIG YARN (`yarn_far`), STRONG YARN (`yarn_dmg`), YARN PURSE (`yarn_coins`), QUICK YARN (`yarn_cool`), LONG KNOT (`yarn_stun`), DOUBLE YARN (`yarn_echo`), PURR PURSE (`purr_coins`), PURR BANK (`purr_more`).
+* Test: `tests/kittytown_check.gd`.
+
 ## World 79: NIGHT FOREST (`nightforest`) and OWL KRAG
 
 * A night forest (`nightforest`, after RAINBOW HILLS) on a dark forest floor with a plank path and stardust in
@@ -2462,6 +2480,16 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 kitty town decorations (410 in all)
+
+CAT TREE TOWER (MEOW MEOW! PURR!), SQUEAKY MOUSE (SQUEAK SQUEAK!) (the two noisy ones are `HomeToys`), KITTY FOOD
+BOWL, KITTY BED, YARN BASKET and FISH POSTER (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: MITTENS (58 in all)
+
+* **MITTENS** the kitten (beat KITTY KRAG) pads after you with white paws and a curly tail and finds 36 coins every
+  60 s (`HomePet.kitten()`).
 
 ## 6 night forest decorations (404 in all)
 

@@ -75,10 +75,11 @@ const KINDS := {
 	"mallow": {"name": "MALLOW", "world": "chocofactory", "color": "fdfdf4", "fly": 0.0, "every": 60.0, "coins": 33, "found": "SQUISH! MALLOW the marshmallow bear found 33 coins!"},
 	"flutterby": {"name": "FLUTTERBY", "world": "rainbowhills", "color": "c88aff", "fly": 1.2, "every": 60.0, "coins": 34, "found": "FLUTTER FLUTTER! FLUTTERBY the rainbow butterfly found 34 coins!"},
 	"glimmer": {"name": "GLIMMER", "world": "nightforest", "color": "e8ff8a", "fly": 1.0, "every": 60.0, "coins": 35, "found": "BLINK BLINK! GLIMMER the firefly found 35 coins!"},
+	"mittens": {"name": "MITTENS", "world": "kittytown", "color": "ff9a2e", "fly": 0.0, "every": 60.0, "coins": 36, "found": "MEOW! MITTENS the kitten found 36 coins!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo", "freckles", "dozer", "hazel", "muffin", "starla", "waggy", "sniffy", "shelby", "cubby", "blinky", "hootie", "binky", "swirly", "ottie", "cosmo", "byte", "mallow", "flutterby", "glimmer"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo", "freckles", "dozer", "hazel", "muffin", "starla", "waggy", "sniffy", "shelby", "cubby", "blinky", "hootie", "binky", "swirly", "ottie", "cosmo", "byte", "mallow", "flutterby", "glimmer", "mittens"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -245,6 +246,26 @@ static func pinball() -> Node3D:
 	for k in 5:
 		var a := TAU * k / 5.0
 		P.part(n, P.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.06, 0.7 + cos(a) * 0.06, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -a), false)
+	return n
+
+
+## MITTENS: a little orange striped kitten with white paws and a curly tail.
+static func kitten() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.sph(0.13), Vector3(0, 0.15, -0.02), Color("ff9a2e"), Vector3(0.9, 0.9, 1.25))
+	P.part(n, P.sph(0.12), Vector3(0, 0.32, 0.12), Color("ff9a2e"))
+	P.part(n, P.sph(0.06), Vector3(0, 0.29, 0.2), Color("fdfdf4"), Vector3(1.3, 0.8, 0.8))
+	P.part(n, P.sph(0.018), Vector3(0, 0.31, 0.24), Color("f48ab8"), Vector3.ONE, Vector3.ZERO, false)
+	for k in 3:
+		P.part(n, P.box(Vector3(0.2, 0.02, 0.03)), Vector3(0, 0.27, -0.12 + k * 0.08), Color("c86a1a"), Vector3(1.2, 1, 1), Vector3.ZERO, false)
+	for sx in [-1.0, 1.0]:
+		P.part(n, P.cyl(0.0, 0.05, 0.1, 4), Vector3(sx * 0.07, 0.45, 0.1), Color("ff9a2e"), Vector3(1, 1, 0.6), Vector3(0, PI / 4, 0))
+		P.part(n, P.sph(0.022), Vector3(sx * 0.045, 0.35, 0.22), Color("3a8a3a"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.sph(0.04), Vector3(sx * 0.07, 0.03, 0.1), Color("fdfdf4"))
+		P.part(n, P.sph(0.04), Vector3(sx * 0.07, 0.03, -0.12), Color("fdfdf4"))
+		P.part(n, P.box(Vector3(0.08, 0.004, 0.004)), Vector3(sx * 0.08, 0.29, 0.22), Color("fdfdf4"), Vector3.ONE, Vector3(0, 0, sx * 0.15), false)
+	P.part(n, P.cyl(0.025, 0.02, 0.22, 6), Vector3(0, 0.3, -0.2), Color("ff9a2e"), Vector3.ONE, Vector3(-0.3, 0, 0))
 	return n
 
 
@@ -1223,6 +1244,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = rainbow_fly()
 		"glimmer":
 			body = firefly_bug()
+		"mittens":
+			body = kitten()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

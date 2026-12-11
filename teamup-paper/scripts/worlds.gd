@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -328,6 +328,10 @@ const INFO := {
 		"sky": ["0a1a3a", "1a2a5a", "3a4a8a"], "fog": "2a3a5a", "sun": "c8d8ff", "ambient": "c0c8e8",
 		"map": Vector3(994, 0, 112), "top": "grass_top", "side": "dirt", "boss_hp": 385,
 		"hello": "Welcome to the NIGHT FOREST! Glow mushrooms, owl stumps and moon stones! See a big FIREFLY JAR on a stump? Touch it: GLOW! Its fireflies make bad guys sleepy. OWL KRAG is TOO SHADOWY... until a firefly jar's fireflies light him up!"},
+	"kittytown": {"name": "80-1  KITTY TOWN", "short": "KITTY TOWN", "song": "cozy", "after": "nightforest",
+		"sky": ["f4a8c8", "ffd8e8", "fff0f8"], "fog": "ffe0f0", "sun": "fff8f0", "ambient": "f8f0f4",
+		"map": Vector3(1010, 0, 104), "top": "grass_top", "side": "dirt", "boss_hp": 390,
+		"hello": "Welcome to KITTY TOWN! Scratching posts, fish bowls and cat beds! See a big pink YARN BALL on a cushion? Touch it: MEOW! Its yarn ties bad guys in knots. KITTY KRAG is TOO PURRFECT... until a yarn ball's yarn gets him!"},
 }
 
 ## The home island on the sky map.

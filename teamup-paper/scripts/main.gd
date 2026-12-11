@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_yarn: YarnBalls   # the YARN BALL at home: tangle it for coins (yarnball.gd)
 var home_ffly: FireflyJars   # the FIREFLY JAR at home: open it for coins (fireflyjar.gd)
 var home_prism: Prisms   # the RAINBOW PRISM at home: gleam it for coins (prism.gd)
 var home_choc: ChocoFountains   # the CHOCOLATE FOUNTAIN at home: splosh it for coins (chocofountain.gd)
@@ -562,6 +563,9 @@ func _ready_level() -> void:
 		fflies = FireflyJars.new()
 		level.add_child(fflies)
 		fflies.setup(self, level)
+		yarns = YarnBalls.new()
+		level.add_child(yarns)
+		yarns.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -1098,6 +1102,14 @@ func enter_home() -> void:
 	if ff2.size() == 1:
 		home_ffly.add(ff2[0], FireflyJars.RING)
 		keep_off.append(ff2[0])
+	home_yarn = YarnBalls.new()   # the YARN BALL: tangle it for coins
+	level.add_child(home_yarn)
+	home_yarn.setup(self, level)
+	home_yarn.home_fun = true
+	var yb2: Array = YarnBalls.home_spot(level, keep_off)
+	if yb2.size() == 1:
+		home_yarn.add(yb2[0], YarnBalls.RING)
+		keep_off.append(yb2[0])
 	_far_hide_home_games()
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
@@ -1642,6 +1654,8 @@ func _step_home(dt: float) -> void:
 			home_prism.step(dt)
 		if home_ffly and is_instance_valid(home_ffly):
 			home_ffly.step(dt)
+		if home_yarn and is_instance_valid(home_yarn):
+			home_yarn.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -3194,6 +3208,8 @@ func _step(dt: float) -> void:
 		prisms.step(dt)
 	if fflies and is_instance_valid(fflies):
 		fflies.step(dt)
+	if yarns and is_instance_valid(yarns):
+		yarns.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -3226,7 +3242,7 @@ const HOME_GAME_FAR := 60.0
 const HOME_LABEL_FAR := 40.0
 
 func _far_hide_home_games() -> void:
-	for h in [home_ffly, home_prism, home_choc, home_btn, home_tele, home_sonar, home_cup, home_hat, home_book, home_bell, home_camp, home_zoom, home_cop, home_pup, home_glim, home_flour, home_nut, home_jack, home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
+	for h in [home_yarn, home_ffly, home_prism, home_choc, home_btn, home_tele, home_sonar, home_cup, home_hat, home_book, home_bell, home_camp, home_zoom, home_cop, home_pup, home_glim, home_flour, home_nut, home_jack, home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
 			home_pucks, home_bumpers, home_dominoes, home_seesaws, home_bubbler]:
 		if h == null or not is_instance_valid(h):
 			continue
@@ -3245,6 +3261,17 @@ func _far_hide_home_games() -> void:
 		if nd is Label3D and (nd as Label3D).visibility_range_end == 0.0:
 			(nd as Label3D).visibility_range_end = HOME_LABEL_FAR
 			(nd as Label3D).visibility_range_end_margin = 4.0
+
+
+## YARN BALLS (KITTY TOWN, KITTY KRAG's kitty town): see yarnball.gd.
+var yarns: YarnBalls
+
+func yarns_now() -> YarnBalls:
+	if yarns == null or not is_instance_valid(yarns):
+		yarns = YarnBalls.new()
+		level.add_child(yarns)
+		yarns.setup(self, level)
+	return yarns
 
 
 ## FIREFLY JARS (NIGHT FOREST, OWL KRAG's night forest): see fireflyjar.gd.

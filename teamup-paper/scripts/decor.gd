@@ -475,6 +475,13 @@ const ITEMS := [
 	{"id": "mushroom_stool", "name": "MUSHROOM STOOL", "coins": 12, "h": 0.6},
 	{"id": "bat_house", "name": "BAT HOUSE", "coins": 14, "h": 1.7},
 	{"id": "moon_rug", "name": "MOON RUG", "coins": 10, "paint": true, "h": 0.05},
+	# kitty town things
+	{"id": "cat_tower", "name": "CAT TREE TOWER", "coins": 24, "h": 1.8},
+	{"id": "squeaky_mouse", "name": "SQUEAKY MOUSE", "coins": 14, "h": 0.4},
+	{"id": "cat_bowl", "name": "KITTY FOOD BOWL", "coins": 8, "h": 0.3},
+	{"id": "kitty_bed", "name": "KITTY BED", "coins": 16, "paint": true, "h": 0.5},
+	{"id": "yarn_basket", "name": "YARN BASKET", "coins": 12, "h": 0.6},
+	{"id": "fish_poster", "name": "FISH POSTER", "coins": 10, "h": 1.3},
 ]
 
 
@@ -2488,6 +2495,47 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"cat_tower":   # a tall cat tree with fuzzy platforms, a cubby and a dangling toy
+			P.call(r, Toys.box(Vector3(0.8, 0.1, 0.6)), Vector3(0, 0.05, 0), Color("c8a878"))
+			P.call(r, Toys.cyl(0.08, 0.08, 1.6, 10), Vector3(-0.2, 0.85, 0), Color("e8d0a0"))
+			P.call(r, Toys.cyl(0.08, 0.08, 1.0, 10), Vector3(0.25, 0.55, 0), Color("e8d0a0"))
+			P.call(r, Toys.box(Vector3(0.44, 0.34, 0.4)), Vector3(0.18, 0.3, 0), Color("a86a3a"))
+			P.call(r, Toys.cyl(0.11, 0.11, 0.02, 14), Vector3(0.18, 0.3, 0.2), Color("4a2a10"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			P.call(r, Toys.box(Vector3(0.5, 0.08, 0.45)), Vector3(0.2, 1.06, 0), Color("a86a3a"))
+			P.call(r, Toys.box(Vector3(0.5, 0.08, 0.45)), Vector3(-0.2, 1.65, 0), Color("a86a3a"))
+			P.call(r, Toys.cyl(0.006, 0.006, 0.3, 4), Vector3(0.38, 0.88, 0.1), Color("dcdcdc"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.06), Vector3(0.38, 0.72, 0.1), Color("f48ab8"))
+		"squeaky_mouse":   # a gray toy mouse with pink ears and a long tail
+			P.call(r, Toys.sph(0.18), Vector3(0, 0.15, 0), Color("b8bcc8"), Vector3(1, 0.8, 1.5))
+			P.call(r, Toys.sph(0.03), Vector3(0, 0.17, 0.28), Color("f48ab8"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.08, 0.08, 0.02, 14), Vector3(sx * 0.1, 0.28, 0.12), Color("f48ab8"), Vector3.ONE, Vector3(PI / 2 - 0.3, 0, 0))
+				P.call(r, Toys.sph(0.02), Vector3(sx * 0.05, 0.22, 0.22), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.01, 0.01, 0.4, 6), Vector3(0.08, 0.06, -0.38), Color("f48ab8"), Vector3.ONE, Vector3(PI / 2, 0.4, 0))
+		"cat_bowl":   # a blue kitty food bowl full of fishy crunchies
+			P.call(r, Toys.cyl(0.26, 0.2, 0.14, 18), Vector3(0, 0.07, 0), Color("3a8ae8"))
+			P.call(r, Toys.cyl(0.2, 0.2, 0.02, 18), Vector3(0, 0.13, 0), Color("c88a4a"))
+			for k in 7:
+				P.call(r, Toys.sph(0.03), Vector3(sin(k * 2.1) * 0.12, 0.15, cos(k * 1.7) * 0.12), Color("a86a3a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.14, 0.05, 0.01)), Vector3(0, 0.08, 0.22), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+		"kitty_bed":   # a round puffy kitty bed with a soft cushion
+			paint(r, Toys.cyl(0.42, 0.42, 0.24, 20), Vector3(0, 0.12, 0), Color("e8413b"))
+			P.call(r, Toys.cyl(0.32, 0.32, 0.1, 20), Vector3(0, 0.22, 0), Color("fdfdf4"))
+			for k in 10:
+				var a := TAU * k / 10.0
+				P.call(r, Toys.sph(0.1), Vector3(cos(a) * 0.38, 0.26, sin(a) * 0.38), Color("e8413b"))
+		"yarn_basket":   # a wicker basket full of colorful yarn balls
+			P.call(r, Toys.cyl(0.3, 0.25, 0.3, 16), Vector3(0, 0.15, 0), Color("c8963a"))
+			P.call(r, Toys.cyl(0.31, 0.31, 0.04, 16), Vector3(0, 0.3, 0), Color("a8762a"))
+			var yc := ["f48ab8", "8ad8ff", "ffd23a", "5ec04a"]
+			for k in 4:
+				P.call(r, Toys.sph(0.12), Vector3(-0.1 + (k % 2) * 0.2, 0.38 + (k / 2) * 0.06, -0.08 + (k / 2) * 0.14), Color(yc[k]))
+		"fish_poster":   # a poster of a big orange fish on a little stand
+			P.call(r, Toys.box(Vector3(0.06, 1.0, 0.06)), Vector3(0, 0.5, -0.05), Color("6a6a7a"))
+			P.call(r, Toys.box(Vector3(0.7, 0.5, 0.03)), Vector3(0, 1.0, 0), Color("8ad8ff"))
+			P.call(r, Toys.sph(0.14), Vector3(0.05, 1.0, 0.03), Color("ff9a2e"), Vector3(1.5, 1, 0.3))
+			P.call(r, Toys.cyl(0.0, 0.1, 0.14, 3), Vector3(-0.2, 1.0, 0.03), Color("ff9a2e"), Vector3(1, 1, 0.3), Vector3(0, 0, PI / 2))
+			P.call(r, Toys.sph(0.02), Vector3(0.16, 1.03, 0.07), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
 		"star_projector":   # a little round night light that shines stars and a moon up the walls
 			P.call(r, Toys.cyl(0.26, 0.3, 0.1, 18), Vector3(0, 0.05, 0), Color("3a4a8a"))
 			P.call(r, Toys.sph(0.26), Vector3(0, 0.22, 0), Color("5a6ab8"), Vector3(1, 0.9, 1))

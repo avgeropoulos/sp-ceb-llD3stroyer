@@ -107,6 +107,8 @@ const TOYS := {
 	"pot_of_gold": {"say": "CLINK CLINK! LUCKY ME!", "color": "ffd23a", "sfx": "coin"},
 	"star_projector": {"say": "TWINKLE TWINKLE, LITTLE STAR!", "color": "ffe88a", "sfx": "item"},
 	"hoot_owl": {"say": "HOO HOO! NIGHT NIGHT!", "color": "a86a3a", "sfx": "jump2"},
+	"cat_tower": {"say": "MEOW MEOW! PURR!", "color": "f48ab8", "sfx": "jump"},
+	"squeaky_mouse": {"say": "SQUEAK SQUEAK!", "color": "b8bcc8", "sfx": "item"},
 	"xmas_tree": {"say": "TWINKLE TWINKLE! MERRY CHRISTMAS!", "color": "5ec04a", "sfx": "coin"},
 	"owl_post": {"say": "HOO HOO! GOODNIGHT, CAMPERS!", "color": "8a6a4a", "sfx": "coin"},
 	"start_lights": {"say": "3... 2... 1... GO!", "color": "5ef08a", "sfx": "coin"},

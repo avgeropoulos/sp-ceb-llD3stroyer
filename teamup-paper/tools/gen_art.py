@@ -2395,6 +2395,7 @@ BOSS_LOOK = {
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
     "stonekrag": dict(skin="#c9c2b0", shell="#7a8088", hair="mane", hc="#4fae5a", extra=["spikes", "horns", "brows", "cuffs"]),
     "bullkrag": dict(skin="#c9603a", shell="#3a2c3a", hair="mane", hc="#ffb02e", extra=["spikes", "horns", "brows", "cuffs"]),
+    "kittykrag": dict(skin="#6ab04a", shell="#f48ab8", hair="none", hc="", extra=["catears", "spikes", "brows", "cuffs"]),
     "owlkrag": dict(skin="#6ab04a", shell="#3a4a8a", hair="none", hc="", extra=["owlhood", "spikes", "brows", "cuffs"]),
     "rainbowkrag": dict(skin="#6ab04a", shell="#c88aff", hair="none", hc="", extra=["beaniecap", "spikes", "brows", "cuffs"]),
     "chocokrag": dict(skin="#6ab04a", shell="#8a5a3a", hair="none", hc="", extra=["chocohat", "spikes", "brows", "cuffs"]),
@@ -2567,6 +2568,12 @@ def turtle_boss(name, kind, frame):
         p.line([(cx + 17, hy0 - 3), (cx + 22, hy0 - 2)], INK, 1.6)
     if "bandana" in L["extra"]:
         p.rect(cx - 7, hy0 - 6, cx + 21, hy0 - 1, rgb("#e8413b"), r=1.5)
+    if "catears" in L["extra"]:   # KITTY KRAG: a pink headband with pointy cat ears
+        p.rect(cx - 6, hy0 - 15, cx + 20, hy0 - 12, rgb("#f48ab8"), r=1)
+        p.poly([(cx - 4, hy0 - 13), (cx, hy0 - 28), (cx + 5, hy0 - 14)], rgb("#f48ab8"))
+        p.poly([(cx + 11, hy0 - 14), (cx + 16, hy0 - 28), (cx + 20, hy0 - 13)], rgb("#f48ab8"))
+        p.poly([(cx - 1, hy0 - 15), (cx + 1, hy0 - 23), (cx + 3, hy0 - 15)], rgb("#fdfdf4"), ink=False)
+        p.poly([(cx + 13, hy0 - 15), (cx + 15, hy0 - 23), (cx + 18, hy0 - 15)], rgb("#fdfdf4"), ink=False)
     if "owlhood" in L["extra"]:   # OWL KRAG: a brown owl hood with ear tufts and a big yellow owl eye
         p.oval(cx + 6, hy0 - 10, 15, 8, rgb("#8a5a3a"))
         p.poly([(cx - 6, hy0 - 14), (cx - 2, hy0 - 28), (cx + 2, hy0 - 16)], rgb("#6a4a2a"))

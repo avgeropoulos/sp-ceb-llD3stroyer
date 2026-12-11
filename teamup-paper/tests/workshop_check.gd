@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 55 and Workshop.page(g) == 0, "fifty-five pages of gear")
+				check(Workshop.pages() == 56 and Workshop.page(g) == 0, "fifty-six pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 440, "440 pieces of gear")
+				check(Workshop.ITEMS.size() == 448, "448 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -260,6 +260,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 53, "then the fifty-fourth (BIG PRISM)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 54, "then the fifty-fifth (BIG JAR)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 55, "then the fifty-sixth (BIG YARN)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1513,6 +1515,27 @@ func _process(_dt: float) -> bool:
 				fjx_.step(1.0 / 60)
 			check(fjkx_.state == "ready", "QUICK JAR: ready 2.4 s sooner (%s)" % fjkx_.state)
 			fjx_.queue_free()
+			g.gear = {"bigyarn": 2, "strongyarn": 2, "yarnpurse": 1, "quickyarn": 2, "longknot": 2, "doubleyarn": 1, "purrpurse": 1, "purrbank": 2}
+			check(absf(Workshop.yarn_far(g) - 3.0) < 0.01 and Workshop.yarn_dmg(g) == 4 and Workshop.yarn_coins(g) == 1 and absf(Workshop.yarn_cool(g) - 2.4) < 0.01, "the YARN BALL pieces: farther, harder, a purse, a quick yarn")
+			check(absf(Workshop.yarn_stun(g) - 2.0) < 0.01 and Workshop.yarn_echo(g) == 1 and Workshop.purr_coins(g) == 2 and Workshop.purr_more(g) == 6, "... LONG KNOT, DOUBLE YARN and the YARN BALL pieces")
+			var ybx_ := YarnBalls.new()
+			g.level.add_child(ybx_)
+			ybx_.setup(g, g.level)
+			var ybkx_: Dictionary = ybx_.add(keep10 + Vector3(0, 0, -40), YarnBalls.RING)
+			check(absf(ybx_.reach(ybkx_) - (YarnBalls.RING + 3.0)) < 0.01, "BIG YARN: the yarn goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(ybx_.tangle(ybkx_), "tangle")
+			var one_yarn_tangle: int = int(ybx_.reach(ybkx_) / YarnBalls.SPEED * 60) + 3
+			for i in one_yarn_tangle:
+				ybx_.step(1.0 / 60)
+			check(ybkx_.state == "ring", "DOUBLE YARN: it tangles a second time (%s)" % ybkx_.state)
+			for i in one_yarn_tangle:
+				ybx_.step(1.0 / 60)
+			check(ybkx_.state == "cool", "... then it's done")
+			for i in int((YarnBalls.COOL - 2.4) * 60) + 4:
+				ybx_.step(1.0 / 60)
+			check(ybkx_.state == "ready", "QUICK YARN: ready 2.4 s sooner (%s)" % ybkx_.state)
+			ybx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

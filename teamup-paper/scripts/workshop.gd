@@ -908,6 +908,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "duskbank", "name": "DUSK BANK", "what": "The FIREFLY JAR at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigyarn", "name": "BIG YARN", "what": "A YARN BALL's yarn goes farther", "color": "f48ab8",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "strongyarn", "name": "STRONG YARN", "what": "A YARN BALL hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "yarnpurse", "name": "YARN PURSE", "what": "+1 coin for every bad guy a YARN BALL reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickyarn", "name": "QUICK YARN", "what": "YARN BALLS get ready again sooner", "color": "3a6ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longknot", "name": "LONG KNOT", "what": "Bad guys stay knotted longer", "color": "8ad8ff",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doubleyarn", "name": "DOUBLE YARN", "what": "Every YARN BALL tangles one more time by itself", "color": "e86aa0",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "purrpurse", "name": "PURR PURSE", "what": "+2 coins every time the YARN BALL at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "purrbank", "name": "PURR BANK", "what": "The YARN BALL at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1263,6 +1279,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG YARN / STRONG YARN / YARN PURSE / QUICK YARN / LONG KNOT / DOUBLE YARN (YARN BALLS).
+static func yarn_far(game) -> float:
+	return 1.5 * level(game, "bigyarn")
+
+
+static func yarn_dmg(game) -> int:
+	return 2 * level(game, "strongyarn")
+
+
+static func yarn_coins(game) -> int:
+	return level(game, "yarnpurse")
+
+
+static func yarn_cool(game) -> float:
+	return 1.2 * level(game, "quickyarn")
+
+
+static func yarn_stun(game) -> float:
+	return 1.0 * level(game, "longknot")
+
+
+static func yarn_echo(game) -> int:
+	return level(game, "doubleyarn")
+
+
+## PURR PURSE: more coins every time the YARN BALL at home pays.
+static func purr_coins(game) -> int:
+	return 2 * level(game, "purrpurse")
+
+
+## PURR BANK: how many more times the YARN BALL at home pays every visit.
+static func purr_more(game) -> int:
+	return 3 * level(game, "purrbank")
 
 
 ## BIG JAR / STRONG JAR / FIREFLY PURSE / QUICK JAR / LONG SNOOZE / DOUBLE GLOW (FIREFLY JARS).
