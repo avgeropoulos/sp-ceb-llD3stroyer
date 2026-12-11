@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"teacherkrag": {"skin": "6ab04a", "shell": "e8413b", "hair": "none", "hc": "", "size": 1.6, "extra": ["pencilhat", "spikes", "brows", "cuffs"]},
 	"shopkrag": {"skin": "6ab04a", "shell": "3a8ae8", "hair": "none", "hc": "", "size": 1.6, "extra": ["shophat", "spikes", "brows", "cuffs"]},
 	"wafflekrag": {"skin": "6ab04a", "shell": "d89a4a", "hair": "none", "hc": "", "size": 1.6, "extra": ["wafflehat", "spikes", "brows", "cuffs"]},
 	"frogkrag": {"skin": "6ab04a", "shell": "4aa83a", "hair": "none", "hc": "", "size": 1.6, "extra": ["froghat", "spikes", "brows", "cuffs"]},
@@ -1963,6 +1964,12 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "pencilhat" in L.extra:   # TEACHER KRAG: a giant yellow pencil lying on his head, with a pink eraser
+		part(head, cyl(0.12, 0.12, 1.0, 6), Vector3(0, 0.62, -0.05), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+		part(head, cyl(0.125, 0.125, 0.18, 10), Vector3(-0.58, 0.62, -0.05), Color("b8bcc8"), Vector3.ONE, Vector3(0, 0, PI / 2))
+		part(head, cyl(0.12, 0.12, 0.16, 10), Vector3(-0.74, 0.62, -0.05), Color("ff8ac8"), Vector3.ONE, Vector3(0, 0, PI / 2))
+		part(head, cyl(0.0, 0.12, 0.25, 6), Vector3(0.62, 0.62, -0.05), Color("f8d89a"), Vector3.ONE, Vector3(0, 0, -PI / 2))
+		part(head, cyl(0.0, 0.04, 0.08, 6), Vector3(0.74, 0.62, -0.05), Color("23233a"), Vector3.ONE, Vector3(0, 0, -PI / 2))
 	if "shophat" in L.extra:   # SHOPPER KRAG: a red shopping basket upside down on his head, with a handle
 		part(head, box(Vector3(0.8, 0.3, 0.7)), Vector3(0, 0.6, -0.05), Color("e8413b"))
 		for k in 3:

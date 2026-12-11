@@ -517,6 +517,13 @@ const ITEMS := [
 	{"id": "snack_shelf", "name": "SNACK SHELF", "coins": 18, "paint": true, "h": 1.4},
 	{"id": "shop_sign", "name": "OPEN SIGN", "coins": 10, "h": 1.4},
 	{"id": "checkout_rug", "name": "CHECKOUT RUG", "coins": 10, "h": 0.05},
+	# school yard things
+	{"id": "school_bus_toy", "name": "TOY SCHOOL BUS", "coins": 20, "h": 0.6},
+	{"id": "abc_toy", "name": "ABC BLOCKS", "coins": 14, "h": 0.6},
+	{"id": "school_backpack", "name": "BACKPACK", "coins": 12, "paint": true, "h": 0.6},
+	{"id": "pencil_cup", "name": "PENCIL CUP", "coins": 8, "h": 0.5},
+	{"id": "ruler_bench", "name": "RULER BENCH", "coins": 16, "h": 0.5},
+	{"id": "abc_rug", "name": "ABC RUG", "coins": 10, "h": 0.05},
 ]
 
 
@@ -2530,6 +2537,44 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"school_bus_toy":   # a yellow toy school bus with windows, black stripes and wheels
+			P.call(r, Toys.box(Vector3(1.0, 0.4, 0.45)), Vector3(0, 0.3, 0), Color("ffc81a"))
+			P.call(r, Toys.box(Vector3(0.25, 0.25, 0.44)), Vector3(0.6, 0.22, 0), Color("ffc81a"))
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.16, 0.13, 0.46)), Vector3(-0.35 + k * 0.22, 0.4, 0), Color("8ad8ff"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(1.01, 0.03, 0.46)), Vector3(0, 0.24, 0), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.09, 0.09, 0.06, 12), Vector3(sx * 0.3 + 0.08, 0.09, sz * 0.22), Color("23233a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.sph(0.04), Vector3(0.73, 0.25, 0.15), Color("fdfdf4"))
+		"abc_toy":   # a little tower of wooden ABC blocks in red, blue and green
+			var lc := ["e8413b", "3a6ae8", "5ec04a"]
+			for k in 3:
+				P.call(r, Toys.box(Vector3(0.22, 0.22, 0.22)), Vector3(-0.12 + (k % 2) * 0.24 - (k / 2) * 0.12, 0.11 + (k / 2) * 0.22, 0), Color("f8d89a"), Vector3.ONE, Vector3(0, k * 0.3, 0))
+				P.call(r, Toys.box(Vector3(0.12, 0.12, 0.01)), Vector3(-0.12 + (k % 2) * 0.24 - (k / 2) * 0.12, 0.11 + (k / 2) * 0.22, 0.115), Color(lc[k]), Vector3.ONE, Vector3(0, k * 0.3, 0), false)
+		"school_backpack":   # a puffy backpack with a front pocket and two straps
+			paint(r, Toys.box(Vector3(0.45, 0.55, 0.22)), Vector3(0, 0.3, 0), Color("3a8ae8"))
+			paint(r, Toys.sph(0.23), Vector3(0, 0.56, 0), Color("3a8ae8"), Vector3(1, 0.5, 0.5))
+			P.call(r, Toys.box(Vector3(0.32, 0.22, 0.08)), Vector3(0, 0.2, 0.13), Color("ffd23a"))
+			P.call(r, Toys.box(Vector3(0.2, 0.03, 0.02)), Vector3(0, 0.3, 0.17), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.06, 0.5, 0.04)), Vector3(sx * 0.14, 0.33, -0.13), Color("23233a"))
+		"pencil_cup":   # a red cup full of colouring pencils
+			P.call(r, Toys.cyl(0.12, 0.1, 0.25, 14), Vector3(0, 0.13, 0), Color("e8413b"))
+			var pc := ["ffd23a", "3a8ae8", "5ec04a", "ff8ac8", "ff9a2e"]
+			for k in 5:
+				var a := TAU * k / 5.0
+				P.call(r, Toys.cyl(0.02, 0.02, 0.35, 6), Vector3(cos(a) * 0.05, 0.3, sin(a) * 0.05), Color(pc[k]), Vector3.ONE, Vector3(sin(a) * 0.2, 0, -cos(a) * 0.2))
+		"ruler_bench":   # a bench shaped like a big yellow ruler with little marks
+			P.call(r, Toys.box(Vector3(1.4, 0.08, 0.4)), Vector3(0, 0.42, 0), Color("ffd23a"))
+			for k in 13:
+				P.call(r, Toys.box(Vector3(0.015, 0.01, 0.12 if k % 2 == 0 else 0.07)), Vector3(-0.6 + k * 0.1, 0.465, 0.13), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.08, 0.4, 0.35)), Vector3(sx * 0.55, 0.2, 0), Color("a86a3a"))
+		"abc_rug":   # a rug of bright squares in a grid, like an ABC play mat
+			var rc := ["e8413b", "ffd23a", "3a8ae8", "5ec04a"]
+			for k in 12:
+				P.call(r, Toys.box(Vector3(0.38, 0.04, 0.38)), Vector3(-0.6 + (k % 4) * 0.4, 0.02, -0.4 + (k / 4) * 0.4), Color(rc[(k + k / 4) % 4]))
 		"toy_till":   # a little pink toy cash register with a coin drawer and big buttons
 			P.call(r, Toys.box(Vector3(0.5, 0.22, 0.4)), Vector3(0, 0.11, 0), Color("ff8ac8"))
 			P.call(r, Toys.box(Vector3(0.44, 0.06, 0.2)), Vector3(0, 0.25, 0.06), Color("fdfdf4"), Vector3.ONE, Vector3(-0.3, 0, 0))

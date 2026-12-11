@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 61 and Workshop.page(g) == 0, "sixty-one pages of gear")
+				check(Workshop.pages() == 62 and Workshop.page(g) == 0, "sixty-two pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 488, "488 pieces of gear")
+				check(Workshop.ITEMS.size() == 496, "496 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -272,6 +272,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 59, "then the sixtieth (BIG TOASTER)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 60, "then the sixty-first (BIG REGISTER)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 61, "then the sixty-second (BIG BELL)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1651,6 +1653,27 @@ func _process(_dt: float) -> bool:
 				crx_.step(1.0 / 60)
 			check(crkx_.state == "ready", "QUICK REGISTER: ready 2.4 s sooner (%s)" % crkx_.state)
 			crx_.queue_free()
+			g.gear = {"bigring": 2, "hardbell": 2, "lunchpurse": 1, "fastbell": 2, "longchalk": 2, "twobell": 1, "recesspurse": 1, "recessbank": 2}
+			check(absf(Workshop.school_far(g) - 3.0) < 0.01 and Workshop.school_dmg(g) == 4 and Workshop.school_coins(g) == 1 and absf(Workshop.school_cool(g) - 2.4) < 0.01, "the SCHOOL BELL pieces: farther, harder, a purse, a fast bell")
+			check(absf(Workshop.school_stun(g) - 2.0) < 0.01 and Workshop.school_echo(g) == 1 and Workshop.recess_coins(g) == 2 and Workshop.recess_more(g) == 6, "... LONG CHALK, DOUBLE RING and the SCHOOL BELL pieces")
+			var syx_ := SchoolBells.new()
+			g.level.add_child(syx_)
+			syx_.setup(g, g.level)
+			var sykx_: Dictionary = syx_.add(keep10 + Vector3(0, 0, -40), SchoolBells.RING)
+			check(absf(syx_.reach(sykx_) - (SchoolBells.RING + 3.0)) < 0.01, "BIG BELL: the chalk dust goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(syx_.ringring(sykx_), "ringring")
+			var one_school_ring: int = int(syx_.reach(sykx_) / SchoolBells.SPEED * 60) + 3
+			for i in one_school_ring:
+				syx_.step(1.0 / 60)
+			check(sykx_.state == "ring", "DOUBLE RING: it ringrings a second time (%s)" % sykx_.state)
+			for i in one_school_ring:
+				syx_.step(1.0 / 60)
+			check(sykx_.state == "cool", "... then it's done")
+			for i in int((SchoolBells.COOL - 2.4) * 60) + 4:
+				syx_.step(1.0 / 60)
+			check(sykx_.state == "ready", "FAST BELL: ready 2.4 s sooner (%s)" % sykx_.state)
+			syx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

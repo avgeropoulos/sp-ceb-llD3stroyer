@@ -1004,6 +1004,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "shopbank", "name": "SHOP BANK", "what": "The CASH REGISTER at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigring", "name": "BIG BELL", "what": "A SCHOOL BELL's ring goes farther", "color": "ffd23a",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "hardbell", "name": "HARD BELL", "what": "A SCHOOL BELL hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "lunchpurse", "name": "LUNCH PURSE", "what": "+1 coin for every bad guy a SCHOOL BELL reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "fastbell", "name": "FAST BELL", "what": "SCHOOL BELLS get ready again sooner", "color": "3a8ae8",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longchalk", "name": "LONG CHALK", "what": "Bad guys stay chalked longer", "color": "f4f4f0",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "twobell", "name": "DOUBLE RING", "what": "Every SCHOOL BELL rings one more time by itself", "color": "ffb43a",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "recesspurse", "name": "RECESS PURSE", "what": "+2 coins every time the SCHOOL BELL at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "recessbank", "name": "RECESS BANK", "what": "The SCHOOL BELL at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1359,6 +1375,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG BELL / HARD BELL / LUNCH PURSE / FAST BELL / LONG CHALK / DOUBLE RING (SCHOOL BELLS).
+static func school_far(game) -> float:
+	return 1.5 * level(game, "bigring")
+
+
+static func school_dmg(game) -> int:
+	return 2 * level(game, "hardbell")
+
+
+static func school_coins(game) -> int:
+	return level(game, "lunchpurse")
+
+
+static func school_cool(game) -> float:
+	return 1.2 * level(game, "fastbell")
+
+
+static func school_stun(game) -> float:
+	return 1.0 * level(game, "longchalk")
+
+
+static func school_echo(game) -> int:
+	return level(game, "twobell")
+
+
+## RECESS PURSE: more coins every time the SCHOOL BELL at home pays.
+static func recess_coins(game) -> int:
+	return 2 * level(game, "recesspurse")
+
+
+## RECESS BANK: how many more times the SCHOOL BELL at home pays every visit.
+static func recess_more(game) -> int:
+	return 3 * level(game, "recessbank")
 
 
 ## BIG REGISTER / STRONG REGISTER / TILL PURSE / QUICK REGISTER / STICKY TAGS / DOUBLE CHING (CASH REGISTERS).

@@ -825,6 +825,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					ntm.step(1.0 / 60)
 				check(g.coins == coins62 + 41, "NUTMEG finds 41 coins (%d)" % (g.coins - coins62))
+				# INCHY (SCHOOL YARD)
+				g.cleared_w["school"] = 1
+				check(HomePet.owned(g).slice(63) == ["inchy"], "TEACHER KRAG brings INCHY (%s)" % str(HomePet.owned(g)))
+				var inc := HomePet.new()
+				g.level.add_child(inc)
+				inc.setup(g, g.level, "inchy", 63)
+				check(inc.tag.text == "INCHY", "its name is over it")
+				var coins63: int = g.coins
+				inc.dig_t = 0.05
+				for i in 10:
+					inc.step(1.0 / 60)
+				check(g.coins == coins63 + 42, "INCHY finds 42 coins (%d)" % (g.coins - coins63))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

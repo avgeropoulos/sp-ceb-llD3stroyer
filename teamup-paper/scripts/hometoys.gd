@@ -119,6 +119,8 @@ const TOYS := {
 	"egg_timer": {"say": "DING! BREAKFAST TIME!", "color": "ffd23a", "sfx": "item"},
 	"toy_till": {"say": "BEEP BEEP! CHA-CHING!", "color": "ff8ac8", "sfx": "item"},
 	"toy_cart": {"say": "SQUEAK SQUEAK! SHOPPING!", "color": "e8413b", "sfx": "jump"},
+	"school_bus_toy": {"say": "BEEP BEEP! ALL ABOARD!", "color": "ffc81a", "sfx": "jump2"},
+	"abc_toy": {"say": "A B C! 1 2 3!", "color": "3a6ae8", "sfx": "item"},
 	"xmas_tree": {"say": "TWINKLE TWINKLE! MERRY CHRISTMAS!", "color": "5ec04a", "sfx": "coin"},
 	"owl_post": {"say": "HOO HOO! GOODNIGHT, CAMPERS!", "color": "8a6a4a", "sfx": "coin"},
 	"start_lights": {"say": "3... 2... 1... GO!", "color": "5ef08a", "sfx": "coin"},

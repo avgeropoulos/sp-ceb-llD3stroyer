@@ -1480,6 +1480,24 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 86: SCHOOL YARD (`school`) and TEACHER KRAG
+
+* School yard (`school`, after SUPER MARKET) on a sunny green school yard with a grey path: **SCHOOL BELLS** on
+  round red hopscotch mats with a yellow and white edge (`Level._school_spot`, `school_spots`), **school desks**
+  (`_school_desk`), **book piles** (`_book_pile`) and **chalkboards** (`_chalkboard`).
+* **SCHOOL BELLS** (`scripts/schoolbell.gd`, class `SchoolBells`, `main.gd` `schoolbells` / `schoolbells_now()`): touch
+  one (`step`, within `R`): RING RING! The bell swings and a puff of chalk dust spreads out to `RING` (`SPEED` blocks a
+  second): every bad guy it reaches takes `DMG` and gets CHALKED for `STUN` s (`stuck_t`, `chalked`: a puff of chalk
+  dust over its head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s (red light).
+* **TEACHER KRAG** (red shell, a giant yellow pencil lying on his head) is TOO CLEVER to hurt. His school yard has 4
+  school bells (`_make_schoolbells`, `BOSS_RING`); a ring that reaches him (`school_hit`): RING RING! He's all chalked
+  for `SCHOOLBELL_STUN` s, and hits count double meanwhile.
+* **The SCHOOL BELL at home** (`main.gd` `home_school`, `SchoolBells.home_spot`, `home_fun`: with a little stack of
+  books and a red apple): every ring pays `HOME_PAY` coins (RECESS TIME!), `HOME_MAX` times a visit. Test:
+  `tests/schoolbell_check.gd`.
+* Workshop page 62 (496 pieces): BIG BELL (`school_far`), HARD BELL (`school_dmg`), LUNCH PURSE (`school_coins`), FAST BELL (`school_cool`), LONG CHALK (`school_stun`), DOUBLE RING (`school_echo`), RECESS PURSE (`recess_coins`), RECESS BANK (`recess_more`).
+* Test: `tests/school_check.gd`.
+
 ## World 85: SUPER MARKET (`market`) and SHOPPER KRAG
 
 * Super market (`market`, after BREAKFAST TOWN) on a big tiled shop floor with a white aisle: **CASH REGISTERS** on
@@ -2572,6 +2590,16 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 school yard decorations (446 in all)
+
+TOY SCHOOL BUS (BEEP BEEP! ALL ABOARD!), ABC BLOCKS (A B C! 1 2 3!) (the two noisy ones are `HomeToys`), BACKPACK,
+PENCIL CUP, RULER BENCH and ABC RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: INCHY (64 in all)
+
+* **INCHY** the inchworm (beat TEACHER KRAG) inches after you in little round glasses, and finds 42 coins every 60 s
+  (`HomePet.worm_pal()`).
 
 ## 6 super market decorations (440 in all)
 
