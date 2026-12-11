@@ -12,7 +12,7 @@ extends Node3D
 const COINS_STAR := 100
 ## The friend with a star quest in each world ("race" needs the spiral mountain path).
 const QUEST := {"meadow": "race", "frost": "chicks", "dunes": "chicks", "swamp": "chicks", "moon": "race",
-	"lava": "race", "candy": "chicks", "beach": "chicks", "jungle": "race", "cloud": "chicks", "toys": "race", "crystal": "chicks", "wonder": "race", "bombs": "race", "fort": "chicks", "volcano": "race", "giant": "chicks", "city": "race", "pirate": "chicks", "dino": "race", "spooky": "chicks", "disco": "race", "circus": "chicks", "sports": "race", "west": "chicks", "factory": "race", "hive": "chicks", "clock": "race", "festival": "chicks", "splash": "race", "train": "chicks", "knight": "race", "pinball": "chicks", "rink": "race", "games": "chicks", "playground": "race", "bath": "chicks", "funhouse": "race", "ninja": "chicks", "windy": "race", "junk": "chicks", "farm": "chicks", "wizard": "race", "safari": "chicks", "reef": "race", "dream": "chicks", "party": "race", "shroom": "chicks", "icecream": "race", "artpark": "chicks", "alien": "race", "pizza": "chicks", "pyramid": "race", "dragon": "chicks", "herocity": "race"}
+	"lava": "race", "candy": "chicks", "beach": "chicks", "jungle": "race", "cloud": "chicks", "toys": "race", "crystal": "chicks", "wonder": "race", "bombs": "race", "fort": "chicks", "volcano": "race", "giant": "chicks", "city": "race", "pirate": "chicks", "dino": "race", "spooky": "chicks", "disco": "race", "circus": "chicks", "sports": "race", "west": "chicks", "factory": "race", "hive": "chicks", "clock": "race", "festival": "chicks", "splash": "race", "train": "chicks", "knight": "race", "pinball": "chicks", "rink": "race", "games": "chicks", "playground": "race", "bath": "chicks", "funhouse": "race", "ninja": "chicks", "windy": "race", "junk": "chicks", "farm": "chicks", "wizard": "race", "safari": "chicks", "reef": "race", "dream": "chicks", "party": "race", "shroom": "chicks", "icecream": "race", "artpark": "chicks", "alien": "race", "pizza": "chicks", "pyramid": "race", "dragon": "chicks", "herocity": "race", "robolab": "chicks"}
 const DASH_WORLDS := ["meadow", "dunes", "candy", "beach", "jungle", "cloud", "toys", "bombs", "fort", "giant", "city", "pirate", "dino"]
 const CHICKS := 5
 const RACER_SPEED := 5.0         # blocks a second up the path (Rocco runs 5.6, sprints faster)
@@ -35,6 +35,8 @@ const HINTS := {
 	"wonder": ["Wonder King Krag does WONDERFUL tricks!", "When he gets GIANT, run away first!"],
 	"bombs": ["BLUE BOMBS stay put: just don't stand next to one!", "Lead BOOM KRAG to his own bombs!"],
 	"fort": ["When a SLABBY falls flat, pound its back!", "Watch the sky when STONE KRAG roars: rocks fall!"],
+	"robolab": ["See a tall ZAP COIL with a shiny ball on top? Touch it: ZAP!", "Every bad guy its sparks reach gets JOLTED, and pays a coin!",
+		"When its light is red it's charging up. Wait for green!", "BOLT KRAG is TOO METAL. Wait till he's near a coil, then touch it!"],
 	"herocity": ["See a big HERO BEACON with a gold star? Touch it: FLASH!", "Every bad guy its light reaches gets caught in a HERO NET, and pays a coin!",
 		"When its light is red it's charging up. Wait for green!", "CAPE KRAG is TOO SUPER. Wait till he's near a beacon, then touch it!"],
 	"dragon": ["See a big spotted DRAGON EGG? Touch it: PUFF!", "A baby dragon pops out, and every bad guy its puff reaches gets TOASTY and pays a coin!",

@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 31 and Workshop.page(g) == 0, "thirty-one pages of gear")
+				check(Workshop.pages() == 32 and Workshop.page(g) == 0, "thirty-two pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 248, "248 pieces of gear")
+				check(Workshop.ITEMS.size() == 256, "256 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -212,6 +212,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 29, "then the thirtieth (BIG PUFF)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 30, "then the thirty-first (BIG FLASH)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 31, "then the thirty-second (BIG ZAP)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -961,6 +963,27 @@ func _process(_dt: float) -> bool:
 				hg_.step(1.0 / 60)
 			check(hk_.state == "ready", "QUICK FLASH: ready 2.4 s sooner (%s)" % hk_.state)
 			hg_.queue_free()
+			g.gear = {"bigzap": 2, "powerzap": 2, "boltpurse": 1, "fastcoil": 2, "longjolt": 2, "twinzap": 1, "robopurse": 1, "robobank": 2}
+			check(absf(Workshop.coil_far(g) - 3.0) < 0.01 and Workshop.coil_dmg(g) == 4 and Workshop.coil_coins(g) == 1 and absf(Workshop.coil_cool(g) - 2.4) < 0.01, "the ZAP COIL pieces: farther, harder, a purse, a fast coil")
+			check(absf(Workshop.coil_stun(g) - 2.0) < 0.01 and Workshop.coil_echo(g) == 1 and Workshop.lab_coins(g) == 2 and Workshop.lab_more(g) == 6, "... LONG JOLT, TWIN ZAP and the ZAP COIL pieces")
+			var rz_ := ZapCoils.new()
+			g.level.add_child(rz_)
+			rz_.setup(g, g.level)
+			var rk_: Dictionary = rz_.add(keep10 + Vector3(0, 0, -40), ZapCoils.RING)
+			check(absf(rz_.reach(rk_) - (ZapCoils.RING + 3.0)) < 0.01, "BIG ZAP: the sparks go 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(rz_.shock(rk_), "zap")
+			var one_robo_zap: int = int(rz_.reach(rk_) / ZapCoils.SPEED * 60) + 3
+			for i in one_robo_zap:
+				rz_.step(1.0 / 60)
+			check(rk_.state == "ring", "TWIN ZAP: it zaps a second time (%s)" % rk_.state)
+			for i in one_robo_zap:
+				rz_.step(1.0 / 60)
+			check(rk_.state == "cool", "... then it's done")
+			for i in int((ZapCoils.COOL - 2.4) * 60) + 4:
+				rz_.step(1.0 / 60)
+			check(rk_.state == "ready", "FAST COIL: ready 2.4 s sooner (%s)" % rk_.state)
+			rz_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

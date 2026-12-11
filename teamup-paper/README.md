@@ -1477,6 +1477,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 56: ROBOT LAB (`robolab`) and BOLT KRAG
+
+* The yard of a big robot lab (`robolab`, after HERO CITY) with a steel path: **ZAP COILS** on round steel and copper
+  pads (`Level._coil_spot`, `coil_spots`), blocky **robot statues** with lantern heads (`_lab_robot`), bent
+  **copper pipes** (`_copper_pipe`) and **computers** with glowing screens (`_computer`).
+* **ZAP COILS** (`scripts/zapcoil.gd`, class `ZapCoils`, `main.gd` `coils` / `coils_now()`): touch one (`step`, within
+  `R`): ZAP! The ball spins and a ring of blue sparks spreads out to `RING` (`SPEED` blocks a second): every bad guy it
+  reaches takes `DMG` and is JOLTED for `STUN` s (`stuck_t`, `jolted`: little lightning bolts buzz round it), and pays
+  `PAY` coin. It never hurts you. Then it charges up again for `COOL` s (red light).
+* **BOLT KRAG** (a steel shell and a robot helmet with an antenna) is TOO METAL to hurt. His lab has 4 coils
+  (`_make_coils`, `BOSS_RING`); a zap that reaches him (`coil_hit`): ZAP! He buzzes about all fizzy for `ZAP_STUN` s,
+  and hits count double meanwhile.
+* **The ZAP COIL at home** (`main.gd` `home_coil`, `ZapCoils.home_spot`, `home_fun`: a coil by a little helper robot):
+  every zap pays `HOME_PAY` coins (ROBO POWER!), `HOME_MAX` times a visit. Test: `tests/zapcoil_check.gd`.
+* Workshop page 32 (256 pieces): BIG ZAP (`coil_far`), POWER ZAP (`coil_dmg`), BOLT PURSE (`coil_coins`), FAST COIL
+  (`coil_cool`), LONG JOLT (`coil_stun`), TWIN ZAP (`coil_echo`: zaps once more), ROBO PURSE (`lab_coins`) and ROBO
+  BANK (`lab_more`).
+* Test: `tests/robolab_check.gd`.
+
 ## World 55: HERO CITY (`herocity`) and CAPE KRAG
 
 * A sunny park in the middle of a big city (`herocity`, after DRAGON PEAKS) with a blue path: **HERO BEACONS** on

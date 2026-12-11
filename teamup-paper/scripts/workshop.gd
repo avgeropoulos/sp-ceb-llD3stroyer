@@ -524,6 +524,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "capebank", "name": "CAPE BANK", "what": "The HERO BEACON at home pays 3 more times every visit", "color": "3a6ae8",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigzap", "name": "BIG ZAP", "what": "A ZAP COIL's sparks go farther", "color": "6ad8ff",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "powerzap", "name": "POWER ZAP", "what": "A ZAP COIL hits bad guys harder", "color": "3a6ae8",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "boltpurse", "name": "BOLT PURSE", "what": "+1 coin for every bad guy a ZAP COIL reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "fastcoil", "name": "FAST COIL", "what": "ZAP COILS charge up again sooner", "color": "c87a3a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longjolt", "name": "LONG JOLT", "what": "Bad guys stay jolted longer", "color": "fdfdf4",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "twinzap", "name": "TWIN ZAP", "what": "Every ZAP COIL zaps one more time by itself", "color": "6ad8ff",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "robopurse", "name": "ROBO PURSE", "what": "+2 coins every time the ZAP COIL at home pays", "color": "8a90a8",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "robobank", "name": "ROBO BANK", "what": "The ZAP COIL at home pays 3 more times every visit", "color": "c87a3a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -879,6 +895,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG ZAP / POWER ZAP / BOLT PURSE / FAST COIL / LONG JOLT / TWIN ZAP (ZAP COILS).
+static func coil_far(game) -> float:
+	return 1.5 * level(game, "bigzap")
+
+
+static func coil_dmg(game) -> int:
+	return 2 * level(game, "powerzap")
+
+
+static func coil_coins(game) -> int:
+	return level(game, "boltpurse")
+
+
+static func coil_cool(game) -> float:
+	return 1.2 * level(game, "fastcoil")
+
+
+static func coil_stun(game) -> float:
+	return 1.0 * level(game, "longjolt")
+
+
+static func coil_echo(game) -> int:
+	return level(game, "twinzap")
+
+
+## ROBO PURSE: more coins every time the ZAP COIL at home pays.
+static func lab_coins(game) -> int:
+	return 2 * level(game, "robopurse")
+
+
+## ROBO BANK: how many more times the ZAP COIL at home pays every visit.
+static func lab_more(game) -> int:
+	return 3 * level(game, "robobank")
 
 
 ## BIG FLASH / SUPER FLASH / HERO PURSE / QUICK FLASH / STRONG NET / DOUBLE FLASH (HERO BEACONS).

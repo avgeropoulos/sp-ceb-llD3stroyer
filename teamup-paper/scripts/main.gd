@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_coil: ZapCoils   # the ZAP COIL at home: zap it for coins (zapcoil.gd)
 var home_beacon: HeroBeacons   # the HERO BEACON at home: flash it for coins (herobeacon.gd)
 var home_egg: DragonEggs   # the DRAGON EGG at home: hatch it for coins (dragonegg.gd)
 var home_jar: MummyJars   # the MUMMY JAR at home: open it for coins (mummyjar.gd)
@@ -466,6 +467,9 @@ func _ready_level() -> void:
 		beacons = HeroBeacons.new()
 		level.add_child(beacons)
 		beacons.setup(self, level)
+		coils = ZapCoils.new()
+		level.add_child(coils)
+		coils.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -810,6 +814,14 @@ func enter_home() -> void:
 	if hb2.size() == 1:
 		home_beacon.add(hb2[0], HeroBeacons.RING)
 		keep_off.append(hb2[0])
+	home_coil = ZapCoils.new()   # the ZAP COIL: zap it for coins
+	level.add_child(home_coil)
+	home_coil.setup(self, level)
+	home_coil.home_fun = true
+	var zc2: Array = ZapCoils.home_spot(level, keep_off)
+	if zc2.size() == 1:
+		home_coil.add(zc2[0], ZapCoils.RING)
+		keep_off.append(zc2[0])
 	_far_hide_home_games()
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
@@ -1306,6 +1318,8 @@ func _step_home(dt: float) -> void:
 			home_egg.step(dt)
 		if home_beacon and is_instance_valid(home_beacon):
 			home_beacon.step(dt)
+		if home_coil and is_instance_valid(home_coil):
+			home_coil.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -2810,6 +2824,8 @@ func _step(dt: float) -> void:
 		eggs.step(dt)
 	if beacons and is_instance_valid(beacons):
 		beacons.step(dt)
+	if coils and is_instance_valid(coils):
+		coils.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -2842,7 +2858,7 @@ const HOME_GAME_FAR := 60.0
 const HOME_LABEL_FAR := 40.0
 
 func _far_hide_home_games() -> void:
-	for h in [home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
+	for h in [home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
 			home_pucks, home_bumpers, home_dominoes, home_seesaws, home_bubbler]:
 		if h == null or not is_instance_valid(h):
 			continue
@@ -2861,6 +2877,17 @@ func _far_hide_home_games() -> void:
 		if nd is Label3D and (nd as Label3D).visibility_range_end == 0.0:
 			(nd as Label3D).visibility_range_end = HOME_LABEL_FAR
 			(nd as Label3D).visibility_range_end_margin = 4.0
+
+
+## ZAP COILS (ROBOT LAB, BOLT KRAG's lab): see zapcoil.gd.
+var coils: ZapCoils
+
+func coils_now() -> ZapCoils:
+	if coils == null or not is_instance_valid(coils):
+		coils = ZapCoils.new()
+		level.add_child(coils)
+		coils.setup(self, level)
+	return coils
 
 
 ## HERO BEACONS (HERO CITY, CAPE KRAG's hideout): see herobeacon.gd.

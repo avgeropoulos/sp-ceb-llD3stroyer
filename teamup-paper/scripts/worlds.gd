@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -232,6 +232,10 @@ const INFO := {
 		"sky": ["3a8aff", "8ac8ff", "e8f4ff"], "fog": "d8ecff", "sun": "fffce8", "ambient": "f0f4ff",
 		"map": Vector3(610, 0, 112), "top": "grass_top", "side": "dirt", "boss_hp": 265,
 		"hello": "A sunny park in the middle of HERO CITY, with phone booths and lamp posts! See a big spotlight with a gold star? Touch it: FLASH! Its hero light catches bad guys in a net. CAPE KRAG is TOO SUPER... until a flash gets him!"},
+	"robolab": {"name": "56-1  ROBOT LAB", "short": "ROBOT LAB", "song": "moon", "after": "herocity",
+		"sky": ["4a6ab8", "9ab8e8", "e0ecff"], "fog": "d0dcf0", "sun": "f4f8ff", "ambient": "e8eeff",
+		"map": Vector3(626, 0, 104), "top": "grass_top", "side": "dirt", "boss_hp": 270,
+		"hello": "The yard of a big ROBOT LAB, with robots, copper pipes and computers! See a tall copper coil with a shiny ball on top? Touch it: ZAP! Its sparks jolt bad guys. BOLT KRAG is TOO METAL... until a zap gets him!"},
 }
 
 ## The home island on the sky map.
