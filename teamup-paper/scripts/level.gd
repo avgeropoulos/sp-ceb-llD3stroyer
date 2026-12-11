@@ -995,6 +995,19 @@ func _castle_home() -> void:
 		if absi(xh - door) >= 6:
 			paintings.append({"pos": Vector3(xh + 0.5, gy + 6.2, z1 - 0.02), "normal": Vector3(0, 0, -1)})
 		xh += 4
+	# ... and when even that's full, the gallery walls grow taller with a high row on both sides
+	for zm: int in [mid_z, mid_z - 6, mid_z + 6]:
+		if paintings.size() >= Worlds.ORDER.size() + 2:
+			break
+		for seg: Array in [[x0 + 4, door - 4], [door + 4, x1 - 4]]:
+			for x in range(int(seg[0]), int(seg[1]) + 1):
+				for y in range(gy + 5, gy + 8):
+					_lock(x, y, zm, STONE_BRICK if y < gy + 7 else GOLD_BLOCK)
+		for side in [1, -1]:
+			for seg0: int in [x0 + 4, door + 4]:
+				for k in 2:
+					if paintings.size() < Worlds.ORDER.size() + 2:
+						paintings.append({"pos": Vector3(seg0 + 2.0 + k * 4, gy + 6.2, zm + (1.02 if side > 0 else -0.02)), "normal": Vector3(0, 0, side)})
 
 
 func _lock(x: int, y: int, z: int, t: int) -> void:
