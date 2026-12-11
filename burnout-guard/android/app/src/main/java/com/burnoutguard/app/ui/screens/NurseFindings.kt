@@ -165,7 +165,7 @@ private fun FindingBars(item: NurseFinding, color: Color) {
 fun FindingOfTheDayCard(today: DayKey, onOpen: () -> Unit, findings: NurseFindings = NurseFindings.bundled) {
     val (good, item) = findings.ofTheDay(today) ?: return
     val color = toneColor(good)
-    BgCard(Modifier.clickable(onClickLabel = stringResource(R.string.findings_see_all), onClick = onOpen), spacing = 6) {
+    BgCard(Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.findings_see_all), onClick = onOpen), spacing = 6) {
         Text(
             stringResource(if (good) R.string.findings_today_good else R.string.findings_today_hard),
             color = color,

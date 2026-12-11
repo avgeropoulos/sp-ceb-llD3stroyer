@@ -237,7 +237,8 @@ private fun DaysStepper(days: Int, onChange: (Int) -> Unit) {
             }
             Text(
                 pluralStringResource(R.plurals.map_proj_days_value, days, days),
-                modifier = Modifier.padding(horizontal = 8.dp).widthIn(min = 80.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                // Takes only the room the two buttons leave, so at large text the value wraps and the plus button stays on screen.
+                modifier = Modifier.weight(1f, fill = false).padding(horizontal = 8.dp).widthIn(min = 80.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
@@ -298,7 +299,8 @@ internal fun ProjectionChart(
     val shown = projection.scenarios.filter { it.id in lines }
     val lineColors = projection.scenarios.associate { it.id to it.id.color() }
     val small = TextStyle(fontSize = 11.sp, color = colors.secondaryText)
-    val zoneStyle = TextStyle(fontSize = 11.sp, color = colors.secondaryText.copy(alpha = 0.75f))
+    // Lighter than the other numbers, but still at least 4.5:1 on the card.
+    val zoneStyle = TextStyle(fontSize = 11.sp, color = colors.secondaryText.copy(alpha = 0.9f))
     val horizon = projection.none.points.last().week
 
     Column(modifier.clearAndSetSemantics { contentDescription = summary }) {

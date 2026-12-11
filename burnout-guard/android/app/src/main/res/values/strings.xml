@@ -401,6 +401,7 @@
     <string name="paywall_terms_trial">Free for 7 days, then %1$s %2$s. Renews automatically until cancelled. Cancel any time in Google Play before the trial ends and you won\'t be charged.</string>
     <string name="paywall_terms">Renews automatically until cancelled. Cancel any time in Google Play.</string>
     <string name="paywall_restore">Restore purchases</string>
+    <string name="paywall_purchasing">Starting your subscription</string>
     <string name="paywall_terms_link">Terms</string>
     <string name="paywall_privacy_link">Privacy</string>
     <string name="paywall_debug_bypass">Continue without subscribing (debug builds only)</string>

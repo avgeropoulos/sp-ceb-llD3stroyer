@@ -904,6 +904,9 @@ fun LevelUpSheet(
                 .fillMaxSize()
                 .alpha(appear.value)
                 .background(Color.Black.copy(alpha = 0.38f))
+                // The dimmed page behind the sheet: a tap closes it, but screen readers skip it
+                // (it has no words of its own) and use "Keep going" or Back instead.
+                .clearAndSetSemantics { }
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,

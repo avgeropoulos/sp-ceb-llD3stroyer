@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -179,7 +180,12 @@ fun PaywallScreen(
             enabled = !isPurchasing,
         ) {
             if (isPurchasing) {
-                CircularProgressIndicator(Modifier.size(22.dp), color = Burnout.colors.onAccent, strokeWidth = 2.dp)
+                val busy = stringResource(R.string.paywall_purchasing)
+                CircularProgressIndicator(
+                    Modifier.size(22.dp).semantics { contentDescription = busy },
+                    color = Burnout.colors.onAccent,
+                    strokeWidth = 2.dp,
+                )
             } else {
                 Text(
                     stringResource(

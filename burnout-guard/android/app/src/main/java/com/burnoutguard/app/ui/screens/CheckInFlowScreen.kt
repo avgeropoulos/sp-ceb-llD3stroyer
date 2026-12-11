@@ -319,6 +319,7 @@ private fun ColumnScope.RecoveryStep(
         stringResource(R.string.checkin_downtime_question),
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.semantics { heading() },
     )
     SecondaryText(stringResource(R.string.checkin_downtime_helper))
     OptionRow(stringResource(R.string.checkin_yes), downtime == true) { onDowntime(true) }
@@ -329,7 +330,7 @@ private fun ColumnScope.RecoveryStep(
         stringResource(R.string.checkin_lunch_question),
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(top = 12.dp).heightIn(min = 24.dp),
+        modifier = Modifier.padding(top = 12.dp).heightIn(min = 24.dp).semantics { heading() },
     )
     SecondaryText(stringResource(R.string.checkin_lunch_helper))
     // Tapping the selected answer again clears it: the question is optional.
@@ -390,7 +391,8 @@ private fun SubQuestion(text: String, first: Boolean = false) {
         text,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
-        modifier = (if (first) Modifier else Modifier.padding(top = 12.dp)).heightIn(min = 24.dp),
+        // A heading, so TalkBack users can move between the questions and hear which one a Yes or No answers.
+        modifier = (if (first) Modifier else Modifier.padding(top = 12.dp)).heightIn(min = 24.dp).semantics { heading() },
     )
 }
 

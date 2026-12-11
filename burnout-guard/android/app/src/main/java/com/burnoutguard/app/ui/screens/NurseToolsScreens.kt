@@ -252,7 +252,8 @@ private fun Stepper(label: String, value: String, lessLabel: String, moreLabel: 
             }
             Text(
                 value,
-                modifier = Modifier.padding(horizontal = 8.dp).widthIn(min = 120.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                // Takes only the room the two buttons leave, so at large text the value wraps and the plus button stays on screen.
+                modifier = Modifier.weight(1f, fill = false).padding(horizontal = 8.dp).widthIn(min = 120.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,

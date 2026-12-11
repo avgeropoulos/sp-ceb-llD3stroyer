@@ -378,7 +378,8 @@ private fun CommuteStepper(minutes: Int, onChange: (Int) -> Unit) {
             }
             Text(
                 stringResource(R.string.sleep_commute_value, minutes),
-                modifier = Modifier.padding(horizontal = 8.dp).widthIn(min = 140.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                // Takes only the room the two buttons leave, so at large text the value wraps and the plus button stays on screen.
+                modifier = Modifier.weight(1f, fill = false).padding(horizontal = 8.dp).widthIn(min = 140.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,

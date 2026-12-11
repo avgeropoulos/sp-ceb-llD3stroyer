@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -43,6 +44,9 @@ import com.burnoutguard.core.NursesLikeYou
 
 /** The snapshot's plan: 5 practice days a week, no work changes. */
 val SNAPSHOT_PLAN = NurseMapPlan(daysPerWeek = 5)
+
+/** From this system font scale up, the snapshot's map takes the card's full width. */
+private const val LARGE_TEXT_FONT_SCALE = 1.5f
 
 /** 12 weeks from today, the end of the projection. */
 const val PLAN_DAYS = 84
@@ -98,7 +102,9 @@ fun SnapshotScreen(
         // 1. The map (compact), with the dot.
         BgCard(spacing = 8) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                MapPlot(latest, emptyList(), Modifier.fillMaxWidth(0.62f))
+                // Compact at normal text sizes; full width at large ones, so the bigger axis labels don't crowd the plot.
+                val width = if (LocalDensity.current.fontScale >= LARGE_TEXT_FONT_SCALE) 1f else 0.62f
+                MapPlot(latest, emptyList(), Modifier.fillMaxWidth(width))
             }
         }
         // 2. The level card; level 4 adds the 988 line.

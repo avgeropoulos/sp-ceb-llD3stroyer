@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -32,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -221,6 +223,9 @@ private val NURSE_TABS = listOf(
     Tab(Routes.LEARN, R.string.tab_learn, R.drawable.ic_book, NurseSection.LEARN),
 )
 
+/** The largest font scale Shiftbloom's tab labels follow (they stay this size above it). */
+const val MAX_TAB_LABEL_FONT_SCALE = 1.3f
+
 /** The nurse tab routes, in order. */
 val NURSE_TAB_ROUTES: List<String> = NURSE_TABS.map { it.route }
 
@@ -230,6 +235,10 @@ val NURSE_TAB_ROUTES: List<String> = NURSE_TABS.map { it.route }
  */
 @Composable
 fun NurseTabBar(selectedRoute: String?, onSelect: (String) -> Unit) {
+    // The labels grow with the system font size up to 130%: past that, five labels no longer
+    // fit on one line each and were cut off ("Insig"). TalkBack reads each label in full.
+    val density = LocalDensity.current
+    val labelDensity = Density(density.density, fontScale = minOf(density.fontScale, MAX_TAB_LABEL_FONT_SCALE))
     NavigationBar(containerColor = Burnout.colors.card) {
         NURSE_TABS.forEach { tab ->
             val colors = Burnout.section(tab.section!!)
@@ -237,7 +246,11 @@ fun NurseTabBar(selectedRoute: String?, onSelect: (String) -> Unit) {
                 selected = selectedRoute == tab.route,
                 onClick = { onSelect(tab.route) },
                 icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                label = { Text(stringResource(tab.label), maxLines = 1) },
+                label = {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides labelDensity) {
+                        Text(stringResource(tab.label), maxLines = 1)
+                    }
+                },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = colors.ink,
                     selectedTextColor = colors.ink,
@@ -595,7 +608,14 @@ private fun MainTabs(
                             selected = route == tab.route,
                             onClick = { nav.selectTab(tab.route) },
                             icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                            label = { Text(stringResource(tab.label), maxLines = 1) },
+                            label = {
+                                // As in Shiftbloom's tab bar: labels stop growing at 130% so they stay whole.
+                                val density = LocalDensity.current
+                                val labelDensity = Density(density.density, fontScale = minOf(density.fontScale, MAX_TAB_LABEL_FONT_SCALE))
+                                androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides labelDensity) {
+                                    Text(stringResource(tab.label), maxLines = 1)
+                                }
+                            },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = Burnout.colors.accent,
                                 selectedTextColor = Burnout.colors.accent,
