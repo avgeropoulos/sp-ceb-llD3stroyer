@@ -1480,6 +1480,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 87: BLUE BOMB FACTORY (`bombfactory`) and MEGA BOMB KRAG
+
+* Blue bomb factory (`bombfactory`, after SCHOOL YARD) on a big blue factory floor with a yellow hazard path, full of
+  BLUE BOMBS: **BLUE BOMB BARRELS** on round steel blast pads with a yellow and black edge (`Level._kaboom_spot`,
+  `kaboom_spots`), **bomb crates** (`_bomb_crate`), **blue bomb piles** (`_bomb_pile`) and **conveyor belts**
+  (`_conveyor_belt`).
+* **BLUE BOMB BARRELS** (`scripts/bombbarrel.gd`, class `BombBarrels`, `main.gd` `bombbarrels` / `bombbarrels_now()`):
+  touch one (`step`, within `R`): KA-BOOM! A blue bomb pops out and a big blue blast spreads out to `RING` (`SPEED`
+  blocks a second): every bad guy it reaches takes `DMG` and gets SOOTY for `STUN` s (`stuck_t`, `sooty`: a little
+  black soot cloud over its head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s.
+* **MEGA BOMB KRAG** (navy shell, a giant blue bomb helmet with a lit fuse) is TOO BOMB-PROOF to hurt. His blue bomb
+  factory has 4 barrels (`_make_bombbarrels`, `BOSS_RING`); a blow-up that reaches him (`kaboom_hit`): KA-BOOM! He's
+  all sooty for `KABOOM_STUN` s, and hits count double meanwhile.
+* **The BLUE BOMB BARREL at home** (`main.gd` `home_kaboom`, `BombBarrels.home_spot`, `home_fun`: with a little pile
+  of blue bombs and a red crate): every blow-up pays `HOME_PAY` coins (BOOM BOOM!), `HOME_MAX` times a visit. Test:
+  `tests/bombbarrel_check.gd`.
+* Workshop page 63 (504 pieces): BIG BARREL (`kaboom_far`), STRONG BARREL (`kaboom_dmg`), BARREL PURSE (`kaboom_coins`), QUICK BARREL (`kaboom_cool`), LONG SOOT (`kaboom_stun`), DOUBLE KA-BOOM (`kaboom_echo`), FUSE PURSE (`fuse_coins`), FUSE BANK (`fuse_more`).
+* Test: `tests/bombfactory_check.gd`.
+
 ## World 86: SCHOOL YARD (`school`) and TEACHER KRAG
 
 * School yard (`school`, after SUPER MARKET) on a sunny green school yard with a grey path: **SCHOOL BELLS** on
@@ -2590,6 +2609,16 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 blue bomb factory decorations (452 in all)
+
+BLUE BOMB PLUSHIE (TICK TOCK... HUG!), FACTORY WHISTLE (TOOT TOOOOT!) (the two noisy ones are `HomeToys`), BOMB
+CRATE, MINI CONVEYOR, FUSE LAMP and BOOM RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: BLIPPY (65 in all)
+
+* **BLIPPY** the friendly blue bomb (beat MEGA BOMB KRAG) waddles after you with a sparkly fuse that never goes off,
+  and finds 43 coins every 60 s (`HomePet.bomb_pal()`).
 
 ## 6 school yard decorations (446 in all)
 

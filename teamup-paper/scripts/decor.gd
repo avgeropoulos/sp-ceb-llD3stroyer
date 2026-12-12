@@ -524,6 +524,13 @@ const ITEMS := [
 	{"id": "pencil_cup", "name": "PENCIL CUP", "coins": 8, "h": 0.5},
 	{"id": "ruler_bench", "name": "RULER BENCH", "coins": 16, "h": 0.5},
 	{"id": "abc_rug", "name": "ABC RUG", "coins": 10, "h": 0.05},
+	# blue bomb factory things
+	{"id": "bomb_plush", "name": "BLUE BOMB PLUSHIE", "coins": 16, "h": 0.6},
+	{"id": "factory_whistle", "name": "FACTORY WHISTLE", "coins": 18, "h": 0.8},
+	{"id": "bomb_crate", "name": "BOMB CRATE", "coins": 10, "paint": true, "h": 0.5},
+	{"id": "mini_conveyor", "name": "MINI CONVEYOR", "coins": 20, "h": 0.5},
+	{"id": "fuse_lamp", "name": "FUSE LAMP", "coins": 14, "h": 0.8},
+	{"id": "boom_rug", "name": "BOOM RUG", "coins": 10, "h": 0.05},
 ]
 
 
@@ -2537,6 +2544,51 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"bomb_plush":   # a soft blue bomb plushie with big eyes, little feet and a felt fuse
+			P.call(r, Toys.sph(0.26), Vector3(0, 0.3, 0), Color("3a6ae8"))
+			P.call(r, Toys.cyl(0.07, 0.08, 0.08, 12), Vector3(0, 0.58, 0), Color("8a8f9a"))
+			P.call(r, Toys.cyl(0.015, 0.015, 0.12, 6), Vector3(0.02, 0.66, 0), Color("c8a46a"), Vector3.ONE, Vector3(0, 0, -0.4))
+			P.call(r, Toys.sph(0.04), Vector3(0.05, 0.72, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.06), Vector3(sx * 0.09, 0.36, 0.22), Color("fdfdf4"), Vector3(1, 1.3, 0.5), Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.03), Vector3(sx * 0.09, 0.36, 0.26), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.08), Vector3(sx * 0.13, 0.05, 0.06), Color("ffc81a"), Vector3(1, 0.6, 1.4))
+		"factory_whistle":   # a shiny brass steam whistle on a little blue pipe stand
+			P.call(r, Toys.box(Vector3(0.4, 0.1, 0.4)), Vector3(0, 0.05, 0), Color("3a6ae8"))
+			P.call(r, Toys.cyl(0.05, 0.05, 0.4, 10), Vector3(0, 0.3, 0), Color("8a8f9a"))
+			P.call(r, Toys.cyl(0.1, 0.1, 0.25, 14), Vector3(0, 0.62, 0), Color("e8b84a"))
+			P.call(r, Toys.sph(0.1), Vector3(0, 0.75, 0), Color("e8b84a"), Vector3(1, 0.5, 1))
+			P.call(r, Toys.box(Vector3(0.12, 0.04, 0.02)), Vector3(0, 0.55, 0.1), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.2, 0.03, 0.03)), Vector3(0.12, 0.66, 0), Color("e8413b"), Vector3.ONE, Vector3(0, 0, 0.4))
+		"bomb_crate":   # a wooden crate with a big blue bomb painted on the front
+			paint(r, Toys.box(Vector3(0.5, 0.45, 0.5)), Vector3(0, 0.23, 0), Color("c8945a"))
+			for sy in [0.04, 0.42]:
+				P.call(r, Toys.box(Vector3(0.52, 0.05, 0.52)), Vector3(0, sy, 0), Color("8a5a2a"))
+			P.call(r, Toys.cyl(0.12, 0.12, 0.01, 16), Vector3(0, 0.23, 0.255), Color("3a6ae8"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			P.call(r, Toys.box(Vector3(0.03, 0.08, 0.01)), Vector3(0.05, 0.38, 0.256), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -0.4), false)
+		"mini_conveyor":   # a little conveyor belt with rollers and three blue toy bombs riding on it
+			P.call(r, Toys.box(Vector3(1.2, 0.06, 0.4)), Vector3(0, 0.36, 0), Color("2a2e38"))
+			for k in 7:
+				P.call(r, Toys.cyl(0.04, 0.04, 0.42, 8), Vector3(-0.54 + k * 0.18, 0.32, 0), Color("ffd23a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.box(Vector3(0.06, 0.32, 0.06)), Vector3(sx * 0.52, 0.16, sz * 0.16), Color("8a8f9a"))
+			for k in 3:
+				P.call(r, Toys.sph(0.09), Vector3(-0.36 + k * 0.36, 0.48, 0), Color("3a6ae8"))
+				P.call(r, Toys.sph(0.025), Vector3(-0.34 + k * 0.36, 0.59, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+		"fuse_lamp":   # a lamp shaped like a big blue bomb, with a glowing yellow spark on top
+			P.call(r, Toys.cyl(0.18, 0.2, 0.06, 16), Vector3(0, 0.03, 0), Color("23233a"))
+			P.call(r, Toys.sph(0.24), Vector3(0, 0.3, 0), Color("3a6ae8"))
+			P.call(r, Toys.sph(0.07), Vector3(-0.08, 0.38, 0.17), Color("8ab8ff"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.06, 0.07, 0.07, 12), Vector3(0, 0.56, 0), Color("8a8f9a"))
+			P.call(r, Toys.cyl(0.015, 0.015, 0.12, 6), Vector3(0.02, 0.64, 0), Color("c8a46a"), Vector3.ONE, Vector3(0, 0, -0.4))
+			P.call(r, Toys.sph(0.07), Vector3(0.05, 0.72, 0), Color("fff27a"), Vector3.ONE, Vector3.ZERO, false)
+		"boom_rug":   # a round blue rug with a big yellow star burst in the middle
+			P.call(r, Toys.cyl(0.65, 0.65, 0.04, 24), Vector3(0, 0.02, 0), Color("3a6ae8"))
+			for k in 8:
+				var a := TAU * k / 8.0
+				P.call(r, Toys.box(Vector3(0.14, 0.012, 0.5)), Vector3(cos(a) * 0.2, 0.045, sin(a) * 0.2), Color("ffd23a" if k % 2 == 0 else "ff9a2e"), Vector3.ONE, Vector3(0, -a + PI / 2, 0), false)
+			P.call(r, Toys.cyl(0.15, 0.15, 0.014, 16), Vector3(0, 0.05, 0), Color("fff27a"), Vector3.ONE, Vector3.ZERO, false)
 		"school_bus_toy":   # a yellow toy school bus with windows, black stripes and wheels
 			P.call(r, Toys.box(Vector3(1.0, 0.4, 0.45)), Vector3(0, 0.3, 0), Color("ffc81a"))
 			P.call(r, Toys.box(Vector3(0.25, 0.25, 0.44)), Vector3(0.6, 0.22, 0), Color("ffc81a"))

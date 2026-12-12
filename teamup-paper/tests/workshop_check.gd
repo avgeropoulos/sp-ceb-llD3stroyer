@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 62 and Workshop.page(g) == 0, "sixty-two pages of gear")
+				check(Workshop.pages() == 63 and Workshop.page(g) == 0, "sixty-three pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 496, "496 pieces of gear")
+				check(Workshop.ITEMS.size() == 504, "504 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -274,6 +274,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 60, "then the sixty-first (BIG REGISTER)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 61, "then the sixty-second (BIG BELL)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 62, "then the sixty-third (BIG BARREL)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1674,6 +1676,27 @@ func _process(_dt: float) -> bool:
 				syx_.step(1.0 / 60)
 			check(sykx_.state == "ready", "FAST BELL: ready 2.4 s sooner (%s)" % sykx_.state)
 			syx_.queue_free()
+			g.gear = {"bigbarrel": 2, "strongbarrel": 2, "barrelpurse": 1, "quickbarrel": 2, "longsoot": 2, "doublekaboom": 1, "fusepurse": 1, "fusebank": 2}
+			check(absf(Workshop.kaboom_far(g) - 3.0) < 0.01 and Workshop.kaboom_dmg(g) == 4 and Workshop.kaboom_coins(g) == 1 and absf(Workshop.kaboom_cool(g) - 2.4) < 0.01, "the BLUE BOMB BARREL pieces: farther, harder, a purse, a quick barrel")
+			check(absf(Workshop.kaboom_stun(g) - 2.0) < 0.01 and Workshop.kaboom_echo(g) == 1 and Workshop.fuse_coins(g) == 2 and Workshop.fuse_more(g) == 6, "... LONG SOOT, DOUBLE KA-BOOM and the BLUE BOMB BARREL pieces")
+			var bfx_ := BombBarrels.new()
+			g.level.add_child(bfx_)
+			bfx_.setup(g, g.level)
+			var bfkx_: Dictionary = bfx_.add(keep10 + Vector3(0, 0, -40), BombBarrels.RING)
+			check(absf(bfx_.reach(bfkx_) - (BombBarrels.RING + 3.0)) < 0.01, "BIG BARREL: the blast goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(bfx_.blowup(bfkx_), "blowup")
+			var one_barrel_kaboom: int = int(bfx_.reach(bfkx_) / BombBarrels.SPEED * 60) + 3
+			for i in one_barrel_kaboom:
+				bfx_.step(1.0 / 60)
+			check(bfkx_.state == "ring", "DOUBLE KA-BOOM: it blowups a second time (%s)" % bfkx_.state)
+			for i in one_barrel_kaboom:
+				bfx_.step(1.0 / 60)
+			check(bfkx_.state == "cool", "... then it's done")
+			for i in int((BombBarrels.COOL - 2.4) * 60) + 4:
+				bfx_.step(1.0 / 60)
+			check(bfkx_.state == "ready", "QUICK BARREL: ready 2.4 s sooner (%s)" % bfkx_.state)
+			bfx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

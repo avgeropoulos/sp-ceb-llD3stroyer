@@ -1020,6 +1020,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "recessbank", "name": "RECESS BANK", "what": "The SCHOOL BELL at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigbarrel", "name": "BIG BARREL", "what": "A BLUE BOMB BARREL's blast goes farther", "color": "3a6ae8",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "strongbarrel", "name": "STRONG BARREL", "what": "A BLUE BOMB BARREL hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "barrelpurse", "name": "BARREL PURSE", "what": "+1 coin for every bad guy a BLUE BOMB BARREL reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickbarrel", "name": "QUICK BARREL", "what": "BLUE BOMB BARRELS get ready again sooner", "color": "8ab8ff",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longsoot", "name": "LONG SOOT", "what": "Bad guys stay sooty longer", "color": "3a3a4a",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublekaboom", "name": "DOUBLE KA-BOOM", "what": "Every BLUE BOMB BARREL blows up one more time by itself", "color": "2a4ac8",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "fusepurse", "name": "FUSE PURSE", "what": "+2 coins every time the BLUE BOMB BARREL at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "fusebank", "name": "FUSE BANK", "what": "The BLUE BOMB BARREL at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1375,6 +1391,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG BARREL / STRONG BARREL / BARREL PURSE / QUICK BARREL / LONG SOOT / DOUBLE KA-BOOM (BLUE BOMB BARRELS).
+static func kaboom_far(game) -> float:
+	return 1.5 * level(game, "bigbarrel")
+
+
+static func kaboom_dmg(game) -> int:
+	return 2 * level(game, "strongbarrel")
+
+
+static func kaboom_coins(game) -> int:
+	return level(game, "barrelpurse")
+
+
+static func kaboom_cool(game) -> float:
+	return 1.2 * level(game, "quickbarrel")
+
+
+static func kaboom_stun(game) -> float:
+	return 1.0 * level(game, "longsoot")
+
+
+static func kaboom_echo(game) -> int:
+	return level(game, "doublekaboom")
+
+
+## FUSE PURSE: more coins every time the BLUE BOMB BARREL at home pays.
+static func fuse_coins(game) -> int:
+	return 2 * level(game, "fusepurse")
+
+
+## FUSE BANK: how many more times the BLUE BOMB BARREL at home pays every visit.
+static func fuse_more(game) -> int:
+	return 3 * level(game, "fusebank")
 
 
 ## BIG BELL / HARD BELL / LUNCH PURSE / FAST BELL / LONG CHALK / DOUBLE RING (SCHOOL BELLS).

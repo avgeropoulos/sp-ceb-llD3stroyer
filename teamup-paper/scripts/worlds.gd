@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland", "frogpond", "breakfast", "market", "school"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland", "frogpond", "breakfast", "market", "school", "bombfactory"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -356,6 +356,10 @@ const INFO := {
 		"sky": ["6ab8f8", "b8e0ff", "f0f8ff"], "fog": "e0f0ff", "sun": "fffcf0", "ambient": "f4f8f4",
 		"map": Vector3(1106, 0, 104), "top": "grass_top", "side": "dirt", "boss_hp": 450,
 		"hello": "Welcome to the SCHOOL YARD! School desks, chalkboards and piles of books! See a gold SCHOOL BELL on a red post? Touch it: RING RING! Its chalk dust makes bad guys stop and sneeze. TEACHER KRAG is TOO CLEVER... until a school bell's ring gets him!"},
+	"bombfactory": {"name": "87-1  BLUE BOMB FACTORY", "short": "BLUE BOMB FACTORY", "song": "krag", "after": "school",
+		"sky": ["2a4ac8", "6a9af0", "c8dcff"], "fog": "c8d8f8", "sun": "f0f4ff", "ambient": "e0e8ff",
+		"map": Vector3(1122, 0, 112), "top": "wool_blue", "side": "wool_black", "boss_hp": 460,
+		"hello": "Welcome to the BLUE BOMB FACTORY! Blue bombs everywhere, bomb crates and conveyor belts! See a big BLUE BOMB BARREL on a blast pad? Touch it: KA-BOOM! Its blue blast makes bad guys all sooty. MEGA BOMB KRAG is TOO BOMB-PROOF... until a barrel's blast gets him!"},
 }
 
 ## The home island on the sky map.
