@@ -538,6 +538,13 @@ const ITEMS := [
 	{"id": "pipe_bench", "name": "PIPE BENCH", "coins": 18, "paint": true, "h": 0.7},
 	{"id": "mushroom_buddy", "name": "MUSHROOM BUDDY", "coins": 16, "h": 0.8},
 	{"id": "shroom_spot_rug", "name": "SPOTTY MUSHROOM RUG", "coins": 10, "h": 0.05},
+	# laundry land things
+	{"id": "toy_washer", "name": "TOY WASHER", "coins": 16, "h": 0.62},
+	{"id": "laundry_basket", "name": "LAUNDRY BASKET", "coins": 10, "h": 0.5},
+	{"id": "sock_clothesline", "name": "SOCK CLOTHESLINE", "coins": 12, "h": 0.9},
+	{"id": "bubble_lamp", "name": "BUBBLE LAMP", "coins": 12, "h": 1.0},
+	{"id": "sock_puppet_show", "name": "SOCK PUPPET SHOW", "coins": 16, "paint": true, "h": 1.1},
+	{"id": "bubbly_bath_mat", "name": "BUBBLY BATH MAT", "coins": 10, "h": 0.05},
 ]
 
 
@@ -2551,6 +2558,90 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"toy_washer":   # a little white toy washing machine with a round window full of suds, a dial and buttons
+			P.call(r, Toys.box(Vector3(0.5, 0.55, 0.44)), Vector3(0, 0.3, 0), Color("f6f8fc"))
+			P.call(r, Toys.box(Vector3(0.51, 0.04, 0.45)), Vector3(0, 0.1, 0), Color("8fd0ff"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.52, 0.04, 0.46)), Vector3(0, 0.595, 0), Color("dce4ee"))
+			P.call(r, Toys.box(Vector3(0.5, 0.1, 0.02)), Vector3(0, 0.5, 0.225), Color("bfe3ff"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.035, 0.035, 0.03, 12), Vector3(0.15, 0.5, 0.235), Color("8a94a4"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			var wb := ["e8413b", "ffd23a", "5ec04a"]
+			for k in 3:
+				P.call(r, Toys.sph(0.022), Vector3(-0.18 + k * 0.06, 0.5, 0.235), Color(wb[k]), Vector3(1, 1, 0.5), Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.16, 0.16, 0.03, 20), Vector3(0, 0.28, 0.225), Color("c8d0dc"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.cyl(0.12, 0.12, 0.02, 20), Vector3(0, 0.28, 0.24), Color("7cc8f4"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			for k in 3:
+				P.call(r, Toys.sph(0.04), Vector3(-0.05 + k * 0.05, 0.23 + (k % 2) * 0.03, 0.25), Color("fdfdf4"), Vector3(1, 1, 0.4), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.02), Vector3(-0.06, 0.34, 0.252), Color("ffffff"), Vector3(1, 1, 0.4), Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.03, 0.035, 0.03, 8), Vector3(sx * 0.19, 0.015, sz * 0.16), Color("8a94a4"))
+		"laundry_basket":   # a wicker laundry basket full of clothes, with a striped sock hanging over the side
+			P.call(r, Toys.cyl(0.3, 0.25, 0.34, 16), Vector3(0, 0.17, 0), Color("d8a860"))
+			for k in 3:
+				var bh := 0.07 + k * 0.1
+				P.call(r, Toys.cyl(0.262 + bh * 0.147, 0.262 + bh * 0.147, 0.025, 16), Vector3(0, bh, 0), Color("b8884a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.32, 0.32, 0.05, 16), Vector3(0, 0.34, 0), Color("b8884a"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.04, 0.05, 0.14)), Vector3(sx * 0.31, 0.29, 0), Color("b8884a"))
+			P.call(r, Toys.sph(0.13), Vector3(-0.08, 0.37, 0.02), Color("ff6a6a"), Vector3(1, 0.6, 1))
+			P.call(r, Toys.sph(0.12), Vector3(0.1, 0.38, -0.06), Color("6aa8ff"), Vector3(1, 0.6, 1))
+			P.call(r, Toys.sph(0.1), Vector3(0.03, 0.41, 0.12), Color("ffd23a"), Vector3(1, 0.5, 1))
+			P.call(r, Toys.cap(0.04, 0.2), Vector3(0.14, 0.28, 0.31), Color("fdfdf4"))
+			P.call(r, Toys.cyl(0.043, 0.043, 0.03, 10), Vector3(0.14, 0.3, 0.31), Color("ff5a6e"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.045), Vector3(0.15, 0.19, 0.33), Color("ff5a6e"))
+		"sock_clothesline":   # a little clothesline with three striped socks pegged on it with yellow clothespins
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.1, 0.12, 0.05, 12), Vector3(sx * 0.55, 0.025, 0), Color("8a94a4"))
+				P.call(r, Toys.cyl(0.025, 0.025, 0.85, 8), Vector3(sx * 0.55, 0.45, 0), Color("c8d0dc"))
+			P.call(r, Toys.cyl(0.008, 0.008, 1.1, 6), Vector3(0, 0.8, 0), Color("fdfdf4"), Vector3.ONE, Vector3(0, 0, PI / 2), false)
+			var sc := ["ff5a6e", "3a8ae8", "8a5bc4"]
+			for k in 3:
+				var x := -0.32 + k * 0.32
+				P.call(r, Toys.cap(0.05, 0.3), Vector3(x, 0.63, 0), Color("fdfdf4"))
+				P.call(r, Toys.cap(0.05, 0.2), Vector3(x + 0.06, 0.5, 0), Color("fdfdf4"), Vector3.ONE, Vector3(0, 0, PI / 2))
+				for y in [0.6, 0.7]:
+					P.call(r, Toys.cyl(0.053, 0.053, 0.035, 10), Vector3(x, y, 0), Color(sc[k]), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.056), Vector3(x + 0.14, 0.5, 0), Color(sc[k]))
+				P.call(r, Toys.box(Vector3(0.03, 0.1, 0.06)), Vector3(x, 0.8, 0), Color("ffd23a"))
+		"bubble_lamp":   # a glowing blue bubble tube lamp with soap bubbles rising inside and two floating out of the top
+			P.call(r, Toys.cyl(0.17, 0.19, 0.08, 18), Vector3(0, 0.04, 0), Color("5a6a8a"))
+			P.call(r, Toys.cyl(0.13, 0.13, 0.62, 18), Vector3(0, 0.39, 0), Color("8ad8ff"), Vector3.ONE, Vector3.ZERO, true, 0.7)
+			P.call(r, Toys.cyl(0.15, 0.15, 0.05, 18), Vector3(0, 0.725, 0), Color("5a6a8a"))
+			P.call(r, Toys.sph(0.05), Vector3(0, 0.76, 0), Color("c8d0dc"))
+			for k in 8:
+				var la := k * 1.4
+				P.call(r, Toys.sph(0.045 - (k % 3) * 0.008), Vector3(cos(la) * 0.11, 0.15 + k * 0.07, sin(la) * 0.11), Color("ffffff"), Vector3(1, 1, 1), Vector3.ZERO, false, 0.4)
+			P.call(r, Toys.sph(0.055), Vector3(0.1, 0.88, 0.02), Color("ffc8ec"), Vector3.ONE, Vector3.ZERO, true, 0.6)
+			P.call(r, Toys.sph(0.04), Vector3(-0.08, 0.95, -0.02), Color("e0d0ff"), Vector3.ONE, Vector3.ZERO, true, 0.6)
+		"sock_puppet_show":   # a little puppet theatre with a red curtain and a big striped sock puppet with button eyes
+			paint(r, Toys.box(Vector3(0.9, 0.45, 0.3)), Vector3(0, 0.225, 0), Color("ff9a3a"))
+			for sx in [-1.0, 1.0]:
+				paint(r, Toys.box(Vector3(0.12, 0.5, 0.3)), Vector3(sx * 0.39, 0.7, 0), Color("ff9a3a"))
+			paint(r, Toys.box(Vector3(0.94, 0.14, 0.32)), Vector3(0, 1.02, 0), Color("ff9a3a"))
+			P.call(r, Toys.box(Vector3(0.66, 0.5, 0.02)), Vector3(0, 0.7, -0.12), Color("3a2a5a"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 6:
+				P.call(r, Toys.sph(0.065), Vector3(-0.28 + k * 0.112, 0.945, 0.12), Color("e8413b"), Vector3(1, 0.8, 0.5))
+			P.call(r, Toys.box(Vector3(0.92, 0.04, 0.32)), Vector3(0, 0.45, 0), Color("ffd23a"))
+			P.call(r, Toys.cap(0.1, 0.42), Vector3(0, 0.55, 0.04), Color("ffffff"))
+			for y in [0.5, 0.62]:
+				P.call(r, Toys.cyl(0.104, 0.104, 0.045, 14), Vector3(0, y, 0.04), Color("ff5a6e"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.13), Vector3(0, 0.74, 0.1), Color("ffffff"), Vector3(1, 0.85, 1.35))
+			P.call(r, Toys.sph(0.1), Vector3(0, 0.75, 0.22), Color("ffd23a"), Vector3(1.0, 0.8, 0.72))
+			P.call(r, Toys.sph(0.075), Vector3(0, 0.67, 0.22), Color("e8413b"), Vector3(1.1, 0.5, 1.0))
+			P.call(r, Toys.sph(0.032), Vector3(0, 0.67, 0.29), Color("ff8ab0"), Vector3(1.3, 0.5, 0.7), Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.042, 0.042, 0.016, 12), Vector3(sx * 0.062, 0.835, 0.15), Color("23233a"), Vector3.ONE, Vector3(0.6, 0, 0), false)
+				for hx in [-0.012, 0.012]:
+					P.call(r, Toys.sph(0.009), Vector3(sx * 0.062 + hx, 0.842, 0.158), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+		"bubbly_bath_mat":   # a soft light blue bath mat with round ends, covered in white soap bubbles
+			P.call(r, Toys.box(Vector3(0.7, 0.04, 0.7)), Vector3(0, 0.02, 0), Color("7fc8f0"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.35, 0.35, 0.04, 24), Vector3(sx * 0.35, 0.02, 0), Color("7fc8f0"))
+			var mb := [[-0.45, 0.1, 0.1], [-0.18, -0.16, 0.07], [0.04, 0.12, 0.11], [0.3, -0.1, 0.08], [0.5, 0.16, 0.06], [-0.3, 0.2, 0.05]]
+			for b in mb:
+				P.call(r, Toys.cyl(b[2], b[2], 0.012, 16), Vector3(b[0], 0.045, b[1]), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.cyl(b[2] * 0.72, b[2] * 0.72, 0.012, 16), Vector3(b[0], 0.05, b[1]), Color("a8dcf8"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(b[2] * 0.18), Vector3(b[0] - b[2] * 0.35, 0.055, b[1] - b[2] * 0.35), Color("ffffff"), Vector3(1, 0.3, 1), Vector3.ZERO, false)
 		"toy_warp_pipe":   # a little green warp pipe with a fat rim and a swirl of green sparkles over its hole
 			paint(r, Toys.cyl(0.22, 0.22, 0.56, 16), Vector3(0, 0.28, 0), Color("34a844"), Vector3.ONE, Vector3.ZERO, 0.88)
 			paint(r, Toys.cyl(0.29, 0.29, 0.17, 16), Vector3(0, 0.64, 0), Color("3ec04e"))

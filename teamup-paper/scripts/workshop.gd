@@ -1052,6 +1052,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "plumbbank", "name": "PLUMBER BANK", "what": "The WARP PIPE at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigwasher", "name": "BIG WASHER", "what": "A WASHING MACHINE's suds go farther", "color": "2f9be8",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "strongwasher", "name": "STRONG WASHER", "what": "A WASHING MACHINE hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "washerpurse", "name": "WASHER PURSE", "what": "+1 coin for every bad guy a WASHING MACHINE reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickwasher", "name": "QUICK WASHER", "what": "WASHING MACHINES get ready again sooner", "color": "8ad8ff",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longsuds", "name": "LONG SUDS", "what": "Bad guys stay sudsy longer", "color": "bfe6ff",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublespin", "name": "DOUBLE SPIN", "what": "Every WASHING MACHINE spins one more time by itself", "color": "8a5bc4",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "sudspurse", "name": "SUDS PURSE", "what": "+2 coins every time the WASHING MACHINE at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "sudsbank", "name": "SUDS BANK", "what": "The WASHING MACHINE at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1407,6 +1423,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG WASHER / STRONG WASHER / WASHER PURSE / QUICK WASHER / LONG SUDS / DOUBLE SPIN (WASHING MACHINES).
+static func wash_far(game) -> float:
+	return 1.5 * level(game, "bigwasher")
+
+
+static func wash_dmg(game) -> int:
+	return 2 * level(game, "strongwasher")
+
+
+static func wash_coins(game) -> int:
+	return level(game, "washerpurse")
+
+
+static func wash_cool(game) -> float:
+	return 1.2 * level(game, "quickwasher")
+
+
+static func wash_stun(game) -> float:
+	return 1.0 * level(game, "longsuds")
+
+
+static func wash_echo(game) -> int:
+	return level(game, "doublespin")
+
+
+## SUDS PURSE: more coins every time the WASHING MACHINE at home pays.
+static func suds_coins(game) -> int:
+	return 2 * level(game, "sudspurse")
+
+
+## SUDS BANK: how many more times the WASHING MACHINE at home pays every visit.
+static func suds_more(game) -> int:
+	return 3 * level(game, "sudsbank")
 
 
 ## BIG PIPE / STRONG PIPE / SWIRL PURSE / QUICK PIPE / LONG WARP / DOUBLE BLOOP (WARP PIPES).

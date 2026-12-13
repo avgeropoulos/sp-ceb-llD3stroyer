@@ -1480,6 +1480,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 89: LAUNDRY LAND (`laundry`) and SOCK KRAG
+
+* Laundry room (`laundry`) on a big blue and white tile floor with a yellow path, soap foam piles round the edge and
+  soap bubbles drifting about: **WASHING MACHINES** on round blue bath mats with a yellow and white edge
+  (`Level._wash_spot`, `wash_spots`), **laundry baskets** (`_laundry_basket`), **towel stacks** (`_towel_stack`) and
+  **clotheslines** with giant clothes you can walk under (`_clothesline`).
+* **WASHING MACHINES** (`scripts/washer.gd`, class `Washers`, `main.gd` `washers` / `washers_now()`): touch one (`step`,
+  within `R`): SPLOOSH-SPIN! The drum in its round window spins and a big ring of soap suds spreads out to `RING`
+  (`SPEED` blocks a second): every bad guy it reaches takes `DMG` and gets SUDSY for `STUN` s (`stuck_t`, `sudsy`: a
+  little pile of soap bubbles on its head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s.
+* **SOCK KRAG** (turquoise shell, a giant floppy white sock with purple stripes on his head, a yellow heel and toe, and
+  green stink lines) is TOO STINKY to hurt. His laundry room has 4 washing machines (`_make_washers`, `BOSS_RING`); a
+  spin that reaches him (`wash_hit`): SPLOOSH-SPIN! He's all sudsy for `WASH_STUN` s, and hits count double meanwhile.
+* **The WASHING MACHINE at home** (`main.gd` `home_wash`, `Washers.home_spot`, `home_fun`: with a wicker laundry basket
+  and a box of soap powder): every spin pays `HOME_PAY` coins (SPARKLY CLEAN!), `HOME_MAX` times a visit. Test:
+  `tests/washer_check.gd`.
+* Workshop page 65 (520 pieces): BIG WASHER (`wash_far`), STRONG WASHER (`wash_dmg`), WASHER PURSE (`wash_coins`), QUICK WASHER (`wash_cool`), LONG SUDS (`wash_stun`), DOUBLE SPIN (`wash_echo`), SUDS PURSE (`suds_coins`), SUDS BANK (`suds_more`).
+* Test: `tests/laundry_check.gd`.
+
 ## World 88: PIPE LAND (`pipeland`) and CHOMPER KRAG
 
 * Pipe land (`pipeland`, after BLUE BOMB FACTORY) on green rolling hills with a brick path, packed with pipes:
@@ -2629,6 +2648,14 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 laundry land decorations (464 in all)
+
+TOY WASHER (SPLOOSH SPLOOSH! BEEP BEEP: ALL CLEAN!), SOCK PUPPET SHOW (HELLO! Have you seen my other sock?) (the two noisy ones are `HomeToys`; the puppet show takes the house paint), LAUNDRY BASKET, SOCK CLOTHESLINE, BUBBLE LAMP and BUBBLY BATH MAT (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: SOCKY (67 in all)
+
+* **SOCKY** the striped sock puppet with button eyes (beat SOCK KRAG) finds 45 coins every 60 s (`HomePet.sock_pal()`).
 
 ## 6 pipe land decorations (458 in all)
 

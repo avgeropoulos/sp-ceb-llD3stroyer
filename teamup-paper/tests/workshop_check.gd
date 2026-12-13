@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 64 and Workshop.page(g) == 0, "sixty-four pages of gear")
+				check(Workshop.pages() == 65 and Workshop.page(g) == 0, "sixty-five pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 512, "512 pieces of gear")
+				check(Workshop.ITEMS.size() == 520, "520 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -278,6 +278,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 62, "then the sixty-third (BIG BARREL)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 63, "then the sixty-fourth (BIG PIPE)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 64, "then the sixty-fifth (BIG WASHER)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1720,6 +1722,27 @@ func _process(_dt: float) -> bool:
 				plx_.step(1.0 / 60)
 			check(plkx_.state == "ready", "QUICK PIPE: ready 2.4 s sooner (%s)" % plkx_.state)
 			plx_.queue_free()
+			g.gear = {"bigwasher": 2, "strongwasher": 2, "washerpurse": 1, "quickwasher": 2, "longsuds": 2, "doublespin": 1, "sudspurse": 1, "sudsbank": 2}
+			check(absf(Workshop.wash_far(g) - 3.0) < 0.01 and Workshop.wash_dmg(g) == 4 and Workshop.wash_coins(g) == 1 and absf(Workshop.wash_cool(g) - 2.4) < 0.01, "the WASHING MACHINE pieces: farther, harder, a purse, a quick washer")
+			check(absf(Workshop.wash_stun(g) - 2.0) < 0.01 and Workshop.wash_echo(g) == 1 and Workshop.suds_coins(g) == 2 and Workshop.suds_more(g) == 6, "... LONG SUDS, DOUBLE SPIN and the WASHING MACHINE pieces")
+			var ldx_ := Washers.new()
+			g.level.add_child(ldx_)
+			ldx_.setup(g, g.level)
+			var ldkx_: Dictionary = ldx_.add(keep10 + Vector3(0, 0, -40), Washers.RING)
+			check(absf(ldx_.reach(ldkx_) - (Washers.RING + 3.0)) < 0.01, "BIG WASHER: the suds go 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(ldx_.spinwash(ldkx_), "spinwash")
+			var one_washer_spin: int = int(ldx_.reach(ldkx_) / Washers.SPEED * 60) + 3
+			for i in one_washer_spin:
+				ldx_.step(1.0 / 60)
+			check(ldkx_.state == "ring", "DOUBLE SPIN: it spinwashes a second time (%s)" % ldkx_.state)
+			for i in one_washer_spin:
+				ldx_.step(1.0 / 60)
+			check(ldkx_.state == "cool", "... then it's done")
+			for i in int((Washers.COOL - 2.4) * 60) + 4:
+				ldx_.step(1.0 / 60)
+			check(ldkx_.state == "ready", "QUICK WASHER: ready 2.4 s sooner (%s)" % ldkx_.state)
+			ldx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

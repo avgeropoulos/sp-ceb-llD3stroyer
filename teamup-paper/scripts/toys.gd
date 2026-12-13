@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"sockkrag": {"skin": "efb24a", "shell": "2aa8c8", "hair": "none", "hc": "", "size": 1.6, "extra": ["sockhat", "spikes", "brows", "cuffs"]},
 	"chomperkrag": {"skin": "efb24a", "shell": "2fa84a", "hair": "none", "hc": "", "size": 1.6, "extra": ["chomphat", "spikes", "brows", "cuffs"]},
 	"megabombkrag": {"skin": "6ab04a", "shell": "2a3a8a", "hair": "none", "hc": "", "size": 1.6, "extra": ["bombhelmet", "spikes", "brows", "cuffs"]},
 	"teacherkrag": {"skin": "6ab04a", "shell": "e8413b", "hair": "none", "hc": "", "size": 1.6, "extra": ["pencilhat", "spikes", "brows", "cuffs"]},
@@ -1966,6 +1967,20 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "sockhat" in L.extra:   # SOCK KRAG: a giant floppy white sock with purple stripes on his head (purple cuff, yellow heel and toe) and green stink lines
+		part(head, cyl(0.34, 0.37, 0.14, 18), Vector3(0, 0.36, -0.04), Color("8a5bc4"), Vector3.ONE, Vector3(-0.2, 0, 0))
+		part(head, cyl(0.27, 0.31, 0.36, 16), Vector3(0.02, 0.6, -0.06), Color("fdfdf4"), Vector3.ONE, Vector3(0, 0, -0.15))
+		for k in 2:
+			part(head, cyl(0.305 - k * 0.015, 0.305 - k * 0.015, 0.055, 16), Vector3(0.012 + k * 0.02, 0.55 + k * 0.13, -0.06), Color("8a5bc4"), Vector3.ONE, Vector3(0, 0, -0.15), false)
+		part(head, sph(0.27), Vector3(0.08, 0.82, -0.06), Color("fdfdf4"))
+		part(head, sph(0.17), Vector3(0.0, 0.924, -0.06), Color("ffd23a"))
+		part(head, cyl(0.24, 0.26, 0.42, 16), Vector3(0.259, 0.709, -0.06), Color("fdfdf4"), Vector3.ONE, Vector3(0, 0, -2.13))
+		for k in 2:
+			part(head, cyl(0.265, 0.265, 0.055, 16), Vector3(0.187 + k * 0.107, 0.753 - k * 0.067, -0.06), Color("8a5bc4"), Vector3.ONE, Vector3(0, 0, -2.13), false)
+		part(head, sph(0.24), Vector3(0.47, 0.56, -0.06), Color("ffd23a"), Vector3(1.05, 1, 1))
+		for s in 2:
+			for k in 3:
+				part(head, cap(0.028, 0.12), Vector3(0.5 + s * 0.14 + (k % 2) * 0.04, 0.86 + s * 0.06 + k * 0.09, -0.06), Color("7ad04a"), Vector3.ONE, Vector3(0, 0, 0.5 if k % 2 == 0 else -0.5), false, 0.4)
 	if "chomphat" in L.extra:   # CHOMPER KRAG: a big red biting plant head with white spots, a friendly toothy grin and leaves
 		for k in 4:   # green leaves round its stalk (at the sides and the back: his eyes stay clear)
 			var a: float = [0.2, PI - 0.2, -PI / 2 - 0.75, -PI / 2 + 0.75][k]

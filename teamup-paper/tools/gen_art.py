@@ -2395,6 +2395,7 @@ BOSS_LOOK = {
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
     "stonekrag": dict(skin="#c9c2b0", shell="#7a8088", hair="mane", hc="#4fae5a", extra=["spikes", "horns", "brows", "cuffs"]),
     "bullkrag": dict(skin="#c9603a", shell="#3a2c3a", hair="mane", hc="#ffb02e", extra=["spikes", "horns", "brows", "cuffs"]),
+    "sockkrag": dict(skin="#efb24a", shell="#2aa8c8", hair="none", hc="", extra=["sockhat", "spikes", "brows", "cuffs"]),
     "chomperkrag": dict(skin="#efb24a", shell="#2fa84a", hair="none", hc="", extra=["chomphat", "spikes", "brows", "cuffs"]),
     "megabombkrag": dict(skin="#6ab04a", shell="#2a3a8a", hair="none", hc="", extra=["bombhelmet", "spikes", "brows", "cuffs"]),
     "teacherkrag": dict(skin="#6ab04a", shell="#e8413b", hair="none", hc="", extra=["pencilhat", "spikes", "brows", "cuffs"]),
@@ -2576,6 +2577,23 @@ def turtle_boss(name, kind, frame):
         p.line([(cx + 17, hy0 - 3), (cx + 22, hy0 - 2)], INK, 1.6)
     if "bandana" in L["extra"]:
         p.rect(cx - 7, hy0 - 6, cx + 21, hy0 - 1, rgb("#e8413b"), r=1.5)
+    if "sockhat" in L["extra"]:   # SOCK KRAG: a giant floppy striped sock on his head (purple cuff, yellow heel and toe) and green stink lines
+        SW, SP, SY, SG = rgb("#fdfdf4"), rgb("#8a5bc4"), rgb("#ffd23a"), rgb("#5ab832")
+        sock = [(cx + 2, hy0 - 10), (cx - 2, hy0 - 18.5), (cx + 17, hy0 - 19), (cx + 26, hy0 - 14)]
+        p.line(sock, INK, 10 + LW * 2)
+        p.line(sock, SW, 10)
+        for a, b in [((cx + 3.9, hy0 - 16.5), (cx - 4.1, hy0 - 12.7)), ((cx + 5.5, hy0 - 23.1), (cx + 5.5, hy0 - 14.3)),
+                     ((cx + 11.5, hy0 - 23.1), (cx + 11.5, hy0 - 14.3)), ((cx + 22.7, hy0 - 20.8), (cx + 18.5, hy0 - 13.1))]:
+            p.line([a, b], SP, 2.6)
+        p.oval(cx - 3.2, hy0 - 20.4, 4.8, 4.8, SY)
+        p.oval(cx + 26.5, hy0 - 13.5, 5.5, 5.5, SY)
+        p.poly([(cx + 8, hy0 - 14.9), (cx + 10.6, hy0 - 9.5), (cx - 3, hy0 - 3.1), (cx - 5.6, hy0 - 8.5)], SP)
+        for k in (-1.5, -0.5, 0.5, 1.5):
+            x, y = cx + 2.5 + k * 3.1, hy0 - 9 - k * 1.45
+            p.line([(x + 0.85, y + 1.8), (x - 0.85, y - 1.8)], rgb("#6a3ba4"), 1.2)
+        for k in range(2):
+            x0, y0 = cx + 34 + k * 5, hy0 - 8 - k * 3
+            p.line([(x0, y0), (x0 + 2, y0 - 3), (x0, y0 - 6), (x0 + 2, y0 - 9)], SG, 1.8)
     if "chomphat" in L["extra"]:   # CHOMPER KRAG: a big red spotted biting plant head with a friendly toothy grin and leaves
         p.poly([(cx + 2, hy0 - 15), (cx - 9, hy0 - 19), (cx - 16, hy0 - 13), (cx - 3, hy0 - 11)], rgb("#3aa83a"))
         p.poly([(cx + 9, hy0 - 15), (cx + 17, hy0 - 21), (cx + 24, hy0 - 18), (cx + 14, hy0 - 12.5)], rgb("#3aa83a"))

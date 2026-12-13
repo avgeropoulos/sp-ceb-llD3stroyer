@@ -84,10 +84,11 @@ const KINDS := {
 	"inchy": {"name": "INCHY", "world": "school", "color": "5ec04a", "fly": 0.0, "every": 60.0, "coins": 42, "found": "HOORAY! INCHY the inchworm found 42 coins!"},
 	"blippy": {"name": "BLIPPY", "world": "bombfactory", "color": "3a6ae8", "fly": 0.0, "every": 60.0, "coins": 43, "found": "HOORAY! BLIPPY the friendly bomb found 43 coins!"},
 	"sprout": {"name": "SPROUT", "world": "pipeland", "color": "e8413b", "fly": 0.0, "every": 60.0, "coins": 44, "found": "HOORAY! SPROUT the friendly pipe plant found 44 coins!"},
+	"socky": {"name": "SOCKY", "world": "laundry", "color": "ff5a6e", "fly": 0.0, "every": 60.0, "coins": 45, "found": "TA-DA! SOCKY the sock puppet found 45 coins!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo", "freckles", "dozer", "hazel", "muffin", "starla", "waggy", "sniffy", "shelby", "cubby", "blinky", "hootie", "binky", "swirly", "ottie", "cosmo", "byte", "mallow", "flutterby", "glimmer", "mittens", "piper", "chewy", "hopsy", "chirpy", "nutmeg", "inchy", "blippy", "sprout"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo", "freckles", "dozer", "hazel", "muffin", "starla", "waggy", "sniffy", "shelby", "cubby", "blinky", "hootie", "binky", "swirly", "ottie", "cosmo", "byte", "mallow", "flutterby", "glimmer", "mittens", "piper", "chewy", "hopsy", "chirpy", "nutmeg", "inchy", "blippy", "sprout", "socky"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -254,6 +255,27 @@ static func pinball() -> Node3D:
 	for k in 5:
 		var a := TAU * k / 5.0
 		P.part(n, P.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.06, 0.7 + cos(a) * 0.06, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -a), false)
+	return n
+
+
+## SOCKY: a little white sock puppet with pink stripes, button eyes, yarn hair, a yellow toe and a red mouth with a pink tongue.
+static func sock_pal() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.cyl(0.1, 0.11, 0.06, 14), Vector3(0, 0.03, 0), Color("ff5a6e"))
+	P.part(n, P.cyl(0.09, 0.1, 0.26, 14), Vector3(0, 0.19, 0), Color("ffffff"))
+	for k in 3:
+		P.part(n, P.cyl(0.104 - k * 0.003, 0.104 - k * 0.003, 0.035, 14), Vector3(0, 0.12 + k * 0.08, 0), Color("ff5a6e"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.sph(0.11), Vector3(0, 0.36, 0.04), Color("ffffff"), Vector3(1, 0.85, 1.45))
+	P.part(n, P.sph(0.09), Vector3(0, 0.355, 0.15), Color("ffd23a"), Vector3(1.0, 0.8, 0.72))
+	P.part(n, P.sph(0.07), Vector3(0, 0.285, 0.15), Color("e8413b"), Vector3(1.1, 0.5, 1.0))
+	P.part(n, P.sph(0.03), Vector3(0, 0.285, 0.215), Color("ff8ab0"), Vector3(1.3, 0.5, 0.7), Vector3.ZERO, false)
+	for sx in [-1.0, 1.0]:
+		P.part(n, P.cyl(0.04, 0.04, 0.016, 12), Vector3(sx * 0.052, 0.438, 0.08), Color("23233a"), Vector3.ONE, Vector3(0.64, 0, 0), false)
+		for hx in [-0.012, 0.012]:
+			P.part(n, P.sph(0.009), Vector3(sx * 0.052 + hx, 0.446, 0.087), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+	for k in 3:
+		P.part(n, P.sph(0.028), Vector3(-0.03 + k * 0.03, 0.455 + (k % 2) * 0.012, -0.02), Color(["ffd23a", "3a8ae8", "ff5a6e"][k]), Vector3.ONE, Vector3.ZERO, false)
 	return n
 
 
@@ -1417,6 +1439,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = bomb_pal()
 		"sprout":
 			body = pipe_sprout()
+		"socky":
+			body = sock_pal()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

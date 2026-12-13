@@ -125,6 +125,8 @@ const TOYS := {
 	"factory_whistle": {"say": "TOOT TOOOOT! Back to work!", "color": "e8b84a", "sfx": "item"},
 	"toy_warp_pipe": {"say": "BLOOP BLOOP! Too tiny to warp in!", "color": "3ab84a", "sfx": "swap"},
 	"coin_block_lamp": {"say": "DING! A shiny coin pops up!", "color": "ffd23a", "sfx": "coin"},
+	"toy_washer": {"say": "SPLOOSH SPLOOSH! BEEP BEEP: ALL CLEAN!", "color": "2f9be8", "sfx": "swap"},
+	"sock_puppet_show": {"say": "HELLO! Have you seen my other sock?", "color": "ff5a6e", "sfx": "jump2"},
 	"xmas_tree": {"say": "TWINKLE TWINKLE! MERRY CHRISTMAS!", "color": "5ec04a", "sfx": "coin"},
 	"owl_post": {"say": "HOO HOO! GOODNIGHT, CAMPERS!", "color": "8a6a4a", "sfx": "coin"},
 	"start_lights": {"say": "3... 2... 1... GO!", "color": "5ef08a", "sfx": "coin"},
