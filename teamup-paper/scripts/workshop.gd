@@ -1148,6 +1148,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "luaubank", "name": "LUAU BANK", "what": "The COCONUT PALM at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "biggrill", "name": "BIG GRILL", "what": "A BURGER GRILL's smoke goes farther", "color": "ffb84a",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "hotgrill", "name": "HOT GRILL", "what": "A BURGER GRILL hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "grillpurse", "name": "GRILL PURSE", "what": "+1 coin for every bad guy a BURGER GRILL reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickgrill", "name": "QUICK GRILL", "what": "BURGER GRILLS get ready again sooner", "color": "8ad8ff",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longsauce", "name": "LONG SAUCE", "what": "Bad guys stay saucy longer", "color": "ff6a4a",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublesizzle", "name": "DOUBLE SIZZLE", "what": "Every BURGER GRILL sizzles one more time by itself", "color": "8a5bc4",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "ketchuppurse", "name": "KETCHUP PURSE", "what": "+2 coins every time the BURGER GRILL at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "ketchupbank", "name": "KETCHUP BANK", "what": "The BURGER GRILL at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1503,6 +1519,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG GRILL / HOT GRILL / GRILL PURSE / QUICK GRILL / LONG SAUCE / DOUBLE SIZZLE (BURGER GRILLS).
+static func sizzle_far(game) -> float:
+	return 1.5 * level(game, "biggrill")
+
+
+static func sizzle_dmg(game) -> int:
+	return 2 * level(game, "hotgrill")
+
+
+static func sizzle_coins(game) -> int:
+	return level(game, "grillpurse")
+
+
+static func sizzle_cool(game) -> float:
+	return 1.2 * level(game, "quickgrill")
+
+
+static func sizzle_stun(game) -> float:
+	return 1.0 * level(game, "longsauce")
+
+
+static func sizzle_echo(game) -> int:
+	return level(game, "doublesizzle")
+
+
+## KETCHUP PURSE: more coins every time the BURGER GRILL at home pays.
+static func ketchup_coins(game) -> int:
+	return 2 * level(game, "ketchuppurse")
+
+
+## KETCHUP BANK: how many more times the BURGER GRILL at home pays every visit.
+static func ketchup_more(game) -> int:
+	return 3 * level(game, "ketchupbank")
 
 
 ## BIG PALM / STRONG PALM / PALM PURSE / QUICK PALM / LONG BONK / DOUBLE BONK (COCONUT PALMS).

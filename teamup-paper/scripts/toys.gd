@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"burgerkrag": {"skin": "efb24a", "shell": "2fb8b0", "hair": "none", "hc": "", "size": 1.6, "extra": ["burgerhat", "spikes", "brows", "cuffs"]},
 	"tikikrag": {"skin": "efb24a", "shell": "26b0a0", "hair": "none", "hc": "", "size": 1.6, "extra": ["tikimask", "spikes", "brows", "cuffs"]},
 	"blossomkrag": {"skin": "8ad04a", "shell": "ff6aa8", "hair": "none", "hc": "", "size": 1.6, "extra": ["petalhat", "spikes", "brows", "cuffs"]},
 	"snowballkrag": {"skin": "efb24a", "shell": "4ab0e0", "hair": "none", "hc": "", "size": 1.6, "extra": ["bobblehat", "spikes", "brows", "cuffs"]},
@@ -1972,6 +1973,18 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "burgerhat" in L.extra:   # BURGER KRAG: a giant burger on his head (sesame bun, patty, cheese, lettuce)
+		part(head, cyl(0.4, 0.37, 0.09, 20), Vector3(0, 0.42, -0.04), Color("e8a850"))
+		for k in 8:
+			var bla := k * TAU / 8.0
+			part(head, sph(0.1), Vector3(cos(bla) * 0.37, 0.475, -0.04 + sin(bla) * 0.37), Color("5ec04a"), Vector3(1.2, 0.4, 1.2), Vector3.ZERO, false)
+		part(head, cyl(0.42, 0.42, 0.1, 20), Vector3(0, 0.51, -0.04), Color("7a4426"))
+		part(head, box(Vector3(0.66, 0.035, 0.66)), Vector3(0, 0.575, -0.04), Color("ffc82a"), Vector3.ONE, Vector3(0, 0.785, 0))
+		part(head, hemi(0.42), Vector3(0, 0.59, -0.04), Color("f0b058"), Vector3(1, 0.85, 1))
+		for k in 9:
+			var bsa := k * 2.4
+			var bsr := 0.12 + (k % 3) * 0.09
+			part(head, sph(0.03), Vector3(cos(bsa) * bsr, 0.59 + sqrt(maxf(0.0, 0.1764 - bsr * bsr)) * 0.85, -0.04 + sin(bsa) * bsr), Color("fffbe8"), Vector3(1.4, 0.6, 0.8), Vector3(0, bsa, 0), false)
 	if "tikimask" in L.extra:   # TIKI KRAG: a big smiling carved wooden tiki mask headdress on top of his head (his own eyes stay free), green leaves on top and a pink flower
 		part(head, cyl(0.3, 0.33, 0.08, 18), Vector3(0, 0.33, -0.03), Color("8a5a2e"))
 		part(head, box(Vector3(0.58, 0.56, 0.4)), Vector3(0, 0.66, -0.05), Color("c08040"))

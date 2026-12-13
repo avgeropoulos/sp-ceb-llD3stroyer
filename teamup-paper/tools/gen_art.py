@@ -2395,6 +2395,7 @@ BOSS_LOOK = {
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
     "stonekrag": dict(skin="#c9c2b0", shell="#7a8088", hair="mane", hc="#4fae5a", extra=["spikes", "horns", "brows", "cuffs"]),
     "bullkrag": dict(skin="#c9603a", shell="#3a2c3a", hair="mane", hc="#ffb02e", extra=["spikes", "horns", "brows", "cuffs"]),
+    "burgerkrag": dict(skin="#efb24a", shell="#2fb8b0", hair="none", hc="", extra=["burgerhat", "spikes", "brows", "cuffs"]),
     "tikikrag": dict(skin="#efb24a", shell="#26b0a0", hair="none", hc="", extra=["tikimask", "spikes", "brows", "cuffs"]),
     "blossomkrag": dict(skin="#8ad04a", shell="#ff6aa8", hair="none", hc="", extra=["petalhat", "spikes", "brows", "cuffs"]),
     "snowballkrag": dict(skin="#efb24a", shell="#4ab0e0", hair="none", hc="", extra=["bobblehat", "spikes", "brows", "cuffs"]),
@@ -2582,6 +2583,15 @@ def turtle_boss(name, kind, frame):
         p.line([(cx + 17, hy0 - 3), (cx + 22, hy0 - 2)], INK, 1.6)
     if "bandana" in L["extra"]:
         p.rect(cx - 7, hy0 - 6, cx + 21, hy0 - 1, rgb("#e8413b"), r=1.5)
+    if "burgerhat" in L["extra"]:   # BURGER KRAG: a giant burger on his head (sesame bun, patty, cheese, lettuce)
+        BUN, PAT, CH, LET = rgb("#f0b058"), rgb("#7a4426"), rgb("#ffc82a"), rgb("#5ec04a")
+        p.oval(cx + 8, hy0 - 12, 15, 3.2, rgb("#e8a850"))
+        p.line([(cx - 8 + k * 4, hy0 - 15.5 + (k % 2) * 1.6) for k in range(9)], LET, 3)
+        p.oval(cx + 8, hy0 - 16.5, 16.5, 3, PAT)
+        p.poly([(cx - 7, hy0 - 19.5), (cx + 23, hy0 - 19.5), (cx + 20, hy0 - 15), (cx + 12, hy0 - 18), (cx + 6, hy0 - 14), (cx, hy0 - 18), (cx - 5, hy0 - 15.5)], CH)
+        p.oval(cx + 8, hy0 - 24, 15, 7.5, BUN)
+        for dx, dy in [(-3, -27), (3, -29), (9, -27.5), (15, -29), (19, -25.5), (0, -23.5), (12, -24)]:
+            p.oval(cx + 8 + dx - 6, hy0 + dy, 1.4, 0.9, rgb("#fffbe8"), ink=False)
     if "tikimask" in L["extra"]:   # TIKI KRAG: a big smiling carved wooden tiki mask headdress with green leaves on top
         WD, DK, LG, LD = rgb("#c08040"), rgb("#5a2a18"), rgb("#4ec04a"), rgb("#2f9a3a")
         for k in range(5):

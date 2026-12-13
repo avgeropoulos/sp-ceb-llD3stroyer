@@ -137,6 +137,8 @@ const TOYS := {
 	"splishy_can": {"say": "SPLISH SPLASH! The flowers say THANK YOU!", "color": "3a8ae8", "sfx": "swap"},
 	"toy_ukulele": {"say": "STRUM STRUM! Strummy-strum-STRUM!", "color": "ffc23a", "sfx": "item"},
 	"smiling_tiki": {"say": "ALOHA! Have a happy sunny day!", "color": "ff8a1e", "sfx": "heart"},
+	"diner_jukebox": {"say": "DOO-WOP DOO-WOP! SHOO-BE-DOO-WAH!", "color": "ffb02e", "sfx": "item"},
+	"ketchup_bottle": {"say": "SPLURT! Extra ketchup, please!", "color": "e8413b", "sfx": "bonk"},
 	"xmas_tree": {"say": "TWINKLE TWINKLE! MERRY CHRISTMAS!", "color": "5ec04a", "sfx": "coin"},
 	"owl_post": {"say": "HOO HOO! GOODNIGHT, CAMPERS!", "color": "8a6a4a", "sfx": "coin"},
 	"start_lights": {"say": "3... 2... 1... GO!", "color": "5ef08a", "sfx": "coin"},

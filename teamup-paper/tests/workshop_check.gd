@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 70 and Workshop.page(g) == 0, "seventy pages of gear")
+				check(Workshop.pages() == 71 and Workshop.page(g) == 0, "seventy-one pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 560, "560 pieces of gear")
+				check(Workshop.ITEMS.size() == 568, "568 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -290,6 +290,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 68, "then the sixty-ninth (BIG BLOOM)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 69, "then the seventieth (BIG PALM)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 70, "then the seventy-first (BIG GRILL)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1858,6 +1860,27 @@ func _process(_dt: float) -> bool:
 				tkx_.step(1.0 / 60)
 			check(tkkx_.state == "ready", "QUICK PALM: ready 2.4 s sooner (%s)" % tkkx_.state)
 			tkx_.queue_free()
+			g.gear = {"biggrill": 2, "hotgrill": 2, "grillpurse": 1, "quickgrill": 2, "longsauce": 2, "doublesizzle": 1, "ketchuppurse": 1, "ketchupbank": 2}
+			check(absf(Workshop.sizzle_far(g) - 3.0) < 0.01 and Workshop.sizzle_dmg(g) == 4 and Workshop.sizzle_coins(g) == 1 and absf(Workshop.sizzle_cool(g) - 2.4) < 0.01, "the BURGER GRILL pieces: farther, harder, a purse, a quick grill")
+			check(absf(Workshop.sizzle_stun(g) - 2.0) < 0.01 and Workshop.sizzle_echo(g) == 1 and Workshop.ketchup_coins(g) == 2 and Workshop.ketchup_more(g) == 6, "... LONG SAUCE, DOUBLE SIZZLE and the BURGER GRILL pieces")
+			var dinx_ := Grills.new()
+			g.level.add_child(dinx_)
+			dinx_.setup(g, g.level)
+			var dinkx_: Dictionary = dinx_.add(keep10 + Vector3(0, 0, -40), Grills.RING)
+			check(absf(dinx_.reach(dinkx_) - (Grills.RING + 3.0)) < 0.01, "BIG GRILL: the smoke goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(dinx_.sizzlecook(dinkx_), "sizzlecook")
+			var one_grill_sizzle: int = int(dinx_.reach(dinkx_) / Grills.SPEED * 60) + 3
+			for i in one_grill_sizzle:
+				dinx_.step(1.0 / 60)
+			check(dinkx_.state == "ring", "DOUBLE SIZZLE: it sizzlecooks a second time (%s)" % dinkx_.state)
+			for i in one_grill_sizzle:
+				dinx_.step(1.0 / 60)
+			check(dinkx_.state == "cool", "... then it's done")
+			for i in int((Grills.COOL - 2.4) * 60) + 4:
+				dinx_.step(1.0 / 60)
+			check(dinkx_.state == "ready", "QUICK GRILL: ready 2.4 s sooner (%s)" % dinkx_.state)
+			dinx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

@@ -580,6 +580,13 @@ const ITEMS := [
 	{"id": "little_straw_hut", "name": "LITTLE STRAW HUT", "coins": 20, "paint": true, "h": 1.0},
 	{"id": "pineapple_lamp", "name": "PINEAPPLE LAMP", "coins": 14, "h": 0.8},
 	{"id": "surf_rug", "name": "SURF RUG", "coins": 10, "h": 0.05},
+	# burger diner things
+	{"id": "diner_jukebox", "name": "DOO-WOP JUKEBOX", "coins": 18, "h": 0.95},
+	{"id": "shake_lamp", "name": "MILKSHAKE LAMP", "coins": 14, "h": 1.0},
+	{"id": "fries_stand", "name": "FRIES STAND", "coins": 16, "paint": true, "h": 1.2},
+	{"id": "diner_booth", "name": "DINER BOOTH", "coins": 18, "paint": true, "h": 0.8},
+	{"id": "ketchup_bottle", "name": "KETCHUP BOTTLE", "coins": 12, "h": 0.85},
+	{"id": "checker_rug", "name": "CHECKER RUG", "coins": 10, "h": 0.05},
 ]
 
 
@@ -2593,6 +2600,84 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"diner_jukebox":   # a red and gold jukebox with a rainbow arch on top, a window full of records, a speaker and coloured buttons
+			P.call(r, Toys.box(Vector3(0.56, 0.08, 0.36)), Vector3(0, 0.04, 0), Color("8a5a2e"))
+			P.call(r, Toys.box(Vector3(0.52, 0.56, 0.32)), Vector3(0, 0.36, 0), Color("e8413b"))
+			var ja := ["ff5a5a", "ffb02e", "ffd23a", "5ec04a", "3a8ae8"]
+			for k in 5:
+				P.call(r, Toys.cyl(0.26 - k * 0.035, 0.26 - k * 0.035, 0.33 + k * 0.004, 20), Vector3(0, 0.64, 0), Color(ja[k]), Vector3.ONE, Vector3(PI / 2, 0, 0), k == 0)
+			P.call(r, Toys.cyl(0.1, 0.1, 0.35, 16), Vector3(0, 0.64, 0), Color("fff4c8"), Vector3.ONE, Vector3(PI / 2, 0, 0), false, 0.6)
+			P.call(r, Toys.box(Vector3(0.36, 0.2, 0.02)), Vector3(0, 0.48, 0.165), Color("bfe6ff"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 3:
+				P.call(r, Toys.cyl(0.055, 0.055, 0.01, 14), Vector3(-0.11 + k * 0.11, 0.48, 0.178), Color("23233a"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+				P.call(r, Toys.cyl(0.02, 0.02, 0.012, 10), Vector3(-0.11 + k * 0.11, 0.48, 0.182), Color(["e8413b", "ffd23a", "3a8ae8"][k]), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			for k in 4:
+				P.call(r, Toys.sph(0.025), Vector3(-0.15 + k * 0.1, 0.34, 0.17), Color(ja[k]), Vector3(1, 1, 0.5), Vector3.ZERO, false, 0.4)
+			P.call(r, Toys.box(Vector3(0.4, 0.18, 0.02)), Vector3(0, 0.18, 0.165), Color("ffc83a"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.36, 0.014, 0.01)), Vector3(0, 0.12 + k * 0.04, 0.178), Color("8a5a2e"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cap(0.02, 0.1), Vector3(0.3, 0.9, 0.0), Color("23233a"), Vector3.ONE, Vector3(0, 0, -0.2), false)
+			P.call(r, Toys.sph(0.035), Vector3(0.28, 0.84, 0.0), Color("23233a"), Vector3(1.2, 0.9, 1), Vector3.ZERO, false)
+		"shake_lamp":   # a giant glowing strawberry milkshake lamp with whipped cream, a cherry and a striped straw
+			P.call(r, Toys.cyl(0.16, 0.2, 0.06, 18), Vector3(0, 0.03, 0), Color("dce4ee"))
+			P.call(r, Toys.cyl(0.03, 0.05, 0.14, 10), Vector3(0, 0.13, 0), Color("dce4ee"))
+			P.call(r, Toys.cyl(0.2, 0.09, 0.5, 18), Vector3(0, 0.45, 0), Color("ffa8cc"), Vector3.ONE, Vector3.ZERO, true, 0.6)
+			P.call(r, Toys.cyl(0.205, 0.205, 0.04, 18), Vector3(0, 0.69, 0), Color("ffffff"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.18), Vector3(0, 0.74, 0), Color("fdfdf4"), Vector3(1, 0.6, 1))
+			P.call(r, Toys.sph(0.12), Vector3(0, 0.82, 0), Color("fdfdf4"), Vector3(1, 0.7, 1))
+			P.call(r, Toys.sph(0.05), Vector3(0, 0.91, 0), Color("e8213b"), Vector3.ONE, Vector3.ZERO, true, 0.3)
+			P.call(r, Toys.cyl(0.006, 0.006, 0.06, 5), Vector3(0.01, 0.97, 0), Color("4a8a2a"), Vector3.ONE, Vector3(0, 0, -0.4), false)
+			for k in 4:
+				P.call(r, Toys.cyl(0.022, 0.022, 0.08, 8), Vector3(0.1 + k * 0.022, 0.8 + k * 0.07, -0.05), Color("e8413b" if k % 2 == 0 else "ffffff"), Vector3.ONE, Vector3(0, 0, -0.3))
+		"fries_stand":   # a little fries cart with a red and white striped roof, two wheels and a giant box of golden fries on top
+			paint(r, Toys.box(Vector3(0.7, 0.4, 0.4)), Vector3(0, 0.32, 0), Color("ffd23a"))
+			P.call(r, Toys.box(Vector3(0.72, 0.04, 0.42)), Vector3(0, 0.53, 0), Color("dce4ee"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.12, 0.12, 0.05, 16), Vector3(sx * 0.24, 0.12, 0.22), Color("23233a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+				P.call(r, Toys.cyl(0.04, 0.04, 0.06, 10), Vector3(sx * 0.24, 0.12, 0.23), Color("dce4ee"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+				P.call(r, Toys.cyl(0.02, 0.02, 0.5, 8), Vector3(sx * 0.32, 0.8, -0.15), Color("dce4ee"))
+			for k in 6:
+				P.call(r, Toys.box(Vector3(0.14, 0.04, 0.5)), Vector3(-0.35 + k * 0.14, 1.07, -0.05), Color("e8413b" if k % 2 == 0 else "ffffff"), Vector3.ONE, Vector3(0.18, 0, 0))
+			P.call(r, Toys.box(Vector3(0.24, 0.24, 0.18)), Vector3(0, 0.67, 0.02), Color("e8413b"))
+			P.call(r, Toys.sph(0.05), Vector3(0, 0.67, 0.115), Color("ffd23a"), Vector3(1, 1, 0.3), Vector3.ZERO, false)
+			for k in 7:
+				P.call(r, Toys.box(Vector3(0.032, 0.2, 0.032)), Vector3(-0.09 + k * 0.03, 0.83 + (k % 3) * 0.025, 0.0 + (k % 2) * 0.05), Color("ffc83a"), Vector3.ONE, Vector3(0, 0, -0.25 + (k % 4) * 0.15))
+		"diner_booth":   # a comfy diner booth: two padded benches, a white table, a burger and sauce bottles
+			for sz in [-1.0, 1.0]:
+				paint(r, Toys.box(Vector3(0.8, 0.22, 0.26)), Vector3(0, 0.11, sz * 0.36), Color("e8413b"))
+				paint(r, Toys.box(Vector3(0.8, 0.5, 0.1)), Vector3(0, 0.45, sz * 0.47), Color("e8413b"))
+				P.call(r, Toys.cap(0.05, 0.8), Vector3(0, 0.7, sz * 0.47), Color("dce4ee"), Vector3.ONE, Vector3(0, 0, PI / 2))
+				P.call(r, Toys.box(Vector3(0.82, 0.03, 0.27)), Vector3(0, 0.235, sz * 0.36), Color("dce4ee"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.04, 0.12, 0.42, 12), Vector3(0, 0.21, 0), Color("dce4ee"))
+			P.call(r, Toys.box(Vector3(0.66, 0.05, 0.4)), Vector3(0, 0.44, 0), Color("fdfdf4"))
+			P.call(r, Toys.box(Vector3(0.67, 0.025, 0.41)), Vector3(0, 0.41, 0), Color("dce4ee"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.03, 0.035, 0.12, 10), Vector3(0.2, 0.525, 0.05), Color("e8413b"))
+			P.call(r, Toys.cyl(0.008, 0.03, 0.04, 8), Vector3(0.2, 0.605, 0.05), Color("fdfdf4"))
+			P.call(r, Toys.cyl(0.03, 0.035, 0.12, 10), Vector3(0.27, 0.525, -0.03), Color("ffd23a"))
+			P.call(r, Toys.cyl(0.008, 0.03, 0.04, 8), Vector3(0.27, 0.605, -0.03), Color("e8413b"))
+			P.call(r, Toys.cyl(0.11, 0.1, 0.015, 16), Vector3(-0.12, 0.475, 0), Color("ffffff"))
+			P.call(r, Toys.cyl(0.07, 0.065, 0.025, 14), Vector3(-0.12, 0.495, 0), Color("e8a850"))
+			P.call(r, Toys.cyl(0.075, 0.075, 0.02, 14), Vector3(-0.12, 0.515, 0), Color("7a4426"))
+			P.call(r, Toys.hemi(0.07), Vector3(-0.12, 0.525, 0), Color("f0b058"), Vector3(1, 0.8, 1))
+		"ketchup_bottle":   # a giant red ketchup bottle with a white cap, a tomato label, a happy face and a splat
+			P.call(r, Toys.cyl(0.18, 0.19, 0.5, 18), Vector3(0, 0.25, 0), Color("e8413b"))
+			P.call(r, Toys.sph(0.18), Vector3(0, 0.5, 0), Color("e8413b"), Vector3(1, 0.7, 1))
+			P.call(r, Toys.cyl(0.09, 0.1, 0.08, 14), Vector3(0, 0.63, 0), Color("fdfdf4"))
+			P.call(r, Toys.cyl(0.015, 0.06, 0.14, 12), Vector3(0, 0.74, 0), Color("fdfdf4"))
+			P.call(r, Toys.cyl(0.19, 0.195, 0.16, 18), Vector3(0, 0.22, 0), Color("fdfdf4"), Vector3(1, 1, 1), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.06), Vector3(0, 0.22, 0.18), Color("e8413b"), Vector3(1, 0.9, 0.4), Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.03, 0.02, 0.02)), Vector3(0, 0.28, 0.2), Color("5ec04a"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.028), Vector3(sx * 0.06, 0.4, 0.17), Color("23233a"), Vector3(1, 1.3, 0.5), Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.009), Vector3(sx * 0.06 - 0.008, 0.41, 0.183), Color("ffffff"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.05), Vector3(0, 0.345, 0.168), Color("7a1f2b"), Vector3(1.2, 0.5, 0.4), Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.12, 0.12, 0.012, 16), Vector3(0.24, 0.006, 0.16), Color("e8413b"), Vector3(1, 1, 0.7), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.035), Vector3(0.33, 0.012, 0.12), Color("e8413b"), Vector3(1, 0.4, 1), Vector3.ZERO, false)
+		"checker_rug":   # a black and white checker rug with a red edge, like a diner floor
+			P.call(r, Toys.box(Vector3(1.1, 0.03, 1.1)), Vector3(0, 0.015, 0), Color("e8413b"))
+			for ix in 5:
+				for iz in 5:
+					P.call(r, Toys.box(Vector3(0.19, 0.012, 0.19)), Vector3(-0.38 + ix * 0.19, 0.036, -0.38 + iz * 0.19), Color("23233a" if (ix + iz) % 2 == 0 else "fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 		"toy_ukulele":   # a little yellow ukulele standing on a stand, with four strings and a pink flower
 			P.call(r, Toys.box(Vector3(0.36, 0.04, 0.24)), Vector3(0, 0.02, 0), Color("8a5a2e"))
 			P.call(r, Toys.box(Vector3(0.04, 0.2, 0.04)), Vector3(0, 0.12, -0.08), Color("8a5a2e"))

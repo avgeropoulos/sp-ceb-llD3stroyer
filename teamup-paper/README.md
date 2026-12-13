@@ -1480,6 +1480,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 95: BURGER DINER (`diner`) and BURGER KRAG
+
+* Diner town (`diner`) on a shiny white diner floor with a red path and black and white checker patches, sparkles in
+  the air: **BURGER GRILLS** on round black and white checker mats with a red edge (`Level._sizzle_spot`, `sizzle_spots`),
+  **giant burgers** on checker patches (`_giant_burger`), **striped fries boxes** (`_fries_box`) and **diner signs** held up by a
+  ketchup bottle and a mustard bottle that you can walk under (`_diner_sign`).
+* **BURGER GRILLS** (`scripts/grill.gd`, class `Grills`, `main.gd` `grills` / `grills_now()`): touch one (`step`,
+  within `R`): SIZZLE-SIZZLE! The three little burgers on its grate hop and twirl and a big ring of yummy smoke spreads
+  out to `RING` (`SPEED` blocks a second): every bad guy it reaches takes `DMG` and gets SAUCY for `STUN` s (`stuck_t`,
+  `saucy`: a ketchup and mustard splat on its head), and pays `PAY` coin. It never hurts you. Then it gets ready again
+  for `COOL` s.
+* **BURGER KRAG** (teal shell, a giant burger on his head: sesame bun, patty, cheese and lettuce) is TOO GREASY to
+  hurt. His diner has 4 burger grills (`_make_grills`, `BOSS_RING`); a sizzle that reaches him (`sizzle_hit`):
+  SIZZLE-SIZZLE! He's all saucy for `SIZZLE_STUN` s, and hits count double meanwhile.
+* **The BURGER GRILL at home** (`main.gd` `home_sizzle`, `Grills.home_spot`, `home_fun`: with a box of fries and a pink
+  milkshake): every sizzle pays `HOME_PAY` coins (YUMMY BURGERS!), `HOME_MAX` times a visit. Test: `tests/grill_check.gd`.
+* Workshop page 71 (568 pieces): BIG GRILL (`sizzle_far`), HOT GRILL (`sizzle_dmg`), GRILL PURSE (`sizzle_coins`), QUICK GRILL (`sizzle_cool`), LONG SAUCE (`sizzle_stun`), DOUBLE SIZZLE (`sizzle_echo`), KETCHUP PURSE (`ketchup_coins`), KETCHUP BANK (`ketchup_more`).
+* Test: `tests/diner_check.gd`.
+
 ## World 94: TIKI ISLAND (`tiki`) and TIKI KRAG
 
 * Tiki island (`tiki`) on sunny island sand with a plank path, palm trees and little sand hills, and sparkles in the air:
@@ -2749,6 +2768,14 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 burger diner decorations (500 in all)
+
+DOO-WOP JUKEBOX (DOO-WOP DOO-WOP! SHOO-BE-DOO-WAH!), KETCHUP BOTTLE (SPLURT! Extra ketchup, please!) (the two noisy ones are `HomeToys`), MILKSHAKE LAMP, FRIES STAND and DINER BOOTH (both take the house paint) and CHECKER RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: PICKLES (73 in all)
+
+* **PICKLES** the little green pickle with a big grin (beat BURGER KRAG) finds 51 coins every 60 s (`HomePet.pickle_pal()`).
 
 ## 6 tiki island decorations (494 in all)
 
