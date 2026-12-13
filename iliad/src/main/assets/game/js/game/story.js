@@ -1,0 +1,1517 @@
+/**
+ * The story director (STORY.md): plays the chapters of the Odyssey in Homer's order. It replaces
+ * the Thermopylae wave campaign as ctx.waves (the HUD, menus and AI read the same getters).
+ *
+ * Each chapter is a generator script. It yields waiters that the runner polls each frame on game
+ * time: a number (seconds), a function (until it returns true), or an object with done().
+ * Background behaviours (boulders falling, the Sirens' pull) run as tasks beside the script.
+ *
+ * Events out: 'voice' (lines), 'objective' { text, sub, progress } (ui/story-hud.js), 'storyCard'
+ * { kicker, title, sub, seconds, quote, cite }, 'curtain' { in, hold, out }, 'gameOver',
+ * 'chapterComplete' { id, number, next }, 'victory'.
+ */
+import * as THREE from 'three';
+import { CHAPTERS, LINES, END_CARDS, REWARDS, chapterNumber, progressChapter, progressRecord, heroOf } from './chapters.js';
+import { clipFor } from './voiceclips.js';
+import { ALLY_SLOTS } from './campaign.js';
+import { clamp, yawTo, angleDiff } from '../core/math.js';
+import { motionScale } from '../core/comfort.js';
+
+const GAME_OVER_DELAY = 3.2;
+const HERO_NAMES = Object.freeze({ odysseus: 'Odysseus', achilles: 'Achilles' });
+const VOICE_GAP = 0.35;
+const BARK_STALE = 4; // s: a bark still waiting behind a line this long is dropped
+const END_CARD_SECONDS = 7;
+const PI = Math.PI;
+/** player.gear with nothing earned (player.js): stop() puts it back, so story gear never leaks. */
+const DEFAULT_GEAR = Object.freeze({ swordMul: 1, bowMul: 1, bowPierce: false, armor: 0, maxHpBonus: 0 });
+
+/** Rough length of a line spoken by text-to-speech (as waves.js voiceSeconds). */
+const ttsGuess = (line) => 0.7 + 0.062 * String((line && line.text) || '').length;
+
+/**
+ * Seconds a line holds the voice queue: its recorded clip's length and a breath, else a
+ * text-to-speech estimate. `clips` false: recorded lines can't play here (audio.canPlayClips()),
+ * so the English is spoken instead and gets at least its own length (TTS is QUEUE_FLUSH: the
+ * next line would cut it).
+ */
+export function lineSeconds(line, clips = true) {
+  const c = line && (line.clip || (line.key && clipFor(line.key)));
+  if (c && c.dur > 0) return clips ? c.dur + VOICE_GAP : Math.max(c.dur, ttsGuess(line)) + VOICE_GAP;
+  return ttsGuess(line) + VOICE_GAP;
+}
+
+/**
+ * Seconds still to hold the queue for a line emitted `ago` seconds back, given what audio did with
+ * it: audio stamps `ttsSeconds` on the payload when it falls back to TTS for that one line (a failed
+ * fetch or decode, a context that isn't running), possibly a while after the emit. 0: no change.
+ */
+export function ttsHold(line, ago) {
+  const s = line && Number(line.ttsSeconds);
+  return s > 0 ? s + VOICE_GAP - ago : 0;
+}
+
+/** A foe the story counts as fighting the player (STORY.md: what hostilesAlive() counts). */
+export const isHostile = (a) => !!a && a.alive && a.team === 'persian' && (a.role === 'melee' || a.role === 'archer');
+
+/**
+ * 'fightCleared' (the last blow, gfx/fx.js): the hostiles alive drop to 0, and at least `min`
+ * different ones were alive within the last `window` game seconds, so a lone straggler or a pair
+ * does not earn it. One per clear: the record empties at each clear.
+ */
+export const CLEAR = Object.freeze({ window: 20, min: 3 });
+
+/**
+ * Watches the hostiles for the moment the last one falls. step(t, actors) is called each playing
+ * frame and returns true on the frame of a clear that counts. Each living hostile's last-seen time
+ * is kept in a Map, so its size is the foes of one fight (emptied at each clear).
+ */
+export function createClearWatch(opts = CLEAR) {
+  const seen = new Map();
+  let prev = 0;
+  return {
+    step(t, actors) {
+      let n = 0;
+      for (let i = 0; i < actors.length; i++) {
+        const a = actors[i];
+        if (!isHostile(a)) continue;
+        n++;
+        seen.set(a, t);
+      }
+      const dropped = n === 0 && prev > 0;
+      prev = n;
+      if (!dropped) return false;
+      let recent = 0;
+      for (const at of seen.values()) if (t - at <= opts.window) recent++;
+      seen.clear();
+      return recent >= opts.min;
+    },
+    reset() {
+      seen.clear();
+      prev = 0;
+    },
+  };
+}
+
+/** Seconds a story beat's condition must hold (or be gone) before the letterbox follows it. */
+export const BEAT_HOLD = 0.4;
+
+/**
+ * Hysteresis for 'storyBeat': `st` { on, t } follows `want` once it has differed for BEAT_HOLD
+ * game seconds, so a line ending and the next starting, or a foe that dies as another spawns, does
+ * not flick the letterbox. Returns true when `st.on` changed.
+ */
+export function stepBeat(st, want, dt, hold = BEAT_HOLD) {
+  if (!!want === st.on) {
+    st.t = 0;
+    return false;
+  }
+  st.t += dt > 0 ? dt : 0;
+  if (st.t < hold - 1e-9) return false;
+  st.on = !!want;
+  st.t = 0;
+  return true;
+}
+
+/** The voice payload of line `key` (game/chapters.js LINES), with its recorded clip if there is one. */
+export function voiceLine(key) {
+  const L = LINES[key];
+  if (!L) return null;
+  const out = { key, text: L.text, speaker: L.speaker };
+  if (L.greek) out.greek = L.greek;
+  const clip = clipFor(key);
+  if (clip) out.clip = clip;
+  return out;
+}
+
+/**
+ * Where each chapter is heard (audio.js AMBIENCE): its beds, its own sounds and its room. Sent with
+ * chapterStart, so the chapter's place is up from its first frame; the scripts change it as the
+ * story moves (the Bow: the feast's talk dies at the turn to violence).
+ */
+export const PLACES = Object.freeze({
+  thersites: 'coastCalm', dolon: 'coastCalm', alone: 'coastBattle', trench: 'coastBattle', river: 'coastBattle', hector: 'coastBattle', games: 'games',
+});
+
+/** 1-based chapter number clamped to the campaign. */
+const clampChapter = (n) => clamp(Number.isFinite(n) ? Math.floor(n) : 1, 1, CHAPTERS.length);
+
+/** Where a marker is, with a fallback: markers are [x, y, z] (or arrays of them). */
+function mk(markers, name, fallback) {
+  const m = markers && markers[name];
+  if (Array.isArray(m) && m.length === 3 && typeof m[0] === 'number') return m;
+  return fallback;
+}
+function mkList(markers, name, fallback) {
+  const m = markers && markers[name];
+  if (Array.isArray(m) && m.length && Array.isArray(m[0])) return m;
+  return fallback;
+}
+
+/** @param {object} ctx shared context (§4) */
+export function createStory(ctx) {
+  const ev = ctx.events;
+  const S = {
+    index: 0, // 0-based chapter index
+    chapter: null,
+    state: 'idle', // 'playing' | 'complete' | 'over' | 'idle'
+    t: 0, // game seconds into the chapter
+    gen: null,
+    waiter: null,
+    sent: undefined,
+    tasks: [],
+    markers: {},
+    objective: null,
+    overAt: -1,
+    completeAt: -1,
+    kills: 0,
+    stats: {},
+    checkpoint: null, // { index, part }: where "Fight again" picks a chapter up (see checkpoint())
+  };
+  const voiceQ = [];
+  let voiceBusy = 0;
+  const cleanups = [];
+  const clearWatch = createClearWatch();
+  // The story beat (letterbox and the HUD stepping back, hud.js): the player held in place, or a
+  // line of the story told with nobody to fight.
+  const beat = { on: false, t: 0 };
+  const BEAT_ON = Object.freeze({ on: true });
+  const BEAT_OFF = Object.freeze({ on: false });
+
+  // ---- the objective marker: a golden beam and ring over a point (or an actor) ----
+  const marker = buildMarker();
+  if (ctx.scene) ctx.scene.add(marker.group);
+  let markerTarget = null; // [x, y, z] | actor
+  let markerY = 0;
+
+  function buildMarker() {
+    const group = new THREE.Group();
+    group.name = 'storyMarker';
+    group.visible = false;
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.22, 7, 10, 1, true), mat);
+    beam.position.y = 3.5;
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.68, 40).rotateX(-PI / 2), ringMat);
+    ring.position.y = 0.04;
+    const chev = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 4).rotateX(PI), ringMat);
+    chev.position.y = 2.6;
+    group.add(beam, ring, chev);
+    return { group, beam, ring, chev, mat, ringMat };
+  }
+
+  function setMarker(target, y = 0) {
+    markerTarget = target || null;
+    markerY = y;
+    marker.group.visible = !!target;
+  }
+
+  function markerPos(out) {
+    const t = markerTarget;
+    if (!t) return null;
+    if (t.pos) {
+      out.set(t.pos.x, t.pos.y || groundY(t.pos.x, t.pos.z), t.pos.z);
+      if (t.height) out.y += 0;
+    } else out.set(t[0], Number.isFinite(t[1]) ? t[1] : groundY(t[0], t[2]), t[2]);
+    out.y += markerY;
+    return out;
+  }
+
+  const tmpV = new THREE.Vector3();
+  function updateMarker(dt) {
+    if (!markerTarget) return;
+    if (markerTarget.alive === false) {
+      setMarker(null);
+      return;
+    }
+    markerPos(tmpV);
+    marker.group.position.copy(tmpV);
+    const t = ctx.time.now;
+    marker.chev.position.y = 2.6 + Math.sin(t * 3) * 0.18;
+    marker.ring.scale.setScalar(1 + 0.08 * Math.sin(t * 4));
+    // Fade the beam when the player stands at it.
+    const p = ctx.player && ctx.player.pos;
+    const d = p ? Math.hypot(p.x - tmpV.x, p.z - tmpV.z) : 99;
+    marker.mat.opacity = clamp((d - 1.5) / 6, 0.06, 0.32);
+    if (dt < 0) marker.group.visible = false;
+  }
+
+  const groundY = (x, z) => (ctx.world && ctx.world.groundHeight ? ctx.world.groundHeight(x, z) : 0);
+
+  // ---- voice ----
+  function line(key) {
+    return voiceLine(key);
+  }
+  /** Queues lines; returns a waiter that is done when the last has been said. */
+  function say(...keys) {
+    for (const k of keys.flat()) {
+      const l = line(k);
+      if (l) voiceQ.push(l);
+    }
+    return { done: () => voiceQ.length === 0 && voiceBusy <= 0 };
+  }
+  /** False when recorded lines can't play here: every line is then spoken by TTS. */
+  function clipsPlay() {
+    const a = ctx.audio;
+    return !a || typeof a.canPlayClips !== 'function' || a.canPlayClips();
+  }
+  // The line last handed to audio and when (S.t): a TTS fallback on it can lengthen its hold.
+  let saying = null;
+  let sayingAt = 0;
+  let sayingBark = false; // the line being said is gameplay feedback, not the story told
+  function emitLine(l, isBark = false) {
+    ev.emit('voice', l);
+    saying = l;
+    sayingBark = isBark || l.bark !== undefined;
+    sayingAt = S.t;
+    voiceBusy = Math.max(voiceBusy, lineSeconds(l, clipsPlay()), ttsHold(l, 0));
+  }
+  /**
+   * Says one line soon (barks: gameplay feedback). When nothing is being said it goes at once;
+   * otherwise it waits at the head of the queue for the line being said to end rather than cutting
+   * it off. Only one bark waits: a newer one replaces it, and it is dropped if still waiting
+   * after BARK_STALE seconds (the moment it answered has passed).
+   */
+  function bark(key) {
+    const l = line(key);
+    if (!l) return;
+    if (voiceBusy <= VOICE_GAP && !voiceQ.length) {
+      emitLine(l, true);
+      return;
+    }
+    l.bark = S.t;
+    if (voiceQ.length && voiceQ[0].bark !== undefined) voiceQ[0] = l;
+    else voiceQ.unshift(l);
+  }
+  function stepVoice(dt) {
+    if (voiceBusy > 0) voiceBusy -= dt;
+    if (saying) voiceBusy = Math.max(voiceBusy, ttsHold(saying, S.t - sayingAt));
+    while (voiceQ.length && voiceQ[0].bark !== undefined && S.t - voiceQ[0].bark > BARK_STALE) voiceQ.shift();
+    if (voiceBusy <= 0 && voiceQ.length) emitLine(voiceQ.shift());
+  }
+  // ---- objective ----
+  function objective(text, opts = {}) {
+    S.objective = { text, sub: opts.sub || '', progress: opts.progress || null };
+    ev.emit('objective', S.objective);
+    if ('marker' in opts) setMarker(opts.marker, opts.markerY || 0);
+  }
+  function progress(p, sub) {
+    if (!S.objective) return;
+    S.objective.progress = p;
+    if (sub !== undefined) S.objective.sub = sub;
+    ev.emit('objective', S.objective);
+  }
+  function clearObjective() {
+    S.objective = null;
+    setMarker(null);
+    ev.emit('objective', null);
+  }
+
+  function card(title, sub, kicker, seconds = 4.5) {
+    ev.emit('storyCard', { title, sub, kicker, seconds });
+  }
+  function curtain(inS = 0.6, hold = 0.8, outS = 1.0) {
+    ev.emit('curtain', { in: inS, hold, out: outS });
+  }
+
+  // ---- helpers for scripts ----
+  const player = () => ctx.player;
+  const ai = () => ctx.ai;
+  function distTo(target) {
+    const p = player().pos;
+    const x = target.pos ? target.pos.x : target[0];
+    const z = target.pos ? target.pos.z : target[2];
+    return Math.hypot(p.x - x, p.z - z);
+  }
+  /** Waiter: the player within r of the target. */
+  function reach(target, r = 1.6) {
+    return () => player().alive && distTo(target) <= r;
+  }
+  function wait(s) {
+    const until = S.t + s;
+    return () => S.t >= until;
+  }
+  /** Waiter: every one of `actors` is dead (or gone). */
+  function allDead(actors) {
+    return () => actors.every((a) => !a.alive);
+  }
+  function enemy(kind, x, z, opts = {}) {
+    const a = ai().spawnEnemy(kind, x, z, opts);
+    if (opts.name) a.name = opts.name;
+    return a;
+  }
+  /** Spawns n foes of a kind spread around (x, z). */
+  function band(kind, n, x, z, spread = 3, opts = {}) {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const r = ctx.rng.next();
+      const dx = (i - (n - 1) / 2) * (spread / Math.max(1, n - 1)) * 2 * 0.7 + (r - 0.5) * 0.8;
+      out.push(enemy(kind, x + dx, z - ctx.rng.next() * spread, { delay: opts.delay ? opts.delay + i * 0.25 : i * 0.25, ...opts }));
+    }
+    return out;
+  }
+  function npc(kind, x, z, opts = {}) {
+    return ai().spawnNpc(kind, x, z, opts);
+  }
+  function play(a, clip, opts = {}) {
+    ai().playClip(a, clip, opts);
+  }
+  function faceTo(a, x, z) {
+    a.faceTo = Math.atan2(x - a.pos.x, z - a.pos.z);
+    a.hasFace = true;
+  }
+  function facePlayer(a) {
+    const p = player().pos;
+    faceTo(a, p.x, p.z);
+  }
+  /** Kills an actor without the player (a scripted death). */
+  function slay(a, dir = 'back') {
+    if (!a || !a.alive) return;
+    a.takeHit({ damage: 1e6, kind: 'thrust', dir: { x: 0, z: dir === 'back' ? 1 : -1 }, power: 1, ignoreGuard: true, knockback: 0, stagger: 0, knockdown: false, byPlayer: false, critical: false, point: a.pos.clone(), attacker: null, combo: null, wall: false });
+  }
+  /** Removes an actor at once, without a body (taken away, drank, vanished). */
+  function vanish(a) {
+    if (!a || !a.alive) return;
+    a.alive = false;
+    a.removeMe = true;
+  }
+  function task(genFn) {
+    const g = genFn();
+    S.tasks.push({ gen: g, waiter: null });
+  }
+  function on(name, fn) {
+    ev.on(name, fn);
+    cleanups.push(() => ev.off && ev.off(name, fn));
+  }
+  /** The hero's gear as player.js makes it: nothing earned. */
+  function resetGear() {
+    const p = player();
+    if (p && p.gear) Object.assign(p.gear, DEFAULT_GEAR);
+  }
+  function gear(patch) {
+    const p = player();
+    if (p && p.gear) Object.assign(p.gear, patch);
+  }
+  function loadout(l) {
+    const p = player();
+    if (p && typeof p.setLoadout === 'function') p.setLoadout({ ...l, ...persistentGear() });
+  }
+  /** Gear earned in earlier chapters (saved in the run's progress). */
+  function persistentGear() {
+    return {};
+  }
+  /**
+   * Puts back the gear the earlier chapters earned, from nothing: the totals are rebuilt on every
+   * start, so a retry or a replay never adds a reward twice, and a chapter's own gear() buffs
+   * (the bow's pierce) do not outlive it. Call before loadout(): setLoadout sets maxHp from it.
+   */
+  function applyEarnedGear() {
+    const p = player();
+    if (!p || !p.gear) return;
+    resetGear();
+    for (let i = 0; i < S.index; i++) {
+      const r = REWARDS[CHAPTERS[i].id];
+      if (r && r.gear) {
+        for (const [k, v] of Object.entries(r.gear)) {
+          if (k === 'maxHpBonus') p.gear.maxHpBonus += v;
+          else if (k === 'armor') p.gear.armor = Math.max(p.gear.armor, v);
+          else p.gear[k] = v;
+        }
+      }
+    }
+  }
+  function allies(slots = ALLY_SLOTS) {
+    ai().ensureAllies(slots);
+  }
+  function music(name) {
+    const a = ctx.audio;
+    if (a && a.setMusic) a.setMusic(name);
+  }
+  function ambience(name) {
+    const a = ctx.audio;
+    if (a && a.setAmbience) a.setAmbience(name);
+  }
+  /** Optional audio calls (a build without them, or no audio, just skips them). */
+  function sound(fn, ...args) {
+    const a = ctx.audio;
+    if (a && typeof a[fn] === 'function') a[fn](...args);
+  }
+  function hostilesAlive() {
+    let n = 0;
+    for (const a of ctx.actors) if (isHostile(a)) n++;
+    return n;
+  }
+
+  /** Living actors of the foes' side, story characters included (the letterbox must not hide them). */
+  function threatsAlive() {
+    let n = 0;
+    for (const a of ctx.actors) if (a && a.alive && a.team === 'persian' && a.role !== 'dummy') n++;
+    return n;
+  }
+
+  /** Emits 'storyBeat' { on } through the hysteresis (stepBeat). */
+  function updateBeat(dt) {
+    const p = player();
+    // Nobody to fight: not even a scripted threat (the blind Cyclops groping, Scylla's heads, Circe),
+    // which hostilesAlive() does not count but which can still strike while a line is told.
+    const telling = voiceBusy > 0 && !!saying && !sayingBark && threatsAlive() === 0;
+    // Bound but aiming (the bow at the axes): the shot needs the screen, not a letterbox.
+    const held = !!(p && p.moveLocked && p.weapon !== 'bow');
+    if (stepBeat(beat, S.state === 'playing' && (held || telling), dt)) ev.emit('storyBeat', beat.on ? BEAT_ON : BEAT_OFF);
+  }
+  function endBeat() {
+    beat.t = 0;
+    if (!beat.on) return;
+    beat.on = false;
+    ev.emit('storyBeat', BEAT_OFF);
+  }
+
+  /**
+   * Asks audio to decode, ahead of need, the recorded clips of every line a chapter's script names,
+   * in script order and with their lengths: audio decodes a window of them at a time from the
+   * first (a chapter's lines can outgrow its cache).
+   */
+  /** Asks audio to decode the lines `scripts` (a chapter script and its parts, in play order) say. */
+  function prefetchLines(scripts) {
+    const a = ctx.audio;
+    if (!scripts.length || !a || typeof a.preloadVoice !== 'function') return;
+    const files = [];
+    for (const m of scripts.map(String).join('\n').matchAll(/'([A-Za-z0-9_]+)'/g)) {
+      const clip = LINES[m[1]] && clipFor(m[1]);
+      if (clip && !files.some((f) => f.file === clip.file)) files.push({ file: clip.file, dur: clip.dur });
+    }
+    if (files.length) a.preloadVoice(files);
+  }
+
+  // ---- chapter scripts ----
+  /** The hero of the chapter being played: 'odysseus' | 'achilles'. */
+  const hero = () => heroOf(S.chapter);
+  /** The hero's own battle cry. */
+  const cry = () => (hero() === 'achilles' ? 'atThemA' : 'atThem');
+  /** Every living foe of the player's side turns and runs for `toZ` (a rout), then is gone. */
+  function rout(toZ = -90, vanishAfter = 0) {
+    const fled = [];
+    for (const a of ctx.actors) {
+      if (!a.alive || a.team !== 'persian') continue;
+      a.role = 'npc';
+      a.state = 'idle';
+      a.gx = a.pos.x + (ctx.rng.next() - 0.5) * 4;
+      a.gz = toZ;
+      a.hasGoal = true;
+      a.goalRun = true;
+      a.goalR = 1;
+      a.speedMul = 1.6 + ctx.rng.next() * 0.5;
+      fled.push(a);
+    }
+    if (vanishAfter > 0) {
+      task(function* gone() {
+        yield vanishAfter;
+        for (const a of fled) vanish(a);
+      });
+    }
+    return fled;
+  }
+  /** Sends an actor running (or walking) to (x, z). */
+  function runTo(a, x, z, run = true, speed = 1) {
+    if (!a || !a.alive) return;
+    a.follow = null; // a follower would be pulled back to whoever it follows
+    a.gx = x;
+    a.gz = z;
+    a.hasGoal = true;
+    a.goalRun = run;
+    a.goalR = 0.6;
+    a.speedMul = speed;
+  }
+  /** Waiter: the actor stands within r of (x, z), or is dead; gives up after maxT seconds. */
+  function arrived(a, p, r = 1.2, maxT = 10) {
+    const until = S.t + maxT;
+    return () => !a.alive || S.t >= until || Math.hypot(a.pos.x - p[0], a.pos.z - p[2]) <= r;
+  }
+  /** Waiter: the player struck (a swing) within r of the actor. */
+  function struck(a, r = 2.0) {
+    return () => player().alive && a && distTo(a) <= r && S.stats.attacked;
+  }
+  /** Lays a man down asleep (or a body down) where he is. */
+  function lieDown(a, clip = 'sleep') {
+    if (!a) return;
+    a.scripted = true;
+    play(a, clip, clip === 'knockdown' ? { hold: true } : { loop: true });
+  }
+
+  /**
+   * A surge of the river (21.234-271): the water foams white over (x, z) for `warn` seconds, then a
+   * column of water bursts up and falls. Within 1.8 m it knocks the hero back and hurts him; the
+   * shield turns some of it.
+   */
+  function surge(x, z, warn = 1.3) {
+    if (!ctx.scene) return;
+    const gy = groundY(x, z);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xe8f4ff, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 1.8, 28).rotateX(-PI / 2), ringMat);
+    ring.position.set(x, gy + 0.62, z);
+    const colMat = new THREE.MeshStandardMaterial({ color: 0x7c9a92, transparent: true, opacity: 0.0, roughness: 0.1, depthWrite: false });
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.5, 4.2, 14, 1, true), colMat);
+    col.position.set(x, gy + 0.4, z);
+    col.scale.y = 0.01;
+    ctx.scene.add(ring, col);
+    task(function* burst() {
+      for (let t = 0; t < warn && S.state === 'playing'; t += 0.03) {
+        ringMat.opacity = 0.15 + 0.45 * (t / warn) * (0.6 + 0.4 * Math.sin(t * 30));
+        ring.rotation.y += 0.05;
+        yield 0.03;
+      }
+      if (S.state === 'playing') {
+        sound('play', 'splash', { volume: 1, prio: 4 });
+        const pl = player();
+        const d = Math.hypot(pl.pos.x - x, pl.pos.z - z);
+        if (d < 1.9 && pl.alive) {
+          const blocked = pl.shieldRaise > 0.6;
+          if (pl.damage) pl.damage(blocked ? 6 : 16, { from: null, kind: 'crush' });
+          if (pl.push) pl.push(pl.pos.x - x || 0.01, pl.pos.z - z, 1.6);
+          if (ctx.fx && ctx.fx.shake) ctx.fx.shake(0.5, 0.4);
+        }
+        if (ctx.fx && ctx.fx.dust) ctx.fx.dust(new THREE.Vector3(x, gy + 0.8, z), 1.2);
+      }
+      for (let t = 0; t < 0.9; t += 0.03) {
+        const k = t / 0.9;
+        col.scale.y = Math.sin(Math.min(1, k * 1.6) * PI * 0.5) * (1 - Math.max(0, k - 0.6) * 2.5) + 0.01;
+        col.position.y = gy + 0.4 + 2.1 * col.scale.y;
+        colMat.opacity = 0.75 * (1 - k);
+        ringMat.opacity = 0.5 * (1 - k);
+        yield 0.03;
+      }
+      ctx.scene.remove(ring, col);
+      ring.geometry.dispose();
+      ringMat.dispose();
+      col.geometry.dispose();
+      colMat.dispose();
+    });
+  }
+
+  const scripts = {
+    // ---- 1 Thersites (Book II): turn the army back from the ships, silence Thersites ----
+    *thersites() {
+      const m = S.markers;
+      const asm = mk(m, 'assembly', [-0.8, 0, -4.5]);
+      const ships = mkList(m, 'ships', [[4.6, 0, 21], [4.8, 0, 6], [4.5, 0, -9]]);
+      const thersPos = mk(m, 'thersites', [2.4, 0, -2.5]);
+      const start = mk(m, 'start', [0.5, 0, 8]);
+      player().pos.set(start[0] - 2.5, 0, start[2] - 6);
+      player().yaw = -PI / 2;
+      music('title');
+      ambience('coastCalm');
+      // The army at the assembly: men sitting on the stones.
+      const crowd = [];
+      for (let i = 0; i < 10; i++) {
+        const a = Math.PI * 0.2 + (i / 9) * Math.PI * 1.0;
+        const x = asm[0] - Math.cos(a) * 4.4;
+        const z = asm[2] - Math.sin(a) * 3.5;
+        const man = npc('spartan', x, z, { team: 'greek', facing: Math.atan2(asm[0] - x, asm[2] - z), seed: 300 + i, variant: i % 3 ? undefined : 'rower' });
+        play(man, 'sit', { loop: true });
+        crowd.push(man);
+      }
+      yield say('fleeShips');
+      // They jump up and run for the ships, a few at a time.
+      const runners = crowd.slice(0, 6);
+      let turned = 0;
+      let lost = 0;
+      objective('Turn the men back from the ships', { progress: [0, runners.length] });
+      yield say('athenaOdysseus');
+      const backLines = ['turnBack', 'turnBack2', 'turnBack3'];
+      const escaped = new Set();
+      const back = new Set();
+      runners.forEach((r, i) => {
+        task(function* bolt() {
+          yield 0.4 + i * 2.6;
+          play(r, 'getup');
+          yield 0.6;
+          const s = ships[i % ships.length];
+          runTo(r, s[0], s[2] + (ctx.rng.next() - 0.5) * 4, true, 1.15);
+        });
+      });
+      while (turned + lost < runners.length) {
+        // the next runner still running
+        const live = runners.find((r) => r.hasGoal && !back.has(r) && !escaped.has(r));
+        setMarker(live || null, 0);
+        yield 0.05;
+        for (const r of runners) {
+          if (back.has(r) || escaped.has(r) || !r.hasGoal) continue;
+          if (distTo(r) < 2.2) {
+            back.add(r);
+            turned++;
+            bark(backLines[(turned - 1) % backLines.length]);
+            runTo(r, asm[0] + (ctx.rng.next() - 0.5) * 6, asm[2] + (ctx.rng.next() - 0.5) * 4, false, 1);
+            facePlayer(r);
+            progress([turned, runners.length]);
+            task(function* sitDown() {
+              yield arrived(r, [r.gx, 0, r.gz], 1.0);
+              yield 0.4;
+              play(r, 'sit', { loop: true });
+            });
+          } else if (ships.some((s) => Math.hypot(r.pos.x - s[0], r.pos.z - s[2]) < 2.6 && Math.abs(r.pos.z - r.gz) < 2.5)) {
+            escaped.add(r);
+            lost++;
+            r.hasGoal = false;
+            play(r, 'cheer');
+            if (lost >= 3) {
+              fail('The army hauls down the ships and sails for home.');
+              return;
+            }
+          }
+        }
+      }
+      clearObjective();
+      yield 1.0;
+      // Thersites rails on (2.212-242).
+      const th = npc('thersites', thersPos[0], thersPos[2], { team: 'neutral', name: 'Thersites' });
+      facePlayer(th);
+      yield say('thersitesWho', 'thersitesRail');
+      objective('Silence Thersites', { marker: th });
+      yield reach(th, 3.2);
+      yield say('thersitesWarn');
+      objective('Strike him with the sceptre', { marker: th });
+      yield struck(th, 2.2);
+      clearObjective();
+      play(th, 'hit');
+      yield 0.5;
+      play(th, 'weep', { loop: true });
+      yield say('thersitesStruck');
+      for (const c of crowd) if (c.alive && !escaped.has(c)) play(c, 'cheer');
+      yield say('thersitesLaugh', 'thersitesEnd');
+      complete();
+    },
+
+    // ---- 2 The Night Raid (Book X): ambush Dolon, the Thracian camp, the horses of Rhesus ----
+    *dolon() {
+      const m = S.markers;
+      const start = mk(m, 'start', [0.5, 0, 14]);
+      const ambushAt = mk(m, 'ambush', [-2.2, 0, -6]);
+      const dFrom = mk(m, 'dolonFrom', [1.2, 0, -64]);
+      const camp = mk(m, 'thracians', [0.6, 0, -38]);
+      const beds = mkList(m, 'sleepers', [[-2.4, 0, -43], [0, 0, -43], [2.4, 0, -43], [-2.4, 0, -47], [0, 0, -47], [2.4, 0, -47]]);
+      const rhesusAt = mk(m, 'rhesus', [0.6, 0, -56]);
+      const horsesAt = mk(m, 'horses', [2.8, 0, -55.9]);
+      player().pos.set(start[0], 0, start[2]);
+      player().yaw = 0;
+      music('title');
+      ambience('coastCalm');
+      // Diomedes goes with him, step for step.
+      const dio = npc('diomedes', start[0] + 1.4, start[2] + 1.0, { team: 'greek', name: 'Diomedes', facing: PI });
+      dio.follow = player();
+      yield say('nightOut', 'heron');
+      objective('Lie in wait among the dead, off the path', { marker: ambushAt });
+      yield reach(ambushAt, 2.4);
+      clearObjective();
+      dio.follow = null;
+      runTo(dio, ambushAt[0] - 1.4, ambushAt[2] + 0.6, false);
+      p0Lock(true);
+      yield say('dolonComes');
+      const dolon = npc('dolon', dFrom[0], dFrom[2], { team: 'neutral', name: 'Dolon', facing: 0 });
+      runTo(dolon, dFrom[0] + 0.4, ambushAt[2] + 8, true, 1.5);
+      yield say('dolonHide');
+      yield () => !dolon.alive || dolon.pos.z > ambushAt[2] - 1;
+      p0Lock(false);
+      // He hears them and runs back for the Trojan lines.
+      yield 0.4;
+      runTo(dolon, dFrom[0] - 0.8, dFrom[2] - 4, true, 1.85);
+      bark('dolonRun');
+      objective('Run Dolon down before he reaches the Trojan lines', { marker: dolon });
+      dio.follow = player();
+      let caught = false;
+      while (!caught) {
+        yield 0.05;
+        if (distTo(dolon) < 2.2) caught = true;
+        else if (dolon.pos.z < dFrom[2] + 3) {
+          fail('Dolon reaches the Trojan watch and raises the alarm.');
+          return;
+        }
+      }
+      dolon.hasGoal = false;
+      dolon.scripted = true;
+      play(dolon, 'recoil');
+      facePlayer(dolon);
+      clearObjective();
+      yield 0.6;
+      play(dolon, 'weep', { loop: true });
+      yield say('dolonCaught', 'dolonAsk', 'dolonTells');
+      // Diomedes ends it (10.454-457).
+      if (dio.alive) {
+        runTo(dio, dolon.pos.x + 0.8, dolon.pos.z + 0.6, true);
+        yield arrived(dio, [dolon.pos.x + 0.8, 0, dolon.pos.z + 0.6], 1.4);
+        play(dio, 'slash');
+        yield 0.45;
+      }
+      slay(dolon);
+      yield say('dolonDeath');
+      dio.follow = player();
+      // To the Thracian camp at the end of the line.
+      objective('Find the Thracians\' camp', { marker: camp });
+      const sleepers = beds.map((b, i) => {
+        const a = npc('thracian', b[0], b[2], { team: 'neutral', facing: ctx.rng.next() * 2 * PI, seed: 900 + i });
+        lieDown(a);
+        return a;
+      });
+      const rhesus = npc('rhesus', rhesusAt[0], rhesusAt[2], { team: 'neutral', name: 'Rhesus', facing: 0.4 });
+      lieDown(rhesus);
+      sleepers.push(rhesus);
+      yield reach(camp, 4);
+      clearObjective();
+      yield say('thraciansAsleep', 'strikeSleepers');
+      let killed = 0;
+      const total = sleepers.length;
+      objective('Kill the sleeping Thracians', { progress: [0, total] });
+      // Diomedes kills too, "like a lion among unshepherded flocks" (10.485-488).
+      task(function* dioKills() {
+        while (S.state === 'playing' && killed < total) {
+          yield 4.5;
+          const near = sleepers.find((s) => s.alive && s.scripted && Math.hypot(s.pos.x - dio.pos.x, s.pos.z - dio.pos.z) < 7 && distTo(s) > 2.5);
+          if (!near || !dio.alive) continue;
+          runTo(dio, near.pos.x + 0.6, near.pos.z + 0.6, true);
+          yield arrived(dio, [near.pos.x + 0.6, 0, near.pos.z + 0.6], 1.2);
+          if (!near.alive || !near.scripted) continue;
+          play(dio, 'thrust');
+          yield 0.5;
+          slay(near);
+          killed++;
+          progress([killed, total]);
+          dio.follow = player();
+        }
+      });
+      let woke = false;
+      while (killed < total) {
+        const next = sleepers.find((s) => s.alive && s.scripted);
+        if (!next) break;
+        setMarker(next, 0);
+        yield 0.05;
+        for (const s of sleepers) {
+          if (!s.alive || !s.scripted) continue;
+          if (distTo(s) < 2.0 && S.stats.attacked) {
+            slay(s);
+            killed++;
+            progress([killed, total]);
+            if (s === rhesus) yield say('rhesus');
+          }
+        }
+        // Apollo rouses Hippocoon (10.515-522): the rest wake and take up their arms.
+        if (!woke && killed >= 4) {
+          woke = true;
+          yield say('thraciansWake');
+          const left = sleepers.filter((s) => s.alive && s.scripted);
+          for (const s of left) {
+            const foe = enemy(s === rhesus ? 'chieftain' : 'cicone', s.pos.x, s.pos.z, { name: s === rhesus ? 'Rhesus' : '' });
+            foe.facing = s.facing;
+            vanish(s);
+          }
+          const extra = band('cicone', 2, camp[0], camp[2] - 14, 2.5);
+          setMarker(null);
+          objective('The Thracians wake: fight!');
+          yield () => hostilesAlive() === 0;
+          killed = total;
+        }
+      }
+      clearObjective();
+      yield say('horses');
+      objective('Take the white horses of Rhesus', { marker: horsesAt });
+      yield reach(horsesAt, 2.4);
+      clearObjective();
+      yield say('horsesTaken');
+      complete();
+    },
+
+    // ---- 3 Odysseus Alone (Book XI): surrounded on the plain until Ajax comes ----
+    *alone() {
+      const m = S.markers;
+      const ring = mk(m, 'ring', [0.6, 0, -16]);
+      const allyAt = mk(m, 'allies', [0.6, 0, 18]);
+      player().pos.set(ring[0], 0, ring[2]);
+      player().yaw = 0;
+      music('battle');
+      ambience('coastBattle');
+      yield say('aloneThink');
+      bark(cry());
+      objective('Hold your ground');
+      // They close round him like hounds round a boar: from every side.
+      const ringBand = (n, r, kind = 'cicone') => {
+        const out = [];
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * 2 * PI + ctx.rng.next() * 0.4;
+          out.push(enemy(kind, ring[0] + Math.sin(a) * r, ring[2] - Math.cos(a) * r, { delay: i * 0.3 }));
+        }
+        return out;
+      };
+      yield say('aloneJackals');
+      let wave = ringBand(4, 11);
+      yield allDead(wave);
+      bark('endure');
+      wave = [...ringBand(5, 12), enemy('archer', ring[0] - 4, ring[2] - 16)];
+      yield allDead(wave.filter((a) => a.role !== 'archer'));
+      // Socus, son of Hippasus (11.426-458).
+      const socusA = enemy('lord', ring[0] + 1, ring[2] - 12, { name: 'Socus' });
+      const charops = enemy('cicone', ring[0] - 2, ring[2] - 11, { name: 'Charops' });
+      yield say('socus');
+      yield 3.5;
+      if (socusA.alive && player().alive) {
+        // The spear through the round shield: Athena turns it from the vitals.
+        const p = player();
+        if (p.damage) p.damage(14, { from: socusA, kind: 'thrust' });
+        yield say('socusWound');
+      }
+      yield allDead([socusA, charops]);
+      yield say('socusDead');
+      // Wounded, he calls three times (11.461-463), and gives ground while they swarm.
+      bark('aloneCall');
+      objective('Hold until help comes');
+      wave = ringBand(6, 13);
+      const helpAt = S.t + 26;
+      task(function* more() {
+        while (S.state === 'playing' && S.t < helpAt) {
+          yield 7;
+          if (hostilesAlive() < 4 && S.t < helpAt - 4) ringBand(2, 12);
+        }
+      });
+      yield say('menelausHears');
+      yield () => S.t >= helpAt;
+      // Ajax with his tower shield, and Menelaus.
+      const ajax = ai().spawnAlly(allyAt[0] - 1.2, { kind: 'ajax', name: 'Ajax', walkIn: true });
+      const men = ai().spawnAlly(allyAt[0] + 1.2, { kind: 'menelaus', name: 'Menelaus', walkIn: true });
+      for (const a of [ajax, men]) {
+        if (!a) continue;
+        a.pos.set(a.pos.x, 0, ring[2] + 9);
+        a.homeZ = ring[2] + 2;
+      }
+      yield say('ajaxCome');
+      yield 2.5;
+      rout(-100, 6);
+      clearObjective();
+      yield say('aloneEnd');
+      complete();
+    },
+
+    // ---- 4 The Trench (Book XVIII): Achilles shouts three times; Patroclus brought out ----
+    *trench() {
+      const m = S.markers;
+      const at = mk(m, 'trench', [1, 0, -24]);
+      const tro = mk(m, 'trojans', [1, 0, -46]);
+      const bodyAt = mk(m, 'body', [-3.6, 0, -22.6]);
+      const bier = mk(m, 'bier', [-1.6, 0, 2.5]);
+      const start = mk(m, 'start', [0.5, 0, 8]);
+      player().pos.set(start[0], 0, start[2] - 10);
+      player().yaw = 0;
+      music('battle');
+      ambience('coastBattle');
+      // Patroclus lies by the ditch; the Achaeans stand over him, hard pressed.
+      const body = npc('spartan', bodyAt[0], bodyAt[2], { team: 'greek', facing: 0.3, seed: 77, variant: 'rower' });
+      lieDown(body, 'knockdown');
+      const guards = [];
+      for (let i = 0; i < 3; i++) {
+        const g = npc('spartan', bodyAt[0] + (i - 1) * 1.3, bodyAt[2] + 1.6, { team: 'greek', facing: 0, seed: 120 + i });
+        guards.push(g);
+      }
+      // The Trojans beyond the ditch, pressing to the palisade.
+      const host = [];
+      for (let i = 0; i < 16; i++) {
+        const x = -7 + (i % 8) * 2.0 + (ctx.rng.next() - 0.5);
+        const z = tro[2] + 12 - Math.floor(i / 8) * 4 + (ctx.rng.next() - 0.5) * 2;
+        const t = npc(i === 3 ? 'hector' : 'cicone', x, z, { team: 'persian', facing: PI, seed: 600 + i, name: i === 3 ? 'Hector' : '' });
+        t.scripted = true;
+        host.push(t);
+      }
+      task(function* jeer() {
+        while (S.state === 'playing') {
+          for (const t of host) if (t.alive && t.scripted && ctx.rng.next() < 0.3) play(t, 'cheer');
+          yield 2.2;
+        }
+      });
+      yield say('irisCome');
+      ctx.events.emit('storyFx', { kind: 'aegis' });
+      yield say('aegisFlame');
+      objective('Go to the trench', { marker: at });
+      yield reach(at, 2.6);
+      yield say('shoutObj');
+      for (let n = 1; n <= 3; n++) {
+        objective('Shout across the trench', { sub: 'Swing to shout', progress: [n - 1, 3] });
+        yield () => S.stats.attacked && distTo(at) < 5;
+        S.stats.swingAt = -9;
+        ctx.events.emit('storyFx', { kind: 'shout', at: [player().pos.x, 1.6, player().pos.z] });
+        sound('play', 'warcry', { volume: 1, prio: 5 });
+        // the host reels: horses shy, chariots turn; men fall among their own spears
+        const gz = tro[2] - 6 * n;
+        for (const t of host) {
+          if (!t.alive) continue;
+          t.scripted = false;
+          runTo(t, t.pos.x + (ctx.rng.next() - 0.5) * 3, Math.min(t.pos.z, gz) - 4, true, 1.2 + 0.3 * n);
+        }
+        const falling = host.filter((t) => t.alive && t.name !== 'Hector');
+        for (let k = 0; k < 4 && falling.length; k++) slay(falling.splice(Math.floor(ctx.rng.next() * falling.length), 1)[0], 'front');
+        progress([n, 3]);
+        yield say(n === 1 ? 'shout1' : n === 2 ? 'shout2' : 'shout3');
+      }
+      clearObjective();
+      yield say('trojansCrush');
+      for (const t of host) if (t.alive) runTo(t, t.pos.x, -120, true, 2);
+      task(function* gone() {
+        yield 8;
+        for (const t of host) vanish(t);
+      });
+      yield say('carryPatroclus');
+      objective('Bring Patroclus out of the arrows', { marker: body });
+      yield reach(bodyAt, 2.2);
+      clearObjective();
+      // The men lift him onto the bier and carry him to the huts.
+      curtain(0.8, 1.2, 1.2);
+      yield 0.9;
+      body.pos.set(bier[0], 0, bier[2]);
+      for (let i = 0; i < guards.length; i++) {
+        guards[i].pos.set(bier[0] + (i - 1) * 1.2, 0, bier[2] + 1.4);
+        facePlayer(guards[i]);
+        play(guards[i], 'weep', { loop: true });
+      }
+      player().pos.set(bier[0] + 2.2, 0, bier[2] - 0.4);
+      player().yaw = Math.atan2(player().pos.x - bier[0], player().pos.z - bier[2]);
+      yield 1.4;
+      yield say('achillesWeeps');
+      complete();
+    },
+
+    // ---- 5 The River (Book XXI): Achilles in Scamander, the flood, Hephaestus' fire ----
+    *river(resume) {
+      const m = S.markers;
+      if (resume === 'flood') {
+        const fb = mk(m, 'farBank', [-1, 0, -21]);
+        player().pos.set(fb[0] + 1.5, 0, fb[2] + 9);
+        player().yaw = 0;
+        music('battle');
+        ambience('coastBattle');
+        checkpoint('flood');
+        yield* riverFlood();
+        return;
+      }
+      const riv = ctx.world.set && ctx.world.set('river');
+      const start = mk(m, 'start', [0.6, 0, 12]);
+      const bank = mk(m, 'nearBank', [0.6, 0, -8]);
+      const spots = mkList(m, 'inRiver', [[-5, 0, -11], [-2.5, 0, -13], [0.5, 0, -14], [3.5, 0, -16], [6.5, 0, -17]]);
+      const lyc = mk(m, 'lycaon', [-3, 0, -13]);
+      const far = mk(m, 'farBank', [-1, 0, -21]);
+      const high = mk(m, 'highGround', [-2, 0, -29]);
+      const tFar = mk(m, 'trojansFar', [0.6, 0, -26]);
+      player().pos.set(start[0], 0, start[2]);
+      player().yaw = 0;
+      music('battle');
+      ambience('coastBattle');
+      if (riv && riv.setFlood) riv.setFlood(0);
+      yield say('riverDrive');
+      bark('riverFight');
+      objective('Drive the Trojans into the river', { marker: bank });
+      let wave = spots.slice(0, 4).map((s, i) => enemy('cicone', s[0], s[2], { delay: i * 0.3 }));
+      yield allDead(wave);
+      // Lycaon, son of Priam, unarmed, clasps his knees (21.34-135).
+      const ly = npc('lycaon', lyc[0], lyc[2], { team: 'neutral', name: 'Lycaon' });
+      facePlayer(ly);
+      yield say('lycaon');
+      objective('Lycaon begs for his life', { marker: ly });
+      play(ly, 'weep', { loop: true });
+      yield say('achillesLycaon');
+      yield () => !ly.alive || (distTo(ly) < 2.2 && S.stats.attacked) || S.t > 300;
+      if (ly.alive) slay(ly, 'front');
+      // Asteropaeus, grandson of the river Axius, with two spears (21.139-204).
+      wave = [enemy('lord', tFar[0], tFar[2] + 4, { name: 'Asteropaeus' }), ...band('cicone', 4, tFar[0], tFar[2] + 6, 3)];
+      yield say('asteropaeus');
+      objective('Fight in the river');
+      yield allDead(wave);
+      clearObjective();
+      checkpoint('flood');
+      yield* riverFlood();
+    },
+
+    // ---- 6 Hector (Book XXII): the chase round the walls, Deiphobus, the duel ----
+    *hector(resume) {
+      const m = S.markers;
+      if (resume === 'duel') {
+        const hp0 = mk(m, 'deiphobus', [-3.2, 0, -9]);
+        player().pos.set(hp0[0] + 3, 0, hp0[2] + 9);
+        player().yaw = 0.2;
+        music('battle');
+        ambience('coastBattle');
+        checkpoint('duel');
+        const foe0 = enemy('hector', hp0[0] + 1.6, hp0[2] + 1.5, { name: 'Hector' });
+        yield say('hectorTurns', 'achillesRefuse');
+        objective('Kill Hector', { marker: foe0 });
+        yield () => !foe0.alive || foe0.hp < foe0.maxHp * 0.55;
+        if (foe0.alive) yield say('hectorAlone', 'hectorCharge');
+        yield allDead([foe0]);
+        clearObjective();
+        yield say('hectorThroat', 'hectorDying', 'hectorEnd');
+        complete();
+        return;
+      }
+      const start = mk(m, 'start', [2.4, 0, 22]);
+      const gate = mk(m, 'gate', [-3.8, 0, -6]);
+      const hAt = mk(m, 'hector', [-3, 0, -5]);
+      const lap = mkList(m, 'lap', [[-2.6, 0, -8], [-2.2, 0, -22], [-1.4, 0, -46], [1.6, 0, -44], [1.8, 0, -20], [0.8, 0, 2], [-1.8, 0, -2]]);
+      const deiAt = mk(m, 'deiphobus', [-3.2, 0, -9]);
+      player().pos.set(start[0], 0, start[2]);
+      player().yaw = 0.25;
+      music('battle');
+      ambience('coastBattle');
+      const h = npc('hector', hAt[0], hAt[2], { team: 'neutral', name: 'Hector' });
+      facePlayer(h);
+      yield say('hectorWaits');
+      objective('Go to meet Hector at the Scaean gate', { marker: h });
+      yield () => distTo(h) < 14;
+      yield say('hectorThinks');
+      yield say('hectorFlees');
+      bark('atThemA');
+      // The chase: down the wagon road to the springs, back up past the gate; three times.
+      const LAPS = 3;
+      objective('Run Hector down. Keep him from the gate', { progress: [0, LAPS], marker: h });
+      let laps = 0;
+      let wp = 0;
+      const lines = ['chaseFalcon', 'chaseSprings', 'chaseLap', 'chaseDream'];
+      let said = 0;
+      h.speedMul = 1;
+      const hardness = ctx.settings && ctx.settings.difficulty === 'story' ? 0.9 : ctx.settings && ctx.settings.difficulty === 'legend' ? 1.06 : 1;
+      while (laps < LAPS) {
+        const p = lap[wp];
+        // he runs a little slower than the hero's sprint, faster than his jog
+        runTo(h, p[0], p[2], true, 2.2 * hardness);
+        h.goalR = 1.4;
+        yield 0.05;
+        const d = distTo(h);
+        if (Math.hypot(h.pos.x - p[0], h.pos.z - p[2]) < 1.8) {
+          wp = (wp + 1) % lap.length;
+          if (wp === 0) {
+            laps++;
+            progress([laps, LAPS]);
+            if (said < lines.length) bark(lines[said++]);
+          } else if (wp === 3 && said < lines.length) bark(lines[said++]);
+        }
+        if (d > 22) {
+          fail('Hector gains the gate, and the Trojans take him in.');
+          return;
+        }
+        // caught up: he finds a burst of speed, as Apollo gives him strength (22.202-204)
+        if (d < 1.8) {
+          h.speedMul = 3.2;
+          yield 0.6;
+        }
+      }
+      clearObjective();
+      // Athena as Deiphobus (22.226-247): Hector stops and turns.
+      runTo(h, deiAt[0] + 1.6, deiAt[2] + 1.5, true, 1.6);
+      yield arrived(h, [deiAt[0] + 1.6, 0, deiAt[2] + 1.5], 1.6);
+      const dei = npc('cicone', deiAt[0], deiAt[2], { team: 'neutral', name: 'Deiphobus', facing: 0.5 });
+      h.hasGoal = false;
+      yield say('deiphobus');
+      facePlayer(h);
+      yield say('hectorTurns', 'achillesRefuse');
+      // The duel.
+      checkpoint('duel');
+      const hp = h.pos.clone();
+      vanish(h);
+      const foe = enemy('hector', hp.x, hp.z, { name: 'Hector' });
+      objective('Kill Hector', { marker: foe });
+      yield () => !foe.alive || foe.hp < foe.maxHp * 0.55;
+      if (foe.alive) {
+        vanish(dei);
+        yield say('hectorAlone', 'hectorCharge');
+      }
+      yield allDead([foe]);
+      clearObjective();
+      yield say('hectorThroat', 'hectorDying', 'hectorEnd');
+      complete();
+    },
+
+    // ---- 7 The Games (Book XXIII): the footrace against Ajax and Antilochus ----
+    *games() {
+      const m = S.markers;
+      const startAt = mk(m, 'raceStart', [2.2, 0, 12]);
+      const post = mk(m, 'post', [2.2, 0, -19]);
+      const dung = mk(m, 'dung', [1.9, 0, 2.5]);
+      const crowdAt = mk(m, 'crowd', [-3, 0, 13]);
+      music('title');
+      ambience('games');
+      const p = player();
+      p.pos.set(startAt[0], 0, startAt[2]);
+      p.yaw = 0;
+      p.moveLocked = true;
+      p.speedBoost = 1;
+      // the crowd of the Achaeans by the course, Achilles among them
+      const watchers = [];
+      for (let i = 0; i < 7; i++) {
+        const w = npc(i === 3 ? 'achilles' : 'spartan', crowdAt[0] + (i % 4) * 1.1, crowdAt[2] - Math.floor(i / 4) * 1.4 - 3, { team: 'greek', facing: Math.PI / 2, seed: 220 + i, name: i === 3 ? 'Achilles' : '' });
+        watchers.push(w);
+      }
+      const ajax = npc('ajax', startAt[0] - 1.3, startAt[2], { team: 'greek', name: 'Ajax', facing: PI, variant: 'runner' });
+      const anti = npc('antilochus', startAt[0] + 1.3, startAt[2], { team: 'greek', name: 'Antilochus', facing: PI, variant: 'runner' });
+      yield say('gamesOpen', 'runners');
+      objective('Ready');
+      yield say('raceGo');
+      p.moveLocked = false;
+      clearObjective();
+      const hard = ctx.settings && ctx.settings.difficulty === 'story' ? 0.88 : ctx.settings && ctx.settings.difficulty === 'legend' ? 1.04 : 0.97;
+      // Each runner: to the post, round it, and back to the line.
+      const course = (r, lane, speed) => task(function* run() {
+        runTo(r, post[0] + lane, post[2] - 0.6, true, speed);
+        r.goalR = 1.0;
+        yield arrived(r, [post[0] + lane, 0, post[2] - 0.6], 1.3);
+        runTo(r, startAt[0] + lane, startAt[2] + 1.5, true, speed);
+        r.goalR = 1.0;
+      });
+      // speeds in m/s over each runner's own run pace: Ajax just faster than the hero's sprint (7 m/s),
+      // Antilochus a little slower; Athena's help after the post (+12%) and Ajax's fall decide it.
+      course(ajax, -0.7, (7.2 * hard) / ((ajax.stats && ajax.stats.run) || 3));
+      course(anti, 0.7, (6.4 * hard) / ((anti.stats && anti.stats.run) || 3));
+      objective('Run to the turning post', { marker: post });
+      // Odysseus prays (23.768-772): Athena lightens his limbs, and trips Ajax in the dung.
+      let rounded = false;
+      let prayed = false;
+      let slipped = false;
+      const crossed = (a) => a.pos.z > startAt[2] - 0.2;
+      for (;;) {
+        yield 0.05;
+        if (!rounded && distTo(post) < 2.6) {
+          rounded = true;
+          bark('raceClose');
+          objective('Back to the line!', { marker: startAt });
+        }
+        if (rounded && (distTo(startAt) < 2.2 || p.pos.z > startAt[2] - 0.2)) break;
+        if (rounded && !prayed && p.pos.z > post[2] + 8) {
+          prayed = true;
+          bark('racePray');
+          p.speedBoost = 1.12;
+        }
+        if (!slipped && prayed && ajax.pos.z > dung[2] - 1.2 && ajax.pos.z < dung[2] + 2) {
+          slipped = true;
+          ajax.hasGoal = false;
+          ajax.scripted = true;
+          play(ajax, 'knockdown', { hold: true });
+          say('raceAthena', 'raceSlip');
+        }
+        // only a runner back from the post wins
+        if (anti.pos.z < post[2] + 3) anti.rounded = true;
+        if (ajax.pos.z < post[2] + 3) ajax.rounded = true;
+        const antiHome = anti.rounded && crossed(anti);
+        const ajaxHome = !slipped && ajax.rounded && crossed(ajax);
+        if (antiHome || ajaxHome) {
+          S.stats.raceLost = antiHome ? 'antilochus' : 'ajax';
+          p.speedBoost = 1;
+          bark('raceLost');
+          fail(antiHome ? 'Antilochus wins the silver bowl.' : 'Ajax wins the silver bowl.');
+          return;
+        }
+      }
+      p.speedBoost = 1;
+      clearObjective();
+      for (const w of watchers) play(w, 'cheer');
+      if (slipped) {
+        yield 1.0;
+        play(ajax, 'getup');
+        yield say('ajaxDung');
+      }
+      yield say('raceWin');
+      complete();
+    },
+  };
+
+  /** Freezes the hero (lying in wait). */
+  function p0Lock(on) {
+    const p = player();
+    if (p) p.moveLocked = !!on;
+  }
+
+  /** The River II: the god rises, the surges, the high ground, Hephaestus' fire (21.211-384). */
+  function* riverFlood() {
+    const m = S.markers;
+    const riv = ctx.world.set && ctx.world.set('river');
+    const far = mk(m, 'farBank', [-1, 0, -21]);
+    const high = mk(m, 'highGround', [-2, 0, -29]);
+    yield say('scamanderSpeaks', 'achillesDefies');
+    yield say('riverRises');
+    // the water heaps up
+    for (let f = 0; f <= 1; f += 0.05) {
+      if (riv && riv.setFlood) riv.setFlood(f);
+      yield 0.06;
+    }
+    objective('Win the high ground beyond the river', { marker: far });
+    const d = ctx.settings && ctx.settings.difficulty;
+    const gap = d === 'story' ? 2.1 : d === 'legend' ? 1.0 : 1.4;
+    let stage = 0;
+    task(function* surges() {
+      while (S.state === 'playing' && stage < 2) {
+        const p = player();
+        // most come where he is going to be, some round about
+        const lead = 1.6;
+        const tx = p.pos.x + (ctx.rng.next() - 0.5) * 3.4;
+        const tz = p.pos.z - lead * (ctx.rng.next() * 0.8) + (ctx.rng.next() - 0.5) * 2.4;
+        surge(tx, tz, 1.15 + ctx.rng.next() * 0.4);
+        yield gap * (0.7 + ctx.rng.next() * 0.6);
+      }
+    });
+    yield reach(far, 3);
+    objective('Climb away from the river', { marker: high });
+    yield reach(high, 3);
+    stage = 2;
+    clearObjective();
+    yield say('riverPray', 'hephaestus');
+    // Hephaestus' fire: the banks burn, the river boils and falls back.
+    for (let f = 0; f <= 1; f += 0.04) {
+      if (riv && riv.setBurning) riv.setBurning(f);
+      if (riv && riv.setFlood) riv.setFlood(1 - f);
+      yield 0.08;
+    }
+    ctx.events.emit('storyFx', { kind: 'fire', at: [0, 1, -14] });
+    yield say('riverYield');
+    complete();
+  }
+
+  /** Parts of a chapter "Fight again" can pick up from (the chapter's checkpoint() parts). */
+  const SCRIPT_PARTS = {
+    river: { flood: riverFlood },
+  };
+
+  /** Kept for the API: the Odyssey's contest of the axes (unused in the Iliad). */
+  function passesRings() {
+    return false;
+  }
+
+  // ---- runner ----
+  function normalize(w) {
+    if (w === undefined || w === null) return null;
+    if (typeof w === 'number') return wait(w);
+    if (typeof w === 'function') return w;
+    if (w && typeof w.done === 'function') return () => w.done();
+    return null;
+  }
+
+  function stepGen(holder) {
+    // Advance a generator while its waiter is satisfied (bounded per frame).
+    for (let guard = 0; guard < 32; guard++) {
+      if (holder.waiter && !holder.waiter()) return false;
+      const r = holder.gen.next();
+      if (r.done) return true;
+      holder.waiter = normalize(r.value);
+    }
+    return false;
+  }
+
+  function complete() {
+    if (S.state !== 'playing') return;
+    S.state = 'complete';
+    S.completeAt = S.t;
+    clearObjective();
+    const endCard = END_CARDS[S.chapter.id];
+    if (endCard) ev.emit('storyCard', { kicker: S.chapter.title, title: endCard.quote, sub: endCard.cite, seconds: END_CARD_SECONDS - 1, quote: true });
+    const reward = REWARDS[S.chapter.id];
+    if (reward) ev.emit('storyItem', { name: reward.name, desc: reward.desc });
+    saveProgress(S.index + 2);
+  }
+
+  /** Marks where "Fight again" (start(n, { retry })) picks this chapter up, if the player falls. */
+  function checkpoint(part) {
+    S.checkpoint = { index: S.index, part };
+  }
+
+  function fail(reason) {
+    if (S.state !== 'playing') return;
+    S.state = 'failing';
+    S.failReason = reason;
+    S.overAt = S.t + 1.5;
+    clearObjective();
+    if (reason) ev.emit('storyCard', { kicker: S.chapter.title, title: reason, seconds: 3 });
+  }
+
+  function saveProgress(n) {
+    const pf = ctx.platform;
+    if (!pf || !pf.storage) return;
+    const cur = pf.storage.load('iliad.progress', null);
+    const rec = progressRecord(n);
+    // Further than the save, or the voyage's end (done) on a save at the last chapter.
+    if (!cur || rec.chapter > progressChapter(cur) || (rec.done && !cur.done)) pf.storage.save('iliad.progress', rec);
+  }
+
+  function start(n = 1, opts = {}) {
+    stop();
+    S.index = clampChapter(n) - 1;
+    S.chapter = CHAPTERS[S.index];
+    // "Fight again" after a fall past a checkpoint of this chapter picks it up there.
+    const cp = S.checkpoint;
+    const resume = opts && opts.retry && cp && cp.index === S.index && S.chapter.checkpoints && S.chapter.checkpoints[cp.part] ? cp.part : null;
+    if (!resume) S.checkpoint = null;
+    const from = resume ? S.chapter.checkpoints[resume] : null;
+    S.state = 'playing';
+    S.t = 0;
+    S.tasks = [];
+    S.objective = null;
+    S.overAt = -1;
+    S.completeAt = -1;
+    S.stats = { attacked: false };
+    S.crowd = [];
+    voiceQ.length = 0;
+    voiceBusy = 0;
+    saying = null;
+    clearWatch.reset();
+    endBeat();
+    const c = S.chapter;
+    const scene = from ? from.scene : c.scene;
+    S.markers = (ctx.world && ctx.world.setScene ? ctx.world.setScene(scene) : {}) || {};
+    sound('setSurface', scene); // the ground underfoot (sand, grass, stone, the deck): audio derives it
+    const p = player();
+    if (p) {
+      p.moveLocked = false;
+      p.aimAssistOff = false;
+      p.speedBoost = 1;
+      applyEarnedGear();
+      loadout(c.loadout);
+    }
+    if (ctx.viewmodel && ctx.viewmodel.setHidden) ctx.viewmodel.setHidden(false);
+    card(c.title, from ? from.kicker : c.kicker, `${c.book} · ${HERO_NAMES[heroOf(c)] || ''}`, 4.5);
+    // A resumed chapter opens in its checkpoint's place (the storm: the sea), not the chapter's first.
+    const place = (from && from.place) || PLACES[c.id] || null;
+    ev.emit('chapterStart', { chapter: S.index + 1, id: c.id, title: c.title, tier: c.tier, place, resume, hero: heroOf(c) });
+    S.gen = scripts[c.id] ? scripts[c.id](resume) : (function* none() {})();
+    const parts = SCRIPT_PARTS[c.id] || {};
+    prefetchLines(resume && parts[resume] ? [parts[resume]] : [scripts[c.id], ...Object.values(parts)].filter(Boolean));
+    S.main = { gen: S.gen, waiter: wait(1.2) };
+    on('playerDeath', onDeath);
+    on('swing', () => {
+      S.stats.attacked = true;
+      S.stats.swingAt = S.t;
+    });
+  }
+
+  function onDeath() {
+    if (S.state !== 'playing' && S.state !== 'failing') return;
+    S.state = 'failing';
+    S.overAt = S.t + GAME_OVER_DELAY;
+    clearObjective();
+  }
+
+  function stop() {
+    for (const fn of cleanups.splice(0)) fn();
+    S.state = 'idle';
+    S.gen = null;
+    S.main = null;
+    S.tasks = [];
+    voiceQ.length = 0;
+    voiceBusy = 0;
+    saying = null;
+    clearWatch.reset();
+    endBeat();
+    clearObjective();
+    const p = player();
+    if (p) {
+      p.moveLocked = false;
+      p.aimAssistOff = false;
+      if (p.setDeck) p.setDeck(null);
+    }
+    // Every mode change stops the story before player.reset() (main.js resetAll), so clearing the
+    // gear here keeps it out of the Palaestra and the title, and start() rebuilds it for a chapter.
+    resetGear();
+  }
+
+  function update(gdt) {
+    const dt = gdt > 0 ? gdt : 0;
+    updateMarker(dt);
+    if (S.state === 'idle') return;
+    S.t += dt;
+    stepVoice(dt);
+    if (S.state === 'playing' && dt > 0) {
+      // A player attack anywhere marks "attacked" for proximity objectives (stab the eye, cut the rope).
+      // "attacked": a swing in the last 0.8 s (stab the eye, cut the rope).
+      S.stats.attacked = S.t - (S.stats.swingAt ?? -9) < 0.8;
+      // The last blow: in the frame combat killed the last foe (fx checks it was the player's).
+      // Before the scripts step: the one waiting on that death may complete() the chapter now.
+      if (clearWatch.step(S.t, ctx.actors)) ev.emit('fightCleared', { t: S.t });
+      if (S.main && stepGen(S.main)) S.main = null;
+      for (let i = S.tasks.length - 1; i >= 0; i--) {
+        if (S.state !== 'playing') break;
+        if (stepGen(S.tasks[i])) S.tasks.splice(i, 1);
+      }
+    }
+    updateBeat(dt);
+    if (S.state === 'failing' && S.t >= S.overAt) {
+      S.state = 'over';
+      const p = player();
+      ev.emit('gameOver', { day: S.index + 1, wave: 0, kills: p ? p.kills : 0, score: p ? p.score : 0, title: S.chapter.title, reason: S.failReason || null });
+    }
+    if (S.state === 'complete' && S.t >= S.completeAt + END_CARD_SECONDS) {
+      S.state = 'done';
+      const p = player();
+      const last = S.index + 1 >= CHAPTERS.length;
+      ev.emit('chapterComplete', { id: S.chapter.id, number: S.index + 1, next: last ? null : S.index + 2, kills: p ? p.kills : 0, score: p ? p.score : 0, stats: { ...S.stats } });
+    }
+  }
+
+  return {
+    start,
+    stop,
+    update,
+    ready() {},
+    complete,
+    fail,
+    /** The chapter number (1-based): menus restart from it. */
+    get day() {
+      return S.index + 1;
+    },
+    /** Difficulty tier for the AI director (1–3). */
+    get tier() {
+      return S.chapter ? S.chapter.tier : 1;
+    },
+    get entryIndex() {
+      return 0;
+    },
+    get wave() {
+      return 0;
+    },
+    get dayWave() {
+      return 0;
+    },
+    get phase() {
+      return '';
+    },
+    get title() {
+      return S.chapter ? S.chapter.title : '';
+    },
+    get phaseTitle() {
+      return S.chapter ? S.chapter.book : '';
+    },
+    get inRespite() {
+      return false;
+    },
+    get state() {
+      return S.state;
+    },
+    get objective() {
+      return S.objective;
+    },
+    get chapter() {
+      return S.chapter;
+    },
+    get stats() {
+      return S.stats;
+    },
+    get t() {
+      return S.t;
+    },
+    get markers() {
+      return S.markers;
+    },
+    /** Metres from the player to the objective marker, or null. */
+    markerDistance() {
+      if (!markerTarget || !player()) return null;
+      markerPos(tmpV);
+      const p = player().pos;
+      return Math.hypot(p.x - tmpV.x, p.z - tmpV.z);
+    },
+    /** Test hook: where the objective marker stands, or null. */
+    markerPoint() {
+      if (!markerTarget) return null;
+      markerPos(tmpV);
+      return { x: tmpV.x, y: tmpV.y, z: tmpV.z };
+    },
+    /** Test hook: the runner's internals. */
+    _S: S,
+    passesRings,
+    chapterNumber,
+  };
+}

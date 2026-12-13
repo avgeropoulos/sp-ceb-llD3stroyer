@@ -8,6 +8,12 @@ throw bouncing fireballs and take Krag down.
 
 ![Title screen](docs/title.png)
 
+> **New: [Iliad and Iliad Heroes](iliad/STORY.md)**, Odysseus and Achilles at Troy, two apps: Iliad in
+> first person with the Odyssey's controls, Iliad Heroes in third person for a game controller.
+> Downloads: **https://github.com/avgeropoulos/sp-ceb-llD3stroyer/releases/download/latest-ccr-iliad/Iliad.apk**
+> and **https://github.com/avgeropoulos/sp-ceb-llD3stroyer/releases/download/latest-ccr-iliad/IliadHeroes.apk**
+> (each updates itself after the first install).
+>
 > **Also in this repository: [Thermopylae](spartan/README.md)**, a first-person 3D Spartan
 > melee game set at the Battle of Thermopylae. You can swing your phone like a sword, raise the
 > shield with your thumb, bash, and throw the spear with a real throwing motion.

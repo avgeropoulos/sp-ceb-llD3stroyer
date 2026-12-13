@@ -1,0 +1,258 @@
+/**
+ * The Iliad, chapter by chapter, in Homer's order (STORY.md). PURE data: the chapters the player
+ * plays (as Odysseus or as Achilles), the legs of the war map between them, and every spoken line.
+ *
+ * The English is our own rendering of Homer's sense. A line's `greek` (capitals without accents,
+ * as on a vase) is Homer's own words where we quote him; `cite` gives book.line.
+ */
+
+/** Every spoken line: key → { speaker, text, greek?, cite? }. */
+export const LINES = {
+  // ---- Proem (map) ----
+  menin: { speaker: 'Narrator', text: 'Sing, goddess, the wrath of Achilles, son of Peleus, the ruinous wrath that brought the Achaeans countless pains.', greek: 'ΜΗΝΙΝ ΑΕΙΔΕ, ΘΕΑ, ΠΗΛΗΙΑΔΕΩ ΑΧΙΛΗΟΣ', cite: '1.1-2' },
+  quarrel: { speaker: 'Narrator', text: 'In the tenth year of the war, Agamemnon, lord of men, took the girl Briseis from Achilles, and Achilles withdrew to his ships in anger.', cite: '1.318-348' },
+  thetis: { speaker: 'Narrator', text: 'His mother, silver-footed Thetis, rose out of the grey sea and begged Zeus to give the Trojans victory, until the Achaeans honoured her son.', cite: '1.495-530' },
+  dream: { speaker: 'Narrator', text: 'Zeus sent a false dream to Agamemnon. At dawn the king tested the army: "Let us sail home," he said. And the army ran for the ships.', cite: '2.1-154' },
+
+  // ---- 1 Thersites (Book II) ----
+  fleeShips: { speaker: 'Narrator', text: 'The assembly heaved like the long waves of the sea. With a shout they ran for the ships, and the dust rose from under their feet.', cite: '2.144-151' },
+  athenaOdysseus: { speaker: 'Athena', text: 'Son of Laertes, Odysseus of many devices, will you all fly home like this, and leave Helen to Priam? Go among the men and hold them back.', cite: '2.173-181' },
+  turnBack: { speaker: 'Odysseus', text: 'Friend, it is not right to run like a coward. Sit down, and make the others sit.', cite: '2.190-191' },
+  turnBack2: { speaker: 'Odysseus', text: 'Sit still and listen to your betters. Many kings is no good thing. Let there be one king.', greek: 'ΟΥΚ ΑΓΑΘΟΝ ΠΟΛΥΚΟΙΡΑΝΙΗ· ΕΙΣ ΚΟΙΡΑΝΟΣ ΕΣΤΩ', cite: '2.200-204' },
+  turnBack3: { speaker: 'Odysseus', text: 'Back to the assembly! The king was only testing you.', cite: '2.193-194' },
+  turnedOne: { speaker: 'Achaean', text: 'As you say, son of Laertes.' },
+  thersitesRail: { speaker: 'Thersites', text: 'Son of Atreus, what more do you want? Your huts are full of bronze and women. Come, soft fools, let us go home and leave him here to gorge himself!', cite: '2.225-238' },
+  thersitesWho: { speaker: 'Narrator', text: 'Only Thersites still railed on, the ugliest man who came to Troy: bandy-legged, lame in one foot, his shoulders hunched over his chest.', cite: '2.212-219' },
+  thersitesWarn: { speaker: 'Odysseus', text: 'Thersites, hold your tongue. If I find you raving like this again, may my head no longer stand on my shoulders.', cite: '2.246-264' },
+  thersitesStruck: { speaker: 'Narrator', text: 'He struck him on the back and shoulders with the sceptre. Thersites doubled over, and a bloody welt rose under the golden staff.', cite: '2.265-267' },
+  thersitesLaugh: { speaker: 'Achaean', text: 'Odysseus has done a thousand fine things, but this is the best: he has shut the mouth of that babbler.', cite: '2.272-276' },
+  thersitesEnd: { speaker: 'Narrator', text: 'So the army turned back from the ships, and Agamemnon marshalled them for battle, as many as the leaves and flowers in spring.', cite: '2.468' },
+
+  // ---- Books III–IX (map) ----
+  paris: { speaker: 'Narrator', text: 'Paris fought Menelaus alone for Helen. Menelaus had him by the helmet strap, but Aphrodite snatched him away in a mist to his scented bedroom.', cite: '3.369-382' },
+  diomedes: { speaker: 'Narrator', text: 'Athena gave Diomedes strength and courage, and he wounded even the gods: Aphrodite on the wrist, and Ares himself in the belly.', cite: '5.1-8, 5.855-859' },
+  andromache: { speaker: 'Narrator', text: 'Hector said farewell to Andromache at the Scaean gate. His little son cried out in fear of the nodding horsehair crest, and Hector laughed and took off his helmet.', cite: '6.466-471' },
+  embassy: { speaker: 'Narrator', text: 'The Trojans camped on the plain, their thousand fires like stars. Odysseus, Ajax and old Phoenix went to Achilles with gifts. He refused them all.', cite: '8.553-563, 9.308-429' },
+  achillesChoice: { speaker: 'Achilles', text: 'My mother tells me two fates carry me toward death. If I stay and fight at Troy, my homecoming is lost, but my glory will never die.', greek: 'ΚΛΕΟΣ ΑΦΘΙΤΟΝ ΕΣΤΑΙ', cite: '9.410-416' },
+  nestorSpy: { speaker: 'Nestor', text: 'Is there no man who would trust his own daring and go among the Trojans tonight, to learn what they plan?', cite: '10.204-210' },
+  diomedesPick: { speaker: 'Diomedes', text: 'If you would have me choose a comrade, how could I forget godlike Odysseus? With him at my side we would come back even out of blazing fire.', cite: '10.242-247' },
+
+  // ---- 2 The Night Raid (Book X) ----
+  nightOut: { speaker: 'Narrator', text: 'They went through the black night like two lions, among the slaughter and the corpses, over the armour and the dark blood.', cite: '10.297-298' },
+  heron: { speaker: 'Odysseus', text: 'A heron on our right, sent by Athena. Hear me, daughter of Zeus, you who stand by me in all my labours.', cite: '10.274-280' },
+  dolonComes: { speaker: 'Odysseus', text: 'Diomedes, a man is coming from the Trojan camp. A spy on our ships, or a looter of the dead. Let him pass us, then we run him down.', cite: '10.341-348' },
+  dolonHide: { speaker: 'Narrator', text: 'They lay down among the corpses off the path, and he ran past them, unaware: Dolon, in a grey wolfskin and a cap of ferret hide.', cite: '10.334-350' },
+  dolonRun: { speaker: 'Diomedes', text: 'Stop, or I will catch you with my spear!', cite: '10.370-371' },
+  dolonCaught: { speaker: 'Dolon', text: 'Take me alive! I will ransom myself. My father has bronze and gold and hard-wrought iron.', cite: '10.378-381' },
+  dolonAsk: { speaker: 'Odysseus', text: 'Courage. Do not think of death. But tell me true: where does Hector sleep, and where do the Trojans keep their watch?', cite: '10.383-389' },
+  dolonTells: { speaker: 'Dolon', text: 'The Thracians have just come, apart from the rest, at the very end. Their king is Rhesus. His horses are the finest I have seen, whiter than snow and swift as the wind.', cite: '10.433-437' },
+  dolonDeath: { speaker: 'Narrator', text: 'He reached to touch Diomedes\' chin in supplication, but Diomedes struck him on the neck with his sword, and his head was in the dust while he still spoke.', cite: '10.454-457' },
+  thraciansAsleep: { speaker: 'Narrator', text: 'They came to the camp of the Thracians. The men slept, worn out with toil, their armour laid neatly by them, and each man\'s horses beside him.', cite: '10.469-473' },
+  strikeSleepers: { speaker: 'Odysseus', text: 'There is the man, Diomedes, and there the horses Dolon told us of. Kill the men. Leave the horses to me.', cite: '10.477-481' },
+  rhesus: { speaker: 'Narrator', text: 'The thirteenth was the king himself. He breathed hard in his sleep, for an evil dream stood over his head that night.', cite: '10.494-497' },
+  thraciansWake: { speaker: 'Narrator', text: 'Apollo saw Athena by Diomedes, and in anger roused Hippocoon, counsellor of the Thracians. He woke, and cried aloud.', cite: '10.515-522' },
+  horses: { speaker: 'Odysseus', text: 'The horses! Up, Diomedes, and away to the ships before a god rouses the Trojans.', cite: '10.498-511' },
+  horsesTaken: { speaker: 'Narrator', text: 'Odysseus drove the horses out with his bow, for he had not thought to take the shining whip from the chariot, and they flew gladly toward the hollow ships.', cite: '10.498-514' },
+
+  // ---- Book XI (map) ----
+  agamemnonAristeia: { speaker: 'Narrator', text: 'At dawn Agamemnon put on his bronze and drove the Trojans back to the Scaean gate, until a spear tore his arm and he went back to the ships in pain.', cite: '11.15-283' },
+  diomedesShot: { speaker: 'Narrator', text: 'Paris, hiding behind a grave mound, shot Diomedes through the foot. And Odysseus was left alone, with no Achaean beside him, for fear had taken them all.', cite: '11.369-402' },
+
+  // ---- 3 Odysseus Alone (Book XI) ----
+  aloneThink: { speaker: 'Odysseus', text: 'What will become of me? It is bad if I run in fear of their numbers, worse if I am caught alone. But why does my heart debate this? I know that cowards leave the fight.', greek: 'ΩΜΟΙ ΕΓΩ, ΤΙ ΠΑΘΩ;', cite: '11.404-410' },
+  aloneJackals: { speaker: 'Narrator', text: 'The Trojans closed round him, as hounds and young men press round a wild boar that comes out of the thicket, whetting its white tusks.', cite: '11.414-418' },
+  socus: { speaker: 'Socus', text: 'Famous Odysseus, today you will boast of killing both sons of Hippasus, or lose your life to my spear!', cite: '11.430-433' },
+  socusWound: { speaker: 'Narrator', text: 'Socus struck his round shield. The spear drove through it and tore the skin from his side, but Athena did not let it reach his vitals.', cite: '11.434-438' },
+  socusDead: { speaker: 'Odysseus', text: 'Socus, the end has come for you. No father or mother will close your eyes. The birds will tear you.', cite: '11.441-455' },
+  aloneCall: { speaker: 'Odysseus', text: 'Menelaus! Ajax! To me!', cite: '11.461-463' },
+  menelausHears: { speaker: 'Menelaus', text: 'Ajax, I hear Odysseus calling, like a man cut off alone. Come, let us go to him through the press.', cite: '11.465-471' },
+  ajaxCome: { speaker: 'Narrator', text: 'Ajax came near, carrying his shield like a tower, and the Trojans scattered this way and that.', greek: 'ΦΕΡΩΝ ΣΑΚΟΣ ΗΥΤΕ ΠΥΡΓΟΝ', cite: '11.485-486' },
+  aloneEnd: { speaker: 'Narrator', text: 'Menelaus took Odysseus by the hand and led him out of the throng, while his squire drove up the chariot.', cite: '11.487-488' },
+
+  // ---- Books XII–XVIII (map) ----
+  wall: { speaker: 'Narrator', text: 'Hector smashed the gate of the Achaean wall with a great stone. His eyes blazed like fire as he leapt through, and the Trojans poured in toward the ships.', cite: '12.445-471' },
+  patroclusAsks: { speaker: 'Patroclus', text: 'Achilles, if you will not fight, then lend me your armour. The Trojans may take me for you, and draw back from the ships.', cite: '16.36-43' },
+  patroclusDies: { speaker: 'Narrator', text: 'Patroclus drove the Trojans to the walls, until Apollo struck him, Euphorbus speared him, and Hector gave the last blow.', cite: '16.786-857' },
+  antilochusNews: { speaker: 'Antilochus', text: 'Son of Peleus, Patroclus lies dead. They are fighting over his naked body. Hector has your armour.', cite: '18.18-21' },
+  grief: { speaker: 'Narrator', text: 'A black cloud of grief came over Achilles. He poured dust over his head and lay in the dust, and tore his hair.', cite: '18.22-27' },
+
+  // ---- 4 The Trench (Book XVIII) ----
+  irisCome: { speaker: 'Iris', text: 'Rise, son of Peleus. Hector longs to cut off Patroclus\' head and set it on the palisade. Go to the trench as you are, and show yourself to the Trojans.', cite: '18.170-198' },
+  aegisFlame: { speaker: 'Narrator', text: 'Athena threw the tasselled aegis round his mighty shoulders, and set a golden cloud about his head, and from it blazed a fire.', cite: '18.203-206' },
+  shoutObj: { speaker: 'Narrator', text: 'He stood at the trench, and did not go among the Achaeans. There he shouted, and far off Pallas Athena raised her voice with his.', cite: '18.215-218' },
+  shout1: { speaker: 'Narrator', text: 'Clear as a trumpet\'s note when an enemy besieges a city, so clear rang out the voice of the son of Aeacus.', cite: '18.219-221' },
+  shout2: { speaker: 'Narrator', text: 'When the Trojans heard the brazen voice of Achilles, their hearts were shaken, and the horses swung the chariots round.', cite: '18.222-224' },
+  shout3: { speaker: 'Narrator', text: 'Three times great Achilles shouted across the trench, and three times the Trojans and their allies were thrown into confusion.', cite: '18.228-229' },
+  trojansCrush: { speaker: 'Narrator', text: 'Twelve of their best men died there among their own chariots and spears.', cite: '18.230-231' },
+  carryPatroclus: { speaker: 'Achilles', text: 'Bring him out of the arrows. Lay him on the bier.', cite: '18.231-233' },
+  achillesWeeps: { speaker: 'Achilles', text: 'I will not bury you, Patroclus, until I bring here the armour and the head of Hector, who killed you.', cite: '18.333-335' },
+
+  // ---- Books XVIII–XX (map) ----
+  shield: { speaker: 'Narrator', text: 'Hephaestus made him a shield, great and strong, and on it he wrought the earth and sky and sea, the sun and moon, and two cities of mortal men.', cite: '18.478-490' },
+  reconcile: { speaker: 'Achilles', text: 'Son of Atreus, let it be done with. I end my anger now.', cite: '19.56-68' },
+  xanthus: { speaker: 'Xanthus', text: 'This time we will bring you home alive, mighty Achilles. But the day of your death is near.', cite: '19.408-417' },
+  aeneas: { speaker: 'Narrator', text: 'Achilles met Aeneas on the plain, and would have killed him, but Poseidon lifted him over the ranks and set him down at the edge of the battle.', cite: '20.318-339' },
+
+  // ---- 5 The River (Book XXI) ----
+  riverDrive: { speaker: 'Narrator', text: 'When they came to the ford of the fair-flowing Xanthus, Achilles split the Trojans. Half fled to the city; half were penned in the deep river.', cite: '21.1-11' },
+  riverFight: { speaker: 'Achilles', text: 'Into the river, then. Let Scamander take them.' },
+  lycaon: { speaker: 'Lycaon', text: 'I clasp your knees, Achilles. Respect me and pity me. I am not of the same womb as Hector, who killed your friend.', cite: '21.74-96' },
+  achillesLycaon: { speaker: 'Achilles', text: 'Come, friend, you must die too. Why lament like this? Patroclus died, a far better man than you.', greek: 'ΑΛΛΑ, ΦΙΛΟΣ, ΘΑΝΕ ΚΑΙ ΣΥ', cite: '21.106-107' },
+  asteropaeus: { speaker: 'Asteropaeus', text: 'Son of Peleus, why ask my birth? I come from deep-soiled Paeonia, and I am the grandson of the river Axius.', cite: '21.153-160' },
+  scamanderSpeaks: { speaker: 'Scamander', text: 'Achilles, my lovely streams are full of corpses. I cannot pour my water into the bright sea. Drive them onto the plain. Stop!', cite: '21.214-221' },
+  achillesDefies: { speaker: 'Achilles', text: 'It will be as you say, Scamander. But I will not stop killing Trojans until I have penned them in their city and faced Hector.', cite: '21.223-226' },
+  riverRises: { speaker: 'Narrator', text: 'The river rushed at him, swelling high and roaring like a bull. The great wave stood over Achilles and beat on his shield.', cite: '21.234-242' },
+  riverPray: { speaker: 'Achilles', text: 'Father Zeus, will no god save me from the river? Let me not die like a herdsman\'s boy swept off by a winter torrent.', cite: '21.273-283' },
+  hephaestus: { speaker: 'Narrator', text: 'Hera cried out to Hephaestus, and he turned a wondrous fire on the river. The elms and willows burned, and the eels and fishes writhed in the boiling water.', cite: '21.328-355' },
+  riverYield: { speaker: 'Scamander', text: 'Hephaestus, no god can stand against you. Let it be. Let Achilles drive the Trojans from their city. What is the strife to me?', cite: '21.357-360' },
+
+  // ---- Book XXI–XXII (map) ----
+  agenor: { speaker: 'Narrator', text: 'Apollo took the shape of Agenor and led Achilles away across the plain, while the routed Trojans crowded gladly into the city like fawns.', cite: '21.595-611' },
+  priamBegs: { speaker: 'Priam', text: 'Hector, my child, do not wait for that man alone, outside the walls. Come inside, and save the men and women of Troy.', cite: '22.38-57' },
+  hecuba: { speaker: 'Hecuba', text: 'Hector, my son, pity me. Remember the breast I gave you. Fight him from inside the wall.', cite: '22.82-89' },
+
+  // ---- 6 Hector (Book XXII) ----
+  hectorWaits: { speaker: 'Narrator', text: 'Hector stood before the Scaean gate, as a snake waits at its hole for a man, swollen with poison.', cite: '22.93-97' },
+  hectorThinks: { speaker: 'Hector', text: 'Better to meet him in battle at once, and see to which of us Zeus gives the glory.', cite: '22.129-130' },
+  hectorFlees: { speaker: 'Narrator', text: 'But trembling took Hector when he saw him, and he could no longer stand. He left the gate behind him, and ran.', cite: '22.136-137' },
+  chaseFalcon: { speaker: 'Narrator', text: 'As a falcon in the mountains swoops on a trembling dove, so Achilles flew straight at him.', cite: '22.139-142' },
+  chaseSprings: { speaker: 'Narrator', text: 'Past the lookout and the wind-blown fig tree they ran, to the two springs of Scamander, one warm, one cold as snow, where Trojan wives once washed their shining clothes.', cite: '22.145-156' },
+  chaseLap: { speaker: 'Narrator', text: 'Three times they circled the city of Priam on their swift feet, and all the gods looked on.', cite: '22.165-166' },
+  chaseDream: { speaker: 'Narrator', text: 'As in a dream a man cannot catch the one he chases, nor can the other escape, so Achilles could not catch him, nor Hector get away.', cite: '22.199-201' },
+  deiphobus: { speaker: 'Hector', text: 'Deiphobus! You came out for me, brother, when the others stayed inside. Let us stand and fight him together.', cite: '22.229-237' },
+  hectorTurns: { speaker: 'Hector', text: 'I will not run from you any longer, son of Peleus. Let us swear by the gods: if Zeus gives me the victory, I will not shame your body.', cite: '22.250-259' },
+  achillesRefuse: { speaker: 'Achilles', text: 'Hector, do not talk to me of oaths. There are no oaths between lions and men, nor do wolves and lambs agree.', greek: 'ΩΣ ΟΥΚ ΕΣΤΙ ΛΕΟΥΣΙ ΚΑΙ ΑΝΔΡΑΣΙΝ ΟΡΚΙΑ ΠΙΣΤΑ', cite: '22.261-264' },
+  hectorAlone: { speaker: 'Hector', text: 'Deiphobus! A spear! ... He is gone. The gods have called me to my death. Athena deceived me.', cite: '22.294-299' },
+  hectorCharge: { speaker: 'Hector', text: 'Let me not die without a fight and without glory, but do some great thing first, for men to come to hear of.', greek: 'ΜΗ ΜΑΝ ΑΣΠΟΥΔΙ ΓΕ ΚΑΙ ΑΚΛΕΙΩΣ ΑΠΟΛΟΙΜΗΝ', cite: '22.304-305' },
+  hectorThroat: { speaker: 'Narrator', text: 'His bronze armour covered all of him, but at the collarbone, where the throat joins the shoulder, there was an opening. There Achilles drove his spear.', cite: '22.322-327' },
+  hectorDying: { speaker: 'Hector', text: 'I know you well. Your heart is iron. But beware, lest I become the gods\' anger on you, on the day when Paris and Phoebus Apollo kill you at the Scaean gate.', cite: '22.356-360' },
+  hectorEnd: { speaker: 'Achilles', text: 'Die. I will take my own death whenever Zeus and the other gods wish to bring it.', cite: '22.365-366' },
+
+  // ---- Book XXIII (map) ----
+  ghost: { speaker: 'Patroclus', text: 'You sleep, Achilles, and have forgotten me. Bury me quickly, so I may pass the gates of Hades. And let one urn hold both our bones.', cite: '23.69-92' },
+  pyre: { speaker: 'Narrator', text: 'They built a pyre a hundred feet each way and laid Patroclus on top. All night Achilles poured wine on the ground and called on the soul of his friend.', cite: '23.163-225' },
+
+  // ---- 7 The Games (Book XXIII) ----
+  gamesOpen: { speaker: 'Achilles', text: 'Now the footrace. Here is the prize: a silver mixing bowl, the loveliest in all the world, made by the skilled Sidonians.', cite: '23.740-749' },
+  runners: { speaker: 'Narrator', text: 'Up rose swift Ajax, son of Oileus, and Odysseus of many devices, and after them Antilochus, who outran all the young men.', cite: '23.754-756' },
+  raceGo: { speaker: 'Achilles', text: 'To the post and back. Go!', cite: '23.757-758' },
+  raceClose: { speaker: 'Narrator', text: 'Close behind Ajax ran Odysseus, as close as the rod to a woman\'s breast when she draws it to the weaving. His feet trod in Ajax\'s tracks before the dust settled.', cite: '23.759-765' },
+  racePray: { speaker: 'Odysseus', text: 'Hear me, goddess, grey-eyed Athena. Be kind, and come to help my feet!', cite: '23.770' },
+  raceAthena: { speaker: 'Narrator', text: 'Pallas Athena heard him, and made his limbs light, his feet and his hands.', cite: '23.771-772' },
+  raceSlip: { speaker: 'Narrator', text: 'As they were about to dart up for the prize, Ajax slipped as he ran, for Athena tripped him, where the dung was spread from the slaughtered bulls.', cite: '23.773-777' },
+  ajaxDung: { speaker: 'Ajax', text: 'Curse it! The goddess tripped my feet, the one who always stands by Odysseus like a mother!', cite: '23.782-783' },
+  raceWin: { speaker: 'Antilochus', text: 'You know it well, friends: the immortals still honour the older men. It is hard for any Achaean to race him, except Achilles.', cite: '23.787-792' },
+  raceLost: { speaker: 'Antilochus', text: 'The bowl is mine, son of Laertes!' },
+
+  // ---- Book XXIV (map) ----
+  priamCome: { speaker: 'Narrator', text: 'Hermes led old Priam through the night to the hut of Achilles. He came in unseen, clasped Achilles\' knees, and kissed the terrible hands that had killed so many of his sons.', cite: '24.477-479' },
+  priamKiss: { speaker: 'Priam', text: 'Remember your own father, Achilles. I have endured what no man on earth has endured before: I have put to my lips the hand of the man who killed my son.', greek: 'ΜΝΗΣΑΙ ΠΑΤΡΟΣ ΣΟΙΟ, ΘΕΟΙΣ ΕΠΙΕΙΚΕΛ’ ΑΧΙΛΛΕΥ', cite: '24.486-506' },
+  bothWeep: { speaker: 'Narrator', text: 'The two of them remembered. Priam wept for Hector, crouched at Achilles\' feet, and Achilles wept for his father, and again for Patroclus.', cite: '24.509-512' },
+  hectorBuried: { speaker: 'Narrator', text: 'So they held the funeral of Hector, tamer of horses.', greek: 'ΩΣ ΟΙ Γ’ ΑΜΦΙΕΠΟΝ ΤΑΦΟΝ ΕΚΤΟΡΟΣ ΙΠΠΟΔΑΜΟΙΟ', cite: '24.804' },
+
+  // ---- Battle barks ----
+  atThem: { speaker: 'Odysseus', text: 'At them!' },
+  atThemA: { speaker: 'Achilles', text: 'Now, Trojans!' },
+  holdFast: { speaker: 'Achaean', text: 'Friends, be men, and take up a valiant heart!', greek: 'Ω ΦΙΛΟΙ, ΑΝΕΡΕΣ ΕΣΤΕ, ΚΑΙ ΑΛΚΙΜΟΝ ΗΤΟΡ ΕΛΕΣΘΕ', cite: '15.561' },
+  endure: { speaker: 'Odysseus', text: 'Endure, my heart. You have endured worse than this.', greek: 'ΤΕΤΛΑΘΙ ΔΗ, ΚΡΑΔΙΗ' },
+};
+
+/**
+ * The chapters the player plays, in order. hero: who the player is ('odysseus' | 'achilles').
+ * scene: world.setScene() config. loadout: the player's gear at the start (player.setLoadout).
+ * Each chapter's script lives in game/story.js under the same id.
+ */
+export const CHAPTERS = [
+  { id: 'thersites', title: 'Thersites', book: 'Book II', kicker: 'The army runs for the ships', hero: 'odysseus', scene: { base: 'coast', sets: ['camp'], time: 'morning' }, tier: 1,
+    loadout: { sword: false, shield: false, spears: 0, bow: false, arrows: 0, fists: true, weapon: 'fists' } },
+  { id: 'dolon', title: 'The Night Raid', book: 'Book X', kicker: 'Odysseus and Diomedes', hero: 'odysseus', scene: { base: 'coast', sets: ['plain'], time: 'nightfall' }, tier: 1,
+    loadout: { sword: true, shield: true, spears: 2, bow: true, arrows: 12, weapon: 'sword' } },
+  { id: 'alone', title: 'Odysseus Alone', book: 'Book XI', kicker: 'Cut off on the plain', hero: 'odysseus', scene: { base: 'coast', sets: ['plain'], time: 'afternoon' }, tier: 2,
+    loadout: { sword: true, shield: true, spears: 2, bow: true, arrows: 12, weapon: 'sword' } },
+  { id: 'trench', title: 'The Trench', book: 'Book XVIII', kicker: 'Achilles shows himself', hero: 'achilles', scene: { base: 'coast', sets: ['camp'], time: 'dusk' }, tier: 2,
+    loadout: { sword: false, shield: false, spears: 0, bow: false, arrows: 0, fists: true, weapon: 'fists' } },
+  { id: 'river', title: 'The River', book: 'Book XXI', kicker: 'Achilles and Scamander', hero: 'achilles', scene: { base: 'coast', sets: ['river'], time: 'noon' }, tier: 2,
+    loadout: { sword: true, shield: true, spears: 2, bow: false, arrows: 0, weapon: 'sword' },
+    // "Fight again" after a fall in the flood starts at the flood, not back in the fighting.
+    checkpoints: { flood: { scene: { base: 'coast', sets: ['river'], time: 'noon' }, kicker: 'The river rises', place: 'coastBattle' } } },
+  { id: 'hector', title: 'Hector', book: 'Book XXII', kicker: 'Before the Scaean gate', hero: 'achilles', scene: { base: 'coast', sets: ['walls'], time: 'afternoon' }, tier: 3,
+    loadout: { sword: true, shield: true, spears: 1, bow: false, arrows: 0, weapon: 'sword' },
+    checkpoints: { duel: { scene: { base: 'coast', sets: ['walls'], time: 'afternoon' }, kicker: 'The duel', place: 'coastBattle' } } },
+  { id: 'games', title: 'The Games', book: 'Book XXIII', kicker: 'The footrace', hero: 'odysseus', scene: { base: 'coast', sets: ['camp'], time: 'morning' }, tier: 1,
+    loadout: { sword: false, shield: false, spears: 0, bow: false, arrows: 0, fists: true, weapon: 'fists' } },
+];
+
+/** Display names of the heroes. */
+export const HEROES = Object.freeze({
+  odysseus: { name: 'Odysseus', epithet: 'of many devices', greek: 'ΟΔΥΣΣΕΥΣ' },
+  achilles: { name: 'Achilles', epithet: 'swift-footed', greek: 'ΑΧΙΛΛΕΥΣ' },
+});
+/** The hero of chapter `c` (a CHAPTERS entry), 'odysseus' if it names none. */
+export const heroOf = (c) => (c && c.hero) || 'odysseus';
+
+/** Chapter by id, and its 1-based number. */
+export const chapterById = (id) => CHAPTERS.find((c) => c.id === id) || null;
+export const chapterNumber = (id) => CHAPTERS.findIndex((c) => c.id === id) + 1;
+
+/** The chapter the war has reached (1-based), from the saved progress (`iliad.progress`: { chapter, id, done }). */
+export function progressChapter(p) {
+  if (!p || typeof p !== 'object') return 1;
+  const byId = typeof p.id === 'string' ? chapterNumber(p.id) : 0;
+  const n = byId > 0 ? byId : Math.floor(Number(p.chapter) || 1);
+  return Math.min(CHAPTERS.length, Math.max(1, n));
+}
+/** The progress to save once chapter n (1-based) is reached; past the last, the poem is done. */
+export function progressRecord(n) {
+  const done = n > CHAPTERS.length;
+  const chapter = Math.min(CHAPTERS.length, Math.max(1, Math.floor(n) || 1));
+  return { chapter, id: CHAPTERS[chapter - 1].id, done };
+}
+
+/** The end card of each chapter: the lines Homer closes the episode with. */
+export const END_CARDS = {
+  thersites: { quote: 'Odysseus has done a thousand fine things, but this is the best thing he has done among the Argives.', cite: 'Iliad 2.272-274' },
+  dolon: { quote: 'They drove the horses to the hollow ships, and Odysseus hung the bloody spoils of Dolon on the stern, for Athena.', cite: 'Iliad 10.570-571' },
+  alone: { quote: 'Ajax came near, carrying his shield like a tower, and the Trojans scattered.', cite: 'Iliad 11.485-486' },
+  trench: { quote: 'Three times great Achilles shouted across the trench, and three times the Trojans were thrown into confusion.', cite: 'Iliad 18.228-229' },
+  river: { quote: 'So the river\'s fair streams were held back, for Hera stopped them, angry as she was.', cite: 'Iliad 21.383-384' },
+  hector: { quote: 'His soul flew from his limbs and went down to the house of Hades, wailing its fate, leaving its manhood and youth.', cite: 'Iliad 22.362-363' },
+  games: { quote: 'Antilochus took the last prize, smiling, and spoke to the Argives.', cite: 'Iliad 23.785-786' },
+};
+
+/**
+ * Places on the war map, in map units (0–1000 across, 0–620 down: west left, north up): the
+ * Troad, from the Hellespont down to Tenedos. Traditional identifications; Homer's Troy is the
+ * mound of Hisarlik.
+ */
+export const PLACES = {
+  ships: { x: 446, y: 214, name: 'The ships', greek: 'ΝΗΕΣ' },
+  scamander: { x: 470, y: 330, name: 'The ford of Scamander', greek: 'ΣΚΑΜΑΝΔΡΟΣ' },
+  plain: { x: 560, y: 300, name: 'The plain', greek: 'ΠΕΔΙΟΝ' },
+  thracians: { x: 640, y: 262, name: 'The Thracian camp', greek: 'ΘΡΗΙΚΕΣ' },
+  troy: { x: 654, y: 380, name: 'Troy', greek: 'ΙΛΙΟΣ' },
+  ida: { x: 900, y: 560, name: 'Mount Ida', greek: 'ΙΔΗ' },
+  tenedos: { x: 150, y: 520, name: 'Tenedos', greek: 'ΤΕΝΕΔΟΣ' },
+  hellespont: { x: 360, y: 90, name: 'The Hellespont', greek: 'ΕΛΛΗΣΠΟΝΤΟΣ' },
+};
+
+/**
+ * The legs of the war map: shown before chapter `to` (or the end, to = 'home'). path: the places
+ * the marker moves through. lines: what is told on the way. items: gear gained.
+ */
+export const LEGS = [
+  { to: 'thersites', title: 'The wrath', path: ['tenedos', 'ships'], lines: ['menin', 'quarrel', 'thetis', 'dream'] },
+  { to: 'dolon', title: 'Ten thousand fires', path: ['ships', 'scamander', 'troy', 'plain', 'ships'], lines: ['paris', 'diomedes', 'andromache', 'embassy', 'achillesChoice', 'nestorSpy', 'diomedesPick'] },
+  { to: 'alone', title: 'Dawn on the plain', path: ['thracians', 'ships', 'plain'], lines: ['agamemnonAristeia', 'diomedesShot'] },
+  { to: 'trench', title: 'The ships burn', path: ['plain', 'ships', 'troy', 'ships'], lines: ['wall', 'patroclusAsks', 'patroclusDies', 'antilochusNews', 'grief'] },
+  { to: 'river', title: 'The shield', path: ['ships', 'plain', 'scamander'], lines: ['shield', 'reconcile', 'xanthus', 'aeneas'] },
+  { to: 'hector', title: 'To the walls', path: ['scamander', 'plain', 'troy'], lines: ['agenor', 'priamBegs', 'hecuba'] },
+  { to: 'games', title: 'The pyre', path: ['troy', 'ships'], lines: ['ghost', 'pyre'] },
+  { to: 'home', title: 'Priam', path: ['troy', 'ships', 'troy'], lines: ['priamCome', 'priamKiss', 'bothWeep', 'hectorBuried'] },
+];
+
+/** Short, after-chapter rewards (player.gear and items), shown on the map. */
+export const REWARDS = {
+  dolon: { gear: { armor: 0.1 }, name: 'The boar\'s-tusk helmet', desc: 'Meriones\' leather helmet, ranked with white boar\'s tusks (Iliad 10.261-265): −10% damage taken.' },
+  alone: { gear: { maxHpBonus: 20 }, name: 'Athena\'s care', desc: 'The spear did not reach your vitals: +20 health.' },
+  trench: { gear: { armor: 0.25, swordMul: 1.3 }, name: 'The arms of Hephaestus', desc: 'A divine shield, breastplate, helmet and greaves: −25% damage taken, +30% sword damage.' },
+};

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon (API 24-25): the crested helmet on the app's colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="@color/icon_bg" android:pathData="M18,0h72a18,18 0,0 1,18,18v72a18,18 0,0 1,-18,18h-72a18,18 0,0 1,-18,-18v-72a18,18 0,0 1,18,-18z" />
+    <!-- the horsehair crest -->
+    <path android:fillColor="#A3201C" android:pathData="M27,38 C28,23 47,15 64,18 C76,20 83,27 84,35 L77,37 C73,30 65,27 55,27 C44,27 36,31 33,39 Z" />
+    <path android:strokeColor="#6E1210" android:strokeWidth="1" android:strokeLineCap="round" android:pathData="M33,32 C40,24 52,21 62,22 M36,35 C43,28 53,25 63,26 M66,22 C73,24 78,28 80,33" />
+    <!-- the bronze helmet with its cheek pieces -->
+    <path android:fillColor="#C9973F" android:pathData="M33,46 C33,33 43,26 55,26 C67,26 76,33 76,46 L76,68 C76,76 71,82 64,84 L46,84 C39,82 33,76 33,68 Z" />
+    <!-- the T of the face opening, the nose guard down its middle -->
+    <path android:fillColor="#141010" android:pathData="M39,49 L71,49 C71,53 69,56 66,56 L58,56 L58,84 L52,84 L52,56 L44,56 C41,56 39,53 39,49 Z" />
+    <path android:fillColor="#C9973F" android:pathData="M53.6,46 L56.4,46 L56.4,66 C56.4,67 53.6,67 53.6,66 Z" />
+    <!-- brow ridge and a gleam on the dome -->
+    <path android:strokeColor="#7A5420" android:strokeWidth="1.8" android:strokeLineCap="round" android:pathData="M35,46.5 C45,43.5 65,43.5 75,46.5" />
+    <path android:strokeColor="#F3D9A0" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M40,40 C42,34 48,30 55,30" />
+</vector>
