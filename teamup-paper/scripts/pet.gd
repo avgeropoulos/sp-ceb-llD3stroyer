@@ -290,7 +290,7 @@ static func raindrop_pal() -> Node3D:
 	var n := Node3D.new()
 	P.part(n, P.sph(0.15), Vector3(0, 0.16, 0), Color("4aa8ff"), Vector3(1, 0.95, 1))
 	P.part(n, P.cyl(0.0, 0.133, 0.2, 16), Vector3(0, 0.33, 0), Color("4aa8ff"))
-	P.part(n, P.sph(0.03), Vector3(-0.06, 0.23, 0.125), Color("d8f0ff"), Vector3(0.8, 1.4, 0.5), Vector3.ZERO, false)
+	P.part(n, P.sph(0.03), Vector3(-0.05, 0.31, 0.09), Color("d8f0ff"), Vector3(0.7, 1.5, 0.5), Vector3.ZERO, false)
 	for sx in [-1.0, 1.0]:
 		P.part(n, P.sph(0.036), Vector3(sx * 0.055, 0.2, 0.128), Color("23233a"), Vector3(1, 1.3, 0.5), Vector3.ZERO, false)
 		P.part(n, P.sph(0.012), Vector3(sx * 0.055 - 0.01, 0.215, 0.145), Color("ffffff"), Vector3.ONE, Vector3.ZERO, false)

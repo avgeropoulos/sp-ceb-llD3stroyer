@@ -2594,7 +2594,7 @@ def turtle_boss(name, kind, frame):
         p.oval(cx + 7, hy0 - 20, 4.5, 4.5, GR)
     if "umbrellahat" in L["extra"]:   # STORM KRAG: a big red and white striped umbrella on his head as a hat (wavy edge, yellow knob, two raindrops)
         UR, UW, UY, UB = rgb("#e8413b"), rgb("#fdfdf4"), rgb("#ffd23a"), rgb("#6ac8ff")
-        ux, uy, urx, ury = cx + 7, hy0 - 13, 23, 15
+        ux, uy, urx, ury = cx + 7, hy0 - 11, 23, 12
         p.rect(ux - 1.2, uy - 2, ux + 1.2, hy0 + 1, rgb("#8a5a2a"), r=0)
         dome = [(ux + urx * math.cos(math.pi + math.pi * t / 24.0), uy + ury * math.sin(math.pi + math.pi * t / 24.0)) for t in range(25)]
         p.poly(dome, UR)
@@ -2604,9 +2604,9 @@ def turtle_boss(name, kind, frame):
             p.poly(wedge, UW, ink=False)
         for k in range(6):
             p.oval(ux - urx + 3.8 + k * (2 * urx - 7.6) / 5.0, uy + 0.5, 3.8, 2.2, UR if k % 2 == 0 else UW)
-        p.oval(ux, uy - ury - 1.5, 2.6, 2.6, UY)
-        p.oval(ux - urx - 2, uy + 7, 1.6, 2.6, UB)
-        p.oval(ux + urx + 2, uy + 11, 1.6, 2.6, UB)
+        p.oval(ux, uy - ury - 0.5, 2.4, 2.4, UY)
+        p.oval(ux - urx - 2, uy + 7, 2.2, 3.4, UB, ink=False)
+        p.oval(ux + urx + 2, uy + 11, 2.2, 3.4, UB, ink=False)
     if "sockhat" in L["extra"]:   # SOCK KRAG: a giant floppy striped sock on his head (purple cuff, yellow heel and toe) and green stink lines
         SW, SP, SY, SG = rgb("#fdfdf4"), rgb("#8a5bc4"), rgb("#ffd23a"), rgb("#5ab832")
         sock = [(cx + 2, hy0 - 10), (cx - 2, hy0 - 18.5), (cx + 17, hy0 - 19), (cx + 26, hy0 - 14)]

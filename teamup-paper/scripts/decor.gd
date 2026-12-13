@@ -2685,7 +2685,7 @@ static func _furniture(r: Node3D, id: String) -> void:
 				var ux := cos(ua) * 0.07
 				var uz := sin(ua) * 0.07
 				var lean := Vector3(sin(ua) * 0.12, 0, -cos(ua) * 0.12)
-				P.call(r, Toys.cyl(0.02, 0.1, 0.42, 10), Vector3(ux, 0.6, uz), Color(uc[k]), Vector3.ONE, lean)
+				P.call(r, Toys.cyl(0.08, 0.02, 0.42, 10), Vector3(ux, 0.6, uz), Color(uc[k]), Vector3.ONE, lean)
 				P.call(r, Toys.cyl(0.012, 0.012, 0.1, 6), Vector3(ux * 1.5, 0.81, uz * 1.5), Color("8a5a2a"), Vector3.ONE, lean)
 				P.call(r, Toys.sph(0.035), Vector3(ux * 1.6, 0.87, uz * 1.6), Color("8a5a2a"), Vector3(1.4, 0.8, 0.8), Vector3(0, -ua, 0))
 		"rainbow_lamp":   # a glowing little rainbow arch (red, orange, yellow, green and blue) standing on two fluffy white clouds
