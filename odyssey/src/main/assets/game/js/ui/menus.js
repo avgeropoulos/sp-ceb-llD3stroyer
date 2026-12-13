@@ -5,13 +5,13 @@
 // ctx.applyControls(), so the app rotates at once and the CSS media queries re-lay out the menus.
 import { clamp } from '../core/math.js';
 import { boonById } from '../game/boons.js';
-import { CHAPTERS } from '../game/chapters.js';
+import { CHAPTERS, progressChapter } from '../game/chapters.js';
 
 const chapterTitle = (n) => (CHAPTERS[clamp(n | 0, 1, CHAPTERS.length) - 1] || CHAPTERS[0]).title;
 import { HILT_RELEASED, effectiveGrip, appOrientation, sensitivityKey, flipKeys } from '../core/grip.js';
 import { SENSITIVITY_MIN, SENSITIVITY_MAX } from '../motion/gestures.js';
 
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII'];
 const roman = (n) => ROMAN[n] || String(n);
 const groupDigits = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
@@ -197,8 +197,7 @@ export function createMenus(ctx) {
   /** The chapter the voyage has reached (game/story.js saves it as each chapter ends). */
   function loadProgress() {
     const s = storage();
-    const p = (s && s.load('odyssey.progress', null)) || {};
-    return clamp(+p.chapter || 1, 1, CHAPTERS.length);
+    return progressChapter(s && s.load('odyssey.progress', null));
   }
   function saveBest() {
     const s = storage();
@@ -1134,7 +1133,7 @@ export function createMenus(ctx) {
       case 'again':
         sfx('uiConfirm');
         if (lastRun && lastRun.victory) startFlow('voyage', { to: 1 }, name);
-        else startFlow('battle', { day: clamp((lastRun && lastRun.day) || 1, 1, CHAPTERS.length) }, name);
+        else startFlow('battle', { day: clamp((lastRun && lastRun.day) || 1, 1, CHAPTERS.length), retry: true }, name);
         break;
       case 'title':
         sfx('uiTap');

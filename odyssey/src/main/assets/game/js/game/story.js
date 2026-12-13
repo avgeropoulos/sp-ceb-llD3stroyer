@@ -11,10 +11,11 @@
  * 'chapterComplete' { id, number, next }, 'victory'.
  */
 import * as THREE from 'three';
-import { CHAPTERS, LINES, END_CARDS, REWARDS, chapterNumber } from './chapters.js';
+import { CHAPTERS, LINES, END_CARDS, REWARDS, chapterNumber, progressChapter, progressRecord } from './chapters.js';
 import { clipFor } from './voiceclips.js';
 import { ALLY_SLOTS } from './campaign.js';
 import { clamp, yawTo, angleDiff } from '../core/math.js';
+import { motionScale } from '../core/comfort.js';
 
 const GAME_OVER_DELAY = 3.2;
 const VOICE_GAP = 0.35;
@@ -129,7 +130,7 @@ export function voiceLine(key) {
  */
 export const PLACES = Object.freeze({
   ismarus: 'coastBattle', lotus: 'coastCalm', cyclops: 'cave', laestrygonians: 'coastBattle', circe: 'coastCalm',
-  hades: 'underworld', sirens: 'seaCalm', scylla: 'sea', scheria: 'games', irus: 'courtyard', bow: 'hall', laertes: 'orchard',
+  hades: 'underworld', sirens: 'seaCalm', scylla: 'sea', thrinacia: 'pasture', scheria: 'games', irus: 'courtyard', bow: 'hall', laertes: 'orchard',
 });
 
 /** 1-based chapter number clamped to the campaign. */
@@ -165,6 +166,7 @@ export function createStory(ctx) {
     completeAt: -1,
     kills: 0,
     stats: {},
+    checkpoint: null, // { index, part }: where "Fight again" picks a chapter up (see checkpoint())
   };
   const voiceQ = [];
   let voiceBusy = 0;
@@ -469,11 +471,12 @@ export function createStory(ctx) {
    * in script order and with their lengths: audio decodes a window of them at a time from the
    * first (a chapter's lines can outgrow its cache).
    */
-  function prefetchLines(script) {
+  /** Asks audio to decode the lines `scripts` (a chapter script and its parts, in play order) say. */
+  function prefetchLines(scripts) {
     const a = ctx.audio;
-    if (!script || !a || typeof a.preloadVoice !== 'function') return;
+    if (!scripts.length || !a || typeof a.preloadVoice !== 'function') return;
     const files = [];
-    for (const m of String(script).matchAll(/'([A-Za-z0-9_]+)'/g)) {
+    for (const m of scripts.map(String).join('\n').matchAll(/'([A-Za-z0-9_]+)'/g)) {
       const clip = LINES[m[1]] && clipFor(m[1]);
       if (clip && !files.some((f) => f.file === clip.file)) files.push({ file: clip.file, dur: clip.dur });
     }
@@ -481,6 +484,218 @@ export function createStory(ctx) {
   }
 
   // ---- chapter scripts ----
+  /**
+   * Thrinacia III, Zeus' storm (12.403-425), from the ship putting out to the last thunderbolt. `crew`:
+   * the men at the fire, gone aboard behind the curtain; `resumed`: a retry from the checkpoint, where
+   * start() has already shown the ship (the chapter's checkpoints.storm scene).
+   */
+  function* thrinStorm(crew, resumed) {
+    const p = player();
+    const d = ctx.settings && ctx.settings.difficulty;
+    const pace = d === 'story' ? 1.4 : d === 'legend' ? 0.78 : 1;
+    const seaScene = (S.chapter.checkpoints && S.chapter.checkpoints.storm.scene) || { base: 'sea', sets: ['ship'], time: 'afternoon' };
+    clearObjective();
+    p.moveLocked = true;
+    if (!resumed) {
+      curtain(1.2, 1.8, 1.8);
+      yield 1.3;
+      for (const a of crew) vanish(a);
+      S.markers = (ctx.world.setScene ? ctx.world.setScene(seaScene) : {}) || {};
+      sound('setSurface', seaScene);
+    } else music('title');
+    ambience('seaCalm');
+    const ship = ctx.world.set ? ctx.world.set('ship') : null;
+    const decals = [];
+    cleanups.push(() => {
+      const pl = player();
+      if (pl && pl.setDeck) pl.setDeck(null);
+      if (ship) {
+        for (const g of decals.splice(0)) ship.detach(g);
+        if (ship.reset) ship.reset();
+      }
+    });
+    if (ship) {
+      if (ship.reset) ship.reset();
+      ship.setSail && ship.setSail(1);
+      ship.setRowing && ship.setRowing(1);
+    }
+    const rowers = seatRowers();
+    const helm = mk(S.markers, 'helm', [0.85, 0, 7.6]);
+    const helmsman = npc('spartan', helm[0], helm[2], { team: 'greek', facing: PI, scripted: true, variant: 'rower' });
+    const st = mk(S.markers, 'start', [0, 0, 3.2]);
+    p.pos.set(st[0], 0, st[2] - 1.5);
+    p.yaw = 0;
+    if (ship && p.setDeck) p.setDeck(() => ship.tilt);
+    yield 1.6;
+    p.moveLocked = false;
+    yield say('thrinCloud');
+
+    const strikeAt = (pt, strength) => {
+      if (ctx.world.bolt) ctx.world.bolt(pt, { branches: strength > 0.8 ? 3 : 2 });
+      if (ctx.world.lightning) ctx.world.lightning(strength);
+      const pl = player().pos;
+      ev.emit('storyFx', { kind: 'lightning', strength, dist: Math.hypot(pl.x - pt[0], pl.z - pt[2]) });
+    };
+    const seaStrike = () => {
+      const a = ctx.rng.next() * 2 * PI;
+      const r = 28 + ctx.rng.next() * 60;
+      strikeAt([Math.cos(a) * r, -1.2, Math.sin(a) * r], 0.3 + 0.35 * ctx.rng.next());
+    };
+    // The cloud comes down on the ship: the first stroke, the dark, the rain.
+    seaStrike();
+    if (ctx.world.setTimeOfDay) ctx.world.setTimeOfDay('storm');
+    if (ctx.world.setRain) ctx.world.setRain(true);
+    ambience('storm');
+    music('lastStand');
+    if (ship && ship.setStorm) ship.setStorm(motionScale(ctx.settings));
+    const ringGeo = new THREE.RingGeometry(1.3, 1.55, 36).rotateX(-PI / 2);
+    const discGeo = new THREE.CircleGeometry(1.3, 36).rotateX(-PI / 2);
+    cleanups.push(() => {
+      ringGeo.dispose();
+      discGeo.dispose();
+    });
+    const glow = (color) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const STRIKE = 16;
+    const warn = d === 'story' ? 1.7 : d === 'legend' ? 1.05 : 1.3;
+    let gathering = 0; // strokes glowing on the deck, not yet fallen
+    /** A bolt aimed at the deck: a glow gathers on the planks for `warn` s, then it strikes there. */
+    const deckStrike = (x, z) => task(function* strike() {
+      if (!ship) return;
+      gathering++;
+      const g = new THREE.Group();
+      const ringM = glow(0xffd6a0);
+      const discM = glow(0xffe8c8);
+      g.add(new THREE.Mesh(ringGeo, ringM), new THREE.Mesh(discGeo, discM));
+      g.position.set(x, 0.05, z);
+      ship.attach(g);
+      decals.push(g);
+      // Where it gathers, for a player looking elsewhere: a gold arc at the screen's edge (hud.js)
+      // and the air crackling there, louder as it builds.
+      const w0 = ship.deckToWorld(new THREE.Vector3(x, 0.1, z));
+      const at = [w0.x, w0.y, w0.z];
+      ev.emit('threatWarn', { at, seconds: warn });
+      let crack = 0;
+      for (let t = 0; t < warn && S.state === 'playing'; t += 0.03) {
+        const k = t / warn;
+        ringM.opacity = (0.3 + 0.6 * k) * (0.8 + 0.2 * Math.sin(t * 38));
+        discM.opacity = 0.06 + 0.22 * k * k;
+        if (k >= crack) {
+          sound('play', 'crackle', { at, volume: 0.35 + 0.65 * k, rate: 1.5 + 0.6 * k, prio: 3 });
+          crack += 0.22;
+        }
+        yield 0.03;
+      }
+      gathering--;
+      if (S.state === 'playing') {
+        const w = ship.deckToWorld(new THREE.Vector3(x, 0.1, z));
+        strikeAt([w.x, w.y, w.z], 1);
+        const pl = player();
+        if (pl.alive && Math.hypot(pl.pos.x - x, pl.pos.z - z) < 1.5) pl.damage(STRIKE, { kind: 'lightning', relYaw: 0 });
+        ev.emit('storyFx', { kind: 'mark', at: [w.x, 0.2, w.z] });
+        // A scorch that fades.
+        ringM.color.set(0x402010);
+        for (let t = 0; t < 1 && S.state === 'playing'; t += 0.05) {
+          ringM.opacity = 0.5 * (1 - t);
+          discM.opacity = 0.25 * (1 - t);
+          yield 0.05;
+        }
+      }
+      ship.detach(g);
+      const i = decals.indexOf(g);
+      if (i >= 0) decals.splice(i, 1);
+      ringM.dispose();
+      discM.dispose();
+    });
+    const DUR = 40;
+    const tS = S.t;
+    let nextDeck = S.t + 2.5;
+    let nextSea = S.t + 2;
+    let hinted = false;
+    objective('Live through Zeus\' storm', { progress: [0, DUR], sub: 'Stay clear of the glow on the deck' });
+    while (S.t - tS < DUR) {
+      const e = S.t - tS;
+      if (S.t >= nextSea) {
+        seaStrike();
+        nextSea = S.t + 2.2 + ctx.rng.next() * 3.5;
+      }
+      if (S.t >= nextDeck) {
+        // Near Odysseus more often than not: the god's aim is the ship and its master.
+        const pl = player().pos;
+        const near = ctx.rng.next() < 0.65;
+        const x = near ? clamp(pl.x + (ctx.rng.next() - 0.5) * 1.2, -0.7, 0.7) : (ctx.rng.next() - 0.5) * 1.4;
+        const z = near ? clamp(pl.z + (ctx.rng.next() - 0.5) * 2.5, -6.4, 6.4) : -6.4 + ctx.rng.next() * 12.8;
+        deckStrike(x, z);
+        nextDeck = S.t + (3.3 - 1.5 * (e / DUR)) * pace * (0.8 + 0.4 * ctx.rng.next());
+        if (!hinted) {
+          hinted = true;
+          bark('stormStrike');
+        } else if (ctx.rng.next() < 0.15) bark('stormHold');
+      }
+      progress([Math.round(e), DUR]);
+      yield 0.05;
+    }
+    clearObjective();
+    // The last strokes fall before the tale goes on (a line told would letterbox the view on them).
+    while (gathering > 0 && S.state === 'playing') yield 0.05;
+    // The West Wind's squall snaps the forestays; the mast falls aft onto the helmsman (12.407-414).
+    yield say('thrinWest');
+    sound('play', 'creak', { volume: 1, rate: 0.7, prio: 4 });
+    const stripM = glow(0xff5a30);
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 8.2).rotateX(-PI / 2), stripM);
+    strip.position.set(0, 0.06, 3.6);
+    if (ship) {
+      ship.attach(strip);
+      decals.push(strip);
+    }
+    bark('mastWarn');
+    for (let t = 0; t < 2.8 && S.state === 'playing'; t += 0.05) {
+      stripM.opacity = 0.16 + 0.2 * (0.5 + 0.5 * Math.sin(t * 11));
+      yield 0.05;
+    }
+    if (ship) {
+      ship.setSail && ship.setSail(0.06);
+      sound('play', 'wood', { volume: 1, rate: 0.6, prio: 5 });
+      for (let t = 0; t <= 1.05; t += 0.035) {
+        ship.setMastFall && ship.setMastFall((t / 1.05) * (t / 1.05));
+        yield 0.035;
+      }
+      ship.setMastFall && ship.setMastFall(1);
+      ship.detach(strip);
+      decals.splice(decals.indexOf(strip), 1);
+    }
+    strip.geometry.dispose();
+    stripM.dispose();
+    ev.emit('storyFx', { kind: 'crash', at: [0.4, 1.2, 7.2] });
+    sound('play', 'wood', { volume: 1, rate: 0.5, prio: 5 });
+    if (p.alive && p.pos.z > -0.2) p.damage(30, { kind: 'crush', relYaw: PI });
+    slay(helmsman, 'front');
+    yield say('thrinHelmsman');
+    yield 0.8;
+    // The god's own bolt: the ship spins, full of sulphur; the men are thrown into the sea.
+    const c = ship ? ship.deckToWorld(new THREE.Vector3(0, 0.6, 0.5)) : new THREE.Vector3(0, 0.6, 0.5);
+    if (ctx.world.bolt) ctx.world.bolt([c.x, c.y, c.z], { branches: 4, spread: 5 });
+    if (ctx.world.lightning) ctx.world.lightning(1);
+    ev.emit('storyFx', { kind: 'thunderbolt', at: [c.x, c.y, c.z] });
+    for (const r of rowers) {
+      if (!r.alive) continue;
+      ev.emit('storyFx', { kind: 'mark', at: [r.pos.x * 2.2, -1, r.pos.z] });
+      vanish(r);
+    }
+    if (helmsman.alive) vanish(helmsman);
+    sound('play', 'splash', { volume: 1, prio: 4 });
+    sound('play', 'scream', { volume: 0.7, rate: 0.9, delay: 0.2, prio: 3 });
+    if (ship && ship.setRowing) ship.setRowing(0);
+    p.moveLocked = true;
+    yield say('zeusBoltShip', 'thrinAlone');
+    complete();
+  }
+
+  /**
+   * Parts of chapter scripts kept outside them (`yield*`), by the checkpoint each starts at: their
+   * lines are fetched after the chapter's own, or alone and first on a retry from the checkpoint.
+   */
+  const SCRIPT_PARTS = { thrinacia: { storm: thrinStorm } };
+
   const scripts = {
     *ismarus() {
       const m = S.markers;
@@ -494,6 +709,9 @@ export function createStory(ctx) {
       objective('Sack the town of the Cicones', { marker: town });
       let wave = band('cicone', 4, foes[0], foes[2] + 8, 3);
       yield allDead(wave);
+      // The town is taken: its roofs catch (9.40).
+      const sacked = ctx.world.set('ismarus');
+      if (sacked && sacked.ignite) sacked.ignite();
       bark('atThem');
       wave = band('cicone', 5, foes[0], foes[2], 3.5);
       yield allDead(wave);
@@ -587,6 +805,8 @@ export function createStory(ctx) {
       // to his seat and to the door, so a dead Polyphemus would leave the chapter with no way on.
       // Like Circe, every blow is healed at once; the large pool covers any single blow.
       const cyc = npc('cyclops', door[0], door[2] - 2, { team: 'persian', hp: 1e5, facing: 0, name: 'Polyphemus' });
+      // No health bar: one that never moves would say blows count here, and they don't.
+      cyc.hpHidden = true;
       on('hit', (e) => {
         if (e && e.target === cyc && cyc.alive) cyc.hp = cyc.maxHp;
       });
@@ -803,7 +1023,9 @@ export function createStory(ctx) {
       on('hit', (e) => {
         if (e && e.target === circe && e.byPlayer) {
           blows++;
-          circe.hp = circe.maxHp;
+          // Her bar shows the three blows that make her yield (the large pool keeps any one blow
+          // from killing her).
+          circe.hp = circe.maxHp * Math.max(0.04, 1 - blows / 3);
         }
       });
       task(function* spells() {
@@ -828,7 +1050,7 @@ export function createStory(ctx) {
       });
       yield () => blows >= 3;
       circe.hasGoal = false;
-      circe.hp = circe.maxHp;
+      circe.hpHidden = true;
       clearObjective();
       play(circe, 'knockdown');
       yield 1.2;
@@ -993,11 +1215,12 @@ export function createStory(ctx) {
       const end = S.t + DUR;
       let taken = 0;
       let repelled = 0;
-      objective('Strike Scylla\'s heads before they snatch your men', { progress: [0, DUR], sub: 'Lost: 0' });
+      objective('Strike Scylla\'s heads before they snatch your men', { progress: [0, DUR], sub: 'Lost 0 · Driven back 0' });
       // Six heads, each on its own cycle: hover at the cave, dart at a rower (or at Odysseus), snap.
       const heads = [];
       for (let i = 0; i < 6; i++) {
         const h = npc('scyllaHead', cave[0] + 2, cave[2] + (i - 2.5) * 1.4, { team: 'persian', hp: 1e6, scripted: true, fly: true, y: cave[1] + (i % 3) });
+        h.hpHidden = true; // Scylla is no mortal thing (12.118): a blow drives a head off, never kills it
         if (h.visual && h.visual.setAnchor) h.visual.setAnchor(cave[0], cave[1], cave[2]);
         h.home = new THREE.Vector3(cave[0] + 3 + (i % 2) * 1.5, cave[1] - 1 + (i % 3) * 1.2, cave[2] + (i - 2.5) * 1.6);
         h.pos.copy(h.home);
@@ -1079,7 +1302,7 @@ export function createStory(ctx) {
           }
           if (struckHead === h) struckHead = null;
         }
-        progress([Math.round(DUR - (end - S.t)), DUR], `Lost: ${taken}   Driven back: ${repelled}`);
+        progress([Math.round(DUR - (end - S.t)), DUR], `Lost ${taken} · Driven back ${repelled}`);
         yield dt;
       }
       for (const h of heads) vanish(h);
@@ -1088,6 +1311,238 @@ export function createStory(ctx) {
       clearObjective();
       yield say(taken >= 6 ? 'scyllaStrikes' : 'scyllaSaved');
       complete();
+    },
+
+    *thrinacia(from) {
+      // A retry after a death at sea starts aboard (checkpoint('storm') below).
+      if (from === 'storm') {
+        yield* thrinStorm([], true);
+        return;
+      }
+      // ---- I. The hungry month (Od. 12.260-332): keep the men from the god's cattle ----
+      const m = S.markers;
+      const isle = ctx.world && ctx.world.set ? ctx.world.set('thrinacia') : null;
+      if (isle && isle.reset) isle.reset();
+      const fire = mk(m, 'fire', [0.4, 0, 7.6]);
+      const seats = mkList(m, 'seats', null) || Array.from({ length: 7 }, (_, i) => [fire[0] + 2 * Math.cos(i * 0.8 + 2), 0, fire[2] + 2 * Math.sin(i * 0.8 + 2)]);
+      const edge = mkList(m, 'edge', null) || [[0.6, 0, -24]];
+      const altar = mk(m, 'altar', [-2.4, 0, -64.9]);
+      const boat = mk(m, 'ship', [2.2, 0, 12.2]);
+      const start = mk(m, 'start', [1.6, 0, 10.8]);
+      const spits = (isle && isle.spits) || [fire[0], 0.9, fire[2]];
+      const p = player();
+      p.pos.set(start[0], 0, start[2]);
+      p.yaw = 0;
+      music('title');
+      ambience('pasture');
+      const crew = seats.map((s, i) => {
+        const a = npc('spartan', s[0], s[2], { team: 'greek', facing: Math.atan2(fire[0] - s[0], fire[2] - s[2]), name: i === 2 ? 'Eurylochus' : '' });
+        a.seat = s;
+        a.mode = 'sit';
+        play(a, 'sit', { loop: true });
+        return a;
+      });
+      const sitDown = (a) => {
+        a.mode = 'sit';
+        a.hasGoal = false;
+        a.pos.x = a.seat[0];
+        a.pos.z = a.seat[2];
+        faceTo(a, fire[0], fire[2]);
+        play(a, 'sit', { loop: true });
+      };
+      const sendBack = (a) => {
+        a.mode = 'back';
+        a.gx = a.seat[0];
+        a.gz = a.seat[2];
+        a.hasGoal = true;
+        a.goalRun = false;
+        a.goalR = 0.35;
+        a.speedMul = 1;
+      };
+      /** The men's comings and goings; returns the man who reached the herd, if one did. */
+      const stepCrew = (now, hunger, pace) => {
+        for (const a of crew) {
+          if (!a.alive) continue;
+          if (a.mode === 'rising' && now >= a.modeAt) {
+            a.mode = 'stray';
+            a.gx = a.goalPt[0];
+            a.gz = a.goalPt[2];
+            a.hasGoal = true;
+            a.goalRun = false;
+            a.goalR = 0.3;
+            // 1.0 m/s when they first weaken, 1.5 m/s at the month's end (Legend: faster still).
+            a.speedMul = (0.72 + 0.36 * (hunger / 100)) / Math.sqrt(pace);
+          } else if (a.mode === 'stray') {
+            if (Math.hypot(a.pos.x - a.gx, a.pos.z - a.gz) < 0.9) return a;
+          } else if (a.mode === 'back' && Math.hypot(a.pos.x - a.seat[0], a.pos.z - a.seat[2]) < 0.5) sitDown(a);
+        }
+        return null;
+      };
+      yield say('thrinLand', 'thrinOath', 'thrinMonth');
+
+      const d = ctx.settings && ctx.settings.difficulty;
+      const pace = d === 'story' ? 1.4 : d === 'legend' ? 0.78 : 1;
+      const maxOut = d === 'story' ? 1 : d === 'legend' ? 3 : 2;
+      const MONTH = 100;
+      const t0 = S.t;
+      let hunger = 10;
+      let nextAt = S.t + 5;
+      let turned = 0;
+      let gulls = 0;
+      let lastT = S.t;
+      let shown = '';
+      let told = false;
+      const arrows = [];
+      on('playerArrow', (e) => {
+        if (e && e.phase === 'loosed' && e.projectile && e.projectile.pos) arrows.push({ pr: e.projectile, last: e.projectile.pos.clone(), at: S.t });
+      });
+      const hunt = isle && isle.hunt;
+      const dir = new THREE.Vector3();
+      objective('Keep your men from the cattle of the Sun', { progress: [1, 30], sub: 'Bring down gulls with the bow to feed them' });
+      while (S.t - t0 < MONTH) {
+        const now = S.t;
+        const dt = Math.min(0.1, now - lastT);
+        lastT = now;
+        const day = Math.min(30, 1 + Math.floor(((now - t0) / MONTH) * 30));
+        hunger = Math.min(100, hunger + dt * 0.85);
+        // A hungry man gets up from the fire and makes for the herd.
+        const out = crew.filter((a) => a.alive && (a.mode === 'stray' || a.mode === 'rising')).length;
+        if (now >= nextAt && out < maxOut) {
+          const sitting = crew.filter((a) => a.alive && a.mode === 'sit');
+          if (sitting.length) {
+            const a = sitting[Math.floor(ctx.rng.next() * sitting.length)];
+            a.mode = 'rising';
+            a.modeAt = now + 0.9;
+            a.goalPt = edge[Math.floor(ctx.rng.next() * edge.length)];
+            play(a, 'getup');
+            if (turned < 2 || ctx.rng.next() < 0.25) bark(ctx.rng.next() < 0.5 ? 'thrinStray' : 'thrinStray2');
+          }
+          nextAt = now + (15 - 9.5 * (hunger / 100)) * pace * (0.8 + 0.4 * ctx.rng.next());
+        }
+        // Odysseus stops a man on his way: he turns back to the fire.
+        for (const a of crew) {
+          if (!a.alive || (a.mode !== 'stray' && a.mode !== 'rising') || distTo(a) > 2.4) continue;
+          sendBack(a);
+          turned++;
+          bark(['thrinBack', 'thrinBack2', 'thrinBack3'][(turned - 1) % 3]);
+          if (turned === 1) {
+            task(function* sorry() {
+              yield 3.2;
+              bark('thrinSorry');
+            });
+          }
+        }
+        if (stepCrew(now, hunger, pace)) {
+          // One reached the herd: the oath is broken (12.300).
+          fail('Your men laid hands on the cattle of the Sun.');
+          return;
+        }
+        // The bow: every gull brought down is food for the men.
+        if (hunt) {
+          for (let i = arrows.length - 1; i >= 0; i--) {
+            const ar = arrows[i];
+            const hit = hunt.hitTest(ar.last, ar.pr.pos, 0.85);
+            if (hit >= 0) {
+              hunt.shoot(hit, ar.pr.vel ? dir.copy(ar.pr.vel).normalize() : null);
+              gulls++;
+              hunger = Math.max(0, hunger - 24);
+              if (!told) {
+                told = true;
+                say('thrinBird');
+              } else bark('thrinFed');
+              arrows.splice(i, 1);
+              continue;
+            }
+            ar.last.copy(ar.pr.pos);
+            if (!ar.pr.alive || now - ar.at > 4) arrows.splice(i, 1);
+          }
+        }
+        // The beam stands over the man nearest the herd.
+        let lead = null;
+        for (const a of crew) if (a.alive && (a.mode === 'stray' || a.mode === 'rising') && (!lead || a.pos.z < lead.pos.z)) lead = a;
+        if (markerTarget !== lead) setMarker(lead, 0);
+        const sub = `Hunger ${Math.round(hunger)}% · Turned back ${turned} · Gulls ${gulls}`;
+        if (sub + day !== shown) {
+          shown = sub + day;
+          progress([day, 30], sub);
+        }
+        yield 0;
+      }
+      S.stats.turned = turned;
+      S.stats.gulls = gulls;
+
+      // ---- II. The sleep and the slaughter (12.333-396) ----
+      for (const a of crew) if (a.alive && a.mode !== 'sit') sendBack(a);
+      clearObjective();
+      task(function* settle() {
+        while (S.state === 'playing' && crew.some((a) => a.alive && a.mode === 'back')) {
+          stepCrew(S.t, 0, 1);
+          yield 0.1;
+        }
+      });
+      yield say('thrinPray');
+      objective('Go up into the island to pray', { marker: altar });
+      yield reach(altar, 2.4);
+      clearObjective();
+      p.moveLocked = true;
+      yield say('thrinSleep');
+      // The gods pour sleep on his eyes: the screen goes dark, and he hears the men at the fire.
+      const night = ['eurylochusHunger', 'eurylochusCattle', 'thrinSlaughter'];
+      const hold = night.reduce((s, k) => s + lineSeconds(line(k) || {}, clipsPlay()), 0) + 1.2;
+      curtain(2.2, hold, 2.4);
+      yield 2.4;
+      // In the dark the night passes: dawn, the best of the near herd gone, meat on the spits.
+      if (ctx.world.setTimeOfDay) ctx.world.setTimeOfDay('dawn');
+      if (isle && isle.setFeast) isle.setFeast(true);
+      crew.forEach((a, i) => {
+        if (!a.alive) return;
+        const ang = (i / crew.length) * PI * 2 + 0.3;
+        const r = i % 2 ? 1.6 : 2.3;
+        a.hasGoal = false;
+        a.mode = 'feast';
+        a.pos.x = fire[0] + Math.cos(ang) * r;
+        a.pos.z = fire[2] + Math.sin(ang) * r;
+        faceTo(a, fire[0], fire[2]);
+        play(a, i % 3 === 0 ? 'drink' : i % 3 === 1 ? 'sit' : 'cheer', { loop: i % 3 !== 2 });
+      });
+      p.pos.set(altar[0] - 0.4, 0, altar[2] + 1.4);
+      p.yaw = PI;
+      yield say(...night);
+      yield 2.2;
+      p.moveLocked = false;
+      yield say('thrinWake', 'thrinGroan');
+      objective('Go down to the ship', { marker: fire });
+      // What the gods said meanwhile (Odysseus had it from Calypso, who had it from Hermes: 12.389-390).
+      say('lampetie', 'heliosAnger', 'zeusPromise');
+      yield reach(fire, 4.6);
+      clearObjective();
+      yield say('thrinRebuke');
+      // The omen: the hides crawl, and the meat lows on the spits (12.394-396).
+      task(function* omen() {
+        for (let f = 0; f <= 1.001 && S.state === 'playing'; f += 0.04) {
+          if (isle && isle.setOmen) isle.setOmen(f);
+          yield 0.1;
+        }
+      });
+      task(function* lowing() {
+        for (let k = 0; k < 6 && S.state === 'playing'; k++) {
+          sound('play', 'low', { at: { x: spits[0], y: spits[1], z: spits[2] }, variant: 1, volume: 0.95, rate: 0.78 + ctx.rng.next() * 0.14, send: 0.4, prio: 3 });
+          yield 1.7 + ctx.rng.next() * 1.3;
+        }
+      });
+      crew.forEach((a, i) => {
+        // The men start up from the feast and stare.
+        if (a.alive) play(a, i % 3 === 1 ? 'getup' : 'weep');
+      });
+      yield say('thrinOmen');
+      yield 1.2;
+      yield say('thrinSail');
+      if (isle && isle.setOmen) isle.setOmen(0);
+      objective('Board the ship', { marker: boat });
+      yield reach(boat, 2.8);
+
+      checkpoint('storm');
+      yield* thrinStorm(crew, false);
     },
 
     *scheria() {
@@ -1407,6 +1862,11 @@ export function createStory(ctx) {
     saveProgress(S.index + 2);
   }
 
+  /** Marks where "Fight again" (start(n, { retry })) picks this chapter up, if the player falls. */
+  function checkpoint(part) {
+    S.checkpoint = { index: S.index, part };
+  }
+
   function fail(reason) {
     if (S.state !== 'playing') return;
     S.state = 'failing';
@@ -1419,15 +1879,21 @@ export function createStory(ctx) {
   function saveProgress(n) {
     const pf = ctx.platform;
     if (!pf || !pf.storage) return;
-    const cur = pf.storage.load('odyssey.progress', { chapter: 1 });
-    const next = clampChapter(n);
-    if (!cur || next > (cur.chapter || 1)) pf.storage.save('odyssey.progress', { chapter: n > CHAPTERS.length ? CHAPTERS.length : next, done: n > CHAPTERS.length });
+    const cur = pf.storage.load('odyssey.progress', null);
+    const rec = progressRecord(n);
+    // Further than the save, or the voyage's end (done) on a save at the last chapter.
+    if (!cur || rec.chapter > progressChapter(cur) || (rec.done && !cur.done)) pf.storage.save('odyssey.progress', rec);
   }
 
-  function start(n = 1) {
+  function start(n = 1, opts = {}) {
     stop();
     S.index = clampChapter(n) - 1;
     S.chapter = CHAPTERS[S.index];
+    // "Fight again" after a fall past a checkpoint of this chapter picks it up there.
+    const cp = S.checkpoint;
+    const resume = opts && opts.retry && cp && cp.index === S.index && S.chapter.checkpoints && S.chapter.checkpoints[cp.part] ? cp.part : null;
+    if (!resume) S.checkpoint = null;
+    const from = resume ? S.chapter.checkpoints[resume] : null;
     S.state = 'playing';
     S.t = 0;
     S.tasks = [];
@@ -1442,8 +1908,9 @@ export function createStory(ctx) {
     clearWatch.reset();
     endBeat();
     const c = S.chapter;
-    S.markers = (ctx.world && ctx.world.setScene ? ctx.world.setScene(c.scene) : {}) || {};
-    sound('setSurface', c.scene); // the ground underfoot (sand, grass, stone, the deck): audio derives it
+    const scene = from ? from.scene : c.scene;
+    S.markers = (ctx.world && ctx.world.setScene ? ctx.world.setScene(scene) : {}) || {};
+    sound('setSurface', scene); // the ground underfoot (sand, grass, stone, the deck): audio derives it
     const p = player();
     if (p) {
       p.moveLocked = false;
@@ -1452,10 +1919,13 @@ export function createStory(ctx) {
       loadout(c.loadout);
     }
     if (ctx.viewmodel && ctx.viewmodel.setHidden) ctx.viewmodel.setHidden(false);
-    card(c.title, c.kicker, c.book, 4.5);
-    ev.emit('chapterStart', { chapter: S.index + 1, id: c.id, title: c.title, tier: c.tier, place: PLACES[c.id] || null });
-    S.gen = scripts[c.id] ? scripts[c.id]() : (function* none() {})();
-    prefetchLines(scripts[c.id]);
+    card(c.title, from ? from.kicker : c.kicker, c.book, 4.5);
+    // A resumed chapter opens in its checkpoint's place (the storm: the sea), not the chapter's first.
+    const place = (from && from.place) || PLACES[c.id] || null;
+    ev.emit('chapterStart', { chapter: S.index + 1, id: c.id, title: c.title, tier: c.tier, place, resume });
+    S.gen = scripts[c.id] ? scripts[c.id](resume) : (function* none() {})();
+    const parts = SCRIPT_PARTS[c.id] || {};
+    prefetchLines(resume && parts[resume] ? [parts[resume]] : [scripts[c.id], ...Object.values(parts)].filter(Boolean));
     S.main = { gen: S.gen, waiter: wait(1.2) };
     on('playerDeath', onDeath);
     on('swing', () => {
@@ -1487,6 +1957,7 @@ export function createStory(ctx) {
     if (p) {
       p.moveLocked = false;
       p.aimAssistOff = false;
+      if (p.setDeck) p.setDeck(null);
     }
     // Every mode change stops the story before player.reset() (main.js resetAll), so clearing the
     // gear here keeps it out of the Palaestra and the title, and start() rebuilds it for a chapter.

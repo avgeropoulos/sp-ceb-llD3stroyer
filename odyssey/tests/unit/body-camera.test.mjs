@@ -180,7 +180,7 @@ test('fovKick: named channels are summed, scaled and clamped to [-2, +6] degrees
 });
 
 test('surfaces: every chapter walks on a ground that has its own step', () => {
-  const want = { ismarus: 'sand', lotus: 'grass', cyclops: 'stone', laestrygonians: 'sand', circe: 'grass', hades: 'sand', sirens: 'wood', scylla: 'wood', scheria: 'sand', irus: 'stone', bow: 'stone', laertes: 'grass' };
+  const want = { ismarus: 'sand', lotus: 'grass', cyclops: 'stone', laestrygonians: 'sand', circe: 'grass', hades: 'sand', sirens: 'wood', scylla: 'wood', thrinacia: 'grass', scheria: 'sand', irus: 'stone', bow: 'stone', laertes: 'grass' };
   for (const c of CHAPTERS) {
     assert.equal(surfaceOf(c.scene), want[c.id], c.id);
     assert.ok(SURFACE_STEP[surfaceOf(c.scene)], c.id);

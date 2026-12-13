@@ -15,8 +15,13 @@
 
 /** Particles per quality (high is the reference the sets' counts are written for). */
 export const AMBIENT_BUDGET = Object.freeze({ low: 60, medium: 220, high: 400 });
+/**
+ * Rain's own drops per quality, outside AMBIENT_BUDGET: a streak a pixel or two wide costs little
+ * fill (the budget is for the soft discs), and at a few dozen drops a downpour reads as nothing.
+ */
+export const RAIN_BUDGET = Object.freeze({ low: 320, medium: 520, high: 700 });
 /** Kind → shader branch id. */
-export const AMBIENT_KINDS = Object.freeze({ motes: 0, embers: 1, ash: 2, pollen: 3 });
+export const AMBIENT_KINDS = Object.freeze({ motes: 0, embers: 1, ash: 2, pollen: 3, rain: 4 });
 const MAX_LAYERS = 2;
 
 /** Per-kind defaults, overridden by the set's layer. lit: how much the sky light tints it. */
@@ -25,6 +30,9 @@ const DEFAULTS = Object.freeze({
   embers: { colour: [0.95, 0.28, 0.05], rise: 0.7, swirl: 0.25, size: 0.07, alpha: 3, additive: 1, lit: 0 },
   ash: { colour: [0.42, 0.4, 0.38], rise: -0.25, swirl: 0.6, size: 0.05, alpha: 0.7, additive: 0, lit: 1 },
   pollen: { colour: [1, 0.94, 0.62], rise: 0.02, swirl: 0.6, size: 0.06, alpha: 1.2, additive: 1, lit: 1 },
+  // Rain: thin streaks falling fast, slanted by the wind; size is the streak's width.
+  // Half lit, so the streaks stay paler than a dark storm sky behind them.
+  rain: { colour: [0.72, 0.76, 0.84], rise: -9, swirl: 0.05, size: 0.016, alpha: 0.6, additive: 0, lit: 0.5 },
 });
 
 const budgetFor = (quality) => AMBIENT_BUDGET[quality] ?? AMBIENT_BUDGET.medium;
@@ -51,15 +59,19 @@ export function mergeAmbient(descs) {
  */
 export function ambientLayout(layers, quality, indoor) {
   const budget = budgetFor(quality);
-  if (!indoor && quality === 'low') return [];
+  // Rain is weather, not decoration: it keeps falling at low (where the outdoor air is otherwise empty).
+  if (!indoor && quality === 'low') layers = layers.filter((l) => l.kind === 'rain');
   const scale = budget / AMBIENT_BUDGET.high;
   let left = budget;
   const out = [];
   for (const l of layers) {
     const def = DEFAULTS[l.kind];
-    const n = Math.min(left, Math.max(0, Math.round((l.count ?? 120) * scale)));
+    const rain = l.kind === 'rain';
+    const n = rain
+      ? Math.min(RAIN_BUDGET[quality] ?? RAIN_BUDGET.medium, Math.max(0, Math.round(l.count ?? 600)))
+      : Math.min(left, Math.max(0, Math.round((l.count ?? 120) * scale)));
     if (n <= 0) continue;
-    left -= n;
+    if (!rain) left -= n;
     out.push({
       kind: l.kind,
       n,
@@ -83,7 +95,7 @@ export function ambientLayout(layers, quality, indoor) {
  * @param {{ quality: string, time: { value: number }, light?: { value: object } }} opts
  */
 export function createAmbient(THREE, { quality = 'medium', time, light } = {}) {
-  const max = budgetFor(quality);
+  const max = budgetFor(quality) + (RAIN_BUDGET[quality] ?? RAIN_BUDGET.medium);
   const quad = new THREE.PlaneGeometry(1, 1);
   const geo = new THREE.InstancedBufferGeometry();
   geo.index = quad.index;
@@ -159,7 +171,10 @@ export function createAmbient(THREE, { quality = 'medium', time, light } = {}) {
             sin( t * ( 0.21 + 0.17 * s.y ) + s.x * 31.0 ),
             sin( t * ( 0.17 + 0.13 * s.z ) + s.y * 17.0 ) * 0.5,
             cos( t * ( 0.19 + 0.11 * s.x ) + s.z * 23.0 ) );
-          w.y += A.y * t * ( 0.7 + 0.6 * s.z );
+          float rate = 0.7 + 0.6 * s.z;
+          w.y += A.y * t * rate;
+          // Rain drifts with the wind it slants in (the streak below leans the same way).
+          w.xz -= step( 3.5, A.x ) * vec2( 0.15, 0.05 ) * A.y * t * rate;
           vec3 f = fract( ( w - c ) / box + 0.5 );
           p = c + ( f - 0.5 ) * box;
           vec3 e = min( f, 1.0 - f );
@@ -184,7 +199,16 @@ export function createAmbient(THREE, { quality = 'medium', time, light } = {}) {
         size *= step( 0.004, a );
         // Sparks streak upward (motion blur of a fast speck); the rest are round.
         float isEmber = step( 0.5, A.x ) * step( A.x, 1.5 );
-        mv.xy += position.xy * size * vec2( 1.0 - 0.3 * isEmber, 1.0 + 1.2 * isEmber );
+        if ( A.x > 3.5 ) {
+          // Rain: a streak along the fall (world down, leaning with the wind) as the camera sees it,
+          // foreshortened when looking up or down it.
+          vec2 d = ( viewMatrix * vec4( 0.15, -1.0, 0.05, 0.0 ) ).xy;
+          float dl = length( d );
+          d = dl > 1e-4 ? d / dl : vec2( 0.0, -1.0 );
+          mv.xy += vec2( -d.y, d.x ) * position.x * size + d * position.y * 0.42 * dl;
+        } else {
+          mv.xy += position.xy * size * vec2( 1.0 - 0.3 * isEmber, 1.0 + 1.2 * isEmber );
+        }
         gl_Position = projectionMatrix * mv;
         vUv = uv;
         vCol = col;

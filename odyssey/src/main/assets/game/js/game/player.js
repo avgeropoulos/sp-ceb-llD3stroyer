@@ -326,6 +326,10 @@ export function createPlayer(ctx) {
     get fovKick() {
       return sumFovKick(fovCh, motionScale(ctx.settings));
     },
+    /** The deck the player stands on, as a function → { roll, pitch, heave } (ship.tilt), or null. */
+    setDeck(fn) {
+      deckTilt = typeof fn === 'function' ? fn : null;
+    },
     /** Sets a named FOV kick channel in degrees ('push' for the epic beats; 'sprint' is the player's own). */
     setFovKick(name, deg) {
       if (name !== 'sprint') fovCh[name] = Number.isFinite(deg) ? deg : 0;
@@ -1153,13 +1157,14 @@ export function createPlayer(ctx) {
   }
 
   // The discus leaves the hand along the view: the arm lifts it over the view pitch (in the motion
-  // grips, which hold a steady pitch, at a fixed motionPitch).
+  // grips and under a lock, which hold a steady pitch, at a fixed motionPitch; a view the player
+  // has dragged free keeps the pitch they dragged it to).
   function hurlDiscus(power, src) {
     const D = WEAPONS.discus;
     const eyeY = viewBasis();
     const sy = Math.sin(player.yaw);
     const cy = Math.cos(player.yaw);
-    const fixed = motionMode() || lockOn();
+    const fixed = motionMode() || (lockOn() && lockMode !== 'free');
     const el = clamp(fixed ? D.motionPitch : player.pitch + D.lift, -0.5, 1.3);
     const speed = lerp(D.speed[0], D.speed[1], power);
     aimOrigin.set(player.pos.x - sy * 0.3 + cy * 0.25, eyeY - 0.35, player.pos.z - cy * 0.3 - sy * 0.25);
@@ -1818,7 +1823,21 @@ export function createPlayer(ctx) {
     const cy = Math.cos(player.yaw);
     camera.position.set(player.pos.x + cy * walkX, eyeY, player.pos.z - sy * walkX);
     camera.rotation.set(pitch, yaw, roll, 'YXZ');
+    // On a rolling deck (Thrinacia's storm) the head rides the hull: the eye turns about the deck
+    // line with it, so the deck holds still in view and the sea and sky heave.
+    const d = deckTilt ? deckTilt() : null;
+    if (d) {
+      deckE.set(d.pitch || 0, 0, d.roll || 0);
+      deckQ.setFromEuler(deckE);
+      camera.position.applyQuaternion(deckQ);
+      camera.position.y += d.heave || 0;
+      camera.quaternion.premultiply(deckQ);
+    }
   }
+  // The deck's motion the camera follows (setDeck), or null on firm ground.
+  let deckTilt = null;
+  const deckE = new THREE.Euler();
+  const deckQ = new THREE.Quaternion();
 
   /** Title and game over: a slow pan from behind the line. applyCamera places it. */
   function idleCamera(dt) {

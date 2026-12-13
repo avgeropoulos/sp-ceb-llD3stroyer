@@ -5,7 +5,7 @@ fall of Troy home to Ithaca, in the order the poem tells it happened. It is buil
 **Thermopylae** (`spartan/`) and keeps its sword, spear and shield fighting and its motion, touch and
 button controls, and adds the bow, bare fists and the discus.
 
-The voyage is twelve chapters, each a place from the poem with its own task, not a wave of foes:
+The voyage is thirteen chapters, each a place from the poem with its own task, not a wave of foes:
 
 | | Chapter | Book | What you do |
 |---|---|---|---|
@@ -17,14 +17,16 @@ The voyage is twelve chapters, each a place from the poem with its own task, not
 | VI | The House of Hades | XI | Keep the shades from the blood with your sword until Tiresias comes. |
 | VII | The Sirens | XII | Bound to the mast: keep your eyes on the sea while the Sirens sing. |
 | VIII | Scylla and Charybdis | XII | Strike Scylla's six heads before they snatch your rowers. |
-| IX | Scheria | VIII | Hurl the discus past every Phaeacian mark. |
-| X | Irus | XVIII | A beggar at your own door: box the bully Irus. |
-| XI | The Bow | XXI–XXII | String the bow, shoot through the twelve axes, then turn on the suitors. |
-| XII | Laertes | XXIV | Stand with your father and your son against the suitors' kinsmen, until Athena makes peace. |
+| IX | The Cattle of the Sun | XII | A month on Thrinacia: keep your starving men from the Sun's herds (shoot gulls to feed them), then live through Zeus' storm at sea. |
+| X | Scheria | VIII | Hurl the discus past every Phaeacian mark. |
+| XI | Irus | XVIII | A beggar at your own door: box the bully Irus. |
+| XII | The Bow | XXI–XXII | String the bow, shoot through the twelve axes, then turn on the suitors. |
+| XIII | Laertes | XXIV | Stand with your father and your son against the suitors' kinsmen, until Athena makes peace. |
 
 Between chapters a sea chart painted like a black-figure vase shows your black ship sailing the
 next leg on the real map of the Mediterranean, while the parts Homer only tells are told. Every line
-is spoken (the phone's text-to-speech, a voice per speaker) with its Homeric Greek and the Book and
+is spoken, by a recorded voice per speaker (made offline with the open Kokoro neural voice model;
+the phone's text-to-speech stands in if a clip can't play), with its Homeric Greek and the Book and
 line it comes from. Gear gained on the way carries on: the wine of Maron, a year at Circe's table
 (+25 health), the sword of Euryalus (+30% sword damage), helmet and shield from the storeroom.
 The look follows the Late Bronze Age: boar's-tusk helmets, linen chitons, painted round shields,

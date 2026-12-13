@@ -20,12 +20,17 @@ import { buildHorde } from './world/horde.js';
 import { SETS } from './world/sets/index.js';
 import { createAmbient, mergeAmbient } from './world/ambient.js';
 import { createBirds, mergeBirds } from './world/birds.js';
+import { createBolts } from './world/bolts.js';
 
 export { PRESETS as TIME_PRESETS };
 
 const SHADOW_HALF = 18;
 /** Volley shade at full strength: fractions taken off the sun, its shadows, sky light, env and exposure. */
 export const SHADE = Object.freeze({ sun: 0.85, shadow: 0.75, hemi: 0.18, env: 0.15, exposure: 0.2 });
+/** A lightning flash at full strength adds this much hemisphere light. */
+const FLASH_HEMI = 3.2;
+/** The storm's rain: fast slanted streaks round the camera (gfx/world/ambient.js kind 'rain'). */
+const RAIN = Object.freeze({ kind: 'rain', count: 700, box: [14, 9, 14] });
 
 /**
  * @param {object} ctx §4 ctx (scene, renderer, camera, events, textures, quality)
@@ -199,6 +204,7 @@ export function createWorld(ctx) {
   const ambient = createAmbient(THREE, { quality, time, light: lit.light });
   const birds = createBirds(THREE, { quality, time, light: lit.light, shade: lit.shade, fog: scene.fog });
   root.add(ambient.mesh, birds.mesh);
+  const bolts = createBolts(THREE, root);
   const outdoor = [terrain.mesh, ...cliff.meshes, sea, foam, mountains, rocks.near, rocks.far, veg.grass, veg.scrub, springs.pools, springs.crust, springs.steam].filter(Boolean);
   const mats = { terrain: terrainMat, cliff: cliffMat, rock: rockMat, wall: wallMat, grass: grassMat, scrub: scrubMat, sea: seaMat };
   const setApi = { THREE, ctx, tex, patch, quality, layout, time, lit, mats, fireLights, oceanY: OCEAN_Y, ambient };
@@ -276,7 +282,11 @@ export function createWorld(ctx) {
       if (s.markers) Object.assign(markers, s.markers);
       if (s.onShow) s.onShow();
     }
-    ambient.configure(mergeAmbient(active.map((s) => s.ambient)), base === 'interior');
+    weather = null;
+    flashF = 0;
+    flashes = [];
+    bolts.clear();
+    configureAmbient();
     // A set with `birds: false` empties the sky whatever the others ask (the Sirens' silence).
     birds.configure(active.some((s) => s.birds === false) ? null : mergeBirds(active.map((s) => s.birds)));
     skySys.setSurroundings(base);
@@ -299,11 +309,35 @@ export function createWorld(ctx) {
   // dark under the cloud rather than reading it off a banner.
   function applyLight() {
     const s = shade;
+    // A lightning flash (flashF 0…1) floods the scene with cold sky light for a moment.
+    const f = flashF;
     sun.intensity = base.sunI * (1 - SHADE.sun * s);
     sun.shadow.intensity = 1 - SHADE.shadow * s;
-    hemi.intensity = base.hemiI * (1 - SHADE.hemi * s);
-    scene.environmentIntensity = base.env * (1 - SHADE.env * s);
-    renderer.toneMappingExposure = base.exposure * (1 - SHADE.exposure * s);
+    hemi.intensity = base.hemiI * (1 - SHADE.hemi * s) + FLASH_HEMI * f;
+    scene.environmentIntensity = base.env * (1 - SHADE.env * s) * (1 + 2 * f);
+    renderer.toneMappingExposure = base.exposure * (1 - SHADE.exposure * s) * (1 + 0.6 * f);
+  }
+
+  // --- Weather: rain over the scene's own air (an extra ambient layer), lightning ---
+  let weather = null;
+  let flashF = 0;
+  let flashes = []; // pending flicker pulses: [start time, strength]
+  function configureAmbient() {
+    ambient.configure(mergeAmbient([weather, ...active.map((s) => s.ambient)]), scn.base === 'interior');
+  }
+  /** Rain on (Thrinacia's storm) or off; a scene change clears it. */
+  function setRain(on) {
+    weather = on ? { ...RAIN } : null;
+    configureAmbient();
+  }
+  /**
+   * A lightning flash, strength 0…1: two or three flickers over ~0.4 s (a stroke re-strikes down
+   * the same channel). Light only: the bolt itself and the thunder are the caller's.
+   */
+  function lightning(strength = 1) {
+    const k = Math.min(1, Math.max(0, strength));
+    const t0 = time.value;
+    flashes.push([t0, k], [t0 + 0.09 + Math.random() * 0.05, k * 0.55], [t0 + 0.22 + Math.random() * 0.12, k * 0.8]);
   }
 
   function setTimeOfDay(name) {
@@ -408,6 +442,18 @@ export function createWorld(ctx) {
       if (Math.abs(shade - shadeTarget) < 0.002) shade = shadeTarget;
       applyLight();
     }
+    if (flashes.length || flashF > 0) {
+      let f = 0;
+      flashes = flashes.filter(([t0, k]) => {
+        const a = time.value - t0;
+        if (a < 0) return true;
+        f = Math.max(f, k * Math.exp(-a / 0.07));
+        return a < 0.5;
+      });
+      flashF = f > 0.004 ? f : 0;
+      applyLight();
+    }
+    bolts.update(g);
     for (let i = 0; i < active.length; i++) if (active[i].update) active[i].update(r, time.value);
     ambient.update(ctx.camera);
     birds.update(ctx.camera);
@@ -460,12 +506,23 @@ export function createWorld(ctx) {
       return skySys.envTexture;
     },
     setTimeOfDay,
+    setRain,
+    lightning,
+    /** A lightning bolt down to `to` ([x, y, z]); opts as bolts.js strike. Light it with lightning(). */
+    bolt: (to, opts) => bolts.strike(to, opts),
+    /** The flash's light now (0…1): the hud's white-out and the thunder's timing read it. */
+    get flash() {
+      return flashF;
+    },
     setArmyDensity,
     rebuildEnvironment,
     /** Clears battle leftovers (volley shade) when main.js resets for a new mode. */
     reset() {
       volleys.length = 0;
       shade = 0;
+      flashes = [];
+      flashF = 0;
+      bolts.clear();
       applyLight();
     },
     update,

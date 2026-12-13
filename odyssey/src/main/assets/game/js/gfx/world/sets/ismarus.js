@@ -168,7 +168,7 @@ export function build(api) {
     fl.push({ pos: [b.x, b.y + 0.8, b.z], w: 6, h: 6, glow: true, seed: k * 3 });
     // Burning thatch and timber: a thick, near-black column (the hearth smoke elsewhere is pale).
     // Each puff is 6 m wide: at low, fewer (blended overdraw fills the screen up close).
-    kit.smoke(b.x, b.y + 2.2, b.z, { height: 24, width: 6, n: api.quality === 'low' ? 18 : 30, grey: 0.05, spread: 2, alpha: 1 });
+    kit.smoke(b.x, b.y + 2.2, b.z, { height: 24, width: 6, n: api.quality === 'low' ? 18 : 30, grey: 0.05, spread: 2, alpha: 1, layer: 'sack' });
   });
   const ik = makeKit(api);
   const fire = new THREE.Color(1.0, 0.55, 0.25);
@@ -176,7 +176,18 @@ export function build(api) {
   const fx = api.fireLights;
 
   const group = kit.finish(new THREE.Group());
-  group.add(ik.flames(fl));
+  // The roofs catch only once the town is taken (ignite, from the chapter's script): until then the
+  // flames draw at nought (kept in the scene so the warm-up compiles them) and the black smoke waits.
+  const flames = ik.flames(fl, { intensity: 0 });
+  group.add(flames);
+  const sackSmoke = kit.smokeLayers.sack;
+  const BURN_IN = 4;
+  let burnAt = Infinity;
+  const unburn = () => {
+    burnAt = Infinity;
+    flames.material.uniforms.uI.value = 0;
+    if (sackSmoke) sackSmoke.material.uniforms.uStart.value = 1e9;
+  };
   return {
     group,
     bounds: { minX: -7.5, maxX: 8.4, minZ: -46, maxZ: 22 },
@@ -197,10 +208,23 @@ export function build(api) {
       fx[0].color.copy(fire);
       fx[0].distance = 22;
       fx[0].decay = 2;
-      fx[0].intensity = 60;
+      fx[0].intensity = 0;
+      unburn();
     },
+    /** Sets the two roofs alight: the flames grow over BURN_IN s and the smoke climbs from them. */
+    ignite() {
+      if (burnAt !== Infinity) return;
+      burnAt = api.time.value;
+      if (sackSmoke) sackSmoke.material.uniforms.uStart.value = burnAt;
+    },
+    get burning() {
+      return burnAt !== Infinity;
+    },
+    fireAt: [burning[0].x, burning[0].y, burning[0].z],
     update(dt, t) {
-      fx[0].intensity = steady ? 60 : 60 * ik.flicker(t, 0.7);
+      const k = burnAt === Infinity ? 0 : Math.min(1, (t - burnAt) / BURN_IN);
+      flames.material.uniforms.uI.value = k;
+      fx[0].intensity = k * (steady ? 60 : 60 * ik.flicker(t, 0.7));
     },
   };
 }

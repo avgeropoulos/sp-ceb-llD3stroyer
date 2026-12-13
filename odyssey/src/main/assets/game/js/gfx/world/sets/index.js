@@ -11,9 +11,10 @@ import * as hades from './hades.js';
 import * as ship from './ship.js';
 import * as sirens from './sirens.js';
 import * as strait from './strait.js';
+import * as thrinacia from './thrinacia.js';
 import * as scheria from './scheria.js';
 import * as courtyard from './courtyard.js';
 import * as megaron from './megaron.js';
 import * as orchard from './orchard.js';
 
-export const SETS = { ismarus, lotus, cave, harbour, aiaia, hades, ship, sirens, strait, scheria, courtyard, megaron, orchard };
+export const SETS = { ismarus, lotus, cave, harbour, aiaia, hades, ship, sirens, strait, thrinacia, scheria, courtyard, megaron, orchard };

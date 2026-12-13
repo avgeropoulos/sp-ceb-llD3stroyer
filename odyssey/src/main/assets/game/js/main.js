@@ -329,7 +329,8 @@ async function boot() {
     if ((mode === 'battle' || mode === 'training') && !opts.resume) {
       resetAll(mode);
       if (mode === 'battle') {
-        ctx.waves.start(opts.day ?? 1, opts.entry ?? 0);
+        // retry: "Fight again" from the fallen screen (a chapter's checkpoint picks it up).
+        ctx.waves.start(opts.day ?? 1, { entry: opts.entry ?? 0, retry: !!opts.retry });
         ctx.audio.setAmbience('battle');
       } else {
         ctx.training.start();
@@ -730,7 +731,8 @@ async function boot() {
       try {
         // One step per frame, after the chart has painted, so its opening is not held up.
         await nextFrame();
-        for (const name of ch.scene.sets || []) {
+        // The scene's sets, and any the chapter moves to later (Thrinacia ends at sea, on the ship).
+        for (const name of [...(ch.scene.sets || []), ...(ch.prewarm || [])]) {
           if (stale()) return;
           ctx.world.prebuildSet(name);
           await nextFrame();

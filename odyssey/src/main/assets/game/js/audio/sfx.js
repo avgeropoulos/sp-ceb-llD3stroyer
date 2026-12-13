@@ -620,7 +620,7 @@ def('drum', {
  * is all under 300 Hz and the crack keeps its bite up to 8 kHz.
  */
 def('thunder', {
-  maxRate: 16000, dur: 3.0, loud: 0.3, prio: 6, cap: 1, lazy: true,
+  maxRate: 16000, dur: 3.0, loud: 0.3, prio: 6, cap: 2, lazy: true,
   render(out, sr, rng, noise) {
     const n = out.length;
     const shelf = new Biquad().highshelf(sr, 2500, 9);
@@ -869,6 +869,27 @@ def('bleat', {
       dur, breath: 0.35, jitter: 0.04, shimmer: 0.3, rough: 0.4, oq: 0.45, tilt: 2400, presence: 6, air: 0.5, gain: 0.8, seed: 31 + v,
       f0: (t) => f * (1 + 0.05 * Math.sin(TAU * q * t)) * (1 - 0.12 * t / dur),
       amp: (t) => smooth(t / 0.05) * smooth((dur - t) / 0.12) * (0.75 + 0.25 * Math.sin(TAU * q * t)),
+      vowel: (t) => vowelAt(path, t, fm),
+    });
+  },
+});
+
+def('low', {
+  // 8 kHz is plenty for a low (its formants stop by 3.4 kHz) and keeps the two variants at 0.14 MB.
+  maxRate: 8000, dur: 2.3, variants: 2, loud: 0.2, prio: 0, cap: 2, lazy: true,
+  render(out, sr, rng, noise, v) {
+    // A cow of the Sun's herds lowing: a long nasal "mm-oo-oh" from deep in the chest, the pitch
+    // climbing a little and falling away. Variant 1 is the omen's (Od. 12.395-396), the meat on
+    // the spits lowing: lower, longer, and hollow.
+    const omen = v === 1;
+    const dur = (omen ? 1.85 : 1.2) + rng.next() * 0.3;
+    const f = (omen ? 88 : 116) + rng.next() * 22;
+    const path = [0, 'm', 0.18, 'u', dur * 0.55, 'o', dur, 'uh'];
+    const fm = [0, 0, 0, 0];
+    addVoice(out, sr, 0, {
+      dur, breath: 0.25, jitter: 0.02, shimmer: 0.15, rough: omen ? 0.55 : 0.35, oq: 0.55, tilt: 1600, presence: 3, air: 0.3, gain: 1, seed: 71 + v,
+      f0: (t) => f * (1 + 0.18 * Math.sin(Math.PI * Math.min(1, t / (dur * 0.7)))) * (1 - 0.1 * Math.max(0, t / dur - 0.7)),
+      amp: (t) => smooth(t / 0.15) * smooth((dur - t) / 0.35),
       vowel: (t) => vowelAt(path, t, fm),
     });
   },

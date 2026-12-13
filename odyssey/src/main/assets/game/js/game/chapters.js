@@ -103,9 +103,41 @@ export const LINES = {
   scyllaCry: { speaker: 'Odysseus', text: 'They called out my name in their last agony. That was the most pitiful sight of all my wanderings.', cite: '12.248-259' },
   scyllaSaved: { speaker: 'Odysseus', text: 'We got through, between Scylla and dread Charybdis.', cite: '12.260' },
 
-  // ---- Thrinacia, Calypso (map) ----
-  thrinacia: { speaker: 'Narrator', text: 'On Thrinacia, the island of the Sun, the winds held them a month. While Odysseus slept, Eurylochus led the starving men to slaughter the god\'s cattle.', cite: '12.325-365' },
-  thunderbolt: { speaker: 'Narrator', text: 'When they put to sea, Zeus struck the ship with his thunderbolt. All the men were lost. Odysseus alone clung to the keel and the mast.', cite: '12.403-425' },
+  // ---- 9 Thrinacia: the cattle of the Sun ----
+  thrinLand: { speaker: 'Odysseus', text: 'Then we came to the fair island of the god. Even from the ship I heard the cattle lowing in their pens and the bleating of the sheep, and I remembered the words of Tiresias and Circe.', cite: '12.260-268' },
+  thrinOath: { speaker: 'Odysseus', text: 'Swear me a mighty oath, all of you. If we find a herd of cattle or a great flock of sheep, let no man kill a cow or a sheep in reckless folly. Eat the food that Circe gave us.', cite: '12.298-302' },
+  thrinMonth: { speaker: 'Narrator', text: 'They swore. But for a whole month the South Wind blew and never ceased, and when the food in the ship was gone, hunger gnawed at their bellies.', cite: '12.325-332' },
+  thrinStray: { speaker: 'Companion', text: 'Just one heifer. Who would miss one, out of so many?' },
+  thrinStray2: { speaker: 'Companion', text: 'I am going up to the herd. I cannot bear this hunger.' },
+  thrinBack: { speaker: 'Odysseus', text: 'Remember your oath! Back to the fire.' },
+  thrinBack2: { speaker: 'Odysseus', text: 'These are the cattle of a dread god, of Helios, who sees all things and hears all things.', greek: 'ΗΕΛΙΟΥ, ΟΣ ΠΑΝΤ’ ΕΦΟΡΑΙ ΚΑΙ ΠΑΝΤ’ ΕΠΑΚΟΥΕΙ', cite: '12.322-323' },
+  thrinBack3: { speaker: 'Odysseus', text: 'Keep your hands from the cattle, or we will come to grief.', cite: '12.321' },
+  thrinSorry: { speaker: 'Companion', text: 'Forgive me, son of Laertes. The hunger drove me.' },
+  thrinBird: { speaker: 'Narrator', text: 'They roamed the shore with bent hooks after fish and birds, whatever came to hand, for hunger gnawed at their bellies.', cite: '12.330-332' },
+  thrinFed: { speaker: 'Companion', text: 'Something for the pot, at least. The gods be thanked.' },
+  thrinPray: { speaker: 'Odysseus', text: 'Then I went up into the island to pray to the gods, in case one of them might show me the way home.', cite: '12.333-334' },
+  thrinSleep: { speaker: 'Odysseus', text: 'I washed my hands where there was shelter from the wind, and prayed to all the gods who hold Olympus. But they poured sweet sleep upon my eyes.', cite: '12.335-338' },
+  eurylochusHunger: { speaker: 'Eurylochus', text: 'Hear me, friends, for all your suffering. Every death is hateful to wretched men, but to die of hunger is the most pitiful of all.', greek: 'ΠΑΝΤΕΣ ΜΕΝ ΣΤΥΓΕΡΟΙ ΘΑΝΑΤΟΙ ΔΕΙΛΟΙΣΙ ΒΡΟΤΟΙΣΙ', cite: '12.340-342' },
+  eurylochusCattle: { speaker: 'Eurylochus', text: 'Come, let us drive off the best of the Sun\'s cattle and sacrifice to the gods. If he wrecks our ship in his anger, I would rather lose my life at one gulp of the sea than waste away on a desert island.', cite: '12.343-351' },
+  thrinSlaughter: { speaker: 'Narrator', text: 'They drove off the best of the broad-browed cattle. Having no barley, they strewed fresh oak leaves over the victims, and having no wine, they poured libations of water.', cite: '12.352-363' },
+  thrinWake: { speaker: 'Odysseus', text: 'Sweet sleep left my eyes, and I went down to the ship. As I came near, the sweet smell of burning fat drifted round me, and I groaned aloud to the gods.', cite: '12.366-370' },
+  thrinGroan: { speaker: 'Odysseus', text: 'Father Zeus, and you other blessed gods who live for ever! You lulled me into a cruel sleep to my ruin, and my men have dared a monstrous deed.', cite: '12.371-373' },
+  lampetie: { speaker: 'Narrator', text: 'Swift Lampetie of the long robes ran to Helios Hyperion with the news that we had killed his cattle.', cite: '12.374-376' },
+  heliosAnger: { speaker: 'Helios', text: 'Father Zeus, punish the men of Odysseus, who have killed my cattle. If they do not pay for them, I will go down to Hades and shine among the dead.', greek: 'ΔΥΣΟΜΑΙ ΕΙΣ ΑΙΔΑΟ ΚΑΙ ΕΝ ΝΕΚΥΕΣΣΙ ΦΑΕΙΝΩ', cite: '12.377-383' },
+  zeusPromise: { speaker: 'Zeus', text: 'Helios, keep shining among the immortals and on mortal men. Soon I will strike their swift ship with my blazing thunderbolt, and shatter it on the wine-dark sea.', cite: '12.385-388' },
+  thrinRebuke: { speaker: 'Odysseus', text: 'I came down to the ship and rebuked them, standing by each man in turn. But there was no remedy. The cattle were already dead.', cite: '12.391-393' },
+  thrinOmen: { speaker: 'Narrator', text: 'Then the gods sent them signs. The hides crawled, and the meat lowed on the spits, the roast and the raw alike, with the voice of cattle.', greek: 'ΕΙΡΠΟΝ ΜΕΝ ΡΙΝΟΙ, ΚΡΕΑ Δ’ ΑΜΦ’ ΟΒΕΛΟΙΣΙ ΜΕΜΥΚΕΙ', cite: '12.394-396' },
+  thrinSail: { speaker: 'Odysseus', text: 'For six days my men feasted on the best of the cattle. On the seventh the wind dropped, and we set up the mast, hoisted the white sail and put out to the open sea.', cite: '12.397-402' },
+  thrinCloud: { speaker: 'Odysseus', text: 'When we had left the island and no other land was in sight, only sky and sea, the son of Cronos set a dark cloud over the hollow ship, and the sea grew dark beneath it.', greek: 'ΟΥΡΑΝΟΣ ΗΔΕ ΘΑΛΑΣΣΑ', cite: '12.403-406' },
+  stormHold: { speaker: 'Odysseus', text: 'Hold fast, and row!' },
+  stormStrike: { speaker: 'Odysseus', text: 'Away from the glow! Zeus is aiming at us!' },
+  thrinWest: { speaker: 'Narrator', text: 'Then the West Wind came shrieking in a furious squall and snapped both forestays.', cite: '12.407-409' },
+  mastWarn: { speaker: 'Odysseus', text: 'The mast! Get clear of the stern!' },
+  thrinHelmsman: { speaker: 'Odysseus', text: 'The mast fell aft and struck the helmsman on the head, crushing all the bones of his skull, and like a diver he dropped from the deck.', cite: '12.409-414' },
+  zeusBoltShip: { speaker: 'Odysseus', text: 'Then Zeus thundered and hurled his bolt at the ship. She spun round, full of sulphur, and my men fell into the sea. Like sea-crows they were carried on the waves, and the god took away their homecoming.', greek: 'ΘΕΟΣ Δ’ ΑΠΟΑΙΝΥΤΟ ΝΟΣΤΟΝ', cite: '12.415-419' },
+  thrinAlone: { speaker: 'Odysseus', text: 'I lashed the keel and the mast together with a backstay of oxhide, and sat on them, and the deadly winds carried me on.', cite: '12.420-425' },
+
+  // ---- Calypso (map) ----
   figTree: { speaker: 'Odysseus', text: 'Charybdis sucked down my raft. I leapt and clung to the great fig tree like a bat, until she spewed the timbers up again.', cite: '12.431-441' },
   calypso: { speaker: 'Narrator', text: 'Nine days he drifted, and on the tenth the gods brought him to Ogygia, where Calypso, the lovely goddess, kept him seven years, longing for him to be her husband.', cite: '7.244-260' },
   calypsoShore: { speaker: 'Narrator', text: 'By day he sat on the rocks of the shore, staring out over the barren sea, his eyes never dry of tears.', cite: '5.151-158' },
@@ -115,7 +147,7 @@ export const LINES = {
   ino: { speaker: 'Narrator', text: 'The sea-goddess Ino gave him her immortal veil. For two nights and two days he swam, until he crawled ashore on Scheria.', cite: '5.333-493' },
   nausicaa: { speaker: 'Narrator', text: 'Princess Nausicaa found him by the river, and her father Alcinous, king of the Phaeacians, took him in.', cite: '6.1-7.347' },
 
-  // ---- 9 Scheria ----
+  // ---- 10 Scheria ----
   scheriaGames: { speaker: 'Narrator', text: 'The Phaeacian youths held their games: running, wrestling, jumping, the discus and boxing.', cite: '8.100-130' },
   euryalusTaunt: { speaker: 'Euryalus', text: 'Stranger, you look like no athlete. More like a merchant, a captain of traders, greedy for profit.', cite: '8.159-164' },
   scheriaStone: { speaker: 'Odysseus', text: 'That was not well said. I am no novice at games. Give me a discus, a heavy one.', cite: '8.166-185' },
@@ -130,7 +162,7 @@ export const LINES = {
   telemachusReturn: { speaker: 'Narrator', text: 'There he revealed himself to his son Telemachus, and the two of them wept and planned death for the suitors.', cite: '16.186-321' },
   argos: { speaker: 'Narrator', text: 'At the palace gate the old dog Argos knew him. He wagged his tail and dropped his ears, but had no strength to come to his master.', cite: '17.291-327' },
 
-  // ---- 10 Irus ----
+  // ---- 11 Irus ----
   irusChallenge: { speaker: 'Irus', text: 'Get away from the doorway, old man, before you are dragged out by the foot!', cite: '18.10-13' },
   antinousPrize: { speaker: 'Antinous', text: 'Friends, here is sport! The two beggars want to fight. Whoever wins may take his pick of the goat paunches on the fire.', cite: '18.36-49' },
   irusGird: { speaker: 'Narrator', text: 'Odysseus girded his rags about his waist and showed his strong thighs and broad shoulders. The suitors were amazed.', cite: '18.66-71' },
@@ -142,7 +174,7 @@ export const LINES = {
   penelopeBow: { speaker: 'Narrator', text: 'Penelope brought out the great bow that Iphitus gave him long ago. Whoever strings it and shoots through the twelve axes, him she will marry.', cite: '21.1-79' },
   eurycleia: { speaker: 'Narrator', text: 'The old nurse Eurycleia, washing his feet, knew the scar the boar gave him on Parnassus. He held her throat: "Silence, nurse."', cite: '19.386-481' },
 
-  // ---- 11 The Bow ----
+  // ---- 12 The Bow ----
   bowFail: { speaker: 'Narrator', text: 'One after another the suitors tried to bend the bow, and none could string it.', cite: '21.144-187' },
   bowAsk: { speaker: 'Odysseus', text: 'Give me the polished bow, so I may see whether there is still strength in my hands.', cite: '21.281-284' },
   bowString: { speaker: 'Narrator', text: 'As easily as a singer strings his lyre, Odysseus bent the great bow and strung it. He plucked the string, and it sang like a swallow.', cite: '21.405-411' },
@@ -164,7 +196,7 @@ export const LINES = {
   // ---- Penelope's recognition (map) ----
   bed: { speaker: 'Narrator', text: 'Penelope tested him with the secret of the bed he built around the trunk of an olive tree, and she knew him, and threw her arms around his neck.', cite: '23.173-240' },
 
-  // ---- 12 Laertes' farm ----
+  // ---- 13 Laertes' farm ----
   laertesMeet: { speaker: 'Odysseus', text: 'Father, I am the man you ask about, home in the twentieth year.', cite: '24.321-322' },
   kinsmenCome: { speaker: 'Narrator', text: 'Eupeithes, father of Antinous, gathered the kinsmen of the suitors to avenge their sons and brothers.', cite: '24.422-437' },
   laertesJoy: { speaker: 'Laertes', text: 'What a day this is for me, dear gods! My son and my grandson vying with each other in courage!', cite: '24.514-515' },
@@ -202,6 +234,10 @@ export const CHAPTERS = [
     loadout: { sword: false, shield: false, spears: 0, bow: false, arrows: 0, fists: true, weapon: 'fists' } },
   { id: 'scylla', title: 'Scylla and Charybdis', book: 'Book XII', kicker: 'The strait', scene: { base: 'sea', sets: ['ship', 'strait'], time: 'afternoon' }, tier: 2,
     loadout: { sword: true, shield: true, spears: 2, bow: false, arrows: 0, weapon: 'spear' } },
+  { id: 'thrinacia', title: 'The Cattle of the Sun', book: 'Book XII', kicker: 'The island of Thrinacia', scene: { base: 'coast', sets: ['thrinacia'], time: 'dusk' }, tier: 2,
+    loadout: { sword: true, shield: true, spears: 0, bow: true, arrows: 30, weapon: 'bow' }, prewarm: ['ship'],
+    // "Fight again" after a death in the storm starts there (story.js checkpoint), not a month back.
+    checkpoints: { storm: { scene: { base: 'sea', sets: ['ship'], time: 'afternoon' }, kicker: 'Zeus\' storm', place: 'seaCalm' } } },
   { id: 'scheria', title: 'Scheria', book: 'Book VIII', kicker: 'The games of the Phaeacians', scene: { base: 'coast', sets: ['scheria'], time: 'morning' }, tier: 2,
     loadout: { sword: false, shield: false, spears: 0, bow: false, arrows: 0, discus: true, weapon: 'discus' } },
   { id: 'irus', title: 'Irus', book: 'Book XVIII', kicker: 'A beggar at his own door', scene: { base: 'coast', sets: ['courtyard'], time: 'afternoon' }, tier: 3,
@@ -217,6 +253,28 @@ export const chapterById = (id) => CHAPTERS.find((c) => c.id === id) || null;
 export const chapterNumber = (id) => CHAPTERS.findIndex((c) => c.id === id) + 1;
 
 /**
+ * The chapter the voyage has reached (1-based), from the saved progress (`odyssey.progress`:
+ * { chapter, id, done }). Saves are read by `id`; a save made before Thrinacia became chapter 9
+ * has only the number, in which Scheria was 9: those from 9 on move one later, so they still
+ * name the chapter that was reached.
+ */
+/** Scheria's number in saves from before Thrinacia (no id). */
+const OLD_SCHERIA = 9;
+export function progressChapter(p) {
+  if (!p || typeof p !== 'object') return 1;
+  const byId = typeof p.id === 'string' ? chapterNumber(p.id) : 0;
+  let n = byId > 0 ? byId : Math.floor(Number(p.chapter) || 1);
+  if (!byId && n >= OLD_SCHERIA) n += 1;
+  return Math.min(CHAPTERS.length, Math.max(1, n));
+}
+/** The progress to save once chapter n (1-based) is reached; past the last, the voyage is done. */
+export function progressRecord(n) {
+  const done = n > CHAPTERS.length;
+  const chapter = Math.min(CHAPTERS.length, Math.max(1, Math.floor(n) || 1));
+  return { chapter, id: CHAPTERS[chapter - 1].id, done };
+}
+
+/**
  * The end card of each chapter: the lines Homer closes the episode with.
  */
 export const END_CARDS = {
@@ -228,6 +286,7 @@ export const END_CARDS = {
   hades: { quote: 'I would rather be a hired man on earth, labouring for a poor farmer, than be king over all the perished dead.', cite: 'Odyssey 11.489-491' },
   sirens: { quote: 'When we had rowed past them, my trusty companions took the wax from their ears and set me free.', cite: 'Odyssey 12.197-200' },
   scylla: { quote: 'That was the most pitiful sight my eyes saw in all my toil, searching out the paths of the sea.', cite: 'Odyssey 12.258-259' },
+  thrinacia: { quote: 'They perished by their own reckless folly, the fools, who devoured the cattle of Helios Hyperion, and he took from them the day of their return.', cite: 'Odyssey 1.7-9' },
   scheria: { quote: 'Even a blind man, stranger, could find your mark by feeling.', cite: 'Odyssey 8.195-196' },
   irus: { quote: 'He dragged him through the porch to the courtyard gate, and propped him against the wall.', cite: 'Odyssey 18.101-103' },
   bow: { quote: 'They lay in heaps in the dust, like fish the fishermen have hauled onto the shore in their nets.', cite: 'Odyssey 22.383-388' },
@@ -269,7 +328,8 @@ export const LEGS = [
   { to: 'hades', title: 'To the edge of the world', path: ['aiaia', 'hades'], lines: ['circeHades', 'oceanStream'] },
   { to: 'sirens', title: 'Back to Aiaia, and on', path: ['hades', 'aiaia', 'sirens'], lines: ['backToCirce', 'circeWarns'] },
   { to: 'scylla', title: 'The Wandering Rocks', path: ['sirens', 'strait'], lines: ['sirensPast', 'circeChoice'] },
-  { to: 'scheria', title: 'Thrinacia, Ogygia, the sea', path: ['strait', 'thrinacia', 'strait', 'ogygia', 'scheria'], lines: ['thrinacia', 'thunderbolt', 'figTree', 'calypso', 'calypsoShore', 'raft', 'poseidonStorm', 'thriceBlessed', 'ino', 'nausicaa'] },
+  { to: 'thrinacia', title: 'The island of the Sun', path: ['strait', 'thrinacia'], lines: ['circeCattle'] },
+  { to: 'scheria', title: 'Charybdis, Ogygia, the sea', path: ['thrinacia', 'strait', 'ogygia', 'scheria'], lines: ['figTree', 'calypso', 'calypsoShore', 'raft', 'poseidonStorm', 'thriceBlessed', 'ino', 'nausicaa'] },
   { to: 'irus', title: 'Home to Ithaca', path: ['scheria', 'ithaca'], lines: ['scheriaEnd', 'ithacaWake', 'athenaDisguise', 'telemachusReturn', 'argos'] },
   { to: 'bow', title: 'The contest', path: ['ithaca'], lines: ['eurycleia', 'penelopeBow'] },
   { to: 'laertes', title: 'The bed of olive wood', path: ['ithaca'], lines: ['bed'] },
@@ -285,6 +345,7 @@ Object.assign(LINES, {
   backToCirce: { speaker: 'Odysseus', text: 'We returned to Aiaia and buried Elpenor as he asked, and planted his oar on the mound.', cite: '12.8-15' },
   circeWarns: { speaker: 'Circe', text: 'First you will come to the Sirens, who bewitch all men. Stop your men\'s ears with wax. But if you wish to hear them, have them bind you to the mast.', cite: '12.39-54' },
   circeChoice: { speaker: 'Circe', text: 'Steer close to Scylla\'s rock. Better to mourn six men than all of them together.', cite: '12.108-110' },
+  circeCattle: { speaker: 'Circe', text: 'Then you will come to the island of Thrinacia, where the cattle and fat sheep of Helios graze: seven herds of cattle and as many flocks of sheep, fifty in each. They bear no young, and they never die.', cite: '12.127-131' },
 });
 
 /** Short, after-chapter rewards (player.gear and items), shown on the map. */

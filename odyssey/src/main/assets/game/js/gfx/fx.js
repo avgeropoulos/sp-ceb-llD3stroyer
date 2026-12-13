@@ -51,6 +51,7 @@ const BIG_MOMENTS = Object.freeze({
   thunderbolt: Object.freeze([0, 25, 30, 220, 80, 90]),
   aegis: Object.freeze([0, 60, 60, 60, 60, 160]),
   snatch: Object.freeze([0, 40, 50, 120]),
+  lightning: Object.freeze([0, 30, 40, 70]),
 });
 
 /** Gameplay haptics: [ms, strength] pulses or vibration patterns (DESIGN.md §11 table). */

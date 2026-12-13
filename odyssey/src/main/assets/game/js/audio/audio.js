@@ -46,6 +46,9 @@ export const SPEAKERS = {
   Penelope: { pitch: 1.25, rate: 0.9 },
   Eurycleia: { pitch: 1.1, rate: 0.85 },
   Elpenor: { pitch: 0.95, rate: 0.9 },
+  Companion: { pitch: 1.0, rate: 1.04 },
+  Helios: { pitch: 1.05, rate: 0.88 },
+  Zeus: { pitch: 0.62, rate: 0.82 },
   Anticlea: { pitch: 1.15, rate: 0.84 },
 };
 const DEFAULT_SPEAKER = { pitch: 0.9, rate: 0.95 };
@@ -77,6 +80,10 @@ export const VOICE_PLACES = {
   Penelope: { x: 0, z: -4, pan: 0.1, gain: 1, wet: 0.2 },
   Eurycleia: { x: 0, z: -3, pan: 0.1, gain: 1, wet: 0.2 },
   Elpenor: { x: 0, z: -5, pan: 0, gain: 1, wet: 0.5 },
+  // One of the crew by the fire on Thrinacia; the gods speaking on Olympus, heard from afar.
+  Companion: { x: LEONIDAS_X, z: 0, pan: 0.35, gain: 1, wet: 0.1 },
+  Helios: { x: 0, z: -8, pan: 0, gain: 1, wet: 0.5 },
+  Zeus: { x: 0, z: -8, pan: 0, gain: 1, wet: 0.55 },
   Anticlea: { x: 0, z: -5, pan: 0, gain: 1, wet: 0.5 },
 };
 const DEFAULT_PLACE = { x: 0, z: -2, pan: 0, gain: 0.95, wet: 0.14 };
@@ -139,6 +146,11 @@ export const AMBIENCE = {
   underworld: { layers: { shades: 0.8, wind: 0.12 }, events: ['moans'], room: 'underworld', bearing: { shades: { circle: 40, amt: 0.5, w: 0.45 } }, sfx: ['moan'] },
   hall: { layers: { murmur: 0.6, hearth: 0.32 }, events: [], room: 'hall', bearing: { hearth: { fire: true, amt: 0.6, w: 0.3 } }, sfx: ['crackle'] },
   hallSilent: { layers: { hearth: 0.45 }, events: [], room: 'hall', bearing: { hearth: { fire: true, amt: 0.6, w: 0.3 } }, sfx: ['crackle'] },
+  // Thrinacia (Od. 12.265-266): the sea on the strand, the evening's crickets, and out on the
+  // pasture the lowing of the Sun's cattle.
+  pasture: { layers: { wind: 0.5, sea: 0.45, cicadas: 0.25 }, events: ['lows'], room: 'pass', bearing: COAST, sfx: ['low', 'crackle'] },
+  // Zeus' squall (12.403-414): the West Wind shrieking in the rigging, the sea running high, rain.
+  storm: { layers: { wind: 1, swell: 0.9, wash: 0.7, rain: 0.8 }, events: [], room: 'sea', bearing: 'wide', sfx: ['oar', 'creak', 'thunder', 'crackle'] },
   // The courtyard before the hall: out of doors, the suitors' talk, a little wind.
   courtyard: { layers: { murmur: 0.5, wind: 0.3, cicadas: 0.15 }, events: [], room: 'pass', bearing: COAST, sfx: ['crackle'] },
   none: { layers: {}, events: [], room: 'pass', bearing: {} },
@@ -183,7 +195,7 @@ const BUS_TRIM = { music: 0.8, ambience: 0.5 };
 // generic one until it is ready.
 export const SURFACE_STEP = Object.freeze({ sand: 'stepSand', grass: 'stepGrass', stone: 'stepStone', wood: 'stepWood' });
 const STONE_SETS = new Set(['cave', 'megaron', 'courtyard']);
-const GRASS_SETS = new Set(['aiaia', 'orchard', 'lotus']);
+const GRASS_SETS = new Set(['aiaia', 'orchard', 'lotus', 'thrinacia']);
 /** The surface a chapter's scene ({ base, sets }) is walked on: sea → wood (the deck), else by set. */
 export function surfaceOf(scene) {
   if (!scene) return null;
@@ -300,7 +312,7 @@ export function createAudio(ctx) {
   // The reverb: cur { conv, ret, seconds }; old: the room fading out (MEDIUM/HIGH); swap: LOW's
   // pending IR swap; pass: the boot convolver, kept (detached, it costs no CPU) because setting a
   // convolver's buffer is a synchronous FFT on the main thread (~7 ms per 0.8 s of IR on a desktop,
-  // several times that on a phone): seven of the twelve chapters go back to it for free.
+  // several times that on a phone): most of the chapters go back to it for free.
   // ready: { name, v } a room's convolver built ahead, detached (preparePlace).
   const room = { name: 'pass', want: 'pass', cur: null, old: null, oldUntil: 0, swap: null, pass: null, ready: null };
   const OPEN = ac ? Math.min(20000, ac.sampleRate * 0.45) : 20000; // an open low-pass
@@ -1315,7 +1327,7 @@ export function createAudio(ctx) {
   const bedOf = (name) => (lowQ && LOOPS[name + 'Low'] ? name + 'Low' : name);
   const amb = {
     kind: 'none', preset: AMBIENCE.none, chapterPlace: null, t: 0,
-    drumT: 6, hornT: 18, gullT: 4, dripT: 2, bleatT: 8, moanT: 6, sleeper: null, snoreT: 1.5,
+    drumT: 6, hornT: 18, gullT: 4, dripT: 2, bleatT: 8, moanT: 6, lowT: 5, sleeper: null, snoreT: 1.5,
   };
   const layers = AMBIENCE_LAYERS.map((name) => ({ name, want: 0, scale: 1, nodes: null, level: 0, wantedAt: 0 }));
   const layerOf = (name) => layers.find((L) => L.name === name);
@@ -1330,6 +1342,7 @@ export function createAudio(ctx) {
       // A new place's own sounds start a little after it fades in, not all on the first frame.
       amb.dripT = 1 + rng.next() * 2;
       amb.bleatT = 4 + rng.next() * 6;
+      amb.lowT = 3 + rng.next() * 5;
       amb.moanT = 3 + rng.next() * 4;
       amb.gullT = 3 + rng.next() * 5;
     }
@@ -1556,6 +1569,19 @@ export function createAudio(ctx) {
         evAt.z = num(f[2], -7.4) + (rng.next() - 0.5) * 4;
         playSfx('bleat', { bus: 'ambience', at: evAt, volume: 0.45 + rng.next() * 0.4, rate: 0.9 + rng.next() * 0.2, send: 0.3, prio: 0 });
         amb.bleatT = 8 + rng.next() * 12;
+      }
+    }
+    if (ev.includes('lows')) {
+      amb.lowT -= dt;
+      if (amb.lowT <= 0) {
+        // A cow of the Sun's herds out on the pasture (thrinacia.js 'herd').
+        const set = ctx.world && ctx.world.set ? ctx.world.set('thrinacia') : null;
+        const f = (set && set.markers && set.markers.herd) || [0.6, 0, -31];
+        evAt.x = num(f[0], 0.6) + (rng.next() - 0.5) * 12;
+        evAt.y = 1.2;
+        evAt.z = num(f[2], -31) + (rng.next() - 0.5) * 14;
+        playSfx('low', { bus: 'ambience', at: evAt, volume: 0.5 + rng.next() * 0.4, rate: 0.86 + rng.next() * 0.22, variant: 0, send: 0.25, prio: 0 });
+        amb.lowT = 7 + rng.next() * 12;
       }
     }
     if (ev.includes('moans') && !lowQ) {
@@ -1918,7 +1944,7 @@ export function createAudio(ctx) {
   function onChapterStart(p) {
     dropSpeech();
     // Zeus' thunderbolt ends the last chapter (story-hud.js plays it): render it behind the fight.
-    if (p && p.id === 'laertes' && ac && !bufs.has('sfx:thunder')) queue('sfx', 'thunder', 1);
+    if (p && (p.id === 'laertes' || p.id === 'thrinacia') && ac && !bufs.has('sfx:thunder')) queue('sfx', 'thunder', 1);
     amb.chapterPlace = p && AMBIENCE[p.place] ? p.place : null;
     amb.sleeper = null;
     lure.target = 0;

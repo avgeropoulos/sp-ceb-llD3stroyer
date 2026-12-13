@@ -305,12 +305,15 @@ function makeSmokeMaterial(api) {
       uLight: api.lit.light,
       uShade: api.lit.shade,
       uWind: { value: new THREE.Vector2(0.18, -0.06) },
+      // Puffs emitted before uStart stay hidden, so a column lit at uStart rises from its base.
+      uStart: { value: -1e9 },
     },
     vertexShader: /* glsl */ `
       attribute vec4 iBase;   // x, y, z, rise height
       attribute vec4 iSeed;
       attribute vec4 iParam;  // width, grey, spread, alpha
       uniform float uTime;
+      uniform float uStart;
       uniform vec2 uWind;
       varying vec2 vUv;
       varying float vAlpha;
@@ -327,6 +330,7 @@ function makeSmokeMaterial(api) {
         vec4 mv = viewMatrix * vec4( p, 1.0 );
         float dist = length( mv.xyz );
         vAlpha = smoothstep( 0.0, 0.12, age ) * ( 1.0 - smoothstep( 0.35, 1.0, age ) ) * iParam.w * smoothstep( 1.5, 5.0, dist );
+        vAlpha *= step( uStart, uTime - age * life );
         float rot = iSeed.w * 6.283 + uTime * 0.08 * ( iSeed.x - 0.5 );
         vec2 c = ( uv - 0.5 ) * size * step( 0.01, vAlpha );
         mv.xy += mat2( cos( rot ), sin( rot ), -sin( rot ), cos( rot ) ) * c;
@@ -623,7 +627,14 @@ export function createKit(api, seed = 1) {
   kit.finish = (group) => {
     group.matrixAutoUpdate = false;
     for (const b of batches) b.build(group);
-    if (smokes.length) group.add(buildSmoke());
+    const plain = smokes.filter((s) => !s.layer);
+    if (plain.length) group.add(buildSmoke(plain, M.smoke, 'smoke'));
+    for (const layer of new Set(smokes.filter((s) => s.layer).map((s) => s.layer))) {
+      // Same shader as M.smoke (one program), own uniforms.
+      const mesh = buildSmoke(smokes.filter((s) => s.layer === layer), makeSmokeMaterial(api), 'smoke:' + layer);
+      kit.smokeLayers[layer] = mesh;
+      group.add(mesh);
+    }
     group.updateMatrixWorld(true);
     return group;
   };
@@ -1240,9 +1251,14 @@ export function createKit(api, seed = 1) {
   };
 
   // --- Smoke columns ---
-  kit.smoke = (x, y, z, o = {}) => smokes.push({ x, y, z, height: o.height ?? 12, width: o.width ?? 4, n: o.n ?? 30, grey: o.grey ?? 0.55, spread: o.spread ?? 1, alpha: o.alpha ?? 0.7 });
-  function buildSmoke() {
-    const count = smokes.reduce((a, s) => a + s.n, 0);
+  /**
+   * A smoke column. o.layer puts it in a mesh of its own (kit.smokeLayers[layer] after finish), with
+   * its own material, so a set can light it later (uniforms.uStart: see makeSmokeMaterial).
+   */
+  kit.smoke = (x, y, z, o = {}) => smokes.push({ x, y, z, height: o.height ?? 12, width: o.width ?? 4, n: o.n ?? 30, grey: o.grey ?? 0.55, spread: o.spread ?? 1, alpha: o.alpha ?? 0.7, layer: o.layer || null });
+  kit.smokeLayers = {};
+  function buildSmoke(list, mat, name) {
+    const count = list.reduce((a, s) => a + s.n, 0);
     const quadG = new THREE.PlaneGeometry(1, 1);
     const ig = new THREE.InstancedBufferGeometry();
     ig.index = quadG.index;
@@ -1253,7 +1269,7 @@ export function createKit(api, seed = 1) {
     const par = new Float32Array(count * 4);
     let k = 0;
     const box3 = new THREE.Box3();
-    for (const s of smokes) {
+    for (const s of list) {
       for (let i = 0; i < s.n; i++) {
         base.set([s.x + (R.next() - 0.5) * s.width * 0.2, s.y, s.z + (R.next() - 0.5) * s.width * 0.2, s.height], k * 4);
         sd.set([i / s.n + R.next() * 0.03, R.next(), R.next(), R.next()], k * 4);
@@ -1268,8 +1284,8 @@ export function createKit(api, seed = 1) {
     ig.setAttribute('iParam', new THREE.InstancedBufferAttribute(par, 4));
     ig.instanceCount = count;
     ig.boundingSphere = box3.getBoundingSphere(new THREE.Sphere());
-    const mesh = new THREE.Mesh(ig, M.smoke);
-    mesh.name = 'smoke';
+    const mesh = new THREE.Mesh(ig, mat);
+    mesh.name = name;
     mesh.matrixAutoUpdate = false;
     mesh.renderOrder = 6;
     return mesh;

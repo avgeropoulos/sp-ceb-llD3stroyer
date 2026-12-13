@@ -441,6 +441,22 @@ html, body {
   opacity: 0;
 }
 .hud-arc svg { width: 100%; height: 100%; display: block; }
+/* Warning arcs (threatWarn): the same ring as the hurt arcs, in gold, toward a threat out of view. */
+.hud-warns {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(84vh, 62vw);
+  height: min(84vh, 62vw);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.hud-warn {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.hud-warn svg { width: 100%; height: 100%; display: block; }
 
 /* Wind-up chevrons: positioned by translate(x, y) at their centre. */
 .hud-chev {
@@ -984,7 +1000,8 @@ html, body {
 #hud.is-cinematic .hud-focus,
 #hud.is-cinematic .hud-reticle,
 #hud.is-cinematic .hud-respite,
-#hud.is-cinematic .hud-arcs { opacity: 0; }
+#hud.is-cinematic .hud-arcs,
+#hud.is-cinematic .hud-warns { opacity: 0; }
 .hud-chevs, .hud-arcs { transition: opacity 0.3s ease; }
 
 /* Calm (hud.js is-calm: no foe within 15 m, no blow for 4 s): the health, the spears and quiver,
@@ -2449,7 +2466,7 @@ input[type='range']::-moz-range-thumb {
   .hud-respite-l { justify-self: end; }
   #hud .hud-ready { justify-self: start; min-width: 132px; min-height: 48px; padding: 0 18px; }
 
-  .hud-arcs { width: 95.5vmin; height: 95.5vmin; } /* the arc's radius is 0.42·min(vw, vh) */
+  .hud-arcs, .hud-warns { width: 95.5vmin; height: 95.5vmin; } /* the arc's radius is 0.42·min(vw, vh) */
   .hud-debug { top: calc(var(--safe-t) + 20%); width: min(260px, 64vw); box-sizing: border-box; }
   .hud-letterbox i { height: 8vh; }
 

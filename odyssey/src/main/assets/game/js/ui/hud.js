@@ -11,8 +11,8 @@ import { GESTURE_DEFAULTS, GRIPS, SENSITIVITY_MIN, SENSITIVITY_MAX, slashThresho
 // Namespace import: a renamed export degrades to "no fade" instead of breaking the module graph.
 import * as campaign from '../game/campaign.js';
 
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
-/** 1 → 'I' … 12 → 'XII' (falls back to digits). */
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII'];
+/** 1 → 'I' … 13 → 'XIII' (falls back to digits). */
 export const roman = (n) => ROMAN[n] || String(n);
 
 /** 12345 → '12,345' (locale-independent). */
@@ -41,6 +41,10 @@ const HILT_GESTURE = Object.freeze(Object.assign({}, GESTURE_DEFAULTS, GRIPS && 
 
 const GREEK_LONG = 24; // a Greek subtitle longer than this is set tighter and smaller
 const MAX_CHEV = 6;
+const MAX_WARN = 3;
+// A warning arc (threatWarn: a stroke gathering on the deck): bronze-gold, at the screen edge
+// toward the threat while it is out of view.
+const WARN_ARC = '<svg viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-50.5-72.1A88 88 0 0 1 50.5-72.1" fill="none" stroke="#ffb347" stroke-opacity=".3" stroke-width="20" stroke-linecap="round"/><path d="M-50.5-72.1A88 88 0 0 1 50.5-72.1" fill="none" stroke="#1a0e00" stroke-opacity=".6" stroke-width="13" stroke-linecap="round"/><path d="M-50.5-72.1A88 88 0 0 1 50.5-72.1" fill="none" stroke="#ffd56e" stroke-width="9" stroke-linecap="round"/><path d="M-30-80.6A86 86 0 0 1 30-80.6" fill="none" stroke="#fff4d0" stroke-width="2.5" stroke-linecap="round"/></svg>';
 const MAX_ARCS = 4;
 const ARC_LIFE = 1.4;
 const ARC_FLOOR = 0.4;       // the red stays at least this opaque…
@@ -130,6 +134,24 @@ export function arcOpacity(age, life = ARC_LIFE, peak = 1) {
  */
 export function arcBacking(age, life = ARC_LIFE, peak = 1) {
   return Math.min(1, ARC_BACK * arcOpacity(age, life, peak));
+}
+
+/**
+ * Bearing of a point in camera space (x right, z back: the camera looks down −z) as the hurt arcs
+ * take it: 0 ahead, +π/2 on the left, ±π behind.
+ */
+export function threatBearing(x, z) {
+  return Math.atan2(-x, -z);
+}
+
+/**
+ * Opacity of a warning arc `left` of `total` seconds before its strike: it brightens as the strike
+ * nears and throbs (t: a clock in seconds).
+ */
+export function warnOpacity(left, total, t) {
+  if (!(left > 0) || !(total > 0)) return 0;
+  const k = clamp(1 - left / total, 0, 1);
+  return (0.7 + 0.3 * k) * (0.85 + 0.15 * Math.sin(t * (14 + 16 * k)));
 }
 
 /** Width of the arc's red stroke (viewBox units): it thins from ARC_W0 to ARC_W1 as it fades. */
@@ -287,6 +309,7 @@ export function createHud(ctx) {
     <div class="hud-curtain"></div>
     <div class="hud-letterbox"><i class="hud-lb-top"></i><i class="hud-lb-bot"></i></div>
     <div class="hud-arcs"></div>
+    <div class="hud-warns"></div>
     <div class="hud-reticle"></div>
     <div class="hud-aim"></div>
     <div class="hud-top hud-top-l">
@@ -386,6 +409,15 @@ export function createHud(ctx) {
     const [back, red, hi] = el.querySelectorAll('path');
     arcs.push({ el, back, red, hi, age: 9, life: ARC_LIFE, peak: 1, lastOp: -1, lastW: ARC_W0 });
   }
+  const warns = [];
+  const warnsEl = q('.hud-warns');
+  for (let i = 0; i < MAX_WARN; i++) {
+    const el = document.createElement('div');
+    el.className = 'hud-warn';
+    el.innerHTML = WARN_ARC;
+    warnsEl.appendChild(el);
+    warns.push({ el, at: [0, 0, 0], left: 0, total: 1, lastOp: -1, rf: '' });
+  }
   const chevs = [];
   const chevsEl = q('.hud-chevs');
   for (let i = 0; i < MAX_CHEV; i++) {
@@ -433,6 +465,10 @@ export function createHud(ctx) {
   let respite = { on: false, left: 0, elapsed: 0, armed: false, shownSec: -1, locked: null, lockShown: -1 };
   let hurt = 0;
   let hbPhase = 0;
+  // The low-health severity as shown: eased, so the edge fades in when the hp crosses LOW_HP (where
+  // the severity steps from 0 to 0.25) and out again on a heal.
+  let lowShown = 0;
+  const LOW_EASE = 0.3; // s
   const overlay = { vignette: 0, hurt: 0, helmet: false, drain: 0 };
   const sent = { vignette: -1, hurt: -1, helmet: null, drain: -1 };
   let dbgClock = 0;
@@ -512,11 +548,17 @@ export function createHud(ctx) {
       a.lastOp = 0;
     }
     for (const c of chevs) releaseChev(c);
+    for (const w of warns) {
+      w.left = 0;
+      w.lastOp = 0;
+      w.el.style.opacity = '0';
+    }
     for (const t of toasts) {
       t.left = 0;
       t.el.classList.remove('is-shown');
     }
     hurt = 0;
+    lowShown = 0;
     clearCurtain();
     strike.until = -1;
     strike.rank = 0;
@@ -623,6 +665,18 @@ export function createHud(ctx) {
       // Rotated by −relYaw from screen-top: a source on the left (relYaw > 0) lights the left side.
       a.el.style.transform = `rotate(${(-e.relYaw).toFixed(3)}rad)`;
     }
+  });
+
+  // A stroke gathering where the player may not be looking (Zeus' storm on the deck): its bearing
+  // lights a gold arc at the screen's edge until it falls, unless the place itself is in view.
+  ev.on('threatWarn', (e) => {
+    if (!e || !Array.isArray(e.at) || !(e.seconds > 0)) return;
+    let w = warns[0];
+    for (const x of warns) if (x.left < w.left) w = x;
+    w.at[0] = e.at[0];
+    w.at[1] = e.at[1] || 0;
+    w.at[2] = e.at[2];
+    w.left = w.total = e.seconds;
   });
 
   ev.on('enemyWindup', (e) => {
@@ -934,13 +988,37 @@ export function createHud(ctx) {
     }
   }
 
+  const wv = { x: 0, y: 0, front: false };
+  function updateWarns(dt) {
+    const cam = ctx.camera;
+    for (const w of warns) {
+      let op = 0;
+      if (w.left > 0) {
+        w.left -= dt;
+        projectPoint(w.at[0], w.at[1], w.at[2], wv);
+        const m = 30;
+        const inView = wv.front && wv.x > m && wv.x < vw - m && wv.y > m && wv.y < vh - m;
+        if (!inView && cam) {
+          v.set(w.at[0], w.at[1], w.at[2]).applyMatrix4(cam.matrixWorldInverse);
+          const rf = `rotate(${(-threatBearing(v.x, v.z)).toFixed(3)}rad)`;
+          if (rf !== w.rf) w.el.style.transform = w.rf = rf;
+          op = Math.round(warnOpacity(w.left, w.total, ctx.time.gnow) * 50) / 50;
+        }
+      }
+      if (op !== w.lastOp) {
+        w.lastOp = op;
+        w.el.style.opacity = String(op);
+      }
+    }
+  }
+
   // The lock-on marker replaces the focus bar wherever the lock-on camera runs (the hilt grip, buttons).
   const lockShown = () => ctx.input.grip === 'hilt' || ctx.input.lockOn === true;
 
   function updateFocus(p) {
     const t = p && p.focusTarget;
     // The hilt grip's lock-on marker carries the foe's health instead (§E.4).
-    const show = !!(t && t.alive && t.team !== 'greek' && t.role !== 'dummy' && Number.isFinite(t.maxHp) && t.maxHp > 0) && !cinematic && !lockShown();
+    const show = !!(t && t.alive && t.team !== 'greek' && t.role !== 'dummy' && !t.hpHidden && Number.isFinite(t.maxHp) && t.maxHp > 0) && !cinematic && !lockShown();
     if (show) {
       project(t, 0.22, pp);
       if (!pp.front || pp.x < 0 || pp.x > vw || pp.y < 0 || pp.y > vh) {
@@ -1027,7 +1105,7 @@ export function createHud(ctx) {
         lock.windup = windup;
         lockEl.classList.toggle('is-windup', windup);
       }
-      const hpOn = t.role !== 'dummy' && Number.isFinite(t.maxHp) && t.maxHp > 0;
+      const hpOn = t.role !== 'dummy' && !t.hpHidden && Number.isFinite(t.maxHp) && t.maxHp > 0;
       if (hpOn !== lock.hpOn) {
         lock.hpOn = hpOn;
         lockEl.classList.toggle('has-hp', hpOn);
@@ -1211,11 +1289,14 @@ export function createHud(ctx) {
       // One heartbeat: the same threshold and severity as audio's (LOW_HP), and the pulse rides
       // the beat audio actually scheduled (heartbeatPhase), so the edge throbs with the lub-dub.
       // Without sound (locked, off, no WebAudio) it keeps its own clock at the same rate.
-      const low = p.alive === false || frac <= 0 ? 1 : frac <= LOW_HP ? 0.25 + 0.75 * clamp(1 - frac / LOW_HP, 0, 1) : 0;
+      const target = p.alive === false || frac <= 0 ? 1 : frac <= LOW_HP ? 0.25 + 0.75 * clamp(1 - frac / LOW_HP, 0, 1) : 0;
+      if (mode !== 'paused') lowShown += (target - lowShown) * (1 - Math.exp(-dt / LOW_EASE));
+      if (target === 0 && lowShown < 0.003) lowShown = 0;
+      const low = lowShown;
       if (low > 0) {
         const a = ctx.audio;
         const ap = a && typeof a.heartbeatPhase === 'function' ? a.heartbeatPhase() : null;
-        const period = 0.95 + (0.58 - 0.95) * low; // s: audio's beat interval at this severity
+        const period = 0.95 + (0.58 - 0.95) * Math.max(low, target); // s: audio's beat interval at this severity
         let f;
         if (ap !== null && ap !== undefined && Number.isFinite(ap)) f = hbPhase = ap;
         else {
@@ -1228,7 +1309,7 @@ export function createHud(ctx) {
         vig = clamp(low * (0.78 + 0.22 * beat), 0, 1);
         drain = clamp(low * (0.85 + 0.15 * beat), 0, 1);
       }
-    }
+    } else lowShown = 0;
     if (mode !== 'paused') hurt = Math.max(0, hurt - dt / 0.5);
     overlay.vignette = vig;
     overlay.hurt = fp ? hurt : 0;
@@ -1510,6 +1591,7 @@ export function createHud(ctx) {
     const gdt = mode === 'paused' ? 0 : ctx.time.gdt;
     updateStats(p, mode);
     updateChevrons();
+    updateWarns(gdt);
     updateFocus(p);
     updateLock(p, dt);
     updateCoach(p);
@@ -1556,6 +1638,7 @@ export function createHud(ctx) {
     sent.hurt = -1;
     sent.helmet = null;
     hbPhase = 0;
+    lowShown = 0;
   }
 
   return {

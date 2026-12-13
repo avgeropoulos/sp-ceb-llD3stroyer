@@ -569,7 +569,33 @@ export function createInput(ctx) {
     if (Math.hypot(x - homeX, y - homeY) <= INPUT.stickRadius + INPUT.stickGrabPx + c) return false;
     return true;
   }
+  // The zone's outline (shown while a finger looks) has the controls it keeps clear of cut out of
+  // it, as round holes of the same clearance, so it never draws across RAGE, THROW or the stick.
+  const lookZoneEl = q('.ctl-lookzone');
+  function cutLookZone() {
+    const z = lookZoneEl.getBoundingClientRect();
+    if (z.width === 0 || z.height === 0) return;
+    const c = INPUT.dragClearPx;
+    const holes = [];
+    const hole = (x, y, r) => {
+      if (x + r < z.left || x - r > z.right || y + r < z.top || y - r > z.bottom) return;
+      holes.push(`radial-gradient(circle at ${(x - z.left).toFixed(1)}px ${(y - z.top).toFixed(1)}px, transparent ${r.toFixed(1)}px, #000 ${(r + 1.5).toFixed(1)}px)`);
+    };
+    for (let i = 0; i < dragAvoid.length; i++) {
+      const r = dragAvoid[i].getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      hole(r.left + r.width / 2, r.top + r.height / 2, Math.max(r.width, r.height) / 2 + c);
+    }
+    hole(homeX, homeY, INPUT.stickRadius + INPUT.stickGrabPx + c);
+    const m = holes.length ? holes.join(', ') : '';
+    const st = lookZoneEl.style;
+    st.webkitMaskImage = m;
+    st.maskImage = m;
+    st.webkitMaskComposite = holes.length > 1 ? 'source-in' : '';
+    st.maskComposite = holes.length > 1 ? 'intersect' : '';
+  }
   function setDragging(n) {
+    if (n > 0 && !(input.dragging > 0)) cutLookZone();
     input.dragging = n;
     root.classList.toggle('ctl-looking', n > 0);
   }

@@ -83,9 +83,9 @@ test('HAPTICS_HILT holds the §F.1 rows and HILT_SLOWMO the §F.3 numbers', () =
     volleyWarning: [0, 40, 90, 40], lockTick: [30, 0.6], lockNone: [0, 30, 70, 30], rearThreat: [0, 80, 60, 80],
     rage: [0, 60, 50, 60, 50, 160], rageReady: [0, 35, 50, 35],
     // The story's big moments: the same in both grips.
-    cyclopsRoar: [0, 120, 40, 90, 40, 260], thunderbolt: [0, 25, 30, 220, 80, 90], aegis: [0, 60, 60, 60, 60, 160], snatch: [0, 40, 50, 120],
+    cyclopsRoar: [0, 120, 40, 90, 40, 260], thunderbolt: [0, 25, 30, 220, 80, 90], aegis: [0, 60, 60, 60, 60, 160], snatch: [0, 40, 50, 120], lightning: [0, 30, 40, 70],
   });
-  for (const k of ['cyclopsRoar', 'thunderbolt', 'aegis', 'snatch']) assert.equal(HAPTICS[k], HAPTICS_HILT[k], k);
+  for (const k of ['cyclopsRoar', 'thunderbolt', 'aegis', 'snatch', 'lightning']) assert.equal(HAPTICS[k], HAPTICS_HILT[k], k);
   assert.equal(HILT_HAPTIC_GAP, 0.04);
   assert.ok(Object.isFrozen(HILT_SLOWMO));
   assert.deepEqual({ kill: [...HILT_SLOWMO.kill], heavy: [...HILT_SLOWMO.heavy], perfect: [...HILT_SLOWMO.perfect], minGap: HILT_SLOWMO.minGap },

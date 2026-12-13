@@ -250,6 +250,10 @@ function buildWake(api) {
   };
 }
 
+/** The mast's foot (the partner's top) and how far it swings when it falls aft (radians). */
+const MAST_FOOT_Y = 0.45;
+const MAST_FALL = 1.47;
+
 export function build(api) {
   const { THREE } = api;
   const kit = makeKit(api);
@@ -394,25 +398,8 @@ export function build(api) {
         b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.05, 5), { color: [0.18, 0.15, 0.13], ao: 0.9 });
       }
     }
-    // Mast, partner and yard.
-    b.add(new THREE.CylinderGeometry(0.085, 0.13, 9.6, 10), { pos: [0, 4.2, MAST_Z], color: wc(0.75), ao: (x, y) => 0.7 + 0.3 * sstep(0, 2, y), uvScale: [1, 4] });
+    // The mast partner across the deck (the mast and yard are their own piece below: it falls).
     box(0, 0.45, MAST_Z, deckHalf(MAST_Z) * 2, 0.16, 0.3, 0.6);
-    b.add(new THREE.CylinderGeometry(0.06, 0.08, 7.6, 8).rotateZ(Math.PI / 2), { pos: [0, 8.25, MAST_Z - 0.12], color: wc(0.72), ao: 0.95, uvScale: [1, 3] });
-    // Rigging: forestay, backstay, shrouds, halyards and the brails' leads, as thin ropes.
-    const rope = (a, c, r = 0.014) => {
-      const A = new THREE.Vector3(...a), C = new THREE.Vector3(...c);
-      const len = A.distanceTo(C);
-      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), C.clone().sub(A).normalize());
-      b.add(new THREE.CylinderGeometry(r, r, len, 4), { matrix: new THREE.Matrix4().compose(A.clone().add(C).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1)), color: [0.42, 0.34, 0.24], ao: 1 });
-    };
-    const top = [0, 8.9, MAST_Z];
-    rope(top, [0, 2.3, -HALF_L - 0.8], 0.02);
-    rope(top, [0, 1.0, HALF_L + 0.6], 0.02);
-    for (const sx of [-1, 1]) {
-      rope([0, 8.6, MAST_Z], [sx * hullPoint(MAST_Z + 0.6, Math.PI / 2)[0], 0.6, MAST_Z + 0.6], 0.016);
-      rope([sx * 3.7, 8.25, MAST_Z - 0.12], [sx * 1.3, 0.6, MAST_Z + 2.2], 0.012); // braces
-      rope([sx * 0.06, 8.95, MAST_Z + 0.05], [sx * 0.25, 0.5, MAST_Z + 0.5], 0.012); // halyards
-    }
     // The steering oar on the starboard quarter, with its tiller.
     {
       const A = new THREE.Vector3(1.3, 1.1, 7.4);
@@ -425,6 +412,40 @@ export function build(api) {
       b.add(new THREE.CylinderGeometry(0.035, 0.035, 1.0, 6).rotateZ(Math.PI / 2), { pos: [0.85, 1.05, 7.45], color: wc(0.7), ao: 0.9 });
     }
     hullGroup.add(b.mesh(woodMat, { name: 'shipWood', cast: true, receive: true }));
+  }
+
+  // --- Mast and yard, and the rigging: their own pivot at the mast's foot, so the mast can fall aft
+  // (12.409-411: the forestays snapped, "the mast fell backward, and all its tackle was strewn in the
+  // bilge"). The ropes are a mesh of their own, hidden once the stays have snapped.
+  const mastPivot = new THREE.Group();
+  mastPivot.position.set(0, MAST_FOOT_Y, MAST_Z);
+  hullGroup.add(mastPivot);
+  let rigging;
+  {
+    const wc = (t) => [t, t * 0.95, t * 0.9];
+    const rel = (p) => [p[0], p[1] - MAST_FOOT_Y, p[2] - MAST_Z];
+    const b = kit.bucket();
+    b.add(new THREE.CylinderGeometry(0.085, 0.13, 9.6, 10), { pos: rel([0, 4.2, MAST_Z]), color: wc(0.75), ao: (x, y) => 0.7 + 0.3 * sstep(-MAST_FOOT_Y, 2 - MAST_FOOT_Y, y), uvScale: [1, 4] });
+    b.add(new THREE.CylinderGeometry(0.06, 0.08, 7.6, 8).rotateZ(Math.PI / 2), { pos: rel([0, 8.25, MAST_Z - 0.12]), color: wc(0.72), ao: 0.95, uvScale: [1, 3] });
+    mastPivot.add(b.mesh(woodMat, { name: 'shipMast', cast: true, receive: true }));
+    // Rigging: forestay, backstay, shrouds, halyards and the brails' leads, as thin ropes.
+    const r = kit.bucket();
+    const rope = (a, c, rad = 0.014) => {
+      const A = new THREE.Vector3(...rel(a)), C = new THREE.Vector3(...rel(c));
+      const len = A.distanceTo(C);
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), C.clone().sub(A).normalize());
+      r.add(new THREE.CylinderGeometry(rad, rad, len, 4), { matrix: new THREE.Matrix4().compose(A.clone().add(C).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1)), color: [0.42, 0.34, 0.24], ao: 1 });
+    };
+    const top = [0, 8.9, MAST_Z];
+    rope(top, [0, 2.3, -HALF_L - 0.8], 0.02);
+    rope(top, [0, 1.0, HALF_L + 0.6], 0.02);
+    for (const sx of [-1, 1]) {
+      rope([0, 8.6, MAST_Z], [sx * hullPoint(MAST_Z + 0.6, Math.PI / 2)[0], 0.6, MAST_Z + 0.6], 0.016);
+      rope([sx * 3.7, 8.25, MAST_Z - 0.12], [sx * 1.3, 0.6, MAST_Z + 2.2], 0.012); // braces
+      rope([sx * 0.06, 8.95, MAST_Z + 0.05], [sx * 0.25, 0.5, MAST_Z + 0.5], 0.012); // halyards
+    }
+    rigging = r.mesh(woodMat, { name: 'shipRigging', cast: true, receive: true });
+    mastPivot.add(rigging);
   }
 
   // --- Oars: twenty, sweeping ---
@@ -507,8 +528,8 @@ export function build(api) {
 
   // --- Sail: square linen sail hanging from the yard, bellied by a following wind ---
   const sailPivot = new THREE.Group();
-  sailPivot.position.set(0, 8.18, MAST_Z - 0.2);
-  hullGroup.add(sailPivot);
+  sailPivot.position.set(0, 8.18 - MAST_FOOT_Y, -0.2);
+  mastPivot.add(sailPivot);
   let sail;
   {
     const W = 6.8, Hs = 5.2;
@@ -554,6 +575,29 @@ export function build(api) {
 
   hullGroup.traverse((o) => { if (o !== hullGroup) o.updateMatrix?.(); });
 
+  // The mast's collider (a live object: the world's list holds it, so the fall can move it away).
+  const mastCol = { type: 'box', min: [-0.17, 0, MAST_Z - 0.17], max: [0.17, 9, MAST_Z + 0.17] };
+  let mastF = 0;
+  /** 0 = standing, 1 = fallen aft onto the stern (gravity's ease is the caller's). */
+  function setMastFall(f) {
+    mastF = Math.min(1, Math.max(0, Number(f) || 0));
+    mastPivot.rotation.x = mastF * MAST_FALL;
+    mastPivot.updateMatrix();
+    rigging.visible = mastF <= 0;
+    // Once it is down it lies along the gangway aft of the partner: no pillar left to walk into.
+    if (mastF > 0.5) {
+      mastCol.min[1] = -20;
+      mastCol.max[1] = -19;
+    } else {
+      mastCol.min[1] = 0;
+      mastCol.max[1] = 9;
+    }
+  }
+  // Storm: 0 a gentle roll, 1 the West Wind's squall (a heavier roll, pitch and heave). The deck
+  // the game walks on stays at y = 0; the player's camera follows `tilt` (the hull's own motion).
+  let storm = 0;
+  const tilt = { roll: 0, pitch: 0, heave: 0 };
+
   // Deck: walkable inside the bulwarks, between the half-decks.
   const ground = (x, z) => (Math.abs(z) <= 8.4 && Math.abs(x) <= deckHalf(z) - 0.05 ? 0 : null);
 
@@ -561,7 +605,7 @@ export function build(api) {
     group,
     bounds: { minX: -1.0, maxX: 1.0, minZ: -7, maxZ: 7 },
     actorBounds: { minX: -1.3, maxX: 1.3, minZ: -7.4, maxZ: 7.4 },
-    colliders: [{ type: 'box', min: [-0.17, 0, MAST_Z - 0.17], max: [0.17, 9, MAST_Z + 0.17] }],
+    colliders: [mastCol],
     ground,
     markers: {
       mast: [0, 0, MAST_Z + 0.45],
@@ -587,6 +631,33 @@ export function build(api) {
     birds: { kind: 'gull', followCamera: true, centre: [0, 0, 6], radius: 16, height: 11, n: 5 },
     /** 1 = sail set, 0 = furled to the yard (12.170: they took down the sail before the Sirens). */
     setSail,
+    setMastFall,
+    get mastFall() {
+      return mastF;
+    },
+    /** 0…1: how hard the sea runs (Thrinacia's storm). The hull rolls with it; read `tilt`. */
+    setStorm(f) {
+      storm = Math.min(1, Math.max(0, Number(f) || 0));
+    },
+    /** The hull's roll (about z), pitch (about x) and heave this frame. */
+    tilt,
+    /** Puts an object on the deck (it rolls with the hull): deck coordinates, y = 0 the planking. */
+    attach(o) {
+      hullGroup.add(o);
+    },
+    detach(o) {
+      if (o && o.parent === hullGroup) hullGroup.remove(o);
+    },
+    /** A deck point (hull coordinates) → world, as the hull lies now. */
+    deckToWorld(v) {
+      hullGroup.updateMatrixWorld();
+      return hullGroup.localToWorld(v);
+    },
+    /** Back to calm: the mast up, the stays rigged, no storm. */
+    reset() {
+      setMastFall(0);
+      storm = 0;
+    },
     get sail() {
       return sailF;
     },
@@ -598,9 +669,13 @@ export function build(api) {
       splashBudget = Math.min(1, splashBudget + gd * splashRate);
       poseOars(t);
       wake.update(gd, rowing, t);
-      // A gentle roll and pitch about the deck line (the deck stays within ±2 cm of y = 0).
-      hullGroup.rotation.set(0.0025 * Math.sin(t * 0.53), 0, 0.009 * Math.sin(t * 0.71 + 0.4));
-      hullGroup.position.y = 0.006 * Math.sin(t * 0.9);
+      // A gentle roll and pitch about the deck line (the deck stays within ±2 cm of y = 0); in the
+      // storm a heavier, irregular one (still within ±6 cm at the thwarts, where the rowers sit).
+      tilt.pitch = (0.0025 + 0.022 * storm) * Math.sin(t * 0.53) + 0.006 * storm * Math.sin(t * 1.37 + 1);
+      tilt.roll = (0.009 + 0.045 * storm) * Math.sin(t * 0.71 + 0.4) + 0.012 * storm * Math.sin(t * 1.9 + 2);
+      tilt.heave = (0.006 + 0.03 * storm) * Math.sin(t * 0.9);
+      hullGroup.rotation.set(tilt.pitch, 0, tilt.roll);
+      hullGroup.position.y = tilt.heave;
       hullGroup.updateMatrix();
     },
   };

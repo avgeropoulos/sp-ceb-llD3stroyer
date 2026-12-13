@@ -686,6 +686,32 @@ LOOPS.wash = {
   },
 };
 
+LOOPS.rain = {
+  kind: 'ambience', sr: 16000, dur: 8, loud: 0.17,
+  *gen(out, sr, L, rng, noise) {
+    // Rain on the sea and the deck (Thrinacia's storm): a steady hiss of drops between 900 Hz and
+    // 6 kHz surging with the squalls, a low roar of the downpour, and near drops on the planking.
+    const sw = periodicWobble(rng, L, 3, 1, 4);
+    const hp = new Biquad().highpass(sr, 900, 0.7), lp = new Biquad().lowpass(sr, 6000, 0.7), lo = new Biquad().lowpass(sr, 400, 0.7);
+    for (let i = 0; i < out.length; i++) out[i] = noise();
+    yield* processCircularGen(out, sr, (w, i) => {
+      const g = 0.7 + 0.3 * sw(i / sr);
+      return lp.process(hp.process(w)) * g * 0.8 + lo.process(w) * 0.25 * g;
+    });
+    for (let c = 0; c < 700; c++) {
+      const len = Math.round((0.004 + rng.next() * 0.01) * sr);
+      const ev = new Float32Array(len);
+      const f = 1500 + rng.next() * 3500;
+      for (let i = 0, ph = 0; i < len; i++) {
+        const t = i / sr;
+        ph += TAU * f / sr;
+        ev[i] = (Math.sin(ph) * 0.5 + noise() * 0.5) * adEnv(t, 0.0005, 0.003);
+      }
+      wrapAdd(out, ev, Math.round(rng.next() * out.length), 0.06 * (0.2 + rng.next()));
+    }
+  },
+};
+
 LOOPS.hearth = {
   kind: 'ambience', sr: 22050, dur: 8, loud: 0.14,
   *gen(out, sr, L, rng, noise) {
@@ -754,7 +780,7 @@ LOOPS.sirensLow = sirensLoop(16000, 2);
 
 /** Loop names by kind. */
 export const MUSIC_NAMES = ['title', 'battle', 'lastStand'];
-export const AMBIENCE_LAYERS = ['wind', 'sea', 'din', 'cicadas', 'swell', 'wash', 'cave', 'murmur', 'hearth', 'shades'];
+export const AMBIENCE_LAYERS = ['wind', 'sea', 'din', 'cicadas', 'swell', 'wash', 'cave', 'murmur', 'hearth', 'shades', 'rain'];
 /** Beds that render at boot (behind the title screen); every other bed renders when a place wants it. */
 export const BOOT_BEDS = ['wind', 'sea', 'cicadas', 'din'];
 

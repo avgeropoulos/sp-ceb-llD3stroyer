@@ -16,7 +16,7 @@ const setsIndex = fs.readFileSync(path.join(JS, 'gfx/world/sets/index.js'), 'utf
 
 test('the chapters follow the voyage in order, each with an end card and a leg before it', () => {
   const ids = CHAPTERS.map((c) => c.id);
-  assert.deepEqual(ids, ['ismarus', 'lotus', 'cyclops', 'laestrygonians', 'circe', 'hades', 'sirens', 'scylla', 'scheria', 'irus', 'bow', 'laertes']);
+  assert.deepEqual(ids, ['ismarus', 'lotus', 'cyclops', 'laestrygonians', 'circe', 'hades', 'sirens', 'scylla', 'thrinacia', 'scheria', 'irus', 'bow', 'laertes']);
   assert.equal(new Set(ids).size, ids.length);
   for (const c of CHAPTERS) {
     assert.ok(END_CARDS[c.id], `${c.id} has an end card`);

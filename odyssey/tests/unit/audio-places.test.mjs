@@ -28,16 +28,31 @@ const fakes = installFakes();
 const SR = 48000;
 const STORY = readFileSync(new URL('../../src/main/assets/game/js/game/story.js', import.meta.url), 'utf8');
 
-/** The ambience names each chapter script passes to ambience(), by chapter id. */
+/** A script's head (`    *id() {` or `    *id(from) {`): its offset in STORY, or -1. */
+const scriptAt = (id, from = 0) => {
+  const m = new RegExp(`\\n    \\*${id}\\([a-z]*\\) \\{`).exec(STORY.slice(from));
+  return m ? from + m.index + 1 : -1;
+};
+/** The body of a part a script runs with `yield* name(...)` (`  function* name(...) {` up to its `  }`). */
+function partBody(name) {
+  const a = STORY.indexOf(`\n  function* ${name}(`);
+  assert.ok(a > 0, `part ${name}`);
+  return STORY.slice(a, STORY.indexOf('\n  }\n', a));
+}
+
+/**
+ * The ambience names each chapter script passes to ambience(), by chapter id, in order: its own
+ * body's, then those of the parts it hands over to (`yield* name(`).
+ */
 function scriptPlaces() {
   const out = {};
   const ids = CHAPTERS.map((c) => c.id);
   for (let i = 0; i < ids.length; i++) {
-    const a = STORY.indexOf(`    *${ids[i]}() {`);
+    const a = scriptAt(ids[i]);
     assert.ok(a > 0, `script for ${ids[i]}`);
-    const rest = STORY.slice(a + 1);
-    const ends = ids.map((id) => rest.indexOf(`    *${id}() {`)).filter((k) => k > 0);
-    const body = rest.slice(0, ends.length ? Math.min(...ends) : undefined);
+    const ends = ids.map((id) => scriptAt(id, a + 1)).filter((k) => k > 0);
+    let body = STORY.slice(a, ends.length ? Math.min(...ends) : undefined);
+    for (const m of new Set([...body.matchAll(/yield\* ([A-Za-z]+)\(/g)].map((x) => x[1]))) body += partBody(m);
     out[ids[i]] = [...body.matchAll(/ambience\('([A-Za-z]+)'\)/g)].map((m) => m[1]);
   }
   return out;
@@ -93,6 +108,12 @@ test('places: every chapter script names a place that resolves to a preset', () 
   for (const id of ['sirens', 'scylla']) assert.equal(base[id], 'sea');
   for (const id of ['cyclops', 'bow']) assert.equal(base[id], 'interior');
   assert.deepEqual(byScript.bow, ['hall', 'hallSilent'], 'the Bow: the feast, then only the hearth');
+  // The Cattle of the Sun: the pasture, then the storm at sea (from its own part, thrinStorm);
+  // a retry from its checkpoint opens in the checkpoint's place.
+  assert.deepEqual(byScript.thrinacia.slice(-2), ['seaCalm', 'storm']);
+  const cp = CHAPTERS.find((c) => c.id === 'thrinacia').checkpoints.storm;
+  assert.equal(resolveAmbience(cp.place), cp.place);
+  assert.equal(cp.place, byScript.thrinacia.at(-2), 'the storm part opens where the checkpoint is');
 });
 
 test('places: aliases, presets and the events each place makes', () => {

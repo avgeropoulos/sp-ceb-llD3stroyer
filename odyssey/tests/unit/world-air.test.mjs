@@ -70,8 +70,8 @@ test('ambient: configure switches scenes by uniforms only (same material, no rec
   assert.equal(mat.version, version, 'no needsUpdate: the program is kept');
   assert.equal(mat.vertexShader, vs);
   assert.equal(amb.mesh.material, mat);
-  // The instance buffer is sized for the quality once.
-  assert.equal(amb.mesh.geometry.attributes.aSeed.count, A.AMBIENT_BUDGET.medium);
+  // The instance buffer is sized for the quality once: the scene's air plus the storm's rain.
+  assert.equal(amb.mesh.geometry.attributes.aSeed.count, A.AMBIENT_BUDGET.medium + A.RAIN_BUDGET.medium);
 });
 
 test('ambient: unanchored layers follow the camera, anchored ones stay', () => {

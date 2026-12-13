@@ -89,8 +89,9 @@ test('sfx: every variant renders clean, balanced and in its spectral band', () =
   for (const name of [...BOOT_BEDS, ...MUSIC_NAMES]) bytes += loopLength(name) * 4;
   bytes += Math.round(1.3 * SR) * 8;
   assert.ok(bytes / 1048576 <= 23, `buffer memory ${(bytes / 1048576).toFixed(1)} MB`);
-  // 3.5 MB for the places' one-shots, plus the last chapter's thunderbolt (0.19 MB at 16 kHz).
-  assert.ok(lazyBytes / 1048576 <= 3.7, `lazy one-shots ${(lazyBytes / 1048576).toFixed(2)} MB`);
+  // 3.5 MB for the places' one-shots, plus the thunder (0.19 MB at 16 kHz) and the lowing cattle
+  // of Thrinacia (0.14 MB at 8 kHz).
+  assert.ok(lazyBytes / 1048576 <= 3.8, `lazy one-shots ${(lazyBytes / 1048576).toFixed(2)} MB`);
   for (const name of Object.keys(LOOPS)) assert.ok(!BOOT_BEDS.includes(name) || LOOPS[name].kind === 'ambience', name);
 });
 

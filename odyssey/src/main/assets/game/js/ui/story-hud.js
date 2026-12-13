@@ -148,6 +148,25 @@ export function createStoryHud(ctx) {
       case 'laertesSpear':
         if (fx && at) fx.blood(at, { x: 0, y: 0, z: -1 }, 1.5);
         break;
+      case 'crash':
+        // The mast comes down on the stern (Od. 12.409-411).
+        fx && fx.shake(0.9, 0.6);
+        if (fx && at) fx.splinters(at, { x: 0, y: 1, z: 0 }, 2);
+        feel('snatch');
+        break;
+      case 'lightning': {
+        // A stroke in Zeus' storm (Thrinacia): the white-out, a jolt when it is close, and the
+        // thunder after the light by the sound's own delay (343 m/s), louder the nearer it fell.
+        const k = Math.min(1, Math.max(0, e.strength ?? 1));
+        doFlash(`rgba(220,228,255,${(0.12 + 0.4 * k).toFixed(2)})`);
+        if (k > 0.6) {
+          fx && fx.shake(0.45 * k, 0.45);
+          feel('lightning');
+        }
+        const delay = Math.min(2.5, Math.max(0, (e.dist || 0) / 343));
+        if (ctx.audio && ctx.audio.play) ctx.audio.play('thunder', { volume: 0.3 + 0.7 * k, rate: 0.92 + 0.16 * (1 - k), prio: 5, delay });
+        break;
+      }
       case 'thunderbolt':
         fx && fx.shake(1.2, 0.9);
         doFlash('rgba(255,255,255,0.9)');

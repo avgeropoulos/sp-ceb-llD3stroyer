@@ -187,3 +187,35 @@ test('once a drag has taken the view, a lock that dies leaves it where it is; a 
   assert.equal(P().lockMode, 'front');
   assert.ok(Math.abs(P().yaw) < 0.05, `no drag: back to the front (${P().yaw})`);
 });
+
+test("the discus leaves along a dragged view's pitch; under the lock it keeps the steady motionPitch", async () => {
+  const { WEAPONS } = await import('../../src/main/assets/game/js/game/rules.js');
+  const D = WEAPONS.discus;
+  const elev = [];
+  const onDiscus = (e) => {
+    if (e.phase !== 'thrown') return;
+    const v = e.projectile.vel;
+    elev.push(Math.atan2(v.y, Math.hypot(v.x, v.z)));
+  };
+  ctx.events.on('discus', onDiscus);
+  try {
+    buttonsReset();
+    P().setLoadout({ sword: false, spears: 0, discus: true, weapon: 'discus' });
+    h.step(2);
+    assert.notEqual(P().lockMode, 'free');
+    h.action({ type: 'throw', power: 1 });
+    h.stepTime(8); // windup, flight, landing, a fresh discus
+    assert.equal(elev.length, 1);
+    assert.ok(Math.abs(elev[0] - D.motionPitch) < 1e-6, `locked: ${elev[0]} vs ${D.motionPitch}`);
+    drag(0, 0.3);
+    lift();
+    assert.equal(P().lockMode, 'free');
+    const pitch = P().pitch;
+    h.action({ type: 'throw', power: 1 });
+    h.stepTime(0.8);
+    assert.equal(elev.length, 2);
+    assert.ok(Math.abs(elev[1] - (pitch + D.lift)) < 1e-6, `free: ${elev[1]} vs ${pitch + D.lift}`);
+  } finally {
+    ctx.events.off('discus', onDiscus);
+  }
+});
