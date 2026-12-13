@@ -4175,7 +4175,7 @@ func _flower_patches(count: int, kinds: Array) -> void:
 
 
 ## A big Minecraft-style mushroom: a white stalk with a coloured cap.
-## SNOWBALL FORT: a SNOWBALL CANNON (snowcannon.gd) in the middle of a round wooden deck with a red and white striped edge.
+## SNOWBALL FORT: a SNOWBALL CANNON (snowcannon.gd) in the middle of a round wooden deck with a red and blue striped edge.
 var splat_spots: Array = []     # Vector3
 var snow_walls := 0
 var snowball_sleds := 0
@@ -4198,7 +4198,7 @@ func _splat_spot(o: Vector2i, _i: int) -> void:
 		for dz in range(-3, 4):
 			var d2 := dx * dx + dz * dz
 			if d2 <= 10:
-				set_cell(o.x + dx, g - 1, o.y + dz, (WOOL_RED if (dx + dz) % 2 == 0 else WOOL_WHITE) if d2 > 5 else PLANKS)
+				set_cell(o.x + dx, g - 1, o.y + dz, (WOOL_RED if (dx + dz) % 2 == 0 else WOOL_BLUE) if d2 > 5 else PLANKS)
 	splat_spots.append(Vector3(o.x + 0.5, g, o.y + 0.5))
 	keep_out.append([Vector2(o), 5.0])
 

@@ -1483,7 +1483,7 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
 ## World 92: SNOWBALL FORT (`snowfort`) and SNOWBALL KRAG
 
 * Snowy playground (`snowfort`) on fresh snow with icy slide paths, pine trees and snowflakes falling from a bright
-  winter sky: **SNOWBALL CANNONS** on round wooden decks with a red and white striped edge (`Level._splat_spot`,
+  winter sky: **SNOWBALL CANNONS** on round wooden decks with a red and blue striped edge (`Level._splat_spot`,
   `splat_spots`), **snow fort walls** with bumps on top and a red flag (`_snow_wall`), **snowball sleds** (`_snowball_sled`)
   and **ice slides** with snowy steps up and an ice slope down (`_ice_slide`).
 * **SNOWBALL CANNONS** (`scripts/snowcannon.gd`, class `SnowCannons`, `main.gd` `snowcannons` / `snowcannons_now()`):
