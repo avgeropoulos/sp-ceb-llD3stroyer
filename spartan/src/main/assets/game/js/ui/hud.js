@@ -495,18 +495,26 @@ export function createHud(ctx) {
     coach('shield');
   });
 
-  ev.on('combo', (row) => {
-    if (!row) return;
+  // The popup for a combo or a kill streak: name, bonus, big for the grand ones.
+  function popup(name, bonus, big, cls) {
     const el = combos[comboIdx];
     comboLeft[comboIdx ^ 1] = Math.min(comboLeft[comboIdx ^ 1], 0.01);
     el.innerHTML = '<div class="hud-combo-in"><span class="hud-combo-n"></span><span class="hud-combo-b"></span></div>';
-    el.querySelector('.hud-combo-n').textContent = row.name || '';
-    el.querySelector('.hud-combo-b').textContent = row.bonus ? `+${row.bonus}` : '';
-    el.classList.toggle('is-big', !!(row.slowMo || (row.seq && row.seq.length >= 3)));
+    el.querySelector('.hud-combo-n').textContent = name || '';
+    el.querySelector('.hud-combo-b').textContent = bonus ? `+${bonus}` : '';
+    el.classList.toggle('is-big', !!big);
+    el.classList.toggle('is-streak', cls === 'streak');
     requestShow(el);
     comboLeft[comboIdx] = 1.7;
     comboIdx ^= 1;
     markColumn();
+  }
+  ev.on('combo', (row) => {
+    if (!row) return;
+    popup(row.name, row.bonus, row.slowMo || (row.seq && row.seq.length >= 3));
+  });
+  ev.on('streak', (e) => {
+    if (e && e.n >= 2) popup(e.name, e.bonus, e.n >= 4, 'streak');
   });
 
   ev.on('kill', (e) => {

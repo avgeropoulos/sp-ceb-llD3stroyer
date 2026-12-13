@@ -53,6 +53,9 @@ const MOTION_STRIKE_SCALE = 0.5;
 const LOOK_PITCH_LIMIT = 1.15;
 const PLAYER_RADIUS = 0.32;
 const SWITCH_TIME = 0.3;
+/** Kill streaks: kills each within `window` s of the last; named from two up, with a bonus. */
+export const STREAK = Object.freeze({ window: 3.5, names: ['', '', 'Two slain', 'Three slain', 'Four slain', 'Five slain'], fury: "A Spartan's fury", bonus: 100 });
+
 const MAX_SPARES = 6;
 const START_SPARES = 4;
 const CHAIN_MAX = 3.0;
@@ -123,6 +126,8 @@ export function createPlayer(ctx) {
   let threatSlot = 0;
   let lockTarget = null;
   let rageLeft = 0; // s of rage left (player time); > 0 while raging
+  let streak = 0; // kills in a row, each within STREAK.window of the last
+  let lastKillT = -Infinity;
   let spearsBroken = false; // dropSpears (Day 3): no gift brings spears back until a refill
   let rageDur = RAGE.duration; // s this rage was unleashed for (the meter drains over it)
   let tierRow = RAGE_TIERS[0];
@@ -175,6 +180,8 @@ export function createPlayer(ctx) {
     score: 0,
     chain: 1,
     combos: new ComboTracker(),
+    /** This battle's deeds, for the game-over screen: kills, perfect blocks, the best combo and streak, rages, bosses driven off. */
+    stats: { perfect: 0, bestCombo: '', bestComboMult: 0, bestStreak: 0, rages: 0, bosses: 0 },
     /** Spartan rage (game/rage.js): the meter 0..1, which drains while it burns. */
     rage: 0,
     get raging() {
@@ -476,6 +483,7 @@ export function createPlayer(ctx) {
     rageLeft = rageDur = perks.duration;
     player.rage = 1;
     if (perks.unleashHeal > 0) heal(perks.unleashHeal);
+    player.stats.rages++;
     ev.emit('rage', { on: true, duration: rageDur, tier: perks.tier, name: perks.name, shockwave: perks.shockwave, gaze: perks.gaze });
     return true;
   }
@@ -1127,6 +1135,9 @@ export function createPlayer(ctx) {
     player.kills = 0;
     player.score = 0;
     player.chain = 1;
+    Object.assign(player.stats, { perfect: 0, bestCombo: '', bestComboMult: 0, bestStreak: 0, rages: 0, bosses: 0 });
+    streak = 0;
+    lastKillT = -Infinity;
     player.rage = 0;
     if (rageLeft > 0) ev.emit('rage', { on: false }); // a rage cut short by a restart ends everywhere
     rageLeft = 0;
@@ -1418,6 +1429,7 @@ export function createPlayer(ctx) {
   // A boss driven off (ai.js): a great bonus, and a full meter of rage.
   ev.on('bossDefeated', () => {
     if (!player.alive || mode !== 'battle') return;
+    player.stats.bosses++;
     addScore(1000);
     if (rageLeft <= 0) {
       const was = player.rage;
@@ -1425,7 +1437,11 @@ export function createPlayer(ctx) {
       if (was < 1) ev.emit('rageReady', {});
     }
   });
-  ev.on('combo', () => {
+  ev.on('combo', (c) => {
+    if (c && (c.mult || 0) > player.stats.bestComboMult) {
+      player.stats.bestComboMult = c.mult;
+      player.stats.bestCombo = c.name || '';
+    }
     if (rageLeft > 0 && perks.comboExtend > 0) rageLeft = Math.min(rageDur, rageLeft + perks.comboExtend);
     fillRage('combo');
   });
@@ -1461,6 +1477,16 @@ export function createPlayer(ctx) {
 
   ev.on('kill', (e) => {
     if (!e || !e.byPlayer) return;
+    // Kill streaks (STREAK): named from the second kill in a row, a bonus that grows with it.
+    const t = gnow();
+    streak = t - lastKillT <= STREAK.window ? streak + 1 : 1;
+    lastKillT = t;
+    if (streak > player.stats.bestStreak) player.stats.bestStreak = streak;
+    if (streak >= 2) {
+      const bonus = STREAK.bonus * (streak - 1);
+      addScore(bonus);
+      ev.emit('streak', { n: streak, name: STREAK.names[streak] || STREAK.fury, bonus });
+    }
     if (rageLeft > 0) {
       heal(perks.healPerKill);
       if (perks.killExtend > 0) rageLeft = Math.min(rageDur, rageLeft + perks.killExtend);
@@ -1512,6 +1538,7 @@ export function createPlayer(ctx) {
     if (!e || e.by !== 'player') return;
     if (e.kind !== 'guardBreak') fillRage(e.perfect ? 'perfect' : 'block');
     if (!e.perfect) return;
+    player.stats.perfect++;
     critUntil = ptime + TIMING.critWindow;
     if (player.shieldRaise < 0.7) player.shieldRaise = 0.7;
     addScore(50);

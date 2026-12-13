@@ -859,6 +859,7 @@ html, body {
 }
 .hud-boons.is-shown { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity 0.3s ease, transform 0.3s ease; }
 #hud.has-boons ~ #controls .ctl-rage { visibility: hidden; }
+#hud .hud-combo.is-streak .hud-combo-n { color: #ff9a6a; }
 /* A boss's bar across the top centre (ai.js makeBoss). */
 .hud-boss {
   position: absolute;
@@ -900,6 +901,12 @@ html, body {
 #hud.is-final::after { animation: hud-final 1.3s ease-out; }
 @keyframes hud-final { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #hud.is-final::after { animation-duration: 0.4s; } }
+/* Game over: the rank earned and the battle's deeds. */
+.mn-rank { display: flex; justify-content: center; align-items: baseline; gap: 10px; margin: 2px 0 8px; }
+.mn-rank span { font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--bronze); }
+.mn-rank b { font-size: clamp(17px, 4.5vh, 22px); letter-spacing: 0.08em; color: #ffe2a6; }
+.mn-deeds { display: none; margin: 6px 0 0; font-size: 13px; text-align: center; color: var(--cream); opacity: 0.9; }
+.mn-deeds.is-on { display: block; }
 .mn-gifts { display: none; margin: 2px 0 12px; text-align: left; }
 .mn-gifts.is-shown { display: block; }
 .mn-gifts ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; max-height: 30vh; overflow-y: auto; }

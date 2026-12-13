@@ -31,6 +31,18 @@ export const TEXT = Object.freeze({
  * The pause screen's kicker for the campaign state `w` (ctx.waves): the day, the part of it
  * and the wave or surge, e.g. 'Day I · Dusk · Wave II', 'Day III · Surge II of IV', 'Day III · The Kolonos'.
  */
+/**
+ * The Spartan rank a run's score earns on the game-over screen, lowest first: [the least score, rank].
+ */
+export const RANKS = Object.freeze([
+  [0, 'Helot'], [600, 'Perioikos'], [2000, 'Hoplite'], [5000, 'Spartiate'], [10000, "Hippeus of the King's Guard"], [20000, 'Worthy of Leonidas'],
+]);
+export function spartanRank(score) {
+  let r = RANKS[0][1];
+  for (const [min, name] of RANKS) if ((score || 0) >= min) r = name;
+  return r;
+}
+
 export function pauseKicker(w) {
   if (!w || !w.day) return '';
   let k = `Day ${roman(w.day)}`;
@@ -288,12 +300,14 @@ export function createMenus(ctx) {
         <div class="mn-kicker">Thermopylae · 480 BC</div>
         <h2 class="mn-h mn-h-big">You have fallen</h2>
         <div class="mn-go-sub"></div>
+        <div class="mn-rank"><span>Rank</span><b class="mn-rank-n"></b></div>
         <div class="mn-stats">
           <div><span>Day</span><b class="mn-st-day">I</b></div>
           <div><span>Slain</span><b class="mn-st-kills">0</b></div>
           <div><span>Score</span><b class="mn-st-score">0</b></div>
           <div><span>Best</span><b class="mn-st-best">0</b><em class="mn-record">New record</em></div>
         </div>
+        <p class="mn-deeds"></p>
         <blockquote class="mn-epitaph"><p><span></span><span></span></p><cite></cite></blockquote>
         <div class="mn-row-btns">
           <button type="button" class="mn-btn mn-primary" data-act="again">Fight again</button>
@@ -928,6 +942,18 @@ export function createMenus(ctx) {
     const ord = ORDINAL[run.day] || '';
     s.querySelector('.mn-go-sub').textContent = ord ? `at the Hot Gates, on the ${ord} day` : 'at the Hot Gates';
     s.querySelector('[data-act="again"]').innerHTML = `Fight again<small>Day ${roman(clamp(run.day || 1, 1, 3))}</small>`;
+    s.querySelector('.mn-rank-n').textContent = spartanRank(run.score);
+    // The deeds of the battle (player.stats).
+    const st = (ctx.player && ctx.player.stats) || {};
+    const deeds = [];
+    if (st.bestCombo) deeds.push(`Best combo: ${st.bestCombo}`);
+    if (st.bestStreak >= 2) deeds.push(`Best streak: ${st.bestStreak}`);
+    if (st.perfect > 0) deeds.push(`Perfect blocks: ${st.perfect}`);
+    if (st.rages > 0) deeds.push(`Rages: ${st.rages}`);
+    if (st.bosses > 0) deeds.push('Hydarnes driven off');
+    const d = s.querySelector('.mn-deeds');
+    d.textContent = deeds.join('  ·  ');
+    d.classList.toggle('is-on', deeds.length > 0);
   }
 
   // Two-tap confirmation for destructive pause actions.

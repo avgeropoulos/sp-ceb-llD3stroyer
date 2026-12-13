@@ -190,6 +190,15 @@ a foe and turns with him, and your strikes and spears go at him.
 * **Glow.** On Medium and High quality, bright light blooms softly: the sun on bronze, the steam of
   the hot springs, sparks, and a raging blade. Settings → Display → Glow turns it off.
 * **Embers** drift up around you while your rage burns.
+* **Hydarnes.** The commander of the Ten Thousand leads the Immortals' second wave himself: a
+  towering champion with his own health bar, whose blows break a normal block (only a perfect
+  block stops them cleanly). Below half his health he grows furious. Beat him down and he is driven
+  off, wounded, as Herodotus has it (he lives to lead the march over the Anopaia path): 1000 points
+  and a full rage.
+* **Kill streaks.** Kills in quick succession are named (Two slain, Three slain … A Spartan's fury)
+  and earn a growing bonus.
+* **Your rank.** When you fall, the game names the rank your score earned, from Helot to Worthy of
+  Leonidas, with the deeds of the battle: best combo, best streak, perfect blocks, rages.
 
 ## The campaign
 
@@ -265,6 +274,7 @@ node spartan/tests/e2e/hilt-lockon.mjs        # the hilt grip's lock-on camera, 
 node spartan/tests/e2e/hilt-throw.mjs         # the hilt grip's cock-back spear throw
 node spartan/tests/e2e/buttons.mjs            # the buttons control: layout, every button, the Agoge
 node spartan/tests/e2e/battles.mjs            # the title's Battles screen
+node spartan/tests/e2e/boss.mjs               # Hydarnes, kill streaks and the game-over rank
 ```
 
 Run the end-to-end scripts one at a time, from a folder outside the repository: some of them save

@@ -615,7 +615,9 @@ export const CHECKS = {
     h.ctx.events.emit('hit', { byPlayer: false, kind: 'melee' });
     ok(P.chain === 3, 'bleed ticks and AI hits do not count');
     h.ctx.events.emit('kill', { byPlayer: true, spear: true, cause: 'weapon' });
-    ok(P.score === 110 + 300 + 250 && P.kills === 2, 'spear kill +250');
+    // A second kill within STREAK.window: 'Two slain', +100.
+    ok(P.score === 110 + 300 + 250 + 100 && P.kills === 2, `spear kill +250, and a two-kill streak +100 (${P.score})`);
+    ok(P.stats.bestStreak === 2, `the streak is counted (${P.stats.bestStreak})`);
     h.ctx.events.emit('kill', { byPlayer: false, spear: false, cause: 'weapon' });
     ok(P.kills === 2, 'AI kills ignored');
     const n = h.events('scoreChanged').length;

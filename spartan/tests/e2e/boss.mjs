@@ -94,6 +94,32 @@ try {
   const spawned = await ev(() => window.__ev.filter((e) => e.n === 'bossSpawn').map((e) => e.name));
   check("the Immortals' second wave brings Hydarnes", spawned.length === 1 && spawned[0] === 'Hydarnes', JSON.stringify(spawned));
 
+  // Kill streaks: two kills in a row → 'Two slain'.
+  const streak = await ev(() => {
+    const ctx = window.__game.ctx;
+    const foes = [ctx.ai.spawnEnemy('levy', 0.3, -1.6), ctx.ai.spawnEnemy('levy', -0.3, -1.6)];
+    // combat.js emits 'kill' for a killing blow; a direct takeHit does not, so send it as combat would.
+    for (const a of foes) {
+      a.takeHit({ damage: 999, kind: 'slash', dir: { x: 0, z: -1 }, power: 1, byPlayer: true, attacker: 'player', ignoreGuard: true, knockback: 0, stagger: 0, knockdown: false, point: a.pos.clone() });
+      ctx.events.emit('kill', { target: a, attacker: 'player', byPlayer: true, kind: 'slash', spear: false, cause: 'weapon' });
+    }
+    window.__game.step(3, 1 / 60);
+    return { best: ctx.player.stats.bestStreak, popup: [...document.querySelectorAll('#hud .hud-combo.is-streak .hud-combo-n')].map((e) => e.textContent) };
+  });
+  check('two kills in a row: "Two slain" pops up and the streak is counted', streak.best >= 2 && streak.popup.includes('Two slain'), JSON.stringify(streak));
+  await shoot('04-streak');
+
+  // Game over: the rank and the deeds.
+  await ev(() => { const p = window.__game.ctx.player; p.stats.perfect = 3; p.damage(9999, {}); });
+  for (let i = 0; i < 40; i++) {
+    if (await ev(() => window.__game.ctx.mode === 'gameover' || !!document.querySelector('#menus .mn-gameover.is-on'))) break;
+    await step(15);
+  }
+  await sleep(600);
+  const go = await ev(() => ({ rank: document.querySelector('.mn-rank-n').textContent, deeds: document.querySelector('.mn-deeds').textContent, shown: document.querySelector('.mn-deeds').classList.contains('is-on') }));
+  check('the game-over screen gives a Spartan rank and the battle\'s deeds', go.rank.length > 0 && go.shown && /Best streak/.test(go.deeds) && /Perfect blocks: 3/.test(go.deeds), JSON.stringify(go));
+  await shoot('05-gameover');
+
   const errors = await ev(() => window.__game.errors.slice());
   check('no page errors', errors.length === 0 && page.errors.length === 0, [...errors, ...page.errors].join(' | ').slice(0, 300));
 } finally {
