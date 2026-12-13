@@ -74,7 +74,19 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid v
 .wiz button.on{border-color:var(--accent);color:var(--text)}
 .wiz button.on b{background:var(--accent);color:var(--accent-ink)}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:14px;align-items:start}
-#pitchwrap{border-radius:var(--r);overflow:hidden;background:#256b35;line-height:0}
+#pitchwrap{border-radius:var(--r);overflow:hidden;background:#256b35;line-height:0;position:relative}
+#tip{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(16,21,28,.88);color:#fff;
+  border:1px solid var(--accent);border-radius:999px;padding:7px 14px;font:600 14px/1.3 system-ui,sans-serif;
+  pointer-events:none;max-width:calc(100% - 20px);text-align:center;white-space:normal}
+#tip:empty{display:none}
+details.more{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+details.more summary{cursor:pointer;color:var(--muted);font-weight:600;font-size:14px}
+details.more[open] summary{color:var(--text)}
+.sec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:26px 0 12px}
+.sec h2{font-size:20px;text-transform:none;letter-spacing:0;color:var(--text);margin:0}
+.cats{display:flex;gap:6px;flex-wrap:wrap}
+.tag{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
+@media (pointer:coarse){ .btn,.chip{min-height:44px} .opt{min-height:50px} }
 #pitch{width:100%;max-height:calc(100vh - 250px);display:block;user-select:none;-webkit-user-select:none}
 .mk{fill:none;stroke:rgba(255,255,255,.85);stroke-width:.35}
 .tok{cursor:grab;touch-action:none}
@@ -146,6 +158,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid v
     <div class="cols">
       <div id="stage">
         <div id="pitchwrap">
+          <div id="tip" role="status"></div>
           <svg id="pitch" viewBox="-4 -4 113 76" aria-label="Soccer pitch">
             <defs>
               <marker id="ar-home" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9cc0ff"/></marker>
@@ -198,17 +211,18 @@ const FORMS={
   away11:[GK,...B4,[36,10],[34,26],[34,42],[36,58],[48,26],[48,42]],
   7:[GK,[18,22],[18,46],[32,10],[31,34],[32,58],[45,34]],
   5:[GK,[16,34],[30,16],[30,52],[44,34]],
+  1:[[40,34]], 2:[[38,24],[38,44]], 3:[[36,18],[40,34],[36,50]],
 };
 
 /* ---------- example plays ---------- */
-function mk(name,notes,tokens,steps,quiz,view){
+function mk(id,cat,name,notes,tokens,steps,quiz,view){
   const frames=[]; let pos={};
   steps.forEach(st=>{pos=Object.assign({},pos,st.move); frames.push({note:st.note||'',pos:clone(pos)});});
-  return {id:uid(),name,notes,view:view||'full',tokens:tokens.map(t=>({id:t[0],kind:t[1],label:t[2]||''})),frames,
+  return {id,cat,name,notes,view:view||'full',tokens:tokens.map(t=>({id:t[0],kind:t[1],label:t[2]||''})),frames,
     questions:quiz.map(q=>({after:q.after,prompt:q.prompt,options:q.options.map(o=>({text:o[0],spot:o[1]||null})),correct:q.correct,explain:q.explain}))};
 }
 function samples(){return [
-  mk('2v1 overlap on the wing','Blue attacks left to right. Winger and full-back combine to beat one defender.',
+  mk('ex-overlap','Attacking','2v1 overlap on the wing','Blue attacks left to right. Winger and full-back combine to beat one defender.',
     [['h7','home','7'],['h2','home','2'],['h9','home','9'],['a3','away','3'],['a5','away','5'],['ag','away','1'],['b','ball']],
     [{note:'7 receives wide, facing the full-back. 2 is behind in support.',
       move:{h7:[70,52],b:[71.5,52],h2:[58,58],h9:[85,32],a3:[80,50],a5:[90,32],ag:[102,34]}},
@@ -224,7 +238,7 @@ function samples(){return [
      {after:2,prompt:'Now you are the 2. You have the ball in space and 9 is running in. What is the best delivery?',
       options:[['Take it to the corner and wait for support',[101,64]],['Cross early, in front of the keeper',[96,29]],['Shoot from here',[104,39]]],
       correct:1,explain:'The defenders are still running toward their own goal, which is the hardest moment to defend a cross. Deliver early into the space between them and the keeper.'}],'right'),
-  mk('Playing out against a two-player press','Goal kick routine. The idea is to find the free player, not force the first pass.',
+  mk('ex-playout','Build-up','Playing out against a two-player press','Goal kick routine. The idea is to find the free player, not force the first pass.',
     [['h1','home','1'],['h4','home','4'],['h5','home','5'],['h6','home','6'],['h2','home','2'],['h3','home','3'],
      ['a9','away','9'],['a10','away','10'],['a8','away','8'],['b','ball']],
     [{note:'Goal kick. Centre-backs split, full-backs go high and wide, 6 shows in the middle.',
@@ -240,7 +254,7 @@ function samples(){return [
     [{after:1,prompt:'You are the 4 and you are being pressed. 3 is blocked and 6 is marked. Where is the free player?',
      options:[['Force the pass into 6',[29,29]],['Back to the keeper, then switch to 5',[5,40]],['Hit it long and hope',[52,18]]],
      correct:1,explain:'Two pressers cannot cover three players at the back. The keeper is your spare player. Go back, switch quickly to 5, and the press is on the wrong side.'}],'left'),
-  mk('Last defender facing a 2v1','Red is countering toward the left goal. Blue 4 is alone until 6 gets back.',
+  mk('ex-lastdef','Defending','Last defender facing a 2v1','Red is countering toward the left goal. Blue 4 is alone until 6 gets back.',
     [['h1','home','1'],['h4','home','4'],['h6','home','6'],['a9','away','9'],['a11','away','11'],['b','ball']],
     [{note:'Red break with two attackers. Blue 6 is chasing back.',
       move:{h1:[4,34],h4:[38,38],h6:[66,30],a9:[55,34],b:[53.5,34],a11:[57,49]}},
@@ -253,7 +267,114 @@ function samples(){return [
     [{after:1,prompt:'You are the 4 and you are the last defender. What do you do?',
      options:[['Dive in and try to win the ball',[40.5,35.5]],['Go and mark 11 tightly',[42.5,48]],['Back off, stay between them and buy time',[25,37]]],
      correct:2,explain:'If you dive in, one pass takes you out of the game. If you mark 11, the 9 runs straight through. Slow them down and block the pass. Every second helps your team-mates recover.'}]),
+
+  mk('ex-thirdman','Build-up','Third-man run','Blue attacks left to right. Play into the striker, who sets it for a runner facing forward.',
+    [['h6','home','6'],['h9','home','9'],['h8','home','8'],['h7','home','7'],['a4','away','4'],['a6','away','6'],['a2','away','2'],['ag','away','1'],['b','ball']],
+    [{note:'6 has the ball. 9 shows for it with a defender tight behind.',
+      move:{h6:[40,34],b:[41.5,34],h9:[64,34],h8:[48,22],h7:[62,58],a4:[67,34],a6:[52,28],a2:[70,52],ag:[102,34]}},
+     {note:'6 drives the pass into 9’s feet. 8 starts running forward.',
+      move:{b:[62.5,34],h8:[54,25],a6:[50,30]}},
+     {note:'9 lays it off first time to 8, who is facing forward. 7 starts the run in behind.',
+      move:{b:[58.5,27.5],h8:[57,27],a4:[65,33],h7:[70,56]}},
+     {note:'8 plays it through and 7 is in behind the defence.',
+      move:{b:[84.5,50],h7:[83,49],a2:[78,52],h9:[76,36]}}],
+    [{after:1,prompt:'You are the 9. The defender is tight behind you. What do you do?',
+      options:[['Turn and try to beat him',[70,40]],['Lay it off first time to 8, who is facing forward',[57,20]],['Hold it and wait for help',[60,41]]],
+      correct:1,explain:'With a defender tight behind you, turning is risky. A first-time lay-off to a team-mate facing forward keeps the ball moving and lets him play the pass you could not.'}]),
+  mk('ex-counter','Attacking','3v2 counter-attack','Blue win the ball and break with three players against two defenders.',
+    [['h8','home','8'],['h7','home','7'],['h11','home','11'],['a5','away','5'],['a4','away','4'],['ag','away','1'],['b','ball']],
+    [{note:'Blue win the ball. Three attackers against two defenders.',
+      move:{h8:[45,34],b:[46.5,34],h7:[42,12],h11:[44,58],a5:[70,30],a4:[72,42],ag:[102,34]}},
+     {note:'8 drives at the middle. 7 and 11 sprint wide and forward. The defenders back off.',
+      move:{h8:[62,34],b:[63.5,34],h7:[62,14],h11:[63,56],a5:[74,30],a4:[75,40]}},
+     {note:'8 keeps going. Red 4 has to step out to stop him, which leaves 11 free.',
+      move:{h8:[67,34],b:[68.5,34],a4:[71,37],h11:[72,54],h7:[72,15]}},
+     {note:'8 slides it into 11’s path and 11 is through on goal.',
+      move:{b:[87.5,50],h11:[86,49],a5:[80,36],a4:[73,40]}}],
+    [{after:1,prompt:'You are the 8. Both defenders are backing off. What is your best option?',
+      options:[['Shoot from 40 metres',[66,29]],['Keep driving until a defender steps up, then pass to the free runner',[71,34]],['Stop and wait for more support',[57,34]]],
+      correct:1,explain:'Run at them. As long as you keep going, one defender has to come to you, and that leaves one of your runners free. Stopping lets them recover.'}]),
+  mk('ex-backpass','Defending','Press on the back pass','Red have the ball at the back. A pass back to their keeper is Blue’s signal to press together.',
+    [['h9','home','9'],['h10','home','10'],['h7','home','7'],['h11','home','11'],['h6','home','6'],['a4','away','4'],['a5','away','5'],['ag','away','1'],['a2','away','2'],['a3','away','3'],['b','ball']],
+    [{note:'Red have the ball at the back. Blue stay compact and wait.',
+      move:{a4:[88,20],b:[86.5,20],a5:[88,48],ag:[101,34],a2:[80,6],a3:[80,62],h9:[76,30],h10:[72,40],h7:[72,14],h11:[72,56],h6:[60,34]}},
+     {note:'Red 4 passes back to the keeper.',
+      move:{b:[99.5,34]}},
+     {note:'Blue press together. 9 curves his run to cut off 4. 7 and 11 push onto the full-backs.',
+      move:{h9:[94,27],h10:[85,45],h7:[82,9],h11:[82,59],h6:[70,34]}},
+     {note:'The keeper has no easy pass and kicks it long. Blue win it back.',
+      move:{b:[66.5,31],h6:[68,32]}}],
+    [{after:1,prompt:'The ball has gone back to their keeper. What should Blue do?',
+      options:[['Press together: 9 blocks the pass to 4, the rest push up on their player',[93,30]],['Stay where you are and keep your shape',[76,34]],['Only the 9 runs at the keeper',[96,38]]],
+      correct:0,explain:'A pass back to the keeper is the moment to press, but only if everyone goes. If the 9 goes alone, the keeper just passes around him. Together, every short pass is covered.'}],'right'),
+  mk('ex-cross','Defending','Defending a cross','Red attack the left goal. Their winger is about to cross.',
+    [['h1','home','1'],['h4','home','4'],['h5','home','5'],['h2','home','2'],['a7','away','7'],['a9','away','9'],['a11','away','11'],['b','ball']],
+    [{note:'Red 7 is in a crossing position. Red 9 and 11 attack the box.',
+      move:{h1:[3,34],h4:[11,30],h5:[11,40],h2:[14,55],a7:[15,62],b:[14,60.5],a9:[20,30],a11:[22,42]}},
+     {note:'Red 9 sprints to the near post.',
+      move:{a9:[9,27],a11:[15,40]}},
+     {note:'4 goes with 9 and stays goal-side. 5 picks up 11. The cross comes in.',
+      move:{h4:[6.5,28],h5:[13,40],b:[7.5,27.5]}},
+     {note:'4 gets there first and heads it clear.',
+      move:{b:[28,18]}}],
+    [{after:1,prompt:'You are the 4. Red 9 is running to the near post. Where do you go?',
+      options:[['Go with 9 and stay between him and the goal',[7,22]],['Drop back onto the goal line',[1,30]],['Run out to block the crosser',[20,58]]],
+      correct:0,explain:'The near post is the most dangerous space. Go with the runner and stay goal-side, so you can attack the ball first. The keeper covers the goal line.'}],'left'),
+  mk('ex-corner','Set pieces','Near-post corner','Blue corner from the right. A near-post flick-on for a runner at the far post.',
+    [['h7','home','7'],['h9','home','9'],['h5','home','5'],['h4','home','4'],['ag','away','1'],['a5','away','5'],['a4','away','4'],['a6','away','6'],['b','ball']],
+    [{note:'Corner from the right. 9 starts on the edge of the box.',
+      move:{h7:[104.5,67],b:[103.5,66.3],h9:[86,44],h5:[85,30],h4:[88,21],ag:[103,34],a5:[96,44],a4:[95,33],a6:[96,24]}},
+     {note:'9 sprints to the near post. 5 and 4 attack the far post.',
+      move:{h9:[96,49],h5:[94,31],h4:[98,19],a5:[98,45.5]}},
+     {note:'7 whips it to the near post and 9 flicks it on.',
+      move:{b:[95,47.5]}},
+     {note:'4 attacks the flick at the far post and scores.',
+      move:{b:[106,30],h4:[101,25]}}],
+    [{after:1,prompt:'You are the 7 taking the corner. 9 is sprinting to the near post. Where do you aim?',
+      options:[['Whip it to the near post for 9 to flick on',[92,53]],['Float it to the keeper’s area',[101,39]],['Play it short along the ground',[95,63]]],
+      correct:0,explain:'Hit the space 9 is running into, early and fast. A near-post flick-on changes the angle and the defenders cannot see the far-post runner.'}],'right'),
+  mk('ex-throw','Set pieces','Throw-in: come short to go long','Blue throw-in. Drag the defender short, then use the space behind him.',
+    [['h2','home','2'],['h7','home','7'],['h9','home','9'],['h11','home','11'],['a3','away','3'],['a5','away','5'],['b','ball']],
+    [{note:'Blue throw-in. 7 is tightly marked.',
+      move:{h2:[60,68.5],b:[60,67.2],h7:[67,57],a3:[68,55],h9:[74,46],h11:[80,30],a5:[88,36]}},
+     {note:'7 checks short toward the thrower and the defender follows.',
+      move:{h7:[62,62],a3:[63,60]}},
+     {note:'2 throws it down the line into the space behind. 9 runs onto it.',
+      move:{b:[74.5,63.5],h9:[73,63],a3:[65,62]}},
+     {note:'9 gets to the byline and crosses for 11.',
+      move:{h9:[93,64],b:[95.5,35],h11:[94,34],a5:[95,40]}}],
+    [{after:1,prompt:'You are the 2 taking the throw. 7 has dragged the defender short. Where do you throw it?',
+      options:[['Into 7’s feet',[57,58]],['Down the line into the space behind for 9',[75,63]],['Back to the centre-back',[50,62]]],
+      correct:1,explain:'7’s run was a decoy. The defender followed him, so the space is now behind them both. Throw it into that space for 9.'}],'right'),
+  mk('ex-switch','Build-up','Switch the play','Red have crowded one side. Move the ball quickly to the side where there is space.',
+    [['h3','home','3'],['h6','home','6'],['h8','home','8'],['h7','home','7'],['a7','away','7'],['a8','away','8'],['a10','away','10'],['a2','away','2'],['b','ball']],
+    [{note:'Blue have the ball on the left. Red have crowded that side.',
+      move:{h3:[40,8],b:[41.5,8.5],h6:[44,24],h8:[56,14],h7:[62,62],a7:[46,10],a8:[52,20],a10:[52,10],a2:[72,50]}},
+     {note:'3 plays it inside to 6. Red shift across to press.',
+      move:{b:[45.5,24.5],a8:[49,22],a7:[44,14]}},
+     {note:'6 switches it long to 7, who has space on the far side.',
+      move:{b:[63.5,61.5],a2:[72,54]}},
+     {note:'7 attacks the full-back one against one.',
+      move:{h7:[78,54],b:[79.5,54],a2:[83,51]}}],
+    [{after:1,prompt:'You are the 6. Red have crowded the left side. What is the best pass?',
+      options:[['Back to 3 on the left',[40,12]],['Switch it long to 7 on the far side',[63,57]],['Force it forward into 8',[56,17]]],
+      correct:1,explain:'When the other team crowds one side, the space is on the other side. Switch it quickly, before they can shift across, and your winger gets a one-against-one.'}]),
+  mk('ex-keeper','Defending','Keeper one-on-one','Red’s striker is through on the Blue goal. How should the keeper deal with it?',
+    [['h1','home','1'],['h4','home','4'],['a9','away','9'],['b','ball']],
+    [{note:'Red 9 is through on goal. Blue 4 is chasing.',
+      move:{h1:[3,34],a9:[30,30],b:[28.5,30],h4:[27,37]}},
+     {note:'9 takes a touch toward goal.',
+      move:{a9:[21,32],b:[19.5,32],h4:[22,36]}},
+     {note:'The keeper comes off his line, narrows the angle and stays on his feet.',
+      move:{h1:[10,33],a9:[17,32],b:[15.5,32],h4:[19,35]}},
+     {note:'9 shoots and the keeper blocks it.',
+      move:{b:[8,23]}}],
+    [{after:1,prompt:'You are the keeper. Red 9 is through on goal. What do you do?',
+      options:[['Stay on your goal line',[1.5,41]],['Come off your line to narrow the angle, and stay big',[10,30]],['Dive at his feet straight away',[17,36]]],
+      correct:1,explain:'On your line, the striker sees the whole goal. Diving early lets him go round you. Come out to shrink the angle, stay on your feet and make him decide first.'}],'left'),
 ];}
+const LIB=samples();
+const CATS=['Attacking','Defending','Build-up','Set pieces'];
 
 /* ---------- storage ---------- */
 function norm(s){ // make untrusted play data safe and complete
@@ -285,7 +406,7 @@ function load(){
     const d=JSON.parse(localStorage.getItem(LS_KEY));
     if(d&&Array.isArray(d.scenarios)) return {scenarios:d.scenarios.map(norm).filter(Boolean),currentId:d.currentId};
   }catch(e){}
-  return {scenarios:samples(),currentId:null,fresh:true};
+  return {scenarios:[],currentId:null,fresh:true};
 }
 let db=load();
 const hist=[], fut=[]; let lastSnap=JSON.stringify(db.scenarios), lastCur=db.currentId, lastTyped=0;
@@ -308,11 +429,11 @@ function timeTravel(from,to){
   persist(); render();
 }
 
-const ui={view:'home',tab:'players',frame:0,selected:null,q:0};
+const ui={view:'home',tab:'players',frame:0,selected:null,q:0,cat:'All',dragged:false};
 let anim=null, drag=null, play=null;
 
 function cur(){
-  let s=db.scenarios.find(x=>x.id===db.currentId);
+  let s=db.scenarios.find(x=>x.id===db.currentId)||LIB.find(x=>x.id===db.currentId);
   if(!s){ if(!db.scenarios.length) db.scenarios.push(blank()); s=db.scenarios[0]; db.currentId=s.id; }
   if(ui.frame>=s.frames.length) ui.frame=s.frames.length-1;
   ui.q=Math.min(Math.max(ui.q,0),s.questions.length-1);
@@ -338,6 +459,7 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show'
 
 /* ---------- pitch ---------- */
 const svg=$('#pitch');
+const COARSE=matchMedia('(pointer:coarse)').matches, HIT=COARSE?4.6:3.6, BALLHIT=COARSE?2.8:2;
 function pieceSvg(t,label){
   if(t.kind==='ball') return '<circle r="1.25" fill="#fff" stroke="#111" stroke-width=".3"/>';
   if(t.kind==='cone') return '<path d="M0,-1.9L1.8,1.4H-1.8Z" fill="#fb923c" stroke="#7c2d12" stroke-width=".25"/>';
@@ -361,7 +483,7 @@ function drawPitch(pos,trail,ghosts){
   });
   order.forEach(t=>{
     const p=pos[t.id]; if(!p) return;
-    h+=`<g class="tok" data-id="${esc(t.id)}" transform="translate(${p[0]} ${p[1]})"><circle class="hit" r="${t.kind==='ball'?2:3.6}"/>${pieceSvg(t,true)}`+
+    h+=`<g class="tok" data-id="${esc(t.id)}" transform="translate(${p[0]} ${p[1]})"><circle class="hit" r="${t.kind==='ball'?BALLHIT:HIT}"/>${pieceSvg(t,true)}`+
        (ui.selected===t.id&&ui.view==='edit'?'<circle class="sel" r="3.3"/>':'')+'</g>';
   });
   spots().forEach(m=>{ h+=`<g class="spot${m.c}" data-spot="${m.i}" transform="translate(${m.p[0]} ${m.p[1]})"><circle class="hit" r="3.6"/><circle class="dot" r="2.3"/><text>${'ABCD'[m.i]}</text></g>`; });
@@ -382,6 +504,25 @@ function drawStatic(){
   const showTrail=ui.frame>0&&!(ui.view==='edit'&&ui.tab==='players');
   drawPitch(f.pos, showTrail?{a:s.frames[ui.frame-1].pos,b:f.pos}:null, ui.view==='edit');
   $('#caption').textContent=f.note;
+  $('#tip').textContent=tip(s);
+}
+function tip(s){ // tells a coach what to do next, based on what is on the pitch
+  if(ui.view!=='edit'||anim) return '';
+  const players=s.tokens.filter(t=>t.kind==='home'||t.kind==='away').length;
+  if(ui.tab==='players'){
+    if(!players) return COARSE||innerWidth<900?'Pick a team size below to add players':'Pick a team size on the right to add players';
+    return ui.dragged?'':'Drag the players to where the play starts';
+  }
+  if(ui.tab==='moves'){
+    if(ui.frame===0) return 'Pick “Move 1” under the pitch';
+    const a=s.frames[ui.frame-1].pos, b=s.frames[ui.frame].pos;
+    if(s.tokens.every(t=>a[t.id][0]===b[t.id][0]&&a[t.id][1]===b[t.id][1])) return `Drag a player or the ball to show move ${ui.frame}`;
+    if(ui.frame===s.frames.length-1&&s.frames.length<=3) return 'Good. Press “+ Add move” for the next moment';
+    return '';
+  }
+  const q=s.questions[ui.q];
+  if(q&&q.options.some(o=>o.spot)&&ui.frame===q.after) return 'Drag the letters to where each answer happens';
+  return '';
 }
 function toSvg(e){
   const pt=svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY;
@@ -398,7 +539,7 @@ svg.addEventListener('pointerdown',e=>{
   const id=g.dataset.id, s=cur(), old=s.frames[ui.frame].pos[id];
   const follow=[]; // later moves where the piece has not moved yet follow along
   for(let j=ui.frame+1;j<s.frames.length;j++){const p=s.frames[j].pos[id]; if(p[0]===old[0]&&p[1]===old[1]) follow.push(j); else break;}
-  drag={id,follow}; svg.setPointerCapture(e.pointerId); e.preventDefault(); select(id);
+  drag={id,follow}; svg.setPointerCapture(e.pointerId); e.preventDefault(); ui.dragged=true; select(id);
 });
 svg.addEventListener('pointermove',e=>{
   if(!drag) return;
@@ -424,7 +565,7 @@ function playRange(a,b,done){
   if(anim){ cancelAnimationFrame(anim.raf); anim=null; }
   ui.frame=a; ui.selected=null;
   if(b<=a){ renderStage(); done&&done(); return; }
-  anim={i:a,b,t0:null,done}; document.body.classList.add('anim'); renderMoves(); renderSel(); anim.raf=requestAnimationFrame(tick);
+  anim={i:a,b,t0:null,done}; document.body.classList.add('anim'); $('#tip').textContent=''; renderMoves(); renderSel(); anim.raf=requestAnimationFrame(tick);
 }
 function tick(now){
   if(!anim) return;
@@ -452,30 +593,35 @@ function render(){
 function renderStage(){ renderMoves(); renderSel(); drawStatic(); }
 
 function renderHome(){
-  const list=db.scenarios;
-  const card=s=>{
+  const card=(s,lib)=>{
     const nq=validQs(s).length, nm=s.frames.length-1;
     return `<div class="play" data-id="${esc(s.id)}">
       <div class="thumb" data-act="play" title="Play it">${thumb(s)}</div>
-      <div class="body"><h3>${esc(s.name.trim()||'Untitled play')}</h3>
-        <div class="meta">${nm?plural(nm,'move'):'No moves yet'} · ${nq?plural(nq,'question'):'no questions'}</div>
-        <div class="acts"><button class="btn primary" data-act="play">▶ Play</button><button class="btn" data-act="edit">✎ Edit</button>
-          <span class="grow"></span><button class="linkbtn" data-act="dup">Copy</button><button class="linkbtn" data-act="del">Delete</button></div>
+      <div class="body">${lib?`<span class="tag">${esc(s.cat)}</span>`:''}<h3>${esc(s.name.trim()||'Untitled play')}</h3>
+        <div class="meta">${lib?esc(s.notes):`${nm?plural(nm,'move'):'No moves yet'} · ${nq?plural(nq,'question'):'no questions'}`}</div>
+        <div class="acts"><button class="btn primary" data-act="play">▶ Play</button>${lib
+          ?'<button class="btn" data-act="use" title="Copy it into your plays and change it">✎ Use and edit</button>'
+          :'<button class="btn" data-act="edit">✎ Edit</button><span class="grow"></span><button class="linkbtn" data-act="dup">Copy</button><button class="linkbtn" data-act="del">Delete</button>'}</div>
       </div></div>`;
   };
+  const mine=db.scenarios, lib=LIB.filter(x=>ui.cat==='All'||x.cat===ui.cat);
   $('#home').innerHTML=`
-    <div class="hero"><div><h1>Your plays</h1><p>Show your team a moment from a game, then ask them what they would do.</p></div>
-      <button class="btn primary big" data-act="new">+ New play</button></div>
+    <div class="hero"><div><h1>Touchline</h1><p>Show your team a moment from a game on the pitch, then ask them what they would do.</p></div>
+      <button class="btn primary big" data-act="new">+ Make a play</button></div>
     <div class="how">
       <div><span class="n">1</span><div><b>Place the players</b><div class="hint">Drag them to where the play starts.</div></div></div>
       <div><span class="n">2</span><div><b>Add the moves</b><div class="hint">Drag them again for each moment. It plays back as an animation.</div></div></div>
       <div><span class="n">3</span><div><b>Ask a question</b><div class="hint">The play pauses and players pick an answer. Share it with a link.</div></div></div>
     </div>
-    ${list.length?`<div class="grid">${list.map(card).join('')}</div>`:'<div class="empty">No plays yet. Press “+ New play”, or add the examples below.</div>'}
-    <div class="foot">Plays are saved in this browser.
+    <div class="sec"><h2>Your plays</h2></div>
+    ${mine.length?`<div class="grid">${mine.map(x=>card(x,false)).join('')}</div>`
+      :'<div class="empty">You have no plays yet. Press “+ Make a play”, or start from a ready-made play below.</div>'}
+    <div class="sec"><h2>Ready-made plays</h2>
+      <div class="cats">${['All',...CATS].map(c=>`<button class="btn${ui.cat===c?' on':''}" data-cat="${c}">${c}</button>`).join('')}</div></div>
+    <div class="grid">${lib.map(x=>card(x,true)).join('')}</div>
+    <div class="foot">Your plays are saved in this browser.
       <button class="linkbtn" data-act="export">Back up to a file</button>
-      <button class="linkbtn" data-act="import">Restore from a file</button>
-      <button class="linkbtn" data-act="examples">Add the example plays</button></div>`;
+      <button class="linkbtn" data-act="import">Restore from a file</button></div>`;
 }
 function renderBar(){
   const s=cur();
@@ -517,18 +663,20 @@ function renderPanel(){
   const s=cur();
   if(ui.tab==='players'){
     const count=k=>s.tokens.filter(t=>t.kind===k).length;
-    const sizes=team=>[0,5,7,11].map(n=>`<button class="btn${count(team)===n?' on':''}" data-size="${team}:${n}">${n||'None'}</button>`).join('');
+    const sizes=team=>[0,1,2,3,5,7,11].map(n=>`<button class="btn${count(team)===n?' on':''}" data-size="${team}:${n}">${n||'None'}</button>`).join('');
     el.innerHTML=`<div class="card">
       <p class="lead">Who is in this play?</p>
-      <p class="hint">Pick a team size or add players one at a time. Then drag everyone to where the play starts.</p>
+      <p class="hint">Pick how many players each team has. Then drag everyone to where the play starts.</p>
       <label class="f">Blue team</label><div class="row">${sizes('home')}</div>
       <label class="f">Red team</label><div class="row">${sizes('away')}</div>
+      <details class="more"${s.view!=='full'||s.notes||s.tokens.some(t=>t.kind==='cone')?' open':''}><summary>More options</summary>
       <label class="f">Add one at a time</label><div class="row">
         <button class="btn" data-add="home">+ Blue player</button><button class="btn" data-add="away">+ Red player</button><button class="btn" data-add="cone">+ Cone</button></div>
       <label class="f">Show</label><div class="row">${[['full','Whole pitch'],['left','Left half'],['right','Right half']].map(v=>`<button class="btn${s.view===v[0]?' on':''}" data-view="${v[0]}">${v[1]}</button>`).join('')}</div>
       <p class="hint">A half pitch zooms in, so pieces are bigger and easier to drag on a phone.</p>
-      <label class="f" for="f-notes">What is this play about? <span>(optional)</span></label>
+      <label class="f" for="f-notes">What is this play about?</label>
       <textarea id="f-notes" maxlength="800" placeholder="e.g. Blue attacks left to right and beats the defender with an overlap">${esc(s.notes)}</textarea>
+      </details>
     </div>
     <button class="btn primary next" data-tab="moves">Next: add the moves →</button>`;
   }
@@ -671,9 +819,10 @@ function playPanel(){
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-act],[data-tab],[data-add],[data-size],[data-view],[data-frame],[data-q],[data-pin],[data-rmopt],[data-choice]');
+  const t=e.target.closest('[data-act],[data-cat],[data-tab],[data-add],[data-size],[data-view],[data-frame],[data-q],[data-pin],[data-rmopt],[data-choice]');
   if(!t) return;
   const d=t.dataset, card=t.closest('.play'), id=card&&card.dataset.id, s=ui.view==='home'?null:cur(), q=s&&s.questions[ui.q];
+  if(d.cat){ ui.cat=d.cat; renderHome(); return; }
   if(d.tab) return setTab(d.tab);
   if(d.frame!=null){ stop(); ui.frame=+d.frame; ui.selected=null; renderPanel(); renderStage(); return; }
   if(d.choice!=null) return answer(+d.choice);
@@ -708,7 +857,7 @@ document.addEventListener('click',e=>{
   }
   switch(d.act){
     case 'home': stop(); play=null; ui.view='home'; render(); window.scrollTo({top:0}); break;
-    case 'new': { const n=blank(); db.scenarios.push(n); db.currentId=n.id; save(); openEdit(); const nm=$('#name'); nm.focus(); nm.select(); break; }
+    case 'new': { const n=blank(); db.scenarios.push(n); db.currentId=n.id; save(); ui.dragged=false; openEdit(); const nm=$('#name'); nm.focus(); nm.select(); break; }
     case 'edit': db.currentId=id; openEdit(); break;
     case 'play': startPlay(id,false); break;
     case 'dup': { const o=db.scenarios.find(x=>x.id===id), c=clone(o); c.id=uid(); c.name+=' (copy)';
@@ -721,7 +870,7 @@ document.addEventListener('click',e=>{
       a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'touchline',scenarios:db.scenarios},null,1)],{type:'application/json'}));
       a.download='touchline-plays.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); break; }
     case 'import': $('#file').click(); break;
-    case 'examples': db.scenarios.push(...samples()); save(); renderHome(); toast('Example plays added'); break;
+    case 'use': { const c=clone(LIB.find(x=>x.id===id)); c.id=uid(); delete c.cat; db.scenarios.push(c); db.currentId=c.id; save(); openEdit(); toast('Copied into your plays. Change anything you like.'); break; }
     case 'undo': timeTravel(hist,fut); break;
     case 'test': startPlay(s.id,true); break;
     case 'share': share(s); break;
