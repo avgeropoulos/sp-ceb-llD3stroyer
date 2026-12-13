@@ -971,9 +971,11 @@ func _castle_home() -> void:
 		xf += 4
 	# ... and a GALLERY WALL across the middle of the hall (a gap in the middle for the carpet),
 	# with paintings on both sides
-	# (a second and a third one, nearer the back and nearer the door, when there are still more worlds)
+	# (more of them, nearer the back and nearer the door, when there are still more worlds: up to 4,
+	# evenly spaced with 4 free rows between them and the back and front walls)
 	var mid_z := (z0 + z1) / 2
-	for zm: int in [mid_z, mid_z - 6, mid_z + 6]:
+	var gallery_z: Array = [mid_z - 2, mid_z + 3, mid_z - 7, mid_z + 8]
+	for zm: int in gallery_z:
 		if paintings.size() >= Worlds.ORDER.size() + 2:
 			break
 		for seg: Array in [[x0 + 4, door - 4], [door + 4, x1 - 4]]:
@@ -996,7 +998,7 @@ func _castle_home() -> void:
 			paintings.append({"pos": Vector3(xh + 0.5, gy + 6.2, z1 - 0.02), "normal": Vector3(0, 0, -1)})
 		xh += 4
 	# ... and when even that's full, the gallery walls grow taller with a high row on both sides
-	for zm: int in [mid_z, mid_z - 6, mid_z + 6]:
+	for zm: int in gallery_z:
 		if paintings.size() >= Worlds.ORDER.size() + 2:
 			break
 		for seg: Array in [[x0 + 4, door - 4], [door + 4, x1 - 4]]:
