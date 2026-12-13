@@ -123,6 +123,8 @@ const TOYS := {
 	"abc_toy": {"say": "A B C! 1 2 3!", "color": "3a6ae8", "sfx": "item"},
 	"bomb_plush": {"say": "TICK TOCK... HUG! It's just a plushie!", "color": "3a6ae8", "sfx": "jump2"},
 	"factory_whistle": {"say": "TOOT TOOOOT! Back to work!", "color": "e8b84a", "sfx": "item"},
+	"toy_warp_pipe": {"say": "BLOOP BLOOP! Too tiny to warp in!", "color": "3ab84a", "sfx": "swap"},
+	"coin_block_lamp": {"say": "DING! A shiny coin pops up!", "color": "ffd23a", "sfx": "coin"},
 	"xmas_tree": {"say": "TWINKLE TWINKLE! MERRY CHRISTMAS!", "color": "5ec04a", "sfx": "coin"},
 	"owl_post": {"say": "HOO HOO! GOODNIGHT, CAMPERS!", "color": "8a6a4a", "sfx": "coin"},
 	"start_lights": {"say": "3... 2... 1... GO!", "color": "5ef08a", "sfx": "coin"},

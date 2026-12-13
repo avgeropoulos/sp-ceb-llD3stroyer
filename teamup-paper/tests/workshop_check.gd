@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 63 and Workshop.page(g) == 0, "sixty-three pages of gear")
+				check(Workshop.pages() == 64 and Workshop.page(g) == 0, "sixty-four pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 504, "504 pieces of gear")
+				check(Workshop.ITEMS.size() == 512, "512 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -276,6 +276,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 61, "then the sixty-second (BIG BELL)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 62, "then the sixty-third (BIG BARREL)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 63, "then the sixty-fourth (BIG PIPE)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1697,6 +1699,27 @@ func _process(_dt: float) -> bool:
 				bfx_.step(1.0 / 60)
 			check(bfkx_.state == "ready", "QUICK BARREL: ready 2.4 s sooner (%s)" % bfkx_.state)
 			bfx_.queue_free()
+			g.gear = {"bigpipe": 2, "strongpipe": 2, "swirlpurse": 1, "quickpipe": 2, "longwarp": 2, "doublebloop": 1, "plumbpurse": 1, "plumbbank": 2}
+			check(absf(Workshop.warp_far(g) - 3.0) < 0.01 and Workshop.warp_dmg(g) == 4 and Workshop.warp_coins(g) == 1 and absf(Workshop.warp_cool(g) - 2.4) < 0.01, "the WARP PIPE pieces: farther, harder, a purse, a quick pipe")
+			check(absf(Workshop.warp_stun(g) - 2.0) < 0.01 and Workshop.warp_echo(g) == 1 and Workshop.plumb_coins(g) == 2 and Workshop.plumb_more(g) == 6, "... LONG WARP, DOUBLE BLOOP and the WARP PIPE pieces")
+			var plx_ := WarpPipes.new()
+			g.level.add_child(plx_)
+			plx_.setup(g, g.level)
+			var plkx_: Dictionary = plx_.add(keep10 + Vector3(0, 0, -40), WarpPipes.RING)
+			check(absf(plx_.reach(plkx_) - (WarpPipes.RING + 3.0)) < 0.01, "BIG PIPE: the swirl goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(plx_.bloop(plkx_), "bloop")
+			var one_pipe_bloop: int = int(plx_.reach(plkx_) / WarpPipes.SPEED * 60) + 3
+			for i in one_pipe_bloop:
+				plx_.step(1.0 / 60)
+			check(plkx_.state == "ring", "DOUBLE BLOOP: it bloops a second time (%s)" % plkx_.state)
+			for i in one_pipe_bloop:
+				plx_.step(1.0 / 60)
+			check(plkx_.state == "cool", "... then it's done")
+			for i in int((WarpPipes.COOL - 2.4) * 60) + 4:
+				plx_.step(1.0 / 60)
+			check(plkx_.state == "ready", "QUICK PIPE: ready 2.4 s sooner (%s)" % plkx_.state)
+			plx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

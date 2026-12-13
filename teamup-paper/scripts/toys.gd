@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"chomperkrag": {"skin": "efb24a", "shell": "2fa84a", "hair": "none", "hc": "", "size": 1.6, "extra": ["chomphat", "spikes", "brows", "cuffs"]},
 	"megabombkrag": {"skin": "6ab04a", "shell": "2a3a8a", "hair": "none", "hc": "", "size": 1.6, "extra": ["bombhelmet", "spikes", "brows", "cuffs"]},
 	"teacherkrag": {"skin": "6ab04a", "shell": "e8413b", "hair": "none", "hc": "", "size": 1.6, "extra": ["pencilhat", "spikes", "brows", "cuffs"]},
 	"shopkrag": {"skin": "6ab04a", "shell": "3a8ae8", "hair": "none", "hc": "", "size": 1.6, "extra": ["shophat", "spikes", "brows", "cuffs"]},
@@ -1965,6 +1966,31 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "chomphat" in L.extra:   # CHOMPER KRAG: a big red biting plant head with white spots, a friendly toothy grin and leaves
+		for k in 4:   # green leaves round its stalk (at the sides and the back: his eyes stay clear)
+			var a: float = [0.2, PI - 0.2, -PI / 2 - 0.75, -PI / 2 + 0.75][k]
+			part(head, sph(0.23), Vector3(cos(a) * 0.276, 0.427, sin(a) * 0.276 - 0.04), Color("3aa83a"), Vector3(1, 0.2, 0.48), Vector3(0, -a, 0.35))
+		part(head, cyl(0.092, 0.115, 0.23, 10), Vector3(0, 0.474, -0.04), Color("2f9a3a"))
+		part(head, sph(0.31), Vector3(0, 0.807, -0.04), Color("8a2232"), Vector3(0.85, 0.6, 0.85), Vector3.ZERO, false)
+		part(head, sph(0.414), Vector3(0, 0.979, -0.052), Color("e8413b"), Vector3(1, 0.62, 0.95), Vector3(-0.5, 0, 0))
+		part(head, sph(0.368), Vector3(0, 0.634, -0.017), Color("e8413b"), Vector3(0.95, 0.42, 0.9), Vector3(0.38, 0, 0))
+		part(head, cyl(0.014, 0.039, 0.075, 6), Vector3(-0.198, 0.922, 0.227), Color("fdfdf4"), Vector3.ONE, Vector3(PI, 0, 0), false)
+		part(head, cyl(0.014, 0.039, 0.075, 6), Vector3(-0.074, 0.951, 0.28), Color("fdfdf4"), Vector3.ONE, Vector3(PI, 0, 0), false)
+		part(head, cyl(0.014, 0.039, 0.075, 6), Vector3(0.074, 0.951, 0.28), Color("fdfdf4"), Vector3.ONE, Vector3(PI, 0, 0), false)
+		part(head, cyl(0.014, 0.039, 0.075, 6), Vector3(0.198, 0.922, 0.227), Color("fdfdf4"), Vector3.ONE, Vector3(PI, 0, 0), false)
+		part(head, cyl(0.014, 0.039, 0.075, 6), Vector3(-0.128, 0.644, 0.238), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+		part(head, cyl(0.014, 0.039, 0.075, 6), Vector3(0, 0.633, 0.266), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+		part(head, cyl(0.014, 0.039, 0.075, 6), Vector3(0.128, 0.644, 0.238), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+		part(head, sph(0.086), Vector3(0, 1.269, 0.134), Color("fdfdf4"), Vector3(1, 0.3, 1), Vector3(0.161, 0, 0), false)
+		part(head, sph(0.081), Vector3(0.348, 1.125, 0.086), Color("fdfdf4"), Vector3(1, 0.3, 1), Vector3(0.418, 0, -0.918), false)
+		part(head, sph(0.081), Vector3(-0.348, 1.125, 0.086), Color("fdfdf4"), Vector3(1, 0.3, 1), Vector3(0.418, 0, 0.918), false)
+		part(head, sph(0.075), Vector3(0.206, 1.136, -0.218), Color("fdfdf4"), Vector3(1, 0.3, 1), Vector3(-0.639, 0, -0.346), false)
+		part(head, sph(0.075), Vector3(-0.206, 1.136, -0.218), Color("fdfdf4"), Vector3(1, 0.3, 1), Vector3(-0.639, 0, 0.346), false)
+		part(head, sph(0.069), Vector3(0.22, 0.921, -0.36), Color("fdfdf4"), Vector3(1, 0.3, 1), Vector3(-1.424, 0, -0.488), false)
+		part(head, sph(0.069), Vector3(-0.22, 0.921, -0.36), Color("fdfdf4"), Vector3(1, 0.3, 1), Vector3(-1.424, 0, 0.488), false)
+		part(head, sph(0.069), Vector3(0, 1.161, -0.244), Color("fdfdf4"), Vector3(1, 0.3, 1), Vector3(-0.638, 0, 0), false)
+		part(head, sph(0.057), Vector3(0.331, 0.584, 0.073), Color("fdfdf4"), Vector3(1, 0.3, 1), Vector3(2.496, 0, -1.189), false)
+		part(head, sph(0.057), Vector3(-0.331, 0.584, 0.073), Color("fdfdf4"), Vector3(1, 0.3, 1), Vector3(2.496, 0, 1.189), false)
 	if "bombhelmet" in L.extra:   # MEGA BOMB KRAG: a giant blue bomb on his head with a lit fuse and a white shine
 		part(head, sph(0.5), Vector3(0, 0.55, -0.05), Color("2a4ac8"), Vector3(1.05, 0.75, 1.05))
 		part(head, sph(0.12), Vector3(0.18, 0.75, 0.25), Color("8ab8ff"))

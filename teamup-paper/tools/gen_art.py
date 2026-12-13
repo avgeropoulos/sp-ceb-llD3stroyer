@@ -2395,6 +2395,7 @@ BOSS_LOOK = {
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
     "stonekrag": dict(skin="#c9c2b0", shell="#7a8088", hair="mane", hc="#4fae5a", extra=["spikes", "horns", "brows", "cuffs"]),
     "bullkrag": dict(skin="#c9603a", shell="#3a2c3a", hair="mane", hc="#ffb02e", extra=["spikes", "horns", "brows", "cuffs"]),
+    "chomperkrag": dict(skin="#efb24a", shell="#2fa84a", hair="none", hc="", extra=["chomphat", "spikes", "brows", "cuffs"]),
     "megabombkrag": dict(skin="#6ab04a", shell="#2a3a8a", hair="none", hc="", extra=["bombhelmet", "spikes", "brows", "cuffs"]),
     "teacherkrag": dict(skin="#6ab04a", shell="#e8413b", hair="none", hc="", extra=["pencilhat", "spikes", "brows", "cuffs"]),
     "shopkrag": dict(skin="#6ab04a", shell="#3a8ae8", hair="none", hc="", extra=["shophat", "spikes", "brows", "cuffs"]),
@@ -2575,6 +2576,21 @@ def turtle_boss(name, kind, frame):
         p.line([(cx + 17, hy0 - 3), (cx + 22, hy0 - 2)], INK, 1.6)
     if "bandana" in L["extra"]:
         p.rect(cx - 7, hy0 - 6, cx + 21, hy0 - 1, rgb("#e8413b"), r=1.5)
+    if "chomphat" in L["extra"]:   # CHOMPER KRAG: a big red spotted biting plant head with a friendly toothy grin and leaves
+        p.poly([(cx + 2, hy0 - 15), (cx - 9, hy0 - 19), (cx - 16, hy0 - 13), (cx - 3, hy0 - 11)], rgb("#3aa83a"))
+        p.poly([(cx + 9, hy0 - 15), (cx + 17, hy0 - 21), (cx + 24, hy0 - 18), (cx + 14, hy0 - 12.5)], rgb("#3aa83a"))
+        hb = p._b(cx - 10, hy0 - 27, cx + 16, hy0 - 11.5)
+        p.d.pieslice(hb, 318, 42, fill=rgb("#8a2232"))
+        p.d.pieslice(hb, 42, 318, fill=rgb("#e8413b"), outline=INK, width=int(LW * SS))
+        for sgn in (-1, 1):   # white teeth along both lips
+            dx, dy = math.cos(math.radians(42)) * 13, sgn * math.sin(math.radians(42)) * 7.75
+            ln = math.hypot(dx, dy)
+            ux, uy = dx / ln, dy / ln
+            for t in (0.52, 0.75, 0.96):
+                bx, by = cx + 3 + dx * t, hy0 - 19.25 + dy * t
+                p.poly([(bx - ux * 1.25, by - uy * 1.25), (bx + ux * 1.25, by + uy * 1.25), (bx + sgn * uy * 2.3, by - sgn * ux * 2.3)], rgb("#fdfdf4"), ink=False)
+        for sx, sy, r in ((-6, -4, 2.4), (0, -5.5, 2.0), (-9, 1.5, 1.6), (-3, 2.5, 1.8), (5, -4.5, 1.4)):
+            p.oval(cx + 3 + sx, hy0 - 19.25 + sy, r, r * 0.8, rgb("#fdfdf4"), ink=False)
     if "bombhelmet" in L["extra"]:   # MEGA BOMB KRAG: a giant blue bomb on his head with a lit fuse
         p.oval(cx + 7, hy0 - 10, 16, 10, rgb("#2a4ac8"))
         p.oval(cx + 12, hy0 - 14, 3, 2, rgb("#8ab8ff"), ink=False)

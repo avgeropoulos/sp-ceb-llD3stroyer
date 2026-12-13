@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland", "frogpond", "breakfast", "market", "school", "bombfactory"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland", "frogpond", "breakfast", "market", "school", "bombfactory", "pipeland"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -360,6 +360,10 @@ const INFO := {
 		"sky": ["2a4ac8", "6a9af0", "c8dcff"], "fog": "c8d8f8", "sun": "f0f4ff", "ambient": "e0e8ff",
 		"map": Vector3(1122, 0, 112), "top": "wool_blue", "side": "wool_black", "boss_hp": 460,
 		"hello": "Welcome to the BLUE BOMB FACTORY! Blue bombs everywhere, bomb crates and conveyor belts! See a big BLUE BOMB BARREL on a blast pad? Touch it: KA-BOOM! Its blue blast makes bad guys all sooty. MEGA BOMB KRAG is TOO BOMB-PROOF... until a barrel's blast gets him!"},
+	"pipeland": {"name": "88-1  PIPE LAND", "short": "PIPE LAND", "song": "meadow", "after": "bombfactory",
+		"sky": ["4a8af0", "7ab4ff", "c8e8ff"], "fog": "c8e4ff", "sun": "fffaf0", "ambient": "f0f8f0",
+		"map": Vector3(1138, 0, 104), "top": "grass_top", "side": "grass_side", "boss_hp": 470,
+		"hello": "Welcome to PIPE LAND! Giant pipes, floating ? blocks to bonk and big spotted mushrooms! See a big green WARP PIPE on a brick pad? Touch it: BLOOP-WHOOSH! Its green warp sparkles make bad guys all warped and dizzy. CHOMPER KRAG is TOO CHOMPY... until a warp pipe's swirl gets him!"},
 }
 
 ## The home island on the sky map.

@@ -1480,6 +1480,26 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 88: PIPE LAND (`pipeland`) and CHOMPER KRAG
+
+* Pipe land (`pipeland`, after BLUE BOMB FACTORY) on green rolling hills with a brick path, packed with pipes:
+  **WARP PIPES** on round brick pads with a yellow and white edge (`Level._warp_spot`, `warp_spots`), **giant pipes**
+  (`_big_pipe`: mostly green, a few red and blue), **floating blocks** (`_block_row`: bricks and ? blocks to bonk) and
+  **spotted mushrooms** (`_spotted_shroom`).
+* **WARP PIPES** (`scripts/warppipe.gd`, class `WarpPipes`, `main.gd` `warppipes` / `warppipes_now()`):
+  touch one (`step`, within `R`): BLOOP-WHOOSH! A swirl of warp sparkles whirls up out of it and a ring of green warp
+  sparkles spreads out to `RING` (`SPEED` blocks a second): every bad guy it reaches takes `DMG` and gets WARPED for
+  `STUN` s (`stuck_t`, `swirled`: a little green swirl over its head), and pays `PAY` coin. It never hurts you. Then it
+  gets ready again for `COOL` s.
+* **CHOMPER KRAG** (green shell, a big red spotted biting plant head for a hat, with leaves and a toothy grin) is
+  TOO CHOMPY to hurt. His pipe garden has 4 warp pipes (`_make_warppipes`, `BOSS_RING`); a bloop that reaches him
+  (`warp_hit`): BLOOP-WHOOSH! He's all warped for `WARP_STUN` s, and hits count double meanwhile.
+* **The WARP PIPE at home** (`main.gd` `home_warp`, `WarpPipes.home_spot`, `home_fun`: with a little red spotted
+  mushroom and a stack of gold coins): every bloop pays `HOME_PAY` coins (BLOOP BLOOP!), `HOME_MAX` times a visit.
+  Test: `tests/warppipe_check.gd`.
+* Workshop page 64 (512 pieces): BIG PIPE (`warp_far`), STRONG PIPE (`warp_dmg`), SWIRL PURSE (`warp_coins`), QUICK PIPE (`warp_cool`), LONG WARP (`warp_stun`), DOUBLE BLOOP (`warp_echo`), PLUMBER PURSE (`plumb_coins`), PLUMBER BANK (`plumb_more`).
+* Test: `tests/pipeland_check.gd`.
+
 ## World 87: BLUE BOMB FACTORY (`bombfactory`) and MEGA BOMB KRAG
 
 * Blue bomb factory (`bombfactory`, after SCHOOL YARD) on a big blue factory floor with a yellow hazard path, full of
@@ -2609,6 +2629,14 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 pipe land decorations (458 in all)
+
+TOY WARP PIPE (BLOOP BLOOP!), COIN BLOCK LAMP (DING!) (the two noisy ones are `HomeToys`), PIPE PLANTER, PIPE BENCH, MUSHROOM BUDDY and SPOTTY MUSHROOM RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: SPROUT (66 in all)
+
+* **SPROUT** the tiny friendly biting plant in a little green pipe pot (beat CHOMPER KRAG) finds 44 coins every 60 s (`HomePet.pipe_sprout()`).
 
 ## 6 blue bomb factory decorations (452 in all)
 
