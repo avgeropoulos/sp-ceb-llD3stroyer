@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 66 and Workshop.page(g) == 0, "sixty-six pages of gear")
+				check(Workshop.pages() == 67 and Workshop.page(g) == 0, "sixty-seven pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 528, "528 pieces of gear")
+				check(Workshop.ITEMS.size() == 536, "536 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -282,6 +282,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 64, "then the sixty-fifth (BIG WASHER)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 65, "then the sixty-sixth (BIG CLOUD)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 66, "then the sixty-seventh (BIG TEE)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1766,6 +1768,27 @@ func _process(_dt: float) -> bool:
 				rdx_.step(1.0 / 60)
 			check(rdkx_.state == "ready", "QUICK CLOUD: ready 2.4 s sooner (%s)" % rdkx_.state)
 			rdx_.queue_free()
+			g.gear = {"bigtee": 2, "hardswing": 2, "teepurse": 1, "quicktee": 2, "longputt": 2, "doublefore": 1, "holepurse": 1, "holebank": 2}
+			check(absf(Workshop.fore_far(g) - 3.0) < 0.01 and Workshop.fore_dmg(g) == 4 and Workshop.fore_coins(g) == 1 and absf(Workshop.fore_cool(g) - 2.4) < 0.01, "the GIANT GOLF BALL pieces: farther, harder, a purse, a quick tee")
+			check(absf(Workshop.fore_stun(g) - 2.0) < 0.01 and Workshop.fore_echo(g) == 1 and Workshop.putt_coins(g) == 2 and Workshop.putt_more(g) == 6, "... LONG PUTT, DOUBLE FORE and the GIANT GOLF BALL pieces")
+			var golfx_ := GolfTees.new()
+			g.level.add_child(golfx_)
+			golfx_.setup(g, g.level)
+			var golfkx_: Dictionary = golfx_.add(keep10 + Vector3(0, 0, -40), GolfTees.RING)
+			check(absf(golfx_.reach(golfkx_) - (GolfTees.RING + 3.0)) < 0.01, "BIG TEE: the golf balls go 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(golfx_.teeoff(golfkx_), "teeoff")
+			var one_golf_fore: int = int(golfx_.reach(golfkx_) / GolfTees.SPEED * 60) + 3
+			for i in one_golf_fore:
+				golfx_.step(1.0 / 60)
+			check(golfkx_.state == "ring", "DOUBLE FORE: it teeoffs a second time (%s)" % golfkx_.state)
+			for i in one_golf_fore:
+				golfx_.step(1.0 / 60)
+			check(golfkx_.state == "cool", "... then it's done")
+			for i in int((GolfTees.COOL - 2.4) * 60) + 4:
+				golfx_.step(1.0 / 60)
+			check(golfkx_.state == "ready", "QUICK TEE: ready 2.4 s sooner (%s)" % golfkx_.state)
+			golfx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

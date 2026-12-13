@@ -1084,6 +1084,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "puddlebank", "name": "PUDDLE BANK", "what": "The RAIN CLOUD at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigtee", "name": "BIG TEE", "what": "A GIANT GOLF BALL's golf balls go farther", "color": "e8413b",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "hardswing", "name": "HARD SWING", "what": "A GIANT GOLF BALL hits bad guys harder", "color": "3a6ae8",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "teepurse", "name": "TEE PURSE", "what": "+1 coin for every bad guy a GIANT GOLF BALL reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quicktee", "name": "QUICK TEE", "what": "GIANT GOLF BALLS get ready again sooner", "color": "8ad8ff",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longputt", "name": "LONG PUTT", "what": "Bad guys stay putted longer", "color": "5ec04a",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublefore", "name": "DOUBLE FORE", "what": "Every GIANT GOLF BALL goes FORE one more time by itself", "color": "8a5bc4",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "holepurse", "name": "HOLE PURSE", "what": "+2 coins every time the GIANT GOLF BALL at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "holebank", "name": "HOLE BANK", "what": "The GIANT GOLF BALL at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1439,6 +1455,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG TEE / HARD SWING / TEE PURSE / QUICK TEE / LONG PUTT / DOUBLE FORE (GIANT GOLF BALLS).
+static func fore_far(game) -> float:
+	return 1.5 * level(game, "bigtee")
+
+
+static func fore_dmg(game) -> int:
+	return 2 * level(game, "hardswing")
+
+
+static func fore_coins(game) -> int:
+	return level(game, "teepurse")
+
+
+static func fore_cool(game) -> float:
+	return 1.2 * level(game, "quicktee")
+
+
+static func fore_stun(game) -> float:
+	return 1.0 * level(game, "longputt")
+
+
+static func fore_echo(game) -> int:
+	return level(game, "doublefore")
+
+
+## HOLE PURSE: more coins every time the GIANT GOLF BALL at home pays.
+static func putt_coins(game) -> int:
+	return 2 * level(game, "holepurse")
+
+
+## HOLE BANK: how many more times the GIANT GOLF BALL at home pays every visit.
+static func putt_more(game) -> int:
+	return 3 * level(game, "holebank")
 
 
 ## BIG CLOUD / HEAVY RAIN / RAIN PURSE / QUICK CLOUD / LONG DRENCH / DOUBLE DRIZZLE (RAIN CLOUDS).

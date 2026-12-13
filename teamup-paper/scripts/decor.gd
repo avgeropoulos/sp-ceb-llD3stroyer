@@ -552,6 +552,13 @@ const ITEMS := [
 	{"id": "rainbow_lamp", "name": "RAINBOW LAMP", "coins": 14, "h": 0.75},
 	{"id": "raincoat_hook", "name": "RAINCOAT HOOK", "coins": 14, "paint": true, "h": 1.45},
 	{"id": "puddle_rug", "name": "PUDDLE RUG", "coins": 10, "h": 0.05},
+	# mini golf things
+	{"id": "golf_windmill", "name": "GOLF WINDMILL", "coins": 16, "h": 1.1},
+	{"id": "golf_cart_toy", "name": "TOY GOLF CART", "coins": 16, "h": 0.76},
+	{"id": "golf_bag", "name": "GOLF BAG", "coins": 12, "h": 0.95},
+	{"id": "flag_pin", "name": "FLAG PIN", "coins": 10, "h": 1.02},
+	{"id": "golf_trophy", "name": "GOLF TROPHY", "coins": 14, "h": 0.7},
+	{"id": "putting_rug", "name": "PUTTING GREEN RUG", "coins": 10, "h": 0.05},
 ]
 
 
@@ -2565,6 +2572,80 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"golf_windmill":   # a little mini golf windmill hole: a striped white tower, a red roof, four turning sails and a doorway
+			P.call(r, Toys.box(Vector3(0.9, 0.04, 0.72)), Vector3(0, 0.02, 0.04), Color("5ec04a"))
+			P.call(r, Toys.cyl(0.2, 0.28, 0.66, 10), Vector3(0, 0.37, 0), Color("fdfdf4"))
+			for y: float in [0.24, 0.5]:
+				var wr := 0.29 - (y - 0.04) * 0.121
+				P.call(r, Toys.cyl(wr, wr, 0.06, 10), Vector3(0, y, 0), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.0, 0.27, 0.3, 10), Vector3(0, 0.85, 0), Color("e8413b"))
+			P.call(r, Toys.box(Vector3(0.17, 0.2, 0.04)), Vector3(0, 0.12, 0.265), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.1, 0.1, 0.03)), Vector3(0, 0.45, 0.24), Color("8fd0ff"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.035, 0.035, 0.1, 8), Vector3(0, 0.68, 0.25), Color("8a5a2a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			for k in 4:
+				var a := k * PI / 2.0 + 0.4
+				P.call(r, Toys.box(Vector3(0.1, 0.38, 0.02)), Vector3(-sin(a) * 0.23, 0.68 + cos(a) * 0.23, 0.31), Color(["ffd23a", "3a8ae8"][k % 2]), Vector3.ONE, Vector3(0, 0, a))
+			P.call(r, Toys.sph(0.05), Vector3(0, 0.68, 0.33), Color("ffd23a"))
+			P.call(r, Toys.sph(0.05), Vector3(0.28, 0.09, 0.3), Color("fdfdfa"))
+		"golf_cart_toy":   # a little white toy golf cart with a green roof, a red seat, yellow headlights and a golf bag in the back
+			P.call(r, Toys.box(Vector3(0.44, 0.16, 0.72)), Vector3(0, 0.2, 0), Color("fdfdf4"))
+			P.call(r, Toys.box(Vector3(0.44, 0.12, 0.18)), Vector3(0, 0.34, 0.27), Color("fdfdf4"))
+			P.call(r, Toys.box(Vector3(0.38, 0.08, 0.2)), Vector3(0, 0.32, -0.04), Color("e8413b"))
+			P.call(r, Toys.box(Vector3(0.38, 0.2, 0.05)), Vector3(0, 0.44, -0.15), Color("e8413b"))
+			for sx in [-1.0, 1.0]:
+				for pz in [0.2, -0.33]:
+					P.call(r, Toys.cyl(0.015, 0.015, 0.44, 6), Vector3(sx * 0.2, 0.5, pz), Color("c8d0dc"))
+				for wz in [0.24, -0.24]:
+					P.call(r, Toys.cyl(0.09, 0.09, 0.06, 14), Vector3(sx * 0.23, 0.09, wz), Color("23233a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+					P.call(r, Toys.cyl(0.04, 0.04, 0.065, 10), Vector3(sx * 0.235, 0.09, wz), Color("c8d0dc"), Vector3.ONE, Vector3(0, 0, PI / 2), false)
+				P.call(r, Toys.sph(0.035), Vector3(sx * 0.13, 0.34, 0.365), Color("ffd23a"), Vector3(1, 1, 0.5))
+			P.call(r, Toys.box(Vector3(0.5, 0.04, 0.64)), Vector3(0, 0.73, -0.06), Color("3fb84a"))
+			P.call(r, Toys.cyl(0.06, 0.06, 0.015, 14), Vector3(0.08, 0.46, 0.15), Color("23233a"), Vector3.ONE, Vector3(-0.9, 0, 0))
+			P.call(r, Toys.cyl(0.065, 0.065, 0.28, 12), Vector3(0, 0.38, -0.27), Color("3a6ae8"))
+			for k in 3:
+				P.call(r, Toys.sph(0.035), Vector3(-0.04 + k * 0.04, 0.55, -0.27), Color(["ffd23a", "e8413b", "5ec04a"][k]))
+		"golf_bag":   # a blue golf bag with white bands, a yellow strap and clubs with fluffy pompom covers
+			P.call(r, Toys.cyl(0.16, 0.17, 0.62, 16), Vector3(0, 0.31, 0), Color("3a6ae8"))
+			for y in [0.05, 0.59]:
+				P.call(r, Toys.cyl(0.175, 0.175, 0.06, 16), Vector3(0, y, 0), Color("fdfdf4"))
+			P.call(r, Toys.box(Vector3(0.18, 0.2, 0.06)), Vector3(0, 0.24, 0.17), Color("2a4aa8"))
+			P.call(r, Toys.box(Vector3(0.05, 0.46, 0.04)), Vector3(0.12, 0.34, -0.15), Color("ffd23a"), Vector3.ONE, Vector3(0, 0.6, 0))
+			var cc := ["e8413b", "ffd23a", "5ec04a", "ff8ab0"]
+			for k in 4:
+				var bx: float = [-0.06, 0.06, -0.06, 0.06][k]
+				var bz: float = [-0.05, -0.05, 0.05, 0.05][k]
+				P.call(r, Toys.cyl(0.018, 0.018, 0.22, 6), Vector3(bx, 0.7, bz), Color("c8d0dc"))
+				P.call(r, Toys.sph(0.065), Vector3(bx, 0.83, bz), Color(cc[k]))
+				P.call(r, Toys.sph(0.03), Vector3(bx, 0.9, bz), Color("fdfdf4"))
+		"flag_pin":   # a mini golf hole on a round green with a white pole, a red flag with a yellow number one and a golf ball
+			P.call(r, Toys.cyl(0.3, 0.32, 0.04, 20), Vector3(0, 0.02, 0), Color("5ec04a"))
+			P.call(r, Toys.cyl(0.06, 0.06, 0.01, 14), Vector3(0, 0.043, 0), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.016, 0.016, 0.98, 6), Vector3(0, 0.52, 0), Color("fdfdf4"))
+			P.call(r, Toys.box(Vector3(0.32, 0.2, 0.02)), Vector3(0.16, 0.9, 0), Color("e8413b"))
+			P.call(r, Toys.box(Vector3(0.035, 0.13, 0.03)), Vector3(0.17, 0.9, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.03, 0.03, 0.03)), Vector3(0.15, 0.95, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.045), Vector3(0.14, 0.085, 0.14), Color("fdfdfa"))
+		"golf_trophy":   # a shiny gold golf trophy cup with handles and a golf ball in it, on a green and wooden stand
+			P.call(r, Toys.box(Vector3(0.32, 0.1, 0.32)), Vector3(0, 0.05, 0), Color("8a5a2a"))
+			P.call(r, Toys.box(Vector3(0.24, 0.08, 0.24)), Vector3(0, 0.14, 0), Color("3fb84a"))
+			P.call(r, Toys.box(Vector3(0.14, 0.05, 0.02)), Vector3(0, 0.05, 0.165), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.03, 0.07, 0.16, 12), Vector3(0, 0.26, 0), Color("ffc83a"))
+			P.call(r, Toys.cyl(0.17, 0.07, 0.24, 18), Vector3(0, 0.46, 0), Color("ffc83a"))
+			P.call(r, Toys.cyl(0.19, 0.19, 0.03, 18), Vector3(0, 0.585, 0), Color("ffd84a"))
+			for sx in [-1.0, 1.0]:
+				for t in 7:
+					var ha := -1.4 + t * 0.47
+					P.call(r, Toys.sph(0.026), Vector3(sx * (0.15 + cos(ha) * 0.08), 0.47 + sin(ha) * 0.08, 0), Color("ffc83a"))
+			P.call(r, Toys.sph(0.06), Vector3(0, 0.6, 0), Color("ffffff"))
+			P.call(r, Toys.sph(0.03), Vector3(-0.1, 0.5, 0.13), Color("fff6c0"), Vector3.ONE, Vector3.ZERO, false)
+		"putting_rug":   # a soft putting green rug with light green stripes, a little hole and a golf ball
+			P.call(r, Toys.box(Vector3(0.7, 0.04, 0.7)), Vector3(0, 0.02, 0), Color("3fb84a"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.35, 0.35, 0.04, 24), Vector3(sx * 0.35, 0.02, 0), Color("3fb84a"))
+			for k in 3:
+				P.call(r, Toys.box(Vector3(0.12, 0.012, 0.66)), Vector3(-0.3 + k * 0.3, 0.045, 0), Color("6ad85a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.07, 0.07, 0.014, 16), Vector3(0.48, 0.05, 0), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.05), Vector3(-0.45, 0.07, 0.08), Color("fdfdfa"))
 		"squelchy_boots":   # a pair of shiny yellow rain boots with red tops, standing in a little blue puddle
 			P.call(r, Toys.cyl(0.36, 0.36, 0.02, 20), Vector3(0, 0.01, 0), Color("6ab8f4"), Vector3(1.2, 1, 0.9), Vector3.ZERO, false)
 			for sx in [-1.0, 1.0]:

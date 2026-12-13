@@ -1480,6 +1480,26 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 91: MINI GOLF (`minigolf`) and GOLFER KRAG
+
+* Mini golf course (`minigolf`) on a sunny green lawn with red brick paths, under a bright blue sky with sparkles:
+  **GIANT GOLF BALLS** on round green tee boxes with a red and white chequered edge (`Level._fore_spot`, `fore_spots`),
+  **little flag holes** on striped putting turf (`_flag_hole`), **sand traps** with a giant golf ball in them
+  (`_sand_trap`) and **castle holes** with an archway, battlements and a red banner (`_castle_hole`).
+* **GIANT GOLF BALLS** (`scripts/golftee.gd`, class `GolfTees`, `main.gd` `golftees` / `golftees_now()`): touch one
+  (`step`, within `R`): FORE! The giant golf ball spins and bounces on its red tee and a big ring of golf balls zips out
+  to `RING` (`SPEED` blocks a second): every bad guy it reaches takes `DMG` and gets PUTTED for `STUN` s (`stuck_t`,
+  `putted`: a little golf ball on a pink bump on its head), and pays `PAY` coin. It never hurts you. Then it gets ready
+  again for `COOL` s.
+* **GOLFER KRAG** (white shell, a puffy blue and white chequered golf cap with a short brim, a red pompom and a tiny
+  yellow golf flag) is TOO FANCY to hurt. His mini golf course has 4 giant golf balls (`_make_golftees`, `BOSS_RING`);
+  golf balls that reach him (`fore_hit`): FORE! He's putted for `FORE_STUN` s, and hits count double meanwhile.
+* **The GIANT GOLF BALL at home** (`main.gd` `home_fore`, `GolfTees.home_spot`, `home_fun`: with a red golf bag full of
+  clubs and a little practice hole with a flag): every tap pays `HOME_PAY` coins (HOLE IN ONE!), `HOME_MAX` times a
+  visit. Test: `tests/golftee_check.gd`.
+* Workshop page 67 (536 pieces): BIG TEE (`fore_far`), HARD SWING (`fore_dmg`), TEE PURSE (`fore_coins`), QUICK TEE (`fore_cool`), LONG PUTT (`fore_stun`), DOUBLE FORE (`fore_echo`), HOLE PURSE (`putt_coins`), HOLE BANK (`putt_more`).
+* Test: `tests/minigolf_check.gd`.
+
 ## World 90: RAINY DAY TOWN (`rainyday`) and STORM KRAG
 
 * Rainy town (`rainyday`) on a wet green lawn with grey streets, rain falling from a grey-blue sky: **RAIN CLOUDS**
@@ -2669,6 +2689,14 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 mini golf decorations (476 in all)
+
+GOLF WINDMILL (WHIRR WHIRR! Putt it through the windmill!), TOY GOLF CART (BEEP BEEP! All aboard the golf cart!) (the two noisy ones are `HomeToys`), GOLF BAG, FLAG PIN, GOLF TROPHY and PUTTING GREEN RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: DIMPLES (69 in all)
+
+* **DIMPLES** the golf ball buddy with happy eyes (beat GOLFER KRAG) finds 47 coins every 60 s (`HomePet.golfball_pal()`).
 
 ## 6 rainy day town decorations (470 in all)
 

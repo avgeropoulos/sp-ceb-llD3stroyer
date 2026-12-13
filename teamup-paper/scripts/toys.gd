@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"golferkrag": {"skin": "efb24a", "shell": "f2f2ea", "hair": "none", "hc": "", "size": 1.6, "extra": ["golfcap", "spikes", "brows", "cuffs"]},
 	"stormkrag": {"skin": "efb24a", "shell": "3a6ab8", "hair": "none", "hc": "", "size": 1.6, "extra": ["umbrellahat", "spikes", "brows", "cuffs"]},
 	"sockkrag": {"skin": "efb24a", "shell": "2aa8c8", "hair": "none", "hc": "", "size": 1.6, "extra": ["sockhat", "spikes", "brows", "cuffs"]},
 	"chomperkrag": {"skin": "efb24a", "shell": "2fa84a", "hair": "none", "hc": "", "size": 1.6, "extra": ["chomphat", "spikes", "brows", "cuffs"]},
@@ -1968,6 +1969,23 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "golfcap" in L.extra:   # GOLFER KRAG: a puffy blue and white chequered golf cap with a short brim, a red pompom and a tiny golf flag
+		part(head, cyl(0.47, 0.42, 0.2, 20), Vector3(0, 0.46, -0.04), Color("3a6ae8"))
+		for gi in 9:
+			for gj in 9:
+				var qx := -0.4 + gi * 0.1
+				var qz := -0.44 + gj * 0.1
+				if (gi + gj) % 2 == 0 and qx * qx + (qz + 0.04) * (qz + 0.04) < 0.15:
+					part(head, box(Vector3(0.1, 0.012, 0.1)), Vector3(qx, 0.565, qz), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+		for k in 18:
+			if k % 2 == 0:
+				var ca := k * TAU / 18.0
+				part(head, box(Vector3(0.15, 0.1, 0.02)), Vector3(sin(ca) * 0.462, 0.5, cos(ca) * 0.462 - 0.04), Color("fdfdf4"), Vector3.ONE, Vector3(0, ca, 0), false)
+		part(head, cyl(0.435, 0.435, 0.07, 20), Vector3(0, 0.37, -0.04), Color("23336a"))
+		part(head, box(Vector3(0.46, 0.04, 0.22)), Vector3(0, 0.36, 0.44), Color("23336a"), Vector3.ONE, Vector3(-0.15, 0, 0))
+		part(head, sph(0.14), Vector3(0, 0.68, -0.04), Color("e8413b"))
+		part(head, cyl(0.018, 0.018, 0.34, 6), Vector3(-0.3, 0.68, -0.24), Color("fdfdf4"), Vector3.ONE, Vector3(0, 0, 0.25))
+		part(head, box(Vector3(0.2, 0.13, 0.02)), Vector3(-0.42, 0.76, -0.24), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, 0.25))
 	if "umbrellahat" in L.extra:   # STORM KRAG: a big red and white striped umbrella on his head as a hat (wavy edge, yellow knob, two raindrops)
 		part(head, cyl(0.045, 0.045, 0.34, 8), Vector3(0, 0.44, -0.02), Color("8a5a2a"))
 		var uc := ["e8413b", "fdfdf4", "e8413b", "fdfdf4"]

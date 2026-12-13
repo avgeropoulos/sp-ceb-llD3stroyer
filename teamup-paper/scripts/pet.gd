@@ -86,10 +86,11 @@ const KINDS := {
 	"sprout": {"name": "SPROUT", "world": "pipeland", "color": "e8413b", "fly": 0.0, "every": 60.0, "coins": 44, "found": "HOORAY! SPROUT the friendly pipe plant found 44 coins!"},
 	"socky": {"name": "SOCKY", "world": "laundry", "color": "ff5a6e", "fly": 0.0, "every": 60.0, "coins": 45, "found": "TA-DA! SOCKY the sock puppet found 45 coins!"},
 	"drippy": {"name": "DRIPPY", "world": "rainyday", "color": "4aa8ff", "fly": 0.0, "every": 60.0, "coins": 46, "found": "SPLISH! DRIPPY the raindrop found 46 coins!"},
+	"dimples": {"name": "DIMPLES", "world": "minigolf", "color": "3fb84a", "fly": 0.0, "every": 60.0, "coins": 47, "found": "FORE! DIMPLES the golf ball buddy rolled up 47 coins!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo", "freckles", "dozer", "hazel", "muffin", "starla", "waggy", "sniffy", "shelby", "cubby", "blinky", "hootie", "binky", "swirly", "ottie", "cosmo", "byte", "mallow", "flutterby", "glimmer", "mittens", "piper", "chewy", "hopsy", "chirpy", "nutmeg", "inchy", "blippy", "sprout", "socky", "drippy"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo", "freckles", "dozer", "hazel", "muffin", "starla", "waggy", "sniffy", "shelby", "cubby", "blinky", "hootie", "binky", "swirly", "ottie", "cosmo", "byte", "mallow", "flutterby", "glimmer", "mittens", "piper", "chewy", "hopsy", "chirpy", "nutmeg", "inchy", "blippy", "sprout", "socky", "drippy", "dimples"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -256,6 +257,30 @@ static func pinball() -> Node3D:
 	for k in 5:
 		var a := TAU * k / 5.0
 		P.part(n, P.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.06, 0.7 + cos(a) * 0.06, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -a), false)
+	return n
+
+
+## DIMPLES: a little white golf ball buddy with dimples, big happy eyes, pink cheeks, a smile and little red feet.
+static func golfball_pal() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	for sx in [-1.0, 1.0]:
+		P.part(n, P.sph(0.055), Vector3(sx * 0.08, 0.035, 0.03), Color("e8413b"), Vector3(1, 0.6, 1.4))
+	P.part(n, P.sph(0.17), Vector3(0, 0.2, 0), Color("ffffff"))
+	for la: float in [-0.6, -0.15, 0.3, 0.8]:
+		for k in 9:
+			var lo := k * TAU / 9.0 + la
+			var dv := Vector3(cos(la) * cos(lo), sin(la), cos(la) * sin(lo))
+			if dv.z > 0.3 and absf(dv.x) < 0.8:
+				continue
+			P.part(n, P.sph(0.02), Vector3(0, 0.2, 0) + dv * 0.162, Color("e2e6ec"), Vector3.ONE, Vector3.ZERO, false)
+	for sx in [-1.0, 1.0]:
+		P.part(n, P.sph(0.042), Vector3(sx * 0.06, 0.24, 0.145), Color("23233a"), Vector3(1, 1.25, 0.5), Vector3.ZERO, false)
+		P.part(n, P.sph(0.014), Vector3(sx * 0.06 - 0.012, 0.26, 0.165), Color("ffffff"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.sph(0.03), Vector3(sx * 0.11, 0.18, 0.13), Color("ff9ab8"), Vector3(1, 0.6, 0.4), Vector3.ZERO, false)
+	for k in 5:
+		var sa := -0.6 + k * 0.3
+		P.part(n, P.sph(0.012), Vector3(sin(sa) * 0.045, 0.165 - cos(sa) * 0.02, 0.163), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
 	return n
 
 
@@ -1462,6 +1487,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = sock_pal()
 		"drippy":
 			body = raindrop_pal()
+		"dimples":
+			body = golfball_pal()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

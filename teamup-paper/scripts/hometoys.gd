@@ -129,6 +129,8 @@ const TOYS := {
 	"sock_puppet_show": {"say": "HELLO! Have you seen my other sock?", "color": "ff5a6e", "sfx": "jump2"},
 	"squelchy_boots": {"say": "SQUELCH SQUELCH! SPLASH!", "color": "ffd23a", "sfx": "stomp"},
 	"toy_raincloud": {"say": "PITTER-PAT, PITTER-PAT! Hello, sunshine!", "color": "3a8ae8", "sfx": "swap"},
+	"golf_windmill": {"say": "WHIRR WHIRR! Putt it through the windmill!", "color": "e8413b", "sfx": "swap"},
+	"golf_cart_toy": {"say": "BEEP BEEP! All aboard the golf cart!", "color": "3fb84a", "sfx": "jump2"},
 	"xmas_tree": {"say": "TWINKLE TWINKLE! MERRY CHRISTMAS!", "color": "5ec04a", "sfx": "coin"},
 	"owl_post": {"say": "HOO HOO! GOODNIGHT, CAMPERS!", "color": "8a6a4a", "sfx": "coin"},
 	"start_lights": {"say": "3... 2... 1... GO!", "color": "5ef08a", "sfx": "coin"},

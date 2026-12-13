@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland", "frogpond", "breakfast", "market", "school", "bombfactory", "pipeland", "laundry", "rainyday"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland", "frogpond", "breakfast", "market", "school", "bombfactory", "pipeland", "laundry", "rainyday", "minigolf"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -372,6 +372,10 @@ const INFO := {
 		"sky": ["6f88ac", "9fb4cc", "dfe8f2"], "fog": "c8d4e2", "sun": "eef4ff", "ambient": "e2e8f2",
 		"map": Vector3(1202, 0, 104), "top": "grass_top", "side": "grass_side", "boss_hp": 480,
 		"hello": "Welcome to RAINY DAY TOWN! Puddles, giant rain boots, rubber ducks and little rainbows everywhere! See a fluffy grey RAIN CLOUD over a blue puddle? Touch it: PITTER-PATTER SPLASH! Its rain makes bad guys all drenched. STORM KRAG is TOO DRY... until a rain cloud's rain gets him!"},
+	"minigolf": {"name": "91-1  MINI GOLF", "short": "MINI GOLF", "song": "silly", "after": "rainyday",
+		"sky": ["4aa8f0", "8fd0ff", "eaf8ff"], "fog": "d4eefc", "sun": "fffbe8", "ambient": "eef6ff",
+		"map": Vector3(1234, 0, 104), "top": "grass_top", "side": "grass_side", "boss_hp": 480,
+		"hello": "Welcome to MINI GOLF! Little flags, sand traps, castle holes and bright green lawns everywhere! See a GIANT GOLF BALL on a tee? Touch it: FORE! Golf balls zip out and bad guys get putted. GOLFER KRAG is TOO FANCY... until a giant golf ball's golf balls get him!"},
 }
 
 ## The home island on the sky map.
