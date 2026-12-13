@@ -1505,7 +1505,7 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
 
 * Mini golf course (`minigolf`) on a sunny green lawn with red brick paths, under a bright blue sky with sparkles:
   **GIANT GOLF BALLS** on round green tee boxes with a red and white chequered edge (`Level._fore_spot`, `fore_spots`),
-  **little flag holes** on striped putting turf (`_flag_hole`), **sand traps** with a giant golf ball in them
+  **little flag holes** on striped putting turf (`_flag_hole`), **sand traps** with a big white block for a golf ball in them
   (`_sand_trap`) and **castle holes** with an archway, battlements and a red banner (`_castle_hole`).
 * **GIANT GOLF BALLS** (`scripts/golftee.gd`, class `GolfTees`, `main.gd` `golftees` / `golftees_now()`): touch one
   (`step`, within `R`): FORE! The giant golf ball spins and bounces on its red tee and a big ring of golf balls zips out

@@ -2598,17 +2598,17 @@ def turtle_boss(name, kind, frame):
             p.oval(cx + 6 + a, hy0 + b, 2.6, 2.6, HW, ink=False)
     if "golfcap" in L["extra"]:   # GOLFER KRAG: a blue and white chequered golf cap with a short brim, a red pompom and a tiny golf flag
         GB, GW, GD, GR, GY = rgb("#3a6ae8"), rgb("#fdfdf4"), rgb("#23336a"), rgb("#e8413b"), rgb("#ffd23a")
-        p.line([(cx - 5, hy0 - 12), (cx - 9, hy0 - 26)], INK, 2 + LW * 2)
-        p.line([(cx - 5, hy0 - 12), (cx - 9, hy0 - 26)], GW, 2)
+        p.line([(cx - 5, hy0 - 15), (cx - 9, hy0 - 26)], INK, 2 + LW * 2)
+        p.line([(cx - 5, hy0 - 15), (cx - 9, hy0 - 26)], GW, 2)
         p.poly([(cx - 9, hy0 - 26), (cx - 20, hy0 - 23.5), (cx - 8.2, hy0 - 20)], GY)
-        p.rect(cx - 8, hy0 - 16, cx + 22, hy0 - 4, GB, r=6)
+        p.rect(cx - 8, hy0 - 19, cx + 22, hy0 - 7, GB, r=6)
         for i in range(6):
             for j in range(2):
                 if (i + j) % 2 == 0:
-                    p.rect(cx - 6 + i * 4.6, hy0 - 15 + j * 5, cx - 6 + (i + 1) * 4.6, hy0 - 10 + j * 5, GW, r=0, ink=False)
-        p.rect(cx - 8, hy0 - 6, cx + 22, hy0 - 3, GD, r=1)
-        p.oval(cx + 26, hy0 - 4, 7, 2.5, GD)
-        p.oval(cx + 7, hy0 - 20, 4.5, 4.5, GR)
+                    p.rect(cx - 6 + i * 4.6, hy0 - 18 + j * 5, cx - 6 + (i + 1) * 4.6, hy0 - 13 + j * 5, GW, r=0, ink=False)
+        p.rect(cx - 8, hy0 - 9, cx + 22, hy0 - 6, GD, r=1)
+        p.oval(cx + 26, hy0 - 7, 7, 2.5, GD)
+        p.oval(cx + 7, hy0 - 23, 4.5, 4.5, GR)
     if "umbrellahat" in L["extra"]:   # STORM KRAG: a big red and white striped umbrella on his head as a hat (wavy edge, yellow knob, two raindrops)
         UR, UW, UY, UB = rgb("#e8413b"), rgb("#fdfdf4"), rgb("#ffd23a"), rgb("#6ac8ff")
         ux, uy, urx, ury = cx + 7, hy0 - 11, 23, 12

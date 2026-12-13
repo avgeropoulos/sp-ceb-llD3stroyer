@@ -13,6 +13,7 @@ extends Node3D
 const R := 1.1                 # how close you have to be to ring it
 const RING := 7.0              # how far the ring goes
 const BOSS_RING := 9.0         # ... the ones in GOLFER KRAG's mini golf course
+const BALLS := 12             # how many little golf balls zip out in the ring
 const SPEED := 16.0            # how fast the ring spreads (blocks a second)
 const STUN := 3.0
 const COOL := 4.0
@@ -23,7 +24,7 @@ const HOME_MAX := 5
 
 var game
 var level: Level
-var list: Array = []           # {pos, ring, node, disc, wave, green, red, state ("ready" / "ring" / "cool"), t, rad, hit, boss, echo}
+var list: Array = []           # {pos, ring, node, disc, wave, balls, green, red, state ("ready" / "ring" / "cool"), t, rad, hit, boss, echo}
 var teeoffs := 0                 # (for the tests)
 var foe_hits := 0
 var boss_hits := 0
@@ -106,9 +107,9 @@ func add(p: Vector3, ring: float) -> Dictionary:
 	P.part(body, P.sph(0.07), Vector3(0.83, 1.61, 0.15), Color("e8413b"))
 	P.part(body, P.box(Vector3(0.38, 0.14, 0.16)), Vector3(1.04, 0.13, 0.15), Color("9aa3b0"))
 	P.part(body, P.box(Vector3(0.39, 0.035, 0.165)), Vector3(1.04, 0.17, 0.15), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
-	P.part(body, P.cyl(0.08, 0.08, 0.012, 14), Vector3(-0.5, 0.088, -0.42), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
-	P.part(body, P.cyl(0.02, 0.02, 1.0, 6), Vector3(-0.5, 0.58, -0.42), Color("fdfdf4"))
-	P.part(body, P.box(Vector3(0.34, 0.2, 0.025)), Vector3(-0.33, 0.97, -0.42), Color("ffd23a"))
+	P.part(body, P.cyl(0.08, 0.08, 0.012, 14), Vector3(-0.5, 0.088, -0.45), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(body, P.cyl(0.02, 0.02, 1.5, 6), Vector3(-0.5, 0.84, -0.45), Color("fdfdf4"))
+	P.part(body, P.box(Vector3(0.34, 0.2, 0.025)), Vector3(-0.67, 1.49, -0.45), Color("ffd23a"))
 	P.bake(body)
 	var disc := Node3D.new()   # the giant white golf ball with dimples and a red stripe: it spins and bounces on its tee when you touch it
 	node.add_child(disc)
@@ -147,12 +148,20 @@ func add(p: Vector3, ring: float) -> Dictionary:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color("fff2a0")
+	mat.albedo_color = Color("fdfdf4")
 	wave.material_override = mat
 	wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	wave.position = Vector3(0, 0.25, 0)
 	wave.visible = false
 	node.add_child(wave)
+	var balls := Node3D.new()   # the ring of real little golf balls that zips out (BALLS of them, round, never stretched)
+	node.add_child(balls)
+	for k in BALLS:
+		var gb := Node3D.new()
+		balls.add_child(gb)
+		P.part(gb, P.sph(0.12), Vector3.ZERO, Color("fdfdf4"))
+		P.bake(gb)
+	balls.visible = false
 	var green := Node3D.new()
 	node.add_child(green)
 	P.part(green, P.sph(0.1), Vector3(-0.42, 0.14, 0.42), Color("5ef08a"), Vector3.ONE, Vector3.ZERO, false)
@@ -165,6 +174,7 @@ func add(p: Vector3, ring: float) -> Dictionary:
 	b["node"] = node
 	b["disc"] = disc
 	b["wave"] = wave
+	b["balls"] = balls
 	b["green"] = green
 	b["red"] = red
 	list.append(b)
@@ -206,6 +216,7 @@ func _start(b: Dictionary) -> void:
 	b.hit = []
 	b.boss = false
 	(b.wave as MeshInstance3D).visible = true
+	(b.balls as Node3D).visible = true
 	if (b.pos as Vector3).distance_to(game.leader().position) < 40.0:
 		game.sfx("bonk", -4)
 		game.sfx("coin", -10)
@@ -299,11 +310,16 @@ func step(dt: float) -> void:
 				_reach_foes(b)
 				var w: MeshInstance3D = b.wave
 				w.scale = Vector3(float(b.rad), 1.0, float(b.rad))
+				var bs := b.balls as Node3D
+				for k in bs.get_child_count():
+					var a := k * TAU / bs.get_child_count()
+					(bs.get_child(k) as Node3D).position = Vector3(cos(a) * float(b.rad), 0.3 + absf(sin(float(b.t) * 12.0 + k)) * 0.15, sin(a) * float(b.rad))
 				(w.material_override as StandardMaterial3D).albedo_color.a = clampf(1.15 - float(b.rad) / reach(b), 0.0, 1.0)
 				(b.disc as Node3D).rotation.y = float(b.t) * 16.0   # the giant golf ball spins on its tee
 				(b.disc as Node3D).position.y = 1.15 + absf(sin(float(b.t) * 14.0)) * 0.16
 				if float(b.rad) >= reach(b):
 					w.visible = false
+					(b.balls as Node3D).visible = false
 					if int(b.echo) > 0:   # DOUBLE FORE: it goes off again
 						b.echo = int(b.echo) - 1
 						_start(b)
