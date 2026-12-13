@@ -135,6 +135,8 @@ const TOYS := {
 	"igloo_lamp": {"say": "BRRR! Snug and frosty in my igloo!", "color": "8ad0ff", "sfx": "item"},
 	"sniffly_daisy": {"say": "AH... AH... ACHOO! Oops, BLESS ME!", "color": "ffd23a", "sfx": "bonk"},
 	"splishy_can": {"say": "SPLISH SPLASH! The flowers say THANK YOU!", "color": "3a8ae8", "sfx": "swap"},
+	"toy_ukulele": {"say": "STRUM STRUM! Strummy-strum-STRUM!", "color": "ffc23a", "sfx": "item"},
+	"smiling_tiki": {"say": "ALOHA! Have a happy sunny day!", "color": "ff8a1e", "sfx": "heart"},
 	"xmas_tree": {"say": "TWINKLE TWINKLE! MERRY CHRISTMAS!", "color": "5ec04a", "sfx": "coin"},
 	"owl_post": {"say": "HOO HOO! GOODNIGHT, CAMPERS!", "color": "8a6a4a", "sfx": "coin"},
 	"start_lights": {"say": "3... 2... 1... GO!", "color": "5ef08a", "sfx": "coin"},

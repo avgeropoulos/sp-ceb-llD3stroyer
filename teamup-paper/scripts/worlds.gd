@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland", "frogpond", "breakfast", "market", "school", "bombfactory", "pipeland", "laundry", "rainyday", "minigolf", "snowfort", "pollenpark"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland", "frogpond", "breakfast", "market", "school", "bombfactory", "pipeland", "laundry", "rainyday", "minigolf", "snowfort", "pollenpark", "tiki"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -384,6 +384,10 @@ const INFO := {
 		"sky": ["5aaef0", "a8dcff", "fff4c8"], "fog": "eef8e0", "sun": "fff6d0", "ambient": "eef8e8",
 		"map": Vector3(1266, 0, 104), "top": "grass_top", "side": "grass_side", "boss_hp": 480,
 		"hello": "Welcome to SNEEZY GARDEN! Giant daisies, hedges, giant ladybugs and pollen sparkles everywhere! See a big SNEEZE FLOWER on a daisy pad? Touch it: AH-AH-ACHOO! Its pollen makes bad guys all sneezy. BLOSSOM KRAG is TOO PETAL-PROOF... until a sneeze flower's pollen gets him!"},
+	"tiki": {"name": "94-1  TIKI ISLAND", "short": "TIKI ISLAND", "song": "cozy", "after": "pollenpark",
+		"sky": ["2aa8f0", "8adcff", "fff0c0"], "fog": "d8f4ff", "sun": "fff2c8", "ambient": "f2f2e4",
+		"map": Vector3(1282, 0, 112), "top": "sand", "side": "sandstone", "boss_hp": 500,
+		"hello": "Welcome to TIKI ISLAND! Sunny sand, palm trees, straw huts, tiki poles and flower arches everywhere! See a little COCONUT PALM on a sandy pad? Touch it: BONK-BONK! Its coconuts roll out and bonk bad guys. TIKI KRAG is TOO HARD-HEADED... until a coconut palm's coconuts get him!"},
 }
 
 ## The home island on the sky map.

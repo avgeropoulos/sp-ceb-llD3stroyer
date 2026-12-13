@@ -2395,6 +2395,7 @@ BOSS_LOOK = {
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
     "stonekrag": dict(skin="#c9c2b0", shell="#7a8088", hair="mane", hc="#4fae5a", extra=["spikes", "horns", "brows", "cuffs"]),
     "bullkrag": dict(skin="#c9603a", shell="#3a2c3a", hair="mane", hc="#ffb02e", extra=["spikes", "horns", "brows", "cuffs"]),
+    "tikikrag": dict(skin="#efb24a", shell="#26b0a0", hair="none", hc="", extra=["tikimask", "spikes", "brows", "cuffs"]),
     "blossomkrag": dict(skin="#8ad04a", shell="#ff6aa8", hair="none", hc="", extra=["petalhat", "spikes", "brows", "cuffs"]),
     "snowballkrag": dict(skin="#efb24a", shell="#4ab0e0", hair="none", hc="", extra=["bobblehat", "spikes", "brows", "cuffs"]),
     "golferkrag": dict(skin="#efb24a", shell="#f2f2ea", hair="none", hc="", extra=["golfcap", "spikes", "brows", "cuffs"]),
@@ -2581,6 +2582,27 @@ def turtle_boss(name, kind, frame):
         p.line([(cx + 17, hy0 - 3), (cx + 22, hy0 - 2)], INK, 1.6)
     if "bandana" in L["extra"]:
         p.rect(cx - 7, hy0 - 6, cx + 21, hy0 - 1, rgb("#e8413b"), r=1.5)
+    if "tikimask" in L["extra"]:   # TIKI KRAG: a big smiling carved wooden tiki mask headdress with green leaves on top
+        WD, DK, LG, LD = rgb("#c08040"), rgb("#5a2a18"), rgb("#4ec04a"), rgb("#2f9a3a")
+        for k in range(5):
+            a = -1.1 + k * 0.55
+            x0, y0 = cx + 8, hy0 - 23
+            x1, y1 = x0 + math.sin(a) * 13, y0 - math.cos(a) * 8
+            p.line([(x0, y0), (x1, y1)], INK, 5 + LW * 2)
+            p.line([(x0, y0), (x1, y1)], LG if k % 2 == 0 else LD, 5)
+        p.rect(cx - 1, hy0 - 25, cx + 17, hy0 - 10, WD, r=2)
+        p.rect(cx - 2, hy0 - 13, cx + 18, hy0 - 9, rgb("#26b0a0"), r=1)
+        p.rect(cx - 2, hy0 - 26, cx + 18, hy0 - 23, rgb("#ffd23a"), r=1)
+        for ex in (cx + 4, cx + 12):
+            p.oval(ex, hy0 - 19, 2.8, 2.3, rgb("#fdfdf4"))
+            p.oval(ex + 0.4, hy0 - 19, 1.2, 1.2, INK, ink=False)
+        p.rect(cx + 7, hy0 - 19, cx + 9, hy0 - 16, rgb("#9a6230"), r=0.5, ink=False)
+        p.oval(cx + 8, hy0 - 14.8, 5.5, 1.9, DK)
+        p.rect(cx + 4, hy0 - 16, cx + 12, hy0 - 15.2, rgb("#fdfdf4"), r=0, ink=False)
+        p.oval(cx + 1.5, hy0 - 15.5, 1.4, 1.0, rgb("#ff8a6a"), ink=False)
+        p.oval(cx + 14.5, hy0 - 15.5, 1.4, 1.0, rgb("#ff8a6a"), ink=False)
+        p.oval(cx + 19, hy0 - 12, 3, 3, rgb("#ff6ab4"))
+        p.oval(cx + 19, hy0 - 12, 1.2, 1.2, rgb("#ffd23a"), ink=False)
     if "petalhat" in L["extra"]:   # BLOSSOM KRAG: a giant sunflower round his face: yellow and orange petals all round (none over his snout or chin)
         hx, hyc = cx + 8, hy0
         for k in range(9):

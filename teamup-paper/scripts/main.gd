@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_coconut: CoconutPalms   # the COCONUT PALM at home: shake it for coins (coconutpalm.gd)
 var home_achoo: SneezeFlowers   # the SNEEZE FLOWER at home: tickle it for coins (sneezeflower.gd)
 var home_splat: SnowCannons   # the SNOWBALL CANNON at home: fire it for coins (snowcannon.gd)
 var home_fore: GolfTees   # the GIANT GOLF BALL at home: tap it for coins (golftee.gd)
@@ -618,6 +619,9 @@ func _ready_level() -> void:
 		sneezeflowers = SneezeFlowers.new()
 		level.add_child(sneezeflowers)
 		sneezeflowers.setup(self, level)
+		coconutpalms = CoconutPalms.new()
+		level.add_child(coconutpalms)
+		coconutpalms.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -1266,6 +1270,14 @@ func enter_home() -> void:
 	if sg2.size() == 1:
 		home_achoo.add(sg2[0], SneezeFlowers.RING)
 		keep_off.append(sg2[0])
+	home_coconut = CoconutPalms.new()   # the COCONUT PALM: shake it for coins
+	level.add_child(home_coconut)
+	home_coconut.setup(self, level)
+	home_coconut.home_fun = true
+	var tk2: Array = CoconutPalms.home_spot(level, keep_off)
+	if tk2.size() == 1:
+		home_coconut.add(tk2[0], CoconutPalms.RING)
+		keep_off.append(tk2[0])
 	_far_hide_home_games()
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
@@ -1838,6 +1850,8 @@ func _step_home(dt: float) -> void:
 			home_splat.step(dt)
 		if home_achoo and is_instance_valid(home_achoo):
 			home_achoo.step(dt)
+		if home_coconut and is_instance_valid(home_coconut):
+			home_coconut.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -3418,6 +3432,8 @@ func _step(dt: float) -> void:
 		snowcannons.step(dt)
 	if sneezeflowers and is_instance_valid(sneezeflowers):
 		sneezeflowers.step(dt)
+	if coconutpalms and is_instance_valid(coconutpalms):
+		coconutpalms.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -3450,7 +3466,7 @@ const HOME_GAME_FAR := 60.0
 const HOME_LABEL_FAR := 40.0
 
 func _far_hide_home_games() -> void:
-	for h in [home_achoo, home_splat, home_fore, home_drizzle, home_wash, home_warp, home_kaboom, home_school, home_till, home_toast, home_frog, home_gum, home_prop, home_yarn, home_ffly, home_prism, home_choc, home_btn, home_tele, home_sonar, home_cup, home_hat, home_book, home_bell, home_camp, home_zoom, home_cop, home_pup, home_glim, home_flour, home_nut, home_jack, home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
+	for h in [home_coconut, home_achoo, home_splat, home_fore, home_drizzle, home_wash, home_warp, home_kaboom, home_school, home_till, home_toast, home_frog, home_gum, home_prop, home_yarn, home_ffly, home_prism, home_choc, home_btn, home_tele, home_sonar, home_cup, home_hat, home_book, home_bell, home_camp, home_zoom, home_cop, home_pup, home_glim, home_flour, home_nut, home_jack, home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
 			home_pucks, home_bumpers, home_dominoes, home_seesaws, home_bubbler]:
 		if h == null or not is_instance_valid(h):
 			continue
@@ -3469,6 +3485,17 @@ func _far_hide_home_games() -> void:
 		if nd is Label3D and (nd as Label3D).visibility_range_end == 0.0:
 			(nd as Label3D).visibility_range_end = HOME_LABEL_FAR
 			(nd as Label3D).visibility_range_end_margin = 4.0
+
+
+## COCONUT PALMS (TIKI ISLAND, TIKI KRAG's tiki beach): see coconutpalm.gd.
+var coconutpalms: CoconutPalms
+
+func coconutpalms_now() -> CoconutPalms:
+	if coconutpalms == null or not is_instance_valid(coconutpalms):
+		coconutpalms = CoconutPalms.new()
+		level.add_child(coconutpalms)
+		coconutpalms.setup(self, level)
+	return coconutpalms
 
 
 ## SNEEZE FLOWERS (SNEEZY GARDEN, BLOSSOM KRAG's flower garden): see sneezeflower.gd.

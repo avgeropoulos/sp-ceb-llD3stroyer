@@ -1480,6 +1480,26 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 94: TIKI ISLAND (`tiki`) and TIKI KRAG
+
+* Tiki island (`tiki`) on sunny island sand with a plank path, palm trees and little sand hills, and sparkles in the air:
+  **COCONUT PALMS** on round sandy pads with a red and yellow flower garland edge (`Level._coconut_spot`,
+  `coconut_spots`), **straw huts** with a door and a straw roof (`_straw_hut`), **tiki poles** (`_tiki_pole`) and
+  **flower arches** you can walk under (`_flower_arch`).
+* **COCONUT PALMS** (`scripts/coconutpalm.gd`, class `CoconutPalms`, `main.gd` `coconutpalms` / `coconutpalms_now()`): touch
+  one (`step`, within `R`): BONK-BONK! The leafy palm top shakes and a big ring of rolling coconuts spreads out to `RING`
+  (`SPEED` blocks a second): every bad guy it reaches takes `DMG` and gets BONKED for `STUN` s (`stuck_t`, `nutbonked`: a
+  little coconut bump on its head with stars going round), and pays `PAY` coin. It never hurts you. Then it grows new
+  coconuts for `COOL` s.
+* **TIKI KRAG** (teal shell, a big smiling carved wooden tiki mask headdress with green leaves on top and a pink flower;
+  his own eyes stay free) is TOO HARD-HEADED to hurt. His tiki beach has 4 coconut palms (`_make_coconutpalms`,
+  `BOSS_RING`); a shake that reaches him (`coconut_hit`): BONK-BONK! He's bonked for `COCONUT_STUN` s, and hits count double meanwhile.
+* **The COCONUT PALM at home** (`main.gd` `home_coconut`, `CoconutPalms.home_spot`, `home_fun`: with a basket of coconuts
+  and a little smiling tiki stump): every shake pays `HOME_PAY` coins (ALOHA COINS!), `HOME_MAX` times a visit. Test:
+  `tests/coconutpalm_check.gd`.
+* Workshop page 70 (560 pieces): BIG PALM (`coconut_far`), STRONG PALM (`coconut_dmg`), PALM PURSE (`coconut_coins`), QUICK PALM (`coconut_cool`), LONG BONK (`coconut_stun`), DOUBLE BONK (`coconut_echo`), LUAU PURSE (`luau_coins`), LUAU BANK (`luau_more`).
+* Test: `tests/tiki_check.gd`.
+
 ## World 93: SNEEZY GARDEN (`pollenpark`) and BLOSSOM KRAG
 
 * Flower garden (`pollenpark`) on a soft green lawn with a stone path, round bushes and yellow pollen sparkles in the air:
@@ -2729,6 +2749,14 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 tiki island decorations (494 in all)
+
+UKULELE (STRUM STRUM! Strummy-strum-STRUM!), SMILING TIKI (ALOHA! Have a happy sunny day!) (the two noisy ones are `HomeToys`), COCONUT DRINK, LITTLE STRAW HUT (takes the house paint), PINEAPPLE LAMP and SURF RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: PINO (72 in all)
+
+* **PINO** the tiny pineapple with a leafy top and happy eyes (beat TIKI KRAG) finds 50 coins every 60 s (`HomePet.pineapple_pal()`).
 
 ## 6 sneezy garden decorations (488 in all)
 

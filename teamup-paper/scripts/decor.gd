@@ -573,6 +573,13 @@ const ITEMS := [
 	{"id": "ladybug_stool", "name": "LADYBUG STOOL", "coins": 12, "h": 0.45},
 	{"id": "flower_bench", "name": "FLOWER BENCH", "coins": 16, "paint": true, "h": 0.75},
 	{"id": "petal_rug", "name": "PETAL RUG", "coins": 10, "h": 0.05},
+	# tiki island things
+	{"id": "toy_ukulele", "name": "UKULELE", "coins": 14, "h": 0.75},
+	{"id": "smiling_tiki", "name": "SMILING TIKI", "coins": 18, "h": 0.95},
+	{"id": "coconut_drink", "name": "COCONUT DRINK", "coins": 8, "h": 0.45},
+	{"id": "little_straw_hut", "name": "LITTLE STRAW HUT", "coins": 20, "paint": true, "h": 1.0},
+	{"id": "pineapple_lamp", "name": "PINEAPPLE LAMP", "coins": 14, "h": 0.8},
+	{"id": "surf_rug", "name": "SURF RUG", "coins": 10, "h": 0.05},
 ]
 
 
@@ -2586,6 +2593,87 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"toy_ukulele":   # a little yellow ukulele standing on a stand, with four strings and a pink flower
+			P.call(r, Toys.box(Vector3(0.36, 0.04, 0.24)), Vector3(0, 0.02, 0), Color("8a5a2e"))
+			P.call(r, Toys.box(Vector3(0.04, 0.2, 0.04)), Vector3(0, 0.12, -0.08), Color("8a5a2e"))
+			P.call(r, Toys.cyl(0.17, 0.17, 0.06, 20), Vector3(0, 0.2, 0), Color("ffc23a"), Vector3(1, 1, 1.1), Vector3(PI / 2 - 0.15, 0, 0))
+			P.call(r, Toys.cyl(0.13, 0.13, 0.06, 20), Vector3(0, 0.39, -0.03), Color("ffc23a"), Vector3(1, 1, 1.1), Vector3(PI / 2 - 0.15, 0, 0))
+			P.call(r, Toys.cyl(0.05, 0.05, 0.065, 16), Vector3(0, 0.3, 0.0), Color("3a2414"), Vector3.ONE, Vector3(PI / 2 - 0.15, 0, 0), false)
+			P.call(r, Toys.box(Vector3(0.07, 0.3, 0.035)), Vector3(0, 0.6, -0.06), Color("8a5a2e"), Vector3.ONE, Vector3(-0.15, 0, 0))
+			P.call(r, Toys.box(Vector3(0.1, 0.1, 0.04)), Vector3(0, 0.78, -0.09), Color("6a3e1e"), Vector3.ONE, Vector3(-0.15, 0, 0))
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.006, 0.55, 0.006)), Vector3(-0.024 + k * 0.016, 0.5, 0.0), Color("fdfdf4"), Vector3.ONE, Vector3(-0.15, 0, 0), false)
+			P.call(r, Toys.box(Vector3(0.1, 0.02, 0.02)), Vector3(0, 0.15, 0.04), Color("6a3e1e"), Vector3.ONE, Vector3(-0.15, 0, 0), false)
+			for k in 5:
+				var ua := k * TAU / 5.0
+				P.call(r, Toys.sph(0.03), Vector3(0.1 + cos(ua) * 0.03, 0.14 + sin(ua) * 0.03, 0.06), Color("ff6ab4"), Vector3(1, 1, 0.5), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.018), Vector3(0.1, 0.14, 0.07), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+		"smiling_tiki":   # a smiling carved wooden tiki statue with big happy eyes, rosy cheeks and leaves on its head
+			P.call(r, Toys.cyl(0.24, 0.26, 0.08, 16), Vector3(0, 0.04, 0), Color("8a5a2e"))
+			P.call(r, Toys.box(Vector3(0.36, 0.66, 0.3)), Vector3(0, 0.41, 0), Color("c08040"))
+			P.call(r, Toys.box(Vector3(0.38, 0.05, 0.32)), Vector3(0, 0.2, 0), Color("26b0a0"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.38, 0.05, 0.32)), Vector3(0, 0.72, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.32, 0.04, 0.04)), Vector3(0, 0.63, 0.15), Color("7a4a22"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.06), Vector3(sx * 0.08, 0.55, 0.15), Color("fdfdf4"), Vector3(1.1, 0.9, 0.5), Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.03), Vector3(sx * 0.08, 0.545, 0.18), Color("2b2233"), Vector3(1, 1, 0.5), Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.012), Vector3(sx * 0.08 - 0.01, 0.56, 0.195), Color("ffffff"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.035), Vector3(sx * 0.13, 0.43, 0.15), Color("ff8a6a"), Vector3(1, 0.7, 0.4), Vector3.ZERO, false)
+				P.call(r, Toys.box(Vector3(0.05, 0.16, 0.1)), Vector3(sx * 0.2, 0.33, 0.04), Color("a86a32"))
+			P.call(r, Toys.box(Vector3(0.05, 0.09, 0.05)), Vector3(0, 0.47, 0.16), Color("9a6230"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.09), Vector3(0, 0.36, 0.15), Color("5a2a18"), Vector3(1.4, 0.55, 0.4), Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.17, 0.025, 0.02)), Vector3(0, 0.375, 0.185), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.035), Vector3(0, 0.34, 0.18), Color("ff7a9a"), Vector3(1.4, 0.6, 0.5), Vector3.ZERO, false)
+			for k in 5:
+				var la := -1.0 + k * 0.5
+				P.call(r, Toys.cap(0.05, 0.32), Vector3(-sin(la) * 0.15, 0.76 + cos(la) * 0.15, 0), Color("4ec04a") if k % 2 == 0 else Color("2f9a3a"), Vector3(1, 1, 0.35), Vector3(0, 0, la))
+		"coconut_drink":   # a half coconut full of pink juice, with a bendy straw, a paper umbrella and a lime slice
+			P.call(r, Toys.hemi(0.18), Vector3(0, 0.18, 0), Color("6a3e1e"), Vector3(1, -1, 1))
+			P.call(r, Toys.cyl(0.165, 0.165, 0.02, 20), Vector3(0, 0.18, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.14, 0.14, 0.025, 20), Vector3(0, 0.185, 0), Color("ff7aa8"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.06, 0.07, 0.04, 12), Vector3(0, 0.02, 0), Color("5a3418"))
+			P.call(r, Toys.cyl(0.012, 0.012, 0.26, 8), Vector3(0.05, 0.3, 0.02), Color("5ab8ff"), Vector3.ONE, Vector3(0, 0, -0.25))
+			P.call(r, Toys.cyl(0.012, 0.012, 0.08, 8), Vector3(0.1, 0.44, 0.02), Color("5ab8ff"), Vector3.ONE, Vector3(0, 0, -1.3))
+			P.call(r, Toys.cyl(0.006, 0.006, 0.26, 6), Vector3(-0.07, 0.3, -0.03), Color("fdfdf4"), Vector3.ONE, Vector3(0, 0, 0.2), false)
+			P.call(r, Toys.cyl(0.0, 0.11, 0.06, 10), Vector3(-0.1, 0.43, -0.03), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, 0.2))
+			P.call(r, Toys.cyl(0.07, 0.07, 0.02, 14), Vector3(0.15, 0.18, 0.06), Color("7ad04a"), Vector3.ONE, Vector3(PI / 2, 0.5, 0))
+			P.call(r, Toys.cyl(0.055, 0.055, 0.022, 14), Vector3(0.15, 0.18, 0.06), Color("d8f0a0"), Vector3.ONE, Vector3(PI / 2, 0.5, 0), false)
+		"little_straw_hut":   # a little round island hut with painted walls, a round door and a shaggy straw roof
+			P.call(r, Toys.cyl(0.4, 0.42, 0.06, 18), Vector3(0, 0.03, 0), Color("c8955a"))
+			paint(r, Toys.cyl(0.32, 0.34, 0.48, 18), Vector3(0, 0.3, 0), Color("ffb070"))
+			P.call(r, Toys.box(Vector3(0.16, 0.26, 0.04)), Vector3(0, 0.19, 0.32), Color("6a3e1e"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.08, 0.08, 0.04, 14), Vector3(0, 0.32, 0.32), Color("6a3e1e"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.1, 0.1, 0.04)), Vector3(sx * 0.22, 0.36, 0.25), Color("8adcff"), Vector3.ONE, Vector3(0, sx * 0.6, 0), false)
+			P.call(r, Toys.cyl(0.0, 0.5, 0.42, 18), Vector3(0, 0.74, 0), Color("e8c060"))
+			P.call(r, Toys.cyl(0.5, 0.52, 0.05, 18), Vector3(0, 0.54, 0), Color("d8a848"))
+			for k in 3:
+				P.call(r, Toys.cyl(0.42 - k * 0.13, 0.43 - k * 0.13, 0.025, 18), Vector3(0, 0.6 + k * 0.1, 0), Color("c8963a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.05), Vector3(0, 0.96, 0), Color("ff6ab4"))
+		"pineapple_lamp":   # a glowing golden pineapple lamp with a criss-cross pattern and a green leafy top
+			P.call(r, Toys.cyl(0.13, 0.15, 0.05, 16), Vector3(0, 0.025, 0), Color("8a5a2e"))
+			P.call(r, Toys.sph(0.17), Vector3(0, 0.27, 0), Color("ffc23a"), Vector3(1, 1.3, 1), Vector3.ZERO, true, 0.5)
+			for k in 8:
+				var pa := k * TAU / 8.0
+				for j in 3:
+					var py := 0.15 + j * 0.11
+					var pr := 0.17 * sqrt(maxf(0.0, 1.0 - pow((py - 0.27) / 0.221, 2.0)))
+					P.call(r, Toys.sph(0.018), Vector3(cos(pa + j * 0.4) * pr, py, sin(pa + j * 0.4) * pr), Color("d8862a"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 7:
+				var la := k * TAU / 7.0
+				P.call(r, Toys.cap(0.04, 0.28), Vector3(cos(la) * 0.05, 0.6, sin(la) * 0.05), Color("4ec04a") if k % 2 == 0 else Color("2f9a3a"), Vector3(0.4, 1, 1), Vector3(0, -la, -0.4))
+			P.call(r, Toys.cap(0.04, 0.3), Vector3(0, 0.62, 0), Color("3ab04a"), Vector3(1, 1, 0.4))
+		"surf_rug":   # a long surfboard rug in sunny orange with a teal stripe and a pink flower
+			P.call(r, Toys.box(Vector3(0.42, 0.04, 0.6)), Vector3(0, 0.02, 0), Color("ff9a3a"))
+			for sz in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.21, 0.21, 0.04, 24), Vector3(0, 0.02, sz * 0.3), Color("ff9a3a"), Vector3(1, 1, 1.5))
+			P.call(r, Toys.box(Vector3(0.07, 0.012, 1.08)), Vector3(0, 0.045, 0), Color("26b0a0"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.025, 0.012, 0.92)), Vector3(sx * 0.08, 0.045, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 5:
+				var ra := k * TAU / 5.0
+				P.call(r, Toys.cyl(0.05, 0.05, 0.012, 12), Vector3(cos(ra) * 0.06, 0.052, 0.28 + sin(ra) * 0.06), Color("ff6ab4"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.04, 0.04, 0.014, 12), Vector3(0, 0.058, 0.28), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
 		"sniffly_daisy":   # a terracotta pot with a big white daisy with a sleepy little face, about to sneeze
 			P.call(r, Toys.cyl(0.2, 0.15, 0.28, 16), Vector3(0, 0.14, 0), Color("d8743a"))
 			P.call(r, Toys.cyl(0.22, 0.22, 0.06, 16), Vector3(0, 0.28, 0), Color("c8622a"))

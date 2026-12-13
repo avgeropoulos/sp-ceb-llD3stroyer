@@ -1132,6 +1132,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "petalbank", "name": "PETAL BANK", "what": "The SNEEZE FLOWER at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigpalm", "name": "BIG PALM", "what": "A COCONUT PALM's coconuts roll farther", "color": "ff8a1e",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "strongpalm", "name": "STRONG PALM", "what": "A COCONUT PALM hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "palmpurse", "name": "PALM PURSE", "what": "+1 coin for every bad guy a COCONUT PALM reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickpalm", "name": "QUICK PALM", "what": "COCONUT PALMS grow new coconuts sooner", "color": "5ec04a",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longbonk", "name": "LONG BONK", "what": "Bad guys stay bonked longer", "color": "a8743e",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublebonk", "name": "DOUBLE BONK", "what": "Every COCONUT PALM shakes one more time by itself", "color": "8a5bc4",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "luaupurse", "name": "LUAU PURSE", "what": "+2 coins every time the COCONUT PALM at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "luaubank", "name": "LUAU BANK", "what": "The COCONUT PALM at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1487,6 +1503,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG PALM / STRONG PALM / PALM PURSE / QUICK PALM / LONG BONK / DOUBLE BONK (COCONUT PALMS).
+static func coconut_far(game) -> float:
+	return 1.5 * level(game, "bigpalm")
+
+
+static func coconut_dmg(game) -> int:
+	return 2 * level(game, "strongpalm")
+
+
+static func coconut_coins(game) -> int:
+	return level(game, "palmpurse")
+
+
+static func coconut_cool(game) -> float:
+	return 1.2 * level(game, "quickpalm")
+
+
+static func coconut_stun(game) -> float:
+	return 1.0 * level(game, "longbonk")
+
+
+static func coconut_echo(game) -> int:
+	return level(game, "doublebonk")
+
+
+## LUAU PURSE: more coins every time the COCONUT PALM at home pays.
+static func luau_coins(game) -> int:
+	return 2 * level(game, "luaupurse")
+
+
+## LUAU BANK: how many more times the COCONUT PALM at home pays every visit.
+static func luau_more(game) -> int:
+	return 3 * level(game, "luaubank")
 
 
 ## BIG BLOOM / STRONG SNEEZE / POLLEN PURSE / QUICK BLOOM / LONG SNIFFLE / DOUBLE ACHOO (SNEEZE FLOWERS).

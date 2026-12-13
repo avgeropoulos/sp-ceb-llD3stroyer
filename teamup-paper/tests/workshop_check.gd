@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 69 and Workshop.page(g) == 0, "sixty-nine pages of gear")
+				check(Workshop.pages() == 70 and Workshop.page(g) == 0, "seventy pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 552, "552 pieces of gear")
+				check(Workshop.ITEMS.size() == 560, "560 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -288,6 +288,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 67, "then the sixty-eighth (BIG CANNON)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 68, "then the sixty-ninth (BIG BLOOM)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 69, "then the seventieth (BIG PALM)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1835,6 +1837,27 @@ func _process(_dt: float) -> bool:
 				sgx_.step(1.0 / 60)
 			check(sgkx_.state == "ready", "QUICK BLOOM: ready 2.4 s sooner (%s)" % sgkx_.state)
 			sgx_.queue_free()
+			g.gear = {"bigpalm": 2, "strongpalm": 2, "palmpurse": 1, "quickpalm": 2, "longbonk": 2, "doublebonk": 1, "luaupurse": 1, "luaubank": 2}
+			check(absf(Workshop.coconut_far(g) - 3.0) < 0.01 and Workshop.coconut_dmg(g) == 4 and Workshop.coconut_coins(g) == 1 and absf(Workshop.coconut_cool(g) - 2.4) < 0.01, "the COCONUT PALM pieces: farther, harder, a purse, a quick palm")
+			check(absf(Workshop.coconut_stun(g) - 2.0) < 0.01 and Workshop.coconut_echo(g) == 1 and Workshop.luau_coins(g) == 2 and Workshop.luau_more(g) == 6, "... LONG BONK, DOUBLE BONK and the COCONUT PALM pieces")
+			var tkx_ := CoconutPalms.new()
+			g.level.add_child(tkx_)
+			tkx_.setup(g, g.level)
+			var tkkx_: Dictionary = tkx_.add(keep10 + Vector3(0, 0, -40), CoconutPalms.RING)
+			check(absf(tkx_.reach(tkkx_) - (CoconutPalms.RING + 3.0)) < 0.01, "BIG PALM: the coconuts roll 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(tkx_.palmshake(tkkx_), "palmshake")
+			var one_palm_shake: int = int(tkx_.reach(tkkx_) / CoconutPalms.SPEED * 60) + 3
+			for i in one_palm_shake:
+				tkx_.step(1.0 / 60)
+			check(tkkx_.state == "ring", "DOUBLE BONK: it palmshakes a second time (%s)" % tkkx_.state)
+			for i in one_palm_shake:
+				tkx_.step(1.0 / 60)
+			check(tkkx_.state == "cool", "... then it's done")
+			for i in int((CoconutPalms.COOL - 2.4) * 60) + 4:
+				tkx_.step(1.0 / 60)
+			check(tkkx_.state == "ready", "QUICK PALM: ready 2.4 s sooner (%s)" % tkkx_.state)
+			tkx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

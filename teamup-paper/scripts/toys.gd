@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"tikikrag": {"skin": "efb24a", "shell": "26b0a0", "hair": "none", "hc": "", "size": 1.6, "extra": ["tikimask", "spikes", "brows", "cuffs"]},
 	"blossomkrag": {"skin": "8ad04a", "shell": "ff6aa8", "hair": "none", "hc": "", "size": 1.6, "extra": ["petalhat", "spikes", "brows", "cuffs"]},
 	"snowballkrag": {"skin": "efb24a", "shell": "4ab0e0", "hair": "none", "hc": "", "size": 1.6, "extra": ["bobblehat", "spikes", "brows", "cuffs"]},
 	"golferkrag": {"skin": "efb24a", "shell": "f2f2ea", "hair": "none", "hc": "", "size": 1.6, "extra": ["golfcap", "spikes", "brows", "cuffs"]},
@@ -1971,6 +1972,27 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "tikimask" in L.extra:   # TIKI KRAG: a big smiling carved wooden tiki mask headdress on top of his head (his own eyes stay free), green leaves on top and a pink flower
+		part(head, cyl(0.3, 0.33, 0.08, 18), Vector3(0, 0.33, -0.03), Color("8a5a2e"))
+		part(head, box(Vector3(0.58, 0.56, 0.4)), Vector3(0, 0.66, -0.05), Color("c08040"))
+		part(head, box(Vector3(0.6, 0.06, 0.42)), Vector3(0, 0.4, -0.05), Color("26b0a0"), Vector3.ONE, Vector3.ZERO, false)
+		part(head, box(Vector3(0.6, 0.06, 0.42)), Vector3(0, 0.93, -0.05), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+		part(head, box(Vector3(0.5, 0.06, 0.06)), Vector3(0, 0.83, 0.16), Color("7a4a22"), Vector3.ONE, Vector3.ZERO, false)
+		for sx in [-1.0, 1.0]:
+			part(head, sph(0.085), Vector3(sx * 0.13, 0.73, 0.15), Color("fdfdf4"), Vector3(1.1, 0.9, 0.5), Vector3.ZERO, false)
+			part(head, sph(0.045), Vector3(sx * 0.13, 0.72, 0.19), Color("2b2233"), Vector3(1, 1, 0.5), Vector3.ZERO, false)
+			part(head, sph(0.05), Vector3(sx * 0.21, 0.57, 0.16), Color("ff8a6a"), Vector3(1, 0.7, 0.4), Vector3.ZERO, false)
+		part(head, box(Vector3(0.08, 0.12, 0.06)), Vector3(0, 0.64, 0.17), Color("9a6230"), Vector3.ONE, Vector3.ZERO, false)
+		part(head, sph(0.13), Vector3(0, 0.51, 0.15), Color("5a2a18"), Vector3(1.5, 0.55, 0.4), Vector3.ZERO, false)
+		part(head, box(Vector3(0.26, 0.035, 0.03)), Vector3(0, 0.535, 0.2), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+		part(head, sph(0.05), Vector3(0, 0.485, 0.19), Color("ff7a9a"), Vector3(1.4, 0.6, 0.5), Vector3.ZERO, false)
+		for k in 7:
+			var la := -1.2 + k * 0.4
+			part(head, cap(0.07, 0.5), Vector3(-sin(la) * 0.24, 0.96 + cos(la) * 0.24, -0.06), Color("4ec04a") if k % 2 == 0 else Color("2f9a3a"), Vector3(1, 1, 0.35), Vector3(0, 0, la))
+		for k in 5:
+			var pa := k * TAU / 5.0
+			part(head, sph(0.06), Vector3(0.31, 0.46 + cos(pa) * 0.06, 0.12 + sin(pa) * 0.06), Color("ff6ab4"), Vector3(0.5, 1, 1), Vector3.ZERO, false)
+		part(head, sph(0.035), Vector3(0.33, 0.46, 0.12), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
 	if "petalhat" in L.extra:   # BLOSSOM KRAG: a giant sunflower round his face: a brown seed ring, yellow and orange petals all round (none under his chin) and two leaves at his neck
 		part(head, cyl(0.47, 0.47, 0.06, 24), Vector3(0, 0.02, -0.12), Color("8a5a2a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
 		for k in 16:
