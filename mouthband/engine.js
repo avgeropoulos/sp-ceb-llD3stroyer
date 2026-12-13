@@ -113,6 +113,19 @@
       prev = m;
     }
     // Each band (low "boom", middle, high "ts") counts equally, so a few low bins aren't outvoted by a hiss.
+    // Loudness per band and frame, so a quiet "ts" over a still-ringing "boom" counts as getting louder.
+    const be = new Float32Array(3 * frames), bemax = [1e-12, 1e-12, 1e-12];
+    for (let f = 0; f < frames; f++) for (let i = 1; i < B; i++) { const v = spec[f * B + i]; be[band[i] * frames + f] += v * v; }
+    for (let b = 0; b < 3; b++) for (let f = 0; f < frames; f++) bemax[b] = Math.max(bemax[b], be[b * frames + f]);
+    const bandRises = f => {
+      for (let b = 0; b < 3; b++) {
+        let after = 0, before = Infinity;
+        for (let k = f; k <= Math.min(frames - 1, f + 2); k++) after = Math.max(after, be[b * frames + k]);
+        for (let k = Math.max(0, f - 3); k < f; k++) before = Math.min(before, be[b * frames + k]);
+        if (after > before * 2.5 && after > bemax[b] * 0.03) return true;
+      }
+      return false;
+    };
     const bmax = [0, 0, 0];
     for (let b = 0; b < 3; b++) for (let f = 0; f < frames; f++) bmax[b] = Math.max(bmax[b], bf[b * frames + f]);
     const top = Math.max(1e-9, ...bmax);
@@ -133,7 +146,7 @@
       const thr = sum / (hi - lo + 1) * 1.4 + maxF * 0.05;
       const peakRms = Math.max(rms[f], rms[f + 1] || 0, rms[f + 2] || 0);
       let before = Infinity; for (let k = Math.max(0, f - 3); k < f; k++) before = Math.min(before, rms[k]);
-      const rises = f < 3 || peakRms > before * 1.3; // a hit gets louder; a fading tail doesn't
+      const rises = f < 3 || peakRms > before * 1.3 || bandRises(f); // a hit gets louder (at least in its own band); a fading tail doesn't
       if (rises && flux[f] > thr && (f === 0 || flux[f] >= flux[f - 1]) && flux[f] >= flux[f + 1] && peakRms > gate && f - last >= minGap) {
         out.push({ t: refineOnset(x, sr, f * hop + N / 2), strength: flux[f] / maxF, peak: peakRms / maxRms });
         last = f;
@@ -227,12 +240,29 @@
     return 'snare';
   };
 
+  const taught = calib => !!(calib && (Array.isArray(calib.kick) || (calib.v === 2 && calib.samples && ['kick', 'snare', 'hat'].every(k => (calib.samples[k] || []).length >= 2))));
+
   ME.transcribeDrums = function (x, sr, calib) {
-    return ME.detectOnsets(x, sr).map(o => {
+    const hits = ME.detectOnsets(x, sr).map(o => {
       const f = ME.drumFeatures(x, sr, o.t);
       return { t: o.t, type: ME.classifyDrum(f, calib), vel: Math.min(1, 0.45 + 0.6 * o.peak), f, fv: ME.featVec(f) };
     });
+    if (!taught(calib)) relabelMuffled(hits);
+    return hits;
   };
+
+  // A muffled mic (Bluetooth headset, a finger over the mic, heavy noise filtering) loses the top of
+  // the sound, so no "ts" ever looks bright enough to be a hi-hat. Then go by the take itself: if the
+  // hits that aren't kicks fall into a darker and a brighter group, the brighter group is the hi-hat.
+  function relabelMuffled(hits) {
+    const rest = hits.filter(h => h.type !== 'kick');
+    if (rest.length < 4 || rest.some(h => h.type === 'hat') || Math.max(...hits.map(h => h.f.high)) > 0.25) return;
+    // Brightness alone can't tell a long "psh" from a short "ts" through such a mic, so length counts too:
+    // a hi-hat is among the brightest sounds of the take and dies away quickly.
+    const cents = rest.map(h => h.f.cent).sort((p, q) => p - q), top = cents[Math.floor(cents.length * 0.9)];
+    if (top < 1500) return;
+    rest.forEach(h => { if (h.f.cent > top * 0.8 && h.f.decay < 0.36) h.type = 'hat'; });
+  }
 
   /* ---------- pitch (YIN) ---------- */
   ME.pitchTrack = function (x, sr) {

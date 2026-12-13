@@ -9,7 +9,7 @@ function drums(opts, calibFor) {
   const conf = {};
   for (let r = 0; r < 12; r++) {
     F.reseed(100 + r); const pat = pats[r % pats.length].padEnd(16, '.').slice(0, 16);
-    const x = F.beatboxReal(pat, bpm, 2, Object.assign({ f0: 110 + r * 12 }, opts));
+    const x = F.beatboxReal(pat, bpm, 2, Object.assign({}, opts, { f0: (opts.f0 || 110) + r * 12 }));
     const got = ME.transcribeDrums(x, SR, calibFor ? calibFor(r) : null);
     const want = []; for (let b = 0; b < 2; b++) for (let i = 0; i < 16; i++) if (pat[i] !== '.') want.push({ t: (b * 16 + i) * step, type: type[pat[i]] });
     const used = new Set();
@@ -44,17 +44,17 @@ function notes() {
   function n2(v) { return v; }
   return { rightNote: (ok / N * 100).toFixed(0) + '%', missed, extra };
 }
-const teach = r => { // examples of each sound, as "Teach my sounds" collects them
+const teach = (r, o) => { // examples of each sound, as "Teach my sounds" collects them
   const s = { kick: [], snare: [], hat: [] };
   for (const [c, k] of [['k', 'kick'], ['s', 'snare'], ['p', 'snare'], ['h', 'hat']]) {
-    F.reseed(900 + r); const x = F.beatboxReal(c + '...', bpm, 1, { f0: 110 + r * 12 });
+    F.reseed(900 + r); const x = F.beatboxReal(c + '...', bpm, 1, Object.assign({ f0: 110 + r * 12 }, o));
     for (const o of ME.detectOnsets(x, SR)) s[k].push(ME.featVec(ME.drumFeatures(x, SR, o.t)));
   }
   return { v: 2, samples: s };
 };
 const res = {
   quiet: drums({}), phone: drums({ noise: 0.012, phone: true, db: 14 }),
-  taught: drums({ noise: 0.012, phone: true, db: 14 }, teach), hum: notes(),
+  taught: drums({ noise: 0.012, phone: true, db: 14 }, teach), muffled: drums({ muffled: true, noise: 0.006 }), muffledTaught: drums({ muffled: true, noise: 0.006 }, r => teach(r, { muffled: true })), deep: drums({ f0: 85 }), hum: notes(),
 };
 for (const [k, v] of Object.entries(res)) console.log(k.padEnd(7), JSON.stringify(v));
 // The bar the engine must keep clearing (CI fails below it).

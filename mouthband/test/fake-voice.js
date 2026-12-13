@@ -80,6 +80,9 @@ function beatboxReal(pattern, bpm, bars, o = {}) {
     for (let j = 0; j < s.length && t0 + j < len; j++) x[t0 + j] += s[j] * g * 0.5;
   }
   for (let i = 0; i < len; i++) x[i] += nz() * (o.noise || 0.004);
+  if (o.muffled) { // a Bluetooth headset or a covered mic: nothing above about 3.5 kHz
+    let y = x; for (let k = 0; k < 4; k++) y = bp(y, SR, 60, 3500); return y;
+  }
   return o.phone ? bp(x, SR, 120, 7500) : x;
 }
 function humReal(notes, bpm, o = {}) { // "doo" per note, with a scoop up, vibrato and breath
