@@ -1786,6 +1786,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"blossomkrag": {"skin": "8ad04a", "shell": "ff6aa8", "hair": "none", "hc": "", "size": 1.6, "extra": ["petalhat", "spikes", "brows", "cuffs"]},
 	"snowballkrag": {"skin": "efb24a", "shell": "4ab0e0", "hair": "none", "hc": "", "size": 1.6, "extra": ["bobblehat", "spikes", "brows", "cuffs"]},
 	"golferkrag": {"skin": "efb24a", "shell": "f2f2ea", "hair": "none", "hc": "", "size": 1.6, "extra": ["golfcap", "spikes", "brows", "cuffs"]},
 	"stormkrag": {"skin": "efb24a", "shell": "3a6ab8", "hair": "none", "hc": "", "size": 1.6, "extra": ["umbrellahat", "spikes", "brows", "cuffs"]},
@@ -1970,6 +1971,20 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "petalhat" in L.extra:   # BLOSSOM KRAG: a giant sunflower round his face: a brown seed ring, yellow and orange petals all round (none under his chin) and two leaves at his neck
+		part(head, cyl(0.47, 0.47, 0.06, 24), Vector3(0, 0.02, -0.12), Color("8a5a2a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		for k in 16:
+			var pa := k * TAU / 16.0
+			if cos(pa) < -0.72:
+				continue
+			part(head, sph(0.15), Vector3(sin(pa) * 0.6, 0.02 + cos(pa) * 0.6, -0.1), Color("ffd23a"), Vector3(0.6, 1.4, 0.25), Vector3(0, 0, -pa))
+		for k in 16:
+			var pb := (k + 0.5) * TAU / 16.0
+			if cos(pb) < -0.72:
+				continue
+			part(head, sph(0.12), Vector3(sin(pb) * 0.5, 0.02 + cos(pb) * 0.5, -0.06), Color("ff9a2a"), Vector3(0.6, 1.3, 0.25), Vector3(0, 0, -pb), false)
+		for s in [-1, 1]:
+			part(head, sph(0.17), Vector3(s * 0.36, -0.36, 0.0), Color("3aa83a"), Vector3(1.4, 0.3, 0.7), Vector3(0, 0, s * 0.5))
 	if "bobblehat" in L.extra:   # SNOWBALL KRAG: a big knitted red bobble hat with white stripes, a ribbed white cuff, a giant fluffy pompom and earflaps with tassels
 		part(head, hemi(0.4), Vector3(0, 0.42, -0.04), Color("e8413b"), Vector3(1, 0.88, 1))
 		for k in 2:

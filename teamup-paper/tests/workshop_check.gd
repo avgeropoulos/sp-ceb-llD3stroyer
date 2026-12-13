@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 68 and Workshop.page(g) == 0, "sixty-eight pages of gear")
+				check(Workshop.pages() == 69 and Workshop.page(g) == 0, "sixty-nine pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 544, "544 pieces of gear")
+				check(Workshop.ITEMS.size() == 552, "552 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -286,6 +286,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 66, "then the sixty-seventh (BIG TEE)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 67, "then the sixty-eighth (BIG CANNON)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 68, "then the sixty-ninth (BIG BLOOM)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1812,6 +1814,27 @@ func _process(_dt: float) -> bool:
 				sbfx_.step(1.0 / 60)
 			check(sbfkx_.state == "ready", "QUICK CANNON: ready 2.4 s sooner (%s)" % sbfkx_.state)
 			sbfx_.queue_free()
+			g.gear = {"bigbloom": 2, "strongsneeze": 2, "pollenpurse": 1, "quickbloom": 2, "longsniffle": 2, "doubleachoo": 1, "petalpurse": 1, "petalbank": 2}
+			check(absf(Workshop.achoo_far(g) - 3.0) < 0.01 and Workshop.achoo_dmg(g) == 4 and Workshop.achoo_coins(g) == 1 and absf(Workshop.achoo_cool(g) - 2.4) < 0.01, "the SNEEZE FLOWER pieces: farther, harder, a purse, a quick bloom")
+			check(absf(Workshop.achoo_stun(g) - 2.0) < 0.01 and Workshop.achoo_echo(g) == 1 and Workshop.petal_coins(g) == 2 and Workshop.petal_more(g) == 6, "... LONG SNIFFLE, DOUBLE ACHOO and the SNEEZE FLOWER pieces")
+			var sgx_ := SneezeFlowers.new()
+			g.level.add_child(sgx_)
+			sgx_.setup(g, g.level)
+			var sgkx_: Dictionary = sgx_.add(keep10 + Vector3(0, 0, -40), SneezeFlowers.RING)
+			check(absf(sgx_.reach(sgkx_) - (SneezeFlowers.RING + 3.0)) < 0.01, "BIG BLOOM: the pollen goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(sgx_.kerchoo(sgkx_), "kerchoo")
+			var one_sneeze_burst: int = int(sgx_.reach(sgkx_) / SneezeFlowers.SPEED * 60) + 3
+			for i in one_sneeze_burst:
+				sgx_.step(1.0 / 60)
+			check(sgkx_.state == "ring", "DOUBLE ACHOO: it kerchoos a second time (%s)" % sgkx_.state)
+			for i in one_sneeze_burst:
+				sgx_.step(1.0 / 60)
+			check(sgkx_.state == "cool", "... then it's done")
+			for i in int((SneezeFlowers.COOL - 2.4) * 60) + 4:
+				sgx_.step(1.0 / 60)
+			check(sgkx_.state == "ready", "QUICK BLOOM: ready 2.4 s sooner (%s)" % sgkx_.state)
+			sgx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

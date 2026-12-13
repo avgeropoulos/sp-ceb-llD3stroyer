@@ -133,6 +133,8 @@ const TOYS := {
 	"golf_cart_toy": {"say": "BEEP BEEP! All aboard the golf cart!", "color": "3fb84a", "sfx": "jump2"},
 	"wheee_sled": {"say": "WHEEE! Down the snowy hill we go!", "color": "e8413b", "sfx": "jump2"},
 	"igloo_lamp": {"say": "BRRR! Snug and frosty in my igloo!", "color": "8ad0ff", "sfx": "item"},
+	"sniffly_daisy": {"say": "AH... AH... ACHOO! Oops, BLESS ME!", "color": "ffd23a", "sfx": "bonk"},
+	"splishy_can": {"say": "SPLISH SPLASH! The flowers say THANK YOU!", "color": "3a8ae8", "sfx": "swap"},
 	"xmas_tree": {"say": "TWINKLE TWINKLE! MERRY CHRISTMAS!", "color": "5ec04a", "sfx": "coin"},
 	"owl_post": {"say": "HOO HOO! GOODNIGHT, CAMPERS!", "color": "8a6a4a", "sfx": "coin"},
 	"start_lights": {"say": "3... 2... 1... GO!", "color": "5ef08a", "sfx": "coin"},

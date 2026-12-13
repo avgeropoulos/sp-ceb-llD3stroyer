@@ -1116,6 +1116,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "flurrybank", "name": "FLURRY BANK", "what": "The SNOWBALL CANNON at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigbloom", "name": "BIG BLOOM", "what": "A SNEEZE FLOWER's pollen goes farther", "color": "ffd23a",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "strongsneeze", "name": "STRONG SNEEZE", "what": "A SNEEZE FLOWER hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "pollenpurse", "name": "POLLEN PURSE", "what": "+1 coin for every bad guy a SNEEZE FLOWER reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickbloom", "name": "QUICK BLOOM", "what": "SNEEZE FLOWERS get ready again sooner", "color": "8ad8ff",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longsniffle", "name": "LONG SNIFFLE", "what": "Bad guys stay sneezy longer", "color": "ffe04a",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doubleachoo", "name": "DOUBLE ACHOO", "what": "Every SNEEZE FLOWER sneezes one more time by itself", "color": "ff6aa8",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "petalpurse", "name": "PETAL PURSE", "what": "+2 coins every time the SNEEZE FLOWER at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "petalbank", "name": "PETAL BANK", "what": "The SNEEZE FLOWER at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1471,6 +1487,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG BLOOM / STRONG SNEEZE / POLLEN PURSE / QUICK BLOOM / LONG SNIFFLE / DOUBLE ACHOO (SNEEZE FLOWERS).
+static func achoo_far(game) -> float:
+	return 1.5 * level(game, "bigbloom")
+
+
+static func achoo_dmg(game) -> int:
+	return 2 * level(game, "strongsneeze")
+
+
+static func achoo_coins(game) -> int:
+	return level(game, "pollenpurse")
+
+
+static func achoo_cool(game) -> float:
+	return 1.2 * level(game, "quickbloom")
+
+
+static func achoo_stun(game) -> float:
+	return 1.0 * level(game, "longsniffle")
+
+
+static func achoo_echo(game) -> int:
+	return level(game, "doubleachoo")
+
+
+## PETAL PURSE: more coins every time the SNEEZE FLOWER at home pays.
+static func petal_coins(game) -> int:
+	return 2 * level(game, "petalpurse")
+
+
+## PETAL BANK: how many more times the SNEEZE FLOWER at home pays every visit.
+static func petal_more(game) -> int:
+	return 3 * level(game, "petalbank")
 
 
 ## BIG CANNON / HARD PACK / CANNON PURSE / QUICK CANNON / LONG SHIVER / DOUBLE SPLAT (SNOWBALL CANNONS).

@@ -566,6 +566,13 @@ const ITEMS := [
 	{"id": "scarf_rack", "name": "SCARF RACK", "coins": 12, "h": 1.1},
 	{"id": "igloo_lamp", "name": "IGLOO LAMP", "coins": 14, "h": 0.45},
 	{"id": "snow_angel_rug", "name": "SNOW ANGEL RUG", "coins": 10, "h": 0.05},
+	# sneezy garden things
+	{"id": "sniffly_daisy", "name": "SNIFFLY DAISY", "coins": 14, "h": 0.9},
+	{"id": "splishy_can", "name": "SPLISHY CAN", "coins": 12, "paint": true, "h": 0.55},
+	{"id": "bird_bath", "name": "BIRD BATH", "coins": 14, "h": 0.8},
+	{"id": "ladybug_stool", "name": "LADYBUG STOOL", "coins": 12, "h": 0.45},
+	{"id": "flower_bench", "name": "FLOWER BENCH", "coins": 16, "paint": true, "h": 0.75},
+	{"id": "petal_rug", "name": "PETAL RUG", "coins": 10, "h": 0.05},
 ]
 
 
@@ -2579,6 +2586,85 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"sniffly_daisy":   # a terracotta pot with a big white daisy with a sleepy little face, about to sneeze
+			P.call(r, Toys.cyl(0.2, 0.15, 0.28, 16), Vector3(0, 0.14, 0), Color("d8743a"))
+			P.call(r, Toys.cyl(0.22, 0.22, 0.06, 16), Vector3(0, 0.28, 0), Color("c8622a"))
+			P.call(r, Toys.cyl(0.19, 0.19, 0.02, 16), Vector3(0, 0.305, 0), Color("6a4226"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.025, 0.03, 0.36, 8), Vector3(0, 0.48, 0), Color("3aa83a"))
+			P.call(r, Toys.sph(0.09), Vector3(0.08, 0.4, 0), Color("4cc04a"), Vector3(1.3, 0.3, 0.6), Vector3(0, 0, 0.5))
+			P.call(r, Toys.sph(0.08), Vector3(-0.07, 0.46, 0), Color("4cc04a"), Vector3(1.3, 0.3, 0.6), Vector3(0, 0, -0.5))
+			for k in 10:
+				var da := k * TAU / 10.0
+				P.call(r, Toys.sph(0.07), Vector3(sin(da) * 0.15, 0.7 + cos(da) * 0.15, 0.0), Color("fdfdf4"), Vector3(0.6, 1.3, 0.3), Vector3(0, 0, -da))
+			P.call(r, Toys.sph(0.1), Vector3(0, 0.7, 0.02), Color("ffd23a"), Vector3(1, 1, 0.55))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.035, 0.012, 0.01)), Vector3(sx * 0.035, 0.725, 0.075), Color("2b2233"), Vector3.ONE, Vector3(0, 0, sx * 0.45), false)
+				P.call(r, Toys.sph(0.016), Vector3(sx * 0.06, 0.685, 0.068), Color("ff8a8a"), Vector3(1, 0.7, 0.4), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.018), Vector3(0, 0.67, 0.075), Color("c8323a"), Vector3(1, 0.8, 0.4), Vector3.ZERO, false)
+			for k in 3:
+				P.call(r, Toys.sph(0.025 - k * 0.005), Vector3(0.14 + k * 0.05, 0.86 + k * 0.05, 0.04), Color("ffe04a"), Vector3.ONE, Vector3.ZERO, false)
+		"splishy_can":   # a big watering can with a long spout, a round sprinkler head and a few water drops
+			paint(r, Toys.cyl(0.2, 0.22, 0.4, 16), Vector3(0, 0.2, 0), Color("3a8ae8"))
+			P.call(r, Toys.cyl(0.21, 0.21, 0.035, 16), Vector3(0, 0.4, 0), Color("d8dde6"))
+			P.call(r, Toys.cyl(0.225, 0.225, 0.03, 16), Vector3(0, 0.05, 0), Color("d8dde6"), Vector3.ONE, Vector3.ZERO, false)
+			paint(r, Toys.cyl(0.03, 0.045, 0.42, 8), Vector3(0.28, 0.32, 0), Color("3a8ae8"), Vector3.ONE, Vector3(0, 0, -0.85))
+			P.call(r, Toys.cyl(0.08, 0.045, 0.06, 12), Vector3(0.44, 0.47, 0), Color("d8dde6"), Vector3.ONE, Vector3(0, 0, -0.85))
+			P.call(r, Toys.box(Vector3(0.3, 0.045, 0.05)), Vector3(-0.08, 0.53, 0), Color("d8dde6"))
+			P.call(r, Toys.box(Vector3(0.045, 0.14, 0.05)), Vector3(-0.21, 0.47, 0), Color("d8dde6"))
+			for k in 3:
+				P.call(r, Toys.sph(0.025), Vector3(0.53 + k * 0.03, 0.4 - k * 0.09, -0.04 + k * 0.04), Color("8ad8ff"), Vector3(1, 1.4, 1), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.05), Vector3(0, 0.22, 0.2), Color("ffd23a"), Vector3(1, 1, 0.3), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.022), Vector3(0, 0.22, 0.215), Color("f08a1a"), Vector3(1, 1, 0.3), Vector3.ZERO, false)
+		"bird_bath":   # a stone bird bath with blue water and a little round yellow bird sitting on the rim
+			P.call(r, Toys.cyl(0.2, 0.24, 0.08, 16), Vector3(0, 0.04, 0), Color("b8b4aa"))
+			P.call(r, Toys.cyl(0.08, 0.11, 0.5, 12), Vector3(0, 0.33, 0), Color("c8c4ba"))
+			P.call(r, Toys.cyl(0.34, 0.14, 0.14, 20), Vector3(0, 0.63, 0), Color("c8c4ba"))
+			P.call(r, Toys.cyl(0.3, 0.3, 0.02, 20), Vector3(0, 0.69, 0), Color("6ac0f0"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.03), Vector3(-0.1, 0.705, 0.08), Color("ffffff"), Vector3(1, 0.3, 1), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.08), Vector3(0.24, 0.77, 0.12), Color("ffd23a"))
+			P.call(r, Toys.sph(0.06), Vector3(0.24, 0.86, 0.15), Color("ffd23a"))
+			P.call(r, Toys.cyl(0.0, 0.02, 0.05, 6), Vector3(0.24, 0.85, 0.22), Color("f08a1a"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.013), Vector3(0.24 + sx * 0.03, 0.88, 0.2), Color("2b2233"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.035), Vector3(0.24 + sx * 0.07, 0.77, 0.12), Color("f0c020"), Vector3(0.5, 1, 1.2), Vector3.ZERO, false)
+		"ladybug_stool":   # a round red ladybug seat with black spots, a black head with friendly eyes and little legs
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.03, 0.03, 0.16, 8), Vector3(sx * 0.17, 0.08, sz * 0.15), Color("2b2233"))
+			P.call(r, Toys.hemi(0.3), Vector3(0, 0.15, 0), Color("e8413b"), Vector3(1, 0.85, 1.1))
+			P.call(r, Toys.cyl(0.3, 0.3, 0.03, 20), Vector3(0, 0.15, 0), Color("2b2233"), Vector3(1, 1, 1.1), Vector3.ZERO, false)
+			for s in [[0.12, 0.36, 0.05], [-0.12, 0.36, 0.05], [0.16, 0.3, -0.13], [-0.16, 0.3, -0.13], [0.2, 0.27, 0.16], [-0.2, 0.27, 0.16]]:
+				P.call(r, Toys.sph(0.05), Vector3(s[0], s[1], s[2]), Color("2b2233"), Vector3(1, 0.5, 1), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.13), Vector3(0, 0.22, 0.32), Color("2b2233"), Vector3(1.1, 0.85, 0.8))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.045), Vector3(sx * 0.055, 0.26, 0.41), Color("ffffff"), Vector3(1, 1.2, 0.5), Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.022), Vector3(sx * 0.055, 0.255, 0.43), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.cyl(0.008, 0.008, 0.12, 5), Vector3(sx * 0.06, 0.36, 0.36), Color("2b2233"), Vector3.ONE, Vector3(0.4, 0, sx * -0.4), false)
+				P.call(r, Toys.sph(0.02), Vector3(sx * 0.085, 0.415, 0.385), Color("2b2233"), Vector3.ONE, Vector3.ZERO, false)
+		"flower_bench":   # a wooden garden bench with a flower box full of pink, yellow and white flowers at each end
+			paint(r, Toys.box(Vector3(0.9, 0.06, 0.32)), Vector3(0, 0.34, 0), Color("c8884a"))
+			paint(r, Toys.box(Vector3(0.9, 0.2, 0.05)), Vector3(0, 0.55, -0.15), Color("c8884a"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.05, 0.34, 0.28)), Vector3(sx * 0.36, 0.17, 0), Color("8a5a3a"))
+				P.call(r, Toys.box(Vector3(0.05, 0.3, 0.05)), Vector3(sx * 0.36, 0.5, -0.15), Color("8a5a3a"))
+				P.call(r, Toys.box(Vector3(0.22, 0.2, 0.3)), Vector3(sx * 0.6, 0.1, 0), Color("d8743a"))
+				P.call(r, Toys.box(Vector3(0.2, 0.02, 0.28)), Vector3(sx * 0.6, 0.2, 0), Color("6a4226"), Vector3.ONE, Vector3.ZERO, false)
+				var fc := ["ff6aa8", "ffd23a", "fdfdf4", "ff6aa8"]
+				for k in 4:
+					var fx: float = sx * 0.6 + (-0.05 if k % 2 == 0 else 0.05)
+					var fz: float = 0.08 if k >= 2 else -0.08
+					P.call(r, Toys.cyl(0.01, 0.01, 0.12, 5), Vector3(fx, 0.26, fz), Color("3aa83a"), Vector3.ONE, Vector3.ZERO, false)
+					P.call(r, Toys.sph(0.05), Vector3(fx, 0.33, fz), Color(fc[k]), Vector3(1, 0.6, 1))
+					P.call(r, Toys.sph(0.02), Vector3(fx, 0.36, fz), Color("f08a1a"), Vector3.ONE, Vector3.ZERO, false)
+		"petal_rug":   # a round flower-shaped rug: pink petals round a sunny yellow middle
+			for k in 8:
+				var ra := k * TAU / 8.0
+				P.call(r, Toys.cyl(0.2, 0.2, 0.03, 18), Vector3(cos(ra) * 0.36, 0.015, sin(ra) * 0.36), Color("ff8ac0"), Vector3(1.3, 1, 0.85), Vector3(0, -ra, 0))
+			P.call(r, Toys.cyl(0.36, 0.36, 0.035, 24), Vector3(0, 0.018, 0), Color("ffb0d8"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.22, 0.22, 0.04, 24), Vector3(0, 0.02, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 8:
+				var rb := k * TAU / 8.0 + 0.4
+				P.call(r, Toys.cyl(0.022, 0.022, 0.01, 8), Vector3(cos(rb) * 0.13, 0.045, sin(rb) * 0.13), Color("f08a1a"), Vector3.ONE, Vector3.ZERO, false)
 		"wheee_sled":   # a little sled with a curled-up front, shiny runners and a yellow pull rope
 			paint(r, Toys.box(Vector3(0.42, 0.06, 0.76)), Vector3(0, 0.2, -0.04), Color("e8413b"))
 			paint(r, Toys.cyl(0.08, 0.08, 0.42, 14), Vector3(0, 0.27, 0.36), Color("e8413b"), Vector3.ONE, Vector3(0, 0, PI / 2))

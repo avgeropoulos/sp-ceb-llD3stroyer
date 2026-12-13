@@ -2395,6 +2395,7 @@ BOSS_LOOK = {
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
     "stonekrag": dict(skin="#c9c2b0", shell="#7a8088", hair="mane", hc="#4fae5a", extra=["spikes", "horns", "brows", "cuffs"]),
     "bullkrag": dict(skin="#c9603a", shell="#3a2c3a", hair="mane", hc="#ffb02e", extra=["spikes", "horns", "brows", "cuffs"]),
+    "blossomkrag": dict(skin="#8ad04a", shell="#ff6aa8", hair="none", hc="", extra=["petalhat", "spikes", "brows", "cuffs"]),
     "snowballkrag": dict(skin="#efb24a", shell="#4ab0e0", hair="none", hc="", extra=["bobblehat", "spikes", "brows", "cuffs"]),
     "golferkrag": dict(skin="#efb24a", shell="#f2f2ea", hair="none", hc="", extra=["golfcap", "spikes", "brows", "cuffs"]),
     "stormkrag": dict(skin="#efb24a", shell="#3a6ab8", hair="none", hc="", extra=["umbrellahat", "spikes", "brows", "cuffs"]),
@@ -2580,6 +2581,19 @@ def turtle_boss(name, kind, frame):
         p.line([(cx + 17, hy0 - 3), (cx + 22, hy0 - 2)], INK, 1.6)
     if "bandana" in L["extra"]:
         p.rect(cx - 7, hy0 - 6, cx + 21, hy0 - 1, rgb("#e8413b"), r=1.5)
+    if "petalhat" in L["extra"]:   # BLOSSOM KRAG: a giant sunflower round his face: yellow and orange petals all round (none over his snout or chin)
+        hx, hyc = cx + 8, hy0
+        for k in range(9):
+            a = math.radians(-60 - k * 24)
+            for r0, r1, w, col in ((13.5, 26, 4.6, rgb("#ffd23a")), (13.5, 21, 3.4, rgb("#ff9a2a"))):
+                ca, sa = math.cos(a), math.sin(a)
+                if col == rgb("#ff9a2a"):
+                    ca, sa = math.cos(a - math.radians(12)), math.sin(a - math.radians(12))
+                tx, ty = -sa, ca
+                pts = [(hx + ca * r0 + tx * w * 0.5, hyc + sa * r0 + ty * w * 0.5), (hx + ca * (r0 + r1) / 2 + tx * w, hyc + sa * (r0 + r1) / 2 + ty * w),
+                       (hx + ca * r1, hyc + sa * r1), (hx + ca * (r0 + r1) / 2 - tx * w, hyc + sa * (r0 + r1) / 2 - ty * w), (hx + ca * r0 - tx * w * 0.5, hyc + sa * r0 - ty * w * 0.5)]
+                p.poly(pts, col)
+        p.poly([(cx - 2, hy0 + 11), (cx - 12, hy0 + 15), (cx - 3, hy0 + 16)], rgb("#3aa83a"))
     if "bobblehat" in L["extra"]:   # SNOWBALL KRAG: a big red knitted bobble hat with white stripes, a ribbed white cuff, a giant fluffy pompom and an earflap with a tassel
         HR, HW, HD = rgb("#e8413b"), rgb("#fdfdf4"), rgb("#c8ccd8")
         p.poly([(cx - 6, hy0 - 9), (cx - 7, hy0 + 2), (cx - 1, hy0 + 2), (cx + 0, hy0 - 9)], HR)

@@ -1480,6 +1480,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 93: SNEEZY GARDEN (`pollenpark`) and BLOSSOM KRAG
+
+* Flower garden (`pollenpark`) on a soft green lawn with a stone path, round bushes and yellow pollen sparkles in the air:
+  **SNEEZE FLOWERS** on round daisy pads (white petals round a yellow middle) (`Level._achoo_spot`, `achoo_spots`),
+  **giant daisies** (`_big_daisy`), **hedges** (`_garden_hedge`) and **giant ladybugs** you can hop on (`_giant_ladybug`).
+* **SNEEZE FLOWERS** (`scripts/sneezeflower.gd`, class `SneezeFlowers`, `main.gd` `sneezeflowers` / `sneezeflowers_now()`):
+  touch one (`step`, within `R`): AH-AH-ACHOO! The flower head tips back and sneezes, and a big ring of yellow pollen
+  spreads out to `RING` (`SPEED` blocks a second): every bad guy it reaches takes `DMG` and gets SNEEZY for `STUN` s
+  (`stuck_t`, `sneezy`: a little yellow pollen cloud over its head), and pays `PAY` coin. It never hurts you. Then it
+  gets ready again for `COOL` s.
+* **BLOSSOM KRAG** (pink shell, green skin, a giant sunflower of yellow and orange petals round his face, and two leaves
+  at his neck) is TOO PETAL-PROOF to hurt. His flower garden has 4 sneeze flowers (`_make_sneezeflowers`, `BOSS_RING`);
+  a sneeze that reaches him (`achoo_hit`): AH-AH-ACHOO! He's all sneezy for `ACHOO_STUN` s, and hits count double meanwhile.
+* **The SNEEZE FLOWER at home** (`main.gd` `home_achoo`, `SneezeFlowers.home_spot`, `home_fun`: with a blue watering can
+  and a box of tissues): every sneeze pays `HOME_PAY` coins (BLESS YOU!), `HOME_MAX` times a visit. Test:
+  `tests/sneezeflower_check.gd`.
+* Workshop page 69 (552 pieces): BIG BLOOM (`achoo_far`), STRONG SNEEZE (`achoo_dmg`), POLLEN PURSE (`achoo_coins`), QUICK BLOOM (`achoo_cool`), LONG SNIFFLE (`achoo_stun`), DOUBLE ACHOO (`achoo_echo`), PETAL PURSE (`petal_coins`), PETAL BANK (`petal_more`).
+* Test: `tests/pollenpark_check.gd`.
+
 ## World 92: SNOWBALL FORT (`snowfort`) and SNOWBALL KRAG
 
 * Snowy playground (`snowfort`) on fresh snow with icy slide paths, pine trees and snowflakes falling from a bright
@@ -2710,6 +2729,14 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 sneezy garden decorations (488 in all)
+
+SNIFFLY DAISY (AH... AH... ACHOO! Oops, BLESS ME!), SPLISHY CAN (SPLISH SPLASH! The flowers say THANK YOU!) (the two noisy ones are `HomeToys`; the watering can and the flower bench take the house paint), BIRD BATH, LADYBUG STOOL, FLOWER BENCH and PETAL RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: SPECKLE (71 in all)
+
+* **SPECKLE** the round red ladybug with big eyes (beat BLOSSOM KRAG) finds 49 coins every 60 s (`HomePet.ladybug_pal()`).
 
 ## 6 snowball fort decorations (482 in all)
 
