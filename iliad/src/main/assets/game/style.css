@@ -2641,3 +2641,11 @@ html.pad-active #controls .ctl-stick-home,
 html.pad-active #controls .ctl-lookzone {
   display: none !important;
 }
+/* Iliad Heroes (third person, a controller): no swinging the phone, so no Motion or grip choice. */
+html[data-view="third"] .mn-seg[data-field="control"] [data-v="motion"],
+html[data-view="third"] .mn-grippick {
+  display: none !important;
+}
+html[data-view="third"] .mn-howto .mn-tabs [data-tab="motion"] {
+  display: none !important;
+}

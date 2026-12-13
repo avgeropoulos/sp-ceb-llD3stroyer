@@ -15,6 +15,22 @@ const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 
 const roman = (n) => ROMAN[n] || String(n);
 const groupDigits = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
+/** The controller's buttons in battle (ui/gamepad.js), Xbox names. */
+const PAD_KEYS = [
+  ['Left stick', 'Move (push it all the way to sprint)'],
+  ['Right stick', 'Look and turn'],
+  ['X or RT', 'Cut (each press alternates forehand and backhand)'],
+  ['Y', 'Thrust'],
+  ['B', 'Shield bash'],
+  ['LB (hold)', 'Shield up'],
+  ['LT (hold, release)', 'Throw the spear, or draw and loose the bow'],
+  ['RB or d-pad ← →', 'Change weapon'],
+  ['A or d-pad ↑', 'Unleash the rage'],
+  ['R3', 'Next foe (lock-on)'],
+  ['d-pad ↓', 'Recentre the view'],
+  ['Start', 'Pause'],
+];
+
 export const TEXT = Object.freeze({
   epigraph: 'Sing, goddess, the wrath of Achilles, son of Peleus, that brought the Achaeans countless pains.',
   epigraphCite: 'Homer, Iliad 1.1-2',
@@ -430,7 +446,8 @@ export function createMenus(ctx) {
 
   // How to play opens on the tab of the control in use.
   let howtoTab = null;
-  const controlTab = () => (settings.control === 'motion' || settings.control === 'buttons' ? settings.control : 'touch');
+  // Iliad Heroes, or anyone with a controller in hand, opens How to play on the controller's page.
+  const controlTab = () => (document.documentElement.dataset.view === 'third' || document.documentElement.classList.contains('pad-active') ? 'pad' : settings.control === 'motion' || settings.control === 'buttons' ? settings.control : 'touch');
 
   // Chapters: replay any chapter the voyage has reached (each starts from its leg on the map).
   function buildChapters() {
@@ -473,7 +490,7 @@ export function createMenus(ctx) {
       <div class="mn-panel mn-panel-full">
         <header class="mn-head">
           <h2 class="mn-h">How to play</h2>
-          <nav class="mn-tabs"><button type="button" data-tab="motion">Motion</button><button type="button" data-tab="touch">Touch</button><button type="button" data-tab="buttons">Buttons</button><button type="button" data-tab="keys">Keyboard</button></nav>
+          <nav class="mn-tabs"><button type="button" data-tab="motion">Motion</button><button type="button" data-tab="touch">Touch</button><button type="button" data-tab="buttons">Buttons</button><button type="button" data-tab="keys">Keyboard</button><button type="button" data-tab="pad">Controller</button></nav>
           <button type="button" class="mn-btn mn-back" data-act="back">Back</button>
         </header>
         <div class="mn-meander mn-meander-thin"></div>
@@ -533,6 +550,11 @@ export function createMenus(ctx) {
           </div>
           <div class="mn-page" data-page="keys">
             <div class="mn-keys">${KEYS.map(([k, d]) => `<div><kbd>${k}</kbd><span>${d}</span></div>`).join('')}</div>
+          </div>
+          <div class="mn-page" data-page="pad">
+            <p class="mn-lead">Pair a Bluetooth controller (Xbox, PlayStation, Switch Pro or any Android gamepad) with the phone or tablet, then press A. Iliad Heroes is made for it; Iliad plays with it too.</p>
+            <div class="mn-keys">${PAD_KEYS.map(([k, d]) => `<div><kbd>${k}</kbd><span>${d}</span></div>`).join('')}</div>
+            <p class="mn-note">In the menus: d-pad or left stick to move, A to choose, B to go back, Start for the main button.</p>
           </div>
         </div>
       </div>`);
