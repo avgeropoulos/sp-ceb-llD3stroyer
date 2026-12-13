@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland", "frogpond", "breakfast", "market", "school", "bombfactory", "pipeland", "laundry", "rainyday", "minigolf"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland", "frogpond", "breakfast", "market", "school", "bombfactory", "pipeland", "laundry", "rainyday", "minigolf", "snowfort"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -376,6 +376,10 @@ const INFO := {
 		"sky": ["4aa8f0", "8fd0ff", "eaf8ff"], "fog": "d4eefc", "sun": "fffbe8", "ambient": "eef6ff",
 		"map": Vector3(1234, 0, 104), "top": "grass_top", "side": "grass_side", "boss_hp": 480,
 		"hello": "Welcome to MINI GOLF! Little flags, sand traps, castle holes and bright green lawns everywhere! See a GIANT GOLF BALL on a tee? Touch it: FORE! Golf balls zip out and bad guys get putted. GOLFER KRAG is TOO FANCY... until a giant golf ball's golf balls get him!"},
+	"snowfort": {"name": "92-1  SNOWBALL FORT", "short": "SNOWBALL FORT", "song": "snow", "after": "minigolf",
+		"sky": ["6aaef0", "b8dcff", "fff4ea"], "fog": "eaf4ff", "sun": "fff8ee", "ambient": "eef4fc",
+		"map": Vector3(1250, 0, 112), "top": "snow_top", "side": "snow_side", "boss_hp": 480,
+		"hello": "Welcome to SNOWBALL FORT! Snow fort walls, snowball sleds and icy slides everywhere! See a wooden SNOWBALL CANNON on a round wooden deck? Touch it: SPLAT-SPLAT! Its snowballs make bad guys all snowy. SNOWBALL KRAG is TOO TOASTY... until a snowball cannon's snowballs get him!"},
 }
 
 ## The home island on the sky map.

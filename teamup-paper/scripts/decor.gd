@@ -559,6 +559,13 @@ const ITEMS := [
 	{"id": "flag_pin", "name": "FLAG PIN", "coins": 10, "h": 1.02},
 	{"id": "golf_trophy", "name": "GOLF TROPHY", "coins": 14, "h": 0.7},
 	{"id": "putting_rug", "name": "PUTTING GREEN RUG", "coins": 10, "h": 0.05},
+	# snowball fort things
+	{"id": "wheee_sled", "name": "WHEEE SLED", "coins": 14, "paint": true, "h": 0.4},
+	{"id": "snowball_pile", "name": "SNOWBALL PILE", "coins": 10, "h": 0.56},
+	{"id": "snowball_wall", "name": "SNOWBALL WALL", "coins": 12, "h": 0.75},
+	{"id": "scarf_rack", "name": "SCARF RACK", "coins": 12, "h": 1.1},
+	{"id": "igloo_lamp", "name": "IGLOO LAMP", "coins": 14, "h": 0.45},
+	{"id": "snow_angel_rug", "name": "SNOW ANGEL RUG", "coins": 10, "h": 0.05},
 ]
 
 
@@ -2572,6 +2579,88 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"wheee_sled":   # a little sled with a curled-up front, shiny runners and a yellow pull rope
+			paint(r, Toys.box(Vector3(0.42, 0.06, 0.76)), Vector3(0, 0.2, -0.04), Color("e8413b"))
+			paint(r, Toys.cyl(0.08, 0.08, 0.42, 14), Vector3(0, 0.27, 0.36), Color("e8413b"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			for k in 3:
+				P.call(r, Toys.box(Vector3(0.43, 0.065, 0.02)), Vector3(0, 0.2, -0.3 + k * 0.22), Color("8a3a2a"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.04, 0.04, 0.86)), Vector3(sx * 0.17, 0.02, 0.0), Color("b8c0cc"))
+				P.call(r, Toys.cyl(0.07, 0.07, 0.04, 14), Vector3(sx * 0.17, 0.09, 0.42), Color("b8c0cc"), Vector3.ONE, Vector3(0, 0, PI / 2))
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.box(Vector3(0.03, 0.17, 0.03)), Vector3(sx * 0.17, 0.1, sz * 0.26), Color("b8c0cc"))
+			P.call(r, Toys.cyl(0.012, 0.012, 0.36, 6), Vector3(0, 0.27, 0.6), Color("ffd23a"), Vector3.ONE, Vector3(PI / 2 + 0.25, 0, 0), false)
+			P.call(r, Toys.sph(0.03), Vector3(0, 0.23, 0.78), Color("ffd23a"))
+			P.call(r, Toys.sph(0.05), Vector3(0, 0.235, -0.05), Color("ffd23a"), Vector3(1, 0.3, 1), Vector3.ZERO, false)
+		"snowball_pile":   # a pyramid of snowballs on a wooden tray, and the top snowball has a happy face
+			P.call(r, Toys.box(Vector3(0.6, 0.08, 0.6)), Vector3(0, 0.04, 0), Color("b07a44"))
+			P.call(r, Toys.box(Vector3(0.62, 0.025, 0.62)), Vector3(0, 0.08, 0), Color("8a5a2a"), Vector3.ONE, Vector3.ZERO, false)
+			for ix in 3:
+				for iz in 3:
+					P.call(r, Toys.sph(0.09), Vector3(-0.18 + ix * 0.18, 0.17, -0.18 + iz * 0.18), Color("fdfdff"))
+			for ix in 2:
+				for iz in 2:
+					P.call(r, Toys.sph(0.09), Vector3(-0.09 + ix * 0.18, 0.31, -0.09 + iz * 0.18), Color("f4f8ff"))
+			P.call(r, Toys.sph(0.095), Vector3(0, 0.45, 0), Color("fdfdff"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.016), Vector3(sx * 0.03, 0.47, 0.085), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.017), Vector3(sx * 0.055, 0.44, 0.08), Color("ff9ab8"), Vector3(1, 0.6, 0.4), Vector3.ZERO, false)
+			for k in 3:
+				P.call(r, Toys.sph(0.01), Vector3(-0.02 + k * 0.02, 0.43 - (k % 2) * 0.008, 0.093), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+		"snowball_wall":   # a little curved fort wall made of stacked round snowballs, with a red flag
+			for k in 5:
+				var x := -0.44 + k * 0.22
+				P.call(r, Toys.sph(0.12), Vector3(x, 0.11, -x * x * 0.5), Color("fdfdff"))
+			for k in 4:
+				var x := -0.33 + k * 0.22
+				P.call(r, Toys.sph(0.115), Vector3(x, 0.3, -x * x * 0.5), Color("f2f6ff"))
+			for x in [-0.33, 0.11]:
+				P.call(r, Toys.sph(0.1), Vector3(x + 0.11, 0.47, -(x + 0.11) * (x + 0.11) * 0.5), Color("fdfdff"))
+			P.call(r, Toys.cyl(0.015, 0.015, 0.7, 6), Vector3(0.44, 0.45, -0.1), Color("8a5a2a"))
+			P.call(r, Toys.box(Vector3(0.22, 0.14, 0.02)), Vector3(0.55, 0.72, -0.1), Color("e8413b"))
+			P.call(r, Toys.sph(0.025), Vector3(0.44, 0.81, -0.1), Color("ffd23a"))
+		"scarf_rack":   # a wooden stand with two cosy striped scarves and a pair of green mittens hanging on it
+			P.call(r, Toys.cyl(0.2, 0.24, 0.05, 16), Vector3(0, 0.025, 0), Color("8a5a2a"))
+			P.call(r, Toys.cyl(0.03, 0.035, 1.0, 8), Vector3(0, 0.52, 0), Color("b07a44"))
+			P.call(r, Toys.sph(0.05), Vector3(0, 1.04, 0), Color("b07a44"))
+			P.call(r, Toys.cyl(0.02, 0.02, 0.56, 8), Vector3(0, 0.9, 0), Color("b07a44"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			var sc := [["e8413b", "fdfdf4"], ["3a8ae8", "ffd23a"]]
+			for s in 2:
+				var x := -0.17 + s * 0.34
+				P.call(r, Toys.box(Vector3(0.11, 0.05, 0.1)), Vector3(x, 0.925, 0), Color(sc[s][0]))
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.box(Vector3(0.11, 0.46, 0.025)), Vector3(x, 0.68, sz * 0.04), Color(sc[s][0]))
+					for k in 3:
+						P.call(r, Toys.box(Vector3(0.115, 0.04, 0.03)), Vector3(x, 0.52 + k * 0.11, sz * 0.04), Color(sc[s][1]), Vector3.ONE, Vector3.ZERO, false)
+					for k in 3:
+						P.call(r, Toys.box(Vector3(0.02, 0.05, 0.02)), Vector3(x - 0.035 + k * 0.035, 0.43, sz * 0.04), Color(sc[s][1]), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.06), Vector3(sx * 0.05, 0.3, 0.05), Color("5ec04a"), Vector3(0.8, 1.2, 0.5))
+				P.call(r, Toys.sph(0.025), Vector3(sx * 0.1, 0.32, 0.05), Color("5ec04a"))
+				P.call(r, Toys.box(Vector3(0.08, 0.025, 0.035)), Vector3(sx * 0.05, 0.235, 0.05), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.006, 0.006, 0.45, 4), Vector3(0, 0.55, 0.04), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+		"igloo_lamp":   # a little snow igloo lamp with ice brick lines, a warm glowing door and a blue light on top
+			P.call(r, Toys.hemi(0.36), Vector3(0, 0, 0), Color("f4f8ff"))
+			for bh in [0.1, 0.2, 0.28]:
+				var br := 0.36 * sqrt(1.0 - pow(bh / 0.36, 2.0)) + 0.006
+				P.call(r, Toys.cyl(br, br, 0.012, 20), Vector3(0, bh, 0), Color("a8d0f0"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.24, 0.2, 0.2)), Vector3(0, 0.1, 0.32), Color("f4f8ff"))
+			P.call(r, Toys.cyl(0.12, 0.12, 0.2, 14), Vector3(0, 0.2, 0.32), Color("f4f8ff"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.box(Vector3(0.14, 0.13, 0.02)), Vector3(0, 0.07, 0.425), Color("ffc84a"), Vector3.ONE, Vector3.ZERO, false, 0.9)
+			P.call(r, Toys.cyl(0.07, 0.07, 0.02, 14), Vector3(0, 0.135, 0.425), Color("ffc84a"), Vector3.ONE, Vector3(PI / 2, 0, 0), false, 0.9)
+			P.call(r, Toys.sph(0.05), Vector3(0, 0.38, 0), Color("8ad0ff"), Vector3.ONE, Vector3.ZERO, true, 0.8)
+		"snow_angel_rug":   # a round icy blue rug with a white snow angel and little snowflake dots
+			P.call(r, Toys.cyl(0.52, 0.52, 0.03, 28), Vector3(0, 0.015, 0), Color("fdfdf4"), Vector3(1.2, 1, 1))
+			P.call(r, Toys.cyl(0.48, 0.48, 0.04, 28), Vector3(0, 0.02, 0), Color("7fc0ee"), Vector3(1.2, 1, 1))
+			P.call(r, Toys.cyl(0.075, 0.075, 0.012, 16), Vector3(0, 0.045, -0.24), Color("fdfdff"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.1), Vector3(sx * 0.17, 0.045, -0.1), Color("fdfdff"), Vector3(2.0, 0.08, 0.8), Vector3(0, sx * 0.55, 0), false)
+			P.call(r, Toys.sph(0.1), Vector3(0, 0.045, 0.02), Color("fdfdff"), Vector3(0.8, 0.08, 1.4), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.1), Vector3(0, 0.045, 0.2), Color("fdfdff"), Vector3(2.0, 0.08, 0.9), Vector3.ZERO, false)
+			var dots := [[-0.45, -0.18], [0.46, -0.2], [-0.4, 0.22], [0.42, 0.2], [0.0, -0.4], [-0.18, 0.38], [0.2, 0.38]]
+			for d in dots:
+				for k in 3:
+					P.call(r, Toys.box(Vector3(0.07, 0.01, 0.014)), Vector3(d[0], 0.046, d[1]), Color("fdfdff"), Vector3.ONE, Vector3(0, k * PI / 3.0, 0), false)
 		"golf_windmill":   # a little mini golf windmill hole: a striped white tower, a red roof, four turning sails and a doorway
 			P.call(r, Toys.box(Vector3(0.9, 0.04, 0.72)), Vector3(0, 0.02, 0.04), Color("5ec04a"))
 			P.call(r, Toys.cyl(0.2, 0.28, 0.66, 10), Vector3(0, 0.37, 0), Color("fdfdf4"))

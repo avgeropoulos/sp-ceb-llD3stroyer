@@ -2395,6 +2395,7 @@ BOSS_LOOK = {
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
     "stonekrag": dict(skin="#c9c2b0", shell="#7a8088", hair="mane", hc="#4fae5a", extra=["spikes", "horns", "brows", "cuffs"]),
     "bullkrag": dict(skin="#c9603a", shell="#3a2c3a", hair="mane", hc="#ffb02e", extra=["spikes", "horns", "brows", "cuffs"]),
+    "snowballkrag": dict(skin="#efb24a", shell="#4ab0e0", hair="none", hc="", extra=["bobblehat", "spikes", "brows", "cuffs"]),
     "golferkrag": dict(skin="#efb24a", shell="#f2f2ea", hair="none", hc="", extra=["golfcap", "spikes", "brows", "cuffs"]),
     "stormkrag": dict(skin="#efb24a", shell="#3a6ab8", hair="none", hc="", extra=["umbrellahat", "spikes", "brows", "cuffs"]),
     "sockkrag": dict(skin="#efb24a", shell="#2aa8c8", hair="none", hc="", extra=["sockhat", "spikes", "brows", "cuffs"]),
@@ -2579,6 +2580,22 @@ def turtle_boss(name, kind, frame):
         p.line([(cx + 17, hy0 - 3), (cx + 22, hy0 - 2)], INK, 1.6)
     if "bandana" in L["extra"]:
         p.rect(cx - 7, hy0 - 6, cx + 21, hy0 - 1, rgb("#e8413b"), r=1.5)
+    if "bobblehat" in L["extra"]:   # SNOWBALL KRAG: a big red knitted bobble hat with white stripes, a ribbed white cuff, a giant fluffy pompom and an earflap with a tassel
+        HR, HW, HD = rgb("#e8413b"), rgb("#fdfdf4"), rgb("#c8ccd8")
+        p.poly([(cx - 6, hy0 - 9), (cx - 7, hy0 + 2), (cx - 1, hy0 + 2), (cx + 0, hy0 - 9)], HR)
+        p.line([(cx - 4, hy0 + 2), (cx - 4, hy0 + 8)], HW, 1.6)
+        p.oval(cx - 4, hy0 + 9.5, 2.6, 2.6, HW)
+        dome = [(cx + 6 + 14 * math.cos(math.pi * t / 20.0), hy0 - 12 - 13 * math.sin(math.pi * t / 20.0)) for t in range(21)]
+        p.poly(dome, HR)
+        p.rect(cx - 6.5, hy0 - 18, cx + 18.5, hy0 - 15.5, HW, r=0, ink=False)
+        p.rect(cx - 3, hy0 - 22.2, cx + 15, hy0 - 19.8, HW, r=0, ink=False)
+        p.rect(cx - 10, hy0 - 15, cx + 22, hy0 - 8.5, HW, r=2.5)
+        for k in range(8):
+            x = cx - 7 + k * 4
+            p.line([(x, hy0 - 14), (x, hy0 - 9.5)], HD, 1.0)
+        p.oval(cx + 6, hy0 - 28, 6.5, 6, HW)
+        for a, b in [(-4.5, -30.5), (4.5, -31), (0.5, -33.5)]:
+            p.oval(cx + 6 + a, hy0 + b, 2.6, 2.6, HW, ink=False)
     if "golfcap" in L["extra"]:   # GOLFER KRAG: a blue and white chequered golf cap with a short brim, a red pompom and a tiny golf flag
         GB, GW, GD, GR, GY = rgb("#3a6ae8"), rgb("#fdfdf4"), rgb("#23336a"), rgb("#e8413b"), rgb("#ffd23a")
         p.line([(cx - 5, hy0 - 12), (cx - 9, hy0 - 26)], INK, 2 + LW * 2)

@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 67 and Workshop.page(g) == 0, "sixty-seven pages of gear")
+				check(Workshop.pages() == 68 and Workshop.page(g) == 0, "sixty-eight pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 536, "536 pieces of gear")
+				check(Workshop.ITEMS.size() == 544, "544 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -284,6 +284,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 65, "then the sixty-sixth (BIG CLOUD)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 66, "then the sixty-seventh (BIG TEE)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 67, "then the sixty-eighth (BIG CANNON)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1789,6 +1791,27 @@ func _process(_dt: float) -> bool:
 				golfx_.step(1.0 / 60)
 			check(golfkx_.state == "ready", "QUICK TEE: ready 2.4 s sooner (%s)" % golfkx_.state)
 			golfx_.queue_free()
+			g.gear = {"bigcannon": 2, "hardpack": 2, "cannonpurse": 1, "quickcannon": 2, "longshiver": 2, "doublesplat": 1, "flurrypurse": 1, "flurrybank": 2}
+			check(absf(Workshop.splat_far(g) - 3.0) < 0.01 and Workshop.splat_dmg(g) == 4 and Workshop.splat_coins(g) == 1 and absf(Workshop.splat_cool(g) - 2.4) < 0.01, "the SNOWBALL CANNON pieces: farther, harder, a purse, a quick cannon")
+			check(absf(Workshop.splat_stun(g) - 2.0) < 0.01 and Workshop.splat_echo(g) == 1 and Workshop.flurry_coins(g) == 2 and Workshop.flurry_more(g) == 6, "... LONG SHIVER, DOUBLE SPLAT and the SNOWBALL CANNON pieces")
+			var sbfx_ := SnowCannons.new()
+			g.level.add_child(sbfx_)
+			sbfx_.setup(g, g.level)
+			var sbfkx_: Dictionary = sbfx_.add(keep10 + Vector3(0, 0, -40), SnowCannons.RING)
+			check(absf(sbfx_.reach(sbfkx_) - (SnowCannons.RING + 3.0)) < 0.01, "BIG CANNON: the snowballs fly 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(sbfx_.snowblast(sbfkx_), "snowblast")
+			var one_cannon_fire: int = int(sbfx_.reach(sbfkx_) / SnowCannons.SPEED * 60) + 3
+			for i in one_cannon_fire:
+				sbfx_.step(1.0 / 60)
+			check(sbfkx_.state == "ring", "DOUBLE SPLAT: it snowblasts a second time (%s)" % sbfkx_.state)
+			for i in one_cannon_fire:
+				sbfx_.step(1.0 / 60)
+			check(sbfkx_.state == "cool", "... then it's done")
+			for i in int((SnowCannons.COOL - 2.4) * 60) + 4:
+				sbfx_.step(1.0 / 60)
+			check(sbfkx_.state == "ready", "QUICK CANNON: ready 2.4 s sooner (%s)" % sbfkx_.state)
+			sbfx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

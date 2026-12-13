@@ -1100,6 +1100,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "holebank", "name": "HOLE BANK", "what": "The GIANT GOLF BALL at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigcannon", "name": "BIG CANNON", "what": "A SNOWBALL CANNON's snowballs fly farther", "color": "3a8ae8",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "hardpack", "name": "HARD PACK", "what": "A SNOWBALL CANNON hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "cannonpurse", "name": "CANNON PURSE", "what": "+1 coin for every bad guy a SNOWBALL CANNON reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickcannon", "name": "QUICK CANNON", "what": "SNOWBALL CANNONS get ready again sooner", "color": "8ad8ff",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longshiver", "name": "LONG SHIVER", "what": "Bad guys stay snowy longer", "color": "bfe8ff",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublesplat", "name": "DOUBLE SPLAT", "what": "Every SNOWBALL CANNON fires one more time by itself", "color": "8a5bc4",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "flurrypurse", "name": "FLURRY PURSE", "what": "+2 coins every time the SNOWBALL CANNON at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "flurrybank", "name": "FLURRY BANK", "what": "The SNOWBALL CANNON at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1455,6 +1471,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG CANNON / HARD PACK / CANNON PURSE / QUICK CANNON / LONG SHIVER / DOUBLE SPLAT (SNOWBALL CANNONS).
+static func splat_far(game) -> float:
+	return 1.5 * level(game, "bigcannon")
+
+
+static func splat_dmg(game) -> int:
+	return 2 * level(game, "hardpack")
+
+
+static func splat_coins(game) -> int:
+	return level(game, "cannonpurse")
+
+
+static func splat_cool(game) -> float:
+	return 1.2 * level(game, "quickcannon")
+
+
+static func splat_stun(game) -> float:
+	return 1.0 * level(game, "longshiver")
+
+
+static func splat_echo(game) -> int:
+	return level(game, "doublesplat")
+
+
+## FLURRY PURSE: more coins every time the SNOWBALL CANNON at home pays.
+static func flurry_coins(game) -> int:
+	return 2 * level(game, "flurrypurse")
+
+
+## FLURRY BANK: how many more times the SNOWBALL CANNON at home pays every visit.
+static func flurry_more(game) -> int:
+	return 3 * level(game, "flurrybank")
 
 
 ## BIG TEE / HARD SWING / TEE PURSE / QUICK TEE / LONG PUTT / DOUBLE FORE (GIANT GOLF BALLS).

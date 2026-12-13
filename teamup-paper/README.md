@@ -1480,6 +1480,27 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 92: SNOWBALL FORT (`snowfort`) and SNOWBALL KRAG
+
+* Snowy playground (`snowfort`) on fresh snow with icy slide paths, pine trees and snowflakes falling from a bright
+  winter sky: **SNOWBALL CANNONS** on round wooden decks with a red and white striped edge (`Level._splat_spot`,
+  `splat_spots`), **snow fort walls** with bumps on top and a red flag (`_snow_wall`), **snowball sleds** (`_snowball_sled`)
+  and **ice slides** with snowy steps up and an ice slope down (`_ice_slide`).
+* **SNOWBALL CANNONS** (`scripts/snowcannon.gd`, class `SnowCannons`, `main.gd` `snowcannons` / `snowcannons_now()`):
+  touch one (`step`, within `R`): SPLAT-SPLAT! The wooden cannon on its little cart swings round and a big ring of
+  snowballs flies out to `RING` (`SPEED` blocks a second): every bad guy it reaches takes `DMG` and gets SNOWY for `STUN`
+  s (`stuck_t`, `snowcapped`: a little pile of snow on its head, shivering), and pays `PAY` coin. It never hurts you.
+  Then it gets ready again for `COOL` s.
+* **SNOWBALL KRAG** (icy blue shell, a big knitted red bobble hat with white stripes, a ribbed white cuff, earflaps
+  with tassels and a giant fluffy pompom) is TOO TOASTY to hurt. His snow fort has 4 snowball cannons
+  (`_make_snowcannons`, `BOSS_RING`); snowballs that reach him (`splat_hit`): SPLAT-SPLAT! He's all snowy for
+  `SPLAT_STUN` s, and hits count double meanwhile.
+* **The SNOWBALL CANNON at home** (`main.gd` `home_splat`, `SnowCannons.home_spot`, `home_fun`: with a little red sled
+  and a pile of snowballs): every shot pays `HOME_PAY` coins (SNOW DAY!), `HOME_MAX` times a visit. Test:
+  `tests/snowcannon_check.gd`.
+* Workshop page 68 (544 pieces): BIG CANNON (`splat_far`), HARD PACK (`splat_dmg`), CANNON PURSE (`splat_coins`), QUICK CANNON (`splat_cool`), LONG SHIVER (`splat_stun`), DOUBLE SPLAT (`splat_echo`), FLURRY PURSE (`flurry_coins`), FLURRY BANK (`flurry_more`).
+* Test: `tests/snowfort_check.gd`.
+
 ## World 91: MINI GOLF (`minigolf`) and GOLFER KRAG
 
 * Mini golf course (`minigolf`) on a sunny green lawn with red brick paths, under a bright blue sky with sparkles:
@@ -2689,6 +2710,14 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 snowball fort decorations (482 in all)
+
+WHEEE SLED (WHEEE! Down the snowy hill we go!), IGLOO LAMP (BRRR! Snug and frosty in my igloo!) (the two noisy ones are `HomeToys`; the sled takes the house paint), SNOWBALL PILE, SNOWBALL WALL, SCARF RACK and SNOW ANGEL RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: FLAKEY (70 in all)
+
+* **FLAKEY** the smiling snowflake buddy (beat SNOWBALL KRAG) finds 48 coins every 60 s (`HomePet.snowflake_pal()`).
 
 ## 6 mini golf decorations (476 in all)
 

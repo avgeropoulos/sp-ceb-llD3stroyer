@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_splat: SnowCannons   # the SNOWBALL CANNON at home: fire it for coins (snowcannon.gd)
 var home_fore: GolfTees   # the GIANT GOLF BALL at home: tap it for coins (golftee.gd)
 var home_drizzle: RainClouds   # the RAIN CLOUD at home: poke it for coins (raincloud.gd)
 var home_wash: Washers   # the WASHING MACHINE at home: spin it for coins (washer.gd)
@@ -610,6 +611,9 @@ func _ready_level() -> void:
 		golftees = GolfTees.new()
 		level.add_child(golftees)
 		golftees.setup(self, level)
+		snowcannons = SnowCannons.new()
+		level.add_child(snowcannons)
+		snowcannons.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -1242,6 +1246,14 @@ func enter_home() -> void:
 	if mg2.size() == 1:
 		home_fore.add(mg2[0], GolfTees.RING)
 		keep_off.append(mg2[0])
+	home_splat = SnowCannons.new()   # the SNOWBALL CANNON: fire it for coins
+	level.add_child(home_splat)
+	home_splat.setup(self, level)
+	home_splat.home_fun = true
+	var sf2: Array = SnowCannons.home_spot(level, keep_off)
+	if sf2.size() == 1:
+		home_splat.add(sf2[0], SnowCannons.RING)
+		keep_off.append(sf2[0])
 	_far_hide_home_games()
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
@@ -1810,6 +1822,8 @@ func _step_home(dt: float) -> void:
 			home_drizzle.step(dt)
 		if home_fore and is_instance_valid(home_fore):
 			home_fore.step(dt)
+		if home_splat and is_instance_valid(home_splat):
+			home_splat.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -3386,6 +3400,8 @@ func _step(dt: float) -> void:
 		rainclouds.step(dt)
 	if golftees and is_instance_valid(golftees):
 		golftees.step(dt)
+	if snowcannons and is_instance_valid(snowcannons):
+		snowcannons.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -3418,7 +3434,7 @@ const HOME_GAME_FAR := 60.0
 const HOME_LABEL_FAR := 40.0
 
 func _far_hide_home_games() -> void:
-	for h in [home_fore, home_drizzle, home_wash, home_warp, home_kaboom, home_school, home_till, home_toast, home_frog, home_gum, home_prop, home_yarn, home_ffly, home_prism, home_choc, home_btn, home_tele, home_sonar, home_cup, home_hat, home_book, home_bell, home_camp, home_zoom, home_cop, home_pup, home_glim, home_flour, home_nut, home_jack, home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
+	for h in [home_splat, home_fore, home_drizzle, home_wash, home_warp, home_kaboom, home_school, home_till, home_toast, home_frog, home_gum, home_prop, home_yarn, home_ffly, home_prism, home_choc, home_btn, home_tele, home_sonar, home_cup, home_hat, home_book, home_bell, home_camp, home_zoom, home_cop, home_pup, home_glim, home_flour, home_nut, home_jack, home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
 			home_pucks, home_bumpers, home_dominoes, home_seesaws, home_bubbler]:
 		if h == null or not is_instance_valid(h):
 			continue
@@ -3437,6 +3453,17 @@ func _far_hide_home_games() -> void:
 		if nd is Label3D and (nd as Label3D).visibility_range_end == 0.0:
 			(nd as Label3D).visibility_range_end = HOME_LABEL_FAR
 			(nd as Label3D).visibility_range_end_margin = 4.0
+
+
+## SNOWBALL CANNONS (SNOWBALL FORT, SNOWBALL KRAG's snow fort): see snowcannon.gd.
+var snowcannons: SnowCannons
+
+func snowcannons_now() -> SnowCannons:
+	if snowcannons == null or not is_instance_valid(snowcannons):
+		snowcannons = SnowCannons.new()
+		level.add_child(snowcannons)
+		snowcannons.setup(self, level)
+	return snowcannons
 
 
 ## GIANT GOLF BALLS (MINI GOLF, GOLFER KRAG's mini golf course): see golftee.gd.
