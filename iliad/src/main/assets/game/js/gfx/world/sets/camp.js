@@ -216,7 +216,7 @@ export function build(api) {
   const steady = api.quality === 'low';
   const dusky = () => {
     const tod = api.ctx && api.ctx.world && api.ctx.world.timeOfDay;
-    return tod === 'dusk' || tod === 'nightfall' || tod === 'night';
+    return tod === 'dusk' || tod === 'nightfall' || tod === 'moonlit' || tod === 'night';
   };
   return {
     group,

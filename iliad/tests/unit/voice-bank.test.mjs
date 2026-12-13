@@ -36,7 +36,9 @@ test('the old battle bank is empty and frozen; only the story clips ship', () =>
   assert.ok(Object.isFrozen(VOICEBANK));
   assert.deepEqual(Object.keys(VOICEBANK), []);
   for (const key of Object.keys(VOICE)) assert.equal(pickVoiceLine(VOICEBANK, key, VOICE[key].speaker, 0), null);
-  for (const f of fs.readdirSync(path.join(GAME, 'audio/voice'))) {
+  // (the Iliad ships no recorded lines yet: the phone's text-to-speech says them, and git keeps no empty folder)
+  const voiceDir = path.join(GAME, 'audio/voice');
+  for (const f of fs.existsSync(voiceDir) ? fs.readdirSync(voiceDir) : []) {
     assert.ok(LINES[f.replace(/\.ogg$/, '')], 'clip of a story line: ' + f);
   }
 });

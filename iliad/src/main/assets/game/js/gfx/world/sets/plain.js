@@ -192,7 +192,7 @@ export function build(api) {
   let thracians = true;
   const night = () => {
     const tod = api.ctx && api.ctx.world && api.ctx.world.timeOfDay;
-    return tod === 'nightfall' || tod === 'night' || tod === 'dusk';
+    return tod === 'nightfall' || tod === 'moonlit' || tod === 'night' || tod === 'dusk';
   };
   return {
     group,

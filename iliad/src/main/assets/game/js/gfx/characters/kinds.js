@@ -695,7 +695,7 @@ const KIND_ALIAS = Object.freeze({ thersites: 'irus', thracian: 'cicone', dolon:
  * shield (here the round aspis, larger); Hector's helmet shines with its horsehair crest (6.469-470).
  */
 const HERO_LOOKS = Object.freeze({
-  achilles: { head: 'crested', trunk: 'gold', chiton: 'crimson', cloak: 'crimson', blazon: 'blazonGorgon', face: 'faceY', beard: null, shoulders: 1.06, bulk: 1.04, greaves: true },
+  achilles: { head: 'crested', trunk: 'gold', chiton: 'crimson', cloak: 'crimson', blazon: 'blazonGorgon', face: 'faceG', beard: 'short', shoulders: 1.06, bulk: 1.04, greaves: true },
   odysseus: { head: 'tusk', trunk: 'linen', chiton: 'linenPlain', cloak: 'woolRed', blazon: 'blazonDolphin', face: 'faceG', beard: 'greek', shoulders: 1.08, bulk: 1.06, greaves: true },
   ajax: { head: 'corinthian', trunk: 'bronze', chiton: 'crimson', cloak: null, blazon: 'blazonLion', face: 'faceG', beard: 'short', shoulders: 1.14, bulk: 1.14, greaves: true, shieldScale: 1.25 },
   menelaus: { head: 'crested', trunk: 'bronze', chiton: 'linenPurple', cloak: 'crimson', blazon: 'blazonBoar', face: 'faceG', beard: 'greek', shoulders: 1.04, bulk: 1.02, greaves: true },

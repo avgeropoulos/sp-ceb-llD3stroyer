@@ -33,6 +33,10 @@ export const PRESETS = {
     seaShallow: [0.11, 0.05, 0.06], seaDeep: [0.03, 0.006, 0.014], chop: 0.34 },
   // Nightfall (the Night Raid): the sun just under the ridge, a cold blue sky, a dim warm horizon.
   nightfall: { elev: 0.6, az: [0.42, -0.91], turbidity: 5, rayleigh: 3.8, mie: 0.004, mieG: 0.9, exposure: 0.56, fog: 0.0014, sun: 0.9, hemi: 0.3, env: 0.55, clouds: 0.15, cloudDensity: 0.5, haze: 1, tint: [0.55, 0.6, 1.0] },
+  // The Iliad, Book 10: the night raid, "the night was far gone, two parts of it past" (10.252-253).
+  // A moonlit night bright enough to fight in: the sun far under the ridge, a cold blue sky and
+  // fill light, the warm glow only at the horizon and in the camp fires.
+  moonlit: { elev: 1.2, az: [0.42, -0.91], turbidity: 4, rayleigh: 3.0, mie: 0.003, mieG: 0.85, exposure: 0.95, fog: 0.0016, sun: 0.7, hemi: 0.8, env: 0.95, clouds: 0.1, cloudDensity: 0.45, haze: 1, tint: [0.42, 0.52, 1.0] },
   // The Odyssey, Book 12: Zeus' squall off Thrinacia (12.403-406), "the son of Cronos set a dark
   // cloud over the hollow ship, and the sea grew dark beneath it". No sun disc, a low lead-grey sky
   // and close murk; the sea dark green-grey, running high, white-capped. The lightning flashes

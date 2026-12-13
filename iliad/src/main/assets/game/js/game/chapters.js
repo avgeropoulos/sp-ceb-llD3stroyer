@@ -165,7 +165,7 @@ export const LINES = {
 export const CHAPTERS = [
   { id: 'thersites', title: 'Thersites', book: 'Book II', kicker: 'The army runs for the ships', hero: 'odysseus', scene: { base: 'coast', sets: ['camp'], time: 'morning' }, tier: 1,
     loadout: { sword: false, shield: false, spears: 0, bow: false, arrows: 0, fists: true, weapon: 'fists' } },
-  { id: 'dolon', title: 'The Night Raid', book: 'Book X', kicker: 'Odysseus and Diomedes', hero: 'odysseus', scene: { base: 'coast', sets: ['plain'], time: 'nightfall' }, tier: 1,
+  { id: 'dolon', title: 'The Night Raid', book: 'Book X', kicker: 'Odysseus and Diomedes', hero: 'odysseus', scene: { base: 'coast', sets: ['plain'], time: 'moonlit' }, tier: 1,
     loadout: { sword: true, shield: true, spears: 2, bow: true, arrows: 12, weapon: 'sword' } },
   { id: 'alone', title: 'Odysseus Alone', book: 'Book XI', kicker: 'Cut off on the plain', hero: 'odysseus', scene: { base: 'coast', sets: ['plain'], time: 'afternoon' }, tier: 2,
     loadout: { sword: true, shield: true, spears: 2, bow: true, arrows: 12, weapon: 'sword' } },
