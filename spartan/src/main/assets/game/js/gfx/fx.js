@@ -979,6 +979,13 @@ export function createFx(ctx) {
     feel('rage');
   });
   events.on('rageReady', () => feel('rageReady'));
+  // A boss driven off: the final blow's slow motion, jolt, buzz and flash.
+  events.on('bossDefeated', (e) => {
+    tc.slowMo(FINAL_BLOW.scale, FINAL_BLOW.seconds * 1.2, true);
+    addShake('rage');
+    feel('rage');
+    ctx.events.emit('finalBlow', { target: e && e.actor, boss: true });
+  });
   events.on('shield', onShield);
   events.on('spearThrown', onSpearThrown);
   events.on('volley', onVolley);

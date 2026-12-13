@@ -1415,6 +1415,16 @@ export function createPlayer(ctx) {
   });
 
   ev.on('waveCleared', resetChain);
+  // A boss driven off (ai.js): a great bonus, and a full meter of rage.
+  ev.on('bossDefeated', () => {
+    if (!player.alive || mode !== 'battle') return;
+    addScore(1000);
+    if (rageLeft <= 0) {
+      const was = player.rage;
+      player.rage = 1;
+      if (was < 1) ev.emit('rageReady', {});
+    }
+  });
   ev.on('combo', () => {
     if (rageLeft > 0 && perks.comboExtend > 0) rageLeft = Math.min(rageDur, rageLeft + perks.comboExtend);
     fillRage('combo');

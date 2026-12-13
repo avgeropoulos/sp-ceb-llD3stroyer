@@ -63,7 +63,9 @@ export const DAYS = [
     intro: ['immortals'],
     waves: [
       { immortal: 8, archer: 3, volleyEvery: 30, alive: 6, subtitle: 'The Ten Thousand' },
-      { immortal: 10, captain: 1, archer: 3, volleyEvery: 24, alive: 7, subtitle: 'A Saka axeman leads them' },
+      { immortal: 10, captain: 1, archer: 3, volleyEvery: 24, alive: 7, subtitle: 'A Saka axeman leads them',
+        // Hydarnes himself (Herodotus 7.83, 7.211): driven off, not slain; he lives to lead the Anopaia march.
+        boss: { kind: 'immortal', name: 'Hydarnes', title: 'Commander of the Ten Thousand', hp: 540, damage: 30, guard: 0.4, scale: 1.18, delay: 16 } },
     ],
     // Herodotus 7.212
     endCard: 'Three times, it is said, the King leapt from his throne in fear for his army.',

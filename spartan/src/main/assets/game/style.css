@@ -859,6 +859,35 @@ html, body {
 }
 .hud-boons.is-shown { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity 0.3s ease, transform 0.3s ease; }
 #hud.has-boons ~ #controls .ctl-rage { visibility: hidden; }
+/* A boss's bar across the top centre (ai.js makeBoss). */
+.hud-boss {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--safe-t) + 44px);
+  width: min(420px, 50vw);
+  transform: translate(-50%, -6px);
+  opacity: 0;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+  pointer-events: none;
+  text-align: center;
+}
+.hud-boss.is-shown { opacity: 1; transform: translate(-50%, 0); }
+.hud-boss-h { display: flex; justify-content: center; align-items: baseline; gap: 10px; margin-bottom: 3px; text-shadow: var(--text-shadow); }
+.hud-boss-n { font-size: 15px; letter-spacing: 0.24em; text-transform: uppercase; color: #ffe2a6; }
+.hud-boss-t { font-style: normal; font-size: 12px; color: var(--cream); opacity: 0.85; }
+.hud-boss-hp {
+  display: block;
+  height: 8px;
+  border: 1px solid var(--bronze);
+  background: rgba(20, 8, 4, 0.75);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+.hud-boss-hp b { display: block; height: 100%; background: linear-gradient(180deg, #e0b25a, #9a6a22); transform-origin: left center; transition: transform 0.2s ease; }
+.hud-boss.is-enraged .hud-boss-hp b { background: linear-gradient(180deg, #ff6a3a, #a8261a); }
+.hud-boss.is-enraged .hud-boss-hp { animation: hud-boss-pulse 0.8s ease-in-out infinite alternate; }
+@keyframes hud-boss-pulse { to { box-shadow: 0 0 10px 2px rgba(255, 90, 50, 0.6); } }
+.hud-boss.is-beaten .hud-boss-t { color: #ffe2a6; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .hud-boss.is-enraged .hud-boss-hp { animation: none; } }
 /* The final blow of a wave: a gold flash from the edges, fading under the slow motion. */
 #hud::after {
   content: '';

@@ -393,6 +393,17 @@ export function createWaves(ctx) {
     const title = p && p.id === 'B' ? `Surge ${k + 1} of ${list.length}` : `Wave ${k + 1} of ${list.length}`;
     card('waveStart', title, w.subtitle || '', WAVE_CARD_SECONDS, k + 1);
     say('warcry');
+    // A boss (wave.boss, ai.js makeBoss): he waits at the back of the Persian line, then comes on
+    // with his own title card. He is a melee foe until driven off, so the wave waits for him.
+    if (w.boss && ctx.ai) {
+      const b = w.boss;
+      const delay = b.delay > 0 ? b.delay : 14;
+      ctx.ai.spawnEnemy(b.kind || 'immortal', 0.4, -24, { facing: 0, delay, boss: b });
+      later(delay, () => {
+        if (ctx.hud && ctx.hud.banner) ctx.hud.banner(b.name, b.title || '', 4);
+        events.emit('bossAdvance', { name: b.name });
+      });
+    }
   }
 
   function startEndless() {

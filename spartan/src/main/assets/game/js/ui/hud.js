@@ -193,6 +193,7 @@ export function createHud(ctx) {
     <div class="hud-subs"><div class="hud-sub"><span class="hud-sub-g"></span><span class="hud-sub-l"><b></b><span></span></span></div><div class="hud-sub"><span class="hud-sub-g"></span><span class="hud-sub-l"><b></b><span></span></span></div></div>
     <div class="hud-respite"><div class="hud-respite-l"><span>Respite</span><b class="hud-respite-t">0:15</b></div>
       <button class="hud-ready" data-hit type="button"><span>Ready</span><i class="hud-ready-lock"></i></button></div>
+    <div class="hud-boss" role="status"><div class="hud-boss-h"><b class="hud-boss-n"></b><em class="hud-boss-t"></em></div><i class="hud-boss-hp"><b></b></i></div>
     <div class="hud-boons" role="dialog" aria-label="A gift of the gods"><div class="hud-boons-h"><b>A gift of the gods</b><span>Choose one for this battle</span></div>
       <div class="hud-boons-row">${[0, 1, 2].map((i) => `<button class="hud-boon" data-hit data-i="${i}" type="button"><b></b><span></span><em>${i + 1}</em></button>`).join('')}</div></div>
     <div class="hud-debug"><div class="hud-dbg-row"><span>rate</span><i><b class="hud-dbg-m"></b><em class="hud-dbg-m1"></em><em class="hud-dbg-m2"></em></i></div>
@@ -234,6 +235,10 @@ export function createHud(ctx) {
   const respiteT = q('.hud-respite-t');
   const readyBtn = q('.hud-ready');
   const boonsEl = q('.hud-boons');
+  const bossEl = q('.hud-boss');
+  const bossName = q('.hud-boss-n');
+  const bossTitle = q('.hud-boss-t');
+  const bossFill = q('.hud-boss-hp b');
   const boonBtns = [...boonsEl.querySelectorAll('.hud-boon')];
   const readyLock = q('.hud-ready-lock');
   const curtainEl = q('.hud-curtain');
@@ -623,6 +628,53 @@ export function createHud(ctx) {
     for (const t of toasts) if (t.left > 0 && t.el.textContent.startsWith('Rage grows')) t.left = 1e-3;
     toast(`Rage grows: ${e.perk}`, 'is-coach', 5);
   });
+
+  // A boss (ai.js makeBoss): his bar across the top once he comes on, red when enraged; "Driven
+  // off" when beaten, then gone.
+  const boss = { actor: null, shown: false, f: -1, left: 0 };
+  function hideBoss() {
+    boss.actor = null;
+    boss.left = 0;
+    boss.f = -1;
+    boss.shown = false;
+    bossEl.classList.remove('is-shown', 'is-enraged', 'is-beaten');
+  }
+  ev.on('bossSpawn', (e) => {
+    if (!e || !e.actor) return;
+    hideBoss();
+    boss.actor = e.actor;
+    bossName.textContent = e.name || '';
+    bossTitle.textContent = e.title || '';
+  });
+  ev.on('bossEnrage', () => bossEl.classList.add('is-enraged'));
+  ev.on('bossDefeated', () => {
+    bossTitle.textContent = 'Driven off!';
+    bossEl.classList.add('is-beaten');
+    boss.left = 2.5;
+  });
+  function updateBoss(dt) {
+    const a = boss.actor;
+    if (!a) return;
+    if (boss.left > 0) {
+      boss.left -= dt;
+      if (boss.left <= 0) hideBoss();
+      return;
+    }
+    if (!a.alive) {
+      hideBoss();
+      return;
+    }
+    const show = a.state !== 'idle' && !cinematic && !(bannerLeft > 0); // after any title card (his own too)
+    if (show !== boss.shown) {
+      boss.shown = show;
+      bossEl.classList.toggle('is-shown', show);
+    }
+    const f = Math.round(clamp(a.hp / a.maxHp, 0, 1) * 200);
+    if (f !== boss.f) {
+      boss.f = f;
+      bossFill.style.transform = `scaleX(${(f / 200).toFixed(3)})`;
+    }
+  }
 
   // The final blow of a wave (fx.js): a gold flash from the edges of the view.
   let finalT = 0;
@@ -1310,6 +1362,7 @@ export function createHud(ctx) {
     updateFocus(p);
     updateLock(p, dt);
     updateCoach(p);
+    updateBoss(uiDt);
     updateTimers(uiDt, gdt);
     if (finalT > 0) {
       finalT -= dt;
@@ -1327,6 +1380,7 @@ export function createHud(ctx) {
 
   function reset() {
     hideBoons();
+    hideBoss();
     finalT = 0;
     root.classList.remove('is-final');
     rageToasted = false;

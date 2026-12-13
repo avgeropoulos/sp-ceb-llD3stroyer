@@ -21,6 +21,8 @@ export { ALLY_SLOTS, LEONIDAS_X };
 
 const LEONIDAS = 'Leonidas';
 const BLAZONS = ['blazonGorgon', 'blazonBoar', 'blazonScorpion', 'blazonClub', 'blazonLion', 'blazonGorgon', 'blazonBoar'];
+/** A boss is driven off (not killed) at this share of his health. */
+export const BOSS_DRIVEN_OFF = 0.1;
 const HEIGHTS = { spartan: 1.8, levy: 1.74, sparabara: 1.76, immortal: 1.82, archer: 1.72, captain: 1.95, dummy: 1.75, helot: 1.68 };
 const DEG = Math.PI / 180;
 const PI = Math.PI;
@@ -378,7 +380,47 @@ export function createAI(ctx) {
     return a;
   }
 
-  /** Spawns a Persian. opts: { facing, delay, role, variant, trainer, fromBehind } */
+  /**
+   * A boss (opts.boss: { name, title, hp, damage, guard, scale }): a champion of `kind`, scaled up,
+   * with heavy blows (a normal block breaks; only a perfect block stops them cleanly) and a longer,
+   * readable wind-up. Below half his health he presses harder (bossEnrage); at BOSS_DRIVEN_OFF of it
+   * he is driven off, wounded: he falls back like a retreating archer and leaves the field
+   * (bossDefeated). Hydarnes lived to lead the Immortals over the Anopaia path (Herodotus 7.215).
+   */
+  function makeBoss(a, b) {
+    const st = a.stats;
+    a.boss = { name: b.name || 'Champion', title: b.title || '', enraged: false };
+    a.stats = Object.freeze({ ...st, damage: b.damage || st.damage * 1.8, guard: b.guard ?? st.guard, heavy: true,
+      windup: st.windup * 1.25, interval: [st.interval[0] * 0.9, st.interval[1] * 0.9] });
+    a.hp = a.maxHp = b.hp || st.hp * 5;
+    a.baseBlock = a.stats.guard;
+    a.blockChance = a.baseBlock;
+    const k = b.scale || 1.18;
+    a.visual.root.scale.setScalar(k);
+    a.height = (a.height || 1.8) * k;
+    a.radius *= k;
+    ctx.events.emit('bossSpawn', { actor: a, name: a.boss.name, title: a.boss.title });
+  }
+
+  function bossEnrage(a) {
+    a.boss.enraged = true;
+    const st = a.stats;
+    a.stats = Object.freeze({ ...st, interval: [st.interval[0] * 0.65, st.interval[1] * 0.65], run: (st.run || 2.4) * 1.15 });
+    ctx.events.emit('bossEnrage', { actor: a, name: a.boss.name });
+  }
+
+  function bossDriveOff(a, hit) {
+    a.hp = Math.max(1, a.hp);
+    releaseAll(a);
+    a.strikeAt = -1;
+    a.staggerT = 0;
+    setGuard(a, false);
+    a.role = 'archer'; // brainArcher's retreat: off the field, and no longer counted as a melee foe
+    a.state = 'retreat';
+    ctx.events.emit('bossDefeated', { actor: a, name: a.boss.name, byPlayer: !!(hit && hit.byPlayer) });
+  }
+
+  /** Spawns a Persian. opts: { facing, delay, role, variant, trainer, fromBehind, boss } */
   function spawnEnemy(kind, x, z, opts = {}) {
     const stats = ENEMIES[kind] || STATS_FALLBACK;
     const role = opts.role || (kind === 'archer' ? 'archer' : 'melee');
@@ -414,7 +456,9 @@ export function createAI(ctx) {
       a.nextAttackAt = a.readyAt;
     }
     const variant = opts.variant || (kind === 'levy' ? (ctx.rng.chance(0.5) ? 'mede' : 'kissian') : undefined);
-    return addActor(a, { variant, seed: a.id });
+    addActor(a, { variant, seed: a.id });
+    if (opts.boss) makeBoss(a, opts.boss);
+    return a;
   }
 
   /** Spawns a Spartan into the line slot at world x. opts: { name, blazon, walkIn } */
@@ -593,6 +637,14 @@ export function createAI(ctx) {
 
     a.hp -= dmg;
     if (a.protected && a.hp < 1) a.hp = 1;
+    if (a.boss && a.role === 'melee') {
+      if (a.hp <= a.maxHp * BOSS_DRIVEN_OFF) {
+        bossDriveOff(a, hit);
+        res.bossDefeated = true;
+        return res;
+      }
+      if (!a.boss.enraged && a.hp <= a.maxHp * 0.5) bossEnrage(a);
+    }
     if (a.hp <= 0) {
       a.hp = 0;
       res.killed = true;

@@ -15,7 +15,9 @@ test('campaign data matches §13', () => {
   // The new Day 2 battles end on their sources' words.
   assert.deepEqual([DAYS[3].endSource, DAYS[4].endSource], ['Herodotus 7.211', 'Diodorus 11.10']);
   assert.ok(DAYS[3].waves.every((w) => meleeCount(w) > 0) && DAYS[4].waves.every((w) => meleeCount(w) > 0));
-  const pick = (w) => Object.fromEntries(Object.entries(w).filter(([k]) => k !== 'subtitle'));
+  const pick = (w) => Object.fromEntries(Object.entries(w).filter(([k]) => k !== 'subtitle' && k !== 'boss'));
+  // Hydarnes leads the Immortals' second wave: a boss, driven off rather than slain.
+  assert.deepEqual(DAYS[1].waves.map((w) => w.boss && w.boss.name), [undefined, 'Hydarnes']);
   assert.deepEqual(DAYS[0].waves.map(pick), [{ levy: 8, alive: 4 }, { levy: 12, alive: 5 }, { levy: 12, archer: 2, alive: 6, volleyEvery: 0 }, { levy: 6, sparabara: 6, alive: 6 }]);
   assert.deepEqual(DAYS[1].waves.map(pick), [{ immortal: 8, archer: 3, volleyEvery: 30, alive: 6 }, { immortal: 10, captain: 1, archer: 3, volleyEvery: 24, alive: 7 }]);
   assert.deepEqual(DAYS[2].waves.map(pick), [
@@ -163,7 +165,8 @@ test('the campaign runs from Day 1 to the end of phase C and gameOver 3.2 s afte
   assert.deepEqual(cv.slice(0, 6).map((v) => v.fromBehind), [false, true, false, true, false, true]);
   assert.ok(cv.every((v) => v.count === (v.fromBehind ? 100 : 360)));
   // The end card banner and the voice lines.
-  assert.ok(h.calls.banner[0].startsWith('Three times'));
+  assert.equal(h.calls.banner[0], 'Hydarnes', 'the boss comes on with his own card');
+  assert.ok(h.calls.banner.some((b) => b.startsWith('Three times')));
   const voices = h.log.filter((e) => e.n === 'voice');
   // 'Shields up!' at a volley warning, at most once per 12 s.
   const shields = voices.filter((v) => v.key === 'shieldsUp').map((v) => v.t);
