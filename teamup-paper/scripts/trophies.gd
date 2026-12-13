@@ -6,7 +6,7 @@ class_name Trophies
 const COLS := 10
 const GAP_X := 3
 const GAP_Z := 3
-const ROWS := 9                # room for 90 bosses
+const ROWS := 12               # room for 120 bosses
 
 
 ## Every boss, in the order you meet them (TINY KRAG is the meadow's second boss).

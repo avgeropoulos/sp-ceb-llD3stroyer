@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 65 and Workshop.page(g) == 0, "sixty-five pages of gear")
+				check(Workshop.pages() == 66 and Workshop.page(g) == 0, "sixty-six pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 520, "520 pieces of gear")
+				check(Workshop.ITEMS.size() == 528, "528 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -280,6 +280,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 63, "then the sixty-fourth (BIG PIPE)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 64, "then the sixty-fifth (BIG WASHER)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 65, "then the sixty-sixth (BIG CLOUD)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1743,6 +1745,27 @@ func _process(_dt: float) -> bool:
 				ldx_.step(1.0 / 60)
 			check(ldkx_.state == "ready", "QUICK WASHER: ready 2.4 s sooner (%s)" % ldkx_.state)
 			ldx_.queue_free()
+			g.gear = {"bigcloud": 2, "heavyrain": 2, "rainpurse": 1, "quickcloud": 2, "longdrench": 2, "doubledrizzle": 1, "puddlepurse": 1, "puddlebank": 2}
+			check(absf(Workshop.drizzle_far(g) - 3.0) < 0.01 and Workshop.drizzle_dmg(g) == 4 and Workshop.drizzle_coins(g) == 1 and absf(Workshop.drizzle_cool(g) - 2.4) < 0.01, "the RAIN CLOUD pieces: farther, harder, a purse, a quick cloud")
+			check(absf(Workshop.drizzle_stun(g) - 2.0) < 0.01 and Workshop.drizzle_echo(g) == 1 and Workshop.puddle_coins(g) == 2 and Workshop.puddle_more(g) == 6, "... LONG DRENCH, DOUBLE DRIZZLE and the RAIN CLOUD pieces")
+			var rdx_ := RainClouds.new()
+			g.level.add_child(rdx_)
+			rdx_.setup(g, g.level)
+			var rdkx_: Dictionary = rdx_.add(keep10 + Vector3(0, 0, -40), RainClouds.RING)
+			check(absf(rdx_.reach(rdkx_) - (RainClouds.RING + 3.0)) < 0.01, "BIG CLOUD: the rain goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(rdx_.pitterpat(rdkx_), "pitterpat")
+			var one_cloud_rain: int = int(rdx_.reach(rdkx_) / RainClouds.SPEED * 60) + 3
+			for i in one_cloud_rain:
+				rdx_.step(1.0 / 60)
+			check(rdkx_.state == "ring", "DOUBLE DRIZZLE: it pitterpats a second time (%s)" % rdkx_.state)
+			for i in one_cloud_rain:
+				rdx_.step(1.0 / 60)
+			check(rdkx_.state == "cool", "... then it's done")
+			for i in int((RainClouds.COOL - 2.4) * 60) + 4:
+				rdx_.step(1.0 / 60)
+			check(rdkx_.state == "ready", "QUICK CLOUD: ready 2.4 s sooner (%s)" % rdkx_.state)
+			rdx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

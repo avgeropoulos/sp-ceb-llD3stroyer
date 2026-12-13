@@ -545,6 +545,13 @@ const ITEMS := [
 	{"id": "bubble_lamp", "name": "BUBBLE LAMP", "coins": 12, "h": 1.0},
 	{"id": "sock_puppet_show", "name": "SOCK PUPPET SHOW", "coins": 16, "paint": true, "h": 1.1},
 	{"id": "bubbly_bath_mat", "name": "BUBBLY BATH MAT", "coins": 10, "h": 0.05},
+	# rainy day town things
+	{"id": "squelchy_boots", "name": "SQUELCHY BOOTS", "coins": 12, "h": 0.5},
+	{"id": "toy_raincloud", "name": "TOY RAIN CLOUD", "coins": 14, "h": 1.0},
+	{"id": "umbrella_stand", "name": "UMBRELLA STAND", "coins": 12, "h": 0.85},
+	{"id": "rainbow_lamp", "name": "RAINBOW LAMP", "coins": 14, "h": 0.75},
+	{"id": "raincoat_hook", "name": "RAINCOAT HOOK", "coins": 14, "paint": true, "h": 1.45},
+	{"id": "puddle_rug", "name": "PUDDLE RUG", "coins": 10, "h": 0.05},
 ]
 
 
@@ -2558,6 +2565,89 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"squelchy_boots":   # a pair of shiny yellow rain boots with red tops, standing in a little blue puddle
+			P.call(r, Toys.cyl(0.36, 0.36, 0.02, 20), Vector3(0, 0.01, 0), Color("6ab8f4"), Vector3(1.2, 1, 0.9), Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.16, 0.1, 0.3)), Vector3(sx * 0.13, 0.06, 0.05), Color("ffd23a"))
+				P.call(r, Toys.sph(0.08), Vector3(sx * 0.13, 0.06, 0.19), Color("ffd23a"), Vector3(1, 0.62, 0.7))
+				P.call(r, Toys.cyl(0.09, 0.09, 0.34, 14), Vector3(sx * 0.13, 0.27, -0.03), Color("ffd23a"))
+				P.call(r, Toys.cyl(0.1, 0.1, 0.05, 14), Vector3(sx * 0.13, 0.45, -0.03), Color("e8413b"))
+				P.call(r, Toys.box(Vector3(0.17, 0.025, 0.31)), Vector3(sx * 0.13, 0.02, 0.05), Color("5a4a3a"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.025), Vector3(sx * 0.13 - 0.04, 0.33, 0.06), Color("ffffff"), Vector3(0.6, 1.6, 0.4), Vector3.ZERO, false)
+			for k in 4:
+				P.call(r, Toys.sph(0.025), Vector3(-0.32 + k * 0.21, 0.05, 0.3 - (k % 2) * 0.55), Color("8ad0ff"), Vector3(0.7, 1.3, 0.7), Vector3.ZERO, false)
+		"toy_raincloud":   # a big fluffy grey toy cloud with a happy face on a little stand, with blue raindrops hanging under it
+			P.call(r, Toys.cyl(0.24, 0.27, 0.06, 18), Vector3(0, 0.03, 0), Color("8a9ab8"))
+			P.call(r, Toys.cyl(0.03, 0.035, 0.62, 8), Vector3(0, 0.37, -0.12), Color("ffd23a"))
+			var cp := [[0.0, 0.8, 0.0, 0.25], [-0.25, 0.72, 0.0, 0.18], [0.25, 0.72, 0.0, 0.19], [-0.12, 0.95, -0.04, 0.17], [0.13, 0.94, -0.05, 0.17], [0.0, 0.78, -0.15, 0.2], [-0.37, 0.67, -0.03, 0.12], [0.38, 0.67, -0.03, 0.11]]
+			for c in cp:
+				P.call(r, Toys.sph(c[3]), Vector3(c[0], c[1], c[2]), Color("c4ccd8"))
+			P.call(r, Toys.sph(0.33), Vector3(0, 0.64, -0.04), Color("98a4b8"), Vector3(1.25, 0.32, 0.7))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.04), Vector3(sx * 0.075, 0.83, 0.235), Color("23233a"), Vector3(1, 1.25, 0.5), Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.013), Vector3(sx * 0.075 - 0.01, 0.85, 0.255), Color("ffffff"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.035), Vector3(sx * 0.15, 0.76, 0.21), Color("ff9ab8"), Vector3(1, 0.6, 0.4), Vector3.ZERO, false)
+			for k in 5:
+				var sa := -0.6 + k * 0.3
+				P.call(r, Toys.sph(0.014), Vector3(sin(sa) * 0.06, 0.77 - cos(sa) * 0.025, 0.25), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			var dr := [[-0.26, 0.47, 0.05], [-0.12, 0.4, 0.08], [0.12, 0.44, 0.08], [0.27, 0.38, 0.03]]
+			for d in dr:
+				P.call(r, Toys.cyl(0.005, 0.005, 0.66 - d[1] - 0.08, 4), Vector3(d[0], (0.62 + d[1]) / 2.0 + 0.02, d[2]), Color("c8d0dc"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.04), Vector3(d[0], d[1], d[2]), Color("4aa8ff"), Vector3(0.75, 1.35, 0.75))
+		"umbrella_stand":   # a tall blue pot holding three closed umbrellas (red, yellow and green) with curly handles
+			P.call(r, Toys.cyl(0.17, 0.15, 0.42, 16), Vector3(0, 0.21, 0), Color("3a8ae8"))
+			P.call(r, Toys.cyl(0.18, 0.18, 0.04, 16), Vector3(0, 0.42, 0), Color("2a6ac8"))
+			P.call(r, Toys.cyl(0.175, 0.175, 0.03, 16), Vector3(0, 0.12, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+			var uc := ["e8413b", "ffd23a", "5ec04a"]
+			for k in 3:
+				var ua := k * TAU / 3.0
+				var ux := cos(ua) * 0.07
+				var uz := sin(ua) * 0.07
+				var lean := Vector3(sin(ua) * 0.12, 0, -cos(ua) * 0.12)
+				P.call(r, Toys.cyl(0.02, 0.1, 0.42, 10), Vector3(ux, 0.6, uz), Color(uc[k]), Vector3.ONE, lean)
+				P.call(r, Toys.cyl(0.012, 0.012, 0.1, 6), Vector3(ux * 1.5, 0.81, uz * 1.5), Color("8a5a2a"), Vector3.ONE, lean)
+				P.call(r, Toys.sph(0.035), Vector3(ux * 1.6, 0.87, uz * 1.6), Color("8a5a2a"), Vector3(1.4, 0.8, 0.8), Vector3(0, -ua, 0))
+		"rainbow_lamp":   # a glowing little rainbow arch (red, orange, yellow, green and blue) standing on two fluffy white clouds
+			var rc := ["e8413b", "ff9a3a", "ffd23a", "5ec04a", "3a8ae8"]
+			for b in 5:
+				var rr := 0.42 - b * 0.06
+				for k in 13:
+					var ra := PI * float(k) / 12.0
+					P.call(r, Toys.sph(0.04), Vector3(cos(ra) * rr, 0.08 + sin(ra) * rr, 0), Color(rc[b]), Vector3.ONE, Vector3.ZERO, false, 0.5)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.11), Vector3(sx * 0.33, 0.09, 0), Color("ffffff"))
+				P.call(r, Toys.sph(0.08), Vector3(sx * 0.46, 0.07, 0.02), Color("ffffff"))
+				P.call(r, Toys.sph(0.08), Vector3(sx * 0.22, 0.07, 0.03), Color("ffffff"))
+		"raincoat_hook":   # a coat stand with a yellow raincoat and a yellow rain hat on top
+			paint(r, Toys.cyl(0.2, 0.22, 0.05, 16), Vector3(0, 0.025, 0), Color("8a5a2a"))
+			paint(r, Toys.cyl(0.035, 0.04, 1.25, 10), Vector3(0, 0.65, 0), Color("8a5a2a"))
+			for k in 3:
+				var ka := k * TAU / 3.0
+				paint(r, Toys.box(Vector3(0.05, 0.04, 0.22)), Vector3(cos(ka) * 0.1, 0.05, sin(ka) * 0.1), Color("8a5a2a"), Vector3.ONE, Vector3(0, -ka + PI / 2, 0))
+			P.call(r, Toys.cyl(0.19, 0.19, 0.025, 18), Vector3(0, 1.3, 0), Color("ffd23a"))
+			P.call(r, Toys.cyl(0.09, 0.11, 0.12, 14), Vector3(0, 1.37, 0), Color("ffd23a"))
+			P.call(r, Toys.sph(0.09), Vector3(0, 1.43, 0), Color("ffd23a"), Vector3(1, 0.5, 1))
+			P.call(r, Toys.cyl(0.115, 0.115, 0.025, 14), Vector3(0, 1.33, 0), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.13, 0.21, 0.56, 14), Vector3(0, 0.78, 0.09), Color("ffd23a"))
+			P.call(r, Toys.sph(0.12), Vector3(0, 1.12, 0.05), Color("ffd23a"), Vector3(1, 1.05, 0.95))
+			P.call(r, Toys.sph(0.075), Vector3(0, 1.1, 0.13), Color("4a3a2a"), Vector3(1, 1.2, 0.4), Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.015, 0.5, 0.01)), Vector3(0, 0.78, 0.24), Color("d8a820"), Vector3.ONE, Vector3(-0.15, 0, 0), false)
+			for k in 3:
+				P.call(r, Toys.sph(0.022), Vector3(0.035, 0.95 - k * 0.14, 0.215 + k * 0.022), Color("e8413b"), Vector3(1, 1, 0.5), Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cap(0.05, 0.4), Vector3(sx * 0.17, 0.82, 0.1), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, sx * 0.18))
+				P.call(r, Toys.cyl(0.055, 0.055, 0.04, 10), Vector3(sx * 0.2, 0.64, 0.1), Color("e8413b"), Vector3.ONE, Vector3(0, 0, sx * 0.18), false)
+		"puddle_rug":   # a soft rug shaped like a big blue rain puddle, with ripple rings and a few raindrop splashes
+			var pb := [[0.0, 0.0, 0.42], [-0.38, 0.1, 0.28], [0.36, -0.08, 0.3], [0.1, 0.26, 0.24], [-0.1, -0.25, 0.22]]
+			for b in pb:
+				P.call(r, Toys.cyl(b[2], b[2], 0.04, 24), Vector3(b[0], 0.02, b[1]), Color("6ab8f4"))
+			for b in pb:
+				P.call(r, Toys.cyl(b[2] * 0.82, b[2] * 0.82, 0.012, 24), Vector3(b[0], 0.045, b[1]), Color("8acbf8"), Vector3.ONE, Vector3.ZERO, false)
+			var rp := [[-0.05, 0.02, 0.2], [0.38, -0.08, 0.12], [-0.38, 0.1, 0.11]]
+			for q in rp:
+				P.call(r, Toys.cyl(q[2], q[2], 0.008, 24), Vector3(q[0], 0.054, q[1]), Color("ffffff"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.cyl(q[2] - 0.03, q[2] - 0.03, 0.008, 24), Vector3(q[0], 0.058, q[1]), Color("8acbf8"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.cyl(0.03, 0.03, 0.008, 12), Vector3(q[0], 0.062, q[1]), Color("ffffff"), Vector3.ONE, Vector3.ZERO, false)
 		"toy_washer":   # a little white toy washing machine with a round window full of suds, a dial and buttons
 			P.call(r, Toys.box(Vector3(0.5, 0.55, 0.44)), Vector3(0, 0.3, 0), Color("f6f8fc"))
 			P.call(r, Toys.box(Vector3(0.51, 0.04, 0.45)), Vector3(0, 0.1, 0), Color("8fd0ff"), Vector3.ONE, Vector3.ZERO, false)

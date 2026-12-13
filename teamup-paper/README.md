@@ -974,7 +974,7 @@ after 4 s. Code: `Extras._make_shell` / `surf_on` / `surf_off` / `on_touch` / `_
 
 ### The TROPHY PLAZA at home (`scripts/trophies.gd`)
 
-* Now 10 pedestals across (`Level.TROPHY_SPOT` 30 x 29, `Trophies.COLS` 10, `ROWS` 9: room for 90 bosses).
+* Now 10 pedestals across and 12 rows deep (`Level.TROPHY_SPOT` 30 x 38, `Trophies.COLS` 10, `ROWS` 12: room for 120 bosses).
 
 North of the BOSS ARENA (`Level.TROPHY_SPOT`, under a gold arch) stands a pedestal for every boss in the game
 (17). Beat a boss in its world and its **statue** stands there for good, with its name; win its rematch in the
@@ -1479,6 +1479,27 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
 * Home games (`main.gd` `_far_hide_home_games`) aren't drawn past `HOME_GAME_FAR` (60), and name signs past
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
+
+## World 90: RAINY DAY TOWN (`rainyday`) and STORM KRAG
+
+* Rainy town (`rainyday`) on a wet green lawn with grey streets, rain falling from a grey-blue sky: **RAIN CLOUDS**
+  over round blue puddles with a yellow and red edge (`Level._drizzle_spot`, `drizzle_spots`), **giant rain boots**
+  (`_rain_boots`), **rubber duck puddles** (`_duck_puddle`) and **little block rainbows** with cloud puffs at their
+  feet (`_block_rainbow`).
+* **RAIN CLOUDS** (`scripts/raincloud.gd`, class `RainClouds`, `main.gd` `rainclouds` / `rainclouds_now()`): touch one
+  (`step`, within `R`): PITTER-PATTER SPLASH! The fluffy cloud (it has a happy face) wiggles and a big ring of rain
+  spreads out to `RING` (`SPEED` blocks a second): every bad guy it reaches takes `DMG` and gets DRENCHED for `STUN` s
+  (`stuck_t`, `drenched`: a tiny rain cloud rains over its head), and pays `PAY` coin. It never hurts you. Then it gets
+  ready again for `COOL` s.
+* **STORM KRAG** (blue shell, a big red and white striped umbrella on his head with a wavy edge, a yellow knob and
+  raindrops dripping off) is TOO DRY to hurt. His rainy street has 4 rain clouds (`_make_rainclouds`, `BOSS_RING`);
+  rain that reaches him (`drizzle_hit`): PITTER-PATTER SPLASH! He's all drenched for `DRIZZLE_STUN` s, and hits count
+  double meanwhile.
+* **The RAIN CLOUD at home** (`main.gd` `home_drizzle`, `RainClouds.home_spot`, `home_fun`: with a pair of yellow rain
+  boots and a rubber duck): every poke pays `HOME_PAY` coins (SPLISHY SPLASHY!), `HOME_MAX` times a visit. Test:
+  `tests/raincloud_check.gd`.
+* Workshop page 66 (528 pieces): BIG CLOUD (`drizzle_far`), HEAVY RAIN (`drizzle_dmg`), RAIN PURSE (`drizzle_coins`), QUICK CLOUD (`drizzle_cool`), LONG DRENCH (`drizzle_stun`), DOUBLE DRIZZLE (`drizzle_echo`), PUDDLE PURSE (`puddle_coins`), PUDDLE BANK (`puddle_more`).
+* Test: `tests/rainyday_check.gd`.
 
 ## World 89: LAUNDRY LAND (`laundry`) and SOCK KRAG
 
@@ -2648,6 +2669,14 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 rainy day town decorations (470 in all)
+
+SQUELCHY BOOTS (SQUELCH SQUELCH! SPLASH!), TOY RAIN CLOUD (PITTER-PAT, PITTER-PAT! Hello, sunshine!) (the two noisy ones are `HomeToys`), UMBRELLA STAND, RAINBOW LAMP, RAINCOAT HOOK (takes the house paint) and PUDDLE RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: DRIPPY (68 in all)
+
+* **DRIPPY** the little blue raindrop with a big smile (beat STORM KRAG) finds 46 coins every 60 s (`HomePet.raindrop_pal()`).
 
 ## 6 laundry land decorations (464 in all)
 

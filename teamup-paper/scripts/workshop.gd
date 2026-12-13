@@ -1068,6 +1068,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "sudsbank", "name": "SUDS BANK", "what": "The WASHING MACHINE at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigcloud", "name": "BIG CLOUD", "what": "A RAIN CLOUD's rain goes farther", "color": "3a8ae8",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "heavyrain", "name": "HEAVY RAIN", "what": "A RAIN CLOUD hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "rainpurse", "name": "RAIN PURSE", "what": "+1 coin for every bad guy a RAIN CLOUD reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickcloud", "name": "QUICK CLOUD", "what": "RAIN CLOUDS get ready again sooner", "color": "8ad0ff",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longdrench", "name": "LONG DRENCH", "what": "Bad guys stay drenched longer", "color": "6ab8f4",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doubledrizzle", "name": "DOUBLE DRIZZLE", "what": "Every RAIN CLOUD rains one more time by itself", "color": "8a5bc4",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "puddlepurse", "name": "PUDDLE PURSE", "what": "+2 coins every time the RAIN CLOUD at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "puddlebank", "name": "PUDDLE BANK", "what": "The RAIN CLOUD at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1423,6 +1439,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG CLOUD / HEAVY RAIN / RAIN PURSE / QUICK CLOUD / LONG DRENCH / DOUBLE DRIZZLE (RAIN CLOUDS).
+static func drizzle_far(game) -> float:
+	return 1.5 * level(game, "bigcloud")
+
+
+static func drizzle_dmg(game) -> int:
+	return 2 * level(game, "heavyrain")
+
+
+static func drizzle_coins(game) -> int:
+	return level(game, "rainpurse")
+
+
+static func drizzle_cool(game) -> float:
+	return 1.2 * level(game, "quickcloud")
+
+
+static func drizzle_stun(game) -> float:
+	return 1.0 * level(game, "longdrench")
+
+
+static func drizzle_echo(game) -> int:
+	return level(game, "doubledrizzle")
+
+
+## PUDDLE PURSE: more coins every time the RAIN CLOUD at home pays.
+static func puddle_coins(game) -> int:
+	return 2 * level(game, "puddlepurse")
+
+
+## PUDDLE BANK: how many more times the RAIN CLOUD at home pays every visit.
+static func puddle_more(game) -> int:
+	return 3 * level(game, "puddlebank")
 
 
 ## BIG WASHER / STRONG WASHER / WASHER PURSE / QUICK WASHER / LONG SUDS / DOUBLE SPIN (WASHING MACHINES).

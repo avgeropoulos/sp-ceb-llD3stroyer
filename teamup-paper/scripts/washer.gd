@@ -52,9 +52,9 @@ static func home_spot(lv: Level, avoid: Array) -> Array:
 			return [p]
 	# the yard is full: look round in rings further out, under open sky, away from the castle, the mine
 	# and the buildings
-	for r in range(20, 86, 4):
-		for k in 32:
-			var a := k * TAU / 32.0
+	for r in range(20, 92, 2):
+		for k in 64:
+			var a := k * TAU / 64.0
 			var p := _home_ok(lv, int(s.x + cos(a) * r), int(s.z + sin(a) * r), s.y, avoid, true)
 			if p.y > -50:
 				return [p]
