@@ -317,6 +317,129 @@ def friends():
         friend(k, k + "_act", 0.6, -0.5, 1.6, -0.4, mouth="open", act=True)
 
 
+def hero_critter(kind, name, legA=0.0, legB=0.0, armA=0.0, armB=0.0, squash=0.0, mouth="smile", act=False):
+    """TWINKLE (Christmas tree), ROBO POOPY, BOOMER (blue bomb) and REXY (little dino): the
+    friends who aren't people. Same poses as friend(): legs, arms, a mouth, and an ACTION look."""
+    p = Pen()
+    cx = 30
+    feet = 72
+    sy = 1 - squash
+
+    def legs(c_leg, c_shoe, hip, ln, w=5.5, shoe_w=5.0):
+        for a, shade in ((legB, 0.8), (legA, 1.0)):
+            fx, fy = cx + math.sin(a) * ln, hip + math.cos(a) * ln * sy
+            col = tuple(int(v * shade) for v in c_leg[:3]) + (255,)
+            p.limb(cx, hip, fx, fy, w, col)
+            p.oval(fx + 2.2, fy + 2.6, shoe_w, 3.2, c_shoe)
+
+    def arm(x, y, a, ln, w, col, hand, hand_r=3.2):
+        hx, hy = x + math.sin(a) * ln, y + math.cos(a) * ln
+        p.limb(x, y, hx, hy, w, col)
+        p.oval(hx, hy, hand_r, hand_r, hand)
+        return hx, hy
+
+    def smile(x, y, w=6):
+        if mouth == "open" or act:
+            p.oval(x, y + 1, 2.4, 2.0, rgb("#7a1f2b"))
+        elif mouth == "ow":
+            p.oval(x, y + 1, 1.8, 2.4, rgb("#7a1f2b"))
+        else:
+            p.d.arc(p._b(x - w / 2, y - 2.5, x + w / 2, y + 2.5), 20, 160, fill=INK, width=int(1.6 * SS))
+
+    if kind == "twinkle":   # a happy Christmas tree
+        G, D, T = rgb("#2fa84f"), rgb("#1f7f3a"), rgb("#8a5a35")
+        legs(T, rgb("#e8413b"), 58, 9, 5.0)
+        arm(cx - 17, 53, armB, 8, 3.6, T, G)
+        top = 10 + squash * 6
+        p.poly([(cx - 22, 60 - squash * 3), (cx + 22, 60 - squash * 3), (cx + 13, 42), (cx - 13, 42)], G)
+        p.poly([(cx - 18, 46), (cx + 18, 46), (cx + 10, 28 + squash * 4), (cx - 10, 28 + squash * 4)], G)
+        p.poly([(cx - 13, 31 + squash * 4), (cx + 13, 31 + squash * 4), (cx, top + 4)], G)
+        for (ox, oy, c) in ((-14, 55, "#ff4f6d"), (-3, 57, "#ffcf33"), (9, 56, "#4fa0ff"), (16, 53, "#c06aff"),
+                            (-9, 49, "#4fa0ff"), (-12, 38, "#ffcf33"), (13, 40, "#ff4f6d"), (-5, 26, "#ff4f6d"), (6, 22, "#4fa0ff")):
+            p.oval(cx + ox, oy + squash * 3, 2.3, 2.3, rgb(c))
+        p.line([(cx - 16, 47), (cx - 6, 50), (cx + 6, 50), (cx + 16, 47)], rgb("#ffe14a"), 1.0)
+        p.eye(cx + 2, 37 + squash * 3, 2.4, 3.2)
+        p.eye(cx + 9, 37 + squash * 3, 2.0, 3.0)
+        smile(cx + 6, 42 + squash * 3)
+        p.oval(cx - 1, 41 + squash * 3, 2.0, 1.2, rgb("#ff8fa8"), ink=False)
+        p.star(cx, top + 1, 6.5, rgb("#ffcf33"))
+        arm(cx + 17, 53, armA, 8, 3.6, T, G)
+    elif kind == "poopy":   # a silly robot poop
+        B, L, M = rgb("#8a5a35"), rgb("#a8723f"), rgb("#b8c0cc")
+        legs(M, rgb("#3f8fff"), 60, 8, 3.0, 5.2)
+        arm(cx - 15, 50, armB, 9, 2.8, M, rgb("#6a7486"), 2.6)
+        y0 = squash * 6
+        p.oval(cx, 56 + y0 * 0.3, 19, 8.5 * sy, B)
+        p.line([(cx - 14, 55 + y0 * 0.3), (cx + 14, 55 + y0 * 0.3)], L, 1.4)
+        p.oval(cx + 1, 43 + y0 * 0.6, 15, 8 * sy, B)
+        p.line([(cx - 10, 42 + y0 * 0.6), (cx + 12, 42 + y0 * 0.6)], L, 1.4)
+        p.oval(cx + 1, 31 + y0, 10, 6.5 * sy, B)
+        p.poly([(cx - 3, 27 + y0), (cx + 6, 26 + y0), (cx + 9, 18 + y0)], L)
+        p.line([(cx - 4, 26 + y0), (cx - 7, 14 + y0)], rgb("#525b6b"), 1.2)
+        p.oval(cx - 7, 13 + y0, 2.2, 2.2, rgb("#ff4f6d"))
+        p.rect(cx - 1, 38 + y0 * 0.6, cx + 15, 45 + y0 * 0.6, rgb("#2a4a8a"), r=3)
+        p.oval(cx + 4, 41.5 + y0 * 0.6, 1.8, 2.0, rgb("#9ff2ff"), ink=False)
+        p.oval(cx + 10, 41.5 + y0 * 0.6, 1.8, 2.0, rgb("#9ff2ff"), ink=False)
+        smile(cx + 7, 49 + y0 * 0.6)
+        arm(cx + 15, 50, armA, 9, 2.8, M, rgb("#6a7486"), 2.6)
+        if act:   # TOOT! a green stink cloud behind him
+            for (ox, oy, r) in ((-24, 58, 5), (-29, 51, 4), (-22, 48, 3.4)):
+                p.oval(cx + ox, oy, r, r, rgb("#9ccf3a"))
+    elif kind == "boomer":   # a friendly blue bomb
+        legs(rgb("#2b2f3c"), rgb("#ffa21f"), 62, 6, 2.6, 6.0)
+        arm(cx - 17, 46, armB, 8, 2.4, rgb("#2b2f3c"), rgb("#ffffff"))
+        r = 18
+        by = 44 + squash * 4
+        p.oval(cx, by, r, r * sy, rgb("#2a6ae8"))
+        p.oval(cx - 7, by - 9, 4, 5, rgb("#9cc4ff"), ink=False)
+        p.rect(cx - 5, by - r - 4, cx + 5, by - r + 2, rgb("#8e98a8"), r=1)
+        p.line([(cx, by - r - 4), (cx + 3, by - r - 10), (cx + 7, by - r - 12)], rgb("#6e4527"), 1.6)
+        p.star(cx + 8, by - r - 13, 4.5 if not act else 7, rgb("#ffe14a"))
+        p.eye(cx + 4, by - 3, 2.8, 4.0)
+        p.eye(cx + 12, by - 3, 2.4, 3.8)
+        smile(cx + 9, by + 5, 7)
+        arm(cx + 17, 46, armA, 8, 2.4, rgb("#2b2f3c"), rgb("#ffffff"))
+        if act:   # KA-BOOM!
+            for k in range(8):
+                a = k * math.pi / 4
+                p.line([(cx + math.cos(a) * (r + 4), by + math.sin(a) * (r + 4)), (cx + math.cos(a) * (r + 10), by + math.sin(a) * (r + 10))], rgb("#7fc0ff"), 2.0)
+    elif kind == "rexy":   # a little green dino
+        G, Y = rgb("#4fc05a"), rgb("#f4e39a")
+        p.poly([(cx - 8, 52), (cx - 27, 62), (cx - 28, 58), (cx - 9, 44)], G)   # tail
+        legs(G, G, 58, 9, 7.0, 5.4)
+        arm(cx - 4, 44, armB, 6, 3.0, G, G, 2.2)
+        p.oval(cx - 1, 50 - squash * 2, 12, 11 * sy, G)
+        p.oval(cx + 3, 51 - squash * 2, 7, 8 * sy, Y, ink=False)
+        for k in range(4):   # back spikes
+            sx_, sy_ = cx - 10 - k * 2, 40 + k * 5
+            p.poly([(sx_ - 2, sy_ + 2), (sx_ - 7, sy_ - 2), (sx_ + 1, sy_ - 3)], rgb("#ff8a2a"))
+        hy = 30 + squash * 6
+        p.oval(cx + 2, hy, 12, 11, G)
+        p.oval(cx + 13, hy + 4, 9, 6.5 if not (act or mouth == "open") else 8, G)
+        if act or mouth == "open":
+            p.rect(cx + 8, hy + 3, cx + 21, hy + 7, rgb("#7a1f2b"), r=2)
+            for tx in (10, 14, 18):
+                p.poly([(cx + tx, hy + 3), (cx + tx + 2, hy + 3), (cx + tx + 1, hy + 5.5)], rgb("#ffffff"), ink=False)
+        else:
+            p.line([(cx + 8, hy + 6), (cx + 20, hy + 5)], INK, 1.4)
+            p.poly([(cx + 12, hy + 5.6), (cx + 14, hy + 5.4), (cx + 13, hy + 7.6)], rgb("#ffffff"), ink=False)
+        p.oval(cx + 19, hy + 1, 1.0, 1.0, rgb("#2a6a30"), ink=False)
+        p.eye(cx + 6, hy - 3, 2.8, 3.8)
+        p.oval(cx + 8, hy + 6, 2.2, 1.4, rgb("#ff8fa8"), ink=False)
+        arm(cx + 6, 44, armA, 6, 3.0, G, G, 2.2)
+    p.done(name)
+
+
+def critters():
+    for k in ("twinkle", "poopy", "boomer", "rexy"):
+        hero_critter(k, k + "_idle", 0.12, -0.12, 0.25, -0.25)
+        hero_critter(k, k + "_run1", 0.75, -0.6, -0.9, 0.9, mouth="open")
+        hero_critter(k, k + "_run2", -0.6, 0.75, 0.9, -0.9, mouth="open")
+        hero_critter(k, k + "_jump", 0.5, -0.9, 2.6, -1.2, mouth="open")
+        hero_critter(k, k + "_hurt", 0.4, -0.4, 2.8, -2.6, mouth="ow")
+        hero_critter(k, k + "_act", 0.6, -0.5, 1.6, -0.4, squash=0.08, mouth="open", act=True)
+
+
 def rocco_moves():
     """Rocco's Mario-64 moves for the paper look: long jump, dive, belly slide, wall kick and a
     tucked somersault turned 8 ways (the game shows them in order during a flip)."""
@@ -3084,6 +3207,7 @@ def main():
     rocco("rocco_win", 0.15, -0.15, 3.0, -0.3, mouth="open")
     rocco_moves()
     friends()
+    critters()
     # Blocky
     blocky("blocky_idle", 0.1, -0.1, 0.0, 1.25)
     blocky("blocky_run1", 0.7, -0.55, 0.4, 1.4)

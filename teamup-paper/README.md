@@ -126,6 +126,14 @@ All 5 open the **gold gate** of **Krag Jr.'s castle** (its walls can't be mined)
 throws spike balls and dives; beat him and the flag comes down: touch it to finish the world. Stars found are
 saved with the file (`stars`). Frosty Peaks is a mirror image of the layout, taller and peaky, with ice ponds.
 
+**8 layouts.** The worlds don't all look the same: each one uses one of 8 layouts (`Level.layout_of`), flipped
+left/right, with the BAD GUY CAMP and SECRET CAVE swapped round, and the TALL TOWER and SKY STEPS swapped round.
+Worlds next to each other never share a layout; Meadow keeps the first one, and the old flipped worlds
+(Frosty Peaks, Moon, Candy, Cloud, Crystal) stay flipped. The coin trails follow the challenges wherever they go.
+Because things land in different places now, a world's own toys (sandboxes, pools, magnets, ovens...) are
+placed first, and if random tries miss, `Level._fill_spots` walks the whole map to find room for enough of them.
+Red coin pillars need open flat ground all round (`_open_around`), and lost Dennis always waits south of the castle.
+
 * Code: `level.gd` `generate_open()` (+ `_castle`, `_camp`, `_tower`, `_cave`, `_sky_steps`, `keep_out`),
   `scripts/openplay.gd` (stars, floating names, gate, flag), `foes.gd` `_tick_open` / `_kragjr_open`.
 * Test: `tests/open_check.gd -- [toy] meadow|frost|dunes`: Rocco really jumps every sky step and tower stair
@@ -465,6 +473,10 @@ hero 1 -> hero 2 -> partner. New friends are announced with a "NEW FRIEND UNLOCK
 | PETAL (princess) | 3 worlds | hold JUMP in the air to FLOAT; ACTION: TWIRL bonks bad guys around her |
 | SPOTTY (mushroom-cap kid) | 4 worlds | fastest runner; ACTION: DASH knocks bad guys over |
 | BRAWLO (yellow-cap bruiser) | 5 worlds | ACTION: shoulder BASH smashes blocks and bad guys |
+| TWINKLE (Christmas tree) | start | ACTION: ORNAMENTS fly out all round her |
+| ROBO POOPY (robot poop) | start | ACTION: TOOT BOOST zooms him forward; the stink makes bad guys dizzy |
+| BOOMER (blue bomb) | start | ACTION: KA-BOOM blows up the bad guys round him |
+| REXY (little dino) | start | double jump; ACTION: CHOMP bites the bad guy in front |
 
 * Code: `scripts/team.gd` (the heroes: stats, unlocks, pictures), `Hero.become()`, `main.gd` `set_team` /
   `open_team` / `team_tap` / `team_go` / `_friend_action` / `_friend_air`, `hud.gd` `_draw_team`.
@@ -548,6 +560,22 @@ spiky ball makes you dizzy for a second and costs a star (`minigames.gd` `_stars
   more in the air, `Hero.rocket_left`), knocking over bad guys under him.
 
 Art: `gen_art.py` `FRIENDS` (`hat="ninja"` / `"robot"`), toy models in `toys.gd` `_friend`. Test: `tests/team_check.gd`.
+
+### TWINKLE, ROBO POOPY, BOOMER and REXY
+
+Four friends who aren't people, ready from the start (`Team.CRITTERS`, `need` 0):
+
+* **TWINKLE**, a happy Christmas tree with ornaments, twinkly lights and a gold star. ACTION: **ORNAMENTS**, six
+  shiny ornaments fly out all round her ("HO HO HO!"); little lights sparkle when she runs.
+* **ROBO POOPY**, a silly swirly robot poop with a blue visor, robot arms and an antenna. ACTION: **TOOT BOOST**,
+  a stinky TOOT zooms him forward; the green stink cloud makes bad guys near him dizzy (`stuck_t`).
+* **BOOMER**, a friendly blue bomb with a lit fuse. ACTION: **KA-BOOM** blows up every bad guy around him and
+  hops him up. It never hurts him.
+* **REXY**, a little green dino with a double jump. ACTION: **CHOMP**, a big bite at the bad guy in front.
+
+The TEAM screen puts the 13 cards in two rows (`hud.gd` `_team_cols`; UP / DOWN on a controller jumps rows).
+Art: `gen_art.py` `hero_critter` (paper), `toys.gd` `_critter_hero` (3D: they still have legs, arms and a head on
+pivots, so `_pose_person` animates them). Sounds `toot` and `roar` (`gen_sfx.py`). Test: `tests/team_check.gd`.
 
 ### KRAG JR. AMBUSH
 

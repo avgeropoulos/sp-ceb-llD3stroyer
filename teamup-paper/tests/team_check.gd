@@ -12,7 +12,7 @@ var hero_i := 0
 var hero_f := 0
 var start_p := Vector3.ZERO
 var top_y := 0.0
-const NEW := ["lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt"]
+const NEW := ["lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt", "twinkle", "poopy", "boomer", "rexy"]
 
 
 func _initialize() -> void:
@@ -57,7 +57,15 @@ func _process(_dt: float) -> bool:
 				# old save: Rocco + Blocky, and LUCKY unlocked (1 world cleared)
 				check(g.team == ["rocco", "blocky"], "an old save should have Rocco + Blocky (got %s)" % str(g.team))
 				check(g.heroes.rocco.who == "rocco" and g.heroes.blocky.who == "blocky", "the slots should hold Rocco and Blocky")
-				check(Team.unlocked(g.cleared_w) == ["rocco", "blocky", "lucky"], "1 world cleared should unlock LUCKY (got %s)" % str(Team.unlocked(g.cleared_w)))
+				check(Team.unlocked(g.cleared_w) == ["rocco", "blocky", "lucky", "twinkle", "poopy", "boomer", "rexy"], "1 world cleared should unlock LUCKY, and TWINKLE, ROBO POOPY, BOOMER and REXY are ready from the start (got %s)" % str(Team.unlocked(g.cleared_w)))
+				check(Team.unlocked({}).has("twinkle") and Team.unlocked({}).has("poopy"), "TWINKLE and ROBO POOPY need no worlds")
+				# the TEAM screen fits all 13 cards (two rows), none off the screen or on top of each other
+				for i in Team.ORDER.size():
+					var r: Rect2 = g.hud.team_rect(i)
+					check(Rect2(Vector2.ZERO, g.hud.size).encloses(r), "TEAM card %d should be on the screen (%s)" % [i, str(r)])
+					for j in i:
+						check(not r.intersects(g.hud.team_rect(j)), "TEAM cards %d and %d overlap" % [i, j])
+				check(g.hud.team_go_rect().position.y > g.hud._team_bottom() and g.hud.team_go_rect().end.y <= g.hud.size.y, "LET'S GO should sit under the cards, on the screen")
 				check("lucky" in g.heroes_seen, "LUCKY should be announced on arriving home")
 				# the TEAM button opens the TEAM screen
 				g.taps = {"partner": true}
@@ -189,6 +197,7 @@ func _try_action(id: String, h: Hero) -> void:
 	dummy.set_meta("spawn", -1)
 	g.foes.append(dummy)
 	var shots0: int = g.shots.size()
+	var hearts0: int = g.hearts
 	g._action(h)
 	match id:
 		"lucky":
@@ -220,6 +229,19 @@ func _try_action(id: String, h: Hero) -> void:
 			var vy1: float = h.vel.y
 			g._action(h)
 			check(h.vel.y <= vy1, "only one extra rocket in the air")
+		"twinkle":
+			check(g.shots.size() == shots0 + 6, "TWINKLE should throw 6 ornaments (%d)" % (g.shots.size() - shots0))
+			for i in 40:
+				g._update_shots(1.0 / 60)
+			check(dummy.hp < 50, "TWINKLE's ornaments should hit the bad guy")
+		"poopy":
+			check(h.dash_t > 0 and Vector2(h.vel.x, h.vel.z).length() > 10, "ROBO POOPY's TOOT BOOST should zoom him forward")
+			check(dummy.hp < 50 and dummy.stuck_t > 1.0, "ROBO POOPY's stink cloud should make the bad guy dizzy")
+		"boomer":
+			check(dummy.hp <= 47, "BOOMER's KA-BOOM should blow up the bad guy next to him (hp %d)" % dummy.hp)
+			check(g.hearts == hearts0, "KA-BOOM never hurts BOOMER")
+		"rexy":
+			check(dummy.hp <= 46, "REXY's CHOMP should bite the bad guy in front (hp %d)" % dummy.hp)
 	dummy.remove()
 	g.foes.erase(dummy)
 

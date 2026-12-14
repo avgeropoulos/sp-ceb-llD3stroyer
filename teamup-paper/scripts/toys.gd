@@ -192,6 +192,8 @@ static func build(kind: String) -> Node3D:
 			_foe2(body, p, kind)
 		"lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt":
 			_friend(body, p, kind)
+		"twinkle", "poopy", "boomer", "rexy":
+			_critter_hero(body, p, kind)
 		"bluebomb":   # a BLUE BOMB (moves like a BOMBER)
 			_foe2(body, p, "bluebomb")
 			kind = "bomber"
@@ -713,13 +715,20 @@ static func pose(a, dt: float) -> void:
 			o.rotation.y = clock * (1.6 if k % 2 == 0 else -1.1)
 		if p.has("flower"):
 			p.flower.rotation.y = sin(clock * 0.8) * 0.3
+
+	if p.has("spark"):   # BOOMER's fuse fizzles
+		p.spark.scale = Vector3.ONE * (0.8 + absf(sin(clock * 17.0)) * 0.5)
+	if p.has("star"):    # TWINKLE's star turns and twinkles
+		p.star.rotation.y = clock * 1.5
+	if p.has("tail"):    # REXY wags his tail
+		p.tail.rotation.y = sin(clock * 6.0) * 0.35
 	toy.position.x = a.sprite.position.x   # the shake Krag Jr. does before a dive
 	toy.visible = not (a.flash_t > 0 and int(a.flash_t * 20) % 2 == 1)
 	for k in ["legL", "legR", "armL", "armR", "head"]:
 		if p.has(k):
 			p[k].rotation = Vector3.ZERO
 	match kind:
-		"rocco", "blocky", "skelly", "lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt":
+		"rocco", "blocky", "skelly", "lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt", "twinkle", "poopy", "boomer", "rexy":
 			_pose_person(p, kind, anim, t)
 			_pose_grab(a, p, t)
 		"sparky", "sparky:1":
@@ -2704,6 +2713,174 @@ static func _friend(b0: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, hemi(0.48), Vector3(0, 0.3, 0), Color.WHITE, Vector3(1, 0.85, 1))
 		for sp in [Vector3(0, 0.62, 0.18), Vector3(-0.3, 0.45, 0.2), Vector3(0.3, 0.45, 0.2), Vector3(0.0, 0.5, -0.32), Vector3(-0.36, 0.4, -0.12), Vector3(0.36, 0.4, -0.12)]:
 			part(head, sph(0.1), sp, Color("e8413b"), Vector3(1, 0.5, 1), Vector3.ZERO, false)
+
+
+# ------------------------------------------------------------------ TWINKLE, ROBO POOPY, BOOMER, REXY
+## The 4 friends who aren't people (team.gd CRITTERS). Each still has legs, arms and a head on
+## pivots, so `_pose_person` walks, jumps and waves them like everyone else.
+static func _critter_hero(b0: Node3D, p: Dictionary, kind: String) -> void:
+	var b := piv(b0, Vector3.ZERO)
+	match kind:
+		"twinkle":
+			_twinkle(b, p)
+		"poopy":
+			_robo_poopy(b, p)
+		"boomer":
+			_boomer(b, p)
+		"rexy":
+			_rexy(b, p)
+
+
+## A smile: a thin dark curve made of 3 little tilted boxes.
+static func _smile(head: Node3D, y: float, z: float, w: float) -> void:
+	part(head, box(Vector3(w * 0.5, 0.035, 0.03)), Vector3(0, y - 0.015, z), INK, Vector3.ONE, Vector3.ZERO, false)
+	for s in [-1, 1]:
+		part(head, box(Vector3(w * 0.35, 0.035, 0.03)), Vector3(s * w * 0.36, y + 0.01, z - 0.01), INK, Vector3.ONE, Vector3(0, -s * 0.25, s * 0.45), false)
+
+
+## TWINKLE: a happy Christmas tree. Three green tiers, shiny ornaments and lights, a gold star
+## on top, a little trunk, branch arms with green mittens and red boots.
+static func _twinkle(b: Node3D, p: Dictionary) -> void:
+	var GREEN := Color("2fa84f")
+	var DARK := Color("1f7f3a")
+	var TRUNK := Color("8a5a35")
+	for s in [-1, 1]:
+		var leg := piv(b, Vector3(s * 0.13, 0.36, 0))
+		part(leg, cap(0.075, 0.34), Vector3(0, -0.16, 0), TRUNK)
+		part(leg, sph(0.11), Vector3(0, -0.34, 0.05), Color("e8413b"), Vector3(1, 0.6, 1.4))
+		p["legL" if s < 0 else "legR"] = leg
+	part(b, cyl(0.2, 0.22, 0.16), Vector3(0, 0.38, 0), TRUNK)
+	part(b, cyl(0.2, 0.58, 0.42), Vector3(0, 0.62, 0), GREEN)          # the bottom tier
+	part(b, cyl(0.58, 0.58, 0.05), Vector3(0, 0.42, 0), DARK, Vector3.ONE, Vector3.ZERO, false)
+	for k in 7:   # ornaments round the bottom tier
+		var a := TAU * k / 7.0 + 0.3
+		var c: Color = [Color("ff4f6d"), Color("ffcf33"), Color("4fa0ff"), Color("c06aff")][k % 4]
+		part(b, sph(0.07), Vector3(sin(a) * 0.46, 0.52, cos(a) * 0.46), c, Vector3.ONE, Vector3.ZERO, false, 0.35)
+	for s in [-1, 1]:   # branch arms with green mittens
+		var arm := piv(b, Vector3(s * 0.42, 0.78, 0))
+		part(arm, cap(0.05, 0.32), Vector3(0, -0.13, 0), TRUNK)
+		part(arm, sph(0.09), Vector3(0, -0.3, 0), GREEN)
+		p["armL" if s < 0 else "armR"] = arm
+	var head := piv(b, Vector3(0, 0.82, 0))
+	p["head"] = head
+	part(head, cyl(0.14, 0.48, 0.42), Vector3(0, 0.18, 0), GREEN)      # the middle tier: her face
+	eyes(head, 0.2, 0.33, 0.1, 0.075)
+	_smile(head, 0.07, 0.4, 0.14)
+	for s in [-1, 1]:
+		part(head, sph(0.045), Vector3(s * 0.2, 0.08, 0.37), Color("ff8fa8"), Vector3(1, 0.6, 0.4), Vector3.ZERO, false)
+	part(head, cyl(0.0, 0.36, 0.5), Vector3(0, 0.56, 0), GREEN)        # the top tier
+	for k in 9:   # a string of twinkly lights round the middle and top tiers
+		var a := TAU * k / 9.0
+		var c: Color = [Color("ff4f6d"), Color("ffe14a"), Color("4fa0ff")][k % 3]
+		var r := 0.36 if k % 2 == 0 else 0.22
+		var y := 0.0 if k % 2 == 0 else 0.48
+		if absf(sin(a)) < 0.45 and cos(a) > 0 and k % 2 == 0:
+			continue   # keep her face clear
+		part(head, sph(0.045), Vector3(sin(a) * r, y + 0.02, cos(a) * r), c, Vector3.ONE, Vector3.ZERO, false, 0.8)
+	part(head, sph(0.06), Vector3(0.1, 0.5, 0.17), Color("ffcf33"), Vector3.ONE, Vector3.ZERO, false, 0.4)
+	part(head, sph(0.06), Vector3(-0.12, 0.38, 0.22), Color("4fa0ff"), Vector3.ONE, Vector3.ZERO, false, 0.4)
+	var star := piv(head, Vector3(0, 0.88, 0))   # the gold star on top
+	part(star, cyl(0.15, 0.15, 0.06, 5), Vector3.ZERO, Color("ffcf33"), Vector3.ONE, Vector3(PI / 2, 0, 0), true, 0.7)
+	part(star, cyl(0.15, 0.15, 0.06, 5), Vector3.ZERO, Color("ffcf33"), Vector3.ONE, Vector3(PI / 2, 0, PI / 5), false, 0.7)
+	p["star"] = star
+
+
+## ROBO POOPY: a silly swirly poop with robot arms and legs, a blue visor with glowing eyes, a
+## big grin and an antenna with a red light.
+static func _robo_poopy(b: Node3D, p: Dictionary) -> void:
+	var BROWN := Color("8a5a35")
+	var LIGHT := Color("a8723f")
+	var METAL := Color("b8c0cc")
+	for s in [-1, 1]:
+		var leg := piv(b, Vector3(s * 0.15, 0.32, 0))
+		part(leg, cyl(0.05, 0.05, 0.26, 8), Vector3(0, -0.12, 0), METAL)
+		part(leg, box(Vector3(0.16, 0.09, 0.26)), Vector3(0, -0.29, 0.04), Color("3f8fff"))
+		p["legL" if s < 0 else "legR"] = leg
+	part(b, sph(0.46), Vector3(0, 0.5, 0), BROWN, Vector3(1, 0.5, 1))   # the bottom swirl
+	part(b, cyl(0.47, 0.47, 0.04), Vector3(0, 0.5, 0), LIGHT, Vector3.ONE, Vector3.ZERO, false)
+	for s in [-1, 1]:   # robot arms with grabber hands
+		var arm := piv(b, Vector3(s * 0.44, 0.62, 0))
+		part(arm, cyl(0.04, 0.04, 0.28, 8), Vector3(0, -0.12, 0), METAL)
+		part(arm, sph(0.06), Vector3(0, 0.0, 0), Color("6a7486"))
+		part(arm, box(Vector3(0.05, 0.1, 0.03)), Vector3(-0.04, -0.3, 0), Color("6a7486"), Vector3.ONE, Vector3(0, 0, 0.3))
+		part(arm, box(Vector3(0.05, 0.1, 0.03)), Vector3(0.04, -0.3, 0), Color("6a7486"), Vector3.ONE, Vector3(0, 0, -0.3))
+		p["armL" if s < 0 else "armR"] = arm
+	var head := piv(b, Vector3(0, 0.66, 0))
+	p["head"] = head
+	part(head, sph(0.36), Vector3(0, 0.12, 0), BROWN, Vector3(1, 0.6, 1))   # the middle swirl: his face
+	part(head, cyl(0.37, 0.37, 0.04), Vector3(0, 0.12, 0), LIGHT, Vector3(1, 1, 1), Vector3.ZERO, false)
+	part(head, box(Vector3(0.42, 0.13, 0.06)), Vector3(0, 0.17, 0.32), Color("2a4a8a"), Vector3.ONE, Vector3(-0.25, 0, 0))
+	for s in [-1, 1]:
+		part(head, sph(0.045), Vector3(s * 0.1, 0.18, 0.35), Color("9ff2ff"), Vector3(1, 1, 0.4), Vector3.ZERO, false, 0.9)
+	_smile(head, 0.02, 0.34, 0.16)
+	part(head, sph(0.25), Vector3(0, 0.36, -0.02), BROWN, Vector3(1, 0.65, 1))   # the top swirl
+	part(head, cyl(0.0, 0.13, 0.22), Vector3(0.03, 0.55, 0), LIGHT, Vector3.ONE, Vector3(0, 0, -0.35))   # the curly tip
+	part(head, cyl(0.012, 0.012, 0.22, 6), Vector3(-0.1, 0.62, 0), Color("525b6b"), Vector3.ONE, Vector3(0, 0, 0.25), false)
+	part(head, sph(0.045), Vector3(-0.14, 0.74, 0), Color("ff4f6d"), Vector3.ONE, Vector3.ZERO, false, 0.8)
+	for s in [-1, 1]:   # little bolts on the sides
+		part(head, cyl(0.05, 0.05, 0.05, 6), Vector3(s * 0.36, 0.12, 0), METAL, Vector3.ONE, Vector3(0, 0, PI / 2))
+
+
+## BOOMER: a friendly round blue bomb with big eyes, a lit fuse, little arms and orange shoes.
+static func _boomer(b: Node3D, p: Dictionary) -> void:
+	var BLUE := Color("2a6ae8")
+	for s in [-1, 1]:
+		var leg := piv(b, Vector3(s * 0.17, 0.24, 0))
+		part(leg, cyl(0.045, 0.045, 0.18, 8), Vector3(0, -0.08, 0), Color("2b2f3c"))
+		part(leg, sph(0.13), Vector3(0, -0.2, 0.06), Color("ffa21f"), Vector3(1, 0.6, 1.45))
+		p["legL" if s < 0 else "legR"] = leg
+	for s in [-1, 1]:
+		var arm := piv(b, Vector3(s * 0.46, 0.66, 0))
+		part(arm, cyl(0.03, 0.03, 0.2, 6), Vector3(0, -0.08, 0), Color("2b2f3c"))
+		part(arm, sph(0.08), Vector3(0, -0.22, 0), Color.WHITE)
+		p["armL" if s < 0 else "armR"] = arm
+	var head := piv(b, Vector3(0, 0.66, 0))   # the whole bomb is his head (so he nods all over)
+	p["head"] = head
+	part(head, sph(0.46), Vector3.ZERO, BLUE)
+	part(head, sph(0.1), Vector3(-0.2, 0.24, 0.3), Color("9cc4ff"), Vector3(1, 1.3, 0.5), Vector3.ZERO, false, 0.3)   # shine
+	eyes(head, 0.08, 0.39, 0.12, 0.09)
+	_smile(head, -0.1, 0.44, 0.16)
+	star_badge(head, Vector3(0, -0.1, -0.46), 0.1)
+	part(head, cyl(0.12, 0.12, 0.12), Vector3(0, 0.48, 0), Color("8e98a8"))   # the fuse cap
+	part(head, cyl(0.025, 0.025, 0.2, 6), Vector3(0.04, 0.62, 0), Color("6e4527"), Vector3.ONE, Vector3(0, 0, -0.4), false)
+	var spark := piv(head, Vector3(0.1, 0.74, 0))
+	part(spark, sph(0.07), Vector3.ZERO, Color("ffe14a"), Vector3.ONE, Vector3.ZERO, false, 1.0)
+	part(spark, sph(0.04), Vector3.ZERO, Color.WHITE, Vector3.ONE, Vector3.ZERO, false, 1.0)
+	p["spark"] = spark
+
+
+## REXY: a little green dino with a big head, a yellow belly, orange back spikes and a tail.
+static func _rexy(b: Node3D, p: Dictionary) -> void:
+	var GREEN := Color("4fc05a")
+	var BELLY := Color("f4e39a")
+	for s in [-1, 1]:
+		var leg := piv(b, Vector3(s * 0.16, 0.4, 0))
+		part(leg, cap(0.11, 0.36), Vector3(0, -0.18, 0), GREEN)
+		part(leg, sph(0.12), Vector3(0, -0.36, 0.06), GREEN, Vector3(1, 0.55, 1.35))
+		for t in [-1, 0, 1]:
+			part(leg, sph(0.03), Vector3(t * 0.05, -0.37, 0.21), Color.WHITE, Vector3.ONE, Vector3.ZERO, false)
+		p["legL" if s < 0 else "legR"] = leg
+	part(b, cap(0.3, 0.72), Vector3(0, 0.72, 0), GREEN, Vector3(1, 1, 0.9))
+	part(b, cap(0.22, 0.5), Vector3(0, 0.7, 0.13), BELLY, Vector3(1, 1, 0.6), Vector3.ZERO, false)
+	var tail := piv(b, Vector3(0, 0.55, -0.25))
+	part(tail, cyl(0.04, 0.2, 0.6), Vector3(0, 0, -0.26), GREEN, Vector3.ONE, Vector3(-1.2, 0, 0))
+	p["tail"] = tail
+	for k in 4:   # spikes down the back
+		part(b, cyl(0.0, 0.07, 0.14, 4), Vector3(0, 1.02 - k * 0.17, -0.27 + k * 0.01), Color("ff8a2a"), Vector3.ONE, Vector3(-0.5, 0, 0))
+	for s in [-1, 1]:   # tiny arms
+		var arm := piv(b, Vector3(s * 0.27, 0.86, 0.12))
+		part(arm, cap(0.05, 0.2), Vector3(0, -0.07, 0.04), GREEN, Vector3.ONE, Vector3(-0.5, 0, 0))
+		p["armL" if s < 0 else "armR"] = arm
+	var head := piv(b, Vector3(0, 1.05, 0.05))
+	p["head"] = head
+	part(head, sph(0.3), Vector3(0, 0.18, 0), GREEN)
+	part(head, sph(0.22), Vector3(0, 0.1, 0.24), GREEN, Vector3(1.1, 0.8, 1))   # the snout
+	part(head, box(Vector3(0.3, 0.03, 0.02)), Vector3(0, 0.03, 0.44), INK, Vector3.ONE, Vector3.ZERO, false)
+	for s in [-1, 1]:
+		part(head, cyl(0.0, 0.03, 0.06, 4), Vector3(s * 0.08, 0.0, 0.43), Color.WHITE, Vector3.ONE, Vector3(PI, 0, 0), false)   # teeth
+		part(head, sph(0.025), Vector3(s * 0.06, 0.16, 0.46), Color("2a6a30"), Vector3.ONE, Vector3.ZERO, false)   # nostrils
+		part(head, sph(0.05), Vector3(s * 0.2, 0.06, 0.28), Color("ff8fa8"), Vector3(1, 0.6, 0.4), Vector3.ZERO, false)
+	eyes(head, 0.3, 0.2, 0.13, 0.085)
 
 
 # ------------------------------------------------------------------ KING BOMBO + grab poses

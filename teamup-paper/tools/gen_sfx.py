@@ -70,4 +70,7 @@ save("woof", seq(tone(500, 280, 0.09, "tri", 0.7), [0] * 1500, tone(520, 260, 0.
 save("alert", seq(tone(1200, 1200, 0.06, vol=0.25), [0] * 800, tone(1200, 1200, 0.06, vol=0.25)))
 save("clear", seq(*[tone(f, f, d, vol=0.3) for f, d in ((523, .12), (659, .12), (784, .12), (1047, .24), (784, .12), (1047, .5))]))
 save("boss_down", seq(*[tone(f, f * 0.7, 0.12, vol=0.35) for f in (800, 700, 600, 500, 400, 300)], noise(0.6, 0.8, 0.2, 7)))
+# ROBO POOPY's TOOT (a wobbly low buzz) and REXY's little ROAR
+save("toot", [v * (0.6 + 0.4 * math.sin(i / RATE * 2 * math.pi * 23)) for i, v in enumerate(mix(tone(110, 70, 0.45, "square", 0.45, 0.3, 0.02), noise(0.4, 0.25, 0.08, 8)))])
+save("roar", mix(tone(260, 150, 0.35, "square", 0.3, 0.35, 0.03), noise(0.35, 0.45, 0.3, 9)))
 print("sfx written")

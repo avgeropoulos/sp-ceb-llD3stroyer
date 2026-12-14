@@ -2093,27 +2093,43 @@ func _trident(c: Vector2, r: float) -> void:
 
 
 # ------------------------------------------------------------------ TEAM: 2 heroes + 1 partner
-func _team_card() -> Vector2:
+## The TEAM cards go in one row, or two rows once there are more than 9 friends.
+func _team_cols() -> int:
 	var n := Team.ORDER.size()
-	var w := minf(170.0, (size.x - 60 - 12.0 * (n - 1)) / n)
-	return Vector2(w, minf(250.0, size.y * 0.36))
+	return n if n <= 9 else ceili(n / 2.0)
+
+
+func _team_card() -> Vector2:
+	var cols := _team_cols()
+	var rows := ceili(Team.ORDER.size() / float(cols))
+	var w := minf(170.0, (size.x - 60 - 12.0 * (cols - 1)) / cols)
+	var h := minf(250.0, size.y * 0.36) if rows == 1 else minf(200.0, (size.y * 0.5 - 12.0) / rows)
+	return Vector2(w, h)
 
 
 func team_rect(i: int) -> Rect2:
 	var c := _team_card()
-	var n := Team.ORDER.size()
-	var x0 := (size.x - (c.x * n + 12.0 * (n - 1))) * 0.5
-	return Rect2(x0 + i * (c.x + 12.0), size.y * 0.17, c.x, c.y)
+	var cols := _team_cols()
+	var row := i / cols
+	var in_row := mini(cols, Team.ORDER.size() - row * cols)   # the last row is centred too
+	var col := i % cols
+	var x0 := (size.x - (c.x * in_row + 12.0 * (in_row - 1))) * 0.5
+	return Rect2(x0 + col * (c.x + 12.0), size.y * 0.16 + row * (c.y + 12.0), c.x, c.y)
+
+
+## The bottom of the last row of cards.
+func _team_bottom() -> float:
+	return team_rect(Team.ORDER.size() - 1).end.y
 
 
 func team_partner_rect() -> Rect2:
-	var y := team_rect(0).end.y + 92
-	return Rect2(size.x * 0.5 - 330, y, 300, 110)
+	var y := _team_bottom() + 78
+	return Rect2(size.x * 0.5 - 330, y, 300, minf(110.0, size.y - y - 8))
 
 
 func team_go_rect() -> Rect2:
-	var y := team_rect(0).end.y + 92
-	return Rect2(size.x * 0.5 + 30, y + 20, 300, 76)
+	var y := _team_bottom() + 78
+	return Rect2(size.x * 0.5 + 30, y + 14, 300, minf(76.0, size.y - y - 22))
 
 
 func _team_tap(p: Vector2) -> void:
@@ -2167,7 +2183,7 @@ func _draw_team() -> void:
 			txt("Clear %d world%s" % [Team.need(id), "s" if Team.need(id) > 1 else ""], Vector2(r.position.x, r.end.y - 8), 15, Color("8a3a3a"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 0)
 	# what the highlighted hero does
 	var cid: String = Team.ORDER[clampi(game.team_cur, 0, Team.ORDER.size() - 1)]
-	var y := team_rect(0).end.y + 34
+	var y := _team_bottom() + 30
 	if cid in open:
 		txt("%s:  %s" % [Team.name_of(cid), Team.info(cid).about], Vector2(0, y), 22, Color("fff2a8"), HORIZONTAL_ALIGNMENT_CENTER, s.x, 7)
 	else:

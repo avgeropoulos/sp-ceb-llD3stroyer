@@ -2460,6 +2460,9 @@ func _step_team() -> void:
 		team_cur = (team_cur + n - 1) % n
 	if Input.is_action_just_pressed("right"):
 		team_cur = (team_cur + 1) % n
+	var cols: int = hud._team_cols()
+	if cols < n and (Input.is_action_just_pressed("up") or Input.is_action_just_pressed("down")):
+		team_cur = (team_cur + cols) % n if team_cur < cols else team_cur - cols   # the other row
 	if action_pressed:
 		team_tap(Team.ORDER[team_cur])
 	if Input.is_action_just_pressed("swap"):
@@ -4944,7 +4947,7 @@ func _action(h: Hero) -> void:
 				h.action_t = 0.3
 				h.anim_t = 0
 				_mine(h)
-		"lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt":
+		"lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt", "twinkle", "poopy", "boomer", "rexy":
 			_friend_action(h)
 		"mon":
 			if h.action_t <= 0:
@@ -5038,6 +5041,73 @@ func _friend_action(h: Hero) -> void:
 					if is_instance_valid(f) and f.dying < 0 and not f.is_boss and f.position.distance_to(h.position) < 1.8:
 						f.hurt(3, self)
 				sfx("jump2")
+		"twinkle":   # ORNAMENTS: six shiny ornaments fly out all round her
+			h.action_t = 0.5
+			h.anim_t = 0
+			h.spin(0.4, "side")
+			var from := h.position + Vector3(0, h.height * 0.55, 0)
+			for k in 6:
+				var a := TAU * k / 6.0
+				spawn_shot("sparkle", from, Vector3(cos(a), 0.15, sin(a)) * 12.0, h, 2)
+			fx.burst(h.position + Vector3(0, h.height, 0), Color("ffe14a"), 12, 4, 3)
+			fx.burst(h.position + Vector3(0, h.height * 0.5, 0), Color("ff4f6d"), 8, 3, 3)
+			fx.text(h.position + Vector3(0, h.height + 0.8, 0), "HO HO HO!", Color("ffe14a"), 56)
+			sfx("item", -4)
+		"poopy":   # TOOT BOOST: a stinky toot zooms him forward; the stink cloud makes bad guys dizzy
+			h.action_t = 0.7
+			h.dash_t = 0.3
+			var fw := Vector3(h.facing.x, 0, h.facing.z).normalized()
+			if fw.length() < 0.1:
+				fw = Vector3.RIGHT
+			h.vel.x = fw.x * 14.0
+			h.vel.z = fw.z * 14.0
+			if not h.on_floor:
+				h.vel.y = maxf(h.vel.y, 3.0)
+			h.long_t = 0.0
+			var cloud := h.position - fw * 0.6 + Vector3(0, 0.5, 0)
+			fx.burst(cloud, Color("9ccf3a"), 16, 2.5, -1.0, 1.6)
+			fx.burst(cloud, Color("6f8f2a"), 8, 1.5, -0.5, 2.0)
+			fx.text(cloud + Vector3(0, 0.8, 0), "TOOT!", Color("b8e05a"), 60)
+			for f in foes:
+				if is_instance_valid(f) and f.dying < 0 and f.position.distance_to(h.position) < 3.2:
+					if not f.is_boss:
+						f.stuck_t = maxf(f.stuck_t, 2.5)   # P-U! too stinky to move
+					f.hurt(1, self)
+			sfx("toot")
+		"boomer":   # KA-BOOM: blows up every bad guy around him (never hurts him), and hops him up
+			h.action_t = 1.0
+			h.anim_t = 0
+			var at := h.position + Vector3(0, 0.6, 0)
+			fx.burst(at, Color("4fa0ff"), 24, 7, 6, 1.4)
+			fx.burst(at, Color("ffffff"), 12, 5, 4)
+			fx.burst(at, Color("ffb020"), 10, 4, 5)
+			fx.ring(h.position + Vector3(0, 0.3, 0), 3.4)
+			fx.text(at + Vector3(0, 1.2, 0), "KA-BOOM!", Color("7fc0ff"), 72)
+			if h.on_floor:
+				h.vel.y = h.jump_v * 0.7
+				h.on_floor = false
+				h.coyote = 0
+			for f in foes:
+				if is_instance_valid(f) and f.dying < 0 and f.position.distance_to(h.position) < 3.4:
+					f.hurt(3, self)
+			hud.buzz(40)
+			sfx("slam")
+		"rexy":   # CHOMP: a big bite at the bad guy in front
+			h.action_t = 0.4
+			h.anim_t = 0
+			var fw := Vector3(h.facing.x, 0, h.facing.z).normalized()
+			if fw.length() < 0.1:
+				fw = Vector3.RIGHT
+			var f := _foe_ahead(h, 2.6)
+			var mouth := h.position + fw * 0.9 + Vector3(0, 0.6, 0)
+			fx.text(mouth + Vector3(0, 0.9, 0), "CHOMP!", Color("8ff0a0"), 56)
+			if f != null:
+				f.hurt(4, self)
+				fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color.WHITE, 10, 4, 4)
+				sfx("stomp")
+			else:
+				fx.burst(mouth, Color("8ff0a0"), 6, 2, 2)
+				sfx("roar")
 		"spotty", "brawlo":   # DASH / BASH: a burst forward that knocks bad guys over (BRAWLO also smashes blocks)
 			h.action_t = 0.6 if h.who == "spotty" else 0.75
 			h.dash_t = 0.35 if h.who == "spotty" else 0.4
@@ -5058,6 +5128,10 @@ func _friend_air(h: Hero, dt: float) -> void:
 		h.rocket_left = 1
 	if h.who == "bolt" and not h.on_floor and h.vel.y > 4.0 and h.action_t > 0.2 and int(h.action_t * 30) % 2 == 0:
 		fx.burst(h.position + Vector3(0, 0.3, 0), Color("ffb020"), 1, 1.0, -2.0, 0.35)   # rocket flames
+	if h.who == "poopy" and h.dash_t > 0 and int(h.dash_t * 40) % 2 == 0:
+		fx.burst(h.position + Vector3(0, 0.4, 0), Color("9ccf3a"), 1, 1.0, -1.0, 1.2)   # a stinky trail
+	if h.who == "twinkle" and h.on_floor and Vector2(h.vel.x, h.vel.z).length() > 3.0 and int(h.anim_t * 8) % 6 == 0:
+		fx.burst(h.position + Vector3(0, h.height * 0.6, 0), [Color("ff4f6d"), Color("ffe14a"), Color("4fa0ff")][int(h.anim_t * 3) % 3], 1, 1.5, 2, 0.6)   # twinkly lights
 	match h.who:
 		"petal":
 			if jump_held and not h.on_floor and h.vel.y < 0 and h.float_t < 1.6:

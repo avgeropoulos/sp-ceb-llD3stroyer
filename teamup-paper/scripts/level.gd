@@ -140,6 +140,7 @@ var team_shrine := {}         # the TEAM SHRINE: {pos, pedestals}
 var keep_out: Array = []      # [center, radius]: the challenges' space
 # Mario 64-style course (see _course_heights / _course_build):
 var mountain := Vector2.ZERO     # its centre (x, z)
+var layout := 0                # which of the 8 open-world layouts (layout_of)
 var ramp_s := {}                 # Vector2i -> 0..1: cells of the spiral path (0 = bottom, 1 = top)
 var cannon_spot := Vector3.ZERO  # walk into the cannon to fly to the floating island
 var island_spot := Vector3.ZERO  # standing spot in the middle of the floating island
@@ -1355,6 +1356,10 @@ func _more_quests(start: Vector2i) -> void:
 			continue
 		var g := ground_at(o.x, o.y)
 		var hgt := 0 if red_spots.size() % 2 == 0 else 2   # every other one on a little pillar (one jump up)
+		if hgt > 0 and not _open_around(o, g, 2, 5):   # (a pillar needs open air all round, or you can't jump onto it)
+			if tries < 120:
+				continue   # look somewhere else
+			hgt = 0   # (no room anywhere: a coin on the ground then)
 		for y in hgt:
 			set_cell(o.x, g + y, o.y, STONE_BRICK if y < hgt - 1 else GOLD_BLOCK)
 		red_spots.append(Vector3(o.x + 0.5, g + hgt + 0.6, o.y + 0.5))
@@ -1381,9 +1386,12 @@ func _more_quests(start: Vector2i) -> void:
 			break
 	# LOST DOG: Dennis wandered far away; find him and walk him back to his doghouse
 	var far := Vector2i(-1, -1)
-	for i in 40:
+	for i in 160:
 		var o := _free_spot(4)
-		if o.x >= 0 and Vector2(o).distance_to(Vector2(start)) > 34:
+		# (south of the castle, so he never walks into its walls on the way home, and solid
+		# ground all the way back, if there's such a spot)
+		if o.x >= 0 and Vector2(o).distance_to(Vector2(start)) > 34 and o.y > arena.end.y + 6 \
+				and (i >= 120 or _ground_line(o, start + Vector2i(6, 3))):
 			far = o
 			break
 	if far.x >= 0:
@@ -1399,6 +1407,33 @@ func _more_quests(start: Vector2i) -> void:
 		dog_home = Vector3(hx + 1.0, g, hz + 0.3)
 		objectives.append({"id": "dog", "name": "LOST DOG", "hint": "Dennis is lost! Find him and bring him to his doghouse.",
 			"pos": dog_home + Vector3(0, 1.2, -0.6)})
+
+
+## Solid ground (no holes, water, lava or cannon) all along the straight line from a to b.
+func _ground_line(a: Vector2i, b: Vector2i) -> bool:
+	var n := int(Vector2(a).distance_to(Vector2(b)))
+	for k in n + 1:
+		var p := Vector2(a).lerp(Vector2(b), float(k) / maxf(1.0, n))
+		var x := roundi(p.x)
+		var z := roundi(p.y)
+		var g := ground_at(x, z)
+		if g <= 1 or get_cell(x, g - 1, z) in [WATER, LAVA, AIR]:
+			return false
+		if cannon_spot != Vector3.ZERO and p.distance_to(Vector2(cannon_spot.x, cannon_spot.z)) < 3.0:
+			return false   # (walking into the cannon would fly you off to the island)
+	return true
+
+
+## Open air (up to `up` blocks above g) and no hole within `r` of o.
+func _open_around(o: Vector2i, g: int, r: int, up: int) -> bool:
+	for dx in range(-r, r + 1):
+		for dz in range(-r, r + 1):
+			if ground_at(o.x + dx, o.y + dz) < g - 1:
+				return false
+			for y in up:
+				if get_cell(o.x + dx, g + y, o.y + dz) != AIR:
+					return false
+	return true
 
 
 ## The SECRET PAINTING: hung on the outside of the castle's west wall, a little too high
@@ -2407,6 +2442,19 @@ func _pyramid_room(P: Callable) -> void:
 
 ## A big open world: rolling hills, trees, five star challenges and Krag Jr.'s castle.
 ## Frosty Peaks is a mirror image of the layout so it feels like a new place.
+## Which of the 8 open-world layouts a world uses: bit 1 = flipped left/right, bit 2 = camp and
+## cave swapped, bit 4 = tower and sky steps swapped. Worlds next to each other never match;
+## Meadow keeps the first layout, and the old flipped worlds (Frosty Peaks...) stay flipped.
+static func layout_of(w: String) -> int:
+	var i := OPEN_WORLDS.find(w)
+	if i <= 0:
+		return 0
+	var lay := (i * 5) % 8
+	if w in ["frost", "moon", "candy", "cloud", "crystal"]:
+		lay |= 1
+	return lay
+
+
 func generate_open(w: String) -> void:
 	world = w
 	open = true
@@ -2426,19 +2474,32 @@ func generate_open(w: String) -> void:
 		"lava": STONE_BRICK, "candy": CANDY_CANE, "beach": PLANKS, "jungle": LOG, "cloud": GOLD_BLOCK, "toys": WOOL_RED, "crystal": DIAMOND_BLOCK, "wonder": WOOL_WHITE, "bombs": WOOL_BLUE, "fort": STONE_BRICK, "volcano": BRICK, "giant": LOG, "city": IRON_BLOCK, "pirate": PLANKS, "dino": LOG, "spooky": STONE_BRICK, "disco": GOLD_BLOCK, "circus": WOOL_RED, "sports": WOOL_BLUE, "west": PLANKS, "factory": IRON_BLOCK, "hive": GOLD_BLOCK, "clock": GOLD_BLOCK, "festival": WOOL_RED, "splash": WOOL_BLUE, "train": LOG, "knight": STONE_BRICK, "pinball": GOLD_BLOCK, "rink": WOOL_RED, "games": WOOL_YELLOW, "playground": WOOL_YELLOW, "bath": WOOL_BLUE, "funhouse": WOOL_RED, "ninja": PLANKS, "windy": PLANKS, "junk": IRON_BLOCK, "farm": PLANKS, "wizard": STONE_BRICK, "safari": SANDSTONE, "reef": SAPPHIRE_BLOCK, "dream": STAR_BLOCK, "party": CAKE, "shroom": WOOL_RED, "icecream": FROSTING, "artpark": WOOL_YELLOW, "alien": NEON, "pizza": BRICK, "pyramid": SANDSTONE, "dragon": STONE_BRICK, "herocity": BRICK, "robolab": COPPER, "skatepark": STRIPES, "trucks": WOOL_BLACK, "gooey": WOOL_GREEN, "studio": BRICK, "firestation": BRICK, "construction": WOOL_YELLOW, "treehouse": PLANKS, "bakery": WOOL_WHITE, "unicorn": WOOL_BLUE, "puppy": WOOL_RED, "police": STONE_BRICK, "raceway": WOOL_RED, "campsite": LOG, "northpole": WOOL_RED, "library": PLANKS, "magicshow": PLANKS, "themepark": PLANKS, "subbay": PLANKS, "spacestation": PLANKS, "pixelpark": PLANKS, "chocofactory": PLANKS, "rainbowhills": PLANKS, "nightforest": PLANKS, "kittytown": PLANKS, "airport": PLANKS, "gumland": PLANKS, "frogpond": PLANKS, "breakfast": PLANKS, "market": PLANKS, "school": PLANKS, "bombfactory": PLANKS, "pipeland": PLANKS, "laundry": PLANKS, "rainyday": PLANKS, "minigolf": PLANKS, "snowfort": PLANKS, "pollenpark": PLANKS, "tiki": PLANKS, "diner": PLANKS}[w]
 	var foe2: String = {"meadow": "grumbler", "frost": "penguin", "dunes": "scorpion", "swamp": "skelly", "moon": "grumbler",
 		"lava": "grumbler", "candy": "hopper", "beach": "scorpion", "jungle": "hopper", "cloud": "grumbler", "toys": "roller", "crystal": "skelly", "wonder": "hopper", "bombs": "grumbler", "fort": "grumbler", "volcano": "grumbler", "giant": "hopper", "city": "roller", "pirate": "skelly", "dino": "hopper", "spooky": "boohoo", "disco": "hopper", "circus": "roller", "sports": "grumbler", "west": "scorpion", "factory": "roller", "hive": "grumbler", "clock": "roller", "festival": "hopper", "splash": "penguin", "train": "roller", "knight": "skelly", "pinball": "roller", "rink": "penguin", "games": "roller", "playground": "hopper", "bath": "hopper", "funhouse": "roller", "ninja": "skelly", "windy": "hopper", "junk": "roller", "farm": "hopper", "wizard": "skelly", "safari": "roller", "reef": "hopper", "dream": "skelly", "party": "hopper", "shroom": "skelly", "icecream": "hopper", "artpark": "roller", "alien": "spiky", "pizza": "roller", "pyramid": "skelly", "dragon": "hopper", "herocity": "roller", "robolab": "spiky", "skatepark": "hopper", "trucks": "roller", "gooey": "grumbler", "studio": "roller", "firestation": "grumbler", "construction": "spiky", "treehouse": "hopper", "bakery": "roller", "unicorn": "hopper", "puppy": "roller", "police": "spiky", "raceway": "roller", "campsite": "hopper", "northpole": "penguin", "library": "skelly", "magicshow": "hopper", "themepark": "roller", "subbay": "spiky", "spacestation": "hopper", "pixelpark": "roller", "chocofactory": "hopper", "rainbowhills": "hopper", "nightforest": "skelly", "kittytown": "roller", "airport": "hopper", "gumland": "roller", "frogpond": "hopper", "breakfast": "roller", "market": "roller", "school": "hopper", "bombfactory": "grumbler", "pipeland": "grumbler", "laundry": "hopper", "rainyday": "grumbler", "minigolf": "grumbler", "snowfort": "grumbler", "pollenpark": "hopper", "tiki": "grumbler", "diner": "grumbler"}[w]
-	var mirror := w in ["frost", "moon", "candy", "cloud", "crystal"]
+	# every world gets one of 8 layouts (see layout_of): left/right flipped, and the camp/cave and
+	# tower/sky steps swapped round, so the challenges are somewhere new in each world
+	layout = layout_of(w)
+	var mirror := (layout & 1) == 1
 	var P := func(x: int, z: int) -> Vector2i: return Vector2i(sx - 1 - x if mirror else x, z)
 	var start: Vector2i = P.call(48, 86)
-	var camp: Vector2i = P.call(18, 64)
-	var tower: Vector2i = P.call(77, 62)
-	var cave: Vector2i = P.call(16, 32)
-	var steps: Vector2i = P.call(78, 36)
+	var west_low: Vector2i = P.call(18, 64)
+	var west_high: Vector2i = P.call(16, 32)
+	var east_low: Vector2i = P.call(77, 62)
+	var east_high: Vector2i = P.call(78, 36)
+	var swap_w := (layout & 2) != 0
+	var swap_e := (layout & 4) != 0
+	var camp: Vector2i = west_high if swap_w else west_low
+	var cave: Vector2i = west_low if swap_w else west_high
+	var tower: Vector2i = east_high if swap_e else east_low
+	var steps: Vector2i = east_low if swap_e else east_high
+	var to_wl := [start, P.call(30, 72), west_low]
+	var to_wh := [start, P.call(28, 72), P.call(24, 44), west_high]
+	var to_el := [start, east_low]
+	var to_eh := [start, P.call(70, 70), east_high]
 	arena = Rect2(30, 3, 36, 23)
 	arena_y = 6
 	var gate_front := Vector2i(int(arena.get_center().x), int(arena.end.y) + 3)
 	# the paths from the start: round the big mountain, not over it (coins show the way)
-	var trails := [[start, P.call(30, 72), camp], [start, tower], [start, P.call(28, 72), P.call(24, 44), cave],
-		[start, P.call(70, 70), steps], [start, P.call(28, 72), P.call(24, 42), P.call(34, 32), gate_front],
+	var trails := [to_wh if swap_w else to_wl, to_eh if swap_e else to_el, to_wl if swap_w else to_wh,
+		to_el if swap_e else to_eh, [start, P.call(28, 72), P.call(24, 42), P.call(34, 32), gate_front],
 		[start, P.call(48, 70)]]
 	var cloud_bridges := {}
 	cells.resize(sx * sy * sz)
@@ -3415,6 +3476,7 @@ func _world_extras(w: String) -> void:
 			for i in 500:
 				if oven_spots.size() < 10:
 					_oven_spot(_free_spot(5), i)
+			_fill_spots(5, func() -> bool: return oven_spots.size() >= 7, _oven_spot)
 			for i in 300:
 				if pizza_slices < 8:
 					_pizza_slice(_free_spot(4), i)
@@ -3550,6 +3612,7 @@ func _world_extras(w: String) -> void:
 			for i in 300:
 				if crop_patches < 8:
 					_crop_patch(_free_spot(5), i)
+			_fill_spots(5, func() -> bool: return crop_patches >= 6, _crop_patch)
 			for i in 200:
 				if scarecrows < 8:
 					_scarecrow(_free_spot(3), i)
@@ -3641,14 +3704,15 @@ func _world_extras(w: String) -> void:
 				if seesaw_spots.size() < 10:
 					_seesaw_spot(_free_spot(5), i)
 			for i in 140:
+				if sandboxes < 5:
+					_sandbox(_free_spot(6), i)   # (next: a sandbox wants a big flat square)
+			_fill_spots(6, func() -> bool: return sandboxes >= 3, _sandbox)
+			for i in 140:
 				if swing_sets < 6:
 					_swing_set(_free_spot(5), i)
 			for i in 140:
 				if play_slides < 6:
 					_play_slide(_free_spot(5), i)
-			for i in 140:
-				if sandboxes < 5:
-					_sandbox(_free_spot(6), i)
 			for i in 140:
 				if monkey_bars < 6:
 					_monkey_bars(_free_spot(5), i)
@@ -3739,6 +3803,7 @@ func _world_extras(w: String) -> void:
 			for i in 40:
 				if pools < 6:
 					_pool(_free_spot(7), i)
+			_fill_spots(7, func() -> bool: return pools >= 4, _pool)
 			for i in 240:
 				if slides < 6:
 					_water_slide(_free_spot(6), i)
@@ -3774,6 +3839,7 @@ func _world_extras(w: String) -> void:
 			for i in 30:
 				if gears < 6:
 					_gear(_free_spot(6), i)
+			_fill_spots(6, func() -> bool: return gears >= 4, _gear)
 			for i in 40:
 				if bells < 8:
 					_bell(_free_spot(5), i)
@@ -3793,19 +3859,22 @@ func _world_extras(w: String) -> void:
 				if honey_spots.size() < 8:
 					_honey_spot(_free_spot(5), i)
 		"factory":   # chimneys, giant gears, crates, pipes, robot statues, and GIANT MAGNETS with buttons
+			for i in 300:   # (first: the magnets matter most)
+				if magnet_spots.size() < 8:
+					_magnet_spot(_free_spot(6), i)
+			_fill_spots(6, func() -> bool: return magnet_spots.size() >= 6, _magnet_spot)
 			for i in 8:
 				_chimney(_free_spot(5), i)
+			_fill_spots(5, func() -> bool: return chimneys >= 4, _chimney)
 			for i in 7:
 				_gear(_free_spot(6), i)
+			_fill_spots(6, func() -> bool: return gears >= 4, _gear)
 			for i in 14:
 				_crates(_free_spot(3), i)
 			for i in 8:
 				_pipe(_free_spot(5), i)
 			for i in 5:
 				_robot_statue(_free_spot(5), i)
-			for i in 30:
-				if magnet_spots.size() < 8:
-					_magnet_spot(_free_spot(6), i)
 		"west":   # red mesas, a little wooden town, water towers, cactuses, hay, and TNT with plungers
 			for i in 40:
 				if mesas < 6:
@@ -3832,6 +3901,7 @@ func _world_extras(w: String) -> void:
 			for i in 14:
 				if made_p < 4 and _pitch(_free_spot(9), made_p):
 					made_p += 1
+			_fill_spots(9, func() -> bool: return pitches.size() >= 3, func(o: Vector2i, _i: int) -> void: _pitch(o, pitches.size()))
 			for i in 8:
 				_hoop(_free_spot(4), i)
 			for i in 6:
@@ -3914,6 +3984,7 @@ func _world_extras(w: String) -> void:
 		"city":   # skyscrapers with lit windows, street lamps and a few park trees
 			for i in 16:
 				_skyscraper(_free_spot(20), i)   # (well clear of the paths, pillars and pads)
+			_fill_spots(20, func() -> bool: return skyscrapers >= 12, _skyscraper)
 			for i in 26:   # street lamps
 				var o := _free_spot(2)
 				if o.x < 0:
@@ -7719,6 +7790,7 @@ func _glyph_wall(o: Vector2i, i: int) -> void:
 
 ## PIZZA PLAZA: a PIZZA OVEN (pizzaoven.gd) in the middle of a round red and white tiled pad.
 var oven_spots: Array = []     # Vector3
+var skyscrapers := 0
 var pizza_slices := 0
 var cheese_blocks := 0
 var tomatoes := 0
@@ -8608,6 +8680,9 @@ func _crop_patch(o: Vector2i, i: int) -> void:
 	if not _factory_ok(o, 6) or _dog_lane(o + Vector2i(2, 2), 5.0):
 		return
 	var g := ground_at(o.x, o.y)
+	for p: Vector3 in sprinkler_spots:   # never on a sprinkler's pad
+		if Vector2(p.x, p.z).distance_to(Vector2(o) + Vector2(2.5, 2.5)) < 9.0:
+			return
 	for dx in range(-1, 6):
 		for dz in range(-1, 6):
 			var x := o.x + dx
@@ -11032,6 +11107,9 @@ func _haunted_house(o: Vector2i, i: int) -> bool:
 			for dz in range(-3, 4):
 				if dx == -4 + r or dx == 4 - r or absi(dz) == 3:
 					_air_put(o.x + dx, g + hgt + r, o.y + dz, WOOL_BLACK if absi(dz) < 3 else PLANKS)
+	for y in range(g, g + 3):   # the doorway is always open, even where the ground was a bit higher
+		set_cell(o.x, y, o.y + 3, AIR)
+	hmap[o.x + (o.y + 3) * sx] = g
 	_air_put(o.x, g + 3, o.y, LANTERN)   # (hangs in the middle of the room)
 	_air_put(o.x - 2, g, o.y - 1, AMETHYST if i % 2 == 0 else GOLD)
 	haunted.append(o)
@@ -11189,6 +11267,7 @@ func _skyscraper(o: Vector2i, i: int) -> void:
 	if g_hi - g > 1:
 		return   # not on a slope or over a ledge
 	var hgt := mini(rng.randi_range(8, 17), sy - g - 6)
+	skyscrapers += 1
 	var wall: int = [STONE_BRICK, IRON_BLOCK, BRICK, WOOL_BLUE, STONE][i % 5]
 	for dx in range(-r, r + 1):
 		for dz in range(-r, r + 1):
@@ -11265,17 +11344,41 @@ func _free_spot(keep: float) -> Vector2i:
 	for tries in 60:
 		var x := rng.randi_range(3, sx - 4)
 		var z := rng.randi_range(3, sz - 4)
-		if Rect2(arena.position - Vector2(5, 5), arena.size + Vector2(10, 10)).has_point(Vector2(x, z)):
-			continue
-		var ok := true
-		for k in keep_out:
-			if Vector2(x, z).distance_to(k[0]) < k[1] + keep * 0.3:
-				ok = false
-		var g := ground_at(x, z)
-		if ok and g > 0 and get_cell(x, g, z) == AIR and get_cell(x, g + 1, z) == AIR and get_cell(x, g + 2, z) == AIR \
-				and not get_cell(x, g - 1, z) in [LAVA, WATER]:
+		if _spot_ok(x, z, keep):
 			return Vector2i(x, z)
 	return Vector2i(-1, -1)
+
+
+func _spot_ok(x: int, z: int, keep: float) -> bool:
+	if Rect2(arena.position - Vector2(5, 5), arena.size + Vector2(10, 10)).has_point(Vector2(x, z)):
+		return false
+	for k in keep_out:
+		if Vector2(x, z).distance_to(k[0]) < k[1] + keep * 0.3:
+			return false
+	var g := ground_at(x, z)
+	return g > 0 and get_cell(x, g, z) == AIR and get_cell(x, g + 1, z) == AIR and get_cell(x, g + 2, z) == AIR \
+			and not get_cell(x, g - 1, z) in [LAVA, WATER]
+
+
+## The worlds have 8 layouts, so random tries can miss the free ground: this walks the whole map,
+## in a shuffled order, and calls place(spot, i) on every free spot until enough() says stop.
+func _fill_spots(keep: float, enough: Callable, place: Callable) -> void:
+	var spots: Array[Vector2i] = []
+	for z in range(4, sz - 4, 2):
+		for x in range(4, sx - 4, 2):
+			spots.append(Vector2i(x, z))
+	for k in range(spots.size() - 1, 0, -1):
+		var j := rng.randi_range(0, k)
+		var t := spots[k]
+		spots[k] = spots[j]
+		spots[j] = t
+	var i := 0
+	for o in spots:
+		if enough.call():
+			return
+		if _spot_ok(o.x, o.y, keep):
+			place.call(o, i)
+			i += 1
 
 
 ## Krag Jr.'s castle: tall stone walls (can't be mined), a gold gate in the front.

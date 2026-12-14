@@ -3,12 +3,16 @@ class_name Team
 ## Our own look-alikes with made-up names: LUCKY (tall green brother), ALIX (Minecraft girl
 ## with orange hair), PETAL (a princess who floats), SPOTTY (mushroom-cap kid, super fast)
 ## BRAWLO (a big yellow-capped bruiser who shoulder-bashes), NINJA KIKO (throws ninja stars)
-## and ROBO BOLT (a little robot with a rocket pack).
+## and ROBO BOLT (a little robot with a rocket pack). Then 4 friends who aren't people at all:
+## TWINKLE (a happy Christmas tree), ROBO POOPY (a silly robot poop), BOOMER (a friendly blue
+## bomb) and REXY (a little dino). They're ready from the start.
 ##
 ## The game keeps two human slots, heroes.rocco (slot 1) and heroes.blocky (slot 2); the
 ## hero in each slot is whoever `Hero.who` says (Rocco and Blocky by default).
 
-const ORDER := ["rocco", "blocky", "lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt"]
+const ORDER := ["rocco", "blocky", "lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt", "twinkle", "poopy", "boomer", "rexy"]
+## The friends who aren't built like people (their own 3D models and paper pictures).
+const CRITTERS := ["twinkle", "poopy", "boomer", "rexy"]
 
 const INFO := {
 	"rocco": {"name": "ROCCO", "speed": 5.6, "jump": 12.6, "hw": 0.3, "h": 1.45, "size": 1.8, "feet": 28.0,
@@ -47,10 +51,26 @@ const INFO := {
 		"action": "ROCKET", "need": 8, "pitch": 0.9,
 		"about": "A little robot with a rocket pack! ACTION blasts him up into the sky, even in the air.",
 		"go": "Beep boop!", "hi": "BOLT ONLINE. LET'S GO!", "color": Color("54c8ff")},
+	"twinkle": {"name": "TWINKLE", "speed": 5.0, "jump": 11.8, "hw": 0.34, "h": 1.5, "size": 1.95, "feet": 30.0,
+		"action": "ORNAMENTS", "need": 0, "pitch": 1.35,
+		"about": "A happy Christmas tree! ACTION throws shiny ornaments all around her. Ho ho ho!",
+		"go": "Ho ho ho!", "hi": "Merry Christmas! Let's go!", "color": Color("2fa84f")},
+	"poopy": {"name": "ROBO POOPY", "speed": 5.4, "jump": 11.8, "hw": 0.32, "h": 1.3, "size": 1.75, "feet": 30.0,
+		"action": "TOOT BOOST", "need": 0, "pitch": 1.1,
+		"about": "A silly robot poop! ACTION: a stinky TOOT zooms him forward, and the stink cloud makes bad guys dizzy.",
+		"go": "Toot toot!", "hi": "ROBO POOPY ONLINE. PFFFT!", "color": Color("8a5a35")},
+	"boomer": {"name": "BOOMER", "speed": 5.0, "jump": 11.4, "hw": 0.34, "h": 1.3, "size": 1.75, "feet": 30.0,
+		"action": "KA-BOOM", "need": 0, "pitch": 0.9,
+		"about": "A friendly blue bomb! ACTION: KA-BOOM blows up the bad guys all around him (it never hurts him).",
+		"go": "Ka-boom!", "hi": "Let's go boom!", "color": Color("2a6ae8")},
+	"rexy": {"name": "REXY", "speed": 5.8, "jump": 12.4, "hw": 0.32, "h": 1.4, "size": 1.85, "feet": 30.0,
+		"action": "CHOMP", "need": 0, "pitch": 1.2,
+		"about": "A little dino! Double jump, and ACTION is a big CHOMP that bites the bad guy in front.",
+		"go": "Rawr!", "hi": "Rexy wants to play!", "color": Color("4fc05a")},
 }
 
 ## Heroes with a mid-air double jump (Rocco's is special: see main.gd _rocco_*).
-const DOUBLE_JUMPERS := ["rocco", "lucky", "petal", "spotty", "kiko"]
+const DOUBLE_JUMPERS := ["rocco", "lucky", "petal", "spotty", "kiko", "rexy"]
 ## Heroes who mine with ACTION (and swing a pickaxe).
 const MINERS := ["blocky", "alix"]
 
