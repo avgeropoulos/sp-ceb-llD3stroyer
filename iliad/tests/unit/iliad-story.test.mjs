@@ -81,3 +81,12 @@ test('every line is a recorded clip (tools/voice/render_en.py) of a plausible le
   }
   for (const k of Object.keys(CLIP_SECONDS)) assert.ok(LINES[k], `clip ${k} belongs to a line`);
 });
+
+test('every speaker has a studio-voice recipe (tools/voice/voices_google_en.json)', () => {
+  const v = JSON.parse(fs.readFileSync(new URL('../../tools/voice/voices_google_en.json', import.meta.url), 'utf8'));
+  for (const kind of ['speech', 'command', 'shout', 'cry']) assert.ok(v.defaults.direction_by_delivery[kind] && v.defaults.delivery[kind], kind);
+  for (const [k, l] of Object.entries(LINES)) {
+    const s = v.speakers[l.speaker];
+    assert.ok(s && s.voice && s.direction, `${k}: ${l.speaker} has a voice and a direction`);
+  }
+});

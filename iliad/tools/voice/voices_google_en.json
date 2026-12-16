@@ -1,0 +1,335 @@
+{
+  "defaults": {
+    "rate": 0.95,
+    "pitch_st": 0.0,
+    "eq": [
+      {
+        "type": "highpass",
+        "f": 70,
+        "q": 0.7
+      }
+    ],
+    "compressor": {
+      "threshold": -26,
+      "ratio": 2.5,
+      "attack": 6,
+      "release": 90,
+      "knee": 6
+    },
+    "delivery": {
+      "speech": {},
+      "command": {
+        "rate_mul": 1.04,
+        "delivery_pitch_st": 0.8,
+        "effort_eq": [
+          {
+            "type": "lowshelf",
+            "f": 250,
+            "gain": -2.0,
+            "q": 0.7
+          },
+          {
+            "type": "peak",
+            "f": 2500,
+            "gain": 3.5,
+            "q": 0.9
+          },
+          {
+            "type": "highshelf",
+            "f": 5000,
+            "gain": 1.0,
+            "q": 0.7
+          }
+        ],
+        "saturation": {
+          "drive": 1.6,
+          "mix": 0.2
+        },
+        "compressor": {
+          "threshold": -28,
+          "ratio": 3.5
+        }
+      },
+      "shout": {
+        "rate_mul": 1.03,
+        "delivery_pitch_st": 1.5,
+        "effort_eq": [
+          {
+            "type": "lowshelf",
+            "f": 300,
+            "gain": -3.5,
+            "q": 0.7
+          },
+          {
+            "type": "peak",
+            "f": 2200,
+            "gain": 5.0,
+            "q": 0.8
+          },
+          {
+            "type": "highshelf",
+            "f": 4500,
+            "gain": 2.5,
+            "q": 0.7
+          }
+        ],
+        "saturation": {
+          "drive": 2.2,
+          "mix": 0.35
+        },
+        "compressor": {
+          "threshold": -30,
+          "ratio": 4.5,
+          "attack": 4
+        }
+      },
+      "cry": {
+        "rate_mul": 0.9,
+        "delivery_pitch_st": 2.0,
+        "effort_eq": [
+          {
+            "type": "lowshelf",
+            "f": 300,
+            "gain": -3.5,
+            "q": 0.7
+          },
+          {
+            "type": "peak",
+            "f": 2200,
+            "gain": 5.0,
+            "q": 0.8
+          },
+          {
+            "type": "highshelf",
+            "f": 4500,
+            "gain": 2.5,
+            "q": 0.7
+          }
+        ],
+        "saturation": {
+          "drive": 2.6,
+          "mix": 0.4
+        },
+        "compressor": {
+          "threshold": -30,
+          "ratio": 5.0,
+          "attack": 4
+        }
+      }
+    },
+    "lang": "en-GB",
+    "engine": "gemini",
+    "scene": "You are voicing a character in a cinematic game of Homer's Iliad, set in the Bronze Age at Troy. Speak in a natural, grounded British accent, like a stage-trained actor in a historical epic film: real breath, weight and intent, never theatrical or sing-song, never like an announcer or audiobook.",
+    "_why": "Google studio voices, as Thermopylae's Leonidas (el-GR Chirp 3 HD Charon, rate 0.9, -1.5 st, this EQ). Gemini-TTS is directed by scene + direction + delivery; Chirp 3 HD fallback uses voice/rate/pitch.",
+    "direction_by_delivery": {
+      "speech": "Say the line as the scene calls for, measured and present.",
+      "command": "Deliver it as a command to men around you: firm, projected, clipped consonants, with the authority of someone obeyed.",
+      "shout": "Shout it across a battlefield at full voice, raw and urgent, straining at the peak, but keep every word clear.",
+      "cry": "Deliver it in grief and rage, voice breaking at the edges, slow, as if the words cost something."
+    }
+  },
+  "speakers": {
+    "Narrator": {
+      "voice": "Rasalgethi",
+      "direction": "You are the narrator, an old bard telling the story by a fire: deep, unhurried, warm gravel, savouring the names.",
+      "rate": 0.92,
+      "pitch_st": -0.5,
+      "eq": [
+        {
+          "type": "highpass",
+          "f": 65,
+          "q": 0.7
+        },
+        {
+          "type": "lowshelf",
+          "f": 140,
+          "gain": -1.0,
+          "q": 0.7
+        },
+        {
+          "type": "peak",
+          "f": 2800,
+          "gain": 1.5,
+          "q": 0.9
+        }
+      ]
+    },
+    "Achilles": {
+      "voice": "Algenib",
+      "direction": "You are Achilles, the greatest warrior alive, young but hard: a low, gravelly voice with banked fury under perfect control; when he speaks, men go quiet.",
+      "rate": 0.9,
+      "pitch_st": -1.0,
+      "eq": [
+        {
+          "type": "highpass",
+          "f": 65,
+          "q": 0.7
+        },
+        {
+          "type": "lowshelf",
+          "f": 140,
+          "gain": -1.0,
+          "q": 0.7
+        },
+        {
+          "type": "peak",
+          "f": 2800,
+          "gain": 1.5,
+          "q": 0.9
+        }
+      ]
+    },
+    "Hector": {
+      "voice": "Charon",
+      "direction": "You are Hector, prince and defender of Troy: deep, grave, steady, a man carrying his city and his family on his shoulders, noble even facing death.",
+      "rate": 0.9,
+      "pitch_st": -0.5,
+      "eq": [
+        {
+          "type": "highpass",
+          "f": 65,
+          "q": 0.7
+        },
+        {
+          "type": "lowshelf",
+          "f": 140,
+          "gain": -1.0,
+          "q": 0.7
+        },
+        {
+          "type": "peak",
+          "f": 2800,
+          "gain": 1.5,
+          "q": 0.9
+        }
+      ]
+    },
+    "Odysseus": {
+      "voice": "Orus",
+      "direction": "You are Odysseus, the cunning king of Ithaca: a firm, dry, low voice, wry and measured, every word chosen, a hint of a smile.",
+      "rate": 0.93,
+      "eq": [
+        {
+          "type": "highpass",
+          "f": 65,
+          "q": 0.7
+        },
+        {
+          "type": "lowshelf",
+          "f": 140,
+          "gain": -1.0,
+          "q": 0.7
+        },
+        {
+          "type": "peak",
+          "f": 2800,
+          "gain": 1.5,
+          "q": 0.9
+        }
+      ]
+    },
+    "Agamemnon": {
+      "voice": "Alnilam",
+      "direction": "You are Agamemnon, high king of the Achaeans: proud, imperious, a big chesty voice used to being obeyed, with impatience in it."
+    },
+    "Achaean": {
+      "voice": "Algieba",
+      "direction": "You are a battle-worn Achaean soldier: rough, breathless, plain-spoken."
+    },
+    "Antilochus": {
+      "voice": "Puck",
+      "direction": "You are Antilochus, a young, quick, eager charioteer, Nestor's son: bright and daring."
+    },
+    "Diomedes": {
+      "voice": "Fenrir",
+      "direction": "You are Diomedes, a fierce young lord: bold, hungry for the fight, energetic."
+    },
+    "Dolon": {
+      "voice": "Achird",
+      "direction": "You are Dolon, a Trojan spy caught at night: frightened, pleading, talking too fast."
+    },
+    "Patroclus": {
+      "voice": "Iapetus",
+      "direction": "You are Patroclus, Achilles' gentle, loyal companion: warm, earnest, clear."
+    },
+    "Scamander": {
+      "voice": "Charon",
+      "direction": "You are Scamander, the river god: vast, slow and ancient, a voice like deep water rising in anger.",
+      "pitch_st": -4.0,
+      "rate": 0.85,
+      "eq": [
+        {
+          "type": "highpass",
+          "f": 50,
+          "q": 0.7
+        },
+        {
+          "type": "lowshelf",
+          "f": 160,
+          "gain": 2.0,
+          "q": 0.7
+        }
+      ]
+    },
+    "Priam": {
+      "voice": "Enceladus",
+      "direction": "You are Priam, the old king of Troy begging for his son's body: aged, breathy, trembling but dignified."
+    },
+    "Athena": {
+      "voice": "Kore",
+      "direction": "You are Athena, goddess of wisdom and war: calm, firm, clear, utterly certain, speaking close in the hero's ear."
+    },
+    "Thersites": {
+      "voice": "Zubenelgenubi",
+      "direction": "You are Thersites, a sneering, mocking common soldier: nasal, insolent, jeering."
+    },
+    "Nestor": {
+      "voice": "Sadaltager",
+      "direction": "You are Nestor, the oldest of the kings: kindly, knowing, a little slow with age."
+    },
+    "Socus": {
+      "voice": "Umbriel",
+      "direction": "You are Socus, a Trojan warrior: proud, challenging."
+    },
+    "Menelaus": {
+      "voice": "Schedar",
+      "direction": "You are Menelaus, Helen's wronged husband: steady, earnest, a soldier king."
+    },
+    "Iris": {
+      "voice": "Leda",
+      "direction": "You are Iris, the swift messenger goddess: light, quick, urgent."
+    },
+    "Xanthus": {
+      "voice": "Algenib",
+      "direction": "You are Xanthus, Achilles' immortal horse, given a voice by Hera for a moment: slow, solemn, otherworldly, prophetic.",
+      "pitch_st": -3.0,
+      "rate": 0.85
+    },
+    "Lycaon": {
+      "voice": "Achird",
+      "direction": "You are Lycaon, a young son of Priam begging Achilles for his life: desperate, breathless, pleading."
+    },
+    "Asteropaeus": {
+      "voice": "Sadachbia",
+      "direction": "You are Asteropaeus, leader of the Paeonians: proud, boasting of his lineage."
+    },
+    "Hecuba": {
+      "voice": "Gacrux",
+      "direction": "You are Hecuba, queen of Troy, a mother in anguish: mature, raw grief."
+    },
+    "Ajax": {
+      "voice": "Alnilam",
+      "direction": "You are great Ajax, the bulwark of the Achaeans: huge, blunt, booming, few words.",
+      "pitch_st": -1.5
+    },
+    "Thetis": {
+      "voice": "Sulafat",
+      "direction": "You are Thetis, sea goddess and Achilles' mother: warm, sorrowful, tender, with the hush of the sea."
+    },
+    "Aeneas": {
+      "voice": "Schedar",
+      "direction": "You are Aeneas, Trojan prince, son of Aphrodite: noble, composed, resolute.",
+      "pitch_st": -0.7
+    }
+  }
+}
