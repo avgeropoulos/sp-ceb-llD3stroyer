@@ -69,6 +69,9 @@ export const SPEAKERS = {
   Hecuba: { pitch: 1.12, rate: 0.86 },
   Hector: { pitch: 0.82, rate: 0.94 },
   Ajax: { pitch: 0.7, rate: 0.96 },
+  Agamemnon: { pitch: 0.78, rate: 0.9 },
+  Thetis: { pitch: 1.24, rate: 0.86 },
+  Aeneas: { pitch: 0.9, rate: 0.96 },
 };
 const DEFAULT_SPEAKER = { pitch: 0.9, rate: 0.95 };
 
@@ -123,6 +126,9 @@ export const VOICE_PLACES = {
   Hecuba: { x: 0, z: -10, pan: 0, gain: 1, wet: 0.45 },
   Hector: { x: 0, z: -6, pan: 0.1, gain: 1, wet: 0.2 },
   Ajax: { x: -2, z: 4, pan: 0.3, gain: 1, wet: 0.15 },
+  Agamemnon: { x: 1, z: -5, pan: 0.2, gain: 1, wet: 0.2 },
+  Thetis: { x: 0, z: -6, pan: 0, gain: 1, wet: 0.5 },
+  Aeneas: { x: 1, z: -7, pan: 0.2, gain: 1, wet: 0.2 },
 };
 const DEFAULT_PLACE = { x: 0, z: -2, pan: 0, gain: 0.95, wet: 0.14 };
 // s: a line whose clip is still loading after this long is not started late (the next line, scheduled

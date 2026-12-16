@@ -78,6 +78,14 @@ export const KINDS = {
   dolon: { height: 1.72, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'levy', team: 'persian', variants: ['mede', 'kissian'], chest: 0.74, head: 0.93 },
   lycaon: { height: 1.74, weapon: null, shield: null, attackClip: null, style: 'civil', team: 'neutral', chest: 0.74, head: 0.93 },
   thersites: { height: 1.66, weapon: null, shield: null, attackClip: 'punch', style: 'brawler', team: 'neutral', chest: 0.74, head: 0.93 },
+  agamemnon: { height: 1.84, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'greek', chest: 0.74, head: 0.93 },
+  thetis: { height: 1.74, weapon: null, shield: null, attackClip: null, style: 'goddess', team: 'neutral', female: true, chest: 0.75, head: 0.93 },
+  // the two armies of the Iliad, in Late Bronze Age gear (achaeanVariant, trojanVariant)
+  achaean: { height: 1.78, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'greek', chest: 0.74, head: 0.93 },
+  myrmidon: { height: 1.8, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'greek', chest: 0.74, head: 0.93 },
+  trojan: { height: 1.76, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'levy', team: 'persian', chest: 0.74, head: 0.93 },
+  trojanLord: { height: 1.86, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'persian', heavy: true, chest: 0.74, head: 0.93 },
+  trojanArcher: { height: 1.74, weapon: 'bow', shield: null, attackClip: 'shoot', style: 'archer', team: 'persian', chest: 0.74, head: 0.93 },
   scyllaHead: { height: 1.2, weapon: null, shield: null, attackClip: 'snatch', style: 'scylla', team: 'persian', fly: true, chest: 0.5, head: 0.7 },
 };
 
@@ -87,7 +95,8 @@ export const BASE_KIND = Object.freeze({
   telemachus: 'spartan', herdsman: 'spartan', laertes: 'spartan', athena: 'spartan', kinsman: 'levy', eupeithes: 'captain',
   irus: 'levy', circe: 'immortal',
   achilles: 'spartan', odysseus: 'spartan', ajax: 'spartan', menelaus: 'spartan', diomedes: 'spartan', antilochus: 'spartan',
-  hector: 'captain', thracian: 'levy', rhesus: 'captain', dolon: 'levy', lycaon: 'helot', thersites: 'levy', scyllaHead: 'captain', hermes: 'helot', tiresias: 'helot', lotophage: 'helot', phaeacian: 'helot',
+  hector: 'captain', thracian: 'levy',
+  agamemnon: 'spartan', thetis: 'circe', achaean: 'spartan', myrmidon: 'spartan', trojan: 'levy', trojanLord: 'captain', trojanArcher: 'archer', rhesus: 'captain', dolon: 'levy', lycaon: 'helot', thersites: 'levy', scyllaHead: 'captain', hermes: 'helot', tiresias: 'helot', lotophage: 'helot', phaeacian: 'helot',
 });
 /** The stock kind behind `kind` (itself if it is one). */
 export const baseKind = (kind) => BASE_KIND[kind] || kind;
@@ -428,7 +437,8 @@ function homericHelm(c, o = {}) {
   const { add, U, S } = c;
   const M = o.M || mat(U.head);
   const tile = o.tile || 'bronze';
-  const R = [
+  const tall = o.tall || 1; // >1: the tall conical bronze helmets of the Late Bronze Age
+  const R0 = [
     { y: 0.226, rx: 0, rz: 0, z: -0.016 },
     { y: 0.215, rx: 0.038, rz: 0.044, z: -0.016 },
     { y: 0.185, rx: 0.07, rz: 0.085, z: -0.014 },
@@ -437,6 +447,9 @@ function homericHelm(c, o = {}) {
     { y: 0.068, rx: 0.095, rz: 0.118, z: -0.007, crease: true },
     { y: 0.06, rx: 0.1, rz: 0.123, z: -0.007, fn: (t, p) => { p[1] -= 0.03 * smooth(1.4, 2.7, Math.abs(t)); } },
   ].filter((r) => !(c.lo && r.lo === false));
+  const R = tall === 1 ? R0 : R0.map((r) => (r.y > 0.068 ? { ...r, y: 0.068 + (r.y - 0.068) * tall, rx: r.rx * (r.y > 0.17 ? 0.86 : 1), rz: r.rz * (r.y > 0.17 ? 0.86 : 1) } : r));
+  const top = 0.068 + (0.226 - 0.068) * tall;
+  if (o.knob) add(sweep([{ y: top - 0.006, rx: 0.016, rz: 0.016 }, { y: top + 0.02, rx: 0.02, rz: 0.02 }, { y: top + 0.034, rx: 0, rz: 0 }], { segs: 6 }), o.knobTile || 'bronzeDark', B.head, M.clone().multiply(mat([0, 0, -0.016])));
   add(sweep(R, { segs: S(14, 9), uvFn: (u, v, t, i, p) => [0.5 + t / (2 * PI), Math.min(1, Math.max(0, (p[1] - 0.04) / 0.2))] }), tile, B.head, M);
   if (o.cheeks && !c.lo) {
     for (const sd of [1, -1]) {
@@ -453,11 +466,11 @@ function homericHelm(c, o = {}) {
   }
   if (o.crest) {
     // a low stilt, then the crest from brow to nape
-    add(sweep([{ y: 0.21, rx: 0.012, rz: 0.03 }, { y: 0.255, rx: 0.01, rz: 0.026 }], { segs: 4 }), 'bronzeDark', B.head, M.clone().multiply(mat([0, 0, -0.016])));
+    add(sweep([{ y: top - 0.016, rx: 0.012, rz: 0.03 }, { y: top + 0.029, rx: 0.01, rz: 0.026 }], { segs: 4 }), 'bronzeDark', B.head, M.clone().multiply(mat([0, 0, -0.016])));
     const pts = [], rad = [];
     const crest = c.lo ? [[0.75, 0.05], [0, 0.07], [-0.9, 0.06]] : [[0.85, 0.035], [0.5, 0.06], [0.1, 0.075], [-0.35, 0.075], [-0.8, 0.065], [-1.2, 0.05]];
     for (const [a, h] of crest) {
-      pts.push([0, 0.255 + 0.06 * Math.cos(a) + h * 0.4, -0.016 + 0.13 * Math.sin(a)]);
+      pts.push([0, top + 0.029 + 0.06 * Math.cos(a) + h * 0.4, -0.016 + 0.13 * Math.sin(a)]);
       rad.push([0.014, h * 0.55]);
     }
     pts.push([0, 0.17, -0.19]);
@@ -466,7 +479,8 @@ function homericHelm(c, o = {}) {
   }
   if (o.plume) {
     // a tall nodding plume on the crown, falling back
-    const pts = [[0, 0.22, -0.016], [0, 0.3, -0.02], [0, 0.37, -0.05], [0, 0.4, -0.11], [0, 0.37, -0.18], [0, 0.3, -0.22]];
+    const lift = top - 0.226;
+    const pts = [[0, 0.22, -0.016], [0, 0.3, -0.02], [0, 0.37, -0.05], [0, 0.4, -0.11], [0, 0.37, -0.18], [0, 0.3, -0.22]].map(([x, y, z]) => [x, y + lift, z]);
     add(tube(pts, [[0.014, 0.014], [0.032, 0.04], [0.045, 0.055], [0.048, 0.055], [0.04, 0.045], [0.016, 0.018]], { segs: S(5, 4), up: [1, 0, 0], capStart: true, capEnd: true }), o.plumeTile || 'horsehair', B.head, M);
   }
 }
@@ -684,8 +698,201 @@ const COMPANION_LOOKS = [
   { head: 'crested', thorax: 'linen', chiton: 'linenPlain', cloak: 'crimson', greaves: true },
 ];
 
+// ---------------------------------------------------------------------------------------
+// The Iliad's Late Bronze Age gear (c. 1250-1180 BC), after the finds and the frescoes rather than
+// the later vase painters: body shields of ox-hide in the figure-eight and tower shapes (the Lion
+// Hunt dagger, the Shaft Grave rings; Ajax's "like a tower", Il. 7.219; Hector's, whose rim knocked
+// his ankles and neck, 6.117-118), the round shield of the Warrior Vase, the boar's-tusk helmet
+// (10.261-265), tall conical bronze helmets with cheek pieces, knob and horsehair crest, the horned
+// helmets of the Warrior Vase, the Dendra plate armour with its neck guard and shoulder plates,
+// linen corslets (2.529), kilts with woven borders, long hair. No Corinthian helmets and no
+// hoplite blazons: those came five hundred years after Troy.
+
+/**
+ * A big ox-hide shield hung on the left arm (it hung from a strap, the telamon, in battle).
+ * shape: 'eight' (figure-eight) | 'tower' (straight sides, arched top) | 'vase' (the smaller
+ * round-bottomed shield of the Warrior Vase). Frame as gerronParts: x across, y up, z out.
+ */
+const SHIELD_TWIST = -0.75;
+function bodyShield(c, shape, tile = 'oxhide', o = {}) {
+  const { add, U, lo } = c;
+  const k = o.scale || 1;
+  const dims = { eight: [0.8, 1.44, -0.3, 0.17], tower: [0.68, 1.5, -0.32, 0.19], vase: [0.7, 0.78, -0.08, 0.1] }[shape] || [0.8, 1.44, -0.3, 0.17];
+  const W = dims[0] * k, H = dims[1] * k, dy = dims[2] * k, bow = dims[3] * k;
+  const halfW = (yy) => {
+    if (shape === 'tower') {
+      // straight sides, the top arched
+      const top = yy > 0.72 ? Math.sqrt(Math.max(0, 1 - ((yy - 0.72) / 0.28) ** 2)) : 1;
+      return (W / 2) * (0.35 + 0.65 * top) * (yy < -0.97 ? 0.9 : 1);
+    }
+    const round = Math.sqrt(Math.max(0, 1 - yy * yy)) ** 0.75;
+    if (shape === 'vase') return (W / 2) * Math.max(0.05, round);
+    // two lobes with a waist between them
+    return (W / 2) * Math.max(0.05, round) * (1 - 0.34 * Math.exp(-((yy / 0.2) ** 2)));
+  };
+  // turned upright in the guard (the forearm slants across the body), hanging low as on a strap
+  const M0 = (o.M || mat(U.itemL)).clone().multiply(mat([0.14, 0, 0.0], [0, 0, SHIELD_TWIST]));
+  const surf = (x, y) => {
+    const yy = (y - dy) / (H / 2);
+    const w = halfW(yy) || 0.001;
+    // bowed out along its width, and the lobes swell out too
+    return 0.04 + bow * (1 - (x / (W / 2)) ** 2) * (shape === 'eight' ? 0.75 + 0.25 * Math.cos(yy * PI * 0.9) ** 2 : 1) + 0.02 * (1 - (x / w) ** 2);
+  };
+  const nu = lo ? 3 : 6, nv = lo ? 4 : 10;
+  const sh = slab(
+    (u, v, out) => {
+      const yy = (v - 0.5) * 2;
+      const w = halfW(yy);
+      const x = (u - 0.5) * 2 * w;
+      out[0] = x;
+      out[1] = yy * (H / 2) + dy;
+      out[2] = surf(x, out[1]);
+    },
+    nu, nv, 0.02,
+    { backUv: (u, v) => [u, v], edgeUv: [0, 0, 0.1, 1] },
+  );
+  add(sh, tile, B.itemL, M0);
+  if (!lo) {
+    // the rim, bound with leather, round the whole outline
+    const pts = [];
+    const n = 22;
+    for (let i = 0; i <= n; i++) {
+      const yy = 1 - (2 * i) / n;
+      const y = yy * (H / 2) * 0.985 + dy;
+      const x = halfW(yy * 0.985) * 0.985;
+      pts.push([x, y, surf(x, y) - 0.012]);
+    }
+    for (let i = n - 1; i >= 1; i--) pts.push([-pts[i][0], pts[i][1], pts[i][2]]);
+    pts.push(pts[0].slice());
+    add(tube(pts, [[0.012, 0.014]], { segs: 3 }), 'leatherDark', B.itemL, M0);
+    if (shape === 'eight') {
+      // the spine: the wooden stave down the middle the hides are bent over
+      const sp = [];
+      for (let i = 0; i <= 8; i++) {
+        const yy = 0.96 - (i / 8) * 1.92;
+        const y = yy * (H / 2) + dy;
+        sp.push([0, y, surf(0, y) + 0.004]);
+      }
+      add(tube(sp, [[0.014, 0.014]], { segs: 4 }), 'leatherDark', B.itemL, M0);
+    }
+    if (shape === 'tower' || o.boss) {
+      // a bronze boss in the middle (Hector's shield was "bossed", 13.803)
+      const y = dy + H * 0.08;
+      add(sweep([{ y: 0, rx: 0.08, rz: 0.08 }, { y: 0.03, rx: 0.06, rz: 0.06 }, { y: 0.05, rx: 0, rz: 0 }], { segs: 10 }), 'bronze', B.itemL, M0.clone().multiply(mat([0, y, surf(0, y) - 0.005], [PI / 2, 0, 0])));
+    }
+  }
+  // the grip behind the middle
+  add(box(0.12, 0.022, 0.022), 'leatherDark', B.itemL, M0);
+}
+
+/** The horned helmet of the Warrior Vase (Mycenae, c. 1200 BC): a pale leather cap set with bronze discs, two horns and a plume in front. */
+function hornedHelm(c) {
+  const { add, U, lo } = c;
+  homericHelm(c, { tile: 'linenPlain', tall: 1.12 });
+  if (lo) return;
+  const M = mat(U.head);
+  // bronze discs sewn on the cap
+  for (let i = 0; i < 6; i++) {
+    const a = -PI * 0.7 + (i / 5) * PI * 1.4;
+    add(sweep([{ y: 0, rx: 0.012, rz: 0.012 }, { y: 0.004, rx: 0, rz: 0 }], { segs: 6 }), 'bronze', B.head, M.clone().multiply(mat([Math.sin(a) * 0.094, 0.12, Math.cos(a) * 0.116 - 0.01], [PI / 2 - 0.2, a, 0, 'YXZ'])));
+  }
+  for (const sd of [1, -1]) {
+    const pts = [[sd * 0.07, 0.17, -0.02], [sd * 0.115, 0.225, 0.0], [sd * 0.14, 0.29, 0.03], [sd * 0.13, 0.335, 0.07]];
+    add(tube(pts, [[0.02, 0.02], [0.015, 0.015], [0.01, 0.01], [0.003, 0.003]], { segs: 5, capEnd: true }), 'linen', B.head, M);
+  }
+  const plume = [[0, 0.22, 0.07], [0, 0.29, 0.1], [0, 0.33, 0.06], [0, 0.32, 0.0]];
+  add(tube(plume, [[0.012, 0.012], [0.03, 0.026], [0.03, 0.022], [0.012, 0.01]], { segs: 4, up: [1, 0, 0], capStart: true, capEnd: true }), 'horsehair', B.head, M);
+}
+
+/** The Dendra panoply's neck guard and shoulder plates, over a 'dendra' trunk. */
+function dendraPlates(c, tile = 'dendra') {
+  const { add, U, lo, bulk } = c;
+  // the high collar round the neck
+  band(c, tile, 1.42, 1.5, 0.085 * bulk, 0.075 * bulk, -0.03, B.chest, { segs: c.S(12, 8) });
+  if (lo) return;
+  for (const sd of [1, -1]) {
+    const x = U['upperArm' + (sd > 0 ? 'L' : 'R')][0];
+    // a dome over the shoulder, curving down the upper arm
+    add(sweep([{ y: 0, rx: 0.085, rz: 0.075 }, { y: 0.03, rx: 0.08, rz: 0.07 }, { y: 0.06, rx: 0.055, rz: 0.05 }, { y: 0.075, rx: 0, rz: 0 }], { segs: 10 }),
+      tile, B['upperArm' + (sd > 0 ? 'L' : 'R')], mat([x * bulk, 1.42, -0.03], [0, 0, sd * 0.45]));
+  }
+}
+
+/**
+ * An Achaean of the Iliad: long-haired (2.11), in a kilt or tunic, a linen corslet or none, a
+ * boar's-tusk, horned, leather or tall bronze helmet, an ox-hide body shield or the round shield of
+ * the Warrior Vase, the long spear. Myrmidons (Achilles' men, 16.155-167) all in bronze helmets
+ * and plate, with the figure-eight shield.
+ */
+function achaeanVariant(kind, H, r, opts) {
+  const myr = kind === 'myrmidon';
+  const heads = ['tusk', 'horned', 'leather', 'conical', 'tusk', 'horned'];
+  const head = myr ? 'conical' : heads[Math.floor(r(3) * heads.length) % heads.length];
+  const chiton = myr ? 'mycKilt' : ['mycKilt', 'linen', 'crimson', 'tunicOchre'][Math.floor(r(2) * 4) % 4];
+  const thorax = myr ? 'dendra' : r(5) < 0.45 ? 'linen' : null;
+  const shields = ['eight', 'tower', 'vase', 'eight', 'vase'];
+  const shield = myr ? 'eight' : shields[Math.floor(r(6) * shields.length) % shields.length];
+  const tile = r(7) < 0.5 ? 'oxhide' : 'oxhideRed';
+  const cloakTile = !myr && r(8) < 0.3 ? 'woolRed' : null;
+  const runner = opts.variant === 'runner' || opts.variant === 'rower';
+  const skin = r(9) < 0.5 ? 'skinG' : 'skinG2';
+  return {
+    key: `ach:${kind}:${head}:${chiton}:${thorax || '-'}:${shield}:${tile}:${cloakTile || '-'}:${runner ? 'r' : 'a'}`,
+    spec: {
+      kind, H, shoulders: myr ? 1.06 : 1.03, bulk: myr ? 1.05 : 1.0,
+      tiles: { hips: chiton, trunk: runner ? chiton : thorax || chiton, skin, sleeve: chiton, thigh: skin, shin: skin, foot: 'leather', neck: skin },
+      sleeve: 'short', greaves: !runner && (myr || r(10) < 0.5),
+      ...(runner ? { right: null, left: null, weaponLen: null, style: 'civil' } : {}),
+      head: (c) => homericHead(c, { head: runner ? 'bare' : head, face: 'faceG', beard: r(11) < 0.3 ? 'short' : 'greek', hair: 'long', crest: head === 'conical' && (myr || r(12) < 0.5) ? 'horsehair' : null }),
+      kit: (c) => {
+        skirt(c, chiton, 1.035, 0.68, 0.16, 0.2, { thick: 0.008, flare: 0.07 });
+        band(c, 'leatherDark', 0.995, 1.025, 0.155, 0.104, -0.004, B.pelvis, { extra: { boneFn: c.torsoBone } });
+        if (runner) return;
+        if (thorax === 'dendra') dendraPlates(c);
+        else if (thorax === 'linen') epomides(c);
+        if (cloakTile) cloak(c, cloakTile, { yBot: 0.95 });
+        bodyShield(c, shield, tile);
+        bronzeSpear(c, { length: 2.5, grip: 1.0 });
+      },
+    },
+  };
+}
+
+/**
+ * A Trojan or one of Troy's allies: tunics of dyed wool, the tall bronze helmet with its crest or a
+ * leather cap, scale armour for the better-armed (as in the Hittite and Levantine finds), the tower
+ * shield or the round one, the spear. rank: 'levy' | 'heavy' | 'lord' (bronze and gold, a cloak).
+ */
+function trojanVariant(kind, H, r, opts, rank) {
+  const heavy = rank !== 'levy';
+  const lord = rank === 'lord';
+  const chiton = lord ? 'linenPurple' : ['tunicBlue', 'tunicOchre', 'linenPurple', 'tunicRed'][Math.floor(r(2) * 4) % 4];
+  const head = heavy ? 'conical' : r(3) < 0.55 ? 'leather' : 'conical';
+  const trunk = lord ? 'scaleGold' : heavy ? 'scaleBronze' : chiton;
+  const shield = heavy ? (r(6) < 0.6 ? 'tower' : 'eight') : r(6) < 0.5 ? 'vase' : 'tower';
+  const tile = r(7) < 0.6 ? 'oxhide' : 'oxhideRed';
+  const cloakTile = lord ? 'crimson' : heavy && r(8) < 0.4 ? 'woolRed' : null;
+  const skin = r(9) < 0.5 ? 'skinG2' : 'skinG';
+  return {
+    key: `tro:${kind}:${rank}:${chiton}:${head}:${shield}:${tile}`,
+    spec: {
+      kind, H, shoulders: heavy ? 1.06 : 1.02, bulk: lord ? 1.1 : heavy ? 1.05 : 1.0,
+      tiles: { hips: chiton, trunk, skin, sleeve: chiton, thigh: skin, shin: skin, foot: 'leatherDark', neck: skin },
+      sleeve: 'short', greaves: heavy,
+      head: (c) => homericHead(c, { head, face: 'faceG', beard: r(11) < 0.4 ? 'short' : 'greek', hair: 'long', crest: head === 'conical' && (lord || r(12) < 0.6) ? 'horsehair' : null, plume: head === 'conical' && !lord && r(12) >= 0.6 }),
+      kit: (c) => {
+        skirt(c, chiton, 1.035, heavy ? 0.62 : 0.66, 0.16, 0.2, { thick: 0.008, flare: 0.07 });
+        band(c, heavy ? 'bronzeDark' : 'leatherDark', 0.99, 1.03, 0.156, 0.104, -0.004, B.pelvis, { extra: { boneFn: c.torsoBone } });
+        if (cloakTile) cloak(c, cloakTile, { yBot: 0.9 });
+        bodyShield(c, shield, tile);
+        bronzeSpear(c, { length: 2.4, grip: 0.95 });
+      },
+    },
+  };
+}
+
 /** Iliad kinds that wear another kind's look (variantFor). */
-const KIND_ALIAS = Object.freeze({ thersites: 'irus', thracian: 'cicone', dolon: 'levy', rhesus: 'chieftain', lycaon: 'lotophage' });
+const KIND_ALIAS = Object.freeze({ thetis: 'circe', thersites: 'irus', thracian: 'cicone', dolon: 'levy', rhesus: 'chieftain', lycaon: 'lotophage' });
 
 /**
  * The named heroes of the Iliad, each with his own fixed look. head: headgear; trunk: corslet
@@ -695,14 +902,26 @@ const KIND_ALIAS = Object.freeze({ thersites: 'irus', thracian: 'cicone', dolon:
  * shield (here the round aspis, larger); Hector's helmet shines with its horsehair crest (6.469-470).
  */
 const HERO_LOOKS = Object.freeze({
-  achilles: { head: 'crested', trunk: 'gold', chiton: 'crimson', cloak: 'crimson', blazon: 'blazonGorgon', face: 'faceG', beard: 'short', shoulders: 1.06, bulk: 1.04, greaves: true },
-  odysseus: { head: 'tusk', trunk: 'linen', chiton: 'linenPlain', cloak: 'woolRed', blazon: 'blazonDolphin', face: 'faceG', beard: 'greek', shoulders: 1.08, bulk: 1.06, greaves: true },
-  ajax: { head: 'corinthian', trunk: 'bronze', chiton: 'crimson', cloak: null, blazon: 'blazonLion', face: 'faceG', beard: 'short', shoulders: 1.14, bulk: 1.14, greaves: true, shieldScale: 1.25 },
-  menelaus: { head: 'crested', trunk: 'bronze', chiton: 'linenPurple', cloak: 'crimson', blazon: 'blazonBoar', face: 'faceG', beard: 'greek', shoulders: 1.04, bulk: 1.02, greaves: true },
-  diomedes: { head: 'plumed', trunk: 'bronze', chiton: 'crimson', cloak: 'woolRed', blazon: 'blazonBird', face: 'faceG', beard: 'short', shoulders: 1.06, bulk: 1.04, greaves: true },
-  antilochus: { head: 'crested', trunk: 'linen', chiton: 'linenPlain', cloak: null, blazon: 'blazonSpiral', face: 'faceY', beard: null, shoulders: 1.0, bulk: 0.98, greaves: true },
-  hector: { head: 'crested', trunk: 'bronze', chiton: 'linenPurple', cloak: 'crimson', blazon: 'blazonLion', face: 'faceG', beard: 'greek', shoulders: 1.08, bulk: 1.06, greaves: true },
+  // the arms of Hephaestus (18.478-613, 19.364-391): the round shield of many rings, a corslet
+  // "brighter than fire", a heavy helmet with its golden crest, greaves of tin
+  achilles: { head: 'conical', crest: 'gold', trunk: 'dendra', plates: 'bronzeBright', chiton: 'mycKilt', cloak: 'crimson', shield: 'achilles', face: 'faceG', beard: 'short', shoulders: 1.06, bulk: 1.04, greaves: true },
+  // the boar's-tusk helmet (10.261-265), a linen corslet, the figure-eight shield
+  odysseus: { head: 'tusk', trunk: 'linen', chiton: 'mycKilt', cloak: 'woolRed', shield: 'eight', shieldTile: 'oxhideRed', face: 'faceG', beard: 'greek', shoulders: 1.08, bulk: 1.06, greaves: true },
+  // the tower shield of seven ox-hides and bronze (7.219-223), the Dendra plates
+  ajax: { head: 'conical', plume: true, trunk: 'dendra', plates: 'dendra', chiton: 'linenPlain', cloak: null, shield: 'tower', shieldTile: 'oxhide', shieldScale: 1.1, face: 'faceG', beard: 'short', shoulders: 1.14, bulk: 1.14, greaves: true },
+  menelaus: { head: 'conical', crest: 'horsehair', trunk: 'linen', chiton: 'linenPurple', cloak: 'crimson', shield: 'eight', shieldTile: 'oxhide', face: 'faceG', beard: 'greek', shoulders: 1.04, bulk: 1.02, greaves: true },
+  // in the night raid Diomedes wore a bull's-hide cap with no crest (10.257-259)
+  diomedes: { head: 'leather', trunk: 'linen', chiton: 'crimson', cloak: 'dogskin', shield: 'eight', shieldTile: 'oxhideRed', face: 'faceG', beard: 'short', shoulders: 1.06, bulk: 1.04, greaves: true },
+  antilochus: { head: 'horned', trunk: 'linen', chiton: 'mycKilt', cloak: null, shield: 'vase', shieldTile: 'oxhideRed', face: 'faceY', beard: null, shoulders: 1.0, bulk: 0.98, greaves: true },
+  // Agamemnon, lord of men, king of golden Mycenae: the Dendra plates, a purple kilt, a crested
+  // helmet, the great figure-eight shield (his arming, 11.15-46)
+  agamemnon: { head: 'conical', crest: 'horsehair', trunk: 'dendra', plates: 'dendra', chiton: 'linenPurple', cloak: 'crimson', shield: 'eight', shieldTile: 'oxhide', face: 'faceG', beard: 'greek', shoulders: 1.1, bulk: 1.1, greaves: true },
+  // Hector of the glancing helmet and its nodding crest (6.469-470), his body shield with its
+  // black hide rim (6.117-118), Trojan scale armour of gilded bronze
+  hector: { head: 'conical', crest: 'horsehair', trunk: 'scaleGold', chiton: 'linenPurple', cloak: 'crimson', shield: 'tower', shieldTile: 'oxhide', face: 'faceG', beard: 'greek', shoulders: 1.08, bulk: 1.06, greaves: true },
 });
+
+
 
 /**
  * One of HERO_LOOKS. opts.weapon: 'xiphos' | 'sword' (a sword in hand, as the player's when his
@@ -715,7 +934,7 @@ function heroVariant(kind, H, opts) {
   const unarmed = runner || opts.variant === 'unarmed';
   const weapon = unarmed ? 'none' : opts.weapon === 'xiphos' || opts.weapon === 'sword' ? 'xiphos' : 'dory';
   const head = runner ? 'bare' : L.head;
-  const corslet = !runner && (L.trunk === 'bronze' || L.trunk === 'gold');
+  const corslet = !runner && (L.trunk === 'bronze' || L.trunk === 'gold' || L.trunk === 'dendra' || L.trunk === 'scaleGold');
   const linen = !runner && L.trunk === 'linen';
   const skin = 'skinG';
   return {
@@ -725,24 +944,35 @@ function heroVariant(kind, H, opts) {
       tiles: { hips: L.chiton, trunk: corslet || linen ? L.trunk : L.chiton, skin, sleeve: L.chiton, thigh: skin, shin: skin, foot: 'leather', neck: skin },
       sleeve: 'short', greaves: L.greaves && !runner,
       ...(unarmed ? { right: null, left: null, weaponLen: null, style: 'civil' } : {}),
-      head: (c) => homericHead(c, { head, face: L.face, beard: L.beard, hair: 'long' }),
+      head: (c) => homericHead(c, { head, face: L.face, beard: L.beard, hair: 'long', crest: L.crest, plume: L.plume }),
       kit: (c) => {
         skirt(c, L.chiton, 1.035, runner ? 0.6 : 0.66, 0.16, 0.2, { thick: 0.008, flare: 0.07 });
         if (corslet) band(c, 'bronzeDark', 0.985, 1.035, 0.158, 0.106, -0.004, B.pelvis, { extra: { boneFn: c.torsoBone } });
         else band(c, 'leatherDark', 0.995, 1.02, 0.155, 0.104, -0.004, B.pelvis, { extra: { boneFn: c.torsoBone } });
-        if (corslet || linen) pteruges(c);
+        if (L.plates && !runner) dendraPlates(c, L.plates);
+        if (linen) epomides(c);
         if (L.cloak && !runner) cloak(c, L.cloak, { yBot: 0.9 });
         if (!unarmed) scabbard(c, 1);
         if (unarmed) return;
-        aspisParts(c.add, B.itemL, { face: L.blazon, M: mat(c.U.itemL) }, c.lo);
+        heroShield(c, L);
         if (weapon === 'xiphos') xiphos(c);
-        else bronzeSpear(c, { length: kind === 'achilles' ? 2.7 : 2.45, grip: 1.0 });
+        else bronzeSpear(c, { length: kind === 'achilles' ? 2.9 : 2.6, grip: 1.05 });
       },
     },
   };
 }
 
 /** Head, hair and beard of a Homeric man; headgear by name. */
+/** A hero's shield by his look: Achilles' round shield of many rings, or an ox-hide body shield. */
+function heroShield(c, L) {
+  if (L.shield === 'achilles') {
+    // a little larger than a man's round shield: scale the aspis about the forearm
+    aspisParts(c.add, B.itemL, { face: 'achillesShield', M: mat(c.U.itemL).multiply(mat([0, 0, 0], [0, 0, 0], 1.18)) }, c.lo);
+    return;
+  }
+  bodyShield(c, L.shield || 'eight', L.shieldTile || 'oxhide', { scale: L.shieldScale || 1 });
+}
+
 function homericHead(c, o) {
   const bare = o.head === 'bare' || !o.head;
   buildHead(c, { face: o.face || 'faceG', beard: o.beard === undefined ? 'greek' : o.beard, beardTile: o.beardTile, hair: bare ? 'curly' : o.hair || 'long', hairTile: o.hairTile, ears: bare ? false : o.ears ?? false });
@@ -752,6 +982,8 @@ function homericHead(c, o) {
   else if (o.head === 'tusk') boarTuskHelmet(c);
   else if (o.head === 'bronze') homericHelm(c, { cheeks: !!o.cheeks, crest: !!o.crest, plume: !!o.plume });
   else if (o.head === 'leather') kyne(c, 'leather');
+  else if (o.head === 'horned') hornedHelm(c);
+  else if (o.head === 'conical') homericHelm(c, { tile: 'bronzeBright', tall: 1.32, cheeks: true, knob: !o.crest && !o.plume, crest: !!o.crest, crestTile: o.crest === 'gold' ? 'gold' : 'horsehair', plume: !!o.plume });
 }
 
 /**
@@ -870,6 +1102,9 @@ export function variantFor(kind, opts, seed) {
     return { key: `${kind}>${v.key}`, spec: { ...v.spec, kind, H } };
   }
   if (HERO_LOOKS[kind]) return heroVariant(kind, H, opts);
+  if (kind === 'achaean' || kind === 'myrmidon') return achaeanVariant(kind, H, r, opts);
+  if (kind === 'trojan' || kind === 'trojanLord') return trojanVariant(kind, H, r, opts, kind === 'trojanLord' ? 'lord' : r(4) < 0.22 ? 'heavy' : 'levy');
+  if (kind === 'trojanArcher') return homericArcher(kind, H, r);
   // The stock Thermopylae kinds (levy, sparabara, immortal, captain) are dressed as the
   // Odyssey's Bronze Age foes so no Persian ever appears, whichever spawner names them.
   if (kind === 'levy' || kind === 'sparabara') return homericFoe(kind, H, r, opts, 'levy');

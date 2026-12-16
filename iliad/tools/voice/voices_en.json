@@ -1,0 +1,391 @@
+{
+ "_about": "English voice recipes for render_en.py (same fields as spartan/tools/voice/voices.json). No Greek pitch accent: English stress is left to Kokoro, with a little extra energy on stressed vowels. timbre/prosody: Kokoro voice blends; formant <1 = a bigger, darker vocal tract; f0_st: pitch in semitones; speed: tempo.",
+ "defaults": {
+  "speed": 0.92,
+  "formant": 1.0,
+  "f0_st": 0.0,
+  "accent_st": 0.0,
+  "accent_energy": 0.4,
+  "final_len": 1.1,
+  "eq": [
+   {
+    "type": "highpass",
+    "f": 70,
+    "q": 0.7
+   },
+   {
+    "type": "peak",
+    "f": 180,
+    "gain": 1.5,
+    "q": 0.8
+   },
+   {
+    "type": "peak",
+    "f": 3200,
+    "gain": 1.5,
+    "q": 1.0
+   }
+  ],
+  "compressor": {
+   "threshold": -26,
+   "ratio": 2.5,
+   "attack": 6,
+   "release": 90,
+   "knee": 6
+  },
+  "delivery": {
+   "speech": {},
+   "command": {
+    "speed_mul": 1.04,
+    "f0_delivery_st": 2.5,
+    "accent_energy": 1.0,
+    "accent_len": 1.1,
+    "final_len": 1.2,
+    "effort_eq": [
+     {
+      "type": "lowshelf",
+      "f": 250,
+      "gain": -2.0,
+      "q": 0.7
+     },
+     {
+      "type": "peak",
+      "f": 2500,
+      "gain": 3.5,
+      "q": 0.9
+     }
+    ],
+    "saturation": {
+     "drive": 1.6,
+     "mix": 0.22
+    },
+    "compressor": {
+     "threshold": -28,
+     "ratio": 3.5
+    }
+   },
+   "shout": {
+    "speed_mul": 1.02,
+    "f0_delivery_st": 4.5,
+    "accent_energy": 1.6,
+    "accent_len": 1.25,
+    "final_len": 1.6,
+    "effort_eq": [
+     {
+      "type": "lowshelf",
+      "f": 300,
+      "gain": -4.0,
+      "q": 0.7
+     },
+     {
+      "type": "peak",
+      "f": 2200,
+      "gain": 6.0,
+      "q": 0.8
+     },
+     {
+      "type": "highshelf",
+      "f": 4500,
+      "gain": 2.5,
+      "q": 0.7
+     }
+    ],
+    "saturation": {
+     "drive": 2.5,
+     "mix": 0.4
+    },
+    "compressor": {
+     "threshold": -30,
+     "ratio": 4.5,
+     "attack": 4
+    }
+   }
+  }
+ },
+ "speakers": {
+  "Narrator": {
+   "_why": "The bard: warm, grave British reader, unhurried.",
+   "timbre": {
+    "bm_george": 0.7,
+    "bm_fable": 0.3
+   },
+   "prosody": {
+    "bm_george": 1
+   },
+   "speed": 0.86,
+   "f0_st": -0.5
+  },
+  "Odysseus": {
+   "_why": "A mature, steady, cunning man: deep British voice.",
+   "timbre": {
+    "bm_lewis": 0.8,
+    "am_onyx": 0.2
+   },
+   "prosody": {
+    "bm_lewis": 1
+   },
+   "speed": 0.9
+  },
+  "Achilles": {
+   "_why": "Young, fierce, ringing: a strong American-British blend pitched a touch lower, with an edge.",
+   "timbre": {
+    "am_fenrir": 0.6,
+    "bm_daniel": 0.4
+   },
+   "prosody": {
+    "am_fenrir": 0.6,
+    "bm_daniel": 0.4
+   },
+   "speed": 0.94,
+   "f0_st": -1.0,
+   "grit": {
+    "drive": 1.2,
+    "mix": 0.12
+   }
+  },
+  "Hector": {
+   "_why": "Noble and heavy-hearted: the deepest of the heroes.",
+   "timbre": {
+    "am_onyx": 0.7,
+    "bm_george": 0.3
+   },
+   "prosody": {
+    "am_onyx": 1
+   },
+   "speed": 0.9,
+   "formant": 0.97
+  },
+  "Achaean": {
+   "timbre": {
+    "am_michael": 1
+   },
+   "speed": 0.98
+  },
+  "Antilochus": {
+   "_why": "The youngest runner, quick and cheeky.",
+   "timbre": {
+    "am_liam": 1
+   },
+   "speed": 1.02,
+   "f0_st": 1.0
+  },
+  "Diomedes": {
+   "timbre": {
+    "am_adam": 0.7,
+    "bm_daniel": 0.3
+   },
+   "speed": 0.95
+  },
+  "Dolon": {
+   "_why": "A frightened, fast-talking spy.",
+   "timbre": {
+    "am_puck": 1
+   },
+   "speed": 1.08,
+   "f0_st": 1.5
+  },
+  "Patroclus": {
+   "timbre": {
+    "bm_daniel": 1
+   },
+   "speed": 0.9,
+   "f0_st": 0.5
+  },
+  "Scamander": {
+   "_why": "The river god: vast and slow, a huge dark throat.",
+   "timbre": {
+    "am_onyx": 0.6,
+    "am_santa": 0.4
+   },
+   "prosody": {
+    "am_onyx": 1
+   },
+   "speed": 0.8,
+   "formant": 0.84,
+   "f0_st": -3.0,
+   "post_eq": [
+    {
+     "type": "lowshelf",
+     "f": 200,
+     "gain": 3.0,
+     "q": 0.7
+    }
+   ]
+  },
+  "Priam": {
+   "_why": "An old king begging: slow, frail, grave.",
+   "timbre": {
+    "bm_george": 0.6,
+    "bm_fable": 0.4
+   },
+   "prosody": {
+    "bm_fable": 1
+   },
+   "speed": 0.8,
+   "f0_st": 1.0,
+   "formant": 1.03
+  },
+  "Athena": {
+   "_why": "The grey-eyed goddess: clear, cool, commanding.",
+   "timbre": {
+    "bf_emma": 0.7,
+    "af_kore": 0.3
+   },
+   "prosody": {
+    "bf_emma": 1
+   },
+   "speed": 0.92
+  },
+  "Thersites": {
+   "_why": "A whining railer: nasal, high, fast.",
+   "timbre": {
+    "am_puck": 0.7,
+    "am_echo": 0.3
+   },
+   "speed": 1.06,
+   "f0_st": 2.0,
+   "eq": [
+    {
+     "type": "highpass",
+     "f": 120,
+     "q": 0.7
+    },
+    {
+     "type": "peak",
+     "f": 1400,
+     "gain": 4.0,
+     "q": 1.2
+    }
+   ]
+  },
+  "Nestor": {
+   "_why": "The old counsellor, honey-tongued.",
+   "timbre": {
+    "bm_fable": 0.7,
+    "bm_george": 0.3
+   },
+   "prosody": {
+    "bm_fable": 1
+   },
+   "speed": 0.84,
+   "f0_st": 0.5,
+   "formant": 1.02
+  },
+  "Socus": {
+   "timbre": {
+    "am_eric": 1
+   },
+   "speed": 0.98
+  },
+  "Menelaus": {
+   "timbre": {
+    "am_michael": 0.6,
+    "bm_lewis": 0.4
+   },
+   "speed": 0.95
+  },
+  "Iris": {
+   "_why": "The messenger goddess: bright and quick.",
+   "timbre": {
+    "bf_isabella": 0.7,
+    "af_nova": 0.3
+   },
+   "prosody": {
+    "bf_isabella": 1
+   },
+   "speed": 0.98
+  },
+  "Xanthus": {
+   "_why": "The immortal horse given a voice by Hera: deep, uncanny.",
+   "timbre": {
+    "am_santa": 0.6,
+    "am_onyx": 0.4
+   },
+   "speed": 0.82,
+   "formant": 0.9,
+   "f0_st": -2.0
+  },
+  "Lycaon": {
+   "_why": "A young prince begging for his life.",
+   "timbre": {
+    "am_liam": 0.6,
+    "am_echo": 0.4
+   },
+   "speed": 1.0,
+   "f0_st": 1.5
+  },
+  "Asteropaeus": {
+   "timbre": {
+    "am_eric": 0.6,
+    "am_adam": 0.4
+   },
+   "speed": 0.93,
+   "f0_st": -0.5
+  },
+  "Hecuba": {
+   "_why": "The old queen pleading.",
+   "timbre": {
+    "bf_alice": 0.7,
+    "bf_lily": 0.3
+   },
+   "prosody": {
+    "bf_alice": 1
+   },
+   "speed": 0.84,
+   "formant": 1.02
+  },
+  "Ajax": {
+   "_why": "The huge man: slow, deep and rough.",
+   "timbre": {
+    "am_onyx": 0.5,
+    "am_fenrir": 0.5
+   },
+   "prosody": {
+    "am_fenrir": 1
+   },
+   "speed": 0.9,
+   "formant": 0.93,
+   "f0_st": -1.5,
+   "grit": {
+    "drive": 1.4,
+    "mix": 0.15
+   }
+  },
+  "Agamemnon": {
+   "_why": "Lord of men: proud, heavy, cold.",
+   "timbre": {
+    "bm_george": 0.5,
+    "am_onyx": 0.5
+   },
+   "prosody": {
+    "bm_george": 1
+   },
+   "speed": 0.88,
+   "f0_st": -1.0,
+   "formant": 0.97
+  },
+  "Thetis": {
+   "_why": "The sea-goddess mother: soft, sorrowing, far off.",
+   "timbre": {
+    "bf_emma": 0.5,
+    "af_heart": 0.5
+   },
+   "prosody": {
+    "af_heart": 1
+   },
+   "speed": 0.86,
+   "f0_st": 0.5
+  },
+  "Aeneas": {
+   "_why": "Son of a goddess: proud and steady.",
+   "timbre": {
+    "am_michael": 0.5,
+    "bm_lewis": 0.5
+   },
+   "prosody": {
+    "am_michael": 1
+   },
+   "speed": 0.93
+  }
+ }
+}

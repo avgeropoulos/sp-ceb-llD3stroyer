@@ -228,6 +228,9 @@ export function build(api) {
     markers: {
       start: kit.mark(0.5, 8),
       assembly: kit.mark(ASSEMBLY[0], ASSEMBLY[1]),
+      // between two ships, where Achilles sits by the grey sea (1.348-350); Thetis rises beyond
+      shore: kit.mark(7.9, -1.3),
+      sea: kit.mark(9.6, -1.3),
       orator: kit.mark(ASSEMBLY[0] - 3.2, ASSEMBLY[1] - 0.6),
       ships: ships.map((s) => kit.mark(s.x - 2.4, s.z)),
       huts: doors,

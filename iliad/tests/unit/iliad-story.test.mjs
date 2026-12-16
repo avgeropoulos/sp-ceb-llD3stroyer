@@ -68,3 +68,16 @@ test('the two apps differ only in their build file: view mode, name, id and upda
   assert.match(main, /__padButton/);
   assert.match(main, /__padAxes/);
 });
+
+test('every line is a recorded clip (tools/voice/render_en.py) of a plausible length', async () => {
+  const { CLIP_SECONDS } = await import('../../src/main/assets/game/js/game/voiceclips.js');
+  for (const [k, l] of Object.entries(LINES)) {
+    const sec = CLIP_SECONDS[k];
+    assert.ok(sec > 0.4, `${k}: has a clip`);
+    assert.ok(fs.existsSync(new URL(`../../src/main/assets/game/audio/voice/${k}.ogg`, import.meta.url)), `${k}.ogg`);
+    // about 2-4.5 words a second, spoken
+    const words = l.text.split(/\s+/).length;
+    assert.ok(sec < words / 1.2 + 3 && sec > words / 6, `${k}: ${sec}s for ${words} words`);
+  }
+  for (const k of Object.keys(CLIP_SECONDS)) assert.ok(LINES[k], `clip ${k} belongs to a line`);
+});

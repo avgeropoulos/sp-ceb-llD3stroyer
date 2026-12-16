@@ -10,25 +10,65 @@ The engine is the Odyssey's (three.js in a WebView; `game/story.js` runs each ch
 
 ## Chapters (Homer's order)
 
-★ playable, ☐ told on the war map. The hero alternates.
+★ playable, ☐ told on the war map. Achilles has five chapters, Odysseus four.
 
 | # | Chapter | Book | Hero | Scene | Task |
 |---|---------|------|------|-------|------|
-| ☐ | The wrath | 1–2 | | map | The quarrel, Thetis, Agamemnon's false dream: the army runs for the ships. |
-| 1 | ★ Thersites | 2 | Odysseus | coast + `camp` | Head off the men running for the ships (six; three escaping fails), then silence Thersites with the sceptre (fists). |
-| ☐ | Ten thousand fires | 3–10 | | map | Paris and Menelaus, Diomedes, Hector and Andromache, the embassy, Nestor's call for a spy. |
-| 2 | ★ The Night Raid | 10 | Odysseus | coast + `plain`, nightfall | Lie in wait, run Dolon down before he reaches the Trojan lines, kill the sleeping Thracians and Rhesus (they wake), take the white horses. Diomedes goes with him. |
-| ☐ | Dawn on the plain | 11 | | map | Agamemnon wounded; Paris shoots Diomedes. |
-| 3 | ★ Odysseus Alone | 11 | Odysseus | coast + `plain` | Surrounded from every side; Socus wounds him; hold until Ajax and Menelaus come. |
-| ☐ | The ships burn | 12–18 | | map | Hector breaks the wall; Patroclus in Achilles' armour; his death; the news. |
-| 4 | ★ The Trench | 18 | Achilles | coast + `camp`, dusk | Unarmed, the aegis on him: three shouts across the trench rout the Trojans; bring Patroclus' body out. |
-| ☐ | The shield | 18–20 | | map | The arms of Hephaestus, the reconciliation, Xanthus, Aeneas. |
-| 5 | ★ The River | 21 | Achilles | coast + `river` | Fight in the ford; Lycaon; Asteropaeus; the river rises (surges where the water foams); win the high ground; Hephaestus' fire. Checkpoint: the flood. |
-| ☐ | To the walls | 21–22 | | map | Apollo as Agenor; Priam and Hecuba beg Hector. |
-| 6 | ★ Hector | 22 | Achilles | coast + `walls` | The chase, three laps down the wagon road to the springs and back (falling too far behind fails); Athena as Deiphobus; the duel. Checkpoint: the duel. |
-| ☐ | The pyre | 23 | | map | Patroclus' ghost, the funeral. |
-| 7 | ★ The Games | 23 | Odysseus | coast + `camp` | The footrace to the turning post and back against Ajax and Antilochus; Odysseus prays, Athena trips Ajax in the dung. |
-| ☐ | Priam | 24 | | map | Priam in Achilles' hut; "So they held the funeral of Hector, tamer of horses." |
+| ☐ | The plague | 1 | | map | Chryses refused; Apollo's arrows on the camp. |
+| 1 | ★ The Quarrel | 1 | Achilles | `camp` | The assembly: Agamemnon will take Briseis. Draw on him; Athena catches you by the hair (slow motion); obey her; the oath on the sceptre; go down to the shore, where Thetis rises from the sea. |
+| ☐ | Thetis on Olympus | 1–2 | | map | Zeus nods; the false dream. |
+| 2 | ★ Thersites | 2 | Odysseus | `camp` | Turn the army back from the ships; silence Thersites. |
+| ☐ | Ten thousand fires | 3–10 | | map | |
+| 3 | ★ The Night Raid | 10 | Odysseus | `plain`, moonlit | Dolon, the Thracians, the horses of Rhesus. |
+| ☐ | Dawn on the plain | 11 | | map | |
+| 4 | ★ Odysseus Alone | 11 | Odysseus | `plain` | Surrounded; Socus; Ajax comes. |
+| ☐ | The ships burn | 12–18 | | map | |
+| 5 | ★ The Trench | 18 | Achilles | `camp`, dusk | Unarmed, the aegis and the golden flame on him: three war cries; Patroclus brought out. |
+| ☐ | The shield | 18–19 | | map | The arms of Hephaestus, the arming, Xanthus. |
+| 6 | ★ Achilles Returns | 20 | Achilles | `plain` | With four Myrmidons and a full wrath meter: Iphition; Aeneas, whom Poseidon lifts away in a mist; Polydorus; Hector, whom Apollo hides in mist ("Dog, you have escaped death again"); the rout. Checkpoint: Hector. |
+| ☐ | To the ford | 20 | | map | |
+| 7 | ★ The River | 21 | Achilles | `river` | Lycaon, Asteropaeus, the flood, Hephaestus' fire. |
+| ☐ | To the walls | 21–22 | | map | |
+| 8 | ★ Hector | 22 | Achilles | `walls` | The chase, Deiphobus, the duel. |
+| ☐ | The pyre | 23 | | map | |
+| 9 | ★ The Games | 23 | Odysseus | `camp` | The footrace. |
+| ☐ | Priam | 24 | | map | |
+
+## Late Bronze Age dress and arms (gfx/characters/kinds.js, atlas.js)
+
+The Trojan War belongs to the end of the Mycenaean age (c. 1250–1180 BC), so the look follows the
+finds and frescoes of that time, not the vase painters of 500 years later:
+
+- **Helmets:** the boar's-tusk helmet (Odysseus, many Achaeans; Il. 10.261-265, the Dendra and
+  Mycenae finds); tall conical bronze helmets with cheek pieces, a knob, a horsehair crest or plume
+  (Achilles' crest is gold, 19.380-383); the horned helmets of the Warrior Vase; leather caps
+  (Diomedes' bull's-hide cap on the night raid, 10.257-259). No Corinthian helmets.
+- **Shields:** ox-hide body shields, dappled white and black or red: the figure-eight (with its
+  wooden spine) and the tower shield with a bronze boss (Ajax's "like a tower", 7.219; Hector's whose
+  rim knocked his ankles and neck, 6.117-118); the smaller round shield of the Warrior Vase; and
+  Achilles' round shield made by Hephaestus, painted with Ocean round the rim, rings of figures, and
+  the sun, moon and stars at the centre (18.478-608). No hoplite blazons. In first person the
+  player's shield face is Achilles' shield, or a Mycenaean octopus for Odysseus.
+- **Armour:** the Dendra plate panoply with its neck guard and shoulder plates (Achilles, Ajax,
+  Agamemnon, the Myrmidons), linen corslets (2.529), Trojan scale armour (gilded for Hector and the
+  lords), greaves; kilts with woven borders; long hair.
+- **Armies:** kinds `achaean`, `myrmidon`, `trojan`, `trojanLord`, `trojanArcher`; heroes
+  `achilles`, `odysseus`, `ajax`, `menelaus`, `diomedes`, `antilochus`, `agamemnon`, `hector`.
+
+## Voices (tools/voice)
+
+Every line is a recorded clip (`audio/voice/<key>.ogg`), rendered offline by `render_en.py` with
+the open Kokoro-82M model (Apache-2.0) through Thermopylae's mastering chain (EQ, saturation,
+compression, EBU R128 loudness, Opus). Text → British-English IPA by espeak-ng, with a table of
+the traditional English readings of the Greek names. One voice per character (`voices_en.json`):
+a grave British bard for the narrator, a deep steady Odysseus, a fierce young Achilles with an
+edge, Hector the deepest of the heroes, a vast slowed-down river god, a whining Thersites. Lines
+are delivered as speech, command or shout. `qa_en.py` checks them with Whisper (word error rate)
+and DNSMOS (quality). Re-render after changing LINES:
+
+    bash spartan/tools/voice/setup.sh --asr ; apt-get install espeak-ng
+    ~/.cache/thermopylae-voice/venv/bin/python -I iliad/tools/voice/render_en.py [--only key1,key2]
+    ~/.cache/thermopylae-voice/venv/bin/python -I iliad/tools/voice/qa_en.py
 
 ## Scenes (`gfx/world/sets/`)
 

@@ -27,7 +27,7 @@ const HEIGHTS = {
   telemachus: 1.76, herdsman: 1.74, laertes: 1.7, circe: 1.7, hermes: 1.8, athena: 1.9, tiresias: 1.78,
   lotophage: 1.74, irus: 1.92, phaeacian: 1.78, kinsman: 1.8, eupeithes: 1.84, scyllaHead: 1.2,
   achilles: 1.86, odysseus: 1.76, ajax: 1.98, menelaus: 1.82, diomedes: 1.84, antilochus: 1.8, hector: 1.9,
-  thracian: 1.76, rhesus: 1.95, dolon: 1.72, lycaon: 1.74, thersites: 1.66,
+  thracian: 1.76, rhesus: 1.95, achaean: 1.78, myrmidon: 1.8, agamemnon: 1.84, thetis: 1.74, trojan: 1.76, trojanLord: 1.86, trojanArcher: 1.74, dolon: 1.72, lycaon: 1.74, thersites: 1.66,
 };
 const DEG = Math.PI / 180;
 

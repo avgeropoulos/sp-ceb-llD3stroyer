@@ -70,6 +70,7 @@ const PROBE_KINDS = [
   'spartan', 'levy', 'archer', 'captain', 'dummy', 'helot', 'cicone', 'chieftain', 'lord', 'athena',
   'achilles', 'odysseus', 'ajax', 'menelaus', 'diomedes', 'antilochus', 'hector',
   'thracian', 'rhesus', 'dolon', 'lycaon', 'thersites',
+  'achaean', 'myrmidon', 'trojan', 'trojanLord', 'trojanArcher', 'agamemnon', 'thetis',
 ];
 const PROBE_PROPS = ['dory', 'arrow', 'persianSpear', 'sagaris'];
 
@@ -310,7 +311,7 @@ async function boot() {
       ctx.world.setScene({ base: 'coast', sets: ['camp'], time: 'dusk' });
       const seats = [[-0.4, 8.6, 2.2], [-2.6, 9.9, 1.2], [-1.0, 10.8, 3.6], [1.0, -13.6, -0.6], [-0.6, -15.4, 1.0]];
       seats.forEach(([x, z, f], i) => {
-        const a = ctx.ai.spawnNpc('spartan', x, z, { team: 'greek', facing: f, scripted: true, seed: 40 + i, variant: i % 2 ? 'rower' : undefined });
+        const a = ctx.ai.spawnNpc('achaean', x, z, { team: 'greek', facing: f, scripted: true, seed: 40 + i, variant: i % 2 ? 'rower' : undefined });
         if (a) ctx.ai.playClip(a, 'sit', { loop: true });
       });
     } catch (err) {

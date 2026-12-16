@@ -86,6 +86,13 @@ export const ENEMIES = {
   antilochus: { hp: 160, guard: 0.5, damage: 26, windup: 0.6, interval: [1.8, 2.8], walk: 1.5, run: 3.0, reach: 2.6, attackClip: 'thrust' },
   // Hector: the best of the Trojans, hard to hit and quick with the spear (Il. 22.273-330)
   hector: { hp: 560, guard: 0.55, damage: 22, windup: 0.75, interval: [2.2, 3.2], walk: 1.5, run: 2.9, reach: 2.5, attackClip: 'thrust', heavy: true, boss: true },
+  agamemnon: { hp: 260, guard: 0.6, damage: 30, windup: 0.65, interval: [1.8, 2.8], walk: 1.4, run: 2.9, reach: 2.6, attackClip: 'thrust' },
+  thetis: { hp: 999, guard: 0, damage: 0, walk: 1.0, run: 2.0 },
+  achaean: { hp: 160, guard: 0.6, damage: 24, windup: 0.65, interval: [1.8, 2.8], walk: 1.45, run: 3.0, reach: 2.6, attackClip: 'thrust' },
+  myrmidon: { hp: 200, guard: 0.65, damage: 28, windup: 0.6, interval: [1.6, 2.6], walk: 1.5, run: 3.1, reach: 2.6, attackClip: 'thrust' },
+  trojan: { hp: 60, guard: 0.3, damage: 11, windup: 0.85, interval: [3.0, 4.4], walk: 1.45, run: 2.5, reach: 2.2, attackClip: 'thrust' },
+  trojanLord: { hp: 170, guard: 0.45, damage: 20, windup: 0.8, interval: [2.6, 3.8], walk: 1.4, run: 2.6, reach: 2.4, attackClip: 'thrust', heavy: true },
+  trojanArcher: { hp: 40, guard: 0, damage: 9, windup: 1.2, interval: [3.6, 5.2], walk: 1.4, run: 2.4, reach: 45, attackClip: 'shoot' },
   thracian: { hp: 60, guard: 0.3, damage: 11, windup: 0.85, interval: [3.0, 4.4], walk: 1.45, run: 2.5, reach: 2.0, attackClip: 'thrust' },
   rhesus: { hp: 160, guard: 0.3, damage: 22, windup: 1.0, interval: [3.4, 4.8], walk: 1.3, run: 2.3, reach: 1.9, attackClip: 'axe', heavy: true },
   dolon: { hp: 40, guard: 0, damage: 0, walk: 1.5, run: 2.4 },

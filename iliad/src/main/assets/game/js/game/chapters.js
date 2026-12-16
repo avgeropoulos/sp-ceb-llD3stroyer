@@ -10,8 +10,25 @@
 export const LINES = {
   // ---- Proem (map) ----
   menin: { speaker: 'Narrator', text: 'Sing, goddess, the wrath of Achilles, son of Peleus, the ruinous wrath that brought the Achaeans countless pains.', greek: 'ΜΗΝΙΝ ΑΕΙΔΕ, ΘΕΑ, ΠΗΛΗΙΑΔΕΩ ΑΧΙΛΗΟΣ', cite: '1.1-2' },
-  quarrel: { speaker: 'Narrator', text: 'In the tenth year of the war, Agamemnon, lord of men, took the girl Briseis from Achilles, and Achilles withdrew to his ships in anger.', cite: '1.318-348' },
-  thetis: { speaker: 'Narrator', text: 'His mother, silver-footed Thetis, rose out of the grey sea and begged Zeus to give the Trojans victory, until the Achaeans honoured her son.', cite: '1.495-530' },
+  chryses: { speaker: 'Narrator', text: 'In the tenth year of the war, Chryses, priest of Apollo, came to the ships to ransom his daughter. Agamemnon drove him away, and Apollo came down from Olympus like the night, and shot his arrows into the camp.', cite: '1.12-52' },
+  plague: { speaker: 'Narrator', text: 'For nine days the god\'s arrows flew, and the pyres of the dead burned without end. On the tenth, Achilles called the army to assembly.', cite: '1.53-54' },
+
+  // ---- 1 The Quarrel (Book I) ----
+  quarrelOpen: { speaker: 'Narrator', text: 'The seer Calchas named the cause: the god would not relent until the girl was given back to her father. Agamemnon rose, black rage filling his heart, his eyes like blazing fire.', cite: '1.92-104' },
+  agamemnonDemand: { speaker: 'Agamemnon', text: 'I will give her back, since it is better so. But find me another prize at once, so that I alone of the Argives am not without one.', cite: '1.116-120' },
+  achillesAnswer: { speaker: 'Achilles', text: 'Most glorious son of Atreus, most greedy of all men, how should the Achaeans give you a prize? We will repay you three and four times over, when Zeus grants us to sack Troy.', cite: '1.122-129' },
+  agamemnonThreat: { speaker: 'Agamemnon', text: 'Then I will come to your hut myself, and take fair-cheeked Briseis, your prize, so you may know how much greater I am than you.', cite: '1.184-187' },
+  achillesWrath: { speaker: 'Narrator', text: 'Grief came over the son of Peleus, and his heart was torn two ways: to draw the sharp sword from his thigh and kill the son of Atreus, or to check his anger.', cite: '1.188-192' },
+  athenaHair: { speaker: 'Narrator', text: 'As he drew the great sword from its sheath, Athena came from heaven. She stood behind him and caught him by his golden hair, seen by him alone.', cite: '1.194-198' },
+  athenaStay: { speaker: 'Athena', text: 'I came from heaven to stop your fury, if you will obey. Hold off; do not draw the sword. Lash him with words. One day three times as many shining gifts will be yours for this insult.', cite: '1.207-214' },
+  achillesObey: { speaker: 'Achilles', text: 'Goddess, a man must keep your word, however angry his heart. It is better so. The gods hear the man who obeys them.', cite: '1.216-218' },
+  achillesOath: { speaker: 'Achilles', text: 'Wine-sodden, with a dog\'s eyes and a deer\'s heart! By this sceptre I swear: a day will come when the Achaeans miss Achilles, every one, and you will tear your heart that you shamed the best of them.', cite: '1.225-244' },
+  sceptreDown: { speaker: 'Narrator', text: 'So he spoke, and dashed the sceptre, studded with golden nails, to the ground, and sat down.', cite: '1.245-246' },
+  briseisLed: { speaker: 'Narrator', text: 'The heralds came to the hut of Achilles and led away Briseis, and she went with them unwilling.', cite: '1.327-348' },
+  achillesShore: { speaker: 'Narrator', text: 'But Achilles wept, and sat apart from his companions by the shore of the grey sea, looking out over the boundless water.', cite: '1.348-350' },
+  thetisRises: { speaker: 'Thetis', text: 'My child, why do you weep? What grief has come upon your heart? Tell me; do not hide it in your mind.', cite: '1.357-363' },
+  thetisPromise: { speaker: 'Thetis', text: 'Stay by your ships, and rage at the Achaeans, and keep out of the fighting. I will go to Olympus and clasp the knees of Zeus.', cite: '1.421-427' },
+  thetis: { speaker: 'Narrator', text: 'Silver-footed Thetis clasped the knees of Zeus and begged him to give the Trojans victory, until the Achaeans honoured her son. Zeus bowed his dark brow, and great Olympus shook.', cite: '1.495-530' },
   dream: { speaker: 'Narrator', text: 'Zeus sent a false dream to Agamemnon. At dawn the king tested the army: "Let us sail home," he said. And the army ran for the ships.', cite: '2.1-154' },
 
   // ---- 1 Thersites (Book II) ----
@@ -91,7 +108,21 @@ export const LINES = {
   shield: { speaker: 'Narrator', text: 'Hephaestus made him a shield, great and strong, and on it he wrought the earth and sky and sea, the sun and moon, and two cities of mortal men.', cite: '18.478-490' },
   reconcile: { speaker: 'Achilles', text: 'Son of Atreus, let it be done with. I end my anger now.', cite: '19.56-68' },
   xanthus: { speaker: 'Xanthus', text: 'This time we will bring you home alive, mighty Achilles. But the day of your death is near.', cite: '19.408-417' },
-  aeneas: { speaker: 'Narrator', text: 'Achilles met Aeneas on the plain, and would have killed him, but Poseidon lifted him over the ranks and set him down at the edge of the battle.', cite: '20.318-339' },
+  arming: { speaker: 'Narrator', text: 'His teeth gnashed, his eyes blazed like fire, and unbearable grief entered his heart as he put on the gifts of the god. The helmet shone like a star, and the golden plumes Hephaestus set about the crest waved.', cite: '19.365-383' },
+
+  // ---- 6 Achilles Returns (Book XX) ----
+  returnsOpen: { speaker: 'Narrator', text: 'So the Achaeans armed beside the beaked ships around you, son of Peleus, insatiate of war. And Zeus let the gods go down to the battle, each to the side he loved.', cite: '20.1-4, 20.22-31' },
+  myrmidonsForm: { speaker: 'Achilles', text: 'Myrmidons! Let no man forget the threats you made against the Trojans while I raged. Now the fight is here. Close up, and with me!', cite: '16.200-209' },
+  iphition: { speaker: 'Narrator', text: 'First he killed Iphition, a brave leader of many men, born of a river nymph beneath snowy Tmolus.', cite: '20.382-392' },
+  aeneasFaces: { speaker: 'Aeneas', text: 'Son of Peleus, do not think to frighten me with words, like a child. We know each other\'s birth and parents. Come, let us taste each other with bronze spears.', cite: '20.200-258' },
+  aeneasSaved: { speaker: 'Narrator', text: 'Then Poseidon shed a mist over the eyes of Achilles, and lifted Aeneas high off the ground and over the ranks of men, and set him down at the edge of the battle.', cite: '20.318-329' },
+  achillesWonder: { speaker: 'Achilles', text: 'What great marvel is this? My spear lies on the ground, and the man I threw it at is gone. So Aeneas too was dear to the gods. Let him go.', cite: '20.344-350' },
+  polydorus: { speaker: 'Narrator', text: 'Polydorus, youngest of Priam\'s sons, the swiftest of foot, his father forbade to fight. In his folly he ran out through the front ranks to show his speed.', cite: '20.407-412' },
+  hectorComes: { speaker: 'Hector', text: 'Son of Peleus, do not think to frighten me with words. I know you are mighty, and I far weaker. But this lies on the knees of the gods.', cite: '20.431-437' },
+  achillesHector: { speaker: 'Achilles', text: 'Here is the man who has most wounded my heart, who killed my beloved friend. Come closer, so you may reach your death the sooner!', cite: '20.425-429' },
+  apolloHector: { speaker: 'Narrator', text: 'But Apollo snatched Hector away, easily, as a god can, and hid him in a thick mist. Three times swift Achilles rushed at him, and three times he struck the deep mist.', cite: '20.443-447' },
+  dogEscaped: { speaker: 'Achilles', text: 'Dog, you have escaped death again. Phoebus Apollo saved you. But I will finish you when we meet, if a god stands by me too.', cite: '20.449-453' },
+  fireRage: { speaker: 'Narrator', text: 'As a monstrous fire rages through the deep glens of a dry mountain, so Achilles raged everywhere with his spear, like a god, and the black earth ran with blood.', cite: '20.490-494' },
 
   // ---- 5 The River (Book XXI) ----
   riverDrive: { speaker: 'Narrator', text: 'When they came to the ford of the fair-flowing Xanthus, Achilles split the Trojans. Half fled to the city; half were penned in the deep river.', cite: '21.1-11' },
@@ -150,6 +181,9 @@ export const LINES = {
   bothWeep: { speaker: 'Narrator', text: 'The two of them remembered. Priam wept for Hector, crouched at Achilles\' feet, and Achilles wept for his father, and again for Patroclus.', cite: '24.509-512' },
   hectorBuried: { speaker: 'Narrator', text: 'So they held the funeral of Hector, tamer of horses.', greek: 'ΩΣ ΟΙ Γ’ ΑΜΦΙΕΠΟΝ ΤΑΦΟΝ ΕΚΤΟΡΟΣ ΙΠΠΟΔΑΜΟΙΟ', cite: '24.804' },
 
+  // ---- before the River (map) ----
+  toTheFord: { speaker: 'Narrator', text: 'As oxen trample white barley on a threshing floor, so the horses of Achilles trampled the dead and the shields, and the axle beneath was spattered with blood.', cite: '20.495-502' },
+
   // ---- Battle barks ----
   atThem: { speaker: 'Odysseus', text: 'At them!' },
   atThemA: { speaker: 'Achilles', text: 'Now, Trojans!' },
@@ -163,6 +197,8 @@ export const LINES = {
  * Each chapter's script lives in game/story.js under the same id.
  */
 export const CHAPTERS = [
+  { id: 'quarrel', title: 'The Quarrel', book: 'Book I', kicker: 'The wrath of Achilles', hero: 'achilles', scene: { base: 'coast', sets: ['camp'], time: 'morning' }, tier: 1,
+    loadout: { sword: true, shield: false, spears: 0, bow: false, arrows: 0, weapon: 'sword' } },
   { id: 'thersites', title: 'Thersites', book: 'Book II', kicker: 'The army runs for the ships', hero: 'odysseus', scene: { base: 'coast', sets: ['camp'], time: 'morning' }, tier: 1,
     loadout: { sword: false, shield: false, spears: 0, bow: false, arrows: 0, fists: true, weapon: 'fists' } },
   { id: 'dolon', title: 'The Night Raid', book: 'Book X', kicker: 'Odysseus and Diomedes', hero: 'odysseus', scene: { base: 'coast', sets: ['plain'], time: 'moonlit' }, tier: 1,
@@ -171,6 +207,9 @@ export const CHAPTERS = [
     loadout: { sword: true, shield: true, spears: 2, bow: true, arrows: 12, weapon: 'sword' } },
   { id: 'trench', title: 'The Trench', book: 'Book XVIII', kicker: 'Achilles shows himself', hero: 'achilles', scene: { base: 'coast', sets: ['camp'], time: 'dusk' }, tier: 2,
     loadout: { sword: false, shield: false, spears: 0, bow: false, arrows: 0, fists: true, weapon: 'fists' } },
+  { id: 'returns', title: 'Achilles Returns', book: 'Book XX', kicker: 'The Myrmidons go to war', hero: 'achilles', scene: { base: 'coast', sets: ['plain'], time: 'morning' }, tier: 2,
+    loadout: { sword: true, shield: true, spears: 2, bow: false, arrows: 0, weapon: 'spear' },
+    checkpoints: { hector: { scene: { base: 'coast', sets: ['plain'], time: 'morning' }, kicker: 'Hector', place: 'coastBattle' } } },
   { id: 'river', title: 'The River', book: 'Book XXI', kicker: 'Achilles and Scamander', hero: 'achilles', scene: { base: 'coast', sets: ['river'], time: 'noon' }, tier: 2,
     loadout: { sword: true, shield: true, spears: 2, bow: false, arrows: 0, weapon: 'sword' },
     // "Fight again" after a fall in the flood starts at the flood, not back in the fighting.
@@ -210,6 +249,8 @@ export function progressRecord(n) {
 
 /** The end card of each chapter: the lines Homer closes the episode with. */
 export const END_CARDS = {
+  quarrel: { quote: 'So he sat by his swift ships and raged, Achilles, son of Peleus, and never went to the assembly where men win glory, nor ever to war.', cite: 'Iliad 1.488-492' },
+  returns: { quote: 'So Achilles raged everywhere with his spear, like a god, and his invincible hands were spattered with blood.', cite: 'Iliad 20.490-503' },
   thersites: { quote: 'Odysseus has done a thousand fine things, but this is the best thing he has done among the Argives.', cite: 'Iliad 2.272-274' },
   dolon: { quote: 'They drove the horses to the hollow ships, and Odysseus hung the bloody spoils of Dolon on the stern, for Athena.', cite: 'Iliad 10.570-571' },
   alone: { quote: 'Ajax came near, carrying his shield like a tower, and the Trojans scattered.', cite: 'Iliad 11.485-486' },
@@ -240,11 +281,13 @@ export const PLACES = {
  * the marker moves through. lines: what is told on the way. items: gear gained.
  */
 export const LEGS = [
-  { to: 'thersites', title: 'The wrath', path: ['tenedos', 'ships'], lines: ['menin', 'quarrel', 'thetis', 'dream'] },
+  { to: 'quarrel', title: 'The plague', path: ['tenedos', 'ships'], lines: ['menin', 'chryses', 'plague'] },
+  { to: 'thersites', title: 'Thetis on Olympus', path: ['ships', 'hellespont', 'ships'], lines: ['thetis', 'dream'] },
   { to: 'dolon', title: 'Ten thousand fires', path: ['ships', 'scamander', 'troy', 'plain', 'ships'], lines: ['paris', 'diomedes', 'andromache', 'embassy', 'achillesChoice', 'nestorSpy', 'diomedesPick'] },
   { to: 'alone', title: 'Dawn on the plain', path: ['thracians', 'ships', 'plain'], lines: ['agamemnonAristeia', 'diomedesShot'] },
   { to: 'trench', title: 'The ships burn', path: ['plain', 'ships', 'troy', 'ships'], lines: ['wall', 'patroclusAsks', 'patroclusDies', 'antilochusNews', 'grief'] },
-  { to: 'river', title: 'The shield', path: ['ships', 'plain', 'scamander'], lines: ['shield', 'reconcile', 'xanthus', 'aeneas'] },
+  { to: 'returns', title: 'The shield', path: ['ships', 'plain'], lines: ['shield', 'reconcile', 'arming', 'xanthus'] },
+  { to: 'river', title: 'To the ford', path: ['plain', 'scamander'], lines: ['toTheFord'] },
   { to: 'hector', title: 'To the walls', path: ['scamander', 'plain', 'troy'], lines: ['agenor', 'priamBegs', 'hecuba'] },
   { to: 'games', title: 'The pyre', path: ['troy', 'ships'], lines: ['ghost', 'pyre'] },
   { to: 'home', title: 'Priam', path: ['troy', 'ships', 'troy'], lines: ['priamCome', 'priamKiss', 'bothWeep', 'hectorBuried'] },
@@ -255,4 +298,5 @@ export const REWARDS = {
   dolon: { gear: { armor: 0.1 }, name: 'The boar\'s-tusk helmet', desc: 'Meriones\' leather helmet, ranked with white boar\'s tusks (Iliad 10.261-265): −10% damage taken.' },
   alone: { gear: { maxHpBonus: 20 }, name: 'Athena\'s care', desc: 'The spear did not reach your vitals: +20 health.' },
   trench: { gear: { armor: 0.25, swordMul: 1.3 }, name: 'The arms of Hephaestus', desc: 'A divine shield, breastplate, helmet and greaves: −25% damage taken, +30% sword damage.' },
+  returns: { gear: { maxHpBonus: 30 }, name: 'The ash spear of Pelion', desc: 'His father\'s spear, which no other Achaean could wield (16.140-144): +30 health.' },
 };

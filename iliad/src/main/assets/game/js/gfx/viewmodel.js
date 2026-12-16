@@ -22,6 +22,7 @@
  * is held as the player holds the phone, blade upright. Landscape is unchanged.
  */
 import * as THREE from 'three';
+import { heroShieldFace } from './characters/atlas.js';
 import { TIMING } from '../game/rules.js';
 import { clamp, wrapAngle, createRng } from '../core/math.js';
 import {
@@ -1355,6 +1356,21 @@ export function createViewmodel(ctx) {
     } catch (err) {
       console.warn('viewmodel: blazon composite failed', err);
     }
+  }
+
+  // The Iliad: the hero's own shield face at each chapter (Achilles' of many rings, Odysseus' octopus).
+  let heroFace = '';
+  if (ctx.events && ctx.events.on) {
+    ctx.events.on('chapterStart', (e) => {
+      const hero = (e && e.hero) || 'odysseus';
+      if (hero === heroFace) return;
+      heroFace = hero;
+      try {
+        applyBlazon(heroShieldFace(hero, bronzeMap.image ? bronzeMap.image.width : 512));
+      } catch (err) {
+        console.warn('viewmodel: hero shield face failed', err);
+      }
+    });
   }
 
   function firstUpdate() {

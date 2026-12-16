@@ -145,6 +145,32 @@ export function createStoryHud(ctx) {
         feel('aegis');
         doFlash('rgba(200,220,255,0.55)');
         break;
+      case 'shout':
+        // Achilles' war cry at the trench (Il. 18.217-229): a brazen blast, gold light from the aegis
+        fx && fx.shake(0.9, 0.7);
+        feel('aegis');
+        doFlash('rgba(255,214,120,0.6)');
+        if (ctx.audio && ctx.audio.play) ctx.audio.play('thunder', { volume: 0.55, rate: 1.25, prio: 5 });
+        break;
+      case 'divine':
+        // a god appears or goes (Athena, 1.194-200)
+        doFlash('rgba(255,244,214,0.75)');
+        if (fx && at) fx.sparks && fx.sparks(at, { x: 0, y: 1, z: 0 }, 1.2);
+        feel('aegis');
+        break;
+      case 'mist':
+        // a god hides a man in mist (Aeneas, Hector, 20.321, 20.444); Thetis rising like a mist (1.359)
+        doFlash('rgba(236,240,246,0.85)');
+        if (fx && at) {
+          fx.dust(at, 3);
+          fx.steam && fx.steam(at, 2.5);
+        }
+        break;
+      case 'fire':
+        // Hephaestus' fire on the river (21.342-355)
+        fx && fx.shake(0.5, 0.6);
+        doFlash('rgba(255,140,40,0.55)');
+        break;
       case 'laertesSpear':
         if (fx && at) fx.blood(at, { x: 0, y: 0, z: -1 }, 1.5);
         break;

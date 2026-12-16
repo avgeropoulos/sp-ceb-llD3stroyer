@@ -63,6 +63,30 @@ export function createThirdPerson(ctx) {
   const right = new THREE.Vector3();
   const target = new THREE.Vector3();
 
+  // The golden cloud Athena sets about his head at the trench, blazing like fire (Il. 18.205-214).
+  let aura = null;
+  let auraOn = 0;
+  function makeAura() {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 128;
+    const g = cv.getContext('2d');
+    const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(255,240,190,0.95)');
+    grad.addColorStop(0.35, 'rgba(255,196,90,0.55)');
+    grad.addColorStop(1, 'rgba(255,150,40,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    spr.scale.set(1.6, 1.6, 1);
+    const light = new THREE.PointLight(0xffc870, 0, 7, 2);
+    const grp = new THREE.Group();
+    grp.add(spr, light);
+    grp.userData = { spr, light };
+    return grp;
+  }
+
   const groundY = (x, z) => (ctx.world && ctx.world.groundHeight ? ctx.world.groundHeight(x, z) : 0);
 
   /** The hero and what he holds, as a visual key. */
@@ -102,6 +126,7 @@ export function createThirdPerson(ctx) {
   }
 
   function drop() {
+    if (aura) aura.visible = false;
     if (visual) visual.dispose();
     visual = null;
     key = '';
@@ -133,6 +158,12 @@ export function createThirdPerson(ctx) {
       if (!visual) return;
       const ry = e && Number.isFinite(e.relYaw) ? e.relYaw : 0;
       visual.anim.flinch(Math.sin(ry), Math.cos(ry), Math.min(1, ((e && e.damage) || 10) / 25));
+    });
+    ctx.events.on('storyFx', (e) => {
+      if (e && e.kind === 'aegis') auraOn = 1;
+    });
+    ctx.events.on('chapterStart', () => {
+      auraOn = 0;
     });
     ctx.events.on('playerDeath', () => {
       if (visual) visual.anim.play('knockdown', { hold: true });
@@ -176,6 +207,20 @@ export function createThirdPerson(ctx) {
     } else visual.anim.setLocomotion(0);
     visual.anim.update(gdt);
     root.visible = true;
+    // the aura, above his head, flickering like a flame
+    if (auraOn > 0) {
+      if (!aura) {
+        aura = makeAura();
+        ctx.scene.add(aura);
+      }
+      const t = ctx.time.now;
+      const k = 0.8 + 0.2 * Math.sin(t * 9) * Math.sin(t * 5.3);
+      aura.position.set(p.pos.x, gy + 1.95, p.pos.z);
+      aura.userData.spr.material.opacity = 0.75 * k;
+      aura.userData.spr.scale.setScalar(1.4 + 0.25 * k);
+      aura.userData.light.intensity = 6 * k;
+      aura.visible = true;
+    } else if (aura) aura.visible = false;
   }
 
   /**

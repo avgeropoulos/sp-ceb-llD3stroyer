@@ -30,6 +30,9 @@ export const CLOTH_TILES = [
   'woolRed', 'patched', 'boarTusk', 'peplosW',
   // Athena's peplos and aegis, a garland of flowers, a beggar's rags
   'peplosA', 'aegis', 'flowers', 'rags',
+  // the Iliad, Late Bronze Age: dappled ox-hide shields (white and black, red and white), a
+  // Mycenaean kilt with woven borders, the plain tanned hide of a leather cap or corslet
+  'oxhide', 'oxhideRed', 'mycKilt', 'hideTan',
 ];
 /** Metal tiles, 4 × 4. */
 export const METAL_TILES = [
@@ -39,6 +42,9 @@ export const METAL_TILES = [
   'blazonClub', 'blazonScorpion', 'greave', 'helmet',
   // Homeric shield devices (Mycenaean octopus, dolphin, bird, spiral)
   'blazonOctopus', 'blazonDolphin', 'blazonBird', 'blazonSpiral',
+  // the Iliad: the Shield of Achilles (Il. 18.478-608), the plates of a Dendra panoply,
+  // Trojan scale of gilded bronze, bright new bronze
+  'achillesShield', 'dendra', 'scaleGold', 'bronzeBright',
 ];
 export const BLAZONS = ['blazonFly', 'blazonGorgon', 'blazonLion', 'blazonBoar', 'blazonClub', 'blazonScorpion'];
 /** Bronze Age devices for Odysseus' companions and the Ithacans. */
@@ -53,7 +59,7 @@ export const faceV = (y) => (y - FACE.yBot) / (FACE.yTop - FACE.yBot);
 /** Around the head: u = 0.5 at the front, widened there so the face gets most of the tile. */
 export const faceU = (t) => 0.5 + 0.5 * Math.sign(t) * Math.pow(Math.min(1, Math.abs(t) / Math.PI), 0.6);
 
-const COLS_C = 4, ROWS_C = 13, COLS_M = 4, ROWS_M = 5;
+const COLS_C = 4, ROWS_C = 14, COLS_M = 4, ROWS_M = 6;
 
 /** UV rects [u0, v0, u1, v1] for a grid atlas with gutters. */
 function rectsFor(names, cols, rows, T, gutter) {
@@ -926,6 +932,190 @@ function paintBoarTusk(g, P) {
   g.restore();
 }
 
+/**
+ * Ox-hide with the hair on, as on Mycenaean shields (the Lion Hunt dagger, the Shaft Grave
+ * frescoes): a pale ground blotched with dark patches, the hair combed one way.
+ */
+function paintOxhide(g, P, ground, patch, seed) {
+  noiseFill(g.canvas, ground, [14, 12, 10], 4, 3, seed);
+  const r = rng(seed + 3);
+  const [pr, pg, pb] = hex(patch);
+  g.save();
+  for (let i = 0; i < 7; i++) {
+    const cx = r() * P, cy = r() * P, R0 = P * (0.08 + r() * 0.13);
+    for (const dx of [-P, 0, P]) {
+      for (const dy of [-P, 0, P]) {
+        g.fillStyle = `rgba(${pr},${pg},${pb},0.92)`;
+        g.beginPath();
+        const n = 14;
+        for (let k = 0; k <= n; k++) {
+          const a = (k / n) * Math.PI * 2;
+          const rr = R0 * (0.86 + 0.12 * Math.sin(a * 2 + i) + 0.07 * Math.sin(a * 5 + i * 2.3));
+          const x = cx + dx + Math.cos(a) * rr * 1.3, y = cy + dy + Math.sin(a) * rr;
+          if (k === 0) g.moveTo(x, y);
+          else g.lineTo(x, y);
+        }
+        g.fill();
+      }
+    }
+  }
+  // the hair: short strokes, all leaning one way
+  g.lineWidth = Math.max(1, P / 256);
+  for (let i = 0; i < 1400; i++) {
+    const x = r() * P, y = r() * P, l = P * (0.008 + r() * 0.012);
+    g.strokeStyle = r() < 0.5 ? 'rgba(255,250,235,0.10)' : 'rgba(0,0,0,0.10)';
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + l * 0.3, y + l);
+    g.stroke();
+  }
+  g.restore();
+}
+
+/** A Mycenaean kilt: linen with woven borders of running spirals and a fringe (the Pylos frescoes). */
+function paintMycKilt(g, P) {
+  paintCloth(g, P, 0xd9cfb4, 83, 0.7);
+  g.save();
+  for (const y0 of [P * 0.06, P * 0.74]) {
+    g.fillStyle = 'rgba(126,36,24,0.95)';
+    g.fillRect(0, y0, P, P * 0.16);
+    g.strokeStyle = 'rgba(232,206,150,0.95)';
+    g.lineWidth = Math.max(1.5, P / 110);
+    const n = 8;
+    for (let i = 0; i < n; i++) {
+      const cx = (i + 0.5) * (P / n), cy = y0 + P * 0.08, rr = P * 0.035;
+      g.beginPath();
+      g.arc(cx, cy, rr, 0, Math.PI * 1.6);
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(36,40,72,0.9)';
+    g.fillRect(0, y0, P, P * 0.018);
+    g.fillRect(0, y0 + P * 0.142, P, P * 0.018);
+  }
+  g.restore();
+}
+
+/**
+ * The Shield of Achilles (Il. 18.478-608), as a painted face: the river Ocean round the rim, then
+ * rings of tiny figures (the dancers, the reapers, the herds, the city at war), and in the centre
+ * the earth, the sky, the sea, the sun, the full moon and the stars.
+ */
+function paintAchillesShield(g, P) {
+  paintMetal(g, P, 0xb8873e, 91, false);
+  const c = P / 2;
+  const TAU = Math.PI * 2;
+  const ring = (r0, r1, col) => {
+    g.fillStyle = col;
+    g.beginPath();
+    g.arc(c, c, r1, 0, TAU);
+    g.arc(c, c, r0, 0, TAU, true);
+    g.fill();
+  };
+  g.save();
+  // Ocean at the rim: silver waves
+  ring(P * 0.4, P * 0.5, 'rgb(196,200,208)');
+  g.strokeStyle = 'rgba(70,90,110,0.9)';
+  g.lineWidth = Math.max(1.5, P / 150);
+  g.beginPath();
+  for (let i = 0; i <= 160; i++) {
+    const a = (i / 160) * TAU;
+    const r = P * 0.45 + P * 0.018 * Math.sin(a * 40);
+    if (i === 0) g.moveTo(c + Math.cos(a) * r, c + Math.sin(a) * r);
+    else g.lineTo(c + Math.cos(a) * r, c + Math.sin(a) * r);
+  }
+  g.stroke();
+  // rings of figures in gold, tin and dark bronze
+  const bands = [[0.32, 0.4, 'rgb(220,176,80)'], [0.24, 0.32, 'rgb(150,104,52)'], [0.17, 0.24, 'rgb(210,212,214)']];
+  for (const [a, b, col] of bands) {
+    ring(P * a, P * b, col);
+    const rm = (P * (a + b)) / 2;
+    const n = Math.round(rm / (P * 0.022));
+    g.fillStyle = 'rgba(40,24,10,0.85)';
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * TAU;
+      const x = c + Math.cos(ang) * rm, y = c + Math.sin(ang) * rm;
+      g.save();
+      g.translate(x, y);
+      g.rotate(ang + Math.PI / 2);
+      const h = P * (b - a) * 0.55;
+      g.fillRect(-P * 0.003, -h / 2, P * 0.006, h * 0.7); // a body
+      g.beginPath();
+      g.arc(0, -h / 2 - P * 0.005, P * 0.006, 0, TAU); // a head
+      g.fill();
+      g.fillRect(-P * 0.007, h * 0.05, P * 0.004, h * 0.4); // legs, striding
+      g.fillRect(P * 0.003, h * 0.05, P * 0.004, h * 0.4);
+      g.restore();
+    }
+    g.strokeStyle = 'rgba(60,40,16,0.9)';
+    g.lineWidth = Math.max(1, P / 220);
+    g.beginPath();
+    g.arc(c, c, P * a, 0, TAU);
+    g.stroke();
+  }
+  // the centre: dark blue enamel (kyanos) heaven, the sun, the full moon, the stars
+  ring(0, P * 0.17, 'rgb(34,44,82)');
+  g.fillStyle = 'rgb(240,196,90)';
+  g.beginPath();
+  g.arc(c - P * 0.06, c - P * 0.03, P * 0.035, 0, TAU);
+  g.fill();
+  g.fillStyle = 'rgb(226,228,232)';
+  g.beginPath();
+  g.arc(c + P * 0.065, c - P * 0.035, P * 0.028, 0, TAU);
+  g.fill();
+  const r = rng(92);
+  g.fillStyle = 'rgb(250,236,190)';
+  for (let i = 0; i < 26; i++) {
+    const a = r() * TAU, rr = P * (0.04 + r() * 0.12);
+    g.beginPath();
+    g.arc(c + Math.cos(a) * rr, c + Math.sin(a) * rr + P * 0.02, P * 0.005, 0, TAU);
+    g.fill();
+  }
+  // a gold boss
+  g.fillStyle = 'rgb(232,190,96)';
+  g.beginPath();
+  g.arc(c, c + P * 0.06, P * 0.025, 0, TAU);
+  g.fill();
+  g.restore();
+}
+
+/**
+ * The face of the player's own shield in first person (gfx/viewmodel.js): Achilles' shield of many
+ * rings, or for Odysseus bronze with a Mycenaean octopus. Returns a P×P canvas.
+ */
+export function heroShieldFace(hero, P = 512) {
+  const cv = makeCanvas(P, P);
+  const g = cv.getContext('2d');
+  if (hero === 'achilles') paintAchillesShield(g, P);
+  else paintBlazon(g, P, 'blazonOctopus', 61);
+  return cv;
+}
+
+/** The Dendra panoply (c. 1400 BC): overlapping bronze plates in horizontal hoops, rivets along each edge. */
+function paintDendra(g, P) {
+  paintMetal(g, P, 0xbf8f45, 93);
+  const rows = 5;
+  g.save();
+  for (let i = 0; i < rows; i++) {
+    const y = (i / rows) * P;
+    const grad = g.createLinearGradient(0, y, 0, y + P / rows);
+    grad.addColorStop(0, 'rgba(255,236,190,0.28)');
+    grad.addColorStop(0.15, 'rgba(0,0,0,0)');
+    grad.addColorStop(0.85, 'rgba(0,0,0,0)');
+    grad.addColorStop(1, 'rgba(40,22,6,0.55)');
+    g.fillStyle = grad;
+    g.fillRect(0, y, P, P / rows);
+    g.fillStyle = 'rgba(52,30,10,0.9)';
+    g.fillRect(0, y, P, Math.max(1, P / 160));
+    g.fillStyle = 'rgba(255,228,160,0.7)';
+    for (let k = 0; k < 12; k++) {
+      g.beginPath();
+      g.arc((k + 0.5) * (P / 12), y + P * 0.025, Math.max(1, P / 120), 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  g.restore();
+}
+
 /** The aegis (Il. 5.738-742): a scaly goatskin, gold-fringed, its scales edged dark. */
 function paintAegis(g, P) {
   noiseFill(g.canvas, 0x3a3018, [10, 8, 6], 4, 2, 68);
@@ -1493,6 +1683,10 @@ const CLOTH_SPEC = {
   aegis: { paint: paintAegis },
   flowers: { paint: paintFlowers },
   rags: { paint: paintRags },
+  oxhide: { paint: (g, P) => paintOxhide(g, P, 0xe6dcc6, 0x231812, 84) },
+  oxhideRed: { paint: (g, P) => paintOxhide(g, P, 0xe2d4bc, 0x7a3a1e, 85) },
+  mycKilt: { paint: paintMycKilt },
+  hideTan: { tex: 'leather', paint: (g, P) => paintLeather(g, P, 0x9a6e44, 86) },
 };
 
 const METAL_SPEC = {
@@ -1506,6 +1700,10 @@ const METAL_SPEC = {
   ironDark: { paint: (g, P) => paintMetal(g, P, 0x4c4a48, 58), metal: 1, rough: 0.55 },
   greave: { tex: 'bronze', paint: (g, P) => paintMetal(g, P, 0xb8873e, 59), metal: 1, rough: 0.33, deco: paintGreave },
   helmet: { tex: 'bronze', paint: (g, P) => paintMetal(g, P, 0xb8873e, 60), metal: 1, rough: 0.3, deco: paintHelmet },
+  achillesShield: { paint: paintAchillesShield, metal: 1, rough: 0.3 },
+  dendra: { paint: paintDendra, metal: 1, rough: 0.32 },
+  scaleGold: { tex: 'scale', tint: 'rgb(255,226,160)', paint: (g, P) => paintScale(g, P, 0xd0a050, 94), metal: 1, rough: 0.36 },
+  bronzeBright: { paint: (g, P) => paintMetal(g, P, 0xd09a48, 95), metal: 1, rough: 0.24 },
 };
 for (const b of BLAZONS) METAL_SPEC[b] = { tex: b, paint: (g, P) => paintBlazon(g, P, b, 61), metal: 1, rough: 0.36, blazon: b, deco: paintAspisRim };
 // the Homeric devices have no shared texture: painted here

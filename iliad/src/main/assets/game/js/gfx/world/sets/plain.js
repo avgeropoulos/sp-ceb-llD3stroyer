@@ -179,11 +179,11 @@ export function build(api) {
   group.add(watchMesh);
   const allCols = kit.colliders;
   const campCols = thr.colliders;
-  // The camp stands only in the night of Book X: by Book XI's dawn it is gone. world.setScene reads
+  // The camp stands only in the night of Book X: by Book XI's dawn it is gone (and in Book XX too). world.setScene reads
   // `colliders` once per scene (the getter below), after the story has set the chapter.
   const wantCamp = () => {
     const c = api.ctx && api.ctx.story && api.ctx.story.chapter;
-    return !c || c.id !== 'alone';
+    return !c || c.id === 'dolon';
   };
   const withCamp = [...allCols, ...campCols];
   const fxl = api.fireLights;

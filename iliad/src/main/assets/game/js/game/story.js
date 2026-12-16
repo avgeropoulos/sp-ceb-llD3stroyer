@@ -130,7 +130,7 @@ export function voiceLine(key) {
  * story moves (the Bow: the feast's talk dies at the turn to violence).
  */
 export const PLACES = Object.freeze({
-  thersites: 'coastCalm', dolon: 'coastCalm', alone: 'coastBattle', trench: 'coastBattle', river: 'coastBattle', hector: 'coastBattle', games: 'games',
+  quarrel: 'coastCalm', returns: 'coastBattle', thersites: 'coastCalm', dolon: 'coastCalm', alone: 'coastBattle', trench: 'coastBattle', river: 'coastBattle', hector: 'coastBattle', games: 'games',
 });
 
 /** 1-based chapter number clamped to the campaign. */
@@ -589,6 +589,146 @@ export function createStory(ctx) {
   }
 
   const scripts = {
+    // ---- 1 The Quarrel (Book I): Agamemnon takes Briseis; Athena stops the sword; Thetis ----
+    *quarrel() {
+      const m = S.markers;
+      const asm = mk(m, 'assembly', [-0.8, 0, -4.5]);
+      const orator = mk(m, 'orator', [-4, 0, -5.1]);
+      const shore = mk(m, 'shore', [7.9, 0, -1.3]);
+      const sea = mk(m, 'sea', [9.6, 0, -1.3]);
+      const p = player();
+      p.pos.set(asm[0] + 3.2, 0, asm[2] + 1.0);
+      p.yaw = Math.atan2(p.pos.x - orator[0], p.pos.z - orator[2]);
+      music('title');
+      ambience('coastCalm');
+      // The army in assembly round the place of speaking.
+      const crowd = [];
+      for (let i = 0; i < 12; i++) {
+        const a = Math.PI * 0.15 + (i / 11) * Math.PI * 1.15;
+        const x = asm[0] - Math.cos(a) * 5.0;
+        const z = asm[2] - Math.sin(a) * 4.0;
+        if (Math.hypot(x - p.pos.x, z - p.pos.z) < 1.6) continue;
+        const man = npc('achaean', x, z, { team: 'greek', facing: Math.atan2(asm[0] - x, asm[2] - z), seed: 500 + i, variant: i % 3 ? 'rower' : undefined });
+        play(man, 'sit', { loop: true });
+        crowd.push(man);
+      }
+      const aga = npc('agamemnon', orator[0], orator[2], { team: 'greek', name: 'Agamemnon' });
+      facePlayer(aga);
+      p.moveLocked = true;
+      yield say('quarrelOpen', 'agamemnonDemand', 'achillesAnswer', 'agamemnonThreat');
+      p.moveLocked = false;
+      yield say('achillesWrath');
+      objective('Draw your sword on Agamemnon', { marker: aga });
+      yield () => distTo(aga) < 3.6 && S.stats.attacked;
+      // Athena catches him by the hair (1.194-198): the moment stretches.
+      clearObjective();
+      if (ctx.fx && ctx.fx.slowMo) ctx.fx.slowMo(0.25, 2.4);
+      const fwdX = -Math.sin(p.yaw);
+      const fwdZ = -Math.cos(p.yaw);
+      const ath = npc('athena', p.pos.x - fwdX * 1.3, p.pos.z - fwdZ * 1.3, { team: 'neutral', name: 'Athena' });
+      facePlayer(ath);
+      ctx.events.emit('storyFx', { kind: 'divine', at: [ath.pos.x, 1.6, ath.pos.z] });
+      p.moveLocked = true;
+      yield say('athenaHair');
+      // he turns to her
+      p.yaw = Math.atan2(p.pos.x - ath.pos.x, p.pos.z - ath.pos.z);
+      yield say('athenaStay');
+      p.moveLocked = false;
+      objective('Obey the goddess: hold your hand', { sub: 'Stand still' });
+      let still = 0;
+      let last = p.pos.clone();
+      while (still < 2.5) {
+        yield 0.1;
+        const moved = Math.hypot(p.pos.x - last.x, p.pos.z - last.z) > 0.15;
+        last = p.pos.clone();
+        still = moved || S.stats.attacked ? 0 : still + 0.1;
+      }
+      clearObjective();
+      yield say('achillesObey');
+      ctx.events.emit('storyFx', { kind: 'divine', at: [ath.pos.x, 1.6, ath.pos.z] });
+      vanish(ath);
+      facePlayer(aga);
+      p.yaw = Math.atan2(p.pos.x - aga.pos.x, p.pos.z - aga.pos.z);
+      yield say('achillesOath', 'sceptreDown');
+      for (const c of crowd) if (c.alive) play(c, 'cheer');
+      yield say('briseisLed');
+      objective('Go down to the shore', { marker: shore });
+      yield reach(shore, 2.2);
+      clearObjective();
+      p.yaw = -Math.PI / 2;
+      yield say('achillesShore');
+      // Thetis rises out of the grey sea like a mist (1.359).
+      const th = npc('thetis', sea[0], sea[2], { team: 'neutral', name: 'Thetis', facing: -Math.PI / 2 });
+      ctx.events.emit('storyFx', { kind: 'mist', at: [sea[0], 1, sea[2]] });
+      facePlayer(th);
+      yield say('thetisRises', 'thetisPromise');
+      ctx.events.emit('storyFx', { kind: 'mist', at: [sea[0], 1, sea[2]] });
+      vanish(th);
+      complete();
+    },
+
+    // ---- 6 Achilles Returns (Book XX): the Myrmidons, Aeneas and Poseidon, Hector and Apollo ----
+    *returns(resume) {
+      const m = S.markers;
+      const start = mk(m, 'start', [0.5, 0, 14]);
+      const tro = mk(m, 'trojans', [0.6, 0, -52]);
+      const p = player();
+      p.pos.set(start[0], 0, start[2] - 2);
+      p.yaw = 0;
+      music('battle');
+      ambience('coastBattle');
+      // The Myrmidons, fifty ships of them (16.168-170): a wedge at his back.
+      const myr = [];
+      for (const dx of [-2.6, -1.3, 1.3, 2.6]) {
+        const a = ai().spawnAlly(start[0] + dx, { kind: 'myrmidon', name: '', walkIn: false });
+        if (a) {
+          a.pos.set(start[0] + dx, 0, start[2] + Math.abs(dx) * 0.6);
+          a.homeZ = start[2] - 4;
+          myr.push(a);
+        }
+      }
+      const advance = (z) => {
+        for (const a of myr) if (a && a.alive) a.homeZ = z;
+      };
+      // His wrath is full from the start: unleash it when you will.
+      p.rage = 1;
+      if (resume === 'hector') {
+        p.pos.set(start[0], 0, -18);
+        advance(-16);
+        checkpoint('hector');
+        yield* returnsHector();
+        return;
+      }
+      yield say('returnsOpen');
+      bark('myrmidonsForm');
+      objective('Into the Trojan ranks', { sub: 'Your wrath is full: unleash it' });
+      advance(2);
+      let wave = [...band('trojan', 5, tro[0], tro[2] + 24, 3.2), enemy('trojanLord', tro[0] + 1.5, tro[2] + 20, { name: 'Iphition' })];
+      const iph = wave[wave.length - 1];
+      yield () => !iph.alive || hostilesAlive() === 0;
+      if (!iph.alive) bark('iphition');
+      yield allDead(wave);
+      advance(-6);
+      wave = [...band('trojan', 4, tro[0] - 2, tro[2] + 14, 3), enemy('trojanArcher', tro[0] + 4, tro[2] + 6)];
+      yield allDead(wave.filter((a) => a.role !== 'archer'));
+      // Aeneas, son of Anchises and Aphrodite (20.200-258).
+      const aen = enemy('trojanLord', tro[0], tro[2] + 16, { name: 'Aeneas' });
+      aen.maxHp *= 1.8;
+      aen.hp = aen.maxHp;
+      objective('Fight Aeneas', { marker: aen });
+      yield say('aeneasFaces');
+      const until = S.t + 45;
+      yield () => !aen.alive || aen.hp < aen.maxHp * 0.45 || S.t > until;
+      // Poseidon lifts him away in a mist (20.318-329).
+      if (ctx.fx && ctx.fx.slowMo) ctx.fx.slowMo(0.3, 1.6);
+      ctx.events.emit('storyFx', { kind: 'mist', at: [aen.pos.x, 1.2, aen.pos.z] });
+      vanish(aen);
+      clearObjective();
+      yield say('aeneasSaved', 'achillesWonder');
+      advance(-14);
+      checkpoint('hector');
+      yield* returnsHector();
+    },
     // ---- 1 Thersites (Book II): turn the army back from the ships, silence Thersites ----
     *thersites() {
       const m = S.markers;
@@ -606,7 +746,7 @@ export function createStory(ctx) {
         const a = Math.PI * 0.2 + (i / 9) * Math.PI * 1.0;
         const x = asm[0] - Math.cos(a) * 4.4;
         const z = asm[2] - Math.sin(a) * 3.5;
-        const man = npc('spartan', x, z, { team: 'greek', facing: Math.atan2(asm[0] - x, asm[2] - z), seed: 300 + i, variant: i % 3 ? undefined : 'rower' });
+        const man = npc('achaean', x, z, { team: 'greek', facing: Math.atan2(asm[0] - x, asm[2] - z), seed: 300 + i, variant: i % 3 ? undefined : 'rower' });
         play(man, 'sit', { loop: true });
         crowd.push(man);
       }
@@ -798,11 +938,11 @@ export function createStory(ctx) {
           yield say('thraciansWake');
           const left = sleepers.filter((s) => s.alive && s.scripted);
           for (const s of left) {
-            const foe = enemy(s === rhesus ? 'chieftain' : 'cicone', s.pos.x, s.pos.z, { name: s === rhesus ? 'Rhesus' : '' });
+            const foe = enemy(s === rhesus ? 'rhesus' : 'thracian', s.pos.x, s.pos.z, { name: s === rhesus ? 'Rhesus' : '' });
             foe.facing = s.facing;
             vanish(s);
           }
-          const extra = band('cicone', 2, camp[0], camp[2] - 14, 2.5);
+          const extra = band('thracian', 2, camp[0], camp[2] - 14, 2.5);
           setMarker(null);
           objective('The Thracians wake: fight!');
           yield () => hostilesAlive() === 0;
@@ -831,7 +971,7 @@ export function createStory(ctx) {
       bark(cry());
       objective('Hold your ground');
       // They close round him like hounds round a boar: from every side.
-      const ringBand = (n, r, kind = 'cicone') => {
+      const ringBand = (n, r, kind = 'trojan') => {
         const out = [];
         for (let i = 0; i < n; i++) {
           const a = (i / n) * 2 * PI + ctx.rng.next() * 0.4;
@@ -843,11 +983,11 @@ export function createStory(ctx) {
       let wave = ringBand(4, 11);
       yield allDead(wave);
       bark('endure');
-      wave = [...ringBand(5, 12), enemy('archer', ring[0] - 4, ring[2] - 16)];
+      wave = [...ringBand(5, 12), enemy('trojanArcher', ring[0] - 4, ring[2] - 16)];
       yield allDead(wave.filter((a) => a.role !== 'archer'));
       // Socus, son of Hippasus (11.426-458).
-      const socusA = enemy('lord', ring[0] + 1, ring[2] - 12, { name: 'Socus' });
-      const charops = enemy('cicone', ring[0] - 2, ring[2] - 11, { name: 'Charops' });
+      const socusA = enemy('trojanLord', ring[0] + 1, ring[2] - 12, { name: 'Socus' });
+      const charops = enemy('trojan', ring[0] - 2, ring[2] - 11, { name: 'Charops' });
       yield say('socus');
       yield 3.5;
       if (socusA.alive && player().alive) {
@@ -900,11 +1040,11 @@ export function createStory(ctx) {
       music('battle');
       ambience('coastBattle');
       // Patroclus lies by the ditch; the Achaeans stand over him, hard pressed.
-      const body = npc('spartan', bodyAt[0], bodyAt[2], { team: 'greek', facing: 0.3, seed: 77, variant: 'rower' });
+      const body = npc('achaean', bodyAt[0], bodyAt[2], { team: 'greek', facing: 0.3, seed: 77, variant: 'rower' });
       lieDown(body, 'knockdown');
       const guards = [];
       for (let i = 0; i < 3; i++) {
-        const g = npc('spartan', bodyAt[0] + (i - 1) * 1.3, bodyAt[2] + 1.6, { team: 'greek', facing: 0, seed: 120 + i });
+        const g = npc('achaean', bodyAt[0] + (i - 1) * 1.3, bodyAt[2] + 1.6, { team: 'greek', facing: 0, seed: 120 + i });
         guards.push(g);
       }
       // The Trojans beyond the ditch, pressing to the palisade.
@@ -912,7 +1052,7 @@ export function createStory(ctx) {
       for (let i = 0; i < 16; i++) {
         const x = -7 + (i % 8) * 2.0 + (ctx.rng.next() - 0.5);
         const z = tro[2] + 12 - Math.floor(i / 8) * 4 + (ctx.rng.next() - 0.5) * 2;
-        const t = npc(i === 3 ? 'hector' : 'cicone', x, z, { team: 'persian', facing: PI, seed: 600 + i, name: i === 3 ? 'Hector' : '' });
+        const t = npc(i === 3 ? 'hector' : 'trojan', x, z, { team: 'persian', facing: PI, seed: 600 + i, name: i === 3 ? 'Hector' : '' });
         t.scripted = true;
         host.push(t);
       }
@@ -1002,7 +1142,7 @@ export function createStory(ctx) {
       yield say('riverDrive');
       bark('riverFight');
       objective('Drive the Trojans into the river', { marker: bank });
-      let wave = spots.slice(0, 4).map((s, i) => enemy('cicone', s[0], s[2], { delay: i * 0.3 }));
+      let wave = spots.slice(0, 4).map((s, i) => enemy('trojan', s[0], s[2], { delay: i * 0.3 }));
       yield allDead(wave);
       // Lycaon, son of Priam, unarmed, clasps his knees (21.34-135).
       const ly = npc('lycaon', lyc[0], lyc[2], { team: 'neutral', name: 'Lycaon' });
@@ -1014,7 +1154,7 @@ export function createStory(ctx) {
       yield () => !ly.alive || (distTo(ly) < 2.2 && S.stats.attacked) || S.t > 300;
       if (ly.alive) slay(ly, 'front');
       // Asteropaeus, grandson of the river Axius, with two spears (21.139-204).
-      wave = [enemy('lord', tFar[0], tFar[2] + 4, { name: 'Asteropaeus' }), ...band('cicone', 4, tFar[0], tFar[2] + 6, 3)];
+      wave = [enemy('trojanLord', tFar[0], tFar[2] + 4, { name: 'Asteropaeus' }), ...band('trojan', 4, tFar[0], tFar[2] + 6, 3)];
       yield say('asteropaeus');
       objective('Fight in the river');
       yield allDead(wave);
@@ -1099,7 +1239,7 @@ export function createStory(ctx) {
       // Athena as Deiphobus (22.226-247): Hector stops and turns.
       runTo(h, deiAt[0] + 1.6, deiAt[2] + 1.5, true, 1.6);
       yield arrived(h, [deiAt[0] + 1.6, 0, deiAt[2] + 1.5], 1.6);
-      const dei = npc('cicone', deiAt[0], deiAt[2], { team: 'neutral', name: 'Deiphobus', facing: 0.5 });
+      const dei = npc('trojan', deiAt[0], deiAt[2], { team: 'neutral', name: 'Deiphobus', facing: 0.5 });
       h.hasGoal = false;
       yield say('deiphobus');
       facePlayer(h);
@@ -1138,7 +1278,7 @@ export function createStory(ctx) {
       // the crowd of the Achaeans by the course, Achilles among them
       const watchers = [];
       for (let i = 0; i < 7; i++) {
-        const w = npc(i === 3 ? 'achilles' : 'spartan', crowdAt[0] + (i % 4) * 1.1, crowdAt[2] - Math.floor(i / 4) * 1.4 - 3, { team: 'greek', facing: Math.PI / 2, seed: 220 + i, name: i === 3 ? 'Achilles' : '' });
+        const w = npc(i === 3 ? 'achilles' : 'achaean', crowdAt[0] + (i % 4) * 1.1, crowdAt[2] - Math.floor(i / 4) * 1.4 - 3, { team: 'greek', facing: Math.PI / 2, seed: 220 + i, name: i === 3 ? 'Achilles' : '' });
         watchers.push(w);
       }
       const ajax = npc('ajax', startAt[0] - 1.3, startAt[2], { team: 'greek', name: 'Ajax', facing: PI, variant: 'runner' });
@@ -1264,9 +1404,41 @@ export function createStory(ctx) {
     complete();
   }
 
+  /** Achilles Returns II: Polydorus, then Hector, snatched away by Apollo (20.407-454); the rout. */
+  function* returnsHector() {
+    const m = S.markers;
+    const tro = mk(m, 'trojans', [0.6, 0, -52]);
+    // Polydorus runs out through the front ranks to show his speed
+    const pol = enemy('trojan', tro[0] + 2, tro[2] + 10, { name: 'Polydorus' });
+    pol.speedMul = 1.5;
+    bark('polydorus');
+    objective('Polydorus, son of Priam', { marker: pol });
+    yield allDead([pol]);
+    // Hector comes on, with his spear, like a flame (20.419-423)
+    const h = enemy('hector', tro[0], tro[2] + 12, { name: 'Hector' });
+    objective('Hector!', { marker: h });
+    yield say('achillesHector', 'hectorComes');
+    const until = S.t + 30;
+    yield () => !h.alive || h.hp < h.maxHp * 0.8 || S.t > until;
+    if (ctx.fx && ctx.fx.slowMo) ctx.fx.slowMo(0.3, 1.6);
+    ctx.events.emit('storyFx', { kind: 'mist', at: [h.pos.x, 1.2, h.pos.z] });
+    vanish(h);
+    clearObjective();
+    yield say('apolloHector', 'dogEscaped');
+    // the rout: they break for the river
+    objective('Drive them to the river');
+    const last = band('trojan', 6, tro[0], tro[2] + 8, 3.5);
+    yield 2.5;
+    yield say('fireRage');
+    yield () => hostilesAlive() === 0 || S.t > 0 && last.every((a) => !a.alive);
+    clearObjective();
+    complete();
+  }
+
   /** Parts of a chapter "Fight again" can pick up from (the chapter's checkpoint() parts). */
   const SCRIPT_PARTS = {
     river: { flood: riverFlood },
+    returns: { hector: returnsHector },
   };
 
   /** Kept for the API: the Odyssey's contest of the axes (unused in the Iliad). */
