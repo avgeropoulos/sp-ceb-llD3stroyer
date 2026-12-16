@@ -61,6 +61,10 @@ jobs:
           bash teamup-paper/tools/ci_parallel.sh <<'TESTS'
           timeout 120s godot --headless --path teamup-paper --script res://tests/save_check.gd 2>&1 | tee test-save.log
           grep -q 'TEST PASSED' test-save.log
+          timeout 120s godot --headless --path teamup-paper --script res://tests/voice_check.gd 2>&1 | tee test-voice.log
+          grep -q 'TEST PASSED' test-voice.log
+          timeout 120s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/edge_check.gd 2>&1 | tee test-edge.log
+          grep -q 'TEST PASSED' test-edge.log
           timeout 120s godot --headless --path teamup-paper --script res://tests/glue_check.gd 2>&1 | tee test-glue.log
           grep -q 'TEST PASSED' test-glue.log
           timeout 120s godot --headless --fixed-fps 60 --path teamup-paper --script res://tests/crash_check.gd 2>&1 | tee test-crash.log

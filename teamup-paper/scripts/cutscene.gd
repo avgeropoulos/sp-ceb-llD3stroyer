@@ -235,7 +235,10 @@ func say(a: Node3D, who: String, name: String, text: String, d: float, par := fa
 				bubble.visible = true
 				caption = text
 				speaker = name
-				game.speak(text, who)
+				if name == "DENNIS":
+					game.sfx("woof")   # (a real bark, not a voice reading out "WOOF WOOF")
+				else:
+					game.speak(text, who if who != "" else (name.to_lower() if VoiceCast.part_of(name.to_lower()) != "" else "boss"))
 		elif bubble_on == a and bubble.text == text:
 			bubble.visible = false
 			caption = ""

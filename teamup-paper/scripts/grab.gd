@@ -220,7 +220,7 @@ func _pick_up(h: Hero, f: Foe) -> void:
 	if f.kind == "kingbombo":
 		f.state = "held"
 		game.hud.say("GOT HIM!", "Now THROW him (ACTION)!", 1.4)
-		game.speak("Put me down!", "rocco")
+		game.speak("Put me down!", "boss")
 	h.carry = true
 	h.squash = Vector2(1.15, 0.85)
 	game.sfx("item", -6)

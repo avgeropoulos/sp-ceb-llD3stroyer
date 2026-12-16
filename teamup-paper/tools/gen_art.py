@@ -427,11 +427,76 @@ def hero_critter(kind, name, legA=0.0, legB=0.0, armA=0.0, armB=0.0, squash=0.0,
         p.eye(cx + 6, hy - 3, 2.8, 3.8)
         p.oval(cx + 8, hy + 6, 2.2, 1.4, rgb("#ff8fa8"), ink=False)
         arm(cx + 6, 44, armA, 6, 3.0, G, G, 2.2)
+    elif kind == "snowy":   # a jolly snowman
+        W, S_, STICK = rgb("#f4faff"), rgb("#c8dcef"), rgb("#6e4527")
+        arm(cx - 14, 44, armB - 0.6, 11, 1.8, STICK, STICK, 1.2)
+        p.oval(cx, 60 - squash * 2, 16, 12 * sy, W)          # the big bottom ball
+        p.oval(cx - 4, 64, 8, 4, S_, ink=False)
+        p.oval(cx, 42, 12, 10, W)                            # the middle ball
+        for by in (37, 42, 47):
+            p.oval(cx + 3, by, 1.6, 1.6, INK, ink=False)
+        p.limb(cx - 10, 34, cx + 10, 34, 4.2, rgb("#e8413b"))  # the scarf
+        p.limb(cx - 7, 34, cx - 10, 44, 3.6, rgb("#e8413b"))
+        hy = 25 + squash * 4
+        p.oval(cx + 1, hy, 10, 9, W)                         # the head
+        p.rect(cx - 8, hy - 12, cx + 9, hy - 9, INK, r=1)     # the top hat
+        p.rect(cx - 5, hy - 22, cx + 6, hy - 10, rgb("#2b2f3c"), r=1)
+        p.rect(cx - 5, hy - 14, cx + 6, hy - 12, rgb("#e8413b"))
+        p.eye(cx + 2, hy - 2, 2.0, 2.6)
+        p.eye(cx + 8, hy - 2, 1.8, 2.4)
+        p.poly([(cx + 6, hy + 1), (cx + 6, hy + 4), (cx + 15, hy + 2.5)], rgb("#ff8a2a"))   # carrot nose
+        smile(cx + 5, hy + 5, 5)
+        arm(cx + 14, 44, armA + 0.6, 11, 1.8, STICK, STICK, 1.2)
+        if act:   # a snowball flying off
+            p.oval(cx + 24, 30, 5, 5, W)
+    elif kind == "ginger":   # a speedy gingerbread kid
+        C, IC = rgb("#c8803f"), rgb("#ffffff")
+        legs(C, C, 54, 11, 7.0, 4.6)
+        arm(cx - 10, 42, armB, 10, 6.0, C, C, 3.4)
+        p.rect(cx - 10, 36, cx + 10, 58, C, r=7)
+        for by, bc in ((42, "#e8413b"), (49, "#3fbf5f")):
+            p.oval(cx, by, 2.2, 2.2, rgb(bc))
+        p.line([(cx - 8, 55), (cx - 4, 57), (cx, 55), (cx + 4, 57), (cx + 8, 55)], IC, 1.4)
+        hy = 25 + squash * 4
+        p.oval(cx, hy, 12, 11.5, C)
+        p.line([(cx - 9, hy - 6), (cx - 4, hy - 9), (cx + 4, hy - 9), (cx + 9, hy - 6)], IC, 1.4)   # icing
+        p.eye(cx - 3, hy - 1, 2.2, 3.0)
+        p.eye(cx + 5, hy - 1, 2.2, 3.0)
+        p.oval(cx - 7, hy + 4, 2.2, 1.4, rgb("#ff8fa8"), ink=False)
+        p.oval(cx + 9, hy + 4, 2.2, 1.4, rgb("#ff8fa8"), ink=False)
+        smile(cx + 1, hy + 5, 7)
+        arm(cx + 10, 42, armA, 10, 6.0, C, C, 3.4)
+    elif kind == "rudy":   # a little reindeer with a glowing red nose
+        B, L, A = rgb("#9a6236"), rgb("#e8c89a"), rgb("#6e4527")
+        legs(B, rgb("#3a2618"), 56, 10, 5.5, 4.4)
+        arm(cx - 10, 42, armB, 9, 4.0, B, rgb("#3a2618"), 2.6)
+        p.oval(cx - 1, 47 - squash * 2, 11, 11 * sy, B)
+        p.oval(cx + 2, 49 - squash * 2, 6, 7 * sy, L, ink=False)
+        p.oval(cx - 12, 44, 3, 2.5, L)                       # a fluffy tail
+        hy = 28 + squash * 4
+        for s_ in (-1, 1):                                   # antlers
+            ax = cx + 3 + s_ * 6
+            p.line([(ax, hy - 8), (ax + s_ * 4, hy - 17), (ax + s_ * 9, hy - 21)], A, 2.0)
+            p.line([(ax + s_ * 4, hy - 15), (ax + s_ * 9, hy - 14)], A, 1.6)
+        p.oval(cx - 7, hy - 6, 3, 5, B)                      # ears
+        p.oval(cx + 13, hy - 6, 3, 5, B)
+        p.oval(cx + 3, hy, 11, 10, B)
+        p.oval(cx + 10, hy + 4, 7, 5, L)                     # muzzle
+        p.eye(cx + 2, hy - 3, 2.2, 3.0)
+        p.eye(cx + 9, hy - 3, 2.0, 2.8)
+        smile(cx + 10, hy + 6, 5)
+        glow = 5.5 if act else 3.6
+        if act:
+            p.oval(cx + 17, hy + 2, 8, 8, rgb("#ff9a9a"), ink=False)
+        p.oval(cx + 17, hy + 2, glow, glow, rgb("#ff2a2a"))  # the glowing red nose
+        p.oval(cx + 16, hy + 1, 1.2, 1.2, rgb("#ffd0d0"), ink=False)
+        p.oval(cx + 1, 38, 2.2, 2.2, rgb("#ffcf33"))         # a little jingle bell
+        arm(cx + 8, 42, armA, 9, 4.0, B, rgb("#3a2618"), 2.6)
     p.done(name)
 
 
 def critters():
-    for k in ("twinkle", "poopy", "boomer", "rexy"):
+    for k in ("twinkle", "poopy", "boomer", "rexy", "snowy", "ginger", "rudy"):
         hero_critter(k, k + "_idle", 0.12, -0.12, 0.25, -0.25)
         hero_critter(k, k + "_run1", 0.75, -0.6, -0.9, 0.9, mouth="open")
         hero_critter(k, k + "_run2", -0.6, 0.75, 0.9, -0.9, mouth="open")
@@ -1092,6 +1157,15 @@ def shot_boomer():
     p.oval(8, 28, 4, 4, rgb("#ffe36a"))
     p.oval(32, 28, 4, 4, rgb("#ffe36a"))
     p.done("shot_boomer", border=1.5)
+
+
+def shot_snow():
+    """SNOWY's snowball."""
+    p = Pen(40, 40)
+    p.oval(20, 21, 12, 12, rgb("#f4faff"))
+    p.oval(23, 25, 6, 5, rgb("#d4e6f6"), ink=False)
+    p.oval(15, 16, 3, 3.6, rgb("#ffffff"), ink=False)
+    p.done("shot_snow", border=1.5)
 
 
 def shot_gold():
@@ -3241,7 +3315,7 @@ def main():
     krag_jr("kragjr_hurt", 0, hurt=True)
     bosses()
     # bits
-    shot_water(); shot_fire(); new_shots(); new_shots_2(); shot_bomb(); shot_gold(); shot_boomer(); coin(); heart(); heart("heart_empty", "#5b4b63"); spark_shot(); arrow(); spikeball()
+    shot_water(); shot_fire(); new_shots(); new_shots_2(); shot_bomb(); shot_gold(); shot_snow(); shot_boomer(); coin(); heart(); heart("heart_empty", "#5b4b63"); spark_shot(); arrow(); spikeball()
     tree("tree_a"); tree("tree_b", "#3b9d52", "#62c76a"); tree("tree_c", "#7fbf3f", "#a7dc5c")
     bush(); flower("flower_pink", "#ff8fc0"); flower("flower_blue", "#7fb8ff"); flower("flower_white", "#ffffff")
     cloud(); flag(); dennis()

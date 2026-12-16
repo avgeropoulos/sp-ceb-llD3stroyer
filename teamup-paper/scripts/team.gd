@@ -10,9 +10,9 @@ class_name Team
 ## The game keeps two human slots, heroes.rocco (slot 1) and heroes.blocky (slot 2); the
 ## hero in each slot is whoever `Hero.who` says (Rocco and Blocky by default).
 
-const ORDER := ["rocco", "blocky", "lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt", "twinkle", "poopy", "boomer", "rexy"]
+const ORDER := ["rocco", "blocky", "lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt", "twinkle", "poopy", "boomer", "rexy", "snowy", "ginger", "rudy"]
 ## The friends who aren't built like people (their own 3D models and paper pictures).
-const CRITTERS := ["twinkle", "poopy", "boomer", "rexy"]
+const CRITTERS := ["twinkle", "poopy", "boomer", "rexy", "snowy", "ginger", "rudy"]
 
 const INFO := {
 	"rocco": {"name": "ROCCO", "speed": 5.6, "jump": 12.6, "hw": 0.3, "h": 1.45, "size": 1.8, "feet": 28.0,
@@ -67,10 +67,22 @@ const INFO := {
 		"action": "CHOMP", "need": 0, "pitch": 1.2,
 		"about": "A little dino! Double jump, and ACTION is a big CHOMP that bites the bad guy in front.",
 		"go": "Rawr!", "hi": "Rexy wants to play!", "color": Color("4fc05a")},
+	"snowy": {"name": "SNOWY", "speed": 4.8, "jump": 11.4, "hw": 0.34, "h": 1.55, "size": 2.0, "feet": 30.0,
+		"action": "SNOWBALL", "need": 0, "pitch": 1.0,
+		"about": "A jolly snowman! ACTION throws a big SNOWBALL that freezes the bad guy it hits. Brrr!",
+		"go": "Brrr!", "hi": "Let it snow! Let's go!", "color": Color("5aa8e0")},
+	"ginger": {"name": "GINGER", "speed": 6.6, "jump": 12.2, "hw": 0.3, "h": 1.35, "size": 1.8, "feet": 30.0,
+		"action": "CATCH ME!", "need": 0, "pitch": 1.1,
+		"about": "A speedy gingerbread kid! The fastest runner, and ACTION zooms ahead, knocking bad guys over.",
+		"go": "Catch me!", "hi": "Run, run, as fast as you can!", "color": Color("c8803f")},
+	"rudy": {"name": "RUDY", "speed": 5.6, "jump": 12.6, "hw": 0.32, "h": 1.5, "size": 1.95, "feet": 30.0,
+		"action": "NOSE GLOW", "need": 0, "pitch": 1.0,
+		"about": "A little reindeer with a glowing red nose! Double jump, and ACTION flashes his nose so bad guys get dizzy.",
+		"go": "Jingle jingle!", "hi": "Rudy's nose is ready!", "color": Color("9a6236")},
 }
 
 ## Heroes with a mid-air double jump (Rocco's is special: see main.gd _rocco_*).
-const DOUBLE_JUMPERS := ["rocco", "lucky", "petal", "spotty", "kiko", "rexy"]
+const DOUBLE_JUMPERS := ["rocco", "lucky", "petal", "spotty", "kiko", "rexy", "rudy"]
 ## Heroes who mine with ACTION (and swing a pickaxe).
 const MINERS := ["blocky", "alix"]
 

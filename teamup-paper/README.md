@@ -25,6 +25,15 @@ Both looks run exactly the same game code; only the pictures change (`Actor.mode
   **Krag Jr.** in his hover-pot at the end. He drops spike balls and swoops down: stomp him when he's low.
 * 5 hearts. Run out and you go back to the checkpoint with full hearts. Falling in a pit costs one heart.
 * Dennis the dog shows you the way. Rocco talks with the phone's Italian voice.
+* **Real-sounding voices** (`scripts/voices.gd`, `VoiceCast`): everybody who talks gets their own real person
+  from the phone's voices (the most lifelike first: internet and "natural/premium" voices, never the robot
+  eSpeak/Pico ones if there's anything better), a man's or a woman's voice where it fits (Google's voice codes,
+  Apple and Microsoft names), Italian for Rocco and Lucky, and only small pitch/speed nudges (0.88-1.15: the old
+  big pitch changes made chipmunks and robots). King Bombo and Krag Jr. have their own voices now (they used to
+  speak with Rocco's), Dennis barks for real in the movies, and a voice that won't talk (not downloaded, or an
+  internet voice while offline) is dropped and everyone is cast again. Lines are tidied (`VoiceCast.tidy`: words in
+  CAPITALS aren't spelled out) and a new line waits for one that only just began instead of cutting it off.
+  Tests: `tests/voice_check.gd`.
 * The music is the real Team Up! songs (rendered from `core/` Songs.kt).
 
 ## Character animation (3D toys)
@@ -130,6 +139,9 @@ saved with the file (`stars`). Frosty Peaks is a mirror image of the layout, tal
 left/right, with the BAD GUY CAMP and SECRET CAVE swapped round, and the TALL TOWER and SKY STEPS swapped round.
 Worlds next to each other never share a layout; Meadow keeps the first one, and the old flipped worlds
 (Frosty Peaks, Moon, Candy, Cloud, Crystal) stay flipped. The coin trails follow the challenges wherever they go.
+Nobody can slip through the invisible walls round an open world any more (`Actor.move` keeps every
+actor inside: a push out of the wall used to be able to flip a hero standing right at the edge to the far side
+of it, stuck outside the map).
 Because things land in different places now, a world's own toys (sandboxes, pools, magnets, ovens...) are
 placed first, and if random tries miss, `Level._fill_spots` walks the whole map to find room for enough of them.
 Red coin pillars need open flat ground all round (`_open_around`), and lost Dennis always waits south of the castle.
@@ -477,6 +489,9 @@ hero 1 -> hero 2 -> partner. New friends are announced with a "NEW FRIEND UNLOCK
 | ROBO POOPY (robot poop) | start | ACTION: TOOT BOOST zooms him forward; the stink makes bad guys dizzy |
 | BOOMER (blue bomb) | start | ACTION: KA-BOOM blows up the bad guys round him |
 | REXY (little dino) | start | double jump; ACTION: CHOMP bites the bad guy in front |
+| SNOWY (snowman) | start | ACTION: SNOWBALL freezes the bad guy it hits |
+| GINGER (gingerbread kid) | start | fastest runner; ACTION: CATCH ME! zooms ahead, knocking bad guys over |
+| RUDY (reindeer) | start | double jump; ACTION: NOSE GLOW makes bad guys near him dizzy |
 
 * Code: `scripts/team.gd` (the heroes: stats, unlocks, pictures), `Hero.become()`, `main.gd` `set_team` /
   `open_team` / `team_tap` / `team_go` / `_friend_action` / `_friend_air`, `hud.gd` `_draw_team`.
@@ -573,7 +588,16 @@ Four friends who aren't people, ready from the start (`Team.CRITTERS`, `need` 0)
   hops him up. It never hurts him.
 * **REXY**, a little green dino with a double jump. ACTION: **CHOMP**, a big bite at the bad guy in front.
 
-The TEAM screen puts the 13 cards in two rows (`hud.gd` `_team_cols`; UP / DOWN on a controller jumps rows).
+Three holiday friends joined them, also ready from the start:
+
+* **SNOWY**, a jolly snowman with a top hat, a carrot nose and a red scarf. ACTION: **SNOWBALL** (a `snowball`
+  shot) aims at the bad guy in front: SPLAT! it's frozen for 3 s.
+* **GINGER**, a gingerbread kid, the fastest runner. ACTION: **CATCH ME!** zooms him ahead (a DASH like Spotty's,
+  faster), knocking over every bad guy he runs through, with cookie crumbs flying.
+* **RUDY**, a little reindeer with antlers, a jingle bell and a glowing red nose (it pulses in 3D). Double jump;
+  ACTION: **NOSE GLOW**, a red flash that makes bad guys near him dizzy ("JINGLE!").
+
+The TEAM screen puts the 16 cards in two rows (long names and moves shrink to fit the card) (`hud.gd` `_team_cols`; UP / DOWN on a controller jumps rows).
 Art: `gen_art.py` `hero_critter` (paper), `toys.gd` `_critter_hero` (3D: they still have legs, arms and a head on
 pivots, so `_pose_person` animates them). Sounds `toot` and `roar` (`gen_sfx.py`). Test: `tests/team_check.gd`.
 

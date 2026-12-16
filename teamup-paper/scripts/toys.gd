@@ -192,7 +192,7 @@ static func build(kind: String) -> Node3D:
 			_foe2(body, p, kind)
 		"lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt":
 			_friend(body, p, kind)
-		"twinkle", "poopy", "boomer", "rexy":
+		"twinkle", "poopy", "boomer", "rexy", "snowy", "ginger", "rudy":
 			_critter_hero(body, p, kind)
 		"bluebomb":   # a BLUE BOMB (moves like a BOMBER)
 			_foe2(body, p, "bluebomb")
@@ -720,6 +720,8 @@ static func pose(a, dt: float) -> void:
 		p.spark.scale = Vector3.ONE * (0.8 + absf(sin(clock * 17.0)) * 0.5)
 	if p.has("star"):    # TWINKLE's star turns and twinkles
 		p.star.rotation.y = clock * 1.5
+	if p.has("nose"):    # RUDY's nose glows on and off
+		p.nose.scale = Vector3.ONE * (0.9 + absf(sin(clock * 3.0)) * 0.3)
 	if p.has("tail"):    # REXY wags his tail
 		p.tail.rotation.y = sin(clock * 6.0) * 0.35
 	toy.position.x = a.sprite.position.x   # the shake Krag Jr. does before a dive
@@ -728,7 +730,7 @@ static func pose(a, dt: float) -> void:
 		if p.has(k):
 			p[k].rotation = Vector3.ZERO
 	match kind:
-		"rocco", "blocky", "skelly", "lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt", "twinkle", "poopy", "boomer", "rexy":
+		"rocco", "blocky", "skelly", "lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt", "twinkle", "poopy", "boomer", "rexy", "snowy", "ginger", "rudy":
 			_pose_person(p, kind, anim, t)
 			_pose_grab(a, p, t)
 		"sparky", "sparky:1":
@@ -1138,6 +1140,9 @@ static func prop(kind: String, size: float) -> Node3D:
 		"shot_orb":
 			part(r, sph(0.19), Vector3(0, 0.25, 0), Color("e05fb0"), Vector3.ONE, Vector3.ZERO, false, 1.6)
 			part(r, sph(0.1), Vector3(0, 0.25, 0.1), Color("ffc0e8"), Vector3.ONE, Vector3.ZERO, false, 2.0)
+		"shot_snow":   # SNOWY's snowball
+			part(r, sph(0.2), Vector3(0, 0.25, 0), Color("f4faff"), Vector3.ONE, Vector3.ZERO, false, 0.3)
+			part(r, sph(0.08), Vector3(-0.07, 0.32, 0.12), Color.WHITE, Vector3.ONE, Vector3.ZERO, false, 0.8)
 		"shot_ice":
 			part(r, cyl(0.0, 0.12, 0.22, 4), Vector3(0, 0.36, 0), Color("9ae6fa"), Vector3.ONE, Vector3.ZERO, false, 1.0)
 			part(r, cyl(0.12, 0.0, 0.22, 4), Vector3(0, 0.14, 0), Color("9ae6fa"), Vector3.ONE, Vector3.ZERO, false, 1.0)
@@ -2729,6 +2734,12 @@ static func _critter_hero(b0: Node3D, p: Dictionary, kind: String) -> void:
 			_boomer(b, p)
 		"rexy":
 			_rexy(b, p)
+		"snowy":
+			_snowy(b, p)
+		"ginger":
+			_ginger(b, p)
+		"rudy":
+			_rudy(b, p)
 
 
 ## A smile: a thin dark curve made of 3 little tilted boxes.
@@ -2881,6 +2892,99 @@ static func _rexy(b: Node3D, p: Dictionary) -> void:
 		part(head, sph(0.025), Vector3(s * 0.06, 0.16, 0.46), Color("2a6a30"), Vector3.ONE, Vector3.ZERO, false)   # nostrils
 		part(head, sph(0.05), Vector3(s * 0.2, 0.06, 0.28), Color("ff8fa8"), Vector3(1, 0.6, 0.4), Vector3.ZERO, false)
 	eyes(head, 0.3, 0.2, 0.13, 0.085)
+
+
+## SNOWY: a jolly snowman. Three snowballs, a black top hat with a red band, a carrot nose, coal
+## eyes and buttons, a red scarf and stick arms. (No legs: he glides; the leg pivots are empty.)
+static func _snowy(b: Node3D, p: Dictionary) -> void:
+	var SNOW := Color("f4faff")
+	var STICK := Color("6e4527")
+	for s in [-1, 1]:
+		p["legL" if s < 0 else "legR"] = piv(b, Vector3(s * 0.15, 0.3, 0))
+	part(b, sph(0.46), Vector3(0, 0.44, 0), SNOW, Vector3(1, 0.92, 1))   # the big bottom ball
+	part(b, sph(0.34), Vector3(0, 0.98, 0), SNOW)                         # the middle ball
+	for k in 3:
+		part(b, sph(0.045), Vector3(0, 0.86 + k * 0.13, 0.32 - absf(k - 1) * 0.02), INK, Vector3.ONE, Vector3.ZERO, false)
+	part(b, cyl(0.27, 0.3, 0.1), Vector3(0, 1.26, 0), Color("e8413b"))   # the scarf
+	part(b, box(Vector3(0.1, 0.32, 0.06)), Vector3(-0.16, 1.1, 0.26), Color("e8413b"), Vector3.ONE, Vector3(0.2, 0, 0.15))
+	for s in [-1, 1]:   # stick arms with little twig fingers
+		var arm := piv(b, Vector3(s * 0.3, 1.08, 0))
+		part(arm, cyl(0.025, 0.025, 0.5, 6), Vector3(s * 0.12, -0.18, 0), STICK, Vector3.ONE, Vector3(0, 0, s * 0.5))
+		part(arm, cyl(0.018, 0.018, 0.16, 6), Vector3(s * 0.25, -0.42, 0), STICK, Vector3.ONE, Vector3(0, 0, -s * 0.4))
+		p["armL" if s < 0 else "armR"] = arm
+	var head := piv(b, Vector3(0, 1.3, 0))
+	p["head"] = head
+	part(head, sph(0.26), Vector3(0, 0.2, 0), SNOW)
+	eyes(head, 0.27, 0.23, 0.09, 0.06)
+	part(head, cyl(0.0, 0.05, 0.28), Vector3(0, 0.18, 0.36), Color("ff8a2a"), Vector3.ONE, Vector3(PI / 2, 0, 0))   # carrot
+	_smile(head, 0.08, 0.24, 0.12)
+	part(head, cyl(0.3, 0.3, 0.04), Vector3(0, 0.42, 0), INK)            # the top hat
+	part(head, cyl(0.19, 0.19, 0.34), Vector3(0, 0.6, 0), Color("2b2f3c"))
+	part(head, cyl(0.2, 0.2, 0.07), Vector3(0, 0.48, 0), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
+
+
+## GINGER: a gingerbread kid with white icing, candy buttons and rosy cheeks.
+static func _ginger(b: Node3D, p: Dictionary) -> void:
+	var COOKIE := Color("c8803f")
+	for s in [-1, 1]:
+		var leg := piv(b, Vector3(s * 0.15, 0.42, 0))
+		part(leg, cap(0.12, 0.42), Vector3(0, -0.2, 0), COOKIE, Vector3(1, 1, 0.7))
+		part(leg, box(Vector3(0.18, 0.03, 0.03)), Vector3(0, -0.32, 0.09), Color.WHITE, Vector3.ONE, Vector3.ZERO, false)
+		p["legL" if s < 0 else "legR"] = leg
+	part(b, cap(0.27, 0.6), Vector3(0, 0.7, 0), COOKIE, Vector3(1, 1, 0.65))
+	for k in 2:
+		part(b, sph(0.06), Vector3(0, 0.78 - k * 0.17, 0.17), [Color("e8413b"), Color("3fbf5f")][k], Vector3(1, 1, 0.6), Vector3.ZERO, false, 0.3)
+	for s in [-1, 1]:
+		var arm := piv(b, Vector3(s * 0.28, 0.86, 0))
+		part(arm, cap(0.1, 0.4), Vector3(s * 0.04, -0.16, 0), COOKIE, Vector3(1, 1, 0.7), Vector3(0, 0, s * 0.2))
+		part(arm, box(Vector3(0.16, 0.03, 0.03)), Vector3(s * 0.07, -0.3, 0.07), Color.WHITE, Vector3.ONE, Vector3(0, 0, s * 0.2), false)
+		p["armL" if s < 0 else "armR"] = arm
+	var head := piv(b, Vector3(0, 1.0, 0))
+	p["head"] = head
+	part(head, sph(0.3), Vector3(0, 0.2, 0), COOKIE, Vector3(1, 1, 0.7))
+	eyes(head, 0.24, 0.2, 0.1, 0.065)
+	_smile(head, 0.1, 0.21, 0.14)
+	part(head, box(Vector3(0.36, 0.03, 0.03)), Vector3(0, 0.4, 0.15), Color.WHITE, Vector3.ONE, Vector3.ZERO, false)   # icing
+	for s in [-1, 1]:
+		part(head, sph(0.05), Vector3(s * 0.19, 0.14, 0.17), Color("ff8fa8"), Vector3(1, 0.6, 0.4), Vector3.ZERO, false)
+
+
+## RUDY: a little reindeer with antlers, a fluffy tail, a jingle bell and a glowing red nose.
+static func _rudy(b: Node3D, p: Dictionary) -> void:
+	var FUR := Color("9a6236")
+	var LIGHT := Color("e8c89a")
+	var ANTLER := Color("6e4527")
+	for s in [-1, 1]:
+		var leg := piv(b, Vector3(s * 0.15, 0.42, 0))
+		part(leg, cap(0.09, 0.42), Vector3(0, -0.2, 0), FUR)
+		part(leg, cyl(0.09, 0.1, 0.08), Vector3(0, -0.38, 0.02), Color("3a2618"))   # hooves
+		p["legL" if s < 0 else "legR"] = leg
+	part(b, cap(0.28, 0.62), Vector3(0, 0.7, 0), FUR)
+	part(b, cap(0.18, 0.4), Vector3(0, 0.68, 0.14), LIGHT, Vector3(1, 1, 0.6), Vector3.ZERO, false)
+	part(b, sph(0.1), Vector3(0, 0.6, -0.27), LIGHT)   # a fluffy tail
+	part(b, sph(0.07), Vector3(0, 0.95, 0.24), Color("ffcf33"), Vector3.ONE, Vector3.ZERO, true, 0.3)   # the jingle bell
+	part(b, cyl(0.2, 0.22, 0.05), Vector3(0, 0.99, 0), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)   # its collar
+	for s in [-1, 1]:
+		var arm := piv(b, Vector3(s * 0.27, 0.86, 0))
+		part(arm, cap(0.07, 0.34), Vector3(0, -0.14, 0), FUR)
+		part(arm, sph(0.075), Vector3(0, -0.3, 0), Color("3a2618"))
+		p["armL" if s < 0 else "armR"] = arm
+	var head := piv(b, Vector3(0, 1.05, 0.02))
+	p["head"] = head
+	part(head, sph(0.28), Vector3(0, 0.18, 0), FUR)
+	part(head, sph(0.17), Vector3(0, 0.1, 0.24), LIGHT, Vector3(1.1, 0.85, 1))   # the muzzle
+	eyes(head, 0.26, 0.24, 0.1, 0.065)
+	_smile(head, 0.02, 0.38, 0.1)
+	for s in [-1, 1]:
+		part(head, sph(0.08), Vector3(s * 0.27, 0.3, -0.02), FUR, Vector3(1.5, 0.6, 0.8), Vector3(0, 0, s * 0.5))   # ears
+		var ant := piv(head, Vector3(s * 0.12, 0.42, -0.02))   # antlers
+		part(ant, cyl(0.025, 0.035, 0.32, 6), Vector3(s * 0.06, 0.14, 0), ANTLER, Vector3.ONE, Vector3(0, 0, -s * 0.35))
+		part(ant, cyl(0.02, 0.025, 0.18, 6), Vector3(s * 0.15, 0.24, 0), ANTLER, Vector3.ONE, Vector3(0, 0, -s * 1.1))
+		part(ant, cyl(0.02, 0.025, 0.14, 6), Vector3(s * 0.02, 0.3, 0), ANTLER, Vector3.ONE, Vector3(0, 0, s * 0.3))
+	var nose := piv(head, Vector3(0, 0.15, 0.42))
+	part(nose, sph(0.075), Vector3.ZERO, Color("ff2a2a"), Vector3.ONE, Vector3.ZERO, false, 1.6)
+	part(nose, sph(0.025), Vector3(-0.02, 0.03, 0.06), Color("ffd0d0"), Vector3.ONE, Vector3.ZERO, false, 1.0)
+	p["nose"] = nose
 
 
 # ------------------------------------------------------------------ KING BOMBO + grab poses

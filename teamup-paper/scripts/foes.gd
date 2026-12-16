@@ -5943,7 +5943,7 @@ func _kingbombo(dt: float, game, lead: Actor, flat: Vector3, dist: float) -> voi
 				state = "walk"
 				state_t = 0
 				game.hud.say("KING BOMBO!", "Get BEHIND him, GRAB him and THROW him down!", 3.0)
-				game.speak("Who dares climb my mountain?", "rocco")
+				game.speak("Who dares climb my mountain?", "boss")
 				game.sfx("alert")
 		"walk":
 			play("walk")
@@ -5972,7 +5972,7 @@ func _kingbombo(dt: float, game, lead: Actor, flat: Vector3, dist: float) -> voi
 				state_t = 0
 				game.grab.held_by = self
 				game.hud.say("UH OH!", "King Bombo grabbed you!", 1.4)
-				game.speak("Ha ha! Off you go!", "rocco")
+				game.speak("Ha ha! Off you go!", "boss")
 		"hold":   # holding the hero over his head, then a big throw
 			play("lit")
 			_walk(dt, 0.0)
@@ -6025,7 +6025,7 @@ func bombo_hit(game) -> void:
 		state = "dizzy"
 		state_t = 0
 		game.hud.say("BOOM! %d MORE!" % hp, "Grab him again while he's dizzy!", 1.8)
-		game.speak(["Ow! My crown!", "No fair!", "Grrr!"][hp % 3], "rocco")
+		game.speak(["Ow! My crown!", "No fair!", "Grrr!"][hp % 3], "boss")
 	else:
 		game.speak("You beat the bomb king!", "rocco")
 		game.fx.burst(position + Vector3(0, 1.2, 0), Color("ffb02e"), 40, 8, 7)

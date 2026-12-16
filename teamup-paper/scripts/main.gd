@@ -272,8 +272,15 @@ var slow_count := 0
 var sfx_players: Array[AudioStreamPlayer] = []
 var sfx_cache := {}
 var music: AudioStreamPlayer
-var voice_it := ""
+var voice_it := ""   # (kept for old code: the first Italian / English voice)
 var voice_en := ""
+var voice_list: Array = []      # the phone's voices (VoiceCast.info)
+var voice_cast := {}            # who -> {"id", "pitch", "rate"} (voices.gd)
+static var voice_banned := {}   # voice ids that failed to talk (not downloaded, needs the internet...); kept across scene reloads
+var voice_lines := {}           # utterance id -> [speaker, time asked, started?]
+var voice_next := 1
+var voice_queued := 0           # a line waiting behind the one being said (0 = none)
+var voice_line_t := -10.0       # when the line being said began
 
 
 func _ready() -> void:
@@ -2170,12 +2177,19 @@ func _setup_audio() -> void:
 	music = AudioStreamPlayer.new()
 	music.volume_db = -7
 	add_child(music)
-	var it := DisplayServer.tts_get_voices_for_language("it")
-	if it.size() > 0:
-		voice_it = it[0]
-	var en := DisplayServer.tts_get_voices_for_language("en")
-	if en.size() > 0:
-		voice_en = en[0]
+	for v in DisplayServer.tts_get_voices():
+		voice_list.append(VoiceCast.info(v))
+	if voice_list.is_empty():
+		return   # no voices (or no speech at all on this computer): everybody stays quiet
+	for v in voice_list:   # (the first Italian / English voice, as before)
+		if voice_it == "" and v.lang == "it":
+			voice_it = v.id
+		if voice_en == "" and v.lang == "en":
+			voice_en = v.id
+	voice_cast = VoiceCast.cast(voice_list, voice_banned)
+	DisplayServer.tts_set_utterance_callback(DisplayServer.TTS_UTTERANCE_STARTED, _voice_started)
+	DisplayServer.tts_set_utterance_callback(DisplayServer.TTS_UTTERANCE_ENDED, _voice_done)
+	DisplayServer.tts_set_utterance_callback(DisplayServer.TTS_UTTERANCE_CANCELED, _voice_canceled)
 
 
 func sfx(name: String, vol: float = 0.0) -> void:
@@ -2198,15 +2212,85 @@ func play_music(name: String, loop := true) -> void:
 	music.play()
 
 
+## Says a line in who's own voice (voices.gd picks a real person for everybody). A new line waits
+## for one that only just began (so nobody is cut off after a word); otherwise it cuts in, so the
+## voices never fall behind the game.
 func speak(text: String, who: String) -> void:
-	var v := voice_it if Team.info(who).get("italian", false) and Team.INFO.has(who) else voice_en
+	if bot or voice_cast.is_empty():
+		return
+	var line := VoiceCast.tidy(text)
+	if line == "":
+		return
+	var c: Dictionary = voice_cast.get(VoiceCast.part_of(who), voice_cast.get("", {}))
+	var v: String = c.get("id", "")
 	if v == "":
 		v = voice_en
-	if v == "" or bot:
+	if v == "":
 		return
-	var pitch := 1.8 if who == "mon" else (float(Team.info(who).pitch) if Team.INFO.has(who) else 1.0)
-	DisplayServer.tts_stop()
-	DisplayServer.tts_speak(text, v, 80, pitch, 1.1 if who == "mon" else 1.0)
+	var now := Time.get_ticks_msec() / 1000.0
+	var wait := DisplayServer.tts_is_speaking() and now - voice_line_t < 1.2 and voice_queued == 0
+	if not wait:
+		voice_queued = 0
+	var id := voice_next
+	voice_next += 1
+	voice_lines[id] = [_voice_speaker(v), now, false]
+	if voice_lines.size() > 20:   # (forget old lines)
+		voice_lines.erase(voice_lines.keys()[0])
+	if wait:
+		voice_queued = id
+	else:
+		voice_line_t = now
+	DisplayServer.tts_speak(line, v, 90, float(c.get("pitch", 1.0)), float(c.get("rate", 1.0)), id, not wait)
+	_voice_check.call_deferred(id)
+
+
+func _voice_speaker(v: String) -> String:
+	return v   # the exact voice: a failed -network voice must not take its working -local twin with it
+
+
+func _voice_started(id: int) -> void:
+	if voice_lines.has(id):
+		voice_lines[id][2] = true
+	if id == voice_queued:
+		voice_queued = 0
+	voice_line_t = Time.get_ticks_msec() / 1000.0
+
+
+func _voice_done(id: int) -> void:
+	voice_lines.erase(id)
+	if id == voice_queued:
+		voice_queued = 0
+
+
+## A line that never started (and wasn't cut off by a newer one) means its voice can't talk here
+## (not downloaded, or an internet voice while offline): drop that voice and cast everyone again.
+func _voice_canceled(id: int) -> void:
+	if voice_lines.has(id) and not voice_lines[id][2] and voice_queued != id:
+		var cut := false
+		for k in voice_lines.keys():
+			if k > id:
+				cut = true   # a newer line cut it off: that's fine
+		if not cut:
+			_voice_failed(voice_lines[id][0])
+	voice_lines.erase(id)
+	if id == voice_queued:
+		voice_queued = 0
+
+
+func _voice_check(id: int) -> void:
+	await get_tree().create_timer(3.0).timeout
+	if not is_instance_valid(self) or not is_inside_tree():
+		return
+	if voice_lines.has(id) and not voice_lines[id][2] and not DisplayServer.tts_is_speaking():
+		_voice_failed(voice_lines[id][0])
+		voice_lines.erase(id)
+
+
+func _voice_failed(sp: String) -> void:
+	if voice_banned.has(sp):
+		return
+	voice_banned[sp] = true
+	voice_cast = VoiceCast.cast(voice_list, voice_banned)
 
 
 # ------------------------------------------------------------------ who's who
@@ -4947,7 +5031,7 @@ func _action(h: Hero) -> void:
 				h.action_t = 0.3
 				h.anim_t = 0
 				_mine(h)
-		"lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt", "twinkle", "poopy", "boomer", "rexy":
+		"lucky", "alix", "petal", "spotty", "brawlo", "kiko", "bolt", "twinkle", "poopy", "boomer", "rexy", "snowy", "ginger", "rudy":
 			_friend_action(h)
 		"mon":
 			if h.action_t <= 0:
@@ -5108,6 +5192,46 @@ func _friend_action(h: Hero) -> void:
 			else:
 				fx.burst(mouth, Color("8ff0a0"), 6, 2, 2)
 				sfx("roar")
+		"snowy":   # SNOWBALL: a big snowball that freezes the bad guy it hits
+			h.action_t = 0.45
+			h.anim_t = 0
+			var fw := Vector3(h.facing.x, 0, h.facing.z).normalized()
+			if fw.length() < 0.1:
+				fw = Vector3.RIGHT
+			var f := _foe_ahead(h, 14.0)
+			var aim := fw
+			if f != null:
+				aim = (f.position + Vector3(0, f.height * 0.5, 0) - (h.position + Vector3(0, h.height * 0.6, 0))).normalized()
+			spawn_shot("snowball", h.position + Vector3(0, h.height * 0.6, 0) + fw * 0.4, aim * 15.0, h, 2)
+			fx.burst(h.position + Vector3(0, h.height * 0.6, 0) + fw * 0.5, Color("e8f4ff"), 6, 2, 2)
+			fx.text(h.position + Vector3(0, h.height + 0.8, 0), "BRRR!", Color("bfe6ff"), 52)
+			sfx("throw" if ResourceLoader.exists("res://sfx/throw.wav") else "jump", -2)
+		"ginger":   # CATCH ME!: zooms far ahead, knocking over every bad guy he runs through
+			h.action_t = 0.75
+			h.dash_t = 0.45
+			var fw := Vector3(h.facing.x, 0, h.facing.z).normalized()
+			if fw.length() < 0.1:
+				fw = Vector3.RIGHT
+			h.vel.x = fw.x * 18.0
+			h.vel.z = fw.z * 18.0
+			h.long_t = 0.0
+			fx.burst(h.position + Vector3(0, 0.3, 0), Color("ffe6c8"), 10, 3, 2)
+			fx.text(h.position + Vector3(0, h.height + 0.8, 0), "CATCH ME!", Color("ffcf8a"), 52)
+			sfx("jump")
+		"rudy":   # NOSE GLOW: a red flash from his nose; bad guys near him get dizzy
+			h.action_t = 0.6
+			h.anim_t = 0
+			var nose := h.position + Vector3(0, h.height * 0.75, 0)
+			fx.burst(nose, Color("ff3a3a"), 20, 6, 3, 1.2)
+			fx.burst(nose, Color("ffd0d0"), 8, 3, 2)
+			fx.ring(h.position + Vector3(0, 0.3, 0), 4.0)
+			fx.text(nose + Vector3(0, 1.0, 0), "JINGLE!", Color("ff6a6a"), 56)
+			for f in foes:
+				if is_instance_valid(f) and f.dying < 0 and f.position.distance_to(h.position) < 4.0:
+					if not f.is_boss:
+						f.stuck_t = maxf(f.stuck_t, 2.5)   # dazzled!
+					f.hurt(1, self)
+			sfx("item", -2)
 		"spotty", "brawlo":   # DASH / BASH: a burst forward that knocks bad guys over (BRAWLO also smashes blocks)
 			h.action_t = 0.6 if h.who == "spotty" else 0.75
 			h.dash_t = 0.35 if h.who == "spotty" else 0.4
@@ -5128,6 +5252,8 @@ func _friend_air(h: Hero, dt: float) -> void:
 		h.rocket_left = 1
 	if h.who == "bolt" and not h.on_floor and h.vel.y > 4.0 and h.action_t > 0.2 and int(h.action_t * 30) % 2 == 0:
 		fx.burst(h.position + Vector3(0, 0.3, 0), Color("ffb020"), 1, 1.0, -2.0, 0.35)   # rocket flames
+	if h.who == "ginger" and h.dash_t > 0 and int(h.dash_t * 40) % 2 == 0:   # CATCH ME!: cookie crumbs fly
+		fx.burst(h.position + Vector3(0, 0.3, 0), Color("c8803f"), 1, 1.0, 1.0, 0.8)
 	if h.who == "poopy" and h.dash_t > 0 and int(h.dash_t * 40) % 2 == 0:
 		fx.burst(h.position + Vector3(0, 0.4, 0), Color("9ccf3a"), 1, 1.0, -1.0, 1.2)   # a stinky trail
 	if h.who == "twinkle" and h.on_floor and Vector2(h.vel.x, h.vel.z).length() > 3.0 and int(h.anim_t * 8) % 6 == 0:
@@ -5147,7 +5273,7 @@ func _friend_air(h: Hero, dt: float) -> void:
 		var fw := Vector3(h.vel.x, 0, h.vel.z)
 		if fw.length() > 1.0:
 			fw = fw.normalized()
-			var keep := 16.0 if h.who == "spotty" else 12.0
+			var keep: float = {"spotty": 16.0, "ginger": 18.0}.get(h.who, 12.0)
 			h.vel.x = fw.x * keep
 			h.vel.z = fw.z * keep
 		for f in foes:
@@ -5973,11 +6099,11 @@ func _update_foes(dt: float) -> void:
 			hurt_hero(f.position)
 
 
-const FRIENDLY_SHOTS := ["spark", "water", "fireball", "rock", "shadow", "orb", "ice", "sparkle", "harrow", "goo", "spike", "punch", "note", "pbomb", "goldball", "bolt", "boomer"]
+const FRIENDLY_SHOTS := ["spark", "water", "fireball", "rock", "shadow", "orb", "ice", "sparkle", "harrow", "goo", "spike", "punch", "note", "pbomb", "goldball", "bolt", "boomer", "snowball"]
 ## Bosses' shots (they hurt you): fire breath, blue fire, magic and bones.
 const BOSS_SHOT_PICS := {"flame": "shot_fire", "blueflame": "shot_ice", "magic": "shot_orb", "bone": "shot_rock", "boulder": "shot_rock"}
 const NEW_SHOT_PICS := {"rock": "shot_rock", "shadow": "shot_shadow", "orb": "shot_orb", "ice": "shot_ice", "sparkle": "shot_sparkle",
-	"goo": "shot_goo", "spike": "shot_spike", "punch": "shot_punch", "note": "shot_note", "pbomb": "shot_bomb", "goldball": "shot_gold", "bolt": "shot_sparkle", "boomer": "shot_boomer"}
+	"goo": "shot_goo", "spike": "shot_spike", "punch": "shot_punch", "note": "shot_note", "pbomb": "shot_bomb", "goldball": "shot_gold", "bolt": "shot_sparkle", "boomer": "shot_boomer", "snowball": "shot_snow"}
 
 
 ## A shot for the newer partners: a 3D toy in the toy look, else a paper picture.
@@ -5993,7 +6119,7 @@ func _shot_node(pic: String, pos: Vector3, size: float) -> Node3D:
 func spawn_shot(kind: String, pos: Vector3, v: Vector3, owner: Node3D, dmg: int = 1) -> void:
 	var size := {"spark": 0.55, "arrow": 0.32, "spikeball": 0.8, "water": 0.5, "fireball": 0.55,
 		"rock": 0.6, "shadow": 0.55, "orb": 0.55, "ice": 0.5, "sparkle": 0.5, "harrow": 0.32,
-		"flame": 0.7, "blueflame": 0.7, "magic": 0.6, "bone": 0.5, "goo": 0.55, "spike": 0.5, "punch": 0.7, "note": 0.55, "boulder": 1.3, "pbomb": 0.6, "goldball": 0.55, "bolt": 0.6, "boomer": 0.7}[kind] as float
+		"flame": 0.7, "blueflame": 0.7, "magic": 0.6, "bone": 0.5, "goo": 0.55, "spike": 0.5, "punch": 0.7, "note": 0.55, "boulder": 1.3, "pbomb": 0.6, "goldball": 0.55, "bolt": 0.6, "boomer": 0.7, "snowball": 0.6}[kind] as float
 	var s: Node3D
 	if BOSS_SHOT_PICS.has(kind):
 		var pic: String = BOSS_SHOT_PICS[kind]
@@ -6159,6 +6285,14 @@ func _update_shots(dt: float) -> void:
 								coins += Workshop.boomer_coins(self)
 							fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color("9cff9a"), 8, 3)
 							continue
+						if sh.kind == "snowball":   # SNOWY's snowball: SPLAT! and the bad guy is frozen for a bit
+							f.hurt(int(sh.dmg), self)
+							if is_instance_valid(f) and f.dying < 0 and not f.is_boss:
+								f.stuck_t = maxf(f.stuck_t, 3.0)
+							fx.burst(f.position + Vector3(0, f.height * 0.5, 0), Color("ffffff"), 12, 4, 3)
+							fx.text(f.position + Vector3(0, f.height + 0.6, 0), "SPLAT!", Color("bfe6ff"), 48)
+							gone = true
+							break
 						if sh.kind == "ice" or sh.kind == "spike":   # ice and steel spikes go through: each bad guy is hit once
 							if f in sh.hit:
 								continue
@@ -6485,7 +6619,7 @@ func _ambush_step(dt: float) -> void:
 	sfx("alert")
 	note("krag jr ambush")
 	hud.say("KRAG JR. AMBUSH!", "Stomp him when he swoops down!", 2.8)
-	speak("Hee hee! Surprise! Those stars are MINE!", "")
+	speak("Hee hee! Surprise! Those stars are MINE!", "krag jr.")
 
 
 func start_boss(f: Foe) -> void:

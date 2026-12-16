@@ -232,6 +232,9 @@ func move(dt: float) -> void:
 			landed = true
 			land_v = vel.y
 		vel.y = 0
+	if level.open:   # never through the invisible walls round an open world (a push out of a wall could flip you past it)
+		p.x = clampf(p.x, hw + 0.002, level.width - hw - 0.002)
+		p.z = clampf(p.z, hw + 0.002, level.sz - hw - 0.002)
 	position = p
 	on_floor = landed or (vel.y <= 0 and level.box_hit(p - Vector3(0, 0.05, 0), hw * 0.9, 0.1) != null)
 

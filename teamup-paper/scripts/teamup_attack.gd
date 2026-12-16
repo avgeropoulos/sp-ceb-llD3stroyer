@@ -10,7 +10,7 @@ const POSTER := 2.35          # the comic freeze-frame ends
 const BLAST := 3.1            # the shockwave ends
 const RANGE := 16.0
 const HERO_WORD := {"rocco": "JUMP", "blocky": "BLOCK", "lucky": "LUCKY", "alix": "ARROW", "petal": "PETAL",
-	"spotty": "SPOTTY", "brawlo": "BRAWL", "kiko": "NINJA", "bolt": "ROBO", "twinkle": "TWINKLE", "poopy": "POOPY", "boomer": "BOOM", "rexy": "REXY"}
+	"spotty": "SPOTTY", "brawlo": "BRAWL", "kiko": "NINJA", "bolt": "ROBO", "twinkle": "TWINKLE", "poopy": "POOPY", "boomer": "BOOM", "rexy": "REXY", "snowy": "SNOWY", "ginger": "GINGER", "rudy": "RUDY"}
 const LINE_WORD := {"fire": "BLAZE", "water": "TSUNAMI", "grass": "BLOOM", "spark": "THUNDER", "rock": "QUAKE", "ghost": "SPOOK",
 	"bird": "TORNADO", "mind": "MIND-BLAST", "ice": "BLIZZARD", "bug": "SWARM", "dragon": "DRAGON-ROAR", "fairy": "SPARKLE",
 	"poison": "GOO", "steel": "STEEL", "fight": "KNOCKOUT", "sound": "SYMPHONY", "bomb": "KABOOM", "star": "STARFALL", "cactus": "PRICKLY", "kicker": "GOAL", "bee": "HONEY", "robot": "MAGNET", "clock": "TICK-TOCK", "dino": "DINO", "rocket": "FIREWORK", "whale": "SPLASH", "train": "CHOO-CHOO", "knight": "KNIGHTLY", "pinball": "BOUNCY", "puck": "SLAP SHOT", "bubble": "BUBBLY", "domino": "DOMINO"}

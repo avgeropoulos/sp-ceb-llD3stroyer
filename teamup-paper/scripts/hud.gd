@@ -2168,14 +2168,14 @@ func _draw_team() -> void:
 		if game.team_cur == i:
 			card(r.grow(9), Color(1, 1, 1, 0.5))
 		paper_card(r, info.color if got else Color(0.4, 0.4, 0.46), 30, pick >= 0)
-		txt(String(info.action) if got else "LOCKED", Vector2(r.position.x, r.position.y + 23), 17, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 5)
+		txt_fit(String(info.action) if got else "LOCKED", Vector2(r.position.x, r.position.y + 23), 17, Color.WHITE, r.size.x, 5)
 		var fh := r.size.y - 30 - 60
 		var bob := sin(title_t * 4 + i) * 4 if pick >= 0 else 0.0
 		fit(img(id + "_idle"), Rect2(r.position.x + 10, r.position.y + 36 + bob, r.size.x - 20, fh))
 		if not got:
 			draw_rect(Rect2(r.position.x + 3, r.position.y + 33, r.size.x - 6, fh + 6), Color(0.08, 0.08, 0.14, 0.82))
 			txt("?", Vector2(r.position.x, r.position.y + 36 + fh * 0.6), 64, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 8)
-		txt(String(info.name) if got else "???", Vector2(r.position.x, r.end.y - 30), 22, Color(0.13, 0.09, 0.18), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 0)
+		txt_fit(String(info.name) if got else "???", Vector2(r.position.x, r.end.y - 30), 22, Color(0.13, 0.09, 0.18), r.size.x, 0)   # (long names shrink to fit)
 		if pick >= 0:
 			draw_circle(Vector2(r.end.x - 18, r.position.y + 48), 17, Color("3fc06a"))
 			txt(str(pick + 1), Vector2(r.end.x - 35, r.position.y + 58), 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 34, 5)
