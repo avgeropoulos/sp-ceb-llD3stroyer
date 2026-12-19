@@ -1,9 +1,9 @@
 // Gifts of the gods (game/boons.js): the offer, how gifts fold into the rage's perks, and the
 // respite waiting for the pick (game/waves.js).
-// node --test odyssey/tests/unit/boons.test.mjs
+// node --test iliad/tests/unit/boons.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BOONS, applyBoons, offerBoons, boonById, GAZE } from '../../src/main/assets/game/js/game/boons.js';
+import { BOONS, applyBoons, offerBoons, boonById, GAZE, HERO_BOON_WEIGHTS } from '../../src/main/assets/game/js/game/boons.js';
 import { RAGE_TIERS } from '../../src/main/assets/game/js/game/rage.js';
 import { createWaves } from '../../src/main/assets/game/js/game/waves.js';
 import { RESPITE, SPAWN } from '../../src/main/assets/game/js/game/campaign.js';
@@ -15,6 +15,7 @@ test('the gifts: at least a dozen, unique ids, every one named, described and fr
   assert.equal(new Set(BOONS.map((b) => b.id)).size, BOONS.length);
   for (const b of BOONS) {
     assert.ok(b.name && b.desc && typeof b.apply === 'function' && Object.isFrozen(b), b.id);
+    assert.ok(['wrath', 'cunning', 'divine'].includes(b.tag), `${b.id} tag ${b.tag}`);
     assert.equal(boonById(b.id), b);
   }
   assert.ok(GAZE.range > 0 && GAZE.stagger > 0);
@@ -49,6 +50,35 @@ test('offerBoons: three, never one taken, never an effect the perks already gran
     assert.ok(!ids.includes('apollo') && !ids.includes('alalai'), ids.join());
   }
   assert.deepEqual(offerBoons([], null, createRng(3).next), offerBoons([], null, createRng(3).next));
+});
+
+test('offerBoons weights: a tag multiplier tilts the draw; no weights is the plain draw; still three, distinct, deterministic', () => {
+  const tagOf = new Map(BOONS.map((b) => [b.id, b.tag]));
+  const tally = (weights) => {
+    const n = { wrath: 0, cunning: 0, divine: 0 };
+    const rng = createRng(11);
+    for (let i = 0; i < 400; i++) {
+      const o = offerBoons([], null, rng.next, 3, weights);
+      assert.equal(new Set(o).size, 3);
+      for (const id of o) n[tagOf.get(id)]++;
+    }
+    return n;
+  };
+  const plain = tally(null);
+  const wrath = tally(HERO_BOON_WEIGHTS.achilles);
+  const cunning = tally(HERO_BOON_WEIGHTS.odysseus);
+  assert.ok(wrath.wrath > plain.wrath && wrath.wrath > wrath.cunning, JSON.stringify({ plain, wrath }));
+  assert.ok(cunning.cunning > plain.cunning && cunning.cunning > cunning.wrath, JSON.stringify({ plain, cunning }));
+  // The fourth argument and no weights: the same draw as before the weights existed.
+  assert.deepEqual(offerBoons([], null, createRng(3).next, 3, null), offerBoons([], null, createRng(3).next));
+  assert.deepEqual(offerBoons([], null, createRng(3).next, 3, { wrath: 2 }), offerBoons([], null, createRng(3).next, 3, { wrath: 2 }));
+  // Weighted, taken and granted gifts still stay out, and the pool can run dry.
+  const taken = BOONS.slice(0, BOONS.length - 2).map((b) => b.id);
+  assert.deepEqual(offerBoons(taken, null, createRng(1).next, 3, { cunning: 5 }).sort(), BOONS.slice(-2).map((b) => b.id).sort());
+  for (let s = 1; s < 20; s++) {
+    const ids = offerBoons([], applyBoons(RAGE_TIERS[3], []), createRng(s).next, 3, { cunning: 9, divine: 9 });
+    assert.ok(!ids.includes('apollo') && !ids.includes('alalai'), ids.join());
+  }
 });
 
 test('a respite waits for the pick, short of the next wave setting out; after 45 s the gods choose', () => {

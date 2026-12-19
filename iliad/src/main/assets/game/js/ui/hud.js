@@ -68,7 +68,7 @@ const COACH = Object.freeze({
   spear: 'Cock back behind your shoulder, then snap forward',
   overSpeed: 'Easy: a firm flick is enough',
 });
-// Spartan rage (game/rage.js): the first full meter of each battle names its key or button.
+// The rage (game/rage.js): the first full meter of each battle names its key or button.
 const RAGE_READY_TOAST = Object.freeze({ key: 'Rage is ready: press V', button: 'Rage is ready: tap RAGE' });
 const COACH_SECONDS = 4;
 const OVERSPEED_GAP = 60;    // s (real time): the over-speed toast at most this often
@@ -335,7 +335,7 @@ export function createHud(ctx) {
     <div class="hud-subs"><div class="hud-sub"><span class="hud-sub-g"></span><span class="hud-sub-l"><b></b><span></span></span></div><div class="hud-sub"><span class="hud-sub-g"></span><span class="hud-sub-l"><b></b><span></span></span></div></div>
     <div class="hud-respite"><div class="hud-respite-l"><span>Respite</span><b class="hud-respite-t">0:15</b></div>
       <button class="hud-ready" data-hit type="button"><span>Ready</span><i class="hud-ready-lock"></i></button></div>
-    <div class="hud-boons" role="dialog" aria-label="A gift of the gods"><div class="hud-boons-h"><b>A gift of the gods</b><span>Choose one for this battle</span></div>
+    <div class="hud-boons" role="dialog" aria-label="A gift of the gods"><div class="hud-boons-h"><b>A gift of the gods</b><span>Choose one for this battle, or the gods choose</span></div>
       <div class="hud-boons-row">${[0, 1, 2].map((i) => `<button class="hud-boon" data-hit data-i="${i}" type="button"><b></b><span></span><em>${i + 1}</em></button>`).join('')}</div></div>
     <div class="hud-debug"><div class="hud-dbg-row"><span>rate</span><i><b class="hud-dbg-m"></b><em class="hud-dbg-m1"></em><em class="hud-dbg-m2"></em></i></div>
       <div class="hud-dbg-row"><span>push</span><i><b class="hud-dbg-f"></b><em class="hud-dbg-f1"></em></i></div>
@@ -721,14 +721,18 @@ export function createHud(ctx) {
 
   const dayKicker = (e) => (e && e.day ? `Day ${roman(e.day)}` : '');
   const cardSeconds = (e, def) => (e && Number.isFinite(e.seconds) && e.seconds > 0 ? e.seconds : def);
+  // The story (story.js) sends 'dayStart', 'phase' and 'respite' with story: true for the rage and
+  // the gifts only: it shows its own cards, has no READY, and its escalations come without a fade.
   ev.on('dayStart', (e) => {
     endRespite();
+    if (e && e.story) return;
     // A later day (or dusk) changes the light behind the card: cover the view while it does.
     if (daysSeen++ > 0) startCurtain(0.5, 1.2, 1.1);
     showBanner(dayKicker(e), (e && e.title) || dayKicker(e), e && e.subtitle, cardSeconds(e, 4.5), 'card');
   });
   ev.on('phase', (e) => {
     endRespite();
+    if (e && e.story) return;
     const fade = phaseFade(e);
     if (fade > 0) startCurtain(fade * 0.3, fade * 0.3, fade * 0.4);
     showBanner(dayKicker(e), e && e.title, e && e.subtitle, cardSeconds(e, 4), 'card');
@@ -741,6 +745,7 @@ export function createHud(ctx) {
     showBanner(dayKicker(e), (e && e.title) || 'The wave breaks', e && e.subtitle, Math.min(cardSeconds(e, 2.4), 3.2), 'small');
   });
   ev.on('respite', (e) => {
+    if (e && e.story) return;
     respite.on = true;
     respite.left = (e && e.seconds) || 15;
     respite.elapsed = 0;
@@ -816,7 +821,7 @@ export function createHud(ctx) {
     for (const t of toasts) if (t.left > 0 && (t.el.textContent === RAGE_READY_TOAST.button || t.el.textContent === RAGE_READY_TOAST.key)) t.left = 1e-3;
     toast(`${e.name || 'The might of Athena'}!`, 'is-coach', 2);
   });
-  // The rage grows as the campaign nears its end (game/rage.js RAGE_TIERS): named on the title card's heels.
+  // The rage grows with the war (game/rage.js RAGE_TIERS): named on the chapter card's heels.
   ev.on('rageTier', (e) => {
     if (!e || !e.perk || ctx.mode !== 'battle') return;
     for (const t of toasts) if (t.left > 0 && t.el.textContent.startsWith('Rage grows')) t.left = 1e-3;

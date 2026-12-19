@@ -1,4 +1,4 @@
-// Spartan rage (game/rage.js) and the buttons layout's tap to lock (game/lockon.js pickOnScreen).
+// The rage (game/rage.js) and the buttons layout's tap to lock (game/lockon.js pickOnScreen).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 // three comes straight from the vendored build (no import map in Node).
@@ -64,4 +64,5 @@ test('the rage grows with the campaign: one tier a day, the last stand strongest
   const last = RAGE_TIERS[3];
   assert.ok(last.arrowProof && last.shockwave && !RAGE_TIERS[2].arrowProof && !RAGE_TIERS[2].shockwave);
   assert.equal(gainRage(0, 'kill', 1.5), RAGE.gain.kill * 1.5);
+  assert.deepEqual(RAGE_TIERS.map((t) => t.name), ['The might of Athena', 'Menis: the wrath', 'Fury of Ares', 'Fire of Hephaestus']);
 });
