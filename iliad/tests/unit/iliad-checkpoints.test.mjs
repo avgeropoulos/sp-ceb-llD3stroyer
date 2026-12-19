@@ -63,6 +63,7 @@ function storyRun() {
   const events = new EventBus();
   const starts = [];
   const npcs = [];
+  const foes = [];
   const player = {
     pos: new THREE.Vector3(),
     yaw: 0,
@@ -78,7 +79,11 @@ function storyRun() {
   };
   const dead = (kind, x, z) => ({ kind, alive: false, team: 'persian', role: 'melee', hp: 0, maxHp: 100, pos: new THREE.Vector3(x, 0, z) });
   const ai = {
-    spawnEnemy: (kind, x, z) => dead(kind, x, z),
+    spawnEnemy: (kind, x, z) => {
+      const a = dead(kind, x, z);
+      foes.push(a);
+      return a;
+    },
     spawnAlly: (x) => ({ alive: true, team: 'greek', role: 'ally', pos: new THREE.Vector3(x, 0, 0) }),
     spawnNpc: (kind, x, z) => {
       const a = {
@@ -112,7 +117,7 @@ function storyRun() {
     events.emit('playerDeath', {});
     player.alive = true;
   };
-  return { story, player, starts, events, npcs, until, fall };
+  return { story, player, starts, events, npcs, foes, until, fall };
 }
 
 const number = (id) => CHAPTERS.findIndex((c) => c.id === id) + 1;
@@ -150,6 +155,13 @@ test('Odysseus Alone: a fall after the first band and "Fight again" starts at th
   r.story.start(number('alone'), { retry: true });
   assert.equal(r.starts[1].resume, 'ajax');
   assert.equal(r.starts[1].place, 'coastBattle');
+  // The resumed run skips the jackals and the first band: the first foes are the second band
+  // (five and an archer), then Socus and Charops, then the band of the three calls.
+  const from = r.foes.length;
+  r.until(() => r.story.objective && r.story.objective.text === 'Hold until help comes', 300);
+  const kinds = r.foes.slice(from).map((a) => a.name || a.kind);
+  assert.deepEqual(kinds.slice(0, 8), ['trojan', 'trojan', 'trojan', 'trojan', 'trojan', 'trojanArcher', 'Socus', 'Charops']);
+  assert.ok(kinds.slice(8).every((k) => k === 'trojan'), 'then the third band');
   // A fresh start from the menu (no retry) begins at the beginning again.
   r.story.start(number('alone'));
   assert.equal(r.starts[2].resume, null);
@@ -172,6 +184,7 @@ test('The Trench: past the three shouts, "Fight again" starts at Patroclus', () 
   r.until(() => r.story.objective && /Patroclus/.test(r.story.objective.text), 30);
   r.player.pos.set(-3.6, 0, -22.6);
   r.until(() => r.story.state !== 'playing', 60);
+  assert.equal(r.story.state, 'complete');
 });
 
 test('a retry before any checkpoint starts the chapter from the beginning', () => {
