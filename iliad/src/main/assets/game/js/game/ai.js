@@ -114,7 +114,8 @@ const WIDE_BEARINGS = [65, -65];        // Day 3 only
 const REAR_BEARINGS = [180, 145, -145]; // Day 3: the Immortals who came over the mountain
 const SLOT_DIST = 1.6;                  // engage slots sit at 1.5–1.7 m
 
-// A charge (stats.charge): from CHARGE.min..max m off, a director-granted tell of CHARGE.tell s,
+// A charge (stats.charge): from CHARGE.min..max m off, a director-granted tell of CHARGE.tell s
+// (× 1.15 in motion mode, + hiltRearGrace, as playerTimeToStrike),
 // then a run at speedMul × run speed (at most runMax s) into a heavy blow that shoves the player
 // shove m. At most one charge every gap s per actor; recover s to recover after it.
 export const CHARGE = Object.freeze({ min: 5, max: 8, tell: 0.8, speedMul: 2.2, runMax: 1.6, shove: 1.2, gap: 9, recover: 0.9 });
@@ -331,7 +332,7 @@ export function createAI(ctx) {
       this.fallY = 0.5; this.fallVY = 0.5; this.fallDX = 0.5; this.fallDZ = 0.5;
       this.helotPhase = 0;
       this.charge = 0;          // stats.charge: 1 the tell, 2 the run, 3 the blow
-      this.chargeT = 0.5; this.chargeAt = 0.5;
+      this.chargeT = 0.5; this.chargeAt = 0.5; this.chargeTell = 0.5;
       this.attackN = 0;         // player-targeted wind-ups so far (stats.unblockableEvery)
       this.unblockNext = false; // the wind-up under way is unblockable
       this.attack = { kind: 'melee', damage: 0.5, reach: 0.5, halfAngle: 0.45, heavy: false, unblockable: false, shove: 0.5, target: null };
@@ -348,7 +349,7 @@ export function createAI(ctx) {
       this.readyAt = 0; this.nextAttackAt = 0; this.lane = 0; this.speedMul = 1; this.deathT = 0; this.sinkT = -1;
       this.nudgeX = 0; this.nudgeZ = 0; this.nudgeT = 1;
       this.fallY = 0; this.fallVY = 0; this.fallDX = 0; this.fallDZ = 0;
-      this.chargeT = 0; this.chargeAt = 0;
+      this.chargeT = 0; this.chargeAt = 0; this.chargeTell = 0;
       this.attack.damage = 0; this.attack.reach = 0; this.attack.shove = 0; this.result.damage = 0;
     }
 
@@ -1261,15 +1262,16 @@ export function createAI(ctx) {
 
   /**
    * A charge (stats.charge, CHARGE): an advancing foe CHARGE.min..max m from the player, granted a
-   * director token, tells for CHARGE.tell s and then runs in. True if it started.
+   * director token, tells for a.chargeTell s and then runs in. True if it started.
    */
   function tryCharge(a) {
     const ex = F.px - a.pos.x, ez = F.pz - a.pos.z;
     const d = Math.sqrt(ex * ex + ez * ez);
     if (d < CHARGE.min || d > CHARGE.max || a.trainer) return false;
-    const reach = a.stats.reach || 1.9;
-    F.tryT = CHARGE.tell + (d > reach ? (d - reach) / ((a.stats.run || 2.4) * CHARGE.speedMul) : 0);
+    const tell = CHARGE.tell * (motionMode() ? 1.15 : 1) + hiltRearGrace(a);
+    F.tryT = tell + chargeRunTime(a, d);
     if (!directorAllows()) return false;
+    a.chargeTell = tell;
     const now = ctx.time.gnow;
     const T = F.tryT;
     a.state = 'windup';
@@ -1292,9 +1294,17 @@ export function createAI(ctx) {
     return true;
   }
 
-  /** The charge under way: the tell (standing, facing him), then the run, then the blow. */
+  /** The run's time from d m off to his reach. */
+  function chargeRunTime(a, d) {
+    const reach = a.stats.reach || 1.9;
+    return d > reach ? (d - reach) / ((a.stats.run || 2.4) * CHARGE.speedMul) : 0;
+  }
+
+  /**
+   * The charge under way: the tell (standing, facing him), then the run, then the blow. Held where
+   * it is while the spear cam has the camera (the 'spearCam' end handler re-tells it).
+   */
   function chargeTick(a, gdt) {
-    a.chargeT += gdt;
     if (!playerAlive || !a.targetIsPlayer) {
       a.charge = 0;
       a.strikeAt = -1;
@@ -1306,9 +1316,14 @@ export function createAI(ctx) {
     const ex = F.px - a.pos.x, ez = F.pz - a.pos.z;
     a.faceTo = Math.atan2(ex, ez);
     a.hasFace = true;
+    if (cameraOverridden()) {
+      a.hasGoal = false;
+      return;
+    }
+    a.chargeT += gdt;
     if (a.charge === 1) {
       a.hasGoal = false;
-      if (a.chargeT >= CHARGE.tell) { a.charge = 2; a.chargeT = 0; }
+      if (a.chargeT >= a.chargeTell) { a.charge = 2; a.chargeT = 0; }
       return;
     }
     const reach = a.stats.reach || 1.9;
@@ -1417,13 +1432,29 @@ export function createAI(ctx) {
     }
   }
 
-  // After the spear cam, blows already on their way wait an extra 0.5 s (re-telegraphed).
+  // After the spear cam, blows already on their way wait an extra 0.5 s (re-telegraphed). A charge
+  // (held through the cam by chargeTick) tells again for at least that long before it runs on.
   events.on('spearCam', (e) => {
     if (!e || e.phase !== 'end') return;
     const now = ctx.time.gnow;
+    const p = ctx.player;
     for (let i = 0; i < actors.length; i++) {
       const a = actors[i];
-      if (!a.alive || a.state !== 'windup' || !a.targetIsPlayer || a.strikeAt < 0 || a.charge > 0) continue;
+      // javelin men (role 'archer') aim at the player through a.foe, never targetIsPlayer
+      if (!a.alive || a.state !== 'windup' || !(a.targetIsPlayer || (p && a.foe === p)) || a.strikeAt < 0) continue;
+      if (a.charge > 0) {
+        if (a.charge === 1) a.chargeT -= SPEARCAM_GRACE;
+        else { a.charge = 1; a.chargeT = a.chargeTell - SPEARCAM_GRACE; }
+        const ex = p && p.pos ? p.pos.x - a.pos.x : 0, ez = p && p.pos ? p.pos.z - a.pos.z : 0;
+        const T = a.chargeTell - a.chargeT + chargeRunTime(a, Math.sqrt(ex * ex + ez * ez));
+        a.timeToStrike = T;
+        a.strikeAt = now + T;
+        a.playCharge.duration = T / clipStrikeAt(a.attackClip);
+        play(a, a.attackClip, a.playCharge);
+        a.nextAttackAt = Math.max(a.nextAttackAt, a.strikeAt + CHARGE.recover + 0.7);
+        events.emit('enemyWindup', { actor: a, timeToStrike: T, targetIsPlayer: true, kind: 'charge' });
+        continue;
+      }
       const remaining = Math.max(0, a.strikeAt - now) + SPEARCAM_GRACE;
       a.timeToStrike = remaining;
       a.strikeAt = now + remaining;
@@ -1909,7 +1940,7 @@ export function createAI(ctx) {
       if (d > a.goalR) {
         const st = a.stats;
         let spd = a.role === 'helot' ? st.walk || 3.5 : (a.goalRun ? st.run || 2.4 : st.walk || 1.4) * a.speedMul;
-        if (a.charge === 2) spd *= CHARGE.speedMul;
+        if (a.charge === 2 && a.state === 'windup') spd *= CHARGE.speedMul;
         else if (a.state === 'windup' && spd > (a.speedCap || 0.6)) spd = a.speedCap || 0.6;
         if (d < 0.9) spd *= d / 0.9; // arrive
         dvx = (ex / d) * spd;

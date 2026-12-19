@@ -285,6 +285,45 @@ test('the trojanLord charge: a 0.8 s tell from 5-8 m, then a run into a heavy, s
   assert.equal(w.windups.filter((e) => e.actor === a && e.kind === 'charge').length, 1);
 });
 
+test('the charge tell: x1.15 in motion mode, like every other wind-up at the player', () => {
+  const w = world();
+  w.ctx.settings.control = 'motion';
+  const a = w.ai.spawnEnemy('trojanLord', 0, -7);
+  for (let i = 0; i < 90 && a.charge === 0; i++) w.step(DT);
+  assert.equal(a.charge, 1);
+  assert.ok(Math.abs(a.chargeTell - CHARGE.tell * 1.15) < 1e-9, `tell ${a.chargeTell}`);
+  w.step(CHARGE.tell + 0.05);
+  assert.equal(a.charge, 1, 'still telling past CHARGE.tell');
+  w.step(CHARGE.tell * 0.15);
+  assert.equal(a.charge, 2);
+});
+
+test('the spear cam holds a charge, and its end re-tells it for SPEARCAM_GRACE', () => {
+  const w = world();
+  w.ctx.fx = { cameraOverridden: false };
+  const a = w.ai.spawnEnemy('trojanLord', 0, -7);
+  for (let i = 0; i < 90 && a.charge !== 2; i++) w.step(DT);
+  assert.equal(a.charge, 2);
+  w.step(0.1);
+  w.ctx.fx.cameraOverridden = true;
+  const p0 = a.pos.clone();
+  w.step(2);
+  assert.equal(a.charge, 2, 'held');
+  assert.ok(a.pos.distanceTo(p0) < 0.6, `stopped during the cam (${a.pos.distanceTo(p0).toFixed(2)} m)`);
+  assert.equal(w.strikes.length, 0);
+  w.ctx.fx.cameraOverridden = false;
+  const n = w.windups.length;
+  w.ctx.events.emit('spearCam', { phase: 'end' });
+  const re = w.windups.slice(n).find((e) => e.actor === a);
+  assert.ok(re && re.kind === 'charge' && re.timeToStrike >= 0.5, 're-telegraphed');
+  assert.equal(validateEvent('enemyWindup', re), null);
+  assert.equal(a.charge, 1);
+  w.step(0.5 - 2 * DT);
+  assert.equal(w.strikes.length, 0, 'no blow inside the grace');
+  w.step(CHARGE.runMax + 0.3);
+  assert.ok(w.strikes.find((x) => x.a === a && x.shove === CHARGE.shove), 'the blow after');
+});
+
 test('a stagger stops a charge; a plain trojan never charges', () => {
   const w = world();
   const a = w.ai.spawnEnemy('trojanLord', 0, -7);
