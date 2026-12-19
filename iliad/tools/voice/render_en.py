@@ -10,7 +10,7 @@ v1.0, Apache-2.0, int8 ONNX; EQ, saturation, compression, EBU R128 loudness, Opu
    a delivery (speech, command, shout) read off its text or set in DELIVERY below;
  - a long line is synthesized a sentence at a time and joined with a breath of silence.
 
-Setup once: bash spartan/tools/voice/setup.sh ; apt-get install espeak-ng
+Setup once: bash spartan/tools/voice/setup.sh ; apt-get install espeak-ng   (README.md: timings, speakers)
 Run:  ~/.cache/thermopylae-voice/venv/bin/python -I iliad/tools/voice/render_en.py [--only k1,k2] [--qa]
 Writes iliad/src/main/assets/game/audio/voice/<key>.ogg and js/game/voiceclips.js.
 """
@@ -92,6 +92,13 @@ NAMES = {
     'Polydorus': 'pˌɒlɪdˈɔːɹəs', 'Paeonia': 'piːˈəʊniə', 'Axius': 'ˈaksiəs', 'Hector': 'hˈɛktə',
     'Achilles': 'əkˈɪliːz', 'Ajax': 'ˈeɪdʒaks', 'Phoenix': 'fˈiːnɪks', 'Sidonians': 'saɪdˈəʊniənz',
     'Scaean': 'skˈiːən', 'Paris': 'pˈaɹɪs', 'Helen': 'hˈɛlən', 'Andromache': 'andɹˈɒməki', 'Socus': 'sˈəʊkəs',
+    # for the later chapters. Aphrodite, Ares and Apollo are left to espeak, which reads them right: a
+    # name taken out of a clause is phonemized apart from its neighbours, and a lone 'and' or 'but'
+    # before it then gets a full stress, which would change the lines that already name them.
+    'Alexandros': 'ˌalɪɡzˈandɹɒs', 'Pandarus': 'pˈandəɹəs', 'Astyanax': 'astˈaɪənaks', 'Idaeus': 'aɪdˈiːəs',
+    'Talthybius': 'talθˈɪbiəs', 'Teucer': 'tjˈuːsə', 'Sarpedon': 'sɑːpˈiːdən', 'Glaucus': 'ɡlˈɔːkəs',
+    'Hermes': 'hˈɜːmiːz', 'Automedon': 'ɔːtˈɒmɪdən', 'Alcimus': 'ˈalsɪməs', 'Ilios': 'ˈɪliɒs',
+    'Pergamos': 'pˈɜːɡəmɒs',
 }
 _NAME_RE = re.compile(r"\b(" + '|'.join(sorted(NAMES, key=len, reverse=True)) + r")('s|')?(?![A-Za-z])")
 
