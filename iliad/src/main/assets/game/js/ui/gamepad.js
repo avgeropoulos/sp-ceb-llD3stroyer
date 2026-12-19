@@ -13,6 +13,8 @@
  * and looses), RB or d-pad left/right changes weapon, A or d-pad up unleashes the rage, R3 switches
  * the locked foe, d-pad down recentres, Start pauses. While the gods offer gifts (player.boonOffer)
  * d-pad left, up and right choose the first, second and third instead.
+ * After an aimed cut the right stick looks again only once it has been centred; while the lock-on
+ * runs it starts looking only after PAD.lockLookDelay pushed (a look drag drops the lock).
  * Anywhere else the controller moves a highlight through the menu's buttons: d-pad or left
  * stick to move, A to press, B to go back, Start to press the first button.
  */
@@ -28,7 +30,7 @@ export const PAD = Object.freeze({
   throwFullS: 0.7, // LT held this long throws at full power
   nativeStale: 5000, // ms: a native controller silent this long is assumed gone
   aimStick: 0.5, // the right stick past this when X/RT is pressed aims the cut
-  aimLookHold: 0.15, // s the right stick stops looking after an aimed cut
+  lockLookDelay: 0.2, // s the right stick must be pushed before it looks while the lock-on runs
 });
 
 const SLASH_DIRS = [0, Math.PI]; // forehand (to the right) and backhand
@@ -73,7 +75,8 @@ export function createGamepad(ctx) {
   const pad = { lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0, connected: false, source: '' };
   let seenAt = -1e9;
   let slashI = 0;
-  let lookHoldTo = -1e9; // ctx.time.now until which the right stick does not look (an aimed cut)
+  let lookAt = -1; // ctx.time.now from which the pushed right stick looks (-1: the stick is centred)
+  let lookOff = false; // an aimed cut: the right stick does not look until it is centred again
   let aimHeld = false;
   let aimT0 = 0;
   let aimKind = '';
@@ -164,9 +167,18 @@ export function createGamepad(ctx) {
     inp.padMoveZ = -my;
     const cut = pressed(2) || pressed(7);
     const aimed = cut ? stickSlashDir(pad.rx, pad.ry) : null;
-    if (aimed !== null) lookHoldTo = ctx.time.now + PAD.aimLookHold;
+    if (aimed !== null) lookOff = true;
     const [lx, ly] = stick(pad.rx, pad.ry);
-    if ((lx || ly) && ctx.time.now >= lookHoldTo) {
+    if (!lx && !ly) {
+      lookAt = -1;
+      lookOff = false;
+    } else if (lookAt < 0) {
+      // Any look drag takes the view from the lock (player.js freeLook), so while the lock-on runs
+      // the stick waits lockLookDelay before looking: a stick pushed to aim a cut does not move the
+      // view or drop the lock before X comes.
+      lookAt = ctx.time.now + (inp.lockOn === true ? PAD.lockLookDelay : 0);
+    }
+    if ((lx || ly) && !lookOff && ctx.time.now >= lookAt) {
       // a gentle curve: fine aim near the centre, a quick turn at the edge
       inp.dragYaw = (inp.dragYaw || 0) - Math.sign(lx) * lx * lx * PAD.lookYaw * dt;
       inp.dragPitch = (inp.dragPitch || 0) - Math.sign(ly) * ly * ly * PAD.lookPitch * dt;
@@ -298,6 +310,8 @@ export function createGamepad(ctx) {
     inp.padMoveX = 0;
     inp.padMoveZ = 0;
     inp.padShield = false;
+    lookAt = -1;
+    lookOff = false;
     if (focus && !focus.isConnected) focus = null;
     // keep the highlight on something visible
     if (focus) {

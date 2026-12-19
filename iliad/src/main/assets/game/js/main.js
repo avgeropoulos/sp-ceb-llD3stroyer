@@ -226,8 +226,12 @@ async function boot() {
     ctx.gestures.setGrip?.(g);
     ctx.input.grip = grip;
     // The lock-on camera runs where the player can't turn to look (the hilt grip and the buttons)
-    // and in the third-person view, whose controller's R3 moves the lock.
-    ctx.input.lockOn = grip === 'hilt' || settings.control === 'buttons' || VIEW === 'third';
+    // and in the third-person view, whose controller's R3 moves the lock. There the right stick
+    // turns the body freely (ctx.input.freeTurn), so the aids for a body that turns only through
+    // the lock (volley arrows blocked from any side, ai.js hiltRearGrace) stay off.
+    const cantTurn = grip === 'hilt' || settings.control === 'buttons';
+    ctx.input.lockOn = cantTurn || VIEW === 'third';
+    ctx.input.freeTurn = !cantTurn && VIEW === 'third';
     const flip = !ctx.motionDemo;
     const keys = flipKeys(settings);
     ctx.gestures.setFlip?.(flip && !!settings[keys.x], flip && !!settings[keys.y]);

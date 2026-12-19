@@ -1190,12 +1190,13 @@ export function createAI(ctx) {
    * docs-hilt-grip.md §C.6: a hilt player turns only through the lock-on, and its threat turn from
    * straight behind into the block arc takes ~0.7 s. So a Persian's player-targeted wind-up from
    * beyond LOCK.threatAngle of the view gets HILT_REAR_GRACE more, judged once at its start. Never
-   * for the trainer, touch, the window grip or headless runs without ctx.input.grip.
+   * for the trainer, touch, the window grip, Iliad Heroes' free-turning right stick (ctx.input.freeTurn)
+   * or headless runs without ctx.input.grip.
    */
   function hiltRearGrace(a) {
     const inp = ctx.input;
     const p = ctx.player;
-    if (!inp || (inp.grip !== 'hilt' && inp.lockOn !== true) || a.trainer || a.team !== 'persian' || !p || !p.pos) return 0;
+    if (!inp || (inp.grip !== 'hilt' && (inp.lockOn !== true || inp.freeTurn === true)) || a.trainer || a.team !== 'persian' || !p || !p.pos) return 0;
     const rel = angleDiff(Number.isFinite(p.yaw) ? p.yaw : 0, yawTo(a.pos.x - p.pos.x, a.pos.z - p.pos.z));
     return Math.abs(rel) > LOCK.threatAngle ? HILT_REAR_GRACE : 0;
   }
