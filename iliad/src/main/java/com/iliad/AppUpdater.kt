@@ -21,8 +21,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 /**
- * One-tap app updates. CI publishes `odyssey-update.json` next to `Odyssey.apk` in the
- * GitHub release this build came from. [check] compares its version code with ours; when the
+ * One-tap app updates. CI publishes `iliad-update.json` next to `Iliad.apk` (Iliad Heroes:
+ * `iliad-heroes-update.json` next to `IliadHeroes.apk`) in the GitHub release this build came from. [check] compares its version code with ours; when the
  * player taps Update, [install] downloads the APK, checks its size and SHA-256, and hands it to
  * Android's package installer, where the player confirms. Every build is signed with the same
  * key, so the new version installs over this one and keeps the saved game.
@@ -267,7 +267,7 @@ class AppUpdater(private val activity: Activity, private val report: (String) ->
         c.readTimeout = 20_000
         c.instanceFollowRedirects = true
         c.useCaches = false
-        c.setRequestProperty("User-Agent", "Odyssey/$installedCode")
+        c.setRequestProperty("User-Agent", "Iliad/$installedCode")
         val code = c.responseCode
         if (code !in 200..299) {
             c.disconnect()

@@ -1,56 +1,48 @@
-# Odyssey
+# Iliad
 
-A first-person 3D game for Android that takes you through Homer's *Odyssey* as Odysseus, from the
-fall of Troy home to Ithaca, in the order the poem tells it happened. It is built on the engine of
-**Thermopylae** (`spartan/`) and keeps its sword, spear and shield fighting and its motion, touch and
-button controls, and adds the bow, bare fists and the discus.
+A first-person 3D game for Android that takes you through Homer's *Iliad*, as Odysseus and as
+Achilles, in the order the poem tells it. It is built on the engine of **Thermopylae** (`spartan/`)
+and keeps its sword, spear and shield fighting and its motion, touch and button controls, with the
+bow and bare fists for the chapters that call for them.
 
-The voyage is thirteen chapters, each a place from the poem with its own task, not a wave of foes:
+**Iliad Heroes** is the same game in third person, made for a game controller. It is built from
+`iliad-heroes/build.gradle.kts`, which packages this module's code and assets and starts the page
+with `?view=third`.
 
-| | Chapter | Book | What you do |
-|---|---|---|---|
-| I | Ismarus | IX | Sack the Cicones' town, hold the shore when they return, get your men to the ships. |
-| II | The Lotus-Eaters | IX | Find the three men who ate the lotus and drag them back to the ships. |
-| III | The Cyclops | IX | Give Polyphemus the wine of Maron, blind him with the olive stake, escape under the rams. |
-| IV | The Laestrygonians | X | Run the gauntlet of boulders to your ship and cut its cable with your sword. |
-| V | Circe | X | Take the moly from Hermes, then rush at Circe with your sword while shielding her spells. |
-| VI | The House of Hades | XI | Keep the shades from the blood with your sword until Tiresias comes. |
-| VII | The Sirens | XII | Bound to the mast: keep your eyes on the sea while the Sirens sing. |
-| VIII | Scylla and Charybdis | XII | Strike Scylla's six heads before they snatch your rowers. |
-| IX | The Cattle of the Sun | XII | A month on Thrinacia: keep your starving men from the Sun's herds (shoot gulls to feed them), then live through Zeus' storm at sea. |
-| X | Scheria | VIII | Hurl the discus past every Phaeacian mark. |
-| XI | Irus | XVIII | A beggar at your own door: box the bully Irus. |
-| XII | The Bow | XXI–XXII | String the bow, shoot through the twelve axes, then turn on the suitors. |
-| XIII | Laertes | XXIV | Stand with your father and your son against the suitors' kinsmen, until Athena makes peace. |
+The war is nine chapters, each an episode from the poem with its own task:
 
-Between chapters a sea chart painted like a black-figure vase shows your black ship sailing the
-next leg on the real map of the Mediterranean, while the parts Homer only tells are told. Every line
-is spoken, by a recorded voice per speaker (made offline with the open Kokoro neural voice model;
-the phone's text-to-speech stands in if a clip can't play), with its Homeric Greek and the Book and
-line it comes from. Gear gained on the way carries on: the wine of Maron, a year at Circe's table
-(+25 health), the sword of Euryalus (+30% sword damage), helmet and shield from the storeroom.
-The look follows the Late Bronze Age: boar's-tusk helmets, linen chitons, painted round shields,
-the composite bow, black ships with painted eyes, megaron halls with red columns and frescoes.
+| | Chapter | Book | Hero | |
+|---|---|---|---|---|
+| I | The Quarrel | I | Achilles | The wrath of Achilles |
+| II | Thersites | II | Odysseus | The army runs for the ships |
+| III | The Night Raid | X | Odysseus | Odysseus and Diomedes |
+| IV | Odysseus Alone | XI | Odysseus | Cut off on the plain |
+| V | The Trench | XVIII | Achilles | Achilles shows himself |
+| VI | Achilles Returns | XX | Achilles | The Myrmidons go to war |
+| VII | The River | XXI | Achilles | Achilles and Scamander |
+| VIII | Hector | XXII | Achilles | Before the Scaean gate |
+| IX | The Games | XXIII | Odysseus | The footrace |
+
+Between chapters a map painted like a black-figure vase shows the next leg, while the parts Homer
+only tells are told. Every line is spoken, by a recorded voice per speaker (made offline with the
+open Kokoro neural voice model; the phone's text-to-speech stands in if a clip can't play), with its
+Homeric Greek and the Book and line it comes from.
 
 See [STORY.md](STORY.md) for the design.
 
-![Title screen](../docs/odyssey-title.jpg)
-
 ## Installing on your phone
 
-Every push builds the APK with GitHub Actions, next to Rocco's Quest and Thermopylae:
-
-1. On your phone, open
-   **https://github.com/avgeropoulos/sp-ceb-llD3stroyer/releases/download/latest-ccr-42666b14-qxwyll/Odyssey.apk**
-   in Chrome.
-2. Open the downloaded `Odyssey.apk`. If Android asks, allow your browser to install unknown apps.
+Every push builds both APKs with GitHub Actions and attaches them to the branch's release:
+`Iliad.apk` (first person) and `IliadHeroes.apk` (third person, for a controller). Open the one
+you want on your phone in Chrome, then open the downloaded file. If Android asks, allow your browser
+to install unknown apps.
 
 ### Updates
 
 You only install it this way once. When a newer build is out, the title screen shows **Update
 available**: tap **Update**, then **Install** in Android's installer. The new version installs
 over the old one and keeps your progress and settings. The first time, Android asks you to allow
-Odyssey to install apps ("Allow from this source"); turn it on and go back.
+the game to install apps ("Allow from this source"); turn it on and go back.
 
 The game looks at launch, and again when you come back to it after an hour or more. To look
 right away, open **Settings › Display › Updates**: it shows the version you have, and **Check**
@@ -167,66 +159,63 @@ a foe and turns with him, and your strikes and spears go at him.
 
 Everything from Thermopylae's sword and shield carries over: watch for the wind-up and its red
 chevron, block with the shield (just before the blow lands for a perfect block, which staggers him
-and makes your next hit a critical), and raise the shield against arrows and boulders. The
-**might of Athena** (the RAGE ring; V on a keyboard) still doubles your blows for a few seconds.
+and makes your next hit a critical), and raise the shield against arrows and stones. The
+**might of Athena** (the RAGE ring; V on a keyboard) doubles your blows for a few seconds, and the
+gifts of the gods change it.
 
-Each chapter arms you as Homer does: sword, aspis and spears on the beaches, the bow in the hall,
-bare fists against Irus, a stone discus at the Phaeacian games, nothing at all at the mast.
+Each chapter arms you as Homer does: sword, shield and spears on the plain, the bow on the night
+raid and when Odysseus is cut off, bare fists in the camp.
 
-* **The bow** (a composite bow of horn and sinew). Hold **THROW** (labelled DRAW) to draw, release
-  to loose: the longer the draw, the faster and harder the arrow (up to a head-shot critical). A tap,
-  swipe or stroke is a quick shot. In motion control, a wind-up draws and the next swing looses. The
-  quiver count shows by the weapon button; with no arrows left you go back to the sword.
-* **Fists.** Hooks and jabs; SHIELD raises both forearms as a guard, and a perfect guard counters with
-  a knockdown.
-* **The discus.** Hold HURL to wind up, release to throw; throw high (about 35°) and hard to go
-  past the marks.
+* **The bow.** Hold **THROW** (labelled DRAW) to draw, release to loose: the longer the draw, the
+  faster and harder the arrow. With no arrows left you go back to the sword.
+* **Fists.** Hooks and jabs; SHIELD raises both forearms as a guard.
 * **Swap** (Q on a keyboard) cycles through what the chapter gives you.
 
-## The voyage
+## The chapters
 
-The chapters are listed at the top. Each one opens with a card (its Book and place), sets its tasks
-in a line at the top of the screen, with a gold beam over where to go (and a bronze arrow at the
-edge of the screen when it is behind you or out of view), and ends with Homer's own
-words. Fail a task (fall, or let the shades drink the blood) and you can try that chapter again.
-**Continue** on the title screen starts from the furthest chapter you have reached, and
-**Chapters** replays any chapter up to there. **Settings › Game › Difficulty** sets how hard
-blows land on you: **Story** (half), **Hero** (as designed) or **Legend** (two fifths more). The sea chart
-comes between chapters, with **Skip** to go straight on.
+Each chapter opens with a card (its Book and place), sets its tasks in a line at the top of the
+screen, with a gold beam over where to go, and ends with Homer's own words. Fall and you can try
+that chapter again. **Continue** on the title screen starts from the furthest chapter you have
+reached, and **Chapters** replays any chapter up to there. **Settings › Game › Difficulty** sets
+how hard blows land on you: **Story** (half), **Hero** (as designed) or **Legend** (two fifths
+more).
 
 ## How it's built
 
-The Odyssey is a fork of Thermopylae's game (`spartan/src/main/assets/game/`): plain JavaScript
-on three.js, with no build step, in a small Kotlin WebView host. `STORY.md` is the design of the
-story mode; `spartan/DESIGN.md` is the engine's.
+Plain JavaScript on three.js, with no build step, in a small Kotlin WebView host, forked from
+Thermopylae's game (`spartan/src/main/assets/game/`). `STORY.md` is the design of the story mode;
+`DESIGN.md` is the engine's.
 
-* `js/game/chapters.js`: the chapters, every spoken line (with Greek and citation), end cards, the
-  places and legs of the voyage map, and the rewards.
+* `js/game/chapters.js`: the chapters, every spoken line (with Greek and citation), end cards and
+  the loadouts.
 * `js/game/story.js`: the story director. Each chapter is a script (a generator) that sets the scene,
-  spawns people, speaks lines, sets objectives and waits on them; it stands where Thermopylae's wave
-  director stood (`ctx.waves`).
-* `js/ui/voyage.js`: the black-figure sea chart between chapters. `js/ui/story-hud.js`: objectives,
+  spawns people, speaks lines, sets objectives and waits on them (`ctx.waves`).
+* `js/ui/voyage.js`: the black-figure map between chapters. `js/ui/story-hud.js`: objectives,
   cards, the marker distance.
-* `js/gfx/world/sets/`: one set per place (the Cicones' town, the Lotus-Eaters' shore, the Cyclops'
-  cave, the Laestrygonian harbour, Aiaia, the grove of Persephone, the ship, the Sirens' isle, the
-  strait, Scheria's games, the courtyard, the megaron, Laertes' orchard), shown with
+* `js/gfx/world/sets/`: the places (the camp, the plain, the river, the walls of Troy), shown with
   `world.setScene({ base, sets, time })`.
-* `js/gfx/characters/`: the Homeric people (companions in boar's-tusk helmets, Telemachus, Circe,
-  Hermes, Athena, Tiresias, the Lotus-Eaters, Irus, the Phaeacians, the kinsmen) and Scylla.
-* `js/game/player.js`, `js/gfx/viewmodel.js`: the bow, fists and discus, and the per-chapter loadout.
+* `?view=third` (Iliad Heroes) switches to the third-person camera and opens How to play on the
+  controller's page.
 
 ### Building and testing
 
 ```sh
-./gradlew :odyssey:assembleDebug              # APK at odyssey/build/outputs/apk/debug/odyssey-debug.apk
-node --test odyssey/tests/unit/*.test.mjs     # unit tests
-node odyssey/tests/serve.mjs                  # play in a desktop browser at the printed URL
-node odyssey/tests/e2e/smoke.mjs              # end-to-end run in headless Chromium (needs Playwright)
+./gradlew :iliad:assembleDebug                # APK at iliad/build/outputs/apk/debug/iliad-debug.apk
+./gradlew :iliad-heroes:assembleDebug         # Iliad Heroes
+node --test iliad/tests/unit/*.test.mjs       # unit tests
+node iliad/tests/serve.mjs                    # play in a desktop browser at the printed URL
 ```
 
-You can add `?debug=1`, `?control=touch|motion`, `?grip=hilt|window`, `?mode=battle&day=2` or
-`?quality=low|medium|high` to the page URL.
+You can add `?debug=1`, `?view=third`, `?control=touch|motion`, `?grip=hilt|window`,
+`?mode=battle&day=2` or `?quality=low|medium|high` to the page URL.
 
-Credits: as for Thermopylae. The music is rendered with the **GeneralUser GS** SoundFont by
-S. Christian Collins and spessasynth_core (see `spartan/README.md`). The Odyssey quotations are
-from Homer, in the public domain.
+## Credits
+
+The in-game list is under **Credits** on the title screen and in **Settings › Display**.
+
+* three.js (MIT licence, © three.js authors; the licence ships in `lib/three/LICENSE`).
+* The voices are made offline with the Kokoro-82M voice model by hexgrad (Apache-2.0), with
+  espeak-ng (GPL-3.0) turning the text into phonemes; neither ships, only the clips.
+* The music is made for the game and rendered offline with the **GeneralUser GS** SoundFont by
+  S. Christian Collins and spessasynth_core (see `spartan/README.md`); only the audio ships.
+* Homer's *Iliad*: lines quoted and adapted, from the public domain.

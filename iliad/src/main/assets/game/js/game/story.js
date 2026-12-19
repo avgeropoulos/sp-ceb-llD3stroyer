@@ -1,5 +1,5 @@
 /**
- * The story director (STORY.md): plays the chapters of the Odyssey in Homer's order. It replaces
+ * The story director (STORY.md): plays the chapters of the Iliad in Homer's order. It replaces
  * the Thermopylae wave campaign as ctx.waves (the HUD, menus and AI read the same getters).
  *
  * Each chapter is a generator script. It yields waiters that the runner polls each frame on game

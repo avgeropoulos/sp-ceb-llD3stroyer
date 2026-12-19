@@ -1645,7 +1645,7 @@ export class ComboTracker {
   * No other row spans a gap over 1.7 s, and each still completes with 1.6 s gaps.
   * R, L 2.5 s apart is no Twin, and DR, DL 2.5 s apart is no Cross.
 
-## 9. Settings (persisted under `thermopylae.settings`)
+## 9. Settings (persisted under `iliad.settings`)
 
 ```js
 { control: 'touch',          // 'motion' | 'touch' | 'buttons'; motion is offered only if supported

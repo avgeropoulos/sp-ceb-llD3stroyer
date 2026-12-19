@@ -372,7 +372,7 @@ class MainActivity : Activity() {
         if (major == 0 || major >= HostLogic.MIN_CHROME) return
         showDialog(
             "Update Android System WebView",
-            "Odyssey needs Android System WebView (or Chrome) version ${HostLogic.MIN_CHROME} or newer. " +
+            getString(R.string.app_name) + " needs Android System WebView (or Chrome) version ${HostLogic.MIN_CHROME} or newer. " +
                 "This phone has version $major.",
             "Update", { openStore(webViewPackage()) },
             "Not now", {},
@@ -382,7 +382,7 @@ class MainActivity : Activity() {
     private fun showWebViewMissing() {
         showDialog(
             "Android System WebView needed",
-            "Odyssey runs in Android System WebView, which is missing, disabled or being updated. " +
+            getString(R.string.app_name) + " runs in Android System WebView, which is missing, disabled or being updated. " +
                 "Install or enable it, then start the game again.",
             "Open Play Store", {
                 openStore(webViewPackage())

@@ -329,7 +329,7 @@ test('storage: JSON in localStorage, falls back to memory, survives corrupt data
   q.storage.save('iliad.best', { score: 10 });
   assert.deepEqual(q.storage.load('iliad.best', null), { score: 10 });
 
-  const full = { getItem: () => null, setItem: (k) => { if (k !== '__odyssey_probe') throw new Error('QuotaExceeded'); }, removeItem() {} };
+  const full = { getItem: () => null, setItem: (k) => { if (k !== '__iliad_probe') throw new Error('QuotaExceeded'); }, removeItem() {} };
   const r = createPlatform({ window: fakeWindow({ localStorage: full }) });
   r.storage.save('k', [1, 2]);
   assert.deepEqual(r.storage.load('k', null), [1, 2]);

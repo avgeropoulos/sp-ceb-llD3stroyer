@@ -455,7 +455,7 @@ export function createPlatform(opts = {}) {
     if (ls === undefined) {
       try {
         ls = win && win.localStorage;
-        const k = '__odyssey_probe';
+        const k = '__iliad_probe';
         ls.setItem(k, '1');
         ls.removeItem(k);
       } catch (err) {
