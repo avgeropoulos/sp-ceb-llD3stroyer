@@ -5,8 +5,9 @@
  *
  * Every reducer returns a new object and leaves its input untouched; migrate() never throws.
  * run = { id, won, score, kills, time, hpLost, perfects, combos: { id: n }, maxChain, retries,
- * difficulty, rages?, spearKills? }.
+ * difficulty, rages?, spearKills?, stats? } (stats: the chapter's own, game/trials.js).
  */
+import { evalRun } from './trials.js';
 
 export const META_KEY = 'iliad.meta';
 export const META_VERSION = 1;
@@ -52,13 +53,23 @@ function countMap(o) {
   return out;
 }
 
+/**
+ * The chapter's laurels: three booleans, one per trial (game/trials.js). An older save's count n
+ * reads as the first n.
+ */
+function starsOf(x) {
+  if (Array.isArray(x)) return [x[0] === true, x[1] === true, x[2] === true];
+  const n = num(x);
+  return [n >= 1, n >= 2, n >= 3];
+}
+
 function chapterRecord(c) {
   const r = isObj(c) ? c : {};
   return {
     best: num(r.best),
     bestTime: num(r.bestTime),
     clears: num(r.clears),
-    stars: num(r.stars),
+    stars: starsOf(r.stars),
     medals: Array.isArray(r.medals) ? r.medals.filter((m) => typeof m === 'string') : [],
   };
 }
@@ -143,8 +154,9 @@ export function addCounters(meta, partial) {
 
 /**
  * The save after a run ends: its counters are added; a won run also earns its Kleos and updates
- * the chapter record (best score, fastest time, clears) and the overall record. A run resumed
- * from a checkpoint (run.resume set) timed only the part after it, so it leaves bestTime alone.
+ * the chapter record (best score, fastest time, clears, each laurel ever won, the medals) and the
+ * overall record. A run resumed from a checkpoint (run.resume set) timed only the part after it,
+ * so it leaves bestTime alone (and meets no time trial).
  */
 export function recordRun(meta, run) {
   if (!isObj(run)) return meta;
@@ -155,9 +167,13 @@ export function recordRun(meta, run) {
   if (id) {
     const old = chapterRecord(chapters[id]);
     const time = run.resume ? 0 : num(run.time);
+    const won = evalRun(id, run);
+    const medals = old.medals.slice();
+    for (const md of won.medals) if (!medals.includes(md)) medals.push(md);
     chapters[id] = {
       ...old,
-      medals: old.medals.slice(),
+      stars: old.stars.map((s, i) => s || won.stars[i]),
+      medals,
       best: Math.max(old.best, num(run.score)),
       bestTime: time > 0 && (old.bestTime === 0 || time < old.bestTime) ? time : old.bestTime,
       clears: old.clears + 1,

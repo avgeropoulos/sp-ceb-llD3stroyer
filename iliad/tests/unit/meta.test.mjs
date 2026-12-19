@@ -44,8 +44,8 @@ test('meta: migrate never throws on null, garbage or a corrupt shape', () => {
   assert.equal(m.v, 1);
   assert.equal(m.kleos, 0);
   assert.equal(m.spent, 0, 'spent never above kleos');
-  assert.deepEqual(m.chapters.plague, { best: 0, bestTime: 0, clears: 0, stars: 0, medals: ['gold'] });
-  assert.deepEqual(m.chapters.x, { best: 0, bestTime: 0, clears: 0, stars: 0, medals: [] });
+  assert.deepEqual(m.chapters.plague, { best: 0, bestTime: 0, clears: 0, stars: [false, false, false], medals: ['gold'] });
+  assert.deepEqual(m.chapters.x, { best: 0, bestTime: 0, clears: 0, stars: [false, false, false], medals: [] });
   assert.deepEqual(m.counters, { kills: 12, perfects: 0, combos: { twin: 0, fury: 2, bad: 0 }, rages: 0, spearKills: 0, deaths: 0 });
   assert.deepEqual(m.record, { score: 0, kills: 0, day: 0 }, 'a save exists: the old best is not folded in again');
   assert.deepEqual(m.achievements, {});
@@ -93,7 +93,7 @@ test('meta: recordRun and addCounters are pure and fold the run in', () => {
   assert.equal(JSON.stringify(before), snap, 'input untouched');
   assert.notEqual(m, before);
   assert.equal(m.kleos, 38);
-  assert.deepEqual(m.chapters.plague, { best: 1234, bestTime: 95.5, clears: 1, stars: 0, medals: [] });
+  assert.deepEqual(m.chapters.plague, { best: 1234, bestTime: 95.5, clears: 1, stars: [false, false, false], medals: ['noRetreat'] });
   assert.equal(m.counters.kills, 7);
   assert.equal(m.counters.perfects, 3);
   assert.deepEqual(m.counters.combos, { twin: 2 });
@@ -104,7 +104,7 @@ test('meta: recordRun and addCounters are pure and fold the run in', () => {
   // A slower, lower clear keeps the best and the fastest time; it still counts a clear.
   const m2 = recordRun(m, run({ score: 800, time: 120, combos: { twin: 1, fury: 1 } }));
   assert.equal(JSON.stringify(m), snap2, 'input untouched');
-  assert.deepEqual(m2.chapters.plague, { best: 1234, bestTime: 95.5, clears: 2, stars: 0, medals: [] });
+  assert.deepEqual(m2.chapters.plague, { best: 1234, bestTime: 95.5, clears: 2, stars: [false, false, false], medals: ['noRetreat'] });
   assert.deepEqual(m2.counters.combos, { twin: 3, fury: 1 });
   const m3 = recordRun(m2, run({ score: 2000, time: 80 }));
   assert.equal(m3.chapters.plague.best, 2000);

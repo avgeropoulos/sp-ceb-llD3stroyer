@@ -92,7 +92,7 @@ test('ledger: a chapter played and cleared writes iliad.meta with counters, a re
   // floor(1250 / 100) + 2 × 1 perfect + 20 for the clear
   assert.equal(saved.kleos, 34);
   assert.deepEqual(L.lastResult, { kleosGained: 34, newBest: true });
-  assert.deepEqual(saved.chapters[id], { best: 1250, bestTime: 88.5, clears: 1, stars: 0, medals: [] });
+  assert.deepEqual(saved.chapters[id], { best: 1250, bestTime: 88.5, clears: 1, stars: [true, false, true], medals: ['swift'] });
   assert.deepEqual(saved.counters, { kills: 2, perfects: 1, combos: { twin: 2, fury: 1 }, rages: 1, spearKills: 1, deaths: 0 });
   assert.deepEqual(saved.record, { score: 1250, kills: 2, day: 1 });
 
@@ -102,7 +102,7 @@ test('ledger: a chapter played and cleared writes iliad.meta with counters, a re
   ctx.events.emit('chapterComplete', { id, number: 1, next: 2, kills: 2, score: 900, stats: {}, time: 70, hpLost: 20, retries: 0, resume: null, difficulty: 'legend' });
   assert.deepEqual(L.lastResult, { kleosGained: Math.floor((9 + 2 + 20) * 1.5), newBest: false });
   assert.equal(L.meta.kleos, 34 + 46);
-  assert.deepEqual(L.meta.chapters[id], { best: 1250, bestTime: 70, clears: 2, stars: 0, medals: [] });
+  assert.deepEqual(L.meta.chapters[id], { best: 1250, bestTime: 70, clears: 2, stars: [true, false, true], medals: ['swift', 'noRetreat'] });
   assert.equal(L.meta.counters.kills, 4);
 
   // A fall: the counters and a death are kept, no Kleos.
@@ -131,7 +131,8 @@ test('ledger: a clear resumed from a checkpoint counts but leaves the fastest ti
   ctx.events.emit('chapterStart', { chapter: 1, id, title: 'x', tier: 1, place: null, resume: 'x', hero: 'achilles' });
   assert.equal(L.run.resume, 'x');
   ctx.events.emit('chapterComplete', { id, number: 1, next: 2, kills: 1, score: 400, stats: {}, time: 25, hpLost: 0, retries: 1, resume: 'x', difficulty: 'hero' });
-  assert.deepEqual(L.meta.chapters[id], { best: 1000, bestTime: 300, clears: 2, stars: 0, medals: [] });
+  // Its health lost counts from the checkpoint too, so it earns no Untouched.
+  assert.deepEqual(L.meta.chapters[id], { best: 1000, bestTime: 300, clears: 2, stars: [true, false, false], medals: ['noRetreat'] });
   assert.equal(L.run.resume, null, 'the next run starts fresh');
 });
 

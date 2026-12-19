@@ -9,7 +9,11 @@
  * Events out: 'voice' (lines), 'objective' { text, sub, progress } (ui/story-hud.js), 'storyCard'
  * { kicker, title, sub, seconds, quote, cite }, 'curtain' { in, hold, out }, 'gameOver',
  * 'chapterComplete' { id, number, next, kills, score, stats, time, hpLost, retries, resume,
- * difficulty } (time: game seconds from the start, or the checkpoint, to complete()), 'victory'.
+ * difficulty, left? } (time: game seconds from the start, or the checkpoint, to complete(); left: the
+ * card was left by stop()), 'victory'.
+ * 'chapterResults' (the results card, ui/story-hud.js) comes first, with the same payload and
+ * { trials, stars, medals, prevStars, kleosGained, newBest } (game/trials.js); while the HUD holds
+ * the card (storyHud.holdsResults) chapterComplete waits for finish() (Continue), else follows at once.
  * For the rage and the gifts of the gods (player.js): 'dayStart' { day: tier, story } at a combat
  * chapter's start, 'phase' { day, phase, story } at a scripted escalation, 'respite' { story } at a
  * lull of a combat chapter.
@@ -17,6 +21,8 @@
 import * as THREE from 'three';
 import { CHAPTERS, LINES, END_CARDS, REWARDS, chapterNumber, progressChapter, progressRecord, heroOf } from './chapters.js';
 import { clipFor } from './voiceclips.js';
+import { TRIALS, evalRun } from './trials.js';
+import { kleosFor } from './meta.js';
 import { ALLY_SLOTS } from './campaign.js';
 import { clamp, yawTo, angleDiff } from '../core/math.js';
 import { motionScale } from '../core/comfort.js';
@@ -163,7 +169,7 @@ export function createStory(ctx) {
   const S = {
     index: 0, // 0-based chapter index
     chapter: null,
-    state: 'idle', // 'playing' | 'complete' | 'over' | 'idle'
+    state: 'idle', // 'playing' | 'failing' | 'complete' | 'results' | 'done' | 'over' | 'idle'
     t: 0, // game seconds into the chapter
     gen: null,
     waiter: null,
@@ -579,6 +585,7 @@ export function createStory(ctx) {
         const pl = player();
         const d = Math.hypot(pl.pos.x - x, pl.pos.z - z);
         if (d < 1.9 && pl.alive) {
+          S.stats.surgeHits = (S.stats.surgeHits | 0) + 1;
           const blocked = pl.shieldRaise > 0.6;
           if (pl.damage) pl.damage(blocked ? 6 : 16, { from: null, kind: 'crush' });
           if (pl.push) pl.push(pl.pos.x - x || 0.01, pl.pos.z - z, 1.6);
@@ -651,10 +658,12 @@ export function createStory(ctx) {
       objective('Obey the goddess: hold your hand', { sub: 'Stand still' });
       let still = 0;
       let last = p.pos.clone();
+      S.stats.stillBreaks = 0;
       while (still < 2.5) {
         yield 0.1;
         const moved = Math.hypot(p.pos.x - last.x, p.pos.z - last.z) > 0.15;
         last = p.pos.clone();
+        if ((moved || S.stats.attacked) && still > 0) S.stats.stillBreaks++;
         still = moved || S.stats.attacked ? 0 : still + 0.1;
       }
       clearObjective();
@@ -706,6 +715,10 @@ export function createStory(ctx) {
       };
       // His wrath is full from the start: unleash it when you will.
       p.rage = 1;
+      S.stats.drives = 0;
+      on('combo', (e) => {
+        if (e && e.id === 'drive') S.stats.drives++;
+      });
       if (resume === 'hector') {
         p.pos.set(start[0], 0, -18);
         advance(-16);
@@ -733,6 +746,7 @@ export function createStory(ctx) {
       yield say('aeneasFaces');
       const until = S.t + 45;
       yield () => !aen.alive || aen.hp < aen.maxHp * 0.45 || S.t > until;
+      S.stats.aeneasHurt = !aen.alive || aen.hp < aen.maxHp * 0.45 ? 1 : 0;
       // Poseidon lifts him away in a mist (20.318-329).
       if (ctx.fx && ctx.fx.slowMo) ctx.fx.slowMo(0.3, 1.6);
       ctx.events.emit('storyFx', { kind: 'mist', at: [aen.pos.x, 1.2, aen.pos.z] });
@@ -770,6 +784,7 @@ export function createStory(ctx) {
       let turned = 0;
       let lost = 0;
       objective('Turn the men back from the ships', { progress: [0, runners.length] });
+      S.stats.shipsLost = 0;
       yield say('athenaOdysseus');
       const backLines = ['turnBack', 'turnBack2', 'turnBack3'];
       const escaped = new Set();
@@ -805,6 +820,7 @@ export function createStory(ctx) {
           } else if (ships.some((s) => Math.hypot(r.pos.x - s[0], r.pos.z - s[2]) < 2.6 && Math.abs(r.pos.z - r.gz) < 2.5)) {
             escaped.add(r);
             lost++;
+            S.stats.shipsLost = lost;
             r.hasGoal = false;
             play(r, 'cheer');
             if (lost >= 3) {
@@ -821,10 +837,14 @@ export function createStory(ctx) {
       facePlayer(th);
       yield say('thersitesWho', 'thersitesRail');
       objective('Silence Thersites', { marker: th });
+      const t0 = S.t;
       yield reach(th, 3.2);
+      const walked = S.t - t0;
       yield say('thersitesWarn');
       objective('Strike him with the sceptre', { marker: th });
+      const t1 = S.t;
       yield struck(th, 2.2);
+      S.stats.thersitesTime = walked + S.t - t1;
       clearObjective();
       play(th, 'hit');
       yield 0.5;
@@ -874,8 +894,10 @@ export function createStory(ctx) {
       let caught = false;
       while (!caught) {
         yield 0.05;
-        if (distTo(dolon) < 2.2) caught = true;
-        else if (dolon.pos.z < dFrom[2] + 3) {
+        if (distTo(dolon) < 2.2) {
+          caught = true;
+          S.stats.dolonGap = Math.max(0, dolon.pos.z - (dFrom[2] + 3));
+        } else if (dolon.pos.z < dFrom[2] + 3) {
           fail('Dolon reaches the Trojan watch and raises the alarm.');
           return;
         }
@@ -908,6 +930,7 @@ export function createStory(ctx) {
       const rhesus = npc('rhesus', rhesusAt[0], rhesusAt[2], { team: 'neutral', name: 'Rhesus', facing: 0.4 });
       lieDown(rhesus);
       sleepers.push(rhesus);
+      S.stats.rhesusAsleep = 0;
       yield reach(camp, 4);
       clearObjective();
       yield say('thraciansAsleep', 'strikeSleepers');
@@ -925,6 +948,7 @@ export function createStory(ctx) {
           if (!near.alive || !near.scripted) continue;
           play(dio, 'thrust');
           yield 0.5;
+          if (near === rhesus) S.stats.rhesusAsleep = 1;
           slay(near);
           killed++;
           progress([killed, total]);
@@ -943,7 +967,10 @@ export function createStory(ctx) {
             slay(s);
             killed++;
             progress([killed, total]);
-            if (s === rhesus) yield say('rhesus');
+            if (s === rhesus) {
+              S.stats.rhesusAsleep = 1;
+              yield say('rhesus');
+            }
           }
         }
         // Apollo rouses Hippocoon (10.515-522): the rest wake and take up their arms.
@@ -1085,9 +1112,12 @@ export function createStory(ctx) {
       objective('Go to the trench', { marker: at });
       yield reach(at, 2.6);
       yield say('shoutObj');
+      S.stats.shoutWait = 0;
       for (let n = 1; n <= 3; n++) {
         objective('Shout across the trench', { sub: 'Swing to shout', progress: [n - 1, 3] });
+        const w0 = S.t;
         yield () => S.stats.attacked && distTo(at) < 5;
+        S.stats.shoutWait += S.t - w0;
         S.stats.swingAt = -9;
         ctx.events.emit('storyFx', { kind: 'shout', at: [player().pos.x, 1.6, player().pos.z] });
         sound('play', 'warcry', { volume: 1, prio: 5 });
@@ -1172,6 +1202,11 @@ export function createStory(ctx) {
       if (ly.alive) slay(ly, 'front');
       // Asteropaeus, grandson of the river Axius, with two spears (21.139-204).
       wave = [enemy('trojanLord', tFar[0], tFar[2] + 4, { name: 'Asteropaeus' }), ...band('trojan', 4, tFar[0], tFar[2] + 6, 3)];
+      const ast = wave[0];
+      S.stats.asteropaeusSpear = 0;
+      on('kill', (e) => {
+        if (e && e.target === ast && e.spear && e.byPlayer) S.stats.asteropaeusSpear = 1;
+      });
       yield say('asteropaeus');
       objective('Fight in the river');
       yield allDead(wave);
@@ -1183,6 +1218,11 @@ export function createStory(ctx) {
     // ---- 6 Hector (Book XXII): the chase round the walls, Deiphobus, the duel ----
     *hector(resume) {
       const m = S.markers;
+      // The Death of Hector (combo 'answer', the execute) for the last blow.
+      S.stats.hectorAnswer = 0;
+      const answer = (foe) => on('hit', (e) => {
+        if (e && e.target === foe && e.killed && e.combo === 'answer') S.stats.hectorAnswer = 1;
+      });
       if (resume === 'duel') {
         const hp0 = mk(m, 'deiphobus', [-3.2, 0, -9]);
         player().pos.set(hp0[0] + 3, 0, hp0[2] + 9);
@@ -1192,6 +1232,7 @@ export function createStory(ctx) {
         checkpoint('duel');
         yield* respite();
         const foe0 = enemy('hector', hp0[0] + 1.6, hp0[2] + 1.5, { name: 'Hector' });
+        answer(foe0);
         yield say('hectorTurns', 'achillesRefuse');
         objective('Kill Hector', { marker: foe0 });
         yield () => !foe0.alive || foe0.hp < foe0.maxHp * 0.55;
@@ -1224,6 +1265,7 @@ export function createStory(ctx) {
       objective('Run Hector down. Keep him from the gate', { progress: [0, LAPS], marker: h });
       let laps = 0;
       let wp = 0;
+      S.stats.hectorGap = 0;
       const lines = ['chaseFalcon', 'chaseSprings', 'chaseLap', 'chaseDream'];
       let said = 0;
       h.speedMul = 1;
@@ -1235,6 +1277,7 @@ export function createStory(ctx) {
         h.goalR = 1.4;
         yield 0.05;
         const d = distTo(h);
+        if (d > S.stats.hectorGap) S.stats.hectorGap = d;
         if (Math.hypot(h.pos.x - p[0], h.pos.z - p[2]) < 1.8) {
           wp = (wp + 1) % lap.length;
           if (wp === 0) {
@@ -1268,6 +1311,7 @@ export function createStory(ctx) {
       const hp = h.pos.clone();
       vanish(h);
       const foe = enemy('hector', hp.x, hp.z, { name: 'Hector' });
+      answer(foe);
       objective('Kill Hector', { marker: foe });
       yield () => !foe.alive || foe.hp < foe.maxHp * 0.55;
       if (foe.alive) {
@@ -1326,6 +1370,8 @@ export function createStory(ctx) {
       let prayed = false;
       let slipped = false;
       const crossed = (a) => a.pos.z > startAt[2] - 0.2;
+      // s a rival still has to run: to the post and back, or home from the post, at his pace
+      const behind = (a, speed) => (a.rounded ? Math.max(0, startAt[2] - 0.2 - a.pos.z) : a.pos.z - post[2] + startAt[2] - post[2]) / speed;
       for (;;) {
         yield 0.05;
         if (!rounded && distTo(post) < 2.6) {
@@ -1359,6 +1405,8 @@ export function createStory(ctx) {
           return;
         }
       }
+      S.stats.raceMargin = Math.min(behind(anti, 6.4 * hard), slipped ? Infinity : behind(ajax, 7.2 * hard));
+      S.stats.ajaxSlipped = slipped ? 1 : 0;
       p.speedBoost = 1;
       clearObjective();
       for (const w of watchers) play(w, 'cheer');
@@ -1385,6 +1433,7 @@ export function createStory(ctx) {
     const far = mk(m, 'farBank', [-1, 0, -21]);
     const high = mk(m, 'highGround', [-2, 0, -29]);
     // The river rises against him, and his wrath with it.
+    S.stats.surgeHits = 0;
     escalate();
     yield* respite();
     yield say('scamanderSpeaks', 'achillesDefies');
@@ -1567,7 +1616,8 @@ export function createStory(ctx) {
     S.objective = null;
     S.overAt = -1;
     S.completeAt = -1;
-    S.stats = { attacked: false };
+    S.stats = { attacked: false, perfects: 0, maxChain: 0 };
+    S.results = null;
     S.crowd = [];
     S.respites = 0;
     voiceQ.length = 0;
@@ -1606,6 +1656,13 @@ export function createStory(ctx) {
       S.stats.attacked = true;
       S.stats.swingAt = S.t;
     });
+    // For the chapter's trials and results card (game/trials.js).
+    on('block', (e) => {
+      if (e && e.by === 'player' && e.perfect && S.state === 'playing') S.stats.perfects++;
+    });
+    on('scoreChanged', (e) => {
+      if (e && e.chain > S.stats.maxChain && S.state === 'playing') S.stats.maxChain = e.chain;
+    });
   }
 
   function onDeath() {
@@ -1616,6 +1673,9 @@ export function createStory(ctx) {
   }
 
   function stop() {
+    // Left from the results card (Quit or Restart from the pause menu): the clear still counts.
+    // `left` tells main.js not to sail on to the chart on that chapterComplete.
+    if (S.state === 'results') finish(true);
     for (const fn of cleanups.splice(0)) fn();
     S.state = 'idle';
     S.gen = null;
@@ -1664,12 +1724,44 @@ export function createStory(ctx) {
       ev.emit('gameOver', { day: S.index + 1, wave: 0, kills: p ? p.kills : 0, score: p ? p.score : 0, title: S.chapter.title, reason: S.failReason || null });
     }
     if (S.state === 'complete' && S.t >= S.completeAt + END_CARD_SECONDS) {
-      S.state = 'done';
       const p = player();
       const last = S.index + 1 >= CHAPTERS.length;
-      ev.emit('chapterComplete', { id: S.chapter.id, number: S.index + 1, next: last ? null : S.index + 2, kills: p ? p.kills : 0, score: p ? p.score : 0, stats: { ...S.stats },
-        time: S.completeAt, hpLost: S.hpLost, retries: S.retries, resume: S.resume, difficulty: (ctx.settings && ctx.settings.difficulty) || 'hero' });
+      S.results = { id: S.chapter.id, number: S.index + 1, next: last ? null : S.index + 2, kills: p ? p.kills : 0, score: p ? p.score : 0, stats: { ...S.stats, maxHp: (p && p.maxHp) || 100 },
+        time: S.completeAt, hpLost: S.hpLost, retries: S.retries, resume: S.resume, difficulty: (ctx.settings && ctx.settings.difficulty) || 'hero' };
+      S.state = 'results';
+      ev.emit('chapterResults', resultsOf(S.results));
+      if (!(ctx.storyHud && ctx.storyHud.holdsResults)) finish();
     }
+  }
+
+  /** The results card's payload: the chapterComplete payload with the trials and what they earned. */
+  function resultsOf(out) {
+    const run = { ...out, won: true, perfects: out.stats.perfects };
+    const { stars, medals } = evalRun(out.id, run);
+    const meta = ctx.ledger && ctx.ledger.meta;
+    const prev = meta && meta.chapters ? meta.chapters[out.id] : null;
+    return {
+      ...out,
+      trials: TRIALS[out.id] || [],
+      stars,
+      medals,
+      prevStars: prev && Array.isArray(prev.stars) ? prev.stars.slice() : [false, false, false],
+      kleosGained: kleosFor(run),
+      newBest: out.score > 0 && (!prev || out.score > prev.best),
+    };
+  }
+
+  /**
+   * Leaves the results card (Continue): chapterComplete goes out. False if no card is up. `left`:
+   * the chapter is being stopped (stop()), so the payload carries left: true and main.js stays.
+   */
+  function finish(left) {
+    if (S.state !== 'results' || !S.results) return false;
+    const out = left === true ? { ...S.results, left: true } : S.results;
+    S.results = null;
+    S.state = 'done';
+    ev.emit('chapterComplete', out);
+    return true;
   }
 
   return {
@@ -1679,6 +1771,7 @@ export function createStory(ctx) {
     ready() {},
     complete,
     fail,
+    finish,
     /** The chapter number (1-based): menus restart from it. */
     get day() {
       return S.index + 1;

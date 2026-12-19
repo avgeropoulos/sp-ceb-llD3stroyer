@@ -6,6 +6,7 @@
 import { clamp } from '../core/math.js';
 import { boonById } from '../game/boons.js';
 import { CHAPTERS, progressChapter } from '../game/chapters.js';
+import { TRIALS, clockTime } from '../game/trials.js';
 
 const chapterTitle = (n) => (CHAPTERS[clamp(n | 0, 1, CHAPTERS.length) - 1] || CHAPTERS[0]).title;
 import { HILT_RELEASED, effectiveGrip, appOrientation, sensitivityKey, flipKeys } from '../core/grip.js';
@@ -480,18 +481,35 @@ export function createMenus(ctx) {
       b.type = 'button';
       b.dataset.act = 'chapter';
       b.dataset.n = String(i + 1);
-      b.innerHTML = '<span class="mn-chap-n"></span><span class="mn-chap-t"><b></b><small></small></span>';
+      b.innerHTML = '<span class="mn-chap-n"></span><span class="mn-chap-t"><b></b><small></small><span class="mn-chap-rec"><span class="mn-chap-laurels"><i class="laurel"></i><i class="laurel"></i><i class="laurel"></i></span><em></em></span></span>';
       b.querySelector('.mn-chap-n').textContent = roman(i + 1);
       b.querySelector('b').textContent = c.title;
       b.querySelector('small').textContent = `${c.kicker} · ${c.book}`;
+      // The trials as the laurels' tooltips (game/trials.js).
+      const trials = TRIALS[c.id] || [];
+      b.querySelectorAll('.laurel').forEach((l, k) => {
+        if (trials[k]) l.title = trials[k].label;
+      });
       grid.appendChild(b);
     });
   }
 
+  /** A chapter card's laurels, best score and best time from the lasting save (game/meta.js). */
+  function renderChapterRecord(b, rec) {
+    const stars = (rec && rec.stars) || [];
+    b.querySelectorAll('.laurel').forEach((l, k) => l.classList.toggle('is-won', !!stars[k]));
+    const parts = [];
+    if (rec && rec.best > 0) parts.push(`Best ${Math.round(rec.best)}`);
+    if (rec && rec.bestTime > 0) parts.push(clockTime(rec.bestTime));
+    b.querySelector('.mn-chap-rec em').textContent = parts.join(' · ');
+  }
+
   function renderChapters() {
     const reached = loadProgress();
+    const recs = (ctx.ledger && ctx.ledger.meta && ctx.ledger.meta.chapters) || {};
     for (const b of screens.chapters.querySelectorAll('.mn-chap')) {
       const n = +b.dataset.n;
+      renderChapterRecord(b, recs[CHAPTERS[n - 1].id]);
       b.disabled = n > reached;
       b.classList.toggle('is-locked', n > reached);
       b.classList.toggle('is-next', n === reached);

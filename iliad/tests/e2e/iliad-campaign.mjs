@@ -1,6 +1,7 @@
 // Plays every chapter of the Iliad to its end with a simple bot (god mode): it walks to the
 // objective marker, strikes when it gets there, and cuts down any foe that comes within reach.
-// Checks each chapter completes (story state 'complete'/'done') without errors.
+// Checks each chapter completes without errors, then that its results card (ui/story-hud.js)
+// shows its laurels and that Continue on it sends chapterComplete and sails on to the chart.
 // Usage: node iliad/tests/e2e/iliad-campaign.mjs [view=first|third] [chapters=1,2,...] [shotsDir]
 import { launch } from './lib.mjs';
 
@@ -73,16 +74,43 @@ try {
           g.action({ type: 'slash', dir: 0, power: 1 });
         }
       }
-      if (shots) {
+      // The end card, then the results card: it holds the chapter until Continue.
+      let results = null;
+      let continued = false;
+      if (story.state === 'complete') {
+        let completed = false;
+        const onDone = () => {
+          completed = true;
+        };
+        c.events.on('chapterComplete', onDone);
+        const t1 = c.time.gnow;
+        while (story.state === 'complete' && c.time.gnow - t1 < 15) g.step(4, 1 / 30);
+        if (story.state === 'results') {
+          const card = document.getElementById('story-results');
+          results = { laurels: card.querySelectorAll('.sr-laurel').length, won: card.querySelectorAll('.sr-laurel.is-won').length, shown: !!c.storyHud.results };
+          if (shots) {
+            c.renderer.render = draw;
+            g.render();
+          }
+          card.querySelector('[data-act="continue"]').click();
+          g.step(4, 1 / 30);
+          // story.finish(), then main.js sails on to the chart (at once under ?manual=1)
+          continued = completed && c.mode === 'voyage';
+        }
+        c.events.off && c.events.off('chapterComplete', onDone);
+      }
+      if (shots && !results) {
         c.renderer.render = draw;
         g.render();
       }
-      return { state: story.state, t: (c.time.gnow - t0).toFixed(0), log, errors: g.errors.slice(0, 6), mode: c.mode };
+      return { state: story.state, t: (c.time.gnow - t0).toFixed(0), log, errors: g.errors.slice(0, 6), mode: c.mode, results, continued };
     }, { day, shots });
     if (shots) await page.screenshot({ path: `${shots}/end-${view}-${day}.png` });
-    const ok = (res.state === 'complete' || res.state === 'done') && !res.errors.length && !page.errors.length;
+    const carded = !!res.results && res.results.shown && res.results.laurels === 3 && res.results.won >= 1 && res.continued;
+    const ok = carded && !res.errors.length && !page.errors.length;
     if (!ok) failed++;
-    console.log(`${ok ? 'ok  ' : 'FAIL'} chapter ${day}: ${res.state} after ${res.t}s`);
+    const card = res.results ? `, laurels ${res.results.won}/3, continued ${res.continued}, mode ${res.mode}` : ', no results card';
+    console.log(`${ok ? 'ok  ' : 'FAIL'} chapter ${day}: ${res.state} after ${res.t}s${card}`);
     console.log('     ' + res.log.join('\n     '));
     if (res.errors.length) console.log(res.errors.join('\n'));
     if (page.errors.length) console.log(page.errors.slice(0, 6).join('\n'));
