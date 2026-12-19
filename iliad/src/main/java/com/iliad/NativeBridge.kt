@@ -275,21 +275,26 @@ class NativeBridge(private val activity: Activity, initialOrientation: String?) 
         ""
     }
 
-    /** The player asked to look for a newer version; the answer arrives as an `appupdate` event. */
+    /**
+     * The player asked to look for a newer version; the answer arrives as an `appupdate` event.
+     * Does nothing in a build without an updater (state `disabled`, e.g. the play flavor).
+     */
     @JavascriptInterface
     fun checkForUpdate() {
         try {
-            updater?.check(manual = true)
+            val u = updater ?: return
+            if (u.enabled) u.check(manual = true)
         } catch (e: Throwable) {
             Log.w(TAG, e)
         }
     }
 
-    /** Downloads the available update and opens Android's installer for the player to confirm. */
+    /** Downloads the available update and opens Android's installer for the player to confirm (not when `disabled`). */
     @JavascriptInterface
     fun installUpdate() {
         try {
-            updater?.install()
+            val u = updater ?: return
+            if (u.enabled) u.install()
         } catch (e: Throwable) {
             Log.w(TAG, e)
         }

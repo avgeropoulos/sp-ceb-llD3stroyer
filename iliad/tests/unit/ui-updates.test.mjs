@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { updateView, settingsView } from '../../src/main/assets/game/js/ui/updates.js';
 
 test('update banner: hidden unless the host has an updater and something to offer', () => {
@@ -42,4 +43,38 @@ test('settings row: version, a Check button, and what a check found', () => {
   assert.equal(off.text, 'No signal.');
   assert.equal(off.action, 'Check', 'try the check again');
   assert.equal(updateView({ state: 'offline', enabled: true }), null, 'no title banner for a failed check');
+});
+
+test('disabled (play and local builds): no banner and no Settings row, whatever else the state says', () => {
+  for (const enabled of [true, false]) {
+    assert.equal(updateView({ state: 'disabled', enabled }), null, `banner, enabled ${enabled}`);
+    assert.equal(settingsView({ state: 'disabled', enabled, installedName: '1.7' }), null, `row, enabled ${enabled}`);
+  }
+  // What AppUpdater.stateJson reports for a build with an empty update_manifest_url.
+  const st = { state: 'disabled', enabled: false, installed: 7, installedName: '1.7', available: 0, name: '', notes: '', progress: 0, error: '' };
+  assert.equal(updateView(st), null);
+  assert.equal(settingsView(st), null);
+});
+
+test('the play flavor has no updater: empty manifest URL, no install permission, no provider, the state is disabled', () => {
+  const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
+  const updater = read('../../src/main/java/com/iliad/AppUpdater.kt');
+  assert.match(updater, /STATE_DISABLED = "disabled"/);
+  assert.match(updater, /state = if \(manifestUrl != null\) STATE_IDLE else STATE_DISABLED/);
+  const bridge = read('../../src/main/java/com/iliad/NativeBridge.kt');
+  assert.match(bridge, /if \(u\.enabled\) u\.check\(manual = true\)/);
+  assert.match(bridge, /if \(u\.enabled\) u\.install\(\)/);
+  const main = read('../../src/main/AndroidManifest.xml');
+  const provider = main.match(/<provider[^>]*android:name="\.(\w+)"/)[1];
+  const play = read('../../src/play/AndroidManifest.xml');
+  assert.match(play, /"android\.permission\.REQUEST_INSTALL_PACKAGES"\s+tools:node="remove"/);
+  assert.match(play, new RegExp(`android:name="com\\.iliad\\.${provider}"[^>]*tools:node="remove"`));
+  assert.doesNotMatch(play, /android\.permission\.INTERNET/, 'WebView needs INTERNET for its https page loads');
+  for (const rel of ['../../build.gradle.kts', '../../../iliad-heroes/build.gradle.kts']) {
+    const g = read(rel);
+    assert.match(g, /create\("play"\) \{[^}]*resValue\("string", "update_manifest_url", ""\)/, rel);
+    assert.match(g, /create\("sideload"\) \{[^}]*resValue\("string", "update_manifest_url", updateManifestUrl\)/, rel);
+    assert.match(g, /signingConfig = if \(hasUploadKey\) signingConfigs\.getByName\("upload"\) else null/, rel);
+    assert.doesNotMatch(g.match(/release \{[^}]*\}/)[0], /"stable"/, `${rel}: release never names the committed key`);
+  }
 });

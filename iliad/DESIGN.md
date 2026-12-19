@@ -379,6 +379,17 @@ the player confirms, checking that it is signed with the same key.
 * **UI** (`ui/updates.js`): a banner in the title screen, between the logo and the buttons, with
   Update/Install/Try again/Retry and Later. It never shows during a fight. Text goes in with
   `textContent` only.
+* **Iliad's two channels** (`iliad/build.gradle.kts`, `iliad-heroes/build.gradle.kts`, flavor
+  dimension `channel`):
+  * `sideload`: the GitHub APKs, exactly as above. `update_manifest_url` is the release URL (empty
+    for local and pull-request builds), and they are signed with the committed
+    `iliad/signing.keystore`, so existing installs keep upgrading.
+  * `play`: the Google Play build. `update_manifest_url` is `""`, so `AppUpdater` starts in the
+    state `disabled`: it never goes online, `checkForUpdate()`/`installUpdate()` do nothing, and
+    `ui/updates.js` shows neither the title banner nor the Settings › Updates row (also for any
+    other build with an empty URL). `src/play/AndroidManifest.xml` removes
+    `REQUEST_INSTALL_PACKAGES` and the `UpdateFileProvider` from the merged manifest; `INTERNET`
+    stays, since WebView needs it for its https page loads.
 
 ## 3. Conventions
 
@@ -3035,3 +3046,30 @@ The target is 60 fps on a mid-range 2021+ Android phone.
   unknown grip reads as the window grip. `review-motion-lib.mjs` takes `openGame({ grip })` and
   `R.arena({ grip })` (`settings.grip` + `ctx.applyControls()`, rotation 0 for the hilt), and its
   fake bridge records haptics in `window.__haptics`. Hilt scripts pass `grip: 'hilt'` or `?grip=hilt`.
+* **Iliad's flavors and the Play release** (§2.2):
+  * Both Iliad build files declare `flavorDimensions += "channel"` with `sideload` and `play`.
+    Iliad Heroes takes its `play` source set (the manifest overlay) from `../iliad/src/play`.
+  * CI builds `:iliad:assembleSideloadDebug :iliad-heroes:assembleSideloadDebug` and copies
+    `apk/sideload/debug/*-sideload-debug.apk` to `Iliad.apk` and `IliadHeroes.apk`, as before.
+  * Signing: debug and sideload builds use the committed key (`stable`). The `play` flavor uses
+    `upload`, made only when `ILIAD_UPLOAD_STORE_FILE`, `ILIAD_UPLOAD_STORE_PASSWORD`,
+    `ILIAD_UPLOAD_KEY_ALIAS` and `ILIAD_UPLOAD_KEY_PASSWORD` are all set (environment or `-P`
+    properties); otherwise `playRelease` is unsigned. The `release` build type has no signing
+    config of its own, since a build type's would override the flavor's. `playDebug` keeps the
+    committed key; it is for testing only.
+  * Release builds run R8 (`isMinifyEnabled`, `isShrinkResources`) with `iliad/proguard-rules.pro`,
+    which keeps NativeBridge's `@JavascriptInterface` methods (`window.SpartanNative`) by name.
+    `res/raw/keep.xml` keeps `update_manifest_url`, which AppUpdater looks up by name. A release
+    APK has to be checked on a phone: a stripped bridge method fails silently (motion, haptics,
+    voice, gamepad).
+  * Backup: `res/xml/data_extraction_rules.xml` (Android 12+) and `res/xml/backup_rules.xml`
+    (older) back up `app_webview/` (localStorage, the saved game) and the SharedPreferences, and
+    leave out WebView's caches.
+  * `versionCode` stays `GITHUB_RUN_NUMBER` for both apps: they have different application ids
+    and so separate Play listings, which need no per-app offset.
+  * `targetSdk` stays 35: `compileSdk` is 35 here, and a target of 36 needs `compileSdk` 36 first.
+  * CI: when the secret `ILIAD_UPLOAD_KEYSTORE_B64` is set, it decodes it to
+    `$RUNNER_TEMP/iliad-upload.jks`, exports the four variables (the other three from secrets of
+    the same names), runs `:iliad:bundlePlayRelease :iliad-heroes:bundlePlayRelease` and uploads
+    `Iliad.aab` and `IliadHeroes.aab` as the `Iliad-play-bundles` artifact. Nothing is published
+    to Play.

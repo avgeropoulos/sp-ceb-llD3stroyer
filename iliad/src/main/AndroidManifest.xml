@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- The game itself never goes online: every page request is answered from the APK by AssetServer.
          The network is used only by AppUpdater to look for and download a newer APK of this app (and
@@ -22,14 +23,19 @@
         </intent>
     </queries>
 
+    <!-- Backup: the saved game (WebView localStorage) and the host's preferences, never the caches
+         (res/xml/data_extraction_rules.xml on Android 12+, res/xml/backup_rules.xml before). -->
     <application
         android:allowBackup="true"
         android:appCategory="game"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:enableOnBackInvokedCallback="true"
         android:icon="@drawable/ic_launcher"
         android:label="@string/app_name"
         android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
-        android:usesCleartextTraffic="false">
+        android:usesCleartextTraffic="false"
+        tools:targetApi="33">
 
         <!-- The game only loads its own assets, so there is nothing for Safe Browsing to check. -->
         <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />

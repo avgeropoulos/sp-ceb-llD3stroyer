@@ -38,15 +38,16 @@ jobs:
         run: ./gradlew :core:test --console=plain
 
       - name: Build APKs
-        run: ./gradlew :app:assembleDebug :spartan:assembleDebug :odyssey:assembleDebug :iliad:assembleDebug :iliad-heroes:assembleDebug --console=plain
+        run: ./gradlew :app:assembleDebug :spartan:assembleDebug :odyssey:assembleDebug :iliad:assembleSideloadDebug :iliad-heroes:assembleSideloadDebug --console=plain
 
       - name: Rename APKs
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk RoccosQuest.apk
           cp spartan/build/outputs/apk/debug/spartan-debug.apk Thermopylae.apk
           cp odyssey/build/outputs/apk/debug/odyssey-debug.apk Odyssey.apk
-          cp iliad/build/outputs/apk/debug/iliad-debug.apk Iliad.apk
-          cp iliad-heroes/build/outputs/apk/debug/iliad-heroes-debug.apk IliadHeroes.apk
+          # Iliad's sideload flavor: the self-updating APKs (iliad/DESIGN.md §16).
+          cp iliad/build/outputs/apk/sideload/debug/iliad-sideload-debug.apk Iliad.apk
+          cp iliad-heroes/build/outputs/apk/sideload/debug/iliad-heroes-sideload-debug.apk IliadHeroes.apk
 
       - uses: actions/upload-artifact@v4
         with:
@@ -69,6 +70,39 @@ jobs:
           path: |
             Iliad.apk
             IliadHeroes.apk
+
+      # Google Play bundles of Iliad and Iliad Heroes (the play flavor, iliad/DESIGN.md §16), only
+      # when the private upload key is a repository secret. Uploaded as workflow artifacts; nothing
+      # is published to Play from here.
+      - name: Check for the Iliad Play upload key
+        id: iliad-play-key
+        env:
+          ILIAD_UPLOAD_KEYSTORE_B64: ${{ secrets.ILIAD_UPLOAD_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$ILIAD_UPLOAD_KEYSTORE_B64" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Build Iliad Play bundles
+        if: steps.iliad-play-key.outputs.present == 'true'
+        env:
+          ILIAD_UPLOAD_KEYSTORE_B64: ${{ secrets.ILIAD_UPLOAD_KEYSTORE_B64 }}
+          ILIAD_UPLOAD_STORE_PASSWORD: ${{ secrets.ILIAD_UPLOAD_STORE_PASSWORD }}
+          ILIAD_UPLOAD_KEY_ALIAS: ${{ secrets.ILIAD_UPLOAD_KEY_ALIAS }}
+          ILIAD_UPLOAD_KEY_PASSWORD: ${{ secrets.ILIAD_UPLOAD_KEY_PASSWORD }}
+        run: |
+          export ILIAD_UPLOAD_STORE_FILE="$RUNNER_TEMP/iliad-upload.jks"
+          trap 'rm -f "$ILIAD_UPLOAD_STORE_FILE"' EXIT
+          printf '%s' "$ILIAD_UPLOAD_KEYSTORE_B64" | base64 -d > "$ILIAD_UPLOAD_STORE_FILE"
+          ./gradlew :iliad:bundlePlayRelease :iliad-heroes:bundlePlayRelease --console=plain
+          cp iliad/build/outputs/bundle/playRelease/iliad-play-release.aab Iliad.aab
+          cp iliad-heroes/build/outputs/bundle/playRelease/iliad-heroes-play-release.aab IliadHeroes.aab
+
+      - uses: actions/upload-artifact@v4
+        if: steps.iliad-play-key.outputs.present == 'true'
+        with:
+          name: Iliad-play-bundles
+          path: |
+            Iliad.aab
+            IliadHeroes.aab
 
       # Thermopylae's in-app updater reads this from the release below (spartan/DESIGN.md §2.2):
       # the run number is the APK's version code, and the hash lets the app check the download.
