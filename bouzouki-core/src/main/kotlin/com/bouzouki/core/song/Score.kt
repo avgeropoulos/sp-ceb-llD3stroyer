@@ -148,6 +148,21 @@ object ScoreGrid {
         return at
     }
 
+    /**
+     * [notes] (sorted by start) placed in the score's rhythm ([Rhythm]), in ticks from the same first bar line as
+     * [positions] and [barSpans].
+     */
+    fun rhythm(song: SongAnalysis, notes: List<SongNote>, bpm: Double, meter: Meter): Rhythm.Placed {
+        if (notes.isEmpty()) return Rhythm.Placed(IntArray(0), IntArray(0), emptyMap())
+        val step = step(bpm, meter)
+        val origin = origin(song, notes, bpm, meter)
+        val skip = ((notes.first().start - origin) / step).roundToInt().coerceAtLeast(0) / meter.bar32 * meter.bar32
+        val tick = step / Rhythm.TICKS_PER_32ND
+        val from = origin + skip * step
+        return Rhythm.place(DoubleArray(notes.size) { (notes[it].start - from) / tick },
+            DoubleArray(notes.size) { (notes[it].end - from) / tick }, Rhythm.beatTicks(meter))
+    }
+
     /** The pick direction of each of [song]'s notes (in start order). */
     fun strokes(song: SongAnalysis, meter: Meter = Meter.FOUR_FOUR, bpm: Double = AlphaTex.bpm(song)): List<Stroke?> {
         val notes = song.notes.sortedBy { it.start }
@@ -155,4 +170,108 @@ object ScoreGrid {
         return PickStrokes.of(at, BooleanArray(notes.size) { notes[it].articulation.isLegato },
             BooleanArray(notes.size) { notes[it].articulation == Articulation.TREMOLO }, meter.bar32)
     }
+}
+
+/**
+ * The score's rhythm: where each note starts and stops, in ticks (96 to a whole note, so a 32nd is 3 and an eighth-note
+ * triplet 8), each beat written straight (eighths, sixteenths, or 32nds where it takes them) or as triplets, whichever
+ * fits the notes heard in it best, a finer grid having to fit enough better to be worth reading. A note pushed onto the
+ * one before (two notes on one place) goes a little later; a triplet beat that can't hold that is written straight.
+ */
+object Rhythm {
+    const val TICKS_PER_WHOLE = 96
+    const val TICKS_PER_32ND = 3
+
+    /** The notes' [starts] and [ends] in ticks, and the unit of each beat written as triplets (beat index to ticks). */
+    class Placed(val starts: IntArray, val ends: IntArray, val triplets: Map<Int, Int>)
+
+    /** Ticks a beat of [meter] lasts. */
+    fun beatTicks(meter: Meter) = TICKS_PER_WHOLE / meter.den
+
+    /**
+     * Places notes starting at [raw] ticks and stopping at [rawEnd] ticks (from the first bar line; sorted by start)
+     * in beats of [beat] ticks.
+     */
+    fun place(raw: DoubleArray, rawEnd: DoubleArray, beat: Int): Placed {
+        val n = raw.size
+        val grids = grids(beat)
+        val beatOf = IntArray(n) { kotlin.math.floor((raw[it] + TOLERANCE * beat) / beat).toInt().coerceAtLeast(0) }
+        // Each beat's grid: least squared error (in beats) of its notes' starts, plus the grid's own cost.
+        val unit = HashMap<Int, Int>()
+        val triplet = HashSet<Int>()
+        var i = 0
+        while (i < n) {
+            var j = i
+            while (j < n && beatOf[j] == beatOf[i]) j++
+            val b = beatOf[i]
+            var best = grids[0]
+            var bestCost = Double.MAX_VALUE
+            for (g in grids) {
+                var cost = g.cost
+                for (k in i until j) {
+                    val off = raw[k] - b * beat
+                    val e = (off - Math.round(off / g.unit) * g.unit) / beat
+                    cost += e * e
+                }
+                if (cost < bestCost - 1e-12) { bestCost = cost; best = g }
+            }
+            unit[b] = best.unit
+            if (best.triplet) triplet += b
+            i = j
+        }
+        fun onGrid(t: Int): Boolean = (t / beat) !in triplet || (t % beat) % unit.getValue(t / beat) == 0
+        fun snap(t: Double): Int {
+            val b = kotlin.math.floor((t + TOLERANCE * beat) / beat).toInt().coerceAtLeast(0)
+            val u = unit[b] ?: straightDefault(beat)
+            return (b * beat + Math.round((t - b * beat) / u) * u).toInt().coerceAtLeast(0)
+        }
+        // Starts, strictly rising; a clash that lands off a triplet beat's grid writes that beat straight, and again.
+        val starts = IntArray(n)
+        var tries = 0
+        outer@ while (true) {
+            for (k in 0 until n) {
+                var v = snap(raw[k])
+                if (k > 0 && v <= starts[k - 1]) v = starts[k - 1] + minStep(starts[k - 1], beat, triplet, unit)
+                if (!onGrid(v) && tries++ < 4 * n + 8) {
+                    val b = v / beat
+                    triplet -= b; unit[b] = TICKS_PER_32ND
+                    continue@outer
+                }
+                starts[k] = v
+            }
+            break
+        }
+        // Ends: on their beat's grid, at least the shortest piece after the start, at most the next note's start.
+        val ends = IntArray(n) { k ->
+            val next = if (k + 1 < n) starts[k + 1] else Int.MAX_VALUE
+            val least = starts[k] + minStep(starts[k], beat, triplet, unit)
+            var e = snap(rawEnd[k]).coerceAtLeast(least)
+            if (!onGrid(e)) e = least
+            if (k + 1 == n) {
+                // The last note: no longer than a bar's worth of beats past its start, ending on a beat or its grid.
+                e = e.coerceAtMost(starts[k] + 4 * beat)
+                if (!onGrid(e)) e = least
+            }
+            e.coerceAtMost(next)
+        }
+        return Placed(starts, ends, triplet.associateWith { unit.getValue(it) })
+    }
+
+    private fun minStep(t: Int, beat: Int, triplet: Set<Int>, unit: Map<Int, Int>): Int =
+        if ((t / beat) in triplet) unit.getValue(t / beat) else TICKS_PER_32ND
+
+    private fun straightDefault(beat: Int) = if (beat % 4 == 0 && (beat / 4) % TICKS_PER_32ND == 0) beat / 4 else TICKS_PER_32ND
+
+    private class Grid(val unit: Int, val triplet: Boolean, val cost: Double)
+
+    /** The grids a beat of [beat] ticks can be written on: straight halves, quarters, eighths of it; thirds, sixths. */
+    private fun grids(beat: Int): List<Grid> = buildList {
+        for ((div, cost) in listOf(2 to 0.0, 4 to 0.0006, 8 to 0.004)) {
+            if (beat % div == 0 && (beat / div) % TICKS_PER_32ND == 0) add(Grid(beat / div, false, cost))
+        }
+        for ((div, cost) in listOf(3 to 0.0015, 6 to 0.005)) if (beat % div == 0 && beat / div >= 2) add(Grid(beat / div, true, cost))
+    }
+
+    /** How far before a beat (in beats) a note still counts as on it. */
+    private const val TOLERANCE = 0.08
 }

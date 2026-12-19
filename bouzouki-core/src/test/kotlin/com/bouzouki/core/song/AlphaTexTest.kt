@@ -45,6 +45,36 @@ class AlphaTexTest {
         assertTrue("\\tempo 60\n" in AlphaTex.of(s, options = AlphaTex.Options(Meter.NINE_EIGHT)))
     }
 
+    /** Triplets (eighth-note triplets at 120 bpm: a third of 0.5 s apart) are written as triplets alphaTab reads back whole. */
+    @Test
+    fun alphaTabReadsTripletsBack() {
+        val dir = System.getenv("ALPHATAB_NODE")?.let { File(it) } ?: return
+        val inst = Instrument.TRICHORDO
+        val notes = ArrayList<SongNote>()
+        var t = 0.0
+        repeat(6) { k -> // two beats of triplets, a beat of eighths, a quarter
+            for (j in 0 until 3) { notes += SongNote(t, t + 0.15, inst.midiAt(2, 3 + j), 2, 3 + j); t += 0.5 / 3 }
+            notes += SongNote(t, t + 0.2, inst.midiAt(1, 2), 1, 2); t += 0.25
+            notes += SongNote(t, t + 0.2, inst.midiAt(1, 4), 1, 4); t += 0.25
+            if (k % 2 == 1) { notes += SongNote(t, t + 0.45, inst.midiAt(0, 0), 0, 0); t += 0.5 } else t += 0.0
+            for (j in 0 until 3) { notes += SongNote(t, t + 0.15, inst.midiAt(2, 5 - j), 2, 5 - j); t += 0.5 / 3 }
+        }
+        val s = SongAnalysis("id", "Triplets", inst, notes, null, 2, beats = (0 until 80).map { it * 0.5 })
+        for (meter in Meter.entries) {
+            val tex = AlphaTex.of(s, 120.0, AlphaTex.Options(meter, notation = true))
+            val f = Files.createTempFile("tex", ".tex").toFile().apply { writeText(tex) }
+            val p = ProcessBuilder("node", "check.mjs", f.path).directory(dir).redirectErrorStream(true).start()
+            val out = p.inputStream.bufferedReader().readText()
+            assertEquals(0, p.waitFor(), out)
+            @Suppress("UNCHECKED_CAST")
+            val r = MiniJson(out.trim()).parse() as Map<String, Any?>
+            for (b in r["bars"] as List<*>) assertTrue(abs((b as Number).toDouble() - meter.num.toDouble() / meter.den) < 1e-9, "${meter.label}: a bar of $b\n$tex")
+            assertEquals(notes.size, (r["notes"] as List<*>).size, tex)
+            if (meter.den == 4) assertTrue((r["triplets"] as Number).toInt() >= 30, "${meter.label}: triplets ${r["triplets"]}\n$tex")
+            f.delete()
+        }
+    }
+
     /** With ALPHATAB_NODE (a folder with @coderline/alphatab installed and check.mjs), alphaTab itself reads it back. */
     @Test
     fun alphaTabReadsItBack() {

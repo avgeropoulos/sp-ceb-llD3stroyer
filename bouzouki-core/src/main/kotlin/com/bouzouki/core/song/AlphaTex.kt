@@ -6,17 +6,24 @@ import kotlin.math.roundToInt
 /**
  * A song's line as alphaTex, the text alphaTab (github.com/CoderLine/alphaTab, MPL-2.0) reads its tablature from: one
  * track, a tab staff with a string per course (the course's own pitch; alphaTab has no octave pairs), standard
- * notation above it if asked, bars of the song's metre ([Meter]) at its tempo, the pick's direction over each note. Note times are quantized to 32nds of the beat grid
- * ([SongAnalysis.beats], else [DEFAULT_BPM]); each note lasts until the next (a longer gap is a note then rests), split at bar lines. A hammer-on or pull-off is
+ * notation above it if asked, bars of the song's metre ([Meter]) at its tempo, the pick's direction over each note. Note times are placed on the beat grid
+ * ([SongAnalysis.beats], else [DEFAULT_BPM]), each beat straight or in triplets as fits best ([Rhythm]); each note lasts until the next (a longer gap is a note then rests), split at bar lines. A hammer-on or pull-off is
  * marked on the note it starts from (`h`), as alphaTab writes it, a slide too (`sl`), and tremolo as tremolo picking
  * (`tp 16`). Checked against alphaTab's own parser (bouzouki-core's AlphaTexTest).
  */
 object AlphaTex {
     const val DEFAULT_BPM = 100.0
 
-    /** Note lengths alphaTab writes, in 32nds, longest first: its duration and whether it is dotted. */
-    private val LENGTHS = listOf(32 to (1 to false), 24 to (2 to true), 16 to (2 to false), 12 to (4 to true), 8 to (4 to false),
-        6 to (8 to true), 4 to (8 to false), 3 to (16 to true), 2 to (16 to false), 1 to (32 to false))
+    /** A length alphaTab writes: its [ticks] ([Rhythm]), its duration (4 a quarter), dotted, or a triplet's. */
+    private class Piece(val ticks: Int, val duration: Int, val dotted: Boolean = false, val triplet: Boolean = false)
+
+    /** Straight note lengths, longest first. */
+    private val LENGTHS = listOf(96 to (1 to false), 72 to (2 to true), 48 to (2 to false), 36 to (4 to true), 24 to (4 to false),
+        18 to (8 to true), 12 to (8 to false), 9 to (16 to true), 6 to (16 to false), 3 to (32 to false))
+        .map { (t, d) -> Piece(t, d.first, d.second) }
+
+    /** Triplet lengths (two thirds of the written one), longest first. */
+    private val TRIPLETS = listOf(16 to 4, 8 to 8, 4 to 16, 2 to 32).map { (t, d) -> Piece(t, d, triplet = true) }
 
     /**
      * How the score is written: its [meter]; standard notation above the tab ([notation], in the song's key
@@ -49,60 +56,79 @@ object AlphaTex {
         sb.append("\\tuning (").append(inst.courses.reversed().joinToString(" ") { com.bouzouki.core.Instrument.pitchName(it.openMidi) }).append(")\n")
         sb.append("\\ts ").append(meter.num).append(' ').append(meter.den).append('\n')
         if (options.notation && song.dromos != null) sb.append("\\ks ").append(KeySignature.alphaTex(song.dromos, song.rootPc)).append('\n')
-        var pos = 0 // 32nds written so far
+        val barT = meter.bar32 * Rhythm.TICKS_PER_32ND
+        val beatT = Rhythm.beatTicks(meter)
+        var triplets: Map<Int, Int> = emptyMap() // beats written as triplets ([Rhythm])
+        var pos = 0 // ticks written so far
         var chordNames: List<String?> = emptyList() // each bar's chord symbol, set once the notes' places are known
         var lastChord: String? = null
         var lastDuration = -1
         fun duration(d: Int) { if (d != lastDuration) { sb.append(':').append(d).append(' '); lastDuration = d } }
-        /** The pieces [len] 32nds from [pos] take: as alphaTab writes lengths, split at bar lines. */
-        fun pieces(len: Int): List<Pair<Int, Pair<Int, Boolean>>> {
-            val out = ArrayList<Pair<Int, Pair<Int, Boolean>>>()
+        /**
+         * The pieces [len] ticks from [pos] take, as alphaTab writes lengths: split at bar lines, and inside a triplet
+         * beat as triplets of it.
+         */
+        fun pieces(len: Int): List<Piece> {
+            val out = ArrayList<Piece>()
             var left = len
             var p = pos
             while (left > 0) {
-                val take = LENGTHS.first { it.first <= minOf(left, bar - p % bar) }
+                val b = p / beatT
+                val take = if (b in triplets) {
+                    val limit = minOf(left, (b + 1) * beatT - p, barT - p % barT)
+                    TRIPLETS.firstOrNull { it.ticks <= limit } ?: TRIPLETS.last()
+                } else {
+                    var limit = minOf(left, barT - p % barT)
+                    var k = b + 1
+                    while (k * beatT < p + limit) { if (k in triplets) { limit = k * beatT - p; break }; k++ }
+                    LENGTHS.firstOrNull { it.ticks <= limit } ?: LENGTHS.last()
+                }
                 out += take
-                p += take.first
-                left -= take.first
+                p += take.ticks
+                left -= take.ticks
             }
             return out
         }
-        /** Writes [len] 32nds of one note or rest ([write] gets the piece's index and how many there are, and gives the
+        /** Writes [len] ticks of one note or rest ([write] gets the piece's index and how many there are, and gives the
          * note and its beat's properties). */
         fun emit(len: Int, write: (index: Int, count: Int) -> Pair<String, List<String>>) {
             val ps = pieces(len)
             for ((k, piece) in ps.withIndex()) {
-                val (d, dotted) = piece.second
-                duration(d)
+                duration(piece.duration)
                 val (text, beat) = write(k, ps.size)
-                var props = if (dotted) beat + "d" else beat
-                if (pos % bar == 0) chordNames.getOrNull(pos / bar)?.takeIf { it != lastChord }?.let {
+                var props = beat
+                if (piece.dotted) props = props + "d"
+                if (piece.triplet) props = props + "tu 3"
+                if (pos % barT == 0) chordNames.getOrNull(pos / barT)?.takeIf { it != lastChord }?.let {
                     lastChord = it
                     props = props + "ch \"$it\""
                 }
                 sb.append(text).append(if (props.isEmpty()) " " else props.joinToString(" ", " {", "} "))
-                pos += piece.first
-                if (pos % bar == 0) sb.append("|\n")
+                pos += piece.ticks
+                if (pos % barT == 0) sb.append("|\n")
             }
         }
         val rest: (Int, Int) -> Pair<String, List<String>> = { _, _ -> "r" to emptyList() }
-        if (notes.isEmpty()) { emit(bar, rest); return sb.toString().trimEnd() + "\n" }
-        val at = ScoreGrid.positions(song, notes, bpm, meter)
+        if (notes.isEmpty()) { emit(barT, rest); return sb.toString().trimEnd() + "\n" }
+        val placed = ScoreGrid.rhythm(song, notes, bpm, meter)
+        triplets = placed.triplets
+        val at = placed.starts
         options.chords?.let { src ->
             val flats = song.dromos?.let { KeySignature.accidentals(it, song.rootPc) < 0 } ?: false
-            val bars = at.last() / bar + 2
+            val bars = at.last() / barT + 2
             chordNames = src.over(ScoreGrid.barSpans(song, notes, bpm, meter, bars)).map { it?.name(flats) }
         }
-        val strokes = if (options.strokes) PickStrokes.of(at, BooleanArray(notes.size) { notes[it].articulation.isLegato },
-            BooleanArray(notes.size) { notes[it].articulation == Articulation.TREMOLO }, bar) else null
+        val strokes = if (options.strokes) PickStrokes.of(ScoreGrid.positions(song, notes, bpm, meter),
+            BooleanArray(notes.size) { notes[it].articulation.isLegato },
+            BooleanArray(notes.size) { notes[it].articulation == Articulation.TREMOLO }, meter.bar32) else null
         emit(at[0], rest)
         for ((i, n) in notes.withIndex()) {
-            val next = if (i + 1 < notes.size) at[i + 1] else at[i] + max(1, ((n.end - n.start) / ScoreGrid.step(bpm, meter)).roundToInt()).coerceAtMost(bar)
+            val next = if (i + 1 < notes.size) at[i + 1] else placed.ends[i]
             val gap = next - at[i]
             val nextNote = notes.getOrNull(i + 1)
             // A note hammered, pulled or slid from rings on into it (no rest between).
             val leadsOn = nextNote != null && nextNote.course == n.course && nextNote.articulation.isLegato
-            val sounding = if (leadsOn) gap else max(1, ((n.end - n.start) / ScoreGrid.step(bpm, meter)).roundToInt()).coerceAtMost(gap)
+            val sounding = if (leadsOn) gap else placed.ends[i] - at[i]
             val props = buildList {
                 if (nextNote != null && nextNote.course == n.course) when (nextNote.articulation) {
                     Articulation.HAMMER, Articulation.PULL -> add("h")
@@ -122,7 +148,7 @@ object AlphaTex {
             }
             emit(gap - sounding, rest)
         }
-        if (pos % bar != 0) emit(bar - pos % bar, rest)
+        if (pos % barT != 0) emit(barT - pos % barT, rest)
         return sb.toString().trimEnd() + "\n"
     }
 }
