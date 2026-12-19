@@ -856,19 +856,26 @@ export function createStory(ctx) {
     },
 
     // ---- 2 The Night Raid (Book X): ambush Dolon, the Thracian camp, the horses of Rhesus ----
-    *dolon() {
+    *dolon(resume) {
       const m = S.markers;
       const start = mk(m, 'start', [0.5, 0, 14]);
       const ambushAt = mk(m, 'ambush', [-2.2, 0, -6]);
       const dFrom = mk(m, 'dolonFrom', [1.2, 0, -64]);
-      const camp = mk(m, 'thracians', [0.6, 0, -38]);
-      const beds = mkList(m, 'sleepers', [[-2.4, 0, -43], [0, 0, -43], [2.4, 0, -43], [-2.4, 0, -47], [0, 0, -47], [2.4, 0, -47]]);
-      const rhesusAt = mk(m, 'rhesus', [0.6, 0, -56]);
-      const horsesAt = mk(m, 'horses', [2.8, 0, -55.9]);
-      player().pos.set(start[0], 0, start[2]);
-      player().yaw = 0;
       music('title');
       ambience('coastCalm');
+      if (resume === 'camp') {
+        // Dolon is dead behind them; the Thracians' camp ahead.
+        const camp0 = mk(m, 'thracians', [0.6, 0, -38]);
+        player().pos.set(camp0[0], 0, camp0[2] + 14);
+        player().yaw = 0;
+        const dio0 = npc('diomedes', camp0[0] + 1.4, camp0[2] + 15, { team: 'greek', name: 'Diomedes', facing: PI });
+        dio0.follow = player();
+        checkpoint('camp');
+        yield* dolonCamp(dio0);
+        return;
+      }
+      player().pos.set(start[0], 0, start[2]);
+      player().yaw = 0;
       // Diomedes goes with him, step for step.
       const dio = npc('diomedes', start[0] + 1.4, start[2] + 1.0, { team: 'greek', name: 'Diomedes', facing: PI });
       dio.follow = player();
@@ -920,159 +927,37 @@ export function createStory(ctx) {
       slay(dolon);
       yield say('dolonDeath');
       dio.follow = player();
-      // To the Thracian camp at the end of the line.
-      objective('Find the Thracians\' camp', { marker: camp });
-      const sleepers = beds.map((b, i) => {
-        const a = npc('thracian', b[0], b[2], { team: 'neutral', facing: ctx.rng.next() * 2 * PI, seed: 900 + i });
-        lieDown(a);
-        return a;
-      });
-      const rhesus = npc('rhesus', rhesusAt[0], rhesusAt[2], { team: 'neutral', name: 'Rhesus', facing: 0.4 });
-      lieDown(rhesus);
-      sleepers.push(rhesus);
-      S.stats.rhesusAsleep = 0;
-      yield reach(camp, 4);
-      clearObjective();
-      yield say('thraciansAsleep', 'strikeSleepers');
-      let killed = 0;
-      const total = sleepers.length;
-      objective('Kill the sleeping Thracians', { progress: [0, total] });
-      // Diomedes kills too, "like a lion among unshepherded flocks" (10.485-488).
-      task(function* dioKills() {
-        while (S.state === 'playing' && killed < total) {
-          yield 4.5;
-          const near = sleepers.find((s) => s.alive && s.scripted && Math.hypot(s.pos.x - dio.pos.x, s.pos.z - dio.pos.z) < 7 && distTo(s) > 2.5);
-          if (!near || !dio.alive) continue;
-          runTo(dio, near.pos.x + 0.6, near.pos.z + 0.6, true);
-          yield arrived(dio, [near.pos.x + 0.6, 0, near.pos.z + 0.6], 1.2);
-          if (!near.alive || !near.scripted) continue;
-          play(dio, 'thrust');
-          yield 0.5;
-          if (near === rhesus) S.stats.rhesusAsleep = 1;
-          slay(near);
-          killed++;
-          progress([killed, total]);
-          dio.follow = player();
-        }
-      });
-      let woke = false;
-      while (killed < total) {
-        const next = sleepers.find((s) => s.alive && s.scripted);
-        if (!next) break;
-        setMarker(next, 0);
-        yield 0.05;
-        for (const s of sleepers) {
-          if (!s.alive || !s.scripted) continue;
-          if (distTo(s) < 2.0 && S.stats.attacked) {
-            slay(s);
-            killed++;
-            progress([killed, total]);
-            if (s === rhesus) {
-              S.stats.rhesusAsleep = 1;
-              yield say('rhesus');
-            }
-          }
-        }
-        // Apollo rouses Hippocoon (10.515-522): the rest wake and take up their arms.
-        if (!woke && killed >= 4) {
-          woke = true;
-          yield say('thraciansWake');
-          const left = sleepers.filter((s) => s.alive && s.scripted);
-          for (const s of left) {
-            const foe = enemy(s === rhesus ? 'rhesus' : 'thracian', s.pos.x, s.pos.z, { name: s === rhesus ? 'Rhesus' : '' });
-            foe.facing = s.facing;
-            vanish(s);
-          }
-          const extra = band('thracian', 2, camp[0], camp[2] - 14, 2.5);
-          setMarker(null);
-          objective('The Thracians wake: fight!');
-          yield () => hostilesAlive() === 0;
-          killed = total;
-          yield* respite();
-        }
-      }
-      clearObjective();
-      yield say('horses');
-      objective('Take the white horses of Rhesus', { marker: horsesAt });
-      yield reach(horsesAt, 2.4);
-      clearObjective();
-      yield say('horsesTaken');
-      complete();
+      checkpoint('camp');
+      yield* dolonCamp(dio);
     },
 
     // ---- 3 Odysseus Alone (Book XI): surrounded on the plain until Ajax comes ----
-    *alone() {
+    *alone(resume) {
       const m = S.markers;
       const ring = mk(m, 'ring', [0.6, 0, -16]);
-      const allyAt = mk(m, 'allies', [0.6, 0, 18]);
       player().pos.set(ring[0], 0, ring[2]);
       player().yaw = 0;
       music('battle');
       ambience('coastBattle');
+      if (resume === 'ajax') {
+        objective('Hold your ground');
+        checkpoint('ajax');
+        yield* aloneAjax();
+        return;
+      }
       yield say('aloneThink');
       bark(cry());
       objective('Hold your ground');
-      // They close round him like hounds round a boar: from every side.
-      const ringBand = (n, r, kind = 'trojan') => {
-        const out = [];
-        for (let i = 0; i < n; i++) {
-          const a = (i / n) * 2 * PI + ctx.rng.next() * 0.4;
-          out.push(enemy(kind, ring[0] + Math.sin(a) * r, ring[2] - Math.cos(a) * r, { delay: i * 0.3 }));
-        }
-        return out;
-      };
       yield say('aloneJackals');
-      let wave = ringBand(4, 11);
+      const wave = ringBand(4, 11);
       yield allDead(wave);
       yield* respite();
-      bark('endure');
-      wave = [...ringBand(5, 12), enemy('trojanArcher', ring[0] - 4, ring[2] - 16)];
-      yield allDead(wave.filter((a) => a.role !== 'archer'));
-      // Socus, son of Hippasus (11.426-458).
-      const socusA = enemy('trojanLord', ring[0] + 1, ring[2] - 12, { name: 'Socus' });
-      const charops = enemy('trojan', ring[0] - 2, ring[2] - 11, { name: 'Charops' });
-      yield say('socus');
-      yield 3.5;
-      if (socusA.alive && player().alive) {
-        // The spear through the round shield: Athena turns it from the vitals.
-        const p = player();
-        if (p.damage) p.damage(14, { from: socusA, kind: 'thrust' });
-        yield say('socusWound');
-      }
-      yield allDead([socusA, charops]);
-      yield say('socusDead');
-      yield* respite(); // skipped while the archer of the second band still shoots
-      // Wounded, he calls three times (11.461-463), and gives ground while they swarm.
-      bark('aloneCall');
-      objective('Hold until help comes');
-      wave = ringBand(6, 13);
-      const helpAt = S.t + 26;
-      task(function* more() {
-        while (S.state === 'playing' && S.t < helpAt) {
-          yield 7;
-          if (hostilesAlive() < 4 && S.t < helpAt - 4) ringBand(2, 12);
-        }
-      });
-      yield say('menelausHears');
-      yield () => S.t >= helpAt;
-      // Ajax with his tower shield, and Menelaus.
-      const ajax = ai().spawnAlly(allyAt[0] - 1.2, { kind: 'ajax', name: 'Ajax', walkIn: true });
-      const men = ai().spawnAlly(allyAt[0] + 1.2, { kind: 'menelaus', name: 'Menelaus', walkIn: true });
-      for (const a of [ajax, men]) {
-        if (!a) continue;
-        a.pos.set(a.pos.x, 0, ring[2] + 9);
-        a.homeZ = ring[2] + 2;
-      }
-      yield say('ajaxCome');
-      yield 2.5;
-      rout(-100, 6);
-      clearObjective();
-      yield say('aloneEnd');
-      complete();
+      checkpoint('ajax');
+      yield* aloneAjax();
     },
 
     // ---- 4 The Trench (Book XVIII): Achilles shouts three times; Patroclus brought out ----
-    *trench() {
+    *trench(resume) {
       const m = S.markers;
       const at = mk(m, 'trench', [1, 0, -24]);
       const tro = mk(m, 'trojans', [1, 0, -46]);
@@ -1090,6 +975,14 @@ export function createStory(ctx) {
       for (let i = 0; i < 3; i++) {
         const g = npc('achaean', bodyAt[0] + (i - 1) * 1.3, bodyAt[2] + 1.6, { team: 'greek', facing: 0, seed: 120 + i });
         guards.push(g);
+      }
+      if (resume === 'carry') {
+        // The host is gone from the ditch; Patroclus still lies by it.
+        player().pos.set(at[0], 0, at[2] + 2);
+        player().yaw = 0;
+        checkpoint('carry');
+        yield* trenchCarry(body, guards);
+        return;
       }
       // The Trojans beyond the ditch, pressing to the palisade.
       const host = [];
@@ -1140,24 +1033,8 @@ export function createStory(ctx) {
         yield 8;
         for (const t of host) vanish(t);
       });
-      yield say('carryPatroclus');
-      objective('Bring Patroclus out of the arrows', { marker: body });
-      yield reach(bodyAt, 2.2);
-      clearObjective();
-      // The men lift him onto the bier and carry him to the huts.
-      curtain(0.8, 1.2, 1.2);
-      yield 0.9;
-      body.pos.set(bier[0], 0, bier[2]);
-      for (let i = 0; i < guards.length; i++) {
-        guards[i].pos.set(bier[0] + (i - 1) * 1.2, 0, bier[2] + 1.4);
-        facePlayer(guards[i]);
-        play(guards[i], 'weep', { loop: true });
-      }
-      player().pos.set(bier[0] + 2.2, 0, bier[2] - 0.4);
-      player().yaw = Math.atan2(player().pos.x - bier[0], player().pos.z - bier[2]);
-      yield 1.4;
-      yield say('achillesWeeps');
-      complete();
+      checkpoint('carry');
+      yield* trenchCarry(body, guards);
     },
 
     // ---- 5 The River (Book XXI): Achilles in Scamander, the flood, Hephaestus' fire ----
@@ -1426,6 +1303,180 @@ export function createStory(ctx) {
     if (p) p.moveLocked = !!on;
   }
 
+  /** The Night Raid II: the Thracian camp, the sleepers, Rhesus and his horses (10.469-514). */
+  function* dolonCamp(dio) {
+    const m = S.markers;
+    const camp = mk(m, 'thracians', [0.6, 0, -38]);
+    const beds = mkList(m, 'sleepers', [[-2.4, 0, -43], [0, 0, -43], [2.4, 0, -43], [-2.4, 0, -47], [0, 0, -47], [2.4, 0, -47]]);
+    const rhesusAt = mk(m, 'rhesus', [0.6, 0, -56]);
+    const horsesAt = mk(m, 'horses', [2.8, 0, -55.9]);
+    // To the Thracian camp at the end of the line.
+    objective('Find the Thracians\' camp', { marker: camp });
+    const sleepers = beds.map((b, i) => {
+      const a = npc('thracian', b[0], b[2], { team: 'neutral', facing: ctx.rng.next() * 2 * PI, seed: 900 + i });
+      lieDown(a);
+      return a;
+    });
+    const rhesus = npc('rhesus', rhesusAt[0], rhesusAt[2], { team: 'neutral', name: 'Rhesus', facing: 0.4 });
+    lieDown(rhesus);
+    sleepers.push(rhesus);
+    S.stats.rhesusAsleep = 0;
+    yield reach(camp, 4);
+    clearObjective();
+    yield say('thraciansAsleep', 'strikeSleepers');
+    let killed = 0;
+    const total = sleepers.length;
+    objective('Kill the sleeping Thracians', { progress: [0, total] });
+    // Diomedes kills too, "like a lion among unshepherded flocks" (10.485-488).
+    task(function* dioKills() {
+      while (S.state === 'playing' && killed < total) {
+        yield 4.5;
+        const near = sleepers.find((s) => s.alive && s.scripted && Math.hypot(s.pos.x - dio.pos.x, s.pos.z - dio.pos.z) < 7 && distTo(s) > 2.5);
+        if (!near || !dio.alive) continue;
+        runTo(dio, near.pos.x + 0.6, near.pos.z + 0.6, true);
+        yield arrived(dio, [near.pos.x + 0.6, 0, near.pos.z + 0.6], 1.2);
+        if (!near.alive || !near.scripted) continue;
+        play(dio, 'thrust');
+        yield 0.5;
+        if (near === rhesus) S.stats.rhesusAsleep = 1;
+        slay(near);
+        killed++;
+        progress([killed, total]);
+        dio.follow = player();
+      }
+    });
+    let woke = false;
+    while (killed < total) {
+      const next = sleepers.find((s) => s.alive && s.scripted);
+      if (!next) break;
+      setMarker(next, 0);
+      yield 0.05;
+      for (const s of sleepers) {
+        if (!s.alive || !s.scripted) continue;
+        if (distTo(s) < 2.0 && S.stats.attacked) {
+          slay(s);
+          killed++;
+          progress([killed, total]);
+          if (s === rhesus) {
+            S.stats.rhesusAsleep = 1;
+            yield say('rhesus');
+          }
+        }
+      }
+      // Apollo rouses Hippocoon (10.515-522): the rest wake and take up their arms.
+      if (!woke && killed >= 4) {
+        woke = true;
+        yield say('thraciansWake');
+        const left = sleepers.filter((s) => s.alive && s.scripted);
+        for (const s of left) {
+          const foe = enemy(s === rhesus ? 'rhesus' : 'thracian', s.pos.x, s.pos.z, { name: s === rhesus ? 'Rhesus' : '' });
+          foe.facing = s.facing;
+          vanish(s);
+        }
+        const extra = band('thracian', 2, camp[0], camp[2] - 14, 2.5);
+        setMarker(null);
+        objective('The Thracians wake: fight!');
+        yield () => hostilesAlive() === 0;
+        killed = total;
+        yield* respite();
+      }
+    }
+    clearObjective();
+    yield say('horses');
+    objective('Take the white horses of Rhesus', { marker: horsesAt });
+    yield reach(horsesAt, 2.4);
+    clearObjective();
+    yield say('horsesTaken');
+    complete();
+  }
+
+  /** They close round Odysseus like hounds round a boar: n foes on a circle of radius r, from every side. */
+  function ringBand(n, r, kind = 'trojan') {
+    const ring = mk(S.markers, 'ring', [0.6, 0, -16]);
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 2 * PI + ctx.rng.next() * 0.4;
+      out.push(enemy(kind, ring[0] + Math.sin(a) * r, ring[2] - Math.cos(a) * r, { delay: i * 0.3 }));
+    }
+    return out;
+  }
+
+  /** Odysseus Alone II: the second band, Socus, the three calls, Ajax and Menelaus (11.426-488). */
+  function* aloneAjax() {
+    const m = S.markers;
+    const ring = mk(m, 'ring', [0.6, 0, -16]);
+    const allyAt = mk(m, 'allies', [0.6, 0, 18]);
+    bark('endure');
+    let wave = [...ringBand(5, 12), enemy('trojanArcher', ring[0] - 4, ring[2] - 16)];
+    yield allDead(wave.filter((a) => a.role !== 'archer'));
+    // Socus, son of Hippasus (11.426-458).
+    const socusA = enemy('trojanLord', ring[0] + 1, ring[2] - 12, { name: 'Socus' });
+    const charops = enemy('trojan', ring[0] - 2, ring[2] - 11, { name: 'Charops' });
+    yield say('socus');
+    yield 3.5;
+    if (socusA.alive && player().alive) {
+      // The spear through the round shield: Athena turns it from the vitals.
+      const p = player();
+      if (p.damage) p.damage(14, { from: socusA, kind: 'thrust' });
+      yield say('socusWound');
+    }
+    yield allDead([socusA, charops]);
+    yield say('socusDead');
+    yield* respite(); // skipped while the archer of the second band still shoots
+    // Wounded, he calls three times (11.461-463), and gives ground while they swarm.
+    bark('aloneCall');
+    objective('Hold until help comes');
+    wave = ringBand(6, 13);
+    const helpAt = S.t + 26;
+    task(function* more() {
+      while (S.state === 'playing' && S.t < helpAt) {
+        yield 7;
+        if (hostilesAlive() < 4 && S.t < helpAt - 4) ringBand(2, 12);
+      }
+    });
+    yield say('menelausHears');
+    yield () => S.t >= helpAt;
+    // Ajax with his tower shield, and Menelaus.
+    const ajax = ai().spawnAlly(allyAt[0] - 1.2, { kind: 'ajax', name: 'Ajax', walkIn: true });
+    const men = ai().spawnAlly(allyAt[0] + 1.2, { kind: 'menelaus', name: 'Menelaus', walkIn: true });
+    for (const a of [ajax, men]) {
+      if (!a) continue;
+      a.pos.set(a.pos.x, 0, ring[2] + 9);
+      a.homeZ = ring[2] + 2;
+    }
+    yield say('ajaxCome');
+    yield 2.5;
+    rout(-100, 6);
+    clearObjective();
+    yield say('aloneEnd');
+    complete();
+  }
+
+  /** The Trench II: Patroclus brought out of the arrows and carried to the huts (18.231-238). */
+  function* trenchCarry(body, guards) {
+    const m = S.markers;
+    const bodyAt = mk(m, 'body', [-3.6, 0, -22.6]);
+    const bier = mk(m, 'bier', [-1.6, 0, 2.5]);
+    yield say('carryPatroclus');
+    objective('Bring Patroclus out of the arrows', { marker: body });
+    yield reach(bodyAt, 2.2);
+    clearObjective();
+    // The men lift him onto the bier and carry him to the huts.
+    curtain(0.8, 1.2, 1.2);
+    yield 0.9;
+    body.pos.set(bier[0], 0, bier[2]);
+    for (let i = 0; i < guards.length; i++) {
+      guards[i].pos.set(bier[0] + (i - 1) * 1.2, 0, bier[2] + 1.4);
+      facePlayer(guards[i]);
+      play(guards[i], 'weep', { loop: true });
+    }
+    player().pos.set(bier[0] + 2.2, 0, bier[2] - 0.4);
+    player().yaw = Math.atan2(player().pos.x - bier[0], player().pos.z - bier[2]);
+    yield 1.4;
+    yield say('achillesWeeps');
+    complete();
+  }
+
   /** The River II: the god rises, the surges, the high ground, Hephaestus' fire (21.211-384). */
   function* riverFlood() {
     const m = S.markers;
@@ -1513,6 +1564,9 @@ export function createStory(ctx) {
   const SCRIPT_PARTS = {
     river: { flood: riverFlood },
     returns: { hector: returnsHector },
+    dolon: { camp: dolonCamp },
+    alone: { ajax: aloneAjax },
+    trench: { carry: trenchCarry },
   };
 
   /** Kept for the API: the Odyssey's contest of the axes (unused in the Iliad). */

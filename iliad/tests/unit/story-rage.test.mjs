@@ -54,7 +54,8 @@ test('story.js starts the rage at the chapter tier and offers gifts at respites'
   assert.match(r, /S\.respites >= RESPITE\.max/);
   assert.equal(RESPITE.max, 2);
   // Each combat chapter has a respite (the river and returns through their second halves).
-  for (const id of ['dolon', 'alone', 'hector']) assert.match(scriptBody(id), /yield\* respite\(\)/, id);
+  for (const id of ['alone', 'hector']) assert.match(scriptBody(id), /yield\* respite\(\)/, id);
+  assert.match(helperBody('dolonCamp'), /yield\* respite\(\)/, 'dolon (its camp part)');
   for (const h of ['riverFlood', 'returnsHector']) assert.match(helperBody(h), /escalate\(\);\s*yield\* respite\(\)/, h);
 });
 
