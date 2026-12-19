@@ -73,12 +73,18 @@ export function flipKeys(settings) {
  * Boot migration of the stored settings, before they are merged over DEFAULT_SETTINGS: a motion
  * player from before the grips existed (control 'motion', no grip key) keeps the window grip they
  * know. Anything else is left alone, so a fresh install has no grip key and gets DEFAULT_GRIP.
+ * Never throws: a value it cannot read or change (a frozen object, a throwing getter) is returned
+ * as it came, and main.js merges only an object over the defaults.
  * @param {object} stored the parsed `iliad.settings` (mutated)
  * @returns {object} its argument
  */
 export function migrateSettings(stored) {
-  if (stored && typeof stored === 'object' && stored.control === 'motion' && !('grip' in stored)) {
-    stored.grip = 'window';
+  try {
+    if (stored && typeof stored === 'object' && stored.control === 'motion' && !('grip' in stored)) {
+      stored.grip = 'window';
+    }
+  } catch (err) {
+    /* left as it is */
   }
   return stored;
 }

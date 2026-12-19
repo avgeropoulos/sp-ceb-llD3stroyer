@@ -7,6 +7,7 @@ import { clamp } from '../core/math.js';
 import { boonById } from '../game/boons.js';
 import { CHAPTERS, HEROES, heroOf, progressChapter } from '../game/chapters.js';
 import { TRIALS, clockTime } from '../game/trials.js';
+import { LOG_KEY, BACKUP_KEYS, encodeBackup, decodeBackup } from '../game/saves.js';
 
 const chapterTitle = (n) => (CHAPTERS[clamp(n | 0, 1, CHAPTERS.length) - 1] || CHAPTERS[0]).title;
 import { HILT_RELEASED, effectiveGrip, appOrientation, sensitivityKey, flipKeys } from '../core/grip.js';
@@ -371,6 +372,18 @@ export function createMenus(ctx) {
         const r = el('div', 'mn-field mn-field-act', '<div class="mn-fl"><b>Credits</b><small>Open-source licences and thanks</small></div>');
         r.appendChild(button('Open', 'credits', 'mn-small'));
         page.appendChild(r);
+        // Saves (game/saves.js): the crash log, and a backup code that moves progress to another install.
+        const d = el('div', 'mn-field mn-field-act', '<div class="mn-fl"><b>Copy diagnostic report</b><small>The last errors, for a bug report</small></div>');
+        d.appendChild(button('Copy', 'diag-copy', 'mn-small'));
+        page.appendChild(d);
+        const bk = el('div', 'mn-field mn-field-act', '<div class="mn-fl"><b>Back up progress</b><small>A code that carries your progress to another install</small></div>');
+        bk.appendChild(button('Back up', 'backup', 'mn-small'));
+        page.appendChild(bk);
+        const rs = el('div', 'mn-field mn-field-act', '<div class="mn-fl"><b>Restore progress</b><small>Paste a backup code</small></div>');
+        const rb = button('Restore', 'restore', 'mn-small');
+        rb.dataset.confirm = 'Replace? Tap again';
+        rs.appendChild(rb);
+        page.appendChild(rs);
       }
       body.appendChild(page);
     }
@@ -696,6 +709,39 @@ export function createMenus(ctx) {
       </div>`);
   }
 
+  // Back up / restore progress: the code in a text box, copied on the way in (backup) or pasted
+  // (restore, which checks the code and asks twice before it replaces anything).
+  function buildBackup() {
+    screen('backup', 'mn-notice mn-backup mn-dim', `
+      <div class="mn-panel mn-panel-narrow">
+        <div class="mn-meander"></div>
+        <h2 class="mn-h mn-backup-h"></h2>
+        <p class="mn-notice-p mn-backup-p"></p>
+        <textarea class="mn-backup-code" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Backup code"
+          style="box-sizing:border-box;width:100%;margin:4px 0 6px;font:12px/1.35 monospace;word-break:break-all;resize:none"></textarea>
+        <p class="mn-notice-p mn-backup-status" aria-live="polite"></p>
+        <div class="mn-row-btns">
+          <button type="button" class="mn-btn mn-primary mn-backup-copy" data-act="backup-copy">Copy</button>
+          <button type="button" class="mn-btn mn-primary mn-backup-apply" data-act="restore-apply" data-confirm="Replace your progress? Tap again">Restore</button>
+          <button type="button" class="mn-btn mn-quiet" data-act="back">Back</button>
+        </div>
+      </div>`);
+  }
+
+  // The battle guard's notice (main.js battleFault): the fight kept throwing, so it is paused.
+  function buildFault() {
+    screen('fault', 'mn-notice mn-dim', `
+      <div class="mn-panel mn-panel-narrow">
+        <div class="mn-meander"></div>
+        <h2 class="mn-h mn-notice-h">Something went wrong.</h2>
+        <p class="mn-notice-p">Return to camp?</p>
+        <div class="mn-row-btns">
+          <button type="button" class="mn-btn mn-primary" data-act="fault-retry">Retry from checkpoint</button>
+          <button type="button" class="mn-btn" data-act="title">Title</button>
+        </div>
+      </div>`);
+  }
+
   // Credits: the open-source parts the game is made with, and their licences. No font is bundled
   // (style.css names system fonts only), so none is listed.
   function buildCredits() {
@@ -731,6 +777,8 @@ export function createMenus(ctx) {
   buildGrip();
   buildAgogeFirst();
   buildCredits();
+  buildBackup();
+  buildFault();
   const rotateEl = buildRotate();
 
   // ---- settings application ----
@@ -1120,6 +1168,98 @@ export function createMenus(ctx) {
     else if (p === 'start' && pendingStart) startFlow(...pendingStart);
   }
 
+  // ---- saves: the diagnostic report and backup codes ----
+  /** Copies text to the clipboard: navigator.clipboard, else a selected textarea. Resolves true if copied. */
+  function copyText(text) {
+    const fallback = () => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return !!ok;
+      } catch (e) {
+        return false;
+      }
+    };
+    try {
+      const c = navigator.clipboard;
+      if (c && c.writeText) return c.writeText(text).then(() => true, fallback);
+    } catch (e) { /* fall back */ }
+    return Promise.resolve(fallback());
+  }
+
+  /**
+   * Opens the backup screen: 'backup' shows and copies the current code, 'restore' takes one,
+   * 'report' shows text (the diagnostic report, when the clipboard could not be reached) to copy by hand.
+   */
+  function openBackup(kind, text, what) {
+    const s = screens.backup;
+    const restore = kind === 'restore';
+    const report = kind === 'report';
+    const box = s.querySelector('.mn-backup-code');
+    const status = s.querySelector('.mn-backup-status');
+    s.querySelector('.mn-backup-h').textContent = report ? 'Diagnostic report' : restore ? 'Restore progress' : 'Back up progress';
+    s.querySelector('.mn-backup-p').textContent = report
+      ? `${what || ''} The clipboard could not be reached. Select the report and copy it.`.trim()
+      : restore
+        ? 'Paste a backup code. It replaces the progress, glory and records on this install.'
+        : 'Keep this code somewhere safe. Restore it on any install, the Play build included.';
+    box.setAttribute('aria-label', report ? 'Diagnostic report' : 'Backup code');
+    s.querySelector('.mn-backup-copy').hidden = restore;
+    s.querySelector('.mn-backup-apply').hidden = !restore;
+    box.readOnly = !restore;
+    status.textContent = '';
+    if (report) {
+      box.value = text || '';
+    } else if (restore) {
+      box.value = '';
+      try {
+        const c = navigator.clipboard;
+        if (c && c.readText) {
+          c.readText().then((t) => {
+            if (!box.value && typeof t === 'string' && decodeBackup(t).ok) box.value = t.trim();
+          }, () => {});
+        }
+      } catch (e) { /* the player pastes by hand */ }
+    } else {
+      const st = storage();
+      const meta = (ctx.ledger && ctx.ledger.meta) || (st && st.load(BACKUP_KEYS.meta, null));
+      box.value = encodeBackup({
+        progress: st ? st.load(BACKUP_KEYS.progress, null) : null,
+        meta: meta || null,
+        best: st ? st.load(BACKUP_KEYS.best, null) : null,
+      });
+      copyText(box.value).then((ok) => {
+        status.textContent = ok ? 'Copied to the clipboard.' : 'Select the code and copy it.';
+      });
+    }
+    push('backup');
+  }
+
+  const BACKUP_ERRORS = {
+    empty: 'Paste a backup code first.',
+    format: 'That is not a backup code.',
+    checksum: 'The code is damaged or incomplete (the checksum does not match).',
+    content: 'The code does not hold a save this version can read.',
+  };
+
+  /** Writes a decoded backup to storage and reloads the lasting save. */
+  function applyBackup(data) {
+    const st = storage();
+    if (!st) return;
+    if (data.progress) st.save(BACKUP_KEYS.progress, data.progress);
+    if (data.meta) st.save(BACKUP_KEYS.meta, data.meta);
+    if (data.best) st.save(BACKUP_KEYS.best, data.best);
+    if (ctx.ledger && ctx.ledger.reload) ctx.ledger.reload();
+    best = null;
+  }
+
   function act(name, b) {
     if (ctx.audio && ctx.audio.unlock) ctx.audio.unlock();
     switch (name) {
@@ -1184,6 +1324,59 @@ export function createMenus(ctx) {
       case 'credits':
         sfx('uiTap');
         push('credits');
+        break;
+      case 'diag-copy': {
+        sfx('uiTap');
+        const st = storage();
+        const log = st ? st.load(LOG_KEY, []) : [];
+        const n = Array.isArray(log) ? log.length : 0;
+        const text = JSON.stringify(Array.isArray(log) ? log : []);
+        copyText(text).then((ok) => {
+          const what = n ? `${n} error${n === 1 ? '' : 's'} recorded.` : 'No errors recorded.';
+          // Without a clipboard the report goes in the backup screen's text box, to copy by hand.
+          if (ok) notice('Diagnostic report', `${what} The report is on the clipboard.`, false);
+          else openBackup('report', text, what);
+        });
+        break;
+      }
+      case 'backup':
+        sfx('uiTap');
+        openBackup('backup');
+        break;
+      case 'backup-copy': {
+        sfx('uiTap');
+        const status = screens.backup.querySelector('.mn-backup-status');
+        copyText(screens.backup.querySelector('.mn-backup-code').value).then((ok) => {
+          status.textContent = ok ? 'Copied to the clipboard.' : 'Select the text and copy it.';
+        });
+        break;
+      }
+      case 'restore':
+        if (!confirmFirst(b)) return sfx('uiTap');
+        sfx('uiTap');
+        openBackup('restore');
+        break;
+      case 'restore-apply': {
+        const status = screens.backup.querySelector('.mn-backup-status');
+        const res = decodeBackup(screens.backup.querySelector('.mn-backup-code').value);
+        if (!res.ok) {
+          clearConfirm();
+          status.textContent = BACKUP_ERRORS[res.error] || BACKUP_ERRORS.format;
+          return sfx('uiTap');
+        }
+        if (!confirmFirst(b)) {
+          status.textContent = res.data.progress ? `The code checks out: ${chapterTitle(progressChapter(res.data.progress))}.` : 'The code checks out.';
+          return sfx('uiTap');
+        }
+        sfx('uiConfirm');
+        applyBackup(res.data);
+        pop();
+        notice('Progress restored', 'The backup code has replaced the progress on this install.', false);
+        break;
+      }
+      case 'fault-retry':
+        sfx('uiConfirm');
+        ctx.setMode('battle', { day: (ctx.waves && ctx.waves.day) || 1, retry: true });
         break;
       case 'howto':
         sfx('uiTap');
@@ -1345,6 +1538,10 @@ export function createMenus(ctx) {
     },
     back,
     show,
+    /** The battle guard's notice (main.js): over the pause menu, a retry from the checkpoint or the title. */
+    fault() {
+      show('fault');
+    },
     /** Test hook (hilt-shots.mjs): offer the grip chooser as if HILT_RELEASED were true. */
     forceRelease: false,
   };

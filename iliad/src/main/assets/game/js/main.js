@@ -20,6 +20,7 @@ import { createPlayer } from './game/player.js';
 import { createStory } from './game/story.js';
 import { createLedger } from './game/ledger.js';
 import { CHAPTERS } from './game/chapters.js';
+import { VALIDATORS, LOG_KEY, LOG_MAX, logEntry, appendLog } from './game/saves.js';
 import { createStoryHud } from './ui/story-hud.js';
 import { createVoyage } from './ui/voyage.js';
 import { createHud, Dissolve } from './ui/hud.js';
@@ -32,6 +33,8 @@ import { createGamepad } from './ui/gamepad.js';
 
 const params = new URLSearchParams(location.search);
 const MANUAL = params.get('manual') === '1';
+// Tests (?debug, ?manual) see a fight's exceptions; players get the battle guard in frame().
+const RETHROW = params.has('debug') || params.has('manual');
 
 const DEFAULT_SETTINGS = {
   control: 'touch',
@@ -79,10 +82,22 @@ const PROBE_PROPS = ['dory', 'arrow', 'persianSpear', 'sagaris'];
 
 const hook = { ready: false, errors: [] };
 window.__game = hook;
-window.addEventListener('error', (e) => hook.errors.push(`error: ${e.message} @ ${e.filename}:${e.lineno}`));
-window.addEventListener('unhandledrejection', (e) =>
-  hook.errors.push(`rejection: ${e.reason && (e.reason.stack || e.reason)}`),
-);
+// The local crash log (game/saves.js, Settings › Display › Copy diagnostic report). boot() sets
+// logError once the platform exists; errors before that wait in earlyErrors.
+let logError = null;
+const earlyErrors = [];
+function noteError(err) {
+  if (logError) logError(err);
+  else if (earlyErrors.length < LOG_MAX) earlyErrors.push(err);
+}
+window.addEventListener('error', (e) => {
+  hook.errors.push(`error: ${e.message} @ ${e.filename}:${e.lineno}`);
+  noteError(e.error || `${e.message} @ ${e.filename}:${e.lineno}`);
+});
+window.addEventListener('unhandledrejection', (e) => {
+  hook.errors.push(`rejection: ${e.reason && (e.reason.stack || e.reason)}`);
+  noteError(e.reason);
+});
 
 function bootProgress(text, fraction) {
   window.__bootProgressAt = Date.now();
@@ -105,8 +120,58 @@ function resolveQuality(setting) {
 async function boot() {
   bootProgress('Forging bronze…', 0.02);
   const platform = createPlatform();
+  // A stored value that fails its validator falls back to its '.bak' copy (platform.storage.load).
+  for (const key of Object.keys(VALIDATORS)) platform.storage.validator(key, VALIDATORS[key]);
+  let logCtx = null; // ctx, once it exists
+  // Each logged error costs a load and a double write of the log, and the loop goes on after an
+  // uncaught exception, so an error thrown every frame would write every frame. An error with the
+  // same message as the last one, seen again within 1 s, is skipped (and keeps the 1 s window open),
+  // and at most LOG_PER_SEC entries are written in any one second.
+  const LOG_PER_SEC = 4;
+  let logLastMsg = '';
+  let logLastAt = -Infinity;
+  let logWinAt = -Infinity;
+  let logWinCount = 0;
+  logError = (err) => {
+    try {
+      const now = Date.now();
+      const msg = err && typeof err === 'object' ? String(err.message || err) : String(err);
+      if (msg === logLastMsg && now - logLastAt < 1000) {
+        logLastAt = now;
+        return;
+      }
+      if (now - logWinAt >= 1000) {
+        logWinAt = now;
+        logWinCount = 0;
+      }
+      if (logWinCount >= LOG_PER_SEC) return;
+      logWinCount++;
+      logLastMsg = msg;
+      logLastAt = now;
+      let chapter = null;
+      try {
+        chapter = logCtx && logCtx.waves ? logCtx.waves.day : null;
+      } catch (e) {
+        chapter = null;
+      }
+      const st = platform.updates.state();
+      const entry = logEntry(err, {
+        t: now,
+        version: (st && st.installedName) || '',
+        mode: logCtx ? logCtx.mode : 'boot',
+        chapter,
+        quality: logCtx ? logCtx.quality : '',
+        view: VIEW,
+      });
+      platform.storage.save(LOG_KEY, appendLog(platform.storage.load(LOG_KEY, []), entry));
+    } catch (e) {
+      /* the log never throws */
+    }
+  };
+  for (const err of earlyErrors.splice(0)) logError(err);
   // A motion player from before the grips keeps the window grip; a new player gets DEFAULT_GRIP.
-  const stored = migrateSettings(platform.storage.load('iliad.settings', {}));
+  const loaded = migrateSettings(platform.storage.load('iliad.settings', {}));
+  const stored = loaded && typeof loaded === 'object' && !Array.isArray(loaded) ? loaded : {};
   // Iliad Heroes (third person, a controller): touch underneath, no helmet edge, no gyro look.
   const viewDefaults = VIEW === 'third' ? { control: 'touch', helmetView: false, gyroLook: false } : {};
   const settings = Object.assign({}, DEFAULT_SETTINGS, viewDefaults, stored);
@@ -195,6 +260,7 @@ async function boot() {
     actors: [],
     overlay: document.getElementById('overlay'),
   };
+  logCtx = ctx;
 
   // Motion pipeline (DESIGN.md §5); main.js owns the glue.
   ctx.motionFrames = new MotionFrames({ platformKind: platform.kind });
@@ -614,6 +680,29 @@ async function boot() {
     ctx.input.phoneSettled = gestures.settled;
   }
 
+  // ---- The battle guard ----
+  // An exception in the fight's update is logged and the frame goes on. Three within 2 s pause the
+  // fight under a notice offering a retry from the checkpoint or the title (ui/menus.js fault()).
+  // The times sit in a fixed ring; nothing is allocated unless something throws.
+  const faultAt = new Float64Array(3);
+  let faultCount = 0;
+  function battleFault(err) {
+    if (RETHROW) throw err;
+    hook.errors.push(`battle: ${err && (err.stack || err)}`);
+    if (logError) logError(err);
+    const now = performance.now() / 1000;
+    faultAt[faultCount % 3] = now;
+    faultCount++;
+    if (faultCount >= 3 && now - faultAt[faultCount % 3] <= 2) {
+      faultCount = 0;
+      ctx.setMode('paused');
+      if (ctx.menus.fault) ctx.menus.fault();
+    }
+  }
+  ctx.events.on('modeChanged', ({ mode }) => {
+    if (mode !== 'paused') faultCount = 0;
+  });
+
   // ---- Frame (DESIGN.md §10) ----
   let fps = 60;
   function frame(realDt, draw = true) {
@@ -632,12 +721,20 @@ async function boot() {
     ctx.gamepad.update(dt);
     ctx.inputCtl.update(dt);
 
-    if (ctx.mode === 'battle' || ctx.mode === 'training') {
+    if (ctx.mode === 'battle') {
+      try {
+        ctx.player.update(t.pdt);
+        ctx.ai.update(t.gdt);
+        ctx.combat.update(t.gdt);
+        ctx.waves.update(t.gdt);
+      } catch (err) {
+        battleFault(err);
+      }
+    } else if (ctx.mode === 'training') {
       ctx.player.update(t.pdt);
       ctx.ai.update(t.gdt);
       ctx.combat.update(t.gdt);
-      if (ctx.mode === 'battle') ctx.waves.update(t.gdt);
-      else ctx.training.update(dt);
+      ctx.training.update(dt);
     } else if (ctx.mode === 'title' || ctx.mode === 'gameover') {
       ctx.ai.update(t.gdt);
       // The title pans slowly behind the line; game over keeps the fallen hoplite's view of the sky.
@@ -914,5 +1011,6 @@ async function boot() {
 boot().catch((err) => {
   console.error(err);
   hook.errors.push(`boot: ${err && (err.stack || err)}`);
+  noteError(err);
   window.__engineFail?.(`The game failed to start: ${err && err.message}`);
 });
