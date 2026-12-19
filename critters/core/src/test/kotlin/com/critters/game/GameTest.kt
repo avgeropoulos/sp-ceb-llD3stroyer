@@ -84,7 +84,7 @@ class GameTest {
     }
 
     @Test fun speciesAreSane() {
-        assertEquals(22, Dex.all.size)
+        assertEquals(26, Dex.all.size)
         Dex.all.forEachIndexed { i, sp ->
             assertEquals(i + 1, sp.id)
             assertTrue(sp.movesAt(sp.learn.minOf { it.first }).isNotEmpty(), "${sp.name} starts with moves")

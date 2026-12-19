@@ -26,10 +26,10 @@ class Bag {
 
 /** Uses a healing item on [c]. Returns the message to show, or null if it would have no effect. */
 fun applyItem(item: Item, c: Critter): String? = when (item) {
-    Item.POTION, Item.SUPER_POTION -> {
+    Item.POTION, Item.SUPER_POTION, Item.BERRY -> {
         if (c.fainted || c.hp >= c.maxHp) null else {
             val before = c.hp
-            c.hp = min(c.maxHp, c.hp + if (item == Item.POTION) 20 else 60)
+            c.hp = min(c.maxHp, c.hp + if (item == Item.SUPER_POTION) 60 else 20)
             "${c.name} RECOVERED ${c.hp - before} HP!"
         }
     }

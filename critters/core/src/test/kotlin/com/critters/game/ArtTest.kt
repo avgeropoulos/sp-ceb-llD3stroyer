@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 
 class ArtTest {
     @Test fun tilesAreAllSixteenSquare() {
-        for (ch in "., #=s~*FSLRCMGHWwDnvyfXxTBPbYEZgQkKrAOli") {
+        for (ch in "., #=s~*FSLRCMGHWwDnvyfXxTBPbYEZgQkKrAOliu") {
             val t = Art.tile(ch, 0)
             assertEquals(16, t.w, "tile '$ch'")
             assertEquals(16, t.h, "tile '$ch'")

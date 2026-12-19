@@ -277,7 +277,7 @@ class PartyScreen(
 
 /** Whether using [item] on [c] would do anything. */
 fun itemWorks(item: Item, c: Critter) = when (item) {
-    Item.POTION, Item.SUPER_POTION -> !c.fainted && c.hp < c.maxHp
+    Item.POTION, Item.SUPER_POTION, Item.BERRY -> !c.fainted && c.hp < c.maxHp
     Item.FULL_HEAL -> !c.fainted && c.status != Status.OK
     Item.REVIVE -> c.fainted
     else -> false

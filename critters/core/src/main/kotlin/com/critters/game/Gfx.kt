@@ -150,6 +150,17 @@ class Screen {
         }
     }
 
+    /** Multiplies every pixel's color channels (for morning, evening and night light). */
+    fun tint(r: Float, g: Float, b: Float) {
+        for (i in px.indices) {
+            val c = px[i]
+            val rr = ((c shr 16 and 255) * r).toInt().coerceIn(0, 255)
+            val gg = ((c shr 8 and 255) * g).toInt().coerceIn(0, 255)
+            val bb = ((c and 255) * b).toInt().coerceIn(0, 255)
+            px[i] = (0xFF shl 24) or (rr shl 16) or (gg shl 8) or bb
+        }
+    }
+
     /** HP bar in the classic green / yellow / red. */
     fun hpBar(x: Int, y: Int, w: Int, frac: Float) {
         rect(x, y, w + 2, 4, INK)

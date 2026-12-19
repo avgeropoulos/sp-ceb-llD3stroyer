@@ -101,7 +101,7 @@ object World {
             "#.WwDwW..==...WDwW.#",
             "#...=....==....=...#",
             "#...============..*#",
-            "#.S......==.......*#",
+            "#.S......==.......u#",
             "#........==...***..#",
             "#..HHHHHH==........#",
             "#..HHHHHH==..FFFFF.#",
@@ -285,7 +285,7 @@ object World {
             "#.,,,,,,..==.,,,,,,#",
             "#.,,,,,,..==.,,,,,,#",
             "#.........==.......#",
-            "#*.*......==.....*.#",
+            "#u.*......==.....*.#",
             "########.==.########",
         ),
         Tune.ROUTE,
@@ -359,7 +359,7 @@ object World {
             "#...,,,,,,,,......~~~~~~.....,,,,,,,,..#",
             "#...,,,,,,,,......~~~~~~.....,,,,,,,,..#",
             "#...,,,,,,,,..**..~~~~~~..**.,,,,,,,,..#",
-            "#.............**.............,,,,,,,,..#",
+            "#.............*u.............,,,,,,,,..#",
             "########################################",
         ),
         Tune.ROUTE,
@@ -413,7 +413,7 @@ object World {
             "####...,,,,,,###.......#",
             "##.........,,,###.......",
             "##.........,,,,,,.......",
-            "##,,,,###..,,,,,,..**..#",
+            "##,,,,###..,,,,,,..*u..#",
             "##,,,,###..........**..#",
             "########################",
             "########################",
@@ -466,7 +466,18 @@ object World {
         signs = mapOf((17 to 11) to "TIDEPORT\nTHE CITY BY THE SEA"),
         npcs = listOf(
             NpcDef("swim", 8, 12, Look.SWIMMER, wander = true, text = "MARINA, THE GYM LEADER, IS THE BEST SWIMMER IN TOWN. HER CRITTERS ARE FAST!"),
-            NpcDef("sailor", 16, 13, Look.OLDMAN, face = Dir.LEFT, text = "ELECTRIC AND GRASS CRITTERS MAKE SHORT WORK OF WATER CRITTERS, MATEY."),
+            NpcDef("sailor", 16, 13, Look.OLDMAN, face = Dir.LEFT, talk = script { c ->
+                if (!c.flag("champion")) {
+                    say("ELECTRIC AND GRASS CRITTERS MAKE SHORT WORK OF WATER CRITTERS, MATEY.",
+                        "WHEN YOU'RE A CHAMPION, I'LL SAIL YOU TO CORAL COVE. STRANGE CRITTERS LIVE THERE!")
+                    return@script
+                }
+                yield(Cmd.Ask("AHOY, CHAMPION! SHALL I SAIL YOU TO CORAL COVE?"))
+                if (c.yes) {
+                    say("ANCHORS AWEIGH!")
+                    yield(Cmd.Warp("cove", 10, 13, Dir.UP))
+                }
+            }),
         ),
     )
 
@@ -864,9 +875,62 @@ object World {
         ),
     )
 
+    // ------------------------------------------------------------------ Coral Cove (after the credits)
+
+    private val cove = MapDef(
+        "cove", "CORAL COVE",
+        listOf(
+            "~~~~~~~~~~~~~~~~~~~~",
+            "~~~~~ssssssssss~~~~~",
+            "~~~sssu..Q...usss~~~",
+            "~~ss..,,,...,,,..ss~",
+            "~ss...,,,...,,,...s~",
+            "~s....,,,...,,,...s~",
+            "~s........=.......s~",
+            "~s..,,,,..=..,,,,.s~",
+            "~s..,,,,..=..,,,,.s~",
+            "~s..,,,,..=..,,,,.s~",
+            "~ss.......=......ss~",
+            "~~sss.....=....sss~~",
+            "~~~~ssssss=ssssss~~~",
+            "~~~~~~~~~s=s~~~~~~~~",
+            "~~~~~~~~~~=~~~~~~~~~",
+            "~~~~~~~~~~=~~~~~~~~~",
+        ),
+        Tune.ROUTE, border = '~',
+        wild = listOf(Wild(23, 30, 33, 30), Wild(24, 30, 33, 25), Wild(25, 30, 34, 30), Wild(20, 31, 33, 15)),
+        signs = emptyMap(),
+        npcs = listOf(
+            NpcDef("sailor", 9, 12, Look.OLDMAN, face = Dir.RIGHT, talk = script { c ->
+                yield(Cmd.Ask("READY TO SAIL BACK TO TIDEPORT?"))
+                if (c.yes) yield(Cmd.Warp("tide", 16, 12, Dir.DOWN))
+            }),
+            NpcDef("coral", 16, 6, Look.SWIMMER, face = Dir.LEFT, sight = 4,
+                trainer = Trainer("SWIMMER", "CORAL", listOf(24 to 33, 25 to 34), 40, "CORAL: WIPED OUT!"),
+                intro = "THIS IS MY FAVORITE BEACH! LET'S BATTLE ON THE SAND!", after = "AT NIGHT, A STRANGE LIGHT SHINES OVER THE SHRINE."),
+            NpcDef("sandy", 4, 10, Look.GIRL, face = Dir.UP, sight = 3,
+                trainer = Trainer("PICNICKER", "SANDY", listOf(23 to 33, 4 to 35), 40, "SANDY: MY CRABBLE!"),
+                intro = "I'M BUILDING SAND CASTLES WITH MY CRITTERS!", after = "THEY SAY LUNARA ONLY VISITS WHEN THE MOON IS OUT."),
+            NpcDef("lunara", 9, 3, Look.LUNARA, face = Dir.DOWN,
+                show = { it.flags.contains("champion") && it.isNight() && !it.flags.contains("lunara") },
+                talk = script { c ->
+                    say("THE MOONLIGHT SHIMMERS...", "LUUU-NAAA!")
+                    yield(Cmd.Wild(26, 45))
+                    if (c.choice == Battle.Result.RUN.ordinal) {
+                        say("LUNARA IS STILL FLOATING IN THE MOONLIGHT...")
+                        return@script
+                    }
+                    if (c.choice == Battle.Result.CAUGHT.ordinal) say("LUNARA JOINED YOUR TEAM! YOU CAUGHT BOTH LEGENDS!")
+                    else say("LUNARA FLEW BACK UP TO THE MOON...", "MAYBE IT WILL RETURN ANOTHER NIGHT.")
+                    yield(Cmd.SetFlag("lunara"))
+                    yield(Cmd.Refresh)
+                }),
+        ),
+    )
+
     val maps: Map<String, MapDef> = listOf(
         sprout, home, houseSprout, lab, route1, maple, houseMaple, route2, moss, tide, houseTide,
-        route3, spark, houseSpark, gym1, gym2, gym3, center, mart, cave, peak,
+        route3, spark, houseSpark, gym1, gym2, gym3, center, mart, cave, peak, cove,
     ).associateBy { it.id }
 
     operator fun get(id: String): MapDef = maps[id] ?: error("No map '$id'")

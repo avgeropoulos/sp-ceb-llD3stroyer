@@ -38,6 +38,15 @@ object CritterArt {
     private val SHARK = c(0xFF6888B8)
     private val CAP = c(0xFFE84838)
     private val GOLD = c(0xFFF8C830)
+    private val CRAB = c(0xFFE86848)
+    private val PUFF = c(0xFF78C8E0)
+    private val SPIKE = c(0xFFF8E8A0)
+    private val GULL = c(0xFFF0F0F0)
+    private val GULL_WING = c(0xFF98A8B8)
+    private val NIGHT = c(0xFF283068)
+    private val INDIGO = c(0xFF4850A0)
+    private val MOONY = c(0xFFF8F0B0)
+    private val MOON_WING = c(0xFFC0C8F0)
 
     private val cache = HashMap<Int, Sprite>()
 
@@ -399,6 +408,69 @@ object CritterArt {
                     p.poly(22f, 16f, 26f, 16f, 24f, 21f, c = ORANGE, flat = true)
                     p.eye(20.5f, 13f, 1.8f)
                     p.line(17, 10, 21, 11, OUTLINE)
+                }
+                p.mirror()
+            }
+            23 -> { // CRABBLE
+                for (k in 0 until 3) p.ell(11f - k, 38f + k * 3, 3f, 1.6f, CRAB)
+                p.ell(8f, 24f, 6f, 7f, CRAB)
+                p.line(4, 21, 9, 24, OUTLINE)
+                p.rect(19, 18, 2, 9, CRAB)
+                p.ell(24f, 34f, 15f, 10f, CRAB)
+                p.ell(17f, 29f, 3f, 2f, GRAY)
+                p.ell(24f, 27f, 3f, 2f, GRAY)
+                if (face) {
+                    p.ell(24f, 38f, 8f, 4f, CREAM)
+                    p.line(22, 37, 23, 37, OUTLINE)
+                }
+                p.ell(20f, 17f, 3f, 3f, CRAB)
+                if (face) p.bigEye(20f, 16.5f, 2.6f)
+                p.mirror()
+            }
+            24 -> { // PUFFLO
+                for (k in 0 until 7) {
+                    val a = Math.PI / 2 + k * Math.PI / 6
+                    val cx = 24f + kotlin.math.cos(a).toFloat() * 17f
+                    val cy = 28f - kotlin.math.sin(a).toFloat() * 16f
+                    p.poly(cx, cy - 3f, cx - 3f, cy + 2f, cx + 3f, cy + 2f, c = SPIKE, flat = true)
+                }
+                p.ell(8f, 31f, 3f, 5f, FIN)
+                p.ell(24f, 28f, 16f, 15f, PUFF)
+                if (face) {
+                    p.ell(24f, 34f, 10f, 7f, PALE)
+                    p.bigEye(18f, 23f, 3.5f)
+                    p.ell(24f, 33f, 2.5f, 2f, PINK, flat = true)
+                }
+                p.mirror()
+                p.under { poly(24f, 42f, 19f, 47f, 29f, 47f, c = FIN) }
+            }
+            25 -> { // GULLIP
+                p.poly(16f, 24f, 1f, 16f, 3f, 29f, 16f, 35f, c = GULL_WING)
+                p.poly(1f, 16f, 2f, 22f, 6f, 19f, c = INK, flat = true)
+                p.ell(19f, 45f, 3f, 1.6f, BEAK)
+                p.ell(24f, 31f, 10f, 13f, GULL)
+                p.ell(24f, 16f, 8f, 7f, GULL)
+                if (face) {
+                    p.poly(19f, 18f, 29f, 18f, 24f, 26f, c = YELLOW, flat = true)
+                    p.set(24, 22, RED)
+                    p.eye(20f, 14f, 1.8f)
+                    p.line(17, 11, 21, 12, OUTLINE)
+                }
+                p.mirror()
+            }
+            26 -> { // LUNARA
+                p.ell(24f, 18f, 16f, 16f, NIGHT, flat = true)
+                p.set(10, 9, PAPER); p.set(14, 30, PAPER); p.set(8, 20, MOONY)
+                p.poly(20f, 20f, 1f, 8f, 2f, 24f, 6f, 35f, 18f, 32f, c = MOON_WING)
+                p.set(7, 18, PAPER); p.set(10, 26, PAPER)
+                p.poly(22f, 39f, 17f, 47f, 24f, 45f, c = MOON_WING)
+                p.ell(24f, 30f, 7f, 12f, INDIGO)
+                p.ell(24f, 17f, 7f, 6f, INDIGO)
+                p.ell(24f, 6f, 6f, 5f, MOONY, flat = true)
+                p.ell(24f, 4.5f, 5f, 3.8f, NIGHT, flat = true)
+                if (face) {
+                    p.eye(21f, 16f, 2f, pupil = c(0xFF58E8F8))
+                    p.line(22, 21, 23, 21, OUTLINE)
                 }
                 p.mirror()
             }

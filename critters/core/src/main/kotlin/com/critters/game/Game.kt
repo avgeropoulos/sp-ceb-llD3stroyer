@@ -30,12 +30,44 @@ class Npc(val def: NpcDef) {
     val id get() = def.id
 }
 
+/** The phone's clock, for day and night. Tests use a fixed one. */
+interface Clock {
+    fun hour(): Int
+    /** Counts up by one each calendar day (for berries that regrow daily). */
+    fun day(): Long
+
+    object System : Clock {
+        override fun hour() = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        override fun day(): Long {
+            val c = java.util.Calendar.getInstance()
+            return c.get(java.util.Calendar.YEAR) * 400L + c.get(java.util.Calendar.DAY_OF_YEAR)
+        }
+    }
+
+    class Fixed(var h: Int, var d: Long = 1) : Clock {
+        override fun hour() = h
+        override fun day() = d
+    }
+}
+
 class Game(
     val pad: Pad = Pad(),
     val audio: Audio = Audio.Silent,
     val store: SaveStore = SaveStore.Memory(),
     val rng: Random = Random,
+    val clock: Clock = Clock.System,
 ) {
+    enum class TimeOfDay { MORNING, DAY, EVENING, NIGHT }
+
+    fun timeOfDay(): TimeOfDay = when (clock.hour()) {
+        in 6..8 -> TimeOfDay.MORNING
+        in 9..16 -> TimeOfDay.DAY
+        in 17..19 -> TimeOfDay.EVENING
+        else -> TimeOfDay.NIGHT
+    }
+
+    fun isNight() = timeOfDay() == TimeOfDay.NIGHT
+
     enum class Scene { TITLE, INTRO, WORLD, BATTLE, EVOLVE, CREDITS }
 
     val screen = Screen()
@@ -325,6 +357,7 @@ class Game(
         moveT = 16
         jumping = false
         refreshNpcs(reset = true)
+        fx = x; fy = y; fPrevX = x; fPrevY = y
         if (map.tune != currentTune || old === map) playMusic(map.tune)
         mapLabel = if (!map.indoor && map.id != old.id) 120 else if (map.indoor) 0 else mapLabel
     }
@@ -417,6 +450,7 @@ class Game(
 
     private fun updateWorld() {
         updateGuide()
+        if (tick % 300 == 0 && scriptIt == null) refreshNpcs()
         if (mapLabel > 0) mapLabel--
         if (bumpCool > 0) bumpCool--
         for (n in npcs) updateNpc(n)
@@ -430,6 +464,7 @@ class Game(
                     jumping = false
                     // A ledge jump covers two tiles: the ledge and the one below.
                     if (!solidAt(px + moveDir.dx, py + moveDir.dy) && npcAt(px + moveDir.dx, py + moveDir.dy) == null) {
+                        followTo(px, py)
                         px += moveDir.dx; py += moveDir.dy
                         moveT = 0
                         jumpLanding = true
@@ -437,6 +472,7 @@ class Game(
                     }
                 }
                 jumpLanding = false
+                lastStepEnd = tick
                 if (scriptIt == null) arrived() else if (waitWalk && playerPath.isEmpty() && npcs.none { it.moving || it.path.isNotEmpty() }) {
                     waitWalk = false; resume()
                 } else if (playerPath.isNotEmpty()) startStep(playerPath.removeFirst(), scripted = true)
@@ -475,9 +511,16 @@ class Game(
             turnHold = 0
             return
         }
-        if (d != face && held[btnOf(d).ordinal] < 6) {
+        // From a standstill, a quick tap only turns you around; hold the button to walk.
+        // While already walking, changing direction keeps you moving.
+        val walking = tick - lastStepEnd <= 2
+        if (d != face && !walking) {
             face = d
-            turnHold = 1
+            turnHold = 7
+            return
+        }
+        if (turnHold > 0 && !walking) {
+            turnHold--
             return
         }
         face = d
@@ -485,6 +528,7 @@ class Game(
     }
 
     private var jumpLanding = false
+    private var lastStepEnd = -100
     private val playerPath = ArrayDeque<Dir>()
 
     private fun btnOf(d: Dir) = when (d) { Dir.UP -> Btn.UP; Dir.DOWN -> Btn.DOWN; Dir.LEFT -> Btn.LEFT; Dir.RIGHT -> Btn.RIGHT }
@@ -534,7 +578,27 @@ class Game(
         startStep(d)
     }
 
+    // ---------------------------------------------------------------- the critter that follows you
+
+    private var fx = 0
+    private var fy = 0
+    private var fPrevX = 0
+    private var fPrevY = 0
+
+    /** The critter walking behind you: your first critter that hasn't fainted. */
+    val follower: Critter? get() = party.firstOrNull { !it.fainted }
+
+    fun followerPos() = fx to fy
+
+    private fun followerShown() = follower != null && (fx != px || fy != py) && scene == Scene.WORLD
+
+    private fun followTo(x: Int, y: Int) {
+        fPrevX = fx; fPrevY = fy
+        fx = x; fy = y
+    }
+
     private fun startStep(d: Dir, scripted: Boolean = false) {
+        followTo(px, py)
         face = d
         moveDir = d
         px += d.dx
@@ -595,7 +659,9 @@ class Game(
             var r = rng.nextInt(total)
             val w = map.wild.first { r -= it.weight; r < 0 }
             val level = w.min + rng.nextInt(w.max - w.min + 1)
-            startBattle(listOf(Critter(Dex[w.species], level, rng)), null, Tune.BATTLE, false) {}
+            // Ghosts come out at night.
+            val species = if (isNight() && !map.cave && rng.nextInt(4) == 0) (if (level >= 26) 18 else 17) else w.species
+            startBattle(listOf(Critter(Dex[species], level, rng)), null, Tune.BATTLE, false) {}
         }
     }
 
@@ -675,6 +741,32 @@ class Game(
     private fun interact() {
         val tx = px + face.dx
         val ty = py + face.dy
+        val pal = follower
+        if (pal != null && followerShown() && tx == fx && ty == fy && npcAt(tx, ty) == null) {
+            audio.cry(pal.species.id)
+            val mood = when {
+                pal.hp < pal.maxHp / 4 -> "${pal.name} LOOKS TIRED. LET'S VISIT A CRITTER CENTER."
+                pal.status != Status.OK -> "${pal.name} DOESN'T FEEL VERY WELL."
+                isNight() && rng.nextInt(2) == 0 -> "${pal.name} IS YAWNING. IT'S GETTING SLEEPY."
+                else -> listOf(
+                    "${pal.name} IS HAPPY TO BE WITH YOU!", "${pal.name} IS LOOKING AROUND CURIOUSLY.",
+                    "${pal.name} WANTS TO PLAY!", "${pal.name} GAVE YOU A BIG HUG!", "${pal.name} IS DANCING AROUND!",
+                )[rng.nextInt(5)]
+            }
+            runScript(script { say(mood) }, null)
+            return
+        }
+        if (map.at(tx, ty) == 'u') {
+            if (berryReady(tx, ty)) {
+                val prefix = "berry_${map.id}_${tx}_${ty}_"
+                flags.removeAll { it.startsWith(prefix) }
+                flags += prefix + clock.day()
+                runScript(script { yield(Cmd.GiveItem(Item.BERRY)) }, null)
+            } else {
+                runScript(script { say("THERE ARE NO BERRIES LEFT. NEW ONES WILL GROW BY TOMORROW!") }, null)
+            }
+            return
+        }
         var n = npcAt(tx, ty)
         if (n == null && map.at(tx, ty) == 'T') n = npcAt(tx + face.dx, ty + face.dy)
         if (n != null) {
@@ -696,7 +788,7 @@ class Game(
     }
 
     private fun talkTo(n: Npc) {
-        if (n.def.look != Art.Look.BALL && n.def.look != Art.Look.SOLARIS) n.face = face.opposite
+        if (n.def.look !in listOf(Art.Look.BALL, Art.Look.SOLARIS, Art.Look.LUNARA)) n.face = face.opposite
         val d = n.def
         val beaten = beatFlag(n) in flags
         when {
@@ -973,6 +1065,8 @@ class Game(
         })
     }
 
+    fun berryReady(x: Int, y: Int) = "berry_${map.id}_${x}_${y}_${clock.day()}" !in flags
+
     fun setRespawnHere() {
         respawn = Respawn(map.id, px, py, returnStack.toList())
     }
@@ -1068,7 +1162,9 @@ class Game(
         val ty0 = Math.floorDiv(camY, 16)
         for (ty in ty0..ty0 + 9) {
             for (tx in tx0..tx0 + 10) {
-                s.blit(Art.tile(map.at(tx, ty), frame), tx * 16 - camX, ty * 16 - camY)
+                val ch = map.at(tx, ty)
+                s.blit(Art.tile(ch, frame), tx * 16 - camX, ty * 16 - camY)
+                if (ch == 'u' && berryReady(tx, ty)) s.blit(Art.berries, tx * 16 - camX, ty * 16 - camY)
             }
         }
         // People, sorted so nearer ones overlap farther ones.
@@ -1082,6 +1178,7 @@ class Game(
                 when (n.def.look) {
                     Art.Look.BALL -> s.blit(Art.ball, nx, ny)
                     Art.Look.SOLARIS -> s.blitScaled(CritterArt.front(22), nx - 8, ny - 18 + if (tick / 20 % 2 == 0) 0 else 1, 32, 32)
+                    Art.Look.LUNARA -> s.blitScaled(CritterArt.front(26), nx - 8, ny - 20 + if (tick / 24 % 2 == 0) 0 else 2, 32, 32)
                     else -> {
                         val (sp, flip) = personSprite(n.def.look, n.face, n.moveT in 4..12, n.step)
                         s.blit(sp, nx, ny - 4, flip)
@@ -1096,8 +1193,25 @@ class Game(
             s.blit(sp, 64, 60 - jumpLift, flip)
             if (map.at(px, py) == ',' && moveT >= 8) s.blit(grassFront, 64, 64)
         }
+        val pal = follower
+        if (pal != null && followerShown()) {
+            val adjacent = kotlin.math.abs(fx - fPrevX) + kotlin.math.abs(fy - fPrevY) == 1
+            val fbx = if (adjacent) fx * 16 - (fx - fPrevX) * back else fx * 16
+            val fby = if (adjacent) fy * 16 - (fy - fPrevY) * back else fy * 16
+            val hop = if (moving && (moveT / 4) % 2 == 0) 2 else if (!moving && (tick / 30) % 2 == 0) 1 else 0
+            list += Draw(fby - camY) {
+                s.rect(fbx - camX + 4, fby - camY + 13, 8, 2, 0x50000000)
+                s.blit(CritterArt.icon(pal.species.id), fbx - camX, fby - camY - hop)
+            }
+        }
         list.sortBy { it.y }
         list.forEach { it.f() }
+        if (!map.indoor && !map.cave) when (timeOfDay()) {
+            TimeOfDay.MORNING -> s.tint(1f, 0.96f, 0.88f)
+            TimeOfDay.EVENING -> s.tint(1f, 0.82f, 0.7f)
+            TimeOfDay.NIGHT -> s.tint(0.48f, 0.52f, 0.82f)
+            TimeOfDay.DAY -> {}
+        }
         drawGuide(camX, camY)
 
         if (mapLabel > 0) {

@@ -6,7 +6,7 @@ package com.critters.game
  */
 object Guide {
     /** Where the story wants you to go: an NPC on a map, and what to say about it. */
-    class Goal(val map: String, val npc: String, val away: String, val here: String)
+    class Goal(val map: String, val npc: String, val away: String, val here: String, val missing: String? = null)
 
     fun goal(g: Game): Goal? {
         val f = g.flags
@@ -25,6 +25,11 @@ object Guide {
                 "YOUR RIVAL IS WAITING. WALK UP TO HIM!")
             "solaris" !in f -> Goal("peak", "solaris", "GO BACK UP TO SUMMIT PEAK.",
                 "WALK UP TO THE LEGENDARY SOLARIS AND PRESS A!")
+            "champion" in f && "lunara" !in f ->
+                if (g.map.id == "cove") Goal("cove", "lunara", "", "WALK UP TO LUNARA AND PRESS A!",
+                    missing = "LUNARA ONLY COMES OUT AT NIGHT. COME BACK WHEN IT'S DARK OUTSIDE!")
+                else Goal("tide", "sailor", "TAKE THE BOAT FROM TIDEPORT TO CORAL COVE! FOLLOW THE ARROW.",
+                    "TALK TO THE SAILOR TO SAIL TO CORAL COVE.")
             else -> null
         }
     }
@@ -94,7 +99,8 @@ object Guide {
         val goal = goal(g) ?: return null
         val m = g.map
         if (m.id == goal.map) {
-            val npc = g.npcs.firstOrNull { it.id == goal.npc } ?: return null
+            val npc = g.npcs.firstOrNull { it.id == goal.npc }
+                ?: return goal.missing?.let { Plan(null, -1, -1, false, it) }
             // Stand next to them, or across a counter from them.
             val spots = HashMap<Pair<Int, Int>, Dir>()
             for (d in Dir.entries) {

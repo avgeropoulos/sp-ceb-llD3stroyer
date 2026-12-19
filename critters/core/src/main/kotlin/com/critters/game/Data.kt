@@ -199,6 +199,19 @@ object Dex {
             listOf(1 to Move.FLAME_WHEEL, 1 to Move.WING_ATTACK, 30 to Move.AGILITY, 34 to Move.FLAMETHROWER,
                 38 to Move.SKY_DIVE, 42 to Move.SOLAR_FLARE),
             kind = "SUN", dex = "A LEGEND SAYS IT CARRIES THE SUN ACROSS THE SKY EACH MORNING."),
+        Species(23, "CRABBLE", listOf(Type.ROCK, Type.WATER), 52, 82, 98, 42, 150, 90,
+            listOf(1 to Move.TACKLE, 1 to Move.HARDEN, 1 to Move.WATER_GUN, 28 to Move.ROCK_THROW, 32 to Move.BUBBLE_BEAM,
+                38 to Move.ROCK_SLIDE),
+            kind = "SHORE CRAB", dex = "IT SIDESTEPS ALONG THE BEACH AND PINCHES TOES THAT GET TOO CLOSE."),
+        Species(24, "PUFFLO", listOf(Type.WATER), 74, 62, 72, 48, 150, 90,
+            listOf(1 to Move.TACKLE, 1 to Move.WATER_GUN, 1 to Move.POISON_STING, 30 to Move.BUBBLE_BEAM, 36 to Move.BODY_SLAM),
+            kind = "BALLOON", dex = "WHEN IT GETS SCARED IT PUFFS UP INTO A SPIKY BALL AND FLOATS AWAY."),
+        Species(25, "GULLIP", listOf(Type.WATER, Type.FLYING), 56, 66, 50, 96, 150, 90,
+            listOf(1 to Move.GUST, 1 to Move.WATER_GUN, 1 to Move.QUICK_STRIKE, 30 to Move.WING_ATTACK, 38 to Move.WAVE_CRASH),
+            kind = "SEAGULL", dex = "IT STEALS SNACKS FROM PICNICS ON THE BEACH, THEN LAUGHS ABOUT IT."),
+        Species(26, "LUNARA", listOf(Type.GHOST, Type.FLYING), 100, 96, 96, 110, 10, 255,
+            listOf(1 to Move.SHADOW_BALL, 1 to Move.SKY_DIVE, 1 to Move.HYPNOSIS, 40 to Move.AGILITY),
+            kind = "MOON", dex = "IT ONLY COMES OUT ON CLEAR NIGHTS. ITS WINGS SHINE LIKE THE FULL MOON."),
     )
 
     operator fun get(id: Int): Species = all[id - 1]
@@ -213,6 +226,7 @@ enum class Item(val label: String, val price: Int, val desc: String, val ball: F
     REVIVE("REVIVE", 1500, "REVIVES A FAINTED CRITTER."),
     CAPSULE("CAPSULE", 200, "CATCHES WILD CRITTERS.", 1f),
     SUPER_CAPSULE("SUPER CAPSULE", 600, "A BETTER CAPSULE.", 1.5f),
+    BERRY("BERRY", 0, "A SWEET BERRY. HEALS 20 HP."),
     ;
 
     val isBall get() = ball > 0f

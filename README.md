@@ -132,7 +132,7 @@ your screen. It has a 160 x 144 pixel screen, a D-pad and A / B / START / SELECT
 
 * **Pick a starter** in Prof. Hazel's lab: **Embit** (fire), **Drizzlet** (water) or
   **Sproutle** (grass). Your rival Ryder takes the one that's strong against yours.
-* **22 critters** to find, with 9 types (Normal, Fire, Water, Grass, Electric, Rock, Flying, Bug
+* **26 critters** to find, with 9 types (Normal, Fire, Water, Grass, Electric, Rock, Flying, Bug
   and Ghost) and a full type chart. Most of them evolve.
 * **Wild critters** live in tall grass and caves. Weaken them, then throw a **Capsule** to catch
   them. Sleep and paralysis make catching easier.
@@ -144,6 +144,14 @@ your screen. It has a 160 x 144 pixel screen, a D-pad and A / B / START / SELECT
   and meet the legendary **Solaris**.
 * **Critter Centers** heal your team, and their PC stores extra critters. **Marts** sell
   Capsules and Potions. You also get a Critterdex, a Trainer Card and a save game.
+* **Your critter follows you** around, like in the yellow version of the old games. Turn around
+  and press A to see how it's feeling.
+* **Day and night** follow the phone's clock: a warm morning, an orange evening and a blue
+  night. Ghost critters come out more after dark.
+* **Berry trees** have berries you can pick once a day (they heal 20 HP).
+* **After the credits:** the sailor in Tideport takes champions by boat to **Coral Cove**. The
+  island has three new critters (Crabble, Pufflo and Gullip), two trainers, and a shrine where
+  the second legendary, **Lunara**, appears only at night.
 * Every town and route has its own chiptune music, and every critter has its own cry. All of it is
   synthesized on the phone.
 

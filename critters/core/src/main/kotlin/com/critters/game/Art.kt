@@ -64,6 +64,47 @@ object Art {
         "aaaaaakkkkaaaaaa",
     )
 
+    /** A round bush that grows berries (the berries are drawn on top when they're ripe). */
+    val berryTree = art(
+        mapOf('a' to GRASS_L, 'k' to OUTLINE, 'd' to c(0xFF307838), 'm' to c(0xFF58B050), 'l' to c(0xFF98D870), 't' to c(0xFF905830)),
+        "aaaaaaaaaaaaaaaa",
+        "aaaaakkkkkkaaaaa",
+        "aaakkmmmmmmkkaaa",
+        "aakmmllmmmmmmkaa",
+        "akmmllmmmmllmmka",
+        "akmmmmmmmlllmmka",
+        "kmmlmmmmmmmmmmdk",
+        "kmllmmmmmlmmmmdk",
+        "kmmmmmmmllmmmddk",
+        "akmmmmmmmmmmddka",
+        "akddmmmmmmmdddka",
+        "aakkdddddddddkaa",
+        "aaaakkkttkkkaaaa",
+        "aaaaaakttkaaaaaa",
+        "aaaaakkkkkkaaaaa",
+        "aaaaaaaaaaaaaaaa",
+    )
+
+    val berries = art(
+        mapOf('k' to OUTLINE, 'r' to c(0xFFE83050), 'w' to PAPER, 'p' to c(0xFF8838C0)),
+        "................",
+        "................",
+        "................",
+        "......kk........",
+        ".....krwk...kk..",
+        ".....krrk..kpwk.",
+        "......kk...kppk.",
+        "...kk.......kk..",
+        "..kpwk...kk.....",
+        "..kppk..krwk....",
+        "...kk...krrk....",
+        ".........kk.....",
+        "................",
+        "................",
+        "................",
+        "................",
+    )
+
     private val pathPal = mapOf('p' to c(0xFFE8D8A8), 'q' to c(0xFFD0B880))
     val path = tiled(art(pathPal, "pppppppp", "pppppqpp", "pppppppp", "pqpppppp", "pppppppp", "pppppppp", "ppppqppp", "pppppppp"))
     val sand = tiled(
@@ -650,6 +691,7 @@ object Art {
         VOLTA(0xFFF8D020, 0xFF303038, 0xFFF8D020, 0xFF303038),
         BALL(0, 0),
         SOLARIS(0, 0),
+        LUNARA(0, 0),
     }
 
     class Frames(val down: Sprite, val downWalk: Sprite, val up: Sprite, val upWalk: Sprite, val left: Sprite, val leftWalk: Sprite)
@@ -813,9 +855,10 @@ object Art {
         'O' -> caveDoor
         'l' -> ladder
         'i' -> snow
+        'u' -> berryTree
         else -> black
     }
 
-    const val SOLID = "#~FSRCMGHWwnvyXxTBPbYQKrA "
+    const val SOLID = "#~FSRCMGHWwnvyXxTBPbYQKrAu "
     const val WARPS = "DEOl"
 }
