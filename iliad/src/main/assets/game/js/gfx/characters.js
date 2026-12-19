@@ -30,6 +30,10 @@ const WEAPON_LEN = {
   cicone: [1.34, 0.86], chieftain: [0.56, 0.12], cyclops: [0.89, 0.16], giant: [0.79, 0.16], shade: [1.26, 0.84],
   suitor: [1.3, 0.9], lord: [0.56, 0.12],
   telemachus: [1.4, 0.95], herdsman: [1.2, 0.8], athena: [1.45, 1.05], kinsman: [1.35, 0.95], eupeithes: [1.35, 0.95],
+  // the Iliad's long bronze spears (kinds.js bronzeSpear: length - grip ahead of the fist, grip behind)
+  achilles: [1.85, 1.05], odysseus: [1.55, 1.05], ajax: [1.55, 1.05], menelaus: [1.55, 1.05], diomedes: [1.55, 1.05],
+  antilochus: [1.55, 1.05], agamemnon: [1.55, 1.05], hector: [1.55, 1.05],
+  achaean: [1.5, 1.0], myrmidon: [1.5, 1.0], trojan: [1.45, 0.95], trojanLord: [1.45, 0.95],
 };
 
 const CONTACT_DIRS = [

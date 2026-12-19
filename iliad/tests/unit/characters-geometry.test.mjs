@@ -39,6 +39,14 @@ const VARIANTS = [
   ['lotophage', {}], ['irus', {}], ['phaeacian', { variant: 'chiton' }], ['phaeacian', { variant: 'loincloth' }],
   ['kinsman', {}], ['eupeithes', {}],
 ];
+// the Iliad
+const ILIAD_HEROES = ['achilles', 'odysseus', 'ajax', 'menelaus', 'diomedes', 'antilochus', 'agamemnon', 'hector'];
+for (const hero of ILIAD_HEROES) {
+  for (const opts of [{}, { weapon: 'xiphos' }, { variant: 'unarmed' }, { variant: 'runner' }]) VARIANTS.push([hero, opts]);
+}
+VARIANTS.push(['achaean', { variant: 'runner' }], ['thracian', {}], ['rhesus', {}], ['dolon', {}], ['lycaon', {}], ['thersites', {}], ['thetis', {}]);
+// kinds whose look varies per seed: the factory prebuilds seeds 1-96 of each at boot
+const SEEDED = [['achaean', {}], ['myrmidon', {}], ['trojan', {}], ['trojanLord', {}], ['trojanArcher', {}], ['spartan', {}]];
 const ODYSSEY_KINDS = ['telemachus', 'herdsman', 'laertes', 'circe', 'hermes', 'athena', 'tiresias', 'lotophage', 'irus', 'phaeacian', 'kinsman', 'eupeithes'];
 const BUDGET = { high: 2500, medium: 2500, low: 1200 };
 
@@ -47,8 +55,9 @@ for (const quality of ['high', 'low']) {
     const rects = atlasRects(quality);
     const rectMap = { ...rects.cloth, ...rects.metal };
     const seen = new Set();
-    for (const [kind, opts] of VARIANTS) {
-      for (let seed = 1; seed <= 16; seed++) {
+    const runs = [...VARIANTS.map(([kind, opts]) => [kind, opts, 16]), ...SEEDED.map(([kind, opts]) => [kind, opts, 96])];
+    for (const [kind, opts, seeds] of runs) {
+      for (let seed = 1; seed <= seeds; seed++) {
         const { key, spec } = variantFor(kind, opts, seed);
         if (seen.has(key)) continue;
         seen.add(key);
@@ -99,6 +108,14 @@ test('KINDS carries the public facts for every kind', () => {
     if (k.attackClip) assert.ok(CLIPS[k.attackClip], `${kind} attack clip ${k.attackClip}`);
   }
   assert.ok(KINDS.scyllaHead && KINDS.scyllaHead.height === 1.2 && KINDS.scyllaHead.fly);
+  for (const kind of ILIAD_HEROES) {
+    const k = KINDS[kind];
+    assert.ok(k, kind);
+    assert.ok(k.height >= 1.6 && k.height <= 2.0, `${kind} height`);
+    assert.equal(k.style, 'hoplite', `${kind} style`);
+    assert.ok(k.weapon, `${kind} weapon`);
+    assert.ok(CLIPS[k.attackClip], `${kind} attack clip ${k.attackClip}`);
+  }
 });
 
 test('companions: Homeric looks vary per seed in a bounded set of variants', () => {
