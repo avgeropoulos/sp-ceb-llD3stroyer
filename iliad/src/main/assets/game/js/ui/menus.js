@@ -20,13 +20,15 @@ const PAD_KEYS = [
   ['Left stick', 'Move (push it all the way to sprint)'],
   ['Right stick', 'Look and turn'],
   ['X or RT', 'Cut (each press alternates forehand and backhand)'],
+  ['X + right stick', 'Aimed cut (8 directions): the cut goes the way the stick points'],
   ['Y', 'Thrust'],
   ['B', 'Shield bash'],
   ['LB (hold)', 'Shield up'],
   ['LT (hold, release)', 'Throw the spear, or draw and loose the bow'],
   ['RB or d-pad ← →', 'Change weapon'],
   ['A or d-pad ↑', 'Unleash the rage'],
-  ['R3', 'Next foe (lock-on)'],
+  ['D-pad ← ↑ →', 'Choose a gift of the gods (first, second, third) while they are offered'],
+  ['R3', 'Lock on / next target'],
   ['d-pad ↓', 'Recentre the view'],
   ['Start', 'Pause'],
 ];
@@ -554,6 +556,7 @@ export function createMenus(ctx) {
           <div class="mn-page" data-page="pad">
             <p class="mn-lead">Pair a Bluetooth controller (Xbox, PlayStation, Switch Pro or any Android gamepad) with the phone or tablet, then press A. Iliad Heroes is made for it; Iliad plays with it too.</p>
             <div class="mn-keys">${PAD_KEYS.map(([k, d]) => `<div><kbd>${k}</kbd><span>${d}</span></div>`).join('')}</div>
+            <p class="mn-note">Combos: X twice for The Dioscuri; X with the stick ↑ then ↓ for Sacker of Cities, ↘ then ↙ (or ↙ then ↘) for the Claws of Scylla.</p>
             <p class="mn-note">In the menus: d-pad or left stick to move, A to choose, B to go back, Start for the main button.</p>
           </div>
         </div>

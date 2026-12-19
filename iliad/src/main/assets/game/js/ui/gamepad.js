@@ -8,9 +8,11 @@
  * 8 Back/Select, 9 Start, 10 L3, 11 R3, 12 up, 13 down, 14 left, 15 right, 16 Home.
  *
  * In battle (and the Palaestra): left stick moves, right stick looks; X or RT cuts (alternating
- * forehand and backhand), Y thrusts, B bashes with the shield, LB holds the shield up, LT aims
- * and throws the spear (or draws the bow and looses), RB or d-pad left/right changes weapon,
- * A or d-pad up unleashes the rage, R3 switches the locked foe, d-pad down recentres, Start pauses.
+ * forehand and backhand; with the right stick pushed, along the stick: stickSlashDir), Y thrusts,
+ * B bashes with the shield, LB holds the shield up, LT aims and throws the spear (or draws the bow
+ * and looses), RB or d-pad left/right changes weapon, A or d-pad up unleashes the rage, R3 switches
+ * the locked foe, d-pad down recentres, Start pauses. While the gods offer gifts (player.boonOffer)
+ * d-pad left, up and right choose the first, second and third instead.
  * Anywhere else the controller moves a highlight through the menu's buttons: d-pad or left
  * stick to move, A to press, B to go back, Start to press the first button.
  */
@@ -25,9 +27,27 @@ export const PAD = Object.freeze({
   repeatNext: 0.16,
   throwFullS: 0.7, // LT held this long throws at full power
   nativeStale: 5000, // ms: a native controller silent this long is assumed gone
+  aimStick: 0.5, // the right stick past this when X/RT is pressed aims the cut
+  aimLookHold: 0.15, // s the right stick stops looking after an aimed cut
 });
 
 const SLASH_DIRS = [0, Math.PI]; // forehand (to the right) and backhand
+const SECTOR = Math.PI / 4;
+
+/**
+ * The right stick (x right, y down, as the pad reports it) → an aimed cut's screen-space dir
+ * (game/rules.js dirToken: 0 = rightward, PI/2 = up, -PI/2 = down), quantised to 8 directions,
+ * or null when the stick is within PAD.aimStick. The cut goes the way the stick points, as on the
+ * buttons layout's sword pad: right the forehand (R), left the backhand (L), down the overhead
+ * chop (D), up the uppercut (U), the diagonals between (down-right DR, down-left DL, ...).
+ */
+export function stickSlashDir(x, y) {
+  if (!(Math.hypot(x, y) > PAD.aimStick)) return null;
+  const i = Math.round(Math.atan2(-y, x) / SECTOR);
+  return i === 4 || i === -4 ? Math.PI : i * SECTOR;
+}
+
+const BOON_PADS = [14, 12, 15]; // d-pad left, up, right → gift 0, 1, 2
 
 export function createGamepad(ctx) {
   const native = { axes: new Float32Array(8), buttons: new Uint8Array(17), at: 0 };
@@ -53,6 +73,7 @@ export function createGamepad(ctx) {
   const pad = { lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0, connected: false, source: '' };
   let seenAt = -1e9;
   let slashI = 0;
+  let lookHoldTo = -1e9; // ctx.time.now until which the right stick does not look (an aimed cut)
   let aimHeld = false;
   let aimT0 = 0;
   let aimKind = '';
@@ -141,15 +162,19 @@ export function createGamepad(ctx) {
     const [mx, my] = stick(pad.lx, pad.ly);
     inp.padMoveX = mx;
     inp.padMoveZ = -my;
+    const cut = pressed(2) || pressed(7);
+    const aimed = cut ? stickSlashDir(pad.rx, pad.ry) : null;
+    if (aimed !== null) lookHoldTo = ctx.time.now + PAD.aimLookHold;
     const [lx, ly] = stick(pad.rx, pad.ry);
-    if (lx || ly) {
+    if ((lx || ly) && ctx.time.now >= lookHoldTo) {
       // a gentle curve: fine aim near the centre, a quick turn at the edge
       inp.dragYaw = (inp.dragYaw || 0) - Math.sign(lx) * lx * lx * PAD.lookYaw * dt;
       inp.dragPitch = (inp.dragPitch || 0) - Math.sign(ly) * ly * ly * PAD.lookPitch * dt;
     }
     inp.padShield = !!cur[4];
-    if (pressed(2) || pressed(7)) {
-      push({ type: 'slash', dir: SLASH_DIRS[slashI++ % 2] });
+    if (cut) {
+      if (aimed !== null) push({ type: 'slash', dir: aimed });
+      else push({ type: 'slash', dir: SLASH_DIRS[slashI++ % 2] });
     }
     if (pressed(3)) push({ type: 'thrust' });
     if (pressed(1)) push({ type: 'bash' });
@@ -170,9 +195,14 @@ export function createGamepad(ctx) {
         push({ type: 'switchWeapon', weapon: 'spear' });
       }
     }
-    if (pressed(5) || pressed(15)) push({ type: 'switchWeapon' });
-    if (pressed(14)) push({ type: 'switchWeapon' });
-    if (pressed(0) || pressed(12)) push({ type: 'rage' });
+    // a gift of the gods on offer: the d-pad chooses it (and does nothing else meanwhile)
+    const offer = !!(ctx.player && ctx.player.boonOffer);
+    if (offer) {
+      for (let i = 0; i < 3; i++) if (pressed(BOON_PADS[i])) push({ type: 'boon', index: i });
+    }
+    if (pressed(5) || (!offer && pressed(15))) push({ type: 'switchWeapon' });
+    if (!offer && pressed(14)) push({ type: 'switchWeapon' });
+    if (pressed(0) || (!offer && pressed(12))) push({ type: 'rage' });
     if (pressed(11)) push({ type: 'switchTarget', dir: 1 });
     if (pressed(13)) push({ type: 'recenter' });
     if (pressed(9) || pressed(8)) ctx.setMode('paused');
