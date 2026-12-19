@@ -18,6 +18,7 @@ import { createCombat } from './game/combat.js';
 import { createAI } from './game/ai.js';
 import { createPlayer } from './game/player.js';
 import { createStory } from './game/story.js';
+import { createLedger } from './game/ledger.js';
 import { CHAPTERS } from './game/chapters.js';
 import { createStoryHud } from './ui/story-hud.js';
 import { createVoyage } from './ui/voyage.js';
@@ -260,6 +261,7 @@ async function boot() {
   // The story director stands where the wave director stood (ctx.waves keeps its getters).
   ctx.waves = createStory(ctx);
   ctx.story = ctx.waves;
+  ctx.ledger = createLedger(ctx);
   ctx.hud = createHud(ctx);
   ctx.storyHud = createStoryHud(ctx);
   ctx.voyageTotals = { kills: 0, score: 0 };

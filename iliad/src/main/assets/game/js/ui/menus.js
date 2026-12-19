@@ -208,6 +208,13 @@ export function createMenus(ctx) {
     const s = storage();
     const b = (s && s.load('iliad.best', null)) || {};
     best = { score: +b.score || 0, kills: +b.kills || 0, day: +b.day || 0 };
+    // The lasting save (game/ledger.js) keeps the record too: the higher of the two stands.
+    const rec = ctx.ledger && ctx.ledger.meta && ctx.ledger.meta.record;
+    if (rec) {
+      best.score = Math.max(best.score, +rec.score || 0);
+      best.kills = Math.max(best.kills, +rec.kills || 0);
+      best.day = Math.max(best.day, +rec.day || 0);
+    }
     return best;
   }
   /** The chapter the voyage has reached (game/story.js saves it as each chapter ends). */
