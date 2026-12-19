@@ -9,7 +9,7 @@
 import { META_KEY, migrate, recordRun, addCounters, kleosFor } from './meta.js';
 
 function freshRun() {
-  return { id: null, number: 0, won: false, score: 0, kills: 0, hits: 0, time: 0, hpLost: 0, perfects: 0, combos: {}, maxChain: 0, rages: 0, spearKills: 0, retries: 0, difficulty: 'hero' };
+  return { id: null, number: 0, won: false, score: 0, kills: 0, hits: 0, time: 0, hpLost: 0, perfects: 0, combos: {}, maxChain: 0, rages: 0, spearKills: 0, retries: 0, resume: null, difficulty: 'hero' };
 }
 
 const fin = (x) => (Number.isFinite(x) && x > 0 ? x : 0);
@@ -61,6 +61,7 @@ export function createLedger(ctx) {
     r.id = (e && e.id) || null;
     r.number = (e && e.chapter) | 0;
     r.difficulty = (ctx.settings && ctx.settings.difficulty) || 'hero';
+    r.resume = (e && typeof e.resume === 'string' && e.resume) || null;
     L.run = r;
   });
   ev.on('hit', (e) => {
@@ -101,6 +102,8 @@ export function createLedger(ctx) {
     if (Number.isFinite(p.hpLost)) r.hpLost = fin(p.hpLost);
     if (Number.isFinite(p.retries)) r.retries = fin(p.retries);
     if (typeof p.difficulty === 'string') r.difficulty = p.difficulty;
+    // A run resumed from a checkpoint timed only the part after it (story.js resets S.t).
+    if ('resume' in p) r.resume = (typeof p.resume === 'string' && p.resume) || null;
     const prev = r.id && L.meta.chapters[r.id];
     const newBest = r.score > 0 && (!prev || r.score > prev.best);
     const kleosGained = kleosFor(r);

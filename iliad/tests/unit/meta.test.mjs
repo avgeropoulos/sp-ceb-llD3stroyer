@@ -109,6 +109,10 @@ test('meta: recordRun and addCounters are pure and fold the run in', () => {
   const m3 = recordRun(m2, run({ score: 2000, time: 80 }));
   assert.equal(m3.chapters.plague.best, 2000);
   assert.equal(m3.chapters.plague.bestTime, 80);
+  // A clear resumed from a checkpoint timed only the part after it: no new fastest time.
+  const m4 = recordRun(m3, run({ time: 25, resume: 'gate' }));
+  assert.equal(m4.chapters.plague.bestTime, 80);
+  assert.equal(m4.chapters.plague.clears, 4);
 
   // A lost run adds its counters but no Kleos and no clear.
   const lost = recordRun(m, run({ won: false }));

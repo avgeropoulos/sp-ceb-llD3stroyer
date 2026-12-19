@@ -143,7 +143,8 @@ export function addCounters(meta, partial) {
 
 /**
  * The save after a run ends: its counters are added; a won run also earns its Kleos and updates
- * the chapter record (best score, fastest time, clears) and the overall record.
+ * the chapter record (best score, fastest time, clears) and the overall record. A run resumed
+ * from a checkpoint (run.resume set) timed only the part after it, so it leaves bestTime alone.
  */
 export function recordRun(meta, run) {
   if (!isObj(run)) return meta;
@@ -153,7 +154,7 @@ export function recordRun(meta, run) {
   const chapters = { ...m.chapters };
   if (id) {
     const old = chapterRecord(chapters[id]);
-    const time = num(run.time);
+    const time = run.resume ? 0 : num(run.time);
     chapters[id] = {
       ...old,
       medals: old.medals.slice(),

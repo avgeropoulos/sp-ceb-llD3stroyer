@@ -120,6 +120,21 @@ test('ledger: a chapter played and cleared writes iliad.meta with counters, a re
   assert.deepEqual(L2.meta, after);
 });
 
+test('ledger: a clear resumed from a checkpoint counts but leaves the fastest time alone', () => {
+  const ctx = fakeCtx();
+  const L = createLedger(ctx);
+  const id = CHAPTERS[0].id;
+  playChapter(ctx.events);
+  ctx.events.emit('chapterComplete', { id, number: 1, next: 2, kills: 2, score: 1000, stats: {}, time: 300, hpLost: 20, retries: 0, resume: null, difficulty: 'hero' });
+  assert.equal(L.meta.chapters[id].bestTime, 300);
+  // "Fight again" from a checkpoint: story.js times the run from the checkpoint.
+  ctx.events.emit('chapterStart', { chapter: 1, id, title: 'x', tier: 1, place: null, resume: 'x', hero: 'achilles' });
+  assert.equal(L.run.resume, 'x');
+  ctx.events.emit('chapterComplete', { id, number: 1, next: 2, kills: 1, score: 400, stats: {}, time: 25, hpLost: 0, retries: 1, resume: 'x', difficulty: 'hero' });
+  assert.deepEqual(L.meta.chapters[id], { best: 1000, bestTime: 300, clears: 2, stars: 0, medals: [] });
+  assert.equal(L.run.resume, null, 'the next run starts fresh');
+});
+
 test('ledger: corrupt or missing storage never throws; an old iliad.best seeds the record', () => {
   const garbage = fakeCtx({ [META_KEY]: '{not json', 'iliad.best': JSON.stringify({ score: 777, kills: 9, day: 2 }) });
   const L = createLedger(garbage);
