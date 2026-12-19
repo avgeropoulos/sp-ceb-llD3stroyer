@@ -47,6 +47,7 @@ for (const hero of ILIAD_HEROES) {
 VARIANTS.push(['achaean', { variant: 'runner' }], ['thracian', {}], ['rhesus', {}], ['dolon', {}], ['lycaon', {}], ['thersites', {}], ['thetis', {}]);
 // kinds whose look varies per seed: the factory prebuilds seeds 1-96 of each at boot
 const SEEDED = [['achaean', {}], ['myrmidon', {}], ['trojan', {}], ['trojanLord', {}], ['trojanArcher', {}], ['spartan', {}]];
+SEEDED.push(['trojanShield', {}], ['trojanSkirmisher', {}]);
 const ODYSSEY_KINDS = ['telemachus', 'herdsman', 'laertes', 'circe', 'hermes', 'athena', 'tiresias', 'lotophage', 'irus', 'phaeacian', 'kinsman', 'eupeithes'];
 const BUDGET = { high: 2500, medium: 2500, low: 1200 };
 

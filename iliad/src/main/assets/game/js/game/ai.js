@@ -27,7 +27,7 @@ const HEIGHTS = {
   telemachus: 1.76, herdsman: 1.74, laertes: 1.7, circe: 1.7, hermes: 1.8, athena: 1.9, tiresias: 1.78,
   lotophage: 1.74, irus: 1.92, phaeacian: 1.78, kinsman: 1.8, eupeithes: 1.84, scyllaHead: 1.2,
   achilles: 1.86, odysseus: 1.76, ajax: 1.98, menelaus: 1.82, diomedes: 1.84, antilochus: 1.8, hector: 1.9,
-  thracian: 1.76, rhesus: 1.95, achaean: 1.78, myrmidon: 1.8, agamemnon: 1.84, thetis: 1.74, trojan: 1.76, trojanLord: 1.86, trojanArcher: 1.74, dolon: 1.72, lycaon: 1.74, thersites: 1.66,
+  thracian: 1.76, rhesus: 1.95, achaean: 1.78, myrmidon: 1.8, agamemnon: 1.84, thetis: 1.74, trojan: 1.76, trojanLord: 1.86, trojanArcher: 1.74, trojanShield: 1.8, trojanSkirmisher: 1.74, dolon: 1.72, lycaon: 1.74, thersites: 1.66,
 };
 const DEG = Math.PI / 180;
 
@@ -113,6 +113,31 @@ const FRONT_BEARINGS = [0, 35, -35];
 const WIDE_BEARINGS = [65, -65];        // Day 3 only
 const REAR_BEARINGS = [180, 145, -145]; // Day 3: the Immortals who came over the mountain
 const SLOT_DIST = 1.6;                  // engage slots sit at 1.5–1.7 m
+
+// A charge (stats.charge): from CHARGE.min..max m off, a director-granted tell of CHARGE.tell s,
+// then a run at speedMul × run speed (at most runMax s) into a heavy blow that shoves the player
+// shove m. At most one charge every gap s per actor; recover s to recover after it.
+export const CHARGE = Object.freeze({ min: 5, max: 8, tell: 0.8, speedMul: 2.2, runMax: 1.6, shove: 1.2, gap: 9, recover: 0.9 });
+
+/**
+ * §7 enemy guard: is a blow turned? A bash, a bleed, a thrust past 0.8 power, a blow flagged
+ * ignoreGuard (the overhead D cut, guard-breaking combos, executions) and any blow on a staggered
+ * or floored actor always land, and only frontal blows can be turned. A shield wall (stats.wall)
+ * turns every other frontal blow; anyone else turns it with p = blockChance (rng drawn only then).
+ */
+export function guardSucceeds(hit, stats, front, disabled, blockChance, rng) {
+  const kind = hit.kind || 'melee';
+  if (hit.ignoreGuard || kind === 'bash' || kind === 'bleed' || disabled) return false;
+  if ((kind === 'thrust' || kind === 'spearThrust') && (hit.power || 0) > 0.8) return false;
+  if (!front) return false;
+  if (stats && stats.wall === true) return true;
+  return blockChance > 0 && rng.chance(blockChance);
+}
+
+/** stats.unblockableEvery: the n-th player-targeted attack (1-based) is unblockable when n is a multiple of it. */
+export function unblockableAt(n, every) {
+  return every > 0 && n > 0 && n % every === 0;
+}
 
 const STATS_FALLBACK = { hp: 55, guard: 0.25, damage: 10, windup: 0.85, interval: [3, 4.5], walk: 1.4, run: 2.4, reach: 1.9, attackClip: 'thrust' };
 
@@ -209,7 +234,7 @@ export function createAI(ctx) {
   let playErrors = 0;
 
   // Per-frame snapshot. Doubles live in object fields (no per-frame boxing).
-  const F = { px: 0, pz: 0, gnow: 0, xMin: X_MIN, xMax: X_MAX, zMin: -200.5, zMax: 60.5 };
+  const F = { px: 0, pz: 0, gnow: 0, xMin: X_MIN, xMax: X_MAX, zMin: -200.5, zMax: 60.5, tryT: 0.5 };
   let boxes = null; // the scene's box colliders (world.colliders), refreshed each frame
   let playerAlive = false;
   let hasPlayer = false;
@@ -305,10 +330,15 @@ export function createAI(ctx) {
       this.fall = 0;            // Into the Gulf: 1 slide, 2 drop, 3 in the water
       this.fallY = 0.5; this.fallVY = 0.5; this.fallDX = 0.5; this.fallDZ = 0.5;
       this.helotPhase = 0;
-      this.attack = { kind: 'melee', damage: 0.5, reach: 0.5, halfAngle: 0.45, heavy: false, target: null };
+      this.charge = 0;          // stats.charge: 1 the tell, 2 the run, 3 the blow
+      this.chargeT = 0.5; this.chargeAt = 0.5;
+      this.attackN = 0;         // player-targeted wind-ups so far (stats.unblockableEvery)
+      this.unblockNext = false; // the wind-up under way is unblockable
+      this.attack = { kind: 'melee', damage: 0.5, reach: 0.5, halfAngle: 0.45, heavy: false, unblockable: false, shove: 0.5, target: null };
       this.result = { damage: 0.5, guarded: false, killed: false, cause: null };
       this.playAttack = { duration: 1.5, onStrike: () => resolveStrike(this), onEnd: null };
       this.playReact = { duration: 1.5 };
+      this.playCharge = { duration: 1.5 };
       this.playDeath = { duration: 1.5, onEnd: () => { this.animDone = true; } };
       // Reset the placeholders.
       this.facing = 0; this.guard = 0; this.blockChance = 0; this.staggerT = 0; this.strikeAt = -1; this.timeToStrike = 0;
@@ -318,7 +348,8 @@ export function createAI(ctx) {
       this.readyAt = 0; this.nextAttackAt = 0; this.lane = 0; this.speedMul = 1; this.deathT = 0; this.sinkT = -1;
       this.nudgeX = 0; this.nudgeZ = 0; this.nudgeT = 1;
       this.fallY = 0; this.fallVY = 0; this.fallDX = 0; this.fallDZ = 0;
-      this.attack.damage = 0; this.attack.reach = 0; this.result.damage = 0;
+      this.chargeT = 0; this.chargeAt = 0;
+      this.attack.damage = 0; this.attack.reach = 0; this.attack.shove = 0; this.result.damage = 0;
     }
 
     /**
@@ -417,13 +448,13 @@ export function createAI(ctx) {
   /** Spawns a Persian. opts: { facing, delay, role, variant, trainer, fromBehind } */
   function spawnEnemy(kind, x, z, opts = {}) {
     const stats = ENEMIES[kind] || STATS_FALLBACK;
-    const role = opts.role || (kind === 'archer' ? 'archer' : 'melee');
+    const role = opts.role || stats.role || (kind === 'archer' ? 'archer' : 'melee');
     const a = new Actor(kind, 'persian', role);
     a.stats = stats;
     a.hp = a.maxHp = stats.hp > 0 ? stats.hp : STATS_FALLBACK.hp;
     a.baseBlock = stats.guard || 0;
     a.blockChance = a.baseBlock;
-    a.attackClip = role === 'archer' ? 'shoot' : stats.attackClip || 'thrust';
+    a.attackClip = role === 'archer' ? (stats.keep ? stats.attackClip || 'throw' : 'shoot') : stats.attackClip || 'thrust';
     a.manualStrike = !clipInfo(a.attackClip);
     a.trainer = !!opts.trainer;
     a.fromBehind = !!opts.fromBehind;
@@ -434,7 +465,7 @@ export function createAI(ctx) {
     a.facing = opts.facing !== undefined ? opts.facing : a.fromBehind ? PI : 0;
     a.homeX = x;
     a.homeZ = z;
-    if (role === 'archer') {
+    if (role === 'archer' && !stats.keep) {
       // Archers keep well back (z < −25) and shoot at the allies.
       a.homeX = clamp(x, -5.5, 6.5);
       a.homeZ = -26 - ctx.rng.next() * 5;
@@ -661,10 +692,8 @@ export function createAI(ctx) {
 
     // §7 Enemy guard.
     const disabled = a.state === 'stagger' || a.state === 'knockdown';
-    const ignore = !!hit.ignoreGuard || isBash || kind === 'bleed' || disabled ||
-      ((kind === 'thrust' || kind === 'spearThrust') && power > 0.8);
     const front = Math.sin(a.facing) * -dx + Math.cos(a.facing) * -dz > 0.5;
-    const guarded = !ignore && front && a.blockChance > 0 && ctx.rng.chance(a.blockChance);
+    const guarded = guardSucceeds(hit, a.stats, front, disabled, a.blockChance, ctx.rng);
     const dmg = Math.max(0, (hit.damage || 0) * (guarded ? GUARDED_MUL : 1));
     res.damage = dmg;
     res.guarded = guarded;
@@ -707,6 +736,7 @@ export function createAI(ctx) {
 
     if (knockdown) {
       a.strikeAt = -1;
+      a.charge = 0;
       a.state = 'knockdown';
       a.stateT = KNOCKDOWN_T + 0.7 + GETUP_T;
       a.staggerT = a.stateT;
@@ -718,6 +748,7 @@ export function createAI(ctx) {
     } else if (stagger > 0) {
       // Stagger interrupts a wind-up (the new clip cancels its callbacks) and drops the guard.
       a.strikeAt = -1;
+      a.charge = 0;
       a.state = 'stagger';
       a.staggerT = stagger;
       a.stateT = stagger;
@@ -749,6 +780,7 @@ export function createAI(ctx) {
     a.state = 'dead';
     a.deathCause = cause;
     a.strikeAt = -1;
+    a.charge = 0;
     a.staggerT = 0;
     a.guard = 0;
     a.blockChance = 0;
@@ -1201,21 +1233,96 @@ export function createAI(ctx) {
     return Math.abs(rel) > LOCK.threatAngle ? HILT_REAR_GRACE : 0;
   }
 
-  /** Grants the candidate a player-targeted wind-up if the director allows it now. */
-  function tryDirector(c) {
-    if (cameraOverridden() || !playerAlive || dir.tokens < 1) return;
-    const base = c.stats.windup || 0.85;
-    const T = base * (motionMode() ? 1.15 : 1) * (day === 3 ? 0.9 : 1) + hiltRearGrace(c);
-    const strike = F.gnow + T;
-    if (Math.abs(strike - dir.lastStrikeAt) < dir.gap) return;
+  /**
+   * Whether the director grants a player-targeted blow landing F.tryT s from now: a token, the gap
+   * to the last strike and to every wind-up under way, and the cap on concurrent wind-ups.
+   */
+  function directorAllows() {
+    if (cameraOverridden() || !playerAlive || dir.tokens < 1) return false;
+    const strike = F.gnow + F.tryT;
+    if (Math.abs(strike - dir.lastStrikeAt) < dir.gap) return false;
     let active = 0;
     for (let i = 0; i < actors.length; i++) {
       const o = actors[i];
       if (!o.alive || o.state !== 'windup' || !o.targetIsPlayer || o.strikeAt < 0) continue;
       active++;
-      if (Math.abs(strike - o.strikeAt) < dir.gap) return;
+      if (Math.abs(strike - o.strikeAt) < dir.gap) return false;
     }
-    if (active < dir.windups) startWindup(c, T, true);
+    return active < dir.windups;
+  }
+
+  /** Grants the candidate a player-targeted wind-up if the director allows it now. */
+  function tryDirector(c) {
+    if (cameraOverridden() || !playerAlive || dir.tokens < 1) return;
+    const base = c.stats.windup || 0.85;
+    F.tryT = base * (motionMode() ? 1.15 : 1) * (day === 3 ? 0.9 : 1) + hiltRearGrace(c);
+    if (directorAllows()) startWindup(c, F.tryT, true);
+  }
+
+  /**
+   * A charge (stats.charge, CHARGE): an advancing foe CHARGE.min..max m from the player, granted a
+   * director token, tells for CHARGE.tell s and then runs in. True if it started.
+   */
+  function tryCharge(a) {
+    const ex = F.px - a.pos.x, ez = F.pz - a.pos.z;
+    const d = Math.sqrt(ex * ex + ez * ez);
+    if (d < CHARGE.min || d > CHARGE.max || a.trainer) return false;
+    const reach = a.stats.reach || 1.9;
+    F.tryT = CHARGE.tell + (d > reach ? (d - reach) / ((a.stats.run || 2.4) * CHARGE.speedMul) : 0);
+    if (!directorAllows()) return false;
+    const now = ctx.time.gnow;
+    const T = F.tryT;
+    a.state = 'windup';
+    a.charge = 1;
+    a.chargeT = 0;
+    a.chargeAt = now + CHARGE.gap;
+    a.timeToStrike = T;
+    a.strikeAt = now + T;
+    a.stateT = 0;
+    a.unblockNext = false;
+    // The thrust's strike frame lands about when he reaches the player (no onStrike: chargeTick strikes).
+    a.playCharge.duration = T / clipStrikeAt(a.attackClip);
+    play(a, a.attackClip, a.playCharge);
+    setGuard(a, false);
+    const iv = a.stats.interval || STATS_FALLBACK.interval;
+    a.nextAttackAt = now + Math.max(T + CHARGE.recover + 0.7, iv[0] + ctx.rng.next() * (iv[1] - iv[0]));
+    dir.tokens -= 1;
+    dir.lastWindupAt = now;
+    events.emit('enemyWindup', { actor: a, timeToStrike: T, targetIsPlayer: true, kind: 'charge' });
+    return true;
+  }
+
+  /** The charge under way: the tell (standing, facing him), then the run, then the blow. */
+  function chargeTick(a, gdt) {
+    a.chargeT += gdt;
+    if (!playerAlive || !a.targetIsPlayer) {
+      a.charge = 0;
+      a.strikeAt = -1;
+      a.state = 'recover';
+      a.stateT = 0.3;
+      a.hasGoal = false;
+      return;
+    }
+    const ex = F.px - a.pos.x, ez = F.pz - a.pos.z;
+    a.faceTo = Math.atan2(ex, ez);
+    a.hasFace = true;
+    if (a.charge === 1) {
+      a.hasGoal = false;
+      if (a.chargeT >= CHARGE.tell) { a.charge = 2; a.chargeT = 0; }
+      return;
+    }
+    const reach = a.stats.reach || 1.9;
+    if (ex * ex + ez * ez <= reach * reach || a.chargeT >= CHARGE.runMax) {
+      a.hasGoal = false;
+      a.charge = 3;
+      resolveStrike(a);
+      a.charge = 0;
+      if (a.alive && a.state === 'recover') a.stateT = CHARGE.recover;
+      return;
+    }
+    a.gx = F.px;
+    a.gz = F.pz;
+    goal(a, true, 0.05);
   }
 
   function startWindup(a, T, toPlayer) {
@@ -1232,11 +1339,24 @@ export function createAI(ctx) {
     const iv = a.stats.interval || STATS_FALLBACK.interval;
     const interval = a.trainer ? 3 : iv[0] + ctx.rng.next() * (iv[1] - iv[0]);
     a.nextAttackAt = now + Math.max(T + 0.7, interval);
-    if (toPlayer && !a.trainer) {
+    // Javelin men (role 'archer') throw at the player on their own interval, outside the director.
+    if (toPlayer && !a.trainer && a.role === 'melee') {
       dir.tokens -= 1;
       dir.lastWindupAt = now;
     }
-    if (a.team === 'persian') events.emit('enemyWindup', { actor: a, timeToStrike: T, targetIsPlayer: toPlayer });
+    // stats.unblockableEvery: every n-th blow at the player only a perfect parry stops (combat.actorStrike).
+    let unblock = false;
+    if (toPlayer && a.team === 'persian') {
+      a.attackN++;
+      unblock = unblockableAt(a.attackN, a.stats.unblockableEvery || 0);
+    }
+    a.unblockNext = unblock;
+    if (a.team !== 'persian') return;
+    if (unblock) {
+      events.emit('enemyWindup', { actor: a, timeToStrike: T, targetIsPlayer: toPlayer, unblockable: true });
+      // a glint on him (story-hud.js storyFx 'mark')
+      events.emit('storyFx', { kind: 'mark', at: [a.pos.x, a.groundY + a.height * 0.9, a.pos.z] });
+    } else events.emit('enemyWindup', { actor: a, timeToStrike: T, targetIsPlayer: toPlayer });
   }
 
   /**
@@ -1264,18 +1384,21 @@ export function createAI(ctx) {
 
   /** onStrike of the attack clip: the blow resolves through combat. */
   function resolveStrike(a) {
-    if (!a.alive || a.state !== 'windup') return;
+    // a charge strikes from chargeTick (charge 3), never from a clip callback
+    if (!a.alive || a.state !== 'windup' || a.charge === 1 || a.charge === 2) return;
     const combat = ctx.combat;
     a.strikeAt = -1;
     if (a.role === 'archer') {
-      if (a.foe && a.foe.alive && combat && combat.shootArrow) combat.shootArrow(a, a.foe);
+      if (a.foe && a.foe.alive && combat && combat.shootArrow) combat.shootArrow(a, a.foe, a.stats.projectile);
     } else {
       const atk = a.attack;
       atk.kind = a.attackClip === 'axe' ? 'axe' : 'melee';
       atk.damage = a.trainer ? 0 : (a.stats.damage || 0) * (a.role === 'ally' ? ALLY_DAMAGE_MUL : 1);
       atk.reach = a.stats.reach || 1.9;
       atk.halfAngle = ATTACK_HALF[a.attackClip] || 0.45;
-      atk.heavy = !!a.stats.heavy || (a.targetIsPlayer && !a.trainer && playerTurtling());
+      atk.heavy = !!a.stats.heavy || a.charge === 3 || (a.targetIsPlayer && !a.trainer && playerTurtling());
+      atk.unblockable = a.unblockNext && a.targetIsPlayer;
+      atk.shove = a.charge === 3 ? CHARGE.shove : 0;
       if (a.targetIsPlayer) {
         dir.lastStrikeAt = ctx.time.gnow;
         atk.target = 'player';
@@ -1286,6 +1409,7 @@ export function createAI(ctx) {
       }
       atk.target = null;
     }
+    a.unblockNext = false;
     // A perfect block staggers the attacker inside actorStrike; otherwise recover.
     if (a.alive && a.state === 'windup') {
       a.state = 'recover';
@@ -1299,14 +1423,15 @@ export function createAI(ctx) {
     const now = ctx.time.gnow;
     for (let i = 0; i < actors.length; i++) {
       const a = actors[i];
-      if (!a.alive || a.state !== 'windup' || !a.targetIsPlayer || a.strikeAt < 0) continue;
+      if (!a.alive || a.state !== 'windup' || !a.targetIsPlayer || a.strikeAt < 0 || a.charge > 0) continue;
       const remaining = Math.max(0, a.strikeAt - now) + SPEARCAM_GRACE;
       a.timeToStrike = remaining;
       a.strikeAt = now + remaining;
       a.playAttack.duration = remaining / clipStrikeAt(a.attackClip);
       play(a, a.attackClip, a.playAttack);
       a.nextAttackAt = Math.max(a.nextAttackAt, a.strikeAt + 0.7);
-      events.emit('enemyWindup', { actor: a, timeToStrike: remaining, targetIsPlayer: true });
+      if (a.unblockNext) events.emit('enemyWindup', { actor: a, timeToStrike: remaining, targetIsPlayer: true, unblockable: true });
+      else events.emit('enemyWindup', { actor: a, timeToStrike: remaining, targetIsPlayer: true });
     }
   });
 
@@ -1351,6 +1476,7 @@ export function createAI(ctx) {
   /** Wind-up and recovery, shared by every fighting role. Returns true while attacking. */
   function attackTick(a, gdt) {
     if (a.state === 'windup') {
+      if (a.charge > 0) { chargeTick(a, gdt); return true; }
       if (a.strikeAt > 0 && F.gnow >= a.strikeAt + (a.manualStrike ? 0 : STRIKE_FALLBACK)) resolveStrike(a);
       if (a.state === 'windup' && !a.targetIsPlayer && !(a.foe && a.foe.alive)) {
         // The target fell to someone else: lower the weapon.
@@ -1443,6 +1569,8 @@ export function createAI(ctx) {
       const s = a.slot;
       const ex = s.x - a.pos.x, ez = s.z - a.pos.z;
       const d = Math.sqrt(ex * ex + ez * ez);
+      // stats.charge: from 5–8 m off, a run into him instead of the walk to the slot
+      if (a.state === 'advance' && a.stats.charge === true && F.gnow >= a.chargeAt && F.gnow >= a.nextAttackAt && tryCharge(a)) return;
       a.gx = s.x;
       a.gz = s.z;
       goal(a, d > 6, 0.08);
@@ -1450,7 +1578,8 @@ export function createAI(ctx) {
       else if (a.state === 'engage' && d > 1.2) a.state = 'advance';
       a.hasFace = a.state === 'engage' || d < 2.5;
       if (a.hasFace) a.faceTo = Math.atan2(F.px - a.pos.x, F.pz - a.pos.z);
-      setGuard(a, d < 4);
+      // a shield wall (stats.wall) keeps its shield up
+      setGuard(a, d < 4 || a.stats.wall === true);
       if (a.state === 'engage') {
         const px = F.px - a.pos.x, pz = F.pz - a.pos.z;
         const reach = (a.stats.reach || 1.9) + 0.25;
@@ -1476,7 +1605,7 @@ export function createAI(ctx) {
       else if (a.state === 'engage' && d > 1.3) a.state = 'advance';
       a.hasFace = !!f && (a.state === 'engage' || d < 2.5);
       if (a.hasFace) a.faceTo = Math.atan2(f.pos.x - a.pos.x, f.pos.z - a.pos.z);
-      setGuard(a, d < 4);
+      setGuard(a, d < 4 || a.stats.wall === true);
       if (a.state === 'engage' && f) {
         const fx = f.pos.x - a.pos.x, fz = f.pos.z - a.pos.z;
         const reach = (a.stats.reach || 1.9) + 0.25;
@@ -1502,7 +1631,7 @@ export function createAI(ctx) {
         a.state = 'advance';
         a.hasFace = false;
       }
-      setGuard(a, d2 < 9);
+      setGuard(a, d2 < 9 || a.stats.wall === true);
       return;
     }
 
@@ -1547,6 +1676,7 @@ export function createAI(ctx) {
       return;
     }
     if (disabledTick(a, gdt) || attackTick(a, gdt)) return;
+    if (a.stats.keep) { skirmish(a); return; }
     a.gx = a.homeX;
     a.gz = a.homeZ;
     if (a.state === 'advance') {
@@ -1569,6 +1699,48 @@ export function createAI(ctx) {
       } else {
         a.nextAttackAt = F.gnow + 1;
       }
+    }
+  }
+
+  /**
+   * Javelin men (stats.keep = [near, far]): keep near..far m from the player, facing him, and throw
+   * (stats.projectile, through combat.shootArrow) on their own interval from within 2 m of that band.
+   */
+  function skirmish(a) {
+    setGuard(a, false);
+    if (!playerAlive) {
+      a.hasGoal = false;
+      a.hasFace = false;
+      a.foe = null;
+      a.state = 'hold';
+      return;
+    }
+    const keep = a.stats.keep;
+    const near = keep[0], far = keep[1];
+    const ex = a.pos.x - F.px, ez = a.pos.z - F.pz;
+    const d = Math.sqrt(ex * ex + ez * ez);
+    a.faceTo = Math.atan2(-ex, -ez);
+    a.hasFace = d < far + 6;
+    if (d < near || d > far) {
+      // back off from him, or close in, to the middle of the band
+      const k = d > 1e-3 ? (near + far) * 0.5 / d : 0;
+      a.gx = F.px + ex * k;
+      a.gz = F.pz + ez * k;
+      goal(a, d < near - 2 || d > far + 4, 0.5);
+      a.state = 'advance';
+    } else {
+      a.hasGoal = false;
+      a.state = 'hold';
+    }
+    const now = F.gnow;
+    if (a.engagedAt < 0) {
+      a.engagedAt = now;
+      const first = now + 1.2 + ctx.rng.next() * 0.8;
+      if (a.nextAttackAt < first) a.nextAttackAt = first;
+    }
+    if (now >= a.nextAttackAt && d >= near - 2 && d <= far + 2 && !cameraOverridden()) {
+      a.foe = ctx.player;
+      startWindup(a, a.stats.windup || 1, true);
     }
   }
 
@@ -1737,7 +1909,8 @@ export function createAI(ctx) {
       if (d > a.goalR) {
         const st = a.stats;
         let spd = a.role === 'helot' ? st.walk || 3.5 : (a.goalRun ? st.run || 2.4 : st.walk || 1.4) * a.speedMul;
-        if (a.state === 'windup' && spd > (a.speedCap || 0.6)) spd = a.speedCap || 0.6;
+        if (a.charge === 2) spd *= CHARGE.speedMul;
+        else if (a.state === 'windup' && spd > (a.speedCap || 0.6)) spd = a.speedCap || 0.6;
         if (d < 0.9) spd *= d / 0.9; // arrive
         dvx = (ex / d) * spd;
         dvz = (ez / d) * spd;

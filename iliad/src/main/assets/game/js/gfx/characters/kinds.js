@@ -86,6 +86,9 @@ export const KINDS = {
   trojan: { height: 1.76, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'levy', team: 'persian', chest: 0.74, head: 0.93 },
   trojanLord: { height: 1.86, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'persian', heavy: true, chest: 0.74, head: 0.93 },
   trojanArcher: { height: 1.74, weapon: 'bow', shield: null, attackClip: 'shoot', style: 'archer', team: 'persian', chest: 0.74, head: 0.93 },
+  // the shield wall (the heavy rank, always the tower shield) and the javelin men (the archer's look, a bundle of spears)
+  trojanShield: { height: 1.8, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'levy', team: 'persian', chest: 0.74, head: 0.93 },
+  trojanSkirmisher: { height: 1.74, weapon: 'bundle', shield: null, attackClip: 'throw', style: 'helot', team: 'persian', chest: 0.74, head: 0.93 },
   scyllaHead: { height: 1.2, weapon: null, shield: null, attackClip: 'snatch', style: 'scylla', team: 'persian', fly: true, chest: 0.5, head: 0.7 },
 };
 
@@ -96,7 +99,7 @@ export const BASE_KIND = Object.freeze({
   irus: 'levy', circe: 'immortal',
   achilles: 'spartan', odysseus: 'spartan', ajax: 'spartan', menelaus: 'spartan', diomedes: 'spartan', antilochus: 'spartan',
   hector: 'captain', thracian: 'levy',
-  agamemnon: 'spartan', thetis: 'circe', achaean: 'spartan', myrmidon: 'spartan', trojan: 'levy', trojanLord: 'captain', trojanArcher: 'archer', rhesus: 'captain', dolon: 'levy', lycaon: 'helot', thersites: 'levy', scyllaHead: 'captain', hermes: 'helot', tiresias: 'helot', lotophage: 'helot', phaeacian: 'helot',
+  agamemnon: 'spartan', thetis: 'circe', achaean: 'spartan', myrmidon: 'spartan', trojan: 'levy', trojanLord: 'captain', trojanArcher: 'archer', trojanShield: 'levy', trojanSkirmisher: 'levy', rhesus: 'captain', dolon: 'levy', lycaon: 'helot', thersites: 'levy', scyllaHead: 'captain', hermes: 'helot', tiresias: 'helot', lotophage: 'helot', phaeacian: 'helot',
 });
 /** The stock kind behind `kind` (itself if it is one). */
 export const baseKind = (kind) => BASE_KIND[kind] || kind;
@@ -871,12 +874,13 @@ function achaeanVariant(kind, H, r, opts) {
  * shield or the round one, the spear. rank: 'levy' | 'heavy' | 'lord' (bronze and gold, a cloak).
  */
 function trojanVariant(kind, H, r, opts, rank) {
+  // rank 'wall' (trojanShield): the heavy rank behind the tower shield
   const heavy = rank !== 'levy';
   const lord = rank === 'lord';
   const chiton = lord ? 'linenPurple' : ['tunicBlue', 'tunicOchre', 'linenPurple', 'tunicRed'][Math.floor(r(2) * 4) % 4];
   const head = heavy ? 'conical' : r(3) < 0.55 ? 'leather' : 'conical';
   const trunk = lord ? 'scaleGold' : heavy ? 'scaleBronze' : chiton;
-  const shield = heavy ? (r(6) < 0.6 ? 'tower' : 'eight') : r(6) < 0.5 ? 'vase' : 'tower';
+  const shield = rank === 'wall' ? 'tower' : heavy ? (r(6) < 0.6 ? 'tower' : 'eight') : r(6) < 0.5 ? 'vase' : 'tower';
   const tile = r(7) < 0.6 ? 'oxhide' : 'oxhideRed';
   const cloakTile = lord ? 'crimson' : heavy && r(8) < 0.4 ? 'woolRed' : null;
   const skin = r(9) < 0.5 ? 'skinG2' : 'skinG';
@@ -1031,13 +1035,14 @@ function homericFoe(kind, H, r, opts, rank) {
 }
 
 /** A Cicone bowman (Od. 9.54 fought "with bronze-tipped spears", their light men with the bow): bare-legged, a hide over the shoulder, a leather cap. */
-function homericArcher(kind, H, r) {
+/** javelins: a bundle of spears in the right hand in place of the bow and arrows (the javelin men). */
+function homericArcher(kind, H, r, javelins = false) {
   const scheme = Math.floor(r(2) * 3);
   const chiton = ['tunicOchre', 'linen', 'wool'][scheme];
   const capOn = r(3) < 0.6;
   const skin = scheme % 2 ? 'skinG2' : 'skinG';
   return {
-    key: `foe:${kind}:${chiton}:${capOn ? 'cap' : 'bare'}`,
+    key: `foe:${kind}:${chiton}:${capOn ? 'cap' : 'bare'}${javelins ? ':jav' : ''}`,
     spec: {
       kind, H, shoulders: 0.98, bulk: 0.96,
       tiles: { hips: chiton, trunk: chiton, skin, sleeve: chiton, thigh: skin, shin: skin, foot: skin, neck: skin },
@@ -1047,6 +1052,10 @@ function homericArcher(kind, H, r) {
         skirt(c, chiton, 1.035, 0.7, 0.158, 0.19, { thick: 0.008, flare: 0.06 });
         band(c, 'leatherDark', 0.995, 1.025, 0.155, 0.104, -0.004, B.pelvis, { extra: { boneFn: c.torsoBone } });
         cloak(c, 'dogskin', { yBot: 1.05 });
+        if (javelins) {
+          bundleParts(c.add, B.weaponR, mat(c.U.weaponR), c.lo);
+          return;
+        }
         bowParts(c.add, B.itemL, B.nock, { M: mat(c.U.itemL) }, c.lo);
         arrowParts(c.add, B.weaponR, mat(c.U.weaponR), c.lo);
         quiverAtHip(c, true);
@@ -1112,6 +1121,8 @@ export function variantFor(kind, opts, seed) {
   if (kind === 'achaean' || kind === 'myrmidon') return achaeanVariant(kind, H, r, opts);
   if (kind === 'trojan' || kind === 'trojanLord') return trojanVariant(kind, H, r, opts, kind === 'trojanLord' ? 'lord' : r(4) < 0.22 ? 'heavy' : 'levy');
   if (kind === 'trojanArcher') return homericArcher(kind, H, r);
+  if (kind === 'trojanShield') return trojanVariant(kind, H, r, opts, 'wall');
+  if (kind === 'trojanSkirmisher') return homericArcher(kind, H, r, true);
   // The stock Thermopylae kinds (levy, sparabara, immortal, captain) are dressed as the
   // Odyssey's Bronze Age foes so no Persian ever appears, whichever spawner names them.
   if (kind === 'levy' || kind === 'sparabara') return homericFoe(kind, H, r, opts, 'levy');

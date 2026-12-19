@@ -545,6 +545,33 @@ export function createStory(ctx) {
   function struck(a, r = 2.0) {
     return () => player().alive && a && distTo(a) <= r && S.stats.attacked;
   }
+  /**
+   * A champion's fight in phases (a generator: yield* it, or run it with task()). Marks the actor
+   * a boss with its phase marks (actor.boss, actor.bossPhases: the HUD's boss bar) and calls
+   * onPhase(i) as its health first falls below each fraction of `at` (descending). Ends when it
+   * is dead or gone, when the last phase has passed, or after maxT s. Returns the phases passed.
+   */
+  function* championPhases(actor, { at = [0.66, 0.33], onPhase = null, maxT = Infinity } = {}) {
+    if (!actor) return 0;
+    actor.boss = true;
+    actor.bossPhases = at;
+    const until = S.t + maxT;
+    let i = 0;
+    while (i < at.length) {
+      const f = at[i];
+      yield () => !actor.alive || actor.hp < actor.maxHp * f || S.t > until;
+      if (!actor.alive || S.t > until) break;
+      if (onPhase) onPhase(i);
+      i++;
+    }
+    return i;
+  }
+  /** A god takes a man out of the fight in a mist (Aeneas, Hector: Il. 20.318-329, 20.443-444). */
+  function liftAway(a) {
+    if (ctx.fx && ctx.fx.slowMo) ctx.fx.slowMo(0.3, 1.6);
+    ctx.events.emit('storyFx', { kind: 'mist', at: [a.pos.x, 1.2, a.pos.z] });
+    vanish(a);
+  }
   /** Lays a man down asleep (or a body down) where he is. */
   function lieDown(a, clip = 'sleep') {
     if (!a) return;
@@ -723,7 +750,8 @@ export function createStory(ctx) {
       if (!iph.alive) bark('iphition');
       yield allDead(wave);
       advance(-6);
-      wave = [...band('trojan', 4, tro[0] - 2, tro[2] + 14, 3), enemy('trojanArcher', tro[0] + 4, tro[2] + 6)];
+      // a shield wall in front (trojanShield: an overhead cut, a bash or a hard thrust breaks it)
+      wave = [...band('trojanShield', 2, tro[0] - 2, tro[2] + 14, 2), ...band('trojan', 2, tro[0] - 2, tro[2] + 11, 3), enemy('trojanArcher', tro[0] + 4, tro[2] + 6)];
       yield allDead(wave.filter((a) => a.role !== 'archer'));
       // Aeneas, son of Anchises and Aphrodite (20.200-258).
       const aen = enemy('trojanLord', tro[0], tro[2] + 16, { name: 'Aeneas' });
@@ -731,12 +759,9 @@ export function createStory(ctx) {
       aen.hp = aen.maxHp;
       objective('Fight Aeneas', { marker: aen });
       yield say('aeneasFaces');
-      const until = S.t + 45;
-      yield () => !aen.alive || aen.hp < aen.maxHp * 0.45 || S.t > until;
+      yield* championPhases(aen, { at: [0.45], maxT: 45 });
       // Poseidon lifts him away in a mist (20.318-329).
-      if (ctx.fx && ctx.fx.slowMo) ctx.fx.slowMo(0.3, 1.6);
-      ctx.events.emit('storyFx', { kind: 'mist', at: [aen.pos.x, 1.2, aen.pos.z] });
-      vanish(aen);
+      liftAway(aen);
       clearObjective();
       yield say('aeneasSaved', 'achillesWonder');
       advance(-14);
@@ -999,7 +1024,8 @@ export function createStory(ctx) {
       yield allDead(wave);
       yield* respite();
       bark('endure');
-      wave = [...ringBand(5, 12), enemy('trojanArcher', ring[0] - 4, ring[2] - 16)];
+      // a javelin man throws from 8-12 m (trojanSkirmisher, role 'archer'): the ring need not wait on him
+      wave = [...ringBand(5, 12), enemy('trojanSkirmisher', ring[0] - 4, ring[2] - 16)];
       yield allDead(wave.filter((a) => a.role !== 'archer'));
       // Socus, son of Hippasus (11.426-458).
       const socusA = enemy('trojanLord', ring[0] + 1, ring[2] - 12, { name: 'Socus' });
@@ -1194,7 +1220,7 @@ export function createStory(ctx) {
         const foe0 = enemy('hector', hp0[0] + 1.6, hp0[2] + 1.5, { name: 'Hector' });
         yield say('hectorTurns', 'achillesRefuse');
         objective('Kill Hector', { marker: foe0 });
-        yield () => !foe0.alive || foe0.hp < foe0.maxHp * 0.55;
+        yield* championPhases(foe0, { at: [0.55] });
         if (foe0.alive) yield say('hectorAlone', 'hectorCharge');
         yield allDead([foe0]);
         clearObjective();
@@ -1269,7 +1295,7 @@ export function createStory(ctx) {
       vanish(h);
       const foe = enemy('hector', hp.x, hp.z, { name: 'Hector' });
       objective('Kill Hector', { marker: foe });
-      yield () => !foe.alive || foe.hp < foe.maxHp * 0.55;
+      yield* championPhases(foe, { at: [0.55] });
       if (foe.alive) {
         vanish(dei);
         yield say('hectorAlone', 'hectorCharge');
@@ -1443,11 +1469,9 @@ export function createStory(ctx) {
     const h = enemy('hector', tro[0], tro[2] + 12, { name: 'Hector' });
     objective('Hector!', { marker: h });
     yield say('achillesHector', 'hectorComes');
-    const until = S.t + 30;
-    yield () => !h.alive || h.hp < h.maxHp * 0.8 || S.t > until;
-    if (ctx.fx && ctx.fx.slowMo) ctx.fx.slowMo(0.3, 1.6);
-    ctx.events.emit('storyFx', { kind: 'mist', at: [h.pos.x, 1.2, h.pos.z] });
-    vanish(h);
+    yield* championPhases(h, { at: [0.8], maxT: 30 });
+    // Apollo snatches him away in a thick mist (20.443-444).
+    liftAway(h);
     clearObjective();
     yield say('apolloHector', 'dogEscaped');
     // the rout: they break for the river

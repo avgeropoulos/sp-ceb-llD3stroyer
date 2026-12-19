@@ -39,6 +39,19 @@ const LOCK_ARROW = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-9
 // The sensor meter's thresholds per grip (the hilt profile overrides a few, motion/gestures.js).
 const HILT_GESTURE = Object.freeze(Object.assign({}, GESTURE_DEFAULTS, GRIPS && GRIPS.hilt ? GRIPS.hilt.params : null));
 
+// The boss bar (top centre): a champion's name, health and phase marks (story.js championPhases).
+// Styled here, not in style.css, so it travels with this module.
+const MAX_BOSS_TICKS = 3;
+const BOSS_CSS = `.hud-boss{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);width:min(46vw,420px);transform:translateX(-50%);opacity:0;transition:opacity .3s ease;text-align:center;pointer-events:none}
+.hud-boss.is-shown{opacity:1}
+.hud-boss-n{font:600 13px/1.2 Georgia,serif;letter-spacing:.14em;text-transform:uppercase;color:#f0dca4;text-shadow:0 1px 3px #000;margin-bottom:4px}
+.hud-boss-hp{position:relative;display:block;height:7px;background:rgba(10,5,3,.75);border:1px solid rgba(201,162,74,.75);overflow:hidden}
+.hud-boss-hp b{position:absolute;inset:0;background:#c6311f;transform-origin:0 50%}
+.hud-boss-hp em{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(240,220,164,.85);display:none}
+.hud-boss-hp u{position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,244,214,.85),transparent);opacity:0;transition:opacity .12s ease}
+.hud-boss.is-glint .hud-boss-hp u{opacity:1}
+.hud-boss.is-glint .hud-boss-n{color:#fff4d6}`;
+
 const GREEK_LONG = 24; // a Greek subtitle longer than this is set tighter and smaller
 const MAX_CHEV = 6;
 const MAX_WARN = 3;
@@ -327,6 +340,8 @@ export function createHud(ctx) {
     <div class="hud-combo"></div><div class="hud-combo"></div>
     <div class="hud-banner"><div class="hud-banner-k"></div><div class="hud-banner-t"></div><div class="hud-banner-rule"></div><div class="hud-banner-s"></div></div>
     <div class="hud-focus"><i class="hud-focus-hp"><b></b></i></div>
+    <style>${BOSS_CSS}</style>
+    <div class="hud-boss"><div class="hud-boss-n"></div><i class="hud-boss-hp"><b></b>${'<em></em>'.repeat(MAX_BOSS_TICKS)}<u></u></i></div>
     <div class="hud-lock"><div class="hud-lock-in">
       <i class="hud-lock-c hud-lock-tl"><b class="hud-lock-res"></b></i><i class="hud-lock-c hud-lock-tr"></i><i class="hud-lock-c hud-lock-bl"></i><i class="hud-lock-c hud-lock-br"></i>
       <i class="hud-lock-hp"><b></b></i><i class="hud-lock-arrow">${LOCK_ARROW}</i></div></div>
@@ -384,6 +399,10 @@ export function createHud(ctx) {
   const curtainEl = q('.hud-curtain');
   const focusEl = q('.hud-focus');
   const focusHp = q('.hud-focus-hp b');
+  const bossEl = q('.hud-boss');
+  const bossName = q('.hud-boss-n');
+  const bossFill = q('.hud-boss-hp b');
+  const bossTicks = [...root.querySelectorAll('.hud-boss-hp em')];
   const debugEl = q('.hud-debug');
   const dbg = {
     m: q('.hud-dbg-m'), m1: q('.hud-dbg-m1'), m2: q('.hud-dbg-m2'),
@@ -477,6 +496,8 @@ export function createHud(ctx) {
   let focusShown = false;
   let focusTf = '';
   let focusHpShown = -1;
+  // Boss bar: the champion it follows and what is written now.
+  const boss = { actor: null, shown: false, name: null, hpShown: -1, phases: null, glint: false };
   const v = new THREE.Vector3();
   // Lock-on marker: what is written now (rounded px), so the DOM changes only on change.
   const lock = { shown: false, x: NaN, y: NaN, w: -1, h: -1, off: null, windup: null, hpOn: null, hpShown: -1, rot: NaN, newLeft: 0, newPending: false };
@@ -1047,6 +1068,63 @@ export function createHud(ctx) {
     }
   }
 
+  /** A champion for the boss bar: a living foe with stats.boss or a story-set boss flag. */
+  const isBoss = (t) => !!(t && t.alive && t.team === 'persian' && ((t.stats && t.stats.boss) || t.boss === true) &&
+    !t.hpHidden && Number.isFinite(t.maxHp) && t.maxHp > 0);
+
+  /**
+   * The boss bar: shown once the focused or locked foe is a champion, and kept on him while he
+   * lives (the focus may move to another foe). Name, health, the phase marks of actor.bossPhases,
+   * and a glint while an unblockable blow winds up (ai.js unblockNext).
+   */
+  function updateBoss(p) {
+    const lt = p ? p.lockTarget : null;
+    const ft = p ? p.focusTarget : null;
+    if (isBoss(lt)) boss.actor = lt;
+    else if (isBoss(ft)) boss.actor = ft;
+    const t = boss.actor;
+    if (t && !isBoss(t)) boss.actor = null;
+    const show = !!boss.actor && !cinematic;
+    if (show) {
+      const name = t.name || 'Champion';
+      if (name !== boss.name) bossName.textContent = boss.name = name;
+      const f = Math.round(clamp(t.hp / t.maxHp, 0, 1) * 200);
+      if (f !== boss.hpShown) {
+        boss.hpShown = f;
+        bossFill.style.transform = `scaleX(${f / 200})`;
+      }
+      const ph = Array.isArray(t.bossPhases) ? t.bossPhases : null;
+      if (ph !== boss.phases) {
+        boss.phases = ph;
+        for (let i = 0; i < bossTicks.length; i++) {
+          const at = ph && i < ph.length ? ph[i] : NaN;
+          const on = at > 0 && at < 1;
+          bossTicks[i].style.display = on ? 'block' : 'none';
+          if (on) bossTicks[i].style.left = `${(at * 100).toFixed(1)}%`;
+        }
+      }
+      const glint = t.state === 'windup' && t.unblockNext === true;
+      if (glint !== boss.glint) {
+        boss.glint = glint;
+        bossEl.classList.toggle('is-glint', glint);
+      }
+    }
+    if (show !== boss.shown) {
+      boss.shown = show;
+      bossEl.classList.toggle('is-shown', show);
+    }
+  }
+
+  function hideBoss() {
+    boss.actor = null;
+    boss.shown = false;
+    boss.glint = false;
+    boss.name = null;
+    boss.phases = null;
+    boss.hpShown = -1;
+    bossEl.classList.remove('is-shown', 'is-glint');
+  }
+
   /**
    * The lock-on marker (§E.4): four corner brackets around the locked foe, his health above them and
    * the last-strike chip under the top-left one. Each piece is moved by its own translate3d, so the
@@ -1598,6 +1676,7 @@ export function createHud(ctx) {
     updateChevrons();
     updateWarns(gdt);
     updateFocus(p);
+    updateBoss(p);
     updateLock(p, dt);
     updateCoach(p);
     updateTimers(uiDt, gdt);
@@ -1629,6 +1708,7 @@ export function createHud(ctx) {
     root.classList.remove('is-calm');
     focusShown = false;
     focusEl.classList.remove('is-shown');
+    hideBoss();
     lock.shown = false;
     lock.off = lock.windup = lock.hpOn = null;
     lock.x = lock.y = lock.rot = NaN;
