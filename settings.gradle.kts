@@ -17,6 +17,10 @@ dependencyResolutionManagement {
 rootProject.name = "RoccosQuest"
 include(":core")
 include(":app")
+include(":spartan")
+include(":odyssey")
+include(":iliad")
+include(":iliad-heroes")
 
 // Pocket Critters: a Game Boy Color style monster-collecting RPG.
 include(":critters-core")

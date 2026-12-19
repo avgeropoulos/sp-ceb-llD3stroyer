@@ -1,0 +1,97 @@
+# Iliad: the war at Troy (story design)
+
+Two apps, one game. **Iliad** (`iliad/`, app id `com.avgeropoulos.iliad`) plays in first person with
+the Odyssey's controls (touch, buttons, or swinging the phone). **Iliad Heroes** (`iliad-heroes/`,
+`com.avgeropoulos.iliad.heroes`) is the same game in third person, made for a game controller. Its
+module holds only a build file: assets, code and resources come from `iliad/`, and the app opens the
+page with `?view=third` (resValue `view_mode`). Both update themselves from this branch's release.
+
+The engine is the Odyssey's (three.js in a WebView; `game/story.js` runs each chapter as a script).
+
+## Chapters (Homer's order)
+
+★ playable, ☐ told on the war map. Achilles has five chapters, Odysseus four.
+
+| # | Chapter | Book | Hero | Scene | Task |
+|---|---------|------|------|-------|------|
+| ☐ | The plague | 1 | | map | Chryses refused; Apollo's arrows on the camp. |
+| 1 | ★ The Quarrel | 1 | Achilles | `camp` | The assembly: Agamemnon will take Briseis. Draw on him; Athena catches you by the hair (slow motion); obey her; the oath on the sceptre; go down to the shore, where Thetis rises from the sea. |
+| ☐ | Thetis on Olympus | 1–2 | | map | Zeus nods; the false dream. |
+| 2 | ★ Thersites | 2 | Odysseus | `camp` | Turn the army back from the ships; silence Thersites. |
+| ☐ | Ten thousand fires | 3–10 | | map | |
+| 3 | ★ The Night Raid | 10 | Odysseus | `plain`, moonlit | Dolon, the Thracians, the horses of Rhesus. |
+| ☐ | Dawn on the plain | 11 | | map | |
+| 4 | ★ Odysseus Alone | 11 | Odysseus | `plain` | Surrounded; Socus; Ajax comes. |
+| ☐ | The ships burn | 12–18 | | map | |
+| 5 | ★ The Trench | 18 | Achilles | `camp`, dusk | Unarmed, the aegis and the golden flame on him: three war cries; Patroclus brought out. |
+| ☐ | The shield | 18–19 | | map | The arms of Hephaestus, the arming, Xanthus. |
+| 6 | ★ Achilles Returns | 20 | Achilles | `plain` | With four Myrmidons and a full wrath meter: Iphition; Aeneas, whom Poseidon lifts away in a mist; Polydorus; Hector, whom Apollo hides in mist ("Dog, you have escaped death again"); the rout. Checkpoint: Hector. |
+| ☐ | To the ford | 20 | | map | |
+| 7 | ★ The River | 21 | Achilles | `river` | Lycaon, Asteropaeus, the flood, Hephaestus' fire. |
+| ☐ | To the walls | 21–22 | | map | |
+| 8 | ★ Hector | 22 | Achilles | `walls` | The chase, Deiphobus, the duel. |
+| ☐ | The pyre | 23 | | map | |
+| 9 | ★ The Games | 23 | Odysseus | `camp` | The footrace. |
+| ☐ | Priam | 24 | | map | |
+
+## Late Bronze Age dress and arms (gfx/characters/kinds.js, atlas.js)
+
+The Trojan War belongs to the end of the Mycenaean age (c. 1250–1180 BC), so the look follows the
+finds and frescoes of that time, not the vase painters of 500 years later:
+
+- **Helmets:** the boar's-tusk helmet (Odysseus, many Achaeans; Il. 10.261-265, the Dendra and
+  Mycenae finds); tall conical bronze helmets with cheek pieces, a knob, a horsehair crest or plume
+  (Achilles' crest is gold, 19.380-383); the horned helmets of the Warrior Vase; leather caps
+  (Diomedes' bull's-hide cap on the night raid, 10.257-259). No Corinthian helmets.
+- **Shields:** ox-hide body shields, dappled white and black or red: the figure-eight (with its
+  wooden spine) and the tower shield with a bronze boss (Ajax's "like a tower", 7.219; Hector's whose
+  rim knocked his ankles and neck, 6.117-118); the smaller round shield of the Warrior Vase; and
+  Achilles' round shield made by Hephaestus, painted with Ocean round the rim, rings of figures, and
+  the sun, moon and stars at the centre (18.478-608). No hoplite blazons. In first person the
+  player's shield face is Achilles' shield, or a Mycenaean octopus for Odysseus.
+- **Armour:** the Dendra plate panoply with its neck guard and shoulder plates (Achilles, Ajax,
+  Agamemnon, the Myrmidons), linen corslets (2.529), Trojan scale armour (gilded for Hector and the
+  lords), greaves; kilts with woven borders; long hair.
+- **Armies:** kinds `achaean`, `myrmidon`, `trojan`, `trojanLord`, `trojanArcher`; heroes
+  `achilles`, `odysseus`, `ajax`, `menelaus`, `diomedes`, `antilochus`, `agamemnon`, `hector`.
+
+## Voices (tools/voice)
+
+Every line is a recorded clip (`audio/voice/<key>.ogg`), rendered offline by `render_en.py` with
+the open Kokoro-82M model (Apache-2.0) through Thermopylae's mastering chain (EQ, saturation,
+compression, EBU R128 loudness, Opus). Text → British-English IPA by espeak-ng, with a table of
+the traditional English readings of the Greek names. One voice per character (`voices_en.json`):
+a grave British bard for the narrator, a deep steady Odysseus, a fierce young Achilles with an
+edge, Hector the deepest of the heroes, a vast slowed-down river god, a whining Thersites. Lines
+are delivered as speech, command or shout. `qa_en.py` checks them with Whisper (word error rate)
+and DNSMOS (quality). Re-render after changing LINES:
+
+    bash spartan/tools/voice/setup.sh --asr ; apt-get install espeak-ng
+    ~/.cache/thermopylae-voice/venv/bin/python -I iliad/tools/voice/render_en.py [--only key1,key2]
+    ~/.cache/thermopylae-voice/venv/bin/python -I iliad/tools/voice/qa_en.py
+
+## Scenes (`gfx/world/sets/`)
+
+- `camp`: the black ships along the strand, the kings' huts, the assembly, hearths, the race course,
+  and the trench with its palisade and gate toward −Z.
+- `plain`: the litter of battle, the mound of Ilus, Troy far off, the Trojans' watch-fires (night),
+  and the Thracian camp (only in the night raid: its colliders follow the chapter).
+- `river`: the Scamander crossing the strip aslant, banks with elms and willows, a water surface the
+  story floods (`setFlood`) and burns (`setBurning`).
+- `walls`: the wall of Troy along −X with towers, the Scaean gate (shut), the fig tree and the springs.
+
+## Third person and controllers
+
+- `gfx/thirdperson.js`: the hero's body (kinds `achilles`, `odysseus`, with the weapon in hand) at the
+  player's feet, animated from the player's swings, guard, hurts and fall; an over-the-shoulder
+  camera pulled in by colliders.
+- `ui/gamepad.js`: Android forwards controller keys and sticks (`MainActivity` →
+  `window.__padButton` / `window.__padAxes`); browsers use the Gamepad API. In battle: sticks move
+  and look, X/RT cut, Y thrust, B bash, LB shield, LT throw/draw, RB weapon, A rage, Start pause.
+  Elsewhere a highlight moves through the menu buttons (d-pad, A, B, Start).
+
+## Tests
+
+- `tests/unit/iliad-story.test.mjs`: chapter data, lines, map, the two build files.
+- `tests/e2e/iliad-campaign.mjs [first|third]`: a bot plays every chapter to its end.
+- `tests/e2e/iliad-gamepad.mjs`: the controller through menus and a fight in third person.
