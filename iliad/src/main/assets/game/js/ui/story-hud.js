@@ -2,12 +2,18 @@
  * The story overlay (STORY.md): the objective line with its progress and the distance to the
  * marker, chapter and end cards in the style of a painted vase, the curtain for changes of light,
  * gained items, and the story's one-off effects (the blinding, the thunderbolt, the aegis).
- * Listens to game/story.js events; owns #story-hud (styles in story.css).
+ * Listens to game/story.js events; owns #story-hud (styles in story.css) and the results card
+ * #story-results (styles in style.css): the chapter's time and tallies, its three laurels
+ * (game/trials.js) and medals, with Continue (story.finish(): chapterComplete, on to the chart)
+ * and Retry (the chapter again).
  */
 import * as THREE from 'three';
 import { clamp } from '../core/math.js';
+import { MEDALS, clockTime } from '../game/trials.js';
 
 const CARD_FADE = 0.6;
+/** s after the results card shows before a controller's A press counts (no mashed-through card). */
+const RESULTS_ARM = 0.6;
 
 /** @param {object} ctx shared context (§4) */
 export function createStoryHud(ctx) {
@@ -38,6 +44,35 @@ export function createStoryHud(ctx) {
       <div class="sh-card-s"></div>
     </div>`;
   (ctx.overlay || document.body).appendChild(cardLayer);
+  // The results card: above the controls (it takes the taps), below the menus (a pause covers it).
+  const resEl = document.createElement('div');
+  resEl.id = 'story-results';
+  resEl.setAttribute('role', 'dialog');
+  resEl.setAttribute('aria-label', 'Chapter results');
+  resEl.innerHTML = `
+    <div class="sr-panel">
+      <div class="sr-k"></div>
+      <div class="sr-t">Chapter won</div>
+      <div class="sr-laurels">
+        <div class="sr-laurel"><i class="laurel"></i><span></span></div>
+        <div class="sr-laurel"><i class="laurel"></i><span></span></div>
+        <div class="sr-laurel"><i class="laurel"></i><span></span></div>
+      </div>
+      <dl class="sr-stats">
+        <div><dt>Time</dt><dd data-s="time"></dd></div>
+        <div><dt>Kills</dt><dd data-s="kills"></dd></div>
+        <div><dt>Best chain</dt><dd data-s="chain"></dd></div>
+        <div><dt>Perfect blocks</dt><dd data-s="perfects"></dd></div>
+        <div><dt>Damage taken</dt><dd data-s="hurt"></dd></div>
+      </dl>
+      <div class="sr-medals">${MEDALS.map((m) => `<span class="sr-medal" data-m="${m.id}">${m.label}</span>`).join('')}</div>
+      <div class="sr-kleos"></div>
+      <div class="sr-btns">
+        <button type="button" class="mn-btn" data-act="retry">Retry</button>
+        <button type="button" class="mn-btn mn-primary" data-act="continue">Continue</button>
+      </div>
+    </div>`;
+  (ctx.overlay || document.body).appendChild(resEl);
   const q = (s) => root.querySelector(s) || cardLayer.querySelector(s);
   const objEl = q('.sh-obj');
   const objText = q('.sh-obj-text');
@@ -57,6 +92,15 @@ export function createStoryHud(ctx) {
   let wayOn = false;
   let wayLast = '';
   const wayV = new THREE.Vector3();
+  const resK = resEl.querySelector('.sr-k');
+  const resLaurels = resEl.querySelectorAll('.sr-laurel');
+  const resStat = (k) => resEl.querySelector(`[data-s="${k}"]`);
+  const resKleos = resEl.querySelector('.sr-kleos');
+  const resBtns = [resEl.querySelector('[data-act="retry"]'), resEl.querySelector('[data-act="continue"]')];
+  let results = null; // the chapterResults payload on show, or null
+  let resAge = 0;
+  let padFocus = -1; // index into resBtns of the controller's highlight
+  const padPrev = new Uint8Array(17);
 
   let objective = null;
   let lastSub = '';
@@ -238,7 +282,100 @@ export function createStoryHud(ctx) {
     ctlEl.classList.toggle('is-carded', on);
   }
 
+  // ---- the results card (game/story.js 'chapterResults') ----
+  ev.on('chapterResults', (r) => {
+    if (!r) return;
+    results = r;
+    resAge = 0;
+    padFocus = -1;
+    padPrev.fill(1); // a button already held when the card shows must be let go first
+    resK.textContent = (ctx.waves && ctx.waves.title) || '';
+    const trials = r.trials || [];
+    const prev = r.prevStars || [];
+    for (let i = 0; i < resLaurels.length; i++) {
+      const el = resLaurels[i];
+      const won = !!(r.stars && r.stars[i]);
+      el.classList.toggle('is-won', won);
+      el.classList.toggle('is-new', won && !prev[i]);
+      el.classList.toggle('is-kept', !won && !!prev[i]);
+      el.querySelector('span').textContent = trials[i] ? trials[i].label : '';
+    }
+    const st = r.stats || {};
+    resStat('time').textContent = r.resume ? `${clockTime(r.time)} (from the checkpoint)` : clockTime(r.time);
+    resStat('kills').textContent = String(r.kills | 0);
+    resStat('chain').textContent = String(st.maxChain | 0);
+    resStat('perfects').textContent = String(st.perfects | 0);
+    resStat('hurt').textContent = String(Math.round(r.hpLost || 0));
+    const medals = r.medals || [];
+    for (const m of resEl.querySelectorAll('.sr-medal')) m.classList.toggle('is-won', medals.includes(m.dataset.m));
+    const k = r.kleosGained | 0;
+    resKleos.textContent = `+${k} Kleos${r.newBest ? ' · New best score' : ''}`;
+    resEl.classList.remove('is-shown');
+    // Restart the laurels' entrance on the next frame.
+    requestAnimationFrame(() => {
+      if (results) resEl.classList.add('is-shown');
+    });
+  });
+
+  function hideResults() {
+    results = null;
+    resEl.classList.remove('is-shown');
+    setPadFocus(-1);
+  }
+
+  /** Continue: on to the chart (story.finish() sends chapterComplete; main.js sails on). */
+  function resultsContinue() {
+    if (!results) return;
+    hideResults();
+    if (ctx.waves && ctx.waves.finish) ctx.waves.finish();
+  }
+
+  /**
+   * Retry: the clear is kept (the ledger takes chapterComplete) and the chapter starts again. The
+   * pause in between keeps main.js from sailing on to the chart on that chapterComplete.
+   */
+  function resultsRetry() {
+    if (!results) return;
+    const n = results.number || (ctx.waves && ctx.waves.day) || 1;
+    hideResults();
+    const go = () => {
+      if (ctx.mode === 'battle') ctx.setMode('paused');
+      if (ctx.waves && ctx.waves.finish) ctx.waves.finish();
+      if (ctx.mode === 'paused' || ctx.mode === 'battle') ctx.setMode('battle', { day: n });
+    };
+    if (ctx.transition) ctx.transition(go);
+    else go();
+  }
+
+  resBtns[0].addEventListener('click', resultsRetry);
+  resBtns[1].addEventListener('click', resultsContinue);
+
+  function setPadFocus(i) {
+    if (i === padFocus) return;
+    if (padFocus >= 0) resBtns[padFocus].classList.remove('pad-focus');
+    padFocus = i;
+    if (i >= 0) resBtns[i].classList.add('pad-focus');
+  }
+
+  /**
+   * The controller on the results card (ui/gamepad.js drives only the menus outside a fight): the
+   * d-pad moves the highlight between Retry and Continue, A presses it.
+   */
+  function updateResultsPad() {
+    const gp = ctx.gamepad;
+    if (!gp || !gp.using) return;
+    const b = gp.state.buttons;
+    const down = (i) => !!b[i] && !padPrev[i];
+    if (padFocus < 0) setPadFocus(1);
+    if (down(14)) setPadFocus(0);
+    if (down(15)) setPadFocus(1);
+    const press = down(0) && resAge >= RESULTS_ARM;
+    for (let i = 0; i < padPrev.length; i++) padPrev[i] = b[i] ? 1 : 0;
+    if (press) resBtns[padFocus].click();
+  }
+
   const hideAll = () => {
+    hideResults();
     beatOn = false;
     setCardDim(false);
     objective = null;
@@ -257,6 +394,7 @@ export function createStoryHud(ctx) {
     root.classList.toggle('is-paused', !!e && e.mode === 'paused');
   });
   ev.on('gameOver', hideAll);
+  ev.on('chapterStart', hideResults);
 
   function update(dt) {
     const playing = ctx.mode === 'battle';
@@ -265,7 +403,11 @@ export function createStoryHud(ctx) {
       cardLeft -= dt;
       if (cardLeft <= CARD_FADE) cardEl.classList.remove('is-shown');
     }
-    setCardDim(cardLeft > CARD_FADE || (beatOn && playing));
+    setCardDim(cardLeft > CARD_FADE || (beatOn && playing) || !!results);
+    if (results) {
+      resAge += dt;
+      if (playing) updateResultsPad();
+    }
     if (itemLeft > 0) {
       itemLeft -= dt;
       if (itemLeft <= 0.5) itemEl.classList.remove('is-shown');
@@ -364,5 +506,15 @@ export function createStoryHud(ctx) {
     }
   }
 
-  return { update, root, hideAll };
+  return {
+    update,
+    root,
+    hideAll,
+    /** game/story.js: chapterComplete waits for Continue on the results card. */
+    holdsResults: true,
+    /** Test hook: the results card's payload while it is up, or null. */
+    get results() {
+      return results;
+    },
+  };
 }

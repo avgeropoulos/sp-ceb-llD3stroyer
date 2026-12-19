@@ -102,6 +102,8 @@ export function createLedger(ctx) {
     if (Number.isFinite(p.hpLost)) r.hpLost = fin(p.hpLost);
     if (Number.isFinite(p.retries)) r.retries = fin(p.retries);
     if (typeof p.difficulty === 'string') r.difficulty = p.difficulty;
+    // The chapter's own stats, for its trials (game/trials.js, meta.js recordRun).
+    if (p.stats && typeof p.stats === 'object') r.stats = p.stats;
     // A run resumed from a checkpoint timed only the part after it (story.js resets S.t).
     if ('resume' in p) r.resume = (typeof p.resume === 'string' && p.resume) || null;
     const prev = r.id && L.meta.chapters[r.id];
