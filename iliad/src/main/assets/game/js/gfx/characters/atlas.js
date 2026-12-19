@@ -1079,13 +1079,26 @@ function paintAchillesShield(g, P) {
 }
 
 /**
- * The face of the player's own shield in first person (gfx/viewmodel.js): Achilles' shield of many
- * rings, or for Odysseus bronze with a Mycenaean octopus. Returns a P×P canvas.
+ * The face each hero's shield wears in first person (heroShieldFace), from tiles the atlas already
+ * paints: Achilles' shield of many rings, which Patroclus carries into battle (Il. 16.135-136);
+ * Ajax's and Hector's ox-hide (7.219-223, 6.117-118), as kinds.js HERO_LOOKS dresses them; the
+ * dappled red and white hide for Menelaus and Diomedes. Any other hero: bronze with an octopus.
+ */
+export const HERO_SHIELD_FACES = Object.freeze({
+  achilles: 'achillesShield', patroclus: 'achillesShield',
+  ajax: 'oxhide', hector: 'oxhide', menelaus: 'oxhideRed', diomedes: 'oxhideRed',
+});
+
+/**
+ * The face of the player's own shield in first person (gfx/viewmodel.js), by HERO_SHIELD_FACES;
+ * for Odysseus and the rest, bronze with a Mycenaean octopus. Returns a P×P canvas.
  */
 export function heroShieldFace(hero, P = 512) {
   const cv = makeCanvas(P, P);
   const g = cv.getContext('2d');
-  if (hero === 'achilles') paintAchillesShield(g, P);
+  const face = HERO_SHIELD_FACES[hero];
+  if (face === 'achillesShield') paintAchillesShield(g, P);
+  else if (face && CLOTH_SPEC[face]) CLOTH_SPEC[face].paint(g, P);
   else paintBlazon(g, P, 'blazonOctopus', 61);
   return cv;
 }

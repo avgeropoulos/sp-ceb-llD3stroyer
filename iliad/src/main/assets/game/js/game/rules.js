@@ -88,6 +88,8 @@ export const ENEMIES = {
   hector: { hp: 560, guard: 0.55, damage: 22, windup: 0.75, interval: [2.2, 3.2], walk: 1.5, run: 2.9, reach: 2.5, attackClip: 'thrust', heavy: true, boss: true },
   agamemnon: { hp: 260, guard: 0.6, damage: 30, windup: 0.65, interval: [1.8, 2.8], walk: 1.4, run: 2.9, reach: 2.6, attackClip: 'thrust' },
   thetis: { hp: 999, guard: 0, damage: 0, walk: 1.0, run: 2.0 },
+  patroclus: { hp: 220, guard: 0.6, damage: 34, windup: 0.6, interval: [1.6, 2.4], walk: 1.5, run: 3.2, reach: 2.7, attackClip: 'thrust' },
+  priam: { hp: 100, guard: 0, damage: 0, walk: 0.9, run: 1.6 },
   achaean: { hp: 160, guard: 0.6, damage: 24, windup: 0.65, interval: [1.8, 2.8], walk: 1.45, run: 3.0, reach: 2.6, attackClip: 'thrust' },
   myrmidon: { hp: 200, guard: 0.65, damage: 28, windup: 0.6, interval: [1.6, 2.6], walk: 1.5, run: 3.1, reach: 2.6, attackClip: 'thrust' },
   trojan: { hp: 60, guard: 0.3, damage: 11, windup: 0.85, interval: [3.0, 4.4], walk: 1.45, run: 2.5, reach: 2.2, attackClip: 'thrust' },

@@ -225,9 +225,28 @@ export const CHAPTERS = [
 export const HEROES = Object.freeze({
   odysseus: { name: 'Odysseus', epithet: 'of many devices', greek: 'ΟΔΥΣΣΕΥΣ' },
   achilles: { name: 'Achilles', epithet: 'swift-footed', greek: 'ΑΧΙΛΛΕΥΣ' },
+  menelaus: { name: 'Menelaus', epithet: 'of the loud war cry', greek: 'ΜΕΝΕΛΑΟΣ' },
+  diomedes: { name: 'Diomedes', epithet: 'of the great war cry', greek: 'ΔΙΟΜΗΔΗΣ' },
+  ajax: { name: 'Ajax', epithet: 'bulwark of the Achaeans', greek: 'ΑΙΑΣ' },
+  patroclus: { name: 'Patroclus', epithet: 'of the horsemen', greek: 'ΠΑΤΡΟΚΛΟΣ' },
+  hector: { name: 'Hector', epithet: 'of the shining helm', greek: 'ΕΚΤΩΡ' },
+  priam: { name: 'Priam', epithet: 'the old king', greek: 'ΠΡΙΑΜΟΣ' },
 });
 /** The hero of chapter `c` (a CHAPTERS entry), 'odysseus' if it names none. */
 export const heroOf = (c) => (c && c.hero) || 'odysseus';
+/**
+ * The heroes whose third-person bodies are built at boot (gfx/thirdperson.js prebuild): those of
+ * the chapters reached (1-based) and of the next one, Achilles first (he is the Palaestra's hero).
+ */
+export function prebuildHeroes(reached) {
+  const last = Math.min(CHAPTERS.length, Math.max(1, Math.floor(Number(reached) || 1)) + 1);
+  const out = ['achilles'];
+  for (let i = 0; i < last; i++) {
+    const h = heroOf(CHAPTERS[i]);
+    if (!out.includes(h)) out.push(h);
+  }
+  return out;
+}
 
 /** Chapter by id, and its 1-based number. */
 export const chapterById = (id) => CHAPTERS.find((c) => c.id === id) || null;
@@ -293,10 +312,23 @@ export const LEGS = [
   { to: 'home', title: 'Priam', path: ['troy', 'ships', 'troy'], lines: ['priamCome', 'priamKiss', 'bothWeep', 'hectorBuried'] },
 ];
 
-/** Short, after-chapter rewards (player.gear and items), shown on the map. */
+/**
+ * Short, after-chapter rewards (player.gear and items), shown on the map. hero: the one hero who
+ * carries it on (earnedGear); a reward with none is everyone's.
+ */
 export const REWARDS = {
-  dolon: { gear: { armor: 0.1 }, name: 'The boar\'s-tusk helmet', desc: 'Meriones\' leather helmet, ranked with white boar\'s tusks (Iliad 10.261-265): −10% damage taken.' },
+  dolon: { hero: 'odysseus', gear: { armor: 0.1 }, name: 'The boar\'s-tusk helmet', desc: 'Meriones\' leather helmet, ranked with white boar\'s tusks (Iliad 10.261-265): −10% damage taken.' },
   alone: { gear: { maxHpBonus: 20 }, name: 'Athena\'s care', desc: 'The spear did not reach your vitals: +20 health.' },
-  trench: { gear: { armor: 0.25, swordMul: 1.3 }, name: 'The arms of Hephaestus', desc: 'A divine shield, breastplate, helmet and greaves: −25% damage taken, +30% sword damage.' },
-  returns: { gear: { maxHpBonus: 30 }, name: 'The ash spear of Pelion', desc: 'His father\'s spear, which no other Achaean could wield (16.140-144): +30 health.' },
+  trench: { hero: 'achilles', gear: { armor: 0.25, swordMul: 1.3 }, name: 'The arms of Hephaestus', desc: 'A divine shield, breastplate, helmet and greaves: −25% damage taken, +30% sword damage.' },
+  returns: { hero: 'achilles', gear: { maxHpBonus: 30 }, name: 'The ash spear of Pelion', desc: 'His father\'s spear, which no other Achaean could wield (16.140-144): +30 health.' },
 };
+
+/** The REWARDS of the chapters before CHAPTERS[index] that `hero` carries: his own and the shared ones. */
+export function earnedGear(index, hero) {
+  const out = [];
+  for (let i = 0; i < index && i < CHAPTERS.length; i++) {
+    const r = REWARDS[CHAPTERS[i].id];
+    if (r && (!r.hero || r.hero === hero)) out.push(r);
+  }
+  return out;
+}
