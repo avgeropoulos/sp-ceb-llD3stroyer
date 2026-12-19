@@ -121,8 +121,31 @@ async function boot() {
   // A stored value that fails its validator falls back to its '.bak' copy (platform.storage.load).
   for (const key of Object.keys(VALIDATORS)) platform.storage.validator(key, VALIDATORS[key]);
   let logCtx = null; // ctx, once it exists
+  // Each logged error costs a load and a double write of the log, and the loop goes on after an
+  // uncaught exception, so an error thrown every frame would write every frame. An error with the
+  // same message as the last one, seen again within 1 s, is skipped (and keeps the 1 s window open),
+  // and at most LOG_PER_SEC entries are written in any one second.
+  const LOG_PER_SEC = 4;
+  let logLastMsg = '';
+  let logLastAt = -Infinity;
+  let logWinAt = -Infinity;
+  let logWinCount = 0;
   logError = (err) => {
     try {
+      const now = Date.now();
+      const msg = err && typeof err === 'object' ? String(err.message || err) : String(err);
+      if (msg === logLastMsg && now - logLastAt < 1000) {
+        logLastAt = now;
+        return;
+      }
+      if (now - logWinAt >= 1000) {
+        logWinAt = now;
+        logWinCount = 0;
+      }
+      if (logWinCount >= LOG_PER_SEC) return;
+      logWinCount++;
+      logLastMsg = msg;
+      logLastAt = now;
       let chapter = null;
       try {
         chapter = logCtx && logCtx.waves ? logCtx.waves.day : null;
@@ -131,7 +154,7 @@ async function boot() {
       }
       const st = platform.updates.state();
       const entry = logEntry(err, {
-        t: Date.now(),
+        t: now,
         version: (st && st.installedName) || '',
         mode: logCtx ? logCtx.mode : 'boot',
         chapter,

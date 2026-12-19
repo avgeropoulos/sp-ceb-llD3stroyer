@@ -1174,21 +1174,30 @@ export function createMenus(ctx) {
     return Promise.resolve(fallback());
   }
 
-  /** Opens the backup screen: 'backup' shows and copies the current code, 'restore' takes one. */
-  function openBackup(kind) {
+  /**
+   * Opens the backup screen: 'backup' shows and copies the current code, 'restore' takes one,
+   * 'report' shows text (the diagnostic report, when the clipboard could not be reached) to copy by hand.
+   */
+  function openBackup(kind, text, what) {
     const s = screens.backup;
     const restore = kind === 'restore';
+    const report = kind === 'report';
     const box = s.querySelector('.mn-backup-code');
     const status = s.querySelector('.mn-backup-status');
-    s.querySelector('.mn-backup-h').textContent = restore ? 'Restore progress' : 'Back up progress';
-    s.querySelector('.mn-backup-p').textContent = restore
-      ? 'Paste a backup code. It replaces the progress, glory and records on this install.'
-      : 'Keep this code somewhere safe. Restore it on any install, the Play build included.';
+    s.querySelector('.mn-backup-h').textContent = report ? 'Diagnostic report' : restore ? 'Restore progress' : 'Back up progress';
+    s.querySelector('.mn-backup-p').textContent = report
+      ? `${what || ''} The clipboard could not be reached. Select the report and copy it.`.trim()
+      : restore
+        ? 'Paste a backup code. It replaces the progress, glory and records on this install.'
+        : 'Keep this code somewhere safe. Restore it on any install, the Play build included.';
+    box.setAttribute('aria-label', report ? 'Diagnostic report' : 'Backup code');
     s.querySelector('.mn-backup-copy').hidden = restore;
     s.querySelector('.mn-backup-apply').hidden = !restore;
     box.readOnly = !restore;
     status.textContent = '';
-    if (restore) {
+    if (report) {
+      box.value = text || '';
+    } else if (restore) {
       box.value = '';
       try {
         const c = navigator.clipboard;
@@ -1301,9 +1310,12 @@ export function createMenus(ctx) {
         const st = storage();
         const log = st ? st.load(LOG_KEY, []) : [];
         const n = Array.isArray(log) ? log.length : 0;
-        copyText(JSON.stringify(Array.isArray(log) ? log : [])).then((ok) => {
+        const text = JSON.stringify(Array.isArray(log) ? log : []);
+        copyText(text).then((ok) => {
           const what = n ? `${n} error${n === 1 ? '' : 's'} recorded.` : 'No errors recorded.';
-          notice('Diagnostic report', ok ? `${what} The report is on the clipboard.` : `${what} The clipboard could not be reached.`, false);
+          // Without a clipboard the report goes in the backup screen's text box, to copy by hand.
+          if (ok) notice('Diagnostic report', `${what} The report is on the clipboard.`, false);
+          else openBackup('report', text, what);
         });
         break;
       }
@@ -1315,7 +1327,7 @@ export function createMenus(ctx) {
         sfx('uiTap');
         const status = screens.backup.querySelector('.mn-backup-status');
         copyText(screens.backup.querySelector('.mn-backup-code').value).then((ok) => {
-          status.textContent = ok ? 'Copied to the clipboard.' : 'Select the code and copy it.';
+          status.textContent = ok ? 'Copied to the clipboard.' : 'Select the text and copy it.';
         });
         break;
       }
