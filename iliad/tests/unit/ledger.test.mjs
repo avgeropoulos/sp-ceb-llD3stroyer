@@ -131,7 +131,8 @@ test('ledger: a clear resumed from a checkpoint counts but leaves the fastest ti
   ctx.events.emit('chapterStart', { chapter: 1, id, title: 'x', tier: 1, place: null, resume: 'x', hero: 'achilles' });
   assert.equal(L.run.resume, 'x');
   ctx.events.emit('chapterComplete', { id, number: 1, next: 2, kills: 1, score: 400, stats: {}, time: 25, hpLost: 0, retries: 1, resume: 'x', difficulty: 'hero' });
-  assert.deepEqual(L.meta.chapters[id], { best: 1000, bestTime: 300, clears: 2, stars: [true, false, false], medals: ['noRetreat', 'untouched'] });
+  // Its health lost counts from the checkpoint too, so it earns no Untouched.
+  assert.deepEqual(L.meta.chapters[id], { best: 1000, bestTime: 300, clears: 2, stars: [true, false, false], medals: ['noRetreat'] });
   assert.equal(L.run.resume, null, 'the next run starts fresh');
 });
 

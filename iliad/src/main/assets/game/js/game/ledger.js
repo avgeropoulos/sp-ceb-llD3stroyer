@@ -104,6 +104,8 @@ export function createLedger(ctx) {
     if (typeof p.difficulty === 'string') r.difficulty = p.difficulty;
     // The chapter's own stats, for its trials (game/trials.js, meta.js recordRun).
     if (p.stats && typeof p.stats === 'object') r.stats = p.stats;
+    // The perfect blocks story.js counted (none after the clear), so the Kleos matches the results card.
+    if (p.stats && Number.isFinite(p.stats.perfects)) r.perfects = fin(p.stats.perfects);
     // A run resumed from a checkpoint timed only the part after it (story.js resets S.t).
     if ('resume' in p) r.resume = (typeof p.resume === 'string' && p.resume) || null;
     const prev = r.id && L.meta.chapters[r.id];

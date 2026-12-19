@@ -9,7 +9,8 @@
  * Events out: 'voice' (lines), 'objective' { text, sub, progress } (ui/story-hud.js), 'storyCard'
  * { kicker, title, sub, seconds, quote, cite }, 'curtain' { in, hold, out }, 'gameOver',
  * 'chapterComplete' { id, number, next, kills, score, stats, time, hpLost, retries, resume,
- * difficulty } (time: game seconds from the start, or the checkpoint, to complete()), 'victory'.
+ * difficulty, left? } (time: game seconds from the start, or the checkpoint, to complete(); left: the
+ * card was left by stop()), 'victory'.
  * 'chapterResults' (the results card, ui/story-hud.js) comes first, with the same payload and
  * { trials, stars, medals, prevStars, kleosGained, newBest } (game/trials.js); while the HUD holds
  * the card (storyHud.holdsResults) chapterComplete waits for finish() (Continue), else follows at once.
@@ -1672,9 +1673,9 @@ export function createStory(ctx) {
   }
 
   function stop() {
-    // Left from the results card (Quit from the pause menu): the clear still counts. In battle
-    // chapterComplete would sail on to the chart (main.js), so a restart there drops it.
-    if (S.state === 'results' && ctx.mode !== 'battle') finish();
+    // Left from the results card (Quit or Restart from the pause menu): the clear still counts.
+    // `left` tells main.js not to sail on to the chart on that chapterComplete.
+    if (S.state === 'results') finish(true);
     for (const fn of cleanups.splice(0)) fn();
     S.state = 'idle';
     S.gen = null;
@@ -1750,10 +1751,13 @@ export function createStory(ctx) {
     };
   }
 
-  /** Leaves the results card (Continue): chapterComplete goes out. False if no card is up. */
-  function finish() {
+  /**
+   * Leaves the results card (Continue): chapterComplete goes out. False if no card is up. `left`:
+   * the chapter is being stopped (stop()), so the payload carries left: true and main.js stays.
+   */
+  function finish(left) {
     if (S.state !== 'results' || !S.results) return false;
-    const out = S.results;
+    const out = left === true ? { ...S.results, left: true } : S.results;
     S.results = null;
     S.state = 'done';
     ev.emit('chapterComplete', out);

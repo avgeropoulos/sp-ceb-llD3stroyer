@@ -112,6 +112,9 @@ test('trials: the medals and trialStats', () => {
   // picked up at a checkpoint: only the part after it was timed, so no time trial or par
   const resumed = trialStats({ won: true, time: 20, resume: 'flood', retries: 1 });
   assert.equal(resumed.time, Infinity);
+  // and its health lost counts only from the checkpoint: no Untouched
+  assert.deepEqual(evalRun('hector', { won: true, hpLost: 0, retries: 1, resume: 'duel', time: 50, stats: { hectorAnswer: 1 } }).medals, []);
+  assert.deepEqual(evalRun('hector', { won: true, hpLost: 0, retries: 1, time: 50, stats: { hectorAnswer: 1 } }).medals, ['untouched', 'swift']);
   assert.deepEqual(evalRun('quarrel', { won: true, time: 20, resume: 'x', stats: { stillBreaks: 0 } }).stars, [true, true, false]);
   assert.deepEqual(evalRun('quarrel', { won: true, time: 170, stats: { stillBreaks: 0 } }).stars, [true, true, true]);
   assert.deepEqual(evalRun('quarrel', { won: true, time: 170, stats: { stillBreaks: 2 } }).stars, [true, false, true]);
@@ -203,4 +206,31 @@ test('story: with no results card chapterComplete follows chapterResults at once
   q.story.stop();
   assert.deepEqual(q.log.map((e) => e[0]), ['chapterResults', 'chapterComplete']);
   assert.equal(q.ctx.ledger.meta.chapters[CHAPTERS[0].id].clears, 1);
+  assert.equal(q.log[1][1].left, true, 'main.js does not sail on');
+
+  // Restart from the pause menu: stop() runs with the mode already 'battle'; the clear still counts.
+  const b = storyCtx(true);
+  b.story.start(1);
+  b.story.complete();
+  for (let i = 0; i < 12 * 30; i++) b.story.update(1 / 30);
+  b.ctx.mode = 'battle';
+  b.story.stop();
+  assert.deepEqual(b.log.map((e) => e[0]), ['chapterResults', 'chapterComplete']);
+  assert.equal(b.log[1][1].left, true);
+  assert.equal(b.ctx.ledger.meta.chapters[CHAPTERS[0].id].clears, 1);
+});
+
+test('story: perfect blocks after the clear add no Kleos the results card does not show', () => {
+  const r = storyCtx(true);
+  r.story.start(1);
+  r.story.complete();
+  r.events.emit('block', { by: 'player', perfect: true }); // the end card
+  for (let i = 0; i < 12 * 30; i++) r.story.update(1 / 30);
+  assert.equal(r.story.state, 'results');
+  for (let i = 0; i < 5; i++) r.events.emit('block', { by: 'player', perfect: true }); // the results card
+  const shown = r.log[0][1].kleosGained;
+  r.story.finish();
+  assert.equal(r.ctx.ledger.meta.kleos, shown);
+  assert.equal(r.ctx.ledger.lastResult.kleosGained, shown);
+  r.story.stop();
 });

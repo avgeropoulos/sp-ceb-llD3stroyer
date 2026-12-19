@@ -60,7 +60,7 @@ export const PAR = Object.freeze({ quarrel: 150, thersites: 115, dolon: 210, alo
 
 /** The named medals: test(stats, chapterId). */
 export const MEDALS = Object.freeze([
-  Object.freeze({ id: 'untouched', label: 'Untouched', test: (s) => s.hpLost === 0 }),
+  Object.freeze({ id: 'untouched', label: 'Untouched', test: (s) => !s.resumed && s.hpLost === 0 }),
   Object.freeze({ id: 'swift', label: 'Speed of Achilles', test: (s, id) => PAR[id] > 0 && s.time <= PAR[id] }),
   Object.freeze({ id: 'noRetreat', label: 'No retreat', test: (s) => s.retries === 0 }),
 ]);
@@ -96,7 +96,8 @@ const fin = (x) => (Number.isFinite(+x) && +x > 0 ? +x : 0);
 /**
  * The flat stats the trials test, from a chapterComplete payload or a ledger run:
  * { won, stats, time, hpLost, retries, kills, perfects?, maxChain?, maxHp?, resume? }. A run picked
- * up at a checkpoint timed only the part after it, so it meets no time trial (time Infinity).
+ * up at a checkpoint timed only the part after it, so it meets no time trial (time Infinity); its
+ * health lost counts only from the checkpoint too, so it earns no Untouched (resumed 1).
  */
 export function trialStats(run) {
   const r = run && typeof run === 'object' ? run : {};
@@ -107,6 +108,7 @@ export function trialStats(run) {
   const maxHp = fin(r.maxHp ?? own.maxHp);
   out.won = r.won === false ? 0 : 1;
   out.time = r.resume ? Infinity : fin(r.time);
+  out.resumed = r.resume ? 1 : 0;
   out.hpLost = hpLost;
   out.hpLostPct = maxHp > 0 ? (100 * hpLost) / maxHp : hpLost;
   out.retries = fin(r.retries);

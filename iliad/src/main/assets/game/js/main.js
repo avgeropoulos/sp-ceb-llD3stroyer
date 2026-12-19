@@ -411,7 +411,8 @@ async function boot() {
   });
   // A chapter won: sail the next leg of the voyage (the last leg leads home, to the victory).
   ctx.events.on('chapterComplete', (e) => {
-    if (ctx.mode !== 'battle') return;
+    // `left`: the results card was left by Quit or Restart (story.js stop()); the clear is recorded only.
+    if (ctx.mode !== 'battle' || (e && e.left)) return;
     const n = (e && e.number) || ctx.waves.day || 1;
     // The voyage's tally, for the victory screen at the end.
     ctx.voyageTotals.kills += (e && e.kills) || 0;
