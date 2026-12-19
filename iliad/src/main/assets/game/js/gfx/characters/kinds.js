@@ -273,7 +273,7 @@ function headband(c) {
 function cloak(c, tile = 'crimson', o = {}) {
   const { add, S, s, bulk } = c;
   const yTop = 1.455, yBot = o.yBot ?? 0.44;
-  // a short cloak (to the hips) needs fewer rows than a long one
+  // a cloak to the hips (most kinds; yBot above 0.8) takes 2 rows at every quality, a long one 3 on high
   const rows = yBot > 0.8 ? 2 : S(3, 2);
   const pt = slab(
     (u, v, out) => {
@@ -757,23 +757,26 @@ function bodyShield(c, shape, tile = 'oxhide', o = {}) {
   );
   add(sh, tile, B.itemL, M0);
   if (!lo) {
-    // the rim, bound with leather, round the whole outline (on the slab's rows)
+    // the rim, bound with leather, round the whole outline: on the slab's own outline points,
+    // so the tube runs along the open edge
     const pts = [];
     const n = nv;
     for (let i = 0; i <= n; i++) {
       const yy = 1 - (2 * i) / n;
-      const y = yy * (H / 2) * 0.985 + dy;
-      const x = halfW(yy * 0.985) * 0.985;
+      const y = yy * (H / 2) + dy;
+      const x = halfW(yy);
       pts.push([x, y, surf(x, y) - 0.012]);
     }
-    for (let i = n - 1; i >= 1; i--) pts.push([-pts[i][0], pts[i][1], pts[i][2]]);
+    // the left side mirrors every point, the ends too, so the rim crosses the top and the bottom
+    // flat and covers the corners (the slab has no edge walls on high)
+    for (let i = n; i >= 0; i--) pts.push([-pts[i][0], pts[i][1], pts[i][2]]);
     pts.push(pts[0].slice());
     add(tube(pts, [[0.012, 0.014]], { segs: 3 }), 'leatherDark', B.itemL, M0);
     if (shape === 'eight') {
       // the spine: the wooden stave down the middle the hides are bent over
       const sp = [];
-      for (let i = 0; i <= 8; i++) {
-        const yy = 0.96 - (i / 8) * 1.92;
+      for (let i = 0; i <= 6; i++) {
+        const yy = 0.96 - (i / 6) * 1.92;
         const y = yy * (H / 2) + dy;
         sp.push([0, y, surf(0, y) + 0.004]);
       }
