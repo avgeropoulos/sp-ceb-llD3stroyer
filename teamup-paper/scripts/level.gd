@@ -98,6 +98,7 @@ var world := "meadow"         # which world this level is (see worlds.gd)
 var open := false             # a big open world (home or an open level): turning camera, walk anywhere
 var hmap := PackedInt32Array() # open worlds: ground height for each (x, z)
 var start_pos := Vector3(4, 5, 6.8)
+var world_start := Vector2i(-1, -1)   # the open world's start spot, set before _world_extras (props can show up near it)
 var arena := Rect2()          # open worlds: Krag Jr.'s castle (x, z)
 var arena_y := 6              # its floor
 var flag_pos := Vector3.ZERO
@@ -2865,6 +2866,7 @@ func generate_open(w: String) -> void:
 			var g := ground_at(o.x, o.y)
 			for y in rng.randi_range(1, 3):
 				set_cell(o.x, g + y - 1, o.y, [MOON_ROCK, DIAMOND, IRON][rng.randi() % 3])
+	world_start = start
 	_world_extras(w)
 	if w == "meadow":
 		for i in 30:
@@ -2921,15 +2923,30 @@ func _world_extras(w: String) -> void:
 			for i in 500:
 				if noodly_spots.size() < 10:
 					_noodly_spot(_free_spot(5), i)
+			# one fork, one picnic and one bowl near the start first, so you see them straight away
+			# (first in front of you, the way the camera looks at the start (-z), then anywhere round it)
+			var near := [func() -> bool: return giant_forks >= 1, func() -> bool: return cheese_picnics >= 1, func() -> bool: return spaghetti_bowls >= 1]
+			var put := [_giant_fork, _cheese_picnic, _spaghetti_bowl]
+			for j in 3:
+				for pass_ in 2:
+					var cone := 0.4 if pass_ == 0 else 1.0   # pass 0: within about 70 degrees of straight ahead
+					for r in range(8, 30, 2):
+						if near[j].call():
+							break
+						for k in 17:
+							var a := -PI / 2 + (k - 8) / 8.0 * PI * cone
+							var o := Vector2i(int(world_start.x + cos(a) * r), int(world_start.y + sin(a) * r))
+							if o.x >= 3 and o.y >= 3 and o.x <= sx - 4 and o.y <= sz - 4 and _spot_ok(o.x, o.y, 3) and not near[j].call():
+								put[j].call(o, k)
+			for i in 600:   # (the bowls are the biggest, so they get their spots before the forks and picnics fill the grass)
+				if spaghetti_bowls < 4:
+					_spaghetti_bowl(_free_spot(3), i)
 			for i in 300:
 				if giant_forks < 9:
 					_giant_fork(_free_spot(3), i)
-			for i in 300:
+			for i in 600:
 				if cheese_picnics < 9:
 					_cheese_picnic(_free_spot(3), i)
-			for i in 300:
-				if spaghetti_bowls < 4:
-					_spaghetti_bowl(_free_spot(3), i)
 		"diner":   # BURGER GRILLS on round pads, giant burgers, fries boxes and diner signs
 			for i in 500:
 				if sizzle_spots.size() < 10:
@@ -4343,9 +4360,15 @@ func _noodly_spot(o: Vector2i, _i: int) -> void:
 
 
 ## Noodle Town: a giant fork stuck in the ground: three silver prongs in the grass, a bar, a neck and a tall handle (noodles hang off some).
+var fork_spots: Array = []   # Vector2: forks and the big dishes keep a fork's width apart
+var dish_spots: Array = []   # Vector2: cheese picnics and spaghetti bowls
+
 func _giant_fork(o: Vector2i, i: int) -> void:
 	if not _factory_ok(o, 4) or _dog_lane(o, 3.0):
 		return
+	for d: Vector2 in dish_spots:
+		if d.distance_to(Vector2(o)) < 8.0:
+			return
 	for p: Vector3 in noodly_spots:   # (tall things keep away from the spaghetti pots, so you can always see them)
 		if Vector2(p.x, p.z).distance_to(Vector2(o)) < 9.0:
 			return
@@ -4359,19 +4382,20 @@ func _giant_fork(o: Vector2i, i: int) -> void:
 			for y in 10:
 				if get_cell(x, g + y, z) != AIR:
 					return
-	for dx in [-2, 0, 2]:
-		_air_put(o.x + dx, g, o.y, STEEL)
-		_air_put(o.x + dx, g + 1, o.y, STEEL)
+	for dx in [-2, 0, 2]:   # three tall shiny prongs
+		for y in 3:
+			_air_put(o.x + dx, g + y, o.y, IRON_BLOCK)
 	for dx in range(-2, 3):
-		_air_put(o.x + dx, g + 2, o.y, STEEL)
+		_air_put(o.x + dx, g + 3, o.y, IRON_BLOCK)
 	for dx in range(-1, 2):
-		_air_put(o.x + dx, g + 3, o.y, STEEL)
-	for y in range(4, 9):
-		_air_put(o.x, g + y, o.y, STEEL)
+		_air_put(o.x + dx, g + 4, o.y, IRON_BLOCK)
+	for y in range(5, 10):
+		_air_put(o.x, g + y, o.y, IRON_BLOCK)
 	if i % 2 == 0:
-		_air_put(o.x - 1, g + 1, o.y, HAY)
-		_air_put(o.x + 1, g + 1, o.y, HAY)
+		_air_put(o.x - 1, g + 2, o.y, HAY)
+		_air_put(o.x + 1, g + 2, o.y, HAY)
 	giant_forks += 1
+	fork_spots.append(Vector2(o))
 	keep_out.append([Vector2(o), 3.0])
 
 
@@ -4379,6 +4403,12 @@ func _giant_fork(o: Vector2i, i: int) -> void:
 func _cheese_picnic(o: Vector2i, i: int) -> void:
 	if not _factory_ok(o, 4) or _dog_lane(o, 3.0):
 		return
+	for fp: Vector2 in fork_spots:   # (a fork never squeezes up against a dish)
+		if fp.distance_to(Vector2(o)) < 8.0:
+			return
+	for d: Vector2 in dish_spots:   # (nor does another dish: their picnic cloths stay apart)
+		if d.distance_to(Vector2(o)) < 6.0:
+			return
 	for p: Vector3 in noodly_spots:   # (tall things keep away from the spaghetti pots, so you can always see them)
 		if Vector2(p.x, p.z).distance_to(Vector2(o)) < 9.0:
 			return
@@ -4407,6 +4437,7 @@ func _cheese_picnic(o: Vector2i, i: int) -> void:
 			_air_put(o.x + dx * s, g + 1, o.y + dz, WOOL_RED)
 	_air_put(o.x + 2 * s, g + 2, o.y - 1, WOOL_GREEN)
 	cheese_picnics += 1
+	dish_spots.append(Vector2(o))
 	keep_out.append([Vector2(o), 3.0])
 
 
@@ -4414,6 +4445,12 @@ func _cheese_picnic(o: Vector2i, i: int) -> void:
 func _spaghetti_bowl(o: Vector2i, i: int) -> void:
 	if not _factory_ok(o, 5) or _dog_lane(o, 4.0):
 		return
+	for fp: Vector2 in fork_spots:   # (a fork never squeezes up against a dish)
+		if fp.distance_to(Vector2(o)) < 8.0:
+			return
+	for d: Vector2 in dish_spots:   # (nor does another dish: their picnic cloths stay apart)
+		if d.distance_to(Vector2(o)) < 6.0:
+			return
 	for p: Vector3 in noodly_spots:   # (tall things keep away from the spaghetti pots, so you can always see them)
 		if Vector2(p.x, p.z).distance_to(Vector2(o)) < 10.0:
 			return
@@ -4448,6 +4485,7 @@ func _spaghetti_bowl(o: Vector2i, i: int) -> void:
 			_air_put(o.x + dx, g + 3, o.y + dz, c)
 	_air_put(o.x, g + 4, o.y, MUD)
 	spaghetti_bowls += 1
+	dish_spots.append(Vector2(o))
 	keep_out.append([Vector2(o), 4.0])
 
 
