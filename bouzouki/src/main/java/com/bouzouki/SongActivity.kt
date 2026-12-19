@@ -1673,7 +1673,7 @@ class SongActivity : Activity() {
 
     /** The tablature in the look chosen on 🎼 Score: the song's metre, the pick strokes, the courses' colours. */
     private fun lookOfSheet(s: SongAnalysis?) {
-        if (s != null) sheet.meter = ScoreLook.meter(this, s.id)
+        if (s != null) sheet.meter = ScoreLook.meter(this, s)
         sheet.showStrokes = ScoreLook.strokes(this)
         sheet.coloured = ScoreLook.colors(this)
     }

@@ -57,15 +57,23 @@ class ScorePage(private val activity: Activity, private val ui: Ui, private val 
     }
 
     private fun refreshChips() {
-        meterButton.text = "Metre ${(pending ?: shown)?.let { ScoreLook.meter(activity, it.id) }?.let { "${it.num}/${it.den}" } ?: "4/4"}"
+        val s = pending ?: shown
+        meterButton.text = if (s == null) "Metre 4/4" else ScoreLook.meter(activity, s).let { m ->
+            "Metre ${m.num}/${m.den}" + if (ScoreLook.chosenMeter(activity, s.id) == null) " (auto)" else ""
+        }
         notationButton.text = if (ScoreLook.notation(activity)) "🎼 Notes + tab" else "Tab only"
         strokesButton.text = if (ScoreLook.strokes(activity)) "⊓V Strokes" else "No strokes"
     }
 
-    /** The next metre for the song shown (4/4, 2/4, 3/4, 9/4, 9/8, 7/8), kept for it. */
+    /** The next metre for the song shown (auto, 4/4, 2/4, 3/4, 9/4, 9/8, 7/8, then auto again), kept for it. */
     private fun cycleMeter() {
         val s = pending ?: return
-        val m = Meter.entries[(ScoreLook.meter(activity, s.id).ordinal + 1) % Meter.entries.size]
+        val chosen = ScoreLook.chosenMeter(activity, s.id)
+        val m = when {
+            chosen == null -> Meter.entries[0]
+            chosen.ordinal + 1 < Meter.entries.size -> Meter.entries[chosen.ordinal + 1]
+            else -> null
+        }
         ScoreLook.setMeter(activity, s.id, m)
         refreshChips()
         reload()
@@ -114,7 +122,7 @@ class ScorePage(private val activity: Activity, private val ui: Ui, private val 
         refreshChips()
         if (s == null || s.notes.isEmpty()) { info.text = "Open a song to see its tab here."; return }
         val bpm = AlphaTex.bpm(s)
-        val meter = ScoreLook.meter(activity, s.id)
+        val meter = ScoreLook.meter(activity, s)
         val options = AlphaTex.Options(meter, notation = ScoreLook.notation(activity), strokes = ScoreLook.strokes(activity))
         val key = s.dromos?.takeIf { options.notation }?.let { d ->
             val k = KeySignature.accidentals(d, s.rootPc)

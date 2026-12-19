@@ -106,16 +106,31 @@ object ScoreGrid {
     /** The seconds one 32nd lasts at [bpm] beats a minute, a beat being [meter]'s. */
     fun step(bpm: Double, meter: Meter) = 60.0 / bpm / meter.beat32
 
-    /** 32nds from the song's first beat (or first note) to each note of [notes] (sorted by start), strictly rising. */
+    /**
+     * Where the song's bars are counted from: a whole bar before the beat the first bar starts on ([MeterGuess.phase]),
+     * so that beat falls on a bar line and the notes before it make a bar of their own; the first note without beats.
+     */
+    fun origin(song: SongAnalysis, notes: List<SongNote>, bpm: Double, meter: Meter): Double {
+        val first = notes.first().start
+        val b = song.beats
+        if (b.isEmpty() || b[0] > first) return first
+        val phase = MeterGuess.phase(song.notes, b, meter.num)
+        return if (phase == 0) b[0] else b[phase] - meter.num * 60.0 / bpm
+    }
+
+    /** 32nds from the song's first bar line ([origin], less the empty bars before the first note) to each note of [notes] (sorted by start), strictly rising. */
     fun positions(song: SongAnalysis, notes: List<SongNote>, bpm: Double, meter: Meter): IntArray {
         if (notes.isEmpty()) return IntArray(0)
         val step = step(bpm, meter)
-        val origin = song.beats.firstOrNull()?.takeIf { it <= notes.first().start } ?: notes.first().start
+        val origin = origin(song, notes, bpm, meter)
         val at = IntArray(notes.size)
         for (i in notes.indices) {
             at[i] = ((notes[i].start - origin) / step).roundToInt().coerceAtLeast(0)
             if (i > 0 && at[i] <= at[i - 1]) at[i] = at[i - 1] + 1
         }
+        // No empty bars before the first note (an intro without the bouzouki).
+        val skip = at[0] / meter.bar32 * meter.bar32
+        if (skip > 0) for (i in at.indices) at[i] -= skip
         return at
     }
 

@@ -17,6 +17,7 @@ import com.bouzouki.core.NoteNames
 import com.bouzouki.core.song.Articulation
 import com.bouzouki.core.song.Beats
 import com.bouzouki.core.song.Meter
+import com.bouzouki.core.song.MeterGuess
 import com.bouzouki.core.song.ScoreGrid
 import com.bouzouki.core.song.Stroke
 import com.bouzouki.core.song.SongAnalysis
@@ -28,8 +29,10 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * The whole song as printed bouzouki tablature, for a vertical [ScrollView]: rows of two bars
- * (8 beats, or 4 s with a tick every second when the beats aren't known), one line per course
+ * The whole song as printed bouzouki tablature, for a vertical [ScrollView]: rows of whole bars of
+ * the song's [meter], about 8 beats (two bars of 4/4, three of 3/4, one of 9/4), the bars starting
+ * where the line's accents say ([MeterGuess]); or 4 s with a tick every second when the beats
+ * aren't known. One line per course
  * with the highest on top, fret numbers where the notes start and a bar along the ones that
  * are held. Where the notes are too close together for that, a row holds half as much, so
  * every number stays at its time and none run into each other.
@@ -85,7 +88,8 @@ class TabSheetView(context: Context) : View(context) {
     private var hasBeats = false
     private var rowCount = 0
     private var rowGrid = IntArray(0)        // first grid index, or -1 for a folded stretch
-    private var rowSteps = IntArray(0)       // grid steps in the row: BEATS_PER_ROW, or half where it's crowded
+    private var rowSteps = IntArray(0)       // grid steps in the row: rowBeats, or a bar (or half of one) where it's crowded
+    private var rowBeats = BEATS_PER_ROW      // grid steps a row: whole bars of the metre, about eight beats
     private var rowT0 = DoubleArray(0)
     private var rowT1 = DoubleArray(0)
     private var rowTop = FloatArray(0)
@@ -244,7 +248,7 @@ class TabSheetView(context: Context) : View(context) {
         val notes = s.notes
         val first = notes.firstOrNull()?.start ?: 0.0
         val end = max(notes.maxOfOrNull { it.end } ?: 0.0, first + 1.0)
-        grid = buildGrid(first, end)
+        grid = buildGrid(s, first, end)
         title = s.title.ifBlank { "Bouzouki line" }
         legend = legendFor(s)
         fitTitle()
@@ -266,45 +270,54 @@ class TabSheetView(context: Context) : View(context) {
         right = w - margin - 6 * dp
         boxX = FloatArray(s.notes.size)
 
-        // Rows of 8 beats; empty stretches of two rows or more (and the intro) fold into one.
-        val music = (grid.size - 1) / BEATS_PER_ROW
+        // Rows of whole bars (about 8 beats); empty stretches of two rows or more (and the intro) fold into one.
+        val music = (grid.size - 1) / rowBeats
         val g = ArrayList<Int>()
         val t0 = ArrayList<Double>()
         val t1 = ArrayList<Double>()
         var r = 0
         while (r < music) {
-            if (hasNotes(s, grid[r * BEATS_PER_ROW], grid[(r + 1) * BEATS_PER_ROW])) {
-                g += r * BEATS_PER_ROW; t0 += grid[r * BEATS_PER_ROW]; t1 += grid[(r + 1) * BEATS_PER_ROW]
+            if (hasNotes(s, grid[r * rowBeats], grid[(r + 1) * rowBeats])) {
+                g += r * rowBeats; t0 += grid[r * rowBeats]; t1 += grid[(r + 1) * rowBeats]
                 r++
                 continue
             }
             var e = r
-            while (e + 1 < music && !hasNotes(s, grid[(e + 1) * BEATS_PER_ROW], grid[(e + 2) * BEATS_PER_ROW])) e++
+            while (e + 1 < music && !hasNotes(s, grid[(e + 1) * rowBeats], grid[(e + 2) * rowBeats])) e++
             val intro = g.isEmpty()
             if (e == r && !intro && e + 1 < music) { // a single empty row keeps its place
-                g += r * BEATS_PER_ROW; t0 += grid[r * BEATS_PER_ROW]; t1 += grid[(r + 1) * BEATS_PER_ROW]
+                g += r * rowBeats; t0 += grid[r * rowBeats]; t1 += grid[(r + 1) * rowBeats]
             } else if (e + 1 < music || !intro) {
-                g += -1; t0 += if (intro) 0.0 else grid[r * BEATS_PER_ROW]; t1 += grid[(e + 1) * BEATS_PER_ROW]
+                g += -1; t0 += if (intro) 0.0 else grid[r * rowBeats]; t1 += grid[(e + 1) * rowBeats]
             }
             r = e + 1
         }
         if (g.isNotEmpty() && g[0] >= 0 && t0[0] > 1.5) { g.add(0, -1); t0.add(0, 0.0); t1.add(0, t0[1]) }
 
-        // A row whose fret numbers would have to move off their time to fit holds one bar instead.
+        // A row whose fret numbers would have to move off their time to fit is split in two: its bars in two rows
+        // (half a bar each when a row is one bar).
         val steps = ArrayList<Int>()
-        val half = BEATS_PER_ROW / 2
+        val bar = meter.num
+        val bars = rowBeats / bar
+        val first = if (hasBeats && bars > 1) (bars + 1) / 2 * bar else rowBeats - rowBeats / 2
+        val pieces = intArrayOf(first, rowBeats - first)
         var i = 0
         while (i < g.size) {
             val gi = g[i]
-            if (gi >= 0 && right - left > 0 && placeBoxes(s, gi, BEATS_PER_ROW) > maxDrift) {
-                placeBoxes(s, gi, half)
-                placeBoxes(s, gi + half, half)
-                g.add(i + 1, gi + half); t0.add(i + 1, grid[gi + half]); t1.add(i + 1, t1[i]); t1[i] = grid[gi + half]
-                steps += half; steps += half
-                i += 2
+            if (gi >= 0 && right - left > 0 && placeBoxes(s, gi, rowBeats) > maxDrift) {
+                val end = t1[i]
+                var at = gi
+                for ((k, n) in pieces.withIndex()) {
+                    placeBoxes(s, at, n)
+                    if (k > 0) { g.add(i + k, at); t0.add(i + k, grid[at]); t1.add(i + k, end) }
+                    if (k + 1 < pieces.size) t1[i + k] = grid[at + n]
+                    steps += n
+                    at += n
+                }
+                i += pieces.size
                 continue
             }
-            steps += if (gi >= 0) BEATS_PER_ROW else 0
+            steps += if (gi >= 0) rowBeats else 0
             i++
         }
 
@@ -362,28 +375,38 @@ class TabSheetView(context: Context) : View(context) {
         return drift
     }
 
-    /** Beat times covering [from]..[to], from the beats if there are enough, else every 0.5 s. */
-    private fun buildGrid(from: Double, to: Double): DoubleArray {
+    /**
+     * Beat times covering [from]..[to], from the beats if there are enough, else every 0.5 s. With beats, a bar of the
+     * song's [meter] starts at every multiple of its beats (on the beat [MeterGuess.phase] finds a bar starting), and
+     * [rowBeats] is set to whole bars.
+     */
+    private fun buildGrid(s: SongAnalysis, from: Double, to: Double): DoubleArray {
         val b = beats
         val p = Beats.period(b)
         val out = ArrayList<Double>()
         hasBeats = b.size >= BEATS_PER_ROW && p != null && p in 0.2..2.0
+        val bar = meter.num
+        rowBeats = if (hasBeats) bar * max(1, (BEATS_PER_ROW.toDouble() / bar).roundToInt()) else BEATS_PER_ROW
         if (hasBeats && p != null) {
-            // Whole rows before the first beat, so the beats keep their place in the rows.
-            val before = ceil(max(0.0, b[0] - from) / p / BEATS_PER_ROW).toInt() * BEATS_PER_ROW
-            for (k in before downTo 1) out += b[0] - k * p
+            // Missing beats (a hole in the list) are filled in evenly, so no row stretches.
+            val filled = ArrayList<Double>()
             for (t in b) {
-                if (out.isNotEmpty() && t <= out.last() + 0.05 * p) continue
-                // Missing beats (a hole in the list) are filled in evenly, so no row stretches.
-                val missing = if (out.isEmpty()) 0 else ((t - out.last()) / p).roundToInt() - 1
-                if (missing > 0) { val last = out.last(); val step = (t - last) / (missing + 1); for (k in 1..missing) out += last + k * step }
-                out += t
+                if (filled.isNotEmpty() && t <= filled.last() + 0.05 * p) continue
+                val missing = if (filled.isEmpty()) 0 else ((t - filled.last()) / p).roundToInt() - 1
+                if (missing > 0) { val last = filled.last(); val step = (t - last) / (missing + 1); for (k in 1..missing) filled += last + k * step }
+                filled += t
             }
+            // Beats before the first, so the bar the line starts in is whole and the bars fall on multiples of [bar].
+            val phase = MeterGuess.phase(s.notes, filled, bar)
+            var before = ceil(max(0.0, filled[0] - from) / p).toInt()
+            while ((before + phase) % bar != 0) before++
+            for (k in before downTo 1) out += filled[0] - k * p
+            out += filled
         } else {
             out += 0.0
         }
         val step = if (hasBeats && p != null) p else SECONDS_PER_ROW / BEATS_PER_ROW
-        while (out.last() < to || (out.size - 1) % BEATS_PER_ROW != 0) out += out.last() + step
+        while (out.last() < to || (out.size - 1) % rowBeats != 0) out += out.last() + step
         return out.toDoubleArray()
     }
 
@@ -574,12 +597,12 @@ class TabSheetView(context: Context) : View(context) {
             canvas.drawLine(staffLeft, y, right, y, staffPaint)
             canvas.drawText(courseNames[c], margin, y + 4.2f * dp, namePaints[c])
         }
-        // Beats, and a bar line every four (rows start on a bar); without beats, a tick every
+        // Beats, and a bar line at each bar of the metre; without beats, a tick every
         // second, all alike, since bars would only be made up.
         for (k in 0..steps) {
             val x = if (k == 0) staffLeft else left + k * beatWidth
             val paint = when {
-                hasBeats -> if (k % 4 == 0) barPaint else beatPaint
+                hasBeats -> if ((g + k) % meter.num == 0) barPaint else beatPaint
                 k == 0 || k == steps -> staffPaint
                 k % 2 == 0 -> beatPaint
                 else -> null
@@ -749,11 +772,10 @@ class TabSheetView(context: Context) : View(context) {
         var half = fromHalf
         var x = fromX
         if (hasBeats) {
-            var k = BARS_EVERY
-            while (k < steps) {
+            for (k in 1 until steps) {
+                if ((g + k) % meter.num != 0) continue
                 val bar = grid[g + k]
                 val xb = left + k * ((right - left) / steps)
-                k += BARS_EVERY
                 if (x + half >= xb - 1 * dp || n.end < bar + 0.05) continue // not held over this bar line
                 val tx = xb + 2 * dp + tied / 2
                 if (tx + tied / 2 + 2 * dp > x1) continue // it ends too soon after the bar line for the brackets
@@ -1009,8 +1031,6 @@ class TabSheetView(context: Context) : View(context) {
         const val BEATS_PER_ROW = 8
         const val SECONDS_PER_ROW = 4.0
         private const val FOLLOW_PAUSE_MS = 4000L
-        /** Beats from one bar line to the next. */
-        private const val BARS_EVERY = 4
         private const val HAMMER_MARK = "h"
         private const val PULL_MARK = "p"
         private const val SLIDE_MARK = "sl."
