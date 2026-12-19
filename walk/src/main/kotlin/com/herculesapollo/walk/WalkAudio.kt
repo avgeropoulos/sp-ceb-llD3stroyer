@@ -3,7 +3,7 @@ package com.herculesapollo.walk
 import com.roccoquest.game.SfxBuilder
 import com.roccoquest.game.Song
 
-enum class WalkSound { GAV, ARP, ARP_ARP, SQUEAK, SPLASH, CATCH, TREAT, JUMP, BELL, OUCH, HISS, SKUNK, WHOA, TEAM, HOME, DIG, ZOOM }
+enum class WalkSound { GAV, ARP, ARP_ARP, SQUEAK, SPLASH, CATCH, TREAT, JUMP, BELL, OUCH, HISS, SKUNK, WHOA, TEAM, HOME, DIG, ZOOM, POOF }
 
 /** DAY is the walk with both dogs; HERC (lively) and APOLLO (calm) are each dog's own tune when you play as them. */
 enum class WalkTune { NONE, DAY, NIGHT, HERC, APOLLO }
@@ -48,6 +48,8 @@ object WalkSynth {
                 tone(300f, 1500f, 0.22f, 0.28f, square = false)
                 notes(floatArrayOf(1320f, 1568f, 1760f, 2093f), 0.045f, 0.25f, lastHold = 0.12f)
             }
+            // A snowman falling apart: a soft thump of snow.
+            WalkSound.POOF -> { noise(0.05f, 0.35f, 0.9f); noise(0.25f, 0.3f, 0.15f); tone(520f, 780f, 0.08f, 0.2f, square = false) }
             WalkSound.CATCH -> notes(floatArrayOf(660f, 880f, 1320f), 0.05f, 0.28f, lastHold = 0.12f)
             WalkSound.TREAT -> { tone(1175f, 1175f, 0.05f, decay = false); tone(1568f, 1568f, 0.18f) }
             WalkSound.JUMP -> tone(300f, 560f, 0.12f, 0.25f)

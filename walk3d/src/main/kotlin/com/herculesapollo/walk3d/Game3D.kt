@@ -103,6 +103,12 @@ class Dig3(val x: Float, val z: Float) {
     var t = 0f
 }
 
+/** A snowman. Run into it and it falls apart; [t] counts up from then, for the flying snow. */
+class Snowman3(val x: Float, val z: Float) {
+    var down = false
+    var t = 0f
+}
+
 /** A tennis ball lying about. Once grabbed it's gone for a while, then another turns up. */
 class Ball3(val x: Float, val z: Float) {
     var awayT = 0f
@@ -114,7 +120,7 @@ class Popup3(val text: String, val x: Float, val y: Float, val z: Float, val col
 }
 
 /**
- * Hercules & Apollo 3D: run around six open 3D levels as one of the dogs, chasing
+ * Hercules & Apollo 3D: run around seven open 3D levels as one of the dogs, chasing
  * critters, then head home. The camera follows from behind; the controls are snappy.
  */
 class Game3D(
@@ -170,6 +176,7 @@ class Game3D(
     val popups = ArrayList<Popup3>()
     val digs = ArrayList<Dig3>()
     val balls = ArrayList<Ball3>()
+    val snowmen = ArrayList<Snowman3>()
     /** Bones dug up on this level. */
     var dugUp = 0
         private set
@@ -264,6 +271,13 @@ class Game3D(
 
     fun savedLevel(herc: Boolean) = slots.walk(mode(herc)).coerceIn(0, Levels.all.lastIndex)
 
+    /** The furthest level opened up in this save slot: every level up to it can be picked on the title screen. */
+    val unlocked get() = maxOf(slots.top(), savedLevel(true), savedLevel(false)).coerceIn(0, Levels.all.lastIndex)
+
+    /** The level picked on the title screen to play next, or -1 to carry on where each dog left off. */
+    var pickLevel = -1
+        private set
+
     private fun setState(s: State) {
         state = s
         stateTime = 0f
@@ -297,6 +311,8 @@ class Game3D(
         balls.clear()
         level.balls.mapTo(balls) { Ball3(it[0], it[1]) }
         dugUp = 0
+        snowmen.clear()
+        level.snowmen.mapTo(snowmen) { Snowman3(it[0], it[1]) }
         bikes.clear()
         val loopLen = loopLength()
         for (b in 0 until level.bikes) bikes += Bike3(loopLen * b / level.bikes).also { placeBike(it) }
@@ -347,6 +363,7 @@ class Game3D(
         levelTime = 0f
         levelStartScore = score
         slots.save(mode(dog.herc), i, score)
+        slots.unlock(i)
         applyMusic()
         setState(State.INTRO)
     }
@@ -354,9 +371,13 @@ class Game3D(
     fun choose(herc: Boolean) {
         dog = Dog3(herc)
         buddy = Dog3(!herc)
-        score = slots.score(mode(herc))
+        // Carry on where this dog left off, or start afresh on a level picked from the title screen.
+        val saved = savedLevel(herc)
+        val start = if (pickLevel in 0..unlocked) pickLevel else saved
+        score = if (start == saved) slots.score(mode(herc)) else 0
+        pickLevel = -1
         audio.say(if (herc) "Go, Hercules!" else "Go, Apollo!")
-        startLevel(savedLevel(herc))
+        startLevel(start)
     }
 
     fun update(dt: Float) {
@@ -407,6 +428,7 @@ class Game3D(
                     setState(State.PLAYING)
                     if (levelIndex == 0) showTip("Drag on the left to run. Hold JUMP to jump higher!")
                     if (level.def.look == Look.BEACH) showTip("Beach umbrellas are bouncy!")
+                    if (level.def.look == Look.SNOW) showTip("The pond is frozen: it's slippery! Knock over the snowmen.")
                 }
             }
             State.PLAYING -> play(dt, jumpP, actionP, look, recenterP)
@@ -451,6 +473,17 @@ class Game3D(
     private fun titleTap(x: Float, y: Float) {
         if (x >= 0f && y >= Controls3D.SLOT_TOP && y <= Controls3D.SLOT_TOP + Controls3D.SLOT_H) {
             Controls3D.slotAt(x, viewW)?.let { slots.current = it }
+            pickLevel = -1
+            loadLevel(0)
+            return
+        }
+        // The row of levels: tap one you've opened up to play it (tap it again to un-pick it).
+        if (x >= 0f && y >= Controls3D.LEVEL_TOP - 3f && y <= Controls3D.LEVEL_TOP + Controls3D.LEVEL_H + 6f) {
+            val i = Controls3D.levelAt(x, viewW) ?: return
+            if (i > unlocked) return
+            pickLevel = if (pickLevel == i) -1 else i
+            // Show the picked level behind the title.
+            loadLevel(if (pickLevel >= 0) pickLevel else 0)
             return
         }
         if (x < 0f) choose(herc = true) else if (y >= Controls3D.CARD_TOP - 8f) choose(herc = x < viewW / 2)
@@ -488,6 +521,7 @@ class Game3D(
     }
 
     private fun toTitle() {
+        pickLevel = -1
         loadLevel(0)
         setState(State.TITLE)
         applyMusic()
@@ -526,6 +560,7 @@ class Game3D(
         checkToy()
         checkDigs(dt)
         checkBalls(dt)
+        checkSnowmen(dt)
         checkSprinklers()
         updateBikes(dt)
         if (state != State.PLAYING) return
@@ -568,9 +603,12 @@ class Game3D(
             val tx = wx * top
             val tz = wz * top
             val pushing = hypot(wx, wz) > 0.05f
+            // On a frozen pond there's hardly any grip: slow to get going, slow to turn or stop.
+            val icy = d.onGround && d.y < 0.05f && level.onIce(d.x, d.z)
             // Reversing on the ground is instant.
-            if (d.onGround && pushing && d.vx * tx + d.vz * tz < 0f) { d.vx = 0f; d.vz = 0f }
+            if (d.onGround && !icy && pushing && d.vx * tx + d.vz * tz < 0f) { d.vx = 0f; d.vz = 0f }
             val accel = when {
+                icy -> if (pushing) ICE_ACCEL else ICE_FRICTION
                 pushing -> if (d.onGround) GROUND_ACCEL else AIR_ACCEL
                 else -> if (d.onGround) GROUND_FRICTION else AIR_FRICTION
             }
@@ -794,6 +832,23 @@ class Game3D(
                 val a = clock * 3f + i * 2.094f
                 val lim = level.half - 1f
                 treats += Treat3((g.x + sin(a) * 1.7f).coerceIn(-lim, lim), 0.6f, (g.z + cos(a) * 1.7f).coerceIn(-lim, lim))
+            }
+        }
+    }
+
+    /** Run into a snowman and it falls apart in a puff of snow, leaving a treat (its carrot nose, maybe). */
+    private fun checkSnowmen(dt: Float) {
+        val d = dog
+        for (s in snowmen) {
+            if (s.down) { s.t += dt; continue }
+            for (who in listOf(d, buddy)) {
+                if (hypot(s.x - who.x, s.z - who.z) > who.radius + 0.55f || who.y > 1.4f) continue
+                s.down = true
+                score += SNOWMAN_BONUS
+                audio.play(WalkSound.POOF)
+                popup("POOF! +$SNOWMAN_BONUS", s.x, 1.9f, s.z, WHITE, 10f)
+                treats += Treat3(s.x, 0.6f, s.z)
+                break
             }
         }
     }
@@ -1133,6 +1188,8 @@ class Game3D(
         score += bonus
         best = max(best, score).also { storage.save("best3d", it) }
         if (levelIndex < Levels.all.lastIndex) slots.save(mode(dog.herc), levelIndex + 1, score)
+        slots.unlock(min(levelIndex + 1, Levels.all.lastIndex))
+        slots.setStars(levelIndex, stars)
         setState(State.RESULTS)
         audio.say(if (chased == level.total) "Wow! Super good dog!" else "Good dog, ${dog.name}!")
     }
@@ -1190,6 +1247,9 @@ class Game3D(
         const val TEAM_BONUS = 150
         const val TOY_BONUS = 500
         const val DIG_BONUS = 150
+        const val SNOWMAN_BONUS = 75
+        const val ICE_ACCEL = 9f
+        const val ICE_FRICTION = 2.5f
         /** Seconds the zoomies last, and how much faster the dog runs with them. */
         const val ZOOM_TIME = 6f
         const val ZOOM_SPEED = 1.5f

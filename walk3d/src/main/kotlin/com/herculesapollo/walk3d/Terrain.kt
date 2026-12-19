@@ -66,6 +66,11 @@ object Terrain {
                 c = mix(c, 0xFF35683F.toInt(), smooth((big - 0.6f) * 4f) * 0.6f)
                 c = mix(c, 0xFF1C3A26.toInt(), smooth((0.35f - fine) * 4f) * 0.5f)
             }
+            Look.SNOW -> {
+                // Blue shadows in the dips, and the odd patch where the grass shows through.
+                c = mix(c, 0xFFD3E2F0.toInt(), smooth((0.45f - big) * 4f) * 0.6f)
+                c = mix(c, 0xFFC4D0B8.toInt(), smooth((fine - 0.78f) * 8f) * 0.35f)
+            }
             Look.AUTUMN -> {
                 // Dry gold grass with patches of fallen leaves.
                 c = mix(c, 0xFFC9A63C.toInt(), smooth((big - 0.55f) * 4f) * 0.55f)
@@ -112,6 +117,7 @@ object Terrain {
         val b = MeshBatch()
         for (p in level.props) if (p.type == PropType.PATH) path(b, level, p)
         for (p in level.props) if (p.type == PropType.WATER) water(b, p)
+        for (p in level.props) if (p.type == PropType.ICE) ice(b, p)
         return b.build(decal = true)
     }
 
@@ -141,6 +147,24 @@ object Terrain {
                 quad(b, x, p.z - 0.06f, x + 1.2f, p.z + 0.06f, 0.04f, 0xFFF2D35B.toInt())
                 x += 2.4f
             }
+        }
+    }
+
+    /** A frozen pond: pale blue ice with a snowy rim and a few skate-mark streaks. */
+    private fun ice(b: MeshBatch, p: Prop) {
+        val x0 = p.x - p.w / 2; val x1 = p.x + p.w / 2
+        val z0 = p.z - p.d / 2; val z1 = p.z + p.d / 2
+        quad(b, x0 - 0.3f, z0 - 0.3f, x1 + 0.3f, z1 + 0.3f, 0.02f, 0xFFD5E2EC.toInt())
+        val nx = p.w.toInt(); val nz = p.d.toInt()
+        for (i in 0 until nx) for (j in 0 until nz) {
+            val ax = x0 + p.w * i / nx; val az = z0 + p.d * j / nz
+            val k = 0.94f + noise(ax * 0.5f + 9f, az * 0.5f) * 0.12f
+            quad(b, ax, az, ax + p.w / nx, az + p.d / nz, 0.03f, Models.shade(0xFFA9DDF2.toInt(), k))
+        }
+        for (i in 0 until 6) {
+            val sx = x0 + 1f + noise(i * 3.1f, 1f) * (p.w - 4f)
+            val sz = z0 + 1f + noise(2f, i * 2.7f) * (p.d - 2f)
+            quad(b, sx, sz, sx + 2f, sz + 0.06f, 0.04f, 0xFFE9F7FF.toInt())
         }
     }
 

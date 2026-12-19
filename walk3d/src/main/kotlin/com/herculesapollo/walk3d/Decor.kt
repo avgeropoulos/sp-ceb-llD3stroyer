@@ -44,17 +44,18 @@ object Decor {
         val rnd = Random(level.def.title.hashCode())
         val h = level.half - 0.8f
         val beach = look == Look.BEACH
+        val snow = look == Look.SNOW
 
         // Grass tufts (dune grass at the beach, only up the back).
-        repeat(if (beach) 160 else 520) {
+        repeat(if (beach || snow) 160 else 520) {
             val x = rnd.nextFloat() * 2 * h - h
             val z = if (beach) -h + rnd.nextFloat() * 12f else rnd.nextFloat() * 2 * h - h
             if (blocked(level, x, z)) return@repeat
-            val c = Models.shade(if (beach) 0xFF8FB04E.toInt() else look.ground, 0.95f + rnd.nextFloat() * 0.4f)
+            val c = Models.shade(if (beach) 0xFF8FB04E.toInt() else if (snow) 0xFF9AA878.toInt() else look.ground, 0.95f + rnd.nextFloat() * 0.4f)
             out.emit(Kind.TUFT, x, 0f, z, 0.8f + rnd.nextFloat() * 0.8f, rnd.nextFloat() * 6.3f, c)
         }
         // Little flower patches.
-        if (!beach) repeat(if (look.night) 30 else 70) {
+        if (!beach && !snow) repeat(if (look.night) 30 else 70) {
             val cx = rnd.nextFloat() * 2 * h - h
             val cz = rnd.nextFloat() * 2 * h - h
             val color = flowerColors[rnd.nextInt(flowerColors.size)]
@@ -94,8 +95,8 @@ object Decor {
             // Not inside the neighbours' houses.
             if (level.solids.any { x > it.x0 - 2.5f && x < it.x1 + 2.5f && z > it.z0 - 2.5f && z < it.z1 + 2.5f }) return@repeat
             val y = Terrain.height(level, x, z)
-            val pine = rnd.nextInt(3) == 0
-            val leaf = if (look == Look.AUTUMN && !pine) autumnLeaf(rnd.nextInt(6)) else if (pine) pineGreen else treeGreen
+            val pine = rnd.nextInt(3) == 0 || (snow && rnd.nextInt(2) == 0)
+            val leaf = if (snow && !pine) 0xFFE4ECF2.toInt() else if (look == Look.AUTUMN && !pine) autumnLeaf(rnd.nextInt(6)) else if (pine) pineGreen else treeGreen
             val c = Models.shade(leaf, 0.8f + rnd.nextFloat() * 0.35f)
             out.emit(if (pine) Kind.PINE else Kind.TREE, x, y, z, 0.8f + rnd.nextFloat() * 0.7f, 0f, c)
         }

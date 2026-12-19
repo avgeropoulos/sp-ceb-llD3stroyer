@@ -160,6 +160,17 @@ object Controls3D {
     const val SLOT_H = 16f
     const val SLOT_W = 64f
     const val CARD_TOP = 196f
+    /** The row of level buttons on the title screen. */
+    const val LEVEL_TOP = 122f
+    const val LEVEL_H = 20f
+    const val LEVEL_W = 30f
+
+    fun levelX(i: Int, viewW: Float) = viewW / 2 - Levels.all.size * LEVEL_W / 2 + i * LEVEL_W
+
+    fun levelAt(x: Float, viewW: Float): Int? {
+        val i = kotlin.math.floor((x - levelX(0, viewW)) / LEVEL_W).toInt()
+        return if (i in Levels.all.indices) i else null
+    }
 
     fun slotX(i: Int, viewW: Float) = viewW / 2 - SaveSlots.COUNT * SLOT_W / 2 + i * SLOT_W
 
@@ -337,6 +348,20 @@ object Hud3D {
             gfx.text(progress, cx, top + 31f, 5.5f, 0xDDFFFFFF.toInt(), 1)
         }
         if (g.best > 0) gfx.shadowText("BEST ${g.best}", w / 2, 112f, 7f, WHITE, 1)
+        // The levels: the ones you've opened up can be tapped to play again, with the stars you've earned.
+        for (i in Levels.all.indices) {
+            val x = Controls3D.levelX(i, w)
+            val open = i <= g.unlocked
+            val picked = g.pickLevel == i
+            val t = Controls3D.LEVEL_TOP
+            gfx.rect(x + 2f, t, Controls3D.LEVEL_W - 4f, Controls3D.LEVEL_H, if (picked) 0xFFFFD21F.toInt() else if (open) 0xCC1D3B2A.toInt() else 0x77000000)
+            gfx.text("${i + 1}", x + Controls3D.LEVEL_W / 2, t + 10f, 8f, if (picked) 0xFF1D1D1D.toInt() else if (open) WHITE else 0x66FFFFFF, 1)
+            if (open) for (s in 0 until 3) {
+                star(gfx, x + Controls3D.LEVEL_W / 2 - 7f + s * 7f, t + 15.5f, 2.6f, if (s >= g.slots.stars(i)) 0x55FFFFFF else if (picked) 0xFF7A4B00.toInt() else YELLOW)
+            }
+        }
+        val hint = if (g.pickLevel >= 0) "Level ${g.pickLevel + 1}: ${Levels.all[g.pickLevel].title}. Now pick a dog!" else if (g.unlocked > 0) "Tap a level to play it again, or just pick a dog to carry on" else ""
+        if (hint.isNotEmpty()) gfx.shadowText(hint, w / 2, 152f, 6f, 0xEEFFFFFF.toInt(), 1)
     }
 
     private fun paused(gfx: Gfx, w: Float) =

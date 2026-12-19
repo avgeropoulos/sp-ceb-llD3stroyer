@@ -110,7 +110,7 @@ class Game3DTest {
     }
 
     @Test fun levelsLoad() {
-        assertEquals(6, Levels.all.size)
+        assertEquals(7, Levels.all.size)
         for (def in Levels.all) {
             val l = Level(def)
             assertTrue(l.total >= 8, "${def.title}: ${l.total} critters")
@@ -676,13 +676,94 @@ class Game3DTest {
         for (def in Levels.all) {
             val l = Level(def)
             assertTrue(l.digs.size >= 3 && l.balls.isNotEmpty(), "${def.title} has mounds and a ball")
-            for ((what, pts) in listOf("mound" to l.digs, "ball" to l.balls)) for (pt in pts) {
+            for ((what, pts) in listOf("mound" to l.digs, "ball" to l.balls, "snowman" to l.snowmen)) for (pt in pts) {
                 val x = pt[0]; val z = pt[1]
                 assertTrue(abs(x) < l.half - 1f && abs(z) < l.half - 1f, "${def.title}: $what at ($x, $z) is in bounds")
                 val hit = l.solids.any { x > it.x0 - 0.5f && x < it.x1 + 0.5f && z > it.z0 - 0.5f && z < it.z1 + 0.5f }
                 assertTrue(!hit, "${def.title}: $what at ($x, $z) is clear of everything solid")
             }
         }
+    }
+
+    private fun snowLevel() = Levels.all.indexOfFirst { it.look == Look.SNOW }
+
+    @Test fun theFrozenPondIsSlippery() {
+        val g = start(herc = true, level = snowLevel())
+        clearCritters(g)
+        g.bikes.clear()
+        g.snowmen.clear()
+        val pond = g.level.ice.first()
+        val cx = (pond[0] + pond[1]) / 2; val cz = (pond[2] + pond[3]) / 2
+        // Off the ice the dog is at full speed in a blink; on it, it takes a while to get going...
+        place(g, pond[0] + 2f, cz, (Math.PI / 2).toFloat())
+        g.input.stickY = 1f
+        run(g, 0.15f)
+        assertTrue(g.dog.speed < g.dog.maxSpeed * 0.4f, "slow to get going on ice: ${g.dog.speed}")
+        run(g, 1.2f)
+        assertTrue(g.dog.speed > g.dog.maxSpeed * 0.9f, "but it gets there: ${g.dog.speed}")
+        // ...and it slides on when you let go.
+        place(g, cx - 3f, cz, (Math.PI / 2).toFloat())
+        g.dog.vx = 6f
+        stop(g)
+        run(g, 0.5f)
+        assertTrue(g.dog.speed > 3f, "still sliding: ${g.dog.speed}")
+        // Jumping still works, and on the snow beside the pond the controls are as tight as ever.
+        place(g, pond[0] - 3f, cz, 0f)
+        g.input.stickY = 1f
+        run(g, 0.15f)
+        assertTrue(abs(g.dog.speed - g.dog.maxSpeed) < 0.01f)
+        stop(g)
+    }
+
+    @Test fun knockOverSnowmen() {
+        val g = start(herc = false, level = snowLevel())
+        clearCritters(g)
+        g.bikes.clear()
+        val s = g.snowmen.first()
+        val score0 = g.score
+        place(g, s.x, s.z)
+        assertTrue(s.down, "poof")
+        run(g, 0.3f)
+        assertTrue(g.treats.last().taken, "and it left a treat, which the dog snaps up")
+        assertEquals(score0 + Game3D.SNOWMAN_BONUS + 25, g.score)
+    }
+
+    /** Levels you've reached can be picked from the title screen, and remember your best stars. */
+    @Test fun pickALevelToPlayAgain() {
+        val storage = Storage.Memory()
+        val g = start(herc = true, storage = storage)
+        assertEquals(0, g.unlocked)
+        // Finish level 1 (pretend the critters are chased).
+        clearCritters(g)
+        g.bikes.clear()
+        repeat(g.level.target) {
+            val c = g.critters[it]
+            c.state = State3.IDLE; c.frozenT = 2f; c.x = g.dog.x; c.z = g.dog.z; c.y = 0f
+            g.update(dt)
+        }
+        place(g, g.level.homeX, g.level.homeZ + 1f)
+        run(g, 3.5f)
+        assertEquals(Game3D.State.RESULTS, g.state)
+        assertEquals(1, g.unlocked)
+        assertEquals(3, g.slots.stars(0))
+
+        // A fresh start of the app: level 2 is open, level 3 isn't.
+        val h = Game3D(Input3D(), storage = storage)
+        h.viewW = 427f
+        run(h, 0.5f)
+        fun tap(x: Float, y: Float) { h.input.tapX = x; h.input.tapY = y; h.input.tap = true; h.update(dt) }
+        tap(Controls3D.levelX(2, h.viewW) + 10f, Controls3D.LEVEL_TOP + 8f)
+        assertEquals(-1, h.pickLevel, "level 3 is still locked")
+        tap(Controls3D.levelX(0, h.viewW) + 10f, Controls3D.LEVEL_TOP + 8f)
+        assertEquals(0, h.pickLevel)
+        assertEquals(Game3D.State.TITLE, h.state)
+        // Apollo hasn't played, but can start on any open level; Hercules' own progress is kept.
+        tap(400f, Controls3D.CARD_TOP + 10f)
+        assertTrue(!h.dog.herc)
+        assertEquals(0, h.levelIndex)
+        assertEquals(0, h.score)
+        assertEquals(1, h.savedLevel(true))
+        assertEquals(-1, h.pickLevel)
     }
 
     /** A simple bot plays each level as each dog, to check they can all be finished. */
@@ -741,6 +822,16 @@ class Game3DTest {
         val title = Game3D(Input3D()).apply { viewW = 427f }
         run(title, 1f)
         shot(title, "0-title")
+        // A slot with a few levels opened up, and one picked.
+        val played = Storage.Memory()
+        com.herculesapollo.walk.SaveSlots(played, "3d").apply {
+            save("herc", 4, 5200); unlock(4); setStars(0, 3); setStars(1, 2); setStars(2, 3); setStars(3, 1)
+        }
+        val picker = Game3D(Input3D(), storage = played).apply { viewW = 427f }
+        run(picker, 0.6f)
+        picker.input.tapX = Controls3D.levelX(2, 427f) + 10f; picker.input.tapY = Controls3D.LEVEL_TOP + 8f; picker.input.tap = true
+        run(picker, 1.2f)
+        shot(picker, "0-title-levels")
         // A close-up of the two dogs, from the front and from the side.
         for ((name, angle) in listOf("0-dogs-front" to 0f, "0-dogs-side" to 1.3f)) {
             val w = (title.viewW * 3).toInt()
@@ -834,6 +925,16 @@ class Game3DTest {
         run(woods, 0.6f)
         woods.input.stickY = 0f
         shot(woods, "11-woods-zoomies")
+
+        val snow = start(herc = true, level = snowLevel(), buddy = true)
+        run(snow, 0.3f)
+        shot(snow, "12-snow-start")
+        place(snow, -9f, 3.5f, 1.2f)
+        run(snow, 0.4f)
+        shot(snow, "12-snow-pond")
+        place(snow, -6f, -3.5f, 3.3f)
+        run(snow, 0.4f)
+        shot(snow, "12-snow-snowman")
 
         val b = start(herc = false, level = 2)
         place(b, 2f, 0f, 0.4f)

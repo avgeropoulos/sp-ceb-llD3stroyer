@@ -35,6 +35,21 @@ class SaveSlots(private val storage: Storage, private val prefix: String = "") {
         storage.save(key(slot, mode, "score"), 0)
     }
 
+    /** The furthest level this slot has opened up (0 is the first), with either dog. */
+    fun top(slot: Int = current) = storage.load(key(slot, "all", "top"))
+
+    /** Opens up [level], and every one before it, for this slot. */
+    fun unlock(level: Int, slot: Int = current) {
+        if (level > top(slot)) storage.save(key(slot, "all", "top"), level)
+    }
+
+    /** The most stars this slot has earned on [level] (0 if it hasn't been finished). */
+    fun stars(level: Int, slot: Int = current) = storage.load(key(slot, "all", "st$level"))
+
+    fun setStars(level: Int, stars: Int, slot: Int = current) {
+        if (stars > stars(level, slot)) storage.save(key(slot, "all", "st$level"), stars)
+    }
+
     /**
      * Moves progress saved before there were slots (under [oldKey]) into slot 1, once.
      */

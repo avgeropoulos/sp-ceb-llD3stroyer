@@ -14,6 +14,8 @@ enum class Look(
     NIGHT(0xFF0A1530.toInt(), 0xFF1B2850.toInt(), 0xFF2A5A38.toInt(), 0xFF5A5664.toInt(), 0.5f, 0.3f, true, WalkTune.NIGHT),
     BACKYARD(0xFF7EC3F2.toInt(), 0xFFE3F1F8.toInt(), 0xFF6DB33F.toInt(), 0xFFC9C6C0.toInt(), 0.64f, 0.48f, false, WalkTune.DAY),
     /** Golden afternoon light in the woods, with the leaves turning. */
+    /** Fresh snow under a pale winter sky. */
+    SNOW(0xFF9CC4EA.toInt(), 0xFFEFF5FA.toInt(), 0xFFF1F5F9.toInt(), 0xFFB9C4CE.toInt(), 0.72f, 0.36f, false, WalkTune.DAY),
     AUTUMN(0xFF7FB2E8.toInt(), 0xFFFFE8C8.toInt(), 0xFF9DAA48.toInt(), 0xFF9A7448.toInt(), 0.64f, 0.5f, false, WalkTune.DAY),
 }
 
@@ -22,6 +24,8 @@ enum class PropType {
     /** The backyard: the pool behind its mesh fence, the dog cot, the wicker loveseat, the toy car, palms, sprinklers and the white vinyl fence. */
     POOL, COT, COUCH, TOYCAR, PALM, SPRINKLER, VINYL,
     LOG,
+    /** A frozen pond: slippery! */
+    ICE,
 }
 
 /**
@@ -46,6 +50,10 @@ class Level(val def: LevelDef) {
     val digs = ArrayList<FloatArray>()
     /** Tennis balls (x, z): grab one for the zoomies. */
     val balls = ArrayList<FloatArray>()
+    /** Snowmen (x, z) to knock over. */
+    val snowmen = ArrayList<FloatArray>()
+    /** Frozen ponds, each (x0, x1, z0, z1): the dogs skid about on them. */
+    val ice = ArrayList<FloatArray>()
     /** Lawn sprinklers (x, z). */
     val sprinklers = ArrayList<FloatArray>()
     /** The loop the bikes ride around. */
@@ -135,6 +143,16 @@ class Level(val def: LevelDef) {
     fun flowers(x: Float, z: Float) { props += Prop(PropType.FLOWERS, x, z) }
 
     fun dig(x: Float, z: Float) { digs += floatArrayOf(x, z) }
+
+    fun snowman(x: Float, z: Float) { snowmen += floatArrayOf(x, z) }
+
+    /** A frozen pond [w] x [d]. */
+    fun ice(x: Float, z: Float, w: Float, d: Float) {
+        props += Prop(PropType.ICE, x, z, w, d)
+        ice += floatArrayOf(x - w / 2, x + w / 2, z - d / 2, z + d / 2)
+    }
+
+    fun onIce(x: Float, z: Float) = ice.any { x > it[0] && x < it[1] && z > it[2] && z < it[3] }
 
     fun ball(x: Float, z: Float) { balls += floatArrayOf(x, z) }
 
@@ -391,6 +409,32 @@ object Levels {
             toy(19f, -12f, 0.6f)
             dig(-18f, 13f); dig(13f, -18f); dig(-8f, -14f); dig(19f, 9f)
             ball(-15f, -16f); ball(10f, 16f)
+        },
+        LevelDef("Snow Day", Look.SNOW, 23f, 95f) {
+            startX = -15f; startZ = 16f; startYaw = (Math.PI * 0.75).toFloat()
+            home(13f, -20f)
+            path(13f, -9f, 3f, 16f); path(0f, -2.5f, 29f, 3f)
+            // The frozen pond in the middle, with pigeons standing about on it.
+            ice(-2f, 7f, 16f, 11f)
+            birds(-4f, 6f, 4); birds(2f, 9f, 3)
+            treats(-8f, 7f, 4f, 7f, 7)
+            house(-15f, -18f, 6f, 5f, 0xFFB5543C.toInt()); house(-4f, -19f, 6f, 5f, 0xFF4F7CAC.toInt())
+            fence(-10f, -11f, 6f, cat = true); fence(3f, -12f, 6f, cat = true); fence(20f, 4f, 6f, alongZ = true, cat = true)
+            bin(-18f, -11f); bin(7f, -15f)
+            tree(-19f, 3f); tree(12f, 12f); tree(18f, -6f); tree(-10f, 18f); tree(8f, -6f)
+            tree(20f, 19f, squirrel = false); tree(-20f, -5f, squirrel = false); tree(4f, 19f, squirrel = false)
+            rabbit(-14f, -4f); rabbit(10f, 4f); rabbit(14f, 20f)
+            skunk(17f, 12f)
+            snowman(-12f, 2f); snowman(9f, 14f); snowman(-6f, -7f); snowman(17f, 2.5f); snowman(-18f, 11f)
+            rock(-12f, 12f); rock(18f, -14f)
+            log(6f, -9.5f); log(-16f, -8f)
+            lamp(11f, -0.5f); lamp(-8f, -0.5f); lamp(15f, -14f)
+            treats(13f, -4f, 13f, -15f, 5); treats(-13f, -2.5f, 9f, -2.5f, 8)
+            bikeLoop(-13f, -3.2f, 13f, -3.2f, 13f, -1.8f, -13f, -1.8f, count = 1)
+            // Out in the middle of the ice.
+            toy(-2f, 10.5f)
+            dig(-20f, 19f); dig(20f, -19f); dig(0f, 15.5f); dig(-9f, -15f)
+            ball(-20f, -14f); ball(16f, 8f)
         },
     )
 }

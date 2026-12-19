@@ -181,7 +181,7 @@ Keyboard: arrows or A/D to run, Space to jump, and K, Z or Shift (or H/J) for BA
 
 ## Third game: Hercules & Apollo 3D
 
-A separate app with real 3D graphics. Pick Hercules or Apollo and run around six open 3D
+A separate app with real 3D graphics. Pick Hercules or Apollo and run around seven open 3D
 levels with the camera following behind the dog.
 
 ![Hercules and Apollo in the park](docs/walk3d.png)
@@ -196,11 +196,20 @@ levels with the camera following behind the dog.
 | 4 | Moonlight Walk | Raccoons, cats and skunks at night, under the street lamps. |
 | 5 | Our Backyard | Home: the pool behind its mesh safety fence, the bouncy dog cot, the wicker loveseat on the patio, the purple toy car, palms, lawn sprinklers and the white vinyl fence. Lizards and frogs! |
 | 6 | Autumn Woods | The biggest level: trees turned orange, red and gold, fallen logs to hop over, squirrels everywhere, bunnies, frogs and raccoons round a picnic spot. |
+| 7 | Snow Day | Snow falling, snowmen to knock over, snow-covered trees, cats, raccoons and bunnies, and a frozen pond in the middle that the dogs skid about on. |
+
+![Hercules and Apollo on Snow Day, with a snowman and the frozen pond](docs/walk3d-snow.png)
 
 ![Apollo in the autumn woods, next to a dirt mound with a bone in it](docs/walk3d-woods.png)
 
 * **Dig up buried bones.** Every level has dirt mounds with the end of a bone poking out. Run
   over one and the dog digs it up for 150 points, and treats fly out around the hole.
+* **Pick a level.** The title screen has a row of level buttons. Every level a save slot has
+  reached can be tapped to play it again with either dog, and each shows the most stars you've
+  earned on it. Picking none carries on where each dog left off.
+* **Ice and snowmen.** On Snow Day the pond is frozen: the dog is slow to get going on it and
+  slides on when you let go. Running into a snowman knocks it down in a puff of snow for 75
+  points and leaves a treat.
 * **Zoomies!** Grab a bouncing tennis ball and the dog tears around half as fast again for six
   seconds, trailing sparkles. With the zoomies even Apollo can run down a bunny. Another ball
   turns up in the same place a little later.

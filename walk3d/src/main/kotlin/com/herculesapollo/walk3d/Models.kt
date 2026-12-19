@@ -112,6 +112,8 @@ object Models {
         for (t in g.treats) if (!t.taken) bone(t.x, t.y + sin(g.clock * 3f + t.x) * 0.1f, t.z, g.clock * 2f + t.z)
         for (dg in g.digs) digSpot(dg, g.clock, look)
         for (b in g.balls) if (b.here) tennisBall(b, g.clock)
+        for (s in g.snowmen) snowman(s)
+        if (look == Look.SNOW && g.state != Game3D.State.TITLE) snowfall(g)
         for (c in g.critters) critter(g, c)
         for (b in g.bikes) bike(b, g.clock)
         // Sprinkler spray: a stream of drops arcing out the way it's pointing.
@@ -459,6 +461,49 @@ object Models {
         }
     }
 
+    private fun snowman(s: Snowman3) {
+        val white = 0xFFFDFEFF.toInt()
+        val o = place(s.x, 0f, s.z, s.x * 1.7f).copyOf()
+        if (s.down) {
+            // A heap of snow, and for a moment the snowballs flying.
+            ball(white, o, 0f, 0.05f, 0f, 1.3f, 0.4f, 1.3f)
+            ball(shade(white, 0.93f), o, 0.3f, 0.12f, -0.2f, 0.6f, 0.35f, 0.6f)
+            if (s.t < 0.8f) for (i in 0 until 8) {
+                val a = i * 0.785f
+                val r = 0.3f + s.t * 3f
+                val y = 0.6f + s.t * 5f - s.t * s.t * 9f
+                if (y > 0f) ball(white, o, cos(a) * r, y, sin(a) * r, 0.24f)
+            }
+            return
+        }
+        ball(white, o, 0f, 0.45f, 0f, 1.1f, 0.95f, 1.1f)
+        ball(white, o, 0f, 1.12f, 0f, 0.8f, 0.72f, 0.8f)
+        ball(white, o, 0f, 1.62f, 0f, 0.55f)
+        // Coal eyes and buttons, a carrot nose, stick arms and a little hat.
+        ball(BLACK, o, 0.1f, 1.7f, 0.24f, 0.07f); ball(BLACK, o, -0.1f, 1.7f, 0.24f, 0.07f)
+        ball(BLACK, o, 0f, 1.25f, 0.39f, 0.07f); ball(BLACK, o, 0f, 1.02f, 0.4f, 0.07f)
+        part(Meshes.cone, 0xFFFF8A2B.toInt(), o, 0f, 1.6f, 0.26f, 0.1f, 0.28f, 0.1f, rx = HALF_PI)
+        box(0xFF6B4A2A.toInt(), o, 0.38f, 1.15f, 0f, 0.5f, 0.05f, 0.05f, rz = 0.5f)
+        box(0xFF6B4A2A.toInt(), o, -0.38f, 1.15f, 0f, 0.5f, 0.05f, 0.05f, rz = -0.5f)
+        part(Meshes.cylinder, 0xFF2B2B33.toInt(), o, 0f, 1.84f, 0f, 0.5f, 0.04f, 0.5f)
+        part(Meshes.cylinder, 0xFF2B2B33.toInt(), o, 0f, 1.86f, 0f, 0.32f, 0.3f, 0.32f)
+    }
+
+    /** Snowflakes drifting down all around the dog. */
+    private fun snowfall(g: Game3D) {
+        for (i in 0 until 70) {
+            val hx = ((i * 7919) % 97) / 97f
+            val hz = ((i * 104729) % 89) / 89f
+            val speed = 1.1f + (i % 5) * 0.25f
+            val y = 7f - ((g.clock * speed + i * 0.37f) % 7f)
+            val sway = sin(g.clock * 1.3f + i) * 0.3f
+            // Wrap each flake into a 24 m box that moves with the camera's target.
+            val x = g.lookX + (((hx * 24f - g.lookX) % 24f + 24f) % 24f) - 12f + sway
+            val z = g.lookZ + (((hz * 24f - g.lookZ) % 24f + 24f) % 24f) - 12f
+            ball(0xFFFFFFFF.toInt(), place(x, y, z), 0f, 0f, 0f, 0.07f)
+        }
+    }
+
     private fun tennisBall(b: Ball3, clock: Float) {
         val bounce = abs(sin(clock * 3.5f + b.x)) * 0.5f
         val pulse = 1.1f + sin(clock * 4f) * 0.15f
@@ -545,7 +590,11 @@ object Models {
                 part(Meshes.cylinder, dim(0xFF7A5230.toInt()), o, 0f, 0f, 0f, 0.62f, 3.6f, 0.62f)
                 box(dim(0xFF7A5230.toInt()), o, 0.55f, 2.95f, 0f, 0.9f, 0.14f, 0.14f)
                 // In autumn each tree has turned its own color.
-                val leaf = if (level.def.look == Look.AUTUMN) Decor.autumnLeaf((p.x * 3f + p.z * 7f).toInt()) else 0xFF4AAA42.toInt()
+                val leaf = when (level.def.look) {
+                    Look.AUTUMN -> Decor.autumnLeaf((p.x * 3f + p.z * 7f).toInt())
+                    Look.SNOW -> 0xFFE9F0F5.toInt()
+                    else -> 0xFF4AAA42.toInt()
+                }
                 ball(dim(shade(leaf, 0.84f)), o, 0f, 4.6f, 0f, 3.2f, 2.3f, 3.2f)
                 ball(dim(shade(leaf, 1.12f)), o, 0.7f, 5.3f, 0.5f, 2f)
                 ball(dim(leaf), o, -0.9f, 4.4f, -0.6f, 2f)
@@ -712,6 +761,7 @@ object Models {
                 }
                 for (i in 0 until 3) ball(0xFF6B4A2A.toInt(), o, 0.36f + sin(i * 2.1f) * 0.25f, top - 0.3f, cos(i * 2.1f) * 0.25f, 0.24f)
             }
+            PropType.ICE -> {}
             PropType.LOG -> {
                 val bark = dim(0xFF6B4A2A.toInt())
                 // Two halves laid end to end along x, with pale cut ends.
