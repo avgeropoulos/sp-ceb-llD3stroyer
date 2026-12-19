@@ -4,7 +4,12 @@
  * Update downloads it and opens Android's installer, where the player confirms; saved progress is
  * kept because every build is signed with the same key. On the web it stays hidden.
  * Settings › Display also has an Updates row: the version installed and a button to check now.
+ * A build without an updater (the Google Play flavor, local builds) reports the state 'disabled':
+ * neither the banner nor the row shows.
  */
+
+/** True when the host has a working updater (not the web, not a 'disabled' build). */
+const hasUpdater = (st) => !!st && !!st.enabled && st.state !== 'disabled';
 
 /**
  * What the banner says for an updater state, or null to hide it.
@@ -12,7 +17,7 @@
  * @returns {{title:string, text:string, action:string|null, progress:number|null}|null}
  */
 export function updateView(st) {
-  if (!st || !st.enabled) return null;
+  if (!hasUpdater(st)) return null;
   const name = st.name ? ` ${st.name}` : '';
   switch (st.state) {
     case 'available':
@@ -38,12 +43,12 @@ export function updateView(st) {
 }
 
 /**
- * What the Settings row says for an updater state, or null to leave the row out (no updater).
+ * What the Settings row says for an updater state, or null to leave the row out (no updater, or 'disabled').
  * @param {{state:string, enabled?:boolean, installedName?:string, name?:string, progress?:number, error?:string}} st
  * @returns {{text:string, action:string|null, busy:boolean}|null}
  */
 export function settingsView(st) {
-  if (!st || !st.enabled) return null;
+  if (!hasUpdater(st)) return null;
   const mine = st.installedName ? `Version ${st.installedName}` : 'This version';
   const next = st.name ? ` ${st.name}` : '';
   switch (st.state) {

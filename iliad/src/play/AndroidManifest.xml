@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The play flavor (build.gradle.kts): Google Play updates the app, so the self-updater's install
+     permission and its file provider are removed from the merged manifest. INTERNET stays: WebView
+     blocks https:// page loads without it, even for the APK's own appassets host. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission
+        android:name="android.permission.REQUEST_INSTALL_PACKAGES"
+        tools:node="remove" />
+
+    <application>
+        <provider
+            android:name="com.iliad.UpdateFileProvider"
+            android:authorities="${applicationId}.updates"
+            tools:node="remove" />
+    </application>
+</manifest>

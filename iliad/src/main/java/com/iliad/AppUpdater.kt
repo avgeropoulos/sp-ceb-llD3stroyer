@@ -42,6 +42,9 @@ class AppUpdater(private val activity: Activity, private val report: (String) ->
         if (HostLogic.isTrustedDownload(url)) url else null
     }
 
+    /** False when the build has no manifest URL (local, pull-request and play builds): no network, ever. */
+    val enabled: Boolean get() = manifestUrl != null
+
     /** Version code of the running app. */
     val installedCode: Long = try {
         versionCodeOf(activity.packageManager.getPackageInfo(activity.packageName, 0))
@@ -60,7 +63,7 @@ class AppUpdater(private val activity: Activity, private val report: (String) ->
     /** When the last check finished (elapsed realtime), to look again after a long time away. */
     @Volatile private var checkedAt = 0L
 
-    @Volatile private var state = STATE_IDLE
+    @Volatile private var state = if (manifestUrl != null) STATE_IDLE else STATE_DISABLED
     @Volatile private var available = 0L
     @Volatile private var availableName = ""
     @Volatile private var notes = ""
@@ -139,6 +142,7 @@ class AppUpdater(private val activity: Activity, private val report: (String) ->
 
     /** Downloads the available update (if not already) and opens the installer. */
     fun install() {
+        if (manifestUrl == null) return
         if (state == STATE_READY || state == STATE_PERMISSION) {
             activity.runOnUiThread { launchInstaller() }
             return
@@ -366,6 +370,8 @@ class AppUpdater(private val activity: Activity, private val report: (String) ->
         const val STATE_PERMISSION = "permission"
         const val STATE_ERROR = "error"
         const val STATE_OFFLINE = "offline"
+        /** No manifest URL in this build: the updater never goes online and the page shows nothing. */
+        const val STATE_DISABLED = "disabled"
         const val RECHECK_AFTER_MS = 60L * 60L * 1000L
 
         /** Set while a check or download runs, for the whole process: a job outlives its Activity. */
