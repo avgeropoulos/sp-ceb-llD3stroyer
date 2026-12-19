@@ -80,10 +80,12 @@ export function createThirdPerson(ctx) {
     tex.colorSpace = THREE.SRGBColorSpace;
     const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     spr.scale.set(1.6, 1.6, 1);
-    const light = new THREE.PointLight(0xffc870, 0, 7, 2);
+    // A sprite only: a light added now would change the scene's light count (world.js keeps it
+    // fixed) and recompile every material mid-battle.
     const grp = new THREE.Group();
-    grp.add(spr, light);
-    grp.userData = { spr, light };
+    grp.add(spr);
+    grp.userData = { spr };
+    grp.visible = false;
     return grp;
   }
 
@@ -216,9 +218,8 @@ export function createThirdPerson(ctx) {
       const t = ctx.time.now;
       const k = 0.8 + 0.2 * Math.sin(t * 9) * Math.sin(t * 5.3);
       aura.position.set(p.pos.x, gy + 1.95, p.pos.z);
-      aura.userData.spr.material.opacity = 0.75 * k;
-      aura.userData.spr.scale.setScalar(1.4 + 0.25 * k);
-      aura.userData.light.intensity = 6 * k;
+      aura.userData.spr.material.opacity = 0.85 * k;
+      aura.userData.spr.scale.setScalar(1.4 + 0.45 * k);
       aura.visible = true;
     } else if (aura) aura.visible = false;
   }
@@ -293,6 +294,14 @@ export function createThirdPerson(ctx) {
     /** Builds every hero variant once (boot), so a weapon swap never stalls a frame. */
     prebuild() {
       if (!on) return [];
+      if (!aura) {
+        // the aura too, shown to the boot's warm-up render (drop() hides it on the next mode), so its
+        // first blaze at the trench compiles nothing new
+        aura = makeAura();
+        aura.position.set(0, 1.95, -7);
+        aura.visible = true;
+        ctx.scene.add(aura);
+      }
       const made = [];
       for (const hero of ['achilles', 'odysseus']) {
         for (const o of [{ weapon: 'dory' }, { weapon: 'xiphos' }, { variant: 'unarmed' }, { variant: 'runner' }]) {

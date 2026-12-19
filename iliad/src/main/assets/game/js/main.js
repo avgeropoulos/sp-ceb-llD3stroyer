@@ -214,7 +214,7 @@ async function boot() {
    * on every mode change, so the recognizer, ctx.input.grip and the orientation never disagree.
    *  - the recognizer's grip profile (each setGrip is a no-op if unchanged; a change resets it),
    *  - ctx.input.grip, in every mode (the viewmodel keeps its hilt pose under the pause menu),
-   *  - ctx.input.lockOn: the lock-on camera (the hilt grip and the buttons control),
+   *  - ctx.input.lockOn: the lock-on camera (the hilt grip, the buttons control, Iliad Heroes),
    *  - the effective grip's flips, <html data-grip="hilt|window|none">,
    *  - the app orientation: portrait for the hilt grip in every mode, locked while fighting.
    */
@@ -225,8 +225,13 @@ async function boot() {
     ctx.motionFrames.setGrip?.(g);
     ctx.gestures.setGrip?.(g);
     ctx.input.grip = grip;
-    // The lock-on camera runs where the player can't turn to look: the hilt grip and the buttons.
-    ctx.input.lockOn = grip === 'hilt' || settings.control === 'buttons';
+    // The lock-on camera runs where the player can't turn to look (the hilt grip and the buttons)
+    // and in the third-person view, whose controller's R3 moves the lock. There the right stick
+    // turns the body freely (ctx.input.freeTurn), so the aids for a body that turns only through
+    // the lock (volley arrows blocked from any side, ai.js hiltRearGrace) stay off.
+    const cantTurn = grip === 'hilt' || settings.control === 'buttons';
+    ctx.input.lockOn = cantTurn || VIEW === 'third';
+    ctx.input.freeTurn = !cantTurn && VIEW === 'third';
     const flip = !ctx.motionDemo;
     const keys = flipKeys(settings);
     ctx.gestures.setFlip?.(flip && !!settings[keys.x], flip && !!settings[keys.y]);

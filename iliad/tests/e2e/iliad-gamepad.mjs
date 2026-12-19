@@ -79,6 +79,37 @@ try {
   await page.evaluate(() => window.__padButton(4, 0));
   await step(4);
   check(guard === true, 'LB holds the guard up');
+  // Iliad Heroes runs the lock-on camera; R3 moves the lock
+  const lock0 = await page.evaluate(() => ({ on: window.__game.ctx.input.lockOn, mode: window.__game.ctx.player.lockMode }));
+  check(lock0.on === true && lock0.mode !== 'off', 'the lock-on runs in third person', lock0);
+  await page.evaluate(() => {
+    window.__locks = 0;
+    window.__game.ctx.events.on('lockOn', () => window.__locks++);
+  });
+  await tap(11);
+  check((await page.evaluate(() => window.__locks)) >= 1, 'R3 switches the lock (or reports no other foe)', await page.evaluate(() => window.__locks));
+  // X with the right stick held down: an aimed cut along the stick (the overhead chop, dir -PI/2)
+  await page.evaluate(() => {
+    window.__dirs = [];
+    window.__game.ctx.events.on('swing', (e) => window.__dirs.push(e.dir));
+  });
+  await step(30);
+  // out of the free look the stick test left (a lock, or 'front' with no foe near), then aim
+  const mode0 = await page.evaluate(() => {
+    const p = window.__game.ctx.player;
+    const foe = window.__game.ctx.actors.find((a) => a.alive && a.team === 'persian');
+    p.setLock(foe || null);
+    return p.lockMode;
+  });
+  await page.evaluate(() => window.__padAxes(0, 0, 0, 1, 0, 0, 0, 0));
+  await step(2); // the stick is pushed a moment before X comes
+  await tap(2);
+  const mode1 = await page.evaluate(() => window.__game.ctx.player.lockMode);
+  await page.evaluate(() => window.__padAxes(0, 0, 0, 0, 0, 0, 0, 0));
+  await step(30);
+  const dirs = await page.evaluate(() => window.__dirs);
+  check(dirs.some((d) => Math.abs(d + Math.PI / 2) < 1e-6), 'X with the right stick down cuts downward', dirs);
+  check(mode1 === mode0 && mode1 !== 'free', 'the aimed cut keeps the lock (the stick does not look)', { mode0, mode1 });
   const vis = await page.evaluate(() => {
     const v = window.__game.ctx.thirdPerson.visual;
     return v ? { kind: v.kind, variant: v.variant, visible: v.root.visible } : null;
