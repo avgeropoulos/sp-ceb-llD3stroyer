@@ -12,6 +12,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.bouzouki.core.song.AlphaTex
 import com.bouzouki.core.song.KeySignature
+import com.bouzouki.core.song.ChordSource
 import com.bouzouki.core.song.Meter
 import com.bouzouki.core.song.SongAnalysis
 
@@ -32,8 +33,13 @@ class ScorePage(private val activity: Activity, private val ui: Ui, private val 
     private val meterButton: Button
     private val notationButton: Button
     private val strokesButton: Button
+    private val chordsButton: Button
     private val speeds = listOf(0.5, 0.75, 1.0)
     private var speed = 2
+
+    /** The song's chords ([ChordSource]), worked out after it's shown; written over the bars when 🎸 Chords is on. */
+    var chords: ChordSource? = null
+        set(v) { if (v !== field) { field = v; if (ScoreLook.chords(activity)) reload() } }
 
     init {
         orientation = VERTICAL
@@ -43,9 +49,11 @@ class ScorePage(private val activity: Activity, private val ui: Ui, private val 
         meterButton = ui.chip("Metre 4/4") { cycleMeter() }
         notationButton = ui.chip("") { ScoreLook.setNotation(activity, !ScoreLook.notation(activity)); refreshChips(); reload() }
         strokesButton = ui.chip("") { ScoreLook.setStrokes(activity, !ScoreLook.strokes(activity)); refreshChips(); reload(); onLook() }
+        chordsButton = ui.chip("") { ScoreLook.setChords(activity, !ScoreLook.chords(activity)); refreshChips(); reload(); onLook() }
         addView(ui.row().apply {
             addView(playButton, ui.weighted(1.4f))
             addView(speedButton, ui.weighted(1f))
+            addView(chordsButton, ui.weighted(1f))
         })
         addView(ui.row().apply {
             addView(meterButton, ui.weighted(1.2f))
@@ -63,6 +71,7 @@ class ScorePage(private val activity: Activity, private val ui: Ui, private val 
         }
         notationButton.text = if (ScoreLook.notation(activity)) "🎼 Notes + tab" else "Tab only"
         strokesButton.text = if (ScoreLook.strokes(activity)) "⊓V Strokes" else "No strokes"
+        chordsButton.text = if (ScoreLook.chords(activity)) "🎸 Chords" else "No chords"
     }
 
     /** The next metre for the song shown (auto, 4/4, 2/4, 3/4, 9/4, 9/8, 7/8, then auto again), kept for it. */
@@ -123,13 +132,15 @@ class ScorePage(private val activity: Activity, private val ui: Ui, private val 
         if (s == null || s.notes.isEmpty()) { info.text = "Open a song to see its tab here."; return }
         val bpm = AlphaTex.bpm(s)
         val meter = ScoreLook.meter(activity, s)
-        val options = AlphaTex.Options(meter, notation = ScoreLook.notation(activity), strokes = ScoreLook.strokes(activity))
+        val src = chords.takeIf { ScoreLook.chords(activity) }
+        val options = AlphaTex.Options(meter, notation = ScoreLook.notation(activity), strokes = ScoreLook.strokes(activity), chords = src)
         val key = s.dromos?.takeIf { options.notation }?.let { d ->
             val k = KeySignature.accidentals(d, s.rootPc)
             "  ·  key: " + when { k > 0 -> "$k♯"; k < 0 -> "${-k}♭"; else -> "no ♯/♭" }
         } ?: ""
         info.text = "${s.notes.size} notes, ${meter.label} at ♩ = ${AlphaTex.quarterTempo(bpm, meter).toInt()}$key. " +
-            "Each course in its colour: ${legend(s)}. Tap a note to play from there."
+            "Each course in its colour: ${legend(s)}. Tap a note to play from there." +
+            (src?.let { if (it.heard) " Chords: estimated from the band." else " Chords: guessed from the melody." } ?: "")
         try {
             render(v, AlphaTex.of(s, bpm, options))
         } catch (t: Throwable) {

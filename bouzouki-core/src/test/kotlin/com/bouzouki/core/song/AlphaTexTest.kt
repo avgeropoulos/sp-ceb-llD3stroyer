@@ -53,7 +53,7 @@ class AlphaTexTest {
         for ((k, meter) in Meter.entries.withIndex()) {
             val inst = instruments[k % instruments.size]
             val s = song(inst, 10L + k, dromos = com.bouzouki.core.Dromos.entries[k])
-            val options = AlphaTex.Options(meter, notation = k % 2 == 0)
+            val options = AlphaTex.Options(meter, notation = k % 2 == 0, chords = ChordSource(s, null).takeIf { k % 3 != 2 })
             val f = Files.createTempFile("song", ".tex").toFile().apply { writeText(AlphaTex.of(s, options = options)) }
             val p = ProcessBuilder("node", "check.mjs", f.path).directory(dir).redirectErrorStream(true).start()
             val out = p.inputStream.bufferedReader().readText()
@@ -67,6 +67,18 @@ class AlphaTexTest {
             for (b in r["bars"] as List<*>) assertTrue(abs((b as Number).toDouble() - meter.num.toDouble() / meter.den) < 1e-9, "a bar of ${b}: not ${meter.label}")
             val notes = (r["notes"] as List<*>).map { (it as List<*>).map { v -> (v as Number).toInt() } }
             assertEquals(s.notes.size, notes.size)
+            // A chord symbol on each bar where the chord changes.
+            val written = (r["bars"] as List<*>).size
+            val expected = ArrayList<List<Any>>()
+            options.chords?.let { src ->
+                val flats = KeySignature.accidentals(s.dromos!!, s.rootPc) < 0
+                var last: String? = null
+                val names = src.over(ScoreGrid.barSpans(s, s.notes, AlphaTex.bpm(s), meter, written)).map { it?.name(flats) }
+                for ((b, name) in names.withIndex()) if (name != null && name != last) { expected += listOf(b, name); last = name }
+            }
+            val chords: List<List<Any>> = (r["chords"] as List<*>).map { (it as List<*>).let { (b, n) -> listOf((b as Number).toInt(), n as String) } }
+            assertEquals<List<List<Any>>>(expected, chords, "chords")
+            if (options.chords != null) assertTrue(expected.size >= 2, "some chords")
             val strokes = ScoreGrid.strokes(s, meter)
             for ((i, n) in s.notes.withIndex()) {
                 val (string, fret, hammer, slide, tremolo) = notes[i]

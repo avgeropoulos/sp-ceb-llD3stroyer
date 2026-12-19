@@ -118,6 +118,20 @@ object ScoreGrid {
         return if (phase == 0) b[0] else b[phase] - meter.num * 60.0 / bpm
     }
 
+    /**
+     * The first [count] bars of the score [positions] writes (start, end in seconds), at [bpm]: the first is the
+     * one the first note is in.
+     */
+    fun barSpans(song: SongAnalysis, notes: List<SongNote>, bpm: Double, meter: Meter, count: Int): List<Pair<Double, Double>> {
+        if (notes.isEmpty()) return emptyList()
+        val origin = origin(song, notes, bpm, meter)
+        val step = step(bpm, meter)
+        val skip = ((notes.first().start - origin) / step).roundToInt().coerceAtLeast(0) / meter.bar32
+        val barSeconds = meter.bar32 * step
+        val first = origin + skip * barSeconds
+        return List(count) { first + it * barSeconds to first + (it + 1) * barSeconds }
+    }
+
     /** 32nds from the song's first bar line ([origin], less the empty bars before the first note) to each note of [notes] (sorted by start), strictly rising. */
     fun positions(song: SongAnalysis, notes: List<SongNote>, bpm: Double, meter: Meter): IntArray {
         if (notes.isEmpty()) return IntArray(0)

@@ -43,6 +43,7 @@ import com.bouzouki.core.BouzoukiSynth
 import com.bouzouki.core.Cell
 import com.bouzouki.core.Instrument
 import com.bouzouki.core.PlaybackClock
+import com.bouzouki.core.song.ChordSource
 import com.bouzouki.core.song.Articulation
 import com.bouzouki.core.song.Detail
 import com.bouzouki.core.song.ImageTab
@@ -508,7 +509,7 @@ class SongActivity : Activity() {
             })
             addView(sheetScroller, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         }
-        score = ScorePage(this, ui) { lookOfSheet(song); sheet.song = song }
+        score = ScorePage(this, ui) { lookOfSheet(song); sheet.song = song; findChords(song) }
         root.addView(FrameLayout(this).apply {
             addView(neckPage, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             addView(sheetPage, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -813,6 +814,7 @@ class SongActivity : Activity() {
      * now, then the line chosen for it (more or fewer notes, or its tab's) once that's worked out.
      */
     private fun showSong(prepared: SongAnalysis?) {
+        if (prepared !== source) chordsFor = null // prepared again: its analysis data may be new
         source = prepared
         if (prepared != null && prepared.id == awaited && (SongJobs.state as? SongJobs.State.Working)?.id != prepared.id) awaited = null
         line = null
@@ -861,6 +863,7 @@ class SongActivity : Activity() {
         lookOfSheet(s)
         sheet.song = s
         score.show(s)
+        findChords(s)
         resetMarks()
         if (s != null) render(clock.now(SystemClock.elapsedRealtimeNanos()))
         // Bouzouki Hero plays the same notes as shown here (YouTube songs only: it shows the video).
@@ -1670,6 +1673,36 @@ class SongActivity : Activity() {
      * (no clear pulse) means rows of 4 seconds.
      */
     private fun beatsFor(song: SongAnalysis): List<Double> = song.beats
+
+    /** The chords found for the song with this id ([findChords]), and which run of it is the latest. */
+    private var chordsFor: Pair<String, ChordSource>? = null
+    private var chordRun = 0
+
+    /**
+     * Chord symbols for [s] on 📜 Tablature and 🎼 Score (if 🎸 Chords is on): from what the analysis heard of the band
+     * (the song's saved analysis data, read off the main thread), else from its line. A song already worked out only
+     * gets the line shown now.
+     */
+    private fun findChords(s: SongAnalysis?) {
+        val run = ++chordRun
+        val on = s != null && s.notes.isNotEmpty() && ScoreLook.chords(this)
+        val known = chordsFor?.takeIf { it.first == s?.id }?.second
+        if (!on || known != null) {
+            val src = if (on && s != null) known?.forSong(s) else null
+            sheet.chords = src; score.chords = src
+            return
+        }
+        sheet.chords = null; score.chords = null
+        val song = s ?: return
+        thread(isDaemon = true) {
+            val src = try { ChordSource(song, SongJobs.data(applicationContext, song.id)?.act) } catch (e: Throwable) { null }
+            runOnUiThread {
+                if (run != chordRun || isFinishing || isDestroyed || src == null) return@runOnUiThread
+                chordsFor = song.id to src
+                sheet.chords = src; score.chords = src
+            }
+        }
+    }
 
     /** The tablature in the look chosen on 🎼 Score: the song's metre, the pick strokes, the courses' colours. */
     private fun lookOfSheet(s: SongAnalysis?) {

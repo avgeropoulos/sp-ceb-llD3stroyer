@@ -22,7 +22,11 @@ object AlphaTex {
      * How the score is written: its [meter]; standard notation above the tab ([notation], in the song's key
      * signature, [KeySignature]); and the pick's direction over each picked note ([strokes], [PickStrokes]).
      */
-    data class Options(val meter: Meter = Meter.FOUR_FOUR, val notation: Boolean = false, val strokes: Boolean = true)
+    data class Options(
+        val meter: Meter = Meter.FOUR_FOUR, val notation: Boolean = false, val strokes: Boolean = true,
+        /** Chord symbols over the bars, where the chord changes ([ChordSource]); none when null. */
+        val chords: ChordSource? = null,
+    )
 
     /** The tempo the song's beats say (their median spacing), or [DEFAULT_BPM]. */
     fun bpm(song: SongAnalysis): Double {
@@ -46,6 +50,8 @@ object AlphaTex {
         sb.append("\\ts ").append(meter.num).append(' ').append(meter.den).append('\n')
         if (options.notation && song.dromos != null) sb.append("\\ks ").append(KeySignature.alphaTex(song.dromos, song.rootPc)).append('\n')
         var pos = 0 // 32nds written so far
+        var chordNames: List<String?> = emptyList() // each bar's chord symbol, set once the notes' places are known
+        var lastChord: String? = null
         var lastDuration = -1
         fun duration(d: Int) { if (d != lastDuration) { sb.append(':').append(d).append(' '); lastDuration = d } }
         /** The pieces [len] 32nds from [pos] take: as alphaTab writes lengths, split at bar lines. */
@@ -69,7 +75,11 @@ object AlphaTex {
                 val (d, dotted) = piece.second
                 duration(d)
                 val (text, beat) = write(k, ps.size)
-                val props = if (dotted) beat + "d" else beat
+                var props = if (dotted) beat + "d" else beat
+                if (pos % bar == 0) chordNames.getOrNull(pos / bar)?.takeIf { it != lastChord }?.let {
+                    lastChord = it
+                    props = props + "ch \"$it\""
+                }
                 sb.append(text).append(if (props.isEmpty()) " " else props.joinToString(" ", " {", "} "))
                 pos += piece.first
                 if (pos % bar == 0) sb.append("|\n")
@@ -78,6 +88,11 @@ object AlphaTex {
         val rest: (Int, Int) -> Pair<String, List<String>> = { _, _ -> "r" to emptyList() }
         if (notes.isEmpty()) { emit(bar, rest); return sb.toString().trimEnd() + "\n" }
         val at = ScoreGrid.positions(song, notes, bpm, meter)
+        options.chords?.let { src ->
+            val flats = song.dromos?.let { KeySignature.accidentals(it, song.rootPc) < 0 } ?: false
+            val bars = at.last() / bar + 2
+            chordNames = src.over(ScoreGrid.barSpans(song, notes, bpm, meter, bars)).map { it?.name(flats) }
+        }
         val strokes = if (options.strokes) PickStrokes.of(at, BooleanArray(notes.size) { notes[it].articulation.isLegato },
             BooleanArray(notes.size) { notes[it].articulation == Articulation.TREMOLO }, bar) else null
         emit(at[0], rest)

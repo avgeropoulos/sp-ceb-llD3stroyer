@@ -45,6 +45,10 @@ object ScoreLook {
     fun strokes(c: Context) = prefs(c).getBoolean("strokes", true)
     fun setStrokes(c: Context, on: Boolean) { prefs(c).edit().putBoolean("strokes", on).apply() }
 
+    /** Chord symbols over the bars (estimated: [com.bouzouki.core.song.ChordSource]). */
+    fun chords(c: Context) = prefs(c).getBoolean("chords", true)
+    fun setChords(c: Context, on: Boolean) { prefs(c).edit().putBoolean("chords", on).apply() }
+
     fun colors(c: Context) = prefs(c).getBoolean("colors", true)
     fun setColors(c: Context, on: Boolean) { prefs(c).edit().putBoolean("colors", on).apply() }
 }

@@ -16,6 +16,8 @@ import android.widget.ScrollView
 import com.bouzouki.core.NoteNames
 import com.bouzouki.core.song.Articulation
 import com.bouzouki.core.song.Beats
+import com.bouzouki.core.song.ChordSource
+import com.bouzouki.core.song.KeySignature
 import com.bouzouki.core.song.Meter
 import com.bouzouki.core.song.MeterGuess
 import com.bouzouki.core.song.ScoreGrid
@@ -75,6 +77,9 @@ class TabSheetView(context: Context) : View(context) {
     /** Each course in its own colour. */
     var coloured = true
         set(v) { if (v != field) { field = v; relayout() } }
+    /** Chord symbols over the bars where the chord changes ([ChordSource]); none when null. */
+    var chords: ChordSource? = null
+        set(v) { if (v !== field) { field = v; relayout() } }
     /** Called with a note's index when it's tapped. */
     var onNoteTap: ((Int) -> Unit)? = null
     /** Called with a time in seconds when the sheet is tapped away from the notes. */
@@ -90,6 +95,7 @@ class TabSheetView(context: Context) : View(context) {
     private var rowGrid = IntArray(0)        // first grid index, or -1 for a folded stretch
     private var rowSteps = IntArray(0)       // grid steps in the row: rowBeats, or a bar (or half of one) where it's crowded
     private var rowBeats = BEATS_PER_ROW      // grid steps a row: whole bars of the metre, about eight beats
+    private var barChords: Array<String?> = emptyArray() // by bar (grid index / meter.num): the chord, where it changes
     private var rowT0 = DoubleArray(0)
     private var rowT1 = DoubleArray(0)
     private var rowTop = FloatArray(0)
@@ -154,6 +160,9 @@ class TabSheetView(context: Context) : View(context) {
     }
     private val timePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = GREEK_RED; textSize = 11 * dp; typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+    }
+    private val chordPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = INK; textSize = 12 * dp; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
     }
     private val numPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = INK; textSize = 13 * dp; textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
@@ -249,6 +258,7 @@ class TabSheetView(context: Context) : View(context) {
         val first = notes.firstOrNull()?.start ?: 0.0
         val end = max(notes.maxOfOrNull { it.end } ?: 0.0, first + 1.0)
         grid = buildGrid(s, first, end)
+        barChords = chordsOfBars(s)
         title = s.title.ifBlank { "Bouzouki line" }
         legend = legendFor(s)
         fitTitle()
@@ -373,6 +383,18 @@ class TabSheetView(context: Context) : View(context) {
             }
         }
         return drift
+    }
+
+    /** Each bar's chord symbol on [grid], where the chord changes (none without beats: no bars). */
+    private fun chordsOfBars(s: SongAnalysis): Array<String?> {
+        val src = chords
+        val bar = meter.num
+        if (src == null || !hasBeats) return emptyArray()
+        val bars = (grid.size - 1) / bar
+        val found = src.over(List(bars) { grid[it * bar] to grid[(it + 1) * bar] })
+        val flats = s.dromos?.let { KeySignature.accidentals(it, s.rootPc) < 0 } ?: false
+        var last: String? = null
+        return Array(bars) { b -> found[b]?.name(flats)?.takeIf { it != last }?.also { last = it } }
     }
 
     /**
@@ -608,6 +630,11 @@ class TabSheetView(context: Context) : View(context) {
                 else -> null
             }
             if (paint != null) canvas.drawLine(x, yTop, x, yBottom, paint)
+            // The chord from this bar on, over its bar line (after the row's time at a row's start).
+            if (hasBeats && k < steps && (g + k) % meter.num == 0) barChords.getOrNull((g + k) / meter.num)?.let { name ->
+                val cx = if (k == 0) max(x + 3 * dp, margin + timePaint.measureText(rowLabel[r]) + 8 * dp) else x + 3 * dp
+                canvas.drawText(name, cx, top + 11 * dp, chordPaint)
+            }
         }
         // The cursor goes under the notes, so the one playing stays readable.
         if (current) drawCursor(canvas, cursorX, yTop - 10 * dp, yBottom + 10 * dp)
