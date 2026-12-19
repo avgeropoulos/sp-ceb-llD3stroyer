@@ -80,6 +80,9 @@ export const KINDS = {
   thersites: { height: 1.66, weapon: null, shield: null, attackClip: 'punch', style: 'brawler', team: 'neutral', chest: 0.74, head: 0.93 },
   agamemnon: { height: 1.84, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'greek', chest: 0.74, head: 0.93 },
   thetis: { height: 1.74, weapon: null, shield: null, attackClip: null, style: 'goddess', team: 'neutral', female: true, chest: 0.75, head: 0.93 },
+  // Patroclus in the arms of Achilles (Il. 16.130-139); Priam, old and unarmed (24.477-506), in Laertes' look
+  patroclus: { height: 1.84, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'greek', chest: 0.74, head: 0.93 },
+  priam: { height: 1.72, weapon: null, shield: null, attackClip: null, style: 'elder', team: 'neutral', chest: 0.73, head: 0.92 },
   // the two armies of the Iliad, in Late Bronze Age gear (achaeanVariant, trojanVariant)
   achaean: { height: 1.78, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'greek', chest: 0.74, head: 0.93 },
   myrmidon: { height: 1.8, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'greek', chest: 0.74, head: 0.93 },
@@ -97,6 +100,7 @@ export const BASE_KIND = Object.freeze({
   achilles: 'spartan', odysseus: 'spartan', ajax: 'spartan', menelaus: 'spartan', diomedes: 'spartan', antilochus: 'spartan',
   hector: 'captain', thracian: 'levy',
   agamemnon: 'spartan', thetis: 'circe', achaean: 'spartan', myrmidon: 'spartan', trojan: 'levy', trojanLord: 'captain', trojanArcher: 'archer', rhesus: 'captain', dolon: 'levy', lycaon: 'helot', thersites: 'levy', scyllaHead: 'captain', hermes: 'helot', tiresias: 'helot', lotophage: 'helot', phaeacian: 'helot',
+  patroclus: 'spartan', priam: 'spartan',
 });
 /** The stock kind behind `kind` (itself if it is one). */
 export const baseKind = (kind) => BASE_KIND[kind] || kind;
@@ -899,7 +903,7 @@ function trojanVariant(kind, H, r, opts, rank) {
 }
 
 /** Iliad kinds that wear another kind's look (variantFor). */
-const KIND_ALIAS = Object.freeze({ thetis: 'circe', thersites: 'irus', thracian: 'cicone', dolon: 'levy', rhesus: 'chieftain', lycaon: 'lotophage' });
+const KIND_ALIAS = Object.freeze({ thetis: 'circe', thersites: 'irus', thracian: 'cicone', dolon: 'levy', rhesus: 'chieftain', lycaon: 'lotophage', priam: 'laertes' });
 
 /**
  * The named heroes of the Iliad, each with his own fixed look. head: headgear; trunk: corslet
@@ -908,7 +912,7 @@ const KIND_ALIAS = Object.freeze({ thetis: 'circe', thersites: 'irus', thracian:
  * the boar's-tusk helmet Meriones gave him (10.261-265); Ajax is the tallest, with his tower of a
  * shield (here the round aspis, larger); Hector's helmet shines with its horsehair crest (6.469-470).
  */
-const HERO_LOOKS = Object.freeze({
+export const HERO_LOOKS = Object.freeze({
   // the arms of Hephaestus (18.478-613, 19.364-391): the round shield of many rings, a corslet
   // "brighter than fire", a heavy helmet with its golden crest, greaves of tin
   achilles: { head: 'conical', crest: 'gold', trunk: 'dendra', plates: 'bronzeBright', chiton: 'mycKilt', cloak: 'crimson', shield: 'achilles', face: 'faceG', beard: 'short', shoulders: 1.06, bulk: 1.04, greaves: true },
@@ -926,6 +930,9 @@ const HERO_LOOKS = Object.freeze({
   // Hector of the glancing helmet and its nodding crest (6.469-470), his body shield with its
   // black hide rim (6.117-118), Trojan scale armour of gilded bronze
   hector: { head: 'conical', crest: 'horsehair', trunk: 'scaleGold', chiton: 'linenPurple', cloak: 'crimson', shield: 'tower', shieldTile: 'oxhide', face: 'faceG', beard: 'greek', shoulders: 1.08, bulk: 1.06, greaves: true },
+  // Patroclus arms in Achilles' greaves, corslet and shield (16.130-139), but not the Pelian ash
+  // spear, which no other Achaean could wield (16.140-144): his own spear, a plain bronze crest
+  patroclus: { head: 'conical', crest: 'bronze', trunk: 'dendra', plates: 'bronzeBright', chiton: 'mycKilt', cloak: 'crimson', shield: 'achilles', face: 'faceY', beard: 'greek', shoulders: 1.04, bulk: 1.02, greaves: true },
 });
 
 
@@ -990,7 +997,7 @@ function homericHead(c, o) {
   else if (o.head === 'bronze') homericHelm(c, { cheeks: !!o.cheeks, crest: !!o.crest, plume: !!o.plume });
   else if (o.head === 'leather') kyne(c, 'leather');
   else if (o.head === 'horned') hornedHelm(c);
-  else if (o.head === 'conical') homericHelm(c, { tile: 'bronzeBright', tall: 1.32, cheeks: true, knob: !o.crest && !o.plume, crest: !!o.crest, crestTile: o.crest === 'gold' ? 'gold' : 'horsehair', plume: !!o.plume });
+  else if (o.head === 'conical') homericHelm(c, { tile: 'bronzeBright', tall: 1.32, cheeks: true, knob: !o.crest && !o.plume, crest: !!o.crest, crestTile: o.crest === 'gold' || o.crest === 'bronze' ? o.crest : 'horsehair', plume: !!o.plume });
 }
 
 /**

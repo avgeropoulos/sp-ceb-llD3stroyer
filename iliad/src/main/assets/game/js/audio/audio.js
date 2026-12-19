@@ -18,6 +18,7 @@
  */
 import { createRng, clamp, lerp, smoothstep } from '../core/math.js';
 import { LEONIDAS_X } from '../game/campaign.js';
+import { HEROES, heroOf } from '../game/chapters.js';
 import { SFX, SFX_NAMES, sfxLength, sfxRate, renderSfxGen } from './sfx.js';
 import { LOOPS, MUSIC_NAMES, AMBIENCE_LAYERS, ROOMS, loopLength, renderLoopGen, renderImpulse, roomImpulse } from './loops.js';
 import { MUSICBANK } from './musicbank.js';
@@ -72,6 +73,19 @@ export const SPEAKERS = {
   Agamemnon: { pitch: 0.78, rate: 0.9 },
   Thetis: { pitch: 1.24, rate: 0.86 },
   Aeneas: { pitch: 0.9, rate: 0.96 },
+  Paris: { pitch: 1.04, rate: 1.02 },
+  Helen: { pitch: 1.28, rate: 0.9 },
+  Pandarus: { pitch: 1.0, rate: 1.06 },
+  Aphrodite: { pitch: 1.34, rate: 0.92 },
+  Ares: { pitch: 0.56, rate: 0.9 },
+  Apollo: { pitch: 0.96, rate: 0.86 },
+  Andromache: { pitch: 1.2, rate: 0.88 },
+  Idaeus: { pitch: 0.86, rate: 0.92 },
+  Teucer: { pitch: 1.0, rate: 1.04 },
+  Sarpedon: { pitch: 0.8, rate: 0.94 },
+  Glaucus: { pitch: 0.94, rate: 0.98 },
+  Euphorbus: { pitch: 1.06, rate: 1.04 },
+  Automedon: { pitch: 0.98, rate: 1.02 },
 };
 const DEFAULT_SPEAKER = { pitch: 0.9, rate: 0.95 };
 
@@ -89,7 +103,7 @@ export const VOICE_PLACES = {
   Polyphemus: { x: 0.3, z: -14, pan: 0.25, gain: 1, wet: 0.4 },
   Athena: { x: 0, z: -6, pan: 0, gain: 1, wet: 0.45 },
   Tiresias: { x: 0, z: -5, pan: 0, gain: 1, wet: 0.5 },
-  Achilles: { x: 0, z: -5, pan: 0, gain: 1, wet: 0.5 },
+  Achilles: { x: 1, z: -4, pan: 0.2, gain: 1, wet: 0.15 },
   Sirens: { x: 4, z: -18, pan: 0.5, gain: 1, wet: 0.55 },
   Circe: { x: 0, z: -4, pan: 0, gain: 1, wet: 0.25 },
   Hermes: { x: 1, z: -4, pan: 0.2, gain: 1, wet: 0.2 },
@@ -115,7 +129,7 @@ export const VOICE_PLACES = {
   Nestor: { x: -1, z: -4, pan: 0.2, gain: 1, wet: 0.15 },
   Socus: { x: 1, z: -8, pan: 0.2, gain: 1, wet: 0.2 },
   Menelaus: { x: -2, z: 6, pan: 0.3, gain: 1, wet: 0.2 },
-  Patroclus: { x: 0, z: -5, pan: 0, gain: 1, wet: 0.5 },
+  Patroclus: { x: 2, z: -3, pan: 0.3, gain: 1, wet: 0.12 },
   Antilochus: { x: 2, z: -3, pan: 0.3, gain: 1, wet: 0.12 },
   Iris: { x: 0, z: -6, pan: 0, gain: 1, wet: 0.45 },
   Xanthus: { x: 2, z: -3, pan: 0.2, gain: 1, wet: 0.2 },
@@ -129,8 +143,35 @@ export const VOICE_PLACES = {
   Agamemnon: { x: 1, z: -5, pan: 0.2, gain: 1, wet: 0.2 },
   Thetis: { x: 0, z: -6, pan: 0, gain: 1, wet: 0.5 },
   Aeneas: { x: 1, z: -7, pan: 0.2, gain: 1, wet: 0.2 },
+  Paris: { x: 1, z: -8, pan: 0.2, gain: 1, wet: 0.2 },
+  Helen: { x: 0, z: -6, pan: 0.1, gain: 1, wet: 0.25 },
+  Pandarus: { x: 2, z: -12, pan: 0.3, gain: 1, wet: 0.25 },
+  Aphrodite: { x: 0, z: -6, pan: 0, gain: 1, wet: 0.45 },
+  Ares: { x: 0, z: -8, pan: 0, gain: 1, wet: 0.5 },
+  Apollo: { x: 0, z: -8, pan: 0, gain: 1, wet: 0.5 },
+  Andromache: { x: 0, z: -5, pan: 0.1, gain: 1, wet: 0.25 },
+  Idaeus: { x: 1, z: -6, pan: 0.2, gain: 1, wet: 0.2 },
+  Teucer: { x: -2, z: 3, pan: 0.3, gain: 1, wet: 0.12 },
+  Sarpedon: { x: 1, z: -8, pan: 0.2, gain: 1, wet: 0.2 },
+  Glaucus: { x: -1, z: -8, pan: 0.2, gain: 1, wet: 0.2 },
+  Euphorbus: { x: 1, z: -7, pan: 0.2, gain: 1, wet: 0.2 },
+  Automedon: { x: LEONIDAS_X, z: 0, pan: 0.35, gain: 1, wet: 0.1 },
 };
 const DEFAULT_PLACE = { x: 0, z: -2, pan: 0, gain: 0.95, wet: 0.14 };
+/** The voice of the chapter's own hero, whoever he is: centred and dry, as the player's own (voicePlace). */
+export const HERO_PLACE = Object.freeze({ x: 0, z: 0, pan: 0, gain: 1, wet: 0.05 });
+/** A shade's voice (a line marked `shade` in chapters.js LINES): ahead and far into the reverb, as Tiresias. */
+export const SHADE_PLACE = Object.freeze({ x: 0, z: -5, pan: 0, gain: 1, wet: 0.5 });
+/**
+ * Where `speaker` stands: a shade's line (`shade`) from SHADE_PLACE, the hero of `chapter`
+ * (chapters.js heroOf) from HERO_PLACE, the rest from VOICE_PLACES.
+ */
+export function voicePlace(speaker, chapter, shade) {
+  if (shade) return SHADE_PLACE;
+  const h = HEROES[heroOf(chapter)];
+  if (h && speaker === h.name) return HERO_PLACE;
+  return VOICE_PLACES[speaker] || DEFAULT_PLACE;
+}
 // s: a line whose clip is still loading after this long is not started late (the next line, scheduled
 // from the clip's length, would cut its end): it is spoken by TTS instead, and the payload's
 // ttsSeconds tells the queue (game/story.js) to hold for the English.
@@ -2328,7 +2369,7 @@ export function createAudio(ctx) {
     if (!buf || !live() || voiceOff() || offset >= buf.duration - 0.05) return false;
     cutSpeech();
     if (ttsUntil > now()) stopTts();
-    const place = VOICE_PLACES[v.speaker] || DEFAULT_PLACE;
+    const place = voicePlace(v.speaker, ctx.waves && ctx.waves.chapter, v.shade);
     const pan = placePan(place);
     const t = ac.currentTime;
     const src = ac.createBufferSource();

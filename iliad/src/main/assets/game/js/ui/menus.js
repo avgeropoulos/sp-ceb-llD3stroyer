@@ -5,14 +5,16 @@
 // ctx.applyControls(), so the app rotates at once and the CSS media queries re-lay out the menus.
 import { clamp } from '../core/math.js';
 import { boonById } from '../game/boons.js';
-import { CHAPTERS, progressChapter } from '../game/chapters.js';
+import { CHAPTERS, HEROES, heroOf, progressChapter } from '../game/chapters.js';
 import { TRIALS, clockTime } from '../game/trials.js';
 
 const chapterTitle = (n) => (CHAPTERS[clamp(n | 0, 1, CHAPTERS.length) - 1] || CHAPTERS[0]).title;
 import { HILT_RELEASED, effectiveGrip, appOrientation, sensitivityKey, flipKeys } from '../core/grip.js';
 import { SENSITIVITY_MIN, SENSITIVITY_MAX } from '../motion/gestures.js';
 
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII'];
+/** Roman numerals to XXIV: one per book of the Iliad, enough for a chapter of each. */
+export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII',
+  'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII', 'XXIII', 'XXIV'];
 const roman = (n) => ROMAN[n] || String(n);
 const groupDigits = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
@@ -484,7 +486,7 @@ export function createMenus(ctx) {
       b.innerHTML = '<span class="mn-chap-n"></span><span class="mn-chap-t"><b></b><small></small><span class="mn-chap-rec"><span class="mn-chap-laurels"><i class="laurel"></i><i class="laurel"></i><i class="laurel"></i></span><em></em></span></span>';
       b.querySelector('.mn-chap-n').textContent = roman(i + 1);
       b.querySelector('b').textContent = c.title;
-      b.querySelector('small').textContent = `${c.kicker} · ${c.book}`;
+      b.querySelector('small').textContent = `${HEROES[heroOf(c)].name} · ${c.kicker} · ${c.book}`;
       // The trials as the laurels' tooltips (game/trials.js).
       const trials = TRIALS[c.id] || [];
       b.querySelectorAll('.laurel').forEach((l, k) => {

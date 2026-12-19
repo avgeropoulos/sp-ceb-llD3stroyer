@@ -11,7 +11,7 @@
  *  - and moves the camera behind and above him, pulled in when a wall or a hut is in the way.
  */
 import * as THREE from 'three';
-import { heroOf } from '../game/chapters.js';
+import { heroOf, prebuildHeroes, progressChapter } from '../game/chapters.js';
 import { CLIPS } from './characters.js';
 
 /** The view the page was opened in: 'third' (Iliad Heroes) or 'first' (Iliad). */
@@ -100,6 +100,7 @@ export function createThirdPerson(ctx) {
     let variant = '';
     let weapon = 'dory';
     if (ch && ch.id === 'games') variant = 'runner';
+    else if (hero === 'priam') variant = 'unarmed'; // the old king comes to Achilles unarmed (Il. 24.477-506)
     else if (w === 'fists' || w === 'discus') variant = 'unarmed';
     else if (w === 'sword') weapon = 'xiphos';
     return { hero, variant, weapon, key: `${hero}:${variant}:${weapon}` };
@@ -291,7 +292,11 @@ export function createThirdPerson(ctx) {
     get visual() {
       return visual;
     },
-    /** Builds every hero variant once (boot), so a weapon swap never stalls a frame. */
+    /**
+     * Builds each variant of the heroes the player can meet next once (boot): those of the
+     * chapters reached and the next one (chapters.js prebuildHeroes), so a weapon swap never stalls
+     * a frame. A hero further on is built when his chapter starts.
+     */
     prebuild() {
       if (!on) return [];
       if (!aura) {
@@ -303,7 +308,9 @@ export function createThirdPerson(ctx) {
         ctx.scene.add(aura);
       }
       const made = [];
-      for (const hero of ['achilles', 'odysseus']) {
+      const pf = ctx.platform;
+      const reached = progressChapter(pf && pf.storage ? pf.storage.load('iliad.progress', null) : null);
+      for (const hero of prebuildHeroes(reached)) {
         for (const o of [{ weapon: 'dory' }, { weapon: 'xiphos' }, { variant: 'unarmed' }, { variant: 'runner' }]) {
           try {
             made.push(ctx.characters.create(hero, { ...o, seed: 11 }));

@@ -7,7 +7,7 @@
  * Mode 'voyage' (main.js): setMode('voyage', { to }) where `to` is the 1-based chapter number,
  * or CHAPTERS.length + 1 for the homecoming.
  */
-import { CHAPTERS, LEGS, LINES, PLACES, REWARDS } from '../game/chapters.js';
+import { CHAPTERS, LEGS, LINES, PLACES, earnedGear, heroOf } from '../game/chapters.js';
 import { lineSeconds, ttsHold, voiceLine } from '../game/story.js';
 import { clamp } from '../core/math.js';
 
@@ -174,13 +174,10 @@ export function createVoyage(ctx) {
     base = null;
   }
 
-  /** The gear gained so far, at the top left. */
+  /** The gear the next chapter's hero carries (chapters.js earnedGear, as story.js gives it), at the top left. */
   function renderGear() {
-    const got = [];
-    for (let i = 0; i < S.to - 1 && i < CHAPTERS.length; i++) {
-      const r = REWARDS[CHAPTERS[i].id];
-      if (r) got.push(r.name);
-    }
+    const next = CHAPTERS[Math.min(S.to, CHAPTERS.length) - 1];
+    const got = earnedGear(S.to - 1, heroOf(next)).map((r) => r.name);
     gearEl.innerHTML = got.length ? `<b>Carried</b>${got.map((n) => `<div>${n}</div>`).join('')}` : '';
   }
 

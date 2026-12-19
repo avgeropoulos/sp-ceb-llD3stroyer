@@ -19,7 +19,7 @@
  * lull of a combat chapter.
  */
 import * as THREE from 'three';
-import { CHAPTERS, LINES, END_CARDS, REWARDS, chapterNumber, progressChapter, progressRecord, heroOf } from './chapters.js';
+import { CHAPTERS, LINES, END_CARDS, REWARDS, HEROES, chapterNumber, progressChapter, progressRecord, heroOf, earnedGear } from './chapters.js';
 import { clipFor } from './voiceclips.js';
 import { TRIALS, evalRun } from './trials.js';
 import { kleosFor } from './meta.js';
@@ -28,7 +28,7 @@ import { clamp, yawTo, angleDiff } from '../core/math.js';
 import { motionScale } from '../core/comfort.js';
 
 const GAME_OVER_DELAY = 3.2;
-const HERO_NAMES = Object.freeze({ odysseus: 'Odysseus', achilles: 'Achilles' });
+const HERO_NAMES = Object.freeze(Object.fromEntries(Object.entries(HEROES).map(([k, h]) => [k, h.name])));
 const VOICE_GAP = 0.35;
 const BARK_STALE = 4; // s: a bark still waiting behind a line this long is dropped
 const END_CARD_SECONDS = 7;
@@ -134,6 +134,7 @@ export function voiceLine(key) {
   if (!L) return null;
   const out = { key, text: L.text, speaker: L.speaker };
   if (L.greek) out.greek = L.greek;
+  if (L.shade) out.shade = true;
   const clip = clipFor(key);
   if (clip) out.clip = clip;
   return out;
@@ -429,9 +430,9 @@ export function createStory(ctx) {
     const p = player();
     if (!p || !p.gear) return;
     resetGear();
-    for (let i = 0; i < S.index; i++) {
-      const r = REWARDS[CHAPTERS[i].id];
-      if (r && r.gear) {
+    // only the hero's own rewards and the shared ones: Achilles' arms do not pass to Odysseus
+    for (const r of earnedGear(S.index, heroOf(S.chapter))) {
+      if (r.gear) {
         for (const [k, v] of Object.entries(r.gear)) {
           if (k === 'maxHpBonus') p.gear.maxHpBonus += v;
           else if (k === 'armor') p.gear.armor = Math.max(p.gear.armor, v);

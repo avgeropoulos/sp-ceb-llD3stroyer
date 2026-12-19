@@ -45,6 +45,9 @@ for (const hero of ILIAD_HEROES) {
   for (const opts of [{}, { weapon: 'xiphos' }, { variant: 'unarmed' }, { variant: 'runner' }]) VARIANTS.push([hero, opts]);
 }
 VARIANTS.push(['achaean', { variant: 'runner' }], ['thracian', {}], ['rhesus', {}], ['dolon', {}], ['lycaon', {}], ['thersites', {}], ['thetis', {}]);
+// the roster's new heroes: Patroclus in Achilles' arms, Priam unarmed
+for (const opts of [{}, { weapon: 'xiphos' }, { variant: 'unarmed' }, { variant: 'runner' }]) VARIANTS.push(['patroclus', opts]);
+VARIANTS.push(['priam', {}], ['priam', { variant: 'unarmed' }]);
 // kinds whose look varies per seed: the factory prebuilds seeds 1-96 of each at boot
 const SEEDED = [['achaean', {}], ['myrmidon', {}], ['trojan', {}], ['trojanLord', {}], ['trojanArcher', {}], ['spartan', {}]];
 const ODYSSEY_KINDS = ['telemachus', 'herdsman', 'laertes', 'circe', 'hermes', 'athena', 'tiresias', 'lotophage', 'irus', 'phaeacian', 'kinsman', 'eupeithes'];
