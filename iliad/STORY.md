@@ -34,6 +34,33 @@ The engine is the Odyssey's (three.js in a WebView; `game/story.js` runs each ch
 | 9 | ★ The Games | 23 | Odysseus | `camp` | The footrace. |
 | ☐ | Priam | 24 | | map | |
 
+## Adding chapters
+
+`tests/unit/iliad-story.test.mjs` checks most of these steps. In `game/chapters.js`:
+
+1. **CHAPTERS**: an entry in Homer's order with a unique `id`, `title`, `book`, `kicker`, `hero`
+   (`'achilles'` or `'odysseus'`), `scene` (`base` and `sets` from `gfx/world/sets/index.js` SETS),
+   `tier` and `loadout` (with a `weapon`); `checkpoints` for parts "Fight again" may resume at.
+2. **END_CARDS**: the quote and cite shown when the chapter ends.
+3. **LEGS**: a leg with `to: '<id>'` before the chapter, in the same order as CHAPTERS (the last leg
+   stays `to: 'home'`); its `path` names PLACES and its `lines` name LINES.
+4. **PLACES**: any new place on the war map (x 0–1000, y 0–620).
+5. **LINES**: every line the leg or the script speaks, each with a `speaker` and `text` (and
+   `greek` / `cite` where we quote Homer).
+6. **REWARDS** (optional): gear given after the chapter, keyed by its id.
+
+Then the script in `game/story.js`: a `*<id>()` generator, with `resume === '<part>'` for each
+checkpoint. Add a row to the table above.
+
+Voices (`tools/voice/README.md`):
+
+7. A new speaker goes into `audio/audio.js` SPEAKERS and VOICE_PLACES, `tools/voice/voices_en.json`
+   and `tools/voice/voices_google_en.json`.
+8. A Greek name espeak-ng reads wrongly goes into NAMES in `tools/voice/render_en.py`.
+9. Render the new lines with `render_en.py --only <keys>`, check them with `qa_en.py --only <keys>`,
+   and commit the `.ogg` files with the updated `js/game/voiceclips.js`. Without a clip the unit
+   tests fail (the game itself would fall back to text-to-speech).
+
 ## Late Bronze Age dress and arms (gfx/characters/kinds.js, atlas.js)
 
 The Trojan War belongs to the end of the Mycenaean age (c. 1250–1180 BC), so the look follows the
@@ -69,6 +96,8 @@ and DNSMOS (quality). Re-render after changing LINES:
     bash spartan/tools/voice/setup.sh --asr ; apt-get install espeak-ng
     ~/.cache/thermopylae-voice/venv/bin/python -I iliad/tools/voice/render_en.py [--only key1,key2]
     ~/.cache/thermopylae-voice/venv/bin/python -I iliad/tools/voice/qa_en.py
+
+Details, timings and adding a speaker: `tools/voice/README.md`.
 
 ## Scenes (`gfx/world/sets/`)
 
