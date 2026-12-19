@@ -465,31 +465,72 @@ export function createPlatform(opts = {}) {
     return ls;
   }
 
-  const storage = {
-    /** The JSON value stored under key, or fallback. */
-    load(key, fallback) {
-      let str = null;
-      if (mem.has(key)) {
-        str = mem.get(key);
-      } else {
-        const s = store();
-        if (s) {
-          try {
-            str = s.getItem(key);
-          } catch (err) {
-            str = null;
-          }
-        }
-      }
-      if (str == null) return fallback;
+  // Every save is written twice, to key and to key + '.bak', so a write cut short (the app killed
+  // mid-write, a full disk) or a value that fails its key's validator falls back to the copy.
+  const BAK = '.bak';
+  const validators = new Map();
+
+  function readRaw(key) {
+    if (mem.has(key)) return mem.get(key);
+    const s = store();
+    if (!s) return null;
+    try {
+      return s.getItem(key);
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function writeRaw(key, str) {
+    const s = store();
+    if (s) {
       try {
-        return JSON.parse(str);
+        s.setItem(key, str);
+        mem.delete(key);
+        return;
       } catch (err) {
-        return fallback;
+        /* fall through */
       }
+    }
+    mem.set(key, str);
+  }
+
+  /** The parsed value of str if it passes validate; undefined otherwise. */
+  function parseValid(str, validate) {
+    if (str == null) return undefined;
+    let v;
+    try {
+      v = JSON.parse(str);
+    } catch (err) {
+      return undefined;
+    }
+    if (validate) {
+      try {
+        if (!validate(v)) return undefined;
+      } catch (err) {
+        return undefined;
+      }
+    }
+    return v;
+  }
+
+  const storage = {
+    /**
+     * The JSON value stored under key, or its '.bak' copy if the main value is missing, does not
+     * parse or fails validate, or else fallback.
+     * @param {string} key
+     * @param {*} [fallback]
+     * @param {(v:*) => boolean} [validate] defaults to the key's registered validator
+     */
+    load(key, fallback, validate) {
+      const check = validate || validators.get(key) || null;
+      const main = parseValid(readRaw(key), check);
+      if (main !== undefined) return main;
+      const bak = parseValid(readRaw(key + BAK), check);
+      return bak !== undefined ? bak : fallback;
     },
 
-    /** Stores value as JSON (in memory if localStorage is unavailable or full). */
+    /** Stores value as JSON under key and key + '.bak' (in memory if localStorage is unavailable or full). */
     save(key, value) {
       let str;
       try {
@@ -498,17 +539,14 @@ export function createPlatform(opts = {}) {
         return;
       }
       if (str === undefined) return;
-      const s = store();
-      if (s) {
-        try {
-          s.setItem(key, str);
-          mem.delete(key);
-          return;
-        } catch (err) {
-          /* fall through */
-        }
-      }
-      mem.set(key, str);
+      writeRaw(key, str);
+      writeRaw(key + BAK, str);
+    },
+
+    /** Registers the validator load() uses for key when it is given none (null removes it). */
+    validator(key, fn) {
+      if (typeof fn === 'function') validators.set(key, fn);
+      else validators.delete(key);
     },
   };
 
