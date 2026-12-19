@@ -1800,6 +1800,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"tacokrag": {"skin": "efb24a", "shell": "e8642e", "hair": "none", "hc": "", "size": 1.6, "extra": ["tacohat", "spikes", "brows", "cuffs"]},
 	"foghornkrag": {"skin": "6ab04a", "shell": "2f5f8a", "hair": "none", "hc": "", "size": 1.6, "extra": ["lighthousehat", "spikes", "brows", "cuffs"]},
 	"plungerkrag": {"skin": "efb24a", "shell": "4ac0e8", "hair": "none", "hc": "", "size": 1.6, "extra": ["plungerhat", "spikes", "brows", "cuffs"]},
 	"noodlekrag": {"skin": "efb24a", "shell": "d8502a", "hair": "none", "hc": "", "size": 1.6, "extra": ["noodlehat", "spikes", "brows", "cuffs"]},
@@ -1990,6 +1991,17 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "tacohat" in L.extra:   # TACO KRAG: a giant crunchy taco on his head like a hat (a golden shell, round side down, with lettuce, tomato and cheese poking out the top)
+		part(head, hemi(0.46), Vector3(0, 0.62, -0.04), Color("f2c14e"), Vector3(1.05, 0.85, 0.45), Vector3(PI, 0, 0))
+		part(head, cyl(0.43, 0.43, 0.03, 20), Vector3(0, 0.62, -0.04), Color("8a4a26"), Vector3(1.05, 1, 0.42), Vector3.ZERO, false)
+		for q in [[-0.24, 0.53, 0.17], [0.17, 0.46, 0.165], [0.04, 0.56, 0.2], [-0.08, 0.4, 0.15], [0.3, 0.55, 0.15], [-0.33, 0.57, 0.14]]:
+			part(head, sph(0.028), Vector3(q[0], q[1], -0.04 + q[2]), Color("d8962e"), Vector3(1.3, 1, 0.5), Vector3.ZERO, false)
+		for k in 8:
+			part(head, sph(0.085), Vector3(-0.385 + k * 0.11, 0.65 + (k % 2) * 0.02, -0.04), Color("5ec04a"), Vector3(1, 0.7, 1.6))
+		for k in 4:
+			part(head, box(Vector3(0.1, 0.08, 0.1)), Vector3(-0.25 + k * 0.17, 0.72, -0.04 + (k % 2) * 0.05), Color("e8413b"), Vector3.ONE, Vector3(0, 0.4 * k, 0.3))
+		for k in 7:
+			part(head, box(Vector3(0.028, 0.15, 0.028)), Vector3(-0.33 + k * 0.11, 0.74, -0.07 + (k % 3) * 0.05), Color("ffb02e"), Vector3.ONE, Vector3(0, 0, -0.5 + (k % 3) * 0.5), false)
 	if "lighthousehat" in L.extra:   # FOGHORN KRAG: a red and white striped lighthouse for a tall hat (grey rocks, a black gallery, a glowing lamp, a red roof)
 		part(head, cyl(0.34, 0.37, 0.08, 20), Vector3(0, 0.43, -0.04), Color("8a8e96"))
 		for k in 4:

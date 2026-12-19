@@ -145,6 +145,8 @@ const TOYS := {
 	"rubber_plunger": {"say": "PLOOP! PLOOP! It's stuck!", "color": "e8413b", "sfx": "bonk"},
 	"brass_foghorn": {"say": "BWAAAMP! BWAAAMP! Ships ahoy!", "color": "ffc21e", "sfx": "alert"},
 	"ship_bell": {"say": "CLANG CLANG! All aboard!", "color": "ffd23a", "sfx": "item"},
+	"shaka_maracas": {"say": "SHAKA-SHAKA! SHAKA-SHAKA! Fiesta time!", "color": "ffb02e", "sfx": "item"},
+	"sizzle_sauce": {"say": "SIZZLE! Ooh, that's SPICY!", "color": "e8413b", "sfx": "zap"},
 	"xmas_tree": {"say": "TWINKLE TWINKLE! MERRY CHRISTMAS!", "color": "5ec04a", "sfx": "coin"},
 	"owl_post": {"say": "HOO HOO! GOODNIGHT, CAMPERS!", "color": "8a6a4a", "sfx": "coin"},
 	"start_lights": {"say": "3... 2... 1... GO!", "color": "5ef08a", "sfx": "coin"},

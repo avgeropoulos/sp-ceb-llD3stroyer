@@ -1532,6 +1532,26 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 99: TACO FIESTA (`taco`) and TACO KRAG
+
+* Fiesta town (`taco`) on a sunny sandstone plaza with a red path and blue and white painted tile patches, sparkles in
+  the air: **HOT SAUCE BOTTLES** on round red and yellow tile mats with a green edge (`Level._spicy_spot`, `spicy_spots`),
+  **giant tacos** lying on their round side with meat, lettuce, tomato and cheese poking out (`_giant_taco`), **potted cacti,
+  giant chili peppers and avocado halves** (`_cactus_pot`) and **fiesta flag arches** with bright paper flags that you can walk
+  under (`_fiesta_arch`).
+* **HOT SAUCE BOTTLES** (`scripts/hotsauce.gd`, class `HotSauces`, `main.gd` `hotsauces` / `hotsauces_now()`): touch one
+  (`step`, within `R`): SIZZLE-WHOOSH! The bottle (it has a happy face) hops and twirls and a big ring of spicy steam spreads
+  out to `RING` (`SPEED` blocks a second): every bad guy it reaches takes `DMG` and gets SPICY for `STUN` s (`stuck_t`,
+  `spiced`: little steam puffs out of its ears and a chili pepper over its head), and pays `PAY` coin. It never hurts you.
+  Then it gets ready again for `COOL` s.
+* **TACO KRAG** (chili orange shell, a giant crunchy taco on his head with lettuce, tomato and cheese poking out) is TOO
+  CRUNCHY to hurt. His fiesta plaza has 4 hot sauce bottles (`_make_hotsauces`, `BOSS_RING`); a whoosh that reaches him
+  (`spicy_hit`): SIZZLE-WHOOSH! He's all spicy for `SPICY_STUN` s, and hits count double meanwhile.
+* **The HOT SAUCE BOTTLE at home** (`main.gd` `home_spicy`, `HotSauces.home_spot`, `home_fun`: with a bowl of chips and salsa
+  and a little avocado): every whoosh pays `HOME_PAY` coins (HOT HOT HOT!), `HOME_MAX` times a visit. Test: `tests/hotsauce_check.gd`.
+* Workshop page 75 (600 pieces): BIG SAUCE (`spicy_far`), EXTRA HOT (`spicy_dmg`), SAUCE PURSE (`spicy_coins`), QUICK SAUCE (`spicy_cool`), LONG SPICY (`spicy_stun`), DOUBLE WHOOSH (`spicy_echo`), SALSA PURSE (`salsa_coins`), SALSA BANK (`salsa_more`).
+* Test: `tests/taco_check.gd`.
+
 ## World 98: LIGHTHOUSE COVE (`lighthouse`) and FOGHORN KRAG
 
 * Lighthouse cove (`lighthouse`) on warm golden sand with wooden boardwalk paths and a warm orange sunset sky, sparkles
@@ -2876,6 +2896,14 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 taco fiesta decorations (524 in all)
+
+SHAKA MARACAS (SHAKA-SHAKA! SHAKA-SHAKA! Fiesta time!), SIZZLE SAUCE (SIZZLE! Ooh, that's SPICY!) (the two noisy ones are `HomeToys`), CHILI PEPPER LAMP, POTTED CACTUS (its pot takes the house paint), TACO BEANBAG and FIESTA RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: NACHO (77 in all)
+
+* **NACHO** the little tortilla chip with cheese drips and a big grin (beat TACO KRAG) finds 55 coins every 60 s (`HomePet.nacho_pal()`).
 
 ## 6 lighthouse cove decorations (518 in all)
 

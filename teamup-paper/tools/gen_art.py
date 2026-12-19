@@ -2592,6 +2592,7 @@ BOSS_LOOK = {
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
     "stonekrag": dict(skin="#c9c2b0", shell="#7a8088", hair="mane", hc="#4fae5a", extra=["spikes", "horns", "brows", "cuffs"]),
     "bullkrag": dict(skin="#c9603a", shell="#3a2c3a", hair="mane", hc="#ffb02e", extra=["spikes", "horns", "brows", "cuffs"]),
+    "tacokrag": dict(skin="#efb24a", shell="#e8642e", hair="none", hc="", extra=["tacohat", "spikes", "brows", "cuffs"]),
     "foghornkrag": dict(skin="#6ab04a", shell="#2f5f8a", hair="none", hc="", extra=["lighthousehat", "spikes", "brows", "cuffs"]),
     "plungerkrag": dict(skin="#efb24a", shell="#4ac0e8", hair="none", hc="", extra=["plungerhat", "spikes", "brows", "cuffs"]),
     "noodlekrag": dict(skin="#efb24a", shell="#d8502a", hair="none", hc="", extra=["noodlehat", "spikes", "brows", "cuffs"]),
@@ -2783,6 +2784,17 @@ def turtle_boss(name, kind, frame):
         p.line([(cx + 17, hy0 - 3), (cx + 22, hy0 - 2)], INK, 1.6)
     if "bandana" in L["extra"]:
         p.rect(cx - 7, hy0 - 6, cx + 21, hy0 - 1, rgb("#e8413b"), r=1.5)
+    if "tacohat" in L["extra"]:   # TACO KRAG: a giant crunchy taco on his head like a hat (a golden shell, round side down, with lettuce, tomato and cheese poking out the top)
+        SH, SD, LET, LED, TOM, CHS = rgb("#f2c14e"), rgb("#d8962e"), rgb("#6ad04a"), rgb("#3f9a2e"), rgb("#e8413b"), rgb("#ffb02e")
+        for k in range(6):
+            p.line([(cx - 5 + k * 5, hy0 - 19), (cx - 6 + k * 5 + (k % 3) * 2, hy0 - 27)], CHS, 2)
+        p.poly([(cx - 9 + k * 2.15, hy0 - 19 - (3.5 if k % 2 else 1.5)) for k in range(16)] + [(cx + 25, hy0 - 18), (cx - 9, hy0 - 18)], LET)
+        p.line([(cx - 9 + k * 2.15, hy0 - 19 - (3.5 if k % 2 else 1.5)) for k in range(16)], LED, 1)
+        for k in range(4):
+            p.oval(cx - 3 + k * 7, hy0 - 23, 2.4, 2, TOM, ink=False)
+        p.poly([(cx + 8 + 17 * math.cos(math.pi * t / 20.0), hy0 - 19 + 11 * math.sin(math.pi * t / 20.0)) for t in range(21)], SH)
+        for dx, dy in [(-8, -16), (-2, -12), (4, -15), (10, -11), (14, -16), (-5, -10), (7, -13)]:
+            p.oval(cx + 8 + dx, hy0 + dy, 1.3, 0.9, SD, ink=False)
     if "lighthousehat" in L["extra"]:   # FOGHORN KRAG: a red and white striped lighthouse for a tall hat
         RED, WH, ROCK, LAMP, DARK, BEAM = rgb("#e8413b"), rgb("#fdfdf4"), rgb("#8a8e96"), rgb("#fff07a"), rgb("#2a2f3a"), rgb("#ffe98a")
         p.poly([(cx + 10, hy0 - 20), (cx + 21, hy0 - 22.5), (cx + 21, hy0 - 17.5)], BEAM, ink=False)

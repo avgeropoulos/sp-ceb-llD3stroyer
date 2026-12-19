@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_spicy: HotSauces   # the HOT SAUCE BOTTLE at home: whoosh it for coins (hotsauce.gd)
 var home_lumo: Lighthouses   # the LIGHTHOUSE at home: light it up for coins (lamphouse.gd)
 var home_ploop: BigPlungers   # the GIANT PLUNGER at home: ploop it for coins (bigplunger.gd)
 var home_noodly: SpaghettiPots   # the SPAGHETTI POT at home: slurp it for coins (spaghettipot.gd)
@@ -645,6 +646,9 @@ func _ready_level() -> void:
 		lighthouses = Lighthouses.new()
 		level.add_child(lighthouses)
 		lighthouses.setup(self, level)
+		hotsauces = HotSauces.new()
+		level.add_child(hotsauces)
+		hotsauces.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -1333,6 +1337,14 @@ func enter_home() -> void:
 	if lh2.size() == 1:
 		home_lumo.add(lh2[0], Lighthouses.RING)
 		keep_off.append(lh2[0])
+	home_spicy = HotSauces.new()   # the HOT SAUCE BOTTLE: whoosh it for coins
+	level.add_child(home_spicy)
+	home_spicy.setup(self, level)
+	home_spicy.home_fun = true
+	var tf2: Array = HotSauces.home_spot(level, keep_off)
+	if tf2.size() == 1:
+		home_spicy.add(tf2[0], HotSauces.RING)
+		keep_off.append(tf2[0])
 	_far_hide_home_games()
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
@@ -1915,6 +1927,8 @@ func _step_home(dt: float) -> void:
 			home_ploop.step(dt)
 		if home_lumo and is_instance_valid(home_lumo):
 			home_lumo.step(dt)
+		if home_spicy and is_instance_valid(home_spicy):
+			home_spicy.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -3585,6 +3599,8 @@ func _step(dt: float) -> void:
 		bigplungers.step(dt)
 	if lighthouses and is_instance_valid(lighthouses):
 		lighthouses.step(dt)
+	if hotsauces and is_instance_valid(hotsauces):
+		hotsauces.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -3617,7 +3633,7 @@ const HOME_GAME_FAR := 60.0
 const HOME_LABEL_FAR := 40.0
 
 func _far_hide_home_games() -> void:
-	for h in [home_lumo, home_ploop, home_noodly, home_sizzle, home_coconut, home_achoo, home_splat, home_fore, home_drizzle, home_wash, home_warp, home_kaboom, home_school, home_till, home_toast, home_frog, home_gum, home_prop, home_yarn, home_ffly, home_prism, home_choc, home_btn, home_tele, home_sonar, home_cup, home_hat, home_book, home_bell, home_camp, home_zoom, home_cop, home_pup, home_glim, home_flour, home_nut, home_jack, home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
+	for h in [home_spicy, home_lumo, home_ploop, home_noodly, home_sizzle, home_coconut, home_achoo, home_splat, home_fore, home_drizzle, home_wash, home_warp, home_kaboom, home_school, home_till, home_toast, home_frog, home_gum, home_prop, home_yarn, home_ffly, home_prism, home_choc, home_btn, home_tele, home_sonar, home_cup, home_hat, home_book, home_bell, home_camp, home_zoom, home_cop, home_pup, home_glim, home_flour, home_nut, home_jack, home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
 			home_pucks, home_bumpers, home_dominoes, home_seesaws, home_bubbler]:
 		if h == null or not is_instance_valid(h):
 			continue
@@ -3636,6 +3652,17 @@ func _far_hide_home_games() -> void:
 		if nd is Label3D and (nd as Label3D).visibility_range_end == 0.0:
 			(nd as Label3D).visibility_range_end = HOME_LABEL_FAR
 			(nd as Label3D).visibility_range_end_margin = 4.0
+
+
+## HOT SAUCE BOTTLES (TACO FIESTA, TACO KRAG's fiesta plaza): see hotsauce.gd.
+var hotsauces: HotSauces
+
+func hotsauces_now() -> HotSauces:
+	if hotsauces == null or not is_instance_valid(hotsauces):
+		hotsauces = HotSauces.new()
+		level.add_child(hotsauces)
+		hotsauces.setup(self, level)
+	return hotsauces
 
 
 ## LIGHTHOUSES (LIGHTHOUSE COVE, FOGHORN KRAG's rocky cove): see lamphouse.gd.

@@ -1212,6 +1212,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "tidebank", "name": "TIDE BANK", "what": "The LIGHTHOUSE at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigsauce", "name": "BIG SAUCE", "what": "A HOT SAUCE BOTTLE's spicy steam goes farther", "color": "ff8a3a",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "extrahot", "name": "EXTRA HOT", "what": "A HOT SAUCE BOTTLE hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "saucepurse", "name": "SAUCE PURSE", "what": "+1 coin for every bad guy a HOT SAUCE BOTTLE reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quicksauce", "name": "QUICK SAUCE", "what": "HOT SAUCE BOTTLES get ready again sooner", "color": "5ab8ff",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longspicy", "name": "LONG SPICY", "what": "Bad guys stay spicy longer", "color": "ff6a4a",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doublewhoosh", "name": "DOUBLE WHOOSH", "what": "Every HOT SAUCE BOTTLE whooshes one more time by itself", "color": "8a5bc4",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "salsapurse", "name": "SALSA PURSE", "what": "+2 coins every time the HOT SAUCE BOTTLE at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "salsabank", "name": "SALSA BANK", "what": "The HOT SAUCE BOTTLE at home pays 3 more times every visit", "color": "5ec04a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1567,6 +1583,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG SAUCE / EXTRA HOT / SAUCE PURSE / QUICK SAUCE / LONG SPICY / DOUBLE WHOOSH (HOT SAUCE BOTTLES).
+static func spicy_far(game) -> float:
+	return 1.5 * level(game, "bigsauce")
+
+
+static func spicy_dmg(game) -> int:
+	return 2 * level(game, "extrahot")
+
+
+static func spicy_coins(game) -> int:
+	return level(game, "saucepurse")
+
+
+static func spicy_cool(game) -> float:
+	return 1.2 * level(game, "quicksauce")
+
+
+static func spicy_stun(game) -> float:
+	return 1.0 * level(game, "longspicy")
+
+
+static func spicy_echo(game) -> int:
+	return level(game, "doublewhoosh")
+
+
+## SALSA PURSE: more coins every time the HOT SAUCE BOTTLE at home pays.
+static func salsa_coins(game) -> int:
+	return 2 * level(game, "salsapurse")
+
+
+## SALSA BANK: how many more times the HOT SAUCE BOTTLE at home pays every visit.
+static func salsa_more(game) -> int:
+	return 3 * level(game, "salsabank")
 
 
 ## BIG LAMP / BRIGHT BEAM / LAMP PURSE / QUICK LAMP / LONG GLINT / DOUBLE WHOOOM (LIGHTHOUSES).

@@ -608,6 +608,13 @@ const ITEMS := [
 	{"id": "lobster_pot", "name": "LOBSTER POT", "coins": 16, "h": 0.6},
 	{"id": "harbor_lantern", "name": "HARBOR LANTERN", "coins": 14, "paint": true, "h": 0.75},
 	{"id": "dock_rug", "name": "STRIPED DOCK RUG", "coins": 10, "h": 0.05},
+	# taco fiesta things
+	{"id": "shaka_maracas", "name": "SHAKA MARACAS", "coins": 14, "h": 0.7},
+	{"id": "sizzle_sauce", "name": "SIZZLE SAUCE", "coins": 12, "h": 0.85},
+	{"id": "chili_lamp", "name": "CHILI PEPPER LAMP", "coins": 16, "h": 1.15},
+	{"id": "fiesta_cactus", "name": "POTTED CACTUS", "coins": 14, "paint": true, "h": 1.0},
+	{"id": "taco_beanbag", "name": "TACO BEANBAG", "coins": 18, "h": 0.6},
+	{"id": "fiesta_rug", "name": "FIESTA RUG", "coins": 10, "h": 0.05},
 ]
 
 
@@ -2621,6 +2628,85 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"shaka_maracas":   # two big striped maracas crossed in a little wooden stand, with bright zig-zag bands
+			P.call(r, Toys.box(Vector3(0.44, 0.08, 0.26)), Vector3(0, 0.04, 0), Color("b8743a"))
+			P.call(r, Toys.box(Vector3(0.36, 0.02, 0.18)), Vector3(0, 0.09, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+			var mc := [["e8413b", "ffd23a", "3aa8e8"], ["5ec04a", "ff8ac8", "ffb02e"]]
+			for m in 2:
+				var sx := -1.0 if m == 0 else 1.0
+				var tilt := Vector3(0, 0, -sx * 0.38)
+				P.call(r, Toys.cyl(0.03, 0.035, 0.34, 10), Vector3(sx * 0.07, 0.25, 0), Color("c8884a"), Vector3.ONE, tilt)
+				var hp := Vector3(sx * 0.15, 0.5, 0)
+				P.call(r, Toys.sph(0.14), hp, Color(mc[m][0]), Vector3(1, 1.15, 1), tilt)
+				P.call(r, Toys.cyl(0.142, 0.142, 0.04, 16), hp, Color(mc[m][1]), Vector3.ONE, tilt, false)
+				P.call(r, Toys.cyl(0.115, 0.115, 0.03, 16), hp + Vector3(sx * 0.03, 0.08, 0), Color(mc[m][2]), Vector3.ONE, tilt, false)
+				P.call(r, Toys.cyl(0.115, 0.115, 0.03, 16), hp + Vector3(-sx * 0.03, -0.08, 0), Color(mc[m][2]), Vector3.ONE, tilt, false)
+				P.call(r, Toys.sph(0.03), hp + Vector3(sx * 0.06, 0.16, 0), Color(mc[m][1]), Vector3.ONE, Vector3.ZERO, false)
+		"sizzle_sauce":   # a happy orange hot sauce bottle with a green cap, a chili pepper on its label and puffs of steam
+			P.call(r, Toys.cyl(0.17, 0.18, 0.46, 18), Vector3(0, 0.23, 0), Color("ff7a2a"))
+			P.call(r, Toys.sph(0.17), Vector3(0, 0.46, 0), Color("ff7a2a"), Vector3(1, 0.55, 1))
+			P.call(r, Toys.cyl(0.06, 0.09, 0.14, 14), Vector3(0, 0.58, 0), Color("ff7a2a"))
+			P.call(r, Toys.cyl(0.08, 0.08, 0.1, 14), Vector3(0, 0.69, 0), Color("4aa83a"))
+			P.call(r, Toys.cyl(0.02, 0.05, 0.07, 10), Vector3(0, 0.775, 0), Color("4aa83a"))
+			P.call(r, Toys.cyl(0.185, 0.185, 0.24, 18), Vector3(0, 0.24, 0), Color("fff1d0"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.032), Vector3(sx * 0.055, 0.3, 0.17), Color("ffffff"), Vector3(1, 1.2, 0.5), Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.019), Vector3(sx * 0.055, 0.297, 0.186), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.02), Vector3(sx * 0.11, 0.25, 0.16), Color("ff8ab0"), Vector3(1, 0.7, 0.4), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.035), Vector3(0, 0.245, 0.175), Color("7a1f2b"), Vector3(1.4, 0.55, 0.4), Vector3.ZERO, false)
+			P.call(r, Toys.cap(0.02, 0.1), Vector3(0, 0.17, 0.185), Color("e8312b"), Vector3(1, 1, 0.5), Vector3(0, 0, PI / 2), false)
+			P.call(r, Toys.sph(0.018), Vector3(-0.06, 0.175, 0.185), Color("4aa83a"), Vector3(1, 1, 0.5), Vector3.ZERO, false)
+			for q in [[-0.06, 0.9, 0.06], [0.05, 0.98, 0.07], [-0.02, 1.07, 0.05]]:
+				P.call(r, Toys.sph(q[2]), Vector3(q[0], q[1], 0), Color("ffe0d0"), Vector3.ONE, Vector3.ZERO, false, 0.3)
+		"chili_lamp":   # a giant glowing red chili pepper lamp with a curly green stem on a gold stand
+			P.call(r, Toys.cyl(0.16, 0.2, 0.06, 18), Vector3(0, 0.03, 0), Color("d9a520"))
+			P.call(r, Toys.cyl(0.025, 0.025, 0.36, 8), Vector3(0, 0.24, 0), Color("d9a520"))
+			P.call(r, Toys.cap(0.14, 0.62), Vector3(0.02, 0.68, 0), Color("ff3a2a"), Vector3.ONE, Vector3(0, 0, 0.18), true, 0.6)
+			P.call(r, Toys.sph(0.1), Vector3(0.1, 0.4, 0), Color("ff3a2a"), Vector3(0.9, 1, 0.9), Vector3.ZERO, false, 0.6)
+			P.call(r, Toys.sph(0.04), Vector3(-0.03, 0.82, 0.12), Color("ffd0c0"), Vector3(1, 2.2, 0.5), Vector3(0, 0, 0.18), false, 0.6)
+			P.call(r, Toys.cyl(0.12, 0.09, 0.06, 14), Vector3(-0.025, 0.99, 0), Color("4aa83a"), Vector3.ONE, Vector3(0, 0, 0.18))
+			for k in 4:
+				var la := k * TAU / 4.0
+				P.call(r, Toys.sph(0.05), Vector3(-0.025 + cos(la) * 0.09, 0.98, sin(la) * 0.09), Color("4aa83a"), Vector3(1.3, 0.5, 1.3), Vector3.ZERO, false)
+			P.call(r, Toys.cap(0.025, 0.14), Vector3(-0.06, 1.07, 0), Color("3a8a2a"), Vector3.ONE, Vector3(0, 0, 0.6))
+		"fiesta_cactus":   # a friendly green cactus with two arms, a pink flower and a sleepy smile in a painted pot
+			paint(r, Toys.cyl(0.2, 0.15, 0.24, 18), Vector3(0, 0.12, 0), Color("e8823a"))
+			paint(r, Toys.cyl(0.22, 0.22, 0.06, 18), Vector3(0, 0.26, 0), Color("e8823a"))
+			P.call(r, Toys.cyl(0.205, 0.205, 0.03, 18), Vector3(0, 0.12, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.19, 0.19, 0.02, 18), Vector3(0, 0.29, 0), Color("8a5a2e"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cap(0.11, 0.6), Vector3(0, 0.58, 0), Color("4ab04a"))
+			P.call(r, Toys.cap(0.055, 0.22), Vector3(-0.15, 0.56, 0), Color("4ab04a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			P.call(r, Toys.cap(0.055, 0.2), Vector3(-0.22, 0.65, 0), Color("4ab04a"))
+			P.call(r, Toys.cap(0.05, 0.2), Vector3(0.14, 0.66, 0), Color("4ab04a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			P.call(r, Toys.cap(0.05, 0.18), Vector3(0.2, 0.74, 0), Color("4ab04a"))
+			for k in 5:
+				P.call(r, Toys.sph(0.055), Vector3(cos(k * 1.26) * 0.05, 0.88 + (k % 2) * 0.01, sin(k * 1.26) * 0.05), Color("ff8ac8"), Vector3(1, 0.6, 1), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.035), Vector3(0, 0.9, 0), Color("ffd23a"), Vector3.ONE, Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.045, 0.012, 0.01)), Vector3(sx * 0.04, 0.64, 0.105), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.018), Vector3(sx * 0.07, 0.6, 0.1), Color("ff8ab0"), Vector3(1, 0.7, 0.4), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.025), Vector3(0, 0.585, 0.105), Color("7a1f2b"), Vector3(1.4, 0.6, 0.4), Vector3.ZERO, false)
+			for q in [[-0.07, 0.5], [0.07, 0.75], [-0.05, 0.8], [0.08, 0.45]]:
+				P.call(r, Toys.cyl(0.004, 0.004, 0.04, 4), Vector3(q[0], q[1], 0.1), Color("fff8d8"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+		"taco_beanbag":   # a squishy beanbag shaped like a giant taco shell with lettuce, tomato and cheese cushions
+			P.call(r, Toys.hemi(0.42), Vector3(0, 0.36, 0), Color("f2c14e"), Vector3(1.2, 0.85, 0.7), Vector3(PI, 0, 0))
+			P.call(r, Toys.cyl(0.4, 0.4, 0.03, 20), Vector3(0, 0.35, 0), Color("8a4a26"), Vector3(1.2, 1, 0.62), Vector3.ZERO, false)
+			for k in 6:
+				P.call(r, Toys.sph(0.1), Vector3(-0.38 + k * 0.152, 0.4 + (k % 2) * 0.02, 0.0), Color("5ec04a"), Vector3(1, 0.6, 2.2))
+			for k in 3:
+				P.call(r, Toys.sph(0.08), Vector3(-0.25 + k * 0.25, 0.46, 0.04), Color("e8413b"), Vector3(1, 0.6, 1))
+			for k in 7:
+				P.call(r, Toys.box(Vector3(0.025, 0.12, 0.025)), Vector3(-0.33 + k * 0.11, 0.48, -0.06 + (k % 3) * 0.05), Color("ffb02e"), Vector3.ONE, Vector3(0, 0, -0.5 + (k % 3) * 0.5), false)
+			for q in [[-0.3, 0.3], [0.2, 0.22], [0.0, 0.3], [-0.12, 0.17], [0.33, 0.3]]:
+				P.call(r, Toys.sph(0.03), Vector3(q[0], q[1], 0.25), Color("d8962e"), Vector3(1.3, 1, 0.4), Vector3.ZERO, false)
+		"fiesta_rug":   # a bright striped fiesta rug in red, orange, yellow, green, blue and pink with a white fringe
+			var rc := ["e8413b", "ff8a2a", "ffd23a", "5ec04a", "3a8ae8", "ff6ab4", "e8413b"]
+			for k in 7:
+				P.call(r, Toys.box(Vector3(0.16, 0.03, 0.8)), Vector3(-0.48 + k * 0.16, 0.015, 0), Color(rc[k]), Vector3.ONE, Vector3.ZERO, k == 0)
+				P.call(r, Toys.box(Vector3(0.02, 0.012, 0.8)), Vector3(-0.4 + k * 0.16, 0.034, 0), Color("fff8e8"), Vector3.ONE, Vector3.ZERO, false)
+			for k in 12:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.box(Vector3(0.025, 0.012, 0.08)), Vector3(-0.52 + k * 0.095, 0.01, sz * 0.43), Color("fff8e8"), Vector3.ONE, Vector3.ZERO, false)
 		"brass_foghorn":   # a big shiny brass foghorn on a wooden post, with a red air drum and a pump handle
 			P.call(r, Toys.cyl(0.2, 0.24, 0.08, 18), Vector3(0, 0.04, 0), Color("8a5a2e"))
 			P.call(r, Toys.cyl(0.06, 0.07, 0.42, 12), Vector3(0, 0.29, -0.04), Color("a0703a"))

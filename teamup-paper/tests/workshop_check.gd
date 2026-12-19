@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 74 and Workshop.page(g) == 0, "seventy-four pages of gear")
+				check(Workshop.pages() == 75 and Workshop.page(g) == 0, "seventy-five pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 592, "592 pieces of gear")
+				check(Workshop.ITEMS.size() == 600, "600 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -298,6 +298,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 72, "then the seventy-third (BIG PLUNGER)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 73, "then the seventy-fourth (BIG LAMP)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 74, "then the seventy-fifth (BIG SAUCE)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1950,6 +1952,27 @@ func _process(_dt: float) -> bool:
 				lhx_.step(1.0 / 60)
 			check(lhkx_.state == "ready", "QUICK LAMP: ready 2.4 s sooner (%s)" % lhkx_.state)
 			lhx_.queue_free()
+			g.gear = {"bigsauce": 2, "extrahot": 2, "saucepurse": 1, "quicksauce": 2, "longspicy": 2, "doublewhoosh": 1, "salsapurse": 1, "salsabank": 2}
+			check(absf(Workshop.spicy_far(g) - 3.0) < 0.01 and Workshop.spicy_dmg(g) == 4 and Workshop.spicy_coins(g) == 1 and absf(Workshop.spicy_cool(g) - 2.4) < 0.01, "the HOT SAUCE BOTTLE pieces: farther, harder, a purse, a quick sauce")
+			check(absf(Workshop.spicy_stun(g) - 2.0) < 0.01 and Workshop.spicy_echo(g) == 1 and Workshop.salsa_coins(g) == 2 and Workshop.salsa_more(g) == 6, "... LONG SPICY, DOUBLE WHOOSH and the HOT SAUCE BOTTLE pieces")
+			var tacx_ := HotSauces.new()
+			g.level.add_child(tacx_)
+			tacx_.setup(g, g.level)
+			var tackx_: Dictionary = tacx_.add(keep10 + Vector3(0, 0, -40), HotSauces.RING)
+			check(absf(tacx_.reach(tackx_) - (HotSauces.RING + 3.0)) < 0.01, "BIG SAUCE: the spicy steam goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(tacx_.spicewhoosh(tackx_), "spicewhoosh")
+			var one_bottle_whoosh: int = int(tacx_.reach(tackx_) / HotSauces.SPEED * 60) + 3
+			for i in one_bottle_whoosh:
+				tacx_.step(1.0 / 60)
+			check(tackx_.state == "ring", "DOUBLE WHOOSH: it spicewhooshes a second time (%s)" % tackx_.state)
+			for i in one_bottle_whoosh:
+				tacx_.step(1.0 / 60)
+			check(tackx_.state == "cool", "... then it's done")
+			for i in int((HotSauces.COOL - 2.4) * 60) + 4:
+				tacx_.step(1.0 / 60)
+			check(tackx_.state == "ready", "QUICK SAUCE: ready 2.4 s sooner (%s)" % tackx_.state)
+			tacx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

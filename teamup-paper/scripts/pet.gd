@@ -94,10 +94,11 @@ const KINDS := {
 	"meaty": {"name": "MEATY", "world": "noodle", "color": "8a4a2a", "fly": 0.0, "every": 60.0, "coins": 52, "found": "YUM YUM! MEATY the meatball found 52 coins!"},
 	"flushy": {"name": "FLUSHY", "world": "potty", "color": "6ac8f0", "fly": 0.0, "every": 60.0, "coins": 53, "found": "FLUSH FLUSH! FLUSHY found 53 coins!"},
 	"clawdy": {"name": "CLAWDY", "world": "lighthouse", "color": "ff7a4a", "fly": 0.0, "every": 60.0, "coins": 54, "found": "CLICK CLICK! CLAWDY the hermit crab found 54 coins!"},
+	"nacho": {"name": "NACHO", "world": "taco", "color": "f4cc6a", "fly": 0.0, "every": 60.0, "coins": 55, "found": "CRUNCH CRUNCH! NACHO the chip found 55 coins!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo", "freckles", "dozer", "hazel", "muffin", "starla", "waggy", "sniffy", "shelby", "cubby", "blinky", "hootie", "binky", "swirly", "ottie", "cosmo", "byte", "mallow", "flutterby", "glimmer", "mittens", "piper", "chewy", "hopsy", "chirpy", "nutmeg", "inchy", "blippy", "sprout", "socky", "drippy", "dimples", "flakey", "speckle", "pino", "pickles", "meaty", "flushy", "clawdy"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo", "freckles", "dozer", "hazel", "muffin", "starla", "waggy", "sniffy", "shelby", "cubby", "blinky", "hootie", "binky", "swirly", "ottie", "cosmo", "byte", "mallow", "flutterby", "glimmer", "mittens", "piper", "chewy", "hopsy", "chirpy", "nutmeg", "inchy", "blippy", "sprout", "socky", "drippy", "dimples", "flakey", "speckle", "pino", "pickles", "meaty", "flushy", "clawdy", "nacho"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -264,6 +265,35 @@ static func pinball() -> Node3D:
 	for k in 5:
 		var a := TAU * k / 5.0
 		P.part(n, P.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.06, 0.7 + cos(a) * 0.06, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -a), false)
+	return n
+
+
+## NACHO: a little triangle tortilla chip standing on its edge, with cheese drips, big shiny eyes and a big grin.
+static func nacho_pal() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	var chip := PrismMesh.new()   # (a triangle)
+	chip.size = Vector3(0.44, 0.39, 0.07)
+	P.part(n, chip, Vector3(0, 0.325, 0), Color("f4cc6a"))
+	var sp := [[-0.09, 0.2], [0.05, 0.33], [-0.05, 0.32], [-0.13, 0.16], [0.11, 0.17], [0.03, 0.15]]
+	for s in sp:
+		P.part(n, P.sph(0.014), Vector3(s[0], s[1], 0.037), Color("d8902e"), Vector3(1.3, 1, 0.4), Vector3.ZERO, false)
+	var cheese := PrismMesh.new()   # (melted cheese on the tip)
+	cheese.size = Vector3(0.19, 0.16, 0.08)
+	P.part(n, cheese, Vector3(0, 0.44, 0.003), Color("ff9410"), Vector3.ONE, Vector3.ZERO, false)
+	for q in [[-0.04, 0.37, 0.05], [0.035, 0.365, 0.07], [0.0, 0.375, 0.03]]:
+		P.part(n, P.cap(0.017, q[2] + 0.04), Vector3(q[0], q[1], 0.04), Color("ff9410"), Vector3(1, 1, 0.5), Vector3.ZERO, false)
+	for sx in [-1.0, 1.0]:
+		P.part(n, P.sph(0.045), Vector3(sx * 0.055, 0.25, 0.045), Color("fdfdf4"), Vector3(1, 1.2, 0.5), Vector3.ZERO, false)
+		P.part(n, P.sph(0.026), Vector3(sx * 0.055, 0.245, 0.063), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.sph(0.009), Vector3(sx * 0.055 - 0.009, 0.256, 0.077), Color("ffffff"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.sph(0.02), Vector3(sx * 0.105, 0.195, 0.042), Color("ff8ab0"), Vector3(1, 0.7, 0.4), Vector3.ZERO, false)
+		P.part(n, P.cap(0.02, 0.12), Vector3(sx * 0.07, 0.07, 0.0), Color("e8a03a"))
+		P.part(n, P.sph(0.03), Vector3(sx * 0.07, 0.01, 0.02), Color("e8a03a"), Vector3(1, 0.6, 1.4))
+		P.part(n, P.cap(0.018, 0.08), Vector3(sx * 0.2, 0.19, 0.0), Color("e8a03a"), Vector3.ONE, Vector3(0, 0, sx * 0.9))
+	P.part(n, P.sph(0.05), Vector3(0, 0.18, 0.045), Color("7a1f2b"), Vector3(1.8, 0.55, 0.4), Vector3.ZERO, false)
+	P.part(n, P.box(Vector3(0.08, 0.012, 0.01)), Vector3(0, 0.195, 0.063), Color("ffffff"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.sph(0.018), Vector3(0, 0.168, 0.062), Color("ff6a8a"), Vector3(1.4, 0.6, 0.5), Vector3.ZERO, false)
 	return n
 
 
@@ -1677,6 +1707,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = toilet_pal()
 		"clawdy":
 			body = hermitcrab_pal()
+		"nacho":
+			body = nacho_pal()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)
