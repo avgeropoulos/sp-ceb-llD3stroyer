@@ -4395,7 +4395,7 @@ func _giant_toilet(o: Vector2i, _i: int) -> void:
 					return
 	for dx in range(-2, 3):
 		for dz in range(-3, 3):
-			set_cell(o.x + dx, g - 1, o.y + dz, ICE if (dx + dz) % 2 == 0 else WOOL_WHITE)
+			set_cell(o.x + dx, g - 1, o.y + dz, POOL_TILE if (dx + dz) % 2 == 0 else WOOL_WHITE)
 	_air_put(o.x, g, o.y, WOOL_WHITE)
 	_air_put(o.x, g, o.y - 1, WOOL_WHITE)
 	for dx in range(-1, 2):
@@ -4427,7 +4427,7 @@ func _paper_tower(o: Vector2i, i: int) -> void:
 					return
 	for dx in range(-1, 3):
 		for dz in range(-1, 3):
-			set_cell(o.x + dx, g - 1, o.y + dz, ICE if (dx + dz) % 2 == 0 else WOOL_WHITE)
+			set_cell(o.x + dx, g - 1, o.y + dz, POOL_TILE if (dx + dz) % 2 == 0 else WOOL_WHITE)
 	if i % 3 == 2:
 		for dx in range(0, 2):
 			for dz in range(0, 2):
@@ -4463,7 +4463,7 @@ func _toothbrush_tree(o: Vector2i, i: int) -> void:
 					return
 	for dx in range(-1, 2):
 		for dz in range(-1, 2):
-			set_cell(o.x + dx, g - 1, o.y + dz, ICE if (dx + dz) % 2 == 0 else WOOL_WHITE)
+			set_cell(o.x + dx, g - 1, o.y + dz, POOL_TILE if (dx + dz) % 2 == 0 else WOOL_WHITE)
 	var c: int = [WOOL_RED, WOOL_GREEN, WOOL_YELLOW, WOOL_BLUE][i % 4]
 	for y in 4:
 		_air_put(o.x, g + y, o.y, c)
