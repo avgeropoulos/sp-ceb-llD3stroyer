@@ -31,6 +31,9 @@ const ROCK_DAMAGE = 20;
 const ROCK_SIZE = [0.38, 0.65]; // m, radius range
 const ROCKS_ON_PLAYER = 2;
 const ARROW_SPEED = 38;
+// A javelin man's spear (shootArrow with projectile 'spear'): an arrow in flight and on impact,
+// drawn as the thrown dory, slower, and hurting by the thrower's stats.damage.
+const JAVELIN_SPEED = 21;
 const MAX_STUCK_SPEARS = 12;
 const MAX_STUCK_ARROWS = 16;
 const MAX_FLYING_ARROWS = 24;
@@ -630,6 +633,8 @@ export function createCombat(ctx) {
       const gy = groundY(pl.pos.x, pl.pos.z);
       const point = new THREE.Vector3(pl.pos.x - dx * 0.5, gy + 1.3, pl.pos.z - dz * 0.5);
       const r = pl.tryBlock ? pl.tryBlock(attacker, kind) : 'none';
+      // a charge's shove (attack.shove m) carries through a broken guard or an open body
+      const shove = Number.isFinite(attack.shove) && attack.shove > 0 ? attack.shove : 0;
       if (r === 'perfect') {
         ev.emit('block', { by: 'player', attacker, point, perfect: true, kind });
         if (attacker.takeHit) {
@@ -640,17 +645,20 @@ export function createCombat(ctx) {
         }
         return 'perfect';
       }
-      if (r === 'block') {
+      // An unblockable blow (attack.unblockable) goes through anything but a perfect parry.
+      if (r === 'block' && !attack.unblockable) {
         if (attack.heavy) {
           ev.emit('block', { by: 'player', attacker, point, perfect: false, kind: 'guardBreak' });
           if (pl.guardBreak) pl.guardBreak(attacker);
           if (pl.damage) pl.damage(8, { from: attacker, kind });
+          if (shove > 0 && pl.push) pl.push(dx, dz, shove);
           return 'guardBreak';
         }
         ev.emit('block', { by: 'player', attacker, point, perfect: false, kind });
         return 'block';
       }
       if (pl.damage) pl.damage(damage, { from: attacker, kind });
+      if (shove > 0 && pl.push) pl.push(dx, dz, shove);
       return 'hit';
     }
 
@@ -671,7 +679,7 @@ export function createCombat(ctx) {
   // turn the body to face a volley (docs-hilt-grip.md §C.7): there a raised shield takes volley
   // arrows (no shooter) from either side; aimed shots still need it to face the archer. So does the
   // buttons control's lock-on, but not Iliad Heroes' (ctx.input.freeTurn: the right stick turns).
-  function arrowOnPlayer(fromBehind, shooter, damage = ARROW_DAMAGE) {
+  function arrowOnPlayer(fromBehind, shooter, damage = ARROW_DAMAGE, kind = null) {
     const pl = ctx.player;
     if (!pl || !pl.alive) return 'miss';
     const from = shooter && shooter.pos ? yawTo(shooter.pos.x - pl.pos.x, shooter.pos.z - pl.pos.z) : fromBehind ? Math.PI : 0;
@@ -689,7 +697,7 @@ export function createCombat(ctx) {
     }
     const point = new THREE.Vector3(pl.pos.x, gy + 1.3, pl.pos.z);
     ev.emit('arrowHit', { target: 'player', point });
-    if (pl.damage) pl.damage(damage, { from: shooter || null, kind: damage > ARROW_DAMAGE ? 'rock' : 'arrow', relYaw });
+    if (pl.damage) pl.damage(damage, { from: shooter || null, kind: kind || (damage > ARROW_DAMAGE ? 'rock' : 'arrow'), relYaw });
     return 'player';
   }
 
@@ -711,8 +719,8 @@ export function createCombat(ctx) {
     retire(stuckArrows, MAX_STUCK_ARROWS);
   }
 
-  // One arrow on a Greek actor: allies block with p 0.8, otherwise it hits (8 damage).
-  function arrowOnActor(actor, point, dx, dy, dz, shooter) {
+  // One arrow on a Greek actor: allies block with p 0.8, otherwise it hits (8 damage, or a javelin's).
+  function arrowOnActor(actor, point, dx, dy, dz, shooter, damage = ARROW_DAMAGE) {
     if (!actor || !actor.alive) return;
     const r = rng();
     const isAlly = actor.role === 'ally';
@@ -722,7 +730,7 @@ export function createCombat(ctx) {
       return;
     }
     const hl = Math.sqrt(dx * dx + dz * dz) || 1;
-    const hit = makeHit('arrow', ARROW_DAMAGE, dx / hl, dz / hl, 0.5, false, shooter || null, point);
+    const hit = makeHit('arrow', damage, dx / hl, dz / hl, 0.5, false, shooter || null, point);
     hit.ignoreGuard = isAlly;
     ev.emit('arrowHit', { target: actor, point });
     const res = deliver(actor, hit, null, false);
@@ -753,7 +761,7 @@ export function createCombat(ctx) {
 
   function spawnProjectile(kind, origin, velocity, opts) {
     const disc = kind === 'discus';
-    const prop = kind === 'spear' ? 'dory' : 'arrow';
+    const prop = opts.prop || (kind === 'spear' ? 'dory' : 'arrow');
     const mesh = disc ? makeDisc() : makeProp(prop);
     const p = {
       kind,
@@ -771,6 +779,8 @@ export function createCombat(ctx) {
       age: 0,
       impactPoint: null,
       shooter: opts.shooter || null,
+      javelin: prop === 'dory' && kind === 'arrow',
+      damage: Number.isFinite(opts.damage) ? opts.damage : ARROW_DAMAGE,
       tip: disc ? 0 : propInfo[prop].tip,
       g: Number.isFinite(opts.g) ? opts.g : G,
       origin: new THREE.Vector3(vx(origin), vy(origin), vz(origin)),
@@ -825,8 +835,11 @@ export function createCombat(ctx) {
     return p;
   }
 
-  /** A single aimed arrow from an archer at the player or an actor; resolves like a volley arrow. */
-  function shootArrow(fromActor, target) {
+  /**
+   * A single aimed arrow from an archer at the player or an actor; resolves like a volley arrow.
+   * projectile 'spear': a javelin (JAVELIN_SPEED, the dory's look, fromActor.stats.damage).
+   */
+  function shootArrow(fromActor, target, projectile) {
     if (!fromActor || !fromActor.pos || !target) return null;
     const pl = ctx.player;
     const toPlayer = target === 'player' || target === pl;
@@ -849,14 +862,22 @@ export function createCombat(ctx) {
     const dx = aim.x - origin.x;
     const dz = aim.z - origin.z;
     const dxz = Math.sqrt(dx * dx + dz * dz);
-    const p = ballisticPitch(ARROW_SPEED, dxz, aim.y - origin.y);
+    const javelin = projectile === 'spear';
+    const speed = javelin ? JAVELIN_SPEED : ARROW_SPEED;
+    const p = ballisticPitch(speed, dxz, aim.y - origin.y);
     const r = rng();
     const spread = r ? r.gauss() * 0.006 : 0;
     const pitch = (p === null ? Math.PI / 4 : p) + spread;
     const yaw = yawTo(dx, dz) + (r ? r.gauss() * 0.006 : 0);
     const c = Math.cos(pitch);
-    const vel = new THREE.Vector3(-Math.sin(yaw) * c * ARROW_SPEED, Math.sin(pitch) * ARROW_SPEED, -Math.cos(yaw) * c * ARROW_SPEED);
-    return spawnProjectile('arrow', origin, vel, { byPlayer: false, target: toPlayer ? 'player' : target, shooter: fromActor, power: 0.5 });
+    const vel = new THREE.Vector3(-Math.sin(yaw) * c * speed, Math.sin(pitch) * speed, -Math.cos(yaw) * c * speed);
+    const opts = { byPlayer: false, target: toPlayer ? 'player' : target, shooter: fromActor, power: 0.5 };
+    if (javelin) {
+      opts.prop = 'dory';
+      const st = fromActor.stats;
+      opts.damage = st && st.damage > 0 ? st.damage : ARROW_DAMAGE;
+    }
+    return spawnProjectile('arrow', origin, vel, opts);
   }
 
   // Earliest contact of the tip sweep p.tipPrev → tipNow: { t, kind, actor, normal }.
@@ -977,7 +998,7 @@ export function createCombat(ctx) {
       return;
     }
     p.stuck = true;
-    placeEmbedded(p, point, p.kind === 'spear' ? 0.35 : 0.14);
+    placeEmbedded(p, point, p.kind === 'spear' || p.javelin ? 0.35 : 0.14);
     if (p.kind === 'spear') {
       stuckSpears.push(p);
       retire(stuckSpears, MAX_STUCK_SPEARS);
@@ -1202,12 +1223,12 @@ export function createCombat(ctx) {
     p.impactPoint = point;
     if (c.kind === 'player') {
       p.mesh.removeFromParent();
-      arrowOnPlayer(false, p.shooter);
+      arrowOnPlayer(false, p.shooter, p.damage, p.javelin ? 'arrow' : null);
       return;
     }
     const actor = c.actor;
     p.mesh.removeFromParent();
-    arrowOnActor(actor, point, p.vel.x, p.vel.y, p.vel.z, p.shooter);
+    arrowOnActor(actor, point, p.vel.x, p.vel.y, p.vel.z, p.shooter, p.damage);
   }
 
   function stepProjectiles(dt) {

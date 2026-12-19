@@ -1087,6 +1087,11 @@ export function validateEvent(name, p, synthetic) {
     case 'arrowHit':
       if (!(p.target === 'player' || p.target === 'shield' || p.target === null || isActor(p.target))) return 'target';
       return isVec(p.point) ? null : 'point';
+    case 'enemyWindup':
+      if (!isActor(p.actor) || !(p.timeToStrike >= 0) || !isBool(p.targetIsPlayer)) return 'fields';
+      // kind: 'charge' for a charge's tell (ai.js tryCharge); unblockable: true for a blow only a perfect parry stops
+      if (!(p.kind === undefined || p.kind === 'charge')) return `kind ${p.kind}`;
+      return p.unblockable === undefined || p.unblockable === true ? null : 'unblockable';
     case 'volley':
       if (!['warning', 'loosed', 'impact', 'end'].includes(p.phase)) return 'phase';
       return Number.isFinite(p.duration) ? null : 'duration';

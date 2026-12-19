@@ -2833,7 +2833,7 @@ intro lines, Leonidas' battle lines, and Dienekes' too on Day 3, the first volle
 | `weaponSwitch` | player | `{ weapon }` |
 | `shield` | player | `{ up }` |
 | `lockOn` | player | `{ target: Actor|null, prev: Actor|null, reason: 'acquire'|'switch'|'threat'|'death'|'lost'|'clear'|'none' }` (the hilt grip, §11 player). Fires on every change of `lockTarget`, and with reason `'none'` (target unchanged) when a swipe finds nobody that way. |
-| `enemyWindup` | ai | `{ actor, timeToStrike, targetIsPlayer }` |
+| `enemyWindup` | ai | `{ actor, timeToStrike, targetIsPlayer, kind?: 'charge', unblockable?: true }`. `kind: 'charge'`: the tell of a charge (stats.charge); `unblockable: true`: a blow only a perfect parry stops (stats.unblockableEvery). |
 | `spearThrown` | combat | `{ projectile }` |
 | `spearImpact` | combat | `{ projectile, target: Actor|null, point, normal, water: bool }` |
 | `spearCam` | fx | `{ phase: 'start'|'impact'|'end' }` |

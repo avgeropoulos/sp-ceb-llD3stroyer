@@ -73,6 +73,7 @@ const PROBE_KINDS = [
   'thracian', 'rhesus', 'dolon', 'lycaon', 'thersites',
   'achaean', 'myrmidon', 'trojan', 'trojanLord', 'trojanArcher', 'agamemnon', 'thetis',
   'patroclus', 'priam',
+  'trojanShield', 'trojanSkirmisher',
 ];
 const PROBE_PROPS = ['dory', 'arrow', 'persianSpear', 'sagaris'];
 
