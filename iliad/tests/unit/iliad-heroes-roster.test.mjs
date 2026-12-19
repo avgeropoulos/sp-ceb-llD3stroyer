@@ -21,11 +21,11 @@ export async function resolve(specifier, context, next) {
 register('data:text/javascript,' + encodeURIComponent(hooks));
 
 const JS = pathToFileURL(join(gameDir, 'js') + sep).href;
-const { CHAPTERS, HEROES, REWARDS, heroOf, earnedGear, prebuildHeroes, chapterNumber } = await import(JS + 'game/chapters.js');
+const { CHAPTERS, LINES, HEROES, REWARDS, heroOf, earnedGear, prebuildHeroes, chapterNumber } = await import(JS + 'game/chapters.js');
 const { ENEMIES } = await import(JS + 'game/rules.js');
-const { KINDS, variantFor } = await import(JS + 'gfx/characters/kinds.js');
+const { KINDS, HERO_LOOKS, variantFor } = await import(JS + 'gfx/characters/kinds.js');
 const { HERO_SHIELD_FACES, METAL_TILES, CLOTH_TILES } = await import(JS + 'gfx/characters/atlas.js');
-const { SPEAKERS, VOICE_PLACES, HERO_PLACE, voicePlace } = await import(JS + 'audio/audio.js');
+const { SPEAKERS, VOICE_PLACES, HERO_PLACE, SHADE_PLACE, voicePlace } = await import(JS + 'audio/audio.js');
 const { ROMAN } = await import(JS + 'ui/menus.js');
 
 test('every hero has a name, epithet and Greek name, a body (KINDS) and stats (ENEMIES)', () => {
@@ -96,8 +96,11 @@ test('the chapter\'s own hero speaks centred and dry; the others from their plac
   assert.equal(voicePlace('Odysseus', odysseusCh), HERO_PLACE);
   assert.equal(voicePlace('Nestor', achillesCh), VOICE_PLACES.Nestor);
   assert.equal(voicePlace('Odysseus', null), HERO_PLACE); // no chapter (training): Odysseus, as before
-  // Achilles and Patroclus are living men, not the shade at the pyre
+  // Achilles and Patroclus speak as living men; Patroclus' ghost at the pyre (LINES.ghost) as a shade
   for (const sp of ['Achilles', 'Patroclus']) assert.ok(VOICE_PLACES[sp].wet <= 0.2, `${sp}: wet ${VOICE_PLACES[sp].wet}`);
+  assert.equal(LINES.ghost.shade, true);
+  assert.equal(voicePlace(LINES.ghost.speaker, achillesCh, LINES.ghost.shade), SHADE_PLACE);
+  assert.ok(SHADE_PLACE.wet >= 0.45);
   for (const sp of ['Menelaus', 'Diomedes', 'Ajax', 'Patroclus', 'Hector', 'Priam', 'Paris', 'Helen', 'Pandarus', 'Aphrodite', 'Ares', 'Apollo',
     'Andromache', 'Idaeus', 'Teucer', 'Sarpedon', 'Glaucus', 'Euphorbus', 'Hermes', 'Automedon']) {
     assert.ok(SPEAKERS[sp] && VOICE_PLACES[sp], `${sp}: a voice and a place`);
@@ -110,6 +113,9 @@ test('the first-person shield faces use tiles the atlas already paints', () => {
   for (const [hero, tile] of Object.entries(HERO_SHIELD_FACES)) {
     assert.ok(HEROES[hero], hero);
     assert.ok(METAL_TILES.includes(tile) || CLOTH_TILES.includes(tile), `${hero}: ${tile}`);
+    // the same shield as his body carries in third person (kinds.js heroShield)
+    const L = HERO_LOOKS[hero];
+    assert.equal(tile, L.shield === 'achilles' ? 'achillesShield' : L.shieldTile || 'oxhide', hero);
   }
 });
 

@@ -128,6 +128,7 @@ export function voiceLine(key) {
   if (!L) return null;
   const out = { key, text: L.text, speaker: L.speaker };
   if (L.greek) out.greek = L.greek;
+  if (L.shade) out.shade = true;
   const clip = clipFor(key);
   if (clip) out.clip = clip;
   return out;

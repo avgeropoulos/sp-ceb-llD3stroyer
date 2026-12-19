@@ -1081,12 +1081,13 @@ function paintAchillesShield(g, P) {
 /**
  * The face each hero's shield wears in first person (heroShieldFace), from tiles the atlas already
  * paints: Achilles' shield of many rings, which Patroclus carries into battle (Il. 16.135-136);
- * Ajax's and Hector's ox-hide (7.219-223, 6.117-118), as kinds.js HERO_LOOKS dresses them; the
- * dappled red and white hide for Menelaus and Diomedes. Any other hero: bronze with an octopus.
+ * the hide each other hero's look in kinds.js HERO_LOOKS carries (shieldTile): Ajax's and Hector's
+ * ox-hide (7.219-223, 6.117-118) and Menelaus', Diomedes' dappled red and white. Any other hero
+ * (Odysseus included): bronze with an octopus.
  */
 export const HERO_SHIELD_FACES = Object.freeze({
   achilles: 'achillesShield', patroclus: 'achillesShield',
-  ajax: 'oxhide', hector: 'oxhide', menelaus: 'oxhideRed', diomedes: 'oxhideRed',
+  ajax: 'oxhide', hector: 'oxhide', menelaus: 'oxhide', diomedes: 'oxhideRed',
 });
 
 /**

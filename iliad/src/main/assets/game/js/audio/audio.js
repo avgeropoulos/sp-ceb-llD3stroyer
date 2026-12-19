@@ -160,11 +160,14 @@ export const VOICE_PLACES = {
 const DEFAULT_PLACE = { x: 0, z: -2, pan: 0, gain: 0.95, wet: 0.14 };
 /** The voice of the chapter's own hero, whoever he is: centred and dry, as the player's own (voicePlace). */
 export const HERO_PLACE = Object.freeze({ x: 0, z: 0, pan: 0, gain: 1, wet: 0.05 });
+/** A shade's voice (a line marked `shade` in chapters.js LINES): ahead and far into the reverb, as Tiresias. */
+export const SHADE_PLACE = Object.freeze({ x: 0, z: -5, pan: 0, gain: 1, wet: 0.5 });
 /**
- * Where `speaker` stands: the hero of `chapter` (chapters.js heroOf) speaks from HERO_PLACE, the
- * rest from VOICE_PLACES.
+ * Where `speaker` stands: a shade's line (`shade`) from SHADE_PLACE, the hero of `chapter`
+ * (chapters.js heroOf) from HERO_PLACE, the rest from VOICE_PLACES.
  */
-export function voicePlace(speaker, chapter) {
+export function voicePlace(speaker, chapter, shade) {
+  if (shade) return SHADE_PLACE;
   const h = HEROES[heroOf(chapter)];
   if (h && speaker === h.name) return HERO_PLACE;
   return VOICE_PLACES[speaker] || DEFAULT_PLACE;
@@ -2366,7 +2369,7 @@ export function createAudio(ctx) {
     if (!buf || !live() || voiceOff() || offset >= buf.duration - 0.05) return false;
     cutSpeech();
     if (ttsUntil > now()) stopTts();
-    const place = voicePlace(v.speaker, ctx.waves && ctx.waves.chapter);
+    const place = voicePlace(v.speaker, ctx.waves && ctx.waves.chapter, v.shade);
     const pan = placePan(place);
     const t = ac.currentTime;
     const src = ac.createBufferSource();

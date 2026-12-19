@@ -912,7 +912,7 @@ const KIND_ALIAS = Object.freeze({ thetis: 'circe', thersites: 'irus', thracian:
  * the boar's-tusk helmet Meriones gave him (10.261-265); Ajax is the tallest, with his tower of a
  * shield (here the round aspis, larger); Hector's helmet shines with its horsehair crest (6.469-470).
  */
-const HERO_LOOKS = Object.freeze({
+export const HERO_LOOKS = Object.freeze({
   // the arms of Hephaestus (18.478-613, 19.364-391): the round shield of many rings, a corslet
   // "brighter than fire", a heavy helmet with its golden crest, greaves of tin
   achilles: { head: 'conical', crest: 'gold', trunk: 'dendra', plates: 'bronzeBright', chiton: 'mycKilt', cloak: 'crimson', shield: 'achilles', face: 'faceG', beard: 'short', shoulders: 1.06, bulk: 1.04, greaves: true },

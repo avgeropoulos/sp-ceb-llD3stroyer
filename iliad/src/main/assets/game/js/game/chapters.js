@@ -6,7 +6,7 @@
  * as on a vase) is Homer's own words where we quote him; `cite` gives book.line.
  */
 
-/** Every spoken line: key → { speaker, text, greek?, cite? }. */
+/** Every spoken line: key → { speaker, text, greek?, cite?, shade? } (`shade`: a ghost speaks it, audio.js SHADE_PLACE). */
 export const LINES = {
   // ---- Proem (map) ----
   menin: { speaker: 'Narrator', text: 'Sing, goddess, the wrath of Achilles, son of Peleus, the ruinous wrath that brought the Achaeans countless pains.', greek: 'ΜΗΝΙΝ ΑΕΙΔΕ, ΘΕΑ, ΠΗΛΗΙΑΔΕΩ ΑΧΙΛΗΟΣ', cite: '1.1-2' },
@@ -160,7 +160,7 @@ export const LINES = {
   hectorEnd: { speaker: 'Achilles', text: 'Die. I will take my own death whenever Zeus and the other gods wish to bring it.', cite: '22.365-366' },
 
   // ---- Book XXIII (map) ----
-  ghost: { speaker: 'Patroclus', text: 'You sleep, Achilles, and have forgotten me. Bury me quickly, so I may pass the gates of Hades. And let one urn hold both our bones.', cite: '23.69-92' },
+  ghost: { speaker: 'Patroclus', text: 'You sleep, Achilles, and have forgotten me. Bury me quickly, so I may pass the gates of Hades. And let one urn hold both our bones.', cite: '23.69-92', shade: true },
   pyre: { speaker: 'Narrator', text: 'They built a pyre a hundred feet each way and laid Patroclus on top. All night Achilles poured wine on the ground and called on the soul of his friend.', cite: '23.163-225' },
 
   // ---- 7 The Games (Book XXIII) ----
