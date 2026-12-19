@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 72 and Workshop.page(g) == 0, "seventy-two pages of gear")
+				check(Workshop.pages() == 73 and Workshop.page(g) == 0, "seventy-three pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 576, "576 pieces of gear")
+				check(Workshop.ITEMS.size() == 584, "584 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -294,6 +294,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 70, "then the seventy-first (BIG GRILL)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 71, "then the seventy-second (BIG POT)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 72, "then the seventy-third (BIG PLUNGER)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1904,6 +1906,27 @@ func _process(_dt: float) -> bool:
 				ndlx_.step(1.0 / 60)
 			check(ndlkx_.state == "ready", "QUICK BOIL: ready 2.4 s sooner (%s)" % ndlkx_.state)
 			ndlx_.queue_free()
+			g.gear = {"bigplunge": 2, "hardploop": 2, "plungerpurse": 1, "quickplunge": 2, "stickyplunge": 2, "doubleploop": 1, "flushpurse": 1, "flushbank": 2}
+			check(absf(Workshop.ploop_far(g) - 3.0) < 0.01 and Workshop.ploop_dmg(g) == 4 and Workshop.ploop_coins(g) == 1 and absf(Workshop.ploop_cool(g) - 2.4) < 0.01, "the GIANT PLUNGER pieces: farther, harder, a purse, a quick plunger")
+			check(absf(Workshop.ploop_stun(g) - 2.0) < 0.01 and Workshop.ploop_echo(g) == 1 and Workshop.flush_coins(g) == 2 and Workshop.flush_more(g) == 6, "... STICKY PLUNGER, DOUBLE PLOOP and the GIANT PLUNGER pieces")
+			var potx_ := BigPlungers.new()
+			g.level.add_child(potx_)
+			potx_.setup(g, g.level)
+			var potkx_: Dictionary = potx_.add(keep10 + Vector3(0, 0, -40), BigPlungers.RING)
+			check(absf(potx_.reach(potkx_) - (BigPlungers.RING + 3.0)) < 0.01, "BIG PLUNGER: the air puff goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(potx_.ploopplunge(potkx_), "ploopplunge")
+			var one_plunger_ploop: int = int(potx_.reach(potkx_) / BigPlungers.SPEED * 60) + 3
+			for i in one_plunger_ploop:
+				potx_.step(1.0 / 60)
+			check(potkx_.state == "ring", "DOUBLE PLOOP: it ploopplunges a second time (%s)" % potkx_.state)
+			for i in one_plunger_ploop:
+				potx_.step(1.0 / 60)
+			check(potkx_.state == "cool", "... then it's done")
+			for i in int((BigPlungers.COOL - 2.4) * 60) + 4:
+				potx_.step(1.0 / 60)
+			check(potkx_.state == "ready", "QUICK PLUNGER: ready 2.4 s sooner (%s)" % potkx_.state)
+			potx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

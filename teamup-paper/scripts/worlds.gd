@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland", "frogpond", "breakfast", "market", "school", "bombfactory", "pipeland", "laundry", "rainyday", "minigolf", "snowfort", "pollenpark", "tiki", "diner", "noodle"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland", "frogpond", "breakfast", "market", "school", "bombfactory", "pipeland", "laundry", "rainyday", "minigolf", "snowfort", "pollenpark", "tiki", "diner", "noodle", "potty"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -396,6 +396,10 @@ const INFO := {
 		"sky": ["5ab0f0", "a8dcff", "fff0d8"], "fog": "eef6ff", "sun": "fff6e6", "ambient": "f4efe6",
 		"map": Vector3(1314, 0, 112), "top": "grass_top", "side": "wool_red", "boss_hp": 500,
 		"hello": "Welcome to NOODLE TOWN! Giant forks, cheese and tomato picnics and spaghetti bowls as big as houses! See a red SPAGHETTI POT on a picnic cloth? Touch it: SLURP-SPLOOSH! Its flying noodles make bad guys all noodled. NOODLE KRAG is TOO TANGLY... until a spaghetti pot's noodles get him!"},
+	"potty": {"name": "97-1  POTTY PARK", "short": "POTTY PARK", "song": "silly", "after": "noodle",
+		"sky": ["5ab8f0", "a8e0ff", "f4fbff"], "fog": "eaf6ff", "sun": "fffcf4", "ambient": "eef4fa",
+		"map": Vector3(1346, 0, 112), "top": "pool_tile", "side": "wool_white", "boss_hp": 480,
+		"hello": "Welcome to POTTY PARK! Giant shiny toilets, toilet paper towers, soap bars, toothbrush trees and sparkly blue and white tiles everywhere! See a GIANT PLUNGER on a tile mat? Touch it: PLOOP! Its air puff makes bad guys all plunged. PLUNGER KRAG is TOO SQUEAKY CLEAN... until a giant plunger's air puff gets him!"},
 }
 
 ## The home island on the sky map.

@@ -2592,6 +2592,7 @@ BOSS_LOOK = {
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
     "stonekrag": dict(skin="#c9c2b0", shell="#7a8088", hair="mane", hc="#4fae5a", extra=["spikes", "horns", "brows", "cuffs"]),
     "bullkrag": dict(skin="#c9603a", shell="#3a2c3a", hair="mane", hc="#ffb02e", extra=["spikes", "horns", "brows", "cuffs"]),
+    "plungerkrag": dict(skin="#efb24a", shell="#4ac0e8", hair="none", hc="", extra=["plungerhat", "spikes", "brows", "cuffs"]),
     "noodlekrag": dict(skin="#efb24a", shell="#d8502a", hair="none", hc="", extra=["noodlehat", "spikes", "brows", "cuffs"]),
     "burgerkrag": dict(skin="#efb24a", shell="#2fb8b0", hair="none", hc="", extra=["burgerhat", "spikes", "brows", "cuffs"]),
     "tikikrag": dict(skin="#efb24a", shell="#26b0a0", hair="none", hc="", extra=["tikimask", "spikes", "brows", "cuffs"]),
@@ -2781,6 +2782,14 @@ def turtle_boss(name, kind, frame):
         p.line([(cx + 17, hy0 - 3), (cx + 22, hy0 - 2)], INK, 1.6)
     if "bandana" in L["extra"]:
         p.rect(cx - 7, hy0 - 6, cx + 21, hy0 - 1, rgb("#e8413b"), r=1.5)
+    if "plungerhat" in L["extra"]:   # PLUNGER KRAG: a giant red plunger stuck on his head like a hat (red rubber cup, tall wooden handle, red knob), a bit tipped over
+        PR, PD, PW, PK = rgb("#e8413b"), rgb("#b8282b"), rgb("#e0a868"), rgb("#c88a4a")
+        p.poly([(cx + 5, hy0 - 15), (cx + 9.5, hy0 - 15), (cx - 1.5, hy0 - 26), (cx - 5, hy0 - 23)], PW)
+        p.oval(cx - 4, hy0 - 25.5, 3.6, 3.2, PR)
+        dome = [(cx + 7 + 14 * math.cos(math.pi + math.pi * t / 20.0), hy0 - 9 + 10 * math.sin(math.pi + math.pi * t / 20.0)) for t in range(21)]
+        p.poly(dome, PR)
+        p.oval(cx + 7, hy0 - 9, 15.5, 2.6, PD)
+        p.oval(cx + 2, hy0 - 14, 2.5, 1.6, rgb("#ffb0b0"), ink=False)
     if "noodlehat" in L["extra"]:   # NOODLE KRAG: a plate heaped with spaghetti, tomato sauce and a meatball on his head, noodles hanging down like hair (his eyes stay clear)
         ND, NDD = rgb("#f2d27a"), rgb("#c8962e")
         wav = [0, 1.4, 1.8, 0.8, -0.6, -1.2, -0.4, 0.9, 1.5, 0.6]

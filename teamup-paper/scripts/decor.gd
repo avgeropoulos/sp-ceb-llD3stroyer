@@ -594,6 +594,13 @@ const ITEMS := [
 	{"id": "meatball_beanbag", "name": "MEATBALL BEANBAG", "coins": 14, "h": 0.6},
 	{"id": "tomato_stool", "name": "TOMATO STOOL", "coins": 10, "h": 0.42},
 	{"id": "picnic_rug", "name": "PICNIC RUG", "coins": 10, "h": 0.05},
+	# potty park things
+	{"id": "toy_toilet", "name": "TOY TOILET", "coins": 18, "h": 0.9},
+	{"id": "rubber_plunger", "name": "RUBBER PLUNGER", "coins": 12, "h": 0.9},
+	{"id": "tp_tower", "name": "PAPER ROLL TOWER", "coins": 14, "h": 0.75},
+	{"id": "toothbrush_lamp", "name": "TOOTHBRUSH LAMP", "coins": 16, "h": 1.15},
+	{"id": "soap_stool", "name": "SOAP STOOL", "coins": 14, "paint": true, "h": 0.4},
+	{"id": "tile_rug", "name": "TILE RUG", "coins": 10, "h": 0.05},
 ]
 
 
@@ -2607,6 +2614,64 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"toy_toilet":   # a shiny white toy toilet with blue water, the lid up, a tall tank and a silver flush handle
+			P.call(r, Toys.cyl(0.12, 0.16, 0.24, 16), Vector3(0, 0.12, 0.04), Color("fdfdfd"), Vector3(1, 1, 1.15))
+			P.call(r, Toys.cyl(0.24, 0.15, 0.2, 20), Vector3(0, 0.33, 0.04), Color("fdfdfd"), Vector3(1, 1, 1.2))
+			P.call(r, Toys.cyl(0.25, 0.25, 0.04, 20), Vector3(0, 0.45, 0.04), Color("eef2f8"), Vector3(1, 1, 1.2))
+			P.call(r, Toys.cyl(0.18, 0.18, 0.01, 20), Vector3(0, 0.472, 0.04), Color("6ac8f0"), Vector3(1, 1, 1.2), Vector3.ZERO, false, 0.2)
+			P.call(r, Toys.box(Vector3(0.46, 0.44, 0.17)), Vector3(0, 0.6, -0.31), Color("fdfdfd"))
+			P.call(r, Toys.box(Vector3(0.5, 0.05, 0.21)), Vector3(0, 0.845, -0.31), Color("eef2f8"))
+			P.call(r, Toys.cyl(0.24, 0.24, 0.035, 20), Vector3(0, 0.7, -0.2), Color("f4f6fa"), Vector3(1, 1, 1.1), Vector3(PI / 2 - 0.12, 0, 0))
+			P.call(r, Toys.box(Vector3(0.12, 0.035, 0.035)), Vector3(0.15, 0.76, -0.215), Color("c8ccd4"))
+			P.call(r, Toys.sph(0.025), Vector3(0.21, 0.76, -0.215), Color("c8ccd4"))
+			for k in 3:
+				var sp := Vector3(-0.3 + k * 0.3, 0.95 - (k % 2) * 0.1, 0.1)
+				P.call(r, Toys.box(Vector3(0.09, 0.02, 0.02)), sp, Color("ffffff"), Vector3.ONE, Vector3.ZERO, false, 0.8)
+				P.call(r, Toys.box(Vector3(0.02, 0.09, 0.02)), sp, Color("ffffff"), Vector3.ONE, Vector3.ZERO, false, 0.8)
+		"rubber_plunger":   # a big red rubber plunger with a happy face, a wooden handle and a red knob
+			P.call(r, Toys.cyl(0.2, 0.21, 0.04, 20), Vector3(0, 0.02, 0), Color("c82a2e"))
+			P.call(r, Toys.hemi(0.19), Vector3(0, 0.03, 0), Color("e8413b"), Vector3(1, 0.85, 1))
+			P.call(r, Toys.sph(0.035), Vector3(-0.07, 0.14, 0.09), Color("ffa0a0"), Vector3(1, 0.6, 0.5), Vector3.ZERO, false)
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.032), Vector3(sx * 0.058, 0.11, 0.135), Color("fdfdf4"), Vector3(1, 1.2, 0.5), Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.017), Vector3(sx * 0.058, 0.107, 0.15), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.03), Vector3(0, 0.06, 0.18), Color("7a1f2b"), Vector3(1.4, 0.5, 0.4), Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.035, 0.035, 0.62, 10), Vector3(0, 0.47, 0), Color("e0a868"))
+			P.call(r, Toys.cyl(0.042, 0.042, 0.07, 10), Vector3(0, 0.74, 0), Color("c88a4a"))
+			P.call(r, Toys.sph(0.065), Vector3(0, 0.82, 0), Color("e8413b"))
+		"tp_tower":   # a pyramid of six fluffy toilet paper rolls with one loose paper end hanging down
+			var tp := [[-0.23, 0.11], [0.0, 0.11], [0.23, 0.11], [-0.115, 0.33], [0.115, 0.33], [0.0, 0.55]]
+			for q in tp:
+				P.call(r, Toys.cyl(0.11, 0.11, 0.2, 18), Vector3(q[0], q[1], 0), Color("fdfdfd"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+				P.call(r, Toys.cyl(0.042, 0.042, 0.205, 12), Vector3(q[0], q[1], 0), Color("c8a070"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+				P.call(r, Toys.cyl(0.028, 0.028, 0.21, 10), Vector3(q[0], q[1], 0), Color("8a6a4a"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			P.call(r, Toys.box(Vector3(0.1, 0.16, 0.006)), Vector3(0.0, 0.47, 0.112), Color("f8f8f8"), Vector3.ONE, Vector3(0, 0, 0.05), false)
+		"toothbrush_lamp":   # a giant blue toothbrush standing on a tile base, with a glowing swirl of striped toothpaste on top
+			P.call(r, Toys.box(Vector3(0.36, 0.08, 0.36)), Vector3(0, 0.04, 0), Color("6ac0f0"))
+			P.call(r, Toys.box(Vector3(0.3, 0.012, 0.3)), Vector3(0, 0.086, 0), Color("ffffff"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cap(0.075, 0.74), Vector3(0, 0.45, 0), Color("3a8ae8"))
+			P.call(r, Toys.cap(0.078, 0.22), Vector3(0, 0.36, 0), Color("8ad8ff"))
+			P.call(r, Toys.box(Vector3(0.4, 0.1, 0.16)), Vector3(0.1, 0.84, 0), Color("3a8ae8"))
+			for k in 5:
+				P.call(r, Toys.box(Vector3(0.06, 0.12, 0.13)), Vector3(-0.02 + k * 0.065, 0.95, 0), Color("fdfdfd"))
+			var tc := ["fdfdfd", "3ab0f0", "fdfdfd", "ff6a8a", "fdfdfd"]
+			for k in 5:
+				P.call(r, Toys.sph(0.075 - k * 0.009), Vector3(-0.01 + k * 0.065, 1.05 + (k % 2) * 0.025 + k * 0.015, 0), Color(tc[k]), Vector3(1, 0.75, 1), Vector3.ZERO, k == 0, 0.7)
+		"soap_stool":   # a comfy stool made of a giant soap bar on four shiny silver legs, with a little sparkle
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cyl(0.03, 0.035, 0.14, 8), Vector3(sx * 0.19, 0.07, sz * 0.11), Color("c8ccd4"))
+			paint(r, Toys.box(Vector3(0.56, 0.2, 0.36)), Vector3(0, 0.24, 0), Color("ff9ac8"))
+			paint(r, Toys.cap(0.1, 0.56), Vector3(0, 0.24, 0.13), Color("ff9ac8"), Vector3(1, 1, 0.6), Vector3(0, 0, PI / 2))
+			paint(r, Toys.cap(0.1, 0.56), Vector3(0, 0.24, -0.13), Color("ff9ac8"), Vector3(1, 1, 0.6), Vector3(0, 0, PI / 2))
+			paint(r, Toys.box(Vector3(0.46, 0.025, 0.26)), Vector3(0, 0.35, 0), Color("ffc8e0"), Vector3.ONE, Vector3.ZERO, 1.15)
+			P.call(r, Toys.box(Vector3(0.09, 0.02, 0.02)), Vector3(0.15, 0.42, 0.05), Color("ffffff"), Vector3.ONE, Vector3.ZERO, false, 0.8)
+			P.call(r, Toys.box(Vector3(0.02, 0.09, 0.02)), Vector3(0.15, 0.42, 0.05), Color("ffffff"), Vector3.ONE, Vector3.ZERO, false, 0.8)
+		"tile_rug":   # a blue and white tile rug with a shiny white edge, like a sparkly bathroom floor
+			P.call(r, Toys.box(Vector3(1.1, 0.03, 1.1)), Vector3(0, 0.015, 0), Color("f4f8ff"))
+			for ix in 5:
+				for iz in 5:
+					P.call(r, Toys.box(Vector3(0.18, 0.012, 0.18)), Vector3(-0.38 + ix * 0.19, 0.036, -0.38 + iz * 0.19), Color("4aa8e8" if (ix + iz) % 2 == 0 else "dff4ff"), Vector3.ONE, Vector3.ZERO, false)
 		"pasta_pot":   # a silver pasta pot on a little stove with blue flames, noodles and popping bubbles
 			P.call(r, Toys.box(Vector3(0.6, 0.18, 0.6)), Vector3(0, 0.09, 0), Color("3a3f4a"))
 			P.call(r, Toys.cyl(0.05, 0.05, 0.02, 10), Vector3(-0.18, 0.12, 0.305), Color("e8413b"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)

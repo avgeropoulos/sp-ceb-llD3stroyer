@@ -1800,6 +1800,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"plungerkrag": {"skin": "efb24a", "shell": "4ac0e8", "hair": "none", "hc": "", "size": 1.6, "extra": ["plungerhat", "spikes", "brows", "cuffs"]},
 	"noodlekrag": {"skin": "efb24a", "shell": "d8502a", "hair": "none", "hc": "", "size": 1.6, "extra": ["noodlehat", "spikes", "brows", "cuffs"]},
 	"burgerkrag": {"skin": "efb24a", "shell": "2fb8b0", "hair": "none", "hc": "", "size": 1.6, "extra": ["burgerhat", "spikes", "brows", "cuffs"]},
 	"tikikrag": {"skin": "efb24a", "shell": "26b0a0", "hair": "none", "hc": "", "size": 1.6, "extra": ["tikimask", "spikes", "brows", "cuffs"]},
@@ -1988,6 +1989,13 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "plungerhat" in L.extra:   # PLUNGER KRAG: a giant red plunger stuck on his head like a hat (red rubber cup, tall wooden handle, red knob), a bit tipped over
+		part(head, cyl(0.33, 0.35, 0.06, 22), Vector3(0, 0.37, -0.05), Color("b8282b"), Vector3.ONE, Vector3(0, 0, 0.14))
+		part(head, hemi(0.32), Vector3(-0.005, 0.39, -0.05), Color("e8413b"), Vector3(1, 0.8, 1), Vector3(0, 0, 0.14))
+		part(head, sph(0.06), Vector3(-0.14, 0.58, 0.12), Color("ffa0a0"), Vector3(1, 0.6, 0.5), Vector3.ZERO, false)
+		part(head, cyl(0.05, 0.05, 0.7, 12), Vector3(-0.08, 0.96, -0.05), Color("e0a868"), Vector3.ONE, Vector3(0, 0, 0.14))
+		part(head, cyl(0.06, 0.06, 0.09, 12), Vector3(-0.123, 1.26, -0.05), Color("c88a4a"), Vector3.ONE, Vector3(0, 0, 0.14))
+		part(head, sph(0.09), Vector3(-0.14, 1.36, -0.05), Color("e8413b"))
 	if "noodlehat" in L.extra:   # NOODLE KRAG: a plate heaped with spaghetti, tomato sauce and a meatball on his head, noodles hanging down like hair (his eyes stay clear)
 		part(head, cyl(0.485, 0.485, 0.03, 24), Vector3(0, 0.345, -0.04), Color("3a8ae8"), Vector3.ONE, Vector3.ZERO, false)
 		part(head, cyl(0.47, 0.4, 0.06, 24), Vector3(0, 0.37, -0.04), Color("fdfdf4"))

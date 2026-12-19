@@ -1532,6 +1532,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 97: POTTY PARK (`potty`) and PLUNGER KRAG
+
+* Potty town (`potty`) on a shiny blue and white tiled floor with a blue path and sparkly tile patches, sparkles in
+  the air: **GIANT PLUNGERS** on round blue and white tile mats with a red edge (`Level._ploop_spot`, `ploop_spots`),
+  **giant shiny toilets** with blue water and a silver button (`_giant_toilet`), **toilet paper towers and yellow soap bars**
+  (`_paper_tower`) and tall **toothbrush trees** with striped toothpaste on top (`_toothbrush_tree`).
+* **GIANT PLUNGERS** (`scripts/bigplunger.gd`, class `BigPlungers`, `main.gd` `bigplungers` / `bigplungers_now()`): touch one
+  (`step`, within `R`): PLOOP! The plunger (it has a happy face) hops and twists and a big ring of air puffs spreads out to
+  `RING` (`SPEED` blocks a second): every bad guy it reaches takes `DMG` and gets PLUNGED for `STUN` s (`stuck_t`,
+  `plunged`: a little red plunger stuck on its head), and pays `PAY` coin. It never hurts you. Then it gets ready again
+  for `COOL` s.
+* **PLUNGER KRAG** (light blue shell, a giant red plunger stuck on his head like a hat) is TOO SQUEAKY CLEAN to
+  hurt. His potty park has 4 giant plungers (`_make_bigplungers`, `BOSS_RING`); a ploop that reaches him (`ploop_hit`):
+  PLOOP! He's all plunged for `PLOOP_STUN` s, and hits count double meanwhile.
+* **The GIANT PLUNGER at home** (`main.gd` `home_ploop`, `BigPlungers.home_spot`, `home_fun`: with toilet paper rolls and a
+  pink soap bar): every ploop pays `HOME_PAY` coins (SPARKLY CLEAN!), `HOME_MAX` times a visit. Test: `tests/bigplunger_check.gd`.
+* Workshop page 73 (584 pieces): BIG PLUNGER (`ploop_far`), HARD PLOOP (`ploop_dmg`), PLUNGER PURSE (`ploop_coins`), QUICK PLUNGER (`ploop_cool`), STICKY PLUNGER (`ploop_stun`), DOUBLE PLOOP (`ploop_echo`), FLUSH PURSE (`flush_coins`), FLUSH BANK (`flush_more`).
+* Test: `tests/potty_check.gd`.
+
 ## World 96: NOODLE TOWN (`noodle`) and NOODLE KRAG
 
 * Noodle town (`noodle`) on green picnic grass with a golden noodle road and red and white checked picnic cloths, sparkles
@@ -2838,6 +2857,14 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 potty park decorations (512 in all)
+
+TOY TOILET (FLUSH! WHOOOOSH! Sparkly clean!), RUBBER PLUNGER (PLOOP! PLOOP! It's stuck!) (the two noisy ones are `HomeToys`), PAPER ROLL TOWER, TOOTHBRUSH LAMP, SOAP STOOL (takes the house paint) and TILE RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: FLUSHY (75 in all)
+
+* **FLUSHY** the tiny smiling toilet buddy with a flappy lid (beat PLUNGER KRAG) finds 53 coins every 60 s (`HomePet.toilet_pal()`).
 
 ## 6 noodle town decorations (506 in all)
 

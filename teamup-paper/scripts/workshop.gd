@@ -1180,6 +1180,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "meatballbank", "name": "MEATBALL BANK", "what": "The SPAGHETTI POT at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigplunge", "name": "BIG PLUNGER", "what": "A GIANT PLUNGER's air puff goes farther", "color": "8ad8ff",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "hardploop", "name": "HARD PLOOP", "what": "A GIANT PLUNGER hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "plungerpurse", "name": "PLUNGER PURSE", "what": "+1 coin for every bad guy a GIANT PLUNGER reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickplunge", "name": "QUICK PLUNGER", "what": "GIANT PLUNGERS get ready again sooner", "color": "5ab8ff",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "stickyplunge", "name": "STICKY PLUNGER", "what": "Bad guys stay plunged longer", "color": "ff6a8a",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doubleploop", "name": "DOUBLE PLOOP", "what": "Every GIANT PLUNGER ploops one more time by itself", "color": "8a5bc4",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "flushpurse", "name": "FLUSH PURSE", "what": "+2 coins every time the GIANT PLUNGER at home pays", "color": "3a8ae8",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "flushbank", "name": "FLUSH BANK", "what": "The GIANT PLUNGER at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1535,6 +1551,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG PLUNGER / HARD PLOOP / PLUNGER PURSE / QUICK PLUNGER / STICKY PLUNGER / DOUBLE PLOOP (GIANT PLUNGERS).
+static func ploop_far(game) -> float:
+	return 1.5 * level(game, "bigplunge")
+
+
+static func ploop_dmg(game) -> int:
+	return 2 * level(game, "hardploop")
+
+
+static func ploop_coins(game) -> int:
+	return level(game, "plungerpurse")
+
+
+static func ploop_cool(game) -> float:
+	return 1.2 * level(game, "quickplunge")
+
+
+static func ploop_stun(game) -> float:
+	return 1.0 * level(game, "stickyplunge")
+
+
+static func ploop_echo(game) -> int:
+	return level(game, "doubleploop")
+
+
+## FLUSH PURSE: more coins every time the GIANT PLUNGER at home pays.
+static func flush_coins(game) -> int:
+	return 2 * level(game, "flushpurse")
+
+
+## FLUSH BANK: how many more times the GIANT PLUNGER at home pays every visit.
+static func flush_more(game) -> int:
+	return 3 * level(game, "flushbank")
 
 
 ## BIG POT / HOT BOIL / PASTA PURSE / QUICK BOIL / LONG NOODLE / DOUBLE SLURP (SPAGHETTI POTS).
