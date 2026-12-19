@@ -154,3 +154,17 @@ jobs:
             odyssey-update.json
             iliad-update.json
             iliad-heroes-update.json
+
+      # The first Iliad builds came from the ccr-iliad branch, so phones that installed them ask
+      # latest-ccr-iliad for updates. Builds from master also leave their Iliad manifests there,
+      # pointing at master's APKs; once a phone installs one of those it asks latest-master.
+      - name: Bridge Iliad updates for phones still on the ccr-iliad channel
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_name == 'master'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-ccr-iliad
+          prerelease: false
+          make_latest: false
+          files: |
+            iliad-update.json
+            iliad-heroes-update.json
