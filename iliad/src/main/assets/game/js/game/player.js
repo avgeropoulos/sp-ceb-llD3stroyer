@@ -35,7 +35,8 @@ import { ComboTracker, COMBO_WINDOWS } from './combos.js';
 import { clamp, lerp, smoothstep, angleDiff, wrapAngle, yawTo, TAU } from '../core/math.js';
 import { LOCK, YawSpring, isLockable, inActors, acquire, nextInDirection } from './lockon.js';
 import { RAGE, RAGE_TIERS, rageTier, gainRage, canUnleash } from './rage.js';
-import { applyBoons, offerBoons, boonById } from './boons.js';
+import { applyBoons, offerBoons, boonById, HERO_BOON_WEIGHTS } from './boons.js';
+import { heroOf } from './chapters.js';
 import { pushOutOfBoxes } from './ai.js';
 import { motionScale, floored } from '../core/comfort.js';
 
@@ -302,6 +303,10 @@ export function createPlayer(ctx) {
     /** The gifts on offer this respite (ids), or null. */
     get boonOffer() {
       return boonOffer;
+    },
+    /** True while gifts are on offer (the story's respite waits on it). */
+    get boonPending() {
+      return !!boonOffer;
     },
     focusTarget: null,
     attackYaw: 0,
@@ -2050,14 +2055,18 @@ export function createPlayer(ctx) {
   ev.on('waveStart', () => {
     if (boonOffer) pickBoon(0);
   });
-  // Every respite offers gifts of the gods (game/boons.js); the respite waits for the pick (waves.js).
+  // Every respite offers gifts of the gods (game/boons.js); the respite waits for the pick (waves.js,
+  // story.js). In a story chapter the chapter's hero weights the draw (HERO_BOON_WEIGHTS).
   ev.on('respite', () => {
     if (mode !== 'battle' || !player.alive) return;
-    const ids = offerBoons(boons, perks, ctx.rng && ctx.rng.next ? ctx.rng.next : Math.random);
+    const ch = ctx.waves && ctx.waves.chapter;
+    const weights = ch ? HERO_BOON_WEIGHTS[heroOf(ch)] || null : null;
+    const ids = offerBoons(boons, perks, ctx.rng && ctx.rng.next ? ctx.rng.next : Math.random, 3, weights);
     boonOffer = ids.length > 0 ? ids : null;
     if (boonOffer) ev.emit('boonOffer', { ids: boonOffer.slice() });
   });
-  // The rage grows with the campaign: a new day or Day 3's phases may raise its tier (rageTier).
+  // The rage grows with the war: a chapter's start ('dayStart' { day: tier }) or a scripted
+  // escalation ('phase' { day, phase }) may raise its tier (rageTier). It never falls until reset.
   const raiseTier = (e) => {
     if (!e || !Number.isFinite(e.day)) return;
     const next = rageTier(e.day, e.phase);
@@ -2075,8 +2084,8 @@ export function createPlayer(ctx) {
     if (rageLeft > 0) {
       heal(perks.healPerKill);
       if (perks.killExtend > 0) rageLeft = Math.min(rageDur, rageLeft + perks.killExtend);
-      // Dory of Leonidas: a spear back into the bundle (the redraw puts it in hand), never past a
-      // full bundle and never once Day 3 has broken the spears.
+      // The 'dory' gift: a spear back into the bundle (the redraw puts it in hand), never past a
+      // full bundle and never once dropSpears has broken the spears.
       if (perks.spearOnKill && !spearsBroken && player.spares < MAX_SPARES) player.spares++;
     }
     fillRage('kill');
@@ -2085,8 +2094,10 @@ export function createPlayer(ctx) {
     emitScore();
   });
 
-  // Phase changes and a new day clear the lock behind the fade (§C.7).
-  const clearLockForPhase = () => {
+  // Phase changes and a new day clear the lock behind the fade (§C.7). The story's escalations
+  // (story: true) come with no fade, mid-fight: they keep the lock.
+  const clearLockForPhase = (e) => {
+    if (e && e.story && e.phase) return;
     viewTaken = false;
     if (lockOn()) dropLock('clear', 'front', 0);
   };

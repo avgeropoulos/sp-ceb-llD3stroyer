@@ -8,7 +8,9 @@
  *
  * Events out: 'voice' (lines), 'objective' { text, sub, progress } (ui/story-hud.js), 'storyCard'
  * { kicker, title, sub, seconds, quote, cite }, 'curtain' { in, hold, out }, 'gameOver',
- * 'chapterComplete' { id, number, next }, 'victory'.
+ * 'chapterComplete' { id, number, next }, 'victory'. For the rage and the gifts of the gods
+ * (player.js): 'dayStart' { day: tier, story } at each start, 'phase' { day, phase, story } at a
+ * scripted escalation, 'respite' { story } at a lull of a combat chapter.
  */
 import * as THREE from 'three';
 import { CHAPTERS, LINES, END_CARDS, REWARDS, chapterNumber, progressChapter, progressRecord, heroOf } from './chapters.js';
@@ -22,6 +24,8 @@ const HERO_NAMES = Object.freeze({ odysseus: 'Odysseus', achilles: 'Achilles' })
 const VOICE_GAP = 0.35;
 const BARK_STALE = 4; // s: a bark still waiting behind a line this long is dropped
 const END_CARD_SECONDS = 7;
+/** Gifts of the gods (respite()): offers per combat chapter, and s before the gods choose for him. */
+export const RESPITE = Object.freeze({ max: 2, wait: 30 });
 const PI = Math.PI;
 /** player.gear with nothing earned (player.js): stop() puts it back, so story gear never leaks. */
 const DEFAULT_GEAR = Object.freeze({ swordMul: 1, bowMul: 1, bowPierce: false, armor: 0, maxHpBonus: 0 });
@@ -167,6 +171,7 @@ export function createStory(ctx) {
     kills: 0,
     stats: {},
     checkpoint: null, // { index, part }: where "Fight again" picks a chapter up (see checkpoint())
+    respites: 0, // gifts offered this chapter (respite())
   };
   const voiceQ = [];
   let voiceBusy = 0;
@@ -947,6 +952,7 @@ export function createStory(ctx) {
           objective('The Thracians wake: fight!');
           yield () => hostilesAlive() === 0;
           killed = total;
+          yield* respite();
         }
       }
       clearObjective();
@@ -982,6 +988,7 @@ export function createStory(ctx) {
       yield say('aloneJackals');
       let wave = ringBand(4, 11);
       yield allDead(wave);
+      yield* respite();
       bark('endure');
       wave = [...ringBand(5, 12), enemy('trojanArcher', ring[0] - 4, ring[2] - 16)];
       yield allDead(wave.filter((a) => a.role !== 'archer'));
@@ -998,6 +1005,7 @@ export function createStory(ctx) {
       }
       yield allDead([socusA, charops]);
       yield say('socusDead');
+      yield* respite(); // skipped while the archer of the second band still shoots
       // Wounded, he calls three times (11.461-463), and gives ground while they swarm.
       bark('aloneCall');
       objective('Hold until help comes');
@@ -1173,6 +1181,7 @@ export function createStory(ctx) {
         music('battle');
         ambience('coastBattle');
         checkpoint('duel');
+        yield* respite();
         const foe0 = enemy('hector', hp0[0] + 1.6, hp0[2] + 1.5, { name: 'Hector' });
         yield say('hectorTurns', 'achillesRefuse');
         objective('Kill Hector', { marker: foe0 });
@@ -1246,6 +1255,7 @@ export function createStory(ctx) {
       yield say('hectorTurns', 'achillesRefuse');
       // The duel.
       checkpoint('duel');
+      yield* respite();
       const hp = h.pos.clone();
       vanish(h);
       const foe = enemy('hector', hp.x, hp.z, { name: 'Hector' });
@@ -1365,6 +1375,9 @@ export function createStory(ctx) {
     const riv = ctx.world.set && ctx.world.set('river');
     const far = mk(m, 'farBank', [-1, 0, -21]);
     const high = mk(m, 'highGround', [-2, 0, -29]);
+    // The river rises against him, and his wrath with it.
+    escalate();
+    yield* respite();
     yield say('scamanderSpeaks', 'achillesDefies');
     yield say('riverRises');
     // the water heaps up
@@ -1408,6 +1421,9 @@ export function createStory(ctx) {
   function* returnsHector() {
     const m = S.markers;
     const tro = mk(m, 'trojans', [0.6, 0, -52]);
+    // His wrath grows for Hector; a lull before Priam's sons come on.
+    escalate();
+    yield* respite();
     // Polydorus runs out through the front ranks to show his speed
     const pol = enemy('trojan', tro[0] + 2, tro[2] + 10, { name: 'Polydorus' });
     pol.speedMul = 1.5;
@@ -1483,6 +1499,27 @@ export function createStory(ctx) {
     S.checkpoint = { index: S.index, part };
   }
 
+  /**
+   * A lull in a combat chapter (chapters.js `combat`): the gods offer a gift ('respite', player.js)
+   * and the script waits for the pick; after RESPITE.wait the gods choose the first. At most
+   * RESPITE.max a chapter, and never with a hostile alive.
+   */
+  function* respite() {
+    const p = player();
+    if (!S.chapter || !S.chapter.combat || S.respites >= RESPITE.max || !p || !p.alive || hostilesAlive() > 0) return;
+    S.respites++;
+    ev.emit('respite', { story: true });
+    if (!p.boonOffer) return;
+    const until = S.t + RESPITE.wait;
+    yield () => !p.boonOffer || !p.alive || S.t >= until;
+    if (p.boonOffer && p.alive && p.pickBoon) p.pickBoon(0);
+  }
+
+  /** A scripted escalation: the rage rises one tier past the chapter's (player.js raiseTier). */
+  function escalate() {
+    ev.emit('phase', { day: S.chapter.tier + 1, phase: 2, story: true });
+  }
+
   function fail(reason) {
     if (S.state !== 'playing') return;
     S.state = 'failing';
@@ -1518,6 +1555,7 @@ export function createStory(ctx) {
     S.completeAt = -1;
     S.stats = { attacked: false };
     S.crowd = [];
+    S.respites = 0;
     voiceQ.length = 0;
     voiceBusy = 0;
     saying = null;
@@ -1540,6 +1578,8 @@ export function createStory(ctx) {
     // A resumed chapter opens in its checkpoint's place (the storm: the sea), not the chapter's first.
     const place = (from && from.place) || PLACES[c.id] || null;
     ev.emit('chapterStart', { chapter: S.index + 1, id: c.id, title: c.title, tier: c.tier, place, resume, hero: heroOf(c) });
+    // The rage starts at the chapter's tier (player.reset() put it back to the first).
+    ev.emit('dayStart', { day: c.tier, story: true });
     S.gen = scripts[c.id] ? scripts[c.id](resume) : (function* none() {})();
     const parts = SCRIPT_PARTS[c.id] || {};
     prefetchLines(resume && parts[resume] ? [parts[resume]] : [scripts[c.id], ...Object.values(parts)].filter(Boolean));
