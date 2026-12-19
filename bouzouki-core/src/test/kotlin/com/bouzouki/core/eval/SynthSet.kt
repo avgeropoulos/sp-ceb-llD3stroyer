@@ -134,6 +134,44 @@ object SynthSet {
     }
 
     /**
+     * Mixes in which the bouzouki answers the voice, as most songs go (group `mixfills`, with solo twins in
+     * `solofills`): [songs] for each bouzouki, each an opening phrase, then four times a sung line of 6 to 12 notes
+     * (2 to 5 seconds in which only the band plays on) and a short answer of 5 to 10 notes, and a closing phrase. The
+     * rests are shorter than a verse's: to count the notes found in them, and the answers' notes lost.
+     */
+    fun writeFills(dir: File, songs: Int, seed: Long = 5, stems: Boolean = true) {
+        dir.mkdirs()
+        val rnd = Random(seed)
+        for (inst in Instrument.entries) {
+            val tag = inst.name.lowercase().take(5)
+            for (k in 1..songs) {
+                fun after(prev: List<Play>, next: List<Play>) = (prev.maxOf { it.start + it.dur } + BEAT).let { at -> next.map { it.copy(start = it.start - 0.3 + at) } }
+                val plays = ArrayList<Play>(randomPhrase(inst, rnd, 12))
+                val all = ArrayList<Play>(plays)
+                repeat(4) {
+                    all += after(all, randomPhrase(inst, rnd, 6 + rnd.nextInt(7)))
+                    val answer = after(all, randomPhrase(inst, rnd, 5 + rnd.nextInt(6)))
+                    all += answer
+                    plays += answer
+                }
+                val close = after(all, randomPhrase(inst, rnd, 12))
+                all += close
+                plays += close
+                val bouzouki = render(inst, plays, 0.0)
+                Wav.write16(File(dir, "solofills-$tag-$k.wav"), arrayOf(bouzouki, bouzouki.copyOf()), RATE)
+                EvalSet.writeRef(File(dir, "solofills-$tag-$k.ref.csv"), refs(inst, plays),
+                    mapOf("instrument" to inst.name, "kind" to "solo", "group" to "solofills", "cents" to "0.0"))
+                val parts = if (stems) LinkedHashMap<String, Array<FloatArray>>() else null
+                Wav.write16(File(dir, "mixfills-$tag-$k.wav"), mix(bouzouki, plays, inst, Random(rnd.nextLong()), parts, all), RATE)
+                EvalSet.writeRef(File(dir, "mixfills-$tag-$k.ref.csv"), refs(inst, plays),
+                    mapOf("instrument" to inst.name, "kind" to "mix", "group" to "mixfills", "cents" to "0.0"))
+                EvalSet.writeRef(File(dir, "mixfills-$tag-$k.sung.csv"), refs(inst, all))
+                if (parts != null) writeStems(dir, "mixfills-$tag-$k", parts)
+            }
+        }
+    }
+
+    /**
      * What each part adds to the mix [name], in mono (left and right halved and summed, as a separator's output is
      * compared): `stems/<name>.<part>.wav` for the bouzouki, bass, strum, drums and voice, which sum to the mono mix.
      * For measuring what a separator lets through ([SeparationCheck]).

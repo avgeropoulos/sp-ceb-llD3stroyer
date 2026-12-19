@@ -243,7 +243,7 @@ fun main(args: Array<String>) {
     val setArg = args.getOrNull(0)?.takeIf { it.isNotBlank() } ?: "synth"
     val out = File(args.getOrNull(1)?.takeIf { it.isNotBlank() } ?: "build/eval").apply { mkdirs() }
     val label = args.getOrNull(2)?.takeIf { it.isNotBlank() } ?: "run"
-    val synthetic = setArg == "synth" || setArg.startsWith("synthmix:") || setArg.startsWith("synthverse:")
+    val synthetic = setArg == "synth" || setArg.startsWith("synthmix:") || setArg.startsWith("synthverse:") || setArg.startsWith("synthfills:")
     val dir = when {
         // With the band's parts of every mix (stems), also for a set made before they were kept (the audio comes out the same).
         setArg == "synth" -> File("build/eval/synth").also {
@@ -261,6 +261,13 @@ fun main(args: Array<String>) {
             val verses = n[0].toInt(); val seed = n.getOrNull(1)?.toLong() ?: 3
             File("build/eval/synthverse-$verses-$seed").also {
                 if (!File(it, "done").exists()) { SynthSet.writeVerses(it, verses, seed); File(it, "done").writeText("") }
+            }
+        }
+        setArg.startsWith("synthfills:") -> {
+            val n = setArg.removePrefix("synthfills:").split(':')
+            val songs = n[0].toInt(); val seed = n.getOrNull(1)?.toLong() ?: 5
+            File("build/eval/synthfills-$songs-$seed").also {
+                if (!File(it, "done").exists()) { SynthSet.writeFills(it, songs, seed); File(it, "done").writeText("") }
             }
         }
         else -> File(setArg)
