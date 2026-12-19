@@ -160,7 +160,7 @@ test('Odysseus Alone: a fall after the first band and "Fight again" starts at th
   const from = r.foes.length;
   r.until(() => r.story.objective && r.story.objective.text === 'Hold until help comes', 300);
   const kinds = r.foes.slice(from).map((a) => a.name || a.kind);
-  assert.deepEqual(kinds.slice(0, 8), ['trojan', 'trojan', 'trojan', 'trojan', 'trojan', 'trojanArcher', 'Socus', 'Charops']);
+  assert.deepEqual(kinds.slice(0, 8), ['trojan', 'trojan', 'trojan', 'trojan', 'trojan', 'trojanSkirmisher', 'Socus', 'Charops']);
   assert.ok(kinds.slice(8).every((k) => k === 'trojan'), 'then the third band');
   // A fresh start from the menu (no retry) begins at the beginning again.
   r.story.start(number('alone'));
