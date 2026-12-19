@@ -273,6 +273,8 @@ function headband(c) {
 function cloak(c, tile = 'crimson', o = {}) {
   const { add, S, s, bulk } = c;
   const yTop = 1.455, yBot = o.yBot ?? 0.44;
+  // a cloak to the hips (most kinds; yBot above 0.8) takes 2 rows at every quality, a long one 3 on high
+  const rows = yBot > 0.8 ? 2 : S(3, 2);
   const pt = slab(
     (u, v, out) => {
       const phi = (u - 0.5) * 2 * 1.2;
@@ -287,7 +289,7 @@ function cloak(c, tile = 'crimson', o = {}) {
       out[1] = y;
       out[2] = Math.cos(a) * rz * bulk - 0.022 - 0.012 * w;
     },
-    S(8, 4), S(4, 2), 0.01, { flip: true, backUv: (u, v) => [u, v], noEdges: true },
+    S(8, 4), rows, 0.01, { flip: true, backUv: (u, v) => [u, v], noEdges: true },
   );
   add(pt, tile, B.cloak, null, { boneFn: (p) => (p.y > 1.43 * s ? B.chest : B.cloak) });
 }
@@ -312,7 +314,7 @@ function epomides(c) {
         // the outer edge drops over the shoulder joint
         out[1] += 0.008 * top - 0.03 * v * v * top;
       },
-      S(6, 3), 1, 0.01, { flip: k < 0, noEdges: c.lo },
+      S(5, 3), 1, 0.01, { flip: k < 0, noEdges: c.lo },
     );
     add(pt, 'linen', B.chest, null, { boneFn: torsoBone, sub: [0.1, 0.25, 0.9, 0.75] });
   }
@@ -411,7 +413,7 @@ function boarTuskHelmet(c) {
     { y: 0.062, rx: 0.094, rz: 0.118, z: -0.007, fn: back },
     { y: 0.05, rx: 0.087, rz: 0.11, z: -0.007, fn: back },
   ].filter((r) => !(c.lo && r.lo === false));
-  add(sweep(R, { segs: S(16, 9), uvFn: (u, v, t, i, p) => [0.5 + t / (2 * PI), Math.min(1, Math.max(0, (p[1] - 0.05) / 0.2))] }), 'boarTusk', B.head, M);
+  add(sweep(R, { segs: S(12, 9), uvFn: (u, v, t, i, p) => [0.5 + t / (2 * PI), Math.min(1, Math.max(0, (p[1] - 0.05) / 0.2))] }), 'boarTusk', B.head, M);
   // crown knob
   add(sweep([{ y: 0.25, rx: 0.014, rz: 0.014 }, { y: 0.272, rx: 0.016, rz: 0.016 }, { y: 0.282, rx: 0, rz: 0 }], { segs: 5 }), 'bronzeDark', B.head, M.clone().multiply(mat([0, 0, -0.022])));
   if (!c.lo) {
@@ -423,7 +425,7 @@ function boarTuskHelmet(c) {
         out[0] = Math.sin(a) * 0.094 * r;
         out[1] = y;
         out[2] = Math.cos(a) * 0.117 * r - 0.007;
-      }, 2, 2, 0.006, { flip: sd < 0 });
+      }, 2, 1, 0.006, { flip: sd < 0 });
       add(g, 'leatherDark', B.head, M);
     }
   }
@@ -450,7 +452,7 @@ function homericHelm(c, o = {}) {
   const R = tall === 1 ? R0 : R0.map((r) => (r.y > 0.068 ? { ...r, y: 0.068 + (r.y - 0.068) * tall, rx: r.rx * (r.y > 0.17 ? 0.86 : 1), rz: r.rz * (r.y > 0.17 ? 0.86 : 1) } : r));
   const top = 0.068 + (0.226 - 0.068) * tall;
   if (o.knob) add(sweep([{ y: top - 0.006, rx: 0.016, rz: 0.016 }, { y: top + 0.02, rx: 0.02, rz: 0.02 }, { y: top + 0.034, rx: 0, rz: 0 }], { segs: 6 }), o.knobTile || 'bronzeDark', B.head, M.clone().multiply(mat([0, 0, -0.016])));
-  add(sweep(R, { segs: S(14, 9), uvFn: (u, v, t, i, p) => [0.5 + t / (2 * PI), Math.min(1, Math.max(0, (p[1] - 0.04) / 0.2))] }), tile, B.head, M);
+  add(sweep(R, { segs: S(12, 9), uvFn: (u, v, t, i, p) => [0.5 + t / (2 * PI), Math.min(1, Math.max(0, (p[1] - 0.04) / 0.2))] }), tile, B.head, M);
   if (o.cheeks && !c.lo) {
     for (const sd of [1, -1]) {
       const g = slab((u, v, out) => {
@@ -460,7 +462,7 @@ function homericHelm(c, o = {}) {
         out[0] = Math.sin(a) * 0.098 * r;
         out[1] = y;
         out[2] = Math.cos(a) * 0.12 * r - 0.004 + 0.01 * v;
-      }, 2, 2, 0.005, { flip: sd < 0 });
+      }, 2, 1, 0.005, { flip: sd < 0 });
       add(g, tile, B.head, M);
     }
   }
@@ -475,13 +477,13 @@ function homericHelm(c, o = {}) {
     }
     pts.push([0, 0.17, -0.19]);
     rad.push([0.012, 0.03]);
-    add(tube(pts, rad, { segs: S(5, 4), up: [1, 0, 0], capStart: true, capEnd: true }), o.crestTile || 'horsehair', B.head, M);
+    add(tube(pts, rad, { segs: 4, up: [1, 0, 0], capStart: true, capEnd: true }), o.crestTile || 'horsehair', B.head, M);
   }
   if (o.plume) {
     // a tall nodding plume on the crown, falling back
     const lift = top - 0.226;
     const pts = [[0, 0.22, -0.016], [0, 0.3, -0.02], [0, 0.37, -0.05], [0, 0.4, -0.11], [0, 0.37, -0.18], [0, 0.3, -0.22]].map(([x, y, z]) => [x, y + lift, z]);
-    add(tube(pts, [[0.014, 0.014], [0.032, 0.04], [0.045, 0.055], [0.048, 0.055], [0.04, 0.045], [0.016, 0.018]], { segs: S(5, 4), up: [1, 0, 0], capStart: true, capEnd: true }), o.plumeTile || 'horsehair', B.head, M);
+    add(tube(pts, [[0.014, 0.014], [0.032, 0.04], [0.045, 0.055], [0.048, 0.055], [0.04, 0.045], [0.016, 0.018]], { segs: 4, up: [1, 0, 0], capStart: true, capEnd: true }), o.plumeTile || 'horsehair', B.head, M);
   }
 }
 
@@ -738,7 +740,8 @@ function bodyShield(c, shape, tile = 'oxhide', o = {}) {
     // bowed out along its width, and the lobes swell out too
     return 0.04 + bow * (1 - (x / (W / 2)) ** 2) * (shape === 'eight' ? 0.75 + 0.25 * Math.cos(yy * PI * 0.9) ** 2 : 1) + 0.02 * (1 - (x / w) ** 2);
   };
-  const nu = lo ? 3 : 6, nv = lo ? 4 : 10;
+  // on high a column falls on the spine and a row on the waist of the figure-eight
+  const nu = lo ? 3 : 4, nv = lo ? 4 : 10;
   const sh = slab(
     (u, v, out) => {
       const yy = (v - 0.5) * 2;
@@ -749,36 +752,40 @@ function bodyShield(c, shape, tile = 'oxhide', o = {}) {
       out[2] = surf(x, out[1]);
     },
     nu, nv, 0.02,
-    { backUv: (u, v) => [u, v], edgeUv: [0, 0, 0.1, 1] },
+    // on high the leather rim covers the edge
+    { backUv: (u, v) => [u, v], edgeUv: [0, 0, 0.1, 1], noEdges: !lo },
   );
   add(sh, tile, B.itemL, M0);
   if (!lo) {
-    // the rim, bound with leather, round the whole outline
+    // the rim, bound with leather, round the whole outline: on the slab's own outline points,
+    // so the tube runs along the open edge
     const pts = [];
-    const n = 22;
+    const n = nv;
     for (let i = 0; i <= n; i++) {
       const yy = 1 - (2 * i) / n;
-      const y = yy * (H / 2) * 0.985 + dy;
-      const x = halfW(yy * 0.985) * 0.985;
+      const y = yy * (H / 2) + dy;
+      const x = halfW(yy);
       pts.push([x, y, surf(x, y) - 0.012]);
     }
-    for (let i = n - 1; i >= 1; i--) pts.push([-pts[i][0], pts[i][1], pts[i][2]]);
+    // the left side mirrors every point, the ends too, so the rim crosses the top and the bottom
+    // flat and covers the corners (the slab has no edge walls on high)
+    for (let i = n; i >= 0; i--) pts.push([-pts[i][0], pts[i][1], pts[i][2]]);
     pts.push(pts[0].slice());
     add(tube(pts, [[0.012, 0.014]], { segs: 3 }), 'leatherDark', B.itemL, M0);
     if (shape === 'eight') {
       // the spine: the wooden stave down the middle the hides are bent over
       const sp = [];
-      for (let i = 0; i <= 8; i++) {
-        const yy = 0.96 - (i / 8) * 1.92;
+      for (let i = 0; i <= 6; i++) {
+        const yy = 0.96 - (i / 6) * 1.92;
         const y = yy * (H / 2) + dy;
         sp.push([0, y, surf(0, y) + 0.004]);
       }
-      add(tube(sp, [[0.014, 0.014]], { segs: 4 }), 'leatherDark', B.itemL, M0);
+      add(tube(sp, [[0.014, 0.014]], { segs: 3 }), 'leatherDark', B.itemL, M0);
     }
     if (shape === 'tower' || o.boss) {
       // a bronze boss in the middle (Hector's shield was "bossed", 13.803)
       const y = dy + H * 0.08;
-      add(sweep([{ y: 0, rx: 0.08, rz: 0.08 }, { y: 0.03, rx: 0.06, rz: 0.06 }, { y: 0.05, rx: 0, rz: 0 }], { segs: 10 }), 'bronze', B.itemL, M0.clone().multiply(mat([0, y, surf(0, y) - 0.005], [PI / 2, 0, 0])));
+      add(sweep([{ y: 0, rx: 0.08, rz: 0.08 }, { y: 0.03, rx: 0.06, rz: 0.06 }, { y: 0.05, rx: 0, rz: 0 }], { segs: 8 }), 'bronze', B.itemL, M0.clone().multiply(mat([0, y, surf(0, y) - 0.005], [PI / 2, 0, 0])));
     }
   }
   // the grip behind the middle
@@ -808,12 +815,12 @@ function hornedHelm(c) {
 function dendraPlates(c, tile = 'dendra') {
   const { add, U, lo, bulk } = c;
   // the high collar round the neck
-  band(c, tile, 1.42, 1.5, 0.085 * bulk, 0.075 * bulk, -0.03, B.chest, { segs: c.S(12, 8) });
+  band(c, tile, 1.42, 1.5, 0.085 * bulk, 0.075 * bulk, -0.03, B.chest, { segs: 8 });
   if (lo) return;
   for (const sd of [1, -1]) {
     const x = U['upperArm' + (sd > 0 ? 'L' : 'R')][0];
     // a dome over the shoulder, curving down the upper arm
-    add(sweep([{ y: 0, rx: 0.085, rz: 0.075 }, { y: 0.03, rx: 0.08, rz: 0.07 }, { y: 0.06, rx: 0.055, rz: 0.05 }, { y: 0.075, rx: 0, rz: 0 }], { segs: 10 }),
+    add(sweep([{ y: 0, rx: 0.085, rz: 0.075 }, { y: 0.03, rx: 0.08, rz: 0.07 }, { y: 0.06, rx: 0.055, rz: 0.05 }, { y: 0.075, rx: 0, rz: 0 }], { segs: 8 }),
       tile, B['upperArm' + (sd > 0 ? 'L' : 'R')], mat([x * bulk, 1.42, -0.03], [0, 0, sd * 0.45]));
   }
 }
