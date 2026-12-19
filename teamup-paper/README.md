@@ -1532,6 +1532,24 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 96: NOODLE TOWN (`noodle`) and NOODLE KRAG
+
+* Noodle town (`noodle`) on green picnic grass with a golden noodle road and red and white checked picnic cloths, sparkles
+  in the air: **SPAGHETTI POTS** on round red and white checked picnic cloths with a cheesy yellow edge (`Level._noodly_spot`,
+  `noodly_spots`), **giant forks** stuck in the ground (`_giant_fork`), **cheese and tomato picnics** (a holey cheese wheel and a big
+  tomato on a picnic cloth, `_cheese_picnic`) and **spaghetti bowls** as big as a house, with sauce and meatballs (`_spaghetti_bowl`).
+* **SPAGHETTI POTS** (`scripts/spaghettipot.gd`, class `SpaghettiPots`, `main.gd` `spaghettipots` / `spaghettipots_now()`): touch one
+  (`step`, within `R`): SLURP-SPLOOSH! The spaghetti heap on top hops and twirls and a big ring of flying noodles spreads out to
+  `RING` (`SPEED` blocks a second): every bad guy it reaches takes `DMG` and gets NOODLED for `STUN` s (`stuck_t`, `noodled`: a
+  little pile of spaghetti on its head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s.
+* **NOODLE KRAG** (tomato red shell, a plate heaped with spaghetti, sauce and a meatball on his head, noodles hanging down like
+  hair) is TOO TANGLY to hurt. His pasta palace has 4 spaghetti pots (`_make_spaghettipots`, `BOSS_RING`); a slurp that reaches
+  him (`noodly_hit`): SLURP-SPLOOSH! He's all noodled for `NOODLY_STUN` s, and hits count double meanwhile.
+* **The SPAGHETTI POT at home** (`main.gd` `home_noodly`, `SpaghettiPots.home_spot`, `home_fun`: with a wedge of cheese and a
+  tomato): every slurp pays `HOME_PAY` coins (YUMMY NOODLES!), `HOME_MAX` times a visit. Test: `tests/spaghettipot_check.gd`.
+* Workshop page 72 (576 pieces): BIG POT (`noodly_far`), HOT BOIL (`noodly_dmg`), PASTA PURSE (`noodly_coins`), QUICK BOIL (`noodly_cool`), LONG NOODLE (`noodly_stun`), DOUBLE SLURP (`noodly_echo`), MEATBALL PURSE (`linguine_coins`), MEATBALL BANK (`linguine_more`).
+* Test: `tests/noodle_check.gd`.
+
 ## World 95: BURGER DINER (`diner`) and BURGER KRAG
 
 * Diner town (`diner`) on a shiny white diner floor with a red path and black and white checker patches, sparkles in
@@ -2820,6 +2838,14 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 noodle town decorations (506 in all)
+
+BLUB BLUB PASTA POT (BLUB BLUB BLUB! The noodles are ready!), SCRITCH GRATER (SCRITCH SCRITCH! More cheese, please!) (the two noisy ones are `HomeToys`), GIANT FORK LAMP, MEATBALL BEANBAG, TOMATO STOOL and PICNIC RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: MEATY (74 in all)
+
+* **MEATY** the round happy little meatball with a basil leaf on top (beat NOODLE KRAG) finds 52 coins every 60 s (`HomePet.meatball_pal()`).
 
 ## 6 burger diner decorations (500 in all)
 

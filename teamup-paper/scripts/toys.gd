@@ -1800,6 +1800,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"noodlekrag": {"skin": "efb24a", "shell": "d8502a", "hair": "none", "hc": "", "size": 1.6, "extra": ["noodlehat", "spikes", "brows", "cuffs"]},
 	"burgerkrag": {"skin": "efb24a", "shell": "2fb8b0", "hair": "none", "hc": "", "size": 1.6, "extra": ["burgerhat", "spikes", "brows", "cuffs"]},
 	"tikikrag": {"skin": "efb24a", "shell": "26b0a0", "hair": "none", "hc": "", "size": 1.6, "extra": ["tikimask", "spikes", "brows", "cuffs"]},
 	"blossomkrag": {"skin": "8ad04a", "shell": "ff6aa8", "hair": "none", "hc": "", "size": 1.6, "extra": ["petalhat", "spikes", "brows", "cuffs"]},
@@ -1987,6 +1988,28 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "noodlehat" in L.extra:   # NOODLE KRAG: a plate heaped with spaghetti, tomato sauce and a meatball on his head, noodles hanging down like hair (his eyes stay clear)
+		part(head, cyl(0.485, 0.485, 0.03, 24), Vector3(0, 0.345, -0.04), Color("3a8ae8"), Vector3.ONE, Vector3.ZERO, false)
+		part(head, cyl(0.47, 0.4, 0.06, 24), Vector3(0, 0.37, -0.04), Color("fdfdf4"))
+		for k in 16:
+			var nka := -PI + 0.2 + k * 0.4
+			if sin(nka) > 0.35:
+				continue
+			var nkl := 0.34 + (k % 3) * 0.1
+			var nkp := Vector3(cos(nka) * 0.45, 0.0, -0.04 + sin(nka) * 0.45)
+			part(head, cap(0.032, nkl * 0.55), nkp + Vector3(0, 0.34 - nkl * 0.25, 0), Color("ffe08a"), Vector3.ONE, Vector3(0, -nka, 0.16))
+			part(head, cap(0.032, nkl * 0.55), nkp * 1.03 + Vector3(0, 0.34 - nkl * 0.72, 0), Color("ffe08a"), Vector3.ONE, Vector3(0, -nka, -0.16))
+		part(head, sph(0.36), Vector3(0, 0.45, -0.04), Color("f2d27a"), Vector3(1, 0.42, 1))
+		part(head, sph(0.25), Vector3(0, 0.53, -0.04), Color("f2d27a"), Vector3(1, 0.55, 1))
+		for k in 12:
+			var nsa := k * 2.4
+			var nsr := 0.12 + (k % 3) * 0.07
+			part(head, cap(0.02, 0.22), Vector3(cos(nsa) * nsr, 0.6 - nsr * 0.42, -0.04 + sin(nsa) * nsr), Color("dcae46"), Vector3.ONE, Vector3(0, -nsa - PI / 2, PI / 2 - 0.3), false)
+		part(head, sph(0.17), Vector3(0, 0.62, -0.04), Color("e8413b"), Vector3(1, 0.38, 1))
+		part(head, sph(0.13), Vector3(0, 0.72, -0.04), Color("8a4a2a"))
+		for k in 5:
+			part(head, sph(0.022), Vector3(cos(k * 1.3) * 0.08, 0.72 + sin(k * 2.1) * 0.06, -0.04 + 0.11), Color("6a3a20"), Vector3(1, 1, 0.5), Vector3.ZERO, false)
+		part(head, sph(0.06), Vector3(0.03, 0.85, -0.04), Color("4aa83a"), Vector3(1.4, 0.35, 0.7), Vector3(0, 0.6, 0.2))
 	if "burgerhat" in L.extra:   # BURGER KRAG: a giant burger on his head (sesame bun, patty, cheese, lettuce)
 		part(head, cyl(0.4, 0.37, 0.09, 20), Vector3(0, 0.42, -0.04), Color("e8a850"))
 		for k in 8:

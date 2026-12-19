@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 71 and Workshop.page(g) == 0, "seventy-one pages of gear")
+				check(Workshop.pages() == 72 and Workshop.page(g) == 0, "seventy-two pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 568, "568 pieces of gear")
+				check(Workshop.ITEMS.size() == 576, "576 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -292,6 +292,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 69, "then the seventieth (BIG PALM)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 70, "then the seventy-first (BIG GRILL)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 71, "then the seventy-second (BIG POT)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1881,6 +1883,27 @@ func _process(_dt: float) -> bool:
 				dinx_.step(1.0 / 60)
 			check(dinkx_.state == "ready", "QUICK GRILL: ready 2.4 s sooner (%s)" % dinkx_.state)
 			dinx_.queue_free()
+			g.gear = {"bigpot": 2, "hotboil": 2, "pastapurse": 1, "quickboil": 2, "longnoodle": 2, "doubleslurp": 1, "meatballpurse": 1, "meatballbank": 2}
+			check(absf(Workshop.noodly_far(g) - 3.0) < 0.01 and Workshop.noodly_dmg(g) == 4 and Workshop.noodly_coins(g) == 1 and absf(Workshop.noodly_cool(g) - 2.4) < 0.01, "the SPAGHETTI POT pieces: farther, harder, a purse, a quick boil")
+			check(absf(Workshop.noodly_stun(g) - 2.0) < 0.01 and Workshop.noodly_echo(g) == 1 and Workshop.linguine_coins(g) == 2 and Workshop.linguine_more(g) == 6, "... LONG NOODLE, DOUBLE SLURP and the SPAGHETTI POT pieces")
+			var ndlx_ := SpaghettiPots.new()
+			g.level.add_child(ndlx_)
+			ndlx_.setup(g, g.level)
+			var ndlkx_: Dictionary = ndlx_.add(keep10 + Vector3(0, 0, -40), SpaghettiPots.RING)
+			check(absf(ndlx_.reach(ndlkx_) - (SpaghettiPots.RING + 3.0)) < 0.01, "BIG POT: the noodles fly 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(ndlx_.noodleslurp(ndlkx_), "noodleslurp")
+			var one_pot_slurp: int = int(ndlx_.reach(ndlkx_) / SpaghettiPots.SPEED * 60) + 3
+			for i in one_pot_slurp:
+				ndlx_.step(1.0 / 60)
+			check(ndlkx_.state == "ring", "DOUBLE SLURP: it noodleslurps a second time (%s)" % ndlkx_.state)
+			for i in one_pot_slurp:
+				ndlx_.step(1.0 / 60)
+			check(ndlkx_.state == "cool", "... then it's done")
+			for i in int((SpaghettiPots.COOL - 2.4) * 60) + 4:
+				ndlx_.step(1.0 / 60)
+			check(ndlkx_.state == "ready", "QUICK BOIL: ready 2.4 s sooner (%s)" % ndlkx_.state)
+			ndlx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

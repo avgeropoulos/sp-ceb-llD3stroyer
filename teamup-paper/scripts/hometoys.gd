@@ -139,6 +139,8 @@ const TOYS := {
 	"smiling_tiki": {"say": "ALOHA! Have a happy sunny day!", "color": "ff8a1e", "sfx": "heart"},
 	"diner_jukebox": {"say": "DOO-WOP DOO-WOP! SHOO-BE-DOO-WAH!", "color": "ffb02e", "sfx": "item"},
 	"ketchup_bottle": {"say": "SPLURT! Extra ketchup, please!", "color": "e8413b", "sfx": "bonk"},
+	"pasta_pot": {"say": "BLUB BLUB BLUB! The noodles are ready!", "color": "ffd86a", "sfx": "jump2"},
+	"cheese_grater": {"say": "SCRITCH SCRITCH! More cheese, please!", "color": "ffd23a", "sfx": "mine"},
 	"xmas_tree": {"say": "TWINKLE TWINKLE! MERRY CHRISTMAS!", "color": "5ec04a", "sfx": "coin"},
 	"owl_post": {"say": "HOO HOO! GOODNIGHT, CAMPERS!", "color": "8a6a4a", "sfx": "coin"},
 	"start_lights": {"say": "3... 2... 1... GO!", "color": "5ef08a", "sfx": "coin"},

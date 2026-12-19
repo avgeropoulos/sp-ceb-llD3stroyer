@@ -91,10 +91,11 @@ const KINDS := {
 	"speckle": {"name": "SPECKLE", "world": "pollenpark", "color": "e8413b", "fly": 0.0, "every": 60.0, "coins": 49, "found": "YAY! SPECKLE the ladybug found 49 coins!"},
 	"pino": {"name": "PINO", "world": "tiki", "color": "ffc23a", "fly": 0.0, "every": 60.0, "coins": 50, "found": "ALOHA! PINO the pineapple found 50 coins!"},
 	"pickles": {"name": "PICKLES", "world": "diner", "color": "5ab03a", "fly": 0.0, "every": 60.0, "coins": 51, "found": "CRUNCH CRUNCH! PICKLES the pickle found 51 coins!"},
+	"meaty": {"name": "MEATY", "world": "noodle", "color": "8a4a2a", "fly": 0.0, "every": 60.0, "coins": 52, "found": "YUM YUM! MEATY the meatball found 52 coins!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo", "freckles", "dozer", "hazel", "muffin", "starla", "waggy", "sniffy", "shelby", "cubby", "blinky", "hootie", "binky", "swirly", "ottie", "cosmo", "byte", "mallow", "flutterby", "glimmer", "mittens", "piper", "chewy", "hopsy", "chirpy", "nutmeg", "inchy", "blippy", "sprout", "socky", "drippy", "dimples", "flakey", "speckle", "pino", "pickles"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo", "freckles", "dozer", "hazel", "muffin", "starla", "waggy", "sniffy", "shelby", "cubby", "blinky", "hootie", "binky", "swirly", "ottie", "cosmo", "byte", "mallow", "flutterby", "glimmer", "mittens", "piper", "chewy", "hopsy", "chirpy", "nutmeg", "inchy", "blippy", "sprout", "socky", "drippy", "dimples", "flakey", "speckle", "pino", "pickles", "meaty"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -261,6 +262,29 @@ static func pinball() -> Node3D:
 	for k in 5:
 		var a := TAU * k / 5.0
 		P.part(n, P.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.06, 0.7 + cos(a) * 0.06, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -a), false)
+	return n
+
+
+## MEATY: a round happy little meatball with a dab of tomato sauce and a basil leaf on top, big shiny eyes and rosy cheeks.
+static func meatball_pal() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.sph(0.16), Vector3(0, 0.18, 0), Color("9a5430"))
+	var bm := [[0.1, 0.25, -0.08], [-0.12, 0.2, -0.06], [0.0, 0.1, -0.14], [0.13, 0.12, 0.02], [-0.13, 0.1, 0.03], [-0.04, 0.3, -0.1], [0.07, 0.06, 0.1]]
+	for b in bm:
+		P.part(n, P.sph(0.022), Vector3(b[0], b[1], b[2]), Color("6a3a20"), Vector3.ONE, Vector3.ZERO, false)
+	P.part(n, P.sph(0.09), Vector3(0, 0.315, -0.01), Color("e8413b"), Vector3(1, 0.35, 1))
+	P.part(n, P.sph(0.025), Vector3(0.06, 0.29, 0.06), Color("e8413b"), Vector3(1, 1.4, 1), Vector3.ZERO, false)
+	P.part(n, P.sph(0.05), Vector3(0.02, 0.35, 0.0), Color("4aa83a"), Vector3(1.5, 0.3, 0.7), Vector3(0, 0.6, 0.2))
+	P.part(n, P.cyl(0.006, 0.006, 0.04, 5), Vector3(-0.04, 0.35, -0.02), Color("3f8a2a"), Vector3.ONE, Vector3(0, 0, 0.9), false)
+	for sx in [-1.0, 1.0]:
+		P.part(n, P.sph(0.042), Vector3(sx * 0.055, 0.21, 0.13), Color("fdfdf4"), Vector3(1, 1.2, 0.6), Vector3.ZERO, false)
+		P.part(n, P.sph(0.024), Vector3(sx * 0.055, 0.205, 0.152), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.sph(0.008), Vector3(sx * 0.055 - 0.008, 0.215, 0.172), Color("ffffff"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.sph(0.024), Vector3(sx * 0.1, 0.15, 0.12), Color("ff8ab0"), Vector3(1, 0.7, 0.4), Vector3.ZERO, false)
+		P.part(n, P.sph(0.04), Vector3(sx * 0.07, 0.03, 0.04), Color("6a3a20"), Vector3(1, 0.6, 1.3))
+	P.part(n, P.sph(0.045), Vector3(0, 0.135, 0.14), Color("7a1f2b"), Vector3(1.3, 0.55, 0.45), Vector3.ZERO, false)
+	P.part(n, P.sph(0.018), Vector3(0, 0.122, 0.155), Color("ff6a8a"), Vector3(1.2, 0.6, 0.5), Vector3.ZERO, false)
 	return n
 
 
@@ -1592,6 +1616,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = pineapple_pal()
 		"pickles":
 			body = pickle_pal()
+		"meaty":
+			body = meatball_pal()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

@@ -2592,6 +2592,7 @@ BOSS_LOOK = {
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
     "stonekrag": dict(skin="#c9c2b0", shell="#7a8088", hair="mane", hc="#4fae5a", extra=["spikes", "horns", "brows", "cuffs"]),
     "bullkrag": dict(skin="#c9603a", shell="#3a2c3a", hair="mane", hc="#ffb02e", extra=["spikes", "horns", "brows", "cuffs"]),
+    "noodlekrag": dict(skin="#efb24a", shell="#d8502a", hair="none", hc="", extra=["noodlehat", "spikes", "brows", "cuffs"]),
     "burgerkrag": dict(skin="#efb24a", shell="#2fb8b0", hair="none", hc="", extra=["burgerhat", "spikes", "brows", "cuffs"]),
     "tikikrag": dict(skin="#efb24a", shell="#26b0a0", hair="none", hc="", extra=["tikimask", "spikes", "brows", "cuffs"]),
     "blossomkrag": dict(skin="#8ad04a", shell="#ff6aa8", hair="none", hc="", extra=["petalhat", "spikes", "brows", "cuffs"]),
@@ -2780,6 +2781,24 @@ def turtle_boss(name, kind, frame):
         p.line([(cx + 17, hy0 - 3), (cx + 22, hy0 - 2)], INK, 1.6)
     if "bandana" in L["extra"]:
         p.rect(cx - 7, hy0 - 6, cx + 21, hy0 - 1, rgb("#e8413b"), r=1.5)
+    if "noodlehat" in L["extra"]:   # NOODLE KRAG: a plate heaped with spaghetti, tomato sauce and a meatball on his head, noodles hanging down like hair (his eyes stay clear)
+        ND, NDD = rgb("#f2d27a"), rgb("#c8962e")
+        wav = [0, 1.4, 1.8, 0.8, -0.6, -1.2, -0.4, 0.9, 1.5, 0.6]
+        for k in range(3):
+            x0 = cx - 11 + k * 3.6
+            pts = [(x0 + wav[(j + k * 3) % 10], hy0 - 12 + j * 2.6) for j in range(7 + k)]
+            p.line(pts, INK, 4.4)
+            p.line(pts, ND, 2.6)
+        p.oval(cx + 8, hy0 - 12.5, 18.5, 3.4, rgb("#3a8ae8"))
+        p.oval(cx + 8, hy0 - 13.6, 17, 2.6, rgb("#fdfdf4"), ink=False)
+        p.oval(cx + 8, hy0 - 18, 14, 5.5, ND)
+        for k in range(4):
+            p.line([(cx - 2 + k * 5, hy0 - 15.5 - (k % 2) * 3), (cx + 1 + k * 5, hy0 - 20 + (k % 2)), (cx + 4 + k * 5, hy0 - 16 - (k % 2) * 2)], NDD, 1.3)
+        p.oval(cx + 8, hy0 - 22.5, 8, 3, rgb("#e8413b"))
+        p.oval(cx + 8, hy0 - 26.5, 5.5, 5, rgb("#8a4a2a"))
+        p.oval(cx + 6.5, hy0 - 28, 1.2, 1, rgb("#6a3a20"), ink=False)
+        p.oval(cx + 10, hy0 - 25, 1.2, 1, rgb("#6a3a20"), ink=False)
+        p.oval(cx + 10, hy0 - 31.5, 3.5, 1.6, rgb("#4aa83a"))
     if "burgerhat" in L["extra"]:   # BURGER KRAG: a giant burger on his head (sesame bun, patty, cheese, lettuce)
         BUN, PAT, CH, LET = rgb("#f0b058"), rgb("#7a4426"), rgb("#ffc82a"), rgb("#5ec04a")
         p.oval(cx + 8, hy0 - 12, 15, 3.2, rgb("#e8a850"))

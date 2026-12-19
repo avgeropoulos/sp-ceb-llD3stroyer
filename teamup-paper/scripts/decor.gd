@@ -587,6 +587,13 @@ const ITEMS := [
 	{"id": "diner_booth", "name": "DINER BOOTH", "coins": 18, "paint": true, "h": 0.8},
 	{"id": "ketchup_bottle", "name": "KETCHUP BOTTLE", "coins": 12, "h": 0.85},
 	{"id": "checker_rug", "name": "CHECKER RUG", "coins": 10, "h": 0.05},
+	# noodle town pasta things
+	{"id": "pasta_pot", "name": "BLUB BLUB PASTA POT", "coins": 16, "h": 0.75},
+	{"id": "cheese_grater", "name": "SCRITCH GRATER", "coins": 14, "h": 0.8},
+	{"id": "fork_lamp", "name": "GIANT FORK LAMP", "coins": 14, "h": 1.3},
+	{"id": "meatball_beanbag", "name": "MEATBALL BEANBAG", "coins": 14, "h": 0.6},
+	{"id": "tomato_stool", "name": "TOMATO STOOL", "coins": 10, "h": 0.42},
+	{"id": "picnic_rug", "name": "PICNIC RUG", "coins": 10, "h": 0.05},
 ]
 
 
@@ -2600,6 +2607,75 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"pasta_pot":   # a silver pasta pot on a little stove with blue flames, noodles and popping bubbles
+			P.call(r, Toys.box(Vector3(0.6, 0.18, 0.6)), Vector3(0, 0.09, 0), Color("3a3f4a"))
+			P.call(r, Toys.cyl(0.05, 0.05, 0.02, 10), Vector3(-0.18, 0.12, 0.305), Color("e8413b"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			P.call(r, Toys.cyl(0.05, 0.05, 0.02, 10), Vector3(0.18, 0.12, 0.305), Color("ffd23a"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+			for k in 6:
+				var fa := k * TAU / 6.0
+				P.call(r, Toys.cyl(0.0, 0.035, 0.08, 6), Vector3(cos(fa) * 0.16, 0.22, sin(fa) * 0.16), Color("5ab8ff"), Vector3.ONE, Vector3.ZERO, false, 0.8)
+			P.call(r, Toys.cyl(0.23, 0.21, 0.34, 20), Vector3(0, 0.42, 0), Color("c8d0dc"))
+			P.call(r, Toys.cyl(0.25, 0.25, 0.04, 20), Vector3(0, 0.59, 0), Color("eef2f8"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.1, 0.04, 0.12)), Vector3(sx * 0.28, 0.52, 0), Color("23233a"))
+			P.call(r, Toys.cyl(0.215, 0.215, 0.02, 20), Vector3(0, 0.6, 0), Color("bfe6ff"), Vector3.ONE, Vector3.ZERO, false, 0.3)
+			for k in 6:
+				var na := k * TAU / 6.0 + 0.3
+				P.call(r, Toys.cap(0.016, 0.12 + (k % 2) * 0.06), Vector3(cos(na) * 0.245, 0.55, sin(na) * 0.245), Color("f2d27a"), Vector3.ONE, Vector3(0, 0, 0.2 if k % 2 == 0 else -0.2), false)
+			for k in 5:
+				P.call(r, Toys.cap(0.016, 0.2), Vector3(-0.1 + k * 0.05, 0.62, -0.05 + (k % 2) * 0.08), Color("f2d27a"), Vector3.ONE, Vector3(0.3, k * 0.7, PI / 2), false)
+			var bu := [[-0.08, 0.68, 0.04, 0.04], [0.09, 0.72, -0.05, 0.035], [0.0, 0.8, 0.02, 0.03], [-0.04, 0.9, -0.04, 0.022]]
+			for q in bu:
+				P.call(r, Toys.sph(q[3]), Vector3(q[0], q[1], q[2]), Color("ffffff"), Vector3.ONE, Vector3.ZERO, true, 0.3)
+		"cheese_grater":   # a tall shiny cheese grater with a black handle, a cheese block and a pile of cheese
+			P.call(r, Toys.cyl(0.11, 0.17, 0.6, 4), Vector3(0, 0.3, 0), Color("c8d0dc"), Vector3.ONE, Vector3(0, PI / 4, 0))
+			for row in 5:
+				for col in 3:
+					P.call(r, Toys.box(Vector3(0.035, 0.018, 0.01)), Vector3(-0.06 + col * 0.06, 0.1 + row * 0.1, 0.165 - row * 0.012), Color("4a5060"), Vector3.ONE, Vector3(0.1, 0, 0), false)
+			P.call(r, Toys.box(Vector3(0.1, 0.03, 0.1)), Vector3(0, 0.61, 0), Color("dce4ee"))
+			P.call(r, Toys.cap(0.035, 0.24), Vector3(0, 0.68, 0), Color("23233a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.015, 0.015, 0.08, 6), Vector3(sx * 0.09, 0.64, 0), Color("dce4ee"))
+			P.call(r, Toys.box(Vector3(0.2, 0.14, 0.16)), Vector3(0.3, 0.07, 0.05), Color("ffd23a"), Vector3.ONE, Vector3(0, 0.3, 0))
+			P.call(r, Toys.sph(0.025), Vector3(0.28, 0.1, 0.14), Color("e0a82a"), Vector3(1, 1, 0.4), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.02), Vector3(0.34, 0.05, 0.13), Color("e0a82a"), Vector3(1, 1, 0.4), Vector3.ZERO, false)
+			P.call(r, Toys.hemi(0.12), Vector3(-0.12, 0.0, 0.22), Color("ffe27a"), Vector3(1, 0.6, 1))
+			for k in 6:
+				P.call(r, Toys.box(Vector3(0.06, 0.012, 0.012)), Vector3(-0.15 + (k % 3) * 0.04, 0.05 + (k / 3) * 0.02, 0.2 + (k % 2) * 0.05), Color("f2c94a"), Vector3.ONE, Vector3(0, k * 0.9, 0), false)
+		"fork_lamp":   # a giant silver fork lamp with a glowing twirl of spaghetti and a meatball on its prongs
+			P.call(r, Toys.cyl(0.2, 0.24, 0.06, 20), Vector3(0, 0.03, 0), Color("e8413b"))
+			P.call(r, Toys.cyl(0.04, 0.05, 0.62, 10), Vector3(0, 0.37, 0), Color("dce4ee"))
+			P.call(r, Toys.box(Vector3(0.28, 0.08, 0.05)), Vector3(0, 0.72, 0), Color("dce4ee"))
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.04, 0.34, 0.04)), Vector3(-0.12 + k * 0.08, 0.93, 0), Color("dce4ee"))
+			P.call(r, Toys.sph(0.2), Vector3(0, 0.92, 0), Color("ffe08a"), Vector3(1, 0.75, 0.75), Vector3.ZERO, true, 0.7)
+			for k in 4:
+				P.call(r, Toys.cyl(0.205 - k * 0.01, 0.205 - k * 0.01, 0.025, 20), Vector3(0, 0.82 + k * 0.065, 0), Color("e8c060"), Vector3(1, 1, 0.78), Vector3(0, 0, 0.12 if k % 2 == 0 else -0.12), false, 0.4)
+			P.call(r, Toys.sph(0.09), Vector3(0, 1.17, 0), Color("8a4a2a"))
+			P.call(r, Toys.sph(0.04), Vector3(0.02, 1.26, 0), Color("4aa83a"), Vector3(1.4, 0.35, 0.7), Vector3.ZERO, false)
+		"meatball_beanbag":   # a big squishy brown meatball beanbag with a splash of tomato sauce and a basil leaf on top
+			P.call(r, Toys.sph(0.36), Vector3(0, 0.28, 0), Color("8a4a2a"), Vector3(1, 0.78, 1))
+			var bm := [[0.2, 0.36, 0.2], [-0.24, 0.3, 0.15], [0.05, 0.22, 0.32], [-0.1, 0.42, -0.2], [0.25, 0.2, -0.18], [-0.28, 0.18, -0.08]]
+			for q in bm:
+				P.call(r, Toys.sph(0.04), Vector3(q[0], q[1], q[2]), Color("6a3a20"), Vector3(1, 0.7, 1), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.22), Vector3(0, 0.5, 0), Color("e8413b"), Vector3(1, 0.3, 1))
+			for k in 4:
+				var da := k * TAU / 4.0 + 0.4
+				P.call(r, Toys.sph(0.05), Vector3(cos(da) * 0.2, 0.46, sin(da) * 0.2), Color("e8413b"), Vector3(1, 1.4, 1), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.08), Vector3(0.03, 0.56, 0), Color("4aa83a"), Vector3(1.5, 0.3, 0.7), Vector3(0, 0.5, 0.15))
+		"tomato_stool":   # a squashy round red tomato to sit on, with a green leafy star and a little stem on top
+			P.call(r, Toys.sph(0.24), Vector3(0, 0.2, 0), Color("e8413b"), Vector3(1, 0.8, 1))
+			P.call(r, Toys.sph(0.06), Vector3(-0.1, 0.27, 0.16), Color("ff8a7a"), Vector3(1, 0.7, 0.4), Vector3.ZERO, false)
+			for k in 5:
+				var la := k * TAU / 5.0
+				P.call(r, Toys.sph(0.07), Vector3(cos(la) * 0.08, 0.38, sin(la) * 0.08), Color("4aa83a"), Vector3(1.5, 0.25, 0.6), Vector3(0, -la, 0), false)
+			P.call(r, Toys.cyl(0.015, 0.02, 0.07, 6), Vector3(0, 0.42, 0), Color("3f8a2a"))
+		"picnic_rug":   # a red and white checked picnic cloth to have a pasta picnic on
+			P.call(r, Toys.box(Vector3(1.1, 0.03, 1.1)), Vector3(0, 0.015, 0), Color("fdfdf4"))
+			for ix in 6:
+				for iz in 6:
+					if (ix + iz) % 2 == 0:
+						P.call(r, Toys.box(Vector3(0.18, 0.012, 0.18)), Vector3(-0.45 + ix * 0.18, 0.036, -0.45 + iz * 0.18), Color("e8413b"), Vector3.ONE, Vector3.ZERO, false)
 		"diner_jukebox":   # a red and gold jukebox with a rainbow arch on top, a window full of records, a speaker and coloured buttons
 			P.call(r, Toys.box(Vector3(0.56, 0.08, 0.36)), Vector3(0, 0.04, 0), Color("8a5a2e"))
 			P.call(r, Toys.box(Vector3(0.52, 0.56, 0.32)), Vector3(0, 0.36, 0), Color("e8413b"))

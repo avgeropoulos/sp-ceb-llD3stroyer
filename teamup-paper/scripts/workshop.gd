@@ -1164,6 +1164,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "ketchupbank", "name": "KETCHUP BANK", "what": "The BURGER GRILL at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigpot", "name": "BIG POT", "what": "A SPAGHETTI POT's noodles fly farther", "color": "ffd86a",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "hotboil", "name": "HOT BOIL", "what": "A SPAGHETTI POT hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "pastapurse", "name": "PASTA PURSE", "what": "+1 coin for every bad guy a SPAGHETTI POT reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickboil", "name": "QUICK BOIL", "what": "SPAGHETTI POTS get ready again sooner", "color": "8ad8ff",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longnoodle", "name": "LONG NOODLE", "what": "Bad guys stay noodled longer", "color": "f2c94a",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doubleslurp", "name": "DOUBLE SLURP", "what": "Every SPAGHETTI POT slurps one more time by itself", "color": "8a5bc4",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "meatballpurse", "name": "MEATBALL PURSE", "what": "+2 coins every time the SPAGHETTI POT at home pays", "color": "a0522d",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "meatballbank", "name": "MEATBALL BANK", "what": "The SPAGHETTI POT at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1519,6 +1535,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG POT / HOT BOIL / PASTA PURSE / QUICK BOIL / LONG NOODLE / DOUBLE SLURP (SPAGHETTI POTS).
+static func noodly_far(game) -> float:
+	return 1.5 * level(game, "bigpot")
+
+
+static func noodly_dmg(game) -> int:
+	return 2 * level(game, "hotboil")
+
+
+static func noodly_coins(game) -> int:
+	return level(game, "pastapurse")
+
+
+static func noodly_cool(game) -> float:
+	return 1.2 * level(game, "quickboil")
+
+
+static func noodly_stun(game) -> float:
+	return 1.0 * level(game, "longnoodle")
+
+
+static func noodly_echo(game) -> int:
+	return level(game, "doubleslurp")
+
+
+## MEATBALL PURSE: more coins every time the SPAGHETTI POT at home pays.
+static func linguine_coins(game) -> int:
+	return 2 * level(game, "meatballpurse")
+
+
+## MEATBALL BANK: how many more times the SPAGHETTI POT at home pays every visit.
+static func linguine_more(game) -> int:
+	return 3 * level(game, "meatballbank")
 
 
 ## BIG GRILL / HOT GRILL / GRILL PURSE / QUICK GRILL / LONG SAUCE / DOUBLE SIZZLE (BURGER GRILLS).

@@ -59,6 +59,7 @@ var bop: BopGame               # BOP THE KRAGS at home (bop.gd)
 var home_dominoes: Dominoes    # the DOMINO RUN at home: a long row to knock over (domino.gd)
 var home_seesaws: Seesaws      # the SEESAW TOSS at home: fling the ball into the basket (seesaw.gd)
 var home_bubbler: Bubblers     # the BUBBLE POP at home: blow PRIZE BUBBLES and pop them (bubbler.gd)
+var home_noodly: SpaghettiPots   # the SPAGHETTI POT at home: slurp it for coins (spaghettipot.gd)
 var home_sizzle: Grills   # the BURGER GRILL at home: sizzle it for coins (grill.gd)
 var home_coconut: CoconutPalms   # the COCONUT PALM at home: shake it for coins (coconutpalm.gd)
 var home_achoo: SneezeFlowers   # the SNEEZE FLOWER at home: tickle it for coins (sneezeflower.gd)
@@ -633,6 +634,9 @@ func _ready_level() -> void:
 		grills = Grills.new()
 		level.add_child(grills)
 		grills.setup(self, level)
+		spaghettipots = SpaghettiPots.new()
+		level.add_child(spaghettipots)
+		spaghettipots.setup(self, level)
 		blue_switch = BlueSwitch.new()
 		level.add_child(blue_switch)
 		blue_switch.setup(self, level)
@@ -1297,6 +1301,14 @@ func enter_home() -> void:
 	if dn2.size() == 1:
 		home_sizzle.add(dn2[0], Grills.RING)
 		keep_off.append(dn2[0])
+	home_noodly = SpaghettiPots.new()   # the SPAGHETTI POT: slurp it for coins
+	level.add_child(home_noodly)
+	home_noodly.setup(self, level)
+	home_noodly.home_fun = true
+	var nd2: Array = SpaghettiPots.home_spot(level, keep_off)
+	if nd2.size() == 1:
+		home_noodly.add(nd2[0], SpaghettiPots.RING)
+		keep_off.append(nd2[0])
 	_far_hide_home_games()
 	_make_movie_tv()
 	if not "intro" in scenes_seen:
@@ -1873,6 +1885,8 @@ func _step_home(dt: float) -> void:
 			home_coconut.step(dt)
 		if home_sizzle and is_instance_valid(home_sizzle):
 			home_sizzle.step(dt)
+		if home_noodly and is_instance_valid(home_noodly):
+			home_noodly.step(dt)
 	if home.mode == "" and not flying and not attacked and home.at_garden(leader().position) and play_t > 0.8:
 		open_garden()
 		return
@@ -3537,6 +3551,8 @@ func _step(dt: float) -> void:
 		coconutpalms.step(dt)
 	if grills and is_instance_valid(grills):
 		grills.step(dt)
+	if spaghettipots and is_instance_valid(spaghettipots):
+		spaghettipots.step(dt)
 	if thumpers and is_instance_valid(thumpers):
 		thumpers.step(dt)
 	_update_follower(follower(), dt)
@@ -3569,7 +3585,7 @@ const HOME_GAME_FAR := 60.0
 const HOME_LABEL_FAR := 40.0
 
 func _far_hide_home_games() -> void:
-	for h in [home_sizzle, home_coconut, home_achoo, home_splat, home_fore, home_drizzle, home_wash, home_warp, home_kaboom, home_school, home_till, home_toast, home_frog, home_gum, home_prop, home_yarn, home_ffly, home_prism, home_choc, home_btn, home_tele, home_sonar, home_cup, home_hat, home_book, home_bell, home_camp, home_zoom, home_cop, home_pup, home_glim, home_flour, home_nut, home_jack, home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
+	for h in [home_noodly, home_sizzle, home_coconut, home_achoo, home_splat, home_fore, home_drizzle, home_wash, home_warp, home_kaboom, home_school, home_till, home_toast, home_frog, home_gum, home_prop, home_yarn, home_ffly, home_prism, home_choc, home_btn, home_tele, home_sonar, home_cup, home_hat, home_book, home_bell, home_camp, home_zoom, home_cop, home_pup, home_glim, home_flour, home_nut, home_jack, home_hose, home_flash, home_goo, home_horn, home_boombox, home_coil, home_beacon, home_egg, home_jar, home_oven, home_ufo, home_bucket, home_cone, home_shroom, home_popper, home_lull, home_clam, home_drum, home_orb, home_sprinkler, home_magnet, home_fan, home_gong, home_puncher,
 			home_pucks, home_bumpers, home_dominoes, home_seesaws, home_bubbler]:
 		if h == null or not is_instance_valid(h):
 			continue
@@ -3588,6 +3604,17 @@ func _far_hide_home_games() -> void:
 		if nd is Label3D and (nd as Label3D).visibility_range_end == 0.0:
 			(nd as Label3D).visibility_range_end = HOME_LABEL_FAR
 			(nd as Label3D).visibility_range_end_margin = 4.0
+
+
+## SPAGHETTI POTS (NOODLE TOWN, NOODLE KRAG's pasta palace): see spaghettipot.gd.
+var spaghettipots: SpaghettiPots
+
+func spaghettipots_now() -> SpaghettiPots:
+	if spaghettipots == null or not is_instance_valid(spaghettipots):
+		spaghettipots = SpaghettiPots.new()
+		level.add_child(spaghettipots)
+		spaghettipots.setup(self, level)
+	return spaghettipots
 
 
 ## BURGER GRILLS (BURGER DINER, BURGER KRAG's diner): see grill.gd.
