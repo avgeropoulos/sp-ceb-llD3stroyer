@@ -9,7 +9,7 @@
  * Events out: 'voice' (lines), 'objective' { text, sub, progress } (ui/story-hud.js), 'storyCard'
  * { kicker, title, sub, seconds, quote, cite }, 'curtain' { in, hold, out }, 'gameOver',
  * 'chapterComplete' { id, number, next }, 'victory'. For the rage and the gifts of the gods
- * (player.js): 'dayStart' { day: tier, story } at each start, 'phase' { day, phase, story } at a
+ * (player.js): 'dayStart' { day: tier, story } at a combat chapter's start, 'phase' { day, phase, story } at a
  * scripted escalation, 'respite' { story } at a lull of a combat chapter.
  */
 import * as THREE from 'three';
@@ -24,8 +24,11 @@ const HERO_NAMES = Object.freeze({ odysseus: 'Odysseus', achilles: 'Achilles' })
 const VOICE_GAP = 0.35;
 const BARK_STALE = 4; // s: a bark still waiting behind a line this long is dropped
 const END_CARD_SECONDS = 7;
-/** Gifts of the gods (respite()): offers per combat chapter, and s before the gods choose for him. */
-export const RESPITE = Object.freeze({ max: 2, wait: 30 });
+/**
+ * Gifts of the gods (respite()): offers per combat chapter, and s before the gods choose for him;
+ * padWait in Iliad Heroes (ctx.view 'third', a controller), where the picker may have no input.
+ */
+export const RESPITE = Object.freeze({ max: 2, wait: 30, padWait: 8 });
 const PI = Math.PI;
 /** player.gear with nothing earned (player.js): stop() puts it back, so story gear never leaks. */
 const DEFAULT_GEAR = Object.freeze({ swordMul: 1, bowMul: 1, bowPierce: false, armor: 0, maxHpBonus: 0 });
@@ -1501,7 +1504,7 @@ export function createStory(ctx) {
 
   /**
    * A lull in a combat chapter (chapters.js `combat`): the gods offer a gift ('respite', player.js)
-   * and the script waits for the pick; after RESPITE.wait the gods choose the first. At most
+   * and the script waits for the pick; after RESPITE.wait (padWait in Heroes) the gods choose the first. At most
    * RESPITE.max a chapter, and never with a hostile alive.
    */
   function* respite() {
@@ -1510,7 +1513,7 @@ export function createStory(ctx) {
     S.respites++;
     ev.emit('respite', { story: true });
     if (!p.boonOffer) return;
-    const until = S.t + RESPITE.wait;
+    const until = S.t + (ctx.view === 'third' ? RESPITE.padWait : RESPITE.wait);
     yield () => !p.boonOffer || !p.alive || S.t >= until;
     if (p.boonOffer && p.alive && p.pickBoon) p.pickBoon(0);
   }
@@ -1578,8 +1581,8 @@ export function createStory(ctx) {
     // A resumed chapter opens in its checkpoint's place (the storm: the sea), not the chapter's first.
     const place = (from && from.place) || PLACES[c.id] || null;
     ev.emit('chapterStart', { chapter: S.index + 1, id: c.id, title: c.title, tier: c.tier, place, resume, hero: heroOf(c) });
-    // The rage starts at the chapter's tier (player.reset() put it back to the first).
-    ev.emit('dayStart', { day: c.tier, story: true });
+    // A combat chapter's rage starts at its tier (player.reset() put it back to the first).
+    if (c.combat) ev.emit('dayStart', { day: c.tier, story: true });
     S.gen = scripts[c.id] ? scripts[c.id](resume) : (function* none() {})();
     const parts = SCRIPT_PARTS[c.id] || {};
     prefetchLines(resume && parts[resume] ? [parts[resume]] : [scripts[c.id], ...Object.values(parts)].filter(Boolean));

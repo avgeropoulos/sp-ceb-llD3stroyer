@@ -335,7 +335,7 @@ export function createHud(ctx) {
     <div class="hud-subs"><div class="hud-sub"><span class="hud-sub-g"></span><span class="hud-sub-l"><b></b><span></span></span></div><div class="hud-sub"><span class="hud-sub-g"></span><span class="hud-sub-l"><b></b><span></span></span></div></div>
     <div class="hud-respite"><div class="hud-respite-l"><span>Respite</span><b class="hud-respite-t">0:15</b></div>
       <button class="hud-ready" data-hit type="button"><span>Ready</span><i class="hud-ready-lock"></i></button></div>
-    <div class="hud-boons" role="dialog" aria-label="A gift of the gods"><div class="hud-boons-h"><b>A gift of the gods</b><span>Choose one for this battle</span></div>
+    <div class="hud-boons" role="dialog" aria-label="A gift of the gods"><div class="hud-boons-h"><b>A gift of the gods</b><span>Choose one for this battle, or the gods choose</span></div>
       <div class="hud-boons-row">${[0, 1, 2].map((i) => `<button class="hud-boon" data-hit data-i="${i}" type="button"><b></b><span></span><em>${i + 1}</em></button>`).join('')}</div></div>
     <div class="hud-debug"><div class="hud-dbg-row"><span>rate</span><i><b class="hud-dbg-m"></b><em class="hud-dbg-m1"></em><em class="hud-dbg-m2"></em></i></div>
       <div class="hud-dbg-row"><span>push</span><i><b class="hud-dbg-f"></b><em class="hud-dbg-f1"></em></i></div>
