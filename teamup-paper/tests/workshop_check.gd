@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 73 and Workshop.page(g) == 0, "seventy-three pages of gear")
+				check(Workshop.pages() == 74 and Workshop.page(g) == 0, "seventy-four pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 584, "584 pieces of gear")
+				check(Workshop.ITEMS.size() == 592, "592 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -296,6 +296,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 71, "then the seventy-second (BIG POT)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 72, "then the seventy-third (BIG PLUNGER)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 73, "then the seventy-fourth (BIG LAMP)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1927,6 +1929,27 @@ func _process(_dt: float) -> bool:
 				potx_.step(1.0 / 60)
 			check(potkx_.state == "ready", "QUICK PLUNGER: ready 2.4 s sooner (%s)" % potkx_.state)
 			potx_.queue_free()
+			g.gear = {"biglamp": 2, "brightbeam": 2, "lamppurse": 1, "quicklamp": 2, "longglint": 2, "doublewhooom": 1, "tidepurse": 1, "tidebank": 2}
+			check(absf(Workshop.lumo_far(g) - 3.0) < 0.01 and Workshop.lumo_dmg(g) == 4 and Workshop.lumo_coins(g) == 1 and absf(Workshop.lumo_cool(g) - 2.4) < 0.01, "the LIGHTHOUSE pieces: farther, harder, a purse, a quick lamp")
+			check(absf(Workshop.lumo_stun(g) - 2.0) < 0.01 and Workshop.lumo_echo(g) == 1 and Workshop.foghorn_coins(g) == 2 and Workshop.foghorn_more(g) == 6, "... LONG GLINT, DOUBLE WHOOOM and the LIGHTHOUSE pieces")
+			var lhx_ := Lighthouses.new()
+			g.level.add_child(lhx_)
+			lhx_.setup(g, g.level)
+			var lhkx_: Dictionary = lhx_.add(keep10 + Vector3(0, 0, -40), Lighthouses.RING)
+			check(absf(lhx_.reach(lhkx_) - (Lighthouses.RING + 3.0)) < 0.01, "BIG LAMP: the light sweeps out 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(lhx_.beamsweep(lhkx_), "beamsweep")
+			var one_lighthouse_whooom: int = int(lhx_.reach(lhkx_) / Lighthouses.SPEED * 60) + 3
+			for i in one_lighthouse_whooom:
+				lhx_.step(1.0 / 60)
+			check(lhkx_.state == "ring", "DOUBLE WHOOOM: it beamsweeps a second time (%s)" % lhkx_.state)
+			for i in one_lighthouse_whooom:
+				lhx_.step(1.0 / 60)
+			check(lhkx_.state == "cool", "... then it's done")
+			for i in int((Lighthouses.COOL - 2.4) * 60) + 4:
+				lhx_.step(1.0 / 60)
+			check(lhkx_.state == "ready", "QUICK LAMP: ready 2.4 s sooner (%s)" % lhkx_.state)
+			lhx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

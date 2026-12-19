@@ -1800,6 +1800,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"foghornkrag": {"skin": "6ab04a", "shell": "2f5f8a", "hair": "none", "hc": "", "size": 1.6, "extra": ["lighthousehat", "spikes", "brows", "cuffs"]},
 	"plungerkrag": {"skin": "efb24a", "shell": "4ac0e8", "hair": "none", "hc": "", "size": 1.6, "extra": ["plungerhat", "spikes", "brows", "cuffs"]},
 	"noodlekrag": {"skin": "efb24a", "shell": "d8502a", "hair": "none", "hc": "", "size": 1.6, "extra": ["noodlehat", "spikes", "brows", "cuffs"]},
 	"burgerkrag": {"skin": "efb24a", "shell": "2fb8b0", "hair": "none", "hc": "", "size": 1.6, "extra": ["burgerhat", "spikes", "brows", "cuffs"]},
@@ -1989,6 +1990,16 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "lighthousehat" in L.extra:   # FOGHORN KRAG: a red and white striped lighthouse for a tall hat (grey rocks, a black gallery, a glowing lamp, a red roof)
+		part(head, cyl(0.34, 0.37, 0.08, 20), Vector3(0, 0.43, -0.04), Color("8a8e96"))
+		for k in 4:
+			part(head, cyl(0.25 - (k + 1) * 0.025, 0.25 - k * 0.025, 0.13, 18), Vector3(0, 0.535 + k * 0.13, -0.04), Color("e8413b" if k % 2 == 0 else "fdfdf4"))
+		part(head, cyl(0.2, 0.2, 0.035, 18), Vector3(0, 0.99, -0.04), Color("2a2f3a"))
+		part(head, cyl(0.1, 0.1, 0.13, 14), Vector3(0, 1.07, -0.04), Color("fff07a"), Vector3.ONE, Vector3.ZERO, true, 1.2)
+		part(head, cyl(0.02, 0.15, 0.13, 16), Vector3(0, 1.2, -0.04), Color("e8413b"))
+		part(head, sph(0.035), Vector3(0, 1.28, -0.04), Color("ffd23a"))
+		for sx9 in [-1, 1]:
+			part(head, cyl(0.03, 0.09, 0.3, 10), Vector3(sx9 * 0.24, 1.07, -0.04), Color("fff4b0"), Vector3.ONE, Vector3(0, 0, sx9 * PI / 2), false, 0.8)
 	if "plungerhat" in L.extra:   # PLUNGER KRAG: a giant red plunger stuck on his head like a hat (red rubber cup, tall wooden handle, red knob), a bit tipped over
 		part(head, cyl(0.33, 0.35, 0.06, 22), Vector3(0, 0.37, -0.05), Color("b8282b"), Vector3.ONE, Vector3(0, 0, 0.14))
 		part(head, hemi(0.32), Vector3(-0.005, 0.39, -0.05), Color("e8413b"), Vector3(1, 0.8, 1), Vector3(0, 0, 0.14))

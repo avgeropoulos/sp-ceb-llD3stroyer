@@ -601,6 +601,13 @@ const ITEMS := [
 	{"id": "toothbrush_lamp", "name": "TOOTHBRUSH LAMP", "coins": 16, "h": 1.15},
 	{"id": "soap_stool", "name": "SOAP STOOL", "coins": 14, "paint": true, "h": 0.4},
 	{"id": "tile_rug", "name": "TILE RUG", "coins": 10, "h": 0.05},
+	# lighthouse cove things
+	{"id": "brass_foghorn", "name": "FOGHORN", "coins": 18, "h": 0.95},
+	{"id": "ship_bell", "name": "SHIP BELL", "coins": 16, "h": 0.85},
+	{"id": "rope_coil", "name": "ROPE COIL", "coins": 10, "h": 0.3},
+	{"id": "lobster_pot", "name": "LOBSTER POT", "coins": 16, "h": 0.6},
+	{"id": "harbor_lantern", "name": "HARBOR LANTERN", "coins": 14, "paint": true, "h": 0.75},
+	{"id": "dock_rug", "name": "STRIPED DOCK RUG", "coins": 10, "h": 0.05},
 ]
 
 
@@ -2614,6 +2621,72 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"brass_foghorn":   # a big shiny brass foghorn on a wooden post, with a red air drum and a pump handle
+			P.call(r, Toys.cyl(0.2, 0.24, 0.08, 18), Vector3(0, 0.04, 0), Color("8a5a2e"))
+			P.call(r, Toys.cyl(0.06, 0.07, 0.42, 12), Vector3(0, 0.29, -0.04), Color("a0703a"))
+			P.call(r, Toys.cyl(0.12, 0.12, 0.3, 16), Vector3(0, 0.56, -0.08), Color("e8413b"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cyl(0.125, 0.125, 0.03, 16), Vector3(sx * 0.14, 0.56, -0.08), Color("ffc21e"), Vector3.ONE, Vector3(0, 0, PI / 2), false)
+			P.call(r, Toys.cyl(0.05, 0.05, 0.12, 10), Vector3(0, 0.56, 0.04), Color("e8b03a"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.cyl(0.05, 0.22, 0.36, 20), Vector3(0, 0.6, 0.28), Color("f0c040"), Vector3.ONE, Vector3(-PI / 2 - 0.2, 0, 0))
+			P.call(r, Toys.cyl(0.19, 0.19, 0.012, 20), Vector3(0, 0.64, 0.457), Color("7a4a1a"), Vector3.ONE, Vector3(PI / 2 - 0.2, 0, 0), false)
+			P.call(r, Toys.cyl(0.015, 0.015, 0.26, 6), Vector3(-0.08, 0.8, -0.08), Color("3a3f4a"))
+			P.call(r, Toys.sph(0.045), Vector3(-0.08, 0.94, -0.08), Color("e8413b"))
+		"ship_bell":   # a shiny gold ship bell hanging in a little wooden frame, with a rope to pull
+			P.call(r, Toys.box(Vector3(0.56, 0.06, 0.3)), Vector3(0, 0.03, 0), Color("8a5a2e"))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(0.07, 0.76, 0.07)), Vector3(sx * 0.22, 0.42, 0), Color("a0703a"))
+			P.call(r, Toys.box(Vector3(0.56, 0.07, 0.09)), Vector3(0, 0.8, 0), Color("a0703a"))
+			P.call(r, Toys.cyl(0.02, 0.02, 0.08, 8), Vector3(0, 0.73, 0), Color("3a3f4a"))
+			P.call(r, Toys.hemi(0.08), Vector3(0, 0.62, 0), Color("ffc21e"))
+			P.call(r, Toys.cyl(0.08, 0.15, 0.2, 18), Vector3(0, 0.52, 0), Color("ffc21e"), Vector3.ONE, Vector3.ZERO, true, 0.15)
+			P.call(r, Toys.cyl(0.16, 0.16, 0.03, 18), Vector3(0, 0.425, 0), Color("e8a010"))
+			P.call(r, Toys.sph(0.035), Vector3(0, 0.4, 0), Color("8a5a2e"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.012, 0.012, 0.2, 6), Vector3(0, 0.3, 0), Color("d8b070"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.03), Vector3(0, 0.19, 0), Color("d8b070"), Vector3(1, 1.3, 1))
+			P.call(r, Toys.box(Vector3(0.1, 0.03, 0.01)), Vector3(0, 0.55, 0.128), Color("fff4b0"), Vector3.ONE, Vector3(0, 0, 0.3), false, 0.5)
+		"rope_coil":   # a big neat coil of sailor rope with a loose end tied in a knot
+			for k in 5:
+				P.call(r, Toys.cyl(0.32 - k * 0.02, 0.32 - k * 0.02, 0.05, 22), Vector3(0, 0.025 + k * 0.05, 0), Color("d8b070" if k % 2 == 0 else "c49a58"))
+			P.call(r, Toys.cyl(0.13, 0.13, 0.255, 16), Vector3(0, 0.125, 0), Color("6a4a2a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.cap(0.035, 0.36), Vector3(0.36, 0.05, 0.16), Color("d8b070"), Vector3.ONE, Vector3(PI / 2, 0.6, 0))
+			P.call(r, Toys.sph(0.06), Vector3(0.48, 0.05, 0.34), Color("c49a58"))
+		"lobster_pot":   # a wooden lobster pot with blue netting, a smiling little red lobster inside and a striped float on top
+			P.call(r, Toys.box(Vector3(0.62, 0.05, 0.42)), Vector3(0, 0.025, 0), Color("8a5a2e"))
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.box(Vector3(0.04, 0.38, 0.04)), Vector3(sx * 0.29, 0.21, sz * 0.19), Color("a0703a"))
+			for yy in [0.07, 0.33]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.box(Vector3(0.62, 0.03, 0.03)), Vector3(0, yy, sz * 0.19), Color("5ab8e8"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.62, 0.035, 0.42)), Vector3(0, 0.41, 0), Color("a0703a"))
+			P.call(r, Toys.sph(0.1), Vector3(0, 0.17, 0.0), Color("e8413b"), Vector3(1.0, 0.9, 1.2))
+			P.call(r, Toys.sph(0.06), Vector3(0, 0.15, -0.12), Color("e8413b"), Vector3(1.1, 0.7, 1))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.sph(0.05), Vector3(sx * 0.13, 0.2, 0.1), Color("e8413b"), Vector3(0.9, 0.8, 1.3))
+				P.call(r, Toys.sph(0.03), Vector3(sx * 0.04, 0.24, 0.1), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.016), Vector3(sx * 0.04, 0.24, 0.127), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.03), Vector3(0, 0.17, 0.115), Color("7a1f2b"), Vector3(1.3, 0.5, 0.4), Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.006, 0.006, 0.26, 4), Vector3(0, 0.52, 0), Color("d8b070"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.09), Vector3(0, 0.56, 0), Color("e8413b"))
+			P.call(r, Toys.cyl(0.092, 0.092, 0.05, 16), Vector3(0, 0.56, 0), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+		"harbor_lantern":   # a sailor's lantern with a warm glowing light, a little pointy roof and a ring handle on top
+			paint(r, Toys.cyl(0.17, 0.19, 0.08, 4), Vector3(0, 0.04, 0), Color("2a2f3a"), Vector3.ONE, Vector3(0, PI / 4, 0))
+			P.call(r, Toys.box(Vector3(0.22, 0.32, 0.22)), Vector3(0, 0.25, 0), Color("ffd870"), Vector3.ONE, Vector3.ZERO, false, 1.1)
+			P.call(r, Toys.sph(0.06), Vector3(0, 0.24, 0), Color("ff9a2a"), Vector3(1, 1.5, 1), Vector3.ZERO, false, 1.4)
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					paint(r, Toys.box(Vector3(0.035, 0.34, 0.035)), Vector3(sx * 0.115, 0.25, sz * 0.115), Color("2a2f3a"))
+			paint(r, Toys.cyl(0.17, 0.17, 0.04, 4), Vector3(0, 0.43, 0), Color("2a2f3a"), Vector3.ONE, Vector3(0, PI / 4, 0))
+			paint(r, Toys.cyl(0.02, 0.15, 0.14, 4), Vector3(0, 0.52, 0), Color("2a2f3a"), Vector3.ONE, Vector3(0, PI / 4, 0))
+			P.call(r, Toys.cyl(0.07, 0.07, 0.015, 14), Vector3(0, 0.66, 0), Color("ffc21e"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.cyl(0.045, 0.045, 0.02, 14), Vector3(0, 0.66, 0), Color("2a2f3a"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+		"dock_rug":   # a red and white striped rug with a wooden plank edge, like a seaside dock
+			P.call(r, Toys.box(Vector3(1.2, 0.03, 0.9)), Vector3(0, 0.015, 0), Color("a0703a"))
+			for k in 7:
+				P.call(r, Toys.box(Vector3(0.14, 0.012, 0.76)), Vector3(-0.45 + k * 0.15, 0.036, 0), Color("e8413b" if k % 2 == 0 else "fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+			for sz in [-1.0, 1.0]:
+				P.call(r, Toys.box(Vector3(1.2, 0.006, 0.01)), Vector3(0, 0.033, sz * 0.4), Color("6a4a2a"), Vector3.ONE, Vector3.ZERO, false)
 		"toy_toilet":   # a shiny white toy toilet with blue water, the lid up, a tall tank and a silver flush handle
 			P.call(r, Toys.cyl(0.12, 0.16, 0.24, 16), Vector3(0, 0.12, 0.04), Color("fdfdfd"), Vector3(1, 1, 1.15))
 			P.call(r, Toys.cyl(0.24, 0.15, 0.2, 20), Vector3(0, 0.33, 0.04), Color("fdfdfd"), Vector3(1, 1, 1.2))

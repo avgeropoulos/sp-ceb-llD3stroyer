@@ -1532,6 +1532,25 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 98: LIGHTHOUSE COVE (`lighthouse`) and FOGHORN KRAG
+
+* Lighthouse cove (`lighthouse`) on warm golden sand with wooden boardwalk paths and a warm orange sunset sky, sparkles
+  on the air: little **LIGHTHOUSES** on round red and white target mats with a yellow middle (`Level._lumo_spot`, `lumo_spots`),
+  **big striped lighthouses** with a glowing lantern top on grey rocks (`_striped_lighthouse`), **fishing boats** pulled up on the
+  sand with a mast and a white sail (`_fishing_boat`) and **dock crates** on bits of wooden dock with a lantern post (`_dock_crates`).
+* **LIGHTHOUSES** (`scripts/lamphouse.gd`, class `Lighthouses`, `main.gd` `lighthouses` / `lighthouses_now()`): touch one (`step`,
+  within `R`): WHOOOM! Its two lamp beams sweep round and round and a big ring of bright light spreads out to `RING`
+  (`SPEED` blocks a second): every bad guy it reaches takes `DMG` and gets DAZZLED for `STUN` s (`stuck_t`, `glinty`:
+  little spinning stars and a shine over its head), and pays `PAY` coin. It never hurts you. Then it gets ready again
+  for `COOL` s.
+* **FOGHORN KRAG** (sea blue shell, a red and white striped lighthouse with a glowing lamp and a red roof for a tall hat)
+  is TOO FOGGY to hurt. His rocky cove has 4 lighthouses (`_make_lighthouses`, `BOSS_RING`); a beam that reaches him
+  (`beamsweep_hit`): WHOOOM! He's all dazzled for `LUMO_STUN` s, and hits count double meanwhile.
+* **The LIGHTHOUSE at home** (`main.gd` `home_lumo`, `Lighthouses.home_spot`, `home_fun`: with a coil of rope and a striped
+  float): every flash pays `HOME_PAY` coins (BRIGHT LIGHT!), `HOME_MAX` times a visit. Tests: `tests/lighthouse_check.gd`, `tests/lamphouse_check.gd`.
+* Workshop page 74 (592 pieces): BIG LAMP (`lumo_far`), BRIGHT BEAM (`lumo_dmg`), LAMP PURSE (`lumo_coins`), QUICK LAMP (`lumo_cool`), LONG GLINT (`lumo_stun`), DOUBLE WHOOOM (`lumo_echo`), TIDE PURSE (`foghorn_coins`), TIDE BANK (`foghorn_more`).
+* Test: `tests/lighthouse_check.gd`.
+
 ## World 97: POTTY PARK (`potty`) and PLUNGER KRAG
 
 * Potty town (`potty`) on a shiny blue and white tiled floor with a blue path and sparkly tile patches, sparkles in
@@ -2857,6 +2876,14 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 lighthouse cove decorations (518 in all)
+
+FOGHORN (BWAAAMP! BWAAAMP! Ships ahoy!), SHIP BELL (CLANG CLANG! All aboard!) (the two noisy ones are `HomeToys`), ROPE COIL, LOBSTER POT, HARBOR LANTERN (takes the house paint) and STRIPED DOCK RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: CLAWDY (76 in all)
+
+* **CLAWDY** the little hermit crab with a swirly shell (beat FOGHORN KRAG) finds 54 coins every 60 s (`HomePet.hermitcrab_pal()`).
 
 ## 6 potty park decorations (512 in all)
 

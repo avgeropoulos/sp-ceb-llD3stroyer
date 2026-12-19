@@ -2592,6 +2592,7 @@ BOSS_LOOK = {
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
     "stonekrag": dict(skin="#c9c2b0", shell="#7a8088", hair="mane", hc="#4fae5a", extra=["spikes", "horns", "brows", "cuffs"]),
     "bullkrag": dict(skin="#c9603a", shell="#3a2c3a", hair="mane", hc="#ffb02e", extra=["spikes", "horns", "brows", "cuffs"]),
+    "foghornkrag": dict(skin="#6ab04a", shell="#2f5f8a", hair="none", hc="", extra=["lighthousehat", "spikes", "brows", "cuffs"]),
     "plungerkrag": dict(skin="#efb24a", shell="#4ac0e8", hair="none", hc="", extra=["plungerhat", "spikes", "brows", "cuffs"]),
     "noodlekrag": dict(skin="#efb24a", shell="#d8502a", hair="none", hc="", extra=["noodlehat", "spikes", "brows", "cuffs"]),
     "burgerkrag": dict(skin="#efb24a", shell="#2fb8b0", hair="none", hc="", extra=["burgerhat", "spikes", "brows", "cuffs"]),
@@ -2782,6 +2783,17 @@ def turtle_boss(name, kind, frame):
         p.line([(cx + 17, hy0 - 3), (cx + 22, hy0 - 2)], INK, 1.6)
     if "bandana" in L["extra"]:
         p.rect(cx - 7, hy0 - 6, cx + 21, hy0 - 1, rgb("#e8413b"), r=1.5)
+    if "lighthousehat" in L["extra"]:   # FOGHORN KRAG: a red and white striped lighthouse for a tall hat
+        RED, WH, ROCK, LAMP, DARK, BEAM = rgb("#e8413b"), rgb("#fdfdf4"), rgb("#8a8e96"), rgb("#fff07a"), rgb("#2a2f3a"), rgb("#ffe98a")
+        p.poly([(cx + 10, hy0 - 20), (cx + 21, hy0 - 22.5), (cx + 21, hy0 - 17.5)], BEAM, ink=False)
+        p.poly([(cx + 6, hy0 - 20), (cx - 5, hy0 - 22.5), (cx - 5, hy0 - 17.5)], BEAM, ink=False)
+        p.poly([(cx + 1.5, hy0 - 8), (cx + 14.5, hy0 - 8), (cx + 12, hy0 - 17), (cx + 4, hy0 - 17)], RED)
+        p.poly([(cx + 2.1, hy0 - 11), (cx + 13.9, hy0 - 11), (cx + 13.3, hy0 - 13), (cx + 2.7, hy0 - 13)], WH, ink=False)
+        p.poly([(cx + 3.4, hy0 - 15), (cx + 12.6, hy0 - 15), (cx + 12.1, hy0 - 16.6), (cx + 3.9, hy0 - 16.6)], WH, ink=False)
+        p.rect(cx + 2, hy0 - 18.5, cx + 14, hy0 - 17, DARK, r=0)
+        p.rect(cx + 4.5, hy0 - 22, cx + 11.5, hy0 - 18, DARK, r=0, ink=False)
+        p.rect(cx + 5.5, hy0 - 21.3, cx + 10.5, hy0 - 18.6, LAMP, r=0, ink=False)
+        p.oval(cx + 8, hy0 - 22, 4.2, 1.6, RED)
     if "plungerhat" in L["extra"]:   # PLUNGER KRAG: a giant red plunger stuck on his head like a hat (red rubber cup, tall wooden handle, red knob), a bit tipped over
         PR, PD, PW, PK = rgb("#e8413b"), rgb("#b8282b"), rgb("#e0a868"), rgb("#c88a4a")
         p.poly([(cx + 5, hy0 - 15), (cx + 9.5, hy0 - 15), (cx - 1.5, hy0 - 26), (cx - 5, hy0 - 23)], PW)

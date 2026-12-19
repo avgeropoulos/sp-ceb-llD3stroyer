@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland", "frogpond", "breakfast", "market", "school", "bombfactory", "pipeland", "laundry", "rainyday", "minigolf", "snowfort", "pollenpark", "tiki", "diner", "noodle", "potty"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland", "frogpond", "breakfast", "market", "school", "bombfactory", "pipeland", "laundry", "rainyday", "minigolf", "snowfort", "pollenpark", "tiki", "diner", "noodle", "potty", "lighthouse"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -400,6 +400,10 @@ const INFO := {
 		"sky": ["5ab8f0", "a8e0ff", "f4fbff"], "fog": "eaf6ff", "sun": "fffcf4", "ambient": "eef4fa",
 		"map": Vector3(1346, 0, 112), "top": "pool_tile", "side": "wool_white", "boss_hp": 480,
 		"hello": "Welcome to POTTY PARK! Giant shiny toilets, toilet paper towers, soap bars, toothbrush trees and sparkly blue and white tiles everywhere! See a GIANT PLUNGER on a tile mat? Touch it: PLOOP! Its air puff makes bad guys all plunged. PLUNGER KRAG is TOO SQUEAKY CLEAN... until a giant plunger's air puff gets him!"},
+	"lighthouse": {"name": "98-1  LIGHTHOUSE COVE", "short": "LIGHTHOUSE COVE", "song": "cozy", "after": "potty",
+		"sky": ["f2784a", "ffcf8a", "ffa86a"], "fog": "ffd0a0", "sun": "ffd890", "ambient": "f8dcc8",
+		"map": Vector3(1378, 0, 112), "top": "sand", "side": "stripes", "boss_hp": 500,
+		"hello": "Welcome to LIGHTHOUSE COVE! Striped lighthouses, fishing boats, wooden docks and a warm orange sunset by the sea! See a little LIGHTHOUSE on a red and white mat? Touch it: WHOOOM! Its bright beam makes bad guys all dazzled. FOGHORN KRAG is TOO FOGGY... until a lighthouse's beam gets him!"},
 }
 
 ## The home island on the sky map.
