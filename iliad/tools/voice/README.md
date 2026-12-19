@@ -3,7 +3,7 @@
 Every line in `game/chapters.js` LINES is a recorded clip, `audio/voice/<key>.ogg` (Opus, mono,
 48 kHz), and its length is in `js/game/voiceclips.js` (CLIP_SECONDS). The unit test
 `tests/unit/iliad-story.test.mjs` fails for a line without a clip, or with a clip of an implausible
-length (more than words / 6 seconds, less than words / 1.2 + 3). In the game, a line with no clip is
+length (it must be longer than words / 6 seconds and shorter than words / 1.2 + 3). In the game, a line with no clip is
 spoken by the phone's text-to-speech.
 
 | File | What it does |
@@ -33,7 +33,7 @@ repo. No model comes from the Hugging Face hub. Verified on 2026-12-19 in a clou
     $PY -I iliad/tools/voice/render_en.py --only key1 --out /tmp/try   # a scratch dir: the repo is untouched
     $PY -I iliad/tools/voice/render_en.py                              # every line (deletes clips of lines that are gone)
     $PY -I iliad/tools/voice/render_en.py --resume                     # every line, keeping the clips a stopped run wrote
-    $PY -I iliad/tools/voice/qa_en.py [dir] --only key1,key2           # WER and MOS
+    $PY -I iliad/tools/voice/qa_en.py [dir] --only=key1,key2           # WER and MOS
 
 Render new or changed lines with `--only`; a full render rewrites every clip. The output is
 deterministic: the same text, recipe and toolchain give byte-identical files (checked against the

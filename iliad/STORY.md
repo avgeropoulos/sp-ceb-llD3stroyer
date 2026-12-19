@@ -57,7 +57,7 @@ Voices (`tools/voice/README.md`):
 7. A new speaker goes into `audio/audio.js` SPEAKERS and VOICE_PLACES, `tools/voice/voices_en.json`
    and `tools/voice/voices_google_en.json`.
 8. A Greek name espeak-ng reads wrongly goes into NAMES in `tools/voice/render_en.py`.
-9. Render the new lines with `render_en.py --only <keys>`, check them with `qa_en.py --only <keys>`,
+9. Render the new lines with `render_en.py --only <keys>`, check them with `qa_en.py --only=<keys>`,
    and commit the `.ogg` files with the updated `js/game/voiceclips.js`. Without a clip the unit
    tests fail (the game itself would fall back to text-to-speech).
 
