@@ -1090,6 +1090,13 @@ export function validateEvent(name, p, synthetic) {
     case 'volley':
       if (!['warning', 'loosed', 'impact', 'end'].includes(p.phase)) return 'phase';
       return Number.isFinite(p.duration) ? null : 'duration';
+    case 'chapterComplete':
+      if (typeof p.id !== 'string' || !(p.number >= 1) || !(p.next === null || p.next === p.number + 1)) return 'id/number/next';
+      if (!(p.kills >= 0) || !(p.score >= 0) || !p.stats || typeof p.stats !== 'object') return 'kills/score/stats';
+      // game/ledger.js folds these into the lasting save (game/meta.js)
+      if (!(p.time >= 0) || !(p.hpLost >= 0) || !(Number.isInteger(p.retries) && p.retries >= 0)) return 'time/hpLost/retries';
+      if (!(p.resume === null || typeof p.resume === 'string')) return 'resume';
+      return ['story', 'hero', 'legend'].includes(p.difficulty) ? null : `difficulty ${p.difficulty}`;
     default:
       return null;
   }

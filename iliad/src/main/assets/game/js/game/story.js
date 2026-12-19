@@ -8,9 +8,11 @@
  *
  * Events out: 'voice' (lines), 'objective' { text, sub, progress } (ui/story-hud.js), 'storyCard'
  * { kicker, title, sub, seconds, quote, cite }, 'curtain' { in, hold, out }, 'gameOver',
- * 'chapterComplete' { id, number, next }, 'victory'. For the rage and the gifts of the gods
- * (player.js): 'dayStart' { day: tier, story } at a combat chapter's start, 'phase' { day, phase, story } at a
- * scripted escalation, 'respite' { story } at a lull of a combat chapter.
+ * 'chapterComplete' { id, number, next, kills, score, stats, time, hpLost, retries, resume,
+ * difficulty } (time: game seconds from the start, or the checkpoint, to complete()), 'victory'.
+ * For the rage and the gifts of the gods (player.js): 'dayStart' { day: tier, story } at a combat
+ * chapter's start, 'phase' { day, phase, story } at a scripted escalation, 'respite' { story } at a
+ * lull of a combat chapter.
  */
 import * as THREE from 'three';
 import { CHAPTERS, LINES, END_CARDS, REWARDS, chapterNumber, progressChapter, progressRecord, heroOf } from './chapters.js';
@@ -171,6 +173,10 @@ export function createStory(ctx) {
     objective: null,
     overAt: -1,
     completeAt: -1,
+    hpLost: 0, // health lost this chapter (chapterComplete reports it)
+    retries: 0, // "Fight again" starts of this chapter in a row
+    retryIndex: -1, // the chapter the retries count
+    resume: null, // the checkpoint part this start picked up, or null
     kills: 0,
     stats: {},
     checkpoint: null, // { index, part }: where "Fight again" picks a chapter up (see checkpoint())
@@ -1550,6 +1556,11 @@ export function createStory(ctx) {
     const resume = opts && opts.retry && cp && cp.index === S.index && S.chapter.checkpoints && S.chapter.checkpoints[cp.part] ? cp.part : null;
     if (!resume) S.checkpoint = null;
     const from = resume ? S.chapter.checkpoints[resume] : null;
+    // "Fight again" on the same chapter counts a retry (chapterComplete reports it).
+    S.retries = opts && opts.retry && S.retryIndex === S.index ? S.retries + 1 : 0;
+    S.retryIndex = S.index;
+    S.resume = resume;
+    S.hpLost = 0;
     S.state = 'playing';
     S.t = 0;
     S.tasks = [];
@@ -1588,6 +1599,9 @@ export function createStory(ctx) {
     prefetchLines(resume && parts[resume] ? [parts[resume]] : [scripts[c.id], ...Object.values(parts)].filter(Boolean));
     S.main = { gen: S.gen, waiter: wait(1.2) };
     on('playerDeath', onDeath);
+    on('playerHurt', (e) => {
+      if (e && e.damage > 0) S.hpLost += e.damage;
+    });
     on('swing', () => {
       S.stats.attacked = true;
       S.stats.swingAt = S.t;
@@ -1653,7 +1667,8 @@ export function createStory(ctx) {
       S.state = 'done';
       const p = player();
       const last = S.index + 1 >= CHAPTERS.length;
-      ev.emit('chapterComplete', { id: S.chapter.id, number: S.index + 1, next: last ? null : S.index + 2, kills: p ? p.kills : 0, score: p ? p.score : 0, stats: { ...S.stats } });
+      ev.emit('chapterComplete', { id: S.chapter.id, number: S.index + 1, next: last ? null : S.index + 2, kills: p ? p.kills : 0, score: p ? p.score : 0, stats: { ...S.stats },
+        time: S.completeAt, hpLost: S.hpLost, retries: S.retries, resume: S.resume, difficulty: (ctx.settings && ctx.settings.difficulty) || 'hero' });
     }
   }
 
