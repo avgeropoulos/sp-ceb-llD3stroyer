@@ -72,17 +72,32 @@ jobs:
             IliadHeroes.apk
 
       # Google Play bundles of Iliad and Iliad Heroes (the play flavor, iliad/DESIGN.md §16), only
-      # when the private upload key is a repository secret. Uploaded as workflow artifacts; nothing
-      # is published to Play from here.
+      # when the private upload key and its three settings are repository secrets. Uploaded as
+      # workflow artifacts; nothing is published to Play from here. A failure here does not stop
+      # the sideload releases and update manifests below (continue-on-error).
       - name: Check for the Iliad Play upload key
         id: iliad-play-key
         env:
           ILIAD_UPLOAD_KEYSTORE_B64: ${{ secrets.ILIAD_UPLOAD_KEYSTORE_B64 }}
+          ILIAD_UPLOAD_STORE_PASSWORD: ${{ secrets.ILIAD_UPLOAD_STORE_PASSWORD }}
+          ILIAD_UPLOAD_KEY_ALIAS: ${{ secrets.ILIAD_UPLOAD_KEY_ALIAS }}
+          ILIAD_UPLOAD_KEY_PASSWORD: ${{ secrets.ILIAD_UPLOAD_KEY_PASSWORD }}
         run: |
-          if [ -n "$ILIAD_UPLOAD_KEYSTORE_B64" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; fi
+          missing=""
+          for name in ILIAD_UPLOAD_KEYSTORE_B64 ILIAD_UPLOAD_STORE_PASSWORD ILIAD_UPLOAD_KEY_ALIAS ILIAD_UPLOAD_KEY_PASSWORD; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -z "$missing" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            if [ -n "$ILIAD_UPLOAD_KEYSTORE_B64" ]; then echo "::warning::Iliad Play bundles skipped; missing secrets:$missing"; fi
+          fi
 
       - name: Build Iliad Play bundles
+        id: iliad-play-bundles
         if: steps.iliad-play-key.outputs.present == 'true'
+        continue-on-error: true
         env:
           ILIAD_UPLOAD_KEYSTORE_B64: ${{ secrets.ILIAD_UPLOAD_KEYSTORE_B64 }}
           ILIAD_UPLOAD_STORE_PASSWORD: ${{ secrets.ILIAD_UPLOAD_STORE_PASSWORD }}
@@ -97,7 +112,8 @@ jobs:
           cp iliad-heroes/build/outputs/bundle/playRelease/iliad-heroes-play-release.aab IliadHeroes.aab
 
       - uses: actions/upload-artifact@v4
-        if: steps.iliad-play-key.outputs.present == 'true'
+        if: steps.iliad-play-bundles.outcome == 'success'
+        continue-on-error: true
         with:
           name: Iliad-play-bundles
           path: |
