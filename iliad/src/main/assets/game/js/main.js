@@ -395,7 +395,7 @@ async function boot() {
     if (ctx.mode === 'paused') ctx.setMode(pausedFrom, { resume: true });
   };
 
-  // The Odyssey can be won: home to Ithaca shows the same end screen, as a victory (ui/menus.js).
+  // The Iliad can be won: the end of the last chapter shows the same end screen, as a victory (ui/menus.js).
   ctx.events.on('victory', () => {
     if (ctx.mode === 'battle') ctx.setMode('gameover');
   });

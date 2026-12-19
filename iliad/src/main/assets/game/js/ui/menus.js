@@ -39,7 +39,7 @@ export const TEXT = Object.freeze({
   epitaph2: 'the wind scatters the leaves to the ground.',
   epitaphCite: 'Iliad 6.146-147',
   // The last line of the poem (Il. 24.804)
-  victory1: 'So they held the funeral of Hector,',
+  victory1: 'So they buried Hector,',
   victory2: 'tamer of horses.',
   victoryCite: 'Iliad 24.804',
   noMotion: 'This device did not report a gyroscope, or motion access was refused. You will fight with touch controls.',
@@ -50,9 +50,8 @@ export const TEXT = Object.freeze({
 });
 
 /**
- * The pause screen's kicker for the campaign state `w` (ctx.waves): the place of the Odyssey,
- * the phase on Ithaca and the wave or surge, e.g. 'The Cyclops · Wave I',
- * 'Ithaca · The Storeroom · Surge II of III'.
+ * The pause screen's kicker for the campaign state `w` (ctx.waves): the chapter and its phase title
+ * (the story gives its Book), e.g. 'The River · Book XXI', then the wave or surge when there is one.
  */
 export function pauseKicker(w) {
   if (!w || !w.day) return '';
@@ -282,6 +281,7 @@ export function createMenus(ctx) {
             <button type="button" class="mn-btn mn-quiet" data-act="howto">How to play</button>
             <button type="button" class="mn-btn mn-quiet" data-act="settings">Settings</button>
           </div>
+          <button type="button" class="mn-btn mn-quiet mn-small" data-act="credits">Credits</button>
         </div>
       </div>
       <div class="mn-toast" role="status"></div>`);
@@ -353,6 +353,11 @@ export function createMenus(ctx) {
       if (tab === 'controls') {
         const r = el('div', 'mn-field mn-field-act', '<div class="mn-fl"><b>Motion safety</b><small>Read the notice again</small></div>');
         r.appendChild(button('Read', 'safety-read', 'mn-small'));
+        page.appendChild(r);
+      }
+      if (tab === 'display') {
+        const r = el('div', 'mn-field mn-field-act', '<div class="mn-fl"><b>Credits</b><small>Open-source licences and thanks</small></div>');
+        r.appendChild(button('Open', 'credits', 'mn-small'));
         page.appendChild(r);
       }
       body.appendChild(page);
@@ -541,7 +546,7 @@ export function createMenus(ctx) {
                 <li><b>Left thumb</b>: the stick in the corner moves you: push it further to go faster. Hold <b>Shield</b> to block; tap <b>Bash</b> to bash.</li>
                 <li><b>Right thumb</b>: the sword pad. Each arrow cuts the way it points: ← → slash, ↓ chops overhead, ↑ cuts upward, the corners cut diagonally. <b>Stab</b> is in the middle.</li>
                 <li><b>Change foe</b>: tap a foe to face him, or swipe sideways on the open ground, or tap <b>‹ FOE</b> / <b>FOE ›</b> above the sword pad.</li>
-                <li><b>The might of Athena</b>: fighting fills the ring around <b>RAGE</b>. When it glows, tap it: for 8 seconds you strike twice as hard, every cut catches each foe before you and staggers him, blows hurt you half as much, and each kill heals you. It grows on the voyage: longer in the Wanderings (kills feed it), faster to fill on Ithaca, and against the kinsmen arrows cannot touch you and your war cry hurls back every foe around you.</li>
+                <li><b>The might of Athena</b>: fighting fills the ring around <b>RAGE</b>. When it glows, tap it: for 8 seconds you strike twice as hard, every cut catches each foe before you and staggers him, blows hurt you half as much, and each kill heals you. The gods may grant gifts that change it.</li>
                 <li><b>Gifts of the gods</b>: at every respite, pick one of three gifts for your rage (tap it, or press 1, 2 or 3). You keep it for the battle.</li>
                 <li><b>Throw</b>: with a spear in hand, hold Throw to wind up, then release. It flies at the foe you face.</li>
                 <li><b>Combos</b>: tap → then ← for The Dioscuri, ↑ then ↓ for Sacker of Cities, the two lower corners for the Claws of Scylla.</li>
@@ -661,6 +666,30 @@ export function createMenus(ctx) {
       </div>`);
   }
 
+  // Credits: the open-source parts the game is made with, and their licences. No font is bundled
+  // (style.css names system fonts only), so none is listed.
+  function buildCredits() {
+    screen('credits', 'mn-settings mn-credits mn-dim', `
+      <div class="mn-panel mn-panel-full">
+        <header class="mn-head">
+          <h2 class="mn-h">Credits</h2>
+        </header>
+        <div class="mn-meander mn-meander-thin"></div>
+        <div class="mn-body">
+          <ul class="mn-list">
+            <li><b>three.js</b>: MIT licence, © 2010-2026 three.js authors. The licence text ships with the game (lib/three/LICENSE).</li>
+            <li><b>Kokoro-82M</b> voice model by hexgrad: Apache-2.0. The spoken lines are made with it offline; the model does not ship.</li>
+            <li><b>espeak-ng</b>: GPL-3.0. Used offline only to make the voice clips; nothing of it ships.</li>
+            <li><b>Music and sound</b> are made for the game. The music is rendered offline with the GeneralUser GS SoundFont by S. Christian Collins, through spessasynth_core (Apache-2.0); neither ships.</li>
+            <li><b>Homer, Iliad</b>: lines quoted and adapted.</li>
+          </ul>
+          <!-- PRIVACY POLICY LINK: placeholder, filled in by the store package (set href, drop hidden). -->
+          <p class="mn-credits-privacy" hidden><a data-privacy href="">Privacy policy</a></p>
+        </div>
+        <div class="mn-row-btns"><button type="button" class="mn-btn mn-primary" data-act="back">Back</button></div>
+      </div>`);
+  }
+
   buildTitle();
   buildPause();
   buildGameOver();
@@ -671,6 +700,7 @@ export function createMenus(ctx) {
   buildNotice();
   buildGrip();
   buildAgogeFirst();
+  buildCredits();
   const rotateEl = buildRotate();
 
   // ---- settings application ----
@@ -969,19 +999,17 @@ export function createMenus(ctx) {
     s.querySelector('.mn-st-score').textContent = groupDigits(run.score);
     s.querySelector('.mn-st-best').textContent = groupDigits(Math.max(best.score, run.score || 0));
     s.querySelector('.mn-record').classList.toggle('is-on', newRecord);
-    // Home (the Odyssey ends in peace) or fallen on the way.
+    // The poem sung to its end (the burial of Hector), or fallen in a chapter.
     const won = !!run.victory;
     s.classList.toggle('is-victory', won);
     s.querySelector('.mn-go-kicker').textContent = won ? 'Iliad · The end of the poem' : 'Iliad';
-    s.querySelector('.mn-go-h').textContent = won ? 'Home at last' : 'You have fallen';
-    s.querySelector('.mn-go-sub').textContent = won
-      ? 'Odysseus is home in Ithaca, and Athena has made the peace'
-      : run.title ? `far from Ithaca: ${run.title}` : 'far from Ithaca';
+    s.querySelector('.mn-go-h').textContent = won ? 'The wrath is sung' : 'You have fallen';
+    s.querySelector('.mn-go-sub').textContent = won ? '' : `Fallen before Troy${run.title ? `: ${run.title}` : ''}`;
     const ps = s.querySelectorAll('.mn-epitaph p span');
     ps[0].textContent = `“${won ? TEXT.victory1 : TEXT.epitaph1}`;
     ps[1].textContent = `${won ? TEXT.victory2 : TEXT.epitaph2}”`;
     s.querySelector('.mn-epitaph cite').textContent = won ? TEXT.victoryCite : TEXT.epitaphCite;
-    const again = won ? 'Sail again' : 'Fight again';
+    const again = won ? 'Sing it again' : 'Fight again';
     const part = won ? 1 : clamp(run.day || 1, 1, CHAPTERS.length);
     s.querySelector('[data-act="again"]').innerHTML = `${again}<small>${chapterTitle(part)}</small>`;
   }
@@ -1122,6 +1150,10 @@ export function createMenus(ctx) {
       case 'settings':
         sfx('uiTap');
         push('settings');
+        break;
+      case 'credits':
+        sfx('uiTap');
+        push('credits');
         break;
       case 'howto':
         sfx('uiTap');

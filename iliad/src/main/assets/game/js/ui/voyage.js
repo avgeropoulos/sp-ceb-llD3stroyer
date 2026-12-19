@@ -100,7 +100,7 @@ export function createVoyage(ctx) {
       if (!S.shown || ctx.mode !== 'voyage') return;
       if (to > CHAPTERS.length) {
         const T = ctx.voyageTotals || { kills: 0, score: 0 };
-        ctx.events.emit('victory', { day: CHAPTERS.length, wave: 0, kills: T.kills, score: T.score, title: 'Ithaca' });
+        ctx.events.emit('victory', { day: CHAPTERS.length, wave: 0, kills: T.kills, score: T.score, title: 'Troy' });
         ctx.setMode('gameover');
       } else ctx.setMode('battle', { day: to });
     };
