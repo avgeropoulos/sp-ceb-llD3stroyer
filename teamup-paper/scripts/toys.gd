@@ -1800,6 +1800,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"popcornkrag": {"skin": "efb24a", "shell": "7a3ac8", "hair": "none", "hc": "", "size": 1.6, "extra": ["popcornhat", "spikes", "brows", "cuffs"]},
 	"tacokrag": {"skin": "efb24a", "shell": "e8642e", "hair": "none", "hc": "", "size": 1.6, "extra": ["tacohat", "spikes", "brows", "cuffs"]},
 	"foghornkrag": {"skin": "6ab04a", "shell": "2f5f8a", "hair": "none", "hc": "", "size": 1.6, "extra": ["lighthousehat", "spikes", "brows", "cuffs"]},
 	"plungerkrag": {"skin": "efb24a", "shell": "4ac0e8", "hair": "none", "hc": "", "size": 1.6, "extra": ["plungerhat", "spikes", "brows", "cuffs"]},
@@ -1991,6 +1992,19 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "popcornhat" in L.extra:   # POPCORN KRAG: a giant red and white striped popcorn tub on his head, overflowing with fluffy buttery popcorn
+		part(head, cyl(0.36, 0.28, 0.42, 20), Vector3(0, 0.52, -0.04), Color("fdfdf4"))
+		for k in 8:
+			var pta := k * TAU / 8.0 + TAU / 16.0
+			part(head, box(Vector3(0.14, 0.43, 0.03)), Vector3(cos(pta) * 0.335, 0.52, -0.04 + sin(pta) * 0.335), Color("e8413b"), Vector3.ONE, Vector3(0.19, PI / 2 - pta, 0), false)
+		part(head, cyl(0.38, 0.38, 0.05, 20), Vector3(0, 0.74, -0.04), Color("e8413b"))
+		for k in 22:
+			var ppa := k * 2.4
+			var ppr := 0.04 + (k % 5) * 0.07
+			var ppy := 0.76 + (0.36 - ppr) * 0.5 + (k % 2) * 0.03
+			part(head, sph(0.085 + (k % 3) * 0.012), Vector3(cos(ppa) * ppr, ppy, -0.04 + sin(ppa) * ppr), Color("ffe27a" if k % 5 == 2 else "fff0c0"), Vector3.ONE, Vector3.ZERO, true, 0.25)
+		for q in [[0.3, 0.58, 0.22], [-0.32, 0.5, 0.18], [0.36, 0.42, -0.1]]:   # a few bits spilled down the side
+			part(head, sph(0.06), Vector3(q[0], q[1], -0.04 + q[2]), Color("fff0c0"))
 	if "tacohat" in L.extra:   # TACO KRAG: a giant crunchy taco on his head like a hat (a golden shell, round side down, with lettuce, tomato and cheese poking out the top)
 		part(head, hemi(0.46), Vector3(0, 0.62, -0.04), Color("f2c14e"), Vector3(1.05, 0.85, 0.45), Vector3(PI, 0, 0))
 		part(head, cyl(0.43, 0.43, 0.03, 20), Vector3(0, 0.62, -0.04), Color("8a4a26"), Vector3(1.05, 1, 0.42), Vector3.ZERO, false)

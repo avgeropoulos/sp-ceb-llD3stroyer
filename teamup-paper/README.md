@@ -1532,6 +1532,27 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 100: POPCORN PALACE (`popcornpalace`) and POPCORN KRAG
+
+* Popcorn town (`popcornpalace`) on a soft red carpet with gold carpet paths and red velvet cliffs, sparkles in the air under a
+  purple evening sky: **POPCORN MACHINES** on round white mats with a red middle and a gold edge (`Level._poppity_spot`,
+  `poppity_spots`), **giant popcorn tubs** with popcorn spilled round them (`_popcorn_tub`), **ticket kiosks** with a lit
+  window, a gold roof and a gold star sign (`_ticket_kiosk`) and **red velvet curtain arches** with gold stars that you
+  can walk under (`_velvet_curtain`).
+* **POPCORN MACHINES** (`scripts/popcornmachine.gd`, class `PopcornMachines`, `main.gd` `popcornmachines` /
+  `popcornmachines_now()`): touch one (`step`, within `R`): POP-POP-POP! The popcorn in its glass box hops and tumbles and
+  a big ring of flying popcorn spreads out to `RING` (`SPEED` blocks a second): every bad guy it reaches takes `DMG` and
+  gets BUTTERED for `STUN` s (`stuck_t`, `buttery`: shiny popcorn stuck on its head), and pays `PAY` coin. It never hurts
+  you. Then it gets ready again for `COOL` s.
+* **POPCORN KRAG** (purple shell, a giant red and white striped popcorn tub overflowing with popcorn on his head) is TOO
+  POPPY to hurt. His palace has 4 popcorn machines (`_make_popcornmachines`, `BOSS_RING`); a pop that reaches him
+  (`poppity_hit`): POP-POP-POP! He's all buttered for `POPPITY_STUN` s, and hits count double meanwhile.
+* **The POPCORN MACHINE at home** (`main.gd` `home_poppity`, `PopcornMachines.home_spot`, `home_fun`: with a striped tub
+  of popcorn and a blue soda cup): every pop pays `HOME_PAY` coins (POPCORN PARTY!), `HOME_MAX` times a visit. Test:
+  `tests/popcornmachine_check.gd`.
+* Workshop page 76 (608 pieces): BIG POPPER (`poppity_far`), HOT POPPER (`poppity_dmg`), POPPER PURSE (`poppity_coins`), QUICK POPPER (`poppity_cool`), EXTRA BUTTER (`poppity_stun`), EXTRA POP (`poppity_echo`), KETTLE PURSE (`kettle_coins`), KETTLE BANK (`kettle_more`).
+* Test: `tests/popcornpalace_check.gd`.
+
 ## World 99: TACO FIESTA (`taco`) and TACO KRAG
 
 * Fiesta town (`taco`) on a sunny sandstone plaza with a red path and blue and white painted tile patches, sparkles in
@@ -2896,6 +2917,14 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 popcorn palace decorations (530 in all)
+
+GIANT POPCORN TUB (POP! POP! POPPITY-POP!), TICKET MACHINE (DING! One ticket for the snack bar, please!) (the two noisy ones are `HomeToys`), RED VELVET SEAT (takes the house paint), GIANT SODA CUP, MARQUEE LAMP and RED CARPET RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: KERNEL (78 in all)
+
+* **KERNEL** the fluffy popcorn piece with tiny feet (beat POPCORN KRAG) finds 56 coins every 60 s (`HomePet.kernel_pal()`).
 
 ## 6 taco fiesta decorations (524 in all)
 

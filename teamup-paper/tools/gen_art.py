@@ -2592,6 +2592,7 @@ BOSS_LOOK = {
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
     "stonekrag": dict(skin="#c9c2b0", shell="#7a8088", hair="mane", hc="#4fae5a", extra=["spikes", "horns", "brows", "cuffs"]),
     "bullkrag": dict(skin="#c9603a", shell="#3a2c3a", hair="mane", hc="#ffb02e", extra=["spikes", "horns", "brows", "cuffs"]),
+    "popcornkrag": dict(skin="#efb24a", shell="#7a3ac8", hair="none", hc="", extra=["popcornhat", "spikes", "brows", "cuffs"]),
     "tacokrag": dict(skin="#efb24a", shell="#e8642e", hair="none", hc="", extra=["tacohat", "spikes", "brows", "cuffs"]),
     "foghornkrag": dict(skin="#6ab04a", shell="#2f5f8a", hair="none", hc="", extra=["lighthousehat", "spikes", "brows", "cuffs"]),
     "plungerkrag": dict(skin="#efb24a", shell="#4ac0e8", hair="none", hc="", extra=["plungerhat", "spikes", "brows", "cuffs"]),
@@ -2784,6 +2785,16 @@ def turtle_boss(name, kind, frame):
         p.line([(cx + 17, hy0 - 3), (cx + 22, hy0 - 2)], INK, 1.6)
     if "bandana" in L["extra"]:
         p.rect(cx - 7, hy0 - 6, cx + 21, hy0 - 1, rgb("#e8413b"), r=1.5)
+    if "popcornhat" in L["extra"]:   # POPCORN KRAG: a giant red and white striped popcorn tub on his head, overflowing with popcorn
+        RED, WH, PC, BU = rgb("#e8413b"), rgb("#fdfdf4"), rgb("#fff6dc"), rgb("#ffe27a")
+        bx, by0, by1 = cx + 8, hy0 - 9, hy0 - 17
+        p.poly([(bx - 11, by0), (bx + 11, by0), (bx + 14, by1), (bx - 14, by1)], WH)
+        for k in range(0, 9, 2):
+            t0, t1 = -1 + k * 2 / 9, -1 + (k + 1) * 2 / 9
+            p.poly([(bx + 11 * t0, by0), (bx + 11 * t1, by0), (bx + 14 * t1, by1), (bx + 14 * t0, by1)], RED, ink=False)
+        p.line([(bx - 11, by0), (bx + 11, by0), (bx + 14, by1), (bx - 14, by1), (bx - 11, by0)], INK, 2.2)
+        for dx, dy, r in [(-11, -1, 3.2), (-5.5, -2.5, 3.6), (0, -3, 3.8), (5.5, -2.5, 3.6), (11, -1, 3.2), (-8, -5, 3.2), (-2.5, -6, 3.4), (3, -6, 3.4), (8.5, -4.5, 3), (0.5, -8, 2.8)]:
+            p.oval(bx + dx, by1 + dy, r, r * 0.9, BU if dx in (-5.5, 8.5) else PC)
     if "tacohat" in L["extra"]:   # TACO KRAG: a giant crunchy taco on his head like a hat (a golden shell, round side down, with lettuce, tomato and cheese poking out the top)
         SH, SD, LET, LED, TOM, CHS = rgb("#f2c14e"), rgb("#d8962e"), rgb("#6ad04a"), rgb("#3f9a2e"), rgb("#e8413b"), rgb("#ffb02e")
         for k in range(6):

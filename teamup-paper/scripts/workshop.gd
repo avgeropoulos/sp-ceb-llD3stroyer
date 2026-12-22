@@ -1228,6 +1228,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "salsabank", "name": "SALSA BANK", "what": "The HOT SAUCE BOTTLE at home pays 3 more times every visit", "color": "5ec04a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "bigpopper", "name": "BIG POPPER", "what": "A POPCORN MACHINE's popcorn flies farther", "color": "ffe27a",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "hotpopper", "name": "HOT POPPER", "what": "A POPCORN MACHINE hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "popperpurse", "name": "POPPER PURSE", "what": "+1 coin for every bad guy a POPCORN MACHINE reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickpopper", "name": "QUICK POPPER", "what": "POPCORN MACHINES get ready again sooner", "color": "8ad8ff",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "extrabutter", "name": "EXTRA BUTTER", "what": "Bad guys stay buttered longer", "color": "ffc83a",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "extrapop", "name": "EXTRA POP", "what": "Every POPCORN MACHINE pops one more time by itself", "color": "8a5bc4",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "kettlepurse", "name": "KETTLE PURSE", "what": "+2 coins every time the POPCORN MACHINE at home pays", "color": "e8413b",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "kettlebank", "name": "KETTLE BANK", "what": "The POPCORN MACHINE at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1583,6 +1599,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## BIG POPPER / HOT POPPER / POPPER PURSE / QUICK POPPER / EXTRA BUTTER / EXTRA POP (POPCORN MACHINES).
+static func poppity_far(game) -> float:
+	return 1.5 * level(game, "bigpopper")
+
+
+static func poppity_dmg(game) -> int:
+	return 2 * level(game, "hotpopper")
+
+
+static func poppity_coins(game) -> int:
+	return level(game, "popperpurse")
+
+
+static func poppity_cool(game) -> float:
+	return 1.2 * level(game, "quickpopper")
+
+
+static func poppity_stun(game) -> float:
+	return 1.0 * level(game, "extrabutter")
+
+
+static func poppity_echo(game) -> int:
+	return level(game, "extrapop")
+
+
+## KETTLE PURSE: more coins every time the POPCORN MACHINE at home pays.
+static func kettle_coins(game) -> int:
+	return 2 * level(game, "kettlepurse")
+
+
+## KETTLE BANK: how many more times the POPCORN MACHINE at home pays every visit.
+static func kettle_more(game) -> int:
+	return 3 * level(game, "kettlebank")
 
 
 ## BIG SAUCE / EXTRA HOT / SAUCE PURSE / QUICK SAUCE / LONG SPICY / DOUBLE WHOOSH (HOT SAUCE BOTTLES).

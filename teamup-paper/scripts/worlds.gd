@@ -2,7 +2,7 @@ class_name Worlds
 ## The worlds you fly to in the rocket. Each one is a level with its own look, song,
 ## bad guys and a Krag Jr. fight at the end. They unlock in order.
 
-const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland", "frogpond", "breakfast", "market", "school", "bombfactory", "pipeland", "laundry", "rainyday", "minigolf", "snowfort", "pollenpark", "tiki", "diner", "noodle", "potty", "lighthouse", "taco"]
+const ORDER := ["meadow", "frost", "dunes", "swamp", "moon", "lava", "candy", "beach", "jungle", "cloud", "toys", "crystal", "wonder", "bombs", "fort", "volcano", "giant", "city", "pirate", "dino", "spooky", "disco", "circus", "sports", "west", "factory", "hive", "clock", "festival", "splash", "train", "knight", "pinball", "rink", "games", "playground", "bath", "funhouse", "ninja", "windy", "junk", "farm", "wizard", "safari", "reef", "dream", "party", "shroom", "icecream", "artpark", "alien", "pizza", "pyramid", "dragon", "herocity", "robolab", "skatepark", "trucks", "gooey", "studio", "firestation", "construction", "treehouse", "bakery", "unicorn", "puppy", "police", "raceway", "campsite", "northpole", "library", "magicshow", "themepark", "subbay", "spacestation", "pixelpark", "chocofactory", "rainbowhills", "nightforest", "kittytown", "airport", "gumland", "frogpond", "breakfast", "market", "school", "bombfactory", "pipeland", "laundry", "rainyday", "minigolf", "snowfort", "pollenpark", "tiki", "diner", "noodle", "potty", "lighthouse", "taco", "popcornpalace"]
 
 const INFO := {
 	"meadow": {"name": "1-1  MEADOW MINE", "short": "MEADOW MINE", "song": "meadow", "after": "",
@@ -408,6 +408,10 @@ const INFO := {
 		"sky": ["3aa8f0", "8ad8ff", "ffe8c4"], "fog": "fff0dc", "sun": "fff6e0", "ambient": "f6eee4",
 		"map": Vector3(1394, 0, 104), "top": "sandstone", "side": "wool_red", "boss_hp": 480,
 		"hello": "Welcome to TACO FIESTA! Giant tacos, potted cacti, chili peppers, avocados and bright paper flags everywhere! See a big red HOT SAUCE BOTTLE on a tile mat? Touch it: SIZZLE-WHOOSH! Its spicy steam makes bad guys all spicy. TACO KRAG is TOO CRUNCHY... until a hot sauce bottle's spicy steam gets him!"},
+	"popcornpalace": {"name": "100-1  POPCORN PALACE", "short": "POPCORN PALACE", "song": "silly", "after": "taco",
+		"sky": ["6a5ad8", "b8a0f0", "ffe8c8"], "fog": "f2e4f0", "sun": "fff4e0", "ambient": "f4ece8",
+		"map": Vector3(1330, 0, 104), "top": "wool_red", "side": "stripes", "boss_hp": 480,
+		"hello": "WORLD 100! Welcome to POPCORN PALACE! Striped popcorn tubs, ticket kiosks, red velvet curtains with gold stars and a soft red carpet everywhere! See a red POPCORN MACHINE on a gold mat? Touch it: POP-POP-POP! Its flying popcorn makes bad guys all buttered. POPCORN KRAG is TOO POPPY... until a popcorn machine's popcorn gets him!"},
 }
 
 ## The home island on the sky map.

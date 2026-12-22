@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 75 and Workshop.page(g) == 0, "seventy-five pages of gear")
+				check(Workshop.pages() == 76 and Workshop.page(g) == 0, "seventy-six pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 600, "600 pieces of gear")
+				check(Workshop.ITEMS.size() == 608, "608 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -300,6 +300,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 73, "then the seventy-fourth (BIG LAMP)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 74, "then the seventy-fifth (BIG SAUCE)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 75, "then the seventy-sixth (BIG POPPER)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1973,6 +1975,27 @@ func _process(_dt: float) -> bool:
 				tacx_.step(1.0 / 60)
 			check(tackx_.state == "ready", "QUICK SAUCE: ready 2.4 s sooner (%s)" % tackx_.state)
 			tacx_.queue_free()
+			g.gear = {"bigpopper": 2, "hotpopper": 2, "popperpurse": 1, "quickpopper": 2, "extrabutter": 2, "extrapop": 1, "kettlepurse": 1, "kettlebank": 2}
+			check(absf(Workshop.poppity_far(g) - 3.0) < 0.01 and Workshop.poppity_dmg(g) == 4 and Workshop.poppity_coins(g) == 1 and absf(Workshop.poppity_cool(g) - 2.4) < 0.01, "the POPCORN MACHINE pieces: farther, harder, a purse, a quick popper")
+			check(absf(Workshop.poppity_stun(g) - 2.0) < 0.01 and Workshop.poppity_echo(g) == 1 and Workshop.kettle_coins(g) == 2 and Workshop.kettle_more(g) == 6, "... EXTRA BUTTER, EXTRA POP and the POPCORN MACHINE pieces")
+			var popx_ := PopcornMachines.new()
+			g.level.add_child(popx_)
+			popx_.setup(g, g.level)
+			var popkx_: Dictionary = popx_.add(keep10 + Vector3(0, 0, -40), PopcornMachines.RING)
+			check(absf(popx_.reach(popkx_) - (PopcornMachines.RING + 3.0)) < 0.01, "BIG POPPER: the popcorn goes 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(popx_.kernelburst(popkx_), "kernelburst")
+			var one_machine_pop: int = int(popx_.reach(popkx_) / PopcornMachines.SPEED * 60) + 3
+			for i in one_machine_pop:
+				popx_.step(1.0 / 60)
+			check(popkx_.state == "ring", "EXTRA POP: it kernelbursts a second time (%s)" % popkx_.state)
+			for i in one_machine_pop:
+				popx_.step(1.0 / 60)
+			check(popkx_.state == "cool", "... then it's done")
+			for i in int((PopcornMachines.COOL - 2.4) * 60) + 4:
+				popx_.step(1.0 / 60)
+			check(popkx_.state == "ready", "QUICK POPPER: ready 2.4 s sooner (%s)" % popkx_.state)
+			popx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO
