@@ -3791,7 +3791,10 @@ class TeamGameTest {
         assertEquals(TeamGame.State.HOME, game.state)
         // BALLOON POP: pop balloons with A until time runs out.
         game.startMonGame(MonGame.BALLOON)
-        run(5f) { game.monGames.update(0f, game.viewW, false, -1f, -1f, false, false, false, false, true, false) }
+        val popLowest = { game.monGames.update(0f, game.viewW, false, -1f, -1f, false, false, false, false, true, false) }
+        run(5f) { popLowest() }
+        // Popping a spiky bomb takes points away, so an unlucky start can be back at 0: pop a few more then.
+        repeat(20) { if (game.monGames.score == 0) run(0.5f) { popLowest() } }
         shot("game-balloons")
         run(27f)
         assertTrue(game.monGames.done)
