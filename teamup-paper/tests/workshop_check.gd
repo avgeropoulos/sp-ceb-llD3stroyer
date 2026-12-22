@@ -99,9 +99,9 @@ func _process(_dt: float) -> bool:
 				check(g.robot_t <= Workshop.ROBOT_SECS * Workshop.ROBOT_MAX * 3 + 0.1, "it stops when it's full")
 				g.robot_t = 0.0
 				# MORE: the second page of cards
-				check(Workshop.pages() == 76 and Workshop.page(g) == 0, "seventy-six pages of gear")
+				check(Workshop.pages() == 77 and Workshop.page(g) == 0, "seventy-seven pages of gear")
 				check(Workshop.ITEMS.size() % Workshop.PAGE == 0, "... all full")
-				check(Workshop.ITEMS.size() == 608, "608 pieces of gear")
+				check(Workshop.ITEMS.size() == 616, "616 pieces of gear")
 				# the newest four
 				var gear0: Dictionary = g.gear.duplicate()
 				g.gear = {}
@@ -302,6 +302,8 @@ func _process(_dt: float) -> bool:
 				check(Workshop.page(g) == 74, "then the seventy-fifth (BIG SAUCE)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 75, "then the seventy-sixth (BIG POPPER)")
+				g.hud._input(me)
+				check(Workshop.page(g) == 76, "then the seventy-seventh (WIDE PUMP)")
 				g.hud._input(me)
 				check(Workshop.page(g) == 0, "and back to the first")
 				g.hud.queue_redraw()
@@ -1996,6 +1998,27 @@ func _process(_dt: float) -> bool:
 				popx_.step(1.0 / 60)
 			check(popkx_.state == "ready", "QUICK POPPER: ready 2.4 s sooner (%s)" % popkx_.state)
 			popx_.queue_free()
+			g.gear = {"widepump": 2, "hardpump": 2, "pumppurse": 1, "quickpump": 2, "longpuffy": 2, "doubleboing": 1, "beachballpurse": 1, "beachballbank": 2}
+			check(absf(Workshop.boingo_far(g) - 3.0) < 0.01 and Workshop.boingo_dmg(g) == 4 and Workshop.boingo_coins(g) == 1 and absf(Workshop.boingo_cool(g) - 2.4) < 0.01, "the AIR PUMP pieces: farther, harder, a purse, a quick pump")
+			check(absf(Workshop.boingo_stun(g) - 2.0) < 0.01 and Workshop.boingo_echo(g) == 1 and Workshop.inflate_coins(g) == 2 and Workshop.inflate_more(g) == 6, "... LONG PUFFY, DOUBLE BOING and the AIR PUMP pieces")
+			var bncx_ := AirPumps.new()
+			g.level.add_child(bncx_)
+			bncx_.setup(g, g.level)
+			var bnckx_: Dictionary = bncx_.add(keep10 + Vector3(0, 0, -40), AirPumps.RING)
+			check(absf(bncx_.reach(bnckx_) - (AirPumps.RING + 3.0)) < 0.01, "WIDE PUMP: the air puffs go 3 blocks farther")
+			Lc.position = keep10 + Vector3(0, 40, 0)
+			check(bncx_.airpuff(bnckx_), "airpuff")
+			var one_pump_puff: int = int(bncx_.reach(bnckx_) / AirPumps.SPEED * 60) + 3
+			for i in one_pump_puff:
+				bncx_.step(1.0 / 60)
+			check(bnckx_.state == "ring", "DOUBLE BOING: it airpuffs a second time (%s)" % bnckx_.state)
+			for i in one_pump_puff:
+				bncx_.step(1.0 / 60)
+			check(bnckx_.state == "cool", "... then it's done")
+			for i in int((AirPumps.COOL - 2.4) * 60) + 4:
+				bncx_.step(1.0 / 60)
+			check(bnckx_.state == "ready", "QUICK PUMP: ready 2.4 s sooner (%s)" % bnckx_.state)
+			bncx_.queue_free()
 			Lc.position = keep10
 			Lc.vel = Vector3.ZERO
 			Lc.vel = Vector3.ZERO

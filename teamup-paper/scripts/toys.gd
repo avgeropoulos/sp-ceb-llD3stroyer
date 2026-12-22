@@ -1800,6 +1800,7 @@ const BOSS_LOOK := {
 	"bullkrag": {"skin": "c9603a", "shell": "3a2c3a", "hair": "mane", "hc": "ffb02e", "size": 1.55, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"titankrag": {"skin": "7fc86a", "shell": "8a5a2a", "hair": "mane", "hc": "ff7a2a", "size": 1.5, "extra": ["spikes", "horns", "brows", "cuffs"]},
 	"shadowkrag": {"skin": "5a4a9a", "shell": "1c1a3a", "hair": "mane", "hc": "b9a8ff", "size": 1.4, "extra": ["spikes", "horns", "brows", "cuffs"]},
+	"bouncekrag": {"skin": "efb24a", "shell": "3ab0ff", "hair": "none", "hc": "", "size": 1.6, "extra": ["bouncecrown", "spikes", "brows", "cuffs"]},
 	"popcornkrag": {"skin": "efb24a", "shell": "7a3ac8", "hair": "none", "hc": "", "size": 1.6, "extra": ["popcornhat", "spikes", "brows", "cuffs"]},
 	"tacokrag": {"skin": "efb24a", "shell": "e8642e", "hair": "none", "hc": "", "size": 1.6, "extra": ["tacohat", "spikes", "brows", "cuffs"]},
 	"foghornkrag": {"skin": "6ab04a", "shell": "2f5f8a", "hair": "none", "hc": "", "size": 1.6, "extra": ["lighthousehat", "spikes", "brows", "cuffs"]},
@@ -1992,6 +1993,19 @@ static func _turtle_boss(b: Node3D, p: Dictionary, kind: String) -> void:
 		part(head, sph(0.2), Vector3(0, -0.28, 0.25), SK.darkened(0.1), Vector3(1.3, 0.7, 1))
 	if "bandana" in L.extra:
 		part(head, cyl(0.39, 0.39, 0.08, 18), Vector3(0, 0.12, 0), Color("e8413b"), Vector3(1, 1, 1))
+	if "bouncecrown" in L.extra:   # BOUNCE KRAG: a big puffy blow-up crown: a fat stripy band, five puffy points with balls on top, shiny spots and an air valve (his eyes stay clear)
+		var bcc := [Color("e8413b"), Color("ffd23a"), Color("3a8ae8"), Color("4ac05a"), Color("ff6aa8")]
+		for k in 5:
+			var bpa := -PI / 2.0 + k * TAU / 5.0 + PI
+			var bpp := Vector3(cos(bpa) * 0.27, 0.0, -0.02 + sin(bpa) * 0.27)
+			part(head, sph(0.115), bpp + Vector3(0, 0.47, 0), bcc[k], Vector3(1, 1.45, 1))
+			part(head, sph(0.07), bpp * 1.05 + Vector3(0, 0.67, 0), bcc[(k + 2) % 5])
+			part(head, sph(0.028), bpp * 1.3 + Vector3(0, 0.52, 0), Color("ffffff"), Vector3(0.7, 1.8, 0.5), Vector3.ZERO, false)
+		for k in 14:
+			var bba := k * TAU / 14.0
+			part(head, sph(0.095), Vector3(cos(bba) * 0.3, 0.35, -0.02 + sin(bba) * 0.3), Color("e8413b") if k % 2 == 0 else Color("ffd23a"), Vector3(1.15, 0.95, 1.15), Vector3(0, -bba, 0))
+		part(head, cyl(0.03, 0.03, 0.08, 8), Vector3(0, 0.36, -0.42), Color("fdfdf4"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+		part(head, sph(0.04), Vector3(0, 0.36, -0.46), Color("fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
 	if "popcornhat" in L.extra:   # POPCORN KRAG: a giant red and white striped popcorn tub on his head, overflowing with fluffy buttery popcorn
 		part(head, cyl(0.36, 0.28, 0.42, 20), Vector3(0, 0.52, -0.04), Color("fdfdf4"))
 		for k in 8:

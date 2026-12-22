@@ -1005,6 +1005,18 @@ func _process(_dt: float) -> bool:
 				for i in 10:
 					pet77.step(1.0 / 60)
 				check(g.coins == coins77 + 56, "KERNEL finds 56 coins (%d)" % (g.coins - coins77))
+				# BOINGY (BOUNCY CASTLE)
+				g.cleared_w["bouncycastle"] = 1
+				check(HomePet.owned(g).slice(78) == ["boingy"], "BOUNCE KRAG brings BOINGY (%s)" % str(HomePet.owned(g)))
+				var pet78 := HomePet.new()
+				g.level.add_child(pet78)
+				pet78.setup(g, g.level, "boingy", 78)
+				check(pet78.tag.text == "BOINGY", "its name is over it")
+				var coins78: int = g.coins
+				pet78.dig_t = 0.05
+				for i in 10:
+					pet78.step(1.0 / 60)
+				check(g.coins == coins78 + 57, "BOINGY finds 57 coins (%d)" % (g.coins - coins78))
 				step = 9
 		9:
 			print("TEST FAILED: " + failed if failed != "" else "TEST PASSED")

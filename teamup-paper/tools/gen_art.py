@@ -2592,6 +2592,7 @@ BOSS_LOOK = {
     "crystalkrag": dict(skin="#b8c8ff", shell="#3fc8e8", hair="mane", hc="#9ff2ff", extra=["crystals", "horns", "brows"]),
     "stonekrag": dict(skin="#c9c2b0", shell="#7a8088", hair="mane", hc="#4fae5a", extra=["spikes", "horns", "brows", "cuffs"]),
     "bullkrag": dict(skin="#c9603a", shell="#3a2c3a", hair="mane", hc="#ffb02e", extra=["spikes", "horns", "brows", "cuffs"]),
+    "bouncekrag": dict(skin="#efb24a", shell="#3ab0ff", hair="none", hc="", extra=["bouncecrown", "spikes", "brows", "cuffs"]),
     "popcornkrag": dict(skin="#efb24a", shell="#7a3ac8", hair="none", hc="", extra=["popcornhat", "spikes", "brows", "cuffs"]),
     "tacokrag": dict(skin="#efb24a", shell="#e8642e", hair="none", hc="", extra=["tacohat", "spikes", "brows", "cuffs"]),
     "foghornkrag": dict(skin="#6ab04a", shell="#2f5f8a", hair="none", hc="", extra=["lighthousehat", "spikes", "brows", "cuffs"]),
@@ -2785,6 +2786,15 @@ def turtle_boss(name, kind, frame):
         p.line([(cx + 17, hy0 - 3), (cx + 22, hy0 - 2)], INK, 1.6)
     if "bandana" in L["extra"]:
         p.rect(cx - 7, hy0 - 6, cx + 21, hy0 - 1, rgb("#e8413b"), r=1.5)
+    if "bouncecrown" in L["extra"]:   # BOUNCE KRAG: a big puffy blow-up crown: a fat stripy band, puffy points with balls on top (his eyes stay clear)
+        PC = [rgb("#e8413b"), rgb("#3a8ae8"), rgb("#4ac05a"), rgb("#ff6aa8"), rgb("#ffd23a")]
+        for k in range(5):
+            px = cx - 6 + k * 7
+            p.oval(px, hy0 - 18, 4.2, 6.2, PC[k])
+            p.oval(px, hy0 - 25.5, 2.8, 2.8, PC[(k + 2) % 5])
+            p.oval(px - 1.4, hy0 - 19.5, 1.1, 2.2, rgb("#ffffff"), ink=False)
+        for k in range(8):
+            p.oval(cx - 7 + k * 4.2, hy0 - 12, 2.9, 3.4, rgb("#e8413b") if k % 2 == 0 else rgb("#ffd23a"))
     if "popcornhat" in L["extra"]:   # POPCORN KRAG: a giant red and white striped popcorn tub on his head, overflowing with popcorn
         RED, WH, PC, BU = rgb("#e8413b"), rgb("#fdfdf4"), rgb("#fff6dc"), rgb("#ffe27a")
         bx, by0, by1 = cx + 8, hy0 - 9, hy0 - 17

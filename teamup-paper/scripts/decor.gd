@@ -622,6 +622,13 @@ const ITEMS := [
 	{"id": "giant_soda_cup", "name": "GIANT SODA CUP", "coins": 14, "h": 1.2},
 	{"id": "marquee_lamp", "name": "MARQUEE LAMP", "coins": 16, "h": 1.35},
 	{"id": "red_carpet_rug", "name": "RED CARPET RUG", "coins": 10, "h": 0.05},
+	# bouncy castle things
+	{"id": "mini_bounce_house", "name": "MINI BOUNCE HOUSE", "coins": 20, "paint": true, "h": 0.95},
+	{"id": "toy_air_horn", "name": "TOY AIR HORN", "coins": 14, "h": 0.6},
+	{"id": "hoppy_ball", "name": "HOPPY BALL", "coins": 16, "h": 0.75},
+	{"id": "blowup_chair", "name": "BLOW-UP CHAIR", "coins": 16, "paint": true, "h": 0.7},
+	{"id": "blowup_dino", "name": "BLOW-UP DINO", "coins": 18, "h": 0.9},
+	{"id": "bounce_rug", "name": "STRIPY BOUNCE RUG", "coins": 10, "h": 0.05},
 ]
 
 
@@ -2635,6 +2642,87 @@ static func _furniture(r: Node3D, id: String) -> void:
 			P.call(r, Toys.sph(0.1), Vector3(0, 0.28, 0), Color("fdfdf4"), Vector3(1.3, 1, 1))
 			P.call(r, Toys.sph(0.06), Vector3(0.1, 0.38, 0), Color("fdfdf4"))
 			P.call(r, Toys.box(Vector3(0.04, 0.03, 0.03)), Vector3(0.17, 0.38, 0), Color("ffb02e"))
+		"mini_bounce_house":   # a little blow-up bounce house: puffy walls, a stripy floor, four puffy towers with balls on top
+			P.call(r, Toys.box(Vector3(0.84, 0.1, 0.84)), Vector3(0, 0.05, 0), Color("ffd23a"))
+			for k in 4:
+				P.call(r, Toys.box(Vector3(0.21, 0.012, 0.8)), Vector3(-0.315 + k * 0.21, 0.106, 0), Color("e8413b" if k % 2 == 0 else "fdfdf4"), Vector3.ONE, Vector3.ZERO, false)
+			for sz in [-1.0, 1.0]:
+				paint(r, Toys.cap(0.07, 0.72), Vector3(0, 0.2, sz * 0.36), Color("3a8ae8"), Vector3.ONE, Vector3(0, 0, PI / 2))
+				paint(r, Toys.cap(0.07, 0.72), Vector3(0, 0.34, -0.36), Color("3a8ae8"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			for sx in [-1.0, 1.0]:
+				paint(r, Toys.cap(0.07, 0.72), Vector3(sx * 0.36, 0.2, 0), Color("3a8ae8"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+				paint(r, Toys.cap(0.07, 0.72), Vector3(sx * 0.36, 0.34, 0), Color("3a8ae8"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			var tc := ["e8413b", "4ac05a", "ffd23a", "ff6aa8"]
+			var tk := 0
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					P.call(r, Toys.cap(0.1, 0.62), Vector3(sx * 0.36, 0.38, sz * 0.36), Color(tc[tk]))
+					P.call(r, Toys.cyl(0.0, 0.11, 0.16, 12), Vector3(sx * 0.36, 0.76, sz * 0.36), Color(tc[(tk + 2) % 4]))
+					P.call(r, Toys.sph(0.045), Vector3(sx * 0.36, 0.86, sz * 0.36), Color("fdfdf4"))
+					P.call(r, Toys.sph(0.025), Vector3(sx * 0.36 - 0.05, 0.5, sz * 0.36 + 0.07), Color("ffffff"), Vector3(0.6, 2.0, 0.5), Vector3.ZERO, false)
+					tk += 1
+			P.call(r, Toys.box(Vector3(0.3, 0.12, 0.03)), Vector3(0, 0.48, -0.37), Color("fdfdf4"))
+			P.call(r, Toys.sph(0.035), Vector3(-0.07, 0.48, -0.35), Color("ff6aa8"), Vector3(1, 1, 0.4), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.035), Vector3(0.07, 0.48, -0.35), Color("3a8ae8"), Vector3(1, 1, 0.4), Vector3.ZERO, false)
+		"toy_air_horn":   # a toy air horn: a big squeezy red bulb on a shiny yellow horn, on a little stand
+			P.call(r, Toys.cyl(0.16, 0.18, 0.06, 16), Vector3(0, 0.03, 0), Color("3a8ae8"))
+			P.call(r, Toys.cyl(0.03, 0.03, 0.14, 8), Vector3(0, 0.13, 0), Color("c8ccd4"))
+			P.call(r, Toys.sph(0.15), Vector3(-0.2, 0.3, 0), Color("e8413b"), Vector3(1.1, 1, 1))
+			P.call(r, Toys.sph(0.035), Vector3(-0.25, 0.37, 0.1), Color("ff9a9a"), Vector3(0.7, 1.4, 0.5), Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.04, 0.045, 0.08, 10), Vector3(-0.04, 0.3, 0), Color("23233a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			P.call(r, Toys.cyl(0.035, 0.035, 0.16, 10), Vector3(0.06, 0.3, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			P.call(r, Toys.cyl(0.17, 0.035, 0.3, 18), Vector3(0.28, 0.3, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -PI / 2))
+			P.call(r, Toys.cyl(0.13, 0.13, 0.02, 18), Vector3(0.43, 0.3, 0), Color("23233a"), Vector3.ONE, Vector3(0, 0, PI / 2), false)
+			P.call(r, Toys.sph(0.03), Vector3(0.2, 0.37, 0.09), Color("ffffff"), Vector3(2.0, 0.6, 0.5), Vector3.ZERO, false)
+		"hoppy_ball":   # an orange sit-on hopper ball with two bendy handles and a big happy face
+			P.call(r, Toys.sph(0.3), Vector3(0, 0.3, 0), Color("ff8a2a"), Vector3(1, 0.95, 1))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cap(0.045, 0.22), Vector3(sx * 0.1, 0.62, -0.02), Color("ff8a2a"), Vector3.ONE, Vector3(0, 0, -sx * 0.35))
+				P.call(r, Toys.sph(0.06), Vector3(sx * 0.15, 0.72, -0.02), Color("ff8a2a"))
+				P.call(r, Toys.sph(0.05), Vector3(sx * 0.1, 0.38, 0.26), Color("fdfdf4"), Vector3(1, 1.2, 0.5), Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.03), Vector3(sx * 0.1, 0.375, 0.285), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.01), Vector3(sx * 0.1 - 0.01, 0.39, 0.31), Color("ffffff"), Vector3.ONE, Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.035), Vector3(sx * 0.18, 0.3, 0.23), Color("ff5a7a"), Vector3(1, 0.7, 0.4), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.08), Vector3(0, 0.26, 0.27), Color("8a2a1f"), Vector3(1.4, 0.6, 0.4), Vector3.ZERO, false)
+			P.call(r, Toys.box(Vector3(0.12, 0.022, 0.02)), Vector3(0, 0.285, 0.295), Color("ffffff"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.05), Vector3(-0.12, 0.48, 0.15), Color("ffc89a"), Vector3(0.8, 1.6, 0.5), Vector3.ZERO, false)
+		"blowup_chair":   # a comfy puffy blow-up armchair made of fat round tubes, with a stripy cushion
+			paint(r, Toys.cyl(0.32, 0.32, 0.18, 20), Vector3(0, 0.09, 0), Color("ff6aa8"))
+			paint(r, Toys.cap(0.11, 0.68), Vector3(0, 0.3, -0.24), Color("ff6aa8"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			paint(r, Toys.cap(0.11, 0.6), Vector3(0, 0.5, -0.27), Color("ff6aa8"), Vector3.ONE, Vector3(0, 0, PI / 2))
+			for sx in [-1.0, 1.0]:
+				paint(r, Toys.cap(0.1, 0.5), Vector3(sx * 0.28, 0.3, 0.02), Color("ff6aa8"), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			P.call(r, Toys.cyl(0.24, 0.24, 0.06, 20), Vector3(0, 0.21, 0.04), Color("ffd23a"))
+			for k in 3:
+				P.call(r, Toys.box(Vector3(0.06, 0.012, 0.4)), Vector3(-0.12 + k * 0.12, 0.245, 0.04), Color("3a8ae8"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.03), Vector3(-0.15, 0.56, -0.17), Color("ffffff"), Vector3(2.4, 0.7, 0.5), Vector3.ZERO, false)
+			P.call(r, Toys.cyl(0.02, 0.02, 0.05, 8), Vector3(0.3, 0.3, 0.27), Color("fdfdf4"), Vector3.ONE, Vector3(PI / 2, 0, 0), false)
+		"blowup_dino":   # a puffy green blow-up dino toy with a long neck, a round tummy, spots and a friendly smile
+			P.call(r, Toys.sph(0.24), Vector3(0, 0.26, 0), Color("4ac05a"), Vector3(1.2, 1, 1))
+			P.call(r, Toys.sph(0.17), Vector3(0, 0.24, 0.12), Color("c8f0a0"), Vector3(1, 1, 0.7))
+			P.call(r, Toys.cap(0.08, 0.42), Vector3(0.18, 0.5, 0), Color("4ac05a"), Vector3.ONE, Vector3(0, 0, -0.45))
+			P.call(r, Toys.sph(0.12), Vector3(0.3, 0.74, 0), Color("4ac05a"), Vector3(1.3, 1, 1))
+			P.call(r, Toys.cap(0.06, 0.34), Vector3(-0.32, 0.18, 0), Color("4ac05a"), Vector3.ONE, Vector3(0, 0, -1.2))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cap(0.06, 0.2), Vector3(0.1, 0.07, sx * 0.13), Color("4ac05a"))
+				P.call(r, Toys.cap(0.06, 0.2), Vector3(-0.12, 0.07, sx * 0.13), Color("4ac05a"))
+				P.call(r, Toys.sph(0.035), Vector3(0.36, 0.78, sx * 0.07), Color("fdfdf4"), Vector3(1, 1.2, 0.6), Vector3.ZERO, false)
+				P.call(r, Toys.sph(0.02), Vector3(0.38, 0.78, sx * 0.08), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.04), Vector3(0.43, 0.7, 0), Color("8a2a1f"), Vector3(0.5, 0.5, 1.4), Vector3.ZERO, false)
+			for k in 4:
+				P.call(r, Toys.sph(0.05), Vector3(-0.16 + k * 0.12, 0.47 - absf(k - 1.5) * 0.04, 0), Color("ffd23a"), Vector3(0.7, 1.2, 0.5))
+			var ds := [[-0.12, 0.36, 0.2], [0.08, 0.4, 0.19], [-0.2, 0.24, -0.2], [0.12, 0.3, -0.21]]
+			for d in ds:
+				P.call(r, Toys.sph(0.035), Vector3(d[0], d[1], d[2]), Color("2f8a3c"), Vector3(1, 1, 0.4), Vector3.ZERO, false)
+			P.call(r, Toys.sph(0.04), Vector3(-0.1, 0.42, 0.13), Color("ffffff"), Vector3(0.7, 1.6, 0.5), Vector3.ZERO, false)
+		"bounce_rug":   # a soft stripy bounce mat in red, yellow, blue and green with puffy round edges
+			var rc := ["e8413b", "ffd23a", "3a8ae8", "4ac05a", "e8413b", "ffd23a"]
+			for k in 6:
+				P.call(r, Toys.box(Vector3(0.18, 0.04, 0.9)), Vector3(-0.45 + k * 0.18, 0.02, 0), Color(rc[k]), Vector3.ONE, Vector3.ZERO, false)
+			for sz in [-1.0, 1.0]:
+				P.call(r, Toys.cap(0.035, 1.12), Vector3(0, 0.035, sz * 0.47), Color("fdfdf4"), Vector3(1, 0.7, 1), Vector3(0, 0, PI / 2))
+			for sx in [-1.0, 1.0]:
+				P.call(r, Toys.cap(0.035, 0.98), Vector3(sx * 0.56, 0.035, 0), Color("fdfdf4"), Vector3(1, 0.7, 1), Vector3(PI / 2, 0, 0))
 		"giant_popcorn_tub":   # a giant red and white striped popcorn tub piled high with buttery popcorn and a gold star badge
 			P.call(r, Toys.cyl(0.26, 0.19, 0.55, 20), Vector3(0, 0.275, 0), Color("fdfdf4"))
 			for k in 8:

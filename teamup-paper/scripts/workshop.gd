@@ -1244,6 +1244,22 @@ const ITEMS := [
 		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
 	{"id": "kettlebank", "name": "KETTLE BANK", "what": "The POPCORN MACHINE at home pays 3 more times every visit", "color": "ffd23a",
 		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
+	{"id": "widepump", "name": "WIDE PUMP", "what": "An AIR PUMP's air puffs go farther", "color": "9ee0ff",
+		"levels": [{"gold": 10, "emerald": 3}, {"gold": 14, "emerald": 6, "diamond": 4}]},
+	{"id": "hardpump", "name": "HARD PUMP", "what": "An AIR PUMP hits bad guys harder", "color": "e8413b",
+		"levels": [{"stone": 40, "iron": 12}, {"iron": 18, "diamond": 5, "ruby": 5}]},
+	{"id": "pumppurse", "name": "PUMP PURSE", "what": "+1 coin for every bad guy an AIR PUMP reaches", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "sapphire": 5}]},
+	{"id": "quickpump", "name": "QUICK PUMP", "what": "AIR PUMPS get ready again sooner", "color": "8ad8ff",
+		"levels": [{"iron": 10, "emerald": 3}, {"stone": 40, "iron": 14}]},
+	{"id": "longpuffy", "name": "LONG PUFFY", "what": "Bad guys stay puffed up longer", "color": "ff7ab8",
+		"levels": [{"iron": 12, "amethyst": 3}, {"iron": 16, "amethyst": 6, "diamond": 4}]},
+	{"id": "doubleboing", "name": "DOUBLE BOING", "what": "Every AIR PUMP puffs one more time by itself", "color": "8a5bc4",
+		"levels": [{"gold": 12, "amethyst": 4}, {"gold": 16, "amethyst": 8, "diamond": 6}]},
+	{"id": "beachballpurse", "name": "BEACH BALL PURSE", "what": "+2 coins every time the AIR PUMP at home pays", "color": "3a8ae8",
+		"levels": [{"gold": 10, "ruby": 3}, {"gold": 14, "ruby": 6, "sapphire": 5}]},
+	{"id": "beachballbank", "name": "BEACH BALL BANK", "what": "The AIR PUMP at home pays 3 more times every visit", "color": "ffd23a",
+		"levels": [{"gold": 8, "emerald": 3}, {"gold": 12, "emerald": 6, "amethyst": 5}]},
 ]
 const COLS := 4
 const PAGE := 8               # cards on the screen at once (MORE shows the next 8)
@@ -1599,6 +1615,41 @@ static func bongo_coins(game) -> int:
 ## BONGO BANK: how many more times the BONGO DRUMS at home pay every visit.
 static func bongo_more(game) -> int:
 	return 3 * level(game, "bongobank")
+
+
+## WIDE PUMP / HARD PUMP / PUMP PURSE / QUICK PUMP / LONG PUFFY / DOUBLE BOING (AIR PUMPS).
+static func boingo_far(game) -> float:
+	return 1.5 * level(game, "widepump")
+
+
+static func boingo_dmg(game) -> int:
+	return 2 * level(game, "hardpump")
+
+
+static func boingo_coins(game) -> int:
+	return level(game, "pumppurse")
+
+
+static func boingo_cool(game) -> float:
+	return 1.2 * level(game, "quickpump")
+
+
+static func boingo_stun(game) -> float:
+	return 1.0 * level(game, "longpuffy")
+
+
+static func boingo_echo(game) -> int:
+	return level(game, "doubleboing")
+
+
+## BEACH BALL PURSE: more coins every time the AIR PUMP at home pays.
+static func inflate_coins(game) -> int:
+	return 2 * level(game, "beachballpurse")
+
+
+## BEACH BALL BANK: how many more times the AIR PUMP at home pays every visit.
+static func inflate_more(game) -> int:
+	return 3 * level(game, "beachballbank")
 
 
 ## BIG POPPER / HOT POPPER / POPPER PURSE / QUICK POPPER / EXTRA BUTTER / EXTRA POP (POPCORN MACHINES).

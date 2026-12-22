@@ -96,10 +96,11 @@ const KINDS := {
 	"clawdy": {"name": "CLAWDY", "world": "lighthouse", "color": "ff7a4a", "fly": 0.0, "every": 60.0, "coins": 54, "found": "CLICK CLICK! CLAWDY the hermit crab found 54 coins!"},
 	"nacho": {"name": "NACHO", "world": "taco", "color": "f4cc6a", "fly": 0.0, "every": 60.0, "coins": 55, "found": "CRUNCH CRUNCH! NACHO the chip found 55 coins!"},
 	"kernel": {"name": "KERNEL", "world": "popcornpalace", "color": "ffe27a", "fly": 0.0, "every": 60.0, "coins": 56, "found": "POP POP! KERNEL the popcorn found 56 coins!"},
+	"boingy": {"name": "BOINGY", "world": "bouncycastle", "color": "ff4f9a", "fly": 0.0, "every": 60.0, "coins": 57, "found": "BOING BOING! BOINGY bounced you 57 coins!"},
 	"quackers": {"name": "QUACKERS", "world": "bath", "color": "ffd23a", "fly": 0.0, "every": 60.0, "coins": 10, "found": "QUACK! QUACKERS found 10 coins!"},
 	"bouncy": {"name": "BOUNCY", "world": "playground", "color": "ff5a4a", "fly": 0.0, "every": 60.0, "coins": 9, "found": "BOING! BOUNCY bounced you 9 coins!"},
 }
-const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo", "freckles", "dozer", "hazel", "muffin", "starla", "waggy", "sniffy", "shelby", "cubby", "blinky", "hootie", "binky", "swirly", "ottie", "cosmo", "byte", "mallow", "flutterby", "glimmer", "mittens", "piper", "chewy", "hopsy", "chirpy", "nutmeg", "inchy", "blippy", "sprout", "socky", "drippy", "dimples", "flakey", "speckle", "pino", "pickles", "meaty", "flushy", "clawdy", "nacho", "kernel"]
+const ORDER := ["pip", "polly", "wisp", "bolt", "buzzy", "tock", "fizz", "splish", "chuff", "trot", "ding", "waddles", "dotty", "bouncy", "quackers", "popsy", "mochi", "puff", "bolts", "piggles", "ribby", "ziggy", "snippy", "snoozy", "sprinkles", "button", "sundae", "doodle", "zip", "pepper", "scarab", "ember", "capey", "bleep", "ollie", "turbo", "squish", "rollo", "freckles", "dozer", "hazel", "muffin", "starla", "waggy", "sniffy", "shelby", "cubby", "blinky", "hootie", "binky", "swirly", "ottie", "cosmo", "byte", "mallow", "flutterby", "glimmer", "mittens", "piper", "chewy", "hopsy", "chirpy", "nutmeg", "inchy", "blippy", "sprout", "socky", "drippy", "dimples", "flakey", "speckle", "pino", "pickles", "meaty", "flushy", "clawdy", "nacho", "kernel", "boingy"]
 const ORES := ["iron", "gold", "diamond"]
 const GEMS := ["emerald", "ruby", "amethyst"]
 
@@ -266,6 +267,24 @@ static func pinball() -> Node3D:
 	for k in 5:
 		var a := TAU * k / 5.0
 		P.part(n, P.cyl(0.0, 0.035, 0.1, 4), Vector3(sin(a) * 0.06, 0.7 + cos(a) * 0.06, 0), Color("ffd23a"), Vector3.ONE, Vector3(0, 0, -a), false)
+	return n
+
+
+## BOINGY: a shiny pink bouncy rubber ball with a yellow stripe, big happy eyes and a smile (it always looks ready to hop).
+static func bouncyball_pal() -> Node3D:
+	var P := Toys
+	var n := Node3D.new()
+	P.part(n, P.sph(0.19), Vector3(0, 0.21, 0), Color("ff6ab4"), Vector3(1.05, 0.95, 1.05))
+	P.part(n, P.sph(0.2), Vector3(0, 0.12, 0), Color("ffd23a"), Vector3(1.0, 0.25, 1.0), Vector3.ZERO, false)
+	P.part(n, P.sph(0.05), Vector3(-0.08, 0.33, 0.1), Color("ffd0e4"), Vector3(1, 0.6, 0.5), Vector3(0, 0, 0.5), false)
+	for sx in [-1.0, 1.0]:
+		P.part(n, P.sph(0.045), Vector3(sx * 0.065, 0.28, 0.165), Color("fdfdf4"), Vector3(1, 1.25, 0.55), Vector3.ZERO, false)
+		P.part(n, P.sph(0.026), Vector3(sx * 0.065, 0.275, 0.19), Color("23233a"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.sph(0.009), Vector3(sx * 0.065 - 0.009, 0.287, 0.208), Color("ffffff"), Vector3.ONE, Vector3.ZERO, false)
+		P.part(n, P.sph(0.024), Vector3(sx * 0.12, 0.2, 0.15), Color("ff8ab8"), Vector3(1, 0.7, 0.4), Vector3.ZERO, false)
+	P.part(n, P.sph(0.045), Vector3(0, 0.205, 0.18), Color("a8204a"), Vector3(1.4, 0.6, 0.4), Vector3.ZERO, false)
+	P.part(n, P.sph(0.02), Vector3(0, 0.188, 0.195), Color("ff6a8a"), Vector3(1.2, 0.6, 0.5), Vector3.ZERO, false)
+	P.part(n, P.sph(0.07), Vector3(0, 0.012, 0), Color("c8a0d0"), Vector3(1.6, 0.12, 1.6), Vector3.ZERO, false)
 	return n
 
 
@@ -1738,6 +1757,8 @@ func setup(g, lv: Level, k := "pip", at_slot := 0) -> void:
 			body = nacho_pal()
 		"kernel":
 			body = kernel_pal()
+		"boingy":
+			body = bouncyball_pal()
 		_:
 			body = Toys.baby_dino()
 	add_child(body)

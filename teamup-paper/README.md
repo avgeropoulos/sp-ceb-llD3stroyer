@@ -1532,6 +1532,24 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   `HOME_LABEL_FAR` (40).
 * Standing at the start of the home: 1,137 → 821 draw calls a frame.
 
+## World 101: BOUNCY CASTLE (`bouncycastle`) and BOUNCE KRAG
+
+* Bouncy castle land (`bouncycastle`) on a soft green bouncy floor with a yellow path, sparkles in the air: **AIR PUMPS** on round red
+  bounce mats with yellow and white squares (`Level._boingo_spot`, `boingo_spots`), **bounce houses** with red and white stripy walls,
+  a door and a puffy tower on each corner (`_bounce_house`), **giant beach balls** (`_giant_beach_ball`) and **inflatable slides** with
+  a tall blue tower, a yellow slide and stripy rails (`_bouncy_slide`).
+* **AIR PUMPS** (`scripts/airpump.gd`, class `AirPumps`, `main.gd` `airpumps` / `airpumps_now()`): touch one (`step`, within `R`):
+  PSSHHH-BOING! Its red T-handle pumps up and down and a big ring of air puffs spreads out to `RING` (`SPEED` blocks a second):
+  every bad guy it reaches takes `DMG` and gets PUFFED UP for `STUN` s (`stuck_t`, `puffedup`: a stripy swim ring round its middle
+  and a little pink balloon on its head), and pays `PAY` coin. It never hurts you. Then it gets ready again for `COOL` s.
+* **BOUNCE KRAG** (sky blue shell, a big puffy blow-up crown: a fat red and yellow band and five puffy points with balls on top)
+  is TOO SQUISHY to hurt. His bouncy castle has 4 air pumps (`_make_airpumps`, `BOSS_RING`); a puff that reaches him
+  (`boingo_hit`): PSSHHH-BOING! He's all puffed up for `BOINGO_STUN` s, and hits count double meanwhile.
+* **The AIR PUMP at home** (`main.gd` `home_boingo`, `AirPumps.home_spot`, `home_fun`: with a stripy swim ring and a pink
+  balloon): every puff pays `HOME_PAY` coins (BOING BOING!), `HOME_MAX` times a visit. Test: `tests/airpump_check.gd`.
+* Workshop page 77 (616 pieces): WIDE PUMP (`boingo_far`), HARD PUMP (`boingo_dmg`), PUMP PURSE (`boingo_coins`), QUICK PUMP (`boingo_cool`), LONG PUFFY (`boingo_stun`), DOUBLE BOING (`boingo_echo`), BEACH BALL PURSE (`inflate_coins`), BEACH BALL BANK (`inflate_more`).
+* Test: `tests/bouncycastle_check.gd`.
+
 ## World 100: POPCORN PALACE (`popcornpalace`) and POPCORN KRAG
 
 * Popcorn town (`popcornpalace`) on a soft red carpet with gold carpet paths and red velvet cliffs, sparkles in the air under a
@@ -2917,6 +2935,14 @@ There are 78 island buttons now (home, every world, RAINBOW ROAD): on the map th
 `island_arrow_tap`), and "2 / 6" above them. The page jumps to the island the rocket is near or flying to
 (`show_island_page`), unless you just turned it by hand. Long names get smaller letters so they fit. Test:
 `tests/map_check.gd`.
+
+## 6 bouncy castle decorations (536 in all)
+
+MINI BOUNCE HOUSE (BOING! BOING! BOING! Wheee!), TOY AIR HORN (PSSHH... HONK HONK!) (the two noisy ones are `HomeToys`), HOPPY BALL, BLOW-UP CHAIR (it and the bounce house take the house paint), BLOW-UP DINO and STRIPY BOUNCE RUG (`Decor.ITEMS`, models at the end of `scripts/decor.gd`).
+
+## 1 more PET: BOINGY (79 in all)
+
+* **BOINGY** the shiny pink bouncy ball with a happy face (beat BOUNCE KRAG) finds 57 coins every 60 s (`HomePet.bouncyball_pal()`).
 
 ## 6 popcorn palace decorations (530 in all)
 

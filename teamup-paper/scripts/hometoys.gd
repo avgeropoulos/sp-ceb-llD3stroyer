@@ -149,6 +149,8 @@ const TOYS := {
 	"sizzle_sauce": {"say": "SIZZLE! Ooh, that's SPICY!", "color": "e8413b", "sfx": "zap"},
 	"giant_popcorn_tub": {"say": "POP! POP! POPPITY-POP!", "color": "ffe27a", "sfx": "jump2"},
 	"ticket_machine": {"say": "DING! One ticket for the snack bar, please!", "color": "ffb02e", "sfx": "coin"},
+	"mini_bounce_house": {"say": "BOING! BOING! BOING! Wheee!", "color": "ff6aa8", "sfx": "jump"},
+	"toy_air_horn": {"say": "PSSHH... HONK HONK!", "color": "ffd23a", "sfx": "alert"},
 	"xmas_tree": {"say": "TWINKLE TWINKLE! MERRY CHRISTMAS!", "color": "5ec04a", "sfx": "coin"},
 	"owl_post": {"say": "HOO HOO! GOODNIGHT, CAMPERS!", "color": "8a6a4a", "sfx": "coin"},
 	"start_lights": {"say": "3... 2... 1... GO!", "color": "5ef08a", "sfx": "coin"},
