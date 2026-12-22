@@ -1565,7 +1565,7 @@ Three BUMPERS in a triangle (`PARK_SIDE` apart) on a flat patch near the house (
   for `COOL` s.
 * **FOGHORN KRAG** (sea blue shell, a red and white striped lighthouse with a glowing lamp and a red roof for a tall hat)
   is TOO FOGGY to hurt. His rocky cove has 4 lighthouses (`_make_lighthouses`, `BOSS_RING`); a beam that reaches him
-  (`beamsweep_hit`): WHOOOM! He's all dazzled for `LUMO_STUN` s, and hits count double meanwhile.
+  (`lumo_hit`): WHOOOM! He's all dazzled for `LUMO_STUN` s, and hits count double meanwhile.
 * **The LIGHTHOUSE at home** (`main.gd` `home_lumo`, `Lighthouses.home_spot`, `home_fun`: with a coil of rope and a striped
   float): every flash pays `HOME_PAY` coins (BRIGHT LIGHT!), `HOME_MAX` times a visit. Tests: `tests/lighthouse_check.gd`, `tests/lamphouse_check.gd`.
 * Workshop page 74 (592 pieces): BIG LAMP (`lumo_far`), BRIGHT BEAM (`lumo_dmg`), LAMP PURSE (`lumo_coins`), QUICK LAMP (`lumo_cool`), LONG GLINT (`lumo_stun`), DOUBLE WHOOOM (`lumo_echo`), TIDE PURSE (`foghorn_coins`), TIDE BANK (`foghorn_more`).

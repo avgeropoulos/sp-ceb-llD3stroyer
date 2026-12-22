@@ -4551,7 +4551,7 @@ func _lumo_spot(o: Vector2i, _i: int) -> void:
 			if d2 <= 10:
 				set_cell(o.x + dx, g - 1, o.y + dz, WOOL_RED if d2 > 5 else (WOOL_WHITE if d2 > 1 else WOOL_YELLOW))
 	lumo_spots.append(Vector3(o.x + 0.5, g, o.y + 0.5))
-	keep_out.append([Vector2(o), 5.0])
+	keep_out.append([Vector2(o), 7.0])
 
 
 ## Lighthouse Cove: a big striped lighthouse (2 x 2): red and white stripes, a glowing lantern top and a red roof, on grey rocks.

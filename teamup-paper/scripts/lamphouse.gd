@@ -5,7 +5,7 @@ extends Node3D
 ##               It never hurts you. Then it needs COOL s to get ready again (red light).
 ##   * bad guys: every one the light reaches takes DMG and gets DAZZLED (little spinning stars and a shine over its head)
 ##               for STUN s (it can't hurt you meanwhile), and it pays PAY coin.
-##   * FOGHORN KRAG (his cove has 4): a beam that reaches him (foes.gd `beamsweep_hit`) is the only
+##   * FOGHORN KRAG (his cove has 4): a beam that reaches him (foes.gd `lumo_hit`) is the only
 ##     way to hurt him.
 ##   * at home (`home_fun`): the LIGHTHOUSE (with a coil of rope and a striped float):
 ##     HOME_PAY coins a flash, HOME_MAX times a visit.
@@ -78,10 +78,11 @@ static func _home_ok(lv: Level, x: int, z: int, gy: float, avoid: Array, open: b
 	for a: Vector3 in avoid:
 		if p.distance_to(a) < 8.0:
 			return no
-	for dx in range(-2, 3):
-		for dz in range(-2, 3):
+	var rr := 4 if open else 2   # under open sky, keep trees and terrace walls back a bit too
+	for dx in range(-rr, rr + 1):
+		for dz in range(-rr, rr + 1):
 			var q := p + Vector3(dx, 0, dz)
-			if not Bunny._free(lv, q):
+			if absi(dx) <= 2 and absi(dz) <= 2 and not Bunny._free(lv, q):
 				return no
 			for up in (range(2, 9) if open else [2, 3]):
 				if lv.get_cell(floori(q.x), floori(q.y + 0.1) + up, floori(q.z)) != Level.AIR:
