@@ -290,7 +290,13 @@ class AutoMix internal constructor(private val mixer: Mixer) {
      * known, it has no beat, or it's looping. [maxWait] beats from now at the latest;
      * [patient]: wherever in the song it fits best (Auto DJ).
      */
-    fun planFor(f: Int, t: Int, maxWait: Double = PRESS_WAIT, patient: Boolean = false): MixPlan? {
+    fun planFor(f: Int, t: Int, maxWait: Double = PRESS_WAIT, patient: Boolean = false): MixPlan? = question(f, t, maxWait, patient)?.answer()
+
+    /**
+     * Everything [planFor] goes by, as it is now. Taking it is quick and needs [Mixer.lock]; finding
+     * the best place in a whole song ([Question.answer]) takes a while and needs no lock.
+     */
+    fun question(f: Int, t: Int, maxWait: Double = PRESS_WAIT, patient: Boolean = false): Question? {
         val fd = deck(f); val td = deck(t)
         val fa = fd.analysis ?: return null; val ta = td.analysis ?: return null
         if (fa.map == null || ta.map == null || fd.bpm <= 0 || td.bpm <= 0 || fd.loopOn) return null
@@ -300,11 +306,20 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         // The cue the song was loaded with can move to a better bar; one the DJ set is where it starts.
         val cueFixed = abs(td.cuePoint / td.trackRate - ta.startCueSec()) > 0.002
         val cue = Math.round(ta.beatAt(td.cuePoint / td.trackRate)).toDouble()
-        return MixPlanner.plan(
+        return Question(
             MixPlanner.Song(fa, fb + fd.beatsLeft), fb,
             MixPlanner.Song(ta, ta.beatAt(td.durationSec), cue, cueFixed),
             MixPlanner.Ask(bars, style, maxWait, keyFit(fd, td), ratio, patient),
         )
+    }
+
+    /** What to plan ([question]): out of [from], at beat [now], into [to]. */
+    class Question internal constructor(private val from: MixPlanner.Song, val now: Double, private val to: MixPlanner.Song, private val ask: MixPlanner.Ask) {
+        fun answer(): MixPlan? = MixPlanner.plan(from, now, to, ask)
+
+        /** The same songs, cue, tempo and settings as [o]: its answer still holds while its place lies ahead. */
+        fun sameAs(o: Question) = from.a === o.from.a && to.a === o.to.a && to.cueBeat == o.to.cueBeat && to.cueFixed == o.to.cueFixed &&
+            ask.bars == o.ask.bars && ask.style == o.ask.style && ask.patient == o.ask.patient && ask.ratio == o.ask.ratio && abs(ask.keyFit - o.ask.keyFit) < 0.01
     }
 
     /** How well the two songs' keys will go together during the blend, 0..1 (0.5: not known). */
