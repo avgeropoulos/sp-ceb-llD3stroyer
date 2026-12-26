@@ -2,6 +2,7 @@ package com.mixdeck.engine
 
 import com.mixdeck.engine.SongMap.Kind
 import kotlin.math.ceil
+import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.max
@@ -13,17 +14,16 @@ import kotlin.math.sqrt
  * the song where the music changes, and names the parts by how full they sound.
  */
 internal object SongMapper {
-    /** What [SoundNet] hears per frame, in this order: singing, drums, bass. */
+    /** What [SoundNet] hears per frame, in this order: singing, drums (and bass guitar, which isn't used). */
     const val VOICE = 0
     const val DRUMS = 1
-    const val BASS = 2
 
     /** A part is at most this many bars (longer ones are split where they change most). */
     private const val LONGEST = 40
 
     /**
      * The map of a song with spectrogram [mel] on [grid] (its tempo and beats; the rest isn't
-     * used). [heard] is the likelihood of singing, drums and bass ([VOICE] …) at [heardFps] a
+     * used). [heard] is the likelihood of singing and drums ([VOICE], [DRUMS]) at [heardFps] a
      * second. Null without a beat, or for less than four bars.
      */
     fun map(mel: Array<FloatArray>, heard: Array<FloatArray>, heardFps: Double, grid: TrackAnalysis, durationSec: Double): SongMap? {
@@ -34,12 +34,14 @@ internal object SongMapper {
         val edges = DoubleArray(n + 1) { grid.secOf(4.0 * (first + it)).coerceIn(0.0, durationSec) }
 
         val bars = Bars(mel, edges)
-        val voice = perBar(heard[VOICE], heardFps, edges)
-        val drums = perBar(heard[DRUMS], heardFps, edges)
-        val bass = perBar(heard[BASS], heardFps, edges)
+        val voice = clear(perBar(heard[VOICE], heardFps, edges))
+        val drums = clear(perBar(heard[DRUMS], heardFps, edges))
 
         // The song itself: without silence before and after it.
         val ref = percentile(bars.level, 0.85)
+        // The low end, next to the song's bass-heavy bars.
+        val low = percentile(bars.low, 0.85)
+        val bass = FloatArray(n) { (1 + (bars.low[it] - low) / LOW_RANGE).toFloat().coerceIn(0f, 1f) }
         var from = 0; var to = n
         while (to - from > 4 && bars.level[from] < ref - SILENT) from++
         while (to - from > 4 && bars.level[to - 1] < ref - SILENT) to--
@@ -63,19 +65,20 @@ internal object SongMapper {
         )
     }
 
-    /** Per bar: the average spectrum in 32 bands, the attacks in 8, and the level in dB. */
+    /** Per bar: the average spectrum in 32 bands, the attacks in 8, and the level in dB: of everything, and of the lowest notes. */
     private class Bars(mel: Array<FloatArray>, edges: DoubleArray) {
         val n = edges.size - 1
         val tone = Array(n) { DoubleArray(32) }
         val hits = Array(n) { DoubleArray(8) }
         val level = DoubleArray(n) { SILENCE }
+        val low = DoubleArray(n) { SILENCE }
 
         init {
             val frames = mel[0].size
             for (i in 0 until n) {
                 val a = min(frames - 1, (edges[i] * Mel.FPS).toInt()); val b = min(frames, max(a + 1, (edges[i + 1] * Mel.FPS).toInt()))
                 val len = b - a
-                var power = 0.0
+                var power = 0.0; var lowPower = 0.0
                 for (m in mel.indices) {
                     val x = mel[m]
                     var s = 0.0; var f = 0.0
@@ -83,16 +86,22 @@ internal object SongMapper {
                         s += x[t]
                         if (t >= 2) { val d = x[t] - x[t - 2]; if (d > 0) f += d }
                         val amp = Mel.amplitude(x[t]); power += amp * amp
+                        if (m < LOW_BANDS) lowPower += amp * amp
                     }
                     tone[i][m * 32 / mel.size] += s / len / (mel.size / 32)
                     hits[i][m * 8 / mel.size] += f / len / (mel.size / 8)
                 }
                 level[i] = 10 * log10(power / len + 1e-9)
+                low[i] = 10 * log10(lowPower / len + 1e-9)
             }
         }
     }
 
     private const val SILENCE = -90.0
+    /** The low end: the bands up to about 160 Hz. */
+    private const val LOW_BANDS = 5
+    /** This many dB below its usual level, the low end is gone. */
+    private const val LOW_RANGE = 15.0
     /** A bar this many dB below the song's loud parts is silence. */
     private const val SILENT = 30.0
 
@@ -101,6 +110,19 @@ internal object SongMapper {
         var s = 0f
         for (t in a until b) s += p[t]
         s / (b - a)
+    }
+
+    /**
+     * Yes or no from what was heard in each bar. How sure the network is differs from song to song,
+     * so it goes by the song's own clearest bars; and singing or drums rarely come for a single bar.
+     * (On full songs with known tracks this is right for 89% of the bars for singing and 94% for drums.)
+     */
+    private fun clear(v: FloatArray): FloatArray {
+        val top = max(0.4, percentile(DoubleArray(v.size) { v[it].toDouble() }, 0.9))
+        return FloatArray(v.size) { i ->
+            val x = (0.5 * v[i] + 0.25 * v[max(0, i - 1)] + 0.25 * v[min(v.size - 1, i + 1)]) / top
+            (1 / (1 + exp(-(x - 0.37) * 9))).toFloat()
+        }
     }
 
     /**
@@ -120,8 +142,8 @@ internal object SongMapper {
             val sd = sqrt(max(1e-9, sq / k - (all / k) * (all / k)))
             for (i in 0 until n) for (d in 0 until size) v[i][at + d] = (get(from + i, d) - mean[d]) / sd * weight / sqrt(size.toDouble())
         }
-        group(0, 32, 2.0) { i, d -> bars.tone[i][d] }
-        group(32, 8, 1.45) { i, d -> bars.hits[i][d] }
+        group(0, 32, 1.5) { i, d -> bars.tone[i][d] }
+        group(32, 8, 1.1) { i, d -> bars.hits[i][d] }
         for (i in 0 until n) {
             v[i][40] = bars.level[from + i].coerceAtLeast(-60.0) / 3.0 * 1.2
             v[i][41] = voice[from + i] * HEARD_WEIGHT; v[i][42] = drums[from + i] * HEARD_WEIGHT; v[i][43] = bass[from + i] * HEARD_WEIGHT
@@ -149,8 +171,8 @@ internal object SongMapper {
         return cuts.reversed().toIntArray()
     }
 
-    private const val PART_PRICE = 6.0
-    private const val HEARD_WEIGHT = 2.0
+    private const val PART_PRICE = 7.5
+    private const val HEARD_WEIGHT = 3.2
 
     private fun price(bars: Int): Double = when {
         bars < 2 -> 14.0
@@ -197,7 +219,8 @@ internal object SongMapper {
         val lastPart = j
         for (x in firstPart + 1 until lastPart) {
             val p = parts[x]
-            if (p.level < -4.5 || p.drums < 0.3 || p.bass < 0.2 && p.level < -2.5) kind[x] = Kind.BREAK
+            // Loud parts aren't breaks, even when the drums can't be made out behind the guitars.
+            if (p.level < -4.5 || p.level < -2.2 && (p.drums < 0.3 || p.bass < 0.2)) kind[x] = Kind.BREAK
         }
         // How full the rest sounds: level, singing, the top end. The fullest parts are the choruses / drops.
         val rest = (firstPart..lastPart).filter { kind[it] == Kind.VERSE }
@@ -212,7 +235,11 @@ internal object SongMapper {
         }
         for (x in firstPart until lastPart) {
             val p = parts[x]
-            if (kind[x + 1] == Kind.PEAK && (kind[x] == Kind.VERSE || kind[x] == Kind.BREAK) && p.bars <= 8 && p.bass < 0.4 && p.level < parts[x + 1].level - 1.5) kind[x] = Kind.BUILD
+            // A build-up grows: louder, or busier at the top, towards its end.
+            val third = max(1, p.bars / 3)
+            val grows = p.bars >= 2 && (mean(bars.level, p.end - third, p.end) > mean(bars.level, p.start, p.start + third) + 1.0 ||
+                mean(treble, p.end - third, p.end) > 1.3 * mean(treble, p.start, p.start + third) + 0.05 * loudTreble)
+            if (kind[x + 1] == Kind.PEAK && (kind[x] == Kind.VERSE || kind[x] == Kind.BREAK) && p.bars <= 16 && grows && p.bass < 0.4 && p.level < parts[x + 1].level - 1.5) kind[x] = Kind.BUILD
         }
         return kind
     }

@@ -20,13 +20,22 @@ import kotlin.math.roundToInt
  *     and slows down keeps every beat where it was played, smoothed over its neighbours.
  */
 internal object BeatFinder {
-    /** Beats found: [times] in seconds, and each one's place in its bar (0 = the first beat) in [place]. */
-    class Tracked(val times: DoubleArray, val place: IntArray, val beatsPerBar: Int, val strength: Double)
+    /**
+     * Beats found: [times] in seconds, and each one's place in its bar (0 = the first beat) in [place].
+     * [strength] is how likely the beats are on average, [peaked] how many times likelier than any
+     * other moment of the song.
+     */
+    class Tracked(val times: DoubleArray, val place: IntArray, val beatsPerBar: Int, val strength: Double, val peaked: Double) {
+        /** Whether this is music with a beat: not noise, a drone or silence, where any moment is as good as another. */
+        val real get() = times.size >= 8 && strength >= 0.2 && peaked >= 1.9
+    }
 
     /** The song's grid: a steady one ([beats] null) or every beat's time. [firstBeatSec] starts a bar. */
     class Grid(val bpm: Double, val firstBeatSec: Double, val beats: DoubleArray?, val beatZero: Int, val strength: Double, val beatsPerBar: Int)
 
     const val MIN_BPM = 55.0
+    /** Songs slower than this count twice as fast. */
+    private const val SLOWEST = 60.0
     const val MAX_BPM = 215.0
 
     /** The tracker's time steps per second. */
@@ -114,7 +123,15 @@ internal object BeatFinder {
             j = b
         }
         out.reverse()
-        return out.toDoubleArray()
+        return quicker(out.toDoubleArray())
+    }
+
+    /** Beats slower than one a second are nearly always every other beat of the song: [t] with the ones between them. */
+    private fun quicker(t: DoubleArray): DoubleArray {
+        if (t.size < 3) return t
+        val gaps = DoubleArray(t.size - 1) { t[it + 1] - t[it] }.also { it.sort() }
+        if (gaps[gaps.size / 2] <= 60 / SLOWEST) return t
+        return DoubleArray(2 * t.size - 1) { if (it % 2 == 0) t[it / 2] else (t[it / 2] + t[it / 2 + 1]) / 2 }
     }
 
     // ------------------------------------------------------------------ 2. bars
@@ -134,7 +151,8 @@ internal object BeatFinder {
         // Songs in 3 are rare here: they have to be clearly likelier.
         val inThree = three.second > four.second + 0.02 * n + 6
         val path = if (inThree) three.first else four.first
-        return Tracked(times, path, if (inThree) 3 else 4, strength)
+        val mean = if (beat.isEmpty()) 0.0 else beat.average()
+        return Tracked(times, path, if (inThree) 3 else 4, strength, strength / max(1e-3, mean))
     }
 
     /** The highest value of [a] within 60 ms of [sec]. */

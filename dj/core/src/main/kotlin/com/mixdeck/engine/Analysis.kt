@@ -174,7 +174,7 @@ object Analyzer {
             val heard = BEATS.run(spectrum) { progress(0.45f + it * 0.25f) }
             val run = BeatFinder.bars(BeatFinder.track(heard[0]), heard[0], heard[1])
             progress(0.8f)
-            val g = if (run.strength < NO_BEAT) null else BeatFinder.settle(run, attacks!!, seconds)
+            val g = if (!run.real) null else BeatFinder.settle(run, attacks!!, seconds)
             if (g == null) result(0.0, 0.0) else result(g.bpm, g.firstBeatSec, g.beats, g.beatZero)
         }
         if (grid.bpm <= 0) { progress(1f); return grid }
@@ -188,9 +188,6 @@ object Analyzer {
     private val BEATS by lazy { SoundNet.resource("beats.net") }
     /** Hears singing, drums and bass. */
     private val PARTS by lazy { SoundNet.resource("parts.net") }
-
-    /** Speech, ambient music and noise: the beats of the best grid are this unlikely on average. */
-    private const val NO_BEAT = 0.2
 
     /**
      * Runs [first] here and [others] on their own threads, and waits for all of them. An exception
