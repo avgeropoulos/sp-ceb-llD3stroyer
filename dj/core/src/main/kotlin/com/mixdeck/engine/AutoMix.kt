@@ -51,11 +51,13 @@ class AutoMix internal constructor(private val mixer: Mixer) {
 
     /** How MIX hands over (Settings → MIX style). Near a song's end or without a beat it blends [SMOOTH]ly. */
     enum class Style {
+        /** The best of the others for each pair of songs ([MixPlanner]). */
+        AUTO,
         SMOOTH, ECHO, FILTER, QUICK;
 
         companion object {
-            /** The style saved under [name] (as hosts store it), or [SMOOTH]. */
-            fun of(name: String?) = values().firstOrNull { it.name == name } ?: SMOOTH
+            /** The style saved under [name] (as hosts store it), or [AUTO]. */
+            fun of(name: String?) = values().firstOrNull { it.name == name } ?: AUTO
         }
     }
 

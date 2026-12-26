@@ -57,11 +57,12 @@ class MenusTest {
         assertEquals("MIX blends over 8 bars", Menus.Settings.mixCaption(8))
         assertEquals("MIX blends over 16 bars", Menus.Settings.mixCaption(16, com.mixdeck.engine.AutoMix.Style.ECHO))
         assertEquals("Quick takes 4 beats; the other styles blend over 8 bars", Menus.Settings.mixCaption(8, com.mixdeck.engine.AutoMix.Style.QUICK))
-        assertEquals(listOf("Smooth", "Echo out", "Filter", "Quick"), com.mixdeck.engine.AutoMix.STYLES.map { Menus.Settings.styleLabel(it) })
+        assertEquals(listOf("Auto", "Smooth", "Echo out", "Filter", "Quick"), com.mixdeck.engine.AutoMix.STYLES.map { Menus.Settings.styleLabel(it) })
         assertEquals("MIX style", Menus.Settings.MIX_STYLE)
         // Hosts save the style by name; anything unknown is the default.
         assertEquals(com.mixdeck.engine.AutoMix.Style.ECHO, com.mixdeck.engine.AutoMix.Style.of("ECHO"))
-        assertEquals(com.mixdeck.engine.AutoMix.Style.SMOOTH, com.mixdeck.engine.AutoMix.Style.of(null))
+        assertEquals(com.mixdeck.engine.AutoMix.Style.AUTO, com.mixdeck.engine.AutoMix.Style.of(null))
+        assertEquals("MIX blends over up to 8 bars", Menus.Settings.mixCaption(8, com.mixdeck.engine.AutoMix.Style.AUTO))
         assertEquals("MixDeck 1.123 · YouTube downloads are for personal use only.", Menus.guideFooter("1.123"))
     }
 

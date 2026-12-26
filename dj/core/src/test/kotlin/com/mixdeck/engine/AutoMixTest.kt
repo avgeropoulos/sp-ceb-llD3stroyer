@@ -595,7 +595,7 @@ class AutoMixTest {
 
     /** Every style runs to the end and leaves a clean handover; each hands back without a jump when the crossfader is touched. */
     @Test fun everyStyleFinishesAndHandsBack() {
-        for (style in AutoMix.STYLES) {
+        for (style in AutoMix.STYLES - AutoMix.Style.AUTO) {
             val m = smoothSetup(style)
             m.a.fx.type = FxType.REVERB; m.a.fx.amount = 0.3f
             m.mixPressed()
@@ -605,6 +605,7 @@ class AutoMixTest {
                 AutoMix.Style.ECHO -> "Mixing into Pick Up the Pieces over 8 bars with an echo out · touch the crossfader to take over"
                 AutoMix.Style.FILTER -> "Mixing into Pick Up the Pieces over 8 bars with a filter sweep · touch the crossfader to take over"
                 AutoMix.Style.QUICK -> "Quick mix into Pick Up the Pieces · touch the crossfader to take over"
+                AutoMix.Style.AUTO -> error("chosen per song")
             }, m.autoMix.message)
             assertEquals(if (style == AutoMix.Style.QUICK) 4.0 else 32.0, m.autoMix.length)
             var echoed = false; var filtered = 0f

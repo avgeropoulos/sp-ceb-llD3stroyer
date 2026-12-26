@@ -53,12 +53,15 @@ object Menus {
         fun barsLabel(bars: Int) = "$bars bars"
 
         /** The caption under the MIX length choices (Quick has its own length). */
-        fun mixCaption(bars: Int, style: AutoMix.Style = AutoMix.Style.SMOOTH) =
-            if (style == AutoMix.Style.QUICK) "Quick takes 4 beats; the other styles blend over $bars bars"
-            else "MIX blends over $bars bars"
+        fun mixCaption(bars: Int, style: AutoMix.Style = AutoMix.Style.SMOOTH) = when (style) {
+            AutoMix.Style.QUICK -> "Quick takes 4 beats; the other styles blend over $bars bars"
+            AutoMix.Style.AUTO -> "MIX blends over up to $bars bars"
+            else -> "MIX blends over $bars bars"
+        }
 
         /** A MIX style's name on its button. */
         fun styleLabel(style: AutoMix.Style) = when (style) {
+            AutoMix.Style.AUTO -> "Auto"
             AutoMix.Style.SMOOTH -> "Smooth"
             AutoMix.Style.ECHO -> "Echo out"
             AutoMix.Style.FILTER -> "Filter"
@@ -67,6 +70,7 @@ object Menus {
 
         /** What the chosen MIX style does, under its buttons. */
         fun styleCaption(style: AutoMix.Style) = when (style) {
+            AutoMix.Style.AUTO -> "Picks the best way for each pair of songs, so nobody sings over anybody and drops land right"
             AutoMix.Style.SMOOTH -> "Eases the new song in at the same loudness, swaps the basses gently and ends with the old song's phrase"
             AutoMix.Style.ECHO -> "Blends in, then the old song leaves on an echo at the end of its phrase"
             AutoMix.Style.FILTER -> "The old song sweeps out through a rising filter as the new one comes in"
