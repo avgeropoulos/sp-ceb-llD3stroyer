@@ -7,6 +7,7 @@ import com.mixdeck.engine.Deck
 import com.mixdeck.engine.FxType
 import com.mixdeck.engine.Mixer
 import com.mixdeck.engine.Sampler
+import com.mixdeck.engine.SongMap
 import com.mixdeck.engine.TrackAnalysis
 import kotlin.math.PI
 import kotlin.math.abs
@@ -462,6 +463,19 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
                     k++
                 }
             }
+            // Where a new part of the song starts, and which.
+            a.map?.let { m ->
+                text.textAlign = Paint.Align.LEFT; text.textSize = unit * 0.95f
+                for (sec in m.sections) {
+                    val sx = cx + ((a.secOf(sec.start * 4.0) - pos) * pps).toFloat()
+                    if (sx < r.left - r.width() * 0.2f || sx > r.right) continue
+                    fill.color = partColor(sec.kind)
+                    c.drawRect(sx - 1f, r.top + r.height() * 0.6f, sx + 1f, r.bottom, fill)
+                    text.color = partColor(sec.kind)
+                    c.drawText(sec.kind.label, sx + unit * 0.35f, r.bottom - unit * 0.35f, text)
+                }
+                text.textAlign = Paint.Align.CENTER
+            }
             // Cue and hot cue markers.
             fun marker(frame: Double, color: Int, label: String) {
                 val mx = cx + ((frame / d.trackRate - pos) * pps).toFloat()
@@ -483,7 +497,16 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         }
     }
 
-    /** The whole track at a glance. Tap to jump. */
+    /** The colour of a part of a song, on the strip under its overview and in the close-up. */
+    private fun partColor(k: SongMap.Kind): Int = when (k) {
+        SongMap.Kind.INTRO, SongMap.Kind.OUTRO -> 0xFF78909C.toInt()
+        SongMap.Kind.VERSE -> 0xFF64B5F6.toInt()
+        SongMap.Kind.BUILD -> 0xFFFFB74D.toInt()
+        SongMap.Kind.PEAK -> 0xFFFF5C8A.toInt()
+        SongMap.Kind.BREAK -> 0xFF9575CD.toInt()
+    }
+
+    /** The whole track at a glance, with its parts in a coloured strip below. Tap to jump. */
     inner class Overview(r: RectF, private val i: Int) : Ctl(r) {
         private val d: Deck get() = mixer.decks[i]
         private var cacheFor: TrackAnalysis? = null
@@ -507,13 +530,29 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
                 }
             }
             val p = if (d.durationSec > 0) (d.positionSec / d.durationSec).toFloat() else 0f
-            val cy = r.centerY(); val half = r.height() * 0.45f
+            // The parts of the song take the bottom of the strip, when they're known.
+            val map = a.map?.takeIf { d.durationSec > 0 }
+            val stripH = if (map != null) (r.height() * 0.16f).coerceAtLeast(3f) else 0f
+            fun xAt(beat: Double) = r.left + r.width() * (a.secOf(beat) / d.durationSec).toFloat().coerceIn(0f, 1f)
+            if (map != null) for (sec in map.sections) {
+                val x0 = xAt(sec.start * 4.0); val x1 = xAt(sec.end * 4.0)
+                if (x1 - x0 < 1f) continue
+                fill.color = blend(partColor(sec.kind), bg, if (x1 < r.left + r.width() * p) 0.6f else 0f)
+                c.drawRect(x0, r.bottom - stripH, maxOf(x0 + 1f, x1 - 1f), r.bottom, fill)
+            }
+            val cy = r.top + (r.height() - stripH) / 2; val half = (r.height() - stripH) * 0.45f
             stroke.strokeWidth = 2f
             for (k in bars.indices) {
                 val x = r.left + k * 2f
                 val played = (k.toFloat() / bars.size) < p
                 stroke.color = if (played) blend(deckColor(i), bg, 0.6f) else deckColor(i)
                 c.drawLine(x, cy - bars[k] * half, x, cy + bars[k] * half, stroke)
+            }
+            // Where MIX leaves this song, or where it comes in: the stretch both songs are heard together.
+            mixStretch(i)?.let { (from, to) ->
+                val x0 = xAt(from); val x1 = xAt(to).coerceAtLeast(xAt(from) + 3f)
+                fill.color = 0x40FFFFFF; c.drawRect(x0, r.top, x1, r.bottom - stripH, fill)
+                fill.color = nextTeal; c.drawRect(x0 - 1f, r.top, x0 + 1f, r.bottom - stripH, fill)
             }
             fill.color = Color.WHITE
             val px = r.left + r.width() * p
@@ -698,6 +737,21 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
     }
 
     // ------------------------------------------------------------------ MIX
+
+    /** The beats of deck [i]'s song during which the planned (or running) blend plays both songs, or null. */
+    private fun mixStretch(i: Int): Pair<Double, Double>? {
+        val am = mixer.autoMix
+        val p = am.plan?.takeIf { am.state != AutoMix.State.IDLE } ?: return null
+        return when (i) {
+            am.from -> p.outBeat to p.outBeat + p.beats
+            am.to -> {
+                val a = mixer.decks[am.from]; val b = mixer.decks[am.to]
+                val r = if (a.effectiveBpm > 0) b.effectiveBpm / a.effectiveBpm else 1.0
+                p.inBeat to p.inBeat + p.beats * (if (r > 1.5) 2.0 else if (r < 0.67) 0.5 else 1.0)
+            }
+            else -> null
+        }
+    }
 
     /** The deck MIX would blend into, if a new song waits there (or both decks play). */
     private fun mixInto(): Int? {
@@ -886,8 +940,8 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         keyBanner.set(W * 0.35f, topH + pad * 0.25f, W * 0.65f, topH + pad * 1.75f + ovH)
 
         var y = topH + pad
-        ctls += Overview(RectF(pad, y, W / 2 - pad / 2, y + ovH), 0).h("Whole song A · $tap to jump there").k("ov0")
-        ctls += Overview(RectF(W / 2 + pad / 2, y, W - pad, y + ovH), 1).h("Whole song B · $tap to jump there").k("ov1")
+        ctls += Overview(RectF(pad, y, W / 2 - pad / 2, y + ovH), 0).h("Whole song A, its parts in colour · $tap to jump there").k("ov0")
+        ctls += Overview(RectF(W / 2 + pad / 2, y, W - pad, y + ovH), 1).h("Whole song B, its parts in colour · $tap to jump there").k("ov1")
         y += ovH + pad
         ctls += Lane(RectF(pad, y, W - pad, y + laneH), 0).h("Deck A close-up · beat lines on top · drag to scratch").k("lane0")
         y += laneH + pad * 0.5f
