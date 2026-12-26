@@ -332,6 +332,7 @@ class App : Console.Host {
             KeyEvent.VK_F1 -> SwingUtilities.invokeLater { openGuide() }
             KeyEvent.VK_N -> if (ok("next")) SwingUtilities.invokeLater { suggestNext(console.nextPlan()) }
             KeyEvent.VK_M -> if (ok("mix")) console.mixTapped()
+            KeyEvent.VK_5 -> if (ok("auto")) console.autoTapped()
             // Esc closes the labels first; only then the tutorial.
             KeyEvent.VK_ESCAPE -> if (console.helpMode) console.helpMode = false else console.tutorial = null
             else -> return false

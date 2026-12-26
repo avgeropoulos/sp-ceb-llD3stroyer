@@ -145,9 +145,9 @@ object MixPlanner {
         score += if (to.cueFixed) 0.0 else 0.35 * phrase(m, SongMap.barOf(b))
         score += landing(m, alone, 1.0) + landing(m, SongMap.barOf(b + 4 * floor(beats / 8) * ask.ratio), 0.4)
         score -= 28 * max(0.0, 0.65 - m.mean(m.loud, alone, alone + 8).toDouble())
-        val first = SongMap.barOf(4 * ceil(to.cueBeat / 4 - 1e-6))
-        val skipped = SongMap.barOf(b) - first
-        if (skipped > 0) score -= 0.16 * skipped + 6 * max(0f, m.mean(m.loud, first, first + skipped) - 0.5f)
+        // Bars of the new song nobody gets to hear: an instrumental intro is easily missed, a verse isn't.
+        for (y in SongMap.barOf(4 * ceil(to.cueBeat / 4 - 1e-6)) until SongMap.barOf(b))
+            score -= 0.15 + 0.6 * m.vocalsAt(y) * m.loudAt(y) + 0.4 * max(0f, m.loudAt(y) - 0.5f)
 
         // ---- style and length: what was asked for, unless something else is clearly better
         score -= when (style) { AutoMix.Style.SMOOTH -> 0.0; AutoMix.Style.FILTER -> 3.0; AutoMix.Style.ECHO -> 4.0; else -> 9.0 } *

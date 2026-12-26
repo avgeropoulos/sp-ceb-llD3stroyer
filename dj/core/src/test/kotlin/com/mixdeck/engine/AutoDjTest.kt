@@ -79,7 +79,7 @@ class AutoDjTest {
         assertTrue(outs.all { it == 64.0 }, "each at the outro (bar 16): $outs")
         assertEquals(0, quiet, "never silent")
         assertEquals(listOf(1 to 0, 0 to 1, 1 to 0), r.asked.take(3).map { it.first to it.second })
-        assertTrue(r.said.first().startsWith("Auto DJ: Song 2 comes in in 0:3"), r.said.toString())
+        assertTrue(r.said.first().startsWith("Auto DJ: next is Song 2 in 0:3"), r.said.toString())
     }
 
     @Test fun startsFromNothing() {

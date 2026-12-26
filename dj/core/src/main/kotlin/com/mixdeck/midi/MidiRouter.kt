@@ -128,6 +128,7 @@ class MidiRouter(
             "double" -> act { decks[i].loopResize(2.0) }
             "fx" -> act { decks[i].fx.on = !decks[i].fx.on }
             "mix" -> console.mixTapped()
+            "auto" -> console.autoTapped()
             "next" -> next()
             "rec" -> record()
             "keys" -> console.bassOpen = !console.bassOpen

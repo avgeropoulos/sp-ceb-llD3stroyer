@@ -39,6 +39,7 @@ data class MidiAction(val id: String, val label: String, val type: MidiType, val
             add(MidiAction("xfader", "Crossfader", MidiType.CENTER, -1, "xfader"))
             add(MidiAction("master", "Master volume", MidiType.KNOB, -1, null))
             add(MidiAction("mix", "MIX (blend into the next song)", MidiType.BUTTON, -1, "mix"))
+            add(MidiAction("auto", "AUTO (Auto DJ on / off)", MidiType.BUTTON, -1, "auto"))
             add(MidiAction("next", "NEXT (suggest a song)", MidiType.BUTTON, -1, "next"))
             add(MidiAction("rec", "REC start / stop", MidiType.BUTTON, -1, null))
             add(MidiAction("keys", "KEYS panel open / close", MidiType.BUTTON, -1, "bass"))

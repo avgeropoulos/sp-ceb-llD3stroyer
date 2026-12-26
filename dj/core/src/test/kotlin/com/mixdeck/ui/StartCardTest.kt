@@ -45,6 +45,7 @@ class StartCardTest {
         override fun retryTutorialSongs() { calls += "retry" }
         override fun splitCueOff() { calls += "splitCueOff" }
         override fun openGuide() { calls += "guide" }
+        override fun autoPick(onto: Int, after: Int?): Boolean { calls += "auto$onto"; return true }
     }
 
     private fun setup(computer: Boolean = false): Pair<Mixer, Console> {
@@ -89,6 +90,10 @@ class StartCardTest {
         c.tapAt(c.startBtns[0])
         assertEquals(listOf("library0"), calls)
         c.tapAt(c.startBtns[1])
+        for (k in 0 until 50) { if (calls.last() == "auto0") break; Thread.sleep(20) }
+        assertEquals("auto0", calls.last(), "the second has Auto DJ find a first song")
+        c.autoDj.stop()
+        c.tapAt(c.startBtns[2])
         assertEquals("tutorial", calls.last())
     }
 

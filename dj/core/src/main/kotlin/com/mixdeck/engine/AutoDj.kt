@@ -55,7 +55,7 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
     private var told: Any? = null
     /** The plan Auto DJ gave MIX to follow. */
     private var handed: MixPlan? = null
-    private var thread: Thread? = null
+    @Volatile private var thread: Thread? = null
 
     /** On: it carries on from what plays, or starts what's loaded, or finds a first song. */
     @Synchronized fun start() = start(ownThread = true)
@@ -66,12 +66,15 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
         plan = null; asked = null; askedAbout = null; lastDeck = null; lastPcm = null; told = null; handed = null
         state = State.FINDING
         if (!ownThread) return
-        thread = Thread({
+        // Known as [thread] before it runs: it stops as soon as it isn't the current one.
+        val t = Thread({
             while (on && Thread.currentThread() === thread) {
                 try { tick(System.nanoTime() / 1_000_000) } catch (e: Exception) { e.printStackTrace() }
                 try { Thread.sleep(TICK_MS) } catch (e: InterruptedException) { break }
             }
-        }, "Auto DJ").apply { isDaemon = true; start() }
+        }, "Auto DJ").apply { isDaemon = true }
+        thread = t
+        t.start()
     }
 
     /** Off: nothing more happens by itself. A blend that's running finishes; one it only got ready is called off. */
@@ -190,7 +193,7 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
         val s = secondsToMix() ?: return
         if (s < 12) return // MIX's own message follows at once
         val why = p.why.firstOrNull()?.let { ", $it" } ?: ""
-        host.say("Auto DJ: ${mixer.decks[t].title} comes in in ${clock(s)}$why", t)
+        host.say("Auto DJ: next is ${mixer.decks[t].title} in ${clock(s)}$why", t)
     }
 
     private fun find(onto: Int, after: Int?, nowMs: Long) {

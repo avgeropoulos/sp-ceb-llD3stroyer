@@ -13,7 +13,7 @@ object Shortcuts {
         "load1" to "B", "cue1" to "O", "play1" to "P", "sync1" to "I", "loop1_4" to "U", "fx1" to "Y",
         "hc1_0" to "7", "hc1_1" to "8", "hc1_2" to "9", "hc1_3" to "0",
         // Top bar
-        "next" to "N", "mix" to "M", "help" to "H",
+        "next" to "N", "mix" to "M", "auto" to "5", "help" to "H",
         // Mixer
         "xfader" to "← ↓ →", "pad0" to "Z", "pad1" to "X", "pad2" to "C", "pad3" to "V",
         // Instrument keys (KEYS pad): the home row plays the eight notes
