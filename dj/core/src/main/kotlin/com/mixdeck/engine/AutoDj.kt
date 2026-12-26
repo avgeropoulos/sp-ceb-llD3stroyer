@@ -6,10 +6,14 @@ import kotlin.math.abs
  * Auto DJ: keeps the music going by itself. While it's [on], it has the host put the best next song
  * on the free deck, waits for the right place in the playing song ([MixPlanner], with no hurry) and
  * lets [AutoMix] blend there; then the next one. The DJ can step in at any time: load another song
- * on the free deck, tap MIX to go now, or grab the crossfader; Auto DJ carries on from whatever plays.
+ * on the free deck, tap MIX to go now, stop the music, or grab the crossfader; Auto DJ carries on
+ * from whatever plays.
+ *
+ * While it's off it can still work out where the best place to MIX is ([advise]), for the console
+ * to show.
  *
  * [tick] does the work, a few times a second on its own thread ([start]); it never holds
- * [Mixer.lock] for long. The host's answers may come from any thread.
+ * [Mixer.lock] for long. The host is called from that thread, and may answer from any.
  */
 class AutoDj(private val mixer: Mixer, private val host: Host) {
     interface Host {
@@ -30,31 +34,38 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
         fun say(text: String, deck: Int)
     }
 
-    /** What Auto DJ is doing. */
-    enum class State { OFF, FINDING, WAITING, MIXING }
+    /** What Auto DJ is doing. [PAUSED]: the DJ stopped the music, so it waits for the DJ. */
+    enum class State { OFF, FINDING, WAITING, MIXING, PAUSED }
 
     @Volatile var state = State.OFF; private set
     val on: Boolean get() = state != State.OFF
 
-    /** Where the next blend starts, once it's planned. */
+    /** The best place to go from deck [from]'s song to the new one waiting on the other deck, or null when that's not known. */
     @Volatile var plan: MixPlan? = null; private set
-    /** The deck the next blend leaves. */
     @Volatile var from = 0; private set
 
+    /** What [plan] was worked out for. */
     private var asked: AutoMix.Question? = null
-    private var askedAt = Long.MIN_VALUE / 2
-    /** The song [findSong][Host.findSong] was last asked to follow (this: none). */
+    /** The song [findSong][Host.findSong] was last asked to follow (this: none), and when. */
     private var askedAbout: Any? = null
-    private var lastFrom: Int? = null
+    private var askedAt = 0L
+    /** The deck (and its song) that played last while Auto DJ was on. */
+    private var lastDeck: Int? = null
+    private var lastPcm: Pcm? = null
     private var told: Any? = null
+    /** The plan Auto DJ gave MIX to follow. */
+    private var handed: MixPlan? = null
     private var thread: Thread? = null
 
-    /** Switches Auto DJ on (it starts by itself with what's playing or loaded) or off (the music plays on). */
-    @Synchronized fun toggle() { if (on) stop() else start() }
+    /** On: it carries on from what plays, or starts what's loaded, or finds a first song. */
+    @Synchronized fun start() = start(ownThread = true)
 
-    @Synchronized fun start() {
+    /** [ownThread] false: the caller calls [tick] (tests). */
+    @Synchronized internal fun start(ownThread: Boolean) {
         if (on) return
-        state = State.FINDING; plan = null; asked = null; askedAt = Long.MIN_VALUE / 2; askedAbout = null; told = null
+        plan = null; asked = null; askedAbout = null; lastDeck = null; lastPcm = null; told = null; handed = null
+        state = State.FINDING
+        if (!ownThread) return
         thread = Thread({
             while (on && Thread.currentThread() === thread) {
                 try { tick(System.nanoTime() / 1_000_000) } catch (e: Exception) { e.printStackTrace() }
@@ -63,15 +74,15 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
         }, "Auto DJ").apply { isDaemon = true; start() }
     }
 
-    /** Off: nothing more happens by itself. A blend that's running finishes; one that's only waiting to start is called off. */
+    /** Off: nothing more happens by itself. A blend that's running finishes; one it only got ready is called off. */
     @Synchronized fun stop() {
         if (!on) return
         state = State.OFF; plan = null; asked = null
         thread = null
-        synchronized(mixer.lock) { mixer.autoMix.let { if (it.state == AutoMix.State.ARMED && it.plan != null) it.pressed() } }
+        synchronized(mixer.lock) { mixer.autoMix.let { if (it.state == AutoMix.State.ARMED && it.plan != null && it.plan === handed) it.pressed() } }
     }
 
-    /** Real seconds until the next blend starts, or null when it isn't planned yet (or no beat to count by). */
+    /** Real seconds until the [plan]ned place, or null without one. */
     fun secondsToMix(): Double? {
         val p = plan ?: return null
         val d = mixer.decks[from]
@@ -79,70 +90,103 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
         return if (bpm > 0) ((p.outBeat - d.beatPosition()) * 60 / bpm).coerceAtLeast(0.0) else null
     }
 
+    private fun live(): List<Int> = synchronized(mixer.lock) {
+        (0..1).filter { k -> mixer.decks[k].let { it.playing && !it.previewing || it.pendingStart } }
+    }
+
+    private fun waiting(k: Int) = mixer.decks[k].loaded && host.fresh(k)
+
+    /** The answer to [q], worked out again when something about the songs changed or its place has gone by. */
+    private fun answer(q: AutoMix.Question): MixPlan? {
+        val old = asked; val p = plan
+        if (p != null && old != null && q.sameAs(old) && q.now <= p.outBeat - 1 && q.now >= old.now - 4) return p
+        asked = q
+        return q.answer()
+    }
+
+    /**
+     * While Auto DJ is off: works out the best place to MIX the new song that waits, if one does.
+     * It changes nothing but [plan]. Call it now and then, always on the same background thread.
+     */
+    fun advise() {
+        if (on) return
+        val live = live()
+        val f = live.singleOrNull()?.takeIf { mixer.autoMix.state == AutoMix.State.IDLE && waiting(1 - it) }
+        val q = f?.let { synchronized(mixer.lock) { mixer.autoMix.question(it, 1 - it, Double.MAX_VALUE, patient = true) } }
+        val p = if (q == null) null else { if (f != from) asked = null; answer(q) }
+        synchronized(this) { if (!on) { if (f != null) from = f; plan = p } }
+    }
+
     /** One look at the decks; does whatever is next. [nowMs] is any steady clock. */
     fun tick(nowMs: Long) {
         if (!on) return
-        val am = mixer.autoMix
-        if (am.state != AutoMix.State.IDLE) { set(State.MIXING, null); lastFrom = am.from; return }
-        val live = synchronized(mixer.lock) { (0..1).filter { k -> mixer.decks[k].let { it.playing && !it.previewing } || mixer.decks[k].pendingStart } }
+        if (mixer.autoMix.state != AutoMix.State.IDLE) return set(State.MIXING, null)
+        val live = live()
         when (live.size) {
-            2 -> set(State.WAITING, null) // someone is mixing by hand
+            0 -> silence(nowMs)
             1 -> keepGoing(live[0], nowMs)
-            else -> startUp(nowMs)
+            else -> set(State.WAITING, null) // someone is mixing by hand
         }
     }
 
-    /** Nothing plays: start the song that's ready, or have one found. */
-    private fun startUp(nowMs: Long) {
-        set(State.FINDING, null)
-        // A song that waits, on the deck that didn't play last if both have one.
-        val order = if (lastFrom == 0) listOf(1, 0) else listOf(0, 1)
-        val ready = order.firstOrNull { mixer.decks[it].loaded && host.fresh(it) }
-        if (ready != null) {
-            synchronized(mixer.lock) {
-                val d = mixer.decks[ready]
-                if (d.loaded && !d.playing) {
-                    if (!d.scratching) d.startAt(d.cuePoint)
-                    mixer.crossfader = if (ready == 0) -1f else 1f
-                }
-            }
-            return
+    /** Nothing plays: start the song that's ready, or have one found. Unless the DJ stopped it. */
+    private fun silence(nowMs: Long) {
+        val d = mixer.decks
+        val last = lastDeck
+        if (last != null && d[last].pcm != null && d[last].pcm === lastPcm && left(last) > ENDED_SEC) {
+            if (state != State.PAUSED) host.say("Auto DJ waits while the music is stopped: ▶ to go on", last)
+            return set(State.PAUSED, null)
         }
-        find(order.first(), null, nowMs)
+        val order = if (last == 0 || last == null && mixer.crossfader > 0.05f) listOf(1, 0) else listOf(0, 1)
+        // Just switched on, with a song stopped part way: that one goes on.
+        val ready = order.firstOrNull { waiting(it) } ?: if (last == null) order.firstOrNull { d[it].loaded && left(it) > RESUME_SEC } else null
+        if (ready == null) {
+            set(State.FINDING, null)
+            return if (last != null && d[last].loaded) find(1 - last, last, nowMs) else find(order.first(), null, nowMs)
+        }
+        val fresh = host.fresh(ready)
+        synchronized(mixer.lock) {
+            val x = d[ready]
+            if (!on || x.playing || x.scratching || !x.loaded) return
+            if (fresh) x.startAt(x.cuePoint) else x.play()
+            mixer.crossfader = if (ready == 0) -1f else 1f
+        }
     }
+
+    private fun left(k: Int) = mixer.decks[k].let { it.durationSec - it.positionSec }
 
     /** Deck [f] plays alone: get the next song ready on the other one, and go when the time comes. */
     private fun keepGoing(f: Int, nowMs: Long) {
         val t = 1 - f
-        from = f; lastFrom = f
-        if (!mixer.decks[t].loaded || !host.fresh(t)) {
+        if (f != from) { from = f; asked = null }
+        lastDeck = f; lastPcm = mixer.decks[f].pcm
+        if (!waiting(t)) {
             set(State.FINDING, null)
-            find(t, f, nowMs)
-            return
+            return find(t, f, nowMs)
         }
         val am = mixer.autoMix
+        // The DJ picked another song for that deck and it's still on its way: hold on while there's time.
+        val hold = host.coming(t) && am.secondsLeft(f) > am.mixSeconds(f) + SWAP_SEC
         val q = synchronized(mixer.lock) { am.question(f, t, Double.MAX_VALUE, patient = true) }
         if (q == null) {
-            // No bars to plan by: blend just before the song ends.
+            // Nothing to plan by (no beat, or its parts aren't known): blend just before the song ends.
             set(State.WAITING, null)
-            if (am.secondsLeft(f) <= am.mixSeconds(f) + NO_PLAN_MARGIN) synchronized(mixer.lock) { if (am.state == AutoMix.State.IDLE) am.pressed() }
+            if (!hold && am.secondsLeft(f) <= am.mixSeconds(f) + NO_PLAN_MARGIN) go(null)
             return
         }
-        var p = plan
-        val old = asked
-        // Planned once per pair of songs; again when something about them changes, or its place has gone by.
-        if (p == null || old == null || !q.sameAs(old) || q.now > p.outBeat - 1 || q.now < old.now - 4) { p = q.answer(); asked = q }
+        val p = answer(q)
         set(State.WAITING, p)
-        if (p == null) {
-            // Too close to the end for a planned blend: MIX does what still fits.
-            synchronized(mixer.lock) { if (am.state == AutoMix.State.IDLE) am.pressed() }
-            return
-        }
-        if (told !== mixer.decks[t].pcm) { told = mixer.decks[t].pcm; announce(p, f, t) }
-        if (p.outBeat - q.now <= LEAD_BEATS) synchronized(mixer.lock) { if (on && am.state == AutoMix.State.IDLE) am.follow(p) }
+        if (p == null) return go(null) // too close to the end for a planned blend: MIX does what still fits
+        if (told !== mixer.decks[t].pcm) { told = mixer.decks[t].pcm; announce(p, t) }
+        if (!hold && p.outBeat - q.now <= LEAD_BEATS) go(p)
     }
 
-    private fun announce(p: MixPlan, f: Int, t: Int) {
+    private fun go(p: MixPlan?) = synchronized(mixer.lock) {
+        val am = mixer.autoMix
+        if (on && am.state == AutoMix.State.IDLE) { if (p == null) am.pressed() else am.follow(p); handed = am.plan }
+    }
+
+    private fun announce(p: MixPlan, t: Int) {
         val s = secondsToMix() ?: return
         if (s < 12) return // MIX's own message follows at once
         val why = p.why.firstOrNull()?.let { ", $it" } ?: ""
@@ -155,7 +199,7 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
         val about = after?.let { mixer.decks[it].pcm } ?: this
         if (about === askedAbout && nowMs - askedAt < ASK_AGAIN_MS) return
         askedAt = nowMs; askedAbout = about
-        if (!host.findSong(onto, after)) { host.say("Auto DJ needs a first song: pick one and it takes over from there", -1); stop() }
+        if (!host.findSong(onto, after)) { stop(); host.say("Auto DJ needs a first song: load one and it takes over from there", -1) }
     }
 
     private fun set(s: State, p: MixPlan?) { synchronized(this) { if (on) { state = s; plan = p } } }
@@ -168,6 +212,11 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
         /** MIX takes over this many beats ahead, so its countdown shows. */
         private const val LEAD_BEATS = 8.0
         private const val NO_PLAN_MARGIN = 3.0
+        /** A song this close to its end has ended (nobody stopped it). */
+        private const val ENDED_SEC = 0.1
+        private const val RESUME_SEC = 20.0
+        /** Another song on its way is waited for until this long before the blend has to start. */
+        private const val SWAP_SEC = 20.0
         /** If no song came (a failed download), the host is asked again after this long. */
         private const val ASK_AGAIN_MS = 15_000L
     }

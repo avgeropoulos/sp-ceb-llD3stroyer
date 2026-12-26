@@ -16,11 +16,11 @@ class AutoDjTest {
     private val block = 512
     private val pcm = FloatArray(sr * 48) { (sin(2 * PI * 220 * it / sr) * 0.2).toFloat() }.let { ShortArrayPcm.fromFloats(it, it, sr) }
 
-    /** 48 s at 120 BPM: 24 bars, the outro from bar 16. */
-    private fun song(map: Boolean = true): TrackAnalysis {
-        val e = FloatArray(48 * 150) { 0.5f }
-        val on = FloatArray(24) { 0.8f }
-        val m = SongMap(0, on, on, on, FloatArray(24), listOf(SongMap.Section(Kind.INTRO, 0, 4), SongMap.Section(Kind.PEAK, 4, 16), SongMap.Section(Kind.OUTRO, 16, 24)))
+    /** [bars] bars at 120 BPM (24: 48 s), the last third its outro. */
+    private fun song(map: Boolean = true, bars: Int = 24): TrackAnalysis {
+        val e = FloatArray(bars * 2 * 150) { 0.5f }
+        val on = FloatArray(bars) { 0.8f }
+        val m = SongMap(0, on, on, on, FloatArray(bars), listOf(SongMap.Section(Kind.INTRO, 0, 4), SongMap.Section(Kind.PEAK, 4, bars * 2 / 3), SongMap.Section(Kind.OUTRO, bars * 2 / 3, bars)))
         return TrackAnalysis(120.0, 0.0, 150, e, FloatArray(e.size), FloatArray(e.size), map = m.takeIf { map })
     }
 
@@ -36,14 +36,16 @@ class AutoDjTest {
 
         fun load(k: Int, a: TrackAnalysis) {
             n++
-            synchronized(mixer.lock) { mixer.decks[k].load(ShortArrayPcm.fromFloats(FloatArray(pcm.frames) { pcm.left(it) }, FloatArray(pcm.frames) { pcm.right(it) }, sr), a, "Song $n", "", -14.0) }
+            val frames = a.peak.size / 150 * sr
+            val x = FloatArray(frames) { pcm.left(it % pcm.frames) }
+            synchronized(mixer.lock) { mixer.decks[k].load(ShortArrayPcm.fromFloats(x, x, sr), a, "Song $n", "", -14.0) }
         }
         override fun findSong(onto: Int, after: Int?): Boolean {
             asked += onto to after
             if (songs.isEmpty()) return false
             load(onto, songs.removeAt(0)); return true
         }
-        override fun coming(deck: Int) = false
+        override fun coming(deck: Int) = deck == onItsWay
         override fun fresh(deck: Int) = mixer.decks[deck].pcm !== heard[deck]
         override fun say(text: String, deck: Int) { said += text }
 
@@ -56,7 +58,9 @@ class AutoDjTest {
             }
         }
         /** On, without its own thread: the test looks for it. */
-        fun switchOn() { dj.start(); val f = AutoDj::class.java.getDeclaredField("thread").apply { isAccessible = true }; (f.get(dj) as Thread).let { f.set(dj, null); it.interrupt(); it.join() } }
+        fun switchOn() = dj.start(ownThread = false)
+        /** A song on its way to a deck, as the host says. */
+        var onItsWay = -1
     }
 
     @Test fun keepsTheMusicGoing() {
@@ -115,5 +119,61 @@ class AutoDjTest {
         r.dj.stop()
         r.run(60.0)
         assertFalse(r.mixer.decks[0].playing); assertFalse(r.mixer.decks[1].playing); assertEquals(2, r.asked.size)
+    }
+
+    /** Stopping the music stops Auto DJ's hand too; ▶ goes on. */
+    @Test fun stoppingTheMusicIsRespected() {
+        val r = Rig(MutableList(3) { song() })
+        r.load(0, song()); r.mixer.decks[0].play()
+        r.switchOn(); r.run(6.0)
+        r.mixer.decks[0].pause(); r.run(10.0)
+        assertEquals(AutoDj.State.PAUSED, r.dj.state); assertTrue(r.mixer.decks.none { it.playing })
+        assertEquals(1, r.said.count { "waits while the music is stopped" in it })
+        r.mixer.decks[0].play(); r.run(40.0)
+        assertTrue(r.mixer.decks[1].playing)
+    }
+
+    /** Switched on with a song stopped part way: it goes on from there. */
+    @Test fun carriesOnWithTheSongThatWasStopped() {
+        val r = Rig(MutableList(3) { song() })
+        r.load(1, song()); r.mixer.decks[1].play(); r.run(5.0); r.mixer.decks[1].pause()
+        r.switchOn(); r.run(1.0)
+        assertTrue(r.mixer.decks[1].playing); assertTrue(r.mixer.decks[1].positionSec > 5.0); assertEquals(1f, r.mixer.crossfader)
+    }
+
+    /** A song that ran out with nothing ready: the next one starts as soon as it's there. */
+    @Test fun aLateSongStartsAsSoonAsItComes() {
+        val r = Rig(mutableListOf(song()))
+        r.load(0, song()); r.mixer.decks[0].play(); r.run(47.0)
+        r.onItsWay = 1
+        r.switchOn(); r.run(5.0)
+        assertTrue(r.mixer.decks.none { it.playing }); assertTrue(r.asked.isEmpty())
+        r.onItsWay = -1; r.load(1, song()); r.run(0.5)
+        assertTrue(r.mixer.decks[1].playing); assertEquals(1f, r.mixer.crossfader)
+    }
+
+    /** The DJ picks another song: the one that waited doesn't start while the new one is on its way. */
+    @Test fun anotherPickIsWaitedFor() {
+        val r = Rig(mutableListOf(song()))
+        r.load(0, song(bars = 48)); r.mixer.decks[0].play()
+        r.switchOn(); r.run(2.0)
+        r.mixer.decks[0].seekFraction(60.0 / 96); r.onItsWay = 1
+        r.run(5.0) // past the outro at 64 s
+        assertFalse(r.mixer.decks[1].playing); assertEquals(AutoMix.State.IDLE, r.mixer.autoMix.state)
+        r.onItsWay = -1; r.load(1, song()); r.run(9.0)
+        assertTrue(r.mixer.decks[1].playing); assertEquals("Song 3", r.mixer.decks[1].title)
+    }
+
+    /** Off, it still knows the best place, without doing anything. */
+    @Test fun advisesWithoutActing() {
+        val r = Rig(mutableListOf())
+        r.load(0, song()); r.load(1, song()); r.mixer.decks[0].play(); r.run(1.0)
+        r.dj.advise()
+        assertEquals(64.0, r.dj.plan!!.outBeat); assertEquals(0, r.dj.from); assertFalse(r.dj.on)
+        assertTrue(abs(r.dj.secondsToMix()!! - 31.0) < 0.2)
+        r.run(40.0) { r.dj.advise() }
+        assertFalse(r.mixer.decks[1].playing); assertTrue(r.said.isEmpty())
+        r.mixer.decks[0].pause(); r.dj.advise()
+        assertEquals(null, r.dj.plan)
     }
 }
