@@ -166,8 +166,9 @@ jobs:
 
   publish:
     needs: [android, desktop]
-    # Publish when the phone app built and was signed, even if one desktop build failed.
-    if: always() && github.event_name != 'pull_request' && needs.android.result == 'success' && needs.android.outputs.signed == 'true'
+    # Publish only when every build worked: a release with one computer's download missing would keep
+    # offering that computer the update and installing the old version (version.json is shared).
+    if: always() && github.event_name != 'pull_request' && needs.android.result == 'success' && needs.android.outputs.signed == 'true' && needs.desktop.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
