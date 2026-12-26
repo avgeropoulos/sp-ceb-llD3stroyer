@@ -108,12 +108,7 @@ class QuickCache(private val file: File, private val ttlMs: Long = TTL_MS, priva
     private fun save() {
         val arr = JSONArray()
         for ((vid, e) in map) arr.put(toJson(e.p).put("vid", vid).put("at", e.at).put("v", VERSION))
-        runCatching {
-            file.parentFile?.mkdirs()
-            val tmp = File(file.path + ".tmp")
-            tmp.writeText(arr.toString())
-            if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
-        }
+        file.writeSafely(arr.toString())
     }
 
     companion object {

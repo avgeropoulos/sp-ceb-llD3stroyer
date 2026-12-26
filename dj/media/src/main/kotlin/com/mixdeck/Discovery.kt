@@ -1,5 +1,6 @@
 package com.mixdeck
 
+import com.mixdeck.engine.NextRank
 import org.json.JSONArray
 import org.json.JSONObject
 import org.schabi.newpipe.extractor.NewPipe
@@ -45,9 +46,14 @@ import java.util.concurrent.TimeoutException
  * asked too (in parallel, at most [extraTimeoutMs]), so "like this" reaches past the seed's artist
  * and its closest scene.
  *
- * Fallbacks: if the video can't be played here (blocked label video, removed upload) or gives too
- * few songs, another upload of the same song is found by search and used instead; as a last resort
- * the list is topped up with other songs by the same artist.
+ * What speaks for each song is kept ([Found]): how high it stands in how many lists, its year and
+ * album, whether its artist is "similar" to the seed's. [companions] returns it all; [related] and
+ * [relatedTo] only the songs.
+ *
+ * Fallbacks: if the video can't be played here (blocked label video, removed upload) and its radio
+ * is only what's popular locally ([belongs]), or it gives too few songs, another upload of the same
+ * song is found by search and used instead; as a last resort the list is topped up with other
+ * songs by the same artist.
  *
  * All calls block (network), so call them off the UI thread. They throw [IOException] only when
  * nothing at all could be reached (offline, rate limited); otherwise they return what was found,
@@ -56,6 +62,36 @@ import java.util.concurrent.TimeoutException
 object Discovery {
     /** Who sings a song and what it is called, cleaned for display ("Nelly", "Ride Wit Me"). */
     data class SongId(val artist: String, val title: String)
+
+    /** A song YouTube offers after another one, and what speaks for it. */
+    data class Found(
+        val r: YtResult,
+        /** How strongly YouTube ties the two, 0..1: its places in all the lists that have it, added up ([NextRank.strength]). */
+        val strength: Double = Double.NaN,
+        /** How many different lists have it: the radio, the mix, "You might also like", its neighbours' radios. */
+        val sources: Int = 0,
+        /** When it came out, as YouTube Music says; 0 = unknown (also for a "Greatest Hits": that year isn't the song's). */
+        val year: Int = 0,
+        val album: String = "",
+        /** How often the video was watched; 0 = unknown (songs show their album instead). */
+        val views: Long = 0,
+        /** YouTube Music calls its artist similar to the other song's. */
+        val similarArtist: Boolean = false,
+    )
+
+    /** What goes with a song, best first. */
+    class Companions(
+        /** The song itself as YouTube Music knows it, or null. */
+        val seed: Found?,
+        val songs: List<Found>,
+        /** Artists YouTube Music calls similar to the song's. */
+        val similarArtists: List<String> = emptyList(),
+        /** Every list that matters answered. When not, the songs are asked for again sooner. */
+        val complete: Boolean = true,
+    ) {
+        /** The song's year, or the years its companions come from when YouTube doesn't say; 0 = unknown. */
+        val year: Int by lazy { seed?.year?.takeIf { it > 0 } ?: usualYear(songs) }
+    }
 
     /** Shortest and longest song kept, in seconds: drops shorts and clips, and mixes/compilations. */
     @Volatile var minSec = 90L
@@ -88,8 +124,11 @@ object Discovery {
      */
     @Volatile var alwaysUseWatchPage = false
 
-    /** How long a song's suggestions are reused before asking YouTube again. */
-    @Volatile var cacheMs = 30 * 60_000L
+    /** How long a song's suggestions are reused before asking YouTube again … */
+    @Volatile var cacheMs = 60 * 60_000L
+
+    /** … and when part of YouTube didn't answer. */
+    @Volatile var cachePartMs = 4 * 60_000L
 
     /** Optional trace of what happened (sources, timings, why songs were dropped). */
     @Volatile var log: ((String) -> Unit)? = null
@@ -98,19 +137,52 @@ object Discovery {
 
     // ---------------------------------------------------------------- public API
 
-    /** Songs that would plausibly come next after this YouTube video, best first, junk filtered, duplicates and the seed song removed. */
-    fun related(videoUrl: String, limit: Int = 20): List<YtResult> {
-        val id = YouTube.videoId(videoUrl) ?: throw IllegalArgumentException("Not a YouTube video link: $videoUrl")
+    /**
+     * Songs that would plausibly come next after this YouTube video, with what speaks for each: up
+     * to [KEEP] of them, best first, junk filtered, duplicates and the seed song removed. Asked once
+     * per song (see [cacheMs]); two callers at the same time share one answer.
+     */
+    fun companions(videoUrl: String): Companions {
+        val id = idOf(videoUrl)
         YouTube.init()
-        return cached("v:$id:$limit") { discover(id, null, limit, null) }
+        return cached("v:$id") { discover(id, null, null) }
     }
 
-    /** For songs we only know by title/artist (e.g. a file from the phone): find the song on YouTube, then return related(). */
-    fun relatedTo(title: String, artist: String, limit: Int = 20): List<YtResult> {
+    /** [companions] for a song we only know by title and artist (e.g. a file from the phone): it's looked up on YouTube first. */
+    fun companionsTo(title: String, artist: String): Companions {
         YouTube.init()
-        val hint = SongId(artist.trim(), stripDecorations(title.trim().replace(TRACK_NO, "")))
-        return cached("t:${key(hint.artist)}|${key(hint.title)}:$limit") { relatedToUncached(hint, limit) }
+        val hint = hintOf(title, artist)
+        return cached("t:" + nameOf(hint)) { companionsToUncached(hint) }
     }
+
+    /**
+     * What goes with a song played earlier: only its radio (one request), or everything when
+     * [companions] has been asked for it lately. Enough to see which songs go with several.
+     */
+    fun radio(videoUrl: String): Companions {
+        val id = idOf(videoUrl)
+        YouTube.init()
+        return fresh("v:$id") ?: cached("r:$id") { radioOnly(id, null) }
+    }
+
+    /** [radio] for a song we only know by title and artist. */
+    fun radioTo(title: String, artist: String): Companions {
+        YouTube.init()
+        val hint = hintOf(title, artist)
+        return fresh("t:" + nameOf(hint)) ?: cached("rt:" + nameOf(hint)) {
+            findSong(hint).firstOrNull()?.let { radioOnly(it.id, hint) } ?: Companions(null, emptyList())
+        }
+    }
+
+    /** Only the songs of [companions], the first [limit]. */
+    fun related(videoUrl: String, limit: Int = 20): List<YtResult> = companions(videoUrl).songs.take(limit).map { it.r }
+
+    /** Only the songs of [companionsTo], the first [limit]. */
+    fun relatedTo(title: String, artist: String, limit: Int = 20): List<YtResult> = companionsTo(title, artist).songs.take(limit).map { it.r }
+
+    private fun idOf(videoUrl: String) = YouTube.videoId(videoUrl) ?: throw IllegalArgumentException("Not a YouTube video link: $videoUrl")
+    private fun hintOf(title: String, artist: String) = SongId(artist.trim(), stripDecorations(title.trim().replace(TRACK_NO, "")))
+    private fun nameOf(h: SongId) = "${key(h.artist)}|${key(h.title)}"
 
     /**
      * Songs in a style, for twists (see [TwistSearch]): YouTube Music's songs for [query] ("70s disco
@@ -119,7 +191,7 @@ object Discovery {
      */
     fun styleSongs(query: String): List<YtResult> {
         YouTube.init()
-        return cached("s:$query") {
+        return cachedList("s:$query") {
             val songs = runCatching { search(query, YoutubeSearchQueryHandlerFactory.MUSIC_SONGS) }.getOrDefault(emptyList())
                 .mapIndexedNotNull { i, it -> streamCand(it, Src.ARTIST, i + 1)?.r }
             val all = if (songs.size >= 15) songs else songs + runCatching { playlistSongs(query) }
@@ -137,11 +209,17 @@ object Discovery {
     }
 
     /** Forgets cached suggestions (e.g. after the user asks for fresh ones). */
-    fun clearCache() = synchronized(resultCache) { resultCache.clear() }
+    fun clearCache() {
+        synchronized(resultCache) { resultCache.clear() }
+        synchronized(companionCache) { companionCache.clear() }
+    }
 
     /** The song in a result, for display and for comparing with the library: artist and title without "(Official Video)", "ft. ..." etc. */
     fun songOf(r: YtResult): SongId = synchronized(parsedCache) { parsedCache[r.id] }?.let { SongId(it.artist, it.song) }
         ?: parse(r.title, r.artist, null, emptyMap(), emptyList(), emptyList()).let { SongId(it.artist, it.song) }
+
+    /** The year a video's song came out, if YouTube said so while the app was running; else 0. */
+    fun yearOf(videoId: String): Int = synchronized(years) { years[videoId] ?: 0 }
 
     /** True if two songs are the same song (any upload, any language/script of the same title, covers included). */
     fun sameSong(a: SongId, b: SongId): Boolean = same(parsedHint(a), parsedHint(b))
@@ -197,9 +275,41 @@ object Discovery {
     // ---------------------------------------------------------------- cache
 
     private val resultCache = LinkedHashMap<String, Pair<Long, List<YtResult>>>()
+    private val companionCache = LinkedHashMap<String, Pair<Long, Companions>>()
     private val TRACK_NO = Regex("""^\s*\d{1,3}\s*[-._)]\s*""")
 
-    private fun cached(k: String, compute: () -> List<YtResult>): List<YtResult> {
+    /** Songs kept per song asked about: more than anyone scrolls through, so "More like this" needs no new request. */
+    const val KEEP = 80
+
+    /** Fewer than this and another upload of the song is tried … */
+    private const val ENOUGH = 12
+
+    /** … or the list is topped up with the artist's own songs. */
+    private const val WANTED = 20
+
+    /** One lock per song being asked about (a few songs may share one), so nobody asks YouTube the same thing twice at once. */
+    private val asking = Array(16) { Any() }
+
+    /** The cached answer for [k], if it's fresh. */
+    private fun fresh(k: String): Companions? = synchronized(companionCache) {
+        companionCache[k]?.let { (t, v) -> v.takeIf { System.currentTimeMillis() - t < if (v.complete) cacheMs else cachePartMs } }
+    }
+
+    private fun cached(k: String, compute: () -> Companions): Companions {
+        fresh(k)?.let { return it }
+        return synchronized(asking[Math.floorMod(k.hashCode(), asking.size)]) {
+            fresh(k) ?: compute().also { v ->
+                // An answer cut short (its screen closed, the song changed) isn't what YouTube thinks.
+                if (v.songs.isNotEmpty() && !Thread.currentThread().isInterrupted) synchronized(companionCache) {
+                    companionCache.remove(k)
+                    companionCache[k] = System.currentTimeMillis() to v
+                    if (companionCache.size > 64) companionCache.remove(companionCache.keys.first())
+                }
+            }
+        }
+    }
+
+    private fun cachedList(k: String, compute: () -> List<YtResult>): List<YtResult> {
         val now = System.currentTimeMillis()
         synchronized(resultCache) { resultCache[k]?.let { (t, v) -> if (now - t < cacheMs) return v } }
         val v = compute()
@@ -210,17 +320,24 @@ object Discovery {
         return v
     }
 
-    private fun relatedToUncached(hint: SongId, limit: Int): List<YtResult> {
+    private fun companionsToUncached(hint: SongId): Companions {
         val uploads = findSong(hint)
         trace("relatedTo '${hint.artist} - ${hint.title}': ${uploads.size} matching uploads" +
             uploads.take(3).joinToString("") { "\n   ${it.id} ${it.title} | ${it.artist}" })
         if (uploads.isEmpty()) {
             // Not on YouTube under that name: other songs by the artist are still a sensible guess.
-            if (hint.artist.isBlank()) return emptyList()
+            if (hint.artist.isBlank()) return Companions(null, emptyList())
             val cands = runCatching { artistSongs(hint.artist) }.getOrElse { throw IOException("YouTube search failed", it) }
-            return rank(cands, emptySet(), parsedHint(hint), limit)
+            return Companions(null, rank(cands, emptySet(), parsedHint(hint), KEEP))
         }
-        return discover(uploads.first().id, hint, limit, uploads.drop(1))
+        return discover(uploads.first().id, hint, uploads.drop(1))
+    }
+
+    /** A song's radio alone, ranked like everything else. */
+    private fun radioOnly(id: String, hint: SongId?): Companions {
+        val radio = ytmRadio(id)
+        val seed = parsedSeed(hint, radio.seed?.r, radio.cands)
+        return Companions(radio.seed?.let(::foundSeed), rank(radio.cands, setOf(id), seed, KEEP), complete = radio.cands.isNotEmpty())
     }
 
     // ---------------------------------------------------------------- the search
@@ -229,71 +346,98 @@ object Discovery {
      * Where a song came from and how much that source counts. TAB = YouTube Music's "Related" tab
      * for the song ("You might also like": mostly other artists); HOP = the radio of one of the best
      * songs by another artist, which reaches further from the seed's own scene.
+     *
+     * The weights (and [RANK_SOFT]) come from checking how often each source's songs are in the
+     * playlists people made around five very different songs: the radio's in 9% of them (its first five
+     * 15%), the mix's about as often, songs in both 17%, songs only the tab or a neighbour's radio has 4%.
      */
-    private enum class Src(val weight: Double) { RADIO(1.0), MIX(0.7), TAB(0.6), HOP(0.45), RELATED(0.35), ARTIST(0.15) }
+    private enum class Src(val weight: Double) { RADIO(1.0), MIX(0.6), TAB(0.25), HOP(0.25), RELATED(0.2), ARTIST(0.1) }
+
+    /** A song's vote in a list is weight / (this + its place): the first few count more, but the fortieth still counts. */
+    private const val RANK_SOFT = 25.0
+
+    /** A neighbour's radio shorter than this isn't a real one (YouTube Music has none for some videos): left out. */
+    private const val HOP_MIN = 20
 
     /** YouTube Music's answer for one video: the seed as it describes it, its radio, and its "Related" tab's id (if it has one). */
-    private class Radio(val seed: YtResult?, val cands: List<Cand>, val relatedTab: String?)
+    private class Radio(val seed: Cand?, val cands: List<Cand>, val relatedTab: String?)
+
+    /** YouTube Music's "Related" tab: "You might also like", and the artists it calls similar. */
+    private class Tab(val cands: List<Cand>, val similarArtists: List<String>)
 
     /** A song offered by one source, at a rank (1 = first) in that source's list; [w] scales the source's weight. */
     private data class Cand(
         val r: YtResult, val src: Src, val rank: Int,
         val channel: String, val ytmArtist: String? = null, val videoType: String? = null, val short: Boolean = false,
-        val w: Double = 1.0,
+        val w: Double = 1.0, val year: Int = 0, val album: String = "", val views: Long = 0,
     )
 
-    /** One video's sources. Strong = a real radio or mix came back (not just the noisy related videos). */
-    private class Round(val cands: List<Cand>, val seed: YtResult?, val unavailable: Boolean, val strong: Boolean, val failures: List<Throwable>, val asked: Int)
+    /**
+     * One video's sources. Strong = a real radio or mix came back (not just the noisy related
+     * videos). [junkRadio]: the video can't be played here and the radio isn't about it.
+     */
+    private class Round(
+        val cands: List<Cand>, val seed: Cand?, val similar: List<String>, val unavailable: Boolean, val junkRadio: Boolean, val strong: Boolean,
+        val failures: List<Throwable>, val asked: Int, val complete: Boolean,
+    )
 
-    private fun discover(seedId: String, hint: SongId?, limit: Int, knownUploads: List<YtResult>?): List<YtResult> {
+    private fun discover(seedId: String, hint: SongId?, knownUploads: List<YtResult>?): Companions {
         val t0 = System.nanoTime()
         val rounds = ArrayList<Round>()
         val extra = ArrayList<Cand>()
         val seedIds = mutableSetOf(seedId)
         val failures = ArrayList<Throwable>()
         var asked = 0
-        val enough = minOf(limit, 12)
-        // A video that can't be played here gets a radio of whatever is popular locally: ignore it.
+        // A video that can't be played here can get a radio of whatever is popular locally: ignore it.
         // Once some upload gave a real radio/mix, the weak rounds' (noisy) songs count for less.
         fun candidates(): List<Cand> {
             val anyStrong = rounds.any { it.strong }
             return rounds.flatMap { r ->
-                val c = if (r.unavailable) r.cands.filter { it.src != Src.RADIO } else r.cands
+                val c = if (r.junkRadio) r.cands.filter { it.src != Src.RADIO } else r.cands
                 if (anyStrong && !r.strong) c.map { it.copy(w = 0.3) } else c
             } + extra
         }
 
         val first = round(seedId)
         rounds += first; failures += first.failures; asked += first.asked
-        val seed = parsedSeed(hint, first.seed, candidates())
-        var result = rank(candidates(), seedIds, seed, limit)
+        val seed = parsedSeed(hint, first.seed?.r, candidates())
+        fun ranked() = rank(candidates(), seedIds, seed, KEEP, rounds.flatMap { it.similar })
+        var result = ranked()
 
-        if (!first.strong || result.size < enough) {
-            trace(if (first.unavailable) "seed $seedId is not playable here: trying other uploads" else "weak sources (${result.size} songs): trying other uploads")
+        if (!first.strong || result.size < ENOUGH) {
+            trace(if (first.junkRadio) "seed $seedId is not playable here: trying other uploads" else "weak sources (${result.size} songs): trying other uploads")
             val uploads = knownUploads ?: runCatching { otherUploads(seed, seedId) }.getOrElse { failures += it; emptyList() }
             for (u in uploads.filter { it.id !in seedIds }.take(3)) {
                 if (elapsedMs(t0) > timeoutMs * 2) break
                 seedIds += u.id
                 val r = round(u.id)
                 rounds += r; failures += r.failures; asked += r.asked
-                result = rank(candidates(), seedIds, seed, limit)
-                if (r.strong && result.size >= enough) break
+                result = ranked()
+                if (r.strong && result.size >= ENOUGH) break
             }
         }
         if (hops > 0 && rounds.any { it.strong } && elapsedMs(t0) < timeoutMs) {
-            val hopCands = hop(result, seedIds, seed)
-            if (hopCands.isNotEmpty()) { extra += hopCands; result = rank(candidates(), seedIds, seed, limit) }
+            val hopCands = hop(result.map { it.r }, seedIds, seed)
+            if (hopCands.isNotEmpty()) { extra += hopCands; result = ranked() }
         }
-        if (result.size < limit && seed.artist.isNotBlank()) {
+        if (result.size < WANTED && seed.artist.isNotBlank()) {
             asked++
             runCatching { artistSongs(seed.artist) }.onSuccess { extra += it }.onFailure { failures += it }
-            result = rank(candidates(), seedIds, seed, limit)
+            result = ranked()
         }
         trace("done in ${elapsedMs(t0)} ms: ${result.size} songs, ${failures.size}/$asked sources failed")
         if (result.isEmpty() && asked > 0 && failures.size >= asked) {
             throw IOException("Couldn't reach YouTube for suggestions", failures.firstOrNull())
         }
-        return result
+        // The song's own year: the first upload YouTube Music knows as a song (a video has no year).
+        val known = rounds.mapNotNull { it.seed }
+        return Companions((known.firstOrNull { it.year > 0 } ?: known.firstOrNull())?.let(::foundSeed), result,
+            rounds.flatMap { it.similar }.distinct(), complete = rounds.any { it.strong && it.complete })
+    }
+
+    private fun foundSeed(c: Cand): Found {
+        rememberYear(c.r.id, songYear(c))
+        return Found(c.r, 1.0, 0, songYear(c), c.album, c.views)
     }
 
     /** Asks the radio, the mix and the watch page's related videos for one video, in parallel. */
@@ -302,7 +446,7 @@ object Discovery {
         val deadline = t0 + timeoutMs * 1_000_000
         val radioF = pool.submit(Callable { ytmRadio(id) })
         // The "Related" tab needs the radio's answer: asked as soon as it's in, alongside the mix.
-        val tabF = pool.submit(Callable { radioF.get().relatedTab?.let { ytmRelated(it) } ?: emptyList() })
+        val tabF = pool.submit(Callable { radioF.get().relatedTab?.let { ytmRelated(it) } ?: Tab(emptyList(), emptyList()) })
         val mixF = pool.submit(Callable { mix(id) })
         var relF = if (alwaysUseWatchPage) pool.submit(Callable { watchRelated(id) }) else null
         val radio = await(radioF, deadline)
@@ -321,10 +465,32 @@ object Discovery {
         val failures = asked.mapNotNull { it.exceptionOrNull() }.filter { it !is ContentNotAvailableException && it !is TimeoutException }
         trace("round $id in ${elapsedMs(t0)} ms: radio ${desc(radio)}, related tab ${desc(tab)}, mix ${desc(mix)}, watch page ${rel?.let { desc(it) } ?: "not needed"}" +
             if (unavailable) " -> not playable here" else "")
-        val seed = rel?.getOrNull()?.first ?: radio.getOrNull()?.seed ?: mix.getOrNull()?.firstOrNull { it.r.id == id }?.r
-        val strong = !unavailable && (radioN >= 15 || mixN >= 10)
-        val cands = radio.getOrNull()?.cands.orEmpty() + tab.getOrNull().orEmpty() + mix.getOrNull().orEmpty() + rel?.getOrNull()?.second.orEmpty()
-        return Round(cands, seed, unavailable, strong, failures, asked.size)
+        val music = radio.getOrNull()?.seed
+        // The watch page names the video best; YouTube Music knows when it came out.
+        val seed = rel?.getOrNull()?.first?.let { r -> music?.copy(r = r, channel = r.artist) ?: Cand(r, Src.RELATED, 0, r.artist) }
+            ?: music ?: mix.getOrNull()?.firstOrNull { it.r.id == id }
+        val junkRadio = unavailable && !(radio.getOrNull()?.let { belongs(it, tab.getOrNull()) } ?: false)
+        if (unavailable && radioN > 0) trace("round $id: its radio is ${if (junkRadio) "only what's popular here" else "about the song all the same"}")
+        val strong = !junkRadio && (radioN >= 15 || mixN >= 10)
+        val cands = radio.getOrNull()?.cands.orEmpty() + tab.getOrNull()?.cands.orEmpty() + mix.getOrNull().orEmpty() + rel?.getOrNull()?.second.orEmpty()
+        return Round(cands, seed, tab.getOrNull()?.similarArtists.orEmpty(), unavailable, junkRadio, strong, failures, asked.size,
+            complete = radioN > 0 && tab.isSuccess && (mixN > 0 || unavailable))
+    }
+
+    /**
+     * Whether a radio is about its song. For a video that can't be played here YouTube Music
+     * sometimes answers with whatever is popular locally; a real radio has the song's own artist
+     * among the first songs, or shares artists with the song's "Related" tab.
+     */
+    private fun belongs(radio: Radio, tab: Tab?): Boolean {
+        val seed = radio.seed ?: return false
+        val named = key(seed.r.title + " " + seed.r.artist)
+        fun artists(c: Cand): List<String> =
+            (if (c.ytmArtist != null) listOf(c.ytmArtist, firstArtist(c.ytmArtist)) else splitParts(cleanTitle(c.r.title)) + cleanChannel(c.channel))
+                .map { key(it) }.filter { it.replace(" ", "").length >= 4 }
+        if (radio.cands.any { c -> c.rank <= 20 && artists(c).any { containsWords(named, it) } }) return true
+        val around = (tab?.cands.orEmpty().flatMap(::artists) + tab?.similarArtists.orEmpty().map { key(it) }).toSet()
+        return radio.cands.flatMap(::artists).distinct().count { it in around } >= 3
     }
 
     /**
@@ -342,7 +508,7 @@ object Discovery {
         }.take(hops)
         if (via.isEmpty()) return emptyList()
         val deadline = t0 + extraTimeoutMs * 1_000_000
-        val fs = via.map { r -> pool.submit(Callable { ytmRadio(r.id, Src.HOP).cands.filter { it.r.id !in seedIds } }) }
+        val fs = via.map { r -> pool.submit(Callable { ytmRadio(r.id, Src.HOP).cands.filter { it.r.id !in seedIds }.takeIf { it.size >= HOP_MIN }.orEmpty() }) }
         val got = fs.map { await(it, deadline) }
         trace("hop via ${via.joinToString { it.title }} in ${elapsedMs(t0)} ms: ${got.joinToString { desc(it) }}")
         return got.flatMap { it.getOrNull().orEmpty() }
@@ -359,7 +525,7 @@ object Discovery {
     }
 
     private fun desc(r: Result<*>): String = r.fold(
-        { v -> val n = when (v) { is Radio -> v.cands.size; is Pair<*, *> -> (v.second as? List<*>)?.size; is List<*> -> v.size; else -> null }; "${n ?: "?"} items" },
+        { v -> val n = when (v) { is Radio -> v.cands.size; is Tab -> v.cands.size; is Pair<*, *> -> (v.second as? List<*>)?.size; is List<*> -> v.size; else -> null }; "${n ?: "?"} items" },
         { e -> "failed (${e.javaClass.simpleName}: ${e.message?.take(80)})" })
 
     // ---------------------------------------------------------------- sources
@@ -396,47 +562,106 @@ object Discovery {
         val panels = mutableListOf<JSONObject>()
         collect(root, "playlistPanelRenderer", panels)
         val contents = panels.firstOrNull()?.optJSONArray("contents") ?: return Radio(null, emptyList(), relatedTab)
-        var seed: YtResult? = null
+        var seed: Cand? = null
         val out = mutableListOf<Cand>()
         var rank = 0
         for (i in 0 until contents.length()) {
             val renderers = mutableListOf<JSONObject>()
             collect(contents.opt(i), "playlistPanelVideoRenderer", renderers) // a song and its video counterpart share a rank
-            if (renderers.isEmpty()) continue
-            var counted = false
-            for (v in renderers) {
-                val vid = v.optString("videoId")
-                if (vid.length != 11) continue
-                val title = runs(v.optJSONObject("title"))
-                val byline = v.optJSONObject("longBylineText") ?: v.optJSONObject("shortBylineText")
-                val artist = bylineArtist(byline)
-                val dur = parseDuration(runs(v.optJSONObject("lengthText")))
-                val type = v.optJSONObject("navigationEndpoint")?.optJSONObject("watchEndpoint")
-                    ?.optJSONObject("watchEndpointMusicSupportedConfigs")?.optJSONObject("watchEndpointMusicConfig")
-                    ?.optString("musicVideoType")?.removePrefix("MUSIC_VIDEO_TYPE_")?.ifBlank { null }
-                val r = YtResult("https://www.youtube.com/watch?v=$vid", vid, title, artist, dur)
-                if (vid == id) { if (seed == null) seed = r; continue }
-                if (!counted) { rank++; counted = true }
-                out += Cand(r, src, rank, artist, ytmArtist = if (type == "ATV" || type == "OMV") artist else null, videoType = type)
+            val entry = renderers.mapNotNull { radioCand(it, src, rank + 1) }
+            if (entry.isEmpty()) continue
+            val own = entry.firstOrNull { it.r.id == id }
+            if (own != null) {
+                // The song itself, maybe as a video next to its album version, which knows the year.
+                if (seed == null) seed = entry.firstOrNull { it.year > 0 }?.let { own.copy(year = it.year, album = it.album) } ?: own
+                continue
             }
+            rank++
+            out += entry
         }
         return Radio(seed, out, relatedTab)
     }
 
+    private fun radioCand(v: JSONObject, src: Src, rank: Int): Cand? {
+        val vid = v.optString("videoId")
+        if (vid.length != 11) return null
+        val by = Byline.of(runTexts(v.optJSONObject("longBylineText") ?: v.optJSONObject("shortBylineText")))
+        val artist = cleanChannel(by.artist)
+        val type = v.optJSONObject("navigationEndpoint")?.optJSONObject("watchEndpoint")
+            ?.optJSONObject("watchEndpointMusicSupportedConfigs")?.optJSONObject("watchEndpointMusicConfig")
+            ?.optString("musicVideoType")?.removePrefix("MUSIC_VIDEO_TYPE_")?.ifBlank { null }
+        val r = YtResult("https://www.youtube.com/watch?v=$vid", vid, runs(v.optJSONObject("title")), artist, parseDuration(runs(v.optJSONObject("lengthText"))))
+        return Cand(r, src, rank, artist, ytmArtist = if (type == "ATV" || type == "OMV") artist else null, videoType = type,
+            year = by.year, album = by.album, views = by.views)
+    }
+
+    /**
+     * What YouTube Music writes under a title: "Nelly • Nellyville • 2002" for a song,
+     * "Farruko • 346M views • 3M likes" for a video.
+     */
+    internal class Byline(val artist: String, val album: String, val year: Int, val views: Long) {
+        companion object {
+            private val YEAR = Regex("""(?:19|20)\d\d""")
+            private val VIEWS = Regex("""([\d.,]+)\s*([KMB])?\s+views?""", RegexOption.IGNORE_CASE)
+
+            fun of(runs: List<String>): Byline {
+                val parts = runs.joinToString("").split("•").map { it.trim() }
+                var album = ""; var year = 0; var views = 0L
+                for (p in parts.drop(1)) {
+                    val v = VIEWS.matchEntire(p)
+                    when {
+                        v != null -> views = (((if (v.groupValues[2].isEmpty()) v.groupValues[1].replace(",", "") else v.groupValues[1]).toDoubleOrNull() ?: 0.0) *
+                            when (v.groupValues[2].uppercase()) { "K" -> 1e3; "M" -> 1e6; "B" -> 1e9; else -> 1.0 }).toLong()
+                        YEAR.matches(p) -> year = p.toInt()
+                        p.endsWith(" likes") || p.endsWith(" like") -> {}
+                        album.isEmpty() -> album = p
+                    }
+                }
+                return Byline(parts.first(), album, year, views)
+            }
+        }
+    }
+
+    /**
+     * An album that collects older songs ("Greatest Hits", "Ta Kalitera", "Vacances & tubes 2022"):
+     * its year says nothing about when the song came out.
+     */
+    internal fun isCollection(album: String): Boolean = COLLECTION.containsMatchIn(lower(album))
+
+    private val COLLECTION = rx("""\b(hits?|greatest|(the\s+)?(very\s+)?best|essentials?|anthology|antologia|anthologia|ανθολογια|collections?|collected|coleccion|colecao|legacy|gold|golden|platinum|ultimate|classics?|clasicos|classicos|classiques|number\s+(ones?|1'?s?)|singles|complete|playlist|party|vol(ume)?\s*\.?\s*\d+|tubes|chansons|exitos|lo\s+mejor|lo\s+esencial|grandes|sucessos|melhores|megaliter\p{L}+|μεγαλυτερ\p{L}+|megales|μεγαλεσ|epitihi\p{L}+|epitix\p{L}+|epityxi\p{L}+|επιτυχι\p{L}+|kaliter\p{L}+|kalyter\p{L}+|καλυτερ\p{L}+|hris\p{L}\s+diskothiki|χρυση\s+δισκοθηκη|ermin\p{L}+|ερμηνει\p{L}+|zeibeki\p{L}+|zeimpeki\p{L}+|ζειμπεκικ\p{L}+|afieroma|αφιερωμα|tribute|years|decades?|\d0s|top\s+\d+|\d+\s+(songs|tracks|hits)|dj\s+mix|continuous\s+mix|compilation|sampler|class\s+of|radio\s+mix\s+\d{4}|remembering|treasury|rarities|unreleased|soundtrack|motion\s+picture|ost)\b""")
+
+    /** The year a song came out going by one upload, or 0 when that upload can't tell. */
+    private fun songYear(c: Cand): Int = if (c.year in 1920..2100 && !isCollection(c.album)) c.year else 0
+
+    /** The year most of a song's companions come from (the middle one of the best), or 0 when they're from all over. */
+    internal fun usualYear(songs: List<Found>): Int {
+        val y = songs.filter { it.year > 0 }.take(15).map { it.year }.sorted()
+        if (y.size < 5 || y[y.size * 3 / 4] - y[y.size / 4] > 10) return 0
+        return y[y.size / 2]
+    }
+
     /**
      * YouTube Music's "Related" tab for a song: its "You might also like" songs, mostly by other
-     * artists. (The tab's other shelves are playlists, artists and "More from" the same artist.)
+     * artists, and its "Similar artists". (The other shelves are playlists, "Other performances" of
+     * the song itself, the artist's albums and "More from" the artist.)
      */
-    private fun ytmRelated(browseId: String): List<Cand> {
+    private fun ytmRelated(browseId: String): Tab {
         val root = ytm("browse", "related") { put("browseId", browseId) }
         val shelves = mutableListOf<JSONObject>()
         collect(root, "musicCarouselShelfRenderer", shelves)
         val out = ArrayList<Cand>()
+        val similar = ArrayList<String>()
         for (shelf in shelves) {
             val head = mutableListOf<JSONObject>()
             collect(shelf.opt("header"), "title", head)
             val title = head.firstOrNull()?.let { runs(it) }.orEmpty().lowercase(Locale.ROOT)
-            if (title.startsWith("more from")) continue
+            if (title.startsWith("more from") || title.startsWith("other performances")) continue
+            if ("artists" in title) {
+                val cards = mutableListOf<JSONObject>()
+                collect(shelf.opt("contents"), "musicTwoRowItemRenderer", cards)
+                similar += cards.map { runs(it.optJSONObject("title")) }.filter { it.isNotBlank() }
+                continue
+            }
             val items = mutableListOf<JSONObject>()
             collect(shelf.opt("contents"), "musicResponsiveListItemRenderer", items)
             for (it in items) {
@@ -445,14 +670,16 @@ object Discovery {
                 val cols = it.optJSONArray("flexColumns") ?: continue
                 fun col(i: Int) = cols.optJSONObject(i)?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")?.optJSONObject("text")
                 val name = runs(col(0))
-                val artist = bylineArtist(col(1))
+                val by = Byline.of(runTexts(col(1)))
+                val artist = cleanChannel(by.artist)
                 if (name.isBlank()) continue
                 // No length here: a typical song length passes the junk filter, the download checks the real one.
                 val r = YtResult("https://www.youtube.com/watch?v=$vid", vid, name, artist, 200)
-                out += Cand(r, Src.TAB, out.size + 1, artist, ytmArtist = artist.ifBlank { null }, videoType = "ATV")
+                out += Cand(r, Src.TAB, out.size + 1, artist, ytmArtist = artist.ifBlank { null }, videoType = if (by.views > 0) null else "ATV",
+                    album = runs(col(2)), views = by.views)
             }
         }
-        return out
+        return Tab(out, similar)
     }
 
     /** YouTube's "Mix" for a video (first page, ~25 videos). */
@@ -550,9 +777,12 @@ object Discovery {
         var shown = parsed // the parse of [best], for display and the per-artist limit
         val bySrc = HashMap<Src, Double>() // best score per source
         var lyricOnly = true
+        var year = 0 // the earliest any upload names: a reissue is always later than the song
+        var album = ""
+        var views = 0L
     }
 
-    private fun rank(cands: List<Cand>, seedIds: Set<String>, seed: Parsed, limit: Int): List<YtResult> {
+    private fun rank(cands: List<Cand>, seedIds: Set<String>, seed: Parsed, limit: Int, similar: List<String> = emptyList()): List<Found> {
         // 1. junk
         val ok = ArrayList<Cand>()
         val dropped = LinkedHashMap<String, Int>()
@@ -585,13 +815,17 @@ object Discovery {
         val afterSeed = if (loose > ok.size * 0.4) ok.filter { !same(seedP, parsedById[it.r.id]!!) } else keep
         // 4. one entry per song, keeping its best upload
         val groups = ArrayList<Group>()
-        for (c in afterSeed.sortedBy { it.rank.toDouble() / (it.src.weight * it.w) }) {
+        for (c in afterSeed.sortedBy { (RANK_SOFT + it.rank) / (it.src.weight * it.w) }) {
             val p = parsedById[c.r.id]!!
             val q = uploadQuality(c, p)
             val g = groups.firstOrNull { same(it.parsed, p) }
                 ?: Group(c, q, p).also { groups += it }
-            val sc = c.src.weight * c.w / (8.0 + c.rank)
+            val sc = c.src.weight * c.w / (RANK_SOFT + c.rank)
             if (sc > (g.bySrc[c.src] ?: 0.0)) g.bySrc[c.src] = sc
+            val y = songYear(c)
+            if (y > 0 && (g.year == 0 || y < g.year)) { g.year = y; g.album = c.album }
+            if (g.album.isEmpty()) g.album = c.album
+            g.views = maxOf(g.views, c.views)
             if (!isLyric(c.r.title)) g.lyricOnly = false
             if (q > g.bestQ) { g.best = c; g.bestQ = q; g.shown = p }
         }
@@ -602,11 +836,11 @@ object Discovery {
         }.sortedByDescending { it.second }
         // 5. variety: few songs by the seed's artist, not too many by any other.
         val idx = varietyPick(scored.map { it.first.shown.artistKey }, seedP.artistKey, limit, maxSeedArtist, maxPerArtist)
-        val picked = idx.map { scored[it].first }
-        val out = picked.take(limit)
-        for (g in out) rememberParse(g.best.r.id, g.shown)
+        val out = idx.map { scored[it] }.take(limit)
+        for ((g, _) in out) { rememberParse(g.best.r.id, g.shown); rememberYear(g.best.r.id, g.year) }
         if (dropped.isNotEmpty() || strict + loose > 0) trace("rank: ${cands.size} candidates, dropped $dropped, seed song x${strict + loose}, ${groups.size} distinct songs")
-        return out.map { it.best.r }
+        val near = similar.map { key(it) }.filter { it.isNotEmpty() }.toSet()
+        return out.map { (g, s) -> Found(g.best.r, NextRank.strength(s), g.bySrc.size, g.year, g.album, g.views, g.shown.artistKey in near) }
     }
 
     private fun seedLooseMatch(seed: Parsed, p: Parsed, freq: Map<String, Int>, trusted: Boolean): Boolean {
@@ -723,6 +957,12 @@ object Discovery {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Parsed>?) = size > 2000
     }
     private fun rememberParse(id: String, p: Parsed) = synchronized(parsedCache) { parsedCache[id] = p }
+
+    private val years = object : LinkedHashMap<String, Int>(256, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Int>?) = size > 2000
+    }
+
+    private fun rememberYear(id: String, year: Int) { if (year > 0) synchronized(years) { years[id] = year } }
 
     /**
      * Splits a video title into artist and song. Uses, in order: YouTube Music's own artist for
@@ -920,17 +1160,6 @@ object Discovery {
     private fun cleanChannel(c: String): String = c.trim().removeSuffix(" - Topic").replace(Regex("""(?i)vevo$"""), "")
         .replace(Regex("""(?i)\s*\b(official|oficial)\b\s*"""), " ").trim()
 
-    private fun bylineArtist(byline: JSONObject?): String {
-        val a = byline?.optJSONArray("runs") ?: return ""
-        val sb = StringBuilder()
-        for (i in 0 until a.length()) {
-            val t = a.optJSONObject(i)?.optString("text") ?: continue
-            if (t.trim() == "•") break
-            sb.append(t)
-        }
-        return cleanChannel(sb.toString())
-    }
-
     private fun lower(s: String): String = Normalizer.normalize(s, Normalizer.Form.NFD)
         .replace(MARKS, "").lowercase(Locale.ROOT).replace('ς', 'σ')
 
@@ -969,12 +1198,12 @@ object Discovery {
         return w.count { it in h || (it.length >= 4 && hc.contains(it)) }.toDouble() / w.size
     }
 
-    private fun runs(o: JSONObject?): String {
-        val a = o?.optJSONArray("runs") ?: return o?.optString("simpleText") ?: ""
-        val sb = StringBuilder()
-        for (i in 0 until a.length()) sb.append(a.optJSONObject(i)?.optString("text") ?: "")
-        return sb.toString()
+    private fun runTexts(o: JSONObject?): List<String> {
+        val a = o?.optJSONArray("runs") ?: return listOf(o?.optString("simpleText") ?: "")
+        return (0 until a.length()).map { a.optJSONObject(it)?.optString("text") ?: "" }
     }
+
+    private fun runs(o: JSONObject?): String = runTexts(o).joinToString("")
 
     /** Finds every object stored under [key], depth first, in document order. Uses keys() so it works with Android's org.json. */
     private fun collect(v: Any?, key: String, out: MutableList<JSONObject>) {

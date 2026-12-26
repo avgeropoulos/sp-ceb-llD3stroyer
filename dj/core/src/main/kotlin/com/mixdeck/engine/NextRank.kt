@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
  * with the last few songs too, it's from the same years, this user likes such songs.
  *
  *     base  = weighted mean of  mix 56 · together 32 · era 12      (parts nobody knows are left out)
- *     score = base + set (0..8) + mixed before (0..15) + taste (±8) + similar artist (3) − same artist again (0..10)
+ *     score = base + set (0..6) + mixed before (0..15) + taste (±8) + similar artist (3) − same artist again (0..10)
  *     score = at most what the tempo and the keys allow (see "veto"), 0..100
  *
  * **Mix** is NextTrack's four fits with its own weights for the direction. An uncertain key counts as
@@ -77,8 +77,9 @@ object NextRank {
     /** What a twist gets for "together". */
     const val TWIST_TOGETHER = 0.45
 
-    // Points on top of the weighted mean, each bounded.
-    const val MAX_SET = 8.0
+    // Points on top of the weighted mean, each bounded. The set so far counts little: in 14 playlists people
+    // made, what goes with the songs before the last one was hardly likelier to come next.
+    const val MAX_SET = 6.0
     const val MAX_MIXED_BEFORE = 15.0
     const val MAX_TASTE = 8.0
     private const val SIMILAR_ARTIST = 3.0
@@ -89,9 +90,12 @@ object NextRank {
     /** Points off for each song by the same artist already higher in the list. */
     private const val SAME_ARTIST_IN_LIST = 5.0
 
-    /** Years apart → fit. */
+    /** Years apart → fit … */
     private val ERA_X = doubleArrayOf(3.0, 6.0, 10.0, 16.0, 25.0, 40.0)
     private val ERA_Y = doubleArrayOf(1.0, 0.85, 0.65, 0.4, 0.2, 0.1)
+
+    /** … but a later year counts only half against a song: it's often just the year of a reissue. An earlier one is certain. */
+    private const val ERA_LATER = 0.5
 
     /** The most a song can score when its keys clash for sure: 2 stars. Distant keys are held back less. */
     const val CLASH_CAP = 54.0
@@ -154,17 +158,21 @@ object NextRank {
         return min(f.cap, clash)
     }
 
-    /** Closeness in years, 0..1; NaN when either isn't known. */
-    fun eraFit(a: Int, b: Int): Double = if (a <= 0 || b <= 0) Double.NaN else interp(abs(a - b).toDouble(), ERA_X, ERA_Y)
+    /** How well a song from [year] goes with one from [nowYear], 0..1 by the years between them; NaN when either isn't known. */
+    fun eraFit(year: Int, nowYear: Int): Double {
+        if (year <= 0 || nowYear <= 0) return Double.NaN
+        val fit = interp(abs(year - nowYear).toDouble(), ERA_X, ERA_Y)
+        return if (year > nowYear) 1 - ERA_LATER * (1 - fit) else fit
+    }
 
     fun stars(score: Double): Int = 5 - STAR_MIN.count { score < it }
 
     /**
-     * Turns a place in several lists into one strength, 0..1: [fused] is the sum of weight / (8 + rank)
-     * over the lists. First in the radio alone gives 0.85, first in radio and mix 0.96, tenth in the
-     * radio 0.6, the end of it 0.25.
+     * Turns a place in several lists into one strength, 0..1: [fused] is the sum of weight / (25 + rank)
+     * over the lists. First in the radio alone gives 0.74, first in radio and mix 0.88, the middle of
+     * the radio 0.5, the end of it 0.38, only in a neighbour's radio 0.28.
      */
-    fun strength(fused: Double): Double = if (fused > 0) 1 - exp(-fused / 0.0585) else 0.0
+    fun strength(fused: Double): Double = if (fused > 0) 1 - exp(-fused / 0.0285) else 0.0
 
     // ------------------------------------------------------------------ the list
 
@@ -276,7 +284,6 @@ object NextRank {
             e.twist != null || e.together.isNaN() -> {}
             e.together >= OFTEN -> out += Reason("On YouTube, people often play it after $after${agree(e.sources)}.", true)
             e.together >= SOMETIMES -> out += Reason("YouTube lists it with $after${agree(e.sources)}.", true)
-            e.together > 0 -> out += Reason("YouTube lists it with $after, but far down.", true)
         }
         if (e.similarArtist) out += Reason("YouTube Music calls the artist similar to the one playing.", true)
         when {
@@ -286,8 +293,8 @@ object NextRank {
         if (e.tasteWhy != null && abs(e.taste) >= 0.15) out += Reason(e.tasteWhy.replaceFirstChar { it.titlecase(Locale.ROOT) } + ".", e.taste > 0)
         if (e.year > 0 && e.nowYear > 0 && e.twist == null) {
             val d = abs(e.year - e.nowYear)
-            if (d <= 3) out += Reason("From the same years (${e.nowYear} and ${e.year}).", true)
-            else if (d > 16) out += Reason("From other years (${e.nowYear} and ${e.year}).", false)
+            if (d <= 3) out += Reason("From the same years (${e.year}).", true)
+            else if (d > 16 && e.year < e.nowYear) out += Reason("From another time (${e.year}).", false)
         }
         if (e.artistAgo > 0 && e.mixedBefore < 0.5) out += Reason(
             if (e.artistAgo == 1) "The same artist as the one playing, so it's held back a little."
@@ -299,8 +306,8 @@ object NextRank {
     private fun agree(sources: Int) = if (sources >= 2) " ($sources of its lists agree)" else ""
 
     /** From here on YouTube ties two songs so strongly that people "often" play them together; below, they "go with" each other. */
-    const val OFTEN = 0.6
-    const val SOMETIMES = 0.33
+    const val OFTEN = 0.55
+    const val SOMETIMES = 0.35
 
     private fun interp(x: Double, xs: DoubleArray, ys: DoubleArray): Double {
         if (x.isNaN()) return ys.last()

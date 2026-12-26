@@ -77,6 +77,7 @@ class NextRankTest {
         assertTrue(year.score > noYear.score && noYear.score > far.score, "${year.score} > ${noYear.score} > ${far.score}")
         assertTrue(NextRank.eraFit(2002, 0).isNaN() && NextRank.eraFit(0, 0).isNaN())
         assertEquals(1.0, NextRank.eraFit(2002, 2004)); assertTrue(NextRank.eraFit(1975, 2002) < 0.25)
+        assertTrue(NextRank.eraFit(2002, 1975) > 0.5, "a later year is often just a reissue")
     }
 
     @Test fun nudgesAreBounded() {
@@ -85,7 +86,7 @@ class NextRankTest {
         fun d(e: Evidence) = rate(s, e).score - plain
         assertEquals(8f, d(Evidence(together = 0.4, taste = 5.0)), 0.11f, "taste can only nudge")
         assertEquals(-8f, d(Evidence(together = 0.4, taste = -5.0)), 0.11f)
-        assertEquals(8f, d(Evidence(together = 0.4, set = 9.0)), 0.11f)
+        assertEquals(NextRank.MAX_SET.toFloat(), d(Evidence(together = 0.4, set = 9.0)), 0.11f)
         assertEquals(15f, d(Evidence(together = 0.4, mixedBefore = 3.0)), 0.11f)
         assertTrue(d(Evidence(together = 0.4, artistAgo = 1)) in -10.1f..-9.9f)
         assertTrue(d(Evidence(together = 0.4, artistAgo = 1)) < d(Evidence(together = 0.4, artistAgo = 3)))
@@ -95,13 +96,13 @@ class NextRankTest {
     }
 
     @Test fun strengthFollowsThePlaceInTheLists() {
-        fun radio(rank: Int) = 1.0 / (8 + rank)
+        fun radio(rank: Int) = 1.0 / (25 + rank)
         assertEquals(0.0, NextRank.strength(0.0))
-        assertTrue(NextRank.strength(radio(1)) in 0.8..0.9)
-        assertTrue(NextRank.strength(radio(1) + 0.7 / 9) > 0.93)
-        assertTrue(NextRank.strength(radio(10)) in NextRank.OFTEN - 0.05..0.7)
-        assertTrue(NextRank.strength(radio(49)) in 0.2..NextRank.SOMETIMES)
-        assertTrue(NextRank.strength(0.35 / 17) < NextRank.SOMETIMES, "far down YouTube's related videos means little")
+        assertTrue(NextRank.strength(radio(1)) in 0.7..0.8)
+        assertTrue(NextRank.strength(radio(1) + 0.6 / 26) > 0.85, "first in the radio and the mix")
+        assertTrue(NextRank.strength(radio(10)) in NextRank.OFTEN..0.7)
+        assertTrue(NextRank.strength(radio(49)) in NextRank.SOMETIMES..NextRank.OFTEN, "the end of the radio still goes with it")
+        assertTrue(NextRank.strength(0.25 / 26) < NextRank.SOMETIMES, "only in a neighbour's radio says little")
         assertTrue(NextRank.strength(9.0) <= 1.0)
     }
 
