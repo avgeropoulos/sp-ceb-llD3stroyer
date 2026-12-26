@@ -172,9 +172,9 @@ object Analyzer {
 
         val grid = if (fixed != null) result(fixed.bpm, fixed.firstBeatSec, fixed.beats, fixed.beatZero) else {
             val heard = BEATS.run(spectrum) { progress(0.45f + it * 0.25f) }
-            val run = BeatFinder.bars(BeatFinder.track(heard[0]), heard[0], heard[1])
+            val run = BeatFinder.bars(BeatFinder.track(heard[0], spectrum), heard[0], heard[1])
             progress(0.8f)
-            val g = if (!run.real) null else BeatFinder.settle(run, attacks!!, seconds)
+            val g = if (!run.real) null else BeatFinder.settle(BeatFinder.even(run, heard[0], heard[1]), attacks!!, seconds)
             if (g == null) result(0.0, 0.0) else result(g.bpm, g.firstBeatSec, g.beats, g.beatZero)
         }
         if (grid.bpm <= 0) { progress(1f); return grid }

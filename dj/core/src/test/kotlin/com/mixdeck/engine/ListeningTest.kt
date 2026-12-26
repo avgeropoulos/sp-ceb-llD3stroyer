@@ -115,6 +115,9 @@ class SoundNetTest {
 }
 
 class BeatFinderTest {
+    /** The beats in [beat], with hits in the music at [music] (at every beat found when left out). */
+    private fun track(beat: FloatArray, music: FloatArray = beat) = BeatFinder.track(beat, Array(Mel.BANDS) { music })
+
     /** What the network would answer for beats at [times]: sharp hits, with [weak] of them hardly heard. */
     private fun heard(times: List<Double>, seconds: Double, level: (Int) -> Float = { 0.9f }): FloatArray {
         val a = FloatArray((seconds * Mel.FPS).toInt()) { 0.01f }
@@ -129,7 +132,7 @@ class BeatFinderTest {
 
     @Test fun keepsCountingThroughABreak() {
         val t = even(128.0, 90.0)
-        val got = BeatFinder.track(heard(t, 90.0) { if (it in 60..90) 0.02f else 0.9f })
+        val got = track(heard(t, 90.0) { if (it in 60..90) 0.02f else 0.9f })
         assertEquals(t.size.toDouble(), got.size.toDouble(), 1.0)
         for (x in t) assertTrue(got.any { abs(it - x) < 0.03 }, "a beat at $x")
     }
@@ -137,12 +140,12 @@ class BeatFinderTest {
     @Test fun followsABandThatSpeedsUp() {
         val t = ArrayList<Double>(); var now = 0.5
         while (now < 80) { t += now; now += 60 / (110 + now * 0.15) }
-        val got = BeatFinder.track(heard(t, 80.0))
+        val got = track(heard(t, 80.0))
         for (x in t) assertTrue(got.any { abs(it - x) < 0.03 }, "a beat at $x")
     }
 
     @Test fun slowBeatsAreEveryOtherOne() {
-        val got = BeatFinder.track(heard(even(56.0, 60.0), 60.0))
+        val got = track(heard(even(56.0, 60.0), 60.0))
         assertEquals(112.0, 60 * (got.size - 1) / (got.last() - got.first()), 0.5)
     }
 
@@ -170,11 +173,11 @@ class BeatFinderTest {
     @Test fun noiseIsNoBeat() {
         val rnd = Random(9)
         val flat = FloatArray(60 * Mel.FPS) { 0.2f + 0.25f * rnd.nextFloat() }
-        val t = BeatFinder.track(flat)
+        val t = track(flat)
         assertFalse(BeatFinder.bars(t, flat, flat).real)
         assertFalse(BeatFinder.bars(DoubleArray(0), FloatArray(0), FloatArray(0)).real)
         val beats = heard(even(124.0, 60.0), 60.0)
-        assertTrue(BeatFinder.bars(BeatFinder.track(beats), beats, beats).real)
+        assertTrue(BeatFinder.bars(track(beats), beats, beats).real)
     }
 
     @Test fun steadySongsGetOneTempoOnTheAttacks() {

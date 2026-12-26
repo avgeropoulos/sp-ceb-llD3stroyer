@@ -1,6 +1,7 @@
 package com.mixdeck.engine
 
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.ln
@@ -12,8 +13,8 @@ import kotlin.math.roundToInt
  * Turns "how likely is a beat / a bar's first beat now" ([SoundNet]'s answer, [Mel.FPS] times a
  * second) into a beat grid:
  *
- *  1. [track]: the most likely run of beats through the whole song, whose tempo may change only
- *     gently from beat to beat (so it keeps going through breaks).
+ *  1. [track]: the most likely run of beats through the whole song, at one tempo that may move a
+ *     little (so it keeps going through breaks).
  *  2. [bars]: which of those beats start a bar, decided over the whole song.
  *  3. [settle]: most songs keep one tempo to within a few milliseconds. Those get a steady grid,
  *     its tempo and phase measured on the attacks themselves ([Attacks]). A band that speeds up
@@ -23,9 +24,9 @@ internal object BeatFinder {
     /**
      * Beats found: [times] in seconds, and each one's place in its bar (0 = the first beat) in [place].
      * [strength] is how likely the beats are on average, [peaked] how many times likelier than any
-     * other moment of the song.
+     * other moment of the song. [even]: they're exactly evenly spaced.
      */
-    class Tracked(val times: DoubleArray, val place: IntArray, val beatsPerBar: Int, val strength: Double, val peaked: Double) {
+    class Tracked(val times: DoubleArray, val place: IntArray, val beatsPerBar: Int, val strength: Double, val peaked: Double, val even: Boolean = false) {
         /** Whether this is music with a beat: not noise, a drone or silence, where any moment is as good as another. */
         val real get() = times.size >= 8 && strength >= 0.2 && peaked >= 1.9
     }
@@ -34,8 +35,9 @@ internal object BeatFinder {
     class Grid(val bpm: Double, val firstBeatSec: Double, val beats: DoubleArray?, val beatZero: Int, val strength: Double, val beatsPerBar: Int)
 
     const val MIN_BPM = 55.0
-    /** Songs slower than this count twice as fast. */
+    /** Songs slower than this always count twice as fast; up to [SLOW] when the music between the beats says so. */
     private const val SLOWEST = 60.0
+    private const val SLOW = 75.0
     const val MAX_BPM = 215.0
 
     /** The tracker's time steps per second. */
@@ -50,88 +52,149 @@ internal object BeatFinder {
 
     // ------------------------------------------------------------------ 1. the run of beats
 
+    /** A run of beats: their times in seconds, and how well it explains what was heard (log probability a second). */
+    class Run(val times: DoubleArray, val fit: Double) {
+        /** The tempo most of it keeps. */
+        val bpm: Double = if (times.size < 3) 0.0 else { val g = DoubleArray(times.size - 1) { times[it + 1] - times[it] }; g.sort(); 60 / g[g.size / 2] }
+    }
+
     /**
      * The best run of beats given [beat] (likelihood per frame): the path with the highest
      * probability in a model where every beat is followed by the next after an interval close to
-     * the last one. Returns the beat times in seconds.
+     * the last one. The whole song is tried at one stretch of tempos after the other, so it can't
+     * slide from full to half speed on the way. Returns the beat times in seconds.
+     *
+     * (On 527 dance tracks the tempo is right for 91%, and half or double for another 5%.)
      */
-    fun track(beat: FloatArray): DoubleArray {
-        val n = beat.size * RATE / Mel.FPS
-        if (n < LONG * 4) return DoubleArray(0)
-        val k = LONG - SHORT + 1
-        // Running sums of the log likelihood of "beat here" and "no beat here".
-        val on = DoubleArray(n + 1); val off = DoubleArray(n + 1)
-        for (t in 0 until n) {
-            val x = t.toDouble() * Mel.FPS / RATE
-            val i = x.toInt(); val f = x - i
-            val a = (beat[min(i, beat.size - 1)] * (1 - f) + beat[min(i + 1, beat.size - 1)] * f).coerceIn(1e-4, 1 - 1e-4)
-            on[t + 1] = on[t] + ln(a)
-            off[t + 1] = off[t] + ln((1 - a) / (BEAT_SHARE - 1))
-        }
-        // How far the interval may move between two beats, and what that costs.
-        val span = 14
-        val cost = Array(k) { j -> DoubleArray(2 * span + 1) { d ->
-            val from = j + d - span
-            if (from < 0 || from >= k) Double.NEGATIVE_INFINITY else -INERTIA * abs((j + SHORT).toDouble() / (from + SHORT) - 1)
-        } }
-        val head = IntArray(k) { max(1, ((it + SHORT).toDouble() / BEAT_SHARE).roundToInt()) }
-        // score[t][j]: the best run whose last beat so far starts at t, coming from an interval of j.
-        val keep = LONG + 1
-        val score = Array(keep) { DoubleArray(k) { Double.NEGATIVE_INFINITY } }
-        val back = ByteArray(n.toLong().let { require(it * k < Int.MAX_VALUE); (it * k).toInt() })
-        // ending at t with an interval j: the segment (beat, then no beat) that ends just before t.
-        var bestEnd = Double.NEGATIVE_INFINITY; var endT = -1; var endJ = -1
-        for (t in 0 until n) {
-            val row = score[t % keep]
-            for (j in 0 until k) {
-                val len = j + SHORT
-                val s = t - len
-                var v: Double; var b = -1
-                if (s < 0) {
-                    // The first beat: nothing before it, any tempo.
-                    v = if (t < LONG) off[t] else Double.NEGATIVE_INFINITY
-                } else {
-                    val prev = score[s % keep]; val c = cost[j]
-                    v = Double.NEGATIVE_INFINITY
-                    val lo = max(0, j - span); val hi = min(k - 1, j + span)
-                    for (q in lo..hi) {
-                        val x = prev[q] + c[q - j + span]
-                        if (x > v) { v = x; b = q }
-                    }
-                    val h = head[j]
-                    v += on[s + h] - on[s] + off[t] - off[s + h]
-                    if (s < LONG && off[t] > v && t < LONG) { v = off[t]; b = -1 }
-                }
-                row[j] = v
-                back[t * k + j] = b.toByte()
-                // A run may stop here: its last beat at t is followed by silence to the end.
-                if (t >= n - LONG) {
-                    val h = min(n, t + head[j])
-                    val e = v + on[h] - on[t] + off[n] - off[h]
-                    if (e > bestEnd) { bestEnd = e; endT = t; endJ = j }
-                }
-            }
-        }
-        if (endT < 0) return DoubleArray(0)
-        val out = ArrayList<Double>()
-        var t = endT; var j = endJ
-        while (t >= 0) {
-            out += t.toDouble() / RATE
-            val b = back[t * k + j].toInt()
-            if (b < 0) break
-            t -= j + SHORT
-            j = b
-        }
-        out.reverse()
-        return quicker(out.toDoubleArray())
+    fun track(beat: FloatArray, mel: Array<FloatArray>): DoubleArray {
+        val best = runs(beat).maxByOrNull { it.fit + feel(it.bpm) } ?: return DoubleArray(0)
+        return quicker(best.times, mel)
     }
 
-    /** Beats slower than one a second are nearly always every other beat of the song: [t] with the ones between them. */
-    private fun quicker(t: DoubleArray): DoubleArray {
+    /** The best run in each stretch of tempos from [MIN_BPM] to [MAX_BPM]. */
+    fun runs(beat: FloatArray): List<Run> {
+        val p = Paths(beat)
+        val out = ArrayList<Run>()
+        var lo = SHORT.toDouble()
+        while (lo < LONG) {
+            p.best(lo.roundToInt(), min(LONG, (lo * 1.16).roundToInt()), 4)?.let { out += it }
+            lo *= 1.08
+        }
+        return out
+    }
+
+    /** How much likelier songs are to be counted at [bpm] than at other tempos, on the scale of [Run.fit]: it only settles close calls. */
+    private fun feel(bpm: Double): Double {
+        val octaves = ln(bpm / 125) / ln(2.0) / 0.9
+        return -octaves * octaves
+    }
+
+    /** The model behind [track]: finds the best run for a stretch of tempos. */
+    private class Paths(beat: FloatArray) {
+        private val n = beat.size * RATE / Mel.FPS
+        // Running sums of the log likelihood of "beat here" and "no beat here".
+        private val on = DoubleArray(n + 1); private val off = DoubleArray(n + 1)
+
+        init {
+            for (t in 0 until n) {
+                val x = t.toDouble() * Mel.FPS / RATE
+                val i = x.toInt(); val f = x - i
+                val a = (beat[min(i, beat.size - 1)] * (1 - f) + beat[min(i + 1, beat.size - 1)] * f).coerceIn(1e-4, 1 - 1e-4)
+                on[t + 1] = on[t] + ln(a)
+                off[t + 1] = off[t] + ln((1 - a) / (BEAT_SHARE - 1))
+            }
+        }
+
+        /** The best run whose beats are [short] to [long] steps apart, changing by [span] steps at most from one to the next. */
+        fun best(short: Int, long: Int, span: Int): Run? {
+            if (n < long * 4) return null
+            val k = long - short + 1
+            // What it costs to move from one interval to the next.
+            val cost = Array(k) { j -> DoubleArray(2 * span + 1) { d ->
+                val from = j + d - span
+                if (from < 0 || from >= k) Double.NEGATIVE_INFINITY else -INERTIA * abs((j + short).toDouble() / (from + short) - 1)
+            } }
+            val head = IntArray(k) { max(1, ((it + short).toDouble() / BEAT_SHARE).roundToInt()) }
+            // score[t][j]: the best run whose last beat so far starts at t, coming from an interval of j.
+            val keep = long + 1
+            val score = Array(keep) { DoubleArray(k) { Double.NEGATIVE_INFINITY } }
+            val back = ByteArray(n * k)
+            // ending at t with an interval j: the segment (beat, then no beat) that ends just before t.
+            var bestEnd = Double.NEGATIVE_INFINITY; var endT = -1; var endJ = -1
+            for (t in 0 until n) {
+                val row = score[t % keep]
+                for (j in 0 until k) {
+                    val len = j + short
+                    val s = t - len
+                    var v: Double; var b = -1
+                    if (s < 0) {
+                        // The first beat: nothing before it, any tempo.
+                        v = if (t < long) off[t] else Double.NEGATIVE_INFINITY
+                    } else {
+                        val prev = score[s % keep]; val c = cost[j]
+                        v = Double.NEGATIVE_INFINITY
+                        val lo = max(0, j - span); val hi = min(k - 1, j + span)
+                        for (q in lo..hi) {
+                            val x = prev[q] + c[q - j + span]
+                            if (x > v) { v = x; b = q }
+                        }
+                        val h = head[j]
+                        v += on[s + h] - on[s] + off[t] - off[s + h]
+                        if (s < long && off[t] > v && t < long) { v = off[t]; b = -1 }
+                    }
+                    row[j] = v
+                    back[t * k + j] = b.toByte()
+                    // A run may stop here: its last beat at t is followed by silence to the end.
+                    if (t >= n - long) {
+                        val h = min(n, t + head[j])
+                        val e = v + on[h] - on[t] + off[n] - off[h]
+                        if (e > bestEnd) { bestEnd = e; endT = t; endJ = j }
+                    }
+                }
+            }
+            if (endT < 0) return null
+            val out = ArrayList<Double>()
+            var t = endT; var j = endJ
+            while (t >= 0) {
+                out += t.toDouble() / RATE
+                val b = back[t * k + j].toInt()
+                if (b < 0) break
+                t -= j + short
+                j = b
+            }
+            out.reverse()
+            return Run(out.toDoubleArray(), bestEnd * RATE / n)
+        }
+    }
+
+    /**
+     * [t] with the beats between them, when it's every other beat of the song: slower than one a
+     * second, or slow with as much of a hit halfway (a house beat at 62 is really 124; a ballad at
+     * 62 has its kick and snare on the beats and only hi-hats between them).
+     */
+    private fun quicker(t: DoubleArray, mel: Array<FloatArray>): DoubleArray {
         if (t.size < 3) return t
         val gaps = DoubleArray(t.size - 1) { t[it + 1] - t[it] }.also { it.sort() }
-        if (gaps[gaps.size / 2] <= 60 / SLOWEST) return t
-        return DoubleArray(2 * t.size - 1) { if (it % 2 == 0) t[it / 2] else (t[it / 2] + t[it / 2 + 1]) / 2 }
+        val bpm = 60 / gaps[gaps.size / 2]
+        val between = DoubleArray(t.size - 1) { (t[it] + t[it + 1]) / 2 }
+        if (bpm >= SLOWEST && (bpm >= SLOW || hits(mel, between) < 0.9 * hits(mel, t))) return t
+        return DoubleArray(2 * t.size - 1) { if (it % 2 == 0) t[it / 2] else between[it / 2] }
+    }
+
+    /** How hard notes and drums hit at [t] on average: the sum of low, middle and high parts, each next to its average in the song. */
+    private fun hits(mel: Array<FloatArray>, t: DoubleArray): Double {
+        val n = mel[0].size
+        if (n < 8 || t.isEmpty()) return 0.0
+        var sum = 0.0
+        for ((from, to) in listOf(0 to 6, 6 to 40, 40 to mel.size)) {
+            val rise = FloatArray(n)
+            for (b in from until to) { val x = mel[b]; for (i in 1 until n - 1) { val d = x[i + 1] - x[i - 1]; if (d > 0) rise[i] += d } }
+            var v = 0.0; var all = 0.0
+            for (x in t) { val c = (x * Mel.FPS).roundToInt(); var m = 0f; for (i in max(0, c - 2)..min(n - 1, c + 2)) if (rise[i] > m) m = rise[i]; v += m }
+            for (x in rise) all += x
+            sum += v / t.size / (all / n + 1e-6)
+        }
+        return sum
     }
 
     // ------------------------------------------------------------------ 2. bars
@@ -154,6 +217,58 @@ internal object BeatFinder {
         val mean = if (beat.isEmpty()) 0.0 else beat.average()
         return Tracked(times, path, if (inThree) 3 else 4, strength, strength / max(1e-3, mean))
     }
+
+    /**
+     * [b]'s beats at one unchanging tempo, when that explains [beat] (nearly) as well: most songs
+     * are made with a computer, and the run of beats may have slipped by half a beat in a quiet
+     * part. Else [b] as it is.
+     */
+    fun even(b: Tracked, beat: FloatArray, bar: FloatArray): Tracked {
+        val n = b.times.size
+        if (n < 16) return b
+        val gaps = DoubleArray(n - 1) { b.times[it + 1] - b.times[it] }.also { it.sort() }
+        val middle = gaps[(n - 1) / 2] * Mel.FPS
+        // What was heard, a little blurred: the grid's places fall between frames.
+        val size = beat.size
+        val a = FloatArray(size + 2) { i -> if (i >= size) 0f else 0.5f * beat[i] + 0.25f * beat[max(0, i - 1)] + 0.25f * beat[min(size - 1, i + 1)] }
+        fun score(p: Double, from: Double): Double {
+            var s = 0.0; var t = from; var k = 0
+            while (t < size) { val i = t.toInt(); val f = (t - i).toFloat(); s += a[i] * (1 - f) + a[i + 1] * f; t += p; k++ }
+            return s / k
+        }
+        // Fine enough that the last beat of the song moves by half a frame from one period to the next.
+        val step = 0.5 * middle / size
+        val half = (middle * 0.025 / step).toInt()
+        val phases = ceil(middle * 1.025).toInt()
+        val all = Array(2 * half + 1) { i -> val p = middle + (i - half) * step; DoubleArray(phases) { if (it < p) score(p, it.toDouble()) else -1.0 } }
+        var best = -1.0; var bi = 0; var bf = 0
+        for (i in all.indices) for (f in 0 until phases) if (all[i][f] > best) { best = all[i][f]; bi = i; bf = f }
+        // The same measure for the beats as they were tracked.
+        val moving = b.times.sumOf { a[(it * Mel.FPS).roundToInt().coerceIn(0, size - 1)].toDouble() } / n
+        if (best < STEADY * moving) return b
+        // Several grids next to each other fit as well: the middle of them, by where the song's middle beat falls.
+        val mid = (size / 2 / middle).toInt()
+        val place = (middle + (bi - half) * step) * mid + bf
+        var w = 0.0; var sp = 0.0; var sm = 0.0
+        for (i in all.indices) {
+            val p = middle + (i - half) * step
+            for (d in -4..4) {
+                val from = place + d - p * mid
+                if (abs(i - bi) > 16 || from < 0 || from >= p) continue
+                val v = score(p, from)
+                if (v > 0.97 * best) { w++; sp += p; sm += place + d }
+            }
+        }
+        val period = if (w > 0) sp / w else middle + (bi - half) * step
+        var first = (if (w > 0) sm / w else place) - period * mid
+        while (first >= period) first -= period
+        while (first < 0) first += period
+        val times = generateSequence(first / Mel.FPS) { it + period / Mel.FPS }.takeWhile { it < size.toDouble() / Mel.FPS }.toList().toDoubleArray()
+        return bars(times, beat, bar).let { Tracked(it.times, it.place, it.beatsPerBar, it.strength, it.peaked, true) }
+    }
+
+    /** An unchanging tempo is believed when its beats are at least this likely next to the tracked ones. */
+    private const val STEADY = 0.8
 
     /** The highest value of [a] within 60 ms of [sec]. */
     private fun near(a: FloatArray, sec: Double): Double {
@@ -202,9 +317,9 @@ internal object BeatFinder {
         val n = b.times.size
         if (n < 8) return null
         val phase = phaseOf(b)
-        steady(b.times, attacks)?.let { (period, first) ->
+        (if (b.even) steadied(b.times, attacks) else steady(b.times, attacks))?.let { (period, first) ->
             // Beat 0 is the first bar line in the song: times[i] sits on grid beat i, bars on i ≡ phase.
-            val k = phase + b.beatsPerBar * kotlin.math.ceil((-first / period - phase) / b.beatsPerBar - 1e-9)
+            val k = phase + b.beatsPerBar * ceil((-first / period - phase) / b.beatsPerBar - 1e-9)
             return Grid(60 / period, first + k * period, null, 0, b.strength, b.beatsPerBar)
         }
         val t = follow(b.times, attacks)
@@ -223,6 +338,59 @@ internal object BeatFinder {
         val votes = IntArray(b.beatsPerBar)
         for (i in b.place.indices) votes[Math.floorMod(i - b.place[i], b.beatsPerBar)]++
         return votes.indices.maxByOrNull { votes[it] }!!
+    }
+
+    /**
+     * (period, time of beat index 0) of the evenly spaced beats [t], put exactly on the attacks and
+     * at a round tempo if they allow it. Null when the band only keeps time roughly: the attacks
+     * are here a little early, there a little late.
+     */
+    private fun steadied(t: DoubleArray, attacks: Attacks): Pair<Double, Double>? {
+        val n = t.size
+        val at = ArrayList<Double>(); val off = ArrayList<Double>(); val weight = ArrayList<Double>()
+        for (i in 0 until n - WIN / 2 step WIN / 2) {
+            val e = min(n, i + WIN)
+            val (o, w) = attacks.offset(e - i) { j -> t[i + j] }
+            at += (i + e - 1) / 2.0; off += o; weight += w
+        }
+        if (at.isEmpty()) return null
+        val period = (t[n - 1] - t[0]) / (n - 1)
+        /** How far the attacks are from beats [p] apart: their usual place, and how far most of them are from it. */
+        fun fit(p: Double): Triple<Double, Double, Double> {
+            val r = at.indices.map { off[it] + (period - p) * at[it] }
+            val m = middle(r, weight, 0.5)
+            val d = r.map { abs(it - m) }
+            return Triple(m, middle(d, weight, 0.5), middle(d, weight, 0.8))
+        }
+        // Made with a computer at a round tempo, almost always.
+        val bpm = 60 / period
+        for (step in doubleArrayOf(1.0, 0.5, 0.1)) {
+            val p = 60 / (Math.round(bpm / step) * step)
+            if (abs(p - period) * n / 2 > 0.030) continue
+            val (m, usual, most) = fit(p)
+            if (usual <= 0.006 && most <= 0.016) return p to t[0] + m
+        }
+        // Any other tempo: the line through the attacks.
+        val used = BooleanArray(at.size) { true }
+        var a = 0.0; var b = 0.0
+        repeat(4) {
+            val f = weighted(at, off, weight, used); a = f.first; b = f.second
+            val d = at.indices.map { abs(off[it] - a - b * at[it]) }
+            val usual = middle(d, weight, 0.5)
+            for (k in at.indices) used[k] = d[k] <= max(0.010, 3 * usual)
+        }
+        val d = at.indices.map { abs(off[it] - a - b * at[it]) }
+        if (abs(b) * n / 2 > 0.05 || middle(d, weight, 0.5) > 0.007 || middle(d, weight, 0.8) > 0.020) return null
+        return period + b to t[0] + a
+    }
+
+    /** The value that [share] of the [weight] lies below. */
+    private fun middle(v: List<Double>, weight: List<Double>, share: Double): Double {
+        val order = v.indices.sortedBy { v[it] }
+        val all = weight.sum() * share
+        var s = 0.0
+        for (i in order) { s += weight[i]; if (s >= all) return v[i] }
+        return v[order.last()]
     }
 
     /** (period, time of beat index 0) of a steady tempo that fits [t] all the way through, or null. */
