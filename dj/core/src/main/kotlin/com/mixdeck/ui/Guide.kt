@@ -102,7 +102,7 @@ object Guide {
             Item("Fader", orange, "The tall sliders are each deck's volume. The bars next to them show its level; keep them out of the red."),
             Item("🎧", amber, "Pre-listen. With headphones in, tap 🎧 and say yes to split cue: your right ear hears the decks marked 🎧, your left ear hears the mix."),
             Item("Crossfader", grey, "The bottom slider blends from deck A (left) to deck B (right). In ☰ → Settings choose Sharp for scratching."),
-            Item("Sampler", pink, "Four pads: tap to fire a sound effect over the mix, tap again to stop it. Hold a pad to pick its sound from 12: horn, siren, laser, drop, kick, clap, snare roll, riser, impact, scratch, rewind, cowbell."),
+            Item("Sampler", pink, "Four pads: tap to fire a sound effect over the mix, tap again to stop it. Hold a pad to pick its sound from 28: effects (horn, siren, laser, zap, riser, downlifter, whoosh, rewind, scratch, tape stop, vinyl crackle), drums (kick, snare, clap, hi-hats, crash, tom, shaker, snare roll, cowbell), hits (drop, impact, sub boom, orchestra hit, brass stab, chime) and a \"Hey!\" shout."),
         )),
         Section("Recording & mixes", red, listOf(
             Item("REC", red, "Starts recording everything you hear. Hold REC to stop: the mix is saved straight away in My mixes, where you can rename it."),

@@ -18,7 +18,8 @@ class GuideTest {
         // "headphones" is fine; a phone isn't.
         assertFalse(Regex("(?<!head)phone", RegexOption.IGNORE_CASE).containsMatchIn(t), "no phone in:\n" +
             t.lines().filter { Regex("(?<!head)phone", RegexOption.IGNORE_CASE).containsMatchIn(it) })
-        assertFalse(Regex("\\btap", RegexOption.IGNORE_CASE).containsMatchIn(t), "click, not tap")
+        // "tape stop" is fine; a tap isn't.
+        assertFalse(Regex("\\btap(s|ped|ping)?\\b", RegexOption.IGNORE_CASE).containsMatchIn(t), "click, not tap")
         assertTrue("Select one and click Delete to remove it." in t)
         assertTrue(Guide.sections(true).any { s -> s.items.any { it.chip == "Files" } })
     }

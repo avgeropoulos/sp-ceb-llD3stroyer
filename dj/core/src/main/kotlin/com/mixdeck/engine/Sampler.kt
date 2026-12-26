@@ -13,11 +13,14 @@ import kotlin.random.Random
 class Sampler(private val sr: Int) {
     companion object {
         /** Every sound a pad can play, in the picker's order. The first four are the pads' sounds at first. */
-        val BANK = listOf("HORN", "SIREN", "LASER", "DROP", "KICK", "CLAP", "ROLL", "RISER", "IMPACT", "SCRATCH", "REWIND", "COWBELL")
+        val BANK = listOf("HORN", "SIREN", "LASER", "DROP", "KICK", "CLAP", "ROLL", "RISER", "IMPACT", "SCRATCH", "REWIND", "COWBELL",
+            "SNARE", "HI-HAT", "OPEN HAT", "CRASH", "TOM", "SHAKER", "ORCH HIT", "BRASS", "WHOOSH", "DOWNLIFT", "TAPE STOP", "ZAP", "HEY!", "SUB BOOM", "VINYL", "CHIME")
         val ABOUT = listOf(
             "Reggae air horn", "Police-style siren", "Laser zap", "Sub drop for when the beat comes back",
             "Deep 808 kick", "Hand clap", "Snare roll that builds up", "Noise riser before a drop",
             "Big boom", "Record scratch", "Rewind (spin-back)", "808 cowbell",
+            "Snare hit", "Closed hi-hat", "Open hi-hat", "Crash cymbal", "Tom hit", "Shaker", "Orchestra hit", "Brass stab",
+            "Whoosh past", "Downlifter after a drop", "Tape stop", "Zap", "Crowd-style \"Hey!\" shout", "Long sub boom", "Vinyl crackle", "Chime",
         )
 
         /** Reads [encode]'s text: four bank numbers (bad or missing ones get the first four). */
@@ -29,6 +32,7 @@ class Sampler(private val sr: Int) {
 
     private val sounds: List<FloatArray> = listOf(
         airHorn(), siren(), laser(), drop(), kick(), clap(), roll(), riser(), impact(), scratch(), rewind(), cowbell(),
+        snare(), hat(0.06), hat(0.5), crash(), tom(), shaker(), orchHit(), brass(), whoosh(), downlift(), tapeStop(), zap(), hey(), subBoom(), vinyl(), chime(),
     )
     /** Which bank sound each pad plays. */
     private val pads = intArrayOf(0, 1, 2, 3)
@@ -285,6 +289,238 @@ class Sampler(private val sr: Int) {
             val x = (if (a < 0.5) 1.0 else -1.0) + (if (b < 0.5) 1.0 else -1.0)
             val e = if (t < 0.02) 1.0 else exp(-(t - 0.02) * 9)
             out[i] = (hp.process(bp.process(x, 0), 0) * e * 0.16 * envelope(i, n, 0.0005, 0.05)).toFloat()
+        }
+        return out
+    }
+
+    private fun white(rnd: Random) = rnd.nextDouble() * 2 - 1
+
+    /** A snare: a short tone for the drum skin plus a burst of bright noise for the wires. */
+    private fun snare(): FloatArray {
+        val n = len(0.35); val out = FloatArray(n); val rnd = Random(21)
+        val hp = Biquad().apply { highPass(sr, 1800.0, 0.7) }
+        var ph = 0.0
+        for (i in 0 until n) {
+            val t = i.toDouble() / sr
+            ph = (ph + (180 + 60 * exp(-t * 40)) / sr) % 1.0
+            val body = sin(2 * PI * ph) * exp(-t * 30) * 0.5
+            val wires = hp.process(white(rnd), 0) * exp(-t * 16) * 0.7
+            out[i] = ((body + wires) * 0.6 * envelope(i, n, 0.0005, 0.03)).toFloat()
+        }
+        return out
+    }
+
+    /** A hi-hat: metallic noise, closed ([sec] short) or open. */
+    private fun hat(sec: Double): FloatArray {
+        val n = len(sec + 0.05); val out = FloatArray(n); val rnd = Random(22)
+        val hp = Biquad().apply { highPass(sr, 7000.0, 0.8) }
+        val pk = Biquad().apply { peaking(sr, 10000.0, 1.5, 6.0) }
+        val k = 4.6 / sec
+        for (i in 0 until n) {
+            val t = i.toDouble() / sr
+            out[i] = (pk.process(hp.process(white(rnd), 0), 0) * exp(-t * k) * 0.5 * envelope(i, n, 0.0003, 0.02)).toFloat()
+        }
+        return out
+    }
+
+    /** A crash cymbal: a bright wash of noise that rings for a couple of seconds. */
+    private fun crash(): FloatArray {
+        val n = len(2.4); val out = FloatArray(n); val rnd = Random(23)
+        val hp = Biquad().apply { highPass(sr, 3500.0, 0.6) }
+        val pk = Biquad().apply { peaking(sr, 6500.0, 0.8, 5.0) }
+        for (i in 0 until n) {
+            val t = i.toDouble() / sr
+            val e = exp(-t * 1.9) * (if (t < 0.01) 1.4 else 1.0)
+            out[i] = (pk.process(hp.process(white(rnd), 0), 0) * e * 0.4 * envelope(i, n, 0.0005, 0.3)).toFloat()
+        }
+        return out
+    }
+
+    /** A floor tom: a deep tone that bends down a little. */
+    private fun tom(): FloatArray {
+        val n = len(0.7); val out = FloatArray(n); var ph = 0.0; val rnd = Random(24)
+        for (i in 0 until n) {
+            val t = i.toDouble() / sr
+            ph = (ph + (95 + 45 * exp(-t * 12)) / sr) % 1.0
+            val x = sin(2 * PI * ph) * exp(-t * 5.5) + white(rnd) * exp(-t * 60) * 0.2
+            out[i] = (kotlin.math.tanh(x * 1.6) * 0.6 * envelope(i, n, 0.0008, 0.05)).toFloat()
+        }
+        return out
+    }
+
+    /** A shaker: two quick swishes of filtered noise. */
+    private fun shaker(): FloatArray {
+        val n = len(0.35); val out = FloatArray(n); val rnd = Random(25)
+        val bp = Biquad().apply { peaking(sr, 6000.0, 1.0, 10.0) }
+        val hp = Biquad().apply { highPass(sr, 3000.0, 0.7) }
+        for (i in 0 until n) {
+            val t = i.toDouble() / sr
+            val e = listOf(0.0, 0.16).sumOf { st -> if (t >= st) { val d = t - st; minOf(1.0, d / 0.02) * exp(-d * 28) } else 0.0 }
+            out[i] = (hp.process(bp.process(white(rnd), 0), 0) * e * 0.35 * envelope(i, n, 0.001, 0.03)).toFloat()
+        }
+        return out
+    }
+
+    /** An orchestra hit: strings and brass all at once on a chord, a big short stab. */
+    private fun orchHit(): FloatArray {
+        val n = len(1.1); val out = FloatArray(n)
+        val notes = doubleArrayOf(130.8, 196.0, 261.6, 311.1, 392.0, 523.3) // C minor, low to high
+        val ph = DoubleArray(notes.size * 2)
+        val lp = Biquad().apply { lowPass(sr, 5000.0, 0.7) }
+        val rnd = Random(26)
+        for (i in 0 until n) {
+            val t = i.toDouble() / sr
+            var v = 0.0
+            for (k in notes.indices) for (d in 0..1) {
+                val j = k * 2 + d
+                ph[j] = (ph[j] + notes[k] * (if (d == 0) 0.997 else 1.003) / sr) % 1.0
+                v += 2 * ph[j] - 1
+            }
+            val e = exp(-t * 4.0) * (1 + 0.6 * exp(-t * 25))
+            out[i] = (kotlin.math.tanh(lp.process(v * 0.09 + white(rnd) * 0.15 * exp(-t * 40), 0) * 1.5) * e * 0.6 * envelope(i, n, 0.002, 0.15)).toFloat()
+        }
+        return out
+    }
+
+    /** A brass stab: a bright chord that swells in for a moment. */
+    private fun brass(): FloatArray {
+        val n = len(0.6); val out = FloatArray(n)
+        val notes = doubleArrayOf(233.1, 293.7, 349.2, 466.2)
+        val ph = DoubleArray(notes.size)
+        val lp = Biquad()
+        for (i in 0 until n) {
+            val t = i.toDouble() / sr
+            if (i % 32 == 0) lp.lowPass(sr, 600 + 3600 * minOf(1.0, t / 0.05) * exp(-t * 2.5), 1.2)
+            var v = 0.0
+            for (k in notes.indices) { ph[k] = (ph[k] + notes[k] * (1 + 0.004 * sin(2 * PI * 5 * t)) / sr) % 1.0; v += 2 * ph[k] - 1 }
+            out[i] = (kotlin.math.tanh(lp.process(v * 0.25, 0) * 1.8) * 0.55 * envelope(i, n, 0.01, 0.12)).toFloat()
+        }
+        return out
+    }
+
+    /** A whoosh: noise sweeping up and back down, like something flying past. */
+    private fun whoosh(): FloatArray {
+        val n = len(1.4); val out = FloatArray(n); val rnd = Random(27)
+        val bp = Biquad()
+        for (i in 0 until n) {
+            val t = i.toDouble() / sr; val k = t / 1.4
+            val hump = sin(PI * k)
+            if (i % 64 == 0) bp.peaking(sr, 400 + 5000 * hump * hump, 1.4, 16.0)
+            out[i] = (bp.process(white(rnd), 0) * 0.12 * hump * hump * envelope(i, n, 0.02, 0.05)).toFloat()
+        }
+        return out
+    }
+
+    /** A downlifter: noise and a tone falling away, for after a drop. */
+    private fun downlift(): FloatArray {
+        val n = len(2.5); val out = FloatArray(n); val rnd = Random(28)
+        val bp = Biquad(); var ph = 0.0
+        for (i in 0 until n) {
+            val t = i.toDouble() / sr; val k = t / 2.5
+            if (i % 64 == 0) bp.peaking(sr, 6000 * (1 - k) * (1 - k) + 200, 2.0, 16.0)
+            ph = (ph + (1200 * (1 - k) * (1 - k) + 60) / sr) % 1.0
+            val x = bp.process(white(rnd), 0) * 0.1 + sin(2 * PI * ph) * 0.18 * (1 - k)
+            out[i] = (x * (1 - k) * 0.8 * envelope(i, n, 0.005, 0.2)).toFloat()
+        }
+        return out
+    }
+
+    /** A tape stop: a short chord that slows down and drops in pitch until it stops. */
+    private fun tapeStop(): FloatArray {
+        val n = len(1.2); val out = FloatArray(n)
+        val notes = doubleArrayOf(110.0, 220.0, 277.2, 329.6)
+        val ph = DoubleArray(notes.size)
+        val lp = Biquad()
+        for (i in 0 until n) {
+            val t = i.toDouble() / sr
+            val speed = maxOf(0.0, 1 - (t / 1.1) * (t / 1.1))
+            if (i % 32 == 0) lp.lowPass(sr, 300 + 4000 * speed, 0.8)
+            var v = 0.0
+            for (k in notes.indices) { ph[k] = (ph[k] + notes[k] * speed / sr) % 1.0; v += 2 * ph[k] - 1 }
+            out[i] = (lp.process(v * 0.2, 0) * minOf(1.0, speed * 3) * 0.7 * envelope(i, n, 0.005, 0.05)).toFloat()
+        }
+        return out
+    }
+
+    /** A zap: a quick buzzy sweep down. */
+    private fun zap(): FloatArray {
+        val n = len(0.3); val out = FloatArray(n); var ph = 0.0
+        for (i in 0 until n) {
+            val t = i.toDouble() / sr
+            ph = (ph + (1800 * exp(-t * 18) + 80) / sr) % 1.0
+            val sq = if (ph < 0.5) 1.0 else -1.0
+            out[i] = (sq * 0.25 * exp(-t * 6) * envelope(i, n, 0.001, 0.05)).toFloat()
+        }
+        return out
+    }
+
+    /**
+     * "Hey!": a short shout made of a buzzy voice through the mouth shapes of "eh" then "ee"
+     * (formant filters), with a breath of "h" at the start and a few voices for a crowd.
+     */
+    private fun hey(): FloatArray {
+        val n = len(0.55); val out = FloatArray(n); val rnd = Random(29)
+        val voices = doubleArrayOf(185.0, 196.0, 220.0)
+        val ph = DoubleArray(voices.size)
+        val f1 = Biquad(); val f2 = Biquad(); val f3 = Biquad()
+        for (i in 0 until n) {
+            val t = i.toDouble() / sr
+            val k = minOf(1.0, maxOf(0.0, (t - 0.12) / 0.25))           // "eh" → "ee"
+            if (i % 32 == 0) {
+                f1.peaking(sr, 600 - 280 * k, 4.0, 18.0)
+                f2.peaking(sr, 1800 + 500 * k, 5.0, 16.0)
+                f3.peaking(sr, 2700 + 300 * k, 6.0, 10.0)
+            }
+            var v = 0.0
+            for (j in voices.indices) {
+                val bend = 1 + 0.06 * exp(-t * 8) - 0.04 * maxOf(0.0, t - 0.3)
+                ph[j] = (ph[j] + voices[j] * bend / sr) % 1.0
+                v += 2 * ph[j] - 1
+            }
+            val breath = white(rnd) * (if (t < 0.06) 0.6 else 0.05)
+            val voiced = if (t < 0.04) 0.0 else minOf(1.0, (t - 0.04) / 0.03)
+            val x = f3.process(f2.process(f1.process(v * 0.12 * voiced + breath * 0.4, 0), 0), 0)
+            out[i] = (kotlin.math.tanh(x * 0.8) * 0.6 * envelope(i, n, 0.005, 0.12)).toFloat()
+        }
+        return out
+    }
+
+    /** A long sub boom: a very deep hit that rumbles for a few seconds. */
+    private fun subBoom(): FloatArray {
+        val n = len(3.5); val out = FloatArray(n); var ph = 0.0
+        for (i in 0 until n) {
+            val t = i.toDouble() / sr
+            ph = (ph + (34 + 50 * exp(-t * 8)) / sr) % 1.0
+            out[i] = (kotlin.math.tanh(sin(2 * PI * ph) * 2.4) * exp(-t * 0.9) * 0.7 * envelope(i, n, 0.002, 0.6)).toFloat()
+        }
+        return out
+    }
+
+    /** Vinyl crackle: pops and hiss of an old record for a few seconds. */
+    private fun vinyl(): FloatArray {
+        val n = len(4.0); val out = FloatArray(n); val rnd = Random(30)
+        val lp = Biquad().apply { lowPass(sr, 6000.0, 0.7) }
+        val hp = Biquad().apply { highPass(sr, 800.0, 0.7) }
+        var pop = 0.0
+        for (i in 0 until n) {
+            if (rnd.nextDouble() < 18.0 / sr) pop = (0.4 + rnd.nextDouble() * 0.6) * (if (rnd.nextBoolean()) 1 else -1)
+            val x = hp.process(lp.process(white(rnd) * 0.03 + pop, 0), 0)
+            pop *= 0.6
+            out[i] = (x * 0.5 * envelope(i, n, 0.2, 0.4)).toFloat()
+        }
+        return out
+    }
+
+    /** A chime: a bell-like ring with inharmonic partials. */
+    private fun chime(): FloatArray {
+        val n = len(2.5); val out = FloatArray(n)
+        val parts = doubleArrayOf(1.0, 2.76, 5.4, 8.93); val amps = doubleArrayOf(1.0, 0.5, 0.3, 0.15)
+        val ph = DoubleArray(parts.size)
+        for (i in 0 until n) {
+            val t = i.toDouble() / sr
+            var v = 0.0
+            for (k in parts.indices) { ph[k] = (ph[k] + 880.0 * parts[k] / sr) % 1.0; v += sin(2 * PI * ph[k]) * amps[k] * exp(-t * (1.2 + k * 1.5)) }
+            out[i] = (v * 0.3 * envelope(i, n, 0.001, 0.3)).toFloat()
         }
         return out
     }
