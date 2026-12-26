@@ -2,11 +2,8 @@ package com.mixdeck.engine
 
 import kotlin.math.abs
 import kotlin.math.ceil
-import kotlin.math.exp
 import kotlin.math.floor
-import kotlin.math.ln
 import kotlin.math.max
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
@@ -151,177 +148,87 @@ class TrackAnalysis(
 
 object Analyzer {
     const val BINS_PER_SECOND = 150
-    private const val ENV_RATE = 100 // onset envelope frames per second
 
     /**
      * Finds [pcm]'s tempo, beats, bars and song map, and its waveform. With [fixed], the user put the
      * tempo and beat 0 right by hand: they're kept, and everything else is found around them.
+     * [progress] is called now and then on this thread; an exception from it stops the analysis.
      */
     fun analyze(pcm: Pcm, fixed: TrackAnalysis? = null, progress: (Float) -> Unit = {}): TrackAnalysis {
+        val seconds = pcm.frames / pcm.sampleRate.toDouble()
+        var attacks: Attacks? = null
+        var wave: Array<FloatArray>? = null
+        var mel: Array<FloatArray>? = null
+        // The waveform and the attacks are measured next to the spectrogram, on their own threads.
+        together(progress,
+            { p -> mel = Mel(pcm.sampleRate).of(pcm) { p(it * 0.45f) } },
+            { wave = waveform(pcm) },
+            { if (fixed == null) attacks = Attacks(pcm) },
+        )
+        val (peak, bass, treble) = wave!!
+        val spectrum = mel!!
+        fun result(bpm: Double, first: Double, beats: DoubleArray? = null, zero: Int = 0, map: SongMap? = null) =
+            TrackAnalysis(bpm, first, BINS_PER_SECOND, peak, bass, treble, beats = beats, beatZero = zero, map = map)
+
+        val grid = if (fixed != null) result(fixed.bpm, fixed.firstBeatSec, fixed.beats, fixed.beatZero) else {
+            val heard = BEATS.run(spectrum) { progress(0.45f + it * 0.25f) }
+            val run = BeatFinder.bars(BeatFinder.track(heard[0]), heard[0], heard[1])
+            progress(0.8f)
+            val g = if (run.strength < NO_BEAT) null else BeatFinder.settle(run, attacks!!, seconds)
+            if (g == null) result(0.0, 0.0) else result(g.bpm, g.firstBeatSec, g.beats, g.beatZero)
+        }
+        if (grid.bpm <= 0) { progress(1f); return grid }
+        val parts = PARTS.run(spectrum) { progress(0.8f + it * 0.18f) }
+        val map = SongMapper.map(spectrum, parts, PARTS.rate, grid, seconds)
+        progress(1f)
+        return result(grid.bpm, grid.firstBeatSec, grid.beats, grid.beatZero, map)
+    }
+
+    /** Hears beats and the first beats of bars. */
+    private val BEATS by lazy { SoundNet.resource("beats.net") }
+    /** Hears singing, drums and bass. */
+    private val PARTS by lazy { SoundNet.resource("parts.net") }
+
+    /** Speech, ambient music and noise: the beats of the best grid are this unlikely on average. */
+    private const val NO_BEAT = 0.2
+
+    /**
+     * Runs [first] here and [others] on their own threads, and waits for all of them. An exception
+     * in any of them is thrown here once all have stopped ([first] and [progress] stop at the next step).
+     */
+    private fun together(progress: (Float) -> Unit, first: ((Float) -> Unit) -> Unit, vararg others: () -> Unit) {
+        var failed: Throwable? = null
+        val threads = others.map { work ->
+            Thread({ try { work() } catch (e: Throwable) { failed = e } }, "MixDeck analysis").apply { isDaemon = true; start() }
+        }
+        try { first(progress) } finally { threads.forEach { it.join() } }
+        failed?.let { throw it }
+    }
+
+    /** Peak level, bass share and treble share of each waveform bin. */
+    private fun waveform(pcm: Pcm): Array<FloatArray> {
         val sr = pcm.sampleRate
         val binLen = max(1, sr / BINS_PER_SECOND)
         val bins = (pcm.frames + binLen - 1) / binLen
         val peak = FloatArray(bins); val bass = FloatArray(bins); val treble = FloatArray(bins)
-
-        val hop = max(1, sr / ENV_RATE)
-        val hops = pcm.frames / hop
-        val envLow = DoubleArray(hops); val envMid = DoubleArray(hops); val envHigh = DoubleArray(hops)
-
         val lp = Biquad().apply { lowPass(sr, 180.0, 0.707) }
         val hp = Biquad().apply { highPass(sr, 2500.0, 0.707) }
-        var bLow = 0.0; var bHigh = 0.0; var bAll = 0.0; var bPeak = 0f
-        var hLow = 0.0; var hHigh = 0.0; var hAll = 0.0
+        var low = 0.0; var high = 0.0; var all = 0.0; var top = 0f
         for (i in 0 until pcm.frames) {
             val x = (pcm.left(i) + pcm.right(i)) * 0.5
-            val lo = lp.process(x, 0)
-            val hi = hp.process(x, 0)
+            val lo = lp.process(x, 0); val hi = hp.process(x, 0)
             val ax = abs(x).toFloat()
-            if (ax > bPeak) bPeak = ax
-            bLow += lo * lo; bHigh += hi * hi; bAll += x * x
-            hLow += lo * lo; hHigh += hi * hi; hAll += x * x
+            if (ax > top) top = ax
+            low += lo * lo; high += hi * hi; all += x * x
             if ((i + 1) % binLen == 0 || i == pcm.frames - 1) {
                 val b = i / binLen
-                peak[b] = bPeak.coerceAtMost(1f)
-                val tot = bAll + 1e-12
-                bass[b] = (bLow / tot).toFloat().coerceIn(0f, 1f)
-                treble[b] = (bHigh / tot * 4).toFloat().coerceIn(0f, 1f)
-                bLow = 0.0; bHigh = 0.0; bAll = 0.0; bPeak = 0f
+                peak[b] = top.coerceAtMost(1f)
+                bass[b] = (low / (all + 1e-12)).toFloat().coerceIn(0f, 1f)
+                treble[b] = (high / (all + 1e-12) * 4).toFloat().coerceIn(0f, 1f)
+                low = 0.0; high = 0.0; all = 0.0; top = 0f
             }
-            if ((i + 1) % hop == 0) {
-                val h = i / hop
-                if (h < hops) {
-                    envLow[h] = hLow; envHigh[h] = hHigh; envMid[h] = max(0.0, hAll - hLow - hHigh)
-                }
-                hLow = 0.0; hHigh = 0.0; hAll = 0.0
-            }
-            if (i and 0xFFFF == 0) progress(i.toFloat() / pcm.frames * 0.8f)
         }
-
-        if (fixed != null) { progress(1f); return TrackAnalysis(fixed.bpm, fixed.firstBeatSec, BINS_PER_SECOND, peak, bass, treble, beats = fixed.beats, beatZero = fixed.beatZero) }
-        val onset = onsetEnvelope(envLow, envMid, envHigh)
-        val (bpm, phaseHops) = detectTempo(onset)
-        progress(1f)
-        val firstBeat = if (bpm > 0) phaseHops * hop / sr.toDouble() else 0.0
-        return TrackAnalysis(bpm, firstBeat, BINS_PER_SECOND, peak, bass, treble)
-    }
-
-    /** Spectral-flux style onset strength from three band energies. */
-    internal fun onsetEnvelope(low: DoubleArray, mid: DoubleArray, high: DoubleArray): DoubleArray {
-        val n = low.size
-        val out = DoubleArray(n)
-        fun flux(e: DoubleArray, i: Int, w: Double): Double {
-            val a = ln(1 + 1000 * e[i]); val b = ln(1 + 1000 * e[i - 1])
-            return max(0.0, a - b) * w
-        }
-        for (i in 1 until n) out[i] = flux(low, i, 1.4) + flux(mid, i, 0.8) + flux(high, i, 1.0)
-        // Remove the slowly moving average so loud and quiet sections count the same.
-        val win = 50
-        val res = DoubleArray(n)
-        var sum = 0.0
-        for (i in 0 until n) {
-            sum += out[i]
-            if (i >= win) sum -= out[i - win]
-            val mean = sum / minOf(i + 1, win)
-            res[i] = max(0.0, out[i] - mean)
-        }
-        return res
-    }
-
-    /**
-     * Finds the tempo and beat phase of an onset envelope sampled at [ENV_RATE] Hz.
-     * Returns (bpm, phase in envelope frames), or (0, 0) if there is no clear beat.
-     */
-    internal fun detectTempo(env: DoubleArray): Pair<Double, Double> {
-        val n = env.size
-        if (n < ENV_RATE * 4) return 0.0 to 0.0
-        val minLag = ENV_RATE * 60 / 200
-        val maxLag = ENV_RATE * 60 / 55
-        var energy = 0.0
-        for (v in env) energy += v * v
-        if (energy <= 1e-9) return 0.0 to 0.0
-
-        // 1. Coarse tempo from the autocorrelation, weighted towards the usual dance range.
-        val ac = DoubleArray(maxLag + 2)
-        for (lag in minLag..maxLag + 1) {
-            var s = 0.0
-            for (i in lag until n) s += env[i] * env[i - lag]
-            ac[lag] = s / (n - lag)
-        }
-        var bestLag = -1; var bestScore = 0.0
-        for (lag in minLag..maxLag) {
-            val bpm = 60.0 * ENV_RATE / lag
-            val octaves = ln(bpm / 122.0) / ln(2.0)
-            val w = exp(-0.5 * (octaves / 0.55) * (octaves / 0.55))
-            // Reward lags whose multiples line up too (a real beat repeats every bar).
-            val l2 = lag * 2
-            val harm = if (l2 <= maxLag + 1) ac[l2] * 0.5 else 0.0
-            val s = (ac[lag] + harm) * w
-            if (s > bestScore) { bestScore = s; bestLag = lag }
-        }
-        if (bestLag < 0) return 0.0 to 0.0
-        val coarse = fold(60.0 * ENV_RATE / bestLag)
-
-        // 2. Fine tempo and phase with a comb over the whole track. Tempos a 3:2 apart are
-        //    easy to confuse (a 1.5-beat period lines up with kicks and hi-hats), so try those
-        //    too and keep whichever grid stands out most from its own off-grid average.
-        val smooth = DoubleArray(n)
-        for (i in 0 until n) smooth[i] = env[i] + 0.5 * (if (i > 0) env[i - 1] else 0.0) + 0.5 * (if (i + 1 < n) env[i + 1] else 0.0)
-        var best = Comb(0.0, 0.0, 0.0, 0.0)
-        for (cand in listOf(coarse, fold(coarse * 1.5), fold(coarse / 1.5))) {
-            var b = Comb(0.0, 0.0, -1.0, 1.0)
-            var bpm = cand * 0.975
-            while (bpm <= cand * 1.025) {
-                val r = combScore(smooth, bpm)
-                if (r.score > b.score) b = r
-                bpm += 0.02
-            }
-            // Prefer a whole-number tempo when it fits (almost all produced music uses one).
-            val rounded = b.bpm.roundToInt().toDouble()
-            if (abs(rounded - b.bpm) < 0.35) {
-                val r = combScore(smooth, rounded)
-                if (r.score >= b.score * 0.97) b = r
-            }
-            if (b.contrast > best.contrast) best = b
-        }
-        // No steady rhythm (speech, ambient, noise): the best grid barely beats the average.
-        if (best.contrast < 2.5) return 0.0 to 0.0
-        return best.bpm to best.phase
-    }
-
-    private class Comb(val bpm: Double, val phase: Double, val score: Double, val mean: Double) {
-        val contrast get() = if (mean > 0) score / mean else 0.0
-    }
-
-    private fun fold(bpm: Double): Double {
-        var b = bpm
-        while (b < 78) b *= 2
-        while (b >= 156) b /= 2
-        return b
-    }
-
-    private fun combScore(env: DoubleArray, bpm: Double): Comb {
-        val period = 60.0 * ENV_RATE / bpm
-        var bestPhase = 0.0; var bestScore = -1.0; var sum = 0.0; var count = 0
-        var phase = 0.0
-        while (phase < period) {
-            val s = combAt(env, period, phase)
-            sum += s; count++
-            if (s > bestScore) { bestScore = s; bestPhase = phase }
-            phase += 0.5
-        }
-        return Comb(bpm, bestPhase, bestScore, sum / count)
-    }
-
-    private fun combAt(env: DoubleArray, period: Double, phase: Double): Double {
-        var s = 0.0
-        var t = phase
-        val n = env.size - 1
-        while (t < n) {
-            val i = t.toInt(); val f = t - i
-            s += env[i] * (1 - f) + env[i + 1] * f
-            t += period
-        }
-        return s
+        return arrayOf(peak, bass, treble)
     }
 
     /** RMS level of a whole track in dB, used for auto-gain so decks start at similar loudness. */
