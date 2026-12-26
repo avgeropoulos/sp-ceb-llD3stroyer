@@ -41,6 +41,10 @@ data class MidiAction(val id: String, val label: String, val type: MidiType, val
             add(MidiAction("mix", "MIX (blend into the next song)", MidiType.BUTTON, -1, "mix"))
             add(MidiAction("next", "NEXT (suggest a song)", MidiType.BUTTON, -1, "next"))
             add(MidiAction("rec", "REC start / stop", MidiType.BUTTON, -1, null))
+            add(MidiAction("keys", "KEYS panel open / close", MidiType.BUTTON, -1, "bass"))
+            add(MidiAction("soundNext", "Instrument: next sound", MidiType.BUTTON, -1, null))
+            add(MidiAction("soundPrev", "Instrument: previous sound", MidiType.BUTTON, -1, null))
+            add(MidiAction("keysVol", "Instrument volume", MidiType.KNOB, -1, null))
             for ((n, name) in listOf("HORN", "SIREN", "LASER", "DROP").withIndex())
                 add(MidiAction("pad$n", "Sampler · $name", MidiType.BUTTON, -1, "pad$n"))
         }

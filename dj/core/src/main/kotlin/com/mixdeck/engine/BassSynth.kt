@@ -14,6 +14,9 @@ import kotlin.math.tanh
 enum class BassSound(val label: String, val string: Boolean) {
     FINGER("FINGER", true), PICK("PICK", true), SLAP("SLAP", true), MUTED("MUTED", true),
     UPRIGHT("UPRIGHT", true), FRETLESS("FRETLESS", true), B808("808", false), SUB("SUB", false);
+    enum class Group(val label: String) { BASS("Bass"), STRINGS("Strings"), KEYS("Keys & synths") }
+    val group: Group get() = Group.BASS
+    val register: Int get() = 33
 
     /** One line for the sound picker. */
     val about: String get() = when (this) {
@@ -82,7 +85,10 @@ class BassSynth(private val sr: Int) {
     private fun noise(): Double { seed = seed * 1103515245 + 12345; return ((seed ushr 9) and 0xFFFF) / 32768.0 - 1.0 }
 
     /** Starts MIDI note [note] (36 = C2). Playing a note that is still ringing plucks it again. */
-    fun noteOn(note: Int) {
+    fun bend(semitones: Float) {}
+    fun mod(amount: Float) {}
+    fun sustain(on: Boolean) { if (!on) Unit }
+    fun noteOn(note: Int, velocity: Float = 0.8f) {
         val v = voices.firstOrNull { it.note == note } ?: voices.firstOrNull { it.note < 0 }
             ?: voices.filter { !it.gate }.minByOrNull { it.born } ?: voices.minByOrNull { it.born }!!
         if (v.note < 0) { v.phase = 0.0; v.level = 0.0; v.subEnv = 0.0; v.tone.reset(); v.bodyLo.reset(); v.bodyHi.reset(); v.dcX = 0.0; v.dcY = 0.0 }
@@ -234,7 +240,7 @@ class BassSynth(private val sr: Int) {
          * known): its scale from the root up, low enough to be a bass line. [octave] 1 is one
          * octave higher.
          */
-        fun scale(key: MusicalKey?, octave: Int = 0): IntArray {
+        fun scale(key: MusicalKey?, octave: Int = 0, sound: BassSound = BassSound.FINGER): IntArray {
             val k = key ?: MusicalKey(9, true)
             val root = (if (k.tonic >= 4) 24 else 36) + k.tonic + 12 * octave
             return (if (k.minor) MINOR else MAJOR).map { root + it }.toIntArray()

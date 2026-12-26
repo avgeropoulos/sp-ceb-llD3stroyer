@@ -325,7 +325,7 @@ class App : Console.Host {
                 val n = listOf(KeyEvent.VK_Z, KeyEvent.VK_X, KeyEvent.VK_C, KeyEvent.VK_V).indexOf(k)
                 if (ok("pad$n")) act { if (sampler.isPlaying(n)) sampler.stop(n) else sampler.trigger(n) }
             }
-            // The bass keys: the home row plays the eight notes of the song's key (and opens the keys).
+            // The instrument keys: the home row plays the eight notes of the song's key (and opens the keys).
             in BASS_KEYS -> if (console.tutorial == null) { console.bassOpen = true; console.bassDown(BASS_KEYS.indexOf(k)) }
             KeyEvent.VK_H -> console.helpMode = !console.helpMode
             // After the key event, so a dialog doesn't open inside the key dispatcher.
@@ -617,10 +617,15 @@ class App : Console.Host {
             openLibrary = { d -> SwingUtilities.invokeLater { if (loadingText(d) == null) openLibrary(d) } },
             next = { SwingUtilities.invokeLater { suggestNext(console.nextPlan()) } },
             record = { SwingUtilities.invokeLater { toggleRecord() } },
-        ).also { it.map = com.mixdeck.midi.MidiMap.decode(prefs.get("midiMap", "")) }
+        ).also { r ->
+            r.map = com.mixdeck.midi.MidiMap.decode(prefs.get("midiMap", ""))
+            r.saveMap = { saveMidi() }
+            r.onFirstNote = { console.say(com.mixdeck.ui.Menus.playingFromKeyboard(mixer.bass.sound.label), ms = 6000) }
+            r.soundChanged = { console.say(com.mixdeck.ui.Menus.soundNow(mixer.bass.sound.label)); SwingUtilities.invokeLater { saveSettings() } }
+        }
     }
     val midiIn by lazy {
-        DesktopMidi(midi) { name -> console.say(com.mixdeck.midi.MidiRouter.plugged(name, !midi.map.isEmpty), ms = 6000) }
+        DesktopMidi(midi) { name -> console.say(midi.connected(name), ms = 8000) }
     }
 
     internal fun saveMidi() {

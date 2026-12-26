@@ -131,6 +131,7 @@ object MidiSetup {
         val dialog = AlertDialog.Builder(a).setTitle(MidiRouter.TITLE).setView(view)
             .setPositiveButton("Done", null)
             .setNeutralButton(MidiRouter.CLEAR_ALL, null)
+            .setNegativeButton(MidiRouter.PRESETS, null)
             .create()
         val tick = object : Runnable {
             override fun run() {
@@ -142,6 +143,17 @@ object MidiSetup {
         dialog.setOnDismissListener { main.removeCallbacks(tick); router.learning = null; router.onLearned = null }
         dialog.show()
         // Asks first, and keeps the setup open.
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
+            val presets = com.mixdeck.midi.MidiPresets.ALL
+            AlertDialog.Builder(a).setTitle("Pick your controller")
+                .setItems(presets.map { it.name }.toTypedArray()) { _, i ->
+                    val p = presets[i]
+                    AlertDialog.Builder(a).setTitle(p.name)
+                        .setMessage(p.sheet.joinToString("\n\n") + "\n\n" + MidiRouter.PRESET_ASK)
+                        .setPositiveButton("Use it") { _, _ -> router.map = p.map(); saved(); fill() }
+                        .setNegativeButton("Cancel", null).show()
+                }.show()
+        }
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
             AlertDialog.Builder(a).setMessage(MidiRouter.CLEAR_ASK)
                 .setPositiveButton(MidiRouter.CLEAR_ALL) { _, _ -> router.map.clear(); saved(); fill() }

@@ -1051,10 +1051,10 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
                 act { if (sampler.isPlaying(k)) sampler.stop(k) else sampler.trigger(k) }
             }.h("Sound effect · hold to change").k("pad$k")
         }
-        // BASS: opens the bass keys over the song strips.
-        ctls += Btn(RectF(r.right - pw, padY, r.right, padY + padH), { "BASS" }, bassCol, lit = { bassOpen }, textScale = 0.62f) {
+        // KEYS: opens the instrument's keys (bass, bouzouki, guitar, keys…) over the song strips.
+        ctls += Btn(RectF(r.right - pw, padY, r.right, padY + padH), { "KEYS" }, bassCol, lit = { bassOpen }, textScale = 0.62f) {
             bassOpen = !bassOpen
-        }.h("Bass keys: play along").k("bass")
+        }.h("Play an instrument along").k("bass")
         // Crossfader.
         ctls += Fader(RectF(r.left, padY + padH + pad * 3, r.right, r.bottom), Color.WHITE,
             { mixer.crossfader }, { v -> mixer.crossfader = v }, -1f, 1f, 0f, horizontal = true).h("Crossfader: A ◀ blend ▶ B").k("xfader")
@@ -1157,7 +1157,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         }
     }
 
-    /** The bass keys show over the song strips (the BASS pad). A MIDI keyboard plays the bass while they do. */
+    /** The instrument's keys show over the song strips (the KEYS pad). A MIDI keyboard plays the instrument any time. */
     var bassOpen = false
         set(v) { field = v; if (!v) { act { bass.allOff() }; bassHeld.fill(-1) } }
 
@@ -1177,7 +1177,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
     }
 
     /** The eight notes the keys play now: the scale of the song you hear. */
-    fun bassNotes(): IntArray = BassSynth.scale(bassDeck()?.let { mixer.decks[it].soundingKey }, bassOctave)
+    fun bassNotes(): IntArray = BassSynth.scale(bassDeck()?.let { mixer.decks[it].soundingKey }, bassOctave, mixer.bass.sound)
 
     /** Bass key [k] (0..7) went down: from the screen or, on a computer, its key. */
     fun bassDown(k: Int) {
@@ -1218,7 +1218,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
     private fun bassTap(id: Int, x: Float, y: Float): Boolean {
         if (!bassOpen || !startArea.contains(x, y)) return false
         when {
-            bassSoundBtn.contains(x, y) -> host.choose(BASS_PICK, BassSound.values().map { it.label to it.about }, mixer.bass.sound.ordinal) { n ->
+            bassSoundBtn.contains(x, y) -> host.choose(BASS_PICK, BassSound.values().map { it.label to "${it.group.label} · ${it.about}" }, mixer.bass.sound.ordinal) { n ->
                 act { bass.allOff(); bass.sound = BassSound.values()[n] }; bassHeld.fill(-1); host.settingsChanged()
             }
             bassOctBtn.contains(x, y) -> bassOctave = 1 - bassOctave
@@ -1234,7 +1234,8 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         stroke.color = bassCol; stroke.strokeWidth = unit * 0.12f; c.drawRoundRect(a, radius, radius, stroke)
         val deck = bassDeck()
         val key = deck?.let { mixer.decks[it].soundingKey }
-        val title = if (key != null) "Bass keys · in ${key.name}, the key of deck ${deckName(deck)}" else "Bass keys · load a song and they follow its key"
+        val what = mixer.bass.sound.label.lowercase().replaceFirstChar { it.uppercase() }
+        val title = if (key != null) "$what · in ${key.name}, the key of deck ${deckName(deck)}" else "$what · load a song and the keys follow its key"
         text.color = Color.WHITE; text.textSize = a.height() * 0.11f; fitText(title, (bassSoundBtn.left - a.left) * 0.94f)
         c.drawText(title, (a.left + bassSoundBtn.left) / 2, a.top + a.height() * 0.145f, text)
         val notes = bassNotes()
@@ -1624,7 +1625,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         }
 
         fun deckName(i: Int) = if (i == 0) "A" else "B"
-        const val BASS_PICK = "Bass sound"
+        const val BASS_PICK = "Instrument"
 
         /**
          * What the notice line says after a song was loaded onto [deck]: call it under the mixer

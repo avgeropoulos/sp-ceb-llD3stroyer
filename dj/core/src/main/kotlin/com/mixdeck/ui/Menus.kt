@@ -32,7 +32,7 @@ object Menus {
         const val SOUND = "Sound"
         const val MASTER = "Master volume"
         const val SAMPLER = "Sampler volume"
-        const val BASS = "Bass keys volume"
+        const val BASS = "Instrument (KEYS) volume"
         const val MIXING = "Mixing"
         const val CROSSFADER = "Crossfader"
         const val SMOOTH = "Smooth (mixing)"
@@ -89,6 +89,14 @@ object Menus {
 
     /** The footer of the guide on both apps. */
     fun guideFooter(version: String) = "MixDeck $version · YouTube downloads are for personal use only."
+
+    // ------------------------------------------------------------------ instrument (KEYS)
+
+    /** A MIDI keyboard played its first note. */
+    fun playingFromKeyboard(sound: String) = "Your keyboard plays $sound · change the sound in KEYS → $sound ▾"
+
+    /** A MIDI button changed the sound. */
+    fun soundNow(sound: String) = "Instrument: $sound"
 
     // ------------------------------------------------------------------ recording
 

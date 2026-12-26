@@ -109,6 +109,19 @@ class MidiDialog(private val app: App) : JDialog(app.frame, MidiRouter.TITLE, tr
                 }
             }
         }
+        val ready = JButton(MidiRouter.PRESETS).apply {
+            addActionListener {
+                val presets = com.mixdeck.midi.MidiPresets.ALL
+                val names = presets.map { it.name }.toTypedArray()
+                val pick = JOptionPane.showInputDialog(this@MidiDialog, "Pick your controller:", MidiRouter.PRESETS,
+                    JOptionPane.QUESTION_MESSAGE, null, names, names[0]) as? String ?: return@addActionListener
+                val p = presets.first { it.name == pick }
+                val text = "<html><div style='width:420px'>${p.sheet.joinToString("<br><br>") { LibraryDialog.esc(it) }}<br><br><b>${LibraryDialog.esc(MidiRouter.PRESET_ASK)}</b></div></html>"
+                if (JOptionPane.showConfirmDialog(this@MidiDialog, text, p.name, JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
+                    router.map = p.map(); app.saveMidi(); fill()
+                }
+            }
+        }
         val done = JButton("Done").apply { addActionListener { dispose() } }
 
         val top = JPanel(BorderLayout(0, 6)).apply {
@@ -118,7 +131,7 @@ class MidiDialog(private val app: App) : JDialog(app.frame, MidiRouter.TITLE, tr
         }
         val bottom = JPanel(BorderLayout()).apply {
             add(status, BorderLayout.NORTH)
-            add(JPanel(FlowLayout(FlowLayout.LEFT, 0, 6)).apply { add(remove); add(javax.swing.Box.createHorizontalStrut(8)); add(removeAll) }, BorderLayout.WEST)
+            add(JPanel(FlowLayout(FlowLayout.LEFT, 0, 6)).apply { add(remove); add(javax.swing.Box.createHorizontalStrut(8)); add(removeAll); add(javax.swing.Box.createHorizontalStrut(8)); add(ready) }, BorderLayout.WEST)
             add(JPanel(FlowLayout(FlowLayout.RIGHT, 0, 6)).apply { add(done) }, BorderLayout.EAST)
             border = BorderFactory.createEmptyBorder(8, 0, 0, 0)
         }

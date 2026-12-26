@@ -117,8 +117,13 @@ class MainActivity : Activity(), Console.Host {
             openLibrary = { d -> main.post { if (!destroyed && loadingText(d) == null) openLibrary(d) } },
             next = { main.post { if (!destroyed) suggestNext(dj.console.nextPlan()) } },
             record = { main.post { if (!destroyed) toggleRecord() } },
-        ).also { it.map = com.mixdeck.midi.MidiMap.decode(prefs.getString("midiMap", "")) }
-        midiIn = PhoneMidi(this, midi) { name -> dj.console.say(com.mixdeck.midi.MidiRouter.plugged(name, !midi.map.isEmpty), ms = 6000) }
+        ).also { r ->
+            r.map = com.mixdeck.midi.MidiMap.decode(prefs.getString("midiMap", ""))
+            r.saveMap = { prefs.edit().putString("midiMap", r.map.encode()).apply() }
+            r.onFirstNote = { dj.console.say(com.mixdeck.ui.Menus.playingFromKeyboard(mixer.bass.sound.label), ms = 6000) }
+            r.soundChanged = { dj.console.say(com.mixdeck.ui.Menus.soundNow(mixer.bass.sound.label)); main.post { saveSettings() } }
+        }
+        midiIn = PhoneMidi(this, midi) { name -> dj.console.say(midi.connected(name), ms = 8000) }
         midiIn.start()
     }
 

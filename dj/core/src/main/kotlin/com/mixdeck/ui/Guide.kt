@@ -113,12 +113,15 @@ object Guide {
             Item("?", yellow, "Labels every control on the DJ screen. Tap anywhere to close the labels.",
                 computerText = "Labels every control and shows its keyboard key. Press H or Esc, or click anywhere, to close."),
             Item("☰", grey, "My mixes, Settings (volumes, crossfader curve, Quantize, MIX length and style, split cue), MIDI controller setup, this guide, the tutorial, and updates."),
-            Item("BASS", 0xFF7C4DFF.toInt(), "Opens eight bass keys over the song strips. They play the notes of the song you hear, so whatever you tap fits. " +
-                "Hold a key for a long note. The sound button picks from eight: finger, pick, slap, muted, upright and fretless bass, a deep 808 or a pure sub; Settings has its volume, LOW / HIGH the octave. It's recorded with your mix. " +
-                "A MIDI keyboard plays the bass too while the keys are open.",
-                computerText = "Opens eight bass keys over the song strips: play them with S D F G J K L ; or click them. They play the notes of the song " +
-                    "you hear, so whatever you play fits. The sound button picks from eight: finger, pick, slap, muted, upright and fretless bass, a deep 808 or a pure sub; Settings has its volume, LOW / HIGH the octave. It's recorded with your mix. " +
-                    "A MIDI keyboard plays the bass too while the keys are open."),
+            Item("KEYS", 0xFF7C4DFF.toInt(), "Opens eight keys over the song strips that play an instrument in the key of the song you hear, so whatever you tap fits. " +
+                "The sound button picks the instrument: basses (finger, pick, slap, upright, fretless, sweet, analog, acid, 808…), Greek bouzouki, electric and acoustic guitar, " +
+                "electric piano, organ, strings and a synth lead. LOW / HIGH changes the octave; Settings has its volume. It's recorded with your mix.",
+                computerText = "Opens eight keys over the song strips that play an instrument in the key of the song you hear: play them with S D F G J K L ; or click them. " +
+                    "The sound button picks the instrument: basses (finger, pick, slap, upright, fretless, sweet, analog, acid, 808…), Greek bouzouki, electric and acoustic guitar, " +
+                    "electric piano, organ, strings and a synth lead. LOW / HIGH changes the octave; Settings has its volume. It's recorded with your mix."),
+            Item("MIDI keyboard", 0xFF7C4DFF.toInt(), "A MIDI keyboard (like an Akai MPK mini) plays the instrument chosen in KEYS: as loud as you hit the keys, " +
+                "with the pitch-bend wheel or joystick, the mod wheel (vibrato; tremolo picking on the bouzouki) and a sustain pedal. " +
+                "An MPK mini is set up by itself: bank A pads = 4 sampler pads, ▶ A, ▶ B, MIX, NEXT; bank B pads = hot cues; knobs = crossfader, volumes, filters, bass, instrument volume."),
             Item("MIDI controller", grey, "Plug a DJ controller or MIDI keyboard into the phone with USB (most phones need a USB-C adapter). " +
                 "In ☰ → MIDI controller, tap a row, then move that knob, fader or button on the controller. After that it drives MixDeck.",
                 computerText = "Plug a DJ controller or MIDI keyboard into the computer. In ☰ → MIDI controller, click a row, then move that knob, " +
