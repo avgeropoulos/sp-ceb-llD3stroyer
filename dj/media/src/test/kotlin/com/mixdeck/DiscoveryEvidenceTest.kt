@@ -17,6 +17,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** What speaks for each song, with YouTube Music played by a fake that answers in its format. */
@@ -178,9 +179,12 @@ class DiscoveryEvidenceTest {
 
     @Test fun aSongPlayedEarlierCostsOneRequest() {
         radios["seed0000004"] = plain("seed0000004")
-        val r = Discovery.radio(url("seed0000004"))
+        assertNull(Discovery.radio(url("seed0000004"), ask = false), "not known yet")
+        assertTrue(asked.isEmpty())
+        val r = Discovery.radio(url("seed0000004"))!!
         assertTrue(r.songs.size >= 20); assertEquals(2002, r.year)
         assertEquals(listOf("radio seed0000004"), asked.toList())
+        assertTrue(Discovery.radio(url("seed0000004"), ask = false) === r)
         Discovery.radio(url("seed0000004"))
         assertEquals(1, asked.size, "and only once")
     }

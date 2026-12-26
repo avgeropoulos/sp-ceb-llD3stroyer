@@ -114,6 +114,10 @@ class App : Console.Host {
     /** Quick looks at YouTube songs for the Suggested tab: pieces and results in a cache folder, three at a time. */
     val quickLook = com.mixdeck.QuickLook(File(Places.data, "cache/quick"),
         { f, p -> Ffmpeg.decode(f, com.mixdeck.QuickPiece.SECONDS + 10, p) }, parallel = 3)
+    /** Gets suggestions ready while a song plays. */
+    val ahead = com.mixdeck.ReadyAhead(store, suggester, quickLook, mixer, ::trackOn)
+    /** Learns the user's taste from what the decks play. */
+    private val follower = com.mixdeck.SetFollower(store)
     private val recorder = DesktopRecorder(mixer, Places.temp)
     private val prefs = Preferences.userRoot().node("mixdeck")
     private val loading = arrayOfNulls<String>(2)
@@ -188,6 +192,7 @@ class App : Console.Host {
         SwingUtilities.invokeLater { updater.welcomeBack(); updater.checkIfDue() }
         // MixDeck may stay open (and in front) for a whole set: look again once 6 hours have passed.
         Timer(30 * 60 * 1000) { updater.checkIfDue() }.start()
+        Timer(2000) { if (console.tutorial == null) follower.tick(mixer, ::trackOn) }.start()
     }
 
     /** True while music is playing or a mix is being recorded: what "This stops the music" is about. */
@@ -386,6 +391,7 @@ class App : Console.Host {
     override fun deckStarted(deck: Int) {
         val id = deckTrackIds[deck] ?: return
         loader.execute { store.markPlayed(id) }
+        if (console.tutorial == null) ahead.songStarted(deck)
     }
 
     private fun live(deck: Int) = PickCheck.live(mixer, deck)

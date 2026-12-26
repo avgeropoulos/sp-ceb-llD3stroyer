@@ -2,6 +2,7 @@ package com.mixdeck
 
 import com.mixdeck.engine.Direction
 import com.mixdeck.engine.MusicalKey
+import com.mixdeck.engine.NextRank
 import com.mixdeck.engine.Pcm
 import com.mixdeck.engine.TwistPlan
 import java.io.File
@@ -43,14 +44,17 @@ class NextSongsYouTubeTest {
             val until = System.currentTimeMillis() + fetchMs
             while (System.currentTimeMillis() < until) { if (cancelled()) throw java.util.concurrent.CancellationException(); Thread.sleep(5) }
             f.writeText(r.id)
+            0.0
         },
         cache = QuickCache(cacheFile))
 
     private fun yt(id: String) = YtResult("https://www.youtube.com/watch?v=$id", id, "Song $id", "Artist $id", 200)
 
+    /** YouTube with these songs, the first ones the strongest companions. */
+    private fun companions(ids: List<String>) = Discovery.Companions(null, ids.mapIndexed { i, id -> Discovery.Found(yt(id), NextRank.strength(1.0 / (26 + i)), 1) })
+
     private val finder = object : QuickFinder {
-        override fun likeThis(seed: Track, limit: Int) = listOf("far", "onphone", "near", "mid", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k")
-            .map(::yt).take(limit)
+        override fun companions(seed: Track) = companions(listOf("far", "onphone", "near", "mid", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"))
         override fun twists(seed: Track, plans: List<TwistPlan>, skipIds: Set<String>, random: Random) = emptyList<TwistSearch.Candidate>()
     }
 

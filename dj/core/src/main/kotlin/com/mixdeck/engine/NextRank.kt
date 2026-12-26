@@ -221,7 +221,8 @@ object NextRank {
             e.together >= SOMETIMES -> bits += Bit("goes with $after", 24 * e.together, 1)
             e.similarArtist -> bits += Bit("an artist like the one playing", 8.0, 1)
         }
-        if (e.setSongs >= 2) bits += Bit("goes with your last ${e.setSongs + 1} songs", 18.0, 2)
+        // Rarer news than the tempo and the key, which the row shows anyway.
+        if (e.setSongs >= 2) bits += Bit("goes with your last ${e.setSongs + 1} songs", 16.0 + 5 * e.setSongs, 2)
         if (e.tasteWhy != null && e.taste >= 0.15) bits += Bit(e.tasteWhy, 12 + 12 * e.taste, 3)
         val warn = warning(s, veto)
         if (s != null) {

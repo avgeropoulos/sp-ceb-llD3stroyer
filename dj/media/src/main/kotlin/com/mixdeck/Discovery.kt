@@ -157,19 +157,24 @@ object Discovery {
 
     /**
      * What goes with a song played earlier: only its radio (one request), or everything when
-     * [companions] has been asked for it lately. Enough to see which songs go with several.
+     * [companions] has been asked for it lately. Enough to see which songs go with several. With
+     * [ask] off, only what's known already, else null.
      */
-    fun radio(videoUrl: String): Companions {
+    fun radio(videoUrl: String, ask: Boolean = true): Companions? {
         val id = idOf(videoUrl)
+        (fresh("v:$id") ?: fresh("r:$id"))?.let { return it }
+        if (!ask) return null
         YouTube.init()
-        return fresh("v:$id") ?: cached("r:$id") { radioOnly(id, null) }
+        return cached("r:$id") { radioOnly(id, null) }
     }
 
     /** [radio] for a song we only know by title and artist. */
-    fun radioTo(title: String, artist: String): Companions {
-        YouTube.init()
+    fun radioTo(title: String, artist: String, ask: Boolean = true): Companions? {
         val hint = hintOf(title, artist)
-        return fresh("t:" + nameOf(hint)) ?: cached("rt:" + nameOf(hint)) {
+        (fresh("t:" + nameOf(hint)) ?: fresh("rt:" + nameOf(hint)))?.let { return it }
+        if (!ask) return null
+        YouTube.init()
+        return cached("rt:" + nameOf(hint)) {
             findSong(hint).firstOrNull()?.let { radioOnly(it.id, hint) } ?: Companions(null, emptyList())
         }
     }
