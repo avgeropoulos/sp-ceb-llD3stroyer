@@ -421,7 +421,7 @@ class MainActivity : Activity(), Console.Host {
         fun grid(change: (com.mixdeck.engine.TrackAnalysis) -> Unit) {
             synchronized(mixer.lock) { d.analysis?.let(change) }
             val id = Engine.deckTrackIds[deck]; val a = d.analysis
-            if (id != null && a != null) store.updateGrid(id, a.bpm, a.firstBeatSec)
+            if (id != null && a != null) store.updateGrid(id, a)
         }
         items += "Double the BPM (${"%.1f".format(d.bpm * 2)})" to { grid { a -> if (a.bpm > 0) d.setAnalysis(a.withBpm(a.bpm * 2)) } }
         items += "Halve the BPM (${"%.1f".format(d.bpm / 2)})" to { grid { a -> if (a.bpm > 0) d.setAnalysis(a.withBpm(a.bpm / 2)) } }

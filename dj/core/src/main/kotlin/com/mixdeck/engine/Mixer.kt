@@ -99,7 +99,7 @@ class Mixer(val sampleRate: Int) {
             abs(d.effectiveBpm / o.effectiveBpm - 1) < 0.005 && abs(bp - Math.round(bp)) < 0.02
         if (!inTime) { d.playPause(); return }
         val phase = o.beatPhase()
-        if (phase <= 0.2) d.startAt(d.nearestBeat(d.position) + phase * d.framesPerBeat)
+        if (phase <= 0.2) d.startAt(d.beatsAfter(d.position, phase))
         else { d.pendingStart = true; pendingBeat[i] = floor(o.beatPosition()).toLong(); pendingPhase[i] = phase }
     }
 
@@ -117,7 +117,7 @@ class Mixer(val sampleRate: Int) {
                 else -> {
                     val ph = o.beatPhase()
                     if (floor(o.beatPosition()).toLong() != pendingBeat[k] || ph < pendingPhase[k]) {
-                        d.startAt(d.nearestBeat(d.position) + ph * d.framesPerBeat)
+                        d.startAt(d.beatsAfter(d.position, ph))
                     } else pendingPhase[k] = ph
                 }
             }

@@ -304,7 +304,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
             return say("No beat to follow: fading over 10 seconds")
         }
         val fb = fd.beatPosition()
-        val beatsLeft = ((fd.pcm?.frames ?: 0) - fd.position) / fd.framesPerBeat
+        val beatsLeft = fd.beatsLeft
         val bar = if (bothLive) fb else 4 * floor(fb / 4) + 4
         if (style == Style.QUICK && beatsLeft - (bar - fb) - END_MARGIN >= QUICK_BEATS) {
             kind = Kind.BEATS; length = QUICK_BEATS
@@ -356,7 +356,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     private fun phraseStart(fd: Deck, fb: Double, bar: Double, beatsLeft: Double): Double? {
         val a = fd.analysis ?: return null
         if (a.bpm <= 0) return null
-        val anchor = ((a.startCueSec() - a.firstBeatSec) * a.bpm / 60).roundToLong()
+        val anchor = a.beatAt(a.startCueSec()).roundToLong()
         val endAt = (length - tail).roundToLong()
         val phrases = if (length >= 32) listOf(32L, 16L) else listOf(16L)
         for (p in phrases) for (extra in 0..12 step 4) {
@@ -532,8 +532,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     private fun start(offset: Double) {
         val fd = deck(from); val td = deck(to)
         if (fd.bpm > 0 && td.bpm > 0) td.syncTo(fd) // tempo only: it's stopped
-        val cue = if (td.bpm > 0) td.nearestBeat(td.cuePoint) else td.cuePoint
-        td.startAt(cue + offset * td.framesPerBeat)
+        td.startAt(td.beatsAfter(td.cuePoint, offset))
         run(offset)
         say(mixingInto())
     }

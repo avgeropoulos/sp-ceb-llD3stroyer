@@ -38,8 +38,14 @@ data class Track(
      * to it may be longer or shorter, so a Spotify list recognises the song by this length.
      */
     val listedSec: Double = 0.0,
+    /** Which version of the beat analysis found the tempo, beat 1 and the song map (0 = the first one). */
+    val gridVersion: Int = 0,
+    /** The tempo or beat 1 was put right by hand: a newer analysis never changes them. */
+    val gridFixed: Boolean = false,
 ) {
     val analyzed get() = !loudnessDb.isNaN()
+    /** The tempo and beats come from today's analysis (or from the user). */
+    val hasGrid get() = analyzed && gridVersion >= GRID_VERSION
     val hasFeatures get() = analyzed && featuresVersion >= FEATURES_VERSION
     val key: MusicalKey? get() = if (keyIndex in 0..23) MusicalKey.fromIndex(keyIndex) else null
 
@@ -58,10 +64,14 @@ data class Track(
         .put("energy", if (energy.isNaN()) JSONObject.NULL else energy.toDouble())
         .put("timbre", timbre?.let { t -> JSONArray().apply { t.forEach { put(it.toDouble()) } } } ?: JSONObject.NULL)
         .put("featuresVersion", featuresVersion).put("discovered", discovered).put("listedSec", listedSec)
+        .put("gridVersion", gridVersion).put("gridFixed", gridFixed)
 
     companion object {
         /** Bump when key/energy/timbre analysis changes so older songs get re-analysed. */
         const val FEATURES_VERSION = 1
+
+        /** Bump when the tempo / beat / song map analysis changes, so older songs get it when next loaded. */
+        const val GRID_VERSION = 2
 
         fun fromJson(o: JSONObject) = Track(
             o.getString("id"), o.optString("title"), o.optString("artist"), o.optString("source"),
@@ -75,6 +85,8 @@ data class Track(
             featuresVersion = o.optInt("featuresVersion", 0),
             discovered = o.optBoolean("discovered", false),
             listedSec = o.optDouble("listedSec", 0.0),
+            gridVersion = o.optInt("gridVersion", 0),
+            gridFixed = o.optBoolean("gridFixed", false),
         )
     }
 }
@@ -114,6 +126,7 @@ class TrackStore(private val baseDir: File) {
     fun audioFile(id: String) = File(dir, "$id.audio")
     private fun metaFile(id: String) = File(dir, "$id.json")
     private fun waveFile(id: String) = File(dir, "$id.wave")
+    private fun gridFile(id: String) = File(dir, "$id.grid")
 
     fun has(id: String) = audioFile(id).exists() && metaFile(id).exists()
 
@@ -142,7 +155,7 @@ class TrackStore(private val baseDir: File) {
         .filter { audioFile(it.id).exists() }
         .sortedByDescending { it.added }
 
-    fun delete(id: String) { audioFile(id).delete(); metaFile(id).delete(); waveFile(id).delete() }
+    fun delete(id: String) { audioFile(id).delete(); metaFile(id).delete(); waveFile(id).delete(); gridFile(id).delete() }
 
     /**
      * A saved song with this title and artist (ignoring case and spaces around them) and, when both
@@ -156,7 +169,9 @@ class TrackStore(private val baseDir: File) {
     }
 
     fun saveAnalysis(t: Track, a: TrackAnalysis, loudnessDb: Double, durationSec: Double): Track {
-        val updated = (get(t.id) ?: t).copy(bpm = a.bpm, firstBeatSec = a.firstBeatSec, loudnessDb = loudnessDb, durationSec = durationSec)
+        val updated = (get(t.id) ?: t).copy(bpm = a.bpm, firstBeatSec = a.firstBeatSec, loudnessDb = loudnessDb, durationSec = durationSec,
+            gridVersion = Track.GRID_VERSION)
+        GridFile.write(gridFile(t.id), GridFile.Grid(a.beats, a.beatZero, a.map))
         save(updated)
         DataOutputStream(waveFile(t.id).outputStream().buffered()).use { out ->
             out.writeInt(1); out.writeInt(a.binsPerSecond); out.writeInt(a.peak.size)
@@ -178,7 +193,9 @@ class TrackStore(private val baseDir: File) {
                     val b = ByteArray(n); inp.readFully(b)
                     FloatArray(n) { i -> (b[i].toInt() and 0xFF) / 255f }
                 }
-                TrackAnalysis(t.bpm, t.firstBeatSec, bps, arrs[0], arrs[1], arrs[2], t.key, t.keyConfidence)
+                val g = GridFile.read(gridFile(t.id))
+                TrackAnalysis(t.bpm, t.firstBeatSec, bps, arrs[0], arrs[1], arrs[2], t.key, t.keyConfidence,
+                    g?.beats, g?.beatZero ?: 0, g?.map)
             }
         }.getOrNull()
     }
@@ -212,12 +229,17 @@ class TrackStore(private val baseDir: File) {
     fun recentlyPlayed(withinMs: Long = 3 * 3600_000L, now: Long = System.currentTimeMillis()): Set<String> =
         history().filter { now - it.second <= withinMs }.map { it.first }.toSet()
 
-    /** Remembers a beat grid the user fixed by hand (e.g. doubled the BPM). */
-    fun updateGrid(id: String, bpm: Double, firstBeatSec: Double) {
+    /**
+     * Remembers a beat grid the user fixed by hand (e.g. doubled the BPM, or moved beat 1). It's
+     * never replaced by a newer analysis. The song map is made again for it when the song is next loaded.
+     */
+    fun updateGrid(id: String, a: TrackAnalysis) {
         val t = get(id) ?: return
         // Energy is measured against the beat, so a corrected tempo means checking the song again.
-        val tempoChanged = kotlin.math.abs(bpm - t.bpm) > 0.5
-        save(t.copy(bpm = bpm, firstBeatSec = firstBeatSec, featuresVersion = if (tempoChanged) 0 else t.featuresVersion))
+        val tempoChanged = kotlin.math.abs(a.bpm - t.bpm) > 0.5
+        GridFile.write(gridFile(id), GridFile.Grid(a.beats, a.beatZero, a.map))
+        save(t.copy(bpm = a.bpm, firstBeatSec = a.firstBeatSec, featuresVersion = if (tempoChanged) 0 else t.featuresVersion,
+            gridFixed = true, gridVersion = if (a.map != null) t.gridVersion else 0))
     }
 
     fun spotifyLists(): List<SpotifyList> = runCatching {

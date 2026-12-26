@@ -85,9 +85,10 @@ class NextSongsTest {
 
     @Test fun fixingTheTempoMeansCheckingEnergyAgain() {
         add("t", 87.0, "8A", 6f)
-        store.updateGrid("t", 87.0, 0.25)            // first beat moved: still checked
+        fun grid(bpm: Double) = com.mixdeck.engine.TrackAnalysis(bpm, 0.25, 10, FloatArray(10), FloatArray(10), FloatArray(10))
+        store.updateGrid("t", grid(87.0))            // first beat moved: still checked
         assertTrue(store.get("t")!!.hasFeatures)
-        store.updateGrid("t", 174.0, 0.25)           // doubled: energy needs a new look
+        store.updateGrid("t", grid(174.0))           // doubled: energy needs a new look
         assertTrue(!store.get("t")!!.hasFeatures)
         assertEquals(MusicalKey.fromCamelot("8A"), store.get("t")!!.key, "the key is kept meanwhile")
     }

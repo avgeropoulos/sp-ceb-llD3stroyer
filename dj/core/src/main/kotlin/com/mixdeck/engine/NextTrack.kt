@@ -13,9 +13,11 @@ enum class Direction { KEEP, UP, DOWN }
 
 /**
  * The song on the deck that is playing now. [pitch] is that deck's tempo change as a fraction
- * (0.03 = +3%). The decks have no key lock, so it moves the song's pitch too (+6% ≈ +1 semitone).
+ * (0.03 = +3%). Without key lock it moves the song's pitch too (+6% ≈ +1 semitone). With
+ * [keyLock] the tempo leaves the keys alone (on the deck the next song goes to as well), and
+ * [keyShift] is how many semitones the playing song has been moved to fit the one before it.
  */
-data class NowPlaying(val track: TrackProfile, val pitch: Double)
+data class NowPlaying(val track: TrackProfile, val pitch: Double, val keyLock: Boolean = false, val keyShift: Int = 0)
 
 /** One plain-English line about a suggestion; [good] = a point in its favour. */
 data class Reason(val text: String, val good: Boolean)

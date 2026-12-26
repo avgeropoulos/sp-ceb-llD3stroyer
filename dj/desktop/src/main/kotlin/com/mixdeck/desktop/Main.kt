@@ -542,7 +542,7 @@ class App : Console.Host {
         fun grid(change: () -> Unit) {
             synchronized(mixer.lock) { change() }
             val id = deckTrackIds[deck]; val a = d.analysis
-            if (id != null && a != null) store.updateGrid(id, a.bpm, a.firstBeatSec)
+            if (id != null && a != null) store.updateGrid(id, a)
         }
         MenuDialog(frame, "Deck ${deckName(deck)}: ${d.title}", first + listOf(
             "Double the BPM (${"%.1f".format(d.bpm * 2)})" to { grid { d.analysis?.let { if (it.bpm > 0) d.setAnalysis(it.withBpm(it.bpm * 2)) } } },

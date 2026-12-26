@@ -449,11 +449,10 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
             wave.color = 0xFF80DEEA.toInt(); c.drawLines(hi, 0, nh, wave)
             // Beat grid.
             if (d.bpm > 0) {
-                val beat = 60.0 / d.bpm
                 val tLeft = pos - cx / pps; val tRight = pos + (r.right - cx) / pps
-                var k = floor((tLeft - a.firstBeatSec) / beat).toLong()
+                var k = floor(a.beatAt(tLeft)).toLong()
                 while (true) {
-                    val t = a.firstBeatSec + k * beat
+                    val t = a.secOf(k.toDouble())
                     if (t > tRight) break
                     val bx = cx + ((t - pos) * pps).toFloat()
                     val bar = Math.floorMod(k, 4L) == 0L
