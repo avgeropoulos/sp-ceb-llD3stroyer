@@ -994,7 +994,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         cx += cw * 1.6f + pad
         // AUTO: MixDeck picks the next songs and mixes them, until it's tapped again.
         ctls += Btn(RectF(cx, pad, cx + cw * 1.3f, topH), { "AUTO" }, autoGreen, lit = { autoDj.on }, tapOnUp = true) { autoTapped() }
-            .h("Auto DJ: picks songs and mixes them for you").k("auto")
+            .h("Auto DJ mixes for you").k("auto")
         cx += cw * 1.3f + pad
         ctls += Btn(RectF(cx, pad, cx + cw * 0.6f, topH), { "?" }, 0xFFFFEB3B.toInt(), lit = { helpMode }) { helpMode = !helpMode }
             .h("Labels on / off").k("help")
@@ -1009,8 +1009,8 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         keyBanner.set(W * 0.35f, topH + pad * 0.25f, W * 0.65f, topH + pad * 1.75f + ovH)
 
         var y = topH + pad
-        ctls += Overview(RectF(pad, y, W / 2 - pad / 2, y + ovH), 0).h("Whole song A, its parts in colour · $tap to jump there").k("ov0")
-        ctls += Overview(RectF(W / 2 + pad / 2, y, W - pad, y + ovH), 1).h("Whole song B, its parts in colour · $tap to jump there").k("ov1")
+        ctls += Overview(RectF(pad, y, W / 2 - pad / 2, y + ovH), 0).h("Song A and its parts · $tap to jump").k("ov0")
+        ctls += Overview(RectF(W / 2 + pad / 2, y, W - pad, y + ovH), 1).h("Song B and its parts · $tap to jump").k("ov1")
         y += ovH + pad
         ctls += Lane(RectF(pad, y, W - pad, y + laneH), 0).h("Deck A close-up · beat lines on top · drag to scratch").k("lane0")
         y += laneH + pad * 0.5f

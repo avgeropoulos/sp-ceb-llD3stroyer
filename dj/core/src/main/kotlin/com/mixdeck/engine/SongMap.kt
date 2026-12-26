@@ -35,6 +35,9 @@ class SongMap(
     /** One past the last bar. */
     val endBar get() = firstBar + loud.size
 
+    /** The bar the song's outro starts at (it may be several parts, the last one silence), or null without one. */
+    val outroStart: Int? get() = sections.takeLastWhile { it.kind == Kind.OUTRO }.firstOrNull()?.start
+
     fun sectionAt(bar: Int): Section? = sections.firstOrNull { bar >= it.start && bar < it.end }
     fun loudAt(bar: Int) = at(loud, bar)
     fun drumsAt(bar: Int) = at(drums, bar)

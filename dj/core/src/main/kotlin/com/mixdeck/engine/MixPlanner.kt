@@ -198,8 +198,7 @@ object MixPlanner {
         cost += 1.4 * peaks.sumOf { (min(it.end, end) - max(it.start, begin)).coerceAtLeast(0) }
         if (peaks.any { it.start <= end - 1 && it.end > end }) cost += 10
         // The outro is where it's meant to be left.
-        val outro = m.sections.lastOrNull()?.takeIf { it.kind == SongMap.Kind.OUTRO }
-        if (outro != null && SongMap.barOf(s) == outro.start) cost -= 8
+        if (SongMap.barOf(s) == m.outroStart) cost -= 8
         return cost
     }
 
@@ -212,7 +211,7 @@ object MixPlanner {
         val left = a.sections.firstOrNull { it.end == end }
         val peaks = a.sections.filter { it.kind == SongMap.Kind.PEAK }
         when {
-            a.sections.lastOrNull()?.let { it.kind == SongMap.Kind.OUTRO && it.start == s } == true -> out += "as the outro starts"
+            a.outroStart == s -> out += "as the outro starts"
             left != null && left.kind == SongMap.Kind.PEAK && left == peaks.lastOrNull() && peaks.size > 1 -> out += "after the last chorus"
             left != null && left.kind == SongMap.Kind.PEAK -> out += "as the chorus ends"
             left != null && left.kind == SongMap.Kind.VERSE -> out += "as the verse ends"
