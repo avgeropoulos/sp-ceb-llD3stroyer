@@ -46,6 +46,9 @@ object Twists {
     /** Most tempo change SYNC may need for a twist (6% ≈ one semitone on vinyl-style decks). */
     const val MAX_TEMPO = 0.06
 
+    /** … and with key lock, where a tempo change leaves the voices alone. */
+    const val MAX_TEMPO_LOCKED = 0.10
+
     /** Most energy difference (1..10 scale) for a twist. */
     const val MAX_ENERGY = 2f
 
@@ -160,10 +163,10 @@ object Twists {
         return d == 0 || (d == 1 && a.minor == b.minor)
     }
 
-    /** Why a scored candidate is not a twist ("tempo", "key", "energy", "fit"), or null when it is one. */
-    fun misfit(s: Suggestion, now: TrackProfile): String? {
+    /** Why a scored candidate is not a twist ("tempo", "key", "energy", "fit"), or null when it is one. [keyLock] = the decks keep the keys. */
+    fun misfit(s: Suggestion, now: TrackProfile, keyLock: Boolean = false): String? {
         val c = s.track
-        if (!(c.bpm > 0) || !(now.bpm > 0) || abs(s.pitchToSync) > MAX_TEMPO) return "tempo"
+        if (!(c.bpm > 0) || !(now.bpm > 0) || abs(s.pitchToSync) > (if (keyLock) MAX_TEMPO_LOCKED else MAX_TEMPO)) return "tempo"
         val from = s.keyFrom
         val to = s.keyTo
         val trusted = now.keyConfidence >= KEY_TRUST && c.keyConfidence >= KEY_TRUST
@@ -176,7 +179,7 @@ object Twists {
     }
 
     /** True when a scored candidate mixes well enough to be offered as a twist. */
-    fun fits(s: Suggestion, now: TrackProfile): Boolean = misfit(s, now) == null
+    fun fits(s: Suggestion, now: TrackProfile, keyLock: Boolean = false): Boolean = misfit(s, now, keyLock) == null
 
     /**
      * The line the DJ sees, e.g. "Twist: 70s disco at the same 107 BPM, 8A → 9A",
@@ -198,7 +201,7 @@ object Twists {
             from == null || to == null || !s.keyInTune -> null
             from == to -> "same key ${to.camelot}"
             else -> "${from.camelot} → ${to.camelot}"
-        }
+        }?.let { if (s.keyShift != 0) "$it when shifted ${NextTrack.shiftWords(s.keyShift)}" else it }
         return "Twist: " + bucket.name + (tempo?.let { " $it" } ?: "") + (key?.let { ", $it" } ?: "")
     }
 

@@ -44,6 +44,35 @@ data class Suggestion(
     val keyTo: MusicalKey? = null,
     /** True when the two will be in tune with each other (not between keys). */
     val keyInTune: Boolean = false,
+    /**
+     * With key lock: move this song's key by so many semitones and the two fit (0 = as recorded).
+     * MIX does it by itself ([Deck.keyShift]). [keyTo] and [keyAfterSync] are the key after the move.
+     */
+    val keyShift: Int = 0,
+    /** The parts [score] was made from, for [NextRank]. */
+    val fit: Fit = Fit(),
+)
+
+/**
+ * How well each part of the next song fits, 0..1 (1 = perfectly), and how far each can be trusted.
+ * [NextTrack] adds them up into its own score; [NextRank] weighs them against everything else that
+ * speaks for a song.
+ */
+data class Fit(
+    /** The keys, once synced. Only as good as [keyTrust] (0 = a key is unknown, 1 = both are sure). */
+    val key: Double = 0.5,
+    val keyTrust: Double = 0.0,
+    val tempo: Double = 0.5,
+    /** Both songs have a steady beat, so SYNC can line them up. */
+    val beat: Boolean = false,
+    /** NaN = unknown. */
+    val energy: Double = Double.NaN,
+    /** Energy levels up (+) or down (−) from the playing song. NaN = unknown. */
+    val energyChange: Double = Double.NaN,
+    /** How alike they sound. NaN = unknown. */
+    val sound: Double = Double.NaN,
+    /** The most the song can score whatever else fits, 0..100 (a big tempo stretch, no beat). */
+    val cap: Double = 100.0,
 )
 
 /**
@@ -67,6 +96,11 @@ data class Suggestion(
  * **Tempo.** Penalises the tempo change SYNC needs ([TEMPO_X]/[TEMPO_Y]): with no key lock, 6%
  * is a whole semitone and voices start to sound wrong; 10%+ is chipmunk / slow-motion territory.
  *
+ * **Key lock** ([NowPlaying.keyLock]). The tempo no longer moves the keys, so the songs' own keys
+ * are compared, and a bigger tempo change is fine ([LOCK_TEMPO_X]/[LOCK_TEMPO_Y]): only the groove
+ * gets faster or slower, the voices stay natural. Keys that clash can be made to fit by moving the
+ * new song one semitone, at most two ([Suggestion.keyShift]), at a cost ([SHIFT_COST]).
+ *
  * **Energy.** 1..10 levels; KEEP wants the same level, UP wants +1 (+2 is fine), DOWN wants −1.
  *
  * **Timbre.** Cosine similarity of the opaque sound vectors ("sounds like the same kind of music").
@@ -80,6 +114,8 @@ object NextTrack {
 
     /** … and when the DJ asked to build up or cool down: energy becomes a main goal. */
     private val WEIGHTS_MOVE = doubleArrayOf(40.0, 25.0, 25.0, 10.0)
+
+    internal fun weights(d: Direction) = if (d == Direction.KEEP) WEIGHTS_KEEP else WEIGHTS_MOVE
 
     // ------------------------------------------------------------------ key
 
@@ -128,6 +164,31 @@ object NextTrack {
     /** Most a suggestion can score when it can't be beat-synced. */
     private const val CAP_NO_SYNC = 60.0
 
+    /** With key lock: |tempo change| in % → fit. ±6% is fine, ±10% acceptable, ±16% poor. */
+    private val LOCK_TEMPO_X = doubleArrayOf(0.0, 2.0, 6.0, 10.0, 16.0, 22.0)
+    private val LOCK_TEMPO_Y = doubleArrayOf(1.0, 1.0, 0.90, 0.62, 0.20, 0.0)
+
+    /** … and the most a suggestion can score: a song pulled this far sounds rushed or dragging. */
+    private val LOCK_CAP_X = doubleArrayOf(10.0, 13.0, 16.0, 20.0, 25.0)
+    private val LOCK_CAP_Y = doubleArrayOf(100.0, 78.0, 58.0, 42.0, 35.0)
+
+    // ------------------------------------------------------------------ key match (key lock only)
+
+    /** What moving the new song by 1 and 2 semitones costs: a retuned voice is never quite the original. */
+    private val SHIFT_COST = doubleArrayOf(0.0, 0.10, 0.22)
+
+    /** Keys that fit less than this (a semitone apart, a distant key, a clash …) are worth moving … */
+    private const val SHIFT_BELOW = 0.5
+
+    /** … by two semitones only when they fit less than this: a real clash. */
+    private const val SHIFT_TWO_BELOW = 0.3
+
+    /** … when the move makes them fit at least this well (its cost taken off) … */
+    private const val SHIFT_FIT = 0.6
+
+    /** … and both keys are known this well: moving a song because of a guess could spoil a good match. */
+    private const val SHIFT_TRUST = 0.5
+
     // ------------------------------------------------------------------ energy
 
     /** KEEP: |energy change| → fit. */
@@ -156,18 +217,21 @@ object NextTrack {
     fun score(now: NowPlaying, candidate: TrackProfile, direction: Direction = Direction.KEEP): Suggestion {
         val nowTrack = now.track
         val nowPitch = if (now.pitch.isFinite() && now.pitch > -1) now.pitch else 0.0
+        val lock = now.keyLock
         val sync = sync(nowTrack.bpm, nowPitch, candidate.bpm)
-        val nowShift = MusicalKey.semitonesForSpeed(1 + nowPitch)
-        val candShift = if (sync.known) MusicalKey.semitonesForSpeed(sync.speed) else 0.0
+        // How far each song sounds from its own pitch: key lock leaves it alone (but for the playing song's own shift).
+        val nowShift = if (lock) now.keyShift.toDouble() else MusicalKey.semitonesForSpeed(1 + nowPitch)
+        val candShift = if (sync.known && !lock) MusicalKey.semitonesForSpeed(sync.speed) else 0.0
         val reasons = ArrayList<Reason>()
 
-        val key = keyPart(nowTrack, candidate, nowPitch, nowShift, candShift, sync, direction, reasons)
-        val keyAfterSync = candidate.key?.let { k -> MusicalKey.wholeSemitones(candShift)?.let { k.transpose(it) } }
+        val key = if (lock) lockedKeyPart(nowTrack, candidate, now.keyShift, direction, reasons)
+            else keyPart(nowTrack, candidate, nowPitch, nowShift, candShift, sync, direction, reasons)
+        val keyAfterSync = candidate.key?.let { k -> MusicalKey.wholeSemitones(candShift)?.let { k.transpose(it + key.shift) } }
 
         val pct = abs(sync.speed - 1) * 100
-        var tempoFit = if (sync.known) interp(pct, TEMPO_X, TEMPO_Y) else TEMPO_NO_SYNC
+        var tempoFit = if (!sync.known) TEMPO_NO_SYNC else if (lock) interp(pct, LOCK_TEMPO_X, LOCK_TEMPO_Y) else interp(pct, TEMPO_X, TEMPO_Y)
         if (sync.halfDouble != 0 && !halfDoubleSuits(sync.halfDouble, direction)) tempoFit *= HALF_DOUBLE_FEEL
-        tempoReasons(nowTrack, nowPitch, candidate, sync, direction, reasons)
+        tempoReasons(nowTrack, nowPitch, candidate, sync, direction, lock, reasons)
 
         val energyFit = energyFit(nowTrack.energy, candidate.energy, direction, sync.halfDouble)
         energyReasons(nowTrack.energy, candidate.energy, direction, reasons)
@@ -179,10 +243,11 @@ object NextTrack {
             else if (cos < 0.7) reasons += Reason("Quite a different sound — a change of style.", false)
         }
 
-        val w = if (direction == Direction.KEEP) WEIGHTS_KEEP else WEIGHTS_MOVE
+        val w = weights(direction)
         var total = w[0] * key.fit + w[1] * tempoFit + w[2] * (energyFit ?: 0.5) + w[3] * (timbreFit ?: 0.5)
         val cap = when {
             !sync.known -> CAP_NO_SYNC
+            lock -> interp(pct, LOCK_CAP_X, LOCK_CAP_Y)
             pct > CAP_X[0] -> interp(pct, CAP_X, CAP_Y)
             else -> 100.0
         }
@@ -209,6 +274,9 @@ object NextTrack {
             keyFrom = key.from,
             keyTo = key.to,
             keyInTune = key.inTune,
+            keyShift = key.shift,
+            fit = Fit(key.raw, key.trust, tempoFit, sync.known, energyFit ?: Double.NaN,
+                (candidate.energy - nowTrack.energy).toDouble(), timbreFit ?: Double.NaN, cap),
         )
     }
 
@@ -392,8 +460,12 @@ object NextTrack {
     }
 
     private class KeyResult(
+        /** What goes into the score: [raw] pulled towards the neutral 0.5 when the keys aren't sure. */
         val fit: Double, val label: String?, val phrase: String,
         val from: MusicalKey? = null, val to: MusicalKey? = null, val inTune: Boolean = false,
+        val raw: Double = 0.5, val trust: Double = 0.0,
+        /** Semitones to move the new song (key lock only). */
+        val shift: Int = 0,
     )
 
     /** The difference in tuning between two recordings, in semitones (e.g. one tuned 30 cents sharp). */
@@ -408,15 +480,7 @@ object NextTrack {
     ): KeyResult {
         val nk = nowTrack.key
         val ck = cand.key
-        if (nk == null || ck == null) {
-            val who = when {
-                nk == null && ck == null -> "either song"
-                nk == null -> "the playing song"
-                else -> "this song"
-            }
-            reasons += Reason("Key unknown for $who, so I can't check the notes fit — listen in your headphones first.", false)
-            return KeyResult(0.5, null, "Key unknown")
-        }
+        if (nk == null || ck == null) return unknownKey(nk, ck, reasons)
 
         // Pitch gap between the two songs as they will sound together, in semitones. Recordings
         // tuned away from A = 440 Hz count too: two "8A" songs 40 cents apart are not in tune.
@@ -505,16 +569,7 @@ object NextTrack {
             }
         }
 
-        if (t < KEY_TRUST_WARN) {
-            val lowNow = trust(nowTrack.keyConfidence) < KEY_TRUST_WARN
-            val lowCand = trust(cand.keyConfidence) < KEY_TRUST_WARN
-            val who = when {
-                lowNow && lowCand -> "both songs"
-                lowNow -> "the playing song"
-                else -> "this song"
-            }
-            reasons += Reason("The key is uncertain for $who (no clear key detected), so take the key advice lightly.", false)
-        }
+        unsureKey(nowTrack, cand, t, reasons)
 
         val label = if (detuned && after.rel.move != Move.RISKY) "${moveLabel(after.rel)} (detuned)" else moveLabel(after.rel)
         var phrase = when {
@@ -522,22 +577,102 @@ object NextTrack {
             after.detune > 0.42 -> "Out of tune"
             detuned -> "Slightly out of tune"
             fixedBySync -> "Key fits after sync"
-            else -> when (after.rel.move) {
-                Move.SAME -> "Perfect key match"
-                Move.STEP -> "Smooth key change"
-                Move.RELATIVE -> "Same notes, new mood"
-                Move.DIAGONAL_NEAR, Move.DIAGONAL_FAR -> "Compatible key"
-                Move.BOOST -> "Energy-boost key change"
-                Move.DROP -> "Key steps down"
-                Move.PARALLEL -> "Mood flip"
-                Move.SEMITONE_LIFT -> "Semitone key lift"
-                Move.RISKY -> "Distant key"
-                Move.CLASH -> "Keys clash"
-            }
+            else -> movePhrase(after.rel)
         }
         if (t < KEY_TRUST_WARN) phrase += " (key unsure)"
-        return KeyResult(fit, label, phrase, from, to, after.detune <= IN_TUNE)
+        return KeyResult(fit, label, phrase, from, to, after.detune <= IN_TUNE, after.fit, t)
     }
+
+    private fun unknownKey(nk: MusicalKey?, ck: MusicalKey?, reasons: MutableList<Reason>): KeyResult {
+        val who = when {
+            nk == null && ck == null -> "either song"
+            nk == null -> "the playing song"
+            else -> "this song"
+        }
+        reasons += Reason("Key unknown for $who, so I can't check the notes fit — listen in your headphones first.", false)
+        return KeyResult(0.5, null, "Key unknown")
+    }
+
+    private fun unsureKey(nowTrack: TrackProfile, cand: TrackProfile, t: Double, reasons: MutableList<Reason>) {
+        if (t >= KEY_TRUST_WARN) return
+        val lowNow = trust(nowTrack.keyConfidence) < KEY_TRUST_WARN
+        val lowCand = trust(cand.keyConfidence) < KEY_TRUST_WARN
+        val who = when {
+            lowNow && lowCand -> "both songs"
+            lowNow -> "the playing song"
+            else -> "this song"
+        }
+        reasons += Reason("The key is uncertain for $who (no clear key detected), so take the key advice lightly.", false)
+    }
+
+    private fun movePhrase(r: Relation) = when (r.move) {
+        Move.SAME -> "Perfect key match"
+        Move.STEP -> "Smooth key change"
+        Move.RELATIVE -> "Same notes, new mood"
+        Move.DIAGONAL_NEAR, Move.DIAGONAL_FAR -> "Compatible key"
+        Move.BOOST -> "Energy-boost key change"
+        Move.DROP -> "Key steps down"
+        Move.PARALLEL -> "Mood flip"
+        Move.SEMITONE_LIFT -> "Semitone key lift"
+        Move.RISKY -> "Distant key"
+        Move.CLASH -> "Keys clash"
+    }
+
+    /**
+     * [keyPart] with key lock on both decks: the tempo doesn't move the keys, so the songs' own keys
+     * meet (the playing one moved by its [nowShift]). When they don't fit, the new song may be moved
+     * a semitone or two instead: [KeyResult.shift].
+     */
+    private fun lockedKeyPart(nowTrack: TrackProfile, cand: TrackProfile, nowShift: Int, dir: Direction, reasons: MutableList<Reason>): KeyResult {
+        val nk = nowTrack.key
+        val ck = cand.key
+        if (nk == null || ck == null) return unknownKey(nk, ck, reasons)
+        val t = min(trust(nowTrack.keyConfidence), trust(cand.keyConfidence))
+        // Only the recordings' tuning can still put them between keys.
+        val tune = tuningGap(nowTrack, cand)
+        val plain = read(nk, ck, tune - nowShift, dir)
+        var after = plain
+        var shift = 0
+        var raw = plain.fit
+        if (plain.fit < SHIFT_BELOW && t >= SHIFT_TRUST) for (n in intArrayOf(1, -1, 2, -2)) {
+            if (abs(n) == 2 && plain.fit >= SHIFT_TWO_BELOW) continue
+            val r = read(nk, ck, tune - nowShift + n, dir)
+            val f = r.fit - SHIFT_COST[abs(n)]
+            if (f >= SHIFT_FIT && f > raw + 1e-9) { raw = f; after = r; shift = n }
+        }
+        // The keys as heard: the playing song's, and the new song's next to it. A reading that takes in
+        // the recordings' tuning (45 cents sharp against 45 cents flat) counts it as part of the shift.
+        val from = nk.transpose(nowShift)
+        val to = ck.transpose(after.n + nowShift)
+        val detuned = after.detune > IN_TUNE && after.rel.move != Move.CLASH
+        if (nowShift != 0) reasons += Reason("The playing song is shifted ${shiftWords(nowShift)}: it sounds in ${from.camelot}, not ${nk.camelot}.", true)
+        when {
+            shift != 0 -> reasons += Reason(
+                "${from.camelot} → ${ck.transpose(plain.n + nowShift).camelot} ${if (plain.rel.move == Move.CLASH) "would clash" else "wouldn't blend well"}, " +
+                    "but it fits when shifted ${shiftWords(shift)}: then it's ${to.camelot}, ${fitWord(after.rel)} (MIX does it for you).",
+                true,
+            )
+            detuned -> reasons += Reason(
+                "${from.camelot} → ${to.camelot} would be ${moveShort(after.rel)}, but the two recordings are tuned ${fraction(after.detune)} apart, " +
+                    "so held notes will sound a bit sour together. Keep the blend short or mix over drums.",
+                false,
+            )
+            else -> reasons += Reason(moveText(after.rel, from, to), after.fit >= 0.6)
+        }
+        unsureKey(nowTrack, cand, t, reasons)
+        var phrase = when {
+            shift != 0 -> "Key fits shifted ${shiftWords(shift)}"
+            after.rel.move == Move.CLASH -> "Keys clash"
+            detuned -> if (after.detune > 0.42) "Out of tune" else "Slightly out of tune"
+            else -> movePhrase(after.rel)
+        }
+        if (t < KEY_TRUST_WARN) phrase += " (key unsure)"
+        val label = moveLabel(after.rel) + if (detuned && after.rel.move != Move.RISKY) " (detuned)" else ""
+        return KeyResult(0.5 + (raw - 0.5) * t, label, phrase, from, to, after.detune <= IN_TUNE, raw, t, shift)
+    }
+
+    /** "1 semitone down", "2 semitones up". */
+    internal fun shiftWords(n: Int) = "${abs(n)} semitone${if (abs(n) == 1) "" else "s"} ${if (n > 0) "up" else "down"}"
 
     private fun moveText(r: Relation, a: MusicalKey, b: MusicalKey): String {
         val ab = "${a.camelot} → ${b.camelot}"
@@ -607,7 +742,7 @@ object NextTrack {
         (hd > 0 && dir == Direction.UP) || (hd < 0 && dir == Direction.DOWN)
 
     private fun tempoReasons(
-        nowTrack: TrackProfile, nowPitch: Double, cand: TrackProfile, sync: Sync, dir: Direction,
+        nowTrack: TrackProfile, nowPitch: Double, cand: TrackProfile, sync: Sync, dir: Direction, lock: Boolean,
         reasons: MutableList<Reason>,
     ) {
         if (!sync.known) {
@@ -624,6 +759,13 @@ object NextTrack {
         reasons += when {
             ap < 0.3 -> Reason("Same tempo — it needs only $pct to sync.", true)
             ap <= 3 -> Reason("Needs $pct to match the beat ($bpms) — a small nudge.", true)
+            // Key lock keeps the voices as they are: only the groove changes.
+            lock -> when {
+                ap <= 6 -> Reason("Needs $pct to match the beat ($bpms) — fine with key lock: the voices stay natural.", true)
+                ap <= 10 -> Reason("Needs $pct to match the beat ($bpms) — key lock keeps the voices natural, but the groove feels ${if (p > 0) "faster" else "slower"}.", ap <= 8)
+                ap <= 16 -> Reason("Needs $pct to match the beat — even with key lock it'll sound ${if (p > 0) "rushed" else "dragged out"}. Keep the blend short.", false)
+                else -> Reason("Needs $pct to match the beat — too far, even with key lock. Better as a quick cut than a long blend.", false)
+            }
             ap <= 6 -> Reason(
                 "Needs $pct to match the beat ($bpms) — noticeable: voices will sound slightly ${if (p > 0) "higher" else "lower"}.",
                 ap <= 4.5,
@@ -710,9 +852,11 @@ object NextTrack {
         }
     }
 
-    private fun energyPhrase(now: Float, cand: Float): String? {
-        if (now.isNaN() || cand.isNaN()) return null
-        val d = (cand - now).toDouble()
+    private fun energyPhrase(now: Float, cand: Float): String? = energyPhrase((cand - now).toDouble())
+
+    /** A change of [d] energy levels in words, or null when it isn't known. */
+    internal fun energyPhrase(d: Double): String? {
+        if (d.isNaN()) return null
         return when {
             d >= 2.5 -> "big energy jump"
             d >= 1.5 -> "more energy"
