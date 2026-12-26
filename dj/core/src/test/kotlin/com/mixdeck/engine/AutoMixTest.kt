@@ -662,4 +662,86 @@ class AutoMixTest {
         val blocks = m.runMix()
         assertTrue(blocks * block.toDouble() / sr < 2.2, "about 2 s at 120 BPM")
     }
+
+    // ------------------------------------------------------------------ planned blends
+
+    /** The smooth beats with their parts known: A is 30 bars (outro from bar 24), B 31 (its drop at bar 12). */
+    private fun mapped(bpm: Double, vararg parts: Triple<SongMap.Kind, Int, Float>): TrackAnalysis {
+        val n = parts.sumOf { it.second }
+        val loud = FloatArray(n); val vox = FloatArray(n)
+        val secs = ArrayList<SongMap.Section>(); var b = 0
+        for ((k, bars, v) in parts) {
+            for (i in b until b + bars) { loud[i] = if (k == SongMap.Kind.PEAK) 1f else 0.7f; vox[i] = v }
+            secs += SongMap.Section(k, b, b + bars); b += bars
+        }
+        val on = FloatArray(n) { 0.8f }
+        val g = grid(bpm, 60)
+        return TrackAnalysis(g.bpm, 0.0, g.binsPerSecond, g.peak, g.bass, g.treble, map = SongMap(0, loud, on, on, vox, secs))
+    }
+
+    private fun mappedSetup(playSec: Double = 1.0, style: AutoMix.Style = AutoMix.Style.AUTO): Mixer {
+        val m = Mixer(sr)
+        m.master = 0.4f
+        val a = mapped(120.0, Triple(SongMap.Kind.INTRO, 4, 0f), Triple(SongMap.Kind.VERSE, 8, 0.9f), Triple(SongMap.Kind.PEAK, 12, 0.9f), Triple(SongMap.Kind.OUTRO, 6, 0f))
+        val b = mapped(124.0, Triple(SongMap.Kind.INTRO, 12, 0f), Triple(SongMap.Kind.PEAK, 12, 0.9f), Triple(SongMap.Kind.OUTRO, 7, 0f))
+        m.a.load(smoothA, a, "Low Rider", "War", -14.0)
+        m.b.load(smoothB, b, "Pick Up the Pieces", "AWB", -14.0)
+        m.autoMix.style = style; m.autoMix.bars = 4
+        m.a.play()
+        m.run((playSec * sr / block).toInt())
+        return m
+    }
+
+    /** With both songs' parts known, the new song comes in where its drop lands as the blend ends. */
+    @Test fun followsThePlan() {
+        val m = mappedSetup()
+        val p = assertNotNull(m.autoMix.planFor(0, 1, patient = true, maxWait = 1e9))
+        assertEquals(24 * 4.0, p.outBeat, "at A's outro"); assertEquals(16.0, p.beats); assertEquals(8 * 4.0, p.inBeat, "the drop (bar 12) lands as the 4-bar blend ends")
+        // Auto DJ waits for the moment, then hands the plan over.
+        while (m.a.beatPosition() < p.outBeat - 6) m.run(1)
+        m.autoMix.follow(p)
+        assertEquals(AutoMix.State.ARMED, m.autoMix.state); assertEquals(p, m.autoMix.plan)
+        assertTrue(", as the outro starts · tap MIX to cancel" in m.autoMix.message!!, m.autoMix.message)
+        while (!m.b.playing) m.run(1)
+        assertTrue(abs(m.a.beatPosition() - 96) < 0.05, "A at ${m.a.beatPosition()}")
+        assertTrue(abs(m.b.beatPosition() - 32) < 0.05, "B at ${m.b.beatPosition()}")
+        assertTrue(phaseErrorSec(m) < 0.003)
+        m.runMix()
+        assertTrue(abs(m.b.beatPosition() - 48) < 0.2, "the drop as A is gone: B at ${m.b.beatPosition()}")
+        assertFalse(m.a.playing); assertTrue(m.b.playing); assertEquals(0f, m.b.eqLow)
+    }
+
+    /** A tap on MIX starts within 16 beats, on the plan's bar; the DJ's own cue is where the song comes in. */
+    @Test fun aTapStartsSoonFromTheDjsCue() {
+        val m = mappedSetup(playSec = 9.0)
+        m.b.seekFraction(5 * 4 * 60.0 / 124 / 60); m.b.cueDown(true) // bar 5
+        val cue = m.b.cuePoint
+        val fb = m.a.beatPosition()
+        m.mixPressed()
+        assertEquals(AutoMix.State.ARMED, m.autoMix.state)
+        assertTrue(m.autoMix.beatsToStart() <= AutoMix.PRESS_WAIT, "in ${m.autoMix.beatsToStart()} beats from $fb")
+        assertEquals(20.0, m.autoMix.plan!!.inBeat)
+        while (!m.b.playing) m.run(1)
+        assertTrue(abs(m.b.position - cue) < 0.05 * m.b.framesPerBeat, "from the cue")
+        m.runMix()
+        assertFalse(m.a.playing); assertTrue(m.b.playing)
+    }
+
+    /** A loop on the old song can't be planned around: MIX goes by the bars alone. */
+    @Test fun loopsAndUnknownPartsGoByTheBars() {
+        val m = mappedSetup()
+        m.a.autoLoop(4.0, true)
+        assertEquals(null, m.autoMix.planFor(0, 1))
+        m.mixPressed()
+        assertEquals(null, m.autoMix.plan); assertEquals(AutoMix.State.ARMED, m.autoMix.state)
+        val plain = smoothSetup(AutoMix.Style.AUTO)
+        plain.mixPressed()
+        assertEquals(null, plain.autoMix.plan); assertEquals(AutoMix.Style.SMOOTH, plain.autoMix.runStyle)
+    }
+
+    @Test fun keysByTheirPlaceOnTheWheel() {
+        fun fit(a: String, b: String) = AutoMix.blendFit(MusicalKey.fromCamelot(a)!!, MusicalKey.fromCamelot(b)!!)
+        assertEquals(1.0, fit("8A", "8A")); assertTrue(fit("8A", "9A") > 0.8); assertTrue(fit("12A", "1A") > 0.8); assertTrue(fit("8A", "8B") > 0.8)
+        assertTrue(fit("8A", "3A") < 0.2, "a semitone apart"); assertTrue(fit("8A", "2A") < 0.2)
+    }
 }

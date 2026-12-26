@@ -317,6 +317,9 @@ class Deck(val index: Int, private val sr: Int) {
     fun beatsAfter(pos: Double, beats: Double): Double =
         if (bpm <= 0) pos else frameOf(beatOf(pos).roundToLong() + beats).coerceAtLeast(0.0)
 
+    /** The frame of [beat] on the song's own grid (the play head's place when there's no beat). */
+    fun frameAtBeat(beat: Double): Double = if (bpm <= 0) position else frameOf(beat).coerceAtLeast(0.0)
+
     /** Beats left until the song ends, or 0 without a beat. */
     val beatsLeft: Double get() = if (bpm <= 0) 0.0 else (beatOf((pcm?.frames ?: 0).toDouble()) - beatOf(position)).coerceAtLeast(0.0)
 
