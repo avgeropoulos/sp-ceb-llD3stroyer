@@ -301,7 +301,9 @@ class AutoMixTest {
     @Test fun theNewSongEndingGoesBackToTheOldOne() {
         val short = synthBeat(95.0, 12.0, seed = 3)
         val m = setup()
-        m.b.load(short, Analyzer.analyze(short), "Jingle", "Nelly", -14.0)
+        // Without its parts MIX can't tell how short it is (with them it would blend faster).
+        val noParts = Analyzer.analyze(short).let { TrackAnalysis(it.bpm, it.firstBeatSec, it.binsPerSecond, it.peak, it.bass, it.treble) }
+        m.b.load(short, noParts, "Jingle", "Nelly", -14.0)
         m.autoMix.bars = 16
         m.crossfader = 0f
         m.mixPressed()

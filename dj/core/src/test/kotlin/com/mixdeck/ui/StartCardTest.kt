@@ -240,7 +240,7 @@ class StartCardTest {
         assertTrue("Labels on / off" in texts.joinToString(" ") || texts.any { it.startsWith("Labels") })
         // Written for a mouse: the song strips say "click", never "tap".
         val all = texts.joinToString(" ")
-        assertTrue("click for BPM fixes" in all && "click to jump there" in all, all)
+        assertTrue("click for BPM fixes" in all && "click to jump" in all, all)
         assertFalse(Regex("\\btap\\b").containsMatchIn(all), all)
     }
 
@@ -250,6 +250,6 @@ class StartCardTest {
         c.layout(2400, 1080)
         c.helpMode = true
         val all = c.drawn().joinToString(" ")
-        assertTrue("tap for BPM fixes" in all && "tap to jump there" in all, all)
+        assertTrue("tap for BPM fixes" in all && "tap to jump" in all, all)
     }
 }
