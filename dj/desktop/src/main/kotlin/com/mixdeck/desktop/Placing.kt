@@ -44,7 +44,11 @@ internal fun Window.placeWhenFull(was: Rectangle?): Rectangle = room().let { r -
     was?.takeIf { r.reaches(it) } ?: fit(r, Rectangle(r.x + (r.width - WIDE) / 2, r.y + (r.height - HIGH) / 2, WIDE, HIGH))
 }
 
-private fun Window.placeIn(room: Rectangle, want: Rectangle) { fitMinimum(room); bounds = fit(room, want) }
+private fun Window.placeIn(room: Rectangle, want: Rectangle) {
+    fitMinimum(room)
+    val least = if (isMinimumSizeSet) minimumSize else Dimension() // (it can have been smaller, on a smaller screen)
+    bounds = fit(room, Rectangle(want.x, want.y, maxOf(want.width, least.width), maxOf(want.height, least.height)))
+}
 
 /** The least size a window may have is never more than there's [room] for on its screen. */
 internal fun Window.fitMinimum(room: Rectangle) {

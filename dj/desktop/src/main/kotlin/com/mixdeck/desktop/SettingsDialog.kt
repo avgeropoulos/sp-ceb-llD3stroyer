@@ -106,6 +106,7 @@ class SettingsPanel(
         }
 
         val caption = small(Settings.mixCaption(mixer.autoMix.bars, mixer.autoMix.style))
+            .roomFor(AutoMix.LENGTHS.flatMap { bars -> AutoMix.STYLES.map { Settings.mixCaption(bars, it) } })
         val group = ButtonGroup()
         val lengths = JPanel(FlowLayout(FlowLayout.LEFT, 6, 0))
         for (bars in AutoMix.LENGTHS) {
@@ -116,11 +117,7 @@ class SettingsPanel(
         }
 
         // Smooth / Echo out / Filter / Quick, two by two so they fit the column.
-        val styleCaption = small(wrapped(Settings.styleCaption(mixer.autoMix.style))).apply {
-            // As high as the longest one: nothing moves (or drops off the end) when another style is picked.
-            val all = AutoMix.STYLES.map { small(wrapped(Settings.styleCaption(it))).preferredSize }
-            preferredSize = Dimension(all.maxOf { it.width }, all.maxOf { it.height }); verticalAlignment = JLabel.TOP
-        }
+        val styleCaption = small(wrapped(Settings.styleCaption(mixer.autoMix.style))).roomFor(AutoMix.STYLES.map { wrapped(Settings.styleCaption(it)) })
         val styleGroup = ButtonGroup()
         val styles = JPanel(GridLayout(2, 2, 6, 6)).apply { border = BorderFactory.createEmptyBorder(0, 6, 4, 0) }
         for (style in AutoMix.STYLES) {
@@ -188,6 +185,11 @@ class SettingsPanel(
     private fun label(s: String) = JLabel(s).bold()
     private fun JLabel.bold() = apply { font = font.deriveFont(Font.BOLD) }
     private fun small(s: String) = JLabel(s).apply { foreground = grey; font = font.deriveFont(font.size2D - 1f) }
+    /** Room for the longest of [texts]: nothing moves (or drops off the end) when another one of them is shown. */
+    private fun JLabel.roomFor(texts: List<String>) = apply {
+        val all = texts.map { small(it).preferredSize }
+        preferredSize = Dimension(all.maxOf { it.width }, all.maxOf { it.height }); verticalAlignment = JLabel.TOP
+    }
     private fun indent(c: JComponent) = JPanel(FlowLayout(FlowLayout.LEFT, 0, 0)).apply {
         border = BorderFactory.createEmptyBorder(0, 4, 0, 0); add(c)
         maximumSize = Dimension(Int.MAX_VALUE, preferredSize.height)

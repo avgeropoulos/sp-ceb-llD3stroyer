@@ -34,10 +34,10 @@ class MenuDialog(owner: java.awt.Frame, title: String, items: List<Pair<String, 
             SwingUtilities.invokeLater { items[i].second() }
         }
         list.addMouseListener(object : java.awt.event.MouseAdapter() {
-            // (One that opens while a pad is held can get the end of that press: it picks nothing.)
+            // (One that opens while a pad is held can get the end of that press: it picks nothing. Nor does another button.)
             private var pressed = false
-            override fun mousePressed(e: java.awt.event.MouseEvent) { pressed = true }
-            override fun mouseReleased(e: java.awt.event.MouseEvent) { if (pressed) pick() }
+            override fun mousePressed(e: java.awt.event.MouseEvent) { pressed = SwingUtilities.isLeftMouseButton(e) }
+            override fun mouseReleased(e: java.awt.event.MouseEvent) { if (pressed && SwingUtilities.isLeftMouseButton(e)) pick() }
         })
         list.getInputMap().put(javax.swing.KeyStroke.getKeyStroke("ENTER"), "pick")
         list.actionMap.put("pick", object : javax.swing.AbstractAction() { override fun actionPerformed(e: java.awt.event.ActionEvent?) = pick() })

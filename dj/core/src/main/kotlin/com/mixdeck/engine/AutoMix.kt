@@ -690,6 +690,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
             aim(if (!fd.loopOn && target > now && target <= now + PRESS_WAIT && (target - next) % 4 == 0.0) target else next)
             // The song ends before that: on its next beat then. (If it ends before that, too, or for a cut, when it does.)
             if (!cut && !fd.loopOn && due - now > fd.beatsLeft - END_MARGIN) aim(floor(now) + 1)
+            if (plan?.let { abs(it.outBeat - lead - target) > 0.01 } == true) plan = null // (it isn't at the planned place any more)
             return null
         }
         if (now < due) return null
@@ -768,7 +769,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         }
         if (tookOver()) { if (!deckLeft()) takeOver(); stepGlide(elapsedSec); return }
         when (state) {
-            State.ARMED -> arrived(fd, elapsedSec * fd.effectiveBpm / 60)?.let { start(it) }
+            State.ARMED -> { recue(deck(to)); arrived(fd, elapsedSec * fd.effectiveBpm / 60)?.let { start(it) } }
             State.RUNNING -> {
                 done += if (kind == Kind.TIMED) elapsedSec else elapsedSec * fd.effectiveBpm / 60 * hurry(fd)
                 // Within this block: a moment early, so its first beat is whole and on time.
@@ -791,11 +792,12 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         return (need / (fd.beatsLeft - END_MARGIN).coerceAtLeast(0.1)).coerceAtLeast(1.0)
     }
 
-    /** Where the new song comes in, if its cue or its beats have been changed since MIX was pressed. */
+    /** Where the new song comes in (and what's drawn of that), if its cue or its beats have been changed since MIX was pressed. */
     private fun recue(td: Deck) {
         if (inBeat.isNaN() || td.cuePoint == cueThen && td.analysis === beatsThen) return
         cueThen = td.cuePoint; beatsThen = td.analysis
         inBeat = if (td.bpm > 0) entry(td, td.analysis!!) else Double.NaN
+        plan = if (inBeat.isNaN()) null else plan?.copy(inBeat = inBeat)
     }
 
     /** A cut's new song starts: as far from its first beat as the old one is from the place it leaves. */
@@ -1017,6 +1019,8 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         fd.dryLevel = 1f
         if (fd.loopOn) fd.loopToggle()
         glideFollow = false
+        // (It can be over before the way back to the new song's own tempo was planned.)
+        if (!cut && fd.bpm > 0 && glideDeck != to) glideAtFinish = true
         if (glideAtFinish && td.playing && td.bpm > 0 && abs(td.pitch) >= 0.0005) {
             glideDeck = to; glidePcm = td.pcm; glideP0 = td.pitch; glideT = 0.0; glidePitchSet = td.pitch
             glideSec = abs(td.pitch) / MAX_GLIDE_PER_BAR * 4 * 60 / td.bpm

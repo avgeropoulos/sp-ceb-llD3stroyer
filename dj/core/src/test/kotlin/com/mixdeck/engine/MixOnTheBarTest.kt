@@ -105,6 +105,7 @@ class MixOnTheBarTest {
             var quiet = 0; var most = 0; repeat(4 * sr / block) { m.go(); quiet = if (m.a.playing || m.b.playing) 0 else quiet + 1; most = maxOf(most, quiet) }
             assertTrue(m.b.playing && !m.a.playing && most <= 2, "$case: nothing played for $most blocks"); assertEquals(AutoMix.State.IDLE, m.autoMix.state, case)
             assertEquals(1f, m.crossfader, case); assertEquals(0f, m.b.eqLow, case); assertEquals(1f, m.b.volume, case)
+            m.go(40.0); assertEquals(0.0, m.b.pitch, 1e-6, "$case: back at its own tempo")
         }
     }
 
