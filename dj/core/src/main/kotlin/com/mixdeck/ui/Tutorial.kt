@@ -138,7 +138,8 @@ object Tutorials {
             TutorialStep(listOf("rec", "next", "mix"), "You did it!",
                 "That's a full mix: sync, cut the bass, blend, swap, echo out. Next time tap REC first and your set is saved in My mixes. " +
                     "Tap NEXT for a song that fits after \"Grillz\" and keep going! (Tap ? any time to see what every button does.) " +
-                    "Next time, tap NEXT, pick a song and tap MIX: MixDeck does this whole blend for you."),
+                    "Next time, tap NEXT, pick a song and tap MIX: MixDeck does this whole blend for you. " +
+                    "Or tap AUTO, and it picks the songs and mixes them all by itself."),
         )
         return Tutorial("Nelly: Air Force Ones → Grillz", steps)
     }
