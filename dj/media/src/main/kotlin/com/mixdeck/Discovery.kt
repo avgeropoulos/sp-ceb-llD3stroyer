@@ -194,8 +194,8 @@ object Discovery {
      * finds for [query] ("70s disco classics") and people have played [WELL_KNOWN] times or more. Such
      * a search is full of songs nobody knows with the style's name in their title, and a twist works
      * because the crowd knows the song. Only the first [KNOWN_TOP]: further down come famous songs of
-     * any style. Too few of them, and the songs of the first playlist the search finds come next.
-     * Junk is not filtered here. Cached like suggestions.
+     * any style. Where the search finds too few (UK garage, big beat), a playlist somebody made for
+     * the style helps out, see [styleOrder]. Cached like suggestions.
      */
     fun styleSongs(query: String): List<YtResult> {
         YouTube.init()
@@ -203,12 +203,28 @@ object Discovery {
             val found = runCatching { songRows(ytm("search", "search") { put("query", query).put("params", ONLY_SONGS) }) }
                 .onFailure { trace("style '$query': no songs (${it.javaClass.simpleName}: ${it.message?.take(80)})") }.getOrDefault(emptyList())
             val known = found.filter { it.second >= WELL_KNOWN && junkReason(it.first) == null }.map { it.first }.take(KNOWN_TOP)
-            val all = if (known.size >= ENOUGH_KNOWN) known else known + runCatching { playlistSongs(query) }
-                .onFailure { trace("style '$query': playlist failed (${it.javaClass.simpleName}: ${it.message?.take(80)})") }.getOrDefault(emptyList())
+            val all = styleOrder(known) {
+                runCatching { playlistSongs(query) }
+                    .onFailure { trace("style '$query': playlist failed (${it.javaClass.simpleName}: ${it.message?.take(80)})") }.getOrDefault(emptyList())
+            }
             trace("style '$query': ${known.size} well-known songs of ${found.size} + ${all.size - known.size} from a playlist")
-            all.ifEmpty { found.map { it.first } }.distinctBy { it.id }
+            all.ifEmpty { found.map { it.first } }
         }
     }
+
+    /**
+     * A style's songs, best first: the [known] ones the search found when there are enough. Else a
+     * playlist's songs ([listed], with how often each upload was seen): the ones people know lead,
+     * as whoever made the list knows the style better than the search does, and the rest go last.
+     */
+    internal fun styleOrder(known: List<YtResult>, listed: () -> List<Pair<YtResult, Long>>): List<YtResult> {
+        if (known.size >= ENOUGH_KNOWN) return known
+        val (seen, rest) = listed().filter { junkReason(it.first) == null }.partition { it.second >= WELL_SEEN }
+        return (seen.map { it.first } + known + rest.map { it.first }).distinctBy { it.id }
+    }
+
+    /** A playlist with a few channels' own uploads advertises them (made by a computer, mostly): that's nobody's pick of a style. */
+    internal fun isAdvert(channels: List<String>) = channels.distinct().size * 3 < channels.size
 
     /** The songs in YouTube Music's answer to a search, and how often each was played (0 = it doesn't say). */
     internal fun songRows(root: JSONObject): List<Pair<YtResult, Long>> {
@@ -318,8 +334,11 @@ object Discovery {
     /** Played so often, a song is one many people know … */
     private const val WELL_KNOWN = 5_000_000L
 
-    /** … and with this many of them a style needs no more. */
-    private const val ENOUGH_KNOWN = 5
+    /** … or when one upload of it was seen so often: that's only a part of its plays. */
+    private const val WELL_SEEN = 1_000_000L
+
+    /** With this many well-known songs a style needs no more. */
+    private const val ENOUGH_KNOWN = 8
     private const val KNOWN_TOP = 15
 
     /** YouTube Music's own code for "songs only" in a search. */
@@ -740,16 +759,17 @@ object Discovery {
         return seed to items.mapNotNull { if (it is StreamInfoItem) streamCand(it, Src.RELATED, ++rank) else null }
     }
 
-    /** The songs of the first playlist YouTube Music (else YouTube) finds for [query] (first page, about 100). */
-    private fun playlistSongs(query: String): List<YtResult> {
+    /** The songs of the first playlist YouTube Music (else YouTube) finds for [query] (first page, about 100), and how often each upload was seen. */
+    private fun playlistSongs(query: String): List<Pair<YtResult, Long>> {
         val list = listOf(YoutubeSearchQueryHandlerFactory.MUSIC_PLAYLISTS, YoutubeSearchQueryHandlerFactory.PLAYLISTS).firstNotNullOfOrNull { f ->
             val ex = ServiceList.YouTube.getSearchExtractor(query, listOf(f), "")
             ex.fetchPage()
             ex.initialPage.items.filterIsInstance<PlaylistInfoItem>().firstOrNull { it.streamCount < 0 || it.streamCount >= 10 }
         } ?: return emptyList()
         val url = list.url.replace("://music.youtube.com/", "://www.youtube.com/")
-        val info = PlaylistInfo.getInfo(ServiceList.YouTube, url)
-        return info.relatedItems.mapIndexedNotNull { i, it -> streamCand(it, Src.ARTIST, i + 1)?.r }
+        val items = PlaylistInfo.getInfo(ServiceList.YouTube, url).relatedItems
+        if (isAdvert(items.map { it.uploaderName.orEmpty() })) return emptyList()
+        return items.mapIndexedNotNull { i, it -> streamCand(it, Src.ARTIST, i + 1)?.let { c -> c.r to it.viewCount } }
     }
 
     /** Other songs by the artist, a weak last resort. */

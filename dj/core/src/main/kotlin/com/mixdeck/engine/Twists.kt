@@ -85,20 +85,20 @@ object Twists {
 
     /**
      * The styles twists come from. Tempo and energy are typical, not strict: [fits] checks the real
-     * song. The search words were tried out on YouTube Music: the first songs they bring are well
-     * known and really of that style. (Deep house, nu-disco and moombahton had to go: what YouTube
-     * finds for them is hardly known or of another style.)
+     * song. The search words were tried out on YouTube Music: nearly all the first songs they bring
+     * are well known and really what the name says. (Deep house, nu-disco and moombahton had to go:
+     * what YouTube finds for them is hardly known or of another style.)
      */
     val BUCKETS: List<TwistBucket> = listOf(
         b("disco", "70s disco", 110.0..128.0, 6f..8f, listOf("70s disco classics", "70s disco hits"), listOf("disco")),
         b("funk", "70s funk", 95.0..116.0, 5f..8f, listOf("70s funk classics", "70s funk hits"), listOf("funk")),
         b("soul", "Motown soul", 95.0..130.0, 4f..7f, listOf("motown classics", "motown hits"), listOf("motown", "soul")),
         b("boogie", "80s boogie", 105.0..122.0, 5f..7f, listOf("80s boogie funk", "80s funk hits"), listOf("boogie")),
-        b("synthpop", "80s pop", 110.0..132.0, 5f..7f, listOf("80s synth pop hits", "80s new wave hits", "80s pop hits"), listOf("synth", "new wave")),
+        b("synthpop", "80s pop", 110.0..132.0, 5f..7f, listOf("80s new wave hits", "80s pop hits"), listOf("synth", "new wave")),
         b("italo", "Italo disco", 115.0..128.0, 6f..8f, listOf("italo disco classics", "italo disco hits"), listOf("italo")),
-        b("newjack", "new jack swing", 100.0..116.0, 6f..8f, listOf("new jack swing", "new jack swing classics"), listOf("new jack")),
-        b("boombap", "90s hip-hop", 84.0..98.0, 5f..7f, listOf("90s hip hop classics", "90s rap classics"), listOf("hip hop", "rap")),
-        b("rnb", "2000s R&B", 85.0..105.0, 5f..7f, listOf("2000s rnb hits", "2000s r&b classics"), listOf("r&b", "rnb")),
+        b("newjack", "new jack swing", 100.0..116.0, 6f..8f, listOf("new jack swing classics"), listOf("new jack")),
+        b("boombap", "old-school hip-hop", 84.0..98.0, 5f..7f, listOf("90s hip hop classics", "90s rap classics"), listOf("hip hop", "rap")),
+        b("rnb", "R&B", 85.0..105.0, 5f..7f, listOf("2000s rnb hits", "90s r&b hits"), listOf("r&b", "rnb")),
         b("house", "90s house", 120.0..128.0, 6f..9f, listOf("90s house classics", "90s house hits"), listOf("house")),
         b("garage", "UK garage", 128.0..136.0, 6f..8f, listOf("uk garage classics", "uk garage anthems"), listOf("garage", "2 step")),
         b("dnb", "drum & bass", 168.0..178.0, 7f..9f, listOf("drum and bass anthems", "drum and bass classics"), listOf("drum and bass", "dnb", "jungle")),

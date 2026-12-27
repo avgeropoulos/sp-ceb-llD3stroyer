@@ -154,6 +154,25 @@ class DiscoveryEvidenceTest {
         assertEquals(listOf("Yodel"), Discovery.styleSongs("yodel").map { it.title })
     }
 
+    @Test fun aPlaylistHelpsOutWhereTheSearchKnowsLittle() {
+        fun song(id: String, title: String) = YtResult("https://www.youtube.com/watch?v=$id", id, title, "Band $title", 200)
+        val known = (1..8).map { song(id("k", it), "Known $it") }
+        assertEquals(known, Discovery.styleOrder(known) { error("not asked: the search found enough") })
+        val few = known.take(2)
+        val listed = listOf(song("p0000000001", "Hardly Seen") to 80_000L, song("p0000000002", "Flowers") to 5_000_000L, few[1] to 4_000_000L,
+            song("p0000000003", "Garage Megamix") to 9_000_000L, song("p0000000004", "Unsaid") to -1L, song("p0000000005", "Rewind") to 1_200_000L)
+        assertEquals(listOf("Flowers", "Known 2", "Rewind", "Known 1", "Hardly Seen", "Unsaid"), Discovery.styleOrder(few) { listed }.map { it.title },
+            "the list's known songs, the search's, then the rest; nothing twice, no long mixes")
+        assertEquals(few, Discovery.styleOrder(few) { emptyList() })
+    }
+
+    @Test fun aChannelsOwnUploadsAreNoStyle() {
+        assertTrue(Discovery.isAdvert(List(54) { "Euro Vibes ${it % 10}" }), "54 songs, 10 channels")
+        assertTrue(Discovery.isAdvert(List(20) { "Dance Hits 2026" }))
+        assertFalse(Discovery.isAdvert(List(47) { "Garage Act ${it % 43}" })); assertFalse(Discovery.isAdvert(List(127) { "Star ${it % 67}" }))
+        assertFalse(Discovery.isAdvert(emptyList()))
+    }
+
     @Test fun aGreatestHitsYearIsNotTheSongsYear() {
         for (a in listOf("Greatest Hits", "The Very Best of Fleetwood Mac", "Ta Kalitera", "Οι Μεγαλύτερες Επιτυχίες", "Now 80s Hits", "Vacances & tubes 2022", "Classics Vol. 2"))
             assertTrue(Discovery.isCollection(a), a)
