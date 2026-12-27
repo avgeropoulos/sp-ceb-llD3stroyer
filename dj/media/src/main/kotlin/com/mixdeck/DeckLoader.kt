@@ -33,7 +33,7 @@ class DeckLoader(
     private val decode: (File, (Float) -> Unit) -> Pcm,
 ) {
     interface Host {
-        /** Runs [f] on the screen's thread, [ms] from now. Not when the screen is gone by then. */
+        /** Runs [f] on the screen's thread, [ms] from now. Not when MixDeck was closed by then. */
         fun later(ms: Long, f: () -> Unit)
 
         /** Something to tell the DJ, about deck [deck]. */
@@ -119,12 +119,11 @@ class DeckLoader(
     /** Nothing is on its way any more, to either deck. */
     fun clear() = synchronized(mixer.lock) { for (k in 0..1) { coming.set(k, null); queued.clear(k) } }
 
-    /** The screen is gone: downloads stop. A song that's being loaded still gets onto its deck, unless [all] ends. */
-    fun close(all: Boolean) {
-        for (k in 0..1) stopDownload(k)
+    /** MixDeck closes: downloads stop, and nothing gets onto a deck any more. */
+    fun close() {
+        clear()
         downloads.shutdownNow()
         loads.shutdown()
-        if (all) clear()
     }
 
     /** From now on [c] is what's on its way to its deck; anything before it stops. */

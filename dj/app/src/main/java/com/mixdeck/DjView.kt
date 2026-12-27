@@ -8,29 +8,20 @@ import android.graphics.RectF as ARectF
 import android.graphics.Typeface as AFace
 import android.view.MotionEvent
 import android.view.View
-import com.mixdeck.engine.Mixer
 import com.mixdeck.ui.Canvas
 import com.mixdeck.ui.Console
 import com.mixdeck.ui.Paint
 import com.mixdeck.ui.Path
 import com.mixdeck.ui.RectF
 import com.mixdeck.ui.TextMetrics
-import com.mixdeck.ui.Tutorial
 import com.mixdeck.ui.Typeface
 
-/** The phone's DJ screen: hosts the shared [Console] in an Android View, with multi-touch. */
+/** The phone's DJ screen: shows the shared [Console] in an Android View, with multi-touch. */
 @SuppressLint("ViewConstructor")
-class DjView(context: Context, mixer: Mixer, host: Console.Host) : View(context) {
-    val console = Console(mixer, host, computer = false)
+class DjView(context: Context, val console: Console) : View(context) {
     private val canvas = AndroidCanvas()
 
-    var helpMode by console::helpMode
-    var tutorial: Tutorial?
-        get() = console.tutorial
-        set(v) { console.tutorial = v }
-
     init {
-        TextMetrics.current = AndroidTextMetrics
         isFocusable = true
         setLayerType(LAYER_TYPE_HARDWARE, null)
     }

@@ -68,7 +68,7 @@ class DeckLoaderTest {
         sound
     }
 
-    @AfterTest fun end() { songs.close(all = true); screen.shutdownNow(); assertEquals(emptyList(), failed.filter { it !is IOException }) }
+    @AfterTest fun end() { songs.close(); screen.shutdownNow(); assertEquals(emptyList(), failed.filter { it !is IOException }) }
 
     /** Saves a song that needs no listening any more. */
     private fun save(id: String, title: String = id): String {
@@ -223,11 +223,9 @@ class DeckLoaderTest {
         assertTrue(said.none { it.startsWith("!") }, "$said")
         decoding = CountDownLatch(1); pick(SongPick.Saved("x"), 0); wait("decoding") { songs.loading(0) == "Decoding 50%" }
         pick(yt("c"), 1); wait("c") { "c" in begun }
-        ui { songs.close(all = false) }
+        ui { songs.close() }
         wait("c to stop") { "c" in stopped }
-        assertTrue(songs.busy, "the other one still gets onto its deck")
-        ui { songs.close(all = true) }
-        Thread.sleep(50); assertNull(on[0], "MixDeck was closed while it loaded")
+        assertFalse(songs.busy); Thread.sleep(50); assertNull(on[0], "MixDeck was closed while it loaded")
     }
 
     @Test fun oldSongsAreUpdatedOnce() {

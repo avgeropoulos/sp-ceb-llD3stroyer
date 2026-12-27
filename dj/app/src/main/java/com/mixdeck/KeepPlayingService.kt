@@ -17,7 +17,7 @@ import android.os.SystemClock
 /**
  * Keeps MixDeck running while you're in another app (copying a Spotify link, answering a message).
  * Without it Android may freeze or close an app in the background, and the music, REC and
- * downloads would stop. MainActivity keeps it on while any of them is going on ([keep]).
+ * downloads would stop. [Session] keeps it on while any of them is going on ([keep]).
  */
 class KeepPlayingService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
@@ -44,6 +44,8 @@ class KeepPlayingService : Service() {
 
     /** Swiped away from Recents: MixDeck closes (saving a recording), so there's nothing to keep. */
     override fun onTaskRemoved(rootIntent: Intent?) {
+        // The screen sees to that when it's closed along with it, but Android may have dropped it before.
+        Engine.session?.let { if (it.screen == null) it.close() }
         on = false
         stopSelf()
     }
