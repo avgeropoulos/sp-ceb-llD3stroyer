@@ -21,13 +21,11 @@ import com.mixdeck.engine.XfadeCurve
 import com.mixdeck.ui.Console
 import com.mixdeck.ui.MenuItem
 import com.mixdeck.ui.Menus
-import com.mixdeck.ui.PickCheck
 import com.mixdeck.ui.Tutorial
 import com.mixdeck.ui.Tutorials
 import java.io.File
 import java.util.concurrent.CancellationException
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicIntegerArray
 import kotlin.concurrent.thread
 
 /** The app's audio engine (and REC) lives here so it survives the activity being recreated. */
@@ -73,19 +71,12 @@ class MainActivity : Activity(), Console.Host {
     private var saving: String?
         get() = Engine.saving
         set(v) { Engine.saving = v }
-    private val loading = arrayOfNulls<String>(2)
+    /** Gets picked songs onto the decks, downloading them while you carry on mixing. */
+    private lateinit var songs: DeckLoader
     /** The tutorial's songs on their way: "Downloading Air Force Ones… 37%", "Up next: Grillz". */
     private val tutLoading = arrayOfNulls<String>(2)
-    private val loader = Executors.newSingleThreadExecutor()
-    /** Songs picked in the library download here, two at a time, while you carry on mixing. */
-    private val downloads = Executors.newFixedThreadPool(2)
-    /** Per deck: bumped by every pick or load, so an older download for that deck gives up. */
-    private val gen = AtomicIntegerArray(2)
-    /** A song downloading for a deck: its progress shows on the deck's strip, or as "Up next" while the deck plays. */
-    private class Fetch(val title: String) { @Volatile var strip: String? = null; @Volatile var short: String? = null }
-    private val fetching = arrayOfNulls<Fetch>(2)
-    /** Songs waiting to load on a deck when its song ends (so a pick never stops the music). */
-    private lateinit var queued: UpNextQueue
+    /** Small jobs with files, off the screen's thread. */
+    private val files = Executors.newSingleThreadExecutor()
     @Volatile private var destroyed = false
     private val main = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("mixdeck", MODE_PRIVATE) }
@@ -95,7 +86,7 @@ class MainActivity : Activity(), Console.Host {
             direction = { com.mixdeck.engine.Direction.entries[prefs.getInt("nextDirection", 0).coerceIn(0, 2)] },
             net = { Suggesting.net(applicationContext) },
             say = { text, deck -> dj.console.say(text, deck, ms = 6000) },
-            load = { pick, to -> main.post { if (!destroyed && dj.console.autoDj.on) fetchAndLoad(pick, to) } })
+            load = { pick, to -> songs.offer(pick, to) { dj.console.autoDj.on } })
     }
     private lateinit var midi: com.mixdeck.midi.MidiRouter
     private lateinit var midiIn: PhoneMidi
@@ -104,12 +95,15 @@ class MainActivity : Activity(), Console.Host {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         mixer = Engine.get(this)
-        queued = UpNextQueue(mixer)
         store = TrackStore(filesDir)
         suggester = Suggester(store) { f, p -> Decoder.decode(f, progress = p) }
+        songs = DeckLoader(mixer, store, suggester, loaderHost, computer = false) { f, p -> Decoder.decode(f, progress = p) }
         if (Engine.ahead == null) {
             val app = applicationContext
-            Engine.ahead = ReadyAhead(store, suggester, Suggesting.quickLook(app), mixer, { Engine.deckTrackIds[it] }) { Suggesting.mayPrepare(app) }
+            val settings = app.getSharedPreferences("mixdeck", MODE_PRIVATE)
+            Engine.ahead = ReadyAhead(store, suggester, Suggesting.quickLook(app), mixer, { Engine.deckTrackIds[it] }) {
+                settings.getBoolean("getReady", true) && Suggesting.mayPrepare(app)
+            }
             Engine.follower = SetFollower(store)
         }
         recorder = Engine.recorder ?: Recorder(applicationContext, mixer).also { Engine.recorder = it }
@@ -129,7 +123,7 @@ class MainActivity : Activity(), Console.Host {
         hideSystemBars()
         // Never loaded a song: the Start card welcomes a newcomer (songs saved by an older version count).
         dj.console.newcomer = !prefs.getBoolean("everLoaded", false)
-        if (dj.console.newcomer) loader.execute { if (store.all().isNotEmpty()) main.post { markLoaded() } }
+        if (dj.console.newcomer) files.execute { if (store.all().isNotEmpty()) main.post { markLoaded() } }
         if (!Engine.leftoversChecked) { Engine.leftoversChecked = true; recoverMixes() }
         handleLoadIntent(intent)
         if (Engine.autoWasOn) { Engine.autoWasOn = false; dj.console.autoDj.start() }
@@ -151,13 +145,19 @@ class MainActivity : Activity(), Console.Host {
     }
 
     /** Music, REC, a save or a download is going on: MixDeck keeps running while you're in another app. */
-    private fun busy() = mixer.decks.any { it.playing } || dj.console.autoDj.on || recorder.recording || saving != null || queued.waiting ||
-        fetching.any { it != null } || loading.any { it != null } || tutLoading.any { it != null }
+    private fun busy() = mixer.decks.any { it.playing } || autoSoon() || recorder.recording || saving != null || songs.busy || tutLoading.any { it != null }
+
+    /** When Auto DJ was last off, or some music played (elapsedRealtime). */
+    private var autoIdleSince = SystemClock.elapsedRealtime()
+
+    /** Auto DJ is on and music will go on soon. When nothing has played for a while, it no longer keeps the phone awake. */
+    private fun autoSoon() = dj.console.autoDj.on && SystemClock.elapsedRealtime() - autoIdleSince < AUTO_IDLE_MS
 
     /** Every 2 seconds: keeps [KeepPlayingService] on while [busy], and notes what the decks play. */
     private val keepAlive: Runnable = object : Runnable {
         override fun run() {
             if (destroyed) return
+            if (!dj.console.autoDj.on || mixer.decks.any { it.playing }) autoIdleSince = SystemClock.elapsedRealtime()
             KeepPlayingService.keep(this@MainActivity, busy())
             if (dj.tutorial == null) Engine.follower?.tick(mixer, dj.console.autoDj.on) { Engine.deckTrackIds[it] }
             main.postDelayed(this, 2000)
@@ -212,16 +212,15 @@ class MainActivity : Activity(), Console.Host {
         Engine.autoWasOn = !isFinishing && dj.console.autoDj.on
         dj.console.autoDj.stop()
         if (::midiIn.isInitialized) midiIn.stop()
-        main.removeCallbacks(pollQueue)
         main.removeCallbacks(keepAlive)
-        downloads.shutdownNow()
+        songs.close(all = isFinishing)
         if (isFinishing) {
             // If this save fails or is cut off, the recording stays and is saved next time MixDeck opens.
             recorder.stop()?.let { wav -> runCatching { MixStore(this).save(wav, "Unsaved mix ${stamp()}") {} } }
             Engine.recorder = null
             Engine.audio?.stop(); Engine.audio = null
             Engine.ahead?.close(); Engine.ahead = null; Engine.follower = null
-            // Under the mixer lock, so a song still loading can't put its id back afterwards.
+            // (No song still loading can put its id back afterwards: [songs] was closed.)
             synchronized(mixer.lock) { Engine.mixer = null; Engine.deckTrackIds.fill(null) }
             KeepPlayingService.keep(this, false)
         }
@@ -265,7 +264,7 @@ class MainActivity : Activity(), Console.Host {
 
     override fun deckStarted(deck: Int) {
         val id = Engine.deckTrackIds[deck] ?: return
-        loader.execute { store.markPlayed(id) }
+        files.execute { store.markPlayed(id) }
         if (dj.tutorial == null) Engine.ahead?.songStarted(deck)
     }
 
@@ -284,143 +283,20 @@ class MainActivity : Activity(), Console.Host {
         SongPick.KEYS.forEach(i::removeExtra)
         val deck = i.getIntExtra(LibraryActivity.EXTRA_DECK, 0).coerceIn(0, 1)
         val whenToLoad = runCatching { Placement.When.valueOf(i.getStringExtra(LibraryActivity.EXTRA_WHEN) ?: "") }.getOrDefault(Placement.When.NOW)
-        fetchAndLoad(pick, Placement(deck, i.getBooleanExtra(LibraryActivity.EXTRA_SYNC, false), whenToLoad))
+        songs.pick(pick, Placement(deck, i.getBooleanExtra(LibraryActivity.EXTRA_SYNC, false), whenToLoad))
     }
 
-    private fun live(deck: Int) = PickCheck.live(mixer, deck)
-
-    /**
-     * Gets [pick] onto the phone, downloading it on the deck while the music carries on (progress
-     * on the deck's strip, or after "Up next" while that deck plays), then [place]s it.
-     */
-    private fun fetchAndLoad(pick: SongPick, placement: Placement) {
-        val deck = placement.deck
-        autoSongs.loading()
-        val g = gen.incrementAndGet(deck)
-        fetching[deck] = null
-        queued.clear(deck) // a newer pick replaces the queued one
-        if (pick is SongPick.Saved) return place(pick.id, placement)
-        val f = Fetch(pick.title)
-        fun show(s: SongFetcher.Step) {
-            if (gen.get(deck) != g || destroyed) throw CancellationException("Stopped")
-            if (live(deck)) { f.strip = null; f.short = s.short } else { f.short = null; f.strip = s.text }
-        }
-        show(SongFetcher.Step(pick.title, if (pick is SongPick.Spotify) null else 0f))
-        fetching[deck] = f
-        downloads.execute {
-            try {
-                val id = SongFetcher.fetchSteps(store, pick, ::show)
-                main.post {
-                    if (gen.get(deck) != g || destroyed || Engine.mixer !== mixer) return@post
-                    fetching[deck] = null
-                    place(id, placement.afterDownload(otherLive = live(1 - deck)), fromDownload = true)
-                }
-            } catch (e: Throwable) {
-                main.post {
-                    if (gen.get(deck) != g || destroyed) return@post
-                    fetching[deck] = null
-                    if (e !is CancellationException) dj.console.say(Problems.downloadFailed(pick.title, e), deck, error = true)
-                }
-            }
-        }
+    private val loaderHost = object : DeckLoader.Host {
+        override fun later(ms: Long, f: () -> Unit) { main.postDelayed({ if (!destroyed) f() }, ms) }
+        override fun say(text: String, deck: Int, error: Boolean) = dj.console.say(text, deck, error)
+        override fun started() = autoSongs.loading()
+        override fun put(deck: Int, id: String) { Engine.deckTrackIds[deck] = id }
+        override fun loaded() = markLoaded()
+        // The tutorial hides notices: its first step offers Try again instead.
+        override fun failed(e: Throwable) { dj.tutorial?.takeIf { it.index == 0 }?.let { it.failed = true; it.status = Menus.tutorialSongsFailed(Problems.explain(e)) } }
     }
 
-    /** Stops the download for [deck], if any (deckMenu "Stop downloading"). Returns the deck's new generation. */
-    private fun cancelFetch(deck: Int): Int {
-        fetching[deck] = null
-        return gen.incrementAndGet(deck)
-    }
-
-    /**
-     * Puts a saved song where [p] says. It never stops a playing deck unless the user chose
-     * "Stop A and load": otherwise it waits as "Up next" and loads when that deck's song ends.
-     */
-    private fun place(id: String, p: Placement, fromDownload: Boolean = false) {
-        val deck = p.deck
-        if (!queued.mustWait(p)) return loadTrack(deck, id, p.sync, whenToLoad = p.whenToLoad, fromDownload = fromDownload)
-        val t = store.get(id) ?: return dj.console.say("That song isn't on the phone any more", deck, error = true)
-        queue(deck, UpNextQueue.Entry(id, t.title, p.sync))
-    }
-
-    /** [e] waits as "Up next" and loads when [deck]'s song ends. */
-    private fun queue(deck: Int, e: UpNextQueue.Entry) {
-        dj.console.say(queued.add(deck, e), deck)
-        main.removeCallbacks(pollQueue)
-        main.postDelayed(pollQueue, 250)
-    }
-
-    /** Loads each queued song once its deck has stopped. Runs every 250 ms while anything is queued. */
-    private val pollQueue: Runnable = object : Runnable {
-        override fun run() {
-            if (destroyed) return
-            for ((k, q) in queued.due()) loadTrack(k, q.id, q.sync, readyNotice = UpNextQueue.readyNotice(k, q), whenToLoad = Placement.When.ENDS)
-            if (queued.waiting) main.postDelayed(this, 250)
-        }
-    }
-
-    override fun upNext(deck: Int): String? = queued[deck]?.title ?: fetching[deck]?.short
-
-    /**
-     * Loads song [id] onto [deck] now; with [sync], matches its tempo to the other deck once
-     * loaded. It replaces any queued or downloading song for that deck. [readyNotice] replaces the
-     * usual notice once it's loaded. [whenToLoad] is checked again once the song is decoded: if the
-     * deck went live meanwhile (▶ again after a quick stop, MIX starting it), it waits as "Up next"
-     * instead, unless the user chose to stop the deck (REPLACE). [fromDownload]: REPLACE only if the
-     * other deck still plays then ([Placement.afterDownload]), so the music never stops.
-     */
-    private fun loadTrack(deck: Int, id: String, sync: Boolean = false, readyNotice: String? = null,
-                          whenToLoad: Placement.When = Placement.When.NOW, fromDownload: Boolean = false) {
-        autoSongs.loading()
-        val g = cancelFetch(deck)
-        queued.clear(deck)
-        val t = store.get(id) ?: return dj.console.say("That song isn't on the phone any more", deck, error = true)
-        loading[deck] = "Loading ${t.title}…"
-        loader.execute {
-            try {
-                val pcm = Decoder.decode(store.audioFile(id)) { p -> loading[deck] = "Decoding ${(p * 100).toInt()}%" }
-                // Beat grid, waveform, key and energy (only what this song is still missing).
-                val (track, analysis) = suggester.analyze(t, pcm) { p -> loading[deck] = "Listening ${(p * 100).toInt()}%" }
-                val notice = synchronized(mixer.lock) {
-                    // The app was closed while this loaded, or a newer pick for this deck came since (it wins).
-                    if (Engine.mixer !== mixer || gen.get(deck) != g) return@execute
-                    val p = Placement(deck, sync, whenToLoad).let { if (fromDownload) it.afterDownload(live(1 - deck)) else it }
-                    if (queued.mustWait(p)) {
-                        main.post { if (gen.get(deck) == g && !destroyed) queue(deck, UpNextQueue.Entry(id, t.title, sync)) }
-                        return@execute
-                    }
-                    val d = mixer.decks[deck]
-                    val replacedBpm = if (d.loaded && d.bpm > 0) d.bpm * (1 + d.pitch) else 0.0
-                    d.load(pcm, analysis, track.title, track.artist, track.loudnessDb)
-                    val synced = if (sync) syncLoaded(deck, replacedBpm) else null
-                    Engine.deckTrackIds[deck] = id
-                    Console.loadedNotice(mixer, deck, synced)
-                }
-                main.post { dj.console.say(readyNotice ?: notice, deck); markLoaded() }
-            } catch (e: Throwable) {
-                main.post {
-                    dj.console.say(Problems.loadFailed(t.title, e), deck, error = true)
-                    // The tutorial hides notices: its first step offers Try again instead.
-                    dj.tutorial?.takeIf { it.index == 0 }?.let { it.failed = true; it.status = Menus.tutorialSongsFailed(Problems.explain(e)) }
-                }
-            } finally {
-                loading[deck] = null
-            }
-        }
-    }
-
-    /**
-     * "SYNC it for me" after a suggestion is loaded (call inside the mixer lock): match the other
-     * deck's song, or the song this one replaced when the other deck is empty (the suggestions
-     * followed that one). With no beat to match, play at normal speed, as the advice assumed.
-     * Returns the new tempo change, or null if it couldn't sync.
-     */
-    private fun syncLoaded(deck: Int, replacedBpm: Double): Double? {
-        val d = mixer.decks[deck]; val other = mixer.decks[1 - deck]
-        val target = if (other.loaded) (if (other.bpm > 0) other.bpm * (1 + other.pitch) else 0.0) else replacedBpm
-        if (d.bpm <= 0 || target <= 0) { d.pitch = 0.0; return null }
-        if (other.loaded) { mixer.sync(deck); mixer.matchKey(deck) } else d.matchTempo(target)
-        return d.pitch
-    }
+    override fun upNext(deck: Int): String? = songs.upNext(deck)
 
     /** A song loaded: from now on the Start card greets a returning user. */
     private fun markLoaded() {
@@ -436,9 +312,9 @@ class MainActivity : Activity(), Console.Host {
         if (dj.tutorial != null && !d.loaded) return
         val items = ArrayList<Pair<String, () -> Unit>>()
         // The song waiting for this deck, or downloading for it, comes first.
-        queued[deck]?.let { q -> items += "Cancel up next: ${q.title}" to { queued.clear(deck) } }
-        fetching[deck]?.let { f ->
-            items += "Stop downloading \"${f.title}\"" to { cancelFetch(deck) }
+        songs.waiting(deck)?.let { title -> items += "Cancel up next: $title" to { songs.cancelNext(deck) } }
+        songs.downloading(deck)?.let { title ->
+            items += "Stop downloading \"$title\"" to { songs.stopDownload(deck) }
             items += "Pick another song" to { openLibrary(deck) }
         }
         if (!d.loaded) {
@@ -452,7 +328,7 @@ class MainActivity : Activity(), Console.Host {
             synchronized(mixer.lock) { d.analysis?.let(change) }
             val id = Engine.deckTrackIds[deck]; val a = d.analysis
             if (id != null && a != null) runCatching { store.updateGrid(id, a) }
-                .onFailure { console.say("Changed for now, but it couldn't be saved: ${it.message}", deck, error = true) }
+                .onFailure { dj.console.say("Changed for now, but it couldn't be saved: ${it.message}", deck, error = true) }
         }
         items += "Double the BPM (${"%.1f".format(d.bpm * 2)})" to { grid { a -> if (a.bpm > 0) d.setAnalysis(a.withBpm(a.bpm * 2)) } }
         items += "Halve the BPM (${"%.1f".format(d.bpm / 2)})" to { grid { a -> if (a.bpm > 0) d.setAnalysis(a.withBpm(a.bpm / 2)) } }
@@ -489,7 +365,8 @@ class MainActivity : Activity(), Console.Host {
                     MenuItem.LEARN -> startTutorial()
                     MenuItem.HELP -> openGuide()
                     MenuItem.MIXES -> startActivity(Intent(this, MixesActivity::class.java))
-                    MenuItem.SETTINGS -> SettingsPanel.show(this, mixer, saved = ::saveSettings, checkUpdates = { updater.check(manual = true) })
+                    MenuItem.SETTINGS -> SettingsPanel.show(this, mixer, saved = ::saveSettings, checkUpdates = { updater.check(manual = true) },
+                        getReady = prefs.getBoolean("getReady", true)) { on -> prefs.edit().putBoolean("getReady", on).apply() }
                     MenuItem.MIDI -> MidiSetup.show(this, midi, midiIn) { prefs.edit().putString("midiMap", midi.map.encode()).apply() }
                     MenuItem.CHECK -> updater.check(manual = true)
                 }
@@ -515,7 +392,7 @@ class MainActivity : Activity(), Console.Host {
 
     override fun startTutorial() {
         val ask = Menus.tutorialStart(mixer.decks.any { it.playing }, recorder.recording,
-            picksWaiting = queued.waiting || fetching.any { it != null }) ?: return beginTutorial()
+            picksWaiting = songs.picksWaiting) ?: return beginTutorial()
         AlertDialog.Builder(this).setTitle("Start the tutorial?").setMessage(ask)
             // A running recording is saved first, so the tutorial isn't recorded into the mix.
             .setPositiveButton("Start") { _, _ -> if (recorder.recording) stopRecord(); beginTutorial() }
@@ -524,7 +401,7 @@ class MainActivity : Activity(), Console.Host {
 
     private fun beginTutorial() {
         // No song picked earlier may land in the middle of the tutorial.
-        for (k in 0..1) { cancelFetch(k); queued.clear(k) }
+        songs.clear()
         // A clean console: stopped decks, flat EQs, crossfader centred, effects off, vinyl on.
         synchronized(mixer.lock) {
             for (d in mixer.decks) {
@@ -560,7 +437,7 @@ class MainActivity : Activity(), Console.Host {
      */
     private fun fetchTutorialSongs(t: Tutorial, onlyMissing: Boolean) {
         val todo = listOf(0 to Tutorials.NELLY_A, 1 to Tutorials.NELLY_B)
-            .filter { (deck, _) -> !onlyMissing || (!mixer.decks[deck].loaded && loading[deck] == null) }
+            .filter { (deck, _) -> !onlyMissing || (!mixer.decks[deck].loaded && songs.loading(deck) == null) }
         if (todo.isEmpty()) return
         todo.forEachIndexed { n, (deck, song) -> tutLoading[deck] = if (n == 0) "Getting ${song.title}…" else "Up next: ${song.title}" }
         Thread({
@@ -577,7 +454,7 @@ class MainActivity : Activity(), Console.Host {
                     val id = SongFetcher.findOrDownload(store, song, ::show)
                     show("Loading onto deck ${deckName(deck)}…")
                     main.post {
-                        if (dj.tutorial === t && !destroyed) loadTrack(deck, id, whenToLoad = Placement.When.REPLACE)
+                        if (dj.tutorial === t && !destroyed) songs.load(id, Placement(deck, sync = false, Placement.When.REPLACE))
                         tutLoading[deck] = null
                     }
                 }
@@ -692,7 +569,7 @@ class MainActivity : Activity(), Console.Host {
     override fun loadingText(deck: Int) = arriving(deck) ?: autoSongs.finding(deck)
 
     /** A song is downloading or loading for [deck]: how far it is, or null. */
-    private fun arriving(deck: Int): String? = loading[deck] ?: fetching[deck]?.strip ?: tutLoading[deck]
+    private fun arriving(deck: Int): String? = songs.loading(deck) ?: tutLoading[deck]
 
     private fun deckName(i: Int) = if (i == 0) "A" else "B"
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
@@ -700,5 +577,7 @@ class MainActivity : Activity(), Console.Host {
     companion object {
         const val REQ_LIBRARY = 1
         const val REQ_HELP = 3
+        /** With no music for this long, Auto DJ doesn't keep MixDeck running in the background. */
+        private const val AUTO_IDLE_MS = 5 * 60_000L
     }
 }

@@ -611,7 +611,9 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
             }
             val titleW = r.width() - 2 * pad - right1 - (if (right1 > 0) gap else 0f)
             if (!d.loaded && loading == null) fitText(title, titleW) // what to do is worth reading whole
-            c.drawText(ellipsize(title, titleW), r.left + pad, line1, text)
+            // "Downloading Get Lucky… 42%": a long title gives way, not how far it is.
+            val pct = if (loading == null) "" else title.substring(title.lastIndexOf(' ') + 1).takeIf { it.endsWith("%") }?.let { " $it" } ?: ""
+            c.drawText(ellipsize(title.removeSuffix(pct), titleW - text.measureText(pct)) + pct, r.left + pad, line1, text)
             text.color = dim; text.textSize = r.height() * 0.25f
             // Line 2: the song queued to load when this one ends (or downloading for it), else the artist.
             val up = host.upNext(i)

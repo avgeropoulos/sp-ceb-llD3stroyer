@@ -231,30 +231,55 @@ internal object BeatFinder {
         // What was heard, a little blurred: the grid's places fall between frames.
         val size = beat.size
         val a = FloatArray(size + 2) { i -> if (i >= size) 0f else 0.5f * beat[i] + 0.25f * beat[max(0, i - 1)] + 0.25f * beat[min(size - 1, i + 1)] }
-        fun score(p: Double, from: Double): Double {
+        /** How likely the beats are that are [p] apart, from [from] until [end]. */
+        fun score(p: Double, from: Double, end: Int = size): Double {
             var s = 0.0; var t = from; var k = 0
-            while (t < size) { val i = t.toInt(); val f = (t - i).toFloat(); s += a[i] * (1 - f) + a[i + 1] * f; t += p; k++ }
+            while (t < end) { val i = t.toInt(); val f = (t - i).toFloat(); s += a[i] * (1 - f) + a[i + 1] * f; t += p; k++ }
             return s / k
         }
-        // Fine enough that the last beat of the song moves by half a frame from one period to the next.
-        val step = 0.5 * middle / size
-        val half = (middle * 0.025 / step).toInt()
-        val phases = ceil(middle * 1.025).toInt()
-        val all = Array(2 * half + 1) { DoubleArray(phases) }
-        Cores.split(all.size, 8) {
-            { from, to -> for (i in from until to) { val p = middle + (i - half) * step; for (f in 0 until phases) all[i][f] = if (f < p) score(p, f.toDouble()) else -1.0 } }
+        // The periods tried are [step] apart around [centre], [half] to each side: fine enough that
+        // the last beat of the song moves by half a frame from one to the next.
+        var centre = middle; var step = 0.5 * middle / size; var half = (middle * 0.025 / step).toInt()
+        var best = -1.0; var bi = 0; var bf = 0.0
+        val beats = b.times.map { a[(it * Mel.FPS).roundToInt().coerceIn(0, size - 1)] }
+        if (size <= SEARCHED) {
+            val phases = ceil(middle * 1.025).toInt()
+            val all = Array(2 * half + 1) { DoubleArray(phases) }
+            Cores.split(all.size, 8) {
+                { from, to -> for (i in from until to) { val p = middle + (i - half) * step; for (f in 0 until phases) all[i][f] = if (f < p) score(p, f.toDouble()) else -1.0 } }
+            }
+            for (i in all.indices) for (f in 0 until phases) if (all[i][f] > best) { best = all[i][f]; bi = i; bf = f.toDouble() }
+        } else {
+            // In a long mix that takes ages. Ten minutes of it, where the beat is clearest, show the tempo well enough …
+            val w0 = (0..size - SEARCHED step SEARCHED / 10).maxByOrNull { w -> beats.indices.sumOf { k -> if (b.times[k] * Mel.FPS - w in 0.0..SEARCHED.toDouble()) beats[k].toDouble() else 0.0 } }!!
+            val coarse = 0.5 * middle / SEARCHED
+            val wide = (middle * 0.025 / coarse).toInt()
+            val phases = ceil(middle * 1.025).toInt()
+            val top = DoubleArray(2 * wide + 1); val at = IntArray(2 * wide + 1)
+            Cores.split(top.size, 8) {
+                { from, to -> for (i in from until to) { val p = middle + (i - wide) * coarse; for (f in 0 until phases) if (f < p) score(p, w0 + f.toDouble(), w0 + SEARCHED).let { if (it > top[i]) { top[i] = it; at[i] = f } } } }
+            }
+            val i = top.indices.maxByOrNull { top[it] }!!
+            centre = middle + (i - wide) * coarse
+            // … to look for it in all of the song, from a beat in the middle of them.
+            val place = w0 + at[i] + Math.round(SEARCHED / 2 / centre) * centre
+            half = (2 * coarse / step).toInt() + 16
+            for (k in 16..2 * half - 16) for (d in -4..4) {
+                val p = centre + (k - half) * step
+                val from = (place + d) % p
+                val v = score(p, from)
+                if (v > best) { best = v; bi = k; bf = from }
+            }
         }
-        var best = -1.0; var bi = 0; var bf = 0
-        for (i in all.indices) for (f in 0 until phases) if (all[i][f] > best) { best = all[i][f]; bi = i; bf = f }
         // The same measure for the beats as they were tracked.
-        val moving = b.times.sumOf { a[(it * Mel.FPS).roundToInt().coerceIn(0, size - 1)].toDouble() } / n
+        val moving = beats.sumOf { it.toDouble() } / n
         if (best < STEADY * moving) return b
         // Several grids next to each other fit as well: the middle of them, by where the song's middle beat falls.
         val mid = (size / 2 / middle).toInt()
-        val place = (middle + (bi - half) * step) * mid + bf
+        val place = (centre + (bi - half) * step) * mid + bf
         var w = 0.0; var sp = 0.0; var sm = 0.0
-        for (i in all.indices) {
-            val p = middle + (i - half) * step
+        for (i in 0..2 * half) {
+            val p = centre + (i - half) * step
             for (d in -4..4) {
                 val from = place + d - p * mid
                 if (abs(i - bi) > 16 || from < 0 || from >= p) continue
@@ -262,13 +287,16 @@ internal object BeatFinder {
                 if (v > 0.97 * best) { w++; sp += p; sm += place + d }
             }
         }
-        val period = if (w > 0) sp / w else middle + (bi - half) * step
+        val period = if (w > 0) sp / w else centre + (bi - half) * step
         var first = (if (w > 0) sm / w else place) - period * mid
         while (first >= period) first -= period
         while (first < 0) first += period
         val times = generateSequence(first / Mel.FPS) { it + period / Mel.FPS }.takeWhile { it < size.toDouble() / Mel.FPS }.toList().toDoubleArray()
         return bars(times, beat, bar).let { Tracked(it.times, it.place, it.beatsPerBar, it.strength, it.peaked, true) }
     }
+
+    /** Up to this many frames (ten minutes), every tempo and place is tried on the whole song. */
+    private const val SEARCHED = 600 * Mel.FPS
 
     /** An unchanging tempo is believed when its beats are at least this likely next to the tracked ones. */
     private const val STEADY = 0.8

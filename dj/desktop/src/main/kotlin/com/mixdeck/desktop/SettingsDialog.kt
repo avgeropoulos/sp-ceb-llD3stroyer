@@ -30,7 +30,7 @@ import javax.swing.KeyStroke
 class SettingsDialog(app: App) : JDialog(app.frame, Settings.TITLE, true) {
     init {
         val panel = SettingsPanel(app.mixer, saved = { app.settingsChanged() }, checkUpdates = { app.updater.check(manual = true) },
-            openMixes = { openFile(Places.mixes) }, done = { dispose() })
+            openMixes = { openFile(Places.mixes) }, done = { dispose() }, getReady = app.getReady) { app.getReady = it; app.settingsChanged() }
         contentPane.add(panel)
         rootPane.defaultButton = panel.done
         rootPane.registerKeyboardAction({ dispose() }, KeyStroke.getKeyStroke("ESCAPE"), JComponent.WHEN_IN_FOCUSED_WINDOW)
@@ -41,11 +41,12 @@ class SettingsDialog(app: App) : JDialog(app.frame, Settings.TITLE, true) {
 }
 
 /**
- * Volumes, crossfader curve, Quantize, MIX length and style, and split cue in one place. Every change applies
+ * Volumes, suggestions, crossfader curve, Quantize, MIX length and style, and split cue in one place. Every change applies
  * at once (under the mixer lock) and is [saved]; Done just closes it.
  */
 class SettingsPanel(
     private val mixer: Mixer, private val saved: () -> Unit, checkUpdates: () -> Unit, openMixes: () -> Unit, done: () -> Unit,
+    getReady: Boolean, setGetReady: (Boolean) -> Unit,
 ) : JPanel(BorderLayout()) {
     private val grey = Color(0x9A9AA8)
     val done = JButton(Settings.DONE).apply { addActionListener { done() } }
@@ -62,6 +63,9 @@ class SettingsPanel(
             slider(Settings.MASTER, mixer.master) { v -> change { master = v } },
             slider(Settings.SAMPLER, mixer.sampler.volume) { v -> change { sampler.volume = v } },
             slider(Settings.BASS, mixer.bass.volume) { v -> change { bass.volume = v } },
+            gap(), heading(Settings.SUGGESTIONS),
+            JCheckBox(wrapped(Settings.GET_READY), getReady).apply { addActionListener { setGetReady(isSelected) } },
+            indent(small(wrapped(Settings.getReadyNote(computer = true)))),
         ))
         cols.add(column(Settings.MIXING, *mixing().toTypedArray()))
 
@@ -148,10 +152,12 @@ class SettingsPanel(
 
     private fun column(title: String, vararg parts: JComponent) = JPanel().apply {
         layout = BoxLayout(this, BoxLayout.Y_AXIS)
-        add(JLabel(title).apply { font = font.deriveFont(Font.BOLD, font.size2D + 3f); border = BorderFactory.createEmptyBorder(0, 0, 10, 0) })
+        add(heading(title))
         for (p in parts) { p.alignmentX = Component.LEFT_ALIGNMENT; add(p) }
         add(Box.createVerticalGlue())
     }
+
+    private fun heading(title: String) = JLabel(title).apply { font = font.deriveFont(Font.BOLD, font.size2D + 3f); border = BorderFactory.createEmptyBorder(0, 0, 10, 0) }
 
     /** Long texts wrap inside their column. */
     private fun wrapped(s: String) = "<html><div style='width:220px'>${LibraryDialog.esc(s)}</div></html>"

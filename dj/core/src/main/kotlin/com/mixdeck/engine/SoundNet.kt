@@ -30,17 +30,21 @@ internal class SoundNet private constructor(private val bands: Int, private val 
     /** How many things it tells apart. */
     val outputs get() = head.outputs
 
+    /** Frames of the spectrogram for each answer. */
+    private val step = front.fold(1) { a, g -> a * g.timeStep }
+
     /** Answers per second. */
-    val rate get() = Mel.FPS.toDouble() / front.fold(1) { a, g -> a * g.timeStep }
+    val rate get() = Mel.FPS.toDouble() / step
 
     /** How far it looks to each side, in moments of its answers. */
     private val reach = stem.taps / 2 + blocks.sumOf { it.taps / 2 * it.dilation } + front.size + 1
+    /** That of the first layers alone. */
+    private val near = stem.taps / 2 + front.sumOf { it.taps / 2 } + 1
 
     /** The likelihood (0..1) of each output for every moment ([rate] a second) of [mel] (one array over time per band). */
     fun run(mel: Array<FloatArray>, progress: (Float) -> Unit = {}): Array<FloatArray> {
-        var x = pooled(mel)
-        for (g in front) x = grid(g, x)
-        val total = x[0].size
+        val whole = if (front.isEmpty()) pooled(mel, 0, mel[0].size) else null
+        val total = mel[0].size / step
         val out = Array(outputs) { FloatArray(total) }
         // Long songs go through in pieces that overlap by what the network looks at, so memory stays small.
         val margin = min(reach, MAX_REACH)
@@ -48,7 +52,11 @@ internal class SoundNet private constructor(private val bands: Int, private val 
         while (at < total) {
             val end = min(total, at + PIECE)
             val from = max(0, at - margin); val to = min(total, end + margin)
-            val y = piece(x, from, to) { progress((at + (end - at) * it) / total) }
+            // (The answers' last frames may be left over: only the song's own end sees them.)
+            val first = max(0, from - near); val last = if (to + near >= total) mel[0].size else (to + near) * step
+            val x = whole ?: front.fold(pooled(mel, first * step, last)) { a, g -> grid(g, a) }
+            val skip = if (whole != null) 0 else first
+            val y = piece(x, from - skip, to - skip) { progress((at + (end - at) * it) / total) }
             for (o in y.indices) for (t in at until end) out[o][t] = (1 / (1 + exp(-y[o][t - from].toDouble()))).toFloat()
             at = end
         }
@@ -56,11 +64,11 @@ internal class SoundNet private constructor(private val bands: Int, private val 
         return out
     }
 
-    /** Averages neighbouring bands down to the [bands] the network was trained on. */
-    private fun pooled(mel: Array<FloatArray>): Array<FloatArray> {
+    /** Frames [from] until [to], with neighbouring bands averaged down to the [bands] the network was trained on. */
+    private fun pooled(mel: Array<FloatArray>, from: Int, to: Int): Array<FloatArray> {
         val g = mel.size / bands
-        if (g <= 1) return mel
-        return Array(bands) { b -> FloatArray(mel[0].size) { t -> var s = 0f; for (k in 0 until g) s += mel[b * g + k][t]; s / g } }
+        if (g <= 1 && from == 0 && to == mel[0].size) return mel
+        return Array(bands) { b -> FloatArray(to - from) { t -> var s = 0f; for (k in 0 until g) s += mel[b * g + k][from + t]; s / g } }
     }
 
     /** One [Grid] layer over [x] (inputs × bands arrays over time); outside the picture counts as 0. */

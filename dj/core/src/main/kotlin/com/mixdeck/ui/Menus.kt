@@ -42,6 +42,12 @@ object Menus {
         const val MIX_STYLE = "MIX style"
         const val SPLIT_CUE = "Split cue (headphones): left ear = mix, right ear = 🎧 decks"
         const val SPLIT_CUE_NOTE = "Headphones only: a speaker would play the cue too."
+        const val SUGGESTIONS = "Suggestions"
+        const val GET_READY = "Get them ready while a song plays"
+
+        /** Under [GET_READY]: what it's for and what it costs. */
+        fun getReadyNote(computer: Boolean) = "NEXT then shows songs at once. " +
+            if (computer) "It uses about 12 MB of internet for each song you play." else "It only does this on Wi-Fi."
         const val CHECK = "Check for updates"
         const val OPEN_MIXES = "Open mixes folder"
         const val PERSONAL_USE = "YouTube downloads are for personal use only."

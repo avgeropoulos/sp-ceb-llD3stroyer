@@ -22,17 +22,17 @@ import com.mixdeck.engine.XfadeCurve
 import com.mixdeck.ui.Menus.Settings
 
 /**
- * ☰ → Settings…: volumes, crossfader curve, Quantize, MIX length and style, and split cue in one place, in
+ * ☰ → Settings…: volumes, suggestions, crossfader curve, Quantize, MIX length and style, and split cue in one place, in
  * two columns. Every change applies at once (under the mixer lock) and is [saved]; Done closes it.
  */
 object SettingsPanel {
-    fun show(a: Activity, mixer: Mixer, saved: () -> Unit, checkUpdates: () -> Unit): AlertDialog {
-        val view = build(a, mixer, saved, checkUpdates)
+    fun show(a: Activity, mixer: Mixer, saved: () -> Unit, checkUpdates: () -> Unit, getReady: Boolean, setGetReady: (Boolean) -> Unit): AlertDialog {
+        val view = build(a, mixer, saved, checkUpdates, getReady, setGetReady)
         return AlertDialog.Builder(a).setTitle(Settings.TITLE).setView(view).setPositiveButton(Settings.DONE, null).show()
     }
 
     /** The panel's view (also used to draw it in tests). */
-    fun build(a: Activity, mixer: Mixer, saved: () -> Unit, checkUpdates: () -> Unit): View {
+    fun build(a: Activity, mixer: Mixer, saved: () -> Unit, checkUpdates: () -> Unit, getReady: Boolean = true, setGetReady: (Boolean) -> Unit = {}): View {
         fun dp(v: Int) = (v * a.resources.displayMetrics.density).toInt()
         val grey = 0xFF9A9AA8.toInt()
         val teal = 0xFF1DE9B6.toInt()
@@ -72,6 +72,12 @@ object SettingsPanel {
             addView(slider(Settings.MASTER, mixer.master) { v -> change { master = v } })
             addView(slider(Settings.SAMPLER, mixer.sampler.volume) { v -> change { sampler.volume = v } })
             addView(slider(Settings.BASS, mixer.bass.volume) { v -> change { bass.volume = v } })
+            addView(heading(Settings.SUGGESTIONS).apply { setPadding(0, dp(18), 0, dp(2)) })
+            addView(Switch(a).apply {
+                text = Settings.GET_READY; textSize = 14f; isChecked = getReady; setPadding(0, dp(6), 0, 0)
+                setOnCheckedChangeListener { _, on -> setGetReady(on) }
+            })
+            addView(small(Settings.getReadyNote(computer = false)))
         }
 
         val mixing = column().apply {

@@ -201,7 +201,7 @@ object SelfTest {
         // 4b. The Settings panel (☰ → Settings…), as the computer shows it.
         runCatching {
             com.formdev.flatlaf.FlatDarkLaf.setup()
-            val sp = SettingsPanel(m, saved = {}, checkUpdates = {}, openMixes = {}, done = {})
+            val sp = SettingsPanel(m, saved = {}, checkUpdates = {}, openMixes = {}, done = {}, getReady = true) {}
             sp.size = java.awt.Dimension(maxOf(560, sp.preferredSize.width), maxOf(400, sp.preferredSize.height))
             fun layoutAll(c: java.awt.Component) { if (c is java.awt.Container) { c.doLayout(); c.components.forEach(::layoutAll) } }
             layoutAll(sp)

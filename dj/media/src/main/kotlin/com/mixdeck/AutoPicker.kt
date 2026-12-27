@@ -18,7 +18,7 @@ import kotlin.random.Random
  * gets the next best. When YouTube doesn't answer it's asked again a little later ([restMs]), and
  * with nothing else a song that was played already comes round again: the music never stops for it.
  *
- * The app shows [finding] on the deck's strip, and says so once any song has started to load ([loading]).
+ * The app shows [finding] on the deck's strip, and calls [loading] once any song is on its way to a deck.
  */
 class AutoPicker(
     private val store: TrackStore,
@@ -125,7 +125,7 @@ class AutoPicker(
         Net.FREE -> null
     }
 
-    /** Call once any song has started to load on a deck (and [Mixer]'s host says so): what was being looked for isn't needed any more. */
+    /** A song is on its way to a deck, whoever picked it, and the app shows so already: what was being looked for isn't needed any more. */
     fun loading() { synchronized(lock) { end() } }
 
     /** What deck [deck]'s strip says while a song is being found for it, or null. */

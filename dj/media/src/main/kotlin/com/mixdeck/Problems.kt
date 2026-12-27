@@ -13,6 +13,7 @@ object Problems {
     const val RATE_LIMITED = "YouTube is limiting downloads right now. Wait a few minutes and try again."
     const val NOT_AVAILABLE = "YouTube won't let MixDeck download this one. Try another upload: switch to Videos and search again."
     const val REFUSED = "YouTube refused the download. Try again; if it keeps failing, pick another upload."
+    const val TOO_LONG = "It's too long to fit in this device's memory."
 
     /** One sentence (or two) a non-technical person can act on. Looks through the whole cause chain. */
     fun explain(e: Throwable): String {
@@ -26,6 +27,7 @@ object Problems {
                 t is ReCaptchaException || msg.contains("HTTP 429") -> return RATE_LIMITED
                 t is ContentNotAvailableException -> return NOT_AVAILABLE
                 msg.contains("HTTP 403") -> return REFUSED
+                t is OutOfMemoryError -> return TOO_LONG
             }
             t = t.cause
         }
@@ -38,6 +40,9 @@ object Problems {
      * long title is what gets cut off on the notice line, not the advice.
      */
     fun downloadFailed(title: String, e: Throwable) = "${explain(e)} (couldn't download \"$title\")"
+
+    /** The same for a song Auto DJ picked: there's nothing to do, it takes care of that itself. */
+    fun autoDownloadFailed(title: String) = "Auto DJ picks another song (YouTube didn't give it \"$title\")"
 
     /** The notice when a saved song couldn't be loaded onto a deck (advice first, as [downloadFailed]). */
     fun loadFailed(title: String, e: Throwable) = "${explain(e)} (couldn't load \"$title\")"
