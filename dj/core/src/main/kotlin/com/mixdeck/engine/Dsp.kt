@@ -8,7 +8,6 @@ import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
-import kotlin.math.tanh
 
 /** A stereo biquad filter (RBJ audio EQ cookbook), Direct Form I. */
 class Biquad {
@@ -74,11 +73,20 @@ class Biquad {
 class ThreeBandEq(private val sr: Int) {
     private val low = Biquad(); private val mid = Biquad(); private val high = Biquad()
     private var lowK = 0f; private var midK = 0f; private var highK = 0f
+    /** The sound passes by the filters, unchanged. */
     private var flat = true
-    /** The last two inputs while flat, to prime the filters when a knob leaves the centre. */
+    /** All three knobs are back in the centre: samples until the filters have caught up and make no difference any more. */
+    private var settling = 0
+    /** The last two inputs, to prime the filters when a knob leaves the centre. */
     private val last1 = DoubleArray(2); private val last2 = DoubleArray(2)
 
     init { update() }
+
+    /** Forgets what it heard. */
+    fun reset() {
+        low.reset(); mid.reset(); high.reset(); last1.fill(0.0); last2.fill(0.0)
+        if (settling > 0) { settling = 0; flat = true }
+    }
 
     fun set(lowKnob: Float, midKnob: Float, highKnob: Float) {
         if (lowKnob == lowK && midKnob == midK && highKnob == highK) return
@@ -87,17 +95,24 @@ class ThreeBandEq(private val sr: Int) {
     }
 
     private fun update() {
-        val wasFlat = flat
         low.lowShelf(sr, 220.0, knobToDb(lowK))
         mid.peaking(sr, 1100.0, 0.7, knobToDb(midK))
         high.highShelf(sr, 4500.0, knobToDb(highK))
-        flat = lowK == 0f && midK == 0f && highK == 0f
-        if (wasFlat && !flat) for (ch in 0..1) for (b in arrayOf(low, mid, high)) b.prime(ch, last1[ch], last2[ch])
+        if (lowK == 0f && midK == 0f && highK == 0f) {
+            if (!flat) settling = sr / 50
+        } else {
+            settling = 0
+            if (flat) for (ch in 0..1) for (b in arrayOf(low, mid, high)) b.prime(ch, last1[ch], last2[ch])
+            flat = false
+        }
     }
 
     fun process(x: Double, ch: Int): Double {
-        if (flat) { last2[ch] = last1[ch]; last1[ch] = x; return x }
-        return high.process(mid.process(low.process(x, ch), ch), ch)
+        last2[ch] = last1[ch]; last1[ch] = x
+        if (flat) return x
+        val y = high.process(mid.process(low.process(x, ch), ch), ch)
+        if (ch == 1 && settling > 0 && --settling == 0) flat = true
+        return y
     }
 
     companion object {
@@ -110,28 +125,43 @@ class ThreeBandEq(private val sr: Int) {
  * One-knob DJ filter. Turn left for a low-pass sweep, right for a high-pass sweep; centre is off.
  */
 class DjFilter(private val sr: Int) {
-    private val f = Biquad()
+    /** One side of the knob. It fades in and out over 8 ms, as the bass it held back doesn't return at once. */
+    private inner class Side {
+        val f = Biquad()
+        var on = false
+        private var mix = 0.0
+        private val last1 = DoubleArray(2); private val last2 = DoubleArray(2)
+
+        fun start() {
+            on = true
+            if (mix == 0.0) for (ch in 0..1) f.prime(ch, last1[ch], last2[ch])
+        }
+
+        fun reset() { f.reset(); last1.fill(0.0); last2.fill(0.0); mix = if (on) 1.0 else 0.0 }
+
+        fun process(x: Double, ch: Int): Double {
+            last2[ch] = last1[ch]; last1[ch] = x
+            if (!on && mix == 0.0) return x
+            if (ch == 0) mix = if (on) minOf(1.0, mix + 125.0 / sr) else maxOf(0.0, mix - 125.0 / sr)
+            return x + (f.process(x, ch) - x) * mix
+        }
+    }
+
+    private val low = Side(); private val high = Side()
     private var knob = 0f
-    var active = false; private set
-    private val last1 = DoubleArray(2); private val last2 = DoubleArray(2)
+
+    /** Forgets what it heard. */
+    fun reset() { low.reset(); high.reset() }
 
     fun set(k: Float) {
         if (k == knob) return
-        val wasActive = active
         knob = k
-        active = abs(k) > 0.02f
-        if (!active) return
-        if (!wasActive) for (ch in 0..1) f.prime(ch, last1[ch], last2[ch])
         val amt = (abs(k) - 0.02) / 0.98
-        if (k < 0) f.lowPass(sr, 18000.0 * (70.0 / 18000.0).pow(amt), 1.2)
-        else f.highPass(sr, 25.0 * (9000.0 / 25.0).pow(amt), 1.2)
+        if (k < -0.02f) { low.f.lowPass(sr, 18000.0 * (70.0 / 18000.0).pow(amt), 1.2); low.start() } else low.on = false
+        if (k > 0.02f) { high.f.highPass(sr, 25.0 * (9000.0 / 25.0).pow(amt), 1.2); high.start() } else high.on = false
     }
 
-    fun process(x: Double, ch: Int): Double {
-        if (active) return f.process(x, ch)
-        last2[ch] = last1[ch]; last1[ch] = x
-        return x
-    }
+    fun process(x: Double, ch: Int) = high.process(low.process(x, ch), ch)
 }
 
 enum class FxType(val label: String) { ECHO("ECHO"), FLANGER("FLANGER"), REVERB("REVERB"), CRUSH("CRUSH") }
@@ -142,7 +172,9 @@ enum class FxType(val label: String) { ECHO("ECHO"), FLANGER("FLANGER"), REVERB(
  */
 class EffectUnit(private val sr: Int) {
     var type = FxType.ECHO
-        set(v) { if (v != field) { field = v; clear() } }
+        set(v) { if (v != field) { field = v; clear(); cut = true } }
+    /** What still rang was cut off: the mixer smooths that over ([Deck.takeCut]). */
+    internal var cut = false
     var on = false
     /** 0..1 wet amount. */
     var amount = 0.5f
@@ -163,6 +195,12 @@ class EffectUnit(private val sr: Int) {
     private val flBuf = Array(2) { FloatArray(2048) }
     private var flPos = 0
     private var lfo = 0.0
+    /** How far the flanger or crusher is on, 0..1: it eases in and out over 10 ms, so its button never clicks. */
+    private var ramp = 0f
+    private val rampStep = 1f / (sr * 0.01f)
+    /** [amount], gliding to where it was put. */
+    private var amt = 0.5f
+    private val glide = (1 - exp(-1.0 / (0.01 * sr))).toFloat()
     // Reverb (Schroeder: 4 combs + 2 allpasses per channel)
     private val combLens = intArrayOf(1557, 1617, 1491, 1422)
     private val apLens = intArrayOf(225, 556)
@@ -179,27 +217,34 @@ class EffectUnit(private val sr: Int) {
     private fun scaleLen(n: Int) = (n * sr / 44100.0).toInt().coerceAtLeast(1)
 
     fun clear() {
-        echoBuf.forEach { it.fill(0f) }; flBuf.forEach { it.fill(0f) }
+        echoBuf.forEach { it.fill(0f) }
         combs.forEach { c -> c.forEach { it.fill(0f) } }; aps.forEach { a -> a.forEach { it.fill(0f) } }
         combLp.forEach { it.fill(0f) }; revTail = 0
+        ramp = 0f; holdCount = 0
     }
+
+    private fun ease() { ramp = if (on) minOf(1f, ramp + rampStep) else maxOf(0f, ramp - rampStep) }
 
     /** Processes one interleaved stereo block in place. */
     fun process(buf: FloatArray, frames: Int) {
+        if (type != FxType.FLANGER) for (i in 0 until frames) { // (so that it knows the last moments when it's chosen)
+            flBuf[0][flPos] = buf[i * 2]; flBuf[1][flPos] = buf[i * 2 + 1]; flPos = (flPos + 1) % flBuf[0].size
+        }
         when (type) {
             FxType.ECHO -> echo(buf, frames)
-            FxType.FLANGER -> if (on) flanger(buf, frames)
+            FxType.FLANGER -> flanger(buf, frames)
             FxType.REVERB -> reverb(buf, frames)
-            FxType.CRUSH -> if (on) crush(buf, frames)
+            FxType.CRUSH -> if (on || ramp > 0) crush(buf, frames)
         }
     }
 
     private fun echo(buf: FloatArray, frames: Int) {
         val target = (beats * beatSeconds * sr).coerceIn(sr * 0.02, echoLen - 2.0)
-        val feedback = 0.35f + 0.4f * amount
-        val wet = 0.4f + 0.6f * amount
         val input = if (on) 1f else 0f
         for (i in 0 until frames) {
+            amt += (amount - amt) * glide
+            val feedback = 0.35f + 0.4f * amt
+            val wet = 0.4f + 0.6f * amt
             echoRamp = if (echoRamp < input) minOf(input, echoRamp + echoRampStep) else maxOf(input, echoRamp - echoRampStep)
             val echoIn = echoRamp * echoRamp * (3 - 2 * echoRamp)
             echoDelay += (target - echoDelay) * 0.0005
@@ -221,8 +266,10 @@ class EffectUnit(private val sr: Int) {
         val periodSec = (beats * 8 * beatSeconds).coerceIn(0.5, 16.0)
         val inc = 1.0 / (periodSec * sr)
         val n = flBuf[0].size
-        val mix = 0.3f + 0.5f * amount
         for (i in 0 until frames) {
+            ease()
+            amt += (amount - amt) * glide
+            val mix = (0.3f + 0.5f * amt) * ramp
             lfo += inc; if (lfo >= 1) lfo -= 1
             val delay = sr * (0.0008 + 0.0042 * (0.5 - 0.5 * cos(2 * PI * lfo)))
             var rp = flPos - delay
@@ -232,7 +279,7 @@ class EffectUnit(private val sr: Int) {
                 val b = flBuf[ch]
                 val d = b[r0] + (b[r1] - b[r0]) * fr
                 val x = buf[i * 2 + ch]
-                b[flPos] = x + d * 0.6f
+                b[flPos] = x + d * 0.6f * ramp
                 buf[i * 2 + ch] = x * (1 - mix * 0.5f) + d * mix
             }
             flPos = (flPos + 1) % n
@@ -243,10 +290,11 @@ class EffectUnit(private val sr: Int) {
         if (on) revTail = sr * 4 else if (revTail <= 0) return
         revTail -= frames
         val input = if (on) 0.05f else 0f
-        val feedback = 0.80f + 0.12f * amount
         val damp = 0.3f
-        val wet = 0.25f + 0.55f * amount
         for (i in 0 until frames) {
+            amt += (amount - amt) * glide
+            val feedback = 0.80f + 0.12f * amt
+            val wet = 0.25f + 0.55f * amt
             for (ch in 0..1) {
                 val x = buf[i * 2 + ch]
                 var sum = 0f
@@ -281,29 +329,78 @@ class EffectUnit(private val sr: Int) {
                 holdCount = step
             }
             holdCount--
-            buf[i * 2] = hold[0]; buf[i * 2 + 1] = hold[1]
+            ease()
+            buf[i * 2] += (hold[0] - buf[i * 2]) * ramp; buf[i * 2 + 1] += (hold[1] - buf[i * 2 + 1]) * ramp
         }
     }
 }
 
-/** A master-bus peak limiter, so stacked decks and effects never clip harshly. */
+/** Passes interleaved stereo on [frames] frames later. */
+class DelayLine(private val frames: Int) {
+    private val ring = FloatArray(frames * 2)
+    private var at = 0
+
+    fun clear() = ring.fill(0f)
+
+    fun process(buf: FloatArray, n: Int) {
+        if (frames == 0) return
+        for (i in 0 until n * 2) {
+            val v = ring[at]; ring[at] = buf[i]; buf[i] = v
+            if (++at == ring.size) at = 0
+        }
+    }
+}
+
+/**
+ * Keeps the finished mix from overloading when two songs, an instrument and effects add up. It hears
+ * the sound [delay] frames before it's played, so the level has come down smoothly by the time a loud
+ * peak is played; then it comes back up slowly. Quieter sound passes through unchanged.
+ */
 class Limiter(sr: Int) {
-    private var gain = 1.0
+    /** How much later the sound comes out, in frames: 3 ms. */
+    val delay = (sr * 0.003).toInt()
+    private val line = DelayLine(delay)
     private val release = 1.0 - exp(-1.0 / (0.25 * sr))
-    private val ceiling = 0.97
+
+    /** Frames that share one gain: each peak and the [delay] before it. */
+    private val n = delay + 1
+    /** The gains the last [n] frames need that are still the lowest from there on, lowest first, and when they came (a ring). */
+    private val low = DoubleArray(n + 1); private val lowAt = LongArray(n + 1)
+    private var first = 0; private var count = 0
+    private var now = 0L
+    private var gain = 1.0
+    /** The last [n] gains and their sum: their average is what's used, so the gain moves in slopes, not in steps. */
+    private val gains = DoubleArray(n) { 1.0 }
+    private var at = 0
+    private var sum = n.toDouble()
+    private var used = DoubleArray(0)
 
     fun process(buf: FloatArray, frames: Int) {
+        if (used.size < frames) used = DoubleArray(frames)
         for (i in 0 until frames) {
-            val l = buf[i * 2].toDouble(); val r = buf[i * 2 + 1].toDouble()
-            val peak = maxOf(abs(l), abs(r))
-            if (peak * gain > ceiling) gain = ceiling / peak
-            else gain += (1.0 - gain) * release
-            buf[i * 2] = softClip(l * gain).toFloat()
-            buf[i * 2 + 1] = softClip(r * gain).toFloat()
+            val peak = maxOf(abs(buf[i * 2]), abs(buf[i * 2 + 1])).toDouble()
+            val need = if (peak > CEILING) CEILING / peak else 1.0
+            while (count > 0 && low[(first + count - 1) % low.size] >= need) count--
+            val k = (first + count) % low.size; low[k] = need; lowAt[k] = now; count++
+            if (lowAt[first] <= now - n) { first = (first + 1) % low.size; count-- }
+            now++
+            val least = low[first]
+            if (least < gain) gain = least else gain += (least - gain) * release
+            sum += gain - gains[at]; gains[at] = gain
+            if (++at == n) at = 0
+            used[i] = sum / n
+        }
+        line.process(buf, frames)
+        for (i in 0 until frames) {
+            val g = used[i]
+            buf[i * 2] = (buf[i * 2] * g).toFloat(); buf[i * 2 + 1] = (buf[i * 2 + 1] * g).toFloat()
         }
     }
 
-    private fun softClip(x: Double): Double = if (abs(x) < 0.9) x else tanh(x)
+    companion object {
+        /** The loudest it lets through: 1 dB below full, for what a phone or sound card adds between the samples. */
+        const val CEILING = 0.891
+    }
 }
 
 fun dbToGain(db: Double): Double = 10.0.pow(db / 20)

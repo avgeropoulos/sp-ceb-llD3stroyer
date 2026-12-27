@@ -37,30 +37,51 @@ class Sampler(private val sr: Int) {
     /** Which bank sound each pad plays. */
     private val pads = intArrayOf(0, 1, 2, 3)
     private val pos = IntArray(4) { -1 }
+    /** What a pad was playing when it was stopped or pressed again. It fades out over 5 ms, so that it doesn't click. */
+    private val oldSound = IntArray(4)
+    private val oldPos = IntArray(4)
+    private val fade = IntArray(4)
+    private val fadeLen = (sr * 0.005).toInt()
     var volume = 0.7f
+    /** What the last block ended on, so that the volume glides. */
+    private var lastGain = Float.NaN
 
     /** Pad [i]'s sound name, e.g. "HORN". */
     fun name(i: Int) = BANK[pads[i]]
     fun soundOf(i: Int) = pads[i]
 
     /** Pad [pad] plays bank sound [sound] from now on (it stops if it was playing). */
-    fun assign(pad: Int, sound: Int) { if (sound in BANK.indices) { pads[pad] = sound; pos[pad] = -1 } }
+    fun assign(pad: Int, sound: Int) { if (sound in BANK.indices) { stop(pad); pads[pad] = sound } }
     fun assignAll(p: IntArray) { for (i in 0..3) assign(i, p[i]) }
     fun encode() = pads.joinToString(",")
 
-    fun trigger(i: Int) { pos[i] = 0 }
-    fun stop(i: Int) { pos[i] = -1 }
+    fun trigger(i: Int) { stop(i); pos[i] = 0 }
+    fun stop(i: Int) {
+        if (pos[i] >= 0) { oldSound[i] = pads[i]; oldPos[i] = pos[i]; fade[i] = fadeLen }
+        pos[i] = -1
+    }
     fun isPlaying(i: Int) = pos[i] >= 0
 
     fun render(out: FloatArray, frames: Int, master: Float) {
+        val gain = volume * master
+        val gain0 = if (lastGain.isNaN()) gain else lastGain
+        val gainStep = (gain - gain0) / frames.coerceAtLeast(1)
+        lastGain = gain
         for (s in 0..3) {
+            if (fade[s] > 0) {
+                val old = sounds[oldSound[s]]
+                for (i in 0 until frames) {
+                    if (fade[s] == 0 || oldPos[s] >= old.size) { fade[s] = 0; break }
+                    val v = old[oldPos[s]++] * (gain0 + gainStep * (i + 1)) * fade[s]-- / fadeLen
+                    out[i * 2] += v; out[i * 2 + 1] += v
+                }
+            }
             var p = pos[s]
             if (p < 0) continue
             val snd = sounds[pads[s]]
-            val g = volume * master
             for (i in 0 until frames) {
                 if (p >= snd.size) { p = -1; break }
-                val v = snd[p++] * g
+                val v = snd[p++] * (gain0 + gainStep * (i + 1))
                 out[i * 2] += v; out[i * 2 + 1] += v
             }
             pos[s] = p

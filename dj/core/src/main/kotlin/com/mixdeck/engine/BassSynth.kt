@@ -414,9 +414,12 @@ class BassSynth(private val sr: Int) {
         bus = FloatArray(frames); dry = FloatArray(frames); outL = FloatArray(frames); outR = FloatArray(frames)
     }
 
+    /** What the last block ended on, so that the volume glides. */
+    private var lastGain = Double.NaN
+
     fun render(out: FloatArray, frames: Int, master: Float) {
         val any = active
-        if (!any && busTail <= 0) { bendNow = bendTarget; modNow = modTarget; return }
+        if (!any && busTail <= 0) { bendNow = bendTarget; modNow = modTarget; lastGain = Double.NaN; return }
         ensure(frames)
         val dt = 1.0 / sr
         // The wheels, glided per sample so nothing steps.
@@ -447,9 +450,13 @@ class BassSynth(private val sr: Int) {
         }
         postBus(frames, dt)
         // Level, then a gentle limiter for big chords and a soft ceiling: it never clips on its own.
-        val g = 0.95 * volume * master
+        val gain = 0.95 * volume * master
+        val gain0 = if (lastGain.isNaN()) gain else lastGain
+        val gainStep = (gain - gain0) / frames.coerceAtLeast(1)
+        lastGain = gain
         val relC = coef(0.15)
         for (i in 0 until frames) {
+            val g = gain0 + gainStep * (i + 1)
             var l = (outL[i] + dry[i]) * g; var r = (outR[i] + dry[i]) * g
             val a = maxOf(abs(l), abs(r))
             if (a.isNaN()) { l = 0.0; r = 0.0 } else if (a > compEnv) compEnv = a else compEnv += (a - compEnv) * relC
