@@ -145,6 +145,7 @@ class App : Console.Host {
         override fun say(text: String, deck: Int, error: Boolean) = console.say(text, deck, error)
         override fun started() = autoSongs.loading()
         override fun put(deck: Int, id: String) { deckTrackIds[deck] = id }
+        override fun autoPlays() = console.autoDj.atWork
         override fun loaded() = markLoaded()
         // The tutorial hides notices: its first step offers Try again instead.
         override fun failed(e: Throwable) { console.tutorial?.takeIf { it.index == 0 }?.let { it.failed = true; it.status = Menus.tutorialSongsFailed(Problems.explain(e), computer = true) } }

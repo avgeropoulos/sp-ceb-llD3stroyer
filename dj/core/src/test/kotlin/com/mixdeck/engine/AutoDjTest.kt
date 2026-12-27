@@ -18,7 +18,7 @@ class AutoDjTest {
 
     /** [bars] bars at [bpm] (24 at 120 BPM: 48 s), the last third its outro. */
     private fun song(map: Boolean = true, bars: Int = 24, bpm: Double = 120.0): TrackAnalysis {
-        val e = FloatArray((bars * 240 / bpm).toInt() * 150) { 0.5f }
+        val e = FloatArray((bars * 240 / (if (bpm > 0) bpm else 120.0)).toInt() * 150) { 0.5f }
         val on = FloatArray(bars) { 0.8f }
         val m = SongMap(0, on, on, on, FloatArray(bars), listOf(SongMap.Section(Kind.INTRO, 0, 4), SongMap.Section(Kind.PEAK, 4, bars * 2 / 3), SongMap.Section(Kind.OUTRO, bars * 2 / 3, bars)))
         return TrackAnalysis(bpm, 0.0, 150, e, FloatArray(e.size), FloatArray(e.size), map = m.takeIf { map })
@@ -61,6 +61,19 @@ class AutoDjTest {
         fun switchOn() = dj.start(ownThread = false)
         /** A song on its way to a deck, as the host says. */
         var onItsWay = -1
+    }
+
+    /** With no beat to go by there's no best place, so it says that the next song comes at the end, once. */
+    @Test fun saysWhatComesWithoutABeat() {
+        val r = Rig(mutableListOf(song(bpm = 0.0)))
+        r.load(0, song()); r.mixer.decks[0].play()
+        r.switchOn()
+        assertTrue(r.dj.atWork)
+        r.run(12.0)
+        assertEquals(listOf("Auto DJ: next is Song 2, when this song ends"), r.said)
+        r.run(45.0)
+        assertTrue(r.mixer.decks[1].playing); assertFalse(r.mixer.decks[0].playing)
+        assertEquals(1, r.said.count { "Song 2" in it })
     }
 
     @Test fun keepsTheMusicGoing() {
@@ -154,7 +167,7 @@ class AutoDjTest {
         r.switchOn(); r.run(6.0)
         r.mixer.decks[0].pause(); r.run(10.0)
         assertEquals(AutoDj.State.PAUSED, r.dj.state); assertTrue(r.mixer.decks.none { it.playing })
-        assertEquals(1, r.said.count { "waits while the music is stopped" in it })
+        assertEquals(1, r.said.count { "waits while the music is stopped" in it }); assertFalse(r.dj.atWork)
         r.mixer.decks[0].play(); r.run(40.0)
         assertTrue(r.mixer.decks[1].playing)
     }

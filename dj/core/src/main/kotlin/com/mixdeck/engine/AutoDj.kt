@@ -60,6 +60,8 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
 
     @Volatile var state = State.OFF; private set
     val on: Boolean get() = state != State.OFF
+    /** On, and the music is its business: not while it waits for the DJ, who stopped it. */
+    val atWork: Boolean get() = state.let { it != State.OFF && it != State.PAUSED }
 
     /** The best place to go from deck [from]'s song to the new one waiting on the other deck, or null when that's not known. */
     @Volatile var plan: MixPlan? = null; private set
@@ -219,7 +221,10 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
             // Called off, and there's no place later on: this song plays to its end, and the new one starts there.
             no != null && p == null -> if (news(am.runs)) host.say("Auto DJ: ${mixer.decks[t].title} starts when this song ends", t)
             // Nothing to plan by (no beat, or its parts aren't known): blend just before the song ends.
-            q == null -> if (!hold && am.secondsLeft(f) <= am.mixSeconds(f) + NO_PLAN_MARGIN) go(f, null)
+            q == null -> {
+                if (news(mixer.decks[t].pcm)) host.say("Auto DJ: next is ${mixer.decks[t].title}, when this song ends", t)
+                if (!hold && am.secondsLeft(f) <= am.mixSeconds(f) + NO_PLAN_MARGIN) go(f, null)
+            }
             p == null -> go(f, null) // too close to the end for a planned blend: MIX does what still fits
             else -> {
                 if (news(if (no == null) mixer.decks[t].pcm else am.runs)) announce(p, t, later = no != null)

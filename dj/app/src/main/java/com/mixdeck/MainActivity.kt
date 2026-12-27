@@ -291,6 +291,7 @@ class MainActivity : Activity(), Console.Host {
         override fun say(text: String, deck: Int, error: Boolean) = dj.console.say(text, deck, error)
         override fun started() = autoSongs.loading()
         override fun put(deck: Int, id: String) { Engine.deckTrackIds[deck] = id }
+        override fun autoPlays() = dj.console.autoDj.atWork
         override fun loaded() = markLoaded()
         // The tutorial hides notices: its first step offers Try again instead.
         override fun failed(e: Throwable) { dj.tutorial?.takeIf { it.index == 0 }?.let { it.failed = true; it.status = Menus.tutorialSongsFailed(Problems.explain(e)) } }

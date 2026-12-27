@@ -29,6 +29,7 @@ class DeckLoaderTest {
     private val on = arrayOfNulls<String>(2)
     @Volatile private var started = 0
     @Volatile private var loaded = 0
+    @Volatile private var auto = false
     private val failed = CopyOnWriteArrayList<Throwable>()
 
     private val host = object : DeckLoader.Host {
@@ -36,6 +37,7 @@ class DeckLoaderTest {
         override fun say(text: String, deck: Int, error: Boolean) { said += (if (error) "! " else "") + "AB"[deck] + ": " + text }
         override fun started() { started++ }
         override fun put(deck: Int, id: String) { on[deck] = id }
+        override fun autoPlays() = auto
         override fun loaded() { loaded++ }
         override fun failed(e: Throwable) { failed += e }
     }
@@ -142,6 +144,16 @@ class DeckLoaderTest {
         // And nothing comes when it was switched off meanwhile.
         offer(yt("late"), 0) { false }
         assertFalse("late" in begun)
+    }
+
+    /** "Tap MIX when the moment's right" would be wrong: Auto DJ mixes it in, and says when. */
+    @Test fun underAutoDjTheLoadersAdviceIsLeftOut() {
+        play(0); save("next"); auto = true
+        offer(SongPick.Saved("next"), 1); wait("the song") { loaded == 1 }
+        assertEquals("next", on[1]); assertEquals(emptyList(), said.toList())
+        auto = false; save("mine")
+        pick(SongPick.Saved("mine"), 1); wait("the other song") { loaded == 2 }
+        assertTrue("deck B" in said.single(), "$said")
     }
 
     @Test fun aSongForAPlayingDeckWaitsForItsEnd() {

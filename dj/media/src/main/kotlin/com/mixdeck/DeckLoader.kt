@@ -45,6 +45,9 @@ class DeckLoader(
         /** Song [id] is on deck [deck]. Called holding [Mixer.lock]. */
         fun put(deck: Int, id: String)
 
+        /** Auto DJ sees to a song that's loaded now, and says itself what comes of it. */
+        fun autoPlays(): Boolean = false
+
         /** A song was loaded, and the DJ told so. */
         fun loaded() {}
 
@@ -222,11 +225,11 @@ class DeckLoader(
                     host.put(deck, id)
                     Console.loadedNotice(mixer, deck, if (to.sync) sync(deck, replacedBpm) else null, computer)
                 }
+                host.later(0) { if (!host.autoPlays()) host.say(notice ?: ready, deck); host.loaded() }
                 coming.compareAndSet(deck, c, null)
-                host.later(0) { host.say(notice ?: ready, deck); host.loaded() }
             } catch (e: Throwable) {
                 // (Not when another song was picked: that one is on its way.)
-                if (coming.compareAndSet(deck, c, null)) host.later(0) { host.say(Problems.loadFailed(t.title, e), deck, error = true); host.failed(e) }
+                host.later(0) { if (coming.compareAndSet(deck, c, null)) { host.say(Problems.loadFailed(t.title, e), deck, error = true); host.failed(e) } }
             }
         }
     }
