@@ -55,6 +55,11 @@ class Player(private val mixer: Mixer, private val frames: Int, private val retr
                 synchronized(mixer.lock) { mixer.render(sound, frames) }
                 lost = !out.write(sound)
             }
+            if (!lost) { // the app is closed: the last moment fades out
+                synchronized(mixer.lock) { mixer.render(sound, frames) }
+                for (i in 0 until frames) { val f = 1 - (i + 1f) / frames; sound[i * 2] *= f; sound[i * 2 + 1] *= f }
+                out.write(sound)
+            }
         } finally { out.close(lost) }
     }
 }

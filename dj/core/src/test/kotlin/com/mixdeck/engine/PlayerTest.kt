@@ -25,8 +25,10 @@ class PlayerTest {
     private class Out(val lasts: Int, val written: AtomicInteger) : Player.Output {
         var blocks = 0
         @Volatile var closed: Boolean? = null
+        @Volatile var last = 1f
         override fun write(sound: FloatArray): Boolean {
             check(closed == null); if (++blocks > lasts) return false
+            last = sound.last()
             written.incrementAndGet(); Thread.sleep(1); return true
         }
         override fun close(lost: Boolean) { closed = lost }
@@ -50,7 +52,7 @@ class PlayerTest {
         wait("it plays on") { written.get() > 80 }
         assertNull(p.problem); assertEquals(2, outs.size)
         p.stop()
-        assertEquals(false, outs[1].closed)
+        assertEquals(false, outs[1].closed); assertEquals(0f, outs[1].last, "it faded out")
         val end = written.get(); Thread.sleep(20); assertEquals(end, written.get(), "nothing more after stop")
         assertEquals((end + 1) * 0.01, m.decks[0].positionSec, 0.011, "nothing was skipped")
     }
