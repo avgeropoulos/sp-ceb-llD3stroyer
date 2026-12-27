@@ -158,3 +158,32 @@ publish an update. Keep a copy of the key: if it's lost, the next version has to
 by hand after uninstalling the old one.
 
 NewPipe Extractor is GPL-3.0, so the MixDeck APK as distributed is covered by the GPL too.
+
+## How it hears music
+
+When a song is loaded, MixDeck finds its beats and bars, its parts (intro, verse, chorus or drop, break,
+outro), where somebody sings, where the drums and the bass play, its key and its mood, all on the phone or
+computer itself. Two small neural networks (`core/src/main/resources/mixdeck/*.net`, a quarter of a megabyte
+together) and a key finder do that. On recordings they had never heard:
+
+| | Before | Now |
+|---|---|---|
+| Tempo right (600 dance tracks of GiantSteps+) | 60 % | 90 % |
+| Key right (460 of them that have one key) | 47 % | 73 % |
+| Key right or mixable | 60 % | 85 % |
+
+## Credits
+
+The networks and the key finder learned from music collections that researchers share openly. Thank you:
+
+* [Beat This! Spectrograms for Beat and Downbeat Tracking](https://zenodo.org/records/13922116),
+  Jan Schlüter and Francesco Foscarin, CC BY 4.0
+* [Jamendo Corpus for Singing Voice Detection](https://zenodo.org/records/2585988), Mathieu Ramona, CC BY 4.0
+* [OpenMIC-2018](https://zenodo.org/records/1432913), Eric J. Humphrey, Simon Durand and Brian McFee, CC BY 4.0
+* [BabySlakh](https://zenodo.org/records/4603870), Ethan Manilow, Gordon Wichern, Prem Seetharaman and
+  Jonathan Le Roux, CC BY 4.0
+* [Beatport EDM Key Dataset](https://zenodo.org/records/1101082), Ángel Faraldo, CC BY-SA 4.0. The learned
+  numbers in `KeyFinder.kt` (`MAJOR`, `MINOR`, `PITCHED`, `RIGHT`) are available under the same licence.
+
+The [GiantSteps+ EDM Key Dataset](https://zenodo.org/records/4153506) (Ángel Faraldo, CC BY-SA 4.0) was used for
+testing only.
