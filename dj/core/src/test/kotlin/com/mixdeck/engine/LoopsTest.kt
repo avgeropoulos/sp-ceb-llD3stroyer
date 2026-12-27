@@ -82,10 +82,28 @@ class LoopsTest {
         }
     }
 
+    /** A live band's song: its beats aren't all the same length, the tempo wanders by 6%. */
+    private fun live(first: Double = 0.0): TrackAnalysis {
+        val t = DoubleArray(200); t[0] = first; for (i in 1 until t.size) t[i] = t[i - 1] + 0.5 * (1 + 0.06 * sin(2 * PI * i / 9))
+        return TrackAnalysis(120.0, first, 150, none, none, none, beats = t)
+    }
+
+    /** A loop that has to be moved to fit in a live band's song: it's still a whole number of its beats long. */
+    @Test fun inTheLastAndFirstBarOfALiveBand() {
+        val end = 89.9; val x = FloatArray((end * sr).toInt())
+        // (where beat 1 is, where the loop is pressed, and how many beats there are from there until OUT, 2.6 s later)
+        for ((first, at, out) in listOf(Triple(0.0, 87.3, 6.0), Triple(0.0, 88.9, 0.0), Triple(0.0, 89.6, 0.0), Triple(0.35, 0.1, 5.0))) for (beats in listOf(4.0, 8.0)) for (how in listOf("a loop", "made longer", "OUT")) {
+            if (how == "OUT" && out == 0.0) continue
+            val song = live(first); val m = Mixer(sr); val d = m.decks[0]; d.load(ShortArrayPcm.fromFloats(x, x, sr), song, "A", "", -14.0); d.startAt(at * sr)
+            when (how) { "a loop" -> d.autoLoop(beats, true); "made longer" -> { d.autoLoop(beats / 4, true); d.loopResize(4.0) }; else -> { d.loopInHere(true); m.run(2.6); d.loopOutHere(true) } }
+            val case = "$how of $beats beats at $at s, the first beat at $first: ${d.loopIn / sr}..${d.loopOut / sr}"; assertTrue(d.loopOn && d.loopIn >= 0 && d.loopOut <= end * sr, case)
+            assertEquals(if (how == "OUT") out else beats, song.beatAt(d.loopOut / sr) - song.beatAt(d.loopIn / sr), 1e-6, case); m.run(9.0); assertTrue(d.position in d.loopIn..d.loopOut, case)
+        }
+    }
+
     /** Made shorter while a live band plays its second half: it goes on on the same beat, though the beats aren't all as long. */
     @Test fun shorterOnALiveBandsBeat() {
-        val t = DoubleArray(200); for (i in 1 until t.size) t[i] = t[i - 1] + 0.5 * (1 + 0.06 * sin(2 * PI * i / 9)) // (its tempo wanders by 6%)
-        val x = FloatArray(90 * sr); val song = TrackAnalysis(120.0, 0.0, 150, none, none, none, beats = t)
+        val x = FloatArray(90 * sr); val song = live()
         for (into in listOf(4.2, 5.5, 6.9, 7.6)) for (smaller in listOf(0.5, 0.25)) for (from in 8..16 step 2) {
             val m = Mixer(sr); val d = m.decks[0]; d.load(ShortArrayPcm.fromFloats(x, x, sr), song, "A", "", -14.0)
             d.startAt(song.secOf(from + 0.1) * sr); d.autoLoop(8.0, true); while (d.beatPosition() < from + into) m.render(buf, 256)

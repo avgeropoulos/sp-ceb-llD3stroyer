@@ -327,16 +327,19 @@ class Deck(val index: Int, private val sr: Int) {
         if (!loaded) return
         val d = if (bpm > 0) frameOf(beatOf(position) + beats) - position else beats * trackRate * 0.5
         moveTo((position + d).coerceAtLeast(0.0))
-        if (loopOn) setLoop(loopIn + d, loopOut - loopIn)
+        if (loopOn) setLoop(loopIn + d, loopOut + d)
     }
 
     /**
-     * Puts the loop at frame [start], [len] frames long. If it sticks out of the song it's moved: only as long
-     * as it is, does it stay on the beat. (One that's longer than the song is all of it.)
+     * Puts the loop from frame [start] to [out]. If it sticks out of the song it's moved: only as long as it is, in
+     * beats, does it stay on the beat. (One that's longer than the song is all of it.)
      */
-    private fun setLoop(start: Double, len: Double) {
+    private fun setLoop(start: Double, out: Double) {
         val end = (pcm?.frames ?: 0).toDouble()
-        loopIn = start.coerceIn(0.0, maxOf(0.0, end - len)); loopOut = minOf(loopIn + len, end)
+        fun loopLengths(n: Int, from: Double) = if (bpm > 0) frameOf(beatOf(from) + n * (beatOf(out) - beatOf(start))) else from + n * (out - start)
+        loopIn = start; loopOut = out
+        if (loopOut > end) { loopIn = loopLengths(-1, end); loopOut = end }
+        if (loopIn < 0) { loopIn = 0.0; loopOut = minOf(loopLengths(1, 0.0), end) }
         // The play head past the end of it goes on in it, on the same beat (a live band's aren't all the same length).
         if (loopOn && position >= loopOut && loopOut > loopIn) {
             if (bpm > 0) {
@@ -357,7 +360,7 @@ class Deck(val index: Int, private val sr: Int) {
         }
         val end = if (bpm > 0) frameOf(beatOf(start) + beats) else start + beats * trackRate * 0.5
         loopBeats = beats; loopOn = true
-        setLoop(start, end - start)
+        setLoop(start, end)
     }
 
     fun loopInHere(quantize: Boolean) {
@@ -372,7 +375,7 @@ class Deck(val index: Int, private val sr: Int) {
         val out = if (quantize && bpm > 0) beatOf(loopIn).let { frameOf(it + (beatOf(position) - it).roundToLong()) } else position
         if (out <= loopIn + trackRate * 0.01) return
         loopBeats = if (bpm > 0) beatOf(out) - beatOf(loopIn) else 0.0
-        setLoop(loopIn, out - loopIn)
+        setLoop(loopIn, out)
         loopOn = true
     }
 
@@ -390,7 +393,7 @@ class Deck(val index: Int, private val sr: Int) {
         val len = if (bpm > 0 && loopBeats > 0) frameOf(beatOf(loopIn) + loopBeats * factor) - loopIn else (loopOut - loopIn) * factor
         if (len < trackRate * 0.005) return
         if (loopBeats > 0) loopBeats *= factor
-        setLoop(loopIn, len)
+        setLoop(loopIn, loopIn + len)
     }
 
     /** Jog wheel touched: scratches in vinyl mode (or always, with [forceScratch], for the waveform). */
