@@ -822,6 +822,44 @@ class AutoMixTest {
         }
     }
 
+    private fun TrackAnalysis.inKey(camelot: String) = TrackAnalysis(bpm, firstBeatSec, binsPerSecond, peak, bass, treble, MusicalKey.fromCamelot(camelot)!!, 0.9f, map = map)
+
+    /** Moved to fit the playing song's key as it was loaded, a song that comes in on an echo out plays in its own key: they hardly meet. */
+    @Test fun afterAnEchoOutTheNewSongIsInItsOwnKey() {
+        for (picked in listOf(false, true)) {
+            val m = farApart(known = true)
+            m.decks.forEach { it.keyLock = true }
+            m.a.setAnalysis(m.a.analysis!!.inKey("8A")); m.b.setAnalysis(m.b.analysis!!.inKey("3A"))
+            m.sync(1); m.matchKey(1)
+            val fits = m.b.keyShift; assertTrue(fits != 0 && m.b.pitch < -0.1, "moved to fit: $fits, ${m.b.pitch}")
+            m.b.keyPicked = picked // the DJ's own choice stays
+            m.mixPressed(); assertTrue(m.autoMix.cut)
+            while (m.autoMix.state != AutoMix.State.IDLE) m.run(1)
+            assertTrue(m.b.playing); assertEquals(0.0, m.b.pitch); assertEquals(if (picked) fits else 0, m.b.keyShift)
+        }
+    }
+
+    /** Cancelled before the new song started, its tempo and key are as they were too, unless the DJ moved them since. */
+    @Test fun cancellingPutsTheTempoAndKeyBack() {
+        fun armed(): Mixer {
+            val m = mappedSetup()
+            m.decks.forEach { it.keyLock = true }
+            m.a.setAnalysis(m.a.analysis!!.inKey("8A")); m.b.setAnalysis(m.b.analysis!!.inKey("3A"))
+            m.mixPressed()
+            assertEquals(AutoMix.State.ARMED, m.autoMix.state)
+            assertTrue(m.b.pitch != 0.0 && m.b.keyShift != 0, "MIX matched them: ${m.b.pitch}, ${m.b.keyShift}")
+            return m
+        }
+        val m = armed(); m.mixPressed()
+        assertEquals("MIX cancelled", m.autoMix.message); assertEquals(0.0, m.b.pitch); assertEquals(0, m.b.keyShift)
+        val n = armed(); n.b.pitch = 0.02; n.b.keyShift = 2; n.b.keyPicked = true; n.mixPressed()
+        assertEquals(0.02, n.b.pitch); assertEquals(2, n.b.keyShift)
+        // Before an echo out: back to the tempo it was loaded with.
+        val far = farApart(known = true); far.sync(1); val synced = far.b.pitch; assertTrue(synced < -0.1)
+        far.mixPressed(); assertEquals(0.0, far.b.pitch); far.mixPressed()
+        assertEquals("MIX cancelled", far.autoMix.message); assertEquals(synced, far.b.pitch)
+    }
+
     /** Cancelled in the last beats before the new song: the old one has its bass and its sound back. */
     @Test fun anEchoOutCanBeCancelled() {
         val m = farApart(known = true)

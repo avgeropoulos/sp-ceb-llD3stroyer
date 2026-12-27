@@ -62,6 +62,10 @@ class BeatGridTest {
         assertEquals(40.0, d.beatPosition(), 1e-6)
         d.autoLoop(4.0, quantize = true)
         assertEquals(a.secOf(44.0) * sr, d.loopOut, 1e-3)
+        // ×2 and ½ end on a beat too, though the band's beats aren't all the same length.
+        for ((factor, end) in listOf(2.0 to 48.0, 2.0 to 56.0, 0.5 to 48.0, 0.5 to 44.0, 0.5 to 42.0, 0.5 to 41.0, 0.5 to 40.5, 2.0 to 41.0, 2.0 to 42.0, 2.0 to 44.0)) {
+            d.loopResize(factor); assertEquals(a.secOf(end) * sr, d.loopOut, 1e-3); assertEquals(end - 40, d.loopBeats, 1e-9)
+        }
         d.loopToggle()
         d.beatJump(16.0)
         assertEquals(56.0, d.beatPosition(), 1e-6)

@@ -221,8 +221,9 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
             // Called off, and there's no place later on: this song plays to its end, and the new one starts there.
             no != null && p == null -> if (news(am.runs)) host.say("Auto DJ: ${mixer.decks[t].title} starts when this song ends", t)
             // Nothing to plan by (no beat, or its parts aren't known): blend just before the song ends.
+            // (In a loop there's no telling yet: that comes once the DJ leaves it.)
             q == null -> {
-                if (news(mixer.decks[t].pcm)) host.say("Auto DJ: next is ${mixer.decks[t].title}, when this song ends", t)
+                if (!mixer.decks[f].loopOn && news(mixer.decks[t].pcm)) host.say("Auto DJ: next is ${mixer.decks[t].title}, when this song ends", t)
                 if (!hold && am.secondsLeft(f) <= am.mixSeconds(f) + NO_PLAN_MARGIN) go(f, null)
             }
             p == null -> go(f, null) // too close to the end for a planned blend: MIX does what still fits

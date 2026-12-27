@@ -303,7 +303,8 @@ class Deck(val index: Int, private val sr: Int) {
     /** Halves (0.5) or doubles (2.0) the loop length. */
     fun loopResize(factor: Double) {
         if (loopOut <= loopIn) return
-        val len = (loopOut - loopIn) * factor
+        // By the beats, which aren't all the same length when the tempo moves (a live band).
+        val len = if (bpm > 0 && loopBeats > 0) frameOf(beatOf(loopIn) + loopBeats * factor) - loopIn else (loopOut - loopIn) * factor
         if (len < trackRate * 0.005) return
         loopOut = loopIn + len
         if (loopBeats > 0) loopBeats *= factor

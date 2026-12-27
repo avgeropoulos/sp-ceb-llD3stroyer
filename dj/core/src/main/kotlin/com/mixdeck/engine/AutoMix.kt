@@ -185,6 +185,10 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     private var lowToBefore = 0f; private var midToBefore = 0f; private var highToBefore = 0f
     private var trimToBefore = 0.0
     private var trimToSet = 0.0
+    private var pitchToBefore = 0.0
+    private var pitchToSet = 0.0
+    private var keyToBefore = 0
+    private var keyToSet = 0
     private var toTitle = ""
     // The old deck's effect before an echo out, put back once it has rung out.
     private var fxType = FxType.ECHO
@@ -426,12 +430,14 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         cfBefore = mixer.crossfader; toTitle = td.title
         lowFromBefore = fd.eqLow; midFromBefore = fd.eqMid; highFromBefore = fd.eqHigh; filterFromBefore = fd.filter
         lowToBefore = td.eqLow; midToBefore = td.eqMid; highToBefore = td.eqHigh; trimToBefore = td.trimDb
+        pitchToBefore = td.pitch; keyToBefore = td.keyShift
         if (!bothLive) {
             if (td.previewing) td.cueUp()
             td.pendingStart = false
             if (cut) td.pitch = 0.0 else if (fd.bpm > 0 && td.bpm > 0) td.syncTo(fd)
-            // Its key fits the old song's for as long as they play together (an echo out hardly has them meet).
-            if (td.keyLock && !cut) td.keyShift = shiftFor(fd, td)
+            // Its key fits the old song's for as long as they play together. An echo out hardly has them
+            // meet: there it plays in its own key, whatever it was loaded with to fit.
+            if (td.keyLock) td.keyShift = if (cut && !td.keyPicked) 0 else shiftFor(fd, td)
             td.volume = 1f; td.filter = 0f; td.fx.on = false
             // Bass held back, mids and highs a little low: they open up as it comes in.
             td.eqLow = if (cut) 0f else -1f; td.eqMid = if (cut) 0f else IN_MID; td.eqHigh = if (cut) 0f else IN_HIGH
@@ -441,7 +447,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
             // as both curves keep a deck at full volume on its own half.
             if (mixer.crossfader * end(f) > -0.05f) mixer.crossfader = end(f)
         }
-        trimToSet = td.trimDb
+        trimToSet = td.trimDb; pitchToSet = td.pitch; keyToSet = td.keyShift
         xStart = mixer.crossfader; xEnd = end(t)
         ctls.forEach { it.owned = false }
         listOf(xf, volFrom, volTo, lowFrom, lowTo, midTo, highTo).forEach { it.own() }
@@ -594,6 +600,8 @@ class AutoMix internal constructor(private val mixer: Mixer) {
                 if (!midTo.moved) td.eqMid = midToBefore
                 if (!highTo.moved) td.eqHigh = highToBefore
                 if (td.trimDb == trimToSet) td.trimDb = trimToBefore
+                if (td.pitch == pitchToSet) td.pitch = pitchToBefore
+                if (td.keyShift == keyToSet && !td.keyPicked) td.keyShift = keyToBefore
             }
         } else {
             release()

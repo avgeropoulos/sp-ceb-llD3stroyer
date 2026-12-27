@@ -278,6 +278,17 @@ class AutoDjTest {
         assertTrue(r.mixer.decks[1].playing); assertEquals("Song 3", r.mixer.decks[1].title)
     }
 
+    /** The song is in a loop: when the next one comes depends on when the DJ leaves it, so that's when it says so. */
+    @Test fun inALoopItWaitsToSayWhen() {
+        val r = Rig(mutableListOf(song()))
+        r.load(0, song()); r.mixer.decks[0].play(); r.run(1.0)
+        r.mixer.decks[0].autoLoop(4.0, true)
+        r.switchOn(); r.run(8.0)
+        assertTrue(r.mixer.decks[1].loaded); assertTrue(r.said.isEmpty(), "${r.said}")
+        r.mixer.decks[0].loopToggle(); r.run(1.0)
+        assertEquals(1, r.said.size, "${r.said}"); assertTrue(Regex("Auto DJ: next is Song 2 in 0:\\d\\d, as the outro starts").matches(r.said[0]), r.said[0])
+    }
+
     /** Off, it still knows the best place, without doing anything. */
     @Test fun advisesWithoutActing() {
         val r = Rig(mutableListOf())
