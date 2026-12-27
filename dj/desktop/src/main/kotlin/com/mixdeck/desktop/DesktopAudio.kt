@@ -1,9 +1,10 @@
 package com.mixdeck.desktop
 
+import com.mixdeck.engine.BlockPcm
 import com.mixdeck.engine.Mixer
+import com.mixdeck.engine.Pcm
 import com.mixdeck.engine.Player
 import com.mixdeck.engine.Recordings
-import com.mixdeck.engine.ShortArrayPcm
 import com.mixdeck.engine.WavWriter
 import org.bytedeco.ffmpeg.global.avcodec
 import org.bytedeco.ffmpeg.global.avformat
@@ -127,7 +128,7 @@ object Ffmpeg {
      * much from the start, and a file that's cut off (a quick look's piece) gives what decoded
      * before the cut instead of failing.
      */
-    fun decode(file: File, maxSec: Double = 0.0, progress: (Float) -> Unit = {}): ShortArrayPcm {
+    fun decode(file: File, maxSec: Double = 0.0, progress: (Float) -> Unit = {}): Pcm {
         FFmpegFrameGrabber(file).use { g ->
             g.sampleMode = FrameGrabber.SampleMode.SHORT
             g.audioChannels = 2
@@ -135,24 +136,19 @@ object Ffmpeg {
             val sr = g.sampleRate.takeIf { it > 0 } ?: throw IOException("Not an audio file")
             val limitUs = if (maxSec > 0) (maxSec * 1e6).toLong() else Long.MAX_VALUE
             val total = g.lengthInTime.takeIf { it > 0 }?.coerceAtMost(limitUs) ?: limitUs.takeIf { maxSec > 0 }
-            val limit = if (maxSec > 0) (maxSec * sr).toLong() * 2 else Long.MAX_VALUE
-            var out = ShortArray(((total ?: 300_000_000L) / 1e6 * sr * 2 + sr * 4).toInt().coerceAtLeast(sr * 20))
-            var n = 0
-            while (n < limit) {
+            val limit = if (maxSec > 0) (maxSec * sr).toLong() else Long.MAX_VALUE
+            val song = BlockPcm.Builder(sr)
+            while (song.frames < limit) {
                 val frame = try { g.grabSamples() } catch (e: FrameGrabber.Exception) {
-                    if (maxSec > 0 && n > 0) break else throw e // a piece ends mid-frame
+                    if (maxSec > 0 && song.frames > 0) break else throw e // a piece ends mid-frame
                 } ?: break
-                val sb = frame.samples?.firstOrNull() as? ShortBuffer ?: continue
-                val count = sb.remaining()
-                if (n + count > out.size) out = out.copyOf(maxOf(out.size * 3 / 2, n + count + sr * 2))
-                sb.get(out, n, count)
-                n += count
+                song.add(frame.samples?.firstOrNull() as? ShortBuffer ?: continue)
                 if (total != null) progress((g.timestamp.toFloat() / total).coerceIn(0f, 1f))
             }
             runCatching { g.stop() }
-            if (n == 0) throw IOException("Couldn't decode any audio")
+            if (song.frames == 0) throw IOException("Couldn't decode any audio")
             progress(1f)
-            return ShortArrayPcm(out.copyOf(n - n % 2), sr)
+            return song.build()
         }
     }
 
