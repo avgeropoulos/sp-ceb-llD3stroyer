@@ -18,7 +18,7 @@ import kotlin.math.sqrt
  */
 internal class SongAhead {
 
-    /** One band of the song, in mono. The ring is written twice, so any stretch of it can be read in one go. */
+    /** One band of the song, both channels in one. The ring is written twice, so any stretch of it can be read in one go. */
     class Band(size: Int) {
         val x = FloatArray(2 * size)
         val mask = size - 1
@@ -237,7 +237,7 @@ internal class SongAhead {
         var size = n
         for (s in 0 until halvings + 2) {
             if (s == halvings) {
-                for (i in 0 until size) top.x[(raw + i) and top.mask] = (stage[s][0][HISTORY + i] + stage[s][1][HISTORY + i]) * 0.5f
+                for (i in 0 until size) top.x[(raw + i) and top.mask] = stage[s][0][HISTORY + i] * LEFT + stage[s][1][HISTORY + i] * RIGHT
                 raw += size
             }
             for (c in 0..1) {
@@ -284,8 +284,8 @@ internal class SongAhead {
             val i = bass.end and bass.mask; val j = i + BASS_SIZE
             bassL[i] = l; bassL[j] = l; bassR[i] = r; bassR[j] = r
             seamL[i] = sl; seamL[j] = sl; seamR[i] = sr; seamR[j] = sr
-            val s = (sl + sr) * 0.5f; seam[i] = s; seam[j] = s
-            bass.add((l + r) * 0.5f)
+            val s = sl * LEFT + sr * RIGHT; seam[i] = s; seam[j] = s
+            bass.add(l * LEFT + r * RIGHT)
             if (bass.end and (BASS_HOP - 1) == 0) bassPower[((bass.end shr 2) - 1) and (HOPS - 1)] = bass.power(bass.end - BASS_HOP, bass.end).toFloat()
         }
         System.arraycopy(a, BASS_HOP, a, 0, 2 * TAPS)
@@ -408,6 +408,13 @@ internal class SongAhead {
     }
 
     companion object {
+        /**
+         * How much of each channel is in the sound that's compared. Not the same, as what's opposite in
+         * the two (wide pads and voices) would cancel out, and then nobody would notice that it warbles.
+         */
+        private const val LEFT = 0.7f
+        private const val RIGHT = 0.3f
+
         /** Seconds kept behind the place it starts listening at. */
         private const val BACK = 0.075
         /** Hops read at a time at most: one is enough to keep up at normal speed. */

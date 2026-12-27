@@ -516,6 +516,24 @@ class Deck(val index: Int, private val sr: Int) {
 
         /** How fast the song is played for each [keyShift], -[MAX_KEY_SHIFT]..[MAX_KEY_SHIFT]. */
         private val SHIFT_SPEED = DoubleArray(2 * MAX_KEY_SHIFT + 1) { 2.0.pow((it - MAX_KEY_SHIFT) / 12.0) }
+
+        /**
+         * Plays three seconds of a made-up song with key lock, unheard. Code that has never run is slow at
+         * first, too slow for the audio thread of a phone, so the apps call this once when they start (on a
+         * thread of its own: it takes a fraction of a second).
+         */
+        fun warmUp() {
+            val x = FloatArray(2 * 44100) { i -> ((i % 11025) / 11025f).let { t -> (1 - t) * (1 - t) * 0.5f * (if (i / 50 % 2 == 0) 1 else -1) } }
+            val none = FloatArray(0)
+            val d = Deck(0, 48000)
+            d.load(ShortArrayPcm.fromFloats(x, x, 44100), TrackAnalysis(0.0, 0.0, 150, none, none, none), "", "", 0.0)
+            d.keyLock = true
+            val out = FloatArray(1024)
+            for (tempo in doubleArrayOf(0.94, 1.06)) {
+                d.pitch = tempo - 1; d.startAt(0.0)
+                repeat(140) { d.render(out, 512) }
+            }
+        }
     }
 
     private fun floorMod(a: Double, m: Double): Double {
