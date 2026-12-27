@@ -125,6 +125,26 @@ class MixOnTheBarTest {
         }
     }
 
+    /** An echo out whose old song ends right where the new one starts (or someone skips to its end just before that): it rings as long as any. */
+    @Test fun theEchoOfASongThatEnds() {
+        /** The beat the old song stopped at, and how loud its echo is from there on. */
+        fun echo(end: Double, new: Double, press: Double, skip: Double? = null): Pair<Double, List<Double>> {
+            val m = mixer(press, song(new), AutoMix.Style.ECHO); m.a.load(Tone((end * 0.5 * sr).toInt(), 700.0), song(120.0), "Old", "", -14.0); m.a.startAt(press * 0.5 * sr); m.go(0.1)
+            m.autoMix.pressed(); assertEquals(AutoMix.State.ARMED, m.autoMix.state)
+            while (m.a.playing) { m.go(); if (skip != null && m.a.beatPosition() > skip) m.a.seekFraction(1.0) }
+            val at = m.a.beatPosition()
+            m.go(0.05); assertEquals(AutoMix.State.RUNNING, m.autoMix.state, "a song that ends at beat $end, left at $skip"); assertTrue(m.b.playing, "a song that ends at beat $end, left at $skip")
+            val heard = List(12) { m.loudness(0.25) }
+            m.go(3.0); assertEquals(AutoMix.State.IDLE, m.autoMix.state); assertFalse(m.a.playing); assertFalse(m.a.fx.on); assertEquals(1f, m.a.dryLevel); assertEquals(1f, m.crossfader); return at to heard
+        }
+        for ((new, press) in listOf(170.0 to 112.7, 124.0 to 77.2)) { // (a cut, and a blend of 8 bars)
+            val (stopped, usual) = echo(119.9, new, press); assertTrue(usual[3] > -32, "$usual")
+            val out = Math.round(stopped - 0.1).toDouble() // where its sound goes, on a beat
+            val others = listOf(echo(119.9, new, press, skip = out - 0.3)) + (if (new > 130) listOf(echo(out, new, press)) else listOf())
+            // (Skipped, it's over up to 0.3 beats sooner: its echoes are at another place.)
+            for ((_, x) in others) for (k in 0..7) assertTrue((k - 1..k + 1).any { abs(usual.getOrElse(it) { 0.0 } - x[k]) < 4 }, "into $new, $k quarter beats on: $x, usually $usual")
+        }
+    }
     private class Tone(override val frames: Int, val hz: Double) : Pcm {
         override val sampleRate = 44100
         override fun left(frame: Int) = (0.3 * kotlin.math.sin(2 * Math.PI * hz * frame / 44100)).toFloat()

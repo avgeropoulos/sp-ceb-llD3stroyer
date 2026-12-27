@@ -201,7 +201,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     // gains, with a weight that is 1 while MIX blends and glides to 0 after it stops.
     private val want = FloatArray(2)
     private val handOffset = FloatArray(2)
-    private var handWeight = 0f; private var handSec = HAND_BACK_SEC
+    private val handWeight = FloatArray(2); private val handSec = DoubleArray(2) { HAND_BACK_SEC }
 
     // The tempo glide of [glideDeck] (-1: none) from pitch [glideP0] to 0 over [glideSec] seconds.
     private var glideDeck = -1
@@ -291,9 +291,9 @@ class AutoMix internal constructor(private val mixer: Mixer) {
      * [Mixer.render] under the lock.
      */
     internal fun channelGains(curve: Pair<Float, Float>): Pair<Float, Float> {
-        if (handWeight <= 0f) return curve
-        return (curve.first + handOffset[0] * handWeight).coerceIn(0f, 1f) to
-            (curve.second + handOffset[1] * handWeight).coerceIn(0f, 1f)
+        if (handWeight[0] <= 0f && handWeight[1] <= 0f) return curve
+        return (curve.first + handOffset[0] * handWeight[0]).coerceIn(0f, 1f) to
+            (curve.second + handOffset[1] * handWeight[1]).coerceIn(0f, 1f)
     }
 
     /**
@@ -749,7 +749,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     internal fun step(frames: Int) {
         val elapsedSec = lastFrames.toDouble() / mixer.sampleRate
         lastFrames = frames
-        if (state != State.RUNNING && handWeight > 0f) handWeight = maxOf(0f, handWeight - (elapsedSec / handSec).toFloat())
+        if (state != State.RUNNING) for (k in 0..1) if (handWeight[k] > 0f) handWeight[k] = maxOf(0f, handWeight[k] - (elapsedSec / handSec[k]).toFloat())
         if (dryRestore >= 0) {
             dryRestore -= elapsedSec
             val fd = deck(from)
@@ -760,10 +760,11 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         // The old song ran out during the blend: that's the end of the mix, not a take-over. And if it does while MIX
         // waits (someone skipped to its last beats, or let it out of a loop there), the new one starts at once.
         val p = fd.pcm
-        if (p != null && p === fromPcm && !fd.playing && fd.position >= p.frames && (state == State.RUNNING || !deck(to).playing && deck(to).pcm === toPcm)) {
+        if (p != null && p === fromPcm && expectFrom && !fd.playing && fd.position >= p.frames && (state == State.RUNNING || !deck(to).playing && deck(to).pcm === toPcm)) {
             if (state == State.ARMED) start(0.0)
             if (!expectTo) { done = maxOf(done, length - tail); enter() } // (from its first beat: there's nothing left to wait for)
-            finish(); stepGlide(elapsedSec); return
+            if (!echoOn) { finish(); stepGlide(elapsedSec); return }
+            ringOut(fd) // its echo sounds by now, and goes on as planned
         }
         if (tookOver()) { if (!deckLeft()) takeOver(); stepGlide(elapsedSec); return }
         when (state) {
@@ -860,7 +861,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         want[from] = gOut; want[to] = gIn
         xf.put(if (p >= 1) xEnd else xStart + (xEnd - xStart) * ease(p).toFloat())
         val user = mixer.crossfaderGains()
-        handOffset[0] = want[0] - user.first; handOffset[1] = want[1] - user.second; handWeight = 1f
+        handOffset[0] = want[0] - user.first; handOffset[1] = want[1] - user.second; handWeight.fill(1f)
 
         // The basses swap over [swapWidth] around [swapMid], equal power, so they're never both full.
         val w = ease((u - (swapMid - swapWidth / 2)) / swapWidth)
@@ -913,24 +914,23 @@ class AutoMix internal constructor(private val mixer: Mixer) {
             dryCut = true
             val dry = 1 - ease(going)
             fd.dryLevel = dry.toFloat()
-            if (dry <= 0 && fd.playing) {
-                fd.fx.on = false // no more input: the echoes ring out
-                fd.pause()
-                expectFrom = false
-            }
+            if (dry <= 0 && fd.playing) { fd.pause(); ringOut(fd) }
         }
     }
+
+    /** The old song [fd] is over, but for its echoes: no more input, they ring out. */
+    private fun ringOut(fd: Deck) { fd.fx.on = false; fd.dryLevel = 0f; dryCut = true; expectFrom = false }
 
     private fun fxMoved() = echoOn && expectFrom && !deck(from).fx.on
 
     private fun restoreFx(fd: Deck) { fd.fx.type = fxType; fd.fx.amount = fxAmount; fd.fx.beats = fxBeats }
 
-    /** MIX stops: the channel gains glide from MIX's last ones to the crossfader's own, within [sec]. */
-    private fun release(sec: Double = HAND_BACK_SEC) {
-        handSec = sec
+    /** MIX stops: the channel gains glide from MIX's last ones to the crossfader's own. The new song's does so soon once it plays [alone]. */
+    private fun release(alone: Boolean = false) {
+        handSec.fill(HAND_BACK_SEC); if (alone) handSec[to] = ALONE_SEC
         val user = mixer.crossfaderGains()
         handOffset[0] = want[0] - user.first; handOffset[1] = want[1] - user.second
-        handWeight = 1f
+        handWeight.fill(1f)
     }
 
     private fun restoreDry() {
@@ -1007,9 +1007,9 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     /** The blend is done: the new song plays alone and the old deck is stopped on a clean channel. */
     private fun finish() {
         val fd = deck(from); val td = deck(to)
-        // From MIX's last gains (all the new song at the end of a full blend) to the crossfader's: soon, as nothing else plays.
+        // From MIX's last gains (all the new song at the end of a full blend) to the crossfader's.
         mixer.crossfader = xEnd
-        release(ALONE_SEC)
+        release(alone = true)
         td.eqLow = 0f; td.eqMid = 0f; td.eqHigh = 0f
         fd.pause()
         fd.eqHigh = 0f; fd.eqMid = 0f; fd.eqLow = 0f; fd.filter = 0f; fd.trimDb = 0.0; fd.fx.on = false

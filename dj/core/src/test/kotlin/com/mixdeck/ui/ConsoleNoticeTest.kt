@@ -143,16 +143,24 @@ class ConsoleNoticeTest {
         assertTrue(m.decks[0].positionSec > 30, "the strip seeks deck A")
     }
 
-    @Test fun longNoticeWrapsToTwoLines() {
+    @Test fun longNoticesWrap() {
         val (_, c) = setup()
-        val long = "\"Grillz\" is on deck B, synced (−2.1%). Tap MIX, or press ▶ when the moment's right. " +
-            "This sentence is here only to make it far too long for one line."
-        c.say(long)
-        val canvas = TextCanvas()
-        c.draw(canvas)
-        val lines = canvas.texts.filter { long.contains(it.removeSuffix("…")) && it.length > 10 }
-        assertEquals(2, lines.size, "drawn as ${canvas.texts}")
-        assertTrue(lines[0].startsWith("\"Grillz\""))
+        fun lines(notice: String): List<String> {
+            c.say(notice)
+            val canvas = TextCanvas()
+            c.draw(canvas)
+            return canvas.texts.filter { notice.contains(it.removeSuffix("…")) && it.length > 10 }.also { assertTrue(it.isNotEmpty(), "drawn as ${canvas.texts}") }
+        }
+        val usual = "\"Grillz\" is on deck B, synced (−2.1%). Tap MIX, or press ▶ when the moment's right."
+        val long = "$usual This sentence is here only to make it far too long for one line."
+        for ((notice, most) in listOf(usual to 2, long to 3)) {
+            assertEquals(notice, lines(notice).joinToString(" "), "nothing is cut off")
+            assertTrue(lines(notice).size in 2..most, "$most lines at most: ${lines(notice)}")
+        }
+        // Three lines are the most there's room for.
+        val far = lines("$long $long $long")
+        assertEquals(3, far.size, "$far")
+        assertTrue(far[2].endsWith("…") && far.take(2).none { it.endsWith("…") }, "$far")
     }
 
     @Test fun loadNotices() {
