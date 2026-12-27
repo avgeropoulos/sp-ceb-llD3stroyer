@@ -63,17 +63,6 @@ class TwistsTest {
         assertTrue(Twists.sceneOf("Nelly - Hot in Herre").isEmpty())
     }
 
-    @Test fun camelotNeighbours() {
-        assertTrue(Twists.camelotNeighbours(key("8A"), key("8A")))
-        assertTrue(Twists.camelotNeighbours(key("8A"), key("9A")))
-        assertTrue(Twists.camelotNeighbours(key("8A"), key("7A")))
-        assertTrue(Twists.camelotNeighbours(key("8A"), key("8B")))
-        assertTrue(Twists.camelotNeighbours(key("12A"), key("1A")))
-        assertFalse(Twists.camelotNeighbours(key("8A"), key("9B")))
-        assertFalse(Twists.camelotNeighbours(key("8A"), key("10A")))
-        assertFalse(Twists.camelotNeighbours(key("8A"), key("3A")))
-    }
-
     @Test fun onlySongsThatReallyMixBecomeTwists() {
         fun misfit(c: TrackProfile) = Twists.misfit(NextTrack.score(now, c), seed)
         assertNull(misfit(track("ok", 107.0, "9A")))
@@ -82,7 +71,10 @@ class TwistsTest {
         assertEquals("tempo", misfit(track("fast", 120.0, "8A")))
         assertEquals("tempo", misfit(track("nobeat", 0.0, "8A")))
         assertEquals("key", misfit(track("clash", 107.0, "3A")))
-        assertEquals("key", misfit(track("far", 107.0, "10A")))
+        assertNull(misfit(track("boost", 107.0, "10A")), "two steps up lifts the energy")
+        assertEquals("key", misfit(track("drop", 107.0, "6A")))
+        assertNull(misfit(track("nudged", 107.0 / 1.02, "8A")), "+2%: a third of a semitone off, most of the harmony is left")
+        assertEquals("key", misfit(track("between", 107.0 / 1.03, "8A")), "+3%: right between two keys")
         assertEquals("energy", misfit(track("calm", 107.0, "8A", energy = 3f)))
     }
 
@@ -94,7 +86,7 @@ class TwistsTest {
         assertEquals("key", misfit(track("guess", 107.0, "2A", energy = 6f, conf = 0.2f)), "as far as anybody can hear, it clashes")
         assertEquals("key", misfit(track("moved", 102.0, null, energy = 5.5f, conf = 0f)), "4.9% moves the keys by most of a semitone")
         assertNull(misfit(track("moved", 102.0, null, energy = 5.5f, conf = 0f), keyLock = true), "not with key lock")
-        assertEquals("key", misfit(track("sure", 107.0, "3A", conf = 0.3f)), "a sure one that clashes stays out")
+        assertEquals("key", misfit(track("sure", 107.0, "3A", conf = 0.5f)), "a sure one that clashes stays out")
         assertEquals("energy", misfit(track("calm", 107.0, null, energy = 4.5f, conf = 0f)))
         val s = NextTrack.score(now, track("unsure", 107.0, "8A", conf = 0.05f))
         assertFalse(Twists.keysSure(seed, s.track))
