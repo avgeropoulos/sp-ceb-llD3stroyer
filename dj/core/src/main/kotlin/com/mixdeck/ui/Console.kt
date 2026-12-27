@@ -7,6 +7,7 @@ import com.mixdeck.engine.BassSynth
 import com.mixdeck.engine.Deck
 import com.mixdeck.engine.FxType
 import com.mixdeck.engine.Mixer
+import com.mixdeck.engine.NextTrack
 import com.mixdeck.engine.Sampler
 import com.mixdeck.engine.SongMap
 import com.mixdeck.engine.TrackAnalysis
@@ -948,6 +949,40 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
 
     // ------------------------------------------------------------------ layout
 
+    /** KEY tapped (or on a controller): on, changing the tempo leaves deck [i]'s key alone; off, it's like vinyl: faster is higher. */
+    fun keyTapped(i: Int) {
+        val on = synchronized(mixer.lock) {
+            mixer.decks[i].run { keyLock = !keyLock; keyShift = 0; keyPicked = false; keyLock }
+        }
+        val name = deckName(i)
+        say(if (on) "Deck $name: changing the tempo now leaves the key alone. Hold KEY to match deck ${deckName(1 - i)}'s key."
+            else "Deck $name works like vinyl now: faster is higher, slower is lower.", i)
+        host.settingsChanged()
+    }
+
+    /** KEY held: moves deck [i]'s song a semitone or two so its key fits the other deck's; held again, back to its own key. */
+    fun keyHeld(i: Int) {
+        val name = deckName(i); val other = deckName(1 - i)
+        val (text, turnedOn) = synchronized(mixer.lock) {
+            val d = mixer.decks[i]; val o = mixer.decks[1 - i]
+            if (!d.loaded || !o.loaded) return say("Load a song on both decks first: holding KEY makes their keys fit.", i)
+            val wasOn = d.keyLock
+            if (wasOn && d.keyShift != 0) {
+                d.keyShift = 0; d.keyPicked = true
+                return say("Deck $name is back in its own key${d.key?.let { " (${it.camelot})" } ?: ""}.", i)
+            }
+            val n = NextTrack.shiftToFit(o, d, asked = true)
+                ?: return say("Can't match keys: the key of \"${(if (d.key == null) d else o).title}\" isn't known.", i)
+            d.keyLock = true; d.keyShift = n; d.keyPicked = true
+            val now = d.soundingKey?.camelot; val theirs = o.soundingKey?.camelot
+            val fits = if (now != null && theirs != null) " ($now next to $theirs)" else ""
+            (if (n == 0) "Deck $name already fits deck $other's key$fits."
+                else "Deck $name moved ${NextTrack.shiftWords(n)} to fit deck $other$fits. Hold KEY again to put it back.") to !wasOn
+        }
+        say(text, i, ms = 7000)
+        if (turnedOn) host.settingsChanged()
+    }
+
     /** Lays the console out for a [w] × [h] pixel area. */
     fun layout(w: Int, h: Int) {
         if (w == width && h == height && ctls.isNotEmpty()) return
@@ -1087,10 +1122,12 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
             val x = btnR.left + c * (w + pad)
             return RectF(x, row(k), x + w, row(k) + rh)
         }
-        ctls += Btn(cell(0, 0, 2), { "SYNC" }, col, lit = {
+        ctls += Btn(cell(0, 0, 3), { "SYNC" }, col, lit = {
             when (syncState(i)) { SyncState.IN_TIME -> true; SyncState.DRIFTED -> (now() / 600) % 2 == 0L; else -> false }
         }) { act { sync(i) } }.h("Match tempo & beat · blinks: beats apart").k("sync$i")
-        ctls += Btn(cell(0, 1, 2), { "VINYL" }, col, lit = { d().vinylMode }) { act { decks[i].vinylMode = !decks[i].vinylMode } }.h("Vinyl: jog middle scratches").k("vinyl$i")
+        ctls += Btn(cell(0, 1, 3), { d().let { if (it.keyLock && it.keyShift != 0) "KEY " + signed(it.keyShift) else "KEY" } }, col, lit = { d().keyLock },
+            onLong = { keyHeld(i) }, tapOnUp = true) { keyTapped(i) }.h("Tempo keeps the key · hold: match keys").k("key$i")
+        ctls += Btn(cell(0, 2, 3), { "VINYL" }, col, lit = { d().vinylMode }) { act { decks[i].vinylMode = !decks[i].vinylMode } }.h("Vinyl: jog middle scratches").k("vinyl$i")
         for (h in 0..3) {
             var wasSet = false
             ctls += Btn(cell(1 + h / 2, h % 2, 2), { if (d().hotCues[h].isNaN()) "${h + 1}" else "● ${h + 1}" }, hotCueColors[h],
@@ -1756,6 +1793,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         }
 
         fun deckName(i: Int) = if (i == 0) "A" else "B"
+        private fun signed(n: Int) = (if (n < 0) "−" else "+") + abs(n)
         const val BASS_PICK = "Instrument"
 
         /** Works out the best place to MIX, away from the drawing. */
@@ -1776,7 +1814,8 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
                 otherLive && synced != null -> {
                     val pct = Math.round(synced * 1000) / 10.0
                     val signed = (if (pct < 0) "−" else "+") + "%.1f".format(abs(pct))
-                    "$song is on deck $name, synced ($signed%). $tap MIX, or press ▶ when the moment's right."
+                    val key = if (d.keyLock && d.keyShift != 0) " and moved ${NextTrack.shiftWords(d.keyShift)} so the keys fit" else ""
+                    "$song is on deck $name, synced ($signed%)$key. $tap MIX, or press ▶ when the moment's right."
                 }
                 otherLive && d.bpm > 0 && o.bpm > 0 ->
                     "$song is on deck $name at its own speed (${"%.1f".format(d.effectiveBpm)} BPM). $tap SYNC to match deck ${deckName(1 - deck)}."

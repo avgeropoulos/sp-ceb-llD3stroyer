@@ -154,7 +154,7 @@ class AutoPicker(
             if (found?.net == Net.NONE && net != Net.NONE) { found?.list?.close(); found = null }
             found ?: Found(net).also { f ->
                 val d = mixer.decks[j.after!!]
-                new = make(seed, Ask(d.pitch, d.keyLock, d.keyShift, (0..1).mapNotNull(song).toSet(), net)) { s -> f.state = s }
+                new = make(seed, Ask(d.pitch, mixer.keysLocked, d.keyShift, (0..1).mapNotNull(song).toSet(), net)) { s -> f.state = s }
                 f.list = new
                 found = f
             }

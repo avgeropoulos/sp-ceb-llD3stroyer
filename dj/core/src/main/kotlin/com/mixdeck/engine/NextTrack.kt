@@ -631,15 +631,9 @@ object NextTrack {
         // Only the recordings' tuning can still put them between keys.
         val tune = tuningGap(nowTrack, cand)
         val plain = read(nk, ck, tune - nowShift, dir)
-        var after = plain
-        var shift = 0
-        var raw = plain.fit
-        if (plain.fit < SHIFT_BELOW && t >= SHIFT_TRUST) for (n in intArrayOf(1, -1, 2, -2)) {
-            if (abs(n) == 2 && plain.fit >= SHIFT_TWO_BELOW) continue
-            val r = read(nk, ck, tune - nowShift + n, dir)
-            val f = r.fit - SHIFT_COST[abs(n)]
-            if (f >= SHIFT_FIT && f > raw + 1e-9) { raw = f; after = r; shift = n }
-        }
+        val shift = shiftFor(nk, ck, tune - nowShift, t, dir)
+        val after = if (shift == 0) plain else read(nk, ck, tune - nowShift + shift, dir)
+        val raw = after.fit - SHIFT_COST[abs(shift)]
         // The keys as heard: the playing song's, and the new song's next to it. A reading that takes in
         // the recordings' tuning (45 cents sharp against 45 cents flat) counts it as part of the shift.
         val from = nk.transpose(nowShift)
@@ -669,6 +663,37 @@ object NextTrack {
         if (t < KEY_TRUST_WARN) phrase += " (key unsure)"
         val label = moveLabel(after.rel) + if (detuned && after.rel.move != Move.RISKY) " (detuned)" else ""
         return KeyResult(0.5 + (raw - 0.5) * t, label, phrase, from, to, after.detune <= IN_TUNE, raw, t, shift)
+    }
+
+    /**
+     * How many semitones to move the new song's key ([ck], heard [gap] semitones off the playing one's
+     * tuning and shift) so it fits next to [nk]: 0 when it fits already, moving it doesn't help, or
+     * the keys aren't sure ([trust]).
+     */
+    private fun shiftFor(nk: MusicalKey, ck: MusicalKey, gap: Double, trust: Double, dir: Direction): Int {
+        val plain = read(nk, ck, gap, dir).fit
+        if (plain >= SHIFT_BELOW || trust < SHIFT_TRUST) return 0
+        var best = plain; var shift = 0
+        for (n in intArrayOf(1, -1, 2, -2)) {
+            if (abs(n) == 2 && plain >= SHIFT_TWO_BELOW) continue
+            val f = read(nk, ck, gap + n, dir).fit - SHIFT_COST[abs(n)]
+            if (f >= SHIFT_FIT && f > best + 1e-9) { best = f; shift = n }
+        }
+        return shift
+    }
+
+    /**
+     * How many semitones to move [new]'s song (key lock on) so its key fits next to [now]'s as that
+     * one sounds: what the suggestions, MIX and a suggestion's load go by. With [asked] the DJ wants
+     * the best match there is, however sure the keys are and however little there's to gain. Null
+     * when a key isn't known.
+     */
+    fun shiftToFit(now: Deck, new: Deck, asked: Boolean = false): Int? {
+        val a = now.analysis; val b = new.analysis
+        val nk = a?.key ?: return null; val ck = b?.key ?: return null
+        val gap = (b.tuningCents - a.tuningCents) / 100.0 - now.pitchSemitones
+        if (!asked) return shiftFor(nk, ck, gap, min(trust(a.keyConfidence), trust(b.keyConfidence)), Direction.KEEP)
+        return intArrayOf(0, 1, -1, 2, -2).maxByOrNull { read(nk, ck, gap + it, Direction.KEEP).fit - 0.03 * abs(it) }
     }
 
     /** "1 semitone down", "2 semitones up". */

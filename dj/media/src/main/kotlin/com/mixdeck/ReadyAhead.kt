@@ -60,7 +60,7 @@ class ReadyAhead(
             if (id != started || song(deck) != started || unseen >= REST_AFTER || !goOn()) return
             unseen++
             val d = mixer.decks[deck]
-            working = make(t, Setting(d.pitch, d.keyLock, d.keyShift, (0..1).mapNotNull(song).toSet(), ::goOn)).also { it.start() }
+            working = make(t, Setting(d.pitch, mixer.keysLocked, d.keyShift, (0..1).mapNotNull(song).toSet(), ::goOn)).also { it.start() }
         }
     }
 

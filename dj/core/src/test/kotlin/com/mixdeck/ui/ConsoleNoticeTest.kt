@@ -238,4 +238,53 @@ class ConsoleNoticeTest {
         m.decks[1].jogMove(0.6); repeat(8) { m.render(buf, 512) }
         assertEquals(Console.SyncState.DRIFTED, c.syncState(1), "pushed off the beat by hand")
     }
+
+    // ------------------------------------------------------------------ KEY
+
+    private fun Mixer.loadKey(i: Int, title: String, camelot: String?) {
+        load(i, title, 120.0)
+        decks[i].load(ShortArrayPcm(ShortArray(8000 * 60 * 2), 8000), decks[i].analysis!!.withKey(camelot?.let { com.mixdeck.engine.MusicalKey.fromCamelot(it) }, 0.9f), title, "Nelly", -14.0)
+    }
+
+    @Test fun keyTurnsKeyLockOnAndOff() {
+        val (m, c) = setup()
+        assertFalse(m.decks[0].keyLock)
+        c.keyTapped(0)
+        assertTrue(m.decks[0].keyLock && !m.decks[1].keyLock)
+        assertTrue("leaves the key alone" in c.noticeText!!, c.noticeText)
+        c.keyTapped(0)
+        assertFalse(m.decks[0].keyLock)
+        assertTrue("faster is higher" in c.noticeText!!, c.noticeText)
+    }
+
+    @Test fun holdingKeyMatchesTheOtherDeck() {
+        val (m, c) = setup()
+        c.keyHeld(1)
+        assertTrue("both decks" in c.noticeText!!, c.noticeText)
+        m.loadKey(0, "Ride Wit Me", "8A"); m.loadKey(1, "Grillz", "1A")
+        c.keyHeld(1)
+        assertTrue(m.decks[1].keyLock && m.decks[1].keyShift == 1 && m.decks[1].keyPicked, "1A up a semitone is 8A")
+        assertEquals("Deck B moved 1 semitone up to fit deck A (8A next to 8A). Hold KEY again to put it back.", c.noticeText)
+        val canvas = TextCanvas(); c.draw(canvas)
+        assertTrue("KEY +1" in canvas.texts && "KEY" in canvas.texts && "8A↑" in canvas.texts.joinToString(" "), canvas.texts.toString())
+        c.keyHeld(1)
+        assertEquals("Deck B is back in its own key (1A).", c.noticeText)
+        assertTrue(m.decks[1].keyLock && m.decks[1].keyShift == 0)
+        m.loadKey(1, "Dilemma", "9A")
+        c.keyHeld(1)
+        assertEquals("Deck B already fits deck A's key (9A next to 8A).", c.noticeText)
+        m.loadKey(1, "Tipsy", null)
+        c.keyHeld(1)
+        assertTrue("\"Tipsy\" isn't known" in c.noticeText!!, c.noticeText)
+    }
+
+    @Test fun theLoadNoticeSaysTheKeyMoved() {
+        val (m, _) = setup()
+        for (d in m.decks) d.keyLock = true
+        m.loadKey(0, "Ride Wit Me", "8A"); m.loadKey(1, "Grillz", "1A")
+        m.decks[0].play()
+        m.sync(1); m.matchKey(1)
+        val s = Console.loadedNotice(m, 1, 0.02)
+        assertEquals("\"Grillz\" is on deck B, synced (+2.0%) and moved 1 semitone up so the keys fit. Tap MIX, or press ▶ when the moment's right.", s)
+    }
 }

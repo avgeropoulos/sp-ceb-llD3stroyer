@@ -414,7 +414,7 @@ class MainActivity : Activity(), Console.Host {
         val d = mixer.decks[deck]; val other = mixer.decks[1 - deck]
         val target = if (other.loaded) (if (other.bpm > 0) other.bpm * (1 + other.pitch) else 0.0) else replacedBpm
         if (d.bpm <= 0 || target <= 0) { d.pitch = 0.0; return null }
-        if (other.loaded) mixer.sync(deck) else d.matchTempo(target)
+        if (other.loaded) { mixer.sync(deck); mixer.matchKey(deck) } else d.matchTempo(target)
         return d.pitch
     }
 
@@ -590,6 +590,7 @@ class MainActivity : Activity(), Console.Host {
         prefs.edit().putFloat("master", mixer.master).putFloat("sampler", mixer.sampler.volume)
             .putFloat("bassVol", mixer.bass.volume).putString("bassSound", mixer.bass.sound.name).putString("pads", mixer.sampler.encode())
             .putBoolean("scratchCurve", mixer.curve == XfadeCurve.SCRATCH).putBoolean("quantize", mixer.quantize)
+            .putBoolean("keyLockA", mixer.decks[0].keyLock).putBoolean("keyLockB", mixer.decks[1].keyLock)
             .putBoolean("splitCue", mixer.splitCue).putInt("mixBars", mixer.autoMix.bars)
             .putString("mixStyle", mixer.autoMix.style.name).apply()
     }
@@ -604,6 +605,7 @@ class MainActivity : Activity(), Console.Host {
         mixer.sampler.assignAll(com.mixdeck.engine.Sampler.decode(prefs.getString("pads", null)))
         mixer.curve = if (prefs.getBoolean("scratchCurve", false)) XfadeCurve.SCRATCH else XfadeCurve.SMOOTH
         mixer.quantize = prefs.getBoolean("quantize", true)
+        mixer.decks[0].keyLock = prefs.getBoolean("keyLockA", Mixer.KEY_LOCK); mixer.decks[1].keyLock = prefs.getBoolean("keyLockB", Mixer.KEY_LOCK)
         mixer.splitCue = prefs.getBoolean("splitCue", false)
         mixer.autoMix.bars = prefs.getInt("mixBars", 8)
         mixer.autoMix.style = com.mixdeck.engine.AutoMix.Style.of(prefs.getString("mixStyle", null))

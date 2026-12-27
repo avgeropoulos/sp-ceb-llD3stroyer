@@ -246,7 +246,7 @@ class LibraryActivity : Activity() {
             onDecks = Engine.deckTrackIds.filterNotNull().toSet(),
             waiting = if (waiting) Engine.deckTrackIds[deck]?.let(store::get) else null,
             direction = Direction.entries[prefs.getInt("nextDirection", 0).coerceIn(0, 2)],
-            quick = Suggesting.quickLook(this), keyLock = playing.keyLock, keyShift = playing.keyShift,
+            quick = Suggesting.quickLook(this), keyLock = mixer.keysLocked, keyShift = playing.keyShift,
         ) { st -> main.post { showSuggestions(st) } }.also { next = it; it.start() }
 
         // "After: Air Force Ones · 93 BPM · 8A"   [Keep the vibe] [Build up ↑] [Cool down ↓]
@@ -448,7 +448,7 @@ class LibraryActivity : Activity() {
             val pct = Math.round(s.pitchToSync * 1000) / 10.0 // rounded first, so there's no "−0.0%"
             line.addView(chip(if (s.track.bpm > 0) "%+.1f%%".format(pct).replace('-', '−') else "no beat", 0xFF2A2A31.toInt(),
                 // With key lock voices stay natural, so more tempo change is fine.
-                (if (Engine.mixer?.decks?.getOrNull(after)?.keyLock == true) 1.6 else 1.0).let { room ->
+                (if (Engine.mixer?.keysLocked == true) 1.6 else 1.0).let { room ->
                     when { kotlin.math.abs(pct) >= 10 * room -> 0xFFFF5252.toInt(); kotlin.math.abs(pct) >= 6 * room -> 0xFFFFB300.toInt(); else -> Color.WHITE }
                 }))
             line.addView(TextView(this).apply {

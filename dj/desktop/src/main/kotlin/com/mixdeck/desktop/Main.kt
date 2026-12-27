@@ -327,6 +327,8 @@ class App : Console.Host {
             KeyEvent.VK_7, KeyEvent.VK_8, KeyEvent.VK_9 ->
                 if (ok("hc1_${k - KeyEvent.VK_7}")) act { decks[b].hotCue(k - KeyEvent.VK_7, quantize) }
             KeyEvent.VK_0 -> if (ok("hc1_3")) act { decks[b].hotCue(3, quantize) }
+            KeyEvent.VK_OPEN_BRACKET -> if (ok("key0")) console.keyTapped(a)
+            KeyEvent.VK_CLOSE_BRACKET -> if (ok("key1")) console.keyTapped(b)
             KeyEvent.VK_LEFT -> if (ok("xfader")) act { crossfader = (crossfader - 0.1f).coerceAtLeast(-1f) }
             KeyEvent.VK_RIGHT -> if (ok("xfader")) act { crossfader = (crossfader + 0.1f).coerceAtMost(1f) }
             KeyEvent.VK_DOWN -> if (ok("xfader")) act { crossfader = 0f }
@@ -507,7 +509,7 @@ class App : Console.Host {
                         val target = if (other.loaded) (if (other.bpm > 0) other.bpm * (1 + other.pitch) else 0.0) else replacedBpm
                         when {
                             d.bpm <= 0 || target <= 0 -> { d.pitch = 0.0; null }
-                            other.loaded -> { mixer.sync(deck); d.pitch }
+                            other.loaded -> { mixer.sync(deck); mixer.matchKey(deck); d.pitch }
                             else -> { d.matchTempo(target); d.pitch }
                         }
                     }
@@ -615,6 +617,7 @@ class App : Console.Host {
         prefs.putFloat("master", mixer.master); prefs.putFloat("sampler", mixer.sampler.volume)
         prefs.putFloat("bassVol", mixer.bass.volume); prefs.put("bassSound", mixer.bass.sound.name); prefs.put("pads", mixer.sampler.encode())
         prefs.putBoolean("scratchCurve", mixer.curve == XfadeCurve.SCRATCH); prefs.putBoolean("quantize", mixer.quantize)
+        prefs.putBoolean("keyLockA", mixer.decks[0].keyLock); prefs.putBoolean("keyLockB", mixer.decks[1].keyLock)
         prefs.putBoolean("splitCue", mixer.splitCue)
         prefs.putInt("mixBars", mixer.autoMix.bars)
         prefs.put("mixStyle", mixer.autoMix.style.name)
@@ -655,6 +658,7 @@ class App : Console.Host {
         mixer.sampler.assignAll(com.mixdeck.engine.Sampler.decode(prefs.get("pads", null)))
         mixer.curve = if (prefs.getBoolean("scratchCurve", false)) XfadeCurve.SCRATCH else XfadeCurve.SMOOTH
         mixer.quantize = prefs.getBoolean("quantize", true)
+        mixer.decks[0].keyLock = prefs.getBoolean("keyLockA", Mixer.KEY_LOCK); mixer.decks[1].keyLock = prefs.getBoolean("keyLockB", Mixer.KEY_LOCK)
         mixer.splitCue = prefs.getBoolean("splitCue", false)
         mixer.autoMix.bars = prefs.getInt("mixBars", 8)
         mixer.autoMix.style = com.mixdeck.engine.AutoMix.Style.of(prefs.get("mixStyle", null))

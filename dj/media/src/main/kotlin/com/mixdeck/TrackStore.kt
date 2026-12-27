@@ -204,7 +204,7 @@ class TrackStore(private val baseDir: File) {
                 }
                 val g = GridFile.read(gridFile(t.id))
                 TrackAnalysis(t.bpm, t.firstBeatSec, bps, arrs[0], arrs[1], arrs[2], t.key, t.keyConfidence,
-                    g?.beats, g?.beatZero ?: 0, g?.map)
+                    g?.beats, g?.beatZero ?: 0, g?.map, t.tuningCents)
             }
         }.getOrNull()
     }

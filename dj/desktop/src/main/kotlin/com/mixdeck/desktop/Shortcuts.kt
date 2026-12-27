@@ -7,10 +7,10 @@ package com.mixdeck.desktop
 object Shortcuts {
     private val keys = mapOf(
         // Deck A
-        "load0" to "A", "cue0" to "Q", "play0" to "W", "sync0" to "E", "loop0_4" to "R", "fx0" to "T",
+        "load0" to "A", "cue0" to "Q", "play0" to "W", "sync0" to "E", "loop0_4" to "R", "fx0" to "T", "key0" to "[",
         "hc0_0" to "1", "hc0_1" to "2", "hc0_2" to "3", "hc0_3" to "4",
         // Deck B
-        "load1" to "B", "cue1" to "O", "play1" to "P", "sync1" to "I", "loop1_4" to "U", "fx1" to "Y",
+        "load1" to "B", "cue1" to "O", "play1" to "P", "sync1" to "I", "loop1_4" to "U", "fx1" to "Y", "key1" to "]",
         "hc1_0" to "7", "hc1_1" to "8", "hc1_2" to "9", "hc1_3" to "0",
         // Top bar
         "next" to "N", "mix" to "M", "auto" to "5", "help" to "H",

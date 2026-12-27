@@ -18,6 +18,7 @@ data class MidiAction(val id: String, val label: String, val type: MidiType, val
                 add("play", "▶ Play / pause", MidiType.BUTTON, "play$i")
                 add("cue", "CUE", MidiType.HOLD, "cue$i")
                 add("sync", "SYNC", MidiType.BUTTON, "sync$i")
+                add("key", "KEY (tempo keeps the key)", MidiType.BUTTON, "key$i")
                 add("load", "LOAD (pick a song)", MidiType.BUTTON, "load$i")
                 add("vol", "Volume fader", MidiType.KNOB)
                 add("pitch", "Tempo fader", MidiType.CENTER)

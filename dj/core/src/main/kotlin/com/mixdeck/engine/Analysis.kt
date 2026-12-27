@@ -36,6 +36,8 @@ class TrackAnalysis(
     val beatZero: Int = 0,
     /** What happens where in the song, or null when it isn't known (no steady beat, an older analysis). */
     val map: SongMap? = null,
+    /** How far the recording sits from standard A = 440 Hz tuning, in cents (−50..+50). */
+    val tuningCents: Float = 0f,
 ) {
     init {
         if (beats != null) require(beats.size >= 2 && beatZero in beats.indices) { "a moving grid needs its beats" }
@@ -51,7 +53,7 @@ class TrackAnalysis(
         // The song's parts are counted in the old grid's bars, so they only hold for the same grid.
         val same = newBpm == bpm && newFirstBeatSec == firstBeatSec
         return TrackAnalysis(newBpm, newFirstBeatSec, binsPerSecond, peak, bass, treble, key, keyConfidence,
-            moved?.first, moved?.second ?: 0, if (same) map else null)
+            moved?.first, moved?.second ?: 0, if (same) map else null, tuningCents)
     }
 
     private fun regrid(old: DoubleArray, newBpm: Double, newFirst: Double): Pair<DoubleArray, Int>? {
@@ -73,8 +75,8 @@ class TrackAnalysis(
         return DoubleArray(b.size) { b[it] + shift } to at
     }
 
-    fun withKey(newKey: MusicalKey?, confidence: Float) =
-        TrackAnalysis(bpm, firstBeatSec, binsPerSecond, peak, bass, treble, newKey, confidence, beats, beatZero, map)
+    fun withKey(newKey: MusicalKey?, confidence: Float, tuning: Float = 0f) =
+        TrackAnalysis(bpm, firstBeatSec, binsPerSecond, peak, bass, treble, newKey, confidence, beats, beatZero, map, tuning)
 
     /** Where [sec] is on the grid, in beats from beat 0 (2.5 = halfway through the third beat). 0 without a beat. */
     fun beatAt(sec: Double): Double {

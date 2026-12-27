@@ -78,6 +78,18 @@ class Mixer(val sampleRate: Int) {
         if (live(0) && live(1)) beatLock.hold(i, atOnce = true)
     }
 
+    /**
+     * Moves the song on deck [i] to a key that fits next to the other deck's, when it has key lock on
+     * and the DJ hasn't picked a key for it ([Deck.keyPicked]). Used when a suggestion is loaded.
+     */
+    fun matchKey(i: Int) {
+        val d = decks[i]; val o = decks[1 - i]
+        if (d.keyLock && !d.keyPicked && o.loaded) d.keyShift = NextTrack.shiftToFit(o, d) ?: 0
+    }
+
+    /** Both decks have key lock on: a tempo change moves nobody's key, so suggestions compare the songs' own keys. */
+    val keysLocked get() = decks.all { it.keyLock }
+
     /** Deck [k] is really playing (holding CUE to pre-listen doesn't count). */
     private fun live(k: Int) = decks[k].let { it.playing && !it.previewing }
 
@@ -185,6 +197,11 @@ class Mixer(val sampleRate: Int) {
                 out[i * 2 + 1] = cue
             }
         }
+    }
+
+    companion object {
+        /** Whether both decks have key lock on until the DJ says otherwise. */
+        const val KEY_LOCK = true
     }
 }
 

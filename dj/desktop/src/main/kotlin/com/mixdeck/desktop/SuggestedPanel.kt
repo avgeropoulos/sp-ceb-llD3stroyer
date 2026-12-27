@@ -120,7 +120,7 @@ class SuggestedPanel(
             NextSongs(store, app.suggester, it, playing.pitch,
                 onDecks = (0..1).mapNotNull(app::trackOn).toSet(), waiting = waitingTrack,
                 direction = Direction.entries[direction.selectedIndex], quick = app.quickLook,
-                keyLock = playing.keyLock, keyShift = playing.keyShift) { s -> SwingUtilities.invokeLater { show(s) } }
+                keyLock = app.mixer.keysLocked, keyShift = playing.keyShift) { s -> SwingUtilities.invokeLater { show(s) } }
         }
 
         // Top: what the suggestions follow, and the direction.
@@ -387,7 +387,7 @@ class SuggestedPanel(
             val pct = Math.round(s.pitchToSync * 1000) / 10.0 // rounded first, so there's no "−0.0%"
             tempo.text = if (s.track.bpm > 0) "%+.1f%%".format(pct).replace('-', '−') else "no beat"
             // With key lock voices stay natural, so more tempo change is fine.
-            val room = if (after != null && app.mixer.decks[after].keyLock) 1.6 else 1.0
+            val room = if (app.mixer.keysLocked) 1.6 else 1.0
             tempo.foreground = when { abs(pct) >= 10 * room -> Color(0xFF, 0x52, 0x52); abs(pct) >= 6 * room -> Color(0xFF, 0xB3, 0x00); else -> Color(0xE6, 0xE6, 0xEC) }
             energy.text = energyText(songs?.seedTrack?.energy ?: Float.NaN, s.track.energy)
             return this

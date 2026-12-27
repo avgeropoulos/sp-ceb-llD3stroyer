@@ -117,6 +117,9 @@ class Deck(val index: Int, private val sr: Int) {
     var keyShift = 0
         set(v) { field = v.coerceIn(-MAX_KEY_SHIFT, MAX_KEY_SHIFT) }
 
+    /** The DJ chose [keyShift] for this song (0 too), so MIX leaves it. */
+    var keyPicked = false
+
     /** How far the song sounds from its own pitch, in semitones: [keyShift] with key lock, else what the tempo slider does to it. */
     val pitchSemitones: Double get() = if (keyLock) keyShift.toDouble() else MusicalKey.semitonesForSpeed(1 + pitch)
 
@@ -145,7 +148,7 @@ class Deck(val index: Int, private val sr: Int) {
         pendingStart = false; jumpStart = false; fadeIn = 0
         loopOn = false; loopIn = -1.0; loopOut = -1.0; loopBeats = 0.0
         hotCues.fill(Double.NaN)
-        pitch = 0.0; keyShift = 0
+        pitch = 0.0; keyShift = 0; keyPicked = false
         eqLow = 0f; eqMid = 0f; eqHigh = 0f
         filter = 0f
         trimDb = 0.0

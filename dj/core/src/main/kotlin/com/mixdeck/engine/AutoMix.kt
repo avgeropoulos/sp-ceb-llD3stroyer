@@ -322,14 +322,21 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         )
     }
 
-    /** How much [td]'s song has to be sped up or slowed down to match [fd]'s beat, or its double or half (0.05 = 5%). */
+    /**
+     * How much [td]'s song has to be sped up or slowed down to match [fd]'s beat, or its double or
+     * half (0.05 = 5%). With key lock voices stay natural, so the same change sounds smaller.
+     */
     private fun stretch(fd: Deck, td: Deck): Double {
         if (fd.bpm <= 0 || td.bpm <= 0) return 0.0
         var x = fd.bpm * (1 + fd.pitch) / td.bpm
         while (x > 1.5) x /= 2
         while (x < 0.67) x *= 2
-        return abs(x - 1)
+        return abs(x - 1) * (if (td.keyLock) LOCKED_STRETCH else 1.0)
     }
+
+    /** With key lock: how many semitones the new song is moved for the blend, so its key fits. */
+    private fun shiftFor(fd: Deck, td: Deck): Int =
+        if (!td.keyLock || td.keyPicked || td.playing && !td.previewing) td.keyShift else NextTrack.shiftToFit(fd, td) ?: 0
 
     /** What to plan ([question]): out of [from], at beat [now], into [to]. */
     class Question internal constructor(private val from: MixPlanner.Song, val now: Double, private val to: MixPlanner.Song, private val ask: MixPlanner.Ask) {
@@ -346,7 +353,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         val a = fd.soundingKey ?: return 0.5
         // The new song will play at the old one's tempo: without key lock that moves its key too.
         val k = td.key ?: return 0.5
-        val rate = if (td.keyLock) td.keyShift.toDouble() else {
+        val rate = if (td.keyLock) shiftFor(fd, td).toDouble() else {
             var r = fd.localBpm * (1 + fd.pitch) / td.bpm
             while (r > 1.5) r /= 2
             while (r < 0.67) r *= 2
@@ -377,6 +384,8 @@ class AutoMix internal constructor(private val mixer: Mixer) {
             if (td.previewing) td.cueUp()
             td.pendingStart = false
             if (cut) td.pitch = 0.0 else if (fd.bpm > 0 && td.bpm > 0) td.syncTo(fd)
+            // Its key fits the old song's for as long as they play together (an echo out hardly has them meet).
+            if (td.keyLock && !cut) td.keyShift = shiftFor(fd, td)
             td.volume = 1f; td.filter = 0f; td.fx.on = false
             // Bass held back, mids and highs a little low: they open up as it comes in.
             td.eqLow = if (cut) 0f else -1f; td.eqMid = if (cut) 0f else IN_MID; td.eqHigh = if (cut) 0f else IN_HIGH
@@ -907,6 +916,8 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         // Where the new song's mids and highs start (-4 dB, -6 dB), and how far the old one's ease down.
         private const val IN_MID = -0.1f
         private const val IN_HIGH = -0.15f
+        /** With key lock a tempo change counts for this much of itself: 17% is as far as 12% without. */
+        private const val LOCKED_STRETCH = 0.7
         private const val OUT_MID = -0.1f
         private const val OUT_HIGH = -0.15f
         /** [Style.FILTER]: where the old song's high-pass ends (about 3 kHz). */
