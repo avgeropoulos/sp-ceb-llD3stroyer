@@ -39,10 +39,9 @@ data class TwistPlan(val bucket: TwistBucket, val halfDouble: Int, val tempoOff:
  *     song's, leaving out the style the song itself belongs to. Media code searches YouTube for songs
  *     in those styles, keeping only artists outside the playing song's scene.
  *  2. Once a candidate is downloaded and analysed, [misfit] checks it with [NextTrack]: only songs
- *     that really sync, sit in a neighbouring key and keep the energy become twists, with a short
- *     [reason] the DJ sees. Most songs have no clear key (4 of 5 in a test with real ones). That's
- *     no clash: they may become twists, too, when the tempo hardly has to change. About a third of
- *     the songs tried pass; when only sure keys did, it was one in twenty.
+ *     that really sync, whose keys fit as they'll sound after that, and that keep the energy become
+ *     twists, with a short [reason] the DJ sees. A key that isn't sure is no clash: such songs may
+ *     become twists, too, when the tempo hardly has to change.
  */
 object Twists {
     /** Most tempo change SYNC may need for a twist (6% ≈ one semitone on vinyl-style decks). */
@@ -54,8 +53,16 @@ object Twists {
     /** Most energy difference (1..10 scale) for a twist. */
     const val MAX_ENERGY = 2f
 
-    /** Keys trusted below this confidence don't count as "in a neighbouring key". */
-    const val KEY_TRUST = 0.3f
+    /** Keys below this confidence aren't sure: where [NextTrack] starts to say "key unsure". */
+    const val KEY_TRUST = 0.42f
+
+    /**
+     * Sure keys must fit this well ([Fit.key], how they sound once synced): the same or a next-door
+     * key up to a third of a semitone out of tune, a diagonal, two steps up. Asking for next-door
+     * keys in perfect tune would leave hardly any twist without key lock (one song in twenty), as
+     * nearly every sync moves the tempo a little and the key with it.
+     */
+    const val KEY_FIT = 0.5
 
     /** Without a sure key, SYNC may move the tempo by this much at most: less than half a semitone, so what fits as recorded still does … */
     const val UNSURE_TEMPO = 0.03
@@ -181,20 +188,12 @@ object Twists {
         return out
     }
 
-    /** True when keys [a] and [b] are neighbours on the Camelot wheel: the same, its relative (8A/8B), or one step (8A/9A). */
-    fun camelotNeighbours(a: MusicalKey, b: MusicalKey): Boolean {
-        val d = Math.floorMod(a.camelotNumber - b.camelotNumber, 12).let { minOf(it, 12 - it) }
-        return d == 0 || (d == 1 && a.minor == b.minor)
-    }
-
     /** Why a scored candidate is not a twist ("tempo", "key", "energy", "fit"), or null when it is one. [keyLock] = the decks keep the keys. */
     fun misfit(s: Suggestion, now: TrackProfile, keyLock: Boolean = false): String? {
         val c = s.track
         if (!(c.bpm > 0) || !(now.bpm > 0) || abs(s.pitchToSync) > (if (keyLock) MAX_TEMPO_LOCKED else MAX_TEMPO)) return "tempo"
-        val from = s.keyFrom
-        val to = s.keyTo
         if (keysSure(now, c)) {
-            if (!s.keyInTune || from == null || to == null || !camelotNeighbours(from, to)) return "key"
+            if (s.fit.key < KEY_FIT) return "key"
         } else { // no sure key: fine when what can be heard of the keys doesn't clash, and the tempo stays or all the rest fits very well
             if (now.keyConfidence >= KEY_GUESS && c.keyConfidence >= KEY_GUESS && s.fit.key < KEY_CLASH) return "key"
             if (s.stars < 4 && abs(s.pitchToSync) > (if (keyLock) UNSURE_TEMPO_LOCKED else UNSURE_TEMPO)) return "key"
