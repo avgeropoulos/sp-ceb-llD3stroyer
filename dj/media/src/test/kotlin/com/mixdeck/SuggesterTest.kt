@@ -83,6 +83,19 @@ class SuggesterTest {
         assertEquals(240.0, a.bpm); assertEquals(1.234, a.firstBeatSec); assertEquals(240.0, store.get("now")!!.bpm)
     }
 
+    /** The BPM was put right already, and it's being listened to again for that, when beat 1 is put right too. */
+    @Test fun aSecondFixWhileItListensStaysToo() {
+        savedBefore("two").let { store.updateGrid("two", store.loadAnalysis(it)!!.withBpm(240.0)) }
+        val t = store.get("two")!!
+        assertTrue(t.gridFixed && !t.hasGrid)
+        var done = false
+        val (after, a) = suggester.analyze(t, song) { p ->
+            if (p > 0.3f && !done) { done = true; store.updateGrid("two", store.loadAnalysis(t)!!.withBpm(240.0, 1.234)) }
+        }
+        assertTrue(done && after.gridFixed)
+        assertEquals(240.0, a.bpm); assertEquals(1.234, a.firstBeatSec); assertEquals(1.234, store.get("two")!!.firstBeatSec)
+    }
+
     @Test fun aFullPhoneStillPlaysItsSongs() {
         val t = savedBefore("full")
         val before = File(dir, "tracks/full.json").readText()

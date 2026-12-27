@@ -38,8 +38,13 @@ class AutoPicker(
     /** Puts the song on the deck, downloading it first if it has to. */
     private val load: (SongPick, Placement) -> Unit,
 ) : AutoDj.Songs {
-    /** [FREE]: use it as you like; [METERED]: it counts megabytes, so be careful; [NONE]: no connection. */
-    enum class Net { FREE, METERED, NONE }
+    /** [FREE]: use it as you like; [METERED]: it counts megabytes; [SAVING]: the phone saves its battery; [NONE]: no connection. */
+    enum class Net {
+        FREE, METERED, SAVING, NONE;
+
+        /** A few songs to choose from are enough. */
+        val careful get() = this == METERED || this == SAVING
+    }
 
     /** How the playing song plays, what's on the decks, and the connection. */
     class Ask(val pitch: Double, val keyLock: Boolean, val keyShift: Int, val onDecks: Set<String>, val net: Net)
@@ -52,7 +57,7 @@ class AutoPicker(
         // This list takes over from the one being got ready, as the tab does.
         ahead()?.tabOpens()
         NextSongs(store, suggester, t, a.pitch, a.onDecks, waiting = null, direction = direction(), quick = quick.takeIf { a.net != Net.NONE },
-            keyLock = a.keyLock, keyShift = a.keyShift, auto = true, batch = if (a.net == Net.METERED) SMALL else null, onChange = changed)
+            keyLock = a.keyLock, keyShift = a.keyShift, auto = true, batch = if (a.net.careful) SMALL else null, onChange = changed)
     }, net, say, load = load)
 
     /** A kind of music to start with. */
@@ -122,7 +127,7 @@ class AutoPicker(
     override fun note(): String? = when (net()) {
         Net.METERED -> "On mobile data it uses about $SONG_MB MB a song"
         Net.NONE -> if (store.isEmpty()) "It needs the internet to find them" else "There's no internet now, so it plays your saved songs"
-        Net.FREE -> null
+        Net.FREE, Net.SAVING -> null
     }
 
     /** A song is on its way to a deck, whoever picked it, and the app shows so already: what was being looked for isn't needed any more. */
@@ -189,7 +194,7 @@ class AutoPicker(
             // The phone left Wi-Fi: a few songs are enough now (what was heard already is remembered).
             if (f.net == Net.FREE && nowMs() - checked >= NET_MS) {
                 checked = nowMs()
-                if (net() == Net.METERED) { synchronized(lock) { if (found === f) drop() }; return next(j) }
+                if (net().careful) { synchronized(lock) { if (found === f) drop() }; return next(j) }
             }
             synchronized(lock) {
                 if (j.over) return null
@@ -233,10 +238,11 @@ class AutoPicker(
     private fun choose(s: NextSongs.State, left: Double, net: Net): SongPick? {
         // Downloading takes a moment, and it doesn't work at all when three in a row failed.
         val slow = left < HURRY_SEC || tried.count { it.startsWith("yt_") && !store.has(it) } >= MAX_FAILED
+        // (The list may be older than a "Not for me".)
         val all = ArrayList<Choice>()
-        for (r in s.youtube) if ("yt_" + r.r.id !in tried) all += Choice(SongPick.YouTube(r.r.url, r.r.id, r.r.title, r.r.artist, r.r.durationSec),
+        for (r in s.youtube) if ("yt_" + r.r.id !in tried && !store.taste.isHidden(SongName.of(r.r))) all += Choice(SongPick.YouTube(r.r.url, r.r.id, r.r.title, r.r.artist, r.r.durationSec),
             r.rated.score - (if (r.s == null) UNHEARD else 0.0) - (if (slow) SLOW else 0.0))
-        for (r in listOfNotNull(s.again) + s.list) if (r.track.id !in tried) all += Choice(SongPick.Saved(r.track.id, r.track.title),
+        for (r in listOfNotNull(s.again) + s.list) if (r.track.id !in tried && !store.taste.isHidden(SongName.of(r.track))) all += Choice(SongPick.Saved(r.track.id, r.track.title),
             // New songs are more fun than what's been on the device for weeks, unless they cost something.
             r.score - (if (net == Net.FREE && r !== s.again) SAVED else 0.0) - (if (r.track.durationSec in SONG_SEC) 0.0 else NO_SONG))
         val best = all.maxOfOrNull { it.score } ?: return null
@@ -268,17 +274,16 @@ class AutoPicker(
         return mine(j)
     }
 
-    /** One of the user's own songs: with a beat, not played lately (or else a long time ago), rather one they like, no clip or hour-long mix if there's another. */
+    /** One of the user's own songs: with a beat, not played lately (or else a long time ago), rather one they like, none that's "Not for me", and no clip or hour-long mix if there's another. */
     private fun mine(j: Job): SongPick? {
         val on = (0..1).mapNotNull(song) + listOfNotNull(j.seed)
-        val all = store.all().filter { t -> t.id !in on && synchronized(lock) { t.id !in tried } }
+        val all = store.all().filter { t -> t.id !in on && synchronized(lock) { t.id !in tried } && !store.taste.isHidden(SongName.of(t)) }
         val recent = store.recentlyPlayed()
         val t = all.filter { it.id !in recent }.ifEmpty {
             val last = store.history().toMap()
             all.sortedBy { last[it.id] ?: 0L }.take((all.size + 1) / 2)
         }.map { t ->
-            val x = Taste.Traits.of(t)
-            t to (if (store.taste.isHidden(x.name)) -9.0 else 2 * store.taste.verdict(x, Direction.KEEP).value) + (if (t.bpm > 0) 1.0 else 0.0) + (if (t.durationSec in SONG_SEC) 0.0 else -5.0) + random.nextDouble()
+            t to 2 * store.taste.verdict(Taste.Traits.of(t), Direction.KEEP).value + (if (t.bpm > 0) 1.0 else 0.0) + (if (t.durationSec in SONG_SEC) 0.0 else -5.0) + random.nextDouble()
         }.maxByOrNull { it.second }?.first ?: return null
         return SongPick.Saved(t.id, t.title)
     }

@@ -37,7 +37,8 @@ class Suggester(
                 val before = track.bpm
                 val (a, f, byHand) = listen(track, saved, pcm, progress)
                 val now = store.get(t.id)
-                if (now != null && now.gridFixed && !track.gridFixed) return analyze(now, pcm, progress) // put right by hand in the meantime
+                // Put right by hand in the meantime, maybe for the second time.
+                if (now != null && now.gridFixed && (!track.gridFixed || now.bpm != track.bpm || now.firstBeatSec != track.firstBeatSec)) return analyze(now, pcm, progress)
                 analysis = a
                 keep(track.with(a, Analyzer.loudnessDb(pcm), pcm.frames / pcm.sampleRate.toDouble(), byHand)) { store.saveAnalysis(track, a) }
                 if (f != null) features(f)

@@ -242,9 +242,10 @@ class LibraryDialog(
         if (link.isBlank()) return
         setStatus("Reading the Spotify link…")
         worker.execute {
-            val r = runCatching { Spotify.fetch(link).also { store.saveSpotifyList(it) } }
+            val r = runCatching { Spotify.fetch(link) }
+            val saved = r.getOrNull()?.let(store::saveSpotifyList) ?: true
             SwingUtilities.invokeLater {
-                r.onSuccess { showSpotify(it); refreshSavedLists(); setStatus("Double-click a song to find it on YouTube and load it.") }
+                r.onSuccess { showSpotify(it); refreshSavedLists(); setStatus("Double-click a song to find it on YouTube and load it." + if (saved) "" else " ${LibraryRules.LIST_NOT_SAVED}") }
                     .onFailure { setStatus("Couldn't import: ${it.message}") }
             }
         }

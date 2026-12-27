@@ -95,6 +95,15 @@ class AutoButtonTest {
         assertTrue("MIX ▸ B" in drawn())
     }
 
+    /** On a computer you click instead of tap, but songs keep their names. */
+    @Test fun songsKeepTheirNamesOnAComputer() {
+        TextMetrics.current = NoText
+        val pc = Console(m, host, computer = true).apply { layout(1600, 820) }
+        load(0, "Hot in Herre"); load(1, "Mixtape"); m.decks[0].play(); play(1.0)
+        pc.autoTapped()
+        try { wait { pc.noticeText?.startsWith("Auto DJ: next is Mixtape in 1:") == true } } finally { pc.autoDj.stop() }
+    }
+
     @Test fun withEmptyDecksItAsksWhatToPlay() {
         drawn()
         tap("auto")

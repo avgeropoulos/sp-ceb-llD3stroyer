@@ -754,7 +754,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         override fun findSong(onto: Int, after: Int?) = host.autoSongs?.find(onto, after) ?: false
         override fun coming(deck: Int) = host.loadingText(deck) != null || host.upNext(deck) != null
         override fun fresh(deck: Int): Boolean { watchDecks(); return !played[deck] }
-        override fun say(text: String, deck: Int) = this@Console.say(if (computer) text.replace("tap", "click") else text, deck, ms = 6000)
+        override fun say(text: String, deck: Int) = this@Console.say(text, deck, ms = 6000)
         override fun off() { host.autoSongs?.stop() }
     })
 

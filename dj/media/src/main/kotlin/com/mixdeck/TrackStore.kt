@@ -120,6 +120,9 @@ class TrackStore(private val baseDir: File) {
         /** One lock per song file, shared by every TrackStore (the phone makes one per screen). */
         private val locks = java.util.concurrent.ConcurrentHashMap<String, ReentrantLock>()
 
+        /** Per song folder: the songs played, when they couldn't be saved ([history]; every TrackStore of a folder shares them). */
+        private val unsaved = HashMap<String, List<Pair<String, Long>>>()
+
         /** The song folders whose leftover downloads were cleared since the app started. */
         private val swept = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
@@ -232,17 +235,21 @@ class TrackStore(private val baseDir: File) {
     private val historyFile = File(baseDir, "history.json")
 
     /** Remembers that a song was loaded onto a deck (so suggestions don't repeat it). */
-    @Synchronized fun markPlayed(id: String, now: Long = System.currentTimeMillis()) {
+    fun markPlayed(id: String, now: Long = System.currentTimeMillis()): Unit = synchronized(unsaved) {
+        val plays = (listOf(id to now) + history().filter { it.first != id }).take(100)
         val arr = JSONArray()
-        (listOf(id to now) + history().filter { it.first != id }).take(100).forEach { (i, t) -> arr.put(JSONObject().put("id", i).put("t", t)) }
-        runCatching { historyFile.writeText(arr.toString()) }
+        plays.forEach { (i, t) -> arr.put(JSONObject().put("id", i).put("t", t)) }
+        // With no room left to save them they're remembered for as long as the app runs.
+        if (runCatching { historyFile.replaceSafely { it.writeText(arr.toString()) } }.isSuccess) unsaved.remove(folder) else unsaved[folder] = plays
     }
 
     /** Recently loaded songs, newest first, as (id, time in ms). */
-    @Synchronized fun history(): List<Pair<String, Long>> = runCatching {
-        val arr = JSONArray(historyFile.readText())
-        (0 until arr.length()).map { arr.getJSONObject(it).let { o -> o.getString("id") to o.getLong("t") } }
-    }.getOrDefault(emptyList())
+    fun history(): List<Pair<String, Long>> = synchronized(unsaved) {
+        unsaved[folder] ?: runCatching {
+            val arr = JSONArray(historyFile.readText())
+            (0 until arr.length()).map { arr.getJSONObject(it).let { o -> o.getString("id") to o.getLong("t") } }
+        }.getOrDefault(emptyList())
+    }
 
     /** Songs loaded within the last [withinMs] (default 3 hours): a DJ set rarely repeats a song. */
     fun recentlyPlayed(withinMs: Long = 3 * 3600_000L, now: Long = System.currentTimeMillis()): Set<String> =
@@ -273,7 +280,8 @@ class TrackStore(private val baseDir: File) {
         }
     }.getOrDefault(emptyList())
 
-    fun saveSpotifyList(list: SpotifyList) {
+    /** Keeps an imported list. False when it couldn't be saved (the storage is full): the lists that were there still are. */
+    fun saveSpotifyList(list: SpotifyList): Boolean {
         val lists = listOf(list) + spotifyLists().filter { it.url != list.url }
         val arr = JSONArray()
         lists.take(30).forEach { l ->
@@ -281,6 +289,6 @@ class TrackStore(private val baseDir: File) {
             l.tracks.forEach { ts.put(JSONObject().put("title", it.title).put("artist", it.artist).put("durationSec", it.durationSec)) }
             arr.put(JSONObject().put("url", l.url).put("name", l.name).put("tracks", ts))
         }
-        spotifyFile.writeText(arr.toString())
+        return runCatching { spotifyFile.replaceSafely { it.writeText(arr.toString()) } }.isSuccess
     }
 }

@@ -6,6 +6,9 @@ import com.mixdeck.engine.Twists
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import kotlin.math.abs
@@ -424,11 +427,24 @@ internal fun File.writeSafely(text: String) { runCatching { replaceSafely { it.w
 /** Replaces the file in one go by what [write] puts in a new one: when that fails, or the app is killed in the middle, the old one is still there. */
 internal fun File.replaceSafely(write: (File) -> Unit) {
     absoluteFile.parentFile?.mkdirs()
-    val tmp = File("$path.tmp")
-    try {
-        write(tmp)
-        if (!tmp.renameTo(this)) { delete(); if (!tmp.renameTo(this)) throw java.io.IOException("Couldn't save $name") }
-    } finally {
-        tmp.delete()
+    // One at a time for each file: a deck and Auto DJ may have listened to the same song, and save it at the same moment.
+    synchronized(REPLACING[Math.floorMod(absolutePath.hashCode(), REPLACING.size)]) {
+        val tmp = File("$path.tmp")
+        try {
+            write(tmp)
+            var tries = 0
+            while (true) try {
+                Files.move(tmp.toPath(), toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+                break
+            } catch (e: IOException) {
+                // Windows won't replace a file that's just being read: that's over in a moment.
+                if (++tries == 10) throw IOException("Couldn't save $name", e)
+                Thread.sleep(20)
+            }
+        } finally {
+            tmp.delete()
+        }
     }
 }
+
+private val REPLACING = Array(32) { Any() }

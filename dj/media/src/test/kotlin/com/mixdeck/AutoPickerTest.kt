@@ -67,7 +67,7 @@ class AutoPickerTest {
 
     private val picker = AutoPicker(store, mixer, { on[it] }, { t, a, changed ->
         NextSongs(store, suggester, t, a.pitch, a.onDecks, null, Direction.KEEP, quick.takeIf { a.net != AutoPicker.Net.NONE }, finder,
-            auto = true, batch = if (a.net == AutoPicker.Net.METERED) AutoPicker.SMALL else null, onChange = changed)
+            auto = true, batch = if (a.net.careful) AutoPicker.SMALL else null, onChange = changed)
     }, { net }, { text, _ -> said += text }, { q -> if (offline) throw IOException("offline") else listOf(yt("short", 60)) + (1..9).map { yt("hit-$it-$q") } }, Random(1), waitMs = 20_000, restMs = 200) { p, to -> picks += p to to }
 
     @AfterTest fun end() { picker.stop() }
@@ -244,6 +244,48 @@ class AutoPickerTest {
         wait("another try") { assertTrue(picker.find(0, null)); picks.size == 3 }
         assertEquals("own", (picks[2].first as SongPick.Saved).id)
         assertEquals(listOf("Auto DJ couldn't get a first song: load one and it takes over from there"), said.toList())
+    }
+
+    private fun notForMe(id: String) = store.taste.notForMe(Taste.Traits.of(store.get(id)!!))
+
+    /** "Not for me" means never: not to start with, though every other song was played a while ago … */
+    @Test fun itNeverStartsWithARejectedSong() {
+        val now = System.currentTimeMillis()
+        for (i in 1..4) { save("good$i"); store.markPlayed("good$i", now - i * 20 * 60_000L) }
+        save("bad"); notForMe("bad")
+        repeat(6) { n ->
+            picker.startWith(0); picker.find(0, null)
+            wait("song ${n + 1}") { picks.size == n + 1 }
+            picker.stop()
+        }
+        assertTrue(picks.all { (it.first as SongPick.Saved).id.startsWith("good") }, "${picks.map { it.first }}")
+    }
+
+    /** … not when it's all that's left … */
+    @Test fun itNeverGoesOnWithARejectedSong() {
+        play(0, "seed"); save("bad", 120.0); notForMe("bad"); net = AutoPicker.Net.NONE
+        picker.find(1, 0)
+        wait("said") { said.isNotEmpty() }
+        assertTrue(picks.isEmpty(), "${picks.map { it.first }}")
+        assertEquals("Auto DJ can't find a next song without internet: load one on deck B", said.single())
+    }
+
+    /** … and not when it was rejected after Auto DJ made its list. */
+    @Test fun aSongRejectedMeanwhileIsntPicked() {
+        play(0, "seed"); save("own", 121.0)
+        picker.find(1, 0); wait("a pick") { picks.size == 1 }; taken()
+        for (id in listOf("mid", "far")) store.taste.notForMe(Taste.Traits.of(yt(id)))
+        picker.find(1, 0); wait("another") { picks.size == 2 }
+        assertEquals("own", (picks[1].first as? SongPick.Saved)?.id, "${picks[1].first}")
+    }
+
+    /** It talks about megabytes when they count, not because the phone saves its battery. */
+    @Test fun whatItSaysAboutTheConnection() {
+        save("own")
+        val notes = AutoPicker.Net.values().associateWith { net = it; picker.note() }
+        assertTrue("mobile data" in notes[AutoPicker.Net.METERED]!!); assertTrue("saved songs" in notes[AutoPicker.Net.NONE]!!)
+        assertNull(notes[AutoPicker.Net.FREE]); assertNull(notes[AutoPicker.Net.SAVING])
+        assertTrue(AutoPicker.Net.METERED.careful && AutoPicker.Net.SAVING.careful && !AutoPicker.Net.FREE.careful)
     }
 
     /** What Auto DJ was offered says nothing about the user. */

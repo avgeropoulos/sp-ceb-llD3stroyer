@@ -33,6 +33,9 @@ object LibraryRules {
     const val SPOTIFY_EMPTY = "In Spotify: open a playlist, album or song → Share → Copy link, then paste it above. " +
         "Each song is matched to its audio on YouTube when you tap it."
 
+    /** An imported list that can only be used for now. */
+    const val LIST_NOT_SAVED = "(This list couldn't be saved: the storage may be full.)"
+
     /** "Filter my 128 songs (title, artist or a key like 8A)". */
     fun filterHint(count: Int) = "Filter my $count song${if (count == 1) "" else "s"} (title, artist or a key like 8A)"
 

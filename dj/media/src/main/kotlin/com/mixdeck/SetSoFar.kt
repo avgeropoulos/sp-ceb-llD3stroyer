@@ -1,5 +1,7 @@
 package com.mixdeck
 
+import com.mixdeck.engine.TrackProfile
+
 /**
  * A song's name in a form that compares fast: artist and title without "(Official Video)", accents
  * or punctuation ([Discovery.key]). Two uploads of a song share it.
@@ -25,6 +27,8 @@ data class SongName(val artist: String, val title: String) {
         }
 
         fun of(t: Track): SongName = of(YtResult(t.source, t.id.removePrefix("yt_"), t.title, t.artist, t.durationSec.toLong()))
+
+        fun of(p: TrackProfile): SongName = of(YtResult("", p.id.removePrefix("yt_"), p.title, p.artist, p.durationSec.toLong()))
 
         /** "Nelly & Kelly Rowland", "A x B": the first is whose song it is. */
         private val ARTISTS = Regex("""\s*(?:,|&|\+|/|\s(?:x|X|feat\.?|ft\.?|featuring|with|vs\.?)\s)\s*""")
