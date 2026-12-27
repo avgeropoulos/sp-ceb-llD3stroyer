@@ -123,6 +123,12 @@ class TrackStore(private val baseDir: File) {
     }
     private val spotifyFile = File(baseDir, "spotify.json")
 
+    /** What this user likes to play, learned from what they do: one for the whole app, kept with the songs. */
+    val taste: Taste by lazy { Taste.shared(File(baseDir, "taste.json")) }
+
+    /** Names this song folder, for what's remembered per folder while the app runs. */
+    internal val folder: String get() = baseDir.absolutePath
+
     fun audioFile(id: String) = File(dir, "$id.audio")
     private fun metaFile(id: String) = File(dir, "$id.json")
     private fun waveFile(id: String) = File(dir, "$id.wave")

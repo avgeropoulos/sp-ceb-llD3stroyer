@@ -23,8 +23,8 @@ object TwistSearch {
     /** How long the searches get, all together. */
     @Volatile var timeoutMs = 10_000L
 
-    /** Songs from this far down a style's list can be picked (the best known, varied between runs). */
-    const val TOP = 25
+    /** Songs from this far down a style's list can be picked (the best matches, varied between runs). */
+    const val TOP = 12
 
     /** A style whose songs include this many artists from the playing song's scene is that scene: no twist. */
     const val SCENE_OVERLAP = 2
@@ -51,7 +51,7 @@ object TwistSearch {
         else Discovery.relatedTo(seed.title, seed.artist, SCENE_SIZE)
 
     /**
-     * Chooses songs to try from each style's search results ([styles], best known first):
+     * Chooses songs to try from each style's search results ([styles], best matches first):
      *  - junk (mixes, live, covers, …) and [skipIds] (YouTube video ids) are dropped;
      *  - a style is dropped whole when it is the playing song's own scene: the seed's artist
      *    ([seedArtist]) is in it, or [SCENE_OVERLAP] or more of the [scene] artists are;

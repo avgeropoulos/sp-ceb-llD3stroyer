@@ -11,24 +11,28 @@ import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
 /**
- * A quick look at a YouTube song that isn't on the device: fetch the start of its audio
- * ([QuickPiece]), decode it with the platform's decoder, find its tempo, key, energy and sound,
- * and forget the audio. The result is a [TrackProfile] NextTrack can rate, kept in a small cache
- * ([QuickCache]) so the next visit to Suggested is instant.
+ * A quick look at a YouTube song that isn't on the device: fetch some of its audio
+ * ([QuickPiece]: a little of the start and a longer part of its body), decode it with the platform's
+ * decoder, find its tempo, key, energy and sound, and forget the audio. The result is a
+ * [TrackProfile] NextTrack can rate, kept in a small cache ([QuickCache]) so the next visit to
+ * Suggested is instant.
  *
  * [decode] is the platform's decoder, told to stop after [QuickPiece.SECONDS] or so. [fetch] gets
- * the piece (swapped in tests). Pieces live in [dir] (a cache folder, never My songs) only while
- * they're decoded. Several [analyse] calls can run at once.
+ * the piece and says where in it the song's body begins, in seconds (0 = it's all one part); it's
+ * swapped in tests. Pieces live in [dir] (a cache folder, never My songs) only while they're
+ * decoded. Several [analyse] calls can run at once.
  */
 class QuickLook(
     private val dir: File,
     private val decode: (File, (Float) -> Unit) -> Pcm,
     /** How many songs are looked at at once (2 on the phone, 3 on the computer). */
     val parallel: Int = 2,
-    private val fetch: (YtResult, File, () -> Boolean) -> Unit = { r, f, c -> QuickPiece.fetch(r.url, f, isCancelled = c) },
+    private val fetch: (YtResult, File, () -> Boolean) -> Double = { r, f, c -> QuickPiece.fetch(r.url, f, c).bodySec },
     val cache: QuickCache = QuickCache.shared(File(dir, "quick.json")),
 ) {
     init {
@@ -40,23 +44,58 @@ class QuickLook(
     /** The cached look at video [videoId], if it's fresh. */
     fun cached(videoId: String): TrackProfile? = cache.get(videoId)
 
-    /** Looks at [r] (or takes the cached look). Throws [CancellationException] once [isCancelled] says so. */
+    /**
+     * Looks at [r] (or takes the cached look). Throws [CancellationException] once [isCancelled] says
+     * so. When somebody else is looking at the same song (the tab opens while suggestions are being
+     * got ready), waits for that look instead of fetching the song twice.
+     */
     fun analyse(r: YtResult, isCancelled: () -> Boolean): TrackProfile {
-        cache.get(r.id)?.let { return it }
         val check = { if (isCancelled()) throw CancellationException("Stopped") }
+        val mine = CountDownLatch(1)
+        while (true) {
+            cache.get(r.id)?.let { return it }
+            val other = cache.looking.putIfAbsent(r.id, mine) ?: break
+            while (!other.await(100, TimeUnit.MILLISECONDS)) check()
+            check()
+        }
+        try { return look(r, isCancelled, check) } finally { cache.looking.remove(r.id); mine.countDown() }
+    }
+
+    private fun look(r: YtResult, isCancelled: () -> Boolean, check: () -> Unit): TrackProfile {
         val piece = File.createTempFile("look_" + r.id + ".", ".part", dir)
+        val bodySec: Double
         val pcm = try {
-            fetch(r, piece, isCancelled)
+            bodySec = fetch(r, piece, isCancelled)
             check()
             decode(piece) { check() }
         } finally { piece.delete() }
         check()
-        val a = Analyzer.analyze(pcm) { check() }
+        // The beat doesn't run on from the start into the body, so the tempo comes from the body alone.
+        val a = Analyzer.analyze(Tail.of(pcm, bodySec)) { check() }
         val f = FeatureExtractor.extract(pcm, a.bpm) { check() }
         val p = TrackProfile("yt_" + r.id, r.title, r.artist, a.bpm, f.key, f.keyConfidence, f.energy, f.timbre,
             r.durationSec.toDouble(), f.tuningCents)
         cache.put(r.id, p)
         return p
+    }
+}
+
+/** [all] from frame [from] on. */
+private class Tail(private val all: Pcm, private val from: Int) : Pcm {
+    override val sampleRate get() = all.sampleRate
+    override val frames = all.frames - from
+    override fun left(frame: Int) = all.left(from + frame)
+    override fun right(frame: Int) = all.right(from + frame)
+
+    companion object {
+        /** Everything after the first [sec] seconds; all of it when that leaves too little to find a beat in. */
+        fun of(p: Pcm, sec: Double): Pcm {
+            // A moment later: where the two parts meet, one sound cuts into another.
+            val from = ((sec + 0.1) * p.sampleRate).toInt()
+            return if (sec <= 0 || p.frames - from < MIN_SEC * p.sampleRate) p else Tail(p, from)
+        }
+
+        private const val MIN_SEC = 20
     }
 }
 
@@ -70,6 +109,9 @@ class QuickCache(private val file: File, private val ttlMs: Long = TTL_MS, priva
 
     private val map = LinkedHashMap<String, Entry>()
     private var loaded = false
+
+    /** The songs being looked at right now; whoever waits for one is let go when it's done (or failed). */
+    internal val looking = ConcurrentHashMap<String, CountDownLatch>()
 
     @Synchronized fun get(videoId: String): TrackProfile? {
         load()
@@ -108,12 +150,7 @@ class QuickCache(private val file: File, private val ttlMs: Long = TTL_MS, priva
     private fun save() {
         val arr = JSONArray()
         for ((vid, e) in map) arr.put(toJson(e.p).put("vid", vid).put("at", e.at).put("v", VERSION))
-        runCatching {
-            file.parentFile?.mkdirs()
-            val tmp = File(file.path + ".tmp")
-            tmp.writeText(arr.toString())
-            if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
-        }
+        file.writeSafely(arr.toString())
     }
 
     companion object {
@@ -121,7 +158,7 @@ class QuickCache(private val file: File, private val ttlMs: Long = TTL_MS, priva
         const val MAX = 400
 
         /** Bump when the quick look changes, so older looks are taken again. */
-        const val VERSION = 1
+        const val VERSION = 2
 
         private val open = ConcurrentHashMap<String, QuickCache>()
 
@@ -150,16 +187,22 @@ class QuickCache(private val file: File, private val ttlMs: Long = TTL_MS, priva
 
 /** Where the Suggested tab finds YouTube songs to look at (the network part; swapped in tests). */
 interface QuickFinder {
-    /** Songs YouTube thinks go with [seed], best first (other artists included). */
-    fun likeThis(seed: Track, limit: Int): List<YtResult>
+    /** What YouTube plays with [seed], best first (other artists included), and what speaks for each. */
+    fun companions(seed: Track): Discovery.Companions
+
+    /** What goes with [t], a song played before the playing one; null when that isn't known yet and [ask] is false. */
+    fun earlier(t: Track, ask: Boolean): Discovery.Companions? = null
 
     /** Songs to try as twists for [seed], from the styles in [plans], best first and varied. */
     fun twists(seed: Track, plans: List<TwistPlan>, skipIds: Set<String>, random: Random): List<TwistSearch.Candidate>
 
     object YouTube : QuickFinder {
-        override fun likeThis(seed: Track, limit: Int): List<YtResult> =
-            if (com.mixdeck.YouTube.isYouTubeUrl(seed.source)) Discovery.related(seed.source, limit)
-            else Discovery.relatedTo(seed.title, seed.artist, limit)
+        override fun companions(seed: Track): Discovery.Companions =
+            if (com.mixdeck.YouTube.isYouTubeUrl(seed.source)) Discovery.companions(seed.source)
+            else Discovery.companionsTo(seed.title, seed.artist)
+
+        override fun earlier(t: Track, ask: Boolean): Discovery.Companions? =
+            if (com.mixdeck.YouTube.isYouTubeUrl(t.source)) Discovery.radio(t.source, ask) else Discovery.radioTo(t.title, t.artist, ask)
 
         override fun twists(seed: Track, plans: List<TwistPlan>, skipIds: Set<String>, random: Random) =
             TwistSearch.find(seed, plans, skipIds, random)

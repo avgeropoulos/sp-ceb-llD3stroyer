@@ -45,6 +45,9 @@ object Engine {
     /** A recording or save problem that happened while MixDeck wasn't in front: shown when it is again. */
     @Volatile var missed: String? = null
     val deckTrackIds = arrayOfNulls<String>(2)
+    /** Gets suggestions ready while a song plays (on Wi-Fi), and learns the user's taste from what the decks play. */
+    var ahead: ReadyAhead? = null
+    var follower: SetFollower? = null
 
     fun get(ctx: Context): Mixer = mixer ?: Mixer(AudioOut.deviceSampleRate(ctx)).also { m ->
         mixer = m
@@ -90,6 +93,11 @@ class MainActivity : Activity(), Console.Host {
         queued = UpNextQueue(mixer)
         store = TrackStore(filesDir)
         suggester = Suggester(store) { f, p -> Decoder.decode(f, progress = p) }
+        if (Engine.ahead == null) {
+            val app = applicationContext
+            Engine.ahead = ReadyAhead(store, suggester, Suggesting.quickLook(app), mixer, { Engine.deckTrackIds[it] }) { Suggesting.mayPrepare(app) }
+            Engine.follower = SetFollower(store)
+        }
         recorder = Engine.recorder ?: Recorder(applicationContext, mixer).also { Engine.recorder = it }
         recorder.onFailed = { main.post { recordingFailed() } }
         // A mix still saving counts as recording: installing would close MixDeck in the middle of the save.
@@ -131,11 +139,12 @@ class MainActivity : Activity(), Console.Host {
     private fun busy() = mixer.decks.any { it.playing } || recorder.recording || saving != null || queued.waiting ||
         fetching.any { it != null } || loading.any { it != null } || tutLoading.any { it != null }
 
-    /** Every 2 seconds: keeps [KeepPlayingService] on while [busy]. */
+    /** Every 2 seconds: keeps [KeepPlayingService] on while [busy], and notes what the decks play. */
     private val keepAlive: Runnable = object : Runnable {
         override fun run() {
             if (destroyed) return
             KeepPlayingService.keep(this@MainActivity, busy())
+            if (dj.tutorial == null) Engine.follower?.tick(mixer) { Engine.deckTrackIds[it] }
             main.postDelayed(this, 2000)
         }
     }
@@ -194,6 +203,7 @@ class MainActivity : Activity(), Console.Host {
             recorder.stop()?.let { wav -> runCatching { MixStore(this).save(wav, "Unsaved mix ${stamp()}") {} } }
             Engine.recorder = null
             Engine.audio?.stop(); Engine.audio = null
+            Engine.ahead?.close(); Engine.ahead = null; Engine.follower = null
             // Under the mixer lock, so a song still loading can't put its id back afterwards.
             synchronized(mixer.lock) { Engine.mixer = null; Engine.deckTrackIds.fill(null) }
             KeepPlayingService.keep(this, false)
@@ -239,6 +249,7 @@ class MainActivity : Activity(), Console.Host {
     override fun deckStarted(deck: Int) {
         val id = Engine.deckTrackIds[deck] ?: return
         loader.execute { store.markPlayed(id) }
+        if (dj.tutorial == null) Engine.ahead?.songStarted(deck)
     }
 
     @Deprecated("Deprecated in Java")
