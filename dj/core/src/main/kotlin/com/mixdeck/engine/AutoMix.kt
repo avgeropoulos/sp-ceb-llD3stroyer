@@ -646,7 +646,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         val fromHeld = fd.pcm === fromPcm && live(from) && fromCtls.none { it.moved } && !fxMoved()
         val toHeld = td.pcm === toPcm && live(to) && !td.pendingStart && toCtls.none { it.moved }
         when {
-            fromGone && toHeld -> finish()
+            fromGone && toHeld -> finish(replaced = true)
             toGone && fromHeld -> {
                 mixer.crossfader = xStart
                 release()
@@ -1007,7 +1007,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     }
 
     /** The blend is done: the new song plays alone and the old deck is stopped on a clean channel. */
-    private fun finish() {
+    private fun finish(replaced: Boolean = false) {
         val fd = deck(from); val td = deck(to)
         // From MIX's last gains (all the new song at the end of a full blend) to the crossfader's.
         mixer.crossfader = xEnd
@@ -1019,8 +1019,9 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         fd.dryLevel = 1f
         if (fd.loopOn) fd.loopToggle()
         glideFollow = false
-        // (It can be over before the way back to the new song's own tempo was planned.)
-        if (!cut && fd.bpm > 0 && glideDeck != to) glideAtFinish = true
+        // (It can be over before the way back to the new song's own tempo was planned. When another song was
+        // [replaced] into the old deck it stays as it is: that one may have been synced to it already.)
+        if (!replaced && !cut && fd.bpm > 0 && glideDeck != to) glideAtFinish = true
         if (glideAtFinish && td.playing && td.bpm > 0 && abs(td.pitch) >= 0.0005) {
             glideDeck = to; glidePcm = td.pcm; glideP0 = td.pitch; glideT = 0.0; glidePitchSet = td.pitch
             glideSec = abs(td.pitch) / MAX_GLIDE_PER_BAR * 4 * 60 / td.bpm
