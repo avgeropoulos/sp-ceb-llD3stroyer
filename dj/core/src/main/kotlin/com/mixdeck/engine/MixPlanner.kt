@@ -5,8 +5,10 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -14,11 +16,15 @@ import kotlin.math.sin
  * Where, how and for how long to blend one song into the next. The new song starts at beat
  * [inBeat] of its own grid as the old one reaches [outBeat], and the blend lasts [beats] of the
  * old song's beats in [style] (never [AutoMix.Style.AUTO]).
+ *
+ * With [cut] the two songs aren't blended: the old one leaves on an echo at [outBeat] and the new
+ * one starts there at once, at its own tempo ([beats] is how long the echo rings).
  */
 data class MixPlan(
     val outBeat: Double, val inBeat: Double, val beats: Double, val style: AutoMix.Style, val score: Double,
     /** What's good about it, in a few words each, the most important first ("after the last chorus"). */
     val why: List<String> = emptyList(),
+    val cut: Boolean = false,
 )
 
 /**
@@ -32,6 +38,8 @@ data class MixPlan(
  *    comes in at the start of a part, ideally with its drop or chorus landing as the blend ends;
  *  - the new song isn't left in a quiet intro or a break once it's alone;
  *  - songs whose keys clash overlap only briefly;
+ *  - a song isn't sped up or slowed down much to fit: with tempos far apart, or no good place to
+ *    blend, the old song echoes out and the new one starts right there ([MixPlan.cut]);
  *  - with time on its hands ([Ask.patient], Auto DJ), the old song gets to play its best parts and
  *    is left at its outro or after its last chorus.
  *
@@ -56,10 +64,18 @@ object MixPlanner {
         val ratio: Double = 1.0,
         /** No hurry: wait for the best place (Auto DJ). Otherwise every beat of waiting costs a little. */
         val patient: Boolean = false,
+        /** How much the new song has to be sped up or slowed down to match the old one's beat (0.05 = 5%). */
+        val stretch: Double = 0.0,
     )
 
     /** Beats of the old song that must be left when the blend ends, so MIX ends it and not the end of the file. */
     const val END_MARGIN = 0.25
+
+    /** Beats the echo of a [MixPlan.cut] rings, and beats MIX needs before it to get the echo ready. */
+    const val CUT_TAIL = 4.0
+    const val CUT_LEAD = 2.0
+    /** A song sped up or slowed down by more than this no longer sounds like itself: cut, whatever style was asked for. */
+    const val TOO_FAR = 0.12
 
     /**
      * The best blend out of [from], now at beat [now], into [to]; null when not even two bars fit.
@@ -69,13 +85,24 @@ object MixPlanner {
         val next = 4 * floor(now / 4) + 4
         val styles = if (ask.style == AutoMix.Style.AUTO) listOf(AutoMix.Style.SMOOTH, AutoMix.Style.FILTER, AutoMix.Style.ECHO, AutoMix.Style.QUICK) else listOf(ask.style)
         var best: MixPlan? = null
-        for (style in styles) for (beats in lengths(ask, style)) {
+        if (ask.stretch <= TOO_FAR) for (style in styles) for (beats in lengths(ask, style)) {
             val last = min(max(next, now + ask.maxWait), from.endBeat - beats - END_MARGIN)
             var s = next
             while (s <= last + 1e-6) {
                 for (b in entries(to, beats * ask.ratio, ask.ratio)) {
                     val p = rate(from, now, next, to, ask, s, b, beats, style)
                     if (best == null || p > best.score + 1e-6) best = MixPlan(s, b, beats, style, p)
+                }
+                s += 4
+            }
+        }
+        if (ask.style == AutoMix.Style.AUTO || ask.stretch > TOO_FAR) {
+            val last = min(max(next, now + ask.maxWait), from.endBeat - END_MARGIN)
+            var s = if (next - now > CUT_LEAD) next else next + 4
+            while (s <= last + 1e-6) {
+                for (b in entries(to, 0.0, ask.ratio)) {
+                    val p = rateCut(from, now, next, to, ask, s, b)
+                    if (best == null || p > best.score + 1e-6) best = MixPlan(s, b, CUT_TAIL, AutoMix.Style.ECHO, p, cut = true)
                 }
                 s += 4
             }
@@ -126,16 +153,19 @@ object MixPlanner {
             val x = SongMap.barOf(s) + i; val y = SongMap.barOf(b + i * 4 * ask.ratio)
             val over = min(1.0, 2 * min(ga, gb))
             sing += a.vocalsAt(x) * m.vocalsAt(y) * over
-            quiet += max(0.0, 0.6 - max(a.loudAt(x) * ga, m.loudAt(y) * gb))
+            quiet += hole(a.loudAt(x), ga, m.loudAt(y), gb)
             bare += max(0.0, 0.35 - max(a.drumsAt(x) * ga, m.drumsAt(y) * gb))
             both += min(1.0, over) * min(1f, a.loudAt(x) + 0.2f) * min(1f, m.loudAt(y) + 0.2f)
         }
-        var score = 60.0 - 40 * sing / bars - 35 * quiet / bars - 12 * bare / bars
+        var score = 60.0 - 40 * sing / bars - 25 * quiet / bars - 4 * quiet - 12 * bare / bars
         // A long stretch of singing over singing is worse than a moment of it.
         score -= 3 * max(0.0, sing - 0.5)
         // ---- keys that clash: every bar the two are heard together costs
         val clash = max(0.0, 0.5 - ask.keyFit) * 2
         score -= 26 * clash * min(1.0, both / 4)
+
+        // ---- a song that's sped up or slowed down doesn't sound like itself
+        score -= 250 * max(0.0, ask.stretch - 0.04) + 350 * max(0.0, ask.stretch - 0.08)
 
         // ---- where the old song is left
         val end = SongMap.barOf(s + beats + 0.01)
@@ -144,10 +174,7 @@ object MixPlanner {
         val alone = SongMap.barOf(b + beats * ask.ratio + 0.01)
         score += if (to.cueFixed) 0.0 else 0.35 * phrase(m, SongMap.barOf(b))
         score += landing(m, alone, 1.0) + landing(m, SongMap.barOf(b + 4 * floor(beats / 8) * ask.ratio), 0.4)
-        score -= 28 * max(0.0, 0.65 - m.mean(m.loud, alone, alone + 8).toDouble())
-        // Bars of the new song nobody gets to hear: an instrumental intro is easily missed, a verse isn't.
-        for (y in SongMap.barOf(4 * ceil(to.cueBeat / 4 - 1e-6)) until SongMap.barOf(b))
-            score -= 0.15 + 0.6 * m.vocalsAt(y) * m.loudAt(y) + 0.4 * max(0f, m.loudAt(y) - 0.5f)
+        score -= entering(to, b, alone)
 
         // ---- style and length: what was asked for, unless something else is clearly better
         score -= when (style) { AutoMix.Style.SMOOTH -> 0.0; AutoMix.Style.FILTER -> 3.0; AutoMix.Style.ECHO -> 4.0; else -> 9.0 } *
@@ -158,6 +185,45 @@ object MixPlanner {
         if (!ask.patient) return score - 0.45 * (s - next)
         return score - leaving(from, s, beats)
     }
+
+    /** What it costs when the new song, coming in at beat [b], plays alone from bar [alone]: a quiet stretch then, and everything skipped before. */
+    private fun entering(to: Song, b: Double, alone: Int): Double {
+        val m = to.map
+        var cost = 28 * max(0.0, 0.65 - m.mean(m.loud, alone, alone + 8).toDouble())
+        // Bars of the new song nobody gets to hear: an instrumental intro is easily missed, a verse isn't.
+        for (y in SongMap.barOf(4 * ceil(to.cueBeat / 4 - 1e-6)) until SongMap.barOf(b))
+            cost += 0.15 + 0.6 * m.vocalsAt(y) * m.loudAt(y) + 0.4 * max(0f, m.loudAt(y) - 0.5f)
+        return cost
+    }
+
+    /** Points for a [MixPlan.cut] where the old song stops at beat [s] and the new one starts at beat [b]. */
+    private fun rateCut(from: Song, now: Double, next: Double, to: Song, ask: Ask, s: Double, b: Double): Double {
+        val a = from.map; val m = to.map
+        val out = SongMap.barOf(s + 0.01); val inn = SongMap.barOf(b)
+        // It's sudden, so it has to be clearly better than a blend, or the only thing that works.
+        var score = 60.0 - CUT_PRICE
+        // Going from full to quiet at once is a hole; the end of a song that has faded already is one too.
+        val before = a.mean(a.loud, out - 2, out).toDouble()
+        for (i in 0 until 4) score -= 7 * hole(0f, 0.0, m.loudAt(inn + i), 1.0)
+        score -= 14 * hole(before.toFloat(), 1.0, 0f, 0.0)
+        score += phrase(a, out) + (if (to.cueFixed) 0.0 else 0.35 * phrase(m, inn)) + landing(m, inn, 1.0)
+        // Words cut off in the middle.
+        score -= 8 * min(a.vocalsAt(out - 1), a.vocalsAt(out))
+        score -= entering(to, b, inn)
+        return if (!ask.patient) score - 0.45 * (s - next) else score - leaving(from, s, 0.0)
+    }
+
+    /**
+     * How empty it sounds, 0 (as full as the songs' loud parts, or nearly) to 1.25 (next to
+     * nothing), with the old song's bar at loudness [la] turned down to [ga] and the new one's [lb] at [gb].
+     */
+    private fun hole(la: Float, ga: Double, lb: Float, gb: Double): Double {
+        fun power(l: Float, g: Double) = if (l <= 0f || g <= 0.0) 0.0 else g * g * 10.0.pow(SongMap.LOUD_RANGE_DB * (l - 1) / 10)
+        val db = 10 * log10(power(la, ga) + power(lb, gb) + 1e-3)
+        return (-(db + 3.5) / 10).coerceIn(0.0, 1.25)
+    }
+
+    private const val CUT_PRICE = 14.0
 
     /** Points for a place [bar] in a song: a new part starts there, or it's a whole phrase into one. */
     private fun phrase(m: SongMap, bar: Int): Double {
@@ -205,8 +271,8 @@ object MixPlanner {
     private fun why(from: Song, to: Song, ask: Ask, p: MixPlan): List<String> {
         val a = from.map; val m = to.map
         val out = ArrayList<String>()
-        val s = SongMap.barOf(p.outBeat); val end = SongMap.barOf(p.outBeat + p.beats + 0.01)
-        val alone = SongMap.barOf(p.inBeat + p.beats * ask.ratio + 0.01)
+        val s = SongMap.barOf(p.outBeat); val end = if (p.cut) s else SongMap.barOf(p.outBeat + p.beats + 0.01)
+        val alone = if (p.cut) SongMap.barOf(p.inBeat) else SongMap.barOf(p.inBeat + p.beats * ask.ratio + 0.01)
         val landed = m.sections.firstOrNull { it.start == alone }
         val left = a.sections.firstOrNull { it.end == end }
         val peaks = a.sections.filter { it.kind == SongMap.Kind.PEAK }
@@ -215,6 +281,12 @@ object MixPlanner {
             left != null && left.kind == SongMap.Kind.PEAK && left == peaks.lastOrNull() && peaks.size > 1 -> out += "after the last chorus"
             left != null && left.kind == SongMap.Kind.PEAK -> out += "as the chorus ends"
             left != null && left.kind == SongMap.Kind.VERSE -> out += "as the verse ends"
+        }
+        if (p.cut) {
+            if (ask.stretch > 0.06) out += "an echo out, because the tempos are far apart"
+            else if (ask.keyFit < 0.3) out += "an echo out, because the keys clash"
+            if (landed?.kind == SongMap.Kind.PEAK) out += "straight into its best part"
+            return out
         }
         if (landed?.kind == SongMap.Kind.PEAK) out += "its drop lands as the blend ends"
         else if (landed?.kind == SongMap.Kind.VERSE) out += "its first verse starts as the blend ends"

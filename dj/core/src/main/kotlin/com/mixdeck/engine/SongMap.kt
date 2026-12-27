@@ -12,7 +12,7 @@ import kotlin.math.floor
  */
 class SongMap(
     val firstBar: Int,
-    /** How loud the bar is next to the song's loud parts (1 = as loud as it gets). */
+    /** How loud the bar is next to the song's loud parts (1 = as loud as it gets, 0 = [LOUD_RANGE_DB] below that or less). */
     val loud: FloatArray,
     /** How strongly drums play. */
     val drums: FloatArray,
@@ -55,6 +55,8 @@ class SongMap(
     private fun at(a: FloatArray, bar: Int): Float = a.getOrElse(bar - firstBar) { 0f }
 
     companion object {
+        const val LOUD_RANGE_DB = 15.0
+
         /** The bar beat [beat] is in. */
         fun barOf(beat: Double): Int = floor(beat / 4).toInt()
     }

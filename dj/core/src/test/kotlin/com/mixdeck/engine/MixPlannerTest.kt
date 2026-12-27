@@ -86,6 +86,31 @@ class MixPlannerTest {
         assertEquals(21.0, p.inBeat)
     }
 
+    /** A song that has died down leaves a hole: MIX goes before it, or lands the new song's full part in it. */
+    @Test fun noHoleBetweenTheSongs() {
+        val dies = song(Part(Kind.INTRO, 4), Part(Kind.VERSE, 16, sung = true), Part(Kind.PEAK, 16, sung = true), Part(Kind.VERSE, 16, sung = true), Part(Kind.PEAK, 16, sung = true), Part(Kind.OUTRO, 8, loud = 0.15f))
+        val soft = song(Part(Kind.INTRO, 8, loud = 0.2f), Part(Kind.VERSE, 16, sung = true), Part(Kind.PEAK, 16, sung = true), Part(Kind.OUTRO, 8))
+        for (style in listOf(AutoMix.Style.AUTO, AutoMix.Style.SMOOTH)) {
+            val p = assertNotNull(MixPlanner.plan(dies, 20.0, soft, MixPlanner.Ask(8, style, maxWait = 1e9, patient = true)))
+            val a = dies.a.map!!; val b = soft.a.map!!
+            for (i in 0 until (p.beats / 4).toInt()) {
+                val x = a.loudAt((p.outBeat / 4).toInt() + i) - (if (p.cut) 1f else 0f); val y = b.loudAt((p.inBeat / 4).toInt() + i)
+                assertTrue(maxOf(x, y) > 0.5f, "$style: quiet at bar $i of $p")
+            }
+        }
+    }
+
+    /** Tempos too far apart aren't matched, whatever the style; closer ones are, unless an echo out suits the songs better. */
+    @Test fun farTemposAreCut() {
+        for (style in AutoMix.STYLES) assertTrue(MixPlanner.plan(house, 20.0, house, MixPlanner.Ask(8, style, maxWait = 1e9, patient = true, stretch = 0.2))!!.cut, "$style")
+        val p = MixPlanner.plan(house, 20.0, house, MixPlanner.Ask(8, maxWait = 1e9, patient = true, stretch = 0.2))!!
+        assertTrue(p.why.any { "tempos are far apart" in it }, "${p.why}")
+        assertEquals(72 * 4.0, p.outBeat, "as the outro starts")
+        for (x in listOf(0.0, 0.03, 0.06)) assertTrue(!MixPlanner.plan(house, 20.0, house, MixPlanner.Ask(8, maxWait = 1e9, patient = true, stretch = x))!!.cut, "$x")
+        assertTrue(!MixPlanner.plan(house, 20.0, house, MixPlanner.Ask(8, AutoMix.Style.SMOOTH, maxWait = 1e9, patient = true, stretch = 0.1))!!.cut, "asked for")
+        assertTrue(MixPlanner.plan(house, 20.0, house, MixPlanner.Ask(8, maxWait = 1e9, patient = true, stretch = 0.11))!!.cut, "better than 11% faster")
+    }
+
     @Test fun nothingFitsAtTheVeryEnd() {
         assertNull(MixPlanner.plan(house, 88 * 4 - 5.0, house, MixPlanner.Ask(8, AutoMix.Style.SMOOTH)))
         // Four bars left: a shorter blend, whole before the song ends.

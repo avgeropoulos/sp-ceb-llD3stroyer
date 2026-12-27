@@ -741,6 +741,74 @@ class AutoMixTest {
         assertEquals(null, plain.autoMix.plan); assertEquals(AutoMix.Style.SMOOTH, plain.autoMix.runStyle)
     }
 
+    // ------------------------------------------------------------------ tempos too far apart
+
+    /** A (120 BPM) plays; B is a song at 152 BPM, which A's beat can't be matched to. */
+    private fun farApart(known: Boolean, style: AutoMix.Style = AutoMix.Style.AUTO): Mixer {
+        val m = mappedSetup(style = style)
+        val b = mapped(152.0, Triple(SongMap.Kind.INTRO, 4, 0f), Triple(SongMap.Kind.PEAK, 16, 0.9f), Triple(SongMap.Kind.OUTRO, 7, 0f))
+        m.b.load(smoothBeat(152.0, 60.0, 70.0, 262.0), if (known) b else grid(152.0, 60), "Fast One", "", -14.0)
+        if (!known) m.a.setAnalysis(grid(120.0, 60))
+        return m
+    }
+
+    /** Songs too far apart in tempo aren't stretched: the old one echoes out on a bar and the new one starts right there, on its own first beat. */
+    @Test fun temposFarApartEchoOut() {
+        for (known in listOf(true, false)) for (style in listOf(AutoMix.Style.AUTO, AutoMix.Style.SMOOTH)) {
+            val what = "${if (known) "planned" else "by the bars"}, $style"
+            val m = farApart(known, style)
+            val tape = Tape()
+            m.mixPressed()
+            assertTrue(m.autoMix.cut, what); assertEquals(known, m.autoMix.plan != null, what)
+            assertEquals(0.0, m.b.pitch, what); assertEquals(0f, m.b.eqLow, what)
+            val said = m.autoMix.beatsToStart()
+            val from = m.a.beatPosition()
+            while (!m.b.playing && m.autoMix.state != AutoMix.State.IDLE) m.render(tape)
+            val at = m.a.beatPosition()
+            assertTrue(abs(at / 4 - Math.round(at / 4)) * 4 < 0.03, "$what: starts on A's bar, at beat $at")
+            assertEquals(said, kotlin.math.ceil(at - 0.03 - from).toInt(), "$what: when it said")
+            // Beat for beat: B's first one is where A's would have been.
+            val first = m.autoMix.plan?.inBeat ?: 0.0
+            val late = (m.b.beatPosition() - first) * 60 / 152 - (at - Math.round(at)) * 60 / 120
+            assertTrue(abs(late) < 0.006, "$what: B is ${late * 1000} ms late") // (within a block: a song can't start before its first sound)
+            val startB = tape.n
+            m.run(1)
+            assertEquals(1f, m.autoMix.channelGains(m.crossfaderGains()).second, 0.01f, "$what: at full volume at once")
+            var left = -1.0
+            while (m.autoMix.state != AutoMix.State.IDLE) { m.render(tape); if (left < 0 && !m.a.playing) left = m.b.beatPosition() - first }
+            assertTrue(left in 0.0..0.3, "$what: A's own sound stops as B starts ($left)")
+            repeat(2 * sr / block) { m.render(tape) }
+            assertEquals(0.0, m.b.pitch, "$what: at its own tempo"); assertTrue(m.b.playing); assertFalse(m.a.playing)
+            assertEquals(1f, m.a.dryLevel); assertFalse(m.a.fx.on); assertEquals(0f, m.a.eqLow); assertEquals(1f, m.crossfader)
+            assertTrue(maxD2(tape.x, block, startB - 2 * block) < 0.002, "$what: nothing clicks before")
+            assertTrue(maxD2(tape.x, startB + block * 2, tape.n) < 0.002, "$what: nothing clicks after")
+        }
+    }
+
+    /** Cancelled in the last beats before the new song: the old one has its bass and its sound back. */
+    @Test fun anEchoOutCanBeCancelled() {
+        val m = farApart(known = true)
+        m.mixPressed()
+        while (m.autoMix.state != AutoMix.State.RUNNING) m.run(1)
+        while (m.autoMix.done < 1.9) m.run(1)
+        assertTrue(m.a.fx.on); assertFalse(m.b.playing); assertTrue(m.a.eqLow < -0.9f)
+        m.mixPressed()
+        assertEquals("MIX cancelled", m.autoMix.message)
+        m.run(2)
+        assertEquals(AutoMix.State.IDLE, m.autoMix.state)
+        assertTrue(m.a.playing); assertFalse(m.b.playing); assertFalse(m.a.fx.on)
+        assertEquals(0f, m.a.eqLow); assertEquals(1f, m.a.dryLevel); assertEquals(0f, m.crossfader)
+    }
+
+    /** The old song ends while MIX gets the echo ready: the new one starts there all the same. */
+    @Test fun anEchoOutAtTheVeryEnd() {
+        val m = farApart(known = false)
+        m.a.seekFraction((60 - 1.2) / 60)
+        m.mixPressed()
+        while (m.autoMix.state != AutoMix.State.IDLE) m.run(1)
+        assertTrue(m.b.playing); assertFalse(m.a.playing); assertEquals(0.0, m.b.pitch); assertEquals(1f, m.crossfader)
+    }
+
     @Test fun keysByTheirPlaceOnTheWheel() {
         fun fit(a: String, b: String) = AutoMix.blendFit(MusicalKey.fromCamelot(a)!!, MusicalKey.fromCamelot(b)!!)
         assertEquals(1.0, fit("8A", "8A")); assertTrue(fit("8A", "9A") > 0.8); assertTrue(fit("12A", "1A") > 0.8); assertTrue(fit("8A", "8B") > 0.8)

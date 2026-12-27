@@ -60,7 +60,7 @@ internal object SongMapper {
         for (i in kinds.indices) add(kinds[i], cuts[i], cuts[i + 1])
         add(Kind.OUTRO, to, n)
         return SongMap(
-            first, FloatArray(n) { (1 + (bars.level[it] - ref) / 15).toFloat().coerceIn(0f, 1f) },
+            first, FloatArray(n) { (1 + (bars.level[it] - ref) / SongMap.LOUD_RANGE_DB).toFloat().coerceIn(0f, 1f) },
             drums, bass, voice, sections,
         )
     }

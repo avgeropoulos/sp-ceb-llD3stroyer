@@ -27,6 +27,10 @@ import kotlin.math.sin
  *   and the old song sweeps out through a rising high-pass filter in the second half.
  * - [Style.QUICK]: a smooth swap over 4 beats, starting on the next bar.
  *
+ * When the tempos are too far apart to match, or nothing else sounds good ([MixPlan.cut]), the songs
+ * aren't blended: the old one leaves on an echo at the end of a part and the new one starts right
+ * there, at its own tempo.
+ *
  * When the tempos differ, the new song starts matched to the old one and glides back to its own
  * tempo during the second half (the old deck follows, so the beats stay together) or after the
  * blend, at most 1% per bar. Every gain, knob and tempo change glides (here per block, and per
@@ -124,6 +128,8 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     private var swapped = false
     /** [Style.ECHO]: the echo tail at the end; the old song's own sound stops at [length] - [tail]. */
     private var tail = 0.0
+    /** The new song starts as the old one leaves on an echo ([MixPlan.cut]), not at the start of the blend. */
+    var cut = false; private set
     private var echoOn = false
     private var dryCut = false
     private var xStart = 0f
@@ -246,7 +252,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         val bpm = deck(from).effectiveBpm
         val beats = when (state) {
             State.IDLE -> return null
-            State.ARMED -> (if (onNextBeat) 1.0 else (target - deck(from).beatPosition()).coerceAtLeast(0.0)) + length
+            State.ARMED -> (if (onNextBeat) 1.0 else (target - deck(from).beatPosition()).coerceAtLeast(0.0)) + length // (a cut's echo included)
             State.RUNNING -> if (kind == Kind.TIMED) return (length - done).coerceAtLeast(0.0) else length - done
         }
         return if (bpm > 0) beats.coerceAtLeast(0.0) * 60 / bpm else null
@@ -255,8 +261,9 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     /** Beats until the new song starts, while [State.ARMED] (at least 1). */
     fun beatsToStart(): Int {
         if (state != State.ARMED) return 0
-        if (onNextBeat) return 1
-        return ceil(target - deck(from).beatPosition()).toInt().coerceAtLeast(1)
+        val more = if (cut) MixPlanner.CUT_LEAD else 0.0
+        if (onNextBeat) return 1 + more.toInt()
+        return ceil(target + more - deck(from).beatPosition()).toInt().coerceAtLeast(1)
     }
 
     /** The bar (1-based) or beat the blend is in now. */
@@ -309,8 +316,17 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         return Question(
             MixPlanner.Song(fa, fb + fd.beatsLeft), fb,
             MixPlanner.Song(ta, ta.beatAt(td.durationSec), cue, cueFixed),
-            MixPlanner.Ask(bars, style, maxWait, keyFit(fd, td), ratio, patient),
+            MixPlanner.Ask(bars, style, maxWait, keyFit(fd, td), ratio, patient, stretch(fd, td)),
         )
+    }
+
+    /** How much [td]'s song has to be sped up or slowed down to match [fd]'s beat, or its double or half (0.05 = 5%). */
+    private fun stretch(fd: Deck, td: Deck): Double {
+        if (fd.bpm <= 0 || td.bpm <= 0) return 0.0
+        var x = fd.bpm * (1 + fd.pitch) / td.bpm
+        while (x > 1.5) x /= 2
+        while (x < 0.67) x *= 2
+        return abs(x - 1)
     }
 
     /** What to plan ([question]): out of [from], at beat [now], into [to]. */
@@ -319,7 +335,8 @@ class AutoMix internal constructor(private val mixer: Mixer) {
 
         /** The same songs, cue, tempo and settings as [o]: its answer still holds while its place lies ahead. */
         fun sameAs(o: Question) = from.a === o.from.a && to.a === o.to.a && to.cueBeat == o.to.cueBeat && to.cueFixed == o.to.cueFixed &&
-            ask.bars == o.ask.bars && ask.style == o.ask.style && ask.patient == o.ask.patient && ask.ratio == o.ask.ratio && abs(ask.keyFit - o.ask.keyFit) < 0.01
+            ask.bars == o.ask.bars && ask.style == o.ask.style && ask.patient == o.ask.patient && ask.ratio == o.ask.ratio && abs(ask.keyFit - o.ask.keyFit) < 0.01 &&
+            abs(ask.stretch - o.ask.stretch) < 0.004
     }
 
     /** How well the two songs' keys will go together during the blend, 0..1 (0.5: not known). */
@@ -348,7 +365,8 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         from = f; to = t
         val bothLive = live(t)
         // Planned before anything moves: from where both decks are now.
-        val best = if (bothLive) null else given?.takeIf { it.outBeat > fd.beatPosition() } ?: planFor(f, t)
+        val best = if (bothLive) null else given?.takeIf { it.outBeat - (if (it.cut) MixPlanner.CUT_LEAD else 0.0) > fd.beatPosition() } ?: planFor(f, t)
+        cut = !bothLive && (best?.cut ?: (stretch(fd, td) > MixPlanner.TOO_FAR))
         plan = null; inBeat = Double.NaN
         cfBefore = mixer.crossfader; toTitle = td.title
         lowFromBefore = fd.eqLow; midFromBefore = fd.eqMid; highFromBefore = fd.eqHigh; filterFromBefore = fd.filter
@@ -356,10 +374,10 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         if (!bothLive) {
             if (td.previewing) td.cueUp()
             td.pendingStart = false
-            if (fd.bpm > 0 && td.bpm > 0) td.syncTo(fd)
+            if (cut) td.pitch = 0.0 else if (fd.bpm > 0 && td.bpm > 0) td.syncTo(fd)
             td.volume = 1f; td.filter = 0f; td.fx.on = false
             // Bass held back, mids and highs a little low: they open up as it comes in.
-            td.eqLow = -1f; td.eqMid = IN_MID; td.eqHigh = IN_HIGH
+            td.eqLow = if (cut) 0f else -1f; td.eqMid = if (cut) 0f else IN_MID; td.eqHigh = if (cut) 0f else IN_HIGH
             td.trimDb = matchedTrim(fd, td)
             if (td.loopOn) td.loopToggle()
             // On the outgoing deck's half (or the centre): all the way to its end. That's silent,
@@ -382,6 +400,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         val beatsLeft = fd.beatsLeft
         if (best != null) {
             plan = best; inBeat = best.inBeat
+            if (cut) { cutAt(best.outBeat, fb); return say(startsIn()) }
             length = best.beats
             kind = if (best.style == Style.QUICK) Kind.BEATS else Kind.BARS
             if (kind == Kind.BARS) runBars = (length / 4).toInt()
@@ -390,6 +409,17 @@ class AutoMix internal constructor(private val mixer: Mixer) {
             return say(startsIn())
         }
         val bar = if (bothLive) fb else 4 * floor(fb / 4) + 4
+        if (cut) {
+            val at = if (bar - fb > MixPlanner.CUT_LEAD) bar else bar + 4
+            if (fd.loopOn || at - fb <= beatsLeft) {
+                length = 0.0; tail = 0.0 // the old song's phrase ends where the new one starts
+                cutAt((if (fd.loopOn) null else phraseStart(fd, fb, at, beatsLeft)) ?: at, fb)
+                return say(startsIn())
+            }
+            cut = false
+            timed((secondsLeft(f) - 0.2).coerceIn(0.5, 3.0), false)
+            return say("Short mix: ${fd.title} is ending")
+        }
         if (style == Style.QUICK && beatsLeft - (bar - fb) - END_MARGIN >= QUICK_BEATS) {
             kind = Kind.BEATS; length = QUICK_BEATS
             shapeFor(Style.QUICK)
@@ -451,10 +481,17 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         return null
     }
 
+    /** The old song leaves on an echo at its beat [beat], and the new one starts there. */
+    private fun cutAt(beat: Double, fb: Double) {
+        kind = Kind.BEATS; length = MixPlanner.CUT_LEAD + MixPlanner.CUT_TAIL
+        shapeFor(Style.ECHO)
+        arm(beat - MixPlanner.CUT_LEAD, fb)
+    }
+
     /** Sets the swap window and the echo tail for a blend of [length] in style [s]. */
     private fun shapeFor(s: Style) {
         runStyle = s
-        tail = if (s == Style.ECHO) minOf(4.0, length / 4) else 0.0
+        tail = if (cut) MixPlanner.CUT_TAIL else if (s == Style.ECHO) minOf(4.0, length / 4) else 0.0
         val beat = if (kind == Kind.TIMED) 0.5 else 1.0 // a "beat" of a timed fade: half a second
         when (s) {
             // The old bass is gone before the echo goes on, a beat before its sound stops: the echoes carry no bass.
@@ -472,15 +509,27 @@ class AutoMix internal constructor(private val mixer: Mixer) {
 
     /** Takes the controls back from MIX (a second tap, or the user moved something). */
     private fun takeOver() {
+        val unheard = state == State.ARMED || cut && !expectTo
         val text = when {
-            state == State.ARMED -> "MIX cancelled"
+            unheard -> "MIX cancelled"
             kind == Kind.BARS -> "You've got it: MIX stopped at bar ${current()} of $runBars"
             kind == Kind.BEATS -> "You've got it: MIX stopped at beat ${current()} of ${length.toInt()}"
             else -> "You've got it: MIX stopped"
         }
-        if (state == State.ARMED) {
+        if (unheard) {
             // Nothing was heard yet: put back what MIX set up, wherever the user hasn't moved it since.
             val td = deck(to)
+            if (state == State.RUNNING) {
+                // A cut's last beats before the new song: the old one gets its bass and its sound back.
+                val fd = deck(from)
+                release()
+                if (fd.pcm === fromPcm) {
+                    if (!lowFrom.moved) fd.eqLow = lowFromBefore
+                    if (echoOn && fd.fx.on) fd.fx.on = false
+                    if (echoOn) restoreFx(fd)
+                    fd.dryLevel = 1f
+                }
+            }
             if (!xf.moved) mixer.crossfader = cfBefore
             if (td.pcm === toPcm) {
                 if (!lowTo.moved) td.eqLow = lowToBefore
@@ -550,7 +599,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     /** The blend starts [already] units in: the curves start from where everything is now. */
     private fun run(already: Double) {
         done = already
-        state = State.RUNNING; expectFrom = true; expectTo = true
+        state = State.RUNNING; expectFrom = true; expectTo = !cut
         val fd = deck(from); val td = deck(to)
         val g = mixer.crossfaderGains()
         gOut0 = if (from == 0) g.first else g.second
@@ -582,6 +631,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         // The old song ran out during the blend: that's the end of the mix, not a take-over.
         val p = fd.pcm
         if (state == State.RUNNING && p != null && p === fromPcm && !fd.playing && fd.position >= p.frames) {
+            if (!expectTo) enter()
             finish(); stepGlide(elapsedSec); return
         }
         if (tookOver()) { if (!deckLeft()) takeOver(); stepGlide(elapsedSec); return }
@@ -605,6 +655,8 @@ class AutoMix internal constructor(private val mixer: Mixer) {
             }
             State.RUNNING -> {
                 done += if (kind == Kind.TIMED) elapsedSec else elapsedSec * fd.effectiveBpm / 60
+                // Within this block: a moment early, so its first beat is whole and on time.
+                if (!expectTo && done + frames * fd.effectiveBpm / 60 / mixer.sampleRate >= length - tail) enter()
                 shape()
                 if (state == State.RUNNING && progress >= 1.0) finish()
             }
@@ -613,9 +665,18 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         stepGlide(elapsedSec)
     }
 
+    /** A cut's new song starts: as far from its first beat as the old one is from the place it leaves. */
+    private fun enter() {
+        val td = deck(to)
+        val late = (done - (length - tail)) * (if (td.bpm > 0 && deck(from).bpm > 0) td.effectiveBpm / deck(from).effectiveBpm else 1.0)
+        td.startAt(if (inBeat.isNaN()) td.beatsAfter(td.cuePoint, late) else td.frameAtBeat(inBeat + late))
+        expectTo = true
+    }
+
     /** Starts the new song [offset] beats past its cue, as [from] is that far past the start line. */
     private fun start(offset: Double) {
         val fd = deck(from); val td = deck(to)
+        if (cut) { run(offset); return say(mixingInto()) }
         if (fd.bpm > 0 && td.bpm > 0) td.syncTo(fd) // tempo only: it's stopped
         if (inBeat.isNaN()) td.startAt(td.beatsAfter(td.cuePoint, offset)) else {
             val r = td.effectiveBpm / fd.effectiveBpm
@@ -628,6 +689,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     private fun mixingInto(): String {
         val title = deck(to).title
         val how = when {
+            cut -> "Echo out into $title"
             runStyle == Style.QUICK -> "Quick mix into $title"
             kind != Kind.BARS -> "Mixing into $title"
             runStyle == Style.ECHO -> "Mixing into $title over $runBars bars with an echo out"
@@ -646,9 +708,10 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         val dryAt = len - tail
         // How far the old song has gone out and the new one has come in, 0..1 (an S-curve in time).
         val eOut: Double; val eIn: Double
-        when (runStyle) {
-            Style.FILTER -> { eIn = ease(p / 0.55); eOut = ease((p - 0.6) / 0.4) }
-            Style.ECHO -> {
+        when {
+            cut -> { eIn = 1.0; eOut = ease((u - dryAt) / tail) } // (it hasn't started before)
+            runStyle == Style.FILTER -> { eIn = ease(p / 0.55); eOut = ease((p - 0.6) / 0.4) }
+            runStyle == Style.ECHO -> {
                 // Under the old song (to -3 dB) until the last two beats before its sound stops, then all the way.
                 val pre = dryAt - minOf(2.0, dryAt / 2)
                 eIn = if (u < pre) 0.5 * ease(u / pre) else 0.5 + 0.5 * ease((u - pre) / (dryAt - pre))
@@ -702,9 +765,11 @@ class AutoMix internal constructor(private val mixer: Mixer) {
             echoOn = true
             fd.fx.type = FxType.ECHO; fd.fx.beats = 0.75; fd.fx.amount = 0.6f; fd.fx.on = true
         }
-        if (u >= dryAt) {
+        // Gone within a quarter beat; for a cut, just before the new song's first beat.
+        val going = if (cut) (u - dryAt + 0.125) / 0.125 else (u - dryAt) / 0.25
+        if (going >= 0) {
             dryCut = true
-            val dry = 1 - ease((u - dryAt) / 0.25)
+            val dry = 1 - ease(going)
             fd.dryLevel = dry.toFloat()
             if (dry <= 0 && fd.playing) {
                 fd.fx.on = false // no more input: the echoes ring out
