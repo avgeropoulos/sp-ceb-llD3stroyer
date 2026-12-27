@@ -580,23 +580,18 @@ class AutoMixTest {
         m.run(sr / block)
         val tape = Tape()
         repeat(2 * sr / block) { m.render(tape) }
-        val before = rms(tape.x, 0, tape.n)
+        val before = loudness(tape.x, 0, tape.n)
         m.mixPressed()
         assertEquals(3 + 40 * log10(0.9), m.b.trimDb, 0.051, "B's trim")
         m.runMix()
         m.run(3 * sr / block)
         val start = tape.n
         repeat(2 * sr / block) { m.render(tape) }
-        val after = rms(tape.x, start, tape.n)
-        val diff = 20 * log10(after / before)
+        val diff = loudness(tape.x, start, tape.n) - before
         assertTrue(abs(diff) < 0.5, "B is ${"%.2f".format(diff)} dB from A")
     }
 
-    private fun rms(x: FloatArray, from: Int, to: Int): Double {
-        var s = 0.0
-        for (i in from until to) s += x[i].toDouble() * x[i]
-        return sqrt(s / (to - from))
-    }
+    private fun loudness(x: FloatArray, from: Int, to: Int) = x.copyOfRange(from, to).let { Loudness.lufs(ShortArrayPcm.fromFloats(it, it, sr)) }
 
     /** Every style runs to the end and leaves a clean handover; each hands back without a jump when the crossfader is touched. */
     @Test fun everyStyleFinishesAndHandsBack() {

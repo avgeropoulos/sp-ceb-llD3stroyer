@@ -6,7 +6,6 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
-import kotlin.math.sqrt
 
 /**
  * What the app needs to know about a track before it is mixed: its tempo, where the beats
@@ -237,16 +236,9 @@ object Analyzer {
         return arrayOf(peak, bass, treble)
     }
 
-    /** RMS level of a whole track in dB, used for auto-gain so decks start at similar loudness. */
-    fun loudnessDb(pcm: Pcm): Double {
-        var sum = 0.0; var count = 0
-        val step = max(1, pcm.frames / 400_000)
-        var i = 0
-        while (i < pcm.frames) {
-            val x = (pcm.left(i) + pcm.right(i)) * 0.5
-            sum += x * x; count++
-            i += step
-        }
-        return gainToDb(sqrt(sum / max(1, count)))
-    }
+    /**
+     * How loud a track sounds, for [Deck.load], which brings songs to the same loudness: a deck plays a song
+     * of -14 as it is, and that's one of -12 LUFS. Louder than that, a song's peaks would have to be pressed down.
+     */
+    fun loudnessDb(pcm: Pcm): Double = Loudness.lufs(pcm) - 2
 }
