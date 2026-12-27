@@ -126,6 +126,8 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     private var swapMid = 0.0
     private var swapWidth = 0.0
     private var swapped = false
+    /** [Style.SMOOTH]: the part of the blend after which the new song is all in ([MixPlan.inBy]). */
+    private var inBy = 1.0
     /** [Style.ECHO]: the echo tail at the end; the old song's own sound stops at [length] - [tail]. */
     private var tail = 0.0
     /** The new song starts as the old one leaves on an echo ([MixPlan.cut]), not at the start of the blend. */
@@ -367,7 +369,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         // Planned before anything moves: from where both decks are now.
         val best = if (bothLive) null else given?.takeIf { it.outBeat - (if (it.cut) MixPlanner.CUT_LEAD else 0.0) > fd.beatPosition() } ?: planFor(f, t)
         cut = !bothLive && (best?.cut ?: (stretch(fd, td) > MixPlanner.TOO_FAR))
-        plan = null; inBeat = Double.NaN
+        plan = null; inBeat = Double.NaN; inBy = best?.inBy ?: 1.0
         cfBefore = mixer.crossfader; toTitle = td.title
         lowFromBefore = fd.eqLow; midFromBefore = fd.eqMid; highFromBefore = fd.eqHigh; filterFromBefore = fd.filter
         lowToBefore = td.eqLow; midToBefore = td.eqMid; highToBefore = td.eqHigh; trimToBefore = td.trimDb
@@ -497,7 +499,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
             // The old bass is gone before the echo goes on, a beat before its sound stops: the echoes carry no bass.
             Style.ECHO -> { swapWidth = minOf(2 * beat, (length - tail - 1) / 2); swapMid = length - tail - 1 - swapWidth / 2 }
             Style.QUICK -> { swapWidth = 2 * beat; swapMid = length / 2 }
-            else -> { swapWidth = minOf(4 * beat, length / 2); swapMid = length / 2 }
+            else -> { swapWidth = minOf(4 * beat, length / 2); swapMid = if (kind == Kind.BARS) MixPlan.swapAt(length, inBy) else length / 2 }
         }
     }
 
@@ -721,7 +723,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
                 eIn = if (u < pre) 0.5 * ease(u / pre) else 0.5 + 0.5 * ease((u - pre) / (dryAt - pre))
                 eOut = ease((u - dryAt) / tail)
             }
-            else -> { eIn = ease(p); eOut = eIn }
+            else -> { eIn = ease(p / inBy); eOut = ease(p) }
         }
         // Equal power: as one goes down the other comes up, so the loudness holds.
         val gOut = (gOut0 * cos(eOut * PI / 2)).toFloat().coerceIn(0f, 1f)
@@ -738,7 +740,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         if (!swapped && w >= 1) { swapped = true; say("Bass swapped") }
 
         // The new song's mids and highs open up in the first half (by the echo for an echo out).
-        val opens = if (runStyle == Style.ECHO) ease(u / dryAt) else ease((p - 0.1) / 0.45)
+        val opens = if (runStyle == Style.ECHO) ease(u / dryAt) else ease((p / inBy - 0.1) / 0.45)
         midTo.put(if (opens >= 1) 0f else (inMid0 * (1 - opens)).toFloat())
         highTo.put(if (opens >= 1) 0f else (inHigh0 * (1 - opens)).toFloat())
         when (runStyle) {

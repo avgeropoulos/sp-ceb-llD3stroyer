@@ -76,8 +76,27 @@ class MixPlannerTest {
     @Test fun aLongEmptyIntroIsSkipped() {
         val quiet = song(Part(Kind.INTRO, 24, loud = 0.1f), Part(Kind.PEAK, 16), Part(Kind.VERSE, 16), Part(Kind.OUTRO, 8))
         val p = assertNotNull(MixPlanner.plan(house, 20.0, quiet, MixPlanner.Ask(8, maxWait = 1e9, patient = true)))
-        assertEquals(16 * 4.0, p.inBeat, "the drop lands as the blend ends: $p")
+        // The old song fades out, so the drop comes in at once: under the empty bars before it, the room would go quiet.
+        assertEquals(24 * 4.0, p.inBeat, "$p")
+        assertTrue(p.inBy < 0.5, "$p")
+        assertTrue("straight into its best part" in p.why, "${p.why}")
+    }
+
+    /** With an intro that's something to listen to, the drop lands as the blend ends. */
+    @Test fun theDropLandsAsTheBlendEnds() {
+        val big = song(Part(Kind.INTRO, 24, loud = 0.6f), Part(Kind.PEAK, 16), Part(Kind.VERSE, 16), Part(Kind.OUTRO, 8))
+        val p = assertNotNull(MixPlanner.plan(house, 20.0, big, MixPlanner.Ask(8, maxWait = 1e9, patient = true)))
+        assertEquals(16 * 4.0, p.inBeat, "$p")
         assertTrue("its drop lands as the blend ends" in p.why, "${p.why}")
+    }
+
+    /** When the old song has already stopped by itself, the new one is there within a bar or two; otherwise it takes its time. */
+    @Test fun theNewSongHurriesIntoSilence() {
+        fun inBy(outro: Float) = MixPlanner.plan(
+            song(Part(Kind.INTRO, 8), Part(Kind.VERSE, 16), Part(Kind.PEAK, 16), Part(Kind.OUTRO, 16, loud = outro)), 120.0,
+            song(Part(Kind.VERSE, 32), Part(Kind.PEAK, 16), Part(Kind.OUTRO, 8)), MixPlanner.Ask(8, AutoMix.Style.SMOOTH, maxWait = 1e9, patient = true))!!.let { assertEquals(160.0, it.outBeat, "$it"); it.inBy }
+        assertTrue(inBy(0f) < 0.4, "${inBy(0f)}")
+        assertEquals(1.0, inBy(0.8f))
     }
 
     @Test fun theDjsOwnCueIsKept() {

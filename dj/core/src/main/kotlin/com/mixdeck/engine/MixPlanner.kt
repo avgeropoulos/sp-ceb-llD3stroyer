@@ -25,7 +25,19 @@ data class MixPlan(
     /** What's good about it, in a few words each, the most important first ("after the last chorus"). */
     val why: List<String> = emptyList(),
     val cut: Boolean = false,
-)
+    /**
+     * A [SMOOTH][AutoMix.Style.SMOOTH] blend's new song is all in after this part of it (1 = just as
+     * the old one is gone): sooner when the old song dies down by itself and would leave a hole.
+     */
+    val inBy: Double = 1.0,
+) {
+    /** The beat of the blend around which the basses swap: a bar line, halfway through the new song's rise. */
+    val swapAt: Double get() = swapAt(beats, inBy)
+
+    companion object {
+        fun swapAt(beats: Double, inBy: Double): Double = if (beats < 8) beats / 2 else (4 * (beats * inBy / 8).roundToInt().coerceAtLeast(1)).toDouble()
+    }
+}
 
 /**
  * Plans a blend the way a careful DJ would, from what's known about both songs ([SongMap]): it
@@ -101,9 +113,9 @@ object MixPlanner {
             val last = min(max(next, now + ask.maxWait), from.endBeat - beats - END_MARGIN)
             var s = next
             while (s <= last + 1e-6) {
-                for (b in entries(to, beats * ask.ratio, ask.ratio)) {
-                    val p = rate(from, now, next, to, ask, s, b, beats, style)
-                    if (best == null || p > best.score + 1e-6) best = MixPlan(s, b, beats, style, p)
+                for (b in entries(to, beats * ask.ratio, ask.ratio)) for (inBy in if (style == AutoMix.Style.SMOOTH) IN_BY else ALL_OF_IT) {
+                    val p = rate(from, now, next, to, ask, s, b, beats, style, inBy)
+                    if (best == null || p > best.score + 1e-6) best = MixPlan(s, b, beats, style, p, inBy = inBy)
                 }
                 s += 4
             }
@@ -145,31 +157,36 @@ object MixPlanner {
     }
 
     /** How loud the old song and the new one are at [p] (0..1 through the blend) in [style], as [AutoMix] fades them. */
-    private fun gains(style: AutoMix.Style, p: Double, beats: Double): Pair<Double, Double> {
+    private fun gains(style: AutoMix.Style, p: Double, beats: Double, inBy: Double = 1.0): Pair<Double, Double> {
         val e = AutoMix.Companion::ease
         val (out, inn) = when (style) {
             AutoMix.Style.FILTER -> e((p - 0.6) / 0.4) to e(p / 0.55)
             AutoMix.Style.ECHO -> { val dry = 1 - min(4.0, beats / 4) / beats; e((p - dry) / (1 - dry)) to if (p < dry) 0.5 * e(p / dry) else 1.0 }
-            else -> e(p) to e(p)
+            else -> e(p) to e(p / inBy)
         }
         return cos(out * PI / 2) to sin(inn * PI / 2)
     }
 
-    private fun rate(from: Song, now: Double, next: Double, to: Song, ask: Ask, s: Double, b: Double, beats: Double, style: AutoMix.Style): Double {
+    private fun rate(from: Song, now: Double, next: Double, to: Song, ask: Ask, s: Double, b: Double, beats: Double, style: AutoMix.Style, inBy: Double): Double {
         val a = from.map; val m = to.map
         val bars = (beats / 4).roundToInt().coerceAtLeast(1)
         // ---- the blend, bar by bar
         var sing = 0.0; var quiet = 0.0; var bare = 0.0; var both = 0.0
         for (i in 0 until bars) {
-            val (ga, gb) = gains(style, (i + 0.5) / bars, beats)
+            val (ga, gb) = gains(style, (i + 0.5) / bars, beats, inBy)
             val x = SongMap.barOf(s) + i; val y = SongMap.barOf(b + i * 4 * ask.ratio)
             val over = min(1.0, 2 * min(ga, gb))
             sing += a.vocalsAt(x) * m.vocalsAt(y) * over
-            quiet += hole(a.loudAt(x), ga, m.loudAt(y), gb)
+            // (Early and late in the bar: a last chord dies away within it, and a song that comes in slowly isn't there yet.)
+            for (part in EARLY_AND_LATE) {
+                val (oa, ob) = gains(style, (i + part) / bars, beats, inBy)
+                val la = if (part < 0.5) a.loudAt(x) else min(a.loudAt(x), (a.loudAt(x) + a.loudAt(x + 1)) / 2)
+                quiet += 0.5 * hole(la, oa, m.loudAt(y), ob)
+            }
             bare += max(0.0, 0.35 - max(a.drumsAt(x) * ga, m.drumsAt(y) * gb))
             both += min(1.0, over) * min(1f, a.loudAt(x) + 0.2f) * min(1f, m.loudAt(y) + 0.2f)
         }
-        var score = 60.0 - 40 * sing / bars - 25 * quiet / bars - 4 * quiet - 12 * bare / bars
+        var score = 60.0 - 40 * sing / bars - 25 * quiet / bars - 5 * quiet - 12 * bare / bars - 2 * (1 - inBy)
         // A long stretch of singing over singing is worse than a moment of it.
         score -= 3 * max(0.0, sing - 0.5)
         // ---- keys that clash: every bar the two are heard together costs
@@ -189,7 +206,7 @@ object MixPlanner {
         // ---- where the new one comes in, and what's left once it's alone
         val alone = SongMap.barOf(b + beats * ask.ratio + 0.01)
         score += if (to.cueFixed) 0.0 else 0.35 * phrase(m, SongMap.barOf(b))
-        score += landing(m, alone, 1.0) + landing(m, SongMap.barOf(b + 4 * floor(beats / 8) * ask.ratio), 0.4)
+        score += landing(m, alone, 1.0) + landing(m, SongMap.barOf(b + MixPlan.swapAt(beats, inBy) * ask.ratio + 0.01), 0.4)
         score -= entering(to, b, alone)
 
         // ---- style and length: what was asked for, unless something else is clearly better
@@ -239,7 +256,11 @@ object MixPlanner {
         return (-(db + 3.5) / 10).coerceIn(0.0, 1.25)
     }
 
-    private const val CUT_PRICE = 14.0
+    private const val CUT_PRICE = 24.0
+    /** How soon in a smooth blend the new song may be all in ([MixPlan.inBy]). */
+    private val IN_BY = listOf(1.0, 0.6, 0.3, 0.12)
+    private val EARLY_AND_LATE = doubleArrayOf(0.25, 0.75)
+    private val ALL_OF_IT = listOf(1.0)
 
     /** Points for a place [bar] in a song: a new part starts there, or it's a whole phrase into one. */
     private fun phrase(m: SongMap, bar: Int): Double {
@@ -305,6 +326,7 @@ object MixPlanner {
             return out
         }
         if (landed?.kind == SongMap.Kind.PEAK) out += "its drop lands as the blend ends"
+        else if (p.inBy < 0.5 && m.sections.any { it.kind == SongMap.Kind.PEAK && it.start == SongMap.barOf(p.inBeat) }) out += "straight into its best part"
         else if (landed?.kind == SongMap.Kind.VERSE) out += "its first verse starts as the blend ends"
         val bars = (p.beats / 4).roundToInt()
         if (ask.keyFit < 0.3 && p.beats < ask.bars * 4) out += "short, because the keys clash"
