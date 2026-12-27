@@ -37,7 +37,7 @@ class TwistsTest {
         }
         // Styles far from 107 BPM never come up, whatever the luck.
         val seen = (0 until 50).flatMap { Twists.plan(107.0, 7f, count = 4, random = Random(it)) }.map { it.bucket.id }.toSet()
-        assertFalse("house" in seen || "techno" in seen || "reggae" in seen, "seen: $seen")
+        assertFalse("house" in seen || "eurodance" in seen || "reggae" in seen, "seen: $seen")
         assertTrue("funk" in seen && "afrobeats" in seen && "newjack" in seen, "seen: $seen")
     }
 
@@ -58,20 +58,9 @@ class TwistsTest {
     }
 
     @Test fun sceneOfTheSongFromItsTitle() {
-        assertEquals(setOf("deephouse", "house"), Twists.sceneOf("Daft Punk - One More Time (Deep House Remix)"))
+        assertEquals(setOf("house"), Twists.sceneOf("Daft Punk - One More Time (Deep House Remix)"))
         assertTrue("reggaeton" in Twists.sceneOf("Daddy Yankee - Gasolina (Reggaeton Mix)"))
         assertTrue(Twists.sceneOf("Nelly - Hot in Herre").isEmpty())
-    }
-
-    @Test fun camelotNeighbours() {
-        assertTrue(Twists.camelotNeighbours(key("8A"), key("8A")))
-        assertTrue(Twists.camelotNeighbours(key("8A"), key("9A")))
-        assertTrue(Twists.camelotNeighbours(key("8A"), key("7A")))
-        assertTrue(Twists.camelotNeighbours(key("8A"), key("8B")))
-        assertTrue(Twists.camelotNeighbours(key("12A"), key("1A")))
-        assertFalse(Twists.camelotNeighbours(key("8A"), key("9B")))
-        assertFalse(Twists.camelotNeighbours(key("8A"), key("10A")))
-        assertFalse(Twists.camelotNeighbours(key("8A"), key("3A")))
     }
 
     @Test fun onlySongsThatReallyMixBecomeTwists() {
@@ -82,12 +71,39 @@ class TwistsTest {
         assertEquals("tempo", misfit(track("fast", 120.0, "8A")))
         assertEquals("tempo", misfit(track("nobeat", 0.0, "8A")))
         assertEquals("key", misfit(track("clash", 107.0, "3A")))
-        assertEquals("key", misfit(track("far", 107.0, "10A")))
+        assertNull(misfit(track("boost", 107.0, "10A")), "two steps up lifts the energy")
+        assertEquals("key", misfit(track("drop", 107.0, "6A")))
+        assertNull(misfit(track("nudged", 107.0 / 1.02, "8A")), "+2%: a third of a semitone off, most of the harmony is left")
+        assertEquals("key", misfit(track("between", 107.0 / 1.03, "8A")), "+3%: right between two keys")
         assertEquals("energy", misfit(track("calm", 107.0, "8A", energy = 3f)))
-        // An unreliable key only passes when everything else fits very well.
-        val unsure = track("unsure", 107.0, "3A", conf = 0.1f)
-        val s = NextTrack.score(now, unsure)
-        assertEquals(if (s.stars >= 4) null else "key", Twists.misfit(s, seed))
+    }
+
+    @Test fun anUnsureKeyIsNoClash() {
+        fun misfit(c: TrackProfile, keyLock: Boolean = false) = Twists.misfit(NextTrack.score(NowPlaying(seed, 0.0, keyLock = keyLock), c), seed, keyLock)
+        assertNull(misfit(track("unsure", 107.0, "2A", energy = 6f, conf = 0.05f)), "nobody knows its key, so nothing says that it clashes")
+        assertNull(misfit(track("none", 105.0, null, energy = 6f, conf = 0f)))
+        assertNull(misfit(track("near", 104.5, "2A", energy = 6f, conf = 0.1f)), "2.4%: the keys hardly move")
+        assertEquals("key", misfit(track("guess", 107.0, "2A", energy = 6f, conf = 0.2f)), "as far as anybody can hear, it clashes")
+        assertEquals("key", misfit(track("moved", 102.0, null, energy = 5.5f, conf = 0f)), "4.9% moves the keys by most of a semitone")
+        assertNull(misfit(track("moved", 102.0, null, energy = 5.5f, conf = 0f), keyLock = true), "not with key lock")
+        assertEquals("key", misfit(track("sure", 107.0, "3A", conf = 0.5f)), "a sure one that clashes stays out")
+        assertEquals("energy", misfit(track("calm", 107.0, null, energy = 4.5f, conf = 0f)))
+        val s = NextTrack.score(now, track("unsure", 107.0, "8A", conf = 0.05f))
+        assertFalse(Twists.keysSure(seed, s.track))
+        assertEquals("Twist: 70s disco at the same 107 BPM", Twists.reason(bucket("disco"), s, 107.0, Twists.keysSure(seed, s.track)), "no claim about keys nobody knows")
+    }
+
+    @Test fun stylesWhereMostSongsSyncComeFirst() {
+        fun plan(id: String, hd: Int = 0) = TwistPlan(bucket(id), hd, 0.0, 0.0)
+        assertEquals(1.0, Twists.syncShare(112.0, plan("amapiano")), 1e-9, "108 to 116: every song is within 6%")
+        assertEquals(12.84 / 30, Twists.syncShare(107.0, plan("kpop")), 1e-9, "100 to 130: fewer than half")
+        assertEquals(1.0, Twists.syncShare(87.0, plan("dnb", 1)), 1e-9, "at double time")
+        assertTrue(Twists.syncShare(107.0, plan("kpop"), Twists.MAX_TEMPO_LOCKED) > Twists.syncShare(107.0, plan("kpop")))
+        assertEquals(0.0, Twists.syncShare(107.0, plan("dnb")))
+        val n = HashMap<String, Int>()
+        repeat(400) { for (p in Twists.plan(108.0, 7f, count = 3, random = Random(it))) n.merge(p.bucket.id, 1, Int::plus) }
+        assertTrue(n["newjack"]!! > 1.4 * n["kpop"]!!, "$n")
+        assertTrue(n.size >= 8, "still a surprise every time: $n")
     }
 
     @Test fun reasonSaysStyleTempoAndKey() {

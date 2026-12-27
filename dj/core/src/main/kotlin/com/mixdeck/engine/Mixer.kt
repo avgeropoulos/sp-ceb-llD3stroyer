@@ -37,6 +37,8 @@ class Mixer(val sampleRate: Int) {
     var masterLevel = 0f; private set
 
     private val limiter = Limiter(sampleRate)
+    /** Keeps the headphone side of the split cue level with the mix, which comes out of the [limiter] a little later. */
+    private val cueLine = DelayLine(limiter.delay)
     private var bufA = FloatArray(0)
     private var bufB = FloatArray(0)
     private var bufCue = FloatArray(0)
@@ -47,6 +49,25 @@ class Mixer(val sampleRate: Int) {
     private var lastXb = 1f
     private var lastVa = Float.NaN
     private var lastVb = Float.NaN
+    private var lastMaster = Float.NaN
+    private val seams = Array(2) { Seam((sampleRate * 0.003).toInt()) }
+
+    /** What's heard of a deck, after its faders. When its sound is cut off, this goes on from the last sample and leaves it over [len] samples: no click. */
+    private class Seam(private val len: Int) {
+        private var endL = 0f; private var endR = 0f
+        private var offL = 0f; private var offR = 0f; private var left = 0
+
+        fun process(buf: FloatArray, frames: Int, cut: Boolean) {
+            if (frames == 0) return
+            if (cut) { offL = endL - buf[0]; offR = endR - buf[1]; left = len }
+            for (i in 0 until minOf(left, frames)) {
+                val f = (left - i).toFloat() / len
+                buf[i * 2] += offL * f; buf[i * 2 + 1] += offR * f
+            }
+            left = maxOf(0, left - frames)
+            endL = buf[frames * 2 - 2]; endR = buf[frames * 2 - 1]
+        }
+    }
 
     /** The channel gains (crossfader and MIX, before the volume faders) the last block ended on, for deck A and B. */
     val channelGains: Pair<Float, Float> get() = lastXa to lastXb
@@ -66,11 +87,35 @@ class Mixer(val sampleRate: Int) {
     /** MIX: the one-tap blend into the song waiting on the other deck. */
     val autoMix = AutoMix(this)
 
-    /** MIX was tapped: start a blend, or take over the one that's running. */
+    /** MIX was tapped: start a blend, or take over the one that's running. Don't hold [lock] ([AutoMix.pressed]). */
     fun mixPressed() = autoMix.pressed()
 
-    /** Matches deck [i]'s tempo and phase to the other deck. */
-    fun sync(i: Int) = decks[i].syncTo(decks[1 - i])
+    /** Keeps the two songs on the same beat once they are. */
+    val beatLock = BeatLock(this)
+
+    /** Matches deck [i]'s tempo and phase to the other deck, and keeps it on its beat while both play. */
+    fun sync(i: Int) {
+        val o = decks[1 - i]
+        if (!live(0) || !live(1)) return decks[i].syncTo(o, change = changeToCome(1 - i))
+        if (beatLock.byMix) return // MIX keeps them together, and sees to the tempos
+        decks[i].syncTo(o)
+        if (!autoMix.synced(i)) beatLock.hold(i, atOnce = true)
+    }
+
+    /** How much deck [k]'s tempo is changed, or will be when it's still on its way back to its own after a MIX. */
+    private fun changeToCome(k: Int) = if (live(k)) autoMix.changeToCome(k) else decks[k].pitch
+
+    /**
+     * Moves the song on deck [i] to a key that fits next to the other deck's, when it has key lock on
+     * and the DJ hasn't picked a key for it ([Deck.keyPicked]). Used when a suggestion is loaded.
+     */
+    fun matchKey(i: Int) {
+        val d = decks[i]; val o = decks[1 - i]
+        if (d.keyLock && !d.keyPicked && o.loaded) d.keyShift = NextTrack.shiftToFit(o, d, change = changeToCome(1 - i)) ?: 0
+    }
+
+    /** Both decks have key lock on: a tempo change moves nobody's key, so suggestions compare the songs' own keys. */
+    val keysLocked get() = decks.all { it.keyLock }
 
     /** Deck [k] is really playing (holding CUE to pre-listen doesn't count). */
     private fun live(k: Int) = decks[k].let { it.playing && !it.previewing }
@@ -85,21 +130,23 @@ class Mixer(val sampleRate: Int) {
 
     /**
      * ▶ on deck [i] (the console's button and the keyboard). Plays or pauses, except when the
-     * other deck plays in time with this one and quantize is on: then the deck starts exactly on
-     * the other deck's beat, now if that beat has only just gone by, else on the next one
-     * ([Deck.pendingStart]; a second press cancels the wait). Does nothing on an empty deck.
+     * other deck plays in time with this one (or twice or half as fast) and quantize is on: then the
+     * deck starts exactly on the other deck's beat, now if that beat has only just gone by, else on
+     * the next one ([Deck.pendingStart]; a second press cancels the wait). Does nothing on an empty deck.
      */
     fun playPressed(i: Int) {
         val d = decks[i]; val o = decks[1 - i]
         if (!d.loaded) return
         if (d.pendingStart) { d.pendingStart = false; return }
+        if (live(1 - i) && !live(i)) autoMix.joins(i)
         if (d.previewing || d.playing) { d.playPause(); return }
         val bp = d.beatPosition()
+        val r = d.pace / o.pace
         val inTime = quantize && live(1 - i) && d.bpm > 0 && o.bpm > 0 &&
-            abs(d.effectiveBpm / o.effectiveBpm - 1) < 0.005 && abs(bp - Math.round(bp)) < 0.02
+            abs(r / beatsPer(r) - 1) < (if (d.moves || o.moves) 0.03 else 0.005) && abs(bp - Math.round(bp)) < 0.02
         if (!inTime) { d.playPause(); return }
         val phase = o.beatPhase()
-        if (phase <= 0.2) d.startAt(d.nearestBeat(d.position) + phase * d.framesPerBeat)
+        if (phase <= 0.2) { d.startAt(d.beatsAfter(d.position, phase * beatsPer(r))); beatLock.hold(i, atOnce = true) }
         else { d.pendingStart = true; pendingBeat[i] = floor(o.beatPosition()).toLong(); pendingPhase[i] = phase }
     }
 
@@ -117,7 +164,7 @@ class Mixer(val sampleRate: Int) {
                 else -> {
                     val ph = o.beatPhase()
                     if (floor(o.beatPosition()).toLong() != pendingBeat[k] || ph < pendingPhase[k]) {
-                        d.startAt(d.nearestBeat(d.position) + ph * d.framesPerBeat)
+                        d.startAt(d.beatsAfter(d.position, ph * beatsPer(d.pace / o.pace))); beatLock.hold(k, atOnce = true)
                     } else pendingPhase[k] = ph
                 }
             }
@@ -130,6 +177,7 @@ class Mixer(val sampleRate: Int) {
         }
         startPending()
         autoMix.step(frames)
+        beatLock.step(frames)
         val a = decks[0]; val b = decks[1]
         a.render(bufA, frames)
         b.render(bufB, frames)
@@ -145,7 +193,9 @@ class Mixer(val sampleRate: Int) {
         lastXa = xa; lastXb = xb; lastVa = va; lastVb = vb
         val inv = 1f / frames.coerceAtLeast(1)
         val anyCue = a.headphone || b.headphone
-        val m = master
+        val m1 = master
+        val m0 = if (lastMaster.isNaN()) m1 else lastMaster
+        lastMaster = m1
         var peak = 0f
         for (i in 0 until frames) {
             val f = (i + 1) * inv
@@ -154,23 +204,27 @@ class Mixer(val sampleRate: Int) {
             smoothXb += (xb0 + (xb - xb0) * f - smoothXb) * 0.02f
             val ga = (va0 + (va - va0) * f) * smoothXa
             val gb = (vb0 + (vb - vb0) * f) * smoothXb
-            for (ch in 0..1) {
-                val k = i * 2 + ch
-                out[k] = (bufA[k] * ga + bufB[k] * gb) * m
-                if (splitCue) {
-                    bufCue[k] = if (anyCue) {
-                        (if (a.headphone) bufA[k] else 0f) + (if (b.headphone) bufB[k] else 0f)
-                    } else out[k]
-                }
+            for (k in i * 2..i * 2 + 1) {
+                if (splitCue) bufCue[k] = (if (a.headphone) bufA[k] else 0f) + (if (b.headphone) bufB[k] else 0f)
+                bufA[k] *= ga; bufB[k] *= gb
             }
         }
-        sampler.render(out, frames, m)
-        bass.render(out, frames, m)
+        seams[0].process(bufA, frames, a.takeCut()); seams[1].process(bufB, frames, b.takeCut())
+        for (i in 0 until frames) {
+            val m = m0 + (m1 - m0) * (i + 1) * inv
+            for (k in i * 2..i * 2 + 1) {
+                out[k] = (bufA[k] + bufB[k]) * m
+                if (splitCue && !anyCue) bufCue[k] = out[k]
+            }
+        }
+        sampler.render(out, frames, m1)
+        bass.render(out, frames, m1)
         limiter.process(out, frames)
         for (i in 0 until frames * 2) { val v = abs(out[i]); if (v > peak) peak = v }
         masterLevel = maxOf(peak, masterLevel * 0.85f)
         tap?.invoke(out, frames)
-        if (splitCue) {
+        if (!splitCue) cueLine.clear() else {
+            cueLine.process(bufCue, frames)
             for (i in 0 until frames) {
                 val mono = (out[i * 2] + out[i * 2 + 1]) * 0.5f
                 val cue = ((bufCue[i * 2] + bufCue[i * 2 + 1]) * 0.5f).coerceIn(-1f, 1f)
@@ -178,6 +232,11 @@ class Mixer(val sampleRate: Int) {
                 out[i * 2 + 1] = cue
             }
         }
+    }
+
+    companion object {
+        /** Whether both decks have key lock on until the DJ says otherwise. */
+        const val KEY_LOCK = true
     }
 }
 

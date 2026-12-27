@@ -6,6 +6,15 @@ import kotlin.test.assertNull
 
 /** The short ☰ menu, the same on both apps. */
 class MenusTest {
+    @Test fun longMessagesAreBrokenIntoLines() {
+        assertEquals("one two\nthree\nfour five", Menus.lines("one two three four five", 9))
+        assertEquals("a line\n\nand another", Menus.lines("a line\n\nand another", 11))
+        assertEquals("exactly\nten chars", Menus.lines("exactly ten chars", 9))
+        assertEquals("averylongword\nhere", Menus.lines("averylongword here", 5))
+        assertEquals("", Menus.lines(""))
+        assertEquals("  indented", Menus.lines("  indented", 20))
+    }
+
     @Test fun withoutUpdateNews() {
         val m = Menus.mainMenu(null, "1.123", computer = false)
         assertEquals(listOf(MenuItem.LEARN, MenuItem.HELP, MenuItem.MIXES, MenuItem.SETTINGS, MenuItem.MIDI, MenuItem.CHECK), m.map { it.first })
@@ -57,11 +66,12 @@ class MenusTest {
         assertEquals("MIX blends over 8 bars", Menus.Settings.mixCaption(8))
         assertEquals("MIX blends over 16 bars", Menus.Settings.mixCaption(16, com.mixdeck.engine.AutoMix.Style.ECHO))
         assertEquals("Quick takes 4 beats; the other styles blend over 8 bars", Menus.Settings.mixCaption(8, com.mixdeck.engine.AutoMix.Style.QUICK))
-        assertEquals(listOf("Smooth", "Echo out", "Filter", "Quick"), com.mixdeck.engine.AutoMix.STYLES.map { Menus.Settings.styleLabel(it) })
+        assertEquals(listOf("Auto", "Smooth", "Echo out", "Filter", "Quick"), com.mixdeck.engine.AutoMix.STYLES.map { Menus.Settings.styleLabel(it) })
         assertEquals("MIX style", Menus.Settings.MIX_STYLE)
         // Hosts save the style by name; anything unknown is the default.
         assertEquals(com.mixdeck.engine.AutoMix.Style.ECHO, com.mixdeck.engine.AutoMix.Style.of("ECHO"))
-        assertEquals(com.mixdeck.engine.AutoMix.Style.SMOOTH, com.mixdeck.engine.AutoMix.Style.of(null))
+        assertEquals(com.mixdeck.engine.AutoMix.Style.AUTO, com.mixdeck.engine.AutoMix.Style.of(null))
+        assertEquals("MIX blends over up to 8 bars", Menus.Settings.mixCaption(8, com.mixdeck.engine.AutoMix.Style.AUTO))
         assertEquals("MixDeck 1.123 · YouTube downloads are for personal use only.", Menus.guideFooter("1.123"))
     }
 

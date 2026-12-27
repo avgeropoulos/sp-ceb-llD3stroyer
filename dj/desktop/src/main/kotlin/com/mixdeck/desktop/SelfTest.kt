@@ -3,7 +3,10 @@ package com.mixdeck.desktop
 import com.mixdeck.engine.Analyzer
 import com.mixdeck.engine.FeatureExtractor
 import com.mixdeck.engine.Mixer
+import com.mixdeck.engine.MusicalKey
 import com.mixdeck.engine.ShortArrayPcm
+import com.mixdeck.engine.SongMap
+import com.mixdeck.engine.TrackAnalysis
 import com.mixdeck.engine.WavWriter
 import com.mixdeck.ui.Console
 import com.mixdeck.ui.Menus
@@ -23,6 +26,30 @@ import kotlin.math.sin
  * CI runs it on every OS before publishing.
  */
 object SelfTest {
+    /** The parts of the made-up songs, in bars, after an intro. */
+    private val parts = listOf(SongMap.Kind.VERSE to 16, SongMap.Kind.PEAK to 8, SongMap.Kind.VERSE to 16, SongMap.Kind.PEAK to 8,
+        SongMap.Kind.BREAK to 8, SongMap.Kind.BUILD to 4, SongMap.Kind.PEAK to 16, SongMap.Kind.OUTRO to 8)
+
+    /** A whole song at 100 BPM, quiet and at a low sample rate (only its length matters here). */
+    private fun wholeSong(intro: Int) = FloatArray((intro + parts.sumOf { it.second }) * 4 * 60 * 80) { (sin(2 * PI * 110 * it / 8000) * 0.05).toFloat() }
+        .let { ShortArrayPcm.fromFloats(it, it, 8000) }
+
+    private fun wholeSongAnalysis(intro: Int, key: String): TrackAnalysis {
+        val all = listOf(SongMap.Kind.INTRO to intro) + parts
+        val sections = ArrayList<SongMap.Section>()
+        for ((k, n) in all) sections += SongMap.Section(k, sections.lastOrNull()?.end ?: 0, (sections.lastOrNull()?.end ?: 0) + n)
+        val bars = sections.last().end
+        fun of(vararg v: Float) = FloatArray(bars) { b -> v[sections.first { b < it.end }.kind.ordinal] }
+        val loud = of(0.35f, 0.7f, 0.75f, 1f, 0.4f, 0.45f)
+        val map = SongMap(0, loud, of(0.5f, 0.9f, 0.8f, 1f, 0.1f, 0.8f), of(0.2f, 0.8f, 0.5f, 1f, 0.1f, 0.6f), of(0f, 0.9f, 0.4f, 0.9f, 0.5f, 0.05f), sections)
+        val bins = bars * 4 * 60 * 150 / 100
+        val beatBins = 150 * 60 / 100
+        val peak = FloatArray(bins) { i -> loud[i / (beatBins * 4)] * (0.55f + 0.4f * exp(-(i % beatBins) / 18.0).toFloat()) }
+        val bass = FloatArray(bins) { i -> (0.75f * exp(-(i % beatBins) / 22.0)).toFloat() }
+        val treble = FloatArray(bins) { i -> if ((i + beatBins / 2) % beatBins < 10) 0.6f else 0.15f }
+        return TrackAnalysis(100.0, 0.0, 150, peak, bass, treble, MusicalKey.fromCamelot(key), 0.8f, map = map)
+    }
+
     fun run(dir: File): Boolean {
         dir.mkdirs()
         val sr = 44100
@@ -45,6 +72,12 @@ object SelfTest {
         val secs = pcm.frames / pcm.sampleRate.toDouble()
         println("ffmpeg: m4a ${m4a.length()} bytes, decoded ${"%.2f".format(secs)} s at ${pcm.sampleRate} Hz")
         if (secs < 19.5 || secs > 20.5) { println("FAIL: wrong length"); return false }
+        // 2b. Files for DJs hold the drums, bass and voice as further soundtracks: the first is the song (here the other one is silent).
+        val two = File(dir, "two-tracks.m4a")
+        SelfTest::class.java.getResourceAsStream("/selftest-two-tracks.m4a")!!.use { i -> two.outputStream().use { i.copyTo(it) } }
+        val loud = Analyzer.loudnessDb(Ffmpeg.decode(two))
+        println("two soundtracks: ${"%.1f".format(loud)} dB")
+        if (!(loud > -40)) { println("FAIL: played the wrong soundtrack"); return false }
         // 3. Analyse and mix.
         val a = Analyzer.analyze(pcm)
         println("analysis: ${"%.2f".format(a.bpm)} BPM")
@@ -74,7 +107,7 @@ object SelfTest {
         m.decks[1].pitch = 0.06 // one semitone up, so the key readout shows the arrow
         val buf = FloatArray(512)
         repeat(500) { m.render(buf, 256) }
-        // 3c. MIX: deck A plays, MIX blends into deck B; drawn halfway (bar 5 of 8, as the basses swap).
+        // 3c. MIX: deck A plays, MIX blends into deck B; drawn halfway, as the basses swap (how long it takes is MIX's choice).
         val mm = Mixer(48000)
         mm.decks[0].load(pcm, a, "Self test", "MixDeck", Analyzer.loudnessDb(pcm))
         mm.decks[1].load(kp, Analyzer.analyze(kp).withKey(f.key, f.keyConfidence), "Second deck", "MixDeck", -14.0)
@@ -82,10 +115,17 @@ object SelfTest {
         repeat(48000 / 256) { mm.render(buf, 256) }
         mm.mixPressed()
         var guard = 0
-        while ((mm.autoMix.state != com.mixdeck.engine.AutoMix.State.RUNNING || mm.autoMix.done < 16.5) && guard++ < 48000 * 15 / 256) mm.render(buf, 256)
+        while ((mm.autoMix.state != com.mixdeck.engine.AutoMix.State.RUNNING || mm.autoMix.done < mm.autoMix.length / 2 + 0.5) && guard++ < 48000 * 15 / 256) mm.render(buf, 256)
         println("mix: ${mm.autoMix.state} bar ${mm.autoMix.current()} of ${mm.autoMix.runBars}, crossfader ${"%.2f".format(mm.crossfader)}")
-        if (mm.autoMix.state != com.mixdeck.engine.AutoMix.State.RUNNING || mm.autoMix.current() != 5) { println("FAIL: MIX didn't run"); return false }
-        // 4. Draw the console (plain, key, tutorial) to check fonts and drawing.
+        if (mm.autoMix.state != com.mixdeck.engine.AutoMix.State.RUNNING || mm.autoMix.current() != mm.autoMix.runBars / 2 + 1) { println("FAIL: MIX didn't run"); return false }
+        // 3d. Two whole songs whose parts are known: MIX finds the best place, and Auto DJ goes there.
+        val am = Mixer(48000)
+        am.decks[0].load(wholeSong(intro = 8), wholeSongAnalysis(8, "8A"), "Hot in Herre", "Nelly", -12.0)
+        am.decks[1].load(wholeSong(intro = 4), wholeSongAnalysis(4, "9A"), "Grillz", "Nelly, Paul Wall", -12.0)
+        am.decks[0].play(); am.decks[0].seekFraction(0.55); am.crossfader = -1f
+        repeat(20) { am.render(buf, 256) }
+        // 4. Draw the console (plain, key, tutorial) to check fonts and drawing. (KEY is lit unless the DJ switches it off.)
+        for (x in listOf(mm, am)) x.decks.forEach { it.keyLock = Mixer.KEY_LOCK }
         TextMetrics.current = Fonts
         // "Up next" on a song strip's second line: a song queued on deck A, one downloading for deck B.
         var upNext = arrayOfNulls<String>(2)
@@ -103,16 +143,29 @@ object SelfTest {
         // "start-notice": the newcomer's card with a notice over its title.
         // "key": the button labels with their key caps. "tutorial-wait" / "tutorial-failed": step 1 getting its songs, or failing to.
         // Every mode is drawn at the window's usual size (mode.png) and at its smallest (mode-small.png).
-        val modes = listOf("console", "key", "tutorial", "notice", "notice-long", "mix", "upnext", "mix-upnext",
+        // "place": the songs' parts and the best place to MIX; "auto": Auto DJ on, counting down to it.
+        val modes = listOf("console", "key", "place", "auto", "tutorial", "notice", "notice-long", "mix", "upnext", "mix-upnext",
             "start", "start-returning", "start-notice", "tutorial-wait", "tutorial-failed", "bass")
             .flatMap { listOf(Triple(it, it, 1600 to 820), Triple(it, "$it-small", 1100 to 560)) }
-        val empty = Mixer(48000)
+        val empty = Mixer(48000).apply { decks.forEach { it.keyLock = Mixer.KEY_LOCK } }
         for ((mode, file, size) in modes) {
             val (w, h) = size
             val small = file.endsWith("-small")
             val mixing = mode.startsWith("mix")
             val starting = mode.startsWith("start") || mode.startsWith("tutorial-")
-            val c = Console(if (mixing) mm else if (starting) empty else m, host, computer = true)
+            val whole = mode == "place" || mode == "auto"
+            val c = Console(if (whole) am else if (mixing) mm else if (starting) empty else m, host, computer = true)
+            if (mode == "place") c.autoDj.advise()
+            if (mode == "auto") {
+                c.autoTapped()
+                val until = System.nanoTime() + 5_000_000_000
+                while (c.autoDj.plan == null && System.nanoTime() < until) Thread.sleep(20)
+            }
+            if (whole) {
+                val p = c.autoDj.plan
+                println("$file: out at beat ${p?.outBeat}, in at beat ${p?.inBeat}, ${p?.beats} beats, ${p?.style}, ${p?.why}, in ${c.autoDj.secondsToMix()?.toInt()} s")
+                if (p == null) { println("FAIL: no place to MIX found"); return false }
+            }
             c.newcomer = mode.startsWith("start") && !mode.contains("returning")
             loading = when (mode) {
                 "tutorial-wait" -> arrayOf("Downloading Air Force Ones… 37%", "Up next: Grillz")
@@ -149,12 +202,13 @@ object SelfTest {
             g.dispose()
             ImageIO.write(img, "png", File(dir, "$file.png"))
             if (mode == "bass") c.bassOpen = false
+            c.autoDj.stop()
         }
         println("drew console to ${dir.path}")
         // 4b. The Settings panel (☰ → Settings…), as the computer shows it.
         runCatching {
             com.formdev.flatlaf.FlatDarkLaf.setup()
-            val sp = SettingsPanel(m, saved = {}, checkUpdates = {}, openMixes = {}, done = {})
+            val sp = SettingsPanel(m, saved = {}, checkUpdates = {}, openMixes = {}, done = {}, getReady = true) {}
             sp.size = java.awt.Dimension(maxOf(560, sp.preferredSize.width), maxOf(400, sp.preferredSize.height))
             fun layoutAll(c: java.awt.Component) { if (c is java.awt.Container) { c.doLayout(); c.components.forEach(::layoutAll) } }
             layoutAll(sp)

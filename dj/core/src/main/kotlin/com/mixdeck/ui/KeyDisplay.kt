@@ -19,11 +19,11 @@ object KeyDisplay {
     fun color(k: MusicalKey): Int = hsv((180f - (k.camelotNumber - 1) * 30f + 360f) % 360f, 0.5f, 1f)
 
     /**
-     * The key a deck sounds in right now, e.g. "8A"; "3A↑" when the tempo slider has moved it up
-     * (no key lock: +6% ≈ one semitone); "~8A" when the slider leaves it between two keys.
-     * Null when the key is unknown or unreliable.
+     * The key a deck sounds in right now, e.g. "8A"; "3A↑" when it has moved up: by the tempo slider
+     * (+6% ≈ one semitone) or, with key lock, to fit the other deck. "~8A" when the slider leaves it
+     * between two keys. Null when the key is unknown or unreliable.
      */
-    fun label(d: Deck): String? = sounding(d.key, d.analysis?.keyConfidence ?: 0f, d.pitch)?.let { (k, shift, between) ->
+    fun label(d: Deck): String? = sounding(d.key, d.analysis?.keyConfidence ?: 0f, d.pitchSemitones)?.let { (k, shift, between) ->
         (if (between) "~" else "") + k.camelot + when { shift > 0 -> "↑"; shift < 0 -> "↓"; else -> "" }
     }
 
@@ -47,12 +47,11 @@ object KeyDisplay {
 
     /** The colour for [label]'s key, or [fallback]. */
     fun labelColor(d: Deck, fallback: Int): Int =
-        sounding(d.key, d.analysis?.keyConfidence ?: 0f, d.pitch)?.let { color(it.first) } ?: fallback
+        sounding(d.key, d.analysis?.keyConfidence ?: 0f, d.pitchSemitones)?.let { color(it.first) } ?: fallback
 
     /** (key you hear, whole semitones it moved, whether it sits between two keys). */
-    private fun sounding(key: MusicalKey?, confidence: Float, pitch: Double): Triple<MusicalKey, Int, Boolean>? {
+    private fun sounding(key: MusicalKey?, confidence: Float, st: Double): Triple<MusicalKey, Int, Boolean>? {
         if (key == null || confidence < MIN_CONFIDENCE) return null
-        val st = MusicalKey.semitonesForSpeed(1 + pitch)
         val n = st.roundToInt()
         return Triple(key.transpose(n), n, MusicalKey.wholeSemitones(st) == null)
     }

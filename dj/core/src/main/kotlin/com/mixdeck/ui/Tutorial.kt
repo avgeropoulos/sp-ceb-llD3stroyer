@@ -96,7 +96,10 @@ object Tutorials {
                     "to match \"Air Force Ones\". SYNC lights up when they match.",
                 done = { m ->
                     val x = m.da(); val y = m.db()
-                    if (x.bpm > 0 && y.bpm > 0 && abs(x.effectiveBpm - y.effectiveBpm) < 0.05) syncWasHit = true
+                    // (A band's tempo wanders: the two then only have to be close, once SYNC has moved the slider.)
+                    val wanders = x.moves || y.moves
+                    if (x.bpm > 0 && y.bpm > 0 && abs(x.effectiveBpm - y.effectiveBpm) < (if (wanders) 0.03 * x.effectiveBpm else 0.05) &&
+                        (!wanders || y.pitch != 0.0)) syncWasHit = true
                     syncWasHit || x.bpm <= 0 || y.bpm <= 0
                 }),
             TutorialStep(listOf("pitch1"), "What SYNC did",
@@ -135,7 +138,8 @@ object Tutorials {
             TutorialStep(listOf("rec", "next", "mix"), "You did it!",
                 "That's a full mix: sync, cut the bass, blend, swap, echo out. Next time tap REC first and your set is saved in My mixes. " +
                     "Tap NEXT for a song that fits after \"Grillz\" and keep going! (Tap ? any time to see what every button does.) " +
-                    "Next time, tap NEXT, pick a song and tap MIX: MixDeck does this whole blend for you."),
+                    "Next time, tap NEXT, pick a song and tap MIX: MixDeck does this whole blend for you. " +
+                    "Or tap AUTO, and it picks the songs and mixes them all by itself."),
         )
         return Tutorial("Nelly: Air Force Ones → Grillz", steps)
     }

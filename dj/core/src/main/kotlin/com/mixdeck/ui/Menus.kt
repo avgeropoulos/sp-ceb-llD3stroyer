@@ -7,6 +7,17 @@ enum class MenuItem { UPDATE, LEARN, HELP, MIXES, SETTINGS, MIDI, CHECK }
 
 /** The ☰ menu and the Settings panel's words, shared by both apps so they never drift apart. */
 object Menus {
+    /** [text] with every line broken at a space before it gets longer than [most] letters: a message box on the computer doesn't do that. */
+    fun lines(text: String, most: Int = 90): String = text.lines().joinToString("\n") { line ->
+        val out = StringBuilder(); var start = 0
+        line.split(' ').forEachIndexed { i, word ->
+            if (i > 0 && out.length > start && out.length - start + 1 + word.length > most) { out.append('\n'); start = out.length }
+            else if (i > 0) out.append(' ')
+            out.append(word)
+        }
+        out
+    }
+
     /** The ☰ menu's title, e.g. "MixDeck 1.123". */
     fun title(version: String) = "MixDeck $version"
 
@@ -42,6 +53,12 @@ object Menus {
         const val MIX_STYLE = "MIX style"
         const val SPLIT_CUE = "Split cue (headphones): left ear = mix, right ear = 🎧 decks"
         const val SPLIT_CUE_NOTE = "Headphones only: a speaker would play the cue too."
+        const val SUGGESTIONS = "Suggestions"
+        const val GET_READY = "Get them ready while a song plays"
+
+        /** Under [GET_READY]: what it's for and what it costs. */
+        fun getReadyNote(computer: Boolean) = "NEXT then shows songs at once. " +
+            if (computer) "It uses about 12 MB of internet for each song you play." else "It only does this on Wi-Fi."
         const val CHECK = "Check for updates"
         const val OPEN_MIXES = "Open mixes folder"
         const val PERSONAL_USE = "YouTube downloads are for personal use only."
@@ -53,12 +70,15 @@ object Menus {
         fun barsLabel(bars: Int) = "$bars bars"
 
         /** The caption under the MIX length choices (Quick has its own length). */
-        fun mixCaption(bars: Int, style: AutoMix.Style = AutoMix.Style.SMOOTH) =
-            if (style == AutoMix.Style.QUICK) "Quick takes 4 beats; the other styles blend over $bars bars"
-            else "MIX blends over $bars bars"
+        fun mixCaption(bars: Int, style: AutoMix.Style = AutoMix.Style.SMOOTH) = when (style) {
+            AutoMix.Style.QUICK -> "Quick takes 4 beats; the other styles blend over $bars bars"
+            AutoMix.Style.AUTO -> "MIX blends over up to $bars bars"
+            else -> "MIX blends over $bars bars"
+        }
 
         /** A MIX style's name on its button. */
         fun styleLabel(style: AutoMix.Style) = when (style) {
+            AutoMix.Style.AUTO -> "Auto"
             AutoMix.Style.SMOOTH -> "Smooth"
             AutoMix.Style.ECHO -> "Echo out"
             AutoMix.Style.FILTER -> "Filter"
@@ -67,6 +87,7 @@ object Menus {
 
         /** What the chosen MIX style does, under its buttons. */
         fun styleCaption(style: AutoMix.Style) = when (style) {
+            AutoMix.Style.AUTO -> "Picks the best way for each pair of songs, so nobody sings over anybody and drops land right"
             AutoMix.Style.SMOOTH -> "Eases the new song in at the same loudness, swaps the basses gently and ends with the old song's phrase"
             AutoMix.Style.ECHO -> "Blends in, then the old song leaves on an echo at the end of its phrase"
             AutoMix.Style.FILTER -> "The old song sweeps out through a rising filter as the new one comes in"
@@ -128,6 +149,9 @@ object Menus {
     fun recordingStopped(seconds: Double, computer: Boolean = false) =
         "Recording stopped at ${Console.fmtTime(seconds)}: ${if (computer) "the disk is full" else "the phone is out of space"}. " +
             "Saving what was recorded"
+
+    /** On the notice line for as long as no sound output can be opened (speakers or headphones unplugged). */
+    const val NO_SOUND = "There's no sound output, so the music waits. Connect speakers or headphones and it goes on"
 
     // ------------------------------------------------------------------ tutorial start
 

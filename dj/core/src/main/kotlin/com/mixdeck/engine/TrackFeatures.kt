@@ -5,6 +5,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.log10
 import kotlin.math.max
@@ -17,11 +18,12 @@ import kotlin.math.sqrt
 /**
  * Musical features of one track, for choosing what to mix next.
  *
- * [key] is null when the track has no clear tonal content (drums only, noise, speech, silence).
- * [keyConfidence] is 0..1: high when the chroma fits one key well, the runner-up key is clearly
- * behind and the key holds for the whole track; below 0.3 for drum tracks, atonal music, near-ties
- * (often the relative major/minor, which shares the Camelot number) and songs that change key.
- * [tuningCents] is the offset of the track's tuning from A = 440 Hz, -50..+50.
+ * [key] is null when the track has hardly any pitched sound (drums only, noise, silence).
+ * [keyConfidence] is about the chance that [key] is right, 0..1: of the tracks with 0.8, four in five
+ * are right, and most of the others are off by a step that still mixes. It is lower when two keys fit
+ * about equally well and for songs that change key, and low for music without a key and for drums
+ * with a hint of pitch.
+ * [tuningCents] is the offset of the track's tuning from A = 440 Hz, -50..+50 (0 without a key).
  * [energy] is 1..10 like DJ software's energy rating (1 = calm ambient, 10 = peak-time); it does not
  * depend on playback level. NaN when the track is too short or silent.
  * [timbre] is a small normalised description of the sound (see [FeatureExtractor.timbreSimilarity]).
@@ -38,13 +40,9 @@ class TrackFeatures(val key: MusicalKey?, val keyConfidence: Float, val tuningCe
  * (≈4 MB for 5 minutes, plus the caller's PCM).
  *
  * Key: mono, anti-aliased and decimated to ~11 kHz; 4096-point Hann STFT (hop 2048, ≈186 ms);
- * magnitudes mapped to 1/3-semitone bins (triangular log-frequency mapping); tuning estimated from
- * spectral peaks (parabolic interpolation, circular mean of cent offsets, re-estimated on tonal
- * frames) and compensated; per-frame semitone spectrum E2..C7 folded to a unit-length chroma
- * vector and weighted by the frame's spectral peakiness (drum-only and noisy frames count ~0);
- * the track chroma is matched (cosine) against 24 rotated key templates (a blend of Sha'ath's
- * KeyFinder profile and a triad-weighted diatonic template, convolved with a 6-partial harmonic
- * series so the templates look like audio chroma, not like a score).
+ * magnitudes mapped to 1/3-semitone bins, A0..E7 (triangular log-frequency mapping); tuning estimated
+ * from spectral peaks (parabolic interpolation, circular mean of cent offsets, re-estimated on tonal
+ * frames). [KeyFinder] names the key from that.
  *
  * Energy (1..10): peak-to-loudness ratio (dense, limited masters score high), tempo, brightness
  * (share above 4.5 kHz), percussiveness (share of band energy in transients), a percussive steady
@@ -64,51 +62,32 @@ object FeatureExtractor {
     private const val TARGET_SR = 11025.0
     private const val N = 4096
     private const val HOP = 2048
-    private const val SUB = 3 // log-frequency bins per semitone
-    private const val MAP_LO = 38 // MIDI range of the stored log-frequency spectrum (with margin)
-    private const val MAP_HI = 98
+    private const val SUB = KeyFinder.SUB // log-frequency bins per semitone
+    private const val MAP_LO = KeyFinder.LO // MIDI range of the stored log-frequency spectrum
+    private const val MAP_HI = KeyFinder.HI
+    private const val NSUB = KeyFinder.BINS
     private const val SEMI_LO = 40 // semitone spectrum
-    private const val SEMI_HI = 96
-    private const val CHROMA_LO = 40 // E2: chroma is folded from E2..C7
-    private const val CHROMA_HI = 96 // C7
-    private const val PEAKY_LO = 48 // C3: peakiness (tonal-frame weight) is measured over C3..C7
+    private const val SEMI_HI = 96 // C7
+    private const val NSEMI = SEMI_HI - SEMI_LO + 1
+    private const val PEAKY_LO = 48 // C3: peakiness (how tonal a frame is) is measured over C3..C7
     private const val LOCAL = 6 // ± semitones for the local mean in the peakiness measure
-    private const val PEAK_LO = 0.15 // frame weight ramps from 0 at this peakiness …
-    private const val PEAK_HI = 0.30 // … to 1 here
-    private const val SEG_SEC = 8.0
+    private const val PEAK_LO = 0.15 // a frame counts for the tuning from this peakiness …
+    private const val PEAK_HI = 0.30 // … fully from here
     private const val TUNE_F_LO = 100.0
     private const val TUNE_F_HI = 2000.0
     private const val ENV_RATE = 100 // envelope frames per second
     private val BAND_EDGES = doubleArrayOf(30.0, 80.0, 160.0, 320.0, 640.0, 1280.0, 2560.0, 4500.0)
     private const val HF1 = 4500.0
     private const val HF2 = 9000.0
-    private const val NSEMI = SEMI_HI - SEMI_LO + 1
-    private const val NSUB = (MAP_HI - MAP_LO + 1) * SUB
-
-    // Key templates: index 0 = tonic. Sha'ath (KeyFinder) profile and a triad-weighted diatonic
-    // template (tonic 3, other triad notes 2, scale notes 1; minor uses the natural minor scale
-    // plus a weak leading tone), each normalised to mean 1, averaged, then convolved with the
-    // pitch classes of partials 1..6 (0, 0, +7, 0, +4, +7) with amplitude 0.5^(h-1).
-    private val SHAATH_MAJOR = doubleArrayOf(6.6, 2.0, 3.5, 2.3, 4.6, 4.0, 2.5, 5.2, 2.4, 3.7, 2.3, 3.4)
-    private val SHAATH_MINOR = doubleArrayOf(6.5, 2.7, 3.5, 5.4, 2.6, 3.5, 2.5, 5.2, 4.0, 2.7, 4.3, 3.2)
-    private val TRIAD_MAJOR = doubleArrayOf(3.0, 0.0, 1.0, 0.0, 2.0, 1.0, 0.0, 2.0, 0.0, 1.0, 0.0, 1.0)
-    private val TRIAD_MINOR = doubleArrayOf(3.0, 0.0, 1.0, 2.0, 0.0, 1.0, 0.0, 2.0, 1.0, 0.0, 1.0, 0.5)
-    private val TEMPLATES: Array<DoubleArray> = run {
-        fun norm(p: DoubleArray): DoubleArray { val m = p.average(); return DoubleArray(12) { p[it] / m } }
-        fun harmonics(p: DoubleArray): DoubleArray {
-            val pcs = intArrayOf(0, 0, 7, 0, 4, 7)
-            val out = DoubleArray(12)
-            for (n in 0 until 12) { var a = 1.0; for (h in pcs) { out[(n + h) % 12] += p[n] * a; a *= 0.5 } }
-            return out
-        }
-        val major = harmonics(DoubleArray(12) { (norm(SHAATH_MAJOR)[it] + norm(TRIAD_MAJOR)[it]) / 2 })
-        val minor = harmonics(DoubleArray(12) { (norm(SHAATH_MINOR)[it] + norm(TRIAD_MINOR)[it]) / 2 })
-        Array(24) { k -> val p = if (k < 12) major else minor; DoubleArray(12) { p[Math.floorMod(it - k % 12, 12)] } }
-    }
+    private const val PULL = 0.04 // how strongly a doubtful tuning is pulled to A = 440 Hz …
+    private const val PULL_UNTIL = 0.3 // … and how well the peaks must agree for no pull at all
 
     // ------------------------------------------------------------------------------ API
 
     fun extract(pcm: Pcm, bpm: Double, progress: (Float) -> Unit = {}): TrackFeatures = analyze(pcm, bpm, progress).features
+
+    /** The same with the tempo still being looked for: [bpm] is asked for it once all else is done. */
+    internal fun extract(pcm: Pcm, bpm: () -> Double, progress: (Float) -> Unit): TrackFeatures = analyze(pcm, bpm, progress).features
 
     /**
      * Similarity of two timbre vectors, 0..1 (1 = sounds the same). The vectors are already
@@ -134,14 +113,17 @@ object FeatureExtractor {
     /** Everything [extract] computes, for tests and tuning. */
     internal class Analysis(
         val features: TrackFeatures,
-        val keyScores: DoubleArray,
-        val chroma: DoubleArray,
-        val tuneR: Double, val tonalFrac: Double, val peakiness: Double, val keyFit: Double, val margin: Double, val segAgreement: Double,
+        /** What the key finder heard and made of it; null when there was nothing to hear. */
+        val evidence: KeyFinder.Evidence?,
+        val key: KeyFinder.Result?,
+        val peakiness: Double,
         val energyParts: Map<String, Double>,
         val timbreRaw: DoubleArray?,
     )
 
-    internal fun analyze(pcm: Pcm, bpm: Double, progress: (Float) -> Unit = {}): Analysis {
+    internal fun analyze(pcm: Pcm, bpm: Double, progress: (Float) -> Unit = {}): Analysis = analyze(pcm, { bpm }, progress)
+
+    private fun analyze(pcm: Pcm, tempo: () -> Double, progress: (Float) -> Unit): Analysis {
         val sr = pcm.sampleRate
         val total = pcm.frames
         val d = max(1, (sr / TARGET_SR).roundToInt())
@@ -213,25 +195,26 @@ object FeatureExtractor {
             if (--progressLeft == 0) { progressLeft = progressStep; progress(0.9f * i / total) }
         }
 
-        val key = keyFrom(lf, nFrames, ftc, fts, ftw, fs)
+        val tuning = tuningOf(lf, nFrames, ftc, fts, ftw)
+        val evidence = tuning?.let { KeyFinder.listen(lf, nFrames, it.cents, fs / HOP) }
+        val key = evidence?.let(KeyFinder::decide)
         progress(0.95f)
+        val bpm = tempo()
         val env = Envelopes(eTot, eSide, eHf, eVhf, eLow, pk, hasHf, hasVhf, nEnv, hopE, hopE.toDouble() / sr)
         val shape = shapeOf(env, bpm)
         val (energy, parts) = energyOf(shape, bpm)
-        val traw = timbreRaw(shape, bandPow, bpm, key.peakiness)
+        val peakiness = tuning?.peakiness ?: 0.0
+        val traw = timbreRaw(shape, bandPow, bpm, peakiness)
         val timbre = timbreOf(traw)
         progress(1f)
-        val features = TrackFeatures(key.key, key.confidence.toFloat(), key.tuning.toFloat(), energy, timbre)
-        return Analysis(features, key.scores, key.chroma, key.tuneR, key.tonalFrac, key.peakiness, key.fit, key.margin, key.segAgreement, parts, traw)
+        val features = TrackFeatures(key?.key, key?.confidence?.toFloat() ?: 0f, if (key?.key == null) 0f else tuning.cents.toFloat(), energy, timbre)
+        return Analysis(features, evidence, key, peakiness, parts, traw)
     }
 
-    // ------------------------------------------------------------------------------ key
+    // ------------------------------------------------------------------------------ tuning
 
-    private class KeyOut(
-        val key: MusicalKey?, val confidence: Double, val tuning: Double, val scores: DoubleArray, val chroma: DoubleArray,
-        val tuneR: Double, val tonalFrac: Double, val peakiness: Double, val fit: Double, val margin: Double, val segAgreement: Double,
-        val framePeaky: DoubleArray,
-    )
+    /** [cents] from A = 440 Hz; [peakiness]: how much of the sound stands out as single notes. */
+    private class Tuning(val cents: Double, val peakiness: Double)
 
     /** Accumulates the cent offsets (from equal temperament at A = 440) of the frame's spectral peaks as unit phasors. */
     private fun tuningPeaks(p: DoubleArray, k0: Int, k1: Int, binHz: Double, fi: Int, ftc: DoubleArray, fts: DoubleArray, ftw: DoubleArray) {
@@ -288,7 +271,7 @@ object FeatureExtractor {
             val off = t * NSEMI
             // running window sums
             var fr = 0.0; var fw = 0.0
-            for (m in PEAKY_LO - SEMI_LO..CHROMA_HI - SEMI_LO) {
+            for (m in PEAKY_LO - SEMI_LO until NSEMI) {
                 val a = max(0, m - LOCAL); val b = min(NSEMI - 1, m + LOCAL)
                 var sum = 0.0
                 for (q in a..b) sum += semi[off + q]
@@ -303,91 +286,26 @@ object FeatureExtractor {
 
     private fun weightOf(peaky: Double) = ((peaky - PEAK_LO) / (PEAK_HI - PEAK_LO)).coerceIn(0.0, 1.0)
 
-    private fun keyFrom(lf: FloatArray, frames: Int, ftc: DoubleArray, fts: DoubleArray, ftw: DoubleArray, fs: Double): KeyOut {
-        val none = KeyOut(null, 0.0, 0.0, DoubleArray(24), DoubleArray(12), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, DoubleArray(frames))
-        if (frames == 0) return none
-        // 1. Tuning from all frames' peaks.
+    /** The tuning from the spectral peaks of all frames, then again from the tonal ones; null when there are no peaks at all. */
+    private fun tuningOf(lf: FloatArray, frames: Int, ftc: DoubleArray, fts: DoubleArray, ftw: DoubleArray): Tuning? {
         var c = 0.0; var s = 0.0; var w = 0.0
         for (t in 0 until frames) { c += ftc[t]; s += fts[t]; w += ftw[t] }
-        if (w <= 0) return none
-        val tuneR = sqrt(c * c + s * s) / w
-        var tune = atan2(s, c) / (2 * PI) * 100
+        if (w <= 0) return null
+        fun cents() = atan2(s, c) / (2 * PI) * 100
         val semi = FloatArray(frames * NSEMI)
         val peaky = DoubleArray(frames)
         val totals = DoubleArray(2)
-        // 2. Re-estimate the tuning from tonal frames only (drum hits and noise have peaks off the grid).
-        semitones(lf, frames, tune, semi)
+        semitones(lf, frames, cents(), semi)
         peakiness(semi, frames, peaky, totals)
+        // Drum hits and noise have peaks off the grid: ask the tonal frames only.
         c = 0.0; s = 0.0; w = 0.0
         for (t in 0 until frames) { val wt = weightOf(peaky[t]); c += wt * ftc[t]; s += wt * fts[t]; w += wt * ftw[t] }
-        if (w > 0) {
-            tune = atan2(s, c) / (2 * PI) * 100
-            semitones(lf, frames, tune, semi)
-            peakiness(semi, frames, peaky, totals)
-        }
-        // 3. Weighted sum of unit-length frame chroma vectors; 8-second segments for a stability check.
-        val chroma = DoubleArray(12); val seg = DoubleArray(12); val fc = DoubleArray(12)
-        val segFrames = max(1, (SEG_SEC * fs / HOP).toInt())
-        val segBest = ArrayList<Int>(); val segW = ArrayList<Double>()
-        var inSeg = 0; var segWsum = 0.0; var wsum = 0.0
-        for (t in 0 until frames) {
-            fc.fill(0.0)
-            val off = t * NSEMI
-            for (m in CHROMA_LO..CHROMA_HI) fc[m % 12] += semi[off + m - SEMI_LO]
-            var nrm = 0.0
-            for (v in fc) nrm += v * v
-            nrm = sqrt(nrm)
-            val wt = weightOf(peaky[t])
-            wsum += wt; segWsum += wt
-            if (nrm > 0 && wt > 0) for (i in 0 until 12) { val v = wt * fc[i] / nrm; chroma[i] += v; seg[i] += v }
-            if (++inSeg == segFrames || t == frames - 1) {
-                if (inSeg >= segFrames / 2 && segWsum > 0) { segBest += bestKey(seg); segW += segWsum }
-                seg.fill(0.0); inSeg = 0; segWsum = 0.0
-            }
-        }
-        val tonalFrac = wsum / frames
-        val peakinessAll = if (totals[0] > 0) totals[1] / totals[0] else 0.0
-        if (chroma.sum() <= 0) return KeyOut(null, 0.0, 0.0, DoubleArray(24), chroma, tuneR, tonalFrac, peakinessAll, 0.0, 0.0, 0.0, peaky)
-        val scores = DoubleArray(24) { cosine(chroma, TEMPLATES[it]) }
-        val best = scores.indices.maxBy { scores[it] }
-        var second = -1.0
-        for (k in 0 until 24) if (k != best && scores[k] > second) second = scores[k]
-        val margin = scores[best] - second
-        val fit = pearson(chroma, TEMPLATES[best])
-        // No tonal content: peaks off any tuning grid, few tonal frames, flat spectrum, and the
-        // chroma does not even look like a key.
-        if (tuneR < 0.25 && tonalFrac < 0.4 && peakinessAll < 0.2 && fit < 0.70)
-            return KeyOut(null, 0.0, 0.0, scores, chroma, tuneR, tonalFrac, peakinessAll, fit, margin, 0.0, peaky)
-        val bestKey = MusicalKey.fromIndex(best)
-        var agree = 0.0; var aw = 0.0
-        for (i in segBest.indices) { aw += segW[i]; if (MusicalKey.fromIndex(segBest[i]).camelotNumber == bestKey.camelotNumber) agree += segW[i] }
-        val segAgreement = if (aw > 0) agree / aw else 0.0
-        // Confidence: tonal content × fit to the key template × lead over the runner-up × stability.
-        val gate = max((tuneR - 0.2) / 0.2, (tonalFrac - 0.35) / 0.3).coerceIn(0.0, 1.0)
-        val fitTerm = ((fit - 0.70) / 0.25).coerceIn(0.0, 1.0)
-        val sepTerm = sqrt((margin / 0.05).coerceIn(0.0, 1.0))
-        val stab = ((segAgreement - 0.3) / 0.6).coerceIn(0.0, 1.0)
-        val conf = gate * fitTerm * sepTerm * (0.1 + 0.9 * stab)
-        return KeyOut(bestKey, conf, tune, scores, chroma, tuneR, tonalFrac, peakinessAll, fit, margin, segAgreement, peaky)
-    }
-
-    private fun bestKey(chroma: DoubleArray): Int {
-        var best = 0; var bs = -2.0
-        for (k in 0 until 24) { val v = cosine(chroma, TEMPLATES[k]); if (v > bs) { bs = v; best = k } }
-        return best
-    }
-
-    private fun cosine(a: DoubleArray, b: DoubleArray): Double {
-        var ab = 0.0; var aa = 0.0; var bb = 0.0
-        for (i in 0 until 12) { ab += a[i] * b[i]; aa += a[i] * a[i]; bb += b[i] * b[i] }
-        return if (aa <= 0 || bb <= 0) 0.0 else ab / sqrt(aa * bb)
-    }
-
-    private fun pearson(a: DoubleArray, b: DoubleArray): Double {
-        val ma = a.average(); val mb = b.average()
-        var ab = 0.0; var aa = 0.0; var bb = 0.0
-        for (i in 0 until 12) { val x = a[i] - ma; val y = b[i] - mb; ab += x * y; aa += x * x; bb += y * y }
-        return if (aa <= 0 || bb <= 0) 0.0 else ab / sqrt(aa * bb)
+        if (w <= 0) return Tuning(0.0, if (totals[0] > 0) totals[1] / totals[0] else 0.0)
+        semitones(lf, frames, cents(), semi)
+        peakiness(semi, frames, peaky, totals)
+        // Peaks that hardly agree (mostly drums) say little: most music is tuned to 440 Hz, so lean that way.
+        c += w * PULL * max(0.0, 1 - hypot(c, s) / w / PULL_UNTIL)
+        return Tuning(cents(), if (totals[0] > 0) totals[1] / totals[0] else 0.0)
     }
 
     // ------------------------------------------------------------------------------ energy & timbre

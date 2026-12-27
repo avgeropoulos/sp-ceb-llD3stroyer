@@ -119,6 +119,7 @@ class MidiRouter(
             "play" -> if (mixer.decks[i].loaded) act { playPressed(i) } else openLibrary(i)
             "cue" -> act { decks[i].cueDown(quantize) }
             "sync" -> act { sync(i) }
+            "key" -> console.keyTapped(i)
             "load" -> openLibrary(i)
             "touch" -> act { decks[i].jogTouch(true) }
             "phones" -> act { decks[i].headphone = !decks[i].headphone }
@@ -128,6 +129,7 @@ class MidiRouter(
             "double" -> act { decks[i].loopResize(2.0) }
             "fx" -> act { decks[i].fx.on = !decks[i].fx.on }
             "mix" -> console.mixTapped()
+            "auto" -> console.autoTapped()
             "next" -> next()
             "rec" -> record()
             "keys" -> console.bassOpen = !console.bassOpen

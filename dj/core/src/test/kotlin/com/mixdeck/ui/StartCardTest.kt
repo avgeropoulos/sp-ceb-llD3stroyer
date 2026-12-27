@@ -1,5 +1,6 @@
 package com.mixdeck.ui
 
+import com.mixdeck.engine.AutoDj
 import com.mixdeck.engine.Mixer
 import com.mixdeck.engine.ShortArrayPcm
 import com.mixdeck.engine.TrackAnalysis
@@ -45,6 +46,15 @@ class StartCardTest {
         override fun retryTutorialSongs() { calls += "retry" }
         override fun splitCueOff() { calls += "splitCueOff" }
         override fun openGuide() { calls += "guide" }
+        override val autoSongs = object : AutoDj.Songs {
+            override fun find(onto: Int, after: Int?): Boolean { calls += "auto$onto"; return true }
+            override fun starts() = listOf("My songs" to "yours", "Greek party" to "Greek hits")
+            override fun startWith(i: Int) { calls += "kind$i" }
+            override fun stop() {}
+        }
+        override fun choose(title: String, items: List<Pair<String, String>>, current: Int, pick: (Int) -> Unit) {
+            calls += title + " " + items.map { it.first }; pick(1)
+        }
     }
 
     private fun setup(computer: Boolean = false): Pair<Mixer, Console> {
@@ -76,8 +86,9 @@ class StartCardTest {
         assertEquals(listOf("tutorial"), calls, "the first button starts the tutorial")
         c.tapAt(c.startBtns[1])
         assertEquals("library0", calls.last(), "the second loads a song on deck A")
-        c.tapAt(c.startBtns[2])
-        assertTrue(c.helpMode, "the third shows the labels")
+        assertTrue("AUTO  Play music for me" in texts, "the third has Auto DJ play")
+        c.tap("help")
+        assertTrue(c.helpMode)
         assertFalse(c.showStart(), "not over the labels")
     }
 
@@ -88,7 +99,12 @@ class StartCardTest {
         assertTrue("Both decks are empty · pick a song to start" in texts, "drawn $texts")
         c.tapAt(c.startBtns[0])
         assertEquals(listOf("library0"), calls)
+        calls.clear()
         c.tapAt(c.startBtns[1])
+        for (k in 0 until 50) { if (calls.size > 2) break; Thread.sleep(20) }
+        assertEquals(listOf("What should Auto DJ play? [My songs, Greek party]", "kind1", "auto0"), calls.take(3), "the second has Auto DJ find a first song, of a kind you choose")
+        c.autoDj.stop()
+        c.tapAt(c.startBtns[2])
         assertEquals("tutorial", calls.last())
     }
 
@@ -235,7 +251,7 @@ class StartCardTest {
         assertTrue("Labels on / off" in texts.joinToString(" ") || texts.any { it.startsWith("Labels") })
         // Written for a mouse: the song strips say "click", never "tap".
         val all = texts.joinToString(" ")
-        assertTrue("click for BPM fixes" in all && "click to jump there" in all, all)
+        assertTrue("click for BPM fixes" in all && "click to jump" in all, all)
         assertFalse(Regex("\\btap\\b").containsMatchIn(all), all)
     }
 
@@ -245,6 +261,6 @@ class StartCardTest {
         c.layout(2400, 1080)
         c.helpMode = true
         val all = c.drawn().joinToString(" ")
-        assertTrue("tap for BPM fixes" in all && "tap to jump there" in all, all)
+        assertTrue("tap for BPM fixes" in all && "tap to jump" in all, all)
     }
 }

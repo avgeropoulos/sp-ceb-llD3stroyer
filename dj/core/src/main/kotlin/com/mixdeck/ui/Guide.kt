@@ -45,8 +45,8 @@ object Guide {
         Section("Getting songs", blue, listOf(
             Item("LOAD", blue, "Pick a song for that deck. Left LOAD is deck A (blue), right LOAD is deck B (orange).",
                 computerText = "Pick a song for that deck. Left LOAD is deck A (blue), right LOAD is deck B (orange). The A and B keys do the same."),
-            Item("Suggested", teal, "Songs on your phone that fit after the one on the other deck, best first. NEXT opens this list for the free deck.",
-                computerText = "Songs on this computer that fit after the song on the other deck, best first. NEXT opens this list for the free deck."),
+            Item("Suggested", teal, "Songs that fit after the one on the other deck, best first: from YouTube, then the ones on your phone. NEXT opens this list for the free deck.",
+                computerText = "Songs that fit after the one on the other deck, best first: from YouTube, then the ones on this computer. NEXT opens this list for the free deck."),
             Item("YouTube", blue, "Search for songs. \"Songs\" searches YouTube Music; switch to \"Videos\" for remixes, live sets and mashups. You can paste a YouTube link too."),
             Item("Spotify", blue, "Paste a Spotify playlist, album or song link (in Spotify: Share → Copy link). Tap a song and MixDeck finds its audio on YouTube Music."),
             Item("Share", blue, "In the YouTube or Spotify app, tap Share → MixDeck to send a song straight here.", phoneOnly = true),
@@ -57,20 +57,24 @@ object Guide {
         )),
         Section("The screen, top to bottom", grey, listOf(
             Item("Title", grey, "Song, artist, time left (flashes red in the last 30 seconds), BPM, key and tempo change. Tap it for BPM fixes and Eject."),
-            Item("Overview", grey, "The whole song as a strip. The white line is where you are. Tap anywhere to jump there."),
+            Item("Overview", grey, "The whole song as a strip. The white line is where you are. Tap anywhere to jump there. The coloured line under it shows the song's parts: blue = verse, pink = chorus or drop, orange = build-up, purple = break, grey = intro and outro. The light stretch with a green edge is the best place to MIX."),
             Item("Waveform", grey, "A close-up that scrolls past the white centre line. Tall coloured parts are bass (kick drums), white is mids, light blue is treble. The tick marks are beats; long ticks are every 4th beat. When two songs are in time, their ticks line up."),
             Item("Markers", amber, "Orange C = your cue point. Coloured 1-4 = hot cues. A green band = the active loop."),
         )),
         Section("What to play next", teal, listOf(
             Item("NEXT", teal, "Suggests songs that fit after the one that's playing, best first, and loads your pick onto the free deck, already synced. Then tap MIX, or press ▶ when the moment's right. It blinks when a song is near its end (about a minute plus the MIX time) if nothing new is waiting."),
-            Item("MIX", teal, "Blends the playing song into the one waiting on the other deck, like a DJ: starts it in time and at the same loudness, timed so the blend ends with the old song's phrase, eases it in over 8 bars, swaps the basses gently, glides to the new song's own tempo and stops the old deck. Touch the crossfader or a knob MIX is turning to take over. Hold MIX to change the length (4, 8, 16 or 32 bars); pick Smooth, Echo out, Filter or Quick in ☰ → Settings.",
-                computerText = "Blends the playing song into the one waiting on the other deck, like a DJ: starts it in time and at the same loudness, timed so the blend ends with the old song's phrase, eases it in over 8 bars, swaps the basses gently, glides to the new song's own tempo and stops the old deck. Move the crossfader or a knob MIX is turning to take over. Hold MIX to change the length (4, 8, 16 or 32 bars); pick Smooth, Echo out, Filter or Quick in ☰ → Settings."),
+            Item("MIX", teal, "Blends the playing song into the one waiting on the other deck, like a DJ. It picks the bar to start on, where the new song comes in, how long to blend and how: nobody sings over anybody, drops land right, and a song whose key clashes is moved a semitone or two to fit, or overlaps only briefly. The two stay on the same beat, the basses swap, and the tempo glides to the new song's own. When their tempos are too far apart to match, the old song leaves on an echo and the new one starts right on the beat. When MIX blinks with a countdown, tap it and the blend goes to the best place in the song. Touch the crossfader or a knob MIX is turning to take over. Hold MIX to change the longest blend (4, 8, 16 or 32 bars); in ☰ → Settings you can always use Smooth, Echo out, Filter or Quick instead of Auto.",
+                computerText = "Blends the playing song into the one waiting on the other deck, like a DJ. It picks the bar to start on, where the new song comes in, how long to blend and how: nobody sings over anybody, drops land right, and a song whose key clashes is moved a semitone or two to fit, or overlaps only briefly. The two stay on the same beat, the basses swap, and the tempo glides to the new song's own. When their tempos are too far apart to match, the old song leaves on an echo and the new one starts right on the beat. When MIX blinks with a countdown, click it and the blend goes to the best place in the song. Move the crossfader or a knob MIX is turning to take over. Hold MIX to change the longest blend (4, 8, 16 or 32 bars); in ☰ → Settings you can always use Smooth, Echo out, Filter or Quick instead of Auto."),
+            Item("AUTO", green, "Auto DJ: keeps the music going by itself. With nothing loaded it asks what kind of music to start with. Then it finds the best next song on YouTube or among yours, loads it, waits for the right place in the playing song (MIX counts down to it) and blends, again and again. You can step in any time: load another song on the free deck, tap MIX to go now (tap it again and that blend comes later in the song), or stop the music. Tap AUTO again to switch it off; the music plays on. On mobile data it listens to fewer songs before it picks one.",
+                computerText = "Auto DJ: keeps the music going by itself. With nothing loaded it asks what kind of music to start with. Then it finds the best next song on YouTube or among yours, loads it, waits for the right place in the playing song (MIX counts down to it) and blends, again and again. You can step in any time: load another song on the free deck, click MIX to go now (click it again and that blend comes later in the song), or stop the music. Click AUTO again to switch it off; the music plays on."),
             Item("8A", teal, "A song's key on the key wheel (DJs call it the Camelot wheel). Keys mix smoothly when they have the same number, a number next door (8A → 9A), or the same number with the other letter (8A → 8B). Next-door keys also get similar colours."),
-            Item("↑ ↓ ~", teal, "These decks work like vinyl: speeding a song up by 6% also raises it by a semitone (one piano key), so its key changes. The key shown is the one you hear: ↑ or ↓ means the tempo slider moved it, ~ means it's between two keys."),
-            Item("★★★★★", yellow, "How well a song fits: key, tempo change, energy and sound. Tap it to see the reasons. Big tempo changes cost stars, because on vinyl-style decks voices start to sound too high or too low."),
+            Item("↑ ↓ ~", teal, "The key shown is the one you hear. ↑ or ↓ means the song has been moved up or down: by a semitone or two to fit the other deck, or by the tempo slider when the deck's KEY button is off (6% faster is a semitone higher). ~ means it's between two keys."),
+            Item("★★★★★", yellow, "How good a song is to play next: how it mixes (key, tempo, energy, sound), whether people often play the two together, and what you like. Tap it to see the reasons. Big tempo changes cost stars: a song pulled too far from its own speed sounds rushed or dragging."),
             Item("Direction", teal, "Keep the vibe (same energy), Build up (a bit more) or Cool down (a bit less). Energy goes from 1 (chilled) to 10 (peak time)."),
-            Item("YouTube", teal, "Suggested finds songs on YouTube that go with the playing one, listens to the first 80 seconds of each (about 1 MB) and ranks them as it goes. Nothing is saved until you load one. \"More like this\" asks for another batch. Songs already on your phone are listed below them.",
-                computerText = "Suggested finds songs on YouTube that go with the playing one, listens to the first 80 seconds of each and ranks them as it goes. Nothing is saved until you load one. \"More like this\" asks for another batch. Songs already on this computer are listed below them."),
+            Item("YouTube", teal, "Suggested finds songs on YouTube that go with the playing one, listens to a bit of each (about 1 MB) and ranks them as it goes. Nothing is saved until you load one. \"More like this\" asks for another batch. Songs already on your phone are listed below them. On Wi-Fi MixDeck gets them ready while a song plays, so they're there when you tap NEXT; ☰ → Settings can turn that off.",
+                computerText = "Suggested finds songs on YouTube that go with the playing one, listens to a bit of each and ranks them as it goes. Nothing is saved until you load one. \"More like this\" asks for another batch. Songs already on this computer are listed below them. MixDeck gets them ready while a song plays, so they're there when you click NEXT; ☰ → Settings can turn that off."),
+            Item("Not for me", teal, "Hold a suggestion and pick Not for me: MixDeck never suggests it again, and suggests fewer songs like it. It also learns from the songs you load, play and mix. What it learns stays on your phone.",
+                computerText = "Right-click a suggestion and pick Not for me: MixDeck never suggests it again, and suggests fewer songs like it. It also learns from the songs you load, play and mix. What it learns stays on this computer."),
             Item("TWIST", pink, "\"Find twists\" looks for songs from another style or era that still mix with the playing one: the same tempo (or half or double), a key next door and similar energy, like a 2000s hip-hop song into a funk or Afrobeats record. The ones that fit are marked TWIST, with why."),
         )),
         Section("Each deck", blue, listOf(
@@ -79,7 +83,8 @@ object Guide {
             Item("Jog wheel", blue, "With VINYL on, touch the middle and move your finger to scratch like a record. Turn the outer edge to speed up or slow down for a moment and line up the beats by ear. The middle shows the BPM and key, and the four dots count the beats.",
                 computerText = "With VINYL on, drag the middle to scratch like a record. Drag round the outer edge, or scroll over the wheel, to speed up or slow down for a moment and line up the beats by ear. The middle shows the BPM and key, and the four dots count the beats."),
             Item("VINYL", blue, "On: the middle of the jog wheel scratches. Off: the whole wheel nudges the tempo."),
-            Item("SYNC", blue, "Matches this deck's tempo and beat to the other deck in one tap. It lights up while the two are in time and blinks if the beats drift apart: tap it again to line them up."),
+            Item("SYNC", blue, "Matches this deck's tempo and beat to the other deck in one tap, and keeps them together, even when a live band speeds up or slows down. It lights up while the two are in time. Move the tempo slider or the jog wheel and you're in charge again; if it blinks, the beats have come apart: tap it to line them up."),
+            Item("KEY", blue, "Lit: changing the tempo (with the slider, SYNC or MIX) leaves the song's key alone, so voices keep sounding natural. Off: the deck works like vinyl, faster is higher and slower is lower. Hold it to move the song a semitone or two (a semitone is one piano key) so its key fits the other deck's, and hold it again to put it back. When keys clash, MIX and SYNCed suggestions do that by themselves."),
             Item("Tempo", blue, "The slider next to the jog wheel. Down = faster, up = slower (like club decks). ±8 changes the range to ±16 or ±50%. Double-tap the slider to go back to 0%."),
         )),
         Section("Hot cues", red, listOf(
@@ -134,6 +139,10 @@ object Guide {
                 computerChip = "Title click"),
             Item("Knobs", grey, "Drag up or down. Double-tap any knob or slider to reset it.",
                 computerText = "Drag up or down, or scroll the mouse wheel over them. Double-click to reset."),
+            Item("Credits", grey, "MixDeck learned to hear beats, song parts, singing and keys from music collections that researchers share openly: " +
+                "Beat This! (Jan Schlüter, Francesco Foscarin), the Jamendo Corpus for Singing Voice Detection (Mathieu Ramona), " +
+                "OpenMIC-2018 (Eric Humphrey, Simon Durand, Brian McFee) and BabySlakh (Ethan Manilow and others), all CC BY 4.0, " +
+                "and the Beatport EDM Key Dataset (Ángel Faraldo), CC BY-SA 4.0. Songs from YouTube come in through NewPipe Extractor (GPL 3.0)."),
         )),
     )
 
@@ -142,7 +151,7 @@ object Guide {
         "Tap the right LOAD and pick a song for deck B, or tap NEXT for songs that fit after deck A's. Don't play it yet.",
         "On deck B, tap SYNC so it matches deck A's tempo.",
         "Turn deck B's LOW knob all the way left (no bass), so the two kick drums don't clash.",
-        "Wait for a new section to start on deck A (the long beat ticks help), then press ▶ on deck B: it starts exactly on the beat. If SYNC blinks later, tap it to line the beats up again.",
+        "Wait for a new section to start on deck A (the long beat ticks help), then press ▶ on deck B: it starts exactly on the beat, and SYNC keeps it there.",
         "Slowly slide the crossfader to the middle. Now both songs are playing together.",
         "On a strong beat, turn deck A's LOW all the way left and deck B's LOW back to the middle: the bass has switched songs.",
         "Slide the crossfader all the way right. Deck B is now playing on its own: you've done your first mix!",

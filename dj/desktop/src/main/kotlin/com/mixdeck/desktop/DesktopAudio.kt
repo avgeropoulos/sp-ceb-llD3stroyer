@@ -1,10 +1,13 @@
 package com.mixdeck.desktop
 
+import com.mixdeck.engine.BlockPcm
 import com.mixdeck.engine.Mixer
+import com.mixdeck.engine.Pcm
+import com.mixdeck.engine.Player
 import com.mixdeck.engine.Recordings
-import com.mixdeck.engine.ShortArrayPcm
 import com.mixdeck.engine.WavWriter
 import org.bytedeco.ffmpeg.global.avcodec
+import org.bytedeco.ffmpeg.global.avformat
 import org.bytedeco.ffmpeg.global.avutil
 import org.bytedeco.javacv.FFmpegFrameGrabber
 import org.bytedeco.javacv.FFmpegFrameRecorder
@@ -19,19 +22,40 @@ import javax.sound.sampled.AudioSystem
 import javax.sound.sampled.SourceDataLine
 
 /** Plays the mixer through the computer's default audio output. */
-class DesktopAudioOut(private val mixer: Mixer) {
-    @Volatile private var running = false
-    private var thread: Thread? = null
-    @Volatile var error: String? = null; private set
+class DesktopAudioOut(mixer: Mixer) {
+    private val player = Player(mixer, FRAMES) { Line(mixer.sampleRate) }
 
-    fun start() {
-        running = true
-        thread = Thread({ loop() }, "MixDeck audio").apply { priority = Thread.MAX_PRIORITY; isDaemon = true; start() }
+    /** There's no sound output now: what to tell the user, or null. */
+    val error: String? get() = player.problem?.let {
+        "MixDeck couldn't open your computer's audio output (${it.message}). " +
+            "Check that speakers or headphones are connected and not in use by another app. MixDeck keeps trying."
     }
 
-    fun stop() { running = false; thread?.join(500) }
+    fun start() = player.start()
+    fun stop() = player.stop()
+
+    private class Line(sr: Int) : Player.Output {
+        private val format = AudioFormat(sr.toFloat(), 16, 2, true, false)
+        private val line: SourceDataLine = AudioSystem.getSourceDataLine(format).apply { open(format, FRAMES * 4 * 8); start() }
+        private val bytes = ByteArray(FRAMES * 4)
+        private var failed = 0
+
+        override fun write(sound: FloatArray): Boolean {
+            for (i in sound.indices) {
+                val s = (sound[i].coerceIn(-1f, 1f) * 32767f).toInt()
+                bytes[i * 2] = s.toByte(); bytes[i * 2 + 1] = (s shr 8).toByte()
+            }
+            // One block that doesn't get through is a hiccup; an output that's gone takes nothing any more.
+            failed = if (line.write(bytes, 0, bytes.size) == bytes.size) 0 else failed + 1
+            return failed < 2
+        }
+
+        override fun close(lost: Boolean) { if (!lost) line.drain(); line.stop(); line.close() }
+    }
 
     companion object {
+        private const val FRAMES = 256
+
         /** 48 kHz if the computer's output supports it, otherwise 44.1 kHz. */
         fun pickSampleRate(): Int = listOf(48000, 44100).firstOrNull { sr ->
             runCatching {
@@ -39,32 +63,6 @@ class DesktopAudioOut(private val mixer: Mixer) {
                     AudioFormat(sr.toFloat(), 16, 2, true, false)))
             }.getOrDefault(false)
         } ?: 48000
-    }
-
-    private fun loop() {
-        val frames = 256
-        val format = AudioFormat(mixer.sampleRate.toFloat(), 16, 2, true, false)
-        val line: SourceDataLine = try {
-            AudioSystem.getSourceDataLine(format).apply { open(format, frames * 4 * 8); start() }
-        } catch (e: Exception) {
-            error = "MixDeck couldn't open your computer's audio output (${e.message}). " +
-                "Check that speakers or headphones are connected and not in use by another app, then restart MixDeck."
-            return
-        }
-        val buf = FloatArray(frames * 2)
-        val bytes = ByteArray(frames * 4)
-        try {
-            while (running) {
-                synchronized(mixer.lock) { mixer.render(buf, frames) }
-                for (i in buf.indices) {
-                    val s = (buf[i].coerceIn(-1f, 1f) * 32767f).toInt()
-                    bytes[i * 2] = s.toByte(); bytes[i * 2 + 1] = (s shr 8).toByte()
-                }
-                line.write(bytes, 0, bytes.size)
-            }
-        } finally {
-            line.drain(); line.stop(); line.close()
-        }
     }
 }
 
@@ -130,33 +128,40 @@ object Ffmpeg {
      * much from the start, and a file that's cut off (a quick look's piece) gives what decoded
      * before the cut instead of failing.
      */
-    fun decode(file: File, maxSec: Double = 0.0, progress: (Float) -> Unit = {}): ShortArrayPcm {
+    fun decode(file: File, maxSec: Double = 0.0, progress: (Float) -> Unit = {}): Pcm {
         FFmpegFrameGrabber(file).use { g ->
             g.sampleMode = FrameGrabber.SampleMode.SHORT
             g.audioChannels = 2
-            g.start()
+            startOnMix(g)
             val sr = g.sampleRate.takeIf { it > 0 } ?: throw IOException("Not an audio file")
             val limitUs = if (maxSec > 0) (maxSec * 1e6).toLong() else Long.MAX_VALUE
             val total = g.lengthInTime.takeIf { it > 0 }?.coerceAtMost(limitUs) ?: limitUs.takeIf { maxSec > 0 }
-            val limit = if (maxSec > 0) (maxSec * sr).toLong() * 2 else Long.MAX_VALUE
-            var out = ShortArray(((total ?: 300_000_000L) / 1e6 * sr * 2 + sr * 4).toInt().coerceAtLeast(sr * 20))
-            var n = 0
-            while (n < limit) {
+            val limit = if (maxSec > 0) (maxSec * sr).toLong() else Long.MAX_VALUE
+            val song = BlockPcm.Builder(sr)
+            while (song.frames < limit) {
                 val frame = try { g.grabSamples() } catch (e: FrameGrabber.Exception) {
-                    if (maxSec > 0 && n > 0) break else throw e // a piece ends mid-frame
+                    if (maxSec > 0 && song.frames > 0) break else throw e // a piece ends mid-frame
                 } ?: break
-                val sb = frame.samples?.firstOrNull() as? ShortBuffer ?: continue
-                val count = sb.remaining()
-                if (n + count > out.size) out = out.copyOf(maxOf(out.size * 3 / 2, n + count + sr * 2))
-                sb.get(out, n, count)
-                n += count
+                song.add(frame.samples?.firstOrNull() as? ShortBuffer ?: continue)
                 if (total != null) progress((g.timestamp.toFloat() / total).coerceIn(0f, 1f))
             }
             runCatching { g.stop() }
-            if (n == 0) throw IOException("Couldn't decode any audio")
+            if (song.frames == 0) throw IOException("Couldn't decode any audio")
             progress(1f)
-            return ShortArrayPcm(out.copyOf(n - n % 2), sr)
+            return song.build()
         }
+    }
+
+    /**
+     * Opens [g] on the song itself. Files made for DJs (".stem.mp4") have the drums, the bass and the
+     * voice as further soundtracks, and left alone FFmpeg may play one of those.
+     */
+    private fun startOnMix(g: FFmpegFrameGrabber) {
+        g.start()
+        val f = g.formatContext ?: return
+        val sound = (0 until f.nb_streams()).filter { f.streams(it).codecpar().codec_type() == avutil.AVMEDIA_TYPE_AUDIO }
+        val mix = sound.firstOrNull { f.streams(it).disposition() and avformat.AV_DISPOSITION_DEFAULT != 0 } ?: sound.firstOrNull() ?: return
+        if (mix != g.audioStream) { g.stop(); g.audioStream = mix; g.start() }
     }
 
     /** Encodes a recorded WAV to AAC in an .m4a file (about 1.4 MB a minute). */

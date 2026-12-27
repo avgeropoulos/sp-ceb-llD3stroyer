@@ -1,13 +1,17 @@
 package com.mixdeck.ui
 
+import com.mixdeck.engine.AutoDj
 import com.mixdeck.engine.AutoMix
 import com.mixdeck.engine.BassSound
 import com.mixdeck.engine.BassSynth
 import com.mixdeck.engine.Deck
 import com.mixdeck.engine.FxType
 import com.mixdeck.engine.Mixer
+import com.mixdeck.engine.NextTrack
 import com.mixdeck.engine.Sampler
+import com.mixdeck.engine.SongMap
 import com.mixdeck.engine.TrackAnalysis
+import com.mixdeck.engine.beatsPer
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -58,6 +62,8 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         fun settingsChanged() {}
         /** Stop recording and save the mix (REC held while recording). */
         fun stopRecord() { toggleRecord() }
+        /** Finds the songs Auto DJ plays, or null when this app can't. */
+        val autoSongs: AutoDj.Songs? get() = null
         /** The keyboard key that does the same as the control named [key] (computer only), or null. */
         fun shortcut(key: String): String? = null
         /**
@@ -131,7 +137,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
 
     /** The guided tutorial being shown, if any. */
     var tutorial: Tutorial? = null
-        set(v) { field = v; helpMode = false }
+        set(v) { field = v; helpMode = false; if (v != null) autoDj.stop() }
     private val tutBack = RectF(); internal val tutNext = RectF(); private val tutExit = RectF()
     /** Step 1's right-hand button while the songs are on their way ("Getting songs…", or "Try again"). */
     internal val tutWait = RectF(); private val tutRetry = RectF()
@@ -368,7 +374,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
             fill.color = col; c.drawCircle(cx, cy, rr * 0.3f, fill)
             text.color = Color.BLACK
             if (d.bpm > 0) {
-                // BPM, and under it the key you hear (moved by the tempo slider: no key lock).
+                // BPM, and under it the key you hear.
                 val key = KeyDisplay.label(d)
                 val up = if (key != null) rr * 0.045f else 0f
                 text.textSize = rr * 0.17f
@@ -449,11 +455,10 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
             wave.color = 0xFF80DEEA.toInt(); c.drawLines(hi, 0, nh, wave)
             // Beat grid.
             if (d.bpm > 0) {
-                val beat = 60.0 / d.bpm
                 val tLeft = pos - cx / pps; val tRight = pos + (r.right - cx) / pps
-                var k = floor((tLeft - a.firstBeatSec) / beat).toLong()
+                var k = floor(a.beatAt(tLeft)).toLong()
                 while (true) {
-                    val t = a.firstBeatSec + k * beat
+                    val t = a.secOf(k.toDouble())
                     if (t > tRight) break
                     val bx = cx + ((t - pos) * pps).toFloat()
                     val bar = Math.floorMod(k, 4L) == 0L
@@ -462,6 +467,19 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
                     c.drawRect(bx - 0.75f, r.bottom - r.height() * 0.12f, bx + 0.75f, r.bottom, fill)
                     k++
                 }
+            }
+            // Where a new part of the song starts, and which.
+            a.map?.let { m ->
+                text.textAlign = Paint.Align.LEFT; text.textSize = unit * 0.95f
+                for (sec in m.sections) {
+                    val sx = cx + ((a.secOf(sec.start * 4.0) - pos) * pps).toFloat()
+                    if (sx < r.left - r.width() * 0.2f || sx > r.right) continue
+                    fill.color = partColor(sec.kind)
+                    c.drawRect(sx - 1f, r.top + r.height() * 0.6f, sx + 1f, r.bottom, fill)
+                    text.color = partColor(sec.kind)
+                    c.drawText(sec.kind.label, sx + unit * 0.35f, r.bottom - unit * 0.35f, text)
+                }
+                text.textAlign = Paint.Align.CENTER
             }
             // Cue and hot cue markers.
             fun marker(frame: Double, color: Int, label: String) {
@@ -484,7 +502,16 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         }
     }
 
-    /** The whole track at a glance. Tap to jump. */
+    /** The colour of a part of a song, on the strip under its overview and in the close-up. */
+    private fun partColor(k: SongMap.Kind): Int = when (k) {
+        SongMap.Kind.INTRO, SongMap.Kind.OUTRO -> 0xFF78909C.toInt()
+        SongMap.Kind.VERSE -> 0xFF64B5F6.toInt()
+        SongMap.Kind.BUILD -> 0xFFFFB74D.toInt()
+        SongMap.Kind.PEAK -> 0xFFFF5C8A.toInt()
+        SongMap.Kind.BREAK -> 0xFF9575CD.toInt()
+    }
+
+    /** The whole track at a glance, with its parts in a coloured strip below. Tap to jump. */
     inner class Overview(r: RectF, private val i: Int) : Ctl(r) {
         private val d: Deck get() = mixer.decks[i]
         private var cacheFor: TrackAnalysis? = null
@@ -508,13 +535,29 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
                 }
             }
             val p = if (d.durationSec > 0) (d.positionSec / d.durationSec).toFloat() else 0f
-            val cy = r.centerY(); val half = r.height() * 0.45f
+            // The parts of the song take the bottom of the strip, when they're known.
+            val map = a.map?.takeIf { d.durationSec > 0 }
+            val stripH = if (map != null) (r.height() * 0.16f).coerceAtLeast(3f) else 0f
+            fun xAt(beat: Double) = r.left + r.width() * (a.secOf(beat) / d.durationSec).toFloat().coerceIn(0f, 1f)
+            if (map != null) for (sec in map.sections) {
+                val x0 = xAt(sec.start * 4.0); val x1 = xAt(sec.end * 4.0)
+                if (x1 - x0 < 1f) continue
+                fill.color = blend(partColor(sec.kind), bg, if (x1 < r.left + r.width() * p) 0.6f else 0f)
+                c.drawRect(x0, r.bottom - stripH, maxOf(x0 + 1f, x1 - 1f), r.bottom, fill)
+            }
+            val cy = r.top + (r.height() - stripH) / 2; val half = (r.height() - stripH) * 0.45f
             stroke.strokeWidth = 2f
             for (k in bars.indices) {
                 val x = r.left + k * 2f
                 val played = (k.toFloat() / bars.size) < p
                 stroke.color = if (played) blend(deckColor(i), bg, 0.6f) else deckColor(i)
                 c.drawLine(x, cy - bars[k] * half, x, cy + bars[k] * half, stroke)
+            }
+            // Where MIX leaves this song, or where it comes in: the stretch both songs are heard together.
+            mixStretch(i)?.let { (from, to) ->
+                val x0 = xAt(from); val x1 = xAt(to).coerceAtLeast(xAt(from) + 3f)
+                fill.color = 0x40FFFFFF; c.drawRect(x0, r.top, x1, r.bottom - stripH, fill)
+                fill.color = nextTeal; c.drawRect(x0 - 1f, r.top, x0 + 1f, r.bottom - stripH, fill)
             }
             fill.color = Color.WHITE
             val px = r.left + r.width() * p
@@ -567,7 +610,11 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
                 mixer.decks[1 - i].loaded -> "$tapCap NEXT for a song that fits"
                 else -> "$tapCap LOAD to pick a song"
             }
-            c.drawText(ellipsize(title, r.width() - 2 * pad - right1 - (if (right1 > 0) gap else 0f)), r.left + pad, line1, text)
+            val titleW = r.width() - 2 * pad - right1 - (if (right1 > 0) gap else 0f)
+            if (!d.loaded && loading == null) fitText(title, titleW) // what to do is worth reading whole
+            // "Downloading Get Lucky… 42%": a long title gives way, not how far it is.
+            val pct = if (loading == null) "" else title.substring(title.lastIndexOf(' ') + 1).takeIf { it.endsWith("%") }?.let { " $it" } ?: ""
+            c.drawText(ellipsize(title.removeSuffix(pct), titleW - text.measureText(pct)) + pct, r.left + pad, line1, text)
             text.color = dim; text.textSize = r.height() * 0.25f
             // Line 2: the song queued to load when this one ends (or downloading for it), else the artist.
             val up = host.upNext(i)
@@ -575,6 +622,8 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
                 text.color = nextTeal
                 val maxW = r.width() - 2 * pad - right2 - (if (right2 > 0) gap else 0f)
                 var s = "Up next: $up"
+                // A little smaller if that makes it fit; then the title gives way.
+                text.textSize *= (maxW / text.measureText(s)).coerceIn(0.88f, 1f)
                 // "Grillz · downloading 42%": shorten the title, not the progress; if that leaves
                 // too little of the title, keep just the percentage ("Up next: Gril… · 42%"). On
                 // the narrowest strips (the top bar with MIX, a long BPM and key on the right) one
@@ -617,6 +666,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
     // ------------------------------------------------------------------ NEXT
 
     private val nextTeal = 0xFF1DE9B6.toInt()
+    private val autoGreen = 0xFF00E676.toInt()
 
     /**
      * NEXT's plan: load onto deck [target] a song that fits after deck [after]'s (null = both
@@ -629,8 +679,8 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
     /** The deck that was last playing on its own, or -1. */
     private var lastLive = -1
 
-    /** Notices new songs and which deck is live (called every frame). */
-    private fun watchDecks() {
+    /** Notices new songs and which deck is live (called every frame, and by Auto DJ, which also works while nothing is drawn). */
+    @Synchronized private fun watchDecks() {
         for (k in 0..1) {
             val d = mixer.decks[k]
             if (d.pcm !== seenPcm[k]) { seenPcm[k] = d.pcm; played[k] = false }
@@ -698,7 +748,74 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         return secondsLeft(live) < 60 + mixer.autoMix.mixSeconds(live) && (now() / 600) % 2 == 0L
     }
 
+    // ------------------------------------------------------------------ AUTO
+
+    /** Auto DJ (the AUTO button): picks the next songs and mixes them. Off, it still finds the best place to MIX. */
+    val autoDj = AutoDj(mixer, object : AutoDj.Host {
+        override fun findSong(onto: Int, after: Int?) = host.autoSongs?.find(onto, after) ?: false
+        override fun coming(deck: Int) = host.loadingText(deck) != null || host.upNext(deck) != null
+        override fun fresh(deck: Int): Boolean { watchDecks(); return !played[deck] }
+        override fun say(text: String, deck: Int) = this@Console.say(text, deck, ms = 6000)
+        override fun off() { host.autoSongs?.stop() }
+    })
+
+    /** AUTO tapped (or its key pressed on a computer): Auto DJ on or off. With both decks empty it asks first what to play. */
+    fun autoTapped() {
+        if (autoDj.on) {
+            autoDj.stop()
+            return say("Auto DJ is off · the music plays on")
+        }
+        val songs = host.autoSongs
+        val empty = mixer.decks.none { it.loaded } && (0..1).none { host.loadingText(it) != null || host.upNext(it) != null }
+        val starts = if (empty) songs?.starts().orEmpty() else emptyList()
+        if (starts.isEmpty()) autoOn() else host.choose("What should Auto DJ play?", starts, -1) { songs?.startWith(it); autoOn() }
+    }
+
+    private fun autoOn() {
+        if (autoDj.on) return
+        // First, so what Auto DJ says itself stays on the line.
+        say("Auto DJ is on: it picks the next songs and mixes them. ${host.autoSongs?.note() ?: "$tapCap AUTO again to stop it"}", ms = 6000)
+        autoDj.start()
+    }
+
+    private var advisedAt = 0L
+    private val advising = java.util.concurrent.atomic.AtomicBoolean()
+
+    /** Twice a second: has the best place to MIX worked out again, in the background. */
+    private fun watchPlace() {
+        if (autoDj.on || now() - advisedAt < 500 || !advising.compareAndSet(false, true)) return
+        advisedAt = now()
+        ADVISER.execute { try { autoDj.advise() } catch (e: Exception) { e.printStackTrace() } finally { advising.set(false) } }
+    }
+
+    /** The best place to MIX is close enough that a tap on MIX now uses it: seconds until then, or null. */
+    private fun bestPlaceSoon(): Double? {
+        if (autoDj.on || mixer.autoMix.state != AutoMix.State.IDLE) return null
+        val p = autoDj.plan ?: return null
+        val ahead = p.outBeat - mixer.decks[autoDj.from].beatPosition()
+        return if (ahead > 1 && ahead <= AutoMix.PRESS_WAIT) autoDj.secondsToMix() else null
+    }
+
     // ------------------------------------------------------------------ MIX
+
+    /**
+     * The beats of deck [i]'s song during which both songs play: in the running blend, the one Auto
+     * DJ waits for, or the best one still ahead. Null when nothing is planned.
+     */
+    private fun mixStretch(i: Int): Pair<Double, Double>? {
+        val am = mixer.autoMix
+        val mixing = am.state != AutoMix.State.IDLE
+        val p = (if (mixing) am.plan else autoDj.plan) ?: return null
+        val from = if (mixing) am.from else autoDj.from
+        return when (i) {
+            from -> p.outBeat to p.outBeat + p.beats
+            1 - from -> {
+                val a = mixer.decks[from]; val b = mixer.decks[1 - from]
+                p.inBeat to p.inBeat + p.beats * (if (a.effectiveBpm > 0) beatsPer(b.effectiveBpm / a.effectiveBpm) else 1.0)
+            }
+            else -> null
+        }
+    }
 
     /** The deck MIX would blend into, if a new song waits there (or both decks play). */
     private fun mixInto(): Int? {
@@ -716,7 +833,9 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
                 AutoMix.Kind.BEATS -> "BEAT ${am.current()}/${am.length.toInt()}"
                 AutoMix.Kind.TIMED -> "FADE"
             }
-            AutoMix.State.IDLE -> mixInto()?.let { "MIX ▸ ${deckName(it)}" } ?: "MIX"
+            // Auto DJ says when; by hand, the best place counts down once a tap would use it.
+            AutoMix.State.IDLE -> (if (autoDj.on) autoDj.secondsToMix() else bestPlaceSoon())?.let { "MIX ${AutoDj.clock(it)}" }
+                ?: mixInto()?.let { "MIX ▸ ${deckName(it)}" } ?: "MIX"
         }
     }
 
@@ -726,13 +845,14 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         return mixInto()?.let { deckColor(it) } ?: dim
     }
 
-    /** Filled while MIX blends; pulses when the playing song ends within the MIX time plus 15 s. */
+    /** Filled while MIX blends; pulses at the best place to tap it, and when the playing song ends within the MIX time plus 15 s. */
     private fun mixLit(): Boolean {
         val am = mixer.autoMix
         if (am.state != AutoMix.State.IDLE) return true
         val to = mixInto() ?: return false
         val from = 1 - to
-        return am.secondsLeft(from) < am.mixSeconds(from) + 15 && (now() / 600) % 2 == 0L
+        if (autoDj.on) return false
+        return (bestPlaceSoon() != null || am.secondsLeft(from) < am.mixSeconds(from) + 15) && (now() / 600) % 2 == 0L
     }
 
     private fun mixProgress(): Float? =
@@ -759,7 +879,12 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
     fun mixTapped() {
         val am = mixer.autoMix
         val to = am.pick()?.second
-        if (am.state != AutoMix.State.IDLE || to == null || mixInto() != null) { act { mixPressed() }; return }
+        if (am.state != AutoMix.State.IDLE || to == null || mixInto() != null) {
+            // Close to the best place: that's where it goes.
+            val best = if (bestPlaceSoon() != null) autoDj.plan else null
+            if (best != null && am.state == AutoMix.State.IDLE) am.follow(best) else mixer.mixPressed()
+            return
+        }
         val coming = host.loadingText(to) != null || host.upNext(to) != null
         say(if (coming) "Wait for the next song to load" else "Load the next song first: $tap NEXT", to)
     }
@@ -807,21 +932,58 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
 
     /**
      * SYNC's light: [SyncState.IN_TIME] when the tempos match (or are half / double) and, when
-     * both decks play at the same tempo, their beats are within 3% of a beat of each other;
-     * [SyncState.DRIFTED] (it blinks) when the tempos match but the beats have drifted apart.
+     * both decks play at the same tempo, their beats are within 3% of a beat of each other (or
+     * the beat lock holds them); [SyncState.DRIFTED] (it blinks) when the tempos match but the
+     * beats have drifted apart. A band's tempo wanders, so with one the tempos only have to be close.
      */
     internal fun syncState(i: Int): SyncState {
         val d = mixer.decks[i]; val o = mixer.decks[1 - i]
         if (d.bpm <= 0 || o.bpm <= 0) return SyncState.NO
+        if (mixer.beatLock.deck >= 0) return SyncState.IN_TIME
         val mine = d.effectiveBpm; val theirs = o.effectiveBpm
-        val tempoMatch = abs(mine - theirs) < 0.02 || abs(mine * 2 - theirs) < 0.02 || abs(mine / 2 - theirs) < 0.02
+        val near = if (d.moves || o.moves) theirs * 0.03 else 0.02
+        val tempoMatch = abs(mine - theirs) < near || abs(mine * 2 - theirs) < near || abs(mine / 2 - theirs) < near
         if (!tempoMatch) return SyncState.NO
-        if (!(d.playing && o.playing) || abs(mine / theirs - 1) > 0.01) return SyncState.IN_TIME
+        if (!(d.playing && o.playing) || abs(mine / theirs - 1) > 0.05) return SyncState.IN_TIME
         val diff = abs(d.beatPhase() - o.beatPhase()).let { minOf(it, 1 - it) }
         return if (diff <= 0.03) SyncState.IN_TIME else SyncState.DRIFTED
     }
 
     // ------------------------------------------------------------------ layout
+
+    /** KEY tapped (or on a controller): on, changing the tempo leaves deck [i]'s key alone; off, it's like vinyl: faster is higher. */
+    fun keyTapped(i: Int) {
+        val on = synchronized(mixer.lock) {
+            mixer.decks[i].run { keyLock = !keyLock; keyShift = 0; keyPicked = false; keyLock }
+        }
+        val name = deckName(i)
+        say(if (on) "Deck $name: changing the tempo now leaves the key alone. Hold KEY to match deck ${deckName(1 - i)}'s key."
+            else "Deck $name works like vinyl now: faster is higher, slower is lower.", i)
+        host.settingsChanged()
+    }
+
+    /** KEY held: moves deck [i]'s song a semitone or two so its key fits the other deck's; held again, back to its own key. */
+    fun keyHeld(i: Int) {
+        val name = deckName(i); val other = deckName(1 - i)
+        val (text, turnedOn) = synchronized(mixer.lock) {
+            val d = mixer.decks[i]; val o = mixer.decks[1 - i]
+            if (!d.loaded || !o.loaded) return say("Load a song on both decks first: holding KEY makes their keys fit.", i)
+            val wasOn = d.keyLock
+            if (wasOn && d.keyShift != 0) {
+                d.keyShift = 0; d.keyPicked = true
+                return say("Deck $name is back in its own key${d.key?.let { " (${it.camelot})" } ?: ""}.", i)
+            }
+            val n = NextTrack.shiftToFit(o, d, asked = true)
+                ?: return say("Can't match keys: the key of \"${(if (d.key == null) d else o).title}\" isn't known.", i)
+            d.keyLock = true; d.keyShift = n; d.keyPicked = true
+            val now = d.soundingKey?.camelot; val theirs = o.soundingKey?.camelot
+            val fits = if (now != null && theirs != null) " ($now next to $theirs)" else ""
+            (if (n == 0) "Deck $name already fits deck $other's key$fits."
+                else "Deck $name moved ${NextTrack.shiftWords(n)} to fit deck $other$fits. Hold KEY again to put it back.") to !wasOn
+        }
+        say(text, i, ms = 7000)
+        if (turnedOn) host.settingsChanged()
+    }
 
     /** Lays the console out for a [w] × [h] pixel area. */
     fun layout(w: Int, h: Int) {
@@ -837,46 +999,50 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         val ovH = H * 0.05f
         val laneH = H * 0.095f
 
-        // Top bar: [LOAD A][info A]  [REC][meter][NEXT][MIX][?][☰]  [info B][LOAD B]
-        val loadW = W * 0.065f
-        val centerW = W * 0.30f
+        // Top bar: [LOAD A][info A]  [REC][meter][NEXT][MIX][AUTO][?][☰]  [info B][LOAD B]
+        val loadW = W * 0.06f
+        val centerW = W * 0.33f
         val infoW = (W - centerW - 2 * loadW - 6 * pad) / 2
         var x = pad
         ctls += Btn(RectF(x, pad, x + loadW, topH), { "LOAD" }, colA) { host.openLibrary(0) }.h("Pick a song for deck A").k("load0")
         x += loadW + pad
         ctls += Info(RectF(x, pad, x + infoW, topH), 0).h("Song, time left, BPM, key · $tap for BPM fixes").k("info0")
         x += infoW + pad
-        // REC (1.4 parts) | meter (0.4) | NEXT (1.5) | MIX (1.5) | ? (0.7) | ☰ (0.9)
-        val cw = (centerW - 5 * pad) / 6.4f
+        // REC (1.3 parts) | meter (0.35) | NEXT (1.35) | MIX (1.6) | AUTO (1.3) | ? (0.6) | ☰ (0.8)
+        val cw = (centerW - 6 * pad) / 7.3f
         var cx = x
         // REC: tap to start. While recording a tap only says how to stop: hold it (so a stray tap
         // can't end the set). It says HOLD while held.
         lateinit var rec: Btn
-        rec = Btn(RectF(cx, pad, cx + cw * 1.4f, topH), {
+        rec = Btn(RectF(cx, pad, cx + cw * 1.3f, topH), {
             host.savingText() ?: if (host.recording()) (if (rec.held) "HOLD" else fmtTime(host.recordSeconds())) else "REC"
         }, 0xFFFF1744.toInt(), lit = { host.recording() }, tapOnUp = true,
             onLong = { if (host.recording()) host.stopRecord() else host.toggleRecord() }) {
             if (host.recording()) say(Menus.recordingHint(host.recordSeconds(), host.shortcut("rec"))) else host.toggleRecord()
         }
         ctls += rec.h("Record your mix").k("rec")
-        cx += cw * 1.4f + pad
-        ctls += Meter(RectF(cx, pad, cx + cw * 0.4f, topH)) { mixer.masterLevel }
-        cx += cw * 0.4f + pad
-        ctls += Btn(RectF(cx, pad, cx + cw * 1.5f, topH), { "NEXT" }, nextTeal, lit = { nextDue() },
+        cx += cw * 1.3f + pad
+        ctls += Meter(RectF(cx, pad, cx + cw * 0.35f, topH)) { mixer.masterLevel }
+        cx += cw * 0.35f + pad
+        ctls += Btn(RectF(cx, pad, cx + cw * 1.35f, topH), { "NEXT" }, nextTeal, lit = { nextDue() },
             colorOf = { nextPlan().let { if (it.after == null) nextTeal else deckColor(it.target) } }) {
             host.suggestNext(nextPlan())
         }.h("Suggest the next song").k("next")
-        cx += cw * 1.5f + pad
+        cx += cw * 1.35f + pad
         // MIX: tap to blend into the waiting song (tap again to take over); hold to change its length.
-        ctls += Btn(RectF(cx, pad, cx + cw * 1.5f, topH), { mixLabel() }, dim, lit = { mixLit() },
+        ctls += Btn(RectF(cx, pad, cx + cw * 1.6f, topH), { mixLabel() }, dim, lit = { mixLit() },
             colorOf = { mixColor() }, tapOnUp = true, progress = { mixProgress() },
-            onLong = { if (mixer.autoMix.state == AutoMix.State.IDLE) cycleMixLength() else act { mixPressed() } }) {
+            onLong = { if (mixer.autoMix.state == AutoMix.State.IDLE) cycleMixLength() else mixer.mixPressed() }) {
             mixTapped()
         }.h("Blend into the waiting song").k("mix")
-        cx += cw * 1.5f + pad
-        ctls += Btn(RectF(cx, pad, cx + cw * 0.7f, topH), { "?" }, 0xFFFFEB3B.toInt(), lit = { helpMode }) { helpMode = !helpMode }
+        cx += cw * 1.6f + pad
+        // AUTO: MixDeck picks the next songs and mixes them, until it's tapped again.
+        ctls += Btn(RectF(cx, pad, cx + cw * 1.3f, topH), { "AUTO" }, autoGreen, lit = { autoDj.on }, tapOnUp = true) { autoTapped() }
+            .h("Auto DJ mixes for you").k("auto")
+        cx += cw * 1.3f + pad
+        ctls += Btn(RectF(cx, pad, cx + cw * 0.6f, topH), { "?" }, 0xFFFFEB3B.toInt(), lit = { helpMode }) { helpMode = !helpMode }
             .h("Labels on / off").k("help")
-        cx += cw * 0.7f + pad
+        cx += cw * 0.6f + pad
         ctls += Btn(RectF(cx, pad, x + centerW, topH), { "☰" }, dim, badge = { host.updateReady() }) { host.mainMenu() }
             .h("Menu: mixes, settings, help").k("menu")
         x += centerW + pad
@@ -887,8 +1053,8 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         keyBanner.set(W * 0.35f, topH + pad * 0.25f, W * 0.65f, topH + pad * 1.75f + ovH)
 
         var y = topH + pad
-        ctls += Overview(RectF(pad, y, W / 2 - pad / 2, y + ovH), 0).h("Whole song A · $tap to jump there").k("ov0")
-        ctls += Overview(RectF(W / 2 + pad / 2, y, W - pad, y + ovH), 1).h("Whole song B · $tap to jump there").k("ov1")
+        ctls += Overview(RectF(pad, y, W / 2 - pad / 2, y + ovH), 0).h("Song A and its parts · $tap to jump").k("ov0")
+        ctls += Overview(RectF(W / 2 + pad / 2, y, W - pad, y + ovH), 1).h("Song B and its parts · $tap to jump").k("ov1")
         y += ovH + pad
         ctls += Lane(RectF(pad, y, W - pad, y + laneH), 0).h("Deck A close-up · beat lines on top · drag to scratch").k("lane0")
         y += laneH + pad * 0.5f
@@ -958,10 +1124,12 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
             val x = btnR.left + c * (w + pad)
             return RectF(x, row(k), x + w, row(k) + rh)
         }
-        ctls += Btn(cell(0, 0, 2), { "SYNC" }, col, lit = {
+        ctls += Btn(cell(0, 0, 3), { "SYNC" }, col, lit = {
             when (syncState(i)) { SyncState.IN_TIME -> true; SyncState.DRIFTED -> (now() / 600) % 2 == 0L; else -> false }
-        }) { act { sync(i) } }.h("Match tempo & beat · blinks: beats apart").k("sync$i")
-        ctls += Btn(cell(0, 1, 2), { "VINYL" }, col, lit = { d().vinylMode }) { act { decks[i].vinylMode = !decks[i].vinylMode } }.h("Vinyl: jog middle scratches").k("vinyl$i")
+        }) { act { sync(i) } }.h("Match the beat").k("sync$i")
+        ctls += Btn(cell(0, 1, 3), { d().let { if (it.keyLock && it.keyShift != 0) "KEY " + signed(it.keyShift) else "KEY" } }, col, lit = { d().keyLock },
+            onLong = { keyHeld(i) }, tapOnUp = true) { keyTapped(i) }.h("Tempo keeps the key").k("key$i")
+        ctls += Btn(cell(0, 2, 3), { "VINYL" }, col, lit = { d().vinylMode }) { act { decks[i].vinylMode = !decks[i].vinylMode } }.h("Jog wheel scratches").k("vinyl$i")
         for (h in 0..3) {
             var wasSet = false
             ctls += Btn(cell(1 + h / 2, h % 2, 2), { if (d().hotCues[h].isNaN()) "${h + 1}" else "● ${h + 1}" }, hotCueColors[h],
@@ -1077,19 +1245,20 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
 
     private val tutorialSub = "Nelly · Air Force Ones → Grillz · about 5 min"
 
-    /** A newcomer is invited to learn first; a returning user to load a song. */
+    /** A newcomer is invited to learn first; a returning user to load a song, or to have Auto DJ play. */
     private fun startChoices(): List<StartChoice> {
         val learn = { host.startTutorial() }
         val load = { host.openLibrary(0) }
         val labels = StartChoice("What does each button do?", "Puts a label on every control", 0xFFFFEB3B.toInt(), false) { helpMode = true }
+        val auto = StartChoice("AUTO  Play music for me", "Pick a style: it finds the songs and mixes them", autoGreen, false) { autoTapped() }
         return if (newcomer) listOf(
             StartChoice("▶  Learn with a guided mix", tutorialSub, 0xFF00E676.toInt(), true, learn),
             StartChoice("Load my first song", "YouTube search, a Spotify link or your own files", colA, false, load),
-            labels,
+            if (host.autoSongs != null) auto else labels,
         ) else listOf(
             StartChoice("Load a song", "My songs, YouTube, Spotify or your files", colA, true, load),
-            StartChoice("▶  Learn with a guided mix", tutorialSub, 0xFF00E676.toInt(), false, learn),
-            labels,
+            auto,
+            StartChoice("▶  Learn with a guided mix", tutorialSub, 0xFFFFEB3B.toInt(), false, learn),
         )
     }
 
@@ -1332,6 +1501,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
     fun draw(c: Canvas) {
         watchDecks()
         watchMix()
+        watchPlace()
         c.drawColor(bg)
         for (ctl in ctls) ctl.draw(c)
         if (bassOpen && tutorial == null) drawBass(c) else if (showStart()) drawStart(c)
@@ -1625,7 +1795,11 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         }
 
         fun deckName(i: Int) = if (i == 0) "A" else "B"
+        private fun signed(n: Int) = (if (n < 0) "−" else "+") + abs(n)
         const val BASS_PICK = "Instrument"
+
+        /** Works out the best place to MIX, away from the drawing. */
+        private val ADVISER = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "MixDeck planner").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
 
         /**
          * What the notice line says after a song was loaded onto [deck]: call it under the mixer
@@ -1642,7 +1816,8 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
                 otherLive && synced != null -> {
                     val pct = Math.round(synced * 1000) / 10.0
                     val signed = (if (pct < 0) "−" else "+") + "%.1f".format(abs(pct))
-                    "$song is on deck $name, synced ($signed%). $tap MIX, or press ▶ when the moment's right."
+                    val key = if (d.keyLock && d.keyShift != 0) " and moved ${NextTrack.shiftWords(d.keyShift)} so the keys fit" else ""
+                    "$song is on deck $name, synced ($signed%)$key. $tap MIX, or press ▶ when the moment's right."
                 }
                 otherLive && d.bpm > 0 && o.bpm > 0 ->
                     "$song is on deck $name at its own speed (${"%.1f".format(d.effectiveBpm)} BPM). $tap SYNC to match deck ${deckName(1 - deck)}."

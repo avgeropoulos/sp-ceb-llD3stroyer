@@ -14,6 +14,7 @@ import android.os.Looper
 import android.provider.OpenableColumns
 import android.text.Editable
 import android.text.TextWatcher
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -39,6 +40,7 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import com.mixdeck.engine.Direction
+import com.mixdeck.engine.NextRank
 import com.mixdeck.engine.Suggestion
 import com.mixdeck.ui.Console
 import com.mixdeck.ui.KeyDisplay
@@ -67,8 +69,10 @@ class LibraryActivity : Activity() {
     private lateinit var content: FrameLayout
     private lateinit var status: TextView
     private lateinit var heading: TextView
-    /** "SYNC to deck A's tempo", in the status row on every tab. */
+    /** "SYNC to deck A", in the status row on every tab. */
     private lateinit var syncBox: CheckBox
+    /** The buttons of the tab that shows, in the status row. */
+    private lateinit var tabActions: LinearLayout
     private enum class Tab(val label: String, val kind: LibraryTab) {
         SUGGESTED("Suggested", LibraryTab.SUGGESTED), MINE("My songs", LibraryTab.MINE), YOUTUBE("YouTube", LibraryTab.YOUTUBE),
         SPOTIFY("Spotify", LibraryTab.SPOTIFY), FILES("Phone files", LibraryTab.FILES),
@@ -86,10 +90,11 @@ class LibraryActivity : Activity() {
     /** Set when a tap opens a row, so its reasons are scrolled into view once it's laid out. */
     private var scrollToOpen = false
     private var suggestRows: LinearLayout? = null
-    private var suggestBusy: LinearLayout? = null
+    private var stopButton: Button? = null
     private var suggestBar: ProgressBar? = null
     private var findButton: Button? = null
     private var twistButton: Button? = null
+    private var undoButton: Button? = null
     private val dirButtons = ArrayList<Button>()
     private val prefs by lazy { getSharedPreferences("mixdeck", MODE_PRIVATE) }
 
@@ -120,31 +125,40 @@ class LibraryActivity : Activity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(6), dp(10), dp(4)) }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         heading = TextView(this).apply {
-            setTextColor(accent); textSize = 18f; typeface = Typeface.DEFAULT_BOLD; setSingleLine()
-            setPadding(0, 0, dp(16), 0)
+            setTextColor(accent); textSize = 17f; typeface = Typeface.DEFAULT_BOLD; maxLines = 2
+            setPadding(0, 0, dp(12), 0)
         }
         header.addView(heading)
         for (t in Tab.entries) {
             if (t == Tab.SUGGESTED && shared) continue
             val b = button(t.label) { showTab(t) }
             tabButtons[t] = b
-            header.addView(b, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(6) })
+            // As wide as its name needs. On a small phone or with large text the letters shrink: a word is never broken in two.
+            val room = b.paint.measureText(t.label) + dp(16)
+            b.maxLines = 1
+            b.setAutoSizeTextTypeUniformWithConfiguration(9, 15, 1, TypedValue.COMPLEX_UNIT_SP)
+            header.addView(b, LinearLayout.LayoutParams(0, dp(40), room).apply { marginEnd = dp(6) })
         }
         header.addView(button("✕") { finish() }, LinearLayout.LayoutParams(dp(48), dp(40)))
         root.addView(header)
         content = FrameLayout(this)
         root.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(6) })
-        // Bottom row: the status line, and on the right "SYNC to deck A's tempo" (every tab).
+        // Bottom row: the status line, the tab's own buttons, and on the right "SYNC to deck A" (every tab).
         val bottom = hbox()
-        status = TextView(this).apply { setTextColor(0xFFB0B0BC.toInt()); textSize = 14f; setPadding(dp(4), dp(4), dp(4), dp(2)) }
+        status = TextView(this).apply {
+            setTextColor(0xFFB0B0BC.toInt()); textSize = 13f; setPadding(dp(4), dp(4), dp(4), dp(2))
+            maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END
+        }
         bottom.addView(status, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        tabActions = hbox()
+        bottom.addView(tabActions, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         syncBox = CheckBox(this).apply {
-            text = "SYNC to deck ${Console.deckName(1 - deck)}'s tempo"; setTextColor(Color.WHITE); textSize = 14f
+            text = "SYNC to deck ${Console.deckName(1 - deck)}"; setTextColor(Color.WHITE); textSize = 14f
             buttonTintList = ColorStateList.valueOf(accent)
             isChecked = prefs.getBoolean("nextSync", true)
             setOnCheckedChangeListener { _, on -> prefs.edit().putBoolean("nextSync", on).apply() }
         }
-        bottom.addView(syncBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        bottom.addView(syncBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
         root.addView(bottom)
         setContentView(root)
         refreshLive()
@@ -177,15 +191,15 @@ class LibraryActivity : Activity() {
         next?.close()
     }
 
-    /** "Load into Deck B  ·  Deck A ends in 0:43" (red under 30 s), and the SYNC box when it applies. */
+    /** "Load into Deck B", below it "Deck A ends in 0:43" (red under 30 s), and the SYNC box when it applies. */
     private fun refreshLive() {
         val t = SpannableStringBuilder(if (shared) "Add to MixDeck" else "Load into Deck ${deckName()}")
         val cd = if (shared) null else Engine.mixer?.let { PickCheck.countdown(it, deck) }
         if (cd != null) {
             val start = t.length
-            t.append("  ·  ").append(cd.text)
+            t.append("\n").append(cd.text)
             t.setSpan(ForegroundColorSpan(if (cd.urgent) 0xFFFF5252.toInt() else 0xFFB0B0BC.toInt()), start, t.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            t.setSpan(RelativeSizeSpan(0.85f), start, t.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            t.setSpan(RelativeSizeSpan(0.75f), start, t.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         heading.text = t
         syncBox.visibility = if (!shared && otherHasTempo(deck)) View.VISIBLE else View.GONE
@@ -204,6 +218,7 @@ class LibraryActivity : Activity() {
     private fun showTab(t: Tab, focus: Boolean = false) {
         tabButtons.forEach { (k, b) -> styleButton(b, k == t) }
         content.removeAllViews()
+        tabActions.removeAllViews()
         suggestRows = null
         ytInput = null
         content.addView(when (t) {
@@ -238,18 +253,21 @@ class LibraryActivity : Activity() {
             "Load a song first",
             "Suggestions are songs that fit after the one that's playing: a key that blends, a tempo close enough to sync, " +
                 "and the energy you want. Pick a song for this deck from YouTube or My songs to get started.")
-        val n = next ?: NextSongs(store, Suggester(store) { f, p -> Decoder.decode(f, progress = p) }, seed, mixer.decks[after].pitch,
+        // (Just after a MIX it may still be on its way back to its own tempo: that's the one to go by.)
+        val change = mixer.autoMix.changeAhead(after)
+        if (next == null) Engine.ahead?.tabOpens()
+        val n = next ?: NextSongs(store, Suggester(store) { f, p -> Decoder.decode(f, progress = p) }, seed, change,
             onDecks = Engine.deckTrackIds.filterNotNull().toSet(),
             waiting = if (waiting) Engine.deckTrackIds[deck]?.let(store::get) else null,
             direction = Direction.entries[prefs.getInt("nextDirection", 0).coerceIn(0, 2)],
-            quick = QuickLook(File(cacheDir, "quick"), { f, p -> Decoder.decode(f, QuickPiece.SECONDS + 10, p) }, parallel = 2),
+            quick = Suggesting.quickLook(this), keyLock = mixer.keysLocked, keyShift = mixer.decks[after].keyShift,
         ) { st -> main.post { showSuggestions(st) } }.also { next = it; it.start() }
 
         // "After: Air Force Ones · 93 BPM · 8A"   [Keep the vibe] [Build up ↑] [Cool down ↓]
         val head = hbox()
-        val bpm = if (seed.bpm > 0) "%.0f BPM".format(seed.bpm * (1 + mixer.decks[after].pitch)) else null
+        val bpm = if (seed.bpm > 0) "%.0f BPM".format(seed.bpm * (1 + change)) else null
         head.addView(TextView(this).apply {
-            text = (listOf("After: ${seed.title}") + listOfNotNull(bpm, n.seedKeyLabel())).joinToString("  ·  ")
+            text = (listOf("After: ${seed.title}") + listOfNotNull(bpm, n.state.seedKey)).joinToString("  ·  ")
             setTextColor(Color.WHITE); textSize = 15f; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         dirButtons.clear()
@@ -273,8 +291,8 @@ class LibraryActivity : Activity() {
                 background = GradientDrawable().apply { cornerRadius = dp(8).toFloat(); setColor(card) }
             }
             note.addView(TextView(this).apply {
-                text = "Suggested listens to the first ${QuickPiece.SECONDS.toInt()} seconds of each song on YouTube: " +
-                    "about ${NextSongs.BATCH_MB} MB of data per batch. Wi-Fi is best."
+                text = "Suggested listens to a bit of each song on YouTube: about ${NextSongs.BATCH_MB} MB of data per batch. " +
+                    "Wi-Fi is best: then songs are ready before you ask."
                 setTextColor(0xFFE6E6EC.toInt()); textSize = 14f
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             note.addView(button("OK") { prefs.edit().putBoolean(DATA_NOTE, true).apply(); note.visibility = View.GONE },
@@ -282,31 +300,27 @@ class LibraryActivity : Activity() {
             box.addView(note, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
         }
 
-        // Progress while listening, checking songs or asking YouTube: [=====-----] [Stop]
-        val busyRow = hbox().apply { visibility = View.GONE; setPadding(0, dp(4), 0, 0) }
+        // Progress while listening, checking songs or asking YouTube. Its place stays when it goes, so the rows below never move under a finger.
         val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            progressTintList = ColorStateList.valueOf(accent)
+            progressTintList = ColorStateList.valueOf(accent); visibility = View.INVISIBLE
         }
-        busyRow.addView(bar, LinearLayout.LayoutParams(0, dp(8), 1f))
-        busyRow.addView(button("Stop") { n.stop(); setStatus("Stopping…") },
-            LinearLayout.LayoutParams(dp(80), dp(36)).apply { marginStart = dp(8) })
-        box.addView(busyRow)
-        suggestBusy = busyRow; suggestBar = bar
+        box.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6)).apply { topMargin = dp(3) })
+        suggestBar = bar
 
         val rows = vbox()
         box.addView(ScrollView(this).apply { addView(rows) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(6) })
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(2) })
         suggestRows = rows
         rowsShown = null
 
-        //                                       [Find twists] [More like this]
-        // (SYNC is in the status row below, on every tab.)
-        val foot = hbox().apply { setPadding(0, dp(4), 0, 0); gravity = Gravity.END or Gravity.CENTER_VERTICAL }
-        twistButton = button("Find twists") { n.findTwists() }
-        foot.addView(twistButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)).apply { marginEnd = dp(8) })
-        findButton = button("More like this") { n.moreLikeThis() }
-        foot.addView(findButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)))
-        box.addView(foot)
+        // In the status row: [Stop] [Bring back "Low"] [Find twists] [More like this], then SYNC.
+        fun action(b: Button) = b.also { tabActions.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)).apply { marginStart = dp(8) }) }
+        stopButton = action(button("Stop") { n.stop(); setStatus("Stopping…") }.apply { visibility = View.GONE })
+        undoButton = action(button("Undo") { n.undoNotForMe() }.apply {
+            visibility = View.GONE; maxLines = 1; maxWidth = dp(170); ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        twistButton = action(button("Find twists") { n.findTwists() })
+        findButton = action(button("More like this") { n.moreLikeThis() })
 
         nextState?.let(::showSuggestions)
         return box
@@ -333,27 +347,33 @@ class LibraryActivity : Activity() {
         nextState = st
         val rows = suggestRows ?: return
         val bar = st.listening ?: st.checking
-        suggestBusy?.visibility = if (st.busy) View.VISIBLE else View.GONE
+        stopButton?.visibility = if (st.busy) View.VISIBLE else View.GONE
         suggestBar?.apply {
+            visibility = if (st.busy) View.VISIBLE else View.INVISIBLE
             isIndeterminate = bar == null || st.finding != null
             if (bar != null && st.finding == null) { max = bar.total; progress = bar.done }
         }
         findButton?.isEnabled = st.finding == null
         twistButton?.isEnabled = st.finding == null
+        undoButton?.apply {
+            visibility = if (st.hidden != null) View.VISIBLE else View.GONE
+            if (st.hidden != null) text = "Bring back \"${st.hidden}\""
+        }
         if (!busy) status.text = suggestStatus(st)
         // Progress ticks ("Listening… 3 of 15", "Checking… 3 of 12") come often. Rebuilding the
         // rows each time replaced the row under a finger between touch-down and lift, so taps on
         // Load or on a row were lost: only rebuild when the rows themselves change, never mid-tap.
         val lib = st.list.take(LIBRARY_SHOWN)
-        val empty = st.youtube.isEmpty() && lib.isEmpty() && st.waiting == null
-        val shown = listOf(st.waiting?.let { it.track.id to it.stars },
-            st.youtube.map { listOf(it.r.id, it.status, it.s?.score, it.twist) }, lib.map { it.track.id to it.stars },
+        val empty = st.youtube.isEmpty() && lib.isEmpty() && st.again == null && st.waiting == null
+        val shown = listOf(st.waiting?.let { it.track.id to it.rated }, st.again?.let { it.track.id to it.rated },
+            st.youtube.map { listOf(it.r.id, it.status, it.rated) }, lib.map { it.track.id to it.rated },
             if (empty) Triple(st.busy, st.note, st.librarySize == 0) else null, expanded, rows.childCount == 0 && rowsShown != null)
         if (shown == rowsShown || fingerDown) return
         rowsShown = shown
         rows.removeAllViews()
-        val seedKey = next?.seedKeyLabel()?.filter { it.isLetterOrDigit() }
-        val seedEnergy = next?.seedTrack?.energy ?: Float.NaN
+        val seedKey = st.seedKey?.filter { it.isLetterOrDigit() }
+        val seedEnergy = st.seed?.energy ?: Float.NaN
+        st.again?.let { rows.addView(suggestionRow(it, onDeck = false, seedKey, seedEnergy)) }
         if (st.youtube.isNotEmpty()) rows.addView(sectionTitle("From YouTube"))
         for (y in st.youtube) rows.addView(youTubeRow(y, seedKey, seedEnergy))
         if (lib.isNotEmpty() || st.waiting != null) rows.addView(sectionTitle("Already on your phone"))
@@ -380,30 +400,28 @@ class LibraryActivity : Activity() {
     /** A YouTube song: like a song on the phone once it's been listened to, else "analysing…". */
     private fun youTubeRow(y: QuickBoard.Row, seedKey: String?, seedEnergy: Float): View {
         val r = y.r
-        val s = y.s
-        val sub = listOf(r.artist, fmt(r.durationSec)).filter { it.isNotEmpty() }.joinToString("  ·  ")
-        val why = when {
-            s != null -> "From a quick listen to the first ${QuickPiece.SECONDS.toInt()} seconds. Loading it downloads the whole song."
-            y.status == QuickBoard.Status.CHECKING -> "Listening to the first ${QuickPiece.SECONDS.toInt()} seconds to see how it fits…"
-            else -> "Couldn't listen to this one. You can still load it."
+        val note = when {
+            y.s != null -> "From a quick listen to ${QuickPiece.WHAT}. Loading it downloads the whole song."
+            y.status == QuickBoard.Status.CHECKING -> "Listening to ${QuickPiece.WHAT}, to see how it mixes…"
+            else -> "Couldn't listen to this one, so its key and tempo aren't known. You can still load it."
         }
-        return songRow("yt:" + r.id, r.title, if (s != null && y.twist == null) "$sub  ·  ${s.summary}" else sub, s,
-            onDeck = false, seedKey, seedEnergy, twist = y.twist, waitText = if (y.status == QuickBoard.Status.CHECKING) "analysing…" else "not checked",
-            note = why) { pickYouTubeSuggestion(r) }
+        return songRow(r.id, r.title, r.artist, y.s, y.rated, onDeck = false, seedKey, seedEnergy, twist = y.twist != null,
+            waitText = if (y.status == QuickBoard.Status.CHECKING) "analysing…" else "not checked",
+            note = listOf(fmt(r.durationSec), note).filter { it.isNotEmpty() }.joinToString(" · ")) { pickYouTubeSuggestion(r) }
     }
 
     /** A song on the phone. */
-    private fun suggestionRow(s: Suggestion, onDeck: Boolean, seedKey: String?, seedEnergy: Float): View =
-        songRow(s.track.id, s.track.title, listOf(s.track.artist, s.summary).filter { it.isNotEmpty() }.joinToString("  ·  "), s,
-            onDeck, seedKey, seedEnergy) { pickSuggestion(s) }
+    private fun suggestionRow(x: Ranked, onDeck: Boolean, seedKey: String?, seedEnergy: Float): View =
+        songRow(x.track.id, x.track.title, x.track.artist, x.s, x.rated, onDeck, seedKey, seedEnergy) { pickSuggestion(x.s) }
 
     /**
-     * stars · title + [sub] · key move · tempo · energy · [Load]; tap to see why. Without [s] (a
-     * YouTube song not listened to), [waitText] stands where the stars go.
+     * stars · title, then artist and the reason · key move · tempo · energy · [Load]. Tap to see all
+     * the reasons, hold for "Not for me". Without [s] (a YouTube song not listened to), [waitText]
+     * stands where the stars go. [id] is what [NextSongs] calls the song.
      */
     private fun songRow(
-        id: String, title: String, sub: String, s: Suggestion?, onDeck: Boolean, seedKey: String?, seedEnergy: Float,
-        twist: String? = null, waitText: String = "", note: String? = null, onLoad: () -> Unit,
+        id: String, title: String, artist: String, s: Suggestion?, rated: NextRank.Rated, onDeck: Boolean, seedKey: String?, seedEnergy: Float,
+        twist: Boolean = false, waitText: String = "", note: String? = null, onLoad: () -> Unit,
     ): View {
         val open = expanded == id
         val row = vbox().apply {
@@ -412,13 +430,14 @@ class LibraryActivity : Activity() {
         }
         val line = hbox()
         line.addView(TextView(this).apply {
-            if (s != null) { text = "★".repeat(s.stars) + "☆".repeat(5 - s.stars); setTextColor(0xFFFFD54F.toInt()); textSize = 15f }
+            // (The stars don't grow with large text: five fit on one line.)
+            if (s != null) { text = "★".repeat(rated.stars) + "☆".repeat(5 - rated.stars); setTextColor(0xFFFFD54F.toInt()); setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f) }
             else { text = waitText; setTextColor(0xFF9A9AA8.toInt()); textSize = 13f }
         }, LinearLayout.LayoutParams(dp(84), ViewGroup.LayoutParams.WRAP_CONTENT))
         val texts = vbox()
         texts.addView(TextView(this).apply {
             val t = SpannableStringBuilder()
-            val badge = when { onDeck -> "ON DECK ${deckName()} NOW  "; twist != null -> "TWIST  "; else -> null }
+            val badge = when { onDeck -> "ON DECK ${deckName()} NOW  "; twist -> "TWIST  "; else -> null }
             if (badge != null) {
                 t.append(badge)
                 t.setSpan(ForegroundColorSpan(if (onDeck) 0xFF1DE9B6.toInt() else TWIST_COLOR), 0, badge.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -427,20 +446,25 @@ class LibraryActivity : Activity() {
             text = t; setTextColor(Color.WHITE); textSize = 16f; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
         })
         texts.addView(TextView(this).apply {
-            text = twist ?: sub
-            setTextColor(if (twist != null) TWIST_COLOR else 0xFF9A9AA8.toInt()); textSize = 13f; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
+            val t = SpannableStringBuilder(if (artist.isEmpty()) "" else "$artist  ·  ")
+            t.append(rated.why)
+            t.setSpan(ForegroundColorSpan(if (twist) TWIST_COLOR else 0xFFC8C8D0.toInt()), t.length - rated.why.length, t.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            text = t; setTextColor(0xFF9A9AA8.toInt()); textSize = 13f; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
         })
         line.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         if (s != null) {
             line.addView(chip(KeyDisplay.moveLabel(s, showFrom = seedKey != null),
                 KeyDisplay.moveColor(s) ?: 0xFF5A5A66.toInt(), Color.BLACK))
-            val pct = s.pitchToSync * 100
+            val pct = Math.round(s.pitchToSync * 1000) / 10.0 // rounded first, so there's no "−0.0%"
             line.addView(chip(if (s.track.bpm > 0) "%+.1f%%".format(pct).replace('-', '−') else "no beat", 0xFF2A2A31.toInt(),
-                when { kotlin.math.abs(pct) >= 10 -> 0xFFFF5252.toInt(); kotlin.math.abs(pct) >= 6 -> 0xFFFFB300.toInt(); else -> Color.WHITE }))
+                // With key lock voices stay natural, so more tempo change is fine.
+                (if (Engine.mixer?.keysLocked == true) 1.6 else 1.0).let { room ->
+                    when { kotlin.math.abs(pct) >= 10 * room -> 0xFFFF5252.toInt(); kotlin.math.abs(pct) >= 6 * room -> 0xFFFFB300.toInt(); else -> Color.WHITE }
+                }))
             line.addView(TextView(this).apply {
                 text = energyText(seedEnergy, s.track.energy); setTextColor(0xFFB0B0BC.toInt()); textSize = 13f
-                gravity = Gravity.END
-            }, LinearLayout.LayoutParams(dp(78), ViewGroup.LayoutParams.WRAP_CONTENT))
+                gravity = Gravity.END; minWidth = dp(78); setPadding(dp(8), 0, 0, 0)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         if (!onDeck) line.addView(button("Load") { onLoad() }.also { styleButton(it, true) },
             LinearLayout.LayoutParams(dp(72), dp(40)).apply { marginStart = dp(8) })
@@ -454,29 +478,34 @@ class LibraryActivity : Activity() {
             fun detail(t: CharSequence, color: Int = 0xFFE6E6EC.toInt(), size: Float = 14f) = row.addView(TextView(this).apply {
                 text = t; setTextColor(color); textSize = size; setPadding(dp(84), dp(4), dp(8), 0)
             })
-            if (twist != null) detail("A different style that still mixes in. Try it for a surprise.")
-            if (s != null) {
-                for (r in s.reasons) {
-                    val t = SpannableStringBuilder(if (r.good) "✓  " else "✗  ")
-                    t.setSpan(ForegroundColorSpan(if (r.good) 0xFF00E676.toInt() else 0xFFFF8A65.toInt()), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    t.append(r.text)
-                    detail(t)
-                }
-                detail("Fits ${s.score.toInt()} out of 100" + if (onDeck) " · already on deck ${deckName()}" else "", 0xFF77778A.toInt(), 12f)
+            if (twist) detail("A different style that still mixes in. Try it for a surprise.")
+            for (r in rated.reasons) {
+                val t = SpannableStringBuilder(if (r.good) "✓  " else "✗  ")
+                t.setSpan(ForegroundColorSpan(if (r.good) 0xFF00E676.toInt() else 0xFFFF8A65.toInt()), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                t.append(r.text)
+                detail(t)
             }
+            if (s != null) detail("${rated.score.toInt()} out of 100" + if (onDeck) " · already on deck ${deckName()}" else "", 0xFF77778A.toInt(), 12f)
             note?.let { detail(it, 0xFF77778A.toInt(), 12f) }
+            if (!onDeck) row.addView(button("Not for me") { next?.notForMe(id) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)).apply { marginStart = dp(84); topMargin = dp(8) })
         }
         row.setOnClickListener { expanded = if (open) null else id; scrollToOpen = !open; nextState?.let(::showSuggestions) }
+        if (!onDeck) row.setOnLongClickListener {
+            AlertDialog.Builder(this).setTitle(title).setMessage("Not for you? MixDeck won't suggest it again, and suggests fewer songs like it.")
+                .setPositiveButton("Not for me") { _, _ -> next?.notForMe(id) }.setNegativeButton("Cancel", null).show()
+            true
+        }
         return row
     }
 
-    private fun pickSuggestion(s: Suggestion) = finishWith(SongPick.Saved(s.track.id, s.track.title), fromSuggested = true)
+    private fun pickSuggestion(s: Suggestion) = finishWith(SongPick.Saved(s.track.id, s.track.title), suggestion = s.track.id)
 
     /** A YouTube suggestion loads like a YouTube pick: downloaded on the deck (or at once if it's on the phone by now). */
     private fun pickYouTubeSuggestion(r: YtResult) {
         val id = "yt_" + r.id
-        if (store.has(id)) return finishWith(SongPick.Saved(id, store.get(id)?.title ?: r.title), fromSuggested = true)
-        finishWith(SongPick.YouTube(r.url, r.id, r.title, r.artist, r.durationSec), fromSuggested = true)
+        if (store.has(id)) return finishWith(SongPick.Saved(id, store.get(id)?.title ?: r.title), suggestion = r.id)
+        finishWith(SongPick.YouTube(r.url, r.id, r.title, r.artist, r.durationSec), suggestion = r.id)
     }
 
     private fun chip(label: String, bgColor: Int, fg: Int) = TextView(this).apply {
@@ -656,9 +685,10 @@ class LibraryActivity : Activity() {
         hideKeyboard()
         setStatus("Reading the Spotify link…")
         worker.execute {
-            val r = runCatching { Spotify.fetch(link).also { store.saveSpotifyList(it) } }
+            val r = runCatching { Spotify.fetch(link) }
+            val saved = r.getOrNull()?.let(store::saveSpotifyList) ?: true
             main.post {
-                r.onSuccess { showSpotifyList(it); setStatus("Tap a song to find it on YouTube and load it.") }
+                r.onSuccess { showSpotifyList(it); setStatus("Tap a song to find it on YouTube and load it." + if (saved) "" else " ${LibraryRules.LIST_NOT_SAVED}") }
                     .onFailure { setStatus("Couldn't import: ${it.message}") }
             }
         }
@@ -784,16 +814,18 @@ class LibraryActivity : Activity() {
 
     /**
      * A song was picked: if its deck is playing, ask where it should go (PickCheck), then hand it to
-     * the console and close at once. [fromSuggested]: picked on the Suggested tab (SYNC rule).
+     * the console and close at once. [suggestion]: picked on the Suggested tab (SYNC rule), and what
+     * [NextSongs] calls the song: once it's really taken, it teaches the user's taste.
      */
-    private fun finishWith(pick: SongPick, fromSuggested: Boolean = false) {
+    private fun finishWith(pick: SongPick, suggestion: String? = null) {
         if (isFinishing || isDestroyed) return
         if (shared) return shareTo(pick)
+        val fromSuggested = suggestion != null
         val sync = syncFor(deck, fromSuggested)
         val mixer = Engine.mixer
         val q = mixer?.let { synchronized(it.lock) { PickCheck.question(it, deck, pick.title, needsDownload = pick !is SongPick.Saved) } }
-        if (q == null) return done(pick, Placement(deck, sync))
-        ask(q) { option -> Placement.of(option, deck, sync, syncFor(1 - deck, fromSuggested))?.let { done(pick, it) } }
+        if (q == null) return done(pick, Placement(deck, sync), suggestion)
+        ask(q) { option -> Placement.of(option, deck, sync, syncFor(1 - deck, fromSuggested))?.let { done(pick, it, suggestion) } }
     }
 
     /** Shows a PickCheck question: the default answer, the other one, Cancel. */
@@ -809,7 +841,8 @@ class LibraryActivity : Activity() {
         return putExtra(EXTRA_DECK, p.deck).putExtra(EXTRA_SYNC, p.sync).putExtra(EXTRA_WHEN, p.whenToLoad.name)
     }
 
-    private fun done(pick: SongPick, p: Placement) {
+    private fun done(pick: SongPick, p: Placement, suggestion: String?) {
+        suggestion?.let { next?.picked(it) }
         setResult(RESULT_OK, Intent().putPick(pick, p))
         finish()
     }
@@ -938,7 +971,7 @@ class LibraryActivity : Activity() {
         private const val LIBRARY_SHOWN = 8
         /** Pref: the note about mobile data was seen. */
         private const val DATA_NOTE = "quickDataNote"
-        const val SUGGEST_HINT = "Best first. Tap a song to see why it fits. Keys are on the key wheel (Camelot): next-door keys mix smoothly."
+        const val SUGGEST_HINT = "Best first. Tap a song to see why, hold it if it's not for you."
         private const val REQ_FILE = 2
     }
 }

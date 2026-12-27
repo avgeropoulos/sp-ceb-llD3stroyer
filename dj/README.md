@@ -1,8 +1,9 @@
 # MixDeck: a DJ app for Android, Mac, Windows and Linux
 
-Two decks, a mixer and a sampler on your phone. Load songs from **YouTube**, from a
-**Spotify** playlist link, or from **audio files** on the phone, then mix, scratch, loop and
-record your set. The app also **updates itself**.
+Two decks, a mixer, a sampler and playable instruments on your phone or computer. Load songs from
+**YouTube**, from a **Spotify** playlist link, or from your own **audio files**, then mix, scratch,
+loop and record your set. Or let it help: it suggests what fits next, blends songs for you
+(**MIX**), or plays a whole set by itself (**AUTO**). The app also **updates itself**.
 
 ![MixDeck](docs/mixdeck.png)
 
@@ -46,13 +47,16 @@ keyboard shortcuts too:
 | Q / W / E | CUE / Play / SYNC | O / P / I | CUE / Play / SYNC |
 | 1 2 3 4 | Hot cues | 7 8 9 0 | Hot cues |
 | R / T | 4-beat loop / effect | U / Y | 4-beat loop / effect |
+| [ | KEY (key lock) | ] | KEY (key lock) |
 
 | Keys | |
 |---|---|
 | ← → ↓ | Crossfader left / right, ↓ centres it |
-| Z X C V | Sampler: horn, siren, laser, drop (press again to stop) |
+| Z X C V | The four sampler pads (press again to stop) |
+| S D F G J K L ; | Play the instrument: eight notes that fit the song |
 | N | Suggest the next song |
 | M | MIX: blend into the waiting song (press again to take over) |
+| 5 | AUTO: Auto DJ on or off |
 | Ctrl+R (⌘R on a Mac) | Start / stop recording |
 | F1 | Help & guide |
 | H | Show / hide the button labels, each with its key |
@@ -78,6 +82,19 @@ Tap **LOAD** on a deck:
 YouTube downloading is for personal use: it's against YouTube's terms of service, so this app
 can't go on the Play Store or App Store.
 
+## What to play next, and the mix itself
+
+* **NEXT** suggests songs that fit after the playing one. It asks YouTube what people play together
+  with it, listens to a piece of each song (about 1 MB) and ranks them by key, tempo, energy, sound
+  and what you like. It learns from what you load, play and mix; that stays on your device. Every row
+  says why it's there. The list is got ready while a song plays (on the phone only on Wi-Fi; Settings
+  can turn it off). **Find twists** looks for songs from other styles that still mix.
+* **MIX** blends the playing song into the waiting one: it picks the bar to leave on, where the new
+  song comes in, how long to blend and how, keeps both on the same beat and swaps the basses. If the
+  tempos are too far apart, the old song leaves on an echo. Touch the crossfader to take over.
+* **AUTO** is the Auto DJ: it finds the next song, loads it, waits for the right place and mixes, again
+  and again. With nothing loaded it asks what kind of music to start with.
+
 ## DJ tools
 
 | | |
@@ -85,14 +102,17 @@ can't go on the Play Store or App Store.
 | **Jog wheel** | VINYL on: touch the middle to scratch. Turn the outer ring to nudge the tempo. |
 | **Waveforms** | Scrolling, colour-coded (bass / mids / highs) with the beat grid. Drag to scratch or move. Overview above: tap to jump. |
 | **BPM & beat grid** | Detected automatically. Tap a deck's title to double/halve the BPM or move the first beat. |
-| **Pitch** | ±8 / ±16 / ±50 % (tap the range button). Double-tap the fader to reset. |
-| **SYNC** | Matches tempo and beat phase to the other deck (handles half/double time). |
+| **Tempo** | ±8 / ±16 / ±50 % (tap the range button). Double-tap the fader to reset. |
+| **KEY** | Lit: the tempo leaves the song's key alone (key lock). Off: like vinyl, faster is higher. Hold it to move the song a semitone or two so its key fits the other deck's. |
+| **SYNC** | Matches tempo and beat to the other deck (half and double time too) and keeps them together, even when a live band speeds up or slows down. |
 | **CUE** | CDJ-style: set when stopped, hold to preview, tap while playing to jump back. |
 | **Hot cues 1-4** | Tap to set, tap to jump, hold to delete. Snap to the beat with Quantize on. |
 | **Loops** | 1 / 2 / 4 / 8 beat auto loops, ½ and ×2, manual IN / OUT and reloop. |
 | **Mixer** | Trim, 3-band kill EQ, filter (left = low-pass, right = high-pass), channel faders, meters, crossfader (smooth or sharp scratch curve). |
 | **Effects** | Per deck: Echo, Flanger, Reverb, Bitcrusher, beat-synced, with an amount knob. Echo and reverb ring out after you switch them off. |
-| **Sampler** | Air horn, siren, laser, bass drop. |
+| **Sampler** | Four pads, 28 sounds: hold a pad to choose its sound. |
+| **KEYS** | Play basses, guitars, a Greek bouzouki and more over the mix. The keys play the notes of the song's key. |
+| **MIDI** | Plug in a DJ controller or a MIDI keyboard and link its controls in ☰ → MIDI controller… An Akai MPK mini sets itself up. |
 | **Headphones** | Split cue: left ear = mix, right ear = decks with 🎧 lit, so you can pre-listen. 🎧 offers to turn it on. |
 | **REC** | Records the master mix. Hold REC to stop: it's saved straight away to My mixes. |
 | **Safety** | A master limiter so stacked decks never distort. |
@@ -137,12 +157,14 @@ cd dj
 ./gradlew :app:assembleDebug   # APK at app/build/outputs/apk/debug/app-debug.apk
 ```
 
-* `core/`: the audio engine in plain Kotlin: decks with vinyl-style varispeed and scratching,
-  cue/hot cues/loops, sync, EQ, filter, effects, crossfader, limiter, sampler, BPM and beat
-  detection, waveform analysis, WAV recording.
+* `core/`: the audio engine in plain Kotlin: decks with vinyl-style varispeed, key lock and
+  scratching, cue/hot cues/loops, sync, EQ, filter, effects, crossfader, limiter, sampler and
+  instruments; how it hears songs (beats, bars, parts, key); what fits next; MIX and Auto DJ;
+  MIDI; WAV recording.
 * `core/…/ui/`: the DJ console itself (decks, mixer, key, tutorial), drawn through a small
   Canvas/Paint API so the phone and the computer share it.
-* `media/`: YouTube search and download, Spotify link import and the song library, shared by both apps.
+* `media/`: YouTube search and download, Spotify link import, the song library, finding and
+  listening to suggestions, and what the app learns about your taste; shared by both apps.
 * `desktop/`: the computer app: a Swing window, Java Sound output, FFmpeg (via JavaCV) to decode
   any audio file and encode mixes, keyboard shortcuts. `./gradlew :desktop:run` starts it and
   `./gradlew :desktop:selftest` checks it works on this computer.
@@ -158,3 +180,32 @@ publish an update. Keep a copy of the key: if it's lost, the next version has to
 by hand after uninstalling the old one.
 
 NewPipe Extractor is GPL-3.0, so the MixDeck APK as distributed is covered by the GPL too.
+
+## How it hears music
+
+When a song is loaded, MixDeck finds its beats and bars, its parts (intro, verse, chorus or drop, break,
+outro), where somebody sings, where the drums and the bass play, its key and its mood, all on the phone or
+computer itself. Two small neural networks (`core/src/main/resources/mixdeck/*.net`, a quarter of a megabyte
+together) and a key finder do that. On recordings they had never heard:
+
+| | Before | Now |
+|---|---|---|
+| Tempo right (600 dance tracks of GiantSteps+) | 60 % | 90 % |
+| Key right (460 of them that have one key) | 47 % | 73 % |
+| Key right or mixable | 60 % | 85 % |
+
+## Credits
+
+The networks and the key finder learned from music collections that researchers share openly. Thank you:
+
+* [Beat This! Spectrograms for Beat and Downbeat Tracking](https://zenodo.org/records/13922116),
+  Jan Schlüter and Francesco Foscarin, CC BY 4.0
+* [Jamendo Corpus for Singing Voice Detection](https://zenodo.org/records/2585988), Mathieu Ramona, CC BY 4.0
+* [OpenMIC-2018](https://zenodo.org/records/1432913), Eric J. Humphrey, Simon Durand and Brian McFee, CC BY 4.0
+* [BabySlakh](https://zenodo.org/records/4603870), Ethan Manilow, Gordon Wichern, Prem Seetharaman and
+  Jonathan Le Roux, CC BY 4.0
+* [Beatport EDM Key Dataset](https://zenodo.org/records/1101082), Ángel Faraldo, CC BY-SA 4.0. The learned
+  numbers in `KeyFinder.kt` (`MAJOR`, `MINOR`, `PITCHED`, `RIGHT`) are available under the same licence.
+
+The [GiantSteps+ EDM Key Dataset](https://zenodo.org/records/4153506) (Ángel Faraldo, CC BY-SA 4.0) was used for
+testing only.

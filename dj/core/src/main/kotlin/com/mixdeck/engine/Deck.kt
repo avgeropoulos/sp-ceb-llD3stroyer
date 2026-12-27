@@ -3,12 +3,16 @@ package com.mixdeck.engine
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.floor
+import kotlin.math.pow
 import kotlin.math.roundToLong
+
+/** Beats of a song in one beat of another that has [r] times fewer a minute: 2 at double time, ½ at half time, else 1. */
+internal fun beatsPer(r: Double) = if (r > 1.5) 2.0 else if (r < 0.67) 0.5 else 1.0
 
 /**
  * One turntable. It plays a decoded track at a variable speed (like vinyl, so tempo and pitch
- * move together), can be scratched, and has a cue point, four hot cues, beat loops, a trim,
- * a three-band EQ, a filter and an effect.
+ * move together, unless [keyLock] is on), can be scratched, and has a cue point, four hot cues,
+ * beat loops, a trim, a three-band EQ, a filter and an effect.
  *
  * All methods must be called while holding [Mixer.lock]; the mixer's audio thread holds it while
  * it renders.
@@ -33,6 +37,10 @@ class Deck(val index: Int, private val sr: Int) {
     var scratching = false; private set
     private var scratchTarget = 0.0
     private var bend = 0.0
+    /** What [BeatLock] adds to the speed (0.01 = 1% faster) to keep this deck on the other one's beat. Not a control, and not shown. */
+    internal var beatNudge = 0.0
+    /** Someone's hand is on the jog wheel, or has only just let go. */
+    internal val touched: Boolean get() = scratching || abs(bend) > 0.001
     private var step = 0.0
 
     var cuePoint = 0.0; private set
@@ -46,6 +54,17 @@ class Deck(val index: Int, private val sr: Int) {
     private var jumpStart = false
     /** Samples left in the short fade-in after [startAt] (no click at a hard start). */
     private var fadeIn = 0
+
+    // At the song's own tempo a jump would click, and so would every round of a loop. (Key lock fades its own.)
+    private val fadeLen = (sr * 0.003).toInt()
+    /** What was playing before a jump, how fast, and the samples left in which it fades out under the new place. */
+    private var tailAt = 0.0; private var tailStep = 0.0; private var tail = 0
+    /** How far the start of the loop has faded in before its end, 0..1, and how long that loop is. */
+    private var lead = 0.0; private var leadBy = 0.0
+    /** Samples in which the EQ and the filter still ring out after the deck fell silent. */
+    private var ring = 0
+    /** The deck's sound was cut off (another song, eject): the mixer smooths that over. */
+    private var cut = false
     /** Playing only while CUE is held (a pre-listen, not a real start). */
     val previewing: Boolean get() = cuePreview
     val hotCues = DoubleArray(4) { Double.NaN }
@@ -80,27 +99,62 @@ class Deck(val index: Int, private val sr: Int) {
     /** Recent peak level after the EQ, 0..1, for the meters. */
     var level = 0f; private set
 
-    // What the last block ended on, so gain, EQ and filter glide across the next block instead of stepping.
+    /** Key lock's reader, which plays instead of the vinyl one while it's needed ([lockWanted]). */
+    internal val lock = KeyLock(sr)
+    private var lockTick = 0
+    /** For how many ticks the deck has been at the song's own tempo while key lock was playing. */
+    private var steady = 0
+    /** Where the last block left the play head (anywhere else, someone moved it), and how fast it went. */
+    private var lastPosition = 0.0
+    private var lastStep = 0.0
+
+    // What the last block ended on, so gain, EQ and filter glide from there instead of stepping.
     private var lastGain = Double.NaN
     private var lastLow = 0f; private var lastMid = 0f; private var lastHigh = 0f; private var lastFilter = 0f
+    private var knobTick = 0
 
     val loaded get() = pcm != null
     val bpm get() = analysis?.bpm ?: 0.0
     val trackRate get() = pcm?.sampleRate ?: sr
     val durationSec get() = (pcm?.frames ?: 0) / trackRate.toDouble()
     val positionSec get() = position / trackRate
+    /** The song's own tempo where the play head is ([bpm], unless the band speeds up and slows down). */
+    val localBpm get() = analysis?.bpmAt(positionSec) ?: 0.0
+    /** The band's tempo wanders: its beats are known one by one. */
+    val moves get() = analysis?.beats != null
+    /** The tempo its slider is set to, where the play head is. */
+    internal val pace get() = localBpm * (1 + pitch)
     /** The tempo the deck is playing at right now. */
-    val effectiveBpm get() = bpm * (1 + pitch) * (1 + bend)
-    val framesPerBeat get() = if (bpm > 0) trackRate * 60.0 / bpm else 0.0
+    val effectiveBpm get() = localBpm * (1 + pitch) * (1 + bend)
+    /** How fast it plays, or would (1 = as recorded). */
+    internal val speed get() = (1 + pitch) * (1 + bend) * (1 + beatNudge)
+    /** The length of a beat where the play head is, in frames. */
+    val framesPerBeat get() = localBpm.let { if (it > 0) trackRate * 60.0 / it else 0.0 }
 
     /** The song's key at normal speed, if known. */
     val key: MusicalKey? get() = analysis?.key
 
-    /** How far the tempo slider has moved the pitch, in semitones (no key lock, like vinyl). */
-    val pitchSemitones: Double get() = MusicalKey.semitonesForSpeed(1 + pitch)
+    /**
+     * Key lock (master tempo): changing the tempo keeps the song's key. Off, the deck is like
+     * vinyl: faster is higher. Scratching, braking and spinning up always sound like vinyl.
+     */
+    var keyLock = false
+
+    /** With [keyLock]: the song's key moved by this many semitones (0 = as recorded), to fit the other deck. Every load puts it back to 0. */
+    var keyShift = 0
+        set(v) { field = v.coerceIn(-MAX_KEY_SHIFT, MAX_KEY_SHIFT) }
+
+    /** The DJ chose [keyShift] for this song (0 too), so MIX leaves it. */
+    var keyPicked = false
+
+    /** How far the song sounds from its own pitch, in semitones: [keyShift] with key lock, else what the tempo slider does to it. */
+    val pitchSemitones: Double get() = semitonesAt(pitch)
+
+    /** [pitchSemitones] with the tempo changed by [change]. */
+    internal fun semitonesAt(change: Double) = if (keyLock) keyShift.toDouble() else MusicalKey.semitonesForSpeed(1 + change)
 
     /**
-     * The key you hear right now: the song's key moved by the tempo slider. Null when unknown, or
+     * The key you hear right now: the song's key moved by [pitchSemitones]. Null when unknown, or
      * when the pitch sits between two keys (then it's out of tune with songs at standard pitch).
      */
     val soundingKey: MusicalKey? get() {
@@ -108,7 +162,10 @@ class Deck(val index: Int, private val sr: Int) {
         val shift = MusicalKey.wholeSemitones(pitchSemitones) ?: return null
         return k.transpose(shift)
     }
-    private val firstBeatFrames get() = (analysis?.firstBeatSec ?: 0.0) * trackRate
+
+    /** The grid position (beats from beat 0) of frame [frame], and back. Only with a beat ([bpm] > 0). */
+    private fun beatOf(frame: Double) = analysis!!.beatAt(frame / trackRate)
+    private fun frameOf(beat: Double) = analysis!!.secOf(beat) * trackRate
 
     /**
      * Puts a new song on the deck, stopped, on a clean channel: tempo 0%, EQ and filter flat,
@@ -117,13 +174,16 @@ class Deck(val index: Int, private val sr: Int) {
      */
     fun load(track: Pcm, info: TrackAnalysis, title: String, artist: String, loudnessDb: Double) {
         pcm = track; analysis = info; this.title = title; this.artist = artist
-        playing = false; cuePreview = false; scratching = false; step = 0.0; bend = 0.0
+        playing = false; cuePreview = false; scratching = false; step = 0.0; bend = 0.0; beatNudge = 0.0
         pendingStart = false; jumpStart = false; fadeIn = 0
+        lock.reset()
+        cutOff()
         loopOn = false; loopIn = -1.0; loopOut = -1.0; loopBeats = 0.0
         hotCues.fill(Double.NaN)
-        pitch = 0.0
-        eqLow = 0f; eqMid = 0f; eqHigh = 0f
-        filter = 0f
+        pitch = 0.0; keyShift = 0; keyPicked = false
+        eqLow = 0f; eqMid = 0f; eqHigh = 0f; lastLow = 0f; lastMid = 0f; lastHigh = 0f
+        filter = 0f; lastFilter = 0f
+        eq.set(0f, 0f, 0f); djFilter.set(0f); eq.reset(); djFilter.reset()
         trimDb = 0.0
         volume = 1f
         fx.on = false
@@ -140,6 +200,15 @@ class Deck(val index: Int, private val sr: Int) {
     fun eject() {
         pcm = null; analysis = null; title = ""; artist = ""; playing = false; position = 0.0
         pendingStart = false
+        lock.reset()
+        cutOff()
+    }
+
+    /** The song that was playing is gone. */
+    private fun cutOff() {
+        cut = true
+        tail = 0; lead = 0.0; ring = 0; lastStep = 0.0
+        eq.reset(); djFilter.reset()
     }
 
     /** Replaces the beat grid, e.g. after the user doubles or halves a detected tempo. */
@@ -172,7 +241,7 @@ class Deck(val index: Int, private val sr: Int) {
         if (!loaded) return
         pendingStart = false
         if (playing) {
-            playing = false; position = cuePoint
+            toCue()
         } else if (abs(position - cuePoint) < 1) {
             playing = true; cuePreview = true
         } else {
@@ -183,8 +252,11 @@ class Deck(val index: Int, private val sr: Int) {
 
     /** The cue button, released: ends a cue preview. */
     fun cueUp() {
-        if (cuePreview) { cuePreview = false; playing = false; position = cuePoint }
+        if (cuePreview) { cuePreview = false; toCue() }
     }
+
+    /** Back to the cue point, silent at once: spinning down there, the deck would play its first hit again. */
+    private fun toCue() { playing = false; position = cuePoint; step = 0.0 }
 
     /** Sets an empty hot cue, or jumps to a set one. */
     fun hotCue(i: Int, quantize: Boolean) {
@@ -202,12 +274,10 @@ class Deck(val index: Int, private val sr: Int) {
     /** Jumps keeping the beat phase if quantize is on and the deck is playing. */
     private fun jumpTo(target: Double, quantize: Boolean) {
         if (quantize && playing && bpm > 0) {
-            val fpb = framesPerBeat
-            val phaseNow = floorMod(position - firstBeatFrames, fpb)
-            val phaseTarget = floorMod(target - firstBeatFrames, fpb)
-            var d = phaseNow - phaseTarget
-            if (d > fpb / 2) d -= fpb
-            position = target + d
+            // To the place nearest the target that's as far into its beat as the deck is now.
+            val t = beatOf(target)
+            val d = beatPosition() - t
+            position = frameOf(t + d - d.roundToLong()).coerceAtLeast(0.0)
         } else {
             position = target
         }
@@ -223,7 +293,7 @@ class Deck(val index: Int, private val sr: Int) {
     /** Moves the play head by a number of beats (beat jump). */
     fun beatJump(beats: Double) {
         if (!loaded) return
-        val d = if (bpm > 0) beats * framesPerBeat else beats * trackRate * 0.5
+        val d = if (bpm > 0) frameOf(beatOf(position) + beats) - position else beats * trackRate * 0.5
         position = (position + d).coerceAtLeast(0.0)
         if (loopOn) { loopIn += d; loopOut += d }
     }
@@ -232,13 +302,13 @@ class Deck(val index: Int, private val sr: Int) {
     fun autoLoop(beats: Double, quantize: Boolean) {
         if (!loaded) return
         if (loopOn && loopBeats == beats) { loopOn = false; return }
-        val fpb = if (bpm > 0) framesPerBeat else trackRate * 0.5
         val start = when {
             loopOn -> loopIn
             quantize && bpm > 0 -> beatAtOrBefore(position)
             else -> position
         }
-        loopIn = start; loopOut = start + beats * fpb; loopBeats = beats; loopOn = true
+        val end = if (bpm > 0) frameOf(beatOf(start) + beats) else start + beats * trackRate * 0.5
+        loopIn = start; loopOut = end; loopBeats = beats; loopOn = true
         if (position >= loopOut) position = loopIn + floorMod(position - loopIn, loopOut - loopIn)
     }
 
@@ -252,7 +322,7 @@ class Deck(val index: Int, private val sr: Int) {
         if (!loaded || loopIn < 0) return
         val out = if (quantize && bpm > 0) nearestBeat(position) else position
         if (out <= loopIn + trackRate * 0.01) return
-        loopOut = out; loopOn = true; loopBeats = if (bpm > 0) (out - loopIn) / framesPerBeat else 0.0
+        loopOut = out; loopOn = true; loopBeats = if (bpm > 0) beatOf(out) - beatOf(loopIn) else 0.0
     }
 
     fun loopToggle() {
@@ -265,7 +335,8 @@ class Deck(val index: Int, private val sr: Int) {
     /** Halves (0.5) or doubles (2.0) the loop length. */
     fun loopResize(factor: Double) {
         if (loopOut <= loopIn) return
-        val len = (loopOut - loopIn) * factor
+        // By the beats, which aren't all the same length when the tempo moves (a live band).
+        val len = if (bpm > 0 && loopBeats > 0) frameOf(beatOf(loopIn) + loopBeats * factor) - loopIn else (loopOut - loopIn) * factor
         if (len < trackRate * 0.005) return
         loopOut = loopIn + len
         if (loopBeats > 0) loopBeats *= factor
@@ -294,66 +365,82 @@ class Deck(val index: Int, private val sr: Int) {
         }
     }
 
-    fun beatAtOrBefore(pos: Double): Double {
-        val fpb = framesPerBeat
-        if (fpb <= 0) return pos
-        return firstBeatFrames + floor((pos - firstBeatFrames) / fpb) * fpb
-    }
+    /** Whatever a push on the jog wheel still does stops. */
+    internal fun stopBend() { bend = 0.0 }
 
-    fun nearestBeat(pos: Double): Double {
-        val fpb = framesPerBeat
-        if (fpb <= 0) return pos
-        val k = ((pos - firstBeatFrames) / fpb).roundToLong()
-        return (firstBeatFrames + k * fpb).coerceAtLeast(0.0)
-    }
+    fun beatAtOrBefore(pos: Double): Double = if (bpm <= 0) pos else frameOf(floor(beatOf(pos) + ON_IT))
+
+    fun nearestBeat(pos: Double): Double =
+        if (bpm <= 0) pos else frameOf(beatOf(pos).roundToLong().toDouble()).coerceAtLeast(0.0)
+
+    /** The frame [beats] beats after the beat nearest [pos] (as [pos] is off the beat by a hair). */
+    fun beatsAfter(pos: Double, beats: Double): Double =
+        if (bpm <= 0) pos else frameOf(beatOf(pos).roundToLong() + beats).coerceAtLeast(0.0)
+
+    /** The frame of [beat] on the song's own grid (the play head's place when there's no beat). */
+    fun frameAtBeat(beat: Double): Double = if (bpm <= 0) position else frameOf(beat).coerceAtLeast(0.0)
+
+    /** Beats left until the song ends, or 0 without a beat. */
+    val beatsLeft: Double get() = if (bpm <= 0) 0.0 else (beatOf((pcm?.frames ?: 0).toDouble()) - beatOf(position)).coerceAtLeast(0.0)
 
     /** Where in the current beat the play head is, 0..1. */
-    fun beatPhase(): Double {
-        val fpb = framesPerBeat
-        if (fpb <= 0) return 0.0
-        return floorMod(position - firstBeatFrames, fpb) / fpb
-    }
+    fun beatPhase(): Double = beatPosition().let { it - floor(it) }
 
     /**
      * Where the play head is on the beat grid, in beats from the grid anchor (2.5 = halfway
      * through beat 2; bars start at multiples of 4). 0 without a beat.
      */
-    fun beatPosition(): Double {
-        val fpb = framesPerBeat
-        if (fpb <= 0) return 0.0
-        return (position - firstBeatFrames) / fpb
-    }
+    fun beatPosition(): Double = if (bpm <= 0) 0.0 else beatOf(position)
 
     /** Index of the beat under the play head (beat 0 is the grid anchor). */
-    fun beatIndex(): Long {
-        val fpb = framesPerBeat
-        if (fpb <= 0) return 0
-        return floor((position - firstBeatFrames) / fpb).toLong()
-    }
+    fun beatIndex(): Long = floor(beatPosition() + ON_IT).toLong()
 
-    /** Matches this deck's tempo and beat phase to [master]. */
     /**
      * Sets the tempo slider so this deck plays at [targetBpm] (or half/double it if that's closer,
      * e.g. 87 against 174), widening the slider's range if needed. Does nothing without a BPM.
      */
-    fun matchTempo(targetBpm: Double) {
-        if (bpm <= 0 || !(targetBpm > 0) || targetBpm.isInfinite()) return
+    fun matchTempo(targetBpm: Double) = matchTempo(targetBpm, localBpm)
+
+    private fun matchTempo(targetBpm: Double, own: Double) {
+        if (own <= 0 || !(targetBpm > 0) || targetBpm.isInfinite()) return
         var target = targetBpm
-        while (target / bpm > 1.5) target /= 2
-        while (target / bpm < 0.67) target *= 2
-        val needed = target / bpm - 1
+        while (target / own > 1.5) target /= 2
+        while (target / own < 0.67) target *= 2
+        val needed = target / own - 1
         if (abs(needed) > pitchRange) pitchRange = if (abs(needed) <= 0.16) 0.16 else 0.5
         pitch = needed
     }
 
-    fun syncTo(master: Deck) {
+    /** The song's average tempo over the four bars from frame [frame] on (the song's own, unless the band's tempo wanders). */
+    private fun tempoFrom(frame: Double): Double {
+        val a = analysis ?: return 0.0
+        if (a.beats == null) return a.bpm
+        val at = frame / trackRate
+        return 60 * SYNC_BEATS / (a.secOf(a.beatAt(at) + SYNC_BEATS) - at)
+    }
+
+    /**
+     * Matches this deck's tempo and beat phase to [master], or to how [master] will play with its tempo
+     * changed by [change]. Its own tempo is taken from frame [from] on, where it is or will start.
+     */
+    fun syncTo(master: Deck, from: Double = position, change: Double = master.pitch) {
         if (bpm <= 0 || master.bpm <= 0) return
-        matchTempo(master.bpm * (1 + master.pitch))
+        matchTempo(master.tempoFrom(master.position) * (1 + change), tempoFrom(from))
         if (playing && master.playing) {
-            var d = master.beatPhase() - beatPhase()
-            if (d > 0.5) d -= 1 else if (d < -0.5) d += 1
-            position += d * framesPerBeat
+            // At double time every other beat meets one of the master's; at half time, each meets every other one.
+            val per = beatsPer(pace / master.pace)
+            val every = minOf(1.0, per)
+            var d = (master.beatPosition() * per - beatPosition()) % every
+            if (d > every / 2) d -= every else if (d < -every / 2) d += every
+            position = frameOf(beatOf(position) + d)
         }
+    }
+
+    /** Makes the speed [BeatLock] gave this deck its own: nothing changes in the sound, but the tempo slider now says it. */
+    internal fun keepNudge() {
+        val p = (1 + pitch) * (1 + beatNudge) - 1
+        if (abs(p) > pitchRange) pitchRange = if (abs(p) <= 0.16) 0.16 else 0.5
+        pitch = p; beatNudge = 0.0
     }
 
     /**
@@ -368,61 +455,148 @@ class Deck(val index: Int, private val sr: Int) {
         val glide = 1 - exp(-1.0 / (0.02 * sr))
         val bendDecay = exp(-1.0 / (0.15 * sr))
         // Trim, auto gain and MIX's dry level glide sample by sample from where the last block ended;
-        // the EQ and filter knobs move in 16-sample steps. Turning a knob fast never clicks.
+        // the EQ and filter knobs move in 16-sample steps, 20 ms (the filter 50) for half a turn at the
+        // fastest. Turning a knob fast never clicks.
         val gain = dbToGain(autoGainDb + trimDb) * dryLevel
         val gain0 = if (lastGain.isNaN()) gain else lastGain
         val gainStep = (gain - gain0) / frames.coerceAtLeast(1)
         lastGain = gain
-        val low0 = lastLow; val mid0 = lastMid; val high0 = lastHigh; val filter0 = lastFilter
-        val knobsMove = low0 != eqLow || mid0 != eqMid || high0 != eqHigh || filter0 != filter
-        lastLow = eqLow; lastMid = eqMid; lastHigh = eqHigh; lastFilter = filter
-        if (!knobsMove) { eq.set(eqLow, eqMid, eqHigh); djFilter.set(filter) }
+        // Across the whole block when that's slow enough.
+        val knobSteps = (frames / KNOB_STEP).coerceAtLeast(1)
+        val eqMost = KNOB_STEP / (0.02f * sr); val filterMost = KNOB_STEP / (0.05f * sr)
+        val lowBy = minOf(abs(eqLow - lastLow) / knobSteps, eqMost); val midBy = minOf(abs(eqMid - lastMid) / knobSteps, eqMost)
+        val highBy = minOf(abs(eqHigh - lastHigh) / knobSteps, eqMost); val filterBy = minOf(abs(filter - lastFilter) / knobSteps, filterMost)
         val bpmNow = effectiveBpm
         fx.beatSeconds = if (bpmNow > 0) 60.0 / bpmNow else 0.5
         var peak = 0f
+        val started = jumpStart && playing && !scratching
+        if (!lock.active && abs(lastStep) > 1e-4 * ratio && (jumpStart || step == 0.0 || abs(position - lastPosition) > 0.5)) {
+            tailAt = lastPosition; tailStep = lastStep; tail = fadeLen
+            lead = 0.0; fadeIn = 0
+        }
         if (jumpStart) {
             jumpStart = false
-            if (playing && !scratching) step = (1 + pitch) * (1 + bend) * ratio
+            if (playing && !scratching) step = speed * ratio
         }
-        val fadeLen = (sr * 0.002).toInt().coerceAtLeast(1)
+        val startLen = (sr * 0.002).toInt().coerceAtLeast(1)
+        if (lock.active && abs(position - lastPosition) > 0.002 * p.sampleRate) lock.moved()
+        if (started) {
+            if (lock.active) fadeIn = 0 // key lock fades from the old sound to the new one itself
+            controlLock(p, ratio, true)
+        }
 
         for (i in 0 until frames) {
-            if (knobsMove && i % KNOB_STEP == 0) {
-                val f = ((i + KNOB_STEP).toFloat() / frames).coerceAtMost(1f)
-                eq.set(low0 + (eqLow - low0) * f, mid0 + (eqMid - mid0) * f, high0 + (eqHigh - high0) * f)
-                djFilter.set(filter0 + (filter - filter0) * f)
+            if (lockTick-- == 0) { lockTick = KeyLock.TICK - 1; controlLock(p, ratio, false) }
+            if (knobTick-- == 0) {
+                knobTick = KNOB_STEP - 1
+                lastLow = towards(lastLow, eqLow, lowBy); lastMid = towards(lastMid, eqMid, midBy); lastHigh = towards(lastHigh, eqHigh, highBy)
+                lastFilter = towards(lastFilter, filter, filterBy)
+                eq.set(lastLow, lastMid, lastHigh); djFilter.set(lastFilter)
             }
             val g = gain0 + gainStep * (i + 1)
             val target = when {
                 scratching -> ((scratchTarget - position) / (0.015 * sr)).coerceIn(-8 * ratio, 8 * ratio)
-                playing -> (1 + pitch) * (1 + bend) * ratio
+                playing -> speed * ratio
                 else -> 0.0
             }
             step += (target - step) * if (scratching) follow else glide
             bend *= bendDecay
 
-            val speed = abs(step) / ratio
+            val now = abs(step) / ratio
             var l = 0.0; var r = 0.0
-            if (speed > 1e-4) {
-                var amp = (speed * 25).coerceAtMost(1.0)
-                if (fadeIn > 0) { amp *= 1 - fadeIn.toDouble() / fadeLen; fadeIn-- }
-                l = cubic(p, position, 0) * amp * g
-                r = cubic(p, position, 1) * amp * g
-                l = djFilter.process(eq.process(l, 0), 0)
-                r = djFilter.process(eq.process(r, 1), 1)
+            if (lock.active) {
+                lock.next(p, position)
+                l = lock.left; r = lock.right
+                if (fadeIn > 0) { val f = 1 - fadeIn.toDouble() / startLen; l *= f; r *= f; fadeIn-- }
+                val v = lock.vinyl
+                if (v > 0) {
+                    val amp = (now * 25).coerceAtMost(1.0) * v
+                    l = l * (1 - v) + cubic(p, position, 0) * amp
+                    r = r * (1 - v) + cubic(p, position, 1) * amp
+                }
+                lead = 0.0
+            } else if (now > 1e-4) {
+                var amp = (now * 25).coerceAtMost(1.0)
+                if (fadeIn > 0) { amp *= 1 - fadeIn.toDouble() / startLen; fadeIn-- }
+                l = cubic(p, position, 0) * amp
+                r = cubic(p, position, 1) * amp
+                // The start of the loop fades in just before the end of it, so that its first hit is whole.
+                val left = if (loopOn && step > 0) (loopOut - position) / step else Double.MAX_VALUE
+                if (left < fadeLen) { lead = minOf(lead + 1.0 / fadeLen, 1 - left / fadeLen); leadBy = loopOut - loopIn }
+                else if (lead > 0) lead = maxOf(0.0, lead - 1.0 / fadeLen)
+                if (lead > 0) {
+                    l = l * (1 - lead) + cubic(p, position - leadBy, 0) * amp * lead
+                    r = r * (1 - lead) + cubic(p, position - leadBy, 1) * amp * lead
+                }
+            }
+            // A recording that ends in the middle of a sound fades out over its last 3 ms.
+            val toEnd = (p.frames - position) / (0.003 * p.sampleRate)
+            if (toEnd < 1) { l *= maxOf(0.0, toEnd); r *= maxOf(0.0, toEnd) }
+            if (tail > 0) {
+                val f = tail.toDouble() / fadeLen
+                val amp = (abs(tailStep) / ratio * 25).coerceAtMost(1.0) * f
+                l = l * (1 - f) + cubic(p, tailAt, 0) * amp
+                r = r * (1 - f) + cubic(p, tailAt, 1) * amp
+                tailAt += tailStep; tail--
+            }
+            if (lock.active || now > 1e-4 || tail > 0) ring = sr / 20
+            if (ring > 0) {
+                ring--
+                l = djFilter.process(eq.process(l * g, 0), 0)
+                r = djFilter.process(eq.process(r * g, 1), 1)
             }
             out[i * 2] = l.toFloat(); out[i * 2 + 1] = r.toFloat()
             val al = abs(l).toFloat(); if (al > peak) peak = al
 
             position += step
-            if (loopOn && step > 0 && position >= loopOut) position -= (loopOut - loopIn)
+            if (loopOn && step > 0 && position >= loopOut) {
+                // Whatever hasn't faded yet does so now: the loop was only just set, right here.
+                if (!lock.active && lead < 1 - 2.0 / fadeLen) { tailAt = position; tailStep = step; tail = ((1 - lead) * fadeLen).toInt() }
+                lead = 0.0
+                position -= (loopOut - loopIn); lock.looped()
+            }
             if (position < 0) position = 0.0
             if (position >= p.frames) {
                 position = p.frames.toDouble(); playing = false; cuePreview = false
             }
         }
+        lastPosition = position; lastStep = step
         fx.process(out, frames)
         level = maxOf(peak.coerceAtMost(1f), level * 0.85f)
+    }
+
+    /** [from], moved to [to] by [most] at the most. */
+    private fun towards(from: Float, to: Float, most: Float) = if (abs(to - from) <= most * 1.001f) to else if (to > from) from + most else from - most
+
+    /** Whether what the last block played was cut off before this one: a song, or an effect that was still ringing. */
+    internal fun takeCut(): Boolean = (cut || fx.cut).also { cut = false; fx.cut = false }
+
+    /**
+     * What the sound should come from: key lock, or the vinyl reader when it's off, not needed, or the
+     * deck is stopped, scratched, still spinning up or far from normal speed.
+     *
+     * At the song's own tempo and key vinyl sounds the same. A deck that's kept on the other one's
+     * beat is always a little faster or slower than that, so key lock comes in when the difference
+     * can be heard, and then stays until the deck has kept the song's own tempo for a while.
+     */
+    private fun lockWanted(ratio: Double): KeyLock.Want {
+        val tempo = speed
+        if (!keyLock || !playing || scratching || tempo < KeyLock.MIN_TEMPO || tempo > KeyLock.MAX_TEMPO) return KeyLock.Want.VINYL
+        if (keyShift == 0) {
+            val off = abs(tempo - 1)
+            steady = if (lock.active && off < 1e-4) steady + 1 else 0
+            if (!lock.active && off < UNHEARD) return KeyLock.Want.VINYL
+            if (steady * KeyLock.TICK > 0.3 * sr) return KeyLock.Want.HOME
+        }
+        // Spinning up, it takes over as the record passes the pitch that it should have.
+        val key = SHIFT_SPEED[keyShift + MAX_KEY_SHIFT]
+        return if (lock.active || step / ratio in minOf(key, tempo) * 0.98..maxOf(key, tempo) * 1.02) KeyLock.Want.KEY else KeyLock.Want.VINYL
+    }
+
+    private fun controlLock(p: Pcm, ratio: Double, started: Boolean) {
+        if (!keyLock && !lock.active) return
+        lock.control(lockWanted(ratio), p, position, step, SHIFT_SPEED[keyShift + MAX_KEY_SHIFT] * ratio, started,
+            if (loopOn) loopIn else 0.0, if (loopOn) loopOut else 0.0)
     }
 
     private fun cubic(p: Pcm, pos: Double, ch: Int): Double {
@@ -441,9 +615,42 @@ class Deck(val index: Int, private val sr: Int) {
         return (if (ch == 0) p.left(i) else p.right(i)).toDouble()
     }
 
-    private companion object {
-        /** EQ and filter knobs move in steps of this many samples within a block. */
-        const val KNOB_STEP = 16
+    companion object {
+        /** The furthest [keyShift] goes: further, voices sound unnatural. */
+        const val MAX_KEY_SHIFT = 3
+
+        /** A place this close to the next beat (in beats) is on it: the sums are off by a hair. */
+        private const val ON_IT = 1e-6
+
+        /** A wandering tempo is matched over this many beats ([syncTo]); [BeatLock] sees to the rest. */
+        private const val SYNC_BEATS = 16.0
+
+        /** EQ and filter knobs move in steps of this many samples. */
+        private const val KNOB_STEP = 16
+
+        /** A tempo change that's too small to hear in the pitch: 5 cents, a twentieth of a semitone. */
+        private const val UNHEARD = 0.003
+
+        /** How fast the song is played for each [keyShift], -[MAX_KEY_SHIFT]..[MAX_KEY_SHIFT]. */
+        private val SHIFT_SPEED = DoubleArray(2 * MAX_KEY_SHIFT + 1) { 2.0.pow((it - MAX_KEY_SHIFT) / 12.0) }
+
+        /**
+         * Plays three seconds of a made-up song with key lock, unheard. Code that has never run is slow at
+         * first, too slow for the audio thread of a phone, so the apps call this once when they start (on a
+         * thread of its own: it takes a fraction of a second).
+         */
+        fun warmUp() {
+            val x = FloatArray(2 * 44100) { i -> ((i % 11025) / 11025f).let { t -> (1 - t) * (1 - t) * 0.5f * (if (i / 50 % 2 == 0) 1 else -1) } }
+            val none = FloatArray(0)
+            val d = Deck(0, 48000)
+            d.load(ShortArrayPcm.fromFloats(x, x, 44100), TrackAnalysis(0.0, 0.0, 150, none, none, none), "", "", 0.0)
+            d.keyLock = true
+            val out = FloatArray(1024)
+            for (tempo in doubleArrayOf(0.94, 1.06)) {
+                d.pitch = tempo - 1; d.startAt(0.0)
+                repeat(140) { d.render(out, 512) }
+            }
+        }
     }
 
     private fun floorMod(a: Double, m: Double): Double {

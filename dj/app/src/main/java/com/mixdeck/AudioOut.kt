@@ -7,59 +7,51 @@ import android.media.AudioManager
 import android.media.AudioTrack
 import android.os.Process
 import com.mixdeck.engine.Mixer
+import com.mixdeck.engine.Player
 import com.mixdeck.engine.Recordings
 import com.mixdeck.engine.WavWriter
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ArrayBlockingQueue
 
-/** Runs the mixer on a high-priority thread and plays it through a low-latency AudioTrack. */
-class AudioOut(private val mixer: Mixer) {
-    @Volatile private var running = false
-    private var thread: Thread? = null
+/** Plays the mixer through a low-latency AudioTrack. */
+class AudioOut(mixer: Mixer) {
+    private val player = Player(mixer, FRAMES) { Track(mixer.sampleRate) }
 
-    fun start() {
-        if (running) return
-        running = true
-        thread = Thread({ loop() }, "MixDeck audio").apply { start() }
-    }
+    /** No sound output can be opened now: the music waits. */
+    val silent get() = player.problem != null
 
-    fun stop() {
-        running = false
-        thread?.join(500)
-        thread = null
-    }
+    fun start() = player.start()
+    fun stop() = player.stop()
 
-    private fun loop() {
-        Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
-        val sr = mixer.sampleRate
-        val frames = 192
-        val minBytes = AudioTrack.getMinBufferSize(sr, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_FLOAT)
-        val track = AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-            .setAudioFormat(AudioFormat.Builder()
-                .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
-                .setSampleRate(sr)
-                .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
-            .setBufferSizeInBytes(maxOf(minBytes, frames * 8 * 4))
-            .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
-            .setTransferMode(AudioTrack.MODE_STREAM)
-            .build()
-        val buf = FloatArray(frames * 2)
-        track.play()
-        try {
-            while (running) {
-                synchronized(mixer.lock) { mixer.render(buf, frames) }
-                track.write(buf, 0, buf.size, AudioTrack.WRITE_BLOCKING)
-            }
-        } finally {
-            track.stop(); track.release()
+    private class Track(sr: Int) : Player.Output {
+        private val track: AudioTrack
+
+        init {
+            Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+            val minBytes = AudioTrack.getMinBufferSize(sr, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_FLOAT)
+            track = AudioTrack.Builder()
+                .setAudioAttributes(AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                .setAudioFormat(AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
+                    .setSampleRate(sr)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
+                .setBufferSizeInBytes(maxOf(minBytes, FRAMES * 8 * 4))
+                .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build()
+            try { track.play() } catch (e: Exception) { track.release(); throw e }
         }
+
+        override fun write(sound: FloatArray) = track.write(sound, 0, sound.size, AudioTrack.WRITE_BLOCKING) >= 0
+        override fun close(lost: Boolean) { runCatching { track.stop() }; track.release() }
     }
 
     companion object {
+        private const val FRAMES = 192
+
         fun deviceSampleRate(ctx: Context): Int {
             val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
             return am.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull() ?: 48000

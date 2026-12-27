@@ -231,14 +231,17 @@ class AutoMixTest {
     /** Turning a knob MIX moves (LOW, or the mids and highs it eases) or a volume fader also takes over; so does a second tap. */
     @Test fun otherControlsTakeOver() {
         for (touch in listOf<(Mixer) -> Unit>({ it.b.eqLow = -0.5f }, { it.a.volume = 0.8f }, { it.b.volume = 0.7f },
-            { it.b.eqHigh = 0.3f }, { it.a.eqMid = -0.4f }, { it.mixPressed() })) {
+            { it.b.eqHigh = 0.3f }, { it.a.eqMid = -0.4f }, { it.b.pitch += 0.01 }, { it.a.pitch -= 0.01 }, { it.mixPressed() })) {
             val m = setup()
             m.mixPressed()
             while (m.autoMix.state != AutoMix.State.RUNNING || m.autoMix.done < 2) m.run(1)
             touch(m)
+            val tempos = m.a.pitch to m.b.pitch
             m.run(1)
             assertEquals(AutoMix.State.IDLE, m.autoMix.state)
             assertTrue(m.autoMix.message!!.startsWith("You've got it: MIX stopped at bar 1 of 8"))
+            m.run(12 * sr / block) // (past the middle of the blend, where MIX would move the tempos)
+            assertEquals(tempos, m.a.pitch to m.b.pitch, "nothing moves a tempo any more")
         }
         // While waiting for the bar: a second tap cancels and B stays stopped.
         val m = setup()
@@ -301,7 +304,9 @@ class AutoMixTest {
     @Test fun theNewSongEndingGoesBackToTheOldOne() {
         val short = synthBeat(95.0, 12.0, seed = 3)
         val m = setup()
-        m.b.load(short, Analyzer.analyze(short), "Jingle", "Nelly", -14.0)
+        // Without its parts MIX can't tell how short it is (with them it would blend faster).
+        val noParts = Analyzer.analyze(short).let { TrackAnalysis(it.bpm, it.firstBeatSec, it.binsPerSecond, it.peak, it.bass, it.treble) }
+        m.b.load(short, noParts, "Jingle", "Nelly", -14.0)
         m.autoMix.bars = 16
         m.crossfader = 0f
         m.mixPressed()
@@ -575,27 +580,22 @@ class AutoMixTest {
         m.run(sr / block)
         val tape = Tape()
         repeat(2 * sr / block) { m.render(tape) }
-        val before = rms(tape.x, 0, tape.n)
+        val before = loudness(tape.x, 0, tape.n)
         m.mixPressed()
         assertEquals(3 + 40 * log10(0.9), m.b.trimDb, 0.051, "B's trim")
         m.runMix()
         m.run(3 * sr / block)
         val start = tape.n
         repeat(2 * sr / block) { m.render(tape) }
-        val after = rms(tape.x, start, tape.n)
-        val diff = 20 * log10(after / before)
+        val diff = loudness(tape.x, start, tape.n) - before
         assertTrue(abs(diff) < 0.5, "B is ${"%.2f".format(diff)} dB from A")
     }
 
-    private fun rms(x: FloatArray, from: Int, to: Int): Double {
-        var s = 0.0
-        for (i in from until to) s += x[i].toDouble() * x[i]
-        return sqrt(s / (to - from))
-    }
+    private fun loudness(x: FloatArray, from: Int, to: Int) = x.copyOfRange(from, to).let { Loudness.lufs(ShortArrayPcm.fromFloats(it, it, sr)) }
 
     /** Every style runs to the end and leaves a clean handover; each hands back without a jump when the crossfader is touched. */
     @Test fun everyStyleFinishesAndHandsBack() {
-        for (style in AutoMix.STYLES) {
+        for (style in AutoMix.STYLES - AutoMix.Style.AUTO) {
             val m = smoothSetup(style)
             m.a.fx.type = FxType.REVERB; m.a.fx.amount = 0.3f
             m.mixPressed()
@@ -605,6 +605,7 @@ class AutoMixTest {
                 AutoMix.Style.ECHO -> "Mixing into Pick Up the Pieces over 8 bars with an echo out · touch the crossfader to take over"
                 AutoMix.Style.FILTER -> "Mixing into Pick Up the Pieces over 8 bars with a filter sweep · touch the crossfader to take over"
                 AutoMix.Style.QUICK -> "Quick mix into Pick Up the Pieces · touch the crossfader to take over"
+                AutoMix.Style.AUTO -> error("chosen per song")
             }, m.autoMix.message)
             assertEquals(if (style == AutoMix.Style.QUICK) 4.0 else 32.0, m.autoMix.length)
             var echoed = false; var filtered = 0f
@@ -660,5 +661,239 @@ class AutoMixTest {
         assertNotNull(m.autoMix.message)
         val blocks = m.runMix()
         assertTrue(blocks * block.toDouble() / sr < 2.2, "about 2 s at 120 BPM")
+    }
+
+    // ------------------------------------------------------------------ planned blends
+
+    /** The smooth beats with their parts known: A is 30 bars (outro from bar 24), B 31 (its drop at bar 12). */
+    private fun mapped(bpm: Double, vararg parts: Triple<SongMap.Kind, Int, Float>): TrackAnalysis {
+        val n = parts.sumOf { it.second }
+        val loud = FloatArray(n); val vox = FloatArray(n)
+        val secs = ArrayList<SongMap.Section>(); var b = 0
+        for ((k, bars, v) in parts) {
+            for (i in b until b + bars) { loud[i] = if (k == SongMap.Kind.PEAK) 1f else 0.7f; vox[i] = v }
+            secs += SongMap.Section(k, b, b + bars); b += bars
+        }
+        val on = FloatArray(n) { 0.8f }
+        val g = grid(bpm, 60)
+        return TrackAnalysis(g.bpm, 0.0, g.binsPerSecond, g.peak, g.bass, g.treble, map = SongMap(0, loud, on, on, vox, secs))
+    }
+
+    private fun mappedSetup(playSec: Double = 1.0, style: AutoMix.Style = AutoMix.Style.AUTO): Mixer {
+        val m = Mixer(sr)
+        m.master = 0.4f
+        val a = mapped(120.0, Triple(SongMap.Kind.INTRO, 4, 0f), Triple(SongMap.Kind.VERSE, 8, 0.9f), Triple(SongMap.Kind.PEAK, 12, 0.9f), Triple(SongMap.Kind.OUTRO, 6, 0f))
+        val b = mapped(124.0, Triple(SongMap.Kind.INTRO, 12, 0f), Triple(SongMap.Kind.PEAK, 12, 0.9f), Triple(SongMap.Kind.OUTRO, 7, 0f))
+        m.a.load(smoothA, a, "Low Rider", "War", -14.0)
+        m.b.load(smoothB, b, "Pick Up the Pieces", "AWB", -14.0)
+        m.autoMix.style = style; m.autoMix.bars = 4
+        m.a.play()
+        m.run((playSec * sr / block).toInt())
+        return m
+    }
+
+    /** With both songs' parts known, the new song comes in where its drop lands as the blend ends. */
+    @Test fun followsThePlan() {
+        val m = mappedSetup()
+        val p = assertNotNull(m.autoMix.planFor(0, 1, patient = true, maxWait = 1e9))
+        assertEquals(24 * 4.0, p.outBeat, "at A's outro"); assertEquals(16.0, p.beats); assertEquals(8 * 4.0, p.inBeat, "the drop (bar 12) lands as the 4-bar blend ends")
+        // Auto DJ waits for the moment, then hands the plan over.
+        while (m.a.beatPosition() < p.outBeat - 6) m.run(1)
+        m.autoMix.follow(p)
+        assertEquals(AutoMix.State.ARMED, m.autoMix.state); assertEquals(p, m.autoMix.plan)
+        assertTrue(", as the outro starts · tap MIX to cancel" in m.autoMix.message!!, m.autoMix.message)
+        while (!m.b.playing) m.run(1)
+        assertTrue(abs(m.a.beatPosition() - 96) < 0.05, "A at ${m.a.beatPosition()}")
+        assertTrue(abs(m.b.beatPosition() - 32) < 0.05, "B at ${m.b.beatPosition()}")
+        assertTrue(phaseErrorSec(m) < 0.003)
+        m.runMix()
+        assertTrue(abs(m.b.beatPosition() - 48) < 0.2, "the drop as A is gone: B at ${m.b.beatPosition()}")
+        assertFalse(m.a.playing); assertTrue(m.b.playing); assertEquals(0f, m.b.eqLow)
+    }
+
+    /** A tap on MIX starts within 16 beats, on the plan's bar; the DJ's own cue is where the song comes in. */
+    @Test fun aTapStartsSoonFromTheDjsCue() {
+        val m = mappedSetup(playSec = 9.0)
+        m.b.seekFraction(5 * 4 * 60.0 / 124 / 60); m.b.cueDown(true) // bar 5
+        val cue = m.b.cuePoint
+        val fb = m.a.beatPosition()
+        m.mixPressed()
+        assertEquals(AutoMix.State.ARMED, m.autoMix.state)
+        assertTrue(m.autoMix.beatsToStart() <= AutoMix.PRESS_WAIT, "in ${m.autoMix.beatsToStart()} beats from $fb")
+        assertEquals(20.0, m.autoMix.plan!!.inBeat)
+        while (!m.b.playing) m.run(1)
+        assertTrue(abs(m.b.position - cue) < 0.05 * m.b.framesPerBeat, "from the cue")
+        m.runMix()
+        assertFalse(m.a.playing); assertTrue(m.b.playing)
+    }
+
+    /** Another song on the deck, a new cue or another MIX length: a place that was found before that isn't used. */
+    @Test fun aPlanForSomethingElseIsntFollowed() {
+        for (change in listOf<(Mixer) -> Unit>({ m -> m.b.load(smoothB, mapped(124.0, Triple(SongMap.Kind.INTRO, 8, 0f), Triple(SongMap.Kind.PEAK, 23, 0.9f)), "Another", "", -14.0) },
+            { m -> m.b.seekFraction(5 * 4 * 60.0 / 124 / 60); m.b.cueDown(true) }, { it.autoMix.bars = 8 })) {
+            val m = mappedSetup(playSec = 42.0) // beat 84; the outro is at 96
+            val p = assertNotNull(m.autoMix.planFor(0, 1, patient = true, maxWait = 1e9))
+            change(m)
+            m.autoMix.follow(p)
+            assertEquals(AutoMix.State.ARMED, m.autoMix.state)
+            assertTrue(m.autoMix.plan !== p); assertTrue(m.autoMix.beatsToStart() <= AutoMix.PRESS_WAIT)
+        }
+        val m = mappedSetup(playSec = 42.0)
+        val p = assertNotNull(m.autoMix.planFor(0, 1, patient = true, maxWait = 1e9))
+        m.autoMix.follow(p); assertTrue(m.autoMix.plan === p, "nothing changed: this very one")
+    }
+
+    /** The search for the best place in a song takes a while: the music must not wait for it. */
+    @Test fun planningDoesntHoldUpTheMusic() {
+        val m = mappedSetup()
+        var held = 0; var free = 0
+        val a = m.b.analysis!!
+        val watched = object : AbstractList<SongMap.Section>() {
+            override val size get() = a.map!!.sections.size
+            override fun get(index: Int): SongMap.Section { if (Thread.holdsLock(m.lock)) held++ else free++; return a.map!!.sections[index] }
+        }
+        val map = a.map!!.let { SongMap(it.firstBar, it.loud, it.drums, it.bass, it.vocals, watched) }
+        m.b.load(smoothB, TrackAnalysis(a.bpm, a.firstBeatSec, a.binsPerSecond, a.peak, a.bass, a.treble, map = map), "B", "", -14.0)
+        held = 0; free = 0
+        m.mixPressed()
+        assertNotNull(m.autoMix.plan)
+        assertTrue(free > 50 && held < free / 10, "$held looks at the song's parts while the music waits, $free while it plays")
+    }
+
+    /** A loop on the old song can't be planned around: MIX goes by the bars alone. */
+    @Test fun loopsAndUnknownPartsGoByTheBars() {
+        val m = mappedSetup()
+        m.a.autoLoop(4.0, true)
+        assertEquals(null, m.autoMix.planFor(0, 1))
+        m.mixPressed()
+        assertEquals(null, m.autoMix.plan); assertEquals(AutoMix.State.ARMED, m.autoMix.state)
+        val plain = smoothSetup(AutoMix.Style.AUTO)
+        plain.mixPressed()
+        assertEquals(null, plain.autoMix.plan); assertEquals(AutoMix.Style.SMOOTH, plain.autoMix.runStyle)
+    }
+
+    // ------------------------------------------------------------------ tempos too far apart
+
+    /** A (120 BPM) plays; B is a song at 152 BPM, which A's beat can't be matched to. */
+    private fun farApart(known: Boolean, style: AutoMix.Style = AutoMix.Style.AUTO): Mixer {
+        val m = mappedSetup(style = style)
+        val b = mapped(152.0, Triple(SongMap.Kind.INTRO, 4, 0f), Triple(SongMap.Kind.PEAK, 16, 0.9f), Triple(SongMap.Kind.OUTRO, 7, 0f))
+        m.b.load(smoothBeat(152.0, 60.0, 70.0, 262.0), if (known) b else grid(152.0, 60), "Fast One", "", -14.0)
+        if (!known) m.a.setAnalysis(grid(120.0, 60))
+        return m
+    }
+
+    /** Songs too far apart in tempo aren't stretched: the old one echoes out on a bar and the new one starts right there, on its own first beat. */
+    @Test fun temposFarApartEchoOut() {
+        for (known in listOf(true, false)) for (style in listOf(AutoMix.Style.AUTO, AutoMix.Style.SMOOTH)) {
+            val what = "${if (known) "planned" else "by the bars"}, $style"
+            val m = farApart(known, style)
+            val tape = Tape()
+            m.mixPressed()
+            assertTrue(m.autoMix.cut, what); assertEquals(known, m.autoMix.plan != null, what)
+            assertEquals(0.0, m.b.pitch, what); assertEquals(0f, m.b.eqLow, what)
+            val said = m.autoMix.beatsToStart()
+            val from = m.a.beatPosition()
+            while (!m.b.playing && m.autoMix.state != AutoMix.State.IDLE) m.render(tape)
+            val at = m.a.beatPosition()
+            assertTrue(abs(at / 4 - Math.round(at / 4)) * 4 < 0.03, "$what: starts on A's bar, at beat $at")
+            assertEquals(said, kotlin.math.ceil(at - 0.03 - from).toInt(), "$what: when it said")
+            // Beat for beat: B's first one is where A's would have been.
+            val first = m.autoMix.plan?.inBeat ?: 0.0
+            val late = (m.b.beatPosition() - first) * 60 / 152 - (at - Math.round(at)) * 60 / 120
+            assertTrue(abs(late) < 0.006, "$what: B is ${late * 1000} ms late") // (within a block: a song can't start before its first sound)
+            val startB = tape.n
+            assertFalse("Bass" in m.autoMix.message!!, "$what: no basses to swap: ${m.autoMix.message}")
+            m.run(1)
+            assertEquals(1f, m.autoMix.channelGains(m.crossfaderGains()).second, 0.01f, "$what: at full volume at once")
+            var left = -1.0
+            while (m.autoMix.state != AutoMix.State.IDLE) { m.render(tape); if (left < 0 && !m.a.playing) left = m.b.beatPosition() - first }
+            assertTrue(left in 0.0..0.3, "$what: A's own sound stops as B starts ($left)")
+            repeat(2 * sr / block) { m.render(tape) }
+            assertEquals(0.0, m.b.pitch, "$what: at its own tempo"); assertTrue(m.b.playing); assertFalse(m.a.playing)
+            assertEquals(1f, m.a.dryLevel); assertFalse(m.a.fx.on); assertEquals(0f, m.a.eqLow); assertEquals(1f, m.crossfader)
+            assertTrue(maxD2(tape.x, block, startB - 2 * block) < 0.002, "$what: nothing clicks before")
+            assertTrue(maxD2(tape.x, startB + block * 2, tape.n) < 0.002, "$what: nothing clicks after")
+        }
+    }
+
+    private fun TrackAnalysis.inKey(camelot: String) = TrackAnalysis(bpm, firstBeatSec, binsPerSecond, peak, bass, treble, MusicalKey.fromCamelot(camelot)!!, 0.9f, map = map)
+
+    /** Moved to fit the playing song's key as it was loaded, a song that comes in on an echo out plays in its own key: they hardly meet. */
+    @Test fun afterAnEchoOutTheNewSongIsInItsOwnKey() {
+        for (picked in listOf(false, true)) {
+            val m = farApart(known = true)
+            m.decks.forEach { it.keyLock = true }
+            m.a.setAnalysis(m.a.analysis!!.inKey("8A")); m.b.setAnalysis(m.b.analysis!!.inKey("3A"))
+            m.sync(1); m.matchKey(1)
+            val fits = m.b.keyShift; assertTrue(fits != 0 && m.b.pitch < -0.1, "moved to fit: $fits, ${m.b.pitch}")
+            m.b.keyPicked = picked // the DJ's own choice stays
+            m.mixPressed(); assertTrue(m.autoMix.cut)
+            while (m.autoMix.state != AutoMix.State.IDLE) m.run(1)
+            assertTrue(m.b.playing); assertEquals(0.0, m.b.pitch); assertEquals(if (picked) fits else 0, m.b.keyShift)
+        }
+    }
+
+    /** Cancelled before the new song started, its tempo and key are as they were too, unless the DJ moved them since. */
+    @Test fun cancellingPutsTheTempoAndKeyBack() {
+        fun armed(): Mixer {
+            val m = mappedSetup()
+            m.decks.forEach { it.keyLock = true }
+            m.a.setAnalysis(m.a.analysis!!.inKey("8A")); m.b.setAnalysis(m.b.analysis!!.inKey("3A"))
+            m.mixPressed()
+            assertEquals(AutoMix.State.ARMED, m.autoMix.state)
+            assertTrue(m.b.pitch != 0.0 && m.b.keyShift != 0, "MIX matched them: ${m.b.pitch}, ${m.b.keyShift}")
+            return m
+        }
+        val m = armed(); m.mixPressed()
+        assertEquals("MIX cancelled", m.autoMix.message); assertEquals(0.0, m.b.pitch); assertEquals(0, m.b.keyShift)
+        val n = armed(); n.b.pitch = 0.02; n.b.keyShift = 2; n.b.keyPicked = true; n.mixPressed()
+        assertEquals(0.02, n.b.pitch); assertEquals(2, n.b.keyShift)
+        // Before an echo out: back to the tempo it was loaded with.
+        val far = farApart(known = true); far.sync(1); val synced = far.b.pitch; assertTrue(synced < -0.1)
+        far.mixPressed(); assertEquals(0.0, far.b.pitch); far.mixPressed()
+        assertEquals("MIX cancelled", far.autoMix.message); assertEquals(synced, far.b.pitch)
+    }
+
+    /** Cancelled in the last beats before the new song: the old one has its bass and its sound back. */
+    @Test fun anEchoOutCanBeCancelled() {
+        val m = farApart(known = true)
+        m.mixPressed()
+        while (m.autoMix.state != AutoMix.State.RUNNING) m.run(1)
+        while (m.autoMix.done < 1.9) m.run(1)
+        assertTrue(m.a.fx.on); assertFalse(m.b.playing); assertTrue(m.a.eqLow < -0.9f)
+        m.mixPressed()
+        assertEquals("MIX cancelled", m.autoMix.message)
+        m.run(2)
+        assertEquals(AutoMix.State.IDLE, m.autoMix.state)
+        assertTrue(m.a.playing); assertFalse(m.b.playing); assertFalse(m.a.fx.on)
+        assertEquals(0f, m.a.eqLow); assertEquals(1f, m.a.dryLevel); assertEquals(0f, m.crossfader)
+    }
+
+    /** The same when someone touches the new song's deck in those beats, or takes its song off: it hasn't been heard. */
+    @Test fun touchingTheNewDeckBeforeAnEchoOutCancelsIt() {
+        for (touch in listOf<(Mixer) -> Unit>({ it.b.eqMid = 0.2f }, { it.b.eject() }, { it.b.volume = 0.5f })) {
+            val m = farApart(known = true)
+            m.mixPressed()
+            while (m.autoMix.state != AutoMix.State.RUNNING || m.autoMix.done < 1.5) m.run(1)
+            touch(m); m.run(2)
+            assertEquals("MIX cancelled", m.autoMix.message)
+            assertTrue(m.a.playing); assertFalse(m.b.playing); assertEquals(0f, m.a.eqLow); assertEquals(1f, m.a.dryLevel)
+        }
+    }
+
+    /** The old song ends while MIX gets the echo ready: the new one starts there all the same. */
+    @Test fun anEchoOutAtTheVeryEnd() {
+        val m = farApart(known = false)
+        m.a.seekFraction((60 - 1.2) / 60)
+        m.mixPressed()
+        while (m.autoMix.state != AutoMix.State.IDLE) m.run(1)
+        assertTrue(m.b.playing); assertFalse(m.a.playing); assertEquals(0.0, m.b.pitch); assertEquals(1f, m.crossfader)
+    }
+
+    @Test fun keysByTheirPlaceOnTheWheel() {
+        fun fit(a: String, b: String) = AutoMix.blendFit(MusicalKey.fromCamelot(a)!!, MusicalKey.fromCamelot(b)!!)
+        assertEquals(1.0, fit("8A", "8A")); assertTrue(fit("8A", "9A") > 0.8); assertTrue(fit("12A", "1A") > 0.8); assertTrue(fit("8A", "8B") > 0.8)
+        assertTrue(fit("8A", "3A") < 0.2, "a semitone apart"); assertTrue(fit("8A", "2A") < 0.2)
     }
 }
