@@ -68,7 +68,7 @@ data class Track(
 
     companion object {
         /** Bump when key/energy/timbre analysis changes so older songs get re-analysed. */
-        const val FEATURES_VERSION = 1
+        const val FEATURES_VERSION = 2
 
         /** Bump when the tempo / beat / song map analysis changes, so older songs get it when next loaded. */
         const val GRID_VERSION = 2
