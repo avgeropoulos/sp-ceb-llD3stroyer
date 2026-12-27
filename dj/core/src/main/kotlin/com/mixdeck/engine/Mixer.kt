@@ -74,9 +74,11 @@ class Mixer(val sampleRate: Int) {
 
     /** Matches deck [i]'s tempo and phase to the other deck, and keeps it on its beat while both play. */
     fun sync(i: Int) {
+        val o = decks[1 - i]
+        if (!live(0) || !live(1)) return decks[i].syncTo(o, change = if (live(1 - i)) autoMix.changeToCome(1 - i) else o.pitch)
         if (beatLock.byMix) return // MIX keeps them together, and sees to the tempos
-        decks[i].syncTo(decks[1 - i])
-        if (live(0) && live(1) && !autoMix.synced(i)) beatLock.hold(i, atOnce = true)
+        decks[i].syncTo(o)
+        if (!autoMix.synced(i)) beatLock.hold(i, atOnce = true)
     }
 
     /**
@@ -113,6 +115,7 @@ class Mixer(val sampleRate: Int) {
         if (!d.loaded) return
         if (d.pendingStart) { d.pendingStart = false; return }
         if (d.previewing || d.playing) { d.playPause(); return }
+        if (quantize && live(1 - i)) autoMix.joins(i)
         val bp = d.beatPosition()
         val inTime = quantize && live(1 - i) && d.bpm > 0 && o.bpm > 0 &&
             abs(d.pace / o.pace - 1) < (if (d.moves || o.moves) 0.03 else 0.005) && abs(bp - Math.round(bp)) < 0.02

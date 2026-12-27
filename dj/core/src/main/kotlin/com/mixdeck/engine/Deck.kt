@@ -387,10 +387,13 @@ class Deck(val index: Int, private val sr: Int) {
         return 60 * SYNC_BEATS / (a.secOf(a.beatAt(at) + SYNC_BEATS) - at)
     }
 
-    /** Matches this deck's tempo and beat phase to [master]; its own tempo is taken from frame [from] on, where it is or will start. */
-    fun syncTo(master: Deck, from: Double = position) {
+    /**
+     * Matches this deck's tempo and beat phase to [master], or to how [master] will play with its tempo
+     * changed by [change]. Its own tempo is taken from frame [from] on, where it is or will start.
+     */
+    fun syncTo(master: Deck, from: Double = position, change: Double = master.pitch) {
         if (bpm <= 0 || master.bpm <= 0) return
-        matchTempo(master.tempoFrom(master.position) * (1 + master.pitch), tempoFrom(from))
+        matchTempo(master.tempoFrom(master.position) * (1 + change), tempoFrom(from))
         if (playing && master.playing) {
             // At double time every other beat meets one of the master's; at half time, each meets every other one.
             val r = pace / master.pace

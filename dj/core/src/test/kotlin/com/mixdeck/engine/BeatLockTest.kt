@@ -207,6 +207,49 @@ class BeatLockTest {
         }
     }
 
+    /** A song loaded with SYNC while MIX still blends, or while the new song goes back to its own tempo after it, fits that one. */
+    @Test fun aSongLoadedDuringAMixIsSynced() {
+        for ((a, b, c) in listOf(Triple(steady(120.0), steady(125.0), steady(118.0)), Triple(band(118.0), band(121.0, every = 70.0), steady(120.0))))
+            for (at in listOf(0.1, 0.4, 0.75, 1.05)) for (k in 0..1) for (far in listOf(false, true)) for (now in listOf(false, true)) {
+                if (at > 1 && k == 1) continue // (that one plays then)
+                val case = "$at of the way, deck $k, far $far, ▶ at once $now"
+                val m = mixer(a, b)
+                m.autoMix.style = AutoMix.Style.SMOOTH; m.autoMix.bars = 8
+                if (far) m.decks[0].pitchRange = 0.001 // the old song can't follow: the new one goes back to its tempo after the blend
+                m.decks[0].play(); m.play(20.0); m.mixPressed()
+                while (m.autoMix.state != AutoMix.State.RUNNING || m.autoMix.state == AutoMix.State.RUNNING && m.autoMix.progress < minOf(at, 0.999)) m.render(buf, 512)
+                if (at > 1) { while (m.autoMix.state == AutoMix.State.RUNNING) m.render(buf, 512); m.play(1.0) }
+                val d = m.decks[k]; val o = m.decks[1 - k]
+                d.load(Silence(240 * sr), c, "C", "", -14.0)
+                m.sync(k); m.play(0.05)
+                assertTrue(d.pitch != 0.0, case); assertFalse(d.playing); assertTrue(o.playing); assertEquals(AutoMix.State.IDLE, m.autoMix.state)
+                if (!now) {
+                    val was = d.pitch; m.play(30.0)
+                    assertEquals(was, d.pitch); assertEquals(1.0, d.pace / o.pace, if (o.moves) 0.03 else 0.0005, "$case: they'd run at the same tempo")
+                }
+                m.playPressed(k); m.play(1.0)
+                assertTrue(d.playing, case); assertEquals(k, m.beatLock.deck, case)
+                val stays = o.pitch
+                assertTrue(m.play(20.0) < 0.012, "$case: together"); assertEquals(stays, o.pitch, "$case: the other song keeps its tempo")
+            }
+    }
+
+    /** ▶ on the new song while MIX counts down: the DJ starts it, and it plays in time as MIX had it ready. */
+    @Test fun playWhileMixCountsDown() {
+        for (b in listOf(steady(124.0), band(121.0, every = 70.0))) for (phase in listOf(0.05, 0.5, 0.9)) {
+            val m = mixer(steady(120.0), b)
+            m.autoMix.style = AutoMix.Style.SMOOTH
+            m.decks[0].play(); m.play(20.3); m.mixPressed()
+            assertEquals(AutoMix.State.ARMED, m.autoMix.state)
+            val ready = m.decks[1].pitch; assertTrue(ready != 0.0)
+            while (abs(m.decks[0].beatPhase() - phase) > 0.02) m.render(buf, 512)
+            m.playPressed(1); m.play(1.0)
+            assertEquals("MIX cancelled", m.autoMix.message); assertTrue(m.decks[1].playing)
+            assertEquals(ready, m.decks[1].pitch, "still at the tempo that fits"); assertEquals(1, m.beatLock.deck)
+            assertTrue(m.play(20.0) < 0.012, "together, ▶ at $phase of a beat")
+        }
+    }
+
     /** ▶ that waits for the beat works with a band too, and holds on from there. */
     @Test fun aQuantizedStartHolds() {
         val m = mixer(band(118.0), steady(120.0))

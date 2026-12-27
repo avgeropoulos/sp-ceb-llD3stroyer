@@ -600,8 +600,11 @@ class AutoMix internal constructor(private val mixer: Mixer) {
                 if (!midTo.moved) td.eqMid = midToBefore
                 if (!highTo.moved) td.eqHigh = highToBefore
                 if (td.trimDb == trimToSet) td.trimDb = trimToBefore
-                if (td.pitch == pitchToSet) td.pitch = pitchToBefore
-                if (td.keyShift == keyToSet && !td.keyPicked) td.keyShift = keyToBefore
+                // (▶ on the new song called it off: it plays along now, at the tempo and in the key that fit. Before a cut they don't.)
+                if (cut || !td.playing && !td.pendingStart) {
+                    if (td.pitch == pitchToSet) td.pitch = pitchToBefore
+                    if (td.keyShift == keyToSet && !td.keyPicked) td.keyShift = keyToBefore
+                }
             }
         } else {
             release()
@@ -915,7 +918,9 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     private fun stepGlide(sec: Double) {
         if (glideDeck < 0) return
         val d = deck(glideDeck)
-        if (d.pcm !== glidePcm || !d.playing || abs(d.pitch - glidePitchSet) > 1e-9) { stopGlide(); return }
+        // (Once another song plays along with it, it stays at the tempo it has.)
+        val along = state == State.IDLE && live(1 - glideDeck)
+        if (d.pcm !== glidePcm || !d.playing || abs(d.pitch - glidePitchSet) > 1e-9 || along) { stopGlide(); return }
         glideT += sec
         val s = ease(glideT / glideSec)
         d.pitch = if (s >= 1) 0.0 else glideP0 * (1 - s)
@@ -928,6 +933,25 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     }
 
     private fun stopGlide() { glideDeck = -1; glideFollow = false }
+
+    /**
+     * How much deck [k]'s tempo will be changed once MIX is through with it: a song that came in at
+     * the old one's tempo goes back to its own. Any other deck stays as it is.
+     */
+    internal fun changeToCome(k: Int): Double =
+        if (glideDeck == k || glideAtFinish && state == State.RUNNING && k == to) 0.0 else deck(k).pitch
+
+    /**
+     * ▶ on deck [i], which stands ready at the tempo the other song is still on its way back to after
+     * a MIX ([changeToCome]): that song stays at the tempo it has now, and [i] joins it there.
+     */
+    internal fun joins(i: Int) {
+        val d = deck(i); val o = deck(1 - i)
+        if (state != State.IDLE || glideDeck != 1 - i || d.bpm <= 0 || o.bpm <= 0) return
+        val r = d.pace / (o.pace / (1 + o.pitch))
+        if (listOf(0.5, 1.0, 2.0).none { abs(r / it - 1) < (if (d.moves || o.moves) 0.03 else 0.005) }) return
+        stopGlide(); d.syncTo(o)
+    }
 
     /** The blend is done: the new song plays alone and the old deck is stopped on a clean channel. */
     private fun finish() {
