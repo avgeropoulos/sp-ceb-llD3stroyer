@@ -33,6 +33,10 @@ class Deck(val index: Int, private val sr: Int) {
     var scratching = false; private set
     private var scratchTarget = 0.0
     private var bend = 0.0
+    /** What [BeatLock] adds to the speed (0.01 = 1% faster) to keep this deck on the other one's beat. Not a control, and not shown. */
+    internal var beatNudge = 0.0
+    /** Someone's hand is on the jog wheel, or has only just let go. */
+    internal val touched: Boolean get() = scratching || abs(bend) > 0.001
     private var step = 0.0
 
     var cuePoint = 0.0; private set
@@ -91,8 +95,12 @@ class Deck(val index: Int, private val sr: Int) {
     val positionSec get() = position / trackRate
     /** The song's own tempo where the play head is ([bpm], unless the band speeds up and slows down). */
     val localBpm get() = analysis?.bpmAt(positionSec) ?: 0.0
+    /** The band's tempo wanders: its beats are known one by one. */
+    val moves get() = analysis?.beats != null
     /** The tempo the deck is playing at right now. */
     val effectiveBpm get() = localBpm * (1 + pitch) * (1 + bend)
+    /** How fast it plays, or would (1 = as recorded). */
+    private val speed get() = (1 + pitch) * (1 + bend) * (1 + beatNudge)
     /** The length of a beat where the play head is, in frames. */
     val framesPerBeat get() = localBpm.let { if (it > 0) trackRate * 60.0 / it else 0.0 }
 
@@ -133,7 +141,7 @@ class Deck(val index: Int, private val sr: Int) {
      */
     fun load(track: Pcm, info: TrackAnalysis, title: String, artist: String, loudnessDb: Double) {
         pcm = track; analysis = info; this.title = title; this.artist = artist
-        playing = false; cuePreview = false; scratching = false; step = 0.0; bend = 0.0
+        playing = false; cuePreview = false; scratching = false; step = 0.0; bend = 0.0; beatNudge = 0.0
         pendingStart = false; jumpStart = false; fadeIn = 0
         loopOn = false; loopIn = -1.0; loopOut = -1.0; loopBeats = 0.0
         hotCues.fill(Double.NaN)
@@ -339,8 +347,9 @@ class Deck(val index: Int, private val sr: Int) {
      * Sets the tempo slider so this deck plays at [targetBpm] (or half/double it if that's closer,
      * e.g. 87 against 174), widening the slider's range if needed. Does nothing without a BPM.
      */
-    fun matchTempo(targetBpm: Double) {
-        val own = localBpm
+    fun matchTempo(targetBpm: Double) = matchTempo(targetBpm, localBpm)
+
+    private fun matchTempo(targetBpm: Double, own: Double) {
         if (own <= 0 || !(targetBpm > 0) || targetBpm.isInfinite()) return
         var target = targetBpm
         while (target / own > 1.5) target /= 2
@@ -350,15 +359,34 @@ class Deck(val index: Int, private val sr: Int) {
         pitch = needed
     }
 
-    /** Matches this deck's tempo and beat phase to [master]. */
-    fun syncTo(master: Deck) {
+    /** The song's average tempo over the four bars from frame [frame] on (the song's own, unless the band's tempo wanders). */
+    private fun tempoFrom(frame: Double): Double {
+        val a = analysis ?: return 0.0
+        if (a.beats == null) return a.bpm
+        val at = frame / trackRate
+        return 60 * SYNC_BEATS / (a.secOf(a.beatAt(at) + SYNC_BEATS) - at)
+    }
+
+    /** Matches this deck's tempo and beat phase to [master]; its own tempo is taken from frame [from] on, where it is or will start. */
+    fun syncTo(master: Deck, from: Double = position) {
         if (bpm <= 0 || master.bpm <= 0) return
-        matchTempo(master.localBpm * (1 + master.pitch))
+        matchTempo(master.tempoFrom(master.position) * (1 + master.pitch), tempoFrom(from))
         if (playing && master.playing) {
-            var d = master.beatPhase() - beatPhase()
-            if (d > 0.5) d -= 1 else if (d < -0.5) d += 1
+            // At double time every other beat meets one of the master's; at half time, each meets every other one.
+            val r = effectiveBpm / master.effectiveBpm
+            val per = if (r > 1.5) 2.0 else if (r < 0.67) 0.5 else 1.0
+            val every = minOf(1.0, per)
+            var d = (master.beatPosition() * per - beatPosition()) % every
+            if (d > every / 2) d -= every else if (d < -every / 2) d += every
             position = frameOf(beatOf(position) + d)
         }
+    }
+
+    /** Makes the speed [BeatLock] gave this deck its own: nothing changes in the sound, but the tempo slider now says it. */
+    internal fun keepNudge() {
+        val p = (1 + pitch) * (1 + beatNudge) - 1
+        if (abs(p) > pitchRange) pitchRange = if (abs(p) <= 0.16) 0.16 else 0.5
+        pitch = p; beatNudge = 0.0
     }
 
     /**
@@ -387,7 +415,7 @@ class Deck(val index: Int, private val sr: Int) {
         var peak = 0f
         if (jumpStart) {
             jumpStart = false
-            if (playing && !scratching) step = (1 + pitch) * (1 + bend) * ratio
+            if (playing && !scratching) step = speed * ratio
         }
         val fadeLen = (sr * 0.002).toInt().coerceAtLeast(1)
 
@@ -400,16 +428,16 @@ class Deck(val index: Int, private val sr: Int) {
             val g = gain0 + gainStep * (i + 1)
             val target = when {
                 scratching -> ((scratchTarget - position) / (0.015 * sr)).coerceIn(-8 * ratio, 8 * ratio)
-                playing -> (1 + pitch) * (1 + bend) * ratio
+                playing -> speed * ratio
                 else -> 0.0
             }
             step += (target - step) * if (scratching) follow else glide
             bend *= bendDecay
 
-            val speed = abs(step) / ratio
+            val now = abs(step) / ratio
             var l = 0.0; var r = 0.0
-            if (speed > 1e-4) {
-                var amp = (speed * 25).coerceAtMost(1.0)
+            if (now > 1e-4) {
+                var amp = (now * 25).coerceAtMost(1.0)
                 if (fadeIn > 0) { amp *= 1 - fadeIn.toDouble() / fadeLen; fadeIn-- }
                 l = cubic(p, position, 0) * amp * g
                 r = cubic(p, position, 1) * amp * g
@@ -449,6 +477,9 @@ class Deck(val index: Int, private val sr: Int) {
     companion object {
         /** The furthest [keyShift] goes: further, voices sound unnatural. */
         const val MAX_KEY_SHIFT = 3
+
+        /** A wandering tempo is matched over this many beats ([syncTo]); [BeatLock] sees to the rest. */
+        private const val SYNC_BEATS = 16.0
 
         /** EQ and filter knobs move in steps of this many samples within a block. */
         private const val KNOB_STEP = 16

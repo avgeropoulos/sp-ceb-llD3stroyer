@@ -194,9 +194,9 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     private var glideSec = 0.0
     private var glideT = 0.0
     private var glidePitchSet = 0.0
-    /** The old deck follows the glide while the blend runs (tempo ratio [glideK]: 1, or 2 / 0.5 for double time). */
+    /** The old deck follows the glide while the blend runs: at [followBase] times the new deck's speed. */
     private var glideFollow = false
-    private var glideK = 1.0
+    private var followBase = 1.0
     private var followSet = 0.0
     private var glideChecked = false
     /** The glide waits for the end of the blend (the old deck can't follow it within its tempo range). */
@@ -548,6 +548,8 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         }
         stopGlide()
         state = State.IDLE
+        // Both songs may well play on: they stay together until someone changes that too.
+        mixer.beatLock.let { if (it.byMix) it.hold(it.deck) }
         say(text)
     }
 
@@ -574,6 +576,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
                 fd.dryLevel = 1f
                 if (td.pcm === toPcm && !lowTo.moved) td.eqLow = lowToBefore
                 stopGlide()
+                mixer.beatLock.release()
                 state = State.IDLE
                 say("MIX stopped: $toTitle isn't playing", from)
             }
@@ -597,7 +600,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     }
 
     /** The blend starts [already] units in: the curves start from where everything is now. */
-    private fun run(already: Double) {
+    private fun run(already: Double, started: Boolean = false) {
         done = already
         state = State.RUNNING; expectFrom = true; expectTo = !cut
         val fd = deck(from); val td = deck(to)
@@ -614,6 +617,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         }
         fxType = fd.fx.type; fxAmount = fd.fx.amount; fxBeats = fd.fx.beats
         want[from] = gOut0; want[to] = gIn0
+        if (kind != Kind.TIMED && !cut) mixer.beatLock.hold(to, byMix = true, atOnce = started)
     }
 
     /** Called by [Mixer.render] before each block of [frames] frames, under the lock. */
@@ -677,12 +681,12 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     private fun start(offset: Double) {
         val fd = deck(from); val td = deck(to)
         if (cut) { run(offset); return say(mixingInto()) }
-        if (fd.bpm > 0 && td.bpm > 0) td.syncTo(fd) // tempo only: it's stopped
+        if (fd.bpm > 0 && td.bpm > 0) td.syncTo(fd, if (inBeat.isNaN()) td.cuePoint else td.frameAtBeat(inBeat)) // tempo only: it's stopped
         if (inBeat.isNaN()) td.startAt(td.beatsAfter(td.cuePoint, offset)) else {
             val r = td.effectiveBpm / fd.effectiveBpm
             td.startAt(td.frameAtBeat(inBeat + offset * if (r > 1.5) 2.0 else if (r < 0.67) 0.5 else 1.0))
         }
-        run(offset)
+        run(offset, started = true)
         say(mixingInto())
     }
 
@@ -753,7 +757,13 @@ class AutoMix internal constructor(private val mixer: Mixer) {
             }
         }
         // The tempo glide starts halfway (or waits for the end when the old deck can't follow it).
-        if (!glideChecked && u >= len / 2) { glideChecked = true; planGlide(td, fd) }
+        if (!glideChecked && u >= len / 2) {
+            glideChecked = true
+            if (mixer.beatLock.byMix) td.keepNudge()
+            planGlide(td, fd)
+            // From here the new song leads and the old one is kept on its beat.
+            if (mixer.beatLock.byMix && !glideAtFinish) mixer.beatLock.hold(from, byMix = true)
+        }
     }
 
     /**
@@ -803,14 +813,15 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         if (kind == Kind.TIMED || td.bpm <= 0 || fd.bpm <= 0 || abs(td.pitch) < 0.0005 || !td.playing) return
         val k0 = td.effectiveBpm / fd.effectiveBpm
         val k = listOf(0.5, 1.0, 2.0).minByOrNull { abs(k0 / it - 1) }!!
-        val inTime = abs(k0 / k - 1) < 0.002
+        val inTime = mixer.beatLock.deck == to || abs(k0 / k - 1) < 0.002
         val secondHalf = (length - done) * 60 / fd.effectiveBpm
         val p0 = td.pitch
         glideSec = maxOf(secondHalf, abs(p0) / MAX_GLIDE_PER_BAR * 4 * 60 / td.bpm)
-        glideDeck = to; glidePcm = td.pcm; glideP0 = p0; glideT = 0.0; glidePitchSet = td.pitch; glideK = k
+        glideDeck = to; glidePcm = td.pcm; glideP0 = p0; glideT = 0.0; glidePitchSet = td.pitch
         // The old deck's tempo when the blend ends, if it follows.
         val pEnd = p0 * (1 - ease(secondHalf / glideSec))
-        val needed = td.bpm * (1 + pEnd) / k / fd.bpm - 1
+        followBase = (1 + fd.pitch) / (1 + p0)
+        val needed = followBase * (1 + pEnd) - 1
         glideFollow = inTime && abs(needed) <= fd.pitchRange
         followSet = fd.pitch
         glideAtFinish = !glideFollow
@@ -827,7 +838,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         glidePitchSet = d.pitch
         if (glideFollow && state == State.RUNNING && glideDeck == to) {
             val o = deck(from)
-            o.pitch = d.bpm * (1 + d.pitch) / glideK / o.bpm - 1
+            o.pitch = followBase * (1 + d.pitch) - 1
             followSet = o.pitch
         }
         if (s >= 1) glideDeck = -1
@@ -853,6 +864,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
             glideSec = abs(td.pitch) / MAX_GLIDE_PER_BAR * 4 * 60 / td.bpm
         }
         glideAtFinish = false
+        mixer.beatLock.release()
         state = State.IDLE
         say("Now playing ${td.title} · tap NEXT for what fits after it", withUpNext = "Now playing ${td.title}")
     }

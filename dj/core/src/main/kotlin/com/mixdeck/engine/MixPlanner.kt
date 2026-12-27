@@ -38,6 +38,7 @@ data class MixPlan(
  *    comes in at the start of a part, ideally with its drop or chorus landing as the blend ends;
  *  - the new song isn't left in a quiet intro or a break once it's alone;
  *  - songs whose keys clash overlap only briefly;
+ *  - it's not where a band slows down or speeds up (the last bars of a live song, often);
  *  - a song isn't sped up or slowed down much to fit: with tempos far apart, or no good place to
  *    blend, the old song echoes out and the new one starts right there ([MixPlan.cut]);
  *  - with time on its hands ([Ask.patient], Auto DJ), the old song gets to play its best parts and
@@ -49,6 +50,17 @@ object MixPlanner {
     /** One of the two songs: its grid and map, where it ends and where it would normally start, in beats of its grid. */
     class Song(val a: TrackAnalysis, val endBeat: Double, val cueBeat: Double = 0.0, /** The DJ put the cue there: start exactly there. */ val cueFixed: Boolean = false) {
         internal val map = a.map!!
+
+        /** How long each bar of [map] lasts, in seconds, when the band's tempo wanders. */
+        private val lengths = if (a.beats == null) null else FloatArray(map.loud.size) { i -> val at = 4.0 * (map.firstBar + i); (a.secOf(at + 4) - a.secOf(at)).toFloat() }
+
+        /** How far apart the band's fastest and slowest bars are from bar [from] until [to] (0.05 = 5%); 0 when it keeps time. */
+        internal fun wander(from: Int, to: Int): Double {
+            val l = lengths ?: return 0.0
+            var lo = Float.MAX_VALUE; var hi = 0f
+            for (x in from until to) { val v = l.getOrNull(x - map.firstBar) ?: continue; if (v < lo) lo = v; if (v > hi) hi = v }
+            return if (hi > 0) (hi / lo - 1).toDouble() else 0.0
+        }
     }
 
     class Ask(
@@ -163,6 +175,10 @@ object MixPlanner {
         // ---- keys that clash: every bar the two are heard together costs
         val clash = max(0.0, 0.5 - ask.keyFit) * 2
         score -= 26 * clash * min(1.0, both / 4)
+
+        // ---- a band that slows down or speeds up right there takes the other song with it
+        score -= 150 * max(0.0, from.wander(SongMap.barOf(s), SongMap.barOf(s) + bars) - 0.025)
+        score -= 150 * max(0.0, to.wander(SongMap.barOf(b), SongMap.barOf(b) + (bars * ask.ratio).roundToInt()) - 0.025)
 
         // ---- a song that's sped up or slowed down doesn't sound like itself
         score -= 250 * max(0.0, ask.stretch - 0.04) + 350 * max(0.0, ask.stretch - 0.08)

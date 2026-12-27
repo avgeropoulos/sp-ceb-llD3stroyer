@@ -69,8 +69,14 @@ class Mixer(val sampleRate: Int) {
     /** MIX was tapped: start a blend, or take over the one that's running. */
     fun mixPressed() = autoMix.pressed()
 
-    /** Matches deck [i]'s tempo and phase to the other deck. */
-    fun sync(i: Int) = decks[i].syncTo(decks[1 - i])
+    /** Keeps the two songs on the same beat once they are. */
+    val beatLock = BeatLock(this)
+
+    /** Matches deck [i]'s tempo and phase to the other deck, and keeps it on its beat while both play. */
+    fun sync(i: Int) {
+        decks[i].syncTo(decks[1 - i])
+        if (live(0) && live(1)) beatLock.hold(i, atOnce = true)
+    }
 
     /** Deck [k] is really playing (holding CUE to pre-listen doesn't count). */
     private fun live(k: Int) = decks[k].let { it.playing && !it.previewing }
@@ -96,10 +102,10 @@ class Mixer(val sampleRate: Int) {
         if (d.previewing || d.playing) { d.playPause(); return }
         val bp = d.beatPosition()
         val inTime = quantize && live(1 - i) && d.bpm > 0 && o.bpm > 0 &&
-            abs(d.effectiveBpm / o.effectiveBpm - 1) < 0.005 && abs(bp - Math.round(bp)) < 0.02
+            abs(d.effectiveBpm / o.effectiveBpm - 1) < (if (d.moves || o.moves) 0.03 else 0.005) && abs(bp - Math.round(bp)) < 0.02
         if (!inTime) { d.playPause(); return }
         val phase = o.beatPhase()
-        if (phase <= 0.2) d.startAt(d.beatsAfter(d.position, phase))
+        if (phase <= 0.2) { d.startAt(d.beatsAfter(d.position, phase)); beatLock.hold(i, atOnce = true) }
         else { d.pendingStart = true; pendingBeat[i] = floor(o.beatPosition()).toLong(); pendingPhase[i] = phase }
     }
 
@@ -117,7 +123,7 @@ class Mixer(val sampleRate: Int) {
                 else -> {
                     val ph = o.beatPhase()
                     if (floor(o.beatPosition()).toLong() != pendingBeat[k] || ph < pendingPhase[k]) {
-                        d.startAt(d.beatsAfter(d.position, ph))
+                        d.startAt(d.beatsAfter(d.position, ph)); beatLock.hold(k, atOnce = true)
                     } else pendingPhase[k] = ph
                 }
             }
@@ -130,6 +136,7 @@ class Mixer(val sampleRate: Int) {
         }
         startPending()
         autoMix.step(frames)
+        beatLock.step(frames)
         val a = decks[0]; val b = decks[1]
         a.render(bufA, frames)
         b.render(bufB, frames)

@@ -1,0 +1,195 @@
+package com.mixdeck.engine
+
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** Two songs that play together stay on the same beat, even when a band's tempo wanders. */
+class BeatLockTest {
+    private val sr = 44100
+    private val buf = FloatArray(1024)
+
+    private class Silence(override val frames: Int) : Pcm {
+        override val sampleRate = 44100
+        override fun left(frame: Int) = 0f
+        override fun right(frame: Int) = 0f
+    }
+
+    private fun steady(bpm: Double) = TrackAnalysis(bpm, 0.0, 150, FloatArray(1), FloatArray(1), FloatArray(1))
+
+    /** A band at about [bpm] that speeds up and slows down by [by] every [every] beats. */
+    private fun band(bpm: Double, by: Double = 0.02, every: Double = 48.0): TrackAnalysis {
+        val t = DoubleArray(600)
+        for (i in 1 until t.size) t[i] = t[i - 1] + 60 / (bpm * (1 + by * sin(2 * PI * i / every)))
+        return TrackAnalysis(60 * (t.size - 1) / t.last(), 0.0, 150, FloatArray(1), FloatArray(1), FloatArray(1), beats = t)
+    }
+
+    private fun mixer(a: TrackAnalysis, b: TrackAnalysis): Mixer {
+        val m = Mixer(sr)
+        m.decks[0].load(Silence(240 * sr), a, "A", "", -14.0)
+        m.decks[1].load(Silence(240 * sr), b, "B", "", -14.0)
+        return m
+    }
+
+    /** Plays [sec] seconds; returns the furthest B got from A's beat, in seconds. */
+    private fun Mixer.play(sec: Double, each: () -> Unit = {}): Double {
+        var worst = 0.0
+        repeat((sec * sr / 512).toInt()) { render(buf, 512); worst = maxOf(worst, apart()); each() }
+        return worst
+    }
+
+    private fun Mixer.apart(): Double {
+        val d = decks[1].beatPosition() - decks[0].beatPosition()
+        return abs(d - Math.round(d)) * 60 / decks[0].effectiveBpm
+    }
+
+    private fun Mixer.together(i: Int = 1) { decks[0].play(); play(2.0); decks[1].play(); play(0.5); sync(i) }
+
+    @Test fun aWanderingBandStaysOnTheBeat() {
+        for ((a, b) in listOf(steady(120.0) to band(118.0), band(118.0) to steady(120.0), band(100.0) to band(104.0, every = 70.0))) for (i in 0..1) {
+            val m = mixer(a, b)
+            m.together(i)
+            assertEquals(i, m.beatLock.deck)
+            var most = 0.0
+            val worst = m.play(60.0) { most = maxOf(most, abs(m.decks[i].beatNudge)) }
+            assertTrue(worst < 0.015, "at most ${worst * 1000} ms apart")
+            assertTrue(most in 0.001..0.05, "$most")
+            // Without it they drift apart.
+            val free = mixer(a, b)
+            free.together(i); free.beatLock.release()
+            assertTrue(free.play(60.0) > 0.05)
+        }
+    }
+
+    @Test fun steadySongsNeedNoNudge() {
+        val m = mixer(steady(120.0), steady(124.0))
+        m.together()
+        assertEquals(1, m.beatLock.deck)
+        val worst = m.play(120.0) { assertEquals(0.0, m.decks[1].beatNudge); assertEquals(0.0, m.decks[0].beatNudge) }
+        assertTrue(worst < 0.001, "${worst * 1000} ms")
+    }
+
+    @Test fun atHalfTimeToo() {
+        for ((a, b) in listOf(band(85.0) to steady(172.0), steady(172.0) to band(85.0))) {
+            val m = mixer(a, b)
+            m.together()
+            assertEquals(1, m.beatLock.deck)
+            m.play(5.0)
+            var worst = 0.0
+            m.play(40.0) {
+                val slow = if (a.bpm < 100) 0 else 1
+                val x = m.decks[slow].beatPosition() * 2 - m.decks[1 - slow].beatPosition()
+                worst = maxOf(worst, abs(x - Math.round(x)) * 60 / 172)
+            }
+            assertTrue(worst < 0.015, "${worst * 1000} ms")
+        }
+    }
+
+    /** Whatever the DJ does with either deck counts: the lock lets go and the nudge fades. */
+    @Test fun itLetsGoWhenSomeoneTakesOver() {
+        val touches = listOf<Pair<String, (Mixer) -> Unit>>(
+            "its tempo" to { m -> m.decks[1].pitch += 0.01 },
+            "the other tempo" to { m -> m.decks[0].pitch -= 0.01 },
+            "a nudge" to { m -> m.decks[1].jogMove(0.05) },
+            "a scratch" to { m -> m.decks[0].jogTouch(true) },
+            "a pause" to { m -> m.decks[0].pause() },
+            "a jump" to { m -> m.decks[1].seekFraction(0.4013) },
+            "another song" to { m -> m.decks[0].load(Silence(100 * sr), steady(120.0), "C", "", -14.0); m.decks[0].play() },
+        )
+        for ((what, touch) in touches) {
+            val m = mixer(steady(120.0), band(118.0))
+            m.together()
+            while (abs(m.decks[1].beatNudge) < 0.004) m.play(0.02)
+            touch(m)
+            m.play(0.05)
+            assertEquals(-1, m.beatLock.deck, what)
+            m.play(3.5)
+            assertEquals(0.0, m.decks[1].beatNudge, what)
+        }
+    }
+
+    @Test fun loopsAndQuantizedJumpsKeepIt() {
+        val m = mixer(steady(120.0), band(118.0))
+        m.together()
+        m.play(3.0)
+        m.decks[1].autoLoop(4.0, true); m.play(6.0)
+        assertEquals(1, m.beatLock.deck)
+        m.decks[1].autoLoop(1.0, true); m.play(2.0); m.decks[1].loopToggle()
+        assertEquals(1, m.beatLock.deck)
+        m.decks[1].hotCue(0, true); m.play(8.0); m.decks[1].hotCue(0, true); m.play(1.0)
+        assertEquals(1, m.beatLock.deck)
+        m.decks[0].beatJump(16.0); m.play(10.0)
+        assertEquals(1, m.beatLock.deck)
+        assertTrue(m.apart() < 0.015)
+    }
+
+    /** Beats that were lined up another way on purpose (or a grid that's a little off) are left alone. */
+    @Test fun beatsLinedUpByEarAreLeftAlone() {
+        val m = mixer(steady(120.0), steady(120.0))
+        m.decks[0].play(); m.decks[1].play(); m.play(1.0)
+        m.decks[1].jogMove(0.4); m.play(2.0)
+        val apart = m.apart()
+        assertTrue(apart > 0.031, "$apart")
+        m.beatLock.hold(1)
+        assertEquals(-1, m.beatLock.deck)
+        m.play(5.0)
+        assertEquals(apart, m.apart(), 1e-6)
+    }
+
+    /** ▶ that waits for the beat works with a band too, and holds on from there. */
+    @Test fun aQuantizedStartHolds() {
+        val m = mixer(band(118.0), steady(120.0))
+        m.decks[0].play(); m.play(3.0)
+        m.sync(1) // stopped: its tempo only
+        assertEquals(-1, m.beatLock.deck)
+        m.play(1.3)
+        m.playPressed(1); m.play(1.0)
+        assertTrue(m.decks[1].playing); assertEquals(1, m.beatLock.deck)
+        assertTrue(m.play(60.0) < 0.015)
+    }
+
+    /** MIX keeps them together all the way, while the new song glides back to its own tempo. */
+    @Test fun aWholeMixStaysTogether() {
+        for ((a, b) in listOf(band(118.0) to steady(122.0), steady(122.0) to band(118.0), band(118.0) to band(121.0, every = 70.0))) for (bars in listOf(8, 16)) {
+            val m = mixer(a, b)
+            m.autoMix.bars = bars; m.autoMix.style = AutoMix.Style.SMOOTH
+            m.decks[0].play(); m.play(20.0)
+            m.mixPressed()
+            var worst = 0.0; var ran = 0
+            val steps = ArrayList<Double>()
+            var last = Double.NaN
+            while (m.autoMix.state != AutoMix.State.IDLE) {
+                m.render(buf, 512)
+                if (m.autoMix.state != AutoMix.State.RUNNING) continue
+                ran++
+                worst = maxOf(worst, m.apart())
+                val speed = (1 + m.decks[1].pitch) * (1 + m.decks[1].beatNudge)
+                if (!last.isNaN()) steps += abs(speed - last)
+                last = speed
+            }
+            assertTrue(ran > 100)
+            assertTrue(worst < 0.02, "$bars bars: at most ${worst * 1000} ms apart")
+            assertTrue(steps.max() < 0.001, "no sudden change of speed: ${steps.max()}")
+            assertEquals(-1, m.beatLock.deck)
+            m.play(25.0)
+            assertEquals(0.0, m.decks[1].pitch, 1e-9); assertEquals(0.0, m.decks[1].beatNudge); assertFalse(m.decks[0].playing)
+        }
+    }
+
+    /** Grabbing the crossfader mid-blend stops MIX, not the beat. */
+    @Test fun takingOverAMixKeepsTheBeat() {
+        val m = mixer(band(118.0), steady(122.0))
+        m.autoMix.bars = 16; m.autoMix.style = AutoMix.Style.SMOOTH
+        m.decks[0].play(); m.play(20.0)
+        m.mixPressed()
+        while (m.autoMix.state != AutoMix.State.RUNNING || m.autoMix.progress < 0.3) m.play(0.02)
+        m.crossfader = 0.2f; m.play(0.05)
+        assertEquals(AutoMix.State.IDLE, m.autoMix.state)
+        assertEquals(1, m.beatLock.deck); assertFalse(m.beatLock.byMix)
+        assertTrue(m.play(40.0) < 0.02)
+    }
+}
