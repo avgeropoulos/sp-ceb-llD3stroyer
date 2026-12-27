@@ -5,8 +5,8 @@ import kotlin.math.roundToLong
 
 /**
  * Keeps two playing decks on the same beat, the way a DJ's hand on the platter does. A band's
- * tempo wanders, so two songs that start together on the beat drift apart within bars; a tiny
- * change of speed ([Deck.beatNudge], a fraction of a percent, never shown) holds one of them
+ * tempo wanders, so two songs that start together on the beat drift apart within bars; a small
+ * change of speed ([Deck.beatNudge], mostly around a percent, never shown) holds one of them
  * ([deck]) on the other's beat grid all the time.
  *
  * It starts when the beats are lined up: by SYNC with both decks playing, by a ▶ that waited for
@@ -23,13 +23,11 @@ class BeatLock internal constructor(private val mixer: Mixer) {
     /** [AutoMix] holds it, and moves the tempo sliders itself. */
     var byMix = false; private set
 
-    private val most get() = if (byMix) MOST_IN_MIX else MOST
     private val pcm = arrayOfNulls<Pcm>(2)
     private val pitch = DoubleArray(2)
     /** Beats of the held deck per beat of the other one: 1, or 2 / 0.5 at double or half time. */
     private var ratio = 1.0
     private var last = 0.0
-    private var sum = 0.0
 
     /**
      * Holds deck [i] on the other one's beat from here on, if the two are playing and on the beat now
@@ -38,7 +36,6 @@ class BeatLock internal constructor(private val mixer: Mixer) {
      */
     fun hold(i: Int, byMix: Boolean = false, atOnce: Boolean = false) {
         val f = mixer.decks[i]; val m = mixer.decks[1 - i]
-        val going = deck == i && pcm[0] === mixer.decks[0].pcm && pcm[1] === mixer.decks[1].pcm
         deck = -1; this.byMix = false
         if (!f.playing || !m.playing || f.bpm <= 0 || m.bpm <= 0) return
         val r = f.effectiveBpm / m.effectiveBpm
@@ -47,9 +44,11 @@ class BeatLock internal constructor(private val mixer: Mixer) {
         if (abs(last) > TOGETHER) return
         deck = i; this.byMix = byMix
         for (k in 0..1) { pcm[k] = mixer.decks[k].pcm; pitch[k] = mixer.decks[k].pitch }
-        if (!going) sum = 0.0
-        if (atOnce) f.beatNudge = pace(f, m).coerceIn(-most, most)
+        if (atOnce) f.beatNudge = most(f).let { aim(f, m).coerceIn(-it, it) }
     }
+
+    /** The most it changes [f]'s speed. With key lock on that isn't heard as a change of pitch, so it may do more. */
+    private fun most(f: Deck) = if (f.keyLock) MOST_LOCKED else MOST
 
     /** Lets go: the nudge fades away. */
     fun release() { deck = -1; byMix = false }
@@ -70,7 +69,7 @@ class BeatLock internal constructor(private val mixer: Mixer) {
         val sec = frames.toDouble() / mixer.sampleRate
         if (deck >= 0 && over()) release()
         for (d in mixer.decks) if (d.index != deck && d.beatNudge != 0.0) {
-            d.beatNudge = if (d.playing) toward(d.beatNudge, 0.0, sec) else 0.0
+            d.beatNudge = if (d.playing) toward(d, 0.0, sec) else 0.0
         }
         if (deck < 0) return
         val f = mixer.decks[deck]; val m = mixer.decks[1 - deck]
@@ -79,28 +78,43 @@ class BeatLock internal constructor(private val mixer: Mixer) {
         val x = ahead(f, m)
         if (!last.isNaN() && abs(x - last) > JUMP || abs(x) > LOST) { release(); return }
         last = x
-        if (abs(x) < CLOSE && abs(f.beatNudge) < 2 * CLOSE && !f.moves && !m.moves) { f.beatNudge = 0.0; sum = 0.0; return }
-        sum = (sum + x * sec).coerceIn(-0.5 * most / PULL_SLOW, 0.5 * most / PULL_SLOW)
-        // Both songs' tempos around here say how fast it should go; how far it's off says the rest.
-        f.beatNudge = toward(f.beatNudge, (pace(f, m) - PULL * x - PULL_SLOW * sum).coerceIn(-most, most), sec)
+        if (abs(x) < CLOSE && abs(f.beatNudge) < 2 * CLOSE && !f.moves && !m.moves) { f.beatNudge = 0.0; return }
+        f.beatNudge = toward(f, most(f).let { aim(f, m).coerceIn(-it, it) }, sec)
     }
 
-    /** The nudge that makes [f] go as fast as [m] does right here. */
-    private fun pace(f: Deck, m: Deck) = ratio * m.effectiveBpm * (1 + m.beatNudge) / f.effectiveBpm - 1
+    /**
+     * The nudge that has [f] on [m]'s beat [AHEAD] seconds from now: every beat still to come is
+     * known, so it changes along with a band's tempo instead of after it.
+     */
+    private fun aim(f: Deck, m: Deck): Double {
+        val fa = f.analysis; val ma = m.analysis
+        // A loop goes round, so what comes next isn't what lies ahead in the song: go by the tempos here.
+        if (fa == null || ma == null || f.loopOn || m.loopOn)
+            return ratio * m.effectiveBpm * (1 + m.beatNudge) / f.effectiveBpm - 1 - ahead(f, m) / AHEAD
+        val perF = if (ratio < 1) 2 else 1; val perM = if (ratio > 1) 2 else 1
+        val apart = (f.beatPosition() * perF - m.beatPosition() * perM).roundToLong()
+        val then = ma.beatAt(m.positionSec + m.speed * AHEAD) * perM + apart
+        return (fa.secOf(then / perF) - f.positionSec) / AHEAD / (f.speed / (1 + f.beatNudge)) - 1
+    }
 
-    /** From [from] to [to], no faster than anyone would notice. */
-    private fun toward(from: Double, to: Double, sec: Double): Double = from + (to - from).coerceIn(-GENTLE * sec, GENTLE * sec)
+    /** [d]'s nudge on its way to [to], no faster than anyone would notice. */
+    private fun toward(d: Deck, to: Double, sec: Double): Double {
+        val step = (if (d.keyLock) GENTLE_LOCKED else GENTLE) * sec
+        return d.beatNudge + (to - d.beatNudge).coerceIn(-step, step)
+    }
 
     private companion object {
-        /** How much slower it goes for every second it's ahead ... */
-        const val PULL = 0.8
-        /** ... and for every second it has been a second ahead: this finds a lasting difference that the tempos don't show. */
-        const val PULL_SLOW = 0.1
-        /** The most it changes the speed; [AutoMix] is free to do more, as it moves the tempos anyway. */
-        const val MOST = 0.045
-        const val MOST_IN_MIX = 0.06
-        /** The nudge changes by at most this much a second. */
-        const val GENTLE = 0.01
+        /** It aims to be on the beat this many seconds from now. */
+        const val AHEAD = 1.0
+        /** The most it changes the speed. */
+        const val MOST = 0.06
+        const val MOST_LOCKED = 0.1
+        /**
+         * The nudge changes by at most this much a second. (On 450 blends between real songs, a third
+         * of them by live bands, 1% a second lost the beat in up to half of them; 4% kept them all.)
+         */
+        const val GENTLE = 0.02
+        const val GENTLE_LOCKED = 0.04
         /** Beats at most this many seconds apart are meant to be together. */
         const val TOGETHER = 0.03
         /** Two steady songs closer than this (in seconds) need nothing. */

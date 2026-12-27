@@ -13,6 +13,7 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.Toast
+import com.mixdeck.engine.Deck
 import com.mixdeck.engine.Mixer
 import com.mixdeck.engine.Recordings
 import com.mixdeck.engine.WavWriter
@@ -27,6 +28,7 @@ import java.io.File
 import java.util.concurrent.CancellationException
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicIntegerArray
+import kotlin.concurrent.thread
 
 /** The app's audio engine (and REC) lives here so it survives the activity being recreated. */
 object Engine {
@@ -53,6 +55,8 @@ object Engine {
 
     fun get(ctx: Context): Mixer = mixer ?: Mixer(AudioOut.deviceSampleRate(ctx)).also { m ->
         mixer = m
+        // Key lock's first use mustn't make the sound stutter.
+        thread(isDaemon = true, name = "warm up") { Deck.warmUp() }
         audio = AudioOut(m).apply { start() }
         recorder = Recorder(ctx.applicationContext, m)
     }

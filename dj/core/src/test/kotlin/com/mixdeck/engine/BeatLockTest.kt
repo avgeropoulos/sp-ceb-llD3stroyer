@@ -65,6 +65,28 @@ class BeatLockTest {
         }
     }
 
+    @Test fun aBandThatSpeedsUpStaysOnTheBeat() {
+        // 5% faster within two bars, as real bands do going into a chorus, and back again later.
+        val t = DoubleArray(400)
+        for (i in 1 until t.size) t[i] = t[i - 1] + 60 / (108.4 + 5.3 * ((i - 24) / 8.0).coerceIn(0.0, 1.0) - 5.3 * ((i - 72) / 8.0).coerceIn(0.0, 1.0))
+        val band = TrackAnalysis(60 * (t.size - 1) / t.last(), 0.0, 150, FloatArray(1), FloatArray(1), FloatArray(1), beats = t)
+        for ((a, b) in listOf(steady(110.0) to band, band to steady(110.0), band to steady(55.0))) for (lock in listOf(true, false)) for (i in 0..1) {
+            val m = mixer(a, b)
+            m.decks.forEach { it.keyLock = lock }
+            m.together(i)
+            assertEquals(i, m.beatLock.deck)
+            var worst = 0.0
+            repeat((50.0 * sr / 512).toInt()) {
+                m.render(buf, 512)
+                val twice = if (b.bpm < 80) 2 else 1
+                val d = m.decks[1].beatPosition() * twice - m.decks[0].beatPosition()
+                worst = maxOf(worst, abs(d - Math.round(d)) * 60 / m.decks[0].effectiveBpm)
+            }
+            assertEquals(i, m.beatLock.deck, "still held")
+            assertTrue(worst < (if (lock) 0.015 else 0.03), "at most ${worst * 1000} ms apart (lock $lock, deck $i)")
+        }
+    }
+
     @Test fun steadySongsNeedNoNudge() {
         val m = mixer(steady(120.0), steady(124.0))
         m.together()

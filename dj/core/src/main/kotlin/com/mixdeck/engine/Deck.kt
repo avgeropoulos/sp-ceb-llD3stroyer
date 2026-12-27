@@ -109,7 +109,7 @@ class Deck(val index: Int, private val sr: Int) {
     /** The tempo the deck is playing at right now. */
     val effectiveBpm get() = localBpm * (1 + pitch) * (1 + bend)
     /** How fast it plays, or would (1 = as recorded). */
-    private val speed get() = (1 + pitch) * (1 + bend) * (1 + beatNudge)
+    internal val speed get() = (1 + pitch) * (1 + bend) * (1 + beatNudge)
     /** The length of a beat where the play head is, in frames. */
     val framesPerBeat get() = localBpm.let { if (it > 0) trackRate * 60.0 / it else 0.0 }
 

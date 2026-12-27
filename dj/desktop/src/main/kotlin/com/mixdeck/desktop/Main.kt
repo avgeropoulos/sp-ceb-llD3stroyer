@@ -9,6 +9,7 @@ import com.mixdeck.TrackStore
 import com.mixdeck.UpNextQueue
 import com.mixdeck.YouTube
 import com.mixdeck.engine.Analyzer
+import com.mixdeck.engine.Deck
 import com.mixdeck.engine.FxType
 import com.mixdeck.engine.Mixer
 import com.mixdeck.engine.Recordings
@@ -47,6 +48,7 @@ import javax.swing.JOptionPane
 import javax.swing.JPanel
 import javax.swing.SwingUtilities
 import javax.swing.Timer
+import kotlin.concurrent.thread
 import kotlin.system.exitProcess
 
 fun main(args: Array<String>) {
@@ -108,6 +110,8 @@ object Version {
 
 class App : Console.Host {
     val mixer = Mixer(DesktopAudioOut.pickSampleRate())
+    /** Key lock's first use mustn't make the sound stutter. */
+    private val warmUp = thread(isDaemon = true, name = "warm up") { Deck.warmUp() }
     private val audio = DesktopAudioOut(mixer)
     val store = TrackStore(Places.data)
     val suggester = com.mixdeck.Suggester(store) { f, p -> Ffmpeg.decode(f, progress = p) }

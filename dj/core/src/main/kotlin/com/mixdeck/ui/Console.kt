@@ -373,7 +373,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
             fill.color = col; c.drawCircle(cx, cy, rr * 0.3f, fill)
             text.color = Color.BLACK
             if (d.bpm > 0) {
-                // BPM, and under it the key you hear (moved by the tempo slider: no key lock).
+                // BPM, and under it the key you hear.
                 val key = KeyDisplay.label(d)
                 val up = if (key != null) rr * 0.045f else 0f
                 text.textSize = rr * 0.17f
