@@ -1,6 +1,7 @@
 package com.mixdeck.desktop
 
 import com.mixdeck.engine.Mixer
+import com.mixdeck.engine.Player
 import com.mixdeck.engine.Recordings
 import com.mixdeck.engine.ShortArrayPcm
 import com.mixdeck.engine.WavWriter
@@ -20,19 +21,37 @@ import javax.sound.sampled.AudioSystem
 import javax.sound.sampled.SourceDataLine
 
 /** Plays the mixer through the computer's default audio output. */
-class DesktopAudioOut(private val mixer: Mixer) {
-    @Volatile private var running = false
-    private var thread: Thread? = null
-    @Volatile var error: String? = null; private set
+class DesktopAudioOut(mixer: Mixer) {
+    private val player = Player(mixer, FRAMES) { Line(mixer.sampleRate) }
 
-    fun start() {
-        running = true
-        thread = Thread({ loop() }, "MixDeck audio").apply { priority = Thread.MAX_PRIORITY; isDaemon = true; start() }
+    /** There's no sound output now: what to tell the user, or null. */
+    val error: String? get() = player.problem?.let {
+        "MixDeck couldn't open your computer's audio output (${it.message}). " +
+            "Check that speakers or headphones are connected and not in use by another app. MixDeck keeps trying."
     }
 
-    fun stop() { running = false; thread?.join(500) }
+    fun start() = player.start()
+    fun stop() = player.stop()
+
+    private class Line(sr: Int) : Player.Output {
+        private val format = AudioFormat(sr.toFloat(), 16, 2, true, false)
+        private val line: SourceDataLine = AudioSystem.getSourceDataLine(format).apply { open(format, FRAMES * 4 * 8); start() }
+        private val bytes = ByteArray(FRAMES * 4)
+
+        override fun write(sound: FloatArray): Boolean {
+            for (i in sound.indices) {
+                val s = (sound[i].coerceIn(-1f, 1f) * 32767f).toInt()
+                bytes[i * 2] = s.toByte(); bytes[i * 2 + 1] = (s shr 8).toByte()
+            }
+            return line.write(bytes, 0, bytes.size) == bytes.size
+        }
+
+        override fun close(lost: Boolean) { if (!lost) line.drain(); line.stop(); line.close() }
+    }
 
     companion object {
+        private const val FRAMES = 256
+
         /** 48 kHz if the computer's output supports it, otherwise 44.1 kHz. */
         fun pickSampleRate(): Int = listOf(48000, 44100).firstOrNull { sr ->
             runCatching {
@@ -40,32 +59,6 @@ class DesktopAudioOut(private val mixer: Mixer) {
                     AudioFormat(sr.toFloat(), 16, 2, true, false)))
             }.getOrDefault(false)
         } ?: 48000
-    }
-
-    private fun loop() {
-        val frames = 256
-        val format = AudioFormat(mixer.sampleRate.toFloat(), 16, 2, true, false)
-        val line: SourceDataLine = try {
-            AudioSystem.getSourceDataLine(format).apply { open(format, frames * 4 * 8); start() }
-        } catch (e: Exception) {
-            error = "MixDeck couldn't open your computer's audio output (${e.message}). " +
-                "Check that speakers or headphones are connected and not in use by another app, then restart MixDeck."
-            return
-        }
-        val buf = FloatArray(frames * 2)
-        val bytes = ByteArray(frames * 4)
-        try {
-            while (running) {
-                synchronized(mixer.lock) { mixer.render(buf, frames) }
-                for (i in buf.indices) {
-                    val s = (buf[i].coerceIn(-1f, 1f) * 32767f).toInt()
-                    bytes[i * 2] = s.toByte(); bytes[i * 2 + 1] = (s shr 8).toByte()
-                }
-                line.write(bytes, 0, bytes.size)
-            }
-        } finally {
-            line.drain(); line.stop(); line.close()
-        }
     }
 }
 

@@ -1,0 +1,60 @@
+package com.mixdeck.engine
+
+/**
+ * Plays the [mixer] on the device's sound output, on its own thread, [frames] frames at a time.
+ *
+ * When the output is lost (the phone's audio service restarted, a sound card was unplugged), the
+ * music waits and goes on where it was as soon as one can be opened again. Without that it would
+ * race on unheard, and Auto DJ with it, song after song.
+ */
+class Player(private val mixer: Mixer, private val frames: Int, private val retryMs: Long = 300, private val open: () -> Output) {
+    /** A sound output that's open. It's opened and used on the player's thread. */
+    interface Output {
+        /** Plays this block, waiting until there's room for it. False: the output is lost. */
+        fun write(sound: FloatArray): Boolean
+
+        /** [lost]: there's nothing left to play out. */
+        fun close(lost: Boolean)
+    }
+
+    @Volatile private var thread: Thread? = null
+
+    /** Why no sound output could be opened the last time, or null when it could. */
+    @Volatile var problem: Exception? = null; private set
+
+    fun start() {
+        if (thread != null) return
+        // Known as [thread] before it runs: it stops as soon as it isn't the current one.
+        val t = Thread(::run, "MixDeck audio").apply { isDaemon = true; priority = Thread.MAX_PRIORITY }
+        thread = t
+        t.start()
+    }
+
+    fun stop() {
+        val t = thread ?: return
+        thread = null
+        t.join(500)
+    }
+
+    private val on get() = thread === Thread.currentThread()
+
+    private fun run() {
+        while (on) {
+            val out = try { open().also { problem = null } } catch (e: Exception) { problem = e; null }
+            if (out != null) try { play(out) } catch (e: Exception) { e.printStackTrace() }
+            if (on) Thread.sleep(retryMs)
+        }
+    }
+
+    /** Until [stop], or until the output is lost. */
+    private fun play(out: Output) {
+        val sound = FloatArray(frames * 2)
+        var lost = false
+        try {
+            while (on && !lost) {
+                synchronized(mixer.lock) { mixer.render(sound, frames) }
+                lost = !out.write(sound)
+            }
+        } finally { out.close(lost) }
+    }
+}
