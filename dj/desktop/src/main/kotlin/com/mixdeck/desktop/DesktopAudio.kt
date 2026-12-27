@@ -37,13 +37,16 @@ class DesktopAudioOut(mixer: Mixer) {
         private val format = AudioFormat(sr.toFloat(), 16, 2, true, false)
         private val line: SourceDataLine = AudioSystem.getSourceDataLine(format).apply { open(format, FRAMES * 4 * 8); start() }
         private val bytes = ByteArray(FRAMES * 4)
+        private var failed = 0
 
         override fun write(sound: FloatArray): Boolean {
             for (i in sound.indices) {
                 val s = (sound[i].coerceIn(-1f, 1f) * 32767f).toInt()
                 bytes[i * 2] = s.toByte(); bytes[i * 2 + 1] = (s shr 8).toByte()
             }
-            return line.write(bytes, 0, bytes.size) == bytes.size
+            // One block that doesn't get through is a hiccup; an output that's gone takes nothing any more.
+            failed = if (line.write(bytes, 0, bytes.size) == bytes.size) 0 else failed + 1
+            return failed < 2
         }
 
         override fun close(lost: Boolean) { if (!lost) line.drain(); line.stop(); line.close() }

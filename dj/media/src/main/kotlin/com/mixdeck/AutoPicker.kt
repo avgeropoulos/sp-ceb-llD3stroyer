@@ -46,7 +46,7 @@ class AutoPicker(
         val careful get() = this == METERED || this == SAVING
     }
 
-    /** How the playing song plays, what's on the decks, and the connection. */
+    /** How the playing song will play when the next one comes ([pitch]: its tempo change), what's on the decks, and the connection. */
     class Ask(val pitch: Double, val keyLock: Boolean, val keyShift: Int, val onDecks: Set<String>, val net: Net)
 
     /** The usual one: the Suggested tab's own songs, in the tab's [direction]. */
@@ -182,7 +182,7 @@ class AutoPicker(
             found?.let { if (net != Net.NONE && (it.net == Net.NONE || it.state?.failed == true)) drop() }
             found ?: Found(net).also { f ->
                 val d = mixer.decks[j.after!!]
-                new = make(seed, Ask(d.pitch, mixer.keysLocked, d.keyShift, (0..1).mapNotNull(song).toSet(), net)) { s -> f.state = s }
+                new = make(seed, Ask(mixer.autoMix.changeAhead(j.after), mixer.keysLocked, d.keyShift, (0..1).mapNotNull(song).toSet(), net)) { s -> f.state = s }
                 f.list = new
                 found = f
             }

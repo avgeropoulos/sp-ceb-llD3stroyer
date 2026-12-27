@@ -253,18 +253,19 @@ class LibraryActivity : Activity() {
             "Load a song first",
             "Suggestions are songs that fit after the one that's playing: a key that blends, a tempo close enough to sync, " +
                 "and the energy you want. Pick a song for this deck from YouTube or My songs to get started.")
-        val playing = mixer.decks[after]
+        // (Just after a MIX it may still be on its way back to its own tempo: that's the one to go by.)
+        val change = mixer.autoMix.changeAhead(after)
         if (next == null) Engine.ahead?.tabOpens()
-        val n = next ?: NextSongs(store, Suggester(store) { f, p -> Decoder.decode(f, progress = p) }, seed, playing.pitch,
+        val n = next ?: NextSongs(store, Suggester(store) { f, p -> Decoder.decode(f, progress = p) }, seed, change,
             onDecks = Engine.deckTrackIds.filterNotNull().toSet(),
             waiting = if (waiting) Engine.deckTrackIds[deck]?.let(store::get) else null,
             direction = Direction.entries[prefs.getInt("nextDirection", 0).coerceIn(0, 2)],
-            quick = Suggesting.quickLook(this), keyLock = mixer.keysLocked, keyShift = playing.keyShift,
+            quick = Suggesting.quickLook(this), keyLock = mixer.keysLocked, keyShift = mixer.decks[after].keyShift,
         ) { st -> main.post { showSuggestions(st) } }.also { next = it; it.start() }
 
         // "After: Air Force Ones · 93 BPM · 8A"   [Keep the vibe] [Build up ↑] [Cool down ↓]
         val head = hbox()
-        val bpm = if (seed.bpm > 0) "%.0f BPM".format(seed.bpm * (1 + playing.pitch)) else null
+        val bpm = if (seed.bpm > 0) "%.0f BPM".format(seed.bpm * (1 + change)) else null
         head.addView(TextView(this).apply {
             text = (listOf("After: ${seed.title}") + listOfNotNull(bpm, n.state.seedKey)).joinToString("  ·  ")
             setTextColor(Color.WHITE); textSize = 15f; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END

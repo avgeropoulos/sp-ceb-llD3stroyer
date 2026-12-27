@@ -288,16 +288,8 @@ object Discovery {
      * artist's, but only while the list is still under half of [limit].
      */
     fun varietyPick(artists: List<String>, seedArtist: String, limit: Int, maxSeed: Int, maxOther: Int): List<Int> {
-        val canon = ArrayList<Set<String>>()
-        fun artistOf(k: String): String {
-            if (k.isEmpty()) return k
-            val w = k.split(' ').filter { it.length >= 2 }.toSet()
-            if (w.isEmpty()) return k
-            val i = canon.indexOfFirst { c -> c.containsAll(w) || w.containsAll(c) }
-            if (i >= 0) return "#$i"
-            canon += w
-            return "#${canon.size - 1}"
-        }
+        val known = ArrayList<String>()
+        fun artistOf(k: String): String = if (k.isEmpty()) k else known.firstOrNull { SongName.sameArtist(it, k) } ?: k.also { known += it }
         val seed = artistOf(seedArtist)
         val perArtist = HashMap<String, Int>()
         val picked = ArrayList<Int>()

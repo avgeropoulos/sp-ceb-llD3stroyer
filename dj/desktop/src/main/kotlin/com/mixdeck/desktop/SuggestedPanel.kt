@@ -115,19 +115,20 @@ class SuggestedPanel(
         val seed = after?.let { app.trackOn(it) }?.let(store::get)
         val waitingTrack = if (waiting) app.trackOn(deck)?.let(store::get) else null
         direction.selectedIndex = prefs.getInt("nextDirection", 0).coerceIn(0, 2)
+        // (Just after a MIX it may still be on its way back to its own tempo: that's the one to go by.)
+        val change = after?.let(app.mixer.autoMix::changeAhead) ?: 0.0
         songs = seed?.let {
-            val playing = app.mixer.decks[after!!]
-            NextSongs(store, app.suggester, it, playing.pitch,
+            NextSongs(store, app.suggester, it, change,
                 onDecks = (0..1).mapNotNull(app::trackOn).toSet(), waiting = waitingTrack,
                 direction = Direction.entries[direction.selectedIndex], quick = app.quickLook,
-                keyLock = app.mixer.keysLocked, keyShift = playing.keyShift) { s -> SwingUtilities.invokeLater { show(s) } }
+                keyLock = app.mixer.keysLocked, keyShift = app.mixer.decks[after!!].keyShift) { s -> SwingUtilities.invokeLater { show(s) } }
         }
 
         // Top: what the suggestions follow, and the direction.
         val header = JLabel(seed?.let {
             "<html>After <b>${LibraryDialog.esc(it.title)}</b> <span style='color:#9a9aa8'>" +
                 LibraryDialog.esc(listOfNotNull(it.artist.ifEmpty { null },
-                    if (it.bpm > 0) "%.0f BPM".format(it.bpm * (1 + app.mixer.decks[after!!].pitch)) else null,
+                    if (it.bpm > 0) "%.0f BPM".format(it.bpm * (1 + change)) else null,
                     songs?.state?.seedKey).joinToString(" · ")) + "</span></html>"
         } ?: "Nothing is playing yet")
         header.font = header.font.deriveFont(14f)

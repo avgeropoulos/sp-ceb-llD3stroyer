@@ -6,6 +6,9 @@ import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.roundToLong
 
+/** Beats of a song in one beat of another that has [r] times fewer a minute: 2 at double time, ½ at half time, else 1. */
+internal fun beatsPer(r: Double) = if (r > 1.5) 2.0 else if (r < 0.67) 0.5 else 1.0
+
 /**
  * One turntable. It plays a decoded track at a variable speed (like vinyl, so tempo and pitch
  * move together, unless [keyLock] is on), can be scratched, and has a cue point, four hot cues,
@@ -132,7 +135,10 @@ class Deck(val index: Int, private val sr: Int) {
     var keyPicked = false
 
     /** How far the song sounds from its own pitch, in semitones: [keyShift] with key lock, else what the tempo slider does to it. */
-    val pitchSemitones: Double get() = if (keyLock) keyShift.toDouble() else MusicalKey.semitonesForSpeed(1 + pitch)
+    val pitchSemitones: Double get() = semitonesAt(pitch)
+
+    /** [pitchSemitones] with the tempo changed by [change]. */
+    internal fun semitonesAt(change: Double) = if (keyLock) keyShift.toDouble() else MusicalKey.semitonesForSpeed(1 + change)
 
     /**
      * The key you hear right now: the song's key moved by [pitchSemitones]. Null when unknown, or
@@ -396,8 +402,7 @@ class Deck(val index: Int, private val sr: Int) {
         matchTempo(master.tempoFrom(master.position) * (1 + change), tempoFrom(from))
         if (playing && master.playing) {
             // At double time every other beat meets one of the master's; at half time, each meets every other one.
-            val r = pace / master.pace
-            val per = if (r > 1.5) 2.0 else if (r < 0.67) 0.5 else 1.0
+            val per = beatsPer(pace / master.pace)
             val every = minOf(1.0, per)
             var d = (master.beatPosition() * per - beatPosition()) % every
             if (d > every / 2) d -= every else if (d < -every / 2) d += every

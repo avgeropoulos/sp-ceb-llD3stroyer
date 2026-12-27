@@ -75,11 +75,14 @@ class Mixer(val sampleRate: Int) {
     /** Matches deck [i]'s tempo and phase to the other deck, and keeps it on its beat while both play. */
     fun sync(i: Int) {
         val o = decks[1 - i]
-        if (!live(0) || !live(1)) return decks[i].syncTo(o, change = if (live(1 - i)) autoMix.changeToCome(1 - i) else o.pitch)
+        if (!live(0) || !live(1)) return decks[i].syncTo(o, change = changeToCome(1 - i))
         if (beatLock.byMix) return // MIX keeps them together, and sees to the tempos
         decks[i].syncTo(o)
         if (!autoMix.synced(i)) beatLock.hold(i, atOnce = true)
     }
+
+    /** How much deck [k]'s tempo is changed, or will be when it's still on its way back to its own after a MIX. */
+    private fun changeToCome(k: Int) = if (live(k)) autoMix.changeToCome(k) else decks[k].pitch
 
     /**
      * Moves the song on deck [i] to a key that fits next to the other deck's, when it has key lock on
@@ -87,7 +90,7 @@ class Mixer(val sampleRate: Int) {
      */
     fun matchKey(i: Int) {
         val d = decks[i]; val o = decks[1 - i]
-        if (d.keyLock && !d.keyPicked && o.loaded) d.keyShift = NextTrack.shiftToFit(o, d) ?: 0
+        if (d.keyLock && !d.keyPicked && o.loaded) d.keyShift = NextTrack.shiftToFit(o, d, change = changeToCome(1 - i)) ?: 0
     }
 
     /** Both decks have key lock on: a tempo change moves nobody's key, so suggestions compare the songs' own keys. */
@@ -106,22 +109,23 @@ class Mixer(val sampleRate: Int) {
 
     /**
      * ▶ on deck [i] (the console's button and the keyboard). Plays or pauses, except when the
-     * other deck plays in time with this one and quantize is on: then the deck starts exactly on
-     * the other deck's beat, now if that beat has only just gone by, else on the next one
-     * ([Deck.pendingStart]; a second press cancels the wait). Does nothing on an empty deck.
+     * other deck plays in time with this one (or twice or half as fast) and quantize is on: then the
+     * deck starts exactly on the other deck's beat, now if that beat has only just gone by, else on
+     * the next one ([Deck.pendingStart]; a second press cancels the wait). Does nothing on an empty deck.
      */
     fun playPressed(i: Int) {
         val d = decks[i]; val o = decks[1 - i]
         if (!d.loaded) return
         if (d.pendingStart) { d.pendingStart = false; return }
+        if (live(1 - i) && !live(i)) autoMix.joins(i)
         if (d.previewing || d.playing) { d.playPause(); return }
-        if (quantize && live(1 - i)) autoMix.joins(i)
         val bp = d.beatPosition()
+        val r = d.pace / o.pace
         val inTime = quantize && live(1 - i) && d.bpm > 0 && o.bpm > 0 &&
-            abs(d.pace / o.pace - 1) < (if (d.moves || o.moves) 0.03 else 0.005) && abs(bp - Math.round(bp)) < 0.02
+            abs(r / beatsPer(r) - 1) < (if (d.moves || o.moves) 0.03 else 0.005) && abs(bp - Math.round(bp)) < 0.02
         if (!inTime) { d.playPause(); return }
         val phase = o.beatPhase()
-        if (phase <= 0.2) { d.startAt(d.beatsAfter(d.position, phase)); beatLock.hold(i, atOnce = true) }
+        if (phase <= 0.2) { d.startAt(d.beatsAfter(d.position, phase * beatsPer(r))); beatLock.hold(i, atOnce = true) }
         else { d.pendingStart = true; pendingBeat[i] = floor(o.beatPosition()).toLong(); pendingPhase[i] = phase }
     }
 
@@ -139,7 +143,7 @@ class Mixer(val sampleRate: Int) {
                 else -> {
                     val ph = o.beatPhase()
                     if (floor(o.beatPosition()).toLong() != pendingBeat[k] || ph < pendingPhase[k]) {
-                        d.startAt(d.beatsAfter(d.position, ph)); beatLock.hold(k, atOnce = true)
+                        d.startAt(d.beatsAfter(d.position, ph * beatsPer(d.pace / o.pace))); beatLock.hold(k, atOnce = true)
                     } else pendingPhase[k] = ph
                 }
             }

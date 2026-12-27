@@ -26,7 +26,7 @@ class ReadyAhead(
     private val allowed: () -> Boolean = { true },
     private val make: (Track, Setting) -> NextSongs,
 ) {
-    /** How the song plays, and what to ask before each piece of work. */
+    /** How the song will play when the next one comes ([pitch]: its tempo change), and what to ask before each piece of work. */
     class Setting(val pitch: Double, val keyLock: Boolean, val keyShift: Int, val onDecks: Set<String>, val goOn: () -> Boolean)
 
     /** The usual one: the Suggested tab's own songs, in the background. */
@@ -60,7 +60,7 @@ class ReadyAhead(
             if (id != started || song(deck) != started || unseen >= REST_AFTER || !goOn()) return
             unseen++
             val d = mixer.decks[deck]
-            working = make(t, Setting(d.pitch, mixer.keysLocked, d.keyShift, (0..1).mapNotNull(song).toSet(), ::goOn)).also { it.start() }
+            working = make(t, Setting(mixer.autoMix.changeAhead(deck), mixer.keysLocked, d.keyShift, (0..1).mapNotNull(song).toSet(), ::goOn)).also { it.start() }
         }
     }
 

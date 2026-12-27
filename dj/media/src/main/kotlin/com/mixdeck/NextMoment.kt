@@ -58,7 +58,7 @@ internal class NextMoment(seed: Track, private val taste: Taste?, earlier: List<
         fun find(videoId: String): Discovery.Found? = byId[videoId]
 
         /** The artist has other songs here, or YouTube Music calls them similar. */
-        fun hasArtist(artist: String) = artist.isNotEmpty() && (artist in known || known.any { TwistSearch.sameArtist(it, artist) })
+        fun hasArtist(artist: String) = artist.isNotEmpty() && (artist in known || known.any { SongName.sameArtist(it, artist) })
 
         companion object {
             /** Null when YouTube had nothing: that says nothing about any song. */

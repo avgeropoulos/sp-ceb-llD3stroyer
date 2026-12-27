@@ -686,12 +686,12 @@ object NextTrack {
      * How many semitones to move [new]'s song (key lock on) so its key fits next to [now]'s as that
      * one sounds: what the suggestions, MIX and a suggestion's load go by. With [asked] the DJ wants
      * the best match there is, however sure the keys are and however little there's to gain. Null
-     * when a key isn't known.
+     * when a key isn't known. [change]: how much [now]'s tempo will be changed by then.
      */
-    fun shiftToFit(now: Deck, new: Deck, asked: Boolean = false): Int? {
+    fun shiftToFit(now: Deck, new: Deck, asked: Boolean = false, change: Double = now.pitch): Int? {
         val a = now.analysis; val b = new.analysis
         val nk = a?.key ?: return null; val ck = b?.key ?: return null
-        val gap = (b.tuningCents - a.tuningCents) / 100.0 - now.pitchSemitones
+        val gap = (b.tuningCents - a.tuningCents) / 100.0 - now.semitonesAt(change)
         if (!asked) return shiftFor(nk, ck, gap, min(trust(a.keyConfidence), trust(b.keyConfidence)), Direction.KEEP)
         return intArrayOf(0, 1, -1, 2, -2).maxByOrNull { read(nk, ck, gap + it, Direction.KEEP).fit - 0.03 * abs(it) }
     }

@@ -11,6 +11,7 @@ import com.mixdeck.engine.NextTrack
 import com.mixdeck.engine.Sampler
 import com.mixdeck.engine.SongMap
 import com.mixdeck.engine.TrackAnalysis
+import com.mixdeck.engine.beatsPer
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -810,8 +811,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
             from -> p.outBeat to p.outBeat + p.beats
             1 - from -> {
                 val a = mixer.decks[from]; val b = mixer.decks[1 - from]
-                val r = if (a.effectiveBpm > 0) b.effectiveBpm / a.effectiveBpm else 1.0
-                p.inBeat to p.inBeat + p.beats * (if (r > 1.5) 2.0 else if (r < 0.67) 0.5 else 1.0)
+                p.inBeat to p.inBeat + p.beats * (if (a.effectiveBpm > 0) beatsPer(b.effectiveBpm / a.effectiveBpm) else 1.0)
             }
             else -> null
         }

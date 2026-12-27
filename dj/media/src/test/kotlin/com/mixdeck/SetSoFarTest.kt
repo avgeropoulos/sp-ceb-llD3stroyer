@@ -51,4 +51,16 @@ class SetSoFarTest {
         val t = Track("yt_abc", "Nelly - Hot in Herre", "NellyVEVO", "https://www.youtube.com/watch?v=abc", 200.0)
         assertTrue(SongName.of(t).same(b))
     }
+
+    @Test fun oneArtistOrTwo() {
+        fun one(a: String, b: String) { for ((x, y) in listOf(a to b, b to a)) assertTrue(SongName.sameArtist(Discovery.key(x), Discovery.key(y)), "$x, $y") }
+        fun two(a: String, b: String) { for ((x, y) in listOf(a to b, b to a)) assertFalse(SongName.sameArtist(Discovery.key(x), Discovery.key(y)), "$x, $y") }
+        one("Nelly", "NELLY"); one("DJ Khaled", "Khaled"); one("The Weeknd", "Weeknd"); one("Beyoncé", "Beyonce"); one("Ms. Lauryn Hill", "Lauryn Hill")
+        one("Kool", "Kool and the Gang"); one("Tyler", "Tyler, The Creator"); one("Καζαντζίδης", "Στέλιος Καζαντζίδης"); one("Καζαντζίδης Στέλιος", "Στέλιος Καζαντζίδης")
+        two("Nelly", "Nelly Furtado"); two("Queen", "Queen Latifah"); two("Pink", "Pink Floyd"); two("Prince", "Prince Royce"); two("Drake", "Drake Bell")
+        two("The xx", "The Weeknd"); two("DJ Snake", "DJ Khaled"); two("Chris Brown", "James Brown"); two("", "Nelly")
+        // The same title makes it the same song all the same, whichever way the artist is written.
+        assertTrue(SongName(Discovery.key("Kool & The Gang"), "celebration").same(SongName(Discovery.key("Kool and the Gang"), "celebration")))
+        assertTrue(SongName("earth", "september").same(SongName("earth wind and fire", "september")))
+    }
 }

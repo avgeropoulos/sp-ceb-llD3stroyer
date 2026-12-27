@@ -11,11 +11,23 @@ data class SongName(val artist: String, val title: String) {
     val key get() = "$artist|$title"
 
     /** The same song, whatever the upload. */
-    fun same(o: SongName) = title.isNotEmpty() && title == o.title && (artist.isEmpty() || o.artist.isEmpty() || sameArtist(o))
+    fun same(o: SongName) = title.isNotEmpty() && title == o.title && (artist.isEmpty() || o.artist.isEmpty() || TwistSearch.sameArtist(artist, o.artist))
 
-    fun sameArtist(o: SongName) = TwistSearch.sameArtist(artist, o.artist)
+    fun sameArtist(o: SongName) = sameArtist(artist, o.artist)
 
     companion object {
+        /**
+         * One artist, however the names (as [Discovery.key] writes them) are given: "khaled" and "dj khaled",
+         * "kazadzidis" and "stelios kazadzidis", "kool" (what's before an "&") and "kool and the gang".
+         * "nelly" and "nelly furtado" are two.
+         */
+        fun sameArtist(a: String, b: String): Boolean {
+            val (short, long) = listOf(a, b).map { it.removePrefix("the ") }.sortedBy { it.length }
+            if (short.isEmpty()) return false
+            return short == long || long.endsWith(" $short") || long.startsWith("$short and ") || long.startsWith("$short the ") ||
+                long.length == short.length && long.split(' ').toSet() == short.split(' ').toSet() // "kazadzidis stelios"
+        }
+
         /** "(Radio Edit)", "2004 Remaster": the same song all the same. A remix is another one. */
         private val EDITION = Regex("""\s*[(\[][^()\[\]]*\b(edit|version|remaster(ed)?|mono|stereo|lp mix|original mix|extended|expanded)\b[^()\[\]]*[)\]]""", RegexOption.IGNORE_CASE)
         private val REMIX = Regex("""remix|bootleg|rework""", RegexOption.IGNORE_CASE)

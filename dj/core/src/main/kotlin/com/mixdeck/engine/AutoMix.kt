@@ -356,8 +356,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         val fd = deck(f); val td = deck(t)
         val fa = fd.analysis ?: return null; val ta = td.analysis ?: return null
         if (fa.map == null || ta.map == null || fd.bpm <= 0 || td.bpm <= 0 || fd.loopOn) return null
-        val r = td.bpm / (fd.localBpm * (1 + fd.pitch))
-        val ratio = if (r > 1.5) 2.0 else if (r < 0.67) 0.5 else 1.0
+        val ratio = beatsPer(td.bpm / (fd.localBpm * (1 + fd.pitch)))
         val fb = fd.beatPosition()
         // The cue the song was loaded with can move to a better bar; one the DJ set is where it starts.
         val cueFixed = abs(td.cuePoint / td.trackRate - ta.startCueSec()) > 0.002
@@ -768,11 +767,12 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     private fun start(offset: Double) {
         val fd = deck(from); val td = deck(to)
         if (cut) { run(offset); return say(mixingInto()) }
-        if (fd.bpm > 0 && td.bpm > 0) td.syncTo(fd, if (inBeat.isNaN()) td.cuePoint else td.frameAtBeat(inBeat)) // tempo only: it's stopped
-        if (inBeat.isNaN()) td.startAt(td.beatsAfter(td.cuePoint, offset)) else {
-            val r = td.effectiveBpm / fd.effectiveBpm
-            td.startAt(td.frameAtBeat(inBeat + offset * if (r > 1.5) 2.0 else if (r < 0.67) 0.5 else 1.0))
+        var late = offset
+        if (fd.bpm > 0 && td.bpm > 0) {
+            td.syncTo(fd, if (inBeat.isNaN()) td.cuePoint else td.frameAtBeat(inBeat)) // tempo only: it's stopped
+            late *= beatsPer(td.pace / fd.pace)
         }
+        td.startAt(if (inBeat.isNaN()) td.beatsAfter(td.cuePoint, late) else td.frameAtBeat(inBeat + late))
         run(offset, started = true)
         say(mixingInto())
     }
@@ -940,6 +940,12 @@ class AutoMix internal constructor(private val mixer: Mixer) {
      */
     internal fun changeToCome(k: Int): Double =
         if (glideDeck == k || glideAtFinish && state == State.RUNNING && k == to) 0.0 else deck(k).pitch
+
+    /**
+     * How much deck [k]'s tempo will be changed when its song makes way for the next one, for finding
+     * that: as [changeToCome], but a song that MIX is only just bringing in will be at its own tempo by then, too.
+     */
+    fun changeAhead(k: Int): Double = if (state != State.IDLE && k == to && byBeat) 0.0 else changeToCome(k)
 
     /**
      * ▶ on deck [i], which stands ready at the tempo the other song is still on its way back to after

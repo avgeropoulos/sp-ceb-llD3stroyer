@@ -250,6 +250,68 @@ class BeatLockTest {
         }
     }
 
+    /** How far B's beats are from A's, in seconds, when one song has two beats for each of the other's. */
+    private fun Mixer.apartAtHalf(): Double {
+        val r = beatsPer(decks[1].pace / decks[0].pace)
+        val x = decks[1].beatPosition() * (if (r < 1) 2 else 1) - decks[0].beatPosition() * (if (r > 1) 2 else 1)
+        return abs(x - Math.round(x)) * 60 / maxOf(decks[0].effectiveBpm, decks[1].effectiveBpm)
+    }
+
+    /** A song that SYNC set to half or double the other's tempo starts on the beat, whenever ▶ is pressed. */
+    @Test fun playAtHalfAndDoubleTime() {
+        for ((a, b) in listOf(steady(126.0) to steady(63.5), steady(64.0) to steady(127.0), band(118.0) to steady(60.0), steady(62.0) to band(121.0), steady(126.0) to steady(124.0)))
+            for (at in listOf(0.0, 0.13, 0.26, 0.39, 0.52, 0.8)) {
+                val case = "${a.bpm} and ${b.bpm}, ▶ after 5 + $at s"
+                val m = mixer(a, b)
+                m.decks[0].play(); m.play(5.0 + at); m.sync(1); m.playPressed(1); m.play(1.5)
+                assertTrue(m.decks[1].playing, case); assertEquals(1, m.beatLock.deck, case)
+                var worst = 0.0
+                m.play(20.0) { worst = maxOf(worst, m.apartAtHalf()) }
+                assertTrue(worst < 0.012, "$case: ${worst * 1000} ms apart")
+            }
+    }
+
+    /** While the new song is still on its way back to its own tempo after a MIX, ▶ fits the next one in however it's pressed: with quantize off, or after listening to it with CUE held. */
+    @Test fun playRightAfterAMix() {
+        for (cue in listOf(false, true)) for (wait in listOf(0.5, 1.5, 3.0)) {
+            val case = "CUE held $cue, $wait s after the MIX"
+            val m = mixer(steady(120.0), steady(132.0)); m.quantize = cue
+            m.autoMix.style = AutoMix.Style.SMOOTH; m.autoMix.bars = 8
+            val d = m.decks[0]; val o = m.decks[1]
+            d.play(); m.play(20.0); m.mixPressed()
+            while (m.autoMix.state != AutoMix.State.IDLE) {
+                m.render(buf, 512)
+                assertEquals(0.0, m.autoMix.changeAhead(1), "what comes next has to fit the new song's own tempo")
+                assertEquals(d.pitch, m.autoMix.changeAhead(0))
+            }
+            m.play(wait)
+            assertTrue(o.pitch < -0.01, "$case: still on its way back"); assertEquals(0.0, m.autoMix.changeAhead(1))
+            d.load(Silence(240 * sr), steady(126.0), "C", "", -14.0); m.sync(0); m.play(0.5)
+            if (cue) { d.cueDown(true); m.play(1.0); assertTrue(d.previewing) }
+            m.playPressed(0); m.play(1.0)
+            assertTrue(d.playing && !d.previewing, case); assertEquals(1.0, d.pace / o.pace, 1e-6, "$case: the same tempo")
+            val stays = o.pitch; assertEquals(stays, m.autoMix.changeAhead(1))
+            val worst = m.play(10.0)
+            assertEquals(stays, o.pitch, case); assertEquals(1.0, d.pace / o.pace, 1e-6, case)
+            if (cue) assertTrue(worst < 0.012, "$case: on the beat")
+        }
+    }
+
+    /** Without key lock on the playing song its key moves with its tempo: the next one fits the key it'll have at its own tempo. */
+    @Test fun theKeyFitsTheTempoToCome() {
+        fun TrackAnalysis.inKey(k: String) = withKey(MusicalKey.fromCamelot(k)!!, 1f)
+        val m = mixer(steady(120.0).inKey("8A"), steady(132.0).inKey("3A"))
+        m.decks[0].keyLock = true; m.decks[1].keyLock = false
+        m.autoMix.style = AutoMix.Style.SMOOTH; m.autoMix.bars = 8
+        val d = m.decks[0]; val o = m.decks[1]
+        d.play(); m.play(20.0); m.mixPressed()
+        while (m.autoMix.state != AutoMix.State.IDLE) m.render(buf, 512)
+        assertTrue(o.pitch < -0.03)
+        d.load(Silence(240 * sr), steady(127.0).inKey("10A"), "C", "", -14.0); m.sync(0); m.matchKey(0)
+        val now = NextTrack.shiftToFit(o, d); m.play(30.0)
+        assertEquals(0.0, o.pitch); assertEquals(NextTrack.shiftToFit(o, d), d.keyShift); assertTrue(now != d.keyShift, "(it matters here)")
+    }
+
     /** ▶ that waits for the beat works with a band too, and holds on from there. */
     @Test fun aQuantizedStartHolds() {
         val m = mixer(band(118.0), steady(120.0))

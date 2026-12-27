@@ -1,5 +1,6 @@
 package com.mixdeck
 
+import com.mixdeck.engine.AutoMix
 import com.mixdeck.engine.Direction
 import com.mixdeck.engine.Mixer
 import com.mixdeck.engine.MusicalKey
@@ -106,6 +107,23 @@ class AutoPickerTest {
         wait("another") { picks.size == 2 }
         assertFalse((picks[1].first as? SongPick.YouTube)?.videoId == "near"); assertEquals(1, asked)
         assertTrue(said.isEmpty(), "$said")
+    }
+
+    /** Right after a MIX the new song is still at the old one's tempo: the next song has to fit the tempo it's going back to. */
+    @Test fun goesByTheTempoToCome() {
+        play(0, "old"); mixer.decks[0].pitchRange = 0.001 // it can't follow, so the new song goes back once the blend is over
+        save("seed", 128.0); on[1] = "seed"
+        val e = FloatArray(150 * 200)
+        mixer.decks[1].load(ShortArrayPcm(ShortArray(8000 * 200 * 2), 8000), TrackAnalysis(128.0, 0.0, 150, e, e, e), "seed", "", -14.0)
+        val b = FloatArray(512)
+        repeat(8000 * 10 / 256) { mixer.render(b, 256) }
+        mixer.mixPressed()
+        do mixer.render(b, 256) while (mixer.autoMix.state != AutoMix.State.IDLE)
+        assertTrue(mixer.decks[1].playing && mixer.decks[1].pitch < -0.05, "at 120 BPM now, 128 soon")
+        on[0] = null
+        picker.find(0, 1)
+        wait("a pick") { picks.isNotEmpty() }
+        assertEquals("mid", (picks.single().first as SongPick.YouTube).videoId, "the one with 128 BPM, not with 120.5")
     }
 
     @Test fun offlineItPlaysWhatIsSaved() {
