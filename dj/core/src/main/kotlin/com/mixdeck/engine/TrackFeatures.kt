@@ -86,6 +86,9 @@ object FeatureExtractor {
 
     fun extract(pcm: Pcm, bpm: Double, progress: (Float) -> Unit = {}): TrackFeatures = analyze(pcm, bpm, progress).features
 
+    /** The same with the tempo still being looked for: [bpm] is asked for it once all else is done. */
+    internal fun extract(pcm: Pcm, bpm: () -> Double, progress: (Float) -> Unit): TrackFeatures = analyze(pcm, bpm, progress).features
+
     /**
      * Similarity of two timbre vectors, 0..1 (1 = sounds the same). The vectors are already
      * standardised per dimension, so this is a cosine of the two vectors blended with how close
@@ -118,7 +121,9 @@ object FeatureExtractor {
         val timbreRaw: DoubleArray?,
     )
 
-    internal fun analyze(pcm: Pcm, bpm: Double, progress: (Float) -> Unit = {}): Analysis {
+    internal fun analyze(pcm: Pcm, bpm: Double, progress: (Float) -> Unit = {}): Analysis = analyze(pcm, { bpm }, progress)
+
+    private fun analyze(pcm: Pcm, tempo: () -> Double, progress: (Float) -> Unit): Analysis {
         val sr = pcm.sampleRate
         val total = pcm.frames
         val d = max(1, (sr / TARGET_SR).roundToInt())
@@ -194,6 +199,7 @@ object FeatureExtractor {
         val evidence = tuning?.let { KeyFinder.listen(lf, nFrames, it.cents, fs / HOP) }
         val key = evidence?.let(KeyFinder::decide)
         progress(0.95f)
+        val bpm = tempo()
         val env = Envelopes(eTot, eSide, eHf, eVhf, eLow, pk, hasHf, hasVhf, nEnv, hopE, hopE.toDouble() / sr)
         val shape = shapeOf(env, bpm)
         val (energy, parts) = energyOf(shape, bpm)

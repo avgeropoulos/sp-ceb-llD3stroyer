@@ -68,21 +68,28 @@ internal class SoundNet private constructor(private val bands: Int, private val 
         val bands = x.size / g.inputs; val n = x[0].size
         val outBands = (bands + g.bandStep - 1) / g.bandStep
         val outN = n / g.timeStep
-        val sum = FloatArray(n)
-        return Array(g.outputs * outBands) { k ->
-            val o = k / outBands; val b0 = k % outBands * g.bandStep - g.bandTaps / 2
-            sum.fill(g.bias[o])
-            for (i in 0 until g.inputs) for (f in 0 until g.bandTaps) {
-                val band = b0 + f
-                if (band < 0 || band >= bands) continue
-                val src = x[i * bands + band]
-                for (tap in 0 until g.taps) {
-                    val s = tap - g.taps / 2
-                    add1(sum, src, g.w[((o * g.inputs + i) * g.bandTaps + f) * g.taps + tap], s, max(0, -s), min(n, n - s))
+        val out = Array(g.outputs * outBands) { FloatArray(outN) }
+        Cores.split(out.size, max(1, out.size / 16)) {
+            val sum = FloatArray(n);
+            { from, to ->
+                for (k in from until to) {
+                    val o = k / outBands; val b0 = k % outBands * g.bandStep - g.bandTaps / 2
+                    sum.fill(g.bias[o])
+                    for (i in 0 until g.inputs) for (f in 0 until g.bandTaps) {
+                        val band = b0 + f
+                        if (band < 0 || band >= bands) continue
+                        val src = x[i * bands + band]
+                        for (tap in 0 until g.taps) {
+                            val s = tap - g.taps / 2
+                            add1(sum, src, g.w[((o * g.inputs + i) * g.bandTaps + f) * g.taps + tap], s, max(0, -s), min(n, n - s))
+                        }
+                    }
+                    val y = out[k]
+                    for (t in 0 until outN) y[t] = max(0f, sum[t * g.timeStep])
                 }
             }
-            FloatArray(outN) { t -> max(0f, sum[t * g.timeStep]) }
         }
+        return out
     }
 
     private fun piece(x: Array<FloatArray>, from: Int, to: Int, progress: (Float) -> Unit): Array<FloatArray> {
@@ -103,23 +110,28 @@ internal class SoundNet private constructor(private val bands: Int, private val 
 
     /** out = conv(x) for [n] moments; x starts at moment [off]. Moments outside x count as silence. */
     private fun conv(l: Layer, x: Array<FloatArray>, off: Int, out: Array<FloatArray>, n: Int) {
+        // Not worth sharing when it's little work.
+        val piece = if (n.toLong() * l.inputs * l.outputs * l.taps < 4_000_000) l.outputs else max(1, l.outputs / 8)
+        Cores.split(l.outputs, piece) { { from, to -> for (o in from until to) convOne(l, x, off, out, n, o) } }
+    }
+
+    /** Output [o] of [conv]. */
+    private fun convOne(l: Layer, x: Array<FloatArray>, off: Int, out: Array<FloatArray>, n: Int, o: Int) {
         val size = x[0].size
-        for (o in 0 until l.outputs) {
-            val y = out[o]
-            y.fill(l.bias[o], 0, n)
-            for (tap in 0 until l.taps) {
-                val shift = (tap - l.taps / 2) * l.dilation + off
-                val lo = max(0, -shift); val hi = min(n, size - shift)
-                if (hi <= lo) continue
-                // Four inputs at a time: fewer trips through y.
-                var i = 0
-                while (i + 4 <= l.inputs) {
-                    val k = (o * l.inputs + i) * l.taps + tap
-                    add4(y, x[i], x[i + 1], x[i + 2], x[i + 3], l.w[k], l.w[k + l.taps], l.w[k + 2 * l.taps], l.w[k + 3 * l.taps], shift, lo, hi)
-                    i += 4
-                }
-                while (i < l.inputs) { add1(y, x[i], l.w[(o * l.inputs + i) * l.taps + tap], shift, lo, hi); i++ }
+        val y = out[o]
+        y.fill(l.bias[o], 0, n)
+        for (tap in 0 until l.taps) {
+            val shift = (tap - l.taps / 2) * l.dilation + off
+            val lo = max(0, -shift); val hi = min(n, size - shift)
+            if (hi <= lo) continue
+            // Four inputs at a time: fewer trips through y.
+            var i = 0
+            while (i + 4 <= l.inputs) {
+                val k = (o * l.inputs + i) * l.taps + tap
+                add4(y, x[i], x[i + 1], x[i + 2], x[i + 3], l.w[k], l.w[k + l.taps], l.w[k + 2 * l.taps], l.w[k + 3 * l.taps], shift, lo, hi)
+                i += 4
             }
+            while (i < l.inputs) { add1(y, x[i], l.w[(o * l.inputs + i) * l.taps + tap], shift, lo, hi); i++ }
         }
     }
 

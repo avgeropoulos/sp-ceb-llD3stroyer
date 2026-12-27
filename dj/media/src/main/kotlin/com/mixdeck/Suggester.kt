@@ -29,10 +29,12 @@ class Suggester(
             // The user's own tempo and beat 1 stay; the rest is found around them.
             val fixed = analysis?.takeIf { track.gridFixed && it.bpm > 0 }
             val before = track.bpm
-            analysis = Analyzer.analyze(pcm, fixed) { p -> progress(p * 0.6f) }
+            val both = if (track.hasFeatures) null else Analyzer.listen(pcm, fixed, progress)
+            analysis = both?.first ?: Analyzer.analyze(pcm, fixed) { p -> progress(p * 0.6f) }
             track = store.saveAnalysis(track, analysis, Analyzer.loudnessDb(pcm), pcm.frames / pcm.sampleRate.toDouble())
+            if (both != null) track = both.second.let { f -> store.saveFeatures(track, f.key, f.keyConfidence, f.tuningCents, f.energy, f.timbre) }
             // Energy is measured against the beat: another tempo means measuring it again.
-            if (abs(track.bpm - before) > 0.5 && track.featuresVersion > 0) track = track.copy(featuresVersion = 0).also(store::save)
+            else if (abs(track.bpm - before) > 0.5 && track.featuresVersion > 0) track = track.copy(featuresVersion = 0).also(store::save)
         }
         if (!track.hasFeatures) {
             val f = FeatureExtractor.extract(pcm, track.bpm) { p -> progress(0.6f + p * 0.4f) }

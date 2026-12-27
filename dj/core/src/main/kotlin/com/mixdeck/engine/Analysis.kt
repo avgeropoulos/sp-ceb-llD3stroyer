@@ -1,5 +1,7 @@
 package com.mixdeck.engine
 
+import java.util.concurrent.CancellationException
+import java.util.concurrent.CompletableFuture
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -162,11 +164,7 @@ object Analyzer {
         var wave: Array<FloatArray>? = null
         var mel: Array<FloatArray>? = null
         // The waveform and the attacks are measured next to the spectrogram, on their own threads.
-        together(progress,
-            { p -> mel = Mel(pcm.sampleRate).of(pcm) { p(it * 0.45f) } },
-            { wave = waveform(pcm) },
-            { if (fixed == null) attacks = Attacks(pcm) },
-        )
+        Cores.together({ mel = Mel(pcm.sampleRate).of(pcm) { progress(it * 0.45f) } }, listOf({ wave = waveform(pcm) }, { if (fixed == null) attacks = Attacks(pcm) }))
         val (peak, bass, treble) = wave!!
         val spectrum = mel!!
         fun result(bpm: Double, first: Double, beats: DoubleArray? = null, zero: Int = 0, map: SongMap? = null) =
@@ -186,23 +184,29 @@ object Analyzer {
         return result(grid.bpm, grid.firstBeatSec, grid.beats, grid.beatZero, map)
     }
 
+    /**
+     * [analyze] and [FeatureExtractor.extract] (key, energy and sound) side by side: for a new song
+     * that needs both, that's a lot quicker than one after the other.
+     */
+    fun listen(pcm: Pcm, fixed: TrackAnalysis? = null, progress: (Float) -> Unit = {}): Pair<TrackAnalysis, TrackFeatures> {
+        val tempo = CompletableFuture<Double>()
+        var analysis: TrackAnalysis? = null
+        var features: TrackFeatures? = null
+        Cores.together({
+            try {
+                analysis = analyze(pcm, fixed, progress).also { tempo.complete(it.bpm) }
+            } catch (e: Throwable) {
+                tempo.completeExceptionally(e) // no use going on with the rest
+                throw e
+            }
+        }, listOf { features = FeatureExtractor.extract(pcm, { tempo.get() }) { if (tempo.isCompletedExceptionally) throw CancellationException() } })
+        return analysis!! to features!!
+    }
+
     /** Hears beats and the first beats of bars. */
     private val BEATS by lazy { SoundNet.resource("beats.net") }
     /** Hears singing, drums and bass. */
     private val PARTS by lazy { SoundNet.resource("parts.net") }
-
-    /**
-     * Runs [first] here and [others] on their own threads, and waits for all of them. An exception
-     * in any of them is thrown here once all have stopped ([first] and [progress] stop at the next step).
-     */
-    private fun together(progress: (Float) -> Unit, first: ((Float) -> Unit) -> Unit, vararg others: () -> Unit) {
-        var failed: Throwable? = null
-        val threads = others.map { work ->
-            Thread({ try { work() } catch (e: Throwable) { failed = e } }, "MixDeck analysis").apply { isDaemon = true; start() }
-        }
-        try { first(progress) } finally { threads.forEach { it.join() } }
-        failed?.let { throw it }
-    }
 
     /** Peak level, bass share and treble share of each waveform bin. */
     private fun waveform(pcm: Pcm): Array<FloatArray> {

@@ -32,7 +32,6 @@ internal class Mel(sampleRate: Int) {
     private val window = DoubleArray(n) { 0.5 - 0.5 * cos(2 * PI * it / n) }
     /** Loudness on the training scale: |X| / √1024. */
     private val scale = 1000.0 / 32
-    private val fft = RealFft(n)
     private val bandStart = IntArray(BANDS)
     private val bandW: Array<FloatArray>
     private val fir = halfBand()
@@ -55,50 +54,63 @@ internal class Mel(sampleRate: Int) {
         val x = mono(pcm)
         val frames = x.size / hop + 1
         val out = Array(BANDS) { FloatArray(frames) }
-        val buf = DoubleArray(n); val mag = DoubleArray(n / 2 + 1)
-        for (t in 0 until frames) {
-            // Centred on the frame's time; the edges are mirrored, like in training.
-            val at = t * hop - n / 2
-            if (at >= 0 && at + n <= x.size) for (i in 0 until n) buf[i] = x[at + i] * window[i]
-            else for (i in 0 until n) {
-                var j = at + i
-                if (j < 0) j = -j
-                if (j >= x.size) j = 2 * x.size - 2 - j
-                buf[i] = if (j in x.indices) x[j] * window[i] else 0.0
-            }
-            fft.magnitude(buf, mag)
-            for (b in 0 until BANDS) {
-                val w = bandW[b]; val k = bandStart[b]
-                var s = 0.0
-                for (i in w.indices) if (k + i < mag.size) s += w[i] * mag[k + i]
-                out[b][t] = ln1p(s * scale).toFloat()
-            }
-            if (t and 0xFF == 0) progress(t.toFloat() / frames)
+        Cores.split(frames, 256, progress) {
+            val fft = RealFft(n)
+            val buf = DoubleArray(n); val mag = DoubleArray(n / 2 + 1);
+            { from, to -> for (t in from until to) frame(x, t, fft, buf, mag, out) }
         }
         return out
     }
 
+    /** Frame [t] of the spectrogram of [x], into [out]. */
+    private fun frame(x: FloatArray, t: Int, fft: RealFft, buf: DoubleArray, mag: DoubleArray, out: Array<FloatArray>) {
+        // Centred on the frame's time; the edges are mirrored, like in training.
+        val at = t * hop - n / 2
+        if (at >= 0 && at + n <= x.size) for (i in 0 until n) buf[i] = x[at + i] * window[i]
+        else for (i in 0 until n) {
+            var j = at + i
+            if (j < 0) j = -j
+            if (j >= x.size) j = 2 * x.size - 2 - j
+            buf[i] = if (j in x.indices) x[j] * window[i] else 0.0
+        }
+        fft.magnitude(buf, mag)
+        for (b in 0 until BANDS) {
+            val w = bandW[b]; val k = bandStart[b]
+            var s = 0.0
+            for (i in w.indices) if (k + i < mag.size) s += w[i] * mag[k + i]
+            out[b][t] = ln1p(s * scale).toFloat()
+        }
+    }
+
     /** Mono at 22.05 kHz, low-passed before each halving. */
     private fun mono(pcm: Pcm): FloatArray {
-        var x = FloatArray(pcm.frames) { (pcm.left(it) + pcm.right(it)) * 0.5f }
+        var x = FloatArray(pcm.frames)
+        filled(x) { (pcm.left(it) + pcm.right(it)) * 0.5f }
         repeat(halvings) {
-            val h = fir; val half = h.size / 2
             val src = x
-            x = FloatArray(src.size / 2) { i ->
-                val c = i * 2
-                // Every other tap of a half-band filter is zero (except the middle one).
-                var s = h[half] * src[c]
-                var k = 1
-                while (k <= half) {
-                    val a = if (c - k >= 0) src[c - k] else 0f
-                    val b = if (c + k < src.size) src[c + k] else 0f
-                    s += h[half + k] * (a + b)
-                    k += 2
-                }
-                s
-            }
+            x = filled(FloatArray(src.size / 2)) { halved(src, it * 2) }
         }
         return if (abs(ratio - 1) < 0.001) x else resampled(x)
+    }
+
+    /** [src] low-passed at sample [c]. Every other tap of a half-band filter is zero (except the middle one). */
+    private fun halved(src: FloatArray, c: Int): Float {
+        val h = fir; val half = h.size / 2
+        var s = h[half] * src[c]
+        var k = 1
+        if (c >= half && c + half < src.size) while (k <= half) { s += h[half + k] * (src[c - k] + src[c + k]); k += 2 }
+        else while (k <= half) {
+            val a = if (c - k >= 0) src[c - k] else 0f
+            val b = if (c + k < src.size) src[c + k] else 0f
+            s += h[half + k] * (a + b)
+            k += 2
+        }
+        return s
+    }
+
+    private inline fun filled(x: FloatArray, crossinline value: (Int) -> Float): FloatArray {
+        Cores.split(x.size, 1 shl 17) { { from, to -> for (i in from until to) x[i] = value(i) } }
+        return x
     }
 
     /** [x] with [ratio] samples made into one: a windowed sinc at each new sample's place, from a table of [PHASES] places. */
@@ -114,7 +126,7 @@ internal class Mel(sampleRate: Int) {
             val sum = h.sum()
             FloatArray(taps) { (h[it] / sum).toFloat() }
         }
-        return FloatArray((x.size / ratio).toInt()) { i ->
+        return filled(FloatArray((x.size / ratio).toInt())) { i ->
             val at = i * ratio
             var k = at.toInt(); var p = ((at - k) * PHASES).roundToInt()
             if (p == PHASES) { k++; p = 0 }

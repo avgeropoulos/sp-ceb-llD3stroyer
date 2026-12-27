@@ -74,26 +74,29 @@ internal object SongMapper {
         val low = DoubleArray(n) { SILENCE }
 
         init {
+            Cores.split(n, 8) { { from, to -> for (i in from until to) hear(mel, edges, i) } }
+        }
+
+        /** Bar [i]. */
+        private fun hear(mel: Array<FloatArray>, edges: DoubleArray, i: Int) {
             val frames = mel[0].size
-            for (i in 0 until n) {
-                val a = min(frames - 1, (edges[i] * Mel.FPS).toInt()); val b = min(frames, max(a + 1, (edges[i + 1] * Mel.FPS).toInt()))
-                val len = b - a
-                var power = 0.0; var lowPower = 0.0
-                for (m in mel.indices) {
-                    val x = mel[m]
-                    var s = 0.0; var f = 0.0
-                    for (t in a until b) {
-                        s += x[t]
-                        if (t >= 2) { val d = x[t] - x[t - 2]; if (d > 0) f += d }
-                        val amp = Mel.amplitude(x[t]); power += amp * amp
-                        if (m < LOW_BANDS) lowPower += amp * amp
-                    }
-                    tone[i][m * 32 / mel.size] += s / len / (mel.size / 32)
-                    hits[i][m * 8 / mel.size] += f / len / (mel.size / 8)
+            val a = min(frames - 1, (edges[i] * Mel.FPS).toInt()); val b = min(frames, max(a + 1, (edges[i + 1] * Mel.FPS).toInt()))
+            val len = b - a
+            var power = 0.0; var lowPower = 0.0
+            for (m in mel.indices) {
+                val x = mel[m]
+                var s = 0.0; var f = 0.0
+                for (t in a until b) {
+                    s += x[t]
+                    if (t >= 2) { val d = x[t] - x[t - 2]; if (d > 0) f += d }
+                    val amp = Mel.amplitude(x[t]); power += amp * amp
+                    if (m < LOW_BANDS) lowPower += amp * amp
                 }
-                level[i] = 10 * log10(power / len + 1e-9)
-                low[i] = 10 * log10(lowPower / len + 1e-9)
+                tone[i][m * 32 / mel.size] += s / len / (mel.size / 32)
+                hits[i][m * 8 / mel.size] += f / len / (mel.size / 8)
             }
+            level[i] = 10 * log10(power / len + 1e-9)
+            low[i] = 10 * log10(lowPower / len + 1e-9)
         }
     }
 

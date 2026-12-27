@@ -240,7 +240,10 @@ internal object BeatFinder {
         val step = 0.5 * middle / size
         val half = (middle * 0.025 / step).toInt()
         val phases = ceil(middle * 1.025).toInt()
-        val all = Array(2 * half + 1) { i -> val p = middle + (i - half) * step; DoubleArray(phases) { if (it < p) score(p, it.toDouble()) else -1.0 } }
+        val all = Array(2 * half + 1) { DoubleArray(phases) }
+        Cores.split(all.size, 8) {
+            { from, to -> for (i in from until to) { val p = middle + (i - half) * step; for (f in 0 until phases) all[i][f] = if (f < p) score(p, f.toDouble()) else -1.0 } }
+        }
         var best = -1.0; var bi = 0; var bf = 0
         for (i in all.indices) for (f in 0 until phases) if (all[i][f] > best) { best = all[i][f]; bi = i; bf = f }
         // The same measure for the beats as they were tracked.
