@@ -6,6 +6,15 @@ import kotlin.test.assertNull
 
 /** The short ☰ menu, the same on both apps. */
 class MenusTest {
+    @Test fun longMessagesAreBrokenIntoLines() {
+        assertEquals("one two\nthree\nfour five", Menus.lines("one two three four five", 9))
+        assertEquals("a line\n\nand another", Menus.lines("a line\n\nand another", 11))
+        assertEquals("exactly\nten chars", Menus.lines("exactly ten chars", 9))
+        assertEquals("averylongword\nhere", Menus.lines("averylongword here", 5))
+        assertEquals("", Menus.lines(""))
+        assertEquals("  indented", Menus.lines("  indented", 20))
+    }
+
     @Test fun withoutUpdateNews() {
         val m = Menus.mainMenu(null, "1.123", computer = false)
         assertEquals(listOf(MenuItem.LEARN, MenuItem.HELP, MenuItem.MIXES, MenuItem.SETTINGS, MenuItem.MIDI, MenuItem.CHECK), m.map { it.first })

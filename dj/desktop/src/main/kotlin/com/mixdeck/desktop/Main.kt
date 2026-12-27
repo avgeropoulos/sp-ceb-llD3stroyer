@@ -712,8 +712,8 @@ class App : Console.Host {
 
     // ------------------------------------------------------------------ helpers
 
-    fun error(msg: String) = JOptionPane.showMessageDialog(frame, msg, "MixDeck", JOptionPane.ERROR_MESSAGE)
-    fun info(title: String, msg: String) = JOptionPane.showMessageDialog(frame, msg, title, JOptionPane.INFORMATION_MESSAGE)
+    fun error(msg: String) = JOptionPane.showMessageDialog(frame, Menus.lines(msg), "MixDeck", JOptionPane.ERROR_MESSAGE)
+    fun info(title: String, msg: String) = JOptionPane.showMessageDialog(frame, Menus.lines(msg), title, JOptionPane.INFORMATION_MESSAGE)
     private fun deckName(i: Int) = if (i == 0) "A" else "B"
     private fun stamp(ms: Long = System.currentTimeMillis()) = SimpleDateFormat("d MMM yyyy HH.mm", Locale.getDefault()).format(Date(ms))
 

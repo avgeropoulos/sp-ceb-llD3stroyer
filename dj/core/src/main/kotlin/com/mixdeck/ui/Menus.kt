@@ -7,6 +7,17 @@ enum class MenuItem { UPDATE, LEARN, HELP, MIXES, SETTINGS, MIDI, CHECK }
 
 /** The ☰ menu and the Settings panel's words, shared by both apps so they never drift apart. */
 object Menus {
+    /** [text] with every line broken at a space before it gets longer than [most] letters: a message box on the computer doesn't do that. */
+    fun lines(text: String, most: Int = 90): String = text.lines().joinToString("\n") { line ->
+        val out = StringBuilder(); var start = 0
+        line.split(' ').forEachIndexed { i, word ->
+            if (i > 0 && out.length > start && out.length - start + 1 + word.length > most) { out.append('\n'); start = out.length }
+            else if (i > 0) out.append(' ')
+            out.append(word)
+        }
+        out
+    }
+
     /** The ☰ menu's title, e.g. "MixDeck 1.123". */
     fun title(version: String) = "MixDeck $version"
 
