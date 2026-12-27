@@ -49,8 +49,14 @@ class BeatLock internal constructor(private val mixer: Mixer) {
         if (atOnce) f.beatNudge = most(f).let { aim(f, m).coerceIn(-it, it) }
     }
 
-    /** The most it changes [f]'s speed. With key lock on that isn't heard as a change of pitch, so it may do more. */
-    private fun most(f: Deck) = if (f.keyLock) MOST_LOCKED else MOST
+    /**
+     * It may push [f] as hard as it takes: with key lock on that isn't heard as a change of pitch, and
+     * during a MIX the deck it holds is the quieter one.
+     */
+    private fun firm(f: Deck) = f.keyLock || byMix
+
+    /** The most it changes [f]'s speed. */
+    private fun most(f: Deck) = if (firm(f)) MOST_FIRM else MOST
 
     /** Lets go: the nudge fades away. */
     fun release() { deck = -1; byMix = false }
@@ -101,7 +107,7 @@ class BeatLock internal constructor(private val mixer: Mixer) {
 
     /** [d]'s nudge on its way to [to], no faster than anyone would notice. */
     private fun toward(d: Deck, to: Double, sec: Double): Double {
-        val step = (if (d.keyLock) GENTLE_LOCKED else GENTLE) * sec
+        val step = (if (firm(d)) GENTLE_FIRM else GENTLE) * sec
         return d.beatNudge + (to - d.beatNudge).coerceIn(-step, step)
     }
 
@@ -110,13 +116,13 @@ class BeatLock internal constructor(private val mixer: Mixer) {
         const val AHEAD = 1.0
         /** The most it changes the speed. */
         const val MOST = 0.06
-        const val MOST_LOCKED = 0.1
+        const val MOST_FIRM = 0.1
         /**
          * The nudge changes by at most this much a second. (On 450 blends between real songs, a third
          * of them by live bands, 1% a second lost the beat in up to half of them; 4% kept them all.)
          */
         const val GENTLE = 0.02
-        const val GENTLE_LOCKED = 0.04
+        const val GENTLE_FIRM = 0.04
         /** Beats at most this many seconds apart are meant to be together. */
         const val TOGETHER = 0.03
         /** Two steady songs closer than this (in seconds) need nothing. */

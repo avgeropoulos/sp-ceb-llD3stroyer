@@ -28,6 +28,13 @@ class BeatLockTest {
         return TrackAnalysis(60 * (t.size - 1) / t.last(), 0.0, 150, FloatArray(1), FloatArray(1), FloatArray(1), beats = t)
     }
 
+    /** A band that gets [by] BPM faster within two bars from beat [at], as real bands do going into a chorus, and back again 48 beats later. */
+    private fun rush(bpm: Double, by: Double, at: Int): TrackAnalysis {
+        val t = DoubleArray(400)
+        for (i in 1 until t.size) t[i] = t[i - 1] + 60 / (bpm + by * ((i - at) / 8.0).coerceIn(0.0, 1.0) - by * ((i - at - 48) / 8.0).coerceIn(0.0, 1.0))
+        return TrackAnalysis(60 * (t.size - 1) / t.last(), 0.0, 150, FloatArray(1), FloatArray(1), FloatArray(1), beats = t)
+    }
+
     private fun mixer(a: TrackAnalysis, b: TrackAnalysis): Mixer {
         val m = Mixer(sr)
         m.decks[0].load(Silence(240 * sr), a, "A", "", -14.0)
@@ -66,10 +73,7 @@ class BeatLockTest {
     }
 
     @Test fun aBandThatSpeedsUpStaysOnTheBeat() {
-        // 5% faster within two bars, as real bands do going into a chorus, and back again later.
-        val t = DoubleArray(400)
-        for (i in 1 until t.size) t[i] = t[i - 1] + 60 / (108.4 + 5.3 * ((i - 24) / 8.0).coerceIn(0.0, 1.0) - 5.3 * ((i - 72) / 8.0).coerceIn(0.0, 1.0))
-        val band = TrackAnalysis(60 * (t.size - 1) / t.last(), 0.0, 150, FloatArray(1), FloatArray(1), FloatArray(1), beats = t)
+        val band = rush(108.4, 5.3, at = 24)
         for ((a, b) in listOf(steady(110.0) to band, band to steady(110.0), band to steady(55.0))) for (lock in listOf(true, false)) for (i in 0..1) {
             val m = mixer(a, b)
             m.decks.forEach { it.keyLock = lock }
@@ -240,6 +244,23 @@ class BeatLockTest {
             assertEquals(-1, m.beatLock.deck)
             m.play(25.0)
             assertEquals(0.0, m.decks[1].pitch, 1e-9); assertEquals(0.0, m.decks[1].beatNudge); assertFalse(m.decks[0].playing)
+        }
+    }
+
+    /** A band that speeds up during a MIX is followed as firmly with KEY off: what's pushed is the quieter song. */
+    @Test fun aBandThatSpeedsUpDuringAMix() {
+        for (lock in listOf(true, false)) for (at in 40..56 step 4) for ((a, b) in listOf(rush(108.4, 7.0, at) to steady(110.0), band(118.0) to rush(116.0, 7.0, at - 36))) {
+            val m = mixer(a, b)
+            m.decks.forEach { it.keyLock = lock }
+            m.autoMix.bars = 8; m.autoMix.style = AutoMix.Style.SMOOTH
+            m.decks[0].play(); m.play(20.0)
+            m.mixPressed()
+            var worst = 0.0
+            while (m.autoMix.state != AutoMix.State.IDLE) {
+                m.render(buf, 512)
+                if (m.autoMix.state == AutoMix.State.RUNNING) worst = maxOf(worst, m.apart())
+            }
+            assertTrue(worst < 0.015, "KEY ${if (lock) "on" else "off"}, faster at $at: at most ${worst * 1000} ms apart")
         }
     }
 
