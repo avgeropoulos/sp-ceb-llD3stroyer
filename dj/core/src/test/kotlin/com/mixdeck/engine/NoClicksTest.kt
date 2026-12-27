@@ -313,6 +313,21 @@ class NoClicksTest {
         }
     }
 
+    /** What the echo and the reverb add to the song, from the moment they're switched on until after they're off again. */
+    @Test fun theyComeInSoftly() {
+        for (type in listOf(FxType.ECHO, FxType.REVERB)) for (at in listOf(3, 7, 8)) {
+            fun played(with: Boolean): FloatArray {
+                val m = mixer().playing(); val d = m.decks[0]; d.fx.type = type; d.fx.amount = 1f; val all = FloatArray(2 * 512 * 200)
+                for (k in 0 until 200) { if (k == at || k == 100 + at) d.fx.on = with && k == at; val b = FloatArray(1024); m.render(b, 512); b.copyInto(all, k * 1024) }
+                return all
+            }
+            val dry = played(false); val wet = played(true); var most = 0f; var loud = 0f
+            val x = FloatArray(dry.size) { wet[it] - dry[it] } // (left and right in turn)
+            for (i in 4 until x.size) { most = maxOf(most, abs(x[i] - 2 * x[i - 2] + x[i - 4])); loud = maxOf(loud, abs(x[i])) }
+            assertTrue(most < 0.003f && loud > 0.05f, "$type: a corner of $most in what it adds, which is $loud at the loudest")
+        }
+    }
+
     /** The pads' own low sounds (the others are full of sharp hits), stopped, pressed again and changed. */
     @Test fun pads() {
         val low = listOf("DROP", "SUB BOOM", "HORN").map(Sampler.BANK::indexOf)

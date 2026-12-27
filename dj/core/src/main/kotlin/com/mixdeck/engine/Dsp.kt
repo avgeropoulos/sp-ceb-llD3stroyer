@@ -188,9 +188,9 @@ class EffectUnit(private val sr: Int) {
     private val echoBuf = Array(2) { FloatArray(echoLen) }
     private var echoPos = 0
     private var echoDelay = sr / 2.0
-    /** How far the echo's input is on, 0..1: it eases in and out over 20 ms (an S-curve), so the repeats never click. */
-    private var echoRamp = 0f
-    private val echoRampStep = 1f / (sr * 0.02f)
+    /** How far the echo or reverb is fed, 0..1: it eases in and out over 20 ms, so what they repeat never clicks. */
+    private var fed = 0f
+    private val fedStep = 1f / (sr * 0.02f)
     // Flanger
     private val flBuf = Array(2) { FloatArray(2048) }
     private var flPos = 0
@@ -224,10 +224,13 @@ class EffectUnit(private val sr: Int) {
         echoBuf.forEach { it.fill(0f) }
         combs.forEach { c -> c.forEach { it.fill(0f) } }; aps.forEach { a -> a.forEach { it.fill(0f) } }
         combLp.forEach { it.fill(0f) }; revTail = 0
-        ramp = 0f; echoRamp = 0f; holdCount = 0
+        ramp = 0f; fed = 0f; holdCount = 0
     }
 
     private fun ease() { ramp = if (on) minOf(1f, ramp + rampStep) else maxOf(0f, ramp - rampStep) }
+
+    /** The next sample of [fed], as an S-curve. */
+    private fun feed(): Float { fed = if (on) minOf(1f, fed + fedStep) else maxOf(0f, fed - fedStep); return fed * fed * (3 - 2 * fed) }
 
     /** Processes one interleaved stereo block in place. */
     fun process(buf: FloatArray, frames: Int) {
@@ -244,13 +247,11 @@ class EffectUnit(private val sr: Int) {
 
     private fun echo(buf: FloatArray, frames: Int) {
         val target = (beats * beatSeconds * sr).coerceIn(sr * 0.02, echoLen - 2.0)
-        val input = if (on) 1f else 0f
         for (i in 0 until frames) {
             amt += (amount - amt) * glide
             val feedback = 0.35f + 0.4f * amt
             val wet = 0.4f + 0.6f * amt
-            echoRamp = if (echoRamp < input) minOf(input, echoRamp + echoRampStep) else maxOf(input, echoRamp - echoRampStep)
-            val echoIn = echoRamp * echoRamp * (3 - 2 * echoRamp)
+            val input = feed()
             echoDelay += (target - echoDelay) * 0.0005
             var rp = echoPos - echoDelay
             if (rp < 0) rp += echoLen
@@ -259,7 +260,7 @@ class EffectUnit(private val sr: Int) {
                 val b = echoBuf[ch]
                 val d = b[r0] + (b[r1] - b[r0]) * fr
                 val x = buf[i * 2 + ch]
-                b[echoPos] = x * echoIn + d * feedback
+                b[echoPos] = x * input + d * feedback
                 buf[i * 2 + ch] = x + d * wet
             }
             echoPos = (echoPos + 1) % echoLen
@@ -293,9 +294,9 @@ class EffectUnit(private val sr: Int) {
     private fun reverb(buf: FloatArray, frames: Int) {
         if (on) revTail = sr * 4 else if (revTail <= 0) return
         revTail -= frames
-        val input = if (on) 0.05f else 0f
         val damp = 0.3f
         for (i in 0 until frames) {
+            val input = 0.05f * feed()
             amt += (amount - amt) * glide
             val feedback = 0.80f + 0.12f * amt
             val wet = 0.25f + 0.55f * amt

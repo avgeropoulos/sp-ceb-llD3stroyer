@@ -78,6 +78,8 @@ internal class KeyLock(private val sr: Int) {
     /** What was playing before a jump, and the samples left of the crossfade out of it. */
     private val before = Voice()
     private var swap = 0
+    /** In such a crossfade: another jump waits for the end of it, but a start doesn't. */
+    val jumping get() = swap > 0
     private var swapLen = 1
 
     /** Read speed (the pitch) in track frames per output sample, gliding to [speedTo]. */

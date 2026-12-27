@@ -527,7 +527,7 @@ class Deck(val index: Int, private val sr: Int) {
         val jumped = abs(position - lastPosition)
         if (lock.active) {
             if (jumped > 0.002 * p.sampleRate) lock.moved()
-            if (jumped > 0.5 && lock.vinyl > 0) seam.cut()
+            if (jumped > 0.5 && lock.vinyl > 0 || started && lock.jumping) seam.cut()
         } else if (heard > 0 && (jumpStart || step == 0.0 || jumped > 0.5)) {
             if (tail > 0 || lead > 0) seam.cut()
             tailAt = lastPosition; tailStep = lastStep; tailHeard = heard * edge; tail = fadeLen
