@@ -12,8 +12,8 @@ import com.mixdeck.engine.Twists
 /**
  * The YouTube songs on the Suggested tab and where each one is: being looked at, looked at, or not
  * looked at (it failed or was stopped). Songs are looked at in the order they were added (each
- * batch best first, see [interleave]); [rows] ranks all of them with [NextRank] every time, so the
- * list re-sorts as results arrive. Not thread-safe: the owner locks.
+ * batch best first) with a twist now and then, see [next]; [rows] ranks all of them with [NextRank]
+ * every time, so the list re-sorts as results arrive. Not thread-safe: the owner locks.
  */
 class QuickBoard {
     enum class Kind { LIKE, TWIST }
@@ -37,6 +37,8 @@ class QuickBoard {
     }
 
     private val entries = LinkedHashMap<String, Entry>()
+    /** Songs looked at since the last twist. */
+    private var sinceTwist = 0
     /** This round's songs (since nothing was waiting) and how many of them are done. */
     var roundTotal = 0; private set
     var roundDone = 0; private set
@@ -73,11 +75,22 @@ class QuickBoard {
         return true
     }
 
-    /** The next song to look at (marked as taken), or null when none is waiting. */
+    /**
+     * The next song to look at (marked as taken), or null when none is waiting: in the order they
+     * were added, but a waiting twist comes after every [TWIST_EVERY] others, so one shows early.
+     */
     fun next(): YtResult? {
-        val e = entries.values.firstOrNull { it.status == Status.CHECKING && !it.taken } ?: return null
+        val waiting = entries.values.filter { it.status == Status.CHECKING && !it.taken }
+        val e = waiting.firstOrNull { sinceTwist >= TWIST_EVERY && it.find.bucket != null } ?: waiting.firstOrNull() ?: return null
+        sinceTwist = if (e.find.bucket != null) 0 else sinceTwist + 1
         e.taken = true
         return e.find.r
+    }
+
+    /** Twists that mix in with [now], and ones that may: still waiting or being looked at. */
+    fun twists(now: NowPlaying, direction: Direction): Int = entries.values.count { e ->
+        e.find.bucket != null && (e.status == Status.CHECKING ||
+            e.profile?.let { Twists.fits(NextTrack.score(now, it, direction), now.track, now.keyLock) } == true)
     }
 
     fun done(id: String, p: TrackProfile) {
@@ -117,7 +130,7 @@ class QuickBoard {
             if (hidden(f)) continue
             val s = e.profile?.takeIf { e.status == Status.DONE }?.let { NextTrack.score(now, it, direction) }
             if (f.bucket != null && s != null && Twists.misfit(s, now.track, now.keyLock) != null) { bad++; continue }
-            val twist = f.bucket?.let { if (s != null) Twists.reason(it, s, playingBpm) else "Twist: ${it.name}" }
+            val twist = f.bucket?.let { if (s != null) Twists.reason(it, s, playingBpm, Twists.keysSure(now.track, s.track)) else "Twist: ${it.name}" }
             val rated = NextRank.rate(s, evidence(f, s, twist), after, direction)
             rows += Row(f.r, f.kind, e.status, rated, s, twist) to f.traits.name.artist
         }
@@ -131,19 +144,6 @@ class QuickBoard {
             NextRank.Evidence(together = f.found?.strength ?: Double.NaN, sources = f.found?.sources ?: 0,
                 similarArtist = f.found?.similarArtist ?: false, year = f.found?.year ?: 0, twist = twist)
 
-        /**
-         * One batch in the order it's looked at: the "like this" songs (the likeliest first) with a
-         * twist after every [every] of them, so a few twists come early; twists left over go last.
-         */
-        fun interleave(like: List<Find>, twists: List<Find>, every: Int = 3): List<Find> {
-            val out = ArrayList<Find>(like.size + twists.size)
-            var t = 0
-            for ((i, f) in like.withIndex()) {
-                out += f
-                if ((i + 1) % every == 0 && t < twists.size) out += twists[t++]
-            }
-            while (t < twists.size) out += twists[t++]
-            return out
-        }
+        const val TWIST_EVERY = 3
     }
 }

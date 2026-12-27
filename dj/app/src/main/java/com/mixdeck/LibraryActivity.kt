@@ -355,8 +355,8 @@ class LibraryActivity : Activity() {
         // rows each time replaced the row under a finger between touch-down and lift, so taps on
         // Load or on a row were lost: only rebuild when the rows themselves change, never mid-tap.
         val lib = st.list.take(LIBRARY_SHOWN)
-        val empty = st.youtube.isEmpty() && lib.isEmpty() && st.waiting == null
-        val shown = listOf(st.waiting?.let { it.track.id to it.rated },
+        val empty = st.youtube.isEmpty() && lib.isEmpty() && st.again == null && st.waiting == null
+        val shown = listOf(st.waiting?.let { it.track.id to it.rated }, st.again?.let { it.track.id to it.rated },
             st.youtube.map { listOf(it.r.id, it.status, it.rated) }, lib.map { it.track.id to it.rated },
             if (empty) Triple(st.busy, st.note, st.librarySize == 0) else null, expanded, rows.childCount == 0 && rowsShown != null)
         if (shown == rowsShown || fingerDown) return
@@ -364,6 +364,7 @@ class LibraryActivity : Activity() {
         rows.removeAllViews()
         val seedKey = next?.seedKeyLabel()?.filter { it.isLetterOrDigit() }
         val seedEnergy = next?.seedTrack?.energy ?: Float.NaN
+        st.again?.let { rows.addView(suggestionRow(it, onDeck = false, seedKey, seedEnergy)) }
         if (st.youtube.isNotEmpty()) rows.addView(sectionTitle("From YouTube"))
         for (y in st.youtube) rows.addView(youTubeRow(y, seedKey, seedEnergy))
         if (lib.isNotEmpty() || st.waiting != null) rows.addView(sectionTitle("Already on your phone"))

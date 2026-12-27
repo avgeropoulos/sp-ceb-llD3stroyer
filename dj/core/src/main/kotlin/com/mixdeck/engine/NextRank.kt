@@ -214,9 +214,9 @@ object NextRank {
     private fun why(s: Suggestion?, e: Evidence, after: String, veto: Double): String {
         if (e.twist != null) return e.twist + (warning(s, veto)?.let { ", but $it" } ?: "")
         val bits = ArrayList<Bit>()
-        if (e.mixedBefore >= 0.25) bits += Bit("you've mixed these two before", 100.0, 0)
+        if (e.mixedBefore >= MIXED) bits += Bit("you've mixed these two before", 100.0, 0)
         when {
-            e.mixedBefore >= 0.25 || e.together.isNaN() -> {}
+            e.mixedBefore >= MIXED || e.together.isNaN() -> {}
             e.together >= OFTEN -> bits += Bit("often played after $after", 40 * e.together, 1)
             e.together >= SOMETIMES -> bits += Bit("goes with $after", 24 * e.together, 1)
             e.similarArtist -> bits += Bit("an artist like the one playing", 8.0, 1)
@@ -280,18 +280,18 @@ object NextRank {
     /** The reasons shown when a suggestion is opened: what else speaks for it first, then how it mixes. */
     private fun reasons(s: Suggestion?, e: Evidence, after: String, veto: Double): List<Reason> {
         val out = ArrayList<Reason>()
-        if (e.mixedBefore >= 0.25) out += Reason("You've mixed these two before and let it play.", true)
+        if (e.mixedBefore >= MIXED) out += Reason("You've mixed these two before and let it play.", true)
         when {
             e.twist != null || e.together.isNaN() -> {}
-            e.together >= OFTEN -> out += Reason("On YouTube, people often play it after $after${agree(e.sources)}.", true)
-            e.together >= SOMETIMES -> out += Reason("YouTube lists it with $after${agree(e.sources)}.", true)
+            e.together >= OFTEN -> out += Reason(sentence("On YouTube, people often play it after $after${agree(e.sources)}"), true)
+            e.together >= SOMETIMES -> out += Reason(sentence("YouTube lists it with $after${agree(e.sources)}"), true)
         }
         if (e.similarArtist) out += Reason("YouTube Music calls the artist similar to the one playing.", true)
         when {
             e.setSongs >= 2 -> out += Reason("It goes with the ${e.setSongs} songs you played before this one, too.", true)
             e.setSongs == 1 -> out += Reason("It goes with a song you played before this one, too.", true)
         }
-        if (e.tasteWhy != null && abs(e.taste) >= 0.15) out += Reason(e.tasteWhy.replaceFirstChar { it.titlecase(Locale.ROOT) } + ".", e.taste > 0)
+        if (e.tasteWhy != null && abs(e.taste) >= 0.15) out += Reason(sentence(e.tasteWhy), e.taste > 0)
         if (e.year > 0 && e.nowYear > 0 && e.twist == null) {
             val d = abs(e.year - e.nowYear)
             if (d <= 3) out += Reason("From the same years (${e.year}).", true)
@@ -304,11 +304,17 @@ object NextRank {
         return out
     }
 
+    /** Capital first, full stop last, unless a name brings its own ("You like The Notorious B.I.G.", "… after Where Is the Love?"). */
+    private fun sentence(text: String) = text.replaceFirstChar { it.titlecase(Locale.ROOT) } + if (text.last() in ".!?…") "" else "."
+
     private fun agree(sources: Int) = if (sources >= 2) " ($sources of its lists agree)" else ""
 
     /** From here on YouTube ties two songs so strongly that people "often" play them together; below, they "go with" each other. */
     const val OFTEN = 0.55
     const val SOMETIMES = 0.35
+
+    /** From here on [Evidence.mixedBefore] is worth telling: one good mix counts for some seven months. */
+    const val MIXED = 0.25
 
     private fun interp(x: Double, xs: DoubleArray, ys: DoubleArray): Double {
         if (x.isNaN()) return ys.last()

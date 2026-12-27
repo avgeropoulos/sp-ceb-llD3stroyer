@@ -164,6 +164,13 @@ class NextRankTest {
         assertTrue(not.reasons.any { !it.good && "You often skip Ludacris" in it.text })
     }
 
+    @Test fun namesThatEndASentence() {
+        val e = Evidence(together = 0.9, taste = 0.5, tasteWhy = "you like The Notorious B.I.G.")
+        val r = NextRank.rate(heard(107.0, "8A"), e, "Where Is the Love?")
+        assertTrue(r.reasons.any { it.text == "You like The Notorious B.I.G." } && r.reasons.any { it.text == "On YouTube, people often play it after Where Is the Love?" }, "${r.reasons}")
+        assertTrue(r.reasons.none { ".." in it.text || "?." in it.text })
+    }
+
     @Test fun theLineIsShortAndPlain() {
         val rnd = Random(9)
         repeat(2000) {

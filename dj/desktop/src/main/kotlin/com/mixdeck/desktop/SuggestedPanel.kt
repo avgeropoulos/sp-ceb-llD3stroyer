@@ -39,8 +39,8 @@ import kotlin.math.abs
 
 /**
  * The library's "Suggested" tab: songs to play after the one on deck [after], best first, each with
- * the reason why. Mainly songs found on YouTube and given a quick listen ([NextSongs]), then a
- * smaller section of songs already on this computer. "Not for me" (the button, a right-click or
+ * the reason why. First one the user has mixed after it before, if any, then mainly songs found on YouTube
+ * and given a quick listen ([NextSongs]), then a smaller section of songs already on this computer. "Not for me" (the button, a right-click or
  * Delete) hides a song for good and teaches MixDeck the user's taste; so does what they load.
  *
  * [pick] gets the song (the library asks where it goes if the deck is playing, and adds SYNC; a
@@ -197,7 +197,7 @@ class SuggestedPanel(
         if (started) return
         started = true
         app.ahead.tabOpens()
-        songs?.start()
+        songs?.let { it.start(); showProgress(it.state) } // at once: the status line opens with what's going on
     }
 
     /** Call when the dialog closes. */
@@ -233,7 +233,8 @@ class SuggestedPanel(
 
     private fun showRows(s: NextSongs.State) {
         val lib = listOfNotNull(s.waiting?.let { Item(it, onDeck = true) }) + s.list.take(LIBRARY_SHOWN).map { Item(it) }
-        val items = (if (s.youtube.isNotEmpty()) listOf(Item(heading = "From YouTube")) + s.youtube.map { Item(yt = it) } else emptyList()) +
+        val items = listOfNotNull(s.again?.let { Item(it) }) +
+            (if (s.youtube.isNotEmpty()) listOf(Item(heading = "From YouTube")) + s.youtube.map { Item(yt = it) } else emptyList()) +
             (if (lib.isNotEmpty()) listOf(Item(heading = "Already on this computer")) + lib else emptyList())
         if (items != shownItems) {
             shownItems = items

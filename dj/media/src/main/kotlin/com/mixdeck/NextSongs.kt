@@ -23,7 +23,9 @@ import kotlin.random.Random
  * time and re-ranks them as the results arrive. [moreLikeThis] and [findTwists] add more.
  *
  * Below them, the songs already on this device ranked the same way, with the slow job behind
- * them: checking songs that have no key yet (the ones that could fit first).
+ * them: checking songs that have no key yet (the ones that could fit first). One of them may go
+ * above everything: the one the user has mixed after the playing song before. Only one, so that
+ * YouTube's songs stay in sight on a phone.
  *
  * Everything is ranked by [NextRank]: how it mixes, whether people play the two together, the songs
  * played before ([SetSoFar], asked about after the first rows show), the years, and the user's
@@ -67,8 +69,10 @@ class NextSongs(
         val direction: Direction,
         /** YouTube songs, best first: looked at, being looked at (their place goes by what's known already) and not looked at. */
         val youtube: List<QuickBoard.Row> = emptyList(),
-        /** Songs on this device, best first. */
+        /** Songs on this device, best first, without [again]. */
         val list: List<Ranked> = emptyList(),
+        /** The song on this device that the user has mixed after the playing one before and let play (the best such): it goes on top. */
+        val again: Ranked? = null,
         /** How well the song already on the target deck fits, if there is one. */
         val waiting: Ranked? = null,
         /** "Checking your songs… 3 of 12", or null. */
@@ -121,6 +125,10 @@ class NextSongs(
     private var looking = 0
     /** Styles already searched for twists, so the next press tries others. */
     private val triedStyles = HashSet<String>()
+    /** Twists found but not tried yet, how many more may be tried, and until how many on the board fit. */
+    private val spareTwists = ArrayDeque<QuickBoard.Find>()
+    private var twistTries = 0
+    private var twistsWanted = 0
     private var lastHidden: Taste.Traits? = null
     private var shownAt = 0L
     /** The user took or refused one of the suggestions: then the others were seen for a reason. */
@@ -165,15 +173,15 @@ class NextSongs(
     }
 
     /** "More like this": another batch of YouTube songs that go with the playing one. */
-    fun moreLikeThis() = search(LIKE_MORE, 0, first = false)
+    fun moreLikeThis() = search(LIKE_MORE, null, first = false)
 
-    /** "Find twists": a few songs from other styles (others than last time) that might still mix in. */
+    /** "Find twists": a few songs from other styles (others than last time) that still mix in. */
     fun findTwists() = search(0, TWISTS_MORE, first = false)
 
     /** Stops checking songs on the device (after the one being checked) and looking at YouTube songs (at once). */
     fun stop() {
         // Together, so no looker can take one more song in between.
-        val n = synchronized(lock) { stops++; board.stopWaiting() }
+        val n = synchronized(lock) { stops++; twistTries = 0; board.stopWaiting() }
         if (n > 0 || state.listening != null) ranker.execute { update { it.copy(note = "Stopped.") } }
     }
 
@@ -203,7 +211,7 @@ class NextSongs(
         synchronized(lock) {
             answered = true
             val yt = state.youtube.map { it.r.id to it.s }
-            val rows = if (yt.any { it.first == id }) yt else state.list.map { it.track.id to it.s }
+            val rows = if (yt.any { it.first == id }) yt else (listOfNotNull(state.again) + state.list).map { it.track.id to it.s }
             val i = rows.indexOfFirst { it.first == id }
             fun traits(k: Int) = rows.getOrNull(k)?.let { (x, s) -> traitsOf(x)?.mixing(s) }
             val t = if (i >= 0) traits(i) ?: return else traitsOf(id) ?: return
@@ -215,7 +223,7 @@ class NextSongs(
     fun notForMe(id: String) {
         val t = synchronized(lock) {
             answered = true
-            val s = state.youtube.firstOrNull { it.r.id == id }?.s ?: state.list.firstOrNull { it.track.id == id }?.s
+            val s = state.youtube.firstOrNull { it.r.id == id }?.s ?: (listOfNotNull(state.again) + state.list).firstOrNull { it.track.id == id }?.s
             traitsOf(id)?.mixing(s)?.also { lastHidden = it }
         } ?: return
         taste.notForMe(t)
@@ -253,12 +261,13 @@ class NextSongs(
         val dir = direction
         val sd = seed
         val m = moment
-        if (sd == null || m == null) return base.copy(direction = dir, list = emptyList(), waiting = null, librarySize = tracks.size)
+        if (sd == null || m == null) return base.copy(direction = dir, list = emptyList(), again = null, waiting = null, librarySize = tracks.size)
         val now = now(sd)
         val exclude = onDecks + sd.id
         fun rated(t: Track): Ranked {
             val s = NextTrack.score(now, t.profile(), dir)
-            return Ranked(s, NextRank.rate(s, m.evidence(traits(t), null, s, dir), m.title, dir))
+            val e = m.evidence(traits(t), null, s, dir)
+            return Ranked(s, NextRank.rate(s, e, m.title, dir), e.mixedBefore >= NextRank.MIXED)
         }
         val played = played()
         val best = tracks.filter { it.analyzed && it.id !in exclude && it.id !in recent && traits(it).name.let { n -> n !in played && !taste.isHidden(n) } }
@@ -269,12 +278,13 @@ class NextSongs(
         // The same song saved twice: only the better copy.
         val seen = Names()
         val list = best.asSequence().filter { traits[it.track.id]!!.name.let { n -> (n !in seen).also { new -> if (new) seen += n } } }.take(2 * MAX_SHOWN).toList()
-            .let { l -> NextRank.order(l, { it.rated }, { traits[it.track.id]!!.name.artist }, { false }) }.take(MAX_SHOWN)
+            .let { l -> NextRank.order(l, { it.rated }, { traits[it.track.id]!!.name.artist }, { false }) }
+        val again = list.firstOrNull { it.mixedBefore && it.rated.stars >= AGAIN_STARS }
         val yt = board.rows(now, dir, sd.bpm * (1 + seedPitch), m.title, hidden = { taste.isHidden(it.traits.name) }) { f, s, twist ->
             m.evidence(f.traits, f.found, s, dir, twist)
         }
         val listening = if (board.checking) Progress(board.roundDone, board.roundTotal, "") else null
-        return base.copy(direction = dir, list = list, waiting = waiting?.takeIf { it.analyzed }?.let(::rated), youtube = yt, listening = listening,
+        return base.copy(direction = dir, list = list.filter { it !== again }.take(MAX_SHOWN), again = again, waiting = waiting?.takeIf { it.analyzed }?.let(::rated), youtube = yt, listening = listening,
             librarySize = tracks.count { it.id !in exclude })
     }
 
@@ -298,21 +308,30 @@ class NextSongs(
 
     // ------------------------------------------------------------------ YouTube
 
+    /** Twists to look for: songs are listened to until [fit] of them mix in, or [tries] were heard. */
+    class TwistGoal(val fit: Int, val tries: Int)
+
     /**
-     * Asks YouTube for [like] more songs that go with the seed and [twists] twists, puts them on the
+     * Asks YouTube for [like] more songs that go with the seed and for [twists], puts them on the
      * board and starts looking at them. One search at a time; a press while one runs is ignored.
      */
-    private fun search(like: Int, twists: Int, first: Boolean) {
+    private fun search(like: Int, twists: TwistGoal?, first: Boolean) {
         val q = quick ?: return
-        if (closed || seedTrack == null) return
-        synchronized(lock) { if (searching) return; searching = true }
+        val sd0 = seedTrack ?: return
+        if (closed) return
+        val looking = if (like == 0) "Looking for twists…" else "Asking YouTube for songs like ${sd0.title}…"
+        synchronized(lock) {
+            if (searching) return
+            searching = true
+            // At once: whatever reports first (the songs on the device may) says that more is coming.
+            if (!background) state = state.copy(finding = looking, note = null)
+        }
         val asked = stops
         val cancelled = { closed || stops != asked || (background && !goOn()) }
-        val sd0 = seedTrack!!
         searcher.execute {
             var note: String? = null
             try {
-                update { it.copy(finding = if (like == 0) "Looking for twists…" else "Asking YouTube for songs like ${sd0.title}…", note = null) }
+                update { it.copy(finding = looking, note = null) }
                 val sd = seedTrack ?: sd0 // the check may have given it a key meanwhile
                 val m = moment ?: return@execute
                 var nLike = 0
@@ -324,22 +343,22 @@ class NextSongs(
                     if (cancelled()) return@execute
                     learnEarlier(m, ask = false, cancelled) // what's known already
                     // These show (and start being looked at) before anything else is asked.
-                    nLike = addFinds(q, best(m, c.songs, like), emptyList(), cancelled)
+                    nLike = addFinds(q, best(m, c.songs, like), cancelled)
                     if (cancelled()) return@execute
                     if (learnEarlier(m, ask = true, cancelled)) update { it }
                 }
                 // With songs found, a failed twist search just means no twists this time.
                 val tw = when {
-                    twists == 0 || cancelled() -> emptyList()
-                    nLike > 0 -> runCatching { findTwistsFor(sd, twists, first) }.getOrDefault(emptyList())
-                    else -> findTwistsFor(sd, twists, first)
+                    twists == null || cancelled() -> emptyList()
+                    nLike > 0 -> runCatching { findTwistsFor(sd, first) }.getOrDefault(emptyList())
+                    else -> findTwistsFor(sd, first)
                 }
                 if (cancelled()) return@execute
-                val nTw = addFinds(q, emptyList(), tw, cancelled)
+                val nTw = if (twists == null) 0 else addTwists(q, sd, tw, twists, cancelled)
                 note = when {
                     nLike + nTw > 0 -> null
-                    twists > 0 && like == 0 && !(sd.bpm > 0) -> "Twists match the playing song's tempo, but it has no steady beat."
-                    twists > 0 && like == 0 -> "No more twists to try for this tempo. Try again later."
+                    twists != null && like == 0 && !(sd.bpm > 0) -> "Twists match the playing song's tempo, but it has no steady beat."
+                    twists != null && like == 0 -> "No more twists to try for this tempo. Try again later."
                     first -> "YouTube had no songs like this one."
                     else -> "No more songs like this one."
                 }
@@ -402,13 +421,12 @@ class NextSongs(
      * Songs from other styles to try. The first ones for a song are remembered for a while, so the
      * tab shows the twists that were looked at in the background (and the same ones when it's opened again).
      */
-    private fun findTwistsFor(sd: Track, max: Int, first: Boolean): List<QuickBoard.Find> {
+    private fun findTwistsFor(sd: Track, first: Boolean): List<QuickBoard.Find> {
         if (!(sd.bpm > 0)) return emptyList()
         val memory = store.folder + "|" + sd.id
         if (first) remembered(memory, clock())?.let { l ->
-            val some = l.filter { !taste.isHidden(it.traits.name) }.take(max)
-            synchronized(lock) { triedStyles += some.mapNotNull { it.bucket?.id } }
-            return some
+            synchronized(lock) { triedStyles += l.mapNotNull { it.bucket?.id } }
+            return l.filter { !taste.isHidden(it.traits.name) }
         }
         val saved = savedNames()
         val playingBpm = sd.bpm * (1 + seedPitch)
@@ -422,16 +440,50 @@ class NextSongs(
         val found = finder.twists(sd, plans, skip, random).map { QuickBoard.Find(it.r, it.bucket) }
             .filter { it.traits.name !in saved && !taste.isHidden(it.traits.name) }
         if (first && found.isNotEmpty()) remember(memory, found, clock())
-        return found.take(max)
+        return found
+    }
+
+    /**
+     * Tries [found] twists one after the other (then ones found earlier and not tried yet) until
+     * [goal] is met. Ones heard before cost nothing: they go on the board at once. Returns how many
+     * twists went on.
+     */
+    private fun addTwists(q: QuickLook, sd: Track, found: List<QuickBoard.Find>, goal: TwistGoal, cancelled: () -> Boolean): Int {
+        val new = found.filter { !store.has("yt_" + it.r.id) }
+        val n = synchronized(lock) {
+            if (cancelled()) return 0
+            twistTries = goal.tries
+            twistsWanted = board.twists(now(sd), direction) + goal.fit
+            val (heard, rest) = (new + spareTwists).filter { it.r.id !in board.ids }.distinctBy { it.r.id }.partition { q.cached(it.r.id) != null }
+            spareTwists.clear()
+            spareTwists += rest
+            heard.count { f -> q.cached(f.r.id)?.let { board.addDone(f, it) } == true } + nextTwists()
+        }
+        update { it }
+        pump(q)
+        return n
+    }
+
+    /**
+     * Puts the next twists on the board: one for each that turned out not to fit, until enough fit
+     * or enough were tried. Returns how many. Call holding [lock].
+     */
+    private fun nextTwists(): Int {
+        val now = now(seed ?: return 0)
+        var n = 0
+        while (spareTwists.isNotEmpty() && twistTries > 0 && board.twists(now, direction) < twistsWanted) {
+            twistTries--
+            n += board.add(listOf(spareTwists.removeFirst()))
+        }
+        return n
     }
 
     /**
      * Puts songs on the board: those looked at lately straight in (from the cache), the rest as
      * rows being looked at. Starts the lookers. Returns how many were added.
      */
-    private fun addFinds(q: QuickLook, like: List<QuickBoard.Find>, twists: List<QuickBoard.Find>, cancelled: () -> Boolean): Int {
+    private fun addFinds(q: QuickLook, batch: List<QuickBoard.Find>, cancelled: () -> Boolean): Int {
         if (cancelled()) return 0
-        val batch = QuickBoard.interleave(like, twists)
         val onDevice = batch.filter { store.has("yt_" + it.r.id) }.map { it.r.id }.toSet()
         var n = 0
         synchronized(lock) {
@@ -461,7 +513,7 @@ class NextSongs(
         while (true) {
             val more = !background || goOn()
             val (r, asked) = synchronized(lock) {
-                if (!more) board.stopWaiting()
+                if (!more) { twistTries = 0; board.stopWaiting() }
                 val next = if (closed) null else board.next()
                 if (next == null) { looking--; null } else next to stops
             } ?: break
@@ -471,6 +523,7 @@ class NextSongs(
             if (closed) return
             val doneNow = synchronized(lock) {
                 result.fold({ board.done(r.id, it) }, { board.failed(r.id) })
+                if (stops == asked) nextTwists()
                 !board.checking
             }
             update { s ->
@@ -536,17 +589,19 @@ class NextSongs(
 
     companion object {
         const val MAX_SHOWN = 30
+        /** A song mixed before goes on top from so many stars on: what fitted then may need too much tempo now. */
+        const val AGAIN_STARS = 3
         /** YouTube songs looked at when the tab opens: "like this" songs … */
         const val LIKE_FIRST = 12
-        /** … and twists. */
-        const val TWISTS_FIRST = 3
+        /** … and twists: about a third of the songs tried fit. */
+        val TWISTS_FIRST = TwistGoal(fit = 2, tries = 5)
         /** … and of those, the ones got ready before anybody asks ([ReadyAhead]): the top of the list. */
         const val LIKE_AHEAD = 8
-        const val TWISTS_AHEAD = 2
+        val TWISTS_AHEAD = TwistGoal(fit = 1, tries = 3)
         /** Songs one "More like this" adds. */
         const val LIKE_MORE = 12
-        /** Twists one "Find twists" tries. */
-        const val TWISTS_MORE = 5
+        /** One "Find twists". */
+        val TWISTS_MORE = TwistGoal(fit = 3, tries = 8)
         /** Songs needing more tempo change than this (after half/double time) aren't checked. */
         const val CHECK_TEMPO = 0.12
 
@@ -555,7 +610,7 @@ class NextSongs(
         const val SEEN_ROWS = 6
 
         /** About how much data one batch of quick looks uses, in MB (for the note on the phone). */
-        val BATCH_MB get() = ((LIKE_FIRST + TWISTS_FIRST) * QuickPiece.TYPICAL_BYTES / 1_000_000.0).let { Math.round(it / 5.0) * 5 }
+        val BATCH_MB get() = ((LIKE_FIRST + TWISTS_FIRST.tries) * QuickPiece.TYPICAL_BYTES / 1_000_000.0).let { Math.round(it / 5.0) * 5 }
 
         /** The tempo change SYNC would need, after choosing half or double time like Deck.syncTo. */
         fun tempoChange(playingBpm: Double, bpm: Double): Double {

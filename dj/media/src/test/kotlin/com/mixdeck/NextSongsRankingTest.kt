@@ -57,7 +57,7 @@ class NextSongsRankingTest {
     private val states = CopyOnWriteArrayList<NextSongs.State>()
 
     private fun songs(finder: QuickFinder, direction: Direction = Direction.KEEP, keyLock: Boolean = false, onDecks: Set<String> = setOf("seed"),
-        clock: () -> Long = System::currentTimeMillis, quick: QuickLook = quick()) =
+        clock: () -> Long = System::currentTimeMillis, quick: QuickLook = quick(), seed: Track = this.seed) =
         NextSongs(store, suggester, seed, 0.0, onDecks, null, direction, quick, finder, Random(1), keyLock = keyLock, clock = clock) { states += it }
 
     private fun NextSongs.settle(): NextSongs.State {
@@ -163,6 +163,50 @@ class NextSongsRankingTest {
         assertTrue(store.taste.verdict(traits).value in -0.05..-0.0001)
     }
 
+    @Test fun theSongMixedAfterItBeforeGoesOnTop() {
+        val worked = saved("worked", "Work It", "Missy Elliott", 120.6, "9A"); val also = saved("also", "Also Good", "Someone", 122.0, "9A", energy = 4.5f)
+        saved("other", "Perfect", "Stranger", 120.0, "8A")
+        val from = Taste.Traits.of(seed)
+        store.taste.played(Taste.Traits.of(worked)); store.taste.picked(Taste.Traits.of(worked)); store.taste.mixed(from, Taste.Traits.of(worked))
+        store.taste.mixed(from, Taste.Traits.of(also))
+        val n = songs(Finder(listOf(found(yt("up000000001"), 0.8)))); val s = n.run()
+        assertEquals("worked", s.again?.track?.id, "of the two, the one that fits best")
+        assertTrue(s.again!!.rated.why.startsWith("You've mixed these two before"), s.again!!.rated.why)
+        assertFalse("played it before" in s.again!!.rated.why || s.again!!.rated.reasons.any { "played it before" in it.text }, "said once: ${s.again!!.rated.why}")
+        assertFalse("you like" in s.again!!.rated.why, "one song isn't enough to say that: ${s.again!!.rated.why}")
+        assertEquals(setOf("also", "other"), s.list.map { it.track.id }.toSet(), "the others stay in the list")
+        // "Not for me" works there, too: the other one takes its place.
+        n.notForMe("worked"); waitUntil { n.state.again?.track?.id == "also" }
+        assertEquals("also", n.state.again?.track?.id); assertEquals("Work It", n.state.hidden)
+        n.undoNotForMe(); waitUntil { n.state.again?.track?.id == "worked" }
+        assertEquals("worked", n.state.again?.track?.id)
+        n.close()
+    }
+
+    @Test fun theListNeverLooksFinishedWhileYouTubeIsBeingAsked() {
+        saved("fit", "Fits", "Somebody", 120.0, "8A")
+        val asked = CountDownLatch(1); val go = CountDownLatch(1); val r = yt("a0000000001"); heard(r)
+        val slow = object : QuickFinder {
+            override fun companions(seed: Track): Discovery.Companions { asked.countDown(); go.await(10, TimeUnit.SECONDS); return Discovery.Companions(null, listOf(found(r, 0.8))) }
+            override fun twists(seed: Track, plans: List<TwistPlan>, skipIds: Set<String>, random: Random) = emptyList<TwistSearch.Candidate>()
+        }
+        val n = songs(slow); n.start()
+        assertTrue(n.state.busy, "from the very start")
+        asked.await(10, TimeUnit.SECONDS); waitUntil { n.state.list.isNotEmpty() }
+        assertTrue(states.isNotEmpty() && states.all { it.busy }, "the songs on the device are there, YouTube's are still to come")
+        go.countDown(); waitUntil { n.state.youtube.isNotEmpty() && !n.state.busy }; n.close()
+        assertEquals("a0000000001", n.state.youtube.single().r.id)
+    }
+
+    @Test fun whatWorkedOnceStillHasToFit() {
+        // Mixed before, but by now the playing song's key and this one's are known to clash.
+        val clash = saved("clash", "Work It", "Missy Elliott", 120.0, "2A"); saved("other", "Perfect", "Stranger", 120.0, "8A")
+        store.taste.mixed(Taste.Traits.of(seed), Taste.Traits.of(clash))
+        val n = songs(Finder(emptyList())); val s = n.run(); n.close()
+        assertNull(s.again); assertEquals("clash", s.list.last().track.id)
+        assertTrue(s.list.last().rated.why.startsWith("You've mixed these two before, but the keys clash"), s.list.last().rated.why)
+    }
+
     @Test fun mixedBeforeComesBackWithAReason() {
         val a = yt("a0000000001", "One", "Usher"); val b = yt("b0000000001", "Two", "Ludacris")
         heard(a, 121.0); heard(b, 121.0)
@@ -196,6 +240,55 @@ class NextSongsRankingTest {
         assertEquals(2, f.log.count { it == "twists" })
     }
 
+    /** What was listened to; ids that start with "fit" mix with [steady], the others are 20% slower. */
+    private val listened = CopyOnWriteArrayList<String>()
+    private val beats by lazy {
+        QuickLook(File(dir, "cache"), decode = { f, _ -> if (f.readText().startsWith("fit")) kicks else kicks(100.0) }, parallel = 1,
+            fetch = { r, f, _ -> f.writeText(r.id); listened += r.id; 0.0 }, cache = cache)
+    }
+    private val steady by lazy { beats.analyse(yt("fit-probe")) { false }.let { saved("steady", "Steady", "Somebody", it.bpm, energy = it.energy) }.also { listened.clear() } }
+    private fun disco(vararg ids: String) = ids.map { TwistSearch.Candidate(yt(it), Twists.bucket("disco")!!, "Artist $it") }
+
+    @Test fun twistsAreTriedUntilEnoughFit() {
+        val sd = steady
+        val f = Finder(emptyList(), tw = disco("off1", "off2", "fit3", "off4", "fit5", "fit6", "off7"))
+        val n = songs(f, seed = sd, quick = beats); var s = n.run()
+        assertEquals(listOf("off1", "off2", "fit3", "off4", "fit5"), listened.toList(), "one after the other, until two fit")
+        assertEquals(setOf("fit3", "fit5"), s.youtube.map { it.r.id }.toSet())
+        assertTrue(s.youtube.all { it.twist!!.startsWith("Twist: 70s disco at the same 120 BPM") && it.rated.stars >= 3 }, "${s.youtube.map { it.rated }}")
+        assertTrue("3 twists didn't fit" in s.note!!, s.note)
+        // "Find twists" goes on with the ones not tried yet.
+        n.findTwists(); waitUntil { listened.size == 7 && !n.state.busy }; s = n.state
+        assertEquals(listOf("fit6", "off7"), listened.drop(5)); assertEquals(setOf("fit3", "fit5", "fit6"), s.youtube.map { it.r.id }.toSet())
+        n.findTwists(); waitUntil { n.state.note?.startsWith("No more twists") == true }; n.close()
+        assertTrue(n.state.note!!.startsWith("No more twists"), n.state.note)
+        // Next time nothing has to be heard again: all that fit are there at once.
+        listened.clear(); states.clear()
+        val again = songs(f, seed = sd, quick = beats); s = again.run(); again.close()
+        assertEquals(emptyList(), listened.toList())
+        assertEquals(setOf("fit3", "fit5", "fit6"), states.first { it.youtube.isNotEmpty() }.youtube.map { it.r.id }.toSet())
+    }
+
+    @Test fun twistsThatNeverFitDontCostTheEarth() {
+        val sd = steady
+        val f = Finder(listOf(found(yt("fit-like"), 0.8)), tw = disco(*Array(12) { "off$it" }))
+        val n = songs(f, seed = sd, quick = beats); val s = n.run()
+        assertEquals(NextSongs.TWISTS_FIRST.tries, listened.count { it.startsWith("off") }); assertEquals(listOf("fit-like"), s.youtube.map { it.r.id })
+        n.close(); listened.clear()
+        val b = NextSongs(store, suggester, sd, 0.0, setOf(sd.id), null, Direction.KEEP, beats, f, Random(1), background = true) { }
+        b.start(); waitUntil { listened.size >= NextSongs.TWISTS_AHEAD.tries }; Thread.sleep(200); b.close()
+        assertEquals(NextSongs.TWISTS_AHEAD.tries, listened.size, "in the background even fewer: ${listened.toList()}")
+    }
+
+    @Test fun stopAlsoStopsTryingTwists() {
+        val sd = steady; val go = CountDownLatch(1)
+        val slow = QuickLook(File(dir, "cache"), decode = { _, _ -> kicks(100.0) }, parallel = 1, fetch = { r, f, _ -> listened += r.id; go.await(5, TimeUnit.SECONDS); f.writeText(r.id); 0.0 }, cache = cache)
+        val n = songs(Finder(emptyList(), tw = disco(*Array(6) { "off$it" })), seed = sd, quick = slow)
+        n.start(); waitUntil { listened.isNotEmpty() }
+        n.stop(); go.countDown(); waitUntil { !n.state.busy }; Thread.sleep(100)
+        assertEquals(1, listened.size); n.close()
+    }
+
     @Test fun gettingReadyInTheBackgroundFillsTheCaches() {
         val ids = (1..14).map { yt("song%07d".format(it)) }
         val fetched = CopyOnWriteArrayList<String>(); val at = java.util.concurrent.atomic.AtomicInteger(); val most = java.util.concurrent.atomic.AtomicInteger()
@@ -206,7 +299,7 @@ class NextSongsRankingTest {
         val reported = CopyOnWriteArrayList<NextSongs.State>()
         val b = NextSongs(store, suggester, seed, 0.0, setOf("seed"), null, Direction.KEEP, q, f, Random(1), background = true) { reported += it }
         b.start()
-        waitUntil { fetched.size >= NextSongs.LIKE_AHEAD }
+        waitUntil { ids.take(NextSongs.LIKE_AHEAD).all { cache.get(it.id) != null } }
         Thread.sleep(150); b.close()
         assertEquals(NextSongs.LIKE_AHEAD, fetched.size); assertEquals(1, most.get(), "one at a time")
         assertEquals(ids.take(NextSongs.LIKE_AHEAD).map { it.id }, fetched.toList(), "the likeliest first")
@@ -243,10 +336,13 @@ class NextSongsRankingTest {
         assertEquals("yt_shared00002", look().analyse(yt("shared00002")) { false }.id)
     }
 
-    private val kicks = object : com.mixdeck.engine.Pcm {
+    private val kicks = kicks(120.0)
+
+    /** A steady beat without a key. */
+    private fun kicks(bpm: Double) = object : com.mixdeck.engine.Pcm {
         override val sampleRate = 22050
         override val frames = 12 * 22050
-        override fun left(frame: Int): Float { val t = frame / 22050.0; val since = t % 0.5; return (0.8 * kotlin.math.exp(-since * 30) * kotlin.math.sin(2 * Math.PI * 60 * since)).toFloat() }
+        override fun left(frame: Int): Float { val t = frame / 22050.0; val since = t % (60 / bpm); return (0.8 * kotlin.math.exp(-since * 30) * kotlin.math.sin(2 * Math.PI * 60 * since)).toFloat() }
         override fun right(frame: Int) = left(frame)
     }
 

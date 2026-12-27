@@ -190,21 +190,50 @@ object Discovery {
     private fun nameOf(h: SongId) = "${key(h.artist)}|${key(h.title)}"
 
     /**
-     * Songs in a style, for twists (see [TwistSearch]): YouTube Music's songs for [query] ("70s disco
-     * classics"), topped up from the first playlist the same search finds, best known first. Junk is
-     * not filtered here. Cached like suggestions.
+     * Songs in a style, for twists (see [TwistSearch]), the best matches first: what YouTube Music
+     * finds for [query] ("70s disco classics") and people have played [WELL_KNOWN] times or more. Such
+     * a search is full of songs nobody knows with the style's name in their title, and a twist works
+     * because the crowd knows the song. Only the first [KNOWN_TOP]: further down come famous songs of
+     * any style. Too few of them, and the songs of the first playlist the search finds come next.
+     * Junk is not filtered here. Cached like suggestions.
      */
     fun styleSongs(query: String): List<YtResult> {
         YouTube.init()
         return cachedList("s:$query") {
-            val songs = runCatching { search(query, YoutubeSearchQueryHandlerFactory.MUSIC_SONGS) }.getOrDefault(emptyList())
-                .mapIndexedNotNull { i, it -> streamCand(it, Src.ARTIST, i + 1)?.r }
-            val all = if (songs.size >= 15) songs else songs + runCatching { playlistSongs(query) }
+            val found = runCatching { songRows(ytm("search", "search") { put("query", query).put("params", ONLY_SONGS) }) }
+                .onFailure { trace("style '$query': no songs (${it.javaClass.simpleName}: ${it.message?.take(80)})") }.getOrDefault(emptyList())
+            val known = found.filter { it.second >= WELL_KNOWN && junkReason(it.first) == null }.map { it.first }.take(KNOWN_TOP)
+            val all = if (known.size >= ENOUGH_KNOWN) known else known + runCatching { playlistSongs(query) }
                 .onFailure { trace("style '$query': playlist failed (${it.javaClass.simpleName}: ${it.message?.take(80)})") }.getOrDefault(emptyList())
-            trace("style '$query': ${songs.size} songs + ${all.size - songs.size} from a playlist")
-            all
+            trace("style '$query': ${known.size} well-known songs of ${found.size} + ${all.size - known.size} from a playlist")
+            all.ifEmpty { found.map { it.first } }.distinctBy { it.id }
         }
     }
+
+    /** The songs in YouTube Music's answer to a search, and how often each was played (0 = it doesn't say). */
+    internal fun songRows(root: JSONObject): List<Pair<YtResult, Long>> {
+        val items = mutableListOf<JSONObject>()
+        collect(root, "musicResponsiveListItemRenderer", items)
+        return items.mapNotNull {
+            val vid = it.optJSONObject("playlistItemData")?.optString("videoId").orEmpty()
+            val cols = it.optJSONArray("flexColumns")
+            if (vid.length != 11 || cols == null) return@mapNotNull null
+            fun col(i: Int) = runs(cols.optJSONObject(i)?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")?.optJSONObject("text"))
+            val by = col(1).split("•").map { p -> p.trim() } // "Robin S • Show Me Love • 4:30"
+            val plays = (1 until cols.length()).firstNotNullOfOrNull { i -> col(i).split("•").firstNotNullOfOrNull { p -> count(p.trim()) } } ?: 0L
+            YtResult("https://www.youtube.com/watch?v=$vid", vid, col(0), cleanChannel(by.first()), by.drop(1).map(::parseDuration).firstOrNull { d -> d > 0 } ?: -1)
+                .takeIf { r -> r.title.isNotBlank() }?.let { r -> r to plays }
+        }
+    }
+
+    /** "346M views", "1.9bn plays", "1,234 views" as a number; null for anything else. */
+    internal fun count(text: String): Long? = COUNT.matchEntire(text)?.let { m ->
+        val unit = m.groupValues[2].lowercase(Locale.ROOT)
+        val n = (if (unit.isEmpty()) m.groupValues[1].replace(",", "") else m.groupValues[1]).toDoubleOrNull() ?: return null
+        (n * when (unit) { "k" -> 1e3; "m" -> 1e6; "b", "bn" -> 1e9; else -> 1.0 }).toLong()
+    }
+
+    private val COUNT = Regex("""([\d.,]+)[\s\u00a0]*(k|m|b|bn)?[\s\u00a0]+(?:views?|plays?)""", RegexOption.IGNORE_CASE)
 
     /** Runs [tasks] at once on discovery's threads and waits at most [timeoutMs] for all of them; slow ones fail with a timeout. */
     fun <T> inParallel(tasks: List<() -> T>, timeoutMs: Long): List<Result<T>> {
@@ -285,6 +314,16 @@ object Discovery {
 
     /** Songs kept per song asked about: more than anyone scrolls through, so "More like this" needs no new request. */
     const val KEEP = 80
+
+    /** Played so often, a song is one many people know … */
+    private const val WELL_KNOWN = 5_000_000L
+
+    /** … and with this many of them a style needs no more. */
+    private const val ENOUGH_KNOWN = 5
+    private const val KNOWN_TOP = 15
+
+    /** YouTube Music's own code for "songs only" in a search. */
+    private const val ONLY_SONGS = "Eg-KAQwIARAAGAAgACgAMABqChAEEAUQAxAKEAk%3D"
 
     /** Fewer than this and another upload of the song is tried … */
     private const val ENOUGH = 12
@@ -607,16 +646,14 @@ object Discovery {
     internal class Byline(val artist: String, val album: String, val year: Int, val views: Long) {
         companion object {
             private val YEAR = Regex("""(?:19|20)\d\d""")
-            private val VIEWS = Regex("""([\d.,]+)\s*([KMB])?\s+views?""", RegexOption.IGNORE_CASE)
 
             fun of(runs: List<String>): Byline {
                 val parts = runs.joinToString("").split("•").map { it.trim() }
                 var album = ""; var year = 0; var views = 0L
                 for (p in parts.drop(1)) {
-                    val v = VIEWS.matchEntire(p)
+                    val v = count(p)
                     when {
-                        v != null -> views = (((if (v.groupValues[2].isEmpty()) v.groupValues[1].replace(",", "") else v.groupValues[1]).toDoubleOrNull() ?: 0.0) *
-                            when (v.groupValues[2].uppercase()) { "K" -> 1e3; "M" -> 1e6; "B" -> 1e9; else -> 1.0 }).toLong()
+                        v != null -> views = v
                         YEAR.matches(p) -> year = p.toInt()
                         p.endsWith(" likes") || p.endsWith(" like") -> {}
                         album.isEmpty() -> album = p

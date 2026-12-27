@@ -204,18 +204,20 @@ class Taste(private val file: File?, private val clock: () -> Long = System::cur
         val now = clock()
         val parts = ArrayList<Pair<Double, String?>>()
         fun part(points: Double, good: String?, bad: String?) { if (points != 0.0) parts += points to if (points > 0) good else bad }
+        /** One song says too little about a whole artist or style to claim "you like …". */
+        fun Count.told(several: String, one: String? = null) = if (faded(at, now, HALF_LIFE_MS) * maxOf(good, bad) >= SEVERAL) several else one
 
         artists[t.name.artist]?.let {
             val who = t.artist.ifBlank { it.name }
-            part(ARTIST_POINTS * it.opinion(now, ARTIST_PRIOR), "you like $who", "you often pass over $who")
+            part(ARTIST_POINTS * it.opinion(now, ARTIST_PRIOR), it.told("you like $who"), it.told("you often pass over $who", "you passed over $who before"))
         }
-        songs[t.name.key]?.let { part(SONG_POINTS * it.opinion(now, SONG_PRIOR), "you've played it before", "you passed it over before") }
+        songs[t.name.key]?.let { part(SONG_POINTS * it.opinion(now, SONG_PRIOR), PLAYED_IT, "you passed it over before") }
         if (t.year > 0) eras[decade(t.year)]?.let {
             part(ERA_POINTS * it.opinion(now, ERA_PRIOR), "you like the ${decade(t.year)}", "you rarely pick songs from the ${decade(t.year)}")
         }
         t.style?.let { st -> styles[st]?.let {
             val name = Twists.bucket(st)?.name ?: st
-            part(STYLE_POINTS * it.opinion(now, STYLE_PRIOR), "you like $name", "you rarely pick $name")
+            part(STYLE_POINTS * it.opinion(now, STYLE_PRIOR), it.told("you like $name"), it.told("you rarely pick $name"))
         } }
         if (!t.tempo.isNaN()) part(TEMPO_POINTS * tempo.opinion(t.tempo, now),
             if (t.tempo < 0.03) "you like small tempo changes" else if (t.tempo >= 0.06) "you like big tempo changes" else null,
@@ -381,6 +383,11 @@ class Taste(private val file: File?, private val clock: () -> Long = System::cur
         const val KEY_POINTS = 4.0
         const val ENERGY_POINTS = 3.0
         const val FULL = com.mixdeck.engine.NextRank.MAX_TASTE
+
+        const val PLAYED_IT = "you've played it before"
+
+        /** More than one song picked, played and mixed (3.5), or one "Not for me" (4). */
+        private const val SEVERAL = 4.5
 
         /** Parts smaller than this aren't worth a reason. */
         private const val WHY_POINTS = 1.0

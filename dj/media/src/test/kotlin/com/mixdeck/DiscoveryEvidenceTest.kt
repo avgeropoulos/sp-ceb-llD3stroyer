@@ -80,11 +80,23 @@ class DiscoveryEvidenceTest {
                 if (tabFails) throw IOException("cut off")
                 return ok(tab(id))
             }
-            // The mix, the watch page and searches: nothing, or "not available here".
+            if (url.startsWith("https://music.youtube.com/youtubei/v1/search") && o.optString("query") in found) {
+                asked += "search ${o.getString("query")}"
+                assertTrue(o.getString("params").isNotEmpty(), "songs only")
+                return ok(songs(found[o.getString("query")]!!))
+            }
+            // The mix, the watch page and other searches: nothing, or "not available here".
             if (blocked) throw ContentNotAvailableException("not in your country")
             throw IOException("offline")
         }
     }
+
+    /** YouTube Music's answers to a search for songs, as rows of title, "artist • album • length", plays. */
+    private val found = HashMap<String, List<List<String>>>()
+    private fun songs(rows: List<List<String>>) = JSONObject().put("musicShelfRenderer", JSONObject().put("contents", JSONArray().apply {
+        for ((i, r) in rows.withIndex()) put(JSONObject().put("musicResponsiveListItemRenderer", JSONObject().put("playlistItemData", JSONObject().put("videoId", id("s", i)))
+            .put("flexColumns", JSONArray().apply { for (t in r) put(JSONObject().put("musicResponsiveListItemFlexColumnRenderer", JSONObject().put("text", runs(t)))) })))
+    }))
 
     private var hops = 0
     @BeforeTest fun play() {
@@ -117,6 +129,29 @@ class DiscoveryEvidenceTest {
         by("Usher", " & ", "Lil Jon", " • ", "1.2B views").let { assertEquals(1_200_000_000L, it.views); assertEquals("Usher & Lil Jon", it.artist) }
         by("Taylor Swift", " • ", "1989", " • ", "2014").let { assertEquals(2014, it.year, "the last year named is the year, an album can be called 1989") }
         by("Somebody").let { assertEquals("Somebody", it.artist); assertEquals(0, it.year) }
+    }
+
+    @Test fun playsAndViewsAreNumbers() {
+        val nb = "\u00a0"
+        assertEquals(258_000_000L, Discovery.count("258m${nb}plays")); assertEquals(1_900_000_000L, Discovery.count("1.9bn${nb}plays"))
+        assertEquals(1_900_000_000L, Discovery.count("1.9B plays")); assertEquals(14_000L, Discovery.count("14K plays")); assertEquals(255L, Discovery.count("255 plays"))
+        assertEquals(1_234_567L, Discovery.count("1,234,567 views")); assertEquals(346_000_000L, Discovery.count("346M views"))
+        for (s in listOf("", "3:49", "Nellyville", "2002", "3M likes", "plays", "m plays")) assertNull(Discovery.count(s), s)
+    }
+
+    @Test fun aStyleIsItsWellKnownSongsInOrder() {
+        val known = (1..18).map { listOf("Hit $it", "Band $it • Album $it • 3:${10 + it}", "${20 * it}M plays") }
+        found["70s disco classics"] = listOf(listOf("70s Disco Classics", "DJ Nobody • Disco • 3:30", "14K plays"), listOf("Disco Megamix", "DJ Mix • Megamix • 1:10:59", "90M plays")) + known
+        val l = Discovery.styleSongs("70s disco classics")
+        assertEquals((1..15).map { "Hit $it" }, l.map { it.title }, "songs nobody knows and long mixes are out, and so is the end of the list")
+        assertEquals("Band 1", l[0].artist); assertEquals(191L, l[0].durationSec); assertEquals(11, l[0].id.length)
+        Discovery.styleSongs("70s disco classics")
+        assertEquals(listOf("search 70s disco classics"), asked.toList(), "asked once")
+        // Hardly any well-known song and no playlist to be had: better those found than nothing.
+        found["polka"] = listOf(listOf("Polka", "Somebody • Polka • 2:50", "900 plays"), listOf("Beer Barrel Polka", "Band • Best Of • 2:40", "8M plays"))
+        assertEquals(listOf("Beer Barrel Polka"), Discovery.styleSongs("polka").map { it.title })
+        found["yodel"] = listOf(listOf("Yodel", "Somebody • Yodel • 2:50", "900 plays"))
+        assertEquals(listOf("Yodel"), Discovery.styleSongs("yodel").map { it.title })
     }
 
     @Test fun aGreatestHitsYearIsNotTheSongsYear() {

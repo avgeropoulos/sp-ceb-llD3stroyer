@@ -4,8 +4,8 @@ import com.mixdeck.engine.Direction
 import com.mixdeck.engine.NextRank
 import com.mixdeck.engine.Suggestion
 
-/** A song on the device with its place among the suggestions. */
-data class Ranked(val s: Suggestion, val rated: NextRank.Rated) {
+/** A song on the device with its place among the suggestions. [mixedBefore]: the user has mixed the playing song into it. */
+data class Ranked(val s: Suggestion, val rated: NextRank.Rated, val mixedBefore: Boolean = false) {
     val track get() = s.track
     val stars get() = rated.stars
     val score get() = rated.score
@@ -75,6 +75,7 @@ internal class NextMoment(seed: Track, private val taste: Taste?, earlier: List<
         val year = f?.year?.takeIf { it > 0 } ?: t.year
         val ties = earlier.take(SetSoFar.LENGTH).map { e -> e.with?.let { it.find(t.name)?.strength ?: 0.0 } ?: Double.NaN }
         val v = taste?.verdict(t.copy(year = year).mixing(s), direction)
+        val mixed = taste?.mixedBefore(seed.name, t.name) ?: 0.0
         return NextRank.Evidence(
             together = f?.strength ?: with?.let { if (it.hasArtist(t.name.artist)) ARTIST_KNOWN else ABSENT } ?: Double.NaN,
             sources = f?.sources ?: 0,
@@ -85,8 +86,9 @@ internal class NextMoment(seed: Track, private val taste: Taste?, earlier: List<
             setSongs = ties.count { it >= NextRank.SOMETIMES },
             artistAgo = if (seed.name.sameArtist(t.name)) 1 else earlier.indexOfFirst { it.name.sameArtist(t.name) }.let { if (it < 0) 0 else it + 2 },
             taste = v?.value ?: 0.0,
-            tasteWhy = v?.why,
-            mixedBefore = taste?.mixedBefore(seed.name, t.name) ?: 0.0,
+            // "You've mixed these two before" says that it was played, too.
+            tasteWhy = v?.why?.takeUnless { it == Taste.PLAYED_IT && mixed >= NextRank.MIXED },
+            mixedBefore = mixed,
             twist = twist,
         )
     }

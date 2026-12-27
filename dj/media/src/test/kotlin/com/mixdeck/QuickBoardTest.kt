@@ -20,11 +20,23 @@ class QuickBoardTest {
 
     private val now = NowPlaying(TrackProfile("seed", "Seed", "Seed Artist", 120.0, MusicalKey.fromCamelot("8A"), 0.8f, 6f, null, 200.0), 0.0)
 
-    @Test fun interleavesTwistsAmongTheLikeThisSongs() {
-        val l = (1..7).map { like("l$it") }
-        val t = (1..3).map { twist("t$it") }
-        assertEquals(listOf("l1", "l2", "l3", "t1", "l4", "l5", "l6", "t2", "l7", "t3"), QuickBoard.interleave(l, t).map { it.r.id })
-        assertEquals(listOf("t1", "t2"), QuickBoard.interleave(emptyList(), t.take(2)).map { it.r.id })
+    @Test fun aTwistIsLookedAtAfterEveryThreeOthers() {
+        val b = QuickBoard()
+        b.add((1..7).map { like("l$it") })
+        assertEquals("l1", b.next()?.id)
+        b.add((1..3).map { twist("t$it") }) // they're found a little later
+        assertEquals(listOf("l2", "l3", "t1", "l4", "l5", "l6", "t2", "l7", "t3", null), List(10) { b.next()?.id })
+        b.add(listOf(twist("t4"), twist("t5")))
+        assertEquals(listOf("t4", "t5"), List(2) { b.next()?.id }, "nothing else to look at")
+    }
+
+    @Test fun countsTheTwistsThatFitOrMay() {
+        val b = QuickBoard()
+        b.add(listOf(like("a"), twist("good"), twist("bad"), twist("lost"), twist("waits")))
+        assertEquals(4, b.twists(now, Direction.KEEP))
+        b.done("a", profile("a", 120.0, "8A", 6f)); b.done("good", profile("good", 121.0, "9A", 6f))
+        b.done("bad", profile("bad", 120.0, "2A", 6f)); b.failed("lost")
+        assertEquals(2, b.twists(now, Direction.KEEP), "one fits, one waits")
     }
 
     @Test fun reranksAsResultsArrive() {

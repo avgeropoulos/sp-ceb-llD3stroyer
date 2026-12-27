@@ -52,6 +52,21 @@ class TasteTest {
         assertTrue(t.isHidden(SongName("pitbull", "timber"))); assertFalse(t.isHidden(SongName("pitbull", "hotel room")))
     }
 
+    @Test fun oneSongIsntEnoughToSayYouLikeSomebody() {
+        val t = taste()
+        val a = song("Ludacris", "Stand Up", 2003, style = "disco")
+        t.picked(a); t.played(a); t.mixed(song("Nelly", "Hot in Herre"), a)
+        assertTrue(points(t.verdict(song("Ludacris"))) > 1); assertNull(t.verdict(song("Ludacris")).why, "it counts, but claims nothing yet")
+        assertNull(t.verdict(song("Someone", style = "disco")).why)
+        assertEquals("you've played it before", t.verdict(a).why)
+        val b = song("Ludacris", "Money Maker"); t.picked(b); t.played(b)
+        assertEquals("you like Ludacris", t.verdict(song("Ludacris")).why)
+        t.notForMe(song("Pitbull", "Timber"))
+        assertEquals("you passed over Pitbull before", t.verdict(song("Pitbull")).why, "once isn't often")
+        t.notForMe(song("Pitbull", "Hotel Room"))
+        assertEquals("you often pass over Pitbull", t.verdict(song("Pitbull")).why)
+    }
+
     @Test fun aFewEventsDontSwingIt() {
         val t = taste()
         t.picked(song("Usher", year = 2004, tempo = 0.08, key = 0.2))
