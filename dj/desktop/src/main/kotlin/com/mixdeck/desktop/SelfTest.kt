@@ -118,7 +118,8 @@ object SelfTest {
         am.decks[1].load(wholeSong(intro = 4), wholeSongAnalysis(4, "9A"), "Grillz", "Nelly, Paul Wall", -12.0)
         am.decks[0].play(); am.decks[0].seekFraction(0.55); am.crossfader = -1f
         repeat(20) { am.render(buf, 256) }
-        // 4. Draw the console (plain, key, tutorial) to check fonts and drawing.
+        // 4. Draw the console (plain, key, tutorial) to check fonts and drawing. (KEY is lit unless the DJ switches it off.)
+        for (x in listOf(mm, am)) x.decks.forEach { it.keyLock = Mixer.KEY_LOCK }
         TextMetrics.current = Fonts
         // "Up next" on a song strip's second line: a song queued on deck A, one downloading for deck B.
         var upNext = arrayOfNulls<String>(2)
@@ -140,7 +141,7 @@ object SelfTest {
         val modes = listOf("console", "key", "place", "auto", "tutorial", "notice", "notice-long", "mix", "upnext", "mix-upnext",
             "start", "start-returning", "start-notice", "tutorial-wait", "tutorial-failed", "bass")
             .flatMap { listOf(Triple(it, it, 1600 to 820), Triple(it, "$it-small", 1100 to 560)) }
-        val empty = Mixer(48000)
+        val empty = Mixer(48000).apply { decks.forEach { it.keyLock = Mixer.KEY_LOCK } }
         for ((mode, file, size) in modes) {
             val (w, h) = size
             val small = file.endsWith("-small")

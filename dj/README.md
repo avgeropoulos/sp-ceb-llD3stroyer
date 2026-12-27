@@ -87,7 +87,8 @@ can't go on the Play Store or App Store.
 * **NEXT** suggests songs that fit after the playing one. It asks YouTube what people play together
   with it, listens to a piece of each song (about 1 MB) and ranks them by key, tempo, energy, sound
   and what you like. It learns from what you load, play and mix; that stays on your device. Every row
-  says why it's there. **Find twists** looks for songs from other styles that still mix.
+  says why it's there. The list is got ready while a song plays (on the phone only on Wi-Fi; Settings
+  can turn it off). **Find twists** looks for songs from other styles that still mix.
 * **MIX** blends the playing song into the waiting one: it picks the bar to leave on, where the new
   song comes in, how long to blend and how, keeps both on the same beat and swaps the basses. If the
   tempos are too far apart, the old song leaves on an echo. Touch the crossfader to take over.
