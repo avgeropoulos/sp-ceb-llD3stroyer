@@ -32,6 +32,24 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
 
         /** Something to tell the DJ, about deck [deck] (-1: neither). */
         fun say(text: String, deck: Int)
+
+        /** Auto DJ was switched off: a song it's still looking for isn't needed any more. */
+        fun off() {}
+    }
+
+    /** Where Auto DJ's songs come from (the media module's AutoPicker, in both apps). */
+    interface Songs {
+        /** See [Host.findSong]. */
+        fun find(onto: Int, after: Int?): Boolean
+
+        /** What to start with when both decks are empty: kinds of music (a name and what it is). Quick: called when AUTO is tapped. */
+        fun starts(): List<Pair<String, String>>
+
+        /** The next first song is of kind [i] of [starts]. */
+        fun startWith(i: Int)
+
+        /** Auto DJ was switched off. */
+        fun stop()
     }
 
     /** What Auto DJ is doing. [PAUSED]: the DJ stopped the music, so it waits for the DJ. */
@@ -82,6 +100,7 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
         if (!on) return
         state = State.OFF; plan = null; asked = null
         thread = null
+        host.off()
         synchronized(mixer.lock) { mixer.autoMix.let { if (it.state == AutoMix.State.ARMED && it.plan != null && it.plan === handed) it.pressed() } }
     }
 

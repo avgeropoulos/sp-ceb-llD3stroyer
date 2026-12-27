@@ -60,12 +60,8 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         fun settingsChanged() {}
         /** Stop recording and save the mix (REC held while recording). */
         fun stopRecord() { toggleRecord() }
-        /**
-         * Auto DJ needs a song: find the best one to play after deck [after]'s song (null: a good one
-         * to start with), download it if need be, and load it on deck [onto]. Called on a background
-         * thread. Returns false when there's nothing to choose from.
-         */
-        fun autoPick(onto: Int, after: Int?): Boolean = false
+        /** Finds the songs Auto DJ plays, or null when this app can't. */
+        val autoSongs: AutoDj.Songs? get() = null
         /** The keyboard key that does the same as the control named [key] (computer only), or null. */
         fun shortcut(key: String): String? = null
         /**
@@ -752,22 +748,30 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
 
     /** Auto DJ (the AUTO button): picks the next songs and mixes them. Off, it still finds the best place to MIX. */
     val autoDj = AutoDj(mixer, object : AutoDj.Host {
-        override fun findSong(onto: Int, after: Int?) = host.autoPick(onto, after)
+        override fun findSong(onto: Int, after: Int?) = host.autoSongs?.find(onto, after) ?: false
         override fun coming(deck: Int) = host.loadingText(deck) != null || host.upNext(deck) != null
         override fun fresh(deck: Int): Boolean { watchDecks(); return !played[deck] }
         override fun say(text: String, deck: Int) = this@Console.say(if (computer) text.replace("tap", "click") else text, deck, ms = 6000)
+        override fun off() { host.autoSongs?.stop() }
     })
 
-    /** AUTO tapped (or its key pressed on a computer): Auto DJ on or off. */
+    /** AUTO tapped (or its key pressed on a computer): Auto DJ on or off. With both decks empty it asks first what to play. */
     fun autoTapped() {
         if (autoDj.on) {
             autoDj.stop()
-            say("Auto DJ is off · the music plays on")
-        } else {
-            // First, so what Auto DJ says itself stays on the line.
-            say("Auto DJ is on: it picks the next songs and mixes them. $tapCap AUTO again to stop it", ms = 6000)
-            autoDj.start()
+            return say("Auto DJ is off · the music plays on")
         }
+        val songs = host.autoSongs
+        val empty = mixer.decks.none { it.loaded } && (0..1).none { host.loadingText(it) != null || host.upNext(it) != null }
+        val starts = if (empty) songs?.starts().orEmpty() else emptyList()
+        if (starts.isEmpty()) autoOn() else host.choose("What should Auto DJ play?", starts, -1) { songs?.startWith(it); autoOn() }
+    }
+
+    private fun autoOn() {
+        if (autoDj.on) return
+        // First, so what Auto DJ says itself stays on the line.
+        say("Auto DJ is on: it picks the next songs and mixes them. $tapCap AUTO again to stop it", ms = 6000)
+        autoDj.start()
     }
 
     private var advisedAt = 0L
@@ -1207,13 +1211,14 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         val learn = { host.startTutorial() }
         val load = { host.openLibrary(0) }
         val labels = StartChoice("What does each button do?", "Puts a label on every control", 0xFFFFEB3B.toInt(), false) { helpMode = true }
+        val auto = StartChoice("AUTO  Play music for me", "Pick a style: it finds the songs and mixes them", autoGreen, false) { autoTapped() }
         return if (newcomer) listOf(
             StartChoice("▶  Learn with a guided mix", tutorialSub, 0xFF00E676.toInt(), true, learn),
             StartChoice("Load my first song", "YouTube search, a Spotify link or your own files", colA, false, load),
-            labels,
+            if (host.autoSongs != null) auto else labels,
         ) else listOf(
             StartChoice("Load a song", "My songs, YouTube, Spotify or your files", colA, true, load),
-            StartChoice("AUTO  Play music for me", "Picks songs that go together and mixes them", autoGreen, false) { autoTapped() },
+            auto,
             StartChoice("▶  Learn with a guided mix", tutorialSub, 0xFFFFEB3B.toInt(), false, learn),
         )
     }
