@@ -106,8 +106,8 @@ object NextRank {
     private const val CLASH_TRUST_LOW = 0.5
     private const val CLASH_TRUST_HIGH = 0.9
 
-    /** Minimum score for 5, 4, 3 and 2 stars. */
-    private val STAR_MIN = doubleArrayOf(84.0, 72.0, 58.0, 44.0)
+    /** Minimum score for 5, 4, 3 and 2 stars. (3: one that mixes really well, though YouTube never lists the two together.) */
+    private val STAR_MIN = doubleArrayOf(84.0, 72.0, 55.0, 44.0)
 
     /** The best twist never sits lower than this (from 0), so there's always a surprise in view … */
     const val TWIST_SLOT = 3
@@ -301,6 +301,7 @@ object NextRank {
             if (e.artistAgo == 1) "The same artist as the one playing, so it's held back a little."
             else "You played this artist ${e.artistAgo - 1} song${if (e.artistAgo == 2) "" else "s"} before this one, so it's held back a little.", false)
         if (s != null) out += s.reasons
+        if (e.twist == null && e.together < UNLISTED) out += Reason(sentence("not on YouTube's list of songs people play after $after"), false)
         return out
     }
 
@@ -312,6 +313,8 @@ object NextRank {
     /** From here on YouTube ties two songs so strongly that people "often" play them together; below, they "go with" each other. */
     const val OFTEN = 0.55
     const val SOMETIMES = 0.35
+    /** Below this, it as good as doesn't. */
+    private const val UNLISTED = 0.05
 
     /** From here on [Evidence.mixedBefore] is worth telling: one good mix counts for some seven months. */
     const val MIXED = 0.25

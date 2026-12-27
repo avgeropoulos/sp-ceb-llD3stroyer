@@ -14,6 +14,7 @@ import android.os.Looper
 import android.provider.OpenableColumns
 import android.text.Editable
 import android.text.TextWatcher
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -68,8 +69,10 @@ class LibraryActivity : Activity() {
     private lateinit var content: FrameLayout
     private lateinit var status: TextView
     private lateinit var heading: TextView
-    /** "SYNC to deck A's tempo", in the status row on every tab. */
+    /** "SYNC to deck A", in the status row on every tab. */
     private lateinit var syncBox: CheckBox
+    /** The buttons of the tab that shows, in the status row. */
+    private lateinit var tabActions: LinearLayout
     private enum class Tab(val label: String, val kind: LibraryTab) {
         SUGGESTED("Suggested", LibraryTab.SUGGESTED), MINE("My songs", LibraryTab.MINE), YOUTUBE("YouTube", LibraryTab.YOUTUBE),
         SPOTIFY("Spotify", LibraryTab.SPOTIFY), FILES("Phone files", LibraryTab.FILES),
@@ -87,7 +90,7 @@ class LibraryActivity : Activity() {
     /** Set when a tap opens a row, so its reasons are scrolled into view once it's laid out. */
     private var scrollToOpen = false
     private var suggestRows: LinearLayout? = null
-    private var suggestBusy: LinearLayout? = null
+    private var stopButton: Button? = null
     private var suggestBar: ProgressBar? = null
     private var findButton: Button? = null
     private var twistButton: Button? = null
@@ -122,31 +125,40 @@ class LibraryActivity : Activity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(6), dp(10), dp(4)) }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         heading = TextView(this).apply {
-            setTextColor(accent); textSize = 18f; typeface = Typeface.DEFAULT_BOLD; setSingleLine()
-            setPadding(0, 0, dp(16), 0)
+            setTextColor(accent); textSize = 17f; typeface = Typeface.DEFAULT_BOLD; maxLines = 2
+            setPadding(0, 0, dp(12), 0)
         }
         header.addView(heading)
         for (t in Tab.entries) {
             if (t == Tab.SUGGESTED && shared) continue
             val b = button(t.label) { showTab(t) }
             tabButtons[t] = b
-            header.addView(b, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(6) })
+            // As wide as its name needs. On a small phone or with large text the letters shrink: a word is never broken in two.
+            val room = b.paint.measureText(t.label) + dp(16)
+            b.maxLines = 1
+            b.setAutoSizeTextTypeUniformWithConfiguration(9, 15, 1, TypedValue.COMPLEX_UNIT_SP)
+            header.addView(b, LinearLayout.LayoutParams(0, dp(40), room).apply { marginEnd = dp(6) })
         }
         header.addView(button("✕") { finish() }, LinearLayout.LayoutParams(dp(48), dp(40)))
         root.addView(header)
         content = FrameLayout(this)
         root.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(6) })
-        // Bottom row: the status line, and on the right "SYNC to deck A's tempo" (every tab).
+        // Bottom row: the status line, the tab's own buttons, and on the right "SYNC to deck A" (every tab).
         val bottom = hbox()
-        status = TextView(this).apply { setTextColor(0xFFB0B0BC.toInt()); textSize = 14f; setPadding(dp(4), dp(4), dp(4), dp(2)) }
+        status = TextView(this).apply {
+            setTextColor(0xFFB0B0BC.toInt()); textSize = 13f; setPadding(dp(4), dp(4), dp(4), dp(2))
+            maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END
+        }
         bottom.addView(status, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        tabActions = hbox()
+        bottom.addView(tabActions, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         syncBox = CheckBox(this).apply {
-            text = "SYNC to deck ${Console.deckName(1 - deck)}'s tempo"; setTextColor(Color.WHITE); textSize = 14f
+            text = "SYNC to deck ${Console.deckName(1 - deck)}"; setTextColor(Color.WHITE); textSize = 14f
             buttonTintList = ColorStateList.valueOf(accent)
             isChecked = prefs.getBoolean("nextSync", true)
             setOnCheckedChangeListener { _, on -> prefs.edit().putBoolean("nextSync", on).apply() }
         }
-        bottom.addView(syncBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        bottom.addView(syncBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
         root.addView(bottom)
         setContentView(root)
         refreshLive()
@@ -179,15 +191,15 @@ class LibraryActivity : Activity() {
         next?.close()
     }
 
-    /** "Load into Deck B  ·  Deck A ends in 0:43" (red under 30 s), and the SYNC box when it applies. */
+    /** "Load into Deck B", below it "Deck A ends in 0:43" (red under 30 s), and the SYNC box when it applies. */
     private fun refreshLive() {
         val t = SpannableStringBuilder(if (shared) "Add to MixDeck" else "Load into Deck ${deckName()}")
         val cd = if (shared) null else Engine.mixer?.let { PickCheck.countdown(it, deck) }
         if (cd != null) {
             val start = t.length
-            t.append("  ·  ").append(cd.text)
+            t.append("\n").append(cd.text)
             t.setSpan(ForegroundColorSpan(if (cd.urgent) 0xFFFF5252.toInt() else 0xFFB0B0BC.toInt()), start, t.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            t.setSpan(RelativeSizeSpan(0.85f), start, t.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            t.setSpan(RelativeSizeSpan(0.75f), start, t.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         heading.text = t
         syncBox.visibility = if (!shared && otherHasTempo(deck)) View.VISIBLE else View.GONE
@@ -206,6 +218,7 @@ class LibraryActivity : Activity() {
     private fun showTab(t: Tab, focus: Boolean = false) {
         tabButtons.forEach { (k, b) -> styleButton(b, k == t) }
         content.removeAllViews()
+        tabActions.removeAllViews()
         suggestRows = null
         ytInput = null
         content.addView(when (t) {
@@ -286,33 +299,27 @@ class LibraryActivity : Activity() {
             box.addView(note, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
         }
 
-        // Progress while listening, checking songs or asking YouTube: [=====-----] [Stop]
-        val busyRow = hbox().apply { visibility = View.GONE; setPadding(0, dp(4), 0, 0) }
+        // Progress while listening, checking songs or asking YouTube. Its place stays when it goes, so the rows below never move under a finger.
         val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            progressTintList = ColorStateList.valueOf(accent)
+            progressTintList = ColorStateList.valueOf(accent); visibility = View.INVISIBLE
         }
-        busyRow.addView(bar, LinearLayout.LayoutParams(0, dp(8), 1f))
-        busyRow.addView(button("Stop") { n.stop(); setStatus("Stopping…") },
-            LinearLayout.LayoutParams(dp(80), dp(36)).apply { marginStart = dp(8) })
-        box.addView(busyRow)
-        suggestBusy = busyRow; suggestBar = bar
+        box.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6)).apply { topMargin = dp(3) })
+        suggestBar = bar
 
         val rows = vbox()
         box.addView(ScrollView(this).apply { addView(rows) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(6) })
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(2) })
         suggestRows = rows
         rowsShown = null
 
-        //              [Bring back "Low"] [Find twists] [More like this]
-        // (SYNC is in the status row below, on every tab.)
-        val foot = hbox().apply { setPadding(0, dp(4), 0, 0); gravity = Gravity.END or Gravity.CENTER_VERTICAL }
-        undoButton = button("Undo") { n.undoNotForMe() }.apply { visibility = View.GONE }
-        foot.addView(undoButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)).apply { marginEnd = dp(8) })
-        twistButton = button("Find twists") { n.findTwists() }
-        foot.addView(twistButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)).apply { marginEnd = dp(8) })
-        findButton = button("More like this") { n.moreLikeThis() }
-        foot.addView(findButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)))
-        box.addView(foot)
+        // In the status row: [Stop] [Bring back "Low"] [Find twists] [More like this], then SYNC.
+        fun action(b: Button) = b.also { tabActions.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)).apply { marginStart = dp(8) }) }
+        stopButton = action(button("Stop") { n.stop(); setStatus("Stopping…") }.apply { visibility = View.GONE })
+        undoButton = action(button("Undo") { n.undoNotForMe() }.apply {
+            visibility = View.GONE; maxLines = 1; maxWidth = dp(170); ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        twistButton = action(button("Find twists") { n.findTwists() })
+        findButton = action(button("More like this") { n.moreLikeThis() })
 
         nextState?.let(::showSuggestions)
         return box
@@ -339,8 +346,9 @@ class LibraryActivity : Activity() {
         nextState = st
         val rows = suggestRows ?: return
         val bar = st.listening ?: st.checking
-        suggestBusy?.visibility = if (st.busy) View.VISIBLE else View.GONE
+        stopButton?.visibility = if (st.busy) View.VISIBLE else View.GONE
         suggestBar?.apply {
+            visibility = if (st.busy) View.VISIBLE else View.INVISIBLE
             isIndeterminate = bar == null || st.finding != null
             if (bar != null && st.finding == null) { max = bar.total; progress = bar.done }
         }
@@ -421,7 +429,8 @@ class LibraryActivity : Activity() {
         }
         val line = hbox()
         line.addView(TextView(this).apply {
-            if (s != null) { text = "★".repeat(rated.stars) + "☆".repeat(5 - rated.stars); setTextColor(0xFFFFD54F.toInt()); textSize = 15f }
+            // (The stars don't grow with large text: five fit on one line.)
+            if (s != null) { text = "★".repeat(rated.stars) + "☆".repeat(5 - rated.stars); setTextColor(0xFFFFD54F.toInt()); setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f) }
             else { text = waitText; setTextColor(0xFF9A9AA8.toInt()); textSize = 13f }
         }, LinearLayout.LayoutParams(dp(84), ViewGroup.LayoutParams.WRAP_CONTENT))
         val texts = vbox()
@@ -453,8 +462,8 @@ class LibraryActivity : Activity() {
                 }))
             line.addView(TextView(this).apply {
                 text = energyText(seedEnergy, s.track.energy); setTextColor(0xFFB0B0BC.toInt()); textSize = 13f
-                gravity = Gravity.END
-            }, LinearLayout.LayoutParams(dp(78), ViewGroup.LayoutParams.WRAP_CONTENT))
+                gravity = Gravity.END; minWidth = dp(78); setPadding(dp(8), 0, 0, 0)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         if (!onDeck) line.addView(button("Load") { onLoad() }.also { styleButton(it, true) },
             LinearLayout.LayoutParams(dp(72), dp(40)).apply { marginStart = dp(8) })
@@ -960,7 +969,7 @@ class LibraryActivity : Activity() {
         private const val LIBRARY_SHOWN = 8
         /** Pref: the note about mobile data was seen. */
         private const val DATA_NOTE = "quickDataNote"
-        const val SUGGEST_HINT = "Best first. Tap a song to see why, hold it if it's not for you. Keys next door on the key wheel (8A, 9A) mix smoothly."
+        const val SUGGEST_HINT = "Best first. Tap a song to see why, hold it if it's not for you."
         private const val REQ_FILE = 2
     }
 }
