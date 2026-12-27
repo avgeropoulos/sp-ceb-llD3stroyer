@@ -158,7 +158,7 @@ class AutoPicker(
     // ------------------------------------------------------------------ finding one
 
     private fun work(j: Job) {
-        val pick = try { if (j.seed == null) first(j) else next(j) } catch (e: Exception) { e.printStackTrace(); null }
+        val pick = try { if (j.seed == null) first(j) else next(j) } catch (e: Throwable) { e.printStackTrace(); null }
         val tell = synchronized(lock) {
             if (j.over) return
             if (pick != null) { tried += idOf(pick); j.handedAt = nowMs(); false }

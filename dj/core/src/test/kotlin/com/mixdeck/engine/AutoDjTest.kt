@@ -76,6 +76,15 @@ class AutoDjTest {
         assertEquals(1, r.said.count { "Song 2" in it })
     }
 
+    /** A moment without memory (somebody picked a mix that's far too long) doesn't end it. */
+    @Test fun aMomentWithoutMemory() {
+        val r = Rig(mutableListOf()); val looks = java.util.concurrent.atomic.AtomicInteger()
+        val host = object : AutoDj.Host by r { override fun coming(deck: Int): Boolean { if (looks.incrementAndGet() == 3) throw OutOfMemoryError("test"); return false } }
+        val dj = AutoDj(r.mixer, host); dj.start()
+        val until = System.nanoTime() + 10_000_000_000; while (looks.get() < 6) { check(System.nanoTime() < until) { "it stopped looking after ${looks.get()} times" }; Thread.sleep(10) }
+        dj.stop()
+    }
+
     @Test fun keepsTheMusicGoing() {
         val r = Rig(MutableList(3) { song() })
         r.load(0, song()); r.mixer.decks[0].play()

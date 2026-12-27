@@ -534,7 +534,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
                     bars[k] = m
                 }
             }
-            val p = if (d.durationSec > 0) (d.positionSec / d.durationSec).toFloat() else 0f
+            val p = if (d.durationSec > 0) (d.positionSec / d.durationSec).toFloat().coerceIn(0f, 1f) else 0f
             // The parts of the song take the bottom of the strip, when they're known.
             val map = a.map?.takeIf { d.durationSec > 0 }
             val stripH = if (map != null) (r.height() * 0.16f).coerceAtLeast(3f) else 0f

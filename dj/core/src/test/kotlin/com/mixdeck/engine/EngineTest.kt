@@ -227,15 +227,14 @@ class DeckTest {
         assertEquals(d.cuePoint, d.position, "the play head starts on the cue")
     }
 
-    @Test fun noSilenceKeepsTheOldCue() {
+    /** Its first beat is found a few ms before the file: that's still the one it starts on, not the second. */
+    @Test fun noSilenceIsCuedAtTheStart() {
         val pcm = synthBeat(120.0, 30.0)
         val a = Analyzer.analyze(pcm)
-        val beat = 60.0 / a.bpm
-        val old = ((a.firstBeatSec % beat) + beat) % beat
-        assertEquals(old, a.startCueSec(), 1e-9)
+        assertEquals(0.0, a.startCueSec(), 0.01)
         val d = Deck(0, sr)
         d.load(pcm, a, "t", "a", -14.0)
-        assertEquals(old * sr, d.cuePoint, 1e-6)
+        assertEquals(a.startCueSec() * sr, d.cuePoint, 1e-6)
     }
 
     @Test fun noBeatCuesAtTheStart() {

@@ -27,6 +27,7 @@ import java.awt.Graphics
 import java.awt.Graphics2D
 import java.awt.KeyboardFocusManager
 import java.awt.Point
+import java.awt.Rectangle
 import java.awt.event.KeyEvent
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
@@ -187,8 +188,7 @@ class App : Console.Host {
         // As it was left last time; at first as big as looks good, or as the screen allows.
         val room = frame.room()
         frame.minimumSize = Dimension(minOf(1100, room.width), minOf(560, room.height))
-        val was = prefs.get("window", "").split(' ').mapNotNull { it.toIntOrNull() }
-        if (was.size != 4 || !frame.placeBack(java.awt.Rectangle(was[0], was[1], was[2], was[3]))) frame.place(1600, 820)
+        if (savedPlace()?.let { frame.placeBack(it) } != true) frame.place(WIDE, HIGH)
         if (prefs.getBoolean("windowFull", false)) frame.extendedState = JFrame.MAXIMIZED_BOTH
         frame.isVisible = true
         midiIn.start()
@@ -504,6 +504,9 @@ class App : Console.Host {
         }
     }
 
+    /** Where the window was the last time it didn't fill the screen. */
+    private fun savedPlace() = prefs.get("window", "").split(' ').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 4 }?.let { Rectangle(it[0], it[1], it[2], it[3]) }
+
     internal fun saveSettings() {
         prefs.putFloat("master", mixer.master); prefs.putFloat("sampler", mixer.sampler.volume)
         prefs.putFloat("bassVol", mixer.bass.volume); prefs.put("bassSound", mixer.bass.sound.name); prefs.put("pads", mixer.sampler.encode())
@@ -515,7 +518,8 @@ class App : Console.Host {
         if (frame.isShowing && frame.extendedState and JFrame.ICONIFIED == 0) {
             val full = frame.extendedState and JFrame.MAXIMIZED_BOTH == JFrame.MAXIMIZED_BOTH
             prefs.putBoolean("windowFull", full)
-            if (!full) frame.bounds.let { prefs.put("window", "${it.x} ${it.y} ${it.width} ${it.height}") }
+            val at = if (full) frame.placeWhenFull(savedPlace()) else frame.bounds
+            prefs.put("window", "${at.x} ${at.y} ${at.width} ${at.height}")
         }
         runCatching { prefs.flush() }
     }

@@ -6,6 +6,7 @@ import com.mixdeck.engine.OldBeats
 import com.mixdeck.engine.Pcm
 import com.mixdeck.engine.TrackAnalysis
 import com.mixdeck.engine.TrackFeatures
+import com.mixdeck.engine.needMemory
 import java.io.File
 import kotlin.math.abs
 
@@ -33,6 +34,7 @@ class Suggester(
         fun keep(changed: Track, write: () -> Unit) { track = changed; runCatching(write).onFailure { it.printStackTrace() } }
         fun features(f: TrackFeatures) = keep(track.with(f)) { store.save(track) }
         try {
+            if (!track.hasGrid || !track.hasFeatures) needMemory(pcm.frames * 3L / 2) // (what listening takes)
             if (saved == null || !track.hasGrid) {
                 val before = track.bpm
                 val (a, f, byHand) = listen(track, saved, pcm, progress)
@@ -76,10 +78,10 @@ class Suggester(
         return kept(if (abs(r / 2 - 1) < 0.03) a.withBpm(a.bpm * 2) else if (abs(r * 2 - 1) < 0.03) a.withBpm(a.bpm / 2) else saved)
     }
 
-    /** Decodes and analyses a song if it hasn't got today's beats, key and energy yet. */
+    /** Decodes and analyses a song if it hasn't got today's beats, key and energy yet. (A mix that's too long for that stays as it was.) */
     fun ensureFeatures(t: Track, progress: (Float) -> Unit = {}): Track {
         if (t.hasFeatures && t.hasGrid) return t
         val pcm = decode(store.audioFile(t.id)) { p -> progress(p * 0.5f) }
-        return analyze(t, pcm) { p -> progress(0.5f + p * 0.5f) }.first
+        return analyze(t, pcm) { p -> progress(0.5f + p * 0.5f) }.first.let { if (it.hasGrid) it else t }
     }
 }

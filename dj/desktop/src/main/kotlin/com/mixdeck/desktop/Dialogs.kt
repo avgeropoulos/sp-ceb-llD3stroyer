@@ -23,7 +23,7 @@ import javax.swing.SwingUtilities
 class MenuDialog(owner: java.awt.Frame, title: String, items: List<Pair<String, () -> Unit>>) : JDialog(owner, title, true) {
     init {
         val list = JList(items.map { it.first }.toTypedArray()).apply {
-            fixedCellHeight = 38
+            fixedCellHeight = 38; visibleRowCount = items.size
             border = BorderFactory.createEmptyBorder(6, 6, 6, 6)
             font = font.deriveFont(14f)
         }
@@ -39,7 +39,7 @@ class MenuDialog(owner: java.awt.Frame, title: String, items: List<Pair<String, 
         list.getInputMap().put(javax.swing.KeyStroke.getKeyStroke("ENTER"), "pick")
         list.actionMap.put("pick", object : javax.swing.AbstractAction() { override fun actionPerformed(e: java.awt.event.ActionEvent?) = pick() })
         rootPane.registerKeyboardAction({ dispose() }, javax.swing.KeyStroke.getKeyStroke("ESCAPE"), javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW)
-        contentPane.add(list)
+        contentPane.add(JScrollPane(list).apply { border = null }) // (it scrolls when the screen is lower than that)
         pack()
         place(maxOf(width, 460), height)
     }

@@ -58,6 +58,8 @@ class SuggesterTest {
             val saved = if (id == "new") Track(id, id, "", "").also { store.audioFile(id).writeText("x"); store.save(it) } else savedBefore(id)
             val (t, a) = suggester.analyze(saved, long)
             assertEquals(Analyzer.loudnessDb(song), t.loudnessDb, 0.01, id); assertFalse(store.get(id)!!.hasGrid, "listened to again the next time")
+            // The Suggested tab doesn't take it for a song without a beat: it hasn't been listened to.
+            full.set(true); assertEquals(saved, Suggester(store) { _, _ -> long }.ensureFeatures(saved), id)
             val m = Mixer(44100); m.decks[0].load(song, a, "A", "", -14.0); m.decks[1].load(long, a, "B", "", t.loudnessDb); m.decks.forEach { it.play() }
             val out = FloatArray(512); repeat(200) { m.render(out, 256) }
             assertTrue(out.none { it.isNaN() } && out.any { abs(it) > 0.05f }, "both decks are heard")

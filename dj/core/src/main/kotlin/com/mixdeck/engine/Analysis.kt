@@ -115,8 +115,8 @@ class TrackAnalysis(
      */
     fun startCueSec(): Double {
         if (bpm <= 0) return 0.0
-        // The first beat of the grid in the file.
-        val firstBeat = secOf(ceil(beatAt(0.0) - 1e-6))
+        // The first beat of the grid in the file. (One that's a hair before it is the start: the next would skip the first.)
+        val firstBeat = secOf(ceil(beatAt(0.0) - HAIR)).coerceAtLeast(0.0)
         if (peak.isEmpty() || binsPerSecond <= 0) return firstBeat
         val p90 = percentile(peak, 0.9)
         if (p90 <= 0f) return firstBeat
@@ -131,6 +131,9 @@ class TrackAnalysis(
     }
 
     private companion object {
+        /** In beats: about 10 ms. */
+        const val HAIR = 0.02
+
         /** A moving grid's tempo is averaged over this many beats, so it glides instead of jumping at each beat. */
         const val LOCAL_BEATS = 8
 

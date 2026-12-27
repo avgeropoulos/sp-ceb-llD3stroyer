@@ -82,6 +82,25 @@ class LoopsTest {
         }
     }
 
+    /** Made shorter while a live band plays its second half: it goes on on the same beat, though the beats aren't all as long. */
+    @Test fun shorterOnALiveBandsBeat() {
+        val t = DoubleArray(200); for (i in 1 until t.size) t[i] = t[i - 1] + 0.5 * (1 + 0.06 * sin(2 * PI * i / 9)) // (its tempo wanders by 6%)
+        val x = FloatArray(90 * sr); val song = TrackAnalysis(120.0, 0.0, 150, none, none, none, beats = t)
+        for (into in listOf(4.2, 5.5, 6.9, 7.6)) for (smaller in listOf(0.5, 0.25)) for (from in 8..16 step 2) {
+            val m = Mixer(sr); val d = m.decks[0]; d.load(ShortArrayPcm.fromFloats(x, x, sr), song, "A", "", -14.0)
+            d.startAt(song.secOf(from + 0.1) * sr); d.autoLoop(8.0, true); while (d.beatPosition() < from + into) m.render(buf, 256)
+            val was = d.beatPhase(); d.loopResize(smaller)
+            assertEquals(was, d.beatPhase(), 1e-6, "$into beats into the loop from beat $from, made $smaller as long"); assertTrue(d.position in d.loopIn..d.loopOut)
+        }
+    }
+
+    /** Stopped in the last half beat of a loop, CUE marks the nearest beat: the loop's end, which is its start again. */
+    @Test fun cueInTheLastBeatOfALoop() {
+        val m = mixer(); val d = m.decks[0]; d.startAt(10.1 * sr); m.run(0.05); d.autoLoop(4.0, true); while (d.loopOut - d.position > 8000) m.run(0.006)
+        d.pause(); m.run(0.5); assertTrue(d.loopOut - d.position in 1.0..12000.0)
+        d.cueDown(true); assertTrue(d.loopOn); assertEquals(d.loopIn, d.cuePoint); d.play(); m.run(5.0); assertTrue(d.loopOn && d.position in d.loopIn..d.loopOut)
+    }
+
     /** CUE to a place after the loop: ▶ plays from there. */
     @Test fun cueAfterTheLoop() {
         val m = mixer(); val d = m.decks[0]; d.seekFraction(0.5); d.cueDown(false); d.startAt(10.1 * sr); m.run(0.05); d.autoLoop(4.0, true); m.run(1.0); assertTrue(d.loopOn)

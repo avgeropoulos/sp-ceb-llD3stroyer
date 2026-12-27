@@ -23,7 +23,10 @@ class Deck(val index: Int, private val sr: Int) {
     var title: String = ""; private set
     var artist: String = ""; private set
 
-    /** Play head, in frames of the track's own sample rate. */
+    /**
+     * Play head, in frames of the track's own sample rate. It can be a little before the song: put there to keep
+     * the beat (by a jump, SYNC or MIX), the deck is silent until the song begins, right on time.
+     */
     var position = 0.0; private set
     var playing = false; private set
     /** Tempo adjustment as a fraction (0.05 = +5%). */
@@ -64,6 +67,8 @@ class Deck(val index: Int, private val sr: Int) {
      * faster than in 3 ms: a record that turns round under your hand stands still for less than that.
      */
     private var heard = 0.0; private var tailHeard = 0.0
+    /** How much of it the recording's own start and end leave ([edgeAt]), 0..1, and how fast that changes at the most. */
+    private var edge = 1.0; private val edgeBy = 2.0 / fadeLen
     /** How far the start of the loop has faded in before its end, 0..1, and how long that loop is. */
     private var lead = 0.0; private var leadBy = 0.0
     /** For what those two don't get to finish. */
@@ -78,7 +83,9 @@ class Deck(val index: Int, private val sr: Int) {
 
     var loopIn = -1.0; private set
     var loopOut = -1.0; private set
-    var loopOn = false; private set
+    var loopOn = false; private set(v) { if (v != field) rounds = 0.0; field = v }
+    /** Beats that the loop has taken the play head back by, going round. */
+    private var rounds = 0.0
     /** Length of the current loop in beats, or 0 for a manual loop. */
     var loopBeats = 0.0; private set
 
@@ -214,7 +221,7 @@ class Deck(val index: Int, private val sr: Int) {
     /** The song that was playing is gone. */
     private fun cutOff() {
         cut = true
-        tail = 0; lead = 0.0; ring = 0; lastStep = 0.0; heard = 0.0; seam.clear()
+        tail = 0; lead = 0.0; ring = 0; lastStep = 0.0; heard = 0.0; edge = 1.0; seam.clear()
         eq.reset(); djFilter.reset()
     }
 
@@ -234,16 +241,19 @@ class Deck(val index: Int, private val sr: Int) {
     /** Puts the play head at frame [to]. When there's a hand on the record, that's the place it holds now. */
     private fun moveTo(to: Double) {
         if (scratching) scratchTarget += to - position
-        position = to
+        position = to; rounds = 0.0
     }
+
+    /** The same as the loop goes round: there the beats are counted on. */
+    private fun turnTo(to: Double) { val at = counted; moveTo(to); rounds = at - beatPosition() }
 
     /**
      * Starts playing from [frame] at full speed straight away, with no spin-up, so a start timed
-     * to the other deck's beat lands exactly on it.
+     * to the other deck's beat lands exactly on it. (From before the song, it's silent until that begins.)
      */
     fun startAt(frame: Double) {
         val p = pcm ?: return
-        moveTo(frame.coerceIn(0.0, p.frames.toDouble()))
+        moveTo(frame.coerceIn(-2.0 * p.sampleRate, p.frames.toDouble()))
         playing = true; cuePreview = false; pendingStart = false
         jumpStart = true
         fadeIn = (sr * 0.002).toInt()
@@ -258,7 +268,9 @@ class Deck(val index: Int, private val sr: Int) {
         } else if (abs(position - cuePoint) < 1) {
             playing = true; cuePreview = true
         } else {
-            cuePoint = if (quantize) nearestBeat(position) else position
+            val inLoop = loopOn && position >= loopIn && position < loopOut
+            cuePoint = if (quantize) nearestBeat(position) else here
+            if (inLoop && cuePoint > loopOut - 1) cuePoint = loopIn // the end of a loop is its first beat again
             stopAtCue()
         }
     }
@@ -279,7 +291,7 @@ class Deck(val index: Int, private val sr: Int) {
     fun hotCue(i: Int, quantize: Boolean) {
         if (!loaded) return
         if (hotCues[i].isNaN()) {
-            hotCues[i] = if (quantize) nearestBeat(position) else position
+            hotCues[i] = if (quantize) nearestBeat(position) else here
         } else {
             jumpTo(hotCues[i], quantize)
             if (!playing) cuePoint = hotCues[i]
@@ -288,14 +300,18 @@ class Deck(val index: Int, private val sr: Int) {
 
     fun clearHotCue(i: Int) { hotCues[i] = Double.NaN }
 
-    /** Jumps keeping the beat phase if quantize is on and the deck is playing. */
+    /** The play head's place in the song. */
+    private val here get() = position.coerceAtLeast(0.0)
+
+    /** Jumps keeping the beat phase if quantize is on and the deck is playing (a held record has no beat to keep). */
     private fun jumpTo(target: Double, quantize: Boolean) {
         if (target < loopIn - 1 || target > loopOut - 1) loopOn = false // out of the loop, or right to its end
-        if (quantize && playing && bpm > 0) {
-            // To the place nearest the target that's as far into its beat as the deck is now.
+        if (quantize && playing && !scratching && bpm > 0) {
+            // To the place nearest the target that's as far into its beat as the deck is now. For the first beat of
+            // a song that can be before the song: a beat later instead, that first beat would be skipped.
             val t = beatOf(target)
             val d = beatPosition() - t
-            moveTo(frameOf(t + d - d.roundToLong()).coerceAtLeast(0.0))
+            moveTo(frameOf(t + d - d.roundToLong()))
         } else {
             moveTo(target)
         }
@@ -321,8 +337,13 @@ class Deck(val index: Int, private val sr: Int) {
     private fun setLoop(start: Double, len: Double) {
         val end = (pcm?.frames ?: 0).toDouble()
         loopIn = start.coerceIn(0.0, maxOf(0.0, end - len)); loopOut = minOf(loopIn + len, end)
-        // The play head past the end of it goes on in it, on the same beat.
-        if (loopOn && position >= loopOut && loopOut > loopIn) moveTo(loopIn + floorMod(position - loopIn, loopOut - loopIn))
+        // The play head past the end of it goes on in it, on the same beat (a live band's aren't all the same length).
+        if (loopOn && position >= loopOut && loopOut > loopIn) {
+            if (bpm > 0) {
+                val from = beatOf(loopIn); val every = beatOf(loopOut) - from; val at = beatOf(position)
+                turnTo(frameOf(maxOf(from, at - floor((at - from) / every + ON_IT) * every)))
+            } else turnTo(loopIn + floorMod(position - loopIn, loopOut - loopIn))
+        }
     }
 
     /** Starts a loop of [beats] beats from the nearest beat, or turns the active loop off. */
@@ -341,13 +362,14 @@ class Deck(val index: Int, private val sr: Int) {
 
     fun loopInHere(quantize: Boolean) {
         if (!loaded) return
-        loopIn = if (quantize && bpm > 0) nearestBeat(position) else position
+        loopIn = if (quantize && bpm > 0) nearestBeat(position) else here
         loopOn = false; loopOut = -1.0; loopBeats = 0.0
     }
 
     fun loopOutHere(quantize: Boolean) {
         if (!loaded || loopIn < 0) return
-        val out = if (quantize && bpm > 0) nearestBeat(position) else position
+        // A whole number of beats from where it starts, even if that isn't on one (at the very start of a song), so it goes round in time.
+        val out = if (quantize && bpm > 0) beatOf(loopIn).let { frameOf(it + (beatOf(position) - it).roundToLong()) } else position
         if (out <= loopIn + trackRate * 0.01) return
         loopBeats = if (bpm > 0) beatOf(out) - beatOf(loopIn) else 0.0
         setLoop(loopIn, out - loopIn)
@@ -402,12 +424,12 @@ class Deck(val index: Int, private val sr: Int) {
     fun nearestBeat(pos: Double): Double =
         if (bpm <= 0) pos else frameOf(beatOf(pos).roundToLong().toDouble()).coerceAtLeast(0.0)
 
-    /** The frame [beats] beats after the beat nearest [pos] (as [pos] is off the beat by a hair). */
+    /** The frame [beats] beats after the beat nearest [pos] (as [pos] is off the beat by a hair): it can be just before the song. */
     fun beatsAfter(pos: Double, beats: Double): Double =
-        if (bpm <= 0) pos else frameOf(beatOf(pos).roundToLong() + beats).coerceAtLeast(0.0)
+        if (bpm <= 0) pos else frameOf(beatOf(pos).roundToLong() + beats)
 
-    /** The frame of [beat] on the song's own grid (the play head's place when there's no beat). */
-    fun frameAtBeat(beat: Double): Double = if (bpm <= 0) position else frameOf(beat).coerceAtLeast(0.0)
+    /** The frame of [beat] on the song's own grid, which goes on before the song (the play head's place when there's no beat). */
+    fun frameAtBeat(beat: Double): Double = if (bpm <= 0) position else frameOf(beat)
 
     /** Beats left until the song ends, or 0 without a beat. */
     val beatsLeft: Double get() = if (bpm <= 0) 0.0 else (beatOf((pcm?.frames ?: 0).toDouble()) - beatOf(position)).coerceAtLeast(0.0)
@@ -420,6 +442,9 @@ class Deck(val index: Int, private val sr: Int) {
      * through beat 2; bars start at multiples of 4). 0 without a beat.
      */
     fun beatPosition(): Double = if (bpm <= 0) 0.0 else beatOf(position)
+
+    /** The beat that someone who counts along is at: as [beatPosition], but a loop going round doesn't take them back. */
+    val counted: Double get() = beatPosition() + rounds
 
     /** Index of the beat under the play head (beat 0 is the grid anchor). */
     fun beatIndex(): Long = floor(beatPosition() + ON_IT).toLong()
@@ -505,7 +530,7 @@ class Deck(val index: Int, private val sr: Int) {
             if (jumped > 0.5 && lock.vinyl > 0) seam.cut()
         } else if (heard > 0 && (jumpStart || step == 0.0 || jumped > 0.5)) {
             if (tail > 0 || lead > 0) seam.cut()
-            tailAt = lastPosition; tailStep = lastStep; tailHeard = heard; tail = fadeLen
+            tailAt = lastPosition; tailStep = lastStep; tailHeard = heard * edge; tail = fadeLen
             lead = 0.0; fadeIn = 0
             if (step == 0.0) heard = 0.0
         }
@@ -513,6 +538,7 @@ class Deck(val index: Int, private val sr: Int) {
             jumpStart = false
             if (playing && !scratching) { step = speed * ratio; heard = 1.0 }
         }
+        if (jumped > 0.5 && !lock.active) edge = edgeAt(p) // a new place (what was playing keeps its own)
         val startLen = (sr * 0.002).toInt().coerceAtLeast(1)
         if (started) {
             if (lock.active) fadeIn = 0 // key lock fades from the old sound to the new one itself
@@ -567,9 +593,9 @@ class Deck(val index: Int, private val sr: Int) {
                     r = r * (1 - lead) + cubic(p, position - leadBy, 1) * amp * lead
                 }
             }
-            // A recording that ends in the middle of a sound fades out over its last 3 ms, unless a loop turns round there.
-            val toEnd = (p.frames - position) / (0.003 * p.sampleRate)
-            if (toEnd < 1 && !(loopOn && step > 0)) { l *= maxOf(0.0, toEnd); r *= maxOf(0.0, toEnd) }
+            val most = edgeAt(p)
+            edge = if (most < edge) maxOf(most, edge - edgeBy) else minOf(most, edge + edgeBy)
+            l *= edge; r *= edge
             if (tail > 0) {
                 val f = tail.toDouble() / fadeLen
                 val amp = tailHeard * f
@@ -594,11 +620,12 @@ class Deck(val index: Int, private val sr: Int) {
                 // Key lock fades by itself, unless it's just handing over to vinyl. Vinyl has faded already. Whatever
                 // hasn't does so now (the loop was only just set, right here), if there isn't another fade under way.
                 if (if (lock.active) lock.vinyl > 0 else tail > 0 || loopIn < fadeLen * step) seam.cut((len / step / 2).toInt())
-                else if (!lock.active && lead < 1 - 2.0 / fadeLen) { tailAt = position; tailStep = step; tailHeard = heard; tail = ((1 - lead) * fadeLen).toInt() }
+                // (Started right at the end of the loop, it was only just coming in itself.)
+                else if (!lock.active && lead < 1 - 2.0 / fadeLen) { tailAt = position; tailStep = step; tailHeard = heard * edge * (1 - fadeIn.toDouble() / startLen); tail = ((1 - lead) * fadeLen).toInt() }
                 lead = 0.0
-                moveTo(position - len); lock.looped()
+                turnTo(position - len); lock.looped()
             }
-            if (position < 0) position = 0.0
+            if (position < 0 && (scratching || step <= 1e-4 * ratio)) position = 0.0 // nothing brings it to the song by itself
             if (position >= p.frames) {
                 position = p.frames.toDouble(); playing = false; cuePreview = false
             }
@@ -606,6 +633,16 @@ class Deck(val index: Int, private val sr: Int) {
         lastPosition = position; lastStep = step
         fx.process(out, frames)
         level = maxOf(peak.coerceAtMost(1f), level * 0.85f)
+    }
+
+    /**
+     * How much of the recording is heard where the play head is, 0..1. Before it begins there's silence, and one that
+     * ends in the middle of a sound fades out over its last 3 ms, unless a loop turns round there.
+     */
+    private fun edgeAt(p: Pcm): Double {
+        val fade = 0.003 * p.sampleRate
+        val end = if (loopOn && step > 0) 1.0 else (p.frames - position) / fade
+        return minOf(end, 1 + position / fade).coerceIn(0.0, 1.0)
     }
 
     /** [from], moved to [to] by [most] at the most. */

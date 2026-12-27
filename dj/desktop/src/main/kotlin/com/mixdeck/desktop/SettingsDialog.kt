@@ -22,6 +22,7 @@ import javax.swing.JDialog
 import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JRadioButton
+import javax.swing.JScrollPane
 import javax.swing.JSlider
 import javax.swing.JToggleButton
 import javax.swing.KeyStroke
@@ -35,7 +36,7 @@ class SettingsDialog(app: App) : JDialog(app.frame, Settings.TITLE, true) {
         rootPane.defaultButton = panel.done
         rootPane.registerKeyboardAction({ dispose() }, KeyStroke.getKeyStroke("ESCAPE"), JComponent.WHEN_IN_FOCUSED_WINDOW)
         pack()
-        place(maxOf(width, 560), maxOf(height, 400))
+        place(maxOf(width, 560) + 12, maxOf(height, 400)) // (room for the scroll bar on a low screen)
     }
 }
 
@@ -81,7 +82,9 @@ class SettingsPanel(
             add(JPanel(FlowLayout(FlowLayout.RIGHT, 0, 0)).apply { add(this@SettingsPanel.done) }, BorderLayout.SOUTH)
         }
         border = BorderFactory.createEmptyBorder(16, 18, 12, 18)
-        add(cols, BorderLayout.CENTER)
+        // On a low screen the window is lower than all this: then it scrolls, and Done stays in sight.
+        add(JScrollPane(cols, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER)
+            .apply { border = null; verticalScrollBar.unitIncrement = 16 }, BorderLayout.CENTER)
         add(JPanel(BorderLayout()).apply { border = BorderFactory.createEmptyBorder(12, 0, 0, 0); add(bottom) }, BorderLayout.SOUTH)
     }
 

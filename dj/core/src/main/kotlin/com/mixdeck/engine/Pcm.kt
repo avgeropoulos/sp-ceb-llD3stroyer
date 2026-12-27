@@ -61,7 +61,7 @@ class BlockPcm private constructor(private val blocks: Array<ShortArray>, overri
         fun add(samples: ShortBuffer) {
             while (samples.hasRemaining()) {
                 val at = (size % (BLOCK * 2)).toInt()
-                if (at == 0) blocks += ShortArray(BLOCK * 2)
+                if (at == 0) { needMemory(BLOCK * 4L); blocks += ShortArray(BLOCK * 2) }
                 val n = minOf(samples.remaining(), BLOCK * 2 - at)
                 samples.get(blocks.last(), at, n)
                 size += n
@@ -76,3 +76,16 @@ class BlockPcm private constructor(private val blocks: Array<ShortArray>, overri
         const val BLOCK = (4 * 1024 * 1024 - 64) / 4
     }
 }
+
+/**
+ * Fails here and now when there aren't [bytes] of memory. Whoever takes memory until there's none left takes the
+ * last of it from everybody else, too: the sound, the window, Auto DJ and a recording would stop with an error.
+ */
+fun needMemory(bytes: Long) {
+    val r = Runtime.getRuntime()
+    fun short() = r.maxMemory() - r.totalMemory() + r.freeMemory() < bytes + SPARE
+    if (short()) { r.gc(); if (short()) throw OutOfMemoryError("${bytes shr 20} MB") }
+}
+
+/** What it leaves for everybody else: 12 MB. */
+private const val SPARE = 12L shl 20

@@ -13,12 +13,12 @@ class NoClicksTest {
     private val sr = 48000
     private val buf = FloatArray(512)
 
-    /** Two low notes that wander, so that no two places fit together by chance. [gain]: how loud. */
+    /** Two low notes that wander, so that no two places fit together by chance, cut out of the middle of a song. [gain]: how loud. */
     private fun tones(sec: Int, hz: Double, gain: Double, rate: Int = sr): Pcm {
         val n = sec * rate; val l = FloatArray(n); val r = FloatArray(n)
         for (i in 0 until n) { val t = i.toDouble() / rate
-            l[i] = (gain * (0.7 * sin(2 * PI * hz * t + 3 * sin(t * 1.7)) + 0.3 * sin(2 * PI * hz * 1.51 * t))).toFloat()
-            r[i] = (gain * (0.7 * sin(2 * PI * hz * 1.02 * t + 2 * sin(t * 1.3)) + 0.3 * sin(2 * PI * hz * 1.49 * t))).toFloat() }
+            l[i] = (gain * (0.7 * sin(2 * PI * hz * t + 3 * sin(t * 1.7) + 1) + 0.3 * sin(2 * PI * hz * 1.51 * t + 1))).toFloat()
+            r[i] = (gain * (0.7 * sin(2 * PI * hz * 1.02 * t + 2 * sin(t * 1.3) - 1) + 0.3 * sin(2 * PI * hz * 1.49 * t - 1))).toFloat() }
         return ShortArrayPcm.fromFloats(l, r, rate)
     }
     private val none = FloatArray(0)
@@ -115,6 +115,8 @@ class NoClicksTest {
                 "cue" to { d.cueDown(r.nextBoolean()) }, "cue up" to { d.cueUp() }, "play" to { m.playPressed(0) },
                 "MIX's start" to { if (!d.playing) { if (d.loopOn) d.loopToggle(); d.startAt((5 + 40 * r.nextDouble()) * rate) } },
                 "load" to { load(r.nextInt(2)); if (r.nextInt(3) > 0) d.play() }, "eject" to { d.eject() },
+                "the very start" to { d.seekFraction(0.01 * r.nextDouble()) }, "the first hot cue" to { d.clearHotCue(0); d.seekFraction(0.0); d.hotCue(0, r.nextBoolean()) }, "the first hot cue again" to { d.hotCue(0, true) },
+                "the very end" to { d.seekFraction(1 - 0.003 * r.nextDouble()) }, "the other deck" to { m.playPressed(1) }, "SYNC" to { m.sync(r.nextInt(2)) },
                 "touch" to { d.jogTouch(true) }, "let go" to { d.jogTouch(false) }, "let go" to { d.jogTouch(false) }, "jog" to { d.jogMove(r.nextDouble() * 0.1 - 0.05) },
                 "effect" to { d.fx.on = !d.fx.on }, "effect type" to { d.fx.type = listOf(FxType.ECHO, FxType.FLANGER, FxType.REVERB).random(r) }, "effect amount" to { d.fx.amount = r.nextFloat() },
                 "EQ" to { d.eqLow = r.nextFloat() * 1.5f - 1; d.eqMid = r.nextFloat() * 1.5f - 1; d.eqHigh = r.nextFloat() - 1 }, "EQ flat" to { d.eqLow = 0f; d.eqMid = 0f; d.eqHigh = 0f },
@@ -123,7 +125,8 @@ class NoClicksTest {
                 "split cue" to { m.splitCue = !m.splitCue }, "headphones" to { d.headphone = !d.headphone })
             val done = ArrayDeque<String>(); last = FloatArray(2); before = FloatArray(2); heard = 0f; m.bends(0.1)
             repeat(2500) { k ->
-                if (!d.loaded || d.positionSec > 50) { load(0); d.play() }
+                if (!d.loaded || d.positionSec > 50 && !d.playing && r.nextInt(3) == 0) { load(0); d.play() }
+                if (m.decks[1].positionSec > 50) m.decks[1].seekFraction(0.1)
                 val (name, press) = acts.random(r); press()
                 done += "$name (at ${d.positionSec}, playing ${d.playing}, loop ${d.loopOn}, ${d.fx.type} ${d.fx.on})"; if (done.size > 4) done.removeFirst()
                 repeat(1 + r.nextInt(if (r.nextInt(4) == 0) 3 else 30)) { val b = m.bends(0.0, 192 + r.nextInt(65)); assertTrue(b < 0.03, "seed $seed, action $k: a corner of $b after ${done.joinToString(", ")}") }
@@ -275,6 +278,38 @@ class NoClicksTest {
             val x = FloatArray(n) { (0.6 * sin(2 * PI * 90 * it / sr)).toFloat() }
             val d = m.decks[0]; d.load(ShortArrayPcm.fromFloats(x, x, sr), song(), "A", "", -14.0); d.keyLock = locked; d.pitch = tempo; d.startAt(sr * 0.5); last = FloatArray(2)
             val s = m.steps(2.5); assertTrue(!d.playing); assertTrue(s < 0.03, "tempo $tempo, key lock $locked, $end s long: a step of $s")
+        }
+    }
+
+    /** ... and something is pressed right then: in its last moments, or just after it has stopped. */
+    @Test fun asTheRecordingRunsOut() {
+        val bad = ArrayList<String>(); val x = FloatArray(3 * sr + 57) { (0.6 * sin(2 * PI * 90 * it / sr + 1)).toFloat() }
+        for (locked in listOf(false, true)) for (tempo in listOf(0.0, 0.05)) for ((name, press) in listOf<Pair<String, (Deck) -> Unit>>("a hot cue" to { it.hotCue(0, false) }, "a hot cue on the beat" to { it.hotCue(0, true) }, "CUE" to { it.cueDown(false) },
+            "the overview" to { it.seekFraction(0.4) }, "right to the end" to { it.seekFraction(1.0) }, "MIX's start" to { it.startAt(0.7 * sr) }, "back into the loop" to { it.loopToggle(false) }, "out of the loop" to { it.loopToggle(true); it.loopToggle(true) })) {
+            val steps = (-9..9).map { k ->
+                val m = Mixer(sr).apply { master = 1f; crossfader = -1f }; val d = m.decks[0]; d.load(ShortArrayPcm.fromFloats(x, x, sr), song(), "A", "", -14.0); d.keyLock = locked; d.pitch = tempo
+                d.startAt(0.5 * sr); d.hotCue(0, false); d.loopInHere(false); last = FloatArray(2); m.steps(0.2); d.loopOutHere(false); d.loopToggle(); d.startAt(2.9 * sr); m.steps(0.05)
+                while (d.playing && d.pcm!!.frames - d.position > -minOf(k, 0) * 32) m.steps(0.0, 16); if (k > 0) m.steps(0.0, k * 28); press(d); m.steps(0.05)
+            }
+            if (steps.any { it > 0.03 }) bad += "$name, tempo $tempo, key lock $locked: ${steps.count { it > 0.03 }} of ${steps.size} click, the largest step is ${steps.max()}"
+        }
+        assertEquals(emptyList<String>(), bad)
+    }
+
+    /** Started in time with the other deck, right where a loop turns round or ends with the recording. */
+    @Test fun startedAtTheEndOfALoop() {
+        for (locked in listOf(false, true)) for (tempo in listOf(0.0, 0.05)) for (from in listOf(20.1, 58.1)) for (before in listOf(0.0, 0.5, 1.0, 20.0, 60.0, 100.0, 200.0)) {
+            val m = mixer(); val d = m.decks[0]; d.keyLock = locked; d.pitch = tempo; d.startAt(from * sr); d.autoLoop(4.0, true); d.pause(); m.steps(0.5); assertTrue(d.loopOn)
+            last = FloatArray(2); d.startAt(d.loopOut - before); val s = m.steps(0.1); assertTrue(s < 0.03, "$before samples before the end of a loop from $from s, tempo $tempo, key lock $locked: a step of $s")
+        }
+    }
+
+    /** Back to a first beat that comes before the recording's first sound does: silence, and then a recording that begins in the middle of a note. */
+    @Test fun beforeTheRecordingBegins() {
+        for (rate in listOf(48000, 44100)) for (locked in listOf(false, true)) for (tempo in listOf(0.0, 0.05, -0.08)) {
+            val m = mixer(rate = rate).playing(); val d = m.decks[0]; d.keyLock = locked; d.pitch = tempo; d.seekFraction(0.0); d.hotCue(0, true); m.steps(0.5); var early = 0
+            smooth("the first beat again, $rate Hz, key lock $locked, tempo $tempo", m, 60, 1.1) { k, _ -> if (k == 0) { d.clearHotCue(0); d.seekFraction(0.0); d.hotCue(0, false) }; d.hotCue(0, true); if (d.position < 0) early++ }
+            assertTrue(early > 10, "$early")
         }
     }
 

@@ -23,15 +23,30 @@ internal fun Window.place(w: Int, h: Int) {
     placeIn(room, Rectangle(at.x + (at.width - w) / 2, at.y + (at.height - h) / 2, w, h))
 }
 
+/** As big as MixDeck's window looks good. */
+internal const val WIDE = 1600
+internal const val HIGH = 820
+
 /** Puts a window back where it was, moved and shrunk if need be. False when no screen is there any more. */
 internal fun Window.placeBack(was: Rectangle): Boolean {
     val room = GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices.map { room(it.defaultConfiguration) }
-        .firstOrNull { it.contains(was.x + was.width / 2, was.y + 16) } ?: return false // (its title bar can be reached)
+        .firstOrNull { it.reaches(was) } ?: return false
     placeIn(room, was)
     return true
 }
 
-private fun Window.placeIn(room: Rectangle, want: Rectangle) {
+/** The title bar of a window at [w] can be reached here. */
+private fun Rectangle.reaches(w: Rectangle) = contains(w.x + w.width / 2, w.y + 16)
+
+/** The place to come back to for a window that fills the screen now: where it [was] before, or the middle of this screen if that was on another one. */
+internal fun Window.placeWhenFull(was: Rectangle?): Rectangle = room().let { r ->
+    was?.takeIf { r.reaches(it) } ?: fit(r, Rectangle(r.x + (r.width - WIDE) / 2, r.y + (r.height - HIGH) / 2, WIDE, HIGH))
+}
+
+private fun Window.placeIn(room: Rectangle, want: Rectangle) { bounds = fit(room, want) }
+
+/** [want], moved and shrunk to fit in [room]. */
+private fun fit(room: Rectangle, want: Rectangle): Rectangle {
     val w = minOf(want.width, room.width); val h = minOf(want.height, room.height)
-    setBounds(want.x.coerceIn(room.x, room.x + room.width - w), want.y.coerceIn(room.y, room.y + room.height - h), w, h)
+    return Rectangle(want.x.coerceIn(room.x, room.x + room.width - w), want.y.coerceIn(room.y, room.y + room.height - h), w, h)
 }

@@ -45,7 +45,11 @@ object Decoder {
 
         // Room for the whole song plus a little; grows if the duration was wrong.
         var cap = ((durationUs / 1e6 + 2) * sampleRate * 2).toInt().coerceAtLeast(sampleRate * 2 * 10)
-        var out = ByteBuffer.allocateDirect(cap * 2).order(ByteOrder.nativeOrder()).asShortBuffer()
+        fun room(): ShortBuffer {
+            if (cap > Int.MAX_VALUE / 2) throw OutOfMemoryError("over 3 hours") // (one buffer can't be bigger)
+            return ByteBuffer.allocateDirect(cap * 2).order(ByteOrder.nativeOrder()).asShortBuffer()
+        }
+        var out = room()
 
         val codec = MediaCodec.createDecoderByType(mime)
         codec.configure(fmt, null, null, 0)
@@ -87,7 +91,7 @@ object Decoder {
                         val frames = samples / channels
                         if (out.remaining() < frames * 2) {
                             cap = maxOf(cap * 3 / 2, out.position() + frames * 2 + sampleRate * 2)
-                            val bigger = ByteBuffer.allocateDirect(cap * 2).order(ByteOrder.nativeOrder()).asShortBuffer()
+                            val bigger = room()
                             out.flip(); bigger.put(out); out = bigger
                         }
                         if (floatOut) {

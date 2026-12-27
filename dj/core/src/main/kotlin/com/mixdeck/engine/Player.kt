@@ -41,20 +41,20 @@ class Player(private val mixer: Mixer, private val frames: Int, private val retr
     private fun run() {
         while (on) {
             // Whatever goes wrong here, the music goes on: also when there's no memory left for a moment, as
-            // somebody loads a mix of hours. (Then even saying so can fail.)
+            // somebody loads a mix of hours. (Then even saying so can fail, and runCatching needs memory itself.)
             try {
                 val out = try { open().also { problem = null } } catch (e: Exception) { problem = e; null }
                 if (out != null) play(out)
-            } catch (e: Throwable) { runCatching { e.printStackTrace() } }
+            } catch (e: Throwable) { try { e.printStackTrace() } catch (_: Throwable) { } }
             if (on) Thread.sleep(retryMs)
         }
     }
 
     /** Until [stop], or until the output is lost. */
     private fun play(out: Output) {
-        val sound = FloatArray(frames * 2)
         var lost = false
         try {
+            val sound = FloatArray(frames * 2)
             while (on && !lost) {
                 synchronized(mixer.lock) { mixer.render(sound, frames) }
                 lost = !out.write(sound)
