@@ -14,6 +14,10 @@ interface Pcm {
     fun right(frame: Int): Float
 }
 
+/** Before and after the song its first and last sample go on: it may start or end in the middle of a sound, and silence there would be a step. */
+internal fun Pcm.leftAt(frame: Int): Float = if (frames == 0) 0f else left(frame.coerceIn(0, frames - 1))
+internal fun Pcm.rightAt(frame: Int): Float = if (frames == 0) 0f else right(frame.coerceIn(0, frames - 1))
+
 /** Interleaved 16-bit stereo held in a ShortArray. */
 class ShortArrayPcm(private val data: ShortArray, override val sampleRate: Int) : Pcm {
     override val frames: Int = data.size / 2

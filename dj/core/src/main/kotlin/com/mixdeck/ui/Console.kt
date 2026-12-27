@@ -1150,7 +1150,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         ctls += Btn(cell(4, 3, 4), { "OUT" }, loopCol, lit = { d().loopOn }, textScale = 0.85f) {
             act {
                 val dk = decks[i]
-                if (dk.loopOn || (dk.loopIn >= 0 && dk.loopOut > dk.loopIn)) dk.loopToggle() else dk.loopOutHere(quantize)
+                if (dk.loopOn || (dk.loopIn >= 0 && dk.loopOut > dk.loopIn)) dk.loopToggle(quantize) else dk.loopOutHere(quantize)
             }
         }.h("Loop end / exit")
         val fxCol = 0xFFB388FF.toInt()
