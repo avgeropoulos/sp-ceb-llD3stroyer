@@ -115,6 +115,18 @@ class KeyLockTest {
 
     @Test fun aBassNoteKeepsItsPitchAndLevel() = keepsNotes(doubleArrayOf(55.0), 0.6, cents = 0.5, level = 0.1, rest = -40.0)
 
+    /** Notes that are opposite in the two channels, so that there's nothing of them in mono: by themselves, and with a bass in the middle. */
+    @Test fun wideSoundsStaySteadyToo() {
+        for (bass in listOf(doubleArrayOf(), doubleArrayOf(110.0))) for (tempo in listOf(0.94, 1.03, 1.08)) {
+            val pad = doubleArrayOf(329.63, 493.88)
+            val wide = notes(pad, 0.2, 5.0); val middle = notes(bass, 0.2, 5.0)
+            val x = ShortArrayPcm.fromFloats(FloatArray(wide.size) { middle[it] + wide[it] }, FloatArray(wide.size) { middle[it] - wide[it] }, sr)
+            val d = deck(x, tempo); d.startAt(0.0)
+            val h = listen(play(d, 4.0), pad + bass, 0.2)
+            assertTrue(h.cents < 1 && h.level < 0.2 && h.rest < -35, "${bass.size} notes in the middle, at $tempo: $h")
+        }
+    }
+
     @Test fun otherSampleRates() {
         for ((rate, out) in listOf(44100 to 48000, 48000 to 44100, 22050 to 44100, 96000 to 48000)) {
             val x = pcm(notes(doubleArrayOf(110.0, 440.0), 0.3, 5.0, rate), rate)
@@ -475,6 +487,12 @@ class KeyLockTest {
             play(d, 5.0, block).copyOf(4 * sr)
         }
         for (t in takes) assertContentEquals(takes[0], t)
+    }
+
+    @Test fun warmingUpIsQuick() {
+        Deck.warmUp()
+        val t = System.nanoTime(); Deck.warmUp()
+        assertTrue(System.nanoTime() - t < 2e9)
     }
 
     @Test fun nothingIsAllocated() {
