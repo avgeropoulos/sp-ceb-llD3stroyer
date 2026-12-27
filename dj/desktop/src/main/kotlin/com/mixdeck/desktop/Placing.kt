@@ -1,5 +1,6 @@
 package com.mixdeck.desktop
 
+import java.awt.Dimension
 import java.awt.GraphicsConfiguration
 import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
@@ -43,7 +44,12 @@ internal fun Window.placeWhenFull(was: Rectangle?): Rectangle = room().let { r -
     was?.takeIf { r.reaches(it) } ?: fit(r, Rectangle(r.x + (r.width - WIDE) / 2, r.y + (r.height - HIGH) / 2, WIDE, HIGH))
 }
 
-private fun Window.placeIn(room: Rectangle, want: Rectangle) { bounds = fit(room, want) }
+private fun Window.placeIn(room: Rectangle, want: Rectangle) { fitMinimum(room); bounds = fit(room, want) }
+
+/** The least size a window may have is never more than there's [room] for on its screen. */
+internal fun Window.fitMinimum(room: Rectangle) {
+    if (isMinimumSizeSet) minimumSize = Dimension(minOf(minimumSize.width, room.width), minOf(minimumSize.height, room.height))
+}
 
 /** [want], moved and shrunk to fit in [room]. */
 private fun fit(room: Rectangle, want: Rectangle): Rectangle {

@@ -59,6 +59,12 @@ class FirstBeatTest {
             val m = together(0.0, 0.6); val d = m.decks[0]; d.hotCue(0, true); assertTrue(d.position < 0); press(d); repeat(60) { m.render(buf, block) }
             assertEquals(0.0, d.position, 1.0, name)
         }
+        // (Held there, not a sound of the song gets out; let go, it begins at once.)
+        for (lock in listOf(false, true)) for (into in listOf(0.55, 0.7, 0.8, 0.9, 0.95)) {
+            val m = together(0.0, into); val d = m.decks[0]; d.keyLock = lock; repeat(20) { m.render(buf, block) }; d.startAt(10.0 * sr + into * beat); m.render(buf, block); d.hotCue(0, true); m.render(buf, block); m.render(buf, block); assertTrue(d.position < 0)
+            d.jogTouch(true, forceScratch = true); var most = 0f; repeat(60) { m.render(buf, block); if (it > 1) for (x in buf) most = maxOf(most, abs(x)) }; assertTrue(most < 0.01, "$into into the beat, key lock $lock: a tick of $most")
+            d.jogTouch(false); most = 0f; repeat(5) { m.render(buf, block); for (x in buf) most = maxOf(most, abs(x)) }; assertTrue(most > 0.3, "$into into the beat, key lock $lock: let go, but only $most within ${5000 * block / sr} ms")
+        }
         val m = together(0.0, 0.6); val d = m.decks[0]; d.hotCue(0, true); d.hotCue(1, false); assertEquals(0.0, d.hotCues[1]); d.loopInHere(false); assertEquals(0.0, d.loopIn)
         d.autoLoop(1.0, true); assertEquals(0.0, d.loopIn); repeat(1000) { m.render(buf, block) }; assertTrue(d.loopOn && d.position in 0.0..24000.0)
         // OUT makes a loop of whole beats there, too, even where the song doesn't start on one.

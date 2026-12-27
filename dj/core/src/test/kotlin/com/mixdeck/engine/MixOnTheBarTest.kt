@@ -108,13 +108,52 @@ class MixOnTheBarTest {
         }
     }
 
-    /** The last beat of a song in a loop: there's time, so MIX waits for the beat. */
-    @Test fun inTheLastBeatOfTheSong() {
-        for (at in listOf(118.3, 118.8, 119.2)) for (beats in listOf(0.5, 1.0)) {
-            val case = "a loop of $beats from beat $at of 120"
-            val m = mixer(at); count = m.a.beatPosition(); m.a.autoLoop(beats, true); m.autoMix.pressed(); assertEquals(AutoMix.State.ARMED, m.autoMix.state, case); assertFalse(m.b.playing)
-            m.untilB(case, 1.1); assertEquals(0.0, (count - m.b.beatPosition()).let { it - Math.round(it) }, 0.03, case); assertEquals(AutoMix.Kind.BEATS, m.autoMix.kind)
-            m.go(4.0); assertEquals(AutoMix.State.IDLE, m.autoMix.state); assertTrue(m.b.playing); assertFalse(m.a.playing)
+    /** A song that's running out is held in a loop: there's time again, so MIX waits for the bar and takes as long as ever. Let out of the loop meanwhile, the old song ends sooner, and so does the blend. */
+    @Test fun theLastBarsInALoop() {
+        for (style in listOf(AutoMix.Style.SMOOTH, AutoMix.Style.ECHO, AutoMix.Style.FILTER)) for (beats in listOf(0.5, 1.0, 2.0, 4.0, 8.0)) for (at in listOf(110.2, 113.7, 116.1, 118.3, 119.2)) for (out in listOf(null, 0.1, 1.3, 2.7, 6.4, 20.0)) {
+            if (style != AutoMix.Style.SMOOTH && (at != 116.1 || beats < 2)) continue
+            val case = "$style, a loop of $beats beats from beat $at of 120, left ${out ?: "no"} beats into the blend"
+            val m = mixer(at, style = style); for ((d, hz) in listOf(m.a to 700.0, m.b to 1100.0)) d.load(Tone(60 * sr, hz), d.analysis!!, d.title, "", -14.0)
+            m.a.startAt(at * 0.5 * sr); m.go(0.05); count = m.a.beatPosition(); m.a.autoLoop(beats, true); m.go(2.6); val usual = m.loudness(0.5)
+            m.autoMix.pressed(); assertEquals(AutoMix.State.ARMED, m.autoMix.state, case)
+            m.untilB(case, 4.1); assertTrue(abs(m.offBar(count)) < 0.03, "$case: ${m.offBar(count)} beats beside the bar line"); assertEquals(AutoMix.Kind.BARS, m.autoMix.kind, case); assertEquals(8, m.autoMix.runBars, case)
+            if (out == null) m.go(33.0) else {
+                m.go(out); m.a.loopToggle(); var low = 0.0; var longest = 0.0
+                while (m.autoMix.state != AutoMix.State.IDLE || low > 0) { if (m.loudness(0.1) < usual - 5) low += 0.05 else low = 0.0; longest = maxOf(longest, low); assertTrue(longest <= 0.21, "$case: too quiet for $longest s"); assertTrue(count < at + 60, case) }
+            }
+            m.go(0.5); assertEquals(AutoMix.State.IDLE, m.autoMix.state, case); assertTrue(m.b.playing && !m.a.playing, case); assertEquals(usual, m.loudness(0.5), 1.0, "$case: the new song alone")
+        }
+    }
+
+    private class Tone(override val frames: Int, val hz: Double) : Pcm {
+        override val sampleRate = 44100
+        override fun left(frame: Int) = (0.3 * kotlin.math.sin(2 * Math.PI * hz * frame / 44100)).toFloat()
+        override fun right(frame: Int) = left(frame)
+    }
+    /** How loud the next [beats] are, in dB. */
+    private fun Mixer.loudness(beats: Double): Double { var sum = 0.0; var n = 0; repeat((beats * 0.5 * sr / block).toInt()) { go(); for (x in buf) { sum += x * x; n++ } }; return 10 * kotlin.math.log10(sum / n + 1e-12) }
+
+    /** A loop made shorter and longer again plays the song's own bars, and one of 2 beats its kicks and snares in turn, whatever went before. */
+    @Test fun shorterAndLongerAgain() {
+        val half = -0.5; val twice = -2.0
+        for ((steps, per) in listOf(listOf(4.0, half, twice) to 4, listOf(4.0, half, half, twice, twice) to 4, listOf(8.0, half, half, half, twice, twice, twice) to 4, listOf(1.0, 4.0) to 4, listOf(2.0, 8.0) to 4, listOf(1.0, 8.0) to 4,
+            listOf(1.0, 2.0) to 2, listOf(4.0, half, half, twice) to 2, listOf(0.5, 1.0, 2.0) to 2)) for (at in listOf(20.05, 21.4, 22.75, 23.9)) for (wait in listOf(0.6, 1.3, 2.7, 5.1)) {
+            val case = "loops of $steps from beat $at, $wait beats each"; val m = mixer(at)
+            for (s in steps) { if (s < 0) m.a.loopResize(-s) else m.a.autoLoop(s, true); m.go(wait) }
+            m.autoMix.pressed(); assertEquals(AutoMix.State.ARMED, m.autoMix.state, case); m.untilB(case, 6.1)
+            val x = m.a.beatPosition() - m.b.beatPosition(); assertEquals(0.0, x - per * Math.round(x / per), 0.03, "$case: beside what's heard")
+        }
+    }
+
+    /** The DJ moves the new song's cue, or puts its beat right, while MIX counts down: it starts at its cue as it is then. */
+    @Test fun aNewCueWhileMixWaits() {
+        for ((new, style) in listOf(song(124.0) to AutoMix.Style.SMOOTH, song(124.0) to AutoMix.Style.QUICK, song(170.0) to AutoMix.Style.SMOOTH)) for (loop in listOf(0.0, 4.0)) for ((name, what) in listOf<Pair<String, (Deck) -> Unit>>(
+            "a hot cue" to { it.hotCue(1, true) }, "CUE elsewhere" to { it.seekFraction(0.31); it.cueDown(true) }, "twice the BPM" to { it.setAnalysis(it.analysis!!.withBpm(it.bpm * 2)) }, "half the BPM" to { it.setAnalysis(it.analysis!!.withBpm(it.bpm / 2)) })) {
+            val case = "$name, $style into ${new.bpm} BPM, a loop of $loop beats"; val m = mixer(20.4, new, style); val b = m.b
+            b.seekFraction(new.secOf(48.0) / 60); b.hotCue(1, true); b.seekFraction(new.secOf(16.0) / 60); b.cueDown(true); assertEquals(16.0, b.beatPosition(), 1e-6)
+            if (loop > 0) m.a.autoLoop(loop, true)
+            m.autoMix.pressed(); m.go(0.3); assertEquals(AutoMix.State.ARMED, m.autoMix.state, case); what(b); val cue = b.cuePoint / sr; assertTrue(if (name.endsWith("BPM")) cue < 8 else cue > 15, case)
+            m.untilB(case, 17.0); assertEquals(cue, b.positionSec, 0.02, "$case: where it starts")
         }
     }
 }

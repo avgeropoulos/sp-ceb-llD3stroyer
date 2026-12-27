@@ -1536,10 +1536,11 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
             c.drawText(n.text, r.centerX(), r.centerY() - (text.descent() + text.ascent()) / 2, text)
             return
         }
-        // Too long for one line: two smaller lines.
+        // Too long for one line: two smaller lines, or three.
         text.textSize = r.height() * 0.26f
         var lines = wrapFixed(n.text, maxW)
-        if (lines.size > 2) lines = listOf(lines[0], ellipsize(lines.drop(1).joinToString(" "), maxW))
+        if (lines.size > 2) { text.textSize = r.height() * 0.24f; lines = wrapFixed(n.text, maxW) }
+        if (lines.size > 3) lines = lines.take(2) + ellipsize(lines.drop(2).joinToString(" "), maxW)
         val widest = lines.maxOf { text.measureText(it) }
         if (widest > maxW) text.textSize *= maxW / widest
         val lh = text.textSize * 1.15f

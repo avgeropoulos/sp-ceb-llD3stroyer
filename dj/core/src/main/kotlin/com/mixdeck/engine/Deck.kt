@@ -340,6 +340,13 @@ class Deck(val index: Int, private val sr: Int) {
         loopIn = start; loopOut = out
         if (loopOut > end) { loopIn = loopLengths(-1, end); loopOut = end }
         if (loopIn < 0) { loopIn = 0.0; loopOut = minOf(loopLengths(1, 0.0), end) }
+        if (loopOn && bpm > 0) {
+            // One of whole bars plays the song's own bars, and one of 2 (or 6) beats its strong and weak beats in turn:
+            // the odd beats that a shorter one before it went round for don't count any more.
+            val n = beatOf(loopOut) - beatOf(loopIn)
+            val per = if (n < 1.5) null else listOf(4.0, 2.0).firstOrNull { abs(n / it - (n / it).roundToLong()) < 0.01 }
+            if (per != null) rounds = per * (rounds / per).roundToLong()
+        }
         // The play head past the end of it goes on in it, on the same beat (a live band's aren't all the same length).
         if (loopOn && position >= loopOut && loopOut > loopIn) {
             if (bpm > 0) {
@@ -399,7 +406,11 @@ class Deck(val index: Int, private val sr: Int) {
     /** Jog wheel touched: scratches in vinyl mode (or always, with [forceScratch], for the waveform). */
     fun jogTouch(down: Boolean, forceScratch: Boolean = false) {
         if (!loaded) return
-        if (down && (vinylMode || forceScratch)) { scratching = true; scratchTarget = position }
+        if (down && (vinylMode || forceScratch)) {
+            // Held while it's silent before the song, it stands still at the start of that (and nothing of the song gets out).
+            if (position < 0) { moveTo(0.0); step = 0.0; if (edge == 0.0) lock.reset() }
+            scratching = true; scratchTarget = position
+        }
         if (!down) scratching = false
     }
 

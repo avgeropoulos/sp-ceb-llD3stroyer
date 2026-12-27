@@ -186,8 +186,8 @@ class App : Console.Host {
         frame.iconImages = listOf(16, 32, 64, 128, 256).map { AppIcon.render(it) }
         runCatching { java.awt.Taskbar.getTaskbar().iconImage = AppIcon.render(512) }
         // As it was left last time; at first as big as looks good, or as the screen allows.
-        val room = frame.room()
-        frame.minimumSize = Dimension(minOf(1100, room.width), minOf(560, room.height))
+        frame.minimumSize = Dimension(1100, 560)
+        frame.addPropertyChangeListener("graphicsConfiguration") { frame.fitMinimum(frame.room()) } // (on another screen now)
         if (savedPlace()?.let { frame.placeBack(it) } != true) frame.place(WIDE, HIGH)
         if (prefs.getBoolean("windowFull", false)) frame.extendedState = JFrame.MAXIMIZED_BOTH
         frame.isVisible = true
@@ -483,7 +483,7 @@ class App : Console.Host {
     override fun choose(title: String, items: List<Pair<String, String>>, current: Int, pick: (Int) -> Unit) {
         SwingUtilities.invokeLater {
             val rows = items.mapIndexed { i, (name, about) -> (if (i == current) "● " else "   ") + "$name  ·  $about" to { pick(i) } }
-            MenuDialog(frame, title, rows).isVisible = true
+            MenuDialog(frame, title, rows, current).isVisible = true
         }
     }
 
