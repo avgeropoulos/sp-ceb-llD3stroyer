@@ -134,9 +134,10 @@ class SuggestedPanel(
         val top = JPanel(BorderLayout(8, 0))
         top.add(header, BorderLayout.CENTER)
         top.add(JPanel(FlowLayout(FlowLayout.RIGHT, 6, 0)).apply { add(JLabel("Direction:")); add(direction) }, BorderLayout.EAST)
-        top.add(JPanel(BorderLayout(6, 0)).apply {
-            border = BorderFactory.createEmptyBorder(6, 0, 0, 0)
-            add(progress, BorderLayout.CENTER); add(stop, BorderLayout.EAST)
+        top.add(JPanel(BorderLayout()).apply {
+            // Its place stays when it goes, so the rows below never move under the mouse.
+            border = BorderFactory.createEmptyBorder(6, 0, 0, 0); preferredSize = Dimension(10, 12)
+            add(progress, BorderLayout.CENTER)
         }, BorderLayout.SOUTH)
         add(top, BorderLayout.NORTH)
 
@@ -152,9 +153,9 @@ class SuggestedPanel(
             add(JScrollPane(details).apply { preferredSize = Dimension(100, 130); border = BorderFactory.createEmptyBorder() }, BorderLayout.SOUTH)
         }, BorderLayout.CENTER)
 
-        // Bottom: more like this, twists, not for me, load. (SYNC is in the library's status row, on every tab.)
+        // Bottom: more like this, twists, stop (while it searches), not for me, load. (SYNC is in the library's status row, on every tab.)
         add(JPanel(BorderLayout()).apply {
-            add(JPanel(FlowLayout(FlowLayout.LEFT, 6, 0)).apply { add(find); add(twists) }, BorderLayout.WEST)
+            add(JPanel(FlowLayout(FlowLayout.LEFT, 6, 0)).apply { add(find); add(twists); add(stop) }, BorderLayout.WEST)
             add(JPanel(FlowLayout(FlowLayout.RIGHT, 6, 0)).apply { add(undo); add(refuse); add(load) }, BorderLayout.EAST)
         }, BorderLayout.SOUTH)
 
