@@ -45,8 +45,8 @@ object Guide {
         Section("Getting songs", blue, listOf(
             Item("LOAD", blue, "Pick a song for that deck. Left LOAD is deck A (blue), right LOAD is deck B (orange).",
                 computerText = "Pick a song for that deck. Left LOAD is deck A (blue), right LOAD is deck B (orange). The A and B keys do the same."),
-            Item("Suggested", teal, "Songs on your phone that fit after the one on the other deck, best first. NEXT opens this list for the free deck.",
-                computerText = "Songs on this computer that fit after the song on the other deck, best first. NEXT opens this list for the free deck."),
+            Item("Suggested", teal, "Songs that fit after the one on the other deck, best first: from YouTube, then the ones on your phone. NEXT opens this list for the free deck.",
+                computerText = "Songs that fit after the one on the other deck, best first: from YouTube, then the ones on this computer. NEXT opens this list for the free deck."),
             Item("YouTube", blue, "Search for songs. \"Songs\" searches YouTube Music; switch to \"Videos\" for remixes, live sets and mashups. You can paste a YouTube link too."),
             Item("Spotify", blue, "Paste a Spotify playlist, album or song link (in Spotify: Share → Copy link). Tap a song and MixDeck finds its audio on YouTube Music."),
             Item("Share", blue, "In the YouTube or Spotify app, tap Share → MixDeck to send a song straight here.", phoneOnly = true),
