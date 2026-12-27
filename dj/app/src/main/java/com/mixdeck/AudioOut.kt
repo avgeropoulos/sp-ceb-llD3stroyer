@@ -46,7 +46,11 @@ class AudioOut(mixer: Mixer) {
         }
 
         override fun write(sound: FloatArray) = track.write(sound, 0, sound.size, AudioTrack.WRITE_BLOCKING) >= 0
-        override fun close(lost: Boolean) { runCatching { track.stop() }; track.release() }
+        override fun close(lost: Boolean) {
+            // Android may drop what it hasn't played yet when the track is released: let that be silence, not the end of the music.
+            if (!lost) runCatching { write(FloatArray(track.bufferSizeInFrames * 2)) }
+            runCatching { track.stop() }; track.release()
+        }
     }
 
     companion object {

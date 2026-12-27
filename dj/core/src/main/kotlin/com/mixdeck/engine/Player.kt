@@ -40,8 +40,12 @@ class Player(private val mixer: Mixer, private val frames: Int, private val retr
 
     private fun run() {
         while (on) {
-            val out = try { open().also { problem = null } } catch (e: Exception) { problem = e; null }
-            if (out != null) try { play(out) } catch (e: Exception) { e.printStackTrace() }
+            // Whatever goes wrong here, the music goes on: also when there's no memory left for a moment, as
+            // somebody loads a mix of hours. (Then even saying so can fail.)
+            try {
+                val out = try { open().also { problem = null } } catch (e: Exception) { problem = e; null }
+                if (out != null) play(out)
+            } catch (e: Throwable) { runCatching { e.printStackTrace() } }
             if (on) Thread.sleep(retryMs)
         }
     }

@@ -1,5 +1,7 @@
 package com.mixdeck
 
+import com.mixdeck.engine.Analyzer
+import com.mixdeck.engine.Mixer
 import com.mixdeck.engine.OldBeats
 import com.mixdeck.engine.Pcm
 import com.mixdeck.engine.ShortArrayPcm
@@ -46,6 +48,22 @@ class SuggesterTest {
         store.save(t)
         store.saveAnalysis(t, TrackAnalysis(bpm, first, 150, none, none, none), -12.0, 40.0)
         return store.get(id)!!.copy(gridVersion = 0, gridFixed = false).also(store::save)
+    }
+
+    /** A mix of hours, too long to listen to: it still plays, as loud as it should, and so does the other deck. */
+    @Test fun aSongTooLongToListenTo() {
+        for (id in listOf("new", "from before")) {
+            val full = java.util.concurrent.atomic.AtomicBoolean(true)
+            val long = object : Pcm by song { override fun left(frame: Int): Float { if (full.getAndSet(false)) throw OutOfMemoryError("test"); return song.left(frame) } }
+            val saved = if (id == "new") Track(id, id, "", "").also { store.audioFile(id).writeText("x"); store.save(it) } else savedBefore(id)
+            val (t, a) = suggester.analyze(saved, long)
+            assertEquals(Analyzer.loudnessDb(song), t.loudnessDb, 0.01, id); assertFalse(store.get(id)!!.hasGrid, "listened to again the next time")
+            val m = Mixer(44100); m.decks[0].load(song, a, "A", "", -14.0); m.decks[1].load(long, a, "B", "", t.loudnessDb); m.decks.forEach { it.play() }
+            val out = FloatArray(512); repeat(200) { m.render(out, 256) }
+            assertTrue(out.none { it.isNaN() } && out.any { abs(it) > 0.05f }, "both decks are heard")
+            // Even if it couldn't be measured at all.
+            m.decks[1].load(song, a, "B", "", Double.NaN); m.decks[1].play(); repeat(200) { m.render(out, 256) }; assertTrue(out.none { it.isNaN() })
+        }
     }
 
     @Test fun whatWasPutRightByHandStays() {

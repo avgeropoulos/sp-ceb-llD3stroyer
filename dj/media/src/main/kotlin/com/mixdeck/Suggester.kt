@@ -48,6 +48,8 @@ class Suggester(
             if (!track.hasFeatures) features(FeatureExtractor.extract(pcm, track.bpm) { p -> progress(0.6f + p * 0.4f) })
         } catch (e: OutOfMemoryError) {
             e.printStackTrace()
+            // How loud it is takes hardly any memory, and the deck has to know.
+            if (!track.hasGrid) track = track.copy(loudnessDb = Analyzer.loudnessDb(pcm))
         }
         progress(1f)
         val a = analysis ?: Analyzer.waveformOnly(pcm)
