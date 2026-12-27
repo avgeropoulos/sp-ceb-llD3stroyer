@@ -1124,10 +1124,10 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         }
         ctls += Btn(cell(0, 0, 3), { "SYNC" }, col, lit = {
             when (syncState(i)) { SyncState.IN_TIME -> true; SyncState.DRIFTED -> (now() / 600) % 2 == 0L; else -> false }
-        }) { act { sync(i) } }.h("Match tempo & beat · blinks: beats apart").k("sync$i")
+        }) { act { sync(i) } }.h("Match the beat").k("sync$i")
         ctls += Btn(cell(0, 1, 3), { d().let { if (it.keyLock && it.keyShift != 0) "KEY " + signed(it.keyShift) else "KEY" } }, col, lit = { d().keyLock },
-            onLong = { keyHeld(i) }, tapOnUp = true) { keyTapped(i) }.h("Tempo keeps the key · hold: match keys").k("key$i")
-        ctls += Btn(cell(0, 2, 3), { "VINYL" }, col, lit = { d().vinylMode }) { act { decks[i].vinylMode = !decks[i].vinylMode } }.h("Vinyl: jog middle scratches").k("vinyl$i")
+            onLong = { keyHeld(i) }, tapOnUp = true) { keyTapped(i) }.h("Tempo keeps the key").k("key$i")
+        ctls += Btn(cell(0, 2, 3), { "VINYL" }, col, lit = { d().vinylMode }) { act { decks[i].vinylMode = !decks[i].vinylMode } }.h("Jog wheel scratches").k("vinyl$i")
         for (h in 0..3) {
             var wasSet = false
             ctls += Btn(cell(1 + h / 2, h % 2, 2), { if (d().hotCues[h].isNaN()) "${h + 1}" else "● ${h + 1}" }, hotCueColors[h],
