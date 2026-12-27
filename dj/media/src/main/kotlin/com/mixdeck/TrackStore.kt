@@ -156,6 +156,9 @@ class TrackStore(private val baseDir: File) {
 
     fun save(t: Track) = metaFile(t.id).writeText(t.toJson().toString())
 
+    /** No songs are saved (quick: it doesn't read them). */
+    fun isEmpty(): Boolean = dir.list { _, n -> n.endsWith(".json") }.isNullOrEmpty()
+
     fun all(): List<Track> = dir.listFiles { f -> f.name.endsWith(".json") }.orEmpty()
         .mapNotNull { f -> runCatching { Track.fromJson(JSONObject(f.readText())) }.getOrNull() }
         .filter { audioFile(it.id).exists() }

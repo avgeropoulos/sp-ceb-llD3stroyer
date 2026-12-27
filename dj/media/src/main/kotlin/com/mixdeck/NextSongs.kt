@@ -32,7 +32,8 @@ import kotlin.random.Random
  * [Taste], which learns from [picked] and [notForMe].
  *
  * With [background] it only gets things ready ([ReadyAhead]): the same songs are found and looked at
- * into the same caches, one at a time, and the next visit to the tab starts with them.
+ * into the same caches, one at a time, and the next visit to the tab starts with them. With [auto]
+ * nobody looks at the list: Auto DJ picks from it ([AutoPicker]) once it's [State.settled].
  *
  * Work runs on background threads. [onChange] gets a fresh [State] (on one of them, one call at a
  * time) every time something changes: post it to the UI thread and redraw from it.
@@ -61,6 +62,10 @@ class NextSongs(
     /** Asked before each piece of [background] work: false ends it (the music stopped, the phone left Wi-Fi). */
     private val goOn: () -> Boolean = { true },
     private val clock: () -> Long = System::currentTimeMillis,
+    /** For Auto DJ: what's shown says nothing about the user's taste, and songs on the device are only checked when YouTube has none. */
+    private val auto: Boolean = false,
+    /** How many songs to begin with, or null for the usual number. */
+    private val batch: Batch? = null,
     private val onChange: (State) -> Unit,
 ) {
     class Progress(val done: Int, val total: Int, val title: String)
@@ -89,6 +94,8 @@ class NextSongs(
         val youtubeOn: Boolean = false,
         /** The song just marked "Not for me": [undoNotForMe] brings it back. */
         val hidden: String? = null,
+        /** The first complete list: YouTube has answered (or can't), its songs were listened to, and the ones on the device are in. */
+        val settled: Boolean = false,
     ) {
         val busy get() = checking != null || listening != null || finding != null
     }
@@ -123,6 +130,9 @@ class NextSongs(
     private val traits = HashMap<String, Taste.Traits>()
     private val board = QuickBoard()
     private var looking = 0
+    /** YouTube has answered or failed to (or isn't asked), and the songs on the device have been read. */
+    private var youtubeIn = quick == null
+    private var read = false
     /** Styles already searched for twists, so the next press tries others. */
     private val triedStyles = HashSet<String>()
     /** Twists found but not tried yet, how many more may be tried, and until how many on the board fit. */
@@ -157,13 +167,14 @@ class NextSongs(
 
     /** Asks YouTube for suggestions, ranks what's on the device, then checks the songs that still need a key. */
     fun start() {
-        if (quick != null && seedTrack != null) search(if (background) LIKE_AHEAD else LIKE_FIRST, if (background) TWISTS_AHEAD else TWISTS_FIRST, first = true)
+        val b = batch ?: if (background) Batch(LIKE_AHEAD, TWISTS_AHEAD) else Batch(LIKE_FIRST, TWISTS_FIRST)
+        if (quick != null && seedTrack != null) search(b.like, b.twists, first = true)
         if (background) return
         worker.execute {
             val all = library
-            synchronized(lock) { tracks = all }
+            synchronized(lock) { tracks = all; read = true }
             update { it }
-            checkLibrary()
+            if (!auto || quick == null) checkLibrary()
         }
     }
 
@@ -191,7 +202,7 @@ class NextSongs(
      * screen that's opening is likely to want it.
      */
     fun close() {
-        if (!background) synchronized(lock) {
+        if (!background && !auto) synchronized(lock) {
             if (!answered && shownAt > 0 && clock() - shownAt >= SEEN_MS) {
                 answered = true
                 taste.shown(state.youtube.take(SEEN_ROWS).mapNotNull { board.find(it.r.id)?.traits })
@@ -285,7 +296,7 @@ class NextSongs(
         }
         val listening = if (board.checking) Progress(board.roundDone, board.roundTotal, "") else null
         return base.copy(direction = dir, list = list.filter { it !== again }.take(MAX_SHOWN), again = again, waiting = waiting?.takeIf { it.analyzed }?.let(::rated), youtube = yt, listening = listening,
-            librarySize = tracks.count { it.id !in exclude })
+            librarySize = tracks.count { it.id !in exclude }, settled = youtubeIn && read && listening == null)
     }
 
     /** Songs by name, whatever the upload. */
@@ -310,6 +321,9 @@ class NextSongs(
 
     /** Twists to look for: songs are listened to until [fit] of them mix in, or [tries] were heard. */
     class TwistGoal(val fit: Int, val tries: Int)
+
+    /** What to begin with: [like] songs like the playing one and [twists]. */
+    class Batch(val like: Int, val twists: TwistGoal?)
 
     /**
      * Asks YouTube for [like] more songs that go with the seed and for [twists], puts them on the
@@ -365,8 +379,10 @@ class NextSongs(
             } catch (e: Throwable) {
                 if (!cancelled()) note = "Couldn't ask YouTube: ${Problems.explain(e)}"
             } finally {
-                synchronized(lock) { searching = false }
+                val none = synchronized(lock) { searching = false; youtubeIn = true; board.ids.isEmpty() }
                 if (!closed) update { it.copy(finding = null, note = note ?: it.note) }
+                // Nothing from YouTube: then the songs on the device are worth checking for Auto DJ, too.
+                if (auto && none && !closed) runCatching { worker.execute { checkLibrary() } }
             }
         }
     }

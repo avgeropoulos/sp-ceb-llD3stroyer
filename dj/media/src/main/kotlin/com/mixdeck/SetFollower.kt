@@ -10,8 +10,9 @@ import java.util.concurrent.Executors
  * a song mixed into another that was then left playing, a song taken off again within half a minute.
  *
  * The app calls [tick] every couple of seconds, not from the audio thread and not during the
- * tutorial (its songs aren't the user's choice). A tick only reads the decks' switches; files are
- * read, and taste is told, by [run].
+ * tutorial (its songs aren't the user's choice). While Auto DJ picks the songs, only the ones the
+ * user takes off count. A tick only reads the decks' switches; files are read, and taste is told,
+ * by [run].
  */
 class SetFollower(
     private val store: TrackStore,
@@ -37,15 +38,15 @@ class SetFollower(
     private val plays = arrayOfNulls<Play>(2)
     private var before = -1L
 
-    fun tick(mixer: Mixer, song: (Int) -> String?) {
+    fun tick(mixer: Mixer, auto: Boolean = false, song: (Int) -> String?) {
         val g = mixer.channelGains.toList()
         tick(List(2) { k ->
             val d = mixer.decks[k]
             On(song(k), d.playing && !d.previewing && g[k] * d.volume * d.volume >= HEARD, d.pitch, d.keyLock, d.keyShift)
-        })
+        }, auto)
     }
 
-    @Synchronized fun tick(decks: List<On>) {
+    @Synchronized fun tick(decks: List<On>, auto: Boolean = false) {
         val now = clock()
         // The app slept or was paused: that time wasn't necessarily played.
         val step = if (before < 0) 0 else (now - before).coerceIn(0, MAX_STEP_MS)
@@ -63,10 +64,10 @@ class SetFollower(
             if (decks[k].heard) {
                 if (p.heardMs == 0L && other != null && other.heardMs >= FROM_MS && (otherHeard || now - other.lastAt <= CUT_MS)) p.from = decks[1 - k]
                 p.heardMs += step; p.lastAt = now
-                if (!p.played && p.heardMs >= PLAYED_MS) { p.played = true; run { track(p.id)?.let { taste.played(Taste.Traits.of(it)) } } }
+                if (!p.played && p.heardMs >= PLAYED_MS) { p.played = true; if (!auto) run { track(p.id)?.let { taste.played(Taste.Traits.of(it)) } } }
             } else if (!p.played && !p.dropped && p.heardMs in 1..DROPPED_MS && otherHeard && now - p.lastAt >= QUIET_MS) drop(p)
             val f = p.from
-            if (f != null && !p.mixed && p.played && !otherHeard) { p.mixed = true; run { mixed(f, p.id) } }
+            if (f != null && !p.mixed && p.played && !otherHeard) { p.mixed = true; if (!auto) run { mixed(f, p.id) } }
         }
     }
 
