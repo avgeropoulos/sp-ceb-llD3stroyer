@@ -752,10 +752,12 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         }
         if (state == State.IDLE) { stepGlide(elapsedSec); return }
         val fd = deck(from)
-        // The old song ran out during the blend: that's the end of the mix, not a take-over.
+        // The old song ran out during the blend: that's the end of the mix, not a take-over. And if it does while MIX
+        // waits (someone skipped to its last beats, or let it out of a loop there), the new one starts at once.
         val p = fd.pcm
-        if (state == State.RUNNING && p != null && p === fromPcm && !fd.playing && fd.position >= p.frames) {
-            if (!expectTo) enter()
+        if (p != null && p === fromPcm && !fd.playing && fd.position >= p.frames && (state == State.RUNNING || !deck(to).playing && deck(to).pcm === toPcm)) {
+            if (state == State.ARMED) start(0.0)
+            if (!expectTo) { done = maxOf(done, length - tail); enter() } // (from its first beat: there's nothing left to wait for)
             finish(); stepGlide(elapsedSec); return
         }
         if (tookOver()) { if (!deckLeft()) takeOver(); stepGlide(elapsedSec); return }

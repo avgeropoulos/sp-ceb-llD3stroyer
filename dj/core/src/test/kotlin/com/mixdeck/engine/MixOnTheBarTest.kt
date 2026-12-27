@@ -94,6 +94,20 @@ class MixOnTheBarTest {
         }
     }
 
+    /** The old song ends before MIX gets to the bar line it waits for: the new one goes on at once, from its first beat and at full strength. */
+    @Test fun theOldSongEndsFirst() {
+        for ((new, style) in listOf(song(124.0) to AutoMix.Style.SMOOTH, song(124.0) to AutoMix.Style.QUICK, song(124.0) to AutoMix.Style.ECHO, song(170.0) to AutoMix.Style.SMOOTH)) for ((name, at, what) in listOf<Triple<String, Double, (Mixer) -> Unit>>(
+            Triple("skipped to its end", 60.3) { it.a.seekFraction(1.0) }, Triple("skipped to its last beat", 60.3) { it.a.seekFraction(0.9935) },
+            Triple("spun to its end by hand", 101.2) { m -> m.a.jogTouch(true); repeat(400) { m.a.jogMove(0.1); m.go(0.05) }; m.a.jogTouch(false) },
+            Triple("let out of its last loop", 117.05) { it.a.loopToggle() })) {
+            val case = "$name, $style into ${new.bpm} BPM"; val m = mixer(at, new, style); if (name.endsWith("loop")) { m.a.autoLoop(2.0, true); m.go(2.2) }
+            m.autoMix.pressed(); assertEquals(AutoMix.State.ARMED, m.autoMix.state, case); m.go(0.1); what(m)
+            var quiet = 0; var most = 0; repeat(4 * sr / block) { m.go(); quiet = if (m.a.playing || m.b.playing) 0 else quiet + 1; most = maxOf(most, quiet) }
+            assertTrue(m.b.playing && !m.a.playing && most <= 2, "$case: nothing played for $most blocks"); assertEquals(AutoMix.State.IDLE, m.autoMix.state, case)
+            assertEquals(1f, m.crossfader, case); assertEquals(0f, m.b.eqLow, case); assertEquals(1f, m.b.volume, case)
+        }
+    }
+
     /** The last beat of a song in a loop: there's time, so MIX waits for the beat. */
     @Test fun inTheLastBeatOfTheSong() {
         for (at in listOf(118.3, 118.8, 119.2)) for (beats in listOf(0.5, 1.0)) {
