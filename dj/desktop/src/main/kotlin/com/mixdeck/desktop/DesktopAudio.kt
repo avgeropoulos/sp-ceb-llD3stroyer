@@ -39,12 +39,32 @@ class DesktopAudioOut(mixer: Mixer) {
         private val line: SourceDataLine = AudioSystem.getSourceDataLine(format).apply { open(format, FRAMES * 4 * 8); start() }
         private val bytes = ByteArray(FRAMES * 4)
         private var failed = 0
+        private var started = false
+        override var dry = 0; private set
+
+        override fun hold(ahead: Int) {
+            if (ahead <= 0 || !CAN_HOLD) return
+            var left = waiting()
+            if (started && left <= 0) dry++
+            var moved = System.nanoTime()
+            while (left > ahead) {
+                Thread.sleep(1)
+                val now = waiting()
+                if (now < left) moved = System.nanoTime()
+                // Nothing is being played although there's sound: some sound servers wait for more before they go on.
+                else if (System.nanoTime() - moved > STALL_NS) { dry++; return }
+                left = now
+            }
+        }
+
+        private fun waiting() = (line.bufferSize - line.available()) / 4
 
         override fun write(sound: FloatArray): Boolean {
             for (i in sound.indices) {
                 val s = (sound[i].coerceIn(-1f, 1f) * 32767f).toInt()
                 bytes[i * 2] = s.toByte(); bytes[i * 2 + 1] = (s shr 8).toByte()
             }
+            started = true
             // One block that doesn't get through is a hiccup; an output that's gone takes nothing any more.
             failed = if (line.write(bytes, 0, bytes.size) == bytes.size) 0 else failed + 1
             return failed < 2
@@ -55,6 +75,15 @@ class DesktopAudioOut(mixer: Mixer) {
 
     companion object {
         private const val FRAMES = 256
+
+        /**
+         * Linux sound servers take sound in bites whose size is settled when the output is opened, and don't tell when
+         * they run out between two: with little waiting the music would have holes. There it stays as it is.
+         */
+        val CAN_HOLD = !System.getProperty("os.name").orEmpty().startsWith("Linux")
+
+        /** Longer than any sound card takes from one bite of sound to the next. */
+        private const val STALL_NS = 35_000_000L
 
         /** 48 kHz if the computer's output supports it, otherwise 44.1 kHz. */
         fun pickSampleRate(): Int = listOf(48000, 44100).firstOrNull { sr ->

@@ -7,11 +7,25 @@ package com.mixdeck.engine
  * music waits and goes on where it was as soon as one can be opened again. Without that it would
  * race on unheard, and Auto DJ with it, song after song.
  */
-class Player(private val mixer: Mixer, private val frames: Int, private val retryMs: Long = 300, private val open: () -> Output) {
+class Player(
+    private val mixer: Mixer, private val frames: Int, private val retryMs: Long = 300,
+    /** How many frames are kept waiting at first while somebody plays an instrument ([Mixer.quick]), and at most. */
+    private var ahead: Int = frames * 3, private val most: Int = frames * 8,
+    private val open: () -> Output,
+) {
     /** A sound output that's open. It's opened and used on the player's thread. */
     interface Output {
         /** Plays this block, waiting until there's room for it. False: the output is lost. */
         fun write(sound: FloatArray): Boolean
+
+        /**
+         * Before the next block is made: no more than [ahead] frames should be waiting to be heard, so
+         * that a key that's pressed now sounds at once. 0: as many as there's room for, which is safest.
+         */
+        fun hold(ahead: Int) {}
+
+        /** How many times it ran out of sound so far. */
+        val dry: Int get() = 0
 
         /** [lost]: there's nothing left to play out. */
         fun close(lost: Boolean)
@@ -55,7 +69,15 @@ class Player(private val mixer: Mixer, private val frames: Int, private val retr
         var lost = false
         try {
             val sound = FloatArray(frames * 2)
+            var quick = false; var dry = 0
             while (on && !lost) {
+                if (mixer.quick) {
+                    // This device can't keep up with so little waiting: a bit more from now on.
+                    val d = out.dry
+                    if (quick && d > dry) ahead = minOf(ahead + frames, maxOf(most, ahead))
+                    dry = d; quick = true
+                    out.hold(ahead)
+                } else if (quick) { quick = false; out.hold(0) }
                 synchronized(mixer.lock) { mixer.render(sound, frames) }
                 lost = !out.write(sound)
             }

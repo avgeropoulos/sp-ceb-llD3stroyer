@@ -40,6 +40,8 @@ object Menus {
         const val QUANTIZE = "Quantize: ▶, cues and loops snap to the beat"
         const val MIX_LENGTH = "MIX length"
         const val MIX_STYLE = "MIX style"
+        const val QUICK_KEYS = "Fast response for KEYS and MIDI"
+        const val QUICK_KEYS_NOTE = "Notes sound sooner after you press them. Turn it off if the music crackles while you play."
         const val SPLIT_CUE = "Split cue (headphones): left ear = mix, right ear = 🎧 decks"
         const val SPLIT_CUE_NOTE = "Headphones only: a speaker would play the cue too."
         const val SUGGESTIONS = "Suggestions"

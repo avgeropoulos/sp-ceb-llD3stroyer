@@ -80,7 +80,7 @@ class BassSynthTest {
         for (g in BassSound.Group.values()) assertTrue(BassSound.values().count { it.group == g } >= 4, "$g")
         for (s in BassSound.values()) {
             assertTrue(s.about.isNotBlank() && s.label.isNotBlank())
-            val ok = when (s.group) { BassSound.Group.BASS -> 28..36; BassSound.Group.STRINGS -> 48..64; BassSound.Group.KEYS -> 48..60 }
+            val ok = when (s.group) { BassSound.Group.BASS -> 28..36; BassSound.Group.STRINGS -> if (s == BassSound.BAGLAMAS) 72..76 else 48..64; BassSound.Group.KEYS -> 48..60 }
             assertTrue(s.register in ok, "$s register ${s.register}")
         }
     }
@@ -137,6 +137,7 @@ class BassSynthTest {
             assertTrue(abs(main / f - 1) < 0.005, "$sound main course plays $main Hz")
             return power(2 * f) / power(f)
         }
+        for (b in listOf(BassSound.BOUZOUKI_3, BassSound.TZOURAS)) assertTrue(octaveShare(b) > 1.5 * octaveShare(BassSound.ACOUSTIC), "$b")
         assertTrue(octaveShare(BassSound.BOUZOUKI) > 1.5 * octaveShare(BassSound.ACOUSTIC))
     }
 
@@ -184,15 +185,15 @@ class BassSynthTest {
             s.bend(0f)
             if (!short) {
                 val back = run(s, 0.3)
-                assertTrue(abs(pitch(back, 5000, hz(note)) / hz(note) - 1) < 0.005, "$sound back from bend")
+                pitch(back, 5000, hz(note)).let { assertTrue(abs(it / hz(note) - 1) < 0.005, "$sound back from bend: $it for ${hz(note)}, loud ${rms(back, 5000, 12000)}") }
             }
         }
     }
 
     @Test fun bouzoukiTremoloPicksTwelveToSixteenTimesASecond() {
         /** Picks per second, how regular they are (0..1), and how much the loudness flutters. */
-        fun picks(mod: Float): Triple<Double, Double, Double> {
-            val s = synth(BassSound.BOUZOUKI)
+        fun picks(mod: Float, sound: BassSound = BassSound.BOUZOUKI): Triple<Double, Double, Double> {
+            val s = synth(sound)
             s.mod(mod); s.noteOn(62)
             val x = run(s, 2.0)
             // Loudness every 2 ms, less its slow trend: what is left is the picking.
@@ -208,6 +209,8 @@ class BassSynthTest {
         }
         val (rate, regular, flutter) = picks(1f)
         assertTrue(rate in 12.0..16.0 && regular > 0.3, "tremolo at $rate Hz, regularity $regular")
+        val (own, steady, _) = picks(0f, BassSound.BOUZOUKI_TREMOLO)
+        assertTrue(own in 12.0..16.0 && steady > 0.3, "by itself at $own Hz, regularity $steady")
         val (_, _, still) = picks(0f)
         assertTrue(still < flutter / 4, "no tremolo without the mod wheel ($still vs $flutter)")
     }

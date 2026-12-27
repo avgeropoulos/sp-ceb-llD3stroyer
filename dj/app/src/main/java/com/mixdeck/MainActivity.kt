@@ -46,7 +46,7 @@ object Engine {
         mixer = m
         // Key lock's first use mustn't make the sound stutter.
         thread(isDaemon = true, name = "warm up") { Deck.warmUp() }
-        audio = AudioOut(m).apply { start() }
+        audio = AudioOut(app, m).apply { start() }
     }
 
     /** What goes on now, or a new start. */

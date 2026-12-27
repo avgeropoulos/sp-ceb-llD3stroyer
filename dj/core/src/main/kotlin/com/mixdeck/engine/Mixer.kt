@@ -14,6 +14,16 @@ enum class XfadeCurve { SMOOTH, SCRATCH }
  */
 class Mixer(val sampleRate: Int) {
     val lock = Any()
+
+    /** A MIDI controller is in use; the instrument's keys are open. */
+    @Volatile var midiInUse = false
+    @Volatile var keysOpen = false
+
+    /** Somebody plays by hand: what they do should be heard at once ([Player] keeps less sound waiting). */
+    val quick get() = quickKeys && (midiInUse || keysOpen)
+
+    /** Setting: answer at once while an instrument or controller is played. Off for a device whose sound crackles with it. */
+    @Volatile var quickKeys = true
     val decks = arrayOf(Deck(0, sampleRate), Deck(1, sampleRate))
     val sampler = Sampler(sampleRate)
     /** The bass keyboard: played over the mix, heard and recorded like the sampler. */

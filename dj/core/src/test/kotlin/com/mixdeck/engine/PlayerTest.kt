@@ -34,6 +34,43 @@ class PlayerTest {
         override fun close(lost: Boolean) { closed = lost }
     }
 
+    /** A sound card in real time: takes a block when there's room, plays on by the clock, can hiccup. */
+    private class Card(val sr: Int, val room: Int, val needs: Int) : Player.Output {
+        private val t0 = System.nanoTime(); private var written = 0L
+        @Volatile var held = -1; @Volatile var most = 0; @Volatile override var dry = 0
+        private fun played() = (System.nanoTime() - t0) * sr / 1_000_000_000
+        private fun waiting() = maxOf(0L, written - played()).toInt()
+        override fun hold(ahead: Int) {
+            held = ahead
+            if (ahead in 1 until needs) dry++ // this card can't do with less than it [needs]
+            if (ahead > 0) while (waiting() > ahead) Thread.sleep(1)
+        }
+        override fun write(sound: FloatArray): Boolean {
+            while (waiting() > room) Thread.sleep(1)
+            written = maxOf(written, played()) + sound.size / 2; most = maxOf(most, waiting()); return true
+        }
+        override fun close(lost: Boolean) {}
+    }
+
+    /** With an instrument in use little sound waits; without one, or on a slow device, there's more in store. */
+    @Test fun lessSoundWaitsWhileSomebodyPlays() {
+        val m = mixer(); val card = Card(44100, 2048, needs = 0)
+        val p = Player(m, 256) { card }
+        p.start(); wait("it fills up") { card.most > 1700 }
+        assertEquals(-1, card.held, "nobody plays: as before")
+        m.keysOpen = true; wait("it holds back") { card.held == 768 }
+        Thread.sleep(80); card.most = 0; Thread.sleep(150)
+        assertTrue(card.most <= 768 + 256, "${card.most} frames wait")
+        m.keysOpen = false; wait("in store again") { card.held == 0 && card.most > 1700 }
+        p.stop()
+        val slow = Card(44100, 2048, needs = 1200)
+        m.midiInUse = true
+        val q = Player(m, 256) { slow }
+        q.start(); wait("a slow one gets more") { slow.held >= 1200 }
+        Thread.sleep(60); assertEquals(1280, slow.held, "and no more than it needs")
+        q.stop()
+    }
+
     @Test fun theMusicWaitsForALostOutput() {
         val m = mixer(); val written = AtomicInteger(); val outs = ArrayList<Out>(); val tries = AtomicInteger()
         val gone = java.util.concurrent.atomic.AtomicBoolean()

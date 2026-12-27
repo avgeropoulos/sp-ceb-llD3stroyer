@@ -512,7 +512,7 @@ class App : Console.Host {
         prefs.putFloat("bassVol", mixer.bass.volume); prefs.put("bassSound", mixer.bass.sound.name); prefs.put("pads", mixer.sampler.encode())
         prefs.putBoolean("scratchCurve", mixer.curve == XfadeCurve.SCRATCH); prefs.putBoolean("quantize", mixer.quantize)
         prefs.putBoolean("keyLockA", mixer.decks[0].keyLock); prefs.putBoolean("keyLockB", mixer.decks[1].keyLock)
-        prefs.putBoolean("splitCue", mixer.splitCue); prefs.putBoolean("getReady", getReady)
+        prefs.putBoolean("splitCue", mixer.splitCue); prefs.putBoolean("quickKeys", mixer.quickKeys); prefs.putBoolean("getReady", getReady)
         prefs.putInt("mixBars", mixer.autoMix.bars)
         prefs.put("mixStyle", mixer.autoMix.style.name)
         if (frame.isShowing && frame.extendedState and JFrame.ICONIFIED == 0) {
@@ -560,6 +560,7 @@ class App : Console.Host {
         mixer.quantize = prefs.getBoolean("quantize", true)
         mixer.decks[0].keyLock = prefs.getBoolean("keyLockA", Mixer.KEY_LOCK); mixer.decks[1].keyLock = prefs.getBoolean("keyLockB", Mixer.KEY_LOCK)
         mixer.splitCue = prefs.getBoolean("splitCue", false)
+        mixer.quickKeys = prefs.getBoolean("quickKeys", true)
         getReady = prefs.getBoolean("getReady", true)
         mixer.autoMix.bars = prefs.getInt("mixBars", 8)
         mixer.autoMix.style = com.mixdeck.engine.AutoMix.Style.of(prefs.get("mixStyle", null))

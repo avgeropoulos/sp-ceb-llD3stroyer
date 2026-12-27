@@ -1328,7 +1328,8 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
 
     /** The instrument's keys show over the song strips (the KEYS pad). A MIDI keyboard plays the instrument any time. */
     var bassOpen = false
-        set(v) { field = v; if (!v) { act { bass.allOff() }; bassHeld.fill(-1) } }
+        set(v) { field = v; mixer.keysOpen = v; if (!v) { act { bass.allOff() }; bassHeld.fill(-1) } }
+    init { mixer.keysOpen = false }
 
     /** 0 = low, 1 = an octave up. */
     private var bassOctave = 0

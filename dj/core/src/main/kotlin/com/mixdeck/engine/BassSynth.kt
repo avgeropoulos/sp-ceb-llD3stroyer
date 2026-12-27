@@ -22,7 +22,9 @@ enum class BassSound(val label: String, val string: Boolean, val group: Group, v
     B808("808", false, Group.BASS, 34), SUB("SUB", false, Group.BASS, 34),
     SWEET("SWEET", false, Group.BASS, 34), MOOG("MOOG", false, Group.BASS, 34), ACID("ACID", false, Group.BASS, 34),
     REESE("REESE", false, Group.BASS, 34), DEEP_HOUSE("DEEP HOUSE", false, Group.BASS, 34),
-    BOUZOUKI("BOUZOUKI", true, Group.STRINGS, 62), E_GUITAR_CLEAN("CLEAN GUITAR", true, Group.STRINGS, 52),
+    BOUZOUKI("BOUZOUKI", true, Group.STRINGS, 62), BOUZOUKI_3("OLD BOUZOUKI", true, Group.STRINGS, 62),
+    BOUZOUKI_TREMOLO("BOUZOUKI TREM", true, Group.STRINGS, 62), TZOURAS("TZOURAS", true, Group.STRINGS, 62),
+    BAGLAMAS("BAGLAMAS", true, Group.STRINGS, 74), E_GUITAR_CLEAN("CLEAN GUITAR", true, Group.STRINGS, 52),
     E_GUITAR_DRIVE("DRIVE GUITAR", true, Group.STRINGS, 52), ACOUSTIC("ACOUSTIC", true, Group.STRINGS, 52),
     E_PIANO("E-PIANO", false, Group.KEYS, 52), ORGAN("ORGAN", false, Group.KEYS, 52),
     STRINGS_PAD("STRINGS", false, Group.KEYS, 52), LEAD("LEAD", false, Group.KEYS, 60);
@@ -44,7 +46,11 @@ enum class BassSound(val label: String, val string: Boolean, val group: Group, v
         ACID -> "Acid bass: squelchy (hit harder or push the mod wheel)"
         REESE -> "Reese: wide and growly"
         DEEP_HOUSE -> "Deep house bass: round, plucky thump"
-        BOUZOUKI -> "Greek bouzouki: bright paired strings (mod wheel = tremolo)"
+        BOUZOUKI -> "Modern 4-course bouzouki: bright, full (mod wheel = tremolo)"
+        BOUZOUKI_3 -> "3-course bouzouki, the old rebetiko sound: drier, wiry"
+        BOUZOUKI_TREMOLO -> "Bouzouki that keeps picking while you hold a key"
+        TZOURAS -> "Tzouras: the bouzouki's smaller, nasal brother"
+        BAGLAMAS -> "Baglamas: tiny and very high, short and sparkling"
         E_GUITAR_CLEAN -> "Electric guitar, clean"
         E_GUITAR_DRIVE -> "Electric guitar, overdrive"
         ACOUSTIC -> "Acoustic guitar: steel strings, woody body"
@@ -75,7 +81,7 @@ class BassSynth(private val sr: Int) {
 
     private fun model(s: BassSound) = when (s) {
         BassSound.FINGER, BassSound.PICK, BassSound.SLAP, BassSound.MUTED, BassSound.UPRIGHT, BassSound.FRETLESS -> Model.BASS_STRING
-        BassSound.BOUZOUKI, BassSound.E_GUITAR_CLEAN, BassSound.E_GUITAR_DRIVE, BassSound.ACOUSTIC -> Model.STRING
+        BassSound.BOUZOUKI, BassSound.BOUZOUKI_3, BassSound.BOUZOUKI_TREMOLO, BassSound.TZOURAS, BassSound.BAGLAMAS, BassSound.E_GUITAR_CLEAN, BassSound.E_GUITAR_DRIVE, BassSound.ACOUSTIC -> Model.STRING
         BassSound.B808 -> Model.B808
         BassSound.SUB -> Model.SUB
         BassSound.E_PIANO -> Model.EPIANO
@@ -107,10 +113,30 @@ class BassSynth(private val sr: Int) {
     )
 
     private fun stringFeel(s: BassSound) = when (s) {
-        BassSound.BOUZOUKI -> StringFeel(0.8, 0.09, 0.55, 3.0, 0.05, 2.2, 0.0, 0.0006, 0.43)
+        BassSound.BOUZOUKI, BassSound.BOUZOUKI_TREMOLO -> StringFeel(0.8, 0.09, 0.55, 3.0, 0.05, 2.8, 0.0, 0.0006, 0.37)
+        BassSound.BOUZOUKI_3 -> StringFeel(0.88, 0.07, 0.6, 3.4, 0.05, 2.3, 0.0, 0.0005, 0.4)
+        BassSound.TZOURAS -> StringFeel(0.85, 0.075, 0.6, 3.2, 0.055, 2.2, 0.0, 0.0005, 0.38)
+        BassSound.BAGLAMAS -> StringFeel(0.92, 0.08, 0.55, 3.2, 0.02, 4.5, 0.0, 0.0004, 0.4)
         BassSound.E_GUITAR_CLEAN -> StringFeel(0.45, 0.16, 0.5, 2.5, 0.11, 4.0, 0.27, 0.001, 0.51)
         BassSound.E_GUITAR_DRIVE -> StringFeel(0.5, 0.13, 0.5, 2.5, 0.09, 5.5, 0.17, 0.001, 0.2)
         else -> StringFeel(0.6, 0.13, 0.5, 2.8, 0.08, 4.5, 0.0, 0.0008, 0.51)   // ACOUSTIC
+    }
+
+    /**
+     * The bouzouki family's courses, two strings each: notes below [octaveBelow] are played on a course
+     * that pairs the string with its octave ([octave] loud), the others on two in unison ([unison]) that
+     * are never quite in tune with each other, up to [cents] apart: the shimmer. [click]: the plectrum.
+     * The model is the one of our own bouzouki tab app, which made its practice music with it.
+     */
+    private class Course(val octaveBelow: Int, val octave: Double, val unison: Double, val cents: Double, val click: Double, val tremolo: Double = 0.0)
+
+    private fun course(s: BassSound): Course? = when (s) {
+        BassSound.BOUZOUKI -> Course(57, 0.55, 0.9, 4.5, 0.16)                      // C F A D: octaves on C and F
+        BassSound.BOUZOUKI_TREMOLO -> Course(57, 0.55, 0.9, 4.5, 0.12, tremolo = 0.75)
+        BassSound.BOUZOUKI_3 -> Course(57, 0.7, 0.9, 5.0, 0.2)                      // D A D: an octave on the low D
+        BassSound.TZOURAS -> Course(57, 0.65, 0.9, 5.0, 0.18)
+        BassSound.BAGLAMAS -> Course(69, 0.7, 0.9, 5.0, 0.2)                        // the same an octave up
+        else -> null
     }
 
     /**
@@ -167,6 +193,7 @@ class BassSynth(private val sr: Int) {
         var e1 = 0.0; var e2 = 0.0; var e1K = 1.0; var e2K = 1.0; var click = 0.0; var clickLp = 0.0
         val ow = DoubleArray(ORGAN_H.size)
         var tremT = 0.0; var tremN = 0
+        var course: Course? = null; var clickAmp = 0.0; var clickX = 0.0
         // De-click on steal / re-pluck: the old sound's last value glides away over a few ms.
         var lastOut = 0.0; var dcPending = false; var dcOff = 0.0; var dcFade = 0.0
     }
@@ -308,17 +335,22 @@ class BassSynth(private val sr: Int) {
         v.bright = (f.bright * vb).coerceAtMost(0.97)
         v.damp = (f.damp * (1.3 - 0.375 * v.vel)).coerceIn(0.01, 0.9)
         val hz = freq(v.note)
-        if (v.snd == BassSound.BOUZOUKI) {
-            // A course of two strings: the low courses pair a string with its octave, the high ones two in unison.
+        val course = course(v.snd); v.course = course
+        var pickAt = f.pickAt
+        if (course != null) {
+            // No two strokes are the same: where the plectrum lands, and how the pair is tuned.
+            pickAt *= 1 + 0.25 * noise()
+            val apart = 2.0.pow(course.cents * (0.65 + 0.35 * noise()) / 1200)
             v.lines = 2; v.lineGain[0] = 1.0
-            if (v.note < 60) { v.period[1] = sr / (hz * 2 * CENT2); v.lineGain[1] = 0.55 }
-            else { v.period[1] = sr / (hz * CENT4); v.lineGain[1] = 0.8 }
+            if (v.note < course.octaveBelow) { v.period[1] = sr / (hz * 2 * apart); v.lineGain[1] = course.octave }
+            else { v.period[1] = sr / (hz * apart); v.lineGain[1] = course.unison }
+            v.clickAmp = course.click * (0.4 + 0.75 * v.vel)
         } else { v.lines = 1; v.lineGain[0] = 1.0 }
         v.period[0] = sr / hz
         v.amp *= f.trim
         for (l in 0 until v.lines) {
             if (fresh) v.bufs[l].fill(0f)
-            excite(v, l, v.period[l], v.bright, f.pickAt + 0.02 * l, f.pickDepth, f.grit, 1.0, if (fresh) 0.0 else 0.3)
+            excite(v, l, v.period[l], v.bright, pickAt + 0.02 * l, f.pickDepth, f.grit, 1.0, if (fresh) 0.0 else 0.3)
         }
         v.tremT = 1.0 / 14; v.tremN = 0
     }
@@ -540,8 +572,9 @@ class BassSynth(private val sr: Int) {
         val c = 1 - (if (!v.gate) 0.6 else v.damp)
         val ring = if (!v.gate) 0.1 else f.ring
         val maxD = (bufSize - 4).toDouble()
-        val vib = if (v.snd == BassSound.BOUZOUKI) 0.0 else 0.015
-        val trem = v.snd == BassSound.BOUZOUKI
+        val course = v.course
+        val vib = if (course != null) 0.0 else 0.015
+        val clickFall = exp(-1.0 / (0.0012 * sr))
         val n = v.lines
         val keep0 = exp(-6.9 * v.period[0] / (sr * ring)); val keep1 = exp(-6.9 * v.period[1] / (sr * ring))
         val tau0 = loopDelay(c, hz); val tau1 = if (n > 1) loopDelay(c, sr / v.period[1]) else 0.0
@@ -563,15 +596,18 @@ class BassSynth(private val sr: Int) {
                 s += g1 * y1
             }
             v.w++; if (v.w == bufSize) v.w = 0
+            // The plectrum's own click: a few thousandths of a second of noise without lows.
+            if (v.clickAmp > 1e-4) { val x = noise(); s += (x - v.clickX) * v.clickAmp; v.clickX = x; v.clickAmp *= clickFall }
             // Bouzouki tremolo: the pick goes down-up-down on the held course, 12-15 times a second.
-            if (trem && v.gate) {
-                val m = modArr[i]
+            if (course != null && v.gate) {
+                val m = maxOf(modArr[i], course.tremolo)
                 if (m > 0.05) {
                     v.tremT -= dt
                     if (v.tremT <= 0) {
                         v.tremT += 1.0 / (12 + 3 * m)
                         val k = (0.45 + 0.55 * m) * (if (v.tremN++ % 2 == 0) 0.85 else 1.0)
                         for (l in 0 until n) excite(v, l, v.period[l], v.bright, f.pickAt + 0.02 * l, f.pickDepth, f.grit, k, 0.4)
+                        v.clickAmp = course.click * k * (0.4 + 0.75 * v.vel)
                         v.dcPending = true
                     }
                 } else v.tremT = 1.0 / 14
@@ -736,9 +772,24 @@ class BassSynth(private val sr: Int) {
         busPre = 0; busPost = 0; bdcX = 0.0; bdcY = 0.0
         java.util.Arrays.fill(dly, 0f)
         when (s) {
-            BassSound.BOUZOUKI -> {
+            BassSound.BOUZOUKI, BassSound.BOUZOUKI_TREMOLO -> {
                 busF[0].highPass(sr, 140.0, 0.7); busF[1].peaking(sr, 300.0, 1.8, 5.0)   // the bowl
                 busF[2].peaking(sr, 1800.0, 1.0, 3.0); busF[3].peaking(sr, 4200.0, 2.0, 4.0) // the metallic ring
+                busPre = 4
+            }
+            BassSound.BOUZOUKI_3 -> {
+                busF[0].highPass(sr, 160.0, 0.7); busF[1].peaking(sr, 380.0, 2.0, 5.0)
+                busF[2].peaking(sr, 1500.0, 1.2, 4.0); busF[3].peaking(sr, 3400.0, 1.8, 4.0)
+                busPre = 4
+            }
+            BassSound.TZOURAS -> {
+                busF[0].highPass(sr, 220.0, 0.7); busF[1].peaking(sr, 560.0, 2.2, 6.0)   // a small bowl: higher, nasal
+                busF[2].peaking(sr, 2200.0, 1.3, 4.0); busF[3].peaking(sr, 4600.0, 2.0, 3.0)
+                busPre = 4
+            }
+            BassSound.BAGLAMAS -> {
+                busF[0].highPass(sr, 380.0, 0.7); busF[1].peaking(sr, 850.0, 2.0, 6.0)
+                busF[2].peaking(sr, 3000.0, 1.2, 4.0); busF[3].peaking(sr, 5600.0, 2.0, 3.0)
                 busPre = 4
             }
             BassSound.ACOUSTIC -> {
@@ -817,8 +868,6 @@ class BassSynth(private val sr: Int) {
         private const val DECLICK_HZ = 250.0        // 4 ms
         private const val COMP_T = 0.7
         private val LN2 = ln(2.0)
-        private val CENT2 = 2.0.pow(2 / 1200.0)
-        private val CENT4 = 2.0.pow(4 / 1200.0)
         private val TANH025 = tanh(0.25)
         /** Drawbars 8', 4', 2 2/3', 2', 1 1/3', 1' (no 16' or 5 1/3', so the note's own pitch is the lowest). */
         private val ORGAN_H = doubleArrayOf(1.0, 2.0, 3.0, 4.0, 6.0, 8.0)
