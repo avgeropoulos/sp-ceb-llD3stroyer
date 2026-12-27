@@ -18,6 +18,9 @@ import java.util.concurrent.ArrayBlockingQueue
 class AudioOut(mixer: Mixer) {
     private val player = Player(mixer, FRAMES) { Track(mixer.sampleRate) }
 
+    /** No sound output can be opened now: the music waits. */
+    val silent get() = player.problem != null
+
     fun start() = player.start()
     fun stop() = player.stop()
 

@@ -73,12 +73,13 @@ class Session(private val app: Context, val mixer: Mixer, val recorder: Recorder
     /** When Auto DJ was last off, or some music played (elapsedRealtime). */
     private var autoIdleSince = SystemClock.elapsedRealtime()
 
-    /** Every 2 seconds: keeps [KeepPlayingService] on while [busy], and notes what the decks play. */
+    /** Every 2 seconds: keeps [KeepPlayingService] on while [busy], notes what the decks play, and says when there's no sound output. */
     private val everyTwoSeconds = object : Runnable {
         override fun run() {
             if (closed) return
             if (!console.autoDj.on || mixer.decks.any { it.playing }) autoIdleSince = SystemClock.elapsedRealtime()
             keepPlaying()
+            if (Engine.audio?.silent == true) console.say(Menus.NO_SOUND, error = true)
             if (console.tutorial == null) Engine.follower?.tick(mixer, console.autoDj.on) { Engine.deckTrackIds[it] }
             main.postDelayed(this, 2000)
         }

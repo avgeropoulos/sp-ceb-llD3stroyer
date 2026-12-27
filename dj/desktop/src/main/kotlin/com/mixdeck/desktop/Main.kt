@@ -203,7 +203,10 @@ class App : Console.Host {
         SwingUtilities.invokeLater { updater.welcomeBack(); updater.checkIfDue() }
         // MixDeck may stay open (and in front) for a whole set: look again once 6 hours have passed.
         Timer(30 * 60 * 1000) { updater.checkIfDue() }.start()
-        Timer(2000) { if (console.tutorial == null) follower.tick(mixer, console.autoDj.on, ::trackOn) }.start()
+        Timer(2000) {
+            if (audio.error != null) console.say(Menus.NO_SOUND, error = true)
+            if (console.tutorial == null) follower.tick(mixer, console.autoDj.on, ::trackOn)
+        }.start()
     }
 
     /** True while music is playing or a mix is being recorded: what "This stops the music" is about. */

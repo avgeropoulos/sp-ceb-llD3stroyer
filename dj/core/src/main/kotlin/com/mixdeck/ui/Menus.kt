@@ -139,6 +139,9 @@ object Menus {
         "Recording stopped at ${Console.fmtTime(seconds)}: ${if (computer) "the disk is full" else "the phone is out of space"}. " +
             "Saving what was recorded"
 
+    /** On the notice line for as long as no sound output can be opened (speakers or headphones unplugged). */
+    const val NO_SOUND = "There's no sound output, so the music waits. Connect speakers or headphones and it goes on"
+
     // ------------------------------------------------------------------ tutorial start
 
     /**
