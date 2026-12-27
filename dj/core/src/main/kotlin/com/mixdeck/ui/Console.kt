@@ -925,16 +925,19 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
 
     /**
      * SYNC's light: [SyncState.IN_TIME] when the tempos match (or are half / double) and, when
-     * both decks play at the same tempo, their beats are within 3% of a beat of each other;
-     * [SyncState.DRIFTED] (it blinks) when the tempos match but the beats have drifted apart.
+     * both decks play at the same tempo, their beats are within 3% of a beat of each other (or
+     * the beat lock holds them); [SyncState.DRIFTED] (it blinks) when the tempos match but the
+     * beats have drifted apart. A band's tempo wanders, so with one the tempos only have to be close.
      */
     internal fun syncState(i: Int): SyncState {
         val d = mixer.decks[i]; val o = mixer.decks[1 - i]
         if (d.bpm <= 0 || o.bpm <= 0) return SyncState.NO
+        if (mixer.beatLock.deck >= 0) return SyncState.IN_TIME
         val mine = d.effectiveBpm; val theirs = o.effectiveBpm
-        val tempoMatch = abs(mine - theirs) < 0.02 || abs(mine * 2 - theirs) < 0.02 || abs(mine / 2 - theirs) < 0.02
+        val near = if (d.moves || o.moves) theirs * 0.03 else 0.02
+        val tempoMatch = abs(mine - theirs) < near || abs(mine * 2 - theirs) < near || abs(mine / 2 - theirs) < near
         if (!tempoMatch) return SyncState.NO
-        if (!(d.playing && o.playing) || abs(mine / theirs - 1) > 0.01) return SyncState.IN_TIME
+        if (!(d.playing && o.playing) || abs(mine / theirs - 1) > 0.05) return SyncState.IN_TIME
         val diff = abs(d.beatPhase() - o.beatPhase()).let { minOf(it, 1 - it) }
         return if (diff <= 0.03) SyncState.IN_TIME else SyncState.DRIFTED
     }

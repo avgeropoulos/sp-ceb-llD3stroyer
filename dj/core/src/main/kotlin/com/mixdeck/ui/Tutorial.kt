@@ -96,7 +96,10 @@ object Tutorials {
                     "to match \"Air Force Ones\". SYNC lights up when they match.",
                 done = { m ->
                     val x = m.da(); val y = m.db()
-                    if (x.bpm > 0 && y.bpm > 0 && abs(x.effectiveBpm - y.effectiveBpm) < 0.05) syncWasHit = true
+                    // (A band's tempo wanders: the two then only have to be close, once SYNC has moved the slider.)
+                    val wanders = x.moves || y.moves
+                    if (x.bpm > 0 && y.bpm > 0 && abs(x.effectiveBpm - y.effectiveBpm) < (if (wanders) 0.03 * x.effectiveBpm else 0.05) &&
+                        (!wanders || y.pitch != 0.0)) syncWasHit = true
                     syncWasHit || x.bpm <= 0 || y.bpm <= 0
                 }),
             TutorialStep(listOf("pitch1"), "What SYNC did",

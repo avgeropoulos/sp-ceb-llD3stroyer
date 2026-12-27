@@ -220,4 +220,22 @@ class ConsoleNoticeTest {
         m.decks[1].startAt(8000.0 + 0.3 * m.decks[1].framesPerBeat)
         assertEquals(Console.SyncState.IN_TIME, c.syncState(1), "half time keeps the tempo-only light")
     }
+
+    /** A band's tempo wanders, so its tempo is never exactly the other song's: SYNC stays lit all the same while it holds. */
+    @Test fun syncStaysLitWithALiveBand() {
+        val (m, c) = setup()
+        m.load(0, "A", 120.0); m.load(1, "B", 118.0)
+        val t = DoubleArray(500)
+        for (i in 1 until t.size) t[i] = t[i - 1] + 60 / (118.0 * (1 + 0.015 * kotlin.math.sin(i / 7.0)))
+        val band = m.decks[1].analysis!!.let { TrackAnalysis(118.0, 0.0, it.binsPerSecond, it.peak, it.bass, it.treble, beats = t) }
+        m.decks[1].load(m.decks[1].pcm!!, band, "B", "", -14.0)
+        val buf = FloatArray(1024)
+        m.decks[0].play(); m.decks[1].play()
+        repeat(100) { m.render(buf, 512) }
+        assertTrue(c.syncState(1) != Console.SyncState.IN_TIME, "not synced yet")
+        m.sync(1)
+        repeat(500) { m.render(buf, 512); assertEquals(Console.SyncState.IN_TIME, c.syncState(1), "block $it"); assertEquals(Console.SyncState.IN_TIME, c.syncState(0)) }
+        m.decks[1].jogMove(0.6); repeat(8) { m.render(buf, 512) }
+        assertEquals(Console.SyncState.DRIFTED, c.syncState(1), "pushed off the beat by hand")
+    }
 }
