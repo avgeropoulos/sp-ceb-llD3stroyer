@@ -68,7 +68,7 @@ class AutoPickerTest {
     private val picker = AutoPicker(store, mixer, { on[it] }, { t, a, changed ->
         NextSongs(store, suggester, t, a.pitch, a.onDecks, null, Direction.KEEP, quick.takeIf { a.net != AutoPicker.Net.NONE }, finder,
             auto = true, batch = if (a.net == AutoPicker.Net.METERED) AutoPicker.SMALL else null, onChange = changed)
-    }, { net }, { text, _ -> said += text }, { q -> if (offline) throw IOException("offline") else listOf(yt("short", 60), yt("hit-$q")) }, Random(1), waitMs = 20_000) { p, to -> picks += p to to }
+    }, { net }, { text, _ -> said += text }, { q -> if (offline) throw IOException("offline") else listOf(yt("short", 60)) + (1..9).map { yt("hit-$it-$q") } }, Random(1), waitMs = 20_000, restMs = 200) { p, to -> picks += p to to }
 
     @AfterTest fun end() { picker.stop() }
 
@@ -121,18 +121,65 @@ class AutoPickerTest {
         assertEquals(1, asked); assertEquals("near", (picks[1].first as SongPick.YouTube).videoId)
     }
 
-    @Test fun whenYouTubeFailsItPlaysWhatIsSavedAndSaysSoWhenThatsAll() {
+    /** Asks again and again, as Auto DJ does, until [ok]. */
+    private fun keepAsking(what: String, ok: () -> Boolean) = wait(what) { picker.find(1, 0); ok() }
+
+    @Test fun whenYouTubeFailsItIsAskedAgainThenSavedSongsPlay() {
         play(0, "seed"); save("own", 121.0); offline = true
+        keepAsking("a pick") { picks.isNotEmpty() }
+        assertEquals("own", (picks.single().first as SongPick.Saved).id)
+        assertEquals(3, asked, "asked three times"); assertTrue(said.isEmpty(), "$said")
+        // Nothing else is saved: it says so once, and goes on asking.
+        taken()
+        keepAsking("more tries") { asked >= 5 }
+        assertEquals(listOf("YouTube doesn't answer. Auto DJ keeps trying, or load a song on deck B"), said.toList())
+        // It answers again: a new song after all.
+        offline = false
+        keepAsking("a new song") { picks.size == 2 }
+        assertEquals("near", (picks[1].first as SongPick.YouTube).videoId)
+        assertEquals(1, said.size)
+    }
+
+    /** Every saved song was played already, and there's no internet: the music goes on with the one from longest ago. */
+    @Test fun songsComeRoundAgain() {
+        play(0, "seed"); net = AutoPicker.Net.NONE
+        val now = System.currentTimeMillis()
+        for ((i, id) in listOf("first", "second", "third", "fourth").withIndex()) { save(id, 121.0); store.markPlayed(id, now - 3600_000 + i * 240_000L) }
+        store.markPlayed("seed", now)
         picker.find(1, 0)
         wait("a pick") { picks.isNotEmpty() }
-        assertEquals("own", (picks.single().first as SongPick.Saved).id)
-        taken()
+        assertTrue((picks.single().first as SongPick.Saved).id in setOf("first", "second"), picks.single().first.title)
+        assertTrue(said.isEmpty(), "$said")
+    }
+
+    /** Without internet and without other songs it says so, and what it needs. */
+    @Test fun withoutInternetAndSongsItSaysSo() {
+        play(0, "seed"); net = AutoPicker.Net.NONE
         picker.find(1, 0)
         wait("said") { said.isNotEmpty() }
-        assertEquals(listOf("Auto DJ found no next song: load one on deck B"), said.toList())
-        wait("over") { picker.finding(1) == null }
-        picker.find(1, 0); Thread.sleep(300)
-        assertEquals(1, said.size, "once is enough")
+        assertEquals("Auto DJ can't find a next song without internet: load one on deck B", said.single())
+    }
+
+    /** The phone leaves Wi-Fi while songs are listened to: only a few more megabytes, and a song still comes. */
+    @Test fun offWiFiItListensToFew() {
+        play(0, "seed"); songs = (1..12).map { "s$it" }; lookMs = 700
+        picker.find(1, 0)
+        Thread.sleep(300); net = AutoPicker.Net.METERED
+        wait("a pick") { picks.isNotEmpty() }
+        assertTrue(quick.cache.size() in 1..6, "listened to ${quick.cache.size()}")
+        assertEquals("On mobile data it uses about 9 MB a song", picker.note())
+    }
+
+    /** YouTube lets no song go: one of the user's own starts the set. */
+    @Test fun firstSongsThatWontDownload() {
+        save("own"); picker.startWith(picker.starts().indexOfFirst { it.first == "Greek party" })
+        var n = 0
+        wait("one of the user's") {
+            picker.find(0, null)
+            if (picks.size > n) { n = picks.size; taken() } // the app tried, and it failed
+            picks.any { it.first is SongPick.Saved }
+        }
+        assertEquals(4, picks.size, "${picks.map { it.first.title }}")
     }
 
     /** Close to the end nobody waits: a saved song that fits is on the deck in time. */
@@ -175,10 +222,11 @@ class AutoPickerTest {
         picker.find(0, null)
         wait("mine") { picks.size == 2 }
         assertEquals("own", (picks[1].first as SongPick.Saved).id)
-        // Nothing is left that hasn't been tried.
-        taken(); picker.find(0, null)
-        wait("over") { picker.finding(0) == null }
-        assertFalse(picker.find(0, null))
+        // It wouldn't load, and nothing else is left: it says so, and tries again after a while.
+        taken()
+        wait("another try") { assertTrue(picker.find(0, null)); picks.size == 3 }
+        assertEquals("own", (picks[2].first as SongPick.Saved).id)
+        assertEquals(listOf("Auto DJ couldn't get a first song: load one and it takes over from there"), said.toList())
     }
 
     /** What Auto DJ was offered says nothing about the user. */

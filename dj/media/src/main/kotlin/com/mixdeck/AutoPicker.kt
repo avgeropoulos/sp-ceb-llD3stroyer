@@ -15,9 +15,10 @@ import kotlin.random.Random
  * The playing song gives it time, so it lets the whole list be listened to first, for at most
  * [waitMs]; near the end of the song it takes what's there. Among songs that are about as good, it
  * draws one, so no two sets are the same. When a song can't be downloaded Auto DJ asks again, and
- * gets the next best.
+ * gets the next best. When YouTube doesn't answer it's asked again a little later ([restMs]), and
+ * with nothing else a song that was played already comes round again: the music never stops for it.
  *
- * The app shows [finding] on the deck's strip, and says so when any song starts to load ([loading]).
+ * The app shows [finding] on the deck's strip, and says so once any song has started to load ([loading]).
  */
 class AutoPicker(
     private val store: TrackStore,
@@ -33,6 +34,7 @@ class AutoPicker(
     private val styleSongs: (String) -> List<YtResult> = Discovery::styleSongs,
     private val random: Random = Random.Default,
     private val waitMs: Long = WAIT_MS,
+    private val restMs: Long = REST_MS,
     /** Puts the song on the deck, downloading it first if it has to. */
     private val load: (SongPick, Placement) -> Unit,
 ) : AutoDj.Songs {
@@ -61,6 +63,8 @@ class AutoPicker(
         var over = false
         /** When its song was handed to the app (nanoTime ms), 0 = not yet. */
         var handedAt = 0L
+        /** What to tell the DJ when there's no song. */
+        @Volatile var why: String? = null
     }
 
     /** A song's suggestions, and what they say so far. ([NextSongs] reports holding its own lock, so this one mustn't need [lock].) */
@@ -78,6 +82,10 @@ class AutoPicker(
     /** Songs picked for [about] already: asked again, the next best comes. */
     private val tried = HashSet<String>()
     private var toldNone = false
+    /** When the last look for a song came to nothing (nanoTime ms), or null: the next one waits a little. */
+    private var emptyAt: Long? = null
+    /** How often YouTube was asked again for [about]. */
+    private var again = 0
     /** What the user chose to start with, or null: their own songs. */
     private var kind: Kind? = null
 
@@ -92,11 +100,16 @@ class AutoPicker(
     override fun find(onto: Int, after: Int?): Boolean {
         val seed = after?.let(song)
         synchronized(lock) {
-            job?.let { j -> if (!j.over && j.onto == onto && j.seed == seed) return true }
+            job?.let { j -> if (!j.over && !dropped(j) && j.onto == onto && j.seed == seed) return true }
             end()
             if ((seed ?: NOTHING) != about) forget(seed ?: NOTHING)
-            // Nothing plays, and there's nothing to start with (or it failed a few times).
-            if (seed == null && (kind == null && store.isEmpty() || tried.size >= MAX_STARTS || toldNone)) { forget(null); return false }
+            // Nothing plays, and there's nothing to start with.
+            if (seed == null && kind == null && store.isEmpty()) return false
+            emptyAt?.let { at ->
+                if (nowMs() - at < if (seed == null) 4 * restMs else restMs) return true
+                emptyAt = null
+                if (seed == null) tried.clear() // a first song is found from the top again
+            }
             val j = Job(onto, after, seed)
             job = j
             Thread({ work(j) }, "Auto DJ picks").apply { isDaemon = true }.start()
@@ -106,24 +119,34 @@ class AutoPicker(
 
     override fun stop() { synchronized(lock) { end(); forget(null); kind = null } }
 
-    /** Call when any song starts to load on a deck: what was being looked for isn't needed any more. */
+    override fun note(): String? = when (net()) {
+        Net.METERED -> "On mobile data it uses about $SONG_MB MB a song"
+        Net.NONE -> if (store.isEmpty()) "It needs the internet to find them" else "There's no internet now, so it plays your saved songs"
+        Net.FREE -> null
+    }
+
+    /** Call once any song has started to load on a deck (and [Mixer]'s host says so): what was being looked for isn't needed any more. */
     fun loading() { synchronized(lock) { end() } }
 
     /** What deck [deck]'s strip says while a song is being found for it, or null. */
     fun finding(deck: Int): String? = synchronized(lock) {
         val j = job?.takeIf { it.onto == deck && !it.over } ?: return null
-        // The app has the song now and says so itself; if it never does, Auto DJ may ask again.
-        if (j.handedAt != 0L && nowMs() - j.handedAt > HANDED_MS) return null
+        if (dropped(j)) return null
         if (j.seed == null) "Auto DJ is finding a first song…" else "Auto DJ is finding the next song…"
     }
+
+    /** The app got the job's song but never loaded it: Auto DJ may ask again. */
+    private fun dropped(j: Job) = j.handedAt != 0L && nowMs() - j.handedAt > HANDED_MS
 
     private fun end() { job?.over = true; job = null; lock.notifyAll() }
 
     /** Another song plays: its suggestions are new. */
     private fun forget(next: String?) {
-        found?.list?.close(); found = null; tried.clear(); toldNone = false
+        drop(); tried.clear(); toldNone = false; emptyAt = null; again = 0
         about = next
     }
+
+    private fun drop() { found?.list?.close(); found = null }
 
     private fun nowMs() = System.nanoTime() / 1_000_000
 
@@ -134,15 +157,15 @@ class AutoPicker(
         val tell = synchronized(lock) {
             if (j.over) return
             if (pick != null) { tried += idOf(pick); j.handedAt = nowMs(); false }
-            else { end(); (!toldNone).also { toldNone = true } }
+            else { end(); emptyAt = nowMs(); (j.why != null && !toldNone).also { if (it) toldNone = true } }
         }
         if (pick != null) load(pick, Placement(j.onto, sync = j.seed != null))
-        else if (tell && j.seed != null) say("Auto DJ found no next song: load one on deck ${Console.deckName(j.onto)}", j.onto)
+        else if (tell) say(j.why!!, j.onto)
     }
 
     private fun idOf(p: SongPick) = when (p) { is SongPick.Saved -> p.id; is SongPick.YouTube -> "yt_" + p.videoId; is SongPick.Spotify -> p.title }
 
-    /** The song to play after the one playing, or null when there's none. */
+    /** The song to play after the one playing, or null when there's none (yet). */
     private fun next(j: Job): SongPick? {
         val seed = store.get(j.seed!!) ?: return mine(j)
         val net = net()
@@ -150,8 +173,8 @@ class AutoPicker(
         var new: NextSongs? = null
         val f = synchronized(lock) {
             if (j.over) return null
-            // Back online: YouTube is worth asking after all.
-            if (found?.net == Net.NONE && net != Net.NONE) { found?.list?.close(); found = null }
+            // Back online, or it didn't answer the last time: YouTube is worth asking (again).
+            found?.let { if (net != Net.NONE && (it.net == Net.NONE || it.state?.failed == true)) drop() }
             found ?: Found(net).also { f ->
                 val d = mixer.decks[j.after!!]
                 new = make(seed, Ask(d.pitch, mixer.keysLocked, d.keyShift, (0..1).mapNotNull(song).toSet(), net)) { s -> f.state = s }
@@ -160,21 +183,42 @@ class AutoPicker(
             }
         }
         new?.start()
-        synchronized(lock) {
-            while (!j.over) {
+        var checked = began
+        var none = false
+        while (!none) {
+            // The phone left Wi-Fi: a few songs are enough now (what was heard already is remembered).
+            if (f.net == Net.FREE && nowMs() - checked >= NET_MS) {
+                checked = nowMs()
+                if (net() == Net.METERED) { synchronized(lock) { if (found === f) drop() }; return next(j) }
+            }
+            synchronized(lock) {
+                if (j.over) return null
                 if (song(j.after!!) != j.seed) { end(); return null } // another song plays there now: Auto DJ asks again
                 val s = f.state
                 val waited = nowMs() - began
                 val left = left(j.after)
                 val whole = s != null && s.settled && !s.busy
                 if (s != null && (whole || waited >= waitMs || left < HURRY_SEC && waited >= HURRY_MS)) {
+                    val failed = whole && s.failed && net != Net.NONE
+                    val time = left > HURRY_SEC + 2 * restMs / 1000.0
+                    // YouTube may answer the next time, and there is one: no need to settle for less yet.
+                    if (failed && time && again < MAX_AGAIN) { again++; j.why = null; return null }
                     choose(s, left, net)?.let { return it }
-                    if (whole || waited >= 2 * waitMs) return null
+                    if (whole || waited >= 2 * waitMs) {
+                        val deck = Console.deckName(j.onto)
+                        j.why = when {
+                            net == Net.NONE -> "Auto DJ can't find a next song without internet: load one on deck $deck"
+                            failed -> "YouTube doesn't answer. Auto DJ keeps trying, or load a song on deck $deck"
+                            else -> "Auto DJ found no next song: load one on deck $deck"
+                        }
+                        if (failed && time) return null
+                        none = true
+                    }
                 }
-                lock.wait(LOOK_MS)
+                if (!none) lock.wait(LOOK_MS)
             }
         }
-        return null
+        return mine(j)
     }
 
     /** Seconds until deck [k]'s song ends. */
@@ -206,8 +250,12 @@ class AutoPicker(
 
     /** A song to start with: a well-known one of the chosen kind, or one of the user's own. */
     private fun first(j: Job): SongPick? {
-        val k = synchronized(lock) { kind }
-        if (k != null && net() != Net.NONE) {
+        val (k, refused) = synchronized(lock) { kind to tried.count { it.startsWith("yt_") && !store.has(it) } }
+        val net = net()
+        j.why = (if (net == Net.NONE) "Auto DJ can't find a first song without internet" else "Auto DJ couldn't get a first song") + ": load one and it takes over from there"
+        // YouTube lets none of its songs go: rather one that's here.
+        if (refused >= MAX_FAILED) return mine(j)
+        if (k != null && net != Net.NONE) {
             val recent = store.recentlyPlayed()
             for (q in k.searches.shuffled(random)) {
                 val songs = runCatching { styleSongs(q) }.getOrDefault(emptyList()).filter { r ->
@@ -220,12 +268,15 @@ class AutoPicker(
         return mine(j)
     }
 
-    /** One of the user's own songs: with a beat, not played lately, rather one they like. */
+    /** One of the user's own songs: with a beat, not played lately (or else a long time ago), rather one they like. */
     private fun mine(j: Job): SongPick? {
         val on = (0..1).mapNotNull(song) + listOfNotNull(j.seed)
         val all = store.all().filter { t -> t.id !in on && synchronized(lock) { t.id !in tried } }
         val recent = store.recentlyPlayed()
-        val t = all.filter { it.id !in recent }.ifEmpty { all }.map { t ->
+        val t = all.filter { it.id !in recent }.ifEmpty {
+            val last = store.history().toMap()
+            all.sortedBy { last[it.id] ?: 0L }.take((all.size + 1) / 2)
+        }.map { t ->
             val x = Taste.Traits.of(t)
             t to (if (store.taste.isHidden(x.name)) -9.0 else 2 * store.taste.verdict(x, Direction.KEEP).value) + (if (t.bpm > 0) 1.0 else 0.0) + random.nextDouble()
         }.maxByOrNull { it.second }?.first ?: return null
@@ -253,13 +304,19 @@ class AutoPicker(
 
         /** So many downloads in a row failed: rather songs on the device. */
         private const val MAX_FAILED = 3
-        /** So many first songs didn't load: Auto DJ gives up. */
-        private const val MAX_STARTS = 4
         /** The app should have started loading a song this long after it got it. */
         private const val HANDED_MS = 10_000L
+        /** With no song found, it's this long until the next try (four times that when nothing plays). */
+        private const val REST_MS = 15_000L
+        /** YouTube didn't answer: so often it's asked again before a song on the device has to do. */
+        private const val MAX_AGAIN = 2
+        /** The connection is looked at this often while songs are listened to. */
+        private const val NET_MS = 1_000L
 
-        /** On mobile data only a few songs are listened to (some 5 MB; the Suggested tab takes four times that). */
+        /** On mobile data only a few songs are listened to (some 5 MB; the Suggested tab takes four times that) … */
         val SMALL = NextSongs.Batch(like = 4, twists = null)
+        /** … so that's what a song costs, with its own download. */
+        private const val SONG_MB = 9
 
         /** [about] when nothing plays. */
         private const val NOTHING = ""

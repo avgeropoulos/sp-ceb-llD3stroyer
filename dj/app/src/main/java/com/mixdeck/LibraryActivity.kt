@@ -253,7 +253,7 @@ class LibraryActivity : Activity() {
         val head = hbox()
         val bpm = if (seed.bpm > 0) "%.0f BPM".format(seed.bpm * (1 + playing.pitch)) else null
         head.addView(TextView(this).apply {
-            text = (listOf("After: ${seed.title}") + listOfNotNull(bpm, n.seedKeyLabel())).joinToString("  ·  ")
+            text = (listOf("After: ${seed.title}") + listOfNotNull(bpm, n.state.seedKey)).joinToString("  ·  ")
             setTextColor(Color.WHITE); textSize = 15f; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         dirButtons.clear()
@@ -362,8 +362,8 @@ class LibraryActivity : Activity() {
         if (shown == rowsShown || fingerDown) return
         rowsShown = shown
         rows.removeAllViews()
-        val seedKey = next?.seedKeyLabel()?.filter { it.isLetterOrDigit() }
-        val seedEnergy = next?.seedTrack?.energy ?: Float.NaN
+        val seedKey = st.seedKey?.filter { it.isLetterOrDigit() }
+        val seedEnergy = st.seed?.energy ?: Float.NaN
         st.again?.let { rows.addView(suggestionRow(it, onDeck = false, seedKey, seedEnergy)) }
         if (st.youtube.isNotEmpty()) rows.addView(sectionTitle("From YouTube"))
         for (y in st.youtube) rows.addView(youTubeRow(y, seedKey, seedEnergy))

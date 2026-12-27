@@ -128,7 +128,7 @@ class SuggestedPanel(
             "<html>After <b>${LibraryDialog.esc(it.title)}</b> <span style='color:#9a9aa8'>" +
                 LibraryDialog.esc(listOfNotNull(it.artist.ifEmpty { null },
                     if (it.bpm > 0) "%.0f BPM".format(it.bpm * (1 + app.mixer.decks[after!!].pitch)) else null,
-                    songs?.seedKeyLabel()).joinToString(" · ")) + "</span></html>"
+                    songs?.state?.seedKey).joinToString(" · ")) + "</span></html>"
         } ?: "Nothing is playing yet")
         header.font = header.font.deriveFont(14f)
         val top = JPanel(BorderLayout(8, 0))
@@ -382,14 +382,14 @@ class SuggestedPanel(
             }
             starsL.text = stars(item.rated!!.stars); starsL.foreground = Color(0xFF, 0xD5, 0x4F); starsL.font = starsL.font.deriveFont(15f)
             keyChip.isVisible = true
-            keyChip.text = KeyDisplay.moveLabel(s, showFrom = songs?.seedKeyLabel() != null)
+            keyChip.text = KeyDisplay.moveLabel(s, showFrom = songs?.state?.seedKey != null)
             keyChip.background = Color(KeyDisplay.moveColor(s) ?: 0xFF5A5A66.toInt())
             val pct = Math.round(s.pitchToSync * 1000) / 10.0 // rounded first, so there's no "−0.0%"
             tempo.text = if (s.track.bpm > 0) "%+.1f%%".format(pct).replace('-', '−') else "no beat"
             // With key lock voices stay natural, so more tempo change is fine.
             val room = if (app.mixer.keysLocked) 1.6 else 1.0
             tempo.foreground = when { abs(pct) >= 10 * room -> Color(0xFF, 0x52, 0x52); abs(pct) >= 6 * room -> Color(0xFF, 0xB3, 0x00); else -> Color(0xE6, 0xE6, 0xEC) }
-            energy.text = energyText(songs?.seedTrack?.energy ?: Float.NaN, s.track.energy)
+            energy.text = energyText(songs?.state?.seed?.energy ?: Float.NaN, s.track.energy)
             return this
         }
     }

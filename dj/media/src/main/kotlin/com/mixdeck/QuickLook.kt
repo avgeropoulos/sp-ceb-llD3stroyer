@@ -62,6 +62,7 @@ class QuickLook(
     }
 
     private fun look(r: YtResult, isCancelled: () -> Boolean, check: () -> Unit): TrackProfile {
+        dir.mkdirs() // the phone may have emptied its cache meanwhile
         val piece = File.createTempFile("look_" + r.id + ".", ".part", dir)
         val bodySec: Double
         val pcm = try {

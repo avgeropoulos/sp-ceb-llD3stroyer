@@ -145,8 +145,8 @@ class TrackStore(private val baseDir: File) {
     private fun waveFile(id: String) = File(dir, "$id.wave")
     private fun gridFile(id: String) = File(dir, "$id.grid")
 
-    /** Song [id] is saved. (An empty file, left by a crash in the middle of saving, doesn't count: the song is fetched again.) */
-    fun has(id: String) = audioFile(id).exists() && metaFile(id).length() > 0
+    /** Song [id] is saved and can be read (one that an older version left half written, when it crashed, is fetched again). */
+    fun has(id: String) = audioFile(id).exists() && get(id) != null
 
     /**
      * Hold this while checking [has], downloading and saving song [id] (see [withLock]), so the same

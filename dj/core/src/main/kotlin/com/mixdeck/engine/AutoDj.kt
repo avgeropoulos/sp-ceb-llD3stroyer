@@ -20,7 +20,7 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
         /**
          * Put the best song to play after the one on deck [after] on deck [onto], downloading it if
          * it has to (null [after]: nothing plays, so any good song to start with). Asked again after
-         * a while if none came. Returns false when there's nothing to choose from.
+         * a while if none came. Returns false when nothing plays and there's nothing to start with.
          */
         fun findSong(onto: Int, after: Int?): Boolean
 
@@ -48,6 +48,9 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
         /** The next first song is of kind [i] of [starts]. */
         fun startWith(i: Int)
 
+        /** What the DJ should know when it's switched on (what it costs on mobile data), or null. */
+        fun note(): String? = null
+
         /** Auto DJ was switched off. */
         fun stop()
     }
@@ -71,6 +74,10 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
     private var lastDeck: Int? = null
     private var lastPcm: Pcm? = null
     private var told: Any? = null
+    /** It said that it needs a first song. */
+    private var toldFirst = false
+    /** Looks in a row at a free deck with no song on its way. */
+    private var free = 0
     /** The plan Auto DJ gave MIX to follow. */
     private var handed: MixPlan? = null
     @Volatile private var thread: Thread? = null
@@ -81,7 +88,7 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
     /** [ownThread] false: the caller calls [tick] (tests). */
     @Synchronized internal fun start(ownThread: Boolean) {
         if (on) return
-        plan = null; asked = null; askedAbout = null; lastDeck = null; lastPcm = null; told = null; handed = null
+        plan = null; asked = null; askedAbout = null; lastDeck = null; lastPcm = null; told = null; toldFirst = false; free = 0; handed = null
         state = State.FINDING
         if (!ownThread) return
         // Known as [thread] before it runs: it stops as soon as it isn't the current one.
@@ -164,7 +171,10 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
         val ready = order.firstOrNull { waiting(it) } ?: if (last == null) order.firstOrNull { d[it].loaded && left(it) > RESUME_SEC } else null
         if (ready == null) {
             set(State.FINDING, null)
-            return if (last != null && d[last].loaded) find(1 - last, last, nowMs) else find(order.first(), null, nowMs)
+            // A song the DJ picked is on its way, to either deck: that's the one to start with.
+            val onto = if (last != null && d[last].loaded) 1 - last else order.first()
+            if (host.coming(1 - onto)) return
+            return find(onto, last?.takeIf { d[it].loaded }, nowMs)
         }
         val fresh = host.fresh(ready)
         synchronized(mixer.lock) {
@@ -216,15 +226,21 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
     }
 
     private fun find(onto: Int, after: Int?, nowMs: Long) {
-        if (host.coming(onto)) return
+        // A song that was on its way and never came (its download failed): the next one soon.
+        if (host.coming(onto)) { free = 0; askedAt = nowMs - ASK_AGAIN_MS + FAILED_MS; return }
+        // Two looks: between a download and its loading there's a moment when nothing seems to be coming.
+        if (++free < 2) return
         // Asked once for each song that plays; again after a while if nothing came of it.
         val about = after?.let { mixer.decks[it].pcm } ?: this
         if (about === askedAbout && nowMs - askedAt < ASK_AGAIN_MS) return
         askedAt = nowMs; askedAbout = about
-        if (!host.findSong(onto, after)) { stop(); host.say("Auto DJ needs a first song: load one and it takes over from there", -1) }
+        if (!host.findSong(onto, after) && !toldFirst) { toldFirst = true; host.say("Auto DJ needs a first song: load one and it takes over from there", -1) }
     }
 
-    private fun set(s: State, p: MixPlan?) { synchronized(this) { if (on) { state = s; plan = p } } }
+    private fun set(s: State, p: MixPlan?) {
+        if (s != State.FINDING) free = 0
+        synchronized(this) { if (on) { state = s; plan = p } }
+    }
 
     companion object {
         /** "1:05" */
@@ -239,7 +255,9 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
         private const val RESUME_SEC = 20.0
         /** Another song on its way is waited for until this long before the blend has to start. */
         private const val SWAP_SEC = 20.0
-        /** If no song came (a failed download), the host is asked again after this long. */
+        /** If no song came, the host is asked again after this long … */
         private const val ASK_AGAIN_MS = 15_000L
+        /** … or after this, when one was on its way. */
+        private const val FAILED_MS = 1_500L
     }
 }

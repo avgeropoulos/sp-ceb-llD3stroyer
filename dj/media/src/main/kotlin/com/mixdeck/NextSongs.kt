@@ -96,6 +96,11 @@ class NextSongs(
         val hidden: String? = null,
         /** The first complete list: YouTube has answered (or can't), its songs were listened to, and the ones on the device are in. */
         val settled: Boolean = false,
+        /** YouTube couldn't be asked and there are no songs from it: it may well answer the next time. */
+        val failed: Boolean = false,
+        /** The song the suggestions follow, and its key as you hear it ("8A", "3A↑", "~8A") or null, for the tab's header and rows. */
+        val seed: Track? = null,
+        val seedKey: String? = null,
     ) {
         val busy get() = checking != null || listening != null || finding != null
     }
@@ -122,6 +127,8 @@ class NextSongs(
     /** The songs on the device, read once (off the UI thread), and the ones played lately. */
     private val library: List<Track> by lazy { store.all() }
     private val recent: Set<String> by lazy { store.recentlyPlayed(now = clock()) }
+    /** When the songs were played last, for a set that has to play some again. */
+    private val lastPlayed: Map<String, Long> by lazy { store.history().toMap() }
 
     // Guarded by [lock]:
     private var seed: Track? = seed
@@ -143,20 +150,19 @@ class NextSongs(
     private var shownAt = 0L
     /** The user took or refused one of the suggestions: then the others were seen for a reason. */
     private var answered = false
-    @Volatile var state = State(direction, youtubeOn = quick != null); private set
+    @Volatile var state = State(direction, youtubeOn = quick != null, seed = seed, seedKey = seed?.let(::keyLabel)); private set
 
     /** What's known about this point of the set. Reads files: not from the UI thread. */
     private val moment: NextMoment? by lazy {
         seed?.let { sd -> NextMoment(sd, taste, SetSoFar.before(store.history(), sd.id, clock()).take(SetSoFar.ARTISTS_BACK).mapNotNull(store::get)) }
     }
 
-    val seedTrack: Track? get() = synchronized(lock) { seed }
+    private val seedTrack: Track? get() = synchronized(lock) { seed }
 
     private fun now(sd: Track) = NowPlaying(sd.profile(), seedPitch, keyLock, keyShift)
 
-    /** The playing song's key as you hear it ("8A", "3A↑", "~8A"), for the tab's header. */
-    fun seedKeyLabel(): String? {
-        val sd = seedTrack ?: return null
+    /** See [State.seedKey]. */
+    private fun keyLabel(sd: Track): String? {
         val k = sd.key ?: return null
         if (sd.keyConfidence < 0.15f) return null
         val st = if (keyLock) keyShift.toDouble() else MusicalKey.semitonesForSpeed(1 + seedPitch)
@@ -259,6 +265,7 @@ class NextSongs(
         if (background) return
         moment // reads files the first time: not under the lock
         recent
+        if (auto) lastPlayed
         synchronized(lock) {
             val s = rank(f(state))
             state = s
@@ -281,7 +288,10 @@ class NextSongs(
             return Ranked(s, NextRank.rate(s, e, m.title, dir), e.mixedBefore >= NextRank.MIXED)
         }
         val played = played()
-        val best = tracks.filter { it.analyzed && it.id !in exclude && it.id !in recent && traits(it).name.let { n -> n !in played && !taste.isHidden(n) } }
+        val free = tracks.filter { it.analyzed && it.id !in exclude && !taste.isHidden(traits(it).name) }
+        val best = free.filter { it.id !in recent && traits(it).name !in played }
+            // Auto DJ, with every song on the device played already: the ones from longest ago come round again.
+            .ifEmpty { if (auto) free.sortedBy { lastPlayed[it.id] ?: 0L }.take((free.size + 1) / 2) else emptyList() }
             .map(::rated)
             .sortedWith(compareByDescending<Ranked> { it.score }
                 .thenBy { if (it.track.bpm > 0 && sd.bpm > 0) abs(it.s.pitchToSync) else 1.0 }
@@ -296,7 +306,7 @@ class NextSongs(
         }
         val listening = if (board.checking) Progress(board.roundDone, board.roundTotal, "") else null
         return base.copy(direction = dir, list = list.filter { it !== again }.take(MAX_SHOWN), again = again, waiting = waiting?.takeIf { it.analyzed }?.let(::rated), youtube = yt, listening = listening,
-            librarySize = tracks.count { it.id !in exclude }, settled = youtubeIn && read && listening == null)
+            librarySize = tracks.count { it.id !in exclude }, settled = youtubeIn && read && listening == null, seed = sd, seedKey = keyLabel(sd))
     }
 
     /** Songs by name, whatever the upload. */
@@ -344,6 +354,7 @@ class NextSongs(
         val cancelled = { closed || stops != asked || (background && !goOn()) }
         searcher.execute {
             var note: String? = null
+            var failed = false
             try {
                 update { it.copy(finding = looking, note = null) }
                 val sd = seedTrack ?: sd0 // the check may have given it a key meanwhile
@@ -377,10 +388,10 @@ class NextSongs(
                     else -> "No more songs like this one."
                 }
             } catch (e: Throwable) {
-                if (!cancelled()) note = "Couldn't ask YouTube: ${Problems.explain(e)}"
+                if (!cancelled()) { note = "Couldn't ask YouTube: ${Problems.explain(e)}"; failed = true }
             } finally {
                 val none = synchronized(lock) { searching = false; youtubeIn = true; board.ids.isEmpty() }
-                if (!closed) update { it.copy(finding = null, note = note ?: it.note) }
+                if (!closed) update { it.copy(finding = null, note = note ?: it.note, failed = failed && none) }
                 // Nothing from YouTube: then the songs on the device are worth checking for Auto DJ, too.
                 if (auto && none && !closed) runCatching { worker.execute { checkLibrary() } }
             }

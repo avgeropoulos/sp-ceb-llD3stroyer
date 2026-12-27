@@ -91,10 +91,35 @@ class AutoDjTest {
         assertNotNull(r.dj.secondsToMix()).let { assertTrue(abs(it - 29.5) < 1.5, "in $it s") }
     }
 
-    @Test fun withNothingToChooseFromItSaysSoAndStops() {
+    /** Nothing to start with: it says so, and takes over from the song the DJ loads. */
+    @Test fun withNothingToChooseFromItWaitsForTheDj() {
         val r = Rig(mutableListOf())
-        r.switchOn(); r.run(0.5)
-        assertFalse(r.dj.on); assertEquals(1, r.said.size); assertTrue("first song" in r.said[0])
+        r.switchOn(); r.run(40.0)
+        assertTrue(r.dj.on); assertEquals(1, r.said.size, "said once: ${r.said}"); assertTrue("first song" in r.said[0])
+        assertTrue(r.asked.size in 2..4, "asked again now and then: ${r.asked.size}")
+        r.load(1, song()); r.run(1.0)
+        assertTrue(r.mixer.decks[1].playing); assertEquals(1f, r.mixer.crossfader)
+    }
+
+    /** With nothing playing, a song the DJ picked is waited for, whichever deck it's for. */
+    @Test fun theDjsOwnFirstSongIsWaitedFor() {
+        val r = Rig(mutableListOf(song()))
+        r.onItsWay = 1
+        r.switchOn(); r.run(3.0)
+        assertTrue(r.asked.isEmpty(), "${r.asked}")
+        r.load(1, song()); r.onItsWay = -1; r.run(0.5)
+        assertTrue(r.mixer.decks[1].playing); assertFalse(r.mixer.decks[0].loaded)
+    }
+
+    /** A download that fails is followed by the next song soon, and a moment between two steps of a load isn't one. */
+    @Test fun aSongThatNeverCameIsReplacedSoon() {
+        val r = Rig(mutableListOf(song()))
+        r.load(0, song()); r.mixer.decks[0].play()
+        r.onItsWay = 1; r.switchOn(); r.run(2.0)
+        r.onItsWay = -1; r.run(0.1); r.onItsWay = 1; r.run(2.0)
+        assertTrue(r.asked.isEmpty(), "a moment without it: ${r.asked}")
+        r.onItsWay = -1; r.run(2.5)
+        assertEquals(listOf(1 to 0), r.asked.map { it.first to it.second })
     }
 
     /** Songs whose parts aren't known still blend before the end. */

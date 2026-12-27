@@ -771,7 +771,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
     private fun autoOn() {
         if (autoDj.on) return
         // First, so what Auto DJ says itself stays on the line.
-        say("Auto DJ is on: it picks the next songs and mixes them. $tapCap AUTO again to stop it", ms = 6000)
+        say("Auto DJ is on: it picks the next songs and mixes them. ${host.autoSongs?.note() ?: "$tapCap AUTO again to stop it"}", ms = 6000)
         autoDj.start()
     }
 
