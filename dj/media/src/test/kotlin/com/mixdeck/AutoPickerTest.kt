@@ -72,9 +72,9 @@ class AutoPickerTest {
 
     @AfterTest fun end() { picker.stop() }
 
-    private fun save(id: String, bpm: Double = 120.0) {
+    private fun save(id: String, bpm: Double = 120.0, sec: Double = 200.0) {
         store.audioFile(id).writeBytes(ByteArray(4))
-        store.save(Track(id, "Title $id", "Band $id", "file", 200.0, bpm, 0.0, -10.0, keyIndex = MusicalKey.fromCamelot("8A")!!.index,
+        store.save(Track(id, "Title $id", "Band $id", "file", sec, bpm, 0.0, -10.0, keyIndex = MusicalKey.fromCamelot("8A")!!.index,
             keyConfidence = 0.8f, energy = 6f, featuresVersion = Track.FEATURES_VERSION, gridVersion = Track.GRID_VERSION))
     }
 
@@ -138,6 +138,23 @@ class AutoPickerTest {
         keepAsking("a new song") { picks.size == 2 }
         assertEquals("near", (picks[1].first as SongPick.YouTube).videoId)
         assertEquals(1, said.size)
+    }
+
+    /** A 20-second clip that fits perfectly is no next song, nor is an hour-long mix: only when nothing else is left. */
+    @Test fun clipsAndLongMixesComeLast() {
+        net = AutoPicker.Net.NONE
+        save("clip", 120.0, sec = 20.0); save("hour", 120.0, sec = 3600.0); save("song", 131.0)
+        play(0, "seed")
+        assertTrue(picker.find(1, 0)); wait("a pick") { picks.size == 1 }; taken()
+        assertEquals("song", (picks[0].first as SongPick.Saved).id)
+        on[1] = "song"
+        assertTrue(picker.find(1, 0)); wait("another") { picks.size == 2 }
+        assertTrue((picks[1].first as SongPick.Saved).id in listOf("clip", "hour"), "better than silence")
+        // The same when nothing plays yet.
+        picker.stop(); on.fill(null); mixer.decks[0].eject()
+        val first = AutoPicker(store, mixer, { null }, { _, _, _ -> error("no seed") }, { net }, { _, _ -> }, { emptyList() }, Random(3), restMs = 50) { p, _ -> picks += p to Placement(0, false) }
+        assertTrue(first.find(0, null)); wait("a first song") { picks.size == 3 }; first.stop()
+        assertTrue((picks[2].first as SongPick.Saved).id in listOf("song", "seed"), "${picks[2].first}")
     }
 
     /** Every saved song was played already, and there's no internet: the music goes on with the one from longest ago. */

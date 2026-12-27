@@ -238,7 +238,7 @@ class AutoPicker(
             r.rated.score - (if (r.s == null) UNHEARD else 0.0) - (if (slow) SLOW else 0.0))
         for (r in listOfNotNull(s.again) + s.list) if (r.track.id !in tried) all += Choice(SongPick.Saved(r.track.id, r.track.title),
             // New songs are more fun than what's been on the device for weeks, unless they cost something.
-            r.score - if (net == Net.FREE && r !== s.again) SAVED else 0.0)
+            r.score - (if (net == Net.FREE && r !== s.again) SAVED else 0.0) - (if (r.track.durationSec in SONG_SEC) 0.0 else NO_SONG))
         val best = all.maxOfOrNull { it.score } ?: return null
         val good = all.filter { it.score >= best - NEAR }
         var x = random.nextDouble() * good.sumOf { weight(it.score - best) }
@@ -268,7 +268,7 @@ class AutoPicker(
         return mine(j)
     }
 
-    /** One of the user's own songs: with a beat, not played lately (or else a long time ago), rather one they like. */
+    /** One of the user's own songs: with a beat, not played lately (or else a long time ago), rather one they like, no clip or hour-long mix if there's another. */
     private fun mine(j: Job): SongPick? {
         val on = (0..1).mapNotNull(song) + listOfNotNull(j.seed)
         val all = store.all().filter { t -> t.id !in on && synchronized(lock) { t.id !in tried } }
@@ -278,7 +278,7 @@ class AutoPicker(
             all.sortedBy { last[it.id] ?: 0L }.take((all.size + 1) / 2)
         }.map { t ->
             val x = Taste.Traits.of(t)
-            t to (if (store.taste.isHidden(x.name)) -9.0 else 2 * store.taste.verdict(x, Direction.KEEP).value) + (if (t.bpm > 0) 1.0 else 0.0) + random.nextDouble()
+            t to (if (store.taste.isHidden(x.name)) -9.0 else 2 * store.taste.verdict(x, Direction.KEEP).value) + (if (t.bpm > 0) 1.0 else 0.0) + (if (t.durationSec in SONG_SEC) 0.0 else -5.0) + random.nextDouble()
         }.maxByOrNull { it.second }?.first ?: return null
         return SongPick.Saved(t.id, t.title)
     }
@@ -299,8 +299,11 @@ class AutoPicker(
         private const val UNHEARD = 8.0
         /** … a song that's on the device already … */
         private const val SAVED = 6.0
-        /** … and one that has to be downloaded when that's not likely to work out. */
+        /** … one that has to be downloaded when that's not likely to work out … */
         private const val SLOW = 40.0
+        /** … and something saved that's shorter or longer than a song (a clip, an hour-long mix): only when there's nothing else. */
+        private const val NO_SONG = 100.0
+        private val SONG_SEC = 60.0..900.0
 
         /** So many downloads in a row failed: rather songs on the device. */
         private const val MAX_FAILED = 3
