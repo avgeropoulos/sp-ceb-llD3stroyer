@@ -3,7 +3,6 @@ package com.mixdeck.desktop
 import com.mixdeck.ui.Guide
 import com.mixdeck.ui.Menus
 import java.awt.BorderLayout
-import java.awt.Dimension
 import java.awt.FlowLayout
 import java.io.File
 import java.text.DateFormat
@@ -20,11 +19,11 @@ import javax.swing.JPanel
 import javax.swing.JScrollPane
 import javax.swing.SwingUtilities
 
-/** A list of choices, like the phone's menus. Click one (or press Enter) to pick it; Esc closes. */
-class MenuDialog(owner: java.awt.Frame, title: String, items: List<Pair<String, () -> Unit>>) : JDialog(owner, title, true) {
+/** A list of choices, like the phone's menus. Click one (or press Enter) to pick it; Esc closes. It opens where [current], the one that's picked now, is in sight. */
+class MenuDialog(owner: java.awt.Frame, title: String, items: List<Pair<String, () -> Unit>>, current: Int = -1) : JDialog(owner, title, true) {
     init {
         val list = JList(items.map { it.first }.toTypedArray()).apply {
-            fixedCellHeight = 38
+            fixedCellHeight = 38; visibleRowCount = items.size
             border = BorderFactory.createEmptyBorder(6, 6, 6, 6)
             font = font.deriveFont(14f)
         }
@@ -35,17 +34,27 @@ class MenuDialog(owner: java.awt.Frame, title: String, items: List<Pair<String, 
             SwingUtilities.invokeLater { items[i].second() }
         }
         list.addMouseListener(object : java.awt.event.MouseAdapter() {
-            override fun mouseReleased(e: java.awt.event.MouseEvent) { pick() }
+            // (One that opens while a pad is held can get the end of that press: it picks nothing. Nor does another button.)
+            private var pressed = false
+            override fun mousePressed(e: java.awt.event.MouseEvent) { pressed = SwingUtilities.isLeftMouseButton(e) }
+            override fun mouseReleased(e: java.awt.event.MouseEvent) { if (pressed && SwingUtilities.isLeftMouseButton(e)) pick() }
         })
         list.getInputMap().put(javax.swing.KeyStroke.getKeyStroke("ENTER"), "pick")
         list.actionMap.put("pick", object : javax.swing.AbstractAction() { override fun actionPerformed(e: java.awt.event.ActionEvent?) = pick() })
         rootPane.registerKeyboardAction({ dispose() }, javax.swing.KeyStroke.getKeyStroke("ESCAPE"), javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW)
-        contentPane.add(list)
+        // It scrolls when the screen is lower than that.
+        contentPane.add(JScrollPane(list, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER).apply { border = null })
         pack()
-        setSize(maxOf(width, 460), height)
-        setLocationRelativeTo(owner)
+        place(maxOf(width + SCROLL_BAR, 460), height)
+        if (current in items.indices) {
+            validate(); list.selectedIndex = current
+            list.scrollRectToVisible(list.getCellBounds(maxOf(0, current - 2), minOf(items.size - 1, current + 2)))
+        }
     }
 }
+
+/** Room for a scroll bar. */
+internal const val SCROLL_BAR = 12
 
 /** Saved mixes in ~/Music/MixDeck. */
 object MixFiles {
@@ -130,8 +139,7 @@ class MixesDialog(private val app: App) : JDialog(app.frame, "My mixes", true) {
         })
         contentPane.add(p)
         refresh()
-        size = Dimension(760, 520)
-        setLocationRelativeTo(app.frame)
+        place(760, 520)
     }
 
     private fun refresh() {
@@ -176,8 +184,7 @@ class HelpDialog(private val app: App) : JDialog(app.frame, "Help & guide", true
         buttons.add(JButton("Close").apply { addActionListener { dispose() } })
         contentPane.add(JScrollPane(pane), BorderLayout.CENTER)
         contentPane.add(buttons, BorderLayout.SOUTH)
-        size = Dimension(900, 720)
-        setLocationRelativeTo(app.frame)
+        place(900, 720)
         SwingUtilities.invokeLater { pane.caretPosition = 0 }
     }
 

@@ -5,7 +5,6 @@ import com.mixdeck.midi.MidiParser
 import com.mixdeck.midi.MidiRouter
 import java.awt.BorderLayout
 import java.awt.Color
-import java.awt.Dimension
 import java.awt.FlowLayout
 import javax.sound.midi.MidiDevice
 import javax.sound.midi.MidiMessage
@@ -156,8 +155,7 @@ class MidiDialog(private val app: App) : JDialog(app.frame, MidiRouter.TITLE, tr
             override fun windowClosed(e: java.awt.event.WindowEvent) { tick.stop(); router.learning = null; router.onLearned = null }
         })
         defaultCloseOperation = DISPOSE_ON_CLOSE
-        size = Dimension(520, 620)
-        setLocationRelativeTo(app.frame)
+        place(520, 620)
     }
 
     private fun row(i: Int) = MidiAction.ALL[i].let { MidiRouter.row(it, router.map.controlFor(it)?.control) }

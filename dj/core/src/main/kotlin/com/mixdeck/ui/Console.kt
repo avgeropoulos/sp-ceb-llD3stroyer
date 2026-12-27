@@ -534,7 +534,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
                     bars[k] = m
                 }
             }
-            val p = if (d.durationSec > 0) (d.positionSec / d.durationSec).toFloat() else 0f
+            val p = if (d.durationSec > 0) (d.positionSec / d.durationSec).toFloat().coerceIn(0f, 1f) else 0f
             // The parts of the song take the bottom of the strip, when they're known.
             val map = a.map?.takeIf { d.durationSec > 0 }
             val stripH = if (map != null) (r.height() * 0.16f).coerceAtLeast(3f) else 0f
@@ -1150,7 +1150,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         ctls += Btn(cell(4, 3, 4), { "OUT" }, loopCol, lit = { d().loopOn }, textScale = 0.85f) {
             act {
                 val dk = decks[i]
-                if (dk.loopOn || (dk.loopIn >= 0 && dk.loopOut > dk.loopIn)) dk.loopToggle() else dk.loopOutHere(quantize)
+                if (dk.loopOn || (dk.loopIn >= 0 && dk.loopOut > dk.loopIn)) dk.loopToggle(quantize) else dk.loopOutHere(quantize)
             }
         }.h("Loop end / exit")
         val fxCol = 0xFFB388FF.toInt()
@@ -1536,10 +1536,11 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
             c.drawText(n.text, r.centerX(), r.centerY() - (text.descent() + text.ascent()) / 2, text)
             return
         }
-        // Too long for one line: two smaller lines.
+        // Too long for one line: two smaller lines, or three.
         text.textSize = r.height() * 0.26f
         var lines = wrapFixed(n.text, maxW)
-        if (lines.size > 2) lines = listOf(lines[0], ellipsize(lines.drop(1).joinToString(" "), maxW))
+        if (lines.size > 2) { text.textSize = r.height() * 0.24f; lines = wrapFixed(n.text, maxW) }
+        if (lines.size > 3) lines = lines.take(2) + ellipsize(lines.drop(2).joinToString(" "), maxW)
         val widest = lines.maxOf { text.measureText(it) }
         if (widest > maxW) text.textSize *= maxW / widest
         val lh = text.textSize * 1.15f

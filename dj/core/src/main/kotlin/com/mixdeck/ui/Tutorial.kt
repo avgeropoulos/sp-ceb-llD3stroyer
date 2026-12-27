@@ -82,8 +82,8 @@ object Tutorials {
             TutorialStep(listOf("hc0_0"), "Jump back",
                 "Now tap 1 again: the song jumps back to your bookmark, on the beat."),
             TutorialStep(listOf("loop0_4", "half0", "double0"), "Loops",
-                "Tap 4 to repeat the last 4 beats over and over. That's how DJs stretch a part of a song. " +
-                    "Try ½ and ×2 to make the loop shorter or longer, then tap 4 again to let the song continue.",
+                "Tap 4 to repeat 4 beats over and over. That's how DJs stretch a part of a song. " +
+                    "Try ½ and ×2 to make the loop shorter or longer. Then tap 4, once or twice, until no loop button is lit: the song goes on.",
                 done = { m -> if (m.da().loopOn) loopWasOn = true; loopWasOn && !m.da().loopOn }),
             TutorialStep(listOf("info1", "jog1"), "Deck B: Grillz",
                 "\"Grillz\" is waiting on deck B. Don't press play yet. First we get it ready so it blends in smoothly."),

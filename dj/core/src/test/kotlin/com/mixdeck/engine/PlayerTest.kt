@@ -57,6 +57,14 @@ class PlayerTest {
         assertEquals((end + 1) * 0.01, m.decks[0].positionSec, 0.011, "nothing was skipped")
     }
 
+    /** A moment without memory (somebody picked a mix that's far too long) doesn't end the music. */
+    @Test fun aMomentWithoutMemory() {
+        val m = mixer(); val written = AtomicInteger(); val full = java.util.concurrent.atomic.AtomicBoolean(true)
+        m.tap = { _, _ -> if (written.get() == 20 && full.getAndSet(false)) throw OutOfMemoryError("test") }
+        val p = Player(m, 441, retryMs = 5) { Out(Int.MAX_VALUE, written) }
+        p.start(); wait("the music goes on") { written.get() > 60 }; p.stop()
+    }
+
     /** It can be started again after it was stopped, and starting it twice doesn't play twice. */
     @Test fun startAndStop() {
         val m = mixer(); val written = AtomicInteger(); val opened = AtomicInteger()

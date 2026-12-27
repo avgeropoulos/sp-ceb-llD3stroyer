@@ -172,7 +172,7 @@ enum class FxType(val label: String) { ECHO("ECHO"), FLANGER("FLANGER"), REVERB(
  */
 class EffectUnit(private val sr: Int) {
     var type = FxType.ECHO
-        set(v) { if (v != field) { field = v; clear(); cut = true } }
+        set(v) { if (v != field) { field = v; hush(); cut = true } }
     /** What still rang was cut off: the mixer smooths that over ([Deck.takeCut]). */
     internal var cut = false
     var on = false
@@ -188,9 +188,9 @@ class EffectUnit(private val sr: Int) {
     private val echoBuf = Array(2) { FloatArray(echoLen) }
     private var echoPos = 0
     private var echoDelay = sr / 2.0
-    /** How far the echo's input is on, 0..1: it eases in and out over 20 ms (an S-curve), so the repeats never click. */
-    private var echoRamp = 0f
-    private val echoRampStep = 1f / (sr * 0.02f)
+    /** How far the echo or reverb is fed, 0..1: it eases in and out over 20 ms, so what they repeat never clicks. */
+    private var fed = 0f
+    private val fedStep = 1f / (sr * 0.02f)
     // Flanger
     private val flBuf = Array(2) { FloatArray(2048) }
     private var flPos = 0
@@ -216,18 +216,25 @@ class EffectUnit(private val sr: Int) {
 
     private fun scaleLen(n: Int) = (n * sr / 44100.0).toInt().coerceAtLeast(1)
 
-    fun clear() {
+    /** Nothing of what played so far is left in it. */
+    fun clear() { hush(); flBuf.forEach { it.fill(0f) } }
+
+    /** Whatever still rings stops. (The flanger keeps the last moments of the song, for when it's chosen.) */
+    private fun hush() {
         echoBuf.forEach { it.fill(0f) }
         combs.forEach { c -> c.forEach { it.fill(0f) } }; aps.forEach { a -> a.forEach { it.fill(0f) } }
         combLp.forEach { it.fill(0f) }; revTail = 0
-        ramp = 0f; holdCount = 0
+        ramp = 0f; fed = 0f; holdCount = 0
     }
 
     private fun ease() { ramp = if (on) minOf(1f, ramp + rampStep) else maxOf(0f, ramp - rampStep) }
 
+    /** The next sample of [fed], as an S-curve. */
+    private fun feed(): Float { fed = if (on) minOf(1f, fed + fedStep) else maxOf(0f, fed - fedStep); return fed * fed * (3 - 2 * fed) }
+
     /** Processes one interleaved stereo block in place. */
     fun process(buf: FloatArray, frames: Int) {
-        if (type != FxType.FLANGER) for (i in 0 until frames) { // (so that it knows the last moments when it's chosen)
+        if (type != FxType.FLANGER) for (i in 0 until frames) {
             flBuf[0][flPos] = buf[i * 2]; flBuf[1][flPos] = buf[i * 2 + 1]; flPos = (flPos + 1) % flBuf[0].size
         }
         when (type) {
@@ -240,13 +247,11 @@ class EffectUnit(private val sr: Int) {
 
     private fun echo(buf: FloatArray, frames: Int) {
         val target = (beats * beatSeconds * sr).coerceIn(sr * 0.02, echoLen - 2.0)
-        val input = if (on) 1f else 0f
         for (i in 0 until frames) {
             amt += (amount - amt) * glide
             val feedback = 0.35f + 0.4f * amt
             val wet = 0.4f + 0.6f * amt
-            echoRamp = if (echoRamp < input) minOf(input, echoRamp + echoRampStep) else maxOf(input, echoRamp - echoRampStep)
-            val echoIn = echoRamp * echoRamp * (3 - 2 * echoRamp)
+            val input = feed()
             echoDelay += (target - echoDelay) * 0.0005
             var rp = echoPos - echoDelay
             if (rp < 0) rp += echoLen
@@ -255,7 +260,7 @@ class EffectUnit(private val sr: Int) {
                 val b = echoBuf[ch]
                 val d = b[r0] + (b[r1] - b[r0]) * fr
                 val x = buf[i * 2 + ch]
-                b[echoPos] = x * echoIn + d * feedback
+                b[echoPos] = x * input + d * feedback
                 buf[i * 2 + ch] = x + d * wet
             }
             echoPos = (echoPos + 1) % echoLen
@@ -289,9 +294,9 @@ class EffectUnit(private val sr: Int) {
     private fun reverb(buf: FloatArray, frames: Int) {
         if (on) revTail = sr * 4 else if (revTail <= 0) return
         revTail -= frames
-        val input = if (on) 0.05f else 0f
         val damp = 0.3f
         for (i in 0 until frames) {
+            val input = 0.05f * feed()
             amt += (amount - amt) * glide
             val feedback = 0.80f + 0.12f * amt
             val wet = 0.25f + 0.55f * amt
@@ -333,6 +338,36 @@ class EffectUnit(private val sr: Int) {
             buf[i * 2] += (hold[0] - buf[i * 2]) * ramp; buf[i * 2 + 1] += (hold[1] - buf[i * 2 + 1]) * ramp
         }
     }
+}
+
+/**
+ * Where the sound is cut and goes on with something else, it goes on from the last sample and leaves it
+ * over [most] samples: no click, and whatever comes next is whole from its first moment.
+ */
+internal class Seam(private val most: Int) {
+    /** This sample's sound, set by [next]. */
+    var left = 0.0; private set
+    var right = 0.0; private set
+    private var offL = 0.0; private var offR = 0.0
+    private var len = most; private var todo = 0
+    private var cut = false
+
+    /** The next sample doesn't go on from the last one. Smoothed over fewer samples ([over]) if the next cut comes soon. */
+    fun cut(over: Int = most) { cut = true; len = over.coerceIn(1, most) }
+
+    fun next(l: Double, r: Double) {
+        if (cut) { cut = false; offL = left - l; offR = right - r; todo = len }
+        left = l; right = r
+        if (todo > 0) { val f = todo.toDouble() / len; left += offL * f; right += offR * f; todo-- }
+    }
+
+    /** A block of interleaved stereo, with a [cut] before it or not. */
+    fun process(buf: FloatArray, frames: Int, cut: Boolean) {
+        if (cut) cut()
+        for (i in 0 until frames) { next(buf[i * 2].toDouble(), buf[i * 2 + 1].toDouble()); buf[i * 2] = left.toFloat(); buf[i * 2 + 1] = right.toFloat() }
+    }
+
+    fun clear() { left = 0.0; right = 0.0; todo = 0; cut = false }
 }
 
 /** Passes interleaved stereo on [frames] frames later. */

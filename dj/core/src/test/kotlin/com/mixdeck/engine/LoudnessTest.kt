@@ -37,6 +37,18 @@ class LoudnessTest {
         assertEquals(-20.0, Loudness.lufs(tone(8000, 1500.0 to -20.0)), 0.5, "a long one")
     }
 
+    /** Whatever the tempo, and wherever the beat falls: 85.7 BPM is a beat every 0.7 s, as often as it listens. */
+    @Test fun theBeatDoesNotMatter() {
+        val sr = 44100
+        for (beat in listOf(0.7, 0.35, 0.5, 1.4, 0.6980, 0.4326)) {
+            val all = listOf(0.0, 0.2, 0.4, 0.6, 0.8).map { from ->
+                val x = FloatArray(sr * 200) { i -> val t = (i.toDouble() / sr / beat + from) % 1; (0.8 * (1 - t).pow(6.0) * sin(2 * PI * 200 * i / sr)).toFloat() }
+                Loudness.lufs(ShortArrayPcm.fromFloats(x, x, sr))
+            }
+            assertTrue(all.max() - all.min() < 0.3, "a beat every $beat s: $all")
+        }
+    }
+
     /** Two songs with the same main part play equally loud, however long and quiet the rest of one is. */
     @Test fun aQuietEndingDoesNotMakeASongLouder() {
         val sr = 44100; val r = Random(4)

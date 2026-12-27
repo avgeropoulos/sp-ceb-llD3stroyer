@@ -50,24 +50,10 @@ class Mixer(val sampleRate: Int) {
     private var lastVa = Float.NaN
     private var lastVb = Float.NaN
     private var lastMaster = Float.NaN
-    private val seams = Array(2) { Seam((sampleRate * 0.003).toInt()) }
-
-    /** What's heard of a deck, after its faders. When its sound is cut off, this goes on from the last sample and leaves it over [len] samples: no click. */
-    private class Seam(private val len: Int) {
-        private var endL = 0f; private var endR = 0f
-        private var offL = 0f; private var offR = 0f; private var left = 0
-
-        fun process(buf: FloatArray, frames: Int, cut: Boolean) {
-            if (frames == 0) return
-            if (cut) { offL = endL - buf[0]; offR = endR - buf[1]; left = len }
-            for (i in 0 until minOf(left, frames)) {
-                val f = (left - i).toFloat() / len
-                buf[i * 2] += offL * f; buf[i * 2 + 1] += offR * f
-            }
-            left = maxOf(0, left - frames)
-            endL = buf[frames * 2 - 2]; endR = buf[frames * 2 - 1]
-        }
-    }
+    /** For each deck after its faders, the headphone side of the split cue, and all of it when the split cue goes on or off. */
+    private val seams = Array(4) { Seam((sampleRate * 0.003).toInt()) }
+    /** What the last block was made with: the split cue, and which decks were in the headphones. */
+    private var wasSplit = false; private var cuedA = false; private var cuedB = false
 
     /** The channel gains (crossfader and MIX, before the volume faders) the last block ended on, for deck A and B. */
     val channelGains: Pair<Float, Float> get() = lastXa to lastXb
@@ -209,7 +195,8 @@ class Mixer(val sampleRate: Int) {
                 bufA[k] *= ga; bufB[k] *= gb
             }
         }
-        seams[0].process(bufA, frames, a.takeCut()); seams[1].process(bufB, frames, b.takeCut())
+        val cutA = a.takeCut(); val cutB = b.takeCut()
+        seams[0].process(bufA, frames, cutA); seams[1].process(bufB, frames, cutB)
         for (i in 0 until frames) {
             val m = m0 + (m1 - m0) * (i + 1) * inv
             for (k in i * 2..i * 2 + 1) {
@@ -223,7 +210,8 @@ class Mixer(val sampleRate: Int) {
         for (i in 0 until frames * 2) { val v = abs(out[i]); if (v > peak) peak = v }
         masterLevel = maxOf(peak, masterLevel * 0.85f)
         tap?.invoke(out, frames)
-        if (!splitCue) cueLine.clear() else {
+        if (!splitCue) { cueLine.clear(); seams[2].clear() } else {
+            seams[2].process(bufCue, frames, !wasSplit || cutA && a.headphone || cutB && b.headphone || cuedA != a.headphone || cuedB != b.headphone)
             cueLine.process(bufCue, frames)
             for (i in 0 until frames) {
                 val mono = (out[i * 2] + out[i * 2 + 1]) * 0.5f
@@ -232,6 +220,9 @@ class Mixer(val sampleRate: Int) {
                 out[i * 2 + 1] = cue
             }
         }
+        seams[3].process(out, frames, wasSplit != splitCue)
+        if (wasSplit != splitCue) for (i in 0 until frames * 2) out[i] = out[i].coerceIn(-1f, 1f)
+        wasSplit = splitCue; cuedA = a.headphone; cuedB = b.headphone
     }
 
     companion object {

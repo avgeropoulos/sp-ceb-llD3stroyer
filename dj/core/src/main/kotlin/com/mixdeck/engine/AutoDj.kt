@@ -97,7 +97,8 @@ class AutoDj(private val mixer: Mixer, private val host: Host) {
         // Known as [thread] before it runs: it stops as soon as it isn't the current one.
         val t = Thread({
             while (on && Thread.currentThread() === thread) {
-                try { tick(System.nanoTime() / 1_000_000) } catch (e: Exception) { e.printStackTrace() }
+                // (Out of memory for a moment, even saying so can fail.)
+                try { tick(System.nanoTime() / 1_000_000) } catch (e: Throwable) { try { e.printStackTrace() } catch (_: Throwable) { } }
                 try { Thread.sleep(TICK_MS) } catch (e: InterruptedException) { break }
             }
         }, "Auto DJ").apply { isDaemon = true }

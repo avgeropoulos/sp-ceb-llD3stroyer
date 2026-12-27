@@ -7,10 +7,15 @@ import com.mixdeck.ui.Menus.Settings
 import java.awt.BorderLayout
 import java.awt.Color
 import java.awt.Component
+import java.awt.Container
 import java.awt.Dimension
 import java.awt.FlowLayout
 import java.awt.Font
 import java.awt.GridLayout
+import java.awt.Rectangle
+import java.awt.event.FocusAdapter
+import java.awt.event.FocusEvent
+import javax.swing.AbstractButton
 import javax.swing.BorderFactory
 import javax.swing.Box
 import javax.swing.BoxLayout
@@ -22,6 +27,7 @@ import javax.swing.JDialog
 import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JRadioButton
+import javax.swing.JScrollPane
 import javax.swing.JSlider
 import javax.swing.JToggleButton
 import javax.swing.KeyStroke
@@ -35,8 +41,7 @@ class SettingsDialog(app: App) : JDialog(app.frame, Settings.TITLE, true) {
         rootPane.defaultButton = panel.done
         rootPane.registerKeyboardAction({ dispose() }, KeyStroke.getKeyStroke("ESCAPE"), JComponent.WHEN_IN_FOCUSED_WINDOW)
         pack()
-        size = Dimension(maxOf(width, 560), maxOf(height, 400))
-        setLocationRelativeTo(app.frame)
+        place(maxOf(width, 560) + SCROLL_BAR, maxOf(height, 400))
     }
 }
 
@@ -68,6 +73,7 @@ class SettingsPanel(
             indent(small(wrapped(Settings.getReadyNote(computer = true)))),
         ))
         cols.add(column(Settings.MIXING, *mixing().toTypedArray()))
+        keepInSight(cols)
 
         val footer = JPanel().apply { layout = BoxLayout(this, BoxLayout.Y_AXIS) }
         footer.add(row(JLabel("MixDeck ${Version.name}").bold(), JButton(Settings.CHECK).apply { addActionListener { checkUpdates() } }))
@@ -82,7 +88,9 @@ class SettingsPanel(
             add(JPanel(FlowLayout(FlowLayout.RIGHT, 0, 0)).apply { add(this@SettingsPanel.done) }, BorderLayout.SOUTH)
         }
         border = BorderFactory.createEmptyBorder(16, 18, 12, 18)
-        add(cols, BorderLayout.CENTER)
+        // On a low screen the window is lower than all this: then it scrolls, and Done stays in sight.
+        add(JScrollPane(cols, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER)
+            .apply { border = null; verticalScrollBar.unitIncrement = 16 }, BorderLayout.CENTER)
         add(JPanel(BorderLayout()).apply { border = BorderFactory.createEmptyBorder(12, 0, 0, 0); add(bottom) }, BorderLayout.SOUTH)
     }
 
@@ -98,6 +106,7 @@ class SettingsPanel(
         }
 
         val caption = small(Settings.mixCaption(mixer.autoMix.bars, mixer.autoMix.style))
+            .roomFor(AutoMix.LENGTHS.flatMap { bars -> AutoMix.STYLES.map { Settings.mixCaption(bars, it) } })
         val group = ButtonGroup()
         val lengths = JPanel(FlowLayout(FlowLayout.LEFT, 6, 0))
         for (bars in AutoMix.LENGTHS) {
@@ -108,7 +117,7 @@ class SettingsPanel(
         }
 
         // Smooth / Echo out / Filter / Quick, two by two so they fit the column.
-        val styleCaption = small(wrapped(Settings.styleCaption(mixer.autoMix.style)))
+        val styleCaption = small(wrapped(Settings.styleCaption(mixer.autoMix.style))).roomFor(AutoMix.STYLES.map { wrapped(Settings.styleCaption(it)) })
         val styleGroup = ButtonGroup()
         val styles = JPanel(GridLayout(2, 2, 6, 6)).apply { border = BorderFactory.createEmptyBorder(0, 6, 4, 0) }
         for (style in AutoMix.STYLES) {
@@ -135,10 +144,22 @@ class SettingsPanel(
         )
     }
 
+    /** On a low screen, Settings scrolls to whatever the Tab key gets to in [c]. */
+    private fun keepInSight(c: Container) {
+        for (x in c.components) {
+            if (x is AbstractButton || x is JSlider) x.addFocusListener(object : FocusAdapter() {
+                override fun focusGained(e: FocusEvent) { (x as JComponent).scrollRectToVisible(Rectangle(0, 0, x.width, x.height)) }
+            })
+            if (x is Container) keepInSight(x)
+        }
+    }
+
     private fun slider(title: String, value: Float, set: (Float) -> Unit): JComponent {
         val pct = JLabel(Settings.percent(value))
         val s = JSlider(0, 100, (value * 100).toInt()).apply {
             addChangeListener { pct.text = Settings.percent(this.value / 100f); set(this.value / 100f) }
+            // Page Up and Page Down scroll Settings on a low screen, instead of moving a volume by a tenth.
+            for (key in listOf("PAGE_UP", "PAGE_DOWN")) getInputMap().put(KeyStroke.getKeyStroke(key), "none")
         }
         return JPanel(BorderLayout(8, 2)).apply {
             add(JLabel(title), BorderLayout.NORTH)
@@ -164,6 +185,11 @@ class SettingsPanel(
     private fun label(s: String) = JLabel(s).bold()
     private fun JLabel.bold() = apply { font = font.deriveFont(Font.BOLD) }
     private fun small(s: String) = JLabel(s).apply { foreground = grey; font = font.deriveFont(font.size2D - 1f) }
+    /** Room for the longest of [texts]: nothing moves (or drops off the end) when another one of them is shown. */
+    private fun JLabel.roomFor(texts: List<String>) = apply {
+        val all = texts.map { small(it).preferredSize }
+        preferredSize = Dimension(all.maxOf { it.width }, all.maxOf { it.height }); verticalAlignment = JLabel.TOP
+    }
     private fun indent(c: JComponent) = JPanel(FlowLayout(FlowLayout.LEFT, 0, 0)).apply {
         border = BorderFactory.createEmptyBorder(0, 4, 0, 0); add(c)
         maximumSize = Dimension(Int.MAX_VALUE, preferredSize.height)

@@ -3,7 +3,6 @@ package com.mixdeck.desktop
 import com.mixdeck.Net
 import com.mixdeck.Problems
 import com.mixdeck.UpdatePolicy
-import com.mixdeck.ui.Menus
 import org.json.JSONObject
 import java.awt.BorderLayout
 import java.awt.FlowLayout
@@ -304,7 +303,7 @@ class DesktopUpdater(
         val rel = available ?: return
         val problem = Install.problem()
         val notes = rel.notes.removePrefix("What's new: ").trim()
-        val msg = Menus.lines("MixDeck ${rel.name} is out (you have ${Version.name}).\n\nWhat's new: $notes")
+        val msg = "MixDeck ${rel.name} is out (you have ${Version.name}).\n\nWhat's new: $notes"
         if (problem != null) {
             val c = JOptionPane.showOptionDialog(app.frame, "$msg\n\n$problem", "Update available", JOptionPane.DEFAULT_OPTION,
                 JOptionPane.INFORMATION_MESSAGE, null, arrayOf("Download it in my browser", "Later"), "Later")

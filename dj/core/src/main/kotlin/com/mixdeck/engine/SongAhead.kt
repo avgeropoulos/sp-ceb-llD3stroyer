@@ -220,9 +220,7 @@ internal class SongAhead {
         val skip = max(1, top.step / 4) - 1
         var bent = 0f // how much the wave bends from frame to frame: the treble
         for (i in 0 until n) {
-            val f = first + i
-            var a = 0f; var b = 0f
-            if (f >= 0 && f < p.frames) { a = p.left(f); b = p.right(f) }
+            val a = p.leftAt(first + i); val b = p.rightAt(first + i)
             l[HISTORY + i] = a; r[HISTORY + i] = b
             if (i and skip == 0) {
                 val m = a + b

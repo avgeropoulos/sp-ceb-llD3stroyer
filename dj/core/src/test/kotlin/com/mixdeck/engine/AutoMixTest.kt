@@ -727,6 +727,22 @@ class AutoMixTest {
         assertFalse(m.a.playing); assertTrue(m.b.playing)
     }
 
+    /** Someone moves a song while MIX counts down: what's drawn as the place where both play is where they will, or nothing at all. */
+    @Test fun thePlanIsWhereItHappens() {
+        fun counting(): Mixer { val m = mappedSetup(playSec = 42.0); m.autoMix.follow(assertNotNull(m.autoMix.planFor(0, 1, patient = true, maxWait = 1e9))); assertEquals(AutoMix.State.ARMED, m.autoMix.state); return m }
+        val cued = counting(); val p = cued.autoMix.plan!!; assertEquals(96.0, p.outBeat); assertEquals(32.0, p.inBeat)
+        cued.b.seekFraction(5 * 4 * 60.0 / 124 / 60); cued.b.cueDown(true); cued.run(2)
+        assertEquals(p.copy(inBeat = 20.0), cued.autoMix.plan)
+        while (!cued.b.playing) cued.run(1)
+        assertTrue(abs(cued.b.beatPosition() - 20) < 0.05, "B at ${cued.b.beatPosition()}")
+        // A hand on the old song for a moment: the same place.
+        val held = counting(); held.a.jogTouch(true); held.run(20); held.a.jogTouch(false); held.run(20); assertEquals(p, held.autoMix.plan)
+        val jumped = counting(); jumped.a.beatJump(-32.0); jumped.run(2)
+        assertEquals(null, jumped.autoMix.plan) // (on the next bar now, wherever that is)
+        while (!jumped.b.playing) jumped.run(1)
+        assertTrue(jumped.a.beatPosition() < 70, "A at ${jumped.a.beatPosition()}")
+    }
+
     /** Another song on the deck, a new cue or another MIX length: a place that was found before that isn't used. */
     @Test fun aPlanForSomethingElseIsntFollowed() {
         for (change in listOf<(Mixer) -> Unit>({ m -> m.b.load(smoothB, mapped(124.0, Triple(SongMap.Kind.INTRO, 8, 0f), Triple(SongMap.Kind.PEAK, 23, 0.9f)), "Another", "", -14.0) },

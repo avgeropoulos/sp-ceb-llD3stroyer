@@ -17,17 +17,20 @@ object Loudness {
     /** What silence measures. */
     const val SILENT = -70.0
 
+    /** The golden ratio: its multiples never fall into a pattern. */
+    private const val GOLDEN = 0.6180339887498949
+
     fun lufs(pcm: Pcm): Double {
         val sr = pcm.sampleRate.toDouble(); val n = pcm.frames
         val block = min((0.4 * sr).toInt(), n)
         if (block <= 0) return SILENT
-        // A block every 0.7 s says as much as the whole song (within 0.1 dB), and never keeps step with a
-        // beat. Of a mix of hours, 600 blocks will do.
+        // A block every 0.7 s says as much as the whole song (within 0.1 dB); of a mix of hours, 600 will do.
+        // They're spread unevenly: in step with the beat (at 85.7 BPM) each would hear the same part of it.
         val step = max(0.7 * sr, n / 600.0)
         val warm = (0.05 * sr).toInt()
         val left = Ear(sr); val right = Ear(sr)
         val power = DoubleArray(1 + ((n - block) / step).toInt()) { k ->
-            val from = (k * step).toInt()
+            val from = min(n - block, ((k + k * GOLDEN % 1) * step).toInt())
             left.clear(); right.clear()
             for (i in max(0, from - warm) until from) { left.hear(pcm.left(i)); right.hear(pcm.right(i)) }
             var sum = 0.0

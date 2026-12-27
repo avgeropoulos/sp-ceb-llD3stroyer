@@ -78,6 +78,8 @@ internal class KeyLock(private val sr: Int) {
     /** What was playing before a jump, and the samples left of the crossfade out of it. */
     private val before = Voice()
     private var swap = 0
+    /** In such a crossfade: another jump waits for the end of it, but a start doesn't. */
+    val jumping get() = swap > 0
     private var swapLen = 1
 
     /** Read speed (the pitch) in track frames per output sample, gliding to [speedTo]. */
@@ -182,13 +184,13 @@ internal class KeyLock(private val sr: Int) {
     private var readL = 0.0
     private var readR = 0.0
 
-    /** The recording at [pos], between frames like the vinyl reader does it, with silence before and after the song. */
+    /** The recording at [pos], between frames like the vinyl reader does it. */
     private fun read(p: Pcm, pos: Double) {
         val i = floor(pos).toInt()
         val t = pos - i
         if (i < 1 || i + 2 >= p.frames) {
-            readL = SongAhead.cubic(leftOr0(p, i - 1), leftOr0(p, i), leftOr0(p, i + 1), leftOr0(p, i + 2), t)
-            readR = SongAhead.cubic(rightOr0(p, i - 1), rightOr0(p, i), rightOr0(p, i + 1), rightOr0(p, i + 2), t)
+            readL = SongAhead.cubic(p.leftAt(i - 1).toDouble(), p.leftAt(i).toDouble(), p.leftAt(i + 1).toDouble(), p.leftAt(i + 2).toDouble(), t)
+            readR = SongAhead.cubic(p.rightAt(i - 1).toDouble(), p.rightAt(i).toDouble(), p.rightAt(i + 1).toDouble(), p.rightAt(i + 2).toDouble(), t)
         } else if (t == 0.0) {
             readL = p.left(i).toDouble(); readR = p.right(i).toDouble()
         } else {
@@ -196,9 +198,6 @@ internal class KeyLock(private val sr: Int) {
             readR = SongAhead.cubic(p.right(i - 1).toDouble(), p.right(i).toDouble(), p.right(i + 1).toDouble(), p.right(i + 2).toDouble(), t)
         }
     }
-
-    private fun leftOr0(p: Pcm, i: Int) = if (i in 0 until p.frames) p.left(i).toDouble() else 0.0
-    private fun rightOr0(p: Pcm, i: Int) = if (i in 0 until p.frames) p.right(i).toDouble() else 0.0
 
     /** A fade's shape: 0..1, flat at both ends. */
     private fun ease(x: Double) = x * x * (3 - 2 * x)

@@ -27,6 +27,7 @@ import java.awt.Graphics
 import java.awt.Graphics2D
 import java.awt.KeyboardFocusManager
 import java.awt.Point
+import java.awt.Rectangle
 import java.awt.event.KeyEvent
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
@@ -184,9 +185,11 @@ class App : Console.Host {
         frame.contentPane.add(panel, BorderLayout.CENTER)
         frame.iconImages = listOf(16, 32, 64, 128, 256).map { AppIcon.render(it) }
         runCatching { java.awt.Taskbar.getTaskbar().iconImage = AppIcon.render(512) }
+        // As it was left last time; at first as big as looks good, or as the screen allows.
         frame.minimumSize = Dimension(1100, 560)
-        frame.size = Dimension(1600, 820)
-        frame.setLocationRelativeTo(null)
+        frame.addPropertyChangeListener("graphicsConfiguration") { frame.fitMinimum(frame.room()) } // (on another screen now)
+        if (savedPlace()?.let { frame.placeBack(it) } != true) frame.place(WIDE, HIGH)
+        if (prefs.getBoolean("windowFull", false)) frame.extendedState = JFrame.MAXIMIZED_BOTH
         frame.isVisible = true
         midiIn.start()
         installKeys()
@@ -480,7 +483,7 @@ class App : Console.Host {
     override fun choose(title: String, items: List<Pair<String, String>>, current: Int, pick: (Int) -> Unit) {
         SwingUtilities.invokeLater {
             val rows = items.mapIndexed { i, (name, about) -> (if (i == current) "● " else "   ") + "$name  ·  $about" to { pick(i) } }
-            MenuDialog(frame, title, rows).isVisible = true
+            MenuDialog(frame, title, rows, current).isVisible = true
         }
     }
 
@@ -501,6 +504,9 @@ class App : Console.Host {
         }
     }
 
+    /** Where the window was the last time it didn't fill the screen. */
+    private fun savedPlace() = prefs.get("window", "").split(' ').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 4 }?.let { Rectangle(it[0], it[1], it[2], it[3]) }
+
     internal fun saveSettings() {
         prefs.putFloat("master", mixer.master); prefs.putFloat("sampler", mixer.sampler.volume)
         prefs.putFloat("bassVol", mixer.bass.volume); prefs.put("bassSound", mixer.bass.sound.name); prefs.put("pads", mixer.sampler.encode())
@@ -509,6 +515,12 @@ class App : Console.Host {
         prefs.putBoolean("splitCue", mixer.splitCue); prefs.putBoolean("getReady", getReady)
         prefs.putInt("mixBars", mixer.autoMix.bars)
         prefs.put("mixStyle", mixer.autoMix.style.name)
+        if (frame.isShowing && frame.extendedState and JFrame.ICONIFIED == 0) {
+            val full = frame.extendedState and JFrame.MAXIMIZED_BOTH == JFrame.MAXIMIZED_BOTH
+            prefs.putBoolean("windowFull", full)
+            val at = if (full) frame.placeWhenFull(savedPlace()) else frame.bounds
+            prefs.put("window", "${at.x} ${at.y} ${at.width} ${at.height}")
+        }
         runCatching { prefs.flush() }
     }
 
@@ -712,8 +724,8 @@ class App : Console.Host {
 
     // ------------------------------------------------------------------ helpers
 
-    fun error(msg: String) = JOptionPane.showMessageDialog(frame, Menus.lines(msg), "MixDeck", JOptionPane.ERROR_MESSAGE)
-    fun info(title: String, msg: String) = JOptionPane.showMessageDialog(frame, Menus.lines(msg), title, JOptionPane.INFORMATION_MESSAGE)
+    fun error(msg: String) = JOptionPane.showMessageDialog(frame, msg, "MixDeck", JOptionPane.ERROR_MESSAGE)
+    fun info(title: String, msg: String) = JOptionPane.showMessageDialog(frame, msg, title, JOptionPane.INFORMATION_MESSAGE)
     private fun deckName(i: Int) = if (i == 0) "A" else "B"
     private fun stamp(ms: Long = System.currentTimeMillis()) = SimpleDateFormat("d MMM yyyy HH.mm", Locale.getDefault()).format(Date(ms))
 
