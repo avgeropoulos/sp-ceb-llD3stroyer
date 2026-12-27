@@ -106,6 +106,8 @@ class Deck(val index: Int, private val sr: Int) {
     val localBpm get() = analysis?.bpmAt(positionSec) ?: 0.0
     /** The band's tempo wanders: its beats are known one by one. */
     val moves get() = analysis?.beats != null
+    /** The tempo its slider is set to, where the play head is. */
+    internal val pace get() = localBpm * (1 + pitch)
     /** The tempo the deck is playing at right now. */
     val effectiveBpm get() = localBpm * (1 + pitch) * (1 + bend)
     /** How fast it plays, or would (1 = as recorded). */
@@ -240,10 +242,10 @@ class Deck(val index: Int, private val sr: Int) {
     /** Jumps keeping the beat phase if quantize is on and the deck is playing. */
     private fun jumpTo(target: Double, quantize: Boolean) {
         if (quantize && playing && bpm > 0) {
+            // To the place nearest the target that's as far into its beat as the deck is now.
             val t = beatOf(target)
-            var d = beatPhase() - (t - floor(t))
-            if (d > 0.5) d -= 1
-            position = frameOf(t + d)
+            val d = beatPosition() - t
+            position = frameOf(t + d - d.roundToLong()).coerceAtLeast(0.0)
         } else {
             position = target
         }
@@ -330,7 +332,10 @@ class Deck(val index: Int, private val sr: Int) {
         }
     }
 
-    fun beatAtOrBefore(pos: Double): Double = if (bpm <= 0) pos else frameOf(floor(beatOf(pos)))
+    /** Whatever a push on the jog wheel still does stops. */
+    internal fun stopBend() { bend = 0.0 }
+
+    fun beatAtOrBefore(pos: Double): Double = if (bpm <= 0) pos else frameOf(floor(beatOf(pos) + ON_IT))
 
     fun nearestBeat(pos: Double): Double =
         if (bpm <= 0) pos else frameOf(beatOf(pos).roundToLong().toDouble()).coerceAtLeast(0.0)
@@ -355,7 +360,7 @@ class Deck(val index: Int, private val sr: Int) {
     fun beatPosition(): Double = if (bpm <= 0) 0.0 else beatOf(position)
 
     /** Index of the beat under the play head (beat 0 is the grid anchor). */
-    fun beatIndex(): Long = floor(beatPosition()).toLong()
+    fun beatIndex(): Long = floor(beatPosition() + ON_IT).toLong()
 
     /**
      * Sets the tempo slider so this deck plays at [targetBpm] (or half/double it if that's closer,
@@ -387,7 +392,7 @@ class Deck(val index: Int, private val sr: Int) {
         matchTempo(master.tempoFrom(master.position) * (1 + master.pitch), tempoFrom(from))
         if (playing && master.playing) {
             // At double time every other beat meets one of the master's; at half time, each meets every other one.
-            val r = effectiveBpm / master.effectiveBpm
+            val r = pace / master.pace
             val per = if (r > 1.5) 2.0 else if (r < 0.67) 0.5 else 1.0
             val every = minOf(1.0, per)
             var d = (master.beatPosition() * per - beatPosition()) % every
@@ -539,6 +544,9 @@ class Deck(val index: Int, private val sr: Int) {
     companion object {
         /** The furthest [keyShift] goes: further, voices sound unnatural. */
         const val MAX_KEY_SHIFT = 3
+
+        /** A place this close to the next beat (in beats) is on it: the sums are off by a hair. */
+        private const val ON_IT = 1e-6
 
         /** A wandering tempo is matched over this many beats ([syncTo]); [BeatLock] sees to the rest. */
         private const val SYNC_BEATS = 16.0

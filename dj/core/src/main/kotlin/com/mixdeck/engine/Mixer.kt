@@ -66,7 +66,7 @@ class Mixer(val sampleRate: Int) {
     /** MIX: the one-tap blend into the song waiting on the other deck. */
     val autoMix = AutoMix(this)
 
-    /** MIX was tapped: start a blend, or take over the one that's running. */
+    /** MIX was tapped: start a blend, or take over the one that's running. Don't hold [lock] ([AutoMix.pressed]). */
     fun mixPressed() = autoMix.pressed()
 
     /** Keeps the two songs on the same beat once they are. */
@@ -74,8 +74,9 @@ class Mixer(val sampleRate: Int) {
 
     /** Matches deck [i]'s tempo and phase to the other deck, and keeps it on its beat while both play. */
     fun sync(i: Int) {
+        if (beatLock.byMix) return // MIX keeps them together, and sees to the tempos
         decks[i].syncTo(decks[1 - i])
-        if (live(0) && live(1)) beatLock.hold(i, atOnce = true)
+        if (live(0) && live(1) && !autoMix.synced(i)) beatLock.hold(i, atOnce = true)
     }
 
     /**
@@ -114,7 +115,7 @@ class Mixer(val sampleRate: Int) {
         if (d.previewing || d.playing) { d.playPause(); return }
         val bp = d.beatPosition()
         val inTime = quantize && live(1 - i) && d.bpm > 0 && o.bpm > 0 &&
-            abs(d.effectiveBpm / o.effectiveBpm - 1) < (if (d.moves || o.moves) 0.03 else 0.005) && abs(bp - Math.round(bp)) < 0.02
+            abs(d.pace / o.pace - 1) < (if (d.moves || o.moves) 0.03 else 0.005) && abs(bp - Math.round(bp)) < 0.02
         if (!inTime) { d.playPause(); return }
         val phase = o.beatPhase()
         if (phase <= 0.2) { d.startAt(d.beatsAfter(d.position, phase)); beatLock.hold(i, atOnce = true) }

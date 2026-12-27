@@ -882,7 +882,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         if (am.state != AutoMix.State.IDLE || to == null || mixInto() != null) {
             // Close to the best place: that's where it goes.
             val best = if (bestPlaceSoon() != null) autoDj.plan else null
-            act { if (best != null && autoMix.state == AutoMix.State.IDLE) autoMix.follow(best) else mixPressed() }
+            if (best != null && am.state == AutoMix.State.IDLE) am.follow(best) else mixer.mixPressed()
             return
         }
         val coming = host.loadingText(to) != null || host.upNext(to) != null
@@ -1032,7 +1032,7 @@ class Console(private val mixer: Mixer, private val host: Host, val computer: Bo
         // MIX: tap to blend into the waiting song (tap again to take over); hold to change its length.
         ctls += Btn(RectF(cx, pad, cx + cw * 1.6f, topH), { mixLabel() }, dim, lit = { mixLit() },
             colorOf = { mixColor() }, tapOnUp = true, progress = { mixProgress() },
-            onLong = { if (mixer.autoMix.state == AutoMix.State.IDLE) cycleMixLength() else act { mixPressed() } }) {
+            onLong = { if (mixer.autoMix.state == AutoMix.State.IDLE) cycleMixLength() else mixer.mixPressed() }) {
             mixTapped()
         }.h("Blend into the waiting song").k("mix")
         cx += cw * 1.6f + pad

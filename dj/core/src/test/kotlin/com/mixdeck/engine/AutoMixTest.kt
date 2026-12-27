@@ -231,14 +231,17 @@ class AutoMixTest {
     /** Turning a knob MIX moves (LOW, or the mids and highs it eases) or a volume fader also takes over; so does a second tap. */
     @Test fun otherControlsTakeOver() {
         for (touch in listOf<(Mixer) -> Unit>({ it.b.eqLow = -0.5f }, { it.a.volume = 0.8f }, { it.b.volume = 0.7f },
-            { it.b.eqHigh = 0.3f }, { it.a.eqMid = -0.4f }, { it.mixPressed() })) {
+            { it.b.eqHigh = 0.3f }, { it.a.eqMid = -0.4f }, { it.b.pitch += 0.01 }, { it.a.pitch -= 0.01 }, { it.mixPressed() })) {
             val m = setup()
             m.mixPressed()
             while (m.autoMix.state != AutoMix.State.RUNNING || m.autoMix.done < 2) m.run(1)
             touch(m)
+            val tempos = m.a.pitch to m.b.pitch
             m.run(1)
             assertEquals(AutoMix.State.IDLE, m.autoMix.state)
             assertTrue(m.autoMix.message!!.startsWith("You've got it: MIX stopped at bar 1 of 8"))
+            m.run(12 * sr / block) // (past the middle of the blend, where MIX would move the tempos)
+            assertEquals(tempos, m.a.pitch to m.b.pitch, "nothing moves a tempo any more")
         }
         // While waiting for the bar: a second tap cancels and B stays stopped.
         val m = setup()
@@ -729,6 +732,39 @@ class AutoMixTest {
         assertFalse(m.a.playing); assertTrue(m.b.playing)
     }
 
+    /** Another song on the deck, a new cue or another MIX length: a place that was found before that isn't used. */
+    @Test fun aPlanForSomethingElseIsntFollowed() {
+        for (change in listOf<(Mixer) -> Unit>({ m -> m.b.load(smoothB, mapped(124.0, Triple(SongMap.Kind.INTRO, 8, 0f), Triple(SongMap.Kind.PEAK, 23, 0.9f)), "Another", "", -14.0) },
+            { m -> m.b.seekFraction(5 * 4 * 60.0 / 124 / 60); m.b.cueDown(true) }, { it.autoMix.bars = 8 })) {
+            val m = mappedSetup(playSec = 42.0) // beat 84; the outro is at 96
+            val p = assertNotNull(m.autoMix.planFor(0, 1, patient = true, maxWait = 1e9))
+            change(m)
+            m.autoMix.follow(p)
+            assertEquals(AutoMix.State.ARMED, m.autoMix.state)
+            assertTrue(m.autoMix.plan !== p); assertTrue(m.autoMix.beatsToStart() <= AutoMix.PRESS_WAIT)
+        }
+        val m = mappedSetup(playSec = 42.0)
+        val p = assertNotNull(m.autoMix.planFor(0, 1, patient = true, maxWait = 1e9))
+        m.autoMix.follow(p); assertTrue(m.autoMix.plan === p, "nothing changed: this very one")
+    }
+
+    /** The search for the best place in a song takes a while: the music must not wait for it. */
+    @Test fun planningDoesntHoldUpTheMusic() {
+        val m = mappedSetup()
+        var held = 0; var free = 0
+        val a = m.b.analysis!!
+        val watched = object : AbstractList<SongMap.Section>() {
+            override val size get() = a.map!!.sections.size
+            override fun get(index: Int): SongMap.Section { if (Thread.holdsLock(m.lock)) held++ else free++; return a.map!!.sections[index] }
+        }
+        val map = a.map!!.let { SongMap(it.firstBar, it.loud, it.drums, it.bass, it.vocals, watched) }
+        m.b.load(smoothB, TrackAnalysis(a.bpm, a.firstBeatSec, a.binsPerSecond, a.peak, a.bass, a.treble, map = map), "B", "", -14.0)
+        held = 0; free = 0
+        m.mixPressed()
+        assertNotNull(m.autoMix.plan)
+        assertTrue(free > 50 && held < free / 10, "$held looks at the song's parts while the music waits, $free while it plays")
+    }
+
     /** A loop on the old song can't be planned around: MIX goes by the bars alone. */
     @Test fun loopsAndUnknownPartsGoByTheBars() {
         val m = mappedSetup()
@@ -772,6 +808,7 @@ class AutoMixTest {
             val late = (m.b.beatPosition() - first) * 60 / 152 - (at - Math.round(at)) * 60 / 120
             assertTrue(abs(late) < 0.006, "$what: B is ${late * 1000} ms late") // (within a block: a song can't start before its first sound)
             val startB = tape.n
+            assertFalse("Bass" in m.autoMix.message!!, "$what: no basses to swap: ${m.autoMix.message}")
             m.run(1)
             assertEquals(1f, m.autoMix.channelGains(m.crossfaderGains()).second, 0.01f, "$what: at full volume at once")
             var left = -1.0
@@ -798,6 +835,18 @@ class AutoMixTest {
         assertEquals(AutoMix.State.IDLE, m.autoMix.state)
         assertTrue(m.a.playing); assertFalse(m.b.playing); assertFalse(m.a.fx.on)
         assertEquals(0f, m.a.eqLow); assertEquals(1f, m.a.dryLevel); assertEquals(0f, m.crossfader)
+    }
+
+    /** The same when someone touches the new song's deck in those beats, or takes its song off: it hasn't been heard. */
+    @Test fun touchingTheNewDeckBeforeAnEchoOutCancelsIt() {
+        for (touch in listOf<(Mixer) -> Unit>({ it.b.eqMid = 0.2f }, { it.b.eject() }, { it.b.volume = 0.5f })) {
+            val m = farApart(known = true)
+            m.mixPressed()
+            while (m.autoMix.state != AutoMix.State.RUNNING || m.autoMix.done < 1.5) m.run(1)
+            touch(m); m.run(2)
+            assertEquals("MIX cancelled", m.autoMix.message)
+            assertTrue(m.a.playing); assertFalse(m.b.playing); assertEquals(0f, m.a.eqLow); assertEquals(1f, m.a.dryLevel)
+        }
     }
 
     /** The old song ends while MIX gets the echo ready: the new one starts there all the same. */

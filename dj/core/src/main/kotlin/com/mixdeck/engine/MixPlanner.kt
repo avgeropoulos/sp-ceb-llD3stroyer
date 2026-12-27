@@ -31,6 +31,9 @@ data class MixPlan(
      */
     val inBy: Double = 1.0,
 ) {
+    /** What it was made for ([AutoMix.follow] checks that it still is so). */
+    internal var asked: AutoMix.Question? = null
+
     /** The beat of the blend around which the basses swap: a bar line, halfway through the new song's rise. */
     val swapAt: Double get() = swapAt(beats, inBy)
 
@@ -102,16 +105,17 @@ object MixPlanner {
     const val TOO_FAR = 0.12
 
     /**
-     * The best blend out of [from], now at beat [now], into [to]; null when not even two bars fit.
-     * Both songs need a [TrackAnalysis.map].
+     * The best blend out of [from], now at beat [now] (and starting at beat [notBefore] or later),
+     * into [to]; null when not even two bars fit. Both songs need a [TrackAnalysis.map].
      */
-    fun plan(from: Song, now: Double, to: Song, ask: Ask): MixPlan? {
+    fun plan(from: Song, now: Double, to: Song, ask: Ask, notBefore: Double = 0.0): MixPlan? {
         val next = 4 * floor(now / 4) + 4
+        val first = max(next, 4 * ceil(notBefore / 4))
         val styles = if (ask.style == AutoMix.Style.AUTO) listOf(AutoMix.Style.SMOOTH, AutoMix.Style.FILTER, AutoMix.Style.ECHO, AutoMix.Style.QUICK) else listOf(ask.style)
         var best: MixPlan? = null
         if (ask.stretch <= TOO_FAR) for (style in styles) for (beats in lengths(ask, style)) {
             val last = min(max(next, now + ask.maxWait), from.endBeat - beats - END_MARGIN)
-            var s = next
+            var s = first
             while (s <= last + 1e-6) {
                 for (b in entries(to, beats * ask.ratio, ask.ratio)) for (inBy in if (style == AutoMix.Style.SMOOTH) IN_BY else ALL_OF_IT) {
                     val p = rate(from, now, next, to, ask, s, b, beats, style, inBy)
@@ -122,7 +126,7 @@ object MixPlanner {
         }
         if (ask.style == AutoMix.Style.AUTO || ask.stretch > TOO_FAR) {
             val last = min(max(next, now + ask.maxWait), from.endBeat - END_MARGIN)
-            var s = if (next - now > CUT_LEAD) next else next + 4
+            var s = if (first - now > CUT_LEAD) first else first + 4
             while (s <= last + 1e-6) {
                 for (b in entries(to, 0.0, ask.ratio)) {
                     val p = rateCut(from, now, next, to, ask, s, b)

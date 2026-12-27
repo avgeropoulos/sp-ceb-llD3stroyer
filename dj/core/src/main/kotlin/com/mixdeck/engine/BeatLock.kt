@@ -38,7 +38,9 @@ class BeatLock internal constructor(private val mixer: Mixer) {
         val f = mixer.decks[i]; val m = mixer.decks[1 - i]
         deck = -1; this.byMix = false
         if (!f.playing || !m.playing || f.bpm <= 0 || m.bpm <= 0) return
-        val r = f.effectiveBpm / m.effectiveBpm
+        // What's left of a push on a jog wheel would take them apart again.
+        f.stopBend(); m.stopBend()
+        val r = f.pace / m.pace
         ratio = listOf(0.5, 1.0, 2.0).firstOrNull { abs(r / it - 1) < 0.08 } ?: return
         last = ahead(f, m)
         if (abs(last) > TOGETHER) return

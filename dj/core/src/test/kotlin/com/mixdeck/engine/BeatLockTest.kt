@@ -162,6 +162,47 @@ class BeatLockTest {
         assertEquals(apart, m.apart(), 1e-6)
     }
 
+    /** SYNC or MIX while a push on a jog wheel is still dying away: that must not take the beats apart again. */
+    @Test fun aPushOnTheWheelJustBeforeDoesntMatter() {
+        for ((a, b) in listOf(steady(120.0) to steady(123.0), band(118.0) to band(121.0, every = 70.0))) for (pushed in 0..1) for (turn in listOf(0.2, -0.3)) {
+            val m = mixer(a, b)
+            m.decks[0].play(); m.play(2.0); m.decks[1].play(); m.play(1.0)
+            m.decks[pushed].jogMove(turn); m.play(0.01)
+            m.sync(1)
+            assertEquals(1, m.beatLock.deck)
+            assertTrue(m.play(20.0) < 0.012, "SYNC, deck $pushed pushed")
+            assertEquals(1, m.beatLock.deck)
+
+            val x = mixer(a, b)
+            x.autoMix.style = AutoMix.Style.SMOOTH
+            x.decks[0].play(); x.play(20.0); x.mixPressed()
+            while (x.autoMix.beatsToStart() > 1) x.render(buf, 512)
+            while (x.autoMix.state == AutoMix.State.ARMED) { if (abs(x.decks[0].effectiveBpm / x.decks[0].pace - 1) < 0.02) x.decks[0].jogMove(turn / 4); x.render(buf, 512) }
+            var worst = 0.0
+            while (x.autoMix.state == AutoMix.State.RUNNING) { worst = maxOf(worst, x.apart()); x.render(buf, 512) }
+            assertTrue(worst < 0.02, "MIX: ${worst * 1000} ms")
+        }
+    }
+
+    /** SYNC while MIX blends two songs: they're together already, and MIX carries on. */
+    @Test fun syncDuringAMix() {
+        for (at in listOf(0.2, 0.45, 0.6, 0.9)) for (deck in 0..1) for (lost in listOf(false, true)) {
+            val m = mixer(band(118.0), band(121.0, every = 70.0))
+            m.autoMix.style = AutoMix.Style.SMOOTH; m.autoMix.bars = 16
+            m.decks[0].play(); m.play(20.0); m.mixPressed()
+            while (m.autoMix.state != AutoMix.State.RUNNING || m.autoMix.progress < at) m.render(buf, 512)
+            if (lost) { m.decks[deck].jogMove(0.05); m.play(0.5); assertEquals(-1, m.beatLock.deck) }
+            val was = m.decks[deck].position
+            m.sync(deck)
+            assertTrue(m.beatLock.byMix); if (!lost) assertEquals(was, m.decks[deck].position, "nothing to move")
+            var worst = 0.0
+            while (m.autoMix.state == AutoMix.State.RUNNING) { worst = maxOf(worst, m.apart()); m.render(buf, 512) }
+            assertEquals("Now playing B", m.autoMix.lastMessage!!.withUpNext)
+            assertTrue(worst < 0.02, "SYNC on deck $deck at $at: ${worst * 1000} ms")
+            m.play(30.0); assertEquals(0.0, m.decks[1].pitch, 1e-9, "back at its own tempo")
+        }
+    }
+
     /** ▶ that waits for the beat works with a band too, and holds on from there. */
     @Test fun aQuantizedStartHolds() {
         val m = mixer(band(118.0), steady(120.0))

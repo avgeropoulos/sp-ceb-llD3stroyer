@@ -16,12 +16,12 @@ class AutoDjTest {
     private val block = 512
     private val pcm = FloatArray(sr * 48) { (sin(2 * PI * 220 * it / sr) * 0.2).toFloat() }.let { ShortArrayPcm.fromFloats(it, it, sr) }
 
-    /** [bars] bars at 120 BPM (24: 48 s), the last third its outro. */
-    private fun song(map: Boolean = true, bars: Int = 24): TrackAnalysis {
-        val e = FloatArray(bars * 2 * 150) { 0.5f }
+    /** [bars] bars at [bpm] (24 at 120 BPM: 48 s), the last third its outro. */
+    private fun song(map: Boolean = true, bars: Int = 24, bpm: Double = 120.0): TrackAnalysis {
+        val e = FloatArray((bars * 240 / bpm).toInt() * 150) { 0.5f }
         val on = FloatArray(bars) { 0.8f }
         val m = SongMap(0, on, on, on, FloatArray(bars), listOf(SongMap.Section(Kind.INTRO, 0, 4), SongMap.Section(Kind.PEAK, 4, bars * 2 / 3), SongMap.Section(Kind.OUTRO, bars * 2 / 3, bars)))
-        return TrackAnalysis(120.0, 0.0, 150, e, FloatArray(e.size), FloatArray(e.size), map = m.takeIf { map })
+        return TrackAnalysis(bpm, 0.0, 150, e, FloatArray(e.size), FloatArray(e.size), map = m.takeIf { map })
     }
 
     private inner class Rig(val songs: MutableList<TrackAnalysis>) : AutoDj.Host {
@@ -108,7 +108,8 @@ class AutoDjTest {
         r.switchOn(); r.run(3.0)
         assertTrue(r.asked.isEmpty(), "${r.asked}")
         r.load(1, song()); r.onItsWay = -1; r.run(0.5)
-        assertTrue(r.mixer.decks[1].playing); assertFalse(r.mixer.decks[0].loaded)
+        assertTrue(r.mixer.decks[1].playing); assertFalse(r.mixer.decks[0].playing)
+        assertEquals(listOf(0 to 1), r.asked.map { it.first to it.second }, "and the next one is found for the other deck")
     }
 
     /** A download that fails is followed by the next song soon, and a moment between two steps of a load isn't one. */
@@ -156,6 +157,81 @@ class AutoDjTest {
         assertEquals(1, r.said.count { "waits while the music is stopped" in it })
         r.mixer.decks[0].play(); r.run(40.0)
         assertTrue(r.mixer.decks[1].playing)
+    }
+
+    /** Stopped means stopped: another song on either deck, or none, doesn't start the music. ▶ does, or AUTO. */
+    @Test fun loadingWhileStoppedStartsNothing() {
+        for (what in listOf<(Rig) -> Unit>({ it.load(0, song()) }, { it.load(1, song()) }, { r -> synchronized(r.mixer.lock) { r.mixer.decks[0].eject() } })) {
+            val r = Rig(MutableList(3) { song() })
+            r.load(0, song()); r.mixer.decks[0].play()
+            r.switchOn(); r.run(6.0)
+            r.mixer.decks[0].pause(); r.run(1.0)
+            what(r); r.run(5.0)
+            assertTrue(r.mixer.decks.none { it.playing }); assertEquals(AutoDj.State.PAUSED, r.dj.state)
+            r.dj.stop(); r.switchOn(); r.run(1.0)
+            assertTrue(r.mixer.decks.any { it.playing })
+        }
+    }
+
+    private fun Rig.untilArmed() { while (mixer.autoMix.state != AutoMix.State.ARMED) run(0.1) }
+
+    /** The DJ calls a blend off: it isn't done there after all, but later in the song, or not at all. */
+    @Test fun aBlendThatWasCalledOffComesLater() {
+        val r = Rig(MutableList(3) { song(bpm = 124.0) })
+        r.load(0, song(bars = 48)); r.mixer.decks[0].play() // 96 s, its outro at beat 128
+        r.switchOn(); r.untilArmed()
+        val places = arrayListOf(r.mixer.autoMix.plan!!.outBeat)
+        while (true) {
+            r.mixer.mixPressed(); r.run(0.5)
+            assertEquals("MIX cancelled", r.mixer.autoMix.message); assertFalse(r.mixer.decks[1].playing)
+            val p = r.dj.plan ?: break
+            if (places.size == 1) assertTrue(r.said.last().startsWith("Auto DJ: later then, Song 2 in 0:"), r.said.last())
+            places += p.outBeat
+            r.untilArmed()
+            assertEquals(p.outBeat, r.mixer.autoMix.plan!!.outBeat)
+        }
+        assertEquals(128.0, places[0]); assertTrue(places[1] >= 160, "$places"); assertTrue(places.size <= 4, "$places")
+        assertTrue(places.zipWithNext().all { (a, b) -> b >= a + 16 }, "$places")
+        // No place is left: the song plays to its end, and the next one starts there, as it was recorded.
+        r.run(96 - r.mixer.decks[0].positionSec + 1) { assertEquals(AutoMix.State.IDLE, r.mixer.autoMix.state) }
+        assertEquals("Auto DJ: Song 2 starts when this song ends", r.said.last { "Song 2" in it })
+        val b = r.mixer.decks[1]
+        assertTrue(b.playing); assertFalse(r.mixer.decks[0].playing); assertEquals(0f, b.eqLow); assertEquals(0.0, b.pitch, "MIX had it at 120 BPM")
+    }
+
+    /** Called off by hand before AUTO was switched on: that says nothing about where Auto DJ may go. And another song may go there too. */
+    @Test fun aBlendCalledOffEarlierDoesntCount() {
+        val r = Rig(MutableList(3) { song() })
+        r.load(0, song(bars = 48)); r.load(1, song()); r.mixer.decks[0].play(); r.mixer.decks[0].seekFraction(116.0 / 192); r.run(0.2)
+        r.mixer.mixPressed(); r.mixer.mixPressed()
+        r.switchOn(); r.run(0.2)
+        assertEquals(128.0, r.mixer.autoMix.plan?.outBeat ?: r.dj.plan!!.outBeat)
+        r.untilArmed(); r.mixer.mixPressed()
+        r.load(1, song()); r.run(0.2)
+        assertEquals(128.0, r.mixer.autoMix.plan!!.outBeat, "the DJ didn't mind the place for this one")
+    }
+
+    /** Switched off: what Auto DJ got ready is called off, planned or not; what the DJ started goes on. */
+    @Test fun offCallsOffOnlyItsOwn() {
+        for (map in listOf(true, false)) {
+            val r = Rig(MutableList(3) { song(map) })
+            r.load(0, song(map)); r.mixer.decks[0].play()
+            r.switchOn(); r.untilArmed()
+            assertEquals(map, r.mixer.autoMix.plan != null)
+            r.dj.stop()
+            assertEquals(AutoMix.State.IDLE, r.mixer.autoMix.state)
+            r.mixer.mixPressed(); r.switchOn(); r.run(0.2); r.dj.stop()
+            assertEquals(AutoMix.State.ARMED, r.mixer.autoMix.state)
+        }
+    }
+
+    /** After a gap the next song plays as it was recorded, whatever tempo and key a blend would have had it in. */
+    @Test fun afterAGapSongsHaveTheirOwnTempo() {
+        val r = Rig(mutableListOf(song()))
+        r.load(0, song()); r.mixer.decks[0].play(); r.switchOn(); r.run(2.0)
+        r.mixer.decks[1].apply { keyLock = true; pitch = 0.05; keyShift = 2 }
+        r.mixer.decks[0].apply { seekFraction(1.0); pause() }; r.run(1.0) // it has ended
+        assertTrue(r.mixer.decks[1].playing); assertEquals(0.0, r.mixer.decks[1].pitch); assertEquals(0, r.mixer.decks[1].keyShift)
     }
 
     /** Switched on with a song stopped part way: it goes on from there. */

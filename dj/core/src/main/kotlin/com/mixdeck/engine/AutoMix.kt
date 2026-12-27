@@ -37,7 +37,7 @@ import kotlin.math.sin
  * sample or 16 samples in [Deck] and [Mixer]), so nothing clicks or steps.
  *
  * Touching a control MIX is moving (the crossfader, a volume fader, an EQ knob it turns, the
- * filter or echo it uses, a tempo it glides), or starting / stopping a deck, hands control back
+ * filter or echo it uses, either tempo), or starting / stopping a deck, hands control back
  * at once and leaves every control where it is ("take-over"); the channel gains glide from MIX's
  * curve to the crossfader's own over [HAND_BACK_SEC], so nothing jumps. Before the new song has
  * started, nothing was heard yet: cancelling then puts back what MIX set up. When a deck stops,
@@ -45,9 +45,9 @@ import kotlin.math.sin
  * playing (or goes back to the old one), never leaving it bassless and half faded.
  *
  * [Mixer.render] steps it under [Mixer.lock] before each block, so it keeps going while the
- * screen shows something else. [pressed] is called under the lock too. The console reads the
- * public fields without the lock (a stale value lasts one frame) and shows [lastMessage] whenever
- * its [Message.seq] changes.
+ * screen shows something else. [pressed] and [follow] take the lock themselves, and not while they
+ * look for the best place. The console reads the public fields without the lock (a stale value lasts
+ * one frame) and shows [lastMessage] whenever its [Message.seq] changes.
  */
 class AutoMix internal constructor(private val mixer: Mixer) {
     enum class State { IDLE, ARMED, RUNNING }
@@ -111,8 +111,15 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     val message: String? get() = lastMessage?.text
     val messageSeq: Int get() = lastMessage?.seq ?: 0
 
+    /** How many blends were begun so far: it tells one from the next. */
+    var runs = 0; private set
+    /** Auto DJ began the current (or last) one. */
+    internal var byAuto = false; private set
+    /** Where the last blend would have started, when it was called off before that and the old song played on; else NaN. */
+    private var refused = Double.NaN
+
     // Where the new song starts: [from]'s beat position (bar lines are multiples of 4).
-    private var target = 0.0
+    internal var target = 0.0; private set
     /** ... and the beat of its own it comes in at (NaN: its cue). */
     private var inBeat = Double.NaN
     private var armedBeats = 0.0
@@ -167,6 +174,9 @@ class AutoMix internal constructor(private val mixer: Mixer) {
 
     private var expectFrom = true
     private var expectTo = false
+    /** The tempos the two decks were set to when MIX last looked, or moved them ([tempoMoved]). */
+    private var pitchFrom = 0.0
+    private var pitchTo = 0.0
     private var fromPcm: Pcm? = null
     private var toPcm: Pcm? = null
     // How things were before MIX changed them, to put back when it stops early.
@@ -199,7 +209,6 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     /** The old deck follows the glide while the blend runs: at [followBase] times the new deck's speed. */
     private var glideFollow = false
     private var followBase = 1.0
-    private var followSet = 0.0
     private var glideChecked = false
     /** The glide waits for the end of the blend (the old deck can't follow it within its tempo range). */
     private var glideAtFinish = false
@@ -285,14 +294,47 @@ class AutoMix internal constructor(private val mixer: Mixer) {
             (curve.second + handOffset[1] * handWeight).coerceIn(0f, 1f)
     }
 
-    /** MIX was tapped (or M pressed). Call it under [Mixer.lock]. */
-    fun pressed() = begin(null)
+    /**
+     * MIX was tapped (or M pressed): starts a blend at the best place near here, or takes the
+     * controls back from the one that's on. Don't hold [Mixer.lock]: finding that place takes a
+     * moment, and the music would wait for it.
+     */
+    fun pressed() {
+        synchronized(mixer.lock) { if (state != State.IDLE) return takeOver() }
+        follow(null)
+    }
 
     /**
-     * Starts the blend [planned] ([MixPlanner.plan]) out of the playing deck, or does what a tap on
-     * MIX would when that place has gone by. Call it under [Mixer.lock], a few beats ahead.
+     * Starts the blend [planned] ([MixPlanner.plan]) out of the playing deck, a few beats ahead of its
+     * place; or the best one near here, when that place has gone by or something about the songs has
+     * changed since. Does nothing while MIX is busy. Don't hold [Mixer.lock].
+     *
+     * [auto]: this one is Auto DJ's, if it still says so when the moment comes (asked under the lock).
      */
-    fun follow(planned: MixPlan) { if (state == State.IDLE) begin(planned) }
+    fun follow(planned: MixPlan?, auto: (() -> Boolean)? = null) {
+        var best = planned
+        var asked: Question? = null
+        for (look in 0..LOOKS) {
+            val q = synchronized(mixer.lock) {
+                if (state != State.IDLE || auto?.invoke() == false) return
+                fun go(p: MixPlan?) { byAuto = auto != null; begin(p) }
+                val q = pick()?.takeIf { (_, t) -> !live(t) }?.let { (f, t) -> question(f, t) }
+                // Nothing to plan by, or nothing that fits: it goes by the bars alone.
+                if (q == null || best == null && asked?.sameAs(q) == true || look == LOOKS) return go(null)
+                best?.let { if (it.asked?.sameAs(q) == true && it.outBeat - (if (it.cut) MixPlanner.CUT_LEAD else 0.0) > q.now) return go(it) }
+                q
+            }
+            best = q.answer()
+            asked = q
+        }
+    }
+
+    /**
+     * The beat of deck [f]'s song where MIX would have started its blend into the song that waits on
+     * the other deck, when the DJ called that off before anything was heard; null when nobody did.
+     */
+    internal fun refusedAt(f: Int): Double? =
+        refused.takeIf { !it.isNaN() && state == State.IDLE && from == f && deck(f).pcm === fromPcm && deck(1 - f).pcm === toPcm }
 
     /**
      * The best way to MIX deck [f] into deck [t] as they are, or null when a song's parts aren't
@@ -304,8 +346,9 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     /**
      * Everything [planFor] goes by, as it is now. Taking it is quick and needs [Mixer.lock]; finding
      * the best place in a whole song ([Question.answer]) takes a while and needs no lock.
+     * [refused]: the DJ called off a blend at that beat of [f]'s song, so not there but later ([LATER]).
      */
-    fun question(f: Int, t: Int, maxWait: Double = PRESS_WAIT, patient: Boolean = false): Question? {
+    fun question(f: Int, t: Int, maxWait: Double = PRESS_WAIT, patient: Boolean = false, refused: Double? = null): Question? {
         val fd = deck(f); val td = deck(t)
         val fa = fd.analysis ?: return null; val ta = td.analysis ?: return null
         if (fa.map == null || ta.map == null || fd.bpm <= 0 || td.bpm <= 0 || fd.loopOn) return null
@@ -318,7 +361,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         return Question(
             MixPlanner.Song(fa, fb + fd.beatsLeft), fb,
             MixPlanner.Song(ta, ta.beatAt(td.durationSec), cue, cueFixed),
-            MixPlanner.Ask(bars, style, maxWait, keyFit(fd, td), ratio, patient, stretch(fd, td)),
+            MixPlanner.Ask(bars, style, maxWait, keyFit(fd, td), ratio, patient, stretch(fd, td)), refused,
         )
     }
 
@@ -339,12 +382,15 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         if (!td.keyLock || td.keyPicked || td.playing && !td.previewing) td.keyShift else NextTrack.shiftToFit(fd, td) ?: 0
 
     /** What to plan ([question]): out of [from], at beat [now], into [to]. */
-    class Question internal constructor(private val from: MixPlanner.Song, val now: Double, private val to: MixPlanner.Song, private val ask: MixPlanner.Ask) {
-        fun answer(): MixPlan? = MixPlanner.plan(from, now, to, ask)
+    class Question internal constructor(
+        private val from: MixPlanner.Song, val now: Double, private val to: MixPlanner.Song, private val ask: MixPlanner.Ask, internal val refused: Double?,
+    ) {
+        fun answer(): MixPlan? = (if (refused == null) listOf(0.0) else LATER.map { refused + it })
+            .firstNotNullOfOrNull { MixPlanner.plan(from, now, to, ask, it) }?.also { it.asked = this }
 
         /** The same songs, cue, tempo and settings as [o]: its answer still holds while its place lies ahead. */
         fun sameAs(o: Question) = from.a === o.from.a && to.a === o.to.a && to.cueBeat == o.to.cueBeat && to.cueFixed == o.to.cueFixed &&
-            ask.bars == o.ask.bars && ask.style == o.ask.style && ask.patient == o.ask.patient && ask.ratio == o.ask.ratio && abs(ask.keyFit - o.ask.keyFit) < 0.01 &&
+            ask.bars == o.ask.bars && ask.style == o.ask.style && ask.ratio == o.ask.ratio && abs(ask.keyFit - o.ask.keyFit) < 0.01 &&
             abs(ask.stretch - o.ask.stretch) < 0.004
     }
 
@@ -364,17 +410,17 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         return 0.5 + (blendFit(a, k.transpose(shift)) - 0.5) * minOf(1.0, 0.3 + trust * 1.4)
     }
 
-    private fun begin(given: MixPlan?) {
-        if (state != State.IDLE) { takeOver(); return }
+    /** Gets the blend ready, at the place [planned] (made for the decks as they are now), or going by the bars alone. */
+    private fun begin(planned: MixPlan?) {
         val (f, t) = pick() ?: return say("Start a song first: press ▶ on deck A or B", -1)
         val fd = deck(f); val td = deck(t)
         if (!td.loaded) return say("Load the next song first: tap NEXT", t)
+        runs++; refused = Double.NaN
         stopGlide()
         restoreDry()
         from = f; to = t
         val bothLive = live(t)
-        // Planned before anything moves: from where both decks are now.
-        val best = if (bothLive) null else given?.takeIf { it.outBeat - (if (it.cut) MixPlanner.CUT_LEAD else 0.0) > fd.beatPosition() } ?: planFor(f, t)
+        val best = if (bothLive) null else planned
         cut = !bothLive && (best?.cut ?: (stretch(fd, td) > MixPlanner.TOO_FAR))
         plan = null; inBeat = Double.NaN; inBy = best?.inBy ?: 1.0
         cfBefore = mixer.crossfader; toTitle = td.title
@@ -530,6 +576,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         if (unheard) {
             // Nothing was heard yet: put back what MIX set up, wherever the user hasn't moved it since.
             val td = deck(to)
+            if (live(from)) refused = target
             if (state == State.RUNNING) {
                 // A cut's last beats before the new song: the old one gets its bass and its sound back.
                 val fd = deck(from)
@@ -558,9 +605,9 @@ class AutoMix internal constructor(private val mixer: Mixer) {
             }
         }
         stopGlide()
+        // Both songs may well play on: they stay together until someone changes that too (or just did).
+        mixer.beatLock.let { if (it.byMix) { if (tempoMoved()) it.release() else it.hold(it.deck) } }
         state = State.IDLE
-        // Both songs may well play on: they stay together until someone changes that too.
-        mixer.beatLock.let { if (it.byMix) it.hold(it.deck) }
         say(text)
     }
 
@@ -571,7 +618,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
      * Returns true when it handled it; anything else is a take-over.
      */
     private fun deckLeft(): Boolean {
-        if (state != State.RUNNING || xf.moved) return false
+        if (state != State.RUNNING || xf.moved || cut && !expectTo) return false // (before a cut nothing has changed hands)
         val fd = deck(from); val td = deck(to)
         val fromGone = fd.pcm !== fromPcm || !fd.playing
         val toGone = td.pcm !== toPcm || (!td.playing && !td.pendingStart)
@@ -628,7 +675,25 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         }
         fxType = fd.fx.type; fxAmount = fd.fx.amount; fxBeats = fd.fx.beats
         want[from] = gOut0; want[to] = gIn0
-        if (kind != Kind.TIMED && !cut) mixer.beatLock.hold(to, byMix = true, atOnce = started)
+        if (byBeat) mixer.beatLock.hold(to, byMix = true, atOnce = started)
+        tempoSet()
+    }
+
+    /** The two songs run on the same beat, and MIX sees to their tempos. */
+    private val byBeat get() = kind != Kind.TIMED && !cut
+
+    private fun tempoSet() { pitchFrom = deck(from).pitch; pitchTo = deck(to).pitch }
+
+    /** Someone else moved one of the tempos while MIX sees to them. */
+    private fun tempoMoved() = state == State.RUNNING && byBeat && (abs(deck(from).pitch - pitchFrom) > 1e-9 || abs(deck(to).pitch - pitchTo) > 1e-9)
+
+    /** SYNC was pressed on deck [i] while MIX blends the two: it carries on from there. False when MIX isn't at it. */
+    internal fun synced(i: Int): Boolean {
+        if (state != State.RUNNING || !byBeat) return false
+        mixer.beatLock.hold(i, byMix = true, atOnce = true)
+        if (glideChecked) { stopGlide(); planGlide(deck(to), deck(from)) }
+        tempoSet()
+        return true
     }
 
     /** Called by [Mixer.render] before each block of [frames] frames, under the lock. */
@@ -746,7 +811,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         val w = ease((u - (swapMid - swapWidth / 2)) / swapWidth)
         lowFrom.put(if (w >= 1) -1f else gainToKnob(knobToGain(outLow0) * cos(w * PI / 2)))
         lowTo.put(if (w >= 1) 0f else gainToKnob(maxOf(knobToGain(inLow0), sin(w * PI / 2))))
-        if (!swapped && w >= 1) { swapped = true; say("Bass swapped") }
+        if (!swapped && w >= 1) { swapped = true; if (!cut) say("Bass swapped") }
 
         // The new song's mids and highs open up in the first half (by the echo for an echo out).
         val opens = if (runStyle == Style.ECHO) ease(u / dryAt) else ease((p / inBy - 0.1) / 0.45)
@@ -774,6 +839,7 @@ class AutoMix internal constructor(private val mixer: Mixer) {
             planGlide(td, fd)
             // From here the new song leads and the old one is kept on its beat.
             if (mixer.beatLock.byMix && !glideAtFinish) mixer.beatLock.hold(from, byMix = true)
+            tempoSet()
         }
     }
 
@@ -834,7 +900,6 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         followBase = (1 + fd.pitch) / (1 + p0)
         val needed = followBase * (1 + pEnd) - 1
         glideFollow = inTime && abs(needed) <= fd.pitchRange
-        followSet = fd.pitch
         glideAtFinish = !glideFollow
         if (glideAtFinish) glideDeck = -1
     }
@@ -848,10 +913,9 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         d.pitch = if (s >= 1) 0.0 else glideP0 * (1 - s)
         glidePitchSet = d.pitch
         if (glideFollow && state == State.RUNNING && glideDeck == to) {
-            val o = deck(from)
-            o.pitch = followBase * (1 + d.pitch) - 1
-            followSet = o.pitch
+            deck(from).pitch = followBase * (1 + d.pitch) - 1
         }
+        if (state == State.RUNNING) tempoSet()
         if (s >= 1) glideDeck = -1
     }
 
@@ -883,13 +947,10 @@ class AutoMix internal constructor(private val mixer: Mixer) {
     /** Something other than MIX changed what MIX controls. */
     private fun tookOver(): Boolean {
         val fd = deck(from); val td = deck(to)
-        val gliding = glideDeck == to && state == State.RUNNING
         return !fd.loaded || !td.loaded || fd.pcm !== fromPcm || td.pcm !== toPcm ||
             ctls.any { it.moved } || fxMoved() ||
             fd.playing != expectFrom || td.playing != expectTo || td.pendingStart ||
-            fd.previewing || td.previewing ||
-            (gliding && abs(td.pitch - glidePitchSet) > 1e-9) ||
-            (gliding && glideFollow && abs(fd.pitch - followSet) > 1e-9)
+            fd.previewing || td.previewing || tempoMoved()
     }
 
     private fun say(text: String, deck: Int = to, withUpNext: String = text) {
@@ -906,6 +967,10 @@ class AutoMix internal constructor(private val mixer: Mixer) {
         const val QUICK_BEATS = 4.0
         /** After a tap on MIX, the new song starts within this many beats. */
         const val PRESS_WAIT = 16.0
+        /** A blend that was called off is done this many beats later in the song, or if it's too long for that, this many. */
+        private val LATER = listOf(32.0, 16.0)
+        /** Something may change while it looks for the best place: it looks again, so many times at most. */
+        private const val LOOKS = 3
         /** Beats of the old song left over when a blend that's as long as the song allows ends. */
         private const val END_MARGIN = 0.25
         /** Seconds over which the channel gains glide back to the crossfader's own after MIX stops. */
