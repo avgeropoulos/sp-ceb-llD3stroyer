@@ -418,12 +418,17 @@ class Taste(private val file: File?, private val clock: () -> Long = System::cur
     }
 }
 
-/** Replaces the file's text in one go: a crash in the middle leaves the old text, never half of the new. */
-internal fun File.writeSafely(text: String) {
-    runCatching {
-        absoluteFile.parentFile?.mkdirs()
-        val tmp = File("$path.tmp")
-        tmp.writeText(text)
-        if (!tmp.renameTo(this)) { delete(); tmp.renameTo(this) }
+/** Replaces the file's text in one go: a crash in the middle leaves the old text, never half of the new. Not being able to isn't an error. */
+internal fun File.writeSafely(text: String) { runCatching { replaceSafely { it.writeText(text) } } }
+
+/** Replaces the file in one go by what [write] puts in a new one: when that fails, or the app is killed in the middle, the old one is still there. */
+internal fun File.replaceSafely(write: (File) -> Unit) {
+    absoluteFile.parentFile?.mkdirs()
+    val tmp = File("$path.tmp")
+    try {
+        write(tmp)
+        if (!tmp.renameTo(this)) { delete(); if (!tmp.renameTo(this)) throw java.io.IOException("Couldn't save $name") }
+    } finally {
+        tmp.delete()
     }
 }

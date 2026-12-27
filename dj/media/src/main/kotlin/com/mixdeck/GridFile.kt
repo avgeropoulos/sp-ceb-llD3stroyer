@@ -21,7 +21,7 @@ internal object GridFile {
             o.put("beats", JSONArray().apply { b.forEach { put(Math.round(it * 10_000) / 10.0) } }).put("zero", g.beatZero)
         }
         g.map?.let { o.put("map", mapToJson(it)) }
-        f.writeText(o.toString())
+        f.replaceSafely { it.writeText(o.toString()) }
     }
 
     fun read(f: File): Grid? = runCatching {

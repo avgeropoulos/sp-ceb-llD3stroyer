@@ -208,6 +208,9 @@ object Analyzer {
     /** Hears singing, drums and bass. */
     private val PARTS by lazy { SoundNet.resource("parts.net") }
 
+    /** Just the waveform: what's left to show when a song is too long to listen to all of it. */
+    fun waveformOnly(pcm: Pcm): TrackAnalysis = waveform(pcm).let { (peak, bass, treble) -> TrackAnalysis(0.0, 0.0, BINS_PER_SECOND, peak, bass, treble) }
+
     /** Peak level, bass share and treble share of each waveform bin. */
     private fun waveform(pcm: Pcm): Array<FloatArray> {
         val sr = pcm.sampleRate

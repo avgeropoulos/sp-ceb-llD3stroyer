@@ -49,29 +49,32 @@ internal class Mel(sampleRate: Int) {
         }
     }
 
-    /** The spectrogram of [pcm] (or its frames [from] until [to] at 50 a second), one array over time per band. */
+    /** The spectrogram of [pcm], one array over time per band. The song is read a few seconds at a time, so an hour-long mix fits in a phone's memory. */
     fun of(pcm: Pcm, progress: (Float) -> Unit = {}): Array<FloatArray> {
-        val x = mono(pcm)
-        val frames = x.size / hop + 1
+        val size = (pcm.frames shr halvings).let { if (resample == null) it else (it / ratio).toInt() }
+        val frames = size / hop + 1
         val out = Array(BANDS) { FloatArray(frames) }
         Cores.split(frames, 256, progress) {
             val fft = RealFft(n)
             val buf = DoubleArray(n); val mag = DoubleArray(n / 2 + 1);
-            { from, to -> for (t in from until to) frame(x, t, fft, buf, mag, out) }
+            { from, to ->
+                val x = mono(pcm, max(0, from * hop - n / 2 - 2), min(size, (to - 1) * hop + n / 2 + 1))
+                for (t in from until to) frame(x, size, t, fft, buf, mag, out)
+            }
         }
         return out
     }
 
-    /** Frame [t] of the spectrogram of [x], into [out]. */
-    private fun frame(x: FloatArray, t: Int, fft: RealFft, buf: DoubleArray, mag: DoubleArray, out: Array<FloatArray>) {
+    /** Frame [t] of the spectrogram, into [out]. [x] is the part of the song around it, at 22.05 kHz, where it has [size] samples. */
+    private fun frame(x: Piece, size: Int, t: Int, fft: RealFft, buf: DoubleArray, mag: DoubleArray, out: Array<FloatArray>) {
         // Centred on the frame's time; the edges are mirrored, like in training.
         val at = t * hop - n / 2
-        if (at >= 0 && at + n <= x.size) for (i in 0 until n) buf[i] = x[at + i] * window[i]
+        if (at >= 0 && at + n <= size) { val i0 = at - x.from; for (i in 0 until n) buf[i] = x.x[i0 + i] * window[i] }
         else for (i in 0 until n) {
             var j = at + i
             if (j < 0) j = -j
-            if (j >= x.size) j = 2 * x.size - 2 - j
-            buf[i] = if (j in x.indices) x[j] * window[i] else 0.0
+            if (j >= size) j = 2 * size - 2 - j
+            buf[i] = x[j] * window[i]
         }
         fft.magnitude(buf, mag)
         for (b in 0 until BANDS) {
@@ -82,59 +85,57 @@ internal class Mel(sampleRate: Int) {
         }
     }
 
-    /** Mono at 22.05 kHz, low-passed before each halving. */
-    private fun mono(pcm: Pcm): FloatArray {
-        var x = FloatArray(pcm.frames)
-        filled(x) { (pcm.left(it) + pcm.right(it)) * 0.5f }
-        repeat(halvings) {
-            val src = x
-            x = filled(FloatArray(src.size / 2)) { halved(src, it * 2) }
-        }
-        return if (abs(ratio - 1) < 0.001) x else resampled(x)
+    /** Part of the song at one rate: its samples from [from] on. Before and after the song there's silence. */
+    private class Piece(val from: Int, val x: FloatArray) {
+        operator fun get(i: Int) = if (i - from in x.indices) x[i - from] else 0f
     }
 
-    /** [src] low-passed at sample [c]. Every other tap of a half-band filter is zero (except the middle one). */
-    private fun halved(src: FloatArray, c: Int): Float {
+    /** Samples [a] until [b] of [pcm] in mono at 22.05 kHz. */
+    private fun mono(pcm: Pcm, a: Int, b: Int): Piece {
+        val h = resample ?: return halved(pcm, halvings, a, b)
+        // A windowed sinc at each new sample's place, from a table of [PHASES] places.
+        val taps = h[0].size; val half = taps / 2
+        val src = halved(pcm, halvings, max(0, (a * ratio).toInt() - half), min(pcm.frames shr halvings, (b * ratio).toInt() + half + 2))
+        return Piece(a, FloatArray(b - a) { i ->
+            val at = (a + i) * ratio
+            var k = at.toInt(); var p = ((at - k) * PHASES).roundToInt()
+            if (p == PHASES) { k++; p = 0 }
+            val w = h[p]; val from = k - half + 1; val f = from - src.from
+            var s = 0f
+            if (f >= 0 && f + taps <= src.x.size) for (j in 0 until taps) s += w[j] * src.x[f + j]
+            else for (j in 0 until taps) s += w[j] * src[from + j]
+            s
+        })
+    }
+
+    /** Samples [a] until [b] of [pcm] in mono, after halving the rate [times] times (low-passed before each). */
+    private fun halved(pcm: Pcm, times: Int, a: Int, b: Int): Piece {
+        if (times == 0) return Piece(a, FloatArray(b - a) { (pcm.left(a + it) + pcm.right(a + it)) * 0.5f })
         val h = fir; val half = h.size / 2
-        var s = h[half] * src[c]
-        var k = 1
-        if (c >= half && c + half < src.size) while (k <= half) { s += h[half + k] * (src[c - k] + src[c + k]); k += 2 }
-        else while (k <= half) {
-            val a = if (c - k >= 0) src[c - k] else 0f
-            val b = if (c + k < src.size) src[c + k] else 0f
-            s += h[half + k] * (a + b)
-            k += 2
-        }
-        return s
+        val src = halved(pcm, times - 1, max(0, 2 * a - half), min(pcm.frames shr (times - 1), 2 * b + half))
+        return Piece(a, FloatArray(b - a) { i ->
+            // Every other tap of a half-band filter is zero (except the middle one).
+            val c = (a + i) * 2; val f = c - src.from
+            var s = h[half] * src[c]
+            var k = 1
+            if (f >= half && f + half < src.x.size) while (k <= half) { s += h[half + k] * (src.x[f - k] + src.x[f + k]); k += 2 }
+            else while (k <= half) { s += h[half + k] * (src[c - k] + src[c + k]); k += 2 }
+            s
+        })
     }
 
-    private inline fun filled(x: FloatArray, crossinline value: (Int) -> Float): FloatArray {
-        Cores.split(x.size, 1 shl 17) { { from, to -> for (i in from until to) x[i] = value(i) } }
-        return x
-    }
-
-    /** [x] with [ratio] samples made into one: a windowed sinc at each new sample's place, from a table of [PHASES] places. */
-    private fun resampled(x: FloatArray): FloatArray {
+    /** The weights that make one sample out of [ratio], for [PHASES] places between two samples; null when the rate is right as it is. */
+    private val resample: Array<FloatArray>? = if (abs(ratio - 1) < 0.001) null else {
         val cut = min(1.0, 1 / ratio) * 0.95
-        val half = ceil(12 / cut).toInt(); val taps = half * 2
-        val table = Array(PHASES) { p ->
-            val h = DoubleArray(taps) { i ->
+        val half = ceil(12 / cut).toInt()
+        Array(PHASES) { p ->
+            val h = DoubleArray(half * 2) { i ->
                 val d = i - half + 1 - p.toDouble() / PHASES
                 val a = PI * d * cut
                 (if (abs(a) < 1e-9) 1.0 else sin(a) / a) * (0.5 + 0.5 * cos(PI * (d / half).coerceIn(-1.0, 1.0)))
             }
             val sum = h.sum()
-            FloatArray(taps) { (h[it] / sum).toFloat() }
-        }
-        return filled(FloatArray((x.size / ratio).toInt())) { i ->
-            val at = i * ratio
-            var k = at.toInt(); var p = ((at - k) * PHASES).roundToInt()
-            if (p == PHASES) { k++; p = 0 }
-            val h = table[p]; val from = k - half + 1
-            var s = 0f
-            if (from >= 0 && from + taps <= x.size) for (j in 0 until taps) s += h[j] * x[from + j]
-            else for (j in 0 until taps) if (from + j in x.indices) s += h[j] * x[from + j]
-            s
+            FloatArray(h.size) { (h[it] / sum).toFloat() }
         }
     }
 

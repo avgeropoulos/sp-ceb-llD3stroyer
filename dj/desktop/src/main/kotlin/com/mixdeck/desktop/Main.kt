@@ -562,7 +562,8 @@ class App : Console.Host {
         fun grid(change: () -> Unit) {
             synchronized(mixer.lock) { change() }
             val id = deckTrackIds[deck]; val a = d.analysis
-            if (id != null && a != null) store.updateGrid(id, a)
+            if (id != null && a != null) runCatching { store.updateGrid(id, a) }
+                .onFailure { console.say("Changed for now, but it couldn't be saved: ${it.message}", deck, error = true) }
         }
         MenuDialog(frame, "Deck ${deckName(deck)}: ${d.title}", first + listOf(
             "Double the BPM (${"%.1f".format(d.bpm * 2)})" to { grid { d.analysis?.let { if (it.bpm > 0) d.setAnalysis(it.withBpm(it.bpm * 2)) } } },

@@ -2,6 +2,7 @@ package com.mixdeck
 
 import com.mixdeck.engine.MusicalKey
 import com.mixdeck.engine.TrackAnalysis
+import com.mixdeck.engine.TrackFeatures
 import com.mixdeck.engine.TrackProfile
 import org.json.JSONArray
 import org.json.JSONObject
@@ -51,6 +52,16 @@ data class Track(
 
     /** The length to compare with a Spotify song's: Spotify's own when it was saved for one. */
     val listedLength get() = if (listedSec > 0) listedSec else durationSec
+
+    /** This song with the tempo, beat 1 and loudness that were found ([byHand]: the tempo or beat 1 is the user's own). */
+    fun with(a: TrackAnalysis, loudnessDb: Double, durationSec: Double, byHand: Boolean = gridFixed) =
+        copy(bpm = a.bpm, firstBeatSec = a.firstBeatSec, loudnessDb = loudnessDb, durationSec = durationSec, gridVersion = GRID_VERSION, gridFixed = byHand)
+
+    /** This song with its key, energy and sound. */
+    fun with(f: TrackFeatures) = copy(
+        keyIndex = f.key?.index ?: -1, keyConfidence = f.keyConfidence, tuningCents = f.tuningCents,
+        energy = f.energy, timbre = f.timbre, featuresVersion = FEATURES_VERSION,
+    )
 
     /** What the next-song suggester needs to know about this song. */
     fun profile() = TrackProfile(id, title, artist, bpm, key, keyConfidence, energy, timbre, durationSec,
@@ -134,7 +145,8 @@ class TrackStore(private val baseDir: File) {
     private fun waveFile(id: String) = File(dir, "$id.wave")
     private fun gridFile(id: String) = File(dir, "$id.grid")
 
-    fun has(id: String) = audioFile(id).exists() && metaFile(id).exists()
+    /** Song [id] is saved. (An empty file, left by a crash in the middle of saving, doesn't count: the song is fetched again.) */
+    fun has(id: String) = audioFile(id).exists() && metaFile(id).length() > 0
 
     /**
      * Hold this while checking [has], downloading and saving song [id] (see [withLock]), so the same
@@ -154,7 +166,7 @@ class TrackStore(private val baseDir: File) {
 
     fun get(id: String): Track? = runCatching { Track.fromJson(JSONObject(metaFile(id).readText())) }.getOrNull()
 
-    fun save(t: Track) = metaFile(t.id).writeText(t.toJson().toString())
+    fun save(t: Track) = metaFile(t.id).replaceSafely { it.writeText(t.toJson().toString()) }
 
     /** No songs are saved (quick: it doesn't read them). */
     fun isEmpty(): Boolean = dir.list { _, n -> n.endsWith(".json") }.isNullOrEmpty()
@@ -177,19 +189,23 @@ class TrackStore(private val baseDir: File) {
         return all().firstOrNull { nameKey(it.title, it.artist) == key && sameLength(it.listedLength, durationSec) }
     }
 
-    fun saveAnalysis(t: Track, a: TrackAnalysis, loudnessDb: Double, durationSec: Double): Track {
-        val updated = (get(t.id) ?: t).copy(bpm = a.bpm, firstBeatSec = a.firstBeatSec, loudnessDb = loudnessDb, durationSec = durationSec,
-            gridVersion = Track.GRID_VERSION)
-        GridFile.write(gridFile(t.id), GridFile.Grid(a.beats, a.beatZero, a.map))
-        save(updated)
-        DataOutputStream(waveFile(t.id).outputStream().buffered()).use { out ->
-            out.writeInt(1); out.writeInt(a.binsPerSecond); out.writeInt(a.peak.size)
-            for (arr in arrayOf(a.peak, a.bass, a.treble)) {
-                val b = ByteArray(arr.size) { (arr[it].coerceIn(0f, 1f) * 255).toInt().toByte() }
-                out.write(b)
+    fun saveAnalysis(t: Track, a: TrackAnalysis, loudnessDb: Double, durationSec: Double): Track =
+        (get(t.id) ?: t).with(a, loudnessDb, durationSec).also { saveAnalysis(it, a) }
+
+    /** Saves [t], whose tempo and beat 1 are [a]'s already ([Track.with]), with the rest of [a]. */
+    fun saveAnalysis(t: Track, a: TrackAnalysis) {
+        // The song's own file last: it says that the other two are there.
+        waveFile(t.id).replaceSafely { f ->
+            DataOutputStream(f.outputStream().buffered()).use { out ->
+                out.writeInt(1); out.writeInt(a.binsPerSecond); out.writeInt(a.peak.size)
+                for (arr in arrayOf(a.peak, a.bass, a.treble)) {
+                    val b = ByteArray(arr.size) { (arr[it].coerceIn(0f, 1f) * 255).toInt().toByte() }
+                    out.write(b)
+                }
             }
         }
-        return updated
+        GridFile.write(gridFile(t.id), GridFile.Grid(a.beats, a.beatZero, a.map))
+        save(t)
     }
 
     fun loadAnalysis(t: Track): TrackAnalysis? {
@@ -210,14 +226,8 @@ class TrackStore(private val baseDir: File) {
     }
 
     /** Stores the key/energy/timbre analysis for a song. */
-    fun saveFeatures(t: Track, key: MusicalKey?, keyConfidence: Float, tuningCents: Float, energy: Float, timbre: FloatArray): Track {
-        val updated = (get(t.id) ?: t).copy(
-            keyIndex = key?.index ?: -1, keyConfidence = keyConfidence, tuningCents = tuningCents,
-            energy = energy, timbre = timbre, featuresVersion = Track.FEATURES_VERSION,
-        )
-        save(updated)
-        return updated
-    }
+    fun saveFeatures(t: Track, key: MusicalKey?, keyConfidence: Float, tuningCents: Float, energy: Float, timbre: FloatArray): Track =
+        (get(t.id) ?: t).with(TrackFeatures(key, keyConfidence, tuningCents, energy, timbre)).also(::save)
 
     private val historyFile = File(baseDir, "history.json")
 

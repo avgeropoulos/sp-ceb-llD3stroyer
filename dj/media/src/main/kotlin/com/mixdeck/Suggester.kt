@@ -2,8 +2,10 @@ package com.mixdeck
 
 import com.mixdeck.engine.Analyzer
 import com.mixdeck.engine.FeatureExtractor
+import com.mixdeck.engine.OldBeats
 import com.mixdeck.engine.Pcm
 import com.mixdeck.engine.TrackAnalysis
+import com.mixdeck.engine.TrackFeatures
 import java.io.File
 import kotlin.math.abs
 
@@ -24,24 +26,51 @@ class Suggester(
      */
     fun analyze(t: Track, pcm: Pcm, progress: (Float) -> Unit = {}): Pair<Track, TrackAnalysis> {
         var track = store.get(t.id) ?: t
-        var analysis = store.loadAnalysis(track)
-        if (analysis == null || !track.hasGrid) {
-            // The user's own tempo and beat 1 stay; the rest is found around them.
-            val fixed = analysis?.takeIf { track.gridFixed && it.bpm > 0 }
-            val before = track.bpm
-            val both = if (track.hasFeatures) null else Analyzer.listen(pcm, fixed, progress)
-            analysis = both?.first ?: Analyzer.analyze(pcm, fixed) { p -> progress(p * 0.6f) }
-            track = store.saveAnalysis(track, analysis, Analyzer.loudnessDb(pcm), pcm.frames / pcm.sampleRate.toDouble())
-            if (both != null) track = both.second.let { f -> store.saveFeatures(track, f.key, f.keyConfidence, f.tuningCents, f.energy, f.timbre) }
-            // Energy is measured against the beat: another tempo means measuring it again.
-            else if (abs(track.bpm - before) > 0.5 && track.featuresVersion > 0) track = track.copy(featuresVersion = 0).also(store::save)
-        }
-        if (!track.hasFeatures) {
-            val f = FeatureExtractor.extract(pcm, track.bpm) { p -> progress(0.6f + p * 0.4f) }
-            track = store.saveFeatures(track, f.key, f.keyConfidence, f.tuningCents, f.energy, f.timbre)
+        val saved = store.loadAnalysis(track)
+        var analysis = saved
+        // Nothing that goes wrong here keeps a song off the deck: not a full phone, which can't save what
+        // was found, nor a mix so long that there isn't the memory to listen to all of it.
+        fun keep(changed: Track, write: () -> Unit) { track = changed; runCatching(write).onFailure { it.printStackTrace() } }
+        fun features(f: TrackFeatures) = keep(track.with(f)) { store.save(track) }
+        try {
+            if (saved == null || !track.hasGrid) {
+                val before = track.bpm
+                val (a, f, byHand) = listen(track, saved, pcm, progress)
+                val now = store.get(t.id)
+                if (now != null && now.gridFixed && !track.gridFixed) return analyze(now, pcm, progress) // put right by hand in the meantime
+                analysis = a
+                keep(track.with(a, Analyzer.loudnessDb(pcm), pcm.frames / pcm.sampleRate.toDouble(), byHand)) { store.saveAnalysis(track, a) }
+                if (f != null) features(f)
+                // Energy is measured against the beat: another tempo means measuring it again.
+                else if (abs(a.bpm - before) > 0.5) track = track.copy(featuresVersion = 0)
+            }
+            if (!track.hasFeatures) features(FeatureExtractor.extract(pcm, track.bpm) { p -> progress(0.6f + p * 0.4f) })
+        } catch (e: OutOfMemoryError) {
+            e.printStackTrace()
         }
         progress(1f)
-        return track to (store.loadAnalysis(track) ?: analysis)
+        val a = analysis ?: Analyzer.waveformOnly(pcm)
+        return track to a.withKey(track.key, track.keyConfidence, track.tuningCents)
+    }
+
+    /**
+     * Beats, parts and (when it hasn't got today's yet) key and energy of a song, and whether its tempo
+     * or beat 1 is the user's own: those stay, and the rest is found around them.
+     */
+    private fun listen(track: Track, saved: TrackAnalysis?, pcm: Pcm, progress: (Float) -> Unit): Triple<TrackAnalysis, TrackFeatures?, Boolean> {
+        fun all(fixed: TrackAnalysis?): Pair<TrackAnalysis, TrackFeatures?> =
+            if (track.hasFeatures) Analyzer.analyze(pcm, fixed) { p -> progress(p * 0.6f) } to null else Analyzer.listen(pcm, fixed, progress)
+        fun kept(own: TrackAnalysis) = all(own).let { Triple(it.first, it.second, true) }
+        if (saved == null || saved.bpm <= 0) return all(null).let { Triple(it.first, it.second, false) }
+        if (track.gridFixed) return kept(saved)
+        // Older versions didn't note what was put right by hand.
+        val byHand = if (track.gridVersion == 0) OldBeats.byHand(pcm, saved) else OldBeats.ByHand.NOTHING
+        if (byHand == OldBeats.ByHand.FIRST_BEAT) return kept(saved)
+        val (a, f) = all(null)
+        if (byHand == OldBeats.ByHand.NOTHING || a.bpm > 0 && abs(saved.bpm / a.bpm - 1) < 0.03) return Triple(a, f, false)
+        // Only the tempo was: today's beats, counted twice or half as fast if that makes it the user's.
+        val r = if (a.bpm > 0) saved.bpm / a.bpm else 0.0
+        return kept(if (abs(r / 2 - 1) < 0.03) a.withBpm(a.bpm * 2) else if (abs(r * 2 - 1) < 0.03) a.withBpm(a.bpm / 2) else saved)
     }
 
     /** Decodes and analyses a song if it hasn't got today's beats, key and energy yet. */
