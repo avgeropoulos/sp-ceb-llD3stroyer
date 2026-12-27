@@ -184,9 +184,12 @@ class App : Console.Host {
         frame.contentPane.add(panel, BorderLayout.CENTER)
         frame.iconImages = listOf(16, 32, 64, 128, 256).map { AppIcon.render(it) }
         runCatching { java.awt.Taskbar.getTaskbar().iconImage = AppIcon.render(512) }
-        frame.minimumSize = Dimension(1100, 560)
-        frame.size = Dimension(1600, 820)
-        frame.setLocationRelativeTo(null)
+        // As it was left last time; at first as big as looks good, or as the screen allows.
+        val room = frame.room()
+        frame.minimumSize = Dimension(minOf(1100, room.width), minOf(560, room.height))
+        val was = prefs.get("window", "").split(' ').mapNotNull { it.toIntOrNull() }
+        if (was.size != 4 || !frame.placeBack(java.awt.Rectangle(was[0], was[1], was[2], was[3]))) frame.place(1600, 820)
+        if (prefs.getBoolean("windowFull", false)) frame.extendedState = JFrame.MAXIMIZED_BOTH
         frame.isVisible = true
         midiIn.start()
         installKeys()
@@ -509,6 +512,11 @@ class App : Console.Host {
         prefs.putBoolean("splitCue", mixer.splitCue); prefs.putBoolean("getReady", getReady)
         prefs.putInt("mixBars", mixer.autoMix.bars)
         prefs.put("mixStyle", mixer.autoMix.style.name)
+        if (frame.isShowing && frame.extendedState and JFrame.ICONIFIED == 0) {
+            val full = frame.extendedState and JFrame.MAXIMIZED_BOTH == JFrame.MAXIMIZED_BOTH
+            prefs.putBoolean("windowFull", full)
+            if (!full) frame.bounds.let { prefs.put("window", "${it.x} ${it.y} ${it.width} ${it.height}") }
+        }
         runCatching { prefs.flush() }
     }
 
@@ -712,8 +720,8 @@ class App : Console.Host {
 
     // ------------------------------------------------------------------ helpers
 
-    fun error(msg: String) = JOptionPane.showMessageDialog(frame, Menus.lines(msg), "MixDeck", JOptionPane.ERROR_MESSAGE)
-    fun info(title: String, msg: String) = JOptionPane.showMessageDialog(frame, Menus.lines(msg), title, JOptionPane.INFORMATION_MESSAGE)
+    fun error(msg: String) = JOptionPane.showMessageDialog(frame, msg, "MixDeck", JOptionPane.ERROR_MESSAGE)
+    fun info(title: String, msg: String) = JOptionPane.showMessageDialog(frame, msg, title, JOptionPane.INFORMATION_MESSAGE)
     private fun deckName(i: Int) = if (i == 0) "A" else "B"
     private fun stamp(ms: Long = System.currentTimeMillis()) = SimpleDateFormat("d MMM yyyy HH.mm", Locale.getDefault()).format(Date(ms))
 

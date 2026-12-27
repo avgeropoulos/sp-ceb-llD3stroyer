@@ -485,8 +485,7 @@ class LibraryDialog(
         }, BorderLayout.SOUTH)
         refreshLive()
         ticker.start()
-        size = Dimension(900, 620)
-        setLocationRelativeTo(app.frame)
+        place(900, 620)
         // The close button must dispose (not just hide) the window, or its background work keeps running.
         defaultCloseOperation = DISPOSE_ON_CLOSE
         rootPane.registerKeyboardAction({ dispose() }, javax.swing.KeyStroke.getKeyStroke("ESCAPE"), javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW)

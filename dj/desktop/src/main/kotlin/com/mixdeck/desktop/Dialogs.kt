@@ -3,7 +3,6 @@ package com.mixdeck.desktop
 import com.mixdeck.ui.Guide
 import com.mixdeck.ui.Menus
 import java.awt.BorderLayout
-import java.awt.Dimension
 import java.awt.FlowLayout
 import java.io.File
 import java.text.DateFormat
@@ -42,8 +41,7 @@ class MenuDialog(owner: java.awt.Frame, title: String, items: List<Pair<String, 
         rootPane.registerKeyboardAction({ dispose() }, javax.swing.KeyStroke.getKeyStroke("ESCAPE"), javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW)
         contentPane.add(list)
         pack()
-        setSize(maxOf(width, 460), height)
-        setLocationRelativeTo(owner)
+        place(maxOf(width, 460), height)
     }
 }
 
@@ -130,8 +128,7 @@ class MixesDialog(private val app: App) : JDialog(app.frame, "My mixes", true) {
         })
         contentPane.add(p)
         refresh()
-        size = Dimension(760, 520)
-        setLocationRelativeTo(app.frame)
+        place(760, 520)
     }
 
     private fun refresh() {
@@ -176,8 +173,7 @@ class HelpDialog(private val app: App) : JDialog(app.frame, "Help & guide", true
         buttons.add(JButton("Close").apply { addActionListener { dispose() } })
         contentPane.add(JScrollPane(pane), BorderLayout.CENTER)
         contentPane.add(buttons, BorderLayout.SOUTH)
-        size = Dimension(900, 720)
-        setLocationRelativeTo(app.frame)
+        place(900, 720)
         SwingUtilities.invokeLater { pane.caretPosition = 0 }
     }
 

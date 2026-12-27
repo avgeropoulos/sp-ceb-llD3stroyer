@@ -35,8 +35,7 @@ class SettingsDialog(app: App) : JDialog(app.frame, Settings.TITLE, true) {
         rootPane.defaultButton = panel.done
         rootPane.registerKeyboardAction({ dispose() }, KeyStroke.getKeyStroke("ESCAPE"), JComponent.WHEN_IN_FOCUSED_WINDOW)
         pack()
-        size = Dimension(maxOf(width, 560), maxOf(height, 400))
-        setLocationRelativeTo(app.frame)
+        place(maxOf(width, 560), maxOf(height, 400))
     }
 }
 
