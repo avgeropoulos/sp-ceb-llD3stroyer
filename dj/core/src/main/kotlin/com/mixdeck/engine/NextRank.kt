@@ -301,7 +301,8 @@ object NextRank {
             if (e.artistAgo == 1) "The same artist as the one playing, so it's held back a little."
             else "You played this artist ${e.artistAgo - 1} song${if (e.artistAgo == 2) "" else "s"} before this one, so it's held back a little.", false)
         if (s != null) out += s.reasons
-        if (e.twist == null && e.together < UNLISTED) out += Reason(sentence("not on YouTube's list of songs people play after $after"), false)
+        // Asked, and in none of the lists: what a good mix lacks when it doesn't get more stars.
+        if (e.twist == null && e.sources == 0 && e.together < SOMETIMES) out += Reason(sentence("YouTube doesn't list it among the songs to play after $after"), false)
         return out
     }
 
@@ -313,8 +314,6 @@ object NextRank {
     /** From here on YouTube ties two songs so strongly that people "often" play them together; below, they "go with" each other. */
     const val OFTEN = 0.55
     const val SOMETIMES = 0.35
-    /** Below this, it as good as doesn't. */
-    private const val UNLISTED = 0.05
 
     /** From here on [Evidence.mixedBefore] is worth telling: one good mix counts for some seven months. */
     const val MIXED = 0.25

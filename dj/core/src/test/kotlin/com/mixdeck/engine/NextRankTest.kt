@@ -33,12 +33,14 @@ class NextRankTest {
 
     /** Three ticks and two stars would leave you wondering: it gets three, and what's missing is said. */
     @Test fun aGoodMixYouTubeNeverListsSaysSo() {
-        val missing = "Not on YouTube's list of songs people play after Hot in Herre."
+        val missing = "YouTube doesn't list it among the songs to play after Hot in Herre."
         val good = heard(107.9, "9A", 5.4f)
-        val r = rate(good, Evidence(together = 0.0))
-        assertEquals(3, r.stars, "${r.score}")
-        assertEquals(Reason(missing, false), r.reasons.last())
-        for (e in listOf(Evidence(), Evidence(together = 0.3), Evidence(together = 0.0, twist = "Twist: 70s disco")))
+        for (little in listOf(0.0, 0.15)) {
+            val r = rate(good, Evidence(together = little))
+            assertEquals(3, r.stars, "${r.score}")
+            assertEquals(Reason(missing, false), r.reasons.last())
+        }
+        for (e in listOf(Evidence(), Evidence(together = 0.3, sources = 1), Evidence(together = 0.9, sources = 3), Evidence(together = 0.0, twist = "Twist: 70s disco")))
             assertTrue(rate(good, e).reasons.none { it.text == missing }, "$e")
     }
 

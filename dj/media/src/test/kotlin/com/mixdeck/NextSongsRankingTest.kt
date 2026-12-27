@@ -88,6 +88,8 @@ class NextSongsRankingTest {
         assertTrue(s.list.first().rated.why.startsWith("Often played after"), s.list.first().rated.why)
         assertTrue(s.list.first { it.track.id == "lib_artist" }.score > s.list.first { it.track.id == "lib_perfect" }.score - 6, "the artist goes with it")
         assertEquals(listOf("Yeah!"), s.youtube.map { it.r.title }, "a song on the device isn't a YouTube row, too")
+        val unlisted = "YouTube doesn't list it among the songs to play after Hot in Herre."
+        assertEquals(listOf("lib_perfect", "lib_artist").sorted(), s.list.filter { r -> r.rated.reasons.any { it.text == unlisted } }.map { it.track.id }.sorted(), "what they lack is said")
     }
 
     @Test fun theSetSoFar() {
