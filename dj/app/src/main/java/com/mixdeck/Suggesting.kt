@@ -16,4 +16,10 @@ object Suggesting {
         val power = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
         net.activeNetwork != null && !net.isActiveNetworkMetered && !power.isPowerSaveMode
     }.getOrDefault(false)
+
+    /** What Auto DJ may do with the connection. */
+    fun net(ctx: Context): AutoPicker.Net = runCatching {
+        val net = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        if (net.activeNetwork == null) AutoPicker.Net.NONE else if (mayPrepare(ctx)) AutoPicker.Net.FREE else AutoPicker.Net.METERED
+    }.getOrDefault(AutoPicker.Net.METERED)
 }

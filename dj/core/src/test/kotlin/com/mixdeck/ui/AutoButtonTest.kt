@@ -42,8 +42,19 @@ class AutoButtonTest {
         override fun openLibrary(deck: Int) {}; override fun deckMenu(deck: Int) {}; override fun mainMenu() {}
         override fun toggleRecord() {}; override fun recording() = false; override fun recordSeconds() = 0.0
         override fun loadingText(deck: Int): String? = null; override fun savingText(): String? = null
-        override fun autoPick(onto: Int, after: Int?): Boolean { picks += onto to after; return true }
+        override val autoSongs = object : AutoDj.Songs {
+            override fun find(onto: Int, after: Int?): Boolean { picks += onto to after; return true }
+            override fun starts() = listOf("My songs" to "yours", "Disco" to "Boney M.")
+            override fun startWith(i: Int) { kinds += i }
+            override fun stop() { stops++ }
+        }
+        override fun choose(title: String, items: List<Pair<String, String>>, current: Int, pick: (Int) -> Unit) { asked += title; answer?.let(pick) }
     }
+    private val kinds = ArrayList<Int>()
+    private val asked = ArrayList<String>()
+    private var stops = 0
+    /** What the user picks from a list (null: Cancel). */
+    private var answer: Int? = null
     private val sr = 8000
     private val m = Mixer(sr)
     private val c: Console by lazy { TextMetrics.current = NoText; Console(m, host).apply { layout(1600, 820) } }
@@ -80,7 +91,20 @@ class AutoButtonTest {
         assertTrue(c.noticeText!!.startsWith("Auto DJ: next is Grillz in 1:"), c.noticeText)
         tap("auto")
         assertFalse(c.autoDj.on); assertTrue(m.decks[0].playing)
+        assertEquals(1, stops, "whoever looks for songs is told"); assertEquals(emptyList(), asked, "nothing to ask with a song on")
         assertTrue("MIX ▸ B" in drawn())
+    }
+
+    @Test fun withEmptyDecksItAsksWhatToPlay() {
+        drawn()
+        tap("auto")
+        assertEquals(listOf("What should Auto DJ play?"), asked)
+        assertFalse(c.autoDj.on, "cancelled")
+        answer = 1
+        tap("auto")
+        assertTrue(c.autoDj.on); assertEquals(listOf(1), kinds)
+        wait { picks.isNotEmpty() }
+        assertEquals(0 to null, picks.first(), "a first song, on deck A")
     }
 
     @Test fun theTutorialSwitchesItOff() {

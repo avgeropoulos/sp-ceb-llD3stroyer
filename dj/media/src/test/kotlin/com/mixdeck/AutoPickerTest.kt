@@ -1,0 +1,192 @@
+package com.mixdeck
+
+import com.mixdeck.engine.Direction
+import com.mixdeck.engine.Mixer
+import com.mixdeck.engine.MusicalKey
+import com.mixdeck.engine.NextRank
+import com.mixdeck.engine.Pcm
+import com.mixdeck.engine.ShortArrayPcm
+import com.mixdeck.engine.TrackAnalysis
+import com.mixdeck.engine.TwistPlan
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.sin
+import kotlin.random.Random
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Auto DJ's song finder, with YouTube, the decoder and the app replaced by fakes. */
+class AutoPickerTest {
+    private val dir: File = Files.createTempDirectory("autopicker").toFile()
+    private val store = TrackStore(File(dir, "lib"))
+    private val suggester = Suggester(store) { _, _ -> throw IOException("no audio in tests") }
+    private val mixer = Mixer(8000)
+    private val on = arrayOfNulls<String>(2)
+    private val said = CopyOnWriteArrayList<String>()
+    private val picks = CopyOnWriteArrayList<Pair<SongPick, Placement>>()
+    private var net = AutoPicker.Net.FREE
+    private var asked = 0
+    private var offline = false
+    private var songs = listOf("near", "mid", "far")
+
+    /** Kick drums at each song's tempo, 20 s at 22 kHz. */
+    private val tempo = mapOf("near" to 120.5, "mid" to 128.0, "far" to 141.0)
+    private fun kicks(bpm: Double): Pcm = object : Pcm {
+        override val sampleRate = 22050
+        override val frames = 20 * 22050
+        override fun left(frame: Int): Float {
+            val t = frame / 22050.0; val since = t % (60.0 / bpm)
+            return (0.8 * exp(-since * 30) * sin(2 * PI * 60 * since) + 0.05 * sin(2 * PI * 440 * t)).toFloat()
+        }
+        override fun right(frame: Int) = left(frame)
+    }
+
+    private var lookMs = 0L
+    private val quick = QuickLook(File(dir, "cache"), decode = { f, _ -> kicks(tempo[f.readText()] ?: 100.0) }, parallel = 2,
+        fetch = { r, f, _ -> Thread.sleep(lookMs); f.writeText(r.id); 0.0 }, cache = QuickCache(File(dir, "quick.json")))
+
+    private fun yt(id: String, sec: Long = 200) = YtResult("https://www.youtube.com/watch?v=$id", id, "Song $id", "Artist $id", sec)
+
+    private val finder = object : QuickFinder {
+        override fun companions(seed: Track): Discovery.Companions {
+            asked++
+            if (offline) throw IOException("offline")
+            return Discovery.Companions(null, songs.mapIndexed { i, id -> Discovery.Found(yt(id), NextRank.strength(1.0 / (26 + i)), 1) })
+        }
+        override fun twists(seed: Track, plans: List<TwistPlan>, skipIds: Set<String>, random: Random) = emptyList<TwistSearch.Candidate>()
+    }
+
+    private val picker = AutoPicker(store, mixer, { on[it] }, { t, a, changed ->
+        NextSongs(store, suggester, t, a.pitch, a.onDecks, null, Direction.KEEP, quick.takeIf { a.net != AutoPicker.Net.NONE }, finder,
+            auto = true, batch = if (a.net == AutoPicker.Net.METERED) AutoPicker.SMALL else null, onChange = changed)
+    }, { net }, { text, _ -> said += text }, { q -> if (offline) throw IOException("offline") else listOf(yt("short", 60), yt("hit-$q")) }, Random(1), waitMs = 20_000) { p, to -> picks += p to to }
+
+    @AfterTest fun end() { picker.stop() }
+
+    private fun save(id: String, bpm: Double = 120.0) {
+        store.audioFile(id).writeBytes(ByteArray(4))
+        store.save(Track(id, "Title $id", "Band $id", "file", 200.0, bpm, 0.0, -10.0, keyIndex = MusicalKey.fromCamelot("8A")!!.index,
+            keyConfidence = 0.8f, energy = 6f, featuresVersion = Track.FEATURES_VERSION, gridVersion = Track.GRID_VERSION))
+    }
+
+    /** Song [id], [sec] seconds long, plays on deck [k]. */
+    private fun play(k: Int, id: String, sec: Int = 200) {
+        save(id)
+        val e = FloatArray(150 * sec)
+        mixer.decks[k].load(ShortArrayPcm(ShortArray(8000 * sec * 2), 8000), TrackAnalysis(120.0, 0.0, 150, e, e, e), id, "", -14.0)
+        mixer.decks[k].play(); on[k] = id
+    }
+
+    private fun wait(what: String, ok: () -> Boolean) { for (i in 0 until 1000) { if (ok()) return; Thread.sleep(20) }; error("never: $what · said $said · picks ${picks.map { it.first.title }}") }
+    private fun taken() { picker.loading() }
+
+    @Test fun takesTheBestSongFromYouTube() {
+        play(0, "seed"); save("own", 121.0)
+        assertTrue(picker.find(1, 0))
+        assertEquals("Auto DJ is finding the next song…", picker.finding(1)); assertNull(picker.finding(0))
+        assertTrue(picker.find(1, 0), "asked again: it's at it already")
+        wait("a pick") { picks.isNotEmpty() }
+        val (p, to) = picks.single()
+        assertEquals("near", (p as SongPick.YouTube).videoId, "what syncs best")
+        assertEquals(Placement(1, sync = true), to)
+        assertNotNull(picker.finding(1), "until the app loads it")
+        taken()
+        assertNull(picker.finding(1)); assertEquals(1, asked)
+        // It couldn't be downloaded: asked again, the next best comes at once, without asking YouTube again.
+        assertTrue(picker.find(1, 0))
+        wait("another") { picks.size == 2 }
+        assertFalse((picks[1].first as? SongPick.YouTube)?.videoId == "near"); assertEquals(1, asked)
+        assertTrue(said.isEmpty(), "$said")
+    }
+
+    @Test fun offlineItPlaysWhatIsSaved() {
+        play(0, "seed"); save("own", 121.0); save("fast", 150.0)
+        net = AutoPicker.Net.NONE
+        picker.find(1, 0)
+        wait("a pick") { picks.isNotEmpty() }
+        assertEquals("own", (picks.single().first as SongPick.Saved).id); assertEquals(0, asked, "YouTube wasn't asked")
+        // Back online the list is made again.
+        taken(); net = AutoPicker.Net.FREE; songs = listOf("near")
+        picker.find(1, 0)
+        wait("another") { picks.size == 2 }
+        assertEquals(1, asked); assertEquals("near", (picks[1].first as SongPick.YouTube).videoId)
+    }
+
+    @Test fun whenYouTubeFailsItPlaysWhatIsSavedAndSaysSoWhenThatsAll() {
+        play(0, "seed"); save("own", 121.0); offline = true
+        picker.find(1, 0)
+        wait("a pick") { picks.isNotEmpty() }
+        assertEquals("own", (picks.single().first as SongPick.Saved).id)
+        taken()
+        picker.find(1, 0)
+        wait("said") { said.isNotEmpty() }
+        assertEquals(listOf("Auto DJ found no next song: load one on deck B"), said.toList())
+        wait("over") { picker.finding(1) == null }
+        picker.find(1, 0); Thread.sleep(300)
+        assertEquals(1, said.size, "once is enough")
+    }
+
+    /** Close to the end nobody waits: a saved song that fits is on the deck in time. */
+    @Test fun nearTheEndItTakesASavedSong() {
+        play(0, "seed", sec = 30); save("own", 121.0); lookMs = 60_000
+        val t = System.currentTimeMillis()
+        picker.find(1, 0)
+        wait("a pick") { picks.isNotEmpty() }
+        assertEquals("own", (picks.single().first as SongPick.Saved).id)
+        assertTrue(System.currentTimeMillis() - t < 8000)
+    }
+
+    @Test fun switchedOffOrLoadedByHandItLetsGo() {
+        play(0, "seed"); lookMs = 400
+        picker.find(1, 0); picker.stop()
+        assertNull(picker.finding(1))
+        picker.find(1, 0); picker.loading()
+        assertNull(picker.finding(1))
+        // Another song plays there now: this search is for the wrong one.
+        picker.find(1, 0); play(0, "other")
+        wait("let go") { picker.finding(1) == null }
+        Thread.sleep(600)
+        assertTrue(picks.isEmpty(), "${picks.map { it.first.title }}")
+    }
+
+    @Test fun startsWithTheKindYouChoose() {
+        assertEquals("Dance hits", picker.starts().first().first, "no songs of your own yet")
+        assertFalse(picker.find(0, null), "nothing to start with")
+        save("own")
+        val kinds = picker.starts().map { it.first }
+        assertEquals("My songs", kinds.first())
+        assertEquals(kinds.size, kinds.toSet().size)
+        picker.startWith(kinds.indexOf("Disco"))
+        assertTrue(picker.find(0, null))
+        assertEquals("Auto DJ is finding a first song…", picker.finding(0))
+        wait("a pick") { picks.isNotEmpty() }
+        assertTrue((picks[0].first as SongPick.YouTube).videoId.startsWith("hit-"), "not the one of a minute")
+        assertEquals(Placement(0, sync = false), picks[0].second)
+        taken(); picker.startWith(0)
+        picker.find(0, null)
+        wait("mine") { picks.size == 2 }
+        assertEquals("own", (picks[1].first as SongPick.Saved).id)
+        // Nothing is left that hasn't been tried.
+        taken(); picker.find(0, null)
+        wait("over") { picker.finding(0) == null }
+        assertFalse(picker.find(0, null))
+    }
+
+    /** What Auto DJ was offered says nothing about the user. */
+    @Test fun itTeachesNothingAboutTheUser() {
+        play(0, "seed")
+        picker.find(1, 0)
+        wait("a pick") { picks.isNotEmpty() }
+        picker.stop()
+        for (id in songs) assertEquals(0.0, store.taste.verdict(Taste.Traits.of(yt(id)), Direction.KEEP).value, 1e-9)
+    }
+}

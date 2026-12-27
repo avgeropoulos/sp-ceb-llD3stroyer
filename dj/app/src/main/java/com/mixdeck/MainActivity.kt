@@ -45,6 +45,8 @@ object Engine {
     /** A recording or save problem that happened while MixDeck wasn't in front: shown when it is again. */
     @Volatile var missed: String? = null
     val deckTrackIds = arrayOfNulls<String>(2)
+    /** Auto DJ was on when the console went away while the music played on: a new console switches it on again. */
+    var autoWasOn = false
     /** Gets suggestions ready while a song plays (on Wi-Fi), and learns the user's taste from what the decks play. */
     var ahead: ReadyAhead? = null
     var follower: SetFollower? = null
@@ -83,6 +85,14 @@ class MainActivity : Activity(), Console.Host {
     @Volatile private var destroyed = false
     private val main = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("mixdeck", MODE_PRIVATE) }
+    /** Finds the songs Auto DJ plays, in the Suggested tab's direction. */
+    override val autoSongs: AutoPicker by lazy {
+        AutoPicker(store, suggester, Suggesting.quickLook(applicationContext), mixer, { Engine.deckTrackIds[it] }, { Engine.ahead },
+            direction = { com.mixdeck.engine.Direction.entries[prefs.getInt("nextDirection", 0).coerceIn(0, 2)] },
+            net = { Suggesting.net(applicationContext) },
+            say = { text, deck -> dj.console.say(text, deck, ms = 6000) },
+            load = { pick, to -> main.post { if (!destroyed && dj.console.autoDj.on) fetchAndLoad(pick, to) } })
+    }
     private lateinit var midi: com.mixdeck.midi.MidiRouter
     private lateinit var midiIn: PhoneMidi
 
@@ -118,11 +128,12 @@ class MainActivity : Activity(), Console.Host {
         if (dj.console.newcomer) loader.execute { if (store.all().isNotEmpty()) main.post { markLoaded() } }
         if (!Engine.leftoversChecked) { Engine.leftoversChecked = true; recoverMixes() }
         handleLoadIntent(intent)
+        if (Engine.autoWasOn) { Engine.autoWasOn = false; dj.console.autoDj.start() }
         updater.welcomeBack()
         main.post(keepAlive)
         // A plugged-in DJ controller drives the console (☰ → MIDI controller… links its controls).
         midi = com.mixdeck.midi.MidiRouter(mixer, dj.console,
-            openLibrary = { d -> main.post { if (!destroyed && loadingText(d) == null) openLibrary(d) } },
+            openLibrary = { d -> main.post { if (!destroyed && arriving(d) == null) openLibrary(d) } },
             next = { main.post { if (!destroyed) suggestNext(dj.console.nextPlan()) } },
             record = { main.post { if (!destroyed) toggleRecord() } },
         ).also { r ->
@@ -136,7 +147,7 @@ class MainActivity : Activity(), Console.Host {
     }
 
     /** Music, REC, a save or a download is going on: MixDeck keeps running while you're in another app. */
-    private fun busy() = mixer.decks.any { it.playing } || recorder.recording || saving != null || queued.waiting ||
+    private fun busy() = mixer.decks.any { it.playing } || dj.console.autoDj.on || recorder.recording || saving != null || queued.waiting ||
         fetching.any { it != null } || loading.any { it != null } || tutLoading.any { it != null }
 
     /** Every 2 seconds: keeps [KeepPlayingService] on while [busy], and notes what the decks play. */
@@ -144,7 +155,7 @@ class MainActivity : Activity(), Console.Host {
         override fun run() {
             if (destroyed) return
             KeepPlayingService.keep(this@MainActivity, busy())
-            if (dj.tutorial == null) Engine.follower?.tick(mixer) { Engine.deckTrackIds[it] }
+            if (dj.tutorial == null) Engine.follower?.tick(mixer, dj.console.autoDj.on) { Engine.deckTrackIds[it] }
             main.postDelayed(this, 2000)
         }
     }
@@ -194,6 +205,8 @@ class MainActivity : Activity(), Console.Host {
     override fun onDestroy() {
         super.onDestroy()
         destroyed = true
+        Engine.autoWasOn = !isFinishing && dj.console.autoDj.on
+        dj.console.autoDj.stop()
         if (::midiIn.isInitialized) midiIn.stop()
         main.removeCallbacks(pollQueue)
         main.removeCallbacks(keepAlive)
@@ -278,6 +291,7 @@ class MainActivity : Activity(), Console.Host {
      */
     private fun fetchAndLoad(pick: SongPick, placement: Placement) {
         val deck = placement.deck
+        autoSongs.loading()
         val g = gen.incrementAndGet(deck)
         fetching[deck] = null
         queued.clear(deck) // a newer pick replaces the queued one
@@ -352,6 +366,7 @@ class MainActivity : Activity(), Console.Host {
      */
     private fun loadTrack(deck: Int, id: String, sync: Boolean = false, readyNotice: String? = null,
                           whenToLoad: Placement.When = Placement.When.NOW, fromDownload: Boolean = false) {
+        autoSongs.loading()
         val g = cancelFetch(deck)
         queued.clear(deck)
         val t = store.get(id) ?: return dj.console.say("That song isn't on the phone any more", deck, error = true)
@@ -667,7 +682,10 @@ class MainActivity : Activity(), Console.Host {
     override fun savingText() = saving
     override fun recording() = recorder.recording
     override fun recordSeconds() = recorder.seconds
-    override fun loadingText(deck: Int) = loading[deck] ?: fetching[deck]?.strip ?: tutLoading[deck]
+    override fun loadingText(deck: Int) = arriving(deck) ?: autoSongs.finding(deck)
+
+    /** A song is downloading or loading for [deck]: how far it is, or null. */
+    private fun arriving(deck: Int): String? = loading[deck] ?: fetching[deck]?.strip ?: tutLoading[deck]
 
     private fun deckName(i: Int) = if (i == 0) "A" else "B"
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()

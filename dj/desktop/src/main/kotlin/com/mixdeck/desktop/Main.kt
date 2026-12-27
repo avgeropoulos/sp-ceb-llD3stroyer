@@ -116,6 +116,11 @@ class App : Console.Host {
         { f, p -> Ffmpeg.decode(f, com.mixdeck.QuickPiece.SECONDS + 10, p) }, parallel = 3)
     /** Gets suggestions ready while a song plays. */
     val ahead = com.mixdeck.ReadyAhead(store, suggester, quickLook, mixer, ::trackOn)
+    /** Finds the songs Auto DJ plays, in the Suggested tab's direction. */
+    override val autoSongs = com.mixdeck.AutoPicker(store, suggester, quickLook, mixer, ::trackOn, { ahead },
+        direction = { com.mixdeck.engine.Direction.entries[prefs.getInt("nextDirection", 0).coerceIn(0, 2)] },
+        say = { text, deck -> console.say(text, deck, ms = 6000) },
+        load = { pick, to -> SwingUtilities.invokeLater { if (console.autoDj.on) fetchAndLoad(pick, to) } })
     /** Learns the user's taste from what the decks play. */
     private val follower = com.mixdeck.SetFollower(store)
     private val recorder = DesktopRecorder(mixer, Places.temp)
@@ -192,7 +197,7 @@ class App : Console.Host {
         SwingUtilities.invokeLater { updater.welcomeBack(); updater.checkIfDue() }
         // MixDeck may stay open (and in front) for a whole set: look again once 6 hours have passed.
         Timer(30 * 60 * 1000) { updater.checkIfDue() }.start()
-        Timer(2000) { if (console.tutorial == null) follower.tick(mixer, ::trackOn) }.start()
+        Timer(2000) { if (console.tutorial == null) follower.tick(mixer, console.autoDj.on, ::trackOn) }.start()
     }
 
     /** True while music is playing or a mix is being recorded: what "This stops the music" is about. */
@@ -347,7 +352,7 @@ class App : Console.Host {
 
     /** W / P: play or pause; on an empty deck, pick a song for it (like ▶ on the console). */
     private fun play(deck: Int) {
-        if (!mixer.decks[deck].loaded && console.tutorial == null && loadingText(deck) == null) SwingUtilities.invokeLater { openLibrary(deck) }
+        if (!mixer.decks[deck].loaded && console.tutorial == null && arriving(deck) == null) SwingUtilities.invokeLater { openLibrary(deck) }
         else act { playPressed(deck) }
     }
 
@@ -404,6 +409,7 @@ class App : Console.Host {
      */
     fun fetchAndLoad(pick: SongPick, placement: Placement) {
         val deck = placement.deck
+        autoSongs.loading()
         val g = gen.incrementAndGet(deck)
         fetching[deck] = null
         queued.clear(deck) // a newer pick replaces the queued one
@@ -473,6 +479,7 @@ class App : Console.Host {
      */
     fun loadTrack(deck: Int, id: String, sync: Boolean = false, readyNotice: String? = null,
                   whenToLoad: Placement.When = Placement.When.NOW, fromDownload: Boolean = false) {
+        autoSongs.loading()
         val g = cancelFetch(deck)
         queued.clear(deck)
         val t = store.get(id) ?: return console.say("That song isn't on this computer any more", deck, error = true)
@@ -621,7 +628,7 @@ class App : Console.Host {
     /** A plugged-in DJ controller drives the console (☰ → MIDI controller… links its controls). */
     val midi by lazy {
         com.mixdeck.midi.MidiRouter(mixer, console,
-            openLibrary = { d -> SwingUtilities.invokeLater { if (loadingText(d) == null) openLibrary(d) } },
+            openLibrary = { d -> SwingUtilities.invokeLater { if (arriving(d) == null) openLibrary(d) } },
             next = { SwingUtilities.invokeLater { suggestNext(console.nextPlan()) } },
             record = { SwingUtilities.invokeLater { toggleRecord() } },
         ).also { r ->
@@ -803,7 +810,11 @@ class App : Console.Host {
 
     override fun recording() = recorder.recording
     override fun recordSeconds() = recorder.seconds
-    override fun loadingText(deck: Int) = loading[deck] ?: fetching[deck]?.strip ?: tutLoading[deck]
+    override fun loadingText(deck: Int) = arriving(deck) ?: autoSongs.finding(deck)
+
+    /** A song is downloading or loading for [deck]: how far it is, or null. */
+    private fun arriving(deck: Int): String? = loading[deck] ?: fetching[deck]?.strip ?: tutLoading[deck]
+
     override fun savingText() = saving
 
     // ------------------------------------------------------------------ helpers
