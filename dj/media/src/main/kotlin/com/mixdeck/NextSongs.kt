@@ -590,6 +590,9 @@ class NextSongs(
             addAll(rest.filter { !it.analyzed })
             addAll(rest.filter { it.analyzed && tempoChange(playingBpm, it.bpm) <= CHECK_TEMPO }
                 .sortedBy { tempoChange(playingBpm, it.bpm) })
+            // Older versions got the tempo of many songs wrong: one that seems too far off may well fit.
+            // (Not for Auto DJ, which waits for the list.)
+            if (!auto) addAll(rest.filter { it.analyzed && !it.hasGrid && !it.gridFixed && tempoChange(playingBpm, it.bpm) > CHECK_TEMPO })
         }
         if (queue.isEmpty()) return
         val asked = stops

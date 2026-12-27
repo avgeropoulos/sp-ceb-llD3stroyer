@@ -5,6 +5,7 @@ import com.mixdeck.engine.Recordings
 import com.mixdeck.engine.ShortArrayPcm
 import com.mixdeck.engine.WavWriter
 import org.bytedeco.ffmpeg.global.avcodec
+import org.bytedeco.ffmpeg.global.avformat
 import org.bytedeco.ffmpeg.global.avutil
 import org.bytedeco.javacv.FFmpegFrameGrabber
 import org.bytedeco.javacv.FFmpegFrameRecorder
@@ -134,7 +135,7 @@ object Ffmpeg {
         FFmpegFrameGrabber(file).use { g ->
             g.sampleMode = FrameGrabber.SampleMode.SHORT
             g.audioChannels = 2
-            g.start()
+            startOnMix(g)
             val sr = g.sampleRate.takeIf { it > 0 } ?: throw IOException("Not an audio file")
             val limitUs = if (maxSec > 0) (maxSec * 1e6).toLong() else Long.MAX_VALUE
             val total = g.lengthInTime.takeIf { it > 0 }?.coerceAtMost(limitUs) ?: limitUs.takeIf { maxSec > 0 }
@@ -157,6 +158,18 @@ object Ffmpeg {
             progress(1f)
             return ShortArrayPcm(out.copyOf(n - n % 2), sr)
         }
+    }
+
+    /**
+     * Opens [g] on the song itself. Files made for DJs (".stem.mp4") have the drums, the bass and the
+     * voice as further soundtracks, and left alone FFmpeg may play one of those.
+     */
+    private fun startOnMix(g: FFmpegFrameGrabber) {
+        g.start()
+        val f = g.formatContext ?: return
+        val sound = (0 until f.nb_streams()).filter { f.streams(it).codecpar().codec_type() == avutil.AVMEDIA_TYPE_AUDIO }
+        val mix = sound.firstOrNull { f.streams(it).disposition() and avformat.AV_DISPOSITION_DEFAULT != 0 } ?: sound.firstOrNull() ?: return
+        if (mix != g.audioStream) { g.stop(); g.audioStream = mix; g.start() }
     }
 
     /** Encodes a recorded WAV to AAC in an .m4a file (about 1.4 MB a minute). */

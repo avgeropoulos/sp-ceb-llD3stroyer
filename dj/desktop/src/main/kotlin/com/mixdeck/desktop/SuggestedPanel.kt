@@ -348,12 +348,38 @@ class SuggestedPanel(
         }
         private val tempo = JLabel("", JLabel.RIGHT).apply { preferredSize = Dimension(64, 20) }
         private val energy = JLabel("", JLabel.RIGHT).apply { preferredSize = Dimension(84, 20) }
+        private val facts = JPanel(FlowLayout(FlowLayout.RIGHT, 10, 8)).apply { isOpaque = false; add(keyChip); add(tempo); add(energy) }
+
+        /** [s] shortened to [room] pixels, with "…" for what's missing. */
+        private fun cut(s: String, font: Font, room: Int): String {
+            val fm = getFontMetrics(font)
+            if (fm.stringWidth(s) <= room) return s
+            var n = s.length
+            while (n > 0 && fm.stringWidth(s.take(n).trimEnd() + "…") > room) n--
+            return if (n == 0) "" else s.take(n).trimEnd() + "…"
+        }
+
+        /** Two lines that never wrap: the title and who it's by, then the reason. */
+        private fun write(item: Item, width: Int) {
+            val yt = item.yt
+            val (badge, colour) = when { item.onDeck -> "ON DECK $deckName NOW" to "#1de9b6"; yt?.twist != null -> "TWIST" to TWIST_HTML; else -> "" to "" }
+            val small = listOfNotNull(item.artist.ifEmpty { null }, yt?.r?.durationSec?.let { LibraryDialog.fmt(it) }?.ifEmpty { null }).joinToString(" · ")
+            val room = (if (width > 0) width else 860) - 20 - starsL.preferredSize.width - 20 - (if (facts.isVisible) facts.preferredSize.width else 0) - 12
+            val bold = text.font.deriveFont(Font.BOLD)
+            val gap = getFontMetrics(text.font).stringWidth("   ")
+            val left = room - if (badge.isEmpty()) 0 else getFontMetrics(text.font).stringWidth(badge) + gap
+            val title = cut(item.title, bold, left)
+            val by = cut(small, text.font, left - getFontMetrics(bold).stringWidth(title) - gap).takeIf { it.length > 3 || it == small } ?: ""
+            text.text = "<html><nobr>" + (if (badge.isEmpty()) "" else "<span style='color:$colour'>$badge</span> &nbsp;") +
+                "<b>${LibraryDialog.esc(title)}</b> &nbsp;<span style='color:#9a9aa8'>${LibraryDialog.esc(by)}</span></nobr><br>" +
+                "<nobr><span style='color:${if (yt?.twist != null) TWIST_HTML else "#c8c8d0"}'>${LibraryDialog.esc(cut(item.rated!!.why, text.font, room))}</span></nobr></html>"
+        }
 
         init {
             border = BorderFactory.createEmptyBorder(4, 10, 4, 10)
             add(starsL, BorderLayout.WEST)
             add(text, BorderLayout.CENTER)
-            add(JPanel(FlowLayout(FlowLayout.RIGHT, 10, 8)).apply { isOpaque = false; add(keyChip); add(tempo); add(energy) }, BorderLayout.EAST)
+            add(facts, BorderLayout.EAST)
         }
 
         private val heading = JLabel().apply { border = BorderFactory.createEmptyBorder(8, 10, 2, 10); foreground = Color(0x9A, 0x9A, 0xA8) }
@@ -367,22 +393,14 @@ class SuggestedPanel(
             val yt = item.yt
             background = if (selected) l.selectionBackground else l.background
             preferredSize = Dimension(10, 54)
-            val badge = when {
-                item.onDeck -> "<span style='color:#1de9b6'>ON DECK $deckName NOW</span> &nbsp;"
-                yt?.twist != null -> "<span style='color:$TWIST_HTML'>TWIST</span> &nbsp;"
-                else -> ""
-            }
-            val small = listOfNotNull(item.artist.ifEmpty { null }, yt?.r?.durationSec?.let { LibraryDialog.fmt(it) }?.ifEmpty { null }).joinToString(" · ")
-            text.text = "<html>$badge<b>${LibraryDialog.esc(item.title)}</b> &nbsp;<span style='color:#9a9aa8'>${LibraryDialog.esc(small)}</span><br>" +
-                "<span style='color:${if (yt?.twist != null) TWIST_HTML else "#c8c8d0"}'>${LibraryDialog.esc(item.rated!!.why)}</span></html>"
+            facts.isVisible = s != null
             if (s == null) {
                 starsL.text = if (yt!!.status == QuickBoard.Status.CHECKING) "analysing…" else "not checked"
                 starsL.foreground = Color(0x9A, 0x9A, 0xA8); starsL.font = starsL.font.deriveFont(12f)
-                keyChip.isVisible = false; tempo.text = ""; energy.text = ""
+                write(item, l.width)
                 return this
             }
             starsL.text = stars(item.rated!!.stars); starsL.foreground = Color(0xFF, 0xD5, 0x4F); starsL.font = starsL.font.deriveFont(15f)
-            keyChip.isVisible = true
             keyChip.text = KeyDisplay.moveLabel(s, showFrom = songs?.state?.seedKey != null)
             keyChip.background = Color(KeyDisplay.moveColor(s) ?: 0xFF5A5A66.toInt())
             val pct = Math.round(s.pitchToSync * 1000) / 10.0 // rounded first, so there's no "−0.0%"
@@ -391,6 +409,7 @@ class SuggestedPanel(
             val room = if (app.mixer.keysLocked) 1.6 else 1.0
             tempo.foreground = when { abs(pct) >= 10 * room -> Color(0xFF, 0x52, 0x52); abs(pct) >= 6 * room -> Color(0xFF, 0xB3, 0x00); else -> Color(0xE6, 0xE6, 0xEC) }
             energy.text = energyText(songs?.state?.seed?.energy ?: Float.NaN, s.track.energy)
+            write(item, l.width)
             return this
         }
     }

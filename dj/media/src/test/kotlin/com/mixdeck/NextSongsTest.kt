@@ -16,11 +16,12 @@ class NextSongsTest {
     private val decoded = Collections.synchronizedList(ArrayList<String>())
     private val suggester = Suggester(store) { f, _ -> decoded += f.nameWithoutExtension; throw IOException("no audio in tests") }
 
-    private fun add(id: String, bpm: Double, key: String?, energy: Float, features: Boolean = true, analysed: Boolean = true): Track {
+    private fun add(id: String, bpm: Double, key: String?, energy: Float, features: Boolean = true, analysed: Boolean = true,
+        grid: Int = 0, byHand: Boolean = false): Track {
         store.audioFile(id).writeBytes(ByteArray(4))
         val t = Track(id, "Title $id", "Artist $id", "file", 200.0, bpm, 0.0, if (analysed) -14.0 else Double.NaN,
             keyIndex = key?.let { MusicalKey.fromCamelot(it)!!.index } ?: -1, keyConfidence = 0.8f, energy = energy,
-            featuresVersion = if (features) Track.FEATURES_VERSION else 0)
+            featuresVersion = if (features) Track.FEATURES_VERSION else 0, gridVersion = grid, gridFixed = byHand)
         store.save(t)
         return t
     }
@@ -32,20 +33,23 @@ class NextSongsTest {
         add("far", 128.0, "8A", 8f)
         add("old_close", 95.0, null, Float.NaN, features = false)
         add("old_far", 140.0, null, Float.NaN, features = false)
+        add("new_far", 141.0, null, Float.NaN, features = false, grid = Track.GRID_VERSION)
+        add("fixed_far", 142.0, null, Float.NaN, features = false, byHand = true)
         add("never", 0.0, null, Float.NaN, features = false, analysed = false)
         var last: NextSongs.State? = null
         val n = NextSongs(store, suggester, seed, 0.0, onDecks = setOf("seed", "grillz"), waiting = grillz,
             direction = Direction.KEEP) { last = it }
         n.start()
         val until = System.currentTimeMillis() + 10_000
-        while (System.currentTimeMillis() < until && (last?.checking != null || decoded.size < 2)) Thread.sleep(20)
+        while (System.currentTimeMillis() < until && (last?.checking != null || decoded.size < 3)) Thread.sleep(20)
         n.close()
         val s = last!!
         assertEquals("near", s.list.first().track.id)
         assertTrue(s.list.none { it.track.id == "seed" || it.track.id == "grillz" }, "songs on the decks aren't suggested")
         assertEquals("grillz", s.waiting?.track?.id)
-        // Never-analysed first, then songs close enough in tempo; 140 BPM (33% away) is skipped.
-        assertEquals(listOf("never", "old_close"), decoded.toList())
+        // Never-analysed first, then songs close enough in tempo. 140 BPM is 33% away: skipped, unless it's
+        // an older version's word, which was often wrong: then last.
+        assertEquals(listOf("never", "old_close", "old_far"), decoded.toList())
     }
 
     /** A Suggester whose decoding takes a while and then fails, so checks are slow but harmless. */

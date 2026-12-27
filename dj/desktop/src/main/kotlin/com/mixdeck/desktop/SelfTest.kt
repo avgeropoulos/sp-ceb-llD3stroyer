@@ -72,6 +72,12 @@ object SelfTest {
         val secs = pcm.frames / pcm.sampleRate.toDouble()
         println("ffmpeg: m4a ${m4a.length()} bytes, decoded ${"%.2f".format(secs)} s at ${pcm.sampleRate} Hz")
         if (secs < 19.5 || secs > 20.5) { println("FAIL: wrong length"); return false }
+        // 2b. Files for DJs hold the drums, bass and voice as further soundtracks: the first is the song (here the other one is silent).
+        val two = File(dir, "two-tracks.m4a")
+        SelfTest::class.java.getResourceAsStream("/selftest-two-tracks.m4a")!!.use { i -> two.outputStream().use { i.copyTo(it) } }
+        val loud = Analyzer.loudnessDb(Ffmpeg.decode(two))
+        println("two soundtracks: ${"%.1f".format(loud)} dB")
+        if (!(loud > -40)) { println("FAIL: played the wrong soundtrack"); return false }
         // 3. Analyse and mix.
         val a = Analyzer.analyze(pcm)
         println("analysis: ${"%.2f".format(a.bpm)} BPM")
