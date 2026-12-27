@@ -101,7 +101,7 @@ object SelfTest {
         m.decks[1].pitch = 0.06 // one semitone up, so the key readout shows the arrow
         val buf = FloatArray(512)
         repeat(500) { m.render(buf, 256) }
-        // 3c. MIX: deck A plays, MIX blends into deck B; drawn halfway (bar 5 of 8, as the basses swap).
+        // 3c. MIX: deck A plays, MIX blends into deck B; drawn halfway, as the basses swap (how long it takes is MIX's choice).
         val mm = Mixer(48000)
         mm.decks[0].load(pcm, a, "Self test", "MixDeck", Analyzer.loudnessDb(pcm))
         mm.decks[1].load(kp, Analyzer.analyze(kp).withKey(f.key, f.keyConfidence), "Second deck", "MixDeck", -14.0)
@@ -109,9 +109,9 @@ object SelfTest {
         repeat(48000 / 256) { mm.render(buf, 256) }
         mm.mixPressed()
         var guard = 0
-        while ((mm.autoMix.state != com.mixdeck.engine.AutoMix.State.RUNNING || mm.autoMix.done < 16.5) && guard++ < 48000 * 15 / 256) mm.render(buf, 256)
+        while ((mm.autoMix.state != com.mixdeck.engine.AutoMix.State.RUNNING || mm.autoMix.done < mm.autoMix.length / 2 + 0.5) && guard++ < 48000 * 15 / 256) mm.render(buf, 256)
         println("mix: ${mm.autoMix.state} bar ${mm.autoMix.current()} of ${mm.autoMix.runBars}, crossfader ${"%.2f".format(mm.crossfader)}")
-        if (mm.autoMix.state != com.mixdeck.engine.AutoMix.State.RUNNING || mm.autoMix.current() != 5) { println("FAIL: MIX didn't run"); return false }
+        if (mm.autoMix.state != com.mixdeck.engine.AutoMix.State.RUNNING || mm.autoMix.current() != mm.autoMix.runBars / 2 + 1) { println("FAIL: MIX didn't run"); return false }
         // 3d. Two whole songs whose parts are known: MIX finds the best place, and Auto DJ goes there.
         val am = Mixer(48000)
         am.decks[0].load(wholeSong(intro = 8), wholeSongAnalysis(8, "8A"), "Hot in Herre", "Nelly", -12.0)
