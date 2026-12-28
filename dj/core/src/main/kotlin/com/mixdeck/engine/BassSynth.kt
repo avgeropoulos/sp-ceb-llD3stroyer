@@ -526,6 +526,21 @@ class BassSynth(private val sr: Int) {
         return b[i0] + (b[i1] - b[i0]) * fr
     }
 
+    /**
+     * As [rd], along a curve through four samples: a straight line between two takes treble off a string on every trip
+     * round, more or less with where the delay happens to end, so that high notes next to each other rang unequally long.
+     */
+    private fun rd4(b: FloatArray, w: Int, d: Double): Double {
+        var p = w - d; if (p < 0) p += bufSize
+        var i1 = p.toInt(); if (i1 >= bufSize) i1 -= bufSize
+        val f = p - i1
+        val i0 = if (i1 == 0) bufSize - 1 else i1 - 1
+        val i2 = if (i1 + 1 >= bufSize) 0 else i1 + 1
+        val i3 = if (i2 + 1 >= bufSize) 0 else i2 + 1
+        return -f * (f - 1) * (f - 2) / 6 * b[i0] + (f + 1) * (f - 1) * (f - 2) / 2 * b[i1] -
+            (f + 1) * f * (f - 2) / 2 * b[i2] + (f + 1) * f * (f - 1) / 6 * b[i3]
+    }
+
     private fun renderBassString(v: Voice, dst: FloatArray, frames: Int, dt: Double) {
         val f = v.f
         val hz = freq(v.note)
@@ -584,13 +599,13 @@ class BassSynth(private val sr: Int) {
         for (i in 0 until frames) {
             val ipm = 1.0 / pmul(i, vib)
             val d0 = (v.period[0] * ipm - tau0).coerceIn(2.0, maxD)
-            val y = rd(b0, v.w, d0)
+            val y = rd4(b0, v.w, d0)
             v.lp[0] += (y - v.lp[0]) * c
             b0[v.w] = (v.lp[0] * keep0).toFloat()
             var s = y
             if (f.pickup > 0) s -= 0.85 * rd(b0, v.w, d0 * (1 - f.pickup))
             if (n > 1) {
-                val y1 = rd(b1, v.w, (v.period[1] * ipm - tau1).coerceIn(2.0, maxD))
+                val y1 = rd4(b1, v.w, (v.period[1] * ipm - tau1).coerceIn(2.0, maxD))
                 v.lp[1] += (y1 - v.lp[1]) * c
                 b1[v.w] = (v.lp[1] * keep1).toFloat()
                 s += g1 * y1

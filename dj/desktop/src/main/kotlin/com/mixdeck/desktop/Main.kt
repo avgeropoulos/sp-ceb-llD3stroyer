@@ -111,7 +111,8 @@ class App : Console.Host {
     val mixer = Mixer(DesktopAudioOut.pickSampleRate())
     /** Key lock's first use mustn't make the sound stutter. */
     private val warmUp = thread(isDaemon = true, name = "warm up") { Deck.warmUp() }
-    private val audio = DesktopAudioOut(mixer)
+    // (A step less than it needed the last time: that may have been one busy moment.)
+    private val audio = DesktopAudioOut(mixer, ahead = Preferences.userRoot().node("mixdeck").getInt("soundAhead", 0) - 256)
     val store = TrackStore(Places.data)
     val suggester = com.mixdeck.Suggester(store) { f, p -> Ffmpeg.decode(f, progress = p) }
     /** Quick looks at YouTube songs for the Suggested tab: pieces and results in a cache folder, three at a time. */
@@ -246,6 +247,7 @@ class App : Console.Host {
         }
         saveSettings()
         audio.stop()
+        runCatching { prefs.putInt("soundAhead", audio.ahead) }
         updater.applyOnQuit(relaunch = restart)
         exitProcess(0)
     }

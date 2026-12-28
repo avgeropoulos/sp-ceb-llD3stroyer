@@ -48,10 +48,12 @@ class AudioOut(ctx: Context, mixer: Mixer) {
 
         override fun write(sound: FloatArray) = track.write(sound, 0, sound.size, AudioTrack.WRITE_BLOCKING) >= 0
         private var held = 0
+        private var room = 0
         override fun hold(ahead: Int) {
-            if (ahead == held) return
+            // (Another output, headphones say, begins with all its room again.)
+            if (ahead == held && (ahead == 0 || track.bufferSizeInFrames == room)) return
             held = ahead
-            track.setBufferSizeInFrames(if (ahead > 0) ahead else track.bufferCapacityInFrames)
+            room = track.setBufferSizeInFrames(if (ahead > 0) ahead else track.bufferCapacityInFrames)
         }
         override val dry get() = track.underrunCount
         override fun close(lost: Boolean) {

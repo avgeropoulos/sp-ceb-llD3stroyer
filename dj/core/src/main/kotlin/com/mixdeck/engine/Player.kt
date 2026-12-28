@@ -10,7 +10,7 @@ package com.mixdeck.engine
 class Player(
     private val mixer: Mixer, private val frames: Int, private val retryMs: Long = 300,
     /** How many frames are kept waiting at first while somebody plays an instrument ([Mixer.quick]), and at most. */
-    private var ahead: Int = frames * 3, private val most: Int = frames * 8,
+    ahead: Int = frames * 3, private val most: Int = frames * 8,
     private val open: () -> Output,
 ) {
     /** A sound output that's open. It's opened and used on the player's thread. */
@@ -30,6 +30,9 @@ class Player(
         /** [lost]: there's nothing left to play out. */
         fun close(lost: Boolean)
     }
+
+    /** What this device turned out to need so far: worth keeping for the next time. */
+    @Volatile var ahead = ahead; private set
 
     @Volatile private var thread: Thread? = null
 

@@ -190,6 +190,21 @@ class BassSynthTest {
         }
     }
 
+    /** High strings next to each other all ring on (apart from the beating of the two strings), whatever the sound card's rate. */
+    @Test fun highStringsRingEvenly() {
+        for (rate in listOf(44100, 48000)) {
+            val falls = (84..100).map { note ->
+                val s = BassSynth(rate).apply { sound = BassSound.BAGLAMAS }
+                s.noteOn(note)
+                val out = FloatArray(rate * 2 * 2); s.render(out, rate * 2, 1f)
+                val e = DoubleArray(200) { b -> (0 until rate / 100).sumOf { i -> out[(b * rate / 100 + i) * 2].toDouble().let { it * it } } }
+                val top = e.max(); (0 until 200).last { e[it] > top / 100 } * 10
+            }
+            println("20 dB down after, at $rate: $falls")
+            for ((a, b) in falls.zipWithNext()) assertTrue(maxOf(a, b) < 2.2 * minOf(a, b) && minOf(a, b) > 180, "$rate: $falls")
+        }
+    }
+
     @Test fun bouzoukiTremoloPicksTwelveToSixteenTimesASecond() {
         /** Picks per second, how regular they are (0..1), and how much the loudness flutters. */
         fun picks(mod: Float, sound: BassSound = BassSound.BOUZOUKI): Triple<Double, Double, Double> {
