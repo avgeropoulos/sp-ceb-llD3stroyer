@@ -68,6 +68,9 @@ class SettingsPanel(
             slider(Settings.MASTER, mixer.master) { v -> change { master = v } },
             slider(Settings.SAMPLER, mixer.sampler.volume) { v -> change { sampler.volume = v } },
             slider(Settings.BASS, mixer.bass.volume) { v -> change { bass.volume = v } },
+            *(if (DesktopAudioOut.CAN_HOLD) arrayOf<JComponent>(
+                JCheckBox(wrapped(Settings.QUICK_KEYS), mixer.quickKeys).apply { addActionListener { val on = isSelected; change { quickKeys = on } } },
+                indent(small(wrapped(Settings.QUICK_KEYS_NOTE)))) else emptyArray()),
             gap(), heading(Settings.SUGGESTIONS),
             JCheckBox(wrapped(Settings.GET_READY), getReady).apply { addActionListener { setGetReady(isSelected) } },
             indent(small(wrapped(Settings.getReadyNote(computer = true)))),

@@ -15,8 +15,9 @@ import java.io.IOException
 import java.util.concurrent.ArrayBlockingQueue
 
 /** Plays the mixer through a low-latency AudioTrack. */
-class AudioOut(mixer: Mixer) {
-    private val player = Player(mixer, FRAMES) { Track(mixer.sampleRate) }
+class AudioOut(ctx: Context, mixer: Mixer) {
+    // Two of the phone's own bursts waiting is the least that can work; more when it runs dry.
+    private val player = Player(mixer, FRAMES, ahead = maxOf(FRAMES * 2, burst(ctx) * 2), most = FRAMES * 16) { Track(mixer.sampleRate) }
 
     /** No sound output can be opened now: the music waits. */
     val silent get() = player.problem != null
@@ -46,6 +47,15 @@ class AudioOut(mixer: Mixer) {
         }
 
         override fun write(sound: FloatArray) = track.write(sound, 0, sound.size, AudioTrack.WRITE_BLOCKING) >= 0
+        private var held = 0
+        private var room = 0
+        override fun hold(ahead: Int) {
+            // (Another output, headphones say, begins with all its room again.)
+            if (ahead == held && (ahead == 0 || track.bufferSizeInFrames == room)) return
+            held = ahead
+            room = track.setBufferSizeInFrames(if (ahead > 0) ahead else track.bufferCapacityInFrames)
+        }
+        override val dry get() = track.underrunCount
         override fun close(lost: Boolean) {
             // Android may drop what it hasn't played yet when the track is released: let that be silence, not the end of the music.
             if (!lost) runCatching { write(FloatArray(track.bufferSizeInFrames * 2)) }
@@ -55,6 +65,11 @@ class AudioOut(mixer: Mixer) {
 
     companion object {
         private const val FRAMES = 192
+
+        private fun burst(ctx: Context): Int {
+            val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            return (am.getProperty(AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER)?.toIntOrNull() ?: FRAMES).coerceIn(48, FRAMES * 5)
+        }
 
         fun deviceSampleRate(ctx: Context): Int {
             val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager

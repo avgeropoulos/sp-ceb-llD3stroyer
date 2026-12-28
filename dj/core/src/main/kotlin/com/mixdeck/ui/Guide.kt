@@ -119,10 +119,10 @@ object Guide {
                 computerText = "Labels every control and shows its keyboard key. Press H or Esc, or click anywhere, to close."),
             Item("☰", grey, "My mixes, Settings (volumes, crossfader curve, Quantize, MIX length and style, split cue), MIDI controller setup, this guide, the tutorial, and updates."),
             Item("KEYS", 0xFF7C4DFF.toInt(), "Opens eight keys over the song strips that play an instrument in the key of the song you hear, so whatever you tap fits. " +
-                "The sound button picks the instrument: basses (finger, pick, slap, upright, fretless, sweet, analog, acid, 808…), Greek bouzouki, electric and acoustic guitar, " +
+                "The sound button picks the instrument: basses (finger, pick, slap, upright, fretless, sweet, analog, acid, 808…), Greek strings (bouzouki, old 3-course bouzouki, tzouras, baglamas), electric and acoustic guitar, " +
                 "electric piano, organ, strings and a synth lead. LOW / HIGH changes the octave; Settings has its volume. It's recorded with your mix.",
                 computerText = "Opens eight keys over the song strips that play an instrument in the key of the song you hear: play them with S D F G J K L ; or click them. " +
-                    "The sound button picks the instrument: basses (finger, pick, slap, upright, fretless, sweet, analog, acid, 808…), Greek bouzouki, electric and acoustic guitar, " +
+                    "The sound button picks the instrument: basses (finger, pick, slap, upright, fretless, sweet, analog, acid, 808…), Greek strings (bouzouki, old 3-course bouzouki, tzouras, baglamas), electric and acoustic guitar, " +
                     "electric piano, organ, strings and a synth lead. LOW / HIGH changes the octave; Settings has its volume. It's recorded with your mix."),
             Item("MIDI keyboard", 0xFF7C4DFF.toInt(), "A MIDI keyboard (like an Akai MPK mini) plays the instrument chosen in KEYS: as loud as you hit the keys, " +
                 "with the pitch-bend wheel or joystick, the mod wheel (vibrato; tremolo picking on the bouzouki) and a sustain pedal. " +

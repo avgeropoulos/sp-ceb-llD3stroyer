@@ -181,7 +181,7 @@ class Session(private val app: Context, val mixer: Mixer, val recorder: Recorder
             .putFloat("bassVol", mixer.bass.volume).putString("bassSound", mixer.bass.sound.name).putString("pads", mixer.sampler.encode())
             .putBoolean("scratchCurve", mixer.curve == XfadeCurve.SCRATCH).putBoolean("quantize", mixer.quantize)
             .putBoolean("keyLockA", mixer.decks[0].keyLock).putBoolean("keyLockB", mixer.decks[1].keyLock)
-            .putBoolean("splitCue", mixer.splitCue).putInt("mixBars", mixer.autoMix.bars)
+            .putBoolean("splitCue", mixer.splitCue).putBoolean("quickKeys", mixer.quickKeys).putInt("mixBars", mixer.autoMix.bars)
             .putString("mixStyle", mixer.autoMix.style.name).apply()
     }
 
@@ -195,6 +195,7 @@ class Session(private val app: Context, val mixer: Mixer, val recorder: Recorder
         mixer.quantize = prefs.getBoolean("quantize", true)
         mixer.decks[0].keyLock = prefs.getBoolean("keyLockA", Mixer.KEY_LOCK); mixer.decks[1].keyLock = prefs.getBoolean("keyLockB", Mixer.KEY_LOCK)
         mixer.splitCue = prefs.getBoolean("splitCue", false)
+        mixer.quickKeys = prefs.getBoolean("quickKeys", true)
         mixer.autoMix.bars = prefs.getInt("mixBars", 8)
         mixer.autoMix.style = AutoMix.Style.of(prefs.getString("mixStyle", null))
     }

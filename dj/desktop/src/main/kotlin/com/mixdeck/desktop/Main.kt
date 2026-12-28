@@ -111,7 +111,8 @@ class App : Console.Host {
     val mixer = Mixer(DesktopAudioOut.pickSampleRate())
     /** Key lock's first use mustn't make the sound stutter. */
     private val warmUp = thread(isDaemon = true, name = "warm up") { Deck.warmUp() }
-    private val audio = DesktopAudioOut(mixer)
+    // (A step less than it needed the last time: that may have been one busy moment.)
+    private val audio = DesktopAudioOut(mixer, ahead = Preferences.userRoot().node("mixdeck").getInt("soundAhead", 0) - 256)
     val store = TrackStore(Places.data)
     val suggester = com.mixdeck.Suggester(store) { f, p -> Ffmpeg.decode(f, progress = p) }
     /** Quick looks at YouTube songs for the Suggested tab: pieces and results in a cache folder, three at a time. */
@@ -246,6 +247,7 @@ class App : Console.Host {
         }
         saveSettings()
         audio.stop()
+        runCatching { prefs.putInt("soundAhead", audio.ahead) }
         updater.applyOnQuit(relaunch = restart)
         exitProcess(0)
     }
@@ -512,7 +514,7 @@ class App : Console.Host {
         prefs.putFloat("bassVol", mixer.bass.volume); prefs.put("bassSound", mixer.bass.sound.name); prefs.put("pads", mixer.sampler.encode())
         prefs.putBoolean("scratchCurve", mixer.curve == XfadeCurve.SCRATCH); prefs.putBoolean("quantize", mixer.quantize)
         prefs.putBoolean("keyLockA", mixer.decks[0].keyLock); prefs.putBoolean("keyLockB", mixer.decks[1].keyLock)
-        prefs.putBoolean("splitCue", mixer.splitCue); prefs.putBoolean("getReady", getReady)
+        prefs.putBoolean("splitCue", mixer.splitCue); prefs.putBoolean("quickKeys", mixer.quickKeys); prefs.putBoolean("getReady", getReady)
         prefs.putInt("mixBars", mixer.autoMix.bars)
         prefs.put("mixStyle", mixer.autoMix.style.name)
         if (frame.isShowing && frame.extendedState and JFrame.ICONIFIED == 0) {
@@ -560,6 +562,7 @@ class App : Console.Host {
         mixer.quantize = prefs.getBoolean("quantize", true)
         mixer.decks[0].keyLock = prefs.getBoolean("keyLockA", Mixer.KEY_LOCK); mixer.decks[1].keyLock = prefs.getBoolean("keyLockB", Mixer.KEY_LOCK)
         mixer.splitCue = prefs.getBoolean("splitCue", false)
+        mixer.quickKeys = prefs.getBoolean("quickKeys", true)
         getReady = prefs.getBoolean("getReady", true)
         mixer.autoMix.bars = prefs.getInt("mixBars", 8)
         mixer.autoMix.style = com.mixdeck.engine.AutoMix.Style.of(prefs.get("mixStyle", null))

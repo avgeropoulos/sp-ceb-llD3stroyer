@@ -35,6 +35,7 @@ class MidiRouter(
 
     @Synchronized fun handle(e: MidiEvent) {
         lastEventMs = System.nanoTime() / 1_000_000
+        mixer.midiInUse = true
         learning?.let { a ->
             val b = learn(a, e) ?: return
             map.bind(b)
@@ -179,6 +180,7 @@ class MidiRouter(
      * Akai MPK mini) gets its ready layout when nothing is linked yet.
      */
     fun connected(name: String): String {
+        mixer.midiInUse = true
         val preset = MidiPresets.forDevice(name)
         if (preset != null && map.isEmpty) {
             map = preset.map()
@@ -194,6 +196,7 @@ class MidiRouter(
         for (c in held) map[c]?.action?.let { if (it.type == MidiType.HOLD) release(it) }
         held.clear()
         playing.clear()
+        mixer.midiInUse = false   // (another one that's still there says so with its next message)
         act { bass.allOff(); bass.sustain(false); bass.bend(0f); bass.mod(0f) }
     }
 

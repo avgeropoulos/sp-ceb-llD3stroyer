@@ -72,6 +72,11 @@ object SettingsPanel {
             addView(slider(Settings.MASTER, mixer.master) { v -> change { master = v } })
             addView(slider(Settings.SAMPLER, mixer.sampler.volume) { v -> change { sampler.volume = v } })
             addView(slider(Settings.BASS, mixer.bass.volume) { v -> change { bass.volume = v } })
+            addView(Switch(a).apply {
+                text = Settings.QUICK_KEYS; textSize = 14f; isChecked = mixer.quickKeys; setPadding(0, dp(12), 0, 0)
+                setOnCheckedChangeListener { _, on -> change { quickKeys = on } }
+            })
+            addView(small(Settings.QUICK_KEYS_NOTE))
             addView(heading(Settings.SUGGESTIONS).apply { setPadding(0, dp(18), 0, dp(2)) })
             addView(Switch(a).apply {
                 text = Settings.GET_READY; textSize = 14f; isChecked = getReady; setPadding(0, dp(6), 0, 0)
