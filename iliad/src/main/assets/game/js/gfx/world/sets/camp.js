@@ -176,7 +176,7 @@ export function build(api) {
       for (let k = -2; k <= 2; k++) leavesShut.add(new THREE.BoxGeometry(0.28, 2.9, 0.1), { m: kit.T(gx + k * 0.29, gy + 1.5, PALISADE_Z), c: k % 2 ? [0.44, 0.33, 0.22] : [0.38, 0.28, 0.18] });
       for (const by of [0.8, 2.2]) leavesShut.add(new THREE.BoxGeometry(1.46, 0.16, 0.07), { m: kit.T(gx, gy + by, PALISADE_Z - 0.08), c: [0.3, 0.22, 0.14] });
     }
-    // the bolt the three men pushed home (24.453-456)
+    // the bar Hermes pushes back (24.446-447)
     leavesShut.add(new THREE.BoxGeometry(2.9, 0.2, 0.16), { m: kit.T((GATE_X0 + GATE_X1) / 2, gh(GATE_X0, PALISADE_Z) + 1.5, PALISADE_Z + 0.14), c: [0.34, 0.25, 0.16] });
     shutKit.col(GATE_X0, gh(0, PALISADE_Z) - 0.5, PALISADE_Z - 0.4, GATE_X1, gh(0, PALISADE_Z) + 3, PALISADE_Z + 0.5);
     // the ditch: dark turned earth beyond the rampart, a causeway of packed earth at the gate

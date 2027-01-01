@@ -2635,8 +2635,9 @@ export function createStory(ctx) {
     if (!pf || !pf.storage) return;
     const cur = pf.storage.load('iliad.progress', null);
     const rec = progressRecord(n);
-    // Further than the save, or the voyage's end (done) on a save at the last chapter.
-    if (!cur || rec.chapter > progressChapter(cur) || (rec.done && !cur.done)) pf.storage.save('iliad.progress', rec);
+    // Further than the save, or the voyage's end (done), unless the save has it: one finished when
+    // an earlier chapter was the last ({ id: 'games', done: true }) moves on to this one.
+    if (!cur || rec.chapter > progressChapter(cur) || (rec.done && !(cur.done && cur.id === rec.id))) pf.storage.save('iliad.progress', rec);
   }
 
   function start(n = 1, opts = {}) {
@@ -2744,7 +2745,9 @@ export function createStory(ctx) {
     }
     // Every mode change stops the story before player.reset() (main.js resetAll), so clearing the
     // gear here keeps it out of the Palaestra and the title, and start() rebuilds it for a chapter.
+    // So too the loadout (reset() keeps it): bare fists, or Priam's noAttack, end with their chapter.
     resetGear();
+    loadout({});
   }
 
   function update(gdt) {

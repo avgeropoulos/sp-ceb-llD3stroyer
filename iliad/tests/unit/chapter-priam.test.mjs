@@ -88,8 +88,37 @@ test('noAttack: blows, throws and rage are ignored, he raises no guard, and he c
   assert.ok(seen.includes('swing'));
 });
 
-/** The story with stand-in actors that walk to where they are sent. */
-function rig(view = 'first') {
+test('left for the Palaestra, the Ransom and the Games give back the sword and the blows', () => {
+  const ctx = createHeadlessCtx({ EventBus, createRng });
+  const h = createHarness(ctx);
+  ctx.loop(() => h.tick());
+  h.reset();
+  const p = h.player;
+  ctx.world = { setScene: () => ({}) };
+  ctx.platform = null;
+  ctx.audio = null;
+  const story = createStory(ctx);
+  let swings = 0;
+  ctx.events.on('swing', () => swings++);
+  for (const id of ['priam', 'games']) {
+    story.start(chapterNumber(id));
+    assert.equal(p.weapon, 'fists', id);
+    assert.equal(p.loadout.noAttack, id === 'priam');
+    // main.js resetAll: the story stops, then the player is reset for the new mode
+    story.stop();
+    p.reset({ mode: 'training' });
+    assert.equal(p.loadout.noAttack, false, id);
+    assert.equal(p.loadout.shield, true, id);
+    assert.equal(p.weapon, 'sword', id);
+    swings = 0;
+    ctx.actions.push({ type: 'slash', dir: 0, power: 1 });
+    h.step(20);
+    assert.equal(swings, 1, id);
+  }
+});
+
+/** The story with stand-in actors that walk to where they are sent; `platform` holds its saves. */
+function rig(view = 'first', platform = null) {
   const events = new EventBus();
   const actors = [];
   const said = [];
@@ -138,7 +167,7 @@ function rig(view = 'first') {
     },
   };
   const viewmodel = { setHidden: (h) => hidden.push(h) };
-  const ctx = { view, events, player, actors, ai, scene, characters, viewmodel, rng: createRng(7), world, platform: null, audio: null, time: { now: 0 } };
+  const ctx = { view, events, player, actors, ai, scene, characters, viewmodel, rng: createRng(7), world, platform, audio: null, time: { now: 0 } };
   events.on('chapterStart', (e) => starts.push(e));
   events.on('voice', (e) => said.push(e.key));
   const story = createStory(ctx);
@@ -264,4 +293,29 @@ test('"Fight again" from the hut starts before the gate', () => {
   assert.equal(r.starts.at(-1).resume, 'hut');
   r.until(() => /hut of Achilles/.test(r.obj()), 60);
   assert.ok(r.said.includes('guardsSleep') && !r.said.includes('priamNight'));
+});
+
+test('the Ransom finished on a save finished at the Games is saved as the end', () => {
+  const end = { chapter: N, id: 'priam', done: true };
+  for (const old of [{ chapter: 11, id: 'games', done: true }, { chapter: N, id: 'priam', done: false }, end]) {
+    const store = { 'iliad.progress': old };
+    const writes = [];
+    const storage = {
+      load: (k, d) => (k in store ? store[k] : d),
+      save: (k, v) => {
+        store[k] = v;
+        writes.push(k);
+      },
+    };
+    const r = rig('first', { storage });
+    r.story._S.checkpoint = { index: N - 1, part: 'hut' };
+    r.story.start(N, { retry: true });
+    r.until(() => /Go to Achilles/.test(r.obj()), 120, beside(r));
+    r.near('Achilles');
+    r.until(() => /Go to your son/.test(r.obj()), 150);
+    r.near('Hector');
+    r.until(() => r.story.state === 'complete', 60);
+    assert.deepEqual(store['iliad.progress'], end);
+    assert.equal(writes.includes('iliad.progress'), old !== end, 'written once, not again on a replay');
+  }
 });
