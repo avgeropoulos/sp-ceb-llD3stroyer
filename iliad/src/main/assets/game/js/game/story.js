@@ -26,6 +26,7 @@ import { kleosFor } from './meta.js';
 import { ALLY_SLOTS } from './campaign.js';
 import { clamp, yawTo, angleDiff } from '../core/math.js';
 import { motionScale } from '../core/comfort.js';
+import { difficultyTakenMul } from './player.js';
 
 const GAME_OVER_DELAY = 3.2;
 const HERO_NAMES = Object.freeze(Object.fromEntries(Object.entries(HEROES).map(([k, h]) => [k, h.name])));
@@ -928,6 +929,21 @@ export function createStory(ctx) {
         landed = true;
         if (e.target === 'shield') S.stats.spearCaught = 1;
       });
+      // Menelaus' own throw counts from the moment Paris is a foe, asked for yet or not. Before the
+      // fight it wounds Paris but cannot end it (3.355-360).
+      let thrown = false;
+      let fighting = false;
+      let hpThrown = paris.maxHp; // his health as the spear left the hand
+      on('spearThrown', (e) => {
+        if (!e || !e.projectile || !e.projectile.byPlayer) return;
+        thrown = true;
+        hpThrown = paris.hp;
+      });
+      on('spearImpact', (e) => {
+        if (!e || e.target !== paris) return;
+        S.stats.parisSpeared = 1;
+        if (!fighting) paris.hp = Math.max(paris.hp, Math.min(hpThrown, paris.maxHp * 0.7));
+      });
       music('battle');
       facePlayer(paris);
       paris.team = 'persian'; // a foe from here on, so the HUD stays up (updateBeat)
@@ -938,28 +954,27 @@ export function createStory(ctx) {
       yield 0.66;
       if (ctx.combat && ctx.combat.shootArrow) ctx.combat.shootArrow(paris, 'player', 'spear');
       yield 1.4;
+      landed = true; // a later arrow on the shield is not Paris' spear
       clearObjective();
       if (S.stats.spearCaught) yield say('parisSpear');
-      // Then Menelaus (3.351-360): the throw wounds Paris but cannot end it.
-      let thrown = false;
-      on('spearThrown', (e) => {
-        if (e && e.projectile && e.projectile.byPlayer) thrown = true;
-      });
-      on('spearImpact', (e) => {
-        if (!e || e.target !== paris || S.stats.parisSpeared) return;
-        S.stats.parisSpeared = 1;
-        paris.hp = Math.max(paris.hp, paris.maxHp * 0.7);
-      });
-      say('menelausPrays');
-      objective('Throw your spear', { sub: 'At Paris', marker: paris });
-      const t1 = S.t;
-      // or he runs in and strikes instead, or waits too long and Paris comes on
-      yield () => thrown || paris.hp < paris.maxHp || S.t - t1 > 25;
-      if (thrown) yield 1.0;
+      // Then Menelaus (3.351-360), unless he has struck Paris already.
+      if (!S.stats.parisSpeared) {
+        // his only spear may be thrown already, or the sword drawn: put a spear in his hand
+        if (p.weapon !== 'spear' || !p.hasSpearInHand) loadout(S.chapter.loadout);
+        thrown = false;
+        say('menelausPrays');
+        objective('Throw your spear', { sub: 'At Paris', marker: paris });
+        const t1 = S.t;
+        const hp1 = paris.hp;
+        // or he runs in and strikes instead, or waits too long and Paris comes on
+        yield () => thrown || S.stats.parisSpeared || paris.hp < hp1 || S.t - t1 > 25;
+        if (thrown) yield 1.0;
+      }
       if (S.stats.parisSpeared) {
         hush();
         say('parisSwerves');
       }
+      fighting = true;
       rouse(paris);
       objective('Fight Paris', { marker: paris });
       yield* championPhases(paris, { at: [0.3] });
@@ -2238,14 +2253,15 @@ export function createStory(ctx) {
   }
 
   /**
-   * Pandarus' arrow (4.134-140): three tenths of his health, never the last of it. It cannot be
-   * turned, so it does not count as health lost (the Untouched medal).
+   * Pandarus' arrow (4.134-140): three tenths of his health (half that on Story, no more on Legend),
+   * never the last of it. It cannot be turned, so it does not count as health lost (the Untouched medal).
    */
   function arrowWound(from) {
     const p = player();
     if (!p.alive || !p.damage) return;
     const lost = S.hpLost;
-    p.damage(Math.min(p.maxHp * 0.3, p.hp * 0.6), { from, kind: 'arrow' }); // x1.4 at most (Legend)
+    const mul = Math.max(1, difficultyTakenMul(ctx.settings && ctx.settings.difficulty)); // damage() applies it again
+    p.damage(Math.min(p.maxHp * 0.3, p.hp * 0.6) / mul, { from, kind: 'arrow' });
     S.hpLost = lost;
   }
 

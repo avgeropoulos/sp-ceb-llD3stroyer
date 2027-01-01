@@ -21,6 +21,7 @@ const { CHAPTERS, LEGS, LINES, chapterNumber, progressChapter, progressRecord } 
 const { createStory } = await import(GAME + 'game/story.js');
 const { evalRun } = await import(GAME + 'game/trials.js');
 const { ENEMIES } = await import(GAME + 'game/rules.js');
+const { difficultyTakenMul } = await import(GAME + 'game/player.js');
 const { KINDS, variantFor } = await import(GAME + 'gfx/characters/kinds.js');
 const { CLOTH_TILES } = await import(GAME + 'gfx/characters/atlas.js');
 const THREE = await import('three');
@@ -63,22 +64,24 @@ test('the trials: the shield and the throw', () => {
 });
 
 /** The story with stand-in actors that live until the test kills them. */
-function rig({ difficulty = 1 } = {}) {
+function rig({ difficulty = 'hero' } = {}) {
+  const mul = difficultyTakenMul(difficulty);
   const events = new EventBus();
   const actors = [];
   const said = [];
   const starts = [];
   const loadouts = [];
   const player = {
-    pos: new THREE.Vector3(), yaw: 0, rage: 0, alive: true, hp: 100, maxHp: 100, shieldRaise: 0, weapon: 'spear', moveLocked: false,
+    pos: new THREE.Vector3(), yaw: 0, rage: 0, alive: true, hp: 100, maxHp: 100, shieldRaise: 0, weapon: 'spear', hasSpearInHand: true, moveLocked: false,
     gear: { swordMul: 1, bowMul: 1, bowPierce: false, armor: 0, maxHpBonus: 0 },
     setLoadout(l) {
       loadouts.push(l);
       this.weapon = l.weapon;
+      this.hasSpearInHand = l.weapon === 'spear';
     },
     damage(n, info) {
-      this.hp -= n * difficulty;
-      events.emit('playerHurt', { damage: n * difficulty, kind: info.kind });
+      this.hp -= n * mul;
+      events.emit('playerHurt', { damage: n * mul, kind: info.kind });
     },
   };
   const make = (kind, x, z, team, role, o = {}) => {
@@ -99,11 +102,11 @@ function rig({ difficulty = 1 } = {}) {
     shootArrow(from, target, projectile) {
       const s = { from, projectile, alive: false, damage: 8 };
       shots.push(s);
-      events.emit('arrowHit', { target: player.shieldRaise >= 0.4 ? 'shield' : 'player' });
+      events.emit('arrowHit', { target: player.sidestep ? null : player.shieldRaise >= 0.4 ? 'shield' : 'player' });
       return s;
     },
   };
-  const ctx = { events, player, actors, ai, combat, rng: createRng(7), world: { setScene: () => ({}) }, platform: null, audio: null, time: { now: 0 } };
+  const ctx = { events, player, settings: { difficulty }, actors, ai, combat, rng: createRng(7), world: { setScene: () => ({}) }, platform: null, audio: null, time: { now: 0 } };
   events.on('chapterStart', (e) => starts.push(e));
   events.on('voice', (e) => said.push(e.key));
   const story = createStory(ctx);
@@ -184,8 +187,97 @@ test('a dodged spear and a missed throw cost the laurels, not the chapter; he ma
   q.until(() => /Fight Paris/.test(q.obj()), 120);
 });
 
+/** Plays up to "Raise your shield"; before(r) runs on the walk out. */
+function toTheShield(r, before = () => {}) {
+  r.story.start(N);
+  r.until(() => /Walk out/.test(r.obj()));
+  before(r);
+  r.player.pos.set(0.6, 0, -7.5);
+  r.until(() => /Raise your shield/.test(r.obj()));
+  return r.find('Paris');
+}
+
+/** His only spear leaves his hand, as player.js leaves him: sword drawn, none left. */
+function throwOnly(r) {
+  const projectile = { byPlayer: true };
+  r.player.hasSpearInHand = false;
+  r.player.weapon = 'sword';
+  r.events.emit('spearThrown', { projectile });
+  return projectile;
+}
+
+test('a spear thrown on the walk out, or wide before Paris throws, is given back for the throw', () => {
+  for (const when of ['walk', 'shield']) {
+    const r = rig();
+    const paris = toTheShield(r, when === 'walk' ? throwOnly : undefined);
+    if (when === 'shield') throwOnly(r);
+    r.until(() => /Throw your spear/.test(r.obj()));
+    assert.ok(r.player.weapon === 'spear' && r.player.hasSpearInHand, when);
+    for (let i = 0; i < 90; i++) r.story.update(1 / 30);
+    assert.ok(/Throw your spear/.test(r.obj()), 'the early throw does not stand for this one');
+    const projectile = throwOnly(r);
+    paris.hp = 150;
+    r.events.emit('spearImpact', { projectile, target: paris });
+    r.until(() => /Fight Paris/.test(r.obj()));
+    assert.equal(r.story.stats.parisSpeared, 1);
+    assert.equal(paris.hp, paris.maxHp * 0.7);
+  }
+});
+
+test('a spear that strikes Paris before it is asked for counts, and cannot end it', () => {
+  const r = rig();
+  const paris = toTheShield(r);
+  const projectile = throwOnly(r);
+  paris.hp = 1;
+  r.events.emit('spearImpact', { projectile, target: paris });
+  assert.equal(r.story.stats.parisSpeared, 1);
+  assert.equal(paris.hp, paris.maxHp * 0.7);
+  const seen = new Set();
+  r.until(() => /Fight Paris/.test(r.obj()), 90, () => seen.add(r.obj()));
+  assert.ok(!seen.has('Throw your spear'), 'not asked for again');
+  r.until(() => r.said.includes('parisSwerves'), 5);
+});
+
+test('a blow before the throw does not skip it, and a throw never heals Paris', () => {
+  const r = rig();
+  const paris = toTheShield(r);
+  paris.hp = paris.maxHp * 0.5;
+  r.until(() => /Throw your spear/.test(r.obj()));
+  for (let i = 0; i < 30; i++) r.story.update(1 / 30);
+  assert.ok(/Throw your spear/.test(r.obj()));
+  const a = throwOnly(r);
+  paris.hp = 1;
+  r.events.emit('spearImpact', { projectile: a, target: paris });
+  assert.equal(paris.hp, paris.maxHp * 0.5);
+  r.until(() => /Fight Paris/.test(r.obj()));
+  const b = throwOnly(r);
+  paris.hp = paris.maxHp * 0.35;
+  r.events.emit('spearImpact', { projectile: b, target: paris });
+  assert.equal(paris.hp, paris.maxHp * 0.35, 'in the fight a throw does its full harm');
+});
+
+test('only Paris\' own spear wins the shield laurel', () => {
+  const r = rig();
+  r.player.sidestep = true;
+  toTheShield(r);
+  r.until(() => /Throw your spear/.test(r.obj()));
+  assert.equal(r.story.stats.spearCaught, 0);
+  r.events.emit('arrowHit', { target: 'shield' }); // Pandarus' arrow, or an archer's
+  assert.equal(r.story.stats.spearCaught, 0);
+});
+
+test('Pandarus\' arrow takes three tenths at most, on every difficulty', () => {
+  for (const [difficulty, left] of [['story', 85], ['hero', 70], ['legend', 70]]) {
+    const r = rig({ difficulty });
+    r.story._S.checkpoint = { index: N - 1, part: 'truce' };
+    r.story.start(N, { retry: true });
+    r.until(() => r.player.hp < 100);
+    assert.ok(Math.abs(r.player.hp - left) < 1e-9, `${difficulty}: ${r.player.hp}`);
+  }
+});
+
 test('"Fight again" from the truce: the arrow cannot kill, and the battle ends the chapter', () => {
-  const r = rig({ difficulty: 1.4 });
+  const r = rig({ difficulty: 'legend' });
   toTheMist(r);
   const paris = r.find('Paris');
   paris.hp = 50;
