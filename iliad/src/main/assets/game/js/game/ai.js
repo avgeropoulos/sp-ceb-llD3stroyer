@@ -27,7 +27,7 @@ const HEIGHTS = {
   telemachus: 1.76, herdsman: 1.74, laertes: 1.7, circe: 1.7, hermes: 1.8, athena: 1.9, tiresias: 1.78,
   lotophage: 1.74, irus: 1.92, phaeacian: 1.78, kinsman: 1.8, eupeithes: 1.84, scyllaHead: 1.2,
   achilles: 1.86, odysseus: 1.76, ajax: 1.98, menelaus: 1.82, diomedes: 1.84, antilochus: 1.8, hector: 1.9, paris: 1.82,
-  thracian: 1.76, rhesus: 1.95, achaean: 1.78, myrmidon: 1.8, agamemnon: 1.84, thetis: 1.74, trojan: 1.76, trojanLord: 1.86, trojanArcher: 1.74, trojanShield: 1.8, trojanSkirmisher: 1.74, dolon: 1.72, lycaon: 1.74, thersites: 1.66,
+  thracian: 1.76, rhesus: 1.95, achaean: 1.78, myrmidon: 1.8, agamemnon: 1.84, thetis: 1.74, trojan: 1.76, trojanLord: 1.86, trojanArcher: 1.74, trojanShield: 1.8, trojanSkirmisher: 1.74, andromache: 1.68, nurse: 1.64, herald: 1.76, dolon: 1.72, lycaon: 1.74, thersites: 1.66,
 };
 const DEG = Math.PI / 180;
 
@@ -235,7 +235,8 @@ export function createAI(ctx) {
   let playErrors = 0;
 
   // Per-frame snapshot. Doubles live in object fields (no per-frame boxing).
-  const F = { px: 0, pz: 0, gnow: 0, xMin: X_MIN, xMax: X_MAX, zMin: -200.5, zMax: 60.5, tryT: 0.5 };
+  // way: the side foes come from, -1 when the player's front (player.front) is +Z, else 1 (-Z)
+  const F = { px: 0, pz: 0, way: 1, gnow: 0, xMin: X_MIN, xMax: X_MAX, zMin: -200.5, zMax: 60.5, tryT: 0.5 };
   let boxes = null; // the scene's box colliders (world.colliders), refreshed each frame
   let playerAlive = false;
   let hasPlayer = false;
@@ -447,8 +448,9 @@ export function createAI(ctx) {
   }
 
   /** Spawns a Persian. opts: { facing, delay, role, variant, trainer, fromBehind } */
+  /** opts.stats: the ENEMIES entry to fight by when it is not the kind's own (Ajax as a champion against Hector). */
   function spawnEnemy(kind, x, z, opts = {}) {
-    const stats = ENEMIES[kind] || STATS_FALLBACK;
+    const stats = ENEMIES[opts.stats || kind] || STATS_FALLBACK;
     const role = opts.role || stats.role || (kind === 'archer' ? 'archer' : 'melee');
     const a = new Actor(kind, 'persian', role);
     a.stats = stats;
@@ -1066,9 +1068,9 @@ export function createAI(ctx) {
   function updateSlots() {
     for (let i = 0; i < slots.length; i++) {
       const s = slots[i];
-      const x = F.px - s.sin * SLOT_DIST;
+      const x = F.px - s.sin * SLOT_DIST * F.way;
       s.x = x < F.xMin + 0.2 ? F.xMin + 0.2 : x > F.xMax - 0.2 ? F.xMax - 0.2 : x;
-      s.z = F.pz - s.cos * SLOT_DIST;
+      s.z = F.pz - s.cos * SLOT_DIST * F.way;
       // Wide and rear slots exist only on Day 3; any slot is blocked while a Greek stands on it.
       s.blocked = s.kind !== 'front' && day !== 3;
       if (!s.blocked) {
@@ -1091,7 +1093,7 @@ export function createAI(ctx) {
   function claimPlayerSlot(a) {
     if (!playerAlive || a.role !== 'melee' || a.trainer) return false;
     if (engagedCount() >= dir.engaged) return false;
-    const behind = a.pos.z > F.pz + 0.8;
+    const behind = (a.pos.z - F.pz) * F.way > 0.8;
     let best = null;
     let bestD = Infinity;
     for (let i = 0; i < slots.length; i++) {
@@ -2109,6 +2111,7 @@ export function createAI(ctx) {
     if (hasPlayer) {
       F.px = p.pos.x;
       F.pz = p.pos.z;
+      F.way = Math.cos(p.front || 0) < 0 ? -1 : 1;
       playerAlive = p.alive !== false && ctx.mode !== 'title';
     } else {
       F.px = 0;

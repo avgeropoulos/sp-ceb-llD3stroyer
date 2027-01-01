@@ -10,7 +10,7 @@ The engine is the Odyssey's (three.js in a WebView; `game/story.js` runs each ch
 
 ## Chapters (Homer's order)
 
-★ playable, ☐ told on the war map. Achilles has five chapters, Odysseus four, Menelaus one.
+★ playable, ☐ told on the war map. Achilles has five chapters, Odysseus four, Menelaus and Hector one each.
 
 | # | Chapter | Book | Hero | Scene | Task |
 |---|---------|------|------|-------|------|
@@ -20,20 +20,22 @@ The engine is the Odyssey's (three.js in a WebView; `game/story.js` runs each ch
 | 2 | ★ Thersites | 2 | Odysseus | `camp` | Turn the army back from the ships; silence Thersites. |
 | ☐ | The oaths | 3 | | map | Paris calls out the best of the Achaeans; Hector shames him; he offers to fight Menelaus alone for Helen. |
 | 3 | ★ The Duel | 3–4 | Menelaus | `plain` | Between the two armies: Paris' spear on your shield, then your own throw; the sword breaks on his helmet; drag him by the crest until Aphrodite takes him in a mist. Pandarus' arrow breaks the truce, and the battle begins. Checkpoint: the truce. |
-| ☐ | Ten thousand fires | 5–10 | | map | |
-| 4 | ★ The Night Raid | 10 | Odysseus | `plain`, moonlit | Dolon, the Thracians, the horses of Rhesus. |
+| ☐ | Inside the walls | 5–6 | | map | Diomedes wounds the gods; Hector goes up into the city to have Athena prayed to; Andromache has run to the wall. |
+| 4 | ★ Farewell | 6–7 | Hector | `walls`, then `plain` at dusk | Andromache and the nurse meet you at the Scaean gate; the boy cries at your crest: take off your helmet, hold him, pray for him. Then the duel with Ajax: six blows past the tower shield before nightfall (or not: the heralds part you either way), and the gifts. Checkpoint: the duel. |
+| ☐ | Ten thousand fires | 8–10 | | map | |
+| 5 | ★ The Night Raid | 10 | Odysseus | `plain`, moonlit | Dolon, the Thracians, the horses of Rhesus. |
 | ☐ | Dawn on the plain | 11 | | map | |
-| 5 | ★ Odysseus Alone | 11 | Odysseus | `plain` | Surrounded; Socus; Ajax comes. |
+| 6 | ★ Odysseus Alone | 11 | Odysseus | `plain` | Surrounded; Socus; Ajax comes. |
 | ☐ | The ships burn | 12–18 | | map | |
-| 6 | ★ The Trench | 18 | Achilles | `camp`, dusk | Unarmed, the aegis and the golden flame on him: three war cries; Patroclus brought out. |
+| 7 | ★ The Trench | 18 | Achilles | `camp`, dusk | Unarmed, the aegis and the golden flame on him: three war cries; Patroclus brought out. |
 | ☐ | The shield | 18–19 | | map | The arms of Hephaestus, the arming, Xanthus. |
-| 7 | ★ Achilles Returns | 20 | Achilles | `plain` | With four Myrmidons and a full wrath meter: Iphition; Aeneas, whom Poseidon lifts away in a mist; Polydorus; Hector, whom Apollo hides in mist ("Dog, you have escaped death again"); the rout. Checkpoint: Hector. |
+| 8 | ★ Achilles Returns | 20 | Achilles | `plain` | With four Myrmidons and a full wrath meter: Iphition; Aeneas, whom Poseidon lifts away in a mist; Polydorus; Hector, whom Apollo hides in mist ("Dog, you have escaped death again"); the rout. Checkpoint: Hector. |
 | ☐ | To the ford | 20 | | map | |
-| 8 | ★ The River | 21 | Achilles | `river` | Lycaon, Asteropaeus, the flood, Hephaestus' fire. |
+| 9 | ★ The River | 21 | Achilles | `river` | Lycaon, Asteropaeus, the flood, Hephaestus' fire. |
 | ☐ | To the walls | 21–22 | | map | |
-| 9 | ★ Hector | 22 | Achilles | `walls` | The chase, Deiphobus, the duel. |
+| 10 | ★ Hector | 22 | Achilles | `walls` | The chase, Deiphobus, the duel. |
 | ☐ | The pyre | 23 | | map | |
-| 10 | ★ The Games | 23 | Odysseus | `camp` | The footrace. |
+| 11 | ★ The Games | 23 | Odysseus | `camp` | The footrace. |
 | ☐ | Priam | 24 | | map | |
 
 ## Adding chapters
@@ -84,6 +86,12 @@ finds and frescoes of that time, not the vase painters of 500 years later:
 - **Armies:** kinds `achaean`, `myrmidon`, `trojan`, `trojanLord`, `trojanArcher`; heroes
   `achilles`, `odysseus`, `ajax`, `menelaus`, `diomedes`, `antilochus`, `agamemnon`, `hector`, `paris`
   (beardless, a leopard skin for a cloak, his bow in its case; 3.16-19).
+- **The Farewell:** kinds `andromache`, `nurse`, `herald` (Idaeus, or Talthybius as variant `achaean`);
+  props `astyanax` and `helmet` (`characters.createProp`); Hector's variant `bareHead` while
+  `story.bareHead`, which also takes the helmet view off in first person.
+
+A chapter that fights toward the ships (+Z) sets `player.front = Math.PI`: the lock-on and a recenter
+turn that way, and foes take their places on that side.
 
 ## Voices (tools/voice)
 

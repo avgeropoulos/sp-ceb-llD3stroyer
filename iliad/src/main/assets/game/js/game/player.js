@@ -257,6 +257,9 @@ export function createPlayer(ctx) {
     gear: { swordMul: 1, bowMul: 1, bowPierce: false, armor: 0, maxHpBonus: 0 },
     /** Bound to the mast (Od. 12.178-179): no walking, lunging or shoving; he still looks and fights. */
     moveLocked: false,
+    /** The yaw a lock with no foe, and a recenter, turn the view to: the way the chapter goes (0 = -Z).
+     *  Foes come on from that side (ai.js engage slots). */
+    front: 0,
     /** Turns the bow's aim assist off (as settings.aimAssist = false does). */
     aimAssistOff: false,
     /** What this chapter's loadout holds (read-only; change it with setLoadout). */
@@ -476,7 +479,7 @@ export function createPlayer(ctx) {
     recenterLeft = 0;
     lockMode = 'front';
     viewTaken = false;
-    lockDesired = 0;
+    lockDesired = player.front;
     lockHold = 0;
     lockFar = 0;
     lockFast = false;
@@ -585,7 +588,7 @@ export function createPlayer(ctx) {
       const k = dt > 0 ? 1 - Math.exp(-dt / LOCK.bearingTau) : 0;
       lockBearing = wrapAngle(lockBearing + angleDiff(lockBearing, bearingOf(t)) * k);
       lockDesired = lockBearing;
-    } else if (lockMode === 'front') lockDesired = 0;
+    } else if (lockMode === 'front') lockDesired = player.front;
     if (overridden) {
       spring.reset(player.yaw);
       return;
@@ -1529,11 +1532,11 @@ export function createPlayer(ctx) {
     if (recenterLeft > 0) {
       const k = Math.min(1, dt / recenterLeft);
       recenterLeft -= dt;
-      player.yaw = wrapAngle(player.yaw - player.yaw * k);
+      player.yaw = wrapAngle(player.yaw - angleDiff(player.front, player.yaw) * k);
       player.pitch -= player.pitch * k;
       if (recenterLeft <= 0) {
         recenterLeft = 0;
-        player.yaw = 0;
+        player.yaw = player.front;
         player.pitch = 0;
       }
     }
@@ -1689,6 +1692,7 @@ export function createPlayer(ctx) {
     mode = m;
     ptime = 0;
     player.pos.set(0, 0, 0);
+    player.front = 0;
     player.yaw = 0;
     player.pitch = 0;
     player.hp = player.maxHp = 100 + maxHpBonus();

@@ -1396,7 +1396,7 @@ export function createHud(ctx) {
     if (mode !== 'paused') hurt = Math.max(0, hurt - dt / 0.5);
     overlay.vignette = vig;
     overlay.hurt = fp ? hurt : 0;
-    overlay.helmet = fp && !!settings.helmetView;
+    overlay.helmet = fp && !!settings.helmetView && !(ctx.story && ctx.story.bareHead); // Hector's is on the ground (Il. 6.472)
     overlay.drain = drain;
     if (Math.abs(overlay.vignette - sent.vignette) > 0.004 || Math.abs(overlay.hurt - sent.hurt) > 0.004 || overlay.helmet !== sent.helmet || Math.abs(overlay.drain - sent.drain) > 0.004) {
       sent.vignette = overlay.vignette;

@@ -85,6 +85,10 @@ export const KINDS = {
   // Patroclus in the arms of Achilles (Il. 16.130-139); Priam, old and unarmed (24.477-506), in Laertes' look
   patroclus: { height: 1.84, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'greek', chest: 0.74, head: 0.93 },
   priam: { height: 1.72, weapon: null, shield: null, attackClip: null, style: 'elder', team: 'neutral', chest: 0.73, head: 0.92 },
+  // Andromache of the white arms and the nurse who carries Astyanax (Il. 6.371-400); the heralds with their staffs (7.273-282)
+  andromache: { height: 1.68, weapon: null, shield: null, attackClip: null, style: 'civil', team: 'neutral', female: true, chest: 0.75, head: 0.93 },
+  nurse: { height: 1.64, weapon: null, shield: null, attackClip: null, style: 'civil', team: 'neutral', female: true, chest: 0.75, head: 0.93 },
+  herald: { height: 1.76, weapon: 'staff', shield: null, attackClip: null, style: 'staff', team: 'neutral', chest: 0.74, head: 0.93 },
   // the two armies of the Iliad, in Late Bronze Age gear (achaeanVariant, trojanVariant)
   achaean: { height: 1.78, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'greek', chest: 0.74, head: 0.93 },
   myrmidon: { height: 1.8, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'greek', chest: 0.74, head: 0.93 },
@@ -105,7 +109,7 @@ export const BASE_KIND = Object.freeze({
   achilles: 'spartan', odysseus: 'spartan', ajax: 'spartan', menelaus: 'spartan', diomedes: 'spartan', antilochus: 'spartan',
   hector: 'captain', paris: 'levy', thracian: 'levy',
   agamemnon: 'spartan', thetis: 'circe', achaean: 'spartan', myrmidon: 'spartan', trojan: 'levy', trojanLord: 'captain', trojanArcher: 'archer', trojanShield: 'levy', trojanSkirmisher: 'levy', rhesus: 'captain', dolon: 'levy', lycaon: 'helot', thersites: 'levy', scyllaHead: 'captain', hermes: 'helot', tiresias: 'helot', lotophage: 'helot', phaeacian: 'helot',
-  patroclus: 'spartan', priam: 'spartan',
+  patroclus: 'spartan', priam: 'spartan', andromache: 'helot', nurse: 'helot', herald: 'helot',
 });
 /** The stock kind behind `kind` (itself if it is one). */
 export const baseKind = (kind) => BASE_KIND[kind] || kind;
@@ -949,19 +953,21 @@ export const HERO_LOOKS = Object.freeze({
 /**
  * One of HERO_LOOKS. opts.weapon: 'xiphos' | 'sword' (a sword in hand, as the player's when his
  * sword is out) or a spear; opts.variant: 'runner' (no arms, no helmet: the footrace, 23.740-797),
- * 'unarmed' (helmet and corslet but nothing in the hands: Achilles at the trench, 18.203-206).
+ * 'unarmed' (helmet and corslet but nothing in the hands: Achilles at the trench, 18.203-206),
+ * 'bareHead' (unarmed, the helmet laid on the ground: Hector with his son, 6.472-474).
  */
 function heroVariant(kind, H, opts) {
   const L = HERO_LOOKS[kind];
   const runner = opts.variant === 'runner';
-  const unarmed = runner || opts.variant === 'unarmed';
+  const bareHead = opts.variant === 'bareHead';
+  const unarmed = runner || bareHead || opts.variant === 'unarmed';
   const weapon = unarmed ? 'none' : opts.weapon === 'xiphos' || opts.weapon === 'sword' ? 'xiphos' : 'dory';
-  const head = runner ? 'bare' : L.head;
+  const head = runner || bareHead ? 'bare' : L.head;
   const corslet = !runner && (L.trunk === 'bronze' || L.trunk === 'gold' || L.trunk === 'dendra' || L.trunk === 'scaleGold');
   const linen = !runner && L.trunk === 'linen';
   const skin = 'skinG';
   return {
-    key: `hero:${kind}:${runner ? 'runner' : unarmed ? 'unarmed' : weapon}`,
+    key: `hero:${kind}:${runner ? 'runner' : bareHead ? 'bareHead' : unarmed ? 'unarmed' : weapon}`,
     spec: {
       kind, H, shoulders: L.shoulders, bulk: L.bulk, weapon,
       tiles: { hips: L.chiton, trunk: corslet || linen ? L.trunk : L.chiton, skin, sleeve: L.chiton, thigh: skin, shin: skin, foot: 'leather', neck: skin },
@@ -986,7 +992,95 @@ function heroVariant(kind, H, opts) {
   };
 }
 
-/** Head, hair and beard of a Homeric man; headgear by name. */
+/** A veil over the hair and down the back (Andromache's, Il. 22.470-472). */
+function veil(c, tile) {
+  const { add, S, U } = c;
+  const M = mat(U.head);
+  const pt = slab((u, v, out) => {
+    const phi = (u - 0.5) * 2;
+    const w = 1 - v; // 0 on the crown, 1 at the hem
+    const over = Math.min(1, w * 4); // the top quarter curves over the skull
+    const a = PI + phi * 1.75;
+    const r = Math.sin(over * PI * 0.5);
+    const fall = Math.max(0, w - 0.25) / 0.75;
+    out[0] = Math.sin(a) * (0.098 * r + 0.05 * fall);
+    out[1] = 0.196 - 0.13 * (1 - Math.cos(over * PI * 0.5)) - 0.5 * fall;
+    out[2] = Math.cos(a) * (0.12 * r + 0.012 * fall) - 0.016 - 0.03 * Math.min(1, fall * 3) - 0.035 * fall; // clear of her long hair
+  }, S(8, 5), S(6, 4), 0.006, { flip: true, noEdges: true });
+  add(pt, tile, B.head, M, { boneFn: (p) => (p.y > (U.head[1] - 0.06) * c.s ? B.head : B.chest) });
+}
+
+/** A woman of Troy in a long robe and a veil: Andromache, or the nurse in plain wool. */
+function trojanWoman(kind, H) {
+  const lady = kind === 'andromache';
+  const robe = lady ? 'crimson' : 'wool';
+  return {
+    key: kind,
+    spec: {
+      kind, H, shoulders: 0.88, hips: 1.02, bulk: lady ? 0.9 : 0.96, female: true,
+      tiles: { hips: robe, trunk: robe, skin: 'skinF', sleeve: robe, thigh: 'skinF', shin: 'skinF', foot: 'leather', neck: 'skinF' },
+      sleeve: 'short', right: null, left: null, weaponLen: null,
+      head: (c) => {
+        buildHead(c, { face: 'faceF', beard: null, hair: 'female', braid: false, ears: false, fine: true });
+        veil(c, lady ? 'linenPlain' : 'tunicOchre');
+        if (lady) circlet(c, 'gold', { y: 0.118, h: 0.014, k: 1.1 });
+      },
+      kit: (c) => {
+        skirt(c, robe, 1.06, 0.03, 0.165, 0.3, { thick: 0.008, flare: 0.22, depth: 0.82 });
+        overfold(c, robe, 1.37, 1.02);
+        band(c, lady ? 'gold' : 'leatherDark', 1.04, 1.07, 0.142, 0.1, 0.0, B.spine, { extra: { boneFn: c.torsoBone } });
+      },
+    },
+  };
+}
+
+/** A herald in a long tunic and cloak with his staff (Il. 7.274-277): old Idaeus of Troy, or Talthybius (variant 'achaean'). */
+function heraldVariant(kind, H, opts) {
+  const ach = opts.variant === 'achaean';
+  const robe = ach ? 'linenPlain' : 'linenPurple';
+  return {
+    key: `herald:${ach ? 'achaean' : 'trojan'}`,
+    spec: {
+      kind, H, shoulders: 0.98, bulk: 0.95,
+      tiles: { hips: robe, trunk: robe, skin: 'skinG', sleeve: robe, thigh: 'skinG', shin: 'skinG', foot: 'leather', neck: 'skinG' },
+      sleeve: 'short', right: 'spear', left: null, weaponLen: [0.75, 0.95],
+      head: (c) => {
+        buildHead(c, { face: ach ? 'faceG' : 'faceO', beard: 'greek', beardTile: ach ? undefined : 'hairWhite', hair: 'long', hairTile: ach ? undefined : 'hairWhite', ears: true });
+        headband(c);
+      },
+      kit: (c) => {
+        skirt(c, robe, 1.035, 0.3, 0.16, 0.24, { thick: 0.008, flare: 0.1 });
+        band(c, 'leatherDark', 0.995, 1.02, 0.152, 0.102, -0.004, B.pelvis, { extra: { boneFn: c.torsoBone } });
+        cloak(c, ach ? 'tunicBlue' : 'crimson', { yBot: 0.5 });
+        shaft(c, { len: 1.7, grip: 0.95, r: 0.013, tile: 'woodDark', knob: 0.022, taper: 1 });
+      },
+    },
+  };
+}
+
+/**
+ * Props of the Farewell (characters.js createProp), plain meshes with no bones. Astyanax, a boy
+ * of a year or so, his origin at his chest, facing +Z; Hector's helmet, standing on the ground.
+ * add(part, tile, bone, matrix, extra) as the kits'.
+ */
+export function childParts(add, lo) {
+  const S = (hi, low) => (lo ? low : hi);
+  const H = mat([0, 0.165, 0.008], [0, 0, 0], [0.8, 0.62, 0.72]); // a small child's round head
+  buildHead({ add: (pt, tile, bone, m) => add(pt, tile, 0, m ? H.clone().multiply(m) : H), U: { head: [0, 0, 0] }, S, lo, s: 1 },
+    { face: 'faceF', beard: null, hair: 'cap', ears: false, fine: true });
+  const ring = (y, rx, rz) => ({ y, rx, rz });
+  add(sweep([ring(-0.2, 0, 0), ring(-0.2, 0.088, 0.078), ring(-0.1, 0.082, 0.072), ring(0.02, 0.078, 0.062), ring(0.085, 0.066, 0.05), ring(0.125, 0.03, 0.03)], { segs: S(10, 6) }), 'linenPlain', 0, mat());
+  for (const s of [-1, 1]) {
+    add(tube([[s * 0.062, 0.075, 0], [s * 0.095, 0.02, 0.045], [s * 0.085, 0.0, 0.115], [s * 0.08, 0.004, 0.14]], [0.026, 0.024, 0.02, 0.016], { segs: S(6, 4), capStart: true, capEnd: true }), 'skinF', 0, mat());
+    add(tube([[s * 0.04, -0.17, 0.0], [s * 0.052, -0.19, 0.07], [s * 0.052, -0.28, 0.085], [s * 0.052, -0.3, 0.12]], [0.034, 0.031, 0.022, 0.018], { segs: S(6, 4), capStart: true, capEnd: true }), 'skinF', 0, mat());
+  }
+}
+export function helmetParts(add, lo) {
+  const c = { add: (pt, tile, bone, m, extra) => add(pt, tile, 0, m, extra), U: { head: [0, 0.066, 0] }, S: (hi, low) => (lo ? low : hi), lo, s: 1 };
+  homericHead(c, { head: 'conical', crest: HERO_LOOKS.hector.crest, only: true });
+}
+
+/** Head, hair and beard of a Homeric man; headgear by name (o.only: the headgear alone). */
 /** A hero's shield by his look: Achilles' round shield of many rings, or an ox-hide body shield. */
 function heroShield(c, L) {
   if (L.shield === 'achilles') {
@@ -999,7 +1093,7 @@ function heroShield(c, L) {
 
 function homericHead(c, o) {
   const bare = o.head === 'bare' || !o.head;
-  buildHead(c, { face: o.face || 'faceG', beard: o.beard === undefined ? 'greek' : o.beard, beardTile: o.beardTile, hair: bare ? 'curly' : o.hair || 'long', hairTile: o.hairTile, ears: bare ? false : o.ears ?? false });
+  if (!o.only) buildHead(c, { face: o.face || 'faceG', beard: o.beard === undefined ? 'greek' : o.beard, beardTile: o.beardTile, hair: bare ? 'curly' : o.hair || 'long', hairTile: o.hairTile, ears: bare ? false : o.ears ?? false });
   if (o.head === 'corinthian') corinthian(c, 'horsehair');
   else if (o.head === 'crested') homericHelm(c, { cheeks: true, crest: true });
   else if (o.head === 'plumed') homericHelm(c, { cheeks: true, plume: true });
@@ -1131,6 +1225,8 @@ export function variantFor(kind, opts, seed) {
     return { key: `${kind}>${v.key}`, spec: { ...v.spec, kind, H } };
   }
   if (HERO_LOOKS[kind]) return heroVariant(kind, H, opts);
+  if (kind === 'andromache' || kind === 'nurse') return trojanWoman(kind, H);
+  if (kind === 'herald') return heraldVariant(kind, H, opts);
   if (kind === 'achaean' || kind === 'myrmidon') return achaeanVariant(kind, H, r, opts);
   if (kind === 'trojan' || kind === 'trojanLord') return trojanVariant(kind, H, r, opts, kind === 'trojanLord' ? 'lord' : r(4) < 0.22 ? 'heavy' : 'levy');
   if (kind === 'trojanArcher') return homericArcher(kind, H, r);

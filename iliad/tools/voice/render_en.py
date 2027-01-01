@@ -72,7 +72,7 @@ DELIVERY = {
     'holdFast': 'command', 'horses': 'command', 'raceLost': 'command', 'ajaxDung': 'command',
     'scamanderSpeaks': 'command', 'riverFight': 'command', 'racePray': 'command',
     'myrmidonsForm': 'shout', 'achillesOath': 'command', 'achillesHector': 'command', 'dogEscaped': 'command',
-    'achillesAnswer': 'command',
+    'achillesAnswer': 'command', 'hectorChallenge': 'command',
 }
 
 

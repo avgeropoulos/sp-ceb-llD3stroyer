@@ -1,7 +1,7 @@
 # Iliad
 
 A first-person 3D game for Android that takes you through Homer's *Iliad*, as Achilles,
-Odysseus and Menelaus, in the order the poem tells it. It is built on the engine of **Thermopylae** (`spartan/`)
+Odysseus, Menelaus and Hector, in the order the poem tells it. It is built on the engine of **Thermopylae** (`spartan/`)
 and keeps its sword, spear and shield fighting and its motion, touch and button controls, with the
 bow and bare fists for the chapters that call for them.
 
@@ -9,20 +9,21 @@ bow and bare fists for the chapters that call for them.
 `iliad-heroes/build.gradle.kts`, which packages this module's code and assets and starts the page
 with `?view=third`.
 
-The war is ten chapters, each an episode from the poem with its own task:
+The war is eleven chapters, each an episode from the poem with its own task:
 
 | | Chapter | Book | Hero | |
 |---|---|---|---|---|
 | I | The Quarrel | I | Achilles | The wrath of Achilles |
 | II | Thersites | II | Odysseus | The army runs for the ships |
 | III | The Duel | III | Menelaus | Menelaus and Paris |
-| IV | The Night Raid | X | Odysseus | Odysseus and Diomedes |
-| V | Odysseus Alone | XI | Odysseus | Cut off on the plain |
-| VI | The Trench | XVIII | Achilles | Achilles shows himself |
-| VII | Achilles Returns | XX | Achilles | The Myrmidons go to war |
-| VIII | The River | XXI | Achilles | Achilles and Scamander |
-| IX | Hector | XXII | Achilles | Before the Scaean gate |
-| X | The Games | XXIII | Odysseus | The footrace |
+| IV | Farewell | VI | Hector | Hector and Andromache |
+| V | The Night Raid | X | Odysseus | Odysseus and Diomedes |
+| VI | Odysseus Alone | XI | Odysseus | Cut off on the plain |
+| VII | The Trench | XVIII | Achilles | Achilles shows himself |
+| VIII | Achilles Returns | XX | Achilles | The Myrmidons go to war |
+| IX | The River | XXI | Achilles | Achilles and Scamander |
+| X | Hector | XXII | Achilles | Before the Scaean gate |
+| XI | The Games | XXIII | Odysseus | The footrace |
 
 Between chapters a map painted like a black-figure vase shows the next leg, while the parts Homer
 only tells are told. Every line is spoken, by a recorded voice per speaker (made offline with the

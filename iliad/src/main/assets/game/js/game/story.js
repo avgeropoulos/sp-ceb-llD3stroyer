@@ -146,7 +146,7 @@ export function voiceLine(key) {
  * story moves (the Bow: the feast's talk dies at the turn to violence).
  */
 export const PLACES = Object.freeze({
-  quarrel: 'coastCalm', returns: 'coastBattle', thersites: 'coastCalm', duel: 'coastCalm', dolon: 'coastCalm', alone: 'coastBattle', trench: 'coastBattle', river: 'coastBattle', hector: 'coastBattle', games: 'games',
+  quarrel: 'coastCalm', returns: 'coastBattle', thersites: 'coastCalm', duel: 'coastCalm', farewell: 'coastCalm', dolon: 'coastCalm', alone: 'coastBattle', trench: 'coastBattle', river: 'coastBattle', hector: 'coastBattle', games: 'games',
 });
 
 /** 1-based chapter number clamped to the campaign. */
@@ -188,6 +188,8 @@ export function createStory(ctx) {
     stats: {},
     checkpoint: null, // { index, part }: where "Fight again" picks a chapter up (see checkpoint())
     respites: 0, // gifts offered this chapter (respite())
+    bareHead: false, // Hector's helmet lies on the ground (6.472): the body and the helmet view follow
+    holding: false, // he has his son in his arms
   };
   const voiceQ = [];
   let voiceBusy = 0;
@@ -689,16 +691,8 @@ export function createStory(ctx) {
       yield say('athenaStay');
       p.moveLocked = false;
       objective('Obey the goddess: hold your hand', { sub: 'Stand still' });
-      let still = 0;
-      let last = p.pos.clone();
       S.stats.stillBreaks = 0;
-      while (still < 2.5) {
-        yield 0.1;
-        const moved = Math.hypot(p.pos.x - last.x, p.pos.z - last.z) > 0.15;
-        last = p.pos.clone();
-        if ((moved || S.stats.attacked) && still > 0) S.stats.stillBreaks++;
-        still = moved || S.stats.attacked ? 0 : still + 0.1;
-      }
+      yield* standStill(2.5, null, () => S.stats.stillBreaks++);
       clearObjective();
       yield say('achillesObey');
       ctx.events.emit('storyFx', { kind: 'divine', at: [ath.pos.x, 1.6, ath.pos.z] });
@@ -997,6 +991,118 @@ export function createStory(ctx) {
       checkpoint('truce');
       host.hector = hector;
       yield* duelTruce(host);
+    },
+
+    // ---- Farewell (Books VI-VII): Hector, Andromache and their son at the gate; the duel with Ajax ----
+    *farewell(resume) {
+      const m = S.markers;
+      const p = player();
+      if (resume === 'duelAjax') {
+        checkpoint('duelAjax');
+        yield* farewellAjax();
+        return;
+      }
+      const start = mk(m, 'start', [2.4, 0, 22]);
+      const gate = mk(m, 'gate', [-3.8, 0, -6]);
+      const meet = [gate[0] + 5.0, 0, gate[2] - 0.6]; // on the open grass, clear of the oak
+      p.pos.set(start[0], 0, start[2] - 9);
+      p.yaw = Math.atan2(p.pos.x - meet[0], p.pos.z - meet[2]);
+      music('title');
+      ambience('coastCalm');
+      sound('preload', 'babyCry');
+      const wife = npc('andromache', gate[0] + 0.3, gate[2] + 0.3, { team: 'neutral', name: 'Andromache', facing: 0.4 });
+      const nurse = npc('nurse', gate[0] + 0.1, gate[2] - 1.0, { team: 'neutral', name: 'The nurse', facing: 0.4 });
+      const boy = carriedProp('astyanax', nurse);
+      let helmet = null;
+      objective('Go to Andromache at the Scaean gate', { marker: wife });
+      yield () => distTo(wife) < 9;
+      // she comes running to meet him, the nurse behind her (6.394-400)
+      runTo(wife, meet[0], meet[2]);
+      runTo(nurse, meet[0] + 1.2, meet[2] - 1.0, false, 1.5);
+      armsOut(nurse, true); // her arms before her, round the boy
+      say('andromacheMeets');
+      yield reach(wife, 2.6);
+      clearObjective();
+      // From behind (Heroes) both stand on his right, where he hides neither; before his eyes, one on each side.
+      const third = ctx.view === 'third';
+      p.moveLocked = true;
+      const at = (ahead, right) => [p.pos.x - Math.sin(p.yaw) * ahead + Math.cos(p.yaw) * right, 0, p.pos.z - Math.cos(p.yaw) * ahead - Math.sin(p.yaw) * right];
+      const wAt = at(2.3, third ? 0.85 : 1.1);
+      const nAt = third ? at(2.7, 2.35) : at(2.5, -1.5);
+      runTo(wife, wAt[0], wAt[2], false, 1.3);
+      runTo(nurse, nAt[0], nAt[2], false, 1.5);
+      yield arrived(wife, wAt, 0.4, 4);
+      wife.hasGoal = false;
+      facePlayer(wife);
+      yield arrived(nurse, nAt, 0.4, 4);
+      nurse.hasGoal = false;
+      facePlayer(nurse);
+      p.moveLocked = false;
+      yield say('andromachePleads', 'andromacheAll');
+      facePlayer(wife);
+      yield say('hectorAnswers', 'hectorFears');
+      // The boy is frightened of the crest (6.466-470).
+      facePlayer(nurse);
+      const cry6 = say('astyanaxCries');
+      yield 3.2;
+      sound('play', 'babyCry', { at: boy.at, volume: 1, prio: 5 });
+      faceTo(nurse, 2 * nurse.pos.x - p.pos.x, 2 * nurse.pos.z - p.pos.z);
+      yield cry6;
+      objective('Take off your helmet', { sub: 'Stand still, or change weapon', marker: nurse });
+      let swapped = false;
+      on('weaponSwitch', () => {
+        swapped = true;
+      });
+      yield* standStill(2, () => swapped);
+      clearObjective();
+      loadout({ sword: false, shield: false, spears: 0, fists: true, weapon: 'fists' });
+      S.bareHead = true;
+      const hAt = at(2.5, third ? -0.9 : -0.4);
+      helmet = storyProp('helmet', hAt[0], hAt[2], p.yaw + PI + 0.5);
+      sound('play', 'shieldUp', { volume: 0.5 });
+      const laugh = say('helmetOff');
+      yield 1.0;
+      facePlayer(nurse);
+      yield 3.6;
+      S.holding = true;
+      if (ctx.viewmodel && ctx.viewmodel.setHidden) ctx.viewmodel.setHidden(true);
+      boy.by = p;
+      armsOut(nurse, false);
+      yield laugh;
+      objective('Pray for your son', { sub: 'Stand still' });
+      yield* standStill(2.5);
+      clearObjective();
+      boy.lift = third ? 0.42 : 0.16; // he lifts him up to the gods
+      yield say('hectorPrays');
+      boy.lift = 0;
+      // He gives him to his mother (6.482-484).
+      const near = [p.pos.x - Math.sin(p.yaw) * 1.4, 0, p.pos.z - Math.cos(p.yaw) * 1.4];
+      if (distTo(wife) > 2.2) {
+        runTo(wife, near[0], near[2], false);
+        yield arrived(wife, near, 0.9, 4);
+        wife.hasGoal = false;
+      }
+      facePlayer(wife);
+      boy.by = wife;
+      armsOut(wife, true);
+      S.holding = false;
+      yield say('andromacheTears', 'hectorFate');
+      // She goes home, often turning back (6.495-496); he takes up his helmet and goes out to war.
+      runTo(nurse, gate[0], gate[2] - 9, false);
+      runTo(wife, gate[0] + 0.6, gate[2] - 8, false);
+      yield 1.6;
+      facePlayer(wife);
+      curtain(1.0, 2.2, 1.6);
+      yield 1.1;
+      vanish(wife);
+      vanish(nurse);
+      boy.remove();
+      helmet.remove();
+      const field = S.chapter.checkpoints.duelAjax.scene;
+      S.markers = (ctx.world && ctx.world.setScene ? ctx.world.setScene(field) : {}) || {};
+      sound('setSurface', field);
+      checkpoint('duelAjax');
+      yield* farewellAjax();
     },
 
     // ---- 2 The Night Raid (Book X): ambush Dolon, the Thracian camp, the horses of Rhesus ----
@@ -1447,6 +1553,207 @@ export function createStory(ctx) {
     if (p) p.moveLocked = !!on;
   }
 
+  /**
+   * Waits until the hero has stood still, without a blow, for `s` seconds, or `or` returns true.
+   * onBreak is called when he stirs after he had begun.
+   */
+  function* standStill(s, or = null, onBreak = null) {
+    const p = player();
+    let still = 0;
+    let x = p.pos.x;
+    let z = p.pos.z;
+    while (still < s && !(or && or())) {
+      yield 0.1;
+      const stirred = Math.hypot(p.pos.x - x, p.pos.z - z) > 0.15 || S.stats.attacked;
+      x = p.pos.x;
+      z = p.pos.z;
+      if (stirred && still > 0 && onBreak) onBreak();
+      still = stirred ? 0 : still + 0.1;
+    }
+  }
+
+  /** A plain prop (characters.js createProp) on the ground at (x, z) until remove() or the chapter's end. */
+  function storyProp(name, x, z, yaw = 0) {
+    const mesh = ctx.characters && ctx.characters.createProp ? ctx.characters.createProp(name) : null;
+    if (mesh) {
+      mesh.position.set(x, groundY(x, z), z);
+      mesh.rotation.y = yaw;
+      if (ctx.scene) ctx.scene.add(mesh);
+    }
+    const remove = () => {
+      if (mesh && mesh.parent) mesh.parent.remove(mesh); // geometry and materials are shared
+    };
+    cleanups.push(remove);
+    return { mesh, remove };
+  }
+
+  /** Holds someone's arms out before him, round what he carries (or lets them fall). */
+  function armsOut(a, on) {
+    if (a && a.visual && a.visual.anim) a.visual.anim.setGuard(on);
+  }
+
+  /**
+   * A prop carried before someone's chest: `by` (an actor, or the player) holds it, and a change of
+   * `by` hands it over. lift: metres it is raised. at: where it is (reused). remove() ends it.
+   */
+  function carriedProp(name, by) {
+    const at = new THREE.Vector3();
+    const prop = storyProp(name, by.pos.x, by.pos.z);
+    const c = { by, lift: 0, at, remove: null };
+    let gone = false;
+    let t = S.t;
+    let k = 1; // the first frame puts it in place
+    let yaw = 0;
+    const third = ctx.view === 'third';
+    c.remove = () => {
+      gone = true;
+      prop.remove();
+    };
+    const step = () => {
+      if (gone) return true;
+      const me = c.by === player();
+      const f = me ? c.by.yaw + PI : c.by.facing;
+      // his own son he holds facing him: at arm's length before the eye in first person
+      const out = me && !third ? 0.62 : 0.34;
+      const up = (me ? (third ? 1.4 : 1.34) : 1.22) + c.lift;
+      const x = c.by.pos.x + Math.sin(f) * out;
+      const z = c.by.pos.z + Math.cos(f) * out;
+      if (S.t > t) k = 1 - Math.exp(-7 * (S.t - t));
+      t = S.t;
+      const want = me ? f + PI : f;
+      at.x += (x - at.x) * k;
+      at.y += (groundY(x, z) + up - at.y) * k;
+      at.z += (z - at.z) * k;
+      yaw += angleDiff(yaw, want) * k;
+      if (prop.mesh) {
+        prop.mesh.position.copy(at);
+        prop.mesh.rotation.y = yaw;
+      }
+      return false;
+    };
+    step();
+    task(function* carry() {
+      yield step;
+    });
+    return c;
+  }
+
+  /**
+   * Farewell II (Book VII): on the plain at dusk Hector calls out the best of the Achaeans, and the lot
+   * falls to Ajax. Six blows past the great shield, or nightfall, and the heralds part them; the gifts.
+   */
+  function* farewellAjax() {
+    const mid = mk(S.markers, 'ring', [0.6, 0, -16]);
+    const p = player();
+    const BLOWS = 6;
+    const DAYLIGHT = 90; // s of the duel before night falls
+    S.bareHead = false;
+    S.holding = false;
+    if (ctx.viewmodel && ctx.viewmodel.setHidden) ctx.viewmodel.setHidden(false);
+    loadout(S.chapter.loadout);
+    // His back to Troy, his face to the ships.
+    p.pos.set(mid[0], 0, mid[2] - 5);
+    p.yaw = PI;
+    p.front = PI;
+    cleanups.push(() => {
+      p.front = 0;
+    });
+    music('title');
+    ambience('coastCalm');
+    // Both armies sit down to watch (7.54-61).
+    const ranks = [];
+    const seat = (kind, x, z, facing) => {
+      const a = npc(kind, x, z, { team: 'neutral', facing, seed: 700 + ranks.length });
+      play(a, 'sit', { loop: true });
+      ranks.push(a);
+    };
+    for (let i = 0; i < 6; i++) seat('achaean', mid[0] - 6.2 + i * 2.4, mid[2] + 15 + (i % 2) * 1.3, PI);
+    for (let i = 0; i < 5; i++) seat('trojan', mid[0] - 5 + i * 2.5, mid[2] - 13 - (i % 2) * 1.3, 0);
+    S.stats.ajaxHits = 0;
+    yield 1.4;
+    yield* respite();
+    const ajax = enemy('ajax', mid[0], mid[2] + 12, { name: 'Ajax', stats: 'ajaxBoss', facing: PI });
+    stand(ajax);
+    ajax.protected = true; // neither dies this day
+    setMarker(ajax);
+    yield say('hectorChallenge');
+    runTo(ajax, mid[0], mid[2] + 2, false, 1.1);
+    yield say('ajaxLot');
+    ajax.hasGoal = false;
+    facePlayer(ajax);
+    ambience('coastBattle');
+    music('battle');
+    rouse(ajax);
+    ajax.nextAttackAt = ajax.chargeAt = (ctx.time.gnow || 0) + 3; // time to read what to do
+    say('ajaxDares', 'hectorKnows');
+    // A telling blow: a cut, a thrust or a spear that gets past the shield. The bash only opens the way.
+    const night = S.t + DAYLIGHT;
+    let over = false;
+    let hitAt = -9;
+    let shoveAt = Infinity;
+    on('hit', (e) => {
+      if (!e || e.target !== ajax || !e.byPlayer || e.guarded || !(e.damage > 0) || e.kind === 'bash') return;
+      if (S.t - hitAt < 0.7 || S.stats.ajaxHits >= BLOWS || S.t >= night) return; // one blow of a sweep
+      hitAt = S.t;
+      S.stats.ajaxHits++;
+      ajax.hp = ajax.maxHp * (1 - S.stats.ajaxHits / (BLOWS + 1)); // the boss bar counts the blows
+      progress([S.stats.ajaxHits, BLOWS]);
+      shoveAt = S.t + 0.4;
+    });
+    // After each blow he shoves Hector off with the great shield and comes on at a run behind his spear
+    // (stats.charge): block it or meet it, and win past the shield again.
+    task(function* shoves() {
+      while (!over) {
+        yield () => over || S.t >= shoveAt;
+        shoveAt = Infinity;
+        if (over || distTo(ajax) > 3.4) continue;
+        p.push(p.pos.x - ajax.pos.x, p.pos.z - ajax.pos.z, Math.max(2, 5.6 - distTo(ajax)));
+        ajax.chargeAt = 0;
+        ajax.nextAttackAt = 0;
+        sound('play', 'bash', { volume: 0.9 });
+      }
+    });
+    const how = 'Bash his shield aside, or cut from overhead';
+    objective(`Land ${BLOWS} blows on Ajax`, { sub: how, progress: [0, BLOWS], marker: ajax });
+    yield () => S.stats.ajaxHits >= BLOWS || S.t >= night - 25;
+    if (S.stats.ajaxHits < BLOWS) {
+      progress([S.stats.ajaxHits, BLOWS], `Night is falling. ${how}`);
+      yield () => S.stats.ajaxHits >= BLOWS || S.t >= night;
+    }
+    // Night falls, and the heralds hold their staffs between the two (7.273-282).
+    over = true;
+    stand(ajax);
+    hush();
+    clearObjective();
+    if (ctx.fx && ctx.fx.slowMo) ctx.fx.slowMo(0.35, 0.8);
+    p.moveLocked = true;
+    curtain(0.8, 1.4, 1.4);
+    yield 1.0;
+    if (ctx.world && ctx.world.setTimeOfDay) ctx.world.setTimeOfDay('moonlit');
+    music('title');
+    ambience('coastCalm');
+    p.pos.set(mid[0], 0, mid[2] - 2.6);
+    p.yaw = PI;
+    p.pitch = 0;
+    ajax.pos.set(mid[0], 0, mid[2] + 2.4);
+    facePlayer(ajax);
+    const ida = npc('herald', mid[0] + 1.5, mid[2] - 0.1, { team: 'neutral', name: 'Idaeus' });
+    const tal = npc('herald', mid[0] - 1.5, mid[2] + 0.5, { team: 'neutral', name: 'Talthybius', variant: 'achaean' });
+    facePlayer(ida);
+    faceTo(tal, mid[0], mid[2] + 2.4);
+    yield 1.6;
+    yield say('idaeusNight', 'ajaxYields', 'hectorGifts');
+    p.moveLocked = false;
+    objective('Give Ajax your sword', { sub: 'Go to him', marker: ajax });
+    yield reach(ajax, 2.1);
+    clearObjective();
+    loadout({ sword: false, shield: true, spears: 1, bow: false, arrows: 0, weapon: 'spear' });
+    sound('play', 'draw', { volume: 0.7 });
+    for (const a of ranks) play(a, 'cheer');
+    yield say('giftsGiven');
+    complete();
+  }
+
   /** A foe made an onlooker: nobody fights him, and he stands until rouse(). */
   function stand(a) {
     a.role = 'npc';
@@ -1863,6 +2170,7 @@ export function createStory(ctx) {
     river: { flood: riverFlood },
     returns: { hector: returnsHector },
     duel: { truce: duelTruce },
+    farewell: { duelAjax: farewellAjax },
     dolon: { camp: dolonCamp },
     alone: { ajax: aloneAjax },
     trench: { carry: trenchCarry },
@@ -1973,6 +2281,8 @@ export function createStory(ctx) {
     S.results = null;
     S.crowd = [];
     S.respites = 0;
+    S.bareHead = false;
+    S.holding = false;
     voiceQ.length = 0;
     voiceBusy = 0;
     saying = null;
@@ -2031,6 +2341,9 @@ export function createStory(ctx) {
     if (S.state === 'results') finish(true);
     for (const fn of cleanups.splice(0)) fn();
     S.state = 'idle';
+    if (S.holding && ctx.viewmodel && ctx.viewmodel.setHidden) ctx.viewmodel.setHidden(false); // left mid-scene
+    S.bareHead = false;
+    S.holding = false;
     S.gen = null;
     S.main = null;
     S.tasks = [];
@@ -2171,6 +2484,13 @@ export function createStory(ctx) {
     },
     get markers() {
       return S.markers;
+    },
+    /** Hector without his helmet, and with his son in his arms (the Farewell): thirdperson.js, hud.js. */
+    get bareHead() {
+      return S.bareHead;
+    },
+    get holding() {
+      return S.holding;
     },
     /** Metres from the player to the objective marker, or null. */
     markerDistance() {

@@ -48,6 +48,8 @@ VARIANTS.push(['achaean', { variant: 'runner' }], ['thracian', {}], ['rhesus', {
 // the roster's new heroes: Patroclus in Achilles' arms, Priam unarmed
 for (const opts of [{}, { weapon: 'xiphos' }, { variant: 'unarmed' }, { variant: 'runner' }]) VARIANTS.push(['patroclus', opts]);
 VARIANTS.push(['priam', {}], ['priam', { variant: 'unarmed' }]);
+// the Farewell: Hector without his helmet, his wife, the nurse, the two heralds
+VARIANTS.push(['hector', { variant: 'bareHead' }], ['andromache', {}], ['nurse', {}], ['herald', {}], ['herald', { variant: 'achaean' }]);
 // kinds whose look varies per seed: the factory prebuilds seeds 1-96 of each at boot
 const SEEDED = [['achaean', {}], ['myrmidon', {}], ['trojan', {}], ['trojanLord', {}], ['trojanArcher', {}], ['spartan', {}]];
 SEEDED.push(['trojanShield', {}], ['trojanSkirmisher', {}]);

@@ -29,14 +29,14 @@ const { createRng } = await import(GAME + 'core/math.js');
 
 const N = chapterNumber('duel');
 
-test('the Duel comes after Thersites and before the Night Raid, with its own leg of the map', () => {
+test('the Duel comes after Thersites and before the Farewell, with its own leg of the map', () => {
   const ids = CHAPTERS.map((c) => c.id);
   assert.equal(ids[N - 2], 'thersites');
-  assert.equal(ids[N], 'dolon');
+  assert.equal(ids[N], 'farewell');
   const to = LEGS.map((l) => l.to);
   assert.deepEqual(to, [...ids, 'home']);
   const oaths = LEGS[to.indexOf('duel')];
-  const fires = LEGS[to.indexOf('dolon')];
+  const fires = LEGS[to.indexOf('farewell')];
   assert.ok(oaths.lines.length >= 3 && fires.lines.length >= 3);
   assert.equal(oaths.lines.filter((k) => fires.lines.includes(k)).length, 0, 'no line told twice');
   for (const k of [...oaths.lines, ...fires.lines]) assert.ok(LINES[k].cite, `${k}: cite`);
@@ -44,7 +44,6 @@ test('the Duel comes after Thersites and before the Night Raid, with its own leg
 
 test('a save from before the Duel resumes at the same chapter by its id', () => {
   assert.equal(progressChapter({ chapter: 3, id: 'dolon', done: false }), chapterNumber('dolon'));
-  assert.equal(chapterNumber('dolon'), N + 1);
   assert.equal(progressChapter({ chapter: 9, id: 'games', done: true }), chapterNumber('games'));
   assert.deepEqual(progressRecord(N), { chapter: N, id: 'duel', done: false });
 });

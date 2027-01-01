@@ -101,6 +101,7 @@ export function createThirdPerson(ctx) {
     let weapon = 'dory';
     if (ch && ch.id === 'games') variant = 'runner';
     else if (hero === 'priam') variant = 'unarmed'; // the old king comes to Achilles unarmed (Il. 24.477-506)
+    else if (ctx.story && ctx.story.bareHead) variant = 'bareHead'; // Hector with his son, his helmet on the ground (Il. 6.472-474)
     else if (w === 'fists' || w === 'discus') variant = 'unarmed';
     else if (w === 'sword') weapon = 'xiphos';
     return { hero, variant, weapon, key: `${hero}:${variant}:${weapon}` };
@@ -143,7 +144,7 @@ export function createThirdPerson(ctx) {
   // ---- what the player does → the body ----
   if (on) {
     ctx.events.on('swing', (e) => {
-      if (!visual || !e) return;
+      if (!visual || !e || (ctx.story && ctx.story.holding)) return;
       const clip = clipFor(e.kind, e.weapon);
       const def = CLIPS[clip];
       // time the body's strike to the player's own (strikeIn s from now)
@@ -206,7 +207,8 @@ export function createThirdPerson(ctx) {
     wasAlive = alive;
     if (alive) {
       visual.anim.setLocomotion(speed < 0.15 ? 0 : Math.round(speed * 20) * 0.05);
-      visual.anim.setGuard((Number(p.shieldRaise) || 0) > 0.5);
+      // arms up before him to carry his son, as to hold up a shield
+      visual.anim.setGuard((Number(p.shieldRaise) || 0) > 0.5 || !!(ctx.story && ctx.story.holding));
     } else visual.anim.setLocomotion(0);
     visual.anim.update(gdt);
     root.visible = true;
@@ -311,7 +313,9 @@ export function createThirdPerson(ctx) {
       const pf = ctx.platform;
       const reached = progressChapter(pf && pf.storage ? pf.storage.load('iliad.progress', null) : null);
       for (const hero of prebuildHeroes(reached)) {
-        for (const o of [{ weapon: 'dory' }, { weapon: 'xiphos' }, { variant: 'unarmed' }, { variant: 'runner' }]) {
+        const looks = [{ weapon: 'dory' }, { weapon: 'xiphos' }, { variant: 'unarmed' }, { variant: 'runner' }];
+        if (hero === 'hector') looks.push({ variant: 'bareHead' });
+        for (const o of looks) {
           try {
             made.push(ctx.characters.create(hero, { ...o, seed: 11 }));
           } catch {

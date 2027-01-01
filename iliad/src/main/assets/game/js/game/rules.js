@@ -81,6 +81,9 @@ export const ENEMIES = {
   achilles: { hp: 220, guard: 0.6, damage: 34, windup: 0.6, interval: [1.6, 2.4], walk: 1.5, run: 3.2, reach: 2.7, attackClip: 'thrust' },
   odysseus: { hp: 180, guard: 0.6, damage: 30, windup: 0.6, interval: [1.6, 2.6], walk: 1.45, run: 3.0, reach: 2.6, attackClip: 'thrust' },
   ajax: { hp: 320, guard: 0.8, damage: 34, windup: 0.65, interval: [1.6, 2.6], walk: 1.35, run: 2.8, reach: 2.7, attackClip: 'thrust' },
+  // Ajax against Hector (Il. 7.206-282), the player Hector: his shield "like a tower" (wall) turns every
+  // frontal blow but the overhead cut, the bash and the hard thrust; slow, heavy blows, and a charge
+  ajaxBoss: { hp: 700, guard: 0.8, damage: 16, windup: 1.0, interval: [2.6, 3.8], walk: 1.35, run: 2.6, reach: 2.6, attackClip: 'thrust', heavy: true, boss: true, wall: true, charge: true, unblockableEvery: 4 },
   menelaus: { hp: 200, guard: 0.6, damage: 30, windup: 0.6, interval: [1.6, 2.6], walk: 1.45, run: 3.0, reach: 2.6, attackClip: 'thrust' },
   diomedes: { hp: 220, guard: 0.6, damage: 32, windup: 0.6, interval: [1.6, 2.6], walk: 1.45, run: 3.0, reach: 2.6, attackClip: 'thrust' },
   antilochus: { hp: 160, guard: 0.5, damage: 26, windup: 0.6, interval: [1.8, 2.8], walk: 1.5, run: 3.0, reach: 2.6, attackClip: 'thrust' },
@@ -92,6 +95,9 @@ export const ENEMIES = {
   thetis: { hp: 999, guard: 0, damage: 0, walk: 1.0, run: 2.0 },
   patroclus: { hp: 220, guard: 0.6, damage: 34, windup: 0.6, interval: [1.6, 2.4], walk: 1.5, run: 3.2, reach: 2.7, attackClip: 'thrust' },
   priam: { hp: 100, guard: 0, damage: 0, walk: 0.9, run: 1.6 },
+  andromache: { hp: 60, guard: 0, damage: 0, walk: 1.2, run: 2.4 },
+  nurse: { hp: 60, guard: 0, damage: 0, walk: 1.1, run: 2.0 },
+  herald: { hp: 60, guard: 0, damage: 0, walk: 1.2, run: 2.2 },
   achaean: { hp: 160, guard: 0.6, damage: 24, windup: 0.65, interval: [1.8, 2.8], walk: 1.45, run: 3.0, reach: 2.6, attackClip: 'thrust' },
   myrmidon: { hp: 200, guard: 0.65, damage: 28, windup: 0.6, interval: [1.6, 2.6], walk: 1.5, run: 3.1, reach: 2.6, attackClip: 'thrust' },
   trojan: { hp: 60, guard: 0.3, damage: 11, windup: 0.85, interval: [3.0, 4.4], walk: 1.45, run: 2.5, reach: 2.2, attackClip: 'thrust' },

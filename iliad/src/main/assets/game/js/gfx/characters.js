@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { buildMaterials, atlasRects, BLOOD_SEED_TEXEL } from './characters/atlas.js';
 import { B, BONES, createBones } from './characters/rig.js';
 import { buildModel, spearParts, sagarisParts } from './characters/models.js';
-import { baseKind, KINDS, variantFor } from './characters/kinds.js';
+import { baseKind, KINDS, variantFor, childParts, helmetParts } from './characters/kinds.js';
 import { Animator, CLOTH_BONES } from './characters/anim.js';
 import { CLIPS } from './characters/poses.js';
 import { PartBuilder, sweep, slab, mat } from './characters/geo.js';
@@ -348,6 +348,10 @@ export function createCharacters(ctx) {
       spearParts(add, 0, { length: 2.0, grip: 1.03, butt: 'knob', headTile: 'iron', buttTile: 'bronzeDark', headLen: 0.22, shaftR: 0.0135 }, new THREE.Matrix4(), lo);
     } else if (name === 'sagaris') {
       sagarisParts(add, 0, { length: 0.8, grip: 0.61 }, new THREE.Matrix4(), lo);
+    } else if (name === 'astyanax') {
+      childParts(add, lo);
+    } else if (name === 'helmet') {
+      helmetParts(add, lo);
     } else {
       // arrow: reed shaft, dark head, three fletchings; single material for instancing
       const toZ = new THREE.Matrix4().makeRotationX(Math.PI / 2);

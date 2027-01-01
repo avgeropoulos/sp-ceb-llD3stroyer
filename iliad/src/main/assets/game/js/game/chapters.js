@@ -1,6 +1,6 @@
 /**
  * The Iliad, chapter by chapter, in Homer's order (STORY.md). PURE data: the chapters the player
- * plays (as Achilles, Odysseus or Menelaus), the legs of the war map between them, and every spoken line.
+ * plays (as Achilles, Odysseus, Menelaus or Hector), the legs of the war map between them, and every spoken line.
  *
  * The English is our own rendering of Homer's sense. A line's `greek` (capitals without accents,
  * as on a vase) is Homer's own words where we quote him; `cite` gives book.line.
@@ -68,9 +68,32 @@ export const LINES = {
   agamemnonLiars: { speaker: 'Agamemnon', text: 'Achaeans, hold to your courage! Zeus will be no helper to liars. They broke their oaths, and vultures will eat their flesh.', greek: 'ΟΥ ΓΑΡ ΕΠΙ ΨΕΥΔΕΣΣΙ ΠΑΤΗΡ ΖΕΥΣ ΕΣΣΕΤ’ ΑΡΩΓΟΣ', cite: '4.234-237' },
   duelEnd: { speaker: 'Narrator', text: 'So the war went on. Many Trojans and Achaeans lay that day side by side, face down in the dust.', cite: '4.543-544' },
 
-  // ---- Books V–IX (map) ----
+  // ---- Books V–VI (map) ----
   diomedes: { speaker: 'Narrator', text: 'Athena gave Diomedes strength and courage, and he wounded even the gods: Aphrodite on the wrist, and Ares himself in the belly.', cite: '5.1-8, 5.855-859' },
-  andromache: { speaker: 'Narrator', text: 'Hector said farewell to Andromache at the Scaean gate. His little son cried out in fear of the nodding horsehair crest, and Hector laughed and took off his helmet.', cite: '6.466-471' },
+  hectorSent: { speaker: 'Narrator', text: 'The Trojans were giving way. So Hector left the fighting and went up into the city, to bid his mother and the women of Troy pray to Athena for pity.', cite: '6.73-118' },
+  andromacheWall: { speaker: 'Narrator', text: 'He came to his own house, but his wife was not there. She had heard that the Trojans were hard pressed, and had run to the wall like a woman out of her mind, and the nurse went with her, carrying the child.', cite: '6.370-389' },
+
+  // ---- Farewell (Books VI-VII) ----
+  andromacheMeets: { speaker: 'Narrator', text: 'At the Scaean gate his wife came running to meet him, and the nurse with his little son, lovely as a star. Hector looked at the boy, and smiled in silence.', cite: '6.392-404' },
+  andromachePleads: { speaker: 'Andromache', text: 'Your own courage will destroy you. Have you no pity for your baby, or for me, who will soon be your widow? Stay here, by the wall.', cite: '6.405-434' },
+  andromacheAll: { speaker: 'Andromache', text: 'Achilles killed my father, and my seven brothers. Hector, you are my father now, and my mother, and my brother, and you are my strong husband.', greek: 'ΕΚΤΟΡ, ΑΤΑΡ ΣΥ ΜΟΙ ΕΣΣΙ ΠΑΤΗΡ ΚΑΙ ΠΟΤΝΙΑ ΜΗΤΗΡ', cite: '6.413-430' },
+  hectorAnswers: { speaker: 'Hector', text: 'All this is on my mind too, my wife. But I would be ashamed before the men and women of Troy, if I hid from the battle like a coward.', cite: '6.441-446' },
+  hectorFears: { speaker: 'Hector', text: 'Yet no grief to come hurts me so much as yours, when some Achaean in bronze leads you away weeping. Let the earth cover me before I hear you cry.', cite: '6.450-465' },
+  astyanaxCries: { speaker: 'Narrator', text: 'He held out his arms for his son. But the boy shrank back crying, frightened by the bronze, and by the horsehair crest nodding on the helmet.', cite: '6.466-470' },
+  helmetOff: { speaker: 'Narrator', text: 'His father laughed aloud, and his mother too. He laid the shining helmet on the ground, and kissed his dear son, and rocked him in his arms.', cite: '6.471-474' },
+  hectorPrays: { speaker: 'Hector', text: 'Zeus, and all you gods, let this boy be first among the Trojans, as I am. And let men say of him one day, when he comes home from war: he is a far better man than his father.', greek: 'ΚΑΙ ΠΟΤΕ ΤΙΣ ΕΙΠΟΙ· ΠΑΤΡΟΣ Γ’ ΟΔΕ ΠΟΛΛΟΝ ΑΜΕΙΝΩΝ', cite: '6.475-481' },
+  andromacheTears: { speaker: 'Narrator', text: 'He laid the boy in his wife\'s arms, and she held him to her breast, smiling through her tears. And her husband saw it, and pitied her.', greek: 'ΔΑΚΡΥΟΕΝ ΓΕΛΑΣΑΣΑ', cite: '6.482-485' },
+  hectorFate: { speaker: 'Hector', text: 'Do not grieve too much for me. No man will send me down to Hades before my day. But no one born, brave or coward, has ever escaped his fate. Go home now.', cite: '6.486-493' },
+  hectorChallenge: { speaker: 'Hector', text: 'Achaeans! Let your best man come out and fight me. If he kills me, let him give my body back to my people. If I kill him, I will do the same.', cite: '7.67-86' },
+  ajaxLot: { speaker: 'Narrator', text: 'The lot fell to Ajax. He came on with long strides, smiling grimly, and his shield was like a tower: seven ox-hides, and an eighth skin of bronze.', cite: '7.181-223' },
+  ajaxDares: { speaker: 'Ajax', text: 'Hector, now you will learn what champions the Achaeans have, even without Achilles the lion-hearted. Begin the fight!', cite: '7.226-232' },
+  hectorKnows: { speaker: 'Hector', text: 'Ajax, do not try me like a feeble child. I know war well. I know how to swing my shield to the right and to the left.', cite: '7.234-241' },
+  idaeusNight: { speaker: 'Idaeus', text: 'Fight no more, dear sons. Zeus loves you both, and you are both fine spearmen. But night is here, and it is good to give way to the night.', greek: 'ΝΥΞ Δ’ ΗΔΗ ΤΕΛΕΘΕΙ· ΑΓΑΘΟΝ ΚΑΙ ΝΥΚΤΙ ΠΙΘΕΣΘΑΙ', cite: '7.279-282' },
+  ajaxYields: { speaker: 'Ajax', text: 'Let Hector say it first. It was he who called out our best. If he will stop, so will I.', cite: '7.284-286' },
+  hectorGifts: { speaker: 'Hector', text: 'Ajax, let us give each other gifts, so that men may say: these two fought in heart-devouring hate, and parted as friends.', cite: '7.288-302' },
+  giftsGiven: { speaker: 'Narrator', text: 'Hector gave him a silver-studded sword, with its sheath and its belt, and Ajax gave a war belt bright with purple. So they parted.', cite: '7.303-307' },
+
+  // ---- Books VIII–X (map) ----
   embassy: { speaker: 'Narrator', text: 'The Trojans camped on the plain, their thousand fires like stars. Odysseus, Ajax and old Phoenix went to Achilles with gifts. He refused them all.', cite: '8.553-563, 9.308-429' },
   achillesChoice: { speaker: 'Achilles', text: 'My mother tells me two fates carry me toward death. If I stay and fight at Troy, my homecoming is lost, but my glory will never die.', greek: 'ΚΛΕΟΣ ΑΦΘΙΤΟΝ ΕΣΤΑΙ', cite: '9.410-416' },
   nestorSpy: { speaker: 'Nestor', text: 'Is there no man who would trust his own daring and go among the Trojans tonight, to learn what they plan?', cite: '10.204-210' },
@@ -229,6 +252,11 @@ export const CHAPTERS = [
     loadout: { sword: true, shield: true, spears: 1, bow: false, arrows: 0, weapon: 'spear' },
     // "Fight again" after a fall in the battle starts at Pandarus' arrow, the duel already won.
     checkpoints: { truce: { scene: { base: 'coast', sets: ['plain'], time: 'morning' }, kicker: 'The truce is broken', place: 'coastBattle' } } },
+  { id: 'farewell', title: 'Farewell', book: 'Book VI', kicker: 'Hector and Andromache', hero: 'hector', scene: { base: 'coast', sets: ['walls'], time: 'morning' }, tier: 2, combat: true,
+    loadout: { sword: true, shield: true, spears: 2, bow: false, arrows: 0, weapon: 'spear' },
+    prewarm: ['plain'], // the duel with Ajax (Book VII) is out on the plain
+    // "Fight again" after a fall in the duel starts at the duel, the farewell already said.
+    checkpoints: { duelAjax: { scene: { base: 'coast', sets: ['plain'], time: 'dusk' }, kicker: 'The duel with Ajax', place: 'coastCalm' } } },
   { id: 'dolon', title: 'The Night Raid', book: 'Book X', kicker: 'Odysseus and Diomedes', hero: 'odysseus', scene: { base: 'coast', sets: ['plain'], time: 'moonlit' }, tier: 1, combat: true,
     loadout: { sword: true, shield: true, spears: 2, bow: true, arrows: 12, weapon: 'sword' },
     // "Fight again" after a fall among the Thracians starts at their camp, Dolon already dead.
@@ -304,6 +332,7 @@ export const END_CARDS = {
   returns: { quote: 'So Achilles raged everywhere with his spear, like a god, and his invincible hands were spattered with blood.', cite: 'Iliad 20.490-503' },
   thersites: { quote: 'Odysseus has done a thousand fine things, but this is the best thing he has done among the Argives.', cite: 'Iliad 2.272-274' },
   duel: { quote: 'But Aphrodite snatched him up, easily, as a god can, and hid him in thick mist.', cite: 'Iliad 3.380-382' },
+  farewell: { quote: 'I know this well in my heart: a day will come when sacred Troy will fall, and Priam with it, and the people of Priam of the strong ash spear.', cite: 'Iliad 6.447-449' },
   dolon: { quote: 'They drove the horses to the hollow ships, and Odysseus hung the bloody spoils of Dolon on the stern, for Athena.', cite: 'Iliad 10.570-571' },
   alone: { quote: 'Ajax came near, carrying his shield like a tower, and the Trojans scattered.', cite: 'Iliad 11.485-486' },
   trench: { quote: 'Three times great Achilles shouted across the trench, and three times the Trojans were thrown into confusion.', cite: 'Iliad 18.228-229' },
@@ -336,7 +365,8 @@ export const LEGS = [
   { to: 'quarrel', title: 'The plague', path: ['tenedos', 'ships'], lines: ['menin', 'chryses', 'plague'] },
   { to: 'thersites', title: 'Thetis on Olympus', path: ['ships', 'hellespont', 'ships'], lines: ['thetis', 'dream'] },
   { to: 'duel', title: 'The oaths', path: ['ships', 'scamander', 'plain'], lines: ['parisBoast', 'menelausLion', 'hectorShame', 'parisOffer'] },
-  { to: 'dolon', title: 'Ten thousand fires', path: ['plain', 'troy', 'plain', 'ships'], lines: ['diomedes', 'andromache', 'embassy', 'achillesChoice', 'nestorSpy', 'diomedesPick'] },
+  { to: 'farewell', title: 'Inside the walls', path: ['plain', 'troy'], lines: ['diomedes', 'hectorSent', 'andromacheWall'] },
+  { to: 'dolon', title: 'Ten thousand fires', path: ['troy', 'plain', 'ships'], lines: ['embassy', 'achillesChoice', 'nestorSpy', 'diomedesPick'] },
   { to: 'alone', title: 'Dawn on the plain', path: ['thracians', 'ships', 'plain'], lines: ['agamemnonAristeia', 'diomedesShot'] },
   { to: 'trench', title: 'The ships burn', path: ['plain', 'ships', 'troy', 'ships'], lines: ['wall', 'patroclusAsks', 'patroclusDies', 'antilochusNews', 'grief'] },
   { to: 'returns', title: 'The shield', path: ['ships', 'plain'], lines: ['shield', 'reconcile', 'arming', 'xanthus'] },

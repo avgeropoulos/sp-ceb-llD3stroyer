@@ -991,6 +991,26 @@ def('moan', {
   },
 });
 
+def('babyCry', {
+  maxRate: 16000, dur: 1.9, loud: 0.17, prio: 3, cap: 1, lazy: true,
+  *render(out, sr, rng) {
+    // Astyanax frightened by the crest (Il. 6.467-470): three wails of a small child, each
+    // swelling on a catch of breath and breaking at its end.
+    const starts = [0, 0.6, 1.15];
+    const durs = [0.52, 0.48, 0.72];
+    for (let k = 0; k < 3; k++) {
+      const d = durs[k];
+      voice(out, sr, starts[k], {
+        dur: d, f0: 430 + rng.next() * 30,
+        fPts: [0, 0.82, d * 0.18, 1.06, d * 0.5, 1.12, d * 0.8, 0.98, d, 0.74],
+        aPts: [0, 0, 0.05, 0.75, d * 0.45, 1, d * 0.8, 0.6, d, 0], path: [0, 'ae', d * 0.5, 'a', d, 'ae'],
+        bw: [140, 170, 220, 280], breath: 0.3, jitter: 0.03, shimmer: 0.14, rough: 0.22, oq: 0.5, tilt: 3200, presence: 9, air: 1.0, gain: 0.5, seed: 83 + k, vib: 0.02, vibRate: 7,
+      });
+      yield;
+    }
+  },
+});
+
 /** Names in the DESIGN.md §11 list (the extras above are internal). */
 export const SFX_NAMES = ['whoosh', 'whooshHeavy', 'clang', 'parry', 'guardBreak', 'flesh', 'fleshHeavy', 'wicker', 'bash',
   'shieldUp', 'spearThrow', 'spearWhistle', 'spearHit', 'spearGround', 'volley', 'arrowThud', 'arrowShield', 'hurt',

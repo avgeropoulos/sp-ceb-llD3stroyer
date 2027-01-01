@@ -398,6 +398,30 @@
    },
    "speed": 0.95,
    "f0_st": 1.0
+  },
+  "Andromache": {
+   "_why": "Young wife and mother: warm, clear, close to tears.",
+   "timbre": {
+    "bf_isabella": 0.5,
+    "af_heart": 0.5
+   },
+   "prosody": {
+    "bf_isabella": 1
+   },
+   "speed": 0.88
+  },
+  "Idaeus": {
+   "_why": "The old herald of Priam: measured, courteous, carrying.",
+   "timbre": {
+    "bm_fable": 0.5,
+    "bm_george": 0.5
+   },
+   "prosody": {
+    "bm_george": 1
+   },
+   "speed": 0.88,
+   "f0_st": 0.5,
+   "formant": 0.98
   }
  }
 }
