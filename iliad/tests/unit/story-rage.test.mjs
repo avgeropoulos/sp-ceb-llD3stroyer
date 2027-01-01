@@ -61,7 +61,7 @@ test('story.js starts the rage at the chapter tier and offers gifts at respites'
 
 test('the combat chapters are flagged; the others never offer gifts', () => {
   const combat = CHAPTERS.filter((c) => c.combat === true).map((c) => c.id);
-  assert.deepEqual(combat.sort(), ['alone', 'dolon', 'hector', 'returns', 'river']);
+  assert.deepEqual(combat.sort(), ['alone', 'dolon', 'duel', 'hector', 'returns', 'river']);
   for (const id of combat) assert.ok(CHAPTERS.find((c) => c.id === id));
   for (const id of ['quarrel', 'thersites', 'trench', 'games']) {
     assert.ok(!CHAPTERS.find((c) => c.id === id).combat, id);

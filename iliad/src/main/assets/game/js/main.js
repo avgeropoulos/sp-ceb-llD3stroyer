@@ -72,7 +72,7 @@ const DEFAULT_SETTINGS = {
 const PIXEL_RATIO_CAP = { low: 1.0, medium: 1.25, high: 1.5 };
 const PROBE_KINDS = [
   'spartan', 'levy', 'archer', 'captain', 'dummy', 'helot', 'cicone', 'chieftain', 'lord', 'athena',
-  'achilles', 'odysseus', 'ajax', 'menelaus', 'diomedes', 'antilochus', 'hector',
+  'achilles', 'odysseus', 'ajax', 'menelaus', 'diomedes', 'antilochus', 'hector', 'paris',
   'thracian', 'rhesus', 'dolon', 'lycaon', 'thersites',
   'achaean', 'myrmidon', 'trojan', 'trojanLord', 'trojanArcher', 'agamemnon', 'thetis',
   'patroclus', 'priam',

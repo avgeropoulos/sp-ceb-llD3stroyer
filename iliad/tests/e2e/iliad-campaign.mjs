@@ -1,12 +1,14 @@
 // Plays every chapter of the Iliad to its end with a simple bot (god mode): it walks to the
 // objective marker, strikes when it gets there, and cuts down any foe that comes within reach.
+// In the Duel it also raises its shield and throws its spear when told to.
 // Checks each chapter completes without errors, then that its results card (ui/story-hud.js)
 // shows its laurels and that Continue on it sends chapterComplete and sails on to the chart.
 // Usage: node iliad/tests/e2e/iliad-campaign.mjs [view=first|third] [chapters=1,2,...] [shotsDir]
 import { launch } from './lib.mjs';
+import { CHAPTERS } from '../../src/main/assets/game/js/game/chapters.js';
 
 const view = process.argv[2] || 'first';
-const only = process.argv[3] ? process.argv[3].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7];
+const only = process.argv[3] ? process.argv[3].split(',').map(Number) : CHAPTERS.map((_, i) => i + 1);
 const shots = process.argv[4] || '';
 const l = await launch();
 let failed = 0;
@@ -24,6 +26,7 @@ try {
       const story = c.story;
       const log = [];
       let lastObj = '';
+      let shieldKey = false;
       const t0 = c.time.gnow;
       const shotsAt = [];
       while (c.time.gnow - t0 < 900) {
@@ -51,6 +54,17 @@ try {
           }
         }
         const mp = story.markerPoint();
+        // The Duel: take Paris' spear on the shield, then throw at him from where he stands.
+        const shieldUp = /Raise your shield/.test(txt);
+        if (shieldUp !== shieldKey) {
+          shieldKey = shieldUp;
+          window.dispatchEvent(new KeyboardEvent(shieldUp ? 'keydown' : 'keyup', { code: 'KeyK' }));
+        }
+        if (shieldUp || /Throw your spear/.test(txt)) {
+          if (mp) p.yaw = Math.atan2(p.pos.x - mp.x, p.pos.z - mp.z);
+          if (!shieldUp && p.weapon === 'spear' && Math.floor(c.time.gnow * 2) % 2 === 0) g.action({ type: 'throw', power: 1 });
+          continue;
+        }
         let goal = null;
         if (foe && fd < 30) goal = foe.pos;
         else if (mp) goal = mp;

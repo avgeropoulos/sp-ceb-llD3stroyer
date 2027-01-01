@@ -25,7 +25,7 @@ const { EventBus } = await import(GAME + 'core/events.js');
 const { createRng } = await import(GAME + 'core/math.js');
 
 const STORY = readFileSync(new URL(GAME + 'game/story.js', import.meta.url), 'utf8');
-const PARTS = { dolon: ['camp', 'dolonCamp'], alone: ['ajax', 'aloneAjax'], trench: ['carry', 'trenchCarry'] };
+const PARTS = { duel: ['truce', 'duelTruce'], dolon: ['camp', 'dolonCamp'], alone: ['ajax', 'aloneAjax'], trench: ['carry', 'trenchCarry'] };
 
 /** The body of a part helper (`function* name(` up to its closing brace), as text. */
 function helperBody(name) {

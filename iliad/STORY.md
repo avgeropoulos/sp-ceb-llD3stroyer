@@ -10,7 +10,7 @@ The engine is the Odyssey's (three.js in a WebView; `game/story.js` runs each ch
 
 ## Chapters (Homer's order)
 
-★ playable, ☐ told on the war map. Achilles has five chapters, Odysseus four.
+★ playable, ☐ told on the war map. Achilles has five chapters, Odysseus four, Menelaus one.
 
 | # | Chapter | Book | Hero | Scene | Task |
 |---|---------|------|------|-------|------|
@@ -18,20 +18,22 @@ The engine is the Odyssey's (three.js in a WebView; `game/story.js` runs each ch
 | 1 | ★ The Quarrel | 1 | Achilles | `camp` | The assembly: Agamemnon will take Briseis. Draw on him; Athena catches you by the hair (slow motion); obey her; the oath on the sceptre; go down to the shore, where Thetis rises from the sea. |
 | ☐ | Thetis on Olympus | 1–2 | | map | Zeus nods; the false dream. |
 | 2 | ★ Thersites | 2 | Odysseus | `camp` | Turn the army back from the ships; silence Thersites. |
-| ☐ | Ten thousand fires | 3–10 | | map | |
-| 3 | ★ The Night Raid | 10 | Odysseus | `plain`, moonlit | Dolon, the Thracians, the horses of Rhesus. |
+| ☐ | The oaths | 3 | | map | Paris calls out the best of the Achaeans; Hector shames him; he offers to fight Menelaus alone for Helen. |
+| 3 | ★ The Duel | 3–4 | Menelaus | `plain` | Between the two armies: Paris' spear on your shield, then your own throw; the sword breaks on his helmet; drag him by the crest until Aphrodite takes him in a mist. Pandarus' arrow breaks the truce, and the battle begins. Checkpoint: the truce. |
+| ☐ | Ten thousand fires | 5–10 | | map | |
+| 4 | ★ The Night Raid | 10 | Odysseus | `plain`, moonlit | Dolon, the Thracians, the horses of Rhesus. |
 | ☐ | Dawn on the plain | 11 | | map | |
-| 4 | ★ Odysseus Alone | 11 | Odysseus | `plain` | Surrounded; Socus; Ajax comes. |
+| 5 | ★ Odysseus Alone | 11 | Odysseus | `plain` | Surrounded; Socus; Ajax comes. |
 | ☐ | The ships burn | 12–18 | | map | |
-| 5 | ★ The Trench | 18 | Achilles | `camp`, dusk | Unarmed, the aegis and the golden flame on him: three war cries; Patroclus brought out. |
+| 6 | ★ The Trench | 18 | Achilles | `camp`, dusk | Unarmed, the aegis and the golden flame on him: three war cries; Patroclus brought out. |
 | ☐ | The shield | 18–19 | | map | The arms of Hephaestus, the arming, Xanthus. |
-| 6 | ★ Achilles Returns | 20 | Achilles | `plain` | With four Myrmidons and a full wrath meter: Iphition; Aeneas, whom Poseidon lifts away in a mist; Polydorus; Hector, whom Apollo hides in mist ("Dog, you have escaped death again"); the rout. Checkpoint: Hector. |
+| 7 | ★ Achilles Returns | 20 | Achilles | `plain` | With four Myrmidons and a full wrath meter: Iphition; Aeneas, whom Poseidon lifts away in a mist; Polydorus; Hector, whom Apollo hides in mist ("Dog, you have escaped death again"); the rout. Checkpoint: Hector. |
 | ☐ | To the ford | 20 | | map | |
-| 7 | ★ The River | 21 | Achilles | `river` | Lycaon, Asteropaeus, the flood, Hephaestus' fire. |
+| 8 | ★ The River | 21 | Achilles | `river` | Lycaon, Asteropaeus, the flood, Hephaestus' fire. |
 | ☐ | To the walls | 21–22 | | map | |
-| 8 | ★ Hector | 22 | Achilles | `walls` | The chase, Deiphobus, the duel. |
+| 9 | ★ Hector | 22 | Achilles | `walls` | The chase, Deiphobus, the duel. |
 | ☐ | The pyre | 23 | | map | |
-| 9 | ★ The Games | 23 | Odysseus | `camp` | The footrace. |
+| 10 | ★ The Games | 23 | Odysseus | `camp` | The footrace. |
 | ☐ | Priam | 24 | | map | |
 
 ## Adding chapters
@@ -39,7 +41,7 @@ The engine is the Odyssey's (three.js in a WebView; `game/story.js` runs each ch
 `tests/unit/iliad-story.test.mjs` checks most of these steps. In `game/chapters.js`:
 
 1. **CHAPTERS**: an entry in Homer's order with a unique `id`, `title`, `book`, `kicker`, `hero`
-   (`'achilles'` or `'odysseus'`), `scene` (`base` and `sets` from `gfx/world/sets/index.js` SETS),
+   (a key of HEROES), `scene` (`base` and `sets` from `gfx/world/sets/index.js` SETS),
    `tier` and `loadout` (with a `weapon`); `checkpoints` for parts "Fight again" may resume at.
 2. **END_CARDS**: the quote and cite shown when the chapter ends.
 3. **LEGS**: a leg with `to: '<id>'` before the chapter, in the same order as CHAPTERS (the last leg
@@ -80,7 +82,8 @@ finds and frescoes of that time, not the vase painters of 500 years later:
   Agamemnon, the Myrmidons), linen corslets (2.529), Trojan scale armour (gilded for Hector and the
   lords), greaves; kilts with woven borders; long hair.
 - **Armies:** kinds `achaean`, `myrmidon`, `trojan`, `trojanLord`, `trojanArcher`; heroes
-  `achilles`, `odysseus`, `ajax`, `menelaus`, `diomedes`, `antilochus`, `agamemnon`, `hector`.
+  `achilles`, `odysseus`, `ajax`, `menelaus`, `diomedes`, `antilochus`, `agamemnon`, `hector`, `paris`
+  (beardless, a leopard skin for a cloak, his bow in its case; 3.16-19).
 
 ## Voices (tools/voice)
 

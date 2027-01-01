@@ -26,7 +26,7 @@ const HEIGHTS = {
   cicone: 1.76, chieftain: 1.95, cyclops: 3.6, giant: 2.9, shade: 1.8, suitor: 1.78, lord: 1.88,
   telemachus: 1.76, herdsman: 1.74, laertes: 1.7, circe: 1.7, hermes: 1.8, athena: 1.9, tiresias: 1.78,
   lotophage: 1.74, irus: 1.92, phaeacian: 1.78, kinsman: 1.8, eupeithes: 1.84, scyllaHead: 1.2,
-  achilles: 1.86, odysseus: 1.76, ajax: 1.98, menelaus: 1.82, diomedes: 1.84, antilochus: 1.8, hector: 1.9,
+  achilles: 1.86, odysseus: 1.76, ajax: 1.98, menelaus: 1.82, diomedes: 1.84, antilochus: 1.8, hector: 1.9, paris: 1.82,
   thracian: 1.76, rhesus: 1.95, achaean: 1.78, myrmidon: 1.8, agamemnon: 1.84, thetis: 1.74, trojan: 1.76, trojanLord: 1.86, trojanArcher: 1.74, trojanShield: 1.8, trojanSkirmisher: 1.74, dolon: 1.72, lycaon: 1.74, thersites: 1.66,
 };
 const DEG = Math.PI / 180;
@@ -319,7 +319,7 @@ export function createAI(ctx) {
       this.guardOn = false;
       this.getup = false;
       this.cheered = false;
-      this.protected = false;   // Leonidas, until his scripted fall
+      this.protected = false;   // never falls below 1 hp: Leonidas, until his scripted fall; Paris in the duel (story.js)
       this.keepCorpse = false;
       this.removeMe = false;
       this.animDone = false;
@@ -706,7 +706,7 @@ export function createAI(ctx) {
     }
 
     // §7 Into the Gulf: knockback that carries a Persian past the edge.
-    if (a.team === 'persian' && knock > 0 && a.pos.x + dx * knock > SEA_EDGE) {
+    if (a.team === 'persian' && !a.protected && knock > 0 && a.pos.x + dx * knock > SEA_EDGE) {
       res.damage = Math.max(dmg, a.hp);
       res.guarded = false;
       res.killed = true;

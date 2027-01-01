@@ -386,6 +386,18 @@
     "am_michael": 1
    },
    "speed": 0.93
+  },
+  "Paris": {
+   "_why": "The handsome prince: light, smooth, a little vain.",
+   "timbre": {
+    "am_liam": 0.5,
+    "bm_daniel": 0.5
+   },
+   "prosody": {
+    "bm_daniel": 1
+   },
+   "speed": 0.95,
+   "f0_st": 1.0
   }
  }
 }

@@ -330,6 +330,10 @@
       "voice": "Schedar",
       "direction": "You are Aeneas, Trojan prince, son of Aphrodite: noble, composed, resolute.",
       "pitch_st": -0.7
+    },
+    "Paris": {
+      "voice": "Puck",
+      "direction": "You are Paris, prince of Troy: handsome, charming, light-hearted, a little ashamed."
     }
   }
 }

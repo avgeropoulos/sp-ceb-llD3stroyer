@@ -17,7 +17,7 @@ export const CLOTH_TILES = [
   'faceG', 'faceP', 'faceS', 'hair',
   'linen', 'crimson', 'leather', 'leatherDark',
   'wood', 'woodDark', 'wicker', 'felt',
-  'robeA', 'robeB', 'robeC', 'quilted',
+  'robeA', 'robeB', 'robeC', 'leopard', // leopard: the skin Paris wears (Il. 3.17)
   'tunicRed', 'tunicBlue', 'tunicOchre', 'faceH',
   'trouserDiamond', 'trouserStripe', 'turban', 'feltDark',
   'straw', 'dogskin', 'wool', 'horsehair',
@@ -932,6 +932,37 @@ function paintBoarTusk(g, P) {
   g.restore();
 }
 
+/** A leopard's pelt: tawny hair with dark rosettes. */
+function paintLeopard(g, P, seed) {
+  noiseFill(g.canvas, 0xc08a44, [16, 13, 9], 5, 3, seed, true);
+  const r = rng(seed + 5);
+  const n = 7, cell = P / n;
+  g.save();
+  g.lineCap = 'round';
+  // rosettes: a broken dark ring round a browner heart, one to a jittered cell, wrapped at the edges
+  for (let i = 0; i < n * n; i++) {
+    const cx = ((i % n) + 0.5 + (r() - 0.5) * 0.5 + (Math.floor(i / n) % 2) * 0.5) * cell;
+    const cy = (Math.floor(i / n) + 0.5 + (r() - 0.5) * 0.5) * cell;
+    const R0 = cell * (0.24 + r() * 0.1), a0 = r() * 6.28;
+    for (const dx of [-P, 0, P]) {
+      for (const dy of [-P, 0, P]) {
+        g.fillStyle = 'rgba(120,70,28,0.6)';
+        g.beginPath();
+        g.arc(cx + dx, cy + dy, R0 * 0.8, 0, 6.29);
+        g.fill();
+        g.strokeStyle = 'rgba(28,16,9,0.95)';
+        g.lineWidth = R0 * 0.5;
+        for (let k = 0; k < 4; k++) {
+          g.beginPath();
+          g.arc(cx + dx, cy + dy, R0, a0 + k * 1.57, a0 + k * 1.57 + 0.85);
+          g.stroke();
+        }
+      }
+    }
+  }
+  g.restore();
+}
+
 /**
  * Ox-hide with the hair on, as on Mycenaean shields (the Lion Hunt dagger, the Shaft Grave
  * frescoes): a pale ground blotched with dark patches, the hair combed one way.
@@ -1661,7 +1692,7 @@ const CLOTH_SPEC = {
   robeA: { tex: 'persianRobeA', paint: (g, P) => paintPattern(g, P, 'robeA', 27) },
   robeB: { tex: 'persianRobeB', paint: (g, P) => paintPattern(g, P, 'robeB', 28) },
   robeC: { tex: 'persianRobeC', paint: (g, P) => paintPattern(g, P, 'robeC', 29) },
-  quilted: { paint: (g, P) => paintPattern(g, P, 'quilted', 30) },
+  leopard: { paint: (g, P) => paintLeopard(g, P, 30) },
   tunicRed: { tex: 'linen', tint: '#9c3a26', paint: (g, P) => paintCloth(g, P, 0x8e3622, 31) },
   tunicBlue: { tex: 'linen', tint: '#4a5a86', paint: (g, P) => paintCloth(g, P, 0x3c4a72, 32) },
   tunicOchre: { tex: 'linen', tint: '#b88a3a', paint: (g, P) => paintCloth(g, P, 0xa67a34, 33) },

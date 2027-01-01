@@ -1,6 +1,6 @@
 /**
  * The Iliad, chapter by chapter, in Homer's order (STORY.md). PURE data: the chapters the player
- * plays (as Odysseus or as Achilles), the legs of the war map between them, and every spoken line.
+ * plays (as Achilles, Odysseus or Menelaus), the legs of the war map between them, and every spoken line.
  *
  * The English is our own rendering of Homer's sense. A line's `greek` (capitals without accents,
  * as on a vase) is Homer's own words where we quote him; `cite` gives book.line.
@@ -45,8 +45,30 @@ export const LINES = {
   thersitesLaugh: { speaker: 'Achaean', text: 'Odysseus has done a thousand fine things, but this is the best: he has shut the mouth of that babbler.', cite: '2.272-276' },
   thersitesEnd: { speaker: 'Narrator', text: 'So the army turned back from the ships, and Agamemnon marshalled them for battle, as many as the leaves and flowers in spring.', cite: '2.468' },
 
-  // ---- Books III–IX (map) ----
-  paris: { speaker: 'Narrator', text: 'Paris fought Menelaus alone for Helen. Menelaus had him by the helmet strap, but Aphrodite snatched him away in a mist to his scented bedroom.', cite: '3.369-382' },
+  // ---- Book III (map) ----
+  parisBoast: { speaker: 'Narrator', text: 'The two armies came together on the plain. Out before the Trojans stepped Paris, beautiful as a god, a leopard skin on his shoulders, and called on the best of the Achaeans to fight him.', cite: '3.15-20' },
+  menelausLion: { speaker: 'Narrator', text: 'Menelaus saw the man who stole his wife, and was glad, as a hungry lion is glad of a great stag. He leapt down from his chariot, and Paris shrank back among his friends.', cite: '3.21-37' },
+  hectorShame: { speaker: 'Hector', text: 'Paris, so handsome, so mad for women, better you had never been born! Will you not stand and face Menelaus, and learn whose wife you keep?', cite: '3.39-53' },
+  parisOffer: { speaker: 'Paris', text: 'Hector, you blame me fairly. Then make both armies sit, and let me fight Menelaus alone, in the middle, for Helen and all her treasure.', cite: '3.59-70' },
+
+  // ---- The Duel (Books III-IV) ----
+  hectorTerms: { speaker: 'Hector', text: 'Trojans and Achaeans, hear me. Let Paris and Menelaus fight alone for Helen. The man who wins shall take her home, and the rest of us shall swear peace.', cite: '3.86-94' },
+  agamemnonOath: { speaker: 'Agamemnon', text: 'Zeus, our father, most glorious, most great, and you, bright Sun, who see all things: be our witnesses, and guard these oaths.', greek: 'ΖΕΥ ΠΑΤΕΡ, ΙΔΗΘΕΝ ΜΕΔΕΩΝ, ΚΥΔΙΣΤΕ ΜΕΓΙΣΤΕ', cite: '3.276-280' },
+  duelLots: { speaker: 'Narrator', text: 'Hector shook the lots in a bronze helmet, looking away, and the lot of Paris leapt out. He would throw first.', cite: '3.324-325' },
+  parisSpear: { speaker: 'Narrator', text: 'His long-shadowed spear struck the shield of Menelaus. But the bronze did not break through, and its point bent back.', cite: '3.346-349' },
+  menelausPrays: { speaker: 'Menelaus', text: 'Lord Zeus, let me punish the man who wronged me first, so that men not yet born will fear to harm a host who was kind to them.', greek: 'ΖΕΥ ΑΝΑ, ΔΟΣ ΤΙΣΑΣΘΑΙ Ο ΜΕ ΠΡΟΤΕΡΟΣ ΚΑΚ’ ΕΟΡΓΕ', cite: '3.351-354' },
+  parisSwerves: { speaker: 'Narrator', text: 'The spear went through the bright shield and through the corslet. But Paris swerved, and escaped black death.', cite: '3.357-360' },
+  menelausCurse: { speaker: 'Menelaus', text: 'Zeus, no god is crueller than you! My blade is broken in my hand.', cite: '3.361-368' },
+  crestDrag: { speaker: 'Narrator', text: 'He seized him by the horsehair crest, and swung him round, and dragged him toward the Achaeans, and the strap under his chin was choking him.', cite: '3.369-372' },
+  helmetEmpty: { speaker: 'Narrator', text: 'But Aphrodite saw it, and broke the strap. The empty helmet came away in his strong hand, and Paris was gone.', cite: '3.373-382' },
+  agamemnonWins: { speaker: 'Agamemnon', text: 'Hear me, Trojans! Menelaus has plainly won. Give back Helen of Argos, and all her treasure with her.', cite: '3.456-460' },
+  pandarusTempted: { speaker: 'Narrator', text: 'But Athena, in the shape of a Trojan, tempted Pandarus the archer, fool that he was. He drew the string to his chest, and the arrow leapt out to break the oaths.', cite: '4.86-126' },
+  athenaFly: { speaker: 'Narrator', text: 'Yet the gods did not forget you, Menelaus. Athena brushed the arrow aside from your flesh, as a mother brushes a fly from her sleeping child.', cite: '4.127-133' },
+  menelausCourage: { speaker: 'Menelaus', text: 'Courage, brother. Do not frighten the army. The point found no deadly place. My belt turned it.', cite: '4.184-187' },
+  agamemnonLiars: { speaker: 'Agamemnon', text: 'Achaeans, hold to your courage! Zeus will be no helper to liars. They broke their oaths, and vultures will eat their flesh.', greek: 'ΟΥ ΓΑΡ ΕΠΙ ΨΕΥΔΕΣΣΙ ΠΑΤΗΡ ΖΕΥΣ ΕΣΣΕΤ’ ΑΡΩΓΟΣ', cite: '4.234-237' },
+  duelEnd: { speaker: 'Narrator', text: 'So the war went on. Many Trojans and Achaeans lay that day side by side, face down in the dust.', cite: '4.543-544' },
+
+  // ---- Books V–IX (map) ----
   diomedes: { speaker: 'Narrator', text: 'Athena gave Diomedes strength and courage, and he wounded even the gods: Aphrodite on the wrist, and Ares himself in the belly.', cite: '5.1-8, 5.855-859' },
   andromache: { speaker: 'Narrator', text: 'Hector said farewell to Andromache at the Scaean gate. His little son cried out in fear of the nodding horsehair crest, and Hector laughed and took off his helmet.', cite: '6.466-471' },
   embassy: { speaker: 'Narrator', text: 'The Trojans camped on the plain, their thousand fires like stars. Odysseus, Ajax and old Phoenix went to Achilles with gifts. He refused them all.', cite: '8.553-563, 9.308-429' },
@@ -187,12 +209,13 @@ export const LINES = {
   // ---- Battle barks ----
   atThem: { speaker: 'Odysseus', text: 'At them!' },
   atThemA: { speaker: 'Achilles', text: 'Now, Trojans!' },
+  atThemM: { speaker: 'Menelaus', text: 'At them, oath-breakers!' },
   holdFast: { speaker: 'Achaean', text: 'Friends, be men, and take up a valiant heart!', greek: 'Ω ΦΙΛΟΙ, ΑΝΕΡΕΣ ΕΣΤΕ, ΚΑΙ ΑΛΚΙΜΟΝ ΗΤΟΡ ΕΛΕΣΘΕ', cite: '15.561' },
   endure: { speaker: 'Odysseus', text: 'Endure, my heart. You have endured worse than this.', greek: 'ΤΕΤΛΑΘΙ ΔΗ, ΚΡΑΔΙΗ' },
 };
 
 /**
- * The chapters the player plays, in order. hero: who the player is ('odysseus' | 'achilles').
+ * The chapters the player plays, in order. hero: who the player is (a HEROES key).
  * scene: world.setScene() config. loadout: the player's gear at the start (player.setLoadout).
  * Each chapter's script lives in game/story.js under the same id.
  */
@@ -201,6 +224,11 @@ export const CHAPTERS = [
     loadout: { sword: true, shield: false, spears: 0, bow: false, arrows: 0, weapon: 'sword' } },
   { id: 'thersites', title: 'Thersites', book: 'Book II', kicker: 'The army runs for the ships', hero: 'odysseus', scene: { base: 'coast', sets: ['camp'], time: 'morning' }, tier: 1,
     loadout: { sword: false, shield: false, spears: 0, bow: false, arrows: 0, fists: true, weapon: 'fists' } },
+  // One spear, as each man had in the duel (3.338-339): the throw, then the sword. The truce part gives two.
+  { id: 'duel', title: 'The Duel', book: 'Book III', kicker: 'Menelaus and Paris', hero: 'menelaus', scene: { base: 'coast', sets: ['plain'], time: 'morning' }, tier: 1, combat: true,
+    loadout: { sword: true, shield: true, spears: 1, bow: false, arrows: 0, weapon: 'spear' },
+    // "Fight again" after a fall in the battle starts at Pandarus' arrow, the duel already won.
+    checkpoints: { truce: { scene: { base: 'coast', sets: ['plain'], time: 'morning' }, kicker: 'The truce is broken', place: 'coastBattle' } } },
   { id: 'dolon', title: 'The Night Raid', book: 'Book X', kicker: 'Odysseus and Diomedes', hero: 'odysseus', scene: { base: 'coast', sets: ['plain'], time: 'moonlit' }, tier: 1, combat: true,
     loadout: { sword: true, shield: true, spears: 2, bow: true, arrows: 12, weapon: 'sword' },
     // "Fight again" after a fall among the Thracians starts at their camp, Dolon already dead.
@@ -275,6 +303,7 @@ export const END_CARDS = {
   quarrel: { quote: 'So he sat by his swift ships and raged, Achilles, son of Peleus, and never went to the assembly where men win glory, nor ever to war.', cite: 'Iliad 1.488-492' },
   returns: { quote: 'So Achilles raged everywhere with his spear, like a god, and his invincible hands were spattered with blood.', cite: 'Iliad 20.490-503' },
   thersites: { quote: 'Odysseus has done a thousand fine things, but this is the best thing he has done among the Argives.', cite: 'Iliad 2.272-274' },
+  duel: { quote: 'But Aphrodite snatched him up, easily, as a god can, and hid him in thick mist.', cite: 'Iliad 3.380-382' },
   dolon: { quote: 'They drove the horses to the hollow ships, and Odysseus hung the bloody spoils of Dolon on the stern, for Athena.', cite: 'Iliad 10.570-571' },
   alone: { quote: 'Ajax came near, carrying his shield like a tower, and the Trojans scattered.', cite: 'Iliad 11.485-486' },
   trench: { quote: 'Three times great Achilles shouted across the trench, and three times the Trojans were thrown into confusion.', cite: 'Iliad 18.228-229' },
@@ -306,7 +335,8 @@ export const PLACES = {
 export const LEGS = [
   { to: 'quarrel', title: 'The plague', path: ['tenedos', 'ships'], lines: ['menin', 'chryses', 'plague'] },
   { to: 'thersites', title: 'Thetis on Olympus', path: ['ships', 'hellespont', 'ships'], lines: ['thetis', 'dream'] },
-  { to: 'dolon', title: 'Ten thousand fires', path: ['ships', 'scamander', 'troy', 'plain', 'ships'], lines: ['paris', 'diomedes', 'andromache', 'embassy', 'achillesChoice', 'nestorSpy', 'diomedesPick'] },
+  { to: 'duel', title: 'The oaths', path: ['ships', 'scamander', 'plain'], lines: ['parisBoast', 'menelausLion', 'hectorShame', 'parisOffer'] },
+  { to: 'dolon', title: 'Ten thousand fires', path: ['plain', 'troy', 'plain', 'ships'], lines: ['diomedes', 'andromache', 'embassy', 'achillesChoice', 'nestorSpy', 'diomedesPick'] },
   { to: 'alone', title: 'Dawn on the plain', path: ['thracians', 'ships', 'plain'], lines: ['agamemnonAristeia', 'diomedesShot'] },
   { to: 'trench', title: 'The ships burn', path: ['plain', 'ships', 'troy', 'ships'], lines: ['wall', 'patroclusAsks', 'patroclusDies', 'antilochusNews', 'grief'] },
   { to: 'returns', title: 'The shield', path: ['ships', 'plain'], lines: ['shield', 'reconcile', 'arming', 'xanthus'] },

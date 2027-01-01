@@ -72,6 +72,8 @@ export const KINDS = {
   antilochus: { height: 1.8, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'greek', chest: 0.74, head: 0.93 },
   // Hector, son of Priam, of the shining helmet (Il. 6.263): bronze spear and the great shield
   hector: { height: 1.9, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'persian', heavy: true, chest: 0.74, head: 0.93 },
+  // Paris, a leopard skin on his shoulders and his bow at his hip (Il. 3.16-19)
+  paris: { height: 1.82, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'persian', chest: 0.74, head: 0.93 },
   // Trojans and their allies, in Odyssey dress
   thracian: { height: 1.76, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'levy', team: 'persian', chest: 0.74, head: 0.93 },
   rhesus: { height: 1.95, weapon: 'xiphos', shield: null, attackClip: 'axe', style: 'captain', team: 'persian', heavy: true, chest: 0.74, head: 0.93 },
@@ -101,7 +103,7 @@ export const BASE_KIND = Object.freeze({
   telemachus: 'spartan', herdsman: 'spartan', laertes: 'spartan', athena: 'spartan', kinsman: 'levy', eupeithes: 'captain',
   irus: 'levy', circe: 'immortal',
   achilles: 'spartan', odysseus: 'spartan', ajax: 'spartan', menelaus: 'spartan', diomedes: 'spartan', antilochus: 'spartan',
-  hector: 'captain', thracian: 'levy',
+  hector: 'captain', paris: 'levy', thracian: 'levy',
   agamemnon: 'spartan', thetis: 'circe', achaean: 'spartan', myrmidon: 'spartan', trojan: 'levy', trojanLord: 'captain', trojanArcher: 'archer', trojanShield: 'levy', trojanSkirmisher: 'levy', rhesus: 'captain', dolon: 'levy', lycaon: 'helot', thersites: 'levy', scyllaHead: 'captain', hermes: 'helot', tiresias: 'helot', lotophage: 'helot', phaeacian: 'helot',
   patroclus: 'spartan', priam: 'spartan',
 });
@@ -934,6 +936,9 @@ export const HERO_LOOKS = Object.freeze({
   // Hector of the glancing helmet and its nodding crest (6.469-470), his body shield with its
   // black hide rim (6.117-118), Trojan scale armour of gilded bronze
   hector: { head: 'conical', crest: 'horsehair', trunk: 'scaleGold', chiton: 'linenPurple', cloak: 'crimson', shield: 'tower', shieldTile: 'oxhide', face: 'faceG', beard: 'greek', shoulders: 1.08, bulk: 1.06, greaves: true },
+  // Paris: beardless and fair, the leopard skin (3.17), his brother Lycaon's corslet (3.332-333),
+  // the horsehair crest Menelaus drags him by (3.337, 3.369), the bow in its case at his hip
+  paris: { head: 'conical', crest: 'horsehair', trunk: 'scaleGold', chiton: 'mycKilt', cloak: 'leopard', shield: 'vase', shieldTile: 'oxhideRed', bowCase: true, face: 'faceY', beard: null, shoulders: 1.0, bulk: 0.98, greaves: true },
   // Patroclus arms in Achilles' greaves, corslet and shield (16.130-139), but not the Pelian ash
   // spear, which no other Achaean could wield (16.140-144): his own spear, a plain bronze crest
   patroclus: { head: 'conical', crest: 'bronze', trunk: 'dendra', plates: 'bronzeBright', chiton: 'mycKilt', cloak: 'crimson', shield: 'achilles', face: 'faceY', beard: 'greek', shoulders: 1.04, bulk: 1.02, greaves: true },
@@ -972,6 +977,7 @@ function heroVariant(kind, H, opts) {
         if (L.cloak && !runner) cloak(c, L.cloak, { yBot: 0.9 });
         if (!unarmed) scabbard(c, 1);
         if (unarmed) return;
+        if (L.bowCase) quiverAtHip(c, true);
         heroShield(c, L);
         if (weapon === 'xiphos') xiphos(c);
         else bronzeSpear(c, { length: kind === 'achilles' ? 2.9 : 2.6, grip: 1.05 });
@@ -1436,7 +1442,7 @@ export function variantFor(kind, opts, seed) {
     const scheme = Math.floor(r(2) * 3);
     const tunic = ['tunicRed', 'tunicBlue', 'tunicOchre'][scheme];
     const trousers = scheme === 1 ? 'trouserDiamond' : 'trouserStripe';
-    const coat = kind === 'levy' && r(3) < 0.45 ? 'scaleIron' : 'quilted';
+    const coat = kind === 'levy' && r(3) < 0.45 ? 'scaleIron' : 'tunicOchre';
     const skin = kind === 'archer' ? (scheme % 2 ? 'skinG2' : 'skinG') : (scheme + (kissian ? 1 : 0)) % 2 ? 'skinP2' : 'skinP';
     const variant = kissian ? 'kissian' : 'mede';
     return {

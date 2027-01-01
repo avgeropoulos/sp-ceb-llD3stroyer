@@ -146,7 +146,7 @@ export function voiceLine(key) {
  * story moves (the Bow: the feast's talk dies at the turn to violence).
  */
 export const PLACES = Object.freeze({
-  quarrel: 'coastCalm', returns: 'coastBattle', thersites: 'coastCalm', dolon: 'coastCalm', alone: 'coastBattle', trench: 'coastBattle', river: 'coastBattle', hector: 'coastBattle', games: 'games',
+  quarrel: 'coastCalm', returns: 'coastBattle', thersites: 'coastCalm', duel: 'coastCalm', dolon: 'coastCalm', alone: 'coastBattle', trench: 'coastBattle', river: 'coastBattle', hector: 'coastBattle', games: 'games',
 });
 
 /** 1-based chapter number clamped to the campaign. */
@@ -286,6 +286,10 @@ export function createStory(ctx) {
     sayingBark = isBark || l.bark !== undefined;
     sayingAt = S.t;
     voiceBusy = Math.max(voiceBusy, lineSeconds(l, clipsPlay()), ttsHold(l, 0));
+  }
+  /** Drops the lines still waiting: the story has moved past them. The one being said ends. */
+  function hush() {
+    voiceQ.length = 0;
   }
   /**
    * Says one line soon (barks: gameplay feedback). When nothing is being said it goes at once;
@@ -505,10 +509,11 @@ export function createStory(ctx) {
   }
 
   // ---- chapter scripts ----
-  /** The hero of the chapter being played: 'odysseus' | 'achilles'. */
+  /** The hero of the chapter being played (a HEROES key). */
   const hero = () => heroOf(S.chapter);
   /** The hero's own battle cry. */
-  const cry = () => (hero() === 'achilles' ? 'atThemA' : 'atThem');
+  const CRIES = { achilles: 'atThemA', menelaus: 'atThemM' };
+  const cry = () => CRIES[hero()] || 'atThem';
   /** Every living foe of the player's side turns and runs for `toZ` (a rout), then is gone. */
   function rout(toZ = -90, vanishAfter = 0) {
     const fled = [];
@@ -879,6 +884,119 @@ export function createStory(ctx) {
       for (const c of crowd) if (c.alive && !escaped.has(c)) play(c, 'cheer');
       yield say('thersitesLaugh', 'thersitesEnd');
       complete();
+    },
+
+    // ---- The Duel (Books III-IV): Menelaus against Paris before both armies; Pandarus' arrow ----
+    *duel(resume) {
+      const m = S.markers;
+      const mid = mk(m, 'ring', [0.6, 0, -16]);
+      const p = player();
+      if (resume === 'truce') {
+        // Paris is gone; the armies still stand on either side.
+        p.pos.set(mid[0], 0, mid[2] + 9);
+        p.yaw = 0;
+        checkpoint('truce');
+        yield* duelTruce(duelRanks());
+        return;
+      }
+      const spot = [mid[0], 0, mid[2] + 8.5];
+      p.pos.set(mid[0], 0, mid[2] + 20);
+      p.yaw = 0;
+      music('title');
+      ambience('coastCalm');
+      const host = duelRanks();
+      const hector = npc('hector', mid[0] - 2.6, mid[2] - 4, { team: 'neutral', name: 'Hector' });
+      // One actor for Paris from the oath to the mist: an onlooker until the fight (stand, rouse).
+      const paris = enemy('paris', mid[0], mid[2] - 2, { name: 'Paris', facing: 0 });
+      stand(paris);
+      paris.protected = true; // Aphrodite will not let him die
+      hector.faceTo = paris.faceTo = 0;
+      hector.hasFace = paris.hasFace = true;
+      S.stats.spearCaught = 0;
+      S.stats.parisSpeared = 0;
+      say('hectorTerms', 'agamemnonOath');
+      objective('Walk out between the armies', { marker: spot });
+      yield reach(spot, 2.4);
+      clearObjective();
+      yield say('duelLots');
+      runTo(hector, mid[0] - 3.4, mid[2] - 9, false);
+      // Paris throws first (3.346-349), once the shield is up or after a wait.
+      let landed = false;
+      on('arrowHit', (e) => {
+        if (landed || !e || (e.target !== 'shield' && e.target !== 'player')) return;
+        landed = true;
+        if (e.target === 'shield') S.stats.spearCaught = 1;
+      });
+      music('battle');
+      facePlayer(paris);
+      paris.team = 'persian'; // a foe from here on, so the HUD stays up (updateBeat)
+      objective('Raise your shield', { sub: 'Paris throws first', marker: paris });
+      const t0 = S.t;
+      yield () => p.shieldRaise > 0.6 || S.t - t0 > 7;
+      play(paris, 'throw');
+      yield 0.66;
+      if (ctx.combat && ctx.combat.shootArrow) ctx.combat.shootArrow(paris, 'player', 'spear');
+      yield 1.4;
+      clearObjective();
+      if (S.stats.spearCaught) yield say('parisSpear');
+      // Then Menelaus (3.351-360): the throw wounds Paris but cannot end it.
+      let thrown = false;
+      on('spearThrown', (e) => {
+        if (e && e.projectile && e.projectile.byPlayer) thrown = true;
+      });
+      on('spearImpact', (e) => {
+        if (!e || e.target !== paris || S.stats.parisSpeared) return;
+        S.stats.parisSpeared = 1;
+        paris.hp = Math.max(paris.hp, paris.maxHp * 0.7);
+      });
+      say('menelausPrays');
+      objective('Throw your spear', { sub: 'At Paris', marker: paris });
+      const t1 = S.t;
+      // or he runs in and strikes instead, or waits too long and Paris comes on
+      yield () => thrown || paris.hp < paris.maxHp || S.t - t1 > 25;
+      if (thrown) yield 1.0;
+      if (S.stats.parisSpeared) {
+        hush();
+        say('parisSwerves');
+      }
+      rouse(paris);
+      objective('Fight Paris', { marker: paris });
+      yield* championPhases(paris, { at: [0.3] });
+      // The blade breaks on his helmet (3.361-368); Paris reels, and only bare hands are left.
+      stand(paris);
+      paris.team = 'persian'; // still a threat to the HUD: no letterbox over the objective
+      paris.scripted = true;
+      if (ctx.fx && ctx.fx.slowMo) ctx.fx.slowMo(0.3, 1.0);
+      const crown = new THREE.Vector3(paris.pos.x, paris.pos.y + 1.75, paris.pos.z);
+      if (ctx.fx && ctx.fx.sparks) ctx.fx.sparks(crown, { x: 0, y: 1, z: 0 }, 2);
+      sound('play', 'guardBreak', { volume: 1, prio: 5 });
+      loadout({ sword: false, shield: false, spears: 0, fists: true, weapon: 'fists' });
+      hush();
+      say('menelausCurse');
+      objective('Seize his crest!', { sub: 'Strike with your bare hands', marker: paris });
+      let held = false;
+      task(function* reel() {
+        while (!held && S.state === 'playing') {
+          play(paris, 'stagger');
+          yield 1.3;
+        }
+      });
+      S.stats.swingAt = -9; // the blow that broke the blade does not count
+      yield 0.8;
+      yield struck(paris, 2.4);
+      held = true;
+      clearObjective();
+      yield* dragParis(paris, mid[2] + 12);
+      // Aphrodite breaks the strap and takes him (3.373-382).
+      liftAway(paris);
+      p.moveLocked = false;
+      music('title');
+      yield say('helmetEmpty');
+      for (const g of host.greeks) play(g, 'cheer');
+      yield say('agamemnonWins');
+      checkpoint('truce');
+      host.hector = hector;
+      yield* duelTruce(host);
     },
 
     // ---- 2 The Night Raid (Book X): ambush Dolon, the Thracian camp, the horses of Rhesus ----
@@ -1329,6 +1447,161 @@ export function createStory(ctx) {
     if (p) p.moveLocked = !!on;
   }
 
+  /** A foe made an onlooker: nobody fights him, and he stands until rouse(). */
+  function stand(a) {
+    a.role = 'npc';
+    a.team = 'neutral';
+    a.state = 'idle';
+    a.hasGoal = false;
+  }
+
+  /** An onlooker (stand) joins the fight. A man still reeling from a blow comes out of it first. */
+  function rouse(a) {
+    if (!a || !a.alive) return;
+    a.role = 'melee';
+    a.team = 'persian';
+    a.hasGoal = false;
+    a.hasFace = false;
+    a.speedMul = 1;
+    if (a.state !== 'stagger' && a.state !== 'knockdown') a.state = 'advance';
+  }
+
+  /** The two armies on either side of the ground (3.76-120): { greeks, aga, trojans }. */
+  function duelRanks() {
+    const mid = mk(S.markers, 'ring', [0.6, 0, -16]);
+    const lineZ = mid[2] + 14.5;
+    const greeks = [];
+    const ally = (x, z, kind, name = '') => {
+      const a = ai().spawnAlly(x, { kind, name, walkIn: false });
+      if (!a) return null;
+      a.pos.set(x, 0, z);
+      a.homeX = x;
+      a.homeZ = z;
+      greeks.push(a);
+      return a;
+    };
+    for (const x of [-6, -4.3, 3.9, 5.5, 7.1]) ally(x, lineZ + Math.abs(x % 1), 'achaean');
+    // Agamemnon by the lane; he outlives the day (Athena's arrow finds only his brother)
+    const aga = ally(-1.9, lineZ - 0.8, 'agamemnon', 'Agamemnon');
+    if (aga) aga.protected = true;
+    const trojans = [];
+    for (let i = 0; i < 7; i++) {
+      const t = enemy('trojan', mid[0] - 5.4 + i * 1.8, mid[2] - 10 - (i % 2) * 1.5, { facing: 0 });
+      stand(t);
+      trojans.push(t);
+    }
+    return { greeks, aga, trojans, hector: null };
+  }
+
+  /**
+   * Menelaus drags Paris by the crest toward the Achaeans (3.369-372): the player goes backward to
+   * toZ with the man held before him, and is held in place until the line ends.
+   */
+  function* dragParis(paris, toZ) {
+    const p = player();
+    p.moveLocked = true;
+    stand(paris);
+    play(paris, 'weep', { loop: true });
+    hush();
+    const line = say('crestDrag');
+    const t0 = S.t;
+    const from = { x: p.pos.x, z: p.pos.z, yaw: p.yaw, pitch: p.pitch || 0, px: paris.pos.x, pz: paris.pos.z };
+    const turn = angleDiff(p.yaw, 0);
+    const goZ = clamp(toZ, from.z + 1, from.z + 5);
+    yield () => {
+      const t = S.t - t0;
+      // half a second to swing him round in front, then four heaves back
+      const k = clamp(t / 0.5, 0, 1);
+      const h = clamp((t - 0.5) / 6.5, 0, 1);
+      const heave = h - Math.sin(h * 8 * PI) / (8 * PI);
+      p.yaw = from.yaw + turn * k;
+      p.pitch = from.pitch + (-0.3 - from.pitch) * k; // he is on his knees
+      p.pos.z = from.z + (goZ - from.z) * heave;
+      // a little to the right, clear of the hero's own body in third person
+      paris.pos.x = from.px + (p.pos.x + 0.5 - from.px) * k;
+      paris.pos.z = from.pz + (from.z - 1.5 - from.pz) * k + (p.pos.z - from.z);
+      paris.facing = 0;
+      return h >= 1;
+    };
+    yield line;
+  }
+
+  /** The Duel II: Pandarus' arrow breaks the truce (4.86-140); the battle after it. */
+  function* duelTruce(host) {
+    const mid = mk(S.markers, 'ring', [0.6, 0, -16]);
+    const p = player();
+    // his men hand him his arms again
+    loadout({ sword: true, shield: true, spears: 2, bow: false, arrows: 0, weapon: 'spear' });
+    music('title');
+    const pan = npc('trojanArcher', mid[0] - 0.6, mid[2] - 4.5, { team: 'neutral', name: 'Pandarus', facing: 0 });
+    facePlayer(pan);
+    setMarker(pan);
+    yield say('pandarusTempted');
+    // The arrow: held in place while it flies, he is hurt but never killed by it.
+    p.moveLocked = true;
+    facePlayer(pan);
+    play(pan, 'shoot', { duration: 1.6 });
+    yield 0.96;
+    if (ctx.fx && ctx.fx.slowMo) ctx.fx.slowMo(0.25, 1.8);
+    const shot = ctx.combat && ctx.combat.shootArrow ? ctx.combat.shootArrow(pan, 'player') : null;
+    if (shot) shot.damage = 0; // arrowWound() does the harm
+    const t0 = S.t;
+    yield () => !shot || !shot.alive || S.t - t0 > 1.5;
+    setMarker(null);
+    arrowWound(pan);
+    p.moveLocked = false;
+    runTo(pan, pan.pos.x + 2, -80, true, 1.6);
+    if (host.hector) runTo(host.hector, host.hector.pos.x, -80, true, 1.4);
+    ambience('coastBattle');
+    // the second rank draws off to come on again
+    const first = host.trojans.slice(0, 4);
+    const second = host.trojans.slice(4);
+    second.forEach((t, i) => runTo(t, mid[0] - 3 + i * 3, mid[2] - 30, true));
+    yield say('athenaFly');
+    vanish(pan);
+    vanish(host.hector);
+    yield* respite();
+    music('battle');
+    // Agamemnon and the men beside him come up to fight at his side.
+    host.greeks.forEach((g, i) => {
+      if (Math.abs(g.homeX) < 4.5) g.homeZ = mid[2] + 6 + (i % 2);
+    });
+    say('menelausCourage', 'agamemnonLiars');
+    for (const t of first) rouse(t);
+    objective('Drive back the oath-breakers');
+    yield allDead(first);
+    bark(cry());
+    // Scamandrius the hunter, whom Menelaus killed (5.49-58), with the second rank and two archers
+    const lord = enemy('trojanLord', mid[0], mid[2] - 22, { name: 'Scamandrius' });
+    const bows = [enemy('trojanArcher', mid[0] - 3, mid[2] - 30), enemy('trojanArcher', mid[0] + 3, mid[2] - 30)];
+    for (const t of second) rouse(t);
+    objective('Kill Scamandrius, who leads them on', { marker: lord });
+    yield allDead([lord]);
+    objective('Drive back the oath-breakers');
+    setMarker(null);
+    yield allDead(second);
+    for (const b of bows) {
+      if (!b.alive) continue;
+      objective('Kill their archers', { marker: b });
+      yield allDead([b]);
+    }
+    clearObjective();
+    yield say('duelEnd');
+    complete();
+  }
+
+  /**
+   * Pandarus' arrow (4.134-140): three tenths of his health, never the last of it. It cannot be
+   * turned, so it does not count as health lost (the Untouched medal).
+   */
+  function arrowWound(from) {
+    const p = player();
+    if (!p.alive || !p.damage) return;
+    const lost = S.hpLost;
+    p.damage(Math.min(p.maxHp * 0.3, p.hp * 0.6), { from, kind: 'arrow' }); // x1.4 at most (Legend)
+    S.hpLost = lost;
+  }
+
   /** The Night Raid II: the Thracian camp, the sleepers, Rhesus and his horses (10.469-514). */
   function* dolonCamp(dio) {
     const m = S.markers;
@@ -1589,6 +1862,7 @@ export function createStory(ctx) {
   const SCRIPT_PARTS = {
     river: { flood: riverFlood },
     returns: { hector: returnsHector },
+    duel: { truce: duelTruce },
     dolon: { camp: dolonCamp },
     alone: { ajax: aloneAjax },
     trench: { carry: trenchCarry },
