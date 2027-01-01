@@ -13,7 +13,7 @@ export const RUN_KEYS = Object.freeze(['won', 'time', 'hpLost', 'hpLostPct', 're
 
 /** Stats a chapter script sets in S.stats (game/story.js). */
 export const CHAPTER_KEYS = Object.freeze([
-  'stillBreaks', // quarrel: times he moved after he began to stand still before Athena
+  'stillBreaks', // quarrel, priam: times he moved after he began to stand still before Athena, or to kneel
   'shipsLost', // thersites: runners that reached the ships
   'thersitesTime', // thersites: s from "Silence Thersites" to the blow, his warning line not counted
   'spearCaught', // duel: 1 if Paris' spear was taken on the shield
@@ -30,6 +30,7 @@ export const CHAPTER_KEYS = Object.freeze([
   'hectorAnswer', // hector: 1 if Hector died to the Death of Hector (combo 'answer', the execute)
   'raceMargin', // games: s the nearest rival still had to run when he crossed the line
   'ajaxSlipped', // games: 1 if Athena had to trip Ajax in the dung
+  'alarmPeak', // priam: 0..1, the highest the alarm of the watch rose on the way to the ships
 ]);
 
 /** Every stat a trial may test. */
@@ -54,14 +55,15 @@ export const TRIALS = Object.freeze({
   river: Object.freeze([WON, t('surges', 'No surge of the river strikes you', 'surgeHits', '==', 0), t('spear', 'Kill Asteropaeus with a thrown spear', 'asteropaeusSpear', '==', 1)]),
   hector: Object.freeze([WON, t('chase', 'Never let Hector get 15 m ahead', 'hectorGap', '<=', 15), t('answer', 'Finish Hector with the Death of Hector', 'hectorAnswer', '==', 1)]),
   games: Object.freeze([WON, t('margin', 'Win by 3 s or more', 'raceMargin', '>=', 3), t('fair', 'Win before Athena trips Ajax', 'ajaxSlipped', '==', 0)]),
+  priam: Object.freeze([WON, t('unseen', 'Keep the alarm of the watch below half', 'alarmPeak', '<=', 0.45), t('still', 'Kneel to Achilles without faltering', 'stillBreaks', '==', 0)]),
 });
 
 /**
  * Par times in s for the Speed of Achilles medal. First guesses, to be set by playtest: the e2e
  * campaign bot (tests/e2e/iliad-campaign.mjs, god mode, no detours) took 140, 98, 151, 203, 172, 161,
- * 79, 158, 127, 167 and 51 s, a floor no player beats by much.
+ * 79, 158, 127, 167, 51 and 193 s, a floor no player beats by much.
  */
-export const PAR = Object.freeze({ quarrel: 150, thersites: 115, duel: 185, farewell: 250, dolon: 210, alone: 190, trench: 100, returns: 220, river: 190, hector: 210, games: 60 });
+export const PAR = Object.freeze({ quarrel: 150, thersites: 115, duel: 185, farewell: 250, dolon: 210, alone: 190, trench: 100, returns: 220, river: 190, hector: 210, games: 60, priam: 215 });
 
 /** The named medals: test(stats, chapterId). */
 export const MEDALS = Object.freeze([

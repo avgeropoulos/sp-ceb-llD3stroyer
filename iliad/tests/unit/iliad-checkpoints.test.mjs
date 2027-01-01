@@ -25,7 +25,7 @@ const { EventBus } = await import(GAME + 'core/events.js');
 const { createRng } = await import(GAME + 'core/math.js');
 
 const STORY = readFileSync(new URL(GAME + 'game/story.js', import.meta.url), 'utf8');
-const PARTS = { duel: ['truce', 'duelTruce'], farewell: ['duelAjax', 'farewellAjax'], dolon: ['camp', 'dolonCamp'], alone: ['ajax', 'aloneAjax'], trench: ['carry', 'trenchCarry'] };
+const PARTS = { duel: ['truce', 'duelTruce'], farewell: ['duelAjax', 'farewellAjax'], dolon: ['camp', 'dolonCamp'], alone: ['ajax', 'aloneAjax'], trench: ['carry', 'trenchCarry'], priam: ['hut', 'priamHut'] };
 
 /** The body of a part helper (`function* name(` up to its closing brace), as text. */
 function helperBody(name) {
@@ -41,8 +41,9 @@ test('the long chapters have a checkpoint, a resume branch and a registered part
     const cp = c.checkpoints && c.checkpoints[part];
     assert.ok(cp, `${id}.checkpoints.${part}`);
     assert.ok(cp.scene && cp.scene.base && cp.scene.sets.length, `${id}.${part}: scene`);
-    // the Farewell goes out from the walls to the plain; the script sets that scene, prewarmed
-    if (id === 'farewell') assert.deepEqual(cp.scene.sets, c.prewarm, `${id}.${part}: the set is prewarmed`);
+    // the Farewell goes out from the walls to the plain, the Ransom from the plain to the camp; the
+    // script sets that scene, prewarmed
+    if (id === 'farewell' || id === 'priam') assert.deepEqual(cp.scene.sets, c.prewarm, `${id}.${part}: the set is prewarmed`);
     else assert.deepEqual(cp.scene, c.scene, `${id}.${part}: the chapter's own scene`);
     assert.ok(cp.kicker && cp.place, `${id}.${part}: kicker and place`);
     assert.ok(STORY.includes(`resume === '${part}'`), `${id}: the script picks up '${part}'`);

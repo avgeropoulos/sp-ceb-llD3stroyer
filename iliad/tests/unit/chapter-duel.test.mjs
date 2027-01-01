@@ -44,7 +44,7 @@ test('the Duel comes after Thersites and before the Farewell, with its own leg o
 
 test('a save from before the Duel resumes at the same chapter by its id', () => {
   assert.equal(progressChapter({ chapter: 3, id: 'dolon', done: false }), chapterNumber('dolon'));
-  assert.equal(progressChapter({ chapter: 9, id: 'games', done: true }), chapterNumber('games'));
+  assert.equal(progressChapter({ chapter: 9, id: 'games', done: true }), chapterNumber('games') + 1, 'the last chapter then; the next one is open');
   assert.deepEqual(progressRecord(N), { chapter: N, id: 'duel', done: false });
 });
 

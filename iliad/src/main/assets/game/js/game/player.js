@@ -46,6 +46,7 @@ const WEAPON_ORDER = ['sword', 'spear', 'bow', 'fists', 'discus'];
 const WEAPON_IDS = new Set(WEAPON_ORDER);
 
 const EYE = 1.66;
+const KNEEL_DROP = 0.62; // m the eye sinks on his knees
 const BUFFER_LIFE = 0.4;
 const FOCUS_ANGLE = 0.70;
 const FOCUS_EXTRA = 1.5;
@@ -143,7 +144,7 @@ export function createPlayer(ctx) {
   let lastHitAt = -Infinity; // gnow of the player's last hit (chain decay)
 
   // The loadout (setLoadout; reset() keeps it) and the bow and discus timelines (ptime).
-  const loadout = { sword: true, shield: true, spears: START_SPARES, bow: false, arrows: 0, fists: false, discus: false, weapon: 'sword' };
+  const loadout = { sword: true, shield: true, spears: START_SPARES, bow: false, arrows: 0, fists: false, discus: false, noAttack: false, weapon: 'sword' };
   let drawT = 0; // s into the current draw / wind-up
   let drawGoal = Infinity; // an un-held draw looses when drawT reaches this; Infinity while held
   let drawPower = 1; // that draw's power
@@ -171,6 +172,7 @@ export function createPlayer(ctx) {
   let speedSmooth = 0;
   let bobPhase = 0;
   let bobAmp = 0;
+  let kneelK = 0; // 0 standing .. 1 on his knees (player.kneeling)
   let sprintK = 0; // 0 at the jog .. 1 at full sprint speed (smoothed)
   let exert = 0; // 0..1: winded after a sprint; the breath quickens and deepens
   let breathPh = 0; // cycles: integrated so a changing rate never jumps the phase
@@ -257,6 +259,8 @@ export function createPlayer(ctx) {
     gear: { swordMul: 1, bowMul: 1, bowPierce: false, armor: 0, maxHpBonus: 0 },
     /** Bound to the mast (Od. 12.178-179): no walking, lunging or shoving; he still looks and fights. */
     moveLocked: false,
+    /** On his knees (Priam before Achilles, Il. 24.478): the eye sinks to KNEEL_DROP under its height. */
+    kneeling: false,
     /** The yaw a lock with no foe, and a recenter, turn the view to: the way the chapter goes (0 = -Z).
      *  Foes come on from that side (ai.js engage slots). */
     front: 0,
@@ -405,6 +409,7 @@ export function createPlayer(ctx) {
 
   function guardKind() {
     const w = player.weapon;
+    if (loadout.noAttack) return 'none'; // no boxer's guard from an old man come to beg
     if (w === 'fists') return 'fists';
     if (w === 'bow' || w === 'discus') return 'none';
     return loadout.shield ? 'aspis' : 'none';
@@ -1219,10 +1224,11 @@ export function createPlayer(ctx) {
    * What this chapter's hero has (story code calls it between chapters): sword, shield, spears
    * (in the bundle), the bow and its arrows, bare fists (with no sword: a boxing match), the
    * discus (the Phaeacian games), and `weapon`, the one in hand (default: the sword, else fists,
-   * bow, discus, spear). It applies at once (cancelling any attack or draw), sets maxHp to
+   * bow, discus, spear). noAttack: he strikes no one (old Priam, Il. 24): every blow, throw, draw
+   * and rage is ignored, and he raises no guard. It applies at once (cancelling any attack or draw), sets maxHp to
    * 100 + gear.maxHpBonus, and reset() keeps it for every later battle until it is set again.
    */
-  function setLoadout({ sword = true, shield = true, spears = 2, bow = false, arrows = 0, fists = false, discus = false, weapon } = {}) {
+  function setLoadout({ sword = true, shield = true, spears = 2, bow = false, arrows = 0, fists = false, discus = false, noAttack = false, weapon } = {}) {
     loadout.sword = !!sword;
     loadout.shield = !!shield;
     loadout.spears = clamp(Math.round(Number(spears) || 0), 0, MAX_SPARES + 1);
@@ -1230,6 +1236,7 @@ export function createPlayer(ctx) {
     loadout.arrows = Math.max(0, Math.round(Number(arrows) || 0));
     loadout.fists = !!fists;
     loadout.discus = !!discus;
+    loadout.noAttack = !!noAttack;
     loadout.weapon = WEAPON_IDS.has(weapon) ? weapon : null;
     applyLoadout(false);
     return loadout;
@@ -1413,6 +1420,7 @@ export function createPlayer(ctx) {
         recenter();
         continue;
       }
+      if (loadout.noAttack && (ATTACK_ACTIONS[a.type] || a.type === 'draw' || a.type === 'rage')) continue;
       if (a.type === 'switchWeapon') {
         if (player.alive) switchWeapon(a.weapon);
         continue;
@@ -1623,6 +1631,7 @@ export function createPlayer(ctx) {
       }
     }
 
+    kneelK = clamp(kneelK + (player.kneeling ? dt : -dt) / 1.1, 0, 1);
     separateFromActors();
     clampToBounds();
 
@@ -1693,6 +1702,8 @@ export function createPlayer(ctx) {
     ptime = 0;
     player.pos.set(0, 0, 0);
     player.front = 0;
+    player.kneeling = false;
+    kneelK = 0;
     player.yaw = 0;
     player.pitch = 0;
     player.hp = player.maxHp = 100 + maxHpBonus();
@@ -1811,7 +1822,7 @@ export function createPlayer(ctx) {
     const plant = 1 - Math.abs(Math.sin(bobPhase));
     const walkY = -amp * 0.045 * plant * Math.sqrt(plant);
     const walkX = amp * 0.022 * Math.sin(bobPhase);
-    const crouch = 0.05 * player.shieldRaise;
+    const crouch = 0.05 * player.shieldRaise + KNEEL_DROP * smoothstep(0, 1, kneelK);
     let eyeY = gy + EYE + 0.006 * breath + walkY - crouch;
     let pitch = player.pitch + 0.0025 * breath;
     let roll = amp * 0.006 * Math.sin(bobPhase);

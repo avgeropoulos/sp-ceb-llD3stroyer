@@ -56,6 +56,7 @@ export function createThirdPerson(ctx) {
   const last = new THREE.Vector3();
   let speed = 0;
   let wasAlive = true;
+  let wasKneeling = false;
   const camPos = new THREE.Vector3();
   let camReady = false;
   const tmp = new THREE.Vector3();
@@ -134,6 +135,7 @@ export function createThirdPerson(ctx) {
     if (visual) visual.dispose();
     visual = null;
     key = '';
+    wasKneeling = false;
     camReady = false;
   }
 
@@ -205,6 +207,11 @@ export function createThirdPerson(ctx) {
     const alive = p.alive !== false;
     if (alive && !wasAlive) visual.anim.play('getup');
     wasAlive = alive;
+    const kneeling = alive && !!p.kneeling;
+    if (kneeling !== wasKneeling) {
+      wasKneeling = kneeling;
+      visual.anim.play(kneeling ? 'kneel' : 'getup');
+    }
     if (alive) {
       visual.anim.setLocomotion(speed < 0.15 ? 0 : Math.round(speed * 20) * 0.05);
       // arms up before him to carry his son, as to hold up a shield

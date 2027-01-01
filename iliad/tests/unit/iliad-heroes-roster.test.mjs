@@ -40,13 +40,15 @@ test('every hero has a name, epithet and Greek name, a body (KINDS) and stats (E
   for (const id of ['menelaus', 'diomedes', 'ajax', 'patroclus', 'hector', 'priam']) assert.ok(HEROES[id], id);
 });
 
-test('Patroclus fights as Achilles does; Priam wears the old man\'s look, unarmed', () => {
+test('Patroclus fights as Achilles does; Priam is an old king with nothing in his hands', () => {
   assert.deepEqual(ENEMIES.patroclus, ENEMIES.achilles);
   const p = variantFor('patroclus', {}, 1);
   const a = variantFor('achilles', {}, 1);
   assert.notEqual(p.key, a.key);
   assert.equal(variantFor('priam', { variant: 'unarmed' }, 1).spec.kind, 'priam');
-  assert.match(variantFor('priam', { variant: 'unarmed' }, 1).key, /^priam>laertes:plain/);
+  const king = variantFor('priam', { variant: 'unarmed' }, 1).spec;
+  assert.equal(king.right, null);
+  assert.equal(king.left, null);
 });
 
 test('rewards stay with the hero who earned them; unmarked rewards are everyone\'s', () => {

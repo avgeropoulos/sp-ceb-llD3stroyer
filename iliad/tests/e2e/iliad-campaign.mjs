@@ -1,7 +1,8 @@
 // Plays every chapter of the Iliad to its end with a simple bot (god mode): it walks to the
 // objective marker, strikes when it gets there, and cuts down any foe that comes within reach.
 // In the Duel it also raises its shield and throws its spear when told to; in the Farewell it stands
-// still for the helmet and the prayer, and fights Ajax with real bashes and overhead cuts only.
+// still for the helmet and the prayer, and fights Ajax with real bashes and overhead cuts only; in the
+// Ransom it follows Hermes, and stands still for the watch and to kneel.
 // Checks each chapter completes without errors, then that its results card (ui/story-hud.js)
 // shows its laurels and that Continue on it sends chapterComplete and sails on to the chart.
 // Usage: node iliad/tests/e2e/iliad-campaign.mjs [view=first|third] [chapters=1,2,...] [shotsDir]
@@ -68,7 +69,8 @@ try {
           continue;
         }
         // The Farewell: Hector stands still, for the boy's fright and for the prayer.
-        if (/Take off your helmet|Pray for your son/.test(txt)) continue;
+        // The Ransom: Priam, while the watch goes by, and before Achilles.
+        if (/Take off your helmet|Pray for your son|^Stand still|^Kneel/.test(txt)) continue;
         const ajax = /blows on Ajax/.test(txt);
         let goal = null;
         if (foe && fd < 30) goal = foe.pos;

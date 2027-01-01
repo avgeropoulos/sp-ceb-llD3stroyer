@@ -63,7 +63,7 @@ test('the combat chapters are flagged; the others never offer gifts', () => {
   const combat = CHAPTERS.filter((c) => c.combat === true).map((c) => c.id);
   assert.deepEqual(combat.sort(), ['alone', 'dolon', 'duel', 'farewell', 'hector', 'returns', 'river']);
   for (const id of combat) assert.ok(CHAPTERS.find((c) => c.id === id));
-  for (const id of ['quarrel', 'thersites', 'trench', 'games']) {
+  for (const id of ['quarrel', 'thersites', 'trench', 'games', 'priam']) {
     assert.ok(!CHAPTERS.find((c) => c.id === id).combat, id);
     assert.doesNotMatch(scriptBody(id), /respite\(\)/, `${id} has no respite`);
   }

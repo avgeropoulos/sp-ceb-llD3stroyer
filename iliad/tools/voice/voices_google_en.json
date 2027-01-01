@@ -342,6 +342,10 @@
     "Idaeus": {
       "voice": "Iapetus",
       "direction": "You are Idaeus, the old herald of Troy: dignified, courteous, clear, a voice used to carrying between armies."
+    },
+    "Hermes": {
+      "voice": "Puck",
+      "direction": "You are Hermes, the guide, in the shape of a young prince: kind, calm, a little amused, speaking low in the dark to an old man."
     }
   }
 }

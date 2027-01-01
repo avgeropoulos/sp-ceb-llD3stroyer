@@ -588,6 +588,20 @@ export function quad(w, h, u0 = 0, v0 = 0, u1 = 1, v1 = 1) {
 // The kit
 // ---------------------------------------------------------------------------------------
 
+/**
+ * A switch for box colliders already handed to the world: off parks them far away (the world keeps
+ * the same objects, so it works in the middle of a scene), on puts them back.
+ */
+export function colliderSwitch(cols) {
+  const at = cols.map((c) => [c.min[0], c.max[0]]);
+  return (on) => {
+    for (let i = 0; i < cols.length; i++) {
+      cols[i].min[0] = at[i][0] + (on ? 0 : 1e4);
+      cols[i].max[0] = at[i][1] + (on ? 0 : 1e4);
+    }
+  };
+}
+
 export function createKit(api, seed = 1) {
   const { layout } = api;
   const R = createRng(seed);

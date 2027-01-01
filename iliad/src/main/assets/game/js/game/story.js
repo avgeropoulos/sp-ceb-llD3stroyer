@@ -38,6 +38,13 @@ const END_CARD_SECONDS = 7;
  */
 export const RESPITE = Object.freeze({ max: 2, wait: 30, padWait: 8 });
 const PI = Math.PI;
+/**
+ * The watch on the way to the ships (the Ransom): m a sentry sees by his torch, m from Hermes within
+ * which no one sees Priam (24.437-439), s in sight until he is taken, s for the alarm to die away.
+ */
+export const WATCH = Object.freeze({ sees: 6, veil: 5, fill: 2.5, fade: 4 });
+/** The sentries' shared torch meshes, made at the first one (sentry()). */
+const torch = { glow: null, pool: null, stick: null, disc: null, rod: null };
 /** player.gear with nothing earned (player.js): stop() puts it back, so story gear never leaks. */
 const DEFAULT_GEAR = Object.freeze({ swordMul: 1, bowMul: 1, bowPierce: false, armor: 0, maxHpBonus: 0 });
 
@@ -146,7 +153,7 @@ export function voiceLine(key) {
  * story moves (the Bow: the feast's talk dies at the turn to violence).
  */
 export const PLACES = Object.freeze({
-  quarrel: 'coastCalm', returns: 'coastBattle', thersites: 'coastCalm', duel: 'coastCalm', farewell: 'coastCalm', dolon: 'coastCalm', alone: 'coastBattle', trench: 'coastBattle', river: 'coastBattle', hector: 'coastBattle', games: 'games',
+  quarrel: 'coastCalm', returns: 'coastBattle', thersites: 'coastCalm', duel: 'coastCalm', farewell: 'coastCalm', dolon: 'coastCalm', alone: 'coastBattle', trench: 'coastBattle', river: 'coastBattle', hector: 'coastBattle', games: 'games', priam: 'coastCalm',
 });
 
 /** 1-based chapter number clamped to the campaign. */
@@ -188,7 +195,7 @@ export function createStory(ctx) {
     stats: {},
     checkpoint: null, // { index, part }: where "Fight again" picks a chapter up (see checkpoint())
     respites: 0, // gifts offered this chapter (respite())
-    bareHead: false, // Hector's helmet lies on the ground (6.472): the body and the helmet view follow
+    bareHead: false, // Hector's helmet lies on the ground (6.472), or old Priam has none: the body and the helmet view follow
     holding: false, // he has his son in his arms
   };
   const voiceQ = [];
@@ -590,7 +597,7 @@ export function createStory(ctx) {
   function lieDown(a, clip = 'sleep') {
     if (!a) return;
     a.scripted = true;
-    play(a, clip, clip === 'knockdown' ? { hold: true } : { loop: true });
+    play(a, clip, clip === 'sleep' ? { loop: true } : { hold: true });
   }
 
   /**
@@ -1545,7 +1552,340 @@ export function createStory(ctx) {
       yield say('raceWin');
       complete();
     },
+
+    // ---- 12 The Ransom (Book XXIV): Priam, led by Hermes past the watch to the hut of Achilles ----
+    *priam(resume) {
+      const m = S.markers;
+      const p = player();
+      // Unarmed, with no helmet: nothing of his in the view.
+      S.bareHead = true;
+      if (ctx.viewmodel && ctx.viewmodel.setHidden) ctx.viewmodel.setHidden(true);
+      cleanups.push(() => {
+        p.front = 0;
+        if (ctx.viewmodel && ctx.viewmodel.setHidden) ctx.viewmodel.setHidden(false);
+      });
+      p.front = PI; // toward the ships
+      music('title');
+      ambience('coastCalm');
+      sound('preload', 'creak');
+      if (resume === 'hut') {
+        checkpoint('hut');
+        yield* priamHut();
+        return;
+      }
+      const at = mk(m, 'priam', [0.6, 0, -49]);
+      const way = mkList(m, 'guide', [[2.2, 0, -38], [-1.4, 0, -29], [1.6, 0, -18], [1.4, 0, -9], [1.4, 0, 1], [0.8, 0, 16]]);
+      const wagon = mk(m, 'wagon', [-3.6, 0, -47.5]);
+      p.pos.set(at[0], 0, at[2]);
+      p.yaw = PI;
+      const ida = npc('herald', wagon[0] + 1.7, wagon[2] + 0.9, { team: 'neutral', name: 'Idaeus', facing: 0.3 });
+      // The watch of the Achaeans, with torches: two walk their rounds, two more pass by the halt.
+      const watch = [
+        sentry(-4.5, -33, -4.5, -21),
+        sentry(6.4, -3, 5.4, 9),
+        sentry(-6.2, -15, -6.2, -15),
+        sentry(-7.4, -13.8, -7.4, -13.8),
+      ];
+      const guide = npc('hermes', at[0] + 0.9, at[2] + 13, { team: 'neutral', name: 'Hermes', facing: PI });
+      // A retry goes straight on: the meeting has been told.
+      if (S.retries > 0) guide.pos.set(at[0] + 0.5, 0, at[2] + 3);
+      else {
+        runTo(guide, at[0] + 0.4, at[2] + 2.4, false, 1.5);
+        yield say('priamNight');
+        facePlayer(ida);
+        yield say('idaeusFear');
+        facePlayer(guide);
+        yield say('hermesAsks');
+      }
+      S.stats.alarmPeak = 0;
+      const W = { on: true, hush: false }; // hush: the watch goes by, and he must not stir
+      task(() => priamWatch(watch, guide, W));
+      objective('Follow Hermes', { sub: 'Stay close to him: the watch cannot see you there', marker: guide });
+      bark('hermesLeads');
+      task(function* ask() {
+        yield () => voiceBusy <= 0;
+        bark('priamSon');
+      });
+      yield* lead(guide, way.slice(0, 3));
+      // The halt: two of the watch go by, close. What is being said ends first.
+      yield () => distTo(guide) < 3.6 && voiceBusy <= 0 && !voiceQ.length;
+      for (const [i, s] of watch.slice(2).entries()) {
+        s.route = null;
+        runTo(s.man, 9, -16.6 + i * 1.3, false, 1.25);
+      }
+      facePlayer(guide);
+      bark('hermesStill');
+      objective('Stand still', { sub: 'The watch is passing', marker: guide });
+      yield 1.4; // time to let go of the stick
+      W.hush = true;
+      yield () => watch[2].man.pos.x > 6.2 && watch[3].man.pos.x > 5.6;
+      W.hush = false;
+      objective('Follow Hermes to the ships', { sub: 'Stay close to him', marker: guide });
+      bark('hermesBody');
+      yield* lead(guide, way.slice(3));
+      yield () => distTo(guide) < 3.6 && voiceBusy <= 0;
+      W.on = false;
+      clearObjective();
+      curtain(0.9, 1.4, 1.4);
+      yield 1.0;
+      for (const s of watch) s.douse();
+      for (const a of [...watch.map((s) => s.man), guide, ida]) vanish(a);
+      const camp = S.chapter.checkpoints.hut.scene;
+      S.markers = (ctx.world && ctx.world.setScene ? ctx.world.setScene(camp) : {}) || {};
+      sound('setSurface', camp);
+      checkpoint('hut');
+      yield* priamHut();
+    },
   };
+
+  /**
+   * An Achaean of the watch who walks between two points with a torch (the Ransom). Its light on the
+   * ground shows how far he sees (WATCH.sees). { man, route, douse() }: set route to null to send
+   * him elsewhere; douse() puts the torch out.
+   */
+  function sentry(x0, z0, x1, z1) {
+    const man = npc('achaean', x0, z0, { team: 'neutral', facing: 0, seed: 810 + Math.round(x0 * 3 - z0) });
+    const s = { man, route: [[x0, z0], [x1, z1]], douse: null };
+    if (!torch.glow) {
+      const cv = typeof document === 'undefined' ? null : document.createElement('canvas');
+      let map = null;
+      if (cv) {
+        cv.width = cv.height = 128;
+        const g = cv.getContext('2d');
+        const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+        grad.addColorStop(0, 'rgba(255,214,140,1)');
+        grad.addColorStop(0.25, 'rgba(255,160,70,0.55)');
+        grad.addColorStop(0.92, 'rgba(255,120,40,0.28)');
+        grad.addColorStop(1, 'rgba(255,110,30,0)');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 128, 128);
+        map = new THREE.CanvasTexture(cv);
+        map.colorSpace = THREE.SRGBColorSpace;
+      }
+      const o = { map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false };
+      torch.glow = new THREE.SpriteMaterial({ ...o, opacity: 0.95 });
+      torch.pool = new THREE.MeshBasicMaterial({ ...o, opacity: 0.3 });
+      torch.stick = new THREE.MeshStandardMaterial({ color: 0x4a3320, roughness: 0.9 });
+      torch.disc = new THREE.PlaneGeometry(2 * WATCH.sees, 2 * WATCH.sees).rotateX(-PI / 2);
+      torch.rod = new THREE.CylinderGeometry(0.02, 0.026, 0.8, 5);
+    }
+    const group = new THREE.Group();
+    const flame = new THREE.Sprite(torch.glow);
+    flame.position.y = 1.98;
+    const rod = new THREE.Mesh(torch.rod, torch.stick);
+    rod.position.y = 1.5;
+    const pool = new THREE.Mesh(torch.disc, torch.pool);
+    pool.position.y = 0.1;
+    group.add(flame, rod, pool);
+    if (ctx.scene) ctx.scene.add(group);
+    s.douse = () => {
+      if (group.parent) group.parent.remove(group); // the shared material and geometry stay
+    };
+    cleanups.push(s.douse);
+    let leg = 1;
+    let t = 0;
+    const step = () => {
+      if (!group.parent && ctx.scene) return true;
+      const r = s.route;
+      if (r && (r[0][0] !== r[1][0] || r[0][1] !== r[1][1])) {
+        const to = r[leg];
+        if (Math.hypot(man.pos.x - to[0], man.pos.z - to[1]) < 1) leg = 1 - leg;
+        else if (!man.hasGoal || man.gx !== to[0] || man.gz !== to[1]) runTo(man, to[0], to[1], false, 0.8);
+      }
+      // the torch in his raised left hand, its flame unsteady
+      const f = man.facing;
+      const x = man.pos.x + Math.cos(f) * 0.42 + Math.sin(f) * 0.3;
+      const z = man.pos.z - Math.sin(f) * 0.42 + Math.cos(f) * 0.3;
+      group.position.set(x, groundY(x, z), z);
+      t += 1;
+      flame.scale.setScalar(0.62 + 0.08 * Math.sin(t * 0.37 + x0) + 0.05 * Math.sin(t * 0.83));
+      return false;
+    };
+    step();
+    task(function* rounds() {
+      yield step;
+    });
+    return s;
+  }
+
+  /** Hermes (or another guide) goes on by `points`, and waits for the hero when he falls behind. */
+  function* lead(a, points) {
+    for (const q of points) {
+      let waiting = false;
+      runTo(a, q[0], q[2], false, 1.75);
+      for (;;) {
+        yield 0.1;
+        if (Math.hypot(a.pos.x - q[0], a.pos.z - q[2]) < 1) break;
+        const d = distTo(a);
+        // he may also be passed: then the hero waits for him, and he goes on
+        if (!waiting && d > 4.4 && Math.hypot(player().pos.x - q[0], player().pos.z - q[2]) > Math.hypot(a.pos.x - q[0], a.pos.z - q[2])) {
+          waiting = true;
+          a.hasGoal = false;
+          facePlayer(a);
+        } else if (waiting && d < 3.2) {
+          waiting = false;
+          a.hasFace = false;
+          runTo(a, q[0], q[2], false, 1.75);
+        } else if (waiting) facePlayer(a);
+      }
+    }
+    a.hasGoal = false;
+    facePlayer(a);
+  }
+
+  /**
+   * The watch sees Priam in its torchlight when Hermes is not by him, or when he stirs while it goes
+   * by (W.hush). The alarm fills in WATCH.fill s and dies away in WATCH.fade s; full, he is taken.
+   */
+  function* priamWatch(watch, guide, W) {
+    const p = player();
+    let alarm = 0;
+    let shown = 0;
+    let warned = false;
+    let x = p.pos.x;
+    let z = p.pos.z;
+    while (W.on && S.state === 'playing') {
+      yield 0.1;
+      const stirred = Math.hypot(p.pos.x - x, p.pos.z - z) > 0.08;
+      x = p.pos.x;
+      z = p.pos.z;
+      let near = Infinity;
+      for (const s of watch) near = Math.min(near, distTo(s.man));
+      const seen = near < WATCH.sees && (distTo(guide) > WATCH.veil || (W.hush && stirred));
+      alarm = clamp(alarm + (seen ? 0.1 / WATCH.fill : -0.1 / WATCH.fade), 0, 1);
+      if (alarm > S.stats.alarmPeak) S.stats.alarmPeak = alarm;
+      if (seen && !warned && alarm > 0.3) {
+        warned = true;
+        if (!W.hush) bark('hermesNear');
+      }
+      if (alarm <= 0) warned = false;
+      const n = Math.ceil(alarm * 20);
+      if (n !== shown && S.objective) {
+        shown = n;
+        progress(n ? [n, 20] : null, n ? (W.hush ? 'They hear you. Do not move!' : 'The watch sees you! Get back to Hermes') : W.hush ? 'The watch is passing' : 'Stay close to him');
+      }
+      if (alarm >= 1) {
+        hush();
+        voiceBusy = 0; // he cuts in on whoever is speaking
+        bark('sentryCall');
+        for (const s of watch) {
+          s.route = null;
+          s.man.hasGoal = false;
+          facePlayer(s.man);
+        }
+        p.moveLocked = true;
+        fail('The Achaeans have seized the king');
+        return;
+      }
+    }
+  }
+
+  /**
+   * The Ransom II: Hermes puts the guards to sleep and opens the gate; Priam kneels to Achilles
+   * (24.443-551), and goes home with his son (24.580-691).
+   */
+  function* priamHut() {
+    const m = S.markers;
+    const p = player();
+    const out = mk(m, 'outside', [1, 0, -34]);
+    const gate = mk(m, 'gate', [1, 0, -25.2]);
+    const seat = mk(m, 'achilles', [-3.0, 0, 8.3]);
+    const wagon = mk(m, 'wagon', [3.6, 0, 5.5]);
+    const bed = mk(m, 'wagonBed', [3.6, 0.86, 5.5]);
+    const camp = ctx.world && ctx.world.set ? ctx.world.set('camp') : null;
+    if (camp) camp.setGateOpen(false);
+    p.pos.set(out[0], 0, out[2]);
+    p.yaw = PI;
+    p.pitch = 0;
+    const guards = [npc('achaean', gate[0] - 1.9, gate[2] - 1.7, { team: 'neutral', facing: PI + 0.2, seed: 901 }), npc('achaean', gate[0] + 1.9, gate[2] - 1.7, { team: 'neutral', facing: PI - 0.2, seed: 904 })];
+    const guide = npc('hermes', out[0] + 1.0, out[2] + 2.6, { team: 'neutral', name: 'Hermes', facing: 0 });
+    // the camp asleep; Achilles by his fire, and the two who wait on him (24.472-476)
+    for (const [i, q] of [[2.6, -14.2], [-1.6, -16.2], [4.2, -3.4], [4.6, 13.6]].entries()) lieDown(npc('achaean', q[0], q[1], { team: 'neutral', facing: i * 1.7, seed: 920 + i, variant: 'rower' }));
+    const ach = npc('achilles', seat[0], seat[2], { team: 'neutral', name: 'Achilles', facing: PI / 2, variant: 'runner' });
+    play(ach, 'sit', { loop: true });
+    const friends = [npc('achaean', seat[0] + 0.2, seat[2] + 3.0, { team: 'neutral', name: 'Automedon', facing: PI * 0.7, seed: 931, variant: 'rower' }), npc('achaean', seat[0] - 0.1, seat[2] - 2.2, { team: 'neutral', name: 'Alcimus', facing: 0.9, seed: 936, variant: 'rower' })];
+    yield 1.6;
+    runTo(guide, gate[0], gate[2] - 3.4, false, 1.3);
+    const asleep = say('guardsSleep');
+    yield arrived(guide, [gate[0], 0, gate[2] - 3.4], 1.0, 5);
+    ctx.events.emit('storyFx', { kind: 'divine', at: [guide.pos.x, 1.9, guide.pos.z] });
+    for (const g of guards) lieDown(g);
+    yield 1.4;
+    if (camp) camp.setGateOpen(true);
+    sound('play', 'creak', { volume: 1, prio: 5 });
+    yield asleep;
+    objective('Follow Hermes to the hut of Achilles', { marker: guide });
+    yield* lead(guide, [[gate[0], 0, gate[2] + 2.6], [2.3, 0, -11], [1.6, 0, 2.4]]);
+    yield () => distTo(guide) < 3.4;
+    clearObjective();
+    yield say('hermesGod');
+    ctx.events.emit('storyFx', { kind: 'divine', at: [guide.pos.x, 1.6, guide.pos.z] });
+    vanish(guide);
+    objective('Go to Achilles', { marker: ach });
+    yield reach(ach, 1.9);
+    objective('Kneel and clasp his knees', { sub: 'Stand still', marker: ach });
+    S.stats.stillBreaks = 0;
+    yield* standStill(2, null, () => S.stats.stillBreaks++);
+    clearObjective();
+    p.moveLocked = true;
+    p.kneeling = true;
+    turnTo(ach, 0.9, 1.05);
+    facePlayer(ach);
+    for (const f of friends) facePlayer(f);
+    yield say('priamKneels', 'priamKiss');
+    play(ach, 'weep', { loop: true });
+    yield say('bothWeep');
+    // He takes him by the hand and raises him (24.515-516).
+    play(ach, 'getup');
+    p.kneeling = false;
+    yield 1.2;
+    facePlayer(ach);
+    yield say('achillesPity', 'achillesJars');
+    // Hector is washed, and laid on the wagon.
+    curtain(1.0, 2.0, 1.6);
+    yield 1.1;
+    if (camp) camp.setWagon(true);
+    const body = npc('hector', wagon[0], wagon[2] + 0.35, { team: 'neutral', name: 'Hector', facing: 0, variant: 'runner', fly: true, y: bed[1] });
+    lieDown(body, 'die_back');
+    const ida = npc('herald', wagon[0] - 1.5, wagon[2] + 2.9, { team: 'neutral', name: 'Idaeus' });
+    ach.pos.set(wagon[0] - 1.5, 0, wagon[2] + 0.6);
+    friends[0].pos.set(wagon[0] + 1.7, 0, wagon[2] + 0.9);
+    friends[1].pos.set(wagon[0] + 1.7, 0, wagon[2] - 0.5);
+    for (const a of [ach, ida, ...friends]) faceTo(a, wagon[0], wagon[2]);
+    p.pos.set(wagon[0] - 3.9, 0, wagon[2] - 1.6);
+    turnTo(body, 1);
+    yield 1.5;
+    yield say('hectorLifted', 'achillesPatroclus');
+    p.moveLocked = false;
+    objective('Go to your son', { marker: body, markerY: 0 });
+    yield () => p.alive && distTo(body) <= 2.0;
+    clearObjective();
+    facePlayer(ach);
+    yield say('priamDays', 'achillesTruce');
+    complete();
+  }
+
+  /** Turns the hero's view to an actor over `s` seconds, and brings him to `near` m from him (if given). */
+  function turnTo(a, s, near = 0) {
+    const p = player();
+    const end = S.t + s;
+    let last = S.t;
+    task(function* turn() {
+      yield () => {
+        const want = Math.atan2(p.pos.x - a.pos.x, p.pos.z - a.pos.z);
+        const k = S.t >= end ? 1 : Math.min(1, (S.t - last) / Math.max(1e-3, end - last));
+        last = S.t;
+        p.yaw += angleDiff(p.yaw, want) * k;
+        p.front = want; // a lock with no foe keeps it there
+        const d = near ? distTo(a) : 0;
+        if (d > near) {
+          p.pos.x += ((a.pos.x - p.pos.x) / d) * (d - near) * k;
+          p.pos.z += ((a.pos.z - p.pos.z) / d) * (d - near) * k;
+        }
+        return S.t >= end;
+      };
+    });
+  }
 
   /** Freezes the hero (lying in wait). */
   function p0Lock(on) {
@@ -2174,6 +2514,7 @@ export function createStory(ctx) {
     dolon: { camp: dolonCamp },
     alone: { ajax: aloneAjax },
     trench: { carry: trenchCarry },
+    priam: { hut: priamHut },
   };
 
   /** Kept for the API: the Odyssey's contest of the axes (unused in the Iliad). */
@@ -2356,6 +2697,7 @@ export function createStory(ctx) {
     const p = player();
     if (p) {
       p.moveLocked = false;
+      p.kneeling = false;
       p.aimAssistOff = false;
       if (p.setDeck) p.setDeck(null);
     }

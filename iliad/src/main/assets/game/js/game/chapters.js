@@ -1,6 +1,6 @@
 /**
  * The Iliad, chapter by chapter, in Homer's order (STORY.md). PURE data: the chapters the player
- * plays (as Achilles, Odysseus, Menelaus or Hector), the legs of the war map between them, and every spoken line.
+ * plays (as Achilles, Odysseus, Menelaus, Hector or Priam), the legs of the war map between them, and every spoken line.
  *
  * The English is our own rendering of Homer's sense. A line's `greek` (capitals without accents,
  * as on a vase) is Homer's own words where we quote him; `cite` gives book.line.
@@ -221,9 +221,36 @@ export const LINES = {
   raceLost: { speaker: 'Antilochus', text: 'The bowl is mine, son of Laertes!' },
 
   // ---- Book XXIV (map) ----
-  priamCome: { speaker: 'Narrator', text: 'Hermes led old Priam through the night to the hut of Achilles. He came in unseen, clasped Achilles\' knees, and kissed the terrible hands that had killed so many of his sons.', cite: '24.477-479' },
+  hectorDragged: { speaker: 'Narrator', text: 'Still Achilles could not rest. Each dawn he tied Hector behind his chariot, and dragged him three times round the tomb of Patroclus. But Apollo pitied the dead man, and kept his body whole.', cite: '24.3-21' },
+  zeusRansom: { speaker: 'Narrator', text: 'On the twelfth day Zeus sent Thetis to her son: let him give back the body, for the gods were angry. And he sent Iris to Priam: let him go to the ships with a ransom, alone.', cite: '24.104-158' },
+  priamSets: { speaker: 'Narrator', text: 'Hecuba wept and begged him to stay. But the old king loaded a wagon with robes and gold, and drove out of the gate, and his people followed him in tears, as if he were going to his death.', cite: '24.200-328' },
+
+  // ---- The Ransom (Book XXIV) ----
+  priamNight: { speaker: 'Narrator', text: 'Darkness had come down over the earth when Priam and his herald stopped by the river. And out of the dark a stranger came toward them.', cite: '24.349-353' },
+  idaeusFear: { speaker: 'Idaeus', text: 'Think quickly, my king. I see a man, and I fear he will cut us to pieces. Shall we run, or clasp his knees and beg for pity?', cite: '24.354-357' },
+  hermesAsks: { speaker: 'Hermes', text: 'Father, where are you driving through the night, when other men are asleep? The Achaeans hate you, and they are close. But I will not harm you. You are like my own dear father.', cite: '24.362-371' },
+  hermesLeads: { speaker: 'Hermes', text: 'Come. I will be your guide, and no one will dare to touch you while I am near.', cite: '24.437-439' },
+  priamSon: { speaker: 'Priam', text: 'Tell me the truth. Is my son still by the ships? Or has Achilles cut him up already, and thrown him to his dogs?', cite: '24.406-409' },
+  hermesBody: { speaker: 'Hermes', text: 'No dogs have touched him, old man, and no birds. He lies there fresh as dew, and all his wounds have closed. The blessed gods care for your son, even in death.', cite: '24.411-423' },
+  hermesStill: { speaker: 'Hermes', text: 'The watch is coming. Do not move.' },
+  hermesNear: { speaker: 'Hermes', text: 'Stay close to me, father.' },
+  sentryCall: { speaker: 'Achaean', text: 'Who is there? Stop that man!' },
+  guardsSleep: { speaker: 'Narrator', text: 'The guards at the trench were busy with their supper. Hermes poured sleep over them all, and pushed back the bars, and opened the gates.', cite: '24.443-447' },
+  hermesGod: { speaker: 'Hermes', text: 'Old man, I am a god. I am Hermes, and my father sent me to guide you. Now I must go. Go in, and clasp the knees of Achilles, and beg him by his father.', cite: '24.460-467' },
+  priamKneels: { speaker: 'Narrator', text: 'Great Priam came in, and no one saw him. He came up close, and clasped the knees of Achilles, and kissed his hands, those terrible hands that had killed so many of his sons.', greek: 'ΧΕΙΡΑΣ ΔΕΙΝΑΣ ΑΝΔΡΟΦΟΝΟΥΣ', cite: '24.477-479' },
   priamKiss: { speaker: 'Priam', text: 'Remember your own father, Achilles. I have endured what no man on earth has endured before: I have put to my lips the hand of the man who killed my son.', greek: 'ΜΝΗΣΑΙ ΠΑΤΡΟΣ ΣΟΙΟ, ΘΕΟΙΣ ΕΠΙΕΙΚΕΛ’ ΑΧΙΛΛΕΥ', cite: '24.486-506' },
   bothWeep: { speaker: 'Narrator', text: 'The two of them remembered. Priam wept for Hector, crouched at Achilles\' feet, and Achilles wept for his father, and again for Patroclus.', cite: '24.509-512' },
+  achillesPity: { speaker: 'Achilles', text: 'Poor man, how did you dare to come here alone, to look at the man who killed so many of your sons? Your heart must be iron. Come, sit. Let us leave our sorrow in our hearts, deep as it is.', cite: '24.515-524' },
+  achillesJars: { speaker: 'Achilles', text: 'Two great clay jars stand on the floor of Zeus. One holds evils, and the other holds blessings. He mixes them for every man. My father had his share of both, and so, old man, have you.', greek: 'ΔΟΙΟΙ ΓΑΡ ΤΕ ΠΙΘΟΙ ΚΑΤΑΚΕΙΑΤΑΙ ΕΝ ΔΙΟΣ ΟΥΔΕΙ', cite: '24.527-548' },
+  hectorLifted: { speaker: 'Narrator', text: 'The women washed the body, and wrapped it in a fine cloak. Then Achilles lifted him in his own arms, and his friends helped him lay Hector on the wagon.', cite: '24.587-590' },
+  achillesPatroclus: { speaker: 'Achilles', text: 'Patroclus, do not be angry with me, if you hear, even in the house of Hades, that I gave Hector back to his father.', cite: '24.591-595' },
+  priamDays: { speaker: 'Priam', text: 'Give us nine days to weep for Hector in our halls. On the tenth we will bury him, and on the eleventh we will raise his mound. And on the twelfth we will fight, if we must.', greek: 'ΤΗΙ ΔΕ ΔΥΩΔΕΚΑΤΗΙ ΠΟΛΕΜΙΞΟΜΕΝ, ΕΙ ΠΕΡ ΑΝΑΓΚΗ', cite: '24.660-667' },
+  achillesTruce: { speaker: 'Achilles', text: 'It will be as you ask, old Priam. I will hold back the war for as long as you say.', cite: '24.669-670' },
+
+  // ---- The burial of Hector (map) ----
+  cassandraSees: { speaker: 'Narrator', text: 'At dawn Cassandra saw them from the heights of Troy: her father in his chariot, and her brother on the wagon. She cried out to the whole city, and not a man or woman stayed behind the walls.', cite: '24.695-709' },
+  helenMourns: { speaker: 'Narrator', text: 'His wife wept for him, and his mother. And last of all Helen: in all her years at Troy, she said, she had never heard one harsh word from Hector.', cite: '24.723-775' },
+  hectorPyre: { speaker: 'Narrator', text: 'For nine days they brought in wood from the hills. On the tenth they carried him out, weeping, and laid him on the pyre. And they gathered his white bones in a golden chest, and wrapped it in soft purple robes.', cite: '24.783-796' },
   hectorBuried: { speaker: 'Narrator', text: 'So they held the funeral of Hector, tamer of horses.', greek: 'ΩΣ ΟΙ Γ’ ΑΜΦΙΕΠΟΝ ΤΑΦΟΝ ΕΚΤΟΡΟΣ ΙΠΠΟΔΑΜΟΙΟ', cite: '24.804' },
 
   // ---- before the River (map) ----
@@ -279,6 +306,11 @@ export const CHAPTERS = [
     checkpoints: { duel: { scene: { base: 'coast', sets: ['walls'], time: 'afternoon' }, kicker: 'The duel', place: 'coastBattle' } } },
   { id: 'games', title: 'The Games', book: 'Book XXIII', kicker: 'The footrace', hero: 'odysseus', scene: { base: 'coast', sets: ['camp'], time: 'morning' }, tier: 1,
     loadout: { sword: false, shield: false, spears: 0, bow: false, arrows: 0, fists: true, weapon: 'fists' } },
+  { id: 'priam', title: 'The Ransom', book: 'Book XXIV', kicker: 'Priam and Achilles', hero: 'priam', scene: { base: 'coast', sets: ['plain'], time: 'moonlit' }, tier: 1,
+    // An old man come to beg: he carries nothing and strikes no one (noAttack, player.js setLoadout).
+    loadout: { sword: false, shield: false, spears: 0, bow: false, arrows: 0, fists: true, weapon: 'fists', noAttack: true },
+    prewarm: ['camp'], // the gate of the camp and the hut of Achilles
+    checkpoints: { hut: { scene: { base: 'coast', sets: ['camp'], time: 'moonlit' }, kicker: 'The hut of Achilles', place: 'coastCalm' } } },
 ];
 
 /** Display names of the heroes. */
@@ -315,7 +347,9 @@ export const chapterNumber = (id) => CHAPTERS.findIndex((c) => c.id === id) + 1;
 /** The chapter the war has reached (1-based), from the saved progress (`iliad.progress`: { chapter, id, done }). */
 export function progressChapter(p) {
   if (!p || typeof p !== 'object') return 1;
-  const byId = typeof p.id === 'string' ? chapterNumber(p.id) : 0;
+  let byId = typeof p.id === 'string' ? chapterNumber(p.id) : 0;
+  // Finished when this was the last chapter: the poem has gone on since, and the next is reached.
+  if (byId > 0 && p.done === true) byId++;
   const n = byId > 0 ? byId : Math.floor(Number(p.chapter) || 1);
   return Math.min(CHAPTERS.length, Math.max(1, n));
 }
@@ -339,6 +373,7 @@ export const END_CARDS = {
   river: { quote: 'So the river\'s fair streams were held back, for Hera stopped them, angry as she was.', cite: 'Iliad 21.383-384' },
   hector: { quote: 'His soul flew from his limbs and went down to the house of Hades, wailing its fate, leaving its manhood and youth.', cite: 'Iliad 22.362-363' },
   games: { quote: 'Antilochus took the last prize, smiling, and spoke to the Argives.', cite: 'Iliad 23.785-786' },
+  priam: { quote: 'So he spoke, and he took the old king by the wrist of his right hand, so that there should be no fear in his heart.', cite: 'Iliad 24.671-672' },
 };
 
 /**
@@ -373,7 +408,8 @@ export const LEGS = [
   { to: 'river', title: 'To the ford', path: ['plain', 'scamander'], lines: ['toTheFord'] },
   { to: 'hector', title: 'To the walls', path: ['scamander', 'plain', 'troy'], lines: ['agenor', 'priamBegs', 'hecuba'] },
   { to: 'games', title: 'The pyre', path: ['troy', 'ships'], lines: ['ghost', 'pyre'] },
-  { to: 'home', title: 'Priam', path: ['troy', 'ships', 'troy'], lines: ['priamCome', 'priamKiss', 'bothWeep', 'hectorBuried'] },
+  { to: 'priam', title: 'The anger of Achilles', path: ['ships', 'troy', 'plain'], lines: ['hectorDragged', 'zeusRansom', 'priamSets'] },
+  { to: 'home', title: 'The burial of Hector', path: ['ships', 'plain', 'troy'], lines: ['cassandraSees', 'helenMourns', 'hectorPyre', 'hectorBuried'] },
 ];
 
 /**

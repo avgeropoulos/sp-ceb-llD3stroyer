@@ -7,10 +7,12 @@
  * built in Book VII (7.436-441), with a gate for the chariots, and beyond it the plain of Troy.
  *
  * Used by Thersites (the army runs from the assembly for the ships), the Trench (Achilles shouts
- * from the ditch) and the Games (the footrace to the turning post and back, 23.757-783).
+ * from the ditch), the Games (the footrace to the turning post and back, 23.757-783) and the Ransom
+ * (Priam comes in by the gate at night, 24.443-484: setGateOpen, setWagon).
  */
-import { createKit, meadowMaterial } from './kit-coast.js';
+import { createKit, colliderSwitch, meadowMaterial } from './kit-coast.js';
 import { makeKit } from './kit-indoor.js';
+import { buildWagon, WAGON_BED } from './wagon.js';
 
 /** z of the trench (its middle) and of the palisade on its near side. */
 export const TRENCH_Z = -27.5;
@@ -23,6 +25,8 @@ const COURSE_X = 2.2;
 const START_Z = 12;
 const POST_Z = -19;
 const DUNG_Z = 2.5;
+/** Where Priam's wagon stands for Hector's body (24.587-590). */
+const WAGON = [3.6, 5.5];
 
 export function build(api) {
   const { THREE } = api;
@@ -144,6 +148,11 @@ export function build(api) {
   }
 
   // --- The trench and the palisade (7.436-441), with the gate for the chariots ---
+  // its leaves in two groups, standing open or shut and barred (setGateOpen); shut, it has a collider
+  const openKit = createKit(api, 7436);
+  const shutKit = createKit(api, 24446);
+  const leavesOpen = openKit.batch(M.timber, { cast: true, name: 'gateOpen' });
+  const leavesShut = shutKit.batch(M.timber, { cast: true, name: 'gateShut' });
   {
     // the rampart: a bank of earth along the near lip
     for (let x = -8.6; x <= 9.4; x += 1.2) {
@@ -159,8 +168,17 @@ export function build(api) {
     // the gate: two posts and a lintel, the leaves standing open
     for (const gx of [GATE_X0, GATE_X1]) wood.add(new THREE.BoxGeometry(0.34, 3.4, 0.34), { m: kit.T(gx, gh(gx, PALISADE_Z) + 1.7, PALISADE_Z), c: [0.36, 0.27, 0.18] });
     wood.add(new THREE.BoxGeometry(GATE_X1 - GATE_X0 + 0.6, 0.3, 0.38), { m: kit.T((GATE_X0 + GATE_X1) / 2, gh(GATE_X0, PALISADE_Z) + 3.3, PALISADE_Z), c: [0.34, 0.25, 0.17] });
-    wood.add(new THREE.BoxGeometry(1.6, 2.6, 0.12), { m: kit.T(GATE_X0 + 0.2, gh(GATE_X0, PALISADE_Z) + 1.35, PALISADE_Z + 0.85, -1.25), c: [0.44, 0.33, 0.22] });
-    wood.add(new THREE.BoxGeometry(1.6, 2.6, 0.12), { m: kit.T(GATE_X1 - 0.2, gh(GATE_X1, PALISADE_Z) + 1.35, PALISADE_Z + 0.85, 1.25), c: [0.44, 0.33, 0.22] });
+    leavesOpen.add(new THREE.BoxGeometry(1.6, 2.6, 0.12), { m: kit.T(GATE_X0 + 0.2, gh(GATE_X0, PALISADE_Z) + 1.35, PALISADE_Z + 0.85, -1.25), c: [0.44, 0.33, 0.22] });
+    leavesOpen.add(new THREE.BoxGeometry(1.6, 2.6, 0.12), { m: kit.T(GATE_X1 - 0.2, gh(GATE_X1, PALISADE_Z) + 1.35, PALISADE_Z + 0.85, 1.25), c: [0.44, 0.33, 0.22] });
+    for (const s of [-1, 1]) {
+      const gx = (GATE_X0 + GATE_X1) / 2 + s * 0.75;
+      const gy = gh(gx, PALISADE_Z);
+      for (let k = -2; k <= 2; k++) leavesShut.add(new THREE.BoxGeometry(0.28, 2.9, 0.1), { m: kit.T(gx + k * 0.29, gy + 1.5, PALISADE_Z), c: k % 2 ? [0.44, 0.33, 0.22] : [0.38, 0.28, 0.18] });
+      for (const by of [0.8, 2.2]) leavesShut.add(new THREE.BoxGeometry(1.46, 0.16, 0.07), { m: kit.T(gx, gy + by, PALISADE_Z - 0.08), c: [0.3, 0.22, 0.14] });
+    }
+    // the bolt the three men pushed home (24.453-456)
+    leavesShut.add(new THREE.BoxGeometry(2.9, 0.2, 0.16), { m: kit.T((GATE_X0 + GATE_X1) / 2, gh(GATE_X0, PALISADE_Z) + 1.5, PALISADE_Z + 0.14), c: [0.34, 0.25, 0.16] });
+    shutKit.col(GATE_X0, gh(0, PALISADE_Z) - 0.5, PALISADE_Z - 0.4, GATE_X1, gh(0, PALISADE_Z) + 3, PALISADE_Z + 0.5);
     // the ditch: dark turned earth beyond the rampart, a causeway of packed earth at the gate
     kit.drape(earth, -8.6, TRENCH_Z - 1.6, 9.4, TRENCH_Z + 1.6, {
       step: 0.8,
@@ -211,6 +229,25 @@ export function build(api) {
 
   const group = kit.finish(new THREE.Group());
   group.add(ik.flames(fl));
+  const gateOpen = openKit.finish(new THREE.Group());
+  const gateShut = shutKit.finish(new THREE.Group());
+  group.add(gateOpen, gateShut);
+  const barGate = colliderSwitch(shutKit.colliders);
+  function setGateOpen(open) {
+    gateOpen.visible = !!open;
+    gateShut.visible = !open;
+    barGate(!open);
+  }
+  // Priam's wagon, by the hut, when they lay Hector on it
+  const wagon = buildWagon(api, { x: WAGON[0], z: WAGON[1], ry: 0 });
+  wagon.load(false);
+  group.add(wagon.group);
+  const ransom = () => {
+    const c = api.ctx && api.ctx.story && api.ctx.story.chapter;
+    return !!c && c.id === 'priam';
+  };
+  const bounds = { minX: -7.6, maxX: 8.4, minZ: -24.2, maxZ: 22 };
+  const boundsRansom = { ...bounds, minZ: -38 }; // Priam comes from outside the gate
   const fxl = api.fireLights;
   const fireCol = new THREE.Color(1.0, 0.6, 0.3);
   const steady = api.quality === 'low';
@@ -220,9 +257,15 @@ export function build(api) {
   };
   return {
     group,
-    bounds: { minX: -7.6, maxX: 8.4, minZ: -24.2, maxZ: 22 },
+    get bounds() {
+      return ransom() ? boundsRansom : bounds;
+    },
     actorBounds: { minX: -8.3, maxX: 8.45, minZ: -90, maxZ: 26 },
-    colliders: kit.colliders,
+    colliders: [...kit.colliders, ...shutKit.colliders, ...wagon.colliders],
+    /** The gate of the camp: open (every chapter begins so), or shut and barred. */
+    setGateOpen,
+    /** Shows Priam's wagon by the hut, or takes it away. */
+    setWagon: wagon.show,
     birds: { kind: 'gull', centre: [10, 0, 0], radius: 18, height: 14, n: 14 },
     ambient: { kind: 'motes', count: 160, box: [12, 3, 12], colour: [0.86, 0.76, 0.58], lit: 1, alpha: 0.5, swirl: 0.7, size: 0.05, rise: 0.02 },
     markers: {
@@ -247,8 +290,15 @@ export function build(api) {
       dung: kit.mark(COURSE_X - 0.3, DUNG_Z),
       prize: kit.mark(COURSE_X - 2.8, START_Z + 1),
       crowd: kit.mark(-3.0, 13),
+      // outside the gate; Achilles by the fire before his hut; the wagon
+      outside: kit.mark(1.0, -34),
+      achilles: kit.mark(-3.0, 8.3),
+      wagon: kit.mark(WAGON[0], WAGON[1]),
+      wagonBed: kit.mark(WAGON[0], WAGON[1], WAGON_BED),
     },
     onShow() {
+      setGateOpen(true);
+      wagon.show(false);
       const [fx0, fz0] = fires[0];
       fxl[0].position.set(fx0, gh(fx0, fz0) + 0.9, fz0);
       fxl[0].color.copy(fireCol);

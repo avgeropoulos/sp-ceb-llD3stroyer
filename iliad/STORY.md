@@ -10,7 +10,7 @@ The engine is the Odyssey's (three.js in a WebView; `game/story.js` runs each ch
 
 ## Chapters (Homer's order)
 
-★ playable, ☐ told on the war map. Achilles has five chapters, Odysseus four, Menelaus and Hector one each.
+★ playable, ☐ told on the war map. Achilles has five chapters, Odysseus four, Menelaus, Hector and Priam one each.
 
 | # | Chapter | Book | Hero | Scene | Task |
 |---|---------|------|------|-------|------|
@@ -36,7 +36,9 @@ The engine is the Odyssey's (three.js in a WebView; `game/story.js` runs each ch
 | 10 | ★ Hector | 22 | Achilles | `walls` | The chase, Deiphobus, the duel. |
 | ☐ | The pyre | 23 | | map | |
 | 11 | ★ The Games | 23 | Odysseus | `camp` | The footrace. |
-| ☐ | Priam | 24 | | map | |
+| ☐ | The anger of Achilles | 24 | | map | He drags Hector round the tomb; Zeus sends Thetis to him and Iris to Priam; the ransom is loaded. |
+| 12 | ★ The Ransom | 24 | Priam | `plain`, then `camp`, moonlit | Priam is unarmed (`loadout.noAttack`). Follow Hermes past the watch: away from him the sentries see you in their torchlight, and an alarm fills; stand still while the watch goes by. He puts the guards to sleep and opens the gate; kneel to Achilles; go to your son on the wagon; the truce. Checkpoint: the hut. |
+| ☐ | The burial of Hector | 24 | | map | Cassandra, Helen, the pyre: the end of the poem. |
 
 ## Adding chapters
 
@@ -90,6 +92,12 @@ finds and frescoes of that time, not the vase painters of 500 years later:
   props `astyanax` and `helmet` (`characters.createProp`); Hector's variant `bareHead` while
   `story.bareHead`, which also takes the helmet view off in first person.
 
+- **The Ransom:** kind `priam`: white hair, a king's band and robe under a dark cloak, nothing in his
+  hands. He kneels while `player.kneeling` (clip `kneel`; in first person the eye sinks).
+
+A hero with `loadout.noAttack` strikes no one: every blow, throw, draw and rage is ignored, he raises no
+guard, and the buttons for them go (`ctl-noattack`).
+
 A chapter that fights toward the ships (+Z) sets `player.front = Math.PI`: the lock-on and a recenter
 turn that way, and foes take their places on that side.
 
@@ -113,9 +121,11 @@ Details, timings and adding a speaker: `tools/voice/README.md`.
 ## Scenes (`gfx/world/sets/`)
 
 - `camp`: the black ships along the strand, the kings' huts, the assembly, hearths, the race course,
-  and the trench with its palisade and gate toward −Z.
+  and the trench with its palisade and gate toward −Z (`setGateOpen`). In the Ransom the strip goes on
+  outside the gate, and Priam's wagon can stand by the hut (`setWagon`, `sets/wagon.js`).
 - `plain`: the litter of battle, the mound of Ilus, Troy far off, the Trojans' watch-fires (night),
-  and the Thracian camp (only in the night raid: its colliders follow the chapter).
+  and the Thracian camp (only in the night raid: its colliders follow the chapter) or Priam's wagon
+  (only in the Ransom).
 - `river`: the Scamander crossing the strip aslant, banks with elms and willows, a water surface the
   story floods (`setFlood`) and burns (`setBurning`).
 - `walls`: the wall of Troy along −X with towers, the Scaean gate (shut), the fig tree and the springs.

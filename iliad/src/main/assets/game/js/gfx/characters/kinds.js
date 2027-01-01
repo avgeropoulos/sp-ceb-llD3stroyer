@@ -82,7 +82,7 @@ export const KINDS = {
   thersites: { height: 1.66, weapon: null, shield: null, attackClip: 'punch', style: 'brawler', team: 'neutral', chest: 0.74, head: 0.93 },
   agamemnon: { height: 1.84, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'greek', chest: 0.74, head: 0.93 },
   thetis: { height: 1.74, weapon: null, shield: null, attackClip: null, style: 'goddess', team: 'neutral', female: true, chest: 0.75, head: 0.93 },
-  // Patroclus in the arms of Achilles (Il. 16.130-139); Priam, old and unarmed (24.477-506), in Laertes' look
+  // Patroclus in the arms of Achilles (Il. 16.130-139); Priam, old and unarmed (24.477-506)
   patroclus: { height: 1.84, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'greek', chest: 0.74, head: 0.93 },
   priam: { height: 1.72, weapon: null, shield: null, attackClip: null, style: 'elder', team: 'neutral', chest: 0.73, head: 0.92 },
   // Andromache of the white arms and the nurse who carries Astyanax (Il. 6.371-400); the heralds with their staffs (7.273-282)
@@ -913,7 +913,7 @@ function trojanVariant(kind, H, r, opts, rank) {
 }
 
 /** Iliad kinds that wear another kind's look (variantFor). */
-const KIND_ALIAS = Object.freeze({ thetis: 'circe', thersites: 'irus', thracian: 'cicone', dolon: 'levy', rhesus: 'chieftain', lycaon: 'lotophage', priam: 'laertes' });
+const KIND_ALIAS = Object.freeze({ thetis: 'circe', thersites: 'irus', thracian: 'cicone', dolon: 'levy', rhesus: 'chieftain', lycaon: 'lotophage' });
 
 /**
  * The named heroes of the Iliad, each with his own fixed look. head: headgear; trunk: corslet
@@ -1053,6 +1053,31 @@ function heraldVariant(kind, H, opts) {
         band(c, 'leatherDark', 0.995, 1.02, 0.152, 0.102, -0.004, B.pelvis, { extra: { boneFn: c.torsoBone } });
         cloak(c, ach ? 'tunicBlue' : 'crimson', { yBot: 0.5 });
         shaft(c, { len: 1.7, grip: 0.95, r: 0.013, tile: 'woodDark', knob: 0.022, taper: 1 });
+      },
+    },
+  };
+}
+
+/**
+ * Priam: white hair and beard, a king's band and long robe under the dark cloak of his mourning
+ * (Il. 24.160-165), and nothing in his hands. He has no other variant.
+ */
+function priamVariant(kind, H) {
+  const robe = 'linenPurple';
+  return {
+    key: 'priam',
+    spec: {
+      kind, H, shoulders: 0.97, bulk: 0.94,
+      tiles: { hips: robe, trunk: robe, skin: 'skinG', sleeve: robe, thigh: 'skinG', shin: 'skinG', foot: 'leather', neck: 'skinG' },
+      sleeve: 'long', right: null, left: null, weaponLen: null, style: 'civil',
+      head: (c) => {
+        buildHead(c, { face: 'faceO', beard: 'greek', beardTile: 'hairWhite', hair: 'long', hairTile: 'hairWhite', ears: true });
+        headband(c);
+      },
+      kit: (c) => {
+        skirt(c, robe, 1.035, 0.26, 0.16, 0.24, { thick: 0.008, flare: 0.1 });
+        band(c, 'leatherDark', 0.995, 1.02, 0.152, 0.102, -0.004, B.pelvis, { extra: { boneFn: c.torsoBone } });
+        cloak(c, 'feltDark', { yBot: 0.42 });
       },
     },
   };
@@ -1227,6 +1252,7 @@ export function variantFor(kind, opts, seed) {
   if (HERO_LOOKS[kind]) return heroVariant(kind, H, opts);
   if (kind === 'andromache' || kind === 'nurse') return trojanWoman(kind, H);
   if (kind === 'herald') return heraldVariant(kind, H, opts);
+  if (kind === 'priam') return priamVariant(kind, H);
   if (kind === 'achaean' || kind === 'myrmidon') return achaeanVariant(kind, H, r, opts);
   if (kind === 'trojan' || kind === 'trojanLord') return trojanVariant(kind, H, r, opts, kind === 'trojanLord' ? 'lord' : r(4) < 0.22 ? 'heavy' : 'levy');
   if (kind === 'trojanArcher') return homericArcher(kind, H, r);

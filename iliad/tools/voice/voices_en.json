@@ -422,6 +422,19 @@
    "speed": 0.88,
    "f0_st": 0.5,
    "formant": 0.98
+  },
+  "Hermes": {
+   "_why": "A god in the shape of a young prince: clear, kind, unhurried.",
+   "timbre": {
+    "bm_daniel": 0.6,
+    "am_liam": 0.4
+   },
+   "prosody": {
+    "bm_daniel": 1
+   },
+   "speed": 0.92,
+   "f0_st": 1.5,
+   "formant": 1.02
   }
  }
 }

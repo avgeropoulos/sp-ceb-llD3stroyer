@@ -360,8 +360,8 @@ export class Animator {
   /**
    * Plays a clip. Replacing a clip drops its pending callbacks. opts: { duration, onStrike,
    * onEnd, loop } — a looping clip (opts.loop, else the clip's own `loop`) repeats until
-   * another clip or stop(); onStrike fires once, onEnd never. 'getup' after sit, weep, row or
-   * sleep rises from that pose.
+   * another clip or stop(); onStrike fires once, onEnd never. 'getup' after sit, weep, row,
+   * sleep or kneel rises from that pose.
    */
   play(clip, opts = {}) {
     const def = CLIPS[clip];

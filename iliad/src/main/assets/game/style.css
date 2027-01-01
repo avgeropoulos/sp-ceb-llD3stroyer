@@ -1103,6 +1103,14 @@ html, body {
 /* No aspis (the bow, the discus): SHIELD and BASH fade. */
 #controls.ctl-noguard .ctl-shield,
 #controls.ctl-noguard .ctl-bash { opacity: 0.3; }
+/* He strikes no one (old Priam): the stick, the view and pause are all there is. */
+#controls.ctl-noattack .ctl-shield,
+#controls.ctl-noattack .ctl-bash,
+#controls.ctl-noattack .ctl-throw,
+#controls.ctl-noattack .ctl-pad,
+#controls.ctl-noattack .ctl-tgt,
+#controls.ctl-noattack .ctl-rage,
+#controls.ctl-noattack .ctl-swap { visibility: hidden; }
 .ctl-count {
   position: absolute;
   right: -3px;

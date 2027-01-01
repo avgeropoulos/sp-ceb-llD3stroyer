@@ -344,6 +344,7 @@ export function createInput(ctx) {
   let lastWeapon = '';
   let lastRanged = '';
   let lastNoGuard = false;
+  let lastNoAttack = false;
   // A held bow draw / discus wind-up (THROW button or R): let go on release, cancelled by zero().
   let drawPtr = null;
   let keyDraw = false;
@@ -1254,6 +1255,12 @@ export function createInput(ctx) {
         if (noGuard !== lastNoGuard) {
           lastNoGuard = noGuard;
           root.classList.toggle('ctl-noguard', noGuard);
+        }
+        // He strikes no one (loadout.noAttack): only the stick, the view, pause and recenter stay.
+        const noAttack = !!(p.loadout && p.loadout.noAttack);
+        if (noAttack !== lastNoAttack) {
+          lastNoAttack = noAttack;
+          root.classList.toggle('ctl-noattack', noAttack);
         }
         if (spearVis !== lastSpearVis) {
           lastSpearVis = spearVis;

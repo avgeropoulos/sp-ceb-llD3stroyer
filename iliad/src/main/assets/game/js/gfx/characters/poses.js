@@ -251,11 +251,12 @@ export const CLIPS = {
   die_spear: { strikeAt: 0.72, duration: 2.1, layer: 'full', loop: false, hold: true },
   fall_sea: { strikeAt: 0.5, duration: 1.6, layer: 'full', loop: false, hold: true },
   // the Odyssey: at rest, at the oars, drunk, spellbound, blinded (loop: true repeats until
-  // another clip, 'getup' or anim.stop(); 'getup' after sit/weep/row/sleep rises from there)
+  // another clip, 'getup' or anim.stop(); 'getup' after sit/weep/row/sleep/kneel rises from there)
   sit: { strikeAt: 0, duration: 4.2, layer: 'full', loop: true },
   row: { strikeAt: 0, duration: 2.4, layer: 'full', loop: true },
   sleep: { strikeAt: 0, duration: 4.6, layer: 'full', loop: true },
   weep: { strikeAt: 0, duration: 3.2, layer: 'full', loop: true },
+  kneel: { strikeAt: 0, duration: 4.4, layer: 'full', loop: true }, // on one knee, his hands held out (Il. 24.478)
   grope: { strikeAt: 0, duration: 3.0, layer: 'upper', loop: true },
   drink: { strikeAt: 0.5, duration: 2.6, layer: 'upper', loop: false },
   cast: { strikeAt: 0.56, duration: 1.5, layer: 'upper', loop: false, rigid: [0.46, 0.7] },
@@ -265,7 +266,7 @@ export const CLIPS = {
 };
 
 /** Clips that leave the body on the ground; 'getup' rises from their pose. */
-export const GETUP_FROM = { sit: 'getup@sit', weep: 'getup@sit', row: 'getup@bench', sleep: 'getup@sleep' };
+export const GETUP_FROM = { sit: 'getup@sit', weep: 'getup@sit', row: 'getup@bench', sleep: 'getup@sleep', kneel: 'getup@kneel' };
 
 const K = (t, pose, stop = false) => ({ t, pose, stop });
 
@@ -561,11 +562,25 @@ function makeKeys(sn, clip) {
       const breathe = P(lie, { add: { chest: [-3, 0, 0], spine: [-1.5, 0, 0], handL: [0, 0.004, 0.012], head: [-1, 0, 0] } });
       return [K(0, lie), K(0.42, breathe), K(1, lie)];
     }
+    case 'kneel': {
+      // the right knee on the ground, his head bowed (the long cloak falls straight), both hands out to clasp a seated man's knees
+      const down = P(s0, {
+        pelP: [0, -0.46, 0.02], pelR: [3, 0, 0], spine: [6, 0, 0], chest: [3, 0, 0], neck: [6, 0, 0], head: [8, 0, 0],
+        legFK: 1, thighL: [-88, 0, 8], shinL: [84, 0, 0], footFKL: [0, 0, 0], thighR: [0, 0, -6], shinR: [92, 0, 0], footFKR: [40, 0, 0],
+        handL: [0.13, -0.3, 0.5], elbL: [1, -0.8, -0.3], aimL: [-0.2, 0.1, 1], upL: [0, 1, 0],
+        handR: [-0.13, -0.3, 0.5], elbR: [-1, -0.8, -0.3], aimR: [0.2, 0.1, 1], upR: [0, 1, 0],
+        cloak: 0, ground: 1,
+      });
+      const bow = P(down, { add: { chest: [4, 0, 0], head: [6, 0, 0], handL: [0, -0.01, 0.01], handR: [0, -0.01, 0.01] } });
+      return [K(0, down), K(0.5, bow), K(1, down)];
+    }
     case 'getup@sit':
     case 'getup@sleep':
+    case 'getup@kneel':
     case 'getup@bench': {
-      const from = clip === 'getup@sleep' ? clipKeys(sn, 'sleep')[0].pose : clip === 'getup@bench' ? clipKeys(sn, 'row')[2].pose : sitting(st);
+      const from = clip === 'getup@sleep' ? clipKeys(sn, 'sleep')[0].pose : clip === 'getup@kneel' ? clipKeys(sn, 'kneel')[0].pose : clip === 'getup@bench' ? clipKeys(sn, 'row')[2].pose : sitting(st);
       const rise = P(s0, { pelP: [0, -0.2, -0.05], spine: [14, 0, 0], footL: [0.12, 0, 0.2, 6, 0], footR: [-0.14, 0, -0.18, -24, 0], ground: 0 });
+      if (clip === 'getup@kneel') return [K(0, from), K(0.6, rise), K(1, s0, true)];
       if (clip === 'getup@bench') {
         const lean = P(from, { spine: [30, 0, 0], head: [-16, 0, 0], handL: [0.2, -0.45, 0.25], handR: [-0.2, -0.45, 0.25] });
         return [K(0, from), K(0.3, lean), K(0.7, rise), K(1, s0, true)];

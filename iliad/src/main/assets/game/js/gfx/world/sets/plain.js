@@ -12,6 +12,7 @@
  */
 import { createKit, meadowMaterial } from './kit-coast.js';
 import { makeKit } from './kit-indoor.js';
+import { buildWagon } from './wagon.js';
 
 const CAMP_Z = -46;
 
@@ -173,8 +174,11 @@ export function build(api) {
     kit.col(x - 1.1, y, z - 1.1, x + 1.1, y + 1.8, z + 1.1);
   }
 
+  // Priam's wagon with the ransom, stopped on the way to the ships (24.349-351)
+  const wagon = buildWagon(api, { x: -3.6, z: -47.5, ry: 0.12 });
+
   const group = kit.finish(new THREE.Group());
-  group.add(thrGroup);
+  group.add(thrGroup, wagon.group);
   const watchMesh = ik.flames(watch);
   group.add(watchMesh);
   const allCols = kit.colliders;
@@ -186,6 +190,11 @@ export function build(api) {
     return !c || c.id === 'dolon';
   };
   const withCamp = [...allCols, ...campCols];
+  const wantWagon = () => {
+    const c = api.ctx && api.ctx.story && api.ctx.story.chapter;
+    return !!c && c.id === 'priam';
+  };
+  const withWagon = [...allCols, ...wagon.colliders];
   const fxl = api.fireLights;
   const fireCol = new THREE.Color(1.0, 0.55, 0.25);
   const steady = api.quality === 'low';
@@ -199,7 +208,7 @@ export function build(api) {
     bounds: { minX: -7.6, maxX: 8.4, minZ: -60, maxZ: 22 },
     actorBounds: { minX: -8.3, maxX: 8.45, minZ: -110, maxZ: 26 },
     get colliders() {
-      return wantCamp() ? withCamp : allCols;
+      return wantCamp() ? withCamp : wantWagon() ? withWagon : allCols;
     },
     ambient: { kind: 'motes', count: 140, box: [12, 3, 12], colour: [0.86, 0.78, 0.6], lit: 1, alpha: 0.45, swirl: 0.7, size: 0.05, rise: 0.02 },
     markers: {
@@ -219,6 +228,10 @@ export function build(api) {
       ring: kit.mark(0.6, -16),
       trojans: kit.mark(0.6, -52),
       allies: kit.mark(0.6, 18),
+      wagon: kit.mark(-3.6, -47.5),
+      // where Hermes meets Priam, and the way he leads him to the ships (24.352-442)
+      priam: kit.mark(0.6, -49),
+      guide: [[2.2, -38], [-1.4, -29], [1.6, -18], [1.4, -9], [1.4, 1], [0.8, 16]].map(([x, z]) => kit.mark(x, z)),
     },
     onShow() {
       fxl[0].position.set(campFire[0], gh(campFire[0], campFire[1]) + 0.9, campFire[1]);
@@ -227,6 +240,7 @@ export function build(api) {
       fxl[0].decay = 2;
       thracians = wantCamp();
       thrGroup.visible = thracians;
+      wagon.show(wantWagon());
     },
     update(dt, t) {
       const n = night();

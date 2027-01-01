@@ -49,7 +49,7 @@ test('the Farewell comes after the Duel and before the Night Raid, with its own 
 test('a save from before the Farewell resumes at the same chapter by its id', () => {
   assert.equal(progressChapter({ chapter: 4, id: 'dolon', done: false }), chapterNumber('dolon'));
   assert.equal(chapterNumber('dolon'), N + 1);
-  assert.equal(progressChapter({ chapter: 10, id: 'games', done: true }), chapterNumber('games'));
+  assert.equal(progressChapter({ chapter: 10, id: 'games', done: true }), chapterNumber('games') + 1, 'the last chapter then; the next one is open');
 });
 
 test('the new bodies: Hector bare-headed, the women, the heralds; Ajax the champion fights by stats of his own', () => {
