@@ -5,7 +5,7 @@
  * told. Continue starts the next chapter; the last leg leads home, to the victory.
  *
  * Mode 'voyage' (main.js): setMode('voyage', { to }) where `to` is the 1-based chapter number,
- * or CHAPTERS.length + 1 for the homecoming.
+ * or CHAPTERS.length + 1 for the end of the poem.
  */
 import { CHAPTERS, LEGS, LINES, PLACES, earnedGear, heroOf } from '../game/chapters.js';
 import { lineSeconds, ttsHold, voiceLine } from '../game/story.js';
@@ -143,14 +143,14 @@ export function createVoyage(ctx) {
     S.li = -1;
     S.lineLeft = 0.8;
     S.said = null;
-    root.classList.remove('is-told');
+    root.classList.add('is-told'); // no empty text panel before the first line
     S.t = 0;
     S.done = false;
     S.wake.length = 0;
     btnGo.hidden = true;
     btnSkip.hidden = false;
     const ch = S.to <= CHAPTERS.length ? CHAPTERS[S.to - 1] : null;
-    topK.textContent = ch ? `${ch.book} · Next: ${ch.title}` : 'The homecoming';
+    topK.textContent = ch ? `${ch.book} · Next: ${ch.title}` : 'The end of the poem';
     topT.textContent = S.leg.title;
     btnGo.textContent = ch ? `Onward · ${ch.title}` : 'The end';
     renderGear();
@@ -501,6 +501,7 @@ export function createVoyage(ctx) {
           grk.textContent = L.greek || '';
           txt.textContent = L.text;
           cite.textContent = L.cite ? `Iliad ${L.cite}` : '';
+          root.classList.remove('is-told');
           const v = { ...voiceLine(key), map: true };
           ctx.events.emit('voice', v);
           S.said = v;
