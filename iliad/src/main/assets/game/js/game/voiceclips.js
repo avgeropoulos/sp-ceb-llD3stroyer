@@ -102,7 +102,7 @@ export const CLIP_SECONDS = {
   hectorFate: 8.97,
   hectorFears: 8.38,
   hectorFlees: 7.04,
-  hectorGifts: 6.74,
+  hectorGifts: 7.56,
   hectorKnows: 6.48,
   hectorLifted: 10.11,
   hectorPrays: 9.72,

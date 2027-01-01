@@ -180,7 +180,7 @@ test('the farewell: the helmet comes off when he stands still, he holds his son,
   const helmet = r.props.find((m) => m.name === 'helmet');
   const boy = r.props.find((m) => m.name === 'astyanax');
   assert.ok(helmet.parent && boy.parent);
-  r.until(() => r.story.holding, 10);
+  r.until(() => r.story.holding, 20); // the nurse comes after him first
   assert.equal(r.hidden.at(-1), true, 'his own hands make room for the boy');
   r.until(() => /Pray for your son/.test(r.obj()), 20);
   assert.ok(Math.hypot(boy.position.x - r.player.pos.x, boy.position.z - r.player.pos.z) < 0.9, 'in his arms');
@@ -212,6 +212,31 @@ test('changing weapon takes the helmet off at once; leaving mid-scene puts every
   assert.ok(r.props.every((m) => !m.parent));
 });
 
+test('the boy goes from arms to arms: Hector is held for the talk, and they come to him if he walks off after it', () => {
+  for (const view of ['first', 'third']) {
+    const r = rig(view);
+    r.story.start(N);
+    r.until(() => /Go to Andromache/.test(r.obj()));
+    r.near('Andromache');
+    r.until(() => r.said.includes('andromachePleads'), 30);
+    r.until(() => /Take off your helmet/.test(r.obj()), 150, () => assert.equal(r.player.moveLocked, true, 'held for the talk'));
+    assert.equal(r.player.moveLocked, false, 'free to stir, or to stand still');
+    const gap = (o) => Math.hypot(o.pos.x - r.player.pos.x, o.pos.z - r.player.pos.z);
+    const boy = r.props.find((m) => m.name === 'astyanax');
+    r.player.pos.x += 20;
+    r.until(() => r.story.holding, 30);
+    assert.ok(gap(r.find('The nurse')) < 4, `${view}: the nurse has come to him`);
+    assert.ok(gap({ pos: boy.position }) < 4, `${view}: the boy with her`);
+    r.until(() => /Pray for your son/.test(r.obj()), 20);
+    assert.equal(r.player.moveLocked, false);
+    r.player.pos.z += 15;
+    r.until(() => !r.story.holding, 60);
+    assert.ok(gap(r.find('Andromache')) < 2.5, `${view}: his mother has come to him`);
+    assert.equal(r.player.moveLocked, false);
+    r.story.stop();
+  }
+});
+
 /** To the fight with Ajax, by "Fight again". */
 function toAjax(r) {
   r.story._S.checkpoint = { index: N - 1, part: 'duelAjax' };
@@ -236,6 +261,8 @@ test('the duel: only blows past the shield tell; he shoves you off after each; s
   };
   blow({ guarded: true });
   blow({ kind: 'bash', damage: 4 });
+  blow({ kind: 'bleed', damage: 3 }); // the crossing cuts bleed him even when the shield took both
+  blow({ damage: 3, stun: true });
   blow({ byPlayer: false });
   assert.equal(r.story.stats.ajaxHits, 0);
   blow();

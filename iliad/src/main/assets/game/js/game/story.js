@@ -1059,7 +1059,6 @@ export function createStory(ctx) {
       yield arrived(nurse, nAt, 0.4, 4);
       nurse.hasGoal = false;
       facePlayer(nurse);
-      p.moveLocked = false;
       yield say('andromachePleads', 'andromacheAll');
       facePlayer(wife);
       yield say('hectorAnswers', 'hectorFears');
@@ -1070,6 +1069,7 @@ export function createStory(ctx) {
       sound('play', 'babyCry', { at: boy.at, volume: 1, prio: 5 });
       faceTo(nurse, 2 * nurse.pos.x - p.pos.x, 2 * nurse.pos.z - p.pos.z);
       yield cry6;
+      p.moveLocked = false;
       objective('Take off your helmet', { sub: 'Stand still, or change weapon', marker: nurse });
       let swapped = false;
       on('weaponSwitch', () => {
@@ -1077,11 +1077,19 @@ export function createStory(ctx) {
       });
       yield* standStill(2, () => swapped);
       clearObjective();
+      p.moveLocked = true;
       loadout({ sword: false, shield: false, spears: 0, fists: true, weapon: 'fists' });
       S.bareHead = true;
       const hAt = at(2.5, third ? -0.9 : -0.4);
       helmet = storyProp('helmet', hAt[0], hAt[2], p.yaw + PI + 0.5);
       sound('play', 'shieldUp', { volume: 0.5 });
+      // He may have walked off before he stood still: they come to him, so the boy goes from arms to arms.
+      if (distTo(nurse) > 3.6) {
+        const w = at(2.3, third ? 0.85 : 1.1);
+        runTo(wife, w[0], w[2], true, 1.6);
+        yield* comeUp(nurse, third ? at(2.7, 2.35) : at(2.5, -1.5));
+        facePlayer(wife);
+      }
       const laugh = say('helmetOff');
       yield 1.0;
       facePlayer(nurse);
@@ -1091,23 +1099,22 @@ export function createStory(ctx) {
       boy.by = p;
       armsOut(nurse, false);
       yield laugh;
+      p.moveLocked = false;
       objective('Pray for your son', { sub: 'Stand still' });
       yield* standStill(2.5);
       clearObjective();
+      p.moveLocked = true;
       boy.lift = third ? 0.42 : 0.16; // he lifts him up to the gods
       yield say('hectorPrays');
       boy.lift = 0;
       // He gives him to his mother (6.482-484).
       const near = [p.pos.x - Math.sin(p.yaw) * 1.4, 0, p.pos.z - Math.cos(p.yaw) * 1.4];
-      if (distTo(wife) > 2.2) {
-        runTo(wife, near[0], near[2], false);
-        yield arrived(wife, near, 0.9, 4);
-        wife.hasGoal = false;
-      }
+      if (distTo(wife) > 2.2) yield* comeUp(wife, near, distTo(wife) > 4);
       facePlayer(wife);
       boy.by = wife;
       armsOut(wife, true);
       S.holding = false;
+      p.moveLocked = false;
       yield say('andromacheTears', 'hectorFate');
       // She goes home, often turning back (6.495-496); he takes up his helmet and goes out to war.
       runTo(nurse, gate[0], gate[2] - 9, false);
@@ -1942,6 +1949,23 @@ export function createStory(ctx) {
     return { mesh, remove };
   }
 
+  /**
+   * Someone comes up to `to` beside the hero, inside the scene's bounds, and turns to him.
+   * One held up on the way (a tree, a wall) is put there.
+   */
+  function* comeUp(a, to, run = true) {
+    const b = ctx.world && ctx.world.bounds;
+    if (b) {
+      to[0] = clamp(to[0], b.minX, b.maxX);
+      to[2] = clamp(to[2], b.minZ, b.maxZ);
+    }
+    runTo(a, to[0], to[2], run, run ? 1.6 : 1);
+    yield arrived(a, to, 0.9, 3 + Math.hypot(a.pos.x - to[0], a.pos.z - to[2]) / 2);
+    a.hasGoal = false;
+    if (Math.hypot(a.pos.x - to[0], a.pos.z - to[2]) > 0.9) a.pos.set(to[0], groundY(to[0], to[2]), to[2]);
+    facePlayer(a);
+  }
+
   /** Holds someone's arms out before him, round what he carries (or lets them fall). */
   function armsOut(a, on) {
     if (a && a.visual && a.visual.anim) a.visual.anim.setGuard(on);
@@ -2047,7 +2071,8 @@ export function createStory(ctx) {
     let hitAt = -9;
     let shoveAt = Infinity;
     on('hit', (e) => {
-      if (!e || e.target !== ajax || !e.byPlayer || e.guarded || !(e.damage > 0) || e.kind === 'bash') return;
+      if (!e || e.target !== ajax || !e.byPlayer || e.guarded || !(e.damage > 0)) return;
+      if (e.kind === 'bash' || e.kind === 'bleed' || e.stun) return; // a wound that bleeds on is no new blow
       if (S.t - hitAt < 0.7 || S.stats.ajaxHits >= BLOWS || S.t >= night) return; // one blow of a sweep
       hitAt = S.t;
       S.stats.ajaxHits++;

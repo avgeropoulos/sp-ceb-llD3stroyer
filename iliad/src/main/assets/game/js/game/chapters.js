@@ -90,7 +90,7 @@ export const LINES = {
   hectorKnows: { speaker: 'Hector', text: 'Ajax, do not try me like a feeble child. I know war well. I know how to swing my shield to the right and to the left.', cite: '7.234-241' },
   idaeusNight: { speaker: 'Idaeus', text: 'Fight no more, dear sons. Zeus loves you both, and you are both fine spearmen. But night is here, and it is good to give way to the night.', greek: 'ΝΥΞ Δ’ ΗΔΗ ΤΕΛΕΘΕΙ· ΑΓΑΘΟΝ ΚΑΙ ΝΥΚΤΙ ΠΙΘΕΣΘΑΙ', cite: '7.279-282' },
   ajaxYields: { speaker: 'Ajax', text: 'Let Hector say it first. It was he who called out our best. If he will stop, so will I.', cite: '7.284-286' },
-  hectorGifts: { speaker: 'Hector', text: 'Ajax, let us give each other gifts, so that men may say: these two fought in heart-devouring hate, and parted as friends.', cite: '7.288-302' },
+  hectorGifts: { speaker: 'Hector', text: 'Ajax, let us give each other gifts, so that men may say: they fought with all the anger in their hearts, and then they made peace, and went home friends.', cite: '7.288-302' },
   giftsGiven: { speaker: 'Narrator', text: 'Hector gave him a silver-studded sword, with its sheath and its belt, and Ajax gave a war belt bright with purple. So they parted.', cite: '7.303-307' },
 
   // ---- Books VIII–X (map) ----
@@ -366,7 +366,7 @@ export const END_CARDS = {
   returns: { quote: 'So Achilles raged everywhere with his spear, like a god, and his invincible hands were spattered with blood.', cite: 'Iliad 20.490-503' },
   thersites: { quote: 'Odysseus has done a thousand fine things, but this is the best thing he has done among the Argives.', cite: 'Iliad 2.272-274' },
   duel: { quote: 'But Aphrodite snatched him up, easily, as a god can, and hid him in thick mist.', cite: 'Iliad 3.380-382' },
-  farewell: { quote: 'I know this well in my heart: a day will come when sacred Troy will fall, and Priam with it, and the people of Priam of the strong ash spear.', cite: 'Iliad 6.447-449' },
+  farewell: { quote: 'I am sure of it, heart and mind: holy Troy will be destroyed one day, and Priam the great spearman, and all his people with him.', cite: 'Iliad 6.447-449' },
   dolon: { quote: 'They drove the horses to the hollow ships, and Odysseus hung the bloody spoils of Dolon on the stern, for Athena.', cite: 'Iliad 10.570-571' },
   alone: { quote: 'Ajax came near, carrying his shield like a tower, and the Trojans scattered.', cite: 'Iliad 11.485-486' },
   trench: { quote: 'Three times great Achilles shouted across the trench, and three times the Trojans were thrown into confusion.', cite: 'Iliad 18.228-229' },
