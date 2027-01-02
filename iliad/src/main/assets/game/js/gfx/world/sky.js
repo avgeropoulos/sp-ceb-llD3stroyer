@@ -18,17 +18,32 @@ const DEG = Math.PI / 180;
 export const SKY_SCALE = 0.2;
 const NO_TINT = [1, 1, 1];
 
+/**
+ * The sky's shoulder. Preetham's forward glow round a sun that stands in the view is many times
+ * the radiance of the blue beside it, and the tone map turns all of it to one white sheet. A
+ * preset's `glare` is the luminance (linear, before exposure) the glow may approach but not pass:
+ * l' = l / (1 + min(l, GLARE_CAP·glare) / glare), the colour kept. The cap leaves the sun's disc,
+ * thousands of times brighter, white. 0 or absent: no shoulder. The same curve is in the Sky's
+ * shader, the fog's GLSL twin and skyRadiance, so far hills still fade into the sky they meet.
+ */
+export const GLARE_CAP = 12;
+/** Scale of a sky colour of luminance `l` under a preset's glare. */
+export function glareScale(l, glare) {
+  return glare > 0 ? 1 / (1 + Math.min(l, GLARE_CAP * glare) / glare) : 1;
+}
+
 /** Colour saturation of the sky as captured into the environment map. */
 export const ENV_SATURATION = 0.5;
 
 export const PRESETS = {
   // Dawn looks west, away from the sun: a pale sky (tint) over a cliff in low, soft light, not a
   // night sky over a noon cliff. Dusk looks into the sun: a warm gradient, not a white blow-out.
+  // glare: the sky's shoulder (GLARE_CAP), on every sky whose sun a turned head can look toward.
   dawn: { elev: 3.5, az: [0.5, 0.87], turbidity: 5.2, rayleigh: 2.1, mie: 0.0062, mieG: 0.85, exposure: 2.3, fog: 0.0009, sun: 1.6, hemi: 0.2, env: 0.5, clouds: 0.12, cloudDensity: 0.45, haze: 0.9, tint: [3.38, 2.29, 2.65] },
-  morning: { elev: 22, az: [0.36, 0.93], turbidity: 4.4, rayleigh: 1.5, mie: 0.0048, mieG: 0.82, exposure: 1.1, fog: 0.00072, sun: 3.3, hemi: 0.2, env: 0.5, clouds: 0, cloudDensity: 0.38, haze: 0.75 },
-  noon: { elev: 58, az: [0.5, 0.35], turbidity: 3.6, rayleigh: 1.2, mie: 0.0042, mieG: 0.8, exposure: 0.92, fog: 0.00068, sun: 3.6, hemi: 0.2, env: 0.55, clouds: 0, cloudDensity: 0.35, haze: 0.7 },
-  afternoon: { elev: 30, az: [0.66, -0.75], turbidity: 4.6, rayleigh: 1.45, mie: 0.0052, mieG: 0.83, exposure: 1.02, fog: 0.00075, sun: 3.4, hemi: 0.2, env: 0.52, clouds: 0, cloudDensity: 0.38, haze: 0.8 },
-  dusk: { elev: 4, az: [0.42, -0.91], turbidity: 5, rayleigh: 3.4, mie: 0.004, mieG: 0.9, exposure: 1.2, fog: 0.00095, sun: 4.4, hemi: 0.5, env: 1.1, clouds: 0.12, cloudDensity: 0.45, haze: 1, tint: [1.0, 0.74, 0.84],
+  morning: { elev: 22, az: [0.36, 0.93], turbidity: 4.4, rayleigh: 1.5, mie: 0.0048, mieG: 0.82, exposure: 1.1, fog: 0.00072, sun: 3.3, hemi: 0.2, env: 0.5, clouds: 0, cloudDensity: 0.38, haze: 0.75, glare: 0.9 },
+  noon: { elev: 58, az: [0.5, 0.35], turbidity: 3.6, rayleigh: 1.2, mie: 0.0042, mieG: 0.8, exposure: 0.92, fog: 0.00068, sun: 3.6, hemi: 0.2, env: 0.55, clouds: 0, cloudDensity: 0.35, haze: 0.7, glare: 1.1 },
+  afternoon: { elev: 30, az: [0.66, -0.75], turbidity: 4.6, rayleigh: 1.45, mie: 0.0052, mieG: 0.83, exposure: 1.02, fog: 0.00075, sun: 3.4, hemi: 0.2, env: 0.52, clouds: 0, cloudDensity: 0.38, haze: 0.8, glare: 0.9 },
+  dusk: { elev: 4, az: [0.42, -0.91], turbidity: 5, rayleigh: 3.4, mie: 0.004, mieG: 0.9, exposure: 1.2, fog: 0.00095, sun: 4.4, hemi: 0.5, env: 1.1, clouds: 0.12, cloudDensity: 0.45, haze: 1, tint: [1.0, 0.74, 0.84], glare: 0.9,
     // Homer's oînops póntos: under the low red sun the deep water turns the colour of dark wine.
     seaShallow: [0.11, 0.05, 0.06], seaDeep: [0.03, 0.006, 0.014], chop: 0.34 },
   // Nightfall (the Night Raid): the sun just under the ridge, a cold blue sky, a dim warm horizon.
@@ -134,7 +149,7 @@ export function skyCoefficients(sun, turbidity, rayleigh, mie) {
  * Sky radiance (linear, pre-exposure) in a world direction; the Sky fragment shader without
  * clouds or sun disc, times the preset's tint.
  */
-export function skyRadiance(dir, sun, coef, mieG, out = [0, 0, 0], tint = NO_TINT, grey = 0) {
+export function skyRadiance(dir, sun, coef, mieG, out = [0, 0, 0], tint = NO_TINT, grey = 0, glare = 0) {
   const za = Math.acos(Math.max(0, dir[1]));
   const inv = 1 / (Math.cos(za) + 0.15 * Math.pow(93.885 - za / DEG, -1.253));
   const sR = 8.4e3 * inv;
@@ -159,6 +174,10 @@ export function skyRadiance(dir, sun, coef, mieG, out = [0, 0, 0], tint = NO_TIN
     // A preset's grey pulls the colour toward its own luminance (the storm's lead-grey overcast).
     const l = 0.2126 * out[0] + 0.7152 * out[1] + 0.0722 * out[2];
     for (let i = 0; i < 3; i++) out[i] += (l - out[i]) * grey;
+  }
+  if (glare > 0) {
+    const k = glareScale(0.2126 * out[0] + 0.7152 * out[1] + 0.0722 * out[2], glare);
+    for (let i = 0; i < 3; i++) out[i] *= k;
   }
   return out;
 }
@@ -200,6 +219,7 @@ uniform float wSunE;
 uniform float wMieG;
 uniform vec3 wSkyTint;
 uniform float wSkyGrey;
+uniform float wSkyGlare;
 vec3 wSkyRadiance( vec3 dir ) {
   float za = acos( max( 0.0, dir.y ) );
   float inv = 1.0 / ( cos( za ) + 0.15 * pow( 93.885 - za * 57.2957795, -1.253 ) );
@@ -213,7 +233,8 @@ vec3 wSkyRadiance( vec3 dir ) {
   vec3 lin = pow( base * ( 1.0 - fex ), vec3( 1.5 ) );
   lin *= mix( vec3( 1.0 ), pow( base * fex, vec3( 0.5 ) ), clamp( pow( 1.0 - wSunDir.y, 5.0 ), 0.0, 1.0 ) );
   vec3 c = ( ( lin + 0.1 * fex ) * 0.04 + vec3( 0.0, 0.0003, 0.00075 ) ) * ${SKY_SCALE.toFixed(4)} * wSkyTint;
-  return mix( c, vec3( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) ), wSkyGrey );
+  c = mix( c, vec3( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) ), wSkyGrey );
+  return c / ( 1.0 + min( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) * wSkyGlare, ${GLARE_CAP.toFixed(1)} ) );
 }
 `;
 
@@ -231,14 +252,17 @@ function scaledSky(saturation = 1) {
   m.uniforms.skyTint = { value: new THREE.Vector3(1, 1, 1) };
   // skyGrey: a preset's pull toward grey (the storm), a uniform like the tint.
   m.uniforms.skyGrey = { value: 0 };
+  // skyGlare: 1 / the preset's glare (0: no shoulder); see GLARE_CAP.
+  m.uniforms.skyGlare = { value: 0 };
   const grey = `vec3 skyC = texColor * ${SKY_SCALE.toFixed(4)} * skyTint;
-      skyC = mix( skyC, vec3( dot( skyC, vec3( 0.2126, 0.7152, 0.0722 ) ) ), skyGrey );`;
+      skyC = mix( skyC, vec3( dot( skyC, vec3( 0.2126, 0.7152, 0.0722 ) ) ), skyGrey );
+      skyC /= 1.0 + min( dot( skyC, vec3( 0.2126, 0.7152, 0.0722 ) ) * skyGlare, ${GLARE_CAP.toFixed(1)} );`;
   const out = saturation < 1
     ? `${grey}
       gl_FragColor = vec4( mix( vec3( dot( skyC, vec3( 0.2126, 0.7152, 0.0722 ) ) ), skyC, ${saturation.toFixed(3)} ), 1.0 );`
     : `${grey}
       gl_FragColor = vec4( skyC, 1.0 );`;
-  m.fragmentShader = `uniform vec3 skyTint;\nuniform float skyGrey;\n${m.fragmentShader.replace('gl_FragColor = vec4( texColor, 1.0 );', out)}`;
+  m.fragmentShader = `uniform vec3 skyTint;\nuniform float skyGrey;\nuniform float skyGlare;\n${m.fragmentShader.replace('gl_FragColor = vec4( texColor, 1.0 );', out)}`;
   if (!m.fragmentShader.includes(`* ${SKY_SCALE.toFixed(4)}`)) console.warn('world: Sky shader patch did not apply');
   return s;
 }
@@ -294,6 +318,7 @@ export function createSky(ctx) {
     wMieG: { value: 0.8 },
     wSkyTint: { value: new THREE.Vector3(1, 1, 1) },
     wSkyGrey: { value: 0 },
+    wSkyGlare: { value: 0 },
   };
 
   const state = {
@@ -325,6 +350,7 @@ export function createSky(ctx) {
     const t = p.tint || NO_TINT;
     u.skyTint.value.set(t[0], t[1], t[2]);
     u.skyGrey.value = p.grey || 0;
+    u.skyGlare.value = p.glare > 0 ? 1 / p.glare : 0;
     // The sun disc (a float uniform: no recompile). The env capture never shows it (it would
     // print a hot spot into every reflection); the visible sky hides it where the preset says
     // the sun never looks down (disc: 0, the underworld).
@@ -348,6 +374,8 @@ export function createSky(ctx) {
     const grey = p.grey || 0;
     fogUniforms.wSkyTint.value.set(tint[0], tint[1], tint[2]);
     fogUniforms.wSkyGrey.value = grey;
+    const glare = p.glare || 0;
+    fogUniforms.wSkyGlare.value = glare > 0 ? 1 / glare : 0;
 
     // Direct sun: transmittance along the sun ray (golden at low elevations).
     // Raised to a power < 1 so a very low sun stays golden rather than blood red.
@@ -372,7 +400,7 @@ export function createSky(ctx) {
       for (let j = 0; j < 12; j++) {
         const a = (j / 12) * Math.PI * 2;
         const w = Math.sin(el + 0.1);
-        skyRadiance([Math.cos(el) * Math.cos(a), Math.sin(el), Math.cos(el) * Math.sin(a)], sun, coef, p.mieG, tmp, tint, grey);
+        skyRadiance([Math.cos(el) * Math.cos(a), Math.sin(el), Math.cos(el) * Math.sin(a)], sun, coef, p.mieG, tmp, tint, grey, glare);
         avg[0] += tmp[0] * w;
         avg[1] += tmp[1] * w;
         avg[2] += tmp[2] * w;
@@ -400,10 +428,10 @@ export function createSky(ctx) {
     const eCliff = state.sunIntensity * Math.max(0, key[0]) * 0.8 + eSky;
     cliffMat.color.setRGB((rock[0] * eCliff) / Math.PI, (rock[1] * eCliff) / Math.PI, (rock[2] * eCliff) / Math.PI, THREE.LinearSRGBColorSpace);
     // Fog colour for unpatched materials: the tone-mapped forward horizon (fog mixes after tone mapping).
-    const hz = skyRadiance([0, 0.03, -1], sun, coef, p.mieG, [0, 0, 0], tint, grey);
+    const hz = skyRadiance([0, 0.03, -1], sun, coef, p.mieG, [0, 0, 0], tint, grey, glare);
     // Sea seen at a grazing angle mirrors the horizon; water reflections that dip below the
     // horizon must not pick up something darker.
-    const hzR = skyRadiance([1, 0.02, 0], sun, coef, p.mieG, [0, 0, 0], tint, grey);
+    const hzR = skyRadiance([1, 0.02, 0], sun, coef, p.mieG, [0, 0, 0], tint, grey, glare);
     seaMat.color.setRGB(hzR[0] * 0.8, hzR[1] * 0.82, hzR[2] * 0.85, THREE.LinearSRGBColorSpace);
     state.horizon.setRGB(hz[0], hz[1], hz[2], THREE.LinearSRGBColorSpace);
     const tm = acesFilmic(hz, p.exposure);
