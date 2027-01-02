@@ -828,6 +828,34 @@ function paintStraw(g, P, seed) {
   g.restore();
 }
 
+/**
+ * The folds a hanging cloth falls into, painted (the skirts and cloaks are a few quads): soft
+ * vertical shade and light, tileable across the tile, deepening toward the hem at the bottom,
+ * with the cloth a little darker there where the ground and the body shade it.
+ */
+function paintFolds(g, P, seed, k = 1) {
+  const r = rng(seed + 400);
+  const ph = [r() * 6.283, r() * 6.283, r() * 6.283];
+  g.save();
+  for (let x = 0; x < P; x++) {
+    const a = (x / P) * Math.PI * 2;
+    const f = 0.55 * Math.sin(a * 5 + ph[0]) + 0.3 * Math.sin(a * 8 + ph[1]) + 0.15 * Math.sin(a * 13 + ph[2]);
+    const gr = g.createLinearGradient(0, 0, 0, P);
+    const col = f < 0 ? '0,0,0' : '255,244,224';
+    const top = Math.abs(f) * (f < 0 ? 0.1 : 0.04) * k, bot = Math.abs(f) * (f < 0 ? 0.42 : 0.16) * k;
+    gr.addColorStop(0, `rgba(${col},${top.toFixed(3)})`);
+    gr.addColorStop(1, `rgba(${col},${bot.toFixed(3)})`);
+    g.fillStyle = gr;
+    g.fillRect(x, 0, 1, P);
+  }
+  const hem = g.createLinearGradient(0, P * 0.55, 0, P);
+  hem.addColorStop(0, 'rgba(0,0,0,0)');
+  hem.addColorStop(1, `rgba(0,0,0,${(0.16 * k).toFixed(3)})`);
+  g.fillStyle = hem;
+  g.fillRect(0, 0, P, P);
+  g.restore();
+}
+
 /** A woven border band (hem at the bottom of the tile, so at the hem of a skirt or cloak). */
 function paintBorder(g, P, col, o = {}) {
   g.save();
@@ -1725,7 +1753,7 @@ const CLOTH_SPEC = {
   faceS: { tex: 'skinPersian', tint: 'rgb(236,226,216)', paint: (g, P) => paintSkin(g, P, 0xa77a58, 17), face: true },
   hair: { paint: (g, P) => paintHair(g, P, 0x2c1f15, 18) },
   linen: { tex: 'linen', paint: (g, P) => paintCloth(g, P, 0xd8ceb4, 19, 0.7), deco: paintLinen },
-  crimson: { tex: 'crimson', paint: (g, P) => paintCloth(g, P, 0x8a1c16, 20) },
+  crimson: { tex: 'crimson', paint: (g, P) => paintCloth(g, P, 0x8a1c16, 20), deco: (g, P) => paintFolds(g, P, 100) },
   leather: { tex: 'leather', paint: (g, P) => paintLeather(g, P, 0x6e4a2c, 21) },
   leatherDark: { tex: 'leather', tint: 'rgb(130,110,100)', paint: (g, P) => paintLeather(g, P, 0x3e2a1c, 22) },
   wood: { tex: 'wood', paint: (g, P) => paintWood(g, P, 0x8a6a45, 23) },
@@ -1737,9 +1765,9 @@ const CLOTH_SPEC = {
   robeB: { tex: 'persianRobeB', paint: (g, P) => paintPattern(g, P, 'robeB', 28) },
   robeC: { tex: 'persianRobeC', paint: (g, P) => paintPattern(g, P, 'robeC', 29) },
   leopard: { paint: (g, P) => paintLeopard(g, P, 30) },
-  tunicRed: { tex: 'linen', tint: '#9c3a26', paint: (g, P) => paintCloth(g, P, 0x8e3622, 31) },
-  tunicBlue: { tex: 'linen', tint: '#4a5a86', paint: (g, P) => paintCloth(g, P, 0x3c4a72, 32) },
-  tunicOchre: { tex: 'linen', tint: '#b88a3a', paint: (g, P) => paintCloth(g, P, 0xa67a34, 33) },
+  tunicRed: { tex: 'linen', tint: '#9c3a26', paint: (g, P) => paintCloth(g, P, 0x8e3622, 31), deco: (g, P) => paintFolds(g, P, 101) },
+  tunicBlue: { tex: 'linen', tint: '#4a5a86', paint: (g, P) => paintCloth(g, P, 0x3c4a72, 32), deco: (g, P) => paintFolds(g, P, 102) },
+  tunicOchre: { tex: 'linen', tint: '#b88a3a', paint: (g, P) => paintCloth(g, P, 0xa67a34, 33), deco: (g, P) => paintFolds(g, P, 103) },
   // the face inside a Corinthian helmet: in deep shade, only the eyes catch light
   faceH: { tex: 'skinGreek', paint: (g, P) => paintSkin(g, P, SKIN.skinG, 34), face: true },
   trouserDiamond: { paint: (g, P) => paintPattern(g, P, 'trouserDiamond', 35) },
@@ -1748,12 +1776,12 @@ const CLOTH_SPEC = {
   feltDark: { tex: 'felt', tint: 'rgb(150,110,80)', paint: (g, P) => noiseFill(g.canvas, 0x7a5a3a, [16, 12, 10], 6, 4, 38, true) },
   straw: { paint: (g, P) => paintStraw(g, P, 39) },
   dogskin: { paint: (g, P) => paintHair(g, P, 0x6a4a30, 40) },
-  wool: { paint: (g, P) => paintCloth(g, P, 0x9a8a6c, 41) },
+  wool: { paint: (g, P) => paintCloth(g, P, 0x9a8a6c, 41), deco: (g, P) => paintFolds(g, P, 107) },
   horsehair: { paint: (g, P) => paintStrands(g, P, 0x6a1a12, 42) },
   faceC: { tex: 'skinGreek', tint: 'rgb(226,206,190)', paint: (g, P) => paintSkin(g, P, 0x9a6a4a, 44), face: true },
   skinC: { tex: 'skinGreek', tint: 'rgb(226,206,190)', paint: (g, P) => paintSkin(g, P, 0x9a6a4a, 45) },
   fleece: { tex: 'felt', tint: 'rgb(236,228,210)', paint: (g, P) => paintHair(g, P, 0xd6ccb4, 46) },
-  ash: { tex: 'linen', tint: 'rgb(112,118,128)', paint: (g, P) => paintCloth(g, P, 0x5c626c, 47, 0.7) },
+  ash: { tex: 'linen', tint: 'rgb(112,118,128)', paint: (g, P) => paintCloth(g, P, 0x5c626c, 47, 0.7), deco: (g, P) => paintFolds(g, P, 113) },
   faceY: { tex: 'skinGreek', paint: (g, P) => paintSkin(g, P, SKIN.skinG, 72), face: true },
   faceF: { tex: 'skinGreek', tint: 'rgb(250,236,224)', paint: (g, P) => paintSkin(g, P, 0xc8977a, 73), face: true },
   faceO: { tex: 'skinGreek', tint: 'rgb(220,200,186)', paint: (g, P) => paintSkin(g, P, 0x9a6a4c, 74), face: true },
@@ -1762,19 +1790,19 @@ const CLOTH_SPEC = {
   skinF: { tex: 'skinGreek', tint: 'rgb(250,236,224)', paint: (g, P) => paintSkin(g, P, 0xc8977a, 76) },
   hairWhite: { paint: (g, P) => paintHair(g, P, 0xc2bcb0, 77) },
   // undyed linen: warm, a little grey, never paper-white
-  linenPlain: { tex: 'linen', tint: 'rgb(222,208,180)', paint: (g, P) => paintCloth(g, P, 0xc8bb9a, 78, 0.7) },
-  linenPurple: { tex: 'linen', tint: 'rgb(222,208,180)', paint: (g, P) => paintCloth(g, P, 0xc8bb9a, 79, 0.7), deco: (g, P) => paintBorder(g, P, 'rgba(92,30,86,0.95)', { top: true }) },
-  woolRed: { paint: (g, P) => paintCloth(g, P, 0x7e3a28, 80, 1.3), deco: (g, P) => paintBorder(g, P, 'rgba(40,24,20,0.85)', { h: 0.05, at: 0.03 }) },
-  patched: { paint: paintPatched },
+  linenPlain: { tex: 'linen', tint: 'rgb(222,208,180)', paint: (g, P) => paintCloth(g, P, 0xc8bb9a, 78, 0.7), deco: (g, P) => paintFolds(g, P, 104) },
+  linenPurple: { tex: 'linen', tint: 'rgb(222,208,180)', paint: (g, P) => paintCloth(g, P, 0xc8bb9a, 79, 0.7), deco: (g, P) => (paintFolds(g, P, 105), paintBorder(g, P, 'rgba(92,30,86,0.95)', { top: true })) },
+  woolRed: { paint: (g, P) => paintCloth(g, P, 0x7e3a28, 80, 1.3), deco: (g, P) => (paintFolds(g, P, 106), paintBorder(g, P, 'rgba(40,24,20,0.85)', { h: 0.05, at: 0.03 })) },
+  patched: { paint: paintPatched, deco: (g, P) => paintFolds(g, P, 111) },
   boarTusk: { paint: paintBoarTusk },
-  peplosW: { paint: (g, P) => paintPeplos(g, P, 0xe4e2dc, 'rgba(190,150,60,0.95)', 'rgba(160,150,170,0.5)', 81) },
-  peplosA: { paint: (g, P) => paintPeplos(g, P, 0x3a4a78, 'rgba(200,160,70,0.95)', 'rgba(220,200,150,0.55)', 82) },
+  peplosW: { paint: (g, P) => paintPeplos(g, P, 0xe4e2dc, 'rgba(190,150,60,0.95)', 'rgba(160,150,170,0.5)', 81), deco: (g, P) => paintFolds(g, P, 108) },
+  peplosA: { paint: (g, P) => paintPeplos(g, P, 0x3a4a78, 'rgba(200,160,70,0.95)', 'rgba(220,200,150,0.55)', 82), deco: (g, P) => paintFolds(g, P, 109) },
   aegis: { paint: paintAegis },
   flowers: { paint: paintFlowers },
-  rags: { paint: paintRags },
+  rags: { paint: paintRags, deco: (g, P) => paintFolds(g, P, 112) },
   oxhide: { paint: (g, P) => paintOxhide(g, P, 0xdccfb2, 0x2a1c14, 84) },
   oxhideRed: { paint: (g, P) => paintOxhide(g, P, 0xd8c8a8, 0x7c3c1f, 85) },
-  mycKilt: { paint: paintMycKilt },
+  mycKilt: { paint: paintMycKilt, deco: (g, P) => paintFolds(g, P, 110) },
   hideTan: { tex: 'leather', paint: (g, P) => paintLeather(g, P, 0x9a6e44, 86) },
 };
 
