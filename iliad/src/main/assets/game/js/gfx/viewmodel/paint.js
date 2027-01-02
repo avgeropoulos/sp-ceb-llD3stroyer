@@ -1,6 +1,6 @@
 /**
  * Procedural canvas textures for the viewmodel (close-up detail the shared textures don't need):
- * the arm atlas (skin, leather wrist wrap, crimson sleeve, bronze ring), the weapon atlas (iron,
+ * the arm atlas (skin, leather wrist wrap, crimson sleeve, bronze ring), the weapon atlas (the blade,
  * bronze, ash, leather cord) and the aspis bronze face and wooden interior.
  *
  * Each set is painted into float buffers (albedo, height, roughness, metalness) and baked to an
@@ -183,8 +183,8 @@ const CRIMSON = [0.50, 0.085, 0.07];
 const BRONZE = [0.83, 0.60, 0.36];
 const BRONZE_DARK = [0.42, 0.28, 0.15];
 const PATINA = [0.30, 0.40, 0.30];
-const IRON = [0.6, 0.6, 0.6];
-const RUST = [0.45, 0.25, 0.12];
+// The Iliad's blades are bronze ("the pitiless bronze"): a paler, harder alloy than the fittings, kept bright.
+const BLADE = [0.88, 0.67, 0.4];
 const ASH = [0.6, 0.45, 0.3]; // oiled ash
 
 // ---------------------------------------------------------------------------------------------
@@ -413,15 +413,17 @@ export const WEAPON_UV = {
   grip: [0.75, 0.5, 1, 1],
 };
 
-function ironPixel(P, i, u, v, n1, n2, fullerW, base) {
+function bladePixel(P, i, u, v, n1, n2, fullerW, base) {
   const c = Math.abs(u - 0.5) * 2; // 0 at the spine, 1 at the edges
   const fuller = fullerW > 0 ? 1 - smoothstep(fullerW * 0.75, fullerW, c) : 0;
   const edge = smoothstep(0.78, 0.9, c);
   const shade = 1 + 0.06 * n1 - 0.22 * fuller + 0.14 * edge;
   P.setAlb(i, base[0] * shade * 1.01, base[1] * shade, base[2] * shade * 0.98);
   P.hgt[i] = 0.35 * n2;
-  P.rough[i] = 0.3 + 0.06 * n1 + 0.1 * fuller - 0.06 * edge;
-  P.metal[i] = 1;
+  P.rough[i] = 0.32 + 0.06 * n1 + 0.1 * fuller - 0.08 * edge;
+  // not a pure mirror: under a blue sky that would turn the bronze to mud, so some of its own
+  // colour always shows in the sun
+  P.metal[i] = 0.72;
 }
 
 export function paintWeaponAtlas(width, seed = 23) {
@@ -439,9 +441,9 @@ export function paintWeaponAtlas(width, seed = 23) {
   P.each(R.blade, (i, u, v) => {
     const n1 = N.pfbm2(u * 3, v * 10, 3, 10, 4);
     const n2 = N.pnoise2(u * 8, v * 60, 8, 60);
-    ironPixel(P, i, u, v, n1, n2, v < 0.7 ? 0.3 * (1 - smoothstep(0.55, 0.7, v)) + 0.0001 : 0, IRON);
+    bladePixel(P, i, u, v, n1, n2, v < 0.7 ? 0.3 * (1 - smoothstep(0.55, 0.7, v)) + 0.0001 : 0, BLADE);
   });
-  // Sharpening scratches across the edges, a few long scuffs, rust specks near the hilt.
+  // Sharpening scratches across the edges, a few long scuffs, verdigris specks near the hilt.
   for (let k = 0; k < Math.round(900 * px * px); k++) {
     const [x, y] = P.rand(R.blade);
     const u = (x - R.blade.x0) / R.blade.w;
@@ -460,7 +462,7 @@ export function paintWeaponAtlas(width, seed = 23) {
     const x = R.blade.x0 + R.blade.w * (0.2 + 0.6 * P.rng.next());
     const y = R.blade.y1 - R.blade.h * (P.rng.next() ** 2) * 0.35;
     P.dot(R.blade, x, y, (1 + P.rng.next() * 2.5) * px, (j, c) => {
-      P.mixAlb(j, RUST, 0.7 * c);
+      P.mixAlb(j, PATINA, 0.6 * c);
       P.rough[j] = lerp(P.rough[j], 0.85, c);
       P.metal[j] = lerp(P.metal[j], 0.35, c);
       P.hgt[j] -= 0.5 * c;
@@ -469,13 +471,13 @@ export function paintWeaponAtlas(width, seed = 23) {
   P.each(R.head, (i, u, v) => {
     const n1 = N.pfbm2(u * 3, v * 5, 3, 5, 4);
     const n2 = N.pnoise2(u * 8, v * 30, 8, 30);
-    ironPixel(P, i, u, v, n1, n2, 0, [0.56, 0.565, 0.58]);
+    bladePixel(P, i, u, v, n1, n2, 0, [0.8, 0.6, 0.35]);
     const rib = 1 - smoothstep(0.02, 0.08, Math.abs(u - 0.5));
     P.alb[i * 3] += 0.05 * rib;
     P.alb[i * 3 + 1] += 0.05 * rib;
     P.alb[i * 3 + 2] += 0.05 * rib;
     const rust = smoothstep(0.45, 0.8, N.pfbm2(u * 5 + 3, v * 6, 5, 6, 3)) * (1 - v) * 0.8;
-    P.mixAlb(i, RUST, rust * 0.6);
+    P.mixAlb(i, PATINA, rust * 0.5);
     P.rough[i] = lerp(P.rough[i], 0.8, rust);
   });
   P.each(R.bronze, (i, u, v) => {
