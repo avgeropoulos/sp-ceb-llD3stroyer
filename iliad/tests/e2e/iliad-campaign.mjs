@@ -1,8 +1,9 @@
 // Plays every chapter of the Iliad to its end with a simple bot (god mode): it walks to the
 // objective marker, strikes when it gets there, and cuts down any foe that comes within reach.
-// In the Duel it also raises its shield and throws its spear when told to; in the Farewell it stands
-// still for the helmet and the prayer, and fights Ajax with real bashes and overhead cuts only; in the
-// Ransom it follows Hermes, and stands still for the watch and to kneel.
+// In the Duel it also raises its shield and throws its spear when told to; as Diomedes it backs away
+// from Ares with its face to him, and wounds him with real bashes and overhead cuts only (its other
+// blows find no opening); in the Farewell it stands still for the helmet and the prayer, and fights
+// Ajax the same way; in the Ransom it follows Hermes, and stands still for the watch and to kneel.
 // Checks each chapter completes without errors, then that its results card (ui/story-hud.js)
 // shows its laurels and that Continue on it sends chapterComplete and sails on to the chart.
 // Usage: node iliad/tests/e2e/iliad-campaign.mjs [view=first|third] [chapters=1,2,...] [shotsDir]
@@ -71,7 +72,20 @@ try {
         // The Farewell: Hector stands still, for the boy's fright and for the prayer.
         // The Ransom: Priam, while the watch goes by, and before Achilles.
         if (/Take off your helmet|Pray for your son|^Stand still|^Kneel/.test(txt)) continue;
-        const ajax = /blows on Ajax/.test(txt);
+        // Diomedes gives ground: backward to the marker, his face to the god.
+        if (/^Give ground/.test(txt) && mp) {
+          const dx = mp.x - p.pos.x;
+          const dz = mp.z - p.pos.z;
+          const d = Math.hypot(dx, dz);
+          const step = Math.min(d, 2.2 * (4 / 30));
+          if (d > 0.5) {
+            p.pos.x += (dx / d) * step;
+            p.pos.z += (dz / d) * step;
+          }
+          if (foe) p.yaw = Math.atan2(p.pos.x - foe.pos.x, p.pos.z - foe.pos.z);
+          continue;
+        }
+        const ajax = /blows on Ajax|^Wound Ares/.test(txt);
         let goal = null;
         if (foe && fd < 30) goal = foe.pos;
         else if (mp) goal = mp;

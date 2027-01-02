@@ -435,6 +435,31 @@
    "speed": 0.92,
    "f0_st": 1.5,
    "formant": 1.02
+  },
+  "Pandarus": {
+   "_why": "The archer who broke the truce: quick, loud, boastful.",
+   "timbre": {
+    "am_puck": 0.6,
+    "am_michael": 0.4
+   },
+   "prosody": {
+    "am_puck": 1
+   },
+   "speed": 1.0,
+   "f0_st": 0.5
+  },
+  "Apollo": {
+   "_why": "The far-shooter, speaking out of a cloud: cold, bright, far above men.",
+   "timbre": {
+    "bm_george": 0.6,
+    "bm_fable": 0.4
+   },
+   "prosody": {
+    "bm_george": 1
+   },
+   "speed": 0.86,
+   "f0_st": -1.0,
+   "formant": 0.95
   }
  }
 }

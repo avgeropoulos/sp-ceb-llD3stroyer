@@ -30,10 +30,11 @@ const { createRng } = await import(GAME + 'core/math.js');
 
 const N = chapterNumber('duel');
 
-test('the Duel comes after Thersites and before the Farewell, with its own leg of the map', () => {
+test('the Duel comes after Thersites and before Diomedes and the Farewell, with its own leg of the map', () => {
   const ids = CHAPTERS.map((c) => c.id);
   assert.equal(ids[N - 2], 'thersites');
-  assert.equal(ids[N], 'farewell');
+  assert.equal(ids[N], 'diomedes');
+  assert.equal(ids[N + 1], 'farewell');
   const to = LEGS.map((l) => l.to);
   assert.deepEqual(to, [...ids, 'home']);
   const oaths = LEGS[to.indexOf('duel')];

@@ -29,9 +29,10 @@ const { createRng } = await import(GAME + 'core/math.js');
 const N = chapterNumber('farewell');
 const DT = 1 / 30;
 
-test('the Farewell comes after the Duel and before the Night Raid, with its own leg of the map', () => {
+test('the Farewell comes after the Duel and Diomedes and before the Night Raid, with its own leg of the map', () => {
   const ids = CHAPTERS.map((c) => c.id);
-  assert.equal(ids[N - 2], 'duel');
+  assert.equal(ids[N - 3], 'duel');
+  assert.equal(ids[N - 2], 'diomedes');
   assert.equal(ids[N], 'dolon');
   assert.equal(CHAPTERS[N - 1].hero, 'hector');
   const to = LEGS.map((l) => l.to);

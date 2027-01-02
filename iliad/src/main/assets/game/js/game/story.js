@@ -154,7 +154,7 @@ export function voiceLine(key) {
  * story moves (the Bow: the feast's talk dies at the turn to violence).
  */
 export const PLACES = Object.freeze({
-  quarrel: 'coastCalm', returns: 'coastBattle', thersites: 'coastCalm', duel: 'coastCalm', farewell: 'coastCalm', dolon: 'coastCalm', alone: 'coastBattle', trench: 'coastBattle', river: 'coastBattle', hector: 'coastBattle', games: 'games', priam: 'coastCalm',
+  quarrel: 'coastCalm', returns: 'coastBattle', thersites: 'coastCalm', duel: 'coastCalm', diomedes: 'coastBattle', farewell: 'coastCalm', dolon: 'coastCalm', alone: 'coastBattle', trench: 'coastBattle', river: 'coastBattle', hector: 'coastBattle', games: 'games', priam: 'coastCalm',
 });
 
 /** 1-based chapter number clamped to the campaign. */
@@ -1017,6 +1017,152 @@ export function createStory(ctx) {
       checkpoint('truce');
       host.hector = hector;
       yield* duelTruce(host);
+    },
+
+    // ---- Diomedes (Book V): Athena lifts the mist; Pandarus, Aeneas and Aphrodite; then Ares ----
+    *diomedes(resume) {
+      const mid = mk(S.markers, 'ring', [0.6, 0, -16]);
+      const p = player();
+      music('battle');
+      ambience('coastBattle');
+      if (resume === 'ares') {
+        p.pos.set(mid[0], 0, mid[2] - 4);
+        p.yaw = 0;
+        checkpoint('ares');
+        yield* diomedesAres(null);
+        return;
+      }
+      p.pos.set(mid[0], 0, mid[2] + 15);
+      p.yaw = 0;
+      // A haze of dust and mist lies on the plain until Athena takes it from his eyes (5.127-128).
+      const lift = battleMist();
+      const men = diomedesMen(p.pos.z + 3);
+      say('dioOpen');
+      objective('Break the Trojan front');
+      const front = band('trojan', 4, mid[0], mid[2] + 3, 3.2);
+      men.advance(mid[2] + 9);
+      yield allDead(front);
+      clearObjective();
+      // Pandarus' arrow (5.95-105): held in place while it flies; it wounds and never kills.
+      const pan = npc('trojanArcher', clamp(p.pos.x + 2.5, -5, 6), Math.max(p.pos.z - 13, mid[2] - 24), { team: 'neutral', name: 'Pandarus' });
+      facePlayer(pan);
+      p.moveLocked = true;
+      p.yaw = Math.atan2(p.pos.x - pan.pos.x, p.pos.z - pan.pos.z);
+      p.pitch = 0;
+      setMarker(pan);
+      hush();
+      say('pandarusShot');
+      yield 0.6;
+      facePlayer(pan);
+      play(pan, 'shoot', { duration: 1.6 });
+      yield 0.96;
+      if (ctx.fx && ctx.fx.slowMo) ctx.fx.slowMo(0.25, 1.8);
+      const shot = ctx.combat && ctx.combat.shootArrow ? ctx.combat.shootArrow(pan, 'player') : null;
+      if (shot) shot.damage = 0; // arrowWound() does the harm
+      const t0 = S.t;
+      yield () => !shot || !shot.alive || S.t - t0 > 1.5;
+      setMarker(null);
+      arrowWound(pan);
+      p.moveLocked = false;
+      play(pan, 'cheer');
+      yield say('pandarusBoast', 'dioPrays');
+      // Athena hears him (5.121-132): she heals him, fills his fury, and lifts the mist.
+      const fx0 = -Math.sin(p.yaw);
+      const fz0 = -Math.cos(p.yaw);
+      const ath = npc('athena', p.pos.x + fx0 * 2.6 - fz0 * 1.3, p.pos.z + fz0 * 2.6 + fx0 * 1.3, { team: 'neutral', name: 'Athena' }); // ahead and to the right
+      facePlayer(ath);
+      ctx.events.emit('storyFx', { kind: 'divine', at: [ath.pos.x, 1.6, ath.pos.z] });
+      p.moveLocked = true;
+      yield 0.5;
+      if (p.heal) p.heal(p.maxHp);
+      p.rage = 1;
+      ctx.events.emit('storyFx', { kind: 'aegis' }); // the fire she sets on his helmet and shield (5.4-7)
+      yield say('athenaMist');
+      ctx.events.emit('storyFx', { kind: 'unveil' });
+      lift();
+      godMark(ath, GOD_LIGHT.athena);
+      yield say('athenaWarn');
+      ctx.events.emit('storyFx', { kind: 'divine', at: [ath.pos.x, 1.6, ath.pos.z] });
+      vanish(ath);
+      p.moveLocked = false;
+      // Pandarus (5.275-296), with two men before him.
+      const at = pan.pos.clone();
+      vanish(pan);
+      const archer = enemy('trojanArcher', at.x, at.z, { name: 'Pandarus' });
+      const guards = band('trojan', 2, at.x - 1, at.z + 5, 2);
+      say('dioLion');
+      objective('Kill Pandarus', { sub: 'Your fury is full: unleash it', marker: archer });
+      men.advance(p.pos.z - 1);
+      yield allDead([archer]);
+      hush();
+      say('pandarusFalls');
+      // Aeneas stands over the body (5.297-310). He cannot die: his mother and Apollo will have him.
+      const aen = enemy('trojanLord', clamp(archer.pos.x + 1, -5, 6), archer.pos.z - 7, { name: 'Aeneas' });
+      aen.maxHp *= 1.8;
+      aen.hp = aen.maxHp;
+      aen.protected = true;
+      objective('Fight Aeneas', { marker: aen });
+      say('aeneasStands');
+      yield* championPhases(aen, { at: [0.5], maxT: 75 });
+      // The stone no two men could lift (5.302-310): he goes down on his knee.
+      clearObjective();
+      stand(aen);
+      aen.team = 'persian'; // still a threat to the HUD: no letterbox over the objective
+      aen.scripted = true;
+      aen.boss = false;
+      if (ctx.fx && ctx.fx.slowMo) ctx.fx.slowMo(0.3, 1.2);
+      if (ctx.fx && ctx.fx.shake) ctx.fx.shake(0.6, 0.4);
+      if (ctx.fx && ctx.fx.dust) ctx.fx.dust(new THREE.Vector3(aen.pos.x, 0.5, aen.pos.z), 1.6);
+      sound('play', 'bash', { volume: 1, prio: 5 });
+      play(aen, 'knockdown', { hold: true });
+      hush();
+      say('dioStone');
+      yield 2.4;
+      // Aphrodite throws her arms about her son (5.311-317), between him and the spear.
+      const ax = p.pos.x - aen.pos.x;
+      const az = p.pos.z - aen.pos.z;
+      const al = Math.hypot(ax, az) || 1;
+      const aph = npc('aphrodite', aen.pos.x + (ax / al) * 0.9, aen.pos.z + (az / al) * 0.9, { team: 'neutral', name: 'Aphrodite' });
+      facePlayer(aph);
+      ctx.events.emit('storyFx', { kind: 'divine', at: [aph.pos.x, 1.6, aph.pos.z] });
+      godMark(aph, GOD_LIGHT.aphrodite);
+      say('aphroditeShields');
+      S.stats.swingAt = -9; // the blow that felled Aeneas does not count
+      objective('Strike the goddess', { sub: 'Aphrodite shields her son: wound her hand', marker: aph });
+      // a blow beside her, or the spear thrown at her (5.335-340)
+      let spearAt = Infinity;
+      on('spearThrown', (e) => {
+        if (!e || !e.projectile || !e.projectile.byPlayer || !aph.alive) return;
+        const d = distTo(aph);
+        const aim = Math.abs(angleDiff(p.yaw, Math.atan2(p.pos.x - aph.pos.x, p.pos.z - aph.pos.z)));
+        if (d < 30 && aim < 0.3) spearAt = S.t + d / 26;
+      });
+      const hitHer = struck(aph, 2.6);
+      yield () => hitHer() || S.t >= spearAt;
+      clearObjective();
+      hush();
+      if (ctx.fx && ctx.fx.slowMo) ctx.fx.slowMo(0.25, 1.8);
+      ctx.events.emit('storyFx', { kind: 'ichor', at: [aph.pos.x, 1.25, aph.pos.z] });
+      sound('play', 'scream', { volume: 0.8, rate: 1.4, prio: 5 });
+      play(aph, 'stagger');
+      yield say('dioAphrodite');
+      // She flees in a mist, and Apollo takes Aeneas up in a dark cloud (5.343-346).
+      ctx.events.emit('storyFx', { kind: 'mist', at: [aph.pos.x, 1.2, aph.pos.z] });
+      vanish(aph);
+      yield 0.9;
+      darkCloud(aen.pos.x, aen.pos.z);
+      yield DARK_CLOUD;
+      vanish(aen);
+      say('aphroditeWound', 'apolloWarns');
+      if (guards.some((a) => a.alive)) {
+        objective('Drive off the rest');
+        yield allDead(guards);
+        clearObjective();
+      }
+      yield say();
+      yield* respite();
+      checkpoint('ares');
+      yield* diomedesAres(men);
     },
 
     // ---- Farewell (Books VI-VII): Hector, Andromache and their son at the gate; the duel with Ajax ----
@@ -2217,6 +2363,355 @@ export function createStory(ctx) {
     yield line;
   }
 
+  /** The light Diomedes sees on a god once the mist is off his eyes (5.127-128). */
+  const GOD_LIGHT = Object.freeze({ athena: 0xffe2a0, aphrodite: 0xffb4cc, ares: 0xff4a2c });
+  const marks = [];
+  /**
+   * Marks an actor as a god: a halo over the head and a shaft of light about the body, in `color`.
+   * It follows him until he is gone, or the chapter ends.
+   */
+  function godMark(a, color) {
+    if (!a || !ctx.scene) return;
+    const group = new THREE.Group();
+    group.name = 'godMark';
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+    // the light rises from the ground and thins to nothing at the shoulders (vertex colours: bright below, black above)
+    const glow = new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+    const h = a.height || 1.8;
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.015, 6, 28).rotateX(PI / 2), mat);
+    halo.position.y = h + 0.22;
+    const geo = new THREE.CylinderGeometry(0.46, 0.6, h * 0.8, 16, 1, true);
+    const pos = geo.attributes.position;
+    const col = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) col.fill(pos.getY(i) < 0 ? 1 : 0, i * 3, i * 3 + 3);
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const shaft = new THREE.Mesh(geo, glow);
+    shaft.position.y = h * 0.4;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.74, 32).rotateX(-PI / 2), mat);
+    ring.position.y = 0.05;
+    group.add(halo, shaft, ring);
+    ctx.scene.add(group);
+    marks.push({ a, group, halo, glow });
+  }
+  function dropMark(i) {
+    const m = marks[i];
+    marks.splice(i, 1);
+    if (m.group.parent) m.group.parent.remove(m.group);
+    m.group.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+    });
+    m.halo.material.dispose();
+    m.glow.dispose();
+  }
+  function updateMarks() {
+    for (let i = marks.length - 1; i >= 0; i--) {
+      const m = marks[i];
+      if (!m.a.alive || S.state === 'idle') {
+        dropMark(i);
+        continue;
+      }
+      const t = ctx.time.now || 0;
+      m.group.position.set(m.a.pos.x, m.a.pos.y || 0, m.a.pos.z);
+      m.halo.rotation.y = t * 0.8;
+      m.glow.opacity = 0.26 + 0.08 * Math.sin(t * 2.6);
+    }
+  }
+
+  /**
+   * A dark cloud gathers about (x, z), hides whoever stands there, and goes up into the sky
+   * (Apollo with Aeneas, 5.344-345; Ares, 5.864-867). Opaque after DARK_CLOUD s.
+   */
+  const DARK_CLOUD = 0.7;
+  function darkCloud(x, z, r = 1.15) {
+    ctx.events.emit('storyFx', { kind: 'cloud', at: [x, 1.2, z] });
+    if (!ctx.scene) return;
+    const gy = groundY(x, z);
+    const mat = new THREE.MeshBasicMaterial({ color: 0x241f2b, transparent: true, opacity: 0, depthWrite: false, fog: false });
+    const geo = new THREE.SphereGeometry(1, 12, 9);
+    const cloud = new THREE.Group();
+    cloud.name = 'darkCloud';
+    for (let i = 0; i < 6; i++) {
+      const puff = new THREE.Mesh(geo, mat);
+      const a = i * 2.4;
+      puff.position.set(Math.sin(a) * r * 0.32, 0.55 + i * 0.5, Math.cos(a) * r * 0.32);
+      puff.scale.set(r * (1 - 0.06 * i), r * 0.7, r * (1 - 0.06 * i));
+      cloud.add(puff);
+    }
+    cloud.position.set(x, gy, z);
+    ctx.scene.add(cloud);
+    let gone = false;
+    const drop = () => {
+      if (gone) return;
+      gone = true;
+      if (cloud.parent) cloud.parent.remove(cloud);
+      geo.dispose();
+      mat.dispose();
+    };
+    cleanups.push(drop);
+    task(function* rise() {
+      for (let t = 0; t < DARK_CLOUD && !gone; t += 0.03) {
+        mat.opacity = 0.62 * (t / DARK_CLOUD);
+        yield 0.03;
+      }
+      yield 0.5;
+      for (let t = 0; t < 2.6 && !gone; t += 0.03) {
+        const k = t / 2.6;
+        cloud.position.y = gy + 15 * k * k;
+        cloud.scale.setScalar(1 + 0.7 * k);
+        mat.opacity = 0.62 * (1 - k);
+        yield 0.03;
+      }
+      drop();
+    });
+  }
+
+  /**
+   * The haze on the plain before Athena takes the mist from his eyes: the scene's fog thickened.
+   * Returns lift(): it clears over a second and a half. The scene's own fog comes back when the
+   * chapter is left.
+   */
+  function battleMist() {
+    const fog = ctx.scene && ctx.scene.fog;
+    if (!fog || !(fog.density > 0)) return () => {};
+    const clear = fog.density;
+    const thick = Math.max(clear * 12, 0.012);
+    let on = true;
+    fog.density = thick;
+    cleanups.push(() => {
+      if (on) fog.density = clear;
+      on = false;
+    });
+    task(function* hold() {
+      // the time of day is set as the scene comes up: keep the haze over it
+      for (let t = 0; t < 2 && on && S.state === 'playing'; t += 0.25) {
+        fog.density = thick;
+        yield 0.25;
+      }
+    });
+    return () => {
+      if (!on) return;
+      task(function* clearing() {
+        for (let t = 0; t < 1.5 && on; t += 0.05) {
+          fog.density = thick + (clear - thick) * (t / 1.5);
+          yield 0.05;
+        }
+        if (on) fog.density = clear;
+        on = false;
+      });
+    };
+  }
+
+  /** The Achaeans at Diomedes' back: { men, advance(z) }, a line that follows him up the plain or gives ground. */
+  function diomedesMen(z) {
+    const men = [];
+    for (const x of [-4.6, -2.4, 3.2, 5.4]) {
+      const a = ai().spawnAlly(x, { kind: 'achaean', name: '', walkIn: false });
+      if (!a) continue;
+      a.pos.set(x, 0, z + Math.abs(x) * 0.3);
+      a.homeX = x;
+      a.homeZ = z;
+      men.push(a);
+    }
+    return {
+      men,
+      advance(toZ) {
+        for (const a of men) if (a.alive) a.homeZ = toZ;
+      },
+    };
+  }
+
+  /**
+   * His wounds (5.855-861) and the blows through an opening to each; s between two blows of a flurry;
+   * s he is on his guard after a blow that passed it unaided (the overhead cut, the hard thrust, a
+   * thrown spear: only one while he reels wounds him then); s he roars after a wound; m Diomedes gives ground.
+   */
+  const ARES = Object.freeze({ wounds: 3, blows: 4, gap: 0.5, guard: 1.6, reel: 2.4, back: 20 });
+  const ARES_HOW = 'Block late or bash him: he reels, then strike. Or cut from overhead';
+  // He fights harder after each wound: quicker blows, and more of them that no shield stops.
+  const ARES_FURY = [null, { interval: [2.0, 2.8] }, { interval: [1.6, 2.3], unblockableEvery: 3 }];
+
+  /**
+   * Diomedes II: Ares beside Hector (5.590-606) and the retreat with his face to the foe; Athena at
+   * his side, then unseen under the cap of Hades (5.825-845); the god wounded three times, and gone up in a dark cloud (5.846-867).
+   * Ares is wounded only through an opening (actor.woundGate, ai.js woundOpens), ARES.blows of them
+   * to a wound: any blow while he reels from a perfect block or a bash, or one that passes a guard
+   * unaided, after which he is on his guard against the like for ARES.guard s. men: the Achaean line (diomedesMen), or null on a resume.
+   */
+  function* diomedesAres(men0) {
+    const mid = mk(S.markers, 'ring', [0.6, 0, -16]);
+    const p = player();
+    const gnow = () => ctx.time.gnow || 0;
+    loadout(S.chapter.loadout); // his spears again
+    const b = ctx.world && ctx.world.bounds;
+    const backZ = Math.min(p.pos.z + ARES.back, b ? b.maxZ - 3 : mid[2] + 34);
+    const back = [mid[0], 0, backZ]; // down the middle of the plain, where the ground is clear
+    const men = men0 || diomedesMen(backZ + 2);
+    men.advance(backZ + 2);
+    const z0 = p.pos.z - 16;
+    const ares = enemy('ares', p.pos.x, z0, { name: 'Ares' });
+    ares.protected = true;
+    ares.woundGate = 2; // no man wounds him without a god's help
+    ares.speedMul = 0.5;
+    godMark(ares, GOD_LIGHT.ares);
+    const hec = npc('hector', p.pos.x - 3, z0 - 3, { team: 'neutral', name: 'Hector' });
+    const trojans = band('trojan', 4, p.pos.x + 1, z0 + 3, 3.5);
+    S.stats.backTurned = 0;
+    S.stats.aresParries = 0;
+    hush();
+    say('aresComes', 'dioGiveGround');
+    const FACE = 'Back away to your own line. Keep your face to the foe';
+    objective('Give ground, facing them', { sub: FACE, marker: back });
+    // He who shows a god his back is run down: the facing is watched while he moves.
+    let fallen = false;
+    task(function* facing() {
+      let turned = 0;
+      let warned = false;
+      let x = p.pos.x;
+      let z = p.pos.z;
+      while (!fallen && S.state === 'playing') {
+        yield 0.1;
+        const moved = Math.hypot(p.pos.x - x, p.pos.z - z) > 0.08;
+        x = p.pos.x;
+        z = p.pos.z;
+        const dx = ares.pos.x - x;
+        const dz = ares.pos.z - z;
+        const d = Math.hypot(dx, dz) || 1;
+        const toward = (-Math.sin(p.yaw) * dx - Math.cos(p.yaw) * dz) / d; // 1 facing him, -1 his back to him
+        turned = moved && toward < -0.2 ? turned + 0.1 : Math.max(0, turned - 0.1);
+        const warn = turned > 0.6;
+        if (warn) S.stats.backTurned = 1;
+        if (warn !== warned && !fallen) {
+          warned = warn;
+          ares.speedMul = warn ? 1.5 : 0.5;
+          progress(null, warn ? 'Do not turn your back on a god!' : FACE);
+        }
+      }
+    });
+    yield reach(back, 2.6);
+    fallen = true;
+    // The Achaeans rally about him, and the Trojans hang back (5.784-792); Athena comes to his side.
+    clearObjective();
+    hush();
+    stand(ares);
+    ares.team = 'persian'; // still a threat to the HUD while she speaks
+    ares.speedMul = 1;
+    facePlayer(ares);
+    for (const t of trojans) {
+      if (!t.alive) continue;
+      stand(t);
+      runTo(t, t.pos.x, -90, true, 1.5);
+    }
+    runTo(hec, hec.pos.x, -90, true, 1.4);
+    task(function* gone() {
+      yield 6;
+      for (const t of trojans) vanish(t);
+      vanish(hec);
+    });
+    for (const a of men.men) if (a.alive) play(a, 'cheer');
+    const ath = npc('athena', p.pos.x - 1.4, p.pos.z - 0.8, { team: 'neutral', name: 'Athena' });
+    facePlayer(ath);
+    godMark(ath, GOD_LIGHT.athena);
+    ctx.events.emit('storyFx', { kind: 'divine', at: [ath.pos.x, 1.6, ath.pos.z] });
+    if (p.heal) p.heal(p.maxHp); // she puts strength in his knees again (5.122)
+    yield say('athenaReins');
+    // She puts on the cap of Hades, so that Ares shall not see her (5.844-845): nor does he.
+    ctx.events.emit('storyFx', { kind: 'divine', at: [ath.pos.x, 1.6, ath.pos.z] });
+    vanish(ath);
+    // The fight. A blow that finds an opening counts (one of a flurry each ARES.gap s); the boss
+    // bar is the count, ARES.blows to a wound.
+    const total = ARES.wounds * ARES.blows;
+    let blows = 0;
+    let wounds = 0;
+    let over = false;
+    let hitAt = -9;
+    let turnedAt = -9;
+    let parryAt = -9;
+    let cued = false;
+    let reels = false; // as of the last frame: a blow's own stagger does not make it a blow on a reeling god
+    let guardUntil = 0;
+    const hpNow = () => Math.max(1, ares.maxHp * (1 - blows / total));
+    on('block', (e) => {
+      if (e && e.by === 'player' && e.perfect && e.attacker === ares) parryAt = S.t;
+    });
+    on('hit', (e) => {
+      if (over || !e || e.target !== ares) return;
+      const blow = e.byPlayer && e.kind !== 'bleed' && e.kind !== 'bash' && e.kind !== 'parry' && !e.stun;
+      if (blow && (e.guarded || !(e.damage > 0))) turnedAt = ares.woundGate !== 2 ? S.t : turnedAt;
+      else if (blow && S.t - hitAt >= ARES.gap && blows < (wounds + 1) * ARES.blows) {
+        hitAt = S.t;
+        blows++;
+        if (S.t - parryAt < 1.8) S.stats.aresParries++; // while he still reels from it
+        if (!reels && ares.woundGate === 1) {
+          // it passed his guard unaided: he will not be caught so twice running
+          ares.woundGate = 3;
+          guardUntil = S.t + ARES.guard;
+        }
+      }
+      ares.hp = hpNow();
+    });
+    rouse(ares);
+    ares.boss = true;
+    ares.bossPhases = [2 / 3, 1 / 3]; // the boss bar's marks: the wounds
+    ares.woundGate = 1;
+    ares.nextAttackAt = ares.chargeAt = gnow() + 2.5; // time to read what to do
+    say('athenaCap');
+    objective('Wound Ares', { sub: ARES_HOW, progress: [0, ARES.wounds], marker: ares });
+    let sub = ARES_HOW;
+    const tell = (text) => {
+      if (text === sub) return;
+      sub = text;
+      progress([wounds, ARES.wounds], text);
+    };
+    while (wounds < ARES.wounds) {
+      const need = (wounds + 1) * ARES.blows;
+      yield () => {
+        reels = ares.state === 'stagger' || ares.state === 'knockdown';
+        if (ares.woundGate === 3 && S.t >= guardUntil) ares.woundGate = 1;
+        const wary = ares.woundGate === 3;
+        tell(reels ? 'He reels: strike now!' : S.t - turnedAt < 2.5 ? (wary ? 'He guards against that now. Block late or bash him' : 'Turned aside! Bash him first, or cut from overhead') : ARES_HOW);
+        // Athena's word at his first opening, once nothing else is being said (a bark behind a line goes stale)
+        if (reels && !cued && blows < need - 1 && voiceBusy <= VOICE_GAP && !voiceQ.length) {
+          cued = true;
+          bark('athenaStrike');
+        }
+        return blows >= need;
+      };
+      wounds++;
+      progress([wounds, ARES.wounds]);
+      ctx.events.emit('storyFx', { kind: 'bellow', at: [ares.pos.x, 1.4, ares.pos.z] });
+      if (wounds >= ARES.wounds) break;
+      // He roars, and the blast of it throws the hero back; then he comes on harder.
+      ares.woundGate = 2;
+      ares.nextAttackAt = gnow() + ARES.reel + 0.4;
+      ares.chargeAt = gnow() + ARES.reel;
+      const d = distTo(ares);
+      if (d < 6 && p.push) p.push(p.pos.x - ares.pos.x || 0.01, p.pos.z - ares.pos.z, clamp(6.5 - d, 2, 4.5));
+      tell('He roars like ten thousand men. Stand fast');
+      yield ARES.reel;
+      ares.woundGate = 1;
+      ares.stats = { ...ares.stats, ...ARES_FURY[wounds] };
+      ares.speedMul = 1 + 0.12 * wounds;
+    }
+    // The third wound (5.855-863): he goes up into the sky in a dark cloud (5.864-867).
+    over = true;
+    hush();
+    clearObjective();
+    stand(ares);
+    ares.scripted = true;
+    if (ctx.fx && ctx.fx.slowMo) ctx.fx.slowMo(0.3, 1.6);
+    const told = say('aresWound');
+    play(ares, 'stagger');
+    yield 1.6;
+    darkCloud(ares.pos.x, ares.pos.z, 1.5);
+    yield DARK_CLOUD;
+    vanish(ares);
+    yield 2.4; // the cloud goes up
+    for (const a of men.men) if (a.alive) play(a, 'cheer');
+    yield told;
+    yield say('aresRises');
+    complete();
+  }
+
   /** The Duel II: Pandarus' arrow breaks the truce (4.86-140); the battle after it. */
   function* duelTruce(host) {
     const mid = mk(S.markers, 'ring', [0.6, 0, -16]);
@@ -2555,6 +3050,7 @@ export function createStory(ctx) {
     river: { flood: riverFlood },
     returns: { hector: returnsHector },
     duel: { truce: duelTruce },
+    diomedes: { ares: diomedesAres },
     farewell: { duelAjax: farewellAjax },
     dolon: { camp: dolonCamp },
     alone: { ajax: aloneAjax },
@@ -2728,6 +3224,7 @@ export function createStory(ctx) {
     // `left` tells main.js not to sail on to the chart on that chapterComplete.
     if (S.state === 'results') finish(true);
     for (const fn of cleanups.splice(0)) fn();
+    while (marks.length) dropMark(0);
     S.state = 'idle';
     if (S.holding && ctx.viewmodel && ctx.viewmodel.setHidden) ctx.viewmodel.setHidden(false); // left mid-scene
     S.bareHead = false;
@@ -2758,6 +3255,7 @@ export function createStory(ctx) {
   function update(gdt) {
     const dt = gdt > 0 ? gdt : 0;
     updateMarker(dt);
+    if (marks.length) updateMarks();
     if (S.state === 'idle') return;
     S.t += dt;
     stepVoice(dt);

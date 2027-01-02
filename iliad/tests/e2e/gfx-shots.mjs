@@ -44,9 +44,9 @@ const ring = (kinds, r0 = 2.6, frames = 50) =>
   }, [kinds, r0, frames]);
 
 const scenes = {
-  /** Every chapter's opening light, two foes in front: chapter-1 … chapter-12. */
+  /** Every chapter's opening light, two foes in front: chapter-1 … chapter-13. */
   async chapters() {
-    for (let day = 1; day <= 12; day++) {
+    for (let day = 1; day <= 13; day++) {
       await start(day, 0, 30);
       await ring(['trojan', 'trojanLord'], 2.6, 16);
       await shot(`chapter-${day}`);
@@ -63,12 +63,12 @@ const scenes = {
     await shot('portrait');
   },
   async fight() {
-    await start(6, 0, 30);
+    await start(7, 0, 30);
     await ring(['trojan', 'trojanLord', 'trojanShield', 'trojan', 'trojanSkirmisher', 'trojanArcher', 'trojan', 'trojanShield']);
     await shot('fight');
   },
   async achilles() {
-    await start(8, 0, 30);
+    await start(9, 0, 30);
     await ring(['hector', 'trojanLord'], 2.2, 14);
     await shot('achilles');
   },
@@ -78,7 +78,7 @@ const scenes = {
     await shot('close');
   },
   async dusk() {
-    await start(4, 0, 30);
+    await start(5, 0, 30);
     await ev(() => {
       window.__game.scene({ base: 'coast', sets: ['plain'], time: 'dusk' });
     });
@@ -86,7 +86,7 @@ const scenes = {
     await shot('dusk');
   },
   async camp() {
-    await start(7, 0, 30);
+    await start(8, 0, 30);
     await ring(['trojan', 'hector', 'trojanShield'], 2.6);
     await shot('camp');
   },
@@ -114,13 +114,13 @@ const scenes = {
     await shot('faces');
   },
   async moon() {
-    await start(12, 0, 30);
+    await start(13, 0, 30);
     await ev(() => {
       window.__game.scene({ base: 'coast', sets: ['camp'], time: 'moonlit' });
     });
     await ring(['myrmidon', 'achilles'], 3, 20);
     await shot('moon');
-    await start(5, 0, 30);
+    await start(6, 0, 30);
     await ring(['thracian', 'rhesus', 'thracian'], 2.4);
     await shot('moonfight');
   },

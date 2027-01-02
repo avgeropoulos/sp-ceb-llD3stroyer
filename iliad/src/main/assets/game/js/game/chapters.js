@@ -1,6 +1,6 @@
 /**
  * The Iliad, chapter by chapter, in Homer's order (STORY.md). PURE data: the chapters the player
- * plays (as Achilles, Odysseus, Menelaus, Hector or Priam), the legs of the war map between them, and every spoken line.
+ * plays (as Achilles, Odysseus, Menelaus, Diomedes, Hector or Priam), the legs of the war map between them, and every spoken line.
  *
  * The English is our own rendering of Homer's sense. A line's `greek` (capitals without accents,
  * as on a vase) is Homer's own words where we quote him; `cite` gives book.line.
@@ -68,8 +68,35 @@ export const LINES = {
   agamemnonLiars: { speaker: 'Agamemnon', text: 'Achaeans, hold to your courage! Zeus will be no helper to liars. They broke their oaths, and vultures will eat their flesh.', greek: 'ΟΥ ΓΑΡ ΕΠΙ ΨΕΥΔΕΣΣΙ ΠΑΤΗΡ ΖΕΥΣ ΕΣΣΕΤ’ ΑΡΩΓΟΣ', cite: '4.234-237' },
   duelEnd: { speaker: 'Narrator', text: 'So the war went on. Many Trojans and Achaeans lay that day side by side, face down in the dust.', cite: '4.543-544' },
 
-  // ---- Books V–VI (map) ----
-  diomedes: { speaker: 'Narrator', text: 'Athena gave Diomedes strength and courage, and he wounded even the gods: Aphrodite on the wrist, and Ares himself in the belly.', cite: '5.1-8, 5.855-859' },
+  // ---- Book IV (map) ----
+  armiesMeet: { speaker: 'Narrator', text: 'So the truce was broken, and the two armies met with a crash of shield on shield and spear on spear, like two rivers in flood that hurl their waters together in a deep ravine.', cite: '4.446-456' },
+  godsJoin: { speaker: 'Narrator', text: 'Ares drove the Trojans on, and grey-eyed Athena the Achaeans, and with them went Terror, and Rout, and Strife, who is small when she first lifts her head, and afterwards walks the earth with her head in the sky.', cite: '4.439-445' },
+
+  // ---- Diomedes (Book V) ----
+  dioOpen: { speaker: 'Narrator', text: 'Then Athena gave strength and daring to Diomedes, son of Tydeus. She made his helmet and his shield blaze with tireless fire, like the star of late summer, risen bright from the Ocean.', cite: '5.1-8' },
+  pandarusShot: { speaker: 'Narrator', text: 'But Pandarus saw him storming over the plain, and bent his bow. The bitter arrow went through the plate of the corslet, at the right shoulder, and the bronze was wet with blood.', cite: '5.95-100' },
+  pandarusBoast: { speaker: 'Pandarus', text: 'On, Trojans! The best of the Achaeans is hit. He will not stand long under my arrow.', cite: '5.102-105' },
+  dioPrays: { speaker: 'Diomedes', text: 'Hear me, Athena, child of Zeus! If ever you stood by my father in the heat of war, stand by me now. Bring that man within reach of my spear.', greek: 'ΚΛΥΘΙ ΜΕΥ, ΑΙΓΙΟΧΟΙΟ ΔΙΟΣ ΤΕΚΟΣ, ΑΤΡΥΤΩΝΗ', cite: '5.115-120' },
+  athenaMist: { speaker: 'Athena', text: 'Take heart, Diomedes, and fight. I have put your father\'s strength in your breast. And I have lifted the mist from your eyes, so that you may know a god from a man.', greek: 'ΑΧΛΥΝ Δ’ ΑΥ ΤΟΙ ΑΠ’ ΟΦΘΑΛΜΩΝ ΕΛΟΝ', cite: '5.124-128' },
+  athenaWarn: { speaker: 'Athena', text: 'If a god comes here to try you, do not fight the deathless ones. But if Aphrodite comes into the war, wound her with the sharp bronze.', cite: '5.129-132' },
+  dioLion: { speaker: 'Narrator', text: 'He had been eager before. Now three times that fury took him, like a lion the shepherd has grazed and not killed, that leaps the wall of the fold.', cite: '5.134-142' },
+  pandarusFalls: { speaker: 'Narrator', text: 'So Pandarus fell, and his bright armour rang upon him, and his life and his strength were loosed.', cite: '5.294-296' },
+  aeneasStands: { speaker: 'Narrator', text: 'But Aeneas sprang down with his shield and his long spear, and stood over the body like a lion that trusts in his strength, ready to kill any man who came against him.', cite: '5.297-302' },
+  dioStone: { speaker: 'Narrator', text: 'Then the son of Tydeus caught up a stone, a great weight, that two men could not carry, such as men are now. It crushed the hip of Aeneas. He dropped to his knee, and black night covered his eyes.', cite: '5.302-310' },
+  aphroditeShields: { speaker: 'Narrator', text: 'He would have died there. But his mother Aphrodite saw it. She threw her white arms about her dear son, and spread a fold of her shining robe before him.', cite: '5.311-317' },
+  dioAphrodite: { speaker: 'Diomedes', text: 'Keep away from war, daughter of Zeus! Is it not enough for you to beguile weak women?', cite: '5.348-349' },
+  aphroditeWound: { speaker: 'Narrator', text: 'The spear cut her soft hand above the palm, and the blood of the gods ran out. She cried aloud, and let her son fall. But Apollo caught him up in a dark cloud.', cite: '5.336-346' },
+  apolloWarns: { speaker: 'Apollo', text: 'Think, son of Tydeus, and give way! Do not set yourself beside the gods. The deathless ones and the men who walk the earth are not of one kind.', greek: 'ΦΡΑΖΕΟ, ΤΥΔΕΙΔΗ, ΚΑΙ ΧΑΖΕΟ', cite: '5.440-442' },
+  aresComes: { speaker: 'Narrator', text: 'Now Hector came on with a shout, and Ares went with him, shaking a huge spear, now before Hector and now behind. Diomedes saw him, and shuddered.', cite: '5.590-596' },
+  dioGiveGround: { speaker: 'Diomedes', text: 'Friends, a god goes beside Hector, in the shape of a man. Give ground, but keep your faces to the Trojans. Do not fight the gods!', cite: '5.601-606' },
+  athenaReins: { speaker: 'Athena', text: 'Son of Tydeus, joy of my heart, do not fear Ares, nor any other god, while I am with you. Drive straight at him. Strike him close at hand.', greek: 'ΜΗΤΕ ΣΥ Γ’ ΑΡΗΑ ΤΟ ΓΕ ΔΕΙΔΙΘΙ', cite: '5.826-830' },
+  athenaCap: { speaker: 'Narrator', text: 'She took the reins herself, and the oak axle groaned under the terrible goddess and the best of men. And she put on the cap of Hades, so that huge Ares should not see her.', cite: '5.837-845' },
+  athenaStrike: { speaker: 'Athena', text: 'Now! Strike him, close at hand!', cite: '5.830' },
+  aresWound: { speaker: 'Narrator', text: 'Athena leaned on the spear, and drove it into his belly, under the belt. And Ares roared, as loud as the war cry of nine thousand men, or ten thousand. Fear took Trojans and Achaeans alike.', cite: '5.856-863' },
+  aresRises: { speaker: 'Narrator', text: 'As a dark mist comes out of the clouds, when the hot wind rises after the heat, so Ares of the bronze went up into the wide sky.', cite: '5.864-867' },
+
+  // ---- Book VI (map) ----
+  glaucus: { speaker: 'Narrator', text: 'Glaucus and Diomedes met between the armies, and found that their grandfathers had been guests and friends. They clasped hands and traded armour: gold for bronze, the worth of a hundred oxen for nine.', cite: '6.119-236' },
   hectorSent: { speaker: 'Narrator', text: 'The Trojans were giving way. So Hector left the fighting and went up into the city, to bid his mother and the women of Troy pray to Athena for pity.', cite: '6.73-118' },
   andromacheWall: { speaker: 'Narrator', text: 'He came to his own house, but his wife was not there. She had heard that the Trojans were hard pressed, and had run to the wall like a woman out of her mind, and the nurse went with her, carrying the child.', cite: '6.370-389' },
 
@@ -279,6 +306,10 @@ export const CHAPTERS = [
     loadout: { sword: true, shield: true, spears: 1, bow: false, arrows: 0, weapon: 'spear' },
     // "Fight again" after a fall in the battle starts at Pandarus' arrow, the duel already won.
     checkpoints: { truce: { scene: { base: 'coast', sets: ['plain'], time: 'morning' }, kicker: 'The truce is broken', place: 'coastBattle' } } },
+  // The day of Diomedes (Book V). The fight with Ares is its second part: "Fight again" starts there.
+  { id: 'diomedes', title: 'Diomedes', book: 'Book V', kicker: 'The man who wounded the gods', hero: 'diomedes', scene: { base: 'coast', sets: ['plain'], time: 'noon' }, tier: 2, combat: true,
+    loadout: { sword: true, shield: true, spears: 2, bow: false, arrows: 0, weapon: 'spear' },
+    checkpoints: { ares: { scene: { base: 'coast', sets: ['plain'], time: 'noon' }, kicker: 'Ares', place: 'coastBattle' } } },
   { id: 'farewell', title: 'Farewell', book: 'Book VI', kicker: 'Hector and Andromache', hero: 'hector', scene: { base: 'coast', sets: ['walls'], time: 'morning' }, tier: 2, combat: true,
     loadout: { sword: true, shield: true, spears: 2, bow: false, arrows: 0, weapon: 'spear' },
     prewarm: ['plain'], // the duel with Ajax (Book VII) is out on the plain
@@ -366,6 +397,7 @@ export const END_CARDS = {
   returns: { quote: 'So Achilles raged everywhere with his spear, like a god, and his invincible hands were spattered with blood.', cite: 'Iliad 20.490-503' },
   thersites: { quote: 'Odysseus has done a thousand fine things, but this is the best thing he has done among the Argives.', cite: 'Iliad 2.272-274' },
   duel: { quote: 'But Aphrodite snatched him up, easily, as a god can, and hid him in thick mist.', cite: 'Iliad 3.380-382' },
+  diomedes: { quote: 'Then Ares of the bronze bellowed, as loud as nine thousand men, or ten thousand, cry out in battle when they join in the strife of war.', cite: 'Iliad 5.859-861' },
   farewell: { quote: 'I am sure of it, heart and mind: holy Troy will be destroyed one day, and Priam the great spearman, and all his people with him.', cite: 'Iliad 6.447-449' },
   dolon: { quote: 'They drove the horses to the hollow ships, and Odysseus hung the bloody spoils of Dolon on the stern, for Athena.', cite: 'Iliad 10.570-571' },
   alone: { quote: 'Ajax came near, carrying his shield like a tower, and the Trojans scattered.', cite: 'Iliad 11.485-486' },
@@ -400,7 +432,8 @@ export const LEGS = [
   { to: 'quarrel', title: 'The plague', path: ['tenedos', 'ships'], lines: ['menin', 'chryses', 'plague'] },
   { to: 'thersites', title: 'Thetis on Olympus', path: ['ships', 'hellespont', 'ships'], lines: ['thetis', 'dream'] },
   { to: 'duel', title: 'The oaths', path: ['ships', 'scamander', 'plain'], lines: ['parisBoast', 'menelausLion', 'hectorShame', 'parisOffer'] },
-  { to: 'farewell', title: 'Inside the walls', path: ['plain', 'troy'], lines: ['diomedes', 'hectorSent', 'andromacheWall'] },
+  { to: 'diomedes', title: 'The battle joined', path: ['plain', 'scamander', 'plain'], lines: ['armiesMeet', 'godsJoin'] },
+  { to: 'farewell', title: 'Inside the walls', path: ['plain', 'troy'], lines: ['glaucus', 'hectorSent', 'andromacheWall'] },
   { to: 'dolon', title: 'Ten thousand fires', path: ['troy', 'plain', 'ships'], lines: ['embassy', 'achillesChoice', 'nestorSpy', 'diomedesPick'] },
   { to: 'alone', title: 'Dawn on the plain', path: ['thracians', 'ships', 'plain'], lines: ['agamemnonAristeia', 'diomedesShot'] },
   { to: 'trench', title: 'The ships burn', path: ['plain', 'ships', 'troy', 'ships'], lines: ['wall', 'patroclusAsks', 'patroclusDies', 'antilochusNews', 'grief'] },
