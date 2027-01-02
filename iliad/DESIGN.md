@@ -1892,6 +1892,13 @@ createWorld(ctx) → {
 * A preset may give the direct light its own place and colour (`key: { elev, az, color,
   intensity }` in `world/sky.js`): the `moonlit` night is lit by a high, cold moon while its sun,
   under the ridge, still colours the sky's edge. `world.sunDirection` is the key's direction.
+* A preset's `glare` is the sky's shoulder (`world/sky.js` `GLARE_CAP`, `glareScale`): the
+  luminance the glow round the sun may approach but not pass, its colour kept, so a view into
+  the sun (the afternoon of chapters 6 and 10) is a bright sky and not a white sheet. It is one
+  uniform, in the Sky's shader, the fog's GLSL twin and `skyRadiance` alike; the disc stays white.
+* The ground of the Iliad's sets is the draped meadow mesh, tinted per vertex through `kit.turf`
+  (`world/sets/kit-coast.js`): straw and lush reaches, worn earth, a footpath down the pass, dark
+  turf under the cliff, sand toward the shore. Tints above 1 are meant: the tile is a pale green.
 * setTimeOfDay and the volley shade must never change program-affecting state: light count,
   castShadow, fog type, or a material's map going between null and set.
 
@@ -1948,6 +1955,17 @@ export const CLIPS = {   // name → { strikeAt, duration (default s), layer:'fu
 * What the few quads of a garment or a shield can't model is painted into its tile: folds that
   deepen toward the hem (`paintFolds`), and on the ox-hide tile, which is one whole shield face,
   the darker rim, the soiled foot and the stitching thong (`paintOxhide`).
+* Faces (`paintFace`, one entry per face tile in `FACE_LOOKS`). A head at a fighting distance is
+  about twenty pixels tall and the face tile gives it five times that, so a face is painted in
+  masses that survive the mips: an eye that is mostly iris under a heavy lid, a solid brow, shaded
+  sides to the nose, blood in the cheek, a beard of hairs with a lit chin. `faceA` is Achilles
+  (beardless, fair, frowning), `faceW` Odysseus (weathered, grey in the beard); with `hairFair`
+  they stand in the slots of `faceP`, `faceT` and `hideTan`, which nothing cast in the Iliad wore
+  (the atlas is the size it was). Hair, beards and locks are `paintLocks`: strands down the tile.
+  The head's columns stand on the face (±0.25, ±0.5, ±0.8 rad), since `faceU` is not linear and
+  a feature between two columns lands where the columns put it, not where it was painted.
+* A body shield's rows stand where its outline turns (`bodyShield` `ROWS`): close round the
+  tower's arch and the ends of the figure-eight's lobes, far apart down straight sides.
 * The Iliad's blades and spearheads are bronze. Their tiles ('iron', 'ironDark': the part
   builders' names) are a blade's paler alloy at metalness 0.75, so a blade keeps its colour when
   the sky it mirrors is blue or black; the first-person blade (`viewmodel/paint.js`) does the same.

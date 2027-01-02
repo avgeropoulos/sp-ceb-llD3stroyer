@@ -283,18 +283,13 @@ function paintMeadow(g, w, h, R) {
   }
 }
 
-/** Mean linear luminance of the meadow tile (what the anti-tiling sample is weighed against). */
-const MEADOW_MEAN = 0.37;
-
 /** The meadow ground material (made on first use: only the green sets need it). */
 export function meadowMaterial(api) {
   const m = coastMaterials(api);
   if (!m.meadow) {
     const t = canvasTex(256, 256, paintMeadow);
     m.meadow = new THREE.MeshStandardMaterial({ name: 'coastMeadow', map: t, roughness: 1, metalness: 0, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
-    // the anti-tiling second sample (gfx/world/shaders.js `ground`: the cliff's program) lays the
-    // tile's own clumps over it again at five times the size, so no two paces of turf match
-    api.patch(m.meadow, { key: 'coastMeadow', fog: {}, ao: true, ground: { mean: MEADOW_MEAN, antiTile: 0.45 } });
+    api.patch(m.meadow, { key: 'coastMeadow', fog: {}, ao: true });
   }
   return m.meadow;
 }
