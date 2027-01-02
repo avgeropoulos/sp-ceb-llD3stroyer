@@ -937,7 +937,7 @@ const KIND_ALIAS = Object.freeze({ thetis: 'circe', thersites: 'irus', thracian:
 export const HERO_LOOKS = Object.freeze({
   // the arms of Hephaestus (18.478-613, 19.364-391): the round shield of many rings, a corslet
   // "brighter than fire", a heavy helmet with its golden crest, greaves of tin
-  achilles: { head: 'conical', crest: 'gold', trunk: 'dendra', plates: 'bronzeBright', chiton: 'mycKilt', cloak: 'crimson', shield: 'achilles', face: 'faceA', beard: null, hairTile: 'hairFair', shoulders: 1.06, bulk: 1.04, greaves: true },
+  achilles: { head: 'conical', crest: 'gold', trunk: 'dendra', plates: 'bronzeBright', chiton: 'mycKilt', cloak: 'crimson', shield: 'achilles', face: 'faceG', beard: 'short', shoulders: 1.06, bulk: 1.04, greaves: true },
   // the boar's-tusk helmet (10.261-265), a linen corslet, the figure-eight shield
   odysseus: { head: 'tusk', trunk: 'linen', chiton: 'mycKilt', cloak: 'woolRed', shield: 'eight', shieldTile: 'oxhideRed', face: 'faceW', beard: 'greek', shoulders: 1.08, bulk: 1.06, greaves: true },
   // the tower shield of seven ox-hides and bronze (7.219-223), the Dendra plates
@@ -985,7 +985,7 @@ function heroVariant(kind, H, opts) {
       tiles: { hips: L.chiton, trunk: corslet || linen ? L.trunk : L.chiton, skin, sleeve: L.chiton, thigh: skin, shin: skin, foot: 'leather', neck: skin },
       sleeve: 'short', greaves: L.greaves && !runner,
       ...(unarmed ? { right: null, left: null, weaponLen: null, style: 'civil' } : {}),
-      head: (c) => homericHead(c, { head, face: L.face, beard: L.beard, hair: 'long', hairTile: L.hairTile, crest: L.crest, plume: L.plume }),
+      head: (c) => homericHead(c, { head, face: L.face, beard: L.beard, beardTile: L.beard ? L.hairTile : undefined, hair: 'long', hairTile: L.hairTile, crest: L.crest, plume: L.plume }),
       kit: (c) => {
         skirt(c, L.chiton, 1.035, runner ? 0.6 : 0.66, 0.16, 0.2, { thick: 0.008, flare: 0.07 });
         if (corslet) band(c, 'bronzeDark', 0.985, 1.035, 0.158, 0.106, -0.004, B.pelvis, { extra: { boneFn: c.torsoBone } });
