@@ -1516,8 +1516,17 @@ export function createPlayer(ctx) {
     let dp = Number.isFinite(inp.lookPitch) ? inp.lookPitch : 0;
     // A finger dragging the view (the buttons layout's look zone): its own channel, so the gyro's
     // look (lookYaw) still never turns a locked view.
-    const gy = Number.isFinite(inp.dragYaw) ? inp.dragYaw : 0;
-    const gp = Number.isFinite(inp.dragPitch) ? inp.dragPitch : 0;
+    let gy = Number.isFinite(inp.dragYaw) ? inp.dragYaw : 0;
+    let gp = Number.isFinite(inp.dragPitch) ? inp.dragPitch : 0;
+    // Iliad Heroes (ctx.input.freeTurn): its lock-on camera never holds the view against the
+    // player. The touch layout's look drag arrives as lookYaw, so there it counts as a drag too
+    // (the gyro look is off in that view); without this a finger could not turn the hero at all.
+    if (lock && inp.freeTurn === true) {
+      gy += dy;
+      gp += dp;
+      dy = 0;
+      dp = 0;
+    }
     inp.lookYaw = 0;
     inp.lookPitch = 0;
     inp.dragYaw = 0;

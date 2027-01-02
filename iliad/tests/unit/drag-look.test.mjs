@@ -219,3 +219,54 @@ test("the discus leaves along a dragged view's pitch; under the lock it keeps th
     ctx.events.off('discus', onDiscus);
   }
 });
+
+// ---- Iliad Heroes on the touch screen: the lock-on camera must not swallow the touch look ----
+// (main.js sets lockOn and freeTurn for the third-person view; the touch layout's look drag
+// writes lookYaw, which a locked view otherwise ignores: the hero could not be turned at all.)
+function heroesTouchReset() {
+  h.reset();
+  ctx.input.motion = false;
+  ctx.input.grip = null;
+  ctx.settings.control = 'touch';
+  ctx.input.lockOn = true;
+  ctx.input.freeTurn = true;
+  ctx.input.dragYaw = ctx.input.dragPitch = ctx.input.lookYaw = ctx.input.lookPitch = 0;
+  ctx.input.dragging = 0;
+  h.step(2);
+}
+const turned = (chan, steps = 60, per = 0.03) => {
+  const y0 = P().yaw;
+  for (let i = 0; i < steps; i++) {
+    ctx.input[chan] = (ctx.input[chan] || 0) + per;
+    h.step(1);
+  }
+  return Math.atan2(Math.sin(P().yaw - y0), Math.cos(P().yaw - y0));
+};
+
+test('Iliad Heroes, touch: a look drag turns the hero with no foe about, and the view stays turned', () => {
+  heroesTouchReset();
+  const d = turned('lookYaw', 40, 0.03);
+  assert.ok(Math.abs(d - 1.2) < 0.05, `turned ${d} of 1.2 asked`);
+  h.step(120);
+  assert.ok(Math.abs(P().yaw - d) < 0.05, 'the view does not swing back to the front');
+  ctx.input.lockOn = false;
+  ctx.input.freeTurn = false;
+});
+
+test('Iliad Heroes, touch: a look drag turns the hero away from a locked foe too', () => {
+  heroesTouchReset();
+  spawnAt('levy', 0, 3);
+  h.step(30);
+  const d = turned('lookYaw', 30, 0.03);
+  assert.ok(d > 0.7, `turned ${d} of 0.9 asked while a foe holds the lock`);
+  ctx.input.lockOn = false;
+  ctx.input.freeTurn = false;
+});
+
+test('the hilt grip and the buttons (no freeTurn) still ignore the gyro look while locked', () => {
+  heroesTouchReset();
+  ctx.input.freeTurn = false;
+  const d = turned('lookYaw', 40, 0.03);
+  assert.ok(Math.abs(d) < 0.05, `a locked view without freeTurn must not turn by lookYaw (turned ${d})`);
+  ctx.input.lockOn = false;
+});

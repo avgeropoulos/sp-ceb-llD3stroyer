@@ -75,6 +75,9 @@ export const INPUT = Object.freeze({
   fingerSide: 0.35,       // the hilt tip: a shield pointer in this outer share of the width opposite the thumb is a finger
 });
 
+/** The touch layout's first-battles tip, until the player has turned the view by a drag (iliad.tips). */
+export const TURN_TIP = 'Drag slowly on the %s side of the screen to turn. A fast swipe is a sword cut.';
+export const TIPS_KEY = 'iliad.tips';
 export const MOTION_TIP = 'Your shield is up while you swing. Rest your thumb on the frame, and press the glass to raise the shield.';
 export const HILT_TIP = 'Your shield is up while you swing. Rest your thumb on the edge of the phone, and press the glass to block.';
 export const HILT_TIP_FINGER = 'A finger is touching the glass at the edge. Keep your fingers on the back of the phone.';
@@ -305,6 +308,22 @@ export function createInput(ctx) {
   const btnRage = q('.ctl-rage');
   const tipEl = q('.ctl-tip');
   const tipTextEl = q('.ctl-tip span');
+  const tipLabelEl = q('.ctl-tip b');
+  // The turn tip (touch layout): shown a few seconds into a battle until a look drag has been made.
+  const store = ctx.platform && ctx.platform.storage;
+  const tips = (store && store.load(TIPS_KEY, null)) || {};
+  let lookLearned = tips.look === true;
+  let lookPx = 0;
+  let turnTipAt = -1; // now() at which the tip is due in this battle (-1: not due)
+  const learnLook = (px) => {
+    if (lookLearned) return;
+    lookPx += px;
+    if (lookPx < 60) return;
+    lookLearned = true;
+    tips.look = true;
+    if (store) store.save(TIPS_KEY, tips);
+    if (tipText.startsWith('Drag slowly')) tipUntil = Math.min(tipUntil, now() + 1);
+  };
   tipTextEl.textContent = MOTION_TIP;
 
   // ---- state ----
@@ -728,6 +747,7 @@ export function createInput(ctx) {
     t.travel = Math.max(t.travel, Math.hypot(x - t.x0, y - t.y0));
     if (t.state === 'look') {
       addLook(dx, dy, INPUT.lookPerPx);
+      learnLook(Math.abs(dx));
       return;
     }
     t.trail.push(ts, x, y);
@@ -760,6 +780,7 @@ export function createInput(ctx) {
       if (slow || t.travel > INPUT.lookTravelPx) {
         t.state = 'look';
         addLook(t.lookX, t.lookY, INPUT.lookPerPx);
+        learnLook(Math.abs(t.lookX));
         t.lookX = t.lookY = 0;
       }
     }
@@ -1214,7 +1235,10 @@ export function createInput(ctx) {
   ctx.events.on('modeChanged', ({ mode, prev }) => {
     zero();
     setActive(mode === 'battle' || mode === 'training');
-    if (mode === 'battle' && prev !== 'paused') tipShown = false;
+    if (mode === 'battle' && prev !== 'paused') {
+      tipShown = false;
+      turnTipAt = lookLearned ? -1 : now() + 6;
+    }
   });
   ctx.events.on('gesture', (g) => {
     if (g && g.type === 'slash' && holdStart >= 0) holdSlashes++;
@@ -1344,7 +1368,18 @@ export function createInput(ctx) {
           tipText = text;
           tipTextEl.textContent = text;
         }
+        tipLabelEl.textContent = 'Shield tip';
         tipEl.classList.add('is-shown');
+      }
+      if (turnTipAt >= 0 && now() > turnTipAt && tipUntil === 0) {
+        turnTipAt = -1;
+        if (layout === 'touch' && !lookLearned && !document.documentElement.classList.contains('pad-active')) {
+          tipText = TURN_TIP.replace('%s', mirrored ? 'left' : 'right');
+          tipTextEl.textContent = tipText;
+          tipLabelEl.textContent = 'Turning';
+          tipUntil = now() + 10;
+          tipEl.classList.add('is-shown');
+        }
       }
       if (tipUntil > 0 && now() > tipUntil) {
         tipUntil = 0;
